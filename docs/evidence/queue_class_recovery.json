@@ -1,0 +1,2962 @@
+[
+  {
+    "unit": "main/kyoshin/cf/CBattleManager",
+    "matched": "58/78",
+    "pct": 74.4,
+    "view_struct": 13,
+    "offset_cast": 61,
+    "hand_vtable": 16,
+    "blob_offset": 12,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CVision",
+    "matched": "14/38",
+    "pct": 36.8,
+    "view_struct": 14,
+    "offset_cast": 10,
+    "hand_vtable": 54,
+    "blob_offset": 35,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChainActorList",
+    "matched": "32/40",
+    "pct": 80.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 10,
+    "blob_offset": 6,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/monolib/src/core/CProcRoot",
+    "matched": "5/5",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 0,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/monolib/src/core/CProc",
+    "matched": "9/11",
+    "pct": 81.8,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 1,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/hbm/HBMBase",
+    "matched": "31/33",
+    "pct": 93.9,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 2,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/monolib/src/lib/CLib",
+    "matched": "3/6",
+    "pct": 50.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 2,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/monolib/src/work/CWorkRoot",
+    "matched": "21/23",
+    "pct": 91.3,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 1,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectPoint",
+    "matched": "10/10",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 1,
+    "blob_offset": 0,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/monolib/src/core/CPackItem",
+    "matched": "5/9",
+    "pct": 55.6,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 1,
+    "blob_offset": 6,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectColl",
+    "matched": "53/68",
+    "pct": 77.9,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 11,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/monolib/src/util/CChildListNode",
+    "matched": "2/2",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase",
+    "matched": "24/24",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/kyoshin/CTaskGamePic",
+    "matched": "19/19",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 1
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlMoveEne",
+    "matched": "29/45",
+    "pct": 64.4,
+    "view_struct": 35,
+    "offset_cast": 11,
+    "hand_vtable": 0,
+    "blob_offset": 18,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_800B06A4",
+    "matched": "201/253",
+    "pct": 79.4,
+    "view_struct": 25,
+    "offset_cast": 16,
+    "hand_vtable": 5,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CAIAction",
+    "matched": "10/23",
+    "pct": 43.5,
+    "view_struct": 12,
+    "offset_cast": 29,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CTaskREvtSequence",
+    "matched": "54/69",
+    "pct": 78.3,
+    "view_struct": 33,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 14,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfObjectEnumList",
+    "matched": "29/42",
+    "pct": 69.0,
+    "view_struct": 28,
+    "offset_cast": 5,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CPartyStateWin",
+    "matched": "39/45",
+    "pct": 86.7,
+    "view_struct": 29,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 31,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/action/CActParamData",
+    "matched": "151/178",
+    "pct": 84.8,
+    "view_struct": 31,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 11,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuArtsSelect",
+    "matched": "26/46",
+    "pct": 56.5,
+    "view_struct": 6,
+    "offset_cast": 23,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuEnemyState",
+    "matched": "21/33",
+    "pct": 63.6,
+    "view_struct": 29,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/ocUnit",
+    "matched": "98/109",
+    "pct": 89.9,
+    "view_struct": 0,
+    "offset_cast": 9,
+    "hand_vtable": 18,
+    "blob_offset": 33,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfScript",
+    "matched": "39/40",
+    "pct": 97.5,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 26,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CMiniMap",
+    "matched": "17/33",
+    "pct": 51.5,
+    "view_struct": 8,
+    "offset_cast": 17,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CSuddenCommu",
+    "matched": "24/31",
+    "pct": 77.4,
+    "view_struct": 10,
+    "offset_cast": 15,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfObjectSelectorObj",
+    "matched": "12/18",
+    "pct": 66.7,
+    "view_struct": 25,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cfsys/CfObjectImplPc",
+    "matched": "10/22",
+    "pct": 45.5,
+    "view_struct": 10,
+    "offset_cast": 5,
+    "hand_vtable": 9,
+    "blob_offset": 15,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlRemote",
+    "matched": "25/33",
+    "pct": 75.8,
+    "view_struct": 24,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/effect/code_804CC2B8",
+    "matched": "27/55",
+    "pct": 49.1,
+    "view_struct": 9,
+    "offset_cast": 15,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CTaskREvent",
+    "matched": "40/49",
+    "pct": 81.6,
+    "view_struct": 8,
+    "offset_cast": 15,
+    "hand_vtable": 0,
+    "blob_offset": 10,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/pluginEve",
+    "matched": "18/20",
+    "pct": 90.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 23,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectModel",
+    "matched": "54/61",
+    "pct": 88.5,
+    "view_struct": 6,
+    "offset_cast": 1,
+    "hand_vtable": 15,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfRes",
+    "matched": "209/224",
+    "pct": 93.3,
+    "view_struct": 5,
+    "offset_cast": 0,
+    "hand_vtable": 15,
+    "blob_offset": 10,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/coli/code_804B2FF0",
+    "matched": "22/37",
+    "pct": 59.5,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 17,
+    "blob_offset": 7,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cfsys/CfObjectImplWalker",
+    "matched": "15/28",
+    "pct": 53.6,
+    "view_struct": 14,
+    "offset_cast": 3,
+    "hand_vtable": 2,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lib/CLibCriStreamingPlay",
+    "matched": "11/22",
+    "pct": 50.0,
+    "view_struct": 3,
+    "offset_cast": 8,
+    "hand_vtable": 8,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CUICfManager",
+    "matched": "63/89",
+    "pct": 70.8,
+    "view_struct": 6,
+    "offset_cast": 12,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlMovePC",
+    "matched": "9/20",
+    "pct": 45.0,
+    "view_struct": 5,
+    "offset_cast": 13,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CPartsChange",
+    "matched": "55/84",
+    "pct": 65.5,
+    "view_struct": 15,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN",
+    "matched": "7/9",
+    "pct": 77.8,
+    "view_struct": 5,
+    "offset_cast": 0,
+    "hand_vtable": 12,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemModelNw4r",
+    "matched": "68/84",
+    "pct": 81.0,
+    "view_struct": 1,
+    "offset_cast": 11,
+    "hand_vtable": 4,
+    "blob_offset": 49,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmick",
+    "matched": "45/51",
+    "pct": 88.2,
+    "view_struct": 8,
+    "offset_cast": 8,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectEne",
+    "matched": "129/137",
+    "pct": 94.2,
+    "view_struct": 14,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/CCharVoiceMan",
+    "matched": "57/60",
+    "pct": 95.0,
+    "view_struct": 3,
+    "offset_cast": 7,
+    "hand_vtable": 6,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_8028130C",
+    "matched": "20/25",
+    "pct": 80.0,
+    "view_struct": 13,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGameManager",
+    "matched": "293/352",
+    "pct": 83.2,
+    "view_struct": 15,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 17,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectEff",
+    "matched": "38/53",
+    "pct": 71.7,
+    "view_struct": 10,
+    "offset_cast": 2,
+    "hand_vtable": 3,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuArtsSet",
+    "matched": "8/10",
+    "pct": 80.0,
+    "view_struct": 15,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlObjectParam",
+    "matched": "71/109",
+    "pct": 65.1,
+    "view_struct": 12,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 17,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/adx/wiirna/ax_rna",
+    "matched": "18/24",
+    "pct": 75.0,
+    "view_struct": 0,
+    "offset_cast": 14,
+    "hand_vtable": 0,
+    "blob_offset": 16,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CTaskEnvironment",
+    "matched": "29/36",
+    "pct": 80.6,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 12,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/effect/code_804C8718",
+    "matched": "24/34",
+    "pct": 70.6,
+    "view_struct": 4,
+    "offset_cast": 10,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/pluginBtl",
+    "matched": "17/19",
+    "pct": 89.5,
+    "view_struct": 8,
+    "offset_cast": 2,
+    "hand_vtable": 4,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lib/UnkClass_80460C34",
+    "matched": "4/7",
+    "pct": 57.1,
+    "view_struct": 0,
+    "offset_cast": 14,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuSymbolMark",
+    "matched": "17/32",
+    "pct": 53.1,
+    "view_struct": 5,
+    "offset_cast": 8,
+    "hand_vtable": 0,
+    "blob_offset": 22,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfCam",
+    "matched": "150/181",
+    "pct": 82.9,
+    "view_struct": 2,
+    "offset_cast": 8,
+    "hand_vtable": 3,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CUIErrMesWin",
+    "matched": "28/31",
+    "pct": 90.3,
+    "view_struct": 10,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlMoveBase",
+    "matched": "13/20",
+    "pct": 65.0,
+    "view_struct": 3,
+    "offset_cast": 10,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfCamEvent",
+    "matched": "14/16",
+    "pct": 87.5,
+    "view_struct": 2,
+    "offset_cast": 2,
+    "hand_vtable": 9,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlAct",
+    "matched": "14/33",
+    "pct": 42.4,
+    "view_struct": 7,
+    "offset_cast": 6,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/device/CDeviceFileCri",
+    "matched": "17/25",
+    "pct": 68.0,
+    "view_struct": 0,
+    "offset_cast": 8,
+    "hand_vtable": 4,
+    "blob_offset": 50,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/pluginUi",
+    "matched": "39/40",
+    "pct": 97.5,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 11,
+    "blob_offset": 10,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectMove",
+    "matched": "100/127",
+    "pct": 78.7,
+    "view_struct": 9,
+    "offset_cast": 1,
+    "hand_vtable": 2,
+    "blob_offset": 8,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cfsys/CfObjectImplEne",
+    "matched": "16/18",
+    "pct": 88.9,
+    "view_struct": 7,
+    "offset_cast": 5,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuBattlePlayerState",
+    "matched": "11/20",
+    "pct": 55.0,
+    "view_struct": 7,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/action/CActParamAnim",
+    "matched": "93/144",
+    "pct": 64.6,
+    "view_struct": 7,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnBloom",
+    "matched": "11/15",
+    "pct": 73.3,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 7,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnEnvLgtCtrl",
+    "matched": "94/127",
+    "pct": 74.0,
+    "view_struct": 6,
+    "offset_cast": 0,
+    "hand_vtable": 4,
+    "blob_offset": 46,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CUIWindowManager",
+    "matched": "52/69",
+    "pct": 75.4,
+    "view_struct": 6,
+    "offset_cast": 2,
+    "hand_vtable": 2,
+    "blob_offset": 8,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickEne",
+    "matched": "2/15",
+    "pct": 13.3,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 7,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/esp/esp",
+    "matched": "9/9",
+    "pct": 100.0,
+    "view_struct": 10,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CFloorMap",
+    "matched": "33/75",
+    "pct": 44.0,
+    "view_struct": 2,
+    "offset_cast": 7,
+    "hand_vtable": 0,
+    "blob_offset": 85,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lib/CLibCriMoviePlay",
+    "matched": "16/22",
+    "pct": 72.7,
+    "view_struct": 3,
+    "offset_cast": 1,
+    "hand_vtable": 5,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CPcEffect07",
+    "matched": "20/23",
+    "pct": 87.0,
+    "view_struct": 8,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfResTboxImpl",
+    "matched": "10/10",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 9,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CActorParam",
+    "matched": "46/60",
+    "pct": 76.7,
+    "view_struct": 8,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN",
+    "matched": "6/6",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 9,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuPassiveSkill",
+    "matched": "15/17",
+    "pct": 88.2,
+    "view_struct": 2,
+    "offset_cast": 7,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/mpfsys/MPFDrawDisplayList",
+    "matched": "11/22",
+    "pct": 50.0,
+    "view_struct": 4,
+    "offset_cast": 2,
+    "hand_vtable": 2,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CModelDisp",
+    "matched": "17/20",
+    "pct": 85.0,
+    "view_struct": 6,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_801862C0",
+    "matched": "9/14",
+    "pct": 64.3,
+    "view_struct": 5,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/coli/code_804A6C60",
+    "matched": "58/108",
+    "pct": 53.7,
+    "view_struct": 8,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/code_803A3AE4",
+    "matched": "4/5",
+    "pct": 80.0,
+    "view_struct": 0,
+    "offset_cast": 8,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChain",
+    "matched": "42/54",
+    "pct": 77.8,
+    "view_struct": 4,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END",
+    "matched": "6/6",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 7,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_802B8A3C",
+    "matched": "4/6",
+    "pct": 66.7,
+    "view_struct": 7,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuGetItemMulti",
+    "matched": "20/33",
+    "pct": 60.6,
+    "view_struct": 2,
+    "offset_cast": 6,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/realtimeevt/CREvtLight",
+    "matched": "6/7",
+    "pct": 85.7,
+    "view_struct": 8,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_80135FDC",
+    "matched": "83/124",
+    "pct": 66.9,
+    "view_struct": 1,
+    "offset_cast": 6,
+    "hand_vtable": 0,
+    "blob_offset": 120,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdply",
+    "matched": "11/13",
+    "pct": 84.6,
+    "view_struct": 1,
+    "offset_cast": 6,
+    "hand_vtable": 0,
+    "blob_offset": 23,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/mpfsys/UnkClass_80471EC8",
+    "matched": "30/39",
+    "pct": 76.9,
+    "view_struct": 4,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 11,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CTaskGameEff",
+    "matched": "23/28",
+    "pct": 82.1,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 4,
+    "blob_offset": 8,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/CViewRoot",
+    "matched": "14/21",
+    "pct": 66.7,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 4,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/nw4r/src/g3d/g3d_scnmdlsmpl",
+    "matched": "19/25",
+    "pct": 76.0,
+    "view_struct": 7,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdcre",
+    "matched": "16/20",
+    "pct": 80.0,
+    "view_struct": 1,
+    "offset_cast": 6,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CUIBattleManager",
+    "matched": "30/37",
+    "pct": 81.1,
+    "view_struct": 3,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CArtsParam",
+    "matched": "15/18",
+    "pct": 83.3,
+    "view_struct": 2,
+    "offset_cast": 5,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectActor",
+    "matched": "20/26",
+    "pct": 76.9,
+    "view_struct": 3,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 1,
+    "hand_vtable": 4,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/code_804F0258",
+    "matched": "8/22",
+    "pct": 36.4,
+    "view_struct": 7,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP",
+    "matched": "3/5",
+    "pct": 60.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 5,
+    "blob_offset": 76,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/parts/CModelDispEquip",
+    "matched": "49/54",
+    "pct": 90.7,
+    "view_struct": 6,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 27,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemPool",
+    "matched": "43/44",
+    "pct": 97.7,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 6,
+    "blob_offset": 10,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/pluginCfs",
+    "matched": "61/73",
+    "pct": 83.6,
+    "view_struct": 3,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfResReloadImpl",
+    "matched": "27/42",
+    "pct": 64.3,
+    "view_struct": 0,
+    "offset_cast": 6,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChainTimer",
+    "matched": "5/11",
+    "pct": 45.5,
+    "view_struct": 6,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/realtimeevt/CREvtModel",
+    "matched": "15/18",
+    "pct": 83.3,
+    "view_struct": 4,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CSysWinScenarioLog",
+    "matched": "12/14",
+    "pct": 85.7,
+    "view_struct": 6,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN",
+    "matched": "5/5",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 5,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuVision",
+    "matched": "17/19",
+    "pct": 89.5,
+    "view_struct": 1,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 136,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuKizunaTalk",
+    "matched": "14/19",
+    "pct": 73.7,
+    "view_struct": 1,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 69,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CTagProcessor",
+    "matched": "114/127",
+    "pct": 89.8,
+    "view_struct": 5,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 31,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuBattleDamage",
+    "matched": "21/27",
+    "pct": 77.8,
+    "view_struct": 2,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 13,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CMdlDynamics",
+    "matched": "48/66",
+    "pct": 72.7,
+    "view_struct": 1,
+    "offset_cast": 1,
+    "hand_vtable": 3,
+    "blob_offset": 11,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lod/LODMemMan",
+    "matched": "66/80",
+    "pct": 82.5,
+    "view_struct": 5,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 9,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickJump",
+    "matched": "2/9",
+    "pct": 22.2,
+    "view_struct": 4,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 7,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/wud/WUD",
+    "matched": "68/86",
+    "pct": 79.1,
+    "view_struct": 1,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/CRsrcData",
+    "matched": "10/10",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lib/CLibG3d",
+    "matched": "6/6",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfResPcImpl",
+    "matched": "39/43",
+    "pct": 90.7,
+    "view_struct": 4,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemLight",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/UnkClass_8047E110",
+    "matched": "11/30",
+    "pct": 36.7,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 4,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfResObjImpl",
+    "matched": "14/14",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 3,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlMoveNpc",
+    "matched": "3/7",
+    "pct": 42.9,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/os/OSExec",
+    "matched": "8/11",
+    "pct": 72.7,
+    "view_struct": 5,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/os/OSFont",
+    "matched": "12/13",
+    "pct": 92.3,
+    "view_struct": 0,
+    "offset_cast": 5,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickLock",
+    "matched": "3/9",
+    "pct": 33.3,
+    "view_struct": 2,
+    "offset_cast": 2,
+    "hand_vtable": 1,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickObject",
+    "matched": "9/29",
+    "pct": 31.0,
+    "view_struct": 4,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/code_800F42AC",
+    "matched": "9/9",
+    "pct": 100.0,
+    "view_struct": 5,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP",
+    "matched": "17/20",
+    "pct": 85.0,
+    "view_struct": 0,
+    "offset_cast": 5,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE",
+    "matched": "8/8",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK",
+    "matched": "5/6",
+    "pct": 83.3,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 5,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cfsys/CfObjectImplMove",
+    "matched": "25/36",
+    "pct": 69.4,
+    "view_struct": 4,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cfsys/CfObjectImplObj",
+    "matched": "10/10",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/code_80231950",
+    "matched": "95/105",
+    "pct": 90.5,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 87,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lod/code_80468434",
+    "matched": "10/17",
+    "pct": 58.8,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 25,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CQuestWindow",
+    "matched": "26/30",
+    "pct": 86.7,
+    "view_struct": 3,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 21,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectPc",
+    "matched": "30/36",
+    "pct": 83.3,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 14,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnTexWorkMan",
+    "matched": "9/16",
+    "pct": 56.2,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 4,
+    "blob_offset": 8,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CBattleState",
+    "matched": "32/39",
+    "pct": 82.1,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuPTChangeNotice",
+    "matched": "10/16",
+    "pct": 62.5,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuLandTelop",
+    "matched": "13/18",
+    "pct": 72.2,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CMdlAnmUV",
+    "matched": "3/5",
+    "pct": 60.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/mpfsys/code_8047BB54",
+    "matched": "13/18",
+    "pct": 72.2,
+    "view_struct": 3,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/dvd/dvd",
+    "matched": "51/51",
+    "pct": 100.0,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CSimpleEveTalkWin",
+    "matched": "8/12",
+    "pct": 66.7,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 1,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CTutorialList",
+    "matched": "30/38",
+    "pct": 78.9,
+    "view_struct": 2,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CCharEffect",
+    "matched": "15/22",
+    "pct": 68.2,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CMcaFile",
+    "matched": "3/3",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlNpc",
+    "matched": "23/34",
+    "pct": 67.6,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChainActorEne",
+    "matched": "12/14",
+    "pct": 85.7,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectMap",
+    "matched": "16/20",
+    "pct": 80.0,
+    "view_struct": 1,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cfsys/CfObjectImplNpc",
+    "matched": "11/11",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/makecrystal/CMCEffStart",
+    "matched": "96/96",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 4,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuMapSelect",
+    "matched": "11/15",
+    "pct": 73.3,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/device/CDeviceFontInfoExt",
+    "matched": "12/15",
+    "pct": 80.0,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CMdlAnmEye",
+    "matched": "4/5",
+    "pct": 80.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CMdlMaterial",
+    "matched": "4/10",
+    "pct": 40.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnVirtualLight",
+    "matched": "87/89",
+    "pct": 97.8,
+    "view_struct": 0,
+    "offset_cast": 4,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/work/CWorkFlowWiiPowerOff",
+    "matched": "1/1",
+    "pct": 100.0,
+    "view_struct": 4,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemCamera",
+    "matched": "7/16",
+    "pct": 43.8,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 74,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfNandManager",
+    "matched": "27/48",
+    "pct": 56.2,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 24,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CTaskGame",
+    "matched": "105/113",
+    "pct": 92.9,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 21,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuBattleCommu",
+    "matched": "11/14",
+    "pct": 78.6,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_801A929C",
+    "matched": "8/16",
+    "pct": 50.0,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdsvr",
+    "matched": "16/18",
+    "pct": 88.9,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuFade",
+    "matched": "9/14",
+    "pct": 64.3,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CMdlLook",
+    "matched": "5/8",
+    "pct": 62.5,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 3,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/nw4r/src/snd/snd_StrmPlayer",
+    "matched": "32/45",
+    "pct": 71.1,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CPartyState",
+    "matched": "30/34",
+    "pct": 88.2,
+    "view_struct": 2,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfHikariItemManager",
+    "matched": "10/24",
+    "pct": 41.7,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChainActorPc",
+    "matched": "17/22",
+    "pct": 77.3,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuPlayAward",
+    "matched": "14/14",
+    "pct": 100.0,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_cdec",
+    "matched": "4/5",
+    "pct": 80.0,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfx/sfx_set",
+    "matched": "9/10",
+    "pct": 90.0,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/os/OSLaunch",
+    "matched": "1/1",
+    "pct": 100.0,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/code_8018F8D8",
+    "matched": "32/35",
+    "pct": 91.4,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN",
+    "matched": "10/18",
+    "pct": 55.6,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_801F3BE0",
+    "matched": "24/27",
+    "pct": 88.9,
+    "view_struct": 1,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_8027513C",
+    "matched": "20/21",
+    "pct": 95.2,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuGetItem",
+    "matched": "15/21",
+    "pct": 71.4,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/code_804E36DC",
+    "matched": "14/18",
+    "pct": 77.8,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/code_804EE558",
+    "matched": "6/12",
+    "pct": 50.0,
+    "view_struct": 0,
+    "offset_cast": 3,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnRootNw4r",
+    "matched": "21/27",
+    "pct": 77.8,
+    "view_struct": 3,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfCamEvent_1",
+    "matched": "14/39",
+    "pct": 35.9,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 37,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/coli/code_804B59C8",
+    "matched": "22/61",
+    "pct": 36.1,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 15,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/code_804DEDA8",
+    "matched": "33/64",
+    "pct": 51.6,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 13,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CEquipChange",
+    "matched": "40/49",
+    "pct": 81.6,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 12,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuPTGauge",
+    "matched": "17/19",
+    "pct": 89.5,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 11,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnFilterMan",
+    "matched": "72/75",
+    "pct": 96.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 10,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CLoad",
+    "matched": "15/15",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 8,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnMaruShadowNw4r",
+    "matched": "10/16",
+    "pct": 62.5,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 8,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfTFile",
+    "matched": "28/34",
+    "pct": 82.4,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 7,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnLightMan",
+    "matched": "4/5",
+    "pct": 80.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 7,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdset",
+    "matched": "14/15",
+    "pct": 93.3,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemAnim",
+    "matched": "5/6",
+    "pct": 83.3,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/work/CWorkControl",
+    "matched": "8/9",
+    "pct": 88.9,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/nw4r/src/g3d/g3d_scnmdl",
+    "matched": "21/25",
+    "pct": 84.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 3,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/sfd/sfd_ply",
+    "matched": "22/30",
+    "pct": 73.3,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/makecrystal/CMakeCrystalWin",
+    "matched": "16/23",
+    "pct": 69.6,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/realtimeevt/CREvtModelMap",
+    "matched": "14/17",
+    "pct": 82.4,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/mpfsys/code_8047CA88",
+    "matched": "1/3",
+    "pct": 33.3,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemId",
+    "matched": "5/6",
+    "pct": 83.3,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdsl",
+    "matched": "9/10",
+    "pct": 90.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/sfh/sfh_ver1",
+    "matched": "38/38",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/dvd/dvd_broadway",
+    "matched": "32/32",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/hbm/synctrl",
+    "matched": "3/4",
+    "pct": 75.0,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/os/OSPlayTime",
+    "matched": "3/8",
+    "pct": 37.5,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CItemBoxInfo",
+    "matched": "81/110",
+    "pct": 73.6,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CCharEffectEne",
+    "matched": "6/6",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfMapItemManager",
+    "matched": "10/24",
+    "pct": 41.7,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlEnemy",
+    "matched": "30/41",
+    "pct": 73.2,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CtrlPc",
+    "matched": "29/47",
+    "pct": 61.7,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChainCombo",
+    "matched": "2/4",
+    "pct": 50.0,
+    "view_struct": 1,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectObj",
+    "matched": "8/8",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/object/CfObjectTbox",
+    "matched": "2/4",
+    "pct": 50.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_8025FB10",
+    "matched": "11/20",
+    "pct": 55.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuPTState",
+    "matched": "8/11",
+    "pct": 72.7,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/code_8018C5FC",
+    "matched": "3/4",
+    "pct": 75.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/pluginUnit",
+    "matched": "9/13",
+    "pct": 69.2,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/CView",
+    "matched": "33/45",
+    "pct": 73.3,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CMdlMouth",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 2,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnBlend",
+    "matched": "5/5",
+    "pct": 100.0,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnFadeMan",
+    "matched": "7/8",
+    "pct": 87.5,
+    "view_struct": 0,
+    "offset_cast": 2,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnFogMan",
+    "matched": "7/8",
+    "pct": 87.5,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/vm/yvm2",
+    "matched": "81/96",
+    "pct": 84.4,
+    "view_struct": 2,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/makecrystal/CMCCrystalBox",
+    "matched": "86/100",
+    "pct": 86.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 196,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CPassiveSkill",
+    "matched": "110/127",
+    "pct": 86.6,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 142,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CKizunagram",
+    "matched": "71/83",
+    "pct": 85.5,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 55,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/makecrystal/CModelDispMakeCrystal",
+    "matched": "55/80",
+    "pct": 68.8,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 45,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CPcKizunagram",
+    "matched": "36/46",
+    "pct": 78.3,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 39,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnItemModel",
+    "matched": "61/69",
+    "pct": 88.4,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 34,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CTitleAHelp",
+    "matched": "26/29",
+    "pct": 89.7,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 9,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickWarp",
+    "matched": "9/15",
+    "pct": 60.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 7,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdlib",
+    "matched": "7/9",
+    "pct": 77.8,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 6,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/lod/UnkClass_8046368C",
+    "matched": "8/15",
+    "pct": 53.3,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 5,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CItem",
+    "matched": "136/169",
+    "pct": 80.5,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/effect/code_804D854C",
+    "matched": "7/8",
+    "pct": 87.5,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/nw4r/src/snd/snd_SoundArchivePlayer",
+    "matched": "21/32",
+    "pct": 65.6,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 4,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuBattlePlayerState_ct",
+    "matched": "0/1",
+    "pct": 0.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/device/CDeviceGX",
+    "matched": "20/20",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 2,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/CCharVoice",
+    "matched": "8/8",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 1,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CLight",
+    "matched": "8/13",
+    "pct": 61.5,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 1,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/adx/adxt/adx_bwav",
+    "matched": "4/8",
+    "pct": 50.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/adx/adxt/adx_dcd",
+    "matched": "9/9",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdsfx",
+    "matched": "19/22",
+    "pct": 86.4,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdsst",
+    "matched": "11/13",
+    "pct": 84.6,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/mwply/mwsfdsvm",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_frm",
+    "matched": "2/4",
+    "pct": 50.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_mc",
+    "matched": "1/5",
+    "pct": 20.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_mcy",
+    "matched": "1/5",
+    "pct": 20.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_slice",
+    "matched": "5/6",
+    "pct": 83.3,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfdcore/sfd/sfd_tmr",
+    "matched": "4/4",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/CriWare/src/sofdec/sfx/sfx_zmv",
+    "matched": "5/11",
+    "pct": 45.5,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/bte/stack/btm/btm_dev",
+    "matched": "7/7",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/hbm/HBMAxSound",
+    "matched": "10/10",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/RVL_SDK/src/revolution/hbm/HBMFrameController",
+    "matched": "3/3",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 1,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CCollepedia",
+    "matched": "71/80",
+    "pct": 88.8,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CExchangeWin",
+    "matched": "16/16",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CMainMenu",
+    "matched": "28/31",
+    "pct": 90.3,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CScrollBar",
+    "matched": "17/17",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/CSysWinSave",
+    "matched": "8/11",
+    "pct": 72.7,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfCollAABBImpl",
+    "matched": "2/2",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfCollCapsuleImpl",
+    "matched": "2/2",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfCollCylinderImpl",
+    "matched": "1/2",
+    "pct": 50.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickItem",
+    "matched": "8/9",
+    "pct": 88.9,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfGimmickSaveOff",
+    "matched": "3/3",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/CfMapMineManager",
+    "matched": "7/20",
+    "pct": 35.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/chain/CChainEffect",
+    "matched": "8/9",
+    "pct": 88.9,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP",
+    "matched": "9/10",
+    "pct": 90.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP",
+    "matched": "6/6",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/code_802B9064",
+    "matched": "1/1",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/help/CHelp_EnemyEnable",
+    "matched": "1/1",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/help/CHelp_Talk",
+    "matched": "1/2",
+    "pct": 50.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/makecrystal/CMCCrystalInfo",
+    "matched": "27/33",
+    "pct": 81.8,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/makecrystal/CMCCrystalList",
+    "matched": "30/34",
+    "pct": 88.2,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuBattleChain",
+    "matched": "12/15",
+    "pct": 80.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuCollepedia",
+    "matched": "12/16",
+    "pct": 75.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuKizunaTalkList",
+    "matched": "14/14",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/CMenuOption",
+    "matched": "14/14",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/menu/code_802ADB08",
+    "matched": "8/8",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/plugin/pluginVoice",
+    "matched": "2/2",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/realtimeevt/CREvtCamera",
+    "matched": "12/15",
+    "pct": 80.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/kyoshin/realtimeevt/CREvtModelPc",
+    "matched": "18/18",
+    "pct": 100.0,
+    "view_struct": 0,
+    "offset_cast": 1,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/core/CRsrc",
+    "matched": "9/9",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnEffectActNw4r",
+    "matched": "27/27",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnMem",
+    "matched": "15/16",
+    "pct": 93.8,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/scn/CScnRoot",
+    "matched": "6/6",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/work/CEvent1",
+    "matched": "2/2",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/work/CProcess",
+    "matched": "20/21",
+    "pct": 95.2,
+    "view_struct": 0,
+    "offset_cast": 0,
+    "hand_vtable": 1,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/work/CWorkSystemCache",
+    "matched": "14/14",
+    "pct": 100.0,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  },
+  {
+    "unit": "main/monolib/src/work/CWorkSystemPack",
+    "matched": "19/23",
+    "pct": 82.6,
+    "view_struct": 1,
+    "offset_cast": 0,
+    "hand_vtable": 0,
+    "blob_offset": 0,
+    "rtti_off": 0
+  }
+]

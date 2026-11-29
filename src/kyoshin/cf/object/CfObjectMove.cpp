@@ -2032,7 +2032,7 @@ extern "C" u32 CfObjectMove_getStatusBit1678(void* self) { return (*(const u16*)
 // getAnimModelId + the 5-arg func_8004B9D4 form. Retail re-reads the
 // member target for the object field writes (no register reuse), so the
 // writes go through the member re-derivation.
-void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
+extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
     // Walk the two +0x6F8 animation slots; both per-slot reads (the slot
     // array and the +0xC8/+0xCC target pair) index the same i so MWCC
     // strength-reduces them onto one stepped cursor.

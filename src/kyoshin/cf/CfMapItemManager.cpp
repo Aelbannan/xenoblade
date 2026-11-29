@@ -1032,7 +1032,7 @@ public:
 // force the size-optimized rolled form for this function only.
 #pragma push
 #pragma optimize_for_size on
-void resetMapMarker(CfMapMarker* self) {
+extern "C" void resetMapMarker(CfMapMarker* self) {
     self->field_70 = 0;
     u8* p = self->field_71;
     u8* e = reinterpret_cast<u8*>(&self->field_74);

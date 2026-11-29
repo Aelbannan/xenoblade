@@ -1164,7 +1164,7 @@ void MdlDyn_MarkAllDynamic(CMdlDynSet* self) {
 // sequence instead of scalar lfs/fadds. The list slot is re-read through the
 // iterator in the inner bound test, exactly as retail reloads it every
 // iteration (the element stores may alias the list array).
-void MdlDyn_AddVecAll(CMdlDynSet* self, const nw4r::math::VEC3* src) {
+extern "C" void MdlDyn_AddVecAll(CMdlDynSet* self, const nw4r::math::VEC3* src) {
     CMdlDynList** it = self->field_0x8;
     while (it != self->field_0x8 + self->field_0xC) {
         u32 i = 0;

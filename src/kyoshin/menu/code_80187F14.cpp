@@ -404,7 +404,7 @@ extern "C" void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
     }
 }
 
-void MenuSnd_StopAllSlots_89C88() {
+extern "C" void MenuSnd_StopAllSlots_89C88() {
     for (s32 i = 0; i <= 4; i++) {
         SoundSlot* s = sptr(i);
         if (s != nullptr && isValid(s->handle)) {
@@ -802,7 +802,7 @@ s32 MenuSnd_RequestPlay_88B80(s32 index, const char* name, float f1, float f2, s
 // "Set BGM": if the formatted name matches slot 0's live name, move the
 // current BGM to slot 1 (backup) and return 1; otherwise stop slot 0's
 // sound, record the new name and start it via MenuSnd_RequestPlay_88B80.
-s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2) {
+extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2) {
     SoundSlot* s0 = sptr(0);
     char* slotName;
     SoundSlot* s1;
@@ -887,7 +887,7 @@ s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2) {
 // "Stop/restart BGM": if no name is given, use the stored one; slot 1 holds
 // the previous BGM. If the requested name matches slot 1's live name, move
 // it back to slot 0 and return 1; otherwise stop slot 1 and start fresh.
-s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2) {
+extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2) {
     const char* curName = name;
     s32 ret;
     // Goto-chain mirrors retail's CFG: the non-null arm is laid out

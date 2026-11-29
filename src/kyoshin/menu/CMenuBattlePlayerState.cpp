@@ -1133,7 +1133,7 @@ extern "C" void BpsStateSelectSlotAnim(CMenuBattlePlayerState* self,
 // id byte at handle+0x8C against the first three party-table words, and
 // forwards to the per-slot updater at (state + i*0x270 + 0xE8).
 // ---------------------------------------------------------------------------
-void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
+extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
     CMenuBattlePlayerState* state = spBpsState;
     if (state == NULL) {
         return;

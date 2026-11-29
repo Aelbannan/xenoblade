@@ -90,7 +90,7 @@ extern "C" void crystalListWaitAnim4To3(CMCCrystalList* self);
 // switch default) fall through to the same Animate tail.
 // NOTE: case 8 keeps its own label (not merged with default), otherwise MWCC
 // shrinks the jump-table bound immediate from 8 to 7.
-void crystalListDispatch(CMCCrystalList* self)
+extern "C" void crystalListDispatch(CMCCrystalList* self)
 {
     if (self->mState != 0) {
         switch (self->mStateIdx) {
@@ -202,7 +202,7 @@ void crystalListState3To4(CMCCrystalList* self)
 // Retail 0x80222B14: stamp one crystal slot's name/count text panes, then
 // look up its material/texture description in the BDAT sheet and bind it.
 // kind selects which of seven texture-name strings gets resolved.
-void func_80222B14(CMCCrystalList* self, u32 idx, u32 id, u8 countArg) {
+extern "C" void func_80222B14(CMCCrystalList* self, u32 idx, u32 id, u8 countArg) {
     char buf[0x20];
     // BDAT name lookup happens BEFORE the slot number is computed.
     char* name = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", id);
@@ -300,7 +300,7 @@ extern "C" void crystalListClearSlots(CMCCrystalList* self, u32 arg) {
 // Retail 0x80222F64: format the pane name for slot idx+1, look up two panes
 // through the layout root (a fixed label pane and the formatted slot pane),
 // then bind them via ScalePaneWorldPos.
-void crystalListAlignSlot(CMCCrystalList* self, int idx)
+extern "C" void crystalListAlignSlot(CMCCrystalList* self, int idx)
 {
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
@@ -319,7 +319,7 @@ void crystalListAlignSlot(CMCCrystalList* self, int idx)
 // kind 2: always clear slot; optional texture + AnimJumpToLast rebind.
 // Finally toggles pane visibility: first two panes follow `result`, the third
 // gets its inverse.
-void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, int kind) {
+extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, int kind) {
     u32 slot = idx + 1;
     nw4r::lyt::Pane* paneA;
     nw4r::lyt::Pane* paneB;
@@ -407,7 +407,7 @@ void crystalListResetAnim4Play(CMCCrystalList* self)
 
 // Retail 0x80223334: switch to anim set 3 (crystalListEnableAnim3), rewind anim trans
 // 3 to (frame-size - sentinel) frames, then re-animate the layout.
-void crystalListResetAnim3(CMCCrystalList* self)
+extern "C" void crystalListResetAnim3(CMCCrystalList* self)
 {
     crystalListEnableAnim3(self);
     float f = self->mAnimTrans3->GetFrameSize();

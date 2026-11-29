@@ -783,7 +783,7 @@ extern "C" void forwardMCSubObj88(void* self, u8 visible) {
 // Advance the cursor / tab selection in the item box.
 // -O4,s keeps the retail _savegpr_29/_restgpr_29 call-form prologue (three
 // callee-saved regs live across calls: self, cursor-table base, index).
-void advanceMCGetItemBox(CMCGetItemBox* self) {
+extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
     if (self->mField303 != 0) {
         if (self->sysWin_B8.isOpened() != 0) {
             if (self->sysWin_B8.isActive() != 0) {

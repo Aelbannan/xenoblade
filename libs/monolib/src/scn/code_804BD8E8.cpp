@@ -128,7 +128,7 @@ void* __dt__804BD8E8(ScnRmObj* obj, s32 flags) {
 // recorded data.
 // NOTE: partial reconstruction - the tail of retail is not fully visible in
 // the reference listing; control flow here follows the visible structure.
-s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32 t1, f32 t2, f32 t3,
+extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32 t1, f32 t2, f32 t3,
                   f32 t4, f32 t5, s32 a8, void* a9, s32 a10) {
     // Local layout views (the shared structs are declared further down the TU).
     struct EntL {
@@ -315,14 +315,14 @@ s32 ScnRes_RegPassSelect_E2E8(const f32* offset, u32 flags, int mode, int select
 
 // Forward the segment-query pass to the collision manager and surface the
 // shared entry count.
-u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4,
+extern "C" u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4,
                   u32 a5) {
     segVolumePass((void*)lbl_eu_8065F32C, a1, a2, a3, a4, a5);
     return lbl_eu_80665988;
 }
 
 // Forward the vertical ray registration pass to the collision manager.
-u32 ScnRes_VertRayForward_E398(const void* a1, u32 a2, u32 a3, u32 a4) {
+extern "C" u32 ScnRes_VertRayForward_E398(const void* a1, u32 a2, u32 a3, u32 a4) {
     updownRayPass((void*)lbl_eu_8065F32C, a1, a2, a3, a4);
     return lbl_eu_80665988;
 }
@@ -381,11 +381,11 @@ struct ScnWork {
     Rec12 recs[32];         // 0x498 (ScnResHistoryRecords)
 };
 
-void ScnRes_Notify2Word_E458(u32 a1, u32 a2) {
+extern "C" void ScnRes_Notify2Word_E458(u32 a1, u32 a2) {
     launchRayScan(lbl_eu_8065F32C, a1, a2);
 }
 
-void ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5) {
+extern "C" void ScnRes_Notify5Ptr_E470(void* a1, void* a2, void* a3, void* a4, void* a5) {
     scanVertQuery(lbl_eu_8065F32C, a1, a2, a3, a4, a5);
 }
 
@@ -393,12 +393,12 @@ u32 ScnRes_IsStateActive_E4A0() {
     return Coli_IsSlotActive_ADA0(lbl_eu_8065F32C);
 }
 
-u32 ScnRes_GetEntryCount_E4AC(void) {
+extern "C" u32 ScnRes_GetEntryCount_E4AC(void) {
     return lbl_eu_80665988;
 }
 
 // Copy the 12-byte header of resource entry [index] into dst.
-void ScnRes_CopyEntryHead(ScnResHead* dst, int index) {
+extern "C" void ScnRes_CopyEntryHead(ScnResHead* dst, int index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     u32 head0 = entries[index].head.field_0x00;
     dst->field_0x04 = entries[index].head.field_0x04;
@@ -407,7 +407,7 @@ void ScnRes_CopyEntryHead(ScnResHead* dst, int index) {
 }
 
 // Copy the 12-byte secondary header of resource entry [index] into dst.
-void ScnRes_CopyEntryMid(ScnResHead* dst, int index) {
+extern "C" void ScnRes_CopyEntryMid(ScnResHead* dst, int index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     u32 mid0 = entries[index].mid.field_0x00;
     dst->field_0x04 = entries[index].mid.field_0x04;
@@ -417,7 +417,7 @@ void ScnRes_CopyEntryMid(ScnResHead* dst, int index) {
 
 extern "C" void* ScnRes_GetEntryPtr_E50C(u32 idx) { return &((ScnResourceEntry*)lbl_eu_8065F428)[idx]; }
 
-void* ScnRes_GetEntryHead2_E520(int index) {
+extern "C" void* ScnRes_GetEntryHead2_E520(int index) {
     return &((ScnResourceEntry*)lbl_eu_8065F428)[index].mid;
 }
 

@@ -618,7 +618,7 @@ static int probeGate90940(FuncActorRef* actor, u32 gate) {
 // against a long chain of state gates, then sweeps the enum-list of nearby
 // actors (tracking distance to each candidate), and finally runs a
 // mode-specific selection pass over the closest candidates.
-int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mode,
+extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mode,
                   FuncActorRef* filter) {
     self->field_0004 = 0;
     self->field_0008 = 0;

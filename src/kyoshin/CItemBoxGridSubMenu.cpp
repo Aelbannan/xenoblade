@@ -253,7 +253,7 @@ extern "C" void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src) {
                       src->mLayout->GetRootPane());
 }
 
-void GridSubMenu_GetOptionCount(){}
+extern "C" void GridSubMenu_GetOptionCount(){}
 
 void CItemBoxGridSubMenu::GridSubMenu_ClearSelection() {
     mSelectedIdx = -1;

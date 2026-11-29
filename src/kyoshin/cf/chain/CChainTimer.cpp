@@ -90,7 +90,7 @@ extern "C" void ChainTmr_Reset_D1A4(cf::CChainState* self) {
 // Per-frame chain-state update. Clears dead battle objects out of the state,
 // resets the chain when any died, otherwise advances the state machine and
 // drives the chain wave effect.
-void ChainTmr_Update_D20C(cf::CChainState* self) {
+extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
     if (cf::CfGameManager::isSceneLoading() != 0) return;
     if (self->field_0 == 0) return;
 

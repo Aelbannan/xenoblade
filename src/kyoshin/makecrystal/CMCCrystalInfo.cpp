@@ -161,7 +161,7 @@ void MCCrystal_PlayAnim3B(CMCCrystalInfo* self)
         return MCCrystal_BindAnim3(self);
     }
 }
-void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData* item)
+extern "C" void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData* item)
 {
     CMCCItemData* p;
     if (item != 0) {
@@ -192,7 +192,7 @@ void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData* item)
     }
 }
 
-void MCCrystal_FillSlot(CMCCrystalInfo* self, u32 idxBase, u32 arg5, u8 arg6, u32 arg7)
+extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u32 idxBase, u32 arg5, u8 arg6, u32 arg7)
 {
     char buf[0x20];
     u32 msgId = arg5;   // materialized first: retail spills it (r25) before idxBase

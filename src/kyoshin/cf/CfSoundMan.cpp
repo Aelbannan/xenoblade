@@ -160,7 +160,7 @@ void CfSoundMan_BindRecordBuffer(u32 idx, u32 p1, u32 p2, u32 p3) {
 
 // Resolve sound slot idx (record array at manager+0x9FC, 0x268-byte stride)
 // and delegate to CfSoundMan_ReleaseRecord.
-void CfSoundMan_CloseRecord(u32 idx) {
+extern "C" void CfSoundMan_CloseRecord(u32 idx) {
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
     CfSoundMan_ReleaseRecord(rec + idx);
 }
@@ -180,7 +180,7 @@ extern "C" void CfSoundMan_TouchSlotById(u32 id) { CfSoundMan_FindSlotById(id); 
 
 // Resolve the sound slot for id, then copy the 12-byte parameter block
 // into the slot record at +0x08.
-void CfSoundMan_WriteSlotParam(u32 id, const CfSoundSlotParam* param) {
+extern "C" void CfSoundMan_WriteSlotParam(u32 id, const CfSoundSlotParam* param) {
     CfSoundSlot* slot = CfSoundMan_FindSlotById(id);
     if (slot != 0) {
         slot->field_0x08 = param->field_0x00;
@@ -298,7 +298,7 @@ u32 CfSoundMan_PlayLinkedParam(u32 idx, u32 a, u32 b, float f1, float f2) {
     return CfSoundMan_StartTableSound(rec, a, (CfSoundSlotParam*)b, f1, f2);
 }
 
-u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b) {
+extern "C" u32 CfSoundMan_PlayActorParam(u32 idx, u32 a, u32 b) {
     CfSoundRecord* rec =
         (gSoundManInstance ? gSoundManInstance->mRecords : 0) + idx;
     if (rec == 0) {

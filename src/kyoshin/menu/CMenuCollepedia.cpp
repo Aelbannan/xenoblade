@@ -99,7 +99,7 @@ void CMenuCollepedia::Move() {
 
 void CMenuCollepedia::cbRenderBefore(CScn*) {}
 
-void CollepediaCreateSingleton(){}
+extern "C" void CollepediaCreateSingleton(){}
 
 void stub_us_80254f10() {}
 

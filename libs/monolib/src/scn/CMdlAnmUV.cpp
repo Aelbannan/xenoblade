@@ -162,7 +162,7 @@ struct CMdlAnmUVResModel {
     nw4r::g3d::ResMdlData* field_0x146C;
 };
 
-void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
+extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
     self->field_04 = model;
     const char* modelName = ((CMdlAnmUVRegVt*)model)->v06();
     u32 len = strlen(modelName);

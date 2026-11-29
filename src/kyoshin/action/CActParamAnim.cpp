@@ -3760,7 +3760,7 @@ extern "C" void* crossVec3(void* self, const void* a, const void* b) {
 // Clamp the anim direction (+0x3C0 triple, y forced to 0) to the per-frame
 // limit speed*secPerFrame*scale: when it exceeds the limit it is renormalized,
 // negated and added back; when it is below, the whole triple is reset to 0.
-void clampAnimMove(CActParamAnim* self) {
+extern "C" void clampAnimMove(CActParamAnim* self) {
     CActParamAnim* view = (CActParamAnim*)self;
     f32 animSpeed = view->field390;
     f32 field380 = view->field380;

@@ -115,7 +115,7 @@ extern "C" void LightCtlSetDir(CLight* self, const ml::CVec3* dir) {
 // vector. Input angles are in degrees (radians via ml::deg2rad); the
 // matrix math looks up nw4r trig from the radian values (index via
 // 40.743664f).
-void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
+extern "C" void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
     // Euler angles in radians; angle.x gets the angleY contribution (X-axis
     // rotation) computed first so it spills to the frame like retail.
     ml::CVec3 angle(
@@ -186,7 +186,7 @@ void LightCtlSetEnable(CLight* self, int enable) {
 void LightCtlInitSpot(CLight* self, float cutoff, _GXSpotFn spotFn) {
     self->mpLightObj->InitLightSpot(cutoff, spotFn);
 }
-void LightCtlScaleColor(){}
+extern "C" void LightCtlScaleColor(){}
 // retail: lwz r3,0x2c(r3); b InitLightDistAttn__... (args pass through)
 extern "C" void LightCtlInitDistAttn(CLight* self, float a, float b, int c) {
     self->mpLightObj->InitLightDistAttn(a, b, (GXDistAttnFn)c);

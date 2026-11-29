@@ -105,7 +105,7 @@ extern "C" void MoveImplNoopA(void) {}
 // the presentation gate. Case bodies are laid out in retail's emission order
 // (0x10, 0xf, 9/0xb, 0xa/0xc-0xe) so MWCC's jump table and body placement
 // match.
-void MoveImplDispatchStart(CfObjectImplMoveObj* self, CfMoveEvtParam* param) {
+extern "C" void MoveImplDispatchStart(CfObjectImplMoveObj* self, CfMoveEvtParam* param) {
     u16 id = param->field_C;
     MoveImplDispatch204(self, id);
     if (id == 0x111) {
@@ -293,7 +293,7 @@ void MoveImplDispatch204(CfObjectImplMoveObj* self, u32 id) {
 // conditional 0x31 move-state request behind three handler probes; case 0x10
 // re-registers handlers behind a 0x30 request; ids 0x33/0xf7 discard eight
 // vf29C results while clearing flag-bit groups of the actor's +0x74 word.
-void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam* param) {
+extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam* param) {
     // Retail reloads the id halfword from the parameter block for every
     // comparison (param stays cached in r31), so no local copy is kept.
     MoveImplGateEventCmd(self, param->field_C);
@@ -577,7 +577,7 @@ extern "C" void MoveImplNoopB(void) {}
 // NOTE: a middle block of the retail routine was not available during this
 // pass; the reconstructed flow covers the gate chain, handler resolution and
 // the visible tail.
-void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
+extern "C" void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
     CfActorObj* actor = self->field_0x18;
     CfMoveEvt60* evt = (CfMoveEvt60*)actor->sub.field_C4;      // actor +0x3F60
     if (evt == nullptr)
@@ -728,7 +728,7 @@ struct CfMoveReqParam {
     char field_1C[8];             // 0x1c (ASCII digit)
 };
 
-void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMoveReqParam* param) {
+extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMoveReqParam* param) {
     if (id != ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_C4) {
         return;
     }
@@ -963,7 +963,7 @@ void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMoveReqParam* 
     }
 }
 
-void MoveImplDriveMoveSounds(){}
+extern "C" void MoveImplDriveMoveSounds(){}
 
 // Camera-shake trigger: when the bound move event object exists, measure the
 // distance between the actor's target position and the scene pose position;
@@ -1033,7 +1033,7 @@ extern "C" void MoveImplMatchIdSetRegion(CfObjectImplMoveData* self, unsigned in
 // toggles the 0x1000 state bits on the driver sub-object, runs the
 // chainId==2 vf29C presentation chain, executes the per-kind body, then
 // forwards the transition to the partner actor linked at sub.field_71C.
-void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 kind, u32,
+extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 kind, u32,
                    u32 chainId, u32 extraParam) {
     if (id != self->mSubObj->mSomeId) {
         return;

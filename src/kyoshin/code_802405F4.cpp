@@ -177,7 +177,7 @@ extern "C" bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
     return true;
 }
 
-void func_80240878(){}
+extern "C" void func_80240878(){}
 
 // Retail keeps these helpers as unmangled symbols.
 
@@ -268,7 +268,7 @@ extern "C" void MapFxStepAllEntries(MenuFxObj* entries) {
 // Retail keeps four zero-assigned locals (two are dead after optimization)
 // and walks the 8 entries as an unrolled pair inside a 4-iteration ctr loop;
 // the sums are in-place nw4r VEC3Add paired-single operations.
-void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
+extern "C" void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
     if (cf::CfGameManager::isSceneLoading() != 0) {
         return;
     }
@@ -322,7 +322,7 @@ void MapFxApplyEntryPositions(MapPointEntry* entries, void* target) {
 // for channels 3-5 come pre-scaled by pi/2), the active flag is set, live
 // channels inherit the caller's enable byte, and a shared counter value is
 // stamped into the entry id. Always returns 0.
-s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal) {
+extern "C" s32 MapFxAllocEntry(MenuFxObj* entries, FxParams* params, u8 flagVal) {
     MenuFxObj* obj = entries;
     for (int i = 0; i < 8; i++, obj++) {
         if (obj->field_00 != 0) continue;

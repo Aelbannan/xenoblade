@@ -369,7 +369,7 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
 // Collect idle voice handles from the voice-manager circular list, then
 // return the first one whose sub-state maps to the given iterator value
 // `match` (NULL when none matches).
-CVoiceHandle* HpVoice_FindBySubState(int match) {
+extern "C" CVoiceHandle* HpVoice_FindBySubState(int match) {
     CVoiceManager* mgr = getListB28();
     CVoiceHandle* out[7];
     // Declaration order colours the registers like retail (MWCC colors in

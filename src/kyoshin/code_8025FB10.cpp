@@ -593,7 +593,7 @@ MMAX:
 
 // us-802623b0 - like IdTable_SumValues but stores the sum through the
 // third argument and returns whether the sum is non-zero.
-bool IdTable_GetSum(CUnkObj8025FB10* obj, int index, s32* outSum) {
+extern "C" bool IdTable_GetSum(CUnkObj8025FB10* obj, int index, s32* outSum) {
     s32 sum = 0;
     if (obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F))) {
         CUnkItem8025FB10* rec;
@@ -680,7 +680,7 @@ bool IdTable_GetSum(CUnkObj8025FB10* obj, int index, s32* outSum) {
 // us-80262664 - dual accessor.  Stores the +0x08 sum chain total for
 // the ID through outSum, and (only when that sum is non-zero) the +0x10
 // float max through outFloat; returns whether the float max is non-zero.
-bool IdTable_QuerySumFloat(CUnkObj8025FB10* obj, int index, s32* outSum, f32* outFloat) {
+extern "C" bool IdTable_QuerySumFloat(CUnkObj8025FB10* obj, int index, s32* outSum, f32* outFloat) {
     s32 sum;
     if (!(obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F)))) {
         sum = 0;
@@ -887,7 +887,7 @@ FSTORE:
 // us-80262bb8 - dual accessor.
 // the ID through out1, and (only when that sum is non-zero) the +0x0C
 // halfword max through out2; returns whether the second total is non-zero.
-bool IdTable_GetSumMax(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax) {
+extern "C" bool IdTable_GetSumMax(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax) {
     s32 sum = 0;
     if (obj->mBitmap[(u32)index >> 5] & (1 << (index & 0x1F))) {
         CUnkItem8025FB10* rec;
@@ -1053,7 +1053,7 @@ bool IdTable_GetSumMax(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax
 // for the ID through outSum, then (when non-zero) the +0x0C halfword max
 // through outMax, then (when non-zero) the +0x10 float max through outFloat;
 // returns whether the float max is non-zero.
-bool IdTable_QuerySumMaxFloat(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax,
+extern "C" bool IdTable_QuerySumMaxFloat(CUnkObj8025FB10* obj, int index, s32* outSum, s32* outMax,
                    f32* outFloat) {
     s32 sum;
     s32 max;
@@ -1418,7 +1418,7 @@ void Counter884_SetClamped(u8* obj, int value) {
 
 // us-80263a24 - deep-copy the coop object from src to dst, rebasing
 // the internal self-relative pointers by the instance delta.
-void IdTable_DeepCopy(CUnkCopyObj8025FB10* dst, CUnkCopyObj8025FB10* src) {
+extern "C" void IdTable_DeepCopy(CUnkCopyObj8025FB10* dst, CUnkCopyObj8025FB10* src) {
     dst->mBulk = src->mBulk;
     s32 delta = (u8*)dst - (u8*)src;
     dst->mField86C = src->mField86C;
@@ -1499,7 +1499,7 @@ namespace {
 
 } // namespace
 
-void IdTable_SeekIndex(int idx) {
+extern "C" void IdTable_SeekIndex(int idx) {
     if (textStateEnabled == 0) {
         return;
     }
@@ -1550,7 +1550,7 @@ void IdTable_SeekIndex(int idx) {
 // above the bottom of the frame buffer (PAL-safe height offset).
 extern "C" void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y);
 
-void TextState_DrawStaged() {
+extern "C" void TextState_DrawStaged() {
     if (Class_80296898::getInstance()->mConfigData[0x22] == 0) {
         return;
     }

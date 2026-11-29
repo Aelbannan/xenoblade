@@ -284,7 +284,7 @@ done:
 // then, when the embedded player matches, runs a 1..7 ladder (0x3F..0x45) and
 // marks the shown flag.
 // ---------------------------------------------------------------------------
-void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* self) {
+extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* self) {
     if ((self->field_0x3F00 & 0x2) == 0) {
         return;
     }
@@ -704,7 +704,7 @@ walk:
 // node=r30 / owner=r29. Same class as menu-bps-move party-fill permutation.
 // ---------------------------------------------------------------------------
 
-void SysWinLog_ScanDeviceOwners(CSysWinDevice* self) {
+extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* self) {
     int flag = 0;
     if (((CSysWinDevView*)self)->mAt9C() != 0 &&
         ((((CSysWinDevView*)self)->mAt9C())->field_0x3F00 & 4)) {
@@ -967,7 +967,7 @@ void SysWinLog_ScanGrid(u8* self) {
 // slot. The three run-scans are written out inline (retail unrolls them),
 // and the segment stride is +0x24C (3 * 0xC4).
 // ---------------------------------------------------------------------------
-void SysWinLog_ScanSegmentSlots(u8* self) {
+extern "C" void SysWinLog_ScanSegmentSlots(u8* self) {
     u8* r;
     u8* s;
     int seg;
@@ -1005,7 +1005,7 @@ void SysWinLog_ScanSegmentSlots(u8* self) {
 // (per-id 0x50..0x56 ladder) / 5 occupied entries, and close with a summary
 // gate once 7 characters reached the >= 5 threshold.
 // ---------------------------------------------------------------------------
-void SysWinLog_SweepSlotPressure() {
+extern "C" void SysWinLog_SweepSlotPressure() {
     // Trip-count holders: constant-propagated to `li 5` and hoisted by LICM to
     // the function entry, where each colors into a callee-saved register that
     // feeds `mtctr` at every inner-loop entry (retail r31/r30/r29).
@@ -1145,7 +1145,7 @@ extern "C" void ScnLog_ClearStateWords(u8* self){
 // slot-3 method, and return the slot pointer. Returns null when neither bit is
 // set.
 // ---------------------------------------------------------------------------
-void* SysWinLog_AllocFreeSlot(CSysWinSlotTable* self, CScenarioLogOwner* arg0) {
+extern "C" void* SysWinLog_AllocFreeSlot(CSysWinSlotTable* self, CScenarioLogOwner* arg0) {
     void* result;
     u32 flags = arg0->field_0x3F00;
     if ((flags & 0x2) != 0) {

@@ -2913,7 +2913,7 @@ slot_found:
 // us-8013492c: create the pause-style menu via CMenuPause's factory and queue
 // it. The 3rd factory arg is the u8-narrowed first param, the 2nd is the
 // caller's scene id or the manager's own unk11C when 0.
-u32 CUICfManager_queuePauseItemMenu(CUICfManager* self, u32 arg1, u32 arg2) {
+extern "C" u32 CUICfManager_queuePauseItemMenu(CUICfManager* self, u32 arg1, u32 arg2) {
     CUICfManager* inst;
     volatile u32 savedRet;
     int i;
@@ -3675,7 +3675,7 @@ slot_found:
 }
 
 // CUICfManager_openSaveMenu: create the save menu with fixed ctor args (1, 0, 1) and queue it.
-u32 CUICfManager_openSaveMenu() {
+extern "C" u32 CUICfManager_openSaveMenu() {
     CUICfManager* inst;
     volatile u32 savedRet;
     int i;
@@ -4025,7 +4025,7 @@ slot_found:
 // dead int params are forwarded as the factory's args 3/4 (retail materializes
 // them with mr r5,r3 / mr r6,r4 at the prologue) and the float params are
 // swapped (retail fmr f0,f1 / f1=f2 / f2=f0).
-u32 CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y) {
+extern "C" u32 CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y) {
     CUICfManager* inst;
     volatile u32 savedRet;
     int i;
@@ -4081,7 +4081,7 @@ slot_found:
 // CUICfManager_isUIBusy (us-801361dc): busy/slot-state probe. Gates funnel into a
 // flag variable (shared compare), then the slot scan is fully unrolled by
 // MWCC (per-index li/mulli/lbzx).
-int CUICfManager_isUIBusy() {
+extern "C" int CUICfManager_isUIBusy() {
     CUICfManager* inst = (CUICfManager*)CUICfManager::spInstance;
     if (inst == NULL) {
         return 0;

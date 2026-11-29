@@ -278,7 +278,7 @@ void CErrMesSub::Win_ClearAllLists() {
 // ErrWin_PickOwnerRand_5AC8, verifies the arts-state gate (testActorStatus, mode 0x803)
 // and allocates a 0xA0 voice handle before playing through the attacker's
 // embedded +0x3E9C sub-object. Always returns 0.
-int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int actorB) {
+extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int actorB) {
     // Retail keeps hA in r31, hB in r30; computed hA first (retail order).
     CErrMesVoiceHandle* hA = reinterpret_cast<CErrMesVoiceHandle*>(
         MapFx_ResolveOwner(findObjectById(actorA)));

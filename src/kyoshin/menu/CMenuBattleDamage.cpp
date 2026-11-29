@@ -597,7 +597,7 @@ extern "C" void BtlDmg_CursorReset(CPcSelectCursor01* self) {
 // Damage-number enqueue: compact the non-empty digit slots of the queue to
 // the front (via a stack buffer), then append the new digit triple and mark
 // the queue filled.
-void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1, u32 v2) {
+extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1, u32 v2) {
     CMenuBattleDamageSlot stack[0x20] = {};
     u8 dst = 0;
     for (u8 i = 0; i < 0x20; i++) {

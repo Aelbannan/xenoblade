@@ -101,7 +101,7 @@ static void A2C8CopyPos(cf::CtrlMoveEne* view,
 // height-band scan, the +0x192 timer), then the heading / +0x178 / +0x168
 // pursuit gates, the player proximity scan and the mVec144 commit, the
 // +0x8000 / +0x4 / +0x5 flag paths and finally the +0x31 battle event.
-void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
+extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
     cf::CtrlMoveEne* view = self;
     moveBaseSyncVel((cf::CCtrlMoveBase*)self);
     view->field_0x17C &= 0x7F613E7F;

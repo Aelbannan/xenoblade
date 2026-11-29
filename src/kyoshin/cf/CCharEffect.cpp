@@ -247,7 +247,7 @@ void CharEffReleaseSlots0A10(CCharEffect* self) {
 // CharEffSetSlotFloat: for each of the 11 slot groups (4 slots per 0x10 block)
 // push f1 into each non-NULL slot's sub-object float at +0x4C. The EU build
 // keeps a step-3 trip counter alongside the 4-slot group walk.
-void CharEffSetSlotFloat(CCharEffect* self, f32 f1) {
+extern "C" void CharEffSetSlotFloat(CCharEffect* self, f32 f1) {
     for (u32 i = 0, j = 0; i < 0x21; i += 3, j += 4) {
         CCharEffectSlot* obj = (CCharEffectSlot*)self->mSlots[j + 1];
         if (obj != NULL) {
@@ -298,7 +298,7 @@ void CharEffRemoveByPtr(CCharEffect* self, void* p) {
     }
 }
 
-bool CharEffIsSlotOccupied(unsigned int* param1, int param2) {
+extern "C" bool CharEffIsSlotOccupied(unsigned int* param1, int param2) {
     return param1[param2 + 1] != 0;
 }
 

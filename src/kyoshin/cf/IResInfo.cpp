@@ -885,7 +885,7 @@ extern "C" bool CfRes_updateGrids(ResInfoContainer* self, bool param) {
 // ============================================================
 // CfRes_findIdInRange (0x68) - search id in [start, end)
 // ============================================================
-void* CfRes_findIdInRange(u8* self, u32 id, int start, int end) {
+extern "C" void* CfRes_findIdInRange(u8* self, u32 id, int start, int end) {
     ResEntry* entry = (ResEntry*)((u8*)self + start * 0x3C);
     int i;
     // Counted for-loop with live-out index: MWCC emits subf/mtctr guard +

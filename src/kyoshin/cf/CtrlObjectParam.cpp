@@ -532,7 +532,7 @@ extern "C" int CtrlObjectParam_FindSlotTypeIndex(const int* param_1, int param_2
 // Slot-validity check: all 9 slot words (arr1 + arr2) must be in [0, 0xD].
 // Retail keeps a 3-trip mtctr/bdnz loop with the three checks unrolled inside
 // each trip (plus a dead +2 counter, part of the original loop update).
-int CtrlObjectParam_ValidateSlotRange(const int* arr) {
+extern "C" int CtrlObjectParam_ValidateSlotRange(const int* arr) {
     int ok = 1;
     int j = 0;
     int flag;
@@ -925,7 +925,7 @@ extern "C" void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
 // with the 0x17A5..0x17A8 byte columns, the 0x34D4 row-sync helpers and the
 // 0x176C flag. The shared tail re-arms the arts list (__ct__8009F8B8,
 // CtrlObjectParam_InitArtsSlotSet, CtrlObjectParam_ReapplyArtsSet) and refreshes the actor param.
-void CtrlObjectParam_RefreshCharEntry(cf::CtrlObjectParamEntry* self, u32 arg2) {
+extern "C" void CtrlObjectParam_RefreshCharEntry(cf::CtrlObjectParamEntry* self, u32 arg2) {
     void* actor = findObjB28ById(self->field_00[0]);
     self->field_3DA0 = self->field_00[0];
     if (arg2 == 0) {
@@ -1470,7 +1470,7 @@ extern "C" void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
     other->field_74 = param->field_74;
 }
 
-void CtrlObjectParam_RaiseArtsLevelBy(cf::CtrlObjectParamEntry* self, int amount) {
+extern "C" void CtrlObjectParam_RaiseArtsLevelBy(cf::CtrlObjectParamEntry* self, int amount) {
     // Level-up helper: raise the actor param's arts/status word by `amount`
     // (one step per loop, capped at 99), then refresh the D4/D6 display
     // fields from the item impl's label tables when the E6 bit-2 flag is set.

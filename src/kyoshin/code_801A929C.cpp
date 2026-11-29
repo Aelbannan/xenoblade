@@ -410,7 +410,7 @@ union CtrlStateFnBits {
     u32 raw[3];
 };
 
-CtrlStateWork* BattleWork_InitStateWork(CtrlStateWork* work) {
+extern "C" CtrlStateWork* BattleWork_InitStateWork(CtrlStateWork* work) {
     work->m00 = 1.0f;
     work->m04 = 1.0f;
     work->m08 = 1.0f;
@@ -567,7 +567,7 @@ extern char lbl_eu_80503FA0[];
 struct BdatTable;
 extern BdatTable* gpBattleCtrlBdatTable;
 
-void BattleWork_FillStateWork(void* param) {
+extern "C" void BattleWork_FillStateWork(void* param) {
     BdatTable* tbl = gpBattleCtrlBdatTable;
     BdatConv convA;
     BdatConv convB;
@@ -661,7 +661,7 @@ extern "C" u32 Bdat_ReadCell_B434(void* table, const char* col, u32 colHandle,
 // retail-unmangled names).
 extern "C" int BattleWork_TestModePhase(int self, int phase, int area, int mode);
 
-void BattleWork_TickDriver(UpdWork* self) {
+extern "C" void BattleWork_TickDriver(UpdWork* self) {
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) {
         return;
@@ -1019,7 +1019,7 @@ extern "C" void BattleWork_StoreFlagByte1B(unsigned char v) {
     if (p) p->m1B = v;
 }
 
-void BattleWork_CopyPairToWork(unsigned int* pSrcA, unsigned int* pSrcB) {
+extern "C" void BattleWork_CopyPairToWork(unsigned int* pSrcA, unsigned int* pSrcB) {
     void* p = gpBattleCtrlStateWork;
     if (!p) return;
     unsigned int *dst = *(unsigned int **)p;

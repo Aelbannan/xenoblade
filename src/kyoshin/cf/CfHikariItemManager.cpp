@@ -110,7 +110,7 @@ cf::CfHikariItemManager::~CfHikariItemManager() {
 // it with hikariInitFreshRecord, copy the caller's 12-byte vector into +0x00..+0x08
 // and append it to the manager's record array.  Returns the record (or NULL
 // when the array is full).  Count compares signed (retail cmpwi).
-CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* self, const u32* src,
+extern "C" CfHikariItemRecord* hikariAddRecord(cf::CfHikariItemManager* self, const u32* src,
                                   u16 value) {
     if ((int)self->field_1198 >= 0x40) {
         return NULL;

@@ -630,7 +630,7 @@ extern "C" void MaruShadowPickScale(CScnMaruShadowNw4r* obj, int condition) {
 // Walks every ResNode of the model, reads each node's user-data dictionary
 // and fills the per-node shadow scale table (up to 8 entries) plus the
 // shadow flag accumulator.
-void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, ShadowCtx* ctx) {
+extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagAcc, ShadowCtx* ctx) {
     int count = 0;
     *flagAcc = 0;
     nw4r::g3d::ResMdl mdl = ctx->resMdl;

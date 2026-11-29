@@ -173,7 +173,7 @@ int getOrderThreadBufferSize(CVS_THREAD_ORDER* self) {
 // Resolve a config entry from the player's voice selector; failing that, walk
 // the gimmick list comparing each object's name against 0x803. Play the found
 // entry's voice. Returns 0 unconditionally.
-int requestOrderConfigVoice() {
+extern "C" int requestOrderConfigVoice() {
     OrderConfigEntry* cfg;
 
     // First resolution path: player's embedded voice selector. The virtual

@@ -1259,7 +1259,7 @@ extern "C" void runReloadMain(cf::CfResReloadImpl* self) {
 // when a table is loaded: the column is selected by sReloadType
 // (0 -> table lbl_eu_80531068 indexed by CfT_DispatchFrameCounts, 1 -> +0xDC string,
 // 2 -> +0xE4 string). Then forwards the object to runReloadMain.
-void updateReloadP1(cf::CfResReloadImpl* self) {
+extern "C" void updateReloadP1(cf::CfResReloadImpl* self) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)lbl_eu_80664184;
     if (bdat != 0) {

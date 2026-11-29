@@ -2236,7 +2236,7 @@ extern "C" void* __dt__804D6C60(CETrail* t, u32 count, s32 segCount, void* linkA
 // per-class allocation paths (trail / light / randomizer) and the tone-scale
 // randomization tail.
 
-void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
+extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     SceneSubObj* sub = (SceneSubObj*)src->field_0x04;
     u16 flags = (u16)(0xC000 | ((src->field_0x0a << 13) & 0x2000));
     u32 type = sub->field_0x00;
@@ -3443,7 +3443,7 @@ extern "C" void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
 }
 
 // Target 4: walk the node chain updating each; advance via the step.
-void func_804D401C(EffectNode* self, f32 f) {
+extern "C" void func_804D401C(EffectNode* self, f32 f) {
     EffectNode* node;
     if (self->field_0x0a <= 0) return;
     if (self->field_0x06 >= 0) {
@@ -4262,7 +4262,7 @@ extern "C" void EffFxUnlinkChainNode(EffectNode* self) {
 
 // Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
 // cubic basis across t in [start,end) stepping by end/count.
-f32* EffFxAllocCubicTable(void* this_, s32 count) {
+extern "C" f32* EffFxAllocCubicTable(void* this_, s32 count) {
     MemManGlob* mg = (MemManGlob*)lbl_eu_8065FC18;
     u32 max = mtl::MemManager::getMaxAllocSize((mtl::ALLOC_HANDLE)mg->field_0x04);
     u32 req = (u32)count << 4;
@@ -4307,7 +4307,7 @@ void EffFxEmptyStub(void) {}
 // (fdivs by magnitude), interpolates tone colors, and emits fixed-stride
 // records (28B) into an array grown via EffFxAllocCubicTable; writes byte counts at
 // rec+24/rec+52 from a double->s8 conversion. Heavy paired-single use.
-void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
+extern "C" void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
                    u32 modeNonZero, const void* color2, const void* scale) {}
 
 s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,

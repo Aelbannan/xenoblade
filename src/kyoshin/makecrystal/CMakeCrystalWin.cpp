@@ -65,12 +65,12 @@ extern "C" CMakeCrystalWin* __dt__15CMakeCrystalWinFv(CMakeCrystalWin* _this, in
 }
 #pragma pop
 
-void mkCrystalBuildWin(){}
+extern "C" void mkCrystalBuildWin(){}
 
 // Retail 0x802147F4: tear down the crystal window. Removes the render
 // callback from the owning scene, releases all four subobjects, flags the
 // scene bytes, detaches the child work thread's view and clears it.
-void mkCrystalTeardown(CMakeCrystalWin* self) {
+extern "C" void mkCrystalTeardown(CMakeCrystalWin* self) {
     CDeviceVI::waitForDrawDone();
 
     CScn* scene = self->mScene;
@@ -110,7 +110,7 @@ void mkCrystalTeardown(CMakeCrystalWin* self) {
 }
 
 
-void mkCrystalTick(){}
+extern "C" void mkCrystalTick(){}
 
 u32 mkCrystalGetFlag4361(void* self) { return ((CMakeCrystalWin*)self)->field_4361; }
 

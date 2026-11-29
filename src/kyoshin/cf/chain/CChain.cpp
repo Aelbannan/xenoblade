@@ -418,7 +418,7 @@ void CChain_StartArtsCombo(cf::CChain* chain, cf::CChainBattleObj* target) {
         (g)->field_58 += mul; \
     } while (0)
 
-void CChain_RegisterCombo(cf::CChain* self, cf::CChainBattleObj* target) {
+extern "C" void CChain_RegisterCombo(cf::CChain* self, cf::CChainBattleObj* target) {
     cf::CChainMemberListMirror* mv = (cf::CChainMemberListMirror*)self;
     int flag = 1;
     u8 v = self->mHead.field_2;
@@ -1559,7 +1559,7 @@ int CChain_CheckActivateReady(cf::CChain* self, u32 param) {
 // list, then the actor-list removal / member-list append helpers. Retail
 // keeps the second helper's compare as a dead instruction - the original
 // source chained both results with `== 0` (empty body).
-void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
+extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
     _reslist_node<cf::CChainActor*>* node;
     node = self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
@@ -1615,7 +1615,7 @@ extern "C" int CChain_ScanGimmickArts(cf::CChain* self) {
 // otherwise re-validates the type range and requires the target to resolve
 // to the first player's embedded spot before allowing the actor's manual
 // vtable slot 0x28 hook (whose result becomes the return value).
-int CChain_ValidateTarget(cf::CChain* self, CChainBattleObjTail* target) {
+extern "C" int CChain_ValidateTarget(cf::CChain* self, CChainBattleObjTail* target) {
     register cf::CChainActor* actor;
     int ret = 0;
     if (1 <= self->mHead.field_2 && self->mHead.field_2 <= 0x18) ret = 1;

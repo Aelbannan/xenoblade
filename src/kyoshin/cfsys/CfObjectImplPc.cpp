@@ -240,7 +240,7 @@ int ObjPc_BattleActorRecount_A294(cf::CfObjectImplPc* self);
 // setup effects from a copied handler table, then runs the big flag ladder
 // (0x1c/0x1d/0x1a/0x19/0x4000000) selecting between the landing-reset and
 // raise paths, and finally recounts via ObjPc_BattleActorRecount_A294.
-void ObjPc_BattleChangeDriver_5B00(cf::CfObjectImplPc* self)
+extern "C" void ObjPc_BattleChangeDriver_5B00(cf::CfObjectImplPc* self)
 {
     MoveImplNoopA(self);
     // Retail reads the battle id once and dispatches with an unsigned
@@ -1322,7 +1322,7 @@ L_tail:
 // confirm -> 0x1B state push), syncs the field_3F64/field_3F68 battle-id
 // objects, forwards the event to MoveImplDriveTransition, then dispatches on the
 // command byte (jump table over 0x00-0x31, mostly no-ops).
-void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id, u32 a3, u32 a4, u32 a5,
+extern "C" void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id, u32 a3, u32 a4, u32 a5,
                    u32 a6)
 {
     // Retail hoists the mSub address into a volatile reg before the gate
@@ -1546,7 +1546,7 @@ void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id, u32 a3, u3
 // (ObjPc_BattleStartEffects_891C + vtable 0x80); retail relies on leftover registers for the
 // "return" value, hence void.
 void ObjPc_BattleStartEffects_891C(cf::CfObjectImplPc* self);
-void ObjPc_BattleActorScan_86E8(cf::CfObjectImplPc* self)
+extern "C" void ObjPc_BattleActorScan_86E8(cf::CfObjectImplPc* self)
 {
     self->field_18->field_04->vf20(0x400000);
     self->field_18->field_04->vf20(0x800000);
@@ -1814,7 +1814,7 @@ void ObjPc_BattleStartEffects_891C(cf::CfObjectImplPc* self)
 // container, syncs the action target from v2A4, then clears per-battle state
 // (0x3E98 / 0x3380 flags / 0x3590-94), resets the +0x3E9C sub-object's
 // target, and replays the landing scale when the state machine is idle.
-void ObjPc_BattleStartReset_969C(cf::CfObjectImplPc* self)
+extern "C" void ObjPc_BattleStartReset_969C(cf::CfObjectImplPc* self)
 {
     if (isBattleStatusActive(&self->field_18->mArts, 0xea) != 0) {
         self->field_18->mArts.vf20(0xea);

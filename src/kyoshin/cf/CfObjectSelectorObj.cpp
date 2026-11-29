@@ -447,7 +447,7 @@ bool Selector_IssueRequest(cf::CfObjectSelectorObj* obj, unsigned int a, unsigne
 }
 
 // Re-issues the current filter values (0x608C/0x6094/0x6098) as a request.
-bool Selector_ReissueRequest(cf::CfObjectSelectorObj* obj, unsigned int) {
+extern "C" bool Selector_ReissueRequest(cf::CfObjectSelectorObj* obj, unsigned int) {
     cf::CfObjectSelectorData* self = reinterpret_cast<cf::CfObjectSelectorData*>(obj);
     u32 sel = self->fieldC180 & 0xFFFFFF00;
     u32 val6098 = self->field6098;

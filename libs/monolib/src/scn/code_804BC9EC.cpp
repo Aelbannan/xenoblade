@@ -238,14 +238,14 @@ extern "C" void ScnData_FwdB80A4(void* unused, int a) { Coli_GetOutMatrix_80A4(&
 
 extern "C" void ScnData_FwdB8078(void* unused, int a) { Coli_ClearOutFlag_8078(&lbl_eu_8065F32C, a); }
 
-void ScnData_FwdB80CC() {
+extern "C" void ScnData_FwdB80CC() {
     getMoverEntry(&lbl_eu_8065F32C);
 }
 
 // Retail saves/restores GPRs via _savegpr_14/_restgpr_14 helpers here while
 // Coli_ParseChunks uses inline stmw/lmw - reproduce with a per-function pragma.
 #pragma use_lmw_stmw off
-void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) {
+extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) {
     // Retail structure (fully decoded from build/us/asm reference; see
     // attempts.jsonl "Coli_RenderChunks ANALYZED"):
     //  - viewData (r4): view matrix, 12 f32 (cam pos at [3],[7],[11])

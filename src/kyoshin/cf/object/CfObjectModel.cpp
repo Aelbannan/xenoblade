@@ -257,7 +257,7 @@ void cf::CfObjectModel::CfObjectModel_UnkVirtualFunc1() {
 
 void CfObjectModel_releaseModelList__Q22cf13CfObjectModelFv() {}
 
-void CfModel_ReleaseAll(cf::CfObjectModel* self) {
+extern "C" void CfModel_ReleaseAll(cf::CfObjectModel* self) {
     self->CfObjectModel_releaseModelList();  // vtable +0x17C
     self->CfObjectModel_releaseModelSub();  // vtable +0x178
     struct Model90 {
@@ -586,7 +586,7 @@ void cf::CfObjectModel::CfObject_setObjScale(float f) {
 float cf::CfObjectModel::CfObject_getObjScale() { return this->mFloat60; }
 
 // Returns bit 4 of the sub-object's +0x7A4 flag word (0 when no sub-object).
-u32 CfModel_GetEffOwner(cf::CfObjectModel* self) {
+extern "C" u32 CfModel_GetEffOwner(cf::CfObjectModel* self) {
     cf::CfObjectModelSub98* sub = self->mSubObj98;
     if (sub != 0) {
         // Retail dispatches to the sub-object's vtable slot +0xA8 and returns
@@ -703,7 +703,7 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 
 // If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
 // forward (sub, flag) to the model visibility helper as a tail call.
-void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag) {
+extern "C" void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag) {
     cf::CfObjectModelSub98* sub = self->mSubObj98;
     if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
         simSetFlag2OnTree(sub, flag);
@@ -877,7 +877,7 @@ int cf::CfObjectModel::CfObject_UnkVirtualFunc68(const ml::CVec3* vec) {
 // with the global position constant and forwards it (with 0 flags) to the
 // sub-object's vtable +0x90 slot. mSubObj98 is read fresh for each call
 // (retail reloads +0x98 after the first bctrl).
-void CfModel_NotifyReady(cf::CfObjectModel* self) {
+extern "C" void CfModel_NotifyReady(cf::CfObjectModel* self) {
     if (self->mSubObj98 != 0) {
         reinterpret_cast<CScnItemModel*>(self->mSubObj98)->notifyModelReady();
         float vec[3];
@@ -890,7 +890,7 @@ void CfModel_NotifyReady(cf::CfObjectModel* self) {
 
 // Tail-call the sub-object's vtable slot 0x8C (CfObject_getMoveSpeedRate
 // in the base vtable layout); the 2nd argument rides along untouched in r4.
-void CfModel_GetSpeedRate(cf::CfObjectModel* self, f32* vec) {
+extern "C" void CfModel_GetSpeedRate(cf::CfObjectModel* self, f32* vec) {
     if (self->mSubObj98 != 0) {
         ((cf::CfObject*)self->mSubObj98)->CfObject_getMoveSpeedRate();
     }
@@ -947,7 +947,7 @@ void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg) {
 // word is empty, re-query the +0xA8 value (sub-object read fresh), install it
 // at +0xC0 and notify the effect reattachment helper. The `c0 == v` re-check
 // is dead (c0 is 0 there) but present in retail.
-void CfModel_ReattachTrg(cf::CfObjectModel* self) {
+extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self) {
     struct ModelC0 {
         u8 _pad00[0xC0];
         void* field_C0;  // 0xC0
@@ -983,11 +983,11 @@ extern "C" void CfObject_setPosXZ__Q22cf8CfObjectFv(cf::CfObject* self, float a,
     self->mPos40 = c;
 }
 
-void CfModel_UpdateBdat() {
+extern "C" void CfModel_UpdateBdat() {
     lookupExwpTag();
 }
 
-const char* CfModel_GetBdatString(u16 index) {
+extern "C" const char* CfModel_GetBdatString(u16 index) {
     return cf::CfBdat::getBdatStringEntry(index);
 }
 
@@ -999,7 +999,7 @@ const char* CfModel_GetBdatString(u16 index) {
 // null check and the last flag test both branch to the shared return-0 tail
 // (retail: two beq to the same block; plain early returns give bclr/duplicated
 // tails).
-cf::CfObject* func_800BBC0C(cf::CfObject* self) {
+extern "C" cf::CfObject* func_800BBC0C(cf::CfObject* self) {
     u32 flags;
     if (self == 0) goto ret0;
     flags = self->unk64;

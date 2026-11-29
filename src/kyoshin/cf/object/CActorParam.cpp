@@ -160,7 +160,7 @@ namespace cf {
     }
 }
 
-void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
+extern "C" void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
     const char* arg = src->CActorParam_getActorName();
     reinterpret_cast<cf::CObjectParam*>(dst->unk15DC)->CObjectParam_setObjectName(arg);
     F175_CP(0x15E4, u32); F175_CP(0x15E8, f32); F175_CP(0x15EC, u32);
@@ -352,7 +352,7 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
 void* cf::CActorParam::CObjectParam_getParamPtr() {
     return reinterpret_cast<cf::CObjectParam*>(unk15DC)->CObjectParam_getParamPtr();
 }
-void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1) {
+extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1) {
     float f31 = f1 / 30.0f;
     float f30 = f1;
     self->unk15FC += f31;

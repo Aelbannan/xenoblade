@@ -28,20 +28,22 @@ int thread(VMThread* pThread, int unused, u32 subType) {
     return 1;
 }
 
+// Script-plugin selectors use C linkage (as in ocUnit).
+extern "C" {
 // start(threadId): resume a suspended VM thread.
-int start_8003A784(VMThread* pThread, u32 threadId) {
+static int start(VMThread* pThread, u32 threadId) {
     vmThreadStart(pThread, threadId);
     return 0;
 }
 
 // end(threadId): terminate a VM thread.
-int end_8003A7A8(VMThread* pThread, u32 threadId) {
+static int end(VMThread* pThread, u32 threadId) {
     vmThreadEnd(threadId);
     return 0;
 }
 
 // isAlive(threadId): returns true while the thread is runnable.
-int isAlive_8003A7D0(VMThread* pThread, u32 threadId) {
+static int isAlive(VMThread* pThread, u32 threadId) {
     VMArg result;
     result.type = !vmThreadIsAlive(threadId) + 1;
     vmRetValSet(pThread, &result);
@@ -49,7 +51,7 @@ int isAlive_8003A7D0(VMThread* pThread, u32 threadId) {
 }
 
 // join(threadId): block the calling thread until the target finishes.
-int join_8003A820(VMThread* pThread, u32 threadId) {
+static int join(VMThread* pThread, u32 threadId) {
     if (vmThreadIsAlive(threadId)) {
         vmWaitModeSet(pThread);
     }
@@ -57,27 +59,28 @@ int join_8003A820(VMThread* pThread, u32 threadId) {
 }
 
 // sleep(threadId) / wakeup(threadId): pause and resume a VM thread.
-int sleep_8003A864(VMThread* pThread, u32 threadId) {
+static int sleep(VMThread* pThread, u32 threadId) {
     vmThreadSleep(threadId);
     return 0;
 }
 
-int wakeup_8003A88C(VMThread* pThread, u32 threadId) {
+static int wakeup(VMThread* pThread, u32 threadId) {
     vmThreadWakeup(threadId);
     return 0;
 }
+} // extern "C"
 
 // ----- Retail data sections (defined by this TU) -----
 // name-guess: script-visible selectors of the "thread" OC plugin; retail
 // .data object 0x80524C08. MWCC pools the natural name literals into the
 // seven 8-byte .sdata2 slots at 0x80665B98..0x80665BC8 in first-use order.
 static OCSelector sOcThreadSelectors[7] = {
-    { "start", (OCSelectorFunc)start_8003A784, 0 },
-    { "end", (OCSelectorFunc)end_8003A7A8, 0 },
-    { "isAlive", (OCSelectorFunc)isAlive_8003A7D0, 0 },
-    { "join", (OCSelectorFunc)join_8003A820, 0 },
-    { "sleep", (OCSelectorFunc)sleep_8003A864, 0 },
-    { "wakeup", (OCSelectorFunc)wakeup_8003A88C, 0 },
+    { "start", (OCSelectorFunc)start, 0 },
+    { "end", (OCSelectorFunc)end, 0 },
+    { "isAlive", (OCSelectorFunc)isAlive, 0 },
+    { "join", (OCSelectorFunc)join, 0 },
+    { "sleep", (OCSelectorFunc)sleep, 0 },
+    { "wakeup", (OCSelectorFunc)wakeup, 0 },
     { 0, 0, 0 },
 };
 

@@ -292,7 +292,7 @@ extern "C" void CfT_PlayClockReset(float v) {
 // Play-clock advance: report the current rates as truncated u16 frames, then
 // fold the caller's two u32 counters into the shared float clock (the u32 ->
 // float casts emit MWCC's inline 2^52 double-magic conversion).
-void CfT_PlayClockAccumulate(u32 a, u32 b) {
+extern "C" void CfT_PlayClockAccumulate(u32 a, u32 b) {
     int y, x;
     x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
@@ -321,7 +321,7 @@ void CfT_PlayClockAdvanceFrame(u32 v) {
 // caller-supplied value. Both int-to-float conversions use direct builtin
 // casts so MWCC emits the single-rounded 0x43300000 magic (fsubs) rather
 // than the double-rounded manual-union form.
-void CfT_PlayClockAdvanceInt(u32 v) {
+extern "C" void CfT_PlayClockAdvanceInt(u32 v) {
     float t = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     u16 m = (u16)(int)t;
     gCfTPlayClockRemainder = 0.0f;
@@ -366,7 +366,7 @@ int CfT_FrameCountC() {
     return (int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 30.0));
 }
 
-u16 CfT_FrameCounterStore(u16 val) { gCfTFrameCounter[0] = val; return val; }
+extern "C" u16 CfT_FrameCounterStore(u16 val) { gCfTFrameCounter[0] = val; return val; }
 
 u16 CfT_FrameCounterLoad() { return gCfTFrameCounter[0]; }
 

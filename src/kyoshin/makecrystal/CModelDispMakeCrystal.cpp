@@ -623,7 +623,7 @@ u32 CModelDispMakeCrystal::getCrystalStateB() { return reinterpret_cast<CModelDi
 
 u32 CModelDispMakeCrystal::getCrystalStateC() { return reinterpret_cast<CModelDispMakeCrystalFull*>(this)->field_2DD2; }
 
-void MakeCrystal_StartCharge(CModelDispMakeCrystal* self)
+extern "C" void MakeCrystal_StartCharge(CModelDispMakeCrystal* self)
 {
     // Single live pointer (base) so MWCC keeps the small -O4,s frame with
     // two saved regs like retail; the table base materializes after the
@@ -3246,7 +3246,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     return 0;
 }
 
-void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 slotA, u8 slotB)
+extern "C" void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 slotA, u8 slotB)
 {
     u8* base = reinterpret_cast<u8*>(self);
     loadMCGetItemBoxFiles((CMCGetItemBox*)(base + 0xecc));

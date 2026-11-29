@@ -927,9 +927,9 @@ done:;
     return found != 0;
 }
 
-void CPartsChange_SubmitSpawnRequest(){}
+extern "C" void CPartsChange_SubmitSpawnRequest(){}
 
-void CPartsChange_UpdatePartyState(){}
+extern "C" void CPartsChange_UpdatePartyState(){}
 
 // Not yet decompiled (0x6d8): manager spawn helper reached from
 // CPartsChange_SpawnById. Kept as a stub so the call site resolves.

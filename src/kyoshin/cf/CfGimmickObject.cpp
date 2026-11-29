@@ -306,7 +306,7 @@ cf::CfGimmickObject::~CfGimmickObject() {
 // field_74 0x400 gate: the sStepStateHandlers PMF table when set, otherwise the
 // GimObjUpdateStepCountdowns helper (which may clear work via CfGimmick_SetGlobalFlag8) or the
 // sGateStateHandlers PMF table. Stop on a 0 return and run the cleanup hook.
-void GimObjDriveStepMachine(cf::CfGimmickObject* self) {
+extern "C" void GimObjDriveStepMachine(cf::CfGimmickObject* self) {
     while (self->field_188 < 6) {
         if ((self->field_74 & 0x80000) != 0)
             // volatile read so the RMW re-loads field_74 (retail does not

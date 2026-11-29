@@ -339,7 +339,7 @@ extern "C" void UIWin_ClearTimer() {
 // STATUS: body shape matches retail modulo 2 spilled callee-saved regs
 // (decomp 1108B vs retail 1084B) - same MWCC 8x-unroll unlink Chaitin
 // coloring artifact documented for CUIWindowManager::Move (soft-cap).
-void UIWin_ControlWindowLists(bool arg1, bool arg2) {
+extern "C" void UIWin_ControlWindowLists(bool arg1, bool arg2) {
     // NOTE: do not cache the singleton in a local - retail re-reads the
     // global in every loop condition/init (only the null-check load is CSE'd
     // into the first head fetch), and a cached local forces callee-saved
@@ -873,7 +873,7 @@ queue_found:
 }
 // Window-list lookup: find the secondary-queue window whose id matches,
 // then dynamic_cast it to the talk-window type and set its +0xAC show flag.
-void UIWin_ShowTalkWindow(u32 id) {
+extern "C" void UIWin_ShowTalkWindow(u32 id) {
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
         return;
@@ -2287,7 +2287,7 @@ queue_found:
 extern "C" int getFadeMenu();
 extern "C" int isFadeActive();
 extern "C" int ItemEx_HasInstance();
-int UIWin_HasPendingUpdate() {
+extern "C" int UIWin_HasPendingUpdate() {
     WindowNode* node;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {

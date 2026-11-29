@@ -2326,7 +2326,7 @@ extern "C" bool revealKizEntries(UnkKizunaSelfA11C* self) {
 
 // Per-frame update: dispatch on the mode byte at +0x39, then step every child
 // (line display, kizuna sub, cur layout, line panes).
-void tickKizMain(UnkKizunaSelfC580* self) {
+extern "C" void tickKizMain(UnkKizunaSelfC580* self) {
     switch (self->field39) {
     case 1:
         tryKizMode2(self);

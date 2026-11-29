@@ -103,7 +103,7 @@ void init_0A90(void){}
 // 2^52 constant lbl_eu_806669D0 so the pool reloc matches retail. Afterwards
 // the values are mirrored into the 80663E__ scratch set (first and last also
 // squared) - the same state sinit_800B9A40 seeds.
-void loadLayoutScales() {
+extern "C" void loadLayoutScales() {
     void* tbl = ::cf::CfBdat::spFldMapListFileData;
     u32 row = lbl_eu_80664184;
     // Two conversion scratch buffers: retail alternates between stack slots
@@ -3206,7 +3206,7 @@ check2:
 // checks (returning success when one passes) or the in-battle dispatch chain
 // comparing the slot-0x5B float against the shared threshold. On full-scan
 // failure a retry counter at singleton+0xD0E is bumped (up to 2).
-int scanBattleReady() {
+extern "C" int scanBattleReady() {
     // rlwinm field masks: bits [9,9] / [27,27] (MSB-numbered).
     if ((gmGameFlags & 0x400000) != 0) {
         CfRes_callFunc_68254();

@@ -101,7 +101,7 @@ void Walker_SyncBattleFrame(cf::CfObjectImplWalker* self) {
 
 // Per-frame battle-state watcher for the walker's own battle object
 // (retail labels L2DE0..L313C mirrored with gotos to keep the branch shape).
-void Walker_OnBattleChange(cf::CfObjectImplWalker* self) {
+extern "C" void Walker_OnBattleChange(cf::CfObjectImplWalker* self) {
     ObjPc_BattleChangeDriver_5B00();
     if (gmPauseFlags & 0x00080000) return;
 
@@ -257,7 +257,7 @@ L313C:
 // target-query checks, then either starts a new battle (enumerating the
 // fight-capable actors, arming the walker hooks and the move sub-object) or
 // forwards the pending battle-exit to the move sub-object / walker hooks.
-void Walker_DispatchTalkSrc(cf::CfObjectImplWalker* self) {
+extern "C" void Walker_DispatchTalkSrc(cf::CfObjectImplWalker* self) {
     u32 v1, v2, v3, v4, v5;
     if (gmGameFlags & 0x5000000) return;
     if (Scn_GetFrameDelta(gmScene) == 0.0f) return;
@@ -422,7 +422,7 @@ void Walker_ForwardBattleEntry(cf::CfObjectImplWalker* self, u32 battleId) {
 // Battle-object command dispatch (battle id must match the walker's own):
 // routes sub-object commands (0x12 arts, 0x7 fight, 0x2/0x4 target queries)
 // to the move sub-object / battle manager.
-void Walker_DispatchBattleCmd(cf::CfObjectImplWalker* self, u32 battleId, u32 cmd) {
+extern "C" void Walker_DispatchBattleCmd(cf::CfObjectImplWalker* self, u32 battleId, u32 cmd) {
     if (battleId != self->field_18->field_3F60) return;
     ObjPc_BattleEventDispatch_819C();
     switch (cmd) {
@@ -552,7 +552,7 @@ void Walker_ToggleTargetSel(cf::CfObjectImplWalker* self) {
 // outside the flagged cutscene windows, validates the actor/talk state and
 // starts a battle (camera/art setup, party sight-line clamps) or runs the
 // non-talk fallback for other actor kinds.
-void Walker_ExitBattleSweep(cf::CfObjectImplWalker* self) {
+extern "C" void Walker_ExitBattleSweep(cf::CfObjectImplWalker* self) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     // Count registered battles; retail keeps two independent reads of the
     // list head live in separate registers across the walk.
@@ -716,7 +716,7 @@ L4C30:
 // Battle-actor sweep for the walker: scans the party list for a talk source
 // in range and facing the player, dispatches its art/action hooks, then
 // closes the battle with the move sub-object and clears the event flag.
-void Walker_SweepBattleActors(cf::CfObjectImplWalker* self) {
+extern "C" void Walker_SweepBattleActors(cf::CfObjectImplWalker* self) {
     {
         CfEnumListHolder holder;
         startEnumObjects(holder.get(), 0x200, 0);
@@ -1078,7 +1078,7 @@ reset:
 // talk-source state checks before starting a new battle (notifies the
 // source, arms the walker hooks, sweeps the party for sight-line clamps,
 // syncs the battle object and resets the walker's state word).
-void Walker_TryStartBattle(cf::CfObjectImplWalker* self) {
+extern "C" void Walker_TryStartBattle(cf::CfObjectImplWalker* self) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     // Retail counts the chain with the list pointer kept live in a register
     // across the whole walk.
@@ -1423,7 +1423,7 @@ void Walker_SwitchTargetParty(cf::CfObjectImplWalker* self, u32 arg) {
 // Battle-entry hook for the walker: refuses while any battle object is
 // already registered, then validates the presentation flags and the player's
 // battle state before binding the player's battle object into the walker.
-void Walker_BindBattleObj(cf::CfObjectImplWalker* self) {
+extern "C" void Walker_BindBattleObj(cf::CfObjectImplWalker* self) {
     cf::CfWalkSub88* sub;
     cf::CfWalkActorObj* actor;
     // Count live battle objects; bail if any battle is already registered.

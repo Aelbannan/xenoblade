@@ -51,7 +51,7 @@ CPresentWin::~CPresentWin() {
 
 // Init: load the layout + animation transforms, bind the font, enable the
 // default animation and look up the 7 pane handles used by the window.
-void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor* accessor) {
+extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor* accessor) {
     // Shared u32->float scratch (2^52 magic): hi words are written up front
     // so the stores schedule into the prologue, exactly as retail.
     union {
@@ -186,7 +186,7 @@ u32 isPresentSettled(CPresentWin* self) { return self->mField38; }
 // Open handler: mark the window active, rebuild the item data, repaint the
 // labels, load the "timg" texture for mPane2C and the message texture, then
 // position the message pane at the texture's dimensions.
-void openPresentWin(CPresentWin* self) {
+extern "C" void openPresentWin(CPresentWin* self) {
     if (self->mField37 != 0) return;
     self->mField37 = 1;
     self->mField38 = 0;
@@ -252,7 +252,7 @@ void advancePresentState(CPresentWin* self) {
 // Present-window rank display (state 2): look up the player's time for the
 // current item, show the appropriate rank/result panes + textures, then hand
 // control to the closing animation.
-void showPresentRank(CPresentWin* self) {
+extern "C" void showPresentRank(CPresentWin* self) {
     if (self->mField37 != 2) return;
 
     u32 itemId = BdatGetItemId(self->mField34) & 0xFFFF;

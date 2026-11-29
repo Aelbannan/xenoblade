@@ -448,7 +448,7 @@ int hasPackFile(const char* pName) {
 
 // Remove the pack item whose base name matches pName from the pack list,
 // destroying the item (vtable+8 call) and unlinking its node.
-void removePackFile(const char* pName) {
+extern "C" void removePackFile(const char* pName) {
     // Don't cache the singleton in a local: retail only keeps 3 values live
     // (pName, sentinel, node) and saves r29-r31.
     PackItemListNode* sentinel = sWorkSystemPackInstance->mPackList.mStartNodePtr;

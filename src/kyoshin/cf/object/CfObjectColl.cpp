@@ -163,7 +163,7 @@ extern "C" void copyCollPosition__Q22cf12CfObjectCollFv(cf::CfObjectColl* self, 
 
 // Pointers stay non-const: retail interleaves loads with stores (aliasing).
 // Locals declared in store order to steer MWCC's register coloring.
-void CollObjSetupVecsState5(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
+extern "C" void CollObjSetupVecsState5(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     u32 v4 = a->w4;
     u32 v0 = a->w0;
@@ -191,7 +191,7 @@ void CollObjSetupVecsState5(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec*
 // all four stores after the lfs. Every source lever tried (const-ness, locals
 // vs direct statements, decl-order permutations, volatile reads) either
 // regresses or leaves the shape unchanged.
-void CollObjSetupVecsState6(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b,
+extern "C" void CollObjSetupVecsState6(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b,
                    u16 p4, u16 p5, u16 p6, u16 p7, float val) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     // Pointers stay non-const: retail interleaves loads with the self stores.
@@ -224,7 +224,7 @@ void CollObjSetupVecsState6(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec*
 // Residual: retail schedules the flag's `ori` one slot later (after the
 // b->w0 load); every source shape tried yields ori at the first free ALU slot
 // and base-grouped loads (open-item packet in session notes).
-void CollObjSetupVecsState1(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
+extern "C" void CollObjSetupVecsState1(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     u32 v0 = a->w0;
     u32 v4 = a->w4;
@@ -248,7 +248,7 @@ void CollObjSetupVecsState1(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec*
 
 // Copy two 12-byte vector blocks into the object and store the pair of
 // scalars, after refreshing the packed resource through virtual slot 0x9C.
-void CollObjSetupVecPair(cf::CfObjectColl* self, cf::CollVec* vecA, cf::CollVec* vecB, float f1, float f2) {
+extern "C" void CollObjSetupVecPair(cf::CfObjectColl* self, cf::CollVec* vecA, cf::CollVec* vecB, float f1, float f2) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)vecA);
     u32 t = vecA->w0;
     self->field_0xC0 = vecA->w4;
@@ -347,7 +347,7 @@ static ml::CVec3 CollVecSum(cf::CfObjectColl* self) {
 // Every source lever tried (operator+ vs add()/scale() statics, by-value
 // helpers, named vs anonymous temps, decl-order permutations) either elides
 // the mid set() copy or leaves the rotation unchanged.
-void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* self) {
+extern "C" void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* self) {
     if ((int)self->field_0x98 == 3) {
         out->set(*self->CfObject_getPosVector());
     } else {
@@ -357,7 +357,7 @@ void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* self) {
 
 // Copy two 12-byte vector blocks into the 0xA0/0xAC region, store the scalar,
 // then stamp the state marker words at 0x94/0x98.
-void CollObjSetupVecsState0(cf::CfObjectColl* self, const cf::CollVec* a, const cf::CollVec* b, float val) {
+extern "C" void CollObjSetupVecsState0(cf::CfObjectColl* self, const cf::CollVec* a, const cf::CollVec* b, float val) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     // Retail interleaves each load with the following store instead of
     // batching all six loads up front.
@@ -378,7 +378,7 @@ void CollObjSetupVecsState0(cf::CfObjectColl* self, const cf::CollVec* a, const 
 // then stamp the state marker words at 0x94/0x98.
 // Pointers stay non-const: retail interleaves each load with the following
 // store, which requires potential aliasing between self and a/b.
-void CollObjSetupVecsState2(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
+extern "C" void CollObjSetupVecsState2(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     u32 v0 = a->w0;
     u32 v4 = a->w4;
@@ -400,7 +400,7 @@ void CollObjSetupVecsState2(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec*
 // Parameter order puts the B-block pointer in r4/r30; MWCC's RA sorts the
 // trailing loads by (offset, base reg), so the low base must belong to `b`
 // for the reused register to land on b->w8 like retail.
-void CollObjSetupVecsState3(cf::CfObjectColl* self, const cf::CollVec* b, cf::CollVec* a, float val) {
+extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* self, const cf::CollVec* b, cf::CollVec* a, float val) {
     self->CfObject_setMoveTargetVec((const ml::CVec3*)b);
     u32 v0 = a->w0;
     u32 v4 = a->w4;
@@ -465,7 +465,7 @@ void CollObjSetupRotBoxState5(cf::CfObjectColl* self, ml::CVec3* pos, const ml::
 // Load order, store positions, size (172B) and relocs all match; every
 // source lever tried (const-ness, local creation order, struct-copy,
 // volatile) either regresses scheduling or leaves the swap unchanged.
-void CollObjSetupVecsState4(cf::CfObjectColl* self, cf::CollVec* a, const cf::CollVec* b, float val) {
+extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* self, cf::CollVec* a, const cf::CollVec* b, float val) {
     self->field_0x154 = lbl_eu_80666910;
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     u32 v0 = a->w0;
@@ -529,7 +529,7 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos, const
 
 // Resolve the packed resource id from the (a, b) pair via the shared helper,
 // then format the display name from the retail format string.
-void CollObjSetResIdPairName(cf::CfObjectColl* self, u32 a, u32 b) {
+extern "C" void CollObjSetResIdPairName(cf::CfObjectColl* self, u32 a, u32 b) {
     self->field_0x9C = Tok_Pack08(a, b);
     self->fieldName120.format("%02d%02df", a, b);
 }
@@ -551,7 +551,7 @@ void CollObjSetNameSlot(cf::CfObjectColl* self, const char* name, int index) {
 
 // Resolve the resource id for the given path, then format its display name
 // into the embedded FixStr<16> using the suffix of the retail format string.
-void CollObjSetResIdPathName(cf::CfObjectColl* self, const char* name) {
+extern "C" void CollObjSetResIdPathName(cf::CfObjectColl* self, const char* name) {
     self->field_0x9C = Tok_ParseFile(name);
     self->fieldName120.format("%s", name);
 }

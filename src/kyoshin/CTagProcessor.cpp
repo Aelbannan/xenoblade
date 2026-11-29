@@ -1985,7 +1985,7 @@ finish:
     return -1;
 }
 
-void TagProcPumpSEMessage(){}
+extern "C" void TagProcPumpSEMessage(){}
 
 // Talk-open hook: reset the message text pane's string buffer (free the old
 // buffer, allocate a fresh 1024-char one), advance the tag-proc write position,

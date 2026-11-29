@@ -894,7 +894,7 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
 // sfply_InitPlyInf
 // ---------------------------------------------------------------------------
 // TEMP EXPERIMENT: renamed to test IPA-inlining hypothesis
-void sfply_InitPlyInf_x(void* self) {
+void sfply_InitPlyInf(void* self) {
     u32 zero = 0;
     UTY_MemsetDword(self, 0, 0x2A);
     FIELD(u32, self, 0x00) = zero;

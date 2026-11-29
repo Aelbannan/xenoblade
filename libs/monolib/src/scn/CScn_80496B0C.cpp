@@ -302,7 +302,7 @@ u32 scn80496ChildIdsDiffer(CScn80496B0C* self) {
 
 // Returns whether both chains are complete (nodes present, no +0x88 child),
 // the two nodes share a +0x18 tag, and their +0x14 ids match.
-u32 scn80496IsComplete(CScn80496B0C* self) {
+extern "C" u32 scn80496IsComplete(CScn80496B0C* self) {
     CScnChild80496B0C* a = self->field_0x8;
     CScnChild80496B0C* b = self->field_0xC;
     CScnNode80496B0C* na;
@@ -355,7 +355,7 @@ void scn80496RefreshTRS(CScn80496B0C* self, ml::CVec3* outA, ml::CVec3* outB,
 // Per-frame cross-fade update: advances both children's animations toward the
 // shared frame counter, then when the two heads belong to the same item anim
 // releases the fading child completely and re-arms the model release.
-void scn80496UpdateCrossfade(CScn80496B0C* self) {
+extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
     // No scene local: MWCC keeps the first load in a volatile reg and
     // rematerializes self->field_0x0 after intervening calls.
     if (self->field_0x0 == NULL) {
@@ -1049,7 +1049,7 @@ void scn80496ReleaseChildren(CScn80496B0C* self) {
 // and returns it. The ResAnmChr resource is fetched from the bound node's
 // animation object (+0x2C); the node-name dictionary is resolved through the
 // resource's toChrDataDic offset (asserted 4-aligned).
-nw4r::g3d::ChrAnmResult* scn80496FindChrAnm(CScn80496B0C* self, const char* name,
+extern "C" nw4r::g3d::ChrAnmResult* scn80496FindChrAnm(CScn80496B0C* self, const char* name,
                                        f32 frame) {
     CScnChild80496B0C* child = self->field_0x8;
     if (child == 0) {

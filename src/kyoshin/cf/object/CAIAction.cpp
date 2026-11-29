@@ -265,7 +265,7 @@ static inline void CAIRingCopyTail(cf::CAIActionSlot* dst,
 // of the ring is closer (shift entries down and bump the head, or shift
 // entries up), decrementing ring.queue.count. The removed slot's float is read into a
 // scratch local first.
-void aiRingCompact(cf::CAIAction* self) {
+extern "C" void aiRingCompact(cf::CAIAction* self) {
     for (u32 i = 0; i < self->ring.queue.count; i++) {
         cf::CAIActionSlot* slot = CAIRingGetU(self, i);
         if ((slot->unk10 & 0x8) == 0)
@@ -2694,7 +2694,7 @@ extern "C" void aiRebootAction(cf::CAIAction* self) {
 // entry's 0xC-byte action sub-entries are installed via aiActionStoreIndexedBytes.
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
-void aiInstallArts(cf::CAIAction* self, u32 sel) {
+extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
     cf::CAIActionTable* table = lbl_eu_806641B0;
     u32 want;
     u32 raw = table->count;

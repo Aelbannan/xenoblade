@@ -439,7 +439,7 @@ void freePcEffects(PcEffectData* data) {
 // active flag is exactly 1).
 // Retail order matters: the global bank is loaded and null-checked FIRST,
 // then the argument defaults to it.
-void dropPendingFx(PcEffectData* data) {
+extern "C" void dropPendingFx(PcEffectData* data) {
     PcEffectData* bank = gpPcEffectData;
     if (bank == 0)
         return;

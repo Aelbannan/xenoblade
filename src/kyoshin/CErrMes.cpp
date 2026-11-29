@@ -113,7 +113,7 @@ extern "C" void* getErrMesLangTable2(void) { return sErrMesLangTable2; }
 extern "C" void removePackFile(char* pStr);
 extern "C" void registerPackFile(char* pStr, s32 flag);
 
-void setErrMesLanguage(s32 lang) {
+extern "C" void setErrMesLanguage(s32 lang) {
     // Reset the '/' separator byte on every entry of all three tables.
     int i;
     for (i = 0; i < 7; i++) {

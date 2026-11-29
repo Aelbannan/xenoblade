@@ -589,7 +589,7 @@ __declspec(noinline) void SuddenCommuResolvePhaseState(CSuddenCommu* self) {
 // byte-identical output with a single merged exit - MWCC threads them all.
 // The missing 4B accounts for the whole remaining diff (10 shifted tail
 // slots, 10 branch-displacement words, both restgpr reloc sites).
-void SuddenCommuDispatchAttacker(CSuddenCommu* self, CSuddenCommuActor* attacker,
+extern "C" void SuddenCommuDispatchAttacker(CSuddenCommu* self, CSuddenCommuActor* attacker,
                    CSuddenCommuActor* target, CSuddenCommuMoveData* move) {
     if (!(attacker->flags3F00 & 0x2)) return;
     if (SuddenCommuCanStart(self) == 0) return;

@@ -118,11 +118,11 @@ void CScnEnvLgtData::ClearLights() {
 // ---------------------------------------------------------------------------
 void ScnEnvLgt_noopF940(void) {}
 
-void ScnEnvLgt_ApplyLightRig(){}
+extern "C" void ScnEnvLgt_ApplyLightRig(){}
 
 void scnVlUpdateShape(){}
 
-void scnVlUpdateColor(){}
+extern "C" void scnVlUpdateColor(){}
 
 void ScnEnvLgt_ApplyFalloff(){}
 

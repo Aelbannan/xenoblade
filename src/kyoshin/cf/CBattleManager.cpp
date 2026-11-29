@@ -7903,7 +7903,7 @@ static inline s32 roundedMoveDamage(E2A9C_BattleMoveData* slot) {
 static inline void accumulateMoveDamage(f32& total, E2A9C_BattleMoveData* slot) {
     total += (f32)roundedMoveDamage(slot);
 }
-void previewBattleDamage(void* self, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
+extern "C" void previewBattleDamage(void* self, ScMain* actor, cf::CActorParam* obj, f32* outDamage, s32* outFlag) {
 
     // r23: selected target sub-object from obj's move slot; r31: its action.
     cf::CAttackParam* subObj = (cf::CAttackParam*)obj->CActorParam_getBattleStats()->unk50;

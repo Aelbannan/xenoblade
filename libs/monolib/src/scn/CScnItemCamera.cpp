@@ -269,7 +269,7 @@ void ScnCamDepthUp(CScnItemCamera* self) {
 // from the nw4r VEC3Add helper; the position is written back as
 // raw u32 bits.
 // ============================================================
-void ScnCamShiftBy(CScnItemCamera* self, ml::CVec3* v) {
+extern "C" void ScnCamShiftBy(CScnItemCamera* self, ml::CVec3* v) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
 
     // Position (0x54) += v: operator+ returns through a hidden sret temp
@@ -457,7 +457,7 @@ extern "C" void ScnCamViewReg(CScnItemCamera* self) {
 // origin into mTransform.mPos, then derive yaw/pitch from the
 // (mCamParam - v) vector and refresh via vtable slot 9.
 // ============================================================
-void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
+extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
                    const ml::CVec3* v2, f32 f1) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
 
@@ -707,7 +707,7 @@ extern "C" void ScnCamRebuild(CScnItemCamera* self) {
 // (0x10C) by the matrix scaled by the camera distance, and store the result
 // as the new camera parameter vector, then refresh via vtable slot 9.
 // ============================================================
-void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
+extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
 
     // Add the rotation delta to the embedded rotation.

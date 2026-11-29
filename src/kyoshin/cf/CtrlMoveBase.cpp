@@ -83,7 +83,7 @@ CCtrlMoveBase::CCtrlMoveBase(void* dataPtr) {
 // ============================================================================
 // moveBaseUpdate - main per-frame move update (0x734 bytes)
 // ============================================================================
-int moveBaseUpdate(CCtrlMoveBase* self, ml::CVec3* out, const ml::CVec3* src,
+extern "C" int moveBaseUpdate(CCtrlMoveBase* self, ml::CVec3* out, const ml::CVec3* src,
                   int flagA, int flagB) {
     // Declared up front so MWCC assigns the lazy-init locals the low
     // callee-saved slots (retail reuses them for src/flagB after init).
@@ -233,7 +233,7 @@ int moveBaseUpdate(CCtrlMoveBase* self, ml::CVec3* out, const ml::CVec3* src,
 // ============================================================================
 // moveBaseSeekTo - move-toward-target with instance setup + fallback (0x2F0)
 // ============================================================================
-int moveBaseSeekTo(CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
+extern "C" int moveBaseSeekTo(CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
                   const ml::CVec3* src, int flag) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" blocks (retail
@@ -328,7 +328,7 @@ fail:
 // ============================================================================
 // aimMoveTarget - horizontal direction toward a source point (0x210)
 // ============================================================================
-void aimMoveTarget(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
+extern "C" void aimMoveTarget(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src,
                    int flag) {
     ml::CVec3* pos = self->mpDataPtr->mPosObj->CfObject_getPosVector();
     ml::CVec3 diff = *src - *pos;
@@ -423,7 +423,7 @@ void setMoveFacing(CCtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
 // Uses the same idiom that leaves moveBaseLerp reg-swap-only: 0.0f literals
 // for the component guards (MWCC lowers them to the sda21 A0 load) and a
 // volatile read of 0.0f for the length test.
-void moveBaseChase(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
+extern "C" void moveBaseChase(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
     ml::CVec3* pos = getPos(self);
     *dst = *src - *pos;
     if (dst->x != 0.0f || dst->y != 0.0f || dst->z != 0.0f) {
@@ -450,7 +450,7 @@ void moveBaseChase(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
 // Zero-constant checks reference 0.0f directly (retail reloads it
 // through sda21 at each site rather than caching it in a register).
 // Tail shape: zero-length guard + normalize-or-snap.
-void moveBaseLerp(CCtrlMoveBase* self, ml::CVec3* dir) {
+extern "C" void moveBaseLerp(CCtrlMoveBase* self, ml::CVec3* dir) {
     self->mVelocity.x += self->mFloatParam2 * (dir->x - self->mVelocity.x);
     self->mVelocity.z += self->mFloatParam2 * (dir->z - self->mVelocity.z);
     *dir = self->mVelocity;
@@ -488,7 +488,7 @@ void writeMoveSlotFloat(void* obj, float val) {
 // Move request with a short cache: for up to 30 frames after a successful
 // pathing update, replay the cached direction from field_0x24 instead of
 // querying the path instance again.
-int cachedMoveReq(CCtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val) {
+extern "C" int cachedMoveReq(CCtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val) {
     // Lazy-init +0x30, written as an explicit branch lattice so MWCC keeps
     // one shared "ok = 1" site and two separate "ok = 0" sites (retail
     // layout); both hard failures and the failed pathing call share the
@@ -553,7 +553,7 @@ ret0:
 // ============================================================================
 // moveBaseSway - wobbly move update: timer re-roll + angle jitter (0x364)
 // ============================================================================
-int moveBaseSway(CCtrlMoveBase* self, ml::CVec3* out) {
+extern "C" int moveBaseSway(CCtrlMoveBase* self, ml::CVec3* out) {
     // Declared up front so MWCC assigns it the low stack slot (retail
     // layout: up@0x14, goal@0x20, tmp@0x2c).
     ml::CVec3 up;

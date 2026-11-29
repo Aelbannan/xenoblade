@@ -4,7 +4,10 @@
   "main/RVL_SDK/src/revolution/hbm/HBMAnmController": 1,
   "main/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase": 47,
   "main/kyoshin/cf/CfGimmick": 2,
+  "main/kyoshin/cf/CtrlMoveNpc": 1,
   "main/kyoshin/cf/chain/CChainActorList": 3,
+  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE": 1,
+  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK": 1,
   "main/kyoshin/menu/CMenuOption": 1,
   "main/monolib/src/lib/CLibCri": 2,
   "main/monolib/src/lib/CLibCriMoviePlay": 8,
@@ -19,6 +22,27 @@
    "to": 2,
    "date": "2026-10-24",
    "reason": "measurement change, not a code change: the symbols.txt rename of the LinkList<Task,4> ctor made it comparable by name. The source (unchanged since 2026-09-01) still emits the weak LinkList ctor/dtor and ~TaskManager in reverse retail order, the same MWCC weak-emission order issue as the other nw4r snd units in this baseline"
+  },
+  {
+   "unit": "main/kyoshin/cf/CtrlMoveNpc",
+   "from": 0,
+   "to": 1,
+   "date": "2026-11-29",
+   "reason": "measurement change, not a code change: LINK-SWEEP (tools/coop/fix_unpaired.py) paired previously unpaired functions by name (symbols.txt rename / extern \"C\"); source function order unchanged, the existing out-of-place function is now comparable by name"
+  },
+  {
+   "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE",
+   "from": 0,
+   "to": 1,
+   "date": "2026-11-29",
+   "reason": "measurement change, not a code change: LINK-SWEEP (tools/coop/fix_unpaired.py) paired previously unpaired functions by name (symbols.txt rename / extern \"C\"); source function order unchanged, the existing out-of-place function is now comparable by name"
+  },
+  {
+   "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK",
+   "from": 0,
+   "to": 1,
+   "date": "2026-11-29",
+   "reason": "measurement change, not a code change: LINK-SWEEP (tools/coop/fix_unpaired.py) paired previously unpaired functions by name (symbols.txt rename / extern \"C\"); source function order unchanged, the existing out-of-place function is now comparable by name"
   }
  ]
 }

@@ -129,7 +129,7 @@ extern "C" {
 // fetched-but-discarded int and a final optional int. Retail passes the
 // final call's first int argument from a register its own code never writes
 // (stale r16), so optC below is deliberately left uninitialized.
-int setMapJumpArea(VMThread* pThread) {
+extern "C" int setMapJumpArea(VMThread* pThread) {
     // Scalar declarations up front: MWCC reserves callee-saved registers for
     // the whole block at entry in declaration order, and retail's pool runs
     // out exactly at aX (the 10th corner value).
@@ -285,7 +285,7 @@ void func_80047814__Q22cf13CfObjectPointFPCQ22ml5CVec3(void* self, void* src) {
 // frames), a name string and two trailing optional ints. Retail reuses the
 // first corner-x register for the final optional int (both fold into r16),
 // so the overwrite below is intentional.
-int setMapJumpAreaBox(VMThread* pThread) {
+extern "C" int setMapJumpAreaBox(VMThread* pThread) {
     // Three constant-indexed int triples: MWCC promotes fully-enregistered
     // small arrays as blocks, matching retail's contiguous callee-saved
     // groups r16-r18 (low), r19-r21 (high), r29-r31 (mid).
@@ -401,7 +401,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
 // Declaration order drives MWCC's callee-saved coloring (descending from
 // r31): retail wants hTop=r31 .. fx=r27, fade=r26, flag=r25, idx=r24,
 // id0=r23, id1=r22, g0..g3=r21..r18, name=r17, optC=r16 and mid=r14.
-int setWarpArea(VMThread* pThread) {
+extern "C" int setWarpArea(VMThread* pThread) {
     int hTop;
     int fw;
     int fz;
@@ -587,7 +587,7 @@ int setMapPreloadArea(VMThread* pThread) {
 }
 
 // --- mapJump (us-80048a5c) ---
-int mapJump(VMThread* pThread) {
+extern "C" int mapJump(VMThread* pThread) {
     int areaId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int subId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int fx = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -635,7 +635,7 @@ int mapJump(VMThread* pThread) {
 }
 
 // --- setMapPreloadArea2 (us-80048c84) ---
-int setMapPreloadArea2(VMThread* pThread) {
+extern "C" int setMapPreloadArea2(VMThread* pThread) {
     return 0;
 }
 
@@ -643,7 +643,7 @@ int setMapPreloadArea2(VMThread* pThread) {
 // Builds an event trigger area from a fixed-point base point plus top/bottom
 // y extents, hands it to the manager, tags it with two strings, then fires
 // the preload notifier (vtable slot 0x158) gated by an optional flag.
-int setEventArea(VMThread* pThread) {
+extern "C" int setEventArea(VMThread* pThread) {
     // Declaration order drives MWCC's callee-saved coloring; retail wants
     // flag=r31, the five fixed-point values as a block r26-30, tag=r25,
     // name=r24 - consistent with the originals being an args array.
@@ -732,7 +732,7 @@ struct TownTag {
 
 extern char lbl_eu_804FB040[];  // pooled ".xxx" extension literal
 
-int setTownArea(VMThread* pThread) {
+extern "C" int setTownArea(VMThread* pThread) {
     // Declaration order drives MWCC's callee-saved coloring: flag=r31,
     // the five fixed-point values as a block r26-r30, name=r24 (see
     // setEventArea); the rolling optional index lands in r25 and the
@@ -870,7 +870,7 @@ int changeWalker(VMThread* pThread) {
 }
 
 // --- eventStart (us-80049624) ---
-int eventStart(VMThread* pThread) {
+extern "C" int eventStart(VMThread* pThread) {
     int eventId;
     int idx;
     if (vmArgOmitChk(pThread, 1)) {
@@ -1064,7 +1064,7 @@ int addParty(VMThread* pThread) {
 // Reads a leader id plus six optional party ids and a warp flag, fills an
 // 18-byte u16 party record, snapshots each player's position/scale, applies
 // the party, then restores positions/scales through the player vtable.
-int makeParty(VMThread* pThread) {
+extern "C" int makeParty(VMThread* pThread) {
         VMArg* arg = vmArgPtrGet(pThread, 1);
     int id0 = vmArgIntGet(2, arg);
     int id1, id2, id3, id4, id5, id6;
@@ -1292,7 +1292,7 @@ int totalItem(VMThread* pThread) {
 // The five optionals stay in scalars until after the CtrlRemote_TouchBitByArg gate;
 // only then are they spilled into the stack array (retail stores the block
 // at sp+0x10 right before CtrlObjectParam_GetCharEntry).
-int equipItem(VMThread* vmThread) {
+extern "C" int equipItem(VMThread* vmThread) {
     // Same rolling-optional idiom as the matched makeGuestParty above:
     // index starts at the first omitted arg; each fetch is
     // vmArgPtrGet(thread, idx++) / vmArgIntGet(idx, arg). The fifth value
@@ -1408,7 +1408,7 @@ int equipItem(VMThread* vmThread) {
 }
 
 // --- equipWeapon (us-8004a608) ---
-int equipWeapon(VMThread* pThread) {
+extern "C" int equipWeapon(VMThread* pThread) {
     int charId;
     int weaponId;
     int* charData;

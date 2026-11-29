@@ -50,7 +50,7 @@ void destroyHelpManager() {
 
 cf::CHelpManager::~CHelpManager() {}
 
-void resetHelpManager(cf::CHelpManager* self) {
+extern "C" void resetHelpManager(cf::CHelpManager* self) {
     self->mField10 = -1;
     self->mLearnArtsFlag = 0;
     self->mField17 = 0;
@@ -69,7 +69,7 @@ void resetHelpManager(cf::CHelpManager* self) {
     bindHelpListItems(&self->mListA, NULL, 0);
 }
 
-void updateHelpManager(cf::CHelpManager* self) {
+extern "C" void updateHelpManager(cf::CHelpManager* self) {
     if (gmPauseFlags & 0x1000000) return;
     // Re-sync the list when the scenario sequence moved on.
     if (self->mField10 != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
@@ -110,7 +110,7 @@ void fireArtsLearnedHint() {
     }
 }
 
-void dispatchScenarioHelp(cf::CHelpManager* self) {
+extern "C" void dispatchScenarioHelp(cf::CHelpManager* self) {
     // Base hoisted into a callee-saved register (retail holds it in r31).
     cf::CHelpTableFull* tbl = &sHelpDispatchObjects;
     if (self->mField10 == 3) {
@@ -132,7 +132,7 @@ void dispatchScenarioHelp(cf::CHelpManager* self) {
     }
 }
 
-void updateBattleHelpState(cf::CHelpManager* self, cf::CVoiceActorState* obj) {
+extern "C" void updateBattleHelpState(cf::CHelpManager* self, cf::CVoiceActorState* obj) {
     // During battle: record whether the actor list is non-empty.
     if (obj->field_3F08 & 0x10000) {
         // During battle: record whether the actor list (mActorList3) is

@@ -26,7 +26,7 @@ namespace cf{
     }
 }
 
-void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
+extern "C" void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
     // Call vtable[0x2a4] on actor, get a pointer to a sub-object.
     int newArtsType = ((CChainCombo_ArtsCategoryHolder*)actor->CActorParam_getMoveRecord())
                           ->mArtsCategory->mArtsCategory;
@@ -54,7 +54,7 @@ void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
     }
 }
 
-void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
+extern "C" void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
     if (self->mPending != 0) {
         // Slot +0x4C is CObjectParam_getSelfObjectId on the CfObjectMove
         // sub-object at actor+0x3E9C (same shape as CAIAction aiMoveBaseVt4C);

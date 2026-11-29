@@ -1543,7 +1543,7 @@ extern "C" float cfCam_acosF32(float x) {
 // Builds two direction vectors (target-eye through the normalized mid vector
 // and the follow-cam source), stores the yaw/pitch/magnitude fields, then
 // derives the angular speed (unk204) and resets the 0x800 flag.
-void cfCam_recomputeEyeTarget(cf::CfCamFollow* self, void* argA, void* argB, void* argC,
+extern "C" void cfCam_recomputeEyeTarget(cf::CfCamFollow* self, void* argA, void* argB, void* argC,
                    int modeA, int modeB, float dist) {
     if (cfCam_getSignBit04(self) == 0) {
         return;
@@ -1954,7 +1954,7 @@ int cfCam_maintainFlg(cf::CfCamFollow* self, float val) {
 // active camera-state buffer. Gates on the manager and the active object,
 // then fans the vec3 slots, the 9-word +0x114 block, the sub-object copies
 // and the scalar tail across, finally setting the source's 0x20 flag.
-void cfCam_copySavedState(int id) {
+extern "C" void cfCam_copySavedState(int id) {
     u8* dst = reinterpret_cast<u8*>(id);
     if (id == 0) {
         dst = cfCamStateBackupBuffer;
@@ -3613,7 +3613,7 @@ int cfCam_groundReset(cf::CfCamFollow* arg1, ml::CVec3* arg2, ml::CVec3* arg3,
 // result list (ScnRes_GetEntryPtr_E50C/520), picks blended positions, and rewrites the
 // out vector via copyVec3Words. Later blocks handle the 0x40-flag snap and
 // the final downward ground clamp (ScnRes_VertRayForward_E398).
-int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out) {
+extern "C" int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out) {
     ml::CVec3 copyE0;   // 0xE0: verbatim copy of out
     ml::CVec3 vD4;      // 0xD4: seeded by cfCam_seedProbeVec / follow-source pos
     ml::CVec3 vC8;      // 0xC8: seeded by cfCam_seedProbeVec / follow-source aim

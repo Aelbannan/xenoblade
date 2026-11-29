@@ -94,7 +94,7 @@ void CScnFadeMan::cbRenderBefore(CScn*) {
 
 // --- startFade -----------------------------------------------------------
 
-void startFade(CScnFadeMan* self, u32 count, const ml::CCol4* src) {
+extern "C" void startFade(CScnFadeMan* self, u32 count, const ml::CCol4* src) {
     if (CDeviceVI::isTvFormatPal() && count > 1) {
         count = (u32)((f32)count / 1.2f);
     }

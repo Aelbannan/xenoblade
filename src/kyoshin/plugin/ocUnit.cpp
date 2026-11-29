@@ -691,7 +691,7 @@ int waitMove(VMThread* pThread, int handle) {
 // position vector and frames*secPerFrame the time step; the vector, step
 // and booleanized flag ride hidden args into vtable slot 0x1E4
 // (CfObjectMove_updateNpcTarget, whose Fv impl ignores them).
-int moveTo(VMThread* pThread, int handle) {
+extern "C" int moveTo(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's callee-saved register assignment
     // (same scheme as setNpcPath: angle first, no reused VMArg* local).
     int angle;
@@ -757,7 +757,7 @@ extern "C" int restartNpc(VMThread* pThread, int handle) {
     return 0;
 }
 
-int isTalk(VMThread* pThread, int handle) {
+extern "C" int isTalk(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     u32 flags = obj->unk64;

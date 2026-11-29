@@ -2747,7 +2747,7 @@ int CamEvtSearchStateVal(int val) {
 //    per-frame rows are walked: runtime-built column names (ml::FixStr<16>
 //    + format) feed two aim triplets through isEffectReady, and each row's
 //    follow column seeds another cam-table entry.
-void CamEvtProgramEventCam(int idx) {
+extern "C" void CamEvtProgramEventCam(int idx) {
     if (cfCamEventManagerPtr == 0) return;
     void* mgr = ::cf::CfBdat::spCurFldGimCamListFileData;
     if (idx < 1) return;
@@ -2952,7 +2952,7 @@ bool CamEvtGetFl46() {
 // nw4r warning on violation), acos'd and compared against a threshold; when
 // both angles are within the threshold r30 is cleared. Retail computes the
 // squared lengths with paired-single dot products over a 12-word block copy.
-void CamEvtCheckAimAngles(CfCamEventManager* self) {
+extern "C" void CamEvtCheckAimAngles(CfCamEventManager* self) {
     if (self->field_0x3C == 1) {
         CfCamEventSlot* s0 = (CfCamEventSlot*)self->slots[0];
         if (s0 != 0) {

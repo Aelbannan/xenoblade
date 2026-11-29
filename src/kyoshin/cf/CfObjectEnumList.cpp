@@ -167,7 +167,7 @@ void __ct__cf_CfObjEnumList(cf::CfObjEnumList* self) {
 // list.  Walks the source pointer array with a running pointer; mObjInfoCount
 // is bumped before the copy, so the mPtrArray entry points at the
 // just-appended slot via mObjInfoCount - 1.
-void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* src) {
+extern "C" void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* src) {
     for (u32 i = 0; i < src->mPtrCount; i++) {
         u32 idx = self->mObjInfoCount;
         cf::CfObjEnumList::sObjInfo* dst = &self->mObjInfo[idx];
@@ -1156,7 +1156,7 @@ int CfSortableList::partitionSortList(int lo, int hi, int pivot) {
 // 0x128 float accessor (reached through MapFx_ResolveOwner), then quicksort the
 // embedded sortable list at +0x624 over [0, count-1].  Needs at least two
 // entries to do anything.
-void resortByActorValue(cf::CfObjEnumList* self) {
+extern "C" void resortByActorValue(cf::CfObjEnumList* self) {
     if (self->mPtrCount < 2) {
         return;
     }
@@ -1177,7 +1177,7 @@ void resortByActorValue(cf::CfObjEnumList* self) {
 // position vector minus spot, PSVECMag), clear field_062C, then sort over
 // [0, count-1] via the recursive quicksort (MWCC auto-inlines the cascade
 // here, as in retail).
-void sortEntriesByDistance(cf::CfObjEnumList* self, ml::CVec3* spot) {
+extern "C" void sortEntriesByDistance(cf::CfObjEnumList* self, ml::CVec3* spot) {
     if (self->mPtrCount < 2) {
         return;
     }
@@ -1700,7 +1700,7 @@ void rebuildByDistanceCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 flags,
 // pass: when the first cone test hits, the position/heading are recomputed
 // and tested against a second offset (angleMax) with half-angle cone (cone2).
 // The aux probe needs BOTH cone pairs to fail before hit is cleared.
-void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 flags,
+extern "C" void rebuildByDualCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset,
                    float cone2, float angleMax) {
     if (self->mPtrCount == 0) {

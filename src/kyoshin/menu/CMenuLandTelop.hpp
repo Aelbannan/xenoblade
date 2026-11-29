@@ -171,17 +171,24 @@ extern f64 lbl_eu_806673F8;       // u32->double conversion bias
 // C-linkage imports whose retail symbols are unmangled or pre-mangled
 // identifiers (declaring them C++ would emit a mangled reloc).
 extern "C" {
-void* BpsStateSingletonToInt();                    // system menu open gate
-unsigned char CMenuGetItem_IsActive();
-unsigned char CMenuGetItem_GetField90();
+
+
+
 
 void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32,
                                                          nw4r::lyt::Layout*);
-extern "C" u32 PTNotice_IsActive_3C10();                      // party-change notice gate
-s32 MenuTutorialIsCreated();                      // party-change notice gate
-u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
-u32 hasQuestWindow();                      // quest-menu gate
+
+
+
+
 }
+u32 PTNotice_IsActive_3C10();                      // party-change notice gate
+u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
+s32 MenuTutorialIsCreated();                      // party-change notice gate
+void* BpsStateSingletonToInt();                    // system menu open gate
+unsigned char CMenuGetItem_IsActive();
+unsigned char CMenuGetItem_GetField90();
+u32 hasQuestWindow();                      // quest-menu gate
 
 // C++-linkage import (retail symbol is the mangled playUISound__FUl).
 

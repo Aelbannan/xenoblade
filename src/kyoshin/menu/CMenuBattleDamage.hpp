@@ -315,10 +315,13 @@ void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
 CMenuBattleDamagePose* Scn_FindCamItem(CScn* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
                    const nw4r::math::VEC3* in);
+
+
+
+}
 const char* getErrMesText12();
 const char* getErrMesText13();
 const char* getErrMesText14();
-}
 
 // C++-linkage imports (retail symbols are the Itanium-mangled forms).
 CMenuBattleDamageActor* findObjectById(int id);  // findObjectById__Fi

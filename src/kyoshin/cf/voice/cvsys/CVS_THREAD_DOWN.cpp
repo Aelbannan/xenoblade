@@ -124,7 +124,7 @@ void CVS_THREAD_DOWN::onComplete() {
 // Remove a voice from the slots by matching its embedded CCharVoice pointer.
 // Each slot stores a CVoiceHandle; the comparison target is the CCharVoice
 // embedded at +0x3E9C inside that handle (or NULL when the slot is empty).
-extern "C" void downVoiceRemoveByPtr(CVS_THREAD_DOWN* self, CCharVoice* voicePtr) {
+void downVoiceRemoveByPtr(CVS_THREAD_DOWN* self, CCharVoice* voicePtr) {
     DetachThreadVoice(self, voicePtr);
 
     // Slot 0x20: load handle, bias to its embedded voice if non-null, compare
@@ -153,7 +153,7 @@ extern "C" void downVoiceRemoveByPtr(CVS_THREAD_DOWN* self, CCharVoice* voicePtr
 // linkage keeps the emitted symbol unmangled like retail (FAINT's
 // FaintVoice_GetBufSize precedent); referenced from the DOWN vtable
 // (lbl_eu_80539A8C slot 4).
-extern "C" int downVoiceFixed240() {
+int downVoiceFixed240() {
     return 240;
 }
 
@@ -172,13 +172,13 @@ extern "C" int downVoiceFixed240() {
 // lbl_eu_80539B48 / __RTTI__Q22cf10CVS_THREAD live in the CHAIN / EHP /
 // CCharVoiceMan ranges and are referenced, not defined, here.
 struct CVS_THREAD_EHP;
-extern "C" void selectEhpVoiceByHp(CVS_THREAD_EHP* self);
-extern "C" void startEhpVoice(CVS_THREAD_EHP* self);
-extern "C" void playEhpSlot2(CVS_THREAD_EHP* self);
-extern "C" void advanceEhpSlotIndex(CVS_THREAD_EHP* self);
+void selectEhpVoiceByHp(CVS_THREAD_EHP* self);
+void startEhpVoice(CVS_THREAD_EHP* self);
+void playEhpSlot2(CVS_THREAD_EHP* self);
+void advanceEhpSlotIndex(CVS_THREAD_EHP* self);
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern u32 lbl_eu_80539A58[4];
 extern u32 lbl_eu_80539B48[4];
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];

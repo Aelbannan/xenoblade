@@ -181,7 +181,7 @@ void VisBreak_RemoveVoiceSlot(CVS_THREAD_VISION_BREAK* self, CCharVoice* voicePt
 // Standalone voice selector for vision-break. Finds a free voice handle via
 // HpVoice_FindBySubState(1), allocates a 0x32-byte buffer, and plays a voice ID chosen
 // based on the current game-manager frame count. Always returns 0.
-extern "C" int VisBreak_AllocVoiceHandle() {
+int VisBreak_AllocVoiceHandle() {
     CVoiceHandle* handle = HpVoice_FindBySubState(1);
     if (handle == NULL) {
         return 0;
@@ -231,8 +231,8 @@ u32 VisBreak_GetSizeConstF(CVS_THREAD_VISION_BREAK* self) { return 0xF; }
 // __RTTI__Q22cf10CVS_THREAD lives in the CCharVoiceMan range and is referenced, not
 // defined, here.
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];
 extern u32 __RTTI__Q22cf23CVS_THREAD_VISION_BREAK[2];
 

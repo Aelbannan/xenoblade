@@ -3,7 +3,7 @@
 
 // Retail circular-object-list accessor (the "active objects" registry).
 // main.dol ships it as the unmangled C-style symbol getReslistB48.
-extern "C" CfGimmickList* getReslistB48();
+CfGimmickList* getReslistB48();
 
 // Resolves a CfGimmickListNode's object slot into the live object. Retail
 // linker name is getEffOwner____FPv (extra empty qualifier); a plain

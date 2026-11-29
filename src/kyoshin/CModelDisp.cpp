@@ -17,10 +17,10 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 
-extern "C" void ModelDispUpdateSlots(CModelDisp* self);
-extern "C" __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self);
-extern "C" __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self);
-extern "C" __declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self);
+void ModelDispUpdateSlots(CModelDisp* self);
+__declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self);
+__declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self);
+__declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self);
 
 
 // Static helper inlined by -ipa file: its inner loops carry PARAMETER bounds,
@@ -88,11 +88,11 @@ CModelDisp::CModelDisp(u8* initParam) : mVtbl(lbl_eu_80535390), mInitParam(initP
 // ModelDispTeardownSlot (retail stmw frame + indexed loop).
 // extern "C" keeps the call-site relocs at the retail unmangled name;
 // noinline keeps -ipa from folding the body into its callers.
-extern "C" __declspec(noinline) void ModelDispTeardownSlot(void* self, CActParamHolder* h);
+__declspec(noinline) void ModelDispTeardownSlot(void* self, CActParamHolder* h);
 // Tears down one 0xFF0-stride holder payload: releases both animation-model
 // slots and their controllers, unbinds the two act params, flushes the main
 // act param, frees all held objects and clears the owner pointer.
-extern "C" void ModelDispTeardownSlot(void* self, CActParamHolder* h) {
+void ModelDispTeardownSlot(void* self, CActParamHolder* h) {
     if (h->field_0x00 == NULL) {
         return;
     }
@@ -120,7 +120,7 @@ extern "C" void ModelDispTeardownSlot(void* self, CActParamHolder* h) {
 }
 #pragma pop
 #pragma optimize_for_size on  // -O4,s keeps the stmw frame and the rolled loop
-extern "C" void ModelDispTeardownAll(CModelDisp* self) {
+void ModelDispTeardownAll(CModelDisp* self) {
     for (u8 i = 0; i < 3; i++)
         ModelDispTeardownSlot(self, (CActParamHolder*)((u8*)self + i * 0xFF0 + 8));
 }
@@ -129,7 +129,7 @@ extern "C" void ModelDispTeardownAll(CModelDisp* self) {
 int ModelDispGetDoneFlag(void* self) { return ((CModelDisp*)self)->field_2FE4; }
 
 // retail: if (field_2FD8 == 2) { field_2FD8 = 3; field_2FE4 = 0; }
-extern "C" void ModelDispStartFadeIn(CModelDisp* self) {
+void ModelDispStartFadeIn(CModelDisp* self) {
     if (self->field_2FD8 == 2) {
         self->field_2FD8 = 3;
         self->field_2FE4 = 0;
@@ -139,7 +139,7 @@ extern "C" void ModelDispStartFadeIn(CModelDisp* self) {
 // Advances field_2FE0 by lbl_eu_806681E8 each call. When it reaches
 // lbl_eu_806681F4, decrements field_2FDC by lbl_eu_806681F8 (clamped to
 // lbl_eu_806681EC) and calls each sub-object's vmethod (+0x48).
-extern "C" __declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
+__declspec(noinline) void ModelDispDriveFadeOut(CModelDisp* self) {
     // Inline .sdata2 constants give the retail f-register assignment:
     // increment -> f1, threshold -> f0, timer -> f2.
     f32 t = self->field_2FE0 + lbl_eu_806681E8;
@@ -184,7 +184,7 @@ CModelDisp::~CModelDisp() {
 // Fade-in driver: advances field_2FDC toward lbl_eu_806681E8 (the target
 // value); once past it, clamps and calls each active slot's vmethod (+0x48)
 // with the current alpha.
-extern "C" __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
+__declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
     self->field_2FDC += lbl_eu_806681F8;
     // lhs/right order matters for MWCC's fcmpo operand allocation
     if (self->field_2FDC > lbl_eu_806681E8) {
@@ -209,7 +209,7 @@ extern "C" __declspec(noinline) void ModelDispDriveFadeIn(CModelDisp* self) {
 // each slot's actor from the enum list, validates it through the actor's
 // controller vtable chain, (re)builds the display model + two animation
 // objects, applies per-slot colors, and rearms the slot timer (150 frames).
-extern "C" __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
+__declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
     // The four slot names are adjacent NUL-terminated literals in retail
     // .rodata, in BBB / FFF / AAA / core order.
     u32 names[3];
@@ -399,7 +399,7 @@ extern "C" __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
 // (-O4,p would emit individual stw/lwz pairs).
 #pragma push
 #pragma optimize_for_size on
-extern "C" void ModelDispInitPoseSlots(CModelDisp* self) {
+void ModelDispInitPoseSlots(CModelDisp* self) {
     f32 vecB[3]; // sp+0x14 in retail
     f32 vecA[3]; // sp+0x08 in retail
     // Retail keeps Scn_FindCamItem's pose and the FIRST writeVec3f dest
@@ -422,7 +422,7 @@ int simVtableFalse3(void* self) { return 0; }
 // -O4,s keeps the stmw/lmw four-register save frame.
 #pragma push
 #pragma optimize_for_size on
-extern "C" __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
+__declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
     CModelDispSub* sub;
     for (u8 i = 0; i < 3; i++) {
         sub = (CModelDispSub*)((u8*)self + i * 0xFF0);
@@ -449,7 +449,7 @@ extern "C" __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
 // fold the callee's body into this dispatch (retail keeps a bl).
 // Defined BEFORE ModelDispRebindSlot and declared noinline so -ipa does not
 // fold the callee's body into this dispatch (retail keeps a bl).
-extern "C" __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable,
+__declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable,
                                                    s32 idx, void* arg,
                                                    s32 slotIdx);
 void ModelDispScanRebind(CModelDisp* self, CModelDispParent* param, s32 enable,
@@ -519,7 +519,7 @@ void ModelDispScanRebind(CModelDisp* self, CModelDispParent* param, s32 enable,
 // model interface (+0xC8 reset, then +0xC4 with the new pointer).
 #pragma push
 #pragma optimize_for_size on
-extern "C" __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, void* arg, s32 slotIdx) {
+__declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 idx, void* arg, s32 slotIdx) {
     if (enable == 0)
         return;
     if (CfModel_UpdateBdat(arg) <= 0)
@@ -572,7 +572,7 @@ extern "C" void ModelDispStartFadeOut(void* self) {
 // Defined after its callees so -ipa does not fold their bodies into this
 // dispatch (retail keeps them as separate bl calls).
 // Per-frame state dispatch on field_2FD8.
-extern "C" void ModelDispTickState(CModelDisp* self) {
+void ModelDispTickState(CModelDisp* self) {
     switch (self->field_2FD8) {
     case 1:
         ModelDispDriveFadeOut(self);

@@ -686,11 +686,11 @@ struct UnkKizunaSelfC874 {
 // Same-TU display-state helpers called by tickInfoMode / kizCursorDir1
 // family (retail links these unmangled; extern "C" keeps the bl relocs
 // binding to the unmangled names).
-extern "C" void infoAnimToMode2(UnkKizunaSelfC21C* self);
-extern "C" void infoAnimToMode3(UnkKizunaSelfC21C* self);
-extern "C" void infoAnimToMode5(UnkKizunaSelfC21C* self);
-extern "C" void infoAnimToMode0(UnkKizunaSelfC21C* self);
-extern "C" void placeKizMarker(UnkKizunaSelf59394* self, UnkKizunaVec3* v);
+void infoAnimToMode2(UnkKizunaSelfC21C* self);
+void infoAnimToMode3(UnkKizunaSelfC21C* self);
+void infoAnimToMode5(UnkKizunaSelfC21C* self);
+void infoAnimToMode0(UnkKizunaSelfC21C* self);
+void placeKizMarker(UnkKizunaSelf59394* self, UnkKizunaVec3* v);
 
 // refreshKizLineDisplay self: the line layout child at +0x08 and the cached kizuna id
 // u16 at +0x18 used as an early-out guard.
@@ -700,7 +700,7 @@ struct UnkKizunaSelfBA38 {
     u8 _0C[0x18 - 0x0C];
     u16 field18;               // 0x18
 };
-extern "C" void refreshKizLineDisplay(UnkKizunaSelf57D90* self, u16 v);
+void refreshKizLineDisplay(UnkKizunaSelf57D90* self, u16 v);
 
 // Shared timg resource accessor (code_80135FDC singleton) and BDAT progress-
 // table globals used by refreshKizLineDisplay.
@@ -731,7 +731,7 @@ extern "C" void copyVEC2(void*, const void*);
 extern "C" void copyVEC3(void* dst, const void* src);
 extern "C" void rewriteKizEntryText(UnkKizunaSelfAB* self, u32 a);
 void copyKizTag3(unsigned char* dst, const unsigned char* src);
-extern "C" void publishKizScaledVals(UnkKizunaSelfCE00* self);
+void publishKizScaledVals(UnkKizunaSelfCE00* self);
 
 // ---------------------------------------------------------------------------
 // refreshKizEntryPanes support type: shared-layout child at +0x0C (slot-15 provider)
@@ -884,8 +884,8 @@ extern GXColorS10 kizLineTevColorRegion1ASecond;
 
 // Tag-context string helpers (CTagProcessor.cpp) and buildInfoLayout's font
 // result source.
-extern "C" const wchar_t* getContextStr(u8* self);
-extern "C" const wchar_t** getContextStrPtr(u8* self);
+const wchar_t* getContextStr(u8* self);
+const wchar_t** getContextStrPtr(u8* self);
 extern "C" void* TagCtxAdvanceHead(const wchar_t** self, u32 arg);
 extern "C" const wchar_t* TagCtxGetNodeHeader(const wchar_t** self);
 
@@ -1003,20 +1003,20 @@ struct UnkKizunaSelf5949C {
 
 // Same-TU callees (retail links these unmangled).
 extern "C" bool kizAnimAtEnd(UnkKizunaSelf592D8* self);
-extern "C" void tickLineState(UnkKizunaSelf58F9C* self);
+void tickLineState(UnkKizunaSelf58F9C* self);
 // Same-TU callees used by tickLineState / the display-reset family.
-extern "C" bool buildKizEntryPanes(UnkKizunaSelf59DE8* self);
-extern "C" bool revealKizEntries(UnkKizunaSelfA11C* self);
-extern "C" void lineStartSelect(void* self);
-extern "C" void lineTickSelIn(UnkKizunaSelfAB* self);
-extern "C" void lineTickSelOut(UnkKizunaSelfAB* self);
-extern "C" void lineClearSelect(void* self);
-extern "C" void lineCountUp(UnkKizunaSelf59C5C* self);
-extern "C" void lineCountDown(UnkKizunaSelf59D44* self);
+bool buildKizEntryPanes(UnkKizunaSelf59DE8* self);
+bool revealKizEntries(UnkKizunaSelfA11C* self);
+void lineStartSelect(void* self);
+void lineTickSelIn(UnkKizunaSelfAB* self);
+void lineTickSelOut(UnkKizunaSelfAB* self);
+void lineClearSelect(void* self);
+void lineCountUp(UnkKizunaSelf59C5C* self);
+void lineCountDown(UnkKizunaSelf59D44* self);
 extern "C" void tickCurAnim(UnkKizunaSelf57EE0* self);
 extern "C" void layoutKizLinePanes(UnkKizunaSelf57B6C* self);
-extern "C" void tryKizMode2(UnkKizunaSelfC580* self);
-extern "C" void tryKizMode3(UnkKizunaSelfC580* self);
+void tryKizMode2(UnkKizunaSelfC580* self);
+void tryKizMode3(UnkKizunaSelfC580* self);
 void tryKizMode5(u8* self);
 void tryKizIdle(u8* self);
 extern "C" void tickKizLine(void* self);
@@ -1024,14 +1024,14 @@ extern "C" void tickKizLine(void* self);
 // BDAT/layout-manager helpers (unmangled retail symbols).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);              // BDAT row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"               // game-progress getter
-extern "C" u32 CtrlObjectParam_GetWorkTailValue();                      // current kizuna id
+u32 CtrlObjectParam_GetWorkTailValue();                      // current kizuna id
 extern "C" int strcmp(const char*, const char*);
 // Bdat_GetTable_AA34 is declared by an included header (no-arg bdat manager refresh);
 // retail leaves r3=self live into the call either way.
 
 // Same-TU callee: returns the new kizuna selection id (name = item + 0xBC).
 // Retail links it unmangled.
-extern "C" u16 findKizByName(UnkKizunaSelf5949C* self, const char* name);
+u16 findKizByName(UnkKizunaSelf5949C* self, const char* name);
 
 // Per-frame kizuna-entry row cursor shared with revealKizEntries.
 extern u16 sKizRowCursor;

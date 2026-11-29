@@ -152,21 +152,21 @@ struct CActParamAnimSubObjView {
 
 // C-linkage callees in sibling units (retail names, keep verbatim).
 extern "C" float simGetLeafAnimDist(void* object);
-extern "C" int scn80496HasChild2Node(u8* object);
+int scn80496HasChild2Node(u8* object);
 extern "C" float simGetLeafAnimDist4(u8* object);
 extern "C" int simRefreshFadeDist(u8* object);
 extern "C" int simRefreshFadeDist2(u8* object, u32 param);
-extern "C" u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag, u32 gate);
-extern "C" u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
-extern "C" int getParamByteSel(CActParamData* self, u32 sel);
-extern "C" void saveParamShadow(CActParamData* self);
+u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag, u32 gate);
+u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
+int getParamByteSel(CActParamData* self, u32 sel);
+void saveParamShadow(CActParamData* self);
 // Declared here with C linkage so call-site relocs keep the retail names
 // verbatim (CActParamData.hpp's plain decls mangle).
 extern "C" void clearParamTags(void* self);
 extern "C" void resetParamShorts(void* self);
-extern "C" int hasParamSubObjB(CActParamData* self);
-extern "C" int checkParamBlks(void* data);
-extern "C" void clearParamShadow(void* data);
+int hasParamSubObjB(CActParamData* self);
+int checkParamBlks(void* data);
+void clearParamShadow(void* data);
 bool setAnimSubPos(CActParamAnim* self, const CActParamAnimData3* value);
 bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value);
 bool setTurnScale(CActParamAnim* self, f32 value);
@@ -441,7 +441,7 @@ public:
 extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* simGetLeafActData(void* object);
+void* simGetLeafActData(void* object);
 extern "C" u32 GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(u8* resFile);
 extern "C" void simSetLeafDist7B0(void* self, f32 value);
 extern "C" void simRefreshFlag8(void* obj, f32 value);
@@ -450,9 +450,9 @@ extern "C" void simBindChrAnim(void* obj, u32 resId, u32 animIdx, u16 frame, u32
                               s16 half);
 extern "C" int scn80496IsComplete(u8* obj);
 
-extern "C" void* getSubObjPlus14(void* param);
+void* getSubObjPlus14(void* param);
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
-extern "C" void flushParamPair(void* data, u32 flag);
+void flushParamPair(void* data, u32 flag);
 extern "C" void func_8004B9D4(void* self, int, int, int, int);
 extern "C" void switchSubAnim(CActParamAnim* self, u32 a, u32 b, u32 c, u32 d);
 extern "C" void updateLeafDist(CActParamAnim* self);
@@ -516,7 +516,7 @@ extern "C" void storeAnimQuat(void* self, void* src);
 extern "C" f32 simGetLeafDist7B0(u8* obj);
 // Global-scope C++ declaration: mangles to the retail symbol getScnHandle__Fv.
 void* getScnHandle();
-extern "C" int ScnData_FwdBC9A0();
+int ScnData_FwdBC9A0();
 
 // Extra sdata2/sdata float constants.
 extern float lbl_eu_8066AF20;

@@ -215,7 +215,7 @@ CMenuKizunaTalkList* CMenuKizunaTalkList::create(CProcess* self, CProcess* paren
     return sInstance;
 }
 
-extern "C" unsigned long KizunaList_IsPresent(void) { return CMenuKizunaTalkList::sInstance != nullptr; }
+unsigned long KizunaList_IsPresent(void) { return CMenuKizunaTalkList::sInstance != nullptr; }
 
 // void stub_us_8027490c() {} // empty retail stub; nothing references it
 // within this split, so it is not emitted.

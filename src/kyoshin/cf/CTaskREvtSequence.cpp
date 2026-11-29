@@ -259,12 +259,12 @@ cf::CTaskREvtSequence::~CTaskREvtSequence() {
     }
 }
 
-extern "C" unsigned long EvtSeqGetStateBit14() {
+unsigned long EvtSeqGetStateBit14() {
     unsigned long* ptr = (unsigned long*)spEvtSeqState;
     return (ptr[0x5c/4] >> 14) & 1;
 }
 
-extern "C" unsigned long EvtSeqGetStateBit12() {
+unsigned long EvtSeqGetStateBit12() {
     unsigned long* ptr = (unsigned long*)spEvtSeqState;
     return (ptr[0x5c/4] >> 12) & 1;
 }
@@ -279,13 +279,13 @@ void EvtSeqPublishIdHalfwords() {
                   spEvtSeqState->field_0x118, 0);
 }
 
-extern "C" u32 EvtSeqGetStateBit5(void) {
+u32 EvtSeqGetStateBit5(void) {
     UnkState_80664268* g = (UnkState_80664268*)spEvtSeqState;
     return (g->field_0x5C >> 5) & 1;
 }
 
-extern "C" u32 EvtSeqGetSharedState() { return (u32)spEvtSeqState; }
-extern "C" void EvtSeqSetBgmGateFlag(int a) {
+u32 EvtSeqGetSharedState() { return (u32)spEvtSeqState; }
+void EvtSeqSetBgmGateFlag(int a) {
     // Toggle the 0x8 / 0x100 bits of the shared state flag word, then fade
     // the BGM volume back in when the gate bit is set. The reassigned local
     // mirrors the retail second load of spEvtSeqState (shared by both
@@ -349,7 +349,7 @@ int cf::CREvtModel::checkRunGuard() {
     return 1;
 }
 
-extern "C" void EvtSeqBootSequence(cf::CTaskREvtSequence* self) {
+void EvtSeqBootSequence(cf::CTaskREvtSequence* self) {
     // Sequence boot: gate on the sequence system + UI state, publish the id
     // halfwords, install the +0x3C move-callback table, and arm the
     // event-sequence flag bits (2, then 40) once the event manager is up.
@@ -378,7 +378,7 @@ extern "C" void EvtSeqBootSequence(cf::CTaskREvtSequence* self) {
     gEventSequenceFlags |= 0x40;
 }
 
-extern "C" void EvtSeqBeginFileRead(cf::CTaskREvtSequence* self) {
+void EvtSeqBeginFileRead(cf::CTaskREvtSequence* self) {
     // Kick the UI-state flag toggle, then asynchronously read the sequence
     // file: the name lives at +0x60 and the IWorkEvent callback sub-object at
     // +0x54 (null-guarded address-of-member). Finally install the 3-word ptmf
@@ -399,7 +399,7 @@ extern "C" void EvtSeqBeginFileRead(cf::CTaskREvtSequence* self) {
     self->field_0x44 = w2;
 }
 
-extern "C" void EvtSeqLoadSeqFile(cf::CTaskREvtSequence* self) {
+void EvtSeqLoadSeqFile(cf::CTaskREvtSequence* self) {
     // Load the sequence file: read size/flags from the header object, size the
     // arena chunk, free the old header buffer, then async-read into the new
     // buffer and install the +0x3C move-callback table.
@@ -430,7 +430,7 @@ extern "C" void EvtSeqLoadSeqFile(cf::CTaskREvtSequence* self) {
     self->field_0x44 = w2;
 }
 
-extern "C" void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self) {
+void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self) {
     // Event-sequence setup, run once the common-archive read has landed
     // (field_0xBC idle): walk the type-tagged tables in the sequence buffer
     // and publish each matched entry address into a scratch word, allocate
@@ -1759,7 +1759,7 @@ u32 EvtSeqResolveListEntryAddr(int idx) {
     return p->field_0xC4 + list[idx].field_0x0C;
 }
 
-extern "C" void* EvtSeqFindEventByNameData(void* nameData) {
+void* EvtSeqFindEventByNameData(void* nameData) {
     // Walk the realtime-event list; the first entry whose name-data id matches
     // `nameData` is asked to resolve (vtable+0x14), and the resolved object's
     // vtable+0xA8 result is returned. The walk bounds are re-read from the
@@ -2217,7 +2217,7 @@ bool EvtSeqOnFileEvent(cf::CTaskREvtSequence* self, EvtSeqFileEvent* ev) {
     return false;
 }
 
-extern "C" void* EvtSeqFindSameNameType3(void* self) {
+void* EvtSeqFindSameNameType3(void* self) {
     // Walk the realtime-event list (bounds clamped to the state limit); return
     // the first type-3 entry, other than self, whose name string matches
     // self's name (evtModelDataPtr -> field_0x1C + 0x10).
@@ -2298,7 +2298,7 @@ int UnkEvtListEntry::SeqIsSameNameType3Busy() {
     return 0;
 }
 
-extern "C" cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name) {
+cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name) {
     // Factory: allocate a CTaskREvtSequence block, construct it with the
     // sequence name, register it under `parent`, and return it.
     cf::CTaskREvtSequence* obj = (cf::CTaskREvtSequence*)mtl::MemManager::allocate(
@@ -3278,7 +3278,7 @@ void EvtSeqDtorThunk54(void* self) { ((void(*)(void*))__dt__Q22cf17CTaskREvtSequ
 
 void EvtSeqRenderThunk58(void* self) { ((void(*)(void*))cbRenderBefore__Q22cf17CTaskREvtSequenceFP4CScn)((char*)self - 0x58); }
 
-extern "C" void EvtSeqDtorThunk58(u8* self) { ((void(*)(void*))__dt__Q22cf17CTaskREvtSequenceFv)((char*)self - 0x58); }
+void EvtSeqDtorThunk58(u8* self) { ((void(*)(void*))__dt__Q22cf17CTaskREvtSequenceFv)((char*)self - 0x58); }
 
 // Out-of-line CTTask<cf::CTaskREvtSequence> specialization: dispatch the
 // +0x3C move callback (tested through the retail __ptmf_test helper) via the

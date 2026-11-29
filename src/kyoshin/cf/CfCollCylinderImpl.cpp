@@ -4,7 +4,7 @@
 
 // Debug-render a collision cylinder from its impl, colouring it by collision kind.
 // Colour chosen per collision kind (see retail .sdata2 constants).
-extern "C" void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinderImpl* impl) {
+void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinderImpl* impl) {
     ml::CCol4 col;
 
     // Case 1 is a standalone `if` (not part of the else-chain below): retail
@@ -75,7 +75,7 @@ extern "C" void CollCylinder_DrawDebugShape(void* /*unused*/, cf::CfCollCylinder
 // against the collision object and write the pushed-out point to out. When f1
 // is near zero the whole cylinder is submitted; otherwise a truncated segment
 // starting below mStart is drawn.
-extern "C" void collCylinderQueryOffset(void* /*unused*/, cf::CfCollCylinderImpl* impl, void* query, void* out, float f1) {
+void collCylinderQueryOffset(void* /*unused*/, cf::CfCollCylinderImpl* impl, void* query, void* out, float f1) {
     // Axis height span, used to clamp the probe point along Y.
     float heightDiff = impl->mEnd.y - impl->mStart.y;
 

@@ -195,18 +195,18 @@ void scn80496AdvanceChrAnims(CScnChild80496B0C* child,
 u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
                   unsigned int frame, u32 g);
 
-extern "C" void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate);
+void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate);
 // Scene lookup used by the blend-weight updates (retail free function).
 // Character-animation setup helper (retail keeps an unmangled linker name,
 // so it is declared and defined with C linkage).
-extern "C" u32 scn80496SetupChrAnim(
+u32 scn80496SetupChrAnim(
     CScn80496B0C* self, CScnChild80496B0C* child, CScnItemAnim* anim,
     nw4r::g3d::ResAnmChr* anmRes, u32 c, u32 e, int f);
 
 // Imports from other monolib TUs (retail free functions). C linkage keeps the
 // retail reloc names verbatim (MWCC would otherwise mangle them).
-extern "C" void* getScnRootSel47C(CScn* scn);
-extern "C" void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag);
+void* getScnRootSel47C(CScn* scn);
+void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag);
 
 // Character-animation resource lookup by index (retail free function in
 // CScnItemAnim.cpp; C linkage keeps the plain global reloc name).
@@ -245,7 +245,7 @@ extern "C" void scn80496CallChild1V5(u8* self) {
     node->field_0x10->v5();
 }
 
-extern "C" float scn80496GetChild1Float(u8* self) {
+float scn80496GetChild1Float(u8* self) {
     CScnChild80496B0C* child = ((CScn80496B0C*)self)->field_0x8;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
@@ -253,7 +253,7 @@ extern "C" float scn80496GetChild1Float(u8* self) {
     return 0.0f;
 }
 
-extern "C" float scn80496GetChild2Float(u8* self) {
+float scn80496GetChild2Float(u8* self) {
     CScnChild80496B0C* child = ((CScn80496B0C*)self)->field_0xC;
     if (child == 0) return 0.0f;
     CScnNode80496B0C* node = child->field_0x84[0];
@@ -284,7 +284,7 @@ void scn80496RefreshBlendTag(CScn80496B0C* self, u32 tag) {
     }
 }
 
-extern "C" u32 scn80496HasChild1Node(u8* self) { return ((CScn80496B0C*)self)->field_0x8->field_0x84[0] != 0; }
+u32 scn80496HasChild1Node(u8* self) { return ((CScn80496B0C*)self)->field_0x8->field_0x84[0] != 0; }
 
 // Returns whether the +0x14 ids of the two chains' nodes differ, or 0 when
 // either chain is missing.
@@ -314,7 +314,7 @@ extern "C" u32 scn80496IsComplete(CScn80496B0C* self) {
     return !(nb->field_0x14 - na->field_0x14);
 }
 
-extern "C" u32 scn80496HasChild2Node(u8* self) { return ((CScn80496B0C*)self)->field_0xC->field_0x84[0] != 0; }
+u32 scn80496HasChild2Node(u8* self) { return ((CScn80496B0C*)self)->field_0xC->field_0x84[0] != 0; }
 
 // Refreshes the child's TRS outputs from the model node selected by nodeIdx:
 // the translate output receives the node's position (or zero when the node is
@@ -514,7 +514,7 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
 // Child-object initializer: zeroes the three node-binding slots and the
 // anim/scale state, then stamps the per-slot ids 0/1/2. C linkage keeps the
 // retail reloc name verbatim (the ctor call sites use the unmangled name).
-extern "C" CScnChild80496B0C* scn80496ResetChildElems(CScnChild80496B0C* self) {
+CScnChild80496B0C* scn80496ResetChildElems(CScnChild80496B0C* self) {
     // Pointer-walk do-while with the increment inside the condition: the
     // SDK loop shape MWCC emits without unrolling (MWCC_CASES).
     CScnNode80496B0C* it = self->elems;
@@ -581,7 +581,7 @@ CScnChild80496B0C* __dt__80497FEC(CScnChild80496B0C* self, int flags) {
 // object, then shifts the remaining slots down and zeroes the tail. On a
 // match the cursor does NOT advance -- the shift pulls the next binding into
 // the current slot, so it is re-examined on the next pass.
-extern "C" void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
+void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
     CScnChild80496B0C* walk;
     CScnNode80496B0C* node;
     u32 i;
@@ -773,7 +773,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, s32* pFrame, VTarget* pAnmObj,
 // growth state, sorts the two overflow bindings by weight, redistributes the
 // remaining weight over them, and pushes the per-slot weights into the chr
 // blend scaled by `rate`.
-extern "C" void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
+void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate) {
     CScnNode80496B0C* node = self->field_0x84[0];
     if (node == NULL) {
         return;
@@ -1133,7 +1133,7 @@ Construct__Q34nw4r3g3d12AnmObjChrResFP12MEMAllocatorPUlQ34nw4r3g3d9ResAnmChrQ34n
     MEMAllocator* pAllocator, u32* pSize, void* pChr, void* pMdl, int cache);
 
 
-extern "C" u32 scn80496SetupChrAnim(
+u32 scn80496SetupChrAnim(
     CScn80496B0C* self, CScnChild80496B0C* child, CScnItemAnim* anim,
     nw4r::g3d::ResAnmChr* anmRes, u32 c, u32 e, int f) {
     nw4r::g3d::ResMdl mdl(self->field_0x1D0);

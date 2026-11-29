@@ -207,7 +207,7 @@ CMenuZeal* CMenuZeal::create(CProcess* parent, CScn* scene, int a3, float f1) {
     return sInstance;
 }
 
-extern "C" CMenuZeal* GetZealObjPtr() { return CMenuZeal::sInstance; }
+CMenuZeal* GetZealObjPtr() { return CMenuZeal::sInstance; }
 
 // ---------------------------------------------------------------------------
 // GetZealResult: advance the Zeal menu state when the collective-gauge intro

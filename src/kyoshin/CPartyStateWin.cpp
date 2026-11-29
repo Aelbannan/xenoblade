@@ -56,14 +56,14 @@ CPartyStateWin::CPartyStateWin(u32 arg1, u32 arg2) {
 
 
 
-extern "C" u32 PartyStateWin_GetSharedWinObj(void) {
+u32 PartyStateWin_GetSharedWinObj(void) {
     return gmCurrentView;
 }
 
 
-extern "C" u32 PartyStateWin_GetGameProc(u8* self) { return *(u32*)(self + 0x6C); }
+u32 PartyStateWin_GetGameProc(u8* self) { return *(u32*)(self + 0x6C); }
 
-extern "C" u32 PartyStateWin_GetGameWorkThread(u8* self) { return *(u32*)(self + 0x70); }
+u32 PartyStateWin_GetGameWorkThread(u8* self) { return *(u32*)(self + 0x70); }
 
 
 // Memory-decommit callback: returns the alloc handle of the region the size belongs to
@@ -104,7 +104,7 @@ CPartyStateWinCopy* PartyStateWin_CopyWinBlob(CPartyStateWinCopy* dst,
 // `this` in r3): three leading words, three 0x53C sub-objects assigned through
 // their copy-assignment helpers, two words, the 0xFC8 word-pair and a counted
 // four-iteration word-pair loop.
-extern "C" u8* PartyStateWin_CopyBlockFF0(u8* dst, u8* src) {
+u8* PartyStateWin_CopyBlockFF0(u8* dst, u8* src) {
     CPartyStateWinBlock* d = reinterpret_cast<CPartyStateWinBlock*>(dst);
     CPartyStateWinBlock* s = reinterpret_cast<CPartyStateWinBlock*>(src);
     *d = *s;
@@ -211,7 +211,7 @@ CPartyStateWinBlob10C0* PartyStateWin_CopyBlob10C0(CPartyStateWinBlob10C0* self,
 }
 
 // Stand-in for a compiler-generated operator= of a class that is not real yet.
-extern "C" void PartyStateWin_CopyEquipChange(CEquipChange* dstP,
+void PartyStateWin_CopyEquipChange(CEquipChange* dstP,
                                                     CEquipChange* srcP) {
     CEquipChangeCopyView* self = reinterpret_cast<CEquipChangeCopyView*>(dstP);
     CEquipChangeCopyView* src = reinterpret_cast<CEquipChangeCopyView*>(srcP);
@@ -408,35 +408,35 @@ void PartyStateWin_TeardownWindow(CPartyStateWin* self) {
 // object's stored s16 pair. extern "C" keeps the retail unmangled symbol; the
 // per-state handlers are declared above. Forward decls for the per-state handlers
 // (defined later in this TU).
-extern "C" void PartyStateWin_StateOpen(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateGateOpen(CPartyStateWin* self);
-extern "C" void PartyStateWin_StatePartyInput(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateSettle(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateRefresh(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateGateEquip(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipInput(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateRebuild(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateGateReopen(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipNext(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipPrev(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipRefresh(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateShortcutOpen(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipExit(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipDisplay(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self);
-extern "C" void PartyStateWin_StateMarkEquipActive(CPartyStateWin* self);
+void PartyStateWin_StateOpen(CPartyStateWin* self);
+void PartyStateWin_StateGateOpen(CPartyStateWin* self);
+void PartyStateWin_StatePartyInput(CPartyStateWin* self);
+void PartyStateWin_StateSettle(CPartyStateWin* self);
+void PartyStateWin_StateRefresh(CPartyStateWin* self);
+void PartyStateWin_StateGateEquip(CPartyStateWin* self);
+void PartyStateWin_StateEquipInput(CPartyStateWin* self);
+void PartyStateWin_StateRebuild(CPartyStateWin* self);
+void PartyStateWin_StateGateReopen(CPartyStateWin* self);
+void PartyStateWin_StateEquipNext(CPartyStateWin* self);
+void PartyStateWin_StateEquipPrev(CPartyStateWin* self);
+void PartyStateWin_StateEquipRefresh(CPartyStateWin* self);
+void PartyStateWin_StateShortcutOpen(CPartyStateWin* self);
+void PartyStateWin_StateEquipExit(CPartyStateWin* self);
+void PartyStateWin_StateEquipDisplay(CPartyStateWin* self);
+void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self);
+void PartyStateWin_StateMarkEquipActive(CPartyStateWin* self);
 extern "C" void setActive(void* self, u32 a);
 
 // When the equip model display (+0x3090) is active, mark the +0x6BE4 state
 // byte 7 and run the +0x18 sub-object init.
-extern "C" void PartyStateWin_StateMarkEquipActive(CPartyStateWin* self) {
+void PartyStateWin_StateMarkEquipActive(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip) != 0) {
         self->field_6BE4 = 7;
         (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).setActive(1);
     }
 }
 
-extern "C" void PartyStateWin_FrameStep(CPartyStateWin* self) {
+void PartyStateWin_FrameStep(CPartyStateWin* self) {
     switch (self->field_6BE4) {
     case 0x0: PartyStateWin_StateOpen(self); break;
     case 0x1: PartyStateWin_StateGateOpen(self); break;
@@ -504,7 +504,7 @@ int PartyStateWin_GetLatchFlag(CPartyStateWin* self) { return self->field_6BE5; 
 
 // Party-state sub-step gate: once the embedded party state at +0x3038 is
 // ready (isPartyReady), advance its internal step (UIBattleReleaseAll).
-extern "C" void PartyStateWin_StepPartySub(CPartyStateWin* self) {
+void PartyStateWin_StepPartySub(CPartyStateWin* self) {
     if (reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyReady()) {
         UIBattleReleaseAll();
     }
@@ -530,7 +530,7 @@ int PartyStateWin_QueryMenuClose(CPartyStateWin* self) {
 // us-801fc258 | PartyStateWin_StateOpen
 // Party-menu open: once the title help and party state settle, update all
 // sub-objects, arm the window (state 0x1) and play the open sound.
-extern "C" void PartyStateWin_StateOpen(CPartyStateWin* self) {
+void PartyStateWin_StateOpen(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->isInitialized() &&
         reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartySettled()) {
         (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C412C();
@@ -545,7 +545,7 @@ extern "C" void PartyStateWin_StateOpen(CPartyStateWin* self) {
 // us-801fc2d0 | PartyStateWin_StateGateOpen
 // Menu-open gate: when the title help is idle, the party state is settled and
 // the model display is ready, arm the window (state 0x2).
-extern "C" void PartyStateWin_StateGateOpen(CPartyStateWin* self) {
+void PartyStateWin_StateGateOpen(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
         reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
         ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50))) {
@@ -560,7 +560,7 @@ extern "C" void PartyStateWin_StateGateOpen(CPartyStateWin* self) {
 // sort dialog when the party is in the multi-member config. The flag decoding is
 // duplicated per controller layout (retail shape: each branch reloads turbo/pressed
 // and re-decodes).
-extern "C" void PartyStateWin_StatePartyInput(CPartyStateWin* self) {
+void PartyStateWin_StatePartyInput(CPartyStateWin* self) {
     cf::CfPadData* cfPad = cf::CfGameManager::getCfPadData();
     bool up, down, left, right;
     u32 a, b, y;
@@ -629,7 +629,7 @@ extern "C" void PartyStateWin_StatePartyInput(CPartyStateWin* self) {
 // Party menu per-frame settle: once the title help, party state and model
 // display are all idle, run the party-state sub-step (with the announce
 // sound when it advances) and latch the 0x6BE5 flag.
-extern "C" void PartyStateWin_StateSettle(CPartyStateWin* self) {
+void PartyStateWin_StateSettle(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
         reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
         ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50))) {
@@ -648,7 +648,7 @@ extern "C" void PartyStateWin_StateSettle(CPartyStateWin* self) {
 // string-pool name, stamp it into the title help, set the title-help byte,
 // refresh the equip display slot and the equip-change category) and arm
 // state 0x5.
-extern "C" void PartyStateWin_StateRefresh(CPartyStateWin* self) {
+void PartyStateWin_StateRefresh(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
         reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
         ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50)) &&
@@ -672,7 +672,7 @@ extern "C" void PartyStateWin_StateRefresh(CPartyStateWin* self) {
 
 // Gate: when the help sub-object is idle and the +0x4150 window accepts
 // input, raise the +0x6BE4 state byte to 7.
-extern "C" void PartyStateWin_StateGateEquip(CPartyStateWin* self) {
+void PartyStateWin_StateGateEquip(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() && reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag())
         self->field_6BE4 = 7;
 }
@@ -687,7 +687,7 @@ extern "C" void PartyStateWin_StateGateEquip(CPartyStateWin* self) {
 // display state (0x8/0xA/0xB/0xC/0x10), or plays a sound (playUISound).
 // The shared tail refreshes the title help from the sys-win state or the
 // equip-change result.
-extern "C" void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
+void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
     self->field_6BE8 += 1.0f;
     if (self->field_6BE8 > 10.0f) {
         self->field_6BE8 = 10.0f;
@@ -1022,7 +1022,7 @@ tail:
 // Party-window refresh: once the title help is idle and the equip display /
 // equip-change states are settled, rebuild the window (reload the string
 // pool names, refresh all sub-objects) and arm state 0x9.
-extern "C" void PartyStateWin_StateRebuild(CPartyStateWin* self) {
+void PartyStateWin_StateRebuild(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
         ModelDispEquip_GetState20(&self->mModelDispEquip) &&
         reinterpret_cast<CEquipChange*>(&self->_pad4150)->IsActiveFlag()) {
@@ -1038,7 +1038,7 @@ extern "C" void PartyStateWin_StateRebuild(CPartyStateWin* self) {
 }
 
 // us-801fd2c8 | PartyStateWin_StateGateReopen (same body as PartyStateWin_StateGateOpen)
-extern "C" void PartyStateWin_StateGateReopen(CPartyStateWin* self) {
+void PartyStateWin_StateGateReopen(CPartyStateWin* self) {
     if (reinterpret_cast<CTitleAHelp*>(&self->_pad18)->func_801C4124() &&
         reinterpret_cast<CPartyState*>(&self->_pad3038)->isPartyIdle() &&
         ModelDispGetDoneFlag(reinterpret_cast<CModelDisp*>(&self->_pad50))) {
@@ -1049,7 +1049,7 @@ extern "C" void PartyStateWin_StateGateReopen(CPartyStateWin* self) {
 // us-801fd328 | PartyStateWin_StateEquipNext
 // Equip display enter: once state20 clears, restart the display, hand the
 // current equip-slot category to CEquipChange and arm the window (state 0x7).
-extern "C" void PartyStateWin_StateEquipNext(CPartyStateWin* self) {
+void PartyStateWin_StateEquipNext(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         ModelDispEquip_NextEquipSlot(&self->mModelDispEquip);
         u32 equipSlot = ModelDispEquip_GetEquipSlot(&self->mModelDispEquip);
@@ -1062,7 +1062,7 @@ extern "C" void PartyStateWin_StateEquipNext(CPartyStateWin* self) {
 // Equip display enter (restart variant): once state20 clears, restart the
 // display, hand the current equip-slot category to CEquipChange and arm the
 // window (state 0x7).
-extern "C" void PartyStateWin_StateEquipPrev(CPartyStateWin* self) {
+void PartyStateWin_StateEquipPrev(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         ModelDispEquip_PrevEquipSlot(&self->mModelDispEquip);
         u32 equipSlot = ModelDispEquip_GetEquipSlot(&self->mModelDispEquip);
@@ -1075,7 +1075,7 @@ extern "C" void PartyStateWin_StateEquipPrev(CPartyStateWin* self) {
 // display settles, reset its slot, hand the current slot to CEquipChange, and when the
 // party has fewer than 3 members filter the party list by the slot's name-table entry
 // and detach the matching member's object. Arms state 0x7.
-extern "C" void PartyStateWin_StateEquipRefresh(CPartyStateWin* self) {
+void PartyStateWin_StateEquipRefresh(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         ModelDispEquip_SetEquipSlot(&self->mModelDispEquip, -1);
         // The slot value goes through a local so the mask lands after the
@@ -1112,9 +1112,9 @@ extern "C" void PartyStateWin_StateEquipRefresh(CPartyStateWin* self) {
 // us-801fd4f0 | PartyStateWin_StateShortcutOpen
 // Shortcut-open: when the mode-appropriate button combo is pressed (classic
 // mode vs not), arm the window (state 0xF) and open the system window.
-extern "C" void PartyStateWin_StateShortcutOpen(CPartyStateWin* self);
+void PartyStateWin_StateShortcutOpen(CPartyStateWin* self);
 
-extern "C" void PartyStateWin_StateShortcutOpen(CPartyStateWin* self) {
+void PartyStateWin_StateShortcutOpen(CPartyStateWin* self) {
     const CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 cond;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -1131,7 +1131,7 @@ extern "C" void PartyStateWin_StateShortcutOpen(CPartyStateWin* self) {
 // us-801fd56c | PartyStateWin_StateEquipExit
 // Equip display exit: once state20 clears, arm the window (state 0x11),
 // restart the display and repaint it.
-extern "C" void PartyStateWin_StateEquipExit(CPartyStateWin* self) {
+void PartyStateWin_StateEquipExit(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         self->field_6BE4 = 0x11;
         ModelDispEquip_StartFadeOut(&self->mModelDispEquip);
@@ -1139,7 +1139,7 @@ extern "C" void PartyStateWin_StateEquipExit(CPartyStateWin* self) {
     }
 }
 
-extern "C" void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
+void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
     // Equip-display input step (state 0x12): decode the mode-appropriate
     // held/pressed flag set, then walk a fixed dispatch chain over the equip
     // display. The flag decoding is duplicated per controller layout (retail
@@ -1244,7 +1244,7 @@ armBlock:
 // us-801fd89c | PartyStateWin_StateEquipMenuOpen
 // Menu-open for the equip window: once state20 clears, arm the window
 // (state 0x14), restart the display and repaint it.
-extern "C" void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self) {
+void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self) {
     if (ModelDispEquip_GetState20(&self->mModelDispEquip)) {
         self->field_6BE4 = 0x14;
         ModelDispEquip_StartFadeOut(&self->mModelDispEquip);
@@ -1256,7 +1256,7 @@ extern "C" void PartyStateWin_StateEquipMenuOpen(CPartyStateWin* self) {
 // lbl_eu_806681E4 window-state word by the party-state selection value, and apply it
 // to the title help. In the default (3+ member / normal config) cases the selection is
 // forced to 3.
-extern "C" void PartyStateWin_RefreshTitleHelp(CPartyStateWin* self) {
+void PartyStateWin_RefreshTitleHelp(CPartyStateWin* self) {
     CPartyStateWinWord local;
     local.word = lbl_eu_806681E4;
     u8 val = func_801FD5C4(reinterpret_cast<CPartyState*>(&self->_pad3038));
@@ -1333,7 +1333,7 @@ void PartyStateWin_ThunkDtor(void* self) {
 // sizes the client rect from the shared window object, allocates the scene,
 // then constructs each embedded sub-object through a stack temp + copy
 // helper + temp-dtor sequence.
-extern "C" void PartyStateWin_OpenWindow(CPartyStateWin* self) {
+void PartyStateWin_OpenWindow(CPartyStateWin* self) {
     // Locals declared in retail stack-frame order (displacements are encoded
     // in the instructions): mem@0x08, quad@0x10, vec4 tmp@0x18, CSysWin
     // temp@0x28, CTitleAHelp temp@0x68, gauge record@0xa0, CPartyState
@@ -1438,7 +1438,7 @@ extern "C" void PartyStateWin_OpenWindow(CPartyStateWin* self) {
 // quad.
 // Cached frame reference lets MWCC hoist the second content load above the
 // first store (retail interleave).
-extern "C" void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj) {
+void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj) {
     ml::CRect16 local;
     getFrame2ViewOffset(local, &obj->mFrame1DC);
     // Cached frame reference: lets MWCC hoist the second content load above
@@ -1460,7 +1460,7 @@ extern "C" void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyState
 // Returns dst (which stays in r3 throughout the body, so the return adds no
 // instructions - byte-identical to the matched void form) so PartyStateWin_FrameStep
 // can feed the quad straight into setRect via the call result (retail: mr r4, r3).
-extern "C" CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CPartyStateS16Pair* srcA,
+CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst, const CPartyStateS16Pair* srcA,
                                                    const CPartyStateS16Pair* srcB) {
     dst->x = srcA->x;
     dst->y = srcA->y;
@@ -1470,7 +1470,7 @@ extern "C" CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* ds
 }
 
 // Copies 4 u32 from src into the object's 0x444 region. Retail: 4x lwz + 4x stw.
-extern "C" void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src) {
+void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src) {
     self->mQuad444[0] = src[0];
     self->mQuad444[1] = src[1];
     self->mQuad444[2] = src[2];
@@ -1486,7 +1486,7 @@ extern "C" void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src
 // The (retail-garbage) record reads are ordinary member loads and stay
 // pinned in ascending order before the address math (retail batch-load
 // shape).
-extern "C" void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag) {
+void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag) {
     // Uninitialized stack record: retail reads its own frame at sp+0xC..0x2A
     // (the only retail caller passes just the object and the type flag, so
     // these are stale stack bytes).
@@ -1554,7 +1554,7 @@ CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* self) {
 
 // us-801fb520 | PartyStateWin_InitGaugeRecord (0x30) Records a 6-argument party-window
 // payload into a PartyGaugeRecord (layout in CPartyStateWin.hpp).
-extern "C" void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
+void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
                               u16 d) {
     rec->field_0 = a;
     rec->field_8 = f;

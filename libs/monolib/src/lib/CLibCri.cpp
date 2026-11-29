@@ -82,7 +82,7 @@ extern "C" {
 }
 
 // Empty error callback (free function)
-extern "C" void handleCriError() {}
+void handleCriError() {}
 
 // ============================================================================
 // CLibCri AX callback handler

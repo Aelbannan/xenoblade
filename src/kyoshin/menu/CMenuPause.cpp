@@ -24,7 +24,7 @@ extern u32 gmPauseFlags;
 
 // Forward declaration for the pause-exit input handler (defined below). Retail
 // emits this under C linkage (`Pause_HandleExitInput`), so it must stay unmangled.
-extern "C" void Pause_HandleExitInput(CMenuPause* p);
+void Pause_HandleExitInput(CMenuPause* p);
 
 // ---- Declarations private to this unit ----
 
@@ -269,7 +269,7 @@ unsigned long CMenuPause::isInitialized() {
     return sInstance != nullptr;
 }
 
-extern "C" unsigned long Pause_IsActive() {
+unsigned long Pause_IsActive() {
     CMenuPause* p = CMenuPause::sInstance;
     if (p == NULL) {
         return 0;
@@ -277,7 +277,7 @@ extern "C" unsigned long Pause_IsActive() {
     return p->mState != 3;
 }
 
-extern "C" void Pause_HandleExitInput(CMenuPause* p) {
+void Pause_HandleExitInput(CMenuPause* p) {
     CPad* pad = cf::CfGameManager::getCurrentPad();
     u32 first;
     u32 second;

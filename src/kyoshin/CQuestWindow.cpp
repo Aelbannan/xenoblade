@@ -40,7 +40,7 @@ u32 getQuestWindow(void) {
 }
 
 // (gQuestWindowRefCount != 0) - retail lwz sda21; subic; subfe
-extern "C" bool hasQuestWindow() { extern u32 gQuestWindowRefCount; return gQuestWindowRefCount != 0; }
+bool hasQuestWindow() { extern u32 gQuestWindowRefCount; return gQuestWindowRefCount != 0; }
 
 int gLoadScreen;
 
@@ -776,7 +776,7 @@ void refreshQuestContent(CQuestWindow* self) {
     self->mpScn->addRenderCB(render, 0x10, 0);
 }
 
-extern "C" void setPaneVisible(nw4r::lyt::Pane* pane, bool visible) {
+void setPaneVisible(nw4r::lyt::Pane* pane, bool visible) {
     pane->SetVisible(visible);
 }
 

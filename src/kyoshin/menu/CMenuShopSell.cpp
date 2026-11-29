@@ -47,7 +47,7 @@ struct ShopSellData {
 // HandlePhase2 pad/flag callees (retail unmangled names). IsItemBoxActive is
 // declared int so the caller compares with cmpwi directly; GetPromptState is
 // declared int so the (u8) cast at the tail emits the retail clrlwi.
-extern "C" int MenuTutorialIsCreated();
+int MenuTutorialIsCreated();
 
 // Retail-unmangled callee names (US strips the member manglings for these
 // func_ helpers; GetField61 keeps its bare name too). int returns keep the
@@ -178,7 +178,7 @@ CMenuShopSell* CMenuShopSell::create(CProcess* parent, CScn* scene) {
 }
 
 // (CMenuShopSell::sInstance != 0)
-extern "C" bool MenuShopSellIsCreated() { return CMenuShopSell::sInstance != 0; }
+bool MenuShopSellIsCreated() { return CMenuShopSell::sInstance != 0; }
 
 /* Phase 0 -> 1 (open): once the background, title bar and item grid are all
  * ready, run the open sequence (title bar + item grid) and play the open

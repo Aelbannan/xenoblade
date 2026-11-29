@@ -352,7 +352,7 @@ void GimItem_PlaceDispatch(cf::CfGimmickItem* self) {
     }
 }
 
-extern "C" void GimItem_Noop() {}
+void GimItem_Noop() {}
 
 // ----- typified retail data (replaces copy_data_sections) -----
 // .rodata: the RTTI class name "cf::CfGimmickItem" is compiler-emitted first.

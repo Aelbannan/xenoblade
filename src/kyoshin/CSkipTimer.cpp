@@ -40,7 +40,7 @@ CSkipTimer2::~CSkipTimer2() {
     // mMemRegion is destroyed by its own destructor.
 }
 
-extern "C" void CSkipTimer2RebuildLayout(CSkipTimer2* self) {
+void CSkipTimer2RebuildLayout(CSkipTimer2* self) {
     self->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
                                   "CSkipTimer2", 0);
     Class_8045F858 regionHost(&self->mMemRegion);
@@ -62,7 +62,7 @@ extern "C" void CSkipTimer2RebuildLayout(CSkipTimer2* self) {
     self->mMemRegion.validateHeap();
 }
 
-extern "C" void CSkipTimer2DriveState(CSkipTimer2* self) {
+void CSkipTimer2DriveState(CSkipTimer2* self) {
     if (self->mField20 == 0) return;
     switch (self->mField21) {
     case 1: CSkipTimer2OnFwdDone(self); break;
@@ -73,7 +73,7 @@ extern "C" void CSkipTimer2DriveState(CSkipTimer2* self) {
     reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)->Animate(0);
 }
 
-extern "C" void CSkipTimer2Reset(CSkipTimer2* self) {
+void CSkipTimer2Reset(CSkipTimer2* self) {
     self->mField20 = 0;
     if (self->mField18 != 0) {
         if (self->mField18 != 0) {
@@ -84,7 +84,7 @@ extern "C" void CSkipTimer2Reset(CSkipTimer2* self) {
     self->mMemRegion.deleteRegion();
 }
 
-extern "C" void CSkipTimer2Start(CSkipTimer2* self, u8 arg) {
+void CSkipTimer2Start(CSkipTimer2* self, u8 arg) {
     if (self->mField21 != 0) return;
     self->mField21 = 1;
     self->mField24 = arg;
@@ -95,7 +95,7 @@ extern "C" void CSkipTimer2Start(CSkipTimer2* self, u8 arg) {
     CSkipTimer2SelectSlotPane(self, self->mField24);
 }
 
-extern "C" void CSkipTimer2HoldRelease(CSkipTimer2* self, u8 arg) {
+void CSkipTimer2HoldRelease(CSkipTimer2* self, u8 arg) {
     if (self->mField21 != 2) return;
     if (arg == self->mField24) return;
     self->mField21 = 4;
@@ -103,14 +103,14 @@ extern "C" void CSkipTimer2HoldRelease(CSkipTimer2* self, u8 arg) {
     self->mField24 = arg;
 }
 
-extern "C" void CSkipTimerStampSlotText(CSkipTimer2* self, int arg1, int arg2) {
+void CSkipTimerStampSlotText(CSkipTimer2* self, int arg1, int arg2) {
     char buf[0x20];
     sprintf(buf, "%d:%02d", arg1, arg2);
     LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(self->mField18),
                          "txt_time", buf, 0);
 }
 
-extern "C" void CSkipTimer2OnFwdDone(CSkipTimer2* self) {
+void CSkipTimer2OnFwdDone(CSkipTimer2* self) {
     if (advanceAnimTransform(self->mAnimTransform, 1.0f) != 0) {
         self->mField21 = 2;
         self->mField23 = 1;
@@ -123,7 +123,7 @@ extern "C" void CSkipTimer2OnFwdDone(CSkipTimer2* self) {
         ->SetAlpha(pan52->GetAlpha());
 }
 
-extern "C" void CSkipTimer2OnRewindDone(CSkipTimer2* self) {
+void CSkipTimer2OnRewindDone(CSkipTimer2* self) {
     if (AnimRewindFrame(self->mAnimTransform, 1.0f) != 0) {
         self->mField21 = 0;
         self->mField23 = 1;
@@ -139,35 +139,35 @@ extern "C" void CSkipTimer2OnRewindDone(CSkipTimer2* self) {
         ->SetAlpha(pan52->GetAlpha());
 }
 
-extern "C" void func_8029F6EC(CSkipTimer2* self) {
+void func_8029F6EC(CSkipTimer2* self) {
     if (AnimRewindFrame(self->mAnimTransform, 1.0f) != 0) {
         self->mField21 = 5;
         CSkipTimer2SelectSlotPane(self, self->mField24);
     }
 }
 
-extern "C" void CSkipTimer2OnAdvanceEnd(CSkipTimer2* self) {
+void CSkipTimer2OnAdvanceEnd(CSkipTimer2* self) {
     if (advanceAnimTransform(self->mAnimTransform, 1.0f) != 0) {
         self->mField21 = 2;
         self->mField23 = 1;
     }
 }
 
-extern "C" void CSkipTimer2MarkActive(CSkipTimer2* self) {
+void CSkipTimer2MarkActive(CSkipTimer2* self) {
     if (self->mParent != nullptr) {
         self->mField22 = 1;
         self->mField20 = 1;
     }
 }
 
-extern "C" void CSkipTimer2RebindAnim(CSkipTimer2* self) {
+void CSkipTimer2RebindAnim(CSkipTimer2* self) {
     reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)->UnbindAllAnimation();
     reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)->BindAnimation(self->mAnimTransform);
     reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)->SetAnimationEnable(self->mAnimTransform, true);
     reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)->Animate(0);
 }
 
-extern "C" void CSkipTimer2SelectSlotPane(CSkipTimer2* self, u8 arg) {
+void CSkipTimer2SelectSlotPane(CSkipTimer2* self, u8 arg) {
     setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)
                       ->GetRootPane()->FindPaneByName("nul_bg00", true), 0);
     setPaneVisible(reinterpret_cast<nw4r::lyt::Layout*>(self->mField18)
@@ -236,7 +236,7 @@ CSkipTimer::CSkipTimer()
 
 CSkipTimer::~CSkipTimer() {}
 
-extern "C" void CSkipTimer_BeginLoad(CSkipTimer* self) {
+void CSkipTimer_BeginLoad(CSkipTimer* self) {
     self->mFileHandle = CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), "menu/jp/SkipTimer.arc",
         reinterpret_cast<IWorkEvent*>(self), 0, 0);
@@ -245,7 +245,7 @@ extern "C" void CSkipTimer_BeginLoad(CSkipTimer* self) {
     self->mField2A = 0;
 }
 
-extern "C" void CSkipTimerTick(CSkipTimer* self) {
+void CSkipTimerTick(CSkipTimer* self) {
     if (self->mField28 == 0) return;
     switch (self->mField29) {
     case 1:
@@ -277,7 +277,7 @@ extern "C" void CSkipTimerTick(CSkipTimer* self) {
     reinterpret_cast<CSysWin*>(&self->mSysWin)->dispatchPhase();
 }
 
-extern "C" void CSkipTimerDraw(CSkipTimer* self, nw4r::lyt::DrawInfo* drawInfo) {
+void CSkipTimerDraw(CSkipTimer* self, nw4r::lyt::DrawInfo* drawInfo) {
     if (self->mField28 == 0) return;
     drawLayout(self->mLayout2, drawInfo, 0, 1);
     if (self->mSkipTimer2.mField20 != 0) {
@@ -288,7 +288,7 @@ extern "C" void CSkipTimerDraw(CSkipTimer* self, nw4r::lyt::DrawInfo* drawInfo) 
         reinterpret_cast<nw4r::lyt::DrawInfo*>(drawInfo));
 }
 
-extern "C" void CSkipTimerTeardown(CSkipTimer* self) {
+void CSkipTimerTeardown(CSkipTimer* self) {
     closeFileHandle(&self->mFileHandle);
     nw4r::lyt::Layout* layout = self->mLayout2;
     self->mField28 = 0;
@@ -303,14 +303,14 @@ extern "C" void CSkipTimerTeardown(CSkipTimer* self) {
     self->mMemRegion.deleteRegion();
 }
 
-extern "C" int CSkipTimerIsReady(CSkipTimer* self) {
+int CSkipTimerIsReady(CSkipTimer* self) {
     if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isReady() != 0) {
         return self->mField2A;
     }
     return 0;
 }
 
-extern "C" int CSkipTimerGetSkipButton(CSkipTimer* self) {
+int CSkipTimerGetSkipButton(CSkipTimer* self) {
     CSkipTimer2* sub = &self->mSkipTimer2;
     if (sub->mField23 != 0) {
         return self->mField2B;
@@ -318,11 +318,11 @@ extern "C" int CSkipTimerGetSkipButton(CSkipTimer* self) {
     return 0;
 }
 
-extern "C" int isSkipActive(CSkipTimer* self) {
+int isSkipActive(CSkipTimer* self) {
     return self->mActive;
 }
 
-extern "C" void CSkipTimerNextKey(CSkipTimer* self) {
+void CSkipTimerNextKey(CSkipTimer* self) {
     if (self->mField29 != 3) return;
     if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isOpened() != 0) return;
     s16 t = self->mField2C + 1;
@@ -332,7 +332,7 @@ extern "C" void CSkipTimerNextKey(CSkipTimer* self) {
     playUISound(0x22);
 }
 
-extern "C" void CSkipTimerPrevKey(CSkipTimer* self) {
+void CSkipTimerPrevKey(CSkipTimer* self) {
     if (self->mField29 != 3) return;
     if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isOpened() != 0) return;
     s16 t = self->mField2C - 1;
@@ -342,13 +342,13 @@ extern "C" void CSkipTimerPrevKey(CSkipTimer* self) {
     playUISound(0x22);
 }
 
-extern "C" void CSkipTimerFlagButton(CSkipTimer* self) {
+void CSkipTimerFlagButton(CSkipTimer* self) {
     if (self->mField29 != 0) return;
     self->mField29 = 1;
     self->mField2B = 0;
 }
 
-extern "C" void CSkipTimerLeaveSkip(CSkipTimer* self) {
+void CSkipTimerLeaveSkip(CSkipTimer* self) {
     if (self->mField29 != 3) return;
     CSkipTimer2* sub = &self->mSkipTimer2;
     self->mField29 = 4;
@@ -358,7 +358,7 @@ extern "C" void CSkipTimerLeaveSkip(CSkipTimer* self) {
     playUISound(6);
 }
 
-extern "C" void CSkipTimerConfirmSkip(CSkipTimer* self) {
+void CSkipTimerConfirmSkip(CSkipTimer* self) {
     if (self->mField29 != 3) return;
     if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isActive() == 0) return;
@@ -382,7 +382,7 @@ extern "C" void CSkipTimerConfirmSkip(CSkipTimer* self) {
     }
 }
 
-extern "C" void CSkipTimerEngageSkip(CSkipTimer* self) {
+void CSkipTimerEngageSkip(CSkipTimer* self) {
     if (self->mField29 != 3) return;
     if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isActive() == 0) return;
@@ -401,7 +401,7 @@ extern "C" void CSkipTimerEngageSkip(CSkipTimer* self) {
     }
 }
 
-extern "C" int CSkipTimerIsEngaged(CSkipTimer* self) {
+int CSkipTimerIsEngaged(CSkipTimer* self) {
     if (reinterpret_cast<CSysWin*>(&self->mSysWin)->isOpened() != 0) {
         return 1;
     }
@@ -450,7 +450,7 @@ void CSkipTimer::LockSkipButton() {
     this->mActive = 1;
 }
 
-extern "C" void CSkipTimerActivateTimer(CSkipTimer* self) {
+void CSkipTimerActivateTimer(CSkipTimer* self) {
     if (self->mLayout == 0) return;
     CSkipTimerBindAnim24(self);
     self->mField2C = 0;
@@ -466,7 +466,7 @@ extern "C" void CSkipTimerActivateTimer(CSkipTimer* self) {
 float sSkipTimerFrameScale = 0.2f; // name-guess: frame step used by CSkipTimer_UpdateSlotFrame
 float sSkipTimerFrameOffset; // name-guess: sinit 11.0f*(60.0f*0.2f) frame bias
 
-extern "C" void CSkipTimer_UpdateSlotFrame(CSkipTimer* self) {
+void CSkipTimer_UpdateSlotFrame(CSkipTimer* self) {
     float cur;
     int total = (int)self->mField2C * 0x3c + (int)(s16)self->mField2E;
     cur = sSkipTimerFrameScale * (float)total + sSkipTimerFrameOffset;
@@ -479,7 +479,7 @@ extern "C" void CSkipTimer_UpdateSlotFrame(CSkipTimer* self) {
     CSkipTimerStampSlotText(&self->mSkipTimer2, self->mField2C, (s16)self->mField2E);
 }
 
-extern "C" int CSkipTimerMapKeyToAction(CSkipTimer* self) {
+int CSkipTimerMapKeyToAction(CSkipTimer* self) {
     s16 key = self->mField2C;
     if (key < 5) return 7;
     if (key == 5) return 1;
@@ -490,14 +490,14 @@ extern "C" int CSkipTimerMapKeyToAction(CSkipTimer* self) {
     return 6;
 }
 
-extern "C" void CSkipTimerBindAnim20(CSkipTimer* self) {
+void CSkipTimerBindAnim20(CSkipTimer* self) {
     self->mLayout2->UnbindAllAnimation();
     self->mLayout2->BindAnimation(self->mAnimTransform20);
     self->mLayout2->SetAnimationEnable(self->mAnimTransform20, true);
     self->mLayout2->Animate(0);
 }
 
-extern "C" void CSkipTimerBindAnim24(CSkipTimer* self) {
+void CSkipTimerBindAnim24(CSkipTimer* self) {
     self->mLayout2->UnbindAllAnimation();
     self->mLayout2->BindAnimation(self->mAnimTransform24);
     self->mLayout2->SetAnimationEnable(self->mAnimTransform24, true);

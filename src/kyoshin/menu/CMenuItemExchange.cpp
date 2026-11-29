@@ -175,7 +175,7 @@ body:
 /* Singleton factory (retail unmangled symbol): allocate the 0x5124-byte
  * screen from the work-thread heap, build it, register it under the parent
  * process and store/return the instance (0 when one already exists). */
-extern "C" CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene,
+CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene,
                                             u32 arg) {
     if (sItemExInstance != NULL) {
         return NULL;
@@ -189,7 +189,7 @@ extern "C" CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene,
 }
 
 // (sItemExInstance != 0)
-extern "C" bool ItemEx_HasInstance() { return sItemExInstance != NULL; }
+bool ItemEx_HasInstance() { return sItemExInstance != NULL; }
 
 u8 ItemEx_GetFlagByte() { return sItemExTabMode; }
 

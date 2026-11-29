@@ -19,9 +19,9 @@ extern "C" void CScnItemPool_forEachClearNodeRefs(CScnItemPool* pool, CScnItemMo
 // Defined below in this TU; forward-declared for simSetLeafFlag4000's depth-5
 // tail call. noinline: retail makes a real tail call here (MWCC_CASES
 // MWCC_CASES 9135 - same-TU helpers get auto-inlined otherwise).
-extern "C" {
+
 void simToggleWordBits(u8* self, u32 flags, u32 enable);
-}
+
 
 // Same-TU chain-walk helpers (defined below in this TU); forward-declared
 // so simCoupleModel can inline their walk shapes with the depth-5/4 handle
@@ -226,7 +226,7 @@ extern "C" void simMarkTree100000(CScnItemModel* self, u32 param) {
 
 // simRemoveFromPool: remove `self` from every item in the pool owned by the
 // scene object at self->field_04. Tail-calls the pool iterator.
-extern "C" void simRemoveFromPool(CScnItemModel* self) {
+void simRemoveFromPool(CScnItemModel* self) {
     CScnItemPool_forEachClearNodeRefs(self->field_04->pool, self);
 }
 
@@ -243,7 +243,7 @@ extern "C" void simPushWordToBuf(void* self, u32 val) {
 // self tail-call, mirroring simSetLeafDist7B0 (MWCC does not auto-unroll
 // pointer-chasing loops; retail is this shape). extern "C" keeps the self
 // tail-call reloc name verbatim (reloc-site gate, same as simSetLeafDist7B0).
-extern "C" void* simGetLeafActData(void* object) {
+void* simGetLeafActData(void* object) {
     CScnItemModel* self = (CScnItemModel*)object;
     CScnItemModel* n1 = self->field_0x7C4;
     if (n1 != 0) {
@@ -1666,7 +1666,7 @@ extern "C" float simGetLeafAnimDist2(CScnItemModel* self) {
 // scn80496GetChild2Float with the node's 0xC sub-object. Five named locals reproduce
 // the retail register rotation (r4,r3,r4,r5,r3); the cur/next shape used by
 // the simSetLeafDist7B0 family rotates differently (reg-swap-only there).
-extern "C" float simGetLeafAnimDist3(CScnItemModel* self) {
+float simGetLeafAnimDist3(CScnItemModel* self) {
     CScnItemModel* n1 = self->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -1718,7 +1718,7 @@ extern "C" f32 simGetLeafAnimDist4(CScnItemModel* self) {
 
 // simGetLeafAnimStatus: same 5-level chain walk as simGetLeafAnimDist3, tail-calling
 // scn80496IsNodeFlagBit with the last node's 0xC sub-object.
-extern "C" u32 simGetLeafAnimStatus(CScnItemModel* self) {
+u32 simGetLeafAnimStatus(CScnItemModel* self) {
     CScnItemModel* n1 = self->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
@@ -2035,7 +2035,7 @@ extern "C" void simSetFlag100Link(u8* self, u32 param) {
 // env is used as the default for the recursion.
 // extern "C" keeps the self-recursion reloc names verbatim (reloc-site
 // gate, same as simSetLeafDist7B0).
-extern "C" void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param) {
+void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param) {
     if (param != 0) {
         ScnEnvLgt_Propagate((CScnEnvLgtData*)&((CScnItemModelActData*)self->field_0x1F8)->envLight, param);
     } else {
@@ -2337,7 +2337,7 @@ extern "C" void scnImN4CreateModel(void* self);
 extern "C" void simFwdAnimReset(void* self) { scnImN4CreateModel(self); }
 
 // simGetTvFadeConst: return the TV-format dependent float constant.
-extern "C" float simGetTvFadeConst() {
+float simGetTvFadeConst() {
     return CDeviceVI::isTvFormatPal() ? 1.5f : lbl_eu_8066A8C4;
 }
 
@@ -2590,7 +2590,7 @@ extern "C" void simMarkTree80000(CScnItemModel* self, u32 param) {
 }
 
 // simToggleWordBits: set/clear the `flags` bits at self+0.
-extern "C" {
+
 void simToggleWordBits(u8* self, u32 flags, u32 enable) {
     if (enable != 0) {
         *(u32*)((u8*)self + 0) |= flags;
@@ -2598,7 +2598,7 @@ void simToggleWordBits(u8* self, u32 flags, u32 enable) {
         *(u32*)((u8*)self + 0) &= ~flags;
     }
 }
-}
+
 
 // Defined in kyoshin/CModelDisp.cpp (C++ linkage).
 int simVtableFalse3(void* self);
@@ -2622,7 +2622,7 @@ extern "C" void simNotifyReadyTree(CScnItemModel* self); extern "C" void simNoti
 extern "C" int simLinkSlot7B4(CScnItemModel* self, CScnItemModel* node); extern "C" int simLinkModel7C4(CScnItemModel* self, CScnItemModel* node);
 extern "C" void simNotifyVfuncB4(CScnItemModel* self, u32 param); extern "C" void simVtableTrue();
 extern "C" void simVtableFalse();
-extern "C" void simRemoveFromPool(CScnItemModel* self);
+void simRemoveFromPool(CScnItemModel* self);
 extern "C" void simRefreshFadeChain(); extern "C" void simSetFlag20Link();
 extern "C" void simSetFlag100Link();
 }

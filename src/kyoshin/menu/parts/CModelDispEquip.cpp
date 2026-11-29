@@ -11,16 +11,16 @@
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 
 // Forward decls: state-dispatch callees defined later in this TU.
-extern "C" void ModelDispEquip_BuildDisplay(CModelDispEquip*);
+void ModelDispEquip_BuildDisplay(CModelDispEquip*);
 extern "C" void ModelDispEquip_StepFadeOut(CModelDispEquip*);
-extern "C" void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip*);
-extern "C" void ModelDispEquip_StepFadeIn(CModelDispEquip*);
+void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip*);
+void ModelDispEquip_StepFadeIn(CModelDispEquip*);
 extern "C" void ModelDispEquip_StartFadeOut(CModelDispEquip*);
-extern "C" void ModelDispEquip_ClearFileSlot(u8* ptr);
+void ModelDispEquip_ClearFileSlot(u8* ptr);
 // (memberized: ModelDispEquip_LoadModelArc -> CModelDispEquip::LoadModelArc; declaration moved into class CModelDispEquip)
 extern "C" void ModelDispEquip_SetActParamParent(void* self, u32 val);
-extern "C" void ModelDispEquip_TeardownHolder(CModelDispEquip*, CActParamHolder*);
-extern "C" void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d);
+void ModelDispEquip_TeardownHolder(CModelDispEquip*, CActParamHolder*);
+void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d);
 
 // ============================================================
 // us-80201254 | __ct__CModelDispEquip (constructor)
@@ -85,7 +85,7 @@ CModelDispEquip::CModelDispEquip(u32 somePtr, s32 equipSlot) {
 // ============================================================
 // us-802013cc | ModelDispEquip_ClearFileSlot
 // ============================================================
-extern "C" void ModelDispEquip_ClearFileSlot(u8* ptr) {
+void ModelDispEquip_ClearFileSlot(u8* ptr) {
     *(u32*)ptr = 0;
     *(u32*)(ptr + 4) = 0;
     *(u8*)(ptr + 8) = 0;
@@ -266,7 +266,7 @@ void ModelDispEquip_StepFadeOut(CModelDispEquip* self) {
 // ============================================================
 // us-802017a4 | ModelDispEquip_StoreFloat4 (storeFloats)
 // ============================================================
-extern "C" void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d) {
+void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float c, float d) {
     dest[0] = a;
     dest[1] = b;
     dest[2] = c;
@@ -279,7 +279,7 @@ extern "C" void ModelDispEquip_StoreFloat4(float* dest, float a, float b, float 
 // Fade the equip display in (state 3 step): bump alpha toward the clamp,
 // poke the act-param object with the new alpha, then write the quad color
 // (clamp, clamp, clamp, clamp - alpha) into both animation-model slots.
-extern "C" void ModelDispEquip_StepFadeIn(CModelDispEquip* self) {
+void ModelDispEquip_StepFadeIn(CModelDispEquip* self) {
     self->alpha += 0.2f;
     if (self->alpha > 1.0f) {
         self->alpha = 1.0f;
@@ -314,7 +314,7 @@ extern "C" void ModelDispEquip_StepFadeIn(CModelDispEquip* self) {
 // address math), the effect-parent arg is `self ? self+8 : self` (cmplwi/mr/
 // beq/addi shape), and the anim-slot pointers are re-read from memory after
 // the stop call instead of being cached.
-extern "C" void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holder) {
+void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holder) {
     CDeviceVI::waitForDrawDone();
     if (holder->field_0x00 == 0)
         return;
@@ -388,7 +388,7 @@ extern "C" void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHo
 // Retail allocation: 0x60 frame saving r26-r31 - exactly six values live
 // across calls (self/holder/actor/flag + two locals); keep helper temps
 // scoped tightly and never hold more than six past a call boundary.
-extern "C" void ModelDispEquip_BuildPartyModel(CModelDispEquip* self) {
+void ModelDispEquip_BuildPartyModel(CModelDispEquip* self) {
     // Pointer-walk loads trigger the retail lwzu base fold (MWCC_CASES
     // btm_sco_init note); the scheduler hoists all three loads ahead of the
     // stores like retail.
@@ -538,7 +538,7 @@ extern "C" void ModelDispEquip_SetActParamParent(void* self, u32 val) {
 // dispatched from ModelDispEquip_BuildDisplay): resolve the character record, load the 3
 // shared equip files + 5 per-slot model files, then construct the display
 // model and wire up the anim models (mirror of ModelDispEquip_BuildPartyModel's build tail).
-extern "C" void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
+void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     CActParamHolder* holder = &self->actParamHolder;
     u32 outType;
     CModelDispFileCtx ctx;
@@ -887,7 +887,7 @@ int CModelDispEquip::OnFileEvent(CEventFile* event) {
 // ============================================================
 // Per-slot model hooks: if the animation model slot is occupied, stop the old
 // model via vtable+0xC8 then re-arm it via vtable+0xC4 with (model, arg, 0).
-extern "C" void ModelDispEquip_RearmAnimSlot(CModelDispEquip* self, void* arg, int index) {
+void ModelDispEquip_RearmAnimSlot(CModelDispEquip* self, void* arg, int index) {
     CActParamHolder* holder = &self->actParamHolder;
     if (holder->animModelPtrs[index] != 0) {
         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC8(
@@ -898,7 +898,7 @@ extern "C" void ModelDispEquip_RearmAnimSlot(CModelDispEquip* self, void* arg, i
     }
 }
 
-extern "C" void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* self, void* move, void* arg, int index) {
+void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* self, void* move, void* arg, int index) {
     if (move == 0) return;
     if (CfModel_UpdateBdat(arg) <= 0) return;
     CActParamHolder* holder = &self->actParamHolder;
@@ -918,7 +918,7 @@ extern "C" void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* self, void*
 // Stop the previous equipment model and hand the picked name record to
 // ModelDispEquip_RearmAnimSlotChecked: `kind` 0 uses the anim slot (CfObjectMove_getBdatNameCol11), `kind` 1 the
 // equipment slot (CfObjectMove_getBdatNameCol7); `subKind` picks the slot index.
-extern "C" void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* parent,
+void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* parent,
                               int kind, int subKind) {
     CActParamHolder* holder = &self->actParamHolder;
     if (holder->field_0x00 != parent->field_0x3A0) return;
@@ -977,7 +977,7 @@ extern "C" void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispP
 // Swap the equipment display model for `kind` (0/1) and `subKind` (0/1):
 // look up the weapon's name record via the Bdat column (string table at
 // lbl_eu_80507FF8 + 0x58/0x62) and hand it to ModelDispEquip_RearmAnimSlot.
-extern "C" void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused,
+void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused,
                               int kind, int subKind) {
     getPlayer__Q22cf13CfGameManagerFi(0);
     // arg declared before index so MWCC colors arg=r4, index=r31 like retail.
@@ -1020,7 +1020,7 @@ extern "C" void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused
 // ============================================================
 // us-80201aa0 | ModelDispEquip_BuildDisplay
 // ============================================================
-extern "C" void ModelDispEquip_BuildDisplay(CModelDispEquip* self) {
+void ModelDispEquip_BuildDisplay(CModelDispEquip* self) {
     if (self->equipSlot < 3)
         ((void(*)(CModelDispEquip*))ModelDispEquip_BuildPartyModel)(self);
     else
@@ -1030,7 +1030,7 @@ extern "C" void ModelDispEquip_BuildDisplay(CModelDispEquip* self) {
 // ============================================================
 // us-80202c94 | ModelDispEquip_RefreshEquipRef
 // ============================================================
-extern "C" void ModelDispEquip_RefreshEquipRef(CModelDispEquip* self) {
+void ModelDispEquip_RefreshEquipRef(CModelDispEquip* self) {
     if (self->equipSlot < 3)
         ((void(*)(CModelDispEquip*))ModelDispEquip_SwapPartyEquip)(self);
     else
@@ -1040,7 +1040,7 @@ extern "C" void ModelDispEquip_RefreshEquipRef(CModelDispEquip* self) {
 // ============================================================
 // us-802017b8 | ModelDispEquip_StepIdleBuildOrTick
 // ============================================================
-extern "C" void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip* self) {
+void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip* self) {
     if (self->state21 == 0)
         ((u32(*)(CModelDispEquip*))ModelDispEquip_BuildDisplay)(self);
     else
@@ -1052,7 +1052,7 @@ extern "C" void ModelDispEquip_StepIdleBuildOrTick(CModelDispEquip* self) {
 // ============================================================
 // For each occupied animation-model slot: pull the next chain object off the
 // act-param, cache it at actParams[i]+0x4B4, and replay animation `arg`.
-extern "C" void ModelDispEquip_ReplaySlotAnims(CModelDispEquip* self, u32 unused, void* arg) {
+void ModelDispEquip_ReplaySlotAnims(CModelDispEquip* self, u32 unused, void* arg) {
     CActParamHolder* holder = &self->actParamHolder;
     for (u8 i = 0; i < 2; i++) {
         if (holder->animModelPtrs[i] != 0) {
@@ -1066,7 +1066,7 @@ extern "C" void ModelDispEquip_ReplaySlotAnims(CModelDispEquip* self, u32 unused
 // ============================================================
 // us-80203010 | ModelDispEquip_Noop1318 (empty)
 // ============================================================
-extern "C" void ModelDispEquip_Noop1318() {}
+void ModelDispEquip_Noop1318() {}
 
 // ============================================================
 // us-80203014 | ModelDispEquip_HandleSlotCmd
@@ -1078,7 +1078,7 @@ extern "C" void ModelDispEquip_Noop1318() {}
 // Retail passes the command buffer in r5: the vtable entry forwards
 // (this, unused, cmd), so the middle parameter is part of the signature.
 // Retail symbol is unmangled (global), so the free function has C linkage.
-extern "C" void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
+void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
                               const CModelDispEquipCmd* cmd) {
     CActParamHolder* holder = &self->actParamHolder;
     if (cmd->field_0x0A == 2) {
@@ -1125,12 +1125,12 @@ extern "C" void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
 // ============================================================
 // us-80203138 | ModelDispEquip_Noop1440 (empty)
 // ============================================================
-extern "C" void ModelDispEquip_Noop1440() {}
+void ModelDispEquip_Noop1440() {}
 
 // ============================================================
 // us-8020313c | ModelDispEquip_ClearAnimPtr
 // ============================================================
-extern "C" void ModelDispEquip_ClearAnimPtr(CModelDispEquip* self, u32 val) {
+void ModelDispEquip_ClearAnimPtr(CModelDispEquip* self, u32 val) {
     // Holder-base addressing (addi r6,r3,16 + 0xff4(rX) like retail) plus
     // -O4,s keeps the 2-iteration loop rolled as the mtlr/bdnz countdown.
     CActParamHolder* holder = &self->actParamHolder;
@@ -1331,8 +1331,8 @@ void CModelDispEquip::thunk8_dtor() {
 // Retail: subi r3,r3,-4; b <target> (extern "C" free thunks, unmangled).
 // The tail-call only adjusts r3; the callee's other params are left as-is,
 // so the callees are cast to single-argument function pointers.
-extern "C" void ModelDispEquip_ThunkReplayAnims(void* self) { ((void(*)(void*))ModelDispEquip_ReplaySlotAnims)((char*)self - 4); }
-extern "C" void ModelDispEquip_ThunkSlotCmd(void* self) { ((void(*)(void*))ModelDispEquip_HandleSlotCmd)((char*)self - 4); }
-extern "C" void ModelDispEquip_ThunkRefreshRef(void* self) { ((void(*)(void*))ModelDispEquip_RefreshEquipRef)((char*)self - 4); }
+void ModelDispEquip_ThunkReplayAnims(void* self) { ((void(*)(void*))ModelDispEquip_ReplaySlotAnims)((char*)self - 4); }
+void ModelDispEquip_ThunkSlotCmd(void* self) { ((void(*)(void*))ModelDispEquip_HandleSlotCmd)((char*)self - 4); }
+void ModelDispEquip_ThunkRefreshRef(void* self) { ((void(*)(void*))ModelDispEquip_RefreshEquipRef)((char*)self - 4); }
 // Retail: subi r3,r3,-8; b ModelDispEquip_ClearAnimPtr
-extern "C" void ModelDispEquip_ThunkClearAnimPtr(void* self) { ((void(*)(void*))ModelDispEquip_ClearAnimPtr)((char*)self - 8); }
+void ModelDispEquip_ThunkClearAnimPtr(void* self) { ((void(*)(void*))ModelDispEquip_ClearAnimPtr)((char*)self - 8); }

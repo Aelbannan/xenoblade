@@ -101,13 +101,14 @@ extern "C" {
 // Move's gate helpers (retail unmangled; declared in their own TUs but not by
 // any included header).
 
-int CMainMenu_IsOpen();
+
 // Arts-state gate helpers used by Move (retail unmangled; declared in their
 // own TUs but not by any included header).
 void* CfObjectMove_getSelfIfActive(void* objParam);
 void* MapFx_ResolveOwner(void* source);
 bool CMenuArtsSelect_isCreated();
 }
+int CMainMenu_IsOpen();
 
 // C++-mangled import (retail symbol findObjectById__Fi): actor id -> target.
 void* findObjectById(int id);

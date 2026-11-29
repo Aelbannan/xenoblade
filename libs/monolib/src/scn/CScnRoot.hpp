@@ -38,8 +38,8 @@ struct CScnGroupTailLayout {
 
 // Custom allocator callbacks for the nw4r MEMAllocator instances (defined in
 // CScnRootNw4r.cpp; plain global-scope names).
-extern "C" void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size);
-extern "C" void RootNw4r_FreeBuf(MEMAllocator* alloc, void* block);
+void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size);
+void RootNw4r_FreeBuf(MEMAllocator* alloc, void* block);
 
 // Second-stage bloom constructor (defined in CScnBloom.cpp).
 #include "libs/monolib/src/scn/CScnBloom.hpp"

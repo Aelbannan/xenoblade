@@ -508,19 +508,19 @@ extern "C" void notifyGroupChain(CScnItemModelNw4rSub16C8* sub, u32 param,
 // defined in CScnItemModel.cpp with the canonical void*(void*) ABI).
 // Env-light propagation (defined in CScnItemModel.cpp): with a null env,
 // self's own +0x31C env data is pushed to every linked model.
-extern "C" void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param);
+void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param);
 // Per-frame virtual-light update (defined in CScnVirtualLight.cpp). Declared
 // here with the 5-arg retail shape (like CScnVirtualLight.hpp re-declares
 // scnVlUpdateShape over the code_804BF59C.hpp 4-arg stub; the two headers
 // cannot both be included because of that conflict).
-extern "C" void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
+void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
                               const ml::CVec3* vec, int mode, f32 f1);
 // Fade-distance refresh (defined in CScnItemModel.cpp).
 extern "C" void simRefreshFadeChain(CScnItemModelNw4r* self);
 // Eye-anim state setter (defined in CMdlAnmEye.cpp).
-extern "C" void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
+void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 // Light-env init / clear (defined in CScnEnvLgtCtrl.cpp).
-extern "C" void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt);
+void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt);
 extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 
 // Retail destructor symbol is the unmangled member name; written as a
@@ -537,13 +537,13 @@ extern "C" void MdlDyn_AddVecAll(u8* self);
 // CScn_80496B0C.cpp), pool deregistration (CScnItemModel.cpp), CMdlDynamics
 // release (CMdlDynamics.cpp), the scene root anm-scene removal (g3d_scnroot)
 // and the +0x16C8 sub-object destructor fragment.
-extern "C" void simRemoveFromPool(CScnItemModel* self);
+void simRemoveFromPool(CScnItemModel* self);
 
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
 extern "C" void MdlDyn_Update(void* self, nw4r::math::MTX34* mtxs);
 // Shadow-matrix propagation tail of scnImN4SyncShadow (defined later in this TU).
-extern "C" void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
+void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
 extern "C" void* getScnRootSlot10(void* self);
 extern "C" void* __dt__804E5DE0(void* self);
 
@@ -577,8 +577,8 @@ extern const char* spScnImN4NodeName;
 // camera-hookup helpers (CScnRootNw4r.cpp).
 extern "C" void simSetFlag200000(CScnItemModelNw4r* self, u32 enable);
 extern "C" void simSetFlag7A8_100(CScnItemModelNw4r* self, u32 enable);
-extern "C" bool RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
-extern "C" s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
+bool RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
+s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
 
 // Reference-list notify (defined in CScnItemModel.cpp): vtable-0x28 on every
 // live model in the 4-slot list and the +0x7C4 link.
@@ -770,9 +770,9 @@ extern "C" void* __ct__CMdlLook(void* self);
 
 // CScn allocator/root getters (defined in CScnMem.cpp): resolve the owner's
 // MEMAllocator variants and the g3d scene root.
-extern "C" void* getScnRoot49C(CScn* self);
-extern "C" void* getScnRoot44C(CScn* self);
-extern "C" void* getScnRootSel46C(CScn* self);
+void* getScnRoot49C(CScn* self);
+void* getScnRoot44C(CScn* self);
+void* getScnRootSel46C(CScn* self);
 extern "C" u32 getScnRootPtr(CScn* self);
 
 // Sub-object init hooks (retail unmangled fragment names): CMdlDynamics
@@ -792,7 +792,7 @@ extern "C" void scn80496SetupChildren(void* self, CScn* scn, void* model, u16 sl
 
 // Node-table helpers (defined in CScnTexWorkMan.cpp): count the non-degenerate
 // nodes under a ResNode and collect their ids into a node-id list.
-extern "C" int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode);
+int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode);
 extern "C" void TexMan_CollectNodeIds(nw4r::g3d::ResNode node,
                               CScnItemModelNw4rNodeIdList* pList);
 

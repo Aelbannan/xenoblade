@@ -140,7 +140,7 @@ struct TexMtxSrc {
 class CMarkerDistProvider;
 
 // Marker trail renderer (see definition below).
-extern "C" s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
+s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
                   QuadTexCtx* mtxSrc, s32 boundFlag);
 
@@ -178,7 +178,7 @@ void drawMarkerEntry(void* desktop, f32 alpha, const ml::CVec3* pos, const TexDr
 
 class CMarkerDistProvider;
 class CMarkerUser;
-extern "C" void recordMarkerPos(CMarkerUser* user, f32 scale, ml::CVec3* origin, ml::CVec3* extent,
+void recordMarkerPos(CMarkerUser* user, f32 scale, ml::CVec3* origin, ml::CVec3* extent,
                    ml::CVec3* step, s32 count, u8* colorBytes,
                    CMarkerDistProvider* provider, s32 farFlag, bool saveFirst);
 
@@ -202,7 +202,7 @@ union FifoWord {
 // recordMarkerPos. The triangle strip is bookended by two FIFO vertices: the
 // scaled marker position up front and the first emitted trail point (saved
 // in the saved marker coordinates via recordMarkerPos's saveFirst) at the end.
-extern "C" s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
+s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
                   QuadTexCtx* mtxSrc, s32 boundFlag) {
     f32 scrH = (f32)getRenderModeObj__9CDeviceVIFv()->efbHeight;
@@ -467,7 +467,7 @@ static volatile FifoWord* const s_altFifo = reinterpret_cast<volatile FifoWord*>
 // steps, normalizes each step offset against `step` and streams position /
 // color / texcoord data straight into the alternate GX FIFO window.
 // Leading `user` parameter is unused in the body but occupies r3 in retail.
-extern "C" void recordMarkerPos(CMarkerUser* user, f32 scale, ml::CVec3* origin, ml::CVec3* extent,
+void recordMarkerPos(CMarkerUser* user, f32 scale, ml::CVec3* origin, ml::CVec3* extent,
                    ml::CVec3* step, s32 count, u8* colorBytes,
                    CMarkerDistProvider* provider, s32 farFlag, bool saveFirst) {
     (void)user;
@@ -837,7 +837,7 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
     }
 }
 
-extern "C" void DbgZeroTriple(void* self) {
+void DbgZeroTriple(void* self) {
     u32* words = (u32*)self;
     words[2] = 0;
     words[0] = 0;

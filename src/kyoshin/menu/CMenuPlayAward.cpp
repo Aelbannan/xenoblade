@@ -166,7 +166,7 @@ CMenuPlayAward* CMenuPlayAward::create(CProcess* parent, CScn* scene) {
 }
 
 // Menus ask whether an award screen is live before drawing it.
-extern "C" unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; }
+unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; }
 
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (0x1160 = 1).

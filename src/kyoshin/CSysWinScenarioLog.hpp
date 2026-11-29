@@ -863,9 +863,9 @@ extern "C" void* __ct__CTagProcessor(void* self);
 
 
 // CSysWinScenarioLog::Move helpers.
-extern "C" s32  MenuTutorialIsCreated();
+s32  MenuTutorialIsCreated();
 extern "C" u32  gmPauseFlags;
-extern "C" void SysWinLog_OpenContent(CSysWinScenarioLog* self);
+void SysWinLog_OpenContent(CSysWinScenarioLog* self);
 
 // Retail-unmangled scenario-counter entry points defined in code_8028130C:
 // their one canonical declaration lives in SysWinLogCounterApi.hpp.

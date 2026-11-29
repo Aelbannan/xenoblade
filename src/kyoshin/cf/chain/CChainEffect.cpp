@@ -42,7 +42,7 @@ void* chainResolveMemberFromSrc(u32 cls, u32* src) {
 // Bind a chain effect (target 8). When `a` is non-zero, unlink the previous
 // owner (if any) and link `self` to the resolved object; when `a` is zero,
 // tear down the current link and clear.
-extern "C" void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int e) {
+void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int e) {
     if (a != 0) {
         if (self->unk8 != (u32)d) {
             chainBindEffectLink(self, 0, 0, 0, 0, 0);

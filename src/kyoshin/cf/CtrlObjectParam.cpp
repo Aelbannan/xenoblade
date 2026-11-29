@@ -44,7 +44,7 @@ extern "C" u8 CtrlObjectParam_LearnArtsSlots(cf::CtrlObjectParamEntry* self);
 
 // CtrlObjectParam_RampArtsStatStep (arts-stat ramp) -- defined later in this TU, called by
 // CtrlObjectParam_RampEntryArtsLevel below.
-extern "C" void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 value);
+void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 value);
 
 // Arts-set init / re-apply and the arts-slot re-arm ctor -- defined later in
 // this TU, called by the CtrlObjectParam_RefreshCharEntry shared tail below.
@@ -52,12 +52,12 @@ extern "C" void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 value);
 extern "C" void __ct__8009F8B8(cf::CtrlObjectParamArtsSlotOwner* self);
 
 // Entry init helper (defined below) -- called by CtrlObjectParam_CopyCharRow.
-extern "C" void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
+void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
 
 // Arts-list walker defined later in this TU; CtrlObjectParam_AllocArtsListNode aborts its row
 // scan through it when it hits an unknown tag (retail calls it;
 // extern "C": retail name is unmangled).
-extern "C" void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list);
+void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list);
 
 // Forward decls for the swap/type helpers defined later in this TU (callers
 // in CtrlObjectParam_SwapSlotValues).
@@ -68,12 +68,12 @@ extern "C" int CtrlObjectParam_FindSlotTypeIndex(const int* param_1, int param_2
 
 // CtrlObjectParam_AccumCharLevelRank (level/rank accumulator) -- defined later in this TU, called
 // by CtrlObjectParam_AdjustPartyArtsLevel below.
-extern "C" void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
+void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
                               int unkArg4, int unkArg5, int flag);
 
 // CtrlObjectParam_AvgPartyArtsLevel (party-average level/rank) -- defined later in this TU, called
 // by CtrlObjectParam_AdjustPartyArtsLevel below.
-extern "C" void CtrlObjectParam_AvgPartyArtsLevel(u8* self, int* outLevel, int* outRank,
+void CtrlObjectParam_AvgPartyArtsLevel(u8* self, int* outLevel, int* outRank,
                               int targetLevel, int flag);
 
 // CtrlObjectParam_ReapplyArtsSet (arts-set re-apply) -- defined later in this TU, called by
@@ -91,7 +91,7 @@ extern "C" void CtrlObjectParam_RecollectArtsRows(cf::CtrlObjectParamActorOwner*
 extern "C" void CtrlObjectParam_RecollectArtsRows(cf::CtrlObjectParamActorOwner* self);
 
 // CtrlObjectParam_ResetWorkBuffer (work-buffer reset) -- defined later in this TU.
-extern "C" void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work);
+void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work);
 
 void __ct__8009D604() {
     // Work-buffer (re)initialization: allocate the 0x3A38C-byte buffer once,
@@ -162,7 +162,7 @@ void CtrlObjectParam_DestroyWork() {
     }
 }
 
-extern "C" void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p) {
+void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p) {
     p->field_00 = -1;
     p->field_02 = -1;
     p->field_04 = -1;
@@ -198,7 +198,7 @@ cf::CtrlObjectParamSubEntry* cf::CtrlObjectParamData::getSubStruct(unsigned long
 // item's first word; without an item, fall back to the self u16 table. Then
 // fill the 0x20-byte block at arr + index*0x20 + 0xC from the item bdat
 // columns (+0x00..+0x61 for index 5, +0x48..+0x6F otherwise), or zero it.
-extern "C" void CtrlObjectParam_RefreshEquipSlotBlock(s16* arr, u32 index, void* selfV) {
+void CtrlObjectParam_RefreshEquipSlotBlock(s16* arr, u32 index, void* selfV) {
     cf::CtrlObjectParamArtsBlock* blk = reinterpret_cast<cf::CtrlObjectParamArtsBlock*>(
         reinterpret_cast<u8*>(arr) + (index << 5) + 0xC);
     u16* self = reinterpret_cast<u16*>(selfV);
@@ -281,9 +281,9 @@ void* cf::CActorParam::CActorParam_getArtsDataBlock() {
 }
 
 extern "C" u32 CItemData_lookupBdatCol(void* a, void* b);
-extern "C" u32 CtrlObjectParam_LookupItemBdatCol(void* ignored, void* a, void* b) { return CItemData_lookupBdatCol(a, b); }
+u32 CtrlObjectParam_LookupItemBdatCol(void* ignored, void* a, void* b) { return CItemData_lookupBdatCol(a, b); }
 
-extern "C" void CtrlObjectParam_RemoveEquipSlotEntry(void* selfV, u32 index) {
+void CtrlObjectParam_RemoveEquipSlotEntry(void* selfV, u32 index) {
     cf::CtrlObjectParamEquipRow* self = (cf::CtrlObjectParamEquipRow*)selfV;
     // Remove the equip-slot entry: resolve the item instance, run the impl's
     // 0x10 hook, then clear the two s16 fields and resync the owner state.
@@ -656,9 +656,9 @@ extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* self, i
     return 0;
 }
 
-extern "C" int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* a, int b, int c) { return CtrlObjectParam_InsertSlotEntry(a, b, c, -1); }
+int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* a, int b, int c) { return CtrlObjectParam_InsertSlotEntry(a, b, c, -1); }
 
-extern "C" int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* self, int value) {
+int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* self, int value) {
     // Clear the first occurrence of value in arr1 (3 entries), else in
     // arr2 (6 entries); return 1 on a hit, 0 otherwise.
     for (int i = 0; i < 3; ++i) {
@@ -685,7 +685,7 @@ int cf::CtrlObjectParamClear::clearStruct() {
 // Item-slot area init (work+0x1F98): zero the 100-byte header block, then
 // return 1. Straight-line stores: retail is one stb plus 24 stw with no
 // loop and no memset call, closed by li r3,1 / blr.
-extern "C" int CtrlObjectParam_InitItemSlotArea(u8* self) {
+int CtrlObjectParam_InitItemSlotArea(u8* self) {
     u8* b = self;
     b[0] = 0;
     u32* w = reinterpret_cast<u32*>(reinterpret_cast<cf::CtrlObjectParamClear*>(self)->words);
@@ -716,7 +716,7 @@ extern "C" int CtrlObjectParam_InitItemSlotArea(u8* self) {
     return 1;
 }
 
-extern "C" void CtrlObjectParam_CompactSlotArrays(u8* self) {
+void CtrlObjectParam_CompactSlotArrays(u8* self) {
     cf::CtrlObjectParamSwap* slots = reinterpret_cast<cf::CtrlObjectParamSwap*>(self);
     for (int a = 0; a < 3; a++) {
         if (slots->intArr1[a] == 0) {
@@ -750,7 +750,7 @@ extern "C" void CtrlObjectParam_CompactSlotArrays(u8* self) {
     }
 }
 
-extern "C" void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work) {
+void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work) {
     // Reset the work buffer: zero the header/copy area, the two bitmaps and
     // the per-entry s16 fields, then re-run the per-slot and entry init and
     // refresh the event data table.
@@ -777,7 +777,7 @@ extern "C" void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work) {
     evtInitDataTable(reinterpret_cast<CEventDataTable*>(&work->eventTable));
 }
 
-extern "C" void CtrlObjectParam_ClearItemSlotsBitmap() {
+void CtrlObjectParam_ClearItemSlotsBitmap() {
     // Zero the 1000 8-byte entry slots at +0x58, then the 50000-bit
     // bitmap (0x186A bytes) at +0x1FFC.
     u8* work = reinterpret_cast<u8*>(spCtrlObjectParamWork);
@@ -854,7 +854,7 @@ extern "C" int* CtrlObjectParam_GetSlotTableBase() {
     return reinterpret_cast<int*>(spCtrlObjectParamWork + 0x1f98);
 }
 
-extern "C" void* CtrlObjectParam_GetItemSlotEntry(int idx) {
+void* CtrlObjectParam_GetItemSlotEntry(int idx) {
     return reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->slots_58[idx];
 }
 
@@ -864,17 +864,17 @@ extern "C" void CtrlObjectParam_SetWorkTailValue(unsigned long val) {
     *reinterpret_cast<unsigned long*>(addr + 0x3A388) = val;
 }
 
-extern "C" u32 CtrlObjectParam_GetWorkTailValue() {
+u32 CtrlObjectParam_GetWorkTailValue() {
     extern u32 spCtrlObjectParamWork;
     return reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->field_3A388;
 }
 
-extern "C" unsigned long CtrlObjectParam_GetWorkField50() {
+unsigned long CtrlObjectParam_GetWorkField50() {
     extern unsigned long spCtrlObjectParamWork;
     return *reinterpret_cast<unsigned short*>(spCtrlObjectParamWork + 0x50);
 }
 
-extern "C" void CtrlObjectParam_SetWorkField50(unsigned short value) {
+void CtrlObjectParam_SetWorkField50(unsigned short value) {
     extern unsigned long spCtrlObjectParamWork;
     *reinterpret_cast<unsigned short*>(spCtrlObjectParamWork + 0x50) = value;
 }
@@ -887,7 +887,7 @@ extern "C" void CtrlObjectParam_SetWorkField50(unsigned short value) {
 // param sub-region (blocks at +0x188/+0x16AC/+0x1730) to stack locals, copy
 // entryB's CActorParam into entryA's via CActorParam_copyAll, then restore the
 // snapshots. The dead __vt__Q22cf12CBattleState address store is kept by retail.
-extern "C" void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
+void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB) {
     const char* strBase = lbl_eu_804FBCB0;   // materialized early (retail lis/addi)
     void* fp = getFP(&strBase[0x78]);
     u32 v = getBdatStringColumnValue(fp, &strBase[0x83], rowB);
@@ -1082,7 +1082,7 @@ void cf::CActorParam::CActorParam_setGaugeFloat(float val) {
     unk1620 = val;
 }
 
-extern "C" void CtrlObjectParam_ActivateCharRow(void* selfV) {
+void CtrlObjectParam_ActivateCharRow(void* selfV) {
     // Character-row activation: run the 0xAC/0xB0/0xB8 init chain on the
     // actor (or the embedded CActorParam when no actor exists), refresh the
     // param via the 0x28C label hook, then pass the halved (level * byte)
@@ -1273,7 +1273,7 @@ extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* selfV) {
 // refreshing the D4/D6 display fields from the item impl's label tables
 // when the E6 bit-2 flag is set, and finally copy the record to the
 // slot-0x224 result and repeat the D4/D6 refresh for the (new) item.
-extern "C" void CtrlObjectParam_RampEntryArtsLevel(void* selfV, u16 val) {
+void CtrlObjectParam_RampEntryArtsLevel(void* selfV, u16 val) {
     cf::CtrlObjectParamEntry* self = reinterpret_cast<cf::CtrlObjectParamEntry*>(selfV);
     void* statBdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlPcListFileData);
     const char* cols = lbl_eu_804FBCB0;
@@ -1386,7 +1386,7 @@ const void* lbl_eu_805280D8[4] = {
 // 4-column stat table, ramping each stat field toward the target level with
 // the f32 interpolation (2^52 u32->f64 conversions, shared by the two union
 // slots), and finally copy the record to the slot-0x224 result object.
-extern "C" void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
+void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
     cf::CtrlObjectParamStats* param;
     u32 value = valueArg;
     cf::CtrlObjectParamEntry* self =
@@ -1504,7 +1504,7 @@ extern "C" void CtrlObjectParam_RaiseArtsLevelBy(cf::CtrlObjectParamEntry* self,
     }
 }
 
-extern "C" void CtrlObjectParam_SyncParamFromActor(void* selfArg) {
+void CtrlObjectParam_SyncParamFromActor(void* selfArg) {
     cf::CtrlObjectParamActorOwner* self = (cf::CtrlObjectParamActorOwner*)selfArg;
     // Resolve the actor
     // result (a pointer) plus the arts-data write target at +0x17C to
@@ -1867,7 +1867,7 @@ extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* selfV, u32 value, u32 a, u
 // (rank * average level / 10) unless arg7 disables it.
 // Frame-slot notes: retail locals are conv-scratch(+0x28), a/b(+0x24/+0x20),
 // rank/lvl(+0x1C/+0x18), v1v/v2v(+0x14/+0x10), tmpIndex/tmpType(+0xC/+0x8).
-extern "C" void CtrlObjectParam_AdjustPartyArtsLevel(cf::CtrlObjectParamEntry* self, int* v1, int* v2, int* v3,
+void CtrlObjectParam_AdjustPartyArtsLevel(cf::CtrlObjectParamEntry* self, int* v1, int* v2, int* v3,
                               int arg5, int arg6, int arg7) {
     int a;
     int b;
@@ -1940,7 +1940,7 @@ extern "C" void CtrlObjectParam_AdjustPartyArtsLevel(cf::CtrlObjectParamEntry* s
 // Add the character's arts/status counters into *outA / *outB. The 4th/5th
 // parameters (r6/r7) are unused by retail; the flag arrives in r8 (6th
 // parameter) and switches the base values from 100/100 to 125/125.
-extern "C" void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
+void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
                               int unkArg4, int unkArg5, int flag) {
     u32 rowOff = (u16)rowIndex * 0x3DD4;
     u32 work = spCtrlObjectParamWork;
@@ -1982,7 +1982,7 @@ extern "C" void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int*
 // out-level / out-rank pair from the caller's target level. The 0x3356
 // resource lookup gates the whole computation; when no arts rows exist the
 // rank falls back through a diff window chain.
-extern "C" void CtrlObjectParam_AvgPartyArtsLevel(u8* self, int* outLevel, int* outRank,
+void CtrlObjectParam_AvgPartyArtsLevel(u8* self, int* outLevel, int* outRank,
                               int targetLevel, int flag) {
     int sum = 0;
     int count = 0;
@@ -2160,7 +2160,7 @@ static inline int isPartySlotMatch(int type) {
     return found;
 }
 
-extern "C" void CtrlObjectParam_WriteArtsCounter(void* selfV, u16 arg2) {
+void CtrlObjectParam_WriteArtsCounter(void* selfV, u16 arg2) {
     cf::CtrlObjectParamEntry* self = reinterpret_cast<cf::CtrlObjectParamEntry*>(selfV);
     u16 type = self->field_00[0];
     if (type >= 9 || arg2 == 0) return;
@@ -2287,7 +2287,7 @@ extern "C" int CtrlObjectParam_ReapplyArtsSet(cf::CtrlObjectParamEntry* selfV) {
 // fall back to the first empty slot of the destination table, then stamp the
 // slot: id, byte flags, level, a level bump from the row header, the two
 // flag bits, and a clamped level field (+8 or +0xA depending on v4).
-extern "C" void CtrlObjectParam_WriteArtsSlotIn(cf::CtrlObjectParamArtsTable8* self,
+void CtrlObjectParam_WriteArtsSlotIn(cf::CtrlObjectParamArtsTable8* self,
                               cf::CtrlObjectParamArtsSrcRow* srcRow, int value) {
     // Declared in the retail claim order (saved high->low): v2->r31, v4->r30,
     // strBase->r26, type->r25, bdat->r24, v1->r23, v5->r22; v3 stays on the
@@ -2449,7 +2449,7 @@ extern "C" u8 CtrlObjectParam_GetRowColumnByte(cf::CtrlObjectParamEntry* self) {
     return *(const u8*)&v;
 }
 
-extern "C" void CtrlObjectParam_RefreshAllEquipImpls() {
+void CtrlObjectParam_RefreshAllEquipImpls() {
     // Refresh every item instance in the equip rows for character rows
     // 1..13: resolve each valid slot entry and run the impl's 0x48 hook.
     // Recipe variant: advance a row-typed cursor manually; both reads share
@@ -2828,7 +2828,7 @@ ret0:
 // sprintf their data[1] name into a local buffer; any other tag aborts the
 // walk. Rows with a non-zero data[0] after handling get it formatted via
 // Tok_FormatStr.
-extern "C" void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list) {
+void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list) {
     cf::CtrlObjectParamArtsListEntry* e = list->head;
     while (e != 0) {
         switch (e->field_00) {

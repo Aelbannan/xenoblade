@@ -41,7 +41,7 @@ extern "C" {
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
     int BmVoice_FindPoolA(void);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8* CCharVoiceMan_AllocVoiceArena(int size);
     int BmVoice_HasEntry(CVoiceHandle* a);
     void __ct__cf_CVS_THREAD(CVS_THREAD_BATTLE_BEGIN* self);
@@ -51,6 +51,7 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, void* location,
                                       void* dtor);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // Voice-playback state helper shared by the voice thread TUs (genuine
 // retail C-ABI symbol; kept extern "C" so the name is unmangled).

@@ -292,7 +292,7 @@ void cf::CfObjectPc::setupActionTable() {
 // (Class_-qualified CfObjectMove::UnkVirtualFunc4 for a direct bl).
 
 // Retail helper defined below (stub): gate check feeding the cancel path.
-extern "C" int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag);
+int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag);
 
 // Retail symbol is the arg-less Fv member; defined as a free function with
 // C linkage so the first gate probe reads the state pointer straight off
@@ -531,7 +531,7 @@ int cf::CfObjectPc::CActorParam_UnkVirtualFunc178() {
 // damage to the gauge (+0x45C0) with sound feedback. Returns 1 when the
 // matched row was applied.
 // C linkage: retail's symbol is the unmangled CfObjectPc_refreshGauge.
-extern "C" int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
+int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
     if ((gmGameFlags & 0xAFA40000u) != 0) {
         return 0;
     }

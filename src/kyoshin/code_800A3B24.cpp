@@ -52,7 +52,7 @@ extern "C" int ColiQuerySegment(ColiProbeObj* self, ml::CVec3* a, ml::CVec3* b,
 // Closest-point-on-segment helper: retail exports this with C linkage
 // (unmangled symbol), so the definition below must be extern "C" too or the
 // call-site reloc name drifts from retail.
-extern "C" float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
+float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                               const ml::CVec3& c, float* outT, ml::CVec3* out);
 
 namespace cf {
@@ -107,7 +107,7 @@ ml::CVec3* VecMath_NormalizeInPlace(ml::CVec3* v) {
     return v;
 }
 
-extern "C" float VecMath_NormalizeRetMag(ml::CVec3* v) {
+float VecMath_NormalizeRetMag(ml::CVec3* v) {
     // Normalize v in place; returns the magnitude (0.0f if v is (near-)zero).
     float mag = 0.0f;
     bool result = false;
@@ -125,7 +125,7 @@ extern "C" float VecMath_NormalizeRetMag(ml::CVec3* v) {
     return mag;
 }
 
-extern "C" float VecMath_LengthXZ(const ml::CVec3& v) {
+float VecMath_LengthXZ(const ml::CVec3& v) {
     // XZ-plane length (0 for (near-)zero vectors), via the nw4r FSqrt shape.
     float len = 0.0f;
     bool result = false;
@@ -245,7 +245,7 @@ extern "C" void VecMath_CatmullRom(ml::CVec3* out, const ml::CVec3& p0, const ml
     *out = res;
 }
 
-extern "C" void VecMath_BuildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* trans) {
+void VecMath_BuildFacingMatrix(ml::CMat34* out, const ml::CVec3* src, const ml::CVec3* trans) {
     // Build a facing matrix whose Z axis is the (normalized) src direction:
     // X/Y bases are derived from cross products with a reference direction.
     ml::CVec3 xAxis;
@@ -314,7 +314,7 @@ extern "C" void VecMath_BuildFacingMatrix(ml::CMat34* out, const ml::CVec3* src,
     out->m[2][3] = trans->z;
 }
 
-extern "C" float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
+float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out) {
     // Closest point on segment ab to c: writes the point and its parameter,
     // returns the squared distance.
@@ -355,7 +355,7 @@ extern "C" float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
     return nw4r::math::VEC3Dot(ac, ac) - dot * *outT;
 }
 
-extern "C" bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
+bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
                   const nw4r::math::VEC3& c, float r2) {
     float dot, len2, t;
     // Project c onto the XZ line through a-b and test whether the closest
@@ -393,7 +393,7 @@ extern "C" bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math:
     return nw4r::math::VEC3Dot(&ac, &ac) - dot * t <= r2;
 }
 
-extern "C" float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
+float VecMath_SegmentParam(const ml::CVec3& a, const ml::CVec3& b, const ml::CVec3& c) {
     // Project c onto the line ab: t = dot(a->b, a->c) / |ab|^2, guarded when
     // |ab|^2 is tiny, then clamped to [0, 1]. VEC3Sub/VEC3Dot are the nw4r PS
     // kernels; each sub result is copied out via set(). Declaration order is
@@ -635,7 +635,7 @@ extern "C" bool VecMath_PushApartCircles(const ml::CVec3& a, const ml::CVec3& b,
     return overlap;
 }
 
-extern "C" int VecMath_PushOutSphere(cf::CfObject* self, ml::CVec3* point, float radius, ml::CVec3* out) {
+int VecMath_PushOutSphere(cf::CfObject* self, ml::CVec3* point, float radius, ml::CVec3* out) {
     // Push point out to the surface of the object's collision sphere (center
     // d = pos + (0,1,0), radius 0.25 + radius) when it is inside, writing the
     // pushed position to out. Returns whether the point was inside the sphere.
@@ -793,7 +793,7 @@ extern "C" int VecMath_PushOutCylinder(cf::CfObject* self, const ml::CVec3& poin
     return cond1 && cond2;
 }
 
-extern "C" void VecMath_ClampVecAABB(const ml::CVec3* src, const ml::CVec3* min, const ml::CVec3* max, ml::CVec3* dst) {
+void VecMath_ClampVecAABB(const ml::CVec3* src, const ml::CVec3* min, const ml::CVec3* max, ml::CVec3* dst) {
     // Clamp a copy of src component-wise into the [min, max] AABB.
     *dst = *src;
     if (dst->x < min->x) {

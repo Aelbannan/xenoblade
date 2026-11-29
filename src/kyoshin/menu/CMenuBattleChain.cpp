@@ -207,7 +207,7 @@ body:
  * the work heap, construct the menu and register it under the parent process.
  */
 // (memberized: switchChainType -> CMenuBattleChain::switchChainType; declaration moved into class CMenuBattleChain)
-extern "C" CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType) {
+CMenuBattleChain* createBattleChainMenu(CProcess* parent, CScn* scene, u8 chainType) {
 if (CMenuBattleChain::sInstance != NULL) {
         CMenuBattleChain::sInstance->switchChainType(chainType);
         return NULL;
@@ -276,7 +276,7 @@ void CMenuBattleChain::switchChainType(u8 arg) {
  * the gauge colour pair and the four bar colour pairs (all pane names live
  * in the lbl_eu_8051088C name table at +0xc9..0x133). Type 0 has no scheme.
  */
-extern "C" void applyChainColorScheme(CMenuBattleChain* self) {
+void applyChainColorScheme(CMenuBattleChain* self) {
     switch (self->mField9D) {
     case 0:
         break;
@@ -392,7 +392,7 @@ extern "C" void applyChainColorScheme(CMenuBattleChain* self) {
  * below 5, show the "progress" panes; once it reaches 5, clamp it and show the
  * "done" panes instead. Pane visibility is bit 0 of the byte at +0xBB.
  */
-extern "C" void tickChainCounter(CMenuBattleChain* self) {
+void tickChainCounter(CMenuBattleChain* self) {
     u8 count = self->mField9E + 1;
     self->mField9E = count;
     if (count >= 5) {

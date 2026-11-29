@@ -22,14 +22,14 @@
 // All three keep C linkage so call-site relocs emit the retail unmangled names.
 // (memberized: ErrWin_UpdateSub_515C -> CErrMesSub::Win_UpdateSub; declaration moved into class CErrMesSub)
 // (memberized: ErrWin_ClearAllLists_58A4 -> CErrMesSub::Win_ClearAllLists; declaration moved into class CErrMesSub)
-extern "C" __declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* self,
+__declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* self,
                                                     CErrMesObjView* player,
                                                     void* candidate, void* d80);
 
 // ErrWin_PickOwnerRand_5AC8 is defined later in this TU; forward-declared so ErrWin_PlayBattleVoice_5970
 // (defined before it) can call it. C linkage: the retail symbol is the
 // unmangled global name ErrWin_PickOwnerRand_5AC8.
-extern "C" int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c);
+int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c);
 
 // ErrWin_ResetRecord_4B84 (us-802b75f4) - reset an error-message record, then hand the
 // embedded sub-object to func_802B5148. Defined BEFORE func_802B5148's body so
@@ -134,7 +134,7 @@ CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 a, u16 b, u8 c) {
     return (CUIErrMesWin*)lbl_eu_80664C28;
 }
 
-extern "C" void ErrWin_SetState1_4EF4(CUIErrMesWin* self) { self->field_0x9C = 1; }
+void ErrWin_SetState1_4EF4(CUIErrMesWin* self) { self->field_0x9C = 1; }
 
 // ErrWin_MarkReady_4F00 (us-802b7970) - once the embedded CSysWin is ready, mark the
 // window state byte as "ready" (2).
@@ -182,7 +182,7 @@ void ErrWin_MarkActive6_5054(CUIErrMesWin* self) {
 }
 
 // CProcess::mIsRemove is the +0x39 byte this retail helper sets.
-extern "C" void ErrWin_SetFlag39_5094(CProcess* self) { self->SetRemove(); }
+void ErrWin_SetFlag39_5094(CProcess* self) { self->SetRemove(); }
 
 
 void ErrWin_RenderCbThunk_5138(void* self) { ((void(*)(void*))cbRenderBefore__12CUIErrMesWinFP4CScn)((char*)self - 0x58); }
@@ -241,7 +241,7 @@ void CErrMesSub::Win_UpdateSub(int flag) {
 
 // ErrWin_PlayVoice_5254 (us-802b7cc4) - play the error-message voice. Stub (matched in
 // a separate session); noinline keeps ErrWin_UpdateSub_515C's call a direct bl.
-extern "C" __declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* self,
+__declspec(noinline) void ErrWin_PlayVoice_5254(CErrMesSub* self,
                                                     CErrMesObjView* player,
                                                     void* candidate, void* d80) {}
 
@@ -308,7 +308,7 @@ extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int 
 // then maps the two actors' battle states (HpVoice_MapSubState) to a voice id
 // (0x900..0x902) or -1. C linkage so the definition emits the retail
 // unmangled name ErrWin_PickOwnerRand_5AC8.
-extern "C" int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c) {
+int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c) {
     if (!(a->field_0x3F00 & 0x4)) return -1;
     if (!(b->field_0x3F00 & 0x2)) return -1;
     if (!(c->field_0x3F00 & 0x2)) return -1;

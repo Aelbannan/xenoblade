@@ -80,7 +80,7 @@ extern "C" int select(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int restore(VMThread* pThread) {
+int restore(VMThread* pThread) {
     s32 cameraId;
     s32 transitionTime;
     s32 nextArg = 1;
@@ -159,7 +159,7 @@ extern "C" int setDir(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setRotX(VMThread* pThread) {
+int setRotX(VMThread* pThread) {
     s32 fixedAngle = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     f32 value = fixedToFloat(fixedAngle);
     f32 rotX = value * ml::deg2rad;
@@ -169,7 +169,7 @@ extern "C" int setRotX(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setRotY(VMThread* pThread) {
+int setRotY(VMThread* pThread) {
     s32 fixedAngle = vmArgFixedGet(2, vmArgPtrGet(pThread, 1));
     f32 value = fixedToFloat(fixedAngle);
     f32 rotY = value * ml::deg2rad;
@@ -196,7 +196,7 @@ extern "C" int setTarget(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setPosOfs(VMThread* pThread) {
+int setPosOfs(VMThread* pThread) {
     CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -221,7 +221,7 @@ extern "C" int setPosOfs(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int setLookatOfs(VMThread* pThread) {
+int setLookatOfs(VMThread* pThread) {
     CamOCHandle* oc = (CamOCHandle*)vmArgOCGet(2, vmArgPtrGet(pThread, 1));
     s32 fixedX = vmArgFixedGet(3, vmArgPtrGet(pThread, 2));
     s32 fixedY = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -270,7 +270,7 @@ extern "C" int getPos(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int getRot(VMThread* pThread) {
+int getRot(VMThread* pThread) {
     s32 index = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
 
     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
@@ -293,7 +293,7 @@ extern "C" int getRot(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int keyBegin(VMThread* pThread) {
+int keyBegin(VMThread* pThread) {
     // Optional-arg chain state: declared first so MWCC assigns the callee-saved
     // registers the same way as retail (nextArg=r31, third=r30, fourth=r29,
     // first=r28, second=r27, pThread=r26).
@@ -339,12 +339,12 @@ extern "C" int keyBegin(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int keyEnd(VMThread* pThread) {
+int keyEnd(VMThread* pThread) {
     notifyCameraManager__Q22cf13CfGameManagerFv();
     return 0;
 }
 
-extern "C" int keyAdd(VMThread* pThread) {
+int keyAdd(VMThread* pThread) {
     // Callee-saved allocation follows declaration order descending from r31:
     // fixed6=r31, fixed5=r30, fixed4=r29, fixed3=r28, fixed2=r27, fixed1=r26,
     // first=r25, seventh=r24, nextArg=r23, pThread=r22.
@@ -403,7 +403,7 @@ extern "C" int keyAdd(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int isKeyMove(VMThread* pThread) {
+int isKeyMove(VMThread* pThread) {
     // Retail stores only the VMArg type byte: VM_TYPE_TRUE (1) when the key
     // is moving, VM_TYPE_FALSE (2) otherwise. `!x + 1` reproduces the
     // branchless cntlzw/srwi/addi idiom.
@@ -413,14 +413,14 @@ extern "C" int isKeyMove(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int waitKeyMove(VMThread* pThread) {
+int waitKeyMove(VMThread* pThread) {
     if (isCameraReady__Q22cf13CfGameManagerFv()) {
         vmWaitModeSet(pThread);
     }
     return 0;
 }
 
-extern "C" int shake(VMThread* pThread) {
+int shake(VMThread* pThread) {
     // Args 2..0xE: intensity (int), 11 fixed-point values (fixed1..11), then a
     // bool flag. The data block is 13 floats: data[0] is the raw int,
     // data[1..6]/data[8..12] are the fixed values /4096, and data[7] is 0.0f
@@ -461,7 +461,7 @@ extern "C" int shake(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int stopShake(VMThread* pThread) {
+int stopShake(VMThread* pThread) {
     CamEvtLookupStateVal(0);
     return 0;
 }

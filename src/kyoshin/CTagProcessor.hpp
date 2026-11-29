@@ -527,7 +527,7 @@ struct CTagProcessorSE : public CTagProcessorBase {
 extern "C" {
 void TagParamClear(TagParam* p);  // reset a tag-param block
 void initTagParam(u8* obj, unsigned char a, unsigned char b, float c);  // 12-byte tag-param init
-void copyTagParam(u8* dst, const u8* src);  // 12-byte tag-param copy
+
 int TagProcPumpMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
@@ -538,7 +538,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* pane);
 s32 MenuSnd_QuerySlotLive_89A04(s32 index);                                // sound-slot busy check
 void MenuSnd_SilenceByName_8986C(int handle, f32 fadeTime);                 // stop voice
 // Plugin UI mode query (pluginUi.cpp).
-int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
+
 // Retail r5 is a string (wcscpy source), not a flag. The CSimpleEveTalkWin.hpp
 // copy still declares the older int-flag shape; the two headers are never
 // included together, and extern "C" keeps the symbol flat either way.
@@ -658,7 +658,7 @@ u16* TagProcPreprocessMessage(CTagProcessorBase* self, const void* src, f32 a, f
                    u32 c);
 // Talk-open text setup (TagProcStartMessage's callee): build the display string from
 // the message buffer (or the caller's string) and lay out the pane.
-void TagWriterCopyBlock(TagCopyBlock* dst, const TagCopyBlock* src);
+
 // Color-name tag writer: map the uppercased string to a packed RGB value.
 u16* TagParseColor(void* unused, u16* out, wchar_t* str);
 // Color-tag writer: apply the source color to the CharWriter (alpha kept).
@@ -679,10 +679,15 @@ void UIWin_CreateMenuUpdate(u32 a, u32 b, u32 c, u32 d);
 void* TagCtxGetNodeHeader(void* self);
 // TagProcCompareIds is declared once in kyoshin/TagProcCompareIds.hpp.
 void* TagCtxAdvanceHead(void* self, int a);
-const wchar_t* getContextStr(u8* self);
-const wchar_t** getContextStrPtr(u8* self);
+
+
 void copyVEC2(float* dst, const float* src);
 }
+void copyTagParam(u8* dst, const u8* src);  // 12-byte tag-param copy
+int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
+void TagWriterCopyBlock(TagCopyBlock* dst, const TagCopyBlock* src);
+const wchar_t* getContextStr(u8* self);
+const wchar_t** getContextStrPtr(u8* self);
 
 // C++-linkage imports (retail emits the mangled forms).
 void* findObjectById(int id);  // findObjectById__Fi (talk-source index lookup)

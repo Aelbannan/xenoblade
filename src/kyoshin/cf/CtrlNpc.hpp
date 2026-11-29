@@ -138,12 +138,12 @@ namespace cf { class CCtrlMoveNpc; }
 
 // Closest-point-on-segment projection helper (retail VecMath_IsNearSegXZ, defined
 // in code_800A3B24.cpp); the retail symbol is an unmangled C name.
-extern "C" bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
+bool VecMath_IsNearSegXZ(const nw4r::math::VEC3& a, const nw4r::math::VEC3& b,
                    const nw4r::math::VEC3& c, float r2);
 // FSqrt-style sqrt with nw4r assert (retail VecMath_SafeSqrtF).
 
 // XZ-plane segment length helper (code_800A3B24.cpp).
-extern "C" f32 VecMath_LengthXZ(const ml::CVec3& v);
+f32 VecMath_LengthXZ(const ml::CVec3& v);
 // Ground-probe walk helper (code_800A3B24.cpp); third arg is a packed flag word.
 extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* out, s32 flags,
                              f32 f1, f32 f2);

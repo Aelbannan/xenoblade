@@ -55,8 +55,8 @@ extern "C" void startAnimDual(void*);
 // Forward decls for the state-gate probes defined below.
 // Retail symbols are unmangled C-ABI globals; extern "C" keeps the call-site
 // relocs on the retail names (same precedent as trackGroundAt below).
-extern "C" bool probeStandGnd(cf::CActParamAnimGame* self);
-extern "C" bool snapActorDown(cf::CActParamAnimGame* self);
+bool probeStandGnd(cf::CActParamAnimGame* self);
+bool snapActorDown(cf::CActParamAnimGame* self);
 bool probeGroundAt(cf::CActParamAnimGame* self);
 bool refineHitNorm(cf::CActParamAnimGame* self);
 bool probeWallPair(cf::CActParamAnimGame* self);
@@ -85,7 +85,7 @@ void cf::CActParamAnimGame::resetAnimGame() {
 // Stubs for retail C-linkage functions that func_8005D2C4 tail-calls;
 // extern "C" so the call-site reloc keeps the retail unmangled name (same precedent as runBattleMove in this file).
 // trackGroundAt is defined below (after the collision-query typedefs).
-extern "C" void trackGroundAt(cf::CActParamAnimGame* self);
+void trackGroundAt(cf::CActParamAnimGame* self);
 
 // Forward decls for applyFallMove below (C-linkage retail names; most are
 // also declared in the shared block further down).
@@ -106,7 +106,7 @@ f32 getSecPerFrame__9CDeviceVIFv();
 // or lands via setActiveBit/clrAnimHeight.
 // Retail symbol is an unmangled C-ABI global; extern "C" keeps the call-site
 // reloc on the retail name (approved fix, PLAN.md §17.6).
-extern "C" void applyFallMove(cf::CActParamAnimGame* selfV) {
+void applyFallMove(cf::CActParamAnimGame* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
     shiftAnimPos(self);
     self->field394 = 0.75f;
@@ -211,7 +211,7 @@ void PSVECNormalize(const Vec*, Vec*);
 f32 PSVECMag(const Vec*);
 bool isTvFormatPal__9CDeviceVIFv();
 f32 getSecPerFrame__9CDeviceVIFv();
-extern "C" f32 simGetTvFadeConst();
+
 void setAnimPosVec(void*, const ml::CVec3*);
 void addAnimHeight(void*, f32);
 int shiftAnimPos(void*);
@@ -225,7 +225,7 @@ f32 getAnimWalkKmh(void*);
 f32 getAnimMinSpeed();
 u32 ScnRes_SegQueryForward_E348(void*, void*, u32, u32, u32);
 u32 ScnRes_EntryFlagThunk_E5A4(u32, u32);
-u32 ScnRes_GetEntryCount_E4AC(void);
+
 int ScnRes_Notify5Ptr_E470(void*, void*, void*, void*, void*, f32, f32);
 int ScnRes_TableByteThunk_E5A8(void*, u32, u32, u32);
 void* ScnRes_GetEntryHead2_E520(int);
@@ -253,6 +253,8 @@ const char lbl_eu_80526324[];
 const char lbl_eu_80526300[];
 ml::CVec3 zero__Q22ml5CVec3;
 }
+f32 simGetTvFadeConst();
+u32 ScnRes_GetEntryCount_E4AC(void);
 
 // ScnRes_VertRayForward_E398's retail ABI passes two FP args (f1, f2) after the four GPR
 // args; the header now owns the extern "C" decl (6 GPR+FP args), and the
@@ -274,7 +276,7 @@ struct CActParamAnimGameBeObj {
 // by func_8005D2C4. Goes through the absolute-offset view: the embedded base
 // compiles 0x36C larger than retail, so direct member access shifts every
 // displacement.
-extern "C" void trackGroundAt(cf::CActParamAnimGame* selfV) {
+void trackGroundAt(cf::CActParamAnimGame* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
     self->field47C = -10000.0f;
     self->field0C &= ~0x800;
@@ -664,7 +666,7 @@ void AnimGame_SetStateFlags(cf::CActParamAnimGame* self) {
     self->field4EC |= 1;
 }
 
-extern "C" void runBattleMove(void* selfV) {
+void runBattleMove(void* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
     s32 moved = 0;
     u32 flags;
@@ -1601,7 +1603,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
 // the position by lbl_806660BC, casts a probe along the facing dir (scaled/
 // offset), and when a ground hit is found within lbl_80666050 of the current
 // height, snaps the actor to it and records the ground point.
-extern "C" bool probeStandGnd(cf::CActParamAnimGame* selfV) {
+bool probeStandGnd(cf::CActParamAnimGame* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
     if (self->field52C == 1 || (u32)(self->field52C - 3) <= 1) {
         ml::CVec3 vec(self->field3A8, self->field3AC, self->field3B0);
@@ -1639,7 +1641,7 @@ extern "C" bool probeStandGnd(cf::CActParamAnimGame* selfV) {
 // Ground-probe variant for states 2-4: offsets the position along the facing
 // direction, probes down, and when a ground hit is found, records the ground
 // point, re-probes, and snaps the actor to it.
-extern "C" bool snapActorDown(cf::CActParamAnimGame* selfV) {
+bool snapActorDown(cf::CActParamAnimGame* selfV) {
     cf::CActParamAnimGame* self = (cf::CActParamAnimGame*)selfV;
     ml::CVec3 vec;
     if ((u32)(self->field52C - 2) <= 2u) {

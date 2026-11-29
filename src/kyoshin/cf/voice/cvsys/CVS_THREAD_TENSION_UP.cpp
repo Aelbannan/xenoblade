@@ -24,9 +24,10 @@ extern "C" {
 extern "C" {
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // The voice manager/factory object. The flags field at offset 0x3F00
 // controls thread construction (bit 1 = TENSION_UP factory active).

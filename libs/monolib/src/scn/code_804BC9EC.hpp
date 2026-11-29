@@ -47,9 +47,12 @@ void Coli_ClearOutFlag_8078(ScnResData* self, int index);
 void getMoverEntry(ScnResData* self);
 // (memberized: initColiMover -> CColiMoverState::initColiMover; declaration moved into class CColiMoverState)
 void Coli_CheckFlag(ScnResData*);
-void clrSeenBitTbl(int, int);
+
 void setSeenBitTbl(ScnResData*);
-void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
-void Coli_InstallDataPtrs_74F0(ScnResData* res, u8* data);
+
+
 void allocMoverTbl(ScnResData* res, u8* data, u16 param);
 }
+void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
+void clrSeenBitTbl(int, int);
+void Coli_InstallDataPtrs_74F0(ScnResData* res, u8* data);

@@ -26,7 +26,7 @@ CScnMem::~CScnMem() {
 
 // Allocate a MemManager-backed block through this CScnMem. The region handle
 // (a) tags field_0x4, the size (c) is shared by field_0xc and the allocation.
-extern "C" void allocScnMem(CScnMem* self, u32 a, u32 b, u32 c) {
+void allocScnMem(CScnMem* self, u32 a, u32 b, u32 c) {
     self->field_0x4 = a;
     self->field_0xc = c;
     self->mAllocId = mtl::MemManager::create(b, c, "CScnMem");
@@ -71,15 +71,15 @@ extern "C" u32 getScnRootPtr(CScn* self) { return (u32)self->mUnk8C; }
 
 extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* self) { return ((CScnRootNw4rLayout*)self->mUnk8C)->mRootGroup; }
 
-extern "C" void* getScnRoot44C(CScn* self) { return RootNw4r_Ptr44C(self->mUnk8C); }
+void* getScnRoot44C(CScn* self) { return RootNw4r_Ptr44C(self->mUnk8C); }
 
-extern "C" void* getScnRoot45C(CScn* self) { return RootNw4r_Ptr45C(self->mUnk8C); }
+void* getScnRoot45C(CScn* self) { return RootNw4r_Ptr45C(self->mUnk8C); }
 
-extern "C" void* getScnRootSel46C(CScn* self) { return RootNw4r_SelPtr46C(self->mUnk8C); }
+void* getScnRootSel46C(CScn* self) { return RootNw4r_SelPtr46C(self->mUnk8C); }
 
-extern "C" void* getScnRootSel47C(CScn* self) { return RootNw4r_SelPtr47C(self->mUnk8C); }
+void* getScnRootSel47C(CScn* self) { return RootNw4r_SelPtr47C(self->mUnk8C); }
 
-extern "C" void* getScnRoot49C(CScn* self) { return RootNw4r_Ptr49C(self->mUnk8C); }
+void* getScnRoot49C(CScn* self) { return RootNw4r_Ptr49C(self->mUnk8C); }
 
 // NW4R assert strings for getScnGroupChild (retail .data tail of this TU).
 extern "C" __declspec(align(8)) char lbl_eu_8056E6F8[0x38] = {

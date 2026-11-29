@@ -99,10 +99,13 @@ extern "C" {
 CMenuPTChangeNotice* __ct__CMenuPTChangeNotice(CMenuPTChangeNotice* obj, void* arg);
 CMenuPTChangeNotice* __dt__19CMenuPTChangeNoticeFv(CMenuPTChangeNotice* obj, int flags);
 CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, void* arg);
+
+
+
+}
 void PTNotice_Advance_3C20(CMenuPTChangeNotice* obj);
 void PTNotice_Rewind_3D2C(CMenuPTChangeNotice* obj);
 int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* obj, CEventFile* evt);
-}
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 extern "C" {

@@ -23,7 +23,7 @@ CScnRoot::~CScnRoot() {}
 // --- CScnRoot helpers ---
 
 // Allocates a 0x4EC-byte CScnRootNw4r and constructs it in place.
-extern "C" CScnRootNw4r* createScnRootNw4r(CScn* scn, u32 allocHandle, void* param) {
+CScnRootNw4r* createScnRootNw4r(CScn* scn, u32 allocHandle, void* param) {
     return new (mtl::MemManager::allocate(sizeof(CScnRootNw4r), allocHandle))
         CScnRootNw4r(scn, param);
 }

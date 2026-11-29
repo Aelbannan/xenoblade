@@ -46,7 +46,7 @@ extern "C" float cfCamProbeVec[3];  // .bss vec3 (retail 0x80570A50)
 extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, size 0x18)
 extern "C" void ScnRes_CopyEntryHead(void*, int);
 extern "C" void* ScnRes_CopyEntryMid(void*, int);
-extern "C" float scaleByGlobal(float val);
+float scaleByGlobal(float val);
 extern "C" u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
 // cfCam_selectCamTarget callees (flat retail names, same naming class)
 extern "C" int cfCam_testPad100(void* self);
@@ -330,12 +330,12 @@ int cfCam_getSignBit04(void* self);                           // CfCam sibling (
 cf::CfCamFollow* cfCam_getActiveCam();                    // CfCam sibling (retail 0x80072708)
 ml::CVec3* cfCam_getPlus60(cf::CfCamFollow* self);     // CfCam sibling (retail 0x80072710)
 u8* cfCam_getPlus6C(cf::CfCamFollow* self); // CfCam sibling (retail 0x80072718), in-TU body at bottom of CfCam.cpp; noinline keeps the bl at call sites
-extern "C" void CmText_VariadicNoop(...);                             // retail 0x800C2838 (variadic callback prologue)
+
 int ScnRes_SegQueryForward_E348(void*, void*, int, int, int);
 int ColiQuerySegment(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b, int filter, int isFirst); // retail 0x804B91E4 (object enum probe; same type as CfObjectEnumList.hpp)
 // Scene ground-probe result-list walkers (retail C-ABI; same shape as
 // CtrlAct.hpp / CPartsChange.hpp).
-int ScnRes_GetEntryCount_E4AC();
+
 ml::CVec3* ScnRes_GetEntryPtr_E50C(u32 index);
 ml::CVec3* ScnRes_GetEntryHead2_E520(int index);
 extern float lbl_eu_8066AF20;                               // owned elsewhere (not this split)
@@ -393,6 +393,8 @@ extern "C" void cfCam_updateHead(void* self, const void* arg2, float* out1,
 extern "C" void cfCam_updateYaw(void* self, const void* arg2, float* out1,
                    float* out2, int flag);
 }
+void CmText_VariadicNoop(...);                             // retail 0x800C2838 (variadic callback prologue)
+int ScnRes_GetEntryCount_E4AC();
 
 class CfCamEventManager;
 
@@ -407,7 +409,7 @@ int cfCam_histCount(void* self);            // CfCam sibling count (ignores its 
 void cfCam_copyWordB(void*, void*);         // CfCam sibling word copy (dst, src)
 void cfCam_copyHalf(void*, void*);         // CfCam sibling halfword copy (dst, src)
 void cfCam_andcUnk1D4(cf::CfCamFollow* self, u32 mask); // CfCam sibling flag set
-int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
+
 void* func_800BBC0C(void* obj);           // talk-source getter (takes an arg here)
 void* cfCam_loadUnkC4(void* obj);           // CfCam sibling
 extern "C" unsigned int cfCam_getBit1_4EC(const void* self); // CfCam sibling (in-TU def typed)
@@ -436,6 +438,7 @@ extern "C" Quaternion* cfCam_normQuat(void* q);                       // in-TU d
 extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* self, int flags);     // in-TU def (defined below its first use)
 extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q); // in-TU def: quat -> 3x3 rotation matrix (mixed linkage keeps the unmangled bl)
 }
+int lookupWorkAtAddr(void* obj);             // follow-target liveness probe
 
 // Imports used by cfCam_updateFollowCam / cfCam_recomputeEyeTarget / cfCam_syncFollowSnapshot /
 // cfCam_updateCamHeading (flat retail names).

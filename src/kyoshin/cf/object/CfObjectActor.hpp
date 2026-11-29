@@ -37,19 +37,19 @@ extern "C" int getParamSelS16(u8* obj, int arg);   // CActParamData short-value 
 extern "C" void releaseVisionSlot(void* obj, int arg);   // vision slot release
 
 
-extern "C" void BtlDmg_SetDamageType(u8);
+void BtlDmg_SetDamageType(u8);
 
-extern "C" void BtlDmg_SetDamageDir(u8);
+void BtlDmg_SetDamageDir(u8);
 
 extern "C" void BtlDmg_NotifyDamage(void* obj, u32 value);
 
 extern "C" void BtlDmg_FilterNotifyDamage(void* obj, u32 a, int b);
 
-extern "C" void BtlDmg_SetField779(u8);
+void BtlDmg_SetField779(u8);
 
-extern "C" void BtlDmg_SetByte778(u8);
+void BtlDmg_SetByte778(u8);
 
-extern "C" void BtlDmg_SetByte777(u8);
+void BtlDmg_SetByte777(u8);
 
 
 

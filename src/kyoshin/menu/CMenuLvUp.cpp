@@ -153,18 +153,20 @@ struct MenuLvUpObjPos {
 // the per-entry helpers driven by Move.
 extern "C" {
 void registerLvUpAction(CMenuLvUp* a, CMenuLvUp* b, int c);
-void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry);
+
 void placeLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry);
 void driveLvUpEntryState(CMenuLvUp* self, CMenuLvUpEntry* entry);
 void* Scn_FindCamItem(void* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
                    const nw4r::math::VEC3* in);
-void CCharVoiceMan_PlayLevelUpVoice(int id);
+
 void waitForDrawDone__9CDeviceVIFv();
 void removeRenderCB__4CScnFP10IScnRender(CScn*, IScnRender*);
 void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender*, u32, u32);
 bool isSceneLoading__Q22cf13CfGameManagerFv();
 }
+void CCharVoiceMan_PlayLevelUpVoice(int id);
+void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry);
 
 // C++-linkage imports (retail symbols are the Itanium-mangled forms).
 void* findObjectById(int id);
@@ -608,7 +610,7 @@ void placeLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
 // clear the id, drop the root panes' visible flag bit, and wipe the state
 // bytes.
 // ---------------------------------------------------------------------------
-extern "C" void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
+void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry) {
     if (entry->field_0x10 != 0) {
         MenuLvUpActor* src = (MenuLvUpActor*)findObjectById((int)entry->field_0x10);
         if (src != 0 && (src->field_0x64 & 2)) {

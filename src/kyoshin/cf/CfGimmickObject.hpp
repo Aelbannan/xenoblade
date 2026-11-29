@@ -245,11 +245,11 @@ void GimObjRefreshLodTimer(cf::CfGimmickObject* self, u8 lod, int mode);
 // MWCC would otherwise append __F<argtypes> to global functions).
 int* CtrlObjectParam_GetSlotTableBase();
 int CtrlObjectParam_HasSlotValue(int* data, int id);
-extern "C" void CfGimmick_SetGlobalFlag80000();
-extern "C" void CfGimmick_SetGlobalFlagC0042();
-extern "C" void CfGimmick_SetGlobalFlag8();
-extern "C" void CfGimmick_SetGlobalFlagC0002();
-void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);
+
+
+
+
+
 extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
 extern "C" int CfGimmick_CheckPartyIdLoaded(void* self, u32 arg);
 extern "C" void CfGimmick_PostGimmickName(u16 id);
@@ -274,13 +274,21 @@ extern "C" void setChildV40__(void* obj, void* src);  // matches CfObjectImplMov
 // see CfObjectImplMove.hpp).
 extern "C" u16 CfGimmick_PlaySoundAtPosScaled(u16 id, f32* pos, f32 d);
 int CPartsChange_SpawnById(int id);
-void CamEvtProgramEventCam(int idx);
-extern "C" void CfGimmick_SetGlobalFlag400000();
+
+
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);  // void* form matches CTaskGameEff.hpp (return-type unity pending repo-wide)
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
-void movePcCondFullReset(void* ctrl, int flag);  // CCtrlMovePC helper (CtrlMoveBase)
+
 void clearPlayerEffect__Q22cf13CfGameManagerFv(void* obj);
 }
+void CfGimmick_SetGlobalFlag80000();
+void CfGimmick_SetGlobalFlagC0042();
+void CfGimmick_SetGlobalFlag8();
+void CfGimmick_SetGlobalFlagC0002();
+void CfGimmick_SetGlobalFlag400000();
+void CamEvtProgramEventCam(int idx);
+void movePcCondFullReset(void* ctrl, int flag);  // CCtrlMovePC helper (CtrlMoveBase)
+void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);
 
 // ---------------------------------------------------------------------------
 // Small-data globals read by this TU (retail @sda21 accesses; global-scope

@@ -187,15 +187,15 @@ struct CFanColor {
 } // namespace
 
 // Forward declarations for the renderer helpers defined below (retail text order).
-extern "C" u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
+u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
                                     const float* color, const ml::CVec3* size, void* clampInfo,
                                     s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                                     float vertRot);
-extern "C" void buildMarkerFan(ml::CVec3* verts);
-extern "C" void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& size,
+void buildMarkerFan(ml::CVec3* verts);
+void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos, const ml::CVec3& size,
                                float angle);
-extern "C" float clampMarkerFan(ml::CVec3* verts);
-extern "C" void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors);
+float clampMarkerFan(ml::CVec3* verts);
+void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors);
 
 // lytBindSetupForPane: set up the bind object for a pane.
 extern "C" void lytBindSetupForPane(CLytBind* self, CBindPane* pane, s32 type, u32 id, u8 flag) {
@@ -406,7 +406,7 @@ extern "C" void drawScreenMarker(void* desktop, const ml::CVec3* pos, const floa
 }
 
 // drawScreenMarkerFan: GX renderer for the marker fan.
-extern "C" u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
+u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
                              const float* color, const ml::CVec3* size, void* clampInfo,
                              s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                              float vertRot) {
@@ -600,7 +600,7 @@ extern "C" u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::
 }
 
 // buildMarkerFan: build the 10-vertex octagon fan (center + ring + close).
-extern "C" void buildMarkerFan(ml::CVec3* verts) {
+void buildMarkerFan(ml::CVec3* verts) {
     for (s16 i = 0; i < 10; i++) {
         if (i == 0) {
             verts[i].set(0.0f, 0.0f, 0.0f);
@@ -620,7 +620,7 @@ extern "C" void buildMarkerFan(ml::CVec3* verts) {
 // placeMarkerFan: scale/rotate the fan vertices and offset them to pos.
 // NOTE: size must be passed by reference - retail holds it as a single
 // pointer register (r29) and loads components with lfs.
-extern "C" void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos,
+void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos,
                               const ml::CVec3& size, float angle) {
     Mtx rotMtx;
     if (angle != 0.0f) {
@@ -656,7 +656,7 @@ extern "C" void placeMarkerFan(ml::CVec3* verts, const ml::CVec3* pos,
 }
 
 // clampMarkerFan: clamp the fan to the screen; returns the scale factor.
-extern "C" float clampMarkerFan(ml::CVec3* verts) {
+float clampMarkerFan(ml::CVec3* verts) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
 
@@ -699,7 +699,7 @@ extern "C" float clampMarkerFan(ml::CVec3* verts) {
 }
 
 // clampMarkerFanAttrs: clamp positions to the screen and drag texcoords/colors along.
-extern "C" void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors) {
+void clampMarkerFanAttrs(ml::CVec3* verts, ml::CVec3* tex, ml::CVec3* colors) {
     float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
 

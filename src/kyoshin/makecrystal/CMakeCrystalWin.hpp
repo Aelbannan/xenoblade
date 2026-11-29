@@ -57,7 +57,7 @@ extern "C" {
 void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 a, u8 b);
 
 
-void unregisterEffectScene(CScn* scene);
+
 void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
 void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* self, CScn* scene);
 // CMakeCrystalWin is still a hand-built object: its ctor/dtor construct the
@@ -69,6 +69,7 @@ void __dt__5CLoadFv(CLoad* self, int flags);
 void __dt__13CMCCrystalBoxFv(CMCCrystalBox* self, int flags);
 void __dt__11CTitleAHelpFv(CTitleAHelp* self, int flags);
 }
+void unregisterEffectScene(CScn* scene);
 
 // C-linkage imports. The retail DOL symbols are unmangled (per the retail
 // relocs), so C++-linkage declarations would re-mangle the reloc names.

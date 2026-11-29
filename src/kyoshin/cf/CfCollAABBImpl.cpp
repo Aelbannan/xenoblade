@@ -13,7 +13,7 @@
 // memory. Position is fetched via cf::CfObject::GetPosition (virtual at +0xAC,
 // lbl_eu_80528600) on the CfObjectColl.
 
-extern "C" void CollAABB_DrawDebugShape(void* /*ctx*/, cf::CfObjectColl* coll) {
+void CollAABB_DrawDebugShape(void* /*ctx*/, cf::CfObjectColl* coll) {
     // View coll memory as AABB data.
     cf::CfCollAABBImpl* aabb = reinterpret_cast<cf::CfCollAABBImpl*>(coll);
 
@@ -62,7 +62,7 @@ extern "C" void CollAABB_DrawDebugShape(void* /*ctx*/, cf::CfObjectColl* coll) {
 // Render AABB collision shape into a collision query context.
 // r4 is the CfObjectColl carrying AABB data; r3 (unused, the CfCollImpl this)
 // is ignored. Tail-calls VecMath_PushOutBoxMtx.
-extern "C" void CollAABB_RenderQuery(void* /*ctx*/, cf::CfObjectColl* coll, void* query, void* result) {
+void CollAABB_RenderQuery(void* /*ctx*/, cf::CfObjectColl* coll, void* query, void* result) {
     cf::CfCollAABBImpl* aabb = reinterpret_cast<cf::CfCollAABBImpl*>(coll);
     VecMath_PushOutBoxMtx(query, &aabb->mMin, &aabb->mMax, &aabb->mCenter, result);
 }

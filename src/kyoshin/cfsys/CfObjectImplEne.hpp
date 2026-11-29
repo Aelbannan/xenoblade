@@ -755,7 +755,7 @@ struct CEffectInst {
 };
 float simGetLeafDist7B0(void* obj);
 void CfObjectMove_setMoveSpeed(void* player, float value);
-void CfObjectMove_setRegionAttached(void* obj, int flag);
+
 void spreadChainArtsHits(void* mgr, void* obj, int a, int b);
 void unregisterBattleActor(void* mgr, void* target);
 void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
@@ -764,6 +764,7 @@ void UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a
 void startEnumObjects(void* list, u32 type, u32 filter);
 void* getObjectAt(void* list, u32 idx);
 }
+void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // C++-mangled imports (declared so MWCC emits the retail mangled names).
 extern "C" void* getEffOwner____FPv(void* obj);

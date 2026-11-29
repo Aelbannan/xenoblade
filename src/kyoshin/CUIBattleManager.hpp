@@ -60,11 +60,11 @@ struct CUIBattleAction {
 
 // Battle-UI helpers. Retail binds these by their plain (unmangled) names.
 extern "C" bool CMenuArtsSelect_isFinished();
-extern "C" void UIBattleCancelPendingLoads(CUIBattleManager* self);
-extern "C" CUIBattleChild* UIBattleCreatePlayerState();
-extern "C" CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
-extern "C" void UIBattleReleaseAll();
-extern "C" void UIBattleRemoveAll(u32 arg);
+void UIBattleCancelPendingLoads(CUIBattleManager* self);
+CUIBattleChild* UIBattleCreatePlayerState();
+CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
+void UIBattleReleaseAll();
+void UIBattleRemoveAll(u32 arg);
 
 // Retail texture lookup helpers (unmangled symbols; defined in
 // CUIBattleManager.cpp, which accesses private members via friend decls

@@ -33,7 +33,7 @@ extern "C" const unsigned char lbl_eu_80527048[];
 #pragma pop
 }
 
-extern "C" cf::CfCamDispatch* CfCamEvent_initCamIntfInstances(cf::CfCamEvent* self) {
+cf::CfCamDispatch* CfCamEvent_initCamIntfInstances(cf::CfCamEvent* self) {
     if (!sCamType8DispatchInit) {
         sCamType8Dispatch = (char*)lbl_eu_80527130;
         sCamType8DispatchInit = 1;
@@ -61,10 +61,10 @@ extern "C" cf::CfCamDispatch* CfCamEvent_initCamIntfInstances(cf::CfCamEvent* se
     return result;
 }
 
-extern "C" void CfCamEvt_StoreFactor280(cf::CfCamEvent* self, float value) {
+void CfCamEvt_StoreFactor280(cf::CfCamEvent* self, float value) {
     self->unk280 = value;
 }
-extern "C" float CfCamEvt_LoadFactor280(cf::CfCamEvent* self) {
+float CfCamEvt_LoadFactor280(cf::CfCamEvent* self) {
     return self->unk280;
 }
 

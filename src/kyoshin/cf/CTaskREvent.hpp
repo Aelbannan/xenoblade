@@ -276,7 +276,7 @@ extern "C" {
     // CRI movie-player setup: retail evtStartMoviePlayback passes 4 extra words even
     // though the retail symbol is Fv; declared here with the caller's shape.
     CLibCri* startMovie__7CLibCriFv(const char* self, u32 memHandle, u32 buffer, int flag, int zero);
-    u32 EvtSeqGetSharedState();
+
     void evtStartMoviePlayback(const char* path, int flag, u8* handle);
     int evtIsFullyIdle();
     void evtTeardownActive();
@@ -301,7 +301,7 @@ extern "C" {
     int evtStartSeqFromPath(const char* path, int arg1, int arg2);
     int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev);
     // Imports for evtUpdateSequenceKick
-    void EvtSeqSetBgmGateFlag(int arg);
+
     void CTaskGame_resetStream();
     // Imports for cf::CTaskREvent::cbRenderBefore
     CView* getCurrentView__5CViewFv();
@@ -338,7 +338,7 @@ extern "C" {
     int getFileSize__11CDeviceFileFPCc(const char* path, int flag);
     // Spawns the realtime-event task for `name` under `parent` and returns
     // its gate object (same signature as CTaskREvtSequence.hpp).
-    CEventMgrB0* EvtSeqCreateTask(CProcess* parent, const char* name);
+
     // Imports for evtOnFileEvent
     void EvtSeqXorSeqBuffer(u32 a, u32 b, u32 c);
 
@@ -360,10 +360,14 @@ extern "C" {
     int CTaskGame_isStreamPaused();
     void Scn_SetStopFlag(u8* self, u32 flag);
     void func_80086B5C__Q22cf13CfGameManagerFv(u32 a, u32 b);
-    u8* getGlobalSda();
+
     CFileHandle* readFile__11CDeviceFileFUlPCcP10IWorkEventii(
         u32 handle, const char* path, IWorkEvent* sink, int a, int b);
 }
+u32 EvtSeqGetSharedState();
+void EvtSeqSetBgmGateFlag(int arg);
+CEventMgrB0* EvtSeqCreateTask(CProcess* parent, const char* name);
+u8* getGlobalSda();
 
 namespace cf{
     class CTaskREvent : public CTTask<CTaskREvent>{

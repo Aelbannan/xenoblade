@@ -98,7 +98,7 @@ static inline void InitFxChannel(MapFxChannel* fx, const FxParams* p, float widt
 /* Per-landmark pulse channel step. Advances the playback time and computes
    the vertical offset (field_10) from a damped sine wobble with lead-in /
    tail-out fading. Returns whether the channel is still alive. */
-extern "C" bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
+bool MapFxStepPulseChannel(MapFxChannel* fx, float delta) {
     if (fx->field_2c <= ml::epsilon) return false;
     if (delta <= ml::epsilon) return true;
 
@@ -188,7 +188,7 @@ extern "C" void func_80240878(){}
 // Indexed position writes keep the store anchored at +0x170 off the
 // object base (retail strength-reduces them to a +4 byte walker); the
 // !(x <= eps) form reproduces retail's cror eq,lt,eq branch fusion.
-extern "C" void MapFxStepMenuChannels(MenuFxObj* obj) {
+void MapFxStepMenuChannels(MenuFxObj* obj) {
     float delta = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
 
     obj->pos = ml::CVec3::zero;

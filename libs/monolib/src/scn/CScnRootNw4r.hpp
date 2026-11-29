@@ -92,18 +92,18 @@ struct CScnPairCb {
 
 // Non-virtual scene-root helpers (retail C-linkage names; also called from
 // CScnItemModelNw4r.cpp).
-extern "C" s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
-extern "C" s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
-extern "C" void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag);
+s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
+s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
+void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag);
 
 // Unmangled monolib callees (retail C-linkage names).
-extern "C" void Scn_SetCurrentScene(u32 value);
-extern "C" void scnLgtBindCamera(CScnEnvLgtCtrlResList* ctrl);
-extern "C" void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* ctrl);
+void Scn_SetCurrentScene(u32 value);
+void scnLgtBindCamera(CScnEnvLgtCtrlResList* ctrl);
+void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* ctrl);
 extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 // (CamMan_RefreshCurrentCamera is the CScnCameraMan member refreshCurrentCamera)
-extern "C" void LightManInvokeLightV3(CScnLightMan* man);
-extern "C" void FogManIsFogEnabled(CScnFogMan* man);
+void LightManInvokeLightV3(CScnLightMan* man);
+void FogManIsFogEnabled(CScnFogMan* man);
 
 extern "C" void resetGXStateA__8CGXCacheFv(CGXCache* cache);
 extern "C" void updateViewRoot__9CViewRootFv();
@@ -115,9 +115,9 @@ extern const char lbl_eu_8056E6F8[];
 // Bloom post-effect owned at CScnRootNw4r::field_0x14 (defined in
 // libs/monolib/src/scn/CScnBloom.cpp).
 class CScnBloom;
-extern "C" void CScnBloom_RenderFullRes(CScnBloom* bloom);
-extern "C" void CScnBloom_RenderCached(CScnBloom* bloom);
-extern "C" void CScnBloom_RenderHalfRes(CScnBloom* bloom);
+void CScnBloom_RenderFullRes(CScnBloom* bloom);
+void CScnBloom_RenderCached(CScnBloom* bloom);
+void CScnBloom_RenderHalfRes(CScnBloom* bloom);
 
 // Scene-item model pool item drawn through the kind-1 draw list.
 class CScnItemModel;
@@ -125,7 +125,7 @@ extern "C" int simSyncBuf824Flags(CScnItemModel* item, int param);
 
 // Kind-1 sub-pool list returned by the scene-item-pool accessor.
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);
-extern "C" int MaruShadowSetupTexturePipe(void* scene);
+int MaruShadowSetupTexturePipe(void* scene);
 
 // Per-model draw hook object stored at CScnItemModel+0x7EC. Dispatched at
 // vtable offset 0x10 during the opaque-draw pass.

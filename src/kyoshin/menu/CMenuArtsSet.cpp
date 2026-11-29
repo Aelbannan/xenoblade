@@ -114,7 +114,7 @@ CMenuArtsSet* CMenuArtsSet::create(CProcess* parent, CScn* scene) {
     return sInstance;
 }
 
-extern "C" unsigned long CMenuArtsSet_isCreated() {
+unsigned long CMenuArtsSet_isCreated() {
     return CMenuArtsSet::sInstance != 0;
 }
 
@@ -123,7 +123,7 @@ extern "C" unsigned long CMenuArtsSet_isCreated() {
 // (isClassicController(-1) != 0) and Wii remote/nunchuk. Each tests turbo/pressed/
 // held button-flag combinations and dispatches to the cursor/window handlers;
 // the shared tail syncs the title help bar from the list state.
-extern "C" void artsMenuInput(CMenuArtsSet* self) {
+void artsMenuInput(CMenuArtsSet* self) {
     if (MenuTutorialIsCreated() != 0) {
         return;
     }

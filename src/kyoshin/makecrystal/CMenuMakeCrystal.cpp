@@ -57,13 +57,15 @@ extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(void* dst, void* src);
 void MakeCrystalCopyStateRecord(void* dst, const void* src);            // state record copy
 void addRenderCB__4CScnFP10IScnRenderUlUl(void* scn, void* render, u32 a, u32 b);
 
-void CCharVoiceMan_FlushAll();
-void MenuSnd_StopAllSlots_89C88();
+
+
 void CTaskGame_stopVision();
 void* __dt__15CMakeCrystalWinFv(void*, int); // Init's stack temporary
 void __dt__6CBgTexFv(void*, int);
 void __ct__CMakeCrystalWin(void* self, u32 arg4, u32 arg5);
 }
+void MenuSnd_StopAllSlots_89C88();
+void CCharVoiceMan_FlushAll();
 
 // Real C++ declarations from the owning CMakeCrystalWin.hpp.
 u32 mkCrystalGetFlag4361(void* self);

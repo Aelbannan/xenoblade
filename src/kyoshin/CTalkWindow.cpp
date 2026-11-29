@@ -86,7 +86,7 @@ CTalkWindow::CTalkWindow(CScn* scene, u32 sourceId, u8* msg, u32 a0, u32 a1,
 CTalkWindow::~CTalkWindow() {}
 
 // (gTalkWinLiveCount is the live talk-window counter)
-extern "C" void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
+void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
 
 // ---------------------------------------------------------------------------
 // CTalkWindow::Init (us-8012c8a8)
@@ -452,7 +452,7 @@ void CTalkWindow::cbRenderBefore(CScn*) {
 // allocate the 0xB8-byte CTalkWindow on the work heap, run the ctor and
 // register it under the caller's parent.
 // ---------------------------------------------------------------------------
-extern "C" CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
+CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
                                       const u8* msgSrc, u32 arg3, u32 arg4,
                                       u32 arg5) {
     u8 buf[0x800];
@@ -471,7 +471,7 @@ extern "C" bool TalkWin_IsActive_CD24() {
     return ((-v) & ~v) >> 31;
 }
 
-extern "C" void updateTalkWindow(CTalkWindow* self) {
+void updateTalkWindow(CTalkWindow* self) {
     cf::CfObject* src =
         reinterpret_cast<cf::CfObject*>(findObjectById(self->mField68));
     if (src == 0) {

@@ -26,7 +26,7 @@ extern "C" ExtendedTexObj* TexObj_InitExt(ExtendedTexObj* self, void* image, u16
 
 ExtendedTexObj::~ExtendedTexObj() {}
 
-extern "C" void TexObj_CopyRect(ExtendedTexObj* self, ml::CRect* rect, u16 w, u16 h, GXBool p3, GXBool p4) {
+void TexObj_CopyRect(ExtendedTexObj* self, ml::CRect* rect, u16 w, u16 h, GXBool p3, GXBool p4) {
     // Declare (for colors) then assign (for load order): MWCC numbers
     // copy-temps by declaration order but schedules loads by assignment order.
     s16 x;

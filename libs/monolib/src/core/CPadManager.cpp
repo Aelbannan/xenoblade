@@ -567,4 +567,4 @@ CPad* CPadManager::getMainGCPad(){
     return sPadDataSlots[0]->mMainGCPad;
 }
 
-extern "C" u8* CPadManager_GetPadSlot(int index) { return (u8*)sPadDataSlots[0] + index * 0xf8 + 0x24; }
+u8* CPadManager_GetPadSlot(int index) { return (u8*)sPadDataSlots[0] + index * 0xf8 + 0x24; }

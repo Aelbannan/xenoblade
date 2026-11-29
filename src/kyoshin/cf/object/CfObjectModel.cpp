@@ -703,7 +703,7 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 
 // If the sub-object's +0x7A4 bit-1 flag differs from the requested flag,
 // forward (sub, flag) to the model visibility helper as a tail call.
-extern "C" void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag) {
+void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag) {
     cf::CfObjectModelSub98* sub = self->mSubObj98;
     if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
         simSetFlag2OnTree(sub, flag);
@@ -833,7 +833,7 @@ void cf::CfObjectModel::CfObjectModel_snapToBone(cf::CfObject* other, const char
     this->CfObjectModel_bindModelTo(other, name);
 }
 
-extern "C" u32 CfModel_GetFlag7A8(cf::CfObjectModel* self) {
+u32 CfModel_GetFlag7A8(cf::CfObjectModel* self) {
     // Return bit 0 of the sub-object's +0x7A8 flag word (0 when no sub-object).
     cf::CfObjectModelSub98* sub = self->mSubObj98;
     if (sub != 0) {

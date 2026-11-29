@@ -142,7 +142,7 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* self, CProcess* parent) {
 
 
 // engage the skip timer (start anim, flag phase) and play the open sound.
-extern "C" void SkipTimer_Phase0Init(CMenuSkipTimer* self) {
+void SkipTimer_Phase0Init(CMenuSkipTimer* self) {
     if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 &&
         self->mTitleAHelp.isInitialized() != 0 &&
         CSkipTimerIsReady(&self->mTimerData) != 0) {
@@ -153,11 +153,11 @@ extern "C" void SkipTimer_Phase0Init(CMenuSkipTimer* self) {
     }
 }
 
-extern "C" unsigned long SkipTimer_IsActiveFlag(void) { return CMenuSkipTimer::sInstance != 0; }
+unsigned long SkipTimer_IsActiveFlag(void) { return CMenuSkipTimer::sInstance != 0; }
 
 // When the title/help bar is idle and the timer widget is mid-anim, mark the
 // widget as having reached phase 2 (mFlag3 at 0x150).
-extern "C" void SkipTimer_Phase1Mark2(CMenuSkipTimer* self) {
+void SkipTimer_Phase1Mark2(CMenuSkipTimer* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
         CSkipTimerGetSkipButton(&self->mTimerData) != 0) {
         self->mFlag3 = 2;
@@ -168,7 +168,7 @@ extern "C" void SkipTimer_Phase1Mark2(CMenuSkipTimer* self) {
  * ready, poll the config-dependent stick/pad bits plus the turbo-button
  * masks and dispatch to the switch-key advance/retreat helpers; if the timer
  * is then active, leave the skip state machine and raise phase 3. */
-extern "C" void SkipTimer_Phase2PollPad(CMenuSkipTimer* self) {
+void SkipTimer_Phase2PollPad(CMenuSkipTimer* self) {
     if (CSkipTimerIsReady(&self->mTimerData) == 0) return;
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
@@ -208,7 +208,7 @@ extern "C" void SkipTimer_Phase2PollPad(CMenuSkipTimer* self) {
 }
 
 // Same idle+advance check, but advances to phase 1 (writes mField54 at 0x54).
-extern "C" void SkipTimer_Phase3Handle(CMenuSkipTimer* self) {
+void SkipTimer_Phase3Handle(CMenuSkipTimer* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
         CSkipTimerGetSkipButton(&self->mTimerData) != 0) {
         self->mField54 = 1;

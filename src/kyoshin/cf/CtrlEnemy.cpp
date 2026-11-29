@@ -453,7 +453,7 @@ int CtrlEnemy_UnkFunc_80088800(cf::CtrlEnemy* self, ml::CVec3* out, u8* outFlag,
 }
 
 extern "C" void cachedMoveReq(void* a, float f);
-extern "C" void CtrlEnemy_UnkFunc_8008884C(void* self) { cachedMoveReq(((cf::CtrlEnemy*)self)->mSub84, 30.0f); }
+void CtrlEnemy_UnkFunc_8008884C(void* self) { cachedMoveReq(((cf::CtrlEnemy*)self)->mSub84, 30.0f); }
 
 void cf::CtrlEnemy::delegateTo80089B24() { moveBaseSway(this->mSub84); }
 
@@ -478,36 +478,36 @@ int cf::CtrlEnemy::ret0_800888D8() { return 0; }
 int cf::CtrlEnemy::ret0_800888E0() { return 0; }
 int cf::CtrlEnemy::ret0_800888E8() { return 0; }
 
-extern "C" void CtrlEnemy_emptyStub_800888F0() {}
+void CtrlEnemy_emptyStub_800888F0() {}
 
 int cf::CtrlEnemy::ret1_800888F4() { return 1; }
 int cf::CtrlEnemy::ret1_800888FC() { return 1; }
 
 // Free-function aliases (C linkage) at 0x800892xx
-extern "C" int CtrlEnemy_ret0_80088870() { return 0; }
-extern "C" int CtrlEnemy_ret0_80088878() { return 0; }
-extern "C" int CtrlEnemy_ret0_80088880() { return 0; }
-extern "C" int CtrlEnemy_ret0_80088888() { return 0; }
-extern "C" int CtrlEnemy_ret0_80088890() { return 0; }
-extern "C" int CtrlEnemy_ret0_80088898() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888A0() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888A8() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888B0() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888B8() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888C0() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888C8() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888D0() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888D8() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888E0() { return 0; }
-extern "C" int CtrlEnemy_ret0_800888E8() { return 0; }
-extern "C" int CtrlEnemy_ret1_800888F4() { return 1; }
-extern "C" int CtrlEnemy_ret1_800888FC() { return 1; }
+int CtrlEnemy_ret0_80088870() { return 0; }
+int CtrlEnemy_ret0_80088878() { return 0; }
+int CtrlEnemy_ret0_80088880() { return 0; }
+int CtrlEnemy_ret0_80088888() { return 0; }
+int CtrlEnemy_ret0_80088890() { return 0; }
+int CtrlEnemy_ret0_80088898() { return 0; }
+int CtrlEnemy_ret0_800888A0() { return 0; }
+int CtrlEnemy_ret0_800888A8() { return 0; }
+int CtrlEnemy_ret0_800888B0() { return 0; }
+int CtrlEnemy_ret0_800888B8() { return 0; }
+int CtrlEnemy_ret0_800888C0() { return 0; }
+int CtrlEnemy_ret0_800888C8() { return 0; }
+int CtrlEnemy_ret0_800888D0() { return 0; }
+int CtrlEnemy_ret0_800888D8() { return 0; }
+int CtrlEnemy_ret0_800888E0() { return 0; }
+int CtrlEnemy_ret0_800888E8() { return 0; }
+int CtrlEnemy_ret1_800888F4() { return 1; }
+int CtrlEnemy_ret1_800888FC() { return 1; }
 
-extern "C" void CtrlEnemy_delegateTo80089B24(u8* self) { moveBaseSway(((cf::CtrlEnemy*)self)->mSub84); }
-extern "C" void CtrlEnemy_delegateTo80089E88(u8* self) { moveBaseRoute(((cf::CtrlEnemy*)self)->mSub84); }
-extern "C" void CtrlEnemy_delegateTo80089F68(u8* self) { moveBaseScnCmd((cf::CCtrlMoveBase*)((cf::CtrlEnemy*)self)->mSub84); }
+void CtrlEnemy_delegateTo80089B24(u8* self) { moveBaseSway(((cf::CtrlEnemy*)self)->mSub84); }
+void CtrlEnemy_delegateTo80089E88(u8* self) { moveBaseRoute(((cf::CtrlEnemy*)self)->mSub84); }
+void CtrlEnemy_delegateTo80089F68(u8* self) { moveBaseScnCmd((cf::CCtrlMoveBase*)((cf::CtrlEnemy*)self)->mSub84); }
 
-extern "C" int CBattleManager_CheckUnk84Flag(cf::CBattleManager* self, u32 mask) {
+int CBattleManager_CheckUnk84Flag(cf::CBattleManager* self, u32 mask) {
     return (self->unk84 & mask) != 0;
 }
 

@@ -8,10 +8,10 @@
 #include "kyoshin/menu/MenuSndApi.hpp"
 
 extern "C" void Scn_SetPalFixFlag(u8* self, unsigned char byte); // C-linkage runtime import (retail signature)
-extern "C" void TextState_DrawStaged();
-extern "C" float MaruShadowLoadGlobalFloat();
-extern "C" u8* getGlobalSda(void);
-extern "C" void MaruShadowStoreGlobalFloat(float v);
+void TextState_DrawStaged();
+float MaruShadowLoadGlobalFloat();
+u8* getGlobalSda(void);
+void MaruShadowStoreGlobalFloat(float v);
 // Sibling in this TU: CTaskREvtSequence::Term forwards `this` (retail name
 // EvtSeqStopSequence, unmangled -> C linkage).
 extern "C" void EvtSeqStopSequence(void* self);
@@ -27,7 +27,7 @@ class CTaskREvtSequence;
 extern "C" cf::CTaskREvtSequence* __ct__cf_CTaskREvtSequence(
     cf::CTaskREvtSequence* self, const char* name);
 // EvtSeqSetBgmGateFlag (this unit) toggles a flag and fades BGM (menu sound system).
-extern "C" void EvtSeqSetBgmGateFlag(int a);
+void EvtSeqSetBgmGateFlag(int a);
 
 // Imports for EvtSeqBootSequence (event-sequence boot): sequence-system / UI gates
 // (C-linkage, retail unmangled names), CfGameManager helpers, the id getter
@@ -36,8 +36,8 @@ int UIBattleHasPendingLoads();
 extern "C" int CfRes_isGridLoadIdle();
 extern "C" void handleBattleEnd__Q22cf13CfGameManagerFv();
 extern "C" void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second);
-extern "C" u32 getReloadParam2();
-extern "C" void gmWalkByMask(void* arg);
+u32 getReloadParam2();
+void gmWalkByMask(void* arg);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
 // so C++ linkage mangles it back to the retail isEventPending__Fv).
 u32 isEventPending();
@@ -102,10 +102,10 @@ extern "C" void seedReloadTmr(u32 type);
 // (flat retail name); TUs here reach it via that header.
 
 // (CREvtCamera.cpp / CTaskREvent.cpp).
-extern "C" u32 evtGetManagerAddr();
+u32 evtGetManagerAddr();
 extern "C" void evtTeardownActive();
 // CCharVoiceMan_FlushAll: voice-event manager reset (CCharVoiceMan.cpp).
-extern "C" void CCharVoiceMan_FlushAll();
+void CCharVoiceMan_FlushAll();
 // CfGameManager helpers with the caller shape (same scheme as CTaskREvent.hpp).
 extern "C" EvtSeqMgrView* getGimmickListHead__Q22cf13CfGameManagerFv();
 extern "C" u32 getBdatEntryColumn__Q22cf13CfGameManagerFv(u32 index, u32 value);
@@ -125,7 +125,7 @@ bool ScnCamDepthUp(CScnItemCamera* obj);
 // etc.).
 struct CREvtMovie;
 struct CREvtMovieScript;
-extern "C" void REvtCam_SetupEvent(CREvtCamera* self, void* eventData,
+void REvtCam_SetupEvent(CREvtCamera* self, void* eventData,
                               void* elemAddr);
 extern "C" void CREvtLight_SetResource(cf::CREvtLight* self, const char* resourceName,
                               u32 elemAddr);
@@ -138,8 +138,8 @@ extern "C" CREvtMovie* __ct__Q22cf10CREvtMovieFP16CREvtMovieScript(
     CREvtMovie* self, CREvtMovieScript* scriptData);
 extern "C" bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
 extern "C" void updatePresentationTick__Q22cf13CfGameManagerFv();
-extern "C" u32 isVisionMenuActive();
-extern "C" void activateVisionMenu();
+u32 isVisionMenuActive();
+void activateVisionMenu();
 extern "C" void EvtMovie_StartPlayback_4980(CREvtMovie* self);
 
 // Imports for EvtSeqOnFileEvent (async file-event handler): scene dim helper
@@ -154,7 +154,7 @@ extern "C" void stubEmptyD__Q22cf13CfGameManagerFv(int a, int b);
 extern "C" void func_801AAC78(int v);
 // Imports for the ctor: menu/event-system singleton gate + arm
 // (CMenuEnemyState.cpp).
-extern "C" void* EneSt_GetSingleton();
+void* EneSt_GetSingleton();
 // Character-anim resource lookup (CScnItemAnim.cpp): returns a single-word
 // ResAnmChr wrapper; EvtSeqResolveAnmChr / EvtSeqFindResAddr walk it.
 extern "C" nw4r::g3d::ResAnmChr ItemAnim_GetChr_E708(u8* data, int index);
@@ -767,10 +767,10 @@ public:
 } // namespace cf
 
 // Sequence factory (this TU): allocate + construct + register under parent.
-extern "C" cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
+cf::CTaskREvtSequence* EvtSeqCreateTask(CProcess* parent, const char* name);
 
 // Sequence file loader (this TU): async readFile into field_0xB8 + ptmf table.
-extern "C" void EvtSeqBeginFileRead(cf::CTaskREvtSequence* self);
+void EvtSeqBeginFileRead(cf::CTaskREvtSequence* self);
 
 // Sibling in this TU (retail EvtSeqResolveAnmChr, unmangled): resolve a name
 // string from a data object into `out`; returns 1 on a hit. C linkage
@@ -790,7 +790,7 @@ u32 Env_RegionCode();
 // keep the emitted symbols byte-identical to retail).
 // Definitions in this TU (retail unmangled names; the extern "C" decls above
 // keep the emitted symbols byte-identical to retail).
-extern "C" void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self);
+void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self);
 extern "C" void EvtSeqFinishSequence(cf::CTaskREvtSequence* self);
 extern "C" void EvtSeqUpdateRealtimeEvents(cf::CTaskREvtSequence* self);
 extern "C" void EvtSeqAdvanceSequence(cf::CTaskREvtSequence* self, u32 idx);
@@ -813,7 +813,7 @@ extern "C" void EvtSeqXorSeqBuffer(const char* path, EvtC450Buf* buf, s32 limit)
 // and the menu BGM/voice helpers (code_80187F14.cpp / code_801A929C.cpp).
 extern "C" s32 MiniMapHasGlobalData();
 void MiniMapSetActiveFlag();
-extern "C" void IdTable_SeekIndex(int index);
+void IdTable_SeekIndex(int index);
 extern "C" void MenuSnd_SetBGM_89034(const char* name, int flag, float f1, float f2);
 extern "C" void MenuSnd_RestartBGM_88D34(const char* name, int flag, float f1, float f2);
 extern "C" void BattleWork_StoreFlagByte1B(u8 v);
@@ -833,13 +833,13 @@ extern u32 sUpdateSequenceCallbacks1[3];
 
 // Realtime-event camera task helpers (CREvtCamera.cpp) called by
 // EvtSeqUpdateSeqAlt's tail.
-extern "C" void REvtCam_ActivateTasks(int flag);
-extern "C" void REvtCam_ActivateLodTasks();
+void REvtCam_ActivateTasks(int flag);
+void REvtCam_ActivateLodTasks();
 
 // ---- Imports for EvtSeqStartSequence (event-sequence start) ----
 // Base event-name string getter (CTaskREvent.cpp; retail returns the pointer
 // as a u32).
-extern "C" const char* evtGetBaseNameAddr();
+const char* evtGetBaseNameAddr();
 // Scene alloc-handle getter (CTaskGame.cpp).
 // BGM stream starter (CTaskGame.cpp): volume arrives in f1.
 extern "C" void CTaskGame_openStream(u32 a1, const char* path, u32 handle, u32 a4,
@@ -1076,7 +1076,7 @@ extern "C" void __dt__80261B1C();
 extern "C" void finalizeGameState__Q22cf13CfGameManagerFv();
 extern "C" void CUICfManager_createQueuedMenus();
 extern "C" void CUICfManager_queueEventMenu();
-extern "C" void UIBattleCreateVisionMenu(u32 arg);
+void UIBattleCreateVisionMenu(u32 arg);
 extern "C" void updateScnCounter__FUl(u32 arg);
 
 // Event-task object behind evtGetManagerAddr(): teardown-arm word at +0x1B8.

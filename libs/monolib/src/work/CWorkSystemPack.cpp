@@ -64,7 +64,7 @@ struct CArcItemDestroyHook {
 extern u32 lbl_eu_80663BC8[2];
 extern const char lbl_eu_80524714[];
 
-extern "C" {
+
 
 // _reslist_base<CPackItem*>::clearList() - unlink every node (retail func_804DDADC).
  void func_804DDADC(PackItemListBase* list) {
@@ -89,7 +89,7 @@ extern "C" {
 }
 
 
-} // extern "C"
+
 
 // The real reslist specializations emit the retail vtable/RTTI objects.
 template <>

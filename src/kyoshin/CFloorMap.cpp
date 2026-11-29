@@ -176,7 +176,7 @@ void FloorMap_CursorDown(void* self) {
 }
 
 // Retail keeps this helper's symbol unmangled.
-extern "C" void FloorMap_CursorPageDown(void* self) {
+void FloorMap_CursorPageDown(void* self) {
     CFloorMapCursor* cur = (CFloorMapCursor*)self;
     CFloorMapFloorEntry* entries = cur->mEntries;
     u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);

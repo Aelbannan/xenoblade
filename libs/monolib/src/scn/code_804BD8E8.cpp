@@ -381,7 +381,7 @@ struct ScnWork {
     Rec12 recs[32];         // 0x498 (ScnResHistoryRecords)
 };
 
-extern "C" void ScnRes_Notify2Word_E458(u32 a1, u32 a2) {
+void ScnRes_Notify2Word_E458(u32 a1, u32 a2) {
     launchRayScan(lbl_eu_8065F32C, a1, a2);
 }
 
@@ -393,7 +393,7 @@ u32 ScnRes_IsStateActive_E4A0() {
     return Coli_IsSlotActive_ADA0(lbl_eu_8065F32C);
 }
 
-extern "C" u32 ScnRes_GetEntryCount_E4AC(void) {
+u32 ScnRes_GetEntryCount_E4AC(void) {
     return lbl_eu_80665988;
 }
 
@@ -439,13 +439,13 @@ s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
     return 0;
 }
 
-extern "C" int ScnRes_ScanFlaggedEntry_EE54(u32 flags);
+int ScnRes_ScanFlaggedEntry_EE54(u32 flags);
 extern "C" int ScnRes_HasFlaggedEntry_E5A0(u32 flags) { return ScnRes_ScanFlaggedEntry_EE54(flags); }
 
-extern "C" int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index);
+int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index);
 extern "C" void ScnRes_EntryFlagThunk_E5A4(void) { ((int (*)())&ScnRes_IsEntryFlagged_EEAC)(); }
 
-extern "C" s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset);
+s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset);
 extern "C" void ScnRes_TableByteThunk_E5A8(void) { ((s32 (*)())&ScnRes_ReadTableByte_EDFC)(); }
 
 int ScnRes_HasHighFlagEntry_E5AC() {
@@ -474,7 +474,7 @@ int ScnRes_IsEntryValued_E604(int index) {
     return entries[index].value != 0;
 }
 
-extern "C" void ScnRes_InstallCrossCb_F3B4(s32 flag);
+void ScnRes_InstallCrossCb_F3B4(s32 flag);
 extern "C" void ScnRes_XCrossCbThunk_E628(void) { ((void (*)())&ScnRes_InstallCrossCb_F3B4)(); }
 
 // Triangle descriptor referenced by the resource-entry header words.
@@ -669,7 +669,7 @@ s32 ScnRes_ProjectTracked(ml::CVec3* out) {
 #pragma push
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'mask', and store the following table record's byte at 'offset' into *dst.
-extern "C" s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
+s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offset) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
     u32 sel = ((ScnTriInfo*)entries[index].field_0x18)->field_0x12;
@@ -684,7 +684,7 @@ extern "C" s32 ScnRes_ReadTableByte_EDFC(u32* dst, u32 mask, u32 index, u32 offs
 #pragma push
 // Scan every active resource entry; report 1 when any entry's info selects a
 // mask bit enabled by 'flags'.
-extern "C" int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
+int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
     s32 count = lbl_eu_80665988;
     if (count != 0) {
         ScnResourceEntry* p = (ScnResourceEntry*)lbl_eu_8065F428;
@@ -704,7 +704,7 @@ extern "C" int ScnRes_ScanFlaggedEntry_EE54(u32 flags) {
 #pragma push
 // Report whether resource entry [index]'s info selects a mask bit enabled by
 // 'flags' (result shifted left by one like retail).
-extern "C" int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
+int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index) {
     ScnResourceEntry* entries = (ScnResourceEntry*)lbl_eu_8065F428;
     u32* table = ((ScnStateObj2*)lbl_eu_8065F32C)->table;
     u32 sel = ((ScnTriInfo*)entries[index].field_0x18)->field_0x12;
@@ -883,7 +883,7 @@ s32 ScnRes_RecordCrossing(s32 index) {
 #pragma push
 // Install the active crossing-record callback (ScnRes_ValidateCrossing when enabled,
 // ScnRes_RecordCrossing otherwise) and its enabled flag.
-extern "C" void ScnRes_InstallCrossCb_F3B4(s32 flag) {
+void ScnRes_InstallCrossCb_F3B4(s32 flag) {
     if (flag != 0) {
         ScnResCrossCallback[0] = (u32)&ScnRes_ValidateCrossing;
         ScnResValidateCrossingEnabled = 1;

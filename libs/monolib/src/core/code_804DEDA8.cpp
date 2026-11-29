@@ -193,7 +193,7 @@ extern void* spEffectNodeWork; // .sbss pointer slot (4 bytes)
 // allocation loop at -O4,p (verified: hexdiff --all byte-identical without it).
 // Forward decl (full definition below, before SchedRes_AllocEntries).
 struct CResEntry;
-extern "C" void SchedRes_ZeroEntry(CResEntry* pEntry);
+void SchedRes_ZeroEntry(CResEntry* pEntry);
 
 // Destructor of the static schedule-resource manager (object at 0x804DF068):
 // release the two heap arrays and the MemManager block, then zero the object.
@@ -222,7 +222,7 @@ struct CResLookup {
 
 // Indexed key accessor: index must be < 0x100 and within the entry count.
 // extern "C" keeps the call-site reloc name matching retail.
-extern "C" DECOMP_DONT_INLINE void* SchedRes_LookupKeyIndexed(CResLookup* self, u32 index) {  // noinline-ok: retail bl 0x804E3AE4 targets this in-TU copy; -ipa off, -inline noauto (loses 3 *_ReleaseHandle), -O4,s (loses AdvanceVec28/B), `static` all tried
+DECOMP_DONT_INLINE void* SchedRes_LookupKeyIndexed(CResLookup* self, u32 index) {  // noinline-ok: retail bl 0x804E3AE4 targets this in-TU copy; -ipa off, -inline noauto (loses 3 *_ReleaseHandle), -O4,s (loses AdvanceVec28/B), `static` all tried
     if (index >= 0x100) {
         return NULL;
     }
@@ -251,7 +251,7 @@ struct CResEntry {
 extern u8 sTexLoadCache[0x60]; // .bss buffer cleared by SchedRes_ClearBuf60
 
 // Zero a 0x60-byte global buffer (tail call to memset).
-extern "C" void SchedRes_ClearBuf60() {
+void SchedRes_ClearBuf60() {
     memset(sTexLoadCache, 0, 0x60);
 }
 
@@ -385,7 +385,7 @@ s32 sSchedResLiveCount[2];  // retail object is 8 bytes; only word 0 is written
 
 // Allocate/initialize the schedule-resource table: round the byte size up
 // to 32, record base/count, then zero-initialize each 0x18-byte entry.
-extern "C" void* SchedRes_AllocEntries(u32 size, u32 count) {
+void* SchedRes_AllocEntries(u32 size, u32 count) {
     u32 off;
     s32 i;
     u32 aligned = ((size + 0x1f) & ~0x1f);
@@ -404,7 +404,7 @@ extern "C" void* SchedRes_AllocEntries(u32 size, u32 count) {
 
 #pragma push
 #pragma auto_inline off  // noinline-ok: local one-shot helpers; -ipa off / -inline noauto both shrink __dt__804DEDCC and break extab-gate
-extern "C" void SchedRes_ZeroEntry(CResEntry* pEntry) {
+void SchedRes_ZeroEntry(CResEntry* pEntry) {
     pEntry->mField00 = 0;
     pEntry->mCount = 0;
     pEntry->mField03 = 0;
@@ -796,14 +796,14 @@ struct EffObject {
 
 // Re-initialize the schedule resource tables: clear both element arrays and
 // reset the pool counters.
-extern "C" void SchedRes_ReinitTables() {
+void SchedRes_ReinitTables() {
     lbl_eu_80665A30 = 0;
     memset(spSchedElemArray, 0, (u32)sSchedElemCount * 0x14);
     memset(spSchedNodeArray, 0, (u32)sSchedElemCount * 0xC);
     sSchedNodeCount = 0;
 }
 
-extern "C" void SchedRes_ClearLiveCount() { lbl_eu_80665A30 = 0; }
+void SchedRes_ClearLiveCount() { lbl_eu_80665A30 = 0; }
 
 // Claim or refresh a schedule-resource element for `key`:
 // - scan the 0x14-byte element array for an entry whose key matches; if none
@@ -928,7 +928,7 @@ extern "C" void* SchedItem_AllocPool(u32 size, s32 count) {
 // mPoolIndex is negative, re-initialize it, stamp its pool index and
 // advance the handle cursor. Returns its index, or -1 when the pool is
 // full / fully scanned / entry resolution fails.
-extern "C" s16 SchedItem_ClaimFree(void* a, void* b, void* c) {
+s16 SchedItem_ClaimFree(void* a, void* b, void* c) {
     CScheduleItem* node = NULL;
     if (sScheduleItemPool.freeCount < sScheduleItemPool.count) {
         s32 last = sScheduleItemPool.lastHandle;
@@ -976,7 +976,7 @@ static void SchedItem_ReleaseIndex(s32 index) {
 }
 
 // Release a schedule item by handle (idempotent for invalid handles).
-extern "C" void SchedItem_ReleaseHandle(s16 handle) {
+void SchedItem_ReleaseHandle(s16 handle) {
     if (handle < 0) {
         return;
     }
@@ -984,7 +984,7 @@ extern "C" void SchedItem_ReleaseHandle(s16 handle) {
 }
 
 // Look up a schedule item by handle; returns NULL for invalid handles.
-extern "C" CScheduleItem* SchedItem_FetchByHandle(s16 handle) {
+CScheduleItem* SchedItem_FetchByHandle(s16 handle) {
     if (handle < 0) {
         return NULL;
     }
@@ -1082,19 +1082,19 @@ static void SchedFx_ReleaseIndex(s32 index) {
 
 // Release an effect object handle: remember it, run the effect-manager
 // release, and drop the active-object count.
-extern "C" void SchedFx_ReleaseHandle(s16 handle) {
+void SchedFx_ReleaseHandle(s16 handle) {
     if (handle < 0) {
         return;
     }
     SchedFx_ReleaseIndex(handle);
 }
 
-extern "C" u32 SchedFx_CountActive() { return sEffectPool.mActiveCount; }
+u32 SchedFx_CountActive() { return sEffectPool.mActiveCount; }
 
-extern "C" u32 SchedFx_CountTotal() { return sEffectPool.mCount; }
+u32 SchedFx_CountTotal() { return sEffectPool.mCount; }
 
 // Look up an effect object by handle; NULL for out-of-range handles.
-extern "C" CEffectObj* SchedFx_FetchByHandle(s16 handle) {
+CEffectObj* SchedFx_FetchByHandle(s16 handle) {
     if (handle < 0) {
         return NULL;
     }
@@ -1115,7 +1115,7 @@ void EffFxInitStructLinks(EffectStruct* self);
 // table: round the byte size up twice (32-byte granularity), record the pool
 // base/count, run the node initializer over each element, then zero the
 // follow-on table (returning its end pointer).
-extern "C" void* SchedNode_AllocPool(u32 size, s32 count) {
+void* SchedNode_AllocPool(u32 size, s32 count) {
     s32 i;
     u32 a = (size + 0x1f) & ~0x1f;
     u32 base = (a + 0x1f) & ~0x1f;
@@ -1190,17 +1190,17 @@ static void SchedNode_ReleaseIndex(s32 index) {
 }
 
 // Release an effect node by handle (idempotent for invalid handles).
-extern "C" void SchedNode_ReleaseHandle(s16 handle) {
+void SchedNode_ReleaseHandle(s16 handle) {
     if (handle < 0) {
         return;
     }
     SchedNode_ReleaseIndex(handle);
 }
 
-extern "C" u32 SchedNode_CountTotal() { return sEffectNodePool.mCount; }
+u32 SchedNode_CountTotal() { return sEffectNodePool.mCount; }
 
 // Look up an effect node by index; NULL for out-of-range indices.
-extern "C" CEffectNode* SchedNode_FetchByIndex(s32 index) {
+CEffectNode* SchedNode_FetchByIndex(s32 index) {
     if (index < 0) {
         return NULL;
     }
@@ -1213,7 +1213,7 @@ extern "C" CEffectNode* SchedNode_FetchByIndex(s32 index) {
 
 // Indexed handle lookup: returns the sbss pointer-slot value advanced by
 // arg*0x34 (retail folds the constant slot address into an sda21 load).
-extern "C" void* SchedNode_FetchSlotPtr(s32 arg) {
+void* SchedNode_FetchSlotPtr(s32 arg) {
     if (arg < 0) {
         return NULL;
     }
@@ -1228,7 +1228,7 @@ extern "C" void* SchedNode_FetchSlotPtr(s32 arg) {
 // terminator that ends the scan). When the run is longer than one item a
 // random item is chosen: *out1 = start + rand, *out2 = run len - rand, and
 // that item's pointer is returned; a single-item run stores start / 1.
-extern "C" u8* SchedEntry_PickRandom(u8* base, u32 stride, s32 start, u8* out1, u8* out2) {
+u8* SchedEntry_PickRandom(u8* base, u32 stride, s32 start, u8* out1, u8* out2) {
     s32 i;
     u16 first = *(u16*)(base + stride * start);
     u8* result = base + stride * start;
@@ -1280,7 +1280,7 @@ struct CEntryVec10 {
 // limit against mField00, applies the per-object channel mask at obj+0x59,
 // quantizes mField00 modulo the chosen element's limit, and advances
 // mField00 by the caller rate. Returns the resolved element pointer.
-extern "C" CEntryElem* SchedEntry_ResolveElem(CScheduleItem* itemArg, CEntryElem* entries,
+CEntryElem* SchedEntry_ResolveElem(CScheduleItem* itemArg, CEntryElem* entries,
                                      s32 index, void* arg4, f32 f1) {
     CSchedule* obj = static_cast<CSchedule*>(arg4);
     CSchedAnimItem* item = (CSchedAnimItem*)itemArg;
@@ -1373,7 +1373,7 @@ extern "C" void CEVec3LerpPS(void* out, const void* a, const void* b, f32 t);
 // 2^52 adjustors reference the retail pool labels, docs/MWCC_CASES.md §7i),
 // and clamps the result to 1.0. A 0x4000 entry
 // (terminator) yields rate 1.0.
-extern "C" f32 SchedAnim_FrameRate(CSchedAnimItem* item, CEntryElem* entries, s32 index) {
+f32 SchedAnim_FrameRate(CSchedAnimItem* item, CEntryElem* entries, s32 index) {
     f32 result = 0.0f;
     u8 a = item->mField06;
     u8 b = item->mField05;
@@ -1649,7 +1649,7 @@ extern "C" void SchedAnim_AdvanceColor8(CSchedAnimItem* item, CEntryElem* entrie
 // header byte, then (when the scale factor preceding the blob exceeds 1.0)
 // fill item+0x1C with a random vector, normalize it and scale everything by
 // that factor; otherwise zero it.
-extern "C" void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref) {
+void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref) {
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
     item->mField05 = 0;
@@ -1853,7 +1853,7 @@ void SchedAnim_EvalSpline(CScheduleItem* unused, AnimVec3* outPos, f32* outVal,
 // blend it with the float preceding the blob (or 1.0 when absent) into
 // item+0x0C, scale the selected element's float by the random factor into
 // item+0x10, then run the usual terminator flag check.
-extern "C" void SchedAnim_InitRand08(CSchedAnimItem* item, u8* base) {
+void SchedAnim_InitRand08(CSchedAnimItem* item, u8* base) {
     f32 one = 0.0f;
     item->mField00 = one;
     item->field_0x04 = 0;
@@ -1909,7 +1909,7 @@ extern "C" void SchedAnim_AdvanceCursor(CSchedAnimItem* item, CEntryElem* entrie
 // factor, reset the run-window bytes and slot handles, then (when an entry
 // blob is present) load the run's slot handles and set the 0x04 flag bits
 // according to whether the run extends to the blob terminator.
-extern "C" void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base) {
+void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base) {
     CScheduleItem* si = (CScheduleItem*)item;
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
@@ -1958,7 +1958,7 @@ extern "C" void SchedAnim_RefreshSlotHandles(CScheduleItem* item, CEntryElem* en
 // present) copy the selected element's vector and set the 0x04 flag bits:
 // scale-deviation bits when the copied vector deviates from (1,1,1,1), plus
 // the usual run-tail terminator check.
-extern "C" void SchedAnim_InitQuad14(CSchedAnimItem* item, u8* base) {
+void SchedAnim_InitQuad14(CSchedAnimItem* item, u8* base) {
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
     item->mField05 = 0;
@@ -2002,7 +2002,7 @@ struct HueSplitOut {
     f32 mMax;   // 0x08
 };
 
-extern "C" void SchedAnim_SplitHue(CScheduleItem* unused, HueSplitOut* out,
+void SchedAnim_SplitHue(CScheduleItem* unused, HueSplitOut* out,
                    const AnimVec3* src, f32 div) {
     // Scaled channels kept in a local array (retail spills them to the stack).
     f32 ch[3];
@@ -2550,7 +2550,7 @@ extern "C" void SchedAnim_NoOp(){}
 // state, copy the selected element's three component references into
 // item+0x0C..0x18, flag bit 0x60 when the referenced components deviate from
 // 1.0, then check the run tail for the blob terminator (0x80 / 0x08 flags).
-extern "C" void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base) {
+void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base) {
     item->mField00 = 0.0f;
     item->field_0x04 = 0;
     item->mField05 = 0;
@@ -2610,7 +2610,7 @@ extern "C" void SchedAnim_RefreshScaleVec(CSchedAnimItem* item, CEntryElem* entr
 // permutations of (v, t, p) = (value, value*(1-s*f), value*(1-s)), each
 // clamped to the upper bound; all three results are finally scaled by `mul`.
 // `self` is unused in retail.
-extern "C" void SchedAnim_HsvToRgb(CScheduleItem* self, AnimVec3* out, const AnimVec3* hsv,
+void SchedAnim_HsvToRgb(CScheduleItem* self, AnimVec3* out, const AnimVec3* hsv,
                    f32 mul) {
     f32 h = hsv->x;
     if (h < 1.0f) {

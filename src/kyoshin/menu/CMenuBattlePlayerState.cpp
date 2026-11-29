@@ -75,9 +75,9 @@ extern const f32 lbl_eu_80666F9C; // 86.0f
 extern const f32 lbl_eu_80666FA0; // -178.0f
 }
 
-extern "C" {
+
 extern nw4r::lyt::ArcResourceAccessor* UIBattleGetWordEC();
-}
+
 
 extern void playUISound(u32);
 
@@ -988,7 +988,7 @@ void BpsStateClearSlot(CMenuBattlePlayerStateSlot* slot){
         }
     }
 }
-extern "C" int BpsStateSingletonToInt() { return (int)spBpsState; }
+int BpsStateSingletonToInt() { return (int)spBpsState; }
 extern "C" void BpsStateFlag7C9Set(CMenuBattlePlayerState* p) {
     p->unk7C9 = 1;
 }
@@ -999,7 +999,7 @@ extern "C" void sinit_8010E9F8() { sBpsPaneColorWhite.a = 0xff; sBpsPaneColorWhi
 // (thunk-recovery pilot: kept hand-written (named) so hexdiff pairs by name;
 // the weak compiler @88@/@92@ twins pair only by offset, which needs exact
 // tiling -- re-delete once this TU tiles exactly; padding keeps line count.)
-extern "C" void* BpsStateDtorThunk58(void* self, int deleteFlag) {
+void* BpsStateDtorThunk58(void* self, int deleteFlag) {
     return __dt__22CMenuBattlePlayerStateFv(
         reinterpret_cast<CMenuBattlePlayerState*>((char*)self - 0x58),
         deleteFlag);
@@ -1011,7 +1011,7 @@ extern "C" void cbRenderBefore__22CMenuBattlePlayerStateFP4CScn(); extern "C" vo
 // This-adjusting deleting-dtor thunk (IScnRender base at +0x5c):
 // retail emits `subi r3, r3, 0x5c; b __dt__22CMenuBattlePlayerStateFv`.
 // Forwarding deleteFlag untouched keeps the tail call (no li/bl). Pad pad pad.
-extern "C" void* BpsStateDtorThunk5C(void* self, int deleteFlag) {
+void* BpsStateDtorThunk5C(void* self, int deleteFlag) {
     return __dt__22CMenuBattlePlayerStateFv(
         reinterpret_cast<CMenuBattlePlayerState*>((char*)self - 0x5c),
         deleteFlag);
@@ -1022,8 +1022,8 @@ extern "C" void __destroy_arr(void* ptr, void* dtor, u32 size, u32 count);
 
 // Battle-menu imports (retail unmangled names; see CUIBattleManager.hpp for
 // UIBattleReleaseAll semantics - pane/material helpers shared by menu TUs).
-extern "C" void* UIBattleGetTableB8();
-extern "C" void UIBattleReleaseAll();
+void* UIBattleGetTableB8();
+void UIBattleReleaseAll();
 extern "C" void BtlDmg_QueueEnqueue(void* obj, u32 a, u32 b, u32 c);
 extern "C" void* __ct__CMenuBattlePlayerState(void* self, CScn* scn);
 
@@ -1095,7 +1095,7 @@ struct MenuBpsModeEntry {
 
 // Default mode: the BpsStateRefreshSlot caller passes no third argument (retail
 // leaves r5 stale from an earlier callee), so the parameter defaults.
-extern "C" void BpsStateSelectSlotAnim(CMenuBattlePlayerState* self,
+void BpsStateSelectSlotAnim(CMenuBattlePlayerState* self,
                               CMenuBattlePlayerStateSlot* slot, s32 mode = 0) {
     MenuBpsModeEntry* table =
         reinterpret_cast<MenuBpsModeEntry*>(UIBattleGetTableB8());
@@ -1165,7 +1165,7 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
 // Battle-party-slot per-frame update: finds the first free arts slot, derives
 // an HP-gauge width ratio from a BDAT lookup, and writes it into the
 // "N_HpGauge_Max" pane size.
-extern "C" void BpsStateUpdateHpGauge(CMenuBattlePlayerState* self,
+void BpsStateUpdateHpGauge(CMenuBattlePlayerState* self,
                               CMenuBattlePlayerStateSlot* slot) {
     // state load first: retail keeps it in r5 (result takes r6).
     MenuBpsActorState* state =

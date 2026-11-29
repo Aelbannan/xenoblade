@@ -44,13 +44,15 @@ extern "C" {
     void   DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int    TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     int    RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8*    CCharVoiceMan_AllocVoiceArena(int size);
     CVS_THREAD* __ct__cf_CVS_THREAD(CVS_THREAD* object);
-    CVoiceHandle* HpVoice_FindBySubState(int a);
+
     void*  findObjectById__Fi(int id);
     void*  MapFx_ResolveOwner(void* src);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+CVoiceHandle* HpVoice_FindBySubState(int a);
 
 // Phantom vtable view over a CVoiceHandle vtable (vtable pointer at +0x00) so
 // the idle-check slot at byte offset 0x2BC (index 175) can be dispatched as a

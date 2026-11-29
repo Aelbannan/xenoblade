@@ -35,8 +35,8 @@ void* CfObjectActor::CObjectParam_getParamPtr() {
 // bodies are CVision logic awaiting that wave's decomp. extern "C" + real
 // arity per CVision.hpp so this TU provides the retail symbols (C++
 // linkage would mangle them __Fv and leave CVision.o's refs dangling).
-extern "C" void Vision_CopyEngageActor(void* obj, void* dst) { (void)obj; (void)dst; }
-extern "C" void Vision_CopyFxActor(void* self, void* dst) { (void)self; (void)dst; }
+void Vision_CopyEngageActor(void* obj, void* dst) { (void)obj; (void)dst; }
+void Vision_CopyFxActor(void* self, void* dst) { (void)self; (void)dst; }
 
 namespace cf {
 

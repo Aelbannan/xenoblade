@@ -298,7 +298,7 @@ void CharEffRemoveByPtr(CCharEffect* self, void* p) {
     }
 }
 
-extern "C" bool CharEffIsSlotOccupied(unsigned int* param1, int param2) {
+bool CharEffIsSlotOccupied(unsigned int* param1, int param2) {
     return param1[param2 + 1] != 0;
 }
 

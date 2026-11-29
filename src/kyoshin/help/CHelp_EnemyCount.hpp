@@ -27,4 +27,4 @@ public:
 } // namespace cf
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" cf::CHelp_EnemyList* getReslistC08();
+cf::CHelp_EnemyList* getReslistC08();

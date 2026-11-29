@@ -60,11 +60,11 @@ static inline f32 cvtToF_A8F0(DblCvtSlots& s) {
 
 
 // Multiple targets map to the same function - single definition
-extern "C" u32 scnImN4GetWord4AC(u8* self) {
+u32 scnImN4GetWord4AC(u8* self) {
     return ((CScnItemModelNw4r*)self)->field_0x31C.field_0x4AC;
 }
 
-extern "C" u32  scnImN4GetEffAct(u8* self) { return ((CScnItemModelNw4r*)self)->field_0x14C0; }
+u32  scnImN4GetEffAct(u8* self) { return ((CScnItemModelNw4r*)self)->field_0x14C0; }
 
 extern "C" void scnImN4SetShadFlg(u8* self) {
     CScnItemModelNw4r* m = (CScnItemModelNw4r*)self;
@@ -82,7 +82,7 @@ extern "C" void scnImN4DynStop(u8* self) { ((void(*)(void*))MdlDyn_AddVecAll)(((
 // bit-15; each table entry's scene-node visibility is set when `param` is
 // non-zero, the gate is armed, and the entry's flags byte has bits 0/3/2 set
 // (0x1/0x8/0x4).
-extern "C" void scnImN4RefreshVis(CScnItemModelNw4r* self, u32 param) {
+void scnImN4RefreshVis(CScnItemModelNw4r* self, u32 param) {
     u32 enabled = 0;
     u32 gate = 0;
     u32 flags = self->field_0x7A4;
@@ -113,7 +113,7 @@ extern "C" void scnImN4RefreshVis(CScnItemModelNw4r* self, u32 param) {
 // (0,1,2,3) when `enable` is clear, or a red-mono mapping (0,0,0,3) when
 // set. The +0x7A4 bit-4 flag mirrors `enable`; the reference chain is
 // notified last (simNotifyVfuncB4).
-extern "C" void  scnImN4SetTevSwap(CScnItemModelNw4r* self, u32 enable) {
+void  scnImN4SetTevSwap(CScnItemModelNw4r* self, u32 enable) {
     if (enable != 0) {
         self->field_0x7A4 |= 0x10;
     } else {
@@ -179,14 +179,14 @@ extern "C" void  scnImN4SetTevSwap(CScnItemModelNw4r* self, u32 enable) {
 // Called through the vtable with r4/r5 live: the retail tail-branch passes
 // them straight to the mouth helpers, so use a one-argument function-pointer
 // view of the canonical C-linkage declarations in CMdlMouth.hpp.
-extern "C" void  scnImN4MouthFnA(u8* self) { ((void(*)(void*))MdlMouthSetMode)(&((CScnItemModelNw4r*)self)->field_0x1700); }
-extern "C" void  scnImN4MouthFnB(u8* self) { ((void(*)(void*))MdlMouthSetValue)(&((CScnItemModelNw4r*)self)->field_0x1700); }
+void  scnImN4MouthFnA(u8* self) { ((void(*)(void*))MdlMouthSetMode)(&((CScnItemModelNw4r*)self)->field_0x1700); }
+void  scnImN4MouthFnB(u8* self) { ((void(*)(void*))MdlMouthSetValue)(&((CScnItemModelNw4r*)self)->field_0x1700); }
 
-extern "C" u32  scnImN4GetMouth08(u8* self) { return (u32)((CScnItemModelNw4r*)self)->field_0x1700.field_0x08; }
+u32  scnImN4GetMouth08(u8* self) { return (u32)((CScnItemModelNw4r*)self)->field_0x1700.field_0x08; }
 
 // scnImN4FwdEyeAnim: forward `param` to the chain-last node's vtable-0x64
 // handler (when linked), then to the +0x1770 eye-anim state machine.
-extern "C" void  scnImN4FwdEyeAnim(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4FwdEyeAnim(CScnItemModelNw4r* self, u32 param) {
     CScnItemModel* node = self->field_0x7C4;
     if (node != 0) {
         node->vfunc64(param);
@@ -224,7 +224,7 @@ struct VTarget {
     virtual ~VTarget() {}
 };
 
-extern "C" void*  scnImN4GetChainV24(u8* self) {
+void*  scnImN4GetChainV24(u8* self) {
     CScnItemModelNw4r* m = (CScnItemModelNw4r*)self;
     void* obj = m->field_0x7C4;
     if (obj != 0) return ((VTarget*)obj)->v24();
@@ -286,7 +286,7 @@ static inline void Func80487EE0Tail(CScnItemModelNw4r* self) {
 // flag is then re-evaluated from the owner's node-list distance checks, and
 // the bit-4/bit-5 camera-hookup latches are advanced (RootNw4r_DetachCamChild /
 // RootNw4r_AttachCamOne gated by the +0x1000 flag).
-extern "C" void scnImN4UpdateVis(CScnItemModelNw4r* self) {
+void scnImN4UpdateVis(CScnItemModelNw4r* self) {
     // Dead initializer: births oldBit's web before the this-copy so MWCC
     // colors it r31 (retail order); the store itself folds away.
     u32 oldBit = 0;
@@ -409,7 +409,7 @@ extern "C" void scnImN4UpdateVis(CScnItemModelNw4r* self) {
 // triple: from the +0x14AC model object's floats when present, else
 // bit-copy the act-data transform's previous position (mPrevPos x/y/z) into
 // the +0x310/+0x314/+0x318 slots.
-extern "C" void  scnImN4SyncScale(CScnItemModelNw4r* self) {
+void  scnImN4SyncScale(CScnItemModelNw4r* self) {
     simRefreshFadeChain(self);
     CScnItemModelNw4r14AC* src = self->field_0x14AC;
     if (src != 0) {
@@ -440,7 +440,7 @@ extern "C" void scnImN4PushXform(CScnItemModelNw4r* self) {
     scn->mScale[2] = self->field_0x30C;
 }
 
-extern "C" u32 scnImN4HasAttach(u8* self) {
+u32 scnImN4HasAttach(u8* self) {
     CScnItemModelNw4r* m = (CScnItemModelNw4r*)self;
     u32 r = 0;
     if (m->field_0x7C8 != 0 || m->field_854 != 0 || (m->field_0x7A8 & 0x800)) {
@@ -460,7 +460,7 @@ extern "C" u32 scnImN4HasAttach(u8* self) {
 // (vtable-0x10), notifying via the vtable-0xA4 virtual when it changes.
 // Finally updates the +0x7A0/+0x17A0 sub-object state gated on the
 // +0x7A4/+0x7A8 flag combos.
-extern "C" void  scnImN4UpdateXform(CScnItemModelNw4r* self) {
+void  scnImN4UpdateXform(CScnItemModelNw4r* self) {
     self->field_0x16C2 = 0;
     if (self->field_0x7A4 & 0x04000000) {
         if (self->field_0x14AC != 0) {
@@ -544,13 +544,13 @@ extern "C" void  scnImN4UpdateXform(CScnItemModelNw4r* self) {
     }
 }
 
-extern "C" void scnImN4NotifyMat(CScnItemModelNw4r* self, u32 param, CScnItemModelNw4r* other);
+void scnImN4NotifyMat(CScnItemModelNw4r* self, u32 param, CScnItemModelNw4r* other);
 
 // scnImN4LinkGrpA: after linking `other` into this model's reference list
 // (simLinkSlot7B4), append other's scene object to the +0x1474 ScnGroup
 // (Insert at mNumScnObj), then forward to scnImN4NotifyMat. The forward call
 // goes through a cast pointer so the empty stub is not auto-inlined away.
-extern "C" u32  scnImN4LinkGrpA(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
+u32  scnImN4LinkGrpA(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
     if (simLinkSlot7B4(self, other)) {
         nw4r::g3d::ScnGroup* group = self->field_0x1474;
         u32 r = group->Insert(group->Size(), other->field_0x147C);
@@ -580,7 +580,7 @@ struct CScnItemModelNw4rAlloc {
 
 #pragma push
 #pragma optimization_level 1
-extern "C" void* scnImN4PoolAlloc(void* self, u32 amount) {
+void* scnImN4PoolAlloc(void* self, u32 amount) {
     CScnItemModelNw4rAlloc* buf = (CScnItemModelNw4rAlloc*)self;
     // The +0x860 counter is read again inside the success path (retail
     // reloads it: the check and the update are separate volatile reads).
@@ -600,7 +600,7 @@ success:
 // carve it out of the +0x860 counter and flag it (0x85C bit 2); otherwise
 // allocate from the owner's heap. The +0x860 reads are volatile (retail
 // reloads the counter for the check and for the carve).
-extern "C" void  scnImN4BuildNodeA(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4BuildNodeA(CScnItemModelNw4r* self, u32 param) {
     simSetFlag20Link(self, param);
     u32 size = nw4r::g3d::ResMdl(self->field_0x146C).GetResNodeNumEntries() * 8;
     CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)self;
@@ -632,7 +632,7 @@ alloc_path:
 // (simLinkModel7C4), append other's scene object to the +0x1478 ScnGroup
 // (Insert at its Size), then forward to scnImN4NotifyMat. Returns the Insert
 // result; 0 when the link was rejected.
-extern "C" u32  scnImN4LinkGrpB(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
+u32  scnImN4LinkGrpB(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
     // Retail shape: body inside the taken branch, zero-return falls through
     // to the epilogue path.
     if (simLinkModel7C4(self, other) != 0) {
@@ -649,7 +649,7 @@ extern "C" u32  scnImN4LinkGrpB(CScnItemModelNw4r* self, CScnItemModelNw4r* othe
 // (simSetFlag100Link setup, 0x85C bit 3 flag). Three-way size/free compare
 // (retail keeps the unreachable exact-fit NULL case); the +0x860 counter is
 // re-read inside the carve (retail reloads it).
-extern "C" void  scnImN4BuildNodeB(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4BuildNodeB(CScnItemModelNw4r* self, u32 param) {
     simSetFlag100Link(self, param);
     u32 size = nw4r::g3d::ResMdl(self->field_0x146C).GetResNodeNumEntries() * 8;
     CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)self;
@@ -682,7 +682,7 @@ alloc_path:
 // +0x7A4 bit-0x80 visibility flag. The scnImN4NotifyMat call goes through a cast
 // pointer (C-linkage forward decl above) so the reloc keeps the unmangled
 // name, matching the other call sites.
-extern "C" void  scnImN4UnlinkChain(CScnItemModelNw4r* self) {
+void  scnImN4UnlinkChain(CScnItemModelNw4r* self) {
     if (self->field_0x7C4 != 0) {
         ((void (*)(CScnItemModelNw4r*, u32, CScnItemModelNw4r*))scnImN4NotifyMat)(
             self, 1, (CScnItemModelNw4r*)self->field_0x7C4);
@@ -704,7 +704,7 @@ extern "C" void  scnImN4UnlinkChain(CScnItemModelNw4r* self) {
 }
 
 // scnImN4Teardown: teardown of a CScnItemModelNw4r (see retail flow).
-extern "C" void  scnImN4Teardown(CScnItemModelNw4r* self) {
+void  scnImN4Teardown(CScnItemModelNw4r* self) {
     scn80496ReleaseChildren((CScn80496B0C*)&self->field_0xC);
     simRemoveFromPool((CScnItemModel*)self);
 
@@ -805,7 +805,7 @@ extern "C" void  scnImN4Teardown(CScnItemModelNw4r* self) {
 // in the +0x7B4 reference list and the +0x7C4 link (skipping `other`), then
 // notify this model and `other` themselves. notifyGroupChain propagates the
 // (param, model) pair to each sub-object.
-extern "C" void scnImN4NotifyMat(CScnItemModelNw4r* self, u32 param, CScnItemModelNw4r* other) {
+void scnImN4NotifyMat(CScnItemModelNw4r* self, u32 param, CScnItemModelNw4r* other) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModelNw4r* m = self->slots7B4[i];
         if (m != 0 && other != m) {
@@ -826,7 +826,7 @@ extern "C" void applyCullByGroup(u8* self);
 extern "C" void scnImN4MatFn(u8* self) { ((void(*)(void*))applyCullByGroup)((u8*)&((CScnItemModelNw4r*)self)->field_0x16C8); }
 
 // scnImN4OnMatArg: like scnImN4OnMatAct, but the chain notify carries an argument.
-extern "C" void  scnImN4OnMatArg(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4OnMatArg(CScnItemModelNw4r* self, u32 param) {
     if (applyAmbientAll(&self->field_0x16C8)) {
         simNotifyVfunc8C(self, param);
     }
@@ -835,7 +835,7 @@ extern "C" void  scnImN4OnMatArg(CScnItemModelNw4r* self, u32 param) {
 // scnImN4CheckMat: when the material sub-object reports activity, OR its
 // status with the chain-wide 2-arg query and return whether either is
 // non-zero (bool-ized via retail's neg/or/srwi setnz).
-extern "C" int  scnImN4CheckMat(CScnItemModelNw4r* self, u32 a, u32 b) {
+int  scnImN4CheckMat(CScnItemModelNw4r* self, u32 a, u32 b) {
     int v = applyAmbientByLight(&self->field_0x16C8, (ml::CVec3*)a, b);
     if (v != 0) {
         v = (v | simProbeModelVec(self, a, b)) != 0;
@@ -850,7 +850,7 @@ extern "C" int  scnImN4CheckMat(CScnItemModelNw4r* self, u32 a, u32 b) {
 // stores (retail keeps lwz r5,0; lwz r0,4; stw; stw; lwz r0,8; stw).
 #pragma push
 #pragma scheduling off
-extern "C" void  scnImN4CopyBlk76C(CScnItemModelNw4r* self, const CScnItemModelNw4rBlock76C* src) {
+void  scnImN4CopyBlk76C(CScnItemModelNw4r* self, const CScnItemModelNw4rBlock76C* src) {
     const u32* words = reinterpret_cast<const u32*>(src);
     u32 w0 = words[0];
     u32 w1 = words[1];
@@ -864,7 +864,7 @@ extern "C" void  scnImN4CopyBlk76C(CScnItemModelNw4r* self, const CScnItemModelN
 // scnImN4OnMatAct: when the material sub-object reports activity
 // (applyAmbientArray), notify the whole model chain (simNotifyReadyTree walks the
 // reference lists calling the vtable-0x98 virtual).
-extern "C" void  scnImN4OnMatAct(CScnItemModelNw4r* self) {
+void  scnImN4OnMatAct(CScnItemModelNw4r* self) {
     if (applyAmbientArray(&self->field_0x16C8)) {
         simNotifyReadyTree(self);
     }
@@ -876,7 +876,7 @@ extern "C" void  scnImN4OnMatAct(CScnItemModelNw4r* self) {
 // sMatColorTable (4 groups of 3), selecting the row by the +0x7A8 mode
 // bits 0x10/0x20/0x40 (falling back to `arg2`). The vtable-0x9C chain
 // notify (simNotifyVfunc9C) is always issued at the end.
-extern "C" void  scnImN4SyncMatCol(CScnItemModelNw4r* self, u32 arg2, u32 arg3) {
+void  scnImN4SyncMatCol(CScnItemModelNw4r* self, u32 arg2, u32 arg3) {
     const float* tbl = sMatColorTable;
     u32 mode = arg2;
     ml::CVec3 vec;
@@ -926,7 +926,7 @@ extern "C" void  scnImN4SyncMatCol(CScnItemModelNw4r* self, u32 arg2, u32 arg3) 
 
 // scnImN4ResetAnims: reset both material/anim helpers to 0, then invoke the
 // no-arg vtable-0x98 notify (CScnItemModel::vfunc98) on the model.
-extern "C" void  scnImN4ResetAnims(CScnItemModelNw4r* self) {
+void  scnImN4ResetAnims(CScnItemModelNw4r* self) {
     simSetFlag1Tree((CScnItemModel*)self, 0);
     simSetFlag1MTree(self, 0);
     ((CScnItemModel*)self)->vfunc98();
@@ -968,13 +968,13 @@ extern "C" void scnImN4AddFrameId(CScnItemModelNw4r* self, u32 value) {
     } while (swapped);
 }
 
-extern "C" void  scnImN4LookBind(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4LookBind(CScnItemModelNw4r* self, u32 param) {
     s32 v = self->field_0x17C8;
     if (v == 0) return;
     setMdlLookTarget((CMdlLook*)v, (const ml::CVec3*)param);
 }
 
-extern "C" void  scnImN4LookRel(CScnItemModelNw4r* self) {
+void  scnImN4LookRel(CScnItemModelNw4r* self) {
     s32 v = self->field_0x17C8;
     if (v == 0) return;
     setMdlLookAngles(v);
@@ -1037,7 +1037,7 @@ extern "C" CScnItemModelNw4r* __dt__17CScnItemModelNw4rFv(CScnItemModelNw4r* sel
 // value (retail keeps the u16 slot at out+6), then advance the +0x16C4 u16
 // frame counter; while it stays under the +0x17D0 table count, write the
 // table entry (+0x17CC, u32) into the caller's u16 slot at +6.
-extern "C" void  scnImN4FeedLook(CScnItemModelNw4r* self, u32 param2, u32 param3,
+void  scnImN4FeedLook(CScnItemModelNw4r* self, u32 param2, u32 param3,
                    CScnItemModelNw4rFrameOut* out) {
     if (self->field_0x17C8 != 0) {
         syncMdlLookSlots((CMdlLook*)self->field_0x17C8, (u8*)self, out->field_6, param2);
@@ -1067,7 +1067,7 @@ extern "C" void  scnImN4FeedLook(CScnItemModelNw4r* self, u32 param2, u32 param3
 // +0x149C) after each store. Then PSMTXCopy each pair. Finally refresh the
 // dynamics sub-object (+0x17A0) and propagate. The doubled null checks and
 // re-loaded temporaries mirror retail's inlined nw4r assertion macros.
-extern "C" void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mtxs) {
+void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mtxs) {
     if (self->field_0x7C4 != NULL) {
         if (self->field_0x149E == 0) {
             CScnItemModelNw4r* link = (CScnItemModelNw4r*)self->field_0x7C4;
@@ -1187,7 +1187,7 @@ extern "C" void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mt
 // through the owner's virtual light (scnVlUpdate), propagated
 // (simPropagateEnvLgt) and refreshed (ScnEnvLgt_ApplyFalloff) when the visibility flags
 // allow.
-extern "C" void  scnImN4UpdateBounds(CScnItemModelNw4r* self, int param) {
+void  scnImN4UpdateBounds(CScnItemModelNw4r* self, int param) {
     if (param != 4) {
         return;
     }
@@ -1291,7 +1291,7 @@ extern "C" void  scnImN4UpdateBounds(CScnItemModelNw4r* self, int param) {
 // link id is set) refresh the transform and push it into the scene object.
 // Otherwise fall back to the UV/mouth anim helpers (UVAnm_PushPairSRT /
 // MdlMouthPollAnim) gated on the vtable-0x74 handled query.
-extern "C" void  scnImN4PoseHook(CScnItemModelNw4r* self, nw4r::g3d::ChrAnmResult* out,
+void  scnImN4PoseHook(CScnItemModelNw4r* self, nw4r::g3d::ChrAnmResult* out,
                    u32 unused, CScnItemModelNw4rFrameOut* frame) {
     if (self->field_0x14A0 == frame->field_6) {
         if (((CScnItemModelNw4rAnimC*)self->field_0xC)->field_0x0 != 0) {
@@ -1350,7 +1350,7 @@ struct CScnItemModelNw4rNotifyV0C {
 // bit-11 latch is armed and the +0x16C2 s16 counter is still zero - bump the
 // counter and fire the r5 callback object's vtable-0xC notify (kind 6)
 // between GX color-update disable/enable.
-extern "C" void  scnImN4LgtRefresh(CScnItemModelNw4r* self, s32 mode, void* obj,
+void  scnImN4LgtRefresh(CScnItemModelNw4r* self, s32 mode, void* obj,
                    u32 arg6, u32 arg7) {
     if (mode != 1) {
         return;
@@ -1375,7 +1375,7 @@ extern "C" void  scnImN4LgtRefresh(CScnItemModelNw4r* self, s32 mode, void* obj,
 // scnImN4LgtModeSw: light-env mode switch - on mode 1, init the env light from
 // the +0x31C sub-object when the +0x7A4 bit-0 flag is set, else clear it;
 // then reset the +0x7A4 0x80/0x200 bits (mask ~0x280).
-extern "C" void  scnImN4LgtModeSw(CScnItemModelNw4r* self, s32 mode) {
+void  scnImN4LgtModeSw(CScnItemModelNw4r* self, s32 mode) {
     if (mode == 1) {
         if (self->field_0x7A4 & 1) {
             scnLgtDeactLightMan(self->field_04->field_7C, &self->field_0x31C);
@@ -1533,7 +1533,7 @@ struct CScnItemModelNw4rActView {
 // at `priority`. When `mtx` is present, its matrix is copied into the
 // linked model's act-data transform (mMtx1) and the transform's FLAG_0 is
 // raised; otherwise the transform is cleared. Returns the PushBack result.
-extern "C" bool  scnImN4LinkList2(CScnItemModelNw4r* self, CScnItemModelNw4r* other,
+bool  scnImN4LinkList2(CScnItemModelNw4r* self, CScnItemModelNw4r* other,
                    u32 priority, const ml::CMat34* mtx) {
     if (self->field_04->field_0x3E4 != 0) {
         return false;
@@ -1576,7 +1576,7 @@ extern "C" bool  scnImN4LinkList2(CScnItemModelNw4r* self, CScnItemModelNw4r* ot
 // 0 when the owner's +0x3E4 busy flag is set or the node is absent. The
 // second null test is retail's redundant validity assert reusing the first
 // compare's CR flags.
-extern "C" u32  scnImN4FwdByName(CScnItemModelNw4r* self, u32 param,
+u32  scnImN4FwdByName(CScnItemModelNw4r* self, u32 param,
                    const char* name, u32 arg6) {
     if (self->field_04->field_0x3E4 != 0) {
         return 0;
@@ -1599,7 +1599,7 @@ extern "C" u32  scnImN4FwdByName(CScnItemModelNw4r* self, u32 param,
 // succeeds, clear the matching +0x834/+0x844 slot pair and other's
 // +0x854/+0x14A8 link fields. The raw removal result is returned (retail
 // never reloads r3 after the virtual call).
-extern "C" bool  scnImN4UnlinkOth(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
+bool  scnImN4UnlinkOth(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
     if (self->field_04->field_0x3E4 != 0) {
         return false;
     }
@@ -1696,7 +1696,7 @@ static inline ResUserDataItem* ResUserDataItemAt(const void* ud,
 // the global spScnImN4UserDataItemName target raises the entry's +2 flag bit 1; when its
 // data slot (item+dataOffset) holds a non-zero first word, the +0x7A4 bit-2
 // flag is raised on the model.
-extern "C" void scnImN4ScanUserData(CScnItemModelNw4r* self) {
+void scnImN4ScanUserData(CScnItemModelNw4r* self) {
     for (CScnItemModel824Entry* entry =
              (CScnItemModel824Entry*)self->member824.field_0;
          entry != (CScnItemModel824Entry*)((u8*)self->member824.field_0 +
@@ -1785,7 +1785,7 @@ extern "C" void scnImN4ScanUserData(CScnItemModelNw4r* self) {
 // param; the +0x7A4 0xC00 bits are raised and bit 0x10000 cleared before the
 // notify. The model's material chain is refreshed with param at the end
 // (simSetAndPropRate).
-extern "C" void  scnImN4UpdateMatFade(CScnItemModelNw4r* self, f32 param) {
+void  scnImN4UpdateMatFade(CScnItemModelNw4r* self, f32 param) {
     if (self->field_0x858 == param) {
         return;
     }
@@ -1937,7 +1937,7 @@ struct CScnItemModelNw4rMaruPtrView {
     void* maruPtr;  // 0x7EC
 };
 
-extern "C" void  scnImN4SetMaruPtr(u8* self, u32 mode) {
+void  scnImN4SetMaruPtr(u8* self, u32 mode) {
     CScnItemModelNw4r* m = (CScnItemModelNw4r*)self;
     if ((s32)mode == 1) {
         m->field_0x7EC = m->field_0x1650;
@@ -1957,7 +1957,7 @@ extern "C" void  scnImN4SetMaruPtr(u8* self, u32 mode) {
 // rotate the world matrix around the up axis toward the offset direction
 // (quaternion path via PSMTXQuat, identity fallback), and write the
 // concatenated matrix back keeping the original translation column.
-extern "C" void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase) {
+void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase) {
     if (!(self->field_0x7A4 & 0x10000000)) {
         return;
     }
@@ -2183,7 +2183,7 @@ static inline StrPtr8048B3F0 NodeStrOf(nw4r::g3d::ResNodeData* data) {
 // node (by id) has the string at node+8 matching `name`; return the entry's
 // hidden flag (flags bit 3). Reports "handled" (1) when the reference chain
 // answers the query first or no entry matches.
-extern "C" int  scnImN4GetHidByNm(CScnItemModelNw4r* self, const char* name) {
+int  scnImN4GetHidByNm(CScnItemModelNw4r* self, const char* name) {
     if (simProbeVfunc2C(self) != 0) {
         return 1;
     }
@@ -2221,7 +2221,7 @@ static inline void Panic8048B3F0() {
 // whose resolved node name matches `name`. Always returns 1. The redundant
 // null assert after the null-continue is retail's dead second check reusing
 // the first compare's CR flags (see scnImN4MtxByName).
-extern "C" int  scnImN4FindNodeByName(CScnItemModelNw4r* self, const char* name) {
+int  scnImN4FindNodeByName(CScnItemModelNw4r* self, const char* name) {
     // End recomputed each iteration (retail reloads both fields).
     for (CScnItemModel824Entry* entry =
              (CScnItemModel824Entry*)self->member824.field_0;
@@ -2243,12 +2243,12 @@ extern "C" int  scnImN4FindNodeByName(CScnItemModelNw4r* self, const char* name)
     return 1;
 }
 
-extern "C" u32  scnImN4GetTblCnt(u8* self) { return ((CScnItemModelNw4r*)self)->member824.field_4; }
+u32  scnImN4GetTblCnt(u8* self) { return ((CScnItemModelNw4r*)self)->member824.field_4; }
 
 // scnImN4GetNodeName: resolve the node named by the +0x824 entry table and
 // return its name string (node data + self-relative +8 offset), or 0 when
 // the node or its name offset is absent. A missing node panics first.
-extern "C" const char*  scnImN4GetNodeName(CScnItemModelNw4r* self, u32 index) {
+const char*  scnImN4GetNodeName(CScnItemModelNw4r* self, u32 index) {
     CScnItemModel824Entry* entries = (CScnItemModel824Entry*)self->member824.field_0;
     CScnItemModel824Entry* sel = entries + index;
     nw4r::g3d::ResMdl mdl(self->field_0x146C);
@@ -2269,7 +2269,7 @@ extern "C" const char*  scnImN4GetNodeName(CScnItemModelNw4r* self, u32 index) {
 // `index`. Propagates (index, value) to the chain first (simNotifyVfunc30);
 // when the new value differs from the current flag (xor test), rewrite the
 // flag and notify via the vtable-0xA4 virtual.
-extern "C" void  scnImN4SetNodeVis(CScnItemModelNw4r* self, u32 index, u32 value) {
+void  scnImN4SetNodeVis(CScnItemModelNw4r* self, u32 index, u32 value) {
     simNotifyVfunc30((CScnItemModel*)self, index, value);
     CScnItemModel824Entry* entries =
         (CScnItemModel824Entry*)self->member824.field_0;
@@ -2294,7 +2294,7 @@ extern "C" void  scnImN4SetNodeVis(CScnItemModelNw4r* self, u32 index, u32 value
 // the query (simProbeVfunc34), report "busy" (1). Otherwise resolve the node
 // named by the +0x824 entry table and return its hidden flag (entry flags
 // bit 3); 0 when the node is absent.
-extern "C" u32  scnImN4GetHidByIx(CScnItemModelNw4r* self, u32 index) {
+u32  scnImN4GetHidByIx(CScnItemModelNw4r* self, u32 index) {
     if (simProbeVfunc34(self, index) != 0) {
         return 1;
     }
@@ -2314,7 +2314,7 @@ extern "C" u32  scnImN4GetHidByIx(CScnItemModelNw4r* self, u32 index) {
 // TexMan_FindNode_0AF4 (the model resource's ResMdl handle). Null name or absent
 // node -> 0; the second null check is retail's redundant assert reusing
 // the first compare's CR flags.
-extern "C" nw4r::math::MTX34*  scnImN4MtxByName(CScnItemModelNw4r* self, const char* name) {
+nw4r::math::MTX34*  scnImN4MtxByName(CScnItemModelNw4r* self, const char* name) {
     if (name == 0) {
         return 0;
     }
@@ -2335,7 +2335,7 @@ extern "C" nw4r::math::MTX34*  scnImN4MtxByName(CScnItemModelNw4r* self, const c
 // per-node world-matrix array (indexed by the node's mtxID, 0x30 bytes
 // each). Absent node -> 0; the second null check is retail's redundant
 // assert reusing the first compare's CR flags.
-extern "C" nw4r::math::MTX34*  scnImN4MtxByIdx(CScnItemModelNw4r* self, u32 index) {
+nw4r::math::MTX34*  scnImN4MtxByIdx(CScnItemModelNw4r* self, u32 index) {
     nw4r::g3d::ResNode node =
         nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(index);
     if (node.ptr() == 0) {
@@ -2362,7 +2362,7 @@ extern char lbl_eu_8056E140[];
 // by averaging the two copied vec3s, adds the transform's mPrevPos, scans 8
 // mixed-component candidates tracking the max squared distance, and stores
 // the distance/sqrt pair to +0x2E8 / +0x7AC.
-extern "C" void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
+void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
     if (self->member824.field_4 == 0) {
         return;
     }
@@ -2438,7 +2438,7 @@ extern "C" void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
 // scnImN4NodeIdByNm: resolve a named node in the model resource and return its
 // id. Absent node -> -1; then a redundant validity assert (retail keeps the
 // second check, reusing the first compare's CR flags) before GetID.
-extern "C" int  scnImN4NodeIdByNm(const CScnItemModelNw4r* self, const char* name) {
+int  scnImN4NodeIdByNm(const CScnItemModelNw4r* self, const char* name) {
     nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(name);
     if (node.ptr() == 0) {
         return -1;
@@ -2458,7 +2458,7 @@ extern "C" void scnImN4AnimFn(u8* self) { ((void(*)(void*))scn80496FindChrAnm)((
 // latch (bit 26 when any action is set, else clears bit 5) and pokes the
 // camera/effect helpers RootNw4r_DetachCamChild / RootNw4r_AttachCamOne guarded by the
 // bit-5/bit-19 state.
-extern "C" void  scnImN4SyncVisFlg(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4SyncVisFlg(CScnItemModelNw4r* self, u32 param) {
     u32 bit21 = (self->field_0x7A4 >> 21) & 1;
     if (param == bit21) {
         return;
@@ -2502,7 +2502,7 @@ extern "C" void  scnImN4SyncVisFlg(CScnItemModelNw4r* self, u32 param) {
 
 // scnImN4SyncCamFlg: like scnImN4SyncVisFlg, but syncs the +0x7A8 bit-8 flag to
 // `param` (simSetFlag7A8_100) before the same combination/latch logic.
-extern "C" void  scnImN4SyncCamFlg(CScnItemModelNw4r* self, u32 param) {
+void  scnImN4SyncCamFlg(CScnItemModelNw4r* self, u32 param) {
     u32 bit8 = (self->field_0x7A8 >> 8) & 1;
     if (param == bit8) {
         return;
@@ -2565,7 +2565,7 @@ static inline CScnItemModelNw4rName resolveNodeName(
 // entry's node (the redundant null assert after the null-continue is retail's
 // dead second check reusing the first compare's CR flags); on a name match,
 // syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
-extern "C" void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
+void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
     simNotifyVfunc28((CScnItemModel*)self, (u32)name, flag);
     CScnItemModel824Entry* entry =
         (CScnItemModel824Entry*)self->member824.field_0;
@@ -2596,13 +2596,13 @@ extern "C" void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u3
     }
 }
 
-extern "C" void  scnImN4SetBit27(CScnItemModelNw4r* self, u32 enable) {
+void  scnImN4SetBit27(CScnItemModelNw4r* self, u32 enable) {
     u32 v = (self->field_0x7A4 >> 27) & 1;
     if (enable == v) return;
     simSetFlag8000000(self, enable);
 }
 
-extern "C" void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
+void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
     void* buffer = *(void**)((char*)self + 8);
     CScnItemModelNw4rAlloc* alloc = (CScnItemModelNw4rAlloc*)buffer;
     if (size >= 0xC00 - alloc->used) return 0;
@@ -2612,7 +2612,7 @@ extern "C" void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
     return result;
 }
 
-extern "C" void scnImN4AllocFree(void) {}
+void scnImN4AllocFree(void) {}
 
 // ===========================================================================
 // __ct__CScnItemModelNw4r: CScnItemModelNw4r constructor (0x8048A0DC).
@@ -3143,31 +3143,31 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
     return self;
 }
 
-extern "C" void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mtxs);
-extern "C" void  scnImN4CbWorldMtx(u8* self) { ((void(*)(void*))scnImN4SyncShadow)((char*)self - 0x1464); }
+void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mtxs);
+void  scnImN4CbWorldMtx(u8* self) { ((void(*)(void*))scnImN4SyncShadow)((char*)self - 0x1464); }
 
-extern "C" void  scnImN4CbFeedLook(u8* self) { ((void(*)(void*))scnImN4FeedLook)((char*)self - 0x1464); }
+void  scnImN4CbFeedLook(u8* self) { ((void(*)(void*))scnImN4FeedLook)((char*)self - 0x1464); }
 
-extern "C" void  scnImN4CbPose(u8* self){ ((void(*)(void*))scnImN4PoseHook)((char*)self - 0x1464); }
+void  scnImN4CbPose(u8* self){ ((void(*)(void*))scnImN4PoseHook)((char*)self - 0x1464); }
 
-extern "C" void  scnImN4CbDtorA(u8* self) {
+void  scnImN4CbDtorA(u8* self) {
     // this-adjusting thunk: the CScnItemModelNw4r subobject sits at +0x1464;
     // direct tail call to its destructor (retail sets no deleting flag).
     ((void(*)(void*))__dt__17CScnItemModelNw4rFv)((char*)self - 0x1464);
 }
 
-extern "C" void  scnImN4CbLgtMode(u8* self) { ((void(*)(void*))scnImN4LgtModeSw)((char*)self - 0x1468); }
+void  scnImN4CbLgtMode(u8* self) { ((void(*)(void*))scnImN4LgtModeSw)((char*)self - 0x1468); }
 
-extern "C" void  scnImN4CbLgtHook(u8* self) { ((void(*)(void*))scnImN4LgtRefresh)((char*)self - 0x1468); }
+void  scnImN4CbLgtHook(u8* self) { ((void(*)(void*))scnImN4LgtRefresh)((char*)self - 0x1468); }
 
-extern "C" void  scnImN4CbXform(u8* self) { ((void(*)(void*))scnImN4UpdateBounds)((char*)self - 0x1468); }
+void  scnImN4CbXform(u8* self) { ((void(*)(void*))scnImN4UpdateBounds)((char*)self - 0x1468); }
 
-extern "C" void  scnImN4CbDtorB(u8* self) { ((void(*)(void*))__dt__17CScnItemModelNw4rFv)((char*)self - 0x1468); }
+void  scnImN4CbDtorB(u8* self) { ((void(*)(void*))__dt__17CScnItemModelNw4rFv)((char*)self - 0x1468); }
 
 // scnImN4BindParent: adopt `other`'s model resource as this model's parent
 // (GetParent on other's ResMdl, then Bind it into this model's ResMdl).
 // Bind failure sets the +0x7A4 0x800000 flag; success clears it.
-extern "C" void  scnImN4BindParent(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
+void  scnImN4BindParent(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
     bool failed = nw4r::g3d::ResMdl(self->field_0x146C)
                       .Bind(nw4r::g3d::ResMdl(other->field_0x146C).GetParent()) ==
                   0;
@@ -3261,7 +3261,7 @@ extern "C" void scnImN4StampShadNd(CScnItemModelNw4r* self, const char* name,
 }
 // scnImN4RebindRes: release this model's nw4r resource, re-fetch the parent
 // file, and re-bind it. Bind failure sets the +0x7A4 0x800000 flag.
-extern "C" void  scnImN4RebindRes(CScnItemModelNw4r* self) {
+void  scnImN4RebindRes(CScnItemModelNw4r* self) {
     nw4r::g3d::ResMdl mdl(self->field_0x146C);
     mdl.Release();
     nw4r::g3d::ResFile parent = nw4r::g3d::ResMdl(self->field_0x146C).GetParent();
@@ -3275,7 +3275,7 @@ extern "C" void  scnImN4RebindRes(CScnItemModelNw4r* self) {
 // scnImN4GetResName: return the model resource's name string (ResMdlData plus
 // its self-relative +0x48 name offset), or 0 when the resource data or its
 // name offset is null.
-extern "C" const char*  scnImN4GetResName(CScnItemModelNw4r* self) {
+const char*  scnImN4GetResName(CScnItemModelNw4r* self) {
     nw4r::g3d::ResMdlData* data = self->field_0x146C;
     if (data == 0) {
         nw4r::db::Panic(lbl_eu_8056E130, 0x78, lbl_eu_8056E110,

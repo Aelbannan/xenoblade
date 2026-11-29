@@ -212,8 +212,8 @@ extern u32 gmPauseFlags;
 // __F<argtypes> suffix to the call reloc names.
 extern "C" {
 // cursor visibility setter (CCur)
-extern "C" u32 PTNotice_IsActive_3C10();                       // party-change notice screen active?
-u32 menuPTStateIsActive();                       // party-state screen active?
+
+
 // cursor per-frame update (CCur)
 // cursor draw
 extern "C" int KyoshinHeap_GetField44(void);        // common-archive handle
@@ -245,7 +245,7 @@ void* getCfPadData__Q22cf13CfGameManagerFv();
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
 
 // C-ABI UI / misc imports used by Term, closeQuestWindow, handleQuestInput.
-u32 GetItemMulti_IsActiveFlag();
+
 void CUICfManager_setTimeout30();
 void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 
@@ -255,7 +255,7 @@ void Col6_ReserveBoxSlot_D3A0();
 int UIWin_CreateCol6Check();
 void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);
 u32 CtrlObjectParam_GetCurrentRowKey(void*);
-char* CItemBlock_getPtr20E8();
+
 void CItemBlock_setCount(s32 value);
 
 // CUICfManager font helpers (onQuestFileEvent binds the font and rebuilds the
@@ -267,14 +267,20 @@ void CItemBlock_setCount(s32 value);
 // Quest-content helpers (refreshQuestContent). The *_E4/58/2C functions return raw
 // u32 values that the caller masks explicitly with & 0xFFFF (retail keeps the
 // unmasked value in a callee-saved register between the call and the mask).
-u32 CtrlObjectParam_GetWorkField50();
-void CtrlObjectParam_SetWorkField50(u16);
+
+
 void UIWin_CreateMenuUpdate(u32, u32, u32, u32);
 
 
 // Copy 2 floats from src to self+0x4C (refreshQuestContent cursor-pane placement).
 void writePanePos(u8* self, const float* src);
 }
+u32 PTNotice_IsActive_3C10();                       // party-change notice screen active?
+u32 CtrlObjectParam_GetWorkField50();
+void CtrlObjectParam_SetWorkField50(u16);
+u32 GetItemMulti_IsActiveFlag();
+u32 menuPTStateIsActive();                       // party-state screen active?
+char* CItemBlock_getPtr20E8();
 
 // Same-TU quest-window free functions. The retail names are unmangled, so the
 // calls from updateWindow keep C linkage (the definitions below inherit it).

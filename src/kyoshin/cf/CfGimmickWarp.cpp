@@ -90,10 +90,10 @@ void CfGimmick_PostGimmickName(u16);
 int CfGimmick_CheckStateFlag2CC8(int);
 int CfGimmick_CheckTriggerGated(int, WarpVec3*, WarpVec3*, WarpVec3*, WarpObject*);
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
-void CfGimmick_SetGlobalFlagC0002();
-void CfGimmick_SetGlobalFlagD0000();
-void CfGimmick_SetGlobalFlag40000();
-void CfGimmick_ApplyPartyMoveSpeed(f32);
+
+
+
+
 void CfGimmick_ApplyPartyMoveSpeedGated(u32 flags);
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
 void cfCam_syncFollowD();
@@ -111,6 +111,10 @@ void movePcResetAndSetPos(u8*, const WarpVec3*);
 // with it (only use casts to CObjectState* anyway).
 void __dt__Q22cf9CfGimmickFv(WarpData*, int);
 }
+void CfGimmick_SetGlobalFlagC0002();
+void CfGimmick_SetGlobalFlagD0000();
+void CfGimmick_SetGlobalFlag40000();
+void CfGimmick_ApplyPartyMoveSpeed(f32);
 
 static inline cf::CfObject* playerFromRaw(void* raw) {
     if (raw == 0) return 0;
@@ -212,7 +216,7 @@ extern "C" void* __dt__Q22cf13CfGimmickWarpFv(WarpData* self, int deleteFlag) {
     return self;
 }
 
-extern "C" void CfGimmickWarp_UpdateState(WarpData* self) {
+void CfGimmickWarp_UpdateState(WarpData* self) {
     (self->*lbl_eu_80535938[self->state])();
     if ((self->flags & 0x10) != 0) {
         if ((self->configFlags & 1) != 0) {
@@ -230,7 +234,7 @@ extern "C" void CfGimmickWarp_UpdateState(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_ClearState(WarpData* self) {
+void CfGimmickWarp_ClearState(WarpData* self) {
     u32 flags = self->flags;
     self->object104 = 0;
     self->object100 = 0;
@@ -238,12 +242,12 @@ extern "C" void CfGimmickWarp_ClearState(WarpData* self) {
     self->flags = flags & ~1u;
 }
 
-extern "C" void CfGimmickWarp_RefreshMatrices(WarpData* self) {
+void CfGimmickWarp_RefreshMatrices(WarpData* self) {
     CfGimmick_BuildColliderMtx(&self->scale, &self->position, &self->rotation);
     CfGimmick_BuildColliderMtx(&self->destination3, &self->destination, &self->destination2);
 }
 
-extern "C" void CfGimmickWarp_TryFire(WarpData* self) {
+void CfGimmickWarp_TryFire(WarpData* self) {
     if ((gGimmickPartyFlags & 2) == 0) {
         return;
     }
@@ -291,7 +295,7 @@ extern "C" void CfGimmickWarp_TryFire(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_CheckTrigger(WarpData* self) {
+void CfGimmickWarp_CheckTrigger(WarpData* self) {
     self->flags |= 0x10;
     if ((self->flags & 0x40) != 0 &&
         CfGimmick_CheckTriggerGated(self->configFlags, &self->scale, &self->position,
@@ -457,7 +461,7 @@ extern "C" void CfGimmickWarp_CheckTrigger(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_ArmWarp(WarpData* self) {
+void CfGimmickWarp_ArmWarp(WarpData* self) {
     bool valid;
     cf::CBattleManager* battleManager = cf::CBattleManager::getInstance();
     u8 phase = battleManager->mChain.mHead.field_2;
@@ -565,7 +569,7 @@ extern "C" void CfGimmickWarp_ArmWarp(WarpData* self) {
     CfGimmick_ApplyPartyMoveSpeed(10.0f);
 }
 
-extern "C" void CfGimmickWarp_CheckLaunch(WarpData* self) {
+void CfGimmickWarp_CheckLaunch(WarpData* self) {
     int ready = 0;
     if (self->phase != 0) {
         if (jumptable_eu_80535830[self->dispatchIndex](&self->destination3,
@@ -597,7 +601,7 @@ extern "C" void CfGimmickWarp_CheckLaunch(WarpData* self) {
     self->flags = flags & ~1u;
 }
 
-extern "C" void CfGimmickWarp_GatherParty(WarpData* self) {
+void CfGimmickWarp_GatherParty(WarpData* self) {
     bool allReady = true;
     for (int i = 0; i < 3; ++i) {
         cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
@@ -679,7 +683,7 @@ extern "C" void CfGimmickWarp_GatherParty(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_EnterState6(WarpData* self) {
+void CfGimmickWarp_EnterState6(WarpData* self) {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
     if ((self->flags & 1) == 0) {
@@ -687,7 +691,7 @@ extern "C" void CfGimmickWarp_EnterState6(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_DoWarp(WarpData* self) {
+void CfGimmickWarp_DoWarp(WarpData* self) {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
     if ((self->flags & 2) != 0) {
@@ -765,7 +769,7 @@ extern "C" void CfGimmickWarp_DoWarp(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_FinishWarp(WarpData* self) {
+void CfGimmickWarp_FinishWarp(WarpData* self) {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
 
@@ -855,7 +859,7 @@ extern "C" void CfGimmickWarp_FinishWarp(WarpData* self) {
     self->flags &= 0x1Fu;
 }
 
-extern "C" void CfGimmickWarp_CheckReady(WarpData* self) {
+void CfGimmickWarp_CheckReady(WarpData* self) {
     int ready = 0;
     if (self->phase != 0) {
         if ((self->configFlags & 1) != 0) {
@@ -877,7 +881,7 @@ extern "C" void CfGimmickWarp_CheckReady(WarpData* self) {
     }
 }
 
-extern "C" void CfGimmickWarp_CheckReadyBoth(WarpData* self) {
+void CfGimmickWarp_CheckReadyBoth(WarpData* self) {
     int firstReady = 0;
     int secondReady = 0;
     if ((self->configFlags & 1) != 0) {

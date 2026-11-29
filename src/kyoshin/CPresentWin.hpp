@@ -50,8 +50,12 @@ void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
 extern "C" {
 void waitForDrawDone__9CDeviceVIFv();
 void writePanePos(nw4r::lyt::Pane*, float*);
+
+
+
+
+}
 void repaintPresentItemA(CPresentWin* self);
 void repaintPresentItemB(CPresentWin* self);
 void stepPresentCounterBack(CPresentWin* self);
 u8 lookupPresentRank(CPresentWin* self, u32 r4);
-}

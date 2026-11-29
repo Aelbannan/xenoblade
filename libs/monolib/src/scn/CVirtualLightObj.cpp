@@ -119,7 +119,7 @@ extern "C" void blendSlotAmbient(CLightEnv* self, const f32 color[3]) {
 // into the LightSetting's LightObj array: each LightObj is cleared and bound
 // to the slot's CLight, and the slot's ambient light is selected.
 // ---------------------------------------------------------------------------
-extern "C" void initLightEnv(CLightEnv* self) {
+void initLightEnv(CLightEnv* self) {
     self->mField1180 = 0;
     for (int i = 0; i < 4; i++) {
         self->mSlotColors[i].x = 0.0f;
@@ -160,7 +160,7 @@ extern "C" void initLightEnv(CLightEnv* self) {
 // every CLight referenced by the slot's bank, reset the slot state, and (for
 // the first slot) release the shared "current" index.
 // ---------------------------------------------------------------------------
-extern "C" void selectLightSlot(CLightEnv* self, u32 idx) {
+void selectLightSlot(CLightEnv* self, u32 idx) {
     self->mField1180 = 0;
     self->mSlotColors[idx].x = lbl_eu_8066AAA8;
     self->mSlotColors[idx].y = lbl_eu_8066AAA8;
@@ -185,7 +185,7 @@ extern "C" void resetLightSlotIndex(CLightEnv* self) { self->mField117C = -1; }
 // then (for slot 0 with no armed light) records the light index in
 // mField1170 and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-extern "C" void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
+void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
     u32 n = self->mSlotFields[self->mField117C];
     CLight* light = self->mSlotPtrs[self->mField117C] + n;
     LightCtlSetAttnMode(reinterpret_cast<u8*>(light), 1);
@@ -204,7 +204,7 @@ extern "C" void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
 // color, sets distance attenuation with the given brightness, applies the
 // slot enable byte and bumps the slot's field counter.
 // ---------------------------------------------------------------------------
-extern "C" void bindAttenuatedLight(CLightEnv* self, u32 a, u32 b, f32 f) {
+void bindAttenuatedLight(CLightEnv* self, u32 a, u32 b, f32 f) {
     u32 n = self->mSlotFields[self->mField117C];
     CLight* light = self->mSlotPtrs[self->mField117C] + n;
     LightCtlSetAttnMode(reinterpret_cast<u8*>(light), 3);
@@ -273,7 +273,7 @@ extern "C" void uploadLightEnv(CLightEnv* self, int idx) {
 // from the environment's slot light bank into the data object's CLight and
 // enables it. The number of enabled lights is recorded in mActiveLightCount.
 // ---------------------------------------------------------------------------
-extern "C" void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
+void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
     data->ClearLights();
     data->mAmbColorBase[0] = env->mSlotColors[slot].x;
     data->mAmbColorBase[1] = env->mSlotColors[slot].y;

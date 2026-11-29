@@ -39,7 +39,7 @@ public:
 };
 class MapProxy;
 void* ArtsSelect_Insert(void* self, void* src);
-void* ArtsSelect_CacheEntry(void* dst, void* src);
+
 void* ArtsSelect_Remove(void* self, void* src);
 void* ArtsSelect_Lookup(void* pObj, int slot);
 void ArtsSelect_FreeSlots(u8* self);
@@ -54,6 +54,7 @@ u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 #ifdef __cplusplus
 }
 #endif
+void* ArtsSelect_CacheEntry(void* dst, void* src);
 
 // Sync loop (C++ linkage; defined in code_801862C0.cpp).
 void ArtsSelect_SyncRows(void* p);

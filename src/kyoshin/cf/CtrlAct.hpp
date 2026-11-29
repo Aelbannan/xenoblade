@@ -600,12 +600,12 @@ struct CtrlActChainObj {
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-extern "C" long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches CfMapItemManager.hpp
+long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches CfMapItemManager.hpp
 
 extern "C" int getAnimModelId(void* battleObj);  // battle-state page id
 extern "C" int isBattleStatusActive(void* obj, int id);
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
-extern "C" f32 CfCmd_GetThreshold();                    // battle-list fallback height
+f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.
 extern "C" int CChain_ValidateTarget(void* a, void* b);
 // monolib coli segment probes (retail C-ABI names).
@@ -619,13 +619,13 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 extern "C" void* getArtsSlotByFlatIdx(void* base, int index);
 extern "C" void* getArtsParamByIdx(void* base, int index);
 extern "C" int installVisionStateCallback(void* a, void* b);
-extern "C" int isBattleEventKind3(int val);
+int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
 // requests and the chain/battle helpers.
 extern "C" int aiFetchAction(void* obj, void* out);
-extern "C" void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
-extern "C" void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
-extern "C" void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);
+void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
+void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
+void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.
 extern "C" void* CPartsChange_GetActorTable(void* p);
 extern "C" void* CPartsChange_FindActorById(void* p, u16 arg);
@@ -634,7 +634,7 @@ void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp
 // (retail C-ABI name; 6-arg probe passing two FP args after the GPR args).
 extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
-extern "C" int ScnRes_GetEntryCount_E4AC(void);
+int ScnRes_GetEntryCount_E4AC(void);
 extern "C" void* ScnRes_GetEntryPtr_E50C(u32 index);
 extern "C" void* ScnRes_GetEntryHead2_E520(int index);
 extern "C" int ScnRes_EntryFlagThunk_E5A4(int a, int b);
@@ -643,7 +643,7 @@ extern "C" void* getAtkParam(void* base, int index);
 // Enum-list actor-id query (target 5 scan loop).
 // findFirstCleanObjectId is declared in CtrlPc.hpp (extern "C" void* form).
 // In-TU facing helper called by progressPhase (retail plain C name).
-extern "C" int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src);
+int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src);
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 void* findObjectById(int id);
@@ -655,19 +655,19 @@ void* findObjectById(int id);
 // In-TU action-handler entry points: C linkage so the call relocs carry the
 // retail plain names (testFacingGap convention).
 extern "C" int handleActKind(cf::CtrlAct* self);
-extern "C" void setupActTimer(cf::CtrlAct* self);
-extern "C" void progressPhase(cf::CtrlAct* self);
-extern "C" void rotateActPose(cf::CtrlAct* self);
-extern "C" void ctrlActState4Handler(cf::CtrlAct* self);
-extern "C" void testAimWobble(cf::CtrlAct* self);
-extern "C" void stepActMotion(cf::CtrlAct* self);
+void setupActTimer(cf::CtrlAct* self);
+void progressPhase(cf::CtrlAct* self);
+void rotateActPose(cf::CtrlAct* self);
+void ctrlActState4Handler(cf::CtrlAct* self);
+void testAimWobble(cf::CtrlAct* self);
+void stepActMotion(cf::CtrlAct* self);
 extern "C" void loadActionSrc(cf::CtrlAct* self);
-extern "C" void ctrlActHandleCase4Move(cf::CtrlAct* self);
-extern "C" void aimNearestFoe(cf::CtrlAct* self);
+void ctrlActHandleCase4Move(cf::CtrlAct* self);
+void aimNearestFoe(cf::CtrlAct* self);
 extern "C" void snapFacingAng(cf::CtrlAct* self);
-extern "C" void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos);
-extern "C" int isMoveBlocked(cf::CtrlAct* self);
-extern "C" int testHeightGap(cf::CtrlAct* self, int flag);
+void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos);
+int isMoveBlocked(cf::CtrlAct* self);
+int testHeightGap(cf::CtrlAct* self, int flag);
 
 // Scene object pointer fed to Scn_GetFrameDelta (.sbss).
 class CScn;
@@ -699,4 +699,4 @@ extern const char lbl_eu_80526300[];
 // In-TU action entry points matched to retail (C linkage keeps the plain
 // call reloc names).
 extern "C" void updateActMain(cf::CtrlAct* self);
-extern "C" void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos, CtrlActSrc* src, int flag);
+void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos, CtrlActSrc* src, int flag);

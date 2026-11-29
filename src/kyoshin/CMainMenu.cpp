@@ -26,33 +26,33 @@ public:
 
 // Gameplay-input gate for the menu-frame dispatch (defined in this TU).
 // Takes the owner like retail (the caller emits mr r3,r31 before the call).
-extern "C" int CMainMenu_IsInputBlocked(CMainMenu* self);
+int CMainMenu_IsInputBlocked(CMainMenu* self);
 
 // Per-frame menu handlers (defined in this TU). extern "C" so every
 // referencing reloc carries the exact retail (unmangled) symbol.
-extern "C" void CMainMenu_RefreshFlags(CMainMenu* self);
+void CMainMenu_RefreshFlags(CMainMenu* self);
 extern "C" void CMainMenu_DispatchState(CMainMenu* self);
-extern "C" void CMainMenu_HandleSubInput(CMainMenu* self);
-extern "C" void CMainMenu_AdvanceIdle(CMainMenu* self);
-extern "C" void CMainMenu_DispatchMenuState(CMainMenu* self);
+void CMainMenu_HandleSubInput(CMainMenu* self);
+void CMainMenu_AdvanceIdle(CMainMenu* self);
+void CMainMenu_DispatchMenuState(CMainMenu* self);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
 // Menu singleton/state guards (defined in their owning menu TUs)
 // Defined in CMenuItem.cpp with C++ linkage.
 unsigned long ItemMenu_IsPresent();
-extern "C" u32 isMapSelectActive();   // map-select menu active (CMenuMapSelect.cpp)
-extern "C" u32 Colle_HasInstance();   // collepedia active (CMenuCollepedia.cpp)
+u32 isMapSelectActive();   // map-select menu active (CMenuMapSelect.cpp)
+u32 Colle_HasInstance();   // collepedia active (CMenuCollepedia.cpp)
 extern "C" u32 KizunagramIsCreated();   // kizunagram active (CMenuKizunagram.cpp)
-extern "C" u32 PlayAward_IsActive();   // play-award active (CMenuPlayAward.cpp)
-extern "C" u32 KizunaList_IsPresent();   // kizuna-talk-list active (CMenuKizunaTalkList.cpp)
+u32 PlayAward_IsActive();   // play-award active (CMenuPlayAward.cpp)
+u32 KizunaList_IsPresent();   // kizuna-talk-list active (CMenuKizunaTalkList.cpp)
 extern "C" u32 hasOptionMenu();   // option menu active (CMenuOption.cpp)
 extern "C" u32 CMenuTutorialList_IsActive();   // tutorial-list active (CMenuTutorialList.cpp)
-extern "C" u32 isSaveMenuActive();   // save-menu active (CMenuSave.cpp)
-extern "C" u32 SkipTimer_IsActiveFlag();   // update menu active (CMenuUpdate.cpp)
+u32 isSaveMenuActive();   // save-menu active (CMenuSave.cpp)
+u32 SkipTimer_IsActiveFlag();   // update menu active (CMenuUpdate.cpp)
 extern "C" int CUICfManager_hasInUseSlot();   // menu-system close (CUICfManager.cpp)
-extern "C" u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
-extern "C" u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
+u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
+u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 
 // Gameplay-input gate helpers (cf::CfGameManager / cf::CBattleManager)
 extern "C" int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
@@ -75,7 +75,7 @@ extern u32 gmPauseFlags;
 // Menu open/close gate (defined in code_80135FDC.cpp).
 // System-window busy gate (defined in code_80135FDC.cpp).
 // Another menu-open gate (kizuna-talk-list / message-log family).
-extern "C" u32 hasPassiveSkillMenu();
+u32 hasPassiveSkillMenu();
 // Message-log busy gate (CSysWinMsgLog.cpp).
 extern "C" u32 SysWinLog_IsBusy();
 // System window buffer singleton gate (CSysWinBuff.cpp).
@@ -531,7 +531,7 @@ CMainMenu* CMainMenu::create(CProcess* parent, CScn* scene) {
 }
 
 // Returns 1 if isMenuOpen() is non-zero, else checks the singleton.
-extern "C" int CMainMenu_IsOpen() {
+int CMainMenu_IsOpen() {
     if (CMainMenu::isAnyMenuOpen() != 0) {
         return 1;
     }
@@ -878,7 +878,7 @@ done:
     ;
 }
 
-extern "C" void CMainMenu_AdvanceIdle(CMainMenu* self) {
+void CMainMenu_AdvanceIdle(CMainMenu* self) {
     // Per-frame menu advance: update the sub-cursor pane names/positions from
     // the current (state, sub-state) pair, then park the state at 6 (idle).
     if (advanceAnimTransform(self->field_0x88, 1.0f) == 0) {
@@ -946,7 +946,7 @@ extern "C" void CMainMenu_AdvanceIdle(CMainMenu* self) {
     self->field_0xE0 = 6;
 }
 
-extern "C" void CMainMenu_HandleSubInput(CMainMenu* self) {
+void CMainMenu_HandleSubInput(CMainMenu* self) {
     // Cursor-select sub-menu input: gate on the global input lock, then
     // handle sub-cursor movement / confirmation / cancel.
 
@@ -1168,7 +1168,7 @@ tail:
     }
 }
 
-extern "C" void CMainMenu_DispatchMenuState(CMainMenu* self) {
+void CMainMenu_DispatchMenuState(CMainMenu* self) {
     // Per-frame menu-state dispatch: while no other screen is open, run the
     // handler for the current (state, sub-state) pair, then park the state
     // at 6 (idle) for the next frame.
@@ -1213,7 +1213,7 @@ extern "C" void CMainMenu_DispatchMenuState(CMainMenu* self) {
     self->field_0xE0 = 6;
 }
 
-extern "C" int CMainMenu_IsInputBlocked(CMainMenu* self) {
+int CMainMenu_IsInputBlocked(CMainMenu* self) {
     (void)self;
     // Gameplay-input gate: returns 1 while input should be blocked (dead
     // player, active battle list, closing menus, or presentation flags).
@@ -1271,7 +1271,7 @@ end:
     return CUICfManager_hasInUseSlot();
 }
 
-extern "C" void CMainMenu_RefreshFlags(CMainMenu* self) {
+void CMainMenu_RefreshFlags(CMainMenu* self) {
     // Menu availability refresh: recompute cursor flags, sub-menu flags and
     // pane positions/colors from the current game state.
     self->field_0xC8[0] = 0;

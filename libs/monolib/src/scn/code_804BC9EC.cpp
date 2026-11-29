@@ -51,8 +51,8 @@ struct ScnResDataEx {
 
 // Additional extern function declarations (retail symbols are plain C
 // names - no C++ mangling suffix on the retail reloc targets).
-extern "C" void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
-extern "C" void Coli_InstallDataPtrs_74F0(ScnResData* res, u8* data);
+void Coli_RebiasIndices(int* dest, int baseOffset, int* src);
+void Coli_InstallDataPtrs_74F0(ScnResData* res, u8* data);
 extern "C" void allocMoverTbl(ScnResData* res, u8* data, u16 param);
 u32* Coli_GetWorkBase_5A70(void);
 
@@ -220,7 +220,7 @@ int Coli_ParseChunks(void* outStruct, u32 data) {
 
 // tail calls with &lbl_eu_8065F32C (retail: lis;addi;b callee); callees are
 // extern "C" in monolib/scn/code_804BC9EC.hpp
-extern "C" void ScnData_FwdBC9A0() { Coli_CheckFlag((u32*)&lbl_eu_8065F32C); }
+void ScnData_FwdBC9A0() { Coli_CheckFlag((u32*)&lbl_eu_8065F32C); }
 
 void resetScnData(void* p) {
     *(u32*)p = 0;

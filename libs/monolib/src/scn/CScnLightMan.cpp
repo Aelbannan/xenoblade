@@ -6,7 +6,7 @@
 
 extern u32 lbl_eu_8056E568[];   // CScnLightMan vtable
 // Flat retail helpers (C linkage keeps the exact retail symbol names).
-extern "C" CScnItemLight* constructItemLightNw4r(u8* param, int val);
+CScnItemLight* constructItemLightNw4r(u8* param, int val);
 extern "C" CScnLightList* CScnItemPool_lookupSubPool(u8* pool, int kind);  // scene-pool list accessor
 extern "C" void setLightEnvEnable(u8* ths, int val);
 extern "C" void uploadLightEnv(u8* ths, int val);
@@ -50,7 +50,7 @@ extern "C" void LightManArmSelectedLight(CScnLightMan* ths, u8* arg2) {
 // Selects the active light: if the current pool light is armed, deactivate
 // its param block (uploadLightEnv) and clear the arm flag.
 // Flat retail symbol; declared extern "C" in CScnEnvLgtCtrl.hpp.
-extern "C" void LightManDeactivateArmedLight(CScnLightMan* ths) {
+void LightManDeactivateArmedLight(CScnLightMan* ths) {
     CScnItemLight* light = ths->mLight;
     if (light->flag121C) {
         uploadLightEnv(&light->_14[0], 0);
@@ -75,7 +75,7 @@ struct VTarget {
     virtual void v10() = 0;
 };
 
-extern "C" void LightManInvokeLightV3(CScnLightMan* ths) {
+void LightManInvokeLightV3(CScnLightMan* ths) {
     VTarget* obj = (VTarget*)ths->mLight;
     obj->v3();
 }

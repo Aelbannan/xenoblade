@@ -48,8 +48,8 @@ struct CIBLTabFull {
 };
 
 // Tab entry accessors are declared in kyoshin/CItemBoxLine.hpp.
-extern "C" void ItemBoxLine_CopyTabEntry(CIBLTabEntry* dest, const CIBLTabEntry* src);
-extern "C" CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, u8 lock, u8 ready);
+void ItemBoxLine_CopyTabEntry(CIBLTabEntry* dest, const CIBLTabEntry* src);
+CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, u8 lock, u8 ready);
 
 // Retail data labels owned by this TU / sibling merged units.
 extern const float lbl_eu_80668114;
@@ -59,7 +59,7 @@ extern u32 lbl_eu_80664184;
 // Plain C-ABI helpers used by this TU.
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" void CItem_thunkAllocRecord(u32, u32);
-extern "C" void* CItemBlock_getPtr20E8(void);
+void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(s32);
 extern "C" int KyoshinHeap_GetField44(void);
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
@@ -67,15 +67,15 @@ extern "C" void* CtrlObjectParam_GetCharEntry(u32);
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 extern "C" u32 CItemBlock_countEmpty(u8);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
-extern "C" u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
+u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
 extern "C" u8 ItemBoxLine_ProbePageSlot(void*, unsigned int);
-extern "C" char* getErrMesText16(void);
-extern "C" char* getErrMesText15(void);
+char* getErrMesText16(void);
+char* getErrMesText15(void);
 extern "C" void ItemBoxLine_BuildTabEntries(CIBLTab*, unsigned char, unsigned short, unsigned char);
 extern "C" void CopyTabSlotVec(CIBLVec3*, const u16*, u32);
 extern "C" void copyVEC3(void*, const void*);
 extern "C" u16 ArrayGet12(const u16*, u8);
-extern "C" char* ItemBoxLine_FormatDisplayName(CIBLTabFull*, u16);
+char* ItemBoxLine_FormatDisplayName(CIBLTabFull*, u16);
 extern "C" void SplitU32ToS16s(void*, u32);
 
 // Item-box guard words and the fourteen static colour objects defined at the
@@ -173,7 +173,7 @@ int CItemBoxLine::IsReadyFlag() { return unk59; }
 // name is unmangled and ItemBoxLine_InitTabFormat's calls are external relocs (see the
 // ItemBoxLine_InitTabEntry stub note).
 // ============================================================================
-extern "C" void ItemBoxLine_CopyTabEntry(CIBLTabEntry* dest, const CIBLTabEntry* src) {
+void ItemBoxLine_CopyTabEntry(CIBLTabEntry* dest, const CIBLTabEntry* src) {
     dest->f0 = src->f0;
     dest->f4 = src->f4;
     dest->f8 = src->f8;
@@ -403,7 +403,7 @@ ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTabFormat* self, unsigned int
 // 0xE0-0xEF advance by 2); any other selector resolves the display name
 // through the kind-owner tables directly.
 // ============================================================================
-extern "C" char* ItemBoxLine_FormatDisplayName(CIBLTabFull* self, u16 index) {
+char* ItemBoxLine_FormatDisplayName(CIBLTabFull* self, u16 index) {
     if (index >= self->count) return NULL;
     u16 f0 = self->entries[index].f0;
     if (f0 == 0) return NULL;
@@ -560,7 +560,7 @@ struct CIBLF32Rec {
     float f[7];
 };
 static const CIBLF32Rec sItemBoxLineRankMultipliers = {{ 0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f }}; // name-guess: rankType-indexed multipliers from retail .rodata:0x8050715C
-extern "C" u32 ItemBoxLine_CalcCountKey(void* self, unsigned int itemData) {
+u32 ItemBoxLine_CalcCountKey(void* self, unsigned int itemData) {
     u32 itemId = LookupItemTypeTable(itemData);
     u32 kind = BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
@@ -2744,7 +2744,7 @@ void sinit_801F32EC() {
 }
 
 // Retail ItemBoxLine_InitTabFormat calls these as external relocs.
-extern "C" CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, u8 lock, u8 ready) {
+CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, u8 lock, u8 ready) {
     self->f0 = item;
     self->f4 = value;
     self->f8 = lock;

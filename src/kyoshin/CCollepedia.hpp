@@ -181,7 +181,7 @@ void clpSetPageVis(CCollepedia* self);
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-extern "C" u32 GetItemMulti_IsActiveFlag();
+u32 GetItemMulti_IsActiveFlag();
 extern "C" u32 CItem_sumFamilyByte6(u16);
 extern "C" const float lbl_eu_80668800;
 extern "C" const float lbl_eu_806687F0;

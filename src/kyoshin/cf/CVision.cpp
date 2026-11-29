@@ -154,7 +154,7 @@ extern "C" __declspec(section ".sdata2") __attribute__((used)) f32 lbl_eu_80667D
 // header declare the same retail symbols with conflicting signatures/stubs.
 extern "C" void refreshBattleActors(cf::CBattleManager* bm, f32 volume, int id); // CBattleManager.cpp re-declares (float,u32) + defines stub
 extern "C" int isBattleStatusActive(void* obj, int id);   // CBattleManager.cpp declares with C++ linkage
-extern "C" void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty stub
+void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty stub
 // MapFx_ResolveOwner: uses the chain headers' shared extern "C" void*(void*) form
 extern "C" void CCharVoiceMan_ReleaseVoices(u32 a);              // CCharVoiceMan.cpp defines an empty stub
 extern "C" int IdTable_GetSum(void* self, int id, void* result); // matches CSuddenCommu.hpp / CBattleManager.cpp
@@ -1035,7 +1035,7 @@ extern "C" void openVisionPairEngage(CVision* self) {
 // ---------------------------------------------------------------------------
 // us-801a5c98: Per-player vision callback management (retail manageVisionPlayerCallbacks).
 // ---------------------------------------------------------------------------
-extern "C" void manageVisionPlayerCallbacks(CVision* self) {
+void manageVisionPlayerCallbacks(CVision* self) {
     CVisionFusion* p2;
     CVisionFusion* p1;
     CVisionSub* sub;
@@ -1121,7 +1121,7 @@ extern "C" void manageVisionPlayerCallbacks(CVision* self) {
 
 
 
-extern "C" void openVisionForPairs(CVision* self) {
+void openVisionForPairs(CVision* self) {
     u32 dlt, obj, pfn;
     u32* src;
     CVisionFusion* p1 = 0;
@@ -1238,7 +1238,7 @@ extern "C" void openVisionForPairs(CVision* self) {
 
 
 
-extern "C" void runVisionIdleWindows(CVision* self) {
+void runVisionIdleWindows(CVision* self) {
     // Retail materializes the equality test via mfcr/extrwi (value context).
     bool atBase = (lbl_eu_80667CD4 == self->field_2619C);
     if (atBase) {
@@ -1272,7 +1272,7 @@ extern "C" void runVisionIdleWindows(CVision* self) {
 
 
 
-extern "C" void resumeVisionFromFader(CVision* self) {
+void resumeVisionFromFader(CVision* self) {
     CVisionSub* sub = (self->sub.field_00 == 0) ? 0 : &self->sub;
     if (sub == 0) {
         self->vt_20(1);
@@ -1375,7 +1375,7 @@ extern "C" void resumeVisionFromFader(CVision* self) {
 // cancel vision if the remaining time is short, then run the D08/CE4 timer
 // windows (retail checkSecondFusionVision).
 // ---------------------------------------------------------------------------
-extern "C" void checkSecondFusionVision(CVision* self) {
+void checkSecondFusionVision(CVision* self) {
     CVisionSub* sub;
     if (self->sub.field_00 == 0) {
         sub = 0;
@@ -1463,7 +1463,7 @@ public:
 };
 
 
-extern "C" void func_801A5260(CVision* self) {
+void func_801A5260(CVision* self) {
     // Materialized timer-window checks (retail evaluates each into r0).
     int w1;
     if (self->field_26198 - self->field_261A0 <= lbl_eu_80667D04 &&
@@ -1530,7 +1530,7 @@ extern "C" void runVisionTierWindows(CVision* self) {
 // us-801a6b64: Match the vision sub-object's model against `obj`; when it
 // matches one of the callback identities, install the associated vision FX
 // callback on the vision slots.
-extern "C" void matchVisionModelCallback(CVision* self, CVisionBattleObj* obj, CVisionBattleObj* other) {
+void matchVisionModelCallback(CVision* self, CVisionBattleObj* obj, CVisionBattleObj* other) {
     // Identity/callback table base (retail anchors it in a saved GPR).
     u32* tbl = visionCallbackPollSlots;
     CVisionPtmf cur = self->mPtmf;
@@ -1781,7 +1781,7 @@ extern "C" void gateVisionByFusionParam(CVision* self) {
 // state whether it should show, and forward it to CUICfManager_queueFactoryMenu (retail
 // forwardVisionShowRequests).
 // ---------------------------------------------------------------------------
-extern "C" void forwardVisionShowRequests(CVision* self) {
+void forwardVisionShowRequests(CVision* self) {
     CVisionSub* sub;
     int i;
     CVisionFusionSub* p;
@@ -1926,7 +1926,7 @@ extern "C" void runVisionResetWindows(CVision* self) {
 
 
 
-extern "C" void evalVisionTrigger(CVision* self) {
+void evalVisionTrigger(CVision* self) {
     CVisionSub* sub = (self->sub.field_00 == 0) ? 0 : &self->sub;
     CVisionFusion* fr = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
     CVisionFusion* fr2 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
@@ -1974,7 +1974,7 @@ extern "C" void evalVisionTrigger(CVision* self) {
 // us-801a7c18: Release the zero/zero slot of the battle manager's vision
 // sub-object (retail pollVisionSlots).
 // ---------------------------------------------------------------------------
-extern "C" void pollVisionSlots() {
+void pollVisionSlots() {
     if (CBattleManager::getInstance() &&
         &CBattleManager::getInstance()->mVision) {
         manageVisionSlotFx(&CBattleManager::getInstance()->mVision, (void*)0, (void*)0);
@@ -1988,7 +1988,7 @@ extern "C" void pollVisionSlots() {
 // otherwise the FX setup path drives the fusion's parameter block and either
 // finishes immediately (B8BC == 0) or programs the battle object state and
 // queues ring events 1..5 before falling into the same window check.
-extern "C" void driveSubVisionFx(CVision* self) {
+void driveSubVisionFx(CVision* self) {
     CVisionSub* sub = (self->sub.field_00 != 0) ? &self->sub : 0;
     if (sub == 0) {
         self->vt_20(1);
@@ -2161,7 +2161,7 @@ extern "C" int installVisionStateCallback(CVision* self, CVisionObj* obj) {
 // us-801a82ec: Guard chain deciding whether a vision cutscene may engage on
 // `obj` (with `r5` supplying the target actor), then HP/damage timing checks
 // and the vision-callback install via vt_14. Returns 1 on success.
-extern "C" int tryEngageVisionCutscene(CVision* self, CVisionObjV* obj, CVisionObjV* targetObj) {
+int tryEngageVisionCutscene(CVision* self, CVisionObjV* obj, CVisionObjV* targetObj) {
     if ((obj->field_3F00 & 0x4) == 0) {
         return 0;
     }
@@ -2330,7 +2330,7 @@ extern "C" int tryEngageVisionCutscene(CVision* self, CVisionObjV* obj, CVisionO
 
 
 
-extern "C" int setupVisionEngagement(CVision* self, void* obj, void* obj2) {
+int setupVisionEngagement(CVision* self, void* obj, void* obj2) {
     if (obj == 0) {
         self->vt_20(1);
         return 0;
@@ -2493,7 +2493,7 @@ extern "C" int setupVisionEngagement(CVision* self, void* obj, void* obj2) {
 // 0x114 table entry, clear the vision field; otherwise branch on the 0x120
 // entry (retail checkVisionCallbackState).
 // ---------------------------------------------------------------------------
-extern "C" void checkVisionCallbackState(CVision* self) {
+void checkVisionCallbackState(CVision* self) {
     u32* tbl = &visionCallbackPollSlots[0];
     CVisionPtmf cb114;
     cb114.mPfn = tbl[0x45];
@@ -2558,7 +2558,7 @@ extern "C" void checkVisionCallbackState(CVision* self) {
 
 // us-801a8e38: Drive vision FX updates on the two sub-object fusions and on
 // every other in-play actor, then run the per-slot FX / flag management.
-extern "C" void driveVisionFxUpdates(CVision* self) {
+void driveVisionFxUpdates(CVision* self) {
     CVisionSub* sub;
     if (self->sub.field_00 == 0) {
         sub = 0;
@@ -2641,7 +2641,7 @@ extern "C" void driveVisionFxUpdates(CVision* self) {
 
 
 
-extern "C" void teardownVisionFx(CVision* self, void* releaseFx) {
+void teardownVisionFx(CVision* self, void* releaseFx) {
     CVisionSub* sub;
     if (self->sub.field_00 == 0) {
         sub = 0;
@@ -2721,7 +2721,7 @@ extern "C" int* getNonZeroSlot1(int* param) {
 // us-801a97c0: Lazily create the vision effect at `index` and record the
 // owning CVision back-pointer (retail createVisionEffect).
 // ---------------------------------------------------------------------------
-extern "C" void createVisionEffect(CVision* self, int index) {
+void createVisionEffect(CVision* self, int index) {
     // Scaled index materialized before the object base is referenced: MWCC
     // colors/creates the value nodes in statement order, which reproduces the
     // retail rlwinm-before-addis schedule.
@@ -2744,7 +2744,7 @@ extern "C" void createVisionEffect(CVision* self, int index) {
 // ---------------------------------------------------------------------------
 // us-801a9830: Clear the vision effect at `index` (retail clearVisionEffect).
 // ---------------------------------------------------------------------------
-extern "C" void clearVisionEffect(CVision* self, int index) {
+void clearVisionEffect(CVision* self, int index) {
     if (self->effectArray[index] != 0) {
         self->effectArray[index]->field_B0 = 0;
         self->effectArray[index]->field_68 |= 0x40;
@@ -2757,7 +2757,7 @@ extern "C" void clearVisionEffect(CVision* self, int index) {
 // ---------------------------------------------------------------------------
 // us-801a986c: Clear all four vision effect slots (retail clearAllVisionEffects).
 // ---------------------------------------------------------------------------
-extern "C" void clearAllVisionEffects(CVision* self) {
+void clearAllVisionEffects(CVision* self) {
     for (int i = 0; i < 4; i++) {
         if (self->effectArray[i] != 0) {
             self->effectArray[i]->field_B0 = 0;
@@ -3194,7 +3194,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
 // us-801aa980: Like detachVisionEffect, but also clears the effect's owning
 // back-pointer before nulling the slot (retail releaseVisionEffect).
 // ---------------------------------------------------------------------------
-extern "C" void releaseVisionEffect(CVision* self, u32 value) {
+void releaseVisionEffect(CVision* self, u32 value) {
     for (int i = 0; i < 4; i++) {
         if (self->effectArray[i] == (CVisionEffect*)value) {
             CVisionEffect* e = self->effectArray[i];

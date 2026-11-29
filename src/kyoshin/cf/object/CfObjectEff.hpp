@@ -28,7 +28,7 @@ extern "C" int CfRes_getD80Flag();
 
 // C-linkage validity check used by updateEffect_/teardownEff__ (returns the
 // object when it is still live, 0 when it has been released).
-extern "C" int lookupWorkAtAddr(void* obj);
+int lookupWorkAtAddr(void* obj);
 
 namespace cf {
 class CfObjectEff;

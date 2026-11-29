@@ -313,7 +313,7 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
 // and push the cursor state byte from the passive-skill sub-object into the
 // title/help widget.
 // ---------------------------------------------------------------------------
-extern "C" void pollPassiveSkillReady(CMenuPassiveSkill* self) {
+void pollPassiveSkillReady(CMenuPassiveSkill* self) {
     if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 && self->mTitleAHelp.isInitialized() != 0 &&
         CPassiveSkill_getVisibleIfReady((UI_CPassiveSkill*)self->mPassiveSkill) != 0) {
         self->mTitleAHelp.func_801C412C();
@@ -334,7 +334,7 @@ void stub_us_80265db4() {}
 
 // Per-frame update (us-80265e54): once both the title/help widget and the
 // passive-skill sub-object report ready, mark the screen state as 2.
-extern "C" void updatePassiveSkillMenu(CMenuPassiveSkill* self) {
+void updatePassiveSkillMenu(CMenuPassiveSkill* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 && CPassiveSkill_getActiveIfBusy((UI_CPassiveSkill*)self->mPassiveSkill) != 0) {
         self->field_2AC = 2;
     }
@@ -352,7 +352,7 @@ extern "C" void updatePassiveSkillMenu(CMenuPassiveSkill* self) {
 //   else falls into the lower mirror chain.
 // The shared tail pushes the sub-object's state byte into the help widget.
 // ---------------------------------------------------------------------------
-extern "C" __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* self) {
+__declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* self) {
     if (CPassiveSkill_getActiveIfBusy((UI_CPassiveSkill*)self->mPassiveSkill) == 0) {
         return;
     }
@@ -470,7 +470,7 @@ void setPassiveSkillReady(CMenuPassiveSkill* self) {
 // Per-frame state advance: if the passive-skill sub-object reports a pending
 // transition, commit it; otherwise reset the help widget, run the sub-object's
 // cancel path and mark the screen state 3.
-extern "C" void advancePassiveSkillState(CMenuPassiveSkill* self) {
+void advancePassiveSkillState(CMenuPassiveSkill* self) {
     if (CPassiveSkill_cellAtLeast8(self->mPassiveSkill) != 0) {
         CPassiveSkill_confirm((UI_CPassiveSkill*)self->mPassiveSkill);
     } else {
@@ -483,7 +483,7 @@ extern "C" void advancePassiveSkillState(CMenuPassiveSkill* self) {
 // Open-trigger: only fires once all three progress gates pass (feature
 // unlocked, its flag set, collection count reached), then kicks the
 // passive-skill sub-object's open thunk.
-extern "C" void tryOpenPassiveSkill(CMenuPassiveSkill* self) {
+void tryOpenPassiveSkill(CMenuPassiveSkill* self) {
     u32 unlocked = CtrlRemote_TouchBitByArg(0x3372);
     // Retail zero-tests the unlock flag via the cntlzw/srwi boolean idiom;
     // the second gate is an OR - a zeroed 0x3508 flag bypasses the count
@@ -497,7 +497,7 @@ extern "C" void tryOpenPassiveSkill(CMenuPassiveSkill* self) {
 // Confirm/close handler: if the passive-skill window still has a pending
 // transition, leave it alone; otherwise back out to the previous screen,
 // stopping the movie player first if one is active.
-extern "C" void confirmPassiveSkillMenu(CMenuPassiveSkill* self) {
+void confirmPassiveSkillMenu(CMenuPassiveSkill* self) {
     if (UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34((UI_CPassiveSkill*)self->mPassiveSkill) == 0) {
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
@@ -508,4 +508,4 @@ extern "C" void confirmPassiveSkillMenu(CMenuPassiveSkill* self) {
     }
 }
 
-extern "C" unsigned long hasPassiveSkillMenu(void) { return CMenuPassiveSkill::sInstance != nullptr; }
+unsigned long hasPassiveSkillMenu(void) { return CMenuPassiveSkill::sInstance != nullptr; }

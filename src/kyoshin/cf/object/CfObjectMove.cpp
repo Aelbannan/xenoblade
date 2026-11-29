@@ -1516,9 +1516,9 @@ void cf::CfObjectMove::CfObject_applyMoveYaw(float f) {
     this->CfObject_setMoveYaw(f * ml::deg2rad);
 }
 
-extern "C" void CfResObj_noop24() {}
+void CfResObj_noop24() {}
 
-extern "C" void CfResObj_noop44() {}
+void CfResObj_noop44() {}
 
 extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* self, float value) {
     // Unconditional speed set (sibling of CfObjectMove_setMoveSpeedGated without the busy
@@ -1567,7 +1567,7 @@ void CfObjectMove_detachMoveRegion(cf::CfObjectMove* self) {
         Coli_ListRemoveNode(sEneColiProbe, self->_60C_region);
     }
 }
-extern "C" int CfObjectMove_testMoveProximity(cf::CfObjectMove* self) {
+int CfObjectMove_testMoveProximity(cf::CfObjectMove* self) {
     // Distance/state check for the movement update (called by CfObjectMove_tickSpeed):
     // resolves the scene object, then depending on the mFlags68 bits either
     // attaches the position region to the scene's target vector (bit 2), or
@@ -1667,7 +1667,7 @@ void CfObjectMove_updateSpeedA8(cf::CfObjectMove* self, u32 arg) {
         }
     }
 }
-extern "C" void CfObjectMove_tickSpeed(cf::CfObjectMove* self) {
+void CfObjectMove_tickSpeed(cf::CfObjectMove* self) {
     if (self->mSubObj98 == 0) {
         return;
     }
@@ -1701,7 +1701,7 @@ extern "C" void CfObjectMove_tickSpeed(cf::CfObjectMove* self) {
         }
     }
 }
-extern "C" void CfObjectMove_refreshPosition(cf::CfObjectMove* self) {
+void CfObjectMove_refreshPosition(cf::CfObjectMove* self) {
     // Position/state refresh. With a model sub-object, a +0x9C word and the
     // busy bit (bit 2) present, snapshot the C4 target's position; then either
     // reset the movement state (bit 3 path: CfObjectMove_resetMoveTarget + region attach) or
@@ -1781,7 +1781,7 @@ done_flags:
     }
 }
 
-extern "C" void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
+void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
     if (self->mTarget6C0 == 0) {
         return;
     }
@@ -1850,7 +1850,7 @@ extern "C" void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
     self->mSubObj54.mPos.z = diff.z;
 }
 
-extern "C" void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
+void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     if (self->mSubObj98 == 0) {
         return;
     }
@@ -2116,7 +2116,7 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
 }
 
 // retail: lwz r3,0xB0(r3); lhz r3,0xC(r3); blr
-extern "C" u16 CfObjectMove_getSubB0FieldC(void* self) { return ((cf::CfResObjImpl*)((cf::CfObjectMove*)self)->mSubObjB0)->field_0C; }
+u16 CfObjectMove_getSubB0FieldC(void* self) { return ((cf::CfResObjImpl*)((cf::CfObjectMove*)self)->mSubObjB0)->field_0C; }
 extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfObjectMove* self) {
     // Store 1 at +0x6C4, -1 at +0x6C8, and clear bits 24-26 of mFlags6C9.
     // Bitfield clear: MWCC emits the retail rlwinm r0,r0,0,27,23 directly
@@ -2179,7 +2179,7 @@ void CfObjectMove_setModelListLock(cf::CfObjectMove* self, int flag) {
 // Forward a position region (self+0x60C) to the region-library manager
 // (sEneColiProbe); flag selects the attach (ColiListAppend) vs detach
 // (Coli_ListRemoveNode) helper.
-extern "C" void CfObjectMove_setRegionAttached(void* obj, int flag) {
+void CfObjectMove_setRegionAttached(void* obj, int flag) {
     cf::CfObjectMove* self = (cf::CfObjectMove*)obj;
     if (sEneColiProbe != 0) {
         if (flag != 0) {
@@ -2202,13 +2202,13 @@ int CfObjectMove_checkSubCounter(cf::CfObjectMove* self, int value) {
     }
     return 0;
 }
-extern "C" void CfResObj_noop10() {}
-extern "C" bool CfResObj_false38() { return false; }
-extern "C" void CfResObj_noop58() {}
-extern "C" int CfResObj_true68() { return 1; }
+void CfResObj_noop10() {}
+bool CfResObj_false38() { return false; }
+void CfResObj_noop58() {}
+int CfResObj_true68() { return 1; }
 // Look up a bdat column (offset 0x7 into the column-name table) for the
 // given id/flag; tail-calls the shared bdat reader.
-extern "C" u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag) {
+u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag) {
     return bdatBitFromCol(id, &lbl_eu_804FC550[0x7], flag);
 }
 // Column-name lookup through the bdat reader: index self->field_710[flag],
@@ -2225,11 +2225,11 @@ const char* CfObjectMove_getBdatNameCol11(cf::CfObjectMove* self, u32 flag) {
     return cf::CfBdat::getBdatStringEntry((u16)result);
 }
 // Same as CfObjectMove_lookupBdatCol7 but column offset 0x11.
-extern "C" u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
+u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag) {
     return bdatBitFromCol(id, &lbl_eu_804FC550[0x11], flag);
 }
-extern "C" void CfResObj_noop40() {}
-extern "C" void CfResObj_noop28() {}
+void CfResObj_noop40() {}
+void CfResObj_noop28() {}
 
 // typed data sections - source shape for retail bytes (replaces absorb blobs)
 __attribute__((used)) const char lbl_eu_804FC550[0x20] = "mapATR\0def_mount\0bat_mount";

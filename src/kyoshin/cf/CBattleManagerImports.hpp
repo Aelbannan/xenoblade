@@ -246,7 +246,7 @@ extern u32 sAttackSoundIdTable[];       // attack sound-id table (retail .rodata
 extern "C" void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr);
 extern "C" void CChain_NotifyStateChange(cf::CChain* chain, cf::CfObjectActor* actor);
 extern "C" void CChain_ForwardVoiceClear(cf::CChain* chain);
-extern "C" void setupBattleMove(void* self, void* obj, void* enemy, void* move);
+void setupBattleMove(void* self, void* obj, void* enemy, void* move);
 extern "C" void handleBattleMoveEvent(void* self, void* obj, void* enemy, void* move);
 extern "C" void CBattleMan_HandleMoveType45(void* self, void* obj, void* enemy, void* move);
 extern "C" int CChain_HasMemberEntry(void* chain, void* obj);

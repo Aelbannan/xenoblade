@@ -78,8 +78,8 @@ public:
 // queue helpers are globals, not members).
 extern "C" {
 CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8 mode, u32 param);
-void advanceBattleEndQueue(CMenuBattleEnd* obj);
-void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);
+
+
 void __ct__17UnkClass_8045F564Fv(void*);
 void __dt__17UnkClass_8045F564Fv(void*, int);
 void deleteRegion__17UnkClass_8045F564Fv(void*);
@@ -88,6 +88,8 @@ void removeRenderCB__4CScnFP10IScnRender(CScn*, IScnRender*);
 void waitForDrawDone__9CDeviceVIFv();
 void Regist__8CProcessFP8CProcessb(void*, void*, bool);
 }
+void advanceBattleEndQueue(CMenuBattleEnd* obj);
+void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param);
 
 // .sbss globals shared with the retail binary (global-scope plain externs keep
 // the unmangled symbol; no extern "C" needed outside a namespace).

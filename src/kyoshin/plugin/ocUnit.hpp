@@ -56,7 +56,7 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* ob
 extern "C" void* ArtsSelect_GetContainer(void);
 extern "C" void* ArtsSelect_Clear(void* p);
 extern "C" void* ArtsSelect_Insert(void* p, void* obj);
-extern "C" void* ArtsSelect_CacheEntry(void* dst, void* src);
+void* ArtsSelect_CacheEntry(void* dst, void* src);
 extern "C" void* ArtsSelect_Lookup(void* pObj, int slot);
 
 // OC instance handle (same layout as CamOCHandle in pluginCam.hpp):
@@ -105,7 +105,7 @@ struct BattleEventWork {
 extern "C" {
 #endif
 
-void ocUnitRegist();
+
 void CfObjectMove_attachMoveRegion(cf::CfObject* obj);
 void* CfObjectMove_getSelfIfActive(void* objParam);
 void UIWin_CreateTalkWin(u32 obj, const char* str, int mode);
@@ -131,6 +131,7 @@ bool isPlayerInEventRange__Q22cf13CfGameManagerFv(int arg);
 #ifdef __cplusplus
 }
 #endif
+void ocUnitRegist();
 
 // C++-linkage plugin exports owned by kyoshin/plugin/ocUnit (the retail
 // symbols carry MWCC's mangled names).

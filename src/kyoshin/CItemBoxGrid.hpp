@@ -390,11 +390,11 @@ extern "C" u32 GridSubMenu_GetOptionCount(void*);  // not yet decompiled (CItemB
 
 // pointer-arg form, matching every call site here directly - no cast needed.
 extern "C" void CItemData_initFromFamily(void*, u32);
-extern "C" void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
+void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 
 extern "C" int* CtrlObjectParam_GetSlotTableBase(void);
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
-extern "C" void* CItemBlock_getPtr20E8(void);
+void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(int);
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 
@@ -414,16 +414,16 @@ extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32);
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
-extern "C" char* getErrMesText16(void);
-extern "C" char* getErrMesText15(void);
-extern "C" int IsSkillItem(void*);
-extern "C" u16 CItemBlock_getFlag120EC(int);
+char* getErrMesText16(void);
+char* getErrMesText15(void);
+int IsSkillItem(void*);
+u16 CItemBlock_getFlag120EC(int);
 extern "C" u32 CItemBlock_countKindSlots(u8);
 extern "C" char* CopyEntry9Bytes(char*, const char*);
 extern "C" int KyoshinHeap_GetField44();
 
 extern "C" void termPresentWin(void*);
-extern "C" void CopyGridEntry9(void*, void*);
+void CopyGridEntry9(void*, void*);
 extern "C" u32 CItem_slotCnt(u8);
 extern "C" void setPresentAnimText(void*, u32);
 extern "C" void openPresentWin(void*);
@@ -446,7 +446,7 @@ extern "C" void MenuShopSellCopyData(void*, void*);
 extern "C" void initPresentWin(void*, void*);
 
 // ---- UnequipPartyItem imports/helpers ----
-extern "C" void CtrlObjectParam_SyncParamFromActor(void*);
+void CtrlObjectParam_SyncParamFromActor(void*);
 
 // Slot from getEntryAt: move object pointer at +0x04.
 struct CItemBoxGridEnumSlot {

@@ -26,9 +26,9 @@ void SysWinLog_ScanGrid(u8* self);
 // Callers include this header instead of repeating a TU-local declaration.
 // The mangled scenario helpers (PollBattleStart etc.) are declared with their
 // real C++ linkage in code_8028130C.hpp.
-extern "C" void SysWinLog_CheckOpenGate();
-extern "C" void SysWinLog_TickCounter0B(void* self);
-extern "C" void SysWinLog_TickCounter2C(s32 self);
-extern "C" void SysWinLog_TickCounter23();
-extern "C" void SysWinLog_TickCounter29();
-extern "C" void SysWinLog_TickCounter5A();
+void SysWinLog_CheckOpenGate();
+void SysWinLog_TickCounter0B(void* self);
+void SysWinLog_TickCounter2C(s32 self);
+void SysWinLog_TickCounter23();
+void SysWinLog_TickCounter29();
+void SysWinLog_TickCounter5A();

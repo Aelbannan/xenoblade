@@ -142,7 +142,7 @@ extern "C" nw4r::g3d::ResFile ItemAnim_GetResFile_E8BC(CScnItemAnim* self) {
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 namespace SIABlob {
 extern "C" void __dt__12CScnItemAnimFv();
-extern "C" void scnItemIdNoopB();
+void scnItemIdNoopB();
 extern "C" void scnItemIdNoopA();
 extern "C" void ItemAnim_GetName_E8B4();
 extern "C" void ItemAnim_GetResFile_E8BC();

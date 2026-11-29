@@ -177,7 +177,7 @@ extern "C" cf::CfResTboxImpl* __ct__cf_CfResTboxImpl(CfResTboxImpl* ths, CfResOb
     return ths;
 }
 
-extern "C" int ResTbox_GetFixedSize256() { return 256; }
+int ResTbox_GetFixedSize256() { return 256; }
 
 // us-801fab34 - open test: dispatch the +0x14 vtable slot and negate the
 // bool result (retail ends at the raw neg; an int return keeps the setnz
@@ -192,7 +192,7 @@ extern "C" int ResTbox_NegInUseState(CfResTboxImpl* ths) {
 // (selected by parent flag bits 0x20/0x10), clears flag bits 0x4/0x20000000,
 // dispatches the +0x168 anim setter and finally runs the +0x38/+0x98
 // sub-objects.
-extern "C" void ResTbox_OpenResource(CfResTboxImpl* ths) {
+void ResTbox_OpenResource(CfResTboxImpl* ths) {
     u32 outC;
     u32 out8;
     u8 buf64[0x44];
@@ -252,7 +252,7 @@ extern "C" void ResTbox_OpenResource(CfResTboxImpl* ths) {
     }
 }
 
-extern "C" void ResTbox_EmptyStub91B0(void) {}
+void ResTbox_EmptyStub91B0(void) {}
 
 extern "C" void ResTbox_CacheNullPtmfOnce(CfResTboxImpl* ths) {
     if (lbl_eu_80664660[0] == 0) {
@@ -271,7 +271,7 @@ extern "C" void ResTbox_CacheNullPtmfOnce(CfResTboxImpl* ths) {
 
 cf::CfResTboxImpl::~CfResTboxImpl() {}
 
-extern "C" bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j) {
+bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j) {
     return p[i * 0x49 + j * 2] != 0;
 }
 

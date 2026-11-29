@@ -269,9 +269,9 @@ struct CHelpTableFull {
 // TU-local helpers (retail symbols are unmangled free functions, so these
 // keep C linkage; defined in CHelpManager.cpp). keeps
 // retail's real `bl` calls (MWCC would otherwise inline the small bodies).
-extern "C" void clearHelpListHolder(cf::CHelpListHolder* self);
-extern "C" void bindHelpListItems(cf::CHelpListHolder* self, void** items, u8 flag);
-extern "C" void clearHelpList(cf::CHelpListHolder* self);
+void clearHelpListHolder(cf::CHelpListHolder* self);
+void bindHelpListItems(cf::CHelpListHolder* self, void** items, u8 flag);
+void clearHelpList(cf::CHelpListHolder* self);
 // Help-popup gate (CHelpManager.cpp; also called by CHelp_GameOver).
 extern "C" int isHelpPopupReady(cf::CHelpManager* self);
 
@@ -329,4 +329,4 @@ extern "C" void* __register_global_object(void* object, void* dtor, void* cookie
 extern void* sDefaultHelpItemList[]; // default mListB item array
 extern cf::CHelpTableEntry sScenarioHelpTable[]; // mField10 -> item-array table
 extern "C" int isSceneReadyForInput__Q22cf13CfGameManagerFv();
-extern "C" u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)
+u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)

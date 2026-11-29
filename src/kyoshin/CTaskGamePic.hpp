@@ -47,7 +47,7 @@ struct CRect;
 extern "C" void fitRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, CView* view);
 
 // Bottom edge of an ml::CRect (retail C-linkage helper defined in this unit).
-extern "C" s16 GamePicRectBottom(const ml::CRect* r);
+s16 GamePicRectBottom(const ml::CRect* r);
 
 // Texture/palette file data read by cbRenderBefore: the loaded TPL image is
 // a palette header, its descriptor, and the first texture header.

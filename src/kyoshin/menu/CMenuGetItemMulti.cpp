@@ -113,8 +113,8 @@ u32 CItem_sumFamilyByte6(u32);
 // setLayoutTextBoxNumber is declared by the included code_80135FDC.hpp / unit header.
 // Retail passes the raw id to BdatGetItemType without a halfword mask (mr r3,
 // r4 directly), so the visible param is u32 here.
-char* getErrMesText15();
-char* getErrMesText16();
+
+
 void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
 CSysWin* __ct__7CSysWinFUc(CSysWin*, int);
 CSysWin* __dt__7CSysWinFv(CSysWin*, int);
@@ -134,8 +134,11 @@ void GetItemMulti_HandlePad(CMenuGetItemMulti*);
 void GetItemMulti_PruneEntries(CMenuGetItemMulti*);
 void GetItemMulti_HandleWindowPadOnce(CMenuGetItemMulti*);
 void GetItemMulti_HandleWindowPadAuto(CMenuGetItemMulti*);
-void GetItemMulti_FitPanes(CMenuGetItemMulti*);
+
 }
+void GetItemMulti_FitPanes(CMenuGetItemMulti*);
+char* getErrMesText15();
+char* getErrMesText16();
 
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 extern "C" void __dt__17CMenuGetItemMultiFv(void*, int);
@@ -248,7 +251,7 @@ CMenuGetItemMulti::~CMenuGetItemMulti() {
     // MWCC emits with the retail double null-check.
 }
 
-extern "C" void GetItemMulti_ClearDoneLatch() { gpItemMultiSkillBdat = 0; }
+void GetItemMulti_ClearDoneLatch() { gpItemMultiSkillBdat = 0; }
 
 void CMenuGetItemMulti::Init() {
     int memHandle = (int)mtl::MemManager::getHandleMEM2();
@@ -1098,7 +1101,7 @@ bool CMenuGetItemMulti::OnFileEvent(CEventFile* event) {
 // named .sdata2 slot. No source form references that pool entry without
 // rescheduling the whole block (union forms verified +16B / frame-slot
 // flips), so the TU keeps the named pool reference here.
-extern "C" void GetItemMulti_FitPanes(CMenuGetItemMulti* self) {
+void GetItemMulti_FitPanes(CMenuGetItemMulti* self) {
     s32 count = 4 - (s32)self->mVisibleItemCount;
     if (count < 0) {
         count = 0;
@@ -1193,7 +1196,7 @@ u8* GetItemMulti_CreateSimple(CProcess* parent, u32 arg2, u32 arg3) {
     return (u8*)gpItemMultiInstance;
 }
 
-extern "C" unsigned long GetItemMulti_IsActiveFlag() { return gpItemMultiInstance != 0; }
+unsigned long GetItemMulti_IsActiveFlag() { return gpItemMultiInstance != 0; }
 
 // Refresh the get-item-multi display after a sweep: re-compact the visible
 // item list (packed entries or plain ids), rebuild every item pane (name,

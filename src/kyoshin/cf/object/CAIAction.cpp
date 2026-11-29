@@ -525,7 +525,7 @@ void aiRingConsume(cf::CAIAction* self, u32 index) {
 }
 // extern "C" per the CfObjectPc.hpp declaration (retail symbol is unmangled;
 // CfObjectPc.cpp imports it under that exact name).
-extern "C" void aiActionStoreIndexedBytes(unsigned char* self, int index, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13) { unsigned char* base = self + index * 14; base[0x21c] = a2; base[0x21d] = a3; base[0x21e] = a4; base[0x21f] = a5; base[0x220] = a6; base[0x221] = a7; base[0x222] = a8; base[0x223] = a9; base[0x224] = a10; base[0x225] = a11; base[0x226] = a12; ((cf::CAIAction*)self)->entries[index].flags = a13; if (a7 == 11 || a9 == 11) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 10 || a9 == 10) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 7 || a9 == 7) ((cf::CAIAction*)self)->entries[index].flags |= 2; }
+void aiActionStoreIndexedBytes(unsigned char* self, int index, int a2, int a3, int a4, int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13) { unsigned char* base = self + index * 14; base[0x21c] = a2; base[0x21d] = a3; base[0x21e] = a4; base[0x21f] = a5; base[0x220] = a6; base[0x221] = a7; base[0x222] = a8; base[0x223] = a9; base[0x224] = a10; base[0x225] = a11; base[0x226] = a12; ((cf::CAIAction*)self)->entries[index].flags = a13; if (a7 == 11 || a9 == 11) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 10 || a9 == 10) ((cf::CAIAction*)self)->entries[index].flags |= 1; if (a7 == 7 || a9 == 7) ((cf::CAIAction*)self)->entries[index].flags |= 2; }
 void aiActionClearBits0006(void* self) {
     static_cast<cf::CAIAction*>(self)->ring.unk4 &= ~0x0006;
 }
@@ -561,7 +561,7 @@ void aiFetchAction(){}
 
 // aiJudgeAction - evaluate one AI action entry for a party member and fill
 // the 0x20-byte result slot. Returns 1 when the action is usable.
-extern "C" int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
+int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
     using namespace cf;
     u8* ob = (u8*)out;
     // Retail reloads self->unkB14 lazily in each branch (no prologue cache),
@@ -1021,7 +1021,7 @@ extern "C" int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot
     return 1; // 0x3F..0x52
 #undef party
 }
-extern "C" int aiTagDispatch(cf::CAIAction* self, CAIActionQuery* in) {
+int aiTagDispatch(cf::CAIAction* self, CAIActionQuery* in) {
     // Retail dispatch on query byte 0xD (0..90, 91 entries -> EC80 0x16C).
     // Grouping mirrors the retail jumptable targets so MWCC lowers to a dense
     // 91-entry address table; each group probes a distinct action list id.
@@ -1112,7 +1112,7 @@ extern "C" int aiTagDispatch(cf::CAIAction* self, CAIActionQuery* in) {
 // vtable (or the cached battle handle at 0x3F10), with bit 0x400 in the
 // query's flags set in two pre-dispatch paths.
 
-extern "C" void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
+void* aiTargetQuery(cf::CAIAction* self, CAIActionQuery* in) {
     void* result;
 
     CfEnumListHolder holder;
@@ -1220,7 +1220,7 @@ static inline void* aiMoveBaseSelfId(void* partyBase) {
     return (void*)(uintptr_t)((cf::CObjectParam*)((u8*)partyBase + 0x3E9C))->CObjectParam_getSelfObjectId();
 }
 
-extern "C" void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
+void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
     const void* c = cmd;
 
     s32 op = (s32)((const u8*)c)[7];  // dispatch key A -- the "command"
@@ -1968,7 +1968,7 @@ struct CfObjBase {
     u32   unk3F10;         // 0x3F10 battle handle
 };
 
-extern "C" void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
+void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
     const u8* qb = (const u8*)q;
     u8 b5  = qb[5];   // 2nd switch key (0..178)
     u8 b6  = qb[6];   // 1st switch key

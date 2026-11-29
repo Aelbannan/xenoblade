@@ -33,44 +33,44 @@ extern "C" u32 lbl_eu_8066AE30;   // .sdata2 float-const pool (CGXCache-owned)
 // Forward declarations for the in-TU catalog functions referenced by the
 // dispatch tables below (definitions appear later in the file; all are
 // extern "C" so the emitted reloc names are the retail symbol names).
-extern "C" void ColiBuildXformTranslate(f32* out, const VEC3* pos, const struct CColiXformExtra804A70F8* off);
-extern "C" void ColiBuildXformRotateOff(f32* out, const struct CColiXformSrc* src, const struct CColiXformExtra804A70F8* extra);
-extern "C" void ColiBuildXformRotScaleOff(f32* out, const struct CColiXformSrc* src, const struct CColiXformExtra804A70F8* extra);
-extern "C" void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other);
-extern "C" void ColiBuildXformRotate(f32* out, const struct CColiXformSrc* src);
-extern "C" void ColiBuildXformRotScale(f32* out, const struct CColiXformSrc* src);
-extern "C" void func_804A7834(CColiObject* self, const CColiObject* other);
-extern "C" int ColiSweepSegmentSphere(CColiObject* self);
-extern "C" int ColiClassifyXfrmRadius(CColiObject* self);
-extern "C" int ColiResolveContacts(CColiObject* self);
-extern "C" int ColiSweepSphereCylinder(CColiObject* self);
-extern "C" bool ColiTestSegmentCapsule(CColiObject* self);
-extern "C" int ColiSweepCapsulePair(CColiObject* self);
-extern "C" bool ColiTestSphereContains(CColiObject* self);
-extern "C" bool ColiTestCylinderContains(CColiObject* self);
-extern "C" bool ColiTestCapsule(CColiObject* self);
-extern "C" bool ColiTestPointInXfrmBox(CColiObject* self);
-extern "C" bool ColiTestSphereOverlap(CColiObject* self);
-extern "C" bool ColiTestCappedSphere(CColiObject* self);
-extern "C" bool ColiTestSpherePointPair(CColiObject* self);
-extern "C" bool ColiTestPartnerRows(CColiObject* self);
-extern "C" bool ColiTestSphereCone(CColiObject* self);
-extern "C" bool ColiTestCappedCone(CColiObject* self);
-extern "C" bool ColiTestDualPointCone(CColiObject* self);
-extern "C" bool ColiTestPartnerCone(CColiObject* self);
-extern "C" void ColiClipClampedSegment(CColiObject* self);
-extern "C" int ColiClipDualSegment(CColiObject* self);
-extern "C" void ColiClipSampledRows(struct CColiContactObj* self);
-extern "C" int ColiClipContactPoint(struct CColiContactObj* self, const VEC3* v, f32 f);
-extern "C" int ColiReturnZeroStub(CColiObject* self);
-extern "C" int ColiSweepSphere(CColiObject* self);
-extern "C" int ColiSweepSphereSegment(CColiObject* self);
-extern "C" int ColiSweepPointPair(CColiObject* self);
-extern "C" int ColiSweepClipSegment(CColiObject* self);
-extern "C" int ColiSweepCylinderClip(CColiObject* self);
-extern "C" int ColiClipPartnerBox(CColiObject* self);
-extern "C" int ColiProcessBoxTree(CColiObject* self);
-extern "C" int ColiClipCentreRadius(CColiObject* self);
+void ColiBuildXformTranslate(f32* out, const VEC3* pos, const struct CColiXformExtra804A70F8* off);
+void ColiBuildXformRotateOff(f32* out, const struct CColiXformSrc* src, const struct CColiXformExtra804A70F8* extra);
+void ColiBuildXformRotScaleOff(f32* out, const struct CColiXformSrc* src, const struct CColiXformExtra804A70F8* extra);
+void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other);
+void ColiBuildXformRotate(f32* out, const struct CColiXformSrc* src);
+void ColiBuildXformRotScale(f32* out, const struct CColiXformSrc* src);
+void func_804A7834(CColiObject* self, const CColiObject* other);
+int ColiSweepSegmentSphere(CColiObject* self);
+int ColiClassifyXfrmRadius(CColiObject* self);
+int ColiResolveContacts(CColiObject* self);
+int ColiSweepSphereCylinder(CColiObject* self);
+bool ColiTestSegmentCapsule(CColiObject* self);
+int ColiSweepCapsulePair(CColiObject* self);
+bool ColiTestSphereContains(CColiObject* self);
+bool ColiTestCylinderContains(CColiObject* self);
+bool ColiTestCapsule(CColiObject* self);
+bool ColiTestPointInXfrmBox(CColiObject* self);
+bool ColiTestSphereOverlap(CColiObject* self);
+bool ColiTestCappedSphere(CColiObject* self);
+bool ColiTestSpherePointPair(CColiObject* self);
+bool ColiTestPartnerRows(CColiObject* self);
+bool ColiTestSphereCone(CColiObject* self);
+bool ColiTestCappedCone(CColiObject* self);
+bool ColiTestDualPointCone(CColiObject* self);
+bool ColiTestPartnerCone(CColiObject* self);
+void ColiClipClampedSegment(CColiObject* self);
+int ColiClipDualSegment(CColiObject* self);
+void ColiClipSampledRows(struct CColiContactObj* self);
+int ColiClipContactPoint(struct CColiContactObj* self, const VEC3* v, f32 f);
+int ColiReturnZeroStub(CColiObject* self);
+int ColiSweepSphere(CColiObject* self);
+int ColiSweepSphereSegment(CColiObject* self);
+int ColiSweepPointPair(CColiObject* self);
+int ColiSweepClipSegment(CColiObject* self);
+int ColiSweepCylinderClip(CColiObject* self);
+int ColiClipPartnerBox(CColiObject* self);
+int ColiProcessBoxTree(CColiObject* self);
+int ColiClipCentreRadius(CColiObject* self);
 
 // .sdata 0x80663A90-0x80663AA8: RTTI locators {name, base-list} + the
 // view-base word. sColiBaseName is the 8-byte locator {name-ptr, 0}; the
@@ -385,7 +385,7 @@ struct CColiLodIdxView {
     u8 _00[4]; // 0x00..0x03
     u32 idx04; // 0x04
 };
-extern "C" s32 ColiLodLookupRecordBin(void* self) {
+s32 ColiLodLookupRecordBin(void* self) {
     u32 idx = ((CColiLodIdxView*)self)->idx04;
     u32 n = sLodPairOffsets[idx];
     u16 h = sLodPairTable[n + 1];
@@ -418,7 +418,7 @@ struct CColiXformExtra804A70F8 {
 // Identity-rotation matrix with translation pos + off: the three diagonal
 // entries are the SDA2 1.0f constant, every off-diagonal entry the SDA2
 // 0.0f constant, and the translation column the componentwise sum.
-extern "C" void ColiBuildXformTranslate(f32* out, const VEC3* pos,
+void ColiBuildXformTranslate(f32* out, const VEC3* pos,
                               const CColiXformExtra804A70F8* off) {
     f32 tz = pos->z + off->field_0x08.z;
     f32 ty = pos->y + off->field_0x08.y;
@@ -440,7 +440,7 @@ extern "C" void ColiBuildXformTranslate(f32* out, const VEC3* pos,
 // Build the rotation-scale matrix for src into out: a diagonal scale matrix
 // from src->field_0x18, then premultiply by the Z / Y / X rotation matrices
 // whenever the corresponding Euler angle is non-zero.
-extern "C" void ColiBuildXformRotScale(f32* out, const CColiXformSrc* src) {
+void ColiBuildXformRotScale(f32* out, const CColiXformSrc* src) {
     f32 k = lbl_eu_8066AE24;
     f32 x = src->field_0x18.x;
     f32 y = src->field_0x18.y;
@@ -484,7 +484,7 @@ extern "C" void ColiBuildXformRotScale(f32* out, const CColiXformSrc* src) {
 
 // Same rotation-scale matrix build as ColiBuildXformRotScale, followed by the
 // translation column: out[3/7/11] = src->field_0x00 + extra->field_0x08.
-extern "C" void ColiBuildXformRotScaleOff(f32* out, const CColiXformSrc* src,
+void ColiBuildXformRotScaleOff(f32* out, const CColiXformSrc* src,
                    const CColiXformExtra804A70F8* extra) {
     f32 k = lbl_eu_8066AE24;
     f32 x = src->field_0x18.x;
@@ -536,7 +536,7 @@ extern "C" void ColiBuildXformRotScaleOff(f32* out, const CColiXformSrc* src,
 // which is written directly into out. When every angle is zero the rotation
 // part is the identity. The final translation column is the sum of the source
 // translation and the extra object's +0x08 vector.
-extern "C" void ColiBuildXformRotateOff(f32* out, const CColiXformSrc* src,
+void ColiBuildXformRotateOff(f32* out, const CColiXformSrc* src,
                    const CColiXformExtra804A70F8* extra) {
     int count = 0;
     if (src->field_0x0c.x != lbl_eu_8066AE24) {
@@ -637,7 +637,7 @@ struct CColiM12f804A732C {
 // of other's axis vectors. The four corner rows are written as whole VEC3
 // copies so MWCC keeps all twelve stores (retail overwrites three with the
 // axis slots instead of dropping the earlier k fills).
-extern "C" void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other) {
+void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CColiObject* other) {
     f32 x, y, z;
     z = src->field_0x00[2].z;
     y = src->field_0x00[2].y;
@@ -665,7 +665,7 @@ extern "C" void ColiBuildAxisFrameMixed(CColiObject* self, CColiObject* src, CCo
 // (PSMTXConcat), except the first non-zero angle which is written directly
 // into out (retail's direct-write vs concat split). When every angle is zero
 // the result is the identity matrix.
-extern "C" void ColiBuildXformRotate(f32* out, const CColiXformSrc* src) {
+void ColiBuildXformRotate(f32* out, const CColiXformSrc* src) {
     int count = 0;
     if (src->field_0x0c.z != lbl_eu_8066AE24) {
         f32 az = src->field_0x0c.z;
@@ -748,7 +748,7 @@ extern "C" void ColiBuildXformRotate(f32* out, const CColiXformSrc* src) {
 // our MWCC pins it at block entry under both -schedule states (on: hoisted
 // ahead of the loads; off: sunk past the first store with f0 reuse), so the
 // 4-insn rotation below is the closest reachable shape (wall class #11).
-extern "C" void func_804A7834(CColiObject* self, const CColiObject* other) {
+void func_804A7834(CColiObject* self, const CColiObject* other) {
     f32 x, y, z;
     z = other->field_0x00[2].z;
     y = other->field_0x00[2].y;
@@ -773,7 +773,7 @@ extern "C" void func_804A7834(CColiObject* self, const CColiObject* other) {
 // +0x60 bound exceeds const * +0x5c, set flag bit 3 and compute the +0x310
 // gap from the +0x54 scalar. The +0x3c partner slot points at the caller's
 // index or the embedded proc itself. Returns self.
-extern "C" CColiObject* ColiInitAngleSpec(CColiObject* self, const CColiSubSpec804A7878* spec,
+CColiObject* ColiInitAngleSpec(CColiObject* self, const CColiSubSpec804A7878* spec,
                            double f1, double f2, u32 idx) {
     __ct__9CColiProcFv((CColiProc*)&self->field_0x04);
     const u32* s = (const u32*)spec;
@@ -868,11 +868,11 @@ extern "C" int ColiProc_ClassifyEntries(CColiProcLocal* work, u16* outIndex,
                              void** outBuf, void* arg4);
 // (memberized: ColiProc_IsTargetFlagged -> CColiProc::IsTargetFlagged; declaration moved into class CColiProc)
 // (memberized: ColiProc_TestBit18State -> CColiProc::TestBit18State; declaration moved into class CColiProc)
-extern "C" CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
+CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
                                       const VEC3* b, f32 f);
-extern "C" int ColiSweepPointBox(CColiObject* self, const f32* a, const VEC3* b,
+int ColiSweepPointBox(CColiObject* self, const f32* a, const VEC3* b,
                              const Mtx m, f32 f);
-extern "C" void ColiGrowMoveAabb(CColiObject* self);
+void ColiGrowMoveAabb(CColiObject* self);
 // Sibling CColiProc TU helpers used by ColiNodeRefreshAxes / ColiQuerySpecDispatch: the
 // segment classifier (ColiProc_RefreshAxes), the local-object classifier
 // (ColiProc_DispatchSpec) and the node query helper (ColiQueryNodePoint).
@@ -999,7 +999,7 @@ CColiObject* ColiInitPointScalar14(CColiObject* self, const VEC3* v, f32 f) {
 // f2) and the +0x40 sub-object offset (= 0x19). Returns self.
 // C linkage (retail symbol is unmangled); -inline noauto keeps retail's
 // `bl` here (separate TU in the original source).
-extern "C" CColiObject* ColiInitScaledSpec(CColiObject* self, const CColiSubSpec804A7878* spec,
+CColiObject* ColiInitScaledSpec(CColiObject* self, const CColiSubSpec804A7878* spec,
                             f32 f1, f32 f2, f32 f3) {
     CColiCtor804A7878* s = (CColiCtor804A7878*)self;
     __ct__9CColiProcFv((CColiProc*)&s->field_0x04);
@@ -1019,7 +1019,7 @@ extern "C" CColiObject* ColiInitScaledSpec(CColiObject* self, const CColiSubSpec
 // horizontal segment diff (b - a with y forced to zero) at +0x68 and its
 // squared horizontal length at +0x308 (inverted to 1/length^2 when non-zero).
 // -inline noauto: retail calls this via `bl` from ColiCheckStateGate.
-extern "C" CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
+CColiObject* ColiInitFlatSegment(CColiObject* self, const VEC3* a,
                                        const VEC3* b, f32 f) {
     __ct__9CColiProcFv((CColiProc*)&self->field_0x04);
     // Raw word copies so MWCC emits lwz/stw for the point slots (retail).
@@ -1135,7 +1135,7 @@ extern "C" void ColiDispatchByIndex(CColiDispatchObj* self, u32 val) {
 }
 
 // Sphere test with contact write-back (defined at the end of the file).
-extern "C" int ColiSweepSphere(CColiObject* self);
+int ColiSweepSphere(CColiObject* self);
 
 // CColiProc's virtual slot 0: the empty default the base vtable installs
 // (retail ColiNoop, 4-byte `blr`).
@@ -1182,7 +1182,7 @@ struct CColiCylinder804ABA68 {
 // point is the partner base + radial normal * radius (y at the near
 // endcap), the sphere must contain it, and the contact normal is the 3D
 // offset from the contact point to the sphere centre.
-extern "C" int ColiSweepSphereSegment(CColiObject* self) {
+int ColiSweepSphereSegment(CColiObject* self) {
     CColiCylinder804ABA68* partner =
         (CColiCylinder804ABA68*)self->field_0x00_obj;
     // Prologue bounds cached in volatile FPRs (retail f5/f4); every site
@@ -1330,7 +1330,7 @@ extern "C" int ColiSweepSphereSegment(CColiObject* self) {
 }
 
 // Segment-sphere test with contact write-back (defined at the end of the file).
-extern "C" int ColiSweepSegmentSphere(CColiObject* self);
+int ColiSweepSegmentSphere(CColiObject* self);
 
 // Partner transform view used by ColiClassifyXfrmRadius / ColiTestPointInXfrmBox: the +0x34
 // matrix maps self's point into the local frame, +0x64/+0x68/+0x6c are the
@@ -1350,7 +1350,7 @@ struct CColiXfrm804ABBF4 {
 // partner's half-extents (+0x64/+0x04/+0x34). On a miss, re-run the same
 // check with self's +0x48 scalar temporarily swapped to +0x310 when flag
 // bit 4 is set; the +0x48 scalar is restored before returning.
-extern "C" int ColiClassifyXfrmRadius(CColiObject* self) {
+int ColiClassifyXfrmRadius(CColiObject* self) {
     // Partner transform re-read from self->field_0x00 for each access block;
     // nothing but `self` stays live across the classification calls (retail
     // keeps only r31/f31 callee-saved).
@@ -1389,8 +1389,8 @@ extern "C" int ColiClassifyXfrmRadius(CColiObject* self) {
 struct CColiRec16;
 
 // Sibling sweep helpers invoked from ColiResolveContacts (definitions below).
-extern "C" void ColiSweepTriangle(CColiObject* self, u16 id);
-extern "C" void ColiTraverseRecordRadius(CColiObject* self, CColiRec16* obj);
+void ColiSweepTriangle(CColiObject* self, u16 id);
+void ColiTraverseRecordRadius(CColiObject* self, CColiRec16* obj);
 
 // 16-byte collision registration record: two sub-object ids, a point and a
 // radius, plus the kind (+0x0c; 3 = group of sub-objects) and the group
@@ -1417,7 +1417,7 @@ struct CColiRec16 {
 // contact point/normal pair into the proc object: average point, average
 // normal (random unit direction when degenerate) and push-outs along each
 // contact normal; fires the proc vtable slot-2 callback at the end.
-extern "C" int ColiResolveContacts(CColiObject* self) {
+int ColiResolveContacts(CColiObject* self) {
     ConvF64_AE48 convZ, convX;
     convZ.w[0] = 0x43300000u;
     convX.w[0] = 0x43300000u;
@@ -1757,7 +1757,7 @@ extern "C" int ColiResolveContacts(CColiObject* self) {
 // On success the contact point/normal are written into the +0x3c proc object
 // (point +0x0c, normal +0x18, scaled normal +0x24) and its vtable slot-2
 // callback fires with the +0x314 argument; returns 1.
-extern "C" int ColiSweepSphereCylinder(CColiObject* self) {
+int ColiSweepSphereCylinder(CColiObject* self) {
     CColiCylinder804ABA68* partner =
         (CColiCylinder804ABA68*)self->field_0x00_obj;
     // NOTE (matching): retail lays diff @ sp+0x08 with the conversion
@@ -2056,13 +2056,13 @@ struct CColiPointPairView {
     _VEC3 point04;  // 0x04..0x0F
     _VEC3 point10;  // 0x10..0x1B
 };
-extern "C" int ColiSweepPointPair(CColiObject* self) {
+int ColiSweepPointPair(CColiObject* self) {
     CColiPointPairView* partner = (CColiPointPairView*)self->field_0x00_obj;
     return ColiCastSegmentSphere(self, &partner->point04, &partner->point10);
 }
 
 // Two-point clip sweep with contact write-back (defined at the end of the file).
-extern "C" int ColiSweepClipSegment(CColiObject* self);
+int ColiSweepClipSegment(CColiObject* self);
 
 
 // Partner geometry for ColiTestSegmentCapsule: centre at +0x04 and radius at +0x10
@@ -2080,7 +2080,7 @@ struct CColiCyl804AA870 {
 // normalised or zeroed) into the +0x3c proc object and fire its contact
 // callback (vtable slot 2). The t parameter is the root of
 // |point + dir*t - centre|^2 == r^2 along the segment.
-extern "C" bool ColiTestSegmentCapsule(CColiObject* self) {
+bool ColiTestSegmentCapsule(CColiObject* self) {
     CColiCyl804AA870* partner = (CColiCyl804AA870*)self->field_0x00_obj;
     VEC3 diff;
     VEC3Sub(&diff, &self->field_0x44, &partner->field_0x04);
@@ -2128,7 +2128,7 @@ extern "C" bool ColiTestSegmentCapsule(CColiObject* self) {
 }
 
 // Cylinder clip with contact write-back (defined at the end of the file).
-extern "C" int ColiSweepCylinderClip(CColiObject* self);
+int ColiSweepCylinderClip(CColiObject* self);
 
 // Partner capped segment reached through CColiObject::field_0x00 for the
 // capsule-vs-capsule resolver ColiSweepCapsulePair: base point +0x04, end point
@@ -2148,7 +2148,7 @@ struct CColiSegObj804AAD90 {
 // and its slot-2 callback fires. Endcap hits slide the contact along self's
 // own normal basis; interior hits measure penetration along the partner
 // sweep direction instead.
-extern "C" int ColiSweepCapsulePair(CColiObject* self) {
+int ColiSweepCapsulePair(CColiObject* self) {
     CColiSegObj804AAD90* o = (CColiSegObj804AAD90*)self->field_0x00_obj;
     // Diff axes relative to Q, kept as one contiguous array so MWCC spills
     // them to a single stack block addressed via hoisted base pointers
@@ -2322,7 +2322,7 @@ struct CColiAabbPartnerView {
     Mtx mat34;  // 0x34..0x63
     f32 f64;    // 0x64
 };
-extern "C" int ColiClipPartnerBox(CColiObject* self) {
+int ColiClipPartnerBox(CColiObject* self) {
     CColiAabbPartnerView* partner = (CColiAabbPartnerView*)self->field_0x00_obj;
     return ColiCastRayAabb(self, &partner->f64, partner->mat04, partner->mat34);
 }
@@ -2331,8 +2331,8 @@ extern "C" int ColiClipPartnerBox(CColiObject* self) {
 // ColiResolveContacts).
 
 // Sibling record handlers used by the sweep pass below.
-extern "C" void ColiVisitGroupMember(CColiObject* self, u16 id);
-extern "C" void ColiTraverseRecordTree(CColiObject* self, CColiRec16* obj);
+void ColiVisitGroupMember(CColiObject* self, u16 id);
+void ColiTraverseRecordTree(CColiObject* self, CColiRec16* obj);
 
 // Sweep pass (retail ColiProcessBoxTree): transform both self points into the
 // partner frame, fold them into per-kind min/max bounds, clear the visited
@@ -2340,7 +2340,7 @@ extern "C" void ColiTraverseRecordTree(CColiObject* self, CColiRec16* obj);
 // A/B child recursion (group records enumerate their members via
 // ColiVisitGroupMember, other records recurse via ColiTraverseRecordTree). Returns 2 when
 // the sweep registered a hit (+0x80 counter), else 0.
-extern "C" int ColiProcessBoxTree(CColiObject* self) {
+int ColiProcessBoxTree(CColiObject* self) {
     PSMTXMultVec((const f32(*)[4])((u8*)self->field_0x00_obj + 0x34),
                  (const Vec*)&self->field_0x44, (Vec*)&self->field_0x2d8);
     PSMTXMultVec((const f32(*)[4])((u8*)self->field_0x00_obj + 0x34),
@@ -2485,7 +2485,7 @@ extern "C" int ColiProcessBoxTree(CColiObject* self) {
 // partner's squared radius (+0x10) and the vertical offset lies between
 // the partner's y bounds (+0x14 upper, +0x18 lower). VEC3Sub lowers to
 // the retail paired-single (psq_l/ps_sub/psq_st) sequence.
-extern "C" bool ColiTestCylinderContains(CColiObject* self) {
+bool ColiTestCylinderContains(CColiObject* self) {
     CColiCylinder804ABA68* other = (CColiCylinder804ABA68*)self->field_0x00_obj;
     VEC3 diff;
     VEC3Sub(&diff, &self->field_0x44, &other->field_0x04);
@@ -2517,7 +2517,7 @@ struct CColiSegment804ABAF0 {
 // then compare the squared distance to the closest point against the squared
 // radius (+0x28). VEC3Sub/VEC3Dot/VEC3Scale/VEC3Add/VEC3LenSq lower to the
 // retail paired-single sequences.
-extern "C" bool ColiTestCapsule(CColiObject* self) {
+bool ColiTestCapsule(CColiObject* self) {
     CColiSegment804ABAF0* o = (CColiSegment804ABAF0*)self->field_0x00_obj;
     VEC3 d;
     VEC3 v;
@@ -2533,7 +2533,7 @@ extern "C" bool ColiTestCapsule(CColiObject* self) {
 // Partner transform AABB test: the partner's +0x34 matrix maps self's point
 // (+0x44) into the local frame, then each axis of the result is checked
 // against the partner's half-extents at +0x64/+0x68/+0x6c (|axis| <= extent).
-extern "C" bool ColiTestPointInXfrmBox(CColiObject* self) {
+bool ColiTestPointInXfrmBox(CColiObject* self) {
     CColiXfrm804ABBF4* obj = (CColiXfrm804ABBF4*)self->field_0x00_obj;
     VEC3 out;
     PSMTXMultVec(obj->field_0x34, self->field_0x44, out);
@@ -2556,7 +2556,7 @@ struct CColiSphere804ABCA4 {
 // (+0x44) and the partner's point (+0x04) is within the squared sum of the
 // two radii (+0x10, +0x5c). VEC3Sub/VEC3LenSq lower to the retail
 // paired-single sequence (psq_l/ps_sub/psq_st, ps_mul/ps_madd/ps_sum0).
-extern "C" bool ColiTestSphereOverlap(CColiObject* self) {
+bool ColiTestSphereOverlap(CColiObject* self) {
     CColiSphere804ABCA4* o = (CColiSphere804ABCA4*)self->field_0x00_obj;
     VEC3 diff;
     // `f32 r = o->field_0x10 + self->field_0x5c;` makes MWCC coalesce the load
@@ -2573,7 +2573,7 @@ extern "C" bool ColiTestSphereOverlap(CColiObject* self) {
 // (+0x44) and the partner's point (+0x04) is within the partner's own
 // squared radius (+0x10) - no self-radius term. Same VEC3Sub/VEC3LenSq
 // paired-single lowering as ColiTestSphereOverlap.
-extern "C" bool ColiTestSphereContains(CColiObject* self) {
+bool ColiTestSphereContains(CColiObject* self) {
     CColiSphere804ABCA4* o = (CColiSphere804ABCA4*)self->field_0x00_obj;
     VEC3 diff;
     VEC3Sub(&diff, &self->field_0x44, &o->field_0x04);
@@ -2585,7 +2585,7 @@ extern "C" bool ColiTestSphereContains(CColiObject* self) {
 // squared distance against the squared sum of the partner radius (+0x10) and
 // self's scalar (+0x5c). Mirrors ColiTestSphereOverlap with the clamped point;
 // VEC3Sub/VEC3LenSq lower to the retail paired-single sequence.
-extern "C" bool ColiTestCappedSphere(CColiObject* self) {
+bool ColiTestCappedSphere(CColiObject* self) {
     CColiObject* other = self->field_0x00_obj;
     CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)other;
     VEC3 v;
@@ -2616,7 +2616,7 @@ extern "C" bool ColiTestCappedSphere(CColiObject* self) {
 // self's point (+0x44) to the partner's +0x04 point, then to its +0x10
 // point, each within the squared sum of the partner +0x28 scalar and
 // self's +0x5c radius. Mirrors ColiTestSphereOverlap with the second point.
-extern "C" bool ColiTestSpherePointPair(CColiObject* self) {
+bool ColiTestSpherePointPair(CColiObject* self) {
     CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)self->field_0x00_obj;
     f32 r = obj->field_0x28 + self->field_0x5c;
     VEC3 diff1;
@@ -2635,7 +2635,7 @@ extern "C" bool ColiTestSpherePointPair(CColiObject* self) {
 // of the partner radius and self's scalar (+0x5c) AND the azimuth of the
 // offset vector (Atan2FIdx of x/z) scaled by the FIdx constant, offset by
 // +0x64 and wrapped into [-pi, pi], lies within the +0x60 bound.
-extern "C" bool ColiTestSphereCone(CColiObject* self) {
+bool ColiTestSphereCone(CColiObject* self) {
     CColiCylinder804ABA68* other = (CColiCylinder804ABA68*)self->field_0x00_obj;
     VEC3 diff = other->field_0x04 - self->field_0x44;
     f32 r = other->field_0x10;
@@ -2664,7 +2664,7 @@ extern "C" bool ColiTestSphereCone(CColiObject* self) {
 // radius and self's scalar (+0x5c) AND the azimuth (Atan2FIdx of x/z scaled
 // by the FIdx constant, offset by +0x64, wrapped into [-pi, pi]) lies within
 // the +0x60 bound. Mirrors ColiTestSphereCone with the clamped point.
-extern "C" bool ColiTestCappedCone(CColiObject* self) {
+bool ColiTestCappedCone(CColiObject* self) {
     CColiCylinder804ABA68* other = (CColiCylinder804ABA68*)self->field_0x00_obj;
     VEC3 v;
     v.x = other->field_0x04.x;
@@ -2715,7 +2715,7 @@ static inline bool angleOK804AC198(CColiObject* self, const VEC3* d) {
 // the partner radius and self's radius (+0x5c) AND the angle gate passes.
 // The partner pointer is re-read from self->field_0x00 for each point so it
 // never survives the Atan2FIdx call (retail reloads it in block 2).
-extern "C" bool ColiTestDualPointCone(CColiObject* self) {
+bool ColiTestDualPointCone(CColiObject* self) {
     CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)self->field_0x00_obj;
 
     VEC3 diff;
@@ -2764,7 +2764,7 @@ struct CColiContact804AC3B0 {
 // AND the azimuth of the offset vector (Atan2FIdx of x/z) scaled by the
 // FIdx constant, offset by +0x64 and wrapped into [-pi, pi], lies within
 // the +0x60 bound.
-extern "C" bool ColiTestPartnerCone(CColiObject* self) {
+bool ColiTestPartnerCone(CColiObject* self) {
     CColiContact804AC3B0* obj = (CColiContact804AC3B0*)self->field_0x00_obj;
     VEC3 v(obj->field_0x10, obj->field_0x20, obj->field_0x30);
     // r hoisted to right after the fill so its load lands where retail's
@@ -2797,7 +2797,7 @@ extern "C" bool ColiTestPartnerCone(CColiObject* self) {
 // partner's +0x10 point and forward its status. The scalar +0x28 feeds the
 // helper's radius argument both times, re-read through a fresh cast so the
 // partner pointer is reloaded per call (retail's two lwz r4, 0(r31)).
-extern "C" int ColiClipDualSegment(CColiObject* self) {
+int ColiClipDualSegment(CColiObject* self) {
     CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)self->field_0x00_obj;
     if (ColiClipContactPoint((CColiContactObj*)self, &obj->field_0x04,
                       obj->field_0x28) != 0) {
@@ -2823,11 +2823,11 @@ struct CColiContactObj {
     f32 field_0x70;              // +0x70
 };
 
-extern "C" int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f);
+int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f);
 
 // Delegates to the contact clip helper, describing the partner object's
 // segment from its centre (+4) and radius (+0x10) fields.
-extern "C" int ColiClipCentreRadius(CColiObject* self) {
+int ColiClipCentreRadius(CColiObject* self) {
     CColiCylinder804ABA68* partner = (CColiCylinder804ABA68*)self->field_0x00_obj;
     f32 radius = partner->field_0x10;
     const VEC3* seg = &partner->field_0x04;
@@ -2839,7 +2839,7 @@ extern "C" int ColiClipCentreRadius(CColiObject* self) {
 // the clamped segment to the clip helper along with the partner radius
 // (+0x10). The VEC3 fields are written component-wise so MWCC keeps v.y
 // live in a register for the clamping adds (retail's f2).
-extern "C" void ColiClipClampedSegment(CColiObject* self) {
+void ColiClipClampedSegment(CColiObject* self) {
     CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)self->field_0x00_obj;
     VEC3 v;
     v.x = obj->field_0x04.x;
@@ -2863,7 +2863,7 @@ extern "C" void ColiClipClampedSegment(CColiObject* self) {
 // self's point (+0x44) to the partner's point rows (+0x10/+0x20/+0x30) is
 // within the squared sum of the partner scalar (+0x70) and self's radius
 // (+0x5c). Mirrors ColiTestSphereOverlap with the v built from the partner rows.
-extern "C" bool ColiTestPartnerRows(CColiObject* self) {
+bool ColiTestPartnerRows(CColiObject* self) {
     CColiContactObj* obj = (CColiContactObj*)self->field_0x00_obj;
     // Scalars named up-front so their loads schedule early (retail keeps
     // +0x70 in f4 across the sub/len-sequence).
@@ -2875,11 +2875,11 @@ extern "C" bool ColiTestPartnerRows(CColiObject* self) {
     return r * r >= VEC3LenSq(&diff);
 }
 
-extern "C" int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f);
+int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f);
 
-extern "C" int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f);
+int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f);
 
-extern "C" void ColiClipSampledRows(CColiContactObj* self) {
+void ColiClipSampledRows(CColiContactObj* self) {
     // Sample the partner's point rows (+0x10/+0x20/+0x30) plus the scalar at
     // +0x70, then ask the clip helper to classify the segment. The VEC3
     // 3-float ctor inlines to loads z,y,x into f2,f1,f0 then ascending stores.
@@ -2891,14 +2891,14 @@ extern "C" void ColiClipSampledRows(CColiContactObj* self) {
 // Default false-return handler. Used as a placeholder in collision method
 // dispatch tables for boolean-returning virtual method slots that are
 // not overridden (always returns 0 / false). The self pointer is unused.
-extern "C" int ColiReturnZeroStub(CColiObject* /*self*/) { return 0; }
+int ColiReturnZeroStub(CColiObject* /*self*/) { return 0; }
 
 // Enumerate a group record's members: each id not yet marked in the shared
 // visited bitset is marked and handed to the per-id processor. (Inlined at
 // each group site; retail keeps three separate copies.)
 
-extern "C" void ColiVisitGroupMember(CColiObject* self, u16 id);
-extern "C" void ColiSweepTriangle(CColiObject* self, u16 id);
+void ColiVisitGroupMember(CColiObject* self, u16 id);
+void ColiSweepTriangle(CColiObject* self, u16 id);
 
 // Recurse the record tree: for each non-group record, the record's sphere
 // (field_0x04 + field_0x08) must sit within self's per-kind box bounds
@@ -2922,7 +2922,7 @@ static inline void GroupEnumAC9F4(CColiObject* self, const CColiRec16* rec) {
     }
 }
 
-extern "C" void ColiTraverseRecordTree(CColiObject* self, CColiRec16* obj) {
+void ColiTraverseRecordTree(CColiObject* self, CColiRec16* obj) {
     u16 kind = obj->field_0x0c;
     if (kind == 3) {
         // Group: mark each member id as visited and process it.
@@ -2993,9 +2993,9 @@ extern "C" void ColiTraverseRecordTree(CColiObject* self, CColiRec16* obj) {
 // Retail re-reads obj->field_0x0c / sub->field_0x0c / arr[i] from memory
 // at every use instead of caching them in locals (keeps the callee-saved
 // set at r25-r31).
-extern "C" void ColiSweepTriangle(CColiObject* self, u16 id);
+void ColiSweepTriangle(CColiObject* self, u16 id);
 
-extern "C" void ColiTraverseRecordRadius(CColiObject* self, CColiRec16* obj) {
+void ColiTraverseRecordRadius(CColiObject* self, CColiRec16* obj) {
     if (obj->field_0x0c == 3) {
         // Group: mark each member id as visited and process it.
         u16* arr = (u16*)((u8*)sColiCurrentObject + obj->field_0x00_off);
@@ -3088,7 +3088,7 @@ extern "C" void ColiTraverseRecordRadius(CColiObject* self, CColiRec16* obj) {
     }
 }
 
-extern "C" void ColiSweepTriangle(CColiObject* self, u16 id);
+void ColiSweepTriangle(CColiObject* self, u16 id);
 
 // Triangle record (0x14-byte entries behind sColiCurrentTriangle) used by
 // ColiSweepTriangle: the plane offset scalar at +0x00, three vertex ids
@@ -3119,7 +3119,7 @@ struct CColiQuad {
 // dot gates pass) or sweep the segment origin along the triangle edges,
 // appending the transformed contact point/normal into the self lists.
 // Axis reads go through self directly; no axis pointer local.
-extern "C" void ColiSweepTriangle(CColiObject* self, u16 id) {
+void ColiSweepTriangle(CColiObject* self, u16 id) {
     CColiRec14* rec = &((CColiRec14*)sColiCurrentTriangle)[id];
     // Plane cull: |dot(dir, self axis) - plane offset| >= reach. The axis
     // vector is addressed through self directly (retail keeps no pointer
@@ -3210,7 +3210,7 @@ extern "C" void ColiSweepTriangle(CColiObject* self, u16 id) {
     }
 }
 
-extern "C" void ColiVisitGroupMember(CColiObject* self, u16 id) {}
+void ColiVisitGroupMember(CColiObject* self, u16 id) {}
 
 // Classify the partner point against self's half-extent block (retail
 // ColiSweepPointBox): transform self's point (+0x44) by the matrix m, clamp it
@@ -3219,7 +3219,7 @@ extern "C" void ColiVisitGroupMember(CColiObject* self, u16 id) {}
 // the contact along the sphere of reach f. The contact point and the
 // axis-aligned/radial normal (scaled by self's +0x5c radius) are written
 // into the proc object (+0x0c/+0x18) and its contact callback fires.
-extern "C" int ColiSweepPointBox(CColiObject* self, const f32* a, const VEC3* b,
+int ColiSweepPointBox(CColiObject* self, const f32* a, const VEC3* b,
                              const Mtx m, f32 f) {
     VEC3 out;            // sp+0x08 contact offset
     f32 clamped[3];      // sp+0x14 point clamped into the box
@@ -3590,7 +3590,7 @@ int ColiCastRayAabb(CColiObject* self, const f32* a, const Mtx b, const Mtx c) {
     return 1;
 }
 
-extern "C" int ColiSweepVecToPoint(CColiObject* self, const VEC3* v, f32 f1,
+int ColiSweepVecToPoint(CColiObject* self, const VEC3* v, f32 f1,
                               f32 f2) {
     CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
     proc->field_0x08 = sColiBaseName[0];
@@ -3604,7 +3604,7 @@ extern "C" int ColiSweepVecToPoint(CColiObject* self, const VEC3* v, f32 f1,
 
 // Sweep/contact helpers (targets): ColiSweepSphereBound is a sphere-sweep contact test.
 // ColiSweepBoxContact / ColiBoxSweepClassify are the box-sweep variants (defined below).
-extern "C" int ColiSweepSphereBound(CColiObject* self, const VEC3* arg4, f32 f1,
+int ColiSweepSphereBound(CColiObject* self, const VEC3* arg4, f32 f1,
                              f32 f2) {
     // f6 is the sweep bound: the large constant when the +0x74 gate point is
     // inside the +0x74 radius, else zero.
@@ -3674,7 +3674,7 @@ extern "C" int ColiProc_RunCollideScan(CColiProcLocal* proc, const VEC3* v,
 // directly above/below the segment), the +0x0c contact point sits on the
 // segment surface and the +0x24 slot gets the normal scaled by the
 // penetration; the vtable slot-2 callback fires with the +0x314 argument.
-extern "C" int func_804AE388(CColiObject* self, const _VEC3* vec, f32 x, f32 y) {
+int func_804AE388(CColiObject* self, const _VEC3* vec, f32 x, f32 y) {
     CColiObj3C* proc0 = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
     proc0->field_0x08 = sColiBaseName[0];
     VEC3 diff;
@@ -3810,12 +3810,12 @@ extern "C" int func_804AE388(CColiObject* self, const _VEC3* vec, f32 x, f32 y) 
     pc->vtbl->field_0x08(pc, self->field_0x314);
     return 1;
 }
-extern "C" int ColiSweepSphereClip(CColiObject* self, const _VEC3* vec, f32 x, f32 y);
-extern "C" int ColiSweepCylinderPair(CColiObject* self, const _VEC3* vec, f32 x, f32 y);
+int ColiSweepSphereClip(CColiObject* self, const _VEC3* vec, f32 x, f32 y);
+int ColiSweepCylinderPair(CColiObject* self, const _VEC3* vec, f32 x, f32 y);
 // Seed the proc's +0x08 with the sweep global, clear the +0x8c axis bit,
 // then pass the axis-frame description through to the point/box classifier
 // (ColiSweepPointBox) with self's +0x5c radius (retail tail-calls).
-extern "C" int ColiFrameSweepClassify(CColiObject* self, const _VEC3* a, const _VEC3* b,
+int ColiFrameSweepClassify(CColiObject* self, const _VEC3* a, const _VEC3* b,
                              const _VEC3* c) {
     CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
     proc->field_0x08 = sColiBaseName[0];
@@ -3826,7 +3826,7 @@ extern "C" int ColiFrameSweepClassify(CColiObject* self, const _VEC3* a, const _
 // Seed the proc's +0x08 with the sweep global, clear the +0x8c axis bits,
 // then pass the segment description through to the segment-vs-segment clip
 // (ColiCastRayAabb). The args travel unchanged, so retail tail-calls.
-extern "C" int ColiFrameSweepClip(CColiObject* self, const _VEC3* a, const _VEC3* b,
+int ColiFrameSweepClip(CColiObject* self, const _VEC3* a, const _VEC3* b,
                              const _VEC3* c) {
     CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
     proc->field_0x08 = sColiBaseName[0];
@@ -3842,7 +3842,7 @@ extern "C" int ColiFrameSweepClip(CColiObject* self, const _VEC3* a, const _VEC3
 // with the zero-axis fallback), write the entry point into the proc's
 // +0x0c contact slot and the axis-aligned normal (transformed by c) into
 // +0x18, then fire the proc's contact callback. Returns 1 on a hit.
-extern "C" int ColiSweepSegmentAabb(CColiObject* self, const _VEC3* a,
+int ColiSweepSegmentAabb(CColiObject* self, const _VEC3* a,
                              const Mtx b, const Mtx c) {
     // Both flags seeded ahead of the first transform call (retail li
     // r27/li r26 sit ahead of the bl).
@@ -3996,7 +3996,7 @@ extern "C" int ColiSweepSegmentAabb(CColiObject* self, const _VEC3* a,
 // +0x68.z) over +0x308), extend the point along it and test the enlarged
 // squared distance against (f + +0x5c)^2. -inline noauto: retail callers
 // (ColiClipClampedSegment / ColiClipSampledRows) call via `bl`.
-extern "C" int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f) {
+int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f) {
     CColiObject* o = (CColiObject*)self;
     VEC3 diff;
     VEC3 w;
@@ -4023,7 +4023,7 @@ extern "C" int ColiClipContactPoint(CColiContactObj* self, const VEC3* v, f32 f)
 // [0, b], horizontal squared distance <= a^2). The VEC3Sub + component
 // reads reproduce the retail paired-single sequence.
 // -inline noauto: retail calls this via `bl` (ColiQueryNodePoint).
-extern "C" bool ColiTestPointColumn(CColiObject* self, const VEC3* other, f32 a, f32 b) {
+bool ColiTestPointColumn(CColiObject* self, const VEC3* other, f32 a, f32 b) {
     VEC3 diff;
     VEC3Sub(&diff, &self->field_0x44, other);
     if (diff.y <= b && diff.y >= lbl_eu_8066AE44 &&
@@ -4038,7 +4038,7 @@ extern "C" bool ColiTestPointColumn(CColiObject* self, const VEC3* other, f32 a,
 // x, z, y order to mirror the retail compare sequence - transform it by m
 // and verify each axis of the result is within the half-extent vector.
 // -inline noauto: retail calls this via `bl` (ColiQueryNodePoint).
-extern "C" int ColiTestPointInBoxHalf(CColiObject* self, const VEC3* half, const Mtx m,
+int ColiTestPointInBoxHalf(CColiObject* self, const VEC3* half, const Mtx m,
                   const VEC3* boxA, const VEC3* boxB) {
     Vec out;
     if (boxA->x >= self->field_0x44.x && boxB->x <= self->field_0x44.x &&
@@ -4084,7 +4084,7 @@ static inline void v3_scale(VEC3* o, VEC3* i, f32 s) {
 // Clip the segment (pA, pB) against the frame spanned by (pC, pD): writes the
 // entry/exit points of the portion of the segment that lies within the strip
 // between the two parallel lines through pC and pD into pOutA/pOutB.
-extern "C" void ColiClipSegmentStrip(VEC3* pOutA, VEC3* pOutB, VEC3* pA,
+void ColiClipSegmentStrip(VEC3* pOutA, VEC3* pOutB, VEC3* pA,
                               VEC3* pB, VEC3* pC, VEC3* pD) {
     VEC3 v2;
     VEC3 scratch;
@@ -4166,7 +4166,7 @@ extern "C" void ColiClipSegmentStrip(VEC3* pOutA, VEC3* pOutB, VEC3* pA,
 // intersection parameter comes from a projection, otherwise a quadratic
 // determines the closest approach. On a hit the contact point a + v2*t is
 // written into e and 1 is returned.
-extern "C" int ColiClipStripRadius(VEC3* a, VEC3* b, const VEC3* c, const VEC3* d,
+int ColiClipStripRadius(VEC3* a, VEC3* b, const VEC3* c, const VEC3* d,
                              VEC3* e, f32 f) {
     VEC3 v0;  // b - a
     VEC3 v1;  // a - c
@@ -4272,7 +4272,7 @@ extern "C" int ColiClipStripRadius(VEC3* a, VEC3* b, const VEC3* c, const VEC3* 
 // against the band [vec.y, vec.y + y] via ColiClipStripRadius and derive the
 // contact normal (down/up for exact y matches, radial otherwise, or
 // randomized when degenerate). Returns 1 on a hit, else 0.
-extern "C" int ColiSweepCylinderPair(CColiObject* self, const _VEC3* vec, f32 x,
+int ColiSweepCylinderPair(CColiObject* self, const _VEC3* vec, f32 x,
                              f32 y) {
     VEC3 diff;
     bool flagA = false;
@@ -4382,7 +4382,7 @@ extern "C" void ColiMakeAabbRadius(CColiObject* self, const VEC3* in, f32 d) {
     self->field_0x00[1].z = in->z - d;
 }
 
-extern "C" void ColiMakeAabbAsym(CColiObject* self, const VEC3* in, f32 a, f32 b, f32 c) {
+void ColiMakeAabbAsym(CColiObject* self, const VEC3* in, f32 a, f32 b, f32 c) {
     // Asymmetric AABB corner pair around in (half-extents a/b/c mixed axes).
     self->field_0x00[0].x = in->x + a;
     self->field_0x00[0].y = in->y + b;
@@ -4445,7 +4445,7 @@ extern "C" bool ColiTestAabbContains(const CColiObject* a, const CColiObject* b)
 // above the sdata2 threshold extend the max corner (row 0), the rest drag the
 // min corner (row 1). The z block rebases the base pointer (self += 2 floats)
 // so the two stores use 0/0xc displacements (retail's addi r3, r3, 8 shape).
-extern "C" void ColiMoveAabbThreshold(f32* self, const f32* v) {
+void ColiMoveAabbThreshold(f32* self, const f32* v) {
     // 3-axis walk; the unrolled loop rebases self after the second axis
     // (retail addi r3, r3, 8). The threshold global is referenced directly -
     // MWCC CSEs it into f1 ahead of the v elements (retail colours).
@@ -4505,14 +4505,14 @@ struct CColiNode804B09C8 {
 };
 
 // Clear the owned collision-data pointer, run the node's init, return self.
-extern "C" void ColiNodeResetAll(CColiNode804B09C8* self);
+void ColiNodeResetAll(CColiNode804B09C8* self);
 extern "C" CColiNode804B09C8* ColiNodeInit(CColiNode804B09C8* self) {
     self->field_0x04 = 0;
     ColiNodeResetAll(self);
     return self;
 }
 
-extern "C" void ColiNodeResetAll(CColiNode804B09C8* self) {
+void ColiNodeResetAll(CColiNode804B09C8* self) {
     f32 k = lbl_eu_8066AE88;
     self->field_0x00 = 0;
     self->field_0x08 = 0;
@@ -4540,7 +4540,7 @@ extern "C" void ColiNodeResetAll(CColiNode804B09C8* self) {
     self->field_0xac = 1;
 }
 
-extern "C" void ColiNodeRebuildClassify(void* self);
+void ColiNodeRebuildClassify(void* self);
 extern "C" void ColiNodeSetWord0Rebuild(void* self, u32 val) { ((CColiNode804B09C8*)self)->field_0x00 = val; ColiNodeRebuildClassify(self); }
 
 extern "C" void ColiNodeSetWord8Rebuild(void* self, u32 val) { ((CColiNode804B09C8*)self)->field_0x08 = val; ColiNodeRebuildClassify(self); }
@@ -4785,7 +4785,7 @@ extern "C" void ColiNodeResortKeyed(CColiNode804B09C8* self) {
 // bit 5 is set, transform the +0x30 vector by the +0x3c matrix and grow the
 // box by its magnitude the same way. -inline noauto: retail callers
 // (ColiSetAxisBlockInverse / ColiSetAxisBlockRotInverse / ColiNodeRefreshAxes) call via `bl`.
-extern "C" void ColiGrowMoveAabb(CColiObject* self) {
+void ColiGrowMoveAabb(CColiObject* self) {
     if (self->field_0xa8 & 0xd0) {
         if (self->field_0x00[3].x + self->field_0x30.x > self->field_0x00[1].x) {
             self->field_0x00[1].x = self->field_0x00[3].x + self->field_0x30.x;
@@ -4842,7 +4842,7 @@ extern "C" void ColiGrowMoveAabb(CColiObject* self) {
 // the new buffer into +0x04). The status bits are set from the classification
 // result. -inline noauto: retail callers (ColiNodeSetWord0Rebuild/804B0A74) call via
 // `b`.
-extern "C" void ColiNodeRebuildClassify(void* self) {
+void ColiNodeRebuildClassify(void* self) {
     CColiNode804B09C8* node = (CColiNode804B09C8*)self;
     if (node->field_0x08 != 0 && node->field_0x00 != 0) {
         if (node->field_0x04 != 0) {
@@ -4882,7 +4882,7 @@ extern "C" void ColiResolveMoveDefault(void* a, void* b, u32 c) {
 }
 
 // Contact resolver (defined below in this TU).
-extern "C" int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f32 f);
+int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f32 f);
 
 // Bare AABB corner pair used as the query box (retail keeps only the two
 // rows on the stack; the containment helpers read it through CColiObject*).
@@ -5331,9 +5331,9 @@ extern "C" void ColiSetMoveEnableFlag(u8* self, int arg) {
 }
 
 // Box-sweep contact helpers (target ColiSweepBoxContact; sibling ColiBoxSweepClassify).
-extern "C" int ColiSweepBoxContact(CColiObject* self, const VEC3* extents,
+int ColiSweepBoxContact(CColiObject* self, const VEC3* extents,
                              const Mtx m1, const Mtx m2);
-extern "C" int ColiBoxSweepClassify(CColiObject* self, const VEC3* extents,
+int ColiBoxSweepClassify(CColiObject* self, const VEC3* extents,
                              const Mtx m1, const Mtx m2);
 
 // Move/segment dispatcher: the shared t/w flag gate, then zero the output
@@ -5343,7 +5343,7 @@ extern "C" int ColiBoxSweepClassify(CColiObject* self, const VEC3* extents,
 // (ColiSweepSphereBound / ColiSweepVecToPoint) or the box-sweep contact
 // (ColiSweepBoxContact / ColiBoxSweepClassify) depending on the +0xa8 bit combination,
 // sharing the current-segment global (sColiObjCall) with the callees.
-extern "C" int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f32 f) {
+int ColiDispatchMoveSegment(CColiObject* self, VEC3* outVec, CColiObject* obj, f32 f) {
     int result = 0;
     int w = 1;
     int t = 1;
@@ -5436,7 +5436,7 @@ exit:
 // three within the grown box pass). On success the result vector is
 // transformed by m1, the contact offset (result - point) is written into the
 // proc object and its vtable slot 2 fires with the +0x314 argument.
-extern "C" int ColiSweepBoxContact(CColiObject* self, const VEC3* extents,
+int ColiSweepBoxContact(CColiObject* self, const VEC3* extents,
                              const Mtx m1, const Mtx m2) {
     f32 bound = 0.0f;
     ((CColiObj3C*)(uintptr_t)self->field_0x3c_u)->field_0x08 = sColiBaseName[0];
@@ -5499,7 +5499,7 @@ contact:
 // then pass the box description through to the point/box classifier
 // (ColiSweepPointBox) with self's +0x5c radius. The args travel unchanged, so
 // retail tail-calls.
-extern "C" int ColiBoxSweepClassify(CColiObject* self, const VEC3* extents,
+int ColiBoxSweepClassify(CColiObject* self, const VEC3* extents,
                              const Mtx m1, const Mtx m2) {
     CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
     proc->field_0x08 = sColiBaseName[0];
@@ -5695,7 +5695,7 @@ void CColiObjCall::Update() {
 // proc pointers are re-read per region so they die before the rand/sqrt
 // calls (retail re-loads them instead of keeping callee-saved copies).
 // ---------------------------------------------------------------------------
-extern "C" int ColiSweepSphere(CColiObject* self) {
+int ColiSweepSphere(CColiObject* self) {
     CColiCyl804AA870* partner = (CColiCyl804AA870*)self->field_0x00_obj;
     VEC3 diff;
     VEC3Sub(&diff, &self->field_0x44, &partner->field_0x04);
@@ -5769,7 +5769,7 @@ extern "C" int ColiSweepSphere(CColiObject* self) {
 // penetration at +0x24; flag bit 15 is set from bit 1 and the vtable slot-2
 // callback fires. The partner pointer is re-read where retail re-loads it.
 // ---------------------------------------------------------------------------
-extern "C" int ColiSweepSegmentSphere(CColiObject* self) {
+int ColiSweepSegmentSphere(CColiObject* self) {
     CColiSegment804ABAF0* partner = (CColiSegment804ABAF0*)self->field_0x00_obj;
     VEC3 diff;
     VEC3 v;
@@ -5862,7 +5862,7 @@ struct CColiSeg2Pt804AA504 {
 // + clip start) at +0x0c; flag bit 15 is set from bit 1 and the vtable
 // slot-2 callback fires.
 // ---------------------------------------------------------------------------
-extern "C" int ColiSweepClipSegment(CColiObject* self) {
+int ColiSweepClipSegment(CColiObject* self) {
     if (2.1f * self->field_0x5c >= self->field_0x60) {
         return ColiSweepSegmentSphere(self);
     }
@@ -5951,7 +5951,7 @@ extern "C" int ColiSweepClipSegment(CColiObject* self) {
 // the segment points (up/down for exact y matches, radial otherwise, or
 // randomized when degenerate) and the vtable slot-2 callback fires.
 // ---------------------------------------------------------------------------
-extern "C" int ColiSweepCylinderClip(CColiObject* self) {
+int ColiSweepCylinderClip(CColiObject* self) {
     CColiCylinder804ABA68* c = (CColiCylinder804ABA68*)self->field_0x00_obj;
     // Two clip points: the cylinder centre raised by the upper/lower y
     // bounds. Component-wise assignment in x/y/z order keeps each value in
@@ -6034,7 +6034,7 @@ extern "C" int ColiSweepCylinderClip(CColiObject* self) {
 // matches, radial otherwise, or randomized when degenerate) and the vtable
 // slot-2 callback fires.
 // ---------------------------------------------------------------------------
-extern "C" int ColiSweepSphereClip(CColiObject* self, const _VEC3* vec, f32 x,
+int ColiSweepSphereClip(CColiObject* self, const _VEC3* vec, f32 x,
                              f32 y) {
     CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
     proc->field_0x08 = sColiBaseName[0];

@@ -948,7 +948,7 @@ int CtrlMoveEne_ProbeApproachPoint(cf::CtrlMoveEne* self,
 
 // noinline keeps the retail bl opaque at every call site in this TU.
 // noinline keeps the retail bl opaque at every call site in this TU.
-extern "C" void CtrlMoveEne_CheckActorState(
+void CtrlMoveEne_CheckActorState(
     cf::CtrlMoveEne* self, void* obj, int arg2, u32 arg3) {
 }
 

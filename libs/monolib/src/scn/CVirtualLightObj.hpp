@@ -22,7 +22,7 @@ extern "C" void LightCtlSetPos(u8* self, int value);
 extern "C" void LightCtlSetDir(CLight* self, const f32* dir);
 extern "C" void LightCtlSetColor(u8* self, int value);
 extern "C" void LightCtlScaleColor(CLight* self, f32 intensity);
-extern "C" void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY);
+void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY);
 extern "C" void LightCtlInitDistAttn(u8* self, float a, float b, int c);
 
 // Post-light-update hook on the scene light data. The catalog header

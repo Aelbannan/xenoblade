@@ -125,7 +125,7 @@ struct ChrAnmResult;
 
 // Bdat / data loading
 extern "C" u32 EvtSeqResolveListEntryAddr(int idx);
-extern "C" void* EvtSeqFindEventByNameData(void* ptr);
+void* EvtSeqFindEventByNameData(void* ptr);
 extern "C" u32 EvtSeqIsSlotIndexFour();
 extern "C" unsigned char REvtCam_GetFieldA5Flag();
 extern "C" int EvtSeqResolveAnmChr(u8* data, const char* name, s32* out);

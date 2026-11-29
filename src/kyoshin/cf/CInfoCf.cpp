@@ -35,9 +35,9 @@ cf::CInfoCf::~CInfoCf() {
     gpInfoCfInstance = 0;
 }
 
-extern "C" void* InfoCfGetUnk0C() { return (void*)gpInfoCfInstance->mField0C; }
+void* InfoCfGetUnk0C() { return (void*)gpInfoCfInstance->mField0C; }
 
-extern "C" void* InfoCfGetUnk10() { return (void*)gpInfoCfInstance->mField10; }
+void* InfoCfGetUnk10() { return (void*)gpInfoCfInstance->mField10; }
 
 // FULL_MATCH - no-op virtual function (vtable slot 2).  Immediately returns.
 void InfoCfNoopVirt() {

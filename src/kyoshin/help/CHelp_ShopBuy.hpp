@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-extern "C" void ShopBuy_HasInstance();
+void ShopBuy_HasInstance();
 
 namespace cf {
 class __declspec(novtable) CHelp_ShopBuy : public CHelp {

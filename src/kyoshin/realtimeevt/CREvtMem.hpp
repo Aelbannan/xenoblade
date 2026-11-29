@@ -44,8 +44,8 @@ public:
 
 // Arena bounds helpers imported from the CInfoCf TU (bodies in
 // kyoshin/cf/CInfoCf.cpp, reading singleton lbl_eu_80664250).
-extern "C" void* InfoCfGetUnk0C(void);
-extern "C" void* InfoCfGetUnk10(void);
+void* InfoCfGetUnk0C(void);
+void* InfoCfGetUnk10(void);
 
 // Initialise the arena and allocate the two realtime-event chunks.
 extern "C" u32 initEvtMemArena(u32 size, u32 offset);

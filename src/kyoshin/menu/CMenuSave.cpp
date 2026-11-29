@@ -29,22 +29,22 @@ extern u32 gmPauseFlags;
 extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
 extern "C" void BgTex_Release_3D9C(CBgTex* self);
 
-extern "C" void NandTeardown();
+void NandTeardown();
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 
 // Additional C-ABI imports used by the Move/cbRenderBefore/Init handlers
 // (retail symbols are unmangled / non-namespace, so C linkage is required).
-extern "C" void openSaveMenu(CMenuSave* self);
-extern "C" void advanceSaveMenuPhase(CMenuSave* self);
-extern "C" void handleSaveMenuInput(CMenuSave* self);
-extern "C" void flagSaveMenuReady(CMenuSave* self);
+void openSaveMenu(CMenuSave* self);
+void advanceSaveMenuPhase(CMenuSave* self);
+void handleSaveMenuInput(CMenuSave* self);
+void flagSaveMenuReady(CMenuSave* self);
 extern "C" void BgTex_Tick_3D54(CBgTex* self);
 extern "C" void BgTex_Acquire_3C14(CBgTex* self);
 extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
-extern "C" void NandAllocBufs();
+void NandAllocBufs();
 
 // DrawInfo helper - retail emits the mangled nw4r form
 // (SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo), so it is declared as a normal C++
@@ -187,11 +187,11 @@ CMenuSave* CMenuSave::create(CProcess* parent, CProcess* parentRef, u32 arg208,
 
 void stub_us_802908bc() {}
 
-extern "C" unsigned long isSaveMenuActive(void) { return CMenuSave::sInstance != nullptr; }
+unsigned long isSaveMenuActive(void) { return CMenuSave::sInstance != nullptr; }
 
 /* Once the background, title bar and save-load panel are all ready, pull the
  * save-slot data, update the title bar, and play the open sound. */
-extern "C" void openSaveMenu(CMenuSave* self) {
+void openSaveMenu(CMenuSave* self) {
     if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 &&
         self->mTitleAHelp.isInitialized() != 0 &&
         self->mSaveLoad.isReady() != 0) {
@@ -206,7 +206,7 @@ extern "C" void openSaveMenu(CMenuSave* self) {
 
 /* Advance the save menu to phase 2 once the title bar is idle and the
  * save-load panel has finished its intro (writes the state byte at 0x20B). */
-extern "C" void advanceSaveMenuPhase(CMenuSave* self) {
+void advanceSaveMenuPhase(CMenuSave* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
         self->mSaveLoad.getIdle() != 0) {
         self->mState = 2;
@@ -220,7 +220,7 @@ extern "C" void advanceSaveMenuPhase(CMenuSave* self) {
  * the (inverted) == 0 form for the turbo-flag masks, matching retail's
  * subic/subfe bool idiom.
  */
-extern "C" void handleSaveMenuInput(CMenuSave* self) {
+void handleSaveMenuInput(CMenuSave* self) {
     if (self->mSaveLoad.isReady() == 0) {
         return;
     }
@@ -311,7 +311,7 @@ extern "C" void handleSaveMenuInput(CMenuSave* self) {
 
 /* Same idle+advance check as advanceSaveMenuPhase, but advances the phase flag at
  * 0x54 instead of the state byte. */
-extern "C" void flagSaveMenuReady(CMenuSave* self) {
+void flagSaveMenuReady(CMenuSave* self) {
     if (self->mTitleAHelp.func_801C4124() != 0 &&
         self->mSaveLoad.getIdle() != 0) {
         self->mField54 = 1;

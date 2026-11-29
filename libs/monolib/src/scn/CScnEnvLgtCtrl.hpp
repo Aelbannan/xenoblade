@@ -687,7 +687,7 @@ struct CScnEnvLgtCtrlOwnerLightMan {
 // Scene light-manager refresh (defined in CScnLightMan.cpp; flat retail
 // name). extern "C" keeps the flat name on the call-site reloc (the retail
 // call is `bl LightManDeactivateArmedLight`).
-extern "C" void LightManDeactivateArmedLight(CScnLightMan* self);
+void LightManDeactivateArmedLight(CScnLightMan* self);
 
 // Count-control blob at CScnEnvLgtCtrl+0x48: entry count at +0x04, consulted
 // by scnLgtBindType1Entry / scnLgtBindType2Entry before walking the +0x14 entry array.
@@ -925,17 +925,17 @@ struct CScnEnvLgtCtrlFadeEntry {
 };
 
 // Same-TU work-blob walkers (stub bodies in the .cpp; separate targets).
-extern "C" void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
+void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                               const CScnEnvLgtCtrlCtorCtl* data, u8* dst);
-extern "C" void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
+void scnLgtSolveRowDirection(CScnEnvLgtCtrlWorkBlob* blob,
                               CScnEnvLgtCtrlWorkDst40* dst,
                               const CScnEnvLgtCtrlWorkItemHead* item, float f);
-extern "C" void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlFadeEntry* item);
+void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlFadeEntry* item);
 
 // Center-color coefficient used by scnLgtRefreshEntryFade's flash-center fold.
 extern const float kLgtCurveThird;
-extern "C" void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* self, void* entry);
-extern "C" void scnLgtEvalSlotFade(u8* entry, u32 a, int idx, float val);
+void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* self, void* entry);
+void scnLgtEvalSlotFade(u8* entry, u32 a, int idx, float val);
 
 // Light-target refresh dispatched by func_80498D98 (defined in another TU).
 extern "C" void func_80498D98(void* obj);
@@ -1274,12 +1274,12 @@ extern const char lbl_eu_80526324[];
 extern const char lbl_eu_80526300[];
 
 // Same-TU helpers (definitions below).
-extern "C" void scnLgtRankGateLights(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtGate* gate);
-extern "C" void scnLgtPushSlotLights(CScnEnvLgtCtrl* self,
+void scnLgtRankGateLights(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtGate* gate);
+void scnLgtPushSlotLights(CScnEnvLgtCtrl* self,
                                                    CLight* lights, int flag);
-extern "C" void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
+void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
                                                    CLightEnv* env);
-extern "C" void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self);
+void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self);
 
 // Camera-item lookup is the CScnCameraMan member findItem(s32) (see
 // CScnCameraMan.hpp). The retail call sites in scnLgtBindCamera /
@@ -1293,11 +1293,11 @@ struct CScnCameraItem;  // CScnCameraMan.hpp (call sites: CScnEnvLgtCtrl.cpp)
 // live in CScnVirtualLight.hpp, which cannot be included here (its
 // LightCtlSetAttnMode signature differs from this header's); these identical
 // redeclarations keep the call relocs flat.
-extern "C" void selectLightSlot(CLightEnv* self, u32 idx);
+void selectLightSlot(CLightEnv* self, u32 idx);
 extern "C" void resetLightSlotIndex(void* self);
 extern "C" void blendSlotAmbient(CLightEnv* self, const ml::CVec3* v);
 extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
-extern "C" void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
+void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 
 // scnLgtDispatchEnv (us-804c5494): per-frame env-light dispatch. The retail
 // call site (CScnVirtualLight.cpp) passes the +0x7C pool sub-object (the
@@ -1306,7 +1306,7 @@ extern "C" void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env);
 
 // Same-TU light-slot refresh called by scnLgtApplyLightCmdScaled. extern "C" keeps the
 // flat retail name on the call reloc (the definition below matches).
-extern "C" int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* out,
+int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* out,
                              CScnEnvLgtCtrlLgtParamEntry* ctl, float f1);
 
 // Light-slot refresh (same-TU function, retail flat name): recomputes one
@@ -1314,7 +1314,7 @@ extern "C" int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* 
 // (self, light, slot index, reset flag) -> new slot field value. extern "C"
 // keeps the flat retail name (typed-param globals get C++-mangled); -inline
 // noauto keeps the call out-of-line (the stub body would otherwise be inlined).
-extern "C" u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
+u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
                                                    CLight* light, u32 slot,
                                                    u32 reset);
 
@@ -1344,10 +1344,10 @@ extern "C" void Blend_SetFlag2(u8* self, u32 enable);
 // type-scan callers do not pass it (retail emits a 2-arg call, leaving r5
 // undefined), so there is deliberately no default argument - callers pass a
 // value already resident in the row-argument register instead.
-extern "C" int scnLgtFillTargetBack(u8* entry,
+int scnLgtFillTargetBack(u8* entry,
                                                     CScnEnvLgtCtrlLgtTarget* arg,
                                                     int row);
-extern "C" int scnLgtFillTargetFront(u8* entry,
+int scnLgtFillTargetFront(u8* entry,
                                                     CScnEnvLgtCtrlLgtTarget* arg,
                                                     int row);
 
@@ -1436,7 +1436,7 @@ extern "C" CScnEnvLgtCtrl* __ct__CScnEnvLgtCtrl(
 // and runs the constructor. extern "C" keeps the flat retail name on the
 // call-site reloc in scnLgtCreateEnvController; -inline noauto keeps the retail out-of-line
 // `bl scnLgtFactoryCreate` there (the factory body would otherwise be inlined).
-extern "C" CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle,
+CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle,
                                                                const u32* data,
                                                                void* arg);
 
@@ -1445,7 +1445,7 @@ extern "C" CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle,
 // Same-TU scene-root helper (stub defined in this TU). extern "C" keeps the
 // flat retail name on the call reloc; -inline noauto prevents the empty stub body
 // from folding into the call sites.
-extern "C" void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
+void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
 
 // The bloom ctor is owned by its own TU (CScnBloom.cpp); the blend object is
 // constructed here through its real class ctor from CScnBlend.hpp.

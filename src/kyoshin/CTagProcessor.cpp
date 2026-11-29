@@ -319,7 +319,7 @@ void initTagParam(u8* obj, unsigned char a, unsigned char b, float c) {
 }
 
 // Init a tag-param block with a byte code (field_00) and a u16 value (field_04).
-extern "C" void TagParamInitCodeU16(TagParam* p, u8 a, u16 b) {
+void TagParamInitCodeU16(TagParam* p, u8 a, u16 b) {
     p->field_00 = a;
     p->field_01 = 0;
     p->field_02 = 0;
@@ -330,7 +330,7 @@ extern "C" void TagParamInitCodeU16(TagParam* p, u8 a, u16 b) {
 }
 
 // Init a tag-param block with a byte code (field_00) only.
-extern "C" void TagParamInitCode(TagParam* p, u8 a) {
+void TagParamInitCode(TagParam* p, u8 a) {
     p->field_00 = a;
     p->field_01 = 0;
     p->field_02 = 0;
@@ -362,7 +362,7 @@ CTagProcessorBase::CTagProcessorBase() {
 }
 
 // Copy a 12-byte tag-param block byte-by-byte.
-extern "C" void copyTagParam(u8* dst, const u8* src) {
+void copyTagParam(u8* dst, const u8* src) {
     unsigned char* d = (unsigned char*)dst;
     const unsigned char* s = (const unsigned char*)src;
     d[0] = s[0];
@@ -1396,9 +1396,9 @@ struct TagContext {
     void addToCharSpace(float val) { charSpace = *(float*)((u8*)this + 4) + val; }
 };
 
-extern "C" const wchar_t* getContextStr(u8* self) { return ((const TagContext*)self)->contextStr; }
+const wchar_t* getContextStr(u8* self) { return ((const TagContext*)self)->contextStr; }
 
-extern "C" const wchar_t** getContextStrPtr(u8* self) { return (const wchar_t**)(self + 0x4); }
+const wchar_t** getContextStrPtr(u8* self) { return (const wchar_t**)(self + 0x4); }
 
 // Fetch the tag chain head and return the first node's list header (4 bytes
 // before the payload). Retail asserts when the chain is empty.
@@ -1991,7 +1991,7 @@ extern "C" void TagProcPumpSEMessage(){}
 // buffer, allocate a fresh 1024-char one), advance the tag-proc write position,
 // run the message start step, and clear the done flag. No explicit return: the
 // retail leaves r3 as whatever TagProcBuildOpenText left there.
-extern "C" int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane) {
+int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane) {
     CTalkTextBoxVtbl* tb = (CTalkTextBoxVtbl*)pane;
     tb->v78();          // FreeStringBuffer()
     tb->v74(0x400);     // AllocStringBuffer(0x400)
@@ -2625,7 +2625,7 @@ inline float TagWriterGetScaleY(nw4r::ut::TextWriterBase<wchar_t>* tw) {
     return tw->GetScaleV();
 }
 
-extern "C" void TagWriterCopyBlock(TagCopyBlock* dst, const TagCopyBlock* src) {
+void TagWriterCopyBlock(TagCopyBlock* dst, const TagCopyBlock* src) {
     *dst = *src;
 }
 

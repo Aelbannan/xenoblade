@@ -144,7 +144,7 @@ static inline u32 ListFindFree(CfMapMineManager* m) {
 // mineNodeCtorClear - default constructor of a reslist array element (node).
 // Zeroes the item's runtime fields, preserves mFlags id bits partially.
 // ---------------------------------------------------------------------------
-extern "C" void mineNodeCtorClear(MineNode* node) {
+void mineNodeCtorClear(MineNode* node) {
     node->mItem.mObj0 = 0;
     node->mItem.mObj4 = 0;
     node->mItem.mTimer14 = 0.0f;
@@ -424,7 +424,7 @@ extern "C" CfMapMineManager* __ct__80205A7C(CfMapMineManager* self) {
 // ---------------------------------------------------------------------------
 // mineResetAll - global reset via the singleton.
 // ---------------------------------------------------------------------------
-extern "C" void mineResetAll() {
+void mineResetAll() {
     MineSoundTimer init;
     CfMapMineManager* mgr = sMineManagerInstance;
     if (mgr == 0) return;
@@ -497,7 +497,7 @@ extern "C" void mineReleasePoints(CfMapMineManager* self) {
 // Returns (rowValue18 != 0).
 // ---------------------------------------------------------------------------
 
-extern "C" int mineFillPointFromRow(CfMapMineManager* self, u32 rowId, MinePoint* pt,
+int mineFillPointFromRow(CfMapMineManager* self, u32 rowId, MinePoint* pt,
                              int isNew) {
     BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
     const char* cols = lbl_eu_80508424;
@@ -572,7 +572,7 @@ struct MineNameBuf {
     u32 mLen;
 };
 
-extern "C" int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
+int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
     if (pt->mArea1E != (u8)gmGlobalFlag42 ||
         pt->mAreaSub1F != (u8)gmGlobalFlag44) {
         return 0;
@@ -608,7 +608,7 @@ extern "C" int mineRespawnPoint(CfMapMineManager* self, MinePoint* pt) {
 // ---------------------------------------------------------------------------
 // mineHasNoActivePoint - true when no active point matches (id, area, sub).
 // ---------------------------------------------------------------------------
-extern "C" int mineHasNoActivePoint(u32 pointId, int area, int sub) {
+int mineHasNoActivePoint(u32 pointId, int area, int sub) {
     if (sMineManagerInstance == 0 || pointId == 0) {
         return 1;
     }
@@ -637,7 +637,7 @@ struct MineSnapshot {
     u8 mSub;
 };
 
-extern "C" void mineSnapshotActivePoints(u8* out) {
+void mineSnapshotActivePoints(u8* out) {
     memset(out, 0, 0x384);
     MineNode* n = sMineManagerInstance->mPoints.mStartPtr->mNext;
     while (n != sMineManagerInstance->mPoints.mStartPtr) {
@@ -655,7 +655,7 @@ extern "C" void mineSnapshotActivePoints(u8* out) {
 // ---------------------------------------------------------------------------
 // minePlayCollectSfx - play a collection sound effect based on drop kind.
 // ---------------------------------------------------------------------------
-extern "C" void minePlayCollectSfx(CfMapMineManager* self, u32 kind, void* pos) {
+void minePlayCollectSfx(CfMapMineManager* self, u32 kind, void* pos) {
     int sfx = 0;
     if (kind == 4) sfx = 0xB;
     else if (kind == 5) sfx = 0xC;
@@ -675,7 +675,7 @@ extern "C" void minePlayCollectSfx(CfMapMineManager* self, u32 kind, void* pos) 
 // ---------------------------------------------------------------------------
 // mineUpdatePoint - per-point update: timers, respawn, LOD registration.
 // ---------------------------------------------------------------------------
-extern "C" void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
+void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
     // Read the current area/sub ids before taking the frame delta, as in
     // the original update routine.
     u32 sub = gmGlobalFlag44;
@@ -729,7 +729,7 @@ extern "C" void mineUpdatePoint(CfMapMineManager* self, MinePoint* pt) {
 // ---------------------------------------------------------------------------
 // mineUpdateMsgRing - advance message-ring timers, pop the oldest when expired.
 // ---------------------------------------------------------------------------
-extern "C" void mineUpdateMsgRing(CfMapMineManager* self) {
+void mineUpdateMsgRing(CfMapMineManager* self) {
     f32 dt = Scn_GetFrameDelta((void*)CfRes_getD80Flag());
     f32 zero = 0.0f;
 
@@ -777,7 +777,7 @@ extern "C" void mineUpdateMsgRing(CfMapMineManager* self) {
 // For each point: refresh timers via mineUpdatePoint, gate on the player-id
 // bdat range, then compare horizontal distance (X/Z only; Y is only used as
 // an absolute threshold of 50).
-extern "C" void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
+void mineFindNearestPoint(MineNode** out, CfMapMineManager* mgr,
                               MineListBase* list, f32* pos) {
     BdatFilePointer* file = (BdatFilePointer*)::cf::CfBdat::spCurMineListFileData;
     u16 area = gmGlobalFlag42;
@@ -977,7 +977,7 @@ struct MineDrop {
     u8 mPad17[0x34 - 0x17];
 };
 
-extern "C" int mineDropItem(CfMapMineManager* self, MinePoint* pt,
+int mineDropItem(CfMapMineManager* self, MinePoint* pt,
                              MineDrop* item, u8* outFlag) {
     if (sMineNameInitialized == 0) {
         sMineNameLength = strlen(sMineItemNameScratch) - 1;
@@ -1316,7 +1316,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
 // timer is (float)id - 160.0 and X/Y/Z are left uninitialized (retail does
 // not touch them either).
 // ---------------------------------------------------------------------------
-extern "C" void mineLoadFromSave(u8* rec) {
+void mineLoadFromSave(u8* rec) {
     CfMapMineManager* mgr = sMineManagerInstance;
     if (mgr != 0) {
         // Inlined reslist clear; the sentinel is re-read through the manager

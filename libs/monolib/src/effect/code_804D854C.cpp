@@ -106,7 +106,7 @@ extern "C" void* getScnRootSlot10(void* sceneEnv);
 // resolveEffectFog: resolve the active fog into lbl_eu_8065FCD0. While a fade is
 // running (lbl_eu_806659BC > 0) the saved fog (lbl_eu_8065FCA0) is blended
 // toward the scene fog by the remaining-frame ratio.
-extern "C" void resolveEffectFog() {
+void resolveEffectFog() {
     if (lbl_eu_806659BC <= 0) {
         s32 idx = lbl_eu_80663B38;
         nw4r::g3d::ScnRoot* root = (nw4r::g3d::ScnRoot*)getScnRootSlot10(sActiveSceneRoot);

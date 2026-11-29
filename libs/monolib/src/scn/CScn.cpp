@@ -210,7 +210,7 @@ extern "C" bool Scn_HasWorkItem(CScnItemModelOwner* self) {
 extern "C" void* Scn_SetupAnim(void* a, void* b, void* c, void* d) {
     return simFwdAnimSetup102(a, b, c, d, 0);
 }
-extern "C" CScnItemModel* Scn_SetupAnimDefault(u32 param_1, void* param_2) {
+CScnItemModel* Scn_SetupAnimDefault(u32 param_1, void* param_2) {
     return (CScnItemModel*)simFwdAnimSetup102(
         (void*)param_1, (void*)param_2, (void*)-1, (void*)0, 0);
 }
@@ -246,13 +246,13 @@ extern "C" void Scn_CallUnk8C_V8(u8* self) {
 extern "C" void Scn_ReleaseUnk80(CScn* self) {
     startFade(self->mFadeMan);
 }
-extern "C" void* Scn_GetUnk80Handle(CScn* self) {
+void* Scn_GetUnk80Handle(CScn* self) {
     return isFadeIdle(self->mFadeMan);
 }
 extern "C" u32 Scn_QueryUnk80State(CScn* self) {
     return (u32)getFadeColorPtr(self->mFadeMan);
 }
-extern "C" bool Scn_IsDefaultScale(CScn* self) {
+bool Scn_IsDefaultScale(CScn* self) {
     bool result = false;
     if (isFadeIdle(self->mFadeMan)) {
         if (((ScnFloats*)getFadeColorPtr(self->mFadeMan))->unk0C == 0.0f)
@@ -261,7 +261,7 @@ extern "C" bool Scn_IsDefaultScale(CScn* self) {
     return result;
 }
 // Same shape as Scn_IsDefaultScale but an ordered >= compare against 1.0f.
-extern "C" bool Scn_IsScaleAtLeastOne(CScn* self) {
+bool Scn_IsScaleAtLeastOne(CScn* self) {
     bool result = false;
     if (isFadeIdle(self->mFadeMan)) {
         if (((ScnFloats*)getFadeColorPtr(self->mFadeMan))->unk0C >= 1.0f)
@@ -405,14 +405,14 @@ bool CScn::WorkEvent3(UNKTYPE* r4) {
 bool CScn::WorkEvent4() {
     return mItemPool->WorkEvent4();
 }
-extern "C" void Scn_SetCurrentScene(u32 value) {
+void Scn_SetCurrentScene(u32 value) {
     lbl_eu_80665908 = (CScn *)value;
 }
 extern "C" int Scn_GetCurrentScene() {
     return (int)lbl_eu_80665908;
 }
-extern "C" void CamMan_EvalScript0_B3FC();
-extern "C" void CamMan_EvalScript_B408();
+void CamMan_EvalScript0_B3FC();
+void CamMan_EvalScript_B408();
 void execScriptCode__Fv(void) { CamMan_EvalScript0_B3FC(); }
 void resetScriptCode__Fv(void) { CamMan_EvalScript_B408(); }
 // Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).

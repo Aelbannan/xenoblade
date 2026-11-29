@@ -284,7 +284,7 @@ static inline void releaseTask(CCtrlMovePC* s) {
 // ============================================================================
 // movePcCondFullReset - conditional full reset + task release (0x198)
 // ============================================================================
-extern "C" void movePcCondFullReset(void* selfv, int flag) {
+void movePcCondFullReset(void* selfv, int flag) {
     CCtrlMovePC* self = (CCtrlMovePC*)selfv;
     if (flag != 0) {
         maskMoveBaseFlags((void*)self);
@@ -347,7 +347,7 @@ extern "C" void movePcResetAndSetPos(CCtrlMovePC* self, const Vec* pos) {
 // the move-sub flag word, the battle-mode bail-out, the follow-anchor book-
 // keeping and finally the party-spot planning + move-task commit.
 // ============================================================================
-extern "C" void func_8019A9C4(cf::CCtrlMovePC* self) {
+void func_8019A9C4(cf::CCtrlMovePC* self) {
     cf::CfObjectMove* p0 = cf::CfGameManager::getPlayer(0);
     self->mPlayer = (p0 != 0) ? (char*)p0 - 0x3e9c : 0;
     if ((self->mFlags4C & 0x100u) != 0) {
@@ -643,7 +643,7 @@ extern "C" void func_8019A9C4(cf::CCtrlMovePC* self) {
 // Common tail drives the move task contact handling (wall slide) or the
 // steering helper moveBaseUpdate.
 // ============================================================================
-extern "C" int movePcUpdateWalk(cf::CCtrlMovePC* self) {
+int movePcUpdateWalk(cf::CCtrlMovePC* self) {
     typedef int (*Probe2Fn)(void*, void*);
     ml::CVec3* goalPtr = &self->mVec54;   // r24 alias: vec fed to the tail helpers
     cf::CfObjWrap* plW = (cf::CfObjWrap*)self->mPlayer;
@@ -881,7 +881,7 @@ extern "C" int movePcUpdateWalk(cf::CCtrlMovePC* self) {
 // manager's node pool and start it toward the goal. Finally advance to the
 // walk-update state.
 // ============================================================================
-extern "C" int movePcEnterApproach(cf::CCtrlMovePC* self) {
+int movePcEnterApproach(cf::CCtrlMovePC* self) {
     u32 f50 = self->mFlags50;
     self->mArr124[7] = 0;
     self->mFlags4C &= ~0x10000u;
@@ -947,7 +947,7 @@ extern "C" int movePcEnterApproach(cf::CCtrlMovePC* self) {
 // toward movePcUpdateFollow) or runs the walk-speed selection, obstacle probe and
 // steering (setMoveFacing) logic below.
 // ============================================================================
-extern "C" int movePcUpdateApproach(cf::CCtrlMovePC* self) {
+int movePcUpdateApproach(cf::CCtrlMovePC* self) {
     typedef int (cf::CCtrlMovePC::*MoveFn)();
 
     s16 cnt = self->mArr124[7];              // 0x132 tick counter
@@ -1228,7 +1228,7 @@ extern "C" int movePcUpdateApproach(cf::CCtrlMovePC* self) {
 // transitions (mode gates + timers) and finally decide the camera-facing
 // side. Returns 1 when the actor is ready to move this tick.
 // ============================================================================
-extern "C" int movePcUpdateTop(cf::CCtrlMovePC* self) {
+int movePcUpdateTop(cf::CCtrlMovePC* self) {
     typedef int (cf::CCtrlMovePC::*MoveFn)();
     const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;   // ptmf constant table
 
@@ -1704,7 +1704,7 @@ extern "C" int movePcUpdateTop(cf::CCtrlMovePC* self) {
 // distance-gated state transitions and finally steers the facing direction
 // toward the movement vector (setMoveFacing).
 // ============================================================================
-extern "C" int movePcSteerToGoal(cf::CCtrlMovePC* self) {
+int movePcSteerToGoal(cf::CCtrlMovePC* self) {
     if ((self->mFlags50 & 0x2u) == 0) {
         self->mStateFunc = lbl_eu_80532CA4;
         self->mArr124[15] = 0;
@@ -1977,7 +1977,7 @@ extern "C" int movePcSteerToGoal(cf::CCtrlMovePC* self) {
 // our personal space (within mDistFC of mPos), aim the goal at it, and run
 // the distance-gated flag transitions / steering helper.
 // ============================================================================
-extern "C" int movePcUpdateFollow(cf::CCtrlMovePC* self) {
+int movePcUpdateFollow(cf::CCtrlMovePC* self) {
     if ((self->mFlags4C & 0x1000u) && !(self->mFlags50 & 0x2u)) {
         ml::CVec3 goal = self->mVec78;
         f32 bestLen = self->mDistFC;
@@ -2060,7 +2060,7 @@ extern "C" int movePcUpdateFollow(cf::CCtrlMovePC* self) {
 // leader (or in front), steer the candidate toward it, and commit the move
 // (0x9BC bytes). Returns 0 on every path.
 // ============================================================================
-extern "C" int movePcUpdateReposition(cf::CCtrlMovePC* self) {
+int movePcUpdateReposition(cf::CCtrlMovePC* self) {
     self->mFlags4C |= 0x8;
     self->mpDataPtr->field_0x14 = 0.0f;
 
@@ -2278,7 +2278,7 @@ extern "C" int movePcUpdateReposition(cf::CCtrlMovePC* self) {
 // logic: turn toward the target, collision-check the goal, and lerp the
 // velocity toward the facing direction (moveBaseLerp).
 // ============================================================================
-extern "C" void movePcTickState(cf::CCtrlMovePC* self) {
+void movePcTickState(cf::CCtrlMovePC* self) {
     typedef int (cf::CCtrlMovePC::*MoveFn)();
     const MoveFnTable* tbl = (const MoveFnTable*)&lbl_eu_80532B60;   // ptmf constant table
     int flag = 1;
@@ -2443,7 +2443,7 @@ extern "C" void movePcTickState(cf::CCtrlMovePC* self) {
 // hit, return the surface normal converted to degrees (negated components
 // on the first pass). If no ray hits anything, return the facing angle.
 // ============================================================================
-extern "C" f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
+f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
     ml::CVec3 goal(self->mVec54.x, self->mVec54.y + 1.0f, self->mVec54.z);
     ml::CVec3 dir;
     ml::CVec3 n;
@@ -2485,7 +2485,7 @@ extern "C" f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
 // low 3 bits = direction step, high bits = ring radius), raycasts each
 // candidate, and on a valid free ground spot commits it via moveBaseRoute.
 // ============================================================================
-extern "C" void movePcUpdatePairFollow(cf::CCtrlMovePC* self) {
+void movePcUpdatePairFollow(cf::CCtrlMovePC* self) {
     u32 f50 = self->mFlags50;
 
     if (f50 & 0x4000u) {

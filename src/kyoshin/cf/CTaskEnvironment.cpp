@@ -8,13 +8,13 @@
 
 struct CScnEnvLgtCtrlResList;
 extern "C" void nopFunc();  // retail no-op helper defined below
-extern "C" float scaleByGlobal(float val);
+float scaleByGlobal(float val);
 extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* self);
-extern "C" void Env_CopyLightPreset(void* dst, const void* src);
-extern "C" void Env_CopyLightGate(void* self, const void* src);
+void Env_CopyLightPreset(void* dst, const void* src);
+void Env_CopyLightGate(void* self, const void* src);
 extern "C" void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a,
                                const ml::CVec4* b);
-extern "C" void copyWord4Offset(u32* dst, const u32* src);
+void copyWord4Offset(u32* dst, const u32* src);
 
 // Blend endpoint aliases; expanded by the preprocessor so MWCC reloads the
 // sdata2 constants at each use like retail (no cross-call register lifetime).
@@ -210,7 +210,7 @@ __declspec(noinline) CTaskEnvironment* __ct__CTaskEnvironment(
     return self;
 }
 
-extern "C" void copyWord4(u32* dst, const u32* src) {
+void copyWord4(u32* dst, const u32* src) {
     const u32* s = src;
     u32* d = dst;
     d[0] = s[0];
@@ -219,8 +219,8 @@ extern "C" void copyWord4(u32* dst, const u32* src) {
     d[3] = s[3];
 }
 
-extern "C" u32* Env_GetSub64(CTaskEnvWorld* self) { return &self->field_0x64; }
-extern "C" CTaskEnvWorld* getSubField78(CTaskEnvScene* self) { return self->field_0x78; }
+u32* Env_GetSub64(CTaskEnvWorld* self) { return &self->field_0x64; }
+CTaskEnvWorld* getSubField78(CTaskEnvScene* self) { return self->field_0x78; }
 
 extern "C" f32 Env_GetFloat54(CTaskEnvWorld* self) { return self->field_0x54; }
 
@@ -245,9 +245,9 @@ extern "C" void* __dt__16CTaskEnvironmentFv(CTaskEnvironment* self, int flags) {
     return self;
 }
 
-extern "C" void* getGlobalSda() { return spTaskEnvironmentManager; }
+void* getGlobalSda() { return spTaskEnvironmentManager; }
 
-extern "C" u32 getField68(CTaskEnvironment* self) { return self->field_0x68; }
+u32 getField68(CTaskEnvironment* self) { return self->field_0x68; }
 
 extern "C" CScnEnvLgtCtrlResList* getSubField7C(CTaskEnvScene* self) { return self->mEnvLgtCtrl; }
 
@@ -268,7 +268,7 @@ extern "C" CScnEnvLgtCtrlResList* getSubField7C(CTaskEnvScene* self) { return se
 //    internal, wall-class "uncontrollable CSE/scheduling").
 // Operand order matters: seconds chain as the RIGHT + operand gives retail's
 // evaluation order AND its fadds operand placement (c lands in f1).
-extern "C" float Env_DayFraction(CTaskEnvTime* time) {
+float Env_DayFraction(CTaskEnvTime* time) {
     return (float)time->minute / 60.0f +
            time->second / 60.0f / 60.0f;
 }
@@ -282,7 +282,7 @@ extern "C" CTaskEnvScnMgr* getField5C(CTaskEnvScene* self) { return self->field_
 // the task.) No float is held live across a call here - every colour/direction
 // vector is materialised on the stack by its ctor - so retail needs no FP
 // callee-saves.
-extern "C" __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
+__declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
     scnVlResetMgr(self->mScene->field_0x5C, 0);
 
     // Re-assign from the ctor's returned 'this' so the pointer lives only in
@@ -367,7 +367,7 @@ extern "C" __declspec(noinline) void Env_BuildLights(CTaskEnvironment* self) {
     self->field_0x98 = minute;
 }
 
-extern "C" void Env_ScaleVec4(ml::CVec4* out, const ml::CVec4* in, float s) {
+void Env_ScaleVec4(ml::CVec4* out, const ml::CVec4* in, float s) {
     float z = in->z * s;
     float y = in->y * s;
     float x = in->x * s;
@@ -713,7 +713,7 @@ extern "C" CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle) {
     return mtx;
 }
 
-extern "C" float scaleByGlobal(float val) { return val * ml::deg2rad; }
+float scaleByGlobal(float val) { return val * ml::deg2rad; }
 
 // Rotate the row vectors of 'mtx' about the X axis. The rotation matrix is
 // built by an inlined helper that takes the matrix by pointer: the escaped
@@ -749,7 +749,7 @@ static void MulRotX(CTaskEnvRotMtx* out, const CTaskEnvRotMtx* a,
 // Rotate the row vectors of 'mtx' about the X axis: build the X-rotation
 // matrix as a local (identity row plus cos/-sin and sin/cos of the
 // fidx-scaled angle), multiply into a temporary, then store back.
-extern "C" void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle) {
+void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle) {
     float s = nw4r::math::SinFIdx(40.743664f * angle);
     float c = nw4r::math::CosFIdx(40.743664f * angle);
     float ns = -s;
@@ -794,13 +794,13 @@ extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* self) { return (self->flags >
 
 struct _S16 { u32 a, b, c, d; };
 
-extern "C" void Env_CopyLightPreset(void* dst, const void* src) {
+void Env_CopyLightPreset(void* dst, const void* src) {
     *(_S16*)((u8*)dst + 0x28) = *(const _S16*)((const u8*)src);
 }
 
 struct _S16b { u32 a, b, c, d; };
 
-extern "C" void Env_CopyLightGate(void* self, const void* src) {
+void Env_CopyLightGate(void* self, const void* src) {
     if (((u8*)self)[0x19] != 0) return;
     *(_S16b*)((u8*)self + 0x1C) = *(const _S16b*)src;
 }
@@ -820,7 +820,7 @@ void Env_AddVec4(ml::CVec4* out, const ml::CVec4* a, const ml::CVec4* b) {
     out->w = w;
 }
 
-extern "C" void copyWord4Offset(u32* dst, const u32* src) {
+void copyWord4Offset(u32* dst, const u32* src) {
     dst[1] = src[0];
     dst[2] = src[1];
     dst[3] = src[2];
@@ -831,7 +831,7 @@ void CTaskEnvironment::Draw() {}
 // Set clock time. Hour >= 24 and minute >= 60 reset to 0; seconds arrive as
 // an int, get converted to float via the double trick, then clamp to FA0
 // when they reach the FB0 limit.
-extern "C" void Env_SetClock(CTaskEnvTime* time, int hour, int minute, int second) {
+void Env_SetClock(CTaskEnvTime* time, int hour, int minute, int second) {
     time->hour = hour;
     if (hour >= 0x18) {
         time->hour = 0;
@@ -853,7 +853,7 @@ extern "C" void Env_SetClock(CTaskEnvTime* time, int hour, int minute, int secon
 // part (s - trunc(s)) plus the wrapped remainder. Both conversions share one
 // F64Conv slot and reference the named sdata2 magic lbl_eu_80665FB8 twice,
 // matching retail's two lfd loads (CEquipItemBox.cpp convention).
-extern "C" void Env_AdvanceClock(CTaskEnvTime* time, float delta) {
+void Env_AdvanceClock(CTaskEnvTime* time, float delta) {
     // Single shared conversion slot; both int->float conversions reference
     // the named sdata2 magic lbl_eu_80665FB8 so the pool relocs match retail.
     F64Conv conv;

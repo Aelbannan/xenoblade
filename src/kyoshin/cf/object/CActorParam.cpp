@@ -49,15 +49,15 @@ extern "C" void SysWinLog_ScanDeviceOwners(void*);
 extern "C" int isBattleStatusActive(void*, int);
 // findBattleStatusEntry: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 extern "C" int countBattleStatusEntries(void*, int);
-extern "C" int classifyBattleCommand(int);
-extern "C" int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.cpp)
-extern "C" bool isBattleStatusValid(unsigned int);
+int classifyBattleCommand(int);
+int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.cpp)
+bool isBattleStatusValid(unsigned int);
 extern "C" void* MapFx_ResolveOwner(void*);
 extern void* findObjectById(int);            // C++ linkage -> findObjectById__Fi
 
-extern "C" void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
+void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 // releaseVisionSlot: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
-extern "C" u32 countPcEffectSlots(u32);
+u32 countPcEffectSlots(u32);
 // startEnumObjects: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 extern "C" void* getObjectAt(void*, u32);
 extern "C" void* __ct__800FB044(void*, void*, int, float);
@@ -66,7 +66,7 @@ extern "C" int IdTable_GetSum(void*, int, void*);
 extern "C" int IdTable_GetSumMax(void*, int, s32*, s32*); // dual accessor (CUnkObj8025FB10.cpp)
 extern "C" int rand(void);
 #include "kyoshin/code_8028130C.hpp"
-extern "C" void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
+void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 extern "C" void stepItemNotch(void*, int); // map-item position update (CfMapItemManager TU)
 
 // Map-item timer advance (CfMapItemManager TU; unmangled global). Its body
@@ -78,7 +78,7 @@ extern "C" void advanceItemTimer(u8*, float);
 // getArtsTier resolve the attack-parameter records.
 
 extern "C" void* getAtkParam(void* base, int index);
-extern "C" int getArtsTier(int x);
+int getArtsTier(int x);
 
 // CArtsSet arts-slot helpers (retail: unmangled global symbols defined in
 // CArtsSet.cpp; CChainActorList.hpp declares the same pair but cannot be
@@ -160,7 +160,7 @@ namespace cf {
     }
 }
 
-extern "C" void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
+void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
     const char* arg = src->CActorParam_getActorName();
     reinterpret_cast<cf::CObjectParam*>(dst->unk15DC)->CObjectParam_setObjectName(arg);
     F175_CP(0x15E4, u32); F175_CP(0x15E8, f32); F175_CP(0x15EC, u32);

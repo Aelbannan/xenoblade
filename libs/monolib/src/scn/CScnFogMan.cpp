@@ -97,7 +97,7 @@ extern "C" void FogManSetValue08(u8* self, u32 val) {
 // Retail symbol is unmangled (C linkage); other TUs' relocs target
 // `FogManApplyFog` directly.
 // (memberized: FogManApplyFog -> CScnFogMan::ApplyFog; declaration moved into class CScnFogMan)
-extern "C" bool FogManIsFogEnabled(CScnFogMan* self) {
+bool FogManIsFogEnabled(CScnFogMan* self) {
     return self->ApplyFog();
 }
 
@@ -268,7 +268,7 @@ bool CScnFogMan::ApplyFog() {
 
 
 
-extern "C" void FogManCopyFogWords(u8* self, const void* src) {
+void FogManCopyFogWords(u8* self, const void* src) {
     CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(self);
     const u32* words = static_cast<const u32*>(src);
     *(u32*)&fog->field_0xC = words[0];
@@ -279,7 +279,7 @@ extern "C" void FogManCopyFogWords(u8* self, const void* src) {
 
 
 
-extern "C" void FogManSetNearFar(u8* self, float a, float b) {
+void FogManSetNearFar(u8* self, float a, float b) {
     CScnFogMan* fog = reinterpret_cast<CScnFogMan*>(self);
     fog->field_0x20 = a;
     fog->field_0x1c = b;

@@ -269,9 +269,9 @@ extern u32 gmPauseFlags;
 // Sound-start gate helpers (defined in other TUs; C ABI so the call relocs
 // bind to the retail-unmangled names).
 extern "C" bool isSceneActive__Q22cf13CfGameManagerFv();
-extern "C" u32 SysWinSaveIsCreated();
-extern "C" u32 isSaveMenuActive();
-extern "C" u32 ClearMenu_IsPresent();
+u32 SysWinSaveIsCreated();
+u32 isSaveMenuActive();
+u32 ClearMenu_IsPresent();
 extern "C" bool isInitialized__10CMenuPauseFv();
 
 // Sound-id counter for freshly allocated slots (retail .sdata u16; read and
@@ -337,7 +337,7 @@ struct UnkClass_800821F8Snd {
 
 // Sound-start gate helpers used by cf::CfSoundMan::playActorSound (defined in
 // other TUs).
-extern "C" u32 Pause_IsActive();
+u32 Pause_IsActive();
 extern "C" int CfRes_getD80Flag();
 
 // Computes a distance-based pan/volume pair from the actor position against

@@ -2,7 +2,7 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/util.hpp"
 
-extern "C" bool func_eu_8044A600();  // SCGetLanguage() == 0 (JP console); declared in the src-side CDeviceFont.hpp which conflicts with the include-dir headers here
+bool func_eu_8044A600();  // SCGetLanguage() == 0 (JP console); declared in the src-side CDeviceFont.hpp which conflicts with the include-dir headers here
 #include "monolib/lib.hpp"
 #include "monolib/work.hpp"
 

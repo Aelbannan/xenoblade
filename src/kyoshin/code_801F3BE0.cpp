@@ -75,7 +75,7 @@ int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target);
 
 // Teardown / spawn helpers used by the lifecycle functions below.
 // CfGimmick_InitPartyGlobals resets the shared CfGimmick state globals (CfGimmick.cpp).
-extern "C" void CfGimmick_InitPartyGlobals();
+void CfGimmick_InitPartyGlobals();
 // CBdat table helpers: prepare table, first row index, row count.
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);
@@ -105,7 +105,7 @@ extern "C" CGimmickEntry* __ct__cf_CfGimmickObject(CGimmickEntry* obj, int row,
 
 // CfGimmick shared bdat-row reset (CfGimmick.cpp): stores the row into a
 // global state slot.
-extern "C" void CfGimmick_SetGlobalB8Value(u32 value);
+void CfGimmick_SetGlobalB8Value(u32 value);
 
 
 CGimmickGlobal* getUnk80664658(void) {

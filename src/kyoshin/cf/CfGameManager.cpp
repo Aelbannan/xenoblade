@@ -144,7 +144,7 @@ extern "C" void MenuSnd_ClearSlot_88584(void* self);
 extern "C" void BattleWork_InitStateWork(void* self);
 
 extern "C" void cfCam_seedFollowD();
-extern "C" float getReloadDelay();
+float getReloadDelay();
 extern "C" void CfT_PlayClockAccumulate(u32 first, u32 second, u32 third);
 extern "C" void CfScript_UpdateMgr();
 extern "C" void CfScript_ClearReq0();
@@ -152,10 +152,10 @@ extern "C" void CfScript_ClearReq1();
 extern "C" void CfScript_ClearReq2();
 void CfScript_InitMgr();
 void CfScript_InitPath(int);
-extern "C" void CmText_DispatchCallbacks();
+void CmText_DispatchCallbacks();
 extern "C" void clrAnimGate();
-extern "C" void CamEvtCheckAimAngles(CfCamEventManager* manager);
-extern "C" void MenuSnd_CanPlayGate_9450();
+void CamEvtCheckAimAngles(CfCamEventManager* manager);
+void MenuSnd_CanPlayGate_9450();
 extern "C" void MenuSnd_SilenceByName_8986C(int value, float first);
 extern "C" void UIWin_SweepQueue(u32 value);
 extern "C" void CfScript_SleepReq2();
@@ -176,7 +176,7 @@ struct Func800B6BECList {
     void* field_0x0;
     Func800B6BECNode* head;  // 0x04 sentinel
 };
-extern "C" Func800B6BECList* getReslistB68();
+Func800B6BECList* getReslistB68();
 
 // Real cf::CfObjectColl tree for func_80085978's copyCollPosition (+0xB8 Fv)
 // call: Coll's no-arg override of that slot, shared with the main object tree.
@@ -186,17 +186,17 @@ extern "C" Func800B6BECList* getReslistB68();
 // --- imports for func_80080F48 / func_80085FB8 / func_800838F4 ---
 class UnkClass_8009EC9C;
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
-extern "C" u16 CItem_getNameIdFromFam(u16 value);
+u16 CItem_getNameIdFromFam(u16 value);
 extern "C" u32 bdatMountValue(u32 value, u32 mode);
 extern "C" u32 CfRes_extractBits20_7(void* field);
 extern "C" u32 CfRes_packFourFields(u32 first, u32 second, u32 third, u32 fourth);
-extern "C" u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
-extern "C" u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
+u32 CfObjectMove_lookupBdatCol7(u32 id, u32 flag);
+u32 CfObjectMove_lookupBdatCol11(u32 id, u32 flag);
 extern "C" void CamEvtClearSlotBytes(void* manager);
 extern "C" void func_801AAD08();
 extern u8 gSoundSystemInitFlag;
 extern "C" void cfCam_setClear04(void* manager, u32 mask, s32 flag);
-extern "C" void loadLayoutScales();
+void loadLayoutScales();
 extern "C" void setTrackedTarget(float value, u32 a, u32 b);
 extern "C" void cfCam_copyBlock16(void* dst, void* src);
 extern "C" void cfCam_syncFollowD();
@@ -336,14 +336,14 @@ extern const float lbl_eu_80666548;
 // func_80085978 imports.
 // MiniMapResetLayoutAnims: declared (s32()) by CfGameManager.hpp - local void form conflicts (10505)
 // bindPadSubobjects: declared (s32) by CfGameManager.hpp - local u32 form conflicts (10197)
-extern "C" void UIBattleMarkFlags82();
-extern "C" void UIBattleRemoveAll(u32);
+void UIBattleMarkFlags82();
+void UIBattleRemoveAll(u32);
 // Retail C-linkage imports (signatures verbatim from the defining TUs /
 // CfGameManager.ctx.c; kept file-local so no shared header is pulled in).
 extern "C" void MenuSnd_RampMasterVol_889D0(u32 object);
-extern "C" void updateHelpManager(cf::CHelpManager* object);
-extern "C" void CCharVoiceMan_Tick();
-extern "C" void refreshNpcRowFlags();
+void updateHelpManager(cf::CHelpManager* object);
+void CCharVoiceMan_Tick();
+void refreshNpcRowFlags();
 extern "C" void CfT_PlayClockUpdate();
 extern "C" void CfT_PlayClockAdvanceInt();
 extern "C" void bdatTotalRows();
@@ -353,13 +353,13 @@ extern "C" void bdatSetResRow(void*, void*);
 extern "C" void CtrlObjectParam_RefreshCharEntry(void* self, u32 arg2);
 extern "C" int CtrlObjectParam_ValidateSlotRange();
 extern "C" int CtrlObjectParam_InsertSlotEntry(void* self, int value, int type, int index);
-extern "C" void CtrlObjectParam_CompactSlotArrays(u8* self);
-extern "C" void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
+void CtrlObjectParam_CompactSlotArrays(u8* self);
+void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
 extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* self, u32 value, u32 a, u32 b);
-extern "C" void CtrlObjectParam_WriteArtsCounter(void* self, u16 arg2);
+void CtrlObjectParam_WriteArtsCounter(void* self, u16 arg2);
 extern "C" void CollObjSetupVecsState4(void* self, const void* pA, const void* pB, float f);
-extern "C" void mineResetAll();
-extern "C" void resetHelpManager(cf::CHelpManager* object);
+void mineResetAll();
+void resetHelpManager(cf::CHelpManager* object);
 extern float lbl_eu_806669C8;
 
 unsigned int packResourceId(unsigned int first, unsigned int second) {
@@ -754,20 +754,20 @@ void cf::CfGameManager::teardownGameManager() {
 UnkClass_80083298* cf::CfGameManager::getGameSubManager() {
     return getInstance()->unk90;
 }
-extern "C" void triggerVoiceDown(){ firstReslistB48(); }
+void triggerVoiceDown(){ firstReslistB48(); }
 struct VoiceSource;
 
-extern "C" void getVoiceSourcePtr()
+void getVoiceSourcePtr()
 {
     firstReslistB68();
 }
 
-extern "C" void resetVoiceSystem(void){
+void resetVoiceSystem(void){
     typedef cf::CfObject* (*NextReslistB48NoArg)();  // DEBT(callcast): retail calls nextReslistB48 with no r3 setup but owner decl takes an arg (LOSTFIX proof)
     ((NextReslistB48NoArg)nextReslistB48)();
 }
 
-extern "C" VoiceSource* getVoiceSourceForSystem(VoiceSource* source)
+VoiceSource* getVoiceSourceForSystem(VoiceSource* source)
 {
     return (VoiceSource*)insertReslistB68((cf::CfObject*)source);
 }
@@ -893,7 +893,7 @@ void cf::CfGameManager::setCurrentPadPtr(const CPad* pad, u32 channel) {
 
     gmCurrentPad = const_cast<CPad*>(pad);
 }
-extern "C" void clearTextBufferExtra(Unk87588Data* data) {
+void clearTextBufferExtra(Unk87588Data* data) {
     data->field_0x0 = 0;
     data->field_0x20 = 0;
     data->field_0x24 = 0;
@@ -1056,7 +1056,7 @@ void gmCallInit1120();
 void CmText_InitCallbackTable();
 void CmText_RegisterCallback(void (*fn)(), int);
 // (memberized: KizunagramSetActiveSlot -> CPcKizunagramBig::SetActiveSlot; declaration moved into class CPcKizunagramBig)
-extern "C" void MiniMapResetLayoutAnims();
+void MiniMapResetLayoutAnims();
 
 void* cf::CfGameManager::func_8007C8C8() {
     void* ret = (void*)CfCmd_PumpRingBuf(this->unkAC, &gmCommandBufferState);
@@ -1289,7 +1289,7 @@ void* cf::CfGameManager::getResetDataPtr() { return lbl_eu_8065FC18; }
 // cf::CfGameManager::func_8007D84C - battle-exit / scene reset. Tears down
 // the mode subsystems, wipes the manager's per-mode state block, clears the
 // presentation globals and the E24/E28 flag masks.
-extern "C" void gmCallInit1954();
+void gmCallInit1954();
 extern "C" void CfRes_updateEntry(u32 a, u32 b, u32 c, u32 d);
 extern "C" void CfRes_getInstPtr170();
 extern "C" void EffSys_Init4F9C(void* object);
@@ -1386,11 +1386,11 @@ void cf::CfGameManager::cleanupPlayerEffectList() { ((CounterTestBitNoArg)Counte
 
 void cf::CfGameManager::getGimmickListHead() { getListB28__Fv(); }
 
-extern "C" void* getReslistB48();
+void* getReslistB48();
 void cf::CfGameManager::getFirstGimmick() { getReslistB68(); }
 void cf::CfGameManager::getGimmickList() { getReslistB48(); }
 
-extern "C" void* getReslistB48();
+void* getReslistB48();
 void cf::CfGameManager::spawnGimmickEntity() { getReslistB88(); }
 
 void cf::CfGameManager::clearGimmickFlags() { getReslistBE8(); }

@@ -237,9 +237,9 @@ float evtCalcStreamVolume() {
     return 0.01f * (float)(s32)gStreamVolumeLevel;
 }
 
-extern "C" u32 evtGetBaseNameAddr() { return (u32)gpEventBaseName; }
+u32 evtGetBaseNameAddr() { return (u32)gpEventBaseName; }
 
-extern "C" u32 evtGetManagerAddr() { return (u32)gEventMgr; }
+u32 evtGetManagerAddr() { return (u32)gEventMgr; }
 void setAutoSleep(u32 arg) {
     CEventMgr* mgr = gEventMgr;
     if (!mgr) return;
@@ -684,7 +684,7 @@ void evtClearMoviePause() {
     cri->clearMoviePause();
 }
 
-extern "C" void evtClearSeqStateBit9() { EvtSeqClearStateBit9(); }
+void evtClearSeqStateBit9() { EvtSeqClearStateBit9(); }
 
 // Tears down the active event sequence. Runs only while the manager is
 // present and its +0x6C bit0 flag is raised (the `mgr &&` test materializes
@@ -1404,7 +1404,7 @@ void evtFlagEventDtorThunk(void* self) { ((void(*)(void*))__dt__Q22cf11CTaskREve
 
 void evtRenderBeforeThunk(void* self) { ((void(*)(void*))cbRenderBefore__Q22cf11CTaskREventFP4CScn)((char*)self - 0x5c); }
 
-extern "C" void evtRenderDtorThunk5C(u8* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x5c); }
+void evtRenderDtorThunk5C(u8* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x5c); }
 
 // IWorkEvent dispatch thunk: the IWorkEvent subobject sits at +0x60 of the
 // cf::CTaskREvent; subtract the offset and tail-call evtOnFileEvent.
@@ -1414,7 +1414,7 @@ void ::CTaskREvent::OnFileEvent(CEventFile* ev) {
         reinterpret_cast<CTaskREventFileEvent*>(ev));
 }
 
-extern "C" void evtWorkEventDtorThunk(u8* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x60); }
+void evtWorkEventDtorThunk(u8* self) { ((void(*)(void*))__dt__Q22cf11CTaskREventFv)((char*)self - 0x60); }
 
 // CTTask<cf::CTaskREvent> specializations provided by header
 

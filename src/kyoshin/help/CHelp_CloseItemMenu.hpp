@@ -15,4 +15,4 @@ public:
 // defined in kyoshin/menu/CMenuGetItemMulti.cpp. Its retail symbol is
 // unmangled, so a C-linkage declaration is real ABI here, not scaffolding:
 // removing the extern "C" would mangle the call and fail to link.
-extern "C" u32 GetItemMulti_IsActiveFlag();
+u32 GetItemMulti_IsActiveFlag();

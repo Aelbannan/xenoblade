@@ -72,10 +72,10 @@ extern const char* sMiniMapLayoutNames[];
 extern "C" void* Bdat_GetTable_AA34();   // matches code_801862C0.hpp's declaration
 // Gimmick-row helpers used by MiniMapRebuildGimmickPanes (unmangled retail symbols;
 // same declaration scheme as CFloorMap.hpp).
-extern "C" unsigned long CtrlObjectParam_GetWorkField50();
-extern "C" int isVisionAnimating();
+unsigned long CtrlObjectParam_GetWorkField50();
+int isVisionAnimating();
 // Move() gate/state helpers (unmangled retail symbols - C linkage).
-extern "C" u32 isMapSelectActive();
+u32 isMapSelectActive();
 extern "C" bool MapSelectSCIsCreated();
 
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl on
@@ -285,8 +285,8 @@ struct MiniMapTable {
 // Same-unit minimap helpers whose retail symbols are unmangled (func_*):
 // extern "C" keeps the emitted call reloc matching retail
 // (MiniMapTeardownMarkerPanes) instead of re-deriving a mangled name.
-extern "C" void MiniMapTeardownMarkerPanes(CMiniMap* self);
+void MiniMapTeardownMarkerPanes(CMiniMap* self);
 MiniMapTable* MiniMapInitTable3x5(MiniMapTable* self);
 void MiniMapResetGimmickTables(CMiniMapGimmickData* self);
 // Per-frame gimmick-view updater (retail unmangled symbol).
-extern "C" void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self);
+void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self);

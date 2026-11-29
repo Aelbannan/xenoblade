@@ -14,7 +14,7 @@
 
 // Virtual method override: returns the buffer size for this thread type.
 // Matches CVS_THREAD::blank1 slot in vtable; EHP subclass returns 0xB4 (180).
-extern "C" int getEhpBufferSize() {
+int getEhpBufferSize() {
     return 0xB4;
 }
 
@@ -31,7 +31,7 @@ void EhpVxOnComplete(CVS_THREAD_EHP* self) {
 // Remove a voice from all slots by matching its embedded CCharVoice pointer.
 // A CVoiceHandle stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
-extern "C" void removeEhpVoice(CVS_THREAD_EHP* self, CCharVoice* voicePtr) {
+void removeEhpVoice(CVS_THREAD_EHP* self, CCharVoice* voicePtr) {
     DetachThreadVoice(self, voicePtr);
 
     // Slot 0x20
@@ -76,7 +76,7 @@ extern "C" void removeEhpVoice(CVS_THREAD_EHP* self, CCharVoice* voicePtr) {
 // direction flag (field_0x44), wrapping at the bounds (0..field_0x3c). When the
 // index lands on the stop index (field_0x40), the playback-start virtual is
 // invoked; otherwise the slot-state triple is reloaded from lbl_eu_80539B14.
-extern "C" void advanceEhpSlotIndex(CVS_THREAD_EHP* self) {
+void advanceEhpSlotIndex(CVS_THREAD_EHP* self) {
     if (IsThreadVoiceActive(self) != 0) {
         return;
     }
@@ -115,7 +115,7 @@ extern "C" void advanceEhpSlotIndex(CVS_THREAD_EHP* self) {
 // finds a free voice handle (excluding slot 2's own handle), and if that handle
 // is inactive plays a random voice ID (mtRand(2) + 0x51D). On any failure the
 // playback-start virtual is invoked as a fallback.
-extern "C" void playEhpSlot2(CVS_THREAD_EHP* self) {
+void playEhpSlot2(CVS_THREAD_EHP* self) {
     if (IsThreadVoiceActive(self) != 0) {
         return;
     }
@@ -155,7 +155,7 @@ extern "C" void playEhpSlot2(CVS_THREAD_EHP* self) {
 // Standalone EHP voice selector. Given two party-slot indices (a, b), it picks
 // a voice ID based on their relationship, allocates a 0xAA-byte buffer, and
 // plays the voice on the currently free handle. Returns 0 in all paths.
-extern "C" int selectEhpVoicePair(int a, int b) {
+int selectEhpVoicePair(int a, int b) {
     if (a == b) {
         return 0;
     }
@@ -299,7 +299,7 @@ CVS_THREAD_EHP* CVS_THREAD_EHP::create(CVoiceHandle* handle, CVoiceHandle* owner
 // getters (slots 74/75), and either collects free rotating slots (low-gauge
 // case) or plays a random damage voice on slot 0x24's embedded CCharVoice
 // (high-gauge case). Falls back to the playback-start virtual otherwise.
-extern "C" void selectEhpVoiceByHp(CVS_THREAD_EHP* self) {
+void selectEhpVoiceByHp(CVS_THREAD_EHP* self) {
     if (self->field_0x20 != NULL && self->field_0x24 != NULL &&
         ((CVoiceChainVTV*)self->field_0x24)->isActive() == 0) {
         // Gauge computation (textually duplicated in retail):
@@ -375,7 +375,7 @@ extern "C" void selectEhpVoiceByHp(CVS_THREAD_EHP* self) {
 // if both the owner (field_0x24) and the current rotating slot are idle, pick
 // a voice ID from the owner's battle state and play it on the rotating slot's
 // embedded CCharVoice. Any failure falls back to the playback-start virtual.
-extern "C" void startEhpVoice(CVS_THREAD_EHP* self) {
+void startEhpVoice(CVS_THREAD_EHP* self) {
     u32 v0;
     const u32* p = lbl_eu_80539ADC;
     v0 = *p++;

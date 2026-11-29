@@ -83,7 +83,7 @@ SArtsSub8022FA58Short::~SArtsSub8022FA58Short() {}
 // mSubObj124 rebuild (retail C symbol): re-arms every player slot's arts
 // record, reloads the info-window layout pair, binds its open/close anims,
 // then refreshes all label textboxes and the cursor position.
-extern "C" void artsRebuildUI(SArtsSub8022FA58* selfRaw) {
+void artsRebuildUI(SArtsSub8022FA58* selfRaw) {
     SArtsFAD0* self = (SArtsFAD0*)selfRaw;
 
     // Reset per-slot state for every active player slot.
@@ -145,9 +145,9 @@ extern "C" void artsRebuildUI(SArtsSub8022FA58* selfRaw) {
 }
 
 // Switch-case handlers used by ArtsLayoutPair_advance (same TU, defined below).
-extern "C" void ArtsLayoutPair_completeLayoutIn(SArts30070* self);
+void ArtsLayoutPair_completeLayoutIn(SArts30070* self);
 
-extern "C" void ArtsLayoutPair_release(SArts2FDF4* self) {
+void ArtsLayoutPair_release(SArts2FDF4* self) {
     if (self->field_0x8) {
         if (self->field_0x8)
             self->field_0x8->v2(1);
@@ -155,7 +155,7 @@ extern "C" void ArtsLayoutPair_release(SArts2FDF4* self) {
     }
 }
 
-extern "C" void ArtsLayoutPair_advance(SArts2FDF4* self) {
+void ArtsLayoutPair_advance(SArts2FDF4* self) {
     switch (self->field_0x18) {
         case 0: ArtsLayoutPair_completeLayoutOut((SArts2FF74*)self); break;
         case 1: ArtsLayoutPair_completeLayoutIn((SArts30070*)self); break;
@@ -169,7 +169,7 @@ extern "C" void ArtsLayoutPair_advance(SArts2FDF4* self) {
 // array types are not sdata-eligible and force lis/addi instead of sda21.
 extern u8 sArtsDemoModeFlag[8];
 // Switch-case handlers used by ArtsLayoutPair_advance (same TU, defined below).
-extern "C" void ArtsLayoutPair_completeLayoutIn(SArts30070* self);
+void ArtsLayoutPair_completeLayoutIn(SArts30070* self);
 
 void ArtsCharList_selectNext(SArtsSub8022FA58* self) {
     self->field_0x16 = 0;
@@ -182,7 +182,7 @@ void ArtsCharList_selectNext(SArtsSub8022FA58* self) {
     return ArtsCharList_refreshDisplay(self);
 }
 
-extern "C" void artsGoPrevItem(SArtsSub8022FA58* self) {
+void artsGoPrevItem(SArtsSub8022FA58* self) {
     self->field_0x16 = 0;
     self->field_0x17 = 0;
     self->field_0x14--;
@@ -196,14 +196,14 @@ extern "C" void artsGoPrevItem(SArtsSub8022FA58* self) {
 // NOTE: the header's SArtsManager vtable is mid-edit -- v128 currently maps
 // to +0x208 (MWCC +2 leading slots); the retail +0x200 slot needs 2 fewer
 // fillers before v126. Manual casts add an extra indirection.
-extern "C" int ArtsCharList_getProgress(SArtsSub8022FA58* self) {
+int ArtsCharList_getProgress(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root =
         (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(ArtsCharList_getId(self, self->field_0x14));
     SArtsManager* obj = &root->mObj17C;
     return obj->v128();
 }
 
-extern "C" void artsShiftProg(SArtsSub8022FA58* self, int arg2) {
+void artsShiftProg(SArtsSub8022FA58* self, int arg2) {
     SArtsManagerRoot* root =
         (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(ArtsCharList_getId(self, self->field_0x14));
     SArtsManager* obj = &root->mObj17C;
@@ -238,7 +238,7 @@ void ArtsLayoutPair_completeLayoutOut(SArts2FF74* self) {
 // when the AnimTransform at 0x10 finishes, drive both sub-panes via the
 // 0x08 driver, reset the 0x0C float, mark the 0x18/0x16 state, then load
 // both window labels through the driver's field_0x10 pane interface.
-extern "C" void ArtsLayoutPair_completeLayoutIn(SArts30070* self) {
+void ArtsLayoutPair_completeLayoutIn(SArts30070* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x10, duration) != 0) {
         self->field_0x08->v11(self->field_0x10, 0);
@@ -268,7 +268,7 @@ void ArtsCharList_build(SArtsSub8022FA58* self) {
     }
 }
 
-extern "C" u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx) {
+u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx) {
     if (idx >= self->field_0x21) {
         return 0;
     }
@@ -281,7 +281,7 @@ extern "C" u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx) {
 // arc accessor (the shared one for the prev/next arms), bind it to the label
 // pane, then finally write the manager's progress value and the formatted
 // name into the layout.
-extern "C" void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
+void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self) {
     // Current entry: texture comes from the sub-object's own accessor.
     {
         u8 id = ArtsCharList_getId(self, self->field_0x14);
@@ -372,7 +372,7 @@ SArts3042C::~SArts3042C() {}
 // layout drivers to the arc accessor, attach the four AnimTransforms, park
 // both panes via v11, reset the state machine via v14, show the two label
 // panes (v13 at +0x3C) then refresh the cursor drivers (ArtsSlotCursor_refresh).
-extern "C" void ArtsLayoutPair_loadSlots(SArts304C4* self) {
+void ArtsLayoutPair_loadSlots(SArts304C4* self) {
     buildLayout((nw4r::lyt::Layout**)&self->field_0x08, self->field_0x04,
                   lbl_eu_8050AC70 + 0x109);
     bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x0C,
@@ -400,7 +400,7 @@ extern "C" void ArtsLayoutPair_loadSlots(SArts304C4* self) {
 // Release helper for the mSubObj148 pair (called from CMenuArtsSet_teardown).
 // Doubly-nested guard reproduces retail's duplicated dead beq (MWCC CSEs
 // the re-tested condition into one cmpwi + two beq).
-extern "C" void ArtsLayoutPair_releaseSlots(SArts3066C* self) {
+void ArtsLayoutPair_releaseSlots(SArts3066C* self) {
     if (self->field_0x08 != 0) {
         if (self->field_0x08 != 0) {
             self->field_0x08->v2(1);
@@ -436,14 +436,14 @@ void ArtsLayoutPair_advancePhases(SArts306F0* self) {
     }
 }
 
-extern "C" void ArtsDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* info) {
+void ArtsDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* info) {
     if (self->field_0x22 != 0 && self->field_0x28 != 0) {
         drawLayout(self->mLayout08, info, 0, 1);
         drawLayout(self->mLayout14, info, 0, 1);
     }
 }
 
-extern "C" void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val) {
+void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val) {
     if (self->field_0x27 != 0) {
         setPaneVisible((nw4r::lyt::Pane*)((SArts080C*)(self->field_0x08))->field_0x10, val);
     } else {
@@ -453,7 +453,7 @@ extern "C" void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val) {
 }
 
 // Cursor-store helpers used by CMenuArtsSet_slotCursorUp/CMenuArtsSet_slotCursorDown etc. C-linkage +
-extern "C" void ArtsSlotCursor_moveDown(SArtsSub8022FA58* self, int a) {
+void ArtsSlotCursor_moveDown(SArtsSub8022FA58* self, int a) {
     self->field_0x20 = (s8)(self->field_0x20 + 1);
     if ((s8)self->field_0x20 >= 9) {
         self->field_0x20 = 0;
@@ -464,7 +464,7 @@ extern "C" void ArtsSlotCursor_moveDown(SArtsSub8022FA58* self, int a) {
     return ArtsSlotCursor_refresh(self);
 }
 
-extern "C" void ArtsSlotCursor_moveUp(SArtsSub8022FA58* self, int a) {
+void ArtsSlotCursor_moveUp(SArtsSub8022FA58* self, int a) {
     self->field_0x20 = (s8)(self->field_0x20 - 1);
     if ((s8)self->field_0x20 < 0) {
         self->field_0x20 = 8;
@@ -490,7 +490,7 @@ static const SArts308B0Block sArtsIconNamePtrs = {
     "pic_icon01", "pic_icon02", "pic_icon03", "pic_icon04",
     "pic_icon05", "pic_icon06", "pic_icon07", "pic_icon08",
 };
-extern "C" void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
+void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
     self->field_0x26 = v;
     // Reload the two 8-word label tables onto the stack (MWCC counted
     // word-copy loops): the AB88 table feeds PaneSetTexPaletteByName resource binds,
@@ -668,7 +668,7 @@ extern "C" void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
 
 // Drive both pointees when the 0x23 state is set: reset 0x24, show the
 // first pane, hide the second.
-extern "C" void ArtsBusyPane_showPrimary(SArts30D18* self) {
+void ArtsBusyPane_showPrimary(SArts30D18* self) {
     if (self->field_0x23 != 0) {
         self->field_0x24 = 0;
         setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
@@ -701,7 +701,7 @@ extern "C" void ArtsBusyPane_showPrimary(SArts30D18* self) {
 // holding a lower value first). Both arms resolve the manager themselves:
 // the 8-byte data window starts at data[8] only when the demo gate is clear
 // AND the character id is 1 (sel = !gate).
-extern "C" void artsClaimSlot(SArtsSub8022FA58* self,
+void artsClaimSlot(SArtsSub8022FA58* self,
                                                    s32 val) {
     // All locals declared at function scope: retail keeps every one of them in
     // a callee-saved home across both arms (stmw r25, frame 0x30).
@@ -788,7 +788,7 @@ void ArtsElem_setDataByte(SArtsSubDElem* self, u8 val, u32 idx, u32 sub, u32 off
 // current item entry through the BDAT text table. Other modes read the
 // per-character state byte from the 0x49-byte arts element row (offset 8
 // when the byte-table gate and the mode byte are both valid).
-extern "C" u8 artsReadSelId(SArtsSub8022FA58* self) {
+u8 artsReadSelId(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
     root->mObj17C.v157();
     SArtsSubDElem* elems = &root->mElemsE8[0];
@@ -872,7 +872,7 @@ extern "C" u8 artsReadSelId(SArtsSub8022FA58* self) {
 // through the 0x1C8/0x1FE string table, and - when the learn-arts flag grid
 // reports the entry set - return the high byte of the 16-bit value at the
 // flagged offset.
-extern "C" u8 artsAvailFlag(SArtsSub8022FA58* self) {
+u8 artsAvailFlag(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
     root->mObj17C.v157();
     SArtsSubDElem* elems = &root->mElemsE8[0];
@@ -903,7 +903,7 @@ extern "C" u8 artsAvailFlag(SArtsSub8022FA58* self) {
 // current arts element for all-zero state. The window starts at data[8] when
 // the arts id is valid (byte-table entry 0 and mode byte 1), else at data[0].
 // Returns 1 when all scanned bytes are zero.
-extern "C" u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* self) {
+u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* self) {
     SArtsManagerRoot* root = (SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26);
     root->mObj17C.v157();
     SArtsSubDElem* base = &root->mElemsE8[0];
@@ -924,7 +924,7 @@ extern "C" u32 ArtsSlot_isWindowEmpty(SArtsSub8022FA58* self) {
 // Toggle the 0x27 busy flag: while busy, clear it and park both panes
 // (first visible, second hidden); otherwise set it, stash the old 0x20
 // cursor into 0x21, and run the layout-out animation.
-extern "C" void ArtsBusyPane_toggle(SArts313E0* self) {
+void ArtsBusyPane_toggle(SArts313E0* self) {
     if (self->field_0x27 != 0) {
         self->field_0x27 = 0;
         setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
@@ -937,7 +937,7 @@ extern "C" void ArtsBusyPane_toggle(SArts313E0* self) {
     }
 }
 
-extern "C" void ArtsSlotCursor_clampFromEmpty(SArtsSub8022FA58* self) {
+void ArtsSlotCursor_clampFromEmpty(SArtsSub8022FA58* self) {
     if (self->field_0x20 != 4) {
         return;
     }
@@ -959,7 +959,7 @@ static const SArts316F8Block sArtsSlotPaneNamePtrs = {
     "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
     "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
 };
-extern "C" void ArtsSlotCursor_refresh(SArtsSub8022FA58* self) {
+void ArtsSlotCursor_refresh(SArtsSub8022FA58* self) {
     nw4r::math::VEC3 pos;
     SArts316F8Block tmp;
     tmp = sArtsSlotPaneNamePtrs;
@@ -1054,7 +1054,7 @@ static const SArts316F8Block sArtsBusyPaneNamePtrs = {
     "pic_arts01", "pic_arts02", "pic_arts03", "pic_arts04", "pic_arts00",
     "pic_arts05", "pic_arts06", "pic_arts07", "pic_arts08",
 };
-extern "C" void ArtsBusyPane_refreshCursor(SArts313E0* self) {
+void ArtsBusyPane_refreshCursor(SArts313E0* self) {
     nw4r::math::VEC3 pos;
     SArts316F8Block tmp;
     tmp = sArtsBusyPaneNamePtrs;
@@ -1106,7 +1106,7 @@ SArts319AC::~SArts319AC() {}
 // (+0x202/+0x210): after parking both panes, reset the pane translate of
 // each layout's SArts3CObj to (0,0) via CMenuArtsSet_setPaneScale, then refresh the
 // cursor drivers (ArtsTableCursor_refresh).
-extern "C" void ArtsTableLayout_load(SArts304C4* self) {
+void ArtsTableLayout_load(SArts304C4* self) {
     buildLayout((nw4r::lyt::Layout**)&self->field_0x08, self->field_0x04,
                   lbl_eu_8050AC70 + 0x109);
     bindLayoutAnimTransform((nw4r::lyt::Layout*)self->field_0x08, &self->field_0x0C,
@@ -1137,7 +1137,7 @@ extern "C" void ArtsTableLayout_load(SArts304C4* self) {
 
 // Release both SArts2FObj pointees via their vtable slot 0x08 (v2), then
 // null each field (retail keeps the redundant null-check branch).
-extern "C" void ArtsTableLayout_release(SArts3066C* self) {
+void ArtsTableLayout_release(SArts3066C* self) {
     if (self->field_0x08 != 0) {
         if (self->field_0x08 != 0) {
             self->field_0x08->v2(1);
@@ -1153,8 +1153,8 @@ extern "C" void ArtsTableLayout_release(SArts3066C* self) {
 }
 
 // Same-TU phase handlers (defined below); retail keeps real bl calls.
-extern "C" void ArtsTableLayout_runLayoutOut(SArts31480* self);
-extern "C" void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self);
+void ArtsTableLayout_runLayoutOut(SArts31480* self);
+void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self);
 
 // State-machine advance for the +0x2C twin of ArtsLayoutPair_advancePhases: while enabled
 // (0x22), run the current phase handler selected by 0x24 (layout-in/out pair,
@@ -1178,7 +1178,7 @@ void ArtsTableLayout_advancePhases(SArts306F0* self) {
 
 // Draw both layouts when the box is enabled (0x22) and the arts table is
 // visible (0x12E).
-extern "C" void ArtsTableDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* info) {
+void ArtsTableDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* info) {
     if (self->field_0x22 != 0 && self->field_0x12E != 0) {
         drawLayout(self->mLayout08, info, 0, 1);
         drawLayout(self->mLayout14, info, 0, 1);
@@ -1187,8 +1187,8 @@ extern "C" void ArtsTableDrawBox_draw(SArtsDrawBox* self, nw4r::lyt::DrawInfo* i
 
 // Cursor-driver refresh helpers (defined below in this TU; C-linkage retail
 // names). Declared here because ArtsTable_scrollUp / ArtsTable_pageDown call them.
-extern "C" void ArtsTableCursor_refresh(SArts327B0* self);
-extern "C" void artsRenderRow(SArts327B0* self);
+void ArtsTableCursor_refresh(SArts327B0* self);
+void artsRenderRow(SArts327B0* self);
 
 // Scroll the arts-table cursor up one entry: decrement the 0x20 row cursor,
 // and when it wraps past 0 borrow into the 0x21 page offset. When both wrap,
@@ -1196,7 +1196,7 @@ extern "C" void artsRenderRow(SArts327B0* self);
 // below 5, park the cursor with a saturating 0x20 = count-1. Then refresh the
 // scrollbar and both cursor drivers.
 // The unit is -O4,s: the saturating decrement lowers to addic/subfe.
-extern "C" void ArtsTable_scrollUp(SArts322BC* self) {
+void ArtsTable_scrollUp(SArts322BC* self) {
     // Assignment-in-condition: MWCC keeps the stored value in-register and
     // re-truncates it to u8 for the sign test (clrlwi/extsb idiom).
     if ((s8)(u8)(self->field_0x20 = self->field_0x20 - 1) < 0) {
@@ -1221,7 +1221,7 @@ extern "C" void ArtsTable_scrollUp(SArts322BC* self) {
     artsRenderRow((SArts327B0*)self);
 }
 
-extern "C" void ArtsTable_scrollDown(SArts322BC* self) {
+void ArtsTable_scrollDown(SArts322BC* self) {
     u8 count = self->field_0x12C;
     if (count >= 5) {
         // Row cursor forward; on overflow park at row 4 and step the page
@@ -1258,14 +1258,14 @@ extern "C" void ArtsTable_scrollDown(SArts322BC* self) {
 
 // Cursor-driver refresh helpers (defined below in this TU; C-linkage retail
 // names). Declared here because ArtsTable_pageUp calls them.
-extern "C" void ArtsTableCursor_refresh(SArts327B0* self);
-extern "C" void artsRenderRow(SArts327B0* self);
+void ArtsTableCursor_refresh(SArts327B0* self);
+void artsRenderRow(SArts327B0* self);
 
 // Scroll the arts-table cursor up one 5-row page: when the 0x12C count is
 // below 5 the cursor is cleared entirely; otherwise step 0x21 back by 5 and
 // wrap a negative offset into the previous page via 0x20. Then refresh the
 // scrollbar and both cursor drivers.
-extern "C" void ArtsTable_pageUp(SArts322BC* self) {
+void ArtsTable_pageUp(SArts322BC* self) {
     if (self->field_0x12C >= 5) {
         u8 a = self->field_0x21 - 5;
         self->field_0x21 = a;
@@ -1294,7 +1294,7 @@ extern "C" void ArtsTable_pageUp(SArts322BC* self) {
 // at least 5, step the 0x21 page offset forward by 5 and wrap any overshoot
 // back into the 0x20 row cursor (clamped at 4); otherwise the cursor is
 // simply cleared. Then refresh the scrollbar and both cursor drivers.
-extern "C" void ArtsTable_pageDown(SArts322BC* self) {
+void ArtsTable_pageDown(SArts322BC* self) {
     u8 c = self->field_0x12C;
     if (c >= 5) {
         u8 a = self->field_0x21 + 5;
@@ -1322,7 +1322,7 @@ extern "C" void ArtsTable_pageDown(SArts322BC* self) {
 // fetch the character's arts-availability list (copied per-character block),
 // then for each available art append a 16-byte row to the 0x2C table with
 // its id/name/flag fields, finally refreshing the scrollbar and cursors.
-extern "C" void artsFillTable(SArts322BC* self, u8 arg) {
+void artsFillTable(SArts322BC* self, u8 arg) {
     self->field_0x20 = 0;
     self->field_0x21 = 0;
     self->field_0x26 = arg;
@@ -1370,7 +1370,7 @@ extern "C" void artsFillTable(SArts322BC* self, u8 arg) {
     ArtsTableCursor_refresh((SArts327B0*)self);
 }
 
-extern "C" u8 ArtsTable_getSelectedId(SArts322BC* self) {
+u8 ArtsTable_getSelectedId(SArts322BC* self) {
     if (self->field_0x12C != 0) {
         s32 off = (self->field_0x21 + self->field_0x20) << 4;
         return self->mTable[off];
@@ -1378,7 +1378,7 @@ extern "C" u8 ArtsTable_getSelectedId(SArts322BC* self) {
     return 0;
 }
 
-extern "C" u8 ArtsTable_getRowValue(SArts322BC* self, int key) {
+u8 ArtsTable_getRowValue(SArts322BC* self, int key) {
     u8 count = self->field_0x12C;
     if (count == 0) return 0;
     if (key == -1) {
@@ -1398,7 +1398,7 @@ extern "C" u8 ArtsTable_getRowValue(SArts322BC* self, int key) {
 // byte (BdatGetU16ByTableKey string-table lookup, +1) times the arts count byte
 // (BdatGetU8ByTableKey lookup keyed by the buffer formatted from the row's
 // second byte), divided by 100 when positive.
-extern "C" u16 artsGetRowPct(SArts322BC* self, int key) {
+u16 artsGetRowPct(SArts322BC* self, int key) {
     u8 count = self->field_0x12C;
     u16 result = 0;
     if (count != 0) {
@@ -1437,7 +1437,7 @@ extern "C" u16 artsGetRowPct(SArts322BC* self, int key) {
 // row[2], and refresh the character data plus both list panes.
 // The whole body is written out per arm (manager fetch included): retail
 // duplicates it instead of hoisting a shared prelude/tail.
-extern "C" void ArtsTable_bumpUsage(SArts322BC* self, int key) {
+void ArtsTable_bumpUsage(SArts322BC* self, int key) {
     if (key == -1) {
         // base declared ahead of root: MWCC hands out callee-saved regs to
         // pointer locals top-down, so this ordering yields root=r29/base=r30.
@@ -1514,7 +1514,7 @@ int ArtsTable_isRowSelectable(SArts322BC* self, int key) {
     return 0;
 }
 
-extern "C" int ArtsTable_isAtTop(SArts3270C* self) {
+int ArtsTable_isAtTop(SArts3270C* self) {
     int r = 0;
     if (self->field_0x20 == 0 && self->field_0x21 == 0) {
         r = 1;
@@ -1522,11 +1522,11 @@ extern "C" int ArtsTable_isAtTop(SArts3270C* self) {
     return r;
 }
 
-extern "C" void ArtsTableCursor_refresh(SArts327B0* self);
-extern "C" void artsRenderRow(SArts327B0* self);
+void ArtsTableCursor_refresh(SArts327B0* self);
+void artsRenderRow(SArts327B0* self);
 
 // -O4,s: the saturating decrement uses the subic/subfe carry idiom.
-extern "C" int ArtsTable_isAtBottom(SArts322BC* self) {
+int ArtsTable_isAtBottom(SArts322BC* self) {
     u8 count = self->field_0x12C;
     if (count > 5) {
         s32 r = 0;
@@ -1544,7 +1544,7 @@ extern "C" int ArtsTable_isAtBottom(SArts322BC* self) {
     return r;
 }
 
-extern "C" void ArtsTable_resetCursor(SArts327B0* self) {
+void ArtsTable_resetCursor(SArts327B0* self) {
     self->field_0x20 = 0;
     self->field_0x21 = 0;
     reinterpret_cast<CScrollBar*>(self->field_0x28)->PlaceThumb(0);
@@ -1555,7 +1555,7 @@ extern "C" void ArtsTable_resetCursor(SArts327B0* self) {
 // Clamp the arts-table cursor: for counts above 5 the cursor sits at row 4
 // with a 0x21 offset; otherwise 0x21 is cleared and 0x20 is the count
 // saturated at 0. Then refresh the scrollbar and both cursor drivers.
-extern "C" void artsCursorFix(SArts322BC* self) {
+void artsCursorFix(SArts322BC* self) {
     u8 count = self->field_0x12C;
     if (count > 5) {
         self->field_0x20 = 4;
@@ -1571,7 +1571,7 @@ extern "C" void artsCursorFix(SArts322BC* self) {
 
 // Toggle the 0x12D busy flag and drive both pointees: when clearing, the
 // first pane is shown and the second hidden; when setting, the reverse.
-extern "C" void ArtsTable_toggleBusyPanes(SArts32888* self) {
+void ArtsTable_toggleBusyPanes(SArts32888* self) {
     if (self->field_0x12D != 0) {
         self->field_0x12D = 0;
         setPaneVisible((nw4r::lyt::Pane*)self->field_0x08->field_0x10, 1);
@@ -1584,7 +1584,7 @@ extern "C" void ArtsTable_toggleBusyPanes(SArts32888* self) {
 }
 
 // Twin of ArtsLayout_runLayoutOut (same 0x08/0x0C/0x10 driver layout).
-extern "C" void ArtsTableLayout_runLayoutOut(SArts31480* self) {
+void ArtsTableLayout_runLayoutOut(SArts31480* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x0C, duration);
     if (self->field_0x23 == 0) {
@@ -1598,7 +1598,7 @@ extern "C" void ArtsTableLayout_runLayoutOut(SArts31480* self) {
 // Twin of ArtsLayout_runLayoutIn (identical object view): run the AnimTransform at
 // 0x10; when finished, drive both panes via the 0x08 driver, reset the 0x0C
 // float, show the 0x14 pane, and mark state 0x24=2 / busy 0x23=1.
-extern "C" void ArtsTableLayout_runLayoutIn(SArts3150C* self) {
+void ArtsTableLayout_runLayoutIn(SArts3150C* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x10, duration) != 0) {
         self->field_0x08->v11(self->field_0x10, 0);
@@ -1612,7 +1612,7 @@ extern "C" void ArtsTableLayout_runLayoutIn(SArts3150C* self) {
 }
 
 // Twin of ArtsLayout_runTwinLayoutOut (offset-0x14 driver layout, state bump to 3).
-extern "C" void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self) {
+void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self) {
     float duration = 1.0f;
     advanceAnimTransform(self->field_0x18, duration);
     if (self->field_0x23 == 0) {
@@ -1624,7 +1624,7 @@ extern "C" void ArtsTableLayout_runTwinLayoutOut(SArts315BC* self) {
 }
 
 // Twin of ArtsLayout_runTwinLayoutIn (identical body, separate retail symbol).
-extern "C" void ArtsTableLayout_runTwinLayoutIn(SArts31648* self) {
+void ArtsTableLayout_runTwinLayoutIn(SArts31648* self) {
     float duration = 1.0f;
     if (advanceAnimTransform(self->field_0x1C, duration) != 0) {
         self->field_0x14->v11(self->field_0x1C, 0);
@@ -1641,7 +1641,7 @@ extern "C" void ArtsTableLayout_runTwinLayoutIn(SArts31648* self) {
 // lbl_eu_8050AC4C, look up the pane for the current 0x20 cursor entry, scale
 // its translate by the 0xA6 label pane's scale, then position both the
 // 0x08/0x14 sub-panes onto it.
-extern "C" void ArtsTableCursor_refresh(SArts327B0* self) {
+void ArtsTableCursor_refresh(SArts327B0* self) {
     nw4r::math::VEC3 pos;
     SArtsB88Block tmp;
     tmp = lbl_eu_8050AC4C;
@@ -1666,7 +1666,7 @@ extern "C" void ArtsTableCursor_refresh(SArts327B0* self) {
 // (48B extra spill slots shift every sp-relative operand), self lands in
 // r27 vs retail r25, and _savegpr/_restgpr start at r22 vs r21. Needs
 // regalloc-level iteration with full asm visibility.
-extern "C" void artsRenderRow(SArts327B0* selfRaw) {
+void artsRenderRow(SArts327B0* selfRaw) {
     SArts32C78* self = (SArts32C78*)selfRaw;
     float pos[2];
     char buf[0x60];
@@ -2492,7 +2492,7 @@ void CMenuArtsSet_selectPrevChar(CArtsList* self) {
 // manager reports the entry unavailable, else toggle the shared
 // availability byte, refresh both list sub-panels with the entry, and play
 // the confirm sound.
-extern "C" void CMenuArtsSet_armSysWin(CArtsList* self); // defined below (window-arm chain)
+void CMenuArtsSet_armSysWin(CArtsList* self); // defined below (window-arm chain)
 void CMenuArtsSet_confirmLockedArt(CArtsList* self) {
     if (self->field_0x2A6 != 0) return;
     if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
@@ -2544,7 +2544,7 @@ u32 CArtsList::CMenuArtsSet_isSlotWindowEmpty() { return ArtsSlot_isWindowEmpty(
 // Arm the CSysWin sub-object with a new label pair and mark the 0x2A6 flag.
 // Guarded by the syswin/info busy checks; the string pair is built from the
 // shared arts archive path base (lbl_eu_8050AC70).
-extern "C" void CMenuArtsSet_armSysWin(CArtsList* self) {
+void CMenuArtsSet_armSysWin(CArtsList* self) {
     if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return;
     if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return;
     char* base = lbl_eu_8050AC70;
@@ -2657,7 +2657,7 @@ int CMenuArtsSet_isDemoLockedArt(SArts34D14* self) {
 // the 0x16F/0x2A1 busy pair each short-circuit to a fixed id; otherwise the
 // id depends on whether more than one arts entry is unlocked and on the
 // 0x148 sub-object / 0x168 mode / 0x16A flag state.
-extern "C" u32 CMenuArtsSet_getHelpMode(CArtsList* self) {
+u32 CMenuArtsSet_getHelpMode(CArtsList* self) {
     if (reinterpret_cast<CSysWin*>(&self->mSysWinE8)->isOpened() != 0) return 0;
     if (CArtsInfo_IsStateGE6(&self->mSubObj74) != 0) return 0;
     if (self->mSubObj124.field_0x15 != 0) return 0x42;
@@ -2712,7 +2712,7 @@ void CMenuArtsSet_completeLayoutIn(CArtsList* self) {
     reinterpret_cast<CScrollBar*>((u8*)&self->mScrollBar)->requestScrollIn();
 }
 
-extern "C" void CMenuArtsSet_enterInteract(CArtsList* self) {
+void CMenuArtsSet_enterInteract(CArtsList* self) {
     if (advanceAnimTransform(self->field_0x24, 1.0f) != 0) {
         self->field_0x2C = 3;
         self->field_0x31 = 1;
@@ -2735,14 +2735,14 @@ void CMenuArtsSet_completeLayoutOut(CArtsList* self) {
     }
 }
 
-extern "C" void CMenuArtsSet_finishCloseAnim(SArts3506C* self) {
+void CMenuArtsSet_finishCloseAnim(SArts3506C* self) {
     if (AnimRewindFrame(self->mAnim20, 1.0f) != 0) {
         self->field_0x31 = 1;
         self->field_0x2C = 0;
     }
 }
 
-extern "C" void CMenuArtsSet_returnFromInfo(CArtsList* self) {
+void CMenuArtsSet_returnFromInfo(CArtsList* self) {
     if (CArtsInfo_GetFlag49(&self->mSubObj74) != 0) {
         self->field_0x31 = 1;
         self->field_0x2C = 3;
@@ -2750,7 +2750,7 @@ extern "C" void CMenuArtsSet_returnFromInfo(CArtsList* self) {
     }
 }
 
-extern "C" void CMenuArtsSet_markLayoutsReady(SArts35108* self) {
+void CMenuArtsSet_markLayoutsReady(SArts35108* self) {
     if (self->field_0x1C != 0) {
         self->field_0x30 = 1;
         self->field_0x28 = 1;
@@ -2762,7 +2762,7 @@ extern "C" void CMenuArtsSet_markLayoutsReady(SArts35108* self) {
 // 0x196/0x2A6 mode flags - read the id/key/percent triple either from the
 // 0x148 sub-object or the 0x174 arts table, and store all four into the
 // CArtsInfo before refreshing its cursor driver.
-extern "C" void CMenuArtsSet_refreshArtsInfo(CArtsList* self) {
+void CMenuArtsSet_refreshArtsInfo(CArtsList* self) {
     u8 id = 0;   // arts-table row id / sub-object result
     u8 key = 0;  // key byte fed to ArtsTable_getRowValue/artsGetRowPct
     u16 pct = 0; // percent value from artsGetRowPct

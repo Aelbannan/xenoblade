@@ -84,7 +84,7 @@ struct CPartyStateWinWordPair {
 // assigns each of them through a compiler-generated copy-assignment helper
 // (three bl calls). name-guess: the concrete class name was not recovered; the
 // helper is exposed as CopyPTSubBlob here.
-extern "C" void CopyPTSubBlob(u8* dst, const u8* src);
+void CopyPTSubBlob(u8* dst, const u8* src);
 
 struct CPartyStateWinSubBlock {
     u8 data[0x53c];
@@ -234,21 +234,21 @@ extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquipView*);
 // sub-objects (retail unmangled names; CModelDisp.cpp / CEquipChange.cpp
 // define the same symbols). int returns where the retail cmpwi's the call
 // result directly (an u8 return would add a normalizing rlwinm).
-extern "C" void setupPartySelect(CPartyState*);
+void setupPartySelect(CPartyState*);
 extern "C" void ModelDispStartFadeOut(CModelDisp*);
 
 // Per-frame party-state input handlers used by PartyStateWin_StatePartyInput's pad chain
 // (retail unmangled; CPartyState.hpp cannot be included here). int returns
 // where the retail cmpwi's the call result directly.
-extern "C" void cancelPartySelect(CPartyState*);
+void cancelPartySelect(CPartyState*);
 extern "C" void func_801FD594(CPartyState*);
-extern "C" void stepPartySelectBack(CPartyState*);
-extern "C" void stepPartySelectFwd(CPartyState*);
-extern "C" void pageDownPartySelect(CPartyState*);
-extern "C" void pageUpPartySelect(CPartyState*);
-extern "C" void confirmPartySelect(CPartyState*);
-extern "C" void startPartyPanelClose(CPartyState*);
-extern "C" void ModelDispStartFadeIn(CModelDisp*);
+void stepPartySelectBack(CPartyState*);
+void stepPartySelectFwd(CPartyState*);
+void pageDownPartySelect(CPartyState*);
+void pageUpPartySelect(CPartyState*);
+void confirmPartySelect(CPartyState*);
+void startPartyPanelClose(CPartyState*);
+void ModelDispStartFadeIn(CModelDisp*);
 
 // C-linkage imports for the embedded CTitleAHelp sub-object (retail unmangled
 // names; CTitleAHelp.cpp defines the same symbols). isInitialized is a real
@@ -276,12 +276,12 @@ extern "C" bool isPlayerReadyForEvent__Q22cf13CfGameManagerFv(s32 playerIndex,
 
 // Sibling in this TU (retail unmangled name; extern "C" so the call site in
 // PartyStateWin_StateOpen binds to the retail symbol).
-extern "C" void PartyStateWin_RefreshTitleHelp(CPartyStateWin*);
+void PartyStateWin_RefreshTitleHelp(CPartyStateWin*);
 
 // Sibling copy helper in this TU (retail unmangled name; copies a 0xFF0-byte
 // block and returns dst, matching retail's mr r3,r30; extern "C" so the call
 // sites in PartyStateWin_CopyWinBlob emit the retail name).
-extern "C" u8* PartyStateWin_CopyBlockFF0(u8* dst, u8* src);
+u8* PartyStateWin_CopyBlockFF0(u8* dst, u8* src);
 
 // C-linkage imports for the embedded CPartyState sub-object used by
 // PartyStateWin_StateSettle / PartyStateWin_RefreshTitleHelp. func_801FD5C4 returns u8 here (the caller
@@ -295,7 +295,7 @@ extern "C" u8 func_801FD5C4(CPartyState*);
 
 // UI sound/announce helper (retail unmangled; declared in
 // CfGameManagerUnityHelpers.hpp, which is not included here).
-extern "C" void UIBattleReleaseAll();
+void UIBattleReleaseAll();
 
 // CTitleAHelp byte-setter (retail unmangled; CTitleAHelp.hpp cannot be
 // included here).
@@ -328,7 +328,7 @@ extern u32 gmPauseFlags;
 class CTaskGame;
 
 // Sub-object render helpers taking a DrawInfo (retail unmangled).
-extern "C" void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
+void drawPartyState(CPartyState*, nw4r::lyt::DrawInfo*);
 
 // Embedded sub-object destructors (retail C++-mangled names, defined in the
 // owning TUs: CSysWin.cpp / CEquipChange.cpp / CModelDispEquip.cpp /
@@ -363,7 +363,7 @@ struct CPartyStateS16Quad { s16 x, y, z, w; };
 // PartyStateWin_FrameStep call site can pass the copied quad straight to setRect
 // (retail: mr r4, r3 after the bl). The body keeps dst in r3 throughout, so
 // `return dst` adds no instructions (byte-identical to the void form).
-extern "C" CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst,
+CPartyStateS16Quad* PartyStateWin_BuildS16Quad(CPartyStateS16Quad* dst,
                                                const CPartyStateS16Pair* srcA,
                                                const CPartyStateS16Pair* srcB);
 
@@ -386,21 +386,21 @@ struct CPartyStateWinRectSrc {
 // Sub-object teardown helpers used by PartyStateWin_TeardownWindow (retail unmangled; the
 // embedded CTitleAHelp/CModelDisp/CPartyState/CEquipChange/CSysWin headers
 // cannot be included here). ModelDispEquip_ResetDisplay is declared above.
-extern "C" void ModelDispTeardownAll(CModelDisp*);
-extern "C" void termPartyState(CPartyState*);
+void ModelDispTeardownAll(CModelDisp*);
+void termPartyState(CPartyState*);
 
 // Effect-task scene unregister helper (retail unmangled; defined in
 // CTaskGameEff.cpp). PartyStateWin_TeardownWindow calls it unconditionally with the owning
 // scene before removing the render callback.
-extern "C" void unregisterEffectScene(CScn*);
+void unregisterEffectScene(CScn*);
 
 // Equip-change / sys-win settle checks used by PartyStateWin_StateRefresh's gate (retail
 // unmangled; int returns so the retail cmpwi compares r3 directly).
 
 // Per-frame sub-object update helpers used by PartyStateWin_FrameStep's tail (retail
 // unmangled; the embedded sub-object headers cannot be included here).
-extern "C" void ModelDispTickState(CModelDisp*);
-extern "C" void advancePartyPanel(CPartyState*);
+void ModelDispTickState(CModelDisp*);
+void advancePartyPanel(CPartyState*);
 extern "C" void ModelDispEquip_StepStateDispatch(CModelDispEquipView*);
 
 // C-linkage imports for the embedded CEquipChange / CSysWin / CModelDispEquip
@@ -659,12 +659,12 @@ struct PartyGaugeRecord {
 // cannot be included here - see the forward-decl note at the top).
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(CTitleAHelp* dest, CTitleAHelp* src); // weak CTitleAHelp::operator= (interim until CPartyStateWin is a real class)
-extern "C" void ModelDispInitPoseSlots(CModelDisp* self);
-extern "C" void loadPartyLayoutArc(CPartyState* self);
+void ModelDispInitPoseSlots(CModelDisp* self);
+void loadPartyLayoutArc(CPartyState* self);
 extern "C" void ModelDispEquip_SyncScalePose(CModelDispEquipView* self);
 extern "C" void Scn_GetCamWorkInt(CScn* scn, CWorkThread* work, u32 flag);
-extern "C" void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
-extern "C" void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
+void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj);
+void PartyStateWin_StoreVec4Quad(CPartyStateWin* self, const u32* src);
 // Defined with C++ linkage in CTaskGameEff.cpp; declared here to match.
 void registerEffScene(CScn* scn);
 extern "C" u8* getField5C(CScn* scn);
@@ -677,14 +677,14 @@ extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
                                          u32 arg1, u32 handle, void* param);
 
 // Task-game field readers (retail unmangled; defined in this TU).
-extern "C" u32 PartyStateWin_GetGameProc(u8* self);
-extern "C" u32 PartyStateWin_GetGameWorkThread(u8* self);
-extern "C" u32 PartyStateWin_GetSharedWinObj(void);
+u32 PartyStateWin_GetGameProc(u8* self);
+u32 PartyStateWin_GetGameWorkThread(u8* self);
+u32 PartyStateWin_GetSharedWinObj(void);
 
 // Sibling helpers defined later in this TU (retail unmangled names).
-extern "C" void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag);
+void PartyStateWin_PushRingRecord(CPartyStateWinRing* self, u32 flag);
 extern "C" CPartyStateWinMem* PartyStateWin_InitMemCounters(CPartyStateWinMem* self);
-extern "C" void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
+void PartyStateWin_InitGaugeRecord(PartyGaugeRecord* rec, u32 a, f32 f, u16 b, u16 c,
                               u16 d);
 extern "C" mtl::ALLOC_HANDLE PartyStateWin_PickAllocHandle(CPartyStateWinMem* self, s32 size);
 extern "C" CPartyStateWinCopy* PartyStateWin_CopyWinBlob(CPartyStateWinCopy* dst,
@@ -693,8 +693,8 @@ extern "C" CPartyStateWinBlob58* PartyStateWin_CopyStateBlob58(CPartyStateWinBlo
                                                CPartyStateWinBlob58* src);
 extern "C" CPartyStateWinBlob10C0* PartyStateWin_CopyBlob10C0(CPartyStateWinBlob10C0* self,
                                                  CPartyStateWinBlob10C0* src);
-extern "C" void PartyStateWin_CopyEquipChange(CEquipChange* dst, CEquipChange* src);
-extern "C" void PartyStateWin_OpenWindow(CPartyStateWin* self);
+void PartyStateWin_CopyEquipChange(CEquipChange* dst, CEquipChange* src);
+void PartyStateWin_OpenWindow(CPartyStateWin* self);
 
 // Equip-display pad-chain targets used by PartyStateWin_StateEquipDisplay (retail unmangled;
 // the CModelDispEquip header cannot be included here).

@@ -402,7 +402,7 @@ struct CMenuPTWinCopyView {
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 
 
-extern "C" int UIBattleGetFlagE8();
+int UIBattleGetFlagE8();
 extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
 extern "C" void BgTex_Release_3D9C(u8* obj);
 
@@ -416,8 +416,8 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 // CPartyStateWin sub-object drivers used by CMenuPTState::Move (defined in
 // CPartyStateWin.cpp under their retail unmangled names).
-extern "C" void PartyStateWin_StepPartySub(CPartyStateWin* self);
-extern "C" void PartyStateWin_FrameStep(CPartyStateWin* self);
+void PartyStateWin_StepPartySub(CPartyStateWin* self);
+void PartyStateWin_FrameStep(CPartyStateWin* self);
 
 // CBgTex per-frame helpers - retail dispatches them under plain unmangled
 // names (free functions taking the embedded sub-object), not member calls.
@@ -708,7 +708,7 @@ void CMenuPTState::Init() {
 // under the unit default -O4,p the runs unroll and bloat .text by ~0x2E8).
 // The vu*/vf* volatile field types force the retail load/store program order.
 #pragma optimize_for_size on
-extern "C" void CopyPTSubBlob(u8* dstBytes, const u8* srcBytes) {
+void CopyPTSubBlob(u8* dstBytes, const u8* srcBytes) {
     SCopy_80191C88* dst = reinterpret_cast<SCopy_80191C88*>(dstBytes);
     const SCopy_80191C88* src = reinterpret_cast<const SCopy_80191C88*>(srcBytes);
     dst->f_04 = src->f_04;
@@ -1147,4 +1147,4 @@ CMenuPTState* CMenuPTState::create(CProcess* parent, CProcess* storedParent) {
 }
 
 // Singleton-existence query (retail-unmangled symbol; see refreshPtStateAccum).
-extern "C" unsigned long menuPTStateIsActive() { return CMenuPTState::sInstance != 0; }
+unsigned long menuPTStateIsActive() { return CMenuPTState::sInstance != 0; }

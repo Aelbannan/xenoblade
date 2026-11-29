@@ -111,7 +111,7 @@ extern "C" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const u32* s
 // resource, using the embedded file-event object at +0x54 as the callback.
 // Retail saves r29-r31 with stmw/lmw (size-opt frame shape).
 // ---------------------------------------------------------------------------
-extern "C" void GamePicStartFileLoad(CTaskGamePic* ths, const char* path) {
+void GamePicStartFileLoad(CTaskGamePic* ths, const char* path) {
     IWorkEvent* ev = ths;
     u32 handle = ths->mScene->getAllocHandle();
     CFileHandle* fh = CDeviceFile::readFile(handle, path, ev, 0, 0);
@@ -281,7 +281,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
 
 // Returns int (not s16) so callers re-sign-extend the result like retail.
 // Bottom edge of an ml::CRect (mPos.y + mSize.y).
-extern "C" s16 GamePicRectBottom(const ml::CRect* r) {
+s16 GamePicRectBottom(const ml::CRect* r) {
     return (s16)(r->mPos.y + r->mSize.y);
 }
 // ---------------------------------------------------------------------------

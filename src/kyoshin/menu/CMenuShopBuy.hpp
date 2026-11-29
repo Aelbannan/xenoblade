@@ -93,7 +93,7 @@ extern "C" void BgTex_Release_3D9C(CBgTex* self);
 
 // ShopBuy_HandleInput pad/flag callees (retail unmangled names). ItemBoxLine_IsBusy is
 // declared int (not u8) so the caller compares with cmpwi directly.
-extern "C" int MenuTutorialIsCreated();
+int MenuTutorialIsCreated();
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 extern "C" void BgTex_Acquire_3C14(CBgTex* self);
 
@@ -110,10 +110,10 @@ extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
 // the factory (retail unmangled name). stops
 // -inline auto from inlining the small phase handlers into Move (retail keeps
 // real bls; see MWCC_CASES -inline auto same-TU helpers).
-extern "C" void ShopBuy_OpenPhase(CMenuShopBuy* self);
-extern "C" void ShopBuy_AdvancePhase(CMenuShopBuy* self);
-extern "C" void ShopBuy_HandleInput(CMenuShopBuy* self);
-extern "C" void ShopBuy_MarkClosing(CMenuShopBuy* self);
+void ShopBuy_OpenPhase(CMenuShopBuy* self);
+void ShopBuy_AdvancePhase(CMenuShopBuy* self);
+void ShopBuy_HandleInput(CMenuShopBuy* self);
+void ShopBuy_MarkClosing(CMenuShopBuy* self);
 extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 arg);
 
 // Other retail-named helpers.

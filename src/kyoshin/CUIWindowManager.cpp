@@ -285,7 +285,7 @@ void CUIWindowManager::Move() {
     unkA1 = false;
 }
 
-extern "C" u32 UIWin_GetInstance() {
+u32 UIWin_GetInstance() {
     return (u32)CUIWindowManager::spInstance;
 }
 // Window-queue sweep (retail UIWin_SweepQueue): walk the secondary queue. With
@@ -429,16 +429,16 @@ void CUIWindowManager::CTest::Init() {}
 // Window-dispatch entry (retail keeps a flat unmangled free-function
 // symbol, so C linkage is required for the call relocs to bind). The first
 // arg is ignored by the retail body.
-extern "C" void UIWin_OpenWindow(u32 arg0, int id = 0, int arg2 = 0, int arg3 = 0);
+void UIWin_OpenWindow(u32 arg0, int id = 0, int arg2 = 0, int arg3 = 0);
 
-extern "C" void* UIWin_ThunkCBB4(void* self) {
+void* UIWin_ThunkCBB4(void* self) {
     // Retail tail-jumps into UIWin_OpenWindow and forwards whatever it leaves in
     // r3; route through a matching prototype so no extra r3 setup is emitted.
     typedef void* (*ThunkFn)(u32);
     return ((ThunkFn)&UIWin_OpenWindow)((u32)((char*)self - 0x54));  // DEBT(callcast): C symbol with 4 params/defaults; retail thunk tail-jumps with only r3 set
 }
 extern "C" void __dt__16CUIWindowManagerFv(CUIWindowManager*);
-extern "C" void UIWin_DtorAdaptor(CUIWindowManager* p) {
+void UIWin_DtorAdaptor(CUIWindowManager* p) {
     __dt__16CUIWindowManagerFv((CUIWindowManager*)((char*)p - 0x54));
 }
 
@@ -486,7 +486,7 @@ extern "C" void* __dt__CTTask_CUIWindowManager(void* self, s32 flags) {
 // it on the primary window list; the quest path (0x221..0x607) additionally
 // gates on flag-memory resources, the talk-event bit and the player's
 // current target.
-extern "C" void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
+void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
     // One dedicated memory-resident window-result slot per case (retail
     // keeps four stack locals at +0x8/+0xc/+0x10/+0x14 and reloads them in
     // the queue phase).
@@ -1027,7 +1027,7 @@ queue_found:
 
 // Window factory: create a system window on the primary queue (flag = 1
 // variant). Returns 0 when the singleton is absent or the entry check rejects.
-extern "C" IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3) {
+IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1090,7 +1090,7 @@ queue_found:
 // Same body shape as CUICfManager's CF_QUEUE_MENU creators: save the
 // factory result in a volatile stack-homed savedRet, re-read the singleton,
 // walk the free-slot list with an i/byteOff cursor pair, then setItem+splice.
-extern "C" IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
+IUIWindow* UIWin_CreateSysWinBuff(u32 id) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1373,7 +1373,7 @@ queue_found:
     return (IUIWindow*)savedRet;
 }
 // Retail window creator (same body shape as UIWin_CreateSysWinBuff).
-extern "C" IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2) {
+IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1432,7 +1432,7 @@ queue_found:
 
 // Retail window creator: create the window from col6SysCreate and queue it
 // on the primary window list.
-extern "C" IUIWindow* UIWin_Create602F4Win() {
+IUIWindow* UIWin_Create602F4Win() {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1486,7 +1486,7 @@ queue_found:
 }
 // Retail window creator: create the Col6 hint window and queue it on the
 // primary window list.
-extern "C" IUIWindow* UIWin_Create5DCD0Win() {
+IUIWindow* UIWin_Create5DCD0Win() {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -1949,7 +1949,7 @@ queue_found:
 
 // Retail window creator: create the quest-log menu window and queue it.
 // The trailing entry byte passed to the factory is a literal 0 here.
-extern "C" IUIWindow* UIWin_CreateQuestLog0(u32 a1, u32 a2, u32 a3, u32 a4) {
+IUIWindow* UIWin_CreateQuestLog0(u32 a1, u32 a2, u32 a3, u32 a4) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -2005,7 +2005,7 @@ queue_found:
 }
 
 // Same shape as UIWin_CreateQuestLog0 with the literal entry byte set to 1.
-extern "C" IUIWindow* UIWin_CreateQuestLog1(u32 a1, u32 a2, u32 a3, u32 a4) {
+IUIWindow* UIWin_CreateQuestLog1(u32 a1, u32 a2, u32 a3, u32 a4) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -2117,7 +2117,7 @@ queue_found:
 }
 // Retail window creator: create the party-change-notice window and queue it.
 // When flag is clear, an entry guard can still veto the creation.
-extern "C" IUIWindow* UIWin_CreatePTChange(u32 flag) {
+IUIWindow* UIWin_CreatePTChange(u32 flag) {
     volatile u32 savedRet;
     // No local caching of the singleton here: retail reloads the global
     // around each call instead of keeping it in a saved register.
@@ -2176,7 +2176,7 @@ queue_found:
 }
 // Retail window creator: create the save window (CSysWinSave) and queue it on
 // the primary window list.
-extern "C" IUIWindow* UIWin_CreateSaveWin() {
+IUIWindow* UIWin_CreateSaveWin() {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {
@@ -2284,9 +2284,9 @@ queue_found:
 // Pending-update query: returns 1 when any window on either queue has its
 // 0x67 pending flag set, or when one of the external activity guards reports
 // nonzero.
-extern "C" int getFadeMenu();
+int getFadeMenu();
 extern "C" int isFadeActive();
-extern "C" int ItemEx_HasInstance();
+int ItemEx_HasInstance();
 extern "C" int UIWin_HasPendingUpdate() {
     WindowNode* node;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
@@ -2859,7 +2859,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
 }
 // Retail body is unmatched (0x85c); noinline keeps callers emitting the real
 // bl instead of IPA-eliding the empty stub.
-extern "C" __declspec(noinline) void UIWin_SetTableFlag(void* flagBuf, void* entry,
+__declspec(noinline) void UIWin_SetTableFlag(void* flagBuf, void* entry,
                                                     u32 value){}
 // Item-availability query (retail UIWin_QueryItemAvail): returns 1 when the item
 // can be used/shown, 0 otherwise. Reads the per-row entry type at

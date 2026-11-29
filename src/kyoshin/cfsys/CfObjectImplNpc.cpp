@@ -98,6 +98,6 @@ void NpcImplNoopC() {}
 
 void NpcImplNoopD() {}
 
-extern "C" void NpcImplDtorThunkC(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplNpcFv)((char*)self - 0xc); }
+void NpcImplDtorThunkC(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplNpcFv)((char*)self - 0xc); }
 
-extern "C" void NpcImplDtorThunk10(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplNpcFv)((char*)self - 0x10); }
+void NpcImplDtorThunk10(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplNpcFv)((char*)self - 0x10); }

@@ -12,7 +12,7 @@
 
 // Retail symbol is the plain C name MenuTutorialIsCreated (defined in
 // menu/CMenuTutorial.cpp); callers include this owning header.
-extern "C" u32 MenuTutorialIsCreated();
+u32 MenuTutorialIsCreated();
 
 /*
  * Tutorial menu screen process (IUICf + IScnRender MI).

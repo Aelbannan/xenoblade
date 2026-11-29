@@ -211,7 +211,7 @@ extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
-extern "C" void CtrlObjectParam_SyncParamFromActor(void*);
+void CtrlObjectParam_SyncParamFromActor(void*);
 
 // 3-word scene-name table read by CEquipChange::RunMainFlow's refresh block (.rodata).
 extern const u32 sEquipSceneNameTags[3];

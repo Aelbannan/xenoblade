@@ -121,7 +121,7 @@ extern "C" void* getInstance__Q22cf14CBattleManagerFv();
 // cf::CBattleManager::CheckUnk84Flag(u32) declared above.
 
 // Per-frame battle-manager update (retail-unmangled updateBattleManager).
-extern "C" void updateBattleManager(cf::CBattleManager* self);
+void updateBattleManager(cf::CBattleManager* self);
 
 // Battle event dispatch (retail-unmangled func_800F3970).
 extern "C" void func_800F3970(void* self, void* obj1, void* obj2, s32 idx, s32 addVal);

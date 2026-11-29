@@ -120,7 +120,7 @@ void CExchangeWin::ExWin_RequestClose() {
 // Pane world position of option `val` scaled into the caller's space. The
 // destination is the caller's VEC3 (retail r3), the window is r4, so this
 // stays a free function.
-extern "C" void ExWin_CopyPanePair(void* dst, CExchangeWin* src, u8 val) {
+void ExWin_CopyPanePair(void* dst, CExchangeWin* src, u8 val) {
     char buf[40];
     CExchangeWin* win;
     nw4r::lyt::Pane* pane1;

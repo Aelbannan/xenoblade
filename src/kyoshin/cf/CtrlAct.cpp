@@ -1282,7 +1282,7 @@ return 0;
 }
 
 
-extern "C" void setupActTimer(cf::CtrlAct* self) {
+void setupActTimer(cf::CtrlAct* self) {
     // Saved-register coloring (retail): src->r31, s (param copy) ->r30,
     // gate player cache ->r29. Every access goes through the local copy so
     // the raw parameter itself is never colored; clear blocks deliberately
@@ -1382,7 +1382,7 @@ extern "C" void setupActTimer(cf::CtrlAct* self) {
 // source (voice position snapshot, timer from the attack param, aim at the
 // source, angle-state latch + phase+1); phase 1 decays the action timer and
 // refreshes the facing helper. Timer expiry resets the 0x30 state block.
-extern "C" void progressPhase(cf::CtrlAct* self) {
+void progressPhase(cf::CtrlAct* self) {
     // Cached player pointer: MWCC keeps it in a saved register across the
     // state gate.
     CtrlPlayerObj* player = (CtrlPlayerObj*)self->mPlayer;
@@ -1458,7 +1458,7 @@ extern "C" void progressPhase(cf::CtrlAct* self) {
 // (only when mParam==0) bails out when the source gets too close to either
 // the player or the stored anchor. The common tail walks the action toward
 // the player while the timer is live and re-aims via vf26 + ground probe.
-extern "C" void rotateActPose(cf::CtrlAct* self) {
+void rotateActPose(cf::CtrlAct* self) {
     u32 local = *self->mPlayer->mField4->vf30();
     if (testActorStatus(self->mPlayer, &local, 0x807) == 0) {
         memset(&self->mPos30, 0, 0x2c);
@@ -1622,7 +1622,7 @@ extern "C" void rotateActPose(cf::CtrlAct* self) {
 // slots and store the facing angle. Falling out of the timer or failing the
 // vf24 probe resets the 0x30 state block.
 
-extern "C" void ctrlActState4Handler(cf::CtrlAct* self) {
+void ctrlActState4Handler(cf::CtrlAct* self) {
     ml::CVec3 vec1c;
     ml::CVec3 vec10;
     f32 x8;
@@ -1683,7 +1683,7 @@ int ctrlActComputeAimVec(void* self) { return 0; }
 // the heading delta against the source-facing reference offset by the two
 // wobble bands (D88 then D8C) - being inside either band ends the action,
 // otherwise the shared facing helper re-aims.
-extern "C" void testAimWobble(cf::CtrlAct* self) {
+void testAimWobble(cf::CtrlAct* self) {
     {
         CtrlPlayerObj* player = (CtrlPlayerObj*)self->mPlayer;
         u32 local = *player->mField4->vf30();
@@ -1821,7 +1821,7 @@ extern "C" void testAimWobble(cf::CtrlAct* self) {
     }
 }
 
-extern "C" void stepActMotion(cf::CtrlAct* self) {
+void stepActMotion(cf::CtrlAct* self) {
     {
         CtrlPlayerObj* player = (CtrlPlayerObj*)self->mPlayer;
         u32 local = *player->mField4->vf30();
@@ -2016,7 +2016,7 @@ void loadActionSrc(cf::CtrlAct* self) {
 // re-aim at the current facing target while the timer is live (vf25 probe),
 // with the aim/fx state value written from either the success or failure
 // path.
-extern "C" void ctrlActHandleCase4Move(cf::CtrlAct* self) {
+void ctrlActHandleCase4Move(cf::CtrlAct* self) {
     CtrlPlayerObj* player = (CtrlPlayerObj*)self->mPlayer;
     u32 id = *player->mField4->vf30();
     u32 local = id;
@@ -2137,7 +2137,7 @@ void ctrlActUpdateData70(void* obj) {
 // the voice positions), aim at the nearer of the first two and latch the turn
 // direction into mAngleState (wrapped into (-pi, pi]); otherwise - or with no
 // candidates - pick a random turn.
-extern "C" void aimNearestFoe(cf::CtrlAct* self) {
+void aimNearestFoe(cf::CtrlAct* self) {
     CtrlActPlayerView* player = self->mPlayer;
     if (((u32)__cntlzw((u32)__cntlzw(player->mField3F00 & 2) >> 5) >> 5) != 0) {
         void* list[3] = {0, 0};
@@ -2264,7 +2264,7 @@ void snapFacingAng(cf::CtrlAct* self) {
     }
 }
 
-extern "C" int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src) {
+int testFacingGap(cf::CtrlAct* self, CtrlActSrc* src) {
     // Facing helper shared by the action handlers. Re-aims the target angle
     // at the action source, wraps the heading into (-pi, pi], latches the
     // heading-band flags into the 0x04 word, then projects a unit circle
@@ -2371,7 +2371,7 @@ int ctrlActProbeTargetReset(void* self) { return 0; }
 // player position, and scan the collision results for the highest point below
 // the probe - if the tallest hit leaves a gap wider than the threshold the
 // facing is clear (return 0).
-extern "C" int isMoveBlocked(cf::CtrlAct* self) {
+int isMoveBlocked(cf::CtrlAct* self) {
     if ((self->mPlayer->mField3374 & 0x10000) != 0) {
         CtrlPlayerSub3F60* target = self->mPlayer->mField3F60;
         if (target != 0 && target->mField4F8 > 0.0f) {
@@ -2421,7 +2421,7 @@ extern "C" int isMoveBlocked(cf::CtrlAct* self) {
 // probe a unit circle along mFieldC at the player position, find the highest
 // collision hit; depending on its height vs the player, gate on 0x40000/0x20000
 // flags and the target's 0x4EC bit 8, and latch the result into mField74.
-extern "C" int testHeightGap(cf::CtrlAct* self, int flag) {
+int testHeightGap(cf::CtrlAct* self, int flag) {
     self->mField74 &= 0xfff1;
     CtrlPlayerSub3F60* target = self->mPlayer->mField3F60;
     if (target != 0) {
@@ -2492,7 +2492,7 @@ return 0;
 // facing loop (segment probe + vf26 walk), and the 0x40-clear branch
 // resolves the facing from the player's base-facing angle. The common tail
 // decrements the mParam countdown or re-aims through vf23.
-extern "C" void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
+void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
                               CtrlActSrc* src, int flag) {
     ml::CVec3* target = pos;
     if (flag != 0) {
@@ -2733,7 +2733,7 @@ extern "C" void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
     }
 }
 
-extern "C" void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos) {
+void scanPlayerTgt(cf::CtrlAct* self, ml::CVec3* pos) {
     int segProbe = 0;
     ml::CVec3 out;
     f32 x8;

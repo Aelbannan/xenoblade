@@ -138,7 +138,7 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
 }
 
-extern "C" int CMenuGCItem_IsActive() {
+int CMenuGCItem_IsActive() {
     return CMenuGCItem::sInstance != nullptr;
 }
 

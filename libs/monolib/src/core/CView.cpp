@@ -18,7 +18,7 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
  * (monolib/core.hpp) -- no pre-mangled local spellings needed. */
 void setCurrent__9CViewRootFP5CView(CView* view);
 CWorkThread* getWorkThread__9CWorkUtilFUl(u32 workId);
-extern "C" void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
+void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
 // CFontLayer.o, which is NonMatching so no C++ declaration exists anywhere).
 extern "C" void __ct__CFontLayer(CFontLayer* layer);

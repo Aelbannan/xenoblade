@@ -186,20 +186,20 @@ struct CScnItemModelEnvLight {
 // Cross-TU imports (retail C-ABI free functions defined in
 // CScn_80496B0C.cpp). extern "C" keeps the call reloc names verbatim
 // (reloc-site gate; MWCC would otherwise mangle C++ linkage names).
-extern "C" float scn80496GetChild1Float(u8* self);
-extern "C" float scn80496GetChild2Float(u8* self);
+float scn80496GetChild1Float(u8* self);
+float scn80496GetChild2Float(u8* self);
 extern "C" void scn80496CallChild1V5(u8* self, float value);
 extern "C" void scn80496UpdateCrossfade(u8* self);
 extern "C" u32 scn80496CrossfadeStep(u8* self, CScnItemAnimResFile* anim, int index,
                               u32 c, s32 f);
-extern "C" u32 scn80496HasChild1Node(u8* self);
+u32 scn80496HasChild1Node(u8* self);
 
 // Cross-TU query: returns the model owned by the given scene owner's pool.
 // Retail forwards two arguments (owner in r3, name param in r4) and returns
 // the created model in r3; defined in CScn.cpp.
-extern "C" CScnItemModel* Scn_SetupAnimDefault(u32 owner, void* param);
+CScnItemModel* Scn_SetupAnimDefault(u32 owner, void* param);
 
-extern "C" void* simGetLeafActData(void* object);
+void* simGetLeafActData(void* object);
 
 // Fragment-anchored destructors of sub-objects destroyed by the
 // CScnItemModel dtor (defined in code_804BF59C.cpp / CScn_80496B0C.cpp).

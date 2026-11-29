@@ -4,7 +4,7 @@
 // ---------------------------------------------------------------------------
 // inflateReset  (retail resetState__17UnkClass_80460C34Fv, 0x80)
 // ---------------------------------------------------------------------------
-extern "C" int inflateReset(z_stream* strm) { // name-guess: zlib 1.2.3
+int inflateReset(z_stream* strm) { // name-guess: zlib 1.2.3
     z_inflate_state* state;
 
     if (strm == 0 || strm->state == 0) return Z_STREAM_ERROR;
@@ -29,7 +29,7 @@ extern "C" int inflateReset(z_stream* strm) { // name-guess: zlib 1.2.3
 // ---------------------------------------------------------------------------
 // inflateInit2_  (retail ZlibInflateInit2, 0x118)
 // ---------------------------------------------------------------------------
-extern "C" int ZlibInflateInit2(
+int ZlibInflateInit2(
         z_stream* strm, int windowBits, const char* version, int stream_size) {
     z_inflate_state* state;
 
@@ -70,7 +70,7 @@ extern "C" int isStateReady__17UnkClass_80460C34Fv(
 // ---------------------------------------------------------------------------
 // updatewindow  (retail local updateState__17UnkClass_80460C34Fv, 0x17C)
 // ---------------------------------------------------------------------------
-extern "C" int updatewindow(z_stream* strm, z_uint out) { // name-guess: zlib 1.2.3
+int updatewindow(z_stream* strm, z_uint out) { // name-guess: zlib 1.2.3
     z_inflate_state* state;
     z_uint copy, dist;
 
@@ -139,7 +139,7 @@ extern const z_ushort dext[32];
 
 typedef enum { Z_CODES, Z_LENS, Z_DISTS } z_codetype;
 
-extern "C" int inflate_table( // name-guess: zlib 1.2.3
+int inflate_table( // name-guess: zlib 1.2.3
         z_codetype type, z_ushort* lens, z_uint codes,
         z_code** table, z_uint* bits, z_ushort* work) {
     z_ushort count[Z_MAXBITS + 1];

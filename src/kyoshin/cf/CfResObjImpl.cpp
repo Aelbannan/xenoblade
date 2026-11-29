@@ -170,7 +170,7 @@ extern "C" int ResObj_ZeroStubA_CD54(CfResObjImpl* self) { return 0; }
 
 extern "C" int ResObj_ZeroStubB_CD5C(CfResObjImpl* self) { return 0; }
 
-extern "C" void ResObj_Noop_CD64(void) {}
+void ResObj_Noop_CD64(void) {}
 
 // Indexed write of the 2-word work area at +0x14 (index must be < 2).
 extern "C" void ResObj_SetWork_CD68(CfResObjImpl* self, int index, int value) {

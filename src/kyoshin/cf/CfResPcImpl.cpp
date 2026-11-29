@@ -305,7 +305,7 @@ void CfResPcImpl_teardownLookupEntry(cf::CfResPcImpl* self) {
 // sets parent flag bits 0x20/0x40/0x80/0x100/0x200 for arg3 == 1..5, then
 // resets the handler index field_08 to 1. Returns whether the query
 // succeeded (retail neg/or/srwi normalize reused for branch+return).
-extern "C" int CfResPcImpl_requestResourceByBits(cf::CfResPcImpl* self, u32 arg2, u32 arg3) {
+int CfResPcImpl_requestResourceByBits(cf::CfResPcImpl* self, u32 arg2, u32 arg3) {
     if (arg2 == 0) {
         return 0;
     }
@@ -1272,7 +1272,7 @@ int CfResPcImpl_handleMapChangeEvent(u32 arg1, u16 arg2) {
 // is reset via CfRes_tryDelegateLoad1(handle, 4). arg2 (r4) is an unused
 // register-slot parameter (retail never reads it; CfResPcImpl_dispatchSlotCleanup passes its
 // own cond through the tail call). Returns 0.
-extern "C" int CfResPcImpl_cleanupMgrSlotTable2(void* self, u32 arg2, u32 arg3) {
+int CfResPcImpl_cleanupMgrSlotTable2(void* self, u32 arg2, u32 arg3) {
     cf::CfResPcMgrInner2* inner = ((cf::CfResPcMgrHost*)self)->field_408->field_04;
     if (!(inner->field_82C & 0x4) && (gmGameFlags & 0x20) && arg3 == inner->field_830) {
         cf::CfResPcSlotTable2* tab = &inner->field_834;
@@ -1308,7 +1308,7 @@ extern "C" int CfResPcImpl_cleanupMgrSlotTable2(void* self, u32 arg2, u32 arg3) 
 // void* boundary matches CfResPcImpl_dispatchSlotCleanup's existing call (MWCC rejects an
 // implicit void*->T* conversion, and a cast there would touch a matched
 // function).
-extern "C" int CfResPcImpl_cleanupMgrSlots(void* self) {
+int CfResPcImpl_cleanupMgrSlots(void* self) {
     cf::CfResPcMgrInner* inner = ((cf::CfResPcMgrHost*)self)->field_408->field_00;
     if (!(inner->field_82C & 0x4)) {
         cf::CfResPcSlotTable* tab = &inner->field_834;
@@ -1328,7 +1328,7 @@ extern "C" int CfResPcImpl_cleanupMgrSlots(void* self) {
     return 0;
 }
 
-extern "C" void CfResPcImpl_dispatchSlotCleanup(void* self, unsigned long cond, unsigned long arg3){
+void CfResPcImpl_dispatchSlotCleanup(void* self, unsigned long cond, unsigned long arg3){
     if (cond != 0)
         CfResPcImpl_cleanupMgrSlotTable2(self, cond, arg3);
     else

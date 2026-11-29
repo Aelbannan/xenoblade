@@ -57,16 +57,16 @@ extern "C" void aiResetTables(u8* obj);                  // CAIAction.cpp
 extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);    // CAIAction.cpp
 
 extern "C" void CtrlObjectParam_RefreshCharEntry(void* self, u32 arg2);     // CtrlObjectParam.cpp
-extern "C" void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
+void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
 extern "C" void ColiSetMoveVec2(void* region, int param, float a, float b);
-extern "C" void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
+void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
 extern "C" unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: retail keeps the virtual-call result in r3 across the second arg's
 // address computation, so the value is the FIRST declared parameter.
 // NOTE: the real definition is CActorParam_copyAll(CActorParam* dst, CActorParam*
 // src) - the write target comes FIRST.
-extern "C" void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // CActorParam.cpp
-extern "C" void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
+void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);       // CActorParam.cpp
+void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
     int a5, int a6, int a7, int a8, int a9, int a10, int a11, int a12, int a13);
 // getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
 // (pulled in via CAIAction.hpp).
@@ -74,7 +74,7 @@ extern "C" void CtrlObjectParam_RaiseArtsLevelBy(u8* obj, int flag);         // 
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);   // CtrlObjectParam.cpp (character-data lookup; owner canonical u32 form)
 extern "C" void CtrlObjectParam_SyncParamFromActorEx(u8* obj, int flag);         // CtrlObjectParam.cpp
 extern "C" void CfResPcImpl_loadPcState(u8* obj);                   // CfResPcImpl.cpp
-extern "C" void UIBattleReleaseAll();                          // camera/screen reset
+void UIBattleReleaseAll();                          // camera/screen reset
 extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg); // CActorParam.cpp
 extern "C" int UIWin_HasPendingUpdate(int flag);                   // CfObjectImplWalker.cpp
 extern const float lbl_eu_80666B24;   // .sdata2 gauge constants (UnkVirtualFunc4)

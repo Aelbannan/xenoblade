@@ -115,7 +115,7 @@ extern "C" void LightCtlSetDir(CLight* self, const ml::CVec3* dir) {
 // vector. Input angles are in degrees (radians via ml::deg2rad); the
 // matrix math looks up nw4r trig from the radian values (index via
 // 40.743664f).
-extern "C" void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
+void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY) {
     // Euler angles in radians; angle.x gets the angleY contribution (X-axis
     // rotation) computed first so it spills to the frame like retail.
     ml::CVec3 angle(

@@ -246,7 +246,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
 // Select one of the three +0x14/+0x18/+0x1C pointers by the sign-extended
 // +0x24 index and forward the pair through ScalePaneWorldPos. The VEC3
 // destination is r3 and the submenu r4, so this stays a free function.
-extern "C" void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src) {
+void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src) {
     nw4r::lyt::Pane* options[3] = { src->mTxtBoxA, src->mTxtBoxB, src->mTxtBoxC };
     nw4r::lyt::Pane* sel = options[(s8)src->mSelectedIdx];
     ScalePaneWorldPos((nw4r::math::VEC3*)self, sel, src->mRootPane,

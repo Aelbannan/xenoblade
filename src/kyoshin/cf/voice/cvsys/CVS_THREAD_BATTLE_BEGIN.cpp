@@ -210,7 +210,7 @@ int BtlBeg_SelectVoiceId_0248(CVS_THREAD_BATTLE_BEGIN* self, CVoiceHandle* handl
 // (li r3,0x1E; blr, 0x8 bytes) under the flat map name and references it
 // from the thread vtable (lbl_eu_8053ACB8 slot 4). C linkage keeps the
 // emitted symbol unmangled like retail.
-extern "C" int BtlBeg_PlayGate_033C() {
+int BtlBeg_PlayGate_033C() {
     return CVS_THREAD_BATTLE_BEGIN::BUFFER_SIZE;
 }
 
@@ -251,8 +251,8 @@ extern "C" int BtlBeg_IsVoiceBit_03A4() {
 // the link keeps resolving these labels as UNDEF. __RTTI__Q22cf10CVS_THREAD lives in
 // the CCharVoiceMan range and is referenced, not defined, here.
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];
 extern u32 lbl_eu_8053ACD8[8];
 extern u32 lbl_eu_8053ACF8[4];

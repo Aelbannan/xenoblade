@@ -234,7 +234,7 @@ struct CUnk8025FB10 {
 // Walk the +0x18 chain to its last node (defined below; called by the
 // accessor family after their 16-level unroll). The node is a real
 // CPcKizunaSlotEntry from the canonical Kizunagram header.
-extern "C" CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p);
+CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p);
 
 // ID-table entry / walk node for the IdTable_SumValues accessor family.  Rows of
 // the +0x000 table are 0xC4 bytes (6 entries + 4 pad); each entry is 32
@@ -412,7 +412,7 @@ SUM:
 // KizunaEntryFindListHead pattern); the fully-flat or fully-nested forms differ.
 // extern "C" keeps the self tail-call reloc name verbatim (reloc-site
 // gate) - same as KizunaEntryFindListHead in CPcKizunagram.cpp.
-extern "C" CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p) {
+CPcKizunaSlotEntry* IdTable_WalkToLast(CPcKizunaSlotEntry* p) {
     CPcKizunaSlotEntry* n1 = p->pField18;
     if (n1 == 0) return p;
     CPcKizunaSlotEntry* n2 = n1->pField18;
@@ -1499,7 +1499,7 @@ namespace {
 
 } // namespace
 
-extern "C" void IdTable_SeekIndex(int idx) {
+void IdTable_SeekIndex(int idx) {
     if (textStateEnabled == 0) {
         return;
     }
@@ -1548,9 +1548,9 @@ extern "C" void IdTable_SeekIndex(int idx) {
 
 // us-80263d14 - draw the shared message centered horizontally,
 // above the bottom of the frame buffer (PAL-safe height offset).
-extern "C" void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y);
+void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y);
 
-extern "C" void TextState_DrawStaged() {
+void TextState_DrawStaged() {
     if (Class_80296898::getInstance()->mConfigData[0x22] == 0) {
         return;
     }
@@ -1594,7 +1594,7 @@ void __dt__80261B1C() {
 }
 
 // C-linkage so caller relocs reference the literal retail symbol name.
-extern "C" void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
+void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     Mtx44 identity;
     Mtx44 projection;
 

@@ -137,6 +137,6 @@ extern char lbl_eu_805376EC[];
 extern char lbl_eu_805376B8[];
 
 // Unmangled C-linkage import used by wkUpdate: the SC language query.
-extern "C" {
+
 bool func_eu_8044A600();
-}
+

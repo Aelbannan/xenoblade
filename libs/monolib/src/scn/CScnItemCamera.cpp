@@ -61,12 +61,12 @@ extern f32 sCamDefaultFloats[7];
 // extern "C": the retail reloc name is the unmangled short form
 // ScnCam_NullCtor (a C++ definition would mangle to ScnCam_NullCtor__Fv
 // and drift at every __construct_array ctor-arg site).
-extern "C" void ScnCam_NullCtor() {}
+void ScnCam_NullCtor() {}
 
 // Trivial no-op virtual function override at vtable+0x0C.
 // Base class default is overridden with a no-op in this class.
 // Equivalent to: void CScnItemCamera::vfunc_0C() {}
-extern "C" void ScnCam_NoopVFunc() {}
+void ScnCam_NoopVFunc() {}
 
 // Camera fields the draft header does not lay out correctly. This
 // overlay re-describes the retail object with the true offsets: the
@@ -209,7 +209,7 @@ extern "C" void makePerspProj__8CGXCacheFv(CGXCache* cache, f32* projOut,
 // C-linkage declarations reproduce them; the retail map resolves the symbols).
 struct CScnCameraItemHost;
 
-extern "C" u8* CScnItemPool_allocBigSlot(u8* self);
+u8* CScnItemPool_allocBigSlot(u8* self);
 
 // Runtime throw helper (NMWException.h is not included: it drags in
 // __ppc_eabi_linker.h which conflicts with __ppc_eabi_init.h's _stack_addr).

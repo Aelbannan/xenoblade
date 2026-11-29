@@ -44,23 +44,23 @@ extern "C" void __dt__10CScrollBarFv(void* self, int flags);
 // call sites in Col6_HintOnFile_DB08 / Col6_SysOnFile_0118 bind to the unmangled retail
 // symbols). Col6_HintOnFile_DB08 is the CCol6Hint file-load completion handler (its
 // layout build col6HintBuild operates on hint offsets 0x9C/0x11C/0x124).
-extern "C" void col6HintBuild(CCol6Hint* self);
-extern "C" void col6SysLayout(CCol6System* self);
-extern "C" void col6FillSlots(CCol6System* self, s32 playerIdx);
+void col6HintBuild(CCol6Hint* self);
+void col6SysLayout(CCol6System* self);
+void col6FillSlots(CCol6System* self, s32 playerIdx);
 // Item-box input handlers defined later in this TU (called by Move).
 extern "C" void col6PadHandle(CCol6System* self);
 extern "C" void col6SwitchBox(CCol6System* self);
 extern "C" void col6WinScroll(CCol6System* self);
 extern "C" void Col6_SyncBoxSlot_0EE4(u32 unused, s32 arg);
-extern "C" void col6DoOpenBox(CCol6System* self);
+void col6DoOpenBox(CCol6System* self);
 extern "C" void Col6Win2_2C40(CCol6System* self);
 extern "C" void Col6_OpenBox_2DB4(CCol6System* self);
-extern "C" void col6Win2Count(CCol6System* self);
+void col6Win2Count(CCol6System* self);
 extern "C" void Col6_Win2CountLadder_3614(CCol6System* self);
 extern "C" void Col6_Win2Interact_378C(CCol6System* self);
 extern "C" void col6Win2PerPl(CCol6System* self);
 extern "C" void col6JoinCheck(CCol6System* self);
-extern "C" void col6HintInput(CCol6Hint* self);
+void col6HintInput(CCol6Hint* self);
 
 // Singleton instance (retail: sCol6CheckBatInstance).
 CCol6CheckBat* gCol6CheckBat;
@@ -399,7 +399,7 @@ void CCol6Hint::Move() {
 // region + host, detach the arc buffer into a fresh accessor, build the hint
 // layout (col6HintBuild), flag it ready and register the render callback with
 // the parent scene (the +0x84 slot holds the stored parent pointer).
-extern "C" int Col6_HintOnFile_DB08(CCol6Hint* self, CEventFile* event) {
+int Col6_HintOnFile_DB08(CCol6Hint* self, CEventFile* event) {
     // Retail branches to a late failure label (bne) rather than skipping the
     // body with a forward beq.
     if (self->mField88 != event->mFileHandle) goto fail;
@@ -487,7 +487,7 @@ class IUIWindow;
 // construct the CCol6Hint into it and register it under pParent. The store
 // to the singleton global and Regist run even when allocation failed (obj
 // stays NULL); returns the (possibly NULL) singleton.
-extern "C" IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene) {
+IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene) {
     if (sCol6SystemInstance != 0) {
         return 0;
     }
@@ -507,7 +507,7 @@ extern "C" IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene) {
 // embedded cursor from a stack temp, labels the count panes, then scans the
 // item-box threshold tables to fill the per-slot entries (mUnk9C) and label
 // the six slots with the resolved strings.
-extern "C" void col6HintBuild(CCol6Hint* self) {
+void col6HintBuild(CCol6Hint* self) {
     // Build the layout into the +0x54 slot and load the two anim transforms
     // (the +0x54 anim host IS the layout object).
     buildLayout(reinterpret_cast<nw4r::lyt::Layout**>(&self->mLayout), reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(self->mField8C), (char*)"mf35_rv00.brlyt");
@@ -612,7 +612,7 @@ extern "C" void col6HintBuild(CCol6Hint* self) {
 // scroll the hint selection with wrap (single row down/up via the row pair,
 // page down/up via the page pair), re-labelling the six slot panes and
 // repositioning the cursor each time.
-extern "C" void col6HintInput(CCol6Hint* self) {
+void col6HintInput(CCol6Hint* self) {
     CCol6PadData* pad = (CCol6PadData*)getCfPadData__Q22cf13CfGameManagerFv();
     int sels, confirm, up2, down2, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -1478,7 +1478,7 @@ body:
 // Col6_SysOnFile_0118 - second layout file-load completion handler: create the
 // scratch region + host, detach the arc buffer into a fresh accessor, build
 // the layout (col6SysLayout), flag it ready and register the render callback.
-extern "C" int Col6_SysOnFile_0118(CCol6System* self, CEventFile* event) {
+int Col6_SysOnFile_0118(CCol6System* self, CEventFile* event) {
     // Same shape as Col6_HintOnFile_DB08: late failure label (no dtor on that
     // path), host scoped to the success block, pool base materialized after
     // getHandleMEM2.
@@ -1544,7 +1544,7 @@ draw:
 // col6SysCreate - item-box system-window factory (same shape as
 // col6HintAlloc, but constructs a 0x240-byte CCol6System and uses its own
 // singleton global sCol6InviteInstance).
-extern "C" IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene) {
+IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene) {
     if (sCol6InviteInstance != 0) {
         return 0;
     }
@@ -1562,7 +1562,7 @@ extern "C" IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene) {
 // the font value is present, rebuilds both embedded cursors, labels the
 // player-count rows and summary panes, then refreshes the per-player item box
 // (col6FillSlots) and writes the reserved-slot count string.
-extern "C" void col6SysLayout(CCol6System* self) {
+void col6SysLayout(CCol6System* self) {
     self->mPadA5_0 = 0;
 
     buildLayout(&self->mLayout, self->mArcAccessor, (char*)"mf35_rv00.brlyt");
@@ -1720,7 +1720,7 @@ extern "C" void col6SysLayout(CCol6System* self) {
 // four player-count labels, then either (count < 5) fill the per-slot item
 // panes from the item table, or blank them; an out-of-range slot blanks
 // everything.
-extern "C" void col6FillSlots(CCol6System* self, s32 playerIdx) {
+void col6FillSlots(CCol6System* self, s32 playerIdx) {
     // Four player-count labels (0x7fe + 0..3).
     for (s32 i = 0; i < 4; i++) {
         char buf[0x20];
@@ -1882,7 +1882,7 @@ void Col6_SyncBoxSlot_0EE4(u32 unused, s32 arg) {
 // Col6_ValidateBox_1024 - validate the item box for the player index at +0xA5: the
 // total owned count must cover the needed quantity (table id * 100), and each
 // of the five sub-slots must have its item present with a sufficient count.
-extern "C" int Col6_ValidateBox_1024(CCol6System* self) {
+int Col6_ValidateBox_1024(CCol6System* self) {
     u8 f = (u8)CtrlRemote_TouchBitByArg((u32)((s8)self->mPadA5_0 + 0x7fe));
     u16 id = BdatGetU16ByTableKey(
         &lbl_eu_80502050[0x2cc], &lbl_eu_80502050[0x2dd],
@@ -2228,7 +2228,7 @@ void col6WinScroll(CCol6System* self) {
 // (v1/v2/v3 chains identical to initMpfSystem's own seeding), write the camera
 /// vector block from the s16-keyed lookup, then refresh the layout labels
 // (0x10f/0x11d/0x2b6) and the item box for the current player.
-extern "C" void col6DoOpenBox(CCol6System* self) {
+void col6DoOpenBox(CCol6System* self) {
     CCol6Fade* fade = getFadeMenu();
     if (fade == 0) return;
     if (isFadeActive(fade) != 0) return;
@@ -2585,7 +2585,7 @@ void Col6_OpenBox_2DB4(CCol6System* self) {
 // (0x7fe..0x801 must all reach the 0x802 total), write the per-bucket camera/
 // vector block from the s16-keyed lookup table, then post the 0x16 fade, the
 // "player N joined" banner (count >= 5) or the per-slot threshold scan.
-extern "C" void col6Win2Count(CCol6System* self) {
+void col6Win2Count(CCol6System* self) {
     if (reinterpret_cast<CSysWin*>(&self->mSysWin2)->isOpened() != 0) {
         if (reinterpret_cast<CSysWin*>(&self->mSysWin2)->isActive() != 0) {
             CCol6Pad* pad = getCurrentPad__Q22cf13CfGameManagerFv();

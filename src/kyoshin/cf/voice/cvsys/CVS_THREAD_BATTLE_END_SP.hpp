@@ -108,7 +108,7 @@ extern "C" {
     int  IsThreadVoiceActive(CVS_THREAD* self);
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int  TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8*  CCharVoiceMan_AllocVoiceArena(int size);
     // Zero-arg declaration: the factory keeps the allocator result live in r3
     // so the ctor call needs no argument reload (matches retail).
@@ -120,6 +120,7 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, u32 location,
                                       u32 dtor);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // C++-linkage voice-manager query (retail mangled name getListB28__Fv).
 CVoiceManager* getListB28();

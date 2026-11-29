@@ -305,7 +305,7 @@ void CfObjectImplTbox_Reset(UnkCode8027513C* ptr) {
     ptr->field_0x78 = 0;
 }
 
-extern "C" void func_80275824(UnkCode8027513C* self) {
+void func_80275824(UnkCode8027513C* self) {
     if (self->field_0x74 == 0) return;
     self->field_0x74->mFieldB0 = 0;
     self->field_0x74->mFlags68 |= 0x40;
@@ -368,7 +368,7 @@ void tboxUpdateAll(UnkCode8027513C* self) {
 
 // retail: if (self->ptr74 == other) { other->b0 = 0; self->ptr74 = 0; } then tail-call CfObjectImplMoveClearLinkIfMatch
 extern "C" void CfObjectImplMoveClearLinkIfMatch();
-extern "C" void CfObjectImplTbox_ReleaseLink(void* self, void* other) {
+void CfObjectImplTbox_ReleaseLink(void* self, void* other) {
     if (other == ((UnkCode8027513C*)self)->field_0x74) {
         ((cf::CfObjectEff*)other)->mFieldB0 = 0;
         ((UnkCode8027513C*)self)->field_0x74 = 0;

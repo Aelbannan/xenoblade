@@ -9,19 +9,25 @@
 #include "kyoshin/plugin/pluginUi.hpp"
 
 extern "C"{
-void pluginBtlRegist();
-void pluginEveRegist();
+
+
 void pluginCfsRegist();
 void pluginTimeRegist();
 void pluginSndRegist();
-void pluginHelpRegist();
-void ocBuiltinRegist();
-void ocBdatRegist();
+
+
+
 void ocThreadRegist();
 void ocMsgRegist();
-void ocUnitRegist();
+
 void ocCfpRegist();
 }
+void pluginHelpRegist();
+void pluginEveRegist();
+void pluginBtlRegist();
+void ocUnitRegist();
+void ocBuiltinRegist();
+void ocBdatRegist();
 
 // Defined with C++ linkage in their owning TUs.
 void pluginUnitRegist();

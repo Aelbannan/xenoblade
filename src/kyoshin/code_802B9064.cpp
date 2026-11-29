@@ -21,7 +21,7 @@ struct BattleGauge {
 // unmangled name; the CVS_THREAD_* classes declare the same parameter list).
 extern "C" int RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
 // C-ABI voice-event dispatch defined in CCharVoiceMan.cpp.
-extern "C" int CCharVoiceMan_DispatchById(int a, int b);
+int CCharVoiceMan_DispatchById(int a, int b);
 
 // Retail symbol is the unmangled BattleGaugeTierVoiceGate (C linkage) - CCharVoiceMan
 // and other TUs reference it via extern "C"; without this the mangled

@@ -120,9 +120,9 @@ extern const char lbl_eu_80503C48[];
 u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
 
 // Manager-object helpers used by TeardownContainer.
-void CPartsChange_RemoveBattleEntry(void* mgr, void* obj);
-void CPartsChange_ReleaseEntryWithDrop(void* mgr, void* obj, int a, int b);
-void CPartsChange_NotifySlotStates(u8* self);
+
+
+
 void CPartsChange_DispatchChangeRecord(void* mgr, void* elem, void* pRecord, int flags);
 
 // Slot-name format string ("%s%s") and the "_ppp" name prefix pointer.
@@ -158,7 +158,7 @@ extern const f32 lbl_eu_80667AD4;
 // Same-TU helpers referenced before their definitions below. noinline keeps
 // MWCC from inlining the (stub) bodies and collapsing retail's bl sites.
 void* CPartsChange_FindActorById(void* self, u32 id);
-void* CPartsChange_FindEntryById(u8* self, u32 id);
+
 
 // Same lookup, but TU-local so MWCC inlines it at the FireIdEffect site
 // (retail inlines the scan there and keeps a bl at ResolveActorEntry).
@@ -173,11 +173,18 @@ static inline CfPartsElem4C* FindEntryByIdInline(u8* self, u32 id) {
     }
     return 0;
 }
+
+
+
+
+}
+void CPartsChange_RemoveBattleEntry(void* mgr, void* obj);
+void CPartsChange_ReleaseEntryWithDrop(void* mgr, void* obj, int a, int b);
+void CPartsChange_NotifySlotStates(u8* self);
+void* CPartsChange_FindEntryById(u8* self, u32 id);
 void CPartsChange_InitActorEntry(u8* self);
 int CPartsChange_CountListNodes(u8* self);
 void CPartsChange_RemoveListNode(u8* self, void** key);
-
-}
 
 // Store+lbz is MWCC's (u8)u32 cast shape; used as the row check in
 // CheckNameEntry.
@@ -272,7 +279,7 @@ extern "C" void CPartsChange_ResolveSlotNames(u8* self, u8 flag, CNameSource* sr
 // the source is queried per live slot, and once something matched the source
 // is *notified* with flag 0. If the walk found nothing, notify the first live
 // slot with flag 1.
-extern "C" void CPartsChange_NotifySlotStates(u8* self) {
+void CPartsChange_NotifySlotStates(u8* self) {
     SlotNameState* st = (SlotNameState*)self;
     if (self[0x2C] == 0) return;
     if (st->src08 == 0) return;
@@ -539,12 +546,12 @@ done:;
     }
 }
 
-extern "C" int CPartsChange_GetLandmarkTable(void) { return spPartsLandmarkTable; }
+int CPartsChange_GetLandmarkTable(void) { return spPartsLandmarkTable; }
 
 extern "C" void CPartsChange_DispatchChangeList(u8* self) { CPartsChange_FlushChangeList(self); }
 
 extern void* findObjectById(int);
-extern "C" int lookupWorkAtAddr(void* addr);
+int lookupWorkAtAddr(void* addr);
 extern "C" void gmFileObject(void* addr);
 extern "C" s16 sPartsChangeLoadState;
 
@@ -669,7 +676,7 @@ extern "C" void* CPartsChange_FindActorById(void* self, u32 id) {
 
 void CPartsChange_InitActorTable(){}
 // 0x54: wipe the 0x80-byte actor entry then re-seed its 0x90..0x9A block.
-extern "C" void CPartsChange_InitActorEntry(u8* self) {
+void CPartsChange_InitActorEntry(u8* self) {
     memset(self, 0, 0x80);
     f32 zero = lbl_eu_80667AD4;
     *(u16*)(self + 0xA2) = 0;
@@ -692,7 +699,7 @@ u16 CfActorAccessors::GetField9E() { return reinterpret_cast<cf::CActorParam*>(t
 extern "C" reslist<cf::CfObject*>* getReslistB48();
 extern "C" int VecMath_PushApartCircles(void* a, void* b, f32 c, f32 d, void* out);
 
-extern "C" int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, u8* arg2, f32 f1) {
+int CPartsChange_AverageGimmickOffsets(ml::CVec3* out, u8* arg2, f32 f1) {
     *out = ml::CVec3::zero;
     ml::CVec3 tmp;
     s32 count = 0;
@@ -726,7 +733,7 @@ void CPartsChange_ApplyPoseToPlayer(){}
 // 0x11C: reload-parameter gate. Flags low nibble + the reload id (0..2) select
 // the ok path; then the same low nibble must name this slot (1..4) or the
 // whole gate passes vacuously when no low-nibble flag is set.
-extern "C" u32 getReloadParam2();
+u32 getReloadParam2();
 extern "C" int CPartsChange_CheckReloadGate(s32 self, u32 flags) {
     if (flags == 0) return 1;
     u32 v = getReloadParam2();
@@ -758,7 +765,7 @@ extern u32 lbl_eu_80664184;
 // 0xA0: re-seed one party-change element: clear flag 0x4, read the BDAT row
 // (0 means 1), set the 0x14 delay to 1800 and the 0x10 timer to 60 * 30 *
 // (float)row, then wipe the 9-byte name at +0x42.
-extern "C" void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
+void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
     self->field_1E &= (u16)~0x4u;
     u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_80503C48,
                                        (s32)lbl_eu_80664184);
@@ -771,7 +778,7 @@ extern "C" void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
 }
 
 // Per-frame speed decay across the party-change element array.
-extern "C" void CPartsChange_UpdateElemSpeeds(CfPartsManager* self) {
+void CPartsChange_UpdateElemSpeeds(CfPartsManager* self) {
     void* scene = reinterpret_cast<void*>(CfRes_getD80Flag());
     f32 step = Scn_GetFrameDelta(scene);
     CfPartsElemArray* arr = &self->mElems;
@@ -802,7 +809,7 @@ u32 CfActorAccessors::TestFlag400() { return (reinterpret_cast<cf::CActorParam*>
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Retail bl's CtrlRemote_TouchBitByArg(self+0x1D44), then cntlzw/rlwinm bool coerce.
-extern "C" int CPartsChange_IsSubStateClear(u8* self) {
+int CPartsChange_IsSubStateClear(u8* self) {
     if (self == 0) return 0;
     return CtrlRemote_TouchBitByArg((u32)(self + 0x1D44)) == 0;
 }
@@ -811,7 +818,7 @@ extern "C" int CPartsChange_IsSubStateClear(u8* self) {
 // set the shared bit, award the collect count, then (when the id is a
 // collepedia id) flip every set resource flag and fire the player level-up
 // callback for the first three players.
-extern "C" void CPartsChange_UpdateCollectionState(u8* self) {
+void CPartsChange_UpdateCollectionState(u8* self) {
     if (self == 0) return;
     if ((gmGameFlags & 0x400000u) != 0) return;
     CtrlRemote_SetSharedBit((u32)(self + 0x1D44), 1);
@@ -831,7 +838,7 @@ extern "C" void CPartsChange_UpdateCollectionState(u8* self) {
 }
 
 // 0x64: a live name-entry flag forces a BDAT row lookup; rows above 3 fail.
-extern "C" int CPartsChange_CheckNameEntry(u32 row, void* unused1, void* unused2,
+int CPartsChange_CheckNameEntry(u32 row, void* unused1, void* unused2,
                             cf::CfActorAccessors* actor) {
     int ok = 1;
     if ((reinterpret_cast<cf::CActorParam*>(actor)->mFlags1E & 0x20) != 0) {
@@ -962,7 +969,7 @@ static inline void CfPairSwap(CfPair8* x, CfPair8* y) {
     *y = t;
 }
 
-extern "C" void CPartsChange_CopyObjFields(CfPair8* a, CfPair8* b, CfPair8* c, CfPairOps* ops) {
+void CPartsChange_CopyObjFields(CfPair8* a, CfPair8* b, CfPair8* c, CfPairOps* ops) {
     bool f1 = ops->fp(c, a) == 0;
     bool f2 = ops->fp(b, c) == 0;
     if (f1 && f2) return;
@@ -982,7 +989,7 @@ extern "C" void CPartsChange_CopyObjFields(CfPair8* a, CfPair8* b, CfPair8* c, C
 
 void CPartsChange_RebuildPartyTable(){}
 
-extern "C" void* CPartsChange_FindEntryById(u8* self, u32 id) {
+void* CPartsChange_FindEntryById(u8* self, u32 id) {
     // Ascending i < n → mtctr + cmpli/ble (PATTERNS); shared null epilogue.
     if (id != 0) {
         u32 n = reinterpret_cast<CfPartsManager*>(self)->mElems.mCount;
@@ -1016,11 +1023,11 @@ extern "C" void* CPartsChange_FindPartsElem(u8* self, u8* obj) {
     return 0;
 }
 
-extern "C" void CPartsChange_RemoveBattleEntry(void* mgr, void* obj){}
+void CPartsChange_RemoveBattleEntry(void* mgr, void* obj){}
 
 // 0x88: clear the actor's slot entry (0x9E index), reset the actor entry,
 // then unlink it from the +0xA808 list if that list is non-empty.
-extern "C" void CPartsChange_ResolveActorEntry(u8* self, u32 id) {
+void CPartsChange_ResolveActorEntry(u8* self, u32 id) {
     u8* actor = (u8*)CPartsChange_FindActorById(self, id);
     if (actor != 0) {
         u16 v = ((cf::CfActorAccessors*)actor)->GetField9E();
@@ -1033,7 +1040,7 @@ extern "C" void CPartsChange_ResolveActorEntry(u8* self, u32 id) {
     }
 }
 
-extern "C" int CPartsChange_CountListNodes(u8* self) {
+int CPartsChange_CountListNodes(u8* self) {
     // Retail colours: end=r5, cur=r4, n=r3. Declare cur before end so the
     // allocator gives end the later volatile (r5) after cur claims r4.
     void* cur;
@@ -1096,14 +1103,14 @@ struct CfDropList {
     CfDropNode* sentinel;   // 0x04
 };
 
-extern "C" CfDropList* getReslistC08();
-extern "C" s32 CItem_rollBoxContents(u32 row, u32 flag);
-extern "C" void evictTboxOverflow();
-extern "C" cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, f32 val);
-extern "C" void copyTboxFromObj(void* arg);
+CfDropList* getReslistC08();
+s32 CItem_rollBoxContents(u32 row, u32 flag);
+void evictTboxOverflow();
+cf::CfObjectTbox* spawnVoiceActor(void* tag, void* argB, void* argC, f32 val);
+void copyTboxFromObj(void* arg);
 extern const u16 sPartsChangeDropSoundIds[4];  // name-guess: 0/0x1CC/0x1CD/0x1CE sound IDs indexed by the box roll result; only xref is CPartsChange_SpawnItemDrop
 
-extern "C" void CPartsChange_SpawnItemDrop(u32 id, u8* obj, f32* pos, u8* arg4, f32 angle) {
+void CPartsChange_SpawnItemDrop(u32 id, u8* obj, f32* pos, u8* arg4, f32 angle) {
     f32 ang = angle;
     CfDropList* list = getReslistC08();
     CfDropNode* sentinel = list->sentinel;
@@ -1138,7 +1145,7 @@ extern "C" void CPartsChange_SpawnItemDrop(u32 id, u8* obj, f32* pos, u8* arg4, 
     cf::CfSoundMan::playActorSound(0, sPartsChangeDropSoundIds[n], 0, 0, lbl_eu_80667AD0);
 }
 
-extern "C" void CPartsChange_ReleaseEntryWithDrop(void* mgr, void* obj, int a, int b){}
+void CPartsChange_ReleaseEntryWithDrop(void* mgr, void* obj, int a, int b){}
 
 int spPartsLandmarkTable;
 u32 spPartsActorTable;
@@ -1157,7 +1164,7 @@ void CPartsChange_SetLoadFlag(int arg) {
 // free slot and slot 0 becomes the target. Fills the slot with the object's
 // 0x3F10 id (second word cleared), mirrors the id/count into the object and
 // bumps the live-slot count. Returns 0 when all 16 slots are occupied.
-extern "C" int CPartsChange_FindFreeSlot(u8* self, u8* obj, u32 arg3, u32 flags) {
+int CPartsChange_FindFreeSlot(u8* self, u8* obj, u32 arg3, u32 flags) {
     s32 slot = -1;
     for (u32 i = 0; i < 16; i++) {
         if (reinterpret_cast<ActorSlotTable*>(self)->slots[i].id == 0) {
@@ -1186,7 +1193,7 @@ extern "C" int CPartsChange_FindFreeSlot(u8* self, u8* obj, u32 arg3, u32 flags)
 
 // 0x8C: clear the actor-entry slot holding obj's 0x3F10 id and decrement the
 // live-slot counter; when it hits zero the entry is marked empty.
-extern "C" int CPartsChange_UnregisterEntry(u8* actor, u8* obj) {
+int CPartsChange_UnregisterEntry(u8* actor, u8* obj) {
     // One combined guard keeps a single shared `li r3,0` epilogue (retail jumps
     // both early-outs and the loop fall-through to the same block).
     if (obj != 0 && asActor(obj)->field_0x74 != 0) {
@@ -1217,7 +1224,7 @@ extern "C" void* CPartsChange_ResolveLinkedObj(int* self) {
     return PcActorOf(*self);
 }
 
-extern "C" int CPartsChange_HasAnyEntry(u8* self) {
+int CPartsChange_HasAnyEntry(u8* self) {
     // Scan 16 eight-byte {id, data} records for a live id. The 16-count loop
     // unrolls 8x into the retail two-trip CTR form and keeps the dead
     // per-iteration induction update (li r4,0 / addi r4,r4,7).
@@ -1268,7 +1275,7 @@ static inline cf::CfObjectActor* PcActorOf(u32 id) {
 //  3. each live slot's 0x3F28 id is looked up in the BDAT name column: a
 //     "2" result commits that id and breaks out, otherwise a 1-in-100 roll
 //     (<= 30) commits it while the 0x9A mirror is unset.
-extern "C" void CPartsChange_ResolveSlotReplayIds(u8* self) {
+void CPartsChange_ResolveSlotReplayIds(u8* self) {
     for (s32 i = 0; i < 16; i++) {
         cf::CfObjectActor* act = PcActorOf(*(u32*)(self + i * 8));
         if (act != 0) {
@@ -1313,7 +1320,7 @@ extern "C" void CPartsChange_ResolveSlotReplayIds(u8* self) {
     }
 }
 
-extern "C" void CPartsChange_RemoveListNode(u8* self, void** key) {
+void CPartsChange_RemoveListNode(u8* self, void** key) {
     // Same shape as matched unlinkNodesByKey (code_800B06A4): next before
     // cur, next loaded first in the loop body → cur r8 / next r7.
     PartsRNode* sentinel = (PartsRNode*)reinterpret_cast<reslist<CfPartyInfo*>*>(self)->mStartNodePtr;
@@ -1360,10 +1367,10 @@ extern "C" int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* info, void* arg) {
     return (info->*tbl[info->field_0C])(arg);
 }
 
-extern "C" void CPartsChange_ProbePartyCollisions(u32* src, u32* dst);
+void CPartsChange_ProbePartyCollisions(u32* src, u32* dst);
 // 0x320: not decoded yet -- every pose variant tail-calls it, so the stub
 // keeps the symbol resolvable for the TU link.
-extern "C" void CPartsChange_ProbePartyCollisions(u32* src, u32* dst) {}
+void CPartsChange_ProbePartyCollisions(u32* src, u32* dst) {}
 
 // Pose records consumed/produced by the spawn-pose helpers: a 12-byte
 // position followed by the 0x0C..0x1C scalars.
@@ -1382,7 +1389,7 @@ struct SpawnPose {
 // nw4r FIdx trig plus the spawn-angle constants (pi/4 offset, 40.743664 FIdx
 // scale, 2^52+2^31 signed int->double magic).
 
-extern "C" void CPartsChange_CopyHeaderAndLoad(u32* src, u32* dst) {
+void CPartsChange_CopyHeaderAndLoad(u32* src, u32* dst) {
     u32 w0 = src[0];
     u32 w1 = src[1];
     dst[1] = w1;
@@ -1395,7 +1402,7 @@ extern "C" void CPartsChange_CopyHeaderAndLoad(u32* src, u32* dst) {
 // 0x8066A210 scale feeds the angle, the mod-100 remainder with the 0x80667B4C
 // scale scales the radius (plus the 0x20 offset), and the rotated offset is
 // accumulated onto dst x/z.
-extern "C" void CPartsChange_ComputeSpawnPoseModulo(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseModulo(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     s32 v = src->field_14;
@@ -1414,7 +1421,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseModulo(SpawnPose* src, SpawnPose* d
 
 // 0x120: pose A uses the pi/2 offset and a radius derived from the halved
 // (field_14-1) step; odd field_14 adds the rotated offset, even subtracts it.
-extern "C" void CPartsChange_ComputeSpawnPoseA(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseA(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     u32 w0 = s[0];
@@ -1438,7 +1445,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseA(SpawnPose* src, SpawnPose* dst) {
 // 0xC8: pose rotation without the angle offset -- the FIdx argument is just
 // the field_18 angle (scaled), the radius is field_14 * field_1C, both
 // components subtract, then the party-collision probe.
-extern "C" void CPartsChange_ComputeSpawnPoseDirect(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseDirect(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     u32 w0 = s[0];
@@ -1455,7 +1462,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseDirect(SpawnPose* src, SpawnPose* d
 // 0xDC: copy the record, then rotate the copied position about the +0x18
 // angle (pi/4 offset, FIdx scale) by the field_14 * field_1C radius, and
 // probe the party collision state.
-extern "C" void CPartsChange_ComputeSpawnPoseB(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseB(SpawnPose* src, SpawnPose* dst) {
     // Only the 12-byte position is copied (word moves, second word first).
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
@@ -1472,7 +1479,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseB(SpawnPose* src, SpawnPose* dst) {
 }
 
 // 0xDC: ComputeSpawnPoseB with the pi/4 offset subtracted instead of added.
-extern "C" void CPartsChange_ComputeSpawnPoseC(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseC(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     u32 w0 = s[0];
@@ -1489,7 +1496,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseC(SpawnPose* src, SpawnPose* dst) {
 
 // 0x12C: pose D keeps the halved (field_14-1) radius, but the pi/4 offset is
 // added for odd (field_14-1) and subtracted otherwise; both arms subtract.
-extern "C" void CPartsChange_ComputeSpawnPoseD(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseD(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     u32 w0 = s[0];
@@ -1513,7 +1520,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseD(SpawnPose* src, SpawnPose* dst) {
 
 // 0x13C: pose variant that subtracts half the step always and adds the
 // pi/2-offset rotation only when field_14 bit 0 is set.
-extern "C" void CPartsChange_ComputeSpawnPoseStaggered(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseStaggered(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     u32 w0 = s[0];
@@ -1544,7 +1551,7 @@ extern "C" void CPartsChange_ComputeSpawnPoseStaggered(SpawnPose* src, SpawnPose
 extern const char lbl_eu_80526324[];
 extern const char lbl_eu_80526300[];
 
-extern "C" void CPartsChange_ComputeSpawnPoseFull(SpawnPose* src, SpawnPose* dst) {
+void CPartsChange_ComputeSpawnPoseFull(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
     u32* d = (u32*)dst;
     u32 w0 = s[0];

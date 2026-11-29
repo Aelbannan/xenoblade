@@ -160,6 +160,28 @@ class TestPatchRemoveExternC(unittest.TestCase):
         # movedFn now sits AFTER the closing `}`
         self.assertLess(new_mixed.index("}"), new_mixed.index("void movedFn(int x);"))
 
+    def test_inline_decl_inside_extern_c_block_is_hoisted(self):
+        lines = [
+            'extern "C" {',
+            "    void keptFn(void);",
+            '    extern "C" bool Scn_IsDefaultScale(class CScn* scene);',
+            "}",
+        ]
+        decls = UEC.find_decls_in_file(
+            "\n".join(lines), rel_path="Walker.hpp", target_names={"Scn_IsDefaultScale"}
+        )
+        self.assertEqual(len(decls["Scn_IsDefaultScale"]), 1)
+        self.assertEqual(decls["Scn_IsDefaultScale"][0].style, "block")
+        new_lines, edits, warns = UEC.patch_remove_extern_c_from_file(
+            lines, {"Scn_IsDefaultScale"}, decl_sites=decls["Scn_IsDefaultScale"],
+        )
+        self.assertEqual(warns, [])
+        self.assertEqual(edits, 1)
+        close_idx = new_lines.index("}")
+        decl_idx = new_lines.index("bool Scn_IsDefaultScale(class CScn* scene);")
+        self.assertLess(close_idx, decl_idx)
+        self.assertNotIn('extern "C" bool Scn_IsDefaultScale', "\n".join(new_lines))
+
 
 class TestElfMangleResolution(unittest.TestCase):
     def test_resolves_by_exact_offset_and_size(self):
@@ -209,6 +231,8 @@ class TestPlanGuardsAndApply(unittest.TestCase):
             'extern "C" void mismatchFn(CFoo* self) { return; }',
             'extern "C" void __ct__4CFooFv(CFoo* self) { return; }',
             'extern "C" void sinit_80123456(void) { return; }',
+            'extern "C" void sinit_eu_80452248(void) { return; }',
+            'extern "C" void _sinit_jp_80123458(void) { return; }',
             'extern "C" void directCRef(void) { return; }',
             'extern "C" void cSharedApi(int x) { return; }',
             'extern "C" void dataSym(void) { return; }',
@@ -240,6 +264,8 @@ class TestPlanGuardsAndApply(unittest.TestCase):
             "mismatchFn = .text:0x80010010; // type:function size:0x10 scope:global",
             "__ct__4CFooFv = .text:0x80010020; // type:function size:0x10 scope:global",
             "sinit_80123456 = .text:0x80010030; // type:function size:0x10 scope:global",
+            "sinit_eu_80452248 = .text:0x80010034; // type:function size:0x10 scope:global",
+            "_sinit_jp_80123458 = .text:0x80010038; // type:function size:0x10 scope:global",
             "directCRef = .text:0x80010040; // type:function size:0x10 scope:global",
             "cSharedApi = .text:0x80010050; // type:function size:0x10 scope:global",
             "dataSym = .data:0x80500000; // type:object size:0x4 scope:global",
@@ -275,6 +301,8 @@ class TestPlanGuardsAndApply(unittest.TestCase):
             self.assertIn("decl_sig_mismatch", rows["mismatchFn"]["guards"])
             self.assertIn("premangled_name", rows["__ct__4CFooFv"]["guards"])
             self.assertIn("sinit_placeholder", rows["sinit_80123456"]["guards"])
+            self.assertIn("sinit_placeholder", rows["sinit_eu_80452248"]["guards"])
+            self.assertIn("sinit_placeholder", rows["_sinit_jp_80123458"]["guards"])
             self.assertIn("c_or_asm_ref", rows["directCRef"]["guards"])
             self.assertIn("c_included_header", rows["cSharedApi"]["guards"])
             self.assertIn("data_symbol", rows["dataSym"]["guards"])
@@ -390,6 +418,95 @@ class TestPlanGuardsAndApply(unittest.TestCase):
             self.assertIn(".text changed", res2["reason"])
             self.assertEqual((td2 / "src/kyoshin/Demo.cpp").read_text(), orig_demo)
             self.assertEqual((td2 / "src/kyoshin/Caller.cpp").read_text(), orig_caller)
+
+    def test_header_includer_verification_and_rollback(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            td = self._make_fixture(pathlib.Path(tmp))
+            # Shared header + transitive wrapper header + unedited includer TU
+            (td / "src/kyoshin/Demo.hpp").write_text('extern "C" void cleanFn(s32 x);\n')
+            (td / "src/kyoshin/Mid.hpp").write_text('#include "kyoshin/Demo.hpp"\n')
+            (td / "src/kyoshin/Includer.cpp").write_text(
+                '#include "kyoshin/Mid.hpp"\nvoid incCaller() { cleanFn(1); }\n'
+            )
+            demo_obj = td / "Demo.o"
+            caller_obj = td / "Caller.o"
+            inc_obj = td / "Includer.o"
+            for o in (demo_obj, caller_obj, inc_obj):
+                o.write_bytes(b"ELF")
+
+            demo_u = SimpleNamespace(name="main/kyoshin/Demo", source_path=td / "src/kyoshin/Demo.cpp", base_path=demo_obj)
+            caller_u = SimpleNamespace(name="main/kyoshin/Caller", source_path=td / "src/kyoshin/Caller.cpp", base_path=caller_obj)
+            inc_u = SimpleNamespace(name="main/kyoshin/Includer", source_path=td / "src/kyoshin/Includer.cpp", base_path=inc_obj)
+            all_u = [demo_u, caller_u, inc_u]
+            fp = SimpleNamespace(
+                root=td,
+                resolve_unit=lambda u: {"main/kyoshin/Demo": demo_u, "main/kyoshin/Caller": caller_u, "main/kyoshin/Includer": inc_u}[u],
+                load_objdiff_units=lambda: all_u,
+            )
+
+            # Transitive includer discovery finds Includer.cpp through Mid.hpp -> Demo.hpp
+            includers = UEC.find_header_includer_units(
+                td, {td / "src/kyoshin/Demo.hpp"}, all_u, exclude_source=demo_u.source_path
+            )
+            self.assertEqual([u.name for u in includers], ["main/kyoshin/Includer"])
+
+            # apply_unit must rebuild Includer and roll back if Includer fails to compile
+            plan = UEC.build_plan(td, project=fp, region="us")
+            orig_hdr = (td / "src/kyoshin/Demo.hpp").read_text()
+            stage = {"demo_builds": 0, "renamed": False}
+
+            def fake_hexdiff(unit, *, root, build=True, timeout=300):
+                if unit == "main/kyoshin/Demo":
+                    if build:
+                        stage["demo_builds"] += 1
+                    sym = "cleanFn__Fl" if stage["renamed"] else "cleanFn"
+                    return 0, {"functions": [{"symbol": sym, "mark": "✓", "objdiff_percent": 100.0}]}, ""
+                if unit == "main/kyoshin/Includer" and build and stage["renamed"]:
+                    return 2, None, "illegal overloading"
+                return 0, {"functions": [{"symbol": "incCaller__Fv", "mark": "✓", "objdiff_percent": 100.0}]}, ""
+
+            def fake_elf(path):
+                return [_elf_fn("cleanFn__Fl" if stage["demo_builds"] > 0 else "cleanFn", 0x0, 0x10)]
+
+            def fake_rename(r, pairs):
+                stage["renamed"] = True
+                return {}
+
+            with mock.patch.object(UEC.objread, "require_elf", lambda p: p), \
+                 mock.patch.object(UEC.objread, "text_bytes", lambda p: b"\x4e\x80\x00\x20"):
+                res = UEC.apply_unit(
+                    "main/kyoshin/Demo",
+                    plan["units"]["main/kyoshin/Demo"],
+                    project=fp,
+                    run_hexdiff=fake_hexdiff,
+                    list_elf_funcs=fake_elf,
+                    apply_renames=fake_rename,
+                )
+
+            self.assertEqual(res["status"], "reverted")
+            self.assertIn("main/kyoshin/Includer", res["reason"])
+            self.assertEqual((td / "src/kyoshin/Demo.hpp").read_text(), orig_hdr)
+
+    def test_check_report_parity_accounts_for_renames(self):
+        baseline = {"main/kyoshin/Demo": {"cleanFn", "otherFn"}}
+        hd_ok = {
+            "functions": [
+                {"symbol": "cleanFn__Fl", "mark": "✓", "objdiff_percent": 100.0},
+                {"symbol": "otherFn", "mark": "◇", "objdiff_percent": 100.0},
+            ]
+        }
+        self.assertEqual(
+            UEC.check_report_parity("main/kyoshin/Demo", hd_ok, baseline, {"cleanFn": "cleanFn__Fl"}),
+            [],
+        )
+        hd_regressed = {
+            "functions": [
+                {"symbol": "cleanFn__Fl", "mark": "✓", "objdiff_percent": 100.0},
+                {"symbol": "otherFn", "mark": "≈", "objdiff_percent": 99.83},
+            ]
+        }
+        lost = UEC.check_report_parity("main/kyoshin/Demo", hd_regressed, baseline, {"cleanFn": "cleanFn__Fl"})
+        self.assertEqual(lost, ["otherFn(≈ 99.83%)"])
 
 
 if __name__ == "__main__":

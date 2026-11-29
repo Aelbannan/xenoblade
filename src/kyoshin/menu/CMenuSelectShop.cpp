@@ -169,7 +169,7 @@ void CMenuSelectShop::Move() {
 // When the shop window has finished loading, start its show animation and flag
 // the menu state.
 // ---------------------------------------------------------------------------
-extern "C" void ShopSel_State0Show(CMenuSelectShop* self) {
+void ShopSel_State0Show(CMenuSelectShop* self) {
     if (self->mSelShop.isShopWinLoaded() != 0) {
         self->mSelShop.showShopWin();
         self->mState = 1;
@@ -182,7 +182,7 @@ extern "C" void ShopSel_State0Show(CMenuSelectShop* self) {
 // selected item's screen position into a stack VEC3 (getShopWinPanePos), hand it to
 // the cursor move virtual, and advance the menu state.
 // ---------------------------------------------------------------------------
-extern "C" void ShopSel_State1Cursor(CMenuSelectShop* self) {
+void ShopSel_State1Cursor(CMenuSelectShop* self) {
     if (self->mSelShop.isShopWinAnimActive() != 0) {
         self->mCursor.SetVisible(1);
         nw4r::math::VEC3 out;
@@ -203,7 +203,7 @@ extern "C" void ShopSel_State1Cursor(CMenuSelectShop* self) {
 // + rlwimi(28,28); the dpad bits are MSB-relative in retail (extrwi 1,10/1,9
 // and 1,27/1,26), i.e. LSB bits 21/22 and 4/5.
 // ---------------------------------------------------------------------------
-extern "C" void ShopSel_State2Input(CMenuSelectShop* self) {
+void ShopSel_State2Input(CMenuSelectShop* self) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     u32 dirButton, cancelButton, okButton, closeButton;
@@ -276,7 +276,7 @@ extern "C" void ShopSel_State2Input(CMenuSelectShop* self) {
 // When the shop window animation is running, mark the menu state and the field
 // 0x64 busy flag.
 // ---------------------------------------------------------------------------
-extern "C" void ShopSel_State3Done(CMenuSelectShop* self) {
+void ShopSel_State3Done(CMenuSelectShop* self) {
     if (self->mSelShop.isShopWinAnimActive() != 0) {
         self->mState = 4;
         self->mField64 = 1;
@@ -303,7 +303,7 @@ void CMenuSelectShop::cbRenderBefore(CScn*) {
         mCursor.DrawLayout(&drawInfo);
 }
 
-extern "C" u32 ShopSel_GetSingleton() { return (u32)lbl_eu_806642E8; }
+u32 ShopSel_GetSingleton() { return (u32)lbl_eu_806642E8; }
 
 // .sbss singleton; retail's slice is 8 bytes (pad word keeps the size).
 u32 lbl_eu_806642E8 = 0;

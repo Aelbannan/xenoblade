@@ -155,7 +155,7 @@ extern "C" {
     void SuddenCommuPlayCue(cf::CSuddenCommu* self, int val, int num);
     // Imported voice-node lookup (defined in voice/CCharVoiceMan.cpp): returns
     // 0 when no voice node is registered for the given voice id.
-    int CCharVoiceMan_IsNodeActive(u32 arg);
+
     // Same-TU siblings (defined in CSuddenCommu.cpp; C linkage so the call
     // relocs and definitions keep the unmangled retail names).
     int SuddenCommuCanStart(cf::CSuddenCommu* self);
@@ -166,8 +166,8 @@ extern "C" {
     void SuddenCommuResetPairingState(cf::CSuddenCommu* self);
     // Voice-manager imports (defined in voice/CCharVoiceMan.cpp): retire/next
     // voice id. C linkage keeps the call relocs at the unmangled retail names.
-    void CCharVoiceMan_PlayNodeById(u32 arg);
-    int CCharVoiceMan_AllocCommuVoiceId();
+
+
     // Battle-voice dispatch (defined in voice/CCharVoiceMan.cpp): run the
     // voice node for `voiceId` with the target spot and the commu's result id.
     // Signature matches CChain.hpp (int/CChainBattleObjTail*/int) so both
@@ -182,6 +182,9 @@ extern "C" {
     // (stale-r3 pattern - the callee ignores any incoming argument).
 
 }
+int CCharVoiceMan_IsNodeActive(u32 arg);
+void CCharVoiceMan_PlayNodeById(u32 arg);
+int CCharVoiceMan_AllocCommuVoiceId();
 
 // Retail CSuddenCommu vtable (.data, split unit). The class is
 // __declspec(novtable), so the ctor stores this label explicitly instead of

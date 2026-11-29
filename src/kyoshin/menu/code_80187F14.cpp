@@ -102,8 +102,8 @@ struct SoundPlayParams {
 // --- FORWARD DECLARATIONS ---
 // MenuSnd_StopSlot_882AC has an unmangled retail name -> C linkage so call sites
 // emit the same reloc name as retail.
-extern "C" void MenuSnd_StopSlot_882AC(SoundSlot*, float, u32);
-extern "C" void MenuSnd_SetSlotVolume_88488(SoundSlot*, u32, float, float, float);
+void MenuSnd_StopSlot_882AC(SoundSlot*, float, u32);
+void MenuSnd_SetSlotVolume_88488(SoundSlot*, u32, float, float, float);
 extern "C" s32 MenuSnd_RequestPlay_88B80(s32, const char*, float, float, s32);
 void MenuSnd_RampMasterVol_889D0(SoundSlot* base);
 void MenuSnd_SilenceByName_8986C(const char* name, float vol);
@@ -227,7 +227,7 @@ void MenuSnd_StopSlot0Store_9390(const char* name) {
     }
 }
 
-extern "C" void MenuSnd_SetSlotVolume_88488(SoundSlot* slot, u32 type, float f1, float f2, float f3) {
+void MenuSnd_SetSlotVolume_88488(SoundSlot* slot, u32 type, float f1, float f2, float f3) {
     // Retail order: validity check on the raw handle word, then getInstance,
     // then cache the status halfword (no call between its read and last use).
     if ((u32)slot->handle == 0xFFFFFFFF) return;
@@ -350,7 +350,7 @@ void MenuSnd_SetSeVolPush_95F4(float f1) {
     }
 }
 
-extern "C" void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
+void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
     CLibCri::getInstance();
     if (0.0f == vol) {
         CLibCri::getInstance();
@@ -404,7 +404,7 @@ extern "C" void MenuSnd_StopSlot_882AC(SoundSlot* slot, float vol, u32 type) {
     }
 }
 
-extern "C" void MenuSnd_StopAllSlots_89C88() {
+void MenuSnd_StopAllSlots_89C88() {
     for (s32 i = 0; i <= 4; i++) {
         SoundSlot* s = sptr(i);
         if (s != nullptr && isValid(s->handle)) {
@@ -1006,7 +1006,7 @@ void MenuSnd_SilenceByName_8986C(const char* name, float vol) {
     }
 }
 // C linkage: retail's call-site reloc uses the unmangled name.
-extern "C" s32 MenuSnd_FindFreeSlot_87C8(u32 wantId, s32 startIdx, s32 endIdx) {
+s32 MenuSnd_FindFreeSlot_87C8(u32 wantId, s32 startIdx, s32 endIdx) {
     // Declaration order fixes retail's allocation: pass-1 cursor -> r7,
     // pass-2 cursor -> r8, cached base -> r9.
     SoundSlot* p;
@@ -1083,7 +1083,7 @@ void func_8018B224() {}
 void func_8018B230() {}
 void func_8018B23C() {}
 
-extern "C" s32 MenuSnd_CanPlayGate_9450() {
+s32 MenuSnd_CanPlayGate_9450() {
     // When the flag bit is set, refuse (return 0) if any of the two name
     // buffers (slot 0 / slot 1) lacks the substring at 80503AB0+0x1A while
     // its slot still holds a live handle; otherwise clear the flag and allow.

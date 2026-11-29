@@ -65,7 +65,7 @@ void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* self);                     // unregister field_7C object
 void CfGimmick_PostGimmickName(unsigned short id);
 unsigned int CfGimmick_IsMessageSystemBusy(void);
-void CfGimmick_SetGlobalFlagC0042(void);
+
 void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point,
                    unsigned short c, float d, int e, int g);
 void CItem_consumeFamilyCnt(unsigned int a, int b);
@@ -81,9 +81,11 @@ void* Bdat_GetTable_AA34(void);
 extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmick* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
-void CamEvtProgramEventCam(int idx);
+
 int CfGimmick_CheckStateFlag2CC8(u8* obj);
 }
+void CamEvtProgramEventCam(int idx);
+void CfGimmick_SetGlobalFlagC0042(void);
 
 // Area manager object factory (void* form matches CTaskGameEff.hpp).
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);

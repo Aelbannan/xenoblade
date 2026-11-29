@@ -191,7 +191,7 @@ extern "C" void CfGimmick_PlaySoundAtPosScaled(u32 id, const ml::CVec3* pos, flo
                   1.0f, second);
 }
 
-extern "C" void CfGimmick_StopManagedSound(cf::CfGimmick* self) {
+void CfGimmick_StopManagedSound(cf::CfGimmick* self) {
     if (self->field_80 != 0) {
         CfSoundMan_ApplySlotStop(1, self->field_80, 0xa);
         self->field_80 = 0;
@@ -221,7 +221,7 @@ struct CfObjectCheck0View {
 // Party-feature state update: re-anchor the gimmick reference point to the
 // player's target-map position (or clear it when no player is loaded), and
 // set the party/kicking flag bits.  Called on party joins/leaves.
-extern "C" void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 flagB) {
+void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 flagB) {
     gGimmickPartyFlags = 0;
 
     // Ground-height gate: while the stage base height is above zero, record
@@ -268,14 +268,14 @@ extern "C" void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 fla
         gGimmickPartyFlags |= 0x1;
 }
 
-extern "C" void CfGimmick_InitPartyGlobals() {
+void CfGimmick_InitPartyGlobals() {
     gGimmickMoveRateScale = 1.0f;
     gGimmickInitFlags = 0;
     for (int i = 0; i < 10; i++) gGimmickPartySlotState[i] = -1;
 }
 
 // retail: stw r3, gGimmickSelectedRow; blr - store arg to global
-extern "C" void CfGimmick_SetGlobalB8Value(u32 value) { gGimmickSelectedRow = value; }
+void CfGimmick_SetGlobalB8Value(u32 value) { gGimmickSelectedRow = value; }
 
 extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* self) {
     if (self->field_78) {
@@ -413,7 +413,7 @@ extern "C" int CfGimmick_CheckStateFlag2CC8(u8* obj) {
 
 
 // `id` is the gimmick's resource-id base; the sound trigger lives at +0x2CC8.
-extern "C" void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id + 0x2CC8, value); }
+void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id + 0x2CC8, value); }
 
 // Party/rotation-gated checker dispatch: when mask has the party bits (0x21)
 // the loaded-party flag and matching party id must hold; when mask has the
@@ -655,36 +655,36 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
     return 0;
 }
 
-extern "C" void CfGimmick_SetGlobalFlagC0042() {
+void CfGimmick_SetGlobalFlagC0042() {
     getUnk80664658()->mFlags |= 0x000C0042;
 }
 
-extern "C" void CfGimmick_SetGlobalFlagC0002() {
+void CfGimmick_SetGlobalFlagC0002() {
     CGimmickGlobal* p = getUnk80664658();
     *(u32*)&p->mFlags |= 0x000C0002;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag8008() {
+void CfGimmick_SetGlobalFlag8008() {
     getUnk80664658()->mFlags |= 0x8008;
 }
 
-extern "C" void CfGimmick_SetGlobalFlagD0000() {
+void CfGimmick_SetGlobalFlagD0000() {
     getUnk80664658()->mFlags |= 0xD0000;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag40000() {
+void CfGimmick_SetGlobalFlag40000() {
     getUnk80664658()->mFlags |= 0x40000;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag80000() {
+void CfGimmick_SetGlobalFlag80000() {
     getUnk80664658()->mFlags |= 0x80000;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag200000() {
+void CfGimmick_SetGlobalFlag200000() {
     getUnk80664658()->mFlags |= 0x200000;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value) {
+void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value) {
     CGimmickGlobal* p = getUnk80664658();
     if (flag != 0) {
         p->mFlags |= 0x80;
@@ -694,15 +694,15 @@ extern "C" void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value)
     getUnk80664658()->field_0x210 = value;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag8() {
+void CfGimmick_SetGlobalFlag8() {
     getUnk80664658()->mFlags |= 0x8;
 }
 
-extern "C" void CfGimmick_SetGlobalFlag400000() {
+void CfGimmick_SetGlobalFlag400000() {
     getUnk80664658()->mFlags |= 0x400000;
 }
 
-extern "C" void CfGimmick_ApplyPartyMoveSpeed(float value) {
+void CfGimmick_ApplyPartyMoveSpeed(float value) {
     // Sentinel 0.0 is hoisted into a callee-saved FPR (f31) at entry and
     // reused for both the equality test and the +0x168 dispatch argument.
     float zero = 0.0f;
@@ -1073,7 +1073,7 @@ int CfGimmick_CheckerBoxLocal(CfGimmick* self, const ml::CVec3* point, const ml:
 // at +0xB0, cleared by CfGimmick_DetachManager/CfGimmick_ClearManagerBinding), driven here through the
 // CfObject view. The dispatch is the function's last statement, so MWCC
 // emits it as a tail call (bctr).
-extern "C" void CfGimmick_PushRefreshValue(cf::CfGimmick* self, float value) {
+void CfGimmick_PushRefreshValue(cf::CfGimmick* self, float value) {
     if (self->field_78 == 0)
         return;
     reinterpret_cast<cf::CfObject*>(self->field_78)->CfObject_pushRefreshValue(value);

@@ -1255,7 +1255,7 @@ void CMCCrystalSelTable::buildIdList() {
     }
 }
 
-extern "C" void handleCrystalBoxConfirm(CMCCrystalBox* self)
+void handleCrystalBoxConfirm(CMCCrystalBox* self)
 {
     CMCCrystalItemObj* item;
     CMCCrystalData* data;

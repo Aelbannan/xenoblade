@@ -112,7 +112,7 @@ cf::CfGimmickLock::~CfGimmickLock() {
 
 // Per-frame lock update: eligibility gate, key-lock bookkeeping, geometry
 // refresh, and the timed player probe that opens the lock.
-extern "C" void CfGimmickLock_Update(cf::CfGimmickLock* self) {
+void CfGimmickLock_Update(cf::CfGimmickLock* self) {
     int flag = 1;
     if ((gGimmickPartyFlags & 0x4) != 0 && (gmGameFlags & 0x10000000) == 0) {
         flag = 0;
@@ -322,7 +322,7 @@ void CfGimmickLock_Rebuild(cf::CfGimmickLock* self) {
 
 // Rebuild the lock geometry: register the inner region and place it per the
 // placement kind, then run the timed unlock state machine on the outer region.
-extern "C" void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
+void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
     if ((self->flags & 1) == 0) {
         if (sEneColiProbe != 0) {
             ColiListAppend(sEneColiProbe, &self->subA);
@@ -423,7 +423,7 @@ extern "C" void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
 
 // Activate (or deactivate) the lock's linked game-manager object and its
 // geometry.  The factory id depends on the placement kind.
-extern "C" void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
+void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
     if ((self->flags & 2) == 0) {
         if (self->stateIndex - 3 <= 1) {
             self->field_78 = static_cast<cf::CfObjectMove*>(createBattleActor__Q22cf13CfGameManagerFv(0x4d, 0));
@@ -486,7 +486,7 @@ extern "C" void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
 // Mark the lock's four lock-id slots: unused slots get their presence bit in
 // the flags word, then every fight-list player whose id matches a slot is
 // flagged "locked" (or unflagged when the lock is released).
-extern "C" void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
+void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag) {
     CfGimmickList* list;
     CfGimmickLockPlayer* base;
     u32 id;

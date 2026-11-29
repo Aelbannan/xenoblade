@@ -148,7 +148,7 @@ extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 
 // us-80142a78 - resolve a family/item id into an equip/resource handle.
 // Category 2 reads the ITM_wpnlist name column; 4..8 map onto bdatPcPartsRes slots.
-extern "C" u32 bdatResolveItem(u32 owner, u32 itemId, u32 flags) {
+u32 bdatResolveItem(u32 owner, u32 itemId, u32 flags) {
     if (itemId == 0) {
         return 0;
     }
@@ -204,13 +204,13 @@ const char* cf::CfBdat::getBdatStringEntry(u16 index) {
 // Remaining table-name literals at their real lookup sites.
 extern "C" void* bdatLookupRes(void* bdat, int index) { return (void*)getBdatStringColumnValue(bdat, "resource", index); }
 extern "C" void* bdatSetResRow(void* bdat, int index) { return (void*)getBdatStringColumnValue(bdat, "resource", index); }
-extern "C" void* bdatUnpackRes(void* bdat, int index) { return (void*)getBdatStringColumnValue(bdat, "resource", index); }
+void* bdatUnpackRes(void* bdat, int index) { return (void*)getBdatStringColumnValue(bdat, "resource", index); }
 extern "C" void* bdatResByIndex(void* bdat, int index) { return (void*)getBdatStringColumnValue(bdat, "resource", index); }
 extern "C" u32 bdatMountValue(void* bdat, int index, int which) {
     const char* col = which ? "bat_mount" : "def_mount";
     return getBdatStringColumnValue(bdat, col, index);
 }
-extern "C" const char* bdatGetItemName(u16 index) {
+const char* bdatGetItemName(u16 index) {
     void* items = ::cf::CfBdat::spItmItemListFileData;
     getBdatStringColumnValue(items, "name", index);
     getBdatStringColumnValue(items, "itemType", index);

@@ -31,7 +31,7 @@ void cf::CChainTime::resetChainTime() {
     mPaused = 1;
 }
 
-extern "C" void startChainTimer(cf::CChainTime* self, u8 val) {
+void startChainTimer(cf::CChainTime* self, u8 val) {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
     refreshBattleActors(bm, lbl_eu_80668A88, 0x13);
 
@@ -44,7 +44,7 @@ extern "C" void startChainTimer(cf::CChainTime* self, u8 val) {
     self->mLoop = val;
 }
 
-extern "C" void tickChainTimer(cf::CChainTime* self) {
+void tickChainTimer(cf::CChainTime* self) {
     f32 timer = self->mTimer;
 
     if (lbl_eu_80668A88 != timer) {

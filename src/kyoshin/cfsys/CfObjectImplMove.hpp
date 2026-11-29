@@ -839,7 +839,7 @@ void* MapFx_ResolveOwner(void* source);
 void simPushWordToBuf(u32 id, void* source);
 
 void updatePosition(void* self);
-void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c);
+
 // Enum-list helper family: canonical extern "C" void* forms (CVision.hpp).
 void startEnumObjects(void* list, u32 type, u32 filter);
 void sortEntriesByDistance(void* list, void* value); // canonical (void*,void*) form (CAIAction/ImplPc/ImplWalker)
@@ -861,6 +861,7 @@ void CharEffDetachAllSlots(void* effect);
 extern "C" void stopVoiceA(void* self);
 void* Scn_FindCamItem(void* scene, int index);  // scene pose lookup (MoveImplTriggerCamShake)
 }
+void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c);
 
 // Talk-source getter (cf::CfObjectModel.cpp) and battle-entry helper.
 // Retail symbol is unmangled - keep C linkage.
@@ -872,10 +873,10 @@ extern "C" void registerBattleActor(void* mgr, void* obj);
 extern "C" void unregisterBattleActor(void* mgr, void* target);
 extern "C" void initBattleActorState(void* mgr, void* actor, u32 param);
 // Voice-manager hook fired at the end of MoveImplDriveTransition's case 8 body.
-extern "C" void CCharVoiceMan_FlushPendingActorVoice(void* actor);
+void CCharVoiceMan_FlushPendingActorVoice(void* actor);
 // Vision-system refresh (code_800F42AC.cpp), called by MoveImplDriveTransition.
 struct ScMain;
-extern "C" void ScMain_Reset(ScMain* obj);
+void ScMain_Reset(ScMain* obj);
 // Battle-status add helper (CActParamAnimGame.cpp), used by MoveImplDriveTransition.
 extern "C" void setAnimCount(void* obj, u32 param);
 
@@ -959,7 +960,7 @@ extern "C" void aiRingPrepend(void* buf, void* req); // canonical void* form (CV
 // signature; retail function returns the sound id).
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" void setChildV40__(void* a, void* b);
-extern "C" void* simGetLeafActData(void* object);
+void* simGetLeafActData(void* object);
 // MoveImplGroundProbeB shape: ground/screen probe writing the adjusted position and
 // taking the source vector plus a float constant. The canonical BE398 declaration
 // lives in CtrlMoveBase.hpp (included here); its int parameters match the other

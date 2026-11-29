@@ -523,7 +523,7 @@ struct LODMemManLayout {
 // definition in scn/code_804BD8E8.cpp tail-calls launchRayScan, leaving the
 // result live; this TU's prototype exposes it so the refreshGroupFromList
 // gate can test it).  Call codegen is identical either way.
-extern "C" u32 ScnRes_Notify2Word_E458(u32 a1, u32 a2);
+u32 ScnRes_Notify2Word_E458(u32 a1, u32 a2);
 // Pool helpers are real LOD::LODMemMan static members (declarations in the header).
 
 // Scene / view helpers defined in other monolib TUs.  Retail kept the plain
@@ -532,7 +532,7 @@ extern "C" CScn* Scn_GetCurrentScene();
 extern "C" LODViewFrame* Scn_HasCamItem(CScn* camera, CView* view);
 extern "C" u32 getScnRootPtr(CScn* self);
 extern "C" nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
-extern "C" void* getScnRoot44C(CScn* self);
+void* getScnRoot44C(CScn* self);
 // CLight::LightCtlInitGXLight (retail keeps the plain unmangled call).  Retail
 // passes the incoming mtx pointer as a third argument; r5 already holds it,
 // so MWCC emits no arg move but keeps r5 live across the body.
@@ -542,7 +542,7 @@ extern "C" void LightCtlInitGXLight(u8* outLight, u8* matrix, u8* mtx);
 // and the scene resource helpers (scn/code_804BC9EC.cpp).  Retail keeps the
 // plain unmangled names (C ABI); the Fv-suffixed names carry explicit ABI
 // args (MWCC_CASES "Fv ABI note").
-extern "C" s32 ColiLodLookupRecordBin(void* rec);
+s32 ColiLodLookupRecordBin(void* rec);
 extern "C" u8 ScnData_FwdB80CC(void* ptr, u16 id);
 extern "C" void ScnData_FwdB7D9C(void* unused, s32 a);
 extern "C" void ScnData_FwdB7DD4(void* unused, s32 a);
@@ -645,7 +645,7 @@ extern "C" void isLodActive__Q23LOD17UnkClass_8046A530Fv(
     LOD::UnkClass_8046A530* obj, u32 flags, f32 val);
 // Allocator warm-up: takes the scene, returns its MEMAllocator (result feeds
 // ScnGroup::Construct in initSceneGroup).
-extern "C" MEMAllocator* getScnRoot45C(CScn* scene);
+MEMAllocator* getScnRoot45C(CScn* scene);
 // Globals published by the element-list walk in updateLodTick.
 extern u32 LodDrawRecords18;
 extern u32 sLodCacheTailFlag;

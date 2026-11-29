@@ -392,23 +392,23 @@ public:
 
 extern "C" {
 void* getInstance__Fv();
-CfEnumObject* resetMgrReslist();
+
 CfEnumObject* gmInsertObject(CfEnumObject*);
-CfEnumObject* firstReslistB28();
+
 CfEnumObject* nextReslistB28(CfEnumObject*);
-CfEnumObject* firstReslistBA8();
+
 CfEnumObject* insertReslistBA8(CfEnumObject*);
-CfEnumObject* firstReslistB48();
+
 CfEnumObject* nextReslistB48(CfEnumObject*);
-CfEnumObject* firstReslistB68();
+
 CfEnumObject* insertReslistB68(CfEnumObject*);
-CfEnumObject* firstReslistB88();
+
 CfEnumObject* insertReslistB88(CfEnumObject*);
-CfEnumObject* firstReslistBE8();
+
 CfEnumObject* nextReslistBE8(CfEnumObject*);
-CfEnumObject* firstReslistBC8();
+
 CfEnumObject* insertReslistBC8(CfEnumObject*);
-CfEnumObject* firstReslistC08();
+
 CfEnumObject* insertReslistC08(CfEnumObject*);
 CfEnumActor* func_800BBC0C(CfEnumObject*);
 int isBattleStatusActive(void*, int);
@@ -427,6 +427,15 @@ void* Scn_SetCamIndex(void* scene, int flag);    // scene view frame
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
+CfEnumObject* resetMgrReslist();
+CfEnumObject* firstReslistB28();
+CfEnumObject* firstReslistBA8();
+CfEnumObject* firstReslistB48();
+CfEnumObject* firstReslistB68();
+CfEnumObject* firstReslistB88();
+CfEnumObject* firstReslistBE8();
+CfEnumObject* firstReslistBC8();
+CfEnumObject* firstReslistC08();
 
 // Two register-allocation variants of the append helper.  The retail's
 // deferred stores to the info local keep (object, objectId) order in most

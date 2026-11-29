@@ -89,10 +89,10 @@ void pluginUiRegist();
 // here for the pluginUi commands instead of function-local copies. Return
 // types mirror the owning definitions in CUIWindowManager.cpp.
 class IUIWindow;
-IUIWindow* UIWin_Create602F4Win();
-IUIWindow* UIWin_Create5DCD0Win();
+
+
 void InitCol6LodTables();
-IUIWindow* UIWin_CreateSaveWin();
+
 void prepareTextBuffer__Q22cf13CfGameManagerFv();
 
 // Fade controller hook:
@@ -163,7 +163,7 @@ int UIWin_GetTimer();
 // window is active).
 int CUICfManager_isUIBusy();
 // Fade-state probes: 1 when a fade is in progress / fade-wait pending.
-BOOL getFadeMenu();
+
 BOOL isFadeActive();
 int isPrioReq(VMThread* pThread);
 int gameClear(VMThread* pThread);
@@ -171,8 +171,8 @@ int gameClear(VMThread* pThread);
 // the id and record its ordinal.
 int setLastTalkNpc(VMThread* pThread);
 int isSETalkVoiceWait(VMThread* pThread);
-int uiSetSETalkVoiceWait(VMThread* pThread);
-int uiClearSETalkVoiceWait(VMThread* pThread);
+
+
 
 // Open a system select window from three strings.
 void UIWin_Create25070Win(const char* a, const char* b, const char* c);
@@ -185,3 +185,9 @@ int Bdat_GetMaxRow_B1EC(char* tbl);
 // Character-table object used by setLastTalkNpc (.sbss pointer).
 
 }
+BOOL getFadeMenu();
+int uiSetSETalkVoiceWait(VMThread* pThread);
+int uiClearSETalkVoiceWait(VMThread* pThread);
+IUIWindow* UIWin_Create602F4Win();
+IUIWindow* UIWin_Create5DCD0Win();
+IUIWindow* UIWin_CreateSaveWin();

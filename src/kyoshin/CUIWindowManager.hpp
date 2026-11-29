@@ -84,16 +84,16 @@ struct CItemQuery {
 // C linkage so call relocs bind to the literal retail names - a C++
 // declaration would mangle them (e.g. col6HintAllocFP8CProcessP4CScn) and
 // drift at the reloc gate.
-extern "C" IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene);
-extern "C" IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene);
+IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene);
+IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene);
 // Defined in CSysWinSave.cpp with C++ linkage (name-guess, see CSysWinSave.hpp).
 CSysWinSave* SysWinSave_Create(CProcess* pParent, CScn* pScene);
-extern "C" IUIWindow* ItemEx_Create(CProcess* pParent, CScn* pScene, u32 id);
+IUIWindow* ItemEx_Create(CProcess* pParent, CScn* pScene, u32 id);
 // Defined in CMenuKizunaTalk.cpp with C++ linkage.
 CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* pParent, CScn* pScene, u32 charId);
 extern "C" IUIWindow* create__11CSysWinBuffFv(CProcess* pParent, CScn* pScene, u16 id);
 extern "C" IUIWindow* createBattleEndMenu(CProcess* pParent, CScn* pScene, u32 type, u32 id);
-extern "C" IUIWindow* createBattleChainMenu(CProcess* pParent, CScn* pScene, u8 id);
+IUIWindow* createBattleChainMenu(CProcess* pParent, CScn* pScene, u8 id);
 extern "C" IUIWindow* SysWinSelectCreate(CProcess* pParent, CScn* pScene, u32 a2, u32 a3, u32 a4);
 extern "C" IUIWindow* createLandTelop(CProcess* pParent, CScn* pScene, u16 a3, u8 a4);
 
@@ -145,8 +145,8 @@ CCol6Invite* __ct__CCol6Invite(CCol6Invite* self, u16 arg2, u8 arg3, u8 arg4);
 
 // Talk-window factory (owning TU: CTalkWindow) - creates the window under
 // the caller's parent and registers it.
-CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
-                            const u8* msgSrc, u32 arg3, u32 arg4, u32 arg5);
+
+
 
 // CMenuUpdate window factory (owning TU: kyoshin/menu/CMenuUpdate).
 IUIWindow* MenuUpdate_SpawnProcessForMode(CProcess* self, CScn* pScene, int r5, int r6, int r7,
@@ -159,7 +159,7 @@ u8* UIWin_BuildFlagBufBySlot(u32 target);
 void UIWin_SweepQueue(int mode);
 int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2);
 int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf);
-void UIWin_SetTableFlag(void* flagBuf, void* entry, u32 value);
+
 
 // C-ABI imports used by the window-manager ctor and the flag-buffer helpers
 // (owning TUs: CScn / CCol6System / CQuestWindow / CMenuGetItemMulti /
@@ -168,8 +168,8 @@ void UIWin_SetTableFlag(void* flagBuf, void* entry, u32 value);
 mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* ptr); // void* param: must match CUIBattleManager.hpp (10197)
 void Col6_ClearGlobals_D0B8();
 void resetQuestWindow();
-void GetItemMulti_ClearDoneLatch();
-void TalkWin_ClearFlag_BDD0();
+
+
 
 u32 CItem_sumFamilyByte6(u16 value);
 
@@ -187,6 +187,11 @@ void Regist__8CProcessFP8CProcessb(CProcess* self, CProcess* parent,
 
 // array delete (C-ABI import).
 }
+void GetItemMulti_ClearDoneLatch();
+void UIWin_SetTableFlag(void* flagBuf, void* entry, u32 value);
+CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
+const u8* msgSrc, u32 arg3, u32 arg4, u32 arg5);
+void TalkWin_ClearFlag_BDD0();
 
 // Item-multi factories (owning TU: CMenuGetItemMulti); real C++ linkage.
 IUIWindow* GetItemMulti_CreateInstance(CProcess* pParent, CScn* pScene, u32 a, u32 b, u32 c,

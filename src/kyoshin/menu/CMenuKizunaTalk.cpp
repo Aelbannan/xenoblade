@@ -30,7 +30,7 @@ extern "C" void __dt__15CMenuKizunaTalkFv(void*, int);
 extern "C" void cbRenderBefore__15CMenuKizunaTalkFP4CScn(void*);
 
 // Defined later in this TU (retail symbol is unmangled).
-extern "C" void checkKizunaGate(CMenuKizunaTalk* self);
+void checkKizunaGate(CMenuKizunaTalk* self);
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
 
@@ -155,7 +155,7 @@ CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* parent, CScn* scene, u32 ch
 }
 
 // (CMenuKizunaTalk::sInstance != 0) - the size-optimized subic/subfe form.
-extern "C" bool isKizunaTalkActive() { return CMenuKizunaTalk::sInstance != 0; }
+bool isKizunaTalkActive() { return CMenuKizunaTalk::sInstance != 0; }
 
 // ---------------------------------------------------------------------------
 // Window-state kickoff (retail kickoffKizunaWindow): refresh the availability gate
@@ -212,7 +212,7 @@ void kickoffKizunaWindow(CMenuKizunaTalk* self) {
 // character name; every successful state sets mFieldA0 and (re)registers the
 // render callback.
 // ---------------------------------------------------------------------------
-extern "C" void updateKizunaTalkWindow(CMenuKizunaTalk* self) {
+void updateKizunaTalkWindow(CMenuKizunaTalk* self) {
     switch (self->mFieldA4) {
     case 0:
         if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isReady() == 0) {
@@ -373,7 +373,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* self) {
 // window states 0 and 2 wait for the CSysWin panel to become active, state 1
 // waits for the embedded animation transform to finish; each sets the
 // IUIWindow "advance" flag when its wait completes.
-extern "C" void pollKizunaTalkReady(CMenuKizunaTalk* self) {
+void pollKizunaTalkReady(CMenuKizunaTalk* self) {
     switch (self->mFieldA4) {
     case 0:
         if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isActive() != 0) {
@@ -399,7 +399,7 @@ extern "C" void pollKizunaTalkReady(CMenuKizunaTalk* self) {
 // writes the resulting mFieldA4 gate state.
 // ---------------------------------------------------------------------------
 // Retail symbol is the unmangled checkKizunaGate.
-extern "C" void checkKizunaGate(CMenuKizunaTalk* self) {
+void checkKizunaGate(CMenuKizunaTalk* self) {
     u16 total = BdatGetU16Direct(sKizunaBdatTable, &lbl_eu_80505118[0x49], self->mCharId);
     if ((u32)(u16)total <= CtrlRemote_TouchBitByArg((u32)0x20)) {
         u32 b1 = 0, b2 = 0, b3 = 0, b4 = 0;
@@ -563,8 +563,8 @@ int handleKizunaFileEvent(CMenuKizunaTalk* self, CEventFile* evt) {
 
 void CMenuKizunaTalk::OnFileEvent(CEventFile* pEvent) { ((void(*)(void*))handleKizunaFileEvent)((char*)this - 0x6c); }
 
-extern "C" void fwdKizunaDtor6C(void* self) { ((void(*)(void*))__dt__15CMenuKizunaTalkFv)((char*)self - 0x6c); }
+void fwdKizunaDtor6C(void* self) { ((void(*)(void*))__dt__15CMenuKizunaTalkFv)((char*)self - 0x6c); }
 
-extern "C" void fwdKizunaCbRender70(void* self) { ((void(*)(void*))cbRenderBefore__15CMenuKizunaTalkFP4CScn)((char*)self - 0x70); }
+void fwdKizunaCbRender70(void* self) { ((void(*)(void*))cbRenderBefore__15CMenuKizunaTalkFP4CScn)((char*)self - 0x70); }
 
-extern "C" void fwdKizunaDtor70(void* self) { ((void(*)(void*))__dt__15CMenuKizunaTalkFv)((char*)self - 0x70); }
+void fwdKizunaDtor70(void* self) { ((void(*)(void*))__dt__15CMenuKizunaTalkFv)((char*)self - 0x70); }

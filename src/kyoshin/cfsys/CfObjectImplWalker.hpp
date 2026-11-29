@@ -992,7 +992,7 @@ int getNullPtrC__Q22cf13CfGameManagerFv(u32 mask);
 void* Scn_SetCamIndex(void* scene, int flag);
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);
 // Scn_IsDefaultScale (monolib/src/scn/CScn.cpp): default-scale probe.
-extern "C" bool Scn_IsDefaultScale(class CScn* scene);
+
 // isAnyFieldFlagSet__Q22cf13CfGameManagerFv (retail mangled C++ name).
 int isAnyFieldFlagSet__Q22cf13CfGameManagerFv(void);
 int CtrlNpcIsActive(void);
@@ -1023,6 +1023,7 @@ void Walker_ToggleTargetSel(cf::CfObjectImplWalker* self);
 int Walker_StepBattleArts(cf::CfObjectImplWalker* self, u32 battleId, u32 arg);
 int Walker_AdvanceBattleStep(cf::CfObjectImplWalker* self, u32 a, u32 b);
 }
+bool Scn_IsDefaultScale(class CScn* scene);
 
 // sdata2 literals referenced by this unit (global scope: not mangled).
 // const so MWCC treats the load as a constant and hoists it to the top of

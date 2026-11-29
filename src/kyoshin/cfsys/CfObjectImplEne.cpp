@@ -267,8 +267,8 @@ void MoveImplEne_PlayKindSound(cf::CfObjectImplEneObj* self, u32 id, u32 kind, u
 
 // (memberized: MoveImplSweepReposition -> CfObjectImplMoveObj::SweepReposition; declaration moved into class CfObjectImplMoveObj)
 extern "C" void MoveImplSyncBattleRoster(void* self);
-extern "C" void MoveImplEne_SweepReposition(void* self) { ((CfObjectImplMoveObj*)self)->SweepReposition(); }
-extern "C" void MoveImplEne_SyncBattleRoster(void* self) { MoveImplSyncBattleRoster(self); }
+void MoveImplEne_SweepReposition(void* self) { ((CfObjectImplMoveObj*)self)->SweepReposition(); }
+void MoveImplEne_SyncBattleRoster(void* self) { MoveImplSyncBattleRoster(self); }
 
 // Scans the battle actor's up-to-16 timeline entries; for each entry not
 // already tracked by the battle manager, applies the shared action from

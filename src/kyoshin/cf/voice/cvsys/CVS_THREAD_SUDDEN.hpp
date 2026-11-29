@@ -27,7 +27,7 @@ extern "C" {
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int  TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     void StopThreadVoice(CVS_THREAD* self);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8*  CCharVoiceMan_AllocVoiceArena(int size);
 
     // Base-subobject constructor (implemented in CVS_THREAD.cpp).
@@ -40,6 +40,7 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, char* location,
                                       char* dtor);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // Raw view used by the factory to reach the base state words (0x00-0x08),
 // the subclass vtable (0x1C) and the null voice-handle slot (0x20). The

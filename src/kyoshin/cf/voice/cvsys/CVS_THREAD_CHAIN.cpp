@@ -110,7 +110,7 @@ int chainVoicePlayById(cf::CVS_THREAD_CHAIN* self, CCharVoice* voicePtr, int voi
 // FaintVoice_GetBufSize precedent); referenced from the thread vtable
 // (lbl_eu_80539A3C slot 4). The same-named inline member in the header
 // still satisfies the class interface.
-extern "C" int chainVoiceAlwaysOne() {
+int chainVoiceAlwaysOne() {
     return 1;
 }
 
@@ -186,8 +186,8 @@ extern "C" int chainVoiceActorTrigger(CVoiceHandle* self, int flag) {
 // __RTTI__Q22cf16CVS_THREAD_CHAIN is the CHAIN typeinfo object defined by DOWN's .sdata,
 // __RTTI__Q22cf10CVS_THREAD is the base typeinfo word in CCharVoiceMan's .sdata.
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern u32 __RTTI__Q22cf16CVS_THREAD_CHAIN[2];
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];
 

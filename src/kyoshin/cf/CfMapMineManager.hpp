@@ -30,7 +30,7 @@ extern "C" void* __construct_new_array(void* block, void* ctor, void* dtor,
                                        u32 size, u32 n);
 #include "monolib/math/Random.hpp"
 #include "monolib/core/CPadManager.hpp"
-extern "C" int lookupWorkAtAddr(void* obj);
+int lookupWorkAtAddr(void* obj);
 extern "C" void gmFileObject(void* obj);
 extern "C" void* ArtsSelect_GetEntry(int id);
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
@@ -47,7 +47,7 @@ extern "C" void ObjPoint_SetName_13FC(void* obj, void* name, u32 len);
 extern "C" void setChildB59__(void* obj, s8 val);
 
 extern "C" int UIWin_HasPendingUpdate(int v);
-extern "C" int CMainMenu_IsOpen();
+int CMainMenu_IsOpen();
 extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
 
 extern "C" UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv();

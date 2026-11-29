@@ -98,17 +98,19 @@ void* createVisionMenu(void* proc, void* scn);
 class CMenuPTGauge;
 CMenuPTGauge* PTGaugeCreate(CProcess* proc, CProcess* scn);
 void* CMenuArtsSelect_CreateMenu(void* proc, void* scn);
-void* BpsStateSingletonToInt();
+
 void BpsStateFlag7C9Set();
 
 int evtIsActiveSeq();
 int func_801042A4();
 int func_801042B4();
-int CMainMenu_IsOpen();
+
 // Family-canonical form - must match CfObjectPc.hpp / CAIAction.hpp /
 // code_802B8A3C.hpp (see the 10197 note in CTaskGame.hpp).
 
 }
+void* BpsStateSingletonToInt();
+int CMainMenu_IsOpen();
 
 // Defined in CMenuBattlePlayerState.cpp with C++ linkage.
 class CMenuBattlePlayerState;
@@ -599,7 +601,7 @@ void CUIBattleManager::parkMoveHandler() {
     mMoveFunc = UIBattleParkMovePmf;
 }
 void CUIBattleManager::UIBattleMoveNoopMember() {}
-extern "C" void UIBattleMarkFlags82() {
+void UIBattleMarkFlags82() {
     if (CUIBattleManager::spInstance != 0) {
         reinterpret_cast<unsigned char *>(CUIBattleManager::spInstance)[0x82] |= 0x3b;
     }
@@ -609,7 +611,7 @@ extern "C" void UIBattleMarkFlags82() {
 // Do NOT cache the singleton in a local: retail re-spells CUIBattleManager::spInstance for
 // the null check, every walk-condition test, and the final clear, and a cached
 // local collapses those into one SDA21 load (reloc drift).
-extern "C" void UIBattleRemoveAll(u32 arg) {
+void UIBattleRemoveAll(u32 arg) {
     _reslist_node<IUIBattle*>* removed[16];
     int count;
     _reslist_node<IUIBattle*>* node;
@@ -639,15 +641,15 @@ extern "C" void UIBattleRemoveAll(u32 arg) {
     // Final request-bit clear re-reads the singleton in retail.
     CUIBattleManager::spInstance->unk82 = 0;
 }
-extern "C" unsigned char UIBattleGetFlagE8() { return CUIBattleManager::spInstance == 0 ? 0 : *(unsigned char *)((char *)CUIBattleManager::spInstance + 0xe8); }
-extern "C" void* UIBattleGetTableB8() { void* p = CUIBattleManager::spInstance; if (p == 0) return 0; if (*(unsigned char*)((char*)p + 0xe8) != 0) return (char*)p + 0xb8; return 0; }
-extern "C" int UIBattleGetWordEC() { if (CUIBattleManager::spInstance == 0) return -1; return *(int*)((char*)CUIBattleManager::spInstance + 0xec); }
+unsigned char UIBattleGetFlagE8() { return CUIBattleManager::spInstance == 0 ? 0 : *(unsigned char *)((char *)CUIBattleManager::spInstance + 0xe8); }
+void* UIBattleGetTableB8() { void* p = CUIBattleManager::spInstance; if (p == 0) return 0; if (*(unsigned char*)((char*)p + 0xe8) != 0) return (char*)p + 0xb8; return 0; }
+int UIBattleGetWordEC() { if (CUIBattleManager::spInstance == 0) return -1; return *(int*)((char*)CUIBattleManager::spInstance + 0xec); }
 void CUIBattleManager::CTest::Draw() {}
 void CUIBattleManager::CTest::Move() {}
 void CUIBattleManager::CTest::Term() {}
 void CUIBattleManager::CTest::Init() {}
 void __dt__16CUIBattleManagerFv(void*);
-extern "C" void UIBattleDelete(void* p) {
+void UIBattleDelete(void* p) {
     __dt__16CUIBattleManagerFv(reinterpret_cast<CUIBattleManager*>((char*)p - 0x54));
 }
 
@@ -693,7 +695,7 @@ void CUIBattleManager::Term() {
     CUIBattleManager::spInstance = NULL;
 }
 
-extern "C" void UIBattleCancelPendingLoads(CUIBattleManager* self) {
+void UIBattleCancelPendingLoads(CUIBattleManager* self) {
     int i;
 
     if (self->mFileArtsElem != NULL) {
@@ -824,7 +826,7 @@ CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
 // Retail UIBattleCreatePlayerState: create/bind request for the main battle window.
 // Returns the created child, or NULL (re-arming the unk82 bit 1 request on
 // any failure path). Same savedRet stack-home idiom as UIBattleCreateVisionMenu.
-extern "C" CUIBattleChild* UIBattleCreatePlayerState() {
+CUIBattleChild* UIBattleCreatePlayerState() {
     void* savedRet;
     int i;
     int byteOff;
@@ -880,7 +882,7 @@ extern "C" CUIBattleChild* UIBattleCreatePlayerState() {
 // Same shape as the bit-2/bit-8 blocks in Move(): the call result lives in a
 // function-top savedRet local so MWCC stack-homes it across the setItem
 // try/catch region, matching the retail spill/reload/EH-save block.
-extern "C" CUIBattleChild* UIBattleCreateVisionMenu(u32 arg) {
+CUIBattleChild* UIBattleCreateVisionMenu(u32 arg) {
     void* savedRet;
     int i;
     int byteOff;
@@ -925,7 +927,7 @@ extern "C" CUIBattleChild* UIBattleCreateVisionMenu(u32 arg) {
 // Retail UIBattleReleaseAll: full battle-UI release. Waits for draw done, cancels
 // pending reads, removes the active move's mark window, then destroys the
 // face/party accessors and re-arms the create request.
-extern "C" void UIBattleReleaseAll() {
+void UIBattleReleaseAll() {
     CDeviceVI::waitForDrawDone();
     if (CUIBattleManager::spInstance == NULL) {
         return;

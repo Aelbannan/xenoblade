@@ -46,9 +46,11 @@ extern "C" {
     int setEneBtlState(VMThread* pThread);
     int onEneArtsAttack(VMThread* pThread);
     int setPcBtlState(VMThread* pThread);
-    int learnArts(VMThread* pThread);
-    int clearPcBtlState(VMThread* pThread);
+
+
 }
+int learnArts(VMThread* pThread);
+int clearPcBtlState(VMThread* pThread);
 
 using namespace cf;
 
@@ -67,7 +69,7 @@ using namespace cf;
 /// findObjB28ById (pc list lookup); the HP value comes from the CActorParam
 /// virtual at vtable+0x128 (CActorParam_getHp, float in f1). On
 /// miss, returns -1.
-extern "C" int getPcHp(VMThread* pThread) {
+int getPcHp(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObjectActor* actor = findObjB28ById(id);
     VMArg result;
@@ -118,7 +120,7 @@ int getPcHpRate(VMThread* pThread) {
 /// Script command: return the current HP of an enemy (ENE) actor, ceiled
 /// and converted to int. Mirrors getPcHp but resolves the actor via
 /// findObjB48ById (ene list lookup).
-extern "C" int getEneHp(VMThread* pThread) {
+int getEneHp(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     cf::CfObjectActor* actor = findObjB48ById(id);
     VMArg result;
@@ -442,7 +444,7 @@ int setPcBtlState(VMThread* pThread) {
 // battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
 // Mirror of clearPcBtlState but uses findObjB48ById (ene list lookup) instead
 // of findObjB28ById (pc list lookup).
-extern "C" int clearEneBtlState(VMThread* pThread) {
+int clearEneBtlState(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectActor* actor = findObjB48ById(id1);
@@ -460,7 +462,7 @@ extern "C" int clearEneBtlState(VMThread* pThread) {
 // when both lookups succeed. The (u8*)obj + literal pattern matches the
 // established CBattleState access for deep fields past CfObjectModel /
 // CfObjectMove.
-extern "C" int synchro(VMThread* pThread) {
+int synchro(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectActor* dest = findObjB48ById(id1);
@@ -495,7 +497,7 @@ static PluginFuncData sPluginUnitCommands[13] = {
 // mapping in the bdat table ("ac_p" / "u" columns), resolves the actor slot
 // via CtrlObjectParam_GetCharEntry, then dispatches the learn to the actor-param handler
 // CtrlObjectParam_ClaimArtsSlotRow with the original art id.
-extern "C" int learnArts(VMThread* pThread) {
+int learnArts(VMThread* pThread) {
     int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     (void)Bdat_GetTable_AA34();
     void* fp = getFP("pc_arts");
@@ -518,7 +520,7 @@ void pluginUnitRegist() {
 // Script command: clear a battle-state flag on a player actor. Resolves the
 // actor by id (arg 2) and, if the actor exists, dispatches the clear to the
 // battle manager's virtual at +0x20 via CBattleMan_ClearActorStatus with a second id (arg 3).
-extern "C" int clearPcBtlState(VMThread* pThread) {
+int clearPcBtlState(VMThread* pThread) {
     int id1 = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int id2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     cf::CfObjectActor* actor = findObjB28ById(id1);

@@ -166,7 +166,7 @@ extern "C" CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8
 // advanceBattleEndQueue - drive the currently-playing animation; once its frame
 // reaches the target, drain the next queued entry (if any) to the screen.
 // ---------------------------------------------------------------------------
-extern "C" void advanceBattleEndQueue(CMenuBattleEnd* obj) {
+void advanceBattleEndQueue(CMenuBattleEnd* obj) {
     if (advanceAnimTransform(obj->mAnim90, 1.0f) == 0) return;
 
     obj->mLayout->Animate(0);
@@ -215,7 +215,7 @@ extern "C" void advanceBattleEndQueue(CMenuBattleEnd* obj) {
 // queueBattleEndEntry - append a {flag,param} entry to the queue, compacting the
 // active entries to the front. If the queue is already full, nothing changes.
 // ---------------------------------------------------------------------------
-extern "C" void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
+void queueBattleEndEntry(CMenuBattleEnd* obj, u8 flag, u32 param) {
     UnkBattleEntry packed[4];
     packed[0].flag = 0;
     packed[0].param = 0;

@@ -16,7 +16,7 @@
 // Forward declarations of intra-TU callees.
 void KizunagramBuildRowLookup(CPcKizunagram* self);
 void KizunaCurDestroyLayout(CPcKizunaCur* self);
-extern "C" CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
+CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 
 // Layout animation helpers from code_80135FDC (retail unmangled AnimRewindFrame).
 
@@ -43,7 +43,7 @@ u8 KizunagramIsHidden(CPcKizunagram* pKizunagram) { return pKizunagram->mIsHidde
 
 
 
-extern "C" void KizunaCurAdvanceSwapAnim(CPcKizunaCur* self) {
+void KizunaCurAdvanceSwapAnim(CPcKizunaCur* self) {
     if (advanceAnimTransform(self->mpAnim1, 1.0f) == 0) return;
     self->mField14 = 0;
     self->mField15 = 1;
@@ -53,7 +53,7 @@ extern "C" void KizunaCurAdvanceSwapAnim(CPcKizunaCur* self) {
 }
 
 // Step the current sub-state of the cursor, then always re-animate its layout.
-extern "C" void KizunaCurUpdate(CPcKizunaCur* self) {
+void KizunaCurUpdate(CPcKizunaCur* self) {
     if (self->mpLayout == 0) return;
     switch (self->mField14) {
     case 0:
@@ -87,7 +87,7 @@ extern "C" void KizunagramUpdateMainState(CPcKizunagram* self) {
 // Destroy the cursor's layout: delete it through its vtable (deleting dtor,
 // slot 2) and null out the pointer. The double null-check is MWCC's `delete`
 // lowering for this class (same shape as KizunagramTerm's mLayout delete).
-extern "C" void KizunaCurDestroyLayout(CPcKizunaCur* self) {
+void KizunaCurDestroyLayout(CPcKizunaCur* self) {
     if (self->mpLayout != 0) {
         delete self->mpLayout;
         self->mpLayout = 0;
@@ -162,7 +162,7 @@ CPcKizunagram::CPcKizunagram() {
     mFloat48 = 0.0f;
 }
 
-extern "C" void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* self, CPcKizunaVec3* src) {
+void KizunaTreeSetLeafPos(CPcKizunaTreeRoot* self, CPcKizunaVec3* src) {
     CPcKizunaTreeLeaf* leaf = self->field8->field10;
     leaf->x = src->x;
     leaf->y = src->y;
@@ -216,7 +216,7 @@ void KizunagramCursorPageDown(CPcKizunagram* self) {
     playUISound(1);
 }
 
-extern "C" void KizunagramFinishOpening(CPcKizunagram* self) {
+void KizunagramFinishOpening(CPcKizunagram* self) {
     if (advanceAnimTransform(self->mAnimTransform, 1.0f) == 0) return;
     self->mStateByte2 = 2;
     self->mIsOpen = 1;
@@ -227,7 +227,7 @@ extern "C" void KizunagramFinishOpening(CPcKizunagram* self) {
 }
 
 // Dispatch on the state byte at +0x44; each branch is a tail call.
-extern "C" void KizunagramTickPulse(CPcKizunagram* self) {
+void KizunagramTickPulse(CPcKizunagram* self) {
     switch (self->mByte44) {
     case 0:
         KizunagramPulseRise(self);
@@ -248,7 +248,7 @@ void KizunagramBeginFileRead(CPcKizunagram* self) {
 
 // When the opening animation (mAnimTransform at +0x20) finishes, mark the
 // window as open (sub-state 0, mIsOpen = 1).
-extern "C" void KizunagramFinishClosing(CPcKizunagram* self) {
+void KizunagramFinishClosing(CPcKizunagram* self) {
     if (AnimRewindFrame(self->mAnimTransform, 1.0f) != 0) {
         self->mStateByte2 = 0;
         self->mIsOpen = 1;
@@ -259,7 +259,7 @@ extern "C" void KizunagramFinishClosing(CPcKizunagram* self) {
 // implemented here; callers emit real bl instructions, and
 // extern "C" keeps the unmangled retail symbol names.
 // KizunagramRefreshRows: refresh all 6 affinity rows for the current character.
-extern "C" void KizunagramRefreshRows(CPcKizunagram* self) {
+void KizunagramRefreshRows(CPcKizunagram* self) {
     void* table = getFP(lbl_eu_8050D868 + 0x7f);
     u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
     CtrlRemote_TouchBitByArg(0x20);
@@ -407,7 +407,7 @@ void KizunagramBuildRowLookup(CPcKizunagram* self) {
 // Initialise the per-character cursor widget: load its layout and two animation
 // transforms, enable the idle anim, pin down two named panes, then reset the
 // root pane scale; retail callers (OnFileEvent) emit a real bl.
-extern "C" void KizunaCurInitLayout(CPcKizunaCur* self) {
+void KizunaCurInitLayout(CPcKizunaCur* self) {
     buildLayout(&self->mpLayout, self->mAccessor, lbl_eu_8050D868 + 0x00);
     bindLayoutAnimTransform(self->mpLayout, &self->mpAnim0, self->mAccessor, lbl_eu_8050D868 + 0x18);
     bindLayoutAnimTransform(self->mpLayout, &self->mpAnim1, self->mAccessor, lbl_eu_8050D868 + 0x35);
@@ -423,7 +423,7 @@ extern "C" void KizunaCurInitLayout(CPcKizunaCur* self) {
 
 // Move the affinity-chart cursor by one row in the given direction (arg!=0
 // steps backward, wrapping 0->7), skipping invalid target rows.
-extern "C" void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
+void KizunagramStepRow(CPcKizunagram* self, u32 arg) {
     // 8-entry row order table built from two sdata words.
     u32 order[2];
     order[0] = lbl_eu_80668888;
@@ -480,7 +480,7 @@ void KizunagramPlaceCursor(CPcKizunagram* self) {
     KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)self->mKizunaCur, (CPcKizunaVec3*)tmp);
 }
 
-extern "C" void KizunagramPulseRise(CPcKizunagram* self) {
+void KizunagramPulseRise(CPcKizunagram* self) {
     self->mFloat48 += 1.0f;
     if (self->mFloat48 >= 17.0f) {
         self->mByte44 = 1;
@@ -489,7 +489,7 @@ extern "C" void KizunagramPulseRise(CPcKizunagram* self) {
     }
 }
 
-extern "C" void KizunagramPulseFall(CPcKizunagram* self) {
+void KizunagramPulseFall(CPcKizunagram* self) {
     self->mFloat48 += 1.0f;
     if (self->mFloat48 >= 9.0f) {
         self->mByte44 = 0;
@@ -498,7 +498,7 @@ extern "C" void KizunagramPulseFall(CPcKizunagram* self) {
     }
 }
 
-extern "C" void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
+void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
     // Declaration order nudges MWCC's nonvolatile coloring toward retail
     // (base, count, i, k, table ascending); id-before-val flips their pair.
     u8 count;
@@ -580,7 +580,7 @@ extern "C" void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
     }
 }
 
-extern "C" int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val) {
+int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val) {
     // Map the input via two byte tables built from sdata constants, then score
     // the mapped row through the standard BDAT range check.
     u8 t1[8];
@@ -595,7 +595,7 @@ extern "C" int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* ta
 
 // BDAT range check: random row must fall between two bounded column values.
 // Retail callers emit a real bl (KizunagramCheckMappedRowValid etc).
-extern "C" int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id) {
+int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id) {
     const char* base = lbl_eu_8050D868;
     u16 v1 = BdatGetU16Direct(table, base + 0xdd, id);
     u16 v2 = BdatGetU16Direct(table, base + 0x256, id);
@@ -605,7 +605,7 @@ extern "C" int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* tabl
     return result;
 }
 
-extern "C" int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id) {
+int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id) {
     u16 v1 = BdatGetU16Direct(table, lbl_eu_8050D868 + 0x25d, id);
     u16 v2 = BdatGetU16Direct(table, lbl_eu_8050D868 + 0x264, id);
     u16 check = (u16)CtrlRemote_TouchBitByArg(0x20);
@@ -748,7 +748,7 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* d
 // Clear the 11 affinity slots (each 0xC4 bytes) and the trailing counters.
 // Declaration order j/slot/sub/i drives the retail register coloring
 // (r30/r29/r28/r27) under MWCC's descending declaration-order allocator.
-extern "C" CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self) {
+CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self) {
     int j;
     CPcKizunaSlot* slot = &self->slots[0];
     CPcKizunaSlotEntry* sub;
@@ -781,7 +781,7 @@ void CPcKizunagramBig::SetActiveSlot(int slotIdx) {
     }
 }
 
-extern "C" void KizunagramRebuildSlotList(CPcKizunagramBig* self) {
+void KizunagramRebuildSlotList(CPcKizunagramBig* self) {
     // Hoisted before the outer pass: both stay live across the memset call,
     // forcing them into nonvolatile registers like retail (r28/r27).
     int count = 0xb;
@@ -985,7 +985,7 @@ void CPcKizunagramBig::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
 // register rotation (n1=r4, n2=r5, n3=r3, n4=r4, n5=r3) and the bottom
 // ret-blocks (beq-down for n1/n2/n4, beqlr for p/n3); the fully-flat or
 // fully-nested forms give different layouts (probe-verified).
-extern "C" CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
+CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
     CPcKizunaSlotEntry* n1 = p->pField1C;
     if (n1 == 0) return p;
     CPcKizunaSlotEntry* n2 = n1->pField1C;

@@ -63,7 +63,7 @@ int CQstLogList::IsSortEnabled() { return mSortEnabled; }
 // Copies a 0x22-byte quest-log entry: 2 head bytes + 4x8-byte word loop.
 // Struct assignment reproduces retail exactly (MWCC emits the counted loop
 // with lwzu/stwu update addressing).
-extern "C" CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogListEntry* pSrc) {
+CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogListEntry* pSrc) {
     *pDst = *pSrc;
     return pDst;
 }
@@ -488,7 +488,7 @@ void CQstLogList::RefreshHeader() {
 // element ctor by sinit_80229378 via __construct_array. Retail symbol is
 // unmangled (C linkage) - extern "C" keeps the sinit reloc bound to the
 // retail name, and the entry ctor returns self (retail `mr r3, r31`).
-extern "C" CQstLogListEntry* QstLogList_InitEntry(CQstLogListEntry* self) {
+CQstLogListEntry* QstLogList_InitEntry(CQstLogListEntry* self) {
     self->mField0 = -1;  // retail li r5,-1 (signed constant); 0xFF would emit li r5,255
     self->mField1 = 0x00;
     // "%s" (lbl_eu_80509AB4 + 0x10) with a null pointer - clears the text.

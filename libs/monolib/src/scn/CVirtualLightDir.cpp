@@ -10,7 +10,7 @@ CVirtualLightDir::CVirtualLightDir() {
 }
 
 // Stores the two f32 fields at 0x34/0x38 (retail symbol is unmangled C).
-extern "C" void VirtLight_SetPair(CVirtualLightDir* self, float a, float b) {
+void VirtLight_SetPair(CVirtualLightDir* self, float a, float b) {
     self->mField34 = a;
     self->mField38 = b;
 }

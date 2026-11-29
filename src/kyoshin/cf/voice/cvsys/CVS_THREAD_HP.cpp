@@ -176,7 +176,7 @@ void HpVoice_RemoveVoice(CVS_THREAD_HP* self, CCharVoice* voicePtr) {
 // the definition keeps the retail name (CVS_THREAD_BATTLE_END_SP precedent:
 // CVSBattleEndSPGetBufSize); the blank1() member decl still satisfies the
 // class interface. Returns the buffer size for this thread type.
-extern "C" int HpVoice_GetBufSize() {
+int HpVoice_GetBufSize() {
     return CVS_THREAD_HP::BUFFER_SIZE;
 }
 
@@ -269,7 +269,7 @@ int HpVoice_MapSubState(CVoiceHandle* handle) {
 // Validates the voice iterator: nonzero only for the state range [1, 7].
 // Retail keeps two signed cmpwi (GC/3.0a5.2 codegen; the unit is GC/3.0a5.2 -
 // Wii/1.1 merges the range into the unsigned (iter-1) <= 6 trick).
-extern "C" int HpVoice_ValidIter(int iter) {
+int HpVoice_ValidIter(int iter) {
     int result = 0;
     if (iter >= 1) {
         if (iter <= 7) {
@@ -369,7 +369,7 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
 // Collect idle voice handles from the voice-manager circular list, then
 // return the first one whose sub-state maps to the given iterator value
 // `match` (NULL when none matches).
-extern "C" CVoiceHandle* HpVoice_FindBySubState(int match) {
+CVoiceHandle* HpVoice_FindBySubState(int match) {
     CVoiceManager* mgr = getListB28();
     CVoiceHandle* out[7];
     // Declaration order colours the registers like retail (MWCC colors in

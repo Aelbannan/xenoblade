@@ -117,7 +117,7 @@ public:
     QstData mQstData;                // 0x182..0x2187 quest-info table (0x2006)
 };
 
-extern "C" CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogListEntry* pSrc);
+CQstLogListEntry* QstLogList_CopyEntry(CQstLogListEntry* pDst, const CQstLogListEntry* pSrc);
 // CCur18 per-frame update
 
 

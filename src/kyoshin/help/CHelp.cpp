@@ -21,7 +21,7 @@ void CHelp::dispatchHelp() {
 // thunk that tail-jumps to MenuTutorialIsCreated (the party-change-notice gate).
 // CHelpManager.cpp calls it as a bare free function, so C linkage is required
 // to emit the unmangled symbol name.
-extern "C" void CHelp_ForwardPartyNotice() {
+void CHelp_ForwardPartyNotice() {
     MenuTutorialIsCreated();
 }
 

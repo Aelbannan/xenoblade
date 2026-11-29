@@ -87,7 +87,7 @@ extern "C" CScn* __dt__4CScnFvMaruShadowNw4r(CScn* self, int flags) {
 // Shadow-texture GX pipeline setup: loads the shadow texture from static data,
 // builds a GXTexObj, configures the fixed-function pipeline (1 TEV stage,
 // alpha blend, texcoord gen), and returns 1 when the path is ready.
-extern "C" int MaruShadowSetupTexturePipe(void* self) {
+int MaruShadowSetupTexturePipe(void* self) {
     // NOTE: MWCC allocates stack homes per size-class in REVERSE declaration
     // order; this order reproduces the retail frame layout
     // (bias@8, w@10, h@12, resTex@16, img@20, minLod@24, maxLod@28,
@@ -618,7 +618,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
 }
 
 // us-804926f0: MaruShadowPickScale (0x20 bytes)
-extern "C" void MaruShadowPickScale(CScnMaruShadowNw4r* obj, int condition) {
+void MaruShadowPickScale(CScnMaruShadowNw4r* obj, int condition) {
     if (condition != 0) {
         obj->field_0x1c = lbl_eu_8066A994;
         return;
@@ -734,12 +734,12 @@ done:
 }
 
 // us-80492aac: MaruShadowStoreGlobalFloat (0x8 bytes) -- stores float to sda21 global
-extern "C" void MaruShadowStoreGlobalFloat(float v){
+void MaruShadowStoreGlobalFloat(float v){
     lbl_eu_80663964 = v;
 }
 
 // us-80492ab4: MaruShadowLoadGlobalFloat (0x8 bytes) -- loads float from sda21 global
-extern "C" float MaruShadowLoadGlobalFloat()
+float MaruShadowLoadGlobalFloat()
 {
     return lbl_eu_80663964;
 }
@@ -767,7 +767,7 @@ extern "C" void MaruShadowSetFlag100(u8* self, u32 enable) {
 
 // MaruShadowStubTrue -- capability check stub, always returns true.
 // Retail: li r3, 1; blr  (8 bytes)
-extern "C" int MaruShadowStubTrue() { return 1; }
+int MaruShadowStubTrue() { return 1; }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 
@@ -778,8 +778,8 @@ extern "C" void sinit_8048EAA4() {}
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 namespace MSBlob {
-extern "C" void MaruShadowPickScale(CScnMaruShadowNw4r*, int);
-extern "C" void MaruShadowStubTrue();
+void MaruShadowPickScale(CScnMaruShadowNw4r*, int);
+void MaruShadowStubTrue();
 extern "C" void MaruShadowUpdate();
 extern "C" void MaruShadowSetFlag40Store();
 extern "C" void MaruShadowSetFlag100();

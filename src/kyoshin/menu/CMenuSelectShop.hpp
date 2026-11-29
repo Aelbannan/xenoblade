@@ -73,8 +73,8 @@ extern "C" void getShopWinPanePos(nw4r::math::VEC3*, CSelShopWin*, int);
 extern u32 lbl_eu_806642E8;
 
 // Menu/gate and cursor helper imports (retail C-ABI symbols; keep un-mangled).
-extern "C" int ShopBuy_HasInstance();
-extern "C" int MenuShopSellIsCreated();
+int ShopBuy_HasInstance();
+int MenuShopSellIsCreated();
 
 // Task-game gate helpers. Declared with C linkage because CTaskGame.hpp
 // defines a minimal local CLibHbm view that clashes with the full CLibHbm
@@ -84,10 +84,10 @@ extern "C" void __ct__8CProcessFv(void*);
 extern "C" void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender*, u32, u32);
 
 // State-machine handlers (retail C-ABI helpers taking the menu object).
-extern "C" void ShopSel_State0Show(CMenuSelectShop*);
-extern "C" void ShopSel_State1Cursor(CMenuSelectShop*);
-extern "C" void ShopSel_State2Input(CMenuSelectShop*);
-extern "C" void ShopSel_State3Done(CMenuSelectShop*);
+void ShopSel_State0Show(CMenuSelectShop*);
+void ShopSel_State1Cursor(CMenuSelectShop*);
+void ShopSel_State2Input(CMenuSelectShop*);
+void ShopSel_State3Done(CMenuSelectShop*);
 
 // Shop-window close animation hook + select-shop selection actions (retail
 // unmangled C-ABI symbols; defined in CSelShopWin/CUICfManager TUs).

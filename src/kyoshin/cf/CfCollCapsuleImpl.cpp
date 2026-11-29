@@ -48,7 +48,7 @@ void CollCapsule_DrawDebugShape(void* /*unused*/, cf::CfCollCapsuleImpl* capsule
 
 // Forward capsule collision data to the collision query system.
 // r3 is unused.
-extern "C" void collCapsuleQueryOffset(void* /*unused*/, cf::CfCollCapsuleImpl* capsule,
+void collCapsuleQueryOffset(void* /*unused*/, cf::CfCollCapsuleImpl* capsule,
                                void* query, float offsetRadius) {
     VecMath_SegSphereProbe(query, &capsule->mStart, &capsule->mEnd,
                   capsule->mRadius + offsetRadius);

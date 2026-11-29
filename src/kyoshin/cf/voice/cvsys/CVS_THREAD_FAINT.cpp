@@ -125,7 +125,7 @@ void CVS_THREAD_FAINT::onPlaybackComplete() {
 
 // us-802a94a8 (removeFaintVoice)
 // Remove a voice from the slots by matching its embedded CCharVoice pointer.
-extern "C" void removeFaintVoice(CVS_THREAD_FAINT* self, CCharVoice* voicePtr) {
+void removeFaintVoice(CVS_THREAD_FAINT* self, CCharVoice* voicePtr) {
     DetachThreadVoice(self, voicePtr);
 
     // Slot 1 (0x20): load handle, bias to its embedded CCharVoice if non-null,
@@ -156,7 +156,7 @@ extern "C" void removeFaintVoice(CVS_THREAD_FAINT* self, CCharVoice* voicePtr) {
 // member decl in the header still satisfies the class interface, and since
 // no virtual is defined in this TU MWCC emits no vtable here (the thread
 // vtable is the retail lbl_eu_80539B7C data). Returns 0xF0 (240).
-extern "C" int FaintVoice_GetBufSize() {
+int FaintVoice_GetBufSize() {
     return CVS_THREAD_FAINT::BUFFER_SIZE;
 }
 
@@ -193,8 +193,8 @@ extern "C" int playFaintVoice(CVoiceHandle* self) {
 // the link keeps resolving these labels as UNDEF. __RTTI__Q22cf10CVS_THREAD lives in
 // the CCharVoiceMan range and is referenced, not defined, here.
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];
 extern u32 __RTTI__Q22cf16CVS_THREAD_FAINT[2];
 

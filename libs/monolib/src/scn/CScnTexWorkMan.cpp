@@ -87,11 +87,11 @@ public:
 };
 
 // Cross-TU / self-recursive helpers with retail unmangled reloc names.
-extern "C" void TexMan_ClampBoxes(CScnTexWorkMan* self,
+void TexMan_ClampBoxes(CScnTexWorkMan* self,
                                   nw4r::g3d::ResNode* pNode,
                                   ml::CVec3* pMin, ml::CVec3* pMax);
-extern "C" nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node);
-extern "C" nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node);
+nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node);
+nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node);
 extern "C" void* TexObj_InitExt(u8* obj, u8* image, u16 w, u16 h, u32 fmt,
                                u8* p6);
 
@@ -130,7 +130,7 @@ CScnTexWorkMan::~CScnTexWorkMan() {
 
 // Resolve a ResMdl's node dictionary (offset field at 0x60) to a ResNode,
 // with the nw4r null/alignment asserts.
-extern "C" nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node) {
+nw4r::g3d::ResNode TexMan_NodeFromMdl_09A8(nw4r::g3d::ResNode* node) {
     const nw4r::g3d::ResNodeData& data = ResNodeRef(node);
     return ResNodeOfsToObj(data, data.toChildNode);
 }
@@ -197,7 +197,7 @@ static inline ml::CMat34& NodeWorldMtx(CScnTexWorkMan* self, const nw4r::g3d::Re
 
 // Walk the node tree from pNode, growing the [pMin, pMax] box by the world
 // translation of every node that has a parent (and of that parent).
-extern "C" void TexMan_ClampBoxes(CScnTexWorkMan* self, nw4r::g3d::ResNode* pNode,
+void TexMan_ClampBoxes(CScnTexWorkMan* self, nw4r::g3d::ResNode* pNode,
                                   ml::CVec3* pMin, ml::CVec3* pMax) {
     if (pNode->IsValid() && ResNodeGetParent(pNode).IsValid()) {
         nw4r::g3d::ResNode parent = ResNodeGetParent(pNode);
@@ -295,13 +295,13 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name)
 
 // Resolve a ResNode's next sibling (offset field at 0x64) with the nw4r
 // null/alignment asserts.
-extern "C" nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node) {
+nw4r::g3d::ResNode TexMan_NodeFromNode_090C(nw4r::g3d::ResNode* node) {
     const nw4r::g3d::ResNodeData& data = ResNodeRef(node);
     return ResNodeOfsToObj(data, data.toNextSibling);
 }
 
 // Count every node with a non-degenerate bounding volume in the subtree.
-extern "C" void TexMan_CountSubtreeNodes(nw4r::g3d::ResNode node, int* pCounter) {
+void TexMan_CountSubtreeNodes(nw4r::g3d::ResNode node, int* pCounter) {
     if (node.IsValid()) {
         if (0.0f != ResNodeRefChk(node).volume_min.x || 0.0f != ResNodeRefChk(node).volume_min.y ||
             0.0f != ResNodeRefChk(node).volume_min.z || 0.0f != ResNodeRefChk(node).volume_max.x ||
@@ -313,7 +313,7 @@ extern "C" void TexMan_CountSubtreeNodes(nw4r::g3d::ResNode node, int* pCounter)
     }
 }
 
-extern "C" int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode) {
+int TexMan_CountRootNodes(nw4r::g3d::ResNode* pNode) {
     int counter = 0;
     TexMan_CountSubtreeNodes(*pNode, &counter);
     return counter;

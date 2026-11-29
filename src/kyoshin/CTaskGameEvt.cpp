@@ -8,11 +8,12 @@
 
 // Event-sequence entry points defined in cf/CTaskREvent.cpp.
 extern "C" {
-void evtClearSeqStateBit9();
+
 void evtTeardownActive();
 int evtIsFullyIdle();
 int evtBeginShuffledSeq();
 }
+void evtClearSeqStateBit9();
 
 CTaskGameEvt::CTaskGameEvt(CScn* scene) : mScene(scene), mFlags(0) {}
 

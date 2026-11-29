@@ -189,7 +189,7 @@ inline void ClearSlotEffect(FxSoundSlot* slot) {
 // constructs the three FX sub-objects (out-of-line nw4r ctors), clears the
 // active/type header, then overwrites the params with the final values.
 // C-linkage so the __construct_array address relocs match retail.
-extern "C" void initFxSoundSlot(FxSoundSlot* self) {
+void initFxSoundSlot(FxSoundSlot* self) {
     // Wave 1: default params (retail store order, ascending).
     self->mReverbParam.preDelayTime = 0.02f;
     self->mReverbParam.fusedTime = 3.0f;
@@ -281,7 +281,7 @@ void* destroyFxSoundSlot(FxSoundSlot* this_, int flag) {
 //    (IsFinished() false) - the retail returns 0 in that case.
 // 3. Pushes the stored parameter block into the chosen DPL2 sub-object, then
 //    starts it with (memSize, size) and appends it to the bus effect chain.
-extern "C" bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
+bool applyFxSlotEffect(FxSoundSlot* self, u32 fxType, u32 memSize, u32 size) {
     // The retail builds a {&mReverb, &mChorus, &mDelay} address array on the
     // stack and indexes it by fxType (lwzx); kept as an explicit local array
     // to reproduce that shape.  `pFx` is the pointer handed to AppendEffect.

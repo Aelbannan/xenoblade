@@ -276,7 +276,7 @@ void CScnRootNw4r::RemoveId(u32 value) {
 // pass and 1 is returned; otherwise the camera's registered child object is
 // inserted into the group at the child-array tail, bumping the attach
 // counter. Returns whether an insertion happened.
-extern "C" s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam) {
+s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam) {
     u8 ready = self->mpScn->unk_3E8;
     if (ready == 0) {
         // Not ready yet: push back onto the queue and retry next frame.
@@ -316,7 +316,7 @@ extern "C" s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam) {
 // us-8049381c: remove a child from the camera's ScnGroup. The child must be
 // ScnGroup-derived; which of the two candidate pointers is removed depends
 // on cam->field_0x1470 being set. Returns 1 when a removal happened.
-extern "C" s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam) {
+s32 RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam) {
     s16 idx = cam->field_0x16C0;
     nw4r::g3d::ScnRoot* scnRoot = self->mScnRoot;
     if ((u32)idx >= scnRoot->Size()) {
@@ -422,7 +422,7 @@ void CScnRootNw4r::DrawFrame() {
 //  phase 1: gated on the bloom object's enable bit; latches redraw requests
 //           from every list item, re-runs the full draw when one is pending,
 //           otherwise runs the half-res bloom path, then clears all flags.
-extern "C" void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag) {
+void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag) {
     if (flag == 0) {
         self->mInBloomPass = 0;
         nw4r::g3d::G3dReset();
@@ -543,7 +543,7 @@ extern "C" void* RootNw4r_Ptr49C(CScnRootNw4r* self) { return &self->mAlloc[5]; 
 
 // us-80493ea8: allocate `size` bytes from the scene-root allocator.
 // Falls back to the MEM2 region when the current region cannot hold size*2.
-extern "C" void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
+void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
     CScnRootNw4r* root = (CScnRootNw4r*)alloc->heapParam1;
     u32 handle = alloc->heapParam2;
     u8 flag = root->mAllocTail;
@@ -560,7 +560,7 @@ extern "C" void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size) {
 }
 
 // us-80493f38: deallocate a buffer unless it is null.
-extern "C" void RootNw4r_FreeBuf(MEMAllocator* alloc, void* p) {
+void RootNw4r_FreeBuf(MEMAllocator* alloc, void* p) {
     if (p != 0) {
         mtl::MemManager::deallocate(p);
     }

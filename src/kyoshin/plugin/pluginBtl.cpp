@@ -121,7 +121,7 @@ extern "C" {
 
     // Game state / flags
 
-    u32 menuPTStateIsActive();
+
 
     // bdat helpers
 
@@ -135,6 +135,7 @@ extern "C" {
     void* __dynamic_cast(void*, long, const void*, const void*, void*);
     void* findObjectById__Fi(int);
 }
+u32 menuPTStateIsActive();
 
 // --- pluginBtl function implementations ---
 
@@ -462,6 +463,6 @@ int test(VMThread* pThread) {
 
 // --- Plugin registration ---
 
-extern "C" void pluginBtlRegist() {
+void pluginBtlRegist() {
     vmPluginRegist("btl", sBtlPluginFuncs);
 }

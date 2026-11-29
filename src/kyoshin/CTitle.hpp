@@ -107,11 +107,11 @@ extern CTitleMenuStateFn lbl_eu_8053B220[];
 extern "C" CTitleLogo* __ct__CTitleLogo(CTitleLogo* self);
 extern "C" CTitleMenu* __ct__CTitleMenu(CTitleMenu* self);
 extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-extern "C" void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v);
-extern "C" int NandTitleFile(void (*pCallback)(void*, unsigned int, unsigned char));
+void CTitle_fileEventCallback(void* a, unsigned int b, unsigned char v);
+int NandTitleFile(void (*pCallback)(void*, unsigned int, unsigned char));
 // Menu-cursor SFX cue (mangles to playUISound__FUl).
 // Cursor-position builder (retail calls it via bl, so keep it out of line).
-extern "C" void CTitleMenu_calcCursorPos(nw4r::math::VEC3* dest, CTitleMenu* menu, u8 val);
+void CTitleMenu_calcCursorPos(nw4r::math::VEC3* dest, CTitleMenu* menu, u8 val);
 
 extern u32 gmPauseFlags;
 #include "kyoshin/CTitleAHelp.hpp"  // setGXColorS10 (defined in CTitleAHelp.cpp)

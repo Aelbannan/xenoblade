@@ -58,11 +58,11 @@ extern const void* lbl_eu_805280D8[4];  // arts stat column-name pointer table (
 // CfBdat.cpp / CActorParam.cpp / CItemBoxInfo.cpp). extern "C" keeps the
 // call-site relocs at the plain retail names (same convention as the
 // CfResPcImpl.hpp / CAIAction.hpp import blocks).
-extern "C" u32 bdatResolveItem(u32 arg1, u32 arg2, u32 arg3);                     // CfBdat.cpp
+u32 bdatResolveItem(u32 arg1, u32 arg2, u32 arg3);                     // CfBdat.cpp
 
 extern "C" u32 bdatPcPartsRes(u32 param1, int param2, u32 param3, u32 param4);   // CfBdat.cpp
 
-extern "C" void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);                              // CActorParam.cpp
+void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);                              // CActorParam.cpp
 
 // Three args: actor (r3, already the lookup result at retail call sites),
 // f32 (f1) and u32 (r4). A 2-arg (f32, u32) declaration would put the u32
@@ -75,7 +75,7 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 extern "C" void* getArtsParamRC2(const void* base, int row, int slot);              // CAttackSet.cpp (arts-slot record)
 extern "C" void setArtsSlotRC(void* base, int artsId, int row, int slot);     // CAttackSet.cpp (arts-slot write)
 
-extern "C" u16 CItem_getNameIdFromFam(u16 value);                                        // CItem.cpp (arts level lookup)
+u16 CItem_getNameIdFromFam(u16 value);                                        // CItem.cpp (arts level lookup)
 
 // NOTE: CItem_initItemImplInstances(CItemData*) is declared by
 // kyoshin/cf/CItem.hpp and kyoshin/cf/CfGameManager.hpp; do not redeclare it.
@@ -91,7 +91,7 @@ extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);        
 extern "C" void IdTable_DeepCopy(void* dst, void* artsSet);                  // arts-set copy hook
 extern "C" void KizunagramStoreTotalEntry(void* artsSet, u32 row, u32 slot, u32 idx);   // slot fill
 extern "C" void KizunagramStoreChartEntry(void* artsSet, u32 row, u32 slot);            // slot clear
-extern "C" void SysWinLog_SweepSlotPressure();                                            // post-scan tick
+void SysWinLog_SweepSlotPressure();                                            // post-scan tick
 
 extern "C" void initItemNotch(void* self);                                  // CfMapItemManager.cpp (row-sync helper)
 void MapItemStoreBytes567(void* self, u8 a, u8 b, u8 c);               // CfMapItemManager.cpp (row-sync helper)
@@ -99,8 +99,8 @@ void MapItemStoreBytes567(void* self, u8 a, u8 b, u8 c);               // CfMapI
 struct CPcKizunagramBig;  // defined in src/kyoshin/CPcKizunagram.hpp (only used through a pointer here)
 struct CEventDataTable;   // defined in src/kyoshin/cf/CTaskREvent.hpp (global scope; only used through a pointer here)
 
-extern "C" int CtrlObjectParam_InitItemSlotArea(u8* self);
-extern "C" CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self);      // CPcKizunagram.cpp (affinity-slot clear)
+int CtrlObjectParam_InitItemSlotArea(u8* self);
+CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self);      // CPcKizunagram.cpp (affinity-slot clear)
 extern "C" void evtInitDataTable(CEventDataTable* self);                    // CTaskREvent.cpp (event data table fill)
 
 namespace cf {

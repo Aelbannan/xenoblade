@@ -12,5 +12,5 @@ public:
 } // namespace cf
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 PTNotice_IsActive_3C10();
-extern "C" u32 menuPTStateIsActive();
+u32 PTNotice_IsActive_3C10();
+u32 menuPTStateIsActive();

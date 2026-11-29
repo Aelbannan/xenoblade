@@ -56,8 +56,8 @@ extern "C" u32 lbl_eu_805701E0[0x4];
 // Stripped retail placeholder symbols need C linkage to emit matching
 // reloc names; noinline keeps MWCC from folding them into syncMdlLookSlots.
 extern "C" void scnImN4AddFrameId(u8* model);
-extern "C" void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b);
-extern "C" void aimMdlLook(CMdlLook* look, u8* unk, u32 a, u32 b);
+void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b);
+void aimMdlLook(CMdlLook* look, u8* unk, u32 a, u32 b);
 
 // Model-look controller ctor: vtable + zeroed vectors, cleared slots.
 CMdlLook::CMdlLook() {
@@ -100,7 +100,7 @@ void syncMdlLookSlots(CMdlLook* look, u8* unk, u32 idx1, u32 idx2) {
 // reloc names; noinline keeps MWCC from folding them into syncMdlLookSlots.
 extern "C" void scnImN4AddFrameId(u8* model);
 
-extern "C" void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b) {
+void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b) {
     scnImN4AddFrameId(unk);
 }
 
@@ -108,7 +108,7 @@ extern "C" void markMdlLookFrame(CMdlLook* look, u8* unk, u32 a, u32 b) {
 // local-space aim vector, blends per-axis angles toward it while accumulating
 // quaternion deltas, converts back to euler angles, then writes
 // (rotation * base) into the output matrix.
-extern "C" void aimMdlLook(CMdlLook* look, u8* unkBytes,
+void aimMdlLook(CMdlLook* look, u8* unkBytes,
                                                   u32 arg2, u32 arg3) {
     MdlLookWork* unk = reinterpret_cast<MdlLookWork*>(unkBytes);
     Mtx* outMtx = *reinterpret_cast<Mtx**>(arg3);

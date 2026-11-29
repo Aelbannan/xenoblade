@@ -14,7 +14,7 @@ namespace cf { class CCtrlMovePC; }
 // Declared fully in CtrlMovePC.hpp (not includable here - conflicting views);
 // retail C-ABI names for the CCtrlMovePC tick helpers used by CtrlPc_UpdatePadState.
 extern "C" void movePcTopTickDispatch(cf::CCtrlMovePC* self);
-extern "C" void func_8019A9C4(cf::CCtrlMovePC* self);
+void func_8019A9C4(cf::CCtrlMovePC* self);
 
 // ---------------------------------------------------------------------------
 // Small layout views shared by the pad-handler functions (defined before the
@@ -390,7 +390,7 @@ struct CfListBig : CfEnumList {
 // C-linkage so call relocs keep the retail unmangled names (and MWCC does
 // not inline the in-TU bodies).
 extern "C" void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2);
-extern "C" int CtrlPc_IsPadIdle(cf::CtrlPc* self);
+int CtrlPc_IsPadIdle(cf::CtrlPc* self);
 extern "C" void CtrlPc_DispatchPadAction(cf::CtrlPc* self, s8 arg);
 
 namespace cf { class CAttackParam; }

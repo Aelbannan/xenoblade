@@ -18,7 +18,7 @@ namespace cf {
     };
 }
 
-extern "C" void chainBindEffectLink(cf::CChainEffect*, int a, int b, int c, int d, int e);
+void chainBindEffectLink(cf::CChainEffect*, int a, int b, int c, int d, int e);
 
 // Real C++ linkage helpers defined in CChainEffect.cpp (retail symbols carry
 // these manglings). Callers include this owning header instead of keeping
@@ -66,11 +66,14 @@ extern "C" {
 
 void setChildB59__(void* obj, s8 val);
 // Canonical signature from the definition in code_800B06A4.cpp.
-void removeManagedObject(class UnkClass_805764CC* self, void* target);
+
 // Definition (code_800B06A4.cpp) returns the raw manager pointer with C linkage.
+
+
+}
+void removeManagedObject(class UnkClass_805764CC* self, void* target);
 void* getReslistBE8(void);
 void* CollObjHasFlag64Bit5(void* param);
-}
 // Plain global C++ callee (retail symbol getInstance__Fv); canonical
 // declaration lives in the owning code_800B06A4.hpp.
 UnkClass_805764CC* getInstance(void);

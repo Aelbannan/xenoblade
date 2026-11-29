@@ -40,12 +40,12 @@ extern u32 lbl_eu_80573D18[];
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
-extern "C" void* getReslistB68();
-extern "C" void* getReslistBC8();
+void* getReslistB68();
+void* getReslistBC8();
 // Scene pose block comes from the typed view in the header
 // (ScnXformBlock, returned by Scn_FindCamItem).
 // Naturally-mangled retail helpers (MWCC emits these exact symbols).
-extern "C" void SymMark_Place(
+void SymMark_Place(
     CMenuSymbolMark* self, SymbolMarkEntry* entry,
     nw4r::math::VEC3* worldIn, EntryInputPos* posSrc, u32 flag);
 // Panic/format string blobs.
@@ -61,7 +61,7 @@ extern u8 lbl_eu_80526354[];
 // for an entry whose kind byte is a real unlockable kind and whose table
 // lookup returns 1. regionBase is the render-item state block passed by the
 // SymMark_AddTouchMark tail (unused here).
-extern "C" int SymMark_IsNew(u32 regionBase) {
+int SymMark_IsNew(u32 regionBase) {
     (void)regionBase;
     // Both table bases are hoisted into nonvolatile address registers by MWCC.
     // Both table bases are hoisted into nonvolatile address registers by MWCC.
@@ -553,7 +553,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 
 // and scale the pane from the measured edge distance (flag2 set) or run the
 // bounded vertical slide (flag2 clear). When posSrc is null the world position
 // comes straight from worldIn (with a fixed y lift chosen by flag).
-extern "C" void SymMark_Place(
+void SymMark_Place(
     CMenuSymbolMark* self, SymbolMarkEntry* entry,
     nw4r::math::VEC3* worldIn, EntryInputPos* posSrc, u32 flag) {
 // Re-derive the root pane at every use: the pane stores can alias the layout

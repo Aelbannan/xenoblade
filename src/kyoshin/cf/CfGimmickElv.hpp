@@ -25,7 +25,7 @@ void CfGimmick_ClearManagerBinding(void* self);
 int CfGimmick_CheckStateFlag2CC8(u16 id);
 extern "C" int CfGimmick_CheckTriggerGated(u8 flag, void* a, void* b, void* c, u32 d);
 // Retail evidence: called with no visible argument setup (r3 left as-is)
-void CfGimmick_SetGlobalFlagC0002(void);
+
 extern "C" void* CfGimmick_SpawnNamedObject(void* self, int a, void* b);
 void CfGimmick_UnregisterSpawnedObject(void* ptr);
 void CfGimmick_PostGimmickName(u16 id);
@@ -40,8 +40,10 @@ u16 ScnData_FwdB80CC(void* ptr, u8 id);
 UnkClass_800817BC* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
 void CfSoundMan_WriteSlotParam(u16 id, void* pos);
 void __ptmf_scall(void* obj, void* ptmf);
-void GimmickElv_InitSubObjects(CfGimmickElvData* self);
+
 }
+void GimmickElv_InitSubObjects(CfGimmickElvData* self);
+void CfGimmick_SetGlobalFlagC0002(void);
 
 // CfGimmickElv field layout (derived from retail ASM analysis)
 // Total size: ~0x1D8 bytes

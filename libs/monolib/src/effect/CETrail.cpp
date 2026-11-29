@@ -82,9 +82,9 @@ void lytBindSetupForPane(void* link, void* arg, u32 type, void* data, void* unk)
 void lytBindRefreshPlayer(void* link);
 int lytBindCanResolveTarget(void* link);
 void lytBindRefreshTrans(void* link, u32 index);
-void DbgZeroTriple(void* obj);
+
 void* EffFxAllocCubicTable(void* self, s16 count);
-void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 a, u32 b, const void* c, const void* d);
+
 void* scnVlAllocSlot(void* res);
 void scnVlFreeSlot(void* res);
 void LightCtlSetAttnMode(void* light, u32 mode);
@@ -95,6 +95,8 @@ void LightCtlInitDistAttn(void* light, s32 mode, f32 a, f32 b);
 // MWCC's IPA register info intact so r4/r5 constants survive across the calls.
 void* getScnRootSlot10(void* scene);
 }
+void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 a, u32 b, const void* c, const void* d);
+void DbgZeroTriple(void* obj);
 
 void LightCtlSetEnable(CLight* light, int mode);
 void EffFxEmptyStub();
@@ -404,7 +406,7 @@ extern "C" void* __dt__804D6C60(CETrail* t, u32 count, s16 segCount, void* linkA
 // ---------------------------------------------------------------------------
 // POINT node ctor: build a zero position via the copy ctor (per-component
 // float stores), assign it to m_posB, then repeat for m_posA, then the age.
-extern "C" void TrailNode_Init(CETrailNode* node) {
+void TrailNode_Init(CETrailNode* node) {
     ml::CVec3 posA, posB;
     posB.set(ml::CVec3::zero);
     posA.set(ml::CVec3::zero);
@@ -529,7 +531,7 @@ extern "C" CETrail* __dt__7CETrailFv(CETrail* t, int deleting) {
 // ---------------------------------------------------------------------------
 // Trail_ReleaseLinks: release both link attachments
 // ---------------------------------------------------------------------------
-extern "C" void Trail_ReleaseLinks(CETrail* t) {
+void Trail_ReleaseLinks(CETrail* t) {
     lytBindRefreshPlayer(&t->m_link0);
     lytBindRefreshPlayer(&t->m_link1);
 }
@@ -537,7 +539,7 @@ extern "C" void Trail_ReleaseLinks(CETrail* t) {
 // ---------------------------------------------------------------------------
 // Trail_DrawStrip: draw the trail strip
 // ---------------------------------------------------------------------------
-extern "C" void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
+void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color) {
 
     // Gate: valid vertex buffer, at least two counted nodes (the rotated
     // while counts the head sentinel once), and non-zero alpha.
@@ -785,7 +787,7 @@ static void trailPushBack(CETrailNode* head, CETrail* t, const CETrailPoint& ite
     head->m_prev = temp;
 }
 
-extern "C" void Trail_AppendPoint(CETrail* t, const ml::CVec3* posA, const ml::CVec3* posB,
+void Trail_AppendPoint(CETrail* t, const ml::CVec3* posA, const ml::CVec3* posB,
                               const ml::CVec4* color, const ml::CVec4* scale) {
     // Distance between posA and the list's first point (front(), like retail)
     f32 dist;
@@ -975,7 +977,7 @@ void Trail_SnapFog(CScnRootEnv* scene) {
 // ---------------------------------------------------------------------------
 // Trail_RestoreFog: per-frame fog restore
 // ---------------------------------------------------------------------------
-extern "C" void Trail_RestoreFog(void) {
+void Trail_RestoreFog(void) {
     s32 saved = lbl_eu_80663B38;
     s32 cur = sActiveSceneRoot->m_fogEnv->m_index;
 

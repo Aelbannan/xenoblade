@@ -117,7 +117,7 @@ _EXTC_INLINE_RE = re.compile(r'\bextern\s+"C"(?!\s*\{)')
 _ASM_KW_RE = re.compile(r"\b(?:asm|__asm|__asm__)\b")
 _INCLUDE_RE = re.compile(r'^[ \t]*#[ \t]*include[ \t]*[<"]([^>"]+)[>"]', re.M)
 _IDENT_RE = re.compile(r"[A-Za-z_]\w*")
-_SINIT_RE = re.compile(r"^sinit_[0-9A-Fa-f]{8}$")
+_SINIT_RE = re.compile(r"^_*sinit_(eu_|jp_|us_)?[0-9A-Fa-f]{8}$")
 _SPECIAL_MANGLE_PREFIXES = (
     "__ct__", "__dt__", "__vt__", "__RTTI__", "__op", "__sinit_", "__arraydtor",
 )
@@ -760,12 +760,12 @@ def find_decls_in_file(
                     break
             if semi_ln is None:
                 continue
-            if is_inline_extc:
+            if blk is not None:
+                style = "block"
+            elif is_inline_extc:
                 style = "inline"
             elif is_standalone_prev:
                 style = "standalone"
-            elif blk is not None:
-                style = "block"
             else:
                 style = "plain_cpp"
             # Multi-statement line check: more than one `;` on line i..semi_ln
@@ -1014,6 +1014,11 @@ def patch_remove_extern_c_from_file(
 
         if not has_other_code:
             # Whole block is converted! Unwrap cleanly (line-neutral).
+            for s_idx, _e_idx, _kind in items:
+                if _EXTC_INLINE_RE.search(clean_lines[s_idx]):
+                    new_lines[s_idx] = re.sub(r'\bextern\s+"C"\s+', "", new_lines[s_idx], count=1)
+                elif s_idx > 0 and clean_lines[s_idx - 1].strip() == 'extern "C"':
+                    new_lines[s_idx - 1] = ""
             if blk.is_ifdef_cplusplus_guard:
                 # Remove #ifdef __cplusplus / extern "C" { / #endif around open & close
                 if blk.open_line > 0 and re.search(r"#\s*if(?:def)?\s+__cplusplus\b", new_lines[blk.open_line - 1]):
@@ -1040,8 +1045,11 @@ def patch_remove_extern_c_from_file(
             # Sort spans top-to-bottom for output order, blank inside block.
             for s_idx, e_idx, _kind in sorted(items, key=lambda x: x[0]):
                 for k in range(s_idx, e_idx + 1):
-                    moved_lines.append(new_lines[k].lstrip())
+                    moved = re.sub(r'\bextern\s+"C"\s+', "", new_lines[k].lstrip(), count=1)
+                    moved_lines.append(moved)
                     new_lines[k] = ""
+                if s_idx > 0 and clean_lines[s_idx - 1].strip() == 'extern "C"':
+                    new_lines[s_idx - 1] = ""
                 edits += 1
             insert_at = blk.close_line + 1
             if blk.is_ifdef_cplusplus_guard and insert_at < len(new_lines) and re.search(r"#\s*endif\b", new_lines[insert_at]):
@@ -1393,6 +1401,127 @@ def build_plan(
 # Apply engine (per-unit, compiler-mangled, .text byte-identity & ✓ gated)
 # ---------------------------------------------------------------------------
 
+def find_header_includer_units(
+    root: Path,
+    edited_headers: set[Path],
+    all_units: Sequence[Any],
+    *,
+    exclude_source: Path | None = None,
+) -> list[Any]:
+    """Return every objdiff unit whose source (directly or transitively) includes any edited header."""
+    if not edited_headers:
+        return []
+
+    resolved_targets = {p.resolve() for p in edited_headers}
+    hdr_by_tail: dict[str, list[Path]] = collections.defaultdict(list)
+    reverse_inc: dict[Path, set[Path]] = collections.defaultdict(set)
+    src_to_unit: dict[Path, Any] = {}
+    for u in all_units:
+        if u.source_path is not None:
+            src_to_unit[u.source_path.resolve()] = u
+
+    # Index all headers and record direct #include edges across scan roots + unit sources
+    include_sources: list[tuple[Path, str]] = []
+    seen_files: set[Path] = set()
+
+    def _register_file(p: Path) -> None:
+        rp = p.resolve()
+        if rp in seen_files or not rp.is_file() or ".ctx." in rp.name:
+            return
+        seen_files.add(rp)
+        suf = rp.suffix.lower()
+        if suf in HEADER_SUFFIXES:
+            try:
+                rel = rp.relative_to(root.resolve())
+            except ValueError:
+                rel = rp
+            parts = rel.parts
+            for k in range(len(parts)):
+                hdr_by_tail["/".join(parts[k:])].append(rp)
+        if suf in HEADER_SUFFIXES or suf in SOURCE_CPP_SUFFIXES:
+            try:
+                include_sources.append((rp, rp.read_text(encoding="utf-8", errors="replace")))
+            except OSError:
+                pass
+
+    for scan_root in ALL_SCAN_ROOTS:
+        base = root / scan_root
+        if base.is_dir():
+            for p in base.rglob("*"):
+                _register_file(p)
+    for sp in src_to_unit:
+        _register_file(sp)
+    for hp in resolved_targets:
+        _register_file(hp)
+
+    for includer, raw in include_sources:
+        for inc in _INCLUDE_RE.findall(raw):
+            norm = inc.replace("\\", "/")
+            for target_hdr in hdr_by_tail.get(norm, ()):
+                reverse_inc[target_hdr].add(includer)
+
+    # Reverse BFS from edited headers to every transitive includer
+    visited: set[Path] = set(resolved_targets)
+    queue: collections.deque[Path] = collections.deque(resolved_targets)
+    includer_units: dict[str, Any] = {}
+    excl_resolved = exclude_source.resolve() if exclude_source is not None else None
+    while queue:
+        cur = queue.popleft()
+        for parent in reverse_inc.get(cur, ()):
+            if parent in visited:
+                continue
+            visited.add(parent)
+            queue.append(parent)
+            if excl_resolved is not None and parent == excl_resolved:
+                continue
+            u = src_to_unit.get(parent)
+            if u is not None and u.base_path is not None:
+                includer_units[u.name] = u
+
+    return [includer_units[k] for k in sorted(includer_units)]
+
+
+def load_report_baseline(report_path: Path) -> dict[str, set[str]]:
+    """Load ``{unit_name: {100%-matched symbol names}}`` from a checkpoints/report_last.json."""
+    if not report_path.is_file():
+        return {}
+    data = json.loads(report_path.read_text(encoding="utf-8"))
+    out: dict[str, set[str]] = {}
+    for u in data.get("units", []):
+        matched = {
+            f["name"]
+            for f in u.get("functions", [])
+            if f.get("fuzzy_match_percent") == 100.0
+        }
+        if matched:
+            out[u["name"]] = matched
+    return out
+
+
+def check_report_parity(
+    unit_name: str,
+    hexdiff_json: Mapping[str, Any],
+    baseline_report: Mapping[str, set[str]],
+    renames: Mapping[str, str] | None = None,
+) -> list[str]:
+    """Return baseline-100% symbols of *unit_name* that lost 100% match in *hexdiff_json*."""
+    base_syms = baseline_report.get(unit_name)
+    if not base_syms:
+        return []
+    rmap = renames or {}
+    cur_map = {f.get("symbol"): f for f in hexdiff_json.get("functions", [])}
+    lost: list[str] = []
+    for sym in sorted({rmap.get(s, s) for s in base_syms}):
+        f = cur_map.get(sym)
+        if f is None:
+            lost.append(f"{sym}(MISSING)")
+        elif f.get("objdiff_percent") is not None and f.get("objdiff_percent") != 100.0:
+            lost.append(f"{sym}({f.get('mark', '?')} {f.get('objdiff_percent')}%)")
+        elif f.get("objdiff_percent") is None and f.get("mark") != "✓":
+            lost.append(f"{sym}({f.get('mark', '?')})")
+    return lost
+
+
 def apply_unit(
     unit: str,
     candidates: Sequence[Mapping[str, Any]],
@@ -1402,6 +1531,7 @@ def apply_unit(
     run_hexdiff: Callable[..., tuple[int, dict[str, Any] | None, str]] = FU._run_hexdiff_json,
     list_elf_funcs: Callable[[Path], Sequence[Any]] = list_code_functions,
     apply_renames: Callable[[Path, list[tuple[str, str]]], dict[Path, bytes]] = FU._apply_symbol_renames,
+    baseline_report: Mapping[str, set[str]] | None = None,
 ) -> dict[str, Any]:
     """Apply convertible ``extern "C" -> C++`` edits for one defining unit.
 
@@ -1471,22 +1601,38 @@ def apply_unit(
                 block_close_line=ds.get("block_close_line"),
             ))
 
-    # Map touched caller .cpp files to their objdiff units and snapshot them
+    # Map touched caller .cpp files AND transitive header-includer TUs to their objdiff units
+    all_units: list[Any] = []
     src_to_unit_obj: dict[Path, Any] = {}
     try:
-        for u in project.load_objdiff_units():
+        all_units = list(project.load_objdiff_units())
+        for u in all_units:
             if u.source_path is not None:
                 src_to_unit_obj[u.source_path.resolve()] = u
     except Exception:
         pass
 
-    caller_units: list[Any] = []
-    caller_baselines: dict[str, tuple[bytes, dict[str, Any]]] = {}
+    candidate_caller_units: dict[str, Any] = {}
+    edited_headers: set[Path] = set()
     for fp in sorted(files_to_edit):
         if fp.resolve() == src_path.resolve():
             continue
+        if fp.suffix.lower() in HEADER_SUFFIXES:
+            edited_headers.add(fp)
         cu = src_to_unit_obj.get(fp.resolve())
-        if cu is not None and cu.base_path is not None:
+        if cu is not None and cu.base_path is not None and cu.name != unit:
+            candidate_caller_units[cu.name] = cu
+
+    if edited_headers and all_units:
+        for iu in find_header_includer_units(root, edited_headers, all_units, exclude_source=src_path):
+            if iu.name != unit:
+                candidate_caller_units[iu.name] = iu
+
+    caller_units: list[Any] = []
+    caller_baselines: dict[str, tuple[bytes, dict[str, Any]]] = {}
+    for cu_name in sorted(candidate_caller_units):
+        cu = candidate_caller_units[cu_name]
+        if cu.base_path is not None:
             if not cu.base_path.is_file():
                 run_hexdiff(cu.name, root=root, build=True)
             if cu.base_path.is_file():
@@ -1571,8 +1717,12 @@ def apply_unit(
     lost_checks = sorted(expected_checks - after_stats["check_syms"])
     if lost_checks:
         return _rollback(f"lost ✓ on {unit}: {lost_checks}")
+    if baseline_report:
+        rep_lost = check_report_parity(unit, after_hd, baseline_report, renames)
+        if rep_lost:
+            return _rollback(f"report baseline regression on {unit}: {rep_lost[:5]}")
 
-    # Rebuild & verify every modified caller TU (.text identity + zero lost ✓)
+    # Rebuild & verify every modified caller TU and transitive header includer (.text + zero lost ✓)
     for cu in caller_units:
         crc, chd, cerr = run_hexdiff(cu.name, root=root, build=True)
         if crc == 2 or chd is None:
@@ -1586,6 +1736,10 @@ def apply_unit(
         clost = sorted(cstats_before["check_syms"] - cstats_after["check_syms"])
         if clost:
             return _rollback(f"caller lost ✓ on {cu.name}: {clost}")
+        if baseline_report:
+            crep_lost = check_report_parity(cu.name, chd, baseline_report, renames)
+            if crep_lost:
+                return _rollback(f"caller report baseline regression on {cu.name}: {crep_lost[:5]}")
 
     return {
         "unit": unit,
@@ -1671,10 +1825,14 @@ def main(argv: Sequence[str] | None = None) -> int:
             units_filter=units_filter,
         )
 
+    baseline_path = ROOT / "build" / args.region / "checkpoints" / "report_last.json"
+    baseline_report = load_report_baseline(baseline_path) if baseline_path.is_file() else None
     results = []
     for unit in sorted(units_filter):
         rows = plan["units"].get(unit, [])
-        res = apply_unit(unit, rows, project=project, region=args.region)
+        res = apply_unit(
+            unit, rows, project=project, region=args.region, baseline_report=baseline_report
+        )
         results.append(res)
         print(json.dumps(res))
     return 0 if all(r.get("status") in ("applied", "no_convertible_rows", "skipped") for r in results) else 1

@@ -18,8 +18,8 @@ static const u32 sCoopVariant[12] = {0, 2, 3, 2, 2, 2, 3, 2, 4};
 
 extern "C" {
     // Task helpers
-    extern int EvtSeqGetStateBit14();
-    extern int EvtSeqGetStateBit12();
+
+
     extern u32 evtLookupCmdWord(void* parent, u32 type, int slot);
 
     // CfGameManager
@@ -49,6 +49,8 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     // monolib header does not declare yet.
     extern int getFileSize__11CDeviceFileFPCc(const char* pPath, int flag);
 }
+extern int EvtSeqGetStateBit14();
+extern int EvtSeqGetStateBit12();
 
 // Event data block at CREvtModel::mPtr1C as read by this TU.
 struct CREvtModelPcEvtData {

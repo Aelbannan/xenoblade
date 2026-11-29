@@ -205,20 +205,20 @@ struct CPcKizunaVec3 {
 // ---------------------------------------------------------------------------
 
 // Intra-TU callees defined in CPcKizunagram.cpp (free unmangled functions).
-extern "C" void KizunagramRefreshRows(CPcKizunagram* self);
-extern "C" void KizunagramStepRow(CPcKizunagram* self, u32 arg);
+void KizunagramRefreshRows(CPcKizunagram* self);
+void KizunagramStepRow(CPcKizunagram* self, u32 arg);
 extern "C" void KizunagramPlaceCursor(CPcKizunagram* self);
-extern "C" void KizunagramFinishOpening(CPcKizunagram* self);
-extern "C" void KizunagramTickPulse(CPcKizunagram* self);
-extern "C" void KizunagramFinishClosing(CPcKizunagram* self);
-extern "C" void KizunagramPulseRise(CPcKizunagram* self);
-extern "C" void KizunagramPulseFall(CPcKizunagram* self);
-extern "C" void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value);
-extern "C" void KizunagramRebuildSlotList(CPcKizunagramBig* self);
+void KizunagramFinishOpening(CPcKizunagram* self);
+void KizunagramTickPulse(CPcKizunagram* self);
+void KizunagramFinishClosing(CPcKizunagram* self);
+void KizunagramPulseRise(CPcKizunagram* self);
+void KizunagramPulseFall(CPcKizunagram* self);
+void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value);
+void KizunagramRebuildSlotList(CPcKizunagramBig* self);
 // (memberized: KizunagramClearChartEntry -> CPcKizunaChart::KizunagramClearChartEntry; declaration moved into class CPcKizunaChart)
-extern "C" int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val);
-extern "C" int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
-extern "C" int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
+int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val);
+int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
+int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 
 // Sound / effect helper (C-linkage retail symbol playUISound__FUl).
@@ -249,7 +249,7 @@ extern "C" const u32 lbl_eu_806688A4;
 // Literal mangled identifier links to the same symbol as setLayoutTextBoxNumber.
 
 // Cursor destroy helper (external retail symbol, not in this TU).
-extern "C" void KizunaCurDestroyLayout(CPcKizunaCur* cur);
+void KizunaCurDestroyLayout(CPcKizunaCur* cur);
 
 // Fixed 8-entry cursor-row ordering (signed bytes) kept in .sdata2 as two
 // separate u32 words (retail loads lbl_eu_80668888 and lbl_eu_8066888C via

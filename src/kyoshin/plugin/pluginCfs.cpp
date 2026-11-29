@@ -42,10 +42,10 @@ extern "C" {
 
     void CTaskGame_setLoadScreen(int, int);
     void CTaskGame_callCGameInit();
-    void CtrlObjectParam_RefreshAllEquipImpls();
+
     void CtrlObjectParam_WriteEquipSlotValue(void*, unsigned long, void*);
-    void CItemBlock_clearSlotCnt();
-    void UIBattleReleaseAll();
+
+
     int CItemBlock_addSlotCount(int);
     void CItemBlock_setCount(int);
     void CItem_AddBlockCountClamped(int);
@@ -54,7 +54,7 @@ extern "C" {
     // re-declarations with different types trip MWCC 10197.
     // (Header decl moved to kyoshin/cf/CtrlMovePC.hpp by a concurrent
     // rename; spell the canonical (void*, int) form locally.)
-    void movePcCondFullReset(void*, int);
+
     void CItem_clearCharSubSlot(int, int, void*);
     void CItemData_initFromFamily(void*, int, int);
     void CItem_reCount(void*);
@@ -67,7 +67,7 @@ extern "C" {
     // CItemImpl*(CItemData*) signature from CfGameManager.hpp; item pointers
     // are cast at the call sites.
     void walkListByItemId(int, int);
-    int scanBattleReady();
+
 
     // CtrlRemote_SetSharedBit: declared (u32,u32) by CfGameManager.hpp:767 - local
     // (int,int) form conflicts (10197). The header decl was removed by a
@@ -78,7 +78,7 @@ extern "C" {
     int CtrlObjectParam_HasSlotValue(int*, int);
     int* CtrlObjectParam_ResolveEquipItem(int*, int);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    void* getInstance__Fv();
-    void resetTboxThenMask(void*);
+
     void queueBdatTextB__Q22cf13CfGameManagerFv(float, int, int);
     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
     void setResourceFlag__Q22cf13CfGameManagerFv(int, int);
@@ -118,6 +118,12 @@ extern "C" {
     void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, int);
     void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, int);
 }
+int scanBattleReady();
+void resetTboxThenMask(void*);
+void CtrlObjectParam_RefreshAllEquipImpls();
+void CItemBlock_clearSlotCnt();
+void movePcCondFullReset(void*, int);
+void UIBattleReleaseAll();
 
 
 // Batch 1: Plugin functions (pluginCfs.cpp)
@@ -129,7 +135,7 @@ extern "C" {
 // fetched-but-discarded int and a final optional int. Retail passes the
 // final call's first int argument from a register its own code never writes
 // (stale r16), so optC below is deliberately left uninitialized.
-extern "C" int setMapJumpArea(VMThread* pThread) {
+int setMapJumpArea(VMThread* pThread) {
     // Scalar declarations up front: MWCC reserves callee-saved registers for
     // the whole block at entry in declaration order, and retail's pool runs
     // out exactly at aX (the 10th corner value).
@@ -285,7 +291,7 @@ void func_80047814__Q22cf13CfObjectPointFPCQ22ml5CVec3(void* self, void* src) {
 // frames), a name string and two trailing optional ints. Retail reuses the
 // first corner-x register for the final optional int (both fold into r16),
 // so the overwrite below is intentional.
-extern "C" int setMapJumpAreaBox(VMThread* pThread) {
+int setMapJumpAreaBox(VMThread* pThread) {
     // Three constant-indexed int triples: MWCC promotes fully-enregistered
     // small arrays as blocks, matching retail's contiguous callee-saved
     // groups r16-r18 (low), r19-r21 (high), r29-r31 (mid).
@@ -401,7 +407,7 @@ extern "C" int setMapJumpAreaBox(VMThread* pThread) {
 // Declaration order drives MWCC's callee-saved coloring (descending from
 // r31): retail wants hTop=r31 .. fx=r27, fade=r26, flag=r25, idx=r24,
 // id0=r23, id1=r22, g0..g3=r21..r18, name=r17, optC=r16 and mid=r14.
-extern "C" int setWarpArea(VMThread* pThread) {
+int setWarpArea(VMThread* pThread) {
     int hTop;
     int fw;
     int fz;
@@ -587,7 +593,7 @@ int setMapPreloadArea(VMThread* pThread) {
 }
 
 // --- mapJump (us-80048a5c) ---
-extern "C" int mapJump(VMThread* pThread) {
+int mapJump(VMThread* pThread) {
     int areaId = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     int subId = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     int fx = vmArgFixedGet(4, vmArgPtrGet(pThread, 3));
@@ -635,7 +641,7 @@ extern "C" int mapJump(VMThread* pThread) {
 }
 
 // --- setMapPreloadArea2 (us-80048c84) ---
-extern "C" int setMapPreloadArea2(VMThread* pThread) {
+int setMapPreloadArea2(VMThread* pThread) {
     return 0;
 }
 
@@ -643,7 +649,7 @@ extern "C" int setMapPreloadArea2(VMThread* pThread) {
 // Builds an event trigger area from a fixed-point base point plus top/bottom
 // y extents, hands it to the manager, tags it with two strings, then fires
 // the preload notifier (vtable slot 0x158) gated by an optional flag.
-extern "C" int setEventArea(VMThread* pThread) {
+int setEventArea(VMThread* pThread) {
     // Declaration order drives MWCC's callee-saved coloring; retail wants
     // flag=r31, the five fixed-point values as a block r26-30, tag=r25,
     // name=r24 - consistent with the originals being an args array.
@@ -732,7 +738,7 @@ struct TownTag {
 
 extern char lbl_eu_804FB040[];  // pooled ".xxx" extension literal
 
-extern "C" int setTownArea(VMThread* pThread) {
+int setTownArea(VMThread* pThread) {
     // Declaration order drives MWCC's callee-saved coloring: flag=r31,
     // the five fixed-point values as a block r26-r30, name=r24 (see
     // setEventArea); the rolling optional index lands in r25 and the
@@ -870,7 +876,7 @@ int changeWalker(VMThread* pThread) {
 }
 
 // --- eventStart (us-80049624) ---
-extern "C" int eventStart(VMThread* pThread) {
+int eventStart(VMThread* pThread) {
     int eventId;
     int idx;
     if (vmArgOmitChk(pThread, 1)) {
@@ -1064,7 +1070,7 @@ int addParty(VMThread* pThread) {
 // Reads a leader id plus six optional party ids and a warp flag, fills an
 // 18-byte u16 party record, snapshots each player's position/scale, applies
 // the party, then restores positions/scales through the player vtable.
-extern "C" int makeParty(VMThread* pThread) {
+int makeParty(VMThread* pThread) {
         VMArg* arg = vmArgPtrGet(pThread, 1);
     int id0 = vmArgIntGet(2, arg);
     int id1, id2, id3, id4, id5, id6;
@@ -1292,7 +1298,7 @@ int totalItem(VMThread* pThread) {
 // The five optionals stay in scalars until after the CtrlRemote_TouchBitByArg gate;
 // only then are they spilled into the stack array (retail stores the block
 // at sp+0x10 right before CtrlObjectParam_GetCharEntry).
-extern "C" int equipItem(VMThread* vmThread) {
+int equipItem(VMThread* vmThread) {
     // Same rolling-optional idiom as the matched makeGuestParty above:
     // index starts at the first omitted arg; each fetch is
     // vmArgPtrGet(thread, idx++) / vmArgIntGet(idx, arg). The fifth value
@@ -1408,7 +1414,7 @@ extern "C" int equipItem(VMThread* vmThread) {
 }
 
 // --- equipWeapon (us-8004a608) ---
-extern "C" int equipWeapon(VMThread* pThread) {
+int equipWeapon(VMThread* pThread) {
     int charId;
     int weaponId;
     int* charData;
@@ -1671,7 +1677,7 @@ int setScheduleType(VMThread* vmThread) {
 }
 
 // --- setWeather (us-8004ad78) ---
-extern "C" int setWeather(VMThread* vmThread) {
+int setWeather(VMThread* vmThread) {
     int weatherId;
 
     {

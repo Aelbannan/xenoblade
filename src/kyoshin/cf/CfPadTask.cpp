@@ -12,10 +12,10 @@
 
 extern "C" {
     extern u32 gmPauseFlags;
-    const wchar_t* getErrMesText04();
-    const wchar_t* getErrMesText05();
-    const wchar_t* getErrMesText06();
-    const wchar_t* getErrMesText07();
+
+
+
+
     // Retail symbols.txt recovers this as Fv (wrong mangling); call by that name for reloc match.
     void setPad__Q22cf13CfGameManagerFv(int padIdx, CPad* pPad, u32 systemType);
     // CTaskGame static gate (flat retail name; defined in CTaskGame.cpp). Declared
@@ -24,6 +24,10 @@ extern "C" {
     // CfPadTask.hpp -> monolib/lib.hpp.
     s32 isMoveFuncActive__9CTaskGameFv();
 }
+const wchar_t* getErrMesText04();
+const wchar_t* getErrMesText05();
+const wchar_t* getErrMesText06();
+const wchar_t* getErrMesText07();
 
 // The retail CfPadTask.o split object carries NO data sections -- the class
 // statics live in the retail data object (split1.s .sbss / .bss) and are

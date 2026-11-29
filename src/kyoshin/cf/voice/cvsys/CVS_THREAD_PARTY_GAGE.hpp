@@ -52,10 +52,10 @@ extern "C" {
     void          DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int           TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     int           RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8*           CCharVoiceMan_AllocVoiceArena(int size);
     CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
-    int           HpVoice_ValidIter(int iter);
+
     void          __ct__cf_CVS_THREAD(CVS_THREAD* object);
     // Runtime rethrow (NMWException.h): declared noreturn so MWCC elides the
     // __end__catch epilogue of a catch-all handler that ends with `bl __throw`
@@ -63,6 +63,8 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, void* location,
                                       void* dtor);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+int           HpVoice_ValidIter(int iter);
 
 // This subclass's vtable.
 extern u32 lbl_eu_80539C6C[7];

@@ -182,11 +182,11 @@ struct Sc46C0Other {
 // carries its C++ argument type. Callers include this header for the real
 // signatures instead of repeating TU-local externs.
 float ScMain_GetRoundedMetric(ScMain* self);
-extern "C" f32 ScMain_GetRatio(ScMain* self);
-extern "C" void ScMain_Reset(ScMain* self);
-extern "C" int ScMain_GetSummedInt(ScMain* self);
-extern "C" int ScMain_IsDistinctFrom(ScMain* other, Sc46C0Other* self);
-extern "C" u32 ScMain_DecodeFlagPriority(ScMain* self);
-extern "C" float Sc4798_GetSignedItemValue(Sc4798* self, int idx);
+f32 ScMain_GetRatio(ScMain* self);
+void ScMain_Reset(ScMain* self);
+int ScMain_GetSummedInt(ScMain* self);
+int ScMain_IsDistinctFrom(ScMain* other, Sc46C0Other* self);
+u32 ScMain_DecodeFlagPriority(ScMain* self);
+float Sc4798_GetSignedItemValue(Sc4798* self, int idx);
 extern "C" cf::CfUnknownSub* CfCode_GetSubObject(cf::CfCode800F42AC* self);
-extern "C" void* CfCode_GetOptPtr0C(void* self);
+void* CfCode_GetOptPtr0C(void* self);

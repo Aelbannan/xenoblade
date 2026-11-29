@@ -516,7 +516,7 @@ void emptyCtrlPcHook() {}
 
 // Retail CtrlPc_IsPadIdle (0x800987D8): idle/busy probe for the player pad
 // handler. Returns 1 when the player is in a usable (non-busy) state, else 0.
-extern "C" int CtrlPc_IsPadIdle(cf::CtrlPc* self) {
+int CtrlPc_IsPadIdle(cf::CtrlPc* self) {
     CtrlPlayerObj* pl;
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
     u32 chainActive;
@@ -609,22 +609,22 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
 // named after the CtrlRemote_* siblings in the same table
 // (CtrlRemote_TestFlag800, CtrlRemote_Check800Cleared1000, ...).
 // Proven shape pre-clobber (attempts.jsonl): bit extract (x>>K)&1 from +0x2C.
-extern "C" u32 CtrlPad_TestBit08(cf::CtrlPc* self) { return (self->mPadFlags >> 23) & 1; }
-extern "C" u32 CtrlPad_TestBit09(cf::CtrlPc* self) { return (self->mPadFlags >> 22) & 1; }
-extern "C" u32 CtrlPad_TestBit10(cf::CtrlPc* self) { return (self->mPadFlags >> 21) & 1; }
-extern "C" u32 CtrlPad_TestBit11(cf::CtrlPc* self) { return (self->mPadFlags >> 20) & 1; }
-extern "C" u32 CtrlPad_TestBit12(cf::CtrlPc* self) { return (self->mPadFlags >> 19) & 1; }
-extern "C" u32 CtrlPad_TestBit13(cf::CtrlPc* self) { return (self->mPadFlags >> 18) & 1; }
-extern "C" u32 CtrlPad_TestBit14(cf::CtrlPc* self) { return (self->mPadFlags >> 17) & 1; }
-extern "C" u32 CtrlPad_TestBit15(cf::CtrlPc* self) { return (self->mPadFlags >> 16) & 1; }
-extern "C" u32 CtrlPad_TestBit16(cf::CtrlPc* self) { return (self->mPadFlags >> 15) & 1; }
-extern "C" u32 CtrlPad_TestBit17(cf::CtrlPc* self) { return (self->mPadFlags >> 14) & 1; }
-extern "C" u32 CtrlPad_TestBit18(cf::CtrlPc* self) { return (self->mPadFlags >> 13) & 1; }
-extern "C" u32 CtrlPad_TestBit19(cf::CtrlPc* self) { return (self->mPadFlags >> 12) & 1; }
-extern "C" u32 CtrlPad_TestBit20(cf::CtrlPc* self) { return (self->mPadFlags >> 11) & 1; }
-extern "C" u32 CtrlPad_TestBit21(cf::CtrlPc* self) { return (self->mPadFlags >> 10) & 1; }
-extern "C" u32 CtrlPad_TestBit22(cf::CtrlPc* self) { return (self->mPadFlags >> 9) & 1; }
-extern "C" u32 CtrlPad_TestBit23(cf::CtrlPc* self) { return (self->mPadFlags >> 8) & 1; }
+u32 CtrlPad_TestBit08(cf::CtrlPc* self) { return (self->mPadFlags >> 23) & 1; }
+u32 CtrlPad_TestBit09(cf::CtrlPc* self) { return (self->mPadFlags >> 22) & 1; }
+u32 CtrlPad_TestBit10(cf::CtrlPc* self) { return (self->mPadFlags >> 21) & 1; }
+u32 CtrlPad_TestBit11(cf::CtrlPc* self) { return (self->mPadFlags >> 20) & 1; }
+u32 CtrlPad_TestBit12(cf::CtrlPc* self) { return (self->mPadFlags >> 19) & 1; }
+u32 CtrlPad_TestBit13(cf::CtrlPc* self) { return (self->mPadFlags >> 18) & 1; }
+u32 CtrlPad_TestBit14(cf::CtrlPc* self) { return (self->mPadFlags >> 17) & 1; }
+u32 CtrlPad_TestBit15(cf::CtrlPc* self) { return (self->mPadFlags >> 16) & 1; }
+u32 CtrlPad_TestBit16(cf::CtrlPc* self) { return (self->mPadFlags >> 15) & 1; }
+u32 CtrlPad_TestBit17(cf::CtrlPc* self) { return (self->mPadFlags >> 14) & 1; }
+u32 CtrlPad_TestBit18(cf::CtrlPc* self) { return (self->mPadFlags >> 13) & 1; }
+u32 CtrlPad_TestBit19(cf::CtrlPc* self) { return (self->mPadFlags >> 12) & 1; }
+u32 CtrlPad_TestBit20(cf::CtrlPc* self) { return (self->mPadFlags >> 11) & 1; }
+u32 CtrlPad_TestBit21(cf::CtrlPc* self) { return (self->mPadFlags >> 10) & 1; }
+u32 CtrlPad_TestBit22(cf::CtrlPc* self) { return (self->mPadFlags >> 9) & 1; }
+u32 CtrlPad_TestBit23(cf::CtrlPc* self) { return (self->mPadFlags >> 8) & 1; }
 
 // Walker field-0x380 setter (retail Walker_SetField380): `stw r4,0x380(r3)`.
 // CfObjectImplPc/CfObjectImplNpc vtable slot next to Walker_GetField380
@@ -637,7 +637,7 @@ extern "C" void Walker_SetField380(void* self, u32 value) {
 // clear the caller's flag byte and run aimMoveTarget on the embedded
 // CCtrlMovePC (+0x8C) reporting success; otherwise tail the moveBaseSeekTo
 // query through on the same subobject and return its result.
-extern "C" int CtrlPad_QueryMoveBase(cf::CtrlPc* self, ml::CVec3* dst, u8* flagOut,
+int CtrlPad_QueryMoveBase(cf::CtrlPc* self, ml::CVec3* dst, u8* flagOut,
                                        const ml::CVec3* src, int flag, int usePrimary) {
     if (usePrimary != 0) {
         *flagOut = 0;
@@ -652,7 +652,7 @@ extern "C" int CtrlPad_QueryMoveBase(cf::CtrlPc* self, ml::CVec3* dst, u8* flagO
 // (Pre-clobber stub family name: delegateTo899C0.)
 extern "C" void cachedMoveReq(void* self, float value);
 extern "C" int moveBaseRoute();
-extern "C" void CtrlPad_Delegate899C0(cf::CtrlPc* self) {
+void CtrlPad_Delegate899C0(cf::CtrlPc* self) {
     float c = 30.0f;
     cachedMoveReq(&self->mSubObj8C, c);
 }
@@ -661,24 +661,24 @@ extern "C" void CtrlPad_Delegate899C0(cf::CtrlPc* self) {
 // CtrlPad_Delegate89F68): re-base `this` onto the embedded CCtrlMovePC (+0x8C) and
 // tail-jump to the matching handler, passing the incoming registers through.
 // (Pre-clobber stub family names: delegateTo89E88 / delegateTo89F68.)
-extern "C" int CtrlPad_Delegate89B24(cf::CtrlPc* self, void* out) {
+int CtrlPad_Delegate89B24(cf::CtrlPc* self, void* out) {
     return moveBaseSway((cf::CCtrlMoveBase*)&self->mSubObj8C, (ml::CVec3*)out);
 }
-extern "C" int CtrlPad_Delegate89E88(cf::CtrlPc* self, void* out) {
+int CtrlPad_Delegate89E88(cf::CtrlPc* self, void* out) {
     typedef int (*Fn)(void*, void*);
     return ((Fn)moveBaseRoute)(&self->mSubObj8C, out);  // DEBT(callcast): moveBaseRoute__FPQ22cf13CCtrlMoveBasePCQ22ml5CVec3i has 3 params; retail thunk passes only r3/r4
 }
-extern "C" int CtrlPad_Delegate89F68(cf::CtrlPc* self, void* out) {
+int CtrlPad_Delegate89F68(cf::CtrlPc* self, void* out) {
     return moveBaseScnCmd((cf::CCtrlMoveBase*)&self->mSubObj8C);
 }
 
 // Cached-pad-handle getter (retail CtrlPad_GetField1D4): the +0x1D4 word
 // (__ct__cf_CtrlPad caches CfGameManager::getCurrentPad() there).
-extern "C" u32 CtrlPad_GetField1D4(cf::CtrlPc* self) { return self->mField1D4; }
+u32 CtrlPad_GetField1D4(cf::CtrlPc* self) { return self->mField1D4; }
 
 // Constant-1 vtable slot (retail CtrlPad_ReturnTrue): `li r3,1; blr`.
 // (Pre-clobber stub guess: returnTrue.)
-extern "C" int CtrlPad_ReturnTrue() { return 1; }
+int CtrlPad_ReturnTrue() { return 1; }
 
 // Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1) into
 // mField24.

@@ -195,7 +195,7 @@ union SndConv {
 
 extern "C" int CfRes_getD80Flag();
 D80VolObj* Scn_QueryUnk80State();
-extern "C" float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
+float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out);
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
 extern const char lbl_eu_80526324[]; // nw4r::db::Warning source string

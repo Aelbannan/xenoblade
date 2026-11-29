@@ -116,6 +116,28 @@ extern void aimVoiceOwner();
 extern void updateActMain();
 extern void runArtsAttack();
 extern void handleActKind();
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+extern void runVisionResetWindows();
+extern void runVisionTierWindows();
+extern void gateVisionByFusionParam();
+}
 extern void CtrlEnemy_ret0_800888E8();
 extern void CtrlEnemy_ret0_800888E0();
 extern void CtrlEnemy_ret0_800888D8();
@@ -134,10 +156,6 @@ extern void CtrlEnemy_ret0_80088878();
 extern void CtrlEnemy_ret0_80088870();
 extern void CtrlEnemy_ret1_800888F4();
 extern void CtrlEnemy_emptyStub_800888F0();
-extern void runVisionResetWindows();
-extern void runVisionTierWindows();
-extern void gateVisionByFusionParam();
-}
 // Retail .data head as typed defs (MWCC emits file-scope .data in declaration
 // order ahead of function switch tables, so these land at retail 0x0/0x90).
 // lbl_eu_8052B080 (0x90 = 36 words) is cf::CtrlAct's vtable: word +0 is RTTI,
@@ -716,10 +734,10 @@ extern "C" int IdTable_GetSum(void*, int, void*);
 // the Chain_FindOrCreateActor key.
 extern "C" bool CChain_chkActorList(void* chain, cf::CfObjectActor* actor);
 extern "C" void* findTopBattleStatusEntry(void*, u32);
-extern "C" int isBattleEventKind1(int);
-extern "C" int classifyBattleCommand(int);
-extern "C" int isBattleEventKind3(int);
-extern "C" int isBattleStatusKind0(int);
+int isBattleEventKind1(int);
+int classifyBattleCommand(int);
+int isBattleEventKind3(int);
+int isBattleStatusKind0(int);
 extern "C" f32 lbl_eu_80666DF4;  // 15.0f
 extern "C" f32 lbl_eu_80666DD0;  // 0.6f
 // 0.01f (existing lbl_80666DD8 without eu_ is a different symbol)
@@ -728,7 +746,7 @@ extern "C" f32 lbl_eu_80666DD8;   // 0.01f
 // --- updateBattleManager imports (retail-unmangled names) ---
 extern "C" void driveVisionRingFx(cf::CVision* self);
 extern "C" void PartyGaugeTickDecay(cf::UnkClass_8018C5FC* self);
-extern "C" void updatePtStateTimer(cf::UnkClass_80192BF4* self);
+void updatePtStateTimer(cf::UnkClass_80192BF4* self);
 extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* self);
 // (memberized: CChain_UpdatePerFrame -> CChain::UpdatePerFrame; declaration moved into class CChain)
 extern "C" void ChainTmr_Update_D20C(cf::UnkClass_800D8DBC* self);
@@ -736,7 +754,7 @@ extern "C" void SysWinBuff_EmptyStubB20(void* self);
 void SysWinLog_PollBattleEnd();
 
 // --- registerBattleActor imports
-extern "C" void CCharVoiceMan_ResetAndAppend();
+void CCharVoiceMan_ResetAndAppend();
 extern "C" void CCharVoiceMan_LatchPendingVoiceId(void* actor);
 void SysWinLog_ResetState();
 
@@ -792,26 +810,26 @@ extern "C" void SuddenCommuDispatchAttacker(void*, void*, void*, void*);
 extern "C" int IdTable_GetSumMax(void*, int, u32*, u32*);
 extern "C" int IdTable_QuerySumMaxFloat(void*, int, u32*, u32*, u32*);
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
-extern "C" void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
-extern "C" s32 CBattleMan_ApplyHitStop9(void*, BattleObjAccessor*, void*, void*);
-extern "C" s32 CBattleMan_ApplyHitStop10(void*, BattleObjAccessor*, void*, void*);
-extern "C" void CBattleMan_SendActorEvent(cf::CBattleManager*, BattleObjAccessor*);
+void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
+s32 CBattleMan_ApplyHitStop9(void*, BattleObjAccessor*, void*, void*);
+s32 CBattleMan_ApplyHitStop10(void*, BattleObjAccessor*, void*, void*);
+void CBattleMan_SendActorEvent(cf::CBattleManager*, BattleObjAccessor*);
 extern "C" void BtlDmg_FilterNotifyDamage(void*, u32, int);
-extern "C" void BtlDmg_SetField779(u8);
-extern "C" void BtlDmg_SetByte778(u8);
-extern "C" void BtlDmg_SetByte777(u8);
-extern "C" void BtlDmg_SetDamageType(u8);
-extern "C" void BtlDmg_SetDamageDir(u8);
+void BtlDmg_SetField779(u8);
+void BtlDmg_SetByte778(u8);
+void BtlDmg_SetByte777(u8);
+void BtlDmg_SetDamageType(u8);
+void BtlDmg_SetDamageDir(u8);
 extern "C" void BtlDmg_NotifyDamage(void*, u32);
 extern const u32 sDamageRateThresholds[3];  // {0,0,100} (3rd used as int)
 extern "C" const float sDamageRates[3];// {8.0f,4.0f,2.0f} rate table
 // --- forward decls for same-TU battle functions defined later in this file ---
-extern "C" void processBattleMove(cf::CBattleManager*, void*, void*, void*);
+void processBattleMove(cf::CBattleManager*, void*, void*, void*);
 extern "C" void spreadChainArtsHits(void*, void*, void*, void*);
 extern "C" void emitBattleEvents(void*, void*, void*, void*);
-extern "C" s32 emitBattleMoveEvents(void*, void*, void*, void*, void*);
+s32 emitBattleMoveEvents(void*, void*, void*, void*, void*);
 extern "C" void unregisterBattleActor(void*, void*);   // canonical (void*,void*) form
-extern "C" f32 CBattleMan_ApplyStatusRate(u8* obj, void* target);
+f32 CBattleMan_ApplyStatusRate(u8* obj, void* target);
 // Arts-data auxiliary dispatch (vtable pointer at sub+0x84, this = sub);
 // defined later in this file (owner: CAttackParam-compatible count slot).
 static inline s32 artsSubGetMax(void* sub);
@@ -998,7 +1016,7 @@ extern "C" void* getFP__FPCc(const char* str);
 // Bdat_GetTable_AA34: already declared (void form) by a visible shared header.
 
 extern "C" s32 CItem_rollBoxEntry(s32 a, u16 b);
-extern "C" s32 spawnBankByte(void);
+s32 spawnBankByte(void);
 extern "C" void CCharVoiceMan_EnqueueArtsVoice(void* pc, s32 v);
 extern void getCfObjectPc(cf::CfObjectMove* moveObj);
 extern "C" u8 lbl_eu_80573EEC[];
@@ -3900,7 +3918,7 @@ namespace cf {
 // Searches for a matching value in this->field_B8 entries and this->+8 array.
 // Returns 1 if field_78 bit 0 is clear, or if a matching non-zero element is
 // found without a live actor bound to it. Returns 0 otherwise.
-extern "C" s32 findFreeBattleSlot(D7D24_Obj* self) {
+s32 findFreeBattleSlot(D7D24_Obj* self) {
     s32 result = 0;
     s32 i;
     u8* p;
@@ -3968,7 +3986,7 @@ extern f32 lbl_80666DD8; // 0.001f
 
 // Calculates accumulated damage/healing value from various status effects.
 // Returns a float clamped to >= 0.
-extern "C" f32 CBattleMan_ApplyStatusRate(u8* obj, void* target) {
+f32 CBattleMan_ApplyStatusRate(u8* obj, void* target) {
     if (obj == nullptr || target == nullptr) return 1.0f;
 
     f32 result = 1.0f;
@@ -4108,7 +4126,7 @@ extern "C" float calcBattleDamage(void* obj, void* target, void* source){
 // resets the sub-systems, and every full second (accumulator at +0x283D4)
 // sweeps mActorList1, unregistering every dead actor from all three lists
 // and handing it to unregisterBattleActor when the actor-id gate passes.
-extern "C" void updateBattleManager(cf::CBattleManager* self) {
+void updateBattleManager(cf::CBattleManager* self) {
     // Frame-delta scaled to seconds (1/30 s per frame).
     f32 delta = Scn_GetFrameDelta(gmScene) * (1.0f / 30.0f);
 
@@ -4335,11 +4353,11 @@ extern "C" void CCharVoiceMan_CheckAutoTalk(void*);
 extern "C" void CChain_StartArtsCombo(void*, void*);
 extern "C" void CCharVoiceMan_EnqueueDownedActorVoice(void*);
 extern "C" void SysWinLog_AdvanceOwnerLadder(void*);
-extern "C" void CCharVoiceMan_EnqueueFreqAndLevelVoice(void*);
+void CCharVoiceMan_EnqueueFreqAndLevelVoice(void*);
 extern "C" void rebuildByDistanceCone(void*, void*, f32, f32, f32, s32);
 extern "C" void __ct__800FBA18(void*, f32, f32, f32, s32);
 extern "C" void rebuildByDualCone(void*, void*, f32, f32, f32, f32, f32, s32);
-extern "C" void dispatchBattleAI(void*, void*, void*, void*);
+void dispatchBattleAI(void*, void*, void*, void*);
 extern "C" void* getObjectIdAt(void*, int);
 extern f64 lbl_eu_80666E08;
 extern f64 lbl_eu_80666DE0;
@@ -4742,7 +4760,7 @@ static inline f32 relativeBearing(f32 x, f32 z, f32 facing) {
 // computes the bearing to the enemy (nw4r paired-single vector math), sets
 // the aim-sector flags, then dispatches to the arts-specific helpers by the
 // linked sub-object's type.
-extern "C" void dispatchBattleAI(void* mgr, void* obj, void* enemy, void* arg4){
+void dispatchBattleAI(void* mgr, void* obj, void* enemy, void* arg4){
     if(enemy == nullptr) return;
 
     DB0FC_MoveTable* move = (DB0FC_MoveTable*)arg4;
@@ -4823,7 +4841,7 @@ extern "C" void prepareBattleMove(void*, void*, void*, void*);
 // forward-declare the incomplete type so the declaration matches and the
 // call site below stays consistent with the retail tail.
 struct BattleMoveData;
-extern "C" void func_800DCB54(void* self, void* attacker, void* target, BattleMoveData* move);
+void func_800DCB54(void* self, void* attacker, void* target, BattleMoveData* move);
 
 // Party slot (1-based) an arts record belongs to.
 static inline int artsOwnerSlot(const cf::CAttackParam* arts) { return arts->unk44; }
@@ -4832,7 +4850,7 @@ static inline int artsOwnerSlot(const cf::CAttackParam* arts) { return arts->unk
 // or the combo path from the arts object's flag, then runs the damage-gap
 // checks (status windows, arts-type gates) that set the counter/knockback
 // flags on move->field_74 before the shared func_800DCB54 tail.
-extern "C" void setupBattleMove(void* self, void* obj, void* enemyArg, void* arg4) {
+void setupBattleMove(void* self, void* obj, void* enemyArg, void* arg4) {
     if (enemyArg == 0) return;
 
     BattleObjAccessor* bob = (BattleObjAccessor*)obj;
@@ -5336,7 +5354,7 @@ struct BattleVec {
 // Static tables decoded from retail .data (see notes for full listing).
 
 // ---------------------------------------------------------------------------
-extern "C" void func_800DCB54(void* self, void* attacker, void* target,
+void func_800DCB54(void* self, void* attacker, void* target,
                    BattleMoveData* move) {
     // ----------------------------------------------------------
     // 0x5150 prologue / early guards
@@ -8082,7 +8100,7 @@ extern "C" void CChain_RegisterCombo(void*, void*);
 extern "C" void ChainTmr_CheckArts_D478(void*, void*);
 extern "C" void SysWinBuff_EmptyStubB24(void*, void*);
 extern "C" void CCharVoiceMan_HookBattleSlotVoice(void*, void*);
-extern "C" void dispatchBattleMove(void*, void*, void*, void*);
+void dispatchBattleMove(void*, void*, void*, void*);
 
 void evalBattleTarget(void* mgr, void* actor) {
     cf::CActorParam* act = (cf::CActorParam*)actor;
@@ -8469,7 +8487,7 @@ static void talentEmitSpecial(cf::CBattleManager* self, void* attacker, void* ta
 // ============================================================================
 // Main candidate
 // ============================================================================
-extern "C" void updateBattleAction(cf::CBattleManager* self, cf::CfObjectActor* attackerIn,
+void updateBattleAction(cf::CBattleManager* self, cf::CfObjectActor* attackerIn,
                    cf::CfObjectActor* targetIn, E2A9C_BattleMoveData* move) {
     void* attacker = attackerIn;
     void* target = targetIn;
@@ -9551,7 +9569,7 @@ static inline s32 calcPower(const void* mv) {
 // ---------------------------------------------------------------------------
 extern "C" void CfSoundMan_playActorSound(u32 a, u32 b, u32 c, u32 d, f32 vol);
 
-extern "C" void processBattleMove(cf::CBattleManager* self, void* actor, void* arg5, void* move) {
+void processBattleMove(cf::CBattleManager* self, void* actor, void* arg5, void* move) {
     // r22 = self, r23 = actor, r5 = arg5 (null-gated only), r25 = move
 
     if (arg5 == nullptr) return;                      // 0x800E7024
@@ -10203,15 +10221,15 @@ struct E484_Global6C {      // getEffectTask result: f32 at +0x6C
 };
 
 // ---- imports (retail-unmangled names) --------------------------------------
-extern "C" void CCharVoiceMan_FlagBattleActiveVoice();
+void CCharVoiceMan_FlagBattleActiveVoice();
 extern "C" void dispatchScenarioHelp(void*);
 extern "C" void updateBattleHelpState(void*, void*);
 extern "C" void CfObjectMove_relaySubB0Slot54(void*, int, int, u32, f32, f32);
 void Scn_SetTimeScale(CScn* scene, float value);
-extern "C" void* getEffectTask();
-extern "C" void followUpBattleMove(void*, void*, void*, void*);
-extern "C" void dispatchBattleMove(void*, void*, void*, void*);
-extern "C" void CBattleManager_preCalcTotalDamage(void*, void*, f32*, u32*);
+void* getEffectTask();
+void followUpBattleMove(void*, void*, void*, void*);
+void dispatchBattleMove(void*, void*, void*, void*);
+void CBattleManager_preCalcTotalDamage(void*, void*, f32*, u32*);
 extern "C" void spreadChainArtsHits(void*, void*, void*, void*);
 extern f32 lbl_eu_80666E78;     // 30.0f
 extern u32 sArtsPowerTable[];   // {80,60,40,25,10,...} arts-power table
@@ -10220,7 +10238,7 @@ extern u32 sArtsPowerTable[];   // {80,60,40,25,10,...} arts-power table
 // Move-type 4/5/6 follow-up: validates the giver, fires the 0x12E status (or
 // its default event), mirrors the first move block, then either runs the
 // counter/chain logic or recurses into processBattleMove.
-extern "C" void followUpBattleMove(void* self, void* actor, void* target, void* move) {
+void followUpBattleMove(void* self, void* actor, void* target, void* move) {
     if (target == nullptr) return;                           // 0x800E9100
     if (!(((BattleObjAccessor*)actor)->field_3f00 & 0x2)) return; // 0x800E9104
     void* sub = ((E85F0_Move*)move)->sub;                    // loaded before the +0x3f28 test
@@ -10320,7 +10338,7 @@ extern "C" void followUpBattleMove(void* self, void* actor, void* target, void* 
 // Sums the pending party damage: for each of the outCount entries it lets
 // dispatchBattleAI finalise the 0x298 move block, adds the rounded
 // field_5C+field_60 amount, then restores a clean copy of the block.
-extern "C" void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, u32* outCount) {
+void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, u32* outCount) {
     // r3 (self) is not used by the retail body
     void* obj = actor;                                       // r27
 
@@ -10529,7 +10547,7 @@ CtrlObjectParam_RunPartyArtsFlow(arts, (s32)(uintptr_t)((cf::CActorParam*)target
 // Move dispatcher for sub-object types 1..6: mirrors the move block onto the
 // stack, routes to followUpBattleMove / updateBattleAction / processBattleMove, then applies
 // status/event follow-ups keyed on the local copy's field_78 bits.
-extern "C" void dispatchBattleMove(void* self, void* actor, void* target, void* move) {
+void dispatchBattleMove(void* self, void* actor, void* target, void* move) {
     void* giver = actor;       // the giver
     void* victim = target;
     void* moveArg = move;
@@ -10639,7 +10657,7 @@ extern "C" void dispatchBattleMove(void* self, void* actor, void* target, void* 
 // Spreads hate (arg2/arg3/arg4 as floats) from target to every idle actor on
 // the opposing list (mActorList3 when target is a party member, else
 // mActorList2); with checkId == 1 only actors whose sub-object id matches id.
-extern "C" void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4,
+void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4,
                               s32 checkId, void* id) {
     cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x4000000)) {
@@ -10688,7 +10706,7 @@ extern "C" void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg
 // called - only the 0x2C8 slot is used, against the actor's real vtable.
 // Iterates through a list of actors based on flags in arg1.
 // For each actor not matching arg1, calls vtable[0x2C8] with arg1->+0x3f10.
-extern "C" void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1) {
+void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1) {
     if (arg1 == nullptr) return;
 
     cf::CfGameManager::getInstance();
@@ -10958,7 +10976,7 @@ static u32 BattleStateCheck(u32 sel, void* obj, u32 byteOff, s32 thresh) {
 // ---------------------------------------------------------------------------
 // emitBattleMoveEvents
 // ---------------------------------------------------------------------------
-extern "C" s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /*r26*/,
+s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /*r26*/,
                   void* evtArg /*r27*/, void* statArg /*r28*/) {
     BattleCmdEvent* evt = (BattleCmdEvent*)evtArg;
     cf::CActorParam_UnkStruct1* stat = (cf::CActorParam_UnkStruct1*)statArg;
@@ -11659,7 +11677,7 @@ extern void BtlDmg_NotifyDamage(void* ptr, u32 val);
 // Handles battle event. Sets flags on arg4, checks arg3 conditions,
 // and updates the battle damage display.
 // Returns 0 always (retail: li r3, 0 before blr).
-extern "C" s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4) {
+s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4) {
     // arg1 (r3) is unused by the logic but was stored in r31 per retail
     BattleEvent* evt = (BattleEvent*)arg3;
     BattleTargetData* target = (BattleTargetData*)arg4;
@@ -11688,7 +11706,7 @@ extern "C" s32 CBattleMan_ApplyHitStop9(void* arg1, BattleObjAccessor* accessor,
 // Similar to CBattleMan_ApplyHitStop9 but with additional checks on arg3->+0x2e and arg3->+0x30.
 // Sets flags on arg4, checks conditions, and updates the battle damage display.
 // Returns 0 always.
-extern "C" s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4) {
+s32 CBattleMan_ApplyHitStop10(void* arg1, BattleObjAccessor* accessor, void* arg3, void* arg4) {
     BattleEvent* evt = (BattleEvent*)arg3;
     BattleTargetData* target = (BattleTargetData*)arg4;
 
@@ -11923,7 +11941,7 @@ void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr) {
 // actor list flag updates, and action cleanup.
 // Retail linker names for helpers called from CBattleMan_RefreshChainEnum / CBattleMan_OnActorsEmpty.
 extern "C" void CPartsChange_ResetBattleEntry(void*, u32, u32);
-extern "C" void CItem_clearSharedBox();
+void CItem_clearSharedBox();
 extern "C" s32 CfRes_checkFlags_48000();
 class IUIWindow;
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32, u32);

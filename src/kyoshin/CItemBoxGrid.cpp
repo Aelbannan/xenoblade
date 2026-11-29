@@ -369,7 +369,7 @@ CItemBoxGridEntry::CItemBoxGridEntry(s16 a, u8 b, u8 c, u8 d, u8 e, u8 f, u8 g, 
 
 // Copy a 9-byte entry from src to dst. noinline: retail callers emit `bl`
 // (the unit builds with -inline and would otherwise fold this body in).
-extern "C" void CopyGridEntry9(void* dst, void* src) {
+void CopyGridEntry9(void* dst, void* src) {
     volatile u8* d = (volatile u8*)dst;
     volatile u8* s = (volatile u8*)src;
     short h = *(volatile short*)(s + 0);
@@ -1131,7 +1131,7 @@ fail:
 // Check if an object has type 9 (extracted from vtable bits) and subtype 2.
 // noinline: retail callers emit `bl` (the unit builds with -inline and would
 // otherwise fold this body into every call site).
-extern "C" int IsSkillItem(void* obj) {
+int IsSkillItem(void* obj) {
     u32 w = *(u32*)obj;
     u32 type = (w >> 16) & 0xF;
     int result = 0;

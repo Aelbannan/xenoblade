@@ -253,7 +253,7 @@ extern "C" void* __dt__Q22cf12CfGimmickElvFv(CfGimmickElvData* self, int mode) {
 // ============================================================
 // GimmickElv_Update (0x58 bytes) - state dispatch + update
 // ============================================================
-extern "C" void GimmickElv_Update(CfGimmickElvData* self) {
+void GimmickElv_Update(CfGimmickElvData* self) {
     if (*(u32*)gGimmickPartyFlags & 2) {
         // PTMF call through state table
         typedef void (CfGimmickElvData::*PMF)(); PMF* tbl = (PMF*)&__data_blob_CfGimmickElv.b; (self->*tbl[self->state])();
@@ -282,7 +282,7 @@ void CfGimmickElvData::SetLodVisible(int show) {
 // ============================================================
 // GimmickElv_CopyVectors (0x68 bytes) - copy sub-objects
 // ============================================================
-extern "C" void GimmickElv_CopyVectors(CfGimmickElvData* self) {
+void GimmickElv_CopyVectors(CfGimmickElvData* self) {
     CfGimmick_BuildColliderMtx(&self->vec2, &self->vec0, &self->vec1);
     CfGimmick_BuildColliderMtx(&self->elvVec6, &self->elvVec0, &self->elvVec3);
     CfGimmick_BuildColliderMtx(&self->elvVec7, &self->elvVec1, &self->elvVec4);
@@ -292,7 +292,7 @@ extern "C" void GimmickElv_CopyVectors(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_InitSubObjects (0x128 bytes) - init sub-objects on demand
 // ============================================================
-extern "C" void GimmickElv_InitSubObjects(CfGimmickElvData* self) {
+void GimmickElv_InitSubObjects(CfGimmickElvData* self) {
     // Init unk7C if needed
     if ((self->unk66 & 1) && self->unk7C == 0) {
         self->unk7C = (u32)CfGimmick_SpawnNamedObject((void*)CfGimmick_LookupBdatGimmickName(self->unk6A, 0), 0xF, &self->vec0);
@@ -323,7 +323,7 @@ extern "C" void GimmickElv_InitSubObjects(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_CheckActivate (0x150 bytes) - activation check
 // ============================================================
-extern "C" void GimmickElv_CheckActivate(CfGimmickElvData* self) {
+void GimmickElv_CheckActivate(CfGimmickElvData* self) {
     if ((self->flags & 0x2000) == 0) {
         // Latch the "starting" flag group (proximity + travel request bits)
         self->flags |= 0x1E00100;
@@ -367,7 +367,7 @@ extern "C" void GimmickElv_CheckActivate(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_UpdateMove (0x280 bytes) - main update (movement)
 // ============================================================
-extern "C" void GimmickElv_UpdateMove(CfGimmickElvData* self) {
+void GimmickElv_UpdateMove(CfGimmickElvData* self) {
     u32 f = self->flags | 0x100;
     self->flags = f;
 
@@ -459,7 +459,7 @@ extern "C" void GimmickElv_UpdateMove(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_SetDir0 (0x2C bytes) - set direction 0
 // ============================================================
-extern "C" void GimmickElv_SetDir0(CfGimmickElvData* self) {
+void GimmickElv_SetDir0(CfGimmickElvData* self) {
     self->direction = 0;
     if (self->flags & 0x20) {
         self->state = 4;
@@ -471,7 +471,7 @@ extern "C" void GimmickElv_SetDir0(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_SetDir1 (0x2C bytes) - set direction 1
 // ============================================================
-extern "C" void GimmickElv_SetDir1(CfGimmickElvData* self) {
+void GimmickElv_SetDir1(CfGimmickElvData* self) {
     self->direction = 1;
     if (self->flags & 0x40) {
         self->state = 4;
@@ -483,7 +483,7 @@ extern "C" void GimmickElv_SetDir1(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_FadeSingleAxis (0x1FC bytes) - LOD fade update (single axis)
 // ============================================================
-extern "C" void GimmickElv_FadeSingleAxis(CfGimmickElvData* self) {
+void GimmickElv_FadeSingleAxis(CfGimmickElvData* self) {
     f32 dt = Scn_GetFrameDelta(gmScene);
     self->val1C8 += dt;
 
@@ -551,7 +551,7 @@ extern "C" void GimmickElv_FadeSingleAxis(CfGimmickElvData* self) {
 // ============================================================
 // GimmickElv_FadeBothAxes (0x210 bytes) - LOD fade update (both axes loop)
 // ============================================================
-extern "C" void GimmickElv_FadeBothAxes(CfGimmickElvData* self) {
+void GimmickElv_FadeBothAxes(CfGimmickElvData* self) {
     self->val1C8 += Scn_GetFrameDelta(gmScene);
 
     // Per-axis LOD fade driver (direction bits 0x20/0x40, latch bits 0x100/0x200)
@@ -629,7 +629,7 @@ extern "C" void GimmickElv_FadeBothAxes(CfGimmickElvData* self) {
 // Handles: fade-in timer, LOD travel toward target, arrival, sound
 // playback/positioning, and per-axis auto-return distance check.
 // ============================================================
-extern "C" void GimmickElv_UpdateState(CfGimmickElvData* self) {
+void GimmickElv_UpdateState(CfGimmickElvData* self) {
     return;
 }
 

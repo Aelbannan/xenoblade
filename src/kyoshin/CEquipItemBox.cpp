@@ -88,7 +88,7 @@ CEquipItemGrid::CEquipItemGrid() {
 }
 
 // Write a CEquipItemData from 8 separate scalar inputs.
-extern "C" CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7) {
+CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7) {
     dst->unk0 = a0;
     dst->unk2 = a2;
     dst->unk3 = a3;
@@ -100,7 +100,7 @@ extern "C" CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3,
 }
 
 // Copy a CEquipItemData struct (src -> dst).
-extern "C" void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src) {
+void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src) {
     dst->unk0 = src->unk0;
     dst->unk2 = src->unk2;
     dst->unk3 = src->unk3;
@@ -444,7 +444,7 @@ cat3:
 done: ;
 }
 
-extern "C" CEquipItemData* copyEIBItemRet(CEquipItemData* dst, const CEquipItemData* src) {
+CEquipItemData* copyEIBItemRet(CEquipItemData* dst, const CEquipItemData* src) {
     dst->unk0 = src->unk0;
     dst->unk2 = src->unk2;
     dst->unk3 = src->unk3;

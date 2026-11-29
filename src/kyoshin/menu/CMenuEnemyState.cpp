@@ -13,7 +13,7 @@
 extern "C" void* MapFx_ResolveOwner(void* r3);
 // Shared-arc text value (unmangled retail symbol); feeds setLayoutTextBoxFont.
 // 4-short colour pairs read off a pane (unmangled retail symbol).
-extern "C" void EneSt_RegisterPanel(CMenuEnemyState* self, u32 actorId);
+void EneSt_RegisterPanel(CMenuEnemyState* self, u32 actorId);
 // Layout sound effect helper (retail symbol is unmangled).
 // Apply a loaded texture to a pane (retail symbol is unmangled).
 // Enemy-menu resource helpers (retail symbols unmangled). MakeTplNameSysFile is
@@ -1483,7 +1483,7 @@ CMenuEnemyState* CMenuEnemyState::create(CProcess* parent, CScn* scene, void* ar
 }
 
 // retail: lwz r3, CMenuEnemyState::sInstance; blr
-extern "C" u32 EneSt_GetSingleton() { return (u32)CMenuEnemyState::sInstance; }
+u32 EneSt_GetSingleton() { return (u32)CMenuEnemyState::sInstance; }
 
 // EneSt_RegisterPanel (us-80111554): register a new enemy indicator panel. Scans
 // the first 16 panels for an existing entry with the same actor id (returns
@@ -1491,7 +1491,7 @@ extern "C" u32 EneSt_GetSingleton() { return (u32)CMenuEnemyState::sInstance; }
 // object's flag bits, positions it via EneSt_PositionPanel, picks the colour/scale
 // quad from the sdata globals (or the unk1D/unk1E/unk1F-selected s16 pairs)
 // and applies the actor2 slot/type textures.
-extern "C" void EneSt_RegisterPanel(CMenuEnemyState* self, u32 actorId) {
+void EneSt_RegisterPanel(CMenuEnemyState* self, u32 actorId) {
     if (self->field7C4 == 0) return;
 
     // Already registered -> nothing to do. Direct indexing (no address

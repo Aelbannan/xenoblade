@@ -124,7 +124,7 @@ extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CMdlAnmEyeModel* model) {
 }
 
 // Eye-anim state setter (called from CScnItemModelNw4r.cpp).
-extern "C" void EyeAnm_SetState(CMdlAnmEye* self, u32 val) {
+void EyeAnm_SetState(CMdlAnmEye* self, u32 val) {
     self->value2C = val;
 }
 

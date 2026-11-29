@@ -168,8 +168,8 @@ extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, in
 extern "C" void CfModel_InstallSub(cf::CfResObjParent* parent, u8* handle);
 extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
 extern "C" int CfRes_getD80Flag();
-extern "C" void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
-extern "C" void CfObjectMove_setRegionAttached(void* parent, int flag);
+void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
+void CfObjectMove_setRegionAttached(void* parent, int flag);
 extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
@@ -177,19 +177,19 @@ extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 // Free-function vtable-slot targets owned by other TUs (retail .data
 // lbl_eu_80530F44 references these unmangled names; the same-named virtuals
 // above are scoped methods and do not collide).
-extern "C" void CfResObj_noop10();
+void CfResObj_noop10();
 // Defined in CfObjectMove.cpp as void(void*) (CScnItemModel::vfunc14 hop).
 extern "C" void CfObjectMove_relaySubB0Slot14(void* self);
-extern "C" void CfResObj_noop24();
-extern "C" void CfResObj_noop28();
-extern "C" bool CfResObj_false38();
+void CfResObj_noop24();
+void CfResObj_noop28();
+bool CfResObj_false38();
 extern "C" void CfResObj_unk3C();
-extern "C" void CfResObj_noop40();
-extern "C" void CfResObj_noop44();
+void CfResObj_noop40();
+void CfResObj_noop44();
 extern "C" void CfResObj_unk48();
 extern "C" void CfResObj_unk4C();
-extern "C" void CfResObj_noop58();
+void CfResObj_noop58();
 extern "C" void CfResObj_unk5C();
-extern "C" int CfResObj_true68();
+int CfResObj_true68();
 // Compiler-generated deleting destructor (defined in this TU's .text).
 extern "C" void __dt__Q22cf12CfResObjImplFv();

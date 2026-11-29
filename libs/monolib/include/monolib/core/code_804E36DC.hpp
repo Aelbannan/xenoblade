@@ -31,15 +31,15 @@ extern "C" void* Scn_FindCamItem(void* view, s32 idx);
 
 // Effect system helpers (monolib/src/core/code_804DEDA8, effect TUs)
 extern "C" void CERotEulerXYZ(void* mtx, const void* params);
-extern "C" void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
-extern "C" void SchedFx_ReleaseHandle(s16 handle);    // release object handle
-extern "C" CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
+void* SchedItem_FetchByHandle(s16 handle);   // item pool lookup
+void SchedFx_ReleaseHandle(s16 handle);    // release object handle
+CEffectObj* SchedFx_FetchByHandle(s16 handle); // object pool lookup
 extern "C" s16 SchedFx_ClaimConstruct(ScheduleEntry* entries, CItemEntry* entry,
                              CSchedule* sched, s32 slotVal, u32 index);
 extern "C" void* EffObj_GetPriority(CEffectObj* obj);
 extern "C" void SchedElem_ClaimNode(CSchedule* sched, void* arg, CEffectObj* obj, f32 delta);
 extern "C" void EffObj_Update(CEffectObj* obj, f32 delta);
-extern "C" void EffSys_AdvanceChain(CEffectObj* obj);
+void EffSys_AdvanceChain(CEffectObj* obj);
 extern "C" void EffFrame_Update(CEffectObj* obj);
 extern "C" void EffObj_StepNode(CEffectObj* obj);
 

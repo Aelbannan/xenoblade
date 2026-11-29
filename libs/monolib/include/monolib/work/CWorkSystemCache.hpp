@@ -56,7 +56,7 @@ public:
 extern CWorkSystemCache* lbl_eu_806659C8;
 
 // Retail-unmangled cache helpers (C linkage; defined in CWorkSystemCache.cpp).
-extern "C" {
+
 void SysCacheDecLoginRef(CCacheItem* item);
 void SysCacheClearListLinks(_reslist_base<CCacheItem*>* list);
 u32 SysCacheCountListNodes(void);
@@ -64,4 +64,4 @@ bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u
 // _reslist_base<CCacheItem*>::erase(iterator): unlink it, return the next node.
 CacheListIter SysCacheUnlinkFront(CacheList* list, CacheListIter it);
 bool SysCacheItemWaitReady(CCacheItem* item);
-}
+

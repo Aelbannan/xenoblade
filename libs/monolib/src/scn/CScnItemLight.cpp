@@ -20,24 +20,24 @@ extern "C" {
 // with lis+addi exactly like retail.
 extern u32 lbl_eu_8056DD08[];
 
-extern "C" void* getItemLightData(CScnItemLight* self) { return self->mName; }
+void* getItemLightData(CScnItemLight* self) { return self->mName; }
 
 extern "C" void __ct__CScnItemLightNw4r(void*, int);
-extern "C" void constructItemLightNw4r(u8* self, int val) {
+void constructItemLightNw4r(u8* self, int val) {
     __ct__CScnItemLightNw4r(self, (s32)(s16)val);
 }
 
 // forwardItemLightEnv: tail-call which forwards the owning CScnItemLightNw4r's
 // light-environment handle (+0x5C), this light item's env (+0x14) and the
 // owner into scnVlPushFrame.
-extern "C" void forwardItemLightEnv(CScnItemLight* self) {
+void forwardItemLightEnv(CScnItemLight* self) {
     scnVlPushFrame(self->mpNw4r->field_0x5c, self->mEnv, self->mpNw4r);
 }
 
 // importItemLightSetting: push this light item's nw4r g3d LightSetting (+0x944) into
 // the scene root's LightSetting (ScnRoot::mLightSetting at +0x2878) via
 // LightSetting::Import, then clear the active flag.
-extern "C" void importItemLightSetting(CScnItemLightNw4r* self) {
+void importItemLightSetting(CScnItemLightNw4r* self) {
     self->mpScnRoot->mLightSetting.Import(
         reinterpret_cast<const nw4r::g3d::LightSetting&>(self->mLightSetting));
     self->field_0x121c = 0;

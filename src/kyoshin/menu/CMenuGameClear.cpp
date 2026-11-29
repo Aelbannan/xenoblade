@@ -31,9 +31,10 @@
 // C-ABI imports (retail symbols are unmangled / pre-mangled C names).
 extern "C" {
 void deleteRegion__17UnkClass_8045F564Fv(void* region);
-void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p);
+
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 }
+void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 lbl_eu_80664C10;              // game-clear state word (.sbss)
@@ -134,7 +135,7 @@ body:
     }
 }
 
-extern "C" unsigned long ClearMenu_IsPresent() {
+unsigned long ClearMenu_IsPresent() {
     return CMenuGameClear::sInstance != 0;
 }
 
@@ -142,7 +143,7 @@ extern "C" unsigned long ClearMenu_IsPresent() {
 // ClearMenu_CancelInput backs out -> state 8). Reads the cf pad button word:
 // bit21/bit27 of +0x04 (port-dependent) is the confirm stroke, 0x8004 moves
 // the cursor up, bits 15/28 move it down.
-extern "C" void ClearMenu_ConfirmInput(CMenuGameClear* self) {
+void ClearMenu_ConfirmInput(CMenuGameClear* self) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
@@ -184,7 +185,7 @@ extern "C" void ClearMenu_ConfirmInput(CMenuGameClear* self) {
     }
 }
 
-extern "C" void ClearMenu_CancelInput(CMenuGameClear* self) {
+void ClearMenu_CancelInput(CMenuGameClear* self) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
@@ -226,6 +227,6 @@ extern "C" void ClearMenu_CancelInput(CMenuGameClear* self) {
     }
 }
 
-extern "C" u32 ClearMenu_GetGlobal10() {
+u32 ClearMenu_GetGlobal10() {
     return lbl_eu_80664C10;
 }

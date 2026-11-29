@@ -259,7 +259,7 @@ stateUpdated:
 
 #include "kyoshin/code_801A929C.hpp"
 extern "C" void CfResPcFileHost_clear(UnkClass_80085334* object);
-extern "C" void gmResetSubMgrs();
+void gmResetSubMgrs();
 extern "C" void __dt__800FDEF8();
 
 // Canonical decl: ml::CVec3 (defined in CActParamAnimGame.cpp, declared in
@@ -483,7 +483,7 @@ extern "C" bool isPlayerInEventRange__Q22cf13CfGameManagerFv() {
 }
 
 extern "C" ItemListManager* getListB28__Fv();
-extern "C" void loadLayoutScales();
+void loadLayoutScales();
 extern "C" void CfRes_callFunc_67FE0();
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(
     void* object);
@@ -1183,7 +1183,7 @@ extern "C" UnkF0ACData* getItemSlotData__Q22cf13CfGameManagerFv(u32 first, u32 s
 extern "C" void resetItemSlotA__Q22cf13CfGameManagerFv(u32 first, u32 second) {
     CItem_initItemImplInstances((CItemData*)first)->vf40((CItemData*)first, second);
 }
-extern "C" void bdatGetItemName(u16 value);
+void bdatGetItemName(u16 value);
 extern "C" CfGameManagerData1C* loadBdatGroupData__Q22cf13CfGameManagerFv(
     UnkClass_8009EC9C* data, u32 index);
 extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data);
@@ -1462,7 +1462,7 @@ extern "C" void attachObjectText__Q22cf13CfGameManagerFv(Unk80EE4Data* data,
     data->value_0x8C = value;
 }
 
-extern "C" Unk80EE4Data* gmSpawnMask8000();
+Unk80EE4Data* gmSpawnMask8000();
 extern "C" Unk80EE4Data* getOrCreateBdatObj__Q22cf13CfGameManagerFv(const char* text,
                                                                  u16 value) {
     Unk80EE4Data* data = gmSpawnMask8000();
@@ -1617,7 +1617,7 @@ extern "C" void func_8008360C__Q22cf13CfGameManagerFv() {
 extern "C" ItemListManager* getListB28__Fv();
 namespace cf { class CfObjectPc; }
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* destination, s32 itemId);
-extern "C" void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);  // CtrlObjectParam.cpp
+void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);  // CtrlObjectParam.cpp
 extern "C" void setupBattleCamera__Q22cf13CfGameManagerFv(void* destination,
                                                         u16 itemId) {
     ItemListManager* manager = getListB28__Fv();
@@ -2069,11 +2069,11 @@ extern "C" void setPresentationFlag__Q22cf13CfGameManagerFv(bool enable) {
 extern "C" BdatTextEntry gmBdatNameText;
 extern "C" bool isFlag010000Set__Q22cf13CfGameManagerFv();
 class UnkClass_80113E1C;
-extern "C" UnkClass_80113E1C* getFadeMenu();
+UnkClass_80113E1C* getFadeMenu();
 extern "C" void triggerFadeMenu(UnkClass_80113E1C* object);
 extern "C" void evtStartSeqFromPath(ml::FixStr<64>* text, u32 second, u32 third);
 extern "C" void gmWalkByName(u32 value);
-extern "C" void storeScaleSquare(float amount);
+void storeScaleSquare(float amount);
 extern "C" cf::CfObjectMove* getPlayer__Q22cf13CfGameManagerFi(s32 index);
 extern "C" void gmDispatchPair(cf::CfObjectMove* player, u32 value);
 extern "C" void CfRes_callFunc_68110(u32 value);
@@ -2262,7 +2262,7 @@ extern "C" bool processBattleQueue__Q22cf13CfGameManagerFv(u32 mode) {
                : false;
 }
 
-extern "C" VoiceList* getGameMgr();
+VoiceList* getGameMgr();
 extern "C" void* MapFx_ResolveOwner(void* source);
 extern "C" void processMapChange__Q22cf13CfGameManagerFv(u32 mask) {
     VoiceList* list = getGameMgr();
@@ -2522,9 +2522,9 @@ extern "C" void clearFieldFlagsA__Q22cf13CfGameManagerFv() {
     }
 }
 
-extern "C" bool BpsStateSingletonToInt();
+bool BpsStateSingletonToInt();
 int UIBattleHasPendingLoads();
-extern "C" void UIBattleReleaseAll();
+void UIBattleReleaseAll();
 extern "C" void updateVisionState__Q22cf13CfGameManagerFv(cf::CfGameManager* manager) {
     if (!BpsStateSingletonToInt() && !UIBattleHasPendingLoads() &&
         (gmPauseFlags & 0x01000000) == 0) {
@@ -2546,7 +2546,7 @@ extern "C" void updateVisionState__Q22cf13CfGameManagerFv(cf::CfGameManager* man
 extern "C" bool evtIsBusyBitSet();
 extern "C" int CTaskGame_hasLoadScreen();
 extern "C" u8 isFadeActive(void* object);
-extern "C" void* Scn_GetUnk80Handle(CScn* scene);
+void* Scn_GetUnk80Handle(CScn* scene);
 extern "C" void* Scn_FindCamItem(void* scene, int index);
 extern "C" bool processEventQueueB__Q22cf13CfGameManagerFv() {
     bool result = evtIsBusyBitSet();
@@ -2569,7 +2569,7 @@ extern "C" bool processEventQueueB__Q22cf13CfGameManagerFv() {
 }
 
 extern "C" void gmFileObject(void* object);
-extern "C" UnkClass_80083298* gmSpawnAfterAA2(u32 first, u32 second);
+UnkClass_80083298* gmSpawnAfterAA2(u32 first, u32 second);
 extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(cf::CfGameManager* manager,
                                                        u32 first, u32 second) {
     gmFileObject(manager->unk90);
@@ -2938,7 +2938,7 @@ struct SinitSingleton87470 {
     u32 field_0x48;
     u32 field_0x4C;
 };
-extern "C" void clearTextBufferExtra(Unk87588Data* object);
+void clearTextBufferExtra(Unk87588Data* object);
 extern "C" void __construct_array(void* array, void* ctor, void* dtor,
                                     u32 size, u32 count);
 extern "C" void sinit_80087470() {

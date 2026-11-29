@@ -9,10 +9,12 @@ extern "C" {
 
     extern void CtrlRemote_SetSharedBit(u32 destination, u32 value);
     extern void CUICfManager_queueTutorialMenu(u32 param0, u32 param1, u32 param2);
-    extern u32 MenuTutorialIsCreated();
-    extern void UIWin_CreatePTChange(u32 param0);
+
+
     extern void enablePadFlags__Q22cf13CfGameManagerFUlb(int, int);
 }
+extern u32 MenuTutorialIsCreated();
+extern void UIWin_CreatePTChange(u32 param0);
 
 /// Script command: open the help system for a specific resource (0x3340).
 /// If the resource is not yet loaded, creates a help entry and loads it.
@@ -68,6 +70,6 @@ static PluginFuncData sHelpPluginFuncs[] = {
     { nullptr, nullptr },
 };
 
-extern "C" void pluginHelpRegist() {
+void pluginHelpRegist() {
     vmPluginRegist("help", sHelpPluginFuncs);
 }

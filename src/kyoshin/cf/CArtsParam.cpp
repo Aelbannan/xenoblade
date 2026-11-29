@@ -124,7 +124,7 @@ u8 cf::CArtsParam::CArtsParam_getArtsFlagByte(){
 }
 }
 
-extern "C" int getArtsTier(int x) {
+int getArtsTier(int x) {
     // Returns 2 when (unsigned)(x-4) <= 5, else 1.
     // Retail shape: subi/cmplwi/ble with two separate li/blr blocks; a
     // dense-case switch is the only form that survives MWCC's branchless
@@ -148,8 +148,8 @@ extern "C" float getArtsGaugeRate(const u8* self) {
         index = 5;
     return sArtsGaugeRates[index];
 }
-extern "C" int isArtsSpecialKind(const u8* self) { const unsigned short value = reinterpret_cast<const cf::CAttackParamPrefix*>(self)->unk5C; return value == 3 || value == 4 || value == 11; }
-extern "C" bool hasArtsGauge(u8* self) {
+int isArtsSpecialKind(const u8* self) { const unsigned short value = reinterpret_cast<const cf::CAttackParamPrefix*>(self)->unk5C; return value == 3 || value == 4 || value == 11; }
+bool hasArtsGauge(u8* self) {
     return reinterpret_cast<cf::CAttackParamPrefix*>(self)->unk5C == 11;
 }
 

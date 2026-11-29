@@ -141,10 +141,10 @@ class Fd44State;
 
 // Voice-manager sweep helpers and the sudden-commu active check. Retail
 // relocs are the unmangled C names, so these are extern "C" imports.
-extern "C" void CCharVoiceMan_EnqueueOrderVoice1();
-extern "C" void CCharVoiceMan_FlagPendingVoice();
-extern "C" void CCharVoiceMan_EnqueueOrderVoice0();
-extern "C" void CCharVoiceMan_EnqueueOrderVoice2();
+void CCharVoiceMan_EnqueueOrderVoice1();
+void CCharVoiceMan_FlagPendingVoice();
+void CCharVoiceMan_EnqueueOrderVoice0();
+void CCharVoiceMan_EnqueueOrderVoice2();
 
 // CtrlPc view exposing vf38 (vtable slot 0xA0) for CtrlRemote_MenuComboSweep's menu-state
 // word reads (CtrlPc.hpp stops at vf37 = 0x9C). The Nth declared virtual sits
@@ -310,7 +310,7 @@ public:
 };
 
 // nw4r math helpers and battle-manager chain probe (retail C-ABI names).
-extern "C" u32 SkipTimer_IsActiveFlag();
+u32 SkipTimer_IsActiveFlag();
 
 // Debug-assert strings pooled by the Warning call in func_80098EF8 (retail
 // .data at 0x80526324 / 0x80526300).
@@ -512,7 +512,7 @@ extern "C" int CfCmd_PickChain(void* res, void* actor, int mode, void* filter);
 extern "C" void AddZealEffect(void* obj, int arg);
 extern "C" u32 getAnimModelId(void* obj);
 extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d);
-extern "C" void CCharVoiceMan_PushChainVoiceNode(void* a, void* b);
+void CCharVoiceMan_PushChainVoiceNode(void* a, void* b);
 
 namespace cf {
 class CChainState;

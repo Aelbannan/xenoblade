@@ -1015,17 +1015,17 @@ void CArtsInfo_LoadFiles(CArtsInfo* self);
 
 // Table lookup helper (defined later in this TU). Plain-C retail symbol;
 // kept out-of-line so callers emit a real bl instead of inlining.
-extern "C" u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx);
+u8 ArtsCharList_getId(SArtsSub8022FA58* self, u32 idx);
 
 // BDAT message-table / texture-name helpers used by ArtsCharList_refreshDisplay (imports).
 // Mangled retail symbol declared directly so the third argument stays a
 // full register (retail passes the raw manager value without truncation).
 
-extern "C" void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self);
-extern "C" void ArtsSlotCursor_refresh(SArtsSub8022FA58* self);
+void ArtsCharList_refreshDisplay(SArtsSub8022FA58* self);
+void ArtsSlotCursor_refresh(SArtsSub8022FA58* self);
 // Scrollbar cursor refresh (defined in CScrollBar.cpp; C-linkage retail name).
 // Layout-out animation driver (same TU, C-linkage retail name).
-extern "C" void ArtsBusyPane_refreshCursor(SArts313E0* self);
+void ArtsBusyPane_refreshCursor(SArts313E0* self);
 
 // Character-slot record view for artsReadSelId's mode-4/id-8 arm: the
 // signed halfword at +0x24 is the current entry id (-1 = none).
@@ -1043,19 +1043,19 @@ extern "C" SArtsEntryWord* CItem_kindPtr(u32 kind);
 // Current BDAT text-table handle consumed by BdatGetU8Direct (.sdata word).
 
 // Same-TU cursor/state helpers (retail unmangled names; definitions below).
-extern "C" u8 artsReadSelId(SArtsSub8022FA58* self);
-extern "C" u8 artsAvailFlag(SArtsSub8022FA58* self);
-extern "C" u8 ArtsTable_getSelectedId(SArts322BC* self);
-extern "C" u8 ArtsTable_getRowValue(SArts322BC* self, int key);
-extern "C" u16 artsGetRowPct(SArts322BC* self, int key);
-extern "C" void ArtsTable_bumpUsage(SArts322BC* self, int key);
-extern "C" void ArtsTableCursor_refresh(SArts327B0* self);
-extern "C" void artsRenderRow(SArts327B0* self);
+u8 artsReadSelId(SArtsSub8022FA58* self);
+u8 artsAvailFlag(SArtsSub8022FA58* self);
+u8 ArtsTable_getSelectedId(SArts322BC* self);
+u8 ArtsTable_getRowValue(SArts322BC* self, int key);
+u16 artsGetRowPct(SArts322BC* self, int key);
+void ArtsTable_bumpUsage(SArts322BC* self, int key);
+void ArtsTableCursor_refresh(SArts327B0* self);
+void artsRenderRow(SArts327B0* self);
 extern "C" void copyVEC2(float* dst, const float* src);
 extern "C" int CMenuArtsSet_isListBusy(CArtsList* self);
 extern "C" int CMenuArtsSet_isLockedArtOpen(SArts34D14* self);
 extern "C" int CMenuArtsSet_isDemoLockedArt(SArts34D14* self);
-extern "C" u32 CMenuArtsSet_getHelpMode(CArtsList* self);
+u32 CMenuArtsSet_getHelpMode(CArtsList* self);
 
 // Cross-unit CArtsInfo helpers (C-linkage, defined in CArtsInfo.cpp).
 // Declared u32 so the ==0/!=0 tests compare the raw register (no rlwinm).
@@ -1080,7 +1080,7 @@ void CArtsInfo_Draw(CArtsInfo* self, void* drawInfo);
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 
 // Drive/refresh helper (same TU, defined below; C-name for reloc parity).
-extern "C" void CMenuArtsSet_refreshArtsInfo(CArtsList* self);
+void CMenuArtsSet_refreshArtsInfo(CArtsList* self);
 
 // Scroll-bar scroll-out request (CMenuArtsSet_completeLayoutOut state-4 tail).
 // Scroll-bar scroll-in with a 3-float init vector, and the tick that
@@ -1090,8 +1090,8 @@ extern "C" void CMenuArtsSet_refreshArtsInfo(CArtsList* self);
 void CArtsInfo_UpdateAnims(CArtsInfo* self);
 extern "C" void ArtsLayoutPair_advancePhases(SArts306F0* obj148);
 extern "C" void ArtsLayout_runTwinLayoutIn(SArts31648* self);
-extern "C" void ArtsTableLayout_runLayoutIn(SArts3150C* self);
-extern "C" void ArtsTableLayout_runTwinLayoutIn(SArts31648* self);
+void ArtsTableLayout_runLayoutIn(SArts3150C* self);
+void ArtsTableLayout_runTwinLayoutIn(SArts31648* self);
 extern "C" void ArtsLayout_runLayoutOut(SArts31480* self);
 extern "C" void ArtsLayout_runTwinLayoutOut(SArts315BC* self);
 extern "C" void ArtsTableLayout_advancePhases(SArts306F0* obj148);
@@ -1102,22 +1102,22 @@ extern "C" void CMenuArtsSet_resetSubList(CArtsList* self);
 // byte 7 with a clear +9 flag.
 extern "C" int ArtsTable_isRowSelectable(SArts322BC* self, int key);
 extern "C" void CMenuArtsSet_completeLayoutOut(CArtsList* self);
-extern "C" void CMenuArtsSet_enterInteract(CArtsList* self);
-extern "C" void CMenuArtsSet_finishCloseAnim(SArts3506C* self);
-extern "C" void CMenuArtsSet_returnFromInfo(CArtsList* self);
+void CMenuArtsSet_enterInteract(CArtsList* self);
+void CMenuArtsSet_finishCloseAnim(SArts3506C* self);
+void CMenuArtsSet_returnFromInfo(CArtsList* self);
 // CMenuArtsSet sub-object release (CMenuArtsSet_teardown).
-extern "C" void ArtsLayoutPair_releaseSlots(SArts3066C* self);
+void ArtsLayoutPair_releaseSlots(SArts3066C* self);
 // SArtsSub8022FA58 cursor-store helper (CMenuArtsSet_completeLayoutOut). Same-TU definition;
 // noinline so callers emit a real bl (retail shape).
-extern "C" void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val);
+void ArtsSubCursor_setVisible(SArtsSub8022FA58* self, bool val);
 // Same-TU release helpers kept out-of-line for retail bl parity.
-extern "C" void ArtsLayoutPair_release(SArts2FDF4* self);
-extern "C" void ArtsTableLayout_release(SArts3066C* self);
+void ArtsLayoutPair_release(SArts2FDF4* self);
+void ArtsTableLayout_release(SArts3066C* self);
 
 // CMenuArtsSet state-machine / teardown / driver entry points (defined in
 // this TU; C linkage matches the retail unmangled symbols).
 extern "C" void ArtsCharList_build(SArtsSub8022FA58* self);
-extern "C" void ArtsTable_pageUp(SArts322BC* self);
+void ArtsTable_pageUp(SArts322BC* self);
 extern "C" void CMenuArtsSet_teardown(CArtsList* self);
 extern "C" void ArtsLayout_runLayoutIn(SArts3150C* self);
 
@@ -1172,7 +1172,7 @@ extern const SArts320C0Block lbl_eu_8050ABFC;
 
 // String-table lookup (artsAvailFlag) and learn-arts flag-grid query
 // (artsAvailFlag); C-linkage retail symbols.
-extern "C" bool ResTbox_IsCellBitSet(unsigned char*, int, int);
+bool ResTbox_IsCellBitSet(unsigned char*, int, int);
 // Accumulated pane translate (AccumPaneWorldPos, defined in code_80135FDC.cpp)
 // and pane translate setter (CBaseCur::SetPaneTranslate, defined in CCur.cpp).
 
@@ -1200,11 +1200,11 @@ extern "C" int sprintf(char*, const char*, ...);
 // artsMenuInput (per-frame input dispatch) callees
 // ---------------------------------------------------------------------------
 // Party-change notice gate (CUICfManager.cpp).
-extern "C" u32 MenuTutorialIsCreated();
+u32 MenuTutorialIsCreated();
 // Same-TU dispatch helpers (definitions below; C linkage binds the calls to
 // the retail unmangled symbols).
 extern "C" int CMenuArtsSet_isBusy(CArtsList* self);
-extern "C" void CMenuArtsSet_armSysWin(CArtsList* self);
+void CMenuArtsSet_armSysWin(CArtsList* self);
 extern "C" void CMenuArtsSet_selectPrevChar(CArtsList* self);
 extern "C" void artsStepAhead(CArtsList* self);
 extern "C" void artsDriveMenu(CArtsList* self);
@@ -1235,7 +1235,7 @@ extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
 extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
-extern "C" void artsMenuInput(CMenuArtsSet* self);
+void artsMenuInput(CMenuArtsSet* self);
 void artsStepState(CArtsList* self);
 void CMenuArtsSet_teardown(CArtsList* self);
 extern const float lbl_eu_8066863C;     // 0x364 timer increment (.sdata2)

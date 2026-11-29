@@ -997,8 +997,8 @@ void startEnumObjects(void* list, u32 type, u32 filter);
 
 void MoveImplGateEventCmd(void* self, u32 param); // canonical void* form (shared with CfObjectImplMove.hpp)
 u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
-int isBattleEventKind1(int id);
-int isBattleEventKind3(int val);
+
+
 bool CChain_HasMemberEntry(void* chain, void* obj);
 bool IdTable_GetSum(void* obj, s32 idx, s32* out);
 void CfObjectMove_relaySubB0Slot54(void* sub, u32 a, f32 b, u32 c, f32 d, u32 e);
@@ -1007,7 +1007,7 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // form as below): the shared CfObjectMove.hpp owner decl (u8*,int x4) is a
 // distinct overload here (MWCC 10197), and only this TU uses it.
 void setAnimCount(void* obj, u32 val); // canonical u32 form (CActParamAnimGame.hpp/ImplMove.hpp)
-void CCharVoiceMan_EnqueuePcStateVoice(void* obj);
+
 void MoveImplDispatchEvent(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
 void dropPendingFx(int value);
 void MoveImplDispatchStart(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
@@ -1016,7 +1016,7 @@ void MoveImplDriveTransition(void* self, u32 a, u32 b, u32 c, u32 d, u32 e);
 int getAnimChain(void* obj);
 // func_8004B9D4 is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
-void CCharVoiceMan_EnqueuePcActionVoice(void* obj);
+
 void MoveImplDispatchRequest(void);
 void CtrlPc_DispatchPadAction(void* a, int b);
 unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
@@ -1024,10 +1024,15 @@ unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
                                                     unsigned int c);
 int IdTable_QuerySumFloat(void* obj, int id, u32* outW, f32* outF);
 void calcBattleDamage(int a, void* obj, int c);
-void CCharVoiceMan_EnqueueGaugeResultVoice(void* a, void* b);
+
 void* findBattleStatusEntry(void* obj, int id);
 void* CtrlObjectParam_GetCharEntry(u32 index); // canonical owner-form (void*, u32): CtrlObjectParam.cpp / CfObjectPc.hpp; matches CVS_THREAD.hpp (MWCC 10197)
 }
+void CCharVoiceMan_EnqueuePcStateVoice(void* obj);
+void CCharVoiceMan_EnqueuePcActionVoice(void* obj);
+void CCharVoiceMan_EnqueueGaugeResultVoice(void* a, void* b);
+int isBattleEventKind1(int id);
+int isBattleEventKind3(int val);
 
 // C++-mangled imports (plain declarations let MWCC append the retail
 // mangling from the parameter types).

@@ -46,15 +46,15 @@ public:
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
-extern "C" unsigned long hasPassiveSkillMenu();
-extern "C" void pollPassiveSkillReady(CMenuPassiveSkill* self);
-extern "C" void updatePassiveSkillMenu(CMenuPassiveSkill* self);
-extern "C" void dispatchPassiveSkillInput(CMenuPassiveSkill* self);
+unsigned long hasPassiveSkillMenu();
+void pollPassiveSkillReady(CMenuPassiveSkill* self);
+void updatePassiveSkillMenu(CMenuPassiveSkill* self);
+void dispatchPassiveSkillInput(CMenuPassiveSkill* self);
 extern "C" void BgTex_Tick_3D54(CBgTex* self);
 extern "C" void setPassiveSkillReady(CMenuPassiveSkill* self);
-extern "C" void advancePassiveSkillState(CMenuPassiveSkill* self);
-extern "C" void tryOpenPassiveSkill(CMenuPassiveSkill* self);
-extern "C" void confirmPassiveSkillMenu(CMenuPassiveSkill* self);
+void advancePassiveSkillState(CMenuPassiveSkill* self);
+void tryOpenPassiveSkill(CMenuPassiveSkill* self);
+void confirmPassiveSkillMenu(CMenuPassiveSkill* self);
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
 
@@ -205,10 +205,10 @@ struct CMenuPassivePSView {
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // unmangled; each takes the +0xB8 sub-object).
-extern "C" void UI_CPassiveSkill_thunk28_67BA0(u8* self);
-extern "C" void UI_CPassiveSkill_thunk28_67CE0(u8* self);
-extern "C" void UI_CPassiveSkill_thunk28_67F88(u8* self);
-extern "C" void UI_CPassiveSkill_thunk28_68C38(u8* self);
+void UI_CPassiveSkill_thunk28_67BA0(u8* self);
+void UI_CPassiveSkill_thunk28_67CE0(u8* self);
+void UI_CPassiveSkill_thunk28_67F88(u8* self);
+void UI_CPassiveSkill_thunk28_68C38(u8* self);
 
 // +0x180 state-byte setter / pending-transition poller on the +0xB8 object.
 extern "C" void UI_CPassiveSkill_setByte180(u8* self, u8 value);

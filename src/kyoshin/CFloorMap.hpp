@@ -571,9 +571,9 @@ struct CFloorMapCase2Elem {
 // lives TU-local there; the shared decl is the canonical u16 one on
 // code_80135FDC.hpp.)
 extern "C" void* prepareReslistArg(int);
-extern "C" void* getReslistBC8();
-extern "C" void* getReslistB68();
-extern "C" void* CPartsChange_GetLandmarkTable();
+void* getReslistBC8();
+void* getReslistB68();
+void* CPartsChange_GetLandmarkTable();
 extern "C" void bdatGetPosXYZ(float*, int = 0);
 
 // C-linkage UI helper imports. buildLayout/bindLayoutAnimTransform keep their retail

@@ -433,7 +433,7 @@ extern "C" void CfRes_cancelPendingRead(CResLookup* child, cf::CfResPcLookupEntr
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
 extern "C" ::CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 extern "C" void func_8009EB2C(int a, int b, u8* c);
-extern "C" void CtrlObjectParam_ActivateCharRow(void* object);
+void CtrlObjectParam_ActivateCharRow(void* object);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);  // canonical owner-form (void*) shared by all TUs; callers cast to cf::CfResPcCharData*
 extern "C" void CfScript_LoadSlot0(u8* name);
 extern "C" void processMapChange__Q22cf13CfGameManagerFv(u32 mask);
@@ -502,10 +502,10 @@ extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloa
 // C-ABI imports used by CfResPcImpl_handleFileEventLoad / CfResPcImpl_refreshMapAreaEvents (defined in
 // CfTFile.cpp / CfRes.cpp / CfScript.cpp / CfCamEvent_1.cpp / the model
 // layer). extern "C" keeps the call-site relocs at the plain retail names.
-extern "C" u32 CfTFile_TestField828(u8* self);
+u32 CfTFile_TestField828(u8* self);
 extern "C" void CfRes_runUpdatePipeline();
 extern "C" u32 CfRes_pushRec(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
-extern "C" void loadLayoutScales();
+void loadLayoutScales();
 extern "C" int CfRes_tryRefreshByBits(int a, int b);
 extern "C" void CfScript_FlagSlot0();
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -524,7 +524,7 @@ extern "C" u32 scnImN4SetShadowNd(void* obj, u32 bdat, u32 arg);
 extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 extern "C" int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
-extern "C" void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
+void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
 extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
 extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
@@ -572,9 +572,9 @@ extern const void* lbl_eu_806624D8[2];
 // lbl_eu_80532774 references these unmangled names; the same-named virtuals
 // above are scoped methods and do not collide).
 extern "C" void CfObjectMove_relaySubB0Slot14(void* self);
-extern "C" void ResObj_Noop_CD64();
+void ResObj_Noop_CD64();
 extern "C" int ResObj_ZeroStubA_CD54();
-extern "C" int CfResObj_true68();
+int CfResObj_true68();
 // Compiler-generated deleting destructor (defined in this TU's .text).
 extern "C" void __dt__Q22cf11CfResPcImplFv();
 // sdata locator owned by another TU (first word of the .data descriptor at

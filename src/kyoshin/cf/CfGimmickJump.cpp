@@ -71,7 +71,7 @@ extern int CfGimmick_CheckPartyIdLoaded(void* self, void* effect);
 extern int CfGimmick_CheckStateFlag2CC8(u16 duration);
 extern int CfGimmick_CheckTriggerGated(u16 flags, void* first, void* second, void* third,
                          void* effect);
-extern void CfGimmick_SetGlobalFlagC0002();
+
 extern void* Bdat_GetTable_AA34();
 extern int getBdatStringColumnValue(void* bdat, const char* column, u16 row);
 extern CfGimmickWork* createBattleActor__Q22cf13CfGameManagerFv(u16 id, int mode);
@@ -82,6 +82,7 @@ extern void setAnimHeight(void* target, f32 amount);
 extern void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line,
                                           const char* format, ...);
 }
+extern void CfGimmick_SetGlobalFlagC0002();
 
 /*
  * Dispatched-object identities (US split1.s tables):

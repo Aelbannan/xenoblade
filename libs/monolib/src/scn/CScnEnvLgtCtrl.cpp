@@ -103,7 +103,7 @@ static inline f32 s32ToF_2(s32 v) {
 }
 
 
-extern "C" void scnLgtSetBound(CScnEnvLgtCtrl* self, u32 val) { self->alt7.field_0xA8 = (s32)val; }
+void scnLgtSetBound(CScnEnvLgtCtrl* self, u32 val) { self->alt7.field_0xA8 = (s32)val; }
 
 
 // scnLgtGatherLights (us-804c565c): reset the light-data blob, then walk the
@@ -111,7 +111,7 @@ extern "C" void scnLgtSetBound(CScnEnvLgtCtrl* self, u32 val) { self->alt7.field
 // the active-light count); finish with the post-update hook and store the
 // count into CScnEnvLgtData::mActiveLightCount. The float param stays live
 // across every virtual call (MWCC f31-save prologue).
-extern "C" void scnLgtGatherLights(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* data, void* arg,
+void scnLgtGatherLights(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* data, void* arg,
                    float f) {
     u32 count = 0;
     data->ClearLights();
@@ -135,7 +135,7 @@ extern "C" void scnLgtGatherLights(CScnEnvLgtCtrlResList* self, CScnEnvLgtData* 
 // scnLgtBindLightArg (us-804c575c): walk the light-object ring at +0x0C and
 // dispatch vtable slot 10 (0x28) on every item with `arg`; the arg is then
 // remembered at +0x3C.
-extern "C" void scnLgtBindLightArg(CScnEnvLgtCtrlResList* self, void* arg) {
+void scnLgtBindLightArg(CScnEnvLgtCtrlResList* self, void* arg) {
     CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
     while (node != self->base.mStartNodePtr) {
         node->mItem->v8(arg);
@@ -168,7 +168,7 @@ void scnLgtApplyFogByte(CScnEnvLgtCtrlResList* self) {
 }
 
 extern "C" void LightManArmSelectedLight(void* a);
-extern "C" void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt) {
+void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt) {
     LightManArmSelectedLight(
         ((CScnEnvLgtCtrlOwnerLightMan*)self->mOwner)->field_0x64);
 }
@@ -237,7 +237,7 @@ void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self) {
 // set, walk the light-object ring and hand every active item (vtable 0x64)
 // the scene root through vtable slot 0x48, then set bit 0x10 and clear bit
 // 0x20 in +0x00.
-extern "C" void scnLgtEnterMode10(CScnEnvLgtCtrlResList* self) {
+void scnLgtEnterMode10(CScnEnvLgtCtrlResList* self) {
     u32 flags = self->flags;
     self->flags = flags & ~0x40;
     if (!(flags & 0x10)) {
@@ -274,7 +274,7 @@ extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* self) {
 // scnLgtPushFogNone (us-804c5bc0): clear +0x00 flag bits 0x30 unconditionally;
 // when bit 0x40 was clear, set it and push fog slot 0 to GX - reset the fog
 // type to GX_FOG_NONE and forward the scene root's fog 0 to G3DState.
-extern "C" void scnLgtPushFogNone(CScnEnvLgtCtrlResList* self) {
+void scnLgtPushFogNone(CScnEnvLgtCtrlResList* self) {
     u32 flags = self->flags;
     self->flags = flags & ~0x30;
     if (!(flags & 0x40)) {
@@ -295,7 +295,7 @@ extern "C" void scnLgtPushFogNone(CScnEnvLgtCtrlResList* self) {
 // scnLgtScaleLgtRing (us-804c5c58): clear the +0x00 flag bits 0x70, then walk
 // the light-object ring; every active item (vtable 0x64) gets the scene
 // root (getScnRootSlot10) plus this function's float through vtable slot 0x50.
-extern "C" void scnLgtScaleLgtRing(CScnEnvLgtCtrlResList* self, float f) {
+void scnLgtScaleLgtRing(CScnEnvLgtCtrlResList* self, float f) {
     self->flags &= ~0x70;
     CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
     while (node != self->base.mStartNodePtr) {
@@ -471,7 +471,7 @@ void CScnEnvLgtCtrlResList::CallLightV27(void* a, void* b, float f) {
 // float pair toward it and push a 7-word color/scale block into the +0x28
 // object (each float bit pattern lands as a u32 via the stfs-to-stack/lwz
 // roundtrip) plus a direction selector at +0x5C (1 or 3).
-extern "C" void scnLgtPushSlotBlend(CScnEnvLgtCtrlResList* self, int flag) {
+void scnLgtPushSlotBlend(CScnEnvLgtCtrlResList* self, int flag) {
     int v = (int)self->field_0x3C;
     f32 f1;
     if (sLgtBlendRiseStart >= v || sLgtBlendFallEnd <= v || flag != 0) {
@@ -518,7 +518,7 @@ extern "C" void scnLgtPushSlotBlend(CScnEnvLgtCtrlResList* self, int flag) {
 // fog manager / camera when flagged, runs the BE398 flash-request pipeline,
 // then walks the light-item ring accumulating two virtual-call results and
 // pushes the timeout word into the fog manager.
-extern "C" void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
+void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     // Declaration order pins MWCC's nonvolatile coloring: retail keeps flag
     // in r31, hitA r30, hitB r29 and the ring cursor r27.
     int flag;
@@ -632,7 +632,7 @@ extern "C" void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
 // scene's camera-work blob (CScn+0x68) and walk the light-object ring;
 // every active item (vtable 0x64) receives the camera data at +0x10c of
 // the camera item through vtable slot 0x10.
-extern "C" void scnLgtBindCamera(CScnEnvLgtCtrlResList* self) {
+void scnLgtBindCamera(CScnEnvLgtCtrlResList* self) {
     CScnCameraMan* cam = ((CScnEnvLgtCtrlOwnerLight*)self->mOwner)->field_0x68;
     CScnCameraItem* camView = cam->findItem(cam->mCamId);
     CScnEnvLgtCtrlListNode* node = self->base.mStartNodePtr->mNext;
@@ -651,7 +651,7 @@ extern "C" void scnLgtBindCamera(CScnEnvLgtCtrlResList* self) {
 // pointers are re-read from self per statement (retail reloads 0x30(r3) /
 // 0x28(r26) / 0x2C(r26) between store groups), and the small int constants
 // stay live in nonvolatiles across both waves (retail r27..r31).
-extern "C" void scnLgtResetLightState(CScnEnvLgtCtrlResList* self) {
+void scnLgtResetLightState(CScnEnvLgtCtrlResList* self) {
     if (!(self->flags & 0x8)) {
         return;
     }
@@ -745,7 +745,7 @@ extern "C" void scnLgtResetLightState(CScnEnvLgtCtrlResList* self) {
 
 // Compact light-header builder (defined later in this TU; forward decl so
 // the ctor can call it).
-extern "C" void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
+void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
                               const CScnEnvLgtCtrlLgtSrc* src, u32 base);
 
 extern "C" CScnEnvLgtCtrl* __ct__CScnEnvLgtCtrl(
@@ -1019,7 +1019,7 @@ extern "C" void* __dt__804C1054(CScnEnvLgtCtrlIScnResBase* self, int flag) {
     return self;
 }
 
-extern "C" void scnLgtFrameStep(CScnEnvLgtCtrl* self, float f1);
+void scnLgtFrameStep(CScnEnvLgtCtrl* self, float f1);
 
 // Compact light-header builder (defined later in this TU; forward decl so
 // the ctor can call it).
@@ -1031,7 +1031,7 @@ void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
 // retail name on the call-site relocs; the unit's -inline noauto policy keeps
 // the calls out-of-line so the retail `bl`s survive (inlining the empty stubs
 // would drop them and the FPR-save prologue would shrink the frame).
-extern "C" void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f);
+void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f);
 // (memberized: scnLgtStepWorkBlob -> CScnEnvLgtCtrl::StepWorkBlob; declaration moved into class CScnEnvLgtCtrl)
 
 // scnLgtFrameStep (us-804c7244): one-frame step of the env-light controller.
@@ -1044,7 +1044,7 @@ extern "C" void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f);
 // 0x6000; otherwise write the remaining-ratio into field_0xB8 (either
 // (b4-new)/b4 when bit 0x4000 is set, or new/b4 without it). Then hand the
 // delta to the two helper calls.
-extern "C" void scnLgtFrameStep(CScnEnvLgtCtrl* self, float f1) {
+void scnLgtFrameStep(CScnEnvLgtCtrl* self, float f1) {
     u32 flags = self->field_0x04;
     if (flags & 0x80000000) {
         f32 delta = self->field_0xCC * f1;
@@ -1078,7 +1078,7 @@ extern "C" void scnLgtFrameStep(CScnEnvLgtCtrl* self, float f1) {
 // the curve that overshoots the bound, or the fraction that undershoots it)
 // into +0x00 and control bit 3 is set; otherwise bit 3 is cleared. Slots
 // with bit 1 set also receive the caller's vec3 at +0x18.
-extern "C" void scnLgtBlendCurveSlots(CScnEnvLgtCtrl* self, const CScnEnvLgtCtrlLgtVec3* src) {
+void scnLgtBlendCurveSlots(CScnEnvLgtCtrl* self, const CScnEnvLgtCtrlLgtVec3* src) {
     // Shared int->double temps (retail writes the 0x43300000 words once,
     // hoisted above the slot-null check, and reuses the pair).
     union { u32 w[2]; double d; } tDen, tNum;
@@ -1160,7 +1160,7 @@ extern "C" void scnLgtBlendCurveSlots(CScnEnvLgtCtrl* self, const CScnEnvLgtCtrl
 // the resource sub-array A. Each layer (bit 1<<layer) accumulates the
 // entries whose id bit is clear and whose flags contain the layer bit;
 // entries flagged 0x8000/0x4000 pull precomputed rows instead.
-extern "C" void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
+void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
                                                    CLightEnv* env) {
     const f32 zeroF = kLgtZeroShared;
     // Clear both slot-color quads unconditionally (before the count gate).
@@ -1251,7 +1251,7 @@ extern "C" void scnLgtRebuildSlotColors(CScnEnvLgtCtrl* self,
 // and recomputed by scnLgtRecomputeSlotField. The loop walks a byte offset (off)
 // against the env base (p); both inductions stay independent so MWCC keeps
 // the five nonvolatile registers (savegpr/restgpr 27) like retail.
-extern "C" void scnLgtApplyAmbColor(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLightEnvView* env,
+void scnLgtApplyAmbColor(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLightEnvView* env,
                    const u32* data) {
     if (self->field_0x30 == 0) return;
     self->field_0xEC = kLgtZeroShared;
@@ -1273,7 +1273,7 @@ extern "C" void scnLgtApplyAmbColor(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLightEnv
     }
 }
 
-extern "C" void scnLgtRebuildSlots(CScnEnvLgtCtrl* self, CLightEnv* env) {
+void scnLgtRebuildSlots(CScnEnvLgtCtrl* self, CLightEnv* env) {
     if (self->field_0x30 == 0)
         return;
     scnLgtRebuildSlotColors(self, env);
@@ -1286,7 +1286,7 @@ extern "C" void scnLgtRebuildSlots(CScnEnvLgtCtrl* self, CLightEnv* env) {
 // flag path uses the +0x20 0x40-byte entry rows (indexed by the control's
 // u16 at +0x1E), scaling their vec3 by the +0xB8 slot factor when the index
 // matches the stored +0xBC slot (else by 1.0).
-extern "C" int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
+int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
                   CScnEnvLgtCtrlLgtCmd* ctl) {
     u16 index = ctl->field_0x00;
     if (self->field_0x28[index >> 5] &
@@ -1343,7 +1343,7 @@ extern "C" int scnLgtApplyLightCmd(CScnEnvLgtCtrl* self, CLight* view,
 // the fallback path's scnLgtFillLightVec4 rejects the control. The +0x8000 flag
 // path uses the +0x20 64-byte entry rows (indexed by the control's u16 at
 // +0x1E), scaling their vec3 by f1.
-extern "C" int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
+int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
                   CScnEnvLgtCtrlLgtCmd* ctl, float f1) {
     s16 index = ctl->field_0x00;
     u32* bits = self->field_0x28;
@@ -1392,7 +1392,7 @@ extern "C" int scnLgtApplyLightCmdScaled(CScnEnvLgtCtrl* self, CLight* view,
 // direction pair via LightCtlInitDistAttn/LightCtlInitSpot, and the fallback pushes
 // the control's +0x44/+0x50 block). Returns 0 when the index bit is already
 // set or scnLgtFillLightVec4 rejects the control.
-extern "C" int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
+int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
                   CScnEnvLgtCtrlLgtCmd* ctl, float f1) {
     u16 index = ctl->field_0x00;
     u32* bits = self->field_0x28;
@@ -1443,7 +1443,7 @@ extern "C" int scnLgtApplyLightCmdEx(CScnEnvLgtCtrl* self, CLight* view,
 // the CLight array. Each active slot entry either projects its position
 // onto the attenuation sphere around the ambient color or pushes the raw
 // position; accepted lights record a zero priority and bump the count.
-extern "C" void scnLgtPushSlotLights(
+void scnLgtPushSlotLights(
     CScnEnvLgtCtrl* self, CLight* lights, int flag) {
     f32 one = kLgtOneShared;
     f32 zero = kLgtZeroShared;
@@ -1518,7 +1518,7 @@ extern "C" void scnLgtPushSlotLights(
 // +0x04 bit 0x8000 and the item's bit 2 are both set, scale the
 // controller's +0x90 vec3 and set bit 0x8000; otherwise scale the item's
 // own vec3. The +0x0C output word is the shared .sdata2 constant.
-extern "C" int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* out,
+int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* out,
                   CScnEnvLgtCtrlLgtParamEntry* ctl, float f1) {
     if (ctl->field_0x04 & 0x10000) {
         CScnEnvLgtCtrlLgtItem20* item =
@@ -1562,7 +1562,7 @@ extern "C" int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* 
 }
 
 
-extern "C" void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f) {
+void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f) {
     // Three shared loop locals: p = entry cursor, i = index / cached count /
     // slot index, j = the two unconditional counters, q = third-walk offset.
     // i/j are signed so the gate walk compares with `cmp` (the count compares
@@ -1665,9 +1665,9 @@ extern "C" void scnLgtDispatchFadeEntries(CScnEnvLgtCtrl* self, float f) {
 // Work-blob builder (matched, defined below); extern "C" keeps the flat
 // retail name on the call-site reloc and -inline noauto keeps the call
 // out-of-line (the retail bl must survive).
-extern "C" void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
+void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
                                                     float f, u32 c);
-extern "C" void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entry);
+void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entry);
 
 // scnLgtStepWorkBlob (us-804c8404): frame-step the env-light controller when
 // +0x04 bit 0x80 is set: accumulate the delta into field_0xC8 and clamp it
@@ -1720,7 +1720,7 @@ void CScnEnvLgtCtrl::StepWorkBlob(float f) {
 // pulls a precomputed row pair from the table at self+0x50, applies the
 // +0xC0 fade factor against another 0x14-stride row picked by item->sel22
 // and folds the center triple into the controller's +0x90 vec3.
-extern "C" void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self,
+void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self,
                                                    CScnEnvLgtCtrlFadeEntry* item) {
     // Phase-1 scan cursors (retail: best r5, prevBest r6, count r7, cur r10).
     CScnEnvLgtCtrlScanRow* best = NULL;
@@ -1900,7 +1900,7 @@ extern "C" void scnLgtRefreshEntryFade(CScnEnvLgtCtrl* self,
 // r5, row[4] -> r6). Unless the caller's f1 equals the shared .sdata2
 // constant, scale the outputs by f2 and blend in the previous row (r8-1)
 // scaled by f1 (fmadds).
-extern "C" void scnLgtBlendRow5(CScnEnvLgtCtrl* self, f32* out4, f32* out5, f32* out6,
+void scnLgtBlendRow5(CScnEnvLgtCtrl* self, f32* out4, f32* out5, f32* out6,
                    f32 f1, f32 f2, u32 col, u32 rowIdx) {
     f32 v = kLgtZeroShared;
     f32* row = self->alt2.field_0x50 + col + rowIdx * 5;
@@ -1930,7 +1930,7 @@ extern "C" void scnLgtBlendRow5(CScnEnvLgtCtrl* self, f32* out4, f32* out5, f32*
     out6[0] += prev[4] * f1;
 }
 
-extern "C" void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* self,
+void scnLgtWalkFogGateEntry(CScnEnvLgtCtrl* self,
                                                    void* entry) {}
 
 // reslist<IScnEnvCtl> constructor (retail __ct__reslist_IScnEnvCtl, flat
@@ -2128,7 +2128,7 @@ void* __dt__804C0E48(CScnEnvLgtCtrlResList* self, int deleting) {
     return self;
 }
 
-extern "C" bool scnLgtReadLightDataWords(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtData* out) {
+bool scnLgtReadLightDataWords(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtData* out) {
     if (self->field_0x04 & 0x200) {
         const CScnEnvLgtCtrlLgtData* src = (const CScnEnvLgtCtrlLgtData*)self->lgtRows.lgtWords54;
         // Ascending loads are hoisted into r7/r6/r5/r0; retail stores +C,+4,+8,+0.
@@ -2150,7 +2150,7 @@ extern "C" bool scnLgtReadLightDataWords(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgt
     return false;
 }
 
-extern "C" bool scnLgtReadLightDataRaw(void* view, void* out) {
+bool scnLgtReadLightDataRaw(void* view, void* out) {
     CScnEnvLgtCtrl* src = (CScnEnvLgtCtrl*)view;
     CScnEnvLgtCtrlLgtData* dst = (CScnEnvLgtCtrlLgtData*)out;
     if (src->field_0x04 & 0x400) {
@@ -2174,7 +2174,7 @@ extern "C" bool scnLgtReadLightDataRaw(void* view, void* out) {
 // Push the light view's ambient color triple into CScnEnvLgtData::mAmbColorBase.
 // Outermost flag (mFlags bit 0) picks between the view's +0x64 triple (bit 0x400)
 // and its +0x54 triple (bit 0x200); each path early-returns when its bit is clear.
-extern "C" void scnLgtCopyAmbBase(CScnEnvLgtCtrl* view, CScnEnvLgtData* data) {
+void scnLgtCopyAmbBase(CScnEnvLgtCtrl* view, CScnEnvLgtData* data) {
     if (data->mFlags & 1) {
         if (view->field_0x04 & 0x400) {
             data->mAmbColorBase[0] = view->lgtRows.lgtColors64[0];
@@ -2197,7 +2197,7 @@ extern "C" void scnLgtCopyAmbBase(CScnEnvLgtCtrl* view, CScnEnvLgtData* data) {
 // +0x8000 flag is set around the recompute on the bit-0-clear path. The
 // return value is the recomputed slot field, or the original r6 when no
 // recompute ran.
-extern "C" u32 scnLgtRefreshSlot(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtEnv484* env,
+u32 scnLgtRefreshSlot(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtEnv484* env,
                   const u32* color, u32 index, float f1) {
     if (self->alt5.field_0xAC <= (s32)index) {
         return self->field_0xE4;
@@ -2234,7 +2234,7 @@ extern "C" u32 scnLgtRefreshSlot(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtEnv484* 
 // scnLgtPushFogView0 (us-804c94dc): push fog view 0 into the scene root's fog
 // slot 0. Gated by the +0x40 fog-enable object's bit 0; the FogData fields
 // (type/color/start/end) come from mFog view 0 (+0xF8/+0xF0/+0x100/+0x108).
-extern "C" void scnLgtPushFogView0(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* root) {
+void scnLgtPushFogView0(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* root) {
     CScnEnvLgtCtrlFogGate* gate = self->alt2.field_0x40;
     if (gate != NULL && (gate->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
@@ -2270,7 +2270,7 @@ extern "C" void scnLgtPushFogView0(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* roo
 
 // scnLgtPushFogView1 (us-804c9630): mirror of scnLgtPushFogView0 pushing fog view 1
 // (+0xF4/+0xFC/+0x104/+0x10C).
-extern "C" void scnLgtPushFogView1(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* root) {
+void scnLgtPushFogView1(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* root) {
     CScnEnvLgtCtrlFogGate* gate = self->alt2.field_0x40;
     if (gate != NULL && (gate->mFlags & 1)) {
         nw4r::g3d::Fog fog = root->GetFog(0);
@@ -2320,7 +2320,7 @@ static inline f32 byteToF_b040(u8 v) {
 // by t = 1.0 - f, clamped to the shared ceiling; start/end get the same
 // blend from mFog.mStart/mEnd. The fog slot is asserted free (Panic when a
 // fog already exists) before every store.
-extern "C" void scnLgtPushFogSlot0(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* root,
+void scnLgtPushFogSlot0(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* root,
                               float f) {
     // Byte -> float conversion temps: two shared 0x43300000 doubles
     // (retail sp+0x18 / sp+0x20); declared up front so MWCC hoists their
@@ -2399,7 +2399,7 @@ extern "C" void scnLgtPushFogSlot0(CScnEnvLgtCtrl* self, nw4r::g3d::ScnRoot* roo
 // arg +0x08 bit 1 on the result; return 1 on a hit, 0 otherwise. The loop
 // keeps the byte-offset (off) and index (i) double induction so MWCC emits
 // the add-for-the-type-check / mulli-for-the-call pair like retail.
-extern "C" int scnLgtBindType1Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarget* arg,
+int scnLgtBindType1Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarget* arg,
                               int row) {
     CScnEnvLgtCtrlLgtCtl* ctl = self->alt2.field_0x48;
     if (ctl != 0 && (self->field_0x04 & 1)) {
@@ -2425,7 +2425,7 @@ extern "C" int scnLgtBindType1Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarge
 // scnLgtBindType2Entry (us-804c9aec): twin of scnLgtBindType1Entry with +0x04 bit 1 as
 // the guard, u16 type word 2 as the selector, scnLgtFillTargetFront as the dispatch
 // and arg +0x64 bit 0 toggled on the result.
-extern "C" int scnLgtBindType2Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarget* arg,
+int scnLgtBindType2Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarget* arg,
                               int row) {
     CScnEnvLgtCtrlLgtCtl* ctl = self->alt2.field_0x48;
     if (ctl != 0 && (self->field_0x04 & 2)) {
@@ -2450,7 +2450,7 @@ extern "C" int scnLgtBindType2Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarge
 // scnLgtBindType3Entry (us-804c9ba4): twin of scnLgtBindType1Entry with +0x04 bit 2 as
 // the guard, u16 type word 3 as the selector, scnLgtFillTargetFront as the dispatch
 // and arg +0x50 bit 1 toggled on the result.
-extern "C" int scnLgtBindType3Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarget* arg,
+int scnLgtBindType3Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarget* arg,
                               int row) {
     CScnEnvLgtCtrlLgtCtl* ctl = self->alt2.field_0x48;
     if (ctl != 0 && (self->field_0x04 & 4)) {
@@ -2480,9 +2480,9 @@ extern "C" int scnLgtBindType3Entry(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtTarge
 // +0xC0 color to the shared .sdata2 constant. Then the +0xC0/+0xC4 color
 // pair is derived from f1 (B014/f1, or both set to B014 when f1 equals the
 // 1.0 constant).
-extern "C" void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self);
+void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self);
 
-extern "C" void scnLgtSetFlashSlot(CScnEnvLgtCtrl* self, int enable, int slot, float f1) {
+void scnLgtSetFlashSlot(CScnEnvLgtCtrl* self, int enable, int slot, float f1) {
     if (enable != 0) {
         if (slot >= 2) slot = 1;
         u32 flags = self->field_0x04;
@@ -2522,7 +2522,7 @@ extern "C" void scnLgtSetFlashSlot(CScnEnvLgtCtrl* self, int enable, int slot, f
 
 // Set/clear one bit in the +0x28 bit array. bit is validated < 0x140 (320 bits);
 // `clear` non-zero clears the bit (andc), zero sets it (or).
-extern "C" void scnLgtSetLightBit(CScnEnvLgtCtrl* self, int bit, int clear) {
+void scnLgtSetLightBit(CScnEnvLgtCtrl* self, int bit, int clear) {
     u32* arr = self->field_0x28;
     if (arr == 0) return;
     if (bit >= 0x140) return;
@@ -2540,7 +2540,7 @@ extern "C" void scnLgtSetLightBit(CScnEnvLgtCtrl* self, int bit, int clear) {
 // Otherwise store the new slot index, dispatch v26((s16)r4, 1), reset the
 // +0xB0/+0xB4/+0xB8 timers and record the direction bit (0x2000 when
 // r5 != 0, else 0x4000).
-extern "C" void scnLgtStartFlash(CScnEnvLgtCtrl* self, int slot, int dir, float f1) {
+void scnLgtStartFlash(CScnEnvLgtCtrl* self, int slot, int dir, float f1) {
     if (self->field_0x04 & 0x4000) {
         ((CScnEnvLgtCtrlVt*)self)->v26(self->field_0xBC, 0);
     }
@@ -2565,7 +2565,7 @@ extern "C" void scnLgtStartFlash(CScnEnvLgtCtrl* self, int slot, int dir, float 
 }
 
 
-extern "C" void scnLgtGetFogCount(CScnEnvLgtCtrl* self, unsigned int* out) {
+void scnLgtGetFogCount(CScnEnvLgtCtrl* self, unsigned int* out) {
     CScnEnvLgtCtrlFogGate* gate = self->alt2.field_0x40;
     if (gate == nullptr) return;
     if (!(gate->mFlags & 1)) return;
@@ -2575,7 +2575,7 @@ extern "C" void scnLgtGetFogCount(CScnEnvLgtCtrl* self, unsigned int* out) {
 // scnLgtSetSlotBits (us-804c9efc): set/clear one of two light-control flag bits
 // on the controller (0x1000 when r5 != 0, else 0x800); r4 selects set vs
 // clear. No-op while the light-slot array at +0x24 is not yet allocated.
-extern "C" void scnLgtSetSlotBits(CScnEnvLgtCtrl* self, int set, int bit) {
+void scnLgtSetSlotBits(CScnEnvLgtCtrl* self, int set, int bit) {
     if (self->field_0x24 == 0) return;
     if (bit != 0) {
         if (set != 0)
@@ -2595,7 +2595,7 @@ extern "C" void scnLgtSetSlotBits(CScnEnvLgtCtrl* self, int set, int bit) {
 // the slot's +0x28 flags: set bit 0, clear bit 1. The member accesses are
 // written as self->field_0x24[r5] each time: the stores through the slot
 // alias the field, so MWCC reloads the base after each (as retail does).
-extern "C" void scnLgtWriteSlotVecs(CScnEnvLgtCtrl* self, int unit, int sub,
+void scnLgtWriteSlotVecs(CScnEnvLgtCtrl* self, int unit, int sub,
                    const CScnEnvLgtCtrlLgtVec3* pos,
                    const CScnEnvLgtCtrlLgtVec3* base) {
     if (self->field_0x24 == 0) return;
@@ -2613,7 +2613,7 @@ extern "C" void scnLgtWriteSlotVecs(CScnEnvLgtCtrl* self, int unit, int sub,
 // word receives f1 and the +0x28 flags get bits 0 and 1 set. Each
 // float->u32 bit copy goes through its own stack temp, so MWCC emits the
 // retail lfs/stfs-to-stack/lwz roundtrip per element.
-extern "C" void scnLgtWriteSlotScale(CScnEnvLgtCtrl* self, int unit, int sub,
+void scnLgtWriteSlotScale(CScnEnvLgtCtrl* self, int unit, int sub,
                    const CScnEnvLgtCtrlLgtVec3* base, float f1) {
     if (self->field_0x24 == 0) return;
     if (sub > 1) sub = 0;
@@ -2650,7 +2650,7 @@ extern "C" void scnLgtWriteSlotScale(CScnEnvLgtCtrl* self, int unit, int sub,
 
 // Clear bit 0 of a light slot's +0x28 flags. Slot index: r5 clamped to 0..1,
 // plus 2 when r4 is non-zero (the (r4 | -r4) >> 31 idiom yields -1 iff r4 != 0).
-extern "C" void scnLgtClearSlotEn(CScnEnvLgtCtrl* self, int unit, int sub) {
+void scnLgtClearSlotEn(CScnEnvLgtCtrl* self, int unit, int sub) {
     CScnEnvLgtCtrlLgtSlot* slot = self->field_0x24;
     if (slot == 0) return;
     if (sub > 1) sub = 0;
@@ -2660,7 +2660,7 @@ extern "C" void scnLgtClearSlotEn(CScnEnvLgtCtrl* self, int unit, int sub) {
 
 // Set bit 2 of a light slot's +0x28 flags and write the three u16 params at
 // +0x2A..+0x2E (curve values: base + idx*60, base + idx*60, and a raw u16).
-extern "C" void scnLgtSetSlotCurve(CScnEnvLgtCtrl* self, int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) {
+void scnLgtSetSlotCurve(CScnEnvLgtCtrl* self, int unit, int sub, int base0, int idx0, int base1, int idx1, int raw) {
     CScnEnvLgtCtrlLgtSlot* slot = self->field_0x24;
     if (slot == 0) return;
     if (sub > 1) sub = 0;
@@ -2673,7 +2673,7 @@ extern "C" void scnLgtSetSlotCurve(CScnEnvLgtCtrl* self, int unit, int sub, int 
 }
 
 // Clear bit 2 of a light slot's +0x28 flags (same slot-index math as scnLgtClearSlotEn).
-extern "C" void scnLgtClrSlotCurve(CScnEnvLgtCtrl* self, int unit, int sub) {
+void scnLgtClrSlotCurve(CScnEnvLgtCtrl* self, int unit, int sub) {
     CScnEnvLgtCtrlLgtSlot* slot = self->field_0x24;
     if (slot == 0) return;
     if (sub > 1) sub = 0;
@@ -2687,7 +2687,7 @@ extern "C" void scnLgtClrSlotCurve(CScnEnvLgtCtrl* self, int unit, int sub) {
 // set when r4 != 0, clear otherwise. The two loops are duplicated in the
 // source so MWCC emits the two identical retail walk bodies (the branch on
 // r4 happens before either walk's setup).
-extern "C" void scnLgtToggleItemBit(CScnEnvLgtCtrl* self, int set) {
+void scnLgtToggleItemBit(CScnEnvLgtCtrl* self, int set) {
     CScnEnvLgtCtrlLgtParamCtl* ctl = self->field_0x30;
     if (ctl == 0) return;
     if (set != 0) {
@@ -2724,7 +2724,7 @@ extern "C" void scnLgtToggleItemBit(CScnEnvLgtCtrl* self, int set) {
 }
 
 // Flat retail name; defined later in this TU (row refresh per 0xD8 entry).
-extern "C" void scnLgtCopyPrevRows(CScnEnvLgtCtrl* self);
+void scnLgtCopyPrevRows(CScnEnvLgtCtrl* self);
 
 // scnLgtRefreshLightRows (us-804ca26c): per-frame light-row refresh. Walks the four
 // control sub-arrays (strides 0x30/0x3C/0x50/0x64): entries whose flags have
@@ -2735,7 +2735,7 @@ extern "C" void scnLgtCopyPrevRows(CScnEnvLgtCtrl* self);
 // copying 0x1C rows between the self+0x10 / self+0x1C arrays, and finally
 // calls scnLgtCopyPrevRows on every 0xD8 entry of the +0x14 array before storing
 // the shared constant into +0xC0.
-extern "C" void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self) {
+void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self) {
     // Field accesses go through self (retail colors self r31 and reloads
     // each field instead of caching the view pointer).
 #define LGT_VIEW ((CScnEnvLgtCtrlRowsView volatile*)self)
@@ -2856,7 +2856,7 @@ extern "C" void scnLgtRefreshLightRows(CScnEnvLgtCtrl* self) {
 #undef LGT_VIEW
 }
 
-extern "C" u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
+u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
                                                     CLight* light, u32 slot,
                                                     u32 reset) {
     return 0;  // stub - separate target (us-804ca604)
@@ -2867,7 +2867,7 @@ extern "C" u32 scnLgtRecomputeSlotField(CScnEnvLgtCtrl* self,
 // into the +0x110/+0x130/+0x150/+0x160 tables (bounded by the +0xAC cap,
 // replacing the lowest-priority entry once full), then walk the phase-2
 // vec4 rows and recurse into each row whose radius reaches it.
-extern "C" void scnLgtRankGateLights(CScnEnvLgtCtrl* self,
+void scnLgtRankGateLights(CScnEnvLgtCtrl* self,
                                                    CScnEnvLgtCtrlLgtGate* gate) {
     u32 count1 = gate->mCount1;
     if (count1 != 0) {
@@ -2998,7 +2998,7 @@ extern "C" void scnLgtRankGateLights(CScnEnvLgtCtrl* self,
 // -inline noauto keeps the retail out-of-line `bl scnLgtFactoryCreate` from
 // scnLgtCreateEnvController (the factory body would otherwise be inlined there).
 // extern "C" keeps the flat retail name on the call-site reloc.
-extern "C" CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, void* arg) {
+CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, void* arg) {
     CScnEnvLgtCtrl* obj;
     if (data[0] == 0x5354474C) {   // 'STGL'
         obj = (CScnEnvLgtCtrl*)mtl::MemManager::allocate(0x168, handle);
@@ -3012,13 +3012,13 @@ extern "C" CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle, const u32* data, void
 }
 
 // retail: lwz r0,0x4(r3); extrwi r3,r0,1,2 = (x>>29)&1
-extern "C" u32 scnLgtGetFlag29(void* self) { return (*(u32*)((char*)self + 4) >> 29) & 1; }
+u32 scnLgtGetFlag29(void* self) { return (*(u32*)((char*)self + 4) >> 29) & 1; }
 
-extern "C" int scnLgtGetFlag28(unsigned int* arg0) {
+int scnLgtGetFlag28(unsigned int* arg0) {
     return (arg0[1] >> 28) & 1;
 }
 
-extern "C" void scnLgtSetFlag30(CScnEnvLgtCtrl* self, int flag) {
+void scnLgtSetFlag30(CScnEnvLgtCtrl* self, int flag) {
     if (flag != 0) {
         self->field_0x04 |= 0x40000000u;
     } else {
@@ -3033,7 +3033,7 @@ struct ScnLgtLimitHolder {
     CScnEnvLgtCtrlLgtLimit* limit;  // +0x4C
 };
 
-extern "C" void scnLgtSetFlag31(CScnEnvLgtCtrl* self, int flag) {
+void scnLgtSetFlag31(CScnEnvLgtCtrl* self, int flag) {
     if (flag != 0) {
         self->field_0x04 |= 0x80000000u;
     } else {
@@ -3042,7 +3042,7 @@ extern "C" void scnLgtSetFlag31(CScnEnvLgtCtrl* self, int flag) {
 }
 
 // retail: flags(0x4): return 1 iff bit 0x80000000 set and bit 0x40000000 clear
-extern "C" u32 scnLgtIsStepping(CScnEnvLgtCtrl* self) {
+u32 scnLgtIsStepping(CScnEnvLgtCtrl* self) {
     u32 flags = self->field_0x04;
     u32 ret = 0;
     if ((flags & 0x80000000) && !(flags & 0x40000000))
@@ -3051,20 +3051,20 @@ extern "C" u32 scnLgtIsStepping(CScnEnvLgtCtrl* self) {
 }
 
 
-extern "C" float scnLgtGetLimit(void* self) {
+float scnLgtGetLimit(void* self) {
     CScnEnvLgtCtrlLgtLimit* obj = ((ScnLgtLimitHolder*)self)->limit;
     if (obj != 0)
         return obj->field_0x08;
     return kLgtZeroShared;
 }
 
-extern "C" float scnLgtGetTime(void* self) { return ((CScnEnvLgtCtrl*)self)->field_0xC8; }
+float scnLgtGetTime(void* self) { return ((CScnEnvLgtCtrl*)self)->field_0xC8; }
 
-extern "C" void scnLgtSetTime(void* self, float val) { ((CScnEnvLgtCtrl*)self)->field_0xC8 = val; }
+void scnLgtSetTime(void* self, float val) { ((CScnEnvLgtCtrl*)self)->field_0xC8 = val; }
 
-extern "C" float scnLgtGetDelta(void* self) { return ((CScnEnvLgtCtrl*)self)->field_0xCC; }
+float scnLgtGetDelta(void* self) { return ((CScnEnvLgtCtrl*)self)->field_0xCC; }
 
-extern "C" void scnLgtSetDelta(void* self, float val) { ((CScnEnvLgtCtrl*)self)->field_0xCC = val; }
+void scnLgtSetDelta(void* self, float val) { ((CScnEnvLgtCtrl*)self)->field_0xCC = val; }
 
 // scnLgtBuildHeader (us-804cad04): build a compact light header from a source
 // blob: copy the u16 words, copy five float rows of dst->field_0x12
@@ -3074,7 +3074,7 @@ extern "C" void scnLgtSetDelta(void* self, float val) { ((CScnEnvLgtCtrl*)self)-
 // set, record the running base+0x58 offset into dst +0x28/+0x2C (advancing
 // it by count * (dst->field_0x18[i] + 1) * 4). Source bit 2 sets dst flag
 // 0x8.
-extern "C" void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
+void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
                               const CScnEnvLgtCtrlLgtSrc* src, u32 base) {
     dst->field_0x00 = (u16)src->field_0x00;
     dst->field_0x02 = src->field_0x14;
@@ -3124,7 +3124,7 @@ extern "C" void scnLgtBuildHeader(CScnEnvLgtCtrlLgtHeader* dst,
 // (entry + row*0x20 + 0x38, count = +0x12) into the dst row at +0xB8 with
 // the constant weight; a dst[3] above the .sdata2 sentinel still returns 0.
 // Finally copy dst[0..3] and dst[5..7] as u32 bit patterns to +0x38/+0x48.
-extern "C" int scnLgtFillTargetBack(u8* entry,
+int scnLgtFillTargetBack(u8* entry,
                                                     CScnEnvLgtCtrlLgtTarget* out,
                                                     int row) {
     CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)entry;
@@ -3212,7 +3212,7 @@ extern "C" int scnLgtFillTargetBack(u8* entry,
 // 1-2 of +0x14, then dst[0..3] go to +0x00 as u32 bit patterns, dst[5] to
 // +0x24 as a float, dst[6] to +0x21 as a byte (int-cast) and, when +0x02 is
 // 3, dst[7]/dst[8] to +0x11/+0x10 as bytes.
-extern "C" int scnLgtFillTargetFront(u8* entry,
+int scnLgtFillTargetFront(u8* entry,
                                                     CScnEnvLgtCtrlLgtTarget* out,
                                                     int row) {
     CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)entry;
@@ -3299,7 +3299,7 @@ extern "C" int scnLgtFillTargetFront(u8* entry,
 // overridden by the color-row tables at +0x24+idx*4+layer*8 when this call
 // started a fade, and finally cross-blended with the mirror rows (+0x78)
 // while the active bit 0x8000 is set.
-extern "C" void scnLgtEvalSlotFade(u8* entryPtr, u32 time,
+void scnLgtEvalSlotFade(u8* entryPtr, u32 time,
                                                    int idx, float val) {
     CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)entryPtr;
     // Per-layer cursors mirroring the retail walk: counts/lists advance by
@@ -3405,7 +3405,7 @@ extern "C" void scnLgtEvalSlotFade(u8* entryPtr, u32 time,
 
 // copy previous-frame light rows (0x38/0x58) to the current frame (0x78/0x98);
 // -inline noauto keeps the retail out-of-line call sites intact.
-extern "C" void scnLgtCopyPrevRows(CScnEnvLgtCtrl* self) {
+void scnLgtCopyPrevRows(CScnEnvLgtCtrl* self) {
     for (int i = 0; i < self->field_0x12; i++) {
         self->field_0x38[0x10 + i] = self->field_0x38[i];
         self->field_0x38[0x18 + i] = self->field_0x38[0x08 + i];
@@ -3526,7 +3526,7 @@ void CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD0(CScnEnvLgtCtrlLgtTypeEntry* entr
 
 void CScnEnvLgtCtrlWorkBlob::scnLgtPtmf2StoreD4(CScnEnvLgtCtrlLgtTypeEntry* entry, float v) { entry->field_0xD4 = v; }
 
-extern "C" void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
+void scnLgtInitWorkBlob(CScnEnvLgtCtrlWorkBlob* blob, u32 a, u32 b,
                                                     float f, u32 c) {
     blob->field_0x00 = a;
     blob->field_0x04 = b;
@@ -3606,7 +3606,7 @@ float CScnEnvLgtCtrlWorkBlob::scnLgtSampleGradColor(const CScnEnvLgtCtrlGrad* gr
 // bit 0x10000 at +0x04 are dispatched: loops 1/2/4 through scnLgtSolveRowDirection
 // (loop 2 pre-copies its +0x30 vec3 into dst+0x0C), loop 3 writes its fields
 // directly before the dispatch.
-extern "C" void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
+void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
                                                    const CScnEnvLgtCtrlCtorCtl* data,
                                                    u8* dst) {
     // Retail stages loop-2/loop-4 vec3s through the blob's float slots at
@@ -3710,7 +3710,7 @@ extern "C" void scnLgtPushControlRows(CScnEnvLgtCtrlWorkBlob* blob,
 // like retail instead of caching them in nonvolatile FPRs).
 #define kZero kLgtFadeZero
 #define kOne kLgtFadeOne
-extern "C" void scnLgtSolveRowDirection(
+void scnLgtSolveRowDirection(
     CScnEnvLgtCtrlWorkBlob* blob, CScnEnvLgtCtrlWorkDst40* dst,
     const CScnEnvLgtCtrlWorkItemHead* item, float f) {
     // Word-copy the item's vec3 (+0x08..0x10) and weight (+0x14).
@@ -3895,7 +3895,7 @@ extern "C" void scnLgtSolveRowDirection(
 // pointers (tables sLgtWorkBlobGradFuncs / sLgtWorkBlobStores, indexed by the item's
 // +0x0C / +0x08 u16s) with the blob as `this`. Finally the +0xB8..+0xC4
 // float quartet decides whether to set the +0x14 bit 0.
-extern "C" void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entry) {
+void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entry) {
     CScnEnvLgtCtrlLgtTypeEntry* e = (CScnEnvLgtCtrlLgtTypeEntry*)entry;
     if (e->field_0x14 & 0x8) {
         // Fresh read-modify-write: retail reloads +0x14 and clears bit 0
@@ -3927,7 +3927,7 @@ extern "C" void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entr
 // flags. With r4 == 0 and bit 3 set: unregister both filters, release the
 // blend and bloom objects (deleting-dtor dispatch through their vtable
 // entries; the bloom's main vtable sits at +0x80) and clear +0x00 bit 3.
-extern "C" void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
+void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
     if (init != 0) {
         if (!(self->flags & 0x8)) {
             CScnEnvLgtBlend* blend = (CScnEnvLgtBlend*)mtl::MemManager::allocate(
@@ -3990,7 +3990,7 @@ extern "C" void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
         }
     }
 }
-extern "C" void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* self, int flag) {
+void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* self, int flag) {
     CScnEnvLgtBlend* obj = self->field_0x28;
     if (obj == 0) return;
     if (flag != 0)
@@ -3998,7 +3998,7 @@ extern "C" void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* self, int flag) {
     else
         obj->mFlags &= ~2;
 }
-extern "C" void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* self, int flag) {
+void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* self, int flag) {
     u8* obj = (u8*)self->field_0x30;
     if (obj == 0) return;
     if (flag != 0)
@@ -4010,7 +4010,7 @@ extern "C" void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* self, int flag) {
 // (Scn_GetFrameDelta on the shared view) and dispatch vtable slot 3 (0x0C).
 // Sets +0x00 bit 0x100 when any item was visited, clears it otherwise, and
 // returns whether the ring was non-empty.
-extern "C" u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
+u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self) {
     u32 ret = 0;
     CScnEnvLgtCtrlListNode* sentinel = self->base.mStartNodePtr;
     CScnEnvLgtCtrlListNode* node = sentinel->mNext;
@@ -4097,7 +4097,7 @@ extern "C" u32 __RTTI__10IScnEnvCtl;  // .sdata locator (defined below)
 extern "C" u32 lbl_eu_8056F96C;  // .data tail object (foreign)
 extern "C" void __dt__14CScnEnvLgtCtrlFv();  // member dtor (this TU)
 // us-804c8f60: fog refresh (see body below; referenced by the vtable).
-extern "C" void scnLgtRefreshFogList(CScnEnvLgtCtrl* self,
+void scnLgtRefreshFogList(CScnEnvLgtCtrl* self,
                                                     nw4r::g3d::ScnRoot* root,
                                                     u32 flag) {
     // Fog refresh: walk the 0x3C-stride fog-entry list selected by the

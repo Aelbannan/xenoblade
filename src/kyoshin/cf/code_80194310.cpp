@@ -140,7 +140,7 @@ static inline bool hasPtStateActor() {
 // NOTE: the element address is (elem - 0x3e9c) + 8, i.e. the status getter is
 // invoked on a fixed header offset within the battle-actor record.
 // Retail-unmangled symbol (see refreshPtStateAccum).
-extern "C" void updatePtStateTimer(cf::UnkClass_80192BF4* self) {
+void updatePtStateTimer(cf::UnkClass_80192BF4* self) {
     // Written as a '>' guard so MWCC tests the GT bit (plain bge-style skip),
     // matching retail; '<' forms emit an extra cror.
     if (self->field_0x04 > 0.0f) {

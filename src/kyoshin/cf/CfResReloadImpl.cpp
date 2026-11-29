@@ -82,7 +82,7 @@ int isReloadInUse(const cf::CfResReloadImpl* self) {
 }
 
 // FULL_MATCH: vtable slot 6 - returns constant resource type identifier
-extern "C" int getTypeId() { return 12; }
+int getTypeId() { return 12; }
 
 // Computes a pseudo-random reload byte: calls the secondary-interface slot
 // +0x34 with (this, 1), and when both that result and CfRes_getResFileSize are
@@ -277,7 +277,7 @@ extern "C" int tryResolveReloadSlot10(cf::CfResReloadImpl* self, int arg2) {
 // All parent accesses go through self->field_00 directly (retail reloads it
 // at every call boundary); the post-instance-check parent copy stays live in
 // a register across the flag tests and the lookup-param selection.
-extern "C" void runReloadDrive(cf::CfResReloadImpl* self) {
+void runReloadDrive(cf::CfResReloadImpl* self) {
     reinterpret_cast<cf::CfObjectModel*>(self->field_00)->CfObjectModel_releaseModelList();
     CfModel_ReattachTrg((cf::CfObjectModel*)self->field_00);
     reinterpret_cast<cf::CfObjectModel*>(self->field_00)->CfObjectModel_releaseModelSub();
@@ -382,7 +382,7 @@ extern "C" void runReloadDrive(cf::CfResReloadImpl* self) {
 // flag gates, timer decrement, resource-object creation (slots +0x18/+0x1C),
 // entry re-install (+0x28) and the object/sound cleanup tail. The `ok` bit
 // (r29) is also reused for the +0x68 flag extracted near the end.
-extern "C" void advanceReload(cf::CfResReloadImpl* self) {
+void advanceReload(cf::CfResReloadImpl* self) {
     // retail signs the index (lha) when passing it straight through
     cf::CfResLookupEntry* entry = (cf::CfResLookupEntry*)CfRes_getEntryPtrCol0((s16)self->field_0A);
     int ok = 1;
@@ -537,7 +537,7 @@ reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_syncModelRate(lbl_eu_8
 // with flag bit 1 set, the parent +0x98 slot gates the tick (nonzero
 // CONTINUES after clearing field_1C; zero stops). r5 is derived from parent
 // +0x64 bit 27, upgraded by the +0xC4 sub-object's +0x0C bits 16/6.
-extern "C" void tickReloadState(cf::CfResReloadImpl* self) {
+void tickReloadState(cf::CfResReloadImpl* self) {
     if (self->field_00->field_6C & 0x2) {
         self->resetReloadState();
     }
@@ -664,7 +664,7 @@ extern "C" void reregisterAndResetReload(cf::CfResReloadImpl* self) {
 
 // Early-return unless the parent's +0x6C flag bit 1 (0x2) is set, then
 // tail-call through the +0x10 secondary vtable slot +0x28.
-extern "C" void resetReloadIfFlagged(cf::CfResReloadImpl* self) {
+void resetReloadIfFlagged(cf::CfResReloadImpl* self) {
     if (!(self->field_00->field_6C & 0x2)) {
         return;
     }
@@ -681,7 +681,7 @@ extern "C" void dispatchReloadState(cf::CfResReloadImpl* self) {
 }
 
 // FULL_MATCH: vtable slot 23 - returns constant resource sub-type
-extern "C" int getSubTypeId() { return 1; }
+int getSubTypeId() { return 1; }
 
 extern "C" void setWorkValue(cf::CfResReloadImpl* thisPtr, int index, unsigned int value) {
     if (index < 2) {
@@ -766,9 +766,9 @@ extern "C" void seedReloadTmr(u32 type) {
     MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
 }
 
-extern "C" u16 getReloadParam2() { return sReloadType; }
+u16 getReloadParam2() { return sReloadType; }
 
-extern "C" u16 getReloadParam1() { return sReloadParam1; }
+u16 getReloadParam1() { return sReloadParam1; }
 
 // Initializes a 0x10-byte struct from global reload params
 extern "C" void initReloadInfoStruct(void* self) {
@@ -805,7 +805,7 @@ extern "C" void loadReloadInfo(cf::ReloadInfo* p) {
 }
 
 // Clears the reload-state globals; the float is re-seeded from lbl_eu_806676C8.
-extern "C" void clearReloadGlobals() {
+void clearReloadGlobals() {
     f32 f = lbl_eu_806676C8;
     sReloadCount = 0;
     sReloadAreaId = 0;
@@ -856,7 +856,7 @@ const char* CfResReloadImpl_debugTypeName() { return "NONE"; }
 // lfd/fsubs/stfs int->float sequence (the manual 2^52 union form schedules
 // worse here); the cast constants land as TU-local @N pool labels - known
 // §7i residual.
-extern "C" int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3) {
+int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)lbl_eu_80664184;
     f32 vals[3];
@@ -909,7 +909,7 @@ extern "C" int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3) {
 // values for the type, compares them against the game-manager counter, and
 // reports whether the current flag byte matches the type's expected bit
 // mask (4 for type 1, 0x10 otherwise). Returns 2 on out-of-range.
-extern "C" int isReloadReady(u32 type) {
+int isReloadReady(u32 type) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)lbl_eu_80664184;
     u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
@@ -946,7 +946,7 @@ extern "C" int isReloadReady(u32 type) {
 // returns whether the low byte's bit pattern matches the given sub-type:
 // bit 0 -> 1, bit pair 1-2 -> sub 1, 3-4 -> sub 2, 5-6 -> sub 3, 7-8 -> sub 4.
 // The column name depends on the type field (2 picks a different column).
-extern "C" int testReloadSub(u32 type, int sub) {
+int testReloadSub(u32 type, int sub) {
     char* col;
     if (type == 2) {
         col = "wb_time";
@@ -982,7 +982,7 @@ extern "C" int testReloadSub(u32 type, int sub) {
 // gets a full-word store through a byte buffer (retail stw slot + lbz/lhz
 // reload); the halfword view of slot 3 is re-read per test because the
 // *out1/*out2 pointer stores may alias it, so MWCC cannot cache it.
-extern "C" int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
+int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)lbl_eu_80664184;
     char* c1;
@@ -1073,7 +1073,7 @@ extern "C" int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2)
 // helper, then validates the candidate against the type check (isReloadReady)
 // and the 64288-flag state. On success writes the reload info to out1..out3
 // and returns the candidate delay; on exhaustion resets to 0xB4 and returns 1.
-extern "C" u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
+u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
                   u16* out3) {
     u16 f0;
     u16 initial = *counter;
@@ -1143,7 +1143,7 @@ extern "C" u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter,
 // Returns a delay/timer float: two flag checks against gmGameFlags
 // short-circuit to the default; otherwise the value depends on
 // sReloadType (1 -> 0x65, 2 -> 0x66) passing through BattleWork_CheckEffectTableReady.
-extern "C" float getReloadDelay() {
+float getReloadDelay() {
     // Both true-paths share one 'delay = B4' block. Retail issues a separate
     // SDA load of gmGameFlags for the bit-25/10 merge, so the first test
     // reads its own copy.
@@ -1182,7 +1182,7 @@ extern "C" float getReloadDelay() {
 // the reload-count global from the BDAT column for the current type; otherwise
 // tick the timer float and, once it expires, run the candidate search
 // (getReloadCand), convert the result to the timer and drive the sound slots.
-extern "C" void runReloadMain(cf::CfResReloadImpl* self) {
+void runReloadMain(cf::CfResReloadImpl* self) {
     int typeRet = isReloadReady(sReloadType);
     if (typeRet == 1) {
         u16 p = sReloadType;

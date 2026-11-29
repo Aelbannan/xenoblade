@@ -183,7 +183,7 @@ struct ArtsSelModeTbl {
 // the CBattleManager.hpp include pulls in (C++ linkage, volatile for E24).
 // Declaring them again inside this extern "C" block would conflict.
 // Unmangled retail names; int (not u8) avoids clrlwi before cmpwi.
-int ShopSel_GetSingleton();
+
 
 
 // refreshHelpText / refreshPaneTextures imports (unmangled retail names)
@@ -192,7 +192,7 @@ void* CItem_kindPtr(u32 index);
 // CUIBattleManager.hpp only declares this as a friend; re-declare at file scope.
 void* UIBattleFindSysTimg(const char* name);
 
-int UIBattleGetFlagE8();
+
 void setEffectEnabled__FUl(u32);
 // Layout/anim helpers defined in code_80135FDC.cpp with mangled C-linkage
 // names (retail reloc targets); no header declares them, so declare locally.
@@ -225,7 +225,7 @@ extern const ArtsModeIds artsSelectGaugeIds = {
 // func_80104454 (retail symbol is UNMANGLED; header member decl is a
 // decompiler guess). Retail table: posX s16[10] @+0x00, posY @+0x14,
 // scale f32[9] @+0x28; the mode/sel tab is its own global table.
-extern "C" int MenuTutorialIsCreated();
+
 extern "C" int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect*);
 extern "C" int checkArtUsable(CMenuArtsSelect*);
 extern "C" int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect*);
@@ -243,8 +243,8 @@ extern "C" void driveTalentGauge(CMenuArtsSelect* self);
 // updateSlotGauge: member CMenuArtsSelect::updateSlotGauge(s32) (see header).
 extern "C" void updateSlotHighlight(CMenuArtsSelect*, s32);
 extern "C" void updateSlotStates(CMenuArtsSelect*);
-extern "C" int isArtsSpecialKind(const u8*);
-extern "C" int hasArtsGauge(u8*);
+
+
 // handleConfirm imports (unmangled retail names)
 void* findObjB28ById(s32 id);                 // actor-container lookup by id
 void* Scn_FindCamItem(void* scn, int index);   // matches CfCam.hpp decl
@@ -297,6 +297,11 @@ extern u32 lbl_eu_80535AD0[3];
 void __ct__8CProcessFv(CProcess*);
 void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
 }
+int MenuTutorialIsCreated();
+int isArtsSpecialKind(const u8*);
+int hasArtsGauge(u8*);
+int ShopSel_GetSingleton();
+int UIBattleGetFlagE8();
 
 // Retail linker name is unlengthened `__ct__CMenuArtsSelect` (not __ct__15...).
 // Statement order mirrors the FULL_MATCH CMenuBattleDamage ctor in this TU

@@ -779,22 +779,22 @@ void* getEffOwner__(void* obj) {
 
 // Eff UVF22 (+0xA8): pure forward to UVF19. MWCC keeps r4 live -> 0x10-byte
 // bctr thunk (retail callVirt19).
-extern "C" void callVirt19_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
+void callVirt19_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
                                                     const ml::CVec3* vec) {
     self->CfObject_setMoveTargetVec(vec);
 }
 
 // Eff UVF26 (+0xB8): pure forward to UVF25. MWCC keeps r4/f1 live -> 0x10-byte
 // bctr thunk (retail callVirt25).
-extern "C" void callVirt25_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
+void callVirt25_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
                                                     ml::CVec3* pos,
                                                     float scale) {
     self->CfObject_snapMoveTarget(pos, scale);
 }
 
-extern "C" void callVirt32_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float deg) { self->CfObject_syncMoveHead(deg); }
+void callVirt32_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float deg) { self->CfObject_syncMoveHead(deg); }
 
-extern "C" void callVirtC4_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float value) { self->CfObject_setMoveHeadAngle(value); }
+void callVirtC4_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float value) { self->CfObject_setMoveHeadAngle(value); }
 
 
 namespace cf {

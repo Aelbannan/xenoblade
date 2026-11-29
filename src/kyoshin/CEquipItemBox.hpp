@@ -336,14 +336,14 @@ struct CEquipItemBoxCatTable12 {
 // Same-TU helpers (defined as extern "C" free functions in CEquipItemBox.cpp;
 // the retail symbols are unmangled, so calls must reference the plain names).
 // Forward decls for the grid/array helpers (defined in CEquipItemBox.cpp).
-extern "C" CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7);
-extern "C" void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
+CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7);
+void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
 // String pool used by getEIBPageHint (offsets 0x2d / 0x36) and others.
 extern "C" char lbl_eu_8050EFDC[];
 
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 // Item-object validity/type check used by bindEIBCellIcon's texture pick.
-extern "C" int IsSkillItem(void*);
+int IsSkillItem(void*);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32);
 // Item randomizer: reads the low 16 bits of the first word of the object
 // returned by CtrlObjectParam_GetCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
@@ -368,7 +368,7 @@ struct CItemBoxInfo;
 // Same-TU dispatch helpers used by sortEIBGridByPage (defined in this .cpp).
 // Same-TU grid sort helpers dispatched by sortEIBGridByPage (defined below).
 // Same-TU grid helpers used by the equip-list refresh (retail plain names).
-extern "C" u16 CItemBlock_getFlag120EC(int);
+u16 CItemBlock_getFlag120EC(int);
 // Per-frame update helpers (retail plain names, defined in sibling TUs).
 extern "C" int KyoshinHeap_GetField44(void);
 // Sub-window / cursor / sort-menu draw helpers (retail plain names).
@@ -421,8 +421,8 @@ struct CEquipItemBoxF32Record {
 extern const CEquipItemBoxF32Record equipItemBoxF32Record; // name-guess: count-scale record copied by calcEIBCountKey
 
 // Item-name string providers (CErrMes TU, current hint/error strings).
-extern "C" char* getErrMesText16(void);
-extern "C" char* getErrMesText15(void);
+char* getErrMesText16(void);
+char* getErrMesText15(void);
 // Layout text bind (code_80135FDC unit): (layout, pane name, text, 0).
 // Page-slot word-table accessors used by the grid-cursor scans.
 extern "C" u16 ArrayGet12(const u16*, u8);
@@ -450,7 +450,7 @@ extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
-extern "C" void CtrlObjectParam_SyncParamFromActor(void*);
+void CtrlObjectParam_SyncParamFromActor(void*);
 
 // Item-count / category-base readers (cf/CItem TU, retail plain names).
 extern "C" u32 CItemBlock_countKindSlots(u8);

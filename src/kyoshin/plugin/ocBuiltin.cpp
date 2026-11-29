@@ -49,6 +49,6 @@ OCData sBuiltinData[1] = {
     { "builtin", 0, 0, sBuiltinSelectors },
 };
 
-extern "C" void ocBuiltinRegist() {
+void ocBuiltinRegist() {
     vmBuiltinOCRegist(sBuiltinData);
 }

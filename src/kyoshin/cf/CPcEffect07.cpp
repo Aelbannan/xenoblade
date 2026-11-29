@@ -134,7 +134,7 @@ extern "C" s32 spawnPcEffect(u8 type, s32 slotSel) {
 
 // Current effect-bank byte: -1 when the global bank is absent or the lookup
 // fails, else the bank byte at +0x58 (retail reloads it for the return).
-extern "C" int spawnBankByte(void) {
+int spawnBankByte(void) {
     if (gpPcEffectData == 0)
         return -1;
     if (spawnPcEffect(gpPcEffectData->maxEffects, -1) < 0)
@@ -193,7 +193,7 @@ int findActiveEntryID(int index)
 // Counts how many slots match the given id (or, for index 0, how many slots
 // are active - retail walks the pointer backwards with a countdown that never
 // terminates by the counter; reproduced verbatim).
-extern "C" u32 countPcEffectSlots(u32 index) {
+u32 countPcEffectSlots(u32 index) {
     PcEffectData* data = gpPcEffectData;
     if (data == 0) return 0;
 
@@ -474,7 +474,7 @@ extern "C" void dropPendingFx(PcEffectData* data) {
 // bank is absent, else the bank byte at +0x58. Simpler sibling of
 // spawnBankByte (which returns -1 on lookup failure); CArtsParam treats 0
 // as "no bank".
-extern "C" int getEffectBankByte() {
+int getEffectBankByte() {
     if (gpPcEffectData == 0)
         return 0;
     return gpPcEffectData->maxEffects;
@@ -483,7 +483,7 @@ extern "C" int getEffectBankByte() {
 // Slot-active query (retail func_801B1FFC): 1 when the global bank exists
 // and slot `index`'s active flag (s16 at entry+0x04, read via the +0x14
 // scan-record view) equals 1, else 0. CAIAction polls slots 0/1/2 with it.
-extern "C" int isPcEffectSlotActive(int index) {
+int isPcEffectSlotActive(int index) {
     PcEffectData* data = gpPcEffectData;
     if (data == 0)
         return 0;

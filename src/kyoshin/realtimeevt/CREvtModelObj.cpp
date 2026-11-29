@@ -26,9 +26,9 @@
 
 extern "C" {
 // CTaskREvtSequence.cpp helpers that take the model as `this` (still C-linkage there).
-extern cf::CREvtModelObj* EvtSeqFindSameNameType3(void* self);
-extern int EvtSeqGetStateBit14(void);
-extern int EvtSeqGetStateBit5(void);
+
+
+
 extern int evtLookupEntryWord(const char* key, int slot);
 
 extern void* KyoshinHeap_AllocNode(int size, int enable);
@@ -52,6 +52,9 @@ extern int labs(int);
 extern char lbl_eu_8052637C[];   // nw4r assert file
 extern char lbl_eu_80526354[];   // nw4r assert message
 }
+extern cf::CREvtModelObj* EvtSeqFindSameNameType3(void* self);
+extern int EvtSeqGetStateBit14(void);
+extern int EvtSeqGetStateBit5(void);
 
 // Archive entry ("KYP" header: count at +0x8, 0x10-byte entries at +0x10).
 struct KypEntry {

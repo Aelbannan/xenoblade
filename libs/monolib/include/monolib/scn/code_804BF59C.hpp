@@ -112,7 +112,7 @@ extern "C" void scnVlUpdateShape(CScnEnvLgtData* self, const ml::CVec3* vec, int
 
 // Sets bit 0x80 of mFlags when 'enable' is non-zero, and clears bit 0x100
 // either way.
-extern "C" void ScnEnvLgt_EnableFlag80(CScnEnvLgtData* self, int enable);
+void ScnEnvLgt_EnableFlag80(CScnEnvLgtData* self, int enable);
 
 // Sets bit 0x100 of mFlags when 'enable' is non-zero, and clears bit 0x80
 // either way.

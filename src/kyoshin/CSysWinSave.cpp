@@ -31,7 +31,7 @@ CSysWinSave* spSysWinSaveInstance = 0;
 // Producers of the save-window singleton.
 // targets in this batch); must still emit their retail symbols.
 // ---------------------------------------------------------------------------
-extern "C" unsigned long SysWinSaveIsCreated() {
+unsigned long SysWinSaveIsCreated() {
     return spSysWinSaveInstance != 0;
 }
 

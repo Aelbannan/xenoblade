@@ -401,7 +401,7 @@ ScheduleList::~ScheduleList() {
     mRes.mStartNodePtr->mPrev = mRes.mStartNodePtr;
 }
 
-extern "C" void SchedList_TeardownAll(u32 x) {
+void SchedList_TeardownAll(u32 x) {
     if (x != 0) {
         if (sAlternateScheduleList != 0) {
             if (sAlternateScheduleList != 0) {
@@ -419,7 +419,7 @@ extern "C" void SchedList_TeardownAll(u32 x) {
 }
 
 // SchedList_AdvanceBoth: advance both global schedule lists (vtable 0x10).
-extern "C" void SchedList_AdvanceBoth() {
+void SchedList_AdvanceBoth() {
     SLList* a = sMainScheduleList;
     if (a != 0) {
         ((SLDispatch*)a)->updateAll();
@@ -431,7 +431,7 @@ extern "C" void SchedList_AdvanceBoth() {
 }
 
 // SchedList_StepBoth: forward delta to both global schedule lists (vtable 0xc).
-extern "C" void SchedList_StepBoth(f32 x) {
+void SchedList_StepBoth(f32 x) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
         ((SLDispatch*)a)->step(x);
@@ -443,7 +443,7 @@ extern "C" void SchedList_StepBoth(f32 x) {
 }
 
 // SchedList_FindBoth: hand an argument to both global schedule lists (vtable 0x14).
-extern "C" void SchedList_FindBoth(u32 x) {
+void SchedList_FindBoth(u32 x) {
     SLList* a = sMainScheduleList;
     if (a != 0) {
         ((SLDispatch*)a)->find((void*)x);
@@ -455,7 +455,7 @@ extern "C" void SchedList_FindBoth(u32 x) {
 }
 
 // SchedList_RouteAddReq: route an add-schedule request to one of the two lists.
-extern "C" void SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5) {
+void SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5) {
     SLList* list;
     u32 use54 = 0;
     if (((lbl_eu_8065FC18[0] >> 12) & 1) != 0 && p4 == 0) {
@@ -519,7 +519,7 @@ extern "C" void SchedList_DropBoth(u32 x) {
 }
 
 // SchedList_TallyBoth: sum the per-list counts reported by both global lists.
-extern "C" u32 SchedList_TallyBoth() {
+u32 SchedList_TallyBoth() {
     u32 total = 0;
     SLList* a = sMainScheduleList;
     if (a != 0) {

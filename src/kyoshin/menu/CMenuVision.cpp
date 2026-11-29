@@ -270,13 +270,13 @@ CMenuVision::CMenuVision(CScn* scn) {
 
 CMenuVision::~CMenuVision() {}
 
-extern "C" unsigned long isVisionMenuActive() {
+unsigned long isVisionMenuActive() {
     return sVisionMenuInstance != 0;
 }
 
 // Bitmask -> vision-slot lookup; returns true when the selected slot is
 // currently animating (mState != 0). Bits: 1->0, 2->1, 4->2, 8->3, 0x10->5.
-extern "C" bool isVisionSlotAnimating(u32 flags) {
+bool isVisionSlotAnimating(u32 flags) {
     int index;
     if (flags & 1) {
         index = 0;
@@ -299,7 +299,7 @@ extern "C" bool isVisionSlotAnimating(u32 flags) {
 }
 
 // Returns true while any vision slot is still animating.
-extern "C" bool isVisionAnimating() {
+bool isVisionAnimating() {
     CMenuVision* menu = sVisionMenuInstance;
     if (menu != 0) {
         for (u8 i = 0; i < 6; i++) {
@@ -312,7 +312,7 @@ extern "C" bool isVisionAnimating() {
 }
 // Mark the vision screen active (set flag byte at 0x54) when the singleton
 // instance exists.
-extern "C" void activateVisionMenu() {
+void activateVisionMenu() {
     if (sVisionMenuInstance != 0) {
         sVisionMenuInstance->unk54 = 1;
     }
@@ -533,7 +533,7 @@ extern "C" void restartVisionSlots(int flags) {
     }
 }
 
-extern "C" void driveVisionUpdate(int flags) {
+void driveVisionUpdate(int flags) {
     if (sVisionMenuInstance == 0) {
         return;
     }
@@ -1052,11 +1052,11 @@ void resetVisionSlots(int sel) {
 extern "C" void* __dt__11CMenuVisionFv(void* self, int flags);
 extern "C" void cbRenderBefore__11CMenuVisionFP4CScn(void* self);
 
-extern "C" void fwdVisionDtor58(void* self) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)self - 0x58); }
+void fwdVisionDtor58(void* self) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)self - 0x58); }
 
-extern "C" void fwdVisionCbRender5C(void* self) { ((void(*)(void*))cbRenderBefore__11CMenuVisionFP4CScn)((char*)self - 0x5c); }
+void fwdVisionCbRender5C(void* self) { ((void(*)(void*))cbRenderBefore__11CMenuVisionFP4CScn)((char*)self - 0x5c); }
 
-extern "C" void fwdVisionDtor5C(void* self) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)self - 0x5c); }
+void fwdVisionDtor5C(void* self) { ((void(*)(void*))__dt__11CMenuVisionFv)((char*)self - 0x5c); }
 
 // Static initializer: seed the ten .sbss colour quads above.
 void sinit_801AFCE8() {

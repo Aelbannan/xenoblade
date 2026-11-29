@@ -9,7 +9,7 @@ extern "C" {
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int  TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     int  RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
 
     // Ring-buffer allocator from CCharVoiceMan.
     u8* CCharVoiceMan_AllocVoiceArena(int size);
@@ -18,6 +18,7 @@ extern "C" {
     // __ct__cf_CVS_THREAD).
     void __ct__cf_CVS_THREAD(void* self);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // Circular voice-node list returned by the voice manager getListB28().
 // Each node's field_8 points at the CCharVoice embedded in the handle

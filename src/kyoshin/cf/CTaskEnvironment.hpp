@@ -71,7 +71,7 @@ struct CTaskEnvGlobal {
 };
 
 // C-linkage import (retail symbol): env-light-control enable (monolib scn).
-extern "C" void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* ctrl, int flag);
+void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* ctrl, int flag);
 
 // Time-of-day record: seconds as float at +0x70, minute/hour/day/month carry
 // chain (+0x6C/+0x68/+0x64/+0x60) and a total counter at +0x5C. Written by
@@ -106,15 +106,15 @@ extern "C" int isManagerInitialized__Q22cf13CfGameManagerFv();
 extern "C" void getControllerValues__Q22cf13CfGameManagerFv(unsigned short* outA,
                                                        unsigned short* outB);
 extern "C" unsigned int getControllerWordA3BC__Q22cf13CfGameManagerFv();
-extern "C" void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* ctrl, int flag);
-extern "C" void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* ctrl, int flag);
-extern "C" void scnLgtBindLightArg(CScnEnvLgtCtrlResList* ctrl, void* arg);
+void scnLgtSetSinkBit1(CScnEnvLgtCtrlResList* ctrl, int flag);
+void scnLgtSetParamIdle(CScnEnvLgtCtrlResList* ctrl, int flag);
+void scnLgtBindLightArg(CScnEnvLgtCtrlResList* ctrl, void* arg);
 extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" void* writeVec3f(void* out, float x, float y, float z);
 extern "C" float cosAnimFIdx(float angle);
 extern "C" void TimeLightApplyScaledColor(CTimeLightGrp* grp);
-extern "C" void FogManSetNearFar(u8* self, float a, float b);
-extern "C" void FogManCopyFogWords(u8* self, const void* src);
+void FogManSetNearFar(u8* self, float a, float b);
+void FogManCopyFogWords(u8* self, const void* src);
 extern "C" void scnVlApplyDir4C(CVirtualLightObj* self, const ml::CVec4* src,
                               f32 value);
 
@@ -220,13 +220,13 @@ public:
 };
 
 // Clock helper: hours = minute/60 + second/3600 (c = sdata2 rate constant).
-extern "C" float Env_DayFraction(CTaskEnvTime* time);
+float Env_DayFraction(CTaskEnvTime* time);
 // Matrix * vector (row-major 3x3).
 extern "C" void Env_MtxMulVec(ml::CVec3* out, const CTaskEnvRotMtx* m,
                               const ml::CVec3* v);
 // Set clock time; hour clamped to 0 when >= 24, minute to 0 when >= 60,
 // seconds clamped against the sdata2 limit constant.
-extern "C" void Env_SetClock(CTaskEnvTime* time, int hour, int minute,
+void Env_SetClock(CTaskEnvTime* time, int hour, int minute,
                               int second);
 // Region code 0/1/2 for the current record column.
 u32 Env_RegionCode();
@@ -239,17 +239,17 @@ extern "C" CTaskEnvRotMtx* Env_BuildRotY(CTaskEnvRotMtx* mtx, float angle);
 // Environment-light setup (retail unmangled C-linkage entry point): builds
 // the two CTimeLightGrp groups, creates the ambient/sun/fog light objects from
 // sdata tables and copies the world clock.
-extern "C" void Env_BuildLights(CTaskEnvironment* self);
+void Env_BuildLights(CTaskEnvironment* self);
 // Advance the clock record by 'delta' seconds with minute/hour/day/month
 // carries (Euclidean modulo so negative deltas wrap upward).
-extern "C" void Env_AdvanceClock(CTaskEnvTime* time, float delta);
+void Env_AdvanceClock(CTaskEnvTime* time, float delta);
 // Rotate the three row vectors of 'mtx' about the X axis by 'angle'
 // (fidx units scaled by the FEC constant), writing the product back.
-extern "C" void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle);
+void Env_ApplyRotX(CTaskEnvRotMtx* mtx, float angle);
 
 // Flat-name accessors shared with Move (retail unmangled symbols).
-extern "C" CTaskEnvWorld* getSubField78(CTaskEnvScene* self);
-extern "C" u32* Env_GetSub64(CTaskEnvWorld* self);
+CTaskEnvWorld* getSubField78(CTaskEnvScene* self);
+u32* Env_GetSub64(CTaskEnvWorld* self);
 extern "C" f32 Env_GetFloat54(CTaskEnvWorld* self);
 extern "C" f32 Env_GetFloat58(CTaskEnvWorld* self);
 extern "C" void nopFunc();

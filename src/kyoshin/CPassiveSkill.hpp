@@ -204,9 +204,9 @@ struct UI_PassiveSkillLayoutRef {
 };
 
 // Layout-release helpers for the skill cursors (retail symbols unmangled).
-extern "C" void CPassiveSkillCur_releaseLayout(UI::CPassiveSkillCur* self);
-extern "C" void CPassiveSkillLayoutRef_release(UI_PassiveSkillLayoutRef* self);
-extern "C" void CPassiveSkillCur_releaseBoth(UI::CPassiveSkillCur* self);
+void CPassiveSkillCur_releaseLayout(UI::CPassiveSkillCur* self);
+void CPassiveSkillLayoutRef_release(UI_PassiveSkillLayoutRef* self);
+void CPassiveSkillCur_releaseBoth(UI::CPassiveSkillCur* self);
 
 // Abstract view into the embedded CSysWin's vtable for CPassiveSkill_loadSkillData: retail
 // dispatches vtable +0x88 (index 34, no args) after the temp-window copy.
@@ -426,7 +426,7 @@ extern "C" void __ct__7CSysWinFUc(CSysWin* self, int arg);
 // +0x1B8 sub-object state query (retail UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34).
 // Defined as an extern "C" global so call sites emit the plain retail reloc
 // name (the C++ member mangling would drift at the reloc gate).
-extern "C" int UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(UI_CPassiveSkill* self);
+int UI_CPassiveSkill_thunk1b8_CSysWin_getUnk34(UI_CPassiveSkill* self);
 
 // Shared string table (split .rodata) used by CPassiveSkillCur_setNameMsg135's pane-text lookup.
 extern char lbl_eu_8050DC20[];
@@ -532,7 +532,7 @@ extern const f32 lbl_eu_80668930[];
 // +0x28 sub-object update (retail func_80269B68, 0x410 bytes). C linkage so the
 // call reloc from CPassiveSkill_open matches retail's plain `CPassiveSkillLine_openRefresh` name
 // (MWCC would otherwise mangle the C++ reference to CPassiveSkillLine_openRefresh__FPUc).
-extern "C" void CPassiveSkillLine_openRefresh(UI::CPassiveSkillLine* self);
+void CPassiveSkillLine_openRefresh(UI::CPassiveSkillLine* self);
 
 // Pane-position helper (defined in code_80135FDC.cpp; retail symbol
 // unmangled): writes the ancestor-translate sum for a pane into output.
@@ -561,7 +561,7 @@ extern const u32 sPassiveSkillSceneNames[3];
 extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
-extern "C" void CtrlObjectParam_SyncParamFromActor(void*);
+void CtrlObjectParam_SyncParamFromActor(void*);
 
 namespace cf {
 class CfObjectMove;

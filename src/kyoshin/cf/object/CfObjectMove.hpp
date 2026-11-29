@@ -122,20 +122,20 @@ extern "C" void CfObjectModel_UnkVirtualFunc2__Q22cf13CfObjectModelFv(cf::CfObje
 // CfObjectModel_UnkVirtualFunc1 (CfObjectMove); CfModel_SyncVisFlag forwards a
 // visibility flag to the +0x98 sub-object (CfObjectModel.cpp).
 extern "C" void ColiNodeReleaseBuffer(u8* region);
-extern "C" void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag);
+void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag);
 // Movement-position update (defined in this TU below; forward-declared here
 // because CfObject_updateMoveRate calls it). extern "C" keeps the call-site
 // reloc at the unmangled retail name.
-extern "C" void CfObjectMove_tickSpeed(cf::CfObjectMove* self);
+void CfObjectMove_tickSpeed(cf::CfObjectMove* self);
 // Movement-speed helper (defined in this TU below) and the status query used
 // by CfObjectMove_tickSpeed. extern "C" keeps the call-site relocs unmangled.
 extern "C" void CfObjectMove_updateSpeedA8(cf::CfObjectMove* self, u32 arg);
-extern "C" int CfObjectMove_testMoveProximity(cf::CfObjectMove* self);
+int CfObjectMove_testMoveProximity(cf::CfObjectMove* self);
 // Same-TU movement/position helpers (defined in CfObjectMove.cpp below;
 // CfObject_UnkVirtualFunc4 dispatches CfObjectMove_refreshPosition).
-extern "C" void CfObjectMove_refreshPosition(cf::CfObjectMove* self);
-extern "C" void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self);
-extern "C" void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
+void CfObjectMove_refreshPosition(cf::CfObjectMove* self);
+void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self);
+void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
 extern "C" int CfRes_getD80Flag();
 extern "C" void* Scn_FindCamItem(void* obj, int index);
@@ -151,7 +151,7 @@ extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
 extern "C" int ColiCheckMoveRadius(void* region, void* target, int arg2, int arg3, f32 dist);
 // +0x98 sub-object flag query (CfObjectModel.cpp, retail unmangled name) used
 // by CfObject_UnkVirtualFunc4.
-extern "C" u32 CfModel_GetFlag7A8(cf::CfObjectModel* self);
+u32 CfModel_GetFlag7A8(cf::CfObjectModel* self);
 // CActParamAnim helpers (defined in kyoshin/cf/CActParamAnimGame.cpp,
 // retail unmangled names). tickAnimFrame releases a +0xC8 target;
 // pushAnimNode / attachAnimObj attach model lists to the +0xC4 target;
@@ -236,7 +236,7 @@ extern "C" void CharEffSetSlotFloat(void* self, float value);
 // Retail CfObjectModel_UnkVirtualFunc18 / CfObjectMove_isEffectSlotUsed
 // forward the +0x38 sub-object's vtable +0xE4 query result leftover in r3
 // plus the incoming r4 (same scheme as the CharEffSetSlotBit family above).
-extern "C" bool CharEffIsSlotOccupied(unsigned int* param1, int param2);
+bool CharEffIsSlotOccupied(unsigned int* param1, int param2);
 // CCharEffect slot-detach helper (defined in kyoshin/cf/CCharEffect.cpp
 // with (CCharEffect*, CCharEffectvtable*); CCharEffect.hpp is not
 // included here, so the canonical typed form is not visible). C linkage

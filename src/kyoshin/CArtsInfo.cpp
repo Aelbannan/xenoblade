@@ -51,10 +51,10 @@ extern GXColorS10 sArtsChangeColorB;
 // Forward declarations for state machine functions (defined later in this TU).
 // CArtsInfo_RefreshLayout/CArtsInfo_UpdateCursor are extern "C": retail calls the C names (not
 // __FP9CArtsInfo).
-extern "C" void CArtsInfo_BindAllPanes(CArtsInfo*);
-extern "C" void CArtsInfo_RefreshLayout(CArtsInfo*);
-extern "C" void CArtsInfo_UpdateCursor(CArtsInfo*);
-extern "C" void CArtsInfo_UpdateArtsRow(CArtsInfo*, u8, u8);
+void CArtsInfo_BindAllPanes(CArtsInfo*);
+void CArtsInfo_RefreshLayout(CArtsInfo*);
+void CArtsInfo_UpdateCursor(CArtsInfo*);
+void CArtsInfo_UpdateArtsRow(CArtsInfo*, u8, u8);
 // Damage/level helpers: extern "C" so the sprintf-family call sites
 // (CArtsInfo_FmtRow05 / CArtsInfo_FmtRow04) emit bl to the unmangled retail names.
 extern "C" int CArtsInfo_CalcDmg52(CArtsInfo*);
@@ -527,7 +527,7 @@ void CArtsInfo_AnimState9(CArtsInfo* self) {
 
 // CArtsInfo_BindAllPanes - large layout setup (bind all pane animations) retail
 // symbol; inlining would balloon their bodies.
-extern "C" void CArtsInfo_BindAllPanes(CArtsInfo* self) {
+void CArtsInfo_BindAllPanes(CArtsInfo* self) {
     // Bind animations for all named panes on layout 1
     LayoutSetTextBoxFmtValue(self->mpLayout1, (char*)"txt_tit", (char*)"", 0);
     LayoutSetTextBoxFmtValue(self->mpLayout1, (char*)"txt_para00", (char*)"", 0);
@@ -598,7 +598,7 @@ extern "C" void CArtsInfo_BindAllPanes(CArtsInfo* self) {
 // both layouts. The trailing loop walks arts rows 1..10 (slot 0x1b2 names) and grows
 // the arts list (CArtsInfo_UpdateArtsRow) for each row that has a non-empty entry.
 // would balloon its body.
-extern "C" void CArtsInfo_RefreshLayout(CArtsInfo* self) {
+void CArtsInfo_RefreshLayout(CArtsInfo* self) {
     char buf[32]; // sprintf at +0x8
     char* str1 = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x18);
     sprintf(buf, (char*)"%d%s", self->field_0x58, str1);
@@ -670,7 +670,7 @@ extern "C" void CArtsInfo_RefreshLayout(CArtsInfo* self) {
 // (field_0x5A + 1) and binds it to the pane found by name on layout 1, then sends the
 // string to the cursor's message virtual. Early-exits when the cursor slot is negative
 // (cursor hidden). retail symbol; inlining would balloon their bodies.
-extern "C" void CArtsInfo_UpdateCursor(CArtsInfo* self) {
+void CArtsInfo_UpdateCursor(CArtsInfo* self) {
     char buf[0x20]; // sprintf at +0x18
     nw4r::math::VEC3 pos; // ScalePaneWorldPos output at +0x8
     s8 idx = self->field_0x5A;
@@ -698,7 +698,7 @@ int CArtsInfo_GetStatId1C(CArtsInfo* self) {
 // CArtsInfo_FmtRow15 shifts it directly), so the return type is int.
 // .text:0x16E8, size 0x38
 // a bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
-extern "C" int CArtsInfo_GetStatId20(CArtsInfo* self) {
+int CArtsInfo_GetStatId20(CArtsInfo* self) {
     CArtsCharData* obj = (CArtsCharData*)CtrlObjectParam_GetCharEntry(self->field_0x54);
     CArtsStatBlock* st = (CArtsStatBlock*)((cf::CActorParam*)&obj->stats)->CActorParam_getBattleParams();
     return st->field_0x20;
@@ -707,7 +707,7 @@ extern "C" int CArtsInfo_GetStatId20(CArtsInfo* self) {
 // CArtsInfo_GetStatF10 - same dispatch, return (int)float at +0x10
 // .text:0x1720, size 0x44
 // bl to the retail (unmangled) symbol, not an inlined vtable dispatch.
-extern "C" int CArtsInfo_GetStatF10(CArtsInfo* self) {
+int CArtsInfo_GetStatF10(CArtsInfo* self) {
     CArtsCharData* obj = (CArtsCharData*)CtrlObjectParam_GetCharEntry(self->field_0x54);
     CArtsStatBlock* st = (CArtsStatBlock*)((cf::CActorParam*)&obj->stats)->CActorParam_getBattleParams();
     return (int)st->field_0x10;
@@ -719,7 +719,7 @@ extern "C" int CArtsInfo_GetStatF10(CArtsInfo* self) {
 // slots contain the requested item id, the matching slot's value accumulates into the
 // result. Finally the result is capped at the row value from the 0x1d4 table (signed
 // compare).
-extern "C" int CArtsInfo_GetEquipValue(CArtsInfo* self, int arg2) {
+int CArtsInfo_GetEquipValue(CArtsInfo* self, int arg2) {
     CArtsCharData* obj = (CArtsCharData*)CtrlObjectParam_GetCharEntry(self->field_0x54);
     s16 ids[6];
     CArtsSlotFlags flags;
@@ -770,7 +770,7 @@ extern "C" int CArtsInfo_GetEquipValue(CArtsInfo* self, int arg2) {
 // reachable, IdTable_SumValues returns its summed value (see code_8025FB10.cpp). int
 // return: the caller's (float) conversion uses the signed xoris magic (retail
 // codegen).
-extern "C" int CArtsInfo_GetSkill5C(CArtsInfo* self) {
+int CArtsInfo_GetSkill5C(CArtsInfo* self) {
     u8* obj = (u8*)CtrlObjectParam_GetCharEntry(self->field_0x54) + 0x3534;
     if (Counter_TestBit(obj, 0x5C) != 0) {
         return IdTable_SumValues((CUnkObj8025FB10*)obj, 0x5C);
@@ -779,7 +779,7 @@ extern "C" int CArtsInfo_GetSkill5C(CArtsInfo* self) {
 }
 
 // Skill id (0x2D) read from the character record.
-extern "C" u32 CArtsInfo_GetSkill2D(CArtsInfo* self) {
+u32 CArtsInfo_GetSkill2D(CArtsInfo* self) {
     u8* obj = (u8*)CtrlObjectParam_GetCharEntry(self->field_0x54) + 0x3534;
     if (Counter_TestBit(obj, 0x2D) != 0) {
         return IdTable_SumValues((CUnkObj8025FB10*)obj, 0x2D);
@@ -792,7 +792,7 @@ extern "C" u32 CArtsInfo_GetSkill2D(CArtsInfo* self) {
 // second-entry * (arg2 - 1). The ternaries stay int so the u8 mask is emitted at the
 // call sites (retail: mr r0,r30 / clrlwi). u8 params: retail call sites mask the
 // level+1 argument (clrlwi 24) before the call.
-extern "C" int CArtsInfo_GetGridA(CArtsInfo* self, u8 arg2, u8 arg3) {
+int CArtsInfo_GetGridA(CArtsInfo* self, u8 arg2, u8 arg3) {
     int v1 = (arg3 != 0) ? arg3 : self->field_0x55;
     u16 a = BdatGetU16ByTableKey((char*)"pc_arts", (char*)"rate1", v1);
     int v2 = (arg3 != 0) ? arg3 : self->field_0x55;
@@ -802,7 +802,7 @@ extern "C" int CArtsInfo_GetGridA(CArtsInfo* self, u8 arg2, u8 arg3) {
 
 // CArtsInfo_GetGridB - arts list lookup: same shape as CArtsInfo_GetGridA but with
 // different string-table offsets (0x1e8/0x1ee).
-extern "C" int CArtsInfo_GetGridB(CArtsInfo* self, u8 arg2, u8 arg3) {
+int CArtsInfo_GetGridB(CArtsInfo* self, u8 arg2, u8 arg3) {
     int v1 = (arg3 != 0) ? arg3 : self->field_0x55;
     u16 a = BdatGetU16ByTableKey((char*)"pc_arts", (char*)"rate2", v1);
     int v2 = (arg3 != 0) ? arg3 : self->field_0x55;
@@ -878,7 +878,7 @@ fail:
 // byte index, which retail keeps in r5 from the clrlwi mask). Result lives
 // in a local so MWCC hoists `li r30, 0` before the call and returns it via
 // r30 (same shape as CArtsInfo_GetSkillStr).
-extern "C" char* CArtsInfo_GetSkill20C(CArtsInfo* self, u32 arg2) {
+char* CArtsInfo_GetSkill20C(CArtsInfo* self, u32 arg2) {
     char* result = 0;
     u8 r = BdatGetU8Direct((const void*)self->field_0x50, (char*)"tagFS", arg2);
     if (r != 0) {
@@ -890,7 +890,7 @@ extern "C" char* CArtsInfo_GetSkill20C(CArtsInfo* self, u32 arg2) {
 // CArtsInfo_GetSkillStr - arts skill string lookup (same shape as CArtsInfo_GetSkill20C,
 // different string-table offset 0x212). result lives in a local so MWCC
 // hoists `li r30, 0` before the call and returns it via r30.
-extern "C" char* CArtsInfo_GetSkillStr(CArtsInfo* self, u32 arg2) {
+char* CArtsInfo_GetSkillStr(CArtsInfo* self, u32 arg2) {
     char* result = 0;
     u8 r = BdatGetU8Direct((const void*)self->field_0x50, (char*)"tagBS", arg2);
     if (r != 0) {
@@ -946,7 +946,7 @@ extern "C" void CArtsInfo_FmtRow26(CArtsInfo*, u8, int);
 extern "C" void CArtsInfo_FmtRow27(CArtsInfo*, u8, int);
 extern "C" void CArtsInfo_FmtRow2C(CArtsInfo*, u8, int);
 
-extern "C" void CArtsInfo_UpdateArtsRow(CArtsInfo* self, u8 arg2, u8 arg3) {
+void CArtsInfo_UpdateArtsRow(CArtsInfo* self, u8 arg2, u8 arg3) {
     char buf[32]; // sprintf at +0x8
     char* s = BdatGetPtrDirect((const void*)self->field_0x50, (char*)"tagStr", arg2);
     sprintf(buf, (char*)"txt_para%02d", arg3 + 2);
@@ -2232,7 +2232,7 @@ int CArtsInfo::isField44GE6() {
 // CArtsInfo_Refresh - request a refresh once both BDAT tables and the primary
 // layout have been loaded. The two request flags are the low bytes at +0x40
 // and +0x48; retail stores the same literal 1 to both.
-extern "C" void CArtsInfo_Refresh(CArtsInfo* self) {
+void CArtsInfo_Refresh(CArtsInfo* self) {
     if (self->mpLayout1 == nullptr || self->field_0x4C == 0 || self->field_0x50 == 0) {
         return;
     }

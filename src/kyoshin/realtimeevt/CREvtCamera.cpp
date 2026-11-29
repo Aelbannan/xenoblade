@@ -19,7 +19,7 @@ extern "C" {
     CREvtCamObj* Scn_FindCamItem(u32 mgr, int a);
     float simGetLeafAnimDist2(void* obj);
     void simBindChrAnim(void* obj, void* param, int a, int b, int c, int d, int e);
-    u32 evtGetManagerAddr();
+
     u32 REvtCam_IsTaskListEmpty();
     u8 REvtCam_GetFieldA5Flag();
     u32 REvtCam_IsField98Set();
@@ -27,6 +27,7 @@ extern "C" {
     u32 REvtCam_IsMode2B0Eq2();
     int atoi(const char* str);
 }
+u32 evtGetManagerAddr();
 
 CREvtCamera* cf::CREvtCamera::sInstance;
 
@@ -124,7 +125,7 @@ cf::CREvtCamera::~CREvtCamera() {
 // All reads go through the global singleton (CREvtCamera::sInstance) since the
 // CTaskLOD calls may modify it.
 // ============================================================================
-extern "C" void REvtCam_ActivateTasks(int taskData) {
+void REvtCam_ActivateTasks(int taskData) {
     if (!CREvtCamera::sInstance) return;
 
     if (taskData) {
@@ -167,7 +168,7 @@ extern "C" void REvtCam_ActivateTasks(int taskData) {
 // REvtCam_ActivateLodTasks (0x80181790, size 0x80)
 // Activates every task in the global camera's mTaskArray1A6 list.
 // ============================================================================
-extern "C" void REvtCam_ActivateLodTasks() {
+void REvtCam_ActivateLodTasks() {
     if (!CREvtCamera::sInstance) return;
     for (s32 i = 0; i < (s32)CREvtCamera::sInstance->mTaskCount2AC; i++) {
         s16 taskID = CREvtCamera::sInstance->mTaskArray1A6[i];
@@ -258,7 +259,7 @@ void cf::CREvtCamera::vfunc_08() {
 // ============================================================================
 // REvtCam_SetupEvent (0x80181A60, size 0x2DC)
 // ============================================================================
-extern "C" void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
+void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
     // Mirror the event-file descriptor's flag word into mFieldA5.
     if (self->mField88) {
         self->mFieldA5 = self->mField88->field_04 != 0;

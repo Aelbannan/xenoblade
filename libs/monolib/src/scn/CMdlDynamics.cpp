@@ -95,9 +95,9 @@ extern "C" s32 simQueryLeafAnim(void* model);
 extern "C" void simSetValue7E8(void* model, s32 flag);
 
 // --- Cross-TU imports used by MdlDyn_BuildElem ---
-extern "C" float scaleByGlobal(float val);
-extern "C" void zeroFirstWord(void* self);   // zero the u32 at self
-extern "C" void ScnFilterMan_setFlags(u32* self, u32 flags); // OR flag bits
+float scaleByGlobal(float val);
+void zeroFirstWord(void* self);   // zero the u32 at self
+void ScnFilterMan_setFlags(u32* self, u32 flags); // OR flag bits
 // "DCbal"/"DCpla"/"DCcyl" tag-pointer table (defined in CMdlLook.cpp)
 extern "C" u32 sMdlAnchorTagNames[3];
 extern const char lbl_eu_80524840[]; // "Dwet\0Ddmp\0Dsta\0Dbld\0Dlrx..." tags
@@ -106,7 +106,7 @@ extern const char lbl_eu_80570230[]; // panic file name (shape payload checks)
 extern const char lbl_eu_80570208[]; // panic message (shape payload checks)
 
 // Element-array allocator used by MdlDyn_ScanShapes.
-extern "C" void* scnImN4PoolAlloc(void* heap, u32 size);
+void* scnImN4PoolAlloc(void* heap, u32 size);
 extern "C" s32 scnImN4PoolHasSpc(void* heap, u32 size); // heap space query
 extern "C" u32 Scn_CallUnk8C_V8(void* scene); // scene -> mtl::ALLOC_HANDLE
 extern "C" void simMarkTree100000(CScnItemModel* self, u32 param);
@@ -187,7 +187,7 @@ CMdlDynamics::~CMdlDynamics() {}
 
 // MdlDyn_GetResMdlData (inline getter at 0x804E9FC8) defined once - all harness stubs
 // mapping to the same symbol reference it rather than redefining.
-extern "C" u32 MdlDyn_GetResMdlData(u8* self) { return *(u32*)((u8*)self + 0x146c); }
+u32 MdlDyn_GetResMdlData(u8* self) { return *(u32*)((u8*)self + 0x146c); }
 
 // (mapped to MdlDyn_GetResMdlData above)
 
@@ -205,9 +205,9 @@ extern "C" u32 MdlDyn_GetResMdlData(u8* self) { return *(u32*)((u8*)self + 0x146
 
 // (mapped to MdlDyn_GetResMdlData above)
 
-extern "C" void MdlDyn_StoreResRef(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
+void MdlDyn_StoreResRef(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
 
-extern "C" u32 MdlDyn_GetListCount(u8* self) { return ((CMdlDynBuffer*)self)->field_0x4; }
+u32 MdlDyn_GetListCount(u8* self) { return ((CMdlDynBuffer*)self)->field_0x4; }
 
 // (mapped to MdlDyn_GetResMdlData above)
 
@@ -252,9 +252,9 @@ void* __dt__804EA1D0(CMdlDynBuffer* self, s32 freeIt) {
     return self;
 }
 
-extern "C" u32 MdlDyn_GetListBase(u8* self) { return (u32)((CMdlDynBuffer*)self)->field_0x0; }
+u32 MdlDyn_GetListBase(u8* self) { return (u32)((CMdlDynBuffer*)self)->field_0x0; }
 
-extern "C" void* MdlDyn_GetListEnd(u8* self) { return (char*)*(void**)self + (*(u32*)((u8*)self + 4) << 2); }
+void* MdlDyn_GetListEnd(u8* self) { return (char*)*(void**)self + (*(u32*)((u8*)self + 4) << 2); }
 
 // Model resource root; the ResMdl data word used for node lookups sits at 0x146C.
 struct MdlResRoot {
@@ -279,7 +279,7 @@ struct CMdlDynHolder {
     CMdlDynSub* field_0x0; // 0x0
 };
 
-extern "C" u32 MdlDyn_HasDictEntry(void* self) { return *(u32*)self != 0; }
+u32 MdlDyn_HasDictEntry(void* self) { return *(u32*)self != 0; }
 
 // 0x98-stride dynamic-model element driven by MdlDyn_SolveElem.
 struct CMdlDynElem98 {
@@ -310,9 +310,9 @@ struct DynShapeData {
 // pass 2 allocates a 0x98-stride element array and fills each element with
 // the node pointer, the node's animated matrix and its inverse, and the
 // shape kind byte (ball shapes skip the animation solve).
-extern "C" u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self);
+u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self);
 // Retail symbol is the unmangled C name.
-extern "C" void MdlDyn_ScanShapes(CMdlDynamics* self) {
+void MdlDyn_ScanShapes(CMdlDynamics* self) {
     u32 ids[16];
     u32 count = 0;
 
@@ -577,11 +577,11 @@ extern "C" void MdlDyn_ScanShapes(CMdlDynamics* self) {
 // Thin wrappers over the SDK matrix functions (header-declared via <revolution/MTX.h>).
 // Thin SDK wrapper; the retail `bl MdlDyn_InvertMatrix` call sites stay
 // out-of-line under -ipa file.
-extern "C" void MdlDyn_InvertMatrix(const Mtx a, Mtx b) {
+void MdlDyn_InvertMatrix(const Mtx a, Mtx b) {
     PSMTXInverse(a, b);
 }
 
-extern "C" void MdlDyn_NoopChrResult(void*) {}
+void MdlDyn_NoopChrResult(void*) {}
 
 
 // Model object whose +0x4 points at the loaded model resource root.
@@ -640,24 +640,24 @@ struct CMdlDynElemRaw;
 // Resolved dictionary-entry scratch wrapper used while reading the shape
 // user-data dictionaries (entry pointer + typed accessors).
 u8* MdlDyn_ResolveSubData(CMdlDynHolder* self);
-extern "C" u32 MdlDyn_IsDictPresent(u8* self);
-extern "C" u8* MdlDyn_InitDictHolder(u8* self, u32 arg);
-extern "C" u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name);
-extern "C" u8* MdlDyn_GetEntryData(CMdlDynHolder* self);
-extern "C" u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self);
-extern "C" u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self);
-extern "C" void MdlDyn_StoreDictHolder(u8* self, const void* src);
-extern "C" void MdlDyn_ClearElemBuffers(u8* self);
-extern "C" void MdlDyn_StoreEntryPtr(u8* self, const void* src);
-extern "C" u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self);
-extern "C" void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src);
-extern "C" u8* MdlDyn_GetAnchorElem(u8* self, u32 idx);
-extern "C" u32 MdlDyn_GetAnchorCount(u8* self);
-extern "C" u8* MdlDyn_GetDynElem(u8* self, u32 idx);
-extern "C" u32 MdlDyn_InitIdBuffer(u8* self, u32 a, u32 b);
-extern "C" void MdlDyn_AppendWord(u8* self, const void* src);
-extern "C" u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b);
-extern "C" void MdlDyn_StoreLensHolder(u8* self, const void* src);
+u32 MdlDyn_IsDictPresent(u8* self);
+u8* MdlDyn_InitDictHolder(u8* self, u32 arg);
+u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name);
+u8* MdlDyn_GetEntryData(CMdlDynHolder* self);
+u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self);
+u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self);
+void MdlDyn_StoreDictHolder(u8* self, const void* src);
+void MdlDyn_ClearElemBuffers(u8* self);
+void MdlDyn_StoreEntryPtr(u8* self, const void* src);
+u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self);
+void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src);
+u8* MdlDyn_GetAnchorElem(u8* self, u32 idx);
+u32 MdlDyn_GetAnchorCount(u8* self);
+u8* MdlDyn_GetDynElem(u8* self, u32 idx);
+u32 MdlDyn_InitIdBuffer(u8* self, u32 a, u32 b);
+void MdlDyn_AppendWord(u8* self, const void* src);
+u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b);
+void MdlDyn_StoreLensHolder(u8* self, const void* src);
 extern "C" void MdlDyn_AppendRec(void* pRec, void* pSrc);
 void* __dt__804EA0E8(CMdlDynElem* self, s32 freeIt);
 
@@ -916,11 +916,11 @@ void MdlDyn_BuildElem(MdlDynObj* model, CMdlDynList* list, u32 index) {
     __dt__804EA0E8(&elem, -1);
 }
 
-extern "C" u32 MdlDyn_IsDictPresent(u8* self) { return *(u32*)self != 0; }
+u32 MdlDyn_IsDictPresent(u8* self) { return *(u32*)self != 0; }
 
 // Stores a value at self+0 and asserts it is 4-byte aligned (retail panics
 // with the same file/line/message as the nw4r ResDic alignment checks).
-extern "C" u8* MdlDyn_InitDictHolder(u8* self, u32 arg) {
+u8* MdlDyn_InitDictHolder(u8* self, u32 arg) {
     *(u32*)self = arg;
     if ((arg & 3) != 0) {
         nw4r::db::Panic(lbl_eu_80530D54, 0x26, lbl_eu_80530D2C);
@@ -946,7 +946,7 @@ void* __dt__804EA0E8(CMdlDynElem* self, s32 freeIt) {
 
 // Looks up a named entry in the sub-object's embedded resource dictionary
 // (ResDic at sub+4) and returns the resolved data pointer (4-aligned).
-extern "C" u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name) {
+u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name) {
     if (!self->field_0x0) {
         nw4r::db::Panic(lbl_eu_80530D18, 0x57, lbl_eu_80530CFC, lbl_eu_80530CF0,
                         lbl_eu_80663CC0);
@@ -967,7 +967,7 @@ extern "C" u8* MdlDyn_FindDictEntry(const CMdlDynHolder* self, const char* name)
 // present (two checks) and that its kind is not zero, then resolves the
 // offset at field_0x4 (same shape as MdlDyn_GetEntryData but the kind check is
 // `!= 0` with a different file/line/message).
-extern "C" u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self) {
+u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self) {
     if (self->field_0x0 == 0) {
         nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, lbl_eu_80530D68,
                         lbl_eu_80663CC8);
@@ -989,7 +989,7 @@ extern "C" u8* MdlDyn_GetEntryDataUnchecked(CMdlDynHolder* self) {
 
 // Returns the sub-object's embedded data pointer: asserts the dictionary
 // kind (field_0xC == 1) and resolves the offset at field_0x4.
-extern "C" u8* MdlDyn_GetEntryData(CMdlDynHolder* self) {
+u8* MdlDyn_GetEntryData(CMdlDynHolder* self) {
     if (self->field_0x0 == 0) {
         nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, lbl_eu_80530D68,
                         lbl_eu_80663CC8);
@@ -1010,7 +1010,7 @@ extern "C" u8* MdlDyn_GetEntryData(CMdlDynHolder* self) {
     return 0;
 }
 
-extern "C" u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self) {
+u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self) {
     CMdlDynSub* sub = self->field_0x0;
     if (sub == 0) {
         nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, lbl_eu_80530D68,
@@ -1019,9 +1019,9 @@ extern "C" u32 MdlDyn_GetEntryCount(const CMdlDynHolder* self) {
     return self->field_0x0->field_0x8;
 }
 
-extern "C" void MdlDyn_StoreDictHolder(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
+void MdlDyn_StoreDictHolder(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
 
-extern "C" void MdlDyn_ClearElemBuffers(u8* self) {
+void MdlDyn_ClearElemBuffers(u8* self) {
     u8* s = (u8*)self;
     *(u32*)(s + 0x8C) = 0;
     *(u32*)(s + 0x90) = 0;
@@ -1032,7 +1032,7 @@ extern "C" void MdlDyn_ClearElemBuffers(u8* self) {
     *(u32*)(s + 0xAC) = -1;
 }
 
-extern "C" void MdlDyn_StoreEntryPtr(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
+void MdlDyn_StoreEntryPtr(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
 
 // Raw 0xB0-byte element view used by the append-copy MdlDyn_AppendElem (retail
 // copies the head word + four floats, then the remaining 39 words raw).
@@ -1046,7 +1046,7 @@ struct CMdlDynElemRaw {
 // bumps the element count. Field copies are written explicitly (rather than
 // a struct assignment, which MWCC would copy word-by-word) so the head
 // floats use lfs/stfs like retail.
-extern "C" void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src) {
+void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src) {
     u32 idx = self->field_0x4;
     u32 base = (u32)self->field_0x0;
     u32 off = idx * 0xB0;
@@ -1099,37 +1099,37 @@ extern "C" void MdlDyn_AppendElem(CMdlDynList* self, const CMdlDynElemRaw* src) 
 }
 
 // Returns a pointer to element idx of a 0x98-byte-stride array stored at self+0.
-extern "C" u8* MdlDyn_GetAnchorElem(u8* self, u32 idx) {
+u8* MdlDyn_GetAnchorElem(u8* self, u32 idx) {
     return *(u8**)self + idx * 0x98;
 }
 
-extern "C" u32 MdlDyn_GetAnchorCount(u8* self) { return ((CMdlDynBuffer*)self)->field_0x4; }
+u32 MdlDyn_GetAnchorCount(u8* self) { return ((CMdlDynBuffer*)self)->field_0x4; }
 
 // Returns a pointer to element idx of a 0xB0-byte-stride array stored at self+0.
-extern "C" u8* MdlDyn_GetDynElem(u8* self, u32 idx) {
+u8* MdlDyn_GetDynElem(u8* self, u32 idx) {
     return *(u8**)self + idx * 0xB0;
 }
 
-extern "C" u32 MdlDyn_InitIdBuffer(u8* self, u32 a, u32 b) {
+u32 MdlDyn_InitIdBuffer(u8* self, u32 a, u32 b) {
     *(u32*)((u8*)self + 0) = a;
     *(u32*)((u8*)self + 4) = 0;
     *(u32*)((u8*)self + 8) = b;
     return b << 2;
 }
 
-extern "C" void MdlDyn_AppendWord(u8* self, const void* src) {
+void MdlDyn_AppendWord(u8* self, const void* src) {
     CMdlDynBuffer* buf = (CMdlDynBuffer*)self;
     ((u32*)buf->field_0x0)[buf->field_0x4++] = *(const u32*)src;
 }
 
-extern "C" u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b) {
+u32 MdlDyn_InitLinkBuffer(u8* self, u32 a, u32 b) {
     *(u32*)((u8*)self + 0) = a;
     *(u32*)((u8*)self + 4) = 0;
     *(u32*)((u8*)self + 8) = b;
     return b * 12;
 }
 
-extern "C" void MdlDyn_StoreLensHolder(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
+void MdlDyn_StoreLensHolder(u8* self, const void* src) { *(u32*)self = *(const u32*)src; }
 
 void MdlDyn_AppendRec(void *pRec, void *pSrc) {
     int *p = (int *)pRec;
@@ -1342,7 +1342,7 @@ void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* self) {
     self->field_0x4->flags7A8 &= ~0x8;
 }
 
-extern "C" u32 MdlDyn_GetFrameCount(u8* self) { return ((CScnItemModel*)self)->value7E8; }
+u32 MdlDyn_GetFrameCount(u8* self) { return ((CScnItemModel*)self)->value7E8; }
 
 // --- Types shared by the dynamic-model collision helpers (targets 4/5) ---
 
@@ -1375,30 +1375,30 @@ struct CMdlDynTarget {
 // Forward declarations (linkage matches each definition below).
 u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* self);
 u8* MdlDyn_ResolveSubData(CMdlDynHolder* self);
-extern "C" void MdlDyn_ConcatMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
+void MdlDyn_ConcatMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                    const nw4r::math::MTX34* b);
-extern "C" s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out);
-extern "C" nw4r::math::MTX34* MdlDyn_SetRotXYZ(nw4r::math::MTX34* mtx, const f32* v);
-extern "C" void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
+s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out);
+nw4r::math::MTX34* MdlDyn_SetRotXYZ(nw4r::math::MTX34* mtx, const f32* v);
+void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                    const nw4r::math::MTX34* b);
-extern "C" void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
-extern "C" void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
-extern "C" void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, CMdlDynElem* self);
-extern "C" void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt,
+void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a, f32 f);
+void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m);
+void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, CMdlDynElem* self);
+void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt,
                               nw4r::math::MTX34* matrices);
 // (memberized: MdlDyn_SolveContacts -> CMdlDynamics::Dyn_SolveContacts; declaration moved into class CMdlDynamics)
 extern "C" u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* self);
-extern "C" void* MdlDyn_GetAnchorEnd(u8* self);
-extern "C" u32 MdlDyn_IsEnabled(u8* self);
-extern "C" u32 MdlDyn_IsSuspended(u8* self);
-extern "C" u32 MdlDyn_IsAnimHeldA(u8* self);
-extern "C" u32 MdlDyn_IsAnimHeldB(u8* self);
-extern "C" u32 MdlDyn_IsPoseFrozen(u8* self);
-extern "C" void MdlDyn_FetchVec3(u8* self, void* out);
-extern "C" void MdlDyn_SetVec3(u8* self, float a, float b, float c);
-extern "C" void MdlDyn_CopyVec3(u8* self, const void* src);
-extern "C" u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self);
-extern "C" void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b);
+void* MdlDyn_GetAnchorEnd(u8* self);
+u32 MdlDyn_IsEnabled(u8* self);
+u32 MdlDyn_IsSuspended(u8* self);
+u32 MdlDyn_IsAnimHeldA(u8* self);
+u32 MdlDyn_IsAnimHeldB(u8* self);
+u32 MdlDyn_IsPoseFrozen(u8* self);
+void MdlDyn_FetchVec3(u8* self, void* out);
+void MdlDyn_SetVec3(u8* self, float a, float b, float c);
+void MdlDyn_CopyVec3(u8* self, const void* src);
+u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self);
+void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b);
 
 // us-804f0088: main dynamic-model update driver. First inverts every anchor
 // matrix into the model's 0x98-stride elements (kind==1), then walks
@@ -1643,9 +1643,9 @@ extern "C" void MdlDyn_Update(CMdlDynamics* self, nw4r::math::MTX34* matrices) {
     simSetValue7E8((void*)self->field_0x4, 1);
 }
 
-extern "C" u32 MdlDyn_IsEnabled(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 3) & 1; }
+u32 MdlDyn_IsEnabled(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 3) & 1; }
 
-extern "C" u32 MdlDyn_IsSuspended(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 19) & 1; }
+u32 MdlDyn_IsSuspended(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 19) & 1; }
 
 u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* self) {
     CMdlDynSub* sub = self->field_0x0;
@@ -1655,13 +1655,13 @@ u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* self) {
     return self->field_0x0 != 0 ? self->field_0x0->field_0x10 : 0;
 }
 
-extern "C" u32 MdlDyn_IsAnimHeldA(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 20) & 1; }
+u32 MdlDyn_IsAnimHeldA(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 20) & 1; }
 
-extern "C" u32 MdlDyn_IsAnimHeldB(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 7) & 1; }
+u32 MdlDyn_IsAnimHeldB(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 7) & 1; }
 
-extern "C" u32 MdlDyn_IsPoseFrozen(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 17) & 1; }
+u32 MdlDyn_IsPoseFrozen(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 17) & 1; }
 
-extern "C" void MdlDyn_FetchVec3(u8* self, void* out) {
+void MdlDyn_FetchVec3(u8* self, void* out) {
     // Declared x/y/z ascending so the FPR colours are f0/f1/f2; the
     // assignments run z,y,x to reproduce retail's load-descending order.
     float a, b, c;
@@ -1674,19 +1674,19 @@ extern "C" void MdlDyn_FetchVec3(u8* self, void* out) {
     *(float*)((u8*)out + 8) = c;
 }
 
-extern "C" void MdlDyn_SetVec3(u8* self, float a, float b, float c) {
+void MdlDyn_SetVec3(u8* self, float a, float b, float c) {
     *(float*)((u8*)self + 0) = a;
     *(float*)((u8*)self + 4) = b;
     *(float*)((u8*)self + 8) = c;
 }
 
-extern "C" void MdlDyn_CopyVec3(u8* self, const void* src) {
+void MdlDyn_CopyVec3(u8* self, const void* src) {
     *(float*)((u8*)self + 0) = *(float*)((u8*)src + 0);
     *(float*)((u8*)self + 4) = *(float*)((u8*)src + 4);
     *(float*)((u8*)self + 8) = *(float*)((u8*)src + 8);
 }
 
-extern "C" u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self) {
+u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self) {
     // Load the pointer before the assert so the check uses the pre-call value;
     // the result re-reads the field like retail.
     CMdlDynSub* sub = self->field_0x0;
@@ -1697,13 +1697,13 @@ extern "C" u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self) {
     return (u8*)self->field_0x0 + 0x38;
 }
 
-extern "C" void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b) {
+void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b) {
     PSMTXQuat(a, b);
 }
 
 // us-804f0938: out = a * b. PSMTXConcat writes into a stack temp, then the
 // 48-byte result is copied to *out (retail reads the copy back from r1+8).
-extern "C" void MdlDyn_ConcatMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
+void MdlDyn_ConcatMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                               const nw4r::math::MTX34* b) {
     nw4r::math::MTX34 tmp;
     PSMTXConcat(a->mtx, b->mtx, tmp.mtx);
@@ -1713,7 +1713,7 @@ extern "C" void MdlDyn_ConcatMatrix(nw4r::math::MTX34* out, const nw4r::math::MT
 // us-804f09d0: quaternion-to-Euler conversion with a pitch singularity split
 // at +/- ml::halfpi. out->y takes the asin pitch, out->x/out->z the two
 // Atan2FIdx angles. Returns 1 on the regular branch, 0 at the singularity.
-extern "C" s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out) {
+s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out) {
     f32 x2 = q->x + q->x;
     f32 y2 = q->y + q->y;
     f32 z2 = q->z + q->z;
@@ -1782,7 +1782,7 @@ extern "C" s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out) {
 
 // Converts a radian rotation vector to rotation indices and builds the XYZ
 // rotation matrix (retail tail-call; 128/pi scale is a compiler literal).
-extern "C" nw4r::math::MTX34* MdlDyn_SetRotXYZ(nw4r::math::MTX34* mtx, const f32* v) {
+nw4r::math::MTX34* MdlDyn_SetRotXYZ(nw4r::math::MTX34* mtx, const f32* v) {
     // k is born first (f0) but loaded after z: declare it first, assign it
     // after z's load, so the SDA21 scale-factor load lands on slot 1 like
     // retail. x/y/z declared ascending (f1/f2/f3) with the assignments run
@@ -1798,7 +1798,7 @@ extern "C" nw4r::math::MTX34* MdlDyn_SetRotXYZ(nw4r::math::MTX34* mtx, const f32
 
 // us-804f0c48: out = a + b (nw4r MTX34Add into a stack temp, then copy out
 // via the returned pointer - retail reads the copy back from r3).
-extern "C" void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
+void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                               const nw4r::math::MTX34* b) {
     nw4r::math::MTX34 tmp;
     *out = *nw4r::math::MTX34Add(&tmp, a, b);
@@ -1806,7 +1806,7 @@ extern "C" void MdlDyn_AddMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34
 
 // us-804f0cd8: out = a * factor (nw4r MTX34Mult scalar-factor kernel, copy
 // via the returned pointer).
-extern "C" void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
+void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX34* a,
                               f32 f) {
     nw4r::math::MTX34 tmp;
     *out = *nw4r::math::MTX34Mult(&tmp, a, f);
@@ -1815,7 +1815,7 @@ extern "C" void MdlDyn_ScaleMatrix(nw4r::math::MTX34* out, const nw4r::math::MTX
 // us-804f0d68: normalizes each basis column of the matrix (components read
 // with a 4-byte stride down the three rows). Zero-length columns are left
 // untouched; negative/NaN lengths raise the nw4r math warning.
-extern "C" void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
+void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
     for (u32 i = 0; i < 3; i++) {
         nw4r::math::VEC3 v;
         v.x = m->m[0][i];
@@ -1843,13 +1843,13 @@ extern "C" void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
 
 u32 MdlDyn_GetAnchorBase(CMdlDynBuffer* self) { return (u32)self->field_0x0; }
 
-extern "C" void* MdlDyn_GetAnchorEnd(u8* self) { return (char*)*(void**)self + *(u32*)((u8*)self + 4) * 0x98; }
+void* MdlDyn_GetAnchorEnd(u8* self) { return (char*)*(void**)self + *(u32*)((u8*)self + 4) * 0x98; }
 
 // Clamps the vector into the element's AABB; each axis is clamped only
 // when its flag bit is set in field_0x8C (bit0=minX, bit1=maxX, bit2=minY,
 // bit3=maxY, bit4=minZ, bit5=maxZ). The first parameter is unused by the
 // body (retail keeps it in r3; caller passes the owning object).
-extern "C" void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, CMdlDynElem* self) {
+void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, CMdlDynElem* self) {
     if (self->field_0x8C & 0x1) {
         if (vec->x < self->minX) vec->x = self->minX;
     }
@@ -1870,7 +1870,7 @@ extern "C" void MdlDyn_ClampToBounds(CMdlDynSet* owner, nw4r::math::VEC3* vec, C
     }
 }
 
-extern "C" s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   CMdlDynElem98* elem, nw4r::math::MTX34* matrices);
 
 // us-804f1370: sphere push-out against the bounding sphere of res node
@@ -1878,7 +1878,7 @@ extern "C" s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math
 // (direction from the matrix-array anchor to the point), writes the surface
 // point into *pos and the (scaled) penetration vector into *out. Returns 0
 // when the point is outside/on the sphere or degenerate, else 1.
-extern "C" s32 MdlDyn_PushSphere(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 MdlDyn_PushSphere(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   u32* idxPtr, nw4r::math::MTX34* matrices) {
     u32 idx = *idxPtr;
     MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
@@ -1929,7 +1929,7 @@ fail:
 // around the +/-Y poles, resolves the element's res node and finally pushes
 // the position back through the world/matrix chain, reporting the penetration
 // vector scaled by lbl_eu_8066B3F4. Returns 0 when the point misses.
-extern "C" s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
+s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out,
                   CMdlDynElem98* elem, nw4r::math::MTX34* matrices) {
     // Unit-sphere pole anchor, starting at the origin.
     ml::CVec3 axis(0.0f, 0.0f, 0.0f);
@@ -2034,7 +2034,7 @@ extern "C" s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math
 // into both target velocities; kind 2 transforms the target position through
 // the element's local/view/world matrices and accumulates the (negated)
 // delta scaled by lbl_eu_8066B3F4 when view-space y is in front of the camera.
-extern "C" void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
+void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* matrices) {
     u32* it;
     for (it = tgt->ids90; it != tgt->ids90 + tgt->count94; it++) {
         // Element array base lives at obj+0x18 with a 0x98-byte stride.
@@ -2698,7 +2698,7 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
         }
     }
 }
-extern "C" u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self) {
+u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self) {
     CMdlDynSub* sub = self->field_0x0;
     if (sub == NULL) {
         nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);

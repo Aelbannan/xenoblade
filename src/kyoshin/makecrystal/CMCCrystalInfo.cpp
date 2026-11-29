@@ -445,7 +445,7 @@ void MCCrystal_ClearTexts(CMCCrystalInfo* self)
 
 // Sets the ready/active flags once both the layout and its resource accessor
 // are present.
-extern "C" void func_8021B500(CMCCrystalInfo* self) {
+void func_8021B500(CMCCrystalInfo* self) {
     if (self->mLayout == 0 || self->mField30 == 0) return;
     self->mIsActive = 1;
     self->mEnabled = 1;

@@ -14,7 +14,7 @@
 
 // Forward declarations for external C-ABI functions (retail unmangled names).
 extern "C" void* scnImN4PoolHasSpc(void* owner, u32 size);
-extern "C" void* scnImN4PoolAlloc(void* owner, u32 size);
+void* scnImN4PoolAlloc(void* owner, u32 size);
 extern "C" u32 Scn_CallUnk8C_V8(u32 handle);
 
 // Node user-data scanner (retail unmangled symbol; declared with C linkage in

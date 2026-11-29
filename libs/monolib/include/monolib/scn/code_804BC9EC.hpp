@@ -57,6 +57,7 @@ ScnResData* Coli_GetOutMatrix_80A4(ScnResData* self, int index);
 void Coli_ClearOutFlag_8078(ScnResData* self, int index);
 void getMoverEntry(ScnResData* self);
 // (memberized: initColiMover -> CColiMoverState::initColiMover; declaration moved into class CColiMoverState)
-void clrSeenBitTbl(int, int);
+
 void setSeenBitTbl(ScnResData*);
 }
+void clrSeenBitTbl(int, int);

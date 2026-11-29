@@ -13,7 +13,7 @@ extern "C" {
     int IsThreadVoiceActive(CVS_THREAD* self);
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    int HpVoice_ValidIter(int iter);
+
     u8* CCharVoiceMan_AllocVoiceArena(int size);
     void __ct__cf_CVS_THREAD();
 
@@ -23,6 +23,7 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, void* location,
                                       void* dtor);
 }
+int HpVoice_ValidIter(int iter);
 
 // Voice-idle check: cf::CActorParam slot 138 at vtable offset 0x2BC (retail
 // CActorParam_isBattleLocked__Q22cf11CActorParamFv, Fv arity). Voice

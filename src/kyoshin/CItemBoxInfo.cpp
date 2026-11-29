@@ -35,11 +35,11 @@ extern "C" void setItemBoxVtxColor(void*, u32, const void*);
 // 9-byte flag-record builder: (out, unused, data) - param2 is never read in
 // retail (callers pass the item-box pointer through it).
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
-extern "C" int IsSkillItem(void*);
+int IsSkillItem(void*);
 extern "C" u32 isItemBoxType9Flagged(void*);
 
 // 0xA8-byte detail record built by buildItemBoxNameRec for renderItemBoxKind3; only the
-extern "C" void* CItemBlock_getPtr20E8();
+void* CItemBlock_getPtr20E8();
 
 // Layout-build helpers for OnFileEvent (retail mangled C++ symbols; keep
 // signature shapes verbatim so the mangled names line up).

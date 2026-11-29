@@ -101,7 +101,7 @@ extern "C" void __construct_array(void*, void*, void*, u32, u32);
 
 extern "C" void Regist__8CProcessFP8CProcessb(void*, void*, bool);
 extern "C" void waitForDrawDone__9CDeviceVIFv();
-extern "C" u32 PTNotice_IsActive_3C10();
+u32 PTNotice_IsActive_3C10();
 
 extern "C" int isQuestLogMenuActive();
 extern "C" u32 gmPauseFlags;

@@ -12,6 +12,6 @@ struct CVec4;
 }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void TrailNode_Init(CETrailNode* node);
-extern "C" void Trail_AppendPoint(CETrail* t, const ml::CVec3* posA, const ml::CVec3* posB,
+void TrailNode_Init(CETrailNode* node);
+void Trail_AppendPoint(CETrail* t, const ml::CVec3* posA, const ml::CVec3* posB,
                               const ml::CVec4* color, const ml::CVec4* scale);

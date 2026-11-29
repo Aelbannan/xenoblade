@@ -75,14 +75,14 @@ void crystalListLoadFiles(CMCCrystalList* self)
 
 // Per-state animation handlers for the crystalListDispatch dispatcher (defined below).
 // extern "C" so call relocs resolve to the unmangled retail names.
-extern "C" void crystalListWaitAnim1To2(CMCCrystalList* self);
-extern "C" void crystalListWaitAnim2To3(CMCCrystalList* self);
-extern "C" void crystalListPollSlots(CMCCrystalList* self);
-extern "C" void crystalListRewindAnim2To5(CMCCrystalList* self);
-extern "C" void crystalListRewindAnim1To0(CMCCrystalList* self);
-extern "C" void crystalListWaitAnim3To3(CMCCrystalList* self);
-extern "C" void crystalListRewindAnim3To3(CMCCrystalList* self);
-extern "C" void crystalListWaitAnim4To3(CMCCrystalList* self);
+void crystalListWaitAnim1To2(CMCCrystalList* self);
+void crystalListWaitAnim2To3(CMCCrystalList* self);
+void crystalListPollSlots(CMCCrystalList* self);
+void crystalListRewindAnim2To5(CMCCrystalList* self);
+void crystalListRewindAnim1To0(CMCCrystalList* self);
+void crystalListWaitAnim3To3(CMCCrystalList* self);
+void crystalListRewindAnim3To3(CMCCrystalList* self);
+void crystalListWaitAnim4To3(CMCCrystalList* self);
 
 // Retail 0x802246F8: state-machine dispatcher. When mState != 0, dispatch on
 // mStateIdx (0..7) to the per-state animation handlers, then re-animate the
@@ -147,12 +147,12 @@ u32 CMCCrystalList::crystalListIsActive() { return mIsActive; }
 
 // Forward decls for functions defined later in this TU. They are C-linkage in
 // retail (unmangled symbols), so extern "C" keeps the call relocs unmangled.
-extern "C" void crystalListEnableAnim1(CMCCrystalList* self);
-extern "C" void crystalListDisableAnims(CMCCrystalList* self);
-extern "C" void crystalListStepSlot(CMCCrystalList* self, u32 idx);
-extern "C" void crystalListEnableAnim2(CMCCrystalList* self);
-extern "C" void crystalListEnableAnim3(CMCCrystalList* self);
-extern "C" void crystalListEnableAnim4(CMCCrystalList* self);
+void crystalListEnableAnim1(CMCCrystalList* self);
+void crystalListDisableAnims(CMCCrystalList* self);
+void crystalListStepSlot(CMCCrystalList* self, u32 idx);
+void crystalListEnableAnim2(CMCCrystalList* self);
+void crystalListEnableAnim3(CMCCrystalList* self);
+void crystalListEnableAnim4(CMCCrystalList* self);
 
 void crystalListState0To1(CMCCrystalList* self)
 {
@@ -418,7 +418,7 @@ extern "C" void crystalListResetAnim3(CMCCrystalList* self)
 
 // Retail 0x802233AC: wait for anim trans 1 (via advanceAnimTransform) to finish,
 // then enter state 2 and run crystalListEnableAnim2.
-extern "C" void crystalListWaitAnim1To2(CMCCrystalList* self)
+void crystalListWaitAnim1To2(CMCCrystalList* self)
 {
     if (advanceAnimTransform(self->mAnimTrans1, 1.0f)) {
         self->mStateIdx = 2;
@@ -427,7 +427,7 @@ extern "C" void crystalListWaitAnim1To2(CMCCrystalList* self)
 }
 
 // Retail 0x802233F8: wait for anim trans 2 to finish, then activate state 3.
-extern "C" void crystalListWaitAnim2To3(CMCCrystalList* self)
+void crystalListWaitAnim2To3(CMCCrystalList* self)
 {
     if (advanceAnimTransform(self->mAnimTrans2, 1.0f) != 0) {
         self->mStateIdx = 3;
@@ -438,7 +438,7 @@ extern "C" void crystalListWaitAnim2To3(CMCCrystalList* self)
 // Retail 0x80223444: for each crystal slot in state 1, run crystalListStepSlot.
 // u8 loop counter: MWCC masks it once into r4 (clrlwi), which serves both as
 // the array-index add operand and the second call argument.
-extern "C" void crystalListPollSlots(CMCCrystalList* self)
+void crystalListPollSlots(CMCCrystalList* self)
 {
     for (u8 i = 0; i < 8; i++) {
         if ((s8)self->mSlotStates[i] == 1) {
@@ -451,7 +451,7 @@ extern "C" void crystalListPollSlots(CMCCrystalList* self)
 // resolve the pane through the layout root FindPaneByName virtual, and when
 // the StepAnimLinkFrame check passes, clear the slot's state byte.
 // The -O4,s unit merges the r30/r31 saves into the retail stmw r30 prologue.
-extern "C" void crystalListStepSlot(CMCCrystalList* self, u32 idx) {
+void crystalListStepSlot(CMCCrystalList* self, u32 idx) {
     char buf[0x20];
     sprintf(buf, "pic_heat%02d", idx + 1);
     nw4r::lyt::Pane* pane =
@@ -463,7 +463,7 @@ extern "C" void crystalListStepSlot(CMCCrystalList* self, u32 idx) {
 
 // Retail 0x80223498: wait for anim trans 2 (via AnimRewindFrame) to finish,
 // then enter state 5 and run crystalListEnableAnim1.
-extern "C" void crystalListRewindAnim2To5(CMCCrystalList* self)
+void crystalListRewindAnim2To5(CMCCrystalList* self)
 {
     if (AnimRewindFrame(self->mAnimTrans2, 1.0f) != 0) {
         self->mStateIdx = 5;
@@ -473,7 +473,7 @@ extern "C" void crystalListRewindAnim2To5(CMCCrystalList* self)
 
 // Retail 0x802234E4: wait for anim trans 1 (via AnimRewindFrame) to finish,
 // then reset to state 0 and activate.
-extern "C" void crystalListRewindAnim1To0(CMCCrystalList* self)
+void crystalListRewindAnim1To0(CMCCrystalList* self)
 {
     if (AnimRewindFrame(self->mAnimTrans1, 1.0f) != 0) {
         self->mStateIdx = 0;
@@ -482,7 +482,7 @@ extern "C" void crystalListRewindAnim1To0(CMCCrystalList* self)
 }
 
 // Retail 0x80223530: wait for anim trans 3 to finish, then activate state 3.
-extern "C" void crystalListWaitAnim3To3(CMCCrystalList* self)
+void crystalListWaitAnim3To3(CMCCrystalList* self)
 {
     if (advanceAnimTransform(self->mAnimTrans3, 1.0f) != 0) {
         self->mStateIdx = 3;
@@ -492,7 +492,7 @@ extern "C" void crystalListWaitAnim3To3(CMCCrystalList* self)
 
 // Retail 0x8022357C: wait for anim trans 3 (via AnimRewindFrame) to finish,
 // then activate state 3.
-extern "C" void crystalListRewindAnim3To3(CMCCrystalList* self)
+void crystalListRewindAnim3To3(CMCCrystalList* self)
 {
     if (AnimRewindFrame(self->mAnimTrans3, 1.0f) != 0) {
         self->mStateIdx = 3;
@@ -502,7 +502,7 @@ extern "C" void crystalListRewindAnim3To3(CMCCrystalList* self)
 
 // Retail 0x802235C8: wait for anim trans 4 (via advanceAnimTransform) to finish,
 // then activate state 3.
-extern "C" void crystalListWaitAnim4To3(CMCCrystalList* self)
+void crystalListWaitAnim4To3(CMCCrystalList* self)
 {
     if (advanceAnimTransform(self->mAnimTrans4, 1.0f) != 0) {
         self->mStateIdx = 3;
@@ -513,7 +513,7 @@ extern "C" void crystalListWaitAnim4To3(CMCCrystalList* self)
 // Retail 0x802254D8: layout animation setup. Disable anim resource 5 across
 // the whole pane tree (recursive via the root pane), then toggle the
 // per-layout anim transforms: disable 4/3/2, enable 1.
-extern "C" void crystalListEnableAnim1(CMCCrystalList* self)
+void crystalListEnableAnim1(CMCCrystalList* self)
 {
     self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
     self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
@@ -523,7 +523,7 @@ extern "C" void crystalListEnableAnim1(CMCCrystalList* self)
 }
 
 // Retail 0x80225554: same setup, disable 4/3/1, enable 2.
-extern "C" void crystalListEnableAnim2(CMCCrystalList* self)
+void crystalListEnableAnim2(CMCCrystalList* self)
 {
     self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
     self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
@@ -533,7 +533,7 @@ extern "C" void crystalListEnableAnim2(CMCCrystalList* self)
 }
 
 // Retail 0x80225650: same setup, disable 4/1/2, enable 3.
-extern "C" void crystalListEnableAnim3(CMCCrystalList* self)
+void crystalListEnableAnim3(CMCCrystalList* self)
 {
     self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
     self->mLayout->SetAnimationEnable(self->mAnimTrans4, false);
@@ -543,7 +543,7 @@ extern "C" void crystalListEnableAnim3(CMCCrystalList* self)
 }
 
 // Retail 0x8022570C: same setup, disable 1/2/3, enable 4.
-extern "C" void crystalListEnableAnim4(CMCCrystalList* self)
+void crystalListEnableAnim4(CMCCrystalList* self)
 {
     self->mLayout->GetRootPane()->SetAnimationEnable(*self->mAnimRes5, false, true);
     self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
@@ -554,7 +554,7 @@ extern "C" void crystalListEnableAnim4(CMCCrystalList* self)
 
 // Retail 0x802257C8: disable all four layout anim transforms, then enable the
 // root-pane animation resource (only once mStateIdx has reached state 3).
-extern "C" void crystalListDisableAnims(CMCCrystalList* self) {
+void crystalListDisableAnims(CMCCrystalList* self) {
     if (self->mStateIdx >= 3) {
         self->mLayout->SetAnimationEnable(self->mAnimTrans1, false);
         self->mLayout->SetAnimationEnable(self->mAnimTrans2, false);

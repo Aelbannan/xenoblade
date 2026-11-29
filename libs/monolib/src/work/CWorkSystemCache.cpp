@@ -8,7 +8,7 @@
 
 #include "monolib/work/CWorkSystemCache.hpp"
 CWorkSystemCache* sCacheInstance; // name-guess: singleton at retail 0x806659C8; no recovered name in symbols.txt
-extern "C" {
+
 
 // _reslist_base<CCacheItem>::clearList() - walk nodes clearing only mNext.
  void SysCacheClearListLinks(_reslist_base<CCacheItem*>* list) {
@@ -78,7 +78,7 @@ void SysCacheStoreIdentityMat(ml::CMat34* out) {
     *out = ml::CMat34::identity;
 }
 
-} // extern "C"
+
 
 // _reslist_base<CCacheItem*>::~_reslist_base(): the real template destructor
 // emits the retail FD3C vptr store, ring clear, array free and deleting path.
@@ -151,7 +151,7 @@ CWorkSystemCache::CWorkSystemCache(const char* pName, CWorkThread* pParent)
     mCache.mCapacity = 32;
 }
 
-extern "C" void SysCacheDecLoginRef(CCacheItem* ths) {
+void SysCacheDecLoginRef(CCacheItem* ths) {
     if (ths->field_0x48 == 0) {
         ths->field_0x44 -= 1;
     }

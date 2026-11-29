@@ -131,7 +131,7 @@ void CMenuFade::Term() {
     spFadeMenu = 0;
 }
 
-extern "C" CMenuFade* getFadeMenu() {
+CMenuFade* getFadeMenu() {
     return spFadeMenu;
 }
 extern "C" u8 isFadeActive(u8* pthis) {
@@ -141,12 +141,12 @@ extern "C" void triggerFadeMenu(CMenuFade* pthis) {
     pthis->mField54 = 1;
 }
 extern "C" CMenuFade* __dt__9CMenuFadeFv(CMenuFade* self, int deleteFlag);
-extern "C" void fwdFadeDtor58(CMenuFade* p) {
+void fwdFadeDtor58(CMenuFade* p) {
     ((void(*)(CMenuFade*))__dt__9CMenuFadeFv)((CMenuFade*)((char*)p - 0x58));
 }
 extern "C" void cbRenderBefore__9CMenuFadeFP4CScn(void* self);
-extern "C" void fwdFadeCbRender5C(void* self) { ((void(*)(void*))cbRenderBefore__9CMenuFadeFP4CScn)((char*)self - 0x5c); }
-extern "C" void fwdFadeDtor5C(void* arg0) {
+void fwdFadeCbRender5C(void* self) { ((void(*)(void*))cbRenderBefore__9CMenuFadeFP4CScn)((char*)self - 0x5c); }
+void fwdFadeDtor5C(void* arg0) {
     ((void(*)(CMenuFade*))__dt__9CMenuFadeFv)((struct CMenuFade*)((char*)arg0 - 0x5C));
 }
 

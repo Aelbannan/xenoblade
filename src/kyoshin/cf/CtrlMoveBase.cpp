@@ -384,7 +384,7 @@ void moveBaseSyncVel(CCtrlMoveBase* self) {
 // (lazy-init logic is duplicated inline in moveBaseScnCmd / moveBaseQuery)
 
 // FULL_MATCH: no-op virtual stub (CCtrlMoveBase::emptyMoveBaseHook)
-extern "C" void emptyMoveBaseHook() {}
+void emptyMoveBaseHook() {}
 
 namespace cf {
 void CCtrlMoveBase::unk08() {}
@@ -788,7 +788,7 @@ haveOk:
 }
 
 // FULL_MATCH: no-op virtual stub (CCtrlMoveBase::emptyMoveBaseHookTail)
-extern "C" void emptyMoveBaseHookTail() {}
+void emptyMoveBaseHookTail() {}
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 extern "C" void sinit_8008A0C8() {

@@ -159,7 +159,7 @@ void UIWin_CreateSysWin0(char* msg, int a, int b);                         // CU
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
 CCol6Pad* getCurrentPad__Q22cf13CfGameManagerFv();                   // cf::CfGameManager
 void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);     // CUICfManager.cpp
-s32 CItemBlock_getPtr20E8();                                                 // CItemBoxInfo.cpp
+
 void CItemBlock_setCount(s32);                                             // CItemBoxInfo.cpp
 void* CItem_findRecByFamily(u16);                                            // CItemBoxInfo.cpp
 u32 CItem_sumFamilyByte6(u16);                                              // CItemBoxInfo.cpp
@@ -167,10 +167,10 @@ void CItemData_initFromFamily(void*, u16, u32);                                 
 // CItem_initItemImplInstances is declared extern "C" by
 // include/kyoshin/cf/CfGameManager.hpp (pulled in via harness_catalog); a
 // local redeclaration here would mangle and trip MWCC 10197.
-CCol6Fade* getFadeMenu();                                           // CMenuFade.cpp
+
 int isFadeActive(CCol6Fade* fade);                                    // CMenuFade.cpp (byte result, tested unmasked)
 void CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y, f32 z);                // CUICfManager.cpp
-u32 GetItemMulti_IsActiveFlag();                                                   // code_80135FDC.cpp (any block condition active)
+
 void notifyBattleSystem__Q22cf13CfGameManagerFv(u32, u32, u32, u32, u32);  // CfGameManager.cpp
 void notifyCameraManager__Q22cf13CfGameManagerFv();                         // CfGameManager.cpp
 int isCameraReady__Q22cf13CfGameManagerFv();                          // CfGameManager.cpp
@@ -193,6 +193,9 @@ void __ct__8CProcessFv(CProcess* self);                              // CProcess
 void __ct__7CSysWinFUc(void* self, int arg);                              // CSysWin ctor (retail short name)
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
+u32 GetItemMulti_IsActiveFlag();                                                   // code_80135FDC.cpp (any block condition active)
+CCol6Fade* getFadeMenu();                                           // CMenuFade.cpp
+s32 CItemBlock_getPtr20E8();                                                 // CItemBoxInfo.cpp
 
 // Layout-build / font helpers whose retail symbols are already mangled
 // (buildLayout__FPPQ34nw4r3lyt6LayoutPQ34nw4r3lyt19ArcResourceAccessorPCc

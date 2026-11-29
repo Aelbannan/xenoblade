@@ -226,7 +226,7 @@ struct ScnXformBlock {
 
 // Retail imports used by SymMark_AddTouchMark.
 extern "C" void* prepareReslistArg(int idx);
-extern "C" void* CPartsChange_GetLandmarkTable();
+void* CPartsChange_GetLandmarkTable();
 
 // Input record consumed by SymMark_Place: three world floats at +0xC/+0x1C/+0x2C.
 struct EntryInputPos {

@@ -291,7 +291,7 @@ namespace cf {
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 extern "C" {
-int lookupWorkAtAddr(void* addr);
+
 int isBattleStatusActive(void*, int);
 void* MapFx_ResolveOwner(void* source);
 void CfModel_GetSpeedRate(void* obj, f32* vec);
@@ -312,6 +312,7 @@ int isArtsUsable(int val, int flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 int* CtrlObjectParam_GetSlotTableBase();
 }
+int lookupWorkAtAddr(void* addr);
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 extern void* findObjectById(int id);
 

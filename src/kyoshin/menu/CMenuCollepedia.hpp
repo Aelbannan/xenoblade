@@ -60,8 +60,8 @@ extern "C" void BgTex_Release_3D9C(CBgTex* self);
 
 // CCollepedia callees (retail-unmangled func_ names).
 extern "C" int clpGetInputOk(CCollepedia* self);
-extern "C" int clpIsOverlay(CCollepedia* self);
-extern "C" u32 clpIsBusy(CCollepedia* self);
+int clpIsOverlay(CCollepedia* self);
+u32 clpIsBusy(CCollepedia* self);
 
 // Widget ctor/dtor and Init helper calls (US retail strips these names).
 extern "C" void __ct__CCollepedia(CCollepedia* self);
@@ -71,9 +71,9 @@ extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dst, void*
 extern "C" int BgTex_Acquire_3C14(CBgTex* self);
 
 // Colle_HandleInput callees (retail-unmangled func_ names).
-extern "C" void clpPrevCatPg(CCollepedia* self);
-extern "C" void clpNextCatPg(CCollepedia* self);
-extern "C" void clpOnConfirm(CCollepedia* self);
+void clpPrevCatPg(CCollepedia* self);
+void clpNextCatPg(CCollepedia* self);
+void clpOnConfirm(CCollepedia* self);
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol
 // (the no-arg member wrapper drops it), so call through the C name directly.
 

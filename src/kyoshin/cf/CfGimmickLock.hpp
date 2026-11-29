@@ -114,7 +114,7 @@ extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
 extern "C" int CfGimmick_CheckFightListPlayerAlive();
 extern "C" void CfGimmick_PostGimmickName(u16 resourceId);
 extern "C" unsigned int CfGimmick_IsMessageSystemBusy();
-extern "C" void CfGimmick_SetGlobalFlag8008();
+void CfGimmick_SetGlobalFlag8008();
 
 // Scene / frame-time helpers.
 extern "C" void* Scn_HasCamItem(void* a, void* b);
@@ -123,10 +123,10 @@ extern "C" void CtrlMoveEne_MarkActiveSteady(void* target);
 
 // Same-TU functions (C-linkage names, defined in CfGimmickLock.cpp).
 extern "C" void* __ct__cf_CfGimmickLock(cf::CfGimmickLock* self, u16 row);
-extern "C" void CfGimmickLock_Update(cf::CfGimmickLock* self);
-extern "C" void CfGimmickLock_Refresh(cf::CfGimmickLock* self);
-extern "C" void CfGimmickLock_Activate(cf::CfGimmickLock* self);
-extern "C" void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag);
+void CfGimmickLock_Update(cf::CfGimmickLock* self);
+void CfGimmickLock_Refresh(cf::CfGimmickLock* self);
+void CfGimmickLock_Activate(cf::CfGimmickLock* self);
+void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag);
 
 // Small-data constants / globals.
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sEneColiProbe

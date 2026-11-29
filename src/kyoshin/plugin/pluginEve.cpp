@@ -99,7 +99,7 @@ extern "C" int setFlag(VMThread* pThread) {
 // Get the value of award/sequence flag F16 and push it back as the result.
 extern "C" u32 getEventValue40__Q22cf13CfGameManagerFv(u32 id);
 extern "C" void setEventManagerValue__Q22cf13CfGameManagerFv(u32 id, u32 value);
-extern "C" int getAwardFlagF16(VMThread* pThread) {
+int getAwardFlagF16(VMThread* pThread) {
     VMArg arg;
     arg.value.uintVal =
         getEventValue40__Q22cf13CfGameManagerFv(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
@@ -108,7 +108,7 @@ extern "C" int getAwardFlagF16(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int addAwardFlagF16(VMThread* pThread) {
+int addAwardFlagF16(VMThread* pThread) {
     // Add the value in arg 2 (or 1 if omitted) to the 16-bit award/sequence
     // flag selected by arg 1 (flag F16), clamping the result to 16 bits.
     u32 id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
@@ -127,7 +127,7 @@ extern "C" int addAwardFlagF16(VMThread* pThread) {
 
 extern "C" void queueEventId__Q22cf13CfGameManagerFv(u32 value);
 
-extern "C" int setAwardFlagF1(VMThread* pThread) {
+int setAwardFlagF1(VMThread* pThread) {
     // Set the award flag for the event passed as arg 1.
     queueEventId__Q22cf13CfGameManagerFv(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     return 0;
@@ -135,7 +135,7 @@ extern "C" int setAwardFlagF1(VMThread* pThread) {
 
 // Start a realtime event. If the request yields while syncing with the UI,
 // suspend the script; otherwise fire the event and battle-camera reset.
-extern "C" int realtimeEventStart(VMThread* pThread) {
+int realtimeEventStart(VMThread* pThread) {
     // Arg 1: skip-if-busy flag (default TRUE).
     int skipIfBusy;
     if (vmArgOmitChk(pThread, 1) != 0) {
@@ -158,7 +158,7 @@ extern "C" int realtimeEventStart(VMThread* pThread) {
 // Play a realtime event named in arg 2; if the realtime flag is already set,
 // suspend the script instead.
 extern "C" void handleAreaChange__Q22cf13CfGameManagerFv(const char* name);
-extern "C" int realtimeEventPlay(VMThread* pThread) {
+int realtimeEventPlay(VMThread* pThread) {
     const char* name = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     if (gmPauseFlags & 0x1) {
         vmWaitModeSet(pThread);
@@ -168,12 +168,12 @@ extern "C" int realtimeEventPlay(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int realtimeEventEnd(VMThread* pThread) {
+int realtimeEventEnd(VMThread* pThread) {
     cf::CfGameManager::clearBattleFlagsAndQueue();
     return 0;
 }
 
-extern "C" int waitRealtimeEvent(VMThread* pThread) {
+int waitRealtimeEvent(VMThread* pThread) {
     // Suspend the script while realtime event playback is active.
     if (cf::CfGameManager::processEventQueueB()) {
         vmWaitModeSet(pThread);
@@ -184,7 +184,7 @@ extern "C" int waitRealtimeEvent(VMThread* pThread) {
 // The retail symbol for this callback is the plain (C-style) name `onTalk`;
 // define it as a normal C++ function here and let the symbol-recovery tooling
 // map the emitted mangled name onto the retail symbol.
-extern "C" int onTalk(VMThread* pThread) {
+int onTalk(VMThread* pThread) {
     // Report (TRUE=1 / FALSE=2) whether the player actor's embedded move
     // object is currently talking. Query via setStateBitMask0(mask)
     // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
@@ -203,7 +203,7 @@ extern "C" int onTalk(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int onTalkEnd(VMThread* pThread) {
+int onTalkEnd(VMThread* pThread) {
     // Same talk-mode query
     // (arg2 = 0 in both dispatch calls).
     cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(
@@ -221,7 +221,7 @@ extern "C" int onTalkEnd(VMThread* pThread) {
     return 1;
 }
 
-extern "C" int fadeIn(VMThread* pThread) {
+int fadeIn(VMThread* pThread) {
     // Fade command: arg 1 selects the fade mode, optional arg 2 picks the
     // color (default = white/opaque). Builds a 4-float RGBA fade color and
     // hands it to CfGameManager twice. When the secondary flag isn't set,
@@ -255,7 +255,7 @@ extern "C" int fadeIn(VMThread* pThread) {
     return 0;
 }
 
-extern "C" int fadeOut(VMThread* pThread) {
+int fadeOut(VMThread* pThread) {
     // Fade command: arg 1 selects the fade mode, optional arg 2 picks the
     // color (default = white/opaque). Builds a 4-float RGBA fade color and
     // hands it to CfGameManager, then raises the "in narrative fade" bit
@@ -290,7 +290,7 @@ extern "C" int fadeOut(VMThread* pThread) {
 
 // Query whether a fade/blank is active (/fadeWait command). If the game
 // is not currently presenting, suspend the script until it finishes.
-extern "C" int fadeWait(VMThread* pThread) {
+int fadeWait(VMThread* pThread) {
     if (cf::CfGameManager::resetCameraManager() == nullptr) {
         vmWaitModeSet(pThread);
     }
@@ -299,13 +299,13 @@ extern "C" int fadeWait(VMThread* pThread) {
 
 // Report whether an event is running. Normalizes the bool arg to 0/1.
 extern "C" void func_80085978__Q22cf13CfGameManagerFv(int active);
-extern "C" int checkEvent(VMThread* pThread) {
+int checkEvent(VMThread* pThread) {
     func_80085978__Q22cf13CfGameManagerFv(
         vmArgBoolGet(2, vmArgPtrGet(pThread, 1)) != 0);
     return 0;
 }
 
-extern "C" int clearEventSkip() {
+int clearEventSkip() {
     gmPauseFlags &= ~0x100000;
     return 0;
 }
@@ -317,15 +317,15 @@ static int eventFlagBool(VMThread* pThread, int shift) {
     return 1;
 }
 
-extern "C" int isEvent(VMThread* pThread) {
+int isEvent(VMThread* pThread) {
     return eventFlagBool(pThread, 22);
 }
 
-extern "C" int isTalkEvent(VMThread* pThread) {
+int isTalkEvent(VMThread* pThread) {
     return eventFlagBool(pThread, 24);
 }
 
-extern "C" int isVisionEvent(VMThread* pThread) {
+int isVisionEvent(VMThread* pThread) {
     return eventFlagBool(pThread, 26);
 }
 
@@ -352,7 +352,7 @@ EveTypeRef sEveCastSubobjectTable[12] = {
     { __RTTI__Q22cf11CActorState, 0 }, { __RTTI__Q22cf11CActorParam, 0 },
     { &__RTTI__Q22cf13CfObjectActor, 0 }, { 0, 0 },
 };
-extern "C" void pluginEveRegist() {
+void pluginEveRegist() {
     vmPluginRegist("eve", sEveCommands);
 }
 

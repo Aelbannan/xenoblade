@@ -320,10 +320,10 @@ struct Vec3 { f32 x; f32 y; f32 z; };
 // starting triangle record.
 extern "C" void ColiQueryOrientBox(void* self, const Vec3* pts, const Vec3* base,
                               f32 s0, f32 s1, f32 s2, int idx);
-extern "C" bool ColiTestQueryRadius(const Vec3* a, const Vec3* b);
-extern "C" bool ColiTestSegBoxEdge(const Vec3* a, const Vec3* b);
+bool ColiTestQueryRadius(const Vec3* a, const Vec3* b);
+bool ColiTestSegBoxEdge(const Vec3* a, const Vec3* b);
 // C linkage for ColiTestSegSlab: the bl reloc must carry the retail name.
-extern "C" bool ColiTestSegSlab(const f32* a, const f32* b);
+bool ColiTestSegSlab(const f32* a, const f32* b);
 
 // Collision-scan state object: field_0x74 is a bit index used to size the
 // zeroing window below the shared bit-table (launchRayScan).
@@ -334,8 +334,8 @@ struct CColiScan {
 
 void ColiQueryBoxBvh(CColiScan* self, const Vec* a, const Vec* b);
 // C linkage so the bl relocs carry the retail plain symbol names.
-extern "C" bool Coli_PointInSlab(const Vec3* a, const Vec3* b);
-extern "C" bool Coli_PointInBox(const Vec3* a, const Vec3* b);
+bool Coli_PointInSlab(const Vec3* a, const Vec3* b);
+bool Coli_PointInBox(const Vec3* a, const Vec3* b);
 
 // Movement-tracked mover: previous position +0x0C, saved copy +0x38,
 // current position +0x50, distance-squared threshold +0x5C, flag +0x60.
@@ -362,8 +362,8 @@ struct CTrackedMover {
 };
 
 // Collision-register callbacks (retail symbols in this TU).
-extern "C" void resolveHitFwd(CColiSrc* a, CColiMover* b);
-extern "C" void resolveHitBwd(CColiSrc* a, CColiMover* b);
+void resolveHitFwd(CColiSrc* a, CColiMover* b);
+void resolveHitBwd(CColiSrc* a, CColiMover* b);
 
 // Sibling-unit helpers (global scope: MWCC emits C names).
 u32 Coli_CheckFlag(CColiMoverState* self);
@@ -374,20 +374,20 @@ void ColiQueryBoxPt(CColiMoverState* self, const Vec* src, u32 idx, f32 radius);
 // extern "C" forward declarations so the data table below can reference
 // the retail plain (unmangled) symbol names for its R_PPC_ADDR32 relocs.
 extern "C" void Coli_Noop_5B34(void);
-extern "C" void sampleCastRay(CColiSrc* a, CColiMover* b);
+void sampleCastRay(CColiSrc* a, CColiMover* b);
 extern "C" void sampleInFront(CColiSrc* a, CColiMover* b);
 extern "C" void sampleGateRay(CColiSrc* a, CColiMover* b);
 extern "C" void samplePlaneOk(CColiSrc* a, CColiMover* b);
 extern "C" void clipTri6Plane(CColiSrc* a, CColiMover* b);
 extern "C" void Coli_Noop_61F8(void);
-extern "C" void appendQryIdx1(CColiObj* self, CColiQuery* query);
-extern "C" void appendQryIdx2(CColiObj* self, CColiQuery* query);
-extern "C" void appendQryIdx3(CColiObj* self, CColiQuery* query);
-extern "C" void appendQryIdx4(CColiObj* self, CColiQuery* query);
+void appendQryIdx1(CColiObj* self, CColiQuery* query);
+void appendQryIdx2(CColiObj* self, CColiQuery* query);
+void appendQryIdx3(CColiObj* self, CColiQuery* query);
+void appendQryIdx4(CColiObj* self, CColiQuery* query);
 extern "C" void appendSlabIdx(CColiObj* self, CColiQuery* query);
 extern "C" void func_804B6580(CColiObj* self, CColiQuery* query);
 extern "C" void Coli_Noop_6634(void);
-extern "C" void appendScnEntA(u32 a, const u32* head, const u32* info);
+void appendScnEntA(u32 a, const u32* head, const u32* info);
 extern "C" void appendScnEntB(u32 a, const u32* head, const u32* info);
 extern "C" void regScnHitDist(u32 a, const ScnHeadWord* head, const u32* info);
 extern "C" void regScnHitVert(u32 a, const ScnHeadWord* head, const u32* info);
@@ -397,8 +397,8 @@ extern "C" void buildRayTriCb(CColiRegObj* self, const Vec* in1, const Vec* in2)
 extern "C" void Coli_XformNotifyA_6C48(CColiRegObj* self, const Vec* a, const Vec* in);
 extern "C" void buildRayTriC2(CColiRegObj* self, const Vec* in1, const Vec* in2);
 extern "C" void Coli_XformNotifyB_6F58(CColiRegObj* self, ml::CVec3* vecs, const Vec* in);
-extern "C" u32 Coli_IsHeightInRange_7044(u8* self, float f);
-extern "C" u32 Coli_IsUnderCeiling_7074(u8* self, float f);
+u32 Coli_IsHeightInRange_7044(u8* self, float f);
+u32 Coli_IsUnderCeiling_7074(u8* self, float f);
 extern "C" void regSeenListCb(CColiRegObj* self, u16* list, int count);
 extern "C" void regSeenListC2(CColiRegObj* self, u16* list, int count);
 extern "C" void Coli_Noop_7AC8(void);
@@ -435,7 +435,7 @@ extern "C" u32 Coli_GetBitTable_5A68(void) {
 }
 
 extern char sColiSeenBitTable[];
-extern "C" void* Coli_GetWorkBase_5A70(void){ return (void*)&sColiSeenBitTable; }
+void* Coli_GetWorkBase_5A70(void){ return (void*)&sColiSeenBitTable; }
 
 // Scalar deleting-style destructor wrapper registered by the sibling sinit:
 // reset the mover state, then free the object when the delete flag is set.
@@ -469,7 +469,7 @@ void Coli_Noop_5B34(void) {}
 
 // func_804B5B38 - like samplePlaneOk but symmetric: accept only when the
 // plane offset magnitude is under the acceptance radius at +0x120.
-extern "C" void func_804B5B38(CColiSrc* a, CColiMover* b) {
+void func_804B5B38(CColiSrc* a, CColiMover* b) {
     u16 idx = b->field_0x10;
     s16* tri = (s16*)((u8*)a->field_0x1C + idx * 6);
     sColiQueryState.field_0xC8.x = __OSs16tof32(&tri[0]);
@@ -492,7 +492,7 @@ extern "C" void func_804B5B38(CColiSrc* a, CColiMover* b) {
 // sampleCastRay - sample the half-float normal triple, then ray-cast against
 // the manager's reference vectors; register the mover only when t lands in
 // [0, 1.0f].  Same shape as sampleGateRay without the height gate.
-extern "C" void sampleCastRay(CColiSrc* a, CColiMover* b) {
+void sampleCastRay(CColiSrc* a, CColiMover* b) {
     u16 idx = b->field_0x10;
     s16* tri = (s16*)((u8*)a->field_0x1C + idx * 6);
     sColiQueryState.field_0xC8.x = __OSs16tof32(&tri[0]);
@@ -668,7 +668,7 @@ void Coli_Noop_61F8(void) {}
 // bit-table (sColiWorkArea+0x2000) and the accepted indices are appended to
 // the 16-slot list at +0x2160.  The four wrappers differ only in the
 // segment-test callee.
-extern "C" void appendQryIdx1(CColiObj* self, CColiQuery* query) {
+void appendQryIdx1(CColiObj* self, CColiQuery* query) {
     CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
@@ -682,7 +682,7 @@ extern "C" void appendQryIdx1(CColiObj* self, CColiQuery* query) {
     *countPtr = *countPtr + 1;
 }
 
-extern "C" void appendQryIdx2(CColiObj* self, CColiQuery* query) {
+void appendQryIdx2(CColiObj* self, CColiQuery* query) {
     CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
@@ -697,7 +697,7 @@ extern "C" void appendQryIdx2(CColiObj* self, CColiQuery* query) {
     *count = *count + 1;
 }
 
-extern "C" void appendQryIdx3(CColiObj* self, CColiQuery* query) {
+void appendQryIdx3(CColiObj* self, CColiQuery* query) {
     CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
@@ -716,7 +716,7 @@ extern "C" void appendQryIdx3(CColiObj* self, CColiQuery* query) {
 // appendQryIdx4 - register the query's collision index when its entry's
 // segment test passes and the index is not already registered.  See the
 // wrapper family comment above for the shared shape.
-extern "C" void appendQryIdx4(CColiObj* self, CColiQuery* query) {
+void appendQryIdx4(CColiObj* self, CColiQuery* query) {
     CColiWorkArea* w = &sColiWorkArea;
     if (query->field_0x00 != 0) return;
     CColiEntry* entry = &self->field_0x40[query->field_0x02];
@@ -774,7 +774,7 @@ void Coli_Noop_6634(void) {}
 // from the arguments and fill the manager-owned fields from sColiQueryState.
 // The leading parameter is unused in the retail body (r3 is immediately
 // reused as scratch for the manager address).
-extern "C" void appendScnEntA(u32 a, const u32* head, const u32* info) {
+void appendScnEntA(u32 a, const u32* head, const u32* info) {
     s32 count = lbl_eu_80665988;
     if (count >= 0x20) return;
     lbl_eu_8065F428[count].field_0x00 = head[0];
@@ -1036,20 +1036,20 @@ void Coli_XformNotifyB_6F58(CColiRegObj* self, ml::CVec3* vecs, const Vec* in) {
     (self->*self->field_0xA0)(vecs, &out);
 }
 
-extern "C" u32 Coli_IsHeightInRange_7044(u8* self, float f) {
+u32 Coli_IsHeightInRange_7044(u8* self, float f) {
     u32 r = 0;
     if (f <= ((CColiMoverState*)self)->field_0x64 && f >= ((CColiMoverState*)self)->field_0x68) r = 1;
     return r;
 }
 
-extern "C" u32 Coli_IsUnderCeiling_7074(u8* self, float f) { return f <= ((CColiMoverState*)self)->field_0x64; }
+u32 Coli_IsUnderCeiling_7074(u8* self, float f) { return f <= ((CColiMoverState*)self)->field_0x64; }
 
 // resolveHitFwd - resolve the raycast hit point (offset + dir * t) and test
 // it against the mover's three vertices: store the mover's half-float vertex
 // triple into the manager's point slot and bail out as soon as any vertex
 // is within the acceptance radius; otherwise hand the hit point and sampled
 // normal to the object's mover callback (ptmf +0x94).
-extern "C" void resolveHitFwd(CColiSrc* self, CColiMover* b) {
+void resolveHitFwd(CColiSrc* self, CColiMover* b) {
     Vec3 tmp;
     Vec3 d;
     // z, x, y evaluation order mirrors the retail load schedule.
@@ -1084,7 +1084,7 @@ extern "C" void resolveHitFwd(CColiSrc* self, CColiMover* b) {
 // set and the mover callback (ptmf +0x94) is invoked with the closest point
 // and the sampled normal.  When all three vertices pass, the callback gets
 // the raw hit point.
-extern "C" void resolveHitBwd(CColiSrc* a, CColiMover* b) {
+void resolveHitBwd(CColiSrc* a, CColiMover* b) {
     CColiMgr* mgr = &sColiQueryState;
     Vec3 tmp;
     tmp.z = mgr->field_0x00.z - mgr->field_0xC8.z * mgr->field_0xD4;
@@ -1172,9 +1172,9 @@ struct CColiObj2 {
 
 // Coli_InstallDataPtrs_74F0 - relocate the raycast object's table pointers from a base
 // record whose first words are byte-offsets into the record itself.
-extern "C" void Coli_StoreRange(void* self, u32 a, u32 b);
+void Coli_StoreRange(void* self, u32 a, u32 b);
 
-extern "C" void Coli_InstallDataPtrs_74F0(ScnResData* self, u8* data) {
+void Coli_InstallDataPtrs_74F0(ScnResData* self, u8* data) {
     u32* w = (u32*)data;
     ((CColiObj2*)self)->field_0x50 = (Vec3*)(data + w[0]);
     ((CColiObj2*)self)->field_0x54 = (Vec3*)(data + w[1]);
@@ -1413,7 +1413,7 @@ bool CColiObj2::rayBoxHitTest(const u16* list, int count) {
 }
 
 extern char sColiSeenBitTable[];
-extern "C" void clrSeenBitTbl(int, int bit_index) {
+void clrSeenBitTbl(int, int bit_index) {
     if (bit_index > 0x140) bit_index = 0x140;
     int word_idx = bit_index >> 5;
     int bit_off = bit_index & 0x1F;
@@ -1510,7 +1510,7 @@ extern "C" int getMoverEntry(CColiMoverState* self, int idx) {
 // ml::CVec3::zero for null axes), then stored as the plane normals at
 // 0x3C/0x48/0x54/0x60/0x6C/0x78 (+/- each axis, flipped by 0x8066AED8) with
 // the plane offsets at 0x84..0x98 computed as (center +/- axis*scale).axis.
-extern "C" void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx, f32 scaleV2, f32 scaleV1, f32 scaleV0) {
+void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx, f32 scaleV2, f32 scaleV1, f32 scaleV0) {
     CColiMgr* mgr = &sColiQueryState;
     Vec3 v0;
     Vec3 v1;
@@ -1581,7 +1581,7 @@ extern "C" void makeObbPlanes(CColiMgr* unused, const Vec* center, const Mtx mtx
 // already set in the seen table or when its AABB overlaps the manager's
 // AABB; otherwise invalidate the seen-bit window, copy the volume's 3x3
 // rotation into the manager's embedded matrix and update the hook pointers.
-extern "C" u32 regColiVolume(CColiThing* self, CColiVolume* vol, CColiQuery* query, u32 arg6) {
+u32 regColiVolume(CColiThing* self, CColiVolume* vol, CColiQuery* query, u32 arg6) {
     u16 flags = query->field_0x02;
     u32* bits = (u32*)&sColiSeenBitTable;
     if (bits[flags >> 5] & (1u << (flags & 0x1F))) return 0;

@@ -50,7 +50,7 @@ extern "C" CCharEffectEne* __ct__cf_CCharEffectEne(CCharEffectEne* self) {
     return self;
 }
 
-extern "C" void* ChEff_LoadNpcA_CD04(CCharEffectEne* self, u32 index, s32 mode) {
+void* ChEff_LoadNpcA_CD04(CCharEffectEne* self, u32 index, s32 mode) {
     void* result = nullptr;
     if (mode < 0) {
         u16 entry = sNpcEffectIds[index];
@@ -67,7 +67,7 @@ extern "C" void* ChEff_LoadNpcA_CD04(CCharEffectEne* self, u32 index, s32 mode) 
     return result;
 }
 
-extern "C" void* ChEff_LoadRes_CD9C(CCharEffectEne* self, u32 index, s32 mode) {
+void* ChEff_LoadRes_CD9C(CCharEffectEne* self, u32 index, s32 mode) {
     void* obj = nullptr;
     if (mode < 0) {
         u16 entry = lbl_eu_80501EB8[index];
@@ -83,7 +83,7 @@ extern "C" void* ChEff_LoadRes_CD9C(CCharEffectEne* self, u32 index, s32 mode) {
     return obj;
 }
 
-extern "C" void* ChEff_LoadActorA_CE44(CCharEffectEne* self, u32 index, s32 mode) {
+void* ChEff_LoadActorA_CE44(CCharEffectEne* self, u32 index, s32 mode) {
     void* obj = nullptr;
     if (mode < 0) {
         u16 entry = lbl_eu_80501F28[index];
@@ -99,7 +99,7 @@ extern "C" void* ChEff_LoadActorA_CE44(CCharEffectEne* self, u32 index, s32 mode
     return obj;
 }
 
-extern "C" void* ChEff_LoadNpcBind_CED0(CCharEffectEne* self, u32 index, s32 mode) {
+void* ChEff_LoadNpcBind_CED0(CCharEffectEne* self, u32 index, s32 mode) {
     void* obj = nullptr;
     if (mode < 0) {
         u16 entry = lbl_eu_80501F98[index];
@@ -119,7 +119,7 @@ extern "C" void* ChEff_LoadNpcBind_CED0(CCharEffectEne* self, u32 index, s32 mod
     return obj;
 }
 
-extern "C" void ChEff_Dispatch_CF90(CCharEffectEne* self, void* target, u32 type, u32 flags) {
+void ChEff_Dispatch_CF90(CCharEffectEne* self, void* target, u32 type, u32 flags) {
     void* mgr;
     void* data;
     void* dataSrc;

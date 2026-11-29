@@ -73,9 +73,10 @@ extern "C" {
     int IsThreadVoiceActive(CVS_THREAD* self);
     void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8* CCharVoiceMan_AllocVoiceArena(int size);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 extern "C" void __ct__cf_CVS_THREAD(void* self);
 

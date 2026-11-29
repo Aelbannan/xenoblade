@@ -57,7 +57,7 @@ extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     void triggerObjsByType(void);
     void EffSched_LookupA(void*, void*);
     void EffSched_LookupB(void*, void*);
-    s32 gflagGateMask8();
+
     u32 CfRes_getAllocHandle(void);
     bool processEventQueueB__Q22cf13CfGameManagerFv(void);
     void cancel__11CDeviceFileFP11CFileHandle(void*);
@@ -68,51 +68,53 @@ extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     void KyoshinHeap_GetField40(void);
     void* CfRes_findEntryById(ResInfoEntry*, u32);
     void* CfRes_findKypEntryA(ResInfoEntry*);
-    void* CfRes_findKypEntryB(ResInfoEntry*, u32*);
+
     int KyoshinHeap_GetCount38(void);
 }
+s32 gflagGateMask8();
+void* CfRes_findKypEntryB(ResInfoEntry*, u32*);
 
 // Main per-entry update tick (defined below).
 bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool paramCancel);
 
 // Named wrappers (forward decls)
 extern "C" bool testResInfoFlag(u32 flags);
-extern "C" bool testWordFlag(const u32* p, u32 mask);
+bool testWordFlag(const u32* p, u32 mask);
 
 // ============================================================
 // Tiny functions
 // ============================================================
 
-extern "C" void CfRes_notifyAudioManager() {
+void CfRes_notifyAudioManager() {
     KyoshinHeap_GetField40();
 }
 
-extern "C" void CfRes_noopEntry() {
+void CfRes_noopEntry() {
 }
 
-extern "C" bool CfRes_isEntryValid() { return true; }
-extern "C" int CfRes_getSlotCount4() { return 4; }
-extern "C" int CfRes_getSlotCount2() { return 2; }
-extern "C" int CfRes_getLimit512a() { return 0x200; }
-extern "C" int CfRes_getLimit512b() { return 0x200; }
-extern "C" int CfRes_getLimit512c() { return 0x200; }
-extern "C" int CfRes_getLimit32() { return 0x20; }
-extern "C" int CfRes_getLimit512d() { return 0x200; }
-extern "C" int CfRes_getLimit512e() { return 0x200; }
-extern "C" int CfRes_getLimit512f() { return 0x200; }
-extern "C" int CfRes_getLimit512g() { return 0x200; }
-extern "C" int CfRes_hashIndex11(void* self, int a) { return a * 11 + 13; }
-extern "C" int CfRes_getResKindMask() { return 0x10004; }
+bool CfRes_isEntryValid() { return true; }
+int CfRes_getSlotCount4() { return 4; }
+int CfRes_getSlotCount2() { return 2; }
+int CfRes_getLimit512a() { return 0x200; }
+int CfRes_getLimit512b() { return 0x200; }
+int CfRes_getLimit512c() { return 0x200; }
+int CfRes_getLimit32() { return 0x20; }
+int CfRes_getLimit512d() { return 0x200; }
+int CfRes_getLimit512e() { return 0x200; }
+int CfRes_getLimit512f() { return 0x200; }
+int CfRes_getLimit512g() { return 0x200; }
+int CfRes_hashIndex11(void* self, int a) { return a * 11 + 13; }
+int CfRes_getResKindMask() { return 0x10004; }
 
 // Accessors on the 0x3C-byte resource record. The leading unused int is the
 // retail hidden argument: the object arrives in r4 (MWCC free-function ABI),
 // leaving r3 free for the return value.
-extern "C" void CfRes_releaseVoiceSlot(int, ResInfoEntry* self) {
+void CfRes_releaseVoiceSlot(int, ResInfoEntry* self) {
     u8 b = self->field_0x32;
     if (b < 8) CfSoundMan_CloseRecord(b + 5);
 }
 
-extern "C" u32 CfRes_getField18IfType10(int, ResInfoEntry* self) {
+u32 CfRes_getField18IfType10(int, ResInfoEntry* self) {
     u8 t = self->field_0x33;
     u32 ret = 0;
     s16 v = self->field_0x34;
@@ -120,7 +122,7 @@ extern "C" u32 CfRes_getField18IfType10(int, ResInfoEntry* self) {
     return ret;
 }
 
-extern "C" u32 CfRes_getField18IfType0(int, ResInfoEntry* self) {
+u32 CfRes_getField18IfType0(int, ResInfoEntry* self) {
     u8 t = self->field_0x33;
     u32 ret = 0;
     s16 v = self->field_0x34;
@@ -128,14 +130,14 @@ extern "C" u32 CfRes_getField18IfType0(int, ResInfoEntry* self) {
     return ret;
 }
 
-extern "C" int CfRes_getVoiceSlotType9(int, ResInfoEntry* self) {
+int CfRes_getVoiceSlotType9(int, ResInfoEntry* self) {
     u8 t = self->field_0x33;
     int v = self->field_0x34;
     if (t == 9 && v >= 0) return CfSoundMan_CloseRecord(v + 2);
     return v;
 }
 
-extern "C" int CfRes_getType10AudioSlot(int, ResInfoEntry* self) {
+int CfRes_getType10AudioSlot(int, ResInfoEntry* self) {
     int ret = 0;
     u8 t = self->field_0x33;
     s16 v = self->field_0x34;
@@ -147,7 +149,7 @@ extern "C" int CfRes_getType10AudioSlot(int, ResInfoEntry* self) {
 // CfRes_lookupNameTable wrapper functions
 // ============================================================
 
-extern "C" u32 CfRes_lookupNameSlot0(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot0(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0 && self->data != 0) {
         return CfRes_lookupNameTable(self->data, 0, &result);
@@ -155,7 +157,7 @@ extern "C" u32 CfRes_lookupNameSlot0(int unused, ResInfoEntry* self) {
     return 0;
 }
 
-extern "C" u32 CfRes_lookupNameSlot1(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot1(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0 && self->data != 0) {
         return CfRes_lookupNameTable(self->data, 1, &result);
@@ -163,7 +165,7 @@ extern "C" u32 CfRes_lookupNameSlot1(int unused, ResInfoEntry* self) {
     return 0;
 }
 
-extern "C" u32 CfRes_lookupNameSlot1b(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot1b(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0) {
         u32* r = self->data;
@@ -174,7 +176,7 @@ extern "C" u32 CfRes_lookupNameSlot1b(int unused, ResInfoEntry* self) {
     return result;
 }
 
-extern "C" u32 CfRes_lookupNameSlot4(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot4(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0 && self->data != 0) {
         return CfRes_lookupNameTable(self->data, 4, &result);
@@ -182,7 +184,7 @@ extern "C" u32 CfRes_lookupNameSlot4(int unused, ResInfoEntry* self) {
     return 0;
 }
 
-extern "C" u32 CfRes_lookupNameSlot2cached(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot2cached(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0 && self->data != 0) {
         CfRes_lookupNameTable(self->data, 2, &result);
@@ -190,7 +192,7 @@ extern "C" u32 CfRes_lookupNameSlot2cached(int unused, ResInfoEntry* self) {
     return self->field_0x10;
 }
 
-extern "C" u32 CfRes_lookupNameSlot2(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot2(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0) {
         u32* r = self->data;
@@ -201,7 +203,7 @@ extern "C" u32 CfRes_lookupNameSlot2(int unused, ResInfoEntry* self) {
     return result;
 }
 
-extern "C" u32 CfRes_lookupNameSlot3(int unused, ResInfoEntry* self) {
+u32 CfRes_lookupNameSlot3(int unused, ResInfoEntry* self) {
     u32 result = 0;
     if (self != 0 && self->data != 0) {
         return CfRes_lookupNameTable(self->data, 3, &result);
@@ -209,7 +211,7 @@ extern "C" u32 CfRes_lookupNameSlot3(int unused, ResInfoEntry* self) {
     return 0;
 }
 
-extern "C" void CfRes_abortEntryIO(int unused, ResInfoEntry* self) {
+void CfRes_abortEntryIO(int unused, ResInfoEntry* self) {
     CFileHandle* handle = self->field_0x28;
     if (handle != 0) {
         CDeviceFile::cancel(handle);
@@ -225,7 +227,7 @@ extern "C" void CfRes_abortEntryIO(int unused, ResInfoEntry* self) {
 // ============================================================
 // CfRes_resolveEventResource (0x90)
 // ============================================================
-extern "C" void CfRes_resolveEventResource(int unused, ResInfoEntry* param) {
+void CfRes_resolveEventResource(int unused, ResInfoEntry* param) {
     if (param->field_0x10 == 0) {
         u16 a, b;
         getEventHalfwordPair__Q22cf13CfGameManagerFv(&a, &b);
@@ -244,7 +246,7 @@ extern "C" void CfRes_resolveEventResource(int unused, ResInfoEntry* param) {
 // ============================================================
 // CfRes_publishBdatResource (0x4C)
 // ============================================================
-extern "C" void CfRes_publishBdatResource(int unused, ResInfoEntry* self) {
+void CfRes_publishBdatResource(int unused, ResInfoEntry* self) {
     void* result = self->field_0x2C->getResourceBase(self, 0);
     CBdat::setBdatEntry(1, result);
     gmPauseFlags |= 0x2000;
@@ -258,7 +260,7 @@ extern "C" void CfRes_publishBdatResource(int unused, ResInfoEntry* self) {
 // on the entry type: types 0-4 sum an audio-manager slot value with a
 // subtype-indexed offset, type 5 reads the bank base, and types 6-10 map
 // the entry index (guarded < 3) through per-type accessors.
-extern "C" int CfRes_getTypeSlotValue(int unused, ResInfoEntry* self, int param) {
+int CfRes_getTypeSlotValue(int unused, ResInfoEntry* self, int param) {
     int ret = 0;
     u8 type = self->field_0x33;
     u8 subtype = self->field_0x32;
@@ -289,7 +291,7 @@ extern "C" int CfRes_getTypeSlotValue(int unused, ResInfoEntry* self, int param)
 // result; keeping them as labeled cases plus a real `default: return false`
 // preserves the dense 0..10 switch range MWCC needs to emit the retail jump
 // table (Wii/1.1 lowers cheaper switches to a compare chain).
-extern "C" bool CfRes_checkLimit(int unused, ResInfoEntry* entry, u32 value, u32 param) {
+bool CfRes_checkLimit(int unused, ResInfoEntry* entry, u32 value, u32 param) {
     u32 slot = (param >> 20) & 0x7F;
     u32 mask = 0;
     u8 type = entry->field_0x33;
@@ -315,7 +317,7 @@ extern "C" bool CfRes_checkLimit(int unused, ResInfoEntry* entry, u32 value, u32
 // the resource base in field_0x10; type 9 publishes it to the sound manager.
 // Computing slot (= idx+2) before the virtual call lets MWCC reuse the idx
 // register (r5) for the call's 0 argument, matching retail allocation.
-extern "C" void CfRes_cacheOrPublishSound(int unused, ResInfoEntry* self) {
+void CfRes_cacheOrPublishSound(int unused, ResInfoEntry* self) {
     u8 type = self->field_0x33;
     s16 idx = self->field_0x34;
     if (type == 10) {
@@ -341,7 +343,7 @@ extern "C" void CfRes_cacheOrPublishSound(int unused, ResInfoEntry* self) {
 // via CfRes_findKypEntryA, caches it in field_0x10 (registered in the FC18 list),
 // then publishes the entry to the sound manager (subtype -> slot idx+5) and
 // raises bit 11 (0x800).
-extern "C" void CfRes_acquireSoundEntry(int unused, ResInfoEntry* self) {
+void CfRes_acquireSoundEntry(int unused, ResInfoEntry* self) {
     void* r = CfRes_findKypEntryA(self);
     if (self->field_0x10 == 0 && r != 0 && lbl_eu_8065FC18 != 0) {
         self->field_0x10 = (u32)r;
@@ -427,7 +429,7 @@ extern "C" void* CfRes_findKypEntryA(ResInfoEntry* self) {
 // ============================================================
 // CfRes_findKypEntryB (0xD0) - find entry by name, return index
 // ============================================================
-extern "C" void* CfRes_findKypEntryB(ResInfoEntry* self, u32* outIdx) {
+void* CfRes_findKypEntryB(ResInfoEntry* self, u32* outIdx) {
     *outIdx = 0;
     void* base;
     u8* p;
@@ -704,7 +706,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
 // ============================================================
 // CfRes_findGridEntry (0xD0) - search entry
 // ============================================================
-extern "C" void* CfRes_findGridEntry(void* self, u32 id, u32* outIdx, u32* outVal, int start, int end) {
+void* CfRes_findGridEntry(void* self, u32 id, u32* outIdx, u32* outVal, int start, int end) {
     *outIdx = 0;
     *outVal = -1;
     if (id != 0) {
@@ -746,7 +748,7 @@ extern "C" void* CfRes_findLowEntryOrMark(u8* self, u32 id, u32* outIdx, u32* ou
 // ============================================================
 // CfRes_findMidEntry (0x54) - search entries at 0x2D0
 // ============================================================
-extern "C" void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx) {
+void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx) {
     *outIdx = 0;
     if (id != 0) {
         // 0x4D entries at self+0x2D0 (logical indices 0xC..0x58). Keep a
@@ -795,7 +797,7 @@ extern "C" u8* CfRes_findHighEntryById(u8* self, u32 id, u32* outIdx, u32* outVa
 // flags say they are done, and clearing the resolution probe for the rest.
 // Retail reads the global flag word twice (bit 0x20 gate, then the rest);
 // two plainly named reads keep those loads separate in the source.
-extern "C" bool CfRes_updateGrids(ResInfoContainer* self, bool param) {
+bool CfRes_updateGrids(ResInfoContainer* self, bool param) {
     // Declaration order mirrors retail callee-saved coloring:
     // cond=r31, flag25=r30, res=r29, target=r28, base=r27, any=r26.
     u32 fGate = gmGameFlags;
@@ -885,7 +887,7 @@ extern "C" bool CfRes_updateGrids(ResInfoContainer* self, bool param) {
 // ============================================================
 // CfRes_findIdInRange (0x68) - search id in [start, end)
 // ============================================================
-extern "C" void* CfRes_findIdInRange(u8* self, u32 id, int start, int end) {
+void* CfRes_findIdInRange(u8* self, u32 id, int start, int end) {
     ResEntry* entry = (ResEntry*)((u8*)self + start * 0x3C);
     int i;
     // Counted for-loop with live-out index: MWCC emits subf/mtctr guard +
@@ -1096,7 +1098,7 @@ extern "C" void CfRes_updateFlaggedGrid(u8* self) {
 // ============================================================
 // CfRes_tickIfFlagged (0xD4) - flag handling
 // ============================================================
-extern "C" void CfRes_tickIfFlagged(void* self) {
+void CfRes_tickIfFlagged(void* self) {
     bool f40, f10, flag2;
     flag2 = testWordFlag((const u32*)self, 2) != 0;
     f10 = testResInfoFlag(0x10) != 0;
@@ -1489,34 +1491,34 @@ extern "C" bool testResInfoFlag(u32 flags) {
     return (gmPauseFlags & flags) != 0;
 }
 
-extern "C" bool testWordFlag(const u32* p, u32 mask) {
+bool testWordFlag(const u32* p, u32 mask) {
     return (*p & mask) != 0;
 }
 
-extern "C" void clearWordFlag(u32* self, u32 mask) {
+void clearWordFlag(u32* self, u32 mask) {
     *self &= ~mask;
 }
 
-extern "C" char* getEntryPtr(char* base, int a, int b) {
+char* getEntryPtr(char* base, int a, int b) {
     return (char*)((ResEntry*)base)[a + b + 0x59].data;
 }
 
-extern "C" char* getEntryPtrGrid(char* self, int a, int b) {
+char* getEntryPtrGrid(char* self, int a, int b) {
     return (char*)((ResEntry*)self)[b + a * 11 + 12].data;
 }
 
-extern "C" u32 getResEntryId(int unused, const ResEntry* p) {
+u32 getResEntryId(int unused, const ResEntry* p) {
     return (p != 0) ? p->id : 0;
 }
 
 extern "C" int getResMaxCount(u8* self) { return 0x200; }
 
-extern "C" bool isResFlag0() { return false; }
-extern "C" bool isResFlag1() { return false; }
-extern "C" bool isResFlag2() { return false; }
-extern "C" bool isResFlag3() { return false; }
-extern "C" bool isResFlag4() { return false; }
-extern "C" void resNoop() {}
+bool isResFlag0() { return false; }
+bool isResFlag1() { return false; }
+bool isResFlag2() { return false; }
+bool isResFlag3() { return false; }
+bool isResFlag4() { return false; }
+void resNoop() {}
 
 extern "C" u8* ResContainer::findResEntry(u32 id, u32* outIndex, u32* outValue) {
     ResEntry* entry = table;

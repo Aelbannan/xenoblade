@@ -481,7 +481,7 @@ static inline f32 hikariS32ToF32(Convert64& c, s32 v) {
 // record pool (bitfield at +0x1104, 0x20-byte entries at +0x104), bail if it
 // is already active, else perturb the spawn position by scaled random offsets
 // (each component gets its own random draw) and init the entry via hikariInitRandomEntry.
-extern "C" void hikariSpawnSlot(cf::CfHikariItemManager* self, const f32* src,
+void hikariSpawnSlot(cf::CfHikariItemManager* self, const f32* src,
                               s16 val, f32 scaleX, f32 scaleY) {
     // Signed count so MWCC emits the retail srawi/clrlwi/slwi bit-math run.
     // The slot address is recomputed from memory at the call site (retail
@@ -533,7 +533,7 @@ extern "C" void hikariSpawnSlot(cf::CfHikariItemManager* self, const f32* src,
 // (us-802b618c): publish the record's first three words into the
 // .bss global state block and reset the four sbss counters (retail emits
 // four SDA-relocated word stores to sHikariQuadCount0..24).
-extern "C" void func_802B371C(const CfHikariItemRecord* self) {
+void func_802B371C(const CfHikariItemRecord* self) {
     u32* dst = (u32*)&sHikariStateData[0];
     sHikariQuadCount0 = 0;
     sHikariQuadCount1 = 0;
@@ -548,7 +548,7 @@ extern "C" void func_802B371C(const CfHikariItemRecord* self) {
 // item record - zero the vector/accumulator floats, set the four color words
 // and the caller-supplied u16 at +0x40.  Field order mirrors the retail
 // store sequence (0x42 is written before 0x20/0x24).
-extern "C" void hikariInitFreshRecord(CfHikariItemRecord* self, u16 value) {
+void hikariInitFreshRecord(CfHikariItemRecord* self, u16 value) {
     f32 zero = lbl_eu_80668EF8; // const sdata2 float: schedules the lfs early
     *(f32*)&self->field_00 = zero;
     *(f32*)&self->field_04 = zero;
@@ -596,7 +596,7 @@ extern "C" void hikariInitRecordTimers(CfHikariItemRecord* self) {
 // when the 0x80 flag is clear, advances the 0x18 accumulator and spawns
 // sparkle offsets, then refreshes the 0x38/0x3C colours through the
 // 0x10/0x20 flag pair.  Returns 0 while the record stays alive.
-extern "C" s32 hikariTickRecord(CfHikariItemRecord* self, f32 delta) {
+s32 hikariTickRecord(CfHikariItemRecord* self, f32 delta) {
     u32 flags = self->field_42;
     CfHikariItemRecord* rec = self;
     s32 ret = 1;
@@ -727,7 +727,7 @@ extern "C" s32 hikariTickRecord(CfHikariItemRecord* self, f32 delta) {
 // flag is clear, then re-derives the 0x38/0x3C colors through the 0x10/0x20
 // flag pair.  r30 mirrors the 0x80 flag (0 when set, 1 when clear) - it gates
 // the sbss counters and the 0x3/0x4<<i flag bits.
-extern "C" void hikariUpdateRecord(CfHikariItemRecord* self) {
+void hikariUpdateRecord(CfHikariItemRecord* self) {
     // Hoisted base pointers mirror the retail prologue (lis/addi up front).
     u32* g = sHikariStateData;
     u16 flags = self->field_42;
@@ -777,7 +777,7 @@ extern "C" void hikariUpdateRecord(CfHikariItemRecord* self) {
 // (1,0)/(1,1)/(0,1)/(0,0) byte pair.  Runs only while flag bit 0 is set.
 // Per-vertex sums go into named locals first (same shape as hikariEmitQuad1)
 // so the volatile FIFO stores don't perturb the load/fadd schedule.
-extern "C" void hikariEmitQuad0(CfHikariItemRecord* self, const CfHikariQuadCorners* corners) {
+void hikariEmitQuad0(CfHikariItemRecord* self, const CfHikariQuadCorners* corners) {
     if ((self->field_42 & 1) == 0) {
         return;
     }
@@ -825,7 +825,7 @@ extern "C" void hikariEmitQuad0(CfHikariItemRecord* self, const CfHikariQuadCorn
 
 // (us-802b6990): same quad emitter as hikariEmitQuad0 but gated by
 // flag bit 1 and using the 0x34 color word.
-extern "C" void hikariEmitQuad1(CfHikariItemRecord* self, const CfHikariQuadCorners* corners) {
+void hikariEmitQuad1(CfHikariItemRecord* self, const CfHikariQuadCorners* corners) {
     if ((self->field_42 & 2) == 0) {
         return;
     }
@@ -878,7 +878,7 @@ extern "C" void hikariEmitQuad1(CfHikariItemRecord* self, const CfHikariQuadCorn
 // paired-single ops on stacked VEC3s), then emits one quad stretched
 // upward: bottom vertices get the +0x28/+0x2C brightness added to y, top
 // vertices the -0.3 constant.
-extern "C" void hikariEmitSparkle(CfHikariItemRecord* self,
+void hikariEmitSparkle(CfHikariItemRecord* self,
                               const CfHikariQuadCorners* corners) {
     if ((self->field_42 & 0xC) == 0) {
         return;
@@ -949,7 +949,7 @@ extern "C" void hikariEmitSparkle(CfHikariItemRecord* self,
 // while the weight lookup re-indexes from the base (lfsx) - keep both forms.
 // noinline: retail always calls this (never inlines it into the quad
 // emitters); leaving it inlineable perturbs the callers' register allocation.
-extern "C" __declspec(noinline) u32 hikariGradColor(f32* self, const f32* rows, const f32* table, int count) {
+__declspec(noinline) u32 hikariGradColor(f32* self, const f32* rows, const f32* table, int count) {
     f32 out[4];
     // End-pointer threshold check (retail add/lfs -4(r7)).
     const f32* end = table + count;
@@ -991,7 +991,7 @@ extern "C" __declspec(noinline) u32 hikariGradColor(f32* self, const f32* rows, 
 // (retail order: call, conversion, 0x18 store, 0x14 store).
 // noinline: retail calls this (bl from hikariSpawnSlot / hikariTickRecord); leaving
 // it inlineable makes MWCC absorb it into the spawn caller.
-extern "C" __declspec(noinline) void hikariInitRandomEntry(CfHikariItemRecord* self, const u32* src, u16 val, f32 scale) {
+__declspec(noinline) void hikariInitRandomEntry(CfHikariItemRecord* self, const u32* src, u16 val, f32 scale) {
     self->field_1C_h[0] = 0;
     self->field_1C_h[1] = val;
     self->field_00 = src[0];
@@ -1004,7 +1004,7 @@ extern "C" __declspec(noinline) void hikariInitRandomEntry(CfHikariItemRecord* s
     self->field_18 = 0.0f;
 }
 
-extern "C" void hikariUpdateFadeRecord(CfHikariItemRecord* self) {
+void hikariUpdateFadeRecord(CfHikariItemRecord* self) {
     ++sHikariGradQuadCount;
 }
 
@@ -1012,7 +1012,7 @@ extern "C" void hikariUpdateFadeRecord(CfHikariItemRecord* self) {
 // sdata2 limit return 1, otherwise advance the +0x00 vector by the +0x0C
 // vector (retail paired-single via the nw4r VEC3Add inline), bump the sbss
 // counter and return 0.
-extern "C" __declspec(noinline) s32 hikariUpdateSlotRecord(CfHikariItemRecord* self,
+__declspec(noinline) s32 hikariUpdateSlotRecord(CfHikariItemRecord* self,
                                                    f32 delta) {
     f32 acc = self->field_18 + delta;
     self->field_18 = acc;
@@ -1030,7 +1030,7 @@ extern "C" __declspec(noinline) s32 hikariUpdateSlotRecord(CfHikariItemRecord* s
 // the +0x18 progress value against the table thresholds, scales each corner
 // offset by it, then pushes four vertices (pos + scaled corner) with the
 // hikariGradColor colour and the (1,0)/(1,1)/(0,1)/(0,0) byte pair.
-extern "C" void hikariEmitGradQuad(CfHikariItemRecord* self, const CfHikariQuadCorners* corners) {
+void hikariEmitGradQuad(CfHikariItemRecord* self, const CfHikariQuadCorners* corners) {
     u32 color = hikariGradColor(
         &self->field_18,
         (const f32*)&sHikariGradientRows[(s16)self->field_1C_h[1] * 8],

@@ -358,7 +358,7 @@ CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* parent, CScn* scene, u32 t
 // embedded IWorkEvent/IScnRender subobject; back off to the object base and
 // forward to the real member). eveTalkWinSetReuseText / eveTalkWinAdvancePage remain stubs.
 
-extern "C" void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
+void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
                                                     u32 textId, u8* msgBuf) {
     owner->field_67 = 1;
     owner->field_68 = textId;
@@ -501,7 +501,7 @@ extern "C" void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 // Message-advance step (window state 2): re-fetch the message text box, ask
 // the tag processor which page action the confirm button triggered and run it
 // (4 = select accepted, 2 = page animation, 0/1/3 = page/close logic).
-extern "C" void eveTalkWinAdvancePage(CSimpleEveTalkWin* self) {
+void eveTalkWinAdvancePage(CSimpleEveTalkWin* self) {
     nw4r::lyt::Pane* pane =
         self->mpLayout->GetRootPane()->FindPaneByName("txt_mes",
                                                       1);

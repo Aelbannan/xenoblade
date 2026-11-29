@@ -198,13 +198,13 @@ extern CfResReloadImplPMF lbl_eu_80530FC0[4];
 // -ipa file inliner cannot fold them into the call sites. All are C-ABI-style
 // retail symbols (plain names), so extern "C" keeps the call relocs at the
 // plain retail names.
-extern "C" int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2);
-extern "C" int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3);
-extern "C" int isReloadReady(u32 type);
-extern "C" u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter,
+int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2);
+int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3);
+int isReloadReady(u32 type);
+u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter,
                              u16* out2, u16* out3);
-extern "C" int testReloadSub(u32 type, int sub);
-extern "C" void runReloadMain(cf::CfResReloadImpl* self);
+int testReloadSub(u32 type, int sub);
+void runReloadMain(cf::CfResReloadImpl* self);
 
 // getEffOwner__ (retail C++ symbol getEffOwner____FPv, single void*
 // parameter): a plain C++ declaration (not extern "C") yields the matching
@@ -239,7 +239,7 @@ extern "C" int CfRes_getD80Flag();
 extern "C" void CfRes_stub_63990();
 // CfModel_SyncVisFlag/CfObjectMove_initAnimTarget are owned by kyoshin/cf/object/CfObjectMove.hpp
 // (single extern "C" decl; overloading C-ABI functions is illegal).
-extern "C" void CfObjectMove_setRegionAttached(void* parent, int flag);
+void CfObjectMove_setRegionAttached(void* parent, int flag);
 extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
 // CfObjectMove_setAnimModeArgs is owned by kyoshin/cf/object/CfObjectMove.hpp.
 
@@ -259,7 +259,7 @@ extern "C" void CfModel_ReleaseAll(cf::CfResReloadParent*);
 extern "C" int CfRes_getResFileSize(int a);
 #include "kyoshin/code_801A929C.hpp"
 // More C-ABI imports used by this unit's functions.
-extern "C" cf::DeviceSearchEntry* CfRes_findIdInRange(u8* self, u32 id, int start, int end);
+cf::DeviceSearchEntry* CfRes_findIdInRange(u8* self, u32 id, int start, int end);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 extern "C" void* CfRes_getInstanceField();

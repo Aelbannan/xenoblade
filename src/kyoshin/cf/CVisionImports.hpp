@@ -70,7 +70,7 @@ extern "C" u8 CtrlObjectParam_GetRowColumnByte(void* row);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
 // getPlayer__Q22cf13CfGameManagerFi is declared TU-locally in CVision.cpp:
 // CMainMenu.hpp declares the same retail symbol with a different return type.
-extern "C" u8* getGlobalSda();
+u8* getGlobalSda();
 extern "C" void cfCam_copySavedState(int id);
 extern u8 visionSharedStateFlags;
 extern "C" void* __dynamic_cast(void* src, long offset, const void* src_type,
@@ -87,9 +87,9 @@ extern "C" const void* __RTTI__Q22cf8CfObject;
 
 extern "C" void aiRingPrepend(void* a, void* b);
 extern "C" int aiFetchAction(void* a, void* b);
-extern "C" bool isVisionSlotAnimating(u32 flags);
+bool isVisionSlotAnimating(u32 flags);
 extern "C" void CtrlObjectParam_RunPartyArtsFlow(void* a, int b, void* c, int d, int e, int f, int g);
-extern "C" void Vision_CopyFxActor(void* self, void* dst);
+void Vision_CopyFxActor(void* self, void* dst);
 
 extern "C" f64 lbl_eu_80667D20;
 extern "C" f32 lbl_eu_80667CDC;
@@ -146,7 +146,7 @@ extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
 // rejects the redeclaration when both headers are included in one TU.
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
-extern "C" void Vision_CopyEngageActor(void* obj, void* dst);
+void Vision_CopyEngageActor(void* obj, void* dst);
 
 extern "C" long __ptmf_test(void* ptmf);
 extern "C" int __ptmf_cmpr(void* a, void* b);
@@ -155,8 +155,8 @@ extern "C" u32 visionCallbackRunTierWindows[3];
 extern "C" u32 visionCallbackDriveSubFx[3];
 extern "C" int getAnimGate(void);
 extern "C" s32 CfRes_getE24Bit22(void);
-extern "C" u32 GetItemMulti_IsActiveFlag(void);
-extern "C" void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, u32* outCount);
+u32 GetItemMulti_IsActiveFlag(void);
+void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, u32* outCount);
 extern "C" f32 lbl_eu_80667D4C;
 extern "C" void* getInstance__Q22cf13CfGameManagerFv(void);
 

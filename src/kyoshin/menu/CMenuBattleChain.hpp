@@ -184,8 +184,8 @@ struct CArtsSelectStateView {
 // C-linkage imports (retail unmangled symbols - keep linkage verbatim).
 extern "C" {
 void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-void tickChainCounter(CMenuBattleChain* self);
-void applyChainColorScheme(CMenuBattleChain* self);
+
+
 void sinit_802AAF24();
 
 // C-linkage imports from the CMenuArtsSelect unit (retail unmangled names).
@@ -200,3 +200,5 @@ void CMenuArtsSelect_CreateArtsRef();
 void CMenuArtsSelect_ResetSlotAnims();
 CArtsSelectStateView* CMenuArtsSelect_getSelectState();
 }
+void tickChainCounter(CMenuBattleChain* self);
+void applyChainColorScheme(CMenuBattleChain* self);

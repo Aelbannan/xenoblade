@@ -10,7 +10,7 @@ void loadControllerConfigA__Q22cf13CfGameManagerFv(unsigned short);
 void loadControllerConfigB__Q22cf13CfGameManagerFv(unsigned short);
 }
 
-extern "C" int getType9Value(VMThread* ths, int a, int val){
+int getType9Value(VMThread* ths, int a, int val){
     VMArg arg;
     arg.type = 9;
     arg.unk2 = val;
@@ -19,7 +19,7 @@ extern "C" int getType9Value(VMThread* ths, int a, int val){
     return 1;
 }
 
-extern "C" int getCtrlWordA33C(VMThread* ths){
+int getCtrlWordA33C(VMThread* ths){
     VMArg arg;
     arg.type = 3;
     arg.value.intVal = getControllerWordA33C__Q22cf13CfGameManagerFv();
@@ -27,7 +27,7 @@ extern "C" int getCtrlWordA33C(VMThread* ths){
     return 1;
 }
 
-extern "C" int getCtrlWordA37C(VMThread* ths){
+int getCtrlWordA37C(VMThread* ths){
     VMArg arg;
     arg.type = 3;
     arg.value.intVal = getControllerWordA37C__Q22cf13CfGameManagerFv();
@@ -35,7 +35,7 @@ extern "C" int getCtrlWordA37C(VMThread* ths){
     return 1;
 }
 
-extern "C" int getCtrlWordDiv3(VMThread* ths){
+int getCtrlWordDiv3(VMThread* ths){
     VMArg arg;
     arg.type = 3;
     arg.value.intVal = getControllerWordA33C__Q22cf13CfGameManagerFv() / 3;
@@ -43,21 +43,21 @@ extern "C" int getCtrlWordDiv3(VMThread* ths){
     return 1;
 }
 
-extern "C" int setCtrlConfigA(VMThread* ths){
+int setCtrlConfigA(VMThread* ths){
     VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
     u32 val = prop->value.uintVal;
     loadControllerConfigA__Q22cf13CfGameManagerFv(val & 0xFFFF);
     return 0;
 }
 
-extern "C" int setCtrlConfigB(VMThread* ths){
+int setCtrlConfigB(VMThread* ths){
     VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
     u32 val = prop->value.uintVal;
     loadControllerConfigB__Q22cf13CfGameManagerFv(val & 0xFFFF);
     return 0;
 }
 
-extern "C" int getTimeIdxMin(VMThread* ths){
+int getTimeIdxMin(VMThread* ths){
     VMArg* argPtr = vmArgPtrGet(ths, 1);
     int idx = vmArgIntGet(2, argPtr);
     VMArg arg;
@@ -73,7 +73,7 @@ extern "C" int getTimeIdxMin(VMThread* ths){
     return 1;
 }
 
-extern "C" int getTimeIdxMax(VMThread* ths){
+int getTimeIdxMax(VMThread* ths){
     VMArg* argPtr = vmArgPtrGet(ths, 1);
     int idx = vmArgIntGet(2, argPtr);
     VMArg arg;

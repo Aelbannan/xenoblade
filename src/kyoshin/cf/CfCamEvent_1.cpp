@@ -1144,7 +1144,7 @@ int CamEvtAdvanceEvent(CfCamEventManager* self) {
 
 // Bitmask capability check: returns 1 iff 'flags' grants the given capability.
 // extern "C": retail symbol is the bare name.
-extern "C" int CamEvtCheckCapability(int type_, int state, int flags) {
+int CamEvtCheckCapability(int type_, int state, int flags) {
     if (flags == 0) return 1;
     if ((flags & 1) && type_ == 0 && state != 0) return 1;
     if ((flags & 2) && type_ == 0 && state == 0) return 1;
@@ -1158,7 +1158,7 @@ extern "C" int CamEvtCheckCapability(int type_, int state, int flags) {
 
 // Returns 1 when 'flags' bit n pairs with 'type_' == n+1.
 // extern "C": retail symbol is the bare name.
-extern "C" int CamEvtMatchTypeFlag(int type_, int flags) {
+int CamEvtMatchTypeFlag(int type_, int flags) {
     if (flags == 0) return 1;
     if ((flags & 1) && type_ == 1) return 1;
     if ((flags & 2) && type_ == 2) return 1;
@@ -2747,7 +2747,7 @@ int CamEvtSearchStateVal(int val) {
 //    per-frame rows are walked: runtime-built column names (ml::FixStr<16>
 //    + format) feed two aim triplets through isEffectReady, and each row's
 //    follow column seeds another cam-table entry.
-extern "C" void CamEvtProgramEventCam(int idx) {
+void CamEvtProgramEventCam(int idx) {
     if (cfCamEventManagerPtr == 0) return;
     void* mgr = ::cf::CfBdat::spCurFldGimCamListFileData;
     if (idx < 1) return;
@@ -2952,7 +2952,7 @@ bool CamEvtGetFl46() {
 // nw4r warning on violation), acos'd and compared against a threshold; when
 // both angles are within the threshold r30 is cleared. Retail computes the
 // squared lengths with paired-single dot products over a 12-word block copy.
-extern "C" void CamEvtCheckAimAngles(CfCamEventManager* self) {
+void CamEvtCheckAimAngles(CfCamEventManager* self) {
     if (self->field_0x3C == 1) {
         CfCamEventSlot* s0 = (CfCamEventSlot*)self->slots[0];
         if (s0 != 0) {

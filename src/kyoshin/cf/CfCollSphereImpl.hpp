@@ -11,7 +11,7 @@ namespace cf { class CfObject; }
 // as renderCapsule in CfCollCapsuleImpl.hpp).
 // VecMath_PushOutSphere: defined in kyoshin/code_800A3B24.
 extern "C" void renderSphere__Q22cf18CfDebugDrawManagerFv(const ml::CVec3* center, float radius);
-extern "C" int VecMath_PushOutSphere(cf::CfObject* query, ml::CVec3* center, float radius, ml::CVec3* out);
+int VecMath_PushOutSphere(cf::CfObject* query, ml::CVec3* center, float radius, ml::CVec3* out);
 
 // cf::CfCollSphereImpl has no data of its own: its retail vtable
 // (lbl_eu_80528800: RTTI "cf::CfCollSphereImpl", 0, CfCollSphere_DebugDrawSimple,

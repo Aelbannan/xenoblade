@@ -66,9 +66,9 @@ namespace cf{
 } //namespace cf
 
 // Cross-unit imports used by tickExitCheck (retail unmangled symbols).
-extern "C" u8* getGlobalSda();
-extern "C" u32 UIWin_GetInstance();
-extern "C" u32 evtGetManagerAddr();
+u8* getGlobalSda();
+u32 UIWin_GetInstance();
+u32 evtGetManagerAddr();
 extern u32 gmPauseFlags;   // .sbss mode bitfield (bit 0x01000000)
 
 class CScnNw4r;

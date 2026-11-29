@@ -201,21 +201,33 @@ struct CfPartyInfoOut {
 extern "C" {
 void movePcTopTickDispatch(cf::CCtrlMovePC* self);
 void movePcReleaseTaskReset(cf::CCtrlMovePC* self);
-void movePcCondFullReset(void* ctrl, int flag); // matches CfGameManager.hpp / CfGimmickObject.hpp
+
 void movePcResetAndSetPos(cf::CCtrlMovePC* self, const Vec* pos);
+
+
+
+
+
+int  movePcFacingSinCosUpdate(cf::CCtrlMovePC* self);
+
+
+
+
+int  movePcTickCounterWrap(cf::CCtrlMovePC* self);
+int  movePcFlagTransitionReset(cf::CCtrlMovePC* self);
+int  movePcCounterFacingUpdate(cf::CCtrlMovePC* self);
+
+
+}
+void movePcCondFullReset(void* ctrl, int flag); // matches CfGameManager.hpp / CfGimmickObject.hpp
 int  movePcUpdateTop(cf::CCtrlMovePC* self);
 void func_8019A9C4(cf::CCtrlMovePC* self);
 int  movePcUpdateWalk(cf::CCtrlMovePC* self);
 int  movePcEnterApproach(cf::CCtrlMovePC* self);
 int  movePcUpdateApproach(cf::CCtrlMovePC* self);
-int  movePcFacingSinCosUpdate(cf::CCtrlMovePC* self);
 int  movePcSteerToGoal(cf::CCtrlMovePC* self);
 int  movePcUpdateFollow(cf::CCtrlMovePC* self);
 int  movePcUpdateReposition(cf::CCtrlMovePC* self);
 void movePcTickState(cf::CCtrlMovePC* self);
-int  movePcTickCounterWrap(cf::CCtrlMovePC* self);
-int  movePcFlagTransitionReset(cf::CCtrlMovePC* self);
-int  movePcCounterFacingUpdate(cf::CCtrlMovePC* self);
 f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self);
 void movePcUpdatePairFollow(cf::CCtrlMovePC* self);
-}

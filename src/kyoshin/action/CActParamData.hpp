@@ -223,8 +223,8 @@ extern "C" void initActParamData(CActParamData* self, void* entry, void* obj, vo
 extern ActParamGlobalTable* spActParamGlobalTable;
 
 void* getNonNullPtr(void* param);
-extern "C" int hasParamSubObjB(CActParamData* self);
-extern "C" void saveParamShadow(CActParamData* self);
+int hasParamSubObjB(CActParamData* self);
+void saveParamShadow(CActParamData* self);
 int findParamEntry(struct ActParamCallView* self, void* unused, u32 index);
 int copyFltByte28(u32 flags, void* unused, CActParamCopyDst2830* dst, const CActParamCopySrc080C* src);
 int copyS16To7C(u32 flags, void* unused, CActParamSet7C* dst, const CActParamDataRef* src);
@@ -361,32 +361,32 @@ int actParamZero1(u32, void*, void*, void*);
 int actParamZero2(u32, void*, void*, void*);
 int actParamZero3(u32, void*, void*, void*);
 // vtable-thunk handlers referenced by sActParamTbl19 but not yet decompiled.
-extern "C" int actAnimSlot03(void*, u32);
-extern "C" int actAnimSlot04(void*, u32);
-extern "C" int actAnimSlot05(void*, u32);
-extern "C" int actAnimSlot07(void*, u32);
-extern "C" int actAnimSlot08(void*, u32);
-extern "C" int actAnimSlot09(void*, u32);
-extern "C" int actAnimSlot10(void*, u32);
-extern "C" int actAnimSlot11(void*, u32);
-extern "C" int actAnimSlot12(void*, u32);
-extern "C" int actAnimSlot13(void*, u32);
-extern "C" int actAnimSlot14(void*, u32);
-extern "C" int actAnimSlot15(void*, u32);
-extern "C" int actAnimSlot16(void*, u32);
-extern "C" int actAnimSlot17(void*, u32);
-extern "C" int actAnimSlot19(void*, u32);
-extern "C" int actAnimSlot20(void*, u32);
-extern "C" int actAnimSlot21(void*, u32);
-extern "C" int actAnimSlot22(void*, u32);
-extern "C" int actAnimSlot23(void*, u32);
-extern "C" int actAnimSlot24(void*, u32);
-extern "C" int actAnimSlot25(void*, u32);
-extern "C" int actAnimSlot26(void*, u32);
-extern "C" int actAnimSlot27(void*, u32);
-extern "C" int actAnimSlot28(void*, u32);
-extern "C" int actAnimSlot29(void*, u32);
-extern "C" int actAnimSlot31(void*, u32);
+int actAnimSlot03(void*, u32);
+int actAnimSlot04(void*, u32);
+int actAnimSlot05(void*, u32);
+int actAnimSlot07(void*, u32);
+int actAnimSlot08(void*, u32);
+int actAnimSlot09(void*, u32);
+int actAnimSlot10(void*, u32);
+int actAnimSlot11(void*, u32);
+int actAnimSlot12(void*, u32);
+int actAnimSlot13(void*, u32);
+int actAnimSlot14(void*, u32);
+int actAnimSlot15(void*, u32);
+int actAnimSlot16(void*, u32);
+int actAnimSlot17(void*, u32);
+int actAnimSlot19(void*, u32);
+int actAnimSlot20(void*, u32);
+int actAnimSlot21(void*, u32);
+int actAnimSlot22(void*, u32);
+int actAnimSlot23(void*, u32);
+int actAnimSlot24(void*, u32);
+int actAnimSlot25(void*, u32);
+int actAnimSlot26(void*, u32);
+int actAnimSlot27(void*, u32);
+int actAnimSlot28(void*, u32);
+int actAnimSlot29(void*, u32);
+int actAnimSlot31(void*, u32);
 int dispatchParamTable(u32 flags, ActParamT19ArgA* a, ActParamT19ArgB* b, ActParamT19ArgC* c);
 
 // ---- getParamFloatByName ----
@@ -645,9 +645,9 @@ struct ActParamCbViewD3C {
     virtual void dummy14();
     virtual void invoke18(void* obj, void* src);  // vt+0x18
 };
-extern "C" void walkParamRecords(CActParamData* self, ActParamD3CMember* member);
-extern "C" void walkParamBlkB(void* self);
-extern "C" int evalParamTiming(CActParamData* self,
+void walkParamRecords(CActParamData* self, ActParamD3CMember* member);
+void walkParamBlkB(void* self);
+int evalParamTiming(CActParamData* self,
                                        ActParamD3CMember* member,
                                        ActParamD3CTimeRec* rec, int gate);
 // ---- initParamBlock ----
@@ -726,6 +726,6 @@ struct ActParamT1Host {
     u8 _pad217[0x25C - 0x217];
     u32 mField25C;
 };
-extern "C" void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
+void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src);
 extern "C" void unlinkParamRecs(CActParamLinkTable* table, int flag, CActParamRecStream* stream);
 void pushParamNode(ActParamStack* self, ActParamStackNode* a, ActParamStackNode* b);

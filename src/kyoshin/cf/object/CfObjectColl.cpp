@@ -46,7 +46,7 @@ void cf::CfObjectColl::enableCollision() {
 // Lazily bind each coll-impl singleton once, then return the packed resource
 // pointer for field_0x98 in 1..5 (defaulting to the second instance slot).
 // Retail callee keeps a flat, unmangled name (reloc-name fix, PLAN.md 17.6).
-extern "C" cf::CfCollImpl* CfObjectColl_initCollImplInstances(cf::CfObjectColl* self) {
+cf::CfCollImpl* CfObjectColl_initCollImplInstances(cf::CfObjectColl* self) {
     if (lbl_eu_80663EA0 == 0) {
         *(const void**)&lbl_eu_80663EA4 = &lbl_eu_80528820;
         lbl_eu_80663EA0 = 1;
@@ -568,7 +568,7 @@ unsigned long CollObjSetResIdReady(void* self) {
 
 // Sign test on a call through the u16 index at +0x9C (offset 0x20C8 table).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" bool CollObjTestResIdReady(void* self) {
+bool CollObjTestResIdReady(void* self) {
     return CtrlRemote_TouchBitByArg((((cf::CfObjectColl*)self)->field_0x9C >> 16) + 0x20C8) != 0;
 }
 
@@ -680,7 +680,7 @@ int cf::CfObjectPoint::isCollEnabled() {
     return (mFlags68 >> 20) & 1;
 }
 
-extern "C" void* CollObjHasFlag64Bit5(void* param_1) {
+void* CollObjHasFlag64Bit5(void* param_1) {
     if (param_1 != NULL && (((cf::CfObject*)param_1)->unk64 & 0x20)) {
         return param_1;
     }

@@ -191,10 +191,10 @@ extern "C" int NandCheckSave(void* block);
 // the per-type result, resolves the callback arguments and finally invokes
 // the queued completion callback. The flush pump prepends the request to the
 // ring before calling it.
-extern "C" void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result);
+void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result);
 extern "C" void NandResolveOp(void* self, u16 type, u8* ok, s32* result);
-extern "C" void NandDownsample(void* self);
-extern "C" void NandImageMake(void* buf, bool flag);
+void NandDownsample(void* self);
+void NandImageMake(void* buf, bool flag);
 
 extern "C" int CfRes_getD80Flag();
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(u32);
@@ -214,9 +214,9 @@ namespace cf { struct CfGameManager {
 
 extern "C" void cfCam_storeFollowD(void* v, f32 f);
 extern "C" void loadReloadInfo(void* p);
-extern "C" void mineLoadFromSave(u8* rec);
+void mineLoadFromSave(u8* rec);
 extern "C" void rebuildTboxPool();
-extern "C" CfNandNameRoot* getReslistC48();
+CfNandNameRoot* getReslistC48();
 extern "C" void updateConfig__FPUc(u8* src, int mode);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void setMasterVolume__Fff(f32 a, f32 b);
@@ -384,7 +384,7 @@ inline static void restoreNameTable(CfNandSaveNameTable* names) {
 }
 
 // Apply a NAND save image back into live game state (load/teardown path).
-extern "C" int NandApplySave(CfNandSaveImage_Local* img) {
+int NandApplySave(CfNandSaveImage_Local* img) {
     (void)__alloca(0);
     CfNandSaveImage_Local* image = img;
     int ok = 1;
@@ -613,13 +613,13 @@ void cf::CfNandManager::cbRenderBefore(CScn*) {
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 // Address of the shared party-snapshot block (read by CfGameManager and the
 // status/save windows).
-extern "C" CfNandPartySnapshot* NandPartySnap() {
+CfNandPartySnapshot* NandPartySnap() {
     return (CfNandPartySnapshot*)gCfNandPartySnapshot;
 }
 
 // Nonzero while the NAND request queue still has work: the global CNand's
 // head/tail counters differ, or the file-event suppression flag is set.
-extern "C" int NandQueueBusy() {
+int NandQueueBusy() {
     s32 busy = 0;
     if (nand.mHead != nand.mTail || gCfNandFileEventPending != 0) {
         busy = 1;
@@ -629,7 +629,7 @@ extern "C" int NandQueueBusy() {
 
 // Build the 3-entry party snapshot saved into each slot. Missing players use
 // the static fallback record; the trailing word is the CRC16 of the snapshot.
-extern "C" CfNandPartySnapshot* NandCopyParty(CfNandPartySnapshot* snapshot) {
+CfNandPartySnapshot* NandCopyParty(CfNandPartySnapshot* snapshot) {
     snapshot->field_30 = 0;
     if (cf::CBattleManager::getInstance() != 0) {
         snapshot->field_30 = *(u32*)((u8*)cf::CBattleManager::getInstance() + 0x194);
@@ -656,7 +656,7 @@ extern "C" CfNandPartySnapshot* NandCopyParty(CfNandPartySnapshot* snapshot) {
 // Compact the live 0x3DD4-byte work entries into the 0x304-byte save records.
 // The destination starts with the 0x41F0-byte bulk header copied from the
 // file-event id table; each entry ends with its compacted kizuna block.
-extern "C" u16 NandPackEntry(u8* dst) {
+u16 NandPackEntry(u8* dst) {
     u8* live = (u8*)CtrlRemote_GetFileEventIds();
     std::memcpy(dst, live, 0x41F0);
 
@@ -768,7 +768,7 @@ extern "C" u16 NandPackEntry(u8* dst) {
 // LLM-HARNESS-BEGIN: us-8023e7bc
 // Build the texture descriptor followed by a 32-byte-aligned copy of the
 // captured EFB tile. The caller's flag selects a zero fill over the capture.
-extern "C" void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
+void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
     u32 size = GXGetTexBufferSize(0xA4, 0x74, (GXTexFmt)4, (GXBool)0, (GXBool)0);
     u32 subOffset = (u8*)&block->sub - (u8*)block;
     u32 payloadOffset = (u8*)&block->sub.field34 - (u8*)block;
@@ -803,7 +803,7 @@ extern "C" void NandTileDescr(CfNandTexBlock* block, bool useCapture) {
 // LLM-HARNESS-BEGIN: us-8023e8f4
 // Assemble the 0x9C80-byte save slot from the live calendar, party records,
 // character table and the captured texture tile.
-extern "C" u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, u8 slot) {
+u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, u8 slot) {
     std::memset(buf, 0, 0x9C80);
     OSCalendarTime time;
     buf->field00 = (s16)cf::CfGameManager::getQueuedFileEventCount();
@@ -837,7 +837,7 @@ extern "C" u16 NandSaveBuild(CfNandSaveSource* source, CfNandSaveBuf* buf, u8 sl
 
 // Assemble the on-media save image in the manager's staging buffer. The
 // version-0x70002 layout and the per-region CRC tags are owned by this TU.
-extern "C" void NandImageMake(void* buf, bool flag) {
+void NandImageMake(void* buf, bool flag) {
     CfNandSaveImage* image = (CfNandSaveImage*)buf;
     if (image == 0) {
         return;
@@ -893,7 +893,7 @@ bool cf::CfNandManager::handleFileEvent(CEventFile* event) {
 // Validate the save block in the pending payload. The dummy magic marks an
 // empty (but valid) slot; the two real versions use different CRC16 routines
 // over the same 0x9C80-byte payload.
-extern "C" void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result) {
+void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result) {
     if (*ok != 0) {
         u8* block = (u8*)((cf::CfNandManager*)self)->mPending.mPayload;
         u32 magic = *(u32*)block;
@@ -927,7 +927,7 @@ extern "C" void NandVerifyBlk(void* self, u16 type, u8* ok, s32* result) {
 // are the two out-parameters handed to NandResolveOp and the completion
 // callback. The request type selects which bits of the manager state are
 // updated before the callback runs.
-extern "C" void NandDispatchPendingEvent(void* self) {
+void NandDispatchPendingEvent(void* self) {
     cf::CfNandManager* mgr = (cf::CfNandManager*)self;
     u16 type = mgr->mPending.mType;
     u8 ok;
@@ -1082,7 +1082,7 @@ dispatchDone:
 // Pump the manager's ring: each iteration pops one request into mPending,
 // builds the NAND file name and issues the operation selected by the request
 // type. The completion callback and the state reset are shared by all types.
-extern "C" void NandFlushEvts(void* self) {
+void NandFlushEvts(void* self) {
     cf::CfNandManager* mgr = (cf::CfNandManager*)self;
     ml::FixStr<32> fileName;
     u8 ok = 0;
@@ -1252,7 +1252,7 @@ extern "C" void NandFlushEvts(void* self) {
 
 // File-event pump: while the queue is idle, retire the pending event and
 // flush the ring.
-extern "C" void NandFileEvent(void* self) {
+void NandFileEvent(void* self) {
     s32 busy = 0;
     if (nand.mHead != nand.mTail || gCfNandFileEventPending != 0) {
         busy = 1;
@@ -1264,14 +1264,14 @@ extern "C" void NandFileEvent(void* self) {
 }
 
 // Queue the file-check request and its completion callback.
-extern "C" int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32)) {
+int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32)) {
     gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
     gpCfNandManager->queueEvent((u32)cb, 0x28000, 0, 6, (u8)value, 0);
     return 1;
 }
 
 // Queue the save-state checks unless presentation state suppresses them.
-extern "C" int NandQueueSaveCk(int slot, void* cb, u8 flag) {
+int NandQueueSaveCk(int slot, void* cb, u8 flag) {
     if ((gmGameFlags & 0xafa40000) != 0) return 0;
     gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
     gpCfNandManager->queueEvent(0, 0x28000, 0, 0x22, (u8)slot, flag);
@@ -1282,14 +1282,14 @@ extern "C" int NandQueueSaveCk(int slot, void* cb, u8 flag) {
 }
 
 // Queue the 0x5CC check followed by the generic completion marker.
-extern "C" int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32)) {
+int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32)) {
     gpCfNandManager->queueEvent((u32)cb, 0x10000, 0, 0x21, 0, 0);
     gpCfNandManager->queueEvent(0, 0, 0, 0xD, 0, 0);
     return 1;
 }
 
 // Queue the three-round 0x690 check with its completion callback.
-extern "C" int NandQueueChk690(void (*cb)(u32, u32, u32, u32)) {
+int NandQueueChk690(void (*cb)(u32, u32, u32, u32)) {
     if (gpCfNandManager == 0) return 0;
     for (u8 slot = 1; slot <= 3; slot++) {
         gpCfNandManager->queueEvent(0, 2, 0, 0x20, 0, 0);
@@ -1312,25 +1312,25 @@ extern "C" int NandQueueChk860(u32 value, void (*cb)(u32, u32, u32, u32)) {
 }
 
 // Register a heap-buffer request with the manager: clear the buffer first.
-extern "C" int NandRegHeapCb(void* buf, int slot, void (*cb)(int, int, u8)) {
+int NandRegHeapCb(void* buf, int slot, void (*cb)(int, int, u8)) {
     memset(buf, 0, 0xA000);
     return gpCfNandManager->queueEvent((u32)cb, 0xA000, (u32)buf, 3, (u8)slot, 0);
 }
 
 // Queue a load check for one save slot.
-extern "C" int NandQueueLoadCk(int slot, void* cb) {
+int NandQueueLoadCk(int slot, void* cb) {
     return gpCfNandManager->queueEvent((u32)cb, 0x28000, 0, 1, (u8)slot, 0);
 }
 
 // Queue the BA0 check with the completion callback.
-extern "C" int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32)) {
+int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32)) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->queueEvent((u32)cb, 0x28000, 0, 0x10, 0, 0);
     return 1;
 }
 
 // Request the three-part NAND reset and clear the event-status word.
-extern "C" int NandQueueReset(void (*cb)(u32, u32, u32, u32)) {
+int NandQueueReset(void (*cb)(u32, u32, u32, u32)) {
     if (gpCfNandManager == 0) return 0;
     gNandEventStatus = 0;
     int result = 0;
@@ -1341,13 +1341,13 @@ extern "C" int NandQueueReset(void (*cb)(u32, u32, u32, u32)) {
 }
 
 // Ask the NAND manager to check the CCC state and call back when done.
-extern "C" int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32)) {
+int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32)) {
     if (gpCfNandManager == 0) return 0;
     return gpCfNandManager->queueEvent((u32)cb, 0x10000, 0, 9, 0, 0);
 }
 
 // Reset the NAND manager mode and queue the three follow-up events.
-extern "C" int NandResetMode(int mode) {
+int NandResetMode(int mode) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->queueEvent((u32)mode, 0x10000, 0, 0xA, 0, 0);
     gpCfNandManager->queueEvent(0, 0, 0, 7, 1, 0);
@@ -1357,7 +1357,7 @@ extern "C" int NandResetMode(int mode) {
 }
 
 // Queue the three title-file requests for the per-player tables.
-extern "C" int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
+int NandTitleFile(void (*cb)(void*, unsigned int, unsigned char)) {
     if (gpCfNandManager == 0) return 0;
     gpCfNandManager->field_184 = 0;
     gpCfNandManager->field_186 = 0;
@@ -1416,7 +1416,7 @@ void CTTask<cf::CfNandManager>::Draw() {
 }
 
 // True while the save-image capture buffer (+0x5C) is present.
-extern "C" u32 NandImageLive() {
+u32 NandImageLive() {
     return gpCfNandManager != 0
                ? (u32)(gpCfNandManager->field_0x5C != 0)
                : 0;
@@ -1424,7 +1424,7 @@ extern "C" u32 NandImageLive() {
 
 // Downsample the captured EFB tile into the saved texture block. The four
 // scale/offset doubles are owned by this TU's data section.
-extern "C" void NandDownsample(void* self) {
+void NandDownsample(void* self) {
     if (gpCfNandCaptureBuf == 0) {
         return;
     }
@@ -1442,7 +1442,7 @@ extern "C" void NandDownsample(void* self) {
 // LLM-HARNESS-END: us-8024223c
 
 // Allocate the capture staging buffers and register the render callback.
-extern "C" void NandAllocBufs() {
+void NandAllocBufs() {
     if (gpCfNandCaptureBuf == 0) {
         u32 size1 = GXGetTexBufferSize(0xA4, 0x74, (GXTexFmt)4, (GXBool)0, (GXBool)0);
         u16 height = CDeviceVI::getRenderModeObj()->efbHeight;
@@ -1459,7 +1459,7 @@ extern "C" void NandAllocBufs() {
 
 // Release the capture state: unregister the render callback from the D80
 // scene, free the shared texture buffer, drop the capture counter.
-extern "C" void NandTeardown() {
+void NandTeardown() {
     ::CScn* scn = (::CScn*)CfRes_getD80Flag();
     if (scn != 0) {
         scn->removeRenderCB(gpCfNandManager);

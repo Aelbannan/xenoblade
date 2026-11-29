@@ -91,6 +91,6 @@ int CVS_THREAD_BUF::blank1() {
 // us-802a7f5c (BufVxAllocSize): retail C-ABI buffer-size getter (0x8).
 // Plain function returning BUFFER_SIZE; mirrors EndVoice_AllocSize pattern
 // in the sibling BATTLE_END TU (plain C function, not the virtual).
-extern "C" int BufVxAllocSize() {
+int BufVxAllocSize() {
     return 0x104;
 }

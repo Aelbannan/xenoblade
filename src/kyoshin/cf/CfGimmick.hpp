@@ -161,7 +161,7 @@ struct CfPlayerIdView {
 
 // Cross-TU callees (resolved via the retail symbol map).
 class UnkClass_805764CC;
-extern "C" void removeManagedObject(UnkClass_805764CC* self, void* target);
+void removeManagedObject(UnkClass_805764CC* self, void* target);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Small-data globals accessed by CfGimmick-region helpers (@sda21 loads/stores).
@@ -198,13 +198,13 @@ extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value)
 
 // CfSoundMan_PlayLinkedParam(u32 mode, u32 value, u32 playerValue, float first, float second)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly
-extern "C" void CfGimmick_TriggerSound2CC8(u32 id, u32 value);
+void CfGimmick_TriggerSound2CC8(u32 id, u32 value);
 
 // Checker functions dispatched by gimmick->field_44 (jumptable_eu_80535830).
 typedef int (*CfGimmickChecker)(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
 extern "C" CfGimmickChecker jumptable_eu_80535830[];
-extern "C" CfGimmickList* getReslistB48();
-extern "C" CfGimmickList* getReslistB68();
+CfGimmickList* getReslistB48();
+CfGimmickList* getReslistB68();
 // Fixed rotation angle used by CfGimmick_QueryTrigger's mask-0x4 occlusion test.
 extern "C" f32 gGimmickFixedRotationAngle;
 
@@ -213,6 +213,6 @@ extern "C" void ObjPoint_SetName_13FC(void* obj, const char* name, int arg);
 extern "C" CfGimmickObject* spawnMaskedObject(void* mgr, int a, int b, int c);
 
 // Message-posting helpers (CUICfManager.cpp / CUIWindowManager.cpp).
-extern "C" u32 UIWin_GetInstance();
+u32 UIWin_GetInstance();
 // Shared message format buffer (retail .data, absolute-address access).
 extern "C" char gGimmickMessageBuffer[128];

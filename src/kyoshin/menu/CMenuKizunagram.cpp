@@ -46,8 +46,8 @@ extern "C" int kizChartOpen(UnkKizunaMenuSub98* self);
 // helpers (same scheme as CMenuMapSelectSC / CMakeCrystalWin). Return types
 // are int where retail compares r3 with cmpwi directly (no byte mask);
 // kizChartStatus returns int; callers mask its result where retail does.
-extern "C" int CFade_IsVisible(CFade* self);
-extern "C" void CFade_FadeOut(CFade* self);
+int CFade_IsVisible(CFade* self);
+void CFade_FadeOut(CFade* self);
 extern "C" int kizChartReady(UnkKizunaMenuSub98* self);
 extern "C" void kizStartChart(UnkKizunaMenuSub98* self);
 
@@ -71,7 +71,7 @@ extern "C" void CUICfManager_createQueuedMenus();
 
 // CTitleAHelp / CFade helpers used by Term / cbRenderBefore (retail strips
 // the mangling for these member helpers).
-extern "C" void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
+void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 
 // CLoad draw/reset helpers.
@@ -111,7 +111,7 @@ extern "C" void KizunagramReopenCharWindow(CMenuKizunagram* self);
 extern "C" void tickKizMain(UnkKizunaMenuSub98* self);
 extern "C" void KizunagramUpdateMainState(UnkKizunaMenuPcSub* self);
 extern "C" void CLoadUpdateLayout(CLoad* self);
-extern "C" void CFade_Update(CFade* self);
+void CFade_Update(CFade* self);
 
 // Sound helpers used by Move() (retail-unmangled).
 // Declared by kyoshin/CMainMenu.hpp.

@@ -424,7 +424,7 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
 
 // Presentation event gate: the embedded handler at actor +0x08 must accept
 // the id before the vf8C presentation virtual is dispatched.
-extern "C" void MoveImplGatePresent(CfObjectImplMoveObj* self, u32 id) {
+void MoveImplGatePresent(CfObjectImplMoveObj* self, u32 id) {
     if (isBattleStatusActive(self->field_0x18->field_08, id) == 0) {
         self->vf94(id);
     }
@@ -569,7 +569,7 @@ void MoveImplSweepMoveEffects(CfObjectImplMoveObj* self) {
     }
 }
 
-extern "C" void MoveImplNoopB(void) {}
+void MoveImplNoopB(void) {}
 
 // Move-effect update driver. Gates on the bound event object (+0x3F60), the
 // presentation probe, elapsed-time thresholds and global mode bits, then
@@ -621,7 +621,7 @@ extern "C" void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
 // Battle-entry hook: when the incoming id matches the bound actor's battle
 // id (+0x3F60), fire the vf64 entry virtual and hand the actor to the battle
 // manager's party-chain helper.
-extern "C" void MoveImplOnBattleEntry(CfObjectImplMoveObj* self, u32 battleId) {
+void MoveImplOnBattleEntry(CfObjectImplMoveObj* self, u32 battleId) {
     CfActorObj* actor = self->field_0x18;
     if (actor != 0 && battleId == actor->sub.field_C4) {
         self->vf64();
@@ -963,7 +963,7 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
     }
 }
 
-extern "C" void MoveImplDriveMoveSounds(){}
+void MoveImplDriveMoveSounds(){}
 
 // Camera-shake trigger: when the bound move event object exists, measure the
 // distance between the actor's target position and the scene pose position;
@@ -1020,7 +1020,7 @@ extern "C" void MoveImplTriggerCamShake(CfObjectImplMoveObj* self, CfMoveCd460Ta
     CamEvtForwardShakeFlag((int)(uintptr_t)&shake, 0);
 }
 
-extern "C" void CfObjectMove_setRegionAttached(void*, int);
+void CfObjectMove_setRegionAttached(void*, int);
 
 extern "C" void MoveImplMatchIdSetRegion(CfObjectImplMoveData* self, unsigned int a, unsigned int b) {
     CfObjectImplMoveSubObj* inner = (CfObjectImplMoveSubObj*)self->mSubObj;
@@ -1442,7 +1442,7 @@ void CfObjectImplMoveObj::SweepReposition() {
 // raise the presentation virtual or the MoveImplGateEventCmd event dispatch, then
 // releases the embedded handlers (0xf via slot 0x20, 0x100 via slot 0x30),
 // clears the move state bits and resets the driver bookkeeping fields.
-extern "C" void MoveImplResetStateDriver(CfObjectImplMoveObj* self) {
+void MoveImplResetStateDriver(CfObjectImplMoveObj* self) {
     CfMoveVf29CItem* item = self->field_0x18->vf29C(0);
     if (item->field_0x50 != nullptr) {
         CfMoveVf29CItem* item2 = self->field_0x18->vf29C(0);
@@ -1494,7 +1494,7 @@ extern "C" void MoveImplResolveActorRef(CfObjectImplMoveObj* self) {
 // 0xa/0xb), bail under the game manager presentation mask, then - unless the
 // embedded handler already resolves to param - rebind it via CCharVoiceMan_EnqueueRebindVoice,
 // refresh the handler slots, and forward the parameter to vf84.
-extern "C" void MoveImplRebindHandler(CfObjectImplMoveObj* self, void* param) {
+void MoveImplRebindHandler(CfObjectImplMoveObj* self, void* param) {
     // Retail reloads self->field_0x18 (actor) from memory before every use.
     CfActorObj* actor = self->field_0x18;
     u32 valA = actor->field_04->b30()->field_0;
@@ -1634,7 +1634,7 @@ extern "C" void MoveImplRunEffectVirtuals(CfObjectImplMoveObj* self) {
     self->vfE4()->e14();
 }
 
-extern "C" void MoveImplNoopC(void) {}
+void MoveImplNoopC(void) {}
 
 // Impact/land presentation driver: resolves an effect object through the
 // bound move event (slot 0x44 refreshes the cached handle at +0x20 when it is

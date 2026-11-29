@@ -44,9 +44,9 @@ extern "C" u8 isLandTelopActive();
 // Already-open get-item handlers (stubs below; the factories call them). The
 // noinline keeps the retail `bl` at the call sites (empty bodies would be
 // inlined away by MWCC); extern "C" keeps the call relocs unmangled.
-extern "C" __declspec(noinline) void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg);
-extern "C" __declspec(noinline) void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg);
-extern "C" __declspec(noinline) void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1);
+__declspec(noinline) void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg);
+__declspec(noinline) void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg);
+__declspec(noinline) void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1);
 
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
@@ -271,26 +271,26 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* 
     return lbl_eu_806641A8;
 }
 
-extern "C" unsigned long CMenuGetItem_IsActive(void) { return lbl_eu_806641A8 != 0; }
+unsigned long CMenuGetItem_IsActive(void) { return lbl_eu_806641A8 != 0; }
 
-extern "C" u8 CMenuGetItem_GetField90() {
+u8 CMenuGetItem_GetField90() {
     if (lbl_eu_806641A8 != NULL) {
         return lbl_eu_806641A8->mField_90;
     }
     return 0;
 }
 
-extern "C" void CMenuGetItem_SetField54() {
+void CMenuGetItem_SetField54() {
     if (lbl_eu_806641A8 != NULL) {
         lbl_eu_806641A8->mField54 = 1;
     }
 }
 
-extern "C" void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg) {}
+void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg) {}
 
-extern "C" void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg) {}
+void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg) {}
 
-extern "C" void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
+void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
     // Stage the non-empty entries into a local buffer, then write them back
     // and append the new entry. The buffer caps at 8 entries (the mItems
     // array is 8 * 0x42 bytes); when full the append is dropped entirely.

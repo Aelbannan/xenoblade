@@ -50,14 +50,14 @@ extern u8 lbl_eu_8052E444[];
 // CMainMenu.hpp) so TUs that include several of these headers stay legal.
 class IUIWindow;
 
-extern "C" int CMainMenu_IsOpen();  // matches CTaskGame.hpp
-extern "C" u32 GetItemMulti_IsActiveFlag();  // canonical u32 form (per CMenuGetItemMulti.cpp def / CVision.hpp)
-extern "C" u32 PTNotice_IsActive_3C10();  // definition: CMenuPTChangeNotice.cpp
-extern "C" u32 MenuTutorialIsCreated();  // definition: CMenuTutorial.cpp (u32)
+int CMainMenu_IsOpen();  // matches CTaskGame.hpp
+u32 GetItemMulti_IsActiveFlag();  // canonical u32 form (per CMenuGetItemMulti.cpp def / CVision.hpp)
+u32 PTNotice_IsActive_3C10();  // definition: CMenuPTChangeNotice.cpp
+u32 MenuTutorialIsCreated();  // definition: CMenuTutorial.cpp (u32)
 class CSysWinBuff;
 extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv(); // matches CMainMenu.hpp
 #include "kyoshin/cf/CtrlRemoteApi.hpp"      // resource getter (CMiniMap.cpp)
-extern "C" bool hasQuestWindow();                    // close-quest-menu gate (CQuestWindow.cpp)
+bool hasQuestWindow();                    // close-quest-menu gate (CQuestWindow.cpp)
 extern char lbl_8066DCF8[4];     // .sbss2 font-name blob (address used as pName)
 // C-library delete operators (flat retail symbols; shared runtime helpers).
 // Canonical void-return form - MUST match the ~100 other __dl__FPv decls
@@ -89,11 +89,11 @@ extern "C" int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
 extern "C" int isQuestLogMenuActive();
 extern "C" bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
-extern "C" IUIWindow* UIWin_CreatePTChange(u32 flag);
+IUIWindow* UIWin_CreatePTChange(u32 flag);
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2);
 extern "C" IUIWindow* UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u8);
 extern "C" IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
-extern "C" IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
+IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
 // Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).
 // __ct__16CfEnumListHolderFUlUl takes the holder itself (declared in the .cpp next to the
 // CUICfEnumListHolder type).

@@ -15,24 +15,24 @@
 // types are int (not u8) so callers compare with cmpwi directly (no byte
 // mask), matching retail.
 
-extern "C" int CFade_IsReady(CFade* self);
-extern "C" int CFade_IsVisible(CFade* self);
+int CFade_IsReady(CFade* self);
+int CFade_IsVisible(CFade* self);
 // (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
-extern "C" void CFade_FadeOut(CFade* self);
-extern "C" void CFade_StartLoad(CFade* self);
-extern "C" void CFade_Update(CFade* self);
+void CFade_FadeOut(CFade* self);
+void CFade_StartLoad(CFade* self);
+void CFade_Update(CFade* self);
 
 // func_8008413C is declared in CfGameManager.hpp with its retail (u16,u32) form.
 
 
 
 // World-map phase helpers (retail-unmangled callee names).
-extern "C" void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self);
-extern "C" void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* self);
-extern "C" void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self);
-extern "C" void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self);
-extern "C" void MapSelectSCShowMapText(CMenuMapSelectSC* self);
-extern "C" void MapSelectSCHandleInput(CMenuMapSelectSC* self);
+void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self);
+void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* self);
+void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self);
+void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self);
+void MapSelectSCShowMapText(CMenuMapSelectSC* self);
+void MapSelectSCHandleInput(CMenuMapSelectSC* self);
 
 // ---------------------------------------------------------------------------
 // Additional retail-unmangled callee names for the world-map (SC) screen.
@@ -44,7 +44,7 @@ extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
 // CFloorMap helpers (retail unmangles these member helpers).
 // (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
 // CTitleAHelp / CFade draw + reset helpers.
-extern "C" void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
+void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 // UI/sound + scene-active helpers.
 extern "C" void UIWin_ControlWindowLists(u32 a, u32 b);
@@ -236,7 +236,7 @@ extern "C" bool MapSelectSCIsCreated() { return CMenuMapSelectSC::sInstance != 0
 
 // World-map phase 0: wait for the title/help bar and fade to be ready, then
 // start the fade-in animation and advance to phase 1.
-extern "C" void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self) {
+void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self) {
     if (self->mTitleAHelp.isInitialized() && CFade_IsReady(&self->mFade)) {
         (&self->mFade)->In();
         self->mState = 1;
@@ -246,7 +246,7 @@ extern "C" void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self) {
 // World-map phase 2: once the fade has finished hiding, prepare the floor map
 // for the current map id, start its file loads, advance to phase 3 and play
 // the confirm sound.
-extern "C" void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self) {
+void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self) {
     if (CFade_IsVisible(&self->mFade) != 0) {
         Scn_SetPauseFlag(reinterpret_cast<CScn*>(self->mParentRef), 0);
         (&self->mFloorMap)->SetMapTable((u8)lbl_eu_80664184);
@@ -258,7 +258,7 @@ extern "C" void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self) {
 
 // World-map phase 2: once the scrollbar is visible, populate the title/help
 // bar text for the current map, start its animation and advance to phase 3.
-extern "C" void MapSelectSCShowMapText(CMenuMapSelectSC* self) {
+void MapSelectSCShowMapText(CMenuMapSelectSC* self) {
     if (self->mFloorMap.GetField42Gated() != 0) {
         self->mTitleAHelp.func_801C4654(0);
         char* name = BdatTouchStringCell("MNU_map", "name", 3);
@@ -279,7 +279,7 @@ extern "C" void MapSelectSCShowMapText(CMenuMapSelectSC* self) {
 // then dispatches the current pad state to the cursor/selection helpers. The
 // pad layout differs between Classic (bits 21-23/25-26) and Wiimote/Nunchuk
 // (bits 4-5/10/12) controllers.
-extern "C" void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
+void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
     if (self->mFloorMap.ClassifyByte41() != 0) {
         return;
     }
@@ -484,7 +484,7 @@ extern "C" void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
 
 // World-map phase 6: wait for the fade to finish hiding, then reset the
 // floor map and move to phase 7 (idle).
-extern "C" void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self) {
+void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self) {
     if (CFade_IsVisible(&self->mFade)) {
         self->mFloorMap.Teardown();
         self->mState = 7;
@@ -493,7 +493,7 @@ extern "C" void MapSelectSCResetFloorMapIdle(CMenuMapSelectSC* self) {
 
 // World-map phase 6 variant: after the fade completes, hand the selected
 // floor-map cursor index to the game manager and move to phase 7 (idle).
-extern "C" void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* self) {
+void MapSelectSCCommitCursorIdle(CMenuMapSelectSC* self) {
     if (CFade_IsVisible(&self->mFade)) {
         cf::CfGameManager::func_8008413C(self->mFloorMap.GetU16Field5A(), 0);
         self->mState = 7;

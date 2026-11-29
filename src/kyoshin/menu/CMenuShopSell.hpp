@@ -48,4 +48,4 @@ public:
 };
 
 extern "C" void MenuShopSellCopyData(void*, void*);
-extern "C" bool MenuShopSellIsCreated();
+bool MenuShopSellIsCreated();

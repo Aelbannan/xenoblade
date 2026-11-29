@@ -225,10 +225,10 @@ struct ResInfoContainer {
 extern u32 gmQueuedEventCount;
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" char* getEntryPtrGrid(char* self, int a, int b);
-extern "C" void clearWordFlag(u32* self, u32 mask);
-extern "C" void* CfRes_findGridEntry(void*, u32, u32*, u32*, int, int);
-extern "C" bool CfRes_updateGrids(ResInfoContainer*, bool);
+char* getEntryPtrGrid(char* self, int a, int b);
+void clearWordFlag(u32* self, u32 mask);
+void* CfRes_findGridEntry(void*, u32, u32*, u32*, int, int);
+bool CfRes_updateGrids(ResInfoContainer*, bool);
 
 extern "C" bool testResInfoFlag(u32 flags);
 

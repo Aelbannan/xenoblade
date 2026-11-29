@@ -194,24 +194,24 @@ struct CAIChDataView {
 };
 
 // Imports used by aiJudgeAction
-extern "C" long testActorStatus(void* p, void* out, u32 arg);
+long testActorStatus(void* p, void* out, u32 arg);
 extern "C" int canAIUseArts(void* party, u32 arg);
 extern "C" int lookupArtsParamById(void* artsSet, int idx);
-extern "C" int isPcEffectSlotActive(int idx);
+int isPcEffectSlotActive(int idx);
 extern "C" u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
+u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index = 0); // canonical ocBdat.hpp form; default keeps 2-arg call sites compiling
 extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
 void* getEffOwner(void* obj);   // C++ linkage -> getEffOwner____FPv
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" int IdTable_GetSum(void* self, int id, void* out);
-extern "C" int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
+int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp definition)
 // Canonical declarations for the two CBattleState.cpp helpers (CBattleManager and
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
-extern "C" cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c);
-extern "C" bool isBattleStatusKind1(int value);
+cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c);
+bool isBattleStatusKind1(int value);
 extern "C" int ArtsGateClear(void* param, void* actor, u32 flags);
 // (getArtsSlotRC / getArtsParamRC2 moved to their single owner decl on
 // kyoshin/cf/chain/CChainActorList.hpp - int/const void* forms matching the
@@ -266,11 +266,11 @@ extern "C" void* MapFx_ResolveOwner(void*);          // -> MapFx_ResolveOwner
 // by CBattleManager.hpp). With both typed pointers visible in one TU, MWCC
 // reports (10197) illegal function overloading, breaking every TU that
 // includes both headers. ABI is unchanged (opaque pointer).
-extern "C" void* aiQueryHandle(cf::CAIAction*, CAIActionQuery*);
-extern "C" void* aiTargetQuery(cf::CAIAction*, CAIActionQuery*);
+void* aiQueryHandle(cf::CAIAction*, CAIActionQuery*);
+void* aiTargetQuery(cf::CAIAction*, CAIActionQuery*);
 extern "C" int aiFetchAction(void* a, void* b);
-extern "C" void* aiDispatchAct(cf::CAIAction*, const void*);
-extern "C" int aiJudgeAction(cf::CAIAction*, const u8*, cf::CAIActionSlot*);
+void* aiDispatchAct(cf::CAIAction*, const void*);
+int aiJudgeAction(cf::CAIAction*, const u8*, cf::CAIActionSlot*);
 void aiRingConsume(cf::CAIAction*, u32);
 
 // CfObjEnumList helper family (retail names unmangled -> extern "C").
@@ -291,7 +291,7 @@ extern "C" void __ct__800FCB80(void*, void*, u32);
 extern "C" void __ct__800FCD10(void*, void*, u32);
 extern "C" void __ct__800FD250(void*);
 namespace cf { class CfObject; }
-extern "C" void* firstReslistB28();
+void* firstReslistB28();
 extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj);
 extern "C" void* findObjB28ById(s32);
 

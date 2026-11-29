@@ -84,8 +84,8 @@ public:
 } // namespace cf
 
 // Extern "C" exports -- linker names must match retail symbols.
-extern "C" void gimmickEneNoopVtable20();
-extern "C" void gimmickEneNoopDispatch5();
+void gimmickEneNoopVtable20();
+void gimmickEneNoopDispatch5();
 
 // sdata2 constants used by the marker-quad renderer (gimmickEneSetupGXState).
 // The quad corner coordinates (-1.0/1.0) are written as literals so MWCC
@@ -132,7 +132,7 @@ extern void ScnData_FwdB7DD4(void* snd, u8 id);
 
 // Gimmick-state setter (CfGimmick.cpp) and sound playback (CfSoundMan, the
 // retail symbol returns the started sound id).
-extern "C" extern void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);
+
 // Single shared flat-name form (unmangled retail symbol; see
 // CfObjectImplMove.hpp).
 
@@ -157,3 +157,4 @@ extern void gimmickEneSetupActor(cf::CfGimmickEne* self);
 extern void gimmickEneSetupGXState(cf::CfGimmickEne* self, int arg);
 
 } // extern "C"
+extern void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);

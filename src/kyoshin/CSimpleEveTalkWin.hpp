@@ -198,8 +198,8 @@ void __dt__17UnkClass_8045F564Fv(UnkClass_8045F564* self, int flags);
 void deleteRegion__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 // arg1 is the singleton pointer left in r3 by the caller's flag test (retail
 // does not set r3 for the call).
-void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner, u32 textId, u8* msgBuf);
-void eveTalkWinAdvancePage(CSimpleEveTalkWin* self);
+
+
 void* __ct__CTagProcessorSE(void* self);  // returns this (r3 survives)
 void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self,
                                                   UnkClass_8045F564* base);
@@ -210,9 +210,12 @@ void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
     u32, nw4r::lyt::Layout*);
 int TagProcPumpSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
 int TagProcStepSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
-int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
+
 void TagProcBuildOpenText(void* tagProc, nw4r::lyt::Pane* pane, int flag);
 }
+int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane);
+void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner, u32 textId, u8* msgBuf);
+void eveTalkWinAdvancePage(CSimpleEveTalkWin* self);
 
 // C++-linkage import: retail symbol is the mangled findObjectById__Fi.
 void* findObjectById(int id);

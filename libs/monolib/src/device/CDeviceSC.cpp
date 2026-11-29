@@ -49,7 +49,7 @@ bool CDeviceSC::isSoundModeMono(){
 
 
 
-extern "C" bool func_eu_8044A600(){
+bool func_eu_8044A600(){
     return SCGetLanguage() == 0;
 }
 

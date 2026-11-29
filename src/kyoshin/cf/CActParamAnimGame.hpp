@@ -204,7 +204,7 @@ extern "C" void setAnimCount(void* self, u32 param);
 // the +0x10 child-data region, and a global state query (func_8005D2C4).
 // getParamFloat0C / getParamFloat08 are CActParamData members (CActParamData.hpp).
 // (The float getters read the +0x18 entry, not the +0x10 child-data region.)
-extern "C" int ScnData_FwdBC9A0(void);
+int ScnData_FwdBC9A0(void);
 
 // C-linkage imports from libs/monolib/src/scn/code_804BC9EC.cpp (sound
 // system global state / query) and kyoshin/CUIBattleManager.cpp (link

@@ -762,11 +762,11 @@ void DevFile_SubstLangPath(char* pPath) {
 // section of monolib/device/CDeviceFile.hpp. They stay declared here too
 // because this catalog TU defines a local `struct CDeviceFile` that conflicts
 // with the class in that header, so this TU cannot include it.
-extern "C" void DevFile_SetLangOverride(s8 val) {
+void DevFile_SetLangOverride(s8 val) {
     sLanguageOverride = val;
 }
 
-extern "C" void func_eu_804521B0() {
+void func_eu_804521B0() {
     sLanguageOverride = -1;
 }
 
@@ -774,7 +774,7 @@ extern "C" void DevFile_SetByteA9(u8 val) {
     sStandbyLoginDoneFlag = val;
 }
 
-extern "C" u8 DevFile_GetByteA9() {
+u8 DevFile_GetByteA9() {
     return sStandbyLoginDoneFlag;
 }
 

@@ -35,7 +35,7 @@ struct CTaskGameEffPtmf {
 // Effect-singleton setup helpers (retail unmangled; operate on lbl_eu_8065FC18).
 // EffSys_GetConstBase queries the effect resource size; EffSys_Startup/804CBAA8 bind
 // the effect buffer and attach the scene to the singleton.
-extern "C" void* EffSys_GetConstBase(void);
+void* EffSys_GetConstBase(void);
 extern "C" void EffSys_Startup(void*, void*, void*);
 extern "C" void EffSys_InitScene(void*, void*, int);
 

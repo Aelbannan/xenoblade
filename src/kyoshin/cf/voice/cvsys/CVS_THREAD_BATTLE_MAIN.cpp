@@ -81,7 +81,7 @@ struct CVoiceVTV {
 extern "C" int BmVoice_FindEquip(CVoiceHandle* owner);
 // Retail exports this selector as an unmangled symbol, so it keeps C linkage
 // (callers' bl relocs target the plain name).
-extern "C" int BmVoice_FindRatio(CVoiceHandle* owner, int arg);
+int BmVoice_FindRatio(CVoiceHandle* owner, int arg);
 
 // Import without a declaring header (compile-only scaffolding).
 extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* handle);
@@ -791,7 +791,7 @@ static __inline VoiceIdListEntry* bmFindEntryBM(CVoiceHandle* owner) {
     return NULL;
 }
 
-extern "C" int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
+int BmVoice_FindRatio(CVoiceHandle* owner, int arg) {
     VoiceIdListEntry* p = bmFindEntryBM(owner);
     if (p == NULL)
         return -1;

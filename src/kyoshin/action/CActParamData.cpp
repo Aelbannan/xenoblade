@@ -49,168 +49,168 @@ CActParamData::~CActParamData() {}
 // Real owner is CActParamAnim (compiler-emitted __vt__13CActParamAnim). These
 // wrappers dispatch through its real virtuals.
 
-extern "C" void actAnimVt40(void* self, u32 a);
-extern "C" void actAnimVt38(void* self, u32 a);
-extern "C" void actAnimVt3C(void* self, u32 a);
-extern "C" void actAnimVt44(void* self, u32 a);
-extern "C" void actAnimVt48(void* self, u32 a);
-extern "C" void actAnimVt4C(void* self, u32 a);
-extern "C" void actAnimVt50(void* self, u32 a);
-extern "C" void actAnimVt58(void* self, u32 a);
-extern "C" void actAnimVt20(void* self, u32 a);
-extern "C" void actAnimVt24(void* self, u32 a);
-extern "C" void actAnimVt28(void* self, u32 a);
-extern "C" void actAnimVt2C(void* self, u32 a);
-extern "C" void actAnimVt5C(void* self, u32 a, s32 b);
-extern "C" void actAnimVt60(void* self, u32 a, s32 b);
-extern "C" void actAnimVt64(void* self);
-extern "C" void actAnimVt68(void* self, u32 a);
-extern "C" void actAnimVt6C(void* self, u32 a);
-extern "C" void actAnimVt70(void* self, u32 a);
-extern "C" void actAnimVt74(void* self, u32 a);
-extern "C" void actAnimVt78(void* self);
-extern "C" void actAnimVt9C(void* self, u32 a, s32 b);
-extern "C" void callAnimFrame(void* self);
-extern "C" void callAnimTrans(void* self);
-extern "C" void callAnimEffect(void* self);
-extern "C" void actAnimVtC8(void* self, u32 a);
-extern "C" void actAnimVtCC(void* self, u32 a);
-extern "C" void callAnimChain(void* self);
-extern "C" void callAnimLoop(void* self);
-extern "C" void callAnimMotion(void* self);
-extern "C" void callAnimBlend(void* self);
-extern "C" void callAnimBlendW(void* self, u32 a, u32 b);
-extern "C" void actAnimSlot01(void* self, u32 a);
-extern "C" void actAnimSlot02(void* self, u32 a);
-extern "C" void actAnimSlot32(void* self, u32 a);
-extern "C" void actAnimSlot33(void* self, u32 a);
-extern "C" void actAnimSlot34(void* self, u32 a);
-extern "C" void actAnimSlot35(void* self, u32 a);
-extern "C" void actAnimSlot36(void* self, u32 a);
-extern "C" void actAnimSlot37(void* self, u32 a);
-extern "C" void actAnimSlot38(void* self, u32 a);
-extern "C" void actAnimSlot39(void* self, u32 a);
-extern "C" void actAnimSlot40(void* self, u32 a);
-extern "C" void actAnimSlot41(void* self, u32 a);
-extern "C" void actAnimSlot42(void* self, u32 a);
-extern "C" void actAnimSlot43(void* self, u32 a);
-extern "C" void actAnimSlot44(void* self, u32 a);
-extern "C" void actAnimSlot45(void* self, u32 a);
-extern "C" void actAnimSlot46(void* self, u32 a);
-extern "C" void actAnimSlot47(void* self, u32 a);
-extern "C" void callAnimMode0(void* self, u32 a);
-extern "C" void callAnimMode1(void* self, u32 a);
-extern "C" void callAnimMode2(void* self, u32 a);
-extern "C" void callAnimScale0(void* self, u32 a);
-extern "C" void callAnimScale1(void* self, u32 a);
-extern "C" void callAnimScale2(void* self, u32 a);
-extern "C" void callAnimScale3(void* self, u32 a);
-extern "C" void callAnimRot0(void* self, u32 a);
-extern "C" void callAnimRot1(void* self, u32 a);
-extern "C" void callAnimUpdate0(void* self, u32 a);
-extern "C" void callAnimUpdate1(void* self, u32 a);
+void actAnimVt40(void* self, u32 a);
+void actAnimVt38(void* self, u32 a);
+void actAnimVt3C(void* self, u32 a);
+void actAnimVt44(void* self, u32 a);
+void actAnimVt48(void* self, u32 a);
+void actAnimVt4C(void* self, u32 a);
+void actAnimVt50(void* self, u32 a);
+void actAnimVt58(void* self, u32 a);
+void actAnimVt20(void* self, u32 a);
+void actAnimVt24(void* self, u32 a);
+void actAnimVt28(void* self, u32 a);
+void actAnimVt2C(void* self, u32 a);
+void actAnimVt5C(void* self, u32 a, s32 b);
+void actAnimVt60(void* self, u32 a, s32 b);
+void actAnimVt64(void* self);
+void actAnimVt68(void* self, u32 a);
+void actAnimVt6C(void* self, u32 a);
+void actAnimVt70(void* self, u32 a);
+void actAnimVt74(void* self, u32 a);
+void actAnimVt78(void* self);
+void actAnimVt9C(void* self, u32 a, s32 b);
+void callAnimFrame(void* self);
+void callAnimTrans(void* self);
+void callAnimEffect(void* self);
+void actAnimVtC8(void* self, u32 a);
+void actAnimVtCC(void* self, u32 a);
+void callAnimChain(void* self);
+void callAnimLoop(void* self);
+void callAnimMotion(void* self);
+void callAnimBlend(void* self);
+void callAnimBlendW(void* self, u32 a, u32 b);
+void actAnimSlot01(void* self, u32 a);
+void actAnimSlot02(void* self, u32 a);
+void actAnimSlot32(void* self, u32 a);
+void actAnimSlot33(void* self, u32 a);
+void actAnimSlot34(void* self, u32 a);
+void actAnimSlot35(void* self, u32 a);
+void actAnimSlot36(void* self, u32 a);
+void actAnimSlot37(void* self, u32 a);
+void actAnimSlot38(void* self, u32 a);
+void actAnimSlot39(void* self, u32 a);
+void actAnimSlot40(void* self, u32 a);
+void actAnimSlot41(void* self, u32 a);
+void actAnimSlot42(void* self, u32 a);
+void actAnimSlot43(void* self, u32 a);
+void actAnimSlot44(void* self, u32 a);
+void actAnimSlot45(void* self, u32 a);
+void actAnimSlot46(void* self, u32 a);
+void actAnimSlot47(void* self, u32 a);
+void callAnimMode0(void* self, u32 a);
+void callAnimMode1(void* self, u32 a);
+void callAnimMode2(void* self, u32 a);
+void callAnimScale0(void* self, u32 a);
+void callAnimScale1(void* self, u32 a);
+void callAnimScale2(void* self, u32 a);
+void callAnimScale3(void* self, u32 a);
+void callAnimRot0(void* self, u32 a);
+void callAnimRot1(void* self, u32 a);
+void callAnimUpdate0(void* self, u32 a);
+void callAnimUpdate1(void* self, u32 a);
 
 
-extern "C" void actAnimVt40(void* self, u32 a) { ((CActParamAnim*)self)->fireSpeedOkGt(a); }
-extern "C" void actAnimVt38(void* self, u32 a) { ((CActParamAnim*)self)->startUnfinishedAnim(a); }
-extern "C" void actAnimVt3C(void* self, u32 a) { ((CActParamAnim*)self)->startFinishedAnim(a); }
-extern "C" void actAnimVt44(void* self, u32 a) { ((CActParamAnim*)self)->fireAnimParam(a); }
-extern "C" void actAnimVt48(void* self, u32 a) { ((CActParamAnim*)self)->isActionReady(a); }
-extern "C" void actAnimVt4C(void* self, u32 a) { ((CActParamAnim*)self)->startOwnerFlag8Anim(a); }
-extern "C" void actAnimVt50(void* self, u32 a) { ((CActParamAnim*)self)->startOwnerFlag2Anim(a); }
-extern "C" void actAnimVt58(void* self, u32 a) { ((CActParamAnim*)self)->stepAnimState(a); }
-extern "C" void actAnimVt20(void* self, u32 a) { ((CActParamAnim*)self)->startFlag2000Anim(a); }
-extern "C" void actAnimVt24(void* self, u32 a) { ((CActParamAnim*)self)->startFlag0800Anim(a); }
-extern "C" void actAnimVt28(void* self, u32 a) { ((CActParamAnim*)self)->startFlag0400Anim(a); }
-extern "C" void actAnimVt2C(void* self, u32 a) { ((CActParamAnim*)self)->startFlag1000Anim(a); }
-extern "C" void actAnimVt5C(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireCountGate(a, b); }
-extern "C" void actAnimVt60(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireWord378Gt(a, b); }
-extern "C" void actAnimVt64(void* self) { ((CActParamAnim*)self)->func_8004F884(); }
-extern "C" void actAnimVt68(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendDflt(a); }
-extern "C" void actAnimVt6C(void* self, u32 a) { ((CActParamAnim*)self)->fireParamGate(a); }
-extern "C" void actAnimVt70(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendCust(a); }
-extern "C" void actAnimVt74(void* self, u32 a) { ((CActParamAnim*)self)->startIfActive(a); }
-extern "C" void actAnimVt78(void* self) { ((CActParamAnim*)self)->clearFlag80000(); }
-extern "C" void actAnimVt9C(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireTwinCount(a, b); }
-extern "C" void callAnimFrame(void* self) { (void)((CActParamAnim*)self)->isAnimFrameActive(); }
-extern "C" void callAnimTrans(void* self) { (void)((CActParamAnim*)self)->isAnimTransActive(); }
-extern "C" void callAnimEffect(void* self) { (void)((CActParamAnim*)self)->isAnimEffectActive(); }
-extern "C" void actAnimVtC8(void* self, u32 a) { ((CActParamAnim*)self)->fireFlag4D4Gt(a); }
-extern "C" void actAnimVtCC(void* self, u32 a) { ((CActParamAnim*)self)->fire4D4ZeroGt(a); }
-extern "C" void callAnimChain(void* self) { (void)((CActParamAnim*)self)->isAnimChainActive(); }
-extern "C" void callAnimLoop(void* self) { (void)((CActParamAnim*)self)->isAnimLoopActive(); }
-extern "C" void callAnimMotion(void* self) { (void)((CActParamAnim*)self)->isAnimMotionActive(); }
-extern "C" void callAnimBlend(void* self) { (void)((CActParamAnim*)self)->isAnimBlendActive(); }
+void actAnimVt40(void* self, u32 a) { ((CActParamAnim*)self)->fireSpeedOkGt(a); }
+void actAnimVt38(void* self, u32 a) { ((CActParamAnim*)self)->startUnfinishedAnim(a); }
+void actAnimVt3C(void* self, u32 a) { ((CActParamAnim*)self)->startFinishedAnim(a); }
+void actAnimVt44(void* self, u32 a) { ((CActParamAnim*)self)->fireAnimParam(a); }
+void actAnimVt48(void* self, u32 a) { ((CActParamAnim*)self)->isActionReady(a); }
+void actAnimVt4C(void* self, u32 a) { ((CActParamAnim*)self)->startOwnerFlag8Anim(a); }
+void actAnimVt50(void* self, u32 a) { ((CActParamAnim*)self)->startOwnerFlag2Anim(a); }
+void actAnimVt58(void* self, u32 a) { ((CActParamAnim*)self)->stepAnimState(a); }
+void actAnimVt20(void* self, u32 a) { ((CActParamAnim*)self)->startFlag2000Anim(a); }
+void actAnimVt24(void* self, u32 a) { ((CActParamAnim*)self)->startFlag0800Anim(a); }
+void actAnimVt28(void* self, u32 a) { ((CActParamAnim*)self)->startFlag0400Anim(a); }
+void actAnimVt2C(void* self, u32 a) { ((CActParamAnim*)self)->startFlag1000Anim(a); }
+void actAnimVt5C(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireCountGate(a, b); }
+void actAnimVt60(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireWord378Gt(a, b); }
+void actAnimVt64(void* self) { ((CActParamAnim*)self)->func_8004F884(); }
+void actAnimVt68(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendDflt(a); }
+void actAnimVt6C(void* self, u32 a) { ((CActParamAnim*)self)->fireParamGate(a); }
+void actAnimVt70(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendCust(a); }
+void actAnimVt74(void* self, u32 a) { ((CActParamAnim*)self)->startIfActive(a); }
+void actAnimVt78(void* self) { ((CActParamAnim*)self)->clearFlag80000(); }
+void actAnimVt9C(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireTwinCount(a, b); }
+void callAnimFrame(void* self) { (void)((CActParamAnim*)self)->isAnimFrameActive(); }
+void callAnimTrans(void* self) { (void)((CActParamAnim*)self)->isAnimTransActive(); }
+void callAnimEffect(void* self) { (void)((CActParamAnim*)self)->isAnimEffectActive(); }
+void actAnimVtC8(void* self, u32 a) { ((CActParamAnim*)self)->fireFlag4D4Gt(a); }
+void actAnimVtCC(void* self, u32 a) { ((CActParamAnim*)self)->fire4D4ZeroGt(a); }
+void callAnimChain(void* self) { (void)((CActParamAnim*)self)->isAnimChainActive(); }
+void callAnimLoop(void* self) { (void)((CActParamAnim*)self)->isAnimLoopActive(); }
+void callAnimMotion(void* self) { (void)((CActParamAnim*)self)->isAnimMotionActive(); }
+void callAnimBlend(void* self) { (void)((CActParamAnim*)self)->isAnimBlendActive(); }
 
-extern "C" void callAnimBlendW(void* self, u32 a, u32 b) { ((CActParamAnim*)self)->startRandAnim(a, (u32)(u16)b); }
-extern "C" void actAnimSlot01(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 1); }
-extern "C" void actAnimSlot02(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 2); }
-extern "C" void actAnimSlot32(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x20); }
-extern "C" void actAnimSlot33(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x21); }
-extern "C" void actAnimSlot34(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x22); }
-extern "C" void actAnimSlot35(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x23); }
-extern "C" void actAnimSlot36(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x24); }
-extern "C" void actAnimSlot37(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x25); }
-extern "C" void actAnimSlot38(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x26); }
-extern "C" void actAnimSlot39(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x27); }
-extern "C" void actAnimSlot40(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x28); }
-extern "C" void actAnimSlot41(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x29); }
-extern "C" void actAnimSlot42(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2a); }
-extern "C" void actAnimSlot43(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2b); }
-extern "C" void actAnimSlot44(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2c); }
-extern "C" void actAnimSlot45(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2d); }
-extern "C" void actAnimSlot46(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2e); }
-extern "C" void actAnimSlot47(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2f); }
-extern "C" void callAnimMode0(void* self, u32 a) { ((CActParamAnim*)self)->fireOwnerIdGt(a, 0); }
-extern "C" void callAnimMode1(void* self, u32 a) { ((CActParamAnim*)self)->fireOwnerIdGt(a, 1); }
-extern "C" void callAnimMode2(void* self, u32 a) { ((CActParamAnim*)self)->fireOwnerIdGt(a, 2); }
+void callAnimBlendW(void* self, u32 a, u32 b) { ((CActParamAnim*)self)->startRandAnim(a, (u32)(u16)b); }
+void actAnimSlot01(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 1); }
+void actAnimSlot02(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 2); }
+void actAnimSlot32(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x20); }
+void actAnimSlot33(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x21); }
+void actAnimSlot34(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x22); }
+void actAnimSlot35(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x23); }
+void actAnimSlot36(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x24); }
+void actAnimSlot37(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x25); }
+void actAnimSlot38(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x26); }
+void actAnimSlot39(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x27); }
+void actAnimSlot40(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x28); }
+void actAnimSlot41(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x29); }
+void actAnimSlot42(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2a); }
+void actAnimSlot43(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2b); }
+void actAnimSlot44(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2c); }
+void actAnimSlot45(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2d); }
+void actAnimSlot46(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2e); }
+void actAnimSlot47(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x2f); }
+void callAnimMode0(void* self, u32 a) { ((CActParamAnim*)self)->fireOwnerIdGt(a, 0); }
+void callAnimMode1(void* self, u32 a) { ((CActParamAnim*)self)->fireOwnerIdGt(a, 1); }
+void callAnimMode2(void* self, u32 a) { ((CActParamAnim*)self)->fireOwnerIdGt(a, 2); }
 // Boolean getters; retail still materializes a selector in r5 before the
 // virtual call (vt+0xB0 scale / 0xB4 rotate / 0xAC update).
-extern "C" void callAnimScale0(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 0); }
-extern "C" void callAnimScale1(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 1); }
-extern "C" void callAnimScale2(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 2); }
-extern "C" void callAnimScale3(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 3); }
-extern "C" void callAnimRot0(void* self, u32 a) { ((CActParamAnim*)self)->isAnimRotateActive(a, 0); }
-extern "C" void callAnimRot1(void* self, u32 a) { ((CActParamAnim*)self)->isAnimRotateActive(a, 1); }
-extern "C" void callAnimUpdate0(void* self, u32 a) { ((CActParamAnim*)self)->isAnimUpdateActive(a, 0); }
-extern "C" void callAnimUpdate1(void* self, u32 a) { ((CActParamAnim*)self)->isAnimUpdateActive(a, 1); }
+void callAnimScale0(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 0); }
+void callAnimScale1(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 1); }
+void callAnimScale2(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 2); }
+void callAnimScale3(void* self, u32 a) { ((CActParamAnim*)self)->isAnimScaleActive(a, 3); }
+void callAnimRot0(void* self, u32 a) { ((CActParamAnim*)self)->isAnimRotateActive(a, 0); }
+void callAnimRot1(void* self, u32 a) { ((CActParamAnim*)self)->isAnimRotateActive(a, 1); }
+void callAnimUpdate0(void* self, u32 a) { ((CActParamAnim*)self)->isAnimUpdateActive(a, 0); }
+void callAnimUpdate1(void* self, u32 a) { ((CActParamAnim*)self)->isAnimUpdateActive(a, 1); }
 
-extern "C" void actAnimVt90(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleBand(a); }
-extern "C" void actAnimVt94(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleHiGt(a); }
-extern "C" void actAnimVt30(void* self, u32 a) { ((CActParamAnim*)self)->fireSpeedGate(a); }
-extern "C" int actAnimSlot03(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 3); }
-extern "C" int actAnimSlot04(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 4); }
-extern "C" int actAnimSlot05(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 5); }
-extern "C" int actAnimSlot06(void* self, int a) { return ((CActParamAnim*)self)->fireTimerGate((u32)a, 6); }
-extern "C" int actAnimSlot07(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 7); }
-extern "C" int actAnimSlot08(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 8); }
-extern "C" int actAnimSlot09(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 9); }
-extern "C" int actAnimSlot10(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 10); }
-extern "C" int actAnimSlot11(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 11); }
-extern "C" int actAnimSlot12(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 12); }
-extern "C" int actAnimSlot13(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 13); }
-extern "C" int actAnimSlot14(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 14); }
-extern "C" int actAnimSlot15(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 15); }
-extern "C" int actAnimSlot16(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 16); }
-extern "C" int actAnimSlot17(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 17); }
-extern "C" int actAnimSlot19(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 19); }
-extern "C" int actAnimSlot20(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 20); }
-extern "C" int actAnimSlot21(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 21); }
-extern "C" int actAnimSlot22(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 22); }
-extern "C" int actAnimSlot23(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 23); }
-extern "C" int actAnimSlot24(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 24); }
-extern "C" int actAnimSlot25(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 25); }
-extern "C" int actAnimSlot26(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 26); }
-extern "C" int actAnimSlot27(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 27); }
-extern "C" int actAnimSlot28(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 28); }
-extern "C" int actAnimSlot29(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 29); }
-extern "C" int actAnimSlot30(void* self, int a) { return ((CActParamAnim*)self)->fireTimerGate((u32)a, 30); }
-extern "C" int actAnimSlot31(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 31); }
+void actAnimVt90(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleBand(a); }
+void actAnimVt94(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleHiGt(a); }
+void actAnimVt30(void* self, u32 a) { ((CActParamAnim*)self)->fireSpeedGate(a); }
+int actAnimSlot03(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 3); }
+int actAnimSlot04(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 4); }
+int actAnimSlot05(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 5); }
+int actAnimSlot06(void* self, int a) { return ((CActParamAnim*)self)->fireTimerGate((u32)a, 6); }
+int actAnimSlot07(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 7); }
+int actAnimSlot08(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 8); }
+int actAnimSlot09(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 9); }
+int actAnimSlot10(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 10); }
+int actAnimSlot11(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 11); }
+int actAnimSlot12(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 12); }
+int actAnimSlot13(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 13); }
+int actAnimSlot14(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 14); }
+int actAnimSlot15(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 15); }
+int actAnimSlot16(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 16); }
+int actAnimSlot17(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 17); }
+int actAnimSlot19(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 19); }
+int actAnimSlot20(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 20); }
+int actAnimSlot21(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 21); }
+int actAnimSlot22(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 22); }
+int actAnimSlot23(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 23); }
+int actAnimSlot24(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 24); }
+int actAnimSlot25(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 25); }
+int actAnimSlot26(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 26); }
+int actAnimSlot27(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 27); }
+int actAnimSlot28(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 28); }
+int actAnimSlot29(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 29); }
+int actAnimSlot30(void* self, int a) { return ((CActParamAnim*)self)->fireTimerGate((u32)a, 30); }
+int actAnimSlot31(void* self, u32 a) { return ((CActParamAnim*)self)->fireTimerGate(a, 31); }
 
-extern "C" void actAnimVt34(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendGate(a); }
-extern "C" void actAnimVt98(void* self, u32 a) { ((CActParamAnim*)self)->fireOpenGate1(a); }
-extern "C" void actAnimVt88(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleGate(a); }
-extern "C" void actAnimVt8C(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleLoGt(a); }
+void actAnimVt34(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendGate(a); }
+void actAnimVt98(void* self, u32 a) { ((CActParamAnim*)self)->fireOpenGate1(a); }
+void actAnimVt88(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleGate(a); }
+void actAnimVt8C(void* self, u32 a) { ((CActParamAnim*)self)->fireAngleLoGt(a); }
 
 
 // View over sub-object A/B for the ref-entry reads in getParamRefS16A/B:
@@ -259,7 +259,7 @@ void iterLinkedList(){}
 
 void IActParamEvent::actParamNop0(CModelDispParent*, int, int) {}
 
-extern "C" int getParamByteSel(CActParamData* self, u32 sel) {
+int getParamByteSel(CActParamData* self, u32 sel) {
     if (sel != 0) {
         return self->mByte344;
     }
@@ -301,7 +301,7 @@ void getFloatFieldA(){}
 void getFloatFieldB(){}
 void resetBlockFields(){}
 
-extern "C" void* getSubObjPlus14(void* param) {
+void* getSubObjPlus14(void* param) {
     void* val = static_cast<CActParamData*>(param)->mPtr2F4;
     return val ? &static_cast<CActParamDataSub*>(val)->mPtr14 : 0;
 }
@@ -350,37 +350,37 @@ void actParamThunk_1(){}
 void actParamThunk_2(){}
 
 // Former former pad pad removed - wrappers now forward to CActParamAnim.
-extern "C" void actAnimVt90(void* self, u32 a);
-extern "C" void actAnimVt94(void* self, u32 a);
-extern "C" void actAnimVt30(void* self, u32 a);
-extern "C" int actAnimSlot03(void* self, u32 a);
-extern "C" int actAnimSlot04(void* self, u32 a);
-extern "C" int actAnimSlot05(void* self, u32 a);
-extern "C" int actAnimSlot06(void* self, int a);
-extern "C" int actAnimSlot07(void* self, u32 a);
-extern "C" int actAnimSlot08(void* self, u32 a);
-extern "C" int actAnimSlot09(void* self, u32 a);
-extern "C" int actAnimSlot10(void* self, u32 a);
-extern "C" int actAnimSlot11(void* self, u32 a);
-extern "C" int actAnimSlot12(void* self, u32 a);
-extern "C" int actAnimSlot13(void* self, u32 a);
-extern "C" int actAnimSlot14(void* self, u32 a);
-extern "C" int actAnimSlot15(void* self, u32 a);
-extern "C" int actAnimSlot16(void* self, u32 a);
-extern "C" int actAnimSlot17(void* self, u32 a);
-extern "C" int actAnimSlot19(void* self, u32 a);
-extern "C" int actAnimSlot20(void* self, u32 a);
-extern "C" int actAnimSlot21(void* self, u32 a);
-extern "C" int actAnimSlot22(void* self, u32 a);
-extern "C" int actAnimSlot23(void* self, u32 a);
-extern "C" int actAnimSlot24(void* self, u32 a);
-extern "C" int actAnimSlot25(void* self, u32 a);
-extern "C" int actAnimSlot26(void* self, u32 a);
-extern "C" int actAnimSlot27(void* self, u32 a);
-extern "C" int actAnimSlot28(void* self, u32 a);
-extern "C" int actAnimSlot29(void* self, u32 a);
-extern "C" int actAnimSlot30(void* self, int a);
-extern "C" int actAnimSlot31(void* self, u32 a);
+void actAnimVt90(void* self, u32 a);
+void actAnimVt94(void* self, u32 a);
+void actAnimVt30(void* self, u32 a);
+int actAnimSlot03(void* self, u32 a);
+int actAnimSlot04(void* self, u32 a);
+int actAnimSlot05(void* self, u32 a);
+int actAnimSlot06(void* self, int a);
+int actAnimSlot07(void* self, u32 a);
+int actAnimSlot08(void* self, u32 a);
+int actAnimSlot09(void* self, u32 a);
+int actAnimSlot10(void* self, u32 a);
+int actAnimSlot11(void* self, u32 a);
+int actAnimSlot12(void* self, u32 a);
+int actAnimSlot13(void* self, u32 a);
+int actAnimSlot14(void* self, u32 a);
+int actAnimSlot15(void* self, u32 a);
+int actAnimSlot16(void* self, u32 a);
+int actAnimSlot17(void* self, u32 a);
+int actAnimSlot19(void* self, u32 a);
+int actAnimSlot20(void* self, u32 a);
+int actAnimSlot21(void* self, u32 a);
+int actAnimSlot22(void* self, u32 a);
+int actAnimSlot23(void* self, u32 a);
+int actAnimSlot24(void* self, u32 a);
+int actAnimSlot25(void* self, u32 a);
+int actAnimSlot26(void* self, u32 a);
+int actAnimSlot27(void* self, u32 a);
+int actAnimSlot28(void* self, u32 a);
+int actAnimSlot29(void* self, u32 a);
+int actAnimSlot30(void* self, int a);
+int actAnimSlot31(void* self, u32 a);
 
 // getLiveParamPtr: sub-object selector: prefers the A-side pointer when the A
 // gate byte and pointer are both live, otherwise falls back to the B side.
@@ -403,7 +403,7 @@ extern "C" void* getLiveParamPtr(CActParamData* self) {
 // flushParamPair: flush the pending tag/value pair of sub-object A (sel == 0)
 // or B (sel != 0), then notify the callback object at 0x24 via its vt+0x28
 // slot with the data object, the two vals words, and the getAnimTick tick.
-extern "C" void flushParamPair(void* data, u32 sel) {
+void flushParamPair(void* data, u32 sel) {
     CActParamData* self = static_cast<CActParamData*>(data);
     // Word view of the selected 0x80-byte reset block (A at 0x260, B at 0x2E0).
     u32* blk = sel != 0 ? (u32*)&self->mField2E0 : (u32*)&self->mA260;
@@ -605,7 +605,7 @@ extern "C" bool hasParamByteVal(CActParamByteList* list, u8 value) {
     } while (0)
 
 void updateParamFloats(CActParamData* self, float arg1, float arg2);
-extern "C" u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,
+u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag,
                   u32 gate) {
     if (data->mByte216 == 0) {
         data->mByte216 = initFlag;
@@ -791,7 +791,7 @@ int evalParamRecord(CActParamData* self, void* data, int sel, u32 gate) {
     }
     return 0;
 }
-extern "C" void walkParamRecords(CActParamData* self, ActParamD3CMember* member);
+void walkParamRecords(CActParamData* self, ActParamD3CMember* member);
 // Open-item packet (evalParamChain @ ~92%, size-exact 0x1c0, no reloc drift):
 // - Fixed this session: proper types (CActParamData* / ActParamT1Src* params,
 //   struct field access instead of raw u8* offsets) cut structural 112 -> 2.
@@ -812,7 +812,7 @@ extern "C" void walkParamRecords(CActParamData* self, ActParamD3CMember* member)
 // - Confirmed semantics: active==0 (NOT !=0) gates the bit10 sub-select;
 //   retail fail blocks are DUPLICATED per guard (two separate early-return
 //   guards, not one shared tail); sub uses li0/tests/li1 form, not ternary.
-extern "C" u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) {
+u32 evalParamChain(void* dataRaw, u32* out, u32 recRaw, u32 initFlag, u32 gate) {
     CActParamData* data = static_cast<CActParamData*>(dataRaw);
     ActParamT1Src* rec = reinterpret_cast<ActParamT1Src*>(recRaw);
     if (data->mByte216 == 0) {
@@ -1199,7 +1199,7 @@ check:
     }
     return 0;
 }
-extern "C" int checkParamBlks(void* self) {
+int checkParamBlks(void* self) {
     CActParamData* data = static_cast<CActParamData*>(self);
     // Walk the B reset block first, then the A block (retail order).
     int a = walkParamContext(data, reinterpret_cast<u8*>(&data->mField2E0));
@@ -1246,7 +1246,7 @@ extern "C" int checkParamBlks(void* self) {
 //      +0x2dc vs retail +0x338 for the same reason (layout shift).
 // - Next experiments: none known at this opt level; revisit with the
 //   family-level allocator insight or finer-grained diff tooling.
-extern "C" void walkParamRecords(CActParamData* self,
+void walkParamRecords(CActParamData* self,
                                         ActParamD3CMember* member) {
     // Magic high word for every u16->double conversion below; declared first
     // so its live range ranks ahead of the parameter spills.
@@ -1417,7 +1417,7 @@ check:
     goto advance;
 }
 // walkParamBlkB: r4 = this+0x2E0, tail-branch to walkParamRecords (retail addi r4,r3,0x2e0; b)
-extern "C" void walkParamBlkB(void* self) {
+void walkParamBlkB(void* self) {
     CActParamData* data = static_cast<CActParamData*>(self);
     // Tail-branch to walkParamRecords with the B reset block (retail addi).
     walkParamRecords(data,
@@ -1457,7 +1457,7 @@ extern "C" void walkParamBlkB(void* self) {
 //       ours CSEs the constant into a register across opaque calls.
 //   (c) ~100B size gap, retail larger; shared-tail shapes partially closed
 //       by goto noFire but branch-target offsets still shift downstream.
-extern "C" int evalParamTiming(CActParamData* self,
+int evalParamTiming(CActParamData* self,
                                        ActParamD3CMember* member,
                                        ActParamD3CTimeRec* rec, int gate) {
     if (self->mField24 == 0) {
@@ -1590,7 +1590,7 @@ noFire:
 }
 // us-80057a94: if (flags & 8) call evalParamTiming(a, b, c, 0); always return 0.
 // Goto-gate keeps the call block out-of-line with li r3, 0 on both paths.
-extern "C" int fireParamPhaseA(u32 flags, void* a, void* b, void* c) {
+int fireParamPhaseA(u32 flags, void* a, void* b, void* c) {
     if (flags & 8) goto call;
     return 0;
 call:
@@ -1896,7 +1896,7 @@ void CActParamData::resetParamSubB() {
 }
 
 // Reset both sub-objects' saved flag/float shadow slots to defaults.
-extern "C" void clearParamShadow(void* data) {
+void clearParamShadow(void* data) {
     CActParamData* self = (CActParamData*)data;
     float defaultValue = -1.0f;
     self->mField2CC = 0;
@@ -1904,9 +1904,9 @@ extern "C" void clearParamShadow(void* data) {
     self->mField34C = 0;
     self->mFloat350 = defaultValue;
 }
-extern "C" void actAnimSlot18(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x12); }
+void actAnimSlot18(void* self, u32 a) { ((CActParamAnim*)self)->fireTimerGate(a, 0x12); }
 // Save the SubObjA flag/float and SubObjB tag/float into their shadow slots.
-extern "C" void saveParamShadow(CActParamData* self) {
+void saveParamShadow(CActParamData* self) {
     self->mField2CC = self->mField274;
     self->mFloat2D0 = self->mFloat2B4;
     self->mField34C = (u32)self->mPtr2F4;
@@ -1914,7 +1914,7 @@ extern "C" void saveParamShadow(CActParamData* self) {
 }
 
 // True when SubObjB has a tag pointer, or its fallback word at +0x2F8 is set.
-extern "C" int hasParamSubObjB(CActParamData* self) {
+int hasParamSubObjB(CActParamData* self) {
     int result = 0;
     if (self->mPtr2F4 != 0 || self->mField2F8 != 0)
         result = 1;
@@ -2584,7 +2584,7 @@ void CActParamData::initParamStatics() {
 
 // When bit 2 of the flag is set, convert the source ref's s16 to a float via
 // the signed 2^52 double-magic and store it in the destination's +0x40 slot.
-extern "C" u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {
+u32 copyS16ToFlt(u32 flag, void* a2, void* dst, const void* src) {
     if ((flag & 4) != 0) goto convert;
     return 0;
 convert:
@@ -3219,7 +3219,7 @@ extern "C" u32 getAnimTick(ActParamData388* obj) {
     return *(const u32*)(p + 0x4B4);
 }
 
-extern "C" void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src) {
+void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src) {
     if (src->mPtr08 != 0) {
         dst->mField0C = reinterpret_cast<u32>(src->mPtr08);
     }

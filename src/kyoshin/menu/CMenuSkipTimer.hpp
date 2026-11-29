@@ -37,7 +37,7 @@ public:
 extern u32 gmPauseFlags;
 
 // Free functions defined in this TU (retail keeps their bare C names).
-extern "C" void SkipTimer_Phase0Init(CMenuSkipTimer* self);
-extern "C" void SkipTimer_Phase1Mark2(CMenuSkipTimer* self);
-extern "C" void SkipTimer_Phase2PollPad(CMenuSkipTimer* self);
-extern "C" void SkipTimer_Phase3Handle(CMenuSkipTimer* self);
+void SkipTimer_Phase0Init(CMenuSkipTimer* self);
+void SkipTimer_Phase1Mark2(CMenuSkipTimer* self);
+void SkipTimer_Phase2PollPad(CMenuSkipTimer* self);
+void SkipTimer_Phase3Handle(CMenuSkipTimer* self);

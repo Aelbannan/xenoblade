@@ -78,8 +78,8 @@ extern "C" {
 
     // ---- CfGameManager / map-effect helpers ----
     cf::CfMapEffectManager* getMapEffectManager__Q22cf13CfGameManagerFv();
-    u32 getReloadParam2();
-    u32 getReloadParam1();
+
+
 
     // ---- CTaskCulling statics ----
     void* func_801A2C04__Q22cf12CTaskCullingFv();
@@ -129,6 +129,8 @@ extern "C" void CfRes_tryUpdateSlot16C(void* r3);
     void CfObjectMap_updateFrame(cf::CfObjectMap* self);
     void CfObjectMap_updateEvents(cf::CfObjectMap* self);
 }
+u32 getReloadParam2();
+u32 getReloadParam1();
 
 // Real C++ declaration from monolib/scn/CScnTimeApi.hpp.
 void Scn_SetTimeScale(CScn* scene, float value);

@@ -129,7 +129,7 @@ extern "C" void MakeCrystal_SetupDispBuffers(CModelDispMakeCrystal*);
 // --- external C-linkage helpers and global data for this TU ---
 extern "C" {
 void* writeVec3f(void*, f32, f32, f32);
-float scaleByGlobal(float val);
+
 void initCrystalData(unsigned char* p);
 void crystalListDispatch(void* self);
 void CrySupTickAnim(void* self);
@@ -158,8 +158,8 @@ void MakeCrystal_AppendItemSteps(void*);
 void MakeCrystal_TeardownUI(void*);
 void CrySupSetTexByIndex(void*, u8);
 void CrySupStartState(void*);
-void CCharVoiceMan_FlushAll(void);
-void MenuSnd_StopAllSlots_89C88(void);
+
+
 void CTaskGame_stopVision(void);
 void CUICfManager_queuePauseItemMenu(u32, u32, u32);
 void deleteRegion__17UnkClass_8045F564Fv(void* self);
@@ -255,6 +255,9 @@ void __dt__14CMCCrystalListFv(void*, int);
 void __dt__16CMCCylinderGaugeFv(void*, int);
 void __dt__17UnkClass_8045F564Fv(void*, int);
 }
+void MenuSnd_StopAllSlots_89C88(void);
+void CCharVoiceMan_FlushAll(void);
+float scaleByGlobal(float val);
 
 extern u32 lbl_eu_8065FC18[];
 

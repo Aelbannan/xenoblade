@@ -501,7 +501,7 @@ extern "C" void moveBaseChase(cf::CtrlMoveEne* self, ml::CVec3* out,
                               const ml::CVec3* src);
 // Circular gimmick-object list accessor (CfGimmick.cpp) and battle-event
 // helper (CfObjectImpl.cpp); testActorStatus queries an actor word (CfAct.cpp).
-extern "C" cf::CFunc8009156CList* getReslistB48();
+cf::CFunc8009156CList* getReslistB48();
 // Icon-display helper (CActParamAnim.cpp).
 // bdat row-value reader (CfObjectEne.cpp): (obj, column, row) -> raw word.
 // Move-data approach helper (CtrlMoveBase.cpp) and coli segment probe used by
@@ -519,7 +519,7 @@ extern u8 sEneColiProbeBuffer[0x38];
 // lives in cfsys/CfObjectImplMove.hpp (visible via harness_catalog); its ABI
 // there differs from this unit's 6-arg FP form, so call sites cast through
 // BE398GroundProbe below instead of re-declaring (extern "C" overloading).
-extern "C" int ScnRes_GetEntryCount_E4AC(void);
+int ScnRes_GetEntryCount_E4AC(void);
 extern "C" void* ScnRes_GetEntryPtr_E50C(u32 index);
 extern "C" void* ScnRes_GetEntryHead2_E520(int index);
 extern "C" int ScnRes_EntryFlagThunk_E5A4(int a, int b);
@@ -533,8 +533,8 @@ extern "C" int CtrlMoveEne_ProbeApproachPoint(cf::CtrlMoveEne* self, ml::CVec3* 
 // CtrlMoveEne_InitBattleMove call sites: battle-object probe helpers (code_800B06A4.cpp),
 // parts-element lookup (CPartsChange.cpp), party-info state builder/dispatch
 // (CPartsChange.cpp) and the file/bdat column readers (retail C-ABI names).
-extern "C" void* lookupCA0BySelf(void* self);
-extern "C" void* lookupCA0ById(u32 id);
+void* lookupCA0BySelf(void* self);
+void* lookupCA0ById(u32 id);
 extern "C" void* CPartsChange_ResolveLinkedObj(void);
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindPartsElem(void* a, void* b);
@@ -663,5 +663,5 @@ extern const u8 lbl_eu_805279FC[];
 extern "C" void setSnapFlags(void* self, u32 a, u32 b, f32 value);
 extern "C" void* setAnimPosVec(void* out, const ml::CVec3* src);
 extern "C" void CtrlMoveEne_ResetMoveState(cf::CtrlMoveEne* self, cf::CFunc8008D444Obj* obj, int flag);
-extern "C" void CtrlMoveEne_CheckActorState(cf::CtrlMoveEne* self, void* obj, int arg2, u32 arg3);
+void CtrlMoveEne_CheckActorState(cf::CtrlMoveEne* self, void* obj, int arg2, u32 arg3);
 extern "C" void CtrlMoveEne_TrackMoveTarget(cf::CtrlMoveEne* self, ml::CVec3* out, f32 f1);

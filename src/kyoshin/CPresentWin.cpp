@@ -11,12 +11,12 @@
 #include <stdio.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 
-extern "C" {
+
 void stepPresentOpenAnim(CPresentWin* self);
 void stepPresentCloseAnim(CPresentWin* self);
 void stepPresentResultAnim(CPresentWin* self);
 void collectPresentData(CPresentWin* self);
-}
+
 
 
 extern const f32 CPresentAnimStepDelta;
@@ -140,7 +140,7 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
     }
 }
 
-extern "C" void updatePresentWin(CPresentWin* self) {
+void updatePresentWin(CPresentWin* self) {
     if (self->mField30 == 0) {
         return;
     }
@@ -351,7 +351,7 @@ extern "C" void setPresentAnimText(CPresentWin* self, u16 idx) {
 // Step the selected labelled pane counter backwards, wrapping through
 // mDataCount; when the two counters collide after a step, step again. Then
 // tail-call the repaint helper for the active path.
-extern "C" void stepPresentCounterBack(CPresentWin* self) {
+void stepPresentCounterBack(CPresentWin* self) {
     if (self->mField36 != 0) return;
     if (self->mField31 != 0) {
         self->mField33 = (u8)(self->mField33 - 1);
@@ -389,7 +389,7 @@ void stepPresentCounter(CPresentWin* self) {
 }
 
 // retail: tail-branch to stepPresentCounterBack (passes `this` through in r3)
-extern "C" void dispatchCounterStepBack(CPresentWin* self) { stepPresentCounterBack(self); }
+void dispatchCounterStepBack(CPresentWin* self) { stepPresentCounterBack(self); }
 
 // Toggle mField31 (which animation path is active). When toggling ON, skip the
 // frame if the secondary counter would collide; when OFF, repaint the label
@@ -428,14 +428,14 @@ extern "C" u8 getPresentRankA(CPresentWin* self) { return lookupPresentRank(self
 // retail: lbz r4,0x33(r3); b lookupPresentRank
 extern "C" u8 getPresentRankB(CPresentWin* self) { return lookupPresentRank(self, self->mField33); }
 
-extern "C" void stepPresentOpenAnim(CPresentWin* self) {
+void stepPresentOpenAnim(CPresentWin* self) {
     if (advanceAnimTransform(self->mpAnimTrans0, CPresentAnimStepDelta) != 0) {
         self->mField37 = 2;
         self->mField38 = 1;
     }
 }
 
-extern "C" void stepPresentCloseAnim(CPresentWin* self) {
+void stepPresentCloseAnim(CPresentWin* self) {
     if (AnimRewindFrame(self->mpAnimTrans0, CPresentAnimStepDelta)) {
         self->mField37 = 0;
         self->mField38 = 1;
@@ -447,7 +447,7 @@ extern "C" void stepPresentCloseAnim(CPresentWin* self) {
 
 // Frame-update handler: when animTrans1 finishes, switch to state 2, enable
 // both animations, show the window and reset the two labelled panes.
-extern "C" void stepPresentResultAnim(CPresentWin* self) {
+void stepPresentResultAnim(CPresentWin* self) {
     if (advanceAnimTransform(self->mpAnimTrans1, CPresentAnimStepDelta) != 0) {
         self->mField37 = 2;
         self->mField38 = 1;
@@ -463,7 +463,7 @@ extern "C" void stepPresentResultAnim(CPresentWin* self) {
 // Repaint helper for the mField32 (primary) item: look up the item name and
 // message id from the BDAT table, bind the name to pane20's text box and the
 // message texture to mPane28.
-extern "C" void repaintPresentItemA(CPresentWin* self) {
+void repaintPresentItemA(CPresentWin* self) {
     u8 idx = lookupPresentRank(self, self->mField32);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
     SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane20, name, 0);
@@ -475,7 +475,7 @@ extern "C" void repaintPresentItemA(CPresentWin* self) {
 }
 
 // Same repaint for the mField33 (secondary) item, targeting mPane24/mPane2C.
-extern "C" void repaintPresentItemB(CPresentWin* self) {
+void repaintPresentItemB(CPresentWin* self) {
     u8 idx = lookupPresentRank(self, self->mField33);
     char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", idx);
     SetLayoutSelfText((nw4r::lyt::Layout*)self->mPane24, name, 0);
@@ -488,7 +488,7 @@ extern "C" void repaintPresentItemB(CPresentWin* self) {
 
 // Retail uses the stmw/lmw block-save frame (-O4,s unit).
 // Retail calls this from openPresentWin rather than inlining it.
-extern "C" void collectPresentData(CPresentWin* self) {
+void collectPresentData(CPresentWin* self) {
     self->mDataCount = 0;
     u8 count = code80135FDC_getByte_64077();
     for (u8 i = 0; i < count; i++) {
@@ -501,7 +501,7 @@ extern "C" void collectPresentData(CPresentWin* self) {
     }
 }
 
-extern "C" u8 lookupPresentRank(CPresentWin* self, u32 index) {
+u8 lookupPresentRank(CPresentWin* self, u32 index) {
     u8 limit = self->mDataCount;
     if (index >= limit) return 0;
     return self->mDataArray[index];

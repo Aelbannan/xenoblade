@@ -164,15 +164,19 @@ void Scn_SetPauseFlag(CScn* scn, int flag);
 void BgTex_Release_3D9C(CBgTex* self);
 void UIWin_ControlWindowLists(u32, u32);
 
-int CMainMenu_IsOpen();
+
 int BgTex_IsLoaded_3E34(CBgTex* self);
 void BgTex_Tick_3D54(CBgTex* self);
 
+
+
+void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+
+}
+int CMainMenu_IsOpen();
 void CFade_Update(CFade* self);
 void CFade_FadeOut(CFade* self);
-void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
 void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
-}
 
 // View of cf::CfPadData (incomplete in CfGameManager.hpp): embedded CPad at
 // +0x00 and the turbo-press flag copy at +0x104.
@@ -188,13 +192,14 @@ extern "C" {
 // Callee helpers (retail-unmangled names).
 // Use the C++ member (CfGameManager.hpp); no local pre-mangled copy.
 void ArtsInfo_SetReadyFlag();
-int CFade_IsVisible(CFade* self);
+
 // (memberized: CFade_FadeIn -> CFade::In; declaration moved into class CFade)
 // (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
 
 
 // CTitleAHelp help-bar id setter (retail-unmangled).
 }
+int CFade_IsVisible(CFade* self);
 
 
 // Declared by kyoshin/CMainMenu.hpp.
@@ -518,7 +523,7 @@ CMenuMapSelect* CMenuMapSelect::create(CProcess* parent, CProcess* parentRef) {
 // ---------------------------------------------------------------------------
 // isMapSelectActive -- singleton guard
 // ---------------------------------------------------------------------------
-extern "C" u32 isMapSelectActive() {
+u32 isMapSelectActive() {
     return CMenuMapSelect::sInstance != nullptr;
 }
 

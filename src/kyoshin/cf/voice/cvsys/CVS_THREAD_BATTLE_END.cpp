@@ -430,8 +430,8 @@ int EndVoice_AllocSize() {
 // and are referenced, not defined, here.
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 
 extern u32 lbl_eu_80539A20[4];
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];

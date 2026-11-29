@@ -9,8 +9,9 @@ extern "C" {
 int isExistProperty(VMThread* pThread, int r4, OCData* pOC);
 int isExistSelector(VMThread* pThread, int r4, OCData* pOC);
 int getOCName(VMThread* pThread, int r4, OCData* pOC);
-void ocBuiltinRegist();
+
 
 #ifdef __cplusplus
 }
 #endif
+void ocBuiltinRegist();

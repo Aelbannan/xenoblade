@@ -95,11 +95,11 @@ void ocThreadRegist() {
     vmOCRegist(sOcThreadData);
 }
 
-extern "C" OcThreadListHdr* getOcMsgList() {
+OcThreadListHdr* getOcMsgList() {
     return &sOcMsgList;
 }
 
-extern "C" OcThreadListHdr* getOcLogList() {
+OcThreadListHdr* getOcLogList() {
     return &sOcLogList;
 }
 

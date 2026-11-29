@@ -50,7 +50,7 @@ void destroyHelpManager() {
 
 cf::CHelpManager::~CHelpManager() {}
 
-extern "C" void resetHelpManager(cf::CHelpManager* self) {
+void resetHelpManager(cf::CHelpManager* self) {
     self->mField10 = -1;
     self->mLearnArtsFlag = 0;
     self->mField17 = 0;
@@ -69,7 +69,7 @@ extern "C" void resetHelpManager(cf::CHelpManager* self) {
     bindHelpListItems(&self->mListA, NULL, 0);
 }
 
-extern "C" void updateHelpManager(cf::CHelpManager* self) {
+void updateHelpManager(cf::CHelpManager* self) {
     if (gmPauseFlags & 0x1000000) return;
     // Re-sync the list when the scenario sequence moved on.
     if (self->mField10 != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
@@ -175,12 +175,12 @@ void cf::CHelp_ToAttack::clearHelpToAttackFlags() {
     field_0xD = 0;
 }
 
-extern "C" void clearHelpListHolder(cf::CHelpListHolder* self) {
+void clearHelpListHolder(cf::CHelpListHolder* self) {
     *(unsigned long*)self = 0;
     ((unsigned char*)self)[4] = 0;
 }
 
-extern "C" void bindHelpListItems(cf::CHelpListHolder* self, void** items, u8 flag) {
+void bindHelpListItems(cf::CHelpListHolder* self, void** items, u8 flag) {
     self->mItems = items;
     self->mFlag = flag;
     if (items != NULL) {
@@ -193,7 +193,7 @@ extern "C" void bindHelpListItems(cf::CHelpListHolder* self, void** items, u8 fl
 }
 
 // Retail calls this through real `bl`s from updateHelpManager / the sinit.
-extern "C" void clearHelpList(cf::CHelpListHolder* self) {
+void clearHelpList(cf::CHelpListHolder* self) {
     if (self->mItems == NULL) return;
     if (CHelp_ForwardPartyNotice() != 0) return;
     int keep = 1;

@@ -33,27 +33,27 @@ static const u16 sClpPageCategoryTable[30] = {
 int sprintf(char*, const char*, ...);
 
 // Forward declarations for stubs defined at end of file
-extern "C" void clpPrevPageIx(CLPCatalog*);
-extern "C" u8 clpGetPageCat(CLPCatalog*);
-extern "C" u32 func_80254144(CLPCatalog*);
-extern "C" void clpRefreshPage(CCollepedia*);
-extern "C" void clpSetSelTxt(CCollepedia*);
-extern "C" void clpRefreshCur(CCollepedia*);
-extern "C" void clpNextCatPg(CCollepedia*);
-extern "C" void clpPrevCatPg(CCollepedia*);
+void clpPrevPageIx(CLPCatalog*);
+u8 clpGetPageCat(CLPCatalog*);
+u32 func_80254144(CLPCatalog*);
+void clpRefreshPage(CCollepedia*);
+void clpSetSelTxt(CCollepedia*);
+void clpRefreshCur(CCollepedia*);
+void clpNextCatPg(CCollepedia*);
+void clpPrevCatPg(CCollepedia*);
 // Forward declarations for functions defined before target callers
-extern "C" void clpPgOpenDone(CLPPageInfo*);
-extern "C" void clpPgCloseEnd(CLPPageInfo*);
-extern "C" void clpRebindAnim(CCLPCur*);
-extern "C" u16 func_80254204(CLPCatalog*, u32, u32);
-extern "C" u8 clpGetCellCnt(CLPCatalog*, u32, u32);
-extern "C" void clpUpdateProg(CLPCatalog*);
+void clpPgOpenDone(CLPPageInfo*);
+void clpPgCloseEnd(CLPPageInfo*);
+void clpRebindAnim(CCLPCur*);
+u16 func_80254204(CLPCatalog*, u32, u32);
+u8 clpGetCellCnt(CLPCatalog*, u32, u32);
+void clpUpdateProg(CLPCatalog*);
 extern "C" void clpEnterBrows(CCollepedia*);
 extern "C" void clpWaitOutro(CCollepedia*);
-extern "C" void clpEnterIdle(CCollepedia*);
-extern "C" void clpEnabDetCur(CCollepedia*);
+void clpEnterIdle(CCollepedia*);
+void clpEnabDetCur(CCollepedia*);
 extern "C" void clpEnterDetail(CCollepedia*);
-extern "C" void collepediaCreateItemMulti(CCollepedia*);
+void collepediaCreateItemMulti(CCollepedia*);
 extern "C" void clpOpenComplete(CCollepedia*);
 extern "C" void clpPlayTblSe(CCollepedia*);
 
@@ -103,7 +103,7 @@ void CCLPCur::initLayout() {
     clpRebindAnim(this);
 }
 
-extern "C" void clpCurAnimate(CCLPCur* this_) {
+void clpCurAnimate(CCLPCur* this_) {
     if (this_->mpLayout == nullptr) return;
     if (this_->mVisible == 0) {
         advanceAnimTransform(this_->mpAnimTrans0, lbl_eu_80668800);
@@ -113,7 +113,7 @@ extern "C" void clpCurAnimate(CCLPCur* this_) {
 
 // us-80257984
 // Check if animation at field_3C is done, then disable/enable animations and set state
-extern "C" void clpWaitIntro(CCollepedia* this_) {
+void clpWaitIntro(CCollepedia* this_) {
     if (advanceAnimTransform(this_->field_3C, lbl_eu_80668800) != 0) {
         this_->field_38->SetAnimationEnable(this_->field_44, false);
         this_->field_38->SetAnimationEnable(this_->field_3C, false);
@@ -123,13 +123,13 @@ extern "C" void clpWaitIntro(CCollepedia* this_) {
 }
 
 // Render layout if active and non-null
-extern "C" void clpCurDrawLyt(CCLPCur* this_, nw4r::lyt::DrawInfo* drawInfo) {
+void clpCurDrawLyt(CCLPCur* this_, nw4r::lyt::DrawInfo* drawInfo) {
     if (this_->mpLayout == nullptr) return;
     if (this_->mActive == 0) return;
     drawLayout(this_->mpLayout, drawInfo, 0, 1);
 }
 
-extern "C" void clpCurCleanup(CCLPCur* this_) {
+void clpCurCleanup(CCLPCur* this_) {
     this_->mActive = 0;
     this_->mpAnimTrans0 = nullptr;
     this_->mpAnimTrans1 = nullptr;
@@ -141,7 +141,7 @@ extern "C" void clpCurCleanup(CCLPCur* this_) {
 
 // us-80255630
 // Unbind animation, bind new animation, enable animation, set frame to 0, animate
-extern "C" void clpRebindAnim(CCLPCur* this_) {
+void clpRebindAnim(CCLPCur* this_) {
     this_->mpLayout->UnbindAnimation(this_->mpAnimTrans1);
     this_->mpLayout->BindAnimation(this_->mpAnimTrans0);
     this_->mpLayout->SetAnimationEnable(this_->mpAnimTrans0, true);
@@ -177,7 +177,7 @@ CLPPageInfo::~CLPPageInfo() {}
 //       trim_sdata2_size=0,
 //   ),
 // With that rule the function is byte-identical (mismatch: 0).
-extern "C" void clpSetupDetPg(CLPPageInfo* pg) {
+void clpSetupDetPg(CLPPageInfo* pg) {
     buildLayout(&pg->mpLayout, pg->mpAccessor, "mf70_cf60_syswin12.brlyt");
     bindLayoutAnimTransform(pg->mpLayout, &pg->mpAnimTrans, pg->mpAccessor, "mf70_cf60_syswin12_in.brlan");
 
@@ -240,7 +240,7 @@ extern "C" void clpSetupDetPg(CLPPageInfo* pg) {
 }
 
 // Delete the detail layout if present, then clear the pointer
-extern "C" void clpDelPageLyt(CLPPageInfo* this_) {
+void clpDelPageLyt(CLPPageInfo* this_) {
     if (this_->mpLayout != nullptr) {
         delete this_->mpLayout;
         this_->mpLayout = nullptr;
@@ -248,7 +248,7 @@ extern "C" void clpDelPageLyt(CLPPageInfo* this_) {
 }
 
 // If layout is loaded, handle state machine and animate
-extern "C" void clpUpdPgState(CLPPageInfo* this_) {
+void clpUpdPgState(CLPPageInfo* this_) {
     if (this_->mpLayout == nullptr) {
         return;
     }
@@ -263,7 +263,7 @@ extern "C" void clpUpdPgState(CLPPageInfo* this_) {
     this_->mpLayout->Animate(0);
 }
 
-extern "C" void clpOpenDetail(CLPPageInfo* this_) {
+void clpOpenDetail(CLPPageInfo* this_) {
     if (this_->mState != 0) return;
     this_->mState = 1;
     this_->field_0D = 0;
@@ -272,19 +272,19 @@ extern "C" void clpOpenDetail(CLPPageInfo* this_) {
 }
 
 // Return whether the row's cells have all been collected.
-extern "C" u32 clpGetRowDone(CLPCatalog* obj, u32 index) {
+u32 clpGetRowDone(CLPCatalog* obj, u32 index) {
     if (index >= 6) return 0;
     return obj->mPageTable.mPages[(s8)obj->mCurrentPage].mRows[index].mDone;
 }
 
 // Return the BDAT sub-category recorded for a row.
-extern "C" u8 clpGetRowSubc(CLPCatalog* obj, u32 index) {
+u8 clpGetRowSubc(CLPCatalog* obj, u32 index) {
     if (index >= 6) return 0;
     return obj->mPageTable.mPages[(s8)obj->mCurrentPage].mRows[index].mSubCategory;
 }
 
 // If the page is open (2), start closing (3) and play SE 0xE
-extern "C" void clpCloseDetPg(CLPPageInfo* this_) {
+void clpCloseDetPg(CLPPageInfo* this_) {
     if (this_->mState != 2) return;
     this_->mState = 3;
     this_->field_0D = 0;
@@ -292,7 +292,7 @@ extern "C" void clpCloseDetPg(CLPPageInfo* this_) {
 }
 
 // Set the two page-number text boxes on the detail layout
-extern "C" void clpSetPageNum(CLPPageInfo* this_, unsigned char arg) {
+void clpSetPageNum(CLPPageInfo* this_, unsigned char arg) {
     setLayoutTextBoxNumber(this_->mpLayout, "txt_sysmes03_00", (unsigned char)1);
     setLayoutTextBoxNumber(this_->mpLayout, "txt_sysmes04_00", arg);
 }
@@ -303,7 +303,7 @@ void clpSetSysMessage01Pane(CLPPageInfo* self) {
     setLayoutTextBoxNumber(self->mpLayout, "txt_sysmes01", 0);
 }
 
-extern "C" void clpSetPageTex(CLPPageInfo* this_, char* arg2, char* arg3) {
+void clpSetPageTex(CLPPageInfo* this_, char* arg2, char* arg3) {
     if (arg2 != NULL) {
         PaneSetTexPaletteByName(this_->mpLayout, "pic_btnbs01", (TPLPalette*)arg2);
     }
@@ -316,7 +316,7 @@ extern "C" void clpSetPageTex(CLPPageInfo* this_, char* arg2, char* arg3) {
 // Format a pane name, find two panes by name, and call ScalePaneWorldPos to copy text
 // Retail saves r28-r31 with stmw and uses a 0x40-byte stack frame
 // Retail reloads rootPane from *(layout+0x10) each time (no caching)
-extern "C" void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int arg3) {
+void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int arg3) {
     char buf[0x28];
     sprintf(buf, "txt_slct%02d", arg3 + 1);
     nw4r::lyt::Pane* pane1 = container->mpLayout->GetRootPane()->FindPaneByName(buf, true);
@@ -325,7 +325,7 @@ extern "C" void clpCalcCurPos(nw4r::math::VEC3* out, CLPPageInfo* container, int
 }
 
 // Check if the open animation is finished; if so, set state to 2
-extern "C" void clpPgOpenDone(CLPPageInfo* self) {
+void clpPgOpenDone(CLPPageInfo* self) {
     if (advanceAnimTransform(self->mpAnimTrans, lbl_eu_80668800) != 0) {
         self->mState = 2;
         self->field_0D = 1;
@@ -334,7 +334,7 @@ extern "C" void clpPgOpenDone(CLPPageInfo* self) {
 
 
 // Once the open animation has rewound, reset the state flags
-extern "C" void clpPgCloseEnd(CLPPageInfo* this_) {
+void clpPgCloseEnd(CLPPageInfo* this_) {
     if (AnimRewindFrame(this_->mpAnimTrans, lbl_eu_80668800) != 0) {
         this_->mState = 0;
         this_->field_0D = 1;
@@ -343,7 +343,7 @@ extern "C" void clpPgCloseEnd(CLPPageInfo* this_) {
 }
 
 // Init the catalog header (count=0, index=-1) and zero the page table.
-extern "C" CLPCatalog* clpInitEStore(CLPCatalog* this_) {
+CLPCatalog* clpInitEStore(CLPCatalog* this_) {
     this_->mCount = 0;
     this_->mCurrentPage = -1;
     memset(&this_->mPageTable, 0, sizeof(this_->mPageTable));
@@ -361,7 +361,7 @@ CLPCatalog::~CLPCatalog() {}
 //  4. select the default category page and append a sentinel page (0x1a),
 //  5. distribute every collected item into the pages' 6x5 grids, starting a
 //     new row whenever the item sub-category changes.
-extern "C" void clpBuildPages(CLPCatalog* self_) {
+void clpBuildPages(CLPCatalog* self_) {
     extern void clpFillEntry(CLPCatalog* self, int a, int b, int c, int itemId);
 
     u16 n = 0;
@@ -472,7 +472,7 @@ extern "C" void clpBuildPages(CLPCatalog* self_) {
     clpUpdateProg(self_);
 }
 
-extern "C" bool clpIsClaimabl(CLPCatalog* this_, u32 arg1, u32 arg2) {
+bool clpIsClaimabl(CLPCatalog* this_, u32 arg1, u32 arg2) {
     if (arg1 >= 6) return false;
     if (arg2 >= 5) return false;
     return this_->mPageTable.mPages[(s8)this_->mCurrentPage].mRows[arg1].mCells[arg2].mState == 2;
@@ -485,7 +485,7 @@ extern "C" bool clpIsClaimabl(CLPCatalog* this_, u32 arg1, u32 arg2) {
 // Grant path falls through first (if remaining<=0), consume call branched to.
 // The cached-cell spelling was not faithful; it also wrote mSortKey instead
 // of the cell's unlock-state byte, so the typed form is used here.
-extern "C" void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
+void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
     if (row >= 6) return;
     if (col >= 5) return;
 
@@ -514,21 +514,21 @@ extern "C" void clpSelectItem(CLPCatalog* self_, u32 row, u32 col) {
 }
 
 // Increment selected page, wrap to 0 at the catalog count.
-extern "C" void clpNextPageIx(CLPCatalog* obj) {
+void clpNextPageIx(CLPCatalog* obj) {
     obj->mCurrentPage++;
     if ((s8)obj->mCurrentPage >= (s32)obj->mCount) {
         obj->mCurrentPage = 0;
     }
 }
 
-extern "C" void clpPrevPageIx(CLPCatalog* obj) {
+void clpPrevPageIx(CLPCatalog* obj) {
     obj->mCurrentPage = obj->mCurrentPage - 1;
     if ((signed char)obj->mCurrentPage < 0) {
         obj->mCurrentPage = obj->mCount - 1;
     }
 }
 
-extern "C" char* clpGetPageNam(CLPCatalog* self) {
+char* clpGetPageNam(CLPCatalog* self) {
     u8 val = self->mPageTable.mPages[(s8)self->mCurrentPage].mCategory;
     if (val == 0x1a) {
         return BdatTouchStringCell("MNU_collect", "name", 0x14);
@@ -537,12 +537,12 @@ extern "C" char* clpGetPageNam(CLPCatalog* self) {
     }
 }
 
-extern "C" u8 clpGetPageCat(CLPCatalog* thisPtr) {
+u8 clpGetPageCat(CLPCatalog* thisPtr) {
     return thisPtr->mPageTable.mPages[(s8)thisPtr->mCurrentPage].mCategory;
 }
 
 // Return a formatted string for the row's sub-category if it is set.
-extern "C" char* clpGetRowName(CLPCatalog* self, u32 index) {
+char* clpGetRowName(CLPCatalog* self, u32 index) {
     if (index >= 6) return 0;
     u8 val = self->mPageTable.mPages[(s8)self->mCurrentPage].mRows[index].mSubCategory;
     if (val != 0) {
@@ -551,24 +551,24 @@ extern "C" char* clpGetRowName(CLPCatalog* self, u32 index) {
     return 0;
 }
 
-extern "C" u32 func_80254144(CLPCatalog* ptr) {
+u32 func_80254144(CLPCatalog* ptr) {
     return ptr->mPageTable.mPages[(s8)ptr->mCurrentPage].mRowCount;
 }
 
 // Return the cell's unlock-state byte.
-extern "C" u8 clpGetCelStat(CLPCatalog* self, u32 arg2, u32 arg3) {
+u8 clpGetCelStat(CLPCatalog* self, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     return self->mPageTable.mPages[(s8)self->mCurrentPage].mRows[arg2].mCells[arg3].mState;
 }
 
-extern "C" u16 func_80254204(CLPCatalog* p1, u32 arg2, u32 arg3) {
+u16 func_80254204(CLPCatalog* p1, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     return p1->mPageTable.mPages[(s8)p1->mCurrentPage].mRows[arg2].mCells[arg3].mSortKey;
 }
 
-extern "C" u16 clpGetCelIcon(CLPCatalog* this_, u32 arg2, u32 arg3) {
+u16 clpGetCelIcon(CLPCatalog* this_, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     u16 val = this_->mPageTable.mPages[(s8)this_->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
@@ -577,14 +577,14 @@ extern "C" u16 clpGetCelIcon(CLPCatalog* this_, u32 arg2, u32 arg3) {
 }
 
 // Load the collected-progress float of the current page.
-extern "C" float clpGetPagePrg(CLPCatalog* this_) {
+float clpGetPagePrg(CLPCatalog* this_) {
     return this_->mPageTable.mPages[(s8)this_->mCurrentPage].mProgress;
 }
 
 // us-8025650c
 // Look up an entry in the sub-array, check +0x10 u16 and +0x16 byte.
 // If byte != 1, resolve string via BdatGetPtrDirect.
-extern "C" char* clpGetEntryStr(CLPCatalog* self_, u32 arg1, u32 arg2) {
+char* clpGetEntryStr(CLPCatalog* self_, u32 arg1, u32 arg2) {
     if (arg1 >= 6) return nullptr;
     if (arg2 >= 5) return nullptr;
     CLPCell* cell = &self_->mPageTable.mPages[(s8)self_->mCurrentPage].mRows[arg1].mCells[arg2];
@@ -598,7 +598,7 @@ extern "C" char* clpGetEntryStr(CLPCatalog* self_, u32 arg1, u32 arg2) {
 // us-8025658c
 // Look up an entry in the sub-array, check if item is unlocked (via CtrlObjectParam_GetStateBitFlag), format its name
 // Returns nullptr if the entry is invalid or locked
-extern "C" char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
+char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
     if (gpClpItemMsgTable == NULL) return NULL;
     if (arg2 >= 6) return NULL;
     if (arg3 >= 5) return NULL;
@@ -618,7 +618,7 @@ extern "C" char* clpGetItemName(CLPCatalog* self_, u32 arg2, u32 arg3) {
 // Read u16 at offset 0xE within the indexed sub-array entry
 // If non-zero, resolve via CItem_sumFamilyByte6 and return as u8
 // The sub-array is indexed by: (s8)self[1] * 0x140 + arg2 * 0x34 + arg3 * 0xA + 0xE
-extern "C" u8 clpGetCellCnt(CLPCatalog* self, u32 arg2, u32 arg3) {
+u8 clpGetCellCnt(CLPCatalog* self, u32 arg2, u32 arg3) {
     if (arg2 >= 6) return 0;
     if (arg3 >= 5) return 0;
     u16 val = self->mPageTable.mPages[(s8)self->mCurrentPage].mRows[arg2].mCells[arg3].mItemId;
@@ -629,7 +629,7 @@ extern "C" u8 clpGetCellCnt(CLPCatalog* self, u32 arg2, u32 arg3) {
 }
 
 // Whether the current page has been fully collected.
-extern "C" bool clpIsPageDone(CLPCatalog* this_) {
+bool clpIsPageDone(CLPCatalog* this_) {
     CLPPage* page = &this_->mPageTable.mPages[(s8)this_->mCurrentPage];
     return *(bool*)&page->mDone;
 }
@@ -673,7 +673,7 @@ extern "C" void clpFillEntry(CLPCatalog* self_, int a, int b, int c, u16 itemId)
 // columns all have unlock-state 3 (collected); a page is complete when all
 // its rows are complete. The per-page progress float at +8 is either 1.0
 // (complete page) or collected-count / seen-count.
-extern "C" void clpUpdateProg(CLPCatalog* self_) {
+void clpUpdateProg(CLPCatalog* self_) {
     u8* self = (u8*)self_;
     u8* group;
     u8* row;
@@ -790,7 +790,7 @@ void clpStartLoads(CCollepedia* this_) {
 // Per-frame state machine dispatch on field_49, then update all sub-objects.
 // Routing mirrors retail jumptable_eu_80537378 (17 entries): slots 0/7/10/14
 // are empty and route to the shared tail.
-extern "C" void clpDoFrameUpd(CCollepedia* this_) {
+void clpDoFrameUpd(CCollepedia* this_) {
     if (this_->field_48 == 0) return;
     if (this_->field_49 == 0) return;
 
@@ -861,7 +861,7 @@ extern "C" void clpDoFrameUpd(CCollepedia* this_) {
 // us-80256da0
 // Render the CCollepedia display: draw layout, sub-cursors, and syswin if active
 // Retail reads field_48/field_49 and field_38 from r3 (original this) before any reg copy
-extern "C" void clpDrawWindow(CCollepedia* this_, nw4r::lyt::DrawInfo* drawInfo) {
+void clpDrawWindow(CCollepedia* this_, nw4r::lyt::DrawInfo* drawInfo) {
     if (this_->field_48 == 0) return;
     if (this_->field_49 == 0) return;
     
@@ -918,7 +918,7 @@ void clpFreeAllRes(CCollepedia* this_) {
     this_->mCur18.cleanup();
 }
 
-extern "C" u8 clpWinIsReady(CCollepedia* self) {
+u8 clpWinIsReady(CCollepedia* self) {
     if (self->mSysWin.isReady()) {
         return self->field_50;
     }
@@ -939,7 +939,7 @@ extern "C" unsigned char clpGetInputOk(u8* self) {
     return state->condition ? state->field51 : 0;
 }
 
-extern "C" void clpBeginOpenS(u8* p) {
+void clpBeginOpenS(u8* p) {
     CCollepediaState* state = (CCollepediaState*)p;
     if (state->initialized != 0) return;
     state->initialized = 1;
@@ -1073,7 +1073,7 @@ void clpCursorDown(CCollepedia* this_) {
 
 // us-802573a8
 // Decrement field_D9 with wrapping, update display, and schedule next event
-extern "C" void clpNextCatPg(CCollepedia* this_) {
+void clpNextCatPg(CCollepedia* this_) {
     if (this_->field_49 != 3) return;
     if (this_->mPageInfo.field_0E != 0) return;
     if (this_->mSysWin.isOpened()) return;
@@ -1094,7 +1094,7 @@ extern "C" void clpNextCatPg(CCollepedia* this_) {
 
 // us-8025744c
 // Decrement field_D9 with wrapping (calls clpPrevPageIx instead of clpNextPageIx)
-extern "C" void clpPrevCatPg(CCollepedia* this_) {
+void clpPrevCatPg(CCollepedia* this_) {
     if (this_->field_49 != 3) return;
     if (this_->mPageInfo.field_0E != 0) return;
     if (this_->mSysWin.isOpened()) return;
@@ -1152,7 +1152,7 @@ void clpOnCancel(CCollepedia* this_) {
 // us-802575e8
 // Per-frame advance for the collepedia selection flow.
 // Early-return states are tested as a signed compare chain (cmpwi/beq).
-extern "C" void clpOnConfirm(CCollepedia* this_) {
+void clpOnConfirm(CCollepedia* this_) {
     u32 state = this_->field_49;
     if (state == 9) return;
     if (state == 0xB) return;
@@ -1241,7 +1241,7 @@ int clpCanClaim(CCollepedia* self) {
     return clpIsClaimabl(&self->mCatalog, self->field_D9, self->field_D8);
 }
 
-extern "C" u8 clpIsOverlay(CCollepedia* self) {
+u8 clpIsOverlay(CCollepedia* self) {
     if (self->mSysWin.isOpened()) {
         return 1;
     }
@@ -1249,7 +1249,7 @@ extern "C" u8 clpIsOverlay(CCollepedia* self) {
 }
 
 // Returns 1 if any block condition is active, otherwise calls GetItemMulti_IsActiveFlag
-extern "C" u32 clpIsBusy(CCollepedia* this_) {
+u32 clpIsBusy(CCollepedia* this_) {
     if (this_->field_49 != 3) {
         return 1;
     }
@@ -1290,7 +1290,7 @@ void clpWaitOutro(CCollepedia* this_) {
 }
 
 // Check if animation at field_3C is done, then set state and init sub-object
-extern "C" void clpEnterIdle(CCollepedia* this_) {
+void clpEnterIdle(CCollepedia* this_) {
     if (AnimRewindFrame(this_->field_3C, lbl_eu_80668800) != 0) {
         this_->field_51 = 1;
         this_->field_49 = 0;
@@ -1298,7 +1298,7 @@ extern "C" void clpEnterIdle(CCollepedia* this_) {
     }
 }
 
-extern "C" void clpEnabDetCur(CCollepedia* this_) {
+void clpEnabDetCur(CCollepedia* this_) {
     if (this_->mPageInfo.field_0D == 0) return;
     this_->field_49 = 7;
     this_->field_51 = 1;
@@ -1333,7 +1333,7 @@ void clpEnterDetail(CCollepedia* this_) {
 
 // us-80257cf0
 // If CSysWin is active, set state, look up table entry, format string, call UIWin_CreateItemMulti
-extern "C" void collepediaCreateItemMulti(CCollepedia* this_) {
+void collepediaCreateItemMulti(CCollepedia* this_) {
     if (!this_->mSysWin.isActive()) return;
 
     this_->field_49 = 12;
@@ -1470,7 +1470,7 @@ static double clpConvS32ToF64(s32 x) {
 // Refresh the detail page: show/hide panes, move the cursor, description
 // text, collected-count label, per-entry rows and texture slots.
 // Retail frame is 0x70 with _savegpr_25: only r25-r31 stay live across calls.
-extern "C" void clpRefreshPage(CCollepedia* this_) {
+void clpRefreshPage(CCollepedia* this_) {
     char buf[0x18];
     u8 idx = (u8)(this_->mCatalog.mCurrentPage + 1); // retail reads the index byte unsigned
     setLayoutTextBoxNumber(this_->field_38, "txt_pg00", idx);
@@ -1533,7 +1533,7 @@ extern "C" void clpRefreshPage(CCollepedia* this_) {
     setPaneVisible(markPane, done);
 }
 // Set two pane names on the layout using the current sub-array entry
-extern "C" void clpSetSelTxt(CCollepedia* this_) {
+void clpSetSelTxt(CCollepedia* this_) {
     char* str1 = clpGetEntryStr(&this_->mCatalog, this_->field_D9, this_->field_D8);
     LayoutSetTextBoxFmtValue(this_->field_38, "txt_name", str1, 0);
     char* str2 = clpGetItemName(&this_->mCatalog, this_->field_D9, this_->field_D8);
@@ -1541,7 +1541,7 @@ extern "C" void clpSetSelTxt(CCollepedia* this_) {
 }
 // us-80258550 Refresh the collepedia display: detail view routes through the shared
 // formatter, list view formats the current entry name and moves the cursor.
-extern "C" void clpRefreshCur(CCollepedia* this_) {
+void clpRefreshCur(CCollepedia* this_) {
     // Scratch block: detail-path pane-name buffer at +0x00, cursor
     // position VEC3 at +0x0C, list-path page-name buffer at +0x18.
     u8 work[0x38];

@@ -151,12 +151,12 @@ extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 a
 }
 
 // (CMenuShopBuy::sInstance != 0)
-extern "C" bool ShopBuy_HasInstance() { return CMenuShopBuy::sInstance != 0; }
+bool ShopBuy_HasInstance() { return CMenuShopBuy::sInstance != 0; }
 
 // Phase 0 -> 1 (open): once the background, title bar and item box line are
 // all ready, run the open sequence (title bar + item box line) and play the
 // open sound, then advance the phase byte at 0x6F8.
-extern "C" void ShopBuy_OpenPhase(CMenuShopBuy* self) {
+void ShopBuy_OpenPhase(CMenuShopBuy* self) {
     if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0) {
         if (self->mTitleAHelp.isInitialized() != 0) {
             if (self->mItemBoxLine.GetSelectReady() != 0) {
@@ -171,7 +171,7 @@ extern "C" void ShopBuy_OpenPhase(CMenuShopBuy* self) {
 
 // Phase 1 -> 2 (advance): once the title bar is idle and the item box line
 // is ready, move to the next phase.
-extern "C" void ShopBuy_AdvancePhase(CMenuShopBuy* self) {
+void ShopBuy_AdvancePhase(CMenuShopBuy* self) {
     if (self->mTitleAHelp.func_801C4124() != 0) {
         if (self->mItemBoxLine.IsReadyFlag() != 0) {
             self->mState = 2;
@@ -182,7 +182,7 @@ extern "C" void ShopBuy_AdvancePhase(CMenuShopBuy* self) {
 // Phase 2 (interaction): poll the pad and drive the item-box line. The two
 // branches differ only in the flag layout (input-enabled vs pointer-input
 // controller); each handler ends by jumping to the shared focus-refresh.
-extern "C" void ShopBuy_HandleInput(CMenuShopBuy* self) {
+void ShopBuy_HandleInput(CMenuShopBuy* self) {
     if (MenuTutorialIsCreated() != 0) return;
 
     // Timer clamped to 10.0f, reset to 0.0f on confirm.
@@ -270,7 +270,7 @@ extern "C" void ShopBuy_HandleInput(CMenuShopBuy* self) {
 
 // Close: same idle+ready guard as ShopBuy_AdvancePhase, but marks the closing state
 // byte at 0x54 instead of advancing the phase byte.
-extern "C" void ShopBuy_MarkClosing(CMenuShopBuy* self) {
+void ShopBuy_MarkClosing(CMenuShopBuy* self) {
     if (self->mTitleAHelp.func_801C4124() != 0) {
         if (self->mItemBoxLine.IsReadyFlag() != 0) {
             self->mField54 = 1;

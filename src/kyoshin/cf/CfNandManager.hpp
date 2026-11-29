@@ -16,12 +16,12 @@ struct CEventFile;
 
 // Retail exports the save-image presence test as a plain C function; this is
 // its single owner declaration (defined in CfNandManager.cpp).
-extern "C" u32 NandImageLive();
+u32 NandImageLive();
 
 // name-guess: pending NAND request result/callback pump. No retail name
 // survived; the old numeric symbol was an address-derived placeholder, not a
 // destructor (its 0x480-byte body is a direct call from NandFileEvent).
-extern "C" void NandDispatchPendingEvent(void* self);
+void NandDispatchPendingEvent(void* self);
 
 // C-linkage runtime imports
 extern "C" long __ptmf_test(void* ptmf);
@@ -500,7 +500,7 @@ struct CfNandWorkBuf {
 // --- imports for the save-image builder (NandImageMake) ---
 extern "C" void cfCam_pullFollowD(u8* dst, u8* src);    // camera settings fill
 extern "C" void initReloadInfoStruct(struct CfNandWthrBlock* w);
-extern "C" void mineSnapshotActivePoints(u8* dst);             // MINE region builder
+void mineSnapshotActivePoints(u8* dst);             // MINE region builder
 f32 getMasterVolume();                                // mangled __Fv in retail
 
 // Retail symbol is CfGameManager's static member but returns its result in r3.

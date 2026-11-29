@@ -204,7 +204,7 @@ CMenuTutorial* CMenuTutorial::create(CProcess* self, CProcess* parent, u32 arg2)
     return sInstance;
 }
 
-extern "C" unsigned long MenuTutorialIsCreated(void) { return CMenuTutorial::sInstance != nullptr; }
+unsigned long MenuTutorialIsCreated(void) { return CMenuTutorial::sInstance != nullptr; }
 
 // ---- Phase handlers (retail-unmangled, this-unit) ----
 

@@ -2,8 +2,8 @@
 #include "monolib/math/CMat34.hpp"
 
 // Empty vtable override and empty dispatch entry (retail bodies are `blr`).
-extern "C" void gimmickEneNoopVtable20() {}
-extern "C" void gimmickEneNoopDispatch5() {}
+void gimmickEneNoopVtable20() {}
+void gimmickEneNoopDispatch5() {}
 
 // Color/alpha view of CfGimmickEne for the marker-quad renderer. Kept
 // local so this data-only TU does not pull CfGimmickEne.hpp's label
@@ -70,8 +70,9 @@ void gimmickEneArtsSetup();
 void gimmickEneDispatchRow2Handler();
 void gimmickEneUpdateLOD();
 void gimmickEneDispatchRow4Handler();
-void gimmickEneNoopDispatch5();
+
 }
+void gimmickEneNoopDispatch5();
 struct EneDataRow {
     const void* a;
     unsigned int b;

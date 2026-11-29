@@ -17,8 +17,8 @@ extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmick
 extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 // State-machine side effects shared with CfGimmickObject.
-extern "C" void CfGimmick_SetGlobalFlag200000();
-extern "C" void CfGimmick_SetGlobalFlag8();
+void CfGimmick_SetGlobalFlag200000();
+void CfGimmick_SetGlobalFlag8();
 
 // Poke the object registered at result+0x84 (save-point activation).
 extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);

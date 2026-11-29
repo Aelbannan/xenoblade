@@ -34,7 +34,7 @@ extern "C" {
     extern void* __RTTI__Q22cf8CfObject;
     extern void* __RTTI__Q22cf13CfObjectModel;
     extern "C" void* __RTTI__Q22cf13CfObjectActor;
-    void CfObjectMove_setRegionAttached(void* obj, int flag);
+
     void CfObjectMove_setMoveModeField(void* obj, int target);
     void* func_800BBC0C();
     void CfObjectMove_setFlag6C9Bit0(void* obj, int flag);
@@ -52,10 +52,11 @@ extern "C" {
     void* createBattleActor__Q22cf13CfGameManagerFv(int index, int mode);
     void* createNpcActor__Q22cf13CfGameManagerFv(int index);
 }
+void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // Checks whether the current OC context object can start a battle/talk
 // interaction. Returns 1 to block, 0 to allow.
-extern "C" int isTalkBlocked(void* obj) {
+int isTalkBlocked(void* obj) {
     // Declaration order controls MWCC's r28/r29 naming (cur -> r28).
     // All locals are declared up front: MWCC forbids jumping past a
     // declaration/initializer (10211), so the late decls live here bare
@@ -117,7 +118,7 @@ done:
 
 // us-8003c2f8: spawns/looks up an object by bdat name and returns it as an
 // OC-reference retval. Third parameter is stored raw into the retval.
-extern "C" int getUnitObject(VMThread* pThread, int handle, u16 unk) {
+int getUnitObject(VMThread* pThread, int handle, u16 unk) {
     const char* str = vmArgStringGet(2, vmArgPtrGet(pThread, 1));
     int argIdx;
     int idx;
@@ -186,7 +187,7 @@ extern "C" int getUnitObject(VMThread* pThread, int handle, u16 unk) {
     return 1;
 }
 
-extern "C" int getPosX(VMThread* pThread, int handle) {
+int getPosX(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -198,7 +199,7 @@ extern "C" int getPosX(VMThread* pThread, int handle) {
 
 ml::CVec3* cf::CfObject::CfObject_getPosVector() { return (ml::CVec3*)&mPos3C; }
 
-extern "C" int getPosY(VMThread* pThread, int handle) {
+int getPosY(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -208,7 +209,7 @@ extern "C" int getPosY(VMThread* pThread, int handle) {
     return 1;
 }
 
-extern "C" int getPosZ(VMThread* pThread, int handle) {
+int getPosZ(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -218,7 +219,7 @@ extern "C" int getPosZ(VMThread* pThread, int handle) {
     return 1;
 }
 
-extern "C" int getObjAngle(VMThread* pThread, int handle) {
+int getObjAngle(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -228,7 +229,7 @@ extern "C" int getObjAngle(VMThread* pThread, int handle) {
     return 1;
 }
 
-extern "C" int getObjParam(VMThread* pThread, int handle) {
+int getObjParam(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -243,7 +244,7 @@ extern "C" int getObjParam(VMThread* pThread, int handle) {
 // CfCollSphereImpl). Virtual decl is CObjectParam_getParamPtr.
 void* cf::CObjectParam::CObjectParam_getParamPtr() { return &mPtr10; }
 
-extern "C" int getObjId(VMThread* pThread, int handle) {
+int getObjId(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -253,7 +254,7 @@ extern "C" int getObjId(VMThread* pThread, int handle) {
     return 1;
 }
 
-extern "C" int getTalkObj(VMThread* pThread, int handle) {
+int getTalkObj(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -291,7 +292,7 @@ float cf::CActorParam::CActorParam_getHp() { return unk17E4.field_04; }
 // us-8003c9fc: read the OC property as a signed value scaled by
 // 1/4096.0f, overwrite the object position vector's X with it and
 // pass the vector to vtable slot 0xA8.
-extern "C" int setPosX(VMThread* pThread, int handle) {
+int setPosX(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
@@ -321,7 +322,7 @@ void cf::CfObject::CfObject_syncMoveTarget(const ml::CVec3* vec) {
 
 // us-8003cadc: same shape as setPosX but writes the computed angle to
 // the vector's Y component.
-extern "C" int setPosY(VMThread* pThread, int handle) {
+int setPosY(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
@@ -338,7 +339,7 @@ extern "C" int setPosY(VMThread* pThread, int handle) {
 
 // us-8003cba0: same shape as setPosX/setPosY but writes the
 // computed angle to the vector's Z component.
-extern "C" int setPosZ(VMThread* pThread, int handle) {
+int setPosZ(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg* prop = (VMArg*)vmOCPropertyGet(pThread);
@@ -354,7 +355,7 @@ extern "C" int setPosZ(VMThread* pThread, int handle) {
     return 0;
 }
 
-extern "C" int setObjYaw(VMThread* pThread, int handle) {
+int setObjYaw(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     // OC property value (u32) -> float via MWCC's direct 2^52 conversion
@@ -386,7 +387,7 @@ void cf::CObjectParam::CObjectParam_setObjectName(const char* str) {
 
 bool isValid() { return false; }
 
-extern "C" int applyPos(VMThread* pThread, int handle) {
+int applyPos(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     ml::CVec3* p = obj->CfObject_getPosVector();
@@ -486,7 +487,7 @@ int cf::CObjectState::checkStateFlags(int mask) {
     return ((((cf::CObjectState*)this)->unk4 & (u32)mask) != 0) ? 1 : 0;
 }
 
-extern "C" int hideUnit(VMThread* pThread, int handle) {
+int hideUnit(VMThread* pThread, int handle) {
     int arg;
     if (vmArgOmitChk(pThread, 1)) {
         arg = 0;
@@ -504,7 +505,7 @@ extern "C" int hideUnit(VMThread* pThread, int handle) {
     return 0;
 }
 
-extern "C" int setActorStatusSelect(VMThread* pThread, int handle) {
+int setActorStatusSelect(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int b = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -547,7 +548,7 @@ int execNpcAction(VMThread* pThread, int handle) {
 
 void cf::CfObject::CfObject_forwardNpcAction(int value) { (void)value; }
 
-extern "C" int getNpcAction(VMThread* pThread, int handle) {
+int getNpcAction(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -570,7 +571,7 @@ int cf::CfObjectMove::CfObject_getNpcActionState() { return this->field_6CE; }
 int cf::CfObjectMove::CfObject_getNpcTargetAction() { return this->field_6CF; }
 
 extern int isTalkBlocked(void* obj);
-extern "C" int canTalk(VMThread* pThread, int handle) {
+int canTalk(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     int r = isTalkBlocked(obj);
@@ -602,7 +603,7 @@ int setMoveWait(VMThread* pThread, int handle) {
     return 0;
 }
 
-extern "C" int setTargetRot(VMThread* pThread, int handle) {
+int setTargetRot(VMThread* pThread, int handle) {
     VMArg* a1 = vmArgPtrGet(pThread, 1);
     int rotX = vmArgFixedGet(2, a1);
     VMArg* a2 = vmArgPtrGet(pThread, 2);
@@ -623,7 +624,7 @@ extern "C" int setTargetRot(VMThread* pThread, int handle) {
 
 // us-8003d5dc: reads a VM array of fixed-point positions and hands them to
 // vtable slot 0x1E0 (path/move-list setter).
-extern "C" int setNpcPath(VMThread* pThread, int handle) {
+int setNpcPath(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's callee-saved register assignment;
     // ordered here to match retail's allocation.
     int angle;
@@ -691,7 +692,7 @@ int waitMove(VMThread* pThread, int handle) {
 // position vector and frames*secPerFrame the time step; the vector, step
 // and booleanized flag ride hidden args into vtable slot 0x1E4
 // (CfObjectMove_updateNpcTarget, whose Fv impl ignores them).
-extern "C" int moveTo(VMThread* pThread, int handle) {
+int moveTo(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's callee-saved register assignment
     // (same scheme as setNpcPath: angle first, no reused VMArg* local).
     int angle;
@@ -734,7 +735,7 @@ extern "C" int moveTo(VMThread* pThread, int handle) {
     return 0;
 }
 
-extern "C" int func_8003D570(VMThread* pThread, int handle) {
+int func_8003D570(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int arg = vmArgIntGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -744,7 +745,7 @@ extern "C" int func_8003D570(VMThread* pThread, int handle) {
 }
 
 // us-8003db58: three (ptr,int) arg pairs dispatched to vtable slot 0x1FC.
-extern "C" int restartNpc(VMThread* pThread, int handle) {
+int restartNpc(VMThread* pThread, int handle) {
     VMArg* a1 = vmArgPtrGet(pThread, 1);
     int a = vmArgIntGet(2, a1);
     VMArg* a2 = vmArgPtrGet(pThread, 2);
@@ -757,7 +758,7 @@ extern "C" int restartNpc(VMThread* pThread, int handle) {
     return 0;
 }
 
-extern "C" int isTalk(VMThread* pThread, int handle) {
+int isTalk(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     u32 flags = obj->unk64;
@@ -878,7 +879,7 @@ int cf::CObjectState::checkStateFlags8(int mask) {
 
 // us-8003df40: hasTalkFlag
 // Checks if a CfObject supports a talk/hybridheal flag, returns 1 or 2
-extern "C" int hasTalkFlag(VMThread* pThread, int handle) {
+int hasTalkFlag(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     VMArg retVal;
@@ -940,7 +941,7 @@ extern "C" int winTalk(VMThread* pThread, int handle) {
 
 // us-8003e1f8: setState10
 // Sets or clears a CfObject flag based on bool arg
-extern "C" int setState10(VMThread* pThread, int handle) {
+int setState10(VMThread* pThread, int handle) {
     int boolVal;
     if (vmArgOmitChk(pThread, 1)) {
         boolVal = 1;
@@ -962,7 +963,7 @@ extern "C" int setState10(VMThread* pThread, int handle) {
 
 // us-8003e2c0: talkMsg
 // Gets a string arg and calls UIWin_CreateTalkWin on the object's sub-field
-extern "C" int talkMsg(VMThread* pThread, int handle) {
+int talkMsg(VMThread* pThread, int handle) {
     VMArg* arg1 = vmArgPtrGet(pThread, 1);
     const char* str = vmArgStringGet(2, arg1);
     void* ctx = ArtsSelect_GetContainer();
@@ -973,7 +974,7 @@ extern "C" int talkMsg(VMThread* pThread, int handle) {
 
 // us-8003e328: getSearchHandle
 // Returns the current object handle (OC search result)
-extern "C" int getSearchHandle(VMThread* pThread, int handle) {
+int getSearchHandle(VMThread* pThread, int handle) {
     VMArg retVal;
     retVal.type = 3;
     retVal.value.uintVal = UIWin_GetTimer();
@@ -983,7 +984,7 @@ extern "C" int getSearchHandle(VMThread* pThread, int handle) {
 
 // us-8003e370: sendNotify
 // Gets a string and calls a func, then handles notification flags
-extern "C" int sendNotify(VMThread* pThread, int handle) {
+int sendNotify(VMThread* pThread, int handle) {
     cf::CfObject* obj;
     VMArg* arg1;
     const char* str;
@@ -1006,7 +1007,7 @@ extern "C" int sendNotify(VMThread* pThread, int handle) {
 
 // us-8003e46c: setAct
 // Sets an action on an object: action ID and optional fixed-point parameter
-extern "C" int setAct(VMThread* pThread, int handle) {
+int setAct(VMThread* pThread, int handle) {
     int fixedParam;
     int actionId;
     VMArg* arg1 = vmArgPtrGet(pThread, 1);
@@ -1031,7 +1032,7 @@ extern "C" int setAct(VMThread* pThread, int handle) {
 
 // us-8003e560: setRefreshVal
 // Calls a virtual function with a fixed-point parameter converted to float
-extern "C" int setRefreshVal(VMThread* pThread, int handle) {
+int setRefreshVal(VMThread* pThread, int handle) {
     VMArg* arg1 = vmArgPtrGet(pThread, 1);
     int fixedVal = vmArgFixedGet(2, arg1);
     void* ctx = ArtsSelect_GetContainer();
@@ -1053,7 +1054,7 @@ static void lookAtBone(cf::CfObject* self, cf::CfObject* actor, int snap, const 
 
 // us-8003e5ec: makes an object look at another OC object (by bone name when
 // both support it) or directly at its position vector.
-extern "C" int lookAt(VMThread* pThread, int handle) {
+int lookAt(VMThread* pThread, int handle) {
     // Running VM argument index, advanced as each optional argument is consumed.
     int targetOC;
     int idx;
@@ -1116,7 +1117,7 @@ extern "C" int lookAt(VMThread* pThread, int handle) {
 
 // us-8003e94c: turn
 // Turns an object by a fixed-point angle
-extern "C" int turn(VMThread* pThread, int handle) {
+int turn(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int angle = vmArgIntGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1131,7 +1132,7 @@ extern "C" int turn(VMThread* pThread, int handle) {
 
 // us-8003e9f4: flagUnit80000
 // Sets a flag on the object if it's alive
-extern "C" int flagUnit80000(VMThread* pThread, int handle) {
+int flagUnit80000(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     if (obj && (obj->unk64 & 0x80000000)) {
@@ -1142,7 +1143,7 @@ extern "C" int flagUnit80000(VMThread* pThread, int handle) {
 
 // us-8003ea4c: flagUnit100000
 // Sets a flag on the object if it's alive
-extern "C" int flagUnit100000(VMThread* pThread, int handle) {
+int flagUnit100000(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     if (obj && (obj->unk64 & 0x80000000)) {
@@ -1153,7 +1154,7 @@ extern "C" int flagUnit100000(VMThread* pThread, int handle) {
 
 // us-8003eaa4: getPartyHandle
 // Gets the current OC handle for the object's party member
-extern "C" int getPartyHandle(VMThread* pThread, int handle) {
+int getPartyHandle(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's r30/r31 naming here: the OC handle
     // must land in r30 and the object pointer in r31 to match retail.
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
@@ -1196,7 +1197,7 @@ extern "C" int getPartyHandle(VMThread* pThread, int handle) {
 // Gets the current battle target's unit. The +0x4C virtual returns this
 // unit's own OC handle; when valid it is fed through the same virtual again
 // and resolved back to an object whose +0x8C halfword becomes the result.
-extern "C" int getTargetUnitId(VMThread* pThread, int handle) {
+int getTargetUnitId(VMThread* pThread, int handle) {
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ArtsSelect_GetContainer(), handle);
     VMArg retVal;
     if (((cf::CObjectParam*)obj)->CObjectParam_getSelfObjectId()) {
@@ -1211,7 +1212,7 @@ extern "C" int getTargetUnitId(VMThread* pThread, int handle) {
 
 // us-8003ec88: isPC
 // Checks if the object is a player character
-extern "C" int isPC(VMThread* pThread, int handle) {
+int isPC(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     u32 isType = (obj->unk64 >> 1) & 1;
@@ -1223,7 +1224,7 @@ extern "C" int isPC(VMThread* pThread, int handle) {
 
 // us-8003ecec: isNPC
 // Checks if the object is an NPC
-extern "C" int isNPC(VMThread* pThread, int handle) {
+int isNPC(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     u32 isType = (obj->unk64 >> 3) & 1;
@@ -1235,7 +1236,7 @@ extern "C" int isNPC(VMThread* pThread, int handle) {
 
 // us-8003ed50: isENE
 // Checks if the object is an enemy
-extern "C" int isENE(VMThread* pThread, int handle) {
+int isENE(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     u32 isType = (obj->unk64 >> 2) & 1;
@@ -1247,7 +1248,7 @@ extern "C" int isENE(VMThread* pThread, int handle) {
 
 // us-8003edb4: isPT
 // Checks if the object is a party member
-extern "C" int isPT(VMThread* pThread, int handle) {
+int isPT(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     u8 retVal;
@@ -1262,7 +1263,7 @@ extern "C" int isPT(VMThread* pThread, int handle) {
 
 // us-8003ee2c: invin
 // Toggles invincibility on a CfObjectActor
-extern "C" int invin(VMThread* pThread, int handle) {
+int invin(VMThread* pThread, int handle) {
     int enable;
     if (vmArgOmitChk(pThread, 1)) {
         enable = 1;
@@ -1286,7 +1287,7 @@ extern "C" int invin(VMThread* pThread, int handle) {
 // us-8003eef0: sendBattleEvent
 // Reads up to 5 VM args (arg 1 always present, 2..5 optional/omittable), looks
 // up the handle's object as a CfObjectActor and queues a battle event for it.
-extern "C" int sendBattleEvent(VMThread* pThread, int handle) {
+int sendBattleEvent(VMThread* pThread, int handle) {
     // Sequential omittable-arg reader: idx is a running counter shared by
     // all blocks (each block advances it whether or not its arg was omitted).
     int idx;
@@ -1355,7 +1356,7 @@ extern "C" int sendBattleEvent(VMThread* pThread, int handle) {
 
 // us-8003f0e0: delBuff
 // Removes buff/debuff from an actor by index
-extern "C" int delBuff(VMThread* pThread, int handle) {
+int delBuff(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int index = vmArgIntGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1372,7 +1373,7 @@ extern "C" int delBuff(VMThread* pThread, int handle) {
 
 // us-8003f168: setColi
 // Enables/disables collision on an actor
-extern "C" int setColi(VMThread* pThread, int handle) {
+int setColi(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1386,7 +1387,7 @@ extern "C" int setColi(VMThread* pThread, int handle) {
 
 // us-8003f1ec: setEye
 // Sets the eye/attention target
-extern "C" int setEye(VMThread* pThread, int handle) {
+int setEye(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int target = vmArgIntGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1399,7 +1400,7 @@ extern "C" int setEye(VMThread* pThread, int handle) {
 
 // us-8003f254: setGrav
 // Enables/disables gravity on an object
-extern "C" int setGrav(VMThread* pThread, int handle) {
+int setGrav(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1412,7 +1413,7 @@ extern "C" int setGrav(VMThread* pThread, int handle) {
 
 // us-8003f2cc: setUnitVisible
 // Enables/disables a visibility flag on an object and its model
-extern "C" int setUnitVisible(VMThread* pThread, int handle) {
+int setUnitVisible(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1437,7 +1438,7 @@ extern "C" int setUnitVisible(VMThread* pThread, int handle) {
 
 // us-8003f380: setUnitState
 // Enables/disables a flag on the object
-extern "C" int setUnitState(VMThread* pThread, int handle) {
+int setUnitState(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1450,7 +1451,7 @@ extern "C" int setUnitState(VMThread* pThread, int handle) {
 
 // us-8003f3f0: setGameFlag
 // Calls a game-level function with a bool parameter
-extern "C" int setGameFlag(VMThread* pThread, int handle) {
+int setGameFlag(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1466,7 +1467,7 @@ extern "C" int setGameFlag(VMThread* pThread, int handle) {
 // Spawns a battle party object: reads (partyId[, arg2[, arg3]]), toggles the
 // 0x40000 bit of the global flag word around the spawn, throws a VM exception
 // when the spawn fails, and returns the spawned context as a VM object.
-extern "C" int spawnParty(VMThread* pThread, int handle, int retType) {
+int spawnParty(VMThread* pThread, int handle, int retType) {
     void* ctx;
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int partyId = vmArgIntGet(2, ptr);
@@ -1515,7 +1516,7 @@ extern "C" int spawnParty(VMThread* pThread, int handle, int retType) {
 
 // us-8003f5b0: setRot
 // Sets the rotation of an object from 3 fixed-point angles
-extern "C" int setRot(VMThread* pThread, int handle) {
+int setRot(VMThread* pThread, int handle) {
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     int rotX = vmArgFixedGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
@@ -1535,7 +1536,7 @@ extern "C" int setRot(VMThread* pThread, int handle) {
 
 // us-8003f6f4: gravity
 // Toggles gravity on an object
-extern "C" int gravity(VMThread* pThread, int handle) {
+int gravity(VMThread* pThread, int handle) {
     VMArg* ptr = vmArgPtrGet(pThread, 1);
     int enable = vmArgBoolGet(2, ptr);
     void* ctx = ArtsSelect_GetContainer();
@@ -1546,7 +1547,7 @@ extern "C" int gravity(VMThread* pThread, int handle) {
 
 // us-8003f78c: findParty
 // Battle party lookup by name, returns OC handle
-extern "C" int findParty(VMThread* pThread, int handle, int retType) {
+int findParty(VMThread* pThread, int handle, int retType) {
     int param;
     int hadFlag;
     const char* name;
@@ -1594,7 +1595,7 @@ extern "C" int findParty(VMThread* pThread, int handle, int retType) {
 
 // us-8003f914: pointOnA
 // Sets a virtual function on the object (enable)
-extern "C" int pointOnA(VMThread* pThread, int handle) {
+int pointOnA(VMThread* pThread, int handle) {
     if (!vmArgOmitChk(pThread, 1)) {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         vmArgIntGet(2, ptr);
@@ -1607,7 +1608,7 @@ extern "C" int pointOnA(VMThread* pThread, int handle) {
 
 // us-8003f994: pointOffA
 // Sets a virtual function on the object (disable)
-extern "C" int pointOffA(VMThread* pThread, int handle) {
+int pointOffA(VMThread* pThread, int handle) {
     if (!vmArgOmitChk(pThread, 1)) {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         vmArgIntGet(2, ptr);
@@ -1621,7 +1622,7 @@ extern "C" int pointOffA(VMThread* pThread, int handle) {
 // us-8003fa14: findBattleActor
 // Battle party member lookup by name/type. Saves event-flag bit 0x40000
 // aside, forces it per arg3 around the lookup, then restores it.
-extern "C" int findBattleActor(VMThread* pThread, int handle, int retType) {
+int findBattleActor(VMThread* pThread, int handle, int retType) {
     int hadFlag;
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     const char* name = vmArgStringGet(2, ptr1);
@@ -1668,7 +1669,7 @@ extern "C" int findBattleActor(VMThread* pThread, int handle, int retType) {
 
 // us-8003fbc8: pointOnB
 // Enables a virtual function on the object (same as pointOnA)
-extern "C" int pointOnB(VMThread* pThread, int handle) {
+int pointOnB(VMThread* pThread, int handle) {
     if (!vmArgOmitChk(pThread, 1)) {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         vmArgIntGet(2, ptr);
@@ -1681,7 +1682,7 @@ extern "C" int pointOnB(VMThread* pThread, int handle) {
 
 // us-8003fc48: pointOffB
 // Disables a virtual function on the object (same as pointOffA)
-extern "C" int pointOffB(VMThread* pThread, int handle) {
+int pointOffB(VMThread* pThread, int handle) {
     if (!vmArgOmitChk(pThread, 1)) {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         vmArgIntGet(2, ptr);
@@ -1694,7 +1695,7 @@ extern "C" int pointOffB(VMThread* pThread, int handle) {
 
 // us-8003fcc8: setChildVal
 // Sets a property on an object with a signed byte value
-extern "C" int setChildVal(VMThread* pThread, int handle) {
+int setChildVal(VMThread* pThread, int handle) {
     int value;
     if (vmArgOmitChk(pThread, 1)) {
         value = 1;
@@ -1710,7 +1711,7 @@ extern "C" int setChildVal(VMThread* pThread, int handle) {
 
 // us-8003fd48: followUnit
 // Sets a follow/attention relationship between two objects
-extern "C" int followUnit(VMThread* pThread, int handle) {
+int followUnit(VMThread* pThread, int handle) {
     int targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
@@ -1731,7 +1732,7 @@ extern "C" int followUnit(VMThread* pThread, int handle) {
 
 // us-8003fdec: bindFollow
 // Sets a follow relationship with parent/child lookup
-extern "C" int bindFollow(VMThread* pThread, int handle) {
+int bindFollow(VMThread* pThread, int handle) {
     int targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
@@ -1770,7 +1771,7 @@ extern "C" int bindFollow(VMThread* pThread, int handle) {
 
 // us-8003fef8: setUnitTarget
 // Unfollow/clear a relationship
-extern "C" int setUnitTarget(VMThread* pThread, int handle) {
+int setUnitTarget(VMThread* pThread, int handle) {
     int targetOC;
     if (vmArgOmitChk(pThread, 1)) {
         targetOC = 0;
@@ -1791,7 +1792,7 @@ extern "C" int setUnitTarget(VMThread* pThread, int handle) {
 
 // us-8003ff98: startBattle
 // Sets up a battle encounter by name
-extern "C" int startBattle(VMThread* pThread, int handle, int retType) {
+int startBattle(VMThread* pThread, int handle, int retType) {
     void* ctx;
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     const char* name = vmArgStringGet(2, ptr1);
@@ -1821,7 +1822,7 @@ extern "C" int startBattle(VMThread* pThread, int handle, int retType) {
 
 // us-80040094: pointOnC
 // Enables a virtual function on the object (same as pointOnA)
-extern "C" int pointOnC(VMThread* pThread, int handle) {
+int pointOnC(VMThread* pThread, int handle) {
     if (!vmArgOmitChk(pThread, 1)) {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         vmArgIntGet(2, ptr);
@@ -1834,7 +1835,7 @@ extern "C" int pointOnC(VMThread* pThread, int handle) {
 
 // us-80040114: pointOffC
 // Disables a virtual function on the object (same as pointOffA)
-extern "C" int pointOffC(VMThread* pThread, int handle) {
+int pointOffC(VMThread* pThread, int handle) {
     if (!vmArgOmitChk(pThread, 1)) {
         VMArg* ptr = vmArgPtrGet(pThread, 1);
         vmArgIntGet(2, ptr);
@@ -1847,7 +1848,7 @@ extern "C" int pointOffC(VMThread* pThread, int handle) {
 
 // us-80040194: moveByOffset
 // Moves an object by a fixed-point offset in its local X direction
-extern "C" int moveByOffset(VMThread* pThread, int handle) {
+int moveByOffset(VMThread* pThread, int handle) {
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     int distX = vmArgFixedGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
@@ -1872,7 +1873,7 @@ extern "C" int moveByOffset(VMThread* pThread, int handle) {
 // fixed-point args, resolves the object, converts to floats (/2048 via the
 // 0x43300000 double trick), queries the move object through vtable slot 0xAC,
 // then forwards everything to CollObjSetupRotBoxState5.
-extern "C" int moveToPos(VMThread* pThread, int handle) {
+int moveToPos(VMThread* pThread, int handle) {
     VMArg* ptr1 = vmArgPtrGet(pThread, 1);
     int x = vmArgFixedGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
@@ -1904,7 +1905,7 @@ extern "C" int moveToPos(VMThread* pThread, int handle) {
 // us-80040458: chkRange
 // Checks whether two OC objects are related (position/talk link), reporting
 // the result as a VM bool.
-extern "C" int chkRange(VMThread* pThread, int handle) {
+int chkRange(VMThread* pThread, int handle) {
     cf::CfObject* target;
     if (vmArgOmitChk(pThread, 1)) {
         target = 0;
@@ -1944,7 +1945,7 @@ extern "C" int chkRange(VMThread* pThread, int handle) {
 // us-80040570: chkEventRange
 // Sets a position on an object using 3 fixed-point coords
 // us-80040570
-extern "C" int chkEventRange(VMThread* pThread, int handle) {
+int chkEventRange(VMThread* pThread, int handle) {
     cf::CfObject* target;
     if (vmArgOmitChk(pThread, 1)) {
         target = 0;
@@ -2147,7 +2148,7 @@ extern "C" OcUnitPluginArea ocUnitPluginArea = {
 // Register the OC unit: init contexts then vmOCRegist each of the five
 // OCData records in the plugin area.
 extern char lbl_eu_80524E50[];
-extern "C" void ocUnitRegist() {
+void ocUnitRegist() {
     OcUnitPluginArea* area = (OcUnitPluginArea*)lbl_eu_80524E50;
     ArtsSelect_Clear(ArtsSelect_GetContainer());
     vmOCRegist(&area->d0);

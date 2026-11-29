@@ -83,7 +83,7 @@ extern u32 gmPauseFlags;   // cbRenderBefore mode-flag word (.sbss)
 // Input-handler callees (retail unmangled names). isClassicController keeps the
 // u32 return declared by CItemBoxGrid.hpp (included above) - do not redeclare.
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-extern "C" int MenuTutorialIsCreated();
+int MenuTutorialIsCreated();
 
 // Move()/phase-handler callees (retail unmangled names).
 extern "C" void BgTex_Tick_3D54(CBgTex* self);          // bg per-frame update

@@ -61,16 +61,18 @@ extern void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line, const char*
 extern void* Scn_GetCamItemCC(u32 unk, int id);
 extern void* Scn_GetCamItem9C(u32 unk, int id);
 extern void* getScnHandle();
-extern int ScnData_FwdBC9A0();
+
 extern bool ScnRes_VertRayForward_E398(mlCVec3* out, float x, float y, int a, int b);
 extern bool ScnRes_CopyEntryHead(mlCVec3* v, int flag);
 extern bool ScnRes_CopyEntryMid(mlCVec3* v, int flag);
 extern void* ScnRes_GetEntryPtr_E50C(int idx);
 // Canonical void*(void*) act-data accessor from CScnItemModel.cpp.
-extern "C" void* simGetLeafActData(void* object);
+
 extern void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float scale);
 
 } // extern "C"
+void* simGetLeafActData(void* object);
+extern int ScnData_FwdBC9A0();
 
 // String / key globals referenced by the shadow setup.
 extern const char* lbl_eu_8066395C; // user-data dictionary key A

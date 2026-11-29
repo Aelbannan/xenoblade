@@ -61,7 +61,7 @@ extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index) 
 // +0x1C relative to the entry, and +0x06/+0x0A u16 ranges); bytes are XORed
 // with alternating key bytes which advance by the original byte value. The
 // second range uses the complemented seeds. Clears the flag when done.
-extern "C" void Bdat_DecodeEntries(void* tblVoid) {
+void Bdat_DecodeEntries(void* tblVoid) {
     char* base = static_cast<char*>(tblVoid);
     u32 count = *reinterpret_cast<u32*>(base);
     u32* offsets = reinterpret_cast<u32*>(base + 8);
@@ -208,7 +208,7 @@ void* getFP(const char* pName) {
 
 // Bdat_DecodeValue_B6A0: read one BDAT column element of the given type from data,
 // widening to u32. Type 6 is an offset resolved against the BDAT base.
-extern "C" u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
+u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
     u32 val = 0;
     switch (elemType) {
     case 0:
@@ -240,7 +240,7 @@ extern "C" u32 Bdat_DecodeValue_B6A0(void* bdat, void* data, u32 elemType) {
     return val;
 }
 
-extern "C" void* Bdat_FindColumnEntry(void* bdat, const char* col){
+void* Bdat_FindColumnEntry(void* bdat, const char* col){
     const char* colArg;
     u16 bucketCount;
     char* hashBase;
@@ -290,7 +290,7 @@ extern "C" void* Bdat_FindColumnEntry(void* bdat, const char* col){
     return 0;
 }
 
-extern "C" u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
+u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index){
     const char* colArg;
     s32 rowArg;
     s32 indexArg;
@@ -329,7 +329,7 @@ extern "C" u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 ind
     return func_8003B748(hdr, colEntry, rowArg, indexArg);
 }
 
-extern "C" u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
+u32 Bdat_FindColumn_AFC0(void* bdat, const char* col) {
     const char* colArg;
     void* colEntry;
     char* colHdr;
@@ -417,7 +417,7 @@ bounds_check:
     return Bdat_DecodeValue_B6A0(hdr, dataPtr, elemType);
 }
 
-extern "C" u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
+u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
     const char* colArg;
     void* colEntry;
     char* colHdr;
@@ -447,7 +447,7 @@ extern "C" u32 Bdat_GetRowBase_B41C(void* p) {
     return static_cast<BdatHeader*>(p)->rowBase;
 }
 
-extern "C" u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
+u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2){
     const char* col1Arg;
     s32 rowArg;
     const char* col2Arg;
@@ -519,7 +519,7 @@ extern "C" u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const ch
 }
 
 
-extern "C" u32 func_8003B748(void* table, void* col, s32 row, s32 index){
+u32 func_8003B748(void* table, void* col, s32 row, s32 index){
     BdatHeader* hdr = static_cast<BdatHeader*>(table);
     char* base = reinterpret_cast<char*>(hdr);
     u16 colOff = static_cast<BdatColEntry*>(col)->colHdrRel;
@@ -565,7 +565,7 @@ extern "C" u32 func_8003B748(void* table, void* col, s32 row, s32 index){
 }
 
 
-extern "C" void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
+void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
     VMArg* outArg;
     void* dataArg;
     s32 typeArg;
@@ -761,6 +761,6 @@ OCData sBdatData[1] = {
     { "bdat", (OCCtorFunc)bdat, 0, sBdatSelectors },
 };
 
-extern "C" void ocBdatRegist() {
+void ocBdatRegist() {
     vmOCRegist(sBdatData);
 }

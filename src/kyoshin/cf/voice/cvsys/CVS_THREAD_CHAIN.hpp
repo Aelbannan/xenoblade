@@ -31,7 +31,7 @@ extern "C" {
     int           TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     void          StopThreadVoice(CVS_THREAD* self);
     int           RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8*           CCharVoiceMan_AllocVoiceArena(int size);
     int           func_800BE8F4(CCharVoice* voicePtr);
     void          __ct__cf_CVS_THREAD();
@@ -41,6 +41,7 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, void* location,
                                       void* dtor);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // This subclass's vtable (imported data symbol).
 extern u32 lbl_eu_80539A3C[7];

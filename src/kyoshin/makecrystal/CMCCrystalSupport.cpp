@@ -30,7 +30,7 @@ extern "C" void CrySupBuildLayout(CMCCrystalSupport* self) {
 }
 #pragma pop
 
-extern "C" void CrySupAdvanceAnim(CMCCrystalSupport* self);
+void CrySupAdvanceAnim(CMCCrystalSupport* self);
 
 extern "C" void CrySupTickAnim(CMCCrystalSupport* self) {
     if (self->mLoaded != 0) {
@@ -80,7 +80,7 @@ extern "C" void CrySupSetTexByIndex(CMCCrystalSupport* self, u16 index) {
 
 // noinline: retail calls this via a real `bl` from CrySupTickAnim (sibling in this
 // TU); without it MWCC inlines the body into the caller and the bl disappears.
-extern "C" __declspec(noinline) void CrySupAdvanceAnim(CMCCrystalSupport* self) {
+__declspec(noinline) void CrySupAdvanceAnim(CMCCrystalSupport* self) {
     if (advanceAnimTransform(self->mAnimTransform, 1.0f) != 0) {
         self->mState = 0;
         self->mFinished = 1;

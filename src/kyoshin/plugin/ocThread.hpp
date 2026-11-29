@@ -45,10 +45,12 @@ int thread(VMThread* pThread, int unused, u32 subType);
 void ocThreadRegist();
 
 /* List-head accessors used by the script VM's thread bookkeeping. */
-OcThreadListHdr* getOcMsgList();
-OcThreadListHdr* getOcLogList();
+
+
 void sinit_8003A4F8();
 
 #ifdef __cplusplus
 }
 #endif
+OcThreadListHdr* getOcMsgList();
+OcThreadListHdr* getOcLogList();

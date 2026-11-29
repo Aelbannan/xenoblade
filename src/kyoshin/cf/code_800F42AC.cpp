@@ -61,7 +61,7 @@ float ScMain_GetRoundedMetric(ScMain* self) {
 /// Returns a normalized ratio depending on status flags:
 /// bit 20 of field_824 -> 1.0f; if mask 0x400 is active in the game
 /// manager -> constant A; no sub-object -> 1.0f; else sub->field_7C / field_830.
-extern "C" float ScMain_GetRatio(ScMain* self) {
+float ScMain_GetRatio(ScMain* self) {
     if (self->flags_824 & 0x100000)
         return 0.0f;
     getInstance__Q22cf13CfGameManagerFv();
@@ -75,7 +75,7 @@ extern "C" float ScMain_GetRatio(ScMain* self) {
 /// (Re)initialises a ScMain object: clears all slots, resets the per-sub
 /// table (0xCC, 5 entries) and zeroes the status flags. When the bit-17
 /// status flag is set, first tears down a register with id 0x375.
-extern "C" void ScMain_Reset(ScMain* self) {
+void ScMain_Reset(ScMain* self) {
     if (self->flags_824 & 0x20000) {
         if (UIWin_QueryPageFlag(0x375) == 0) {
             CtrlRemote_SetSharedBit(0x30e3, 0);
@@ -143,7 +143,7 @@ extern "C" void ScMain_Reset(ScMain* self) {
 /// Applies status-flag priority to a combined size value, rounding to int.
 /// bit 17 of field_824 -> 99999; sum(f_6C+f_70) < 1.0 -> 0; bit 7 of field_84
 /// -> 0; otherwise round the sum to nearest integer (half-up / half-down).
-extern "C" int ScMain_GetSummedInt(ScMain* self) {
+int ScMain_GetSummedInt(ScMain* self) {
     if (self->flags_824 & 0x20000)
         return 99999;
     f32 sum = self->f_6C + self->f_70;
@@ -161,7 +161,7 @@ extern "C" int ScMain_GetSummedInt(ScMain* self) {
 
 /// Returns whether `self`'s polymorphic query (vtable slot 19) and its
 /// 0x3F10 pointer both differ from `other->field_04`.
-extern "C" int ScMain_IsDistinctFrom(ScMain* other, Sc46C0Other* self) {
+int ScMain_IsDistinctFrom(ScMain* other, Sc46C0Other* self) {
     void* f = other->field_04;
     int result = 0;
     if (self->mSub.v17() != f && self->field_3F10 != f)
@@ -171,7 +171,7 @@ extern "C" int ScMain_IsDistinctFrom(ScMain* other, Sc46C0Other* self) {
 
 /// Decodes low 5 bits of field_824: returns 5/4/3/2 for the top-priority bit
 /// that is set, else the value of bit 4.
-extern "C" u32 ScMain_DecodeFlagPriority(ScMain* self) {
+u32 ScMain_DecodeFlagPriority(ScMain* self) {
     u32 flags = self->flags_824;
     if (flags & 1)
         return 5;
@@ -190,13 +190,13 @@ extern "C" cf::CfUnknownSub* CfCode_GetSubObject(cf::CfCode800F42AC* self) {
 }
 
 struct CfCode0CView { u8 _pad[0xc]; void* p0c; };
-extern "C" void* CfCode_GetOptPtr0C(void* self) {
+void* CfCode_GetOptPtr0C(void* self) {
     void* v = ((CfCode0CView*)self)->p0c;
     return v ? v : 0;
 }
 
 /// Returns items[idx]->v_14, negated when field_60C == 1.
-extern "C" float Sc4798_GetSignedItemValue(Sc4798* self, int idx) {
+float Sc4798_GetSignedItemValue(Sc4798* self, int idx) {
     if (self->field_60C == 1)
         return -self->items[idx]->v_14;
     return self->items[idx]->v_14;

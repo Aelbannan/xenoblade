@@ -79,7 +79,7 @@ void CMenuPTChangeNotice::Move() {}
 // PTNotice_BuildLayout_348C - async file-load completion: build the notice layout from the
 // freshly loaded arc. Returns 1 on success.
 // ---------------------------------------------------------------------------
-extern "C" int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* self, CEventFile* evt) {
+int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* self, CEventFile* evt) {
     // Build the notice layout from the freshly loaded arc when the event's
     // handle matches the load we issued.
     if (self->mFileHandle == (u32)evt->mFileHandle) {
@@ -313,7 +313,7 @@ void stub_us_8029620c() {}
 // PTNotice_Advance_3C20 - advance the notice animation; once it reaches its target
 // frame, switch the notice state to 2 (party-change applied).
 // ---------------------------------------------------------------------------
-extern "C" void PTNotice_Advance_3C20(CMenuPTChangeNotice* self) {
+void PTNotice_Advance_3C20(CMenuPTChangeNotice* self) {
     if (advanceAnimTransform(self->mAnim94, 1.0f) != 0) {
         self->mField98 = 2;
     }
@@ -325,7 +325,7 @@ void PTNotice_HandleInput_3C64(){}
 // PTNotice_Rewind_3D2C - advance the notice animation; once it reaches its target
 // frame, raise the party-change trigger flag at +0x64.
 // ---------------------------------------------------------------------------
-extern "C" void PTNotice_Rewind_3D2C(CMenuPTChangeNotice* self) {
+void PTNotice_Rewind_3D2C(CMenuPTChangeNotice* self) {
     if (AnimRewindFrame(self->mAnim94, 1.0f) != 0) {
         self->mField64 = 1;
     }
@@ -337,6 +337,6 @@ void PTNotice_DtorThunkA_3D78(void* self) { ((void(*)(void*))__dt__19CMenuPTChan
 
 void PTNotice_RenderThunk_3D80(void* self) { ((void(*)(void*))cbRenderBefore__19CMenuPTChangeNoticeFP4CScn)((char*)self - 0x70); }
 
-extern "C" void PTNotice_DtorThunkB_3D88(void* self) { ((void(*)(void*))__dt__19CMenuPTChangeNoticeFv)((char*)self - 0x70); }
+void PTNotice_DtorThunkB_3D88(void* self) { ((void(*)(void*))__dt__19CMenuPTChangeNoticeFv)((char*)self - 0x70); }
 
-extern "C" unsigned long PTNotice_IsActive_3C10(void) { return lbl_eu_80664A00 != 0; }
+unsigned long PTNotice_IsActive_3C10(void) { return lbl_eu_80664A00 != 0; }

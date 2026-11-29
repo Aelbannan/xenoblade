@@ -128,11 +128,11 @@ extern "C" {
     int                 IsThreadVoiceActive(CVS_THREAD* self);
     int                 TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     int                 RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    void*               HpVoice_FindBySubState(int arg);
-    CVoiceHandle*       CCharVoiceMan_DispatchById(int size, int align);
+
+
     void*               CCharVoiceMan_AllocVoiceArena(int size);
     void*               MapFx_ResolveOwner(void* r3);
-    OrderGimmickList*   getReslistB48();
+
     void                __ct__cf_CVS_THREAD();
 
     // Runtime rethrow (NMWException.h): declared noreturn so MWCC elides the
@@ -142,6 +142,9 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, u32 location,
                                       u32 dtor);
 }
+OrderGimmickList*   getReslistB48();
+CVoiceHandle*       CCharVoiceMan_DispatchById(int size, int align);
+void*               HpVoice_FindBySubState(int arg);
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 extern void* findObjectById(int id);

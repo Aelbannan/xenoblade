@@ -97,7 +97,7 @@ int CQstLogInfo::QstLogInfo_GetReadyMark() { return mField39; }
 
 // Start the quest-log state machine: mark busy (+0x34=1), clear the 0x39
 // flag, run the state step and play sound 0x6d. Guarded by the state.
-extern "C" void QstLogInfo_Start(CQstLogInfo* self) {
+void QstLogInfo_Start(CQstLogInfo* self) {
     if (self->field_0x34 == 0) {
         self->field_0x34 = 1;
         self->mField39 = 0;
@@ -108,7 +108,7 @@ extern "C" void QstLogInfo_Start(CQstLogInfo* self) {
 
 // Continue the quest-log machine when idle-at-step-3: mark busy (+0x34=4),
 // clear the 0x39 flag, step and play sound 6.
-extern "C" void QstLogInfo_Resume(CQstLogInfo* self) {
+void QstLogInfo_Resume(CQstLogInfo* self) {
     if (self->field_0x34 == 3) {
         self->field_0x34 = 4;
         self->mField39 = 0;
@@ -143,7 +143,7 @@ CQstLogInfo::CQstLogInfo() : mMemRegion() {
 
 // us-8022b5a8 - QstLogInfo_AdvanceState1To2
 // If the animation at 0x24 finishes, transition to state 2.
-extern "C" void QstLogInfo_AdvanceState1To2(CQstLogInfo* self) {
+void QstLogInfo_AdvanceState1To2(CQstLogInfo* self) {
     f32 frame = 1.0f;
     nw4r::lyt::AnimTransform* anim = self->field_0x24;
     if (advanceAnimTransform(anim, frame) != 0) {
@@ -154,7 +154,7 @@ extern "C" void QstLogInfo_AdvanceState1To2(CQstLogInfo* self) {
 
 // us-8022b5f4 - QstLogInfo_AdvanceState2To3
 // If the animation at 0x28 finishes, transition to state 3 and set field 0x39.
-extern "C" void QstLogInfo_AdvanceState2To3(CQstLogInfo* self) {
+void QstLogInfo_AdvanceState2To3(CQstLogInfo* self) {
     f32 frame = 1.0f;
     nw4r::lyt::AnimTransform* anim = self->field_0x28;
     if (advanceAnimTransform(anim, frame) != 0) {
@@ -165,7 +165,7 @@ extern "C" void QstLogInfo_AdvanceState2To3(CQstLogInfo* self) {
 
 // us-8022b640 - QstLogInfo_RewindState4To5
 // If the animation at 0x28 is done (via AnimRewindFrame), transition to state 5.
-extern "C" void QstLogInfo_RewindState4To5(CQstLogInfo* self) {
+void QstLogInfo_RewindState4To5(CQstLogInfo* self) {
     if (AnimRewindFrame(self->field_0x28, 1.0f) != 0) {
         self->field_0x34 = 5;
         QstLogInfo_SwapAnimEnablePair(self);
@@ -174,7 +174,7 @@ extern "C" void QstLogInfo_RewindState4To5(CQstLogInfo* self) {
 
 // us-8022b68c - QstLogInfo_RewindState5To0
 // If the animation at 0x24 is done (via AnimRewindFrame), reset to state 0.
-extern "C" void QstLogInfo_RewindState5To0(CQstLogInfo* self) {
+void QstLogInfo_RewindState5To0(CQstLogInfo* self) {
     if (AnimRewindFrame(self->field_0x24, 1.0f) != 0) {
         self->field_0x34 = 0;
         self->mField39 = 1;
@@ -190,12 +190,12 @@ void QstLogInfo_LoadArcHandle(CQstLogInfo* self) {
 }
 
 // Same SetAnimationEnable shape as CQstLogList::QstLogList_ShowOpenAnim (FULL_MATCH).
-extern "C" void QstLogInfo_SwapAnimEnablePair(CQstLogInfo* self) {
+void QstLogInfo_SwapAnimEnablePair(CQstLogInfo* self) {
     self->mUnk20->SetAnimationEnable(self->field_0x28, false);
     self->mUnk20->SetAnimationEnable(self->field_0x24, true);
 }
 
-extern "C" void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* self) {
+void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* self) {
     self->mUnk20->SetAnimationEnable(self->field_0x24, false);
     self->mUnk20->SetAnimationEnable(self->field_0x28, true);
 }
@@ -203,7 +203,7 @@ extern "C" void QstLogInfo_SwapAnimEnableDual(CQstLogInfo* self) {
 // State machine driver: while the quest-log info is active, dispatch on the
 // current state (1/2/4/5) to the per-state animation handlers, then advance
 // the layout animation by one frame.
-extern "C" void QstLogInfo_StepStateMachine(CQstLogInfo* self) {
+void QstLogInfo_StepStateMachine(CQstLogInfo* self) {
     if (self->mUnk30 == 0) return;
     switch (self->field_0x34) {
     case 1: QstLogInfo_AdvanceState1To2(self); break;
@@ -217,7 +217,7 @@ extern "C" void QstLogInfo_StepStateMachine(CQstLogInfo* self) {
 // Quest-log teardown: release the bdat handle, close the two arc handles,
 // delete the layout + tag processor, release the resource accessor and tear
 // down the scratch region.
-extern "C" void QstLogInfo_TeardownLayout(CQstLogInfo* self) {
+void QstLogInfo_TeardownLayout(CQstLogInfo* self) {
     CBdat::getEntry(2);
     closeFileHandle(&self->mFileHandle);
     closeFileHandle(&self->field_0x18);
@@ -247,7 +247,7 @@ void QstLogInfo_LoadCommonArchive(CQstLogInfo* self) {
 
 // Full quest-log refresh: reset the log to the current quest id, then run the
 // name / description / pane-color / icon chain of sub-updates.
-extern "C" void QstLogInfo_RefreshQuestDisplay(CQstLogInfo* self) {
+void QstLogInfo_RefreshQuestDisplay(CQstLogInfo* self) {
     QstLogInfo_ClearAllLogPanes(self);
     u8 v = (u8)CtrlRemote_TouchBitByArg(self->mField3A + 0x220);
     u32 idx = SearchThresholdIdx(self->mField3A);
@@ -261,7 +261,7 @@ extern "C" void QstLogInfo_RefreshQuestDisplay(CQstLogInfo* self) {
 // Name-pane + icon update for one quest entry: BDAT text lookup into the
 // layout, root-pane icon lookup, then a 'timg' texture resource select by the
 // quest-category column, applied to the icon pane.
-extern "C" void QstLogInfo_UpdateNameIconPane(CQstLogInfo* self,
+void QstLogInfo_UpdateNameIconPane(CQstLogInfo* self,
     const char* table, u32 key, u8 v) {
     char* str = BdatGetPtrDirect(table, "title", key);
     LayoutSetTextBoxFmtValue(self->mUnk20, "txt_tit", str, 0);
@@ -294,7 +294,7 @@ extern "C" void QstLogInfo_UpdateNameIconPane(CQstLogInfo* self,
 // conversion (GetBdatNameByNumId) into the pane, then picks the follow-up text
 // ("cleared"/"uncleared"/level-up variants) by quest state and category and
 // updates the "txt_clear_reason" pane at 0xab.
-extern "C" void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* self,
+void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* self,
     const char* table, u32 key) {
     u16 v = BdatGetU16Direct(table, "npc_id", key);
     const char* numName = GetBdatNameByNumId(BdatGetPtrDirect(
@@ -322,7 +322,7 @@ extern "C" void QstLogInfo_UpdateClearReasonPane(CQstLogInfo* self,
 // Sets the quest-log "txt_exp" pane from the BDAT table `table`: looks up
 // the "purpose" column of row `key` and writes the result into the layout
 // (field_0x2C selects the pane color/state).
-extern "C" void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* self, const char* table, u32 key) {
+void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* self, const char* table, u32 key) {
     char* str = BdatGetPtrDirect(table, "purpose", key);
     LayoutSetTextBoxFmtValue(self->mUnk20, "txt_exp", str, self->field_0x2C);
 }
@@ -332,7 +332,7 @@ extern "C" void QstLogInfo_UpdateExpRewardPane(CQstLogInfo* self, const char* ta
 // format, looks the row up in the BDAT quest table, and binds the found text
 // into the layout; the odd/even variant of each format picks the column. The
 // kind != 1 path repeats the fixed rows (loop over i) and binds them by name.
-extern "C" void QstLogInfo_UpdateBandObjectives(CQstLogInfo* self,
+void QstLogInfo_UpdateBandObjectives(CQstLogInfo* self,
     const char* table, u32 key, u8 v) {
     char bufE8[0x20];
     char bufC8[0x20];
@@ -572,7 +572,7 @@ extern "C" void QstLogInfo_UpdateBandObjectives(CQstLogInfo* self,
 // QstLogInfo_UpdateBandObjectives for the v >= 0xFE band). The two loops are identical except
 // for their pane-name formats and buffers; the switch maps the BDAT quest
 // type (v1) to the table that supplies the objective text.
-extern "C" void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* self,
+void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* self,
     const char* table, u32 key, u8 v) {
     char buf8[0x20];
     char buf28[0x20];
@@ -764,7 +764,7 @@ extern "C" void QstLogInfo_UpdateTypeObjectives(CQstLogInfo* self,
 
 // Quest-log reset: clears every quest-name / objective / status pane back to
 // the empty string (pool+0x2a2) and resets the state panes' visibility.
-extern "C" void QstLogInfo_ClearAllLogPanes(CQstLogInfo* self) {
+void QstLogInfo_ClearAllLogPanes(CQstLogInfo* self) {
     LayoutSetTextBoxFmtValue(self->mUnk20, "txt_tit", "", 0);
     LayoutSetTextBoxFmtValue(self->mUnk20, "txt_man", "", 0);
     LayoutSetTextBoxFmtValue(self->mUnk20, "txt_map", "", 0);

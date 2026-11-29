@@ -6,8 +6,8 @@
 #include <harness_catalog.h>
 
 extern "C" void EffCtl_EmptyStub84(void) {}
-extern "C" void EffCtl_EmptyStub88(void) {}
-extern "C" void EffCtl_EmptyStub8C(void) {}
+void EffCtl_EmptyStub88(void) {}
+void EffCtl_EmptyStub8C(void) {}
 
 // ---------------------------------------------------------------------------
 // EffCtl_StoreFlagAndParams: unconditionally store the flag byte (stb - the destination

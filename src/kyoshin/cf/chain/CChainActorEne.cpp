@@ -19,7 +19,7 @@ extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* effect);
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindActorByObj(void* list, void* obj);
 extern "C" void* CPartsChange_FindActorById(void* list, u32 id);
-extern "C" void* getReslistB48(void);
+void* getReslistB48(void);
 extern "C" void* MapFx_ResolveOwner(void* src);
 void* getEffOwner__(void* obj);
 extern void* findObjectById(int);
@@ -75,12 +75,12 @@ struct BattleMeterView {
 // keeps the call-site reloc unmangled like retail.
 
 // Resets chain state and clears the chain effect.
-extern "C" void ChainEne_InitClear_1308(cf::CChainActorEne* self, int val) {
+void ChainEne_InitClear_1308(cf::CChainActorEne* self, int val) {
     CChain_setFieldAndClear(self, val);
     chainClearTwoWords(self->mChainEffectRaw);
 }
 
-extern "C" void ChainEne_Teardown_133C(cf::CChainActorEne* self) {
+void ChainEne_Teardown_133C(cf::CChainActorEne* self) {
     self->CChain_noop_A9E8();
     chainTeardownLinkClear((cf::CChainEffect*)self->mChainEffectRaw);
     ::CChainActor_ClearTargetRef((cf::CChainActor*)self);
@@ -88,7 +88,7 @@ extern "C" void ChainEne_Teardown_133C(cf::CChainActorEne* self) {
 
 // Validates an enemy-chain candidate: non-null source, resolves the parts
 // object id, and only then runs the chain logic.
-extern "C" int ChainEne_ValidateCand_1384(cf::CChainActorEne* self, int arg) {
+int ChainEne_ValidateCand_1384(cf::CChainActorEne* self, int arg) {
     if (arg == 0) return 0;
     void* handle = findObjectById(arg);
     void* obj = MapFx_ResolveOwner(handle);
@@ -103,18 +103,18 @@ extern "C" int ChainEne_ValidateCand_1384(cf::CChainActorEne* self, int arg) {
 
 // 4-arg effect bind: fills the constant 0xb9 class slot, forwards the other
 // three args, and drives the 6th param from a non-zero flag sentinel.
-extern "C" void ChainEne_BindEffectB9_1438(cf::CChainActorEne* self, int p1, int p2, int p3) {
+void ChainEne_BindEffectB9_1438(cf::CChainActorEne* self, int p1, int p2, int p3) {
     chainBindEffectLink(reinterpret_cast<cf::CChainEffect*>(self->mChainEffectRaw), p1, 0xb9, (int)self, p2, p3 != 0 ? 0x5f : 0);
 }
 
 // Tail-calls chainResolveMemberFromSrc binding the actor to the 0xba effect class.
-extern "C" void* ChainEne_MakeEffectBa_1460(cf::CChainActorEne* self) {
+void* ChainEne_MakeEffectBa_1460(cf::CChainActorEne* self) {
     return chainResolveMemberFromSrc(0xba, (u32*)self);
 }
 
 // True if this actor's timeline object is the one currently wired into the
 // battle parts system, or if it carries the special 0x96b enemy-chain type.
-extern "C" int ChainEne_IsWired_146C(const cf::CChainActorEne* self) {
+int ChainEne_IsWired_146C(const cf::CChainActorEne* self) {
     cf::CChainBattleObj* obj0 = self->unk0;
     void* addr = obj0;
     if (addr != 0) addr = &obj0->mSub;
@@ -129,7 +129,7 @@ extern "C" int ChainEne_IsWired_146C(const cf::CChainActorEne* self) {
 // Compares two timeline objects by id; falls back to comparing their enemy
 // chain types when the ids differ. Requires the flag bit at 0x3f00 on the
 // second object.
-extern "C" int ChainEne_MatchOwner_14E4(cf::CChainActorEne* self, void* arg2) {
+int ChainEne_MatchOwner_14E4(cf::CChainActorEne* self, void* arg2) {
     if (((EneChainObj*)arg2)->flag & 4) {
         cf::CChainBattleObj* obj1 = self->unk0;
         void* a1 = obj1;
@@ -180,7 +180,7 @@ inline BattleActor* cf::CChainActorEne::findChainEneActor(EneChainObj* obj) {
     return 0;
 }
 
-extern "C" int ChainEne_GetReworkFlag_15B8(cf::CChainActorEne* self) {
+int ChainEne_GetReworkFlag_15B8(cf::CChainActorEne* self) {
     cf::CChainBattleObj* obj0 = self->unk0;
     void* a0 = obj0;
     if (a0 != 0) a0 = &obj0->mSub;
@@ -202,7 +202,7 @@ extern "C" int ChainEne_GetReworkFlag_15B8(cf::CChainActorEne* self) {
 // Clears the "rework" (break/chain-related) bit on the enemy actor found
 // through the timeline object of this chain actor, for both the special
 // enemy chain case and the plain self case.
-extern "C" void ChainEne_ClearReworkFlag_16FC(cf::CChainActorEne* self) {
+void ChainEne_ClearReworkFlag_16FC(cf::CChainActorEne* self) {
     cf::CChainBattleObj* obj1 = self->unk0;
     void* a1 = obj1;
     if (a1 != 0) a1 = &obj1->mSub;
@@ -222,7 +222,7 @@ extern "C" void ChainEne_ClearReworkFlag_16FC(cf::CChainActorEne* self) {
 
 // Classifies the actor's timeline object: 0x96b -> 0, 0x96c -> 1, missing -> 4,
 // otherwise 3 minus (vtable state hook result truth).
-extern "C" int ChainEne_CheckChainType_183C(cf::CChainActorEne* self) {
+int ChainEne_CheckChainType_183C(cf::CChainActorEne* self) {
     cf::CChainBattleObj* obj0 = self->unk0;
     void* addr = obj0;
     if (addr != 0) addr = &obj0->mSub;
@@ -248,9 +248,9 @@ s32 cf::CChainActorEne::ChainEne_AlwaysTrue_18DC() {
     return 1;
 }
 
-extern "C" int ChainEne_GetZeroVia_18E4(void* self, void* arg) { return static_cast<cf::CChainActorEne*>(self)->CChain_getZero_A9FC(*(void**)arg); }
+int ChainEne_GetZeroVia_18E4(void* self, void* arg) { return static_cast<cf::CChainActorEne*>(self)->CChain_getZero_A9FC(*(void**)arg); }
 
 // Address into the battle manager's 0x194 field; returns whether it reached 300.
-extern "C" void ChainEne_TouchBattle194_18F8(void) {
+void ChainEne_TouchBattle194_18F8(void) {
     cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(reinterpret_cast<u8*>(&reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter)), 0x12c);
 }

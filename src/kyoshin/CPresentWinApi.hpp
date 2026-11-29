@@ -24,5 +24,5 @@ u32 getPresentPath(CPresentWin* self);
 u32 isPresentBusy(CPresentWin* self);
 void getPresentPaneWorldPos(nw4r::math::VEC3* out, CPresentWin* src);
 // Retail plain-C thunks defined in CPresentWin.cpp.
-extern "C" void dispatchCounterStepBack(CPresentWin* self);
-extern "C" void updatePresentWin(CPresentWin* self);
+void dispatchCounterStepBack(CPresentWin* self);
+void updatePresentWin(CPresentWin* self);

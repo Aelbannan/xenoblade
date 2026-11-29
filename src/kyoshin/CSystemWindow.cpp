@@ -239,7 +239,7 @@ extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, void* a2, void* a
 // The pad fields are read inside each mode branch - retail emits the loads in
 // both arms, so keep them out of shared locals or MWCC hoists them above the
 // branch and the function grows an extra saved register.
-extern "C" void SysWinSelectHandleInput(CSysWinSelect* self) {
+void SysWinSelectHandleInput(CSysWinSelect* self) {
     CSysPadData* pad = (CSysPadData*)getCfPadData__Q22cf13CfGameManagerFv();
     int confirm, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {

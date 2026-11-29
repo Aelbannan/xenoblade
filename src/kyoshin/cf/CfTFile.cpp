@@ -123,7 +123,7 @@ int CfTFile_LoadEventArchive(CfTFile* self, u32 param) {
 }
 
 struct CfTFile828View { u8 _pad[0x828]; u32 w828; };
-extern "C" u32 CfTFile_TestField828(u8* self) {
+u32 CfTFile_TestField828(u8* self) {
     u32 x = ((CfTFile828View*)self)->w828;
     return !(0 - x);
 }
@@ -282,7 +282,7 @@ void CfT_PlayClockUpdate() {
     }
 }
 
-extern "C" void CfT_PlayClockReset(float v) {
+void CfT_PlayClockReset(float v) {
     float c = 0.0f;
     gCfTPlayClockSeconds = v;
     gCfTPlayClockPrevSeconds = v;

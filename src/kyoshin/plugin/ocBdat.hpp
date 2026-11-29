@@ -73,33 +73,36 @@ public:
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* Bdat_FindColumnEntry(void* bdat, const char* col);
+void* Bdat_FindColumnEntry(void* bdat, const char* col);
 // Canonical declaration of the shared bdat column reader (defining TU:
 // ocBdat.cpp; retail signature `u32 (void*, const char*, s32)`). The third
 // parameter MUST be spelled s32 (= signed long under MWCC), never int - the
 // two are distinct types and extern "C" names cannot be overloaded.
 extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
-extern "C" u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index);
-extern "C" u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2);
-extern "C" u32 func_8003B748(void* table, void* col, s32 row, s32 index);
-extern "C" void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type);
+u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index);
+u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2);
+u32 func_8003B748(void* table, void* col, s32 row, s32 index);
+void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type);
 extern "C" int getVal(VMThread* t, void* bdat);
 extern "C" int getArrayVal(VMThread* t, void* bdat);
 extern "C" {
 BOOL vmOCRegist(OCData* pOC);
 
-u32 Bdat_DecodeValue_B6A0(void* base, void* data, u32 type);
 
+
+
+
+}
+u32 Bdat_DecodeValue_B6A0(void* base, void* data, u32 type);
 u32 Bdat_FindColumn_AFC0(void* bdat, const char* col);
 u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col);
-}
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+
+
+
 
 void ocBdatRegist();
 
-#ifdef __cplusplus
-}
-#endif
+
+
+

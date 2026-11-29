@@ -38,9 +38,9 @@ extern "C" void* Scn_QueryUnk80State();
 extern CMenuUpdate* lbl_eu_80664198;
 // Out-of-line accessor helpers (defined further down; retail calls them via bl)
 extern "C" u32 getField10(u8* self);
-extern "C" void setField67(u8* self, u8 val);
-extern "C" void setField64(u8* self, u8 val);
-extern "C" int getField64(u8* self);
+void setField67(u8* self, u8 val);
+void setField64(u8* self, u8 val);
+int getField64(u8* self);
 
 // CMenuUpdate_8014274C ctor (retail keeps it out of line: the entry ctor has
 // nine call sites in CMenuUpdate's constructor).
@@ -167,31 +167,31 @@ void CMenuUpdate::cbRenderBefore(CScn*) {
 
 // Helper accessors
 extern "C" u32 getField10(u8* self) { return *(u32*)(self + 0x10); }
-extern "C" void setField67(u8* self, u8 val) { self[0x67] = val; }
+void setField67(u8* self, u8 val) { self[0x67] = val; }
 extern "C" u32 func_80142954(u8* self) { return *(u32*)(self + 0x10); }
 extern "C" void func_8014295C(u8* self, u8 val) { self[0x67] = val; }
 extern "C" void func_80142C98(u8* self, u8 val) { self[0x64] = val; }
-extern "C" void setField64(u8* self, u8 val) { self[0x64] = val; }
+void setField64(u8* self, u8 val) { self[0x64] = val; }
 extern "C" u8 func_80143F4C(u8* self) { return self[0x64]; }
-extern "C" int getField64(u8* self) { return self[0x64]; }
-extern "C" void* getGlobalA10() { return (void*)cf::CHelpManager::sInstance; }
-extern "C" int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
-extern "C" void MenuUpdate_MarkByte15Ready(void* self) { ((u8*)self)[0x15] = 1; }
+int getField64(u8* self) { return self[0x64]; }
+void* getGlobalA10() { return (void*)cf::CHelpManager::sInstance; }
+int getGlobal0E0() { return (u32)::cf::CfBdat::spBtlBuffListFileData; }
+void MenuUpdate_MarkByte15Ready(void* self) { ((u8*)self)[0x15] = 1; }
 extern "C" void MenuUpdate_SignalGlobalField64() { if (lbl_eu_80664198) { ((void(*)(void*, u8))setField64)(lbl_eu_80664198, 1); } }
-extern "C" void* noop_80142D5C(void* self) { return self; }
-extern "C" void* setVec2(void* self, f32 a, f32 b) { *(f32*)self = a; *(f32*)((u8*)self + 4) = b; return self; }
-extern "C" void setFieldFloat10(void* self, f32 val) { static_cast<nw4r::lyt::AnimTransform*>(self)->SetFrame(val); }
+void* noop_80142D5C(void* self) { return self; }
+void* setVec2(void* self, f32 a, f32 b) { *(f32*)self = a; *(f32*)((u8*)self + 4) = b; return self; }
+void setFieldFloat10(void* self, f32 val) { static_cast<nw4r::lyt::AnimTransform*>(self)->SetFrame(val); }
 extern "C" void func_80143AC8(void* self, f32 a, f32 b) { setVec2(self, a, b); }
 extern "C" void func_80143AD4(void* self, f32 val) { setFieldFloat10(self, val); }
 // Returns self (see __ct__8014274C note).
-extern "C" CMenuUpdate_8014274C* init_8014274C(CMenuUpdate_8014274C* self, u32 v0, u32 v1, u32 v2, u32 v3) {
+CMenuUpdate_8014274C* init_8014274C(CMenuUpdate_8014274C* self, u32 v0, u32 v1, u32 v2, u32 v3) {
     self->field_0 = v0; self->field_4 = v1; self->field_8 = v2; self->field_C = v3;
     return self;
 }
 extern "C" void func_80143F38(CMenuUpdate_8014274C* self, u32 v0, u32 v1, u32 v2, u32 v3) {
     init_8014274C(self, v0, v1, v2, v3);
 }
-extern "C" void MenuUpdate_CopyQuadWord(u32* dest, const u32* src) {
+void MenuUpdate_CopyQuadWord(u32* dest, const u32* src) {
     const u32* s = src; u32* d = dest;
     d[0] = s[0]; d[1] = s[1]; d[2] = s[2]; d[3] = s[3];
 }
@@ -229,7 +229,7 @@ extern "C" void* MenuUpdate_SpawnProcessForMode(void* self, u32 pScene, int mode
 // MenuUpdate_FormatNotifyText - format a texture name into a FixStr<32> buffer and bind it
 // into the layout. The FixStr default-init is the out-of-line CfGameManager
 // helper (retail shape).
-extern "C" void MenuUpdate_FormatNotifyText(void* self, void* name, void* fmtArg) {
+void MenuUpdate_FormatNotifyText(void* self, void* name, void* fmtArg) {
     CMenuUpdate* obj = (CMenuUpdate*)self;
     if (!name) return;
     if (!fmtArg) return;
@@ -251,7 +251,7 @@ extern "C" void MenuUpdate_FormatNotifyText(void* self, void* name, void* fmtArg
 // visibility for the current state, then start the active animation.
 // Resource/pane names are string literals (pooled in @stringBase0); mLayout is
 // reloaded from the object before every use.
-extern "C" void MenuUpdate_RebindLayout(void* self) {
+void MenuUpdate_RebindLayout(void* self) {
     u32 h;
     u32 w;
     nw4r::lyt::Pane* paneA;
@@ -666,7 +666,7 @@ void CMenuUpdate::UpsertEntry(int type, u32 arg1, u32 arg2, u32 arg3) {
 }
 
 // MenuUpdate_CheckBootGates - pause/transition guard; decrements a fade timer in 0x12C
-extern "C" int MenuUpdate_CheckBootGates(void* self) {
+int MenuUpdate_CheckBootGates(void* self) {
     CMenuUpdate* obj = (CMenuUpdate*)self;
     if (!code80135FDC_getByte_64059() && !isGlobalCamFlagSet(0x1000000) &&
         isGlobalCamFlagSet((int)0xBFE40000)) {
@@ -689,14 +689,14 @@ extern "C" int MenuUpdate_CheckBootGates(void* self) {
 }
 
 // MenuUpdate_EnterMode1Chime
-extern "C" void MenuUpdate_EnterMode1Chime(void* self) {
+void MenuUpdate_EnterMode1Chime(void* self) {
     CMenuUpdate* obj = (CMenuUpdate*)self;
     playUISound(0x1F);
     obj->mMode = 1;
 }
 
 // MenuUpdate_MaintainActive
-extern "C" void MenuUpdate_MaintainActive(void* self) {
+void MenuUpdate_MaintainActive(void* self) {
     CMenuUpdate* obj = (CMenuUpdate*)self;
 
     if (isGlobalCamFlagSet(0x1000000) && obj->mState != 4 && obj->mState != 5) {
@@ -788,7 +788,7 @@ extern "C" void MenuUpdate_MaintainActive(void* self) {
 }
 
 // MenuUpdate_QueryUnk80Float
-extern "C" f32 MenuUpdate_QueryUnk80Float() {
+f32 MenuUpdate_QueryUnk80Float() {
     Unk_8049603C* mgr = (Unk_8049603C*)Scn_QueryUnk80State();
     f32 val = mgr->field_C;
     return 1.0f - val;
@@ -797,7 +797,7 @@ extern "C" f32 MenuUpdate_QueryUnk80Float() {
 // MenuUpdate_GuardFirstEntry
 // MenuUpdate_GuardFirstEntry - idle-state handler (mode 2): closes the front window and
 // compacts the remaining non-empty entries toward the front.
-extern "C" void MenuUpdate_GuardFirstEntry(void* self) {
+void MenuUpdate_GuardFirstEntry(void* self) {
     CMenuUpdate* obj = (CMenuUpdate*)self;
     if (isGlobalCamFlagSet(0x1000000) && obj->mEntries[0].field_0 != 4 &&
         obj->mEntries[0].field_0 != 5)

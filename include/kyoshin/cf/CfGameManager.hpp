@@ -519,34 +519,34 @@ extern "C" void* __dt__Q22cf13CfGameManagerFv(
 // thunk passes 1 arg + r4 passthrough; pluginCfs.cpp declares the full
 // 2-arg retail signature). Kept out of this header to avoid conflicting
 // C-linkage redeclarations across TUs.
-extern "C" void gmCallNopA();
-extern "C" void gmCallNopB();
+void gmCallNopA();
+void gmCallNopB();
 extern "C" void CamEvtStepShk(CfCamEventManager* manager);
 extern "C" bool CamEvtShkActv(CfCamEventManager* manager);
 extern "C" cf::CfObject* cfCam_getActiveObj(CfCamEventManager* manager);
 extern "C" bool CfScript_TestMask(u32 flag);
-extern "C" bool probeReadyLists();
+bool probeReadyLists();
 extern "C" void func_80141B20(cf::CfGameManager* manager);
-extern "C" void setMgrFixStrName(const char* name);
+void setMgrFixStrName(const char* name);
 bool probeReadyLists();
 s32 bindPadSubobjects(s32 value);
 void gmTeardown();
-extern "C" void gmResetSubMgrs();
+void gmResetSubMgrs();
 void gmCallNopA();
 void gmCallNopB();
 void gmCallInit1120();
 extern "C" void flushMpfBuffer__17UnkClass_8047BB54Fv(UnkClass_80083298SubF0* subobject);
 extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv();
-extern "C" bool Scn_IsDefaultScale(CScn* scene);
-extern "C" bool Scn_IsScaleAtLeastOne(CScn* scene);
+bool Scn_IsDefaultScale(CScn* scene);
+bool Scn_IsScaleAtLeastOne(CScn* scene);
 extern "C" void MenuSnd_SetMasterAndPush_9510(float value);
 extern "C" void MenuSnd_SetSeVolPush_95F4(float value);
-extern "C" void* firstReslistB48();
-extern "C" void* firstReslistB68();
+void* firstReslistB48();
+void* firstReslistB68();
 extern "C" cf::CfObject* nextReslistB48(cf::CfObject* obj);
 extern "C" cf::CfObject* insertReslistB68(cf::CfObject* obj);
 extern "C" u32 lbl_eu_8065FC18[];
-extern "C" void* getReslistB88();
+void* getReslistB88();
 extern "C" void func_80141B54();
 extern "C" void func_8006A12C();
 extern "C" void func_8006A1A0();
@@ -614,9 +614,9 @@ extern CProcess* gmResManager;
 extern CProcess* gmPadTask;
 
 extern "C" void func_8012F87C(u32 value);
-extern "C" void CCharVoiceMan_DestroySingleton();
+void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
-extern "C" void CItemBlock_free();
+void CItemBlock_free();
 extern "C" void* __dt__801A9F78(void* self, s32 deleteFlag);
 extern "C" void* __dt__801865C4(void* self, s32 deleteFlag);
 extern "C" void* __dt__8007540C(void* self, s32 deleteFlag);
@@ -632,7 +632,7 @@ extern "C" void KyoshinHeap_Shutdown();
 extern "C" void __ct__8009D604();
 extern "C" void __dt__801570F0();
 extern "C" void* __ct__Q22cf12CHelpManagerFv(void*);
-extern "C" void CCharVoiceMan_CreateSingleton();
+void CCharVoiceMan_CreateSingleton();
 extern "C" CProcess* create__Q22cf9CfPadTaskFP8CProcess(CProcess* parent,
                                                           void* scene);
 extern "C" CProcess* __ct__Q22cf5CfResFv(CProcess* parent, void* scene);
@@ -669,12 +669,12 @@ extern const float lbl_eu_80666568;
 extern "C" void MenuStateInitFlags();
 extern "C" void func_802062BC();
 extern "C" void evtTeardownActive();
-extern "C" void CCharVoiceMan_ClearFieldFlag();
-extern "C" int NandQueueBusy();
-extern "C" void* NandPartySnap();
-extern "C" void CtrlObjectParam_ActivateCharRow(void* object);
+void CCharVoiceMan_ClearFieldFlag();
+int NandQueueBusy();
+void* NandPartySnap();
+void CtrlObjectParam_ActivateCharRow(void* object);
 extern "C" void __dt__8023E448();
-extern "C" void CItem_rerankAllKinds();
+void CItem_rerankAllKinds();
 void CItem_rerankAllKinds();
 extern "C" CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 // getInstance__Q22cf14CBattleManagerFv comes from CBattleManager.hpp (void*);
@@ -713,11 +713,11 @@ extern "C" u32 getEffectFlagState__Q22cf13CfGameManagerFv();
 
 // --- func_8007F1FC imports (CtrlObjectParam / cfsys CTaskParty units) ---
 extern "C" void func_8009E3C0();
-extern "C" int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* self, int value);
-extern "C" int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* self, int value, int type);
+int CtrlObjectParam_ClearSlotValue(cf::CtrlObjectParamSlots* self, int value);
+int CtrlObjectParam_InsertSlotValue(cf::CtrlObjectParamSlots* self, int value, int type);
 extern "C" int func_8009E574(cf::CtrlObjectParamSlots* self, int value, int type, int index);
 extern "C" void func_8009E838(u8* self);
-extern "C" s32 countCollepedia();
+s32 countCollepedia();
 extern "C" void CItem_famFlag(s32 value, s32 mode);
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* data);
 extern "C" void func_800A0860(void* data, u16 value);
@@ -739,13 +739,13 @@ void* getEffOwner(void* object);
 extern "C" void CtrlRemote_SetSharedBit(u32 first, u32 second);
 // func_801412D0 is owned by kyoshin/CUIWindowManager.hpp.
 extern "C" void func_8013F244();
-extern "C" void CItem_clearSharedBox();
-extern "C" int CCharVoiceMan_EnqueueFaintVoice(void);
+void CItem_clearSharedBox();
+int CCharVoiceMan_EnqueueFaintVoice(void);
 
 extern "C" void func_8011C2FC();
 extern "C" void CfRes_callFunc_67F10(s32 value);
 extern "C" bool func_80061D2C(UnkClass_80085334* object, u32 mode);
-extern "C" void* CItemBlock_setKindFlag(u32 kind, u32 slot, u32 mode);
+void* CItemBlock_setKindFlag(u32 kind, u32 slot, u32 mode);
 extern "C" u32 CItem_getKindFromFamily(u32 value);
 class CItemImplInstances;
 struct CItemData;
@@ -753,7 +753,7 @@ namespace cf { class ItemImpl; }
 typedef cf::ItemImpl CItemImpl;
 // Canonical declaration from the definition in kyoshin/cf/CItem.cpp; this
 // unity header reaches it without pulling in all of CItem.hpp.
-extern "C" CItemImpl* CItem_initItemImplInstances(CItemData* self);
+CItemImpl* CItem_initItemImplInstances(CItemData* self);
 extern "C" void func_8009DB28(void* data, u32 index);
 extern "C" void func_8009D790_full(void* data, u32 index);
 extern "C" void func_80141D48(void* dst, void* src, u8 value);

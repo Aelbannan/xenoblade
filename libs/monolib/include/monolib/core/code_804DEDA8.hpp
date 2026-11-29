@@ -18,4 +18,4 @@ extern "C" CScheduleItemPool sScheduleItemPool;
 
 // Effect-node pool allocator defined in this TU. The effect startup code in
 // code_804C8718.cpp includes this header instead of redeclaring it locally.
-extern "C" void* SchedNode_AllocPool(u32 size, s32 count);
+void* SchedNode_AllocPool(u32 size, s32 count);

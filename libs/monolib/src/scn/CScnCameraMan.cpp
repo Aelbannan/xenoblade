@@ -401,10 +401,10 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
 }
 
 extern "C" void registerCmd__11CScriptCodeFv(const char* a, void* b);
-extern "C" void CamMan_EvalScript0_B3FC() { registerCmd__11CScriptCodeFv(sCamSetCmdKey, 0); }
+void CamMan_EvalScript0_B3FC() { registerCmd__11CScriptCodeFv(sCamSetCmdKey, 0); }
 
 extern "C" void unregisterCmd__11CScriptCodeFv(const char* self);
-extern "C" void CamMan_EvalScript_B408() { unregisterCmd__11CScriptCodeFv(sCamSetCmdKey); }
+void CamMan_EvalScript_B408() { unregisterCmd__11CScriptCodeFv(sCamSetCmdKey); }
 
 
 // `pos` into camera space (view matrix at +0xCC), rejects points behind the

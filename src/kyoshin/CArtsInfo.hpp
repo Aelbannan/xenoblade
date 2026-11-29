@@ -223,7 +223,7 @@ extern u16 lbl_eu_8066868C;
 
 // --- CArtsInfo::OnFileEvent imports (retail C-linkage names) ---
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" void CArtsInfo_Refresh(CArtsInfo* self);
+void CArtsInfo_Refresh(CArtsInfo* self);
 
 // Float constant in the small data area (sda21-accessed via lfs): the anchor
 // pane x-translate written by OnFileEvent.

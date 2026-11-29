@@ -23,14 +23,14 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 // Track the current player and clear both pending toggle flags.
-extern "C" void trackChainPlayer(CBattleChainMenuState* self) {
+void trackChainPlayer(CBattleChainMenuState* self) {
     self->mPlayer = cf::CfGameManager::getPlayer(0);
     self->mFlag4 = 0;
     self->mFlag5 = 0;
 }
 
 // Consume the pending toggle flags once the arts-select menu is interactable.
-extern "C" void consumeChainToggles(CBattleChainMenuState* self) {
+void consumeChainToggles(CBattleChainMenuState* self) {
     if (CMenuArtsSelect_isInteractable()) {
         if (self->mFlag4 != 0) {
             CMenuArtsSelect_CreateArtsRef();
@@ -44,7 +44,7 @@ extern "C" void consumeChainToggles(CBattleChainMenuState* self) {
 }
 
 // Disable the arts-select menu, then (re)track the current player.
-extern "C" void reinitChainPlayer(CBattleChainMenuState* self) {
+void reinitChainPlayer(CBattleChainMenuState* self) {
     CMenuArtsSelect_setDisabled();
     self->mPlayer = cf::CfGameManager::getPlayer(0);
     self->mFlag4 = 0;
@@ -53,7 +53,7 @@ extern "C" void reinitChainPlayer(CBattleChainMenuState* self) {
 
 // Disable the arts-select menu only when the tracked player changed, then
 // (re)track the current player.
-extern "C" void updateChainPlayer(CBattleChainMenuState* self) {
+void updateChainPlayer(CBattleChainMenuState* self) {
     if (self->mPlayer != cf::CfGameManager::getPlayer(0)) {
         CMenuArtsSelect_setDisabled();
     }
@@ -67,7 +67,7 @@ extern "C" void updateChainPlayer(CBattleChainMenuState* self) {
  * set *outFlag when the current selection is "chain ready" (state 0 with
  * substate 5). A missing state or a -1 substate means "not usable".
  */
-extern "C" bool isChainReady(CBattleChainMenuState* self, u8* outFlag) {
+bool isChainReady(CBattleChainMenuState* self, u8* outFlag) {
     // Retail keeps the two flag stores in separate branches (no store merge).
     CArtsSelectStateView* sel = CMenuArtsSelect_getSelectState();
     if (sel == NULL)
@@ -84,11 +84,11 @@ extern "C" bool isChainReady(CBattleChainMenuState* self, u8* outFlag) {
     return true;
 }
 
-extern "C" void requestArtsRef(CBattleChainMenuState* self) { self->mFlag4 = 1; }
+void requestArtsRef(CBattleChainMenuState* self) { self->mFlag4 = 1; }
 
 // Whether the chain menu is busy (pending flag or arts-select not ready).
-extern "C" bool isChainMenuBusy(CBattleChainMenuState* self) {
+bool isChainMenuBusy(CBattleChainMenuState* self) {
     return self->mFlag4 != 0 || CMenuArtsSelect_isNotReady();
 }
 
-extern "C" void requestAnimReset(CBattleChainMenuState* self) { self->mFlag5 = 1; }
+void requestAnimReset(CBattleChainMenuState* self) { self->mFlag5 = 1; }

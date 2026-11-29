@@ -18,7 +18,7 @@
 
 // Pane-position helper from code_80135FDC (retail-unmangled).
 
-extern "C" u16 CItemBlock_getFlag120EC(int);
+u16 CItemBlock_getFlag120EC(int);
 
 // Text panes of the five visible rows.
 static const char* sRowPaneNames[] = {

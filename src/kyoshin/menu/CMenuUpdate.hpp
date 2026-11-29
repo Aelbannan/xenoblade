@@ -119,13 +119,13 @@ extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32);
 // BdatGetPtrDirect: declared with char* return in code_80135FDC.hpp
 // BdatTouchStringCell: declared with char* return in code_80135FDC.hpp (caller-tuned)
 extern "C" bool CUICfManager_hasInUseSlot();
-extern "C" void UIWin_CreateSysWinBuff(u32);
-extern "C" bool hasQuestWindow();
+void UIWin_CreateSysWinBuff(u32);
+bool hasQuestWindow();
 extern "C" bool QstCnt_HasInstance_6B94();
 extern "C" void writePanePos(void*, void*);
 
-extern "C" bool isKizunaTalkActive();
-extern "C" bool SkipTimer_IsActiveFlag();
+bool isKizunaTalkActive();
+bool SkipTimer_IsActiveFlag();
 // Scn_QueryUnk80State: declared once in libs/monolib/src/scn/CScn_8049603C.hpp.
 
 extern "C" void* CfRes_getE14();
@@ -133,15 +133,15 @@ extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 
 // C-linkage helpers for thunks
 extern "C" void* MenuUpdate_SpawnProcessForMode(void* self, u32 r4, int r5, int r6, int r7, int r8);
-extern "C" void MenuUpdate_MarkByte15Ready(void* self);
-extern "C" void* getGlobalA10();
-extern "C" int getGlobal0E0();
+void MenuUpdate_MarkByte15Ready(void* self);
+void* getGlobalA10();
+int getGlobal0E0();
 extern "C" void MenuUpdate_SignalGlobalField64();
-extern "C" void MenuUpdate_FormatNotifyText(void* self, void* r4, void* r5);
-extern "C" void* noop_80142D5C(void* self);
-extern "C" void MenuUpdate_RebindLayout(void* self);
-extern "C" int MenuUpdate_CheckBootGates(void* self);
-extern "C" void MenuUpdate_EnterMode1Chime(void* self);
-extern "C" void MenuUpdate_MaintainActive(void* self);
-extern "C" f32 MenuUpdate_QueryUnk80Float();
-extern "C" void MenuUpdate_GuardFirstEntry(void* self);
+void MenuUpdate_FormatNotifyText(void* self, void* r4, void* r5);
+void* noop_80142D5C(void* self);
+void MenuUpdate_RebindLayout(void* self);
+int MenuUpdate_CheckBootGates(void* self);
+void MenuUpdate_EnterMode1Chime(void* self);
+void MenuUpdate_MaintainActive(void* self);
+f32 MenuUpdate_QueryUnk80Float();
+void MenuUpdate_GuardFirstEntry(void* self);

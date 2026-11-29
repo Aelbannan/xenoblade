@@ -73,7 +73,7 @@ cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self);
 cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key);
 float CfT_PlayTimeGet();
 void CfT_PlayClockUpdate();
-void CfT_PlayClockReset(float v);
+
 void CfT_PlayClockAdvanceFrame(u32 v);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 int getFileSize__11CDeviceFileFPCc(const char* pPath, int flags);
@@ -83,6 +83,7 @@ extern "C" int CfRes_getD80Flag();
 u32 getGlobalWord64184Dup__Q22cf13CfGameManagerFv();
 u32 getGlobalPtr640A8__Q22cf13CfGameManagerFv();
 }
+void CfT_PlayClockReset(float v);
 
 
 

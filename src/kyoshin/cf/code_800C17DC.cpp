@@ -8,7 +8,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/code_800C17DC.hpp"
 
-extern "C" void CmText_DefaultNoopCallback(void);
+void CmText_DefaultNoopCallback(void);
 
 /// Classify one decoded char stream: report whether the bytes at `str` form a
 /// plain char (type 1), a two-byte sequence (type 2) or a newline/end (type 3),
@@ -248,13 +248,13 @@ void CmText_ParseTextBuffer(CmTextProc* self, const char* text, CmTextTable* buf
 
 // Variadic prologue dump: on entry MWCC spills every register-argument into
 // this frame so callers can read them back out of memory. Empty body.
-extern "C" void CmText_VariadicNoop(...) {}
+void CmText_VariadicNoop(...) {}
 
 
 
 // (Re)initialise the callback table: clear every slot, reset the active index
 // and flag, then install the default no-op callback in slot 0.
-extern "C" void CmText_InitCallbackTable() {
+void CmText_InitCallbackTable() {
     sCmTextCallbackTable.field20 = 0;
     sCmTextCallbackTable.field24 = 0;
     memset(&sCmTextCallbackTable, 0, sizeof(sCmTextCallbackTable.fns));
@@ -274,7 +274,7 @@ extern "C" void CmText_RegisterCallback(void (*callback)(void), u8 flag) {
 // Dispatch loop: while the active callback slot is populated, clear the
 // continue flag, invoke the callback, and keep iterating if the callback
 // re-set the flag.
-extern "C" void CmText_DispatchCallbacks() {
+void CmText_DispatchCallbacks() {
     if (sCmTextCallbackTable.fns[sCmTextCallbackTable.field20] != 0) {
         do {
             sCmTextCallbackTable.field24 = 0;
@@ -288,7 +288,7 @@ extern "C" void CmText_DispatchCallbacks() {
 // Default no-op callback stored in the callback table at sCmTextCallbackTable.
 // Called by CmText_DispatchCallbacks when it iterates the callback array and a slot has no
 // registered handler.  The empty body corresponds to a single blr instruction.
-extern "C" void CmText_DefaultNoopCallback(void) {}
+void CmText_DefaultNoopCallback(void) {}
 
 
 

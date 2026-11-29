@@ -170,7 +170,7 @@ extern "C" int* CtrlObjectParam_GetSlotTableBase();
 // Party-slot data-table pointers (.sdata).
 
 // Character stats getters (unmangled retail symbols).
-extern "C" char* CItemBlock_getPtr20E8();
+char* CItemBlock_getPtr20E8();
 
 // BDAT string/value lookups (unmangled retail symbols).
 
@@ -197,10 +197,10 @@ extern "C" int getFileSize__11CDeviceFileFPCc(const char*, int);
 class CScn;
 
 // Unit-local helpers (defined in this TU; unmangled retail symbols).
-extern "C" void refreshPartyHeader(CPartyState*);
+void refreshPartyHeader(CPartyState*);
 extern "C" void finishPartyPanelClose(CPartyState*);
-extern "C" void swapPartyMembers(CPartyState*);
-extern "C" void scalePartySlotPane(CPartyState*, u32, const char*);
+void swapPartyMembers(CPartyState*);
+void scalePartySlotPane(CPartyState*, u32, const char*);
 
 // Cursor per-frame update (defined in the CCur unit).
 
@@ -208,11 +208,11 @@ extern "C" void scalePartySlotPane(CPartyState*, u32, const char*);
 extern "C" CBaseCur* __dt__6CCur22Fv(CBaseCur*, int);
 
 // Internal helpers of this unit (unmangled retail symbols).
-extern "C" void refreshPartyCursor(CPartyState*);
-extern "C" void rebuildPartySelect(CPartyState*);
-extern "C" void confirmPartySelect(CPartyState*);
-extern "C" void cancelPartySelect(CPartyState*);
-extern "C" void positionPartyPane(CPartyState*, float, float, u32, u32);
+void refreshPartyCursor(CPartyState*);
+void rebuildPartySelect(CPartyState*);
+void confirmPartySelect(CPartyState*);
+void cancelPartySelect(CPartyState*);
+void positionPartyPane(CPartyState*, float, float, u32, u32);
 
 // C library formatted output (retail symbol unmangled).
 extern "C" int sprintf(char*, const char*, ...);

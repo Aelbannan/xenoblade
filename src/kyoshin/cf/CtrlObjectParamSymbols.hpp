@@ -18,4 +18,4 @@ u32 CtrlObjectParam_GetArtsListMaxSize(cf::CtrlObjectParamArtsList* list);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);
 extern "C" void* CtrlObjectParam_GetArtsStatsRow(void* rows, u32 index);
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
-extern "C" void CtrlObjectParam_SyncParamFromActor(void* self);
+void CtrlObjectParam_SyncParamFromActor(void* self);

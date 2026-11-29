@@ -8,7 +8,7 @@
 
 // C-ABI helper imports used by CfObjectNpc (retail-unmangled symbols).
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" void CfObjectMove_setRegionAttached(void* obj, int flag);
+void CfObjectMove_setRegionAttached(void* obj, int flag);
 extern "C" void ColiSetMoveVec2(void* obj, int param, float a, float b);
 extern "C" u32 CfRes_getAllocHandle();
 extern "C" int UIWin_HasPendingUpdate(int v);

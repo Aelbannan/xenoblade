@@ -181,7 +181,7 @@ extern "C" int NpcMove_DispatchState(CCtrlMoveNpc* ths) {
 
 
 // NpcMove_ClearRowBmp - clear the 16-byte Npc row bitmap.
-extern "C" void NpcMove_ClearRowBmp() {
+void NpcMove_ClearRowBmp() {
     memset(sNpcRowUsableBitmap, 0, 0x10);
 }
 
@@ -301,7 +301,7 @@ void tickNpcMove(CCtrlMoveNpc* ths) {
 // C linkage inherited from the CfGameManager.hpp declaration
 // (retail symbol is the unmangled pre-mangled name).
 // ---------------------------------------------------------------------------
-extern "C" void refreshNpcRowFlags() {
+void refreshNpcRowFlags() {
     Bdat_GetTable_AA34();
     void* bdat = ::cf::CfBdat::spCurMapLodListFileData;
     cf::CfGameManager::getGameSubManager();
@@ -349,7 +349,7 @@ extern "C" void refreshNpcRowFlags() {
 // ============================================================================
 
 // Cross-TU data slots (flat retail names).
-extern "C" void emptyMoveBaseHook();
+void emptyMoveBaseHook();
 extern u32 __RTTI__Q22cf12CtrlMoveBase;
 extern u32 __RTTI__Q22cf11CtrlMoveNpc[];  // sdata word pair (defined below).
 

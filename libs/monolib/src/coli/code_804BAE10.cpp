@@ -91,7 +91,7 @@ extern "C" void ColiQuery_Reset(void* self) { *(u32*)self = 0; }
 // Clamp the query box (a = max corner, b = min corner) to the shared world
 // AABB origin per-axis, then test the squared distance of the clamped point
 // against the query radius stored in sColiQueryLimit.
-extern "C" bool ColiTestQueryRadius(const Vec3* a, const Vec3* b) {
+bool ColiTestQueryRadius(const Vec3* a, const Vec3* b) {
     Vec3 v = lbl_eu_8065F3F0;
     if (a->x < lbl_eu_8065F3F0.x) v.x = a->x;
     if (a->y < lbl_eu_8065F3F0.y) v.y = a->y;
@@ -118,7 +118,7 @@ struct QueryState {
 // ColiWalkSegTree): shrink the segment [b -> a] toward its midpoint by the
 // sdata2 scale, form D = query-box min corner - shrunken point, then reject
 // if any axis slab test or edge-plane cross test fails.
-extern "C" bool ColiTestSegBoxEdge(const Vec3* a, const Vec3* b) {
+bool ColiTestSegBoxEdge(const Vec3* a, const Vec3* b) {
     QueryState& qs = *reinterpret_cast<QueryState*>(&lbl_eu_8065F3F0);
     const nw4r::math::VEC3& va = *reinterpret_cast<const nw4r::math::VEC3*>(a);
     const nw4r::math::VEC3& vb = *reinterpret_cast<const nw4r::math::VEC3*>(b);
@@ -151,7 +151,7 @@ extern "C" bool ColiTestSegBoxEdge(const Vec3* a, const Vec3* b) {
 // the running [min,max] interval (initialized from the sdata2 constants)
 // collapses; axes whose scale equals the epsilon constant fall back to a
 // point-in-range check of the AABB corner.
-extern "C" bool ColiTestSegSlab(const f32* a, const f32* b) {
+bool ColiTestSegSlab(const f32* a, const f32* b) {
     const f32* scale = &sColiQueryBounds.max.x;      // r5
     const f32* minCorner = &lbl_eu_8065F3F0.x;  // r6
     f32 s;
@@ -184,7 +184,7 @@ extern "C" bool ColiTestSegSlab(const f32* a, const f32* b) {
     return true;
 }
 
-extern "C" bool Coli_PointInSlab(const Vec3* a, const Vec3* b) {
+bool Coli_PointInSlab(const Vec3* a, const Vec3* b) {
     if (b->x <= lbl_eu_8065F3F0.x && lbl_eu_8065F3F0.x <= a->x &&
         b->z <= lbl_eu_8065F3F0.z && lbl_eu_8065F3F0.z <= a->z &&
         a->y >= lbl_eu_8065F3F0.y && sColiQueryLimit >= b->y) {
@@ -193,7 +193,7 @@ extern "C" bool Coli_PointInSlab(const Vec3* a, const Vec3* b) {
     return false;
 }
 
-extern "C" bool Coli_PointInBox(const Vec3* a, const Vec3* b) {
+bool Coli_PointInBox(const Vec3* a, const Vec3* b) {
     if (b->x <= lbl_eu_8065F3F0.x && sColiQueryBounds.max.x <= a->x &&
         b->z <= lbl_eu_8065F3F0.z && sColiQueryBounds.max.z <= a->z &&
         b->y <= lbl_eu_8065F3F0.y && sColiQueryBounds.max.y <= a->y) {
@@ -206,7 +206,7 @@ extern "C" bool Coli_PointInBox(const Vec3* a, const Vec3* b) {
 // into the AABB spanned by the two vertex indices, test the squared distance
 // against the query radius, then descend into the node's children (branch
 // nodes) or iterate its child-triangle range (leaf nodes).
-extern "C" void ColiWalkSphereTree(ColiObj* self, ColiTri* tri) {
+void ColiWalkSphereTree(ColiObj* self, ColiTri* tri) {
     // both vertex indices are read before any address math (retail lhz pair)
     const Vec3* vA = &self->verts[tri->field_0x4];
     const Vec3* vB = &self->verts[tri->field_0x6];
@@ -248,7 +248,7 @@ extern "C" void ColiWalkSphereTree(ColiObj* self, ColiTri* tri) {
 // the point escapes the box expanded by the extents or fails one of the
 // three edge-plane tests (each compared against the two perpendicular
 // extent axes); otherwise dispatch into children/leaves.
-extern "C" void ColiWalkSegTree(ColiObj* self, ColiTri* tri) {
+void ColiWalkSegTree(ColiObj* self, ColiTri* tri) {
     QueryState& qs = *reinterpret_cast<QueryState*>(&lbl_eu_8065F3F0);
     const nw4r::math::VEC3* vA =
         reinterpret_cast<const nw4r::math::VEC3*>(&self->verts[tri->field_0x4]);
@@ -727,13 +727,13 @@ extern "C" bool ColiQueryBoxBvh(ColiObj* self, const Vec3* minSrc, const Vec3* m
 
 extern "C" u32 Coli_CheckFlag(u32* self) { return *(u32*)self != 0; }
 
-extern "C" void Coli_RebiasIndices(int *dest, int offset, int *src) {
+void Coli_RebiasIndices(int *dest, int offset, int *src) {
     dest[0] = offset + src[1];
     dest[1] = offset + src[2];
     dest[2] = offset + src[3];
 }
 
-extern "C" void Coli_StoreRange(void* self, u32 a, u32 b) { ((u32*)self)[3] = a; ((u32*)self)[4] = b; }
+void Coli_StoreRange(void* self, u32 a, u32 b) { ((u32*)self)[3] = a; ((u32*)self)[4] = b; }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 extern "C" void sinit_804BC9E8(void) {}

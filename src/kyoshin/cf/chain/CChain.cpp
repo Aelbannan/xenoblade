@@ -24,7 +24,7 @@ int sChainVoiceIdMode2Default[3] = { 0x7DB, 0x7DC, 0x7DF };
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
-extern "C" CChainGimmickList* getReslistB48();
+CChainGimmickList* getReslistB48();
 // CfObjectMove_setAnimModeArgs is also declared locally (with different arg spellings) by
 // CBattleManager.cpp / CVision.cpp, which include CChain.hpp via
 // CBattleManager.hpp - keep it out of the header like the trio above.
@@ -130,7 +130,7 @@ void CChain_AccumGaugeDelta(cf::CChain* self, cf::CChainFlag* flag, float f1) {
         }
     }
 }
-extern "C" void CChain_DiscardVoiceId(void* self);
+void CChain_DiscardVoiceId(void* self);
 extern "C" void CChain_ForwardVoiceClear(void* self) { CChain_DiscardVoiceId(self); }
 extern "C" void CChain_noop_78E00() {}
 // cf::CChainActor manual-vtable slot +0x6C (base lbl_eu_80538290 and Ene
@@ -288,7 +288,7 @@ int CChain_PickVoiceId(int mode, cf::CChainBattleObj* p1, cf::CChainBattleObj* p
 #pragma auto_inline off
 // If a voice id is loaded, retire it and clear the global back to the -1
 // sentinel (auto_inline off keeps CChain_ForwardVoiceClear's call a real bl).
-extern "C" void CChain_DiscardVoiceId(void* self) {
+void CChain_DiscardVoiceId(void* self) {
     if ((u32)sChainVoiceId + 0x10000 != 0xffff) {
         CCharVoiceMan_PlayNodeById((u32)sChainVoiceId);
         sChainVoiceId = -1;
@@ -1586,7 +1586,7 @@ extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
 // whether its arts category byte equals 4.
 // Retail passes the chain object in r3 at every call site (e.g.
 // CChain_ProbeActorReady's `mr r3, r28; bl CChain_ScanGimmickArts`); the body ignores it.
-extern "C" int CChain_ScanGimmickArts(cf::CChain* self) {
+int CChain_ScanGimmickArts(cf::CChain* self) {
     CChainGimmickList* list = getReslistB48();
     CChainGimmickListNode* head = list->head;
     CChainGimmickListNode* node;

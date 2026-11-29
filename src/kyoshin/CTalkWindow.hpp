@@ -241,7 +241,7 @@ struct CTalkWinPose;
 extern "C" {
 void __ct__8CProcessFv(CProcess* self);
 void __dt__8CProcessFv(CProcess* self, int flags);
-void updateTalkWindow(CTalkWindow* self);
+
 void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);
@@ -265,6 +265,7 @@ CTalkWinPose* Scn_FindCamItem(CScn* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CTalkWinPose* pose,
                    const nw4r::math::VEC3* in);
 }
+void updateTalkWindow(CTalkWindow* self);
 
 // C++-linkage imports (retail emits the mangled forms).
 void* findObjectById(int id);

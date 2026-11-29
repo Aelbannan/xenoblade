@@ -103,7 +103,7 @@ extern "C" void attachOwner(CCharVoice* self, CVoiceOwnerIntf* owner)
 }
 
 // formatVoiceFilePath (0x802A33EC) -- format voice file path into buffer
-extern "C" bool formatVoiceFilePath(char* buffer, int index, int value)
+bool formatVoiceFilePath(char* buffer, int index, int value)
 {
     if (index < 1 || index > 13) return false;
     if (value < 0 || value > 9999) return false;

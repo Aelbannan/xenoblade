@@ -124,10 +124,12 @@ void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
 int TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
 int RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
 CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
-CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
-CVoiceHandleList* getReslistB48();
+
+
 // Collect free voice handles from `slots`; returns usable count.
 }
+CVoiceHandleList* getReslistB48();
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // Slot-state triples used by the EHP playback selector (selectEhpVoiceByHp).
 extern u32 lbl_eu_80539AC4[3]; // {0, -1, func_802A8B3C} - low-gauge slot state

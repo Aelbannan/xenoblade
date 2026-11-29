@@ -44,16 +44,16 @@ public:
 // Move() state-machine handlers (states 0-9). US retail strips the member
 // mangling, so declare them with C linkage so calls bind the literal retail
 // symbols; definitions live in CMenuQuestLog.cpp.
-extern "C" void gateQuestLogList(CMenuQuestLog* self);
-extern "C" void openQuestLogMenu(CMenuQuestLog* self);
-extern "C" void handleQuestLogInput(CMenuQuestLog* self);
-extern "C" void flagQuestLogReady(CMenuQuestLog* self);
-extern "C" void selectQuestLogEntry(CMenuQuestLog* self);
-extern "C" void startQuestLogInfo(CMenuQuestLog* self);
-extern "C" void finishQuestLogInfo(CMenuQuestLog* self);
-extern "C" void closeQuestLogMenu(CMenuQuestLog* self);
-extern "C" void resortQuestLogList(CMenuQuestLog* self);
-extern "C" void reopenQuestLogList(CMenuQuestLog* self);
+void gateQuestLogList(CMenuQuestLog* self);
+void openQuestLogMenu(CMenuQuestLog* self);
+void handleQuestLogInput(CMenuQuestLog* self);
+void flagQuestLogReady(CMenuQuestLog* self);
+void selectQuestLogEntry(CMenuQuestLog* self);
+void startQuestLogInfo(CMenuQuestLog* self);
+void finishQuestLogInfo(CMenuQuestLog* self);
+void closeQuestLogMenu(CMenuQuestLog* self);
+void resortQuestLogList(CMenuQuestLog* self);
+void reopenQuestLogList(CMenuQuestLog* self);
 
 class UnkClass_8011C974 {
 public:
@@ -73,8 +73,8 @@ struct CQuestLogPadData {
     u8 _08[0x104 - 0x8];
     u32 mTurboPressButtonFlags; // +0x104
 };
-extern "C" void QstLogInfo_Start(CQstLogInfo* self);
-extern "C" void QstLogInfo_Resume(CQstLogInfo* self);
+void QstLogInfo_Start(CQstLogInfo* self);
+void QstLogInfo_Resume(CQstLogInfo* self);
 
 // Init() imports (retail unmangled names).
 extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rodata)
@@ -84,7 +84,7 @@ extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
 
 // Widget teardown helpers called by Term (retail unmangled names).
 extern "C" void BgTex_Release_3D9C(CBgTex* self);
-extern "C" void QstLogInfo_TeardownLayout(CQstLogInfo* self);
+void QstLogInfo_TeardownLayout(CQstLogInfo* self);
 
 // Term tail helpers.
 extern "C" void CUICfManager_setTimeout30();
@@ -105,7 +105,7 @@ extern u32 gmPauseFlags;
 extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
 extern "C" void BgTex_Tick_3D54(CBgTex* self);
 extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
-extern "C" void QstLogInfo_StepStateMachine(CQstLogInfo* self);
+void QstLogInfo_StepStateMachine(CQstLogInfo* self);
 
 // CfGameManager helpers (retail pre-mangled names).
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).

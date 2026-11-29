@@ -68,8 +68,6 @@ u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv();
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 v);
 int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
 int isSceneReadyForInput__Q22cf13CfGameManagerFv();
-#include "kyoshin/code_8028130C.hpp"
-#include "kyoshin/CUICfManager.hpp"
 void* CItem_thunkAllocRecord(int v);
 int UIWin_BuildFlagBuf(int a, int b, int c, int d);
 void setInputMaskByAmount__Q22cf13CfGameManagerFv(u32 v, f32 amount);
@@ -77,6 +75,8 @@ void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
 void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 }
+#include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
 extern u32 gmGameFlags;
 
@@ -924,7 +924,7 @@ void requestItemLoad(CfMapItemLoader* self, u32 id) {
 //  - otherwise: per-category dispatch (retail jump table jumptable_eu_80531710);
 //    each category ORs range equalities, category 3 mixes in recursive
 //    sub-category probes.
-extern "C" s32 testActorStatus(void* obj, void* outFlagsV, u32 id) {
+s32 testActorStatus(void* obj, void* outFlagsV, u32 id) {
     u32* flags = (u32*)outFlagsV;
     s32 hit;
     if (id <= 0x3f) {

@@ -15,10 +15,10 @@ extern "C" u32 lbl_eu_806624D8;
 // Retail destructor mangled name (CScnItemId::~CScnItemId) for the vtable reloc.
 extern "C" void __dt__10CScnItemIdFv();
 // Forward declarations for in-TU extern "C" functions referenced by the vtable.
-extern "C" void scnItemIdNoopB();
+void scnItemIdNoopB();
 extern "C" void scnItemIdNoopA();
-extern "C" void* scnItemIdSelfPlusC(u8* self);
-extern "C" u32 scnItemIdGetValue(u8* self);
+void* scnItemIdSelfPlusC(u8* self);
+u32 scnItemIdGetValue(u8* self);
 
 // === .rodata size=0x10 align=8 ===
 extern "C" __declspec(align(8)) const char lbl_eu_80523E98[16] = {
@@ -114,6 +114,6 @@ CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name) {
 }
 
 extern "C" void scnItemIdNoopA(void) {}
-extern "C" void scnItemIdNoopB(void) {}
-extern "C" void* scnItemIdSelfPlusC(u8* self) { return self + 0xC; }
-extern "C" u32 scnItemIdGetValue(u8* self) { return ((CScnItemId*)self)->mValue; }
+void scnItemIdNoopB(void) {}
+void* scnItemIdSelfPlusC(u8* self) { return self + 0xC; }
+u32 scnItemIdGetValue(u8* self) { return ((CScnItemId*)self)->mValue; }

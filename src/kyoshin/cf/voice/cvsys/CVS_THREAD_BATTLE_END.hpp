@@ -78,7 +78,7 @@ extern "C" {
     int           IsThreadVoiceActive(CVS_THREAD* self);
     void          DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int           TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     u8*           CCharVoiceMan_AllocVoiceArena(int size);
     CVS_THREAD*   __ct__cf_CVS_THREAD(CVS_THREAD* object);
 
@@ -89,6 +89,7 @@ extern "C" {
     __declspec(noreturn) void __throw(char* throwtype, u32 location,
                                       u32 dtor);
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // Globals: init-data triples and this subclass's vtable.
 extern u32 lbl_eu_80539988[];

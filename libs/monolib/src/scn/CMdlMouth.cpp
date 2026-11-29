@@ -60,7 +60,7 @@ extern "C" void* __dt__9CMdlMouthFv(CMdlMouth* ths, int flag) {
     return ths;
 }
 
-extern "C" void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
+void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
     // Member field init (mirrors the retail ctor stores).
     ths->field_0x04 = model;
     ths->field_0x08 = 0;
@@ -116,7 +116,7 @@ extern "C" void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
     }
 }
 
-extern "C" void MdlMouthSetMode(CMdlMouth* ths, int arg2, int arg3) {
+void MdlMouthSetMode(CMdlMouth* ths, int arg2, int arg3) {
     // All follow-up blocks are guarded by the mode-change condition: retail skips
     // the whole body with a single branch when field_0x08 already equals arg2.
     if (ths->field_0x08 != arg2) {
@@ -140,11 +140,11 @@ extern "C" void MdlMouthSetMode(CMdlMouth* ths, int arg2, int arg3) {
     }
 }
 
-extern "C" void MdlMouthSetValue(CMdlMouth* ths, float val) {
+void MdlMouthSetValue(CMdlMouth* ths, float val) {
     ths->value2C = val;
 }
 
-extern "C" int MdlMouthPollAnim(CMdlMouth* ths, u32 arg2, nw4r::g3d::ChrAnmResult* res) {
+int MdlMouthPollAnim(CMdlMouth* ths, u32 arg2, nw4r::g3d::ChrAnmResult* res) {
     // Mismatched own-node id: callers may only animate the bound node.
     if ((u32)ths->field_0x0C != arg2) {
         return 0;
@@ -181,7 +181,7 @@ extern "C" int MdlMouthPollAnim(CMdlMouth* ths, u32 arg2, nw4r::g3d::ChrAnmResul
     return 1;
 }
 
-extern "C" void MdlMouthTeardown(CMdlMouth* ths) {
+void MdlMouthTeardown(CMdlMouth* ths) {
     // Per-frame mouth update: bail when no material is bound (id < 0) or the
     // closing timer still counts down; otherwise integrate the open angle and
     // push the SRT offset-table row into the copied material's texture SRT.

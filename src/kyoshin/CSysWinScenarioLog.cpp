@@ -238,7 +238,7 @@ CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, u8* param) {
     return sSysWinScenarioLogInstance;
 }
 
-extern "C" bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh);
+bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh);
 
 // ---------------------------------------------------------------------------
 // SysWinLog_OpenContent (us-80280ef0)
@@ -248,7 +248,7 @@ extern "C" bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh)
 // stamp the four text fields, resolve the texture for the current game mode
 // and size the picture pane from its dims.
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
+void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
     if (self->mpLayout == 0) {
         return;
     }
@@ -309,7 +309,7 @@ extern "C" void SysWinLog_OpenContent(CSysWinScenarioLog* self) {
 // mFileHandle78 instead: release the BDAT archive and store the loaded FP in
 // sSysWinScenarioLogBdat, return 1. Otherwise return 0.
 // ---------------------------------------------------------------------------
-extern "C" bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh) {
+bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh) {
     void* data = fh->mData;
     if (self->mFileHandle74 == data) {
         self->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x8000,

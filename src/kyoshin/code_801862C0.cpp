@@ -80,7 +80,7 @@ void* ArtsSelect_Insert(void* self, void* src) {
     return reinterpret_cast<void*>(srcId);
 }
 
-extern "C" void* ArtsSelect_CacheEntry(void* dst, void* src) {
+void* ArtsSelect_CacheEntry(void* dst, void* src) {
     const u8* srcBytes = static_cast<const u8*>(src);
     u32 id = *reinterpret_cast<const u32*>(srcBytes + 0x74);
     *(u32*)((u8*)dst + 0x1700) = id;

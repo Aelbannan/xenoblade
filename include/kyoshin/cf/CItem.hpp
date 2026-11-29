@@ -250,11 +250,11 @@ struct CItemFamilyBuf {
 // (retail symbol unmangled - C linkage). The comparator receives element
 // slot addresses; callers pass a record-typed callback whose first field
 // aliases the stored pointer.
-extern "C" void CItem_introSort(u32* base, u32* end,
+void CItem_introSort(u32* base, u32* end,
                               int (*cmp)(u32*, u32*));
 
 // Comparator used by __dt__801589BC's sort: 1 when a's family id < b's.
-extern "C" u32 CItemFamily_cmpId(CItemFamilyRec* a, CItemFamilyRec* b);
+u32 CItemFamily_cmpId(CItemFamilyRec* a, CItemFamilyRec* b);
 
 // Window over the global item block (lbl_eu_806641B8). 0x10000 is the base of
 // the per-slot region (CItemBlock_getKindSlot / CItemBlock_getSlotU16 index it), 0x12038 holds a
@@ -324,7 +324,7 @@ extern CItemSortBuf sItemSortBufB;
 #include "kyoshin/cf/CItemImpl.hpp"
 
 // Lazy item-impl accessor: returns the per-category impl instance for self.
-extern "C" CItemImpl* CItem_initItemImplInstances(CItemData* self);
+CItemImpl* CItem_initItemImplInstances(CItemData* self);
 
 // Item-slot initializer defined in kyoshin/cf/CItem.cpp.
 extern "C" void CItem_initSlot(CItemData* self, u32 family, u32 row, u16 kind);
@@ -332,7 +332,7 @@ extern "C" void CItem_initSlot(CItemData* self, u32 family, u32 row, u16 kind);
 
 // Sort scratch filler shared with CItem_sortBuf (writes the u8 at 0x00 and
 // the u32 at 0x40 of buf).
-extern "C" void CItem_buildSortName(CItemSortBuf* buf, u32 a, u32 b, u32 c, u32 d,
+void CItem_buildSortName(CItemSortBuf* buf, u32 a, u32 b, u32 c, u32 d,
                               u32 e, u32 f);
 
 // 68-byte string slot used by CItem_buildSortName's name building: a 0x40-byte

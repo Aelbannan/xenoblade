@@ -38,11 +38,11 @@ public:
 };
 
 // Retail-unmangled fade helpers
-extern "C" int CFade_IsReady(CFade* self);
+int CFade_IsReady(CFade* self);
 // C-linkage symbols (verbatim CFade_StepFadeIn/CFade_StepFadeOut/CFade_MarkLoaded).
 // Mark the overlay loaded/ready once the layout is attached.
-extern "C" void CFade_MarkLoaded(CFade* self);
+void CFade_MarkLoaded(CFade* self);
 // Animation-end handlers: fade-in reached target -> faded-in;
 // fade-out rewound -> idle.
-extern "C" void CFade_StepFadeIn(CFade* self);
-extern "C" void CFade_StepFadeOut(CFade* self);
+void CFade_StepFadeIn(CFade* self);
+void CFade_StepFadeOut(CFade* self);

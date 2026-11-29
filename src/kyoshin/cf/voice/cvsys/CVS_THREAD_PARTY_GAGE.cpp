@@ -236,8 +236,8 @@ extern "C" int PartyGage_InitVoiceId_8628(CVoiceHandle* self) {
 // __RTTI__Q22cf10CVS_THREAD lives in the CCharVoiceMan range and is referenced, not
 // defined, here.
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];
 extern u32 __RTTI__Q22cf21CVS_THREAD_PARTY_GAGE[2];
 

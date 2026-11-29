@@ -96,9 +96,9 @@ extern "C" {
     void          DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
     int           TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
     int           RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+
     void*         CCharVoiceMan_AllocVoiceArena(int size);
-    CVoiceHandle* HpVoice_FindBySubState(int arg);
+
     void*         MapFx_ResolveOwner(void* r3);
     void          CfObjectMove_releaseVoiceHandle(void* voice);
 
@@ -107,3 +107,5 @@ extern "C" {
 
     // Exception runtime rethrow is declared (noreturn) above the class.
 }
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+CVoiceHandle* HpVoice_FindBySubState(int arg);

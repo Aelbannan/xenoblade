@@ -73,7 +73,7 @@ extern CView* gmCurrentView;
 // Scene/camera helpers (retail C-linkage symbols).
 extern "C" void* Scn_HasCamItem(void* scene, void* view);
 // Manager singleton getter (retail ClearMenu_GetGlobal10, defined in CMenuGameClear).
-extern "C" cf::CfHikariItemManager* ClearMenu_GetGlobal10();
+cf::CfHikariItemManager* ClearMenu_GetGlobal10();
 
 // .data Panic strings (file + format) for the ctor's ResFile alignment check.
 extern char lbl_eu_80526354[];
@@ -147,16 +147,16 @@ struct CfHikariItemRecord {
 // Hikari item update / emitter functions (retail symbols).  extern "C" so the
 // call relocs and definitions carry the exact retail names (MWCC mangles
 // plain C++ global functions, which would drift the REL24 reloc names).
-extern "C" void hikariUpdateRecord(CfHikariItemRecord* self);
-extern "C" void hikariEmitQuad0(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
-extern "C" void hikariEmitQuad1(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
-extern "C" u32 hikariGradColor(f32* self, const f32* rows, const f32* table, int count);
-extern "C" void hikariInitRandomEntry(CfHikariItemRecord* self, const u32* src, u16 val, f32 scale);
+void hikariUpdateRecord(CfHikariItemRecord* self);
+void hikariEmitQuad0(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
+void hikariEmitQuad1(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
+u32 hikariGradColor(f32* self, const f32* rows, const f32* table, int count);
+void hikariInitRandomEntry(CfHikariItemRecord* self, const u32* src, u16 val, f32 scale);
 
 // Initializes a freshly allocated 0x44-byte Hikari item record (us-802b61c0):
 // zeroes the vector/accumulator floats, sets the color words and the u16 at
 // +0x40.  Declared here so hikariAddRecord (defined earlier in the TU) can call it.
-extern "C" void hikariInitFreshRecord(CfHikariItemRecord* self, u16 value);
+void hikariInitFreshRecord(CfHikariItemRecord* self, u16 value);
 
 // Record deleting-destructor helper (retail __dt__802B37B4, already matched in
 // this TU).  Declared here for hikariRemoveRecordTarget / hikariResetManagerRecords / the manager dtor.
@@ -164,12 +164,12 @@ extern "C" void* __dt__802B37B4(void* self, int flag);
 
 // Per-frame update entry points (defined in this TU; extern "C" so
 // cbRenderBefore's call relocs carry the exact retail names).
-extern "C" void func_802B371C(const CfHikariItemRecord* self);
-extern "C" s32 hikariTickRecord(CfHikariItemRecord* self, f32 delta);
-extern "C" void hikariEmitSparkle(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
-extern "C" void hikariUpdateFadeRecord(CfHikariItemRecord* self);
-extern "C" s32 hikariUpdateSlotRecord(CfHikariItemRecord* self, f32 delta);
-extern "C" void hikariEmitGradQuad(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
+void func_802B371C(const CfHikariItemRecord* self);
+s32 hikariTickRecord(CfHikariItemRecord* self, f32 delta);
+void hikariEmitSparkle(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
+void hikariUpdateFadeRecord(CfHikariItemRecord* self);
+s32 hikariUpdateSlotRecord(CfHikariItemRecord* self, f32 delta);
+void hikariEmitGradQuad(CfHikariItemRecord* self, const CfHikariQuadCorners* corners);
 
 // Minimal view of the frame object returned by Scn_HasCamItem (retail field
 // accesses: 3x4 matrix at +0x9C, Hikari record block at +0x10C, projection at

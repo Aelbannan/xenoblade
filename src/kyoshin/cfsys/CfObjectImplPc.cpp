@@ -44,7 +44,7 @@ extern void __dt__Q22cf18CfObjectImplWalkerFv();
 extern void ObjPc_ArtsCmdFeedback_6F30(cf::CfObjectImplPc* self, int arg2, int arg3, int arg4);
 extern void ObjPc_BattleEffectDispatch_70BC(cf::CfObjectImplPc* self, u32 id, CfObjectImplPcEvt* param);
 extern void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token, cf::CfObjectImplPcEvtCmd* evt);
-extern void MoveImplDriveMoveSounds();
+
 extern void MoveImplTriggerCamShake();
 extern void MoveImplMatchIdSetRegion();
 extern void Walker_DispatchBattleCmd();
@@ -88,6 +88,7 @@ extern void Walker_GetField380();
 extern void Walker_TryStartBattle();
 extern void Walker_BindBattleObj();
 } // extern "C"
+extern void MoveImplDriveMoveSounds();
 extern void* __RTTI__Q22cf18CfObjectImplWalker;
 extern void* __RTTI__Q22cf11IObjectInfo;
 extern void* __RTTI__14IActParamEvent;
@@ -2218,14 +2219,14 @@ void ObjPc_TickPlayer_A458(cf::CfObjectImplPc* self)
 
 // Adjuster thunk for CfObjectImplPc virtual destructor at vtable slot this-0xc.
 // Adjusts this pointer to the complete object, then tail-calls the real destructor.
-extern "C" void ObjPc_DtorThunkC_A4DC(void* self)
+void ObjPc_DtorThunkC_A4DC(void* self)
 {
     __dt__Q22cf14CfObjectImplPcFv((u8*)self - 0xc);
 }
 
 // Adjuster thunk for CfObjectImplPc virtual destructor at vtable slot this-0x10.
 // Adjusts this pointer to the complete object, then tail-calls the real destructor.
-extern "C" void ObjPc_DtorThunk10_A4E4(void* self)
+void ObjPc_DtorThunk10_A4E4(void* self)
 {
     __dt__Q22cf14CfObjectImplPcFv((u8*)self - 0x10);
 }

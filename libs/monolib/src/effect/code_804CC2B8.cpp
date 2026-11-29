@@ -25,10 +25,10 @@ extern f32 lbl_eu_8066B0DC;
 // Quad-render scale/divisor constants and cross-TU helpers used by the
 // EffFxRenderSceneQuad / EffFxRenderChainStrip render pair (retail C-linkage names).
 extern "C" u32 lytBindCanResolveTarget(void* link);
-extern "C" void* SchedNode_FetchSlotPtr(s32 arg);
+void* SchedNode_FetchSlotPtr(s32 arg);
 extern "C" void SchedTexLoadCached(void* res, s32 index, s32 cacheIndex, s32 wrap);
 extern "C" void ScnRes_CopyEntryMid(void* dst, int index);
-extern "C" void SysCacheStoreIdentityMat(ml::CMat34* out);
+void SysCacheStoreIdentityMat(ml::CMat34* out);
 extern "C" void cerandRotateX90Wrapper(Mtx mtx);
 extern "C" void cerandTransposeObjCC(Mtx mtx, const void* obj);
 extern "C" void cerandAimMatrix(Mtx mtx, const u8* obj);
@@ -282,8 +282,8 @@ struct CETrailLight {
 
 // Trail driver imports (defined in CETrail.cpp).
 struct CETrail;
-extern "C" void Trail_ReleaseLinks(CETrail* t);
-extern "C" void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color);
+void Trail_ReleaseLinks(CETrail* t);
+void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color);
 extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, f32 f,
                               const ml::CVec4* scale, const ml::CVec4* out);
 
@@ -299,13 +299,13 @@ struct Node2Control {
 };
 
 // 3D segment-vs-region test used by EffFxTestSegmentRegionB / EffFxTestSegmentRegionA.
-extern "C" s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c);
+s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c);
 
 // Per-node quad emit used by the type-0xc walker (matrix/color payload draw).
 extern "C" void drawScreenMarker(void* matId, Vec* a, void* color, Vec* b, s32 flagA,
                                s32 flagB, TexMtxSrc* src, f32 f2, f32 f3);
 
-extern "C" void EffFxAccumNodeWeight(EffectStruct* self);
+void EffFxAccumNodeWeight(EffectStruct* self);
 
 // Larger scene/effect layout used by targets 3, 8, 9, 10. Only fields touched
 // by the reconstructed functions are declared.
@@ -548,7 +548,7 @@ struct EffectScene {
 };
 
 // Retail: lwz r3,0(r3); blr  - returns the node/scene type from field_0x00.
-extern "C" s32 EffFxGetSceneClass(const SceneSubObj* self) { return self->field_0x00; }
+s32 EffFxGetSceneClass(const SceneSubObj* self) { return self->field_0x00; }
 
 // Sample/tone table node for func_804CD9EC (r8): s16 values, a u8 flag and a f32 scale.
 struct ToneNode {
@@ -582,7 +582,7 @@ struct MatFlagBits {
 };
 
 // Target 5: accumulate a scaled tone/dir vector into field_0xb8.
-extern "C" void func_804CD9EC(EffectScene* self) {
+void func_804CD9EC(EffectScene* self) {
     SceneSubObj* sub = self->field_0x0c;
     ToneNode* t = (ToneNode*)sub->field_0x100;
     if (t) {
@@ -618,7 +618,7 @@ extern "C" void func_804CD9EC(EffectScene* self) {
 }
 
 // Target 9: pull a sub-object's aligned direction, scale it and fold into b8.
-extern "C" void EffFxAccumSubObjDir(EffectScene* self, Vec* p1) {
+void EffFxAccumSubObjDir(EffectScene* self, Vec* p1) {
     EffectNode* node;
     Vec diff;
     ml::CVec3 staged;
@@ -734,7 +734,7 @@ extern "C" void CERotYConcat(Mtx* out, f32 a);
 
 // Forward decls for the target-3 frame pipeline. The retail functions are
 // unmangled linker names, so they need C linkage (the map names them func_*).
-extern "C" {
+
 void EffFxTransformStoredDir(EffectScene* self, Vec* out);
 void EffFxUpdateSceneAim(EffectScene* self);
 void func_804CD9EC(EffectScene* self);
@@ -748,7 +748,7 @@ void func_804CE264(EffectScene* self, Vec* p1, Vec* p3);
 void EffFxDriveAttachedLight(EffectScene* self, Vec* p);
 void EffFxArmNodeFlag40(EffectScene* self);
 // (memberized: EffFxApplySceneMatrix -> EffectScene::EffFxApplySceneMatrix; declaration moved into class EffectScene)
-}
+
 
 // Target 3: process a frame of the firework/placer scene if the b11 flag is set.
 void EffectScene::EffFxSceneTickDispatch() {
@@ -783,7 +783,7 @@ void EffectScene::EffFxSceneTickDispatch() {
 // two scene matrices, optionally aim along the transformed delta (blend factor
 // field_0x224), rebuild an aim matrix via the DD388/DD5B0 helpers and write the
 // result back, finally re-expressing field_0xac in the inverse local matrix.
-extern "C" void EffFxUpdateSceneAim(EffectScene* self) {
+void EffFxUpdateSceneAim(EffectScene* self) {
     SceneSubObj* sub = self->field_0x0c;
     // Switch keeps MWCC's per-case compare chain (a range-folded || is wrong here).
     s32 special;
@@ -1023,7 +1023,7 @@ extern "C" void EffFxUpdateSceneAim(EffectScene* self) {
     self->field_0xac.z = invOut.z;
 }
 
-extern "C" void EffFxTestSegmentRegionB(EffectScene* self, const Vec* p2, const Vec* p3) {
+void EffFxTestSegmentRegionB(EffectScene* self, const Vec* p2, const Vec* p3) {
     SceneSubObj* sub = self->field_0x0c;
     u32 cls = sub->field_0x00;
     if ((u32)(cls - 9) <= 2) return;
@@ -1049,7 +1049,7 @@ extern "C" void EffFxTestSegmentRegionB(EffectScene* self, const Vec* p2, const 
 // Segment-vs-point containment: when a == b the segment degenerates to the
 // point a and the test is a radius check (squared distance vs threshold).
 // Otherwise pick the dominant axis of |b - a| and range-test c along it.
-extern "C" s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c) {
+s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c) {
     s32 same = 0;
     if (a->x == b->x && a->y == b->y && a->z == b->z) {
         same = 1;
@@ -1087,7 +1087,7 @@ extern "C" s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c) {
     return 0;
 }
 
-extern "C" void EffFxTestSegmentRegionA(EffectScene* self, const Vec* p2, const Vec* p3) {
+void EffFxTestSegmentRegionA(EffectScene* self, const Vec* p2, const Vec* p3) {
     if (((SceneFlagBits*)&self->field_0x06)->b8) return;
     Vec res;
     Vec out;
@@ -1109,7 +1109,7 @@ extern "C" void EffFxTestSegmentRegionA(EffectScene* self, const Vec* p2, const 
 }
 
 // Forward decls used by func_804CE264 and EffFxSceneTickDispatch.
-extern "C" {
+
 u32 EffFxGetSubWord04(const SceneSubObj* self);
 u32 EffFxGetSubWord5C(const SceneSubObj* self);
 void EffFxSetupAxisRotation(EffectScene* self, Mtx* a, u32 type, Vec* p3);
@@ -1118,11 +1118,11 @@ void EffFxSetupMatrixPair(EffectScene* self, Mtx* a, Mtx* b, u32 type, Vec* p1,
 void EffFxUpdateLightColor(EffectScene* self, f32* a, Vec* p1);
 // (memberized: EffFxApplySceneMatrix -> EffectScene::EffFxApplySceneMatrix; declaration moved into class EffectScene)
 void EffFxComputeInheritDir(EffectScene* self, Vec* out, u32 type);
-}
+
 
 // TK func_804CE264: builds a stack matrix + vector, feeds child position/type
 // helpers, sets a flag bit from field_0x1d8, then posts updates.
-extern "C" void func_804CE264(EffectScene* self, Vec* p1, Vec* p3) {
+void func_804CE264(EffectScene* self, Vec* p1, Vec* p3) {
     u32 type = EffFxGetSubWord04(self->field_0x0c);
     Mtx stackA;
     Vec stackB;
@@ -1140,7 +1140,7 @@ extern "C" void func_804CE264(EffectScene* self, Vec* p1, Vec* p3) {
 }
 
 // Target 2: identity-fill then per-type axis/rotation setup from the sub-object.
-extern "C" void EffFxSetupAxisRotation(EffectScene* self, Mtx* a, u32 type, Vec* p3) {
+void EffFxSetupAxisRotation(EffectScene* self, Mtx* a, u32 type, Vec* p3) {
     Mtx& out = *a;
     // Direct global→out copy; retail emits the chunked lwz/stw pair pattern.
     *(ml::CMat34*)&out = ml::CMat34::identity;
@@ -1198,7 +1198,7 @@ extern "C" void EffFxSetupAxisRotation(EffectScene* self, Mtx* a, u32 type, Vec*
         break;
     }
 }
-extern "C" void EffFxSetupMatrixPair(EffectScene* self, Mtx* a, Mtx* b, u32 type, Vec* p1,
+void EffFxSetupMatrixPair(EffectScene* self, Mtx* a, Mtx* b, u32 type, Vec* p1,
                    Mtx* spA, Vec* spB) {
     // Orientation/position update for a node: builds the angle matrix from the
     // light-check vector, per-type basis matrix, concatenates the parent
@@ -1373,7 +1373,7 @@ extern "C" void EffFxSetupMatrixPair(EffectScene* self, Mtx* a, Mtx* b, u32 type
     (*b)[1][3] = (*a)[1][3];
     (*b)[2][3] = (*a)[2][3];
 }
-extern "C" void EffFxUpdateLightColor(EffectScene* self, f32* out, Vec* p1) {
+void EffFxUpdateLightColor(EffectScene* self, f32* out, Vec* p1) {
     // Light-color update: gate on the object's 0x4000 flag, otherwise zero the
     // 4-float output. Base color comes from obj+0x40; an optional per-frame
     // factor (ScnRes_VertRayForward_E398/538 chain) scales it, SchedAnim_NoOp blends the
@@ -1587,23 +1587,23 @@ void EffectScene::EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, V
 
 // The retail calls these as real functions; -inline auto would otherwise fold
 // the stub bodies into the callers (the retail never inlines them).
-extern "C" u32 EffFxGetSubWord04(const SceneSubObj* self) {
+u32 EffFxGetSubWord04(const SceneSubObj* self) {
     return self->field_0x04;
 }
 
-extern "C" u32 EffFxGetSubWord5C(const SceneSubObj* self) { return self->field_0x5c; }
+u32 EffFxGetSubWord5C(const SceneSubObj* self) { return self->field_0x5c; }
 
 // Target 2: us-804d24fc - drive the attached light (field_0x330) when the
 // sub-object has a tone table (field_0x110). The 0x29c/0x2a0/0x2a4 values are
 // type-punned floats; 0x2a4 is truncated to an int mode.
-extern "C" void EffFxDriveAttachedLight(EffectScene* self, Vec* p) {
+void EffFxDriveAttachedLight(EffectScene* self, Vec* p) {
     if (self->field_0x330 != 0 && self->field_0x0c->field_0x110 != 0) {
         ((CETrailLight*)self->field_0x330)->Drive(p, (s32)*(f32*)&self->field_0x2a4, (CETrailLightParam*)&self->field_0x1cc, *(f32*)&self->field_0x29c, *(f32*)&self->field_0x2a0);
     }
 }
 
 // us-804d22d4
-extern "C" void EffFxNormalizeDirDelta(EffectScene* self, const ml::CVec3* a, const ml::CVec3* b) {
+void EffFxNormalizeDirDelta(EffectScene* self, const ml::CVec3* a, const ml::CVec3* b) {
     // Direction b - a. If every component already lies inside [c1, c2] the
     // stored direction is left untouched; otherwise it is renormalized (or
     // zeroed when it has no length) and written to field_0x190.
@@ -1620,7 +1620,7 @@ extern "C" void EffFxNormalizeDirDelta(EffectScene* self, const ml::CVec3* a, co
     }
 }
 
-extern "C" void EffFxTransformStoredDir(EffectScene* self, Vec* out) {
+void EffFxTransformStoredDir(EffectScene* self, Vec* out) {
     // Volatile pins the word load order (x then y) and keeps z's load after
     // the first two stores, matching retail's pipelined copy.
     u32 vx = *(u32*)&self->field_0xac.x;
@@ -1655,7 +1655,7 @@ struct SubObjFlags {
     u16 : 10;
 };
 
-extern "C" void EffFxComputeInheritDir(EffectScene* self, Vec* out, u32 type) {
+void EffFxComputeInheritDir(EffectScene* self, Vec* out, u32 type) {
     // Retail copies the punned float words y-before-x.
     u32 xw = self->field_0x29c;
     ((IVec3*)out)->y = self->field_0x2a0;
@@ -1717,7 +1717,7 @@ extern "C" void EffFxComputeInheritDir(EffectScene* self, Vec* out, u32 type) {
 // color from a shared GXColor constant, then reset two more globals to -1.
 // The color is read inside the call expression so its load schedules with the
 // argument setup (before the -1 cache stores).
-extern "C" void EffFxResetPlacerColors() {
+void EffFxResetPlacerColors() {
     const GXColor& color = *(const GXColor*)&lbl_eu_8066B124;
     sCachedZMode = -1;
     sCachedTevMode = -1;
@@ -1732,7 +1732,7 @@ extern "C" void EffFxResetPlacerColors() {
 // scale it to the framebuffer width; finally load texture matrices selected
 // by the 0x258/0x25a texgen indices and emit a 4-vertex quad with byte-scaled
 // UVs.
-extern "C" void EffFxRenderSceneQuad(EffectScene* self, void* res) {
+void EffFxRenderSceneQuad(EffectScene* self, void* res) {
     u32 convA;
     u32 convB;
 
@@ -1955,7 +1955,7 @@ extern "C" void EffFxRenderSceneQuad(EffectScene* self, void* res) {
 // triangle strip that interpolates the previous vertex state with each node's
 // transformed position/direction and byte-scaled color.
 void EffFxBuildScaleMatrix(EffectScene* self, f32* out, s32 i5, s32 i6, s32 i7);
-extern "C" void EffFxRenderChainStrip(EffectScene* self, s32 index) {
+void EffFxRenderChainStrip(EffectScene* self, s32 index) {
     u32 cnv;
 
     // Gate: class 5 bypasses the flag checks; otherwise bits 15 and 10 of
@@ -2213,14 +2213,14 @@ struct EffSrc3 {
 
 // Anim-item initializers and lookup helpers (defined in code_804DEDA8.cpp).
 struct CSchedAnimItem;
-extern "C" void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref);
-extern "C" void SchedAnim_InitRand08(CSchedAnimItem* item, u8* base);
-extern "C" void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base);
-extern "C" void SchedAnim_InitQuad14(CSchedAnimItem* item, u8* base);
+void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref);
+void SchedAnim_InitRand08(CSchedAnimItem* item, u8* base);
+void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base);
+void SchedAnim_InitQuad14(CSchedAnimItem* item, u8* base);
 extern "C" void SchedAnim_InitRand3Ch(CSchedAnimItem* item, u8* base);
 extern "C" void SchedAnim_InitPosDir(CSchedAnimItem* item, u8* base, bool sel);
 extern "C" void SchedAnim_InitColor10(CSchedAnimItem* item, u8* base);
-extern "C" void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
+void SchedAnim_InitVec10(CSchedAnimItem* item, u8* base);
 // Resource lookup query (code_804DEDA8.cpp).
 extern "C" s32 SchedRes_ResetAnimViaTable(void* lookup, void* a, s32 index);
 // CETrail constructor (CETrail.cpp; retail linker name).
@@ -2364,7 +2364,7 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
 // then optionally refresh the attached trail (field_0x328) from the scene
 // matrix when the 0x200 flag is set, copy the node matrix/color and apply the
 // material/framebuffer transforms, load texture matrices and sync GX state.
-extern "C" void EffFxRenderType8Trail(EffectNode* nodeRaw, void* arg) {
+void EffFxRenderType8Trail(EffectNode* nodeRaw, void* arg) {
     EffectScene* self = (EffectScene*)nodeRaw;
     void* res = arg;
     u32 cnvA, cnvB;
@@ -2555,7 +2555,7 @@ extern "C" void EffFxRenderType8Trail(EffectNode* nodeRaw, void* arg) {
     RenderNode* node2 = (RenderNode*)SchedNode_FetchSlotPtr(self->field_0x00);
     Trail_DrawStrip((CETrail*)self->field_0x328, texgens, &node2->b0);
 }
-extern "C" void EffFxRenderTypeCWalk(EffectNode* nodeRaw, void* res) {
+void EffFxRenderTypeCWalk(EffectNode* nodeRaw, void* res) {
     EffectScene* self = (EffectScene*)nodeRaw;
     u32 cnvA, cnvB;
     // Visibility gate (same shape as EffFxRenderType6Walk).
@@ -2688,7 +2688,7 @@ extern "C" void EffFxRenderTypeCWalk(EffectNode* nodeRaw, void* res) {
 // us-804d6804/7790/6cd4/720c): visibility gate, render-node matrix/color
 // snapshot, and the per-class tone/framebuffer scaling.
 
-extern "C" void EffFxRenderType6Walk(EffectNode* nodeRaw, void* res) {
+void EffFxRenderType6Walk(EffectNode* nodeRaw, void* res) {
     EffectScene* self = (EffectScene*)nodeRaw;
     u32 cnv;
     // Visibility gate: type-5 scenes only need the tone bit, others need
@@ -2797,7 +2797,7 @@ extern "C" void EffFxRenderType6Walk(EffectNode* nodeRaw, void* res) {
                   alpha, alphaMax, material, &src);
 }
 
-extern "C" void EffFxRenderType4Walk(EffectNode* nodeRaw, void* res) {
+void EffFxRenderType4Walk(EffectNode* nodeRaw, void* res) {
     EffectScene* self = (EffectScene*)nodeRaw;
     u32 cnvA, cnvB;
     // Visibility gate: type-5 scenes only need the tone bit (bit 10); other
@@ -2933,7 +2933,7 @@ extern "C" void EffFxRenderType4Walk(EffectNode* nodeRaw, void* res) {
     }
 }
 
-extern "C" void EffFxRenderType7Walk(EffectNode* nodeRaw, void* res) {
+void EffFxRenderType7Walk(EffectNode* nodeRaw, void* res) {
     EffectScene* self = (EffectScene*)nodeRaw;
     u32 cnv;
     // Visibility gate (same shape as EffFxRenderType6Walk).
@@ -3040,7 +3040,7 @@ extern "C" void EffFxRenderType7Walk(EffectNode* nodeRaw, void* res) {
     }
 }
 
-extern "C" void EffFxRenderType5Walk(EffectNode* nodeRaw, void* res) {
+void EffFxRenderType5Walk(EffectNode* nodeRaw, void* res) {
     EffectScene* self = (EffectScene*)nodeRaw;
     // Two 0x4330 integer-to-float conversion slots, initialized up front like
     // retail's prologue stores (slots 0xe0/0xe8).
@@ -3268,15 +3268,15 @@ struct EffectNode7 {
     f32 field_0x1c;
 };
 
-extern "C" s32 EffFxFindLinkSlot(ListOwner* self, const Vend* target);
-extern "C" void EffFxUnlinkChainNode(EffectNode* self);
+s32 EffFxFindLinkSlot(ListOwner* self, const Vend* target);
+void EffFxUnlinkChainNode(EffectNode* self);
 
 // Target 7: per-node per-frame update. Only the head (visible frame-advance) is
 // reconstructed; the sprite/sub-effect emission body is elided from the brief.
 // Target 7: per-node per-frame update. Scales the frame delta into the
 // node's accumulated weight, refreshes the tone-table state, then drives the
 // five light/material processor blocks and the attached virtual applier.
-extern "C" void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
+void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
     EffectScene* node = (EffectScene*)nodeptr;
     node->field_0x18 = f * *(f32*)&node->field_0x14;
 
@@ -3443,7 +3443,7 @@ extern "C" void EffFxUpdateNodeToneLight(void* nodeptr, f32 f) {
 }
 
 // Target 4: walk the node chain updating each; advance via the step.
-extern "C" void func_804D401C(EffectNode* self, f32 f) {
+void func_804D401C(EffectNode* self, f32 f) {
     EffectNode* node;
     if (self->field_0x0a <= 0) return;
     if (self->field_0x06 >= 0) {
@@ -3507,7 +3507,7 @@ void EffectNode::EffFxProcessNodeChain() {
 // Target 6: scan node slots for one matching the pattern in r28; return 0 if a
 // candidate lacks the "linked" bit, else 1. Flag map: 0x2000 gate, 0x8000 slot
 // busy, 0x0800 already-linked.
-extern "C" s32 EffFxFindLinkSlot(ListOwner* self, const Vend* target) {
+s32 EffFxFindLinkSlot(ListOwner* self, const Vend* target) {
     if (!((self->field_0x14->field_0x1c >> 13) & 1)) return 1;
     s32 result = 1;
     s16 i = 0;
@@ -4238,7 +4238,7 @@ void EffectNode::EffFxAppendChainNode(s32 index) {
     this->field_0x0a += 1;
 }
 
-extern "C" void EffFxUnlinkChainNode(EffectNode* self) {
+void EffFxUnlinkChainNode(EffectNode* self) {
     if (self->field_0x02 == self->field_0x08) {
         self->field_0x08 = self->field_0x00;
     }
@@ -4307,7 +4307,7 @@ void EffFxEmptyStub(void) {}
 // (fdivs by magnitude), interpolates tone colors, and emits fixed-stride
 // records (28B) into an array grown via EffFxAllocCubicTable; writes byte counts at
 // rec+24/rec+52 from a double->s8 conversion. Heavy paired-single use.
-extern "C" void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
+void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
                    u32 modeNonZero, const void* color2, const void* scale) {}
 
 s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
@@ -4352,13 +4352,13 @@ void EffectStruct::EffFxStoreNodeParams(u32 a, u32 b) {
 // Target 2: us-804d22b4 - if field_0x1c <= 0.0f, clear bit 15 (0x8000) of field_0x06
 // A bitfield clear reproduces the exact wrap mask (same pattern as
 // CScheduleFlags::b15 in code_804E36DC.cpp).
-extern "C" void EffFxCondClearFlag15(EffectScene* self) {
+void EffFxCondClearFlag15(EffectScene* self) {
     if (lbl_eu_8066B0DC < self->field_0x1c) return;
     ((EffectSceneFlags*)&self->field_0x06)->b15 = 0;
 }
 
 // Target 3: us-804d1218 - if bits 0x0800 and 0x8000 of field_0x06 are set, add field_0x18 to field_0x10
-extern "C" void EffFxAccumNodeWeight(EffectStruct* self) {
+void EffFxAccumNodeWeight(EffectStruct* self) {
     u32 flags = self->field_0x06;
     if (!((flags >> 11) & 1)) return;
     if (!((flags >> 15) & 1)) return;
@@ -4379,7 +4379,7 @@ void EffFxInitStructLinks(EffectStruct* self) {
 }
 
 // Target 5: us-804d255c - if field_0x328 != 0 and field_0x18 > 0.0f, set bit 6 (0x40) of field_0x06
-extern "C" void EffFxArmNodeFlag40(EffectScene* self) {
+void EffFxArmNodeFlag40(EffectScene* self) {
     if (self->field_0x328 == 0) return;
     if (self->field_0x18 <= lbl_eu_8066B0DC) return;
     self->field_0x06 |= 0x40;

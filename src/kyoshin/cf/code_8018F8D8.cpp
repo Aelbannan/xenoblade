@@ -43,7 +43,7 @@ extern "C" {
     extern u16 gmTimerCounter;
     extern u8  gNandTeardownByte;
     int*  CtrlObjectParam_GetSlotTableBase();
-    void* NandPartySnap();
+
 extern "C" void CfRes_tryRefreshSlot298(u32 a, u32 b);
     void func_8008064C__Q22cf13CfGameManagerFv(void* element0, int idx, float* stk);
     void stubEmptyC__Q22cf13CfGameManagerFv(int flag);
@@ -55,18 +55,18 @@ extern "C" void CfRes_tryRefreshSlot298(u32 a, u32 b);
     int CfRes_pushRec(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
     void CfScript_ClearReq2();
     void setMonoFlag(int);
-    void UIBattleMarkFlags82();
+
     void CUICfManager_createQueuedMenus();
     s32 MiniMapHasGlobalData();
     void lookupResourceByKeys__Q22cf13CfGameManagerFv(void* this_, u32 second, u32 third);
 
     void func_801AAC78(int arg);
-    int  scanBattleObjects();
-    int  NandQueueBusy();
-    int  UIBattleGetFlagE8();
-    void UIBattleReleaseAll();
+
+
+
+
     int  CfRes_lookupLocalIndex(s32 arg);
-    int  CCharVoiceMan_IsNodeActive(u32 value);
+
     void func_8009EB2C(int a, int b, u8* c);
 extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
@@ -83,6 +83,13 @@ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     // (included via code_8018F8D8.hpp); call sites cast to CfEnumList90940*.
     u8* getObjectAt(CfEnumList90940* list, int idx);
 }
+int  scanBattleObjects();
+int  CCharVoiceMan_IsNodeActive(u32 value);
+void* NandPartySnap();
+int  NandQueueBusy();
+void UIBattleMarkFlags82();
+int  UIBattleGetFlagE8();
+void UIBattleReleaseAll();
 
 namespace cf {}
 using namespace cf;
@@ -501,7 +508,7 @@ int CfCmd_Fwd1EIfBusy(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
     return r;
 }
 
-extern "C" unsigned long CfCmd_Clear80000() {
+unsigned long CfCmd_Clear80000() {
     gmGameFlags &= ~0x80000;
     return 0;
 }
@@ -602,7 +609,7 @@ int CfCmd_PumpRingBuf(CfResBuffer* buf, u32* outFlag) {
 // would grow the section past retail (recorded in MWCC_CASES).
 extern float lbl_eu_80667A90;
 // Flat retail name: CtrlAct.cpp declares it as `extern "C" f32 CfCmd_GetThreshold()`.
-extern "C" float CfCmd_GetThreshold() { return lbl_eu_80667A90; }
+float CfCmd_GetThreshold() { return lbl_eu_80667A90; }
 
 // State-gate probe: refresh the actor's current control word through the
 // +0x4 sub-object's slot-0x30 getter, then test it against `gate` via

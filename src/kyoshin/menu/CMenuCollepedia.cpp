@@ -23,7 +23,7 @@ extern "C" void Colle_BeginOpen(CMenuCollepedia* self);
 // (memberized: Colle_OpenMenu -> CMenuCollepedia::Colle_OpenMenu; declaration moved into class CMenuCollepedia)
 // (memberized: Colle_HandleInput -> CMenuCollepedia::Colle_HandleInput; declaration moved into class CMenuCollepedia)
 extern "C" void Colle_MarkClosing(CMenuCollepedia* self);
-extern "C" void clpDoFrameUpd(CCollepedia* self);
+void clpDoFrameUpd(CCollepedia* self);
 extern "C" void BgTex_Tick_3D54(CBgTex* self);
 
 CMenuCollepedia::CMenuCollepedia(CScn* scene)
@@ -270,4 +270,4 @@ void CMenuCollepedia::Colle_NavigateBack() {
     }
 }
 
-extern "C" int Colle_HasInstance(void) { return spCollepediaInstance != 0; }
+int Colle_HasInstance(void) { return spCollepediaInstance != 0; }

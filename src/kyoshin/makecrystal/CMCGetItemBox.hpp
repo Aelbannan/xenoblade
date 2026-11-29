@@ -144,7 +144,7 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self);
 // ---------------------------------------------------------------------------
 
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
-extern "C" int   IsSkillItem(void*);
+int   IsSkillItem(void*);
 extern "C" void CItemData_lookupOrAlloc(CMCItemBoxEntry*, int);
 extern "C" u32 CItemBlock_countEmpty(u8);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
@@ -164,11 +164,11 @@ extern "C" const float lbl_eu_80668BF0;
 // cursor index to row/column (field_304 / field_305).
 // lbl_eu_80668BD8 (double) is MWCC's unsigned 2^52 conversion magic.
 // lbl_eu_80668BE0 (double) is MWCC's signed int->f64 2^52 conversion magic.
-extern "C" void moveMCGetItemBoxCursor(CMCGetItemBox*);
-extern "C" void initMCGetItemBoxList(CMCGetItemBox*, u16, void*, u8);
-extern "C" void setMCSlotIconTex(CMCGetItemBox*, u32, CMCItemBoxEntry*, u8);
+void moveMCGetItemBoxCursor(CMCGetItemBox*);
+void initMCGetItemBoxList(CMCGetItemBox*, u16, void*, u8);
+void setMCSlotIconTex(CMCGetItemBox*, u32, CMCItemBoxEntry*, u8);
 void setMCSlotNameTex(CMCGetItemBox*, u32, CMCItemBoxEntry*, u8);
-extern "C" CMCItemBoxEntry* getMCItemSubEntry(CMCItemBoxSub*, u32);
+CMCItemBoxEntry* getMCItemSubEntry(CMCItemBoxSub*, u32);
 
 // ---------------------------------------------------------------------------
 // OnFileEvent / getMCItemSubText imports (retail symbol names verbatim)

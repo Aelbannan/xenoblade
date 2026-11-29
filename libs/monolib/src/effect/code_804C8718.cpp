@@ -10,7 +10,7 @@
 #include "monolib/core/code_804DEDA8.hpp"
 #include "monolib/effect/CERand.hpp"
 
-extern "C" void SchedList_StepBoth(f32);
+void SchedList_StepBoth(f32);
 #include "monolib/effect/code_804CC2B8.hpp"
 #include <revolution/MTX.h>
 #include "monolib/device/CDeviceVI.hpp"
@@ -224,19 +224,25 @@ struct EffFrameTail {
 // Cross-TU imports for the targets below (the shared headers are read-only
 // in this session, so the declarations live here next to the existing block).
 extern "C" {
-u32 SchedList_TallyBoth(void);
-void SchedList_FindBoth(u32 x);
-u32 SchedFx_CountActive(void);
-void SchedRes_ReinitTables(void);
+
+
+
+
 void DbgCopyCamProj(void* obj, void* arg);
 void getProjMatrix(void* obj, int flag, f32 w, f32 h);
-void resolveEffectFog(void);
-void SchedRes_ClearBuf60(void);
+
+
 void cerandRandDir(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
 void cerandRandBox(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
 void cerandRandCylinder(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b, double radius);
 void cerandRandArc(ml::CVec3* out, const ml::CVec3* a, const ml::CVec3* b);
 }
+void resolveEffectFog(void);
+u32 SchedFx_CountActive(void);
+void SchedRes_ReinitTables(void);
+void SchedRes_ClearBuf60(void);
+u32 SchedList_TallyBoth(void);
+void SchedList_FindBoth(u32 x);
 
 struct CScnRootEnv;
 extern CScnRootEnv* sActiveSceneRoot;
@@ -265,15 +271,15 @@ void __ct__804E4B64(int arg);
 void __ct__804E4F9C();
 
 extern "C" {
-void SchedRes_ClearLiveCount(void);
-void SchedList_TeardownAll(u32 x);
+
+
 u32 SchedRes_ReleaseEntries(void* key);
-void EffCtl_EmptyStub8C(void);
+
 void EffCtl_EmptyStub84(void* scene);
-u32 SchedFx_CountTotal(void);
+
 void SchedRes_AllocElemTables(void);
 u32 lytBindCanResolveTarget(void* link);
-void func_804D401C(EffectNode* a, f32 f);
+
 // (memberized: EffFxInitNodeHead -> EffectInit::EffFxInitNodeHead; declaration moved into class EffectInit)
 void DbgPushPerspective(void* mtx);
 void DbgPushOrtho(void* mtx);
@@ -287,11 +293,11 @@ void EffRender_PassSecond(EffectRoot* self);
 // (memberized: EffRender_PassHideSet -> EffectRoot::EffRender_PassHideSet; declaration moved into class EffectRoot)
 // (memberized: EffFxReleaseNodeChain -> EffectNode::EffFxReleaseNodeChain; declaration moved into class EffectNode)
 void CEBuildSinCos(void);
-u32 SchedRes_AllocEntries(u32 p, u32 size);
+
 u32 SchedItem_AllocPool(u32 p, u32 size);
 u32 SchedFx_AllocPool(u32 p, u32 size);
 u32 SchedRes_FindEntryValue(u32* outC, CScheduleEntryData** out8, u32 a, u32 c);
-u32 SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5);
+
 extern EffectListNode* lbl_eu_80665A30;
 // Only the two mixed float/double expressions below still need the named pool
 // slots; writing a float literal there makes MWCC emit an extra 0.0/1.0 double.
@@ -330,7 +336,7 @@ int CERot_RemapIndex(int val);
 // Scene/resource helpers (defined in code_804BD8E8.cpp).
 int ScnRes_VertRayForward_E398(Vec* v, u32 a, u32 b, u32 c, f32 f1, f32 f2);
 void ScnRes_CopyEntryHead(void* dst, int index);
-CEffectObj* SchedFx_FetchByHandle(s16 handle);
+
 // (memberized: EffType_PickEmitVec -> EffTypeObj::PickEmitVec; declaration moved into class EffTypeObj)
 //
 // (memberized: EffSys_RebindSceneLinks -> EffectRoot::EffSys_RebindSceneLinks; declaration moved into class EffectRoot)
@@ -361,6 +367,14 @@ struct EmitData {
     EffMtx m4;               // 0x54
 };
 }
+void func_804D401C(EffectNode* a, f32 f);
+void EffCtl_EmptyStub8C(void);
+void SchedRes_ClearLiveCount(void);
+u32 SchedFx_CountTotal(void);
+u32 SchedRes_AllocEntries(u32 p, u32 size);
+CEffectObj* SchedFx_FetchByHandle(s16 handle);
+void SchedList_TeardownAll(u32 x);
+u32 SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5);
 
 // Defined in CETrail.cpp with C++ linkage.
 void Trail_SnapFog(CScnRootEnv* scene);
@@ -370,7 +384,7 @@ static __declspec(align(8)) const char sEffectHeapName[0x20] = "CEffectHeap";
 
 // EffSys_AdvanceChain: advance the per-effect node chain head (0x24) using the
 // accumulated frame fraction at 0x14.
-extern "C" void EffSys_AdvanceChain(CEffectObj* self) {
+void EffSys_AdvanceChain(CEffectObj* self) {
     func_804D401C(&self->mNodeHead, self->mFrameDelta);
 }
 
@@ -539,7 +553,7 @@ extern "C" s32 EffObj_GetPriority(EffObj* obj) {
     return (s32)depth;
 }
 
-extern "C" void* EffSys_GetConstBase(void){ return (void*)0x2FDA00; }
+void* EffSys_GetConstBase(void){ return (void*)0x2FDA00; }
 
 // EffSys_Startup: effect-system init. Reserves four schedule pools at the given
 // arena base (each setup helper returns its input pointer for chaining), arms
@@ -591,8 +605,8 @@ extern "C" void EffSys_DriveRandom(u16* self, f32 f1) {
 
 // EffSys_StepSchedules: no-arg per-frame hook - advance the two global schedule
 // lists, then restore the fog state (retail: two bare bl's in a 16-byte frame).
-extern "C" void Trail_RestoreFog(void);
-extern "C" void SchedList_AdvanceBoth(void);
+void Trail_RestoreFog(void);
+void SchedList_AdvanceBoth(void);
 void EffSys_StepSchedules() {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
@@ -721,7 +735,7 @@ extern "C" void EffRender_PassFilteredB(EffectRoot* self) {
     DbgPushPerspective(&self->field_0x08);
 }
 
-extern "C" void EffCtl_EmptyStub88();
+void EffCtl_EmptyStub88();
 extern "C" void EffSys_Thunk8688(void) { EffCtl_EmptyStub88(); }
 
 // EffRender_SetupGX: set up the GX vertex formats, TEV stage 1, channel/alpha

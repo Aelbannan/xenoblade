@@ -95,7 +95,7 @@ CMenuMiniMap2::~CMenuMiniMap2() {}
 
 // MiniMapUpdateSubobject - per-frame minimap subobject update (called from Move with
 // &mMiniMap). Body defined below, after MiniMapUpdateMapView.
-extern "C" void MiniMapUpdateSubobject(CMiniMap* self);
+void MiniMapUpdateSubobject(CMiniMap* self);
 
 #include <nw4r/lyt.h>
 #include "monolib/math/CVec3.hpp"
@@ -123,19 +123,19 @@ void startEnumObjects(void* list, u32 type, u32 filter);
 void* __ct__800FB044(void* list, f32, void* obj, int);
 void* getCfObjectPc__FPQ22cf12CfObjectMove(void* obj);
 void* prepareReslistArg(int);
-void* getReslistBC8();
-void* getReslistB68();
+
+
 void* prepareReslistC28();
 u32 getObjectIdAt(void* list, u32 index);
-void* CPartsChange_GetLandmarkTable();
+
 void CollObjScaledVecSum(ml::CVec3* out, void* obj);
 void clearFrmHeap__17UnkClass_8045F564Fv(void* self);
 void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self, void* sub);
 void __dt__14Class_8045F858Fv(void* self, int);
 void bdatGetPosXYZ(ml::CVec3* out, u32 index);
-void MiniMapRebuildGimmickPanes(void* self);
+
 // (memberized: MiniMapFillMarkerEntry -> CMiniMapGimmickData::FillMarkerEntry; declaration moved into class CMiniMapGimmickData)
-void MiniMapPlaceMarkers(void* self, u32 row);
+
 // (memberized: MiniMapBuildMarkerPanes -> MiniMapTable::BuildMarkerPanes; declaration moved into class MiniMapTable)
 // (memberized: MiniMapInitGimmickTables -> CMiniMapGimmickData::InitGimmickTables; declaration moved into class CMiniMapGimmickData)
 void* CfObjectMove_getSelfIfActive(void* obj);
@@ -150,6 +150,11 @@ void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
 int sprintf(char*, const char*, ...);
 // (memberized: MiniMapRequestMapImage -> CMMMapImg::MiniMapRequestMapImage; declaration moved into class CMMMapImg)
 }
+void* getReslistBC8();
+void* getReslistB68();
+void* CPartsChange_GetLandmarkTable();
+void MiniMapRebuildGimmickPanes(void* self);
+void MiniMapPlaceMarkers(void* self, u32 row);
 // C++-mangled retail helper: actor id -> action source object.
 void* findObjectById(int id);
 
@@ -504,7 +509,7 @@ struct MiniMapTermView {
 // Clears every registered marker/clock pane, drops the fixed clock labels,
 // resets the marker/gimmick tables, releases the layout + accessor + UnkClass
 // scratch regions, and frees the cached 'timg' resource.
-extern "C" void MiniMapTeardownMarkerPanes(CMiniMap* self) {
+void MiniMapTeardownMarkerPanes(CMiniMap* self) {
     self->mReady = 0;
     closeFileHandle(&self->mFileHandle);
     if (self->mLayout0C != 0) {
@@ -619,7 +624,7 @@ extern "C" void MiniMapTeardownMarkerPanes(CMiniMap* self) {
 // Shared marker-placement tail (inlined twice by retail with distinct locals).
 // copy #1: diff1 @ sp+636, name1 @ sp+872, pane parent "panemapmark".
 // copy #2: diff2 @ sp+624, name2 @ sp+840.
-extern "C" void MiniMapUpdateMapIcons(MiniMapSelf* self) {
+void MiniMapUpdateMapIcons(MiniMapSelf* self) {
     MiniMapEnumList* list;
     MiniMapObj* obj;
     f32 clamp;
@@ -1614,7 +1619,7 @@ struct MiniMapB05CVec4 {
 // and +0x68 GetMaterial() on a child pane.)
 
 // Best-effort reconstruction (elided retail loop body).
-extern "C" void MiniMapUpdateMapView(MiniMapSelf* self) {
+void MiniMapUpdateMapView(MiniMapSelf* self) {
     // 'panemapmark' holder pane + its material (pane via root-pane
     // FindPaneByName -> GetMaterial at vt+0x68).
     nw4r::lyt::Pane* pane =
@@ -1899,7 +1904,7 @@ struct MiniMapPlayer {
 // 2/5/7) recompute the player's floor-height band and the row's unlock flags,
 // run the layout fade state machine on field_0x18, then refresh the markers.
 // ============================================================================
-extern "C" void MiniMapUpdateSubobject(CMiniMap* self) {
+void MiniMapUpdateSubobject(CMiniMap* self) {
     if (self->mLayout0C == NULL) return;
 
     u8 state = self->field_0x18;
@@ -2209,7 +2214,7 @@ s32 MiniMapHasGlobalData() {
     return ((-v) | v) >> 31;
 }
 
-extern "C" void MiniMapResetLayoutAnims(void) {
+void MiniMapResetLayoutAnims(void) {
     // Fall-through `if (g != 0)` -- an early `return` on this s32 signature
     // keeps r3 live as the pending return and forces `li r4,3`.
     // First virtual call uses a block-local Layout*; later calls reload
@@ -2348,7 +2353,7 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
 // marker pane is attached to the layout root, then pin it to its grid cell.
 // Retail keeps the player as (container-0x3E9C) so the CfObjectMove subobject
 // at +0x3E9C is addressed with a constant displacement.
-extern "C" void MiniMapPlaceMarkers(void* self, u32 row) {
+void MiniMapPlaceMarkers(void* self, u32 row) {
     MiniMapTable* table = (MiniMapTable*)self;
     if (table->field_08 == 0) return;
 
@@ -2565,7 +2570,7 @@ void CMMMapImg::MiniMapRequestMapImage() {
     this->mReady = 0;
 }
 
-extern "C" void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
+void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
     // The position source is the +0x3E9C member of the player object; retail
     // null-tests the container-of pointer before dereferencing.
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
@@ -2633,7 +2638,7 @@ extern "C" void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
 // whose id and height band match the player's band, and record its position.
 // For rows that produced a record, create/name a 'timg' picture pane (kind
 // selects the resource name; 0 skips creation) and prepend it to the layout.
-extern "C" void MiniMapRebuildGimmickPanes(void* self) {
+void MiniMapRebuildGimmickPanes(void* self) {
     CMiniMapGimmickData* view = (CMiniMapGimmickData*)self;
     if (view->field_0x04 == 0) return;
 

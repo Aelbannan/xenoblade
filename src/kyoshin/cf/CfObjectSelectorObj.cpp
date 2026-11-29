@@ -57,7 +57,7 @@ void appendEnumEntries(void* dst, void* src);
 // Selector request worker (defined below); bare C-linkage name matches
 // retail (PLAN.md 17.6 approved rename fix).
 namespace cf { class CfSelectorUnit; }
-extern "C" void Selector_RunRequest(cf::CfSelectorUnit* list);
+void Selector_RunRequest(cf::CfSelectorUnit* list);
 
 // Layout view over an inner enum-list element slot.
 struct SelEnumSlotView {
@@ -533,7 +533,7 @@ bool Selector_UpdateFilter(cf::CfObjectSelectorObj* obj, unsigned int c) {
 // resolves the requested object id via the projected rebuild + search
 // helpers.  Result lands in w3044; status bits land in w3068.
 // ---------------------------------------------------------------------
-extern "C" void Selector_RunRequest(cf::CfSelectorUnit* self) {
+void Selector_RunRequest(cf::CfSelectorUnit* self) {
     if (!(self->w3068 & 1)) {
         return;
     }

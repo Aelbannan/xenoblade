@@ -1455,7 +1455,7 @@ ret0:
     return 0;
 }
 
-extern "C" int CtrlNpcAlwaysTrue(u8* self) { return 1; }
+int CtrlNpcAlwaysTrue(u8* self) { return 1; }
 
 extern "C" int CtrlNpcAlwaysFalse(u8* self) { return 0; }
 

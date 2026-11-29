@@ -512,11 +512,11 @@ int isSETalkVoiceWait(VMThread* pThread) {
     vmRetValSet(pThread, &arg);
     return 1;
 }
-extern "C" int uiSetSETalkVoiceWait(VMThread* pThread) {
+int uiSetSETalkVoiceWait(VMThread* pThread) {
     code80135FDC_setByte_64064();
     return 0;
 }
-extern "C" int uiClearSETalkVoiceWait(VMThread* pThread) {
+int uiClearSETalkVoiceWait(VMThread* pThread) {
     extern void MenuStateClear64064();
     MenuStateClear64064();
     return 0;

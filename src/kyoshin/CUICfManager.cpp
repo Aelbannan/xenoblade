@@ -651,9 +651,10 @@ u32 gmPauseFlags;
 void* __ct__800FB044(void* list, f32, void* obj, int);
 void* Scn_FindCamItem(void* obj, int index);
 void* getObjectIdAt(void* list, int index); // *slot -> object*
-int lookupWorkAtAddr(void*);
+
  // &mInitSlots[0].unk04
 }
+int lookupWorkAtAddr(void*);
 
 typedef void* (*CUICfVPtrFn)(void*);
 

@@ -152,4 +152,4 @@ struct CfResBuffer;
 // Party-slot character-data lookups used by CfCmd_PartyRebuild.
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);  // matches CAIAction.hpp declaration
 extern "C" void CtrlObjectParam_RecollectArtsRows(void* data);
-extern "C" void CtrlObjectParam_SyncParamFromActor(void* data);
+void CtrlObjectParam_SyncParamFromActor(void* data);

@@ -61,22 +61,22 @@ extern "C" int  KyoshinHeap_GetField44();   // retail reloc is unmangled
 // refillMCItemSubTable's extra params carry defaults so initMCGetItemBoxList's 1-arg call
 // (retail passes garbage r4/r5/r6 there) still compiles.
 extern "C" void refillMCItemSubTable(CMCItemBoxSub*, u8 = 0, CMCItemBoxEntry* = 0, u8 = 0);
-extern "C" void refreshMCGetItemBoxSlots(CMCGetItemBox*);
-extern "C" void refreshMCGetItemBoxTexts(CMCGetItemBox*);
+void refreshMCGetItemBoxSlots(CMCGetItemBox*);
+void refreshMCGetItemBoxTexts(CMCGetItemBox*);
 // Same-unit helper functions (retail relocs are unmangled -> C linkage).
-extern "C" void openMCGetItemBoxPhase1(CMCGetItemBox*);
-extern "C" void openMCGetItemBoxPhase2(CMCGetItemBox*);
-extern "C" void closeMCGetItemBoxPhase1(CMCGetItemBox*);
-extern "C" void closeMCGetItemBoxPhase2(CMCGetItemBox*);
-extern "C" void nextMCGetItemBoxPage(CMCGetItemBox*);
-extern "C" void prevMCGetItemBoxPage(CMCGetItemBox*);
+void openMCGetItemBoxPhase1(CMCGetItemBox*);
+void openMCGetItemBoxPhase2(CMCGetItemBox*);
+void closeMCGetItemBoxPhase1(CMCGetItemBox*);
+void closeMCGetItemBoxPhase2(CMCGetItemBox*);
+void nextMCGetItemBoxPage(CMCGetItemBox*);
+void prevMCGetItemBoxPage(CMCGetItemBox*);
 
 // Initialise a CMCItemBoxSub: clear the offset table to 0xFFFF, zero the
 // counters and index fields, then reset the whole table again.
 
 // -O4,s keeps both passes rolled (pointer-walk + mtctr/bdnz sthx) as in retail.
 // C linkage: retail symbol is the plain name (reloc-site gate).
-extern "C" void initMCItemSub(CMCItemBoxSub* x) {
+void initMCItemSub(CMCItemBoxSub* x) {
     // Retail walks a pointer over the table (cmplw loop); the inline bound is
     // CSE-hoisted as an r0 temp, matching retail coloring. Known residual:
     // retail emits the hoisted addi before the param copy; every tested shape
@@ -134,7 +134,7 @@ void refillMCItemSubTable(CMCItemBoxSub* x, u8 pad102, CMCItemBoxEntry* listBase
 }
 
 // Advance the counter; wrap to 0 when past the signed byte limit.
-extern "C" void nextMCItemSubPage(CMCItemBoxSub* x) {
+void nextMCItemSubPage(CMCItemBoxSub* x) {
     u8 v = (u8)(x->counter + 1);
     x->counter = v;
     if ((s8)v < x->limit) return;
@@ -142,7 +142,7 @@ extern "C" void nextMCItemSubPage(CMCItemBoxSub* x) {
 }
 
 // Count the counter down; wrap to (limit-1) when it goes negative.
-extern "C" void prevMCItemSubPage(CMCItemBoxSub* x) {
+void prevMCItemSubPage(CMCItemBoxSub* x) {
     u8 v = (u8)(x->counter - 1);
     x->counter = v;
     if ((s8)v >= 0) return;
@@ -685,7 +685,7 @@ void moveMCGetItemBoxDown(CMCGetItemBox* self) {
 // Increment the sub counter, refresh helper widgets, and play a sound when the
 // item-box limit is anything other than 1.
 // -O4,s keeps the retail stmw r30 frame.
-extern "C" void nextMCGetItemBoxPage(CMCGetItemBox* self) {
+void nextMCGetItemBoxPage(CMCGetItemBox* self) {
     CMCItemBoxSub* x = &self->sub_314;
     nextMCItemSubPage(x);
     refreshMCGetItemBoxSlots(self);
@@ -701,7 +701,7 @@ extern "C" void nextMCGetItemBoxPage(CMCGetItemBox* self) {
 
 // Decrement the sub counter, refresh helper widgets, and play a sound when the
 // item-box limit is anything other than 1.
-extern "C" void prevMCGetItemBoxPage(CMCGetItemBox* self) {
+void prevMCGetItemBoxPage(CMCGetItemBox* self) {
     CMCItemBoxSub* x = &self->sub_314;
     prevMCItemSubPage(x);
     refreshMCGetItemBoxSlots(self);
@@ -764,7 +764,7 @@ void cacheMCGetItemBoxEntries(CMCGetItemBox* self) {
 }
 
 // Look up the entry at `index` in the offset table and return its pointer.
-extern "C" CMCItemBoxEntry* getMCItemSubEntry(CMCItemBoxSub* x, u32 index) {
+CMCItemBoxEntry* getMCItemSubEntry(CMCItemBoxSub* x, u32 index) {
     CMCItemBoxEntry* base = x->listBase;
     if (base == 0) return 0;
     u32 idx = (u16)(index + (s8)x->counter * 30);
@@ -853,7 +853,7 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self) {
 
 // Open the item box: advance the second layout animation and, once it has
 // finished, initialise the state/widgets and refresh the cursor.
-extern "C" void openMCGetItemBoxPhase2(CMCGetItemBox* self) {
+void openMCGetItemBoxPhase2(CMCGetItemBox* self) {
     if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->animTrans2, lbl_eu_80668BF0) != 0) {
         self->field_4D = 3;
         self->mField55 = 1;
@@ -865,7 +865,7 @@ extern "C" void openMCGetItemBoxPhase2(CMCGetItemBox* self) {
 
 // Advance the first layout animation; when it has finished, enable the two
 // anim transforms on the layout and move to state 2.
-extern "C" void openMCGetItemBoxPhase1(CMCGetItemBox* self) {
+void openMCGetItemBoxPhase1(CMCGetItemBox* self) {
     if (advanceAnimTransform((nw4r::lyt::AnimTransform*)self->animTrans1, lbl_eu_80668BF0) != 0) {
         self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans1, false);
         self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans2, true);
@@ -875,7 +875,7 @@ extern "C" void openMCGetItemBoxPhase1(CMCGetItemBox* self) {
 
 // Rewind the second layout animation via AnimRewindFrame; when finished, enable
 // the two anim transforms on the layout and move to state 5.
-extern "C" void closeMCGetItemBoxPhase1(CMCGetItemBox* self) {
+void closeMCGetItemBoxPhase1(CMCGetItemBox* self) {
     if (AnimRewindFrame((nw4r::lyt::AnimTransform*)self->animTrans2, lbl_eu_80668BF0) != 0) {
         self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans2, false);
         self->layout40->SetAnimationEnable((nw4r::lyt::AnimTransform*)self->animTrans1, true);
@@ -885,7 +885,7 @@ extern "C" void closeMCGetItemBoxPhase1(CMCGetItemBox* self) {
 
 // Rewind the first layout animation; when it has finished, rearm the
 // state bytes and reattach the cursor sub-object.
-extern "C" void closeMCGetItemBoxPhase2(CMCGetItemBox* self) {
+void closeMCGetItemBoxPhase2(CMCGetItemBox* self) {
     if (AnimRewindFrame(self->animTrans1, lbl_eu_80668BF0) != 0) {
         self->mField55 = 1;
         self->field_4D = 0;
@@ -916,7 +916,7 @@ void activateMCGetItemBox(CMCGetItemBox* self) {
 // icon database (BdatGetU8Direct) and the 0x144-0x149 icon-name chain for both
 // the gem (type 3) and item (type 9) paths, plus a %d pane-name format at
 // &lbl[0x14e].
-extern "C" void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n) {
+void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n) {
     CMCItemBoxEntry* e = entry != 0 ? entry : 0;
     void* h = 0;
     if (e != 0) {
@@ -1095,7 +1095,7 @@ void setMCGetItemBoxLabelText(CMCGetItemBox* self, int kind, u32 idx) {
 // Refresh layout text after index/sort change. Extra params are passed through
 // by openMCGetItemBox but ignored here (retail never reads r5/r6).
 // -O4,s keeps the retail stmw r29 frame (self/arg/sub live across calls).
-extern "C" void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
+void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
     CMCItemBoxSub* sub = &self->sub_314;
     // Retail calls refillMCItemSubTable with only r3 set (r4/r5/r6 carry garbage),
     // so invoke it through a 1-arg prototype to avoid li r4/r5/r6 setup.
@@ -1133,7 +1133,7 @@ extern "C" void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8
 // counter, reformat the page label and slide the page-cursor pane to the slot
 // matching the counter; then restamp all 30 grid cells.
 // -O4,s keeps the retail _savegpr_27 frame.
-extern "C" void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
+void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
     CMCItemBoxSub* sub = &self->sub_314;
     // Branchy select: retail defaults r0 to 1 and overwrites with the limit.
     u8 count = sub->limit != 0 ? sub->limit : 1;
@@ -1190,7 +1190,7 @@ extern "C" void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
 // Refresh the item-name texts in the layout panes and, when the item box is
 // open, re-sync the selected entry's name/icon widgets.
 // -O4,s keeps the retail stmw r28 frame.
-extern "C" void refreshMCGetItemBoxTexts(CMCGetItemBox* self) {
+void refreshMCGetItemBoxTexts(CMCGetItemBox* self) {
     CMCGetItemBox* self_ = self;
     s8 idx = (s8)(self->field_301 * 10 + self->field_300);
     CMCItemBoxSub* sub = &self_->sub_314;
@@ -1207,7 +1207,7 @@ extern "C" void refreshMCGetItemBoxTexts(CMCGetItemBox* self) {
 // Refresh the cursor widgets / page label.
 // -O4,s keeps the retail stmw r29 frame; the page-label buffer and the two
 // branch-local positions get disjoint stack slots (no overlay across branches).
-extern "C" void moveMCGetItemBoxCursor(CMCGetItemBox* self) {
+void moveMCGetItemBoxCursor(CMCGetItemBox* self) {
     char nameBuf[0x20];
     nw4r::math::VEC3 posIf;
     nw4r::math::VEC3 posElse;

@@ -43,7 +43,7 @@ extern "C" s32 gSaveSlotCount;
 extern "C" u32 gSelectedSaveSlot;
 extern "C" void requestLandTelop();
 extern "C" void MenuUpdate_SignalGlobalField64();
-extern "C" void CMenuGetItem_SetField54();
+void CMenuGetItem_SetField54();
 extern "C" void invalidateQstFlag();
 extern "C" void CTaskGame_offerLoadCap();
 extern "C" void resetBattlePresentation__Q22cf13CfGameManagerFv();
@@ -56,11 +56,11 @@ extern "C" u32 chkAwardFlags9B(void);
 extern "C" u8 bdatLookupRes(u16, u8);
 extern "C" int isCollepediaId(int v);
 
-extern "C" void NandRegHeapCb(void*, int, void (*)(int, int, u8));
+void NandRegHeapCb(void*, int, void (*)(int, int, u8));
 extern "C" void DevFile_SetByteA9(int);
 extern "C" void NandQueueChk860(int, void*);
-extern "C" void NandQueueLoadCk(int, void*);
-extern "C" void NandQueueSaveCk(int, void*, u8);
+void NandQueueLoadCk(int, void*);
+void NandQueueSaveCk(int, void*, u8);
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 extern "C" void clearGlobalState__Q22cf13CfGameManagerFv(int, int, int);
 extern "C" void SysWinLog_QueueEvent(u32);
@@ -1551,7 +1551,7 @@ extern "C" void awardCount91() {
 // Check if a set of specific flags are all set.
 // Returns 1 if all flags are valid (non-zero), 0 otherwise.
 // Uses bool conversion to match MWCC's neg+or+srwi. pattern.
-extern "C" u32 chkAwardFlags98() {
+u32 chkAwardFlags98() {
     bool b;
     b = CtrlRemote_TouchBitByArg(0xa26);
     if (!b) return 0;
@@ -1581,7 +1581,7 @@ ret1:
 
 // Check if flags 0xad6/0xb48, 0xad7/0xb47, 0xb38-0xb41, 0xb44-0xb46 are all set.
 // Returns 1 if all pass, 0 otherwise.
-extern "C" u32 chkAwardFlags9D() {
+u32 chkAwardFlags9D() {
     bool b = CtrlRemote_TouchBitByArg(0xad6);
     if (b) {} else {
         b = CtrlRemote_TouchBitByArg(0xb48);
@@ -1734,7 +1734,7 @@ u32 chkAwardFlags9B() {
 // Check if flags 0xa71-0xa79, 0xa70, 0xac1-0xac5, 0xac6/0xac7, 0xac8-0xacc,
 // 0xacd/0xace, 0xacf-0xad3, 0xad4/0xad5, 0xad6, 0xad7 are all set.
 // Returns 1 if all pass, 0 otherwise.
-extern "C" u32 chkAwardFlags9A() {
+u32 chkAwardFlags9A() {
     bool b = CtrlRemote_TouchBitByArg(0xa71);
     if (b) {} else return 0;
     b = CtrlRemote_TouchBitByArg(0xa72);
@@ -1812,7 +1812,7 @@ extern "C" u32 chkAwardFlags9A() {
 // 0xadf/0xafe, 0xae0/0xb00, 0xae1/0xb04, 0xae2/0xb0d, 0xae3/0xb11,
 // 0xae4/0xb13, 0xae5/0xb14, 0xae6/0xb18) are set.
 // Returns 1 if all pass, 0 otherwise.
-extern "C" u32 chkAwardFlags9C() {
+u32 chkAwardFlags9C() {
     bool b = CtrlRemote_TouchBitByArg(0xa66);
     if (b) {} else return 0;
     b = CtrlRemote_TouchBitByArg(0xa67);
@@ -1963,7 +1963,7 @@ void awardQuestFlags() {
 // Check all pairs of values (1-7) and award achievements based on results.
 // allFlag is set if all pairs have result >= 2000.
 // allFlag2 is set if all pairs have result >= 5000.
-extern "C" void awardAffinity() {
+void awardAffinity() {
     int allFlag = 1;
     int allFlag2 = 1;
     int i = 1;
@@ -2010,7 +2010,7 @@ void cf::CfAward::processAward(int val) {
 // Count valid items/quests: iterates IDs 0-299, checks validity via
 // isCollepediaId and CtrlRemote_TouchBitByArg, returns the count of valid entries
 // Retail symbol is unmangled; declared extern "C" in CfGameManager.hpp
-extern "C" s32 countCollepedia() {
+s32 countCollepedia() {
     int count;
     int i;
     count = 0;

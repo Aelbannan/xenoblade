@@ -468,9 +468,9 @@ void cursorFinalize() {}
 
 extern CMenuBattleDamage* spBattleDamageMenu;
 
-extern "C" void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[1] = val; }
-extern "C" void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[2] = val; }
-extern "C" void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->field_0x779 = val; }
+void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[1] = val; }
+void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[2] = val; }
+void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->field_0x779 = val; }
 
 // Battle-damage singleton factory. Returns null when one already exists;
 // otherwise allocates the 0x77c-byte object from the work-thread region,
@@ -499,8 +499,8 @@ extern "C" void BtlDmg_NotifyDamage(int actorId, int value) {
         g->BtlDmg_SpawnPopup(actorId, value, 0);
     }
 }
-extern "C" void BtlDmg_SetDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
-extern "C" void BtlDmg_SetDamageDir(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageDir = val; }
+void BtlDmg_SetDamageType(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageType = val; }
+void BtlDmg_SetDamageDir(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mDamageDir = val; }
 extern "C" void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     if (spBattleDamageMenu == NULL) {
         return;
@@ -563,12 +563,12 @@ void BtlDmg_CursorToState4(CPcSelectCursor01* self) {
     self->mLayout->SetAnimationEnable(self->field_0x20, true);
 }
 
-extern "C" void BtlDmg_ThunkEventDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x58); }
+void BtlDmg_ThunkEventDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x58); }
 
 extern "C" void cbRenderBefore__17CMenuBattleDamageFP4CScn(void*);
-extern "C" void BtlDmg_ThunkRenderBefore(void* self) { ((void(*)(void*))cbRenderBefore__17CMenuBattleDamageFP4CScn)((char*)self - 0x5c); }
+void BtlDmg_ThunkRenderBefore(void* self) { ((void(*)(void*))cbRenderBefore__17CMenuBattleDamageFP4CScn)((char*)self - 0x5c); }
 
-extern "C" void BtlDmg_ThunkRenderDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x5c); }
+void BtlDmg_ThunkRenderDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x5c); }
 
 // Damage-number text: store the value, look up the "N_Damage" pane on the
 // layout's root and place it at (-178, 110 - 86*value, 0).
@@ -627,7 +627,7 @@ extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1
 // Draw one queued damage number: find the first non-empty digit slot, write
 // its three digits into the layout panes, play the hit sound and clear it.
 // If every slot is empty, mark the queue idle.
-extern "C" void BtlDmg_QueueDraw(CMenuBattleDamageQueue* self) {
+void BtlDmg_QueueDraw(CMenuBattleDamageQueue* self) {
     for (u8 i = 0; i < 0x20; i++) {
         CMenuBattleDamageSlot& s = self->mSlots[i];
         if (s.mVal0 == 0 && s.mVal1 == 0 && s.mVal2 == 0) {

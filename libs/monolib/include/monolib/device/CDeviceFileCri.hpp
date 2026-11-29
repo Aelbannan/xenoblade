@@ -72,13 +72,14 @@ private:
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
-    int DevFile_GetByteA9();
+
     extern const wchar_t* sCriFilePathA;
     extern const wchar_t* sCriFilePathB;
     extern const wchar_t* sCriFilePathC[2];
     extern u32 lbl_eu_8056C354[];
     extern u8 sFileCriState[];
 }
+int DevFile_GetByteA9();
 
 // Defined in monolib/src/device/CDeviceFile.cpp with C++ linkage.
 void DevFile_SubstLangPath(char* pPath);

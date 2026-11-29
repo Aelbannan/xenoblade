@@ -55,5 +55,5 @@ public:
 };
 
 // free functions (retail symbols)
-extern "C" void forwardItemLightEnv(CScnItemLight* self);
-extern "C" void importItemLightSetting(CScnItemLightNw4r* self);
+void forwardItemLightEnv(CScnItemLight* self);
+void importItemLightSetting(CScnItemLightNw4r* self);

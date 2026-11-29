@@ -268,7 +268,7 @@ extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 extern "C" u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
-extern "C" char* getEntryPtr(char* base, int a, int b);
+char* getEntryPtr(char* base, int a, int b);
 extern "C" void CfRes_releaseCachedBase(ResInfoEntry* entry, bool cleanup);
 
 
@@ -396,8 +396,8 @@ extern "C" ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
 // with C linkage; retail unmangled names). SysCacheCountListNodes counts the cached
 // entries; SysCacheFetchIndexedEntry looks up the index-th entry and writes out its item
 // fields (0x3C value, +0x4 buffer pointer, 0x40 value).
-extern "C" u32 SysCacheCountListNodes(void);
-extern "C" bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
+u32 SysCacheCountListNodes(void);
+bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
 
 // Same-TU string compare helper (defined in CfRes.cpp; C linkage so call
 // relocs carry the retail unmangled name).

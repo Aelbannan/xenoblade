@@ -161,7 +161,7 @@ extern "C" __declspec(noinline) void* __dt__12CTaskGameEffFv(void* self, int fla
 #pragma optimize_for_size off
 
 // Returns a global word from the sdata2/sdata pool (single lwz+sda21 reloc).
-extern "C" u32 getEffectTask() { return (u32)spGameEffTask; }
+u32 getEffectTask() { return (u32)spGameEffTask; }
 
 #pragma optimize_for_size on
 void CTaskGameEff::Init() {
@@ -205,7 +205,7 @@ void CTaskGameEff::Init() {
 // CTaskGameEffAfter::create).
 // optimize_for_size on: retail saves r29-r31 via stmw, not individual stw.
 #pragma optimize_for_size on
-extern "C" CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
+CTaskGameEff* createGameEffTask(CProcess* parent, CScn* scene) {
     CTaskGameEff* task = (CTaskGameEff*)mtl::MemManager::allocate(0x94, CWorkThreadSystem::getWorkMem());
     if (task != nullptr) {
         task = __ct__CTaskGameEff(task, scene);
@@ -261,7 +261,7 @@ extern "C" __declspec(noinline) void cbRenderBefore__12CTaskGameEffFv(void* self
 // effect-singleton flag word at lbl_eu_8065FC18, run the per-frame effect
 // update pass, then flush GX state again.
 #pragma optimize_for_size on
-extern "C" __declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* param) {
+__declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* param) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     // Bitfield assign folds to the retail lhz/rlwimi/sth insert of mActive
@@ -282,7 +282,7 @@ extern "C" __declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* pa
 }
 #pragma optimize_for_size off
 
-extern "C" void noopGameEffTask() {}
+void noopGameEffTask() {}
 
 // attachEffectById: resolve an effect object by id and attach it to the battle
 // host's +0x3E9C container. mode selects the resolver: 1 = the host
@@ -343,7 +343,7 @@ void* bindIndexedEffect(int index, void* manager) {
 // NOTE: runEffectPassB and registerEffScene share one `optimize_for_size on`
 // region - retail saves r30+r31 via stmw in both.
 #pragma optimize_for_size on
-extern "C" void runEffectPassB(void* unused, void* param) {
+void runEffectPassB(void* unused, void* param) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
     func_804CBB84(lbl_eu_8065FC18, param);
@@ -359,7 +359,7 @@ extern "C" void runEffectPassB(void* unused, void* param) {
 // and attach the task's three render callbacks to the scene.
 // optimize_for_size on: retail saves r30+r31 via stmw and keeps sp in r31
 // (the inlined setItem try-block SP store targets 0x1c(r31)).
-extern "C" void registerEffScene(CScn* scene) {
+void registerEffScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask != nullptr && scene != nullptr) {
         gTask->mSceneList.push_back(scene);
@@ -383,7 +383,7 @@ extern "C" void registerEffScene(CScn* scene) {
 // unregisterEffectScene: unregister the render callbacks for `scene` and unlink it
 // from the effect-task's scene list. Finds the list node whose scene matches,
 // detaches the task's callbacks, then unlinks the node.
-extern "C" void unregisterEffectScene(CScn* scene) {
+void unregisterEffectScene(CScn* scene) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     if (scene == nullptr) return;
@@ -421,19 +421,19 @@ void CTaskGameEff::Draw() {}
 // IWorkEvent/IScnRender vtable this-adjusting thunks (retail fwdEffScnCb54..
 // 80045558): subi the subobject pointer, tail-branch to the real impl.
 extern "C" void* __dt__12CTaskGameEffFv(void*, int);
-extern "C" void fwdEffScnCb54(void* self) {
+void fwdEffScnCb54(void* self) {
     cbRenderBefore__12CTaskGameEffFv((char*)self - 0x54);
 }
 
-extern "C" void fwdEffDtor54(void* self, int flags) {
+void fwdEffDtor54(void* self, int flags) {
     __dt__12CTaskGameEffFv((char*)self - 0x54, flags);
 }
 
-extern "C" void fwdEffFrameCb58(CTaskGameEff* self, void* param) {
+void fwdEffFrameCb58(CTaskGameEff* self, void* param) {
     runEffectPassA(reinterpret_cast<CTaskGameEff*>(reinterpret_cast<char*>(self) - 0x58), param);
 }
 
-extern "C" void fwdEffDtor58(void* self, int flags) {
+void fwdEffDtor58(void* self, int flags) {
     __dt__12CTaskGameEffFv((char*)self - 0x58, flags);
 }
 

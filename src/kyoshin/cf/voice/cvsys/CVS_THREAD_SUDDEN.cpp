@@ -115,8 +115,8 @@ int CVS_THREAD_SUDDEN::SuddenVx_GetBufferSizeValue() { return 1; }
 // spelling (same .text offset 0x1DC, same linked bytes). The literal-name
 // extern "C" decl below addresses that in-TU definition.
 extern "C" void PlayThreadVoice();
-extern "C" bool CCharVoiceMan_AlwaysTrue();
-extern "C" int CCharVoiceMan_NullVoiceDispatch(void* self);
+bool CCharVoiceMan_AlwaysTrue();
+int CCharVoiceMan_NullVoiceDispatch(void* self);
 extern "C" int SuddenVx_GetBufferSizeValue__17CVS_THREAD_SUDDENFv();
 extern u32 __RTTI__Q22cf10CVS_THREAD[2];
 extern const u32 __RTTI__Q22cf17CVS_THREAD_SUDDEN[2];

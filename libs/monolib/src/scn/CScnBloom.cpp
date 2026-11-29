@@ -50,14 +50,20 @@ void setAlphaBlend__8CGXCacheFv(CGXCache* cache, u32 a, u32 b);
 
 // Extern declarations for functions not yet decompiled
 extern "C" {
-void CScnBloom_RenderFiltered(CScnBloom* self, u32 param);
+
 void* __dt__9CScnBloomFv(CScnBloom* self, s32 flags);
+
+
+
+
+
+}
+void CScnBloom_RenderFiltered(CScnBloom* self, u32 param);
 CScnBloom* CScnBloom_InitBase(CScnBloom* self);
 void CScnBloom_InitParams(CScnBloom* self);
 void CScnBloom_RenderFullRes(CScnBloom* self);
 void CScnBloom_DrawBlurPass(CScnBloom* self, GXTexObj* tex, ml::CRect* rect);
 void CScnBloom_RenderHalfRes(CScnBloom* self);
-}
 
 // Retail data labels referenced by the bloom vtable/params (foreign pool).
 extern "C" u32 __RTTI__9CScnBloom;
@@ -66,8 +72,8 @@ extern "C" u32 __RTTI__13CScnBloomBase;
 // Foreign function referenced by the dispatch table.
 extern "C" void FilterUpdateIntensity();
 // Forward declarations for in-TU extern "C" functions referenced below.
-extern "C" void CScnBloom_destroyAdj48(CScnBloom* self, s32 flags);
-extern "C" void CScnBloom_renderBloomAdj48(CScnBloom* self, u32 param);
+void CScnBloom_destroyAdj48(CScnBloom* self, s32 flags);
+void CScnBloom_renderBloomAdj48(CScnBloom* self, u32 param);
 
 // === .data size=0x38 align=8 ===
 // CScnBloom dispatch table (36B): typeinfo locators + virtual thunks.
@@ -89,7 +95,7 @@ extern "C" u32 lbl_eu_8056EA2C[5] = {
 // This thunk adjusts 'this' back to the CScnBloom base and tail-calls
 // the implementation (CScnBloom_RenderFiltered).
 // ============================================================================
-extern "C" void CScnBloom_renderBloomAdj48(CScnBloom* self, u32 param) {
+void CScnBloom_renderBloomAdj48(CScnBloom* self, u32 param) {
     // Adjust this from CScnFilter subobject (+0x48) to CScnBloom base
     CScnBloom* base = reinterpret_cast<CScnBloom*>(
         reinterpret_cast<uintptr_t>(self) - 0x48
@@ -108,7 +114,7 @@ extern "C" void CScnBloom_renderBloomAdj48(CScnBloom* self, u32 param) {
 // This thunk adjusts 'this' back to the CScnBloom base and tail-calls
 // the CScnBloom destructor.
 // ============================================================================
-extern "C" void CScnBloom_destroyAdj48(CScnBloom* self, s32 flags) {
+void CScnBloom_destroyAdj48(CScnBloom* self, s32 flags) {
     // Adjust this from CScnFilter subobject (+0x48) to CScnBloom base
     CScnBloom* base = reinterpret_cast<CScnBloom*>(
         reinterpret_cast<uintptr_t>(self) - 0x48
@@ -126,7 +132,7 @@ extern "C" void CScnBloom_destroyAdj48(CScnBloom* self, s32 flags) {
 // dont_inline: retail callers (__ct__CScnBloom, CScnBloom_InitWithView) issue a real
 // `bl CScnBloom_InitBase`; -inline auto would fold this wrapper into the call site.
 // ============================================================================
-extern "C" CScnBloom* CScnBloom_InitBase(CScnBloom* self) {
+CScnBloom* CScnBloom_InitBase(CScnBloom* self) {
     CScnBloom_InitParams(self);
     return self;
 }
@@ -136,7 +142,7 @@ extern "C" CScnBloom* CScnBloom_InitBase(CScnBloom* self) {
 // Fills the color (1.0, 1.0, 1.0, 0.5), blend/filter modes, pass count, blur
 // samples and viewport divisors at 0x00-0x47.
 // ============================================================================
-extern "C" void CScnBloom_InitParams(CScnBloom* self) {
+void CScnBloom_InitParams(CScnBloom* self) {
     ml::CCol4 color(lbl_eu_8066AB00, lbl_eu_8066AB00, lbl_eu_8066AB00, lbl_eu_8066AB04);
     self->mColor = color;
     self->mBlendMode = 0x10;
@@ -162,7 +168,7 @@ extern "C" void CScnBloom_InitParams(CScnBloom* self) {
 // Inits the base params, stores the owning view, default blur colors/scales
 // and viewport, then overrides the color with CCol4::white. Returns the object.
 // ============================================================================
-extern "C" CScnBloom* CScnBloom_InitWithView(CScnBloom* self, CView* view) {
+CScnBloom* CScnBloom_InitWithView(CScnBloom* self, CView* view) {
     CScnBloom_InitBase(self);
     self->mView = view;
     self->mTexture = 0;
@@ -185,7 +191,7 @@ extern "C" CScnBloom* CScnBloom_InitWithView(CScnBloom* self, CView* view) {
 // Clamps the current view rect, creates the screen texture (format from
 // mTexFormat), copies the cache clear color and pushes the texture.
 // ============================================================================
-extern "C" void CScnBloom_RenderFullRes(CScnBloom* self) {
+void CScnBloom_RenderFullRes(CScnBloom* self) {
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, CView::getCurrentView());
 
@@ -243,7 +249,7 @@ extern "C" void CScnBloom_RenderFullRes(CScnBloom* self) {
 // constant-color stage. The blur scale (mBlurScale, negated * 255) feeds the
 // TEV color; the blur tint color is passed to drawTexturedQuad.
 // ============================================================================
-extern "C" void CScnBloom_DrawBlurPass(CScnBloom* self, GXTexObj* tex, ml::CRect* rect) {
+void CScnBloom_DrawBlurPass(CScnBloom* self, GXTexObj* tex, ml::CRect* rect) {
     CGXCache* cache = CDeviceGX::getCacheInstance();
     updateCmd1Words__8CGXCacheFv(cache, self->mViewportX, self->mViewportY, self->mViewportW, self->mViewportH, 0);
     GXSetNumTexGens(1);
@@ -279,7 +285,7 @@ extern "C" void CScnBloom_DrawBlurPass(CScnBloom* self, GXTexObj* tex, ml::CRect
 // Same rect clamp as CScnBloom_RenderFullRes but halves the texture size, resets the
 // GX cache state, loads the identity matrix and draws via CScnBloom_DrawBlurPass.
 // ============================================================================
-extern "C" void CScnBloom_RenderHalfRes(CScnBloom* self) {
+void CScnBloom_RenderHalfRes(CScnBloom* self) {
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, CView::getCurrentView());
 
@@ -375,7 +381,7 @@ extern "C" void* __dt__8049A0D0(void* self, int flag) {
 // bright-pass textures via CScnBloom_ExtractBright, blurs them back, then clears the
 // cached texture and restores the cache background color.
 // ============================================================================
-extern "C" void CScnBloom_RenderCached(CScnBloom* self) {
+void CScnBloom_RenderCached(CScnBloom* self) {
     CView* view = CView::getCurrentView();
     if (self->mTexture == NULL)
         return;
@@ -675,7 +681,7 @@ u32 CScnBloom_ExtractBright(CScnBloom* self, CTexWorkObj* work, GXTexObj** bufs,
 // the view into tiles, extracts up to 10 bright-pass textures via
 // CScnBloom_ExtractBright and blurs them back over the scene.
 // ============================================================================
-extern "C" void CScnBloom_RenderFiltered(CScnBloom* self, u32 param) {
+void CScnBloom_RenderFiltered(CScnBloom* self, u32 param) {
     CView* view = CView::getCurrentView();
     ml::CRect rect;
     insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, view);

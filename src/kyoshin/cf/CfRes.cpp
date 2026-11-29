@@ -14,7 +14,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"  // real cf::CfGameManager::isSceneLoading declaration
-extern "C" char* getEntryPtrGrid(char* self, int a, int b);
+char* getEntryPtrGrid(char* self, int a, int b);
 
 // Out-of-line CResLookup vtable thunks (retail shares one dispatcher per slot).
 extern "C" void* CfRes_vcall02(void* self, int arg);

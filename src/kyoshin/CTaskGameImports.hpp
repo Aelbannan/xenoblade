@@ -91,12 +91,12 @@ extern "C" void startMode2Con(cf::CTaskGameCf* instance);
 // NAND state-check helpers (flat retail names; defined in CfNandManager.cpp).
 // Retail call sites (CTaskGame_moveNandChk690 / CTaskGame_moveNandChkBA0 / CTaskGame_moveNandChkCCC) pass the
 // address of the CTaskGame_nandCallback callback and branch on a non-zero result.
-extern "C" int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
-extern "C" int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));
-extern "C" int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
+int NandQueueChk690(void (*cb)(u32, u32, u32, u32));
+int NandQueueChkBA0(void (*cb)(u32, u32, u32, u32));
+int NandQueueChkCCC(void (*cb)(u32, u32, u32, u32));
 // CTaskGame_moveNandChk5CC passes just the callback; CTaskGame_moveNandChkFc passes (unkFC, cb).
-extern "C" int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
-extern "C" int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
+int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32));
+int NandQueueChkFc(u32 value, void (*cb)(u32, u32, u32, u32));
 // Address-taken callback passed to the NAND state checks above (flat retail
 // name; stub body in this TU, DISCOVERY target us-80043adc). Retail
 // dispatches (mode, a, b, c) to the per-mode helpers above by tail call.
@@ -108,13 +108,13 @@ extern "C" void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c);
 extern "C" u32 CTaskGame_windowGate(CTaskGame* self);
 // Menu-state gates (flat retail names; defined in CMenuSave.cpp /
 // CMenuOption.cpp). CTaskGame_moveAfterSave / CTaskGame_moveAfterOpt branch on them.
-extern "C" u32 isSaveMenuActive();
+u32 isSaveMenuActive();
 extern "C" u32 hasOptionMenu();
 // NAND state-check helpers (flat retail names; defined in CfNandManager.cpp).
 // NandQueueReset is called with the CTaskGame_nandCallback callback and branched on
 // (CTaskGame_moveNandReset); NandResetMode takes a single int mode.
-extern "C" int NandQueueReset(void (*cb)(u32, u32, u32, u32));
-extern "C" void NandResetMode(int mode);
+int NandQueueReset(void (*cb)(u32, u32, u32, u32));
+void NandResetMode(int mode);
 // CScn empty-per-frame stub (flat retail name; 8-byte retail body). The
 // retail call site in CTaskGame_moveFadeOut passes (self, 0, vec4) with the flat
 // verbatim reloc, so declare the caller's shape (CScnNw4r.hpp's member form
@@ -125,7 +125,7 @@ extern "C" void NandResetMode(int mode);
 // overloading" (10197). Pointer params are ABI-identical either way.
 extern "C" void Scn_ReleaseUnk80(void* scene, int index, void* vec);
 // Scene current-process query (flat retail name; defined in CfGameManager.cpp).
-extern "C" void* Scn_GetUnk80Handle(CScn* scene);
+void* Scn_GetUnk80Handle(CScn* scene);
 
 // Hbm state toggle (flat retail names; defined in CLibHbm.cpp). Retail
 // CTaskGame_moveNandReset disables via setHbmActiveFlag then re-enables via setHbmStopFlag.
@@ -255,8 +255,8 @@ extern u32 lbl_eu_80664C28;
 // Unmangled callee imports for the CTaskGame_moveResetFx reset sequence. The retail
 // relocs carry these flat names; the defining TUs (CTaskGameEff.cpp /
 // CfObjectSelectorObj.cpp / code_800B06A4.cpp) emit C-linkage symbols.
-extern "C" u32 getEffectTask();
-extern "C" void noopGameEffTask();
+u32 getEffectTask();
+void noopGameEffTask();
 extern "C" void __dt__800FDEF8(void* obj);
 extern "C" void teardownGameMgr(void* obj);
 // Object-factory singleton accessor (C++ linkage -> retail getInstance__Fv).
@@ -374,7 +374,7 @@ extern "C" void CTaskGame_fadeStream(int frames, float volume);
 // C-linkage symbols.
 extern "C" void CUICfManager_openSaveMenu();
 extern "C" u32 Scn_GetUnk80Resource(CScnNw4r* scene);
-extern "C" int formatVoiceFilePath(char* buffer, int index, int value);
+int formatVoiceFilePath(char* buffer, int index, int value);
 extern "C" int dispatchFilePlayback__7CLibCriFPCcUli(const char* filename, u32 allocHandle, int fileHandle);
 extern "C" u32 calcStreamBufferSize__7CLibCriFv(int arg);
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
@@ -453,7 +453,7 @@ extern "C" u32 CfRes_setD80Flag(u32 val);
 // Global actor-param work-buffer builder (defined in CtrlObjectParam.cpp).
 extern "C" void __ct__8009D604();
 // Effect-task factory (defined in CTaskGameEff.cpp with the flat name).
-extern "C" void createGameEffTask(CProcess* parent, CScn* scene);
+void createGameEffTask(CProcess* parent, CScn* scene);
 extern "C" void* create__16CTaskColiManagerFv(CProcess* parent, void* scene,
                                                void* view);
 extern "C" void __dt__8047BFA8();
@@ -461,15 +461,15 @@ extern "C" void refreshPoolMemory__17UnkClass_8047CD0CFv();
 extern "C" void* create__Q22cf13CfNandManagerFv(CProcess* parent, void* scene);
 extern "C" void addRenderCB__4CScnFP10IScnRenderUlUl(void* scn, void* cb, u32 a,
                                                       u32 b);
-extern "C" void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
+void GamePicStartFileLoad(CTaskGamePic* self, const char* path);
 extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* parent, int arg);
 // Scene-create name pointer (.sdata; points into .sdata2 string space).
 extern char* lbl_eu_80661908;
 extern const f32 lbl_eu_80665D70;
 // Move-hook ptmf pool entry used by Init (lbl_eu_80525568 + 0xC).
 extern u32 lbl_eu_80525574[3];
-extern "C" int CMenuGCItem_IsActive();
-extern "C" int CMainMenu_IsOpen();
+int CMenuGCItem_IsActive();
+int CMainMenu_IsOpen();
 extern "C" bool CMenuArtsSelect_isCreated();
 // cf::CfPadTask::getWiimoteBattery() static (retail verbatim mangle).
 // Signed return: retail call sites compare with cmpwi/ble (battery > 1),

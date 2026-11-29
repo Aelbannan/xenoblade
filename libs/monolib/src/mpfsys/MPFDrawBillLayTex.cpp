@@ -88,7 +88,7 @@ MPFDrawBillLayTex* MPFDrawBillLayTex::getInstance() {
 // Computes the 4 corner positions of a billboard (plus layered copies) by
 // transforming local-space offsets through the view matrix (and per-layer
 // matrices for depth-layered billboards).
-extern "C" void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
+void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
     f32 height = billboard->halfHeight;
     if (billboard->flags & 4) {
         height = -height;
@@ -204,7 +204,7 @@ extern "C" void calcBillCorners(MPFDrawBillData* billboard, Vec* positions) {
     }
 }
 
-extern "C" void drawBillIndexed(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillIndexList* list) {
+void drawBillIndexed(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillIndexList* list) {
     s32 mask = -1;
     if (!(billboard->flags & 2) && billboard->layerDepth == 0.0f) {
         mask = 0;
@@ -245,7 +245,7 @@ extern "C" void drawBillIndexed(MPFDrawBillData* billboard, Vec* positions, MPFD
     }
 }
 
-extern "C" void drawBillPaired(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillPairList* list) {
+void drawBillPaired(MPFDrawBillData* billboard, Vec* positions, MPFDrawBillPairList* list) {
     s32 mask = -1;
     if (!(billboard->flags & 2) && billboard->layerDepth == 0.0f) {
         mask = 0;
@@ -330,7 +330,7 @@ void mpfsys::MPFDrawBillboard::drawPaired(MPFDrawBillData* billboard, MPFDrawBil
     loadTevKColor__Q26mpfsys17UnkClass_80471EC8Fv();
 }
 
-extern "C" void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
+void setupBillDraw(void*, MPFDrawBillData* billboard, Vec* positions) {
     bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(billboard->texIndex, billboard->texScale);
     setupGfxMode0__Q26mpfsys17UnkClass_80471EC8Fv();
 

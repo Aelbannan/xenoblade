@@ -396,10 +396,10 @@ extern "C" void copyVEC3(void*, const void*);
 extern "C" void MCCrystal_ShowItem(void*, unsigned short, void*);
 extern "C" void MCCrystal_ClearSlots(void*);   // crystal-info grid refresh (CMCCrystalInfo.cpp)
 extern "C" void MCCrystal_FillSlot(void*, unsigned char, unsigned short, unsigned short, unsigned char); // set crystal slot
-extern "C" int IsSkillItem(void*);
+int IsSkillItem(void*);
 
 // comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.
-extern "C" u16 CItemBlock_getFlag120EC(int);
+u16 CItemBlock_getFlag120EC(int);
 // OnFileEvent (code_80135FDC-unit) imports: unmangled retail symbols keep C
 // linkage; getPackedFont uses the plain C++ form that re-derives the retail
 // mangled name (cf::CfGameManager::isClassicController comes from its header).

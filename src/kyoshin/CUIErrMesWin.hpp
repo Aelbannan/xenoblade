@@ -101,7 +101,7 @@ struct CErrMesList {
 CErrMesList* getListB28();
 
 // Enemy-manager list accessor (retail unmangled C symbol).
-extern "C" CErrMesList* getReslistC08();
+CErrMesList* getReslistC08();
 
 // Record base recovered from a list item by subtracting 0x3E9C (the item
 // points at the embedded CfObjectMove sub-object). ErrWin_ClearAllLists_58A4 clears the
@@ -230,9 +230,10 @@ void* Scn_FindCamItem(void* scene, int index);
 void* MapFx_ResolveOwner(void* source);
 void __ct__8CProcessFv(CProcess* self);
 void __ct__7CSysWinFUc(void* syswin, int arg);
-void* CCharVoiceMan_DispatchById(int size, int align);
+
 int RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
 }
+void* CCharVoiceMan_DispatchById(int size, int align);
 
 // C++-mangled retail helper (actor id -> action source).
 void* findObjectById(int id);

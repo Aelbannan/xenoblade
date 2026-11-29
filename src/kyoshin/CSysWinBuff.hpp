@@ -32,7 +32,7 @@ void __dt__8CProcessFv(CProcess* self, int flags);
 void __ct__7CSysWinFUc(void* syswin, int arg);
 void __dt__7CSysWinFv(void* syswin, int flags);
 void Bdat_GetTable_AA34();
-s32 MenuTutorialIsCreated();
+
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 
 // CDeviceFile common-archive loader + work-memory handle query (unmangled
@@ -42,6 +42,7 @@ void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
     u32 handle, const char* path, void* workEvent, int a, int b);
 u32 KyoshinHeap_GetField44();
 }
+s32 MenuTutorialIsCreated();
 
 // CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of
 // line at 0x80276F08: the IWorkEvent sub-vtable slot holds the compiler's

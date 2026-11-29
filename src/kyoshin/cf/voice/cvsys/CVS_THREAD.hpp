@@ -95,11 +95,11 @@ extern float lbl_eu_80662CB0;   // scale multiplier
 extern float lbl_eu_80662CB4;   // pan/pitch constant, normal branch
 extern float lbl_eu_80662CB8;   // pan/pitch constant, flag branch
 
-extern "C" unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
+unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
 
 // Scratch-buffer allocator shared by the cvsys voice threads (same
 // C-ABI import as kyoshin/code_802B8A3C.hpp).
-extern "C" CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
 
 // Equipment-category table lookup + category check used by CheckEquipVoiceTarget.
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);

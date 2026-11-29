@@ -44,12 +44,12 @@ extern const char lbl_eu_80663C68[0x4];   // Panic arg (.sdata)
 // Mouth-anim helpers are C-linkage free functions in retail (unmangled names
 // in config/*/symbols.txt); the defining CMdlMouth.cpp owns these one true
 // declarations, and callers include this header.
-extern "C" void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model);
-extern "C" void MdlMouthSetMode(CMdlMouth* ths, int mode, int arg3);
-extern "C" void MdlMouthSetValue(CMdlMouth* ths, float val);
-extern "C" int  MdlMouthPollAnim(CMdlMouth* ths, u32 nodeId,
+void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model);
+void MdlMouthSetMode(CMdlMouth* ths, int mode, int arg3);
+void MdlMouthSetValue(CMdlMouth* ths, float val);
+int  MdlMouthPollAnim(CMdlMouth* ths, u32 nodeId,
                                  nw4r::g3d::ChrAnmResult* result);
-extern "C" void MdlMouthTeardown(CMdlMouth* ths);
+void MdlMouthTeardown(CMdlMouth* ths);
 
 class CMdlMouth {
 public:

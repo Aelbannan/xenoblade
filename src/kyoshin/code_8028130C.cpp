@@ -154,7 +154,7 @@ void SysWinLog_PollBattleStart() {
 // Bump sequence counter 0xB once (while not paused), then close it once the
 // counter passes 100. The shared scenarioBump helper is inlined, giving
 // retail's hoisted keep-copy and `beq bump; b after` guard pair.
-extern "C" void SysWinLog_TickCounter0B(void* self) {
+void SysWinLog_TickCounter0B(void* self) {
     CScenarioFlagObj* owner = (CScenarioFlagObj*)self;
     if ((owner->field_0x3F00 & 0x2) != 0) {
         u32 n = scenarioBump(0xB);
@@ -230,7 +230,7 @@ void SysWinLog_PollBattleEnd() {
 // when all pass, bump/close the 0x3c counter (100-threshold close) and the
 // 0x57 counter (50-threshold close).
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_CheckOpenGate() {
+void SysWinLog_CheckOpenGate() {
     int result;
     u32 n;
     CSysWinActorList* list = getListB28();
@@ -487,7 +487,7 @@ void SysWinLog_PollSequenceProgress(CScenarioLogOwner* arg0, s32 arg1, CScenario
 // SysWinLog_DriveCounters has an unmangled retail name, so it is defined with C linkage
 // (same convention as the SysWinLog_BumpEventValue/SysWinLog_QueueEvent helpers) to keep the
 // call-site relocs named SysWinLog_DriveCounters.
-extern "C" void SysWinLog_DriveCounters(CSysWinDevice* arg0, void* arg1);
+void SysWinLog_DriveCounters(CSysWinDevice* arg0, void* arg1);
 
 
 void SysWinLog_DrivePair(CScenarioLogOwner* self, CScenarioLogOwner* other) {
@@ -509,7 +509,7 @@ void SysWinLog_DrivePair(CScenarioLogOwner* self, CScenarioLogOwner* other) {
 // embedded player matches the first slot, compare progress values (vtable
 // 0x224) and close 0x5d/0x5e once arg1 trails arg0 by 5 / 10.
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_DriveCounters(CSysWinDevice* arg0, void* arg1) {
+void SysWinLog_DriveCounters(CSysWinDevice* arg0, void* arg1) {
     u32 dev = csysWinCallE0(arg0);
     u32 guard = 0;
 
@@ -767,7 +767,7 @@ void SysWinLog_GateOwner(CScenarioLogOwner* self) {
     }
 }
 
-extern "C" void SysWinLog_TickCounter2C(s32 self) {
+void SysWinLog_TickCounter2C(s32 self) {
     if (self < 4) {
         return;
     }
@@ -799,7 +799,7 @@ extern "C" void SysWinLog_TickCounter2C(s32 self) {
 // 500). Retails only clamps once per open window and only closes each gate
 // when the scene is not booting and no subwindow is freezing the game.
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_TickCounter23() {
+void SysWinLog_TickCounter23() {
     u32 n = scenarioBump(0x23);
     if (n >= 0xA) {
         bool booting = getQueuedFileEventCount__Q22cf13CfGameManagerFv() <= 3;
@@ -822,7 +822,7 @@ extern "C" void SysWinLog_TickCounter23() {
 }
 
 
-extern "C" void SysWinLog_TickCounter29() {
+void SysWinLog_TickCounter29() {
     u32 n = scenarioBump(0x29);
     if (n >= 0x1) {
         bool booting = getQueuedFileEventCount__Q22cf13CfGameManagerFv() <= 3;
@@ -848,7 +848,7 @@ extern "C" void SysWinLog_TickCounter29() {
 // Bump sequence counter 0x5A once while the scene is active, then fire
 // one-shot closes at the 1 / 300 / 2000 thresholds. All three gates read the
 // post-bump value (retail keeps it live in r31 across every gate).
-extern "C" void SysWinLog_TickCounter5A() {
+void SysWinLog_TickCounter5A() {
     u32 n = scenarioBump(0x5A);
     if (n >= 0x1) {
         bool booting = getQueuedFileEventCount__Q22cf13CfGameManagerFv() <= 3;
@@ -967,7 +967,7 @@ void SysWinLog_ScanGrid(u8* self) {
 // slot. The three run-scans are written out inline (retail unrolls them),
 // and the segment stride is +0x24C (3 * 0xC4).
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_ScanSegmentSlots(u8* self) {
+void SysWinLog_ScanSegmentSlots(u8* self) {
     u8* r;
     u8* s;
     int seg;
@@ -1005,7 +1005,7 @@ extern "C" void SysWinLog_ScanSegmentSlots(u8* self) {
 // (per-id 0x50..0x56 ladder) / 5 occupied entries, and close with a summary
 // gate once 7 characters reached the >= 5 threshold.
 // ---------------------------------------------------------------------------
-extern "C" void SysWinLog_SweepSlotPressure() {
+void SysWinLog_SweepSlotPressure() {
     // Trip-count holders: constant-propagated to `li 5` and hoisted by LICM to
     // the function entry, where each colors into a callee-saved register that
     // feeds `mtctr` at every inner-loop entry (retail r31/r30/r29).

@@ -576,38 +576,38 @@ extern "C" {
 // IResInfo.o retail objects under these bare names; signatures are opaque
 // to the tables, so plain void(void) declarations carry the relocs).
 extern "C" void CfRes_getLazyField50(void);
-void CfRes_getLimit512b(void);
-void isResFlag1(void);
-void resNoop(void);
+
+
+
 void CfRes_stubFalse_64388(void);
 void CfRes_stubFalse_643A8(void);
-void isResFlag4(void);
+
 void CfRes_stubFalse_643E8(void);
 void CfRes_stubFalse_643C8(void);
-void isResFlag3(void);
-void isResFlag2(void);
+
+
 void CfRes_stub_63C2C(void);
 void CfRes_stub_63C78(void);
 void CfRes_isField40NonZero(void);
 void CfRes_checkObjState(void);
 void CfRes_cmpField4Eq(void);
-void CfRes_isEntryValid(void);
-void isResFlag0(void);
+
+
 void CfRes_dispatchTypeA(void);
-void CfRes_getLimit512c(void);
+
 void CfRes_dispatchTypeB(void);
 extern "C" void CfRes_cacheSoundBase(void);
 extern "C" void CfRes_getLazyFieldAC(void);
-void CfRes_getLimit32(void);
+
 void CfRes_getField24(void);
 void CfRes_stub_65D8C(void);
 extern "C" void CfRes_cacheEffectBase(void);
 extern "C" void CfRes_getLazyField18(void);
-void CfRes_getLimit512d(void);
+
 extern "C" void CfRes_getLazyField20b(void);
-void CfRes_getLimit512e(void);
+
 extern "C" void CfRes_getLazyDeviceBuf(void);
-void CfRes_getLimit512f(void);
+
 void CfRes_stub_65D78(void);
 void CfRes_stub_65D7C(void);
 extern "C" void CfRes_getLazyField10b(void);
@@ -656,6 +656,19 @@ void __dt__Q22cf8CfScriptFv(void);
 // pure UNDEF reference.
 extern "C" u32 __RTTI__10IWorkEvent[];
 } // extern "C"
+void CfRes_getLimit512b(void);
+void isResFlag1(void);
+void resNoop(void);
+void isResFlag4(void);
+void isResFlag3(void);
+void isResFlag2(void);
+void CfRes_isEntryValid(void);
+void isResFlag0(void);
+void CfRes_getLimit512c(void);
+void CfRes_getLimit32(void);
+void CfRes_getLimit512d(void);
+void CfRes_getLimit512e(void);
+void CfRes_getLimit512f(void);
 
 // CfRes-owned .sdata descriptor words referenced by the tables below
 // (8-byte objects; array-of-u32 is the neutral spelling, cf. IResInfo.cpp).

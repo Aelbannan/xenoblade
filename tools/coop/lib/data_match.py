@@ -308,6 +308,20 @@ def _linker_tail_pad(r, d, r_bytes, d_bytes, r_parsed, sec) -> int:
     return pad
 
 
+def _nobits_align_ok(retail_align: int, decomp_align: int) -> bool:
+    """True when a NOBITS section's alignment agrees with MWCC's minimum.
+
+    MWCC emits ``sh_addralign >= 8`` on every data/NOBITS section (measured
+    across the repo: 0 of 2,596 non-empty sections have ``sh_addralign=4``;
+    ``.bss`` has 220x8, 19x32, 2x64 and ``.sbss`` has 321x8, 1x32).  ``dtk``
+    downgrades a retail split's ``sh_addralign`` to 4 whenever ``mwld`` packed
+    that slice at ``4 mod 8`` (emitting ``Alignment expected 8, but starts at
+    ...:0x...4/C``).  Explicit larger alignments (32/64 from
+    ``ATTRIBUTE_ALIGN``) must still match exactly.
+    """
+    return retail_align == decomp_align or (retail_align == 4 and decomp_align == 8)
+
+
 def link_tail_padding(
     retail: ParsedObject,
     decomp: ParsedObject,
@@ -333,7 +347,7 @@ def link_tail_padding(
     if section in NOBITS:
         # Zero-fill has no bytes to compare; the alignment is the only
         # remaining evidence that both sides describe the same object.
-        return pad if (r or {}).get("align") == (d or {}).get("align") else 0
+        return pad if _nobits_align_ok((r or {}).get("align") or 0, (d or {}).get("align") or 0) else 0
     rsz, dsz = r["size"], d["size"]  # type: ignore[index]
     if retail_bytes[r["off"]: r["off"] + dsz] != decomp_bytes[d["off"]: d["off"] + dsz]:  # type: ignore[index]
         return 0
@@ -391,7 +405,7 @@ def check_data_sections(
         r_align = r["align"] if r else 0
         d_align = d["align"] if d else 0
         if sec in NOBITS:
-            ok = r_align == d_align
+            ok = _nobits_align_ok(r_align, d_align)
             detail = f"size 0x{rsz:X} zero-fill; align {r_align} vs {d_align}"
             result.sections.append(SectionResult(sec, ok, rsz, dsz, detail))
             if not ok:

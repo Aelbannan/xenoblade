@@ -3452,7 +3452,7 @@ RVL_SDK/src/revolution/bte/gki/gki_buffer.c:
 	.data       start:0x80543E18 end:0x80543F60
 
 RVL_SDK/src/revolution/bte/gki/gki_time.c:
-	.text       start:0x802DC200 end:0x802DC790 align:16
+	.text       start:0x802DC200 end:0x802DC784 align:16
 
 RVL_SDK/src/revolution/bte/gki/gki_ppc.c:
 	.text       start:0x802DC790 end:0x802DCAA0 align:16

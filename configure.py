@@ -1876,7 +1876,7 @@ config.libs = [
                 "globalize": [r"__sinit_\CProcess_cpp"],
             }),
             Object(Matching, "monolib/src/util/CDoubleListNode.cpp"),
-            Object(NonMatching, "monolib/src/util/CChildListNode.cpp", extra_cflags=["-RTTI off"]),  # retail CChildListNode.o has no RTTI/vtable data (vtables live in monolibdata blob); -RTTI off drops the __RTTI__/type-name emissions
+            Object(NonMatching, "monolib/src/util/CChildListNode.cpp"),
             Object(NonMatching, "monolib/src/core/CPadManager.cpp"),
             Object(Matching, "monolib/src/util/CStopwatchUtil.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceRemotePad.cpp"),

@@ -142,11 +142,6 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(proc.stdout + proc.stderr)
             print(f"probe: compile FAILED for {unit['name']}", file=sys.stderr)
             return 2
-        # Same post-compile step hexdiff applies to its own builds.
-        notesplit = REPO / "tools" / "postprocess_notesplit.py"
-        if notesplit.is_file():
-            subprocess.run([sys.executable, str(notesplit), str(obj)], cwd=REPO,
-                           capture_output=True, check=False)
         hx = [sys.executable, str(REPO / "tools" / "coop" / "hexdiff.py"), unit["name"],
               "--decomp-obj", str(obj), *hexdiff_args]
         print(f"probe: {unit['name']} -> {obj} (no build lock)", file=sys.stderr)

@@ -457,7 +457,6 @@ def _build_unlocked(project: Project, hint: str) -> int:
         obj = project.build_object_for_source(
             hint_path if hint_path.is_absolute() else project.root / hint_path
         )
-        _postprocess_mtrand_object(project, obj)
     else:
         unit = project.resolve_unit(hint)
         if not unit.base_path:
@@ -465,32 +464,12 @@ def _build_unlocked(project: Project, hint: str) -> int:
             return 1
         project.ninja_build(str(unit.base_path.relative_to(project.root)))
         obj = unit.base_path
-        _postprocess_mtrand_object(project, obj)
     print(obj)
     return 0
 
 
 def cmd_build(project: Project, hint: str) -> int:
     return _with_build_lock(project.config.region, lambda: _build_unlocked(project, hint))
-
-
-def _postprocess_mtrand_object(project: Project, obj: Path | None) -> None:
-    # Matching compares raw MWCC output. Copy .note.split so objdiff does not
-    # report empty data. Reloc-name reshape is link-only (ninja *.reloc.o);
-    # data diff compares raw objects unless --postprocess is passed.
-    _postprocess_notesplit_object(project, obj)
-
-
-def _postprocess_notesplit_object(project: Project, obj: Path | None) -> None:
-    """Copy .note.split from retail object to decomp object."""
-    if obj is None:
-        return
-    script = project.root / "tools" / "postprocess_notesplit.py"
-    if not script.is_file():
-        return
-    # Script is a no-op when the decomp already has .note.split
-    # or when the retail counterpart is missing.
-    subprocess.run([sys.executable, str(script), str(obj)], cwd=project.root, check=False)
 
 
 def _object_paths_for_unit(project: Project, unit) -> tuple[Path | None, Path | None]:
@@ -738,7 +717,6 @@ def cmd_diff(
     unit = project.resolve_unit(hint)
     if unit.base_path:
         project.ninja_build(str(unit.base_path.relative_to(project.root)))
-        _postprocess_mtrand_object(project, unit.base_path)
 
     target_id = None
     if symbol:
@@ -835,7 +813,6 @@ def cmd_size(
     unit = project.resolve_unit(hint)
     if unit.base_path:
         project.ninja_build(str(unit.base_path.relative_to(project.root)))
-        _postprocess_mtrand_object(project, unit.base_path)
     check = _print_object_size(project, config, hint, unit)
     return 0 if check.ok else 1
 
@@ -943,8 +920,6 @@ def cmd_cycle(
     if not witness_enabled and not smt:
         def _locked_cycle():
             _build_unlocked(project, target.unit)
-            if unit.base_path:
-                _postprocess_mtrand_object(project, unit.base_path)
             return evaluate_unit_match(
                 project, unit, target.symbol, linked=linked, target_id=target.id,
                 declared_return=_declared_return, contract=contract, run_smt=smt,
@@ -955,8 +930,6 @@ def cmd_cycle(
         evaluation = _with_build_lock(project.config.region, _locked_cycle)
     else:
         cmd_build(project, target.unit)
-        if unit.base_path:
-            _postprocess_mtrand_object(project, unit.base_path)
         evaluation = evaluate_unit_match(
             project, unit, target.symbol, linked=linked, target_id=target.id,
             declared_return=_declared_return, contract=contract, run_smt=smt,
@@ -1818,7 +1791,6 @@ def cmd_targets_recertify(
                 unit = project.resolve_unit(target.unit)
                 if unit.base_path:
                     project.ninja_build(str(unit.base_path.relative_to(project.root)))
-                    _postprocess_mtrand_object(project, unit.base_path)
                 evaluation = evaluate_unit_match(
                     project,
                     unit,
@@ -2188,7 +2160,6 @@ def _cmd_equivalence_check_unit(project: Project, config: CoopConfig, unit_args:
 
     if not parsed.no_build:
         project.ninja_build(str(decomp.relative_to(project.root)))
-        _postprocess_mtrand_object(project, decomp)
     if not decomp.is_file():
         print(f"ERROR: decomp object missing for unit {unit.name}: {decomp}", file=sys.stderr)
         return 3

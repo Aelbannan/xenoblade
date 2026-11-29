@@ -1,5 +1,5 @@
 {
- "baseline_count": 234,
+ "baseline_count": 158,
  "entries": {
   "AXFXChorusExp.o": {
    "class": "content",
@@ -386,45 +386,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-live; batch 3"
   },
-  "CChainActorPc.o": {
-   "class": "rename",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80668AF8"
-     ]
-    ]
-   },
-   "owner": "category-a",
-   "reason": "mixed entry: rename fields stay with the entry's content/layout burn-down (category B/C), not the A-only batch"
-  },
-  "CChainCombo.o": {
-   "class": "rename",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80668B98"
-     ]
-    ]
-   },
-   "owner": "category-a",
-   "reason": "mixed entry: rename fields stay with the entry's content/layout burn-down (category B/C), not the A-only batch"
-  },
-  "CChainEffect.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q22cf12CChainEffect",
-      "lbl_eu_80539890"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "CChainTimer.o": {
    "class": "layout",
    "fields": {
@@ -443,26 +404,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CChildListNode.o": {
-   "class": "content",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__34TChildListHeader<14CChildListNode>",
-      "lbl_eu_8056BBB0"
-     ]
-    ],
-    "inject_relocs": [
-     [
-      ".data",
-      16,
-      "lbl_eu_806635E0"
-     ]
-    ]
-   },
-   "owner": "category-c",
-   "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
   },
   "CCol4.o": {
    "class": "rename",
@@ -518,32 +459,6 @@
    "fields": {},
    "owner": "category-a",
    "reason": "mixed entry: rename fields stay with the entry's content/layout burn-down (category B/C), not the A-only batch"
-  },
-  "CDesktop.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".sbss",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept set_data_align"
-  },
-  "CDevice.o": {
-   "class": "content",
-   "fields": {
-    "exact_renames": [
-     [
-      "__RTTI__Q221@unnamed@CDevice_cpp@16CDeviceException",
-      "lbl_eu_80663680"
-     ]
-    ]
-   },
-   "owner": "category-c",
-   "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
   },
   "CDeviceClock.o": {
    "class": "content",
@@ -717,35 +632,6 @@
    "owner": "category-b",
    "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept exact_renames"
   },
-  "CDrawGX.o": {
-   "class": "layout",
-   "fields": {
-    "retarget_relocs": [
-     [
-      ".text",
-      1246,
-      "jumptable_eu_8056CCB4"
-     ],
-     [
-      ".text",
-      1254,
-      "jumptable_eu_8056CCB4"
-     ],
-     [
-      ".text",
-      1474,
-      "jumptable_eu_8056CC88"
-     ],
-     [
-      ".text",
-      1482,
-      "jumptable_eu_8056CC88"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: STRING-BUG; batch 0"
-  },
   "CERand.o": {
    "class": "layout",
    "fields": {
@@ -834,22 +720,6 @@
      [
       "hex:4330000000000000",
       "lbl_eu_80668B10"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CExchangeWin.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80668618"
      ]
     ]
    },
@@ -1272,26 +1142,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "CLODCacheManagerS.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_8066A5C8"
-     ],
-     [
-      "hex:4330000080000000",
-      "lbl_eu_8066A5D0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "CLib.o": {
    "class": "layout",
    "fields": {
@@ -1477,36 +1327,6 @@
   "CMCEffStart.o": {
    "class": "rename",
    "fields": {
-    "exact_renames": [
-     [
-      "__vt__12CMCEffDivide",
-      "lbl_eu_80536028"
-     ],
-     [
-      "__vt__12CMCEffUpRank",
-      "lbl_eu_80536048"
-     ],
-     [
-      "__vt__13CMCEffFailure",
-      "lbl_eu_80536078"
-     ],
-     [
-      "__vt__13CMCEffUpGreen",
-      "lbl_eu_805360B4"
-     ],
-     [
-      "__vt__12CMCEffUpBlue",
-      "lbl_eu_805360D4"
-     ],
-     [
-      "__vt__11CMCEffUpRed",
-      "lbl_eu_805360F4"
-     ],
-     [
-      "__vt__11CMCEffStart",
-      "lbl_eu_80536114"
-     ]
-    ],
     "pool_patterns": [
      [
       "hex:00000000",
@@ -1637,36 +1457,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CMat44.o": {
-   "class": "layout",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_8066A378"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_8066A380"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CMdlAnmUV.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".sdata",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: set_data_align | gate: MATCH | dropped: 0 referenced: 0"
   },
   "CMdlDynamics.o": {
    "class": "layout",
@@ -2039,27 +1829,6 @@
      [
       "hex:4330000000000000",
       "lbl_eu_806689B0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CMenuQstCnt.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2",
-     ".sbss"
-    ],
-    "pool_patterns": [
-     [
-      "hex:3f800000",
-      "lbl_eu_8066A380"
-     ],
-     [
-      "hex:42b40000",
-      "lbl_eu_8066A700"
      ]
     ]
    },
@@ -2473,19 +2242,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
   },
-  "CPackItem.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".rodata",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept set_data_align"
-  },
   "CPartsChange.o": {
    "class": "layout",
    "fields": {
@@ -2583,19 +2339,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "CPlane.o": {
-   "class": "layout",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_8066A378"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "CProc.o": {
    "class": "content",
    "fields": {
@@ -2619,12 +2362,6 @@
       ".data",
       184,
       "lbl_eu_80663540"
-     ]
-    ],
-    "pad_data_section": [
-     [
-      ".data",
-      200
      ]
     ],
     "swap_data_blocks": [
@@ -2667,23 +2404,6 @@
      [
       "@8683",
       "jumptable_eu_80536408"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CQuat.o": {
-   "class": "layout",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_8066A378"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_8066A380"
      ]
     ]
    },
@@ -2784,19 +2504,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "CScnFilter.o": {
-   "class": "layout",
-   "fields": {
-    "set_data_align": [
-     [
-      ".rodata",
-      4
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-live; batch 3"
-  },
   "CScnFogMan.o": {
    "class": "layout",
    "fields": {
@@ -2853,12 +2560,6 @@
      [
       "__vt__19reslist<P8CScnItem>",
       "lbl_eu_8056E540"
-     ]
-    ],
-    "pad_data_section": [
-     [
-      ".data",
-      224
      ]
     ],
     "retarget_relocs": [
@@ -2923,12 +2624,6 @@
   "CScn_80496B0C.o": {
    "class": "content",
    "fields": {
-    "pad_data_section": [
-     [
-      ".data",
-      64
-     ]
-    ],
     "pool_patterns": [
      [
       "hex:4330000080000000",
@@ -2967,38 +2662,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 3"
   },
-  "CSelShopWin.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80668608"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CSortMenu.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:3f800000",
-      "lbl_eu_80668000"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
   "CSuddenCommu.o": {
    "class": "layout",
    "fields": {
@@ -3013,46 +2676,6 @@
       "hex:4330000000000000",
       "lbl_eu_80668140"
      ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CSysWin.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_806685E8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "CSysWinSelect.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".sbss",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "tooling-limit 2026-10-10: set_data_align LCF decision, audit \u00a75"
-  },
-  "CTalkWindow.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".data",
-     ".sdata2"
     ]
    },
    "owner": "category-d",
@@ -3169,12 +2792,6 @@
   "CTaskGameCf.o": {
    "class": "layout",
    "fields": {
-    "exact_renames": [
-     [
-      "spInstance__Q22cf11CTaskGameCf",
-      "lbl_eu_80663D38"
-     ]
-    ],
     "extern_data_sections": [
      ".data",
      ".rodata",
@@ -3621,12 +3238,6 @@
       ".rodata",
       "hex:5f7265736c6973745f626173653c43576f726b546872656164202a3e00",
       "lbl_eu_8052249C"
-     ]
-    ],
-    "exact_renames": [
-     [
-      "__vt__29_reslist_base<P11CWorkThread>",
-      "lbl_eu_8056B1D4"
      ]
     ],
     "set_data_align": [
@@ -4097,19 +3708,6 @@
    "owner": "category-b",
    "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept pool_patterns"
   },
-  "CfObjectEff.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q22cf8CfObject",
-      "lbl_eu_805294E0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
   "CfObjectEne.o": {
    "class": "layout",
    "fields": {
@@ -4195,19 +3793,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
-  "CfObjectTbox.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q22cf12CfObjectTbox",
-      "lbl_eu_80534FB8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
   "CfResReloadImpl.o": {
    "class": "layout",
@@ -4367,26 +3952,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "HBMAnmController.o": {
-   "class": "layout",
-   "fields": {
-    "drop_data_tail": [
-     [
-      ".data",
-      72
-     ]
-    ],
-    "retarget_relocs": [
-     [
-      ".data",
-      48,
-      "__RTTI__Q210homebutton15FrameController"
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "HANDOFF-CODE: rule drops content this TU's own (still unmatched) code emits | fields: drop_data_tail,drop_text_symbols,exact_renames,retarget_relocs | gate: FAIL | dropped: 2 referenced: 2"
   },
   "HBMAxSound.o": {
    "class": "rename",
@@ -4644,22 +4209,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-live; batch 3"
   },
-  "MemManager.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_8066A1C8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
   "OSNet.o": {
    "class": "content",
    "fields": {
@@ -4717,19 +4266,6 @@
    },
    "owner": "category-b",
    "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept exact_renames"
-  },
-  "UnkClass_8046368C.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".data",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: set_data_align | gate: MATCH | dropped: 0 referenced: 0"
   },
   "UnkClass_80466348.o": {
    "class": "layout",
@@ -4798,45 +4334,6 @@
    "owner": "category-c",
    "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
   },
-  "adx_dcd.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "...rodata.0",
-      "lbl_eu_80517468"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "adx_suwii.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".rodata",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "tooling-limit 2026-10-10: set_data_align LCF decision, audit \u00a75"
-  },
-  "adx_tlk.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".bss",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept set_data_align, add_symbols"
-  },
   "ahx_sbf.o": {
    "class": "layout",
    "fields": {
@@ -4846,19 +4343,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: STANDALONE-latent; batch 1"
-  },
-  "ax_rna.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".rodata",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept set_data_align"
   },
   "bta_hh_utils.o": {
    "class": "layout",
@@ -4919,14 +4403,6 @@
    "owner": "category-b",
    "reason": "HANDOFF-D: rule drops unreferenced weak vtables/RTTI the retail data objects own (category D) | fields: drop_data_tail | gate: FAIL | dropped: 0 referenced: 0"
   },
-  "btm_sec.o": {
-   "class": "layout",
-   "fields": {
-    "pad_sdata2_size": 8
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: CONTENT-FUSED; batch 3"
-  },
   "btu_hcif.o": {
    "class": "layout",
    "fields": {
@@ -4954,14 +4430,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 3"
-  },
-  "btu_init.o": {
-   "class": "layout",
-   "fields": {
-    "pad_sdata2_size": 8
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: pad_sdata2_size | gate: FAIL | dropped: 0 referenced: 0"
   },
   "code_800A3B24.o": {
    "class": "layout",
@@ -5079,44 +4547,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "code_801C2C14.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3snd11FxDelayDpl2",
-      "lbl_eu_8056A7C0"
-     ],
-     [
-      "__vt__Q34nw4r3snd12FxChorusDpl2",
-      "lbl_eu_8056A798"
-     ],
-     [
-      "__vt__Q34nw4r3snd15FxReverbStdDpl2",
-      "lbl_eu_8056A7E8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "code_80213488.o": {
-   "class": "rename",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80668460"
-     ],
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80668468"
-     ]
-    ]
-   },
-   "owner": "category-a",
-   "reason": "representation-only rename: TU-local/section-relative target; raw object records no resolution change (unit_rules_category_a.md)"
-  },
   "code_802405F4.o": {
    "class": "rename",
    "fields": {
@@ -5193,32 +4623,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "code_80468434.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".sbss",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: set_data_align | gate: FAIL | dropped: 0 referenced: 0"
-  },
-  "code_8046A530.o": {
-   "class": "layout",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_8066A678"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "code_8047D2AC.o": {
    "class": "layout",
    "fields": {
@@ -5254,19 +4658,6 @@
    },
    "owner": "category-b",
    "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept set_data_align, exact_renames"
-  },
-  "code_804B59C8.o": {
-   "class": "layout",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_8066AED0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
   "code_804BC9EC.o": {
    "class": "content",
@@ -5513,31 +4904,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "code_804E36DC.o": {
-   "class": "layout",
-   "fields": {
-    "pool_patterns": [
-     [
-      "hex:4330000000000000",
-      "lbl_eu_8066B2F0"
-     ],
-     [
-      "hex:00000000",
-      "lbl_eu_8066A378"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_8066A380"
-     ],
-     [
-      "hex:4330000080000000",
-      "lbl_eu_8066A388"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "code_804F0258.o": {
    "class": "layout",
    "fields": {
@@ -5694,27 +5060,6 @@
    "owner": "category-b",
    "reason": "HANDOFF-D: rule drops unreferenced weak vtables/RTTI the retail data objects own (category D) | fields: drop_data_tail | gate: FAIL | dropped: 0 referenced: 0"
   },
-  "g3d_anmchr.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d12AnmObjChrRes",
-      "lbl_eu_80569330"
-     ],
-     [
-      "__vt__Q34nw4r3g3d13AnmObjChrNode",
-      "lbl_eu_805693E0"
-     ],
-     [
-      "__vt__Q34nw4r3g3d9AnmObjChr",
-      "lbl_eu_80569438"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: STRING-BUG; batch 0"
-  },
   "g3d_anmclr.o": {
    "class": "layout",
    "fields": {
@@ -5741,73 +5086,9 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "g3d_anmscn.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669BA0"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669BA8"
-     ],
-     [
-      "hex:d01502f9",
-      "lbl_eu_80669BA4"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "g3d_anmtexpat.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d15AnmObjTexPatRes",
-      "lbl_eu_80569210"
-     ],
-     [
-      "__vt__Q34nw4r3g3d12AnmObjTexPat",
-      "lbl_eu_80569258"
-     ]
-    ],
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669B58"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669B5C"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "g3d_anmtexsrt.o": {
    "class": "layout",
    "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d15AnmObjTexSrtRes",
-      "lbl_eu_805692A0"
-     ],
-     [
-      "__vt__Q34nw4r3g3d12AnmObjTexSrt",
-      "lbl_eu_805692E8"
-     ]
-    ],
     "pool_patterns": [
      [
       "hex:00000000",
@@ -5861,78 +5142,6 @@
      [
       "Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl",
       "Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "g3d_calcvtx.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669A68"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "g3d_camera.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669C58"
-     ],
-     [
-      "hex:41700000",
-      "lbl_eu_80669C5C"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669C60"
-     ],
-     [
-      "hex:42700000",
-      "lbl_eu_80669C64"
-     ],
-     [
-      "hex:3faaaaab",
-      "lbl_eu_80669C68"
-     ],
-     [
-      "hex:3dcccccd",
-      "lbl_eu_80669C6C"
-     ],
-     [
-      "hex:447a0000",
-      "lbl_eu_80669C70"
-     ],
-     [
-      "hex:3f000000",
-      "lbl_eu_80669C74"
-     ],
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80669C78"
-     ],
-     [
-      "hex:bf800000",
-      "lbl_eu_80669C80"
-     ],
-     [
-      "hex:3f360b61",
-      "lbl_eu_80669C84"
      ]
     ]
    },
@@ -6048,28 +5257,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "g3d_resanmamblight.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "retarget_relocs": [
-     [
-      ".text",
-      56,
-      "lbl_eu_80669B10"
-     ],
-     [
-      ".text",
-      88,
-      "lbl_eu_80669B18"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
   "g3d_resanmchr.o": {
    "class": "layout",
    "fields": {
@@ -6152,28 +5339,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-live; batch 3"
   },
-  "g3d_resanmlight.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "retarget_relocs": [
-     [
-      ".text",
-      76,
-      "lbl_eu_80669B20"
-     ],
-     [
-      ".text",
-      108,
-      "lbl_eu_80669B28"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
   "g3d_resmat.o": {
    "class": "layout",
    "fields": {
@@ -6248,26 +5413,6 @@
    "owner": "category-b",
    "reason": "HANDOFF-CODE: rule drops content this TU's own (still unmatched) code emits | fields: add_symbols,drop_data_range,pool_patterns | gate: FAIL | dropped: 3 referenced: 3"
   },
-  "g3d_resnode.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:3f800000",
-      "lbl_eu_80669AA0"
-     ],
-     [
-      "hex:3f360b61",
-      "lbl_eu_80669AA4"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "g3d_restev.o": {
    "class": "layout",
    "fields": {
@@ -6290,32 +5435,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: STRING-BUG; batch 0"
   },
-  "g3d_scnmdl.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d6ScnMdl",
-      "lbl_eu_805697A0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: STRING-BUG; batch 0"
-  },
-  "g3d_scnmdlexpand.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d12ScnMdlExpand",
-      "lbl_eu_805697E8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "g3d_scnmdlsmpl.o": {
    "class": "layout",
    "fields": {
@@ -6334,12 +5453,6 @@
       ".sdata",
       "hex:44726177586c7500",
       "lbl_eu_806634A0"
-     ]
-    ],
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d12ScnMdlSimple",
-      "lbl_eu_80569758"
      ]
     ],
     "extern_data_sections": [
@@ -6363,134 +5476,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
   },
-  "g3d_scnobj.o": {
-   "class": "layout",
-   "fields": {
-    "pad_data_section": [
-     [
-      ".data",
-      312
-     ],
-     [
-      ".rodata",
-      16
-     ]
-    ],
-    "retarget_relocs": [
-     [
-      ".text",
-      198,
-      "lbl_eu_80569688"
-     ],
-     [
-      ".text",
-      214,
-      "lbl_eu_80569688"
-     ],
-     [
-      ".text",
-      458,
-      "lbl_eu_80569688"
-     ],
-     [
-      ".text",
-      462,
-      "lbl_eu_80569688"
-     ],
-     [
-      ".text",
-      630,
-      "jumptable_eu_805695F8"
-     ],
-     [
-      ".text",
-      638,
-      "jumptable_eu_805695F8"
-     ],
-     [
-      ".text",
-      1054,
-      "jumptable_eu_80569620"
-     ],
-     [
-      ".text",
-      1062,
-      "jumptable_eu_80569620"
-     ],
-     [
-      ".text",
-      3074,
-      "lbl_eu_80569648"
-     ],
-     [
-      ".text",
-      3082,
-      "lbl_eu_80569648"
-     ],
-     [
-      ".text",
-      5678,
-      "lbl_eu_80569648"
-     ],
-     [
-      ".text",
-      5682,
-      "lbl_eu_80569648"
-     ],
-     [
-      ".text",
-      5774,
-      "lbl_eu_80569648"
-     ],
-     [
-      ".text",
-      5778,
-      "lbl_eu_80569648"
-     ],
-     [
-      ".text",
-      5846,
-      "lbl_eu_80569688"
-     ],
-     [
-      ".text",
-      5850,
-      "lbl_eu_80569688"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 3"
-  },
-  "g3d_scnproc.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:3f800000",
-      "lbl_eu_80669CF0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
-  "g3d_scnroot.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q34nw4r3g3d12ScnObjGather",
-      "lbl_eu_805696C0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "g3d_state.o": {
    "class": "content",
    "fields": {
@@ -6506,14 +5491,6 @@
    },
    "owner": "category-c",
    "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
-  },
-  "gki_time.o": {
-   "class": "layout",
-   "fields": {
-    "pad_text_size": 1424
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: pad_text_size | gate: MATCH | dropped: 0 referenced: 0"
   },
   "hcisu_h2.o": {
    "class": "layout",
@@ -6541,75 +5518,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 3"
-  },
-  "lyt_animation.o#Q34nw4r3lyt": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669DF0"
-     ],
-     [
-      "hex:3f000000",
-      "lbl_eu_80669DF4"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 4"
-  },
-  "lyt_arcResourceAccessor.o": {
-   "class": "layout",
-   "fields": {
-    "repack_after_drop": 16
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
-  "lyt_common.o#Q34nw4r": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "mspAllocator__Q34nw4r3lyt6Layout",
-      "lbl_eu_80665488"
-     ]
-    ],
-    "extern_data_sections": [
-     ".sdata",
-     ".sdata2"
-    ],
-    "pad_data_section": [
-     [
-      ".sbss",
-      8
-     ]
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669DF8"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669DFC"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 4"
-  },
-  "lyt_group.o": {
-   "class": "layout",
-   "fields": {
-    "repack_after_drop": 16
-   },
-   "owner": "category-b",
-   "reason": "HANDOFF/TOOL: weak-symbol emission vs retail linker GC; needs the IWorkEvent-style out-of-line pattern per unit (see evidence doc \u00a77.3 for the mwldeppc blocker) | fields: drop_text_symbols,exact_renames,repack_after_drop | gate: MATCH | dropped: 0 referenced: 0"
   },
   "lyt_group.o#Q34nw4r3lyt": {
    "class": "layout",
@@ -6736,90 +5644,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "lyt_material.o#Q34nw4r3lyt": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "DefaultBlackColor",
-      "DefaultBlackColor_8066B550"
-     ],
-     [
-      "mspAllocator__Q34nw4r3lyt6Layout",
-      "lbl_eu_80665488"
-     ]
-    ],
-    "extern_data_sections": [
-     ".sdata",
-     ".sdata2",
-     ".sbss2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:3f000000",
-      "lbl_eu_80669D98"
-     ],
-     [
-      "hex:3f360b61",
-      "lbl_eu_80669D9C"
-     ],
-     [
-      "hex:00000000",
-      "lbl_eu_80669DA0"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669DA4"
-     ],
-     [
-      "hex:40000000",
-      "lbl_eu_80669DA8"
-     ],
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80669DB0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 4"
-  },
-  "lyt_pane.o#Q34nw4r3lyt": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669D38"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669D3C"
-     ],
-     [
-      "hex:3c8efa35",
-      "lbl_eu_80669D40"
-     ],
-     [
-      "hex:3b808081",
-      "lbl_eu_80669D44"
-     ],
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80669D48"
-     ],
-     [
-      "hex:3f000000",
-      "lbl_eu_80669D50"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 4"
-  },
   "lyt_pane.o#Q36nw4hbm3lyt": {
    "class": "content",
    "fields": {
@@ -6833,34 +5657,6 @@
    },
    "owner": "category-c",
    "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
-  },
-  "lyt_picture.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669A68"
-     ]
-    ],
-    "retarget_relocs": [
-     [
-      ".data",
-      132,
-      "__RTTI__Q46nw4hbm3lyt6detail8PaneBase"
-     ],
-     [
-      ".data",
-      140,
-      "__RTTI__Q36nw4hbm3lyt4Pane"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 3"
   },
   "lyt_picture.o#Q34nw4r3lyt": {
    "class": "layout",
@@ -6922,86 +5718,6 @@
    "owner": "category-b",
    "reason": "HANDOFF-CODE: rule drops content this TU's own (still unmatched) code emits | fields: drop_data_tail,retarget_relocs,zero_data_range | gate: FAIL | dropped: 1 referenced: 1"
   },
-  "lyt_texMap.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:3b800000",
-      "lbl_eu_80669DB8"
-     ],
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80669DC0"
-     ],
-     [
-      "hex:43800000",
-      "lbl_eu_80669DC8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "lyt_textBox.o": {
-   "class": "layout",
-   "fields": {
-    "retarget_relocs": [
-     [
-      ".data",
-      144,
-      "__RTTI__Q46nw4hbm3lyt6detail8PaneBase"
-     ],
-     [
-      ".data",
-      152,
-      "__RTTI__Q36nw4hbm3lyt4Pane"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
-  },
-  "lyt_textBox.o#Q34nw4r3lyt": {
-   "class": "layout",
-   "fields": {
-    "drop_data_range": [
-     [
-      ".sdata",
-      8,
-      12
-     ]
-    ],
-    "extern_data_sections": [
-     ".data",
-     ".sbss",
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669D68"
-     ],
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80669D70"
-     ],
-     [
-      "hex:3f000000",
-      "lbl_eu_80669A84"
-     ],
-     [
-      "hex:3f800000",
-      "lbl_eu_80669A6C"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 4"
-  },
   "lyt_window.o": {
    "class": "layout",
    "fields": {
@@ -7027,82 +5743,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 3"
-  },
-  "lyt_window.o#Q34nw4r3lyt": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:00000000",
-      "lbl_eu_80669D80"
-     ],
-     [
-      "hex:4330000000000000",
-      "lbl_eu_80669D88"
-     ],
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80669D90"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 4"
-  },
-  "math_arithmetic.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "retarget_relocs": [
-     [
-      ".text",
-      0,
-      "lbl_eu_80669E00"
-     ],
-     [
-      ".text",
-      28,
-      "lbl_eu_80669E04"
-     ],
-     [
-      ".text",
-      32,
-      "lbl_eu_80669E08"
-     ],
-     [
-      ".text",
-      192,
-      "lbl_eu_80669E10"
-     ],
-     [
-      ".text",
-      196,
-      "lbl_eu_80669E0C"
-     ],
-     [
-      ".text",
-      228,
-      "lbl_eu_80669E04"
-     ],
-     [
-      ".text",
-      284,
-      "lbl_eu_80669E14"
-     ],
-     [
-      ".text",
-      288,
-      "lbl_eu_80669E18"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
   },
   "math_geometry.o": {
    "class": "layout",
@@ -7170,34 +5810,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: STANDALONE-latent; batch 1"
   },
-  "mpv_mc.o": {
-   "class": "layout",
-   "fields": {
-    "data_pool_patterns": [
-     [
-      ".data",
-      "hex:0000000000000000000000000000000000000000000000000000000000000000",
-      "jumptable_eu_80567298"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
-  "mpv_mcy.o": {
-   "class": "layout",
-   "fields": {
-    "data_pool_patterns": [
-     [
-      ".data",
-      "hex:0000000000000000000000000000000000000000000000000000000000000000",
-      "jumptable_eu_805672B8"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "mpvabdec.o": {
    "class": "layout",
    "fields": {
@@ -7230,56 +5842,9 @@
    "owner": "category-c",
    "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
   },
-  "ocBdat.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "bdat",
-      "bdat_8003BD4C"
-     ],
-     [
-      "getVal",
-      "getVal_8003BDB8"
-     ],
-     [
-      "getArrayVal",
-      "getArrayVal_8003BE70"
-     ],
-     [
-      "getArrayCount",
-      "getArrayCount_8003BF48"
-     ],
-     [
-      "getVarType",
-      "getVarType_8003BFB8"
-     ],
-     [
-      "getIdCount",
-      "getIdCount_8003C028"
-     ],
-     [
-      "getIdTop",
-      "getIdTop_8003C074"
-     ],
-     [
-      "getFlagVal",
-      "getFlagVal_8003C0C0"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "ocUnit.o": {
    "class": "layout",
    "fields": {
-    "exact_renames": [
-     [
-      "__RTTI__Q22cf13CfObjectActor",
-      "lbl_eu_806618D8"
-     ]
-    ],
     "pool_patterns": [
      [
       "hex:4330000080000000",
@@ -7297,12 +5862,6 @@
   "pluginBtl.o": {
    "class": "layout",
    "fields": {
-    "exact_renames": [
-     [
-      "@stringBase0",
-      "lbl_eu_805038B0"
-     ]
-    ],
     "extern_data_sections": [
      ".rodata",
      ".sdata2"
@@ -7341,22 +5900,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "pluginSnd.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80667D98"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "pluginUi.o": {
    "class": "rename",
    "fields": {
@@ -7369,22 +5912,6 @@
    },
    "owner": "category-b",
    "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept pool_patterns"
-  },
-  "pluginUnit.o": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_80668258"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
   "port_rfc.o": {
    "class": "layout",
@@ -7474,44 +6001,6 @@
    },
    "owner": "category-c",
    "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
-  },
-  "sfh_ver1.o": {
-   "class": "rename",
-   "fields": {
-    "data_pool_patterns": [
-     [
-      ".data",
-      "hex:000000000000000000000000000000000000000000000000000000000000000000000000",
-      "jumptable_eu_80568F10"
-     ]
-    ]
-   },
-   "owner": "category-a",
-   "reason": "globalize_symbols retired 2026-09-28 (category A): generic end-of-pipeline LOCAL UNDEF promotion (globalize_local_undefs) replaces the per-unit field"
-  },
-  "sfx_cnv.o": {
-   "class": "layout",
-   "fields": {
-    "data_pool_patterns": [
-     [
-      ".rodata",
-      "hex:3f000000",
-      "lbl_eu_8051CF38"
-     ],
-     [
-      ".rodata",
-      "hex:3f94fdf4",
-      "lbl_eu_8051CF3C"
-     ],
-     [
-      ".rodata",
-      "hex:4330000080000000",
-      "lbl_eu_8051CF40"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
   "snd_AxManager.o": {
    "class": "layout",
@@ -7856,24 +6345,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
   },
-  "snd_SeqPlayer.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "mGlobalVariable__Q44nw4r3snd6detail9SeqPlayer",
-      "lbl_eu_806382C0"
-     ]
-    ],
-    "extern_data_sections": [
-     ".sdata2",
-     ".data",
-     ".sbss"
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "snd_SeqTrack.o": {
    "class": "layout",
    "fields": {
@@ -7957,16 +6428,6 @@
   "snd_SoundPlayer.o": {
    "class": "layout",
    "fields": {
-    "exact_renames": [
-     [
-      "__ct__Q34nw4r2ut44LinkList<Q44nw4r3snd6detail10BasicSound,252>Fv",
-      "__ct__Q34nw4r2ut44LinkList<Q44nw4r3snd6detail10BasicSound,256>Fv"
-     ],
-     [
-      "__dt__Q34nw4r2ut44LinkList<Q44nw4r3snd6detail10BasicSound,252>Fv",
-      "__dt__Q34nw4r2ut44LinkList<Q44nw4r3snd6detail10BasicSound,256>Fv"
-     ]
-    ],
     "prefix_renames": [
      [
       "@GUARD@listsByPrio$",
@@ -8030,12 +6491,6 @@
      [
       ".data",
       120
-     ]
-    ],
-    "exact_renames": [
-     [
-      "__vt__Q54nw4r3snd6detail10StrmPlayer16StrmDataLoadTask",
-      "lbl_eu_8056ACC0"
      ]
     ]
    },
@@ -8269,19 +6724,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
   },
-  "synpitch.o": {
-   "class": "layout",
-   "fields": {
-    "pad_data_section": [
-     [
-      ".rodata",
-      24
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: pad_data_section | gate: FAIL | dropped: 0 referenced: 0"
-  },
   "ut_ArchiveFontBase.o": {
    "class": "layout",
    "fields": {
@@ -8353,23 +6795,6 @@
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-latent; batch 1"
   },
-  "ut_TagProcessorBase.o#Q34nw4r": {
-   "class": "layout",
-   "fields": {
-    "extern_data_sections": [
-     ".data",
-     ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_8066A130"
-     ]
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-live; batch 4"
-  },
   "ut_TextWriterBase.o#Q34nw4r2ut": {
    "class": "layout",
    "fields": {
@@ -8378,12 +6803,6 @@
     ],
     "extern_data_sections": [
      ".sdata2"
-    ],
-    "pool_patterns": [
-     [
-      "hex:4330000080000000",
-      "lbl_eu_8066A168"
-     ]
     ],
     "retarget_relocs": [
      [
@@ -8395,19 +6814,6 @@
    },
    "owner": "category-d",
    "reason": "EDS code-only-data: FUSED-LAYOUT-live; batch 4"
-  },
-  "ut_TextWriterBase.o#Q36nw4hbm2ut": {
-   "class": "layout",
-   "fields": {
-    "pad_data_section": [
-     [
-      ".rodata",
-      24
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "EXCEPTION CANDIDATE (owner approval needed): LCF/alignment or linker-padding emulation, not source-expressible | fields: pad_data_section | gate: FAIL | dropped: 0 referenced: 0"
   },
   "vi.o": {
    "class": "content",
@@ -8452,19 +6858,6 @@
    },
    "owner": "category-c",
    "reason": "content: see docs/evidence/decomp/unit_rules_category_c_run_2026-10-10.md \u00a72"
-  },
-  "yvm2.o": {
-   "class": "rename",
-   "fields": {
-    "set_data_align": [
-     [
-      ".data",
-      4
-     ]
-    ]
-   },
-   "owner": "category-b",
-   "reason": "inert-retail 2026-10-10: B-fields pruned (rule never fires); kept set_data_align"
   }
  },
  "schema": 1

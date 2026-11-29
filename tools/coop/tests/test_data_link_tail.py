@@ -106,6 +106,21 @@ class LinkerTailPaddingTest(unittest.TestCase):
         result = self._compare(retail=literal + bytes(3), decomp=literal)
         self.assertFalse(result.ok)
 
+    def test_nobits_align_4_vs_8_accepted(self):
+        # MWCC emits minimum sh_addralign=8 on .bss/.sbss; dtk records 4 when
+        # mwld packed the slice at 4 mod 8 (e.g. CDesktop, code_80468434).
+        r = _make_data_object(self.d / "retail_sbss.o", bytes(12), align=4, section=".sbss")
+        d = _make_data_object(self.d / "decomp_sbss.o", bytes(12), align=8, section=".sbss")
+        result = check_data_sections(r, d)
+        self.assertTrue(result.ok, [s.detail for s in result.sections])
+
+    def test_nobits_align_32_vs_8_still_fails(self):
+        # Explicit ATTRIBUTE_ALIGN(32) mismatch must still fail closed.
+        r = _make_data_object(self.d / "retail_bss32.o", bytes(256), align=32, section=".bss")
+        d = _make_data_object(self.d / "decomp_bss8.o", bytes(256), align=8, section=".bss")
+        result = check_data_sections(r, d)
+        self.assertFalse(result.ok)
+
 
 if __name__ == "__main__":
     unittest.main()

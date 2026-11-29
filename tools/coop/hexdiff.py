@@ -945,7 +945,6 @@ def _run(argv: list[str] | None = None) -> int:
             print(f"ERROR: build failed for {rel_path}", file=sys.stderr)
             return 2
         print(build_result.stdout, file=sys.stderr)
-        _postprocess_mtrand_object(project, decomp_path)
         if not decomp_path.is_file():
             print(f"ERROR: build failed for {rel_path}", file=sys.stderr)
             return 2
@@ -1112,24 +1111,6 @@ def _object_paths_for_unit(project: Project, unit) -> tuple[Path | None, Path | 
     retail = unit.target_path
     decomp = unit.base_path
     return retail, decomp
-
-
-def _postprocess_mtrand_object(project: Project, obj: Path | None) -> None:
-    """Copy .note.split from the retail object. Matching compares raw MWCC output.
-
-    Reloc-name reshape (tools/postprocess_reloc_names.py) is link-only: ninja
-    copies Foo.o → Foo.reloc.o and runs the script there. Do not mutate the
-    compile output here — that made cycle/size/objdiff see a rewritten object.
-    """
-    if obj is None:
-        return
-    notesplit_script = project.root / "tools" / "postprocess_notesplit.py"
-    if notesplit_script.is_file():
-        subprocess.run(
-            [sys.executable, str(notesplit_script), str(obj)],
-            cwd=project.root, check=False,
-            capture_output=True,  # never pollute --json stdout
-        )
 
 
 # ── new modes: --all / --list / --brief / --asm / compiler line / KB hints ──

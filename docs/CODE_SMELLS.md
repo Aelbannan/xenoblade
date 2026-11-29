@@ -17,7 +17,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | `self`/register-style params | 9233 |
 | `void*` (params + locals) | 6202 |
 | raw pointer offset arithmetic | 2047 |
-| deref-through-cast arithmetic | 347 |
+| deref-through-cast arithmetic | 349 |
 | inline asm / `register` | 102 |
 | rN-named params | 22 |
 | goto | 3330 |
@@ -94,13 +94,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3599  |  inside accepted functions: **596**  |  unmatched: 3003
+- expression sites: 3595  |  inside accepted functions: **596**  |  unmatched: 2999
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1581 | 295 |
+| `cast_byte_ptr_arith` | 1575 | 295 |
 | `ptr_offset_deref` | 792 | 95 |
-| `cast_byte_offset_deref` | 516 | 89 |
+| `cast_byte_offset_deref` | 518 | 89 |
 | `reinterpret_arith` | 358 | 69 |
 | `subscript_on_cast` | 331 | 38 |
 | `cast_int_arith` | 21 | 10 |
@@ -392,7 +392,7 @@ Top TUs by view debt:
 | src/kyoshin/CExchangeWin.cpp | 1 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFade.cpp | 0 | 9 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFloorMap.cpp | 9 | 2 | 44 | 58 | 20 | 6 | 0 | 0 | 22 | 0 | 0 | 0 | 92 | 8 |
-| src/kyoshin/CItemBoxGrid.cpp | 2 | 5 | 3 | 134 | 111 | 15 | 0 | 0 | 49 | 0 | 0 | 0 | 150 | 16 |
+| src/kyoshin/CItemBoxGrid.cpp | 2 | 5 | 3 | 134 | 111 | 17 | 0 | 0 | 49 | 0 | 0 | 0 | 152 | 16 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 2 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 15 | 1 | 2 | 165 | 46 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 82 | 1 |
 | src/kyoshin/CItemBoxLine.cpp | 23 | 4 | 17 | 11 | 0 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
@@ -518,7 +518,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/chain/CChainEffect.cpp | 1 | 1 | 11 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainTime.cpp | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainTimer.cpp | 1 | 3 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/code_800C17DC.cpp | 1 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/cf/code_800C17DC.cpp | 1 | 7 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_800F42AC.cpp | 8 | 8 | 12 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_8018F8D8.cpp | 33 | 1 | 26 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/code_80194310.cpp | 0 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3336,13 +3336,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CItemBoxGrid.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 15,
+  "deref_arith": 17,
   "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 5,
   "goto_count": 49,
   "init_side_effect": 0,
   "ptr_arith": 111,
-  "ptr_sites": 150,
+  "ptr_sites": 152,
   "ptr_sites_accepted": 16,
   "schedule_pragma": 0,
   "self_params": 3,
@@ -4706,7 +4706,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 7,
   "init_side_effect": 0,
-  "ptr_sites": 6,
   "schedule_pragma": 0,
   "self_params": 5
  },

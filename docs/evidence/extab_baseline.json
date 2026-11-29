@@ -6,7 +6,7 @@
   "main/kyoshin/cf/CfCollCylinderImpl": 1,
   "main/kyoshin/cf/CfGimmick": 2,
   "main/kyoshin/cf/CfScript": 2,
-  "main/kyoshin/cf/CtrlMoveNpc": 2,
+  "main/kyoshin/cf/CtrlMoveNpc": 1,
   "main/kyoshin/cf/chain/CChainActorList": 7,
   "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN": 1,
   "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP": 1,

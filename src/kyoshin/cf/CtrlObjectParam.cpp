@@ -1696,13 +1696,15 @@ extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamArtsSlotOwne
     Bdat_GetTable_AA34();
     void* fp = getFP(&strBase[0x101]);
     union { u32 w; u8 b[4]; } v;
-    v.w = getBdatStringColumnValue(reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData),
-                                   &strBase[0x58], rowKey);
-    u8 rowIdx = v.b[0];
+    v.w = getBdatStringColumnValue(
+        reinterpret_cast<void*>(::cf::CfBdat::spItmWpnListFileData), &strBase[0x58], rowKey);
+    // Both column bytes are held in an int: retail byte-selects them out of the
+    // full-word result (stw/lbz) and tests col with a signed cmpi r5,7.
+    int rowIdx = v.b[0];
     getBdatStringColumnValue(fp, &strBase[0x253], arg2);
     union { u32 w; u8 b[4]; } v3;
     v3.w = getBdatStringColumnValue(fp, &strBase[0x109], arg2);
-    u8 col = v3.b[0];
+    int col = v3.b[0];
     if (rows[rowIdx * 0x49 + col * 2] != 0) return;
 
     // 8-word offset table + per-slot claim scan. The flag switches the slot
@@ -1711,8 +1713,10 @@ extern "C" void CtrlObjectParam_ClaimArtsSlotRow(cf::CtrlObjectParamArtsSlotOwne
     // r31 and the offset in r0).
     int found = 0;
     int i = 0;
-    CtrlObjectParamOffsetTable stackArr = sCtrlObjectParamOffsetTable;
+    // retail stores the marker before the table copy below (stbx sits between
+    // the copy's loads and its 8 stack stores).
     rows[rowIdx * 0x49 + col * 2] = 1;
+    CtrlObjectParamOffsetTable stackArr = sCtrlObjectParamOffsetTable;
     for (; i < 8; i++) {
         int flag = ((u16)self->field_00 == 1 && col > 7) ? 1 : 0;
         int elem = stackArr.words[i];

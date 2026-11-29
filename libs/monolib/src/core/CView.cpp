@@ -2307,22 +2307,22 @@ void CView::insetRectToView(ml::CRect& rect, CView* other) {
         CVIEW_WALK_NEXT(cur, parentSnap);
     }
 
-    // Tail statement order mirrors retail scheduling: origin-Y first, then
-    // the y-basis loads, then origin-X / x-basis, sizes last.
+    // The origin is the accumulated content origin plus this frame's view
+    // offset, shifted by the left/top insets; the size loses both insets.
     getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
         (ml::CRect16*)&walkBuf[1], &other->mFrame);
     s16 py = y + walkBuf[1].y;
     s16 px = x + walkBuf[1].x;
-    py += other->mRectData.mInsetTop;
-    px += other->mRectData.mInsetLeft;
+    s16 posX = px + other->mRectData.mInsetLeft;
+    s16 posY = py + other->mRectData.mInsetTop;
     s16 sizeX = other->mRectData.mViewSize.x - other->mRectData.mInsetLeft -
                 other->mRectData.mInsetRight;
     s16 sizeY = other->mRectData.mViewSize.y - other->mRectData.mInsetTop -
                 other->mRectData.mInsetBottom;
-    rect.mPos.x = px;
-    rect.mPos.y = py;
-    rect.mSize.x = sizeX;
-    rect.mSize.y = sizeY;
+    rect.mPos.x = (s16)posX;
+    rect.mPos.y = (s16)posY;
+    rect.mSize.x = (s16)sizeX;
+    rect.mSize.y = (s16)sizeY;
 }
 
 // us-8043f664: recompute this view's rect data from its frame. Bit0 of

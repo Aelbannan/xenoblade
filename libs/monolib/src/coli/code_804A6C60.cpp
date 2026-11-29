@@ -2618,19 +2618,15 @@ extern "C" bool ColiTestCappedSphere(CColiObject* self) {
 // self's +0x5c radius. Mirrors ColiTestSphereOverlap with the second point.
 extern "C" bool ColiTestSpherePointPair(CColiObject* self) {
     CColiCylinder804ABA68* obj = (CColiCylinder804ABA68*)self->field_0x00_obj;
+    f32 r = obj->field_0x28 + self->field_0x5c;
     VEC3 diff1;
     VEC3 diff2;
     VEC3Sub(&diff1, &self->field_0x44, &obj->field_0x04);
-    f32 r = obj->field_0x28 + self->field_0x5c;
-    f32 r2 = r * r;
-    // dist2 locals keep r2's multiply ahead of the LenSq squaring in MWCC's
-    // schedule (retail computes fmuls f0,f4,f4 before ps_mul).
-    f32 dist2 = VEC3LenSq(&diff1);
-    if (r2 >= dist2) {
+    if (r * r >= VEC3LenSq(&diff1)) {
         return true;
     }
     VEC3Sub(&diff2, &self->field_0x44, (VEC3*)&obj->field_0x10);
-    return r2 >= VEC3LenSq(&diff2);
+    return r * r >= VEC3LenSq(&diff2);
 }
 
 // Sphere/cone test against the cylinder partner: returns true when the

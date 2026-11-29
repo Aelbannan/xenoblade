@@ -229,9 +229,7 @@ void GXSetCPUFifo(GXFifoObj* fifo) {
     if (fifo == NULL) {
         CPUFifoReady = 0;
         CPGPLinked = 0;
-        /* Retail clears bind_gp @0x22 before bind_cpu @0x21. */
-        CPUFifo.bind_gp = GX_FALSE;
-        CPUFifo.bind_cpu = GX_FALSE;
+        CPUFifo.bind_cpu = CPUFifo.bind_gp = GX_FALSE;
         OSRestoreInterrupts(en);
         return;
     }

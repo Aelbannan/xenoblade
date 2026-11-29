@@ -23,6 +23,12 @@
   "counter": null,
   "added": "W3"
  },
+ "identity-arith-steer": {
+  "desc": "An identity arithmetic respelling (`-1 * x`, `x * 1`, `x + 0`, `0 - x`) written only to change MWCC's instruction selection or order.",
+  "example": "Example: `__HBMSYNSemitonesTableDown[-1 * sem]` in place of `[-sem]` to get rlwinm-before-neg.",
+  "counter": null,
+  "added": "W6"
+ },
  "offset-cast-respell": {
   "desc": "A byte-offset cast respelled as a struct-pointer cast of the same byte arithmetic (or a second recomputed pointer), instead of typing the container member as a real array of the struct.",
   "example": "Example: `CArtsSelectSlot* cur = (CArtsSelectSlot*)(base + j * 8); ... CArtsSelectSlot* entry = (CArtsSelectSlot*)hit; return entry[j].unk04;`\n         (was `*(u32*)(base + j * 8)` / `*(void**)(hit + (j << 3) + 4)`)",
@@ -34,6 +40,12 @@
   "example": "total = out[0]; total = siz[1] + total; total = siz[0] + total;   // was: total = out[0] + siz[1] + siz[0] ...",
   "counter": null,
   "added": "W4"
+ },
+ "pointer-cursor-steer": {
+  "desc": "A hand-written pre-increment pointer cursor (`T* d = arr - 1; *++d = *s++;`) that imitates MWCC's lwzu/stwu output for an aggregate initializer or loop, instead of writing that initializer or loop.",
+  "example": "Example: `int* dst = arr - 1; *++dst = *src++; *++dst = *src++; *++dst = *src;` where the original is `int arr[3] = {0x44, 0x58, 0};`.",
+  "counter": null,
+  "added": "W6"
  },
  "reorder-vs-original": {
   "desc": "reordering statements/members against a known original to change register or schedule",

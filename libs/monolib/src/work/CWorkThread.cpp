@@ -334,12 +334,14 @@ void CWorkThread::wkSetEvent(EVT evt){
 }
 
 // Same walk minus self-processing; retail unrolls three descendant generations
-// inline (gen 1 with a hand-expanded enqueue, gens 2-3 with bl enqueue calls)
+// inline (gen 1 with the inlined enqueue body, gens 2-3 with bl enqueue calls)
 // and leaves the fourth to the recursive wkSetEvent call.
 void CWorkThread::wkSetEventChild(EVT evt){
+    // Retail keeps the gen-1 message fields in frame slots (0x8..0x26) and reloads
+    // them per iteration, so the source holds them in a volatile copy taken once
+    // above the walk; the field values themselves are the ring's recycled
+    // payload (enqueue reads the same uninitialised local).
     volatile CMsgParamEntry entry;
-    // Volatile struct copy: batched register copy at definition, memory-resident
-    // (volatile) for the gen-1 reloads.
     volatile CMsgParamEntry msg = entry;
 
     _reslist_node<CWorkThread*>* n1;
@@ -357,28 +359,25 @@ void CWorkThread::wkSetEventChild(EVT evt){
             c1->mFlags |= THREAD_FLAG_NO_EVENT;
         }else{
             // Hand-expanded c1->mMsgQueue.enqueue(evt): retail only inlines the
-            // self-style enqueue into the first generation.
-            CWorkThreadQueueLayout* q = reinterpret_cast<CWorkThreadQueueLayout*>(c1);
-
+            // enqueue body into the first generation.
+            CMsgParamRing<8>& ring = c1->mMsgQueue.mRing;
             // Ring buffer index: (mFront + mSize) % mCapacity, entry stride 0x24.
-            u32 sum = q->mFront + q->mSize;
-            int idx = (int)(sum % q->mCapacity);
-            CMsgParamEntry* pTarget = &q->mArrayPtr[idx];
+            CMsgParamEntry& target = ring.mArrayPtr[(int)(ring.mFront + ring.mSize) % (int)ring.mCapacity];
 
-            pTarget->command = evt;
-            pTarget->wid = msg.wid;
-            pTarget->unk8 = msg.unk8;
-            pTarget->unkC = msg.unkC;
-            pTarget->unk10 = msg.unk10;
-            pTarget->unk14 = msg.unk14;
-            pTarget->unk18 = msg.unk18;
-            pTarget->unk1C = msg.unk1C;
-            pTarget->unk20 = msg.unk20;
-            pTarget->unk22 = msg.unk22;
-            pTarget->unk23 = 0;
+            target.command = evt;
+            target.wid = msg.wid;
+            target.unk8 = msg.unk8;
+            target.unkC = msg.unkC;
+            target.unk10 = msg.unk10;
+            target.unk14 = msg.unk14;
+            target.unk18 = msg.unk18;
+            target.unk1C = msg.unk1C;
+            target.unk20 = msg.unk20;
+            target.unk22 = msg.unk22;
+            target.unk23 = 0;
 
-            q->mSize++;
-            q->field6 = q->mSize - 1;
+            ring.mSize++;
+            ring.field6 = ring.mSize - 1;
         }
 
         for(n2 = c1->mChildren.mStartNodePtr->mNext;

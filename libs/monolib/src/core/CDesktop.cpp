@@ -40,8 +40,8 @@ struct CWorkEvent3Param {
 CDesktop::CDesktop(const char* pName, CWorkThread* pParent) :
 CProc(pName, pParent, MAX_CHILD),
 mView(nullptr) {
-    mType = THREAD_CDESKTOP;
     lbl_eu_806656AC = this;
+    mType = THREAD_CDESKTOP;
     unk1EC.set(0.5f, 0.5f, 0.5f, 1.0f);
     CView::setDefaultFrameColor(unk1EC);
 }

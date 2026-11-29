@@ -3040,15 +3040,37 @@ int CActParamAnim::fireAngleBand(u32 param) {
 }
 
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
+// Packet (wave W6-16): 30 -> 28 mismatch / 24 structural / 4 reg-swap, size
+// PASS 0x1a0. Two fixes over the banked body: the
+// `view = (CActParamAnim*)this` alias is gone (pure spelling, no codegen
+// effect), and the two out-param locals are declared big-first, which lands
+// retail's stack slots exactly (localSmall sp+8, localBig sp+12; the old
+// small-first order put them the other way round and cost 2 instructions).
+// Load-bearing, do not "clean up": the `if (field4BD == 0) field4BD = 0;`
+// store is retail's own shape (lbz/cmpwi/bne/li/stb at 0x94..0xa4), and the
+// child-data temp has to be first-assigned before the model/b loads (that is
+// what fixes the r8 model allocation).
+// Residual is only the evalParamBySlot arg materialization: retail hoists all
+// four arg setups above the 0x27C fallback / 0x270 bit tests and colours the
+// &mData temp into r3, which parks `this` in r31 (lwz 0x27C(r31), 0x270(r31));
+// every build from this source colours it into r5 instead, keeps `this` in r3
+// and leaves the arg copies at the call site.
+// Ruled out this wave: writing the model fallback as `?:` -- it DOES
+// reproduce retail's beq/b diamond at +0xd0 and is very likely the original
+// spelling, but while the temp is coloured r5 it costs one extra `mr r3,r5`
+// (size 0x1a4), so the two-branch `if` form is kept; data temp at function
+// scope / before model / between clear and flag init / after the ternary /
+// after flag init (all canonicalize or regress); arg1 inlined as `&mData`
+// (loses the r8 model allocation, 33+ mismatch); block-scoping both out-param
+// locals (back to 30).
 int CActParamAnim::fireAngleHiGt(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
     u32 localBig;
+    u32 localSmall;
     // Wrap the anim angle delta into [-pi, pi) (same wrap as wrapAnglePi;
     // for-loop form canonicalizes identically), then gate: fail when the
     // scaled wrapped angle falls below the lower bound.
-    f32 v444 = view->field444;
-    f32 value = view->field440 - v444;
+    f32 v444 = field444;
+    f32 value = field440 - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg >= 90.0f) {
@@ -3057,33 +3079,33 @@ int CActParamAnim::fireAngleHiGt(u32 param) {
                 // The 0x40000 guard flag skips the anim start while the
                 // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
                 // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
+                if (!((field0C & 0x40000) != 0 && param == 0x12)) {
+                    if (field4BD == 0) {
+                        field4BD = 0;
                     }
                     CActParamData* data;
-                    u32 model = view->mData.mField2EC;
-                    u8 b = view->field4BD;
-                    view->field0C &= ~0x200;
-                    data = &view->mData;
+                    u32 model = mData.mField2EC;
+                    u8 b = field4BD;
+                    field0C &= ~0x200;
+                    data = &mData;
                     u32 flag = 0;
-                    if (model == 0) model = view->mData.mA26C;
+                    if (model == 0) model = mData.mA26C;
                     if (model == 1) {
-                        u32 m = view->mData.mA260;
+                        u32 m = mData.mA260;
                         if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
                     }
                     u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
+                    switchSubAnim(this, localSmall, ret, mData.mA294, 0);
+                    field0C &= ~0x200;
                 }
             } else {
                 u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
+                if (mData.mA268 == 1) {
+                    u32 m = mData.mA260;
                     if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
                 }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+                u32 ret = evalParamChain(&mData, &localBig, param, flag, 0);
+                switchSubAnim(this, localBig, ret, mData.mA294, (field0C >> 9) & 1);
             }
         }
         return 1;

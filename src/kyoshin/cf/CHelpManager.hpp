@@ -159,21 +159,28 @@ struct __declspec(novtable) CHelpWordC_1C : public CHelp {
     u32 mField18; // 0x18
 };
 
-// Full static help table (retail sHelpDispatchObjects, ~0x5C0 bytes of .bss):
-// one member per entry the sinit constructs, laid out at retail offsets.
-// The sinit casts the CHelpManagerTbl extern to this type to reach the
-// deep entries.
+// Full static help table (retail sHelpDispatchObjects, 0x5C0 bytes of .bss,
+// one retail .bss symbol per entry: sHelpDispatchObjects at .bss:0x80576D08
+// size 0x10, lbl_eu_80576D18 size 0x10, lbl_eu_80576D28 size 0x10, ... ): one
+// member per entry the sinit constructs, laid out at retail offsets. Each
+// member is typed with the CHelp subclass whose size equals the size that
+// entry's retail .bss symbol declares, so the members land on the retail
+// offsets - the class only ever describes the entry's payload (interface slot
+// at +0x8, plus the extra words the sinit writes).
+// Entries whose sinit code writes nothing past the interface slot are typed
+// CHelpWordC: its 0x10 bytes are the smallest existing 0x10-byte entry type
+// (the payload word at +0xC is never written for those).
 struct CHelpTableFull {
     CHelpWordC mObj00;        // 0x000
-    CHelp mObj10;             // 0x010
+    CHelpWordC mObj10;        // 0x010
     CHelpFloatC mObj20;       // 0x020
-    CHelp mObj30;             // 0x030
-    CHelp mObj40;             // 0x040
-    CHelp mObj50;             // 0x050
+    CHelpWordC mObj30;        // 0x030
+    CHelpWordC mObj40;        // 0x040
+    CHelpWordC mObj50;        // 0x050
     CHelpFloatC mObj60;       // 0x060
-    CHelpWordC mObj70;        // 0x070
+    CHelpWordCByte10 mObj70;  // 0x070
     CHelp mObj84;             // 0x084
-    CHelp mObj90;             // 0x090
+    CHelpWordC mObj90;        // 0x090
     CHelpWord10 mObjA0;       // 0x0A0
     CHelp mObjB4;             // 0x0B4
     CHelp mObjC0;             // 0x0C0
@@ -182,39 +189,39 @@ struct CHelpTableFull {
     CHelp mObjE4;             // 0x0E4
     CHelp mObjF0;             // 0x0F0
     CHelp mObjFC;             // 0x0FC
-    CHelp mObj108;            // 0x108
+    CHelpWordC mObj108;       // 0x108
     CHelp mObj118;            // 0x118
     CHelp mObj124;            // 0x124
-    CHelp mObj130;            // 0x130
+    CHelpWordC mObj130;       // 0x130
     CHelpWord10 mObj140;      // 0x140
     CHelp mObj154;            // 0x154
-    CHelp mObj160;            // 0x160
+    CHelpWordC mObj160;       // 0x160
     CHelp mObj170;            // 0x170
     CHelp mObj17C;            // 0x17C
     CHelp mObj188;            // 0x188
     CHelp mObj194;            // 0x194
-    CHelp mObj1A0;            // 0x1A0
+    CHelpWordC mObj1A0;       // 0x1A0
     CHelp mObj1B0;            // 0x1B0
     CHelp mObj1BC;            // 0x1BC
-    CHelp mObj1C8;            // 0x1C8
-    CHelp mObj1D8;            // 0x1D8
+    CHelpWordC mObj1C8;       // 0x1C8
+    CHelpWordC mObj1D8;       // 0x1D8
     CHelp mObj1E8;            // 0x1E8
     CHelpWord10 mObj1F4;      // 0x1F4
     CHelp mObj208;            // 0x208
     CHelp mObj214;            // 0x214
     CHelpWord10 mObj220;      // 0x220
     CHelpWord10 mObj234;      // 0x234
-    CHelp mObj248;            // 0x248
-    CHelp mObj258;            // 0x258
+    CHelpWordC mObj248;       // 0x248
+    CHelpWordC mObj258;       // 0x258
     CHelpWord10 mObj268;      // 0x268
     CHelp mObj27C;            // 0x27C
     CHelpWord10_18 mObj288;   // 0x288
-    CHelp mObj2A0;            // 0x2A0
-    CHelp mObj2B0;            // 0x2B0
+    CHelpWordC mObj2A0;       // 0x2A0
+    CHelpWordC mObj2B0;       // 0x2B0
     CHelpWord10_18 mObj2C0;   // 0x2C0
-    CHelp mObj2D8;            // 0x2D8
-    CHelp mObj2E8;            // 0x2E8
-    CHelp mObj2F8;            // 0x2F8
+    CHelpWordC mObj2D8;       // 0x2D8
+    CHelpWordC mObj2E8;       // 0x2E8
+    CHelpWordC mObj2F8;       // 0x2F8
     CHelp mObj308;            // 0x308
     CHelp mObj314;            // 0x314
     CHelpWord10 mObj320;      // 0x320
@@ -224,13 +231,13 @@ struct CHelpTableFull {
     CHelpWord10 mObj360;      // 0x360
     CHelp mObj374;            // 0x374
     CHelpWord10_18 mObj380;   // 0x380
-    CHelp mObj398;            // 0x398
-    CHelp mObj3A8;            // 0x3A8
+    CHelpWordC mObj398;       // 0x398
+    CHelpWordC mObj3A8;       // 0x3A8
     CHelpWord10 mObj3B8;      // 0x3B8
     CHelp mObj3CC;            // 0x3CC
     CHelpWord10 mObj3D8;      // 0x3D8
     CHelpWord10 mObj3EC;      // 0x3EC
-    CHelp mObj400;            // 0x400
+    CHelpWordC mObj400;       // 0x400
     CHelpWord10 mObj410;      // 0x410
     CHelp mObj424;            // 0x424
     CHelp mObj430;            // 0x430
@@ -238,11 +245,11 @@ struct CHelpTableFull {
     CHelp mObj448;            // 0x448
     CHelp mObj454;            // 0x454
     CHelpWord10Bytes mObj460; // 0x460
-    CHelp mObj478;            // 0x478
-    CHelp mObj488;            // 0x488
+    CHelpWordC mObj478;       // 0x478
+    CHelpWordC mObj488;       // 0x488
     CHelpWordC_1C mObj498;    // 0x498
     CHelp_LandMark mObj4B4;   // 0x4B4
-    CHelp mObj4D0;            // 0x4D0
+    CHelpWordC mObj4D0;       // 0x4D0
     CHelpHalfC mObj4E0;       // 0x4E0
     CHelpWord10Bytes mObj4F0; // 0x4F0
     CHelpWordCByte10 mObj508; // 0x508

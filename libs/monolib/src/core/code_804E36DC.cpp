@@ -180,7 +180,7 @@ void CSchedule::Update(f32 dt) {
     flags->b12 = hasRotation;
 
     u32 hasScale =
-        (this->field_0x34 != lbl_eu_8066B2E0) || (this->field_0x38 != lbl_eu_8066B2E0) || (this->field_0x3c != lbl_eu_8066B2E0);
+        (this->field_0x34 != 1.0f) || (this->field_0x38 != 1.0f) || (this->field_0x3c != 1.0f);
     flags->b11 = hasScale;
 
     if (flags->b13 || flags->b12 || flags->b11) {
@@ -193,8 +193,8 @@ void CSchedule::Update(f32 dt) {
     }
 
     if (this->mEntryCount == 0) {
-        this->field_0x94 = 1.0f;
         this->field_0x90 = 0.0f;
+        this->field_0x94 = 1.0f;
         return;
     }
 
@@ -219,8 +219,8 @@ void CSchedule::Update(f32 dt) {
                 }
             }
         }
-        this->field_0x94 = 1.0f;
         this->field_0x90 = 0.0f;
+        this->field_0x94 = 1.0f;
     }
 
     this->StepEntries(step);

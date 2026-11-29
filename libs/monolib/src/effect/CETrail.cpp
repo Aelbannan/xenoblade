@@ -193,8 +193,9 @@ struct CETrail {
 // Light wrapper used by TrailLight_Init/__dt__804D80F0/TrailLight_Drive
 struct CLight {
     u8 m_pad00[0x30];
-    u32 m_flags; // 0x30
-    f32 m_3C;    // 0x3C
+    u32 m_flags;    // 0x30
+    u8 m_pad34[8];  // 0x34 (retail Drive stores the 99999.0f color cut at +0x3C)
+    f32 m_3C;       // 0x3C
 };
 
 struct CResHolder {

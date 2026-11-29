@@ -3,6 +3,7 @@
  "units": {
   "main/RVL_SDK/src/revolution/hbm/HBMAnmController": 1,
   "main/RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase": 47,
+  "main/RVL_SDK/src/revolution/os/__ppc_eabi_init": 1,
   "main/kyoshin/cf/CfGimmick": 2,
   "main/kyoshin/cf/CtrlMoveNpc": 1,
   "main/kyoshin/cf/chain/CChainActorList": 3,
@@ -13,6 +14,8 @@
   "main/monolib/src/lib/CLibCriMoviePlay": 8,
   "main/monolib/src/lod/CTaskLOD": 5,
   "main/monolib/src/work/CWorkSystemCache": 7,
+  "main/nw4r/src/g3d/res/g3d_restex": 3,
+  "main/nw4r/src/g3d/res/g3d_resvtx": 1,
   "main/nw4r/src/snd/snd_TaskManager": 2
  },
  "_raises": [
@@ -43,6 +46,27 @@
    "to": 1,
    "date": "2026-11-29",
    "reason": "measurement change, not a code change: LINK-SWEEP (tools/coop/fix_unpaired.py) paired previously unpaired functions by name (symbols.txt rename / extern \"C\"); source function order unchanged, the existing out-of-place function is now comparable by name"
+  },
+  {
+   "unit": "main/RVL_SDK/src/revolution/os/__ppc_eabi_init",
+   "from": 0,
+   "to": 1,
+   "date": "2026-11-29",
+   "reason": "measurement change: FLIP-CLEAN13 marked the unit Matching, so the text-order gate audits it for the first time; source unchanged. Debt: fix definition order (g3d_restex: ResPltt/ResTex declaration order)"
+  },
+  {
+   "unit": "main/nw4r/src/g3d/res/g3d_resvtx",
+   "from": 0,
+   "to": 1,
+   "date": "2026-11-29",
+   "reason": "measurement change: FLIP-CLEAN13 marked the unit Matching, so the text-order gate audits it for the first time; source unchanged. Debt: fix definition order (g3d_restex: ResPltt/ResTex declaration order)"
+  },
+  {
+   "unit": "main/nw4r/src/g3d/res/g3d_restex",
+   "from": 0,
+   "to": 3,
+   "date": "2026-11-29",
+   "reason": "measurement change: FLIP-CLEAN13 marked the unit Matching, so the text-order gate audits it for the first time; source unchanged. Debt: fix definition order (g3d_restex: ResPltt/ResTex declaration order)"
   }
  ]
 }

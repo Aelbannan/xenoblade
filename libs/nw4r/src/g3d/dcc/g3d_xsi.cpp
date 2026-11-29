@@ -155,61 +155,28 @@ void ProductTexSrtMtx_R(math::MTX34* pMtx, const TexSrt& rSrt) {
     f32 sinR, cosR;
     math::SinCosFIdx(&sinR, &cosR, fidx);
 
-    // All elements are read up front; each column pair is rotated and written
-    // back before the next.
-    f32 m00 = pMtx->m[0][0];
-    f32 m01 = pMtx->m[0][1];
-    f32 m02 = pMtx->m[0][2];
-    f32 m03 = pMtx->m[0][3];
-    f32 m10 = pMtx->m[1][0];
-    f32 m11 = pMtx->m[1][1];
-    f32 m12 = pMtx->m[1][2];
-    f32 m13 = pMtx->m[1][3];
+    f32 _0x, _1x;
 
-    {
-        // Product temps force MWCC's multiply order: c*x0, s*x0, s*y0, c*y0.
-        f32 p1 = m00 * cosR;
-        f32 p2 = m00 * sinR;
-        f32 p3 = m10 * sinR;
-        f32 p4 = m10 * cosR;
-        f32 s1 = p2 + p4;
-        f32 s0 = p1 - p3;
-        pMtx->m[0][0] = s0;
-        pMtx->m[1][0] = s1;
-    }
-    {
-        f32 p1 = m01 * cosR;
-        f32 p2 = m01 * sinR;
-        f32 p3 = m11 * sinR;
-        f32 p4 = m11 * cosR;
-        f32 s1 = p2 + p4;
-        f32 s0 = p1 - p3;
-        pMtx->m[0][1] = s0;
-        pMtx->m[1][1] = s1;
-    }
-    {
-        f32 p1 = m02 * cosR;
-        f32 p2 = m02 * sinR;
-        f32 p3 = m12 * sinR;
-        f32 p4 = m12 * cosR;
-        f32 s1 = p2 + p4;
-        f32 s0 = p1 - p3;
-        pMtx->m[0][2] = s0;
-        pMtx->m[1][2] = s1;
-    }
-    {
-        // Tail product order: c*m13, s*m03, c*m03, s*m13.
-        f32 q1 = m13 * cosR;
-        f32 q2 = m03 * sinR;
-        f32 q3 = m03 * cosR;
-        f32 q4 = m13 * sinR;
-        f32 ad = q2 + q1 - cosR;
-        f32 sb = q3 - q4;
-        f32 b = sinR + sb;
-        f32 a = 1.0f + ad;
-        pMtx->m[0][3] = b;
-        pMtx->m[1][3] = a;
-    }}
+    _0x = cosR * pMtx->m[0][0] - sinR * pMtx->m[1][0];
+    _1x = sinR * pMtx->m[0][0] + cosR * pMtx->m[1][0];
+    pMtx->m[0][0] = _0x;
+    pMtx->m[1][0] = _1x;
+
+    _0x = cosR * pMtx->m[0][1] - sinR * pMtx->m[1][1];
+    _1x = sinR * pMtx->m[0][1] + cosR * pMtx->m[1][1];
+    pMtx->m[0][1] = _0x;
+    pMtx->m[1][1] = _1x;
+
+    _0x = cosR * pMtx->m[0][2] - sinR * pMtx->m[1][2];
+    _1x = sinR * pMtx->m[0][2] + cosR * pMtx->m[1][2];
+    pMtx->m[0][2] = _0x;
+    pMtx->m[1][2] = _1x;
+
+    _0x = cosR * pMtx->m[0][3] - sinR * pMtx->m[1][3] + sinR;
+    _1x = sinR * pMtx->m[0][3] + cosR * pMtx->m[1][3] - cosR + 1.0f;
+    pMtx->m[0][3] = _0x;
+    pMtx->m[1][3] = _1x;
+}
 
 void ProductTexSrtMtx_T(math::MTX34* pMtx, const TexSrt& rSrt) {
     pMtx->m[0][3] -= rSrt.Tu;

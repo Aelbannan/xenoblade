@@ -61,8 +61,8 @@ public:
 extern "C" void __dt__11CSelShopWinFv(void*, int);
 extern "C" void __dt__17UnkClass_8045F564Fv(void*, int);
 extern "C" void __dt__9IUIWindowFv(void*, int);
-extern "C" void waitForDrawDone__9CDeviceVIFv();
-extern "C" void removeRenderCB__4CScnFP10IScnRender(CScn*, IScnRender*);
+
+
 extern "C" void getShopWinPanePos(nw4r::math::VEC3*, CSelShopWin*, int);
 
 // Shop-window widget hooks. Retail keeps these unmangled (C linkage); they take

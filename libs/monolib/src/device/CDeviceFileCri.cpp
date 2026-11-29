@@ -430,7 +430,7 @@ bool CDeviceFileCri::beginRead() {
                 ADXF_Close(sInstance->mADXFHandle);
                 sInstance->mADXFHandle = nullptr;
             }
-            removeFileJob__11CDeviceFileFP14CDeviceFileJob(job2);
+            CDeviceFile::removeFileJob(job2);
             sInstance->mState = 0;
         }
         return false;
@@ -465,7 +465,7 @@ bool CDeviceFileCri::beginRead() {
                 ADXF_Close(sInstance->mADXFHandle);
                 sInstance->mADXFHandle = nullptr;
             }
-            removeFileJob__11CDeviceFileFP14CDeviceFileJob(job2);
+            CDeviceFile::removeFileJob(job2);
             sInstance->mState = 0;
         }
         return false;

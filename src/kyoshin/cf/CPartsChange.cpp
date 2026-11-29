@@ -149,7 +149,7 @@ extern u32 spPartsActorTable;
 extern unsigned char sPartsChangeEntryActive;
 extern s16 sPartsChangeScratch;
 extern s16 sPartsChangeLoadState;
-u32 CfRes_getAllocHandle();
+
 
 
 // Pose floor constant (0.0f).
@@ -178,6 +178,7 @@ static inline CfPartsElem4C* FindEntryByIdInline(u8* self, u32 id) {
 
 
 }
+u32 CfRes_getAllocHandle();
 void CPartsChange_RemoveBattleEntry(void* mgr, void* obj);
 void CPartsChange_ReleaseEntryWithDrop(void* mgr, void* obj, int a, int b);
 void CPartsChange_NotifySlotStates(u8* self);
@@ -758,7 +759,7 @@ void CPartsChange_FindActorForFileEvent(){}
 
 void CPartsChange_CheckPlayerReload(){}
 
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 f32 Scn_GetFrameDelta(void* view);
 extern u32 lbl_eu_80664184;
 

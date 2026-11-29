@@ -128,7 +128,7 @@ bool isKizunaTalkActive();
 bool SkipTimer_IsActiveFlag();
 // Scn_QueryUnk80State: declared once in libs/monolib/src/scn/CScn_8049603C.hpp.
 
-extern "C" void* CfRes_getE14();
+void* CfRes_getE14();
 extern "C" void CtrlRemote_SetSharedBit(u32, u32);
 
 // C-linkage helpers for thunks

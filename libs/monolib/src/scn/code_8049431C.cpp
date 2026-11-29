@@ -4,9 +4,10 @@
 #include <revolution/gx.h>
 #include <monolib/core/CViewFrame.hpp>
 #include "libs/monolib/src/scn/ExtendedTexObj.hpp"
+#include "monolib/core/CView.hpp"
 
 extern "C" {
-    extern void* getCurrentView__5CViewFv();
+
     extern void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, void* view);
     extern void setZWriteMode__8CGXCacheFii(void* self, int, int);
     extern void setZCompareMD__8CGXCacheFii(void* self, int, int);
@@ -72,7 +73,7 @@ extern "C" void TexObj_BlitRect(ExtendedTexObj* self, ml::CRect* rect, GXBool p3
 }
 
 extern "C" void TexObj_BlitViewRect(ExtendedTexObj* self, GXBool p2, GXBool p3) {
-    void* view = getCurrentView__5CViewFv();
+    void* view = CView::getCurrentView();
     if (view != 0) {
         ml::CRect rect;
         insetRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);

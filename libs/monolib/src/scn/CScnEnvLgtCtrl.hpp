@@ -1255,12 +1255,12 @@ struct CScnEnvLgtCtrlLgtRow50 {
 };
 
 // Cross-TU imports used by scnLgtUpdateSceneLights / scnLgtRecomputeSlotField.
-extern "C" void FogManSetValue08(u8* fogMan, int flag);
+void FogManSetValue08(u8* self, u32 val);
 extern "C" void scnVlBlendStep(CScnVirtualLight* mgr, int flag);
 // Retail ABI here passes four GPRs plus one FP arg (f1); f2 is left unset
 // at this call site.
 extern "C" int ScnRes_VertRayForward_E398(ml::CVec3* req, u32 a, u32 b, u32 c, f32 d);
-extern "C" int ScnRes_HasFlaggedEntry_E5A0(int flag);
+int ScnRes_HasFlaggedEntry_E5A0(u32 flags);
 
 // Shared .sdata2 constants and .data assert strings for the light-refresh
 // helpers (scnLgtPushSlotLights / scnLgtRecomputeSlotField / scnLgtRankGateLights).
@@ -1294,7 +1294,7 @@ struct CScnCameraItem;  // CScnCameraMan.hpp (call sites: CScnEnvLgtCtrl.cpp)
 // LightCtlSetAttnMode signature differs from this header's); these identical
 // redeclarations keep the call relocs flat.
 void selectLightSlot(CLightEnv* self, u32 idx);
-extern "C" void resetLightSlotIndex(void* self);
+void resetLightSlotIndex(CLightEnv* self);
 extern "C" void blendSlotAmbient(CLightEnv* self, const ml::CVec3* v);
 extern "C" void scnVlApplyDir4C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);

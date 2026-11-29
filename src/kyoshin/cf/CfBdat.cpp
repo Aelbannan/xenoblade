@@ -139,7 +139,7 @@ void* cf::CfBdat::spItmWaistListFileData;
 void* cf::CfBdat::spItmLeggListFileData;
 
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);
+u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Tok_ParseFile(const char* path);
 extern "C" u32 getBdatStringColumnValue(void* bdat, const char* col, s32 index);
 extern "C" void* CItem_resolveFamilyBdat(u32 v, void* outA, void* outB);

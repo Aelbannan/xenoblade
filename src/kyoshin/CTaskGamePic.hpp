@@ -44,7 +44,7 @@ class CView;
 namespace ml {
 struct CRect;
 }
-extern "C" void fitRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, CView* view);
+
 
 // Bottom edge of an ml::CRect (retail C-linkage helper defined in this unit).
 s16 GamePicRectBottom(const ml::CRect* r);

@@ -95,7 +95,7 @@ extern "C" void BgTex_Release_3D9C(CBgTex* self);
 // declared int (not u8) so the caller compares with cmpwi directly.
 int MenuTutorialIsCreated();
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" void BgTex_Acquire_3C14(CBgTex* self);
+extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
 
 // Subobject ctors/dtors (retail keeps the unmangled names).
 

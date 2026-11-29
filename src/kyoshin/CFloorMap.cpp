@@ -3917,7 +3917,7 @@ void CFloorMap::ConfirmSelect() {
 }
 
 typedef void* (*VFuncPtr)(void*, const char*, u32);
-extern "C" int KyoshinHeap_GetField44();
+int KyoshinHeap_GetField44();
 
 // Size-optimized region: the shared string-table copy below must keep its
 // rolled mtctr/bdnz + lwzu/stwu form (under -O4,p it unrolls).

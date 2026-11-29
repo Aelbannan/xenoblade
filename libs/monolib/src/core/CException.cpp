@@ -47,9 +47,9 @@ extern "C" {
     ml::CCol4* CTaskGame_setVec4(ml::CCol4* out, f32 r, f32 g, f32 b, f32 a);
     void __ct__7CDrawGXFv(CDrawGX* self);
     void __dt__7CDrawGXFv(CDrawGX* self, int shouldDelete);
-    void setCol__7CDrawGXFRCQ22ml5CCol4(CDrawGX* self, const ml::CCol4* col);
-    void renderRect__7CDrawGXFRCQ22ml7CRect16(CDrawGX* self, const ml::CRect16* rect);
-    void SetTextColor__Q34nw4r2ut10CharWriterFQ34nw4r2ut5Color(void* writer, u32 color);
+
+
+
     void SetupGX__Q34nw4r2ut10CharWriterFv(void* writer);
     void Print__Q34nw4r2ut17TextWriterBaseFPCwi(void* writer, const wchar_t* text, int len);
     void TagWriterSetScale(void* writer, f32 a, f32 b);
@@ -70,13 +70,13 @@ extern "C" {
 
 
 
-    CDesktop* getInstance__8CDesktopFv();
+
     CDesktop* getException__8CDesktopFv();
 
     CView* getCurrentView__5CViewFv();
 
-    void setFlag0__9CDeviceVIFb(bool state);
-    void setFlag4__9CDeviceVIFb(bool state);
+
+
 
 
 
@@ -94,7 +94,7 @@ extern "C" {
 
     void* isHbmStopPending__7CLibHbmFv();
 
-    bool isHbmControlInitialized__7CLibHbmFv();
+
 }
 
 // Shared .sdata2 float constants (retail pool; owned by another TU's range).

@@ -22,7 +22,7 @@ struct CEventFile;
 class CQstLogInfo;
 
 // C-linkage imports used by QstLogInfo_LoadCommonArchive (retail names are unmangled).
-extern "C" u32 KyoshinHeap_GetField44();
+u32 KyoshinHeap_GetField44();
 // Random / name-table helpers (retail unmangled).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

@@ -22,7 +22,7 @@ extern "C" void* CPartsChange_FindActorById(void* list, u32 id);
 void* getReslistB48(void);
 extern "C" void* MapFx_ResolveOwner(void* src);
 void* getEffOwner__(void* obj);
-extern void* findObjectById(int);
+
 
 // Layout view of the enemy chain actor's timeline object (the object reached
 // through this->unk0 (rebased +0x3E9C) and passed through getEffOwner).

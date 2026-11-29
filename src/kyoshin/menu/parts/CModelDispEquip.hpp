@@ -323,7 +323,7 @@ extern "C" int sprintf(char* str, const char* fmt, ...);
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 extern "C" u32 bdatResByIndex(int index);
-extern "C" int CfRes_isGridLoadIdle();
+int CfRes_isGridLoadIdle();
 extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
 extern "C" void syncFieldData__Q22cf13CfGameManagerFv(u32 value, bool searchEntries);
 extern "C" void simSetLeafFlag4000(void* model, int flag);

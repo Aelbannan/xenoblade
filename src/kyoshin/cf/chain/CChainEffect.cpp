@@ -8,7 +8,7 @@
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 // Reverted: this slot is a C-linkage tail-call target (callers pass only r3).
-extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* self);
+extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj);
 
 namespace cf {}
 

@@ -155,7 +155,7 @@ struct CfCamFollowSlot {
 extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(void* self, void* arg1, void* arg2);
 
 // Camera-event factory imports.
-extern "C" u32 CfRes_getHeapHandle();
+u32 CfRes_getHeapHandle();
 void* getActiveCameraObject__Q22cf13CfGameManagerFv();       // CfGameManager active-camera lookup
 void cleanupMapEffects__Q22cf13CfGameManagerFv();
 extern const unsigned char lbl_eu_80527048[];                          // CfCamEvent vtable label
@@ -172,7 +172,7 @@ int lookupWorkAtAddr(void*);
 extern "C" void cfCam_nop07C0(void*, void*, void*);
 extern "C" int cfCam_correctCamGround(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, int);
 extern "C" void cfCam_applyRelPos(void*, void*, void*, int, float, float);
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 float Scn_GetFrameDelta(void* view);
 extern "C" int ScnRes_VertRayForward_E398(void*, u32, u32, u32, f32, f32);
 extern "C" void ScnRes_CopyEntryHead(void*, int);

@@ -39,6 +39,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <ctype.h>
+#include "kyoshin/cf/CItem.hpp"
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
@@ -140,11 +141,11 @@ extern u8 lbl_eu_8052E590[];
 // --- helpers ---
 // Bdat_GetMaxRow_B1EC stays inline: CKizunaTalkList.hpp declares it as (void*) - a
 // move into code_80135FDC.hpp would clash in CKizunaTalkList.cpp.
-extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
+
 
 // void CtrlRemote_SetSharedBit(int, int) - a move into code_80135FDC.hpp would clash in
 // CGame / CMenu* units that pull functions.hpp via monolib/scn.hpp.
-extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
+
 
 // Real class tree recovered from retail vtables (see header).
 

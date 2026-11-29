@@ -6,8 +6,8 @@
 
 extern "C" {
     extern CScnIdPoolSlot* CScnItemPool_lookupSubPool(void* pPool, int slotIdx);
-    extern void* Scn_FindCamItem(void* pParam, u32 camIdx);
-    extern void* Scn_GetCamItem9C(void* pParam, u32 camIdx);
+    void* Scn_FindCamItem(CScn* self, s32 id);
+    void* Scn_GetCamItem9C(CScn* self, s32 id);
     extern void CamMan_BuildPerspective(void* pOut, void* pCamItem);
     extern void Coli_RenderChunks(void* pScnHandle, void* pCamItem, void* pStack);
 }

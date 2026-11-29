@@ -79,15 +79,15 @@ namespace cf {
 
 }
 
-extern "C" int CChain_getZero_78E04() { return 0; }
-extern "C" int CChain_getZero_A584() { return 0; }
-extern "C" int CChain_getZero_A9D0() { return 0; }
-extern "C" int CChain_getZero_A9D8() { return 0; }
-extern "C" int CChain_getZero_A9E0() { return 0; }
-extern "C" int CChain_getZero_A9EC() { return 0; }
+int CChain_getZero_78E04() { return 0; }
+int CChain_getZero_A584() { return 0; }
+int CChain_getZero_A9D0() { return 0; }
+int CChain_getZero_A9D8() { return 0; }
+int CChain_getZero_A9E0() { return 0; }
+int CChain_getZero_A9EC() { return 0; }
 extern "C" int CChain_getZero_A9F4() { return 0; }
 extern "C" int CChain_getZero_A9FC() { return 0; }
-extern "C" int CChain_getZero_AA04() { return 0; }
+int CChain_getZero_AA04() { return 0; }
 extern "C" u16 CChain_getChainCount(u8* self) { return ((cf::CChainBattleObj*)*(void**)self)->field_3F28; }
 
 bool CChain_isValidChain(unsigned char* a1, unsigned char* a2, int a3) {
@@ -148,14 +148,14 @@ extern "C" void CChainActor_FwdRunKey(u8* self, u32 key) {
 // mirror declares the slot void (CChainTimer.hpp is not this fork's file
 // to retype), so the result is dropped exactly as before.
 extern "C" void CChainActor_FetchRunKey(u8* self) { ((cf::CChainBattleObj*)*(void**)self)->mSub.v17(); }
-extern "C" void CChain_noop_795D0() {}
+void CChain_noop_795D0() {}
 extern "C" void CChain_noop_79768() {}
 // cf::CChainActor manual-vtable slot +0x70 (base lbl_eu_80538290 and Ene
 // lbl_eu_80538458 store this; Pc lbl_eu_805384E0 overrides with
 // notifyChainBattleObj): notify the battle object itself through its base-vtable
 // slot +0x2BC (cf::CChainBattleObj::v173).
 extern "C" void CChainActor_NotifyBattleObj(u8* self) { ((cf::CChainBattleObj*)*(void**)self)->v173(); }
-extern "C" void CChain_noop_A9E8() {}
+void CChain_noop_A9E8() {}
 extern "C" void CChain_noop_AA0C() {}
 
 // Reset the chain-voice manager and clear the global voice id back to the

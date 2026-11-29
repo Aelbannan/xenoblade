@@ -103,32 +103,42 @@ extern "C" void* CfRes_extType(void* r3, s16 r4, void* r5, void* r6, void* r7);
 extern "C" void* CfRes_tryResolveLink(u32 a, u32 b, u32 c);
 extern "C" void CfRes_tryResolveSlotF4(u32 a, u32 b, u32 c);
 extern "C" u32 CfRes_tryResolveSlot130(u32 a, u32 b, u32 c, u32 d);
-extern "C" UnkRes866A0* CfRes_getInstPtr80();
+
     UnkRes866A0* CfRes_getInstPtrBC();
-extern "C" UnkRes866A0* CfRes_getInstPtrF8();
-extern "C" UnkRes866A0* CfRes_getInstPtr134();
+
+
     void CfRes_cancelPendingRead(void* child, void* parent);
 extern "C" void* CfRes_getLazyField20(void* r3, void* r4);
 extern "C" void* CfRes_getLazyField10(void* r3, void* r4);
-    void* KyoshinHeap_GetField18();
-    void* KyoshinHeap_GetField1C();
+
+
     void* KyoshinHeap_AllocFld10(void* r3);
     void* KyoshinHeap_AllocFld14(void* r3);
     void* KyoshinHeap_AllocFld18(u32 size);
     void* KyoshinHeap_AllocFld34(void* r3);
-    void* KyoshinHeap_GetField40();
+
 extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 
     int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-    void CfRes_delegateOp2(void* r3, void* r4, void* r5);
+
     // getBdatStringColumnValue: canonical decl in plugin/ocBdat.hpp.
 
     // ---- this TU's own retail symbols (Fv-annotated / unmangled) ----
     void setMapEffectFlag__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, void* task);
-    int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b);
-    void CfObjectMap_updateFrame(cf::CfObjectMap* self);
-    void CfObjectMap_updateEvents(cf::CfObjectMap* self);
+
+
+
 }
+void* KyoshinHeap_GetField18();
+void* KyoshinHeap_GetField1C();
+void* KyoshinHeap_GetField40();
+int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b);
+void CfObjectMap_updateFrame(cf::CfObjectMap* self);
+void CfObjectMap_updateEvents(cf::CfObjectMap* self);
+UnkRes866A0* CfRes_getInstPtr80();
+UnkRes866A0* CfRes_getInstPtrF8();
+UnkRes866A0* CfRes_getInstPtr134();
+void CfRes_delegateOp2(void* r3, void* r4, void* r5);
 u32 getReloadParam2();
 u32 getReloadParam1();
 

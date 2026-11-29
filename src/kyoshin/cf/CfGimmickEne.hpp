@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/scn/CScn.hpp"
 
 /**
  * @file CfGimmickEne.hpp
@@ -137,19 +138,19 @@ extern void ScnData_FwdB7DD4(void* snd, u8 id);
 // CfObjectImplMove.hpp).
 
 // Scene / frame helpers (monolib scn).
-extern cf::CfGimmickEneScene* Scn_GetCurrentScene();            // current-scene global
-extern cf::CfGimmickEneSceneState* getScnRootPtr(cf::CfGimmickEneScene* scene);  // -> +0x8C
+int Scn_GetCurrentScene();            // current-scene global
+
 
 // Base gimmick deactivation helper (CfGimmick.cpp).
 extern "C" extern void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 
 // Scene root-group accessor (monolib CScnMem): retail symbol is unmangled
 // (C linkage), takes the shared scene pointer and a child index.
-extern "C" nw4r::g3d::ScnObj* getScnGroupChild(CScn* scene, unsigned int index);
+
 
 
 // CArtsSet helpers (the arts set pointer comes from CActorParam::CActorParam_getArtsSet()).
-extern "C" extern cf::CArtsParam* getArtsParamByIdx(cf::CArtsSet* artsSet, int index);
+void* getArtsParamByIdx(void* base, int index);
 extern "C" extern int getArtsSlotByFlatIdx(const void* artsSet, int index);
 
 // Same-TU call targets (scaffold stubs).
@@ -157,4 +158,6 @@ extern void gimmickEneSetupActor(cf::CfGimmickEne* self);
 extern void gimmickEneSetupGXState(cf::CfGimmickEne* self, int arg);
 
 } // extern "C"
+u32 getScnRootPtr(CScn* self);  // -> +0x8C
+nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
 extern void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);

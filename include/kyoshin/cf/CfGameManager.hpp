@@ -233,7 +233,7 @@ public:
     void func_8007CBEC();
     void updateCameraState();
     void updatePresentationTick();
-    void func_8007CF64() const;
+    void func_8007CF64();
     void disableGameFlag(unsigned long flags);
     void func_8007D1A0();
     void clearTempTextBuffer();
@@ -311,13 +311,13 @@ public:
     void getBdatTextId3();
     void setResourceField14();
     void getBdatTextId4();
-    void getResourceField0E();
-    void getResourceWord10();
-    void getResourceWord12();
-    void getResourceWord14();
-    void getResourceWord16();
+    u16 getResourceField0E();
+    u16 getResourceWord10();
+    u16 getResourceWord12();
+    u16 getResourceWord14();
+    u16 getResourceWord16();
     void getBdatTextId5();
-    void getResourceField0C_2();
+    u16 getResourceField0C_2();
     void setResourceField24();
     void setResourceField00();
     void packThreeFieldIds();
@@ -369,7 +369,7 @@ public:
     void isEventFlagActive();
     void setEventFlag();
     bool isAllEventsDone();
-    void getEventValue40();
+    u32 getEventValue40();
     void setEventManagerValue();
     void queueEventId();
     void getEventQueueCount();
@@ -393,8 +393,8 @@ public:
     u32 isField4ECFlag16();
     u32 isField4ECFlag07();
     void func_80083118();
-    void isStateFlag20Set();
-    void getStateTimer532();
+    u32 isStateFlag20Set();
+    s32 getStateTimer532();
     void getEventHalfwordPair();
     static void tickGameManager();
     void syncGameTime();
@@ -413,7 +413,7 @@ public:
     void enableFlag40();
     void notifyFieldChange();
     void func_800838F4();
-    void getDataArray219C();
+    void* getDataArray219C();
     void compareFloatVectors();
     static void disableFlag20();
     void copyBdatTextEntryFull();
@@ -497,6 +497,7 @@ public:
     void clearObjectMask8();
     void clearObjectFlagsAll();
     void toggleObjectMask8();
+    bool isItemEnabled();
     }; //size = 0xB8
 } // namespace cf
 
@@ -618,7 +619,7 @@ void CCharVoiceMan_DestroySingleton();
 extern "C" void destroyHelpManager();
 void CItemBlock_free();
 extern "C" void* __dt__801A9F78(void* self, s32 deleteFlag);
-extern "C" void* __dt__801865C4(void* self, s32 deleteFlag);
+extern "C" void* __dt__801865C4(void* self, int flags);
 extern "C" void* __dt__8007540C(void* self, s32 deleteFlag);
 extern "C" void* __dt__801886EC(void* self, s32 deleteFlag);
 extern "C" void* __dt__801BF874(void* self, s32 deleteFlag);
@@ -626,7 +627,7 @@ extern "C" void* __dt__Q22cf17UnkClass_8018EF3CFv(void* self, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();
-extern "C" void KyoshinHeap_Shutdown();
+void KyoshinHeap_Shutdown();
 
 // --- UnkClass_8007DAE0::init / func_8008566C imports (retail C-linkage names)
 extern "C" void __ct__8009D604();
@@ -645,7 +646,7 @@ extern "C" void func_800C1E9C(UnkGameManagerCallback callback, s32 value);
 extern "C" void func_800627FC(u32 value, u32 mode);
 extern "C" void func_80062860(u32 value, u32 mode);
 int CfRes_tryRefreshSlot220(int a, int b);
-extern "C" int CfRes_tryRefreshByBits(int a, int b);
+int CfRes_tryRefreshByBits(int a, int b);
 extern "C" void func_80068A20(s32 value);
 extern "C" bool syncBdatDataCache__Q22cf13CfGameManagerFv(s32 value, s32* current,
                                                         u32 size);
@@ -673,7 +674,7 @@ void CCharVoiceMan_ClearFieldFlag();
 int NandQueueBusy();
 void* NandPartySnap();
 void CtrlObjectParam_ActivateCharRow(void* object);
-extern "C" void __dt__8023E448();
+extern "C" int __dt__8023E448();
 void CItem_rerankAllKinds();
 void CItem_rerankAllKinds();
 extern "C" CfFileEventIdsView* CtrlRemote_GetFileEventIds();
@@ -743,10 +744,10 @@ void CItem_clearSharedBox();
 int CCharVoiceMan_EnqueueFaintVoice(void);
 
 extern "C" void func_8011C2FC();
-extern "C" void CfRes_callFunc_67F10(s32 value);
+void CfRes_callFunc_67F10(s32 value);
 extern "C" bool func_80061D2C(UnkClass_80085334* object, u32 mode);
 void* CItemBlock_setKindFlag(u32 kind, u32 slot, u32 mode);
-extern "C" u32 CItem_getKindFromFamily(u32 value);
+extern "C" u16 CItem_getKindFromFamily(int param);
 class CItemImplInstances;
 struct CItemData;
 namespace cf { class ItemImpl; }

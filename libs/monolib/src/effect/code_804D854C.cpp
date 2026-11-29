@@ -27,7 +27,7 @@ typedef void (*GXSetFogPtr)(GXFogType, const GXColor*, f32, f32, f32, f32);
 // Adjacent helpers in CScnTexWorkMan.
 extern "C" {
 void TexMan_ReleaseArg_02D8(const void* p, s32 handle);
-void* TexMan_AllocBuffer_0208(void* p, s32 w, s32 h, s32 n);
+void* TexMan_AllocBuffer_0208(void* p, u16 w, u16 h, u32 fmt);
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, void* view);
 void TexObj_BlitRect(GXTexObj* self, ml::CRect* rect, u8 p3, u8 p4);
 }

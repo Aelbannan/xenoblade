@@ -12,7 +12,7 @@
 #include <nw4r/snd/snd_BasicSound.h>
 
 // Defined in CfResReloadImpl.cpp; canonical declaration for all callers.
-extern "C" u16 getReloadParam0();
+u16 getReloadParam0();
 
 class CResLookup;
 class CScnItemModel; // fwd; real owner of parent+0x98 model (vfunc64/vfunc88)
@@ -222,7 +222,7 @@ namespace cf { class CfObjectMove; }
 // C-ABI imports used by runReloadDrive (defined in CfRes.cpp / IResInfo.cpp /
 // code_800B06A4.cpp / object/CfObjectModel.cpp).
 extern "C" int CfRes_tryDelegateLoad1(int a, int b);
-extern "C" int CfRes_tryDelegateLoad0(int a, int b);
+int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::ResReloadFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
 extern "C" cf::ResReloadFindEntry* CfRes_findLowEntryOrMark(u8* self, u32 id, u32* outIndex, u32* outValue);
 extern "C" int evtTypeSlot7E(cf::CfResReloadParent* parent);
@@ -230,13 +230,13 @@ extern "C" void maybeNullThenFlag(int arg);
 extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 // Imports used by advanceReload (defined in CfTFile.cpp / CfRes.cpp /
 // CfGameManager.cpp / object/CfObjectModel.cpp).
-extern "C" void setMemInitFlag__Q23mtl10MemManagerFb(bool value);
+
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
 extern "C" void CfModel_InstallSub(cf::CfResReloadParent* parent, u8* handle);
 // Tok_FormatStr is declared in IResInfo.hpp (ml::FixStr version)
 extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
-extern "C" int CfRes_getD80Flag();
-extern "C" void CfRes_stub_63990();
+int CfRes_getD80Flag();
+void CfRes_stub_63990();
 // CfModel_SyncVisFlag/CfObjectMove_initAnimTarget are owned by kyoshin/cf/object/CfObjectMove.hpp
 // (single extern "C" decl; overloading C-ABI functions is illegal).
 void CfObjectMove_setRegionAttached(void* parent, int flag);
@@ -250,9 +250,9 @@ extern float lbl_eu_806676A0;
 extern float lbl_eu_806676CC;
 extern const double lbl_eu_806676D0;
 
-extern "C" char* CfRes_getEntryPtrCol0(int arg);
-extern "C" int CfRes_tryResolveType0(int a, int b, int c);
-extern "C" void CfRes_tryReregisterSlot(int index, u8* ptr);
+char* CfRes_getEntryPtrCol0(int arg);
+int CfRes_tryResolveType0(int a, int b, int c);
+void CfRes_tryReregisterSlot(int index, u8* ptr);
 extern "C" void CfModel_ReleaseAll(cf::CfResReloadParent*);
 // More C-ABI imports (defined in CfSoundMan.cpp / CfRes.cpp /
 // code_801A929C.cpp); same extern "C" convention as above.
@@ -262,7 +262,7 @@ extern "C" int CfRes_getResFileSize(int a);
 cf::DeviceSearchEntry* CfRes_findIdInRange(u8* self, u32 id, int start, int end);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" cf::SoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
-extern "C" void* CfRes_getInstanceField();
+void* CfRes_getInstanceField();
 // More C-ABI imports used by seedReloadTmr / tickReloadState / runReloadMain.
 extern "C" float CfT_PlayTimeGet();
 extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);

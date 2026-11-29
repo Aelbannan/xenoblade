@@ -86,7 +86,7 @@ public:
 // (memberized: setSeenBitLst -> CColiBitObj::setSeenBitLst; declaration moved into class CColiBitObj)
 // (memberized: rayBoxHitTest -> CColiObj2::rayBoxHitTest; declaration moved into class CColiObj2)
 
-extern "C" void ColiQuery_Reset(void* self) { *(u32*)self = 0; }
+void ColiQuery_Reset(void* self) { *(u32*)self = 0; }
 
 // Clamp the query box (a = max corner, b = min corner) to the shared world
 // AABB origin per-axis, then test the squared distance of the clamped point

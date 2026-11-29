@@ -781,7 +781,7 @@ extern "C" void CtrlMoveEne_UpdateBattleMove(cf::CtrlMoveEne* self) {
 // Trampoline: CtrlMoveEne_ForwardBaseRefresh forwards to the base refresh helper (retail
 // references the unmangled C-ABI name, hence the extern "C" decl).
 struct CCtrlMoveNpc;
-extern "C" void moveBaseUnlink(CCtrlMoveNpc* self);
+extern "C" void moveBaseUnlink(void* self);
 extern "C" void CtrlMoveEne_ForwardBaseRefresh(CCtrlMoveNpc* self) { moveBaseUnlink(self); }
 
 // Flag-guarded set of the +0x8000 flag bit and the +0x15C actor id; returns

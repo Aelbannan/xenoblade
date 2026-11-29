@@ -18,6 +18,7 @@
 extern const f32 lbl_eu_80667A30;
 extern const f32 lbl_eu_80667A34;
 extern const f32 lbl_eu_80667A38[2];
+void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b);
 
 namespace cf {
 
@@ -61,7 +62,7 @@ extern "C" {
     // below shadows it so the unmangled CtrlRemote_TouchBitByArg reloc is emitted.
 
     CMB_PartyList_8018C5FC* getListB28__Fv();
-    void CCharVoiceMan_EnqueuePartyGageVoice(s32, s32);
+
 }
 
 UnkClass_8018C5FC::UnkClass_8018C5FC() : gaugeValue(0) {

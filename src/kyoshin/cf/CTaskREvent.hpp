@@ -302,10 +302,10 @@ extern "C" {
     int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev);
     // Imports for evtUpdateSequenceKick
 
-    void CTaskGame_resetStream();
+
     // Imports for cf::CTaskREvent::cbRenderBefore
     CView* getCurrentView__5CViewFv();
-    void fitRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect& rect, CView* view);
+
     void renderMovie__7CLibCriFv(CLibCri* self, ml::CRect& rect);
     // CfGameManager helpers: retail symbols are Fv but the call sites pass
     // real arguments / read the return (declared here with the caller shape,
@@ -313,10 +313,10 @@ extern "C" {
     u32 getBdatEntryColumn__Q22cf13CfGameManagerFv(u32 index, u32 value);
     void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second);
     // Play-time seconds getter (same signature as CfMapEffectManager.hpp).
-    u16 getReloadParam0();
+
     // Frame/timing helpers used by evtThrottleTaskUpdates (global retail names).
-    int CTaskGame_playTimeGate();
-    int CTaskGame_getStreamPos();
+
+
     // Event-callback unregister helper (retail global taking the IFlagEvent
     // subobject; same signature as CUICfManager.cpp / CUIWindowManager.cpp).
     // Embedded subobject dtors driven by ~CTaskREvent (retail CW names).
@@ -343,13 +343,13 @@ extern "C" {
     void EvtSeqXorSeqBuffer(u32 a, u32 b, u32 c);
 
     // Imports for evtUpdateBusyDimming
-    s32 isMoveFuncActive__9CTaskGameFv();
+
     Class_80296898* getInstance__14Class_80296898Fv();
     bool TalkWin_IsActive_CD24();
     UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv();
     void ScnCamDepthUp(CScnItemCamera* obj);
     // Imports for Move (CRI player state / frame timing / object lists)
-    void CTaskGame_setStreamVol(float v);
+
     u32 isMoviePlaying__7CLibCriFv(CLibCri* self);
     void setMoviePause__7CLibCriFv(CLibCri* self, u32 arg);
     REvtMgrView* getGimmickListHead__Q22cf13CfGameManagerFv();
@@ -357,13 +357,19 @@ extern "C" {
     REvtActor* getCfObjectPc__FPQ22cf12CfObjectMove(REvtActor* obj);
     REvtActor* getEffOwner____FPv(REvtActor* obj);
     // Imports for cf::CTaskREvent::Move
-    int CTaskGame_isStreamPaused();
+
     void Scn_SetStopFlag(u8* self, u32 flag);
     void func_80086B5C__Q22cf13CfGameManagerFv(u32 a, u32 b);
 
     CFileHandle* readFile__11CDeviceFileFUlPCcP10IWorkEventii(
         u32 handle, const char* path, IWorkEvent* sink, int a, int b);
 }
+u16 getReloadParam0();
+void CTaskGame_resetStream();
+int CTaskGame_playTimeGate();
+s32 CTaskGame_getStreamPos();
+void CTaskGame_setStreamVol(float v);
+extern "C" int CTaskGame_isStreamPaused();
 u32 EvtSeqGetSharedState();
 void EvtSeqSetBgmGateFlag(int arg);
 CEventMgrB0* EvtSeqCreateTask(CProcess* parent, const char* name);

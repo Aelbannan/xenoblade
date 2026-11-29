@@ -426,7 +426,7 @@ static inline void menuVisionResetAnims(CMenuVisionEntry& e) {
 // (bit 0x10 also restarts slot 4). Slots idle (0) or bar-sustaining (4)
 // abort the whole call. Each restarted slot gets a timer weighted by how many
 // lower slots are also in state 5.
-extern "C" void restartVisionSlots(int flags) {
+void restartVisionSlots(int flags) {
     if (sVisionMenuInstance == 0) {
         return;
     }

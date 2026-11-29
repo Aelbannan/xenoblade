@@ -25,7 +25,7 @@ public:
     void func_80477F80();
     void func_804782C4();
     void func_804783D0();
-    void checkProbeRange();
+    bool checkProbeRange();
     void func_80478C94();
     void setPlainDrawNode();
     void setColorDrawNode();
@@ -34,6 +34,8 @@ public:
 
     virtual void deallocate();
     virtual void destroy();
+    bool shiftDrawSlot();
+    bool walkDrawCells();
 };
 
 } // namespace mpfsys

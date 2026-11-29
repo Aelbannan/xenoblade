@@ -209,7 +209,7 @@ public:
     virtual ~CTaskGameEff();
     void Init();
     void Term();
-    void cbRenderBefore(CScn* scene);
+    void cbRenderBefore();
     void Draw();
     /* 0x54 */ IScnRender field_0x54;    // render callback (prio 0xe)
     /* 0x58 */ IScnRender field_0x58;    // render callback (prio 8)

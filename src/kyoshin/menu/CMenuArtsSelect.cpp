@@ -226,9 +226,9 @@ extern const ArtsModeIds artsSelectGaugeIds = {
 // decompiler guess). Retail table: posX s16[10] @+0x00, posY @+0x14,
 // scale f32[9] @+0x28; the mode/sel tab is its own global table.
 
-extern "C" int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect*);
-extern "C" int checkArtUsable(CMenuArtsSelect*);
-extern "C" int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect*);
+
+
+
 extern "C" void func_80104454(CMenuArtsSelect* self);
 extern "C" void refreshPaneTextures(CMenuArtsSelect*);
 extern "C" void refreshHelpText(CMenuArtsSelect*);
@@ -263,7 +263,7 @@ extern "C" int ChainTmr_GateArts_DF38(u8* self, u8* actor, int flag, int index);
 
 extern const s16 artsSelectModeTable[6];
 extern "C" void BtlDmg_CursorSetFlag(void*, u8);
-extern "C" int getPTGaugeWord();
+
 void PTGaugeTickSP();
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
 extern "C" char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
@@ -297,6 +297,10 @@ extern u32 lbl_eu_80535AD0[3];
 void __ct__8CProcessFv(CProcess*);
 void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
 }
+int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect*);
+int checkArtUsable(CMenuArtsSelect*);
+int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect*);
+int getPTGaugeWord();
 int MenuTutorialIsCreated();
 int isArtsSpecialKind(const u8*);
 int hasArtsGauge(u8*);
@@ -1326,12 +1330,12 @@ done:
     ;
 }
 
-extern "C" void CMenuArtsSelect_clearArtsRef() { lbl_eu_80663F24 = 0; }
-extern "C" void CMenuArtsSelect_releaseArtsRef(void* self, UnkArtsSelectRef* ref) { if (lbl_eu_80663F24 == ref) { ref->unkB0 = NULL; lbl_eu_80663F24 = 0; } }
-extern "C" void CMenuArtsSelect_setDisabled() { if (lbl_eu_80663F20 != 0) lbl_eu_80663F20->unk336 = 1; }
-extern "C" bool CMenuArtsSelect_isFinished() { return false; }
-extern "C" CMenuArtsSelect* CMenuArtsSelect_getInstance() { return lbl_eu_80663F20; }
-extern "C" bool CMenuArtsSelect_isCreated() { return lbl_eu_80663F20 != 0; }
+void CMenuArtsSelect_clearArtsRef() { lbl_eu_80663F24 = 0; }
+void CMenuArtsSelect_releaseArtsRef(void* self, UnkArtsSelectRef* ref) { if (lbl_eu_80663F24 == ref) { ref->unkB0 = NULL; lbl_eu_80663F24 = 0; } }
+void CMenuArtsSelect_setDisabled() { if (lbl_eu_80663F20 != 0) lbl_eu_80663F20->unk336 = 1; }
+bool CMenuArtsSelect_isFinished() { return false; }
+CMenuArtsSelect* CMenuArtsSelect_getInstance() { return lbl_eu_80663F20; }
+bool CMenuArtsSelect_isCreated() { return lbl_eu_80663F20 != 0; }
 // CMenuArtsSelect_IsAvailable (us-80104db0): arts-select availability gate.
 // Returns 1 once the menu instance exists and its main FSM (unk298) has
 // advanced past the pre-open states (< 5), else 0.
@@ -1341,23 +1345,23 @@ int CMenuArtsSelect_IsAvailable() {
     }
     return 0;
 }
-extern "C" int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = lbl_eu_80663F20; if (menu != 0) { int value = menu->unk298; if (value != 1 && value != 3) return 1; } return 0; }
-extern "C" CMenuArtsSelect* CMenuArtsSelect_getSelectState() { if (lbl_eu_80663F20 == 0) return 0; return reinterpret_cast<CMenuArtsSelect*>(&lbl_eu_80663F20->unk7C); }
-extern "C" int CMenuArtsSelect_isNotReady() { return lbl_eu_80663F20 == 0 ? 1 : lbl_eu_80663F24 == 0; }
+int CMenuArtsSelect_isInteractable() { CMenuArtsSelect* menu = lbl_eu_80663F20; if (menu != 0) { int value = menu->unk298; if (value != 1 && value != 3) return 1; } return 0; }
+CMenuArtsSelect* CMenuArtsSelect_getSelectState() { if (lbl_eu_80663F20 == 0) return 0; return reinterpret_cast<CMenuArtsSelect*>(&lbl_eu_80663F20->unk7C); }
+int CMenuArtsSelect_isNotReady() { return lbl_eu_80663F20 == 0 ? 1 : lbl_eu_80663F24 == 0; }
 void __dt__15CMenuArtsSelectFv(void*);
 // IWorkEvent dtor this-adjusting thunk (retail: subi r3,-0x58; b __dt__)
-extern "C" void CMenuArtsSelect_DtorThunk58(void* self){
+void CMenuArtsSelect_DtorThunk58(void* self){
     __dt__15CMenuArtsSelectFv((char*)self - 0x58);
 }
-extern "C" void CMenuArtsSelect_workEventDraw(void* self, CScn* scene) {
+void CMenuArtsSelect_workEventDraw(void* self, CScn* scene) {
     ((CMenuArtsSelect*)((char*)self - 0x5c))->cbRenderBefore(scene);
 }
-extern "C" void CMenuArtsSelect_workEventDtor(void* p) {
+void CMenuArtsSelect_workEventDtor(void* p) {
     extern void __dt__15CMenuArtsSelectFv(void*);
     __dt__15CMenuArtsSelectFv((u8*)p - 0x5c);
 }
-extern "C" void CMenuArtsSelect_scnRenderRelease(void* ptr) { ((void (*)(char*))CMenuArtsSelect_releaseArtsRef)((char*)ptr - 0x60); }
-extern "C" void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self) {
+void CMenuArtsSelect_scnRenderRelease(void* ptr) { ((void (*)(char*))CMenuArtsSelect_releaseArtsRef)((char*)ptr - 0x60); }
+void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self) {
     extern void __dt__15CMenuArtsSelectFv(void*);
     __dt__15CMenuArtsSelectFv((CMenuArtsSelect*)((char*)self - 0x60));
 }
@@ -1386,7 +1390,7 @@ extern "C" CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* s
 // Only runs while the menu exists but the ref does not; the ref's +0xb0 is
 // bound to the menu's IObjectInfo slot (+0x60), NULL-safe.
 // ---------------------------------------------------------------------------
-extern "C" void CMenuArtsSelect_CreateArtsRef() {
+void CMenuArtsSelect_CreateArtsRef() {
     if (lbl_eu_80663F20 != NULL && lbl_eu_80663F24 == NULL) {
         UnkArtsSelectRef* ref =
             (UnkArtsSelectRef*)createNpcActor__Q22cf13CfGameManagerFv(0xb5);
@@ -1408,7 +1412,7 @@ extern "C" void CMenuArtsSelect_CreateArtsRef() {
 // Each slot whose availability probe (isSlotAvailable / checkSlotUsable) passes
 // gets its unk1DC anim rewound; then a 0x9e SE plays.
 // ---------------------------------------------------------------------------
-extern "C" void CMenuArtsSelect_ResetSlotAnims() {
+void CMenuArtsSelect_ResetSlotAnims() {
     if (lbl_eu_80663F20 == NULL) return;
     f32 zero = 0.0f;
     for (u32 i = 0; i < 9; i++) {
@@ -2999,7 +3003,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
 // sub-state has not finished animating out. Otherwise falls back to the
 // unk334/unk336 latch bytes.
 // ---------------------------------------------------------------------------
-extern "C" int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect* self) {
+int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect* self) {
     typedef void* (*GetPtrFn)(void*);
 
     cf::CfGameManager::getInstance();
@@ -3389,7 +3393,7 @@ void CMenuArtsSelect::updateSlotStates() {
 // 1..24, party gauge drained, or a pending skill action); then requires the
 // art's gauge ratio (current/max) to be positive.
 // ---------------------------------------------------------------------------
-extern "C" int checkArtUsable(CMenuArtsSelect* self) {
+int checkArtUsable(CMenuArtsSelect* self) {
     s32 idx = self->unk324;
     if (idx == 4) return 0;
     if (idx >= 4) idx--;  // retail: cmpwi; blt skip; subi (== 4 unreachable)
@@ -3471,7 +3475,7 @@ extern "C" int checkArtUsable(CMenuArtsSelect* self) {
 // Allowed only when both the main FSM (unk324) and the talent page (unk328)
 // select slot 4, the player's art-id is 7, and its sub-object state passes.
 // ---------------------------------------------------------------------------
-extern "C" int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect* self) {
+int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect* self) {
     // Retail shares one return-1 block for the two opening guards (bne into
     // it, beq over it) and one return-0 block (.L_80109460) for the NULL and
     // sub-state paths; the sub==NULL and !=7 returns stay inline.

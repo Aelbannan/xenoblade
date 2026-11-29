@@ -530,8 +530,8 @@ u32 ScnRes_Notify2Word_E458(u32 a1, u32 a2);
 // unmangled names; C linkage forces the verbatim names at the call sites.
 extern "C" CScn* Scn_GetCurrentScene();
 extern "C" LODViewFrame* Scn_HasCamItem(CScn* camera, CView* view);
-extern "C" u32 getScnRootPtr(CScn* self);
-extern "C" nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
+u32 getScnRootPtr(CScn* self);
+nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
 void* getScnRoot44C(CScn* self);
 // CLight::LightCtlInitGXLight (retail keeps the plain unmangled call).  Retail
 // passes the incoming mtx pointer as a third argument; r5 already holds it,
@@ -544,9 +544,9 @@ extern "C" void LightCtlInitGXLight(u8* outLight, u8* matrix, u8* mtx);
 // args (MWCC_CASES "Fv ABI note").
 s32 ColiLodLookupRecordBin(void* rec);
 extern "C" u8 ScnData_FwdB80CC(void* ptr, u16 id);
-extern "C" void ScnData_FwdB7D9C(void* unused, s32 a);
+extern "C" void ScnData_FwdB7D9C(void* unused, int a);
 extern "C" void ScnData_FwdB7DD4(void* unused, s32 a);
-extern "C" void ScnData_FwdB8078(void* unused, s32 a);
+void ScnData_FwdB8078(void* unused, int a);
 extern "C" void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32* srcMtx, u8 arg2);
 
 // Not decompiled yet (retail body 0x3b8): the callers see only this

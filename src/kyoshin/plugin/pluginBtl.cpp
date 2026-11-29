@@ -10,10 +10,11 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
+#include "kyoshin/code_800B06A4.hpp"
 
 // Retail symbol has C linkage (plain reloc name); declared here per the
 // reloc-name fix rather than including the heavy menu header.
-extern "C" bool CMenuArtsSelect_isCreated();
+bool CMenuArtsSelect_isCreated();
 
 #include "monolib/vm/yvm2.h"
 
@@ -115,7 +116,7 @@ extern "C" {
     void* ArtsSelect_Lookup(void* mgr, int slot);
 
     // Monado arts unlock
-    void* CtrlObjectParam_GetCharEntry(u32 index);
+
     void ResTbox_SetCellBit80(void* self, int, int, int);
     void ResTbox_SetCellBit40(void* self, int, int, int);
 
@@ -132,8 +133,8 @@ extern "C" {
     // Declared as u32 so MWCC sdata-addresses them (EMB_SDA21) like retail.
     extern u32 __RTTI__Q22cf12CfObjectMove;
     extern u32 __RTTI__Q22cf10CfObjectPc;
-    void* __dynamic_cast(void*, long, const void*, const void*, void*);
-    void* findObjectById__Fi(int);
+
+
 }
 u32 menuPTStateIsActive();
 

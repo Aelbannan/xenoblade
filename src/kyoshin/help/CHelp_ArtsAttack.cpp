@@ -2,8 +2,9 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/CEquipItemBox.hpp"
 
-extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+
 
 namespace cf {
 

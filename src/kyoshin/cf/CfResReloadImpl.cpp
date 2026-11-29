@@ -710,7 +710,7 @@ float lbl_eu_806676B0;
 const double lbl_eu_806676C0 = 0x4330000000000000ll;
 const double lbl_eu_806676D0 = 0x4330000000000000ll;
 
-extern "C" u16 getReloadParam0() { return sReloadCount; }
+u16 getReloadParam0() { return sReloadCount; }
 
 extern "C" void updateReloadFloat(short param_1)
 {
@@ -771,7 +771,7 @@ u16 getReloadParam2() { return sReloadType; }
 u16 getReloadParam1() { return sReloadParam1; }
 
 // Initializes a 0x10-byte struct from global reload params
-extern "C" void initReloadInfoStruct(void* self) {
+void initReloadInfoStruct(void* self) {
     unsigned char* p = static_cast<unsigned char*>(self);
     memset(self, 0, 0x10);
     *reinterpret_cast<float*>(p + 0x0) = sReloadTimer;

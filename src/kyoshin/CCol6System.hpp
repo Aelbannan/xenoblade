@@ -155,7 +155,7 @@ class CCol6Fade;
 // C-linkage imports (retail symbols are unmangled - keep linkage verbatim)
 extern "C" {
 // CCur.cpp
-void UIWin_CreateSysWin0(char* msg, int a, int b);                         // CUICfManager.cpp
+
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
 CCol6Pad* getCurrentPad__Q22cf13CfGameManagerFv();                   // cf::CfGameManager
 void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);     // CUICfManager.cpp
@@ -178,7 +178,7 @@ void lookupEffectForResource__Q22cf13CfGameManagerFv(u32, u32, u32);           /
 void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
 void isEffectReady__Q22cf13CfGameManagerFv(u32, ml::CVec3*, ml::CVec3*, u32, f32); // CfGameManager.cpp
 
-extern "C" void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)
+
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
 // CCur.cpp
 void* getCfPadData__Q22cf13CfGameManagerFv();                        // cf::CfGameManager
@@ -193,6 +193,8 @@ void __ct__8CProcessFv(CProcess* self);                              // CProcess
 void __ct__7CSysWinFUc(void* self, int arg);                              // CSysWin ctor (retail short name)
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
+IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);                         // CUICfManager.cpp
+void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)
 u32 GetItemMulti_IsActiveFlag();                                                   // code_80135FDC.cpp (any block condition active)
 CCol6Fade* getFadeMenu();                                           // CMenuFade.cpp
 s32 CItemBlock_getPtr20E8();                                                 // CItemBoxInfo.cpp

@@ -6,6 +6,7 @@
 #include "kyoshin/cf/EvtSeqApi.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"  // Env_SetClock (real owner)
 #include "kyoshin/menu/MenuSndApi.hpp"
+#include "kyoshin/CUIBattleManager.hpp"
 
 extern "C" void Scn_SetPalFixFlag(u8* self, unsigned char byte); // C-linkage runtime import (retail signature)
 void TextState_DrawStaged();
@@ -33,7 +34,7 @@ void EvtSeqSetBgmGateFlag(int a);
 // (C-linkage, retail unmangled names), CfGameManager helpers, the id getter
 // and the sound-system flag arm.
 int UIBattleHasPendingLoads();
-extern "C" int CfRes_isGridLoadIdle();
+int CfRes_isGridLoadIdle();
 extern "C" void handleBattleEnd__Q22cf13CfGameManagerFv();
 extern "C" void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second);
 u32 getReloadParam2();
@@ -127,8 +128,7 @@ struct CREvtMovie;
 struct CREvtMovieScript;
 void REvtCam_SetupEvent(CREvtCamera* self, void* eventData,
                               void* elemAddr);
-extern "C" void CREvtLight_SetResource(cf::CREvtLight* self, const char* resourceName,
-                              u32 elemAddr);
+extern "C" void CREvtLight_SetResource(cf::CREvtLight* self, const char* resourceName, u32 fieldValue);
 extern "C" void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self);
 // Imports for EvtSeqSetupObjLists (event-sequence setup): realtime-event arena
 // allocator + object ctors (kyoshin/realtimeevt/*.cpp), the name-matching
@@ -151,7 +151,7 @@ extern "C" u8* Scn_SetCamIndex(CScn* scene, int flag);
 // (code_801A929C.cpp).
 extern "C" void clearBdatTextEntries__Q22cf13CfGameManagerFv();
 extern "C" void stubEmptyD__Q22cf13CfGameManagerFv(int a, int b);
-extern "C" void func_801AAC78(int v);
+extern "C" void func_801AAC78(u8 v);
 // Imports for the ctor: menu/event-system singleton gate + arm
 // (CMenuEnemyState.cpp).
 void* EneSt_GetSingleton();
@@ -815,7 +815,7 @@ extern "C" s32 MiniMapHasGlobalData();
 void MiniMapSetActiveFlag();
 void IdTable_SeekIndex(int index);
 extern "C" void MenuSnd_SetBGM_89034(const char* name, int flag, float f1, float f2);
-extern "C" void MenuSnd_RestartBGM_88D34(const char* name, int flag, float f1, float f2);
+extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 extern "C" void BattleWork_StoreFlagByte1B(u8 v);
 
 
@@ -1070,13 +1070,13 @@ extern f64 lbl_eu_80667680;
 // ---- Imports for EvtSeqStopSequence (event-sequence teardown / Term body) ----
 class CFileHandle;
 extern "C" void MapModel_EnablePoints();
-extern "C" void CTaskGame_resetStream();
+void CTaskGame_resetStream();
 // Static shutdown for the shared menu-text state (code_8025FB10.cpp).
 extern "C" void __dt__80261B1C();
 extern "C" void finalizeGameState__Q22cf13CfGameManagerFv();
 extern "C" void CUICfManager_createQueuedMenus();
-extern "C" void CUICfManager_queueEventMenu();
-void UIBattleCreateVisionMenu(u32 arg);
+extern "C" u32 CUICfManager_queueEventMenu();
+CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
 extern "C" void updateScnCounter__FUl(u32 arg);
 
 // Event-task object behind evtGetManagerAddr(): teardown-arm word at +0x1B8.

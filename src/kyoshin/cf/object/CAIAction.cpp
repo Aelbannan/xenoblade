@@ -548,7 +548,7 @@ void initAIActionTable(void* tableArg) {
     }
 }
 // memset the 160-element x 14-byte action table at +0x21C.
-extern "C" void aiResetTables(void* self) {
+void aiResetTables(void* self) {
     u8* p = (u8*)((cf::CAIAction*)self)->entries;
     for (int i = 0; i < 160; i++) {
         memset(p, 0, sizeof(cf::CAIActionEntry));

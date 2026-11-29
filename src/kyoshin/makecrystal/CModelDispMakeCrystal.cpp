@@ -160,13 +160,13 @@ void CrySupSetTexByIndex(void*, u8);
 void CrySupStartState(void*);
 
 
-void CTaskGame_stopVision(void);
+
 void CUICfManager_queuePauseItemMenu(u32, u32, u32);
 void deleteRegion__17UnkClass_8045F564Fv(void* self);
 // --- target callees (retail C-linkage / mangled-name symbols) ---
 void schedDetachChildSlot(void*, void*);
 // func_8004B9D4: canonical CActParamAnim.hpp declaration.
-void MakeCrystal_SpawnCrystalItem(void*, int, u8);
+
 void openMCGetItemBox(void*, int, void*, u8);
 void crystalListAlignSlot(void*, void*, u8);
 void crystalListResetAnim3(void*);
@@ -183,7 +183,7 @@ void startEnumObjects(void*, unsigned int, unsigned int);
 void* getEntryAt(void*, unsigned int); // &slot -> +0x4 holds the move ptr
 void* getCfObjectPc__FPQ22cf12CfObjectMove(void*);
 void* CfRes_getPcGridEntry(short, int);
-extern "C" int CfRes_isGridLoadIdle();
+
 extern "C" void* CfRes_tryResolveToken(u32, void*);
 short CfObjectMove_getSubB0FieldA(void*);
 void CtrlObjectParam_GetSlotTableBase();
@@ -255,6 +255,9 @@ void __dt__14CMCCrystalListFv(void*, int);
 void __dt__16CMCCylinderGaugeFv(void*, int);
 void __dt__17UnkClass_8045F564Fv(void*, int);
 }
+void MakeCrystal_SpawnCrystalItem(void*, int, u8);
+int CfRes_isGridLoadIdle();
+void CTaskGame_stopVision(void);
 void MenuSnd_StopAllSlots_89C88(void);
 void CCharVoiceMan_FlushAll(void);
 float scaleByGlobal(float val);
@@ -626,7 +629,7 @@ u32 CModelDispMakeCrystal::getCrystalStateB() { return reinterpret_cast<CModelDi
 
 u32 CModelDispMakeCrystal::getCrystalStateC() { return reinterpret_cast<CModelDispMakeCrystalFull*>(this)->field_2DD2; }
 
-extern "C" void MakeCrystal_StartCharge(CModelDispMakeCrystal* self)
+void MakeCrystal_StartCharge(CModelDispMakeCrystal* self)
 {
     // Single live pointer (base) so MWCC keeps the small -O4,s frame with
     // two saved regs like retail; the table base materializes after the
@@ -857,7 +860,7 @@ void MakeCrystal_StateChargeStep(CModelDispMakeCrystal* self)
 // CModelDispEquip.hpp); call sites now use the owning class directly.)
 
 // Retail symbol is the unmangled C-linkage "setCrystalPosEntry".
-extern "C" void setCrystalPosEntry(
+void setCrystalPosEntry(
     void* entries, unsigned short index, short a, short b);
 
 // Retail 0x8021F058: crystal-result state ticker.
@@ -1025,7 +1028,7 @@ void MakeCrystal_StateChargeLoop(CModelDispMakeCrystal* self)
 // and place crystals in it. On success the state advances to 2 and the
 // function ends (break out of the slot loop); otherwise the next slot is
 // tried.
-extern "C" void MakeCrystal_TrySlots(void* selfp)
+void MakeCrystal_TrySlots(void* selfp)
 {
     u8* base = reinterpret_cast<u8*>(selfp);
     *reinterpret_cast<f32*>(base + 0x2dcc) = 30.0f;
@@ -1094,7 +1097,7 @@ extern "C" void MakeCrystal_TrySlots(void* selfp)
     base[0xbdd] = 2;
 }
 
-extern "C" void setCrystalPosEntry(
+void setCrystalPosEntry(
     void* entries, unsigned short index, short a, short b)
 {
     struct Entry {
@@ -2186,7 +2189,7 @@ void MakeCrystal_StateConfirmDone(CModelDispMakeCrystal* self)
 
 // Retail symbol is the bare C-linkage name (defined below), so intra-TU
 // calls emit the unmangled reloc.
-extern "C" void MakeCrystal_ReleaseAnimObj(CModelDispMakeCrystal* self, u8* obj)
+void MakeCrystal_ReleaseAnimObj(CModelDispMakeCrystal* self, u8* obj)
 {
     CDeviceVI::waitForDrawDone();
     if (*reinterpret_cast<u32*>(obj) == 0) return;
@@ -2209,7 +2212,7 @@ extern "C" void MakeCrystal_ReleaseAnimObj(CModelDispMakeCrystal* self, u8* obj)
     *reinterpret_cast<s8*>(obj + 0x5AC) = -1;
 }
 
-extern "C" void MakeCrystal_ResetSlotList(CModelDispMakeCrystal* self, u8 arg4)
+void MakeCrystal_ResetSlotList(CModelDispMakeCrystal* self, u8 arg4)
 {
     u8* base = reinterpret_cast<u8*>(self);
     u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
@@ -2244,7 +2247,7 @@ extern "C" void MakeCrystal_ResetSlotList(CModelDispMakeCrystal* self, u8 arg4)
     }
 }
 
-extern "C" void MakeCrystal_RefreshSlotEntries(CModelDispMakeCrystal* self)
+void MakeCrystal_RefreshSlotEntries(CModelDispMakeCrystal* self)
 {
     u8* base = reinterpret_cast<u8*>(self);
     u8 flagA = GetCollectedFlagByte(base[0x5f0]);
@@ -2432,7 +2435,7 @@ void MakeCrystal_PlaceCrystals(CModelDispMakeCrystal* self)
 // The halfword at entry+6 rides unmasked into the u8 setNumber param
 // (retail passes the raw lhz result; MWCC emits no narrowing mask).
 // Defined after MakeCrystal_PlaceCrystals so MWCC cannot inline it (retail calls it).
-extern "C" void MakeCrystal_AdvanceSlotEntries(void* selfp)
+void MakeCrystal_AdvanceSlotEntries(void* selfp)
 {
     u8* base = reinterpret_cast<u8*>(selfp);
     CModelDispMakeCrystal* self = reinterpret_cast<CModelDispMakeCrystal*>(selfp);
@@ -2641,7 +2644,7 @@ void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self)
 // by the selection code (jumptable on sel), computes a position offset
 // (random sign for the random cases, char-dependent slot for others), and
 // spawns it through the vision helper CTaskGame_openVision.
-extern "C" void MakeCrystal_SpawnCrystalItem(void* selfp, int sel, u8 chIn)
+void MakeCrystal_SpawnCrystalItem(void* selfp, int sel, u8 chIn)
 {
     u8* base = reinterpret_cast<u8*>(selfp);
     if (base[0x2dd5] != 0) {
@@ -3249,7 +3252,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
     return 0;
 }
 
-extern "C" void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 slotA, u8 slotB)
+void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 slotA, u8 slotB)
 {
     u8* base = reinterpret_cast<u8*>(self);
     loadMCGetItemBoxFiles((CMCGetItemBox*)(base + 0xecc));
@@ -3300,7 +3303,7 @@ struct MCCryAnimSlot { u8 _00[8]; void* anim08; u8 _0C[4]; u32 id10; u32 id14; }
 // Release a registered anim callback by id: if the id matches the buffered
 // object (+0x10 / +0x14), flush it with the anim wrapper (+0x8, or the object
 // itself when null) and clear the slot.
-extern "C" void MakeCrystal_ClearAnimSlot(void* obj, u32 id)
+void MakeCrystal_ClearAnimSlot(void* obj, u32 id)
 {
     u32 e1 = ((MCCryAnimSlot*)obj)->id10;
     if (id == e1) {
@@ -3364,8 +3367,9 @@ extern void WorkEvent29__10IWorkEventFv();
 extern void WorkEvent30__10IWorkEventFv();
 extern void WorkEvent31__10IWorkEventFv();
 extern "C" void releaseCrystalDispThunk(CModelDispMakeCrystal* self);
-extern "C" void MakeCrystal_ClearAnimSlot(void*, u32);
+
 } // extern "C"
+void MakeCrystal_ClearAnimSlot(void*, u32);
 
 // The three vtables, RTTI and base lists are emitted by MWCC from the real
 // CModelDispMakeCrystal class and its base classes.

@@ -99,7 +99,7 @@ extern "C" f32 lbl_eu_80667D54;
 extern "C" f64 lbl_eu_80667D58;
 
 // Mode-dispatch helpers used by routeVisionSlotFx's per-mode FX setup.
-extern "C" void restartVisionSlots(u32 a);
+void restartVisionSlots(int flags);
 extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(u32 a, u32 b, void* c);
 
 // 5-word data table
@@ -154,7 +154,7 @@ extern "C" u32 __ptmf_null[3];
 extern "C" u32 visionCallbackRunTierWindows[3];
 extern "C" u32 visionCallbackDriveSubFx[3];
 extern "C" int getAnimGate(void);
-extern "C" s32 CfRes_getE24Bit22(void);
+s32 CfRes_getE24Bit22(void);
 u32 GetItemMulti_IsActiveFlag(void);
 void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, u32* outCount);
 extern "C" f32 lbl_eu_80667D4C;

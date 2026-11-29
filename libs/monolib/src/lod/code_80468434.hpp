@@ -193,6 +193,12 @@ public:
     LodRenderRecord records[8];  // record array; header fields alias record[0]
 
     u16* drawLodBillDual();
+    s32 dispatchLodRecords();
+    u16* drawLodBillNorm();
+    u16* drawLodBillView1C();
+    u16* drawLodBillView48();
+    u8* renderLodBatchAlt();
+    u8* renderLodBatch();
 };
 
 // Retail entry points for the LOD cull-check helpers.  The DOL is stripped,

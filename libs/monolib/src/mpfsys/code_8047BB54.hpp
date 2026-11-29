@@ -38,7 +38,7 @@ public:
     void checkMpfFlags();
     void resetMpfInstance();
     void initMpfDrawBuffer();
-    void getMpfStatus();
+    void* getMpfStatus();
     void mpfCullMarkLayers();
     void mpfDrawLayerOpa();
     void mpfDrawLayerXlu();

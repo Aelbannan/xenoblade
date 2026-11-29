@@ -41,7 +41,7 @@ extern "C" {
     extern float lbl_eu_80663EDC;          // wait pop timer
 
     void CTaskGame_setLoadScreen(int, int);
-    void CTaskGame_callCGameInit();
+
 
     void CtrlObjectParam_WriteEquipSlotValue(void*, unsigned long, void*);
 
@@ -106,7 +106,7 @@ extern "C" {
     void notifyFieldChange__Q22cf13CfGameManagerFv(const char*);
     bool isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
     bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
-    void gmWalkByName(const char*);
+
     bool CtrlObjectParam_FindSlotTypeIndex(void*, int, int*, int*);
     void func_8007C374__Q22cf13CfGameManagerFv(u32, u32, int, float);
     void CtrlObjectParam_ValidateSlotRange();
@@ -118,6 +118,8 @@ extern "C" {
     void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, int);
     void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, int);
 }
+void gmWalkByName(const char*);
+void CTaskGame_callCGameInit();
 int scanBattleReady();
 void resetTboxThenMask(void*);
 void CtrlObjectParam_RefreshAllEquipImpls();

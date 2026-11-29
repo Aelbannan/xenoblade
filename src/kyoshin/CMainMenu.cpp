@@ -560,7 +560,7 @@ int CMainMenu::isAnyMenuOpen() {
 
 // Returns 1 if isMenuOpen() is non-zero, else checks the global CMainMenu
 // singleton's field_0xE0 for states 4 or 8 (active/invite).
-extern "C" u32 CMainMenu_CheckOpenState() {
+u32 CMainMenu_CheckOpenState() {
     if (CMainMenu::isAnyMenuOpen() != 0) {
         return 1;
     }

@@ -137,7 +137,7 @@ struct CMCCrySelfFields {
     f32 field_be0;             // +0xbe0
 };
 
-extern "C" void MakeCrystal_ClearAnimSlot(void*, u32);
+void MakeCrystal_ClearAnimSlot(void*, u32);
 
 // Secondary interfaces of the crystal display (the retail object stores
 // their vptrs at +4 and +8). Slot names come from the retail vtable words.
@@ -240,10 +240,10 @@ extern "C" void __ct__Q22cf17CActParamAnimGameFv(void* p);
 
 
 // Plain-C-linkage functions defined in this TU (retail symbol = plain name).
-extern "C" void MakeCrystal_ResetSlotList(CModelDispMakeCrystal*, u8);
-extern "C" void MakeCrystal_RefreshSlotEntries(CModelDispMakeCrystal*);
-extern "C" void MakeCrystal_AdvanceSlotEntries(void*);
-extern "C" void MakeCrystal_SpawnCrystalItem(void*, int, u8);
+void MakeCrystal_ResetSlotList(CModelDispMakeCrystal*, u8);
+void MakeCrystal_RefreshSlotEntries(CModelDispMakeCrystal*);
+void MakeCrystal_AdvanceSlotEntries(void*);
+void MakeCrystal_SpawnCrystalItem(void*, int, u8);
 // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).
 
 // C-linkage helpers for the cylinder-count finalize (MakeCrystal_FinalizeCylCount):

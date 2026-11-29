@@ -30,5 +30,5 @@ public:
 // ---------------------------------------------------------------------------
 
 // mpfsys::UnkClass_80471EC8 methods (defined in monolib/src/mpfsys)
-extern "C" void markDirty__Q26mpfsys17UnkClass_80471EC8Fv(void* self);
+
 

@@ -76,7 +76,7 @@ unsigned long CtrlObjectParam_GetWorkField50();
 int isVisionAnimating();
 // Move() gate/state helpers (unmangled retail symbols - C linkage).
 u32 isMapSelectActive();
-extern "C" bool MapSelectSCIsCreated();
+bool MapSelectSCIsCreated();
 
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: single winning decl on
 // CfGameManagerApi.hpp; this TU uses the CfGameManager.hpp member form.)

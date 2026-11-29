@@ -962,7 +962,7 @@ queue_found:
 // Window factory: create a system window on the primary queue. `str` is a
 // non-empty string (the window title); returns 0 when the singleton is absent,
 // the string is empty, or the entry check rejects the request.
-extern "C" IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2) {
+IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2) {
     volatile u32 savedRet;
     CUIWindowManager* inst = CUIWindowManager::spInstance;
     if (inst == NULL) {

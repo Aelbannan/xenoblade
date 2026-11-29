@@ -51,7 +51,7 @@ public:
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
-extern "C" void waitForDrawDone__9CDeviceVIFv();
+
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
@@ -68,7 +68,7 @@ extern "C" void __ct__CCollepedia(CCollepedia* self);
 extern "C" void __dt__11CCollepediaFv(CCollepedia* self, int dealloc);
 extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dst, void* src);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" int BgTex_Acquire_3C14(CBgTex* self);
+extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
 
 // Colle_HandleInput callees (retail-unmangled func_ names).
 void clpPrevCatPg(CCollepedia* self);

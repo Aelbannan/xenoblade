@@ -876,4 +876,4 @@ void SysWinLog_OpenContent(CSysWinScenarioLog* self);
 // inline body at each call site (retail calls them out-of-line).
 extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 self, u32 arg);
 extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 self);
-extern "C" u32 KyoshinHeap_GetField44();
+u32 KyoshinHeap_GetField44();

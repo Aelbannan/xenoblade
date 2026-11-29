@@ -29,7 +29,7 @@ namespace cf { class CfObjectMove; }
 void* findObjectById(int id);
 void* getCfObjectPc(cf::CfObjectMove* objMove);
 // Battle-state helpers (retail unmangled C-ABI symbols).
-int isBattleStatusKind0(int value);
+bool isBattleStatusKind0(int value);
 extern "C" int isArtsUsable(u32 id, u32 flag);
 
 struct CVoiceVTV {

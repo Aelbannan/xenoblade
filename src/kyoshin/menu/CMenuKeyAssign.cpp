@@ -106,8 +106,9 @@ extern "C" {
 // own TUs but not by any included header).
 void* CfObjectMove_getSelfIfActive(void* objParam);
 void* MapFx_ResolveOwner(void* source);
-bool CMenuArtsSelect_isCreated();
+
 }
+bool CMenuArtsSelect_isCreated();
 int CMainMenu_IsOpen();
 
 // C++-mangled import (retail symbol findObjectById__Fi): actor id -> target.

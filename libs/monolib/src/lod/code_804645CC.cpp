@@ -97,7 +97,7 @@ extern "C" void fetchSampleXY__Q23LOD17CLODCacheManagerSFv(s32* outA,
                                                            s32* outB);
 
 struct CScnEnvLgtCtrlResList;  // scene env-controller list owner (scnLgtEnterMode20 target)
-extern "C" void* getScnRootSlot10(void* self);
+extern "C" nw4r::g3d::ScnGroup* getScnRootSlot10(CScn* self);
 extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 
 typedef void (*LodCallFn)();  // no-arg dispatch-table entry

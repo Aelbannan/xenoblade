@@ -370,7 +370,7 @@ struct CItemBoxInfo;
 // Same-TU grid helpers used by the equip-list refresh (retail plain names).
 u16 CItemBlock_getFlag120EC(int);
 // Per-frame update helpers (retail plain names, defined in sibling TUs).
-extern "C" int KyoshinHeap_GetField44(void);
+int KyoshinHeap_GetField44(void);
 // Sub-window / cursor / sort-menu draw helpers (retail plain names).
 // Layout text/colour setter used by the sort-menu page rebuild (refreshEIBSortTabs);
 // the 3rd/4th args are .sbss colour-table pairs referenced via sda21.

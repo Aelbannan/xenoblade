@@ -443,11 +443,11 @@ int mesGetArts(VMThread* pThread) {
 }
 
 // Retail symbol is the .Fb form (bool param) though args pass via r4/r5.
-extern "C" void enablePadFlags__Q22cf13CfGameManagerFUlb(int, int);
+
 // Retail symbol is the unmangled .Fv-registered name (args pass via r4).
 
 int ptChangeNotice(){
-    enablePadFlags__Q22cf13CfGameManagerFUlb(-1, 1);
+    cf::CfGameManager::enablePadFlags(-1, 1);
     UIWin_CreatePTChange(0);
     return 0;
 }

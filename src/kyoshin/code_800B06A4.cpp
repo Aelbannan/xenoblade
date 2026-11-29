@@ -9,6 +9,8 @@
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/IUIWindow.hpp"
+#include "monolib/effect/code_804CC2B8.hpp"
 
 // cf::CfObjectEne members (CfObjectEne.hpp cannot be included here yet: its
 // CfObjectActor/CfObjectMove chain clashes with this unit's loosely typed
@@ -42,7 +44,7 @@ void UnkClass_800B0AD8::clearCounters() {
 }
 
 extern "C" void subVec3f(void* out, void* a, void* b);
-extern "C" u32 KyoshinHeap_Reset38();
+u32 KyoshinHeap_Reset38();
 extern "C" void CfRes_initHighGrid();
 extern "C" void tickAnimFrame(void* self);
 void CfRes_tickIfFlagged(void* self);
@@ -50,13 +52,13 @@ int CfRes_hashIndex11(void* self, int a);
 extern "C" s32 CPartsChange_FindVoiceIndex(void* voice, u32 key);
 extern "C" void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
 extern "C" void CPartsChange_TeardownContainer(void* container, int flags);
-void UIWin_Create44EE4Win(u32 a, u32 b);
+IUIWindow* UIWin_Create44EE4Win(u32 a1, u32 a2);
 int CollObjTestResIdReady(void* item);
 void CollObjLerpVecPair(void* out, void* item);
-extern "C" int CfRes_acquireSlot(int id, int incRef, int incCount);
+int CfRes_acquireSlot(int id, int incRef, int incCount);
 extern "C" int CollObjLoadResourceTimed(void* obj, void* arg, int flag, float range);
 extern "C" void copyVec3Words(void* dst, const B47Vec3* src);
-extern "C" void noopAnimVec3(void* dst);
+
 extern "C" void CfRes_releaseCachedBase(int flag);
 extern "C" void CPartsChange_FlushChangeList(unsigned long a, void* b);
 extern "C" void mineUpdateAll(unsigned long a, void* b);
@@ -481,7 +483,7 @@ extern "C" void rebuildTboxPool(void* self) {
     obj->destroy();
     allocTboxPool(obj, CfRes_getAllocHandle(), 0x14);
 }
-extern "C" void walkReslistByMask(void* object, u32 mask);
+
 
 void resetTboxThenMask(void* self) {
     rebuildTboxPool(self);
@@ -864,7 +866,7 @@ void init_42E8(){}
 // us-800b4b74: walk the reslist at self+4; for each node whose payload's
 // field_0x64 mask intersects `mask`, invoke removeManagedObject. The head pointer
 // is re-read from memory every iteration (retail reloads self+4).
-extern "C" void walkReslistByMask(void* object, u32 mask) {
+void walkReslistByMask(void* object, u32 mask) {
     CfReslistNode* headCell = (CfReslistNode*)((reslist<cf::CfObject*>*)object)->field_0x04;
     CfReslistNode* cur = (CfReslistNode*)headCell->mNext;
     while (cur != (CfReslistNode*)((reslist<cf::CfObject*>*)object)->field_0x04) {
@@ -1237,7 +1239,7 @@ extern "C" cf::CfObject* insertReslistB68(cf::CfObject* obj) {
 }
 
 // extern "C"
-extern "C" cf::CfObject* nextReslistB48(cf::CfObject* obj);
+
 cf::CfObject* nextReslistB48(cf::CfObject* obj) {
     UnkClass_805764CC* ctx = getInstance();
     cf::CfObject* next = (cf::CfObject*)::reslistFindObj(&ctx->field_0xB48, obj);
@@ -1378,7 +1380,7 @@ void* tboxIterItem(void* a);
 void tboxIterStep(void* a, void* b, int c);
 void copyWordAt4(void* a, void* b);
 int iterWordsDiffer(void* a, void* b);
-extern "C" void walkReslistByMask(void* object, u32 mask);
+
 extern float lbl_eu_80663EDC;
 extern u32 sBecListNodeCount;
 // us-800b2220: clear every event-mask bit, drain all reslists, reset HUD
@@ -1424,7 +1426,7 @@ extern "C" void* getPtr_1A8__17UnkClass_805764CCFv();
 extern "C" void gatherSpeedEntries(UnkClass_805764CC* self, IB8FC4Player* anchor,
                               void* list, SpeedSortBuffer* buf, float f);
 void processSortedBuffer(UnkClass_805764CC* self, SpeedSortBuffer* buf);
-extern "C" int CfRes_getE24Bit22();
+int CfRes_getE24Bit22();
 extern float lbl_eu_80663ED8;
 extern float sReslistGaugeA;
 extern float sFactoryEventBaseReslistSize;
@@ -1668,7 +1670,7 @@ struct CCharVoice;
 extern "C" {
     extern u8 lbl_eu_8052AC98[];
     extern u8 lbl_eu_80537FB0[];
-    extern void __ct__CCharVoice(CCharVoice* self);
+    CCharVoice* __ct__CCharVoice(CCharVoice* self);
 }
 
 extern "C" void* __ct__800B970C(void* self) {
@@ -2364,11 +2366,11 @@ void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
 
 // CfGameManager / player objects whose status callback lives at vtable
 // slot 0x1D (+0x74).
-extern "C" bool CfRes_checkFlags_2000400();
+bool CfRes_checkFlags_2000400();
 void CPartsChange_SetLoadFlag(int arg);
 extern "C" void disableGameFlag__Q22cf13CfGameManagerFv(void* arg);
 extern "C" int testResInfoFlag(unsigned long mask);
-extern "C" bool CfRes_getE24Bit18();
+bool CfRes_getE24Bit18();
 
 // us-800b25a8 - syncPlayerSubMgr
 // Per-frame state driver: on a resource-reload flag, kick the reload helpers
@@ -2688,7 +2690,7 @@ extern "C" void gmWalkByType(void* arg) {
 }
 // us-800b9dbc - gmWalkByName
 // Fetch the singleton and forward (singleton, name) to walkReslistByName.
-extern "C" void gmWalkByName(const char* name) {
+void gmWalkByName(const char* name) {
     walkReslistByName(getInstance(), name);
 }
 // us-800b9e64 - gmSpawnMask8000
@@ -5487,7 +5489,7 @@ int testObj6Cmask(void* obj, u32 mask) {
 }
 
 // us-800b7414 - refresh the two proximity lists from the tracked target.
-extern "C" void updatePlayerContainers__Q22cf13CfGameManagerFv(u32 value);
+extern "C" void updatePlayerContainers__Q22cf13CfGameManagerFv(cf::CfGameManager* value);
 void refreshCamItems(void* self) {
     UnkClass_805764CC* mgr = (UnkClass_805764CC*)self;
     if (gflagHasMask(4) == 0) return;

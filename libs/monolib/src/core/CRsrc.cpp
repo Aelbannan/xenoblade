@@ -27,7 +27,7 @@ CRsrcData* convertToRsrcData__5CRsrcFP11CWorkThread(CWorkThread* pThread);
 void build__9CRsrcDataFPvPCcPvPvUlb(void* parent, const char* name, void* arg2, void* data, u32 length,
                                     bool flag);
 bool releaseCache__9CRsrcDataFPCv(CRsrcData* ths, const void* data);
-int isSameName__9CRsrcDataCFPCc(CRsrcData* ths, const char* name);
+int isSameName__9CRsrcDataCFPCc(const CRsrcData* ths, const char* name);
 bool isExistData__5CRsrcFPCv(const void* data);
 bool releaseCache__5CRsrcFPCv(const void* data);
 size_t strlen(const char* str);

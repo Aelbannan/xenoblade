@@ -1894,8 +1894,8 @@ extern "C" void Init__16CTaskColiManagerFv();
 extern "C" void Term__16CTaskColiManagerFv();
 extern "C" void Move__16CTaskColiManagerFv();
 extern "C" void Draw__16CTaskColiManagerFv();
-extern "C" void Reset__14CChildListNodeFv();
-extern "C" void Tail__8CProcessFv();
+extern "C" void Reset__14CChildListNodeFv(CChildListNode* self);
+extern "C" void Tail__8CProcessFv(CProcess* self);
 extern "C" void gateMoverMove();
 // The retail CTask<CTaskColiManager> vtable slots spell the template
 // specialization members with <> in the mangled names - not legal C++

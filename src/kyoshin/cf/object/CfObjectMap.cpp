@@ -100,11 +100,11 @@ extern "C" void setMapVisibility__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, u3
 }
 
 extern "C" void* checkMpfFlags__17UnkClass_8047BB54Fv(void*, void*);
+extern "C" void* Scn_HasCamItem(void*, void*);
 // When the +0x6C bit-15 flag is set, refresh the region pairing through the
 // shared scene-view globals and re-bind the +0xF0 sub-object's +0x9C offset.
-extern "C" void CfObjectMap_refreshRegion(void* self) {
+void CfObjectMap_refreshRegion(void* self) {
     if (*(u32*)((u8*)self + 0x6C) & 0x8000) {
-        extern void* Scn_HasCamItem(void*, void*);
         void* r = Scn_HasCamItem((void*)gmScene, (void*)gmCurrentView);
         checkMpfFlags__17UnkClass_8047BB54Fv((u8*)self + 0xF0, (u8*)r + 0x9C);
     }
@@ -114,9 +114,9 @@ void cf::CfObjectMap::clearStatus() {
     field_0x8E = 0;
 }
 
-extern "C" void noopMapStub() {}
+void noopMapStub() {}
 
-extern "C" int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
+int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
     self->CfObjectModel_releaseModelSub();
     if (self->field_0xEC != 0) {
         Scn_IsAnimActiveOrNull(self->field_0xEC);
@@ -171,7 +171,7 @@ extern "C" void setMapId__Q22cf11CfObjectMapFv(cf::CfObjectMap* self,
     CfObjectMap_resolveResource(self, (v >> 20) & 0x7F, (v >> 10) & 0x3FF);
 }
 
-extern "C" void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
+void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
     UnkRes866A0* resA = CfRes_getInstPtrBC();
     UnkRes866A0* resB = CfRes_getInstPtr80();
     UnkRes866A0* resC = CfRes_getInstPtrF8();
@@ -322,7 +322,7 @@ done:
     ;
 }
 
-extern "C" void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
+void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
     float scale = Scn_GetFrameDelta(gmScene);
     float value = self->field_0x2F48 * scale;
     if (gmGameFlags & 0x04000000) {

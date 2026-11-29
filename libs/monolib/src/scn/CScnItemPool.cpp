@@ -3,6 +3,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/data_vtables.hpp"
+#include "monolib/device/CDeviceVICb.hpp"
 
 class CScn;
 
@@ -809,11 +810,11 @@ extern "C" CScnItemPool* __dt__12CScnItemPoolFv(CScnItemPool* self, int flags) {
 extern "C" {
 extern u32 __RTTI__12CScnItemPool[];  // RTTI locator ti(CScnItemPool) (.sdata)
 extern u32 __RTTI__11CDeviceVICb[];  // RTTI locator ti(CDeviceVICb) (.sdata 0x80663618)
-extern void vicbDtorThunk__12CScnItemPoolFv();
-extern void vicbCleanupAC__12CScnItemPoolFv();
-extern void viBeforeDrawDone__11CDeviceVICbFv();
-extern void viBeginFrame__11CDeviceVICbFv();
-extern void cleanupACPool__12CScnItemPoolFv();
+void vicbDtorThunk__12CScnItemPoolFv(CScnItemPool* self);
+void vicbCleanupAC__12CScnItemPoolFv(CScnItemPool* self);
+void viBeforeDrawDone__11CDeviceVICbFv(CDeviceVICb* self);
+void viBeginFrame__11CDeviceVICbFv(CDeviceVICb* self);
+void cleanupACPool__12CScnItemPoolFv(CScnItemPool* self);
 }
 
 // [.rodata] 0x80523F18 (0xD + 3 align pad): CScnItemPool RTTI class-name

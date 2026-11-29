@@ -1,4 +1,5 @@
 #pragma once
+#include "monolib/core/CDesktop.hpp"
 
 // Retail linker names for main.cpp's imports - declared here so the
 // single-TU extern "C" block in main.cpp can be replaced by a header
@@ -24,7 +25,7 @@ void CDeviceFont_SetSharedText(const wchar_t* msg);
 
 // §17.6 asm backend reference - mangled CDesktop::entryTable bl target
 // (defined as a member in libs/monolib/src/core/CDesktop.hpp).
-void entryTable__8CDesktopFPQ28CDesktop16DESKTOP_ICON_DEFb(void* a, bool b);
+
 }
 const char* getErrMesLangTable0();
 const char* getErrMesLangTable1();

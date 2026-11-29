@@ -26,43 +26,43 @@ extern "C" const void* __RTTI__10IWorkEvent[];
 }
 
 extern "C" {
-extern void WorkEvent1__10IWorkEventFPvPCc();
-extern void WorkEvent3__10IWorkEventFPv();
-extern void WorkEvent4__10IWorkEventFv();
-extern void OnPauseTrigger__10IWorkEventFb();
-extern void WorkEvent6__10IWorkEventFv();
-extern void WorkEvent7__10IWorkEventFv();
-extern void WorkEvent8__10IWorkEventFv();
-extern void WorkEvent9__10IWorkEventFv();
-extern void WorkEvent10__10IWorkEventFv();
-extern void WorkEvent11__10IWorkEventFv();
-extern void WorkEvent12__10IWorkEventFv();
-extern void WorkEvent13__10IWorkEventFv();
-extern void WorkEvent14__10IWorkEventFv();
-extern void WorkEvent15__10IWorkEventFv();
-extern void WorkEvent16__10IWorkEventFv();
-extern void WorkEvent17__10IWorkEventFv();
-extern void WorkEvent18__10IWorkEventFv();
-extern void WorkEvent19__10IWorkEventFv();
-extern void WorkEvent20__10IWorkEventFv();
-extern void WorkEvent21__10IWorkEventFv();
-extern void WorkEvent22__10IWorkEventFv();
-extern void WorkEvent23__10IWorkEventFv();
-extern void WorkEvent24__10IWorkEventFv();
-extern void WorkEvent25__10IWorkEventFv();
-extern void WorkEvent26__10IWorkEventFv();
-extern void WorkEvent27__10IWorkEventFv();
-extern void WorkEvent28__10IWorkEventFv();
-extern void WorkEvent29__10IWorkEventFv();
-extern void WorkEvent30__10IWorkEventFv();
-extern void WorkEvent31__10IWorkEventFv();
+bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent* self, UNKTYPE*, const char*);
+bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
+bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
+void OnPauseTrigger__10IWorkEventFb(IWorkEvent* self, bool);
+bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
+bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
+void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
 }
 
 // Retail data-slice imports for the hand-built prefix below: CMCCrystalList's
 // key functions (defined in CMCCrystalList.cpp) and its RTTI name string
 // (defined by CMCCrystalList.o's .rodata when that TU emits it).
 extern "C" void __dt__14CMCCrystalListFv();
-extern "C" int OnFileEvent__14CMCCrystalListFP10CEventFile(void*);
+
 extern "C" char lbl_eu_805092B0[];
 // Forward declaration: the .sdata pair below is referenced by the .data prefix.
 extern "C" const void* __RTTI__14CMCCrystalList[2];

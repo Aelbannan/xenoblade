@@ -5,7 +5,7 @@
 #include "kyoshin/cf/IResInfo.hpp"
 
 // Defined in CfRes.cpp; canonical declaration for callers.
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 
 struct CfResBuffer {
     u8 buffer[0x400]; // 0x400-byte ring (indexed as u32 words)
@@ -22,35 +22,35 @@ int CfRes_pushRec(CfResBuffer* buffer, unsigned char byte1, unsigned short halfw
                   unsigned int dataVal, unsigned int* src, int count);
 
 // Entry-table helpers shared across CfRes (defined in CfRes.cpp).
-extern "C" void CfRes_clearField4(u8* self);
-extern "C" void CfResEntry_clearField8(u8* self);
-extern "C" int CfRes_incField8(u8* self);
+void CfRes_clearField4(u8* self);
+void CfResEntry_clearField8(u8* self);
+int CfRes_incField8(u8* self);
 extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
-extern "C" void cfResNopValueSink(u32 value);
+void cfResNopValueSink(u32 value);
 
 // Acquire a resource-table entry for a resource id, bumping refcounts.
 // extern "C" keeps the call reloc carrying the retail unmangled name.
-extern "C" int CfRes_acquireSlot(int id, int incRef, int incCount);
+int CfRes_acquireSlot(int id, int incRef, int incCount);
 
 // Helpers used by the CfRes_dispatchLoad load dispatcher (defined across cf TUs;
 // C linkage keeps the call relocs carrying the retail unmangled names).
-extern "C" void CfRes_clearE28Mask(u32 mask);
-extern "C" void CfRes_setE28Mask(u32 mask);
-extern "C" int CfRes_getE24Bit18();
-extern "C" int CfRes_getE14();
-extern "C" int CfRes_getE30();
-extern "C" int CfRes_isPackedMarker(u32 packed);
-extern "C" int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
+void CfRes_clearE28Mask(u32 mask);
+void CfRes_setE28Mask(u32 mask);
+int CfRes_getE24Bit18();
+int CfRes_getE14();
+int CfRes_getE30();
+int CfRes_isPackedMarker(u32 packed);
+int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" int CfRes_tryResolveToken(int a, int b);
-extern "C" int CfRes_getPackedFileSize(u8* res);
+int CfRes_getPackedFileSize(u8* res);
 extern "C" char* CfRes_getInstPtrBC();
-extern "C" u32 CfRes_isField4Zero(u8* res);
+u32 CfRes_isField4Zero(u8* res);
 extern "C" void CfRes_initStruct_64994(u8* res);
 extern "C" bool CfRes_findHighEntryById(int instField, u32 packed, u32* out10, u32* outC);
 extern "C" void* KyoshinHeap_AllocNode(int size, int checkOnly);
 extern "C" u8* KyoshinHeap_Alloc38(u32 size);
 extern "C" void CfRes_orBits_649B4(u8* self, u32 bits);
-extern "C" void CfRes_orBits_649CC(u8* self, u32 bits);
+void CfRes_orBits_649CC(u8* self, u32 bits);
 extern "C" u8* CfRes_findHighEntry(int instField, u32 packed, u32* out10, u32* outC);
 extern "C" u8* CfRes_findLowEntryOrMark(int instField, u32 packed, u32* out10, u32* outC);
 extern "C" bool findResEntry(int instField, u32 packed, u32* out10, u32* outC);
@@ -59,9 +59,9 @@ extern "C" int KyoshinHeap_Contains38(void* buf);
 extern "C" void KyoshinHeap_Register38(void* buf, int mode, u32 packed);
 extern "C" int KyoshinHeap_Contains78(void* buf);
 extern "C" void KyoshinHeap_Register78(void* buf, int mode, u32 packed);
-extern "C" int CfRes_tryResolveType0(int a, int b, int c);
-extern "C" int CfRes_getLookupFlags(void* self);
-extern "C" int CfRes_checkMask_64A08(u8* res, u32 mask);
+int CfRes_tryResolveType0(int a, int b, int c);
+int CfRes_getLookupFlags(void* self);
+int CfRes_checkMask_64A08(u8* res, u32 mask);
 
 // Resource-load dispatcher: resolves a packed resource token to a resident
 // buffer, allocating through the archive cache or the memory-manager
@@ -249,7 +249,7 @@ extern "C" int CfRes_reloadLoadedEntries(int);
 extern "C" int CfRes_updateFlaggedGrid(int);
 extern "C" int CfSoundMan_CloseRecord(int);
 extern "C" int KyoshinHeap_HasActive54();
-extern "C" int KyoshinHeap_GetField54();
+int KyoshinHeap_GetField54();
 extern "C" void CfRes_initWork(u8* self);
 // Same-TU archive-registration helper (defined in CfRes.cpp; C linkage so
 // the call reloc from __ct__Q22cf5CfResFv carries the retail name).
@@ -257,13 +257,13 @@ extern "C" void CfRes_initArchiveTables(u8* self, int arg);
 // Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
 
 // Device-file allocation helper (retail C symbol name).
-extern "C" int KyoshinHeap_GetActive54();
+int KyoshinHeap_GetActive54();
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -
 // linkage must stay C so call relocs carry the retail names).
-extern "C" int CfResEntry_decRefCount(u8* entry);
-extern "C" int CfResEntry_incRefCount(u8* entry);
+int CfResEntry_decRefCount(u8* entry);
+int CfResEntry_incRefCount(u8* entry);
 extern "C" int CfRes_getResFileSize(u8* res);
-extern "C" int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field);
+int CfRes_onFileEventDone(CfRes* self, CEventFile* evt, u32 field);
 extern "C" void CfRes_reregisterTableEntry(int inst, int index, u8* ptr);
 extern "C" u32 CfRes_packFourFields(u32 a, u32 b, u32 c, u32 d);
 
@@ -302,13 +302,13 @@ extern "C" bool CfRes_updateEntry(void* self, bool r4, bool r5, bool r6);
 // Same-TU helpers (defined in CfRes.cpp; forward-declared so earlier callers
 // in the file can reference them). CfRes_resolveSlot130 is C linkage so the call
 // reloc from CfRes_tryResolveSlot130 carries the retail unmangled name.
-extern "C" int CfRes_resolveSlot130(int inst, int a, int b, int c, int d);
+int CfRes_resolveSlot130(int inst, int a, int b, int c, int d);
 int CfRes_resolveSlot16C(int inst, int a, int b);
 
 // CfRes_tryLoadFromCache (0x8006429C): pre-open entry reservation/validation step in
 // the archive-read pipeline (stub in CfRes.cpp; C linkage so the call reloc
 // from CfRes_dispatchArchiveRead carries the retail unmangled name).
-extern "C" int CfRes_tryLoadFromCache(void* a, void* b, u32 c, void* d, int size, void* e);
+int CfRes_tryLoadFromCache(void* a, void* b, u32 c, void* d, int size, void* e);
 
 // Same-TU helpers (defined in CfRes.cpp). C linkage so call relocs carry the
 // retail unmangled names (same rule as the CfRes_getResFileSize stub above).
@@ -320,10 +320,10 @@ extern "C" int CfRes_lookupNameByType(int a, int b, int* out);
 // Same-TU entry-table helpers (defined in CfRes.cpp). C linkage so call
 // relocs carry the retail unmangled names.
 extern "C" void CfResEntry_init(u8* self);extern "C" void* CfRes_getResEntry(u8* self, u32 idx);
-extern "C" void* CfRes_getTblEntry(u8* self, u32 idx);
-extern "C" u32 CfResEntry_getHandle(u8* self);
-extern "C" u32 CfResEntry_getField4(u8* self);
-extern "C" void CfResEntry_setHandle(u8* self, u32 val);
+void* CfRes_getTblEntry(u8* self, u32 idx);
+u32 CfResEntry_getHandle(u8* self);
+u32 CfResEntry_getField4(u8* self);
+void CfResEntry_setHandle(u8* self, u32 val);
 
 // Forward declaration: CfRes_getPcGridEntry returns the 0x3C-stride
 // resource-table entry defined below. CfRes_isGridLoadIdle only reads its
@@ -339,13 +339,13 @@ extern "C" CfResCleanupEntry* CfRes_getPcGridEntry(int id, int a);
 // Same-TU bit-field helpers (defined in CfRes.cpp). C linkage so call relocs
 // carry the retail unmangled names; the unit's -inline noauto keeps them
 // out-of-line calls (retail calls them).
-extern "C" u32 CfRes_extractBits27_5(void* self);
-extern "C" u32 CfRes_getAddrLow10(void* self);
+u32 CfRes_extractBits27_5(void* self);
+u32 CfRes_getAddrLow10(void* self);
 
 // Same-TU packed-token repacker and vtable dispatch thunks used by
 // CfRes_resolveTokenEntry (defined in CfRes.cpp; C linkage so the call relocs carry
 // the retail unmangled names). int-returning so callers capture r3.
-extern "C" unsigned long CfRes_packShift27(unsigned long a, unsigned long b);
+unsigned long CfRes_packShift27(unsigned long a, unsigned long b);
 
 // Packed-name hash (kyoshin/code_800AA008.cpp - retail C symbol name; the
 // plain C++ declaration in code_800AA008.hpp would mangle the call reloc).
@@ -354,22 +354,22 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
 // so the call relocs carry the retail unmangled names (same rule as the
 // CfRes_getResFileSize / CfRes_onFileEventDone stubs above).
-extern "C" int CfRes_resolveSlot220(int inst, int a, int b);
-extern "C" int CfRes_resolveSlotByBits(int inst, int a, int b);
-extern "C" int CfRes_resolveSlot298(int inst, int a, int b);
+int CfRes_resolveSlot220(int inst, int a, int b);
+int CfRes_resolveSlotByBits(int inst, int a, int b);
+int CfRes_resolveSlot298(int inst, int a, int b);
 extern "C" int CfRes_resolveTokenEntry(int inst, int a, int b);
 
 // Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
 // so the call relocs carry the retail unmangled names (same rule as the
 // CfRes_getResFileSize / CfRes_onFileEventDone stubs above).
 extern "C" int CfRes_resolveAndLinkB8(int inst, int a, int b, int c);
-extern "C" int CfRes_resolveSlotB8(int inst, int a, int b, int c);
-extern "C" int CfRes_resolveSlotF4(int inst, int a, int b, int c);
-extern "C" int CfRes_resolveSlot1E4(int inst, int a, int b, int c);
+int CfRes_resolveSlotB8(int inst, int a, int b, int c);
+int CfRes_resolveSlotF4(int inst, int a, int b, int c);
+int CfRes_resolveSlot1E4(int inst, int a, int b, int c);
 
 // +0x1E4 resource-slot getter (defined in CfRes.cpp; forward-declared so the
 // earlier CfRes_resolveSlot1E4 caller can reference it).
-extern "C" void* CfRes_ptrPlus1E4(void* self);
+void* CfRes_ptrPlus1E4(void* self);
 
 // Effect-singleton resource registration (C-ABI import, retail unmangled
 // symbol name; same extern "C" convention as CREvtEffect.hpp).
@@ -378,19 +378,19 @@ extern "C" void EffSched_LookupA(void* mgr, void* data);
 // Delegate-op dispatcher (defined in CfRes.cpp). Declared int-returning so
 // callers can capture the r3 result (retail callers do `mr r3r31, r3` after
 // the call); the body is a void call to CfRes_dispatchLoad followed by blr.
-extern "C" int CfRes_delegateOp1(void* a, void* b, void* c);
-extern "C" int CfRes_delegateOp0(void* a, void* b, void* c);
+int CfRes_delegateOp1(void* a, u32 b, int c);
+int CfRes_delegateOp0(void* a, u32 b, int c);
 
 // Same-unit resource resolvers (CfRes.cpp stubs - retail unmangled names so
 // call relocs carry the retail symbol names).
-extern "C" int CfRes_resolveTokenByBits(int inst, int a, int b, int c);
-extern "C" int CfRes_resolveTokenType0(int inst, int a, int b, int c);
-extern "C" int CfRes_resolveTableToken(int inst, int a, int b, int d, int e);
-extern "C" int CfRes_registerTblHandle(int handle);
-extern "C" int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
-extern "C" int CfRes_resolveGridToken(int inst, int a, int b, int d, int e);
+int CfRes_resolveTokenByBits(int inst, int a, int b, int c);
+int CfRes_resolveTokenType0(int inst, int a, int b, int c);
+int CfRes_resolveTableToken(int inst, int a, int b, int d, int e);
+int CfRes_registerTblHandle(int handle);
+int CfRes_stripExtension(ml::FixStr<64>& dest, const char* src);
+int CfRes_resolveGridToken(int inst, int a, int b, int d, int e);
 extern "C" int CfRes_getDeviceFileSize(void* self);
-extern "C" ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
+ml::FixStr<64>* CfRes_stub_63ACC(ml::FixStr<64>* str);
 
 // Work-cache list helpers (defined in monolib/src/work/CWorkSystemCache.cpp
 // with C linkage; retail unmangled names). SysCacheCountListNodes counts the cached
@@ -401,19 +401,19 @@ bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u
 
 // Same-TU string compare helper (defined in CfRes.cpp; C linkage so call
 // relocs carry the retail unmangled name).
-extern "C" int CfRes_streq(const char* s1, const char* s2);
+int CfRes_streq(const char* s1, const char* s2);
 
 // Same-TU entry helpers (defined in CfRes.cpp; C linkage so call relocs
 // carry the retail unmangled names).
-extern "C" void CfRes_delegateCleanup(void* self);
-extern "C" void CfRes_initFields4(u8* self, int a, int b, int c, int d);
-extern "C" void CfRes_setBits1_2(u8* self);
-extern "C" void CfRes_resetState2(u8* self);
+void CfRes_delegateCleanup(void* self);
+void CfRes_initFields4(u8* self, int a, int b, int c, int d);
+void CfRes_setBits1_2(u8* self);
+void CfRes_resetState2(u8* self);
 
 // Same-TU string helper (defined in CfRes.cpp; forward-declared so the later
 // CfRes_resolveSlot130 caller can reference it). C linkage so the call reloc carries
 // the retail unmangled name.
-extern "C" char* CfRes_strcatAppend(char* buffer, const char* suffix);
+char* CfRes_strcatAppend(char* buffer, const char* suffix);
 
 // Packed-token formatter (kyoshin/code_800AA008.cpp) - retail C symbol name.
 extern "C" u32 Tok_GetPrefix(const char* str);

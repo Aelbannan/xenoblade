@@ -235,13 +235,13 @@ extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquipView*);
 // define the same symbols). int returns where the retail cmpwi's the call
 // result directly (an u8 return would add a normalizing rlwinm).
 void setupPartySelect(CPartyState*);
-extern "C" void ModelDispStartFadeOut(CModelDisp*);
+void ModelDispStartFadeOut(void* self);
 
 // Per-frame party-state input handlers used by PartyStateWin_StatePartyInput's pad chain
 // (retail unmangled; CPartyState.hpp cannot be included here). int returns
 // where the retail cmpwi's the call result directly.
 void cancelPartySelect(CPartyState*);
-extern "C" void func_801FD594(CPartyState*);
+void func_801FD594(void* self);
 void stepPartySelectBack(CPartyState*);
 void stepPartySelectFwd(CPartyState*);
 void pageDownPartySelect(CPartyState*);

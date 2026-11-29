@@ -13,7 +13,7 @@
 #include <revolution/MEM.h>
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void __dt__8049A0D0(void* self, int flag);
+extern "C" void* __dt__8049A0D0(void* self, int flag);
 
 class CScnRootNw4r;  // fwd (imports below reference it)
 
@@ -103,10 +103,10 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* ctrl);
 extern "C" void scnLgtEnterMode20(CScnEnvLgtCtrlResList* ctrl);
 // (CamMan_RefreshCurrentCamera is the CScnCameraMan member refreshCurrentCamera)
 void LightManInvokeLightV3(CScnLightMan* man);
-void FogManIsFogEnabled(CScnFogMan* man);
+bool FogManIsFogEnabled(CScnFogMan* self);
 
 extern "C" void resetGXStateA__8CGXCacheFv(CGXCache* cache);
-extern "C" void updateViewRoot__9CViewRootFv();
+
 
 // Panic strings for the ScnGroup bounds check (same file/format as CScnMem).
 extern const char lbl_eu_8056E720[];
@@ -121,7 +121,7 @@ void CScnBloom_RenderHalfRes(CScnBloom* bloom);
 
 // Scene-item model pool item drawn through the kind-1 draw list.
 class CScnItemModel;
-extern "C" int simSyncBuf824Flags(CScnItemModel* item, int param);
+int simSyncBuf824Flags(CScnItemModel* self, u32 param);
 
 // Kind-1 sub-pool list returned by the scene-item-pool accessor.
 extern "C" void* CScnItemPool_lookupSubPool(void* pool, int kind);

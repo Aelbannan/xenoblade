@@ -9,6 +9,7 @@
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // name-guess: retail CollepediaCreateSingleton allocates a CMenuCollepedia and
 // stores it here; Colle_HasInstance reads it and Term clears it.
@@ -24,7 +25,7 @@ extern "C" void Colle_BeginOpen(CMenuCollepedia* self);
 // (memberized: Colle_HandleInput -> CMenuCollepedia::Colle_HandleInput; declaration moved into class CMenuCollepedia)
 extern "C" void Colle_MarkClosing(CMenuCollepedia* self);
 void clpDoFrameUpd(CCollepedia* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
+
 
 CMenuCollepedia::CMenuCollepedia(CScn* scene)
     : mScene(scene), mBgTex(0), mTitleAHelp(nullptr, 0), mState(0), mTimer(0.0f) {}

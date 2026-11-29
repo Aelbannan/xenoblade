@@ -219,7 +219,7 @@ extern const float lbl_eu_80668998;
 
 // MEM2 alloc-handle query (retail-unmangled; C linkage so the zero-arg name
 // stays bare instead of mangling to KyoshinHeap_GetField44__Fv).
-extern "C" int KyoshinHeap_GetField44();
+int KyoshinHeap_GetField44();
 
 // Scene-active query (retail-unmangled; gates cbRenderBefore draws).
 

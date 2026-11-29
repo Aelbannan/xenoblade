@@ -77,7 +77,7 @@ extern "C" {
     
     // CRT/OS
     void VIWaitForRetrace(void);
-    void __cvt_fp2unsigned(float f);
+    u32 __cvt_fp2unsigned(double);
     
     // Global state
     // name-guess: ADX output-volume lookup table used by the volume helpers
@@ -97,47 +97,47 @@ extern "C" {
 
 
     // Vtable slot targets: IWorkEvent/CWorkThread defaults
-    extern void WorkEvent1__10IWorkEventFPvPCc();
-    extern void OnFileEvent__10IWorkEventFP10CEventFile();
-    extern void WorkEvent3__10IWorkEventFPv();
-    extern void WorkEvent4__10IWorkEventFv();
-    extern void WorkEvent6__10IWorkEventFv();
-    extern void WorkEvent7__10IWorkEventFv();
-    extern void WorkEvent8__10IWorkEventFv();
-    extern void WorkEvent9__10IWorkEventFv();
-    extern void WorkEvent10__10IWorkEventFv();
-    extern void WorkEvent11__10IWorkEventFv();
-    extern void WorkEvent12__10IWorkEventFv();
-    extern void WorkEvent13__10IWorkEventFv();
-    extern void WorkEvent14__10IWorkEventFv();
-    extern void WorkEvent15__10IWorkEventFv();
-    extern void WorkEvent16__10IWorkEventFv();
-    extern void WorkEvent17__10IWorkEventFv();
-    extern void WorkEvent18__10IWorkEventFv();
-    extern void WorkEvent19__10IWorkEventFv();
-    extern void WorkEvent20__10IWorkEventFv();
-    extern void WorkEvent21__10IWorkEventFv();
-    extern void WorkEvent22__10IWorkEventFv();
-    extern void WorkEvent23__10IWorkEventFv();
-    extern void WorkEvent24__10IWorkEventFv();
-    extern void WorkEvent25__10IWorkEventFv();
-    extern void WorkEvent26__10IWorkEventFv();
-    extern void WorkEvent27__10IWorkEventFv();
-    extern void WorkEvent28__10IWorkEventFv();
-    extern void WorkEvent29__10IWorkEventFv();
-    extern void WorkEvent30__10IWorkEventFv();
-    extern void WorkEvent31__10IWorkEventFv();
-    extern void wkRender__11CWorkThreadFv();
-    extern void wkRenderAfter__11CWorkThreadFv();
-    extern void wkStandbyExceptionRetry__11CWorkThreadFUl();
+    bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent* self, UNKTYPE*, const char*);
+    bool OnFileEvent__10IWorkEventFP10CEventFile(IWorkEvent* self, CEventFile*);
+    bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
+    bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
+    bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
+    void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
+    void wkRender__11CWorkThreadFv(CWorkThread* self);
+    void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
+    bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread* self, WORK_ID wid);
     // Overridden virtuals defined in this TU (mangled spellings for the table)
-    extern void OnPauseTrigger__20CLibCriStreamingPlayFb();
-    extern void wkUpdate__20CLibCriStreamingPlayFv();
-    extern void wkStandbyLogin__20CLibCriStreamingPlayFv();
-    extern void wkStandbyLogout__20CLibCriStreamingPlayFv();
-    extern void clearAllStreams__20CLibCriStreamingPlayFv();
-    extern void onViBeginFrame__20CLibCriStreamingPlayFv();
-    extern void onViDestroy__20CLibCriStreamingPlayFv();
+    void OnPauseTrigger__20CLibCriStreamingPlayFb(CLibCriStreamingPlay* self, bool paused);
+    void wkUpdate__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
+    bool wkStandbyLogin__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
+    bool wkStandbyLogout__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
+    void clearAllStreams__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
+    void onViBeginFrame__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
+    void onViDestroy__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
 }
 
 // name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API

@@ -440,7 +440,7 @@ u32 Bdat_FindColumnAlt_B204(void* bdat, const char* col) {
     return static_cast<u8>(colHdr[1]);
 }
 
-extern "C" u32 Bdat_GetRowBase_B41C(void* p) {
+u32 Bdat_GetRowBase_B41C(void* p) {
     if (p == 0) {
         return 0;
     }
@@ -614,7 +614,7 @@ void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type){
     }
 }
 
-extern "C" int bdat(VMThread* t, void* /*unused*/, u16 unk) {
+int bdat(VMThread* t, void* /*unused*/, u16 unk) {
     VMThread* thread;
     u16 unkArg;
     const char* name;
@@ -630,7 +630,7 @@ extern "C" int bdat(VMThread* t, void* /*unused*/, u16 unk) {
     return 1;
 }
 
-extern "C" int getVal(VMThread* t, void* bdat){
+int getVal(VMThread* t, void* bdat){
     VMThread* thread;
     void* bdatTbl;
     const char* col;
@@ -652,7 +652,7 @@ extern "C" int getVal(VMThread* t, void* bdat){
     return 1;
 }
 
-extern "C" int getArrayVal(VMThread* t, void* bdat){
+int getArrayVal(VMThread* t, void* bdat){
     VMThread* thread;
     void* bdatTbl;
     s32 row;
@@ -676,7 +676,7 @@ extern "C" int getArrayVal(VMThread* t, void* bdat){
     return 1;
 }
 
-extern "C" int getArrayCount(VMThread* t, void* bdat) {
+int getArrayCount(VMThread* t, void* bdat) {
     VMThread* thread;
     void* bdatTbl;
     const char* col;
@@ -691,7 +691,7 @@ extern "C" int getArrayCount(VMThread* t, void* bdat) {
     return 1;
 }
 
-extern "C" int getVarType(VMThread* t, void* bdat) {
+int getVarType(VMThread* t, void* bdat) {
     VMThread* thread;
     void* bdatTbl;
     const char* col;
@@ -706,7 +706,7 @@ extern "C" int getVarType(VMThread* t, void* bdat) {
     return 1;
 }
 
-extern "C" int getIdCount(VMThread* t, void* bdat) {
+int getIdCount(VMThread* t, void* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
@@ -715,7 +715,7 @@ extern "C" int getIdCount(VMThread* t, void* bdat) {
     return 1;
 }
 
-extern "C" int getIdTop(VMThread* t, void* bdat) {
+int getIdTop(VMThread* t, void* bdat) {
     VMArg result;
 
     result.type = VM_TYPE_INT;
@@ -724,7 +724,7 @@ extern "C" int getIdTop(VMThread* t, void* bdat) {
     return 1;
 }
 
-extern "C" int getFlagVal(VMThread* t, void* bdat) {
+int getFlagVal(VMThread* t, void* bdat) {
     VMThread* thread;
     void* bdatTbl;
     const char* col1;

@@ -9,19 +9,19 @@ class CViewFrame {
 public:
     CViewFrame();
     void CView_UnkVirtualFunc1();
-    void drawSplitBorder();
+    void drawSplitBorder(void* draw);
     void drawFrameBorder();
-    void drawBorderEdge();
-    void updateViewFrameRect();
-    void hitTestFrame();
+    void drawBorderEdge(void* draw, void* pos);
+    int updateViewFrameRect(int threadType);
+    int hitTestFrame(CWorkThread* pThread);
     void detachRenderWork();
     void CView_UnkVirtualFunc9();
-    void CView_UnkVirtualFunc8();
-    void getFrame2ViewRect();
+    int CView_UnkVirtualFunc8();
+    void getFrame2ViewRect(ml::CRect16&, const CViewFrame*);
 
     // TODO: add fields
-    void setViewFrameMode();
-    void getFrame2ViewOffset();
+    void setViewFrameMode(u32 val);
+    void getFrame2ViewOffset(ml::CRect16&, const CViewFrame*);
     void func_8043FD10();
 };
 

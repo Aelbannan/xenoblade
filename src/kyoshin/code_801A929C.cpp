@@ -11,6 +11,8 @@
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include <math.h>
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/CTaskREvent.hpp"
 
 // Global runtime-flag word
 
@@ -193,7 +195,7 @@ union SndConv {
     f64 d;
 };
 
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 D80VolObj* Scn_QueryUnk80State();
 float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out);
@@ -629,7 +631,7 @@ extern "C" void BattleWork_FillStateWork(void* param) {
 // updates the entry sound through BattleWork_TickSndCtrl or stops it.
 // ----------------------------------------------------------------------------
 
-extern "C" u16 getReloadParam0(void); // chapter/episode clock (CAIAction.hpp canonical form)
+
 extern "C" u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 
 // One 0x38-byte ctrl-state entry (fields touched by the update driver).
@@ -926,8 +928,8 @@ extern "C" int BattleWork_TestModePhase(int self, int b, int c, int d) {
 
 // Bdat row queries; canonical extern "C" decls live in CfObjectEne.hpp /
 // CItem.hpp, whose full include closure clashes with this TU.
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);   // bdat first row
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // bdat row count
+u32 Bdat_GetRowBase_B41C(void* bdat);   // bdat first row
+
 // Sound-slot play entry (defined in CfSoundMan.cpp); C linkage so the call
 // reloc binds to the retail-unmangled name.
 

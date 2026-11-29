@@ -83,8 +83,8 @@ u32 Bdat_QueryCell_AD98(void* bdat, const char* col, s32 row, s32 index);
 u32 Bdat_GetFlagValue(void* bdat, const char* col1, s32 row, const char* col2);
 u32 func_8003B748(void* table, void* col, s32 row, s32 index);
 void Bdat_WriteVmArg_B800(VMArg* out, void* data, u32 type);
-extern "C" int getVal(VMThread* t, void* bdat);
-extern "C" int getArrayVal(VMThread* t, void* bdat);
+int getVal(VMThread* t, void* bdat);
+int getArrayVal(VMThread* t, void* bdat);
 extern "C" {
 BOOL vmOCRegist(OCData* pOC);
 

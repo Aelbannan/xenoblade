@@ -15,15 +15,16 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // Data imports (MWCC does not mangle global-scope data names).
 extern u32 gmPauseFlags; // render-gate mode bitfield (.sbss; bit 21 = busy)
 
 // C-linkage callees (retail unmangled names for the func_ helpers).
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+
+
+
+
 
 
 // DrawInfo helper - retail emits the mangled nw4r form

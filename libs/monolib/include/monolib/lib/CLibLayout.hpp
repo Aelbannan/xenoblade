@@ -4,6 +4,9 @@
 #include "monolib/work/CWorkThread.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
+#include <nw4r/lyt/lyt_layout.h>
+#include <nw4r/lyt/lyt_picture.h>
+#include <nw4r/lyt/lyt_textBox.h>
 
 class UnkClass_8045F564;
 
@@ -19,9 +22,9 @@ public:
     static CLibLayout* spInstance; // retail .sbss symbol spInstance__10CLibLayout
     static nw4r::lyt::ArcResourceAccessor* createArcResourceAccessor();
     static mtl::ALLOC_HANDLE getAllocHandle();
-    void createLayout();
-    void createPicture();
-    void createTextbox();
+    nw4r::lyt::Layout* createLayout();
+    nw4r::lyt::Picture* createPicture();
+    nw4r::lyt::TextBox* createTextbox();
     void deleteTextboxOrPicture();
     void layoutAllocCallback();
     void layoutFreeCallback();

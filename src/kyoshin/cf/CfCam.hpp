@@ -47,10 +47,10 @@ extern "C" float cfCamProbeWeights[6];  // .bss 6 floats (retail 0x80570A5C, siz
 extern "C" void ScnRes_CopyEntryHead(void*, int);
 extern "C" void* ScnRes_CopyEntryMid(void*, int);
 float scaleByGlobal(float val);
-extern "C" u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
+u32 CfRes_getHeapHandle();                          // mtl heap handle for cf allocations
 // cfCam_selectCamTarget callees (flat retail names, same naming class)
 extern "C" int cfCam_testPad100(void* self);
-extern "C" int CfRes_getE24Bit22();
+int CfRes_getE24Bit22();
 extern "C" int cfCam_getE28Bit24();
 
 extern "C" int cfCam_maskUnk1D4(int self, int mask);        // CfCam sibling flag probe (0x1D4 word)
@@ -316,7 +316,7 @@ void cfCam_selectDistance(cf::CfCamFollow* self, float* outA, float* outB); // i
 void cfCam_copyBlock16(void* dst, void* src);            // retail 0x8007215C (16-byte copy)
 void cfCam_applyRelPos(cf::CfCamFollow* self, void* a, void* b, int c, float f1, float f2); // in-TU stub (defined below its first use)
 void cfCam_nop07C0(void* self, void* a, void* b); // in-TU stub, same signature (mixed linkage keeps the unmangled bl)
-extern "C" int CfRes_getD80Flag();                     // scene flag gate (CUIErrMesWin.hpp)
+
 // Scn_QueryUnk80State: declared once in libs/monolib/src/scn/CScn_8049603C.hpp
 // (ellipsis form - this TU calls it with no args).
 
@@ -393,6 +393,7 @@ extern "C" void cfCam_updateHead(void* self, const void* arg2, float* out1,
 extern "C" void cfCam_updateYaw(void* self, const void* arg2, float* out1,
                    float* out2, int flag);
 }
+int CfRes_getD80Flag();                     // scene flag gate (CUIErrMesWin.hpp)
 void CmText_VariadicNoop(...);                             // retail 0x800C2838 (variadic callback prologue)
 int ScnRes_GetEntryCount_E4AC();
 

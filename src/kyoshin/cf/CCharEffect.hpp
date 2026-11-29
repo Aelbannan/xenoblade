@@ -12,7 +12,7 @@ int CharEffAlwaysFalse();
 // Retail C-ABI imports used by CharEffApplyToTarget (no shared kyoshin header owns
 // them yet; same pattern as include/kyoshin/cf/CCharEffectEne.hpp).
 extern "C" u32 hasParamByteVal(u8* p, u32 v);
-extern "C" void simGetLeafDist7B0(u8* ptr);
+extern "C" float simGetLeafDist7B0(void* self);
 extern "C" void setChildF50G_(u8* self);
 
 // Retail C-ABI imports used by CharEffInit / CharEffUpdateSlot (retail symbols

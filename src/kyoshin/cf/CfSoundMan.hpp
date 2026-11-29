@@ -29,7 +29,7 @@ extern "C" void* __dt__801C3340(FxSoundSlot* self, int flag);
 // FX work-buffer size query (defined in code_800A75FC.cpp): returns the
 // per-slot allocation for FX slot index 0 or 1 (or 0). extern "C" keeps the
 // call reloc bound to the retail-unmangled name.
-extern "C" int KyoshinHeap_GetField4C(int index);
+int KyoshinHeap_GetField4C(int index);
 
 // Retail nw4r::snd::SoundArchive::GetSoundCount() - the fork's
 // snd_SoundArchive.h does not declare it (only the detail file-reader
@@ -338,7 +338,7 @@ struct UnkClass_800821F8Snd {
 // Sound-start gate helpers used by cf::CfSoundMan::playActorSound (defined in
 // other TUs).
 u32 Pause_IsActive();
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 
 // Computes a distance-based pan/volume pair from the actor position against
 // the pose block; the two trailing floats are the near/far distance pair

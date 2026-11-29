@@ -250,7 +250,7 @@ extern "C" u32 checkBitFlag(CScnVirtualLightSub* self);
 // imports). scnLgtDispatchEnv's definition is a no-arg catalog stub; the retail
 // call site passes (sub, env), so the full ABI pair is declared here.
 void selectLightSlot(CLightEnv* self, u32 idx);
-extern "C" void resetLightSlotIndex(void* self);
+void resetLightSlotIndex(CLightEnv* self);
 extern "C" void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env);
 
 // Runtime array constructor (retail __construct_new_array; block layout
@@ -287,7 +287,7 @@ extern "C" void scnVlUpdateColor(CScnEnvLgtData* self);
 // Vector builders (retail 3-float setter / vec3 copy / vec helpers).
 extern "C" ml::CVec3* writeVec3f(ml::CVec3* out, f32 x, f32 y, f32 z);
 extern "C" ml::CVec3* scaleVec3f(ml::CVec3* out, const ml::CVec3* in, f32 f);
-extern "C" void noopAnimVec3(ml::CVec3* p);
+extern "C" void noopAnimVec3(void*);
 extern "C" f32 cfCam_vecLenSq(const ml::CVec3* v);
 
 class CVirtualLightObj;  // full definition below
@@ -422,7 +422,7 @@ public:
 // reslist<CVirtualLightObj> teardown (nw4r library, flat-name symbol): called
 // explicitly with flag -1 for each reslist member at the end of the
 // CScnVirtualLight dtor.
-extern "C" void __dt__reslist_CVirtualLightObj(CScnVirtualLightReslist* self, int flag);
+extern "C" void* __dt__reslist_CVirtualLightObj(void* self, int mode);
 
 // Scene-light reset helper (defined later in CScnVirtualLight.cpp; retail
 // scnVlResetMgr, a large init walk). Called by the dtor with a 0 flag.

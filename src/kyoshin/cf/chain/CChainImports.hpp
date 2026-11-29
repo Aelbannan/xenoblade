@@ -90,9 +90,9 @@ extern "C" {
 
 
     int CCharVoiceMan_ForwardNodeCall(int a, CChainBattleObjTail* b, int c);
-    extern "C" void Chain_ClearAll(cf::CChainActorList* self);
-    extern "C" cf::CChainActor* ChainList_FindKey(cf::CChainList* self, u32 key);
-    void ChainList_Clear(cf::CChainList* self);
+
+
+
 
     int CChain_PickVoiceId(int mode, cf::CChainBattleObj* p1, cf::CChainBattleObj* p2);
     extern "C++" void func_802B48A0(CErrMesEntry* self);
@@ -101,21 +101,21 @@ extern "C" {
     void CChain_RetireVoiceId();
     // Chain-actor-list helpers (CChainActorList.cpp). C linkage keeps the
     // call reloc names verbatim (MWCC otherwise mangles global functions).
-    extern "C" void Chain_SweepDeadActors(cf::CChainActorList* self);
-    extern "C" void Chain_RebuildLinks(cf::CChainActorList* self);
-    extern "C" void ChainList_SweepDead(cf::CChainList* self);
-    extern "C" void ChainList_UpdateAll(cf::CChainList* self);
-    extern "C" void Chain_TickChanceCount(cf::CChainChanceS* self);
-    extern "C" int  Chain_RemoveActor(cf::CChainActorList* self, u32 key);
-    extern "C" int  Chain_CheckActivatable(cf::CChainActorList* self, u32 key);
-    extern "C" int  ChainList_RemoveKey(cf::CChainList* self, u32 key);
+
+
+
+
+
+
+
+
     // Chain-start helpers used by CChain_TryActivateChain / CChain_AdvanceChainLink
     // (CChainActorList.cpp / CMenuBattleChain.cpp).
-    extern "C" void Chain_CollectChainable(cf::CChainActorList* self, cf::CChainList* other, cf::CfObjectActor* target);
-    extern "C" void ChainList_StepTargets(cf::CChainList* self, int target);
-    void Chain_LinkList(cf::CChainList* self, int target, int index);
-    extern "C" void Chain_EmitThresholdEvents(cf::CChainFlag* self);
-    extern "C" void Chain_EmitCountEvents(cf::CChainFlag* self);
+
+
+
+
+
 
     // Presentation/event flag-bit probe (code_800F42AC.cpp; retail symbol
     // carries the Fi suffix) and battle-manager sub-check (CBattleManager).
@@ -156,14 +156,14 @@ extern "C" {
     void CChain_TryExtend(cf::CChain* self);
     void CChain_DriveChainExtend(cf::CChain* self);
     extern "C" void Chain_FindOrCreateActor(cf::CChainActorList* self, u32 key);
-    extern "C" void Chain_MergeList(cf::CChainActorList* self, cf::CChainList* list);
-    extern "C" int  Chain_HasValidTarget(cf::CChainActorList* self);
-    extern "C" int  ChainList_CheckCondition(cf::CChainList* self, int target, int check);
-    extern "C" int  ChainList_HasCount(cf::CChainList* self, int key);
+
+
+
+
 
     extern "C" int  Chain_RollActivation(cf::CChainChance* self, cf::CChainBattleObj* target, cf::CChainBattleObj* source);
-    extern "C" int  Chain_ReadPadAction(cf::CChainAction* self, u8* out);
-    extern "C" void ChainCounter_Drain(cf::CChainCounter* self);
+
+
     extern "C" void ChainChance_Reset(cf::CChainChance* self);
 
 
@@ -172,6 +172,28 @@ extern "C" {
     void aiAppendToRing(u8* self, cf::CChainScratch20* scratch);
 
 }
+void Chain_ClearAll(cf::CChainActorList* self);
+cf::CChainActor* ChainList_FindKey(cf::CChainList* self, u32 key);
+void ChainList_Clear(cf::CChainList* self);
+void Chain_SweepDeadActors(cf::CChainActorList* self);
+void Chain_RebuildLinks(cf::CChainActorList* self);
+void ChainList_SweepDead(cf::CChainList* self);
+void ChainList_UpdateAll(cf::CChainList* self);
+void Chain_TickChanceCount(cf::CChainChanceS* self);
+int  Chain_RemoveActor(cf::CChainActorList* self, u32 key);
+int  Chain_CheckActivatable(cf::CChainActorList* self, u32 key);
+int  ChainList_RemoveKey(cf::CChainList* self, u32 key);
+void Chain_CollectChainable(cf::CChainActorList* self, cf::CChainList* other, cf::CfObjectActor* target);
+void ChainList_StepTargets(cf::CChainList* self, int target);
+void Chain_LinkList(cf::CChainList* self, int target, int index);
+void Chain_EmitThresholdEvents(cf::CChainFlag* self);
+void Chain_EmitCountEvents(cf::CChainFlag* self);
+void Chain_MergeList(cf::CChainActorList* self, cf::CChainList* list);
+int  Chain_HasValidTarget(cf::CChainActorList* self);
+int  ChainList_CheckCondition(cf::CChainList* self, int target, int check);
+int  ChainList_HasCount(cf::CChainList* self, int key);
+int  Chain_ReadPadAction(cf::CChainAction* self, u8* out);
+void ChainCounter_Drain(cf::CChainCounter* self);
 void trackChainPlayer(CBattleChainMenuState* self);
 void reinitChainPlayer(CBattleChainMenuState* self);
 void consumeChainToggles(CBattleChainMenuState* self);

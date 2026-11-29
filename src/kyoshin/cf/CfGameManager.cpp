@@ -1291,7 +1291,7 @@ void* cf::CfGameManager::getResetDataPtr() { return lbl_eu_8065FC18; }
 // presentation globals and the E24/E28 flag masks.
 void gmCallInit1954();
 extern "C" void CfRes_updateEntry(u32 a, u32 b, u32 c, u32 d);
-extern "C" void CfRes_getInstPtr170();
+void CfRes_getInstPtr170();
 extern "C" void EffSys_Init4F9C(void* object);
 extern "C" float lbl_eu_80667700;
 void cf::CfGameManager::func_8007D84C() {

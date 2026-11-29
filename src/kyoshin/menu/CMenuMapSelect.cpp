@@ -15,6 +15,7 @@
 #include <revolution/GX.h>
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 extern u32 gmPauseFlags; // .sbss global busy-flag word (bit 21)
 extern void CFade_StartLoad(CFade* fade);
@@ -160,17 +161,17 @@ extern "C" {
 extern char lbl_eu_8050B498[];
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 
-void Scn_SetPauseFlag(CScn* scn, int flag);
-void BgTex_Release_3D9C(CBgTex* self);
+void Scn_SetPauseFlag(void* p, unsigned char v);
+
 void UIWin_ControlWindowLists(u32, u32);
 
 
-int BgTex_IsLoaded_3E34(CBgTex* self);
-void BgTex_Tick_3D54(CBgTex* self);
 
 
 
-void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+
+
+
 
 }
 int CMainMenu_IsOpen();

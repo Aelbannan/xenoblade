@@ -249,7 +249,7 @@ struct CColiOutEntry {
 
 // Shared mover-state reset helper (defined in the sibling coli unit; C
 // linkage so the bl reloc carries the retail name).
-extern "C" void ColiQuery_Reset(CColiMoverState* self);
+void ColiQuery_Reset(void* self);
 // (memberized: initColiMover -> CColiMoverState::initColiMover; declaration moved into class CColiMoverState)
 extern "C" void* __register_global_object(void* object, void* destructor, void* registration);
 

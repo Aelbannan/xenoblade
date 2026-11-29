@@ -3,6 +3,7 @@
 #include <types.h>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "monolib/math/CVec3.hpp"
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 struct CfGimmickElvData;
@@ -20,7 +21,7 @@ void CfGimmick_BuildColliderMtx(void* dst, void* src1, void* src2);
 // CfGimmick_PlaySoundAtPos plays a sound id at a position (first arg comes from a u16 field)
 void CfGimmick_PlaySoundAtPos(int id, void* pos);
 // bdat-driven SFX lookup: (id, position)
-int CfGimmick_PlaySoundAtPosScaled(u16 id, void* pos);
+void CfGimmick_PlaySoundAtPosScaled(u32 id, const ml::CVec3* pos, float second);
 void CfGimmick_ClearManagerBinding(void* self);
 int CfGimmick_CheckStateFlag2CC8(u16 id);
 extern "C" int CfGimmick_CheckTriggerGated(u8 flag, void* a, void* b, void* c, u32 d);
@@ -35,13 +36,14 @@ extern "C" void CfGimmick_UpdateProximity(void* a, void* b, u16 c, f32 d, int e,
 int CfGimmick_CheckPartyIdLoaded(void* self, u32 ptr);
 void ScnData_FwdB7D9C(void* ptr, u8 id);
 void ScnData_FwdB7DD4(void* ptr, u8 id);
-void* ScnData_FwdB80A4(void* ptr, u16 id);
-u16 ScnData_FwdB80CC(void* ptr, u8 id);
+
+void ScnData_FwdB80CC();
 UnkClass_800817BC* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
-void CfSoundMan_WriteSlotParam(u16 id, void* pos);
+void CfSoundMan_WriteSlotParam(u32 id, const cf::CfSoundSlotParam* param);
 void __ptmf_scall(void* obj, void* ptmf);
 
 }
+void ScnData_FwdB80A4(void* unused, int a);
 void GimmickElv_InitSubObjects(CfGimmickElvData* self);
 void CfGimmick_SetGlobalFlagC0002(void);
 

@@ -21,7 +21,7 @@ public:
     void setTevColorTx(const ml::CCol4& color, int flag);
     void setDirectColA(int param);
     void setDirectColB(int param);
-    void cacheScissor();
+    void cacheScissor(void* rectA, void* insetPair, void* rectC);
     bool bindTextureGX(GXTexObj* texObj, u16 w, u16 h);
     void getClearColor();
     void updateOrthoGX();
@@ -30,7 +30,7 @@ public:
     void makePerspProj();
     s32 scaleRingWidth(s32 param);
     void getViewRectGX();
-    void getWhiteColor();
+    void* getWhiteColor();
     void disableTexGen();
     void resetMtxState();
     void resetTevState();
@@ -41,8 +41,8 @@ public:
 
     // TODO: add fields
     void clearStubFunc();
-    void getSubRectPtr();
-    void getAdjustFlag();
+    void* getSubRectPtr();
+    u8 getAdjustFlag();
     void resetGXStateA();
 };
 

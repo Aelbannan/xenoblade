@@ -985,7 +985,7 @@ extern "C" u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void); // canonic
 void MoveImplInitFields(u8* self);
 void CharEffInit(u8* a, u8* b, u8* c);
 extern "C" void attachOwner(u8* self, u8* owner);
-u32 CfRes_getHeapHandle();
+
 void* MapFx_ResolveOwner(void* src); // canonical void* form (CAIAction/CtrlPc owners)
 // Enum-list helper family: single canonical extern "C" void* forms
 // (CVision.hpp owner) so TUs including several of these headers see one
@@ -1028,6 +1028,7 @@ void calcBattleDamage(int a, void* obj, int c);
 void* findBattleStatusEntry(void* obj, int id);
 void* CtrlObjectParam_GetCharEntry(u32 index); // canonical owner-form (void*, u32): CtrlObjectParam.cpp / CfObjectPc.hpp; matches CVS_THREAD.hpp (MWCC 10197)
 }
+u32 CfRes_getHeapHandle();
 void CCharVoiceMan_EnqueuePcStateVoice(void* obj);
 void CCharVoiceMan_EnqueuePcActionVoice(void* obj);
 void CCharVoiceMan_EnqueueGaugeResultVoice(void* a, void* b);

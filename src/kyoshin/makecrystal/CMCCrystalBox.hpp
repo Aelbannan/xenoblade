@@ -394,7 +394,7 @@ extern "C" int isCrystalKindGem(void*);
 extern "C" void copyVEC3(void*, const void*);
 
 extern "C" void MCCrystal_ShowItem(void*, unsigned short, void*);
-extern "C" void MCCrystal_ClearSlots(void*);   // crystal-info grid refresh (CMCCrystalInfo.cpp)
+void MCCrystal_ClearSlots(CMCCrystalInfo* self);   // crystal-info grid refresh (CMCCrystalInfo.cpp)
 extern "C" void MCCrystal_FillSlot(void*, unsigned char, unsigned short, unsigned short, unsigned char); // set crystal slot
 int IsSkillItem(void*);
 
@@ -426,5 +426,5 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 // No casts are needed at the use sites.
 
 // initCrystalBoxResources (ctor-style copy-init) imports.
-extern "C" u32 KyoshinHeap_GetField44();
+u32 KyoshinHeap_GetField44();
 extern "C" void CItemBlock_setFlag120EC(u8, u32);

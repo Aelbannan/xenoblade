@@ -301,17 +301,20 @@ int checkArtsFull(void* param, void* actor, int flags);
 void resetBattleGauge__Q22cf13CfGameManagerFv();
 extern "C" void syncBattleState__Q22cf13CfGameManagerFv(void* object);
 void processFieldEffects__Q22cf13CfGameManagerFv();
-void CMenuArtsSelect_ResetSlotAnims();
+
 // Canonical (definition-matched) declaration from CChainActorList.cpp. The slot
 // table is the leading 0x61 bytes of cf::CChainTemp, so the CChainTimer/CChain
 // call sites cast their CChainTemp* to cf::CChainMusic*.
 namespace cf { class CChainMusic; }
-extern "C" void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);
-extern "C" void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);
+
+
 int isArtsUsable(int val, int flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 int* CtrlObjectParam_GetSlotTableBase();
 }
+void CMenuArtsSelect_ResetSlotAnims();
+void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);
+void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);
 int lookupWorkAtAddr(void* addr);
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 extern void* findObjectById(int id);

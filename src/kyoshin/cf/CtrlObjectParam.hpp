@@ -60,7 +60,7 @@ extern const void* lbl_eu_805280D8[4];  // arts stat column-name pointer table (
 // CfResPcImpl.hpp / CAIAction.hpp import blocks).
 u32 bdatResolveItem(u32 arg1, u32 arg2, u32 arg3);                     // CfBdat.cpp
 
-extern "C" u32 bdatPcPartsRes(u32 param1, int param2, u32 param3, u32 param4);   // CfBdat.cpp
+extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);   // CfBdat.cpp
 
 void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src);                              // CActorParam.cpp
 

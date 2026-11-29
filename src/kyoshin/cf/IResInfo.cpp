@@ -40,17 +40,17 @@ extern "C" {
     int KyoshinHeap_GetPtrTblB(int, int);
     int KyoshinHeap_GetBaseTblRaw(u8);
     int KyoshinHeap_GetBaseTblPlus96k(u8);
-    int KyoshinHeap_GetBlk90Plus32k(int);
-    int KyoshinHeap_GetBlk90Raw(int);
-    int KyoshinHeap_GetBlk90PlusFA(int);
-    int KyoshinHeap_GetBlk94(int);
-    int KyoshinHeap_GetBlk98(int);
+
+
+
+
+
     int KyoshinHeap_GetPtrTblA(int, int, int);
 extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     int Tok_GetPrefix(void*);
     bool KyoshinHeap_HasActive54(void*);
     bool KyoshinHeap_Contains38(void*);
-    void KyoshinHeap_Free38(void*);
+
     bool KyoshinHeap_Contains78(void*);
     void KyoshinHeap_Free78(void*, int);
     void walkReslistBE8vt(void*);
@@ -58,19 +58,28 @@ extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     void EffSched_LookupA(void*, void*);
     void EffSched_LookupB(void*, void*);
 
-    u32 CfRes_getAllocHandle(void);
 
-    void cancel__11CDeviceFileFP11CFileHandle(void*);
-    void waitForDrawDone__9CDeviceVIFv(void);
 
-    void deallocate__Q23mtl10MemManagerFPv(void*);
+    void cancel__11CDeviceFileFP11CFileHandle(CFileHandle* pFileHandle);
+
+
+
     void CfRes_orBits_649B4(void*, int);
-    void KyoshinHeap_GetField40(void);
+
     void* CfRes_findEntryById(ResInfoEntry*, u32);
     void* CfRes_findKypEntryA(ResInfoEntry*);
 
-    int KyoshinHeap_GetCount38(void);
+
 }
+int KyoshinHeap_GetBlk90Plus32k(int);
+int KyoshinHeap_GetBlk90Raw(int);
+int KyoshinHeap_GetBlk90PlusFA(int);
+int KyoshinHeap_GetBlk94(int);
+int KyoshinHeap_GetBlk98(int);
+void KyoshinHeap_Free38(void*);
+int KyoshinHeap_GetField40();
+int KyoshinHeap_GetCount38(void);
+u32 CfRes_getAllocHandle(void);
 s32 gflagGateMask8();
 void* CfRes_findKypEntryB(ResInfoEntry*, u32*);
 
@@ -556,7 +565,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                     if (KyoshinHeap_Contains78(self->data)) {
                         KyoshinHeap_Free78(self->data, 1);
                     } else if (self->data != 0) {
-                        deallocate__Q23mtl10MemManagerFPv(self->data);
+                        mtl::MemManager::deallocate(self->data);
                         self->data = 0;
                     }
                 }
@@ -571,7 +580,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                         if (KyoshinHeap_Contains78(self->data)) {
                             KyoshinHeap_Free78(self->data, 1);
                         } else if (self->data != 0) {
-                            deallocate__Q23mtl10MemManagerFPv(self->data);
+                            mtl::MemManager::deallocate(self->data);
                             self->data = 0;
                         }
                     }

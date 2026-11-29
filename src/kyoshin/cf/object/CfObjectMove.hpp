@@ -103,7 +103,7 @@ extern u32 lbl_eu_80664184;     // cached fld-map row index
 // Second heap handle query (retail unmangled name, same family as
 // CfRes_getHeapHandle): used by CfObject_createMoveTarget's CtrlEnemy/CtrlNpc
 // allocations.
-extern "C" u32 CfRes_getAllocHandle();
+u32 CfRes_getAllocHandle();
 // CActParamAnim translation helper (defined in kyoshin/action/CActParamAnim.cpp
 // as extern "C"). Retail CfObject_UnkVirtualFunc27 / UnkVirtualFunc29 call it
 // with the +0xC4 target; C linkage keeps the retail unmangled name.
@@ -137,7 +137,7 @@ void CfObjectMove_refreshPosition(cf::CfObjectMove* self);
 void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self);
 void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
 // Scene/manager queries used by CfObjectMove_testMoveProximity / CfObjectMove_resetMoveTarget / CfObjectMove_initAnimTarget.
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 extern "C" void* Scn_FindCamItem(void* obj, int index);
 extern "C" bool func_800829B8__Q22cf13CfGameManagerFv();
 extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
@@ -267,7 +267,7 @@ extern "C" u32 getAnimModelId(void* self);
 // Heap query + MemManager allocate used by CfObjectMove_ensureAnimTargets's +0xC8 target
 // construction (defined in CfRes.cpp / monolib; same declarations as
 // CfCamEvent.hpp, which is not included here).
-extern "C" u32 CfRes_getHeapHandle();
+u32 CfRes_getHeapHandle();
 // +0xC8 target ctor (retail 0x8005A3FC, defined in
 // kyoshin/cf/CActParamAnimGame.cpp): CfObjectMove_ensureAnimTargets constructs the target
 // with the owning CfObjectMove as the parent.

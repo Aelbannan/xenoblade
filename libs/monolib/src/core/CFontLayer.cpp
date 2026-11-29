@@ -16,7 +16,7 @@
 #include "monolib/device/CDeviceFont.hpp"
 
 extern "C" {
-void func_804525F0__11CDeviceFontFv(CDeviceFont* self);
+
 void notifyLayerDestroy__11CDeviceFontFv(CDeviceFont* self);
 void dispatchLayerBB4__11CDeviceFontFv(
     CDeviceFont* self, const char* a, const char* b, const char* str);
@@ -41,7 +41,7 @@ extern "C" u32 lbl_eu_8056BF80[];
 // CView.o UNIT_RULES entry retargets that reference onto this retail name.
 extern "C" void* __ct__CFontLayer(CFontLayer* self) {
     *(void**)self = (void*)lbl_eu_8056BF80;
-    func_804525F0__11CDeviceFontFv((CDeviceFont*)self);
+    ((CDeviceFont*)self)->func_804525F0();
     return self;
 }
 

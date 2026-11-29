@@ -19,8 +19,8 @@ extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 mode, const float* col
 extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 extern "C" void awardQuestFlags();
 
-extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
-                                const void* dst_type, void* src2dst);
+
+
 extern u32 __RTTI__Q22cf12CfObjectMove; // RTTI typeinfo (src type) for actor dynamic_cast
 
 extern "C" int getFlag(VMThread* pThread) {

@@ -19,5 +19,5 @@ public:
     u32 field_18;              //0x18
     void* mRsrc;               //0x1C handle->getRsrc()
 
-    void* getFileDataPtr();
+    u8* getFileDataPtr();
 };

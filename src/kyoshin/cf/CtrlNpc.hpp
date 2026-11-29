@@ -152,7 +152,7 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* out, s3
 extern "C" void ColiSetAxisBlockInverse(void* region, const float* vec);
 // Battle-status position getter (retail CfObjectMove_getSubObj54): returns a Vec*
 // (the character object's +0x54 sub-object) fed straight into PSVECMag.
-extern "C" void* CfObjectMove_getSubObj54(void* self);
+extern "C" void* CfObjectMove_getSubObj54(cf::CfObjectMove* self);
 
 // Unsigned-int -> double conversion scratch (MWCC 0x4330 idiom): build the
 // 0x43300000-prefixed double on the stack, then subtract the magic constant

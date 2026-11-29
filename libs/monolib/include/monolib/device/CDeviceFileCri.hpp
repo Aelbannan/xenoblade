@@ -87,12 +87,12 @@ void DevFile_SubstLangPath(char* pPath);
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
 s32 findPackFileId(const char* pName, const char* pPath);
 
-extern "C" {
-    void AddToGlobalArray__10CExceptionFP10IException(CException* self, IException* pException);
 
-    CException* createException__10CExceptionFP11CWorkThreadPCwUl(CWorkThread* thread, const wchar_t* msg, u32 val);
-    void removeFileJob__11CDeviceFileFP14CDeviceFileJob(CDeviceFileJob* job);
-}
+
+
+
+
+
 
 extern "C" {
     void ADXF_Stop(void* adxf);
@@ -108,12 +108,12 @@ extern "C" {
     void ADXF_Seek(void* adxf, u32 sectors, const void* buffer);
 }
 
-extern "C" bool isOff__11CWorkSystemFv();
-extern "C" void* getInstance__11CWorkSystemFv();
-extern "C" void* getInstance__4CLibFv();
-extern "C" void advanceReadProgress__11CFileHandleFi(CFileHandle* handle, int val);
+
+
+
+extern "C" int advanceReadProgress__11CFileHandleFi(CFileHandle* handle, int param);
 extern "C" void destroy__11CFileHandleFv(CFileHandle* handle, u32 size, u32 allocParam, u32 blockSize);
-extern "C" void call__11CFileHandleF3CBM(CFileHandle* handle, int cbm);
-extern "C" void callCBM3__21CDeviceFileJobReadDvdFv(CDeviceFileJobReadDvd* job);
-extern "C" u32 getTargetFramerate__9CDeviceVIFv();
-extern "C" void checkDriveStatus__14CDeviceFileCriFv(CDeviceFileCri* self);
+
+
+
+

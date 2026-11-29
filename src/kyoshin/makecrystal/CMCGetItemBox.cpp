@@ -52,7 +52,7 @@ void* sCrystalItemTable = 0;
 void* sCrystalMesTable = 0;
 void* sItemMesTable = 0;
 
-extern "C" int  KyoshinHeap_GetField44();   // retail reloc is unmangled
+int  KyoshinHeap_GetField44();   // retail reloc is unmangled
 // retail reloc is unmangled
 // (the CSysWin slot-0x88 virtual goes through CSysWin::loadSystemArc --
 // see kyoshin/CSysWin.hpp.)

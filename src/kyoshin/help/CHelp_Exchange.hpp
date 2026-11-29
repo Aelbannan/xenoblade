@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-void ItemEx_HasInstance();
+bool ItemEx_HasInstance();
 
 namespace cf {
 class __declspec(novtable) CHelp_Exchange : public CHelp {

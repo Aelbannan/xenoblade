@@ -59,4 +59,4 @@ class CCol6Invite;
 extern "C" void* __dt__11CCol6InviteFv(CCol6Invite*, int flags);
 
 // Standalone string formatting helper (unmangled retail symbol, C linkage).
-extern "C" void Col6FormatBufferString(char* buffer, const char* format, ...);
+void Col6FormatBufferString(char* buffer, const char* format, ...);

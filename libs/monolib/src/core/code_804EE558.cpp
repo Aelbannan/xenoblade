@@ -49,7 +49,7 @@ extern void attachAnim(void* player, void* anim);
 extern void getAnimRotMtx(void* player, void* mtx);
 extern void getAnimPos(void* player, void* vec);
 extern Mtx* getTexMtx(u32 a, u32 b);
-extern void pushProjMtx(u32 a, float w, float h);
+void pushProjMtx(s32 update, f32 bottom, f32 top);
 
 // Static per-vertex color table, initialized by sinit_804F01C8.
 extern float sMarkerFanVertexColors[30];

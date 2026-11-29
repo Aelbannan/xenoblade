@@ -10,7 +10,7 @@
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
 typedef void (*CfObjectPcSetupFrameFn)(cf::CfObjectPc* obj, u32 flag);  // DEBT(callcast): retail passes live r4 to 1-arg CfObjectPc_setupFrame (mangled arity 1; LOSTFIX proof)
-extern "C" void CfObjectMap_refreshRegion(void* self);
+void CfObjectMap_refreshRegion(void* self);
 extern "C" int isBattleStatusActive(void* obj, int id);
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
@@ -1203,7 +1203,7 @@ extern "C" void CfObjectMove_setSubB0FieldC(void* obj, u16 id);
 extern "C" void CfObjectMove_setSubB0FieldA(void* obj, s32 a);
 extern "C" void CfObjectMove_setSubB0FieldE(void* obj, s32 a);
 extern "C" s32 func_80063560(s32 kind, s32 a, s32 b);
-extern "C" s32 cfResNopValueSink(s32 a);
+void cfResNopValueSink(u32 value);
 extern "C" u32 func_80063310(u32 a);
 extern "C" s32 func_80063394(u32 a);
 extern "C" s32 func_8006846C(void* res, s32 id);
@@ -1433,7 +1433,7 @@ extern "C" void func_8004B0B0(void* dst);
 extern "C" void func_8004B3F0(void* dst, const B47Vec3* src);
 extern "C" int testResInfoFlag(unsigned long mask);
 void* scaleAboveZero();
-extern "C" int CfRes_getE24Bit22();
+int CfRes_getE24Bit22();
 extern float sTboxBaseReslistSize;
 extern float sFactoryEventReslistSize;
 extern float sFactoryEventBaseReslistSize;
@@ -1605,18 +1605,18 @@ extern "C" void* findObjectById__Fi(int arg);
 extern "C" void* func_800F6E98(void* list, int index);
 int getObjField620(void* list);
 extern "C" void* CPartsChange_FindActorByObj(void* a, void* b);
-extern "C" unsigned long CfRes_getAllocHandle();
+unsigned long CfRes_getAllocHandle();
 void* copyIterFrom(void* a, void* b);
 void unlinkListNode(void* a, void* b, void* c);
 extern "C" void __dt__8047BDA8(void*);
 void allocNodePool(UnkClass_805764CC* self, unsigned long handle, s32 count);
-extern "C" void walkReslistByMask(void* object, u32 arg);
+void walkReslistByMask(void* object, u32 arg);
 void walkReslistByType(void* object, u32 arg);
 void allocEventPool(void* self, unsigned long handle, unsigned long count);
 extern "C" void* spawnMaskedObject(UnkClass_805764CC* self, u32 arg1,
                                 const B20B4Payload* arg2, u32 arg3);
 // CfRes.cpp import (retail exports the unmangled name).
-extern "C" u32 CfRes_extractBits27_5(void* self);
+u32 CfRes_extractBits27_5(void* self);
 extern "C" void allocFactoryPool(UnkClass_805764CC* self, unsigned long count);
 extern "C" void func_801742D4(void* obj);
 extern "C" void func_80173C6C(void* obj, void* arg);
@@ -1658,7 +1658,7 @@ extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
 extern "C" void* func_8009EC9C(u32 index);
 // func_80174C98 is owned by kyoshin/cf/CfMapItemManager.hpp.
 extern "C" int func_80148778(void* obj, int arg);
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 // Scn_GetFrameDelta is owned by monolib/src/scn/CScn (decl: monolib/scn/CScnTimeApi.hpp).
 f32 Scn_GetFrameDelta(void* view);
 extern "C" void CActorParam_updateTick(void* obj, int arg);
@@ -1864,23 +1864,23 @@ int testObj6Cmask(void* obj, u32 flag);
 extern "C" int isObjectFlagMaskSet__Q22cf13CfGameManagerFv(void* obj);
 extern "C" u32 CfObjectMove_relaySubB0Slot68(void* obj);
 extern "C" u32 func_800A8C84();
-extern "C" void CfRes_callFunc_68110(u32 value);
-extern "C" void CfRes_callFunc_68078();
+void CfRes_callFunc_68110(u32 value);
+void CfRes_callFunc_68078();
 
 // Extra list heads / misc imports for probeReadyLists / func_800B1120.
 void* getReslistBE8();
-extern "C" void CfRes_initResEntries(s32 arg);
-extern "C" void CfRes_initTblEntries(s32 arg);
-extern "C" void CfRes_decResRefByHandle(int handle);
-extern "C" void CfRes_decTblRefByIdx(int idx);
-extern "C" int CfRes_hasTblHandle(int handle);
-extern "C" int CfRes_registerTblHandle(int handle);
-extern "C" void* CfRes_getArrayElem12Idx(int arg);
-extern "C" void* CfRes_getArrayElem19Idx(int arg);
-extern "C" void* CfRes_getArrayElem20Idx(int arg);
-extern "C" void* CfRes_getArrayElem21Idx(int arg);
-extern "C" void* CfRes_getArrayElem22Idx(int arg);
-extern "C" void CfRes_runUpdatePipeline();
+void CfRes_initResEntries(u32 arg);
+void CfRes_initTblEntries(u32 arg);
+void CfRes_decResRefByHandle(int handle);
+void CfRes_decTblRefByIdx(int idx);
+int CfRes_hasTblHandle(int handle);
+int CfRes_registerTblHandle(int handle);
+void* CfRes_getArrayElem12Idx(int arg);
+void* CfRes_getArrayElem19Idx(int arg);
+void* CfRes_getArrayElem20Idx(int arg);
+void* CfRes_getArrayElem21Idx(int arg);
+void* CfRes_getArrayElem22Idx(int arg);
+void CfRes_runUpdatePipeline();
 void setFieldD08Hi(void* self);
 
 // Factory-event queue iterator primitives (retail names).
@@ -1893,7 +1893,7 @@ extern "C" void* __ct__80193270(void* self);
 extern "C" void* __ct__80205A7C(void* self);
 extern "C" void* __ct__cf_CfHikariItemManager(void* self);
 extern "C" void* func_800AD860__FPv(void* data);
-extern "C" void CfRes_callFunc_68254();
+void CfRes_callFunc_68254();
 
 // Payload objects walked by probeReadyLists: status callback at slot 0x1D
 // (+0x74) plus a flag word at +0x64 (bit 15 tested).
@@ -2388,7 +2388,7 @@ int testObj68mask(void* obj, u32 mask);
 extern "C" void func_8004CB80(void* dst, void* a, void* b);
 extern "C" float cfCam_xzLength(const ml::CVec3* v);  // canonical CfCam.hpp view
 void refreshCamItems(void* self);
-extern "C" void* CfRes_getInstanceField();
+void* CfRes_getInstanceField();
 extern "C" void func_80067DB4();
 extern "C" void* func_800BBC0C(void* data);
 extern "C" void CfObjectMove_setMoveSpeed(void* obj, float val);

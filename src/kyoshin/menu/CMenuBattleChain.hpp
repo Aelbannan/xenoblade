@@ -193,12 +193,18 @@ void sinit_802AAF24();
 // exports them. Declared here because CMenuArtsSelect.hpp pulls the full
 // monolib CScn, which conflicts with the minimal CScn from
 // kyoshin/harness_catalog.hpp -> CTaskGameEff.hpp.
+
+
+
+
+
+
+}
 void CMenuArtsSelect_setDisabled();
 int CMenuArtsSelect_isInteractable();
 int CMenuArtsSelect_isNotReady();
 void CMenuArtsSelect_CreateArtsRef();
 void CMenuArtsSelect_ResetSlotAnims();
 CArtsSelectStateView* CMenuArtsSelect_getSelectState();
-}
 void tickChainCounter(CMenuBattleChain* self);
 void applyChainColorScheme(CMenuBattleChain* self);

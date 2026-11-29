@@ -17,11 +17,12 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 
 // Option-menu helper entry points and imports (retail unmangled names; moved
 // here from the header, which now carries only the class).
-extern "C" CMenuOption* createOptionMenu(CProcess* registParent, CProcess* parent, u32 arg);
+
 extern "C" u32 hasOptionMenu();
 
 // Option-menu helper entry points (retail-unmangled callee names).
@@ -31,19 +32,19 @@ extern "C" void advanceOptionPhase1(CMenuOption* self);
 extern "C" void handleOptionInput(CMenuOption* self);
 
 // Move()/cbRenderBefore() callees.
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+
+
 extern u32 gmPauseFlags;
 
 // Ready/idle-check and animation helpers for the embedded sub-widgets
 // (retail unmangles these member helpers; int returns so callers compare
 // with cmpwi directly, no byte mask - matching retail).
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
+
 
 
 // Ctor/Init re-init helpers (retail-unmangled callee names - US strips
 // mangling for these __ct__/func_ helpers).
-extern "C" void BgTex_Acquire_3C14(CBgTex* self);
+
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 
 // Option-menu input-handler callees (retail-unmangled func_ names).
@@ -55,7 +56,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // cmpwi directly (no byte mask), matching retail.
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 // CBgTex / CTitleAHelp helpers (retail unmangles these member helpers).
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+
 
 // D2-form subobject/base destructor helpers (explicit delete flags), used by
 // the free-function form of ~CMenuOption. All are declared extern "C" so the

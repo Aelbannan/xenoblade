@@ -96,7 +96,7 @@ void Col6InviteDtorThunk6C(u8* self) {
 // Standalone string formatting helper.
 // Formats a string into buffer, stores length at buffer+0x100.
 // Retail symbol is unmangled (Col6FormatBufferString), so this has C linkage.
-extern "C" void Col6FormatBufferString(char* buffer, const char* format, ...) {
+void Col6FormatBufferString(char* buffer, const char* format, ...) {
     char buf[0x100];
     va_list va;
     va_start(va, format);

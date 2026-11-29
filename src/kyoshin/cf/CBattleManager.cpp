@@ -784,7 +784,7 @@ extern "C" f32 lbl_eu_80666E74;  // 0.01f (squared-distance epsilon)
 // breaks the C++-linkage declaration when the header is included twice.)
 extern "C" const s16 sStatusCountTable[];
 // --- shared battle-helper externs used by the updateBattleAction / processBattleMove ports ---
-extern "C" u16 getReloadParam0();                              // current chapter/episode
+u16 getReloadParam0();                              // current chapter/episode
 extern "C" void* bindIndexedEffect(u32 cls, int param);          // object factory
 extern "C" f32 getArtsFacing(void*);                         // table[clamp(idx,0,4)] @0x80501978
 extern "C" f32 getArtsClampedRate(void*);                         // table[clamp(idx,0,5)] @0x80501990
@@ -11942,7 +11942,7 @@ void CBattleMan_DropBattleFlag10(cf::CBattleManager* mgr) {
 // Retail linker names for helpers called from CBattleMan_RefreshChainEnum / CBattleMan_OnActorsEmpty.
 extern "C" void CPartsChange_ResetBattleEntry(void*, u32, u32);
 void CItem_clearSharedBox();
-extern "C" s32 CfRes_checkFlags_48000();
+s32 CfRes_checkFlags_48000();
 class IUIWindow;
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32, u32);
 extern "C" void CCharVoiceMan_EnqueueItemVoice(void*);

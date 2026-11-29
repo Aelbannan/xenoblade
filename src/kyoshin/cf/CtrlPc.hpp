@@ -375,7 +375,7 @@ struct ArtsSelStateViewPc {
     s8 byte1;   // 0x01
     s8 byte2;   // 0x02
 };
-extern "C" ArtsSelStateViewPc* CMenuArtsSelect_getSelectState(void);
+ArtsSelStateViewPc* CMenuArtsSelect_getSelectState(void);
 
 extern "C" void CfObjectMove_setAnimModeArgs(u8* owner, int a, int b, int c, int d); // u8* (not void*) to match CfObjectMove.hpp/CfObjectMoveApi.hpp - distinct extern "C" first-param types are an illegal overload when co-visible
 extern "C" void appendObjectById(CfEnumList* list, u32 val);

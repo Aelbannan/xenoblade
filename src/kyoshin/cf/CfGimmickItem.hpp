@@ -68,8 +68,8 @@ unsigned int CfGimmick_IsMessageSystemBusy(void);
 
 void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point,
                    unsigned short c, float d, int e, int g);
-void CItem_consumeFamilyCnt(unsigned int a, int b);
-void CItem_thunkAllocRecord(unsigned int a, unsigned int b);
+s32 CItem_consumeFamilyCnt(u32 family, s32 count);
+void CItem_thunkAllocRecord(u32 a, u32 b);
 
 int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmick* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId);

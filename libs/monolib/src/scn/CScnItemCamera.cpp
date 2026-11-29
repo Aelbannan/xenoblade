@@ -218,9 +218,7 @@ u8* CScnItemPool_allocBigSlot(u8* self);
 extern "C" __declspec(noreturn) void __throw(char* throwtype, void* location,
                                              void* dtor);
 // CScnItemCameraNw4r's constructor (defined in the Nw4r TU; short-form name).
-extern "C" void __ct__CScnItemCameraNw4r(CScnItemCamera* self,
-                                         CScnCameraItemHost* parent,
-                                         const char* name);
+extern "C" void* __ct__CScnItemCameraNw4r(CScnItemCamera* self, void* parent, const char* name);
 
 // Host object for ScnCamFactory: a scene-item pool at +0x60.
 struct CScnCameraItemHost {
@@ -421,7 +419,7 @@ struct CScnItemSceneRegIf {
     virtual void registerCamera(CScnItemCamera* cam);
 };
 
-extern "C" void ScnCamViewReg(CScnItemCamera* self) {
+void ScnCamViewReg(CScnItemCamera* self) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
 
     CGXCacheViewportRect* vp =
@@ -581,7 +579,7 @@ CScnItemCamera* __ct__CScnItemCamera(CScnItemCamera* obj, CScnItemCamera* parent
 // projection matrix at 0x154, then transform each of the six local frustum
 // planes by mLocalMat and store the world-space planes into mSubObjArray2.
 // ============================================================
-extern "C" void ScnCamRebuild(CScnItemCamera* self) {
+void ScnCamRebuild(CScnItemCamera* self) {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
 
     // Rebuild the depth-range parameters (same computation as ScnCamDepthUp).
@@ -889,7 +887,7 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // referenced externs (functions / data labels)
-extern "C" void ScnCamNw4r_NullHook40();
+void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self);
 extern "C" u32 __RTTI__14CScnItemCamera;
 extern "C" u32 lbl_eu_8066AC40;
 extern "C" u32 lbl_eu_8066AC48;

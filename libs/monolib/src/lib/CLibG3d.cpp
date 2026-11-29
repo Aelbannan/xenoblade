@@ -15,8 +15,8 @@ extern "C" GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
 // Forward decls for the data block at the bottom (CLib.cpp pattern).
 extern "C" u32 __vt__7CLibG3d[];   // retail vtable symbol (symbols.txt .data:0x8056D0F0)
 extern "C" void __dt__7CLibG3dFv();
-extern "C" void wkStandbyLogin__7CLibG3dFv();
-extern "C" void wkStandbyLogout__7CLibG3dFv();
+extern "C" bool wkStandbyLogin__7CLibG3dFv(CLibG3d* self);
+extern "C" bool wkStandbyLogout__7CLibG3dFv(CLibG3d* self);
 
 CLibG3d::CLibG3d(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, 4) {
     *reinterpret_cast<u32**>(this) = __vt__7CLibG3d;

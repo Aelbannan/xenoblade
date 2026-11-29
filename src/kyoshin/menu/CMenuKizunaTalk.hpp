@@ -164,7 +164,7 @@ extern "C" KizunaTalkPadData* getCfPadData__Q22cf13CfGameManagerFv();
 // defines a real IWorkEvent-derived class and so cannot be included here).
 // BdatGetU8Direct keeps the wide-view (u32) decl: the callee's lbz already
 // zero-extends and callers keep the raw result (mr), masking only at use.
-extern "C" int KyoshinHeap_GetField44();
+int KyoshinHeap_GetField44();
 extern "C" void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
 extern "C" void __ct__7CSysWinFUc(void*, int);
 extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);

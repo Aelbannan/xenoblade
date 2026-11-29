@@ -216,7 +216,7 @@ extern "C" {
 
 // cursor per-frame update (CCur)
 // cursor draw
-extern "C" int KyoshinHeap_GetField44(void);        // common-archive handle
+
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 void __dt__17UnkClass_8045F564Fv(void* self, int flags);
 void __dt__9IUIWindowFv(void* self, int flags);
@@ -249,7 +249,7 @@ void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void CUICfManager_setTimeout30();
 void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 
-void UIWin_CreateSysWin0(char* msg, int a, int b);
+
 int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
 int UIWin_CreateCol6Check();
@@ -275,6 +275,8 @@ void UIWin_CreateMenuUpdate(u32, u32, u32, u32);
 // Copy 2 floats from src to self+0x4C (refreshQuestContent cursor-pane placement).
 void writePanePos(u8* self, const float* src);
 }
+int KyoshinHeap_GetField44(void);        // common-archive handle
+IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
 u32 PTNotice_IsActive_3C10();                       // party-change notice screen active?
 u32 CtrlObjectParam_GetWorkField50();
 void CtrlObjectParam_SetWorkField50(u16);

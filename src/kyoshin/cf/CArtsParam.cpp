@@ -13,6 +13,7 @@
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
+#include "kyoshin/CEquipChange.hpp"
 
 // Retail .rodata tables owned by this TU. Declared in retail address order so
 // MWCC emits the same bytes at 0x80501978..0x80501A38.
@@ -32,7 +33,7 @@ static const u64 sArtsSelectFlags[12] = {
 // keeps the call-site relocs at the retail unmangled names.
 extern "C" int checkArtsFull(void* param, void* actor, int flags);
 extern "C" int isBattleStatusActive(void* obj, int id);
-extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
+
 extern "C" void* MapFx_ResolveOwner(void* src);
 
 // float constants (retail .sdata2 pool) used by the effect-dispatch paths
@@ -200,7 +201,7 @@ extern "C" int canAIUseArts(void* param, void* actor, int flags) {
 
 // ArtsGateClear - inverted-flags arts gate: mask to 0xFFF bits, invert, run
 // the full arts check, and return 1 only when the check returned 0.
-extern "C" int ArtsGateClear(void* param, void* actor, int flags) {
+int ArtsGateClear(void* param, void* actor, int flags) {
     int result = checkArtsFull(param, actor, ~(flags & 0xFFF));
     return result == 0;
 }

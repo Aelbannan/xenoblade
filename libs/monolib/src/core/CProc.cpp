@@ -13,8 +13,8 @@ void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRect16* rect
 // DEFINITION and would emit a duplicate sbss symbol.)
 extern void* __RTTI__5CProc;          // defined by kyoshin/CGame.cpp (.sdata 0x80661898)
 extern void __dt__5CProcFv(CProc* self, int flags);
-extern void wkStandbyLogin__5CProcFv();
-extern void wkStandbyLogout__5CProcFv();
+bool wkStandbyLogin__5CProcFv(CProc* self);
+bool wkStandbyLogout__5CProcFv(CProc* self);
 }
 
 // --- Blob monolibdata1.s dissolve: this TU owns .data 0x8056B1E0-0x8056B2A8,

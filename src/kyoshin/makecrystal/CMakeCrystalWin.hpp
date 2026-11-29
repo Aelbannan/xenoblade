@@ -54,7 +54,7 @@ public:
 // these callees are unmangled free functions (per config/us/symbols.txt), so
 // they are declared extern "C" - C++ linkage would re-mangle them.
 extern "C" {
-void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 a, u8 b);
+
 
 
 
@@ -63,17 +63,18 @@ void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* self, CScn* sce
 // CMakeCrystalWin is still a hand-built object: its ctor/dtor construct the
 // embedded CMCCrystalBox through the real member symbols.
 CMCCrystalBox* __ct__13CMCCrystalBoxFUc(CMCCrystalBox* self, u8 parentType);
-extern "C" void __ct__CLoad(CLoad* self, u8 arg);
+CLoad* __ct__CLoad(CLoad* self, u8 arg);
 void __dt__21CModelDispMakeCrystalFv(CModelDispMakeCrystal* self, int flags);
 void __dt__5CLoadFv(CLoad* self, int flags);
 void __dt__13CMCCrystalBoxFv(CMCCrystalBox* self, int flags);
 void __dt__11CTitleAHelpFv(CTitleAHelp* self, int flags);
 }
+void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 a, u8 b);
 void unregisterEffectScene(CScn* scene);
 
 // C-linkage imports. The retail DOL symbols are unmangled (per the retail
 // relocs), so C++-linkage declarations would re-mangle the reloc names.
-extern "C" void MakeCrystal_StartCharge(CModelDispMakeCrystal* self);
+void MakeCrystal_StartCharge(CModelDispMakeCrystal* self);
 
 // State-copy helpers defined in CMenuMakeCrystal.cpp. Retail uses the plain
 // C names at both call sites (config/us/symbols.txt).

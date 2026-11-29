@@ -2,8 +2,9 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
 #include "kyoshin/cf/CfEnumObject.hpp"
+#include "kyoshin/CEquipItemBox.hpp"
 
-extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+
 
 // Defined in CfObjectEff.cpp with the real C++ name; a plain declaration
 // emits the retail linker symbol.

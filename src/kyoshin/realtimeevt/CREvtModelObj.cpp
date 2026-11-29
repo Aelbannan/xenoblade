@@ -44,14 +44,15 @@ extern u32 getScnCounter__Fv(void);
 
 extern CScnItemModel* Scn_SetupAnim(CScn* scn, void* data, int priority, int);
 extern void simRefreshFlag8(CScnItemModel* model, float frame);
-extern void simSetFlag2OnTree(CScnItemModel* model, int flag);
-extern void simCoupleModel(CScnItemModel* model, void* data);
+void simSetFlag2OnTree(CScnItemModel* self, u32 param);
+
 extern int labs(int);
 
 // Shared strings owned by other units.
 extern char lbl_eu_8052637C[];   // nw4r assert file
 extern char lbl_eu_80526354[];   // nw4r assert message
 }
+u32 simCoupleModel(CScnItemModel* self, void* nameParam);
 extern cf::CREvtModelObj* EvtSeqFindSameNameType3(void* self);
 extern int EvtSeqGetStateBit14(void);
 extern int EvtSeqGetStateBit5(void);

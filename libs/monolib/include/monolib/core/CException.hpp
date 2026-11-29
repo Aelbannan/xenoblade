@@ -70,6 +70,7 @@ public:
     u8 mFlag210;                 //0x210
     u8 pad211[3];                //0x211
     u32 mMaxExceptions;          //0x214
+    void drawExceptionText();
 };
 
 // Global exception bookkeeping, defined in CException.cpp.

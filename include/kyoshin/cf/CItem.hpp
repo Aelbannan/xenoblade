@@ -10,7 +10,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // BDAT row base/count helpers (used by CItem_createBoxContents's item-box scan).
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);
+u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
 // Item-box post-processing helper (used by CItem_createBoxContents).

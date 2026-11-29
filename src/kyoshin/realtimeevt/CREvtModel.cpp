@@ -32,14 +32,15 @@ extern void ScnEnvLgt_EnableFlag100(void* ptr, int flag);
 
 extern void simMarkTree100000(void* model, int flag);
 
-extern void simMarkTree80000(void* model, int flag);
+
 extern "C" void simSetValue7E8(void* model, int value);
 
-extern void* GetResAnmChr__Q34nw4r3g3d7ResFileCFi(void* resFile, int index);
+
 extern void* GetResUserData__Q34nw4r3g3d9ResAnmChrFv(void* self);
 extern void* __vc__Q34nw4r3g3d6ResDicCFPCc(void* self, const char* key);
 // nw4r panic file/format strings (shared .data pool of another unit).
 }
+void simMarkTree80000(CScnItemModel* self, u32 param);
 
 // Event-data block
 // +0x58, four toggle frame numbers at +0x6C.

@@ -19,6 +19,7 @@
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // Render-gate mode bitfield (.sbss; bit 21 = realtime event busy).
 extern u32 gmPauseFlags;
@@ -26,8 +27,8 @@ extern u32 gmPauseFlags;
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
 // isIdle/BgTex_IsLoaded_3E34/... are declared int (not u8) so callers compare with
 // cmpwi directly (no byte mask), matching retail.
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+
+
 
 void NandTeardown();
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
@@ -38,9 +39,9 @@ void openSaveMenu(CMenuSave* self);
 void advanceSaveMenuPhase(CMenuSave* self);
 void handleSaveMenuInput(CMenuSave* self);
 void flagSaveMenuReady(CMenuSave* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Acquire_3C14(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+
+
+
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();

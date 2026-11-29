@@ -163,7 +163,7 @@ extern "C" void* Bdat_GetTable_AA34();
 
 // BDAT row base / row count helpers (retail unmangled C symbols; canonical
 // definitions live in plugin/ocBdat.cpp).
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);
+u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
 // C++-linkage import: retail symbol is the mangled findObjectById__Fi.

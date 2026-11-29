@@ -57,6 +57,6 @@ extern char lbl_eu_80664660[8];
 extern cf::CfResObjImplVtbl lbl_eu_80535204;
 extern "C" void ResTbox_SetCellBit40(u8* base, int idx1, int idx2, int idx3);
 extern "C" bool isSceneActive__Q22cf13CfGameManagerFv();
-extern "C" char* CfRes_getInstPtr29C();
-extern "C" void* CfRes_lookupStrTable(char* self, int index, void** out);
+char* CfRes_getInstPtr29C();
+void* CfRes_lookupStrTable(char* self, int index, void** out);
 extern "C" void CfObjectMove_setMoveSpeedGated(cf::CfObjectMove* player, float value);

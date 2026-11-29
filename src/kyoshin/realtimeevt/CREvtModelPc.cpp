@@ -39,9 +39,9 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     extern void* Scn_SetupAnim(void* a, void* b, int c, int d);
     extern void simSetLeafDist7B0(void* model, f32 val);
     extern void simSetFlag2000Chain(void* model, int flag);
-    extern void simSetLeafFlag4000(void* model, int flag);
-    extern void simAttachModel(void* model, void* texName);
-    extern void simCoupleModel(void* model, void* texName);
+    void simSetLeafFlag4000(CScnItemModel* self, u32 param);
+    u32 simAttachModel(CScnItemModel* self, void* nameParam);
+
     extern void simRefreshFlag8(void* model, f32 val);
 
 
@@ -49,6 +49,7 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     // monolib header does not declare yet.
     extern int getFileSize__11CDeviceFileFPCc(const char* pPath, int flag);
 }
+u32 simCoupleModel(CScnItemModel* self, void* nameParam);
 extern int EvtSeqGetStateBit14();
 extern int EvtSeqGetStateBit12();
 

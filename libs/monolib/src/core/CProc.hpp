@@ -12,7 +12,7 @@ public:
     virtual ~CProc();
     void pssGetRoot(CProc* pProc);
     void pssSetFocus();
-    void pssDetachView(WORK_ID id);
+    bool pssDetachView(WORK_ID id);
     void wkStandbyLogin();
     void wkStandbyLogout();
 };

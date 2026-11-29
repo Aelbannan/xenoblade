@@ -17,7 +17,7 @@ public:
     void pushScissorRects();
     void popScissorRects();
     void updateViewRoot();
-    void getRootView();
+    CView* getRootView(CView* self);
     void wkStandbyLogin();
     void wkStandbyLogout();
 

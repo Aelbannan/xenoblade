@@ -563,7 +563,7 @@ void ModelDispDispatchChain(CModelDisp* self, void* param, void* chainArg) {
 }
 #pragma pop
 
-extern "C" void ModelDispStartFadeOut(void* self) {
+void ModelDispStartFadeOut(void* self) {
     if (((CModelDisp*)self)->field_2FD8 != 0) return;
     ((CModelDisp*)self)->field_2FD8 = 1;
     ((CModelDisp*)self)->field_2FE4 = 0;

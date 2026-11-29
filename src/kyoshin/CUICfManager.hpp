@@ -87,12 +87,12 @@ class CTaskGame;
 extern "C" bool isSceneActive__Q22cf13CfGameManagerFv();
 extern "C" int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
 extern "C" int isQuestLogMenuActive();
-extern "C" bool CMenuArtsSelect_isCreated();
+bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).
 IUIWindow* UIWin_CreatePTChange(u32 flag);
 extern "C" IUIWindow* UIWin_CreateB4790Win(u32 arg1, u32 arg2);
 extern "C" IUIWindow* UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u8);
-extern "C" IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
+IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);
 IUIWindow* UIWin_CreateSysWin1(u32 arg0, void* arg1, void* arg2, u32 arg3);
 // Enum-list holder helpers for CUICfManager_checkMenuOpenGate (defining TU: code_80043E08 TU).
 // __ct__16CfEnumListHolderFUlUl takes the holder itself (declared in the .cpp next to the

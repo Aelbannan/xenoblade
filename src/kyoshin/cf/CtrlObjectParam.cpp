@@ -11,6 +11,8 @@
 #include "kyoshin/cf/CfGameManager.hpp"        // cf::CfGameManager static accessors
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/object/CAIAction.hpp"
 
 // typed retail data (replaces old byte blobs): strings sized to retail gaps,
 // int tables as word arrays, sdata2 floats/tags/doubles in retail order.
@@ -27,13 +29,13 @@ __declspec(section ".rodata") __attribute__((used)) char lbl_eu_804FBF58[0x08] =
 #include "kyoshin/cf/CItemImpl.hpp"
 // findObjB28ById (actor lookup): declared locally - CAIAction.hpp conflicts
 // with CfGameManager.hpp's getInstance__Q22cf14CBattleManagerFv return type.
-extern "C" void* findObjB28ById(s32);
+
 extern "C" int isBattleStatusActive(void* obj, int id);   // battle-state status probe
 extern "C" void* findBattleStatusEntry(void* obj, u32 id); // battle-state status value
 #include "monolib/util/MemManager.hpp"       // mtl::MemManager (work-buffer alloc)
 
 // Definition in cf/CItem.cpp; canonical declaration in kyoshin/cf/CItem.hpp.
-extern "C" CItemExt* CItem_kindPtr(u32 index, s16 value);
+
 
 #include <new>
 #include <cstring>

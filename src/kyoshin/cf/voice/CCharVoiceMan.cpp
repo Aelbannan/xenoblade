@@ -118,7 +118,7 @@ cf::CCharVoiceMan* spCharVoiceMan; // CCharVoiceMan singleton
 extern "C" { u32 sVoiceEventIdCounter; } // global character-voice counter
 
 // C++-mangled findObjectById__Fi (actor-id -> action source).
-extern void* findObjectById(BOOL id);
+
 
 bool CCharVoiceMan_AlwaysTrue() { return true; }
 
@@ -520,7 +520,7 @@ void CCharVoiceMan_DestroySingleton() {
 }
 // Set the manager's voice-enable byte, then run every matching node's +0x14
 // voice probe; nodes whose probe returns nonzero are handed to releaseThreadVoice.
-extern "C" void CCharVoiceMan_ReleaseVoices(u8 flag) {
+void CCharVoiceMan_ReleaseVoices(u8 flag) {
     spCharVoiceMan->mPaused = flag;
     bool match;
     cf::CSoundNode* node = spCharVoiceMan->mNodeHead;
@@ -917,7 +917,7 @@ void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c) {
     }
 }
 // Append a freshly constructed sound node to the voice-event list.
-extern "C" void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b) {
+void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b) {
     if (gmGameFlags & 0x00400000)
         return;
     cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_PARTY_GAGE::create(a, b);
@@ -1118,7 +1118,7 @@ void CCharVoiceMan_FlagBattleActiveVoice() {
     }
 }
 // C++-mangled findObjectById__Fi (declared not extern "C" so MWCC mangles it).
-extern void* findObjectById(BOOL id);
+
 
 // Play a level-up-style character voice: resolve the actor id -> voice action,
 // and enqueue a fresh HP-thread node (re-checking the presentation flag).

@@ -32,13 +32,15 @@
 
 // Retail helper imports (unmangled retail symbol names).
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 // Naturally-mangled retail import (findObjectById__Fi).
 void* findObjectById(int id);
 extern u32 sSymbolMarkStrings[];
 extern u32 lbl_eu_8052CCA8[];
 extern u32 lbl_eu_80573D18[];
-extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
+
+
 
 void* getReslistB68();
 void* getReslistBC8();

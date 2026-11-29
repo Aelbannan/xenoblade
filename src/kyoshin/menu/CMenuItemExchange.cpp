@@ -19,6 +19,7 @@
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // name-guess: ItemEx_Create/HasInstance treat this as the screen singleton at 0x80664428.
 CMenuItemExchange* sItemExInstance = NULL;
@@ -91,7 +92,7 @@ void CMenuItemExchange::Init() {
     mScene->addRenderCB(render, 0xd, 0);
 }
 
-extern "C" void BgTex_Release_3D9C(void*);
+
 
 // Detach the render callback, tear down the embedded widgets, clear the
 // global active flag, and reset the CfGameManager state.

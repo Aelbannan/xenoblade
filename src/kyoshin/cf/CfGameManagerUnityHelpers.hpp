@@ -17,6 +17,7 @@
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CUICfManager.hpp"
+#include "kyoshin/cf/voice/CCharVoice.hpp"
 void* getFP(const char* pName);
 namespace cf {
 class UnkClass_80082D90;
@@ -484,7 +485,7 @@ extern "C" bool isPlayerInEventRange__Q22cf13CfGameManagerFv() {
 
 extern "C" ItemListManager* getListB28__Fv();
 void loadLayoutScales();
-extern "C" void CfRes_callFunc_67FE0();
+void CfRes_callFunc_67FE0();
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(
     void* object);
 // The 3-player walk is inline-declared so each retail expansion site keeps its
@@ -849,7 +850,7 @@ extern "C" void resetPlayerEffectsA__Q22cf13CfGameManagerFv() {
 
 extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first, u32 second,
                                                         u32 third, u32 fourth, float value);
-extern "C" void CUICfManager_setFlagState(u32 value);
+extern "C" void CUICfManager_setFlagState(int value);
 extern "C" void queueSceneEventB__Q22cf13CfGameManagerFv(u32 first, u32 second,
                                                         u32 third, u32 fourth,
                                                         float value) {
@@ -984,7 +985,7 @@ done:
     return result;
 }
 
-extern "C" u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
+u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 extern "C" UnkClass_800817BC* createBattleActor__Q22cf13CfGameManagerFv(
     u32 value, u32 unused) {
     cf::CfGameManager::getInstance();
@@ -1044,7 +1045,7 @@ extern "C" void func_80080F48__Q22cf13CfGameManagerFv(
     u32 value, CfResStackObject* resource, u32 first, u32 second);
 extern "C" Unk80EE4Data* createEffectForResource__Q22cf13CfGameManagerFv(
     void* object, u32 value);
-extern "C" u32 CfRes_getHeapHandle();
+u32 CfRes_getHeapHandle();
 extern "C" void* allocate__Q23mtl10MemManagerFUlUl(u32 size, u32 heap);
 extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self);
 extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self);
@@ -1094,8 +1095,8 @@ extern "C" void clearTempTextBuffer__Q22cf13CfGameManagerFv(Unk87588Data* data);
 extern "C" Unk80EE4Data* loadMapObjectByName__Q22cf13CfGameManagerFv(
     const char* name, u32 index);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
-extern "C" u32 Bdat_GetRowBase_B41C(void* file);
-extern "C" u32 CfRes_getAllocHandle();
+u32 Bdat_GetRowBase_B41C(void* file);
+u32 CfRes_getAllocHandle();
 extern "C" void setObjectItemId__Q22cf13CfGameManagerFv(u8* data, u16 value);
 extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self);
 struct FixStr32Storage {
@@ -1183,7 +1184,7 @@ extern "C" UnkF0ACData* getItemSlotData__Q22cf13CfGameManagerFv(u32 first, u32 s
 extern "C" void resetItemSlotA__Q22cf13CfGameManagerFv(u32 first, u32 second) {
     CItem_initItemImplInstances((CItemData*)first)->vf40((CItemData*)first, second);
 }
-void bdatGetItemName(u16 value);
+const char* bdatGetItemName(u16 index);
 extern "C" CfGameManagerData1C* loadBdatGroupData__Q22cf13CfGameManagerFv(
     UnkClass_8009EC9C* data, u32 index);
 extern "C" bool isItemEnabled__Q22cf13CfGameManagerFv(const UnkF0ACData* data);
@@ -1487,7 +1488,7 @@ class BdatFilePointer;
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
-extern "C" u32 Bdat_GetRowBase_B41C(void* file);
+u32 Bdat_GetRowBase_B41C(void* file);
 extern "C" Unk80EE4Data* loadMapObjectByName__Q22cf13CfGameManagerFv(
     const char* name, u32 index) {
     Bdat_GetTable_AA34();
@@ -1504,7 +1505,7 @@ extern "C" Unk80EE4Data* loadMapObjectByName__Q22cf13CfGameManagerFv(
 
 extern "C" u8 lbl_eu_8052AC98[];
 extern "C" u8 lbl_eu_8052ADC0[];
-extern "C" void __ct__CCharVoice(CCharVoice* voice);
+extern "C" CCharVoice* __ct__CCharVoice(CCharVoice* self);
 extern "C" void __ct__cf_CCharEffectEne(void* effect);
 extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self) {
     self->field_0x4 = 0;
@@ -1568,13 +1569,13 @@ nextDestination:
     }
 }
 
-extern "C" void* CfRes_getInstanceField();
+void* CfRes_getInstanceField();
 extern "C" s32 CfRes_lookupLocalIndex(u32 handle);
 extern "C" int CfRes_tryDelegateLoad1(int a, int b);
 extern "C" void* CfRes_getField18(CfResStackObject* resource);
 extern "C" u32 CfRes_extractBits20_7(void* field);
 extern "C" u32 CfRes_extractBits10_10(void* field);
-extern "C" void CfRes_setE28Mask(u32 mask);
+void CfRes_setE28Mask(u32 mask);
 extern "C" void func_8008360C__Q22cf13CfGameManagerFv() {
     cf::CfGameManager::getInstance();
     if (!testResInfoFlag(0x400)) {
@@ -1791,7 +1792,7 @@ extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self) {
     return result;
 }
 
-extern "C" u32 CfRes_getHeapHandle();
+u32 CfRes_getHeapHandle();
 extern "C" void* allocate__Q23mtl10MemManagerFUlUl(u32 size, u32 heap);
 extern "C" Unk80EE4Data* createItemObjectWrapper__Q22cf13CfGameManagerFv(
     const char* name, u16 index) {
@@ -1904,14 +1905,14 @@ extern "C" void updateBattleEffectState__Q22cf13CfGameManagerFv(u32 first, u32 t
 }
 
 extern "C" void loadMapBdatFileDataPointers__Q22cf6CfBdatFii(u32 first, u32 second);
-extern "C" cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
+cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
 extern "C" void isFieldDataReady__Q22cf13CfGameManagerFv(u32 first, u32 second) {
     ml::FixStr<64> text;
     text.format(&lbl_eu_804FB824[0x98], first, second);
     cf::CfGameManager* manager = CfRes_stub_63ACC(&text);
     manager->syncFieldAndBattle();
 }
-extern "C" void BattleWork_FillStateWork(UnkClass_8007E864* object);
+extern "C" void BattleWork_FillStateWork(void* param);
 extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 second) {
     if (!gmInitFlag) {
         __ct__Q22cf13CfGameManagerFv(&gmInstance);
@@ -1941,10 +1942,10 @@ extern "C" u32 getBdatIndexMapping__Q22cf13CfGameManagerFv(u32 value) {
 }
 
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
-extern "C" s32 CfRes_acquireSlot(s32 value, u32 second, u32 third);
-extern "C" int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
+int CfRes_acquireSlot(int id, int incRef, int incCount);
+int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" u32 resolveWpnTok__Q22cf6CfBdatFUl(u32 textId);
-extern "C" void cfResNopValueSink(u32 value);
+void cfResNopValueSink(u32 value);
 extern "C" bool syncBdatDataCache__Q22cf13CfGameManagerFv(s32 value, s32* current,
                                                         u32 size) {
     bool changed = false;
@@ -2072,11 +2073,11 @@ class UnkClass_80113E1C;
 UnkClass_80113E1C* getFadeMenu();
 extern "C" void triggerFadeMenu(UnkClass_80113E1C* object);
 extern "C" void evtStartSeqFromPath(ml::FixStr<64>* text, u32 second, u32 third);
-extern "C" void gmWalkByName(u32 value);
+void gmWalkByName(const char* name);
 void storeScaleSquare(float amount);
 extern "C" cf::CfObjectMove* getPlayer__Q22cf13CfGameManagerFi(s32 index);
 extern "C" void gmDispatchPair(cf::CfObjectMove* player, u32 value);
-extern "C" void CfRes_callFunc_68110(u32 value);
+void CfRes_callFunc_68110(u32 value);
 extern "C" float lbl_eu_8066656C;
 extern "C" u32 CfRes_pushRec(u32 object, u32 mode, u32 value,
                                 u32 fourth, u32 fifth, u32 sixth);
@@ -2352,16 +2353,16 @@ extern "C" void finalizeGameState__Q22cf13CfGameManagerFv() {
 }
 
 extern "C" u32 gmQueuedEventCount;
-extern "C" bool CfRes_getE24Bit18();
-extern "C" bool CfRes_checkFlags_2000400();
+bool CfRes_getE24Bit18();
+bool CfRes_checkFlags_2000400();
 extern "C" bool isFlag20Set__Q22cf13CfGameManagerFv();
 extern "C" bool isFlag10Set__Q22cf13CfGameManagerFv();
 extern "C" void enableFlag10__Q22cf13CfGameManagerFv();
 extern "C" void func_80084CA4__Q22cf13CfGameManagerFv(u32 first, u32 second,
                                                         u32 third, bool enable);
-extern "C" u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
+u32 CfRes_packThreeFields(u32 first, u32 second, u32 third);
 extern "C" u32 CfRes_callFunc_67E78(u32 value);
-extern "C" void CfRes_callFunc_67FE0();
+void CfRes_callFunc_67FE0();
 extern "C" void enableFlag20__Q22cf13CfGameManagerFv();
 extern "C" void clearGlobalState__Q22cf13CfGameManagerFv(u32 first, u32 second,
                                                         bool special) {
@@ -2503,7 +2504,7 @@ extern "C" void resetBattleGauge__Q22cf13CfGameManagerFv() {
 class UnkClass_800B07E8;
 extern "C" void CfScript_ClearReq1();
 extern "C" void* getInstance__Fv();
-extern "C" void walkReslistByMask(UnkClass_800B07E8* object, u32 mask);
+void walkReslistByMask(void* object, u32 mask);
 extern "C" void clearFieldFlagsA__Q22cf13CfGameManagerFv() {
     if (!gmInitFlag) {
         __ct__Q22cf13CfGameManagerFv(&gmInstance);
@@ -2544,7 +2545,7 @@ extern "C" void updateVisionState__Q22cf13CfGameManagerFv(cf::CfGameManager* man
 }
 
 extern "C" bool evtIsBusyBitSet();
-extern "C" int CTaskGame_hasLoadScreen();
+int CTaskGame_hasLoadScreen();
 extern "C" u8 isFadeActive(void* object);
 void* Scn_GetUnk80Handle(CScn* scene);
 extern "C" void* Scn_FindCamItem(void* scene, int index);
@@ -2844,13 +2845,13 @@ struct Unk83328Object {
     u8 field_0x0[0x6C];
     ml::FixStr<16> text_0x6C;
 };
-extern "C" bool KyoshinHeap_GetField58();
-extern "C" void KyoshinHeap_Reset78Stage();
-extern "C" void CfRes_delegateCleanup(void* object);
+bool KyoshinHeap_GetField58();
+void KyoshinHeap_Reset78Stage();
+void CfRes_delegateCleanup(void* object);
 extern "C" void CfRes_initStruct_64994(void* object);
 
-extern "C" void KyoshinHeap_Reset58Stage();
-extern "C" void CfRes_clearE28Mask(u32 mask);
+void KyoshinHeap_Reset58Stage();
+void CfRes_clearE28Mask(u32 mask);
 extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(
     void* object, void* first, void* second);
 struct Unk82C48Table {
@@ -2861,7 +2862,7 @@ struct Unk82C48Table {
 struct Unk82C48Object {
     void (**tbl)(void* object);
 };
-extern "C" void* CfRes_getE14();
+void* CfRes_getE14();
 extern "C" void* CtrlObjectParam_MoveValueToHead(void* object, u16 value);
 extern const float lbl_eu_80666558;
 extern "C" void func_80082C48__Q22cf13CfGameManagerFv(

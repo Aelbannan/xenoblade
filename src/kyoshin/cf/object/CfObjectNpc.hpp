@@ -10,7 +10,7 @@
 extern "C" void* Bdat_GetTable_AA34();
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 extern "C" void ColiSetMoveVec2(void* obj, int param, float a, float b);
-extern "C" u32 CfRes_getAllocHandle();
+u32 CfRes_getAllocHandle();
 extern "C" int UIWin_HasPendingUpdate(int v);
 
 

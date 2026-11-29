@@ -1,5 +1,6 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/IUIWindow.hpp"
 
 // C-ABI runtime helpers: extern "C" so MWCC emits the plain `memset`/`memcpy`
 // reloc names (retail `bl memset`; C++ mangling would give memset__FPviUl).
@@ -13,7 +14,7 @@ extern "C" u8 lbl_eu_80662248[8] = {0};
 #pragma pop      // .sdata object; CBattleState_UnkVirtualFunc3 returns its address
 
 extern "C" void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
-extern "C" void UIWin_CreateMenuUpdate(int a, u32 id, int b, int c);
+extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third, s32 fourth);
 int isBattleStatusActive(cf::CBattleState* self, u32 id);
 
 namespace cf {

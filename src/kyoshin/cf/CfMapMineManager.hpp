@@ -22,9 +22,9 @@ struct CfMapMineManager;
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 #include "kyoshin/CUICfManager.hpp"
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
-extern "C" u32 Bdat_GetRowBase_B41C(void* file);
-extern "C" int CfRes_getD80Flag();
-extern "C" u32 CfRes_getAllocHandle();
+u32 Bdat_GetRowBase_B41C(void* file);
+int CfRes_getD80Flag();
+u32 CfRes_getAllocHandle();
 #include "monolib/util/MemManager.hpp"
 extern "C" void* __construct_new_array(void* block, void* ctor, void* dtor,
                                        u32 size, u32 n);

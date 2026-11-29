@@ -7,7 +7,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" u32 CtrlRemote_TestSharedBit(u32* buffer, s32 index);
-extern "C" u32 CfRes_getHeapHandle();
+u32 CfRes_getHeapHandle();
 
 // Player-object state/event probe (retail unmangled C-ABI name; arg1 is the
 // actor object + 0x8 state region, arg2 a probe id).
@@ -460,7 +460,7 @@ void CtrlRemote_FrameUpdate(CtrlPcVf44* self);
 
 // Menu base teardown/recreate (menu/CMenuArtsSelect.cpp; retail exports the
 // unmangled C-ABI name).
-extern "C" void CUICfManager_queueMoveBaseMenu();
+extern "C" u32 CUICfManager_queueMoveBaseMenu();
 
 // Circular list node used by the +0x28 head (next at +0x00).
 struct CtrlSweepNode {

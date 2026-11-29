@@ -1834,7 +1834,7 @@ void kizCursorHoldB(UnkKizunaSelfCAE4* self) {
     CMenuArtsSet_setPaneScale(self->fieldB4->field10, &p);
 }
 
-extern "C" int kizChartBusy(void* self) { return 0; }
+int kizChartBusy(void* self) { return 0; }
 
 struct CKizunagramState {
     u8 _00[0x8C];

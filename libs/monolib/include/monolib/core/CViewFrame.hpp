@@ -21,7 +21,7 @@ public:
     bool render();
     void detachRenderWork(CWorkThread* pThread);
     void CView_UnkVirtualFunc1();
-    void CView_UnkVirtualFunc8();
+    int CView_UnkVirtualFunc8();
     void CView_UnkVirtualFunc9();
     void drawFrameBorder(CDrawGX* draw, ml::CRect16* rect);
 

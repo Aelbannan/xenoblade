@@ -54,7 +54,7 @@ extern u32 sNpcMoveInitialStateFunc[3];
 // Bdat_GetTable_AA34 and getBdatStringColumnValue come from kyoshin/code_801862C0.hpp.
 // isNpcRowUsable is defined below; this prototype fixes its C linkage so the
 // retail unmangled symbol name is emitted.
-u32 Bdat_GetRowBase_B41C(void* bdat);
+
 u32 Bdat_GetMaxRow_B1EC(void* bdat);
 void ScnData_FwdB7D9C(void*, s8 v);
 void ScnData_FwdB7DD4(void*, u8 v);
@@ -75,6 +75,7 @@ int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 
 } // C-linkage import block
+u32 Bdat_GetRowBase_B41C(void* bdat);
 // Defined in CtrlMoveEne.cpp (C++ linkage).
 void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* data, f32 f);
 

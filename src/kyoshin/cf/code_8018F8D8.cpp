@@ -31,6 +31,8 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/CItemBoxGrid.hpp"
+#include "kyoshin/cf/CTaskREvtSequence.hpp"
 
 // Imports used only by CfCmd_PickChain.
 extern u32 lbl_eu_80532A28[3];   // 12-byte member-function-pointer pool entry
@@ -42,9 +44,9 @@ extern "C" {
     extern u32 gmPauseFlags;
     extern u16 gmTimerCounter;
     extern u8  gNandTeardownByte;
-    int*  CtrlObjectParam_GetSlotTableBase();
 
-extern "C" void CfRes_tryRefreshSlot298(u32 a, u32 b);
+
+
     void func_8008064C__Q22cf13CfGameManagerFv(void* element0, int idx, float* stk);
     void stubEmptyC__Q22cf13CfGameManagerFv(int flag);
 
@@ -54,13 +56,13 @@ extern "C" void CfRes_tryRefreshSlot298(u32 a, u32 b);
     int pushBackwards(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
     int CfRes_pushRec(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
     void CfScript_ClearReq2();
-    void setMonoFlag(int);
+    void setMonoFlag(void* value);
 
     void CUICfManager_createQueuedMenus();
     s32 MiniMapHasGlobalData();
     void lookupResourceByKeys__Q22cf13CfGameManagerFv(void* this_, u32 second, u32 third);
 
-    void func_801AAC78(int arg);
+
 
 
 
@@ -83,7 +85,8 @@ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     // (included via code_8018F8D8.hpp); call sites cast to CfEnumList90940*.
     u8* getObjectAt(CfEnumList90940* list, int idx);
 }
-int  scanBattleObjects();
+int CfRes_tryRefreshSlot298(int a, int b);
+s32 scanBattleObjects();
 int  CCharVoiceMan_IsNodeActive(u32 value);
 void* NandPartySnap();
 int  NandQueueBusy();

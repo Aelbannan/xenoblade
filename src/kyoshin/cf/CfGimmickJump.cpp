@@ -1,3 +1,4 @@
+#include "kyoshin/cf/CfGimmickElv.hpp"
 extern const char lbl_eu_80526324[];
 extern const char lbl_eu_80526300[];
 #include "kyoshin/cf/CfBdat.hpp"
@@ -53,7 +54,7 @@ extern "C" {
 extern char lbl_eu_80535A18[];
 extern char gGimmickBdatColumns[];
 
-extern void __ct__cf_CfGimmick(void* self);
+
 extern void __dt__Q22cf9CfGimmickFv(void* self, int deleting);
 extern void CfGimmick_ClearManagerBinding(void* self);
 extern void CfGimmick_UnregisterSpawnedObject(void* value);
@@ -79,8 +80,8 @@ extern int CfSoundMan_TouchSlotById(u16 handle);
 extern void CfSoundMan_WriteSlotParam(u16 handle, void* position);
 extern u16 CfGimmick_PlaySoundAtPosScaled(u16 effectId, void* position, f32 distance);
 extern void setAnimHeight(void* target, f32 amount);
-extern void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line,
-                                          const char* format, ...);
+
+
 }
 extern void CfGimmick_SetGlobalFlagC0002();
 

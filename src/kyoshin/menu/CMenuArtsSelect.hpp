@@ -161,19 +161,19 @@ extern UnkArtsSelectRef* lbl_eu_80663F24;
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-extern "C" void CMenuArtsSelect_clearArtsRef();
-extern "C" void CMenuArtsSelect_releaseArtsRef(void* self, UnkArtsSelectRef* ref);
-extern "C" void CMenuArtsSelect_setDisabled();
-extern "C" bool CMenuArtsSelect_isFinished();
-extern "C" CMenuArtsSelect* CMenuArtsSelect_getInstance();
-extern "C" bool CMenuArtsSelect_isCreated();
-extern "C" int CMenuArtsSelect_isInteractable();
-extern "C" CMenuArtsSelect* CMenuArtsSelect_getSelectState();
-extern "C" int CMenuArtsSelect_isNotReady();
-extern "C" void CMenuArtsSelect_workEventDraw(void* self, CScn* scene);
-extern "C" void CMenuArtsSelect_workEventDtor(void* p);
-extern "C" void CMenuArtsSelect_scnRenderRelease(void* ptr);
-extern "C" void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self);
+void CMenuArtsSelect_clearArtsRef();
+void CMenuArtsSelect_releaseArtsRef(void* self, UnkArtsSelectRef* ref);
+void CMenuArtsSelect_setDisabled();
+bool CMenuArtsSelect_isFinished();
+CMenuArtsSelect* CMenuArtsSelect_getInstance();
+bool CMenuArtsSelect_isCreated();
+int CMenuArtsSelect_isInteractable();
+CMenuArtsSelect* CMenuArtsSelect_getSelectState();
+int CMenuArtsSelect_isNotReady();
+void CMenuArtsSelect_workEventDraw(void* self, CScn* scene);
+void CMenuArtsSelect_workEventDtor(void* p);
+void CMenuArtsSelect_scnRenderRelease(void* ptr);
+void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self);
 void* EneSt_GetSingleton();
 void* BpsStateSingletonToInt();
 extern "C" void BtlDmg_CursorReset(void*);

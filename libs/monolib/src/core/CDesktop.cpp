@@ -14,10 +14,10 @@ extern "C" CView* getRootView__9CViewRootFP5CView(CView* view);
 extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, CTaskGame_setVec4_tmp* color, int flag);
 // CDeviceFile work-thread detach (retail setParent__11CDeviceFileFP11CWorkThread);
 // the read-only CDeviceFile.hpp only stubs a no-arg member form.
-extern "C" void setParent__11CDeviceFileFP11CWorkThread(CWorkThread* parent);
+
 // CDeviceFile instance-field clear (retail clearParent__11CDeviceFileFv);
 // the read-only CDeviceFile.hpp omits it entirely.
-extern "C" void clearParent__11CDeviceFileFv(CDeviceFile* self);
+
 
 // Type tag whose RTTI locator is the .sdata descriptor at 0x80663760
 // ({name, 0}); typeid(Desktop).name() is the view name.
@@ -111,12 +111,12 @@ bool CDesktop::wkStandbyLogin(){
     CGXCache* cache = CDeviceGX::getCacheInstance();
     CTaskGame_setVec4_tmp col1;
     updateCmd2Color__8CGXCacheFv(cache, CTaskGame_setVec4(&col1, 0.0f, 0.0f, 0.0f, 1.0f), 1);
-    setParent__11CDeviceFileFP11CWorkThread(this);
+    CDeviceFile::setParent(this);
 
     // Create the desktop's view (named after the desktop itself), then give
     // it a transparent-black clear color.
     mView = this->pssCreateView(this->mName.c_str(), CViewRoot::getInstance(), 0x80);
-    setParent__11CDeviceFileFP11CWorkThread(this);
+    CDeviceFile::setParent(this);
 
     // Create the desktop's view (named after the desktop itself), then give
     // it a transparent-black clear color.
@@ -194,7 +194,7 @@ bool CDesktop::wkStandbyLogin(){
 bool CDesktop::wkStandbyLogout(){
     if(hasChild(this) == false && CProcRoot::getInstance()->getWorkThread("CDesktopBackGround") == nullptr){
         CDeviceVI::setFlag0(true);
-        clearParent__11CDeviceFileFv(reinterpret_cast<CDeviceFile*>(this));
+        (reinterpret_cast<CDeviceFile*>(this))->clearParent();
         return CProc::wkStandbyLogout();
     }
 

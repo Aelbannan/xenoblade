@@ -53,14 +53,14 @@ union BdatCell {
 extern "C" {
 int VecMath_GroundProbeDown(ml::CVec3* a, ml::CVec3* b, int c, float d, float e);
 void* Bdat_GetTable_AA34();
-u32 Bdat_GetRowBase_B41C(void* p);
+
 u32 Bdat_GetMaxRow_B1EC(void* p);
 
 void CtrlRemote_SetSharedBit(u32 v, u32 w);
-u32 getReloadParam0();
+
 void* MapFx_ResolveOwner(void* p);
-int CMainMenu_CheckOpenState();
-int MapSelectSCIsCreated();
+
+
 int func_80083118__Q22cf13CfGameManagerFv(int v);
 int CfGimmick_CheckStateFlag2CC8(int v);
 
@@ -75,6 +75,10 @@ void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
 void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 }
+u32 Bdat_GetRowBase_B41C(void* p);
+int MapSelectSCIsCreated();
+u32 getReloadParam0();
+int CMainMenu_CheckOpenState();
 #include "kyoshin/code_8028130C.hpp"
 #include "kyoshin/CUICfManager.hpp"
 

@@ -77,7 +77,7 @@ extern "C" u32 __RTTI__17CScnItemLightNw4r;
 extern "C" u32 lbl_eu_806624D8;
 extern "C" void __dt__13CScnItemLightFv();
 extern "C" void __dt__17CScnItemLightNw4rFv();
-extern "C" void ScnCamNw4r_NullHook40();
+void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self);
 extern "C" void scnItemIdNoopA();
 extern "C" u32 lbl_eu_8056DD08[8] = {
     (u32)&__RTTI__13CScnItemLight, 0x00000000,

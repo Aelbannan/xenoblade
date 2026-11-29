@@ -45,7 +45,7 @@ extern "C" void requestLandTelop();
 extern "C" void MenuUpdate_SignalGlobalField64();
 void CMenuGetItem_SetField54();
 extern "C" void invalidateQstFlag();
-extern "C" void CTaskGame_offerLoadCap();
+void CTaskGame_offerLoadCap();
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 

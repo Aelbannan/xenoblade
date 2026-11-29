@@ -31,7 +31,7 @@ void __ct__8CProcessFv(CProcess* self);
 void __dt__8CProcessFv(CProcess* self, int flags);
 void __ct__7CSysWinFUc(void* syswin, int arg);
 void __dt__7CSysWinFv(void* syswin, int flags);
-void Bdat_GetTable_AA34();
+void* Bdat_GetTable_AA34();
 
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 
@@ -40,8 +40,9 @@ void Bdat_GetTable_AA34();
 // verbatim names, per the repo-wide convention).
 void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
     u32 handle, const char* path, void* workEvent, int a, int b);
-u32 KyoshinHeap_GetField44();
+
 }
+u32 KyoshinHeap_GetField44();
 s32 MenuTutorialIsCreated();
 
 // CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of

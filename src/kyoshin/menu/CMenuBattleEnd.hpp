@@ -84,8 +84,8 @@ void __ct__17UnkClass_8045F564Fv(void*);
 void __dt__17UnkClass_8045F564Fv(void*, int);
 void deleteRegion__17UnkClass_8045F564Fv(void*);
 void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender*, u32, u32);
-void removeRenderCB__4CScnFP10IScnRender(CScn*, IScnRender*);
-void waitForDrawDone__9CDeviceVIFv();
+
+
 void Regist__8CProcessFP8CProcessb(void*, void*, bool);
 }
 void advanceBattleEndQueue(CMenuBattleEnd* obj);

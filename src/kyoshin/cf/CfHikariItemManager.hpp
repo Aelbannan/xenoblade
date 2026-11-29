@@ -10,7 +10,7 @@ class CScn;
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 // Global-scope data/function names are not mangled by MWCC; lbl_* keeps the
 // exact retail label.
-extern "C" u32 CfRes_getAllocHandle();
+u32 CfRes_getAllocHandle();
 
 namespace cf {
 class CfHikariItemManager {

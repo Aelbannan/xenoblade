@@ -20,9 +20,9 @@
 class CScn;
 
 // C-ABI imports shared by the menu map-select FX helpers
-extern "C" {
-extern "C" int CfRes_getD80Flag();
-}
+
+int CfRes_getD80Flag();
+
 
 extern "C" {
 // Camera/transform position setters (retail keeps unmangled symbols)

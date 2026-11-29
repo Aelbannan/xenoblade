@@ -21,10 +21,11 @@
 #include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658, GimBind/UnbindEnemyActor (owner)
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
 // CAIAction.cpp C-ABI imports: the +0x3380 CAIAction subobject helpers
 // (declared in CfObjectPc.hpp for the Pc TU; this TU does not include it).
-extern "C" void aiResetTables(u8* obj);
+
 extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);
 
 // Copy block: 0x00-0x78 (120 bytes), loaded from r4 then stored to self+0x17E4/0x1650

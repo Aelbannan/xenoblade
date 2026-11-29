@@ -15,7 +15,7 @@ void operator delete(void* p) throw();
 // Opaque render-work object (CScnTexWorkMan instance), only forwarded.
 struct CTexWorkObj;
 extern "C" GXTexObj* TexMan_AllocBuffer_0208(CTexWorkObj* obj, u16 w, u16 h, u32 fmt);
-extern "C" void TexMan_ReleaseArg_02D8(CTexWorkObj* obj, GXTexObj* tex);
+extern "C" void TexMan_ReleaseArg_02D8(void* self, void* arg);
 extern "C" void setupLightVtxFormat(int fmt, int mode);
 extern "C" void setupLightTevColor(int a, int b, int c);
 extern "C" void setupLightTevAlpha(int a, int b, int c);

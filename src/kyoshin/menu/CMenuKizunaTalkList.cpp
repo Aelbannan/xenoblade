@@ -19,6 +19,7 @@
 
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // CfGameManager.hpp cannot be included here: it declares ::cf::CfBdat::spBtlPcListFileData as
 // void* while CKizunaTalkList.hpp (via our header) declares it u8*. The pad
@@ -59,16 +60,16 @@ extern u32 gmPauseFlags;
 // is bare (same pattern as CMenuShopBuy.hpp).
 
 // (memberized: needsTalkRebuild -> CKizunaTalkList::needsTalkRebuild; declaration moved into class CKizunaTalkList)
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+
 // (memberized: teardownTalkList -> CKizunaTalkList::teardownTalkList; declaration moved into class CKizunaTalkList)
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
+
 
 // (memberized: showTalkList -> CKizunaTalkList::showTalkList; declaration moved into class CKizunaTalkList)
 
 // Draw/update entry points (retail keeps the bare names at these call sites).
-extern "C" int BgTex_Acquire_3C14(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
+
+
+
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // (memberized: drawTalkList -> CKizunaTalkList::drawTalkList; declaration moved into class CKizunaTalkList)
 // (memberized: updateTalkList -> CKizunaTalkList::updateTalkList; declaration moved into class CKizunaTalkList)

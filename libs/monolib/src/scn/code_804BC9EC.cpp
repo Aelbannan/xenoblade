@@ -234,9 +234,9 @@ extern "C" void ScnData_FwdB7DD4() { setSeenBitTbl(&lbl_eu_8065F32C); }
 extern "C" void updateMoverSt(ScnResData* res);
 extern "C" void ScnData_FwdB7E0C() { updateMoverSt(&lbl_eu_8065F32C); }
 
-extern "C" void ScnData_FwdB80A4(void* unused, int a) { Coli_GetOutMatrix_80A4(&lbl_eu_8065F32C, a); }
+void ScnData_FwdB80A4(void* unused, int a) { Coli_GetOutMatrix_80A4(&lbl_eu_8065F32C, a); }
 
-extern "C" void ScnData_FwdB8078(void* unused, int a) { Coli_ClearOutFlag_8078(&lbl_eu_8065F32C, a); }
+void ScnData_FwdB8078(void* unused, int a) { Coli_ClearOutFlag_8078(&lbl_eu_8065F32C, a); }
 
 extern "C" void ScnData_FwdB80CC() {
     getMoverEntry(&lbl_eu_8065F32C);

@@ -25,10 +25,12 @@
 
 // Layout / BDAT helpers with unmangled retail names.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);
-extern "C" void* Bdat_GetTable_AA34();
+
+
 #include "kyoshin/cf/CfGameManager.hpp"
-extern "C" int KyoshinHeap_GetField44();
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
+int KyoshinHeap_GetField44();
 
 // .sdata2 u16 -> f32 conversion goes through MWCC's 0x4330-magic double.
 // Global term/active flag: the loaded common BDAT table (.sbss word, sda21).

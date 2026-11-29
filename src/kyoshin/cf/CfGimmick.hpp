@@ -189,7 +189,7 @@ extern "C" const void* gGimmickFallbackName[2];
 
 // Column-capacity helpers (CBdat row begin/count).
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);
+u32 Bdat_GetRowBase_B41C(void* bdat);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 
 // Player per-heal helpers paired with CfObject_syncModelRate (+0x168).

@@ -773,7 +773,7 @@ extern "C" void* __ct__CMdlLook(void* self);
 void* getScnRoot49C(CScn* self);
 void* getScnRoot44C(CScn* self);
 void* getScnRootSel46C(CScn* self);
-extern "C" u32 getScnRootPtr(CScn* self);
+u32 getScnRootPtr(CScn* self);
 
 // Sub-object init hooks (retail unmangled fragment names): CMdlDynamics
 // (MdlDyn_BuildLists), CMdlMaterial (setupFromModel / scanNodeUserData), CMdlMouth

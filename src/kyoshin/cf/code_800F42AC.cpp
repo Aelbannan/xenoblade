@@ -3,6 +3,7 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <string.h>
 #include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 
 // NOTE: this import lost its declaring header (concurrent edits); restored
 // TU-locally so the TU keeps compiling.
@@ -11,13 +12,13 @@ extern "C" void UIWin_FlagBufClear();
 #include "kyoshin/cf/code_800F42AC.hpp"
 
 // Imported C-ABI symbols used only inside this TU.
-extern "C" void* getInstance__Q22cf13CfGameManagerFv(void);
+
 
 extern "C" int findObjectById__Fi(int id);
 extern "C" void* MapFx_ResolveOwner(void* src);
 extern "C" int isBattleStatusActive(void* self, int id);
 extern "C" void* findBattleStatusEntry(void* self, u32 id);
-extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
+
 extern "C" void* UIWin_QueryPageFlag(u32 a);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
 
@@ -52,7 +53,7 @@ float ScMain_GetRoundedMetric(ScMain* self) {
             round = -0.5;
         return (f32)((s32)((double)sum + round));
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x04000000))
         return roundf_to_f32(self->field_830);
     return roundf_to_f32(self->sub->field_7C);
@@ -64,7 +65,7 @@ float ScMain_GetRoundedMetric(ScMain* self) {
 float ScMain_GetRatio(ScMain* self) {
     if (self->flags_824 & 0x100000)
         return 0.0f;
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x04000000))
         return 1.0f;
     if (self->sub == 0)

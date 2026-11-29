@@ -818,7 +818,7 @@ void ScnFilterIterListIter_setNode(CScnFilterListIter* self, u32 val) {
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 namespace FMBlob {
 extern "C" void __dt__13CScnFilterManFv();
-extern "C" void cbRenderBefore__13CScnFilterManFP4CScn();
+
 extern "C" void __dt__reslist__reslist_iterator_CScnFilter_CScnFilter_CScnFilter();
 extern "C" void __dt___reslist_base__reslist_iterator_CScnFilter_CScnFilter_CScnFilter();
 extern "C" void __dt__reslist_CScnFilter();

@@ -53,14 +53,14 @@ namespace cf { class CfObjectImplPc; }
 void ObjPc_ForwardVf0C_A42C(cf::CfObjectImplPc* self, u32 a, u32 b, u32 c,
                             u32 d, u32 e);    // CfObjectImplPc.cpp
 extern "C" void CtrlObjectParam_ClaimArtsSlotRow(u8* obj, int value);      // CtrlObjectParam.cpp
-extern "C" void aiResetTables(u8* obj);                  // CAIAction.cpp
+void aiResetTables(void* self);                  // CAIAction.cpp
 extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);    // CAIAction.cpp
 
 extern "C" void CtrlObjectParam_RefreshCharEntry(void* self, u32 arg2);     // CtrlObjectParam.cpp
 void CfObjectMove_setRegionAttached(void* obj, int flag);      // CfObjectMove.cpp
 extern "C" void ColiSetMoveVec2(void* region, int param, float a, float b);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);   // CtrlObjectParam.cpp
-extern "C" unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
+unsigned long CfRes_getAllocHandle();   // bdat heap handle getter
 // NOTE: retail keeps the virtual-call result in r3 across the second arg's
 // address computation, so the value is the FIRST declared parameter.
 // NOTE: the real definition is CActorParam_copyAll(CActorParam* dst, CActorParam*
@@ -112,9 +112,10 @@ extern u16 gmGlobalFlag44;
 extern const float lbl_eu_80666B38;
 extern "C" {
 void* Bdat_GetTable_AA34();
-u32 Bdat_GetRowBase_B41C(void* mgr);                  // first bdat row index (canonical form per ocBdat.cpp def)
+
 u32 Bdat_GetMaxRow_B1EC(void* mgr);                  // bdat row count (canonical form per ocBdat.cpp def)
 }
+u32 Bdat_GetRowBase_B41C(void* mgr);                  // first bdat row index (canonical form per ocBdat.cpp def)
 // cf::CfSoundMan lives on kyoshin/cf/CfSoundMan.hpp (single definition;
 // include it where playActorSound is needed).
 

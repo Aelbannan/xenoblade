@@ -32,13 +32,15 @@ extern "C" {
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 void BgTex_Release_3D9C(CBgTex* self);
 void CfRes_getInstPtrBC();
-int KyoshinHeap_GetActive54();
-u32 KyoshinHeap_GetSize500000();
+
+
 void __dt__8CProcessFv(CProcess* self, int flags);
 int BgTex_Acquire_3C14(CBgTex* self);
 void BgTex_SetupRegion_3A24(CBgTex* self);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 }
+int KyoshinHeap_GetActive54();
+u32 KyoshinHeap_GetSize500000();
 
 // CInfoCf vtable (retail .data:0x805309B0), the UI-state singleton pointer
 // (sbss; instance stored by __ct__cf_CInfoCf, cleared by the dtor), and the

@@ -52,13 +52,13 @@ public:
     virtual void errorWiiCB();
     virtual void viBeginFrame();
     void updateMovieTextures();
-    void getMovieWorkSize();
+    int getMovieWorkSize();
     void OnPauseTrigger(bool pause);
     void setMoviePause(bool pause);
 
     void setupGXState();
     void setupMovieGfx();
-    void findFreeMovieEntry();
+    MovieEntry* findFreeMovieEntry();
     void startMovie();
     void stopMovie();
     void releaseMovieEntry();

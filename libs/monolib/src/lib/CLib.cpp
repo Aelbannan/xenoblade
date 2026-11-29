@@ -137,8 +137,8 @@ CLib* CLib::create(){
 // CException.cpp pool lbl_eu_80522F88: renamed + stripped by the UNIT_RULES
 // entry in tools/postprocess_reloc_names.py.
 extern "C" void __dt__4CLibFv(CLib* ths, int);
-extern "C" void wkStandbyLogin__4CLibFv();
-extern "C" void wkStandbyLogout__4CLibFv();
+extern "C" bool wkStandbyLogin__4CLibFv(CLib* self);
+extern "C" bool wkStandbyLogout__4CLibFv(CLib* self);
 
 IWorkEventVtbl lbl_eu_8056CDA0 = {
     (u32)&lbl_eu_80663788[0], 0, (u32)&__dt__4CLibFv,

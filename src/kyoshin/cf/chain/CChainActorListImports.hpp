@@ -33,8 +33,8 @@ extern "C" s32 getTableValueByPair__Q22cf13CfGameManagerFv(s32 firstId, s32 seco
 extern "C" int GetZealResult(int);
 extern "C" int getArtsSlotRC(const void* arts, short index, short subindex);
 extern "C" void* getArtsParamRC2(const void* arts, int index, int subindex);
-extern "C" void SysWinLog_QueueEvent(int);
-extern "C" u32 SysWinLog_BumpEventValue(int, int);
+extern "C" void SysWinLog_QueueEvent(u32 self);
+extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
 // Chain-activation dice roll (defined in this TU). Retail callers emit a
 // real bl to the unmangled label Chain_CheckChanceRoll (MWCC_CASES CBattleMan_OnActorsEmpty
 // record), so it keeps C linkage here like the other imports above; the
@@ -44,7 +44,7 @@ extern "C" int Chain_CheckChanceRoll(cf::CChainChanceS* self,
                              cf::CChainBattleObj* objB);
 extern "C" __declspec(noinline) void ScnLog_ClearStateWords(cf::CChainActorList* self);
 extern "C" cf::CChainActor* SysWinLog_AllocFreeSlot(cf::CChainActorList* self);
-extern "C" void Chain_InsertOrdered(cf::CChainActorList* self, cf::CChainActor* actor);
+void Chain_InsertOrdered(cf::CChainActorList* self, cf::CChainActor* actor);
 extern "C" u32 getAnimModelId(void* battleObj);
 
 // Tail view of the battle object (shared with CChain.cpp / CSuddenCommu):

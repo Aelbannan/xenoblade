@@ -108,7 +108,7 @@ extern "C" GlobalStruct_80572B94* __dt__800A75FC(GlobalStruct_80572B94* ths, int
     return ths;
 }
 
-extern "C" void KyoshinHeap_CreateRegions(GlobalStruct_80572B94* g) {
+void KyoshinHeap_CreateRegions(GlobalStruct_80572B94* g) {
     u8* blk = (u8*)sHeapRegionBlocks;
     // NOTE: keep non-const: const materializes a dead WEAK @LOCAL@..@zero
     // word in .sdata2 (retail has none); all uses already fold to li.
@@ -276,7 +276,7 @@ extern "C" void KyoshinHeap_CreateRegions(GlobalStruct_80572B94* g) {
     g->field_0x58 = zero;
 }
 
-extern "C" void KyoshinHeap_Init() {
+void KyoshinHeap_Init() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -301,7 +301,7 @@ extern "C" void KyoshinHeap_Init() {
     KyoshinHeap_CreateRegions(&sKyoshinHeapState);
 }
 
-extern "C" void KyoshinHeap_Shutdown() {
+void KyoshinHeap_Shutdown() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -351,7 +351,7 @@ extern "C" void KyoshinHeap_Shutdown() {
     memset(g->field_0x5C, 0, 0x34);
 }
 
-extern "C" int KyoshinHeap_GetField10() {
+int KyoshinHeap_GetField10() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -376,7 +376,7 @@ extern "C" int KyoshinHeap_GetField10() {
     return sKyoshinHeapState.field_0x10;
 }
 
-extern "C" int KyoshinHeap_GetField18() {
+int KyoshinHeap_GetField18() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -401,7 +401,7 @@ extern "C" int KyoshinHeap_GetField18() {
     return sKyoshinHeapState.field_0x18;
 }
 
-extern "C" int KyoshinHeap_GetField34() {
+int KyoshinHeap_GetField34() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -426,7 +426,7 @@ extern "C" int KyoshinHeap_GetField34() {
     return sKyoshinHeapState.field_0x34;
 }
 
-extern "C" int KyoshinHeap_GetField20() {
+int KyoshinHeap_GetField20() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -451,7 +451,7 @@ extern "C" int KyoshinHeap_GetField20() {
     return sKyoshinHeapState.field_0x20;
 }
 
-extern "C" int KyoshinHeap_GetField1C() {
+int KyoshinHeap_GetField1C() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -476,7 +476,7 @@ extern "C" int KyoshinHeap_GetField1C() {
     return sKyoshinHeapState.field_0x1C;
 }
 
-extern "C" int KyoshinHeap_GetFieldA0() {
+int KyoshinHeap_GetFieldA0() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -501,7 +501,7 @@ extern "C" int KyoshinHeap_GetFieldA0() {
     return sKyoshinHeapState.field_0xA0;
 }
 
-extern "C" int KyoshinHeap_GetFieldA4() {
+int KyoshinHeap_GetFieldA4() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -526,7 +526,7 @@ extern "C" int KyoshinHeap_GetFieldA4() {
     return sKyoshinHeapState.field_0xA4;
 }
 
-extern "C" int KyoshinHeap_GetFieldA8() {
+int KyoshinHeap_GetFieldA8() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -617,7 +617,7 @@ extern "C" u32 KyoshinHeap_GetPtrTblB(unsigned int param1, unsigned int param2) 
     return table->slots[param1];
 }
 
-extern "C" u32 KyoshinHeap_GetBlk90Raw(int index) {
+u32 KyoshinHeap_GetBlk90Raw(int index) {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -642,7 +642,7 @@ extern "C" u32 KyoshinHeap_GetBlk90Raw(int index) {
     return sKyoshinHeapState.field_0x90 + index * 0x106800;
 }
 
-extern "C" u32 KyoshinHeap_GetBlk90Plus32k(int index) {
+u32 KyoshinHeap_GetBlk90Plus32k(int index) {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -671,7 +671,7 @@ extern "C" u32 KyoshinHeap_GetBlk90Plus32k(int index) {
     return v;
 }
 
-extern "C" u32 KyoshinHeap_GetBlk90PlusFA(int index) {
+u32 KyoshinHeap_GetBlk90PlusFA(int index) {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -703,7 +703,7 @@ extern "C" u32 KyoshinHeap_GetBlk90PlusFA(int index) {
     return v;
 }
 
-extern "C" u32 KyoshinHeap_GetBlk94(int index) {
+u32 KyoshinHeap_GetBlk94(int index) {
     if (index >= 3) return 0;
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
@@ -729,7 +729,7 @@ extern "C" u32 KyoshinHeap_GetBlk94(int index) {
     return sKyoshinHeapState.field_0x94 + index * 0x62800;
 }
 
-extern "C" u32 KyoshinHeap_GetBlk98(int index) {
+u32 KyoshinHeap_GetBlk98(int index) {
     if (index >= 3) return 0;
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
@@ -785,20 +785,20 @@ extern "C" int KyoshinHeap_Register38(void* p1, void* p2, void* p3) {
     return result;
 }
 
-extern "C" void KyoshinHeap_Free38(void* p) {
+void KyoshinHeap_Free38(void* p) {
     if (p == 0) return;
     CtrlObjectParam_MergeArtsListNode((void*)sHeapList38, p);
 }
 
-extern "C" void KyoshinHeap_Reset38(void) {
+void KyoshinHeap_Reset38(void) {
     CtrlObjectParam_GetArtsListMaxSize(reinterpret_cast<cf::CtrlObjectParamArtsList*>(sHeapList38));
 }
 
-extern "C" u32 KyoshinHeap_GetCount38() {
+u32 KyoshinHeap_GetCount38() {
     return CtrlObjectParam_GetArtsListTotalSize((void*)sHeapList38) / 774144;
 }
 
-extern "C" int KyoshinHeap_GetActive54() {
+int KyoshinHeap_GetActive54() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -824,9 +824,9 @@ extern "C" int KyoshinHeap_GetActive54() {
                                            : sKyoshinHeapState.field_0x58;
 }
 
-extern "C" u32 KyoshinHeap_GetSize500000(){ return 0x500000; }
+u32 KyoshinHeap_GetSize500000(){ return 0x500000; }
 
-extern "C" int KyoshinHeap_GetField58() {
+int KyoshinHeap_GetField58() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -941,7 +941,7 @@ extern "C" int KyoshinHeap_HasActive54() {
     return sKyoshinHeapState.field_0x54 != 0;
 }
 
-extern "C" int KyoshinHeap_GetField54() {
+int KyoshinHeap_GetField54() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -1014,7 +1014,7 @@ extern "C" void KyoshinHeap_Free78(void* p)
     }
 }
 
-extern "C" void KyoshinHeap_Reset78Stage() {
+void KyoshinHeap_Reset78Stage() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -1042,7 +1042,7 @@ extern "C" void KyoshinHeap_Reset78Stage() {
     g->field_0x58 = 0;
 }
 
-extern "C" void KyoshinHeap_Reset58Stage() {
+void KyoshinHeap_Reset58Stage() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -1236,7 +1236,7 @@ extern "C" void KyoshinHeap_AllocFld34(int index) {
     g->field_0xB0 = index;
 }
 
-extern "C" int KyoshinHeap_GetFieldAC() {
+int KyoshinHeap_GetFieldAC() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -1262,7 +1262,7 @@ extern "C" int KyoshinHeap_GetFieldAC() {
 }
 
 
-extern "C" int KyoshinHeap_GetField50() {
+int KyoshinHeap_GetField50() {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
@@ -1287,7 +1287,7 @@ extern "C" int KyoshinHeap_GetField50() {
     return sKyoshinHeapState.field_0x50;
 }
 
-extern "C" int KyoshinHeap_GetField38() {
+int KyoshinHeap_GetField38() {
     if (sKyoshinHeapInitialized == 0) {
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
         g->field_0x00 = -1;
@@ -1311,7 +1311,7 @@ extern "C" int KyoshinHeap_GetField38() {
     return sKyoshinHeapState.field_0x38;
 }
 
-extern "C" int KyoshinHeap_GetField3C() {
+int KyoshinHeap_GetField3C() {
     if (sKyoshinHeapInitialized == 0) {
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
         g->field_0x00 = -1;
@@ -1335,7 +1335,7 @@ extern "C" int KyoshinHeap_GetField3C() {
     return sKyoshinHeapState.field_0x3C;
 }
 
-extern "C" int KyoshinHeap_GetField40() {
+int KyoshinHeap_GetField40() {
     if (sKyoshinHeapInitialized == 0) {
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
         g->field_0x00 = -1;
@@ -1359,7 +1359,7 @@ extern "C" int KyoshinHeap_GetField40() {
     return sKyoshinHeapState.field_0x40;
 }
 
-extern "C" int KyoshinHeap_GetField44() {
+int KyoshinHeap_GetField44() {
     if (sKyoshinHeapInitialized == 0) {
         GlobalStruct_80572B94* g = &sKyoshinHeapState;
         g->field_0x00 = -1;
@@ -1383,7 +1383,7 @@ extern "C" int KyoshinHeap_GetField44() {
     return sKyoshinHeapState.field_0x44;
 }
 
-extern "C" int KyoshinHeap_GetField4C(int index) {
+int KyoshinHeap_GetField4C(int index) {
     if (sKyoshinHeapInitialized == 0) {
         // Lazy-init the global singleton once.
         GlobalStruct_80572B94* g = &sKyoshinHeapState;

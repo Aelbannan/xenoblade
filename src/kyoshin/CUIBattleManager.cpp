@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/CEquipItemBox.hpp"
 // --- CTTask<CUIBattleManager> out-of-line specializations ---
 // The canonical declared-only template emits no bodies; these explicit
 // specializations produce the retail standalone Move/Draw/dtor symbols.
@@ -118,7 +119,7 @@ class CProcess;
 class CScn;
 CMenuBattlePlayerState* BpsStateCreateSingleton(CProcess* proc, CScn* scn);
 
-extern cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
+
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).
 void* findObjectById(int id);
 // Resource getter renamed by the parallel Track-B pass

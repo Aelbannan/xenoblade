@@ -1830,7 +1830,7 @@ extern "C" s32 stepWalker__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // isNodeInWalkBox/isNodeAtPosition are defined above; the remaining slots are foreign.
 extern "C" void __dt__18CScnItemCameraNw4rFv();
 void ScnCam_NoopVFunc();
-extern "C" void ScnCamNw4r_NullHook40();
+void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self);
 extern "C" void ScnCamNw4r_TestSphereHit();
 extern "C" u32 __RTTI__18CScnItemCameraNw4r;   // .sdata RTTI locator (foreign unit)
 extern "C" u32 lbl_eu_806624D8;   // .sdata RTTI locator (foreign unit)

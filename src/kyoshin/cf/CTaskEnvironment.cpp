@@ -7,7 +7,7 @@
 #include "functions.hpp"
 
 struct CScnEnvLgtCtrlResList;
-extern "C" void nopFunc();  // retail no-op helper defined below
+
 float scaleByGlobal(float val);
 extern "C" u32 checkBitFlag(CScnEnvLgtCtrlResList* self);
 void Env_CopyLightPreset(void* dst, const void* src);
@@ -53,9 +53,9 @@ const char lbl_eu_804FB0AC[] = "CTTask<CTaskEnvironment>";
 // this C-linkage declaration of its mangled symbol, so the .data word gets
 // a real reloc without an inject_relocs entry.
 extern "C" {
-extern void Reset__14CChildListNodeFv();
-extern void Tail__8CProcessFv();
-extern void Draw__16CTaskEnvironmentFv();
+void Reset__14CChildListNodeFv(CChildListNode* self);
+void Tail__8CProcessFv(CProcess* self);
+void Draw__16CTaskEnvironmentFv(CTaskEnvironment* self);
 extern u32 __RTTI__15CDoubleListNode[2];
 extern u32 __RTTI__14CChildListNode[2];
 extern u32 __RTTI__8CProcess[2];

@@ -75,6 +75,9 @@ public:
     f32 field_0xC;   // 0x0C
     u8  pad_10[0x1C - 0x10];
     f32 field_0x1C;  // 0x1C
+    void dispatchLodDraw();
+    s32 dispatchLodPick();
+    s32 isRangeActive();
 };
 
 // Live LOD record dispatch function pointer (set by selectCubicLookup/69C).

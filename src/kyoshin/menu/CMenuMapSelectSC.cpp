@@ -40,7 +40,7 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self);
 // CScn-side helpers: scene enable flag + render-callback management.
 // int return (mismatched vs the (void*, u8) definition) blocks -ipa inlining
 // of the 1-line body, keeping the retail `bl Scn_SetPauseFlag` call site.
-extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
+extern "C" void Scn_SetPauseFlag(void* p, unsigned char v);
 // CFloorMap helpers (retail unmangles these member helpers).
 // (memberized: FloorMap_SetMapTable -> CFloorMap::SetMapTable; declaration moved into class CFloorMap)
 // CTitleAHelp / CFade draw + reset helpers.
@@ -232,7 +232,7 @@ extern "C" CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg) 
 }
 
 // (sInstance != 0)
-extern "C" bool MapSelectSCIsCreated() { return CMenuMapSelectSC::sInstance != 0; }
+bool MapSelectSCIsCreated() { return CMenuMapSelectSC::sInstance != 0; }
 
 // World-map phase 0: wait for the title/help bar and fade to be ready, then
 // start the fade-in animation and advance to phase 1.

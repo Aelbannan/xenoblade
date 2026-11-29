@@ -215,7 +215,7 @@ extern u16 gCfNandCaptureState;   // u16 counter cleared on teardown
 
 // D80 scene flag (.sbss; holds a CScn*). Retail-unmangled C helper defined in
 // CfRes.cpp; declared here for the CfNandManager TU's teardown path.
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 // Global mode flag (.sbss); bit 0x200000 gates CfNandManager::Move's NAND pump.
 
 // NAND teardown in-progress flag (.sbss u16) set around NandApplySave in the
@@ -498,8 +498,8 @@ struct CfNandWorkBuf {
 };
 
 // --- imports for the save-image builder (NandImageMake) ---
-extern "C" void cfCam_pullFollowD(u8* dst, u8* src);    // camera settings fill
-extern "C" void initReloadInfoStruct(struct CfNandWthrBlock* w);
+extern "C" void cfCam_pullFollowD(u8* unused, f32* out);    // camera settings fill
+void initReloadInfoStruct(void* self);
 void mineSnapshotActivePoints(u8* dst);             // MINE region builder
 f32 getMasterVolume();                                // mangled __Fv in retail
 

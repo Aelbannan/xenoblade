@@ -18,6 +18,7 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // isIdle returns raw int so callers use cmpwi (CMenuCollepedia pattern).
 
@@ -52,12 +53,12 @@ int MenuTutorialIsCreated();
 // Retail-unmangled callee names (US strips the member manglings for these
 // func_ helpers; GetField61 keeps its bare name too). int returns keep the
 // caller's `!= 0` as a plain cmpwi (no u8 mask), like retail.
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
 
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+
+
+
+
 
 // SetWideLocAdjust keeps its mangled nw4r form, so it is declared outside
 // extern "C" for MWCC to re-mangle it.

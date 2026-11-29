@@ -87,7 +87,7 @@ CScnFogMan::CScnFogMan(u32 param) {
 CScnFogMan::~CScnFogMan() {}
 
 
-extern "C" void FogManSetValue08(u8* self, u32 val) {
+void FogManSetValue08(u8* self, u32 val) {
     reinterpret_cast<CScnFogMan*>(self)->value08 = val;
 }
 

@@ -727,7 +727,7 @@ void MoveImplUpdateState(void* self);
 void MoveImplNoopA(void* self);
 void MoveImplSyncEffectState(void* self, int flag);
 void updatePosition(void* self);
-extern "C" void* CfRes_getInstPtr224();
+
 void* CfRes_findEntryById(void* self, u32 id);
 extern u32 lbl_eu_8065FC18[];
 extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
@@ -756,7 +756,7 @@ struct CEffectInst {
 float simGetLeafDist7B0(void* obj);
 void CfObjectMove_setMoveSpeed(void* player, float value);
 
-void spreadChainArtsHits(void* mgr, void* obj, int a, int b);
+void spreadChainArtsHits(void* self, void* target, void* attacker, void* move);
 void unregisterBattleActor(void* mgr, void* target);
 void CPartsChange_ResetBattleEntry(void* obj, int a, int b);
 void UIWin_BuildFlagBuf(u32 a, u32 b, u32 c);
@@ -764,6 +764,7 @@ void UIWin_CreateItemMulti(u32 a1, u32 a2, u32 a3, u32 a4, u32 a5, u32 a6, u32 a
 void startEnumObjects(void* list, u32 type, u32 filter);
 void* getObjectAt(void* list, u32 idx);
 }
+void* CfRes_getInstPtr224();
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
 // C++-mangled imports (declared so MWCC emits the retail mangled names).

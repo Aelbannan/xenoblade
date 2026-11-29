@@ -162,12 +162,12 @@ struct ResInfoEntry;     // fwd; full def in kyoshin/cf/IResInfo.hpp (global sco
 
 // CfRes_getInstPtr170: return the manager's +0x170 region (entry-table base) if
 // the CfRes manager exists (CfRes.cpp).
-extern "C" char* CfRes_getInstPtr170();
+char* CfRes_getInstPtr170();
 extern "C" u8* CfRes_findEntryById(ResInfoEntry* entry, u32 id);
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
 extern "C" void CfModel_InstallSub(cf::CfResObjParent* parent, u8* handle);
 extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 void CfObjectMove_initAnimTarget(cf::CfObjectMove* self);
 void CfObjectMove_setRegionAttached(void* parent, int flag);
 extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);

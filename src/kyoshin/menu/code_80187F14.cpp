@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isSceneActive (owner)
+#include "kyoshin/CTagProcessor.hpp"
 
 // Retail owns two fixed-size name objects (char[0x20] + length) whose
 // inline const-char* constructors initialize them from the empty string.
@@ -107,7 +108,7 @@ void MenuSnd_SetSlotVolume_88488(SoundSlot*, u32, float, float, float);
 extern "C" s32 MenuSnd_RequestPlay_88B80(s32, const char*, float, float, s32);
 void MenuSnd_RampMasterVol_889D0(SoundSlot* base);
 void MenuSnd_SilenceByName_8986C(const char* name, float vol);
-extern "C" s32 MenuSnd_QuerySlotLive_89A04(s32);
+
 extern "C" s32 MenuSnd_DispatchPlay_87F14(SoundSlot* slot, SoundPlayParams* params, s32 flag);
 
 // ============================================================

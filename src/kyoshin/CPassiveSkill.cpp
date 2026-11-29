@@ -29,8 +29,9 @@
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/lib.hpp"
+#include "kyoshin/CKizunagram.hpp"
 extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
-extern "C" void TagCopyVec2f(float* dst, float* src);
+
 class UnkClass_8045F564;
 extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -3452,7 +3453,7 @@ UI::CPassiveSkill::~CPassiveSkill() {}
 
 // Callee declarations (retail plain/mangled names; also declared in
 // CArtsInfo.hpp / CCollepedia.hpp for their TUs).
-extern "C" u32 KyoshinHeap_GetField44();
+u32 KyoshinHeap_GetField44();
 extern "C" void __dt__7CSysWinFv(void*, int);
 
 // Skill-data load + learned-flag sweep (retail CPassiveSkill_loadSkillData): load the two

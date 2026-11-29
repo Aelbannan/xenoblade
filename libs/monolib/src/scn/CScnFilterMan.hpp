@@ -5,7 +5,7 @@
 
 // Flag-test helper shared with the CScnVirtualLight unit (retail 0x8004BAB0):
 // returns (*(u32*)self & flags) != 0. C-linkage (flat retail symbol).
-extern "C" s32 testFlagMask(u32* self, u32 flags);
+extern "C" int testFlagMask(u32* flags, u32 mask);
 
 // Placement-new operator (retail flat symbol 0x80497328): returns the
 // placement pointer unchanged. Shared with the CScnVirtualLight unit.

@@ -330,7 +330,7 @@ done:
     ;
 }
 
-extern "C" int getPTGaugeWord() {
+int getPTGaugeWord() {
     return (int)spPTGaugeInstance;
 }
 // Complete-object destructor (retail __dt__12CMenuPTGaugeFv). Written as the
@@ -357,7 +357,7 @@ CMenuPTGauge::~CMenuPTGauge() {
 }
 // IWorkEvent dtor this-adjusting thunk (retail: subi r3,-0x58; b __dt__12CMenuPTGaugeFv;
 // resolves to the member dtor's mangled symbol above)
-extern "C" void CMenuPTGauge_dtorAdj58(void* self){
+void CMenuPTGauge_dtorAdj58(void* self){
     __dt__12CMenuPTGaugeFv((char*)self - 0x58);
 }
 extern "C" void CMenuPTGauge_renderBeforeAdj5C(void* self) {

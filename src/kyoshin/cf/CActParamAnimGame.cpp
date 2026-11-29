@@ -91,13 +91,13 @@ void trackGroundAt(cf::CActParamAnimGame* self);
 // Forward decls for applyFallMove below (C-linkage retail names; most are
 // also declared in the shared block further down).
 extern "C" {
-void addAnimHeight(void*, f32);
-int shiftAnimPos(void*);
-void mulAnimHeight(void*, f32);
-void clampAnimMove(void*);
+void addAnimHeight(CActParamAnim* self, f32 amount);
+void shiftAnimPos(CActParamAnim* self);
+void mulAnimHeight(CActParamAnim* self, f32 param);
+void clampAnimMove(CActParamAnim* self);
 void steerAnimHead(void*);
-void setActiveBit(void*, int);
-void stopAnimMove(void*);
+void setActiveBit(CActParamAnim* self, u32 param);
+void stopAnimMove(CActParamAnim* self);
 
 }
 
@@ -214,17 +214,17 @@ f32 PSVECMag(const Vec*);
 
 
 void setAnimPosVec(void*, const ml::CVec3*);
-void addAnimHeight(void*, f32);
-int shiftAnimPos(void*);
-void mulAnimHeight(void*, f32);
-void clampAnimMove(void*);
+void addAnimHeight(CActParamAnim* self, f32 amount);
+void shiftAnimPos(CActParamAnim* self);
+void mulAnimHeight(CActParamAnim* self, f32 param);
+void clampAnimMove(CActParamAnim* self);
 void steerAnimHead(void*);
-void setActiveBit(void*, int);
-int isSpeedBelow(void*);
-void stopAnimMove(void*);
-f32 getAnimWalkKmh(void*);
+void setActiveBit(CActParamAnim* self, u32 param);
+int isSpeedBelow(CActParamAnim* self);
+void stopAnimMove(CActParamAnim* self);
+f32 getAnimWalkKmh(CActParamAnim* self);
 f32 getAnimMinSpeed();
-u32 ScnRes_SegQueryForward_E348(void*, void*, u32, u32, u32);
+u32 ScnRes_SegQueryForward_E348(const void* a1, const void* a2, u32 a3, u32 a4, u32 a5);
 u32 ScnRes_EntryFlagThunk_E5A4(u32, u32);
 
 int ScnRes_Notify5Ptr_E470(void*, void*, void*, void*, void*, f32, f32);
@@ -235,7 +235,7 @@ void* ScnRes_GetEntryPtr_E50C(u32);
 extern "C" void scnImN4DynStop(void*, void*);
 int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
-void setAnimHeight(void*, f32);
+void setAnimHeight(CActParamAnim* self, f32 val);
 void ScnRes_XCrossCbThunk_E628(int);
 u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void);
 extern "C" void* getGimmickListHead__Q22cf13CfGameManagerFv(void);

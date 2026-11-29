@@ -17,6 +17,7 @@
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include "monolib/math/CVec3.hpp"
 #include "libs/monolib/src/lod/code_80468434.hpp"
+#include "monolib/effect/code_804CC2B8.hpp"
 
 extern "C" {
 
@@ -112,7 +113,7 @@ void setLodFadeAlpha__Fl(s32);
 void resetLodFlags__Q23LOD17UnkClass_804645CCFv(void);
 void scaleLodFadeAlpha__Ff(f32);
 void setLodColorFactor__Fl(s32);
-void cfCam_nopCtorSlot(void*);
+
 
 // ---------------------------------------------------------------------------
 // Small record layouts.

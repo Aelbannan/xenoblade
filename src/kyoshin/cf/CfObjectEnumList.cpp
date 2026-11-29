@@ -422,13 +422,15 @@ CfEnumObject* findObjectById__Fi(int);
 CfEnumObject* getPlayer__Q22cf13CfGameManagerFi(int);
 // In-TU definition later (list-rebuild partner check); C-linkage so the
 // retail unmangled reloc name matches (same convention as runEnumObjects).
-extern "C" int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
-                             ml::CVec3* spot);
+
+
 void* Scn_FindCamItem(void* scene, int index);   // scene pose/xform block
 void* Scn_SetCamIndex(void* scene, int flag);    // scene view frame
 int CamMan_ProjectToScreen(void* out, void* pose, void* pos); // view-space transform
 int ColiCheckStateGate(void* self, void* a, void* b); // aux cone probe (two vecs)
 }
+int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
+ml::CVec3* spot);
 CfEnumObject* resetMgrReslist();
 CfEnumObject* firstReslistB28();
 CfEnumObject* firstReslistBA8();
@@ -1100,7 +1102,7 @@ extern "C" void* findFirstCleanObjectId(cf::CfObjEnumList* self) {
 // quicksortSortableList: quicksort recursion over the sortable list.  With the unit's
 // -inline auto, MWCC expands findSortPivot/partitionSortList at every call site,
 // producing the retail multi-stage inline blob.
-extern "C" void quicksortSortableList(CfSortableList* self, int lo, int hi) {
+void quicksortSortableList(CfSortableList* self, int lo, int hi) {
     if (lo != hi) {
         int p = self->findSortPivot(lo, hi);
         if (p != -1) {
@@ -2823,7 +2825,7 @@ extern "C" void* findPrevCleanObjectId(cf::CfObjEnumList* self, int index) {
 // vec3).  The two Ys are nudged by 0.1f and ordered so the first
 // arg to ScnRes_SegQueryForward_E348 has the larger Y.  A lazy-initialized 12-float probe
 // table (4 diagonal offsets) is added to both corners; any probe hit returns 1.
-extern "C" int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
+int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
                              ml::CVec3* spot) {
     // Copy into a local first: MWCC then moves the param into a callee-saved
     // reg BEFORE the null-test branch (retail cmpwi/mr/bne order).
@@ -2909,11 +2911,11 @@ extern "C" int probePartnerSegment(cf::CfObjEnumList* list, CfEnumActor* aux,
     return 0;
 }
 
-extern "C" void* u32ArrayElemPtr(void* self, int index) { return (char*)self + index * 4; }
+void* u32ArrayElemPtr(void* self, int index) { return (char*)self + index * 4; }
 
 void u32ArrayElemPtrAdj604(void* self) { ((void(*)(void*))u32ArrayElemPtr)((char*)self - 0x604); }
 
-extern "C" void getScItemValueAdj604(u8* self) { ((void(*)(void*))Sc4798_GetSignedItemValue)((char*)self - 0x604); }
+void getScItemValueAdj604(u8* self) { ((void(*)(void*))Sc4798_GetSignedItemValue)((char*)self - 0x604); }
 
 // Retail dtor: implicit this-guard, then the inlined member-list destruction
 // chain (3 null-guards on this+4 + base body), then the delete-this epilogue

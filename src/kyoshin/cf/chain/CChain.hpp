@@ -15,7 +15,7 @@ extern void* lbl_eu_80538284[3];
 extern void* lbl_eu_80538278[3];
 extern void* lbl_eu_8053826C[3];
 
-extern "C" void ChainList_Clear(cf::CChainList* self);
+void ChainList_Clear(cf::CChainList* self);
 
 namespace cf {
     // Inlined-construction mirrors for the CChain tail sub-objects. Retail

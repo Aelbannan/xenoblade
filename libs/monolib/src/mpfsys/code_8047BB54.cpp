@@ -169,7 +169,7 @@ extern "C" void setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
 extern "C" void setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
     mpfsys::MPFDrawDisplayList* self, void* arg);
 void* getScnRoot45C(CScn* self);
-extern "C" CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mUnk8C
+CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mUnk8C
 extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     UnkClass_8047CA88* self, void* desc, void* dataPtr,
     nw4r::math::VEC3* vec, f32 scale);
@@ -199,7 +199,7 @@ struct UnkClass_8047BB54Layout {
 
 // Scene-root child lookup defined in monolib/src/scn/CScnMem.cpp; retail kept
 // the unmangled name getScnGroupChild, so C linkage is required for the reloc.
-extern "C" nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
+nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
 
 // MWCC's operator-delete runtime symbol; C linkage keeps the unmangled name
 // (same pattern as CNBanner.cpp).

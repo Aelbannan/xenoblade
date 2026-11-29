@@ -28,7 +28,7 @@ extern "C" void* __dt__804997D0(void* self, int mode) {
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void TexMan_SnapCursor_0314(CTexWorkObj* obj);
 GXTexObj* TexMan_AllocBuffer_0208(CTexWorkObj* obj, u16 w, u16 h, u32 fmt);
-void TexMan_ReleaseArg_02D8(CTexWorkObj* obj, GXTexObj* tex);
+void TexMan_ReleaseArg_02D8(void* self, void* arg);
 void TexObj_BlitViewRect(GXTexObj* tex, int p2, int p3);
 void __dt__10CScnFilterFv(CScnFilter* self, s32 flags);
 // Real C++ symbols emitted by the converted CScnFilter TU. The C-linkage

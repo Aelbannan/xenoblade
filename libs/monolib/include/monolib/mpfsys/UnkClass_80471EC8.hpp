@@ -101,6 +101,8 @@ public:
     u8 mDirty;                // +0x2E10
     // name-guess: companion halfword cleared by initLayerRecords.
     u16 mUnkDrawState;        // +0x2E12
+    static void bindTexture(int texIndex, f32 texScale);
+    static void setupMapTexture(int texIndex, int texMap, f32 lodBias);
 };
 } // namespace mpfsys
 

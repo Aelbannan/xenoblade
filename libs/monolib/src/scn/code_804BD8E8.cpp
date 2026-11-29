@@ -7,6 +7,7 @@
 #include <revolution/MTX.h>
 #include <nw4r/math/math_types.h>
 #include <nw4r/db/db_assert.h>
+#include "monolib/effect/code_804CC2B8.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // [.bss] work areas defined at the bottom of this TU.
@@ -50,7 +51,7 @@ void updownRayPass(void* state, const void* pos, u32 filterA,
                    u32 mode, u32 flag);
 void updownRayFlag(char* state);
 void ScnEnvLgt_noopF59C(void* obj, void* other);
-void noopAnimVec3(void* obj);
+
 void scanVertQuery(void* state, void* a1, void* a2, void* a3, void* a4,
                    void* a5);
 }
@@ -440,7 +441,7 @@ s32 ScnRes_FetchScaleRow_E53C(f32* dst, s32 index) {
 }
 
 int ScnRes_ScanFlaggedEntry_EE54(u32 flags);
-extern "C" int ScnRes_HasFlaggedEntry_E5A0(u32 flags) { return ScnRes_ScanFlaggedEntry_EE54(flags); }
+int ScnRes_HasFlaggedEntry_E5A0(u32 flags) { return ScnRes_ScanFlaggedEntry_EE54(flags); }
 
 int ScnRes_IsEntryFlagged_EEAC(u32 flags, u32 index);
 extern "C" void ScnRes_EntryFlagThunk_E5A4(void) { ((int (*)())&ScnRes_IsEntryFlagged_EEAC)(); }

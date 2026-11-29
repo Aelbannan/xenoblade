@@ -61,7 +61,7 @@ extern "C" void* Bdat_GetTable_AA34();
 extern "C" void CItem_thunkAllocRecord(u32, u32);
 void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(s32);
-extern "C" int KyoshinHeap_GetField44(void);
+int KyoshinHeap_GetField44(void);
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32);
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);

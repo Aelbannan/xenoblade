@@ -487,7 +487,7 @@ void CfObjectActor::CfObjectMove_setTargetC4Arg(u32 id) {
 // ptmf constant {this-delta 0, non-virtual -1, CVision engage handler}.
 // name-guess: sole member is openVisionPairEngage; mirrors CVision.cpp's
 // named visionCallback* triplets.
-extern "C" void openVisionPairEngage(void* self);
+extern "C" void openVisionPairEngage(cf::CVision* self);
 __declspec(section ".data") __attribute__((used))
 const u32 sVisionPairEngagePtmf[3] = { 0, 0xFFFFFFFFu, (u32)openVisionPairEngage };
 

@@ -174,7 +174,7 @@ int main(){
     mtl::MemManager::MemRegion::setRegionMaxSize(0x686000, 0);
     CDeviceVI::setUseStaticHandle(true);
     CDeviceGX::setValues(GX_PF_RGB8_Z24, 0x180000);
-    entryTable__8CDesktopFPQ28CDesktop16DESKTOP_ICON_DEFb(&sGameMainIcon, 1);
+    CDesktop::entryTable(&sGameMainIcon, 1);
     CLibStaticData::saveStaticFileArray(sStaticArcFiles);
     CLibVM::setCallbacks(&vmInitPluginRegistCallback, &vmInitCallback);
     CWorkSystemPack::SaveStaticArcFilenameStringPtr(scStaticArcStr);

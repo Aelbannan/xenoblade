@@ -111,7 +111,7 @@ void* getErrMesLangTable2(void) { return sErrMesLangTable2; }
 
 // Language codes patched into the extended language-entry tables.
 extern "C" void removePackFile(char* pStr);
-extern "C" void registerPackFile(char* pStr, s32 flag);
+extern "C" void registerPackFile(const char* pName, int pPartitionId);
 
 extern "C" void setErrMesLanguage(s32 lang) {
     // Reset the '/' separator byte on every entry of all three tables.

@@ -106,7 +106,7 @@ struct CMenuGetItemTextureResource {
 extern "C" {
 
 // Match CItem.cpp defs: bare cmpi on r3 in Init special2 (u8 view inserts clrlwi).
-s32 CItemBlock_countEmpty(u32);
+
 // Slot-sum call sites want a raw mr of r3; u32 return matches the def and
 // still allows mr without an extra clrlwi when passed through.
 u32 CItem_sumFamilyByte6(u32);

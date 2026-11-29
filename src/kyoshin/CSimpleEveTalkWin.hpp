@@ -209,7 +209,7 @@ bool isInitialized__10CMenuPauseFv();
 void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
     u32, nw4r::lyt::Layout*);
 int TagProcPumpSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
-int TagProcStepSEMessage(void* tagProc, nw4r::lyt::Pane* pane);
+int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* paneArg);
 
 void TagProcBuildOpenText(void* tagProc, nw4r::lyt::Pane* pane, int flag);
 }

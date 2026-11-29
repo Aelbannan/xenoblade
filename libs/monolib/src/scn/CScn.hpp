@@ -74,6 +74,9 @@ class CScnItemPool : public IWorkEvent {
 public:
     void update();
     void updateItemD0();
+    void cleanupACPool();
+    void vicbCleanupAC();
+    void vicbDtorThunk();
 };
 
 struct CScnEnvLgtCtrlResList;
@@ -81,4 +84,4 @@ u32 scnLgtStepLightItems(CScnEnvLgtCtrlResList* self);
 
 // Direct-call destructor hit by CScn::Term() on the +0x7c subobject
 // (retail flat symbol __dt__804C0E48).
-extern "C" void __dt__804C0E48(void* self, int flag);
+extern "C" void* __dt__804C0E48(CScnEnvLgtCtrlResList* self, int deleting);

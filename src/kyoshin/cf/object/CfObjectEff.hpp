@@ -17,14 +17,17 @@ extern u8 __vt__Q22cf8CfObject[];    // compiler-generated name for the same CfO
 // reloc. isGlobalCamFlagSet__Fi is declared in kyoshin/cf/code_800F42AC.hpp
 // (extern "C") and included by the cpp.
 extern "C" {
-extern "C" void* CfRes_getInstPtr224();
-extern "C" void* CfRes_getInstPtr170();
+
+
     void* CfRes_findEntryById(void* self, u32 id);
     void* CfRes_findKypEntryA(void* self);
     void* CfModel_GetEffOwner(void* obj);
     void* schedFindEntryByKey(void* effect);
-extern "C" int CfRes_getD80Flag();
+
 }
+void* CfRes_getInstPtr224();
+void* CfRes_getInstPtr170();
+int CfRes_getD80Flag();
 
 // C-linkage validity check used by updateEffect_/teardownEff__ (returns the
 // object when it is still live, 0 when it has been released).

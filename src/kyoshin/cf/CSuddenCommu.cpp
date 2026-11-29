@@ -35,6 +35,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 
 // Battle-actor base pointer: CfGameManager::getPlayer(i) returns the embedded
 // CfObjectMove at base+0x3E9C; subtracting 0x3E9C recovers the base used by
@@ -152,14 +153,14 @@ class CBattleManagerView;
 extern "C" {
     void SuddenCommuTallyParty(cf::CSuddenCommu* self);
     void SuddenCommuResolvePhaseState(cf::CSuddenCommu* self);
-    void SuddenCommuPlayCue(cf::CSuddenCommu* self, int val, int num);
+    void SuddenCommuPlayCue(cf::CSuddenCommu* self, int playerIdx, int num);
     // Imported voice-node lookup (defined in voice/CCharVoiceMan.cpp): returns
     // 0 when no voice node is registered for the given voice id.
 
     // Same-TU siblings (defined in CSuddenCommu.cpp; C linkage so the call
     // relocs and definitions keep the unmangled retail names).
     int SuddenCommuCanStart(cf::CSuddenCommu* self);
-    void SuddenCommuTryStart(cf::CSuddenCommu* self, int playerIdx, int mode, CSuddenCommuActor* player, int arg5);
+    void SuddenCommuTryStart(cf::CSuddenCommu* self, int playerIdx, int type, CSuddenCommuActor* player, int arg5);
     void SuddenCommuMarkCommuVoices(cf::CSuddenCommu* self);
     void SuddenCommuClearCommuVoices(cf::CSuddenCommu* self);
     // Same-TU init/reset (clears the commu state and retires any voice id).
@@ -195,7 +196,7 @@ extern void* lbl_eu_805339C0[];
 // here because CChainTime.hpp's decl conflicts with the current CChainEffect
 // return type in this TU).
 namespace cf { class CBattleManager; }
-extern "C" void refreshBattleActors(cf::CBattleManager*, f32, int);
+
 
 // Effect-linkage allocator (CTaskGameEff.cpp owner).
 
@@ -225,7 +226,7 @@ extern "C" {
     int IdTable_QuerySumFloat(void* self, int id, u32* outVal, f32* outF);
     int IdTable_GetSum(void* self, int id, void* outVal);
     // Battle-command dispatch and battle-move accessor (CBattleManager.cpp).
-    float calcBattleDamage(void* obj, void* target, void* source);
+
     // Voice/battle-manager helpers.
     void addTableValueWithClamp__Q22cf13CfGameManagerFv(int a, int b, int c);
     // CfGameManager gate used by the commu re-arm: call

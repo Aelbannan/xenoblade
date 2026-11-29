@@ -11,6 +11,8 @@
 // reached from the gimmick list (-0x3E9C) in GimSetVisionResumeDist. Never instantiated
 // (all pure virtuals), so no vtable emits into this TU.
 #include "kyoshin/cf/chain/CChainTimer.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 
 // ---------------------------------------------------------------------------
 // Singleton gimmick container (the object getUnk80664658() returns; see
@@ -77,11 +79,11 @@ int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target);
 // CfGimmick_InitPartyGlobals resets the shared CfGimmick state globals (CfGimmick.cpp).
 void CfGimmick_InitPartyGlobals();
 // CBdat table helpers: prepare table, first row index, row count.
-extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
+
+u32 Bdat_GetRowBase_B41C(void* bdat);
+
 // Heap-handle query used as the allocation region for spawned gimmicks.
-extern "C" u32 CfRes_getAllocHandle();
+u32 CfRes_getAllocHandle();
 // Concrete gimmick constructors (cf/ units). The stored object is a
 // CGimmickEntry (shared CfGimmick base); the ctor fills the derived fields.
 extern "C" CGimmickEntry* __ct__cf_CfGimmickLock(CGimmickEntry* self, int row);

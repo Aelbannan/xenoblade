@@ -202,7 +202,7 @@ extern "C" void CItemData_initFromFamily(void*, u16, u32);
 extern "C" void* getHandleMEM2__Q23mtl10MemManagerFv();
 extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
 extern "C" void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
-extern "C" u32 KyoshinHeap_GetField44();
+u32 KyoshinHeap_GetField44();
 
 extern "C" void copyVEC3(void*, const void*);
 

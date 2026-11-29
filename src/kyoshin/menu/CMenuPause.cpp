@@ -53,16 +53,16 @@ extern "C" {
 
     // CMenuPause factory constructor imports.
     void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
-    u32 getWorkMem__17CWorkThreadSystemFv();
+
 
     // Init() resource/layout helpers.
-    void* getHandleMEM2__Q23mtl10MemManagerFv();
+    mtl::ALLOC_HANDLE getHandleMEM2__Q23mtl10MemManagerFv();
     void* __ct__14Class_8045F858FP17UnkClass_8045F564(void*, void*);
     void __dt__14Class_8045F858Fv(void*, int);
-    void setMemInitFlag__Q23mtl10MemManagerFb(bool);
+
     void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
     void validateHeap__17UnkClass_8045F564Fv(void*);
-    void addRenderCB__4CScnFP10IScnRenderUlUl(void*, void*, u32, u32);
+    void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender* cb, u32 prio, u32 flag);
 }
 
 CMenuPause::~CMenuPause() {}

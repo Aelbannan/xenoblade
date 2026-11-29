@@ -20,9 +20,9 @@ extern void* lbl_eu_80526DE8[];
 
 // C-linkage runtime imports (retail symbol names - keep linkage/signatures verbatim).
 extern "C" {
-    u8* KyoshinHeap_GetFieldA0();
-    u8* KyoshinHeap_GetFieldA4();
-    u8* KyoshinHeap_GetFieldA8();
+
+
+
     CFileHandle* CfRes_readCommonArchive(u8* vmContext, const char* path, void* callback);
     // CDeviceFile::getFileSize: retail callers pass a second (flags) argument
     // the FPCc mangling does not carry, so it cannot be declared through
@@ -30,6 +30,9 @@ extern "C" {
     int getFileSize__11CDeviceFileFPCc(const char* path, int flags);
     void cancel__11CDeviceFileFP11CFileHandle(CFileHandle* fileHandle);
 }
+u8* KyoshinHeap_GetFieldA0();
+u8* KyoshinHeap_GetFieldA4();
+u8* KyoshinHeap_GetFieldA8();
 
 namespace cf {
 

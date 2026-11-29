@@ -46,7 +46,7 @@ void mkCrystalTeardown(void*);
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 // Retail symbol keeps its Fv mangling even though it takes the pad index.
 // Unmangled local helper (bound literally).
-extern "C" void MakeCrystalInitWin(CMenuMakeCrystal* self);
+
 void BgTex_Acquire_3C14(void* self);                            // CBgTex init
 void MakeCrystalCopyDispArea(void* dst, const void* src);            // big state copy
 void MakeCrystalCopyBox(void* dst, const void* src);                  // crystal-box state copy
@@ -59,11 +59,13 @@ void addRenderCB__4CScnFP10IScnRenderUlUl(void* scn, void* render, u32 a, u32 b)
 
 
 
-void CTaskGame_stopVision();
+
 void* __dt__15CMakeCrystalWinFv(void*, int); // Init's stack temporary
 void __dt__6CBgTexFv(void*, int);
 void __ct__CMakeCrystalWin(void* self, u32 arg4, u32 arg5);
 }
+void MakeCrystalInitWin(CMenuMakeCrystal* self);
+void CTaskGame_stopVision();
 void MenuSnd_StopAllSlots_89C88();
 void CCharVoiceMan_FlushAll();
 
@@ -372,7 +374,7 @@ extern "C" int BgTex_IsLoaded_3E34(void*);
 extern "C" void mkCrystalBuildWin(void*);
 
 // Init the +0x60 sub-object when it reports active, then set the +0x43E4 flag.
-extern "C" void MakeCrystalInitWin(CMenuMakeCrystal* self) {
+void MakeCrystalInitWin(CMenuMakeCrystal* self) {
     if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0) {
         mkCrystalBuildWin(&self->mCrystalWin);
         self->mField43E4 = 1;

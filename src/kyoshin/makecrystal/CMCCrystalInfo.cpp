@@ -271,7 +271,7 @@ extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u32 idxBase, u32 arg5, 
 }
 
 // Clears every crystal-slot display buffer.
-extern "C" void MCCrystal_ClearSlots(CMCCrystalInfo* self)
+void MCCrystal_ClearSlots(CMCCrystalInfo* self)
 {
     char buf[0x20];
     for (u8 i = 1; i <= 8; i++) {

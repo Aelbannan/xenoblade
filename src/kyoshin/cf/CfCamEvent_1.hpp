@@ -1316,12 +1316,12 @@ extern "C" void* cfCamEventBdatTableB;   // event-cam bdat table pointer
 extern "C" const char cfCamEventAssertStrings[0xf4];
 extern "C" u32   Bdat_GetMaxRow_B1EC(void* self);
 extern "C" void* Bdat_GetTable_AA34(void);
-extern "C" u32   Bdat_GetRowBase_B41C(void* bdat);
+u32   Bdat_GetRowBase_B41C(void* bdat);
 extern void* cfCamEventBdatTableA;      // sbss bdat-table pointer (set by Bdat_GetTable_AA34)
 extern char  cfCamEventSdaFloat[8];   // sdata column-name buffer (digit at +4)
 extern char  lbl_eu_80527638[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;
-extern "C" int   CfRes_getD80Flag();
+int   CfRes_getD80Flag();
 extern "C" void  CamEvtCalcAimPoint(ml::CVec3* out, CinemCamSrc* src);
 extern "C" int CamEvtAdvanceBusy(CfCamEventManager* self);
 extern "C" int CamEvtUpdateFrame(CfCamEventManager* self);
@@ -1381,7 +1381,7 @@ extern "C" void CamEvtSolveAimPair(ml::CVec3* out1, ml::CVec3* out2, CamCamSrc* 
                                CamCamSrc* b, ml::CVec3* v1, ml::CVec3* v2,
                                u16 c1, u16 c2, u8 s0, u8 s1);
 extern "C" UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv(void);
-extern "C" u32   CfRes_getAllocHandle(void);
+u32   CfRes_getAllocHandle(void);
 extern "C" void  func_80240878(u8* p);
 using nw4r::math::SinFIdx;
 extern "C" void VecMath_CatmullRom(f32* out, CfCamEventElem* a, CfCamEventElem* b,

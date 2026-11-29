@@ -17,7 +17,7 @@ extern "C" {
 void clipRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void adjustRectForView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void pushScissorRects__9CViewRootFPvPv(void* a, void* b, void* c);
-int hasSplitViews__5CViewFv(CView* view);
+s32 hasSplitViews__5CViewFv(CView* view);
 int getSplitFrameFlag__5CViewFv(CView* view);
 s16 getSplitLine__5CViewFv(CView* view);
 void setSplitLine__5CViewFs(CView* view, s16 line);

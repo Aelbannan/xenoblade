@@ -13,6 +13,8 @@
 #include <PowerPC_EABI_Support/Runtime/MWCPlusLib.h>
 #include <new>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/CEquipChange.hpp"
+#include "kyoshin/CUIWindowManager.hpp"
 // Forward decl: CfGameManager.hpp's `static cf::CfGameManager* init(...)` relies
 // on the class name being declared before its include chain is entered.
 namespace cf { class CfGameManager; }
@@ -40,7 +42,7 @@ namespace cf { class CfGameManager; }
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/CTaskGameApi.hpp"
 // (CUIWindowManagerApi.hpp omitted: conflicts with this TU's closure.)
-extern "C" void* UIWin_BuildFlagBuf(u32 target);
+
 extern "C" void UIWin_FlagBufClear();
 
 // The BFC38/BFE8C shields are gone: all headers in this TU's chain now share
@@ -109,8 +111,8 @@ extern "C" void* __dt__801A36D0(cf::CVisionSlot* self, int deleting);
 // Region line count preserved: MWCC -ipa file codegen in this TU is
 // sensitive to downstream source line numbers (CMenuPTGauge case).
 #include "kyoshin/cf/object/CfObjectModel.hpp"
-extern "C" void* getObjectAt(void* list, u32 idx);
-extern "C" void startEnumObjects(void* list, u32 type, u32 filter);
+
+
 
 using namespace cf;
 
@@ -152,11 +154,11 @@ extern "C" __declspec(section ".sdata2") __attribute__((used)) f32 lbl_eu_80667D
 
 // Kept inline (not moved to CVision.hpp): sibling TUs that include this
 // header declare the same retail symbols with conflicting signatures/stubs.
-extern "C" void refreshBattleActors(cf::CBattleManager* bm, f32 volume, int id); // CBattleManager.cpp re-declares (float,u32) + defines stub
+
 extern "C" int isBattleStatusActive(void* obj, int id);   // CBattleManager.cpp declares with C++ linkage
 void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty stub
 // MapFx_ResolveOwner: uses the chain headers' shared extern "C" void*(void*) form
-extern "C" void CCharVoiceMan_ReleaseVoices(u32 a);              // CCharVoiceMan.cpp defines an empty stub
+void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp defines an empty stub
 extern "C" int IdTable_GetSum(void* self, int id, void* result); // matches CSuddenCommu.hpp / CBattleManager.cpp
 
 // Kept inline (not moved to CVision.hpp): sibling TUs declare/stub these.

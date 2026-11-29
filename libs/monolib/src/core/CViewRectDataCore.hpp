@@ -8,7 +8,7 @@ public:
     void updateScrollForSize();
 
     // TODO: add fields
-    void initViewRect();
+    CViewRectDataCore* initViewRect();
     void setBoundsSize(const ml::CPnt16& maxSize);
 };
 

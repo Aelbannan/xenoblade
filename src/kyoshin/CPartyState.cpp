@@ -148,7 +148,7 @@ int CPartyState::isPartyHighlightSet() {
     return ((u32)(val >> 31) & 1) ^ 1;
 }
 
-extern "C" void func_801FD594(void* self) {
+void func_801FD594(void* self) {
     *(s8*)((u8*)self + 0x4D) = -1;
     refreshPartyCursor((CPartyState*)self);
     playUISound(6);

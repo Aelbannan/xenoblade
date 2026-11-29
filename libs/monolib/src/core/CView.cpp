@@ -16,12 +16,12 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
 
 /* CViewRoot::getCurrent / ::invalidCurrent come from CViewRoot.hpp
  * (monolib/core.hpp) -- no pre-mangled local spellings needed. */
-void setCurrent__9CViewRootFP5CView(CView* view);
+
 
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
 // CFontLayer.o, which is NonMatching so no C++ declaration exists anywhere).
-extern "C" void __ct__CFontLayer(CFontLayer* layer);
+extern "C" void* __ct__CFontLayer(CFontLayer* self);
 // Third arg is the rect pointer CView::updateViewRect received (retail keeps
 // the dead mr r5,r4 because the callee prototype has three parameters).
 extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRect16* rect,

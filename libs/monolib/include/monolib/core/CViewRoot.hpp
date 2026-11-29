@@ -63,6 +63,7 @@ public:
     CView* mCurrentView; //0x514
     CProc* mAttachedProc0; //0x518
     CProc* mAttachedProc1; //0x51C
+    void pushScissorRects(void* b, void* c);
 };
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -71,17 +72,17 @@ extern "C" {
 extern u32 lbl_eu_8056B710[0xA0 / 4];
 // The base reslist vtable now uses its compiler name; only the derived label remains.
 extern char lbl_eu_8056B280[];
-mtl::ALLOC_HANDLE getWorkMem__17CWorkThreadSystemFv();
+
 void* allocate__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
 void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
 void __ct__11CWorkThreadFPCcP11CWorkThreadi(CWorkThread* ths, const char* name, CWorkThread* parent, int cap);
-void entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(CWorkThread* ths, CWorkThread* parent, bool prepend);
 
 
-CView* getView__8CDesktopFv();
+
+
 
 GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
 void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRect16* rect, const CViewFrame* frame);
-void renderView__5CViewFv(CView* view);
+
 }
 extern "C" void cacheScissor__8CGXCacheFPvPvPv(void* self, void* a, void* b, void* c);

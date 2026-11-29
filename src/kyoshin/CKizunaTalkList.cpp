@@ -10,6 +10,8 @@
 #include "kyoshin/code_80135FDC.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/CItem.hpp"
+#include "kyoshin/cf/object/CfObjectEne.hpp"
 // Single definitions of this TU's retail .sbss globals.
 extern "C" void* sKizunaTalkBdatData = nullptr;
 GXColorS10 sKizunaTalkRowColorNeutralA;
@@ -21,10 +23,10 @@ GXColorS10 sKizunaTalkRowColorSelectedB;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Retail-unmangled callees that have no canonical header declaration yet.
-extern "C" int KyoshinHeap_GetField44();
+int KyoshinHeap_GetField44();
 extern "C" void deleteRegion(UnkClass_8045F564* self);
-extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);
+
+
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"

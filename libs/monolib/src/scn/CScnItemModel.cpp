@@ -29,7 +29,7 @@ void simToggleWordBits(u8* self, u32 flags, u32 enable);
 extern "C" float simGetLeafDist7B0(void* self);
 extern "C" void simSetLeafDist7B0(CScnItemModel* self, float value);
 extern "C" void simSetLeafFlag4000(CScnItemModel* self, u32 param);
-extern "C" void simMarkTree80000(CScnItemModel* self, u32 param);
+void simMarkTree80000(CScnItemModel* self, u32 param);
 extern "C" u32 simQueryLeafAnim(CScnItemModel* node);
 
 // __ct__CScnItemModel: CScnItemModel constructor (retail symbol
@@ -371,7 +371,7 @@ extern "C" u32 simAttachModel(CScnItemModel* self, void* nameParam) {
 // model tree with the 0x80000 flag (simMarkTree80000 walk shape, recursing
 // simMarkTree80000(c, 1) at depth 3), then notify via vtable 0x64 and return 1.
 // extern "C" keeps the call reloc names verbatim (reloc-site gate).
-extern "C" u32 simCoupleModel(CScnItemModel* self, void* nameParam) {
+u32 simCoupleModel(CScnItemModel* self, void* nameParam) {
     if (self->field_0x7C4 != 0) {
         return 1;
     }
@@ -1266,7 +1266,7 @@ extern "C" u32 simGetLeafFlagBit9(CScnItemModel* node) {
 // loop condition re-reads the buffer base/count every iteration (retail
 // shape - MWCC cannot hoist them past the store through the loaded
 // pointer).
-extern "C" int simSyncBuf824Flags(CScnItemModel* self, u32 param) {
+int simSyncBuf824Flags(CScnItemModel* self, u32 param) {
     if (!(self->flags7A4 & 0x2)) {
         return 0;
     }
@@ -2517,7 +2517,7 @@ static inline void SetFlag80(CScnItemModel* m, u32 en) {
     }
 }
 
-extern "C" void simMarkTree80000(CScnItemModel* self, u32 param) {
+void simMarkTree80000(CScnItemModel* self, u32 param) {
     CScnItemModel* a;
     u32 i;
     SetFlag80(self, param);

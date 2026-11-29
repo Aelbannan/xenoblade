@@ -40,7 +40,7 @@ public:
     // Cleanup/state
     void clearAllStreams();
     int calcStreamBufferSize(int param);
-    bool isStreamPaused(int id);
+    bool isStreamPaused();
 
     // Virtual thunks (FULL_MATCH - adjust this from CDeviceVICb subobject)
     void onViBeginFrame();

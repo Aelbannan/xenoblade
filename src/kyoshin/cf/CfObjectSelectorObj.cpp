@@ -7,6 +7,7 @@
 #include "monolib/util/reslist.hpp"
 #include <nw4r/math.h>
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
+#include "kyoshin/cf/CfObjectEnumListApi.hpp"
 
 namespace cf {
 class CfObject;
@@ -44,7 +45,7 @@ void __ct__800FD250(void* list);
 void __ct__800FA9B4(void* list, void* obj, u32 options);
 void sortEntriesByScreenX(void* list);
 void* getEntryAt(void* list, s32 index);
-void* getObjectIdAt(void* list, s32 index);
+
 void* findNextCleanObjectId(void* list, s32 index);
 void* findPrevCleanObjectId(void* list, s32 index);
 // testActorStatus / findObjectById come from the kyoshin headers (CChainTimer.hpp

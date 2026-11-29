@@ -20,8 +20,8 @@ public:
 };
 
 // Base-class camera refresh helpers (retail ScnCamRebuild / ScnCamViewReg).
-extern "C" void ScnCamRebuild(CScnItemCameraNw4r* self);
-extern "C" void ScnCamViewReg(CScnItemCameraNw4r* self);
+void ScnCamRebuild(CScnItemCamera* self);
+void ScnCamViewReg(CScnItemCamera* self);
 
 // ===========================================================================
 // Constructor - free-function form (retail __ct__CScnItemCameraNw4r). Calls
@@ -95,7 +95,7 @@ extern "C" bool ScnCamNw4r_TestSphereHit(CScnItemCameraNw4r* self,
                                         const nw4r::math::SPHERE* sphere) {
     return self->mFrustum.IntersectSphere(sphere);
 }
-extern "C" void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self) { return 0; }
+void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self) { return 0; }
 void ScnCamNw4r_EmptyHook48() {}
 void* ScnCamNw4r_GetField10Ptr(u8* self) {
     CScnItemCamera* cam = static_cast<CScnItemCamera*>(static_cast<void*>(self));

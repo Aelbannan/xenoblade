@@ -196,7 +196,7 @@ extern "C" void NandResolveOp(void* self, u16 type, u8* ok, s32* result);
 void NandDownsample(void* self);
 void NandImageMake(void* buf, bool flag);
 
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(u32);
 extern char lbl_eu_8050B470[];
 extern "C" u8* CtrlRemote_GetFileEventIds();

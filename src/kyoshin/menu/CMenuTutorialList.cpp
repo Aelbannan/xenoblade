@@ -19,6 +19,7 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/CBgTexApi.hpp"
 
 // Shared .sdata2 constants (retail names; global-scope plain extern
 // keeps the symbols unmangled).
@@ -43,15 +44,15 @@ extern "C" void CMenuTutorialList_PhaseIntroDone(CMenuTutorialList* self);
 // Retail-unmangled callee names (US retail strips the mangling for these
 // widget helpers) -- C linkage so calls bind the literal retail symbol.
 // Return types are int (not u8) so callers compare with cmpwi directly.
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+
+
+
+
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol (the
 // no-arg member wrapper drops it), so call through the C name directly.
 // UI sound playback (retail unmangled C symbol; id + param).
-extern "C" void CtrlRemote_SetSharedBit(u32 soundId, u32 arg);
+
 // Save/skip system busy queries (retail unmangled).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();

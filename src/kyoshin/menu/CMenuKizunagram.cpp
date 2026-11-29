@@ -23,6 +23,7 @@
 
 #include "kyoshin/CLoad.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
+#include "kyoshin/CTaskGameImports.hpp"
 
 // CScn / CTaskGame forward declarations (their full headers pull broken
 // monolib umbrella headers; keep the pointers opaque, same scheme as
@@ -63,7 +64,7 @@ extern "C" void __dt__11CKizunagramFv(UnkKizunaMenuSub98* _this, int flags);
 // Scene/task-system helpers (retail-unmangled callee names).
 
 
-extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
+extern "C" void Scn_SetPauseFlag(void* p, unsigned char v);
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 
 // code_80135FDC helpers (retail-unmangled).
@@ -80,7 +81,7 @@ extern "C" void CLoadDrawIfVisible(CLoad* self, nw4r::lyt::DrawInfo* drawInfo);
 
 // Kizuna-chart sub-object helpers (retail-unmangled; CKizunagram unit).
 extern "C" void kizOpenWinNop(UnkKizunaMenuSub98* self);
-extern "C" int kizChartBusy(UnkKizunaMenuSub98* self);
+int kizChartBusy(void* self);
 extern "C" int kizHasSelFlag(UnkKizunaMenuSub98* self);
 extern "C" void kizToggleHelp(UnkKizunaMenuSub98* self);
 extern "C" void kizCursorDir1(UnkKizunaMenuSub98* self);
@@ -118,11 +119,11 @@ void CFade_Update(CFade* self);
 extern "C" void ArtsInfo_SetReadyFlag();
 
 extern "C" void __ct__CPcKizunagram(UnkKizunaMenuPcSub* self);
-extern "C" void __ct__CLoad(CLoad* self, u8 arg);
+
 extern "C" void __ct__5CFadeFv(CFade* self);
 
 // Ctor tail helpers (retail-unmangled).
-extern "C" void CTaskGame_deleteLoad();
+void CTaskGame_deleteLoad();
 void MiniMapSetActiveFlag();
 
 // C++-linkage helper - retail emits the mangled form

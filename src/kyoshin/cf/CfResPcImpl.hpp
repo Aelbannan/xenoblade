@@ -438,42 +438,42 @@ extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);  // canonical owner-form
 extern "C" void CfScript_LoadSlot0(u8* name);
 extern "C" void processMapChange__Q22cf13CfGameManagerFv(u32 mask);
 extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(u8* manager, u32 first, u32 second);
-extern "C" int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
-extern "C" int CfRes_tryResolveType0(int a, int b, int c);
+int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
+int CfRes_tryResolveType0(int a, int b, int c);
 extern "C" int CfSoundMan_CloseRecord(int index);
-extern "C" int KyoshinHeap_GetField34();
+int KyoshinHeap_GetField34();
 extern "C" void KyoshinHeap_AllocFld34(int index);
-extern "C" int CfRes_tryRefreshSlot16C(int a, int b);
+int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
 extern "C" void notifyObjectMapChange__Q22cf13CfGameManagerFv(cf::CfResPcMgrView* manager);
 extern "C" void CfModel_ReattachTrg(cf::CfResPcParent* parent);
 extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfResPcParent* parent);
 extern "C" void CfResPcImpl_refreshMapAreaEvents(void* self);
-extern "C" char* CfRes_getEntryPtrCol0(int arg);
+char* CfRes_getEntryPtrCol0(int arg);
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 
 // C-ABI imports used by CfResPcImpl_cleanupMgrSlotTable2 (slot reset) and CfResPcImpl_setResourceOpen /
 // CfResPcImpl_detachResources (resource lookup / notify helpers, defined in CfRes.cpp).
 extern "C" int CfRes_tryDelegateLoad1(int a, int b);
-extern "C" void* CfRes_getArrayElem12Idx(int arg);
-extern "C" void* CfRes_getArrayElem22Idx(int arg);
-extern "C" void* CfRes_getArrayElem21Idx(int arg);
+void* CfRes_getArrayElem12Idx(int arg);
+void* CfRes_getArrayElem22Idx(int arg);
+void* CfRes_getArrayElem21Idx(int arg);
 extern "C" void* CfRes_getArrayElem18Idx(int arg);
-extern "C" void* CfRes_getArrayElem19Idx(int arg);
-extern "C" void* CfRes_getArrayElem20Idx(int arg);
-extern "C" void CfRes_decTblRefByIdx(int idx);
+void* CfRes_getArrayElem19Idx(int arg);
+void* CfRes_getArrayElem20Idx(int arg);
+void CfRes_decTblRefByIdx(int idx);
 extern "C" void CfRes_setTblHandle(int a, int b);
 extern "C" cf::CfResPcSoundSlotEntry* CfSoundMan_TouchSlotById(u16 handle);
 extern "C" void CfModel_ReleaseAll(cf::CfResPcParent* parent);
-extern "C" char* CfRes_getInstPtr170();
+char* CfRes_getInstPtr170();
 
 // C-ABI imports used by CfResPcImpl_euReregisterOnFlag / CfResPcImpl_notifyReloadSimple / CfResPcImpl_requestResourceLoad /
 // CfResPcImpl_loadPlayerOrEvent2 (defined in CfRes.cpp / CfSoundMan.cpp /
 // CfGameManagerUnityHelpers.hpp). extern "C" keeps the call-site relocs at
 // the plain retail names.
-extern "C" u8* CfRes_getInstanceField();
-extern "C" void CfRes_tryReregisterSlot(int index, u8* ptr);
-extern "C" int CfRes_resolveSelfPacked(void* self, int arg2);
+u8* CfRes_getInstanceField();
+void CfRes_tryReregisterSlot(int index, u8* ptr);
+int CfRes_resolveSelfPacked(void* self, int arg2);
 extern "C" int pushBackwards(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 second);
 
@@ -503,10 +503,10 @@ extern u16 gmGlobalFlag44;  // current area sub-id (written by CfResPcImpl_reloa
 // CfTFile.cpp / CfRes.cpp / CfScript.cpp / CfCamEvent_1.cpp / the model
 // layer). extern "C" keeps the call-site relocs at the plain retail names.
 u32 CfTFile_TestField828(u8* self);
-extern "C" void CfRes_runUpdatePipeline();
+void CfRes_runUpdatePipeline();
 extern "C" u32 CfRes_pushRec(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
 void loadLayoutScales();
-extern "C" int CfRes_tryRefreshByBits(int a, int b);
+int CfRes_tryRefreshByBits(int a, int b);
 extern "C" void CfScript_FlagSlot0();
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void updateReloadTypeState(u32 a, u32 b);
@@ -522,14 +522,14 @@ extern "C" void func_80080F48__Q22cf13CfGameManagerFv(u32 value, cf::CfResPcLoad
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
 extern "C" u32 scnImN4SetShadowNd(void* obj, u32 bdat, u32 arg);
 extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
-extern "C" int CfRes_tryDelegateLoad0(int a, int b);
+int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
 extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
 extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 extern "C" void CfObjectMove_ensureAnimTargets(void* parent);
-extern "C" int CfRes_getD80Flag();
+int CfRes_getD80Flag();
 class CMcaFile;
 extern "C" void __ct__CMcaFile(CMcaFile* self, void* data);
 extern "C" void* Scn_InitGlobalA(void* global, void* data, void* buf);

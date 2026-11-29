@@ -10,7 +10,7 @@ extern void resetScriptCode();
 extern void execScriptCode();
 extern UNKTYPE* getScnHandle();
 extern void resetScnData(UNKTYPE* scn);
-extern void Coli_ParseChunks(UNKTYPE* scn, u32 flags);
+extern int Coli_ParseChunks(void* outStruct, u32 data);
 
 
 // sbss data owned by this TU (blob monolibdata1d dissolve):

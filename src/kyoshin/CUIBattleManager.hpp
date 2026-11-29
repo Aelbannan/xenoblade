@@ -17,7 +17,7 @@ extern "C" void* MapFx_ResolveOwner(void* r3);
 
 // C-linkage imports used by the battle-manager constructor.
 extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* ptr);
-extern "C" void CMenuArtsSelect_clearArtsRef();
+void CMenuArtsSelect_clearArtsRef();
 // Layout/BDAT helpers used by the file-event handler.
 
 class CProcess;
@@ -59,7 +59,7 @@ struct CUIBattleAction {
 };
 
 // Battle-UI helpers. Retail binds these by their plain (unmangled) names.
-extern "C" bool CMenuArtsSelect_isFinished();
+bool CMenuArtsSelect_isFinished();
 void UIBattleCancelPendingLoads(CUIBattleManager* self);
 CUIBattleChild* UIBattleCreatePlayerState();
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);

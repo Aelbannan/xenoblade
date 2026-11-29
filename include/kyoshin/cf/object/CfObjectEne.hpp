@@ -602,7 +602,7 @@ extern "C" void func_801F4D50(void* obj, void* actor);
 // Bdat_GetRowBase_B41C / Bdat_GetMaxRow_B1EC: canonical form per ocBdat.cpp definitions
 // (u32(void*)); CfObjectPc.hpp's block uses the same spelling.
 extern "C" void* Bdat_GetTable_AA34();
-extern "C" u32 Bdat_GetRowBase_B41C(void* bdat);   // bdat first row (must match CfObjectPc.hpp)
+u32 Bdat_GetRowBase_B41C(void* bdat);   // bdat first row (must match CfObjectPc.hpp)
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);   // bdat row count (must match CfObjectPc.hpp)
 extern "C" void func_8014B7B0(u8* obj);
 extern "C" void func_8015396C(u8* obj, u32 a, u32 b);

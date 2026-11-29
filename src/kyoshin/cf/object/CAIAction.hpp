@@ -198,7 +198,7 @@ long testActorStatus(void* p, void* out, u32 arg);
 extern "C" int canAIUseArts(void* party, u32 arg);
 extern "C" int lookupArtsParamById(void* artsSet, int idx);
 int isPcEffectSlotActive(int idx);
-extern "C" u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
+u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
@@ -212,7 +212,7 @@ int isBattleEventKind3(int id);   // canonical int param (CBattleState.cpp defin
 // CActorParam pass the CBattleState sub-object as an opaque pointer).
 cf::CBattleStateEntry* matchBattleStatusEntry(void* self, u32 id, u32 a, u32 b, u32 c);
 bool isBattleStatusKind1(int value);
-extern "C" int ArtsGateClear(void* param, void* actor, u32 flags);
+int ArtsGateClear(void* param, void* actor, int flags);
 // (getArtsSlotRC / getArtsParamRC2 moved to their single owner decl on
 // kyoshin/cf/chain/CChainActorList.hpp - int/const void* forms matching the
 // CActorParam.cpp definitions; this header's u16/void* copies are gone.)

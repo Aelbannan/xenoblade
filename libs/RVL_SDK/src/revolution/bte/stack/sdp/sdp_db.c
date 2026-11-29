@@ -249,11 +249,11 @@ BOOLEAN SDP_DeleteRecord(UINT32 handle) {
 
 // .data log strings in retail pool order (0x98): MWCC pools function-scope
 // literals in reverse definition order, so file-scope tables pin the layout.
-// Array sizes absorb MWCC's 4-padding (AddAttribute 57+3, AddUuid 51+1,
-// Deleting 39+1); the call sites below reference these instead of literals.
-static char s_sdpAddAttrLog[60] = "SDP_AddAttribute: attr_len:%d too long. truncate to (%d)";
-static char s_sdpAddUuidLog[52] = "SDP_AddUuidSequence - too long, add %d uuids of %d";
-static char s_sdpDeletingLog[40] = "Deleting attr_id 0x%04x for handle 0x%x";
+// Unsized string arrays give retail st_size (strlen+1); MWCC still pads the
+// pooled bytes to 4-byte boundaries. Call sites reference these arrays.
+static char s_sdpAddAttrLog[] = "SDP_AddAttribute: attr_len:%d too long. truncate to (%d)";
+static char s_sdpAddUuidLog[] = "SDP_AddUuidSequence - too long, add %d uuids of %d";
+static char s_sdpDeletingLog[] = "Deleting attr_id 0x%04x for handle 0x%x";
 
 BOOLEAN SDP_AddAttribute(UINT32 handle, UINT16 attr_id, UINT8 attr_type,
                          UINT32 attr_len, UINT8 *p_val) {

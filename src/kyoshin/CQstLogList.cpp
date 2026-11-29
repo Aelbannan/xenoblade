@@ -497,7 +497,11 @@ CQstLogListEntry* QstLogList_InitEntry(CQstLogListEntry* self) {
 }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
-void __construct_array(void*, void*, int, int, int);
+// MSL runtime helper: the retail .text reloc is the unmangled
+// `__construct_array` (symbols.txt .text:0x802BC570), so the declaration must
+// use C linkage and the runtime's canonical (array, ctor, dtor, size, count)
+// signature; C++ linkage double-mangles the call-site reloc.
+extern "C" void __construct_array(void*, void*, void*, u32, u32);
 extern "C" void sinit_80229378() {
     __construct_array(sQuestLogEntries, (void*)QstLogList_InitEntry, 0, 0x22, 0x20);
 }

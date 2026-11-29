@@ -8,8 +8,14 @@
  "callcast-view": {
   "desc": "A call made through a cast to a different function-pointer type, used to drop or retype arguments or switch linkage so the reloc/arg setup matches, instead of fixing the callee's declaration or the caller's own parameters.",
   "example": "Example: `((void (*)(cf::CBattleManager*))refreshBattleActors)(this);` where refreshBattleActors is declared (CBattleManager*, f32, int).",
-  "counter": null,
+  "counter": "callcast_view",
   "added": "W9"
+ },
+ "callsite-arg-cast": {
+  "desc": "An argument cast to an unrelated struct type at the call site (often next to a local redeclaration that shadows a stale header decl), so the call matches a mismatched callee, instead of fixing the callee's parameter type and the canonical header.",
+  "example": "void Callee(T* self, const WordTriple* v);  ...  Callee(t, (const WordTriple*)vec /* ml::CVec3* */);",
+  "counter": null,
+  "added": "W10"
  },
  "cast-addr-alias": {
   "desc": "a local seen through another type via a pointer cast of its address",
@@ -27,7 +33,9 @@
   "desc": "A local/import declaration retyped so it disagrees with the callee's actual definition (extern \"C\" hides the mismatch at link time).",
   "example": "Example: `extern \"C\" u32 bdatResolveItem(u32, u16, u32);` in CtrlObjectParam.hpp while CfBdat.cpp defines `bdatResolveItem(u32 owner, u32 itemId, u32 flags)`.",
   "counter": null,
-  "added": "W3"
+  "added": "W3",
+  "enforceable": false,
+  "why": "semantic/cross-TU: the shape is a declaration that disagrees with the callee's definition in another TU, which a per-file text counter cannot see. The 3 held examples share no textual feature: W10-34 switches a block-scope decl to extern \"C\", W3-05 retypes one parameter (u32->u16) of an existing extern \"C\" decl, W9-27 removes extern \"C\" decls and adds a free-function C++ decl for a member. Arity drift is covered by census_fixes.py sigs (curator, 2026-11-30)."
  },
  "goto-gate-partial": {
   "desc": "A §17.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; §17.6 exceptions are only for closing a function to a match.",
@@ -40,6 +48,12 @@
   "example": "Example: `__HBMSYNSemitonesTableDown[-1 * sem]` in place of `[-sem]` to get rlwinm-before-neg.",
   "counter": null,
   "added": "W6"
+ },
+ "literal-byte-blob": {
+  "desc": "String literals (e.g. NW4R assert message/filename) written as hand hex `char lbl_...[N] = {0x4E,...}` arrays, or split into more such arrays, instead of the literal/assert macro that emits them.",
+  "example": "extern \"C\" __declspec(align(8)) char lbl_eu_8056E720[0xD] = { 0x67,0x33,0x64,... };   // \"g3d_scnobj.h\"",
+  "counter": null,
+  "added": "W10"
  },
  "loop-exit-invert": {
   "desc": "A loop exit test inverted into `if (keep_going) continue; goto out;` (or a similar continue/goto pair) to steer MWCC's branch layout, instead of the natural `if (!keep_going) goto out;` / while-condition.",
@@ -80,7 +94,7 @@
  "premangled-c-decl": {
   "desc": "An `extern \"C\"` declaration whose name is a hand-written C++-mangled symbol (`__ct__Q22cf9CfGimmickFv`, `__dt__16CUIBattleManagerFv`), used so the reloc name matches without declaring/calling the real member, ctor or dtor.",
   "example": "Example: `extern \"C\" void __ct__13CPcKizunagramFv(UnkKizunaMenuPcSub* self);` then `__ct__13CPcKizunagramFv(&mPcKizunagram);`.",
-  "counter": null,
+  "counter": "premangled_c_decl",
   "added": "W9"
  },
  "reorder-vs-original": {

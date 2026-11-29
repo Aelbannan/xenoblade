@@ -56,6 +56,8 @@ and the steering shapes found in wave-1 review:
 | `cast_addr_alias` | `Vec* p = (Vec*)&tmp;` — a local seen through another type via a pointer |
 | `addr_extern` | `extern T Name_8066B550;` — data under an address-suffixed name (`lbl_` is faithful `label`) |
 | `single_use_inline` | new file-local `static inline` helper with exactly one call site |
+| `premangled_c_decl` | `extern "C" void __ct__13CPcKizunagramFv(T*);` — a hand-mangled C++ name given C linkage (one-line or inside an `extern "C" {}` block; counted with only comments masked) |
+| `callcast_view` | `((void (*)(T*))fn)(this);` — a named function called through a cast to another function-pointer type (also `reinterpret_cast<R (*)(…)>(fn)(…)`) |
 
 The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; new ones are rejected.
 

@@ -44,6 +44,16 @@ BANS: dict[str, re.Pattern[str]] = {
     # name (`extern const GXColorS10 DefaultBlackColor_8066B550;`).
     "addr_extern": re.compile(
         r"\bextern\b[^;(){}\n]*?\b(?!lbl_)[A-Za-z_]\w*_[89][0-9A-Fa-f]{7}\s*(?:\[[^\]]*\]\s*)*;"),
+    # a named function called through a cast to another function-pointer type,
+    # to drop/retype arguments or change linkage at one call site:
+    # `((void (*)(T*))fn)(this);`, `((void (*)(void*))(void (*)())fn)(p);`,
+    # `reinterpret_cast<void (*)(T*)>(fn)(p);`.  Calls through vtable slots or
+    # member pointers (`((F)self->cb)(x)`, `((void(*)(int))tbl[i])(x)`) and
+    # typedef'd casts are not counted.
+    "callcast_view": re.compile(
+        r"\(\s*(?:\(\s*[A-Za-z_][^()]*\(\s*\*\s*\)\s*\([^()]*\)\s*\)\s*)+[A-Za-z_][\w:]*\s*\)\s*\("
+        r"|\b(?:reinterpret_cast|static_cast)\s*<[^<>;]*\(\s*\*\s*\)\s*\([^<>;]*>\s*"
+        r"\(\s*[A-Za-z_][\w:]*\s*\)\s*\("),
 }
 
 # file-local `static inline` helper with exactly one call site: the typical
@@ -61,6 +71,55 @@ def _single_use_static_inline(code: str) -> int:
     return hits
 
 
+# `extern "C"` function declaration/definition whose name is a hand-written
+# C++-mangled symbol (`extern "C" void __ct__13CPcKizunagramFv(T* self);`),
+# either on one line or inside an `extern "C" { ... }` block: the reloc name is
+# matched without declaring or calling the real member/ctor/dtor.  Counted on
+# comment-masked text (string masking would blank the `"C"`).
+_PREMANGLED_NAME = re.compile(r"[A-Za-z_]\w*?__(?:Q\d|\d+[A-Za-z_])\w*?F[A-Za-z0-9_]+")
+_EXTERN_C = re.compile(r'\bextern\s*"C"\s*')
+_FN_NAME = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+
+
+_BRACE_SEMI = re.compile(r"[{};]")
+_STMT_END = re.compile(r"[;{]")
+_SKIP_NAMES = {"__declspec", "__attribute__", "__attribute", "decltype", "alignas"}
+
+
+def _decl_name_is_premangled(stmt: str) -> bool:
+    for n in _FN_NAME.finditer(stmt):
+        if n.group(1) not in _SKIP_NAMES:
+            return bool(_PREMANGLED_NAME.fullmatch(n.group(1)))
+    return False
+
+
+def _premangled_c_decl(code: str) -> int:
+    hits = 0
+    for m in _EXTERN_C.finditer(code):
+        i = m.end()
+        if not code.startswith("{", i):  # one-line form
+            e = _STMT_END.search(code, i)
+            hits += _decl_name_is_premangled(code[i:e.start() if e else len(code)])
+            continue
+        # extern "C" { ... } block: each top-level declarator (bodies skipped)
+        depth, start = 0, i + 1
+        for t in _BRACE_SEMI.finditer(code, i):
+            c = t.group(0)
+            if c == "{":
+                if depth == 1:
+                    hits += _decl_name_is_premangled(code[start:t.start()])
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    break
+            elif depth == 1:
+                hits += _decl_name_is_premangled(code[start:t.start()])
+            if depth == 1:
+                start = t.end()
+    return hits
+
+
 def mask(text: str) -> str:
     """Blank comments and string/char literals, preserving offsets and newlines."""
     def blank(m: re.Match[str]) -> str:
@@ -68,13 +127,18 @@ def mask(text: str) -> str:
     return _STRING.sub(blank, _COMMENT.sub(blank, text))
 
 
+def _blank(m: re.Match[str]) -> str:
+    return "".join("\n" if c == "\n" else " " for c in m.group(0))
+
+
 def count(text: str) -> dict[str, int]:
     code = mask(text)
     out = {name: len(p.findall(code)) for name, p in BANS.items()}
     out["single_use_inline"] = _single_use_static_inline(code)
+    out["premangled_c_decl"] = _premangled_c_decl(_COMMENT.sub(_blank, text))
     return out
 
 
 # Snapshot stamp: a baseline measured with a different counter set must be
 # re-measured, otherwise every pre-existing hit of a new counter reads as a rise.
-KEYS = tuple(sorted([*BANS, "single_use_inline"]))
+KEYS = tuple(sorted([*BANS, "single_use_inline", "premangled_c_decl"]))

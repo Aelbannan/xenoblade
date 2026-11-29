@@ -644,8 +644,8 @@ end:
 extern "C" u32 CUICfManager_queueMoveBaseMenu();
 extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager*);
 extern "C" {
-u32 gmGameFlags;
-u32 gmPauseFlags;
+// gmGameFlags and gmPauseFlags are defined in CfGameManager.cpp; the canonical
+// extern declarations come from CfGameManagerData.hpp (via CMiniMap.hpp).
 
 
 void* __ct__800FB044(void* list, f32, void* obj, int);

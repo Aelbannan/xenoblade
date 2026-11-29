@@ -55,7 +55,7 @@ extern u32 gmPauseFlags;
 // Menu/task-flow imports previously pulled in via CSkipTimer.hpp (that header
 // carries a conflicting __ct__7CSysWinFUc declaration, so they are declared here).
 // Declared by kyoshin/CMainMenu.hpp.
-extern void ArtsInfo_SetReadyFlag();
+extern "C" void ArtsInfo_SetReadyFlag();
 extern void playUISound(u32);
 
 

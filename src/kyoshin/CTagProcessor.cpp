@@ -2116,10 +2116,10 @@ u16* CTagCodePresent::v14(u16* buf, const wchar_t* str, TagParam* prm) {
 }
 
 u16* CTagCodeQstStart::v14(u16* buf, const wchar_t* arg, TagParam* prm) {
-    void* arg1 = (void*)this;
     void* arg2 = (void*)buf;
-    extern void MenuStateSet6405A(void*);
-    MenuStateSet6405A(arg1);
+    // MenuStateSet6405A takes no arguments; its C-linkage declaration is the
+    // canonical one in kyoshin/code_80135FDC_State.hpp (included by our header).
+    MenuStateSet6405A();
     return (u16*)arg2;
 }
 

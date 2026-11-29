@@ -3206,19 +3206,8 @@ static inline ActParamT1Rec* nextT1Rec(ActParamT1Rec* rec) {
 }
 
 
-extern "C" u32 getAnimTick(ActParamData388* obj) {
-    const u8* p = reinterpret_cast<const u8*>(obj);
-    u32 v4C4 = *(const u32*)(p + 0x4C4);
-    if (v4C4 != 0) {
-        return v4C4;
-    }
-    const void* p08 = *(const void* const*)(p + 0x08);
-    if (p08 != 0) {
-        return *(const u32*)(reinterpret_cast<const u8*>(p08) + 0x18);
-    }
-    return *(const u32*)(p + 0x4B4);
-}
-
+// getAnimTick is owned by CActParamAnim.cpp; this TU imports it
+// through the CActParamData.hpp declaration.
 void* initParamBlock(ActParamT1Host* host, ActParamT1Dst* dst, ActParamT1Src* src) {
     if (src->mPtr08 != 0) {
         dst->mField0C = reinterpret_cast<u32>(src->mPtr08);

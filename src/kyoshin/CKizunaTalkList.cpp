@@ -24,8 +24,7 @@ GXColorS10 sKizunaTalkRowColorSelectedB;
 
 // Retail-unmangled callees that have no canonical header declaration yet.
 int KyoshinHeap_GetField44();
-extern "C" void deleteRegion(UnkClass_8045F564* self);
-
+// UnkClass_8045F564::deleteRegion is declared in its own header; call it as a member.
 
 
 #include "kyoshin/code_80135FDC_Lyt.hpp"
@@ -300,7 +299,7 @@ void CKizunaTalkList::teardownTalkList() {
 
     this->mCursor.cleanup();
     this->mScrollBar.Teardown();
-    deleteRegion(&this->mMemRegion);
+    this->mMemRegion.deleteRegion();
     sKizunaTalkBdatData = NULL;
 }
 

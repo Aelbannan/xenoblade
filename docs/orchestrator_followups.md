@@ -45,6 +45,10 @@ Reviewers append here; the orchestrator never edits source for these.
 - (W6 reviewer) rebuildCrystalSortMenu (W6-11, held): `sCrystalBoxSortIds` (.rodata 0x80508870, 0xC, {0x44,0x58,0}) is probably the compiler-generated init data for a local `int arr[3] = {0x44, 0x58, 0};`. Rename it to an anonymous `@`-local in symbols.txt (or the equivalent), then write the initializer; that should give the lwzu/stwu chain without the pointer cursor.
 - (W6 reviewer) CItem_initSlot (W6-26, dropped): the body packs field_00 with `__rlwimi` intrinsics (banned construct, pre-existing). Give CItem's first word a real bitfield struct (family/kind/row fields at the rlwimi masks) and rewrite it as bitfield stores.
 
+- (W10 planner) Split/TU-merge candidates from identical_plan.json: UnkClass_80466348 -> code_804645CC (.sdata2 0x8066A628), CfCollSphereImpl -> CfCollCircleImpl (.sdata2 0x80666920), BtlDmg_CursorSetFlag 0x8010b324 -> CMenuBattlePlayerState, CfMapItemManager tail 0x80175ab0..0x80176660 -> CActorParam. Verify against JP splits before moving.
+- (W10 planner) Hand-vtable class tasks: CfObjectEff (lbl_eu_80528870 + ~CfObject owned by the wrong TU; retail has __vt__Q22cf8CfObject UNDEF, owned by CfObjectModel) and CfHikariItemManager (lbl_eu_8053AE90 forced-.data blob used as a vptr).
+- (W10 planner) nw4r g3d_state: sViewMtxPtrs/sViewNrmMtx are char blobs + reinterpret_cast; reconstruct the typed G3DState statics (.bss) per the ogws shape.
+
 ## Tasks parked from earlier waves
 - NW4HBM-LINKLIST-INIT, CAMMAN-VIEWFALLOFF, OPEN-CFTFILE-FMTSTR.
 - CtrlPc: regain after the approved revert (faithful 17 -> 26).
@@ -132,3 +136,14 @@ Reviewers append here; the orchestrator never edits source for these.
 - CDeviceFileCri ctor arity (W9-33): retail 0x80452010 passes this/name/parent only, so the ctor has 2 params. The hub header CDeviceFileCri.hpp:23, CDeviceFileCri.cpp:76 and symbols.txt:33362 all say 3 params (`int capacity = 0x100`). This is a hub header fix (Opus/single owner). Then wkStandbyLogin should be `new (CWorkThreadSystem::getWorkMem()) CDeviceFileDvd/Cri(name, this)` through MemManager.hpp's heap operator new.
 - NANDCore (RVL SDK): retail has `__NANDVersion` as the .sdata pointer (0x806631B8) to an anonymous 0x47 string (lbl_80551080). The SDK idiom is `const char* __NANDVersion = "...";` (cf. ai.c __AIVersion), but the source has a char array plus s_nandVersion. W9-02 only fixed sizes. Restore the real idiom later.
 - premangled-c-decl holds (W9-19/24/31/32): these need the real member/ctor/dtor calls (base-class init or real `cf::CfGameManager::` members), not new premangled names. Candidates for the unpremangle pass.
+
+## 2026-11-30 — W10 reviewer
+- Same data/decl-only rule as W9: 11 land, 8 hold, 5 drop (W10-14/24/25/28/31 blocked, no diff).
+- W10-00 (held again, like W9-00): land `gmActivePadChannel = 0xFFFFFFFF`, `gmTransitionIndex = -1` and the gmTransitionCounter/gmInitArg defs (if retail-owned) as a prestep. Do NOT take the 0.65f/0.7f -> lbl_eu_8066650C/80666510 extern swap or the `\0`-joined .rodata string blob. The CfGameManager .sdata2/.rodata ownership needs a real literal-pool/split answer.
+- W10-30: CfObjectMove.hpp:33 declares `extern "C" void CtrlNpcStoreTargetActivate(cf::CtrlNpc*)` (stale; retail is C++ 2-arg `__FPQ22cf7CtrlNpcPCQ22cf12CtrlNpcVec3W`). Fix the header decl (or include CtrlNpc.hpp) and check whether CtrlNpcVec3W should be ml::CVec3; then the caller just passes `vec`.
+- W10-34: CChainImports.hpp:158 says `void Chain_FindOrCreateActor(CChainActorList*, u32)`, but retail chkActorList tail-calls it with r3 only and returns its result as bool. Callee-signature task against the defining TU.
+- W10-32: EffSys_StepSchedules header decl is `C(void*)`, defining TU is `__Fv`, retail passes the singleton in r3. Resolve the real signature (likely a member of the effect singleton) as a callee-signature task.
+- W10-02/W10-35/W10-16: thunks and members still reached through premangled names plus function-pointer casts (`__dt__15CMenuArtsSelectFv`, `cbRenderBefore__15CMakeCrystalWinFP4CScn`, `getViewRectGX__8CGXCacheFv`). Candidates for the unpremangle pass / CGXCache.hpp return-type fix.
+- W10-18: CScnMem NW4R assert strings should come from the nw4r assert macro (allowed on retail filename+line evidence), not hex blobs.
+- W10-24 (CfObjectImplWalker.hpp:914 ObjPc_InitLink_5998 linkage), W10-25/W10-31 (callee arity: BmVoice 1-arg view of a 3-arg C callee; CtrlRemote_SetSharedBit void(u32,u32) tail-called with r3 only), W10-28 (0.0f needs an external .sdata2 owner): header/callee/split work outside worker scope.
+- MSL `__construct_array` is re-declared locally in several TUs/headers (CQstLogList, CMenuQstCnt.hpp, CModelDispMakeCrystal.hpp, UnityHelpers). Fold them onto PowerPC_EABI_Support/Runtime/MWCPlusLib.h (cleanup).

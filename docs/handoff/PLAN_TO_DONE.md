@@ -237,6 +237,56 @@ evidence-based names (strings, BDAT column names, RTTI, asserts, sibling titles'
 legally usable). Delete dead scaffolding, stale docs, `docs/ownership.csv`; regenerate README
 status.
 
+## 4a. Execution plan (2026-11-29, after checkpoint 27)
+
+§1 is the finish line: 100% match, a byte-identical source-linked DOL (US first, then EU/JP), every
+faithful hard category and ban counter at 0 (or an evidence-backed exclusion), and **no
+post-processing scripts** (`postprocess_reloc_names.py` UNIT_RULES, `postprocess_mtrand_object.py`,
+`postprocess_notesplit.py`). The phases in §4 describe *what* has to change. This section is *how*
+it is run. It was reviewed in two rounds with Gemini 4 Neon. Censuses live in /tmp/xb/{linkage,smells,postproc}.
+
+**Roles**
+- **Orchestrator:** Claude, main session. It lands everything through the gate, runs the
+  checkpoints, and launches agents.
+- **Tooling:** a new Gemini 4 Neon agent per task (paseo `antigravity/gemini-4-neon`, mode auto). It
+  edits tools/ and docs/ only, delivers a `--dry` plan, and the orchestrator applies it between waves.
+- **Wave orchestrator:** DeepSeek v4.1 Flash with the `xb-orchestrator` skill. It never judges
+  faithfulness.
+- **Workers:** hy4-flash-free, free and run in bulk (about 20 concurrent). DeepSeek handles
+  non-regalloc retries, at most 3 concurrent.
+- **Opus:** see "Opus work" below.
+
+**Tracks.** They run in this order where they depend on each other, otherwise interleaved between waves.
+
+| # | Track | Mechanism | Retires | Status |
+|---|---|---|---|---|
+| T0 | Pairing | `tools/coop/fix_unpaired.py` (objdiff-unpaired → zero-codegen rename/linkage) | unpaired fns | 121 units landed (c27); 129 memberize, 24 sig/class, 61 caller-migrate/guarded left |
+| T1 | Mechanical converters | (a) `unextern_c.py`: game-code extern "C" → C++ linkage plus symbols.txt mangled renames (3,025 defs / 2,578 decls convertible; 1,406 need decl-signature fixes first); (b) premangled-call → member-call converter (~4,500 hits); (c) `.sdata2` literal inliner (≤4,106 labels / 872 sdata2_extern); (d) extended `memberize_bulk` (~1,200 `self` defs); (e) data extern "C" stripper and `__cntlzw>>5` → `==0` | mangled_c, premangled, extern "C", self, part of label | (a) built, (b)–(e) to build |
+| T2 | Post-processing retirement | delete mtrand/notesplit (dead/tooling-only); `retire_unit_rules.py` plan (67 class A + 14 partial fields); class B (9: NOBITS align in data_match.py, CChildListNode `-RTTI off`); class C (129) as hy4 unit tasks; class D (29) as coupled-group tasks | rule, UNIT_RULES, all 3 scripts | census done |
+| T3 | Matching waves | `wave select` inverted 50–90% structural pool, and `--mode unit` (1–3 fns left, ≤0x800) | unmatched fns | W6 running |
+| T4 | Class recovery | ranked queue of 296 units (/tmp/xb/smells/queue_class_recovery.json): 12 rtti_off bases first, then CVision, CBattleManager, CfScript, code_800B06A4, ... One TU + its own header per task; hub classes get an Opus design first | view_struct, offset_cast, hand_vtable, blob_offset, rtti_off, void*, ptr arithmetic | queue ready |
+| T5 | Data/split reconstruction | ranked queue of 435 units (queue_data_split.json), after T2 settles split/reloc ownership in overlapping units; then flip units to Matching | label, foreign_data, section, sdata2_extern, byte_blob, addr_extern, extab/text-order baselines | queue ready |
+| T6 | Per-unit cleanup | hy4 unit tasks: goto, pragma, uintptr, intrinsics, volatile, aliases, single-use inlines, noinline. Evidence-backed exclusions: SDK/C-middleware asm/intrinsics, nw4r `#line` asserts, `// volatile-ok` | bans and soft categories | after T4/T5 per unit |
+| T7 | Large-function tail (>0x400, ~1.5 MB) | types first (T4), then m2c seed → DeepSeek/hy4; legal audit of public nw4r/RVL_SDK decomps as evidence (PLAN.md §2) | remaining unmatched | after T4 |
+| T8 | Register-allocation residuals (~417 fns) | faithful-only permuter: decl/const/loop-form moves only, with bans.py and faithful.py inside the scorer | last % | last |
+| T9 | Link endgame and regions | every unit Matching, link-gate 0, `build.sha1` US; then EU/JP (§4 Phase E) | — | last |
+| T10 | Naming | field_0x, unk_name, addr_func (§4 Phase F) | soft names | last |
+
+**Opus work.** Opus does judgement, never matching.
+1. **Wave planner and batch reviewer** for every T3/T4/T5/T6 wave. Review covers all patches the gate
+   flags, every SDK/middleware edit, and ≥30% of the rest, batched over 2–3 waves. A batch gets a
+   full audit if more than one sampled patch is held.
+2. **Hub class and header design (T4, T2 class D):** shared bases and vtable chains that many TUs
+   include. Examples: IUIWindow/CTTask, CfObject/CfObjectMove slots, CSysWin, CBaseCur, cf object
+   leaves (§4 A1/A2), CScnEnvLgtCtrlLgtVec3f, MPS_SYSHDR, and the battle-phase inline. One
+   design session per batch of about 30–50 questions, then hy4 does the includer sweep.
+3. **Rule curation** (`xb-rule-curator`) when a rejected shape recurs.
+4. **Sign-off reviews:** each converter's first applied batch (T1), the legal audit of public
+   decomps (T7), and the exclusions list that makes "0 smells" honest.
+
+**Per-checkpoint rule:** run the gate on every landing. The checkpoint report shows the §1 table,
+plus link undefs, the extab/text-order baselines and the UNIT_RULES count.
+
 ## 5. Immediate debts at the checkpoint (do these first)
 
 0. **Checkpoint 12 debts (2026-11-20).** Live queue `/tmp/xb/orch/debt_queue.md`. Durable items: regain CTagProcessor Col/Line::Process (CharWriter text-colour accessor, ctor-free scratch); CMenuGetItemMulti ctor 0x1F0 vs 0x274 and dtor 46% (class still incomplete; vtable lbl_eu_805338BC sits in CMenuKizunaTalk's split — verify split ownership); IActParamEvent standalone dtor at CfGameManager 0x430C (+0x8C size); CVisionImports/CSuddenCommuImports folds; adx_stmc volatile globals (pre-existing, now named) and CBattleManager volatile view re-read; lsc/gcci version-banner order; per-unit CriWare `-str readonly` → library flag if the whole lib was built that way; report.json tail-padding credit (TOOL-PAD).

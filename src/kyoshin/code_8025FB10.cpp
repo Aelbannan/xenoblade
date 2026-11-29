@@ -91,8 +91,8 @@ extern void* cacheInstance__9CDeviceGX;
 int getAdjustFlag__8CGXCacheFv(void*);
 s16* getSubRectPtr__8CGXCacheFv(void*);
 
-extern void* textStateFontLayer;
-extern nw4r::ut::TagProcessorBase<wchar_t>* textStateTagProcessor;
+// textStateFontLayer / textStateTagProcessor are defined in this TU near
+// TextState_Init; they are not imported from another translation unit.
 const nw4r::ut::Font* setupDraw__10CFontLayerFv(void*, int);
 
 extern char lbl_eu_805377CC[];
@@ -310,7 +310,7 @@ struct CUnkObj8025FB10 {
     u32 mBitmap[5];                 // +0x870
 };
 
-extern u8* textStateTextBuffer;
+// textStateTextBuffer is defined in this TU near TextState_Init.
 
 // Inline helper: MWCC's inliner lowers the in-loop `return rec` to an
 // unconditional `b` after the `bne` (branch-over-branch `bne next; b found`),
@@ -1451,18 +1451,19 @@ extern "C" void IdTable_DeepCopy(CUnkCopyObj8025FB10* dst, CUnkCopyObj8025FB10* 
 class CTagProcessor;
 extern "C" void* __ct__CTagProcessor(void*);
 
-// CTagProcessor ctor (retail symbol is unmangled; C linkage keeps the reloc name).
-class CTagProcessor;
-extern "C" void* __ct__CTagProcessor(void*);
-
 // us-80263b68 - init the shared text globals and allocate the tag
 // processor + text buffer on the lib-layout alloc handle. The ctor is called
 // by its literal retail symbol (unmangled __ct__CTagProcessor) so the call
 // reloc name matches retail; its return value (this) flows back into tagMem
 // so MWCC keeps it in r3 across the call like retail.
+// These globals are owned by this TU: the -1 initializer puts the index in
+// .sdata; the rest are .sbss in retail's declaration order.
+void* textStateFontLayer;
 int textStateEnabled;
 int textStateMessageCursor;
-int textStateMessageIndex;
+nw4r::ut::TagProcessorBase<wchar_t>* textStateTagProcessor;
+u8* textStateTextBuffer;
+int textStateMessageIndex = -1;
 int textStateMessageText;
 
 void TextState_Init(u8* arg) {

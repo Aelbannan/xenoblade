@@ -68,9 +68,9 @@ CCol6CheckBat* gCol6CheckBat;
 int sCol6CheckBatInstance;
 int sCol6SystemInstance;
 int sCol6InviteInstance;
-int sCol6QueuedWindowId;
+int sCol6QueuedWindowId = -1;
 
-char* sCol6ArcPath; // .sdata arc-path pointer
+char* sCol6ArcPath = "menu/jp/Col6Sys.arc"; // .sdata arc-path pointer
 
 void Col6_ClearGlobals_D0B8() {
     sCol6CheckBatInstance = 0;

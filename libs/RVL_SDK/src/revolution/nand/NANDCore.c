@@ -24,8 +24,8 @@ static BOOL nandIsRelativePath(const char* path);
 s32 nandGetType(const char* path, u8* type, NANDCommandBlock* block, BOOL async,
                 BOOL priv);
 
-/* Retail: 0x60-byte .data object; later strings are addressed as base+off. */
-char __NANDVersion[0x60] =
+/* Retail: exact-length string object; later strings use base+offset. */
+char __NANDVersion[] =
     "<< RVL_SDK - NAND \trelease build: Feb 27 2009 10:05:16 (0x4302_145) >>";
 
 static NANDLibState s_libState = NAND_LIB_UNINITIALIZED;static char s_currentDir[64] ALIGN(32) = "/";
@@ -41,7 +41,7 @@ void nandRegisterShutdownFunction(void) {
 static char s_homeDir[64] ALIGN(32);
 
 /* Contiguous after version: +0xB0 /shared2, +0xBC pooled strings (0x94). */
-static char s_shared2Prefix[12] = "/shared2";
+static char s_shared2Prefix[] = "/shared2";
 static char s_nandStringPool[0x94] =
     "/shared2/\0\0\0"
     "ISFS error code: %d\0"
@@ -58,7 +58,7 @@ static char s_pathEmpty[4] = {0};
 static char s_pathDot[] = ".";
 static char s_pathDotDot[] = "..";
 static char s_fmtAbsHead[] = "/%s";
-static char s_fmtJoinPath[8] = "%s/%s";
+static char s_fmtJoinPath[] = "%s/%s";
 #pragma explicit_zero_data on
 static wchar_t s_wEmpty[2] = {0};
 #pragma explicit_zero_data off

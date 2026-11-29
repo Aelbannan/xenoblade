@@ -268,7 +268,7 @@ extern u32 gCfResInstance;
 extern "C" int CfRes_getInstance() { return gCfResInstance; }
 
 extern u32 gCfResInstance;
-extern int CfRes_updateHighGrid(int, int);
+extern "C" int CfRes_updateHighGrid(int, int);
 extern "C" int CfRes_callFunc_67E78() {
     u32 val = gCfResInstance;
     int ret = 0;
@@ -282,7 +282,7 @@ extern "C" int CfRes_callFunc_67E78() {
 }
 
 extern u32 gCfResInstance;
-extern int CfRes_updateHighGridFiltered(int, int);
+extern "C" int CfRes_updateHighGridFiltered(int, int);
 extern "C" void CfRes_callFunc_67F10(s32 value) {
     u32 val = gCfResInstance;
     int ret = 0;

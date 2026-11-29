@@ -199,8 +199,9 @@ def check_plan(w: str, max_ds: int = 6) -> list[str]:
     rows = _rows(d / "targets.tsv", 8)
     if not sel:
         errs.append("targets.sel.tsv missing (run `wave select` again)")
-    if not 10 <= len(rows) <= 24:
-        errs.append(f"targets.tsv has {len(rows)} rows (want 10-24)")
+    min_rows = 1 if (d / wave.PLAN_META).is_file() and 0 < len(sel) < 10 else 10
+    if not min_rows <= len(rows) <= 24:
+        errs.append(f"targets.tsv has {len(rows)} rows (want {min_rows}-24)")
     seen = set()
     for r in rows:
         if len(r) != 8:
@@ -313,6 +314,8 @@ def decide(w: str) -> dict:
         (rd / "targets.sel.tsv").write_text(body)
         for t in retries:
             shutil.copyfile(d / "hints" / f"{t}.md", rd / "hints" / f"{t}.md")
+        if (d / wave.PLAN_META).is_file():
+            shutil.copyfile(d / wave.PLAN_META, rd / wave.PLAN_META)
         out["retry_wave"] = rw
     return out
 

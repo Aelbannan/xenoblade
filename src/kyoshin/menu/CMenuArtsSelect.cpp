@@ -1416,7 +1416,7 @@ extern "C" void CMenuArtsSelect_ResetSlotAnims() {
         if (checkSlotUsable(lbl_eu_80663F20, (u8)i) != 0) continue;
         lbl_eu_80663F20->unk1DC[(u8)i]->SetFrame(zero);
     }
-    setEffectEnabled__FUl(0x9e);
+    playUISound(0x9e);
 }
 
 // ---------------------------------------------------------------------------

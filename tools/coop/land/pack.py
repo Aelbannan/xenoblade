@@ -10,12 +10,14 @@ itself.  The land gate is the only judge.
 """
 from __future__ import annotations
 
+import fnmatch
+import json
 import re
 import subprocess
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Mapping
+from typing import Mapping, Sequence
 
 ROOT = Path(__file__).resolve().parents[3]
 PY = sys.executable
@@ -26,6 +28,24 @@ HUB_INCLUDER_LIMIT = 10
 _TU_SUFFIXES = (".cpp", ".c", ".cp")
 _HDR_SUFFIXES = (".hpp", ".h")
 _INCLUDER_CACHE: dict[Path, dict[str, int]] = {}
+
+PLAN_RULE = (
+    "Fix the data/declaration, don't touch instruction-generating code; "
+    "never add an extern to paper over missing data; never forced-section padding."
+)
+
+
+def is_reserved_file(path: str | Path) -> bool:
+    """Return True if *path* is reserved by a parallel hub/header owner."""
+    p = Path(path)
+    name = p.name
+    stem = p.stem
+    return (
+        fnmatch.fnmatch(name, "CScnEnvLgtCtrl*")
+        or stem in ("CCol3", "CCol4")
+        or fnmatch.fnmatch(name, "CfObject*.hpp")
+        or fnmatch.fnmatch(name, "CView*")
+    )
 
 RULES = """\
 ## Rules (the land gate rejects any violation; there is no partial credit)
@@ -255,22 +275,26 @@ def owned_files(
     hub_limit: int = HUB_INCLUDER_LIMIT,
     counts: Mapping[str, int] | None = None,
 ) -> tuple[list[str], str | None, int]:
-    """Return ``(owned_rel_paths, excluded_hub_header_rel, hub_includer_count)``.
+    """Return ``(owned_rel_paths, excluded_header_rel, hub_includer_count)``.
 
-    Ownership is strictly the TU source plus its own non-hub header (<=10 TUs).
-    Hub headers are never owned by a wave task.
+    Ownership is strictly the TU source plus its own non-hub, non-reserved header
+    (<=10 TUs). Hub headers and reserved files (``CScnEnvLgtCtrl*``, ``CCol3``/
+    ``CCol4``, ``CfObject*.hpp``, ``CView*``) are never owned by a wave task.
     """
     r = root or ROOT
     unit = unit.removeprefix("main/")
     src_path = _source_for(unit, root=r)
     if src_path is None:
         return [], None, 0
-    files = [str(src_path.resolve().relative_to(r.resolve()))]
+    src_rel = str(src_path.resolve().relative_to(r.resolve()))
+    if is_reserved_file(src_rel):
+        return [], None, 0
+    files = [src_rel]
     hdr = _header_for(src_path, r)
     if hdr and hdr.is_file():
         hdr_rel = str(hdr.resolve().relative_to(r.resolve()))
         hub, n_inc = is_hub_header(hdr, root=r, limit=hub_limit, counts=counts)
-        if hub:
+        if hub or is_reserved_file(hdr_rel):
             return files, hdr_rel, n_inc
         files.append(hdr_rel)
     return files, None, 0
@@ -375,12 +399,17 @@ def _premangled_note(symbol: str, body: str) -> str:
 
 
 def _files_section(files: list[str], hub_hdr: str | None, hub_includers: int) -> str:
-    hub_note = (
-        f"\nNote: `{hub_hdr}` is a hub header (included by {hub_includers} TUs > {HUB_INCLUDER_LIMIT}) "
-        f"and is READ-ONLY — do not edit it."
-        if hub_hdr
-        else ""
-    )
+    if hub_hdr and hub_includers > HUB_INCLUDER_LIMIT:
+        hub_note = (
+            f"\nNote: `{hub_hdr}` is a hub header (included by {hub_includers} TUs > {HUB_INCLUDER_LIMIT}) "
+            f"and is READ-ONLY — do not edit it."
+        )
+    elif hub_hdr and is_reserved_file(hub_hdr):
+        hub_note = f"\nNote: `{hub_hdr}` is a reserved header and is READ-ONLY — do not edit it."
+    elif hub_hdr:
+        hub_note = f"\nNote: `{hub_hdr}` is READ-ONLY — do not edit it."
+    else:
+        hub_note = ""
     return (
         "## Files\n\n"
         + "\n".join("- " + f for f in files)
@@ -391,14 +420,108 @@ def _files_section(files: list[str], hub_hdr: str | None, hub_includers: int) ->
     )
 
 
+def _format_evidence(items: object) -> list[str]:
+    if not items:
+        return []
+    if isinstance(items, str):
+        return [items.strip()] if items.strip() else []
+    out: list[str] = []
+    if isinstance(items, Sequence):
+        for ev in items:
+            if isinstance(ev, str):
+                s = ev.strip()
+                if s:
+                    out.append(s)
+            elif isinstance(ev, Mapping):
+                out.append(json.dumps(dict(ev), ensure_ascii=False))
+            elif ev is not None:
+                out.append(str(ev))
+    return out
+
+
+def group_diagnosis(
+    diagnosis: Sequence[Mapping[str, object]],
+) -> list[tuple[str, str, list[dict[str, str]], list[str], str, list[str]]]:
+    """Deduplicate identical diagnoses across functions in one TU while preserving order.
+
+    Returns ``[(root_cause, summary, proposed_edits, evidence, collateral_note, symbols), ...]``.
+    """
+    groups: list[tuple[str, str, list[dict[str, str]], list[str], str, list[str]]] = []
+    index: dict[tuple, int] = {}
+    for entry in diagnosis:
+        rc = str(entry.get("root_cause") or "unknown")
+        summary = str(entry.get("summary") or "").strip()
+        raw_edits = entry.get("proposed_edits") or []
+        edits: list[dict[str, str]] = []
+        if isinstance(raw_edits, Sequence) and not isinstance(raw_edits, str):
+            for ed in raw_edits:
+                if isinstance(ed, Mapping):
+                    edits.append({"file": str(ed.get("file") or "?"), "action": str(ed.get("action") or "").strip()})
+                elif ed:
+                    edits.append({"file": "?", "action": str(ed)})
+        evidence = _format_evidence(entry.get("evidence"))
+        collateral = str(entry.get("collateral_note") or "").strip()
+        sym = str(entry.get("symbol") or "").strip()
+        key = (
+            rc,
+            summary,
+            tuple((ed["file"], ed["action"]) for ed in edits),
+            tuple(evidence),
+            collateral,
+        )
+        if key in index:
+            if sym and sym not in groups[index[key]][5]:
+                groups[index[key]][5].append(sym)
+        else:
+            index[key] = len(groups)
+            groups.append((rc, summary, edits, evidence, collateral, [sym] if sym else []))
+    return groups
+
+
+def _diagnosis_section(diagnosis: Sequence[Mapping[str, object]] | None) -> str:
+    if not diagnosis:
+        return ""
+    lines = [
+        "## Plan diagnosis (byte-identical residual)",
+        "",
+        f"- **Plan rule:** {PLAN_RULE}",
+        "- **Acceptance criterion:** every target function below must reach `✓` via `hexdiff` "
+        "(and no existing `✓` in the unit may regress).",
+        "- Edit ONLY the files listed under \"Files\" above. If a proposed edit requires changing "
+        "a file outside \"Files\" (such as `config/`, another TU, or a hub/reserved header) and "
+        "the function cannot reach `✓` without it, stop and report `BLOCKED <class>: <what>`.",
+    ]
+    for rc, summary, edits, evidence, collateral, syms in group_diagnosis(diagnosis):
+        sym_hdr = ", ".join(f"`{s}`" for s in syms) if syms else "target"
+        lines.append("")
+        lines.append(f"### `{rc}` ({sym_hdr})")
+        lines.append(f"- **Root cause:** `{rc}`")
+        if summary:
+            lines.append(f"- **Summary:** {summary}")
+        if edits:
+            lines.append("- **Proposed edit(s):**")
+            for ed in edits:
+                lines.append(f"  - `{ed['file']}`: {ed['action']}")
+        if evidence:
+            lines.append("- **Evidence:**")
+            for ev in evidence:
+                lines.append(f"  - {ev}")
+        else:
+            lines.append("- **Evidence:** (none recorded; see summary)")
+        if collateral:
+            lines.append(f"- **Collateral note:** {collateral}")
+    return "\n".join(lines) + "\n\n"
+
+
 def build_unit(
     unit: str,
     symbols: list[str],
     task: str,
     *,
     counts: Mapping[str, int] | None = None,
+    diagnosis: Sequence[Mapping[str, object]] | None = None,
 ) -> str:
-    """Build a single pack for a unit-mode task (1–3 functions in one TU).
+    """Build a single pack for a multi-function TU task (unit mode or plan pool).
 
     Emits the class/header declarations and includes once, then one source +
     hexdiff section per function.
@@ -411,7 +534,7 @@ def build_unit(
     files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
     rel = files[0] if files else "?"
-    hdr_rel = str(hdr.relative_to(ROOT)) if (hdr and hdr.is_file()) else None
+    hdr_rel = str(hdr.resolve().relative_to(ROOT.resolve())) if (hdr and hdr.is_file()) else None
     cls_decls = header_class_decls(hdr_text)
 
     fn_sections: list[str] = []
@@ -431,10 +554,39 @@ def build_unit(
         if cls_decls
         else ""
     )
+    diag_block = _diagnosis_section(diagnosis)
     check_cmds = "\n".join(
         f"    .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}"
         for sym in symbols
     )
+    if diagnosis:
+        check_hdr = "## Check yourself (acceptance criterion: every target function must show ✓)"
+        deliverable = (
+            f"Work through the {len(symbols)} function(s) above in this TU. Acceptance criterion: "
+            f"each target function must reach `✓` via `hexdiff` without regressing any existing `✓`. "
+            f"Do NOT report `DONE` unless every target function is `✓` via `hexdiff`; report "
+            f"`PARTIAL {task}: <summary>` if only a subset reached `✓` without regressions, or "
+            f"`BLOCKED {task}: <class>: <what>` if a fix cannot be completed within your owned files "
+            f"and rules (where class is one of `regalloc`, `schedule`, `type-missing`, "
+            f"`callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
+            f"Leave the edit in the working tree. Do NOT run `tools.coop.land` yourself (it judges "
+            f"the whole tree); the orchestrator harvests your edit and lands it."
+        )
+    else:
+        check_hdr = "## Check yourself"
+        deliverable = (
+            f"Work through the {len(symbols)} function(s) above in this TU. Partial progress\n"
+            f"(e.g. matching 1 or 2 functions without regressing any existing ✓) lands cleanly;\n"
+            f"say which functions matched and what remains. Leave the edit in the working tree\n"
+            f"and reply with: `DONE {task}: <summary>`, `PARTIAL {task}: <summary>`, or\n"
+            f"`BLOCKED {task}: <class>: <what>` where class is one of `regalloc` (only\n"
+            f"reg-swaps left), `schedule` (instruction order only), `type-missing` (needs a\n"
+            f"hub-header or missing class/member), `callee-signature` (a callee's declaration\n"
+            f"in another file is wrong), `data-layout` (literal/pool/rodata order),\n"
+            f"`inline-unknown` (an inline helper is missing), `other: <one line>`.\n"
+            f"Do NOT run `tools.coop.land` yourself (it judges the whole tree); the\n"
+            f"orchestrator harvests your edit and lands it."
+        )
     from tools.coop.land import shapes  # late: shapes imports ledger
     return f"""# Task {task}: finish unit `{unit}` ({len(symbols)} function(s))
 
@@ -446,50 +598,75 @@ Includes of {rel}:
 {incl}
 ```
 
-{cls_block}{chr(10).join(s + chr(10) for s in fn_sections)}
-## Check yourself
+{cls_block}{diag_block}{chr(10).join(s + chr(10) for s in fn_sections)}
+{check_hdr}
 
 {check_cmds}
     .venv/bin/python3 tools/coop/hexdiff.py {unit} --all   # nothing else may regress
 
 ## Deliverable
 
-Work through the {len(symbols)} function(s) above in this TU. Partial progress
-(e.g. matching 1 or 2 functions without regressing any existing ✓) lands cleanly;
-say which functions matched and what remains. Leave the edit in the working tree
-and reply with: `DONE {task}: <summary>`, `PARTIAL {task}: <summary>`, or
-`BLOCKED {task}: <class>: <what>` where class is one of `regalloc` (only
-reg-swaps left), `schedule` (instruction order only), `type-missing` (needs a
-hub-header or missing class/member), `callee-signature` (a callee's declaration
-in another file is wrong), `data-layout` (literal/pool/rodata order),
-`inline-unknown` (an inline helper is missing), `other: <one line>`.
-Do NOT run `tools.coop.land` yourself (it judges the whole tree); the
-orchestrator harvests your edit and lands it.
+{deliverable}
 """
 
 
-def build(unit: str, symbol: str, task: str, *, counts: Mapping[str, int] | None = None) -> str:
+def build(
+    unit: str,
+    symbol: str,
+    task: str,
+    *,
+    counts: Mapping[str, int] | None = None,
+    diagnosis: Sequence[Mapping[str, object]] | None = None,
+) -> str:
     symbols = [s.strip() for s in symbol.split(",") if s.strip()]
     if len(symbols) > 1:
-        return build_unit(unit, symbols, task, counts=counts)
+        return build_unit(unit, symbols, task, counts=counts, diagnosis=diagnosis)
     sym = symbols[0] if symbols else symbol
     unit = unit.removeprefix("main/")
     src_path = _source_for(unit)
     src = src_path.read_text(encoding="utf-8", errors="replace") if src_path else ""
     hdr = _header_for(src_path, ROOT)
     hdr_text = hdr.read_text(encoding="utf-8", errors="replace") if (hdr and hdr.is_file()) else ""
-    hdr_rel = str(hdr.relative_to(ROOT)) if (hdr and hdr.is_file()) else None
+    hdr_rel = str(hdr.resolve().relative_to(ROOT.resolve())) if (hdr and hdr.is_file()) else None
     cls_decls = header_class_decls(hdr_text)
     cls_block = (
         f"## Class / header declarations ({hdr_rel})\n\n```cpp\n{cls_decls}\n```\n\n"
         if cls_decls
         else ""
     )
+    diag_block = _diagnosis_section(diagnosis)
     files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
     body = function_source(src, sym) or "(not found by name; search the file)"
     note = _premangled_note(sym, body)
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
     rel = files[0] if files else "?"
+    if diagnosis:
+        check_hdr = "## Check yourself (acceptance criterion: target function must show ✓)"
+        deliverable = (
+            f"Acceptance criterion: `{sym}` must reach `✓` via `hexdiff` without regressing any "
+            f"existing `✓`. Do NOT report `DONE` unless `{sym}` is `✓` via `hexdiff`; if it cannot "
+            f"reach `✓` within your owned files and rules, leave no hacky workaround and reply with "
+            f"`BLOCKED {task}: <class>: <what>` (where class is one of `regalloc`, `schedule`, "
+            f"`type-missing`, `callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
+            f"Leave the edit in the working tree and reply with `DONE {task}: <summary>`, "
+            f"`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>`. Do NOT run "
+            f"`tools.coop.land` yourself (it judges the whole tree, including other agents' unfinished "
+            f"work); the orchestrator harvests your edit and lands it."
+        )
+    else:
+        check_hdr = "## Check yourself"
+        deliverable = (
+            f"Leave the edit in the working tree and reply with: `DONE {task}: <summary>`,\n"
+            f"`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>` where class is\n"
+            f"one of `regalloc` (only reg-swaps left), `schedule` (instruction order only),\n"
+            f"`type-missing` (needs a hub-header or missing class/member), `callee-signature`\n"
+            f"(a callee's declaration in another file is wrong), `data-layout`\n"
+            f"(literal/pool/rodata order), `inline-unknown` (an inline helper is missing),\n"
+            f"`other: <one line>`.  Partial progress that does not reach ✓ still lands if\n"
+            f"nothing regressed; say what changed.  Do NOT run `tools.coop.land` yourself\n"
+            f"(it judges the whole tree, including other agents' unfinished work); the\n"
+            f"orchestrator harvests your edit and lands it."
+        )
     from tools.coop.land import shapes  # late: shapes imports ledger
     return f"""# Task {task}: match `{sym}` in `{unit}`
 
@@ -501,7 +678,7 @@ Includes of {rel}:
 {incl}
 ```
 
-{cls_block}## Current decomp source
+{cls_block}{diag_block}## Current decomp source
 {note}
 ```cpp
 {body}
@@ -513,23 +690,14 @@ Includes of {rel}:
 {_hexdiff(unit, sym)}
 ```
 
-## Check yourself
+{check_hdr}
 
     .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}
     .venv/bin/python3 tools/coop/hexdiff.py {unit} --all   # nothing else may regress
 
 ## Deliverable
 
-Leave the edit in the working tree and reply with: `DONE {task}: <summary>`,
-`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>` where class is
-one of `regalloc` (only reg-swaps left), `schedule` (instruction order only),
-`type-missing` (needs a hub-header or missing class/member), `callee-signature`
-(a callee's declaration in another file is wrong), `data-layout`
-(literal/pool/rodata order), `inline-unknown` (an inline helper is missing),
-`other: <one line>`.  Partial progress that does not reach ✓ still lands if
-nothing regressed; say what changed.  Do NOT run `tools.coop.land` yourself
-(it judges the whole tree, including other agents' unfinished work); the
-orchestrator harvests your edit and lands it.
+{deliverable}
 """
 
 

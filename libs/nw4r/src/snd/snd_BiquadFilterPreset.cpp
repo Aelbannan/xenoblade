@@ -577,7 +577,7 @@ void BiquadFilterHpf::GetCoef(int /*order*/, f32 freq,
 
 void BiquadFilterBpf512::GetCoef(int /*order*/, f32 freq,
                                  BiquadFilterCallback::BiquadCoef* pCoef) const {
-    f32 scale = freq * (1.0f - freq);
+    f32 scale = freq * (2.0f - freq);
     int maxIdx = 0x79;
     int t = (int)((f32)maxIdx * scale);
     int idx;
@@ -597,7 +597,7 @@ void BiquadFilterBpf512::GetCoef(int /*order*/, f32 freq,
 
 void BiquadFilterBpf1024::GetCoef(int /*order*/, f32 freq,
                                   BiquadFilterCallback::BiquadCoef* pCoef) const {
-    f32 scale = freq * (1.0f - freq);
+    f32 scale = freq * (2.0f - freq);
     int maxIdx = 0x5C;
     int t = (int)((f32)maxIdx * scale);
     int idx;
@@ -617,7 +617,7 @@ void BiquadFilterBpf1024::GetCoef(int /*order*/, f32 freq,
 
 void BiquadFilterBpf2048::GetCoef(int /*order*/, f32 freq,
                                   BiquadFilterCallback::BiquadCoef* pCoef) const {
-    f32 scale = freq * (1.0f - freq);
+    f32 scale = freq * (2.0f - freq);
     int maxIdx = 0x5C;
     int t = (int)((f32)maxIdx * scale);
     int idx;

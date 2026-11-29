@@ -103,11 +103,11 @@ extern "C" IUIWindow* createLandTelop(CProcess* pParent, CScn* pScene, u16 a3, u
 // literal retail names.
 extern "C" {
 IUIWindow* createQuestWindow(CProcess* pParent, CScn* pScene, u32 a2, u32 a3);
-// Defined in CSimpleEveTalkWin.cpp with C++ linkage.
+} // these two factories are C++ (retail mangled names in symbols.txt).
 CSimpleEveTalkWin* eveTalkWinCreateRegister(CProcess* pParent, CScn* pScene, u32 text, const u8* msgSrc, u8 flag);
 extern "C" IUIWindow* SysWinCreateSingleton(CProcess* pParent, void* pSceneOrWin, u32 flag, u32 a3, u32 a4);
-// Defined in CSysWinScenarioLog.cpp with C++ linkage.
 CSysWinScenarioLog* SysWinLog_Create(CProcess* pParent, u8* param);
+extern "C" { // C-ABI guard imports resume here.
 int CUICfManager_claimSlotByIdState(u16 arg);
 int CUICfManager_claimSlotFormatted();
 int CUICfManager_claimSlotByTwoIds();

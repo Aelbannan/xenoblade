@@ -83,7 +83,7 @@ struct CTagProcessorBase : public nw4r::ut::TagProcessorBase<wchar_t> {
 /* ===== BEGIN typified .data (was absorb_kyoshin_code_80135FDC_cpp_data[0x118]) ===== */
 // Retail order: dispatch jumptable (opaque reloc blob) -> NW4R assert strings.
 // Declared before all code so MWCC emits them ahead of its own switch tables
-// (enables drop_data_tail=((".data", 0x118))). Gaps fold into array tails.
+// (enables drop_data_tail=((".data", 0x118))); MWCC's alignment gives gaps.
 // RESIDUAL: the 0x38 jumptable of LookupItemTypeTable cannot be expressed in C++
 // (branch-table targets are local .text labels mid-function); it stays a sized
 // static blob. Retail names it jumptable_eu_8052E488 (local); MWCC's own copy
@@ -100,15 +100,15 @@ struct CTagProcessorBase : public nw4r::ut::TagProcessorBase<wchar_t> {
 __attribute__((used))
 unsigned char jumptable_eu_8052E488[0x38] = { 1 };
 
-// NW4R assert strings (writable .data in retail; u8[] matches header decls).
-__attribute__((used)) u8 sNw4rNullPointerAssertMsg[0x24] = "NW4R:Pointer must not be NULL (p)";
-__attribute__((used)) u8 sNw4rLinkListFile[0xC] = "LinkList.h";
-__attribute__((used)) u8 sNw4rTexMapAssertMsg[0x34] = "NW4R:Failed assertion texMapIdx < mGXMemNum.texMap";
-__attribute__((used)) u8 sNw4rMaterialFile[0xC] = "material.h";
-__attribute__((used)) u8 sNw4rTevColorAssertMsg[0x28] = "NW4R:Failed assertion idx < TevColorMax";
-__attribute__((used)) u8 sNw4rTevColorAssertFile[0x10] = "material.h";
-__attribute__((used)) u8 lbl_eu_8052E568[0x28] = "NW4R:Failed assertion idx < TevColorMax";
-__attribute__((used)) u8 lbl_eu_8052E590[0x10] = "material.h";
+// NW4R assert strings: writable .data, u8[] decls, strlen+1 sizes (retail).
+__attribute__((used)) u8 sNw4rNullPointerAssertMsg[] = "NW4R:Pointer must not be NULL (p)";
+__attribute__((used)) u8 sNw4rLinkListFile[] = "LinkList.h";
+__attribute__((used)) u8 sNw4rTexMapAssertMsg[] = "NW4R:Failed assertion texMapIdx < mGXMemNum.texMap";
+__attribute__((used)) u8 sNw4rMaterialFile[] = "material.h";
+__attribute__((used)) u8 sNw4rTevColorAssertMsg[] = "NW4R:Failed assertion idx < TevColorMax";
+__attribute__((used)) u8 sNw4rTevColorAssertFile[] = "material.h";
+__attribute__((used)) u8 lbl_eu_8052E568[] = "NW4R:Failed assertion idx < TevColorMax";
+__attribute__((used)) u8 lbl_eu_8052E590[] = "material.h";
 /* ===== END typified .data ===== */
 
 // ---------- globals ----------

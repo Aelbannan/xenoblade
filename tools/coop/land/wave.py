@@ -7,6 +7,7 @@ here is designed to be one command with a compact summary:
     python -m tools.coop.land wave select W --n 20            # 50-90% structural leverage pool (default)
     python -m tools.coop.land wave select W --mode unit       # 1-3 non-✓ unit finishers (<=0x800 unmatched)
     python -m tools.coop.land wave select W --pool survivors  # old 80-99.99% closest-first pool
+    python -m tools.coop.land wave select W --pool plan --plan <json> [--causes a,b] [--n N]
     python -m tools.coop.land wave prep W                     # packs, prompts, owned files, originals
       (launch agents from the printed table with notifications off)
     python -m tools.coop.land wave wait W [--timeout S]       # blocks until every task wrote its .result
@@ -51,8 +52,17 @@ ROOT = pack.ROOT
 PY = sys.executable
 WAVES = Path("/tmp/xb/waves")
 PLANS = Path("/tmp/xb/plans")
+PACKS = Path("/tmp/xb/packs")
 CENSUS = ledger.STATE / "residual_census.json"
 HISTORY = ledger.STATE / "wave_history.jsonl"
+PLAN_META = "plan_meta.json"
+PLAN_SKIP_CAUSES = frozenset({
+    "weak_string_dedup_and_header_name",
+    "ps_asm_sda21_limitation",
+    "split_ownership",
+    "symbol_rename_stringbase",
+    "symbol_metadata_or_reloc",
+})
 
 MODELS = {"hy4": "opencode-go/hy4-flash-free", "ds": "opencode-go/deepseek-v4.1-flash"}
 
@@ -199,6 +209,77 @@ def _unit_rank_key(item: tuple[str, list[dict], str, list[str], int, int]) -> tu
     return (-score, len(rem), -tot_sz, unit)
 
 
+def _load_report_pct(report_path: Path | None = None) -> dict[tuple[str, str], float]:
+    """Load ``{(unit_without_main, symbol): fuzzy_match_percent}`` from objdiff ``report.json``."""
+    if report_path is None:
+        p = ROOT / "build" / "us" / "report.json"
+        if not p.is_file():
+            return {}
+    else:
+        p = report_path
+    d = json.loads(p.read_text())
+    out: dict[tuple[str, str], float] = {}
+    for u in d.get("units", []):
+        uname = str(u.get("name") or "").removeprefix("main/")
+        for fn in u.get("functions", []):
+            pct = fn.get("fuzzy_match_percent")
+            if pct is not None and fn.get("name"):
+                out[(uname, fn["name"])] = float(pct)
+    return out
+
+
+def _is_config_path(rel: str) -> bool:
+    norm = rel.strip().lstrip("./").replace("\\", "/")
+    return norm.startswith("config/") or norm == "configure.py"
+
+
+def _is_header_path(rel: str) -> bool:
+    norm = rel.strip().lstrip("./").replace("\\", "/")
+    return norm.endswith((".h", ".hpp", ".inl")) or norm.endswith("/")
+
+
+def _plan_entry_allowed(
+    entry: dict,
+    owned: list[str],
+    inc_counts: dict[str, int],
+    *,
+    causes_filter: set[str] | None,
+) -> bool:
+    if entry.get("mechanical"):
+        return False
+    rc = str(entry.get("root_cause") or "")
+    if causes_filter is not None:
+        if rc not in causes_filter:
+            return False
+    elif rc in PLAN_SKIP_CAUSES:
+        return False
+    edits = entry.get("proposed_edits") or []
+    edit_files = [
+        str(ed.get("file", "")).strip()
+        for ed in edits
+        if isinstance(ed, dict) and ed.get("file")
+    ]
+    if edit_files and all(_is_config_path(f) for f in edit_files):
+        return False
+    for ef in edit_files:
+        if _is_config_path(ef):
+            continue
+        if pack.is_reserved_file(ef):
+            return False
+        if _is_header_path(ef):
+            ef_norm = ef.lstrip("./").replace("\\", "/")
+            is_hub, _ = pack.is_hub_header(ROOT / ef_norm, root=ROOT, counts=inc_counts)
+            if is_hub or ef_norm not in owned:
+                return False
+    return True
+
+
+def _plan_meta_entry(entry: dict, unit: str) -> dict:
+    keep = ("symbol", "root_cause", "summary", "proposed_edits", "evidence",
+            "collateral_note", "confidence", "group_key")
+    return {"unit": unit, **{k: entry.get(k) for k in keep if k in entry}}
+
+
 def select(
     wave: str,
     n: int = 20,
@@ -212,18 +293,93 @@ def select(
     max_unit_unmatched: int = 0x800,
     dry: bool = False,
     census_path: Path | None = None,
+    plan_path: Path | None = None,
+    causes: list[str] | set[str] | None = None,
+    report_path: Path | None = None,
 ) -> list[dict]:
     if mode not in ("func", "unit"):
         raise ValueError(f"unknown select mode {mode!r} (want 'func' or 'unit')")
-    if pool not in ("inverted", "survivors"):
-        raise ValueError(f"unknown select pool {pool!r} (want 'inverted' or 'survivors')")
-    c = json.loads((census_path or CENSUS).read_text())
+    if pool not in ("inverted", "survivors", "plan"):
+        raise ValueError(f"unknown select pool {pool!r} (want 'inverted', 'survivors', or 'plan')")
     hist = _history()
     inc_counts = pack.header_includer_counts(ROOT)
     picked: list[dict] = []
     used: set[str] = set()
+    plan_meta_entries: dict[str, dict[str, dict]] = {}
 
-    if mode == "func":
+    if pool == "plan":
+        if plan_path is None:
+            raise ValueError("--pool plan requires --plan <json>")
+        plan_data = json.loads(Path(plan_path).read_text())
+        report_pct = _load_report_pct(report_path)
+        causes_filter = {c.strip() for c in causes if c.strip()} if causes else None
+
+        grouped: dict[str, tuple[str, list[str], list[dict]]] = {}
+        seen_syms: dict[str, set[str]] = {}
+        for entry in plan_data.get("functions", []):
+            unit = str(entry.get("unit") or "").removeprefix("main/")
+            sym = str(entry.get("symbol") or "").strip()
+            if not unit or not sym:
+                continue
+            if report_pct.get((unit, sym), 0.0) >= 100.0:
+                continue  # already ✓ in build/us/report.json
+            src = pack._source_for(unit, root=ROOT)
+            if src is None:
+                continue
+            owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
+            if not owned:
+                continue  # reserved source file
+            if not _plan_entry_allowed(entry, owned, inc_counts, causes_filter=causes_filter):
+                continue
+            if sym in seen_syms.setdefault(unit, set()):
+                continue
+            seen_syms[unit].add(sym)
+            rel = str(src.resolve().relative_to(ROOT.resolve()))
+            if unit not in grouped:
+                grouped[unit] = (rel, owned, [])
+            grouped[unit][2].append(entry)
+
+        plan_cands: list[tuple[str, str, list[str], list[dict], int]] = []
+        for unit, (rel, owned, entries) in grouped.items():
+            sha = _file_sha(rel)
+            if all((hist.get((unit, e["symbol"])) or {}).get("src_sha") == sha for e in entries):
+                continue  # every function already tried at this exact source state
+            tot_sz = sum(int(e.get("size") or 0) for e in entries)
+            plan_cands.append((unit, rel, owned, entries, tot_sz))
+        plan_cands.sort(key=lambda x: (-len(x[3]), -x[4], x[0]))
+
+        for unit, rel, owned, entries, tot_sz in plan_cands:
+            if any(f in used for f in owned):
+                continue
+            used.update(owned)
+            if tot_sz > 0:
+                weighted_pct = sum(
+                    int(e.get("size") or 0)
+                    * report_pct.get((unit, e["symbol"]), float(e.get("pct") or 0.0))
+                    for e in entries
+                ) / tot_sz
+            else:
+                weighted_pct = sum(
+                    report_pct.get((unit, e["symbol"]), float(e.get("pct") or 0.0))
+                    for e in entries
+                ) / len(entries)
+            picked.append({
+                "task": f"{wave}-{len(picked):02d}",
+                "model": model,
+                "unit": unit,
+                "symbol": ",".join(e["symbol"] for e in entries),
+                "pct": round(weighted_pct, 2),
+                "structural": 0,
+                "size": tot_sz,
+                "src": rel,
+                "causes": sorted({str(e.get("root_cause") or "") for e in entries if e.get("root_cause")}),
+                "cause_counts": dict(Counter(str(e.get("root_cause") or "unknown") for e in entries)),
+            })
+            plan_meta_entries[unit] = {e["symbol"]: _plan_meta_entry(e, unit) for e in entries}
+            if n > 0 and len(picked) >= n:
+                break
+    elif mode == "func":
+        c = json.loads((census_path or CENSUS).read_text())
         survivors = pool == "survivors"
         eff_lo = (80.0 if survivors else 50.0) if lo is None else lo
         eff_hi = (99.99 if survivors else 90.0) if hi is None else hi
@@ -235,6 +391,8 @@ def select(
             rel = str(src.resolve().relative_to(ROOT.resolve()))
             sha = _file_sha(rel)
             owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
+            if not owned:
+                continue
             unit_rem = sum(1 for r in rows if r.get("mark") != "✓")
             for r in rows:
                 if r.get("mark") == "✓" or r.get("unpaired"):
@@ -267,9 +425,10 @@ def select(
                 "size": r.get("retail_size"),
                 "src": rel,
             })
-            if len(picked) >= n:
+            if n > 0 and len(picked) >= n:
                 break
     else:
+        c = json.loads((census_path or CENSUS).read_text())
         # --mode unit: units with 1-3 non-✓ functions left and <= 0x800 unmatched code.
         unit_cands: list[tuple[str, list[dict], str, list[str], int, int]] = []
         for unit, rows in c["units"].items():
@@ -292,6 +451,8 @@ def select(
             if all((hist.get((unit, r["symbol"])) or {}).get("src_sha") == sha for r in rem):
                 continue  # every remaining function already tried at this exact source state
             owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
+            if not owned:
+                continue
             unit_cands.append((unit, rem, rel, owned, tot_sz, tot_st))
         unit_cands.sort(key=_unit_rank_key)
         for unit, rem, rel, owned, tot_sz, tot_st in unit_cands:
@@ -314,7 +475,7 @@ def select(
                 "size": tot_sz,
                 "src": rel,
             })
-            if len(picked) >= n:
+            if n > 0 and len(picked) >= n:
                 break
 
     if not dry:
@@ -324,6 +485,14 @@ def select(
         body = "".join("\t".join(str(p[k]) for k in cols) + "\n" for p in picked)
         (d / "targets.tsv").write_text(body)
         (d / "targets.sel.tsv").write_text(body)  # untouched selection: check-plan compares against it
+        meta_path = d / PLAN_META
+        if pool == "plan":
+            meta_path.write_text(json.dumps({
+                "plan_path": str(plan_path),
+                "entries": plan_meta_entries,
+            }, indent=1))
+        else:
+            meta_path.unlink(missing_ok=True)
     return picked
 
 
@@ -333,16 +502,59 @@ def _targets(wave: str) -> list[dict]:
             for l in (WAVES / wave / "targets.tsv").read_text().splitlines() if l.strip()]
 
 
+def _load_plan_meta(wave_dir: Path) -> dict[str, dict[str, dict]]:
+    p = wave_dir / PLAN_META
+    if not p.is_file():
+        return {}
+    data = json.loads(p.read_text())
+    entries = data.get("entries")
+    return entries if isinstance(entries, dict) else {}
+
+
+def _task_diagnosis(plan_meta: dict[str, dict[str, dict]], unit: str, syms: list[str]) -> list[dict]:
+    if not plan_meta:
+        return []
+    u_clean = unit.removeprefix("main/")
+    u_map = plan_meta.get(u_clean) or plan_meta.get(unit) or plan_meta.get(f"main/{u_clean}") or {}
+    return [u_map[s] for s in syms if s in u_map]
+
+
+def _plan_prompt_note(unit: str, diagnosis: list[dict]) -> str:
+    lines = [
+        "",
+        "Plan diagnosis (byte-identical residual):",
+        f"- Rule: {pack.PLAN_RULE}",
+        f"- Acceptance criterion: every target function must reach ✓ via "
+        f"`.venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol <sym>` "
+        f"(and `--all` must not regress any existing ✓).",
+    ]
+    for rc, summary, edits, evidence, collateral, syms in pack.group_diagnosis(diagnosis):
+        sym_str = ", ".join(syms) if syms else "target"
+        lines.append(f"- Root cause ({sym_str}): {rc}")
+        if summary:
+            lines.append(f"  Summary: {summary}")
+        for ed in edits:
+            lines.append(f"  Proposed edit: {ed['file']}: {ed['action']}")
+        for ev in evidence:
+            lines.append(f"  Evidence: {ev}")
+        if collateral:
+            lines.append(f"  Collateral note: {collateral}")
+    return "\n".join(lines) + "\n"
+
+
 # --------------------------------------------------------------------------- prep
 def prep(wave: str) -> list[dict]:
     d = WAVES / wave
     unledgered = set(ledger.unledgered())
     inc_counts = pack.header_includer_counts(ROOT)
+    plan_meta = _load_plan_meta(d)
     rows = []
     for t in _targets(wave):
         task = t["task"]
-        body = pack.build(t["unit"], t["symbol"], task, counts=inc_counts)
-        pk = Path("/tmp/xb/packs") / f"{task}.md"
+        syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
+        diag = _task_diagnosis(plan_meta, t["unit"], syms)
+        body = pack.build(t["unit"], t["symbol"], task, counts=inc_counts, diagnosis=diag or None)
+        pk = PACKS / f"{task}.md"
         pk.parent.mkdir(parents=True, exist_ok=True)
         pk.write_text(body)
         files = re.findall(r"(?m)^- (\S+)$", body.split("## Files", 1)[1].split("\n\n(only", 1)[0])
@@ -357,6 +569,8 @@ def prep(wave: str) -> list[dict]:
         res = d / f"{task}.result"
         res.unlink(missing_ok=True)
         prompt = PROMPT.format(root=ROOT, pack=pk, task=task, result=res)
+        if diag:
+            prompt += _plan_prompt_note(t["unit"], diag)
         hint = d / "hints" / f"{task}.md"  # optional planner note (wave plan step)
         if hint.is_file():
             prompt += "\nPlanner note for this task (advice, not a licence to break the brief's rules):\n" \
@@ -507,8 +721,12 @@ def main(argv: list[str]) -> int:
     s.add_argument("--dry", action="store_true"); s.add_argument("--out", type=Path, default=None)
     s = sub.add_parser("select"); s.add_argument("wave"); s.add_argument("--n", type=int, default=20)
     s.add_argument("--mode", choices=("func", "unit"), default="func")
-    s.add_argument("--pool", choices=("inverted", "survivors"), default="inverted",
-                   help="func pool: 50-90%% structural leverage (default) or legacy 80-99.99%% survivors")
+    s.add_argument("--pool", choices=("inverted", "survivors", "plan"), default="inverted",
+                   help="pool: 50-90%% structural leverage (default), legacy survivors, or diagnosis plan")
+    s.add_argument("--plan", type=Path, default=None, help="diagnosis plan JSON path (required for --pool plan)")
+    s.add_argument("--causes", type=str, default=None,
+                   help="comma-separated root_cause allow-list for --pool plan")
+    s.add_argument("--report", type=Path, default=None, help="override build/us/report.json path for --pool plan")
     s.add_argument("--lo", type=float, default=None); s.add_argument("--hi", type=float, default=None)
     s.add_argument("--max-size", type=lambda x: int(x, 0), default=0x400)
     s.add_argument("--max-unit-size", type=lambda x: int(x, 0), default=0x800)
@@ -532,12 +750,27 @@ def main(argv: list[str]) -> int:
         dest = str(a.out) if a.out else ("(dry)" if a.dry else str(CENSUS))
         print(f"census: {len(c['units'])} units, {n} functions, {len(c['errors'])} errors -> {dest}")
     elif a.cmd == "select":
+        causes = [c.strip() for c in a.causes.split(",") if c.strip()] if a.causes else None
         rows = select(
             a.wave, a.n, a.lo, a.hi, a.max_size, a.model,
             mode=a.mode, pool=a.pool, max_unit_unmatched=a.max_unit_size,
             dry=a.dry, census_path=a.census,
+            plan_path=a.plan, causes=causes, report_path=a.report,
         )
         print(_table(rows, ("task", "model", "pct", "structural", "size", "symbol", "src")))
+        if a.pool == "plan" and a.dry:
+            fn_by_cause: Counter[str] = Counter()
+            task_by_cause: Counter[str] = Counter()
+            total_fns = 0
+            for r in rows:
+                cc = r.get("cause_counts") or {}
+                for rc, cnt in cc.items():
+                    fn_by_cause[rc] += cnt
+                    task_by_cause[rc] += 1
+                    total_fns += cnt
+            print(f"# plan dry-run: {len(rows)} task(s), {total_fns} function(s)", file=sys.stderr)
+            for rc, fcnt in fn_by_cause.most_common():
+                print(f"#   {rc}: {task_by_cause[rc]} task(s), {fcnt} function(s)", file=sys.stderr)
     elif a.cmd == "prep":
         print(_table(prep(a.wave), ("task", "model_id", "prompt")))
     elif a.cmd == "wait":

@@ -382,7 +382,7 @@ void MmlParser::CommandProc(MmlSeqTrack* pTrack, u32 command, s32 arg1,
         }
 
         case MML_SET_SWEEPPITCH: {
-            rTrackParam.sweepPitch = arg1 / 32.0f;
+            rTrackParam.sweepPitch = arg1 / 64.0f;
             break;
         }
 

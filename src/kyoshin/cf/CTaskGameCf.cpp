@@ -84,7 +84,7 @@ CTaskGameCf* CTaskGameCf::getInstance() {
     void CTaskGameCf::reqExit(){
         unk_54 |= 1;
         if(cf::CfGameManager::isManagerInitialized()){
-            gmGameFlags |= 0x200000;
+            gmPauseFlags |= 0x200000;
         }
     }
 

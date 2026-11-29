@@ -453,5 +453,282 @@ class SelectAndUnitModeTests(unittest.TestCase):
         self.assertIn("non-hub header", wave.PROMPT)
 
 
+class PlanPoolTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "src" / "kyoshin").mkdir(parents=True)
+        (self.root / "build" / "us").mkdir(parents=True)
+        self.hist_path = self.root / "hist.jsonl"
+        self.waves_dir = self.root / "waves"
+        self.plans_dir = self.root / "plans"
+        self.packs_dir = self.root / "packs"
+        self.orch_dir = self.root / "orch"
+        self.patches = [
+            mock.patch.object(wave, "ROOT", self.root),
+            mock.patch.object(pack, "ROOT", self.root),
+            mock.patch.object(wave, "HISTORY", self.hist_path),
+            mock.patch.object(wave, "WAVES", self.waves_dir),
+            mock.patch.object(wave, "PLANS", self.plans_dir),
+            mock.patch.object(wave, "PACKS", self.packs_dir),
+            mock.patch.object(wave_ops, "ORCH", self.orch_dir),
+            mock.patch.object(shapes, "HISTORY", self.hist_path),
+            mock.patch.object(shapes, "REGISTRY", self.root / "shapes.json"),
+            mock.patch.object(shapes, "EXAMPLES", self.root / "examples"),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        pack._INCLUDER_CACHE.pop(self.root.resolve(), None)
+        self.tmp.cleanup()
+
+    def _mk_unit(self, name: str, cpp: str = "void f() {}\n", hpp: str | None = "class C {};\n"):
+        p = self.root / "src" / f"{name}.cpp"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(cpp)
+        if hpp is not None:
+            p.with_suffix(".hpp").write_text(hpp)
+        return p
+
+    def _write_report(self, units: dict[str, list[tuple[str, float]]]) -> Path:
+        rep = {
+            "units": [
+                {
+                    "name": f"main/{u}",
+                    "functions": [{"name": fn, "fuzzy_match_percent": pct} for fn, pct in fns],
+                }
+                for u, fns in units.items()
+            ]
+        }
+        p = self.root / "build" / "us" / "report.json"
+        p.write_text(json.dumps(rep))
+        return p
+
+    def _entry(
+        self,
+        unit: str,
+        symbol: str,
+        root_cause: str = "padded_string_array_size",
+        *,
+        size: int = 100,
+        pct: float = 99.5,
+        mechanical: bool = False,
+        edits: list[dict] | None = None,
+        summary: str = "fix data",
+        evidence: list[str] | None = None,
+    ) -> dict:
+        if edits is None:
+            edits = [{"file": f"src/{unit}.cpp", "action": f"fix {symbol}"}]
+        return {
+            "unit": f"main/{unit}",
+            "source_path": f"src/{unit}.cpp",
+            "symbol": symbol,
+            "size": size,
+            "pct": pct,
+            "root_cause": root_cause,
+            "summary": summary,
+            "proposed_edits": edits,
+            "evidence": evidence if evidence is not None else [],
+            "mechanical": mechanical,
+        }
+
+    def test_select_skips_matched_mechanical_config_only_and_groups_by_tu(self):
+        self._mk_unit("kyoshin/GroupTU", "void fn1() {}\nvoid fn2() {}\nvoid fnDone() {}\n")
+        self._mk_unit("kyoshin/SingleTU", "void one() {}\n")
+        self._mk_unit("kyoshin/ConfigOnlyTU", "void cfg() {}\n")
+        self._mk_unit("kyoshin/MechTU", "void mech() {}\n")
+        self._mk_unit("kyoshin/WeakSkipTU", "void weak() {}\n")
+        self._mk_unit("kyoshin/PsSkipTU", "void ps() {}\n")
+        self._mk_unit("kyoshin/MixedCfgTU", "void flt() {}\n")
+
+        self._write_report({
+            "kyoshin/GroupTU": [("fn1", 99.0), ("fn2", 98.0), ("fnDone", 100.0)],
+            "kyoshin/SingleTU": [("one", 99.5)],
+            "kyoshin/MixedCfgTU": [("flt", 99.2)],
+        })
+        plan_path = self.root / "plan.json"
+        plan_path.write_text(json.dumps({"functions": [
+            self._entry("kyoshin/GroupTU", "fn1", "source_data_section_or_def", size=200, pct=99.0),
+            self._entry("kyoshin/GroupTU", "fn2", "source_data_section_or_def", size=100, pct=98.0),
+            self._entry("kyoshin/GroupTU", "fnDone", "source_data_section_or_def", size=80, pct=99.0),
+            self._entry("kyoshin/SingleTU", "one", "duplicate_local_def", size=60, pct=99.5),
+            self._entry("kyoshin/ConfigOnlyTU", "cfg", "extern_linkage_or_name_mismatch",
+                        edits=[{"file": "config/us/symbols.txt", "action": "rename"}]),
+            self._entry("kyoshin/MechTU", "mech", "split_ownership", mechanical=True),
+            self._entry("kyoshin/WeakSkipTU", "weak", "weak_string_dedup_and_header_name"),
+            self._entry("kyoshin/PsSkipTU", "ps", "ps_asm_sda21_limitation"),
+            self._entry("kyoshin/MixedCfgTU", "flt", "wrong_float_literal_value", size=120,
+                        edits=[
+                            {"file": "src/kyoshin/MixedCfgTU.cpp", "action": "change 1.0f -> 2.0f"},
+                            {"file": "config/us/symbols.txt", "action": "already done"},
+                        ]),
+        ]}))
+
+        picked = wave.select("WP", n=10, pool="plan", plan_path=plan_path, dry=False)
+        # GroupTU (2 fns) first, then MixedCfgTU (1 fn, 120B) ahead of SingleTU (1 fn, 60B).
+        self.assertEqual([r["unit"] for r in picked], ["kyoshin/GroupTU", "kyoshin/MixedCfgTU", "kyoshin/SingleTU"])
+        self.assertEqual(picked[0]["symbol"], "fn1,fn2")  # fnDone skipped (100% in report.json)
+        self.assertEqual(picked[0]["structural"], 0)
+        self.assertEqual(picked[0]["size"], 300)
+        self.assertEqual(picked[0]["pct"], 98.67)
+
+        # targets.tsv has the exact 8-column pipeline format and plan_meta.json is persisted.
+        tsv_lines = (self.waves_dir / "WP" / "targets.tsv").read_text().splitlines()
+        self.assertEqual(len(tsv_lines), 3)
+        self.assertEqual(len(tsv_lines[0].split("\t")), 8)
+        meta = json.loads((self.waves_dir / "WP" / wave.PLAN_META).read_text())
+        self.assertEqual(set(meta["entries"]["kyoshin/GroupTU"]), {"fn1", "fn2"})
+
+    def test_select_causes_filter(self):
+        self._mk_unit("kyoshin/MixTU", "void a() {}\nvoid b() {}\n")
+        self._mk_unit("kyoshin/PadTU", "void c() {}\n")
+        plan_path = self.root / "plan.json"
+        plan_path.write_text(json.dumps({"functions": [
+            self._entry("kyoshin/MixTU", "a", "wrong_float_literal_value"),
+            self._entry("kyoshin/MixTU", "b", "extern_linkage_or_name_mismatch"),
+            self._entry("kyoshin/PadTU", "c", "padded_string_array_size"),
+        ]}))
+
+        only_flt = wave.select("WP", pool="plan", plan_path=plan_path,
+                               causes=["wrong_float_literal_value"], dry=True)
+        self.assertEqual([(r["unit"], r["symbol"]) for r in only_flt], [("kyoshin/MixTU", "a")])
+
+        two = wave.select("WP", pool="plan", plan_path=plan_path,
+                          causes=["padded_string_array_size", "extern_linkage_or_name_mismatch"], dry=True)
+        self.assertEqual({(r["unit"], r["symbol"]) for r in two},
+                         {("kyoshin/MixTU", "b"), ("kyoshin/PadTU", "c")})
+
+    def test_select_hub_and_reserved_exclusion(self):
+        # HubEdit proposes editing HubEdit.hpp (>10 includers) -> excluded.
+        # HubCppOnly has a hub header (>10 includers) but only edits HubCppOnly.cpp -> selected, header excluded.
+        self._mk_unit("kyoshin/HubEdit", '#include "kyoshin/HubEdit.hpp"\nvoid h1() {}\n', "class HubEdit {};\n")
+        self._mk_unit("kyoshin/HubCppOnly", '#include "kyoshin/HubCppOnly.hpp"\nvoid h2() {}\n', "class HubCppOnly {};\n")
+        for i in range(11):
+            self._mk_unit(f"kyoshin/Inc{i}",
+                          '#include "kyoshin/HubEdit.hpp"\n#include "kyoshin/HubCppOnly.hpp"\n', hpp=None)
+
+        # Reserved source TUs -> always excluded.
+        self._mk_unit("kyoshin/CScnEnvLgtCtrl", "void r1() {}\n")
+        self._mk_unit("kyoshin/CCol3", "void r2() {}\n")
+        self._mk_unit("kyoshin/CCol4", "void r3() {}\n")
+        self._mk_unit("kyoshin/CViewFrame", "void r4() {}\n")
+
+        # CfObject*.hpp is reserved: editing .cpp is allowed (without owning .hpp); editing .hpp is excluded.
+        self._mk_unit("kyoshin/CfObjectColl", '#include "kyoshin/CfObjectColl.hpp"\nvoid ok() {}\n',
+                      "class CfObjectColl {};\n")
+        self._mk_unit("kyoshin/CfObjectBad", '#include "kyoshin/CfObjectBad.hpp"\nvoid bad() {}\n',
+                      "class CfObjectBad {};\n")
+
+        plan_path = self.root / "plan.json"
+        plan_path.write_text(json.dumps({"functions": [
+            self._entry("kyoshin/HubEdit", "h1",
+                        edits=[{"file": "src/kyoshin/HubEdit.hpp", "action": "edit hub"}]),
+            self._entry("kyoshin/HubCppOnly", "h2",
+                        edits=[{"file": "src/kyoshin/HubCppOnly.cpp", "action": "edit cpp only"}]),
+            self._entry("kyoshin/CScnEnvLgtCtrl", "r1"),
+            self._entry("kyoshin/CCol3", "r2"),
+            self._entry("kyoshin/CCol4", "r3"),
+            self._entry("kyoshin/CViewFrame", "r4"),
+            self._entry("kyoshin/CfObjectColl", "ok",
+                        edits=[{"file": "src/kyoshin/CfObjectColl.cpp", "action": "fix extern in cpp"}]),
+            self._entry("kyoshin/CfObjectBad", "bad",
+                        edits=[{"file": "src/kyoshin/CfObjectBad.hpp", "action": "edit reserved hpp"}]),
+        ]}))
+
+        picked = wave.select("WP", n=20, pool="plan", plan_path=plan_path, dry=True)
+        self.assertEqual({r["unit"] for r in picked}, {"kyoshin/HubCppOnly", "kyoshin/CfObjectColl"})
+
+        # Verify owned_files drops reserved CfObjectColl.hpp and marks it excluded.
+        owned, excl, _ = pack.owned_files("kyoshin/CfObjectColl", root=self.root)
+        self.assertEqual(owned, ["src/kyoshin/CfObjectColl.cpp"])
+        self.assertEqual(excl, "src/kyoshin/CfObjectColl.hpp")
+        self.assertEqual(pack.owned_files("kyoshin/CCol3", root=self.root)[0], [])
+
+    def test_prep_injects_plan_diagnosis_into_pack_and_prompt(self):
+        self._mk_unit(
+            "kyoshin/CfObjectColl",
+            '#include "kyoshin/CfObjectColl.hpp"\nvoid fnA() {}\nvoid fnB() {}\n',
+            "class CfObjectColl {};\n",
+        )
+        self._mk_unit("kyoshin/Solo", "void soloFn() {}\n", "class Solo {};\n")
+
+        plan_path = self.root / "plan.json"
+        plan_path.write_text(json.dumps({"functions": [
+            self._entry(
+                "kyoshin/CfObjectColl", "fnA", "padded_string_array_size",
+                summary="Padded string array in CfObjectColl.cpp.",
+                edits=[{"file": "src/kyoshin/CfObjectColl.cpp", "action": "Drop [8] padding on sTag."}],
+                evidence=["retail .rodata size 6B vs decomp 8B"],
+            ),
+            self._entry(
+                "kyoshin/CfObjectColl", "fnB", "padded_string_array_size",
+                summary="Padded string array in CfObjectColl.cpp.",
+                edits=[{"file": "src/kyoshin/CfObjectColl.cpp", "action": "Drop [8] padding on sTag."}],
+                evidence=["retail .rodata size 6B vs decomp 8B"],
+            ),
+            self._entry(
+                "kyoshin/Solo", "soloFn", "wrong_float_literal_value",
+                summary="Wrong float literal 0.001f vs 0.01f.",
+                edits=[{"file": "src/kyoshin/Solo.cpp", "action": "Change 0.001f to 0.01f."}],
+                evidence=["retail .sdata2 word 0x3c23d70a"],
+            ),
+        ]}))
+
+        wave.select("WP", n=10, pool="plan", plan_path=plan_path, dry=False)
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", side_effect=lambda u, s: f"DIFF {s}"):
+            rows = wave.prep("WP")
+
+        self.assertEqual(len(rows), 2)
+        # Task 0 is multi-function CfObjectColl (fnA, fnB).
+        pack0 = (self.packs_dir / "WP-00.md").read_text()
+        prompt0 = (self.waves_dir / "WP" / "WP-00.prompt").read_text()
+        files0 = (self.waves_dir / "WP" / "WP-00.files").read_text().splitlines()
+        self.assertEqual(files0, ["src/kyoshin/CfObjectColl.cpp"])
+        self.assertIn("reserved header and is READ-ONLY", pack0)
+        for text in (pack0, prompt0):
+            self.assertIn("padded_string_array_size", text)
+            self.assertIn("Drop [8] padding on sTag.", text)
+            self.assertIn("retail .rodata size 6B vs decomp 8B", text)
+            self.assertIn("Fix the data/declaration, don't touch instruction-generating code;", text)
+            self.assertIn("never add an extern to paper over missing data; never forced-section padding.", text)
+            self.assertIn("hexdiff", text)
+            self.assertIn("✓", text)
+        # Identical diagnosis across fnA & fnB is deduplicated to a single heading in the pack.
+        self.assertEqual(pack0.count("### `padded_string_array_size`"), 1)
+
+        # Task 1 is single-function Solo.
+        pack1 = (self.packs_dir / "WP-01.md").read_text()
+        prompt1 = (self.waves_dir / "WP" / "WP-01.prompt").read_text()
+        for text in (pack1, prompt1):
+            self.assertIn("wrong_float_literal_value", text)
+            self.assertIn("Change 0.001f to 0.01f.", text)
+            self.assertIn("retail .sdata2 word 0x3c23d70a", text)
+            self.assertIn("Fix the data/declaration, don't touch instruction-generating code;", text)
+            self.assertIn("✓", text)
+
+    def test_check_plan_small_plan_wave_and_decide_preserves_plan_meta(self):
+        self._mk_unit("kyoshin/OnlyOne", "void one() {}\n")
+        plan_path = self.root / "plan.json"
+        plan_path.write_text(json.dumps({"functions": [
+            self._entry("kyoshin/OnlyOne", "one", "wrong_float_literal_value"),
+        ]}))
+        wave.select("WP", n=10, pool="plan", plan_path=plan_path, dry=False)
+        d = self.waves_dir / "WP"
+        (d / "plan.md").write_text("kept 1 plan task\n")
+        self.assertEqual(wave_ops.check_plan("WP"), [])
+
+        # Retry wave inherits plan_meta.json.
+        (d / "hints").mkdir()
+        (d / "hints" / "WP-00.md").write_text("try literal 2.0f\n")
+        (d / "review.tsv").write_text("WP-00\tretry-ds\tneeds ds\n")
+        r = wave_ops.decide("WP")
+        self.assertEqual(r["retry_wave"], "WPr")
+        self.assertTrue((self.waves_dir / "WPr" / wave.PLAN_META).is_file())
+
+
 if __name__ == "__main__":
     unittest.main()

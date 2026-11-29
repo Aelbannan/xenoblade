@@ -33,7 +33,7 @@ extern char lbl_eu_80663CBC[4]; // panic format arg (.sdata, sda21)
 extern const char lbl_eu_80530DC4[];  // panic file name (MdlDyn_GetEntryCount)
 extern const char lbl_eu_80530DA8[];  // panic message
 extern const char lbl_eu_80530D68[];  // panic format arg
-extern char lbl_eu_80663CC8[8]; // panic format arg (.sdata, sda21)
+extern char lbl_eu_80663CC8[4]; // panic format arg (.sdata, sda21)
 extern const char lbl_eu_8056E1C8[];  // panic file name (MdlDyn_GetShapeKind)
 extern const char lbl_eu_8056E1A8[];  // panic message
 extern const char lbl_eu_80529678[];  // panic file name (MdlDyn_GetMatrixIndex)
@@ -2766,4 +2766,4 @@ extern char lbl_eu_80663CB8[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CBC[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CC0[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CC4[4] = { 'r','e','f',0 };
-extern char lbl_eu_80663CC8[8] = { 'r','e','f',0, 0,0,0,0 };
+extern char lbl_eu_80663CC8[4] = { 'r','e','f',0 };

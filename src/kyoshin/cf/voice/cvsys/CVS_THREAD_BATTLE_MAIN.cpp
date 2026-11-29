@@ -129,11 +129,11 @@ public:
 };
 
 // name-guess: US 0x8053AA58 / JP 0x8053E170 has no retail name; typed refreshBase PTMF state object.
-extern "C" BattleMainState const bmRefreshBaseState = &CVS_THREAD_BATTLE_MAIN::refreshBase;
+extern "C" BattleMainState bmRefreshBaseState = &CVS_THREAD_BATTLE_MAIN::refreshBase;
 // name-guess: US 0x8053AA64 / JP 0x8053E17C has no retail name; typed refreshRemap PTMF state object.
-extern "C" BattleMainState const bmRefreshRemapState = &CVS_THREAD_BATTLE_MAIN::refreshRemap;
+extern "C" BattleMainState bmRefreshRemapState = &CVS_THREAD_BATTLE_MAIN::refreshRemap;
 // name-guess: US 0x8053AA70 / JP 0x8053E188 has no retail name; typed dispatchUpdate PTMF state object.
-extern "C" BattleMainState const bmDispatchUpdateState = &CVS_THREAD_BATTLE_MAIN::dispatchUpdate;
+extern "C" BattleMainState bmDispatchUpdateState = &CVS_THREAD_BATTLE_MAIN::dispatchUpdate;
 
 // Phantom view over the owner object's vtable exposing the slot at byte
 // offset 0x2A4 (declared slot 166), which returns the work object whose

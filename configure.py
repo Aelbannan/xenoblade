@@ -724,8 +724,8 @@ config.libs = [
             Object(NonMatching, "kyoshin/CKizunaTalkList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CSysWinBuff.cpp"),
             Object(NonMatching, "kyoshin/cf/ICamControlRemote.cpp"),
-            Object(NonMatching, "kyoshin/cf/ICamControlGc.cpp"),
-            Object(NonMatching, "kyoshin/cf/ICamControlClassic.cpp"),
+            Object(Matching, "kyoshin/cf/ICamControlGc.cpp"),
+            Object(Matching, "kyoshin/cf/ICamControlClassic.cpp"),
             Object(NonMatching, "kyoshin/code_8027513C.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuLvUp.cpp"),
             Object(NonMatching, "kyoshin/cf/chain/CChain.cpp"),
@@ -851,7 +851,7 @@ config.libs = [
             Object(Matching, "PowerPC_EABI_Support/src/Runtime/New.cp", extra_cflags = ["-Cpp_exceptions on", "-RTTI on"]),
             Object(Matching, "PowerPC_EABI_Support/src/Runtime/NMWException.cp", extra_cflags = ["-Cpp_exceptions on"]),
             Object(Matching, "PowerPC_EABI_Support/src/Runtime/ptmf.c"),
-            Object(NonMatching, "PowerPC_EABI_Support/src/Runtime/MWRTTI.cp", extra_cflags = ["-Cpp_exceptions on", "-RTTI on"]),
+            Object(Matching, "PowerPC_EABI_Support/src/Runtime/MWRTTI.cp", extra_cflags = ["-Cpp_exceptions on", "-RTTI on"]),
             Object(Matching, "PowerPC_EABI_Support/src/Runtime/runtime.c"),
             Object(Matching, "PowerPC_EABI_Support/src/Runtime/__init_cpp_exceptions.cpp"),
             Object(Matching, "PowerPC_EABI_Support/src/Runtime/Gecko_ExceptionPPC.cp", extra_cflags = ["-Cpp_exceptions on"]),
@@ -1390,7 +1390,7 @@ config.libs = [
             Object(NonMatching, "RVL_SDK/src/revolution/os/OSPlayTime.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSCrc.c"),
             Object(Matching, "RVL_SDK/src/revolution/os/OSLaunch.c"),
-            Object(NonMatching, "RVL_SDK/src/revolution/os/__ppc_eabi_init.c", extra_cflags=["-O1,p", "-inline noauto"]),  # -inline noauto: keeps the -O4 re-raised __init_cpp out of line (retail keeps a 0x20 bl trampoline in __init_user); unit is -O1,p so __init_user tail-call fold is keyed to the global -opt level; -O1,p keeps its 0x20 frame while the sibling pragmas (source) re-raise __init_cpp/exit to -O4 codegen (MWCC_CASES __init_user entry)
+            Object(Matching, "RVL_SDK/src/revolution/os/__ppc_eabi_init.c", extra_cflags=["-O1,p", "-inline noauto"]),  # -inline noauto: keeps the -O4 re-raised __init_cpp out of line (retail keeps a 0x20 bl trampoline in __init_user); unit is -O1,p so __init_user tail-call fold is keyed to the global -opt level; -O1,p keeps its 0x20 frame while the sibling pragmas (source) re-raise __init_cpp/exit to -O4 codegen (MWCC_CASES __init_user entry)
         ],
     ),
     DolphinLib(
@@ -1623,14 +1623,14 @@ config.libs = [
         "libnw4r_db",
         [
             Object(Matching, "nw4r/src/db/db_console.cpp"),
-            Object(NonMatching, "nw4r/src/db/db_DbgPrintBase.cpp"),
+            Object(Matching, "nw4r/src/db/db_DbgPrintBase.cpp"),
             Object(NonMatching, "nw4r/src/db/db_assert.cpp"),
         ],
     ),
     nw4rLib(
         "libnw4r_dw",
         [
-            Object(NonMatching, "nw4r/src/dw/dw_Window.cpp"), #Stupid
+            Object(Matching, "nw4r/src/dw/dw_Window.cpp"), #Stupid
         ]
     ),
     nw4rLib(
@@ -1646,8 +1646,8 @@ config.libs = [
             # from retail only in where 0.0f/1.0f sit (retail pools them before GetLyrRate's 0.6, which
             # points at an earlier function the linker stripped and this source does not have yet).
             Object(NonMatching, "nw4r/src/g3d/res/g3d_resmat.cpp"),
-            Object(NonMatching, "nw4r/src/g3d/res/g3d_resvtx.cpp"),
-            Object(NonMatching, "nw4r/src/g3d/res/g3d_restex.cpp"),
+            Object(Matching, "nw4r/src/g3d/res/g3d_resvtx.cpp"),
+            Object(Matching, "nw4r/src/g3d/res/g3d_restex.cpp"),
             Object(NonMatching, "nw4r/src/g3d/res/g3d_resnode.cpp"),
             Object(Matching, "nw4r/src/g3d/res/g3d_resanm.cpp"),
             Object(Matching, "nw4r/src/g3d/res/g3d_resanmclr.cpp"),
@@ -1755,7 +1755,7 @@ config.libs = [
             Object(NonMatching, "nw4r/src/snd/snd_MmlParser.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_MmlSeqTrack.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_MmlSeqTrackAllocator.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_PlayerHeap.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_PlayerHeap.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_RemoteSpeaker.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_RemoteSpeakerManager.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SeqFile.cpp"),
@@ -1773,7 +1773,7 @@ config.libs = [
             Object(Matching, "nw4r/src/snd/snd_SoundStartable.cpp"),
             Object(Matching, "nw4r/src/snd/snd_SoundSystem.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_SoundThread.cpp"),
-            Object(NonMatching, "nw4r/src/snd/snd_StrmChannel.cpp"),
+            Object(Matching, "nw4r/src/snd/snd_StrmChannel.cpp"),
             Object(Matching, "nw4r/src/snd/snd_StrmFile.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_StrmPlayer.cpp"),
             Object(NonMatching, "nw4r/src/snd/snd_StrmSound.cpp"),
@@ -1838,7 +1838,7 @@ config.libs = [
                 "globalize": [r"__sinit_\CVec4_cpp"],
             }),
             Object(Matching, "monolib/src/math/Main.cpp"),
-            Object(NonMatching, "monolib/src/math/MathConstants.cpp"),
+            Object(Matching, "monolib/src/math/MathConstants.cpp"),
             Object(Matching, "monolib/src/math/Random.cpp"),
             Object(Matching, "monolib/src/math/FloatUtils.cpp"),
             Object(Matching, "monolib/src/math/CCol3.cpp"),
@@ -1878,7 +1878,7 @@ config.libs = [
             Object(Matching, "monolib/src/util/CDoubleListNode.cpp"),
             Object(NonMatching, "monolib/src/util/CChildListNode.cpp", extra_cflags=["-RTTI off"]),  # retail CChildListNode.o has no RTTI/vtable data (vtables live in monolibdata blob); -RTTI off drops the __RTTI__/type-name emissions
             Object(NonMatching, "monolib/src/core/CPadManager.cpp"),
-            Object(NonMatching, "monolib/src/util/CStopwatchUtil.cpp"),
+            Object(Matching, "monolib/src/util/CStopwatchUtil.cpp"),
             Object(NonMatching, "monolib/src/device/CDeviceRemotePad.cpp"),
             # 10/10 functions FULL_MATCH (hexdiff); ctor needs body-assignment
             # member inits after the manual novtable vptr store (MWCC_PATTERNS
@@ -2003,7 +2003,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/vm/yvm2.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
             Object(NonMatching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
-            Object(NonMatching, "monolib/src/coli/CColiProcBase.cpp"),
+            Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
             Object(NonMatching, "monolib/src/coli/CColiProc.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B2FF0.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B59C8.cpp"),

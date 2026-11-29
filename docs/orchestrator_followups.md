@@ -53,3 +53,9 @@ Reviewers append here; the orchestrator never edits source for these.
 - (W4 planner) kyoshin/cf/CItem .text is 0x10 over its split budget (0x69D0 vs 0x69C0); find the long function.
 - (W4 planner) MPVDEC_CheckVersion: in-source note documents a wall (switch gives signed cmpi, ifs merge the two `li -1` blocks) under GC/3.0a5.2; check the mpv_dec unit's compiler version/flags against the other CRI sofdec units.
 - (W5 planner) CfObjectActor::CfObject_pushRefreshValue(float): retail has no `mr r3, r31` before the epilogue, so it returns void, not `void* this`. If the CfObjectMove base / vtable slot +0x5C4 declare `void*`, fix the signature across the header (sent to 5-72 as ds).
+
+## P0 (2026-11-29, checkpoint 27+)
+- FLIP-CLEAN: adx_dcd3 cannot flip to Matching yet: its retail object defines .bss `lbl_eu_805F2AF0` (0x8, used by adx_dcd5/svm/sfd_seeki) that the source does not; data reconstruction task.
+- FLIP-CLEAN: nw4r snd_MmlSeqTrackAllocator flip gives a multiply-defined `MmlSeqTrackAllocator::__vt` (weak vtable also emitted by a retail-linked neighbour); resolve vtable ownership/split before flipping.
+- fix_unpaired deferred rows (/tmp/xb/linkage/plan.json, regenerate with tools/coop/fix_unpaired.py --dry): 129 route_memberize, 24 signature/class mismatches, 27 report_migrate_callers, 34 guarded. CfRes (lost ✓ on CfRes_delegateOp0/1) and CChainEffect (linkage compile error) reverted.
+- tickNpcMove (CtrlMoveNpc) was a phantom-100 while unpaired; real 93.4%, and it is the out-of-place function in the text-order baseline.

@@ -245,60 +245,61 @@ int setTrust(VMThread* pThread) {
     }
     CtrlRemote_SetSharedBit(arg3 + 0x28, val);
     if (saved != 0) arg4 = saved;
-    if (arg4 == 0) return 0;
 
-    // Effect class depends on the sign of the delta (172/174).
-    int state = 0;
-    if (arg4 > 0) {
-        state = 0xac;
-        playUISound(0x34);
-    } else if (arg4 < 0) {
-        state = 0xae;
-        playUISound(0x36);
-    }
-
-    // Clamp both slot indices into [0, 2].
-    arg1--;
-    arg2--;
-    if (arg1 < 0) arg1 = 0;
-    if (arg1 > 2) arg1 = 2;
-    if (arg2 < 0) arg2 = 0;
-    if (arg2 > 2) arg2 = 2;
-
-    CfSlotTable tbl = pluginTrustEffectSlots;
-    int done = 0;
-    CfEnumListHolder holder;
-
-    // Spawn the effect on the arg1 player slot.
-    startEnumObjects(holder.get(), tbl.values[arg1], 0);
-    if (((CfEnumList*)holder.get())->count >= 1) {
-        if (code80135FDC_getByte_64059() == 0) {
-            CfEnumListItem* item =
-                (CfEnumListItem*)getEntryAt(holder.get(), 0);
-            void* cast = __dynamic_cast(item->field_04, 0,
-                                        (const void*)&__RTTI__Q22cf12CfObjectMove,
-                                        (const void*)&__RTTI__Q22cf8CfObject, 0);
-            bindIndexedEffect((u32)state, cast);
+    if (arg4 != 0) {
+        // Effect class depends on the sign of the delta (172/174).
+        int state = 0;
+        if (arg4 > 0) {
+            state = 0xac;
+            playUISound(0x34);
+        } else if (arg4 < 0) {
+            state = 0xae;
+            playUISound(0x36);
         }
-        done++;
-    }
 
-    // Same for the arg2 slot; both must succeed before notifying.
-    startEnumObjects(holder.get(), tbl.values[arg2], 0);
-    if (((CfEnumList*)holder.get())->count >= 1) {
-        if (code80135FDC_getByte_64059() == 0) {
-            CfEnumListItem* item =
-                (CfEnumListItem*)getEntryAt(holder.get(), 0);
-            void* cast = __dynamic_cast(item->field_04, 0,
-                                        (const void*)&__RTTI__Q22cf12CfObjectMove,
-                                        (const void*)&__RTTI__Q22cf8CfObject, 0);
-            bindIndexedEffect((u32)state, cast);
+        // Clamp both slot indices into [0, 2].
+        arg1--;
+        arg2--;
+        if (arg1 < 0) arg1 = 0;
+        else if (arg1 > 2) arg1 = 2;
+        if (arg2 < 0) arg2 = 0;
+        else if (arg2 > 2) arg2 = 2;
+
+        CfSlotTable tbl = pluginTrustEffectSlots;
+        int done = 0;
+        CfEnumListHolder holder;
+
+        // Spawn the effect on the arg1 player slot.
+        startEnumObjects(holder.get(), tbl.values[arg1], 0);
+        if (((CfEnumList*)holder.get())->count >= 1) {
+            if (code80135FDC_getByte_64059() == 0) {
+                CfEnumListItem* item =
+                    (CfEnumListItem*)getEntryAt(holder.get(), 0);
+                void* cast = __dynamic_cast(item->field_04, 0,
+                                            (const void*)&__RTTI__Q22cf12CfObjectMove,
+                                            (const void*)&__RTTI__Q22cf8CfObject, 0);
+                bindIndexedEffect((u32)state, cast);
+            }
+            done++;
         }
-        done++;
-    }
 
-    if (done >= 2) {
-        UIWin_CreateMenuUpdate(5, 0, arg3, arg4);
+        // Same for the arg2 slot; both must succeed before notifying.
+        startEnumObjects(holder.get(), tbl.values[arg2], 0);
+        if (((CfEnumList*)holder.get())->count >= 1) {
+            if (code80135FDC_getByte_64059() == 0) {
+                CfEnumListItem* item =
+                    (CfEnumListItem*)getEntryAt(holder.get(), 0);
+                void* cast = __dynamic_cast(item->field_04, 0,
+                                            (const void*)&__RTTI__Q22cf12CfObjectMove,
+                                            (const void*)&__RTTI__Q22cf8CfObject, 0);
+                bindIndexedEffect((u32)state, cast);
+            }
+            done++;
+        }
+
+        if (done >= 2) {
+            UIWin_CreateMenuUpdate(5, 0, arg3, arg4);
+        }
     }
     return 0;
 }

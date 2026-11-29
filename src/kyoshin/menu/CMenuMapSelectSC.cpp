@@ -284,15 +284,9 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
         return;
     }
 
-    // Explicit intermediate store keeps the unconditional stfs of the
-    // incremented value ahead of the clamp compare (retail order:
-    // fadds; stfs; fcmpo; ble; stfs).
-    f32 t = self->mTimer;
-    t += 1.0f;
-    f32 timerCap = 10.0f;
-    self->mTimer = t;
-    if (t > timerCap) {
-        self->mTimer = timerCap;
+    self->mTimer += 1.0f;
+    if (self->mTimer > 10.0f) {
+        self->mTimer = 10.0f;
     }
 
     if (cf::CfGameManager::isClassicController(-1) != 0) {
@@ -328,14 +322,13 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
             return;
         }
 
-        u32 pressed = pad->mPressedButtonFlags;
-        if ((pressed & 0x00200000) != 0) {
+        if ((pad->mPressedButtonFlags & 0x00200000) != 0) {
             self->mFloorMap.OpenRowWindow();
             if (self->mFloorMap.GetU16Field5A() != 0) {
                 (&self->mFade)->In();
                 self->mState = 6;
             }
-        } else if ((pressed & 0x00400000) != 0) {
+        } else if ((pad->mPressedButtonFlags & 0x00400000) != 0) {
             if (self->mFloorMap.GetActiveFlag58() != 0) {
                 self->mFloorMap.ConfirmSelect();
             } else if (self->mFloorMap.IsSysWinBusy() == 0) {
@@ -345,7 +338,7 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
             } else {
                 self->mFloorMap.OpenRowWindow();
             }
-        } else if ((pressed & 0x00800000) != 0) {
+        } else if ((pad->mPressedButtonFlags & 0x00800000) != 0) {
             if (self->mFloorMap.IsSysWinBusy() == 0) {
                 (&self->mFade)->In();
                 self->mState = 5;
@@ -355,13 +348,13 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
             self->mFloorMap.UpdateCursorMove();
         } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
             self->mFloorMap.UpdateWorldMap();
-        } else if ((pad->mTurboPressButtonFlags & 0x80000000) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
             self->mFloorMap.HandleMapDown();
         } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
             self->mFloorMap.NormalizeMapPos();
-        } else if ((pressed & 0x01000000) != 0) {
+        } else if ((pad->mPressedButtonFlags & 0x01000000) != 0) {
             self->mFloorMap.Log2Field208();
-        } else if ((pressed & 0x200) != 0) {
+        } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
             self->mFloorMap.Log2Field333C();
         } else {
             // D-pad held: each direction moves the cursor once per press
@@ -421,14 +414,13 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
                 self->mFloorMap.CursorNextFloor();
             }
         } else {
-            u32 pressed = pad->mPressedButtonFlags;
-            if ((pressed & 0x10) != 0) {
+            if ((pad->mPressedButtonFlags & 0x10) != 0) {
                 self->mFloorMap.OpenRowWindow();
                 if (self->mFloorMap.GetU16Field5A() != 0) {
                     (&self->mFade)->In();
                     self->mState = 6;
                 }
-            } else if ((pressed & 0x20) != 0) {
+            } else if ((pad->mPressedButtonFlags & 0x20) != 0) {
                 if (self->mFloorMap.GetActiveFlag58() != 0) {
                     self->mFloorMap.ConfirmSelect();
                 } else if (self->mFloorMap.IsSysWinBusy() == 0) {
@@ -438,7 +430,7 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
                 } else {
                     self->mFloorMap.OpenRowWindow();
                 }
-            } else if ((pressed & 0x400) != 0) {
+            } else if ((pad->mPressedButtonFlags & 0x400) != 0) {
                 if (self->mFloorMap.IsSysWinBusy() == 0) {
                     (&self->mFade)->In();
                     self->mState = 5;
@@ -448,13 +440,13 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
                 self->mFloorMap.UpdateCursorMove();
             } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
                 self->mFloorMap.UpdateWorldMap();
-            } else if ((pad->mTurboPressButtonFlags & 0x80000000) != 0) {
+            } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
                 self->mFloorMap.HandleMapDown();
             } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
                 self->mFloorMap.NormalizeMapPos();
-            } else if ((pressed & 0x800) != 0) {
+            } else if ((pad->mPressedButtonFlags & 0x800) != 0) {
                 self->mFloorMap.Log2Field208();
-            } else if ((pressed & 0x200) != 0) {
+            } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
                 self->mFloorMap.Log2Field333C();
             } else {
                 u32 flag = 1;

@@ -68,7 +68,7 @@ struct CTalkActor : public CParamSub4C {
     virtual void* g108(); virtual void* g109(); virtual void* g110(); virtual void* g111();
     virtual void* g112(); virtual void* g113(); virtual void* g114(); virtual void* g115();
     virtual void* g116(); virtual void* g117();
-    virtual u32 vf228();  // index 136 -> vtable 0x228 (state id)
+    virtual s32 vf228();  // index 136 -> vtable 0x228 (state id)
 
     u8 _pad04[0x8C - 0x04];
     u16 field_8C; // 0x8C
@@ -104,7 +104,7 @@ public:
     s32 field_0x10;  // 0x10 - compared (signed cmp) against a u16 from another object
     u8 field_0x14;   // 0x14 - flag checked before CtrlRemote_TouchBitByArg call
     u8 field_0x15;   // 0x15 - flag checked before final block
-    u8 field_0x16;   // 0x16 - main state/result byte, read and written throughout
+    bool field_0x16; // 0x16 - main state/result byte, read and written throughout
 };
 
 } // namespace cf

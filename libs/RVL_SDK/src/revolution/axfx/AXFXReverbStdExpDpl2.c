@@ -19,22 +19,13 @@ static BOOL __InitParams(AXFX_REVERBSTD_EXP_DPL2* reverb);
 
 #pragma peephole off
 u32 AXFXReverbStdExpGetMemSizeDpl2(const AXFX_REVERBSTD_EXP_DPL2* reverb) {
-    // Interleaved declaration order drives the -O4,p scheduler: retail hoists
-    // both table bases, loads the 32000.0f const, then the param, then
-    // Filter[6][0] before the fmuls, with fctiwz between [6][2]/[6][3].
-    u32 f0 = __FilterSizeTable[6][0];
-    u32 e7 = __EarlySizeTable[7];
-    u32 f1 = __FilterSizeTable[6][1];
-    u32 f2 = __FilterSizeTable[6][2];
-    u32 f3 = __FilterSizeTable[6][3];
-    u32 ival = (u32)(s32)(32000.0f * reverb->preDelayTimeMax);
-    u32 tot = e7 + ival;
+    u32 size = __EarlySizeTable[7] + (u32)(s32)(32000.0f * reverb->preDelayTimeMax);
 
-    tot += f0;
-    tot += f1;
-    tot += f2;
-    tot += f3;
-    return tot * 16;
+    size += __FilterSizeTable[6][0];
+    size += __FilterSizeTable[6][1];
+    size += __FilterSizeTable[6][2];
+    size += __FilterSizeTable[6][3];
+    return size * sizeof(f32) * 4;
 }
 #pragma peephole on
 
@@ -163,7 +154,6 @@ void AXFXReverbStdExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* bufferUpdate, AXFX_REV
     f32* preDelayLine;
     f32* combLine;
     f32* allpass;
-    /* Long-lived coefs first: MWCC colors these into f0..f7; i2f magic wants f11. */
     f32 lpfCoef2;
     f32 earlyCoef;
     f32 combCoef0;
@@ -174,7 +164,6 @@ void AXFXReverbStdExpCallbackDpl2(AXFX_BUFFERUPDATE_DPL2* bufferUpdate, AXFX_REV
     f32 fusedGain;
     f32 data;
     f32 earlySample;
-    f32 earlyOut;
     f32 preDelayOut;
     f32 filterOut;
     f32 combOut0;

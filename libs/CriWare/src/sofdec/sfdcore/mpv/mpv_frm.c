@@ -17,7 +17,7 @@ extern void MPVUMC_EndOfFrame(void* h);
 
 /* 128B decoded-stream block copied to the caller's output buffer. */
 typedef struct MpvDecBuf {
-    u32 w[32];              /* 0xb58 */
+    u32 w[32];              /* 128B */
 } MpvDecBuf;
 
 /* SJ frame info passed in/out of MPV_DecodeFrmSj. */
@@ -35,9 +35,9 @@ typedef struct MpvFrmInfo {
  * in the canonical mpv_types.h; the request-stop path already uses the real
  * MpvHn type from that header. */
 typedef struct MpvFrmHn {
-    u8 pad_0x00[0xb58];
-    MpvDecBuf decBuf;       /* 0xb58: 128B decoded-stream copy source */
-    u8 pad_0xbd8[0x10];
+    u8 pad_0x00[0xb5c];
+    MpvDecBuf decBuf;       /* 0xb5c: retail addi r4,r31,0xb58 then lwzu 8(r4) */
+    u8 pad_0xbdc[0xc];
     u32 field_0xbe8;        /* 0xbe8 */
     u32 field_0xbec;        /* 0xbec */
     MpvFrmInfo savedFrm;    /* 0xbf0: 68B copied from the SJ frame info */
@@ -45,16 +45,17 @@ typedef struct MpvFrmHn {
     s32 mode;               /* 0xcfc: codec mode (2 = MPEG2 video) */
 } MpvFrmHn;
 
-s32 MPV_DecodeFrmSj(MpvFrmHn* h, void* a2, MpvFrmInfo* a3) {
+s32 MPV_DecodeFrmSj(void* mpv, void* a2, MpvFrmInfo* a3) {
+    MpvFrmHn* h = (MpvFrmHn*)mpv;  // public SFD API passes the handle as void*
     s32 r;
-    u32 sv2;
     u32 sv1;
+    u32 sv2;
     if (MPVLIB_CheckHn(h))
         return MPVERR_SetCode(NULL, 0xFF030209);
     if (h->mode == 2)
         return MPVM2V_DecodeFrm(h, a2, a3);
-    sv2 = h->field_0xbec;
     sv1 = h->field_0xbe8;
+    sv2 = h->field_0xbec;
     /* Copy the 68B SJ frame info into the handle output area. */
     h->savedFrm = *a3;
     MPVUMC_InitOutRfb(h);
@@ -76,25 +77,25 @@ extern s32 MPV_GoNextDelimSj(void* a);
 extern s32 MPV_MoveChunk(void* a, s32 b, s32 c);
 
 s32 MPV_SkipFrmSj(void* hn, void* sj) {
-    void* p = sj;
+    MpvHn* h = (MpvHn*)hn;  // public SFD API passes the handle as void*
     s32 code;
     /* Walk SJ delimiters, skipping chunks, until an error/end condition. */
-    if (MPVLIB_CheckHn(hn) != 0)
+    if (MPVLIB_CheckHn(h) != 0)
         return MPVERR_SetCode(NULL, 0xFF03020A);
     code = 0xFF030305;
     for (;;) {
-        int r = MPV_GoNextDelimSj(p);
+        int r = MPV_GoNextDelimSj(sj);
         if (r == 0)
             break;
         if (r & 0xCC) {
             code = 0;
             break;
         }
-        if (MPV_MoveChunk(p, 1, 4) == 4)
+        if (MPV_MoveChunk(sj, 1, 4) == 4)
             continue;
         break;
     }
-    return MPVERR_SetCode(hn, code);
+    return MPVERR_SetCode(h, code);
 }
 
 extern int MPVLIB_CheckHn(void*);

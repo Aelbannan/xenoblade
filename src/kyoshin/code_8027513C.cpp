@@ -163,20 +163,14 @@ void tboxState0Tick(UnkCode8027513C* self) {
                 cf::CfObjectEff* eff =
                     (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(type);
                 if (eff != nullptr) {
-                    // Vector addition pos + (0.0, 0.01, 0.0); VEC3Add inlines to
-                    // paired-single ops matching retail.
-                    nw4r::math::VEC3 sum;
-                    nw4r::math::VEC3 offset;
-                    offset.x = 0.0f; // 0.0
-                    offset.y = 0.01f; // 0.01
-                    offset.z = 0.0f; // 0.0
-
-                    nw4r::math::VEC3Add(&sum, (const nw4r::math::VEC3*)pos, &offset);
-
-                    nw4r::math::VEC3 out = sum;
+                    // Nudge the fetched position up by 0.01. ml::CVec3::add is
+                    // { temp; VEC3Add(temp, lhs, rhs); out.set(temp); } - the ps
+                    // result lands in a helper temp, then a scalar copy.
+                    ml::CVec3 out;
+                    ml::CVec3::add(out, *pos, ml::CVec3(0.0f, 0.01f, 0.0f));
                     // Position sink at CfObject vtable +0x9C (UVF19): position
                     // passed by const pointer.
-                    eff->CfObject_setMoveTargetVec((const ml::CVec3*)&out);
+                    eff->CfObject_setMoveTargetVec(&out);
 
                     // Load position from obj->field_0x90[8] (offset 0x98)
                     UnkPosContainer* posContainer =
@@ -220,9 +214,8 @@ void tboxState0Tick(UnkCode8027513C* self) {
                     self->field_0x74 = eff;
                     bindPartnerO_((cf::CfObjectEff*)eff, (u8*)self->field_0x14, (u8*)0);
 
-                    cf::CfObjectMove* obj = self->field_0x14;
                     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
-                    eff->CfObject_setObjScale(obj->CfObject_getObjScale());
+                    eff->CfObject_setObjScale(self->field_0x14->CfObject_getObjScale());
 
                     if (self->field_0x74 != nullptr && self->field_0x78 != 2) {
                         setChildB59__(self->field_0x74, 2);
@@ -230,7 +223,8 @@ void tboxState0Tick(UnkCode8027513C* self) {
                     }
 
                     // Load position from obj->field_0x90[8] (offset 0x98)
-                    UnkPosContainer* posContainer = *(UnkPosContainer**)(&obj->field_0x90[8]);
+                    UnkPosContainer* posContainer =
+                        *(UnkPosContainer**)(&self->field_0x14->field_0x90[8]);
                     float posVec[4];
                     posVec[0] = posContainer->posX;
                     posVec[1] = posContainer->posY;

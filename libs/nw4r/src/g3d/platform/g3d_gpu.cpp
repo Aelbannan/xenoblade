@@ -130,26 +130,23 @@ void GDSetIndTexMtx(u32 id, const math::MTX34& rMtx) {
     f32 scl = 1024.0f;
     u32 exp = scale + 17;
 
-    s32 w00 = (s32)(scl * m00);
-    u32 word0 = ((id + 6) << 24) | (((exp) & 3) << 22);
-    s32 w10 = (s32)(scl * m10);
+    u32 word0 = ((id + 6) << 24) | ((exp & 3) << 22);
     WGPIPE.uc = GX_FIFO_CMD_LOAD_BP_REG;
     WGPIPE.ui =
-        word0 | (((u32)w00 & 0x7FF) | (((u32)w10 & 0x7FF) << 11));
+        word0 | (((u32)(s32)(scl * m00) & 0x7FF) |
+                 (((u32)(s32)(scl * m10) & 0x7FF) << 11));
 
-    s32 w01 = (s32)(scl * m01);
-    s32 w11 = (s32)(scl * m11);
-    u32 word1 = ((id + 7) << 24) | ((((exp) >> 2) & 3) << 22);
+    u32 word1 = ((id + 7) << 24) | (((exp >> 2) & 3) << 22);
     WGPIPE.uc = GX_FIFO_CMD_LOAD_BP_REG;
     WGPIPE.ui =
-        word1 | (((u32)w01 & 0x7FF) | (((u32)w11 & 0x7FF) << 11));
+        word1 | (((u32)(s32)(scl * m01) & 0x7FF) |
+                 (((u32)(s32)(scl * m11) & 0x7FF) << 11));
 
-    s32 w02 = (s32)(scl * m02);
-    s32 w12 = (s32)(scl * m12);
-    u32 word2 = ((id + 8) << 24) | ((((exp) >> 4) & 3) << 22);
+    u32 word2 = ((id + 8) << 24) | (((exp >> 4) & 3) << 22);
     WGPIPE.uc = GX_FIFO_CMD_LOAD_BP_REG;
     WGPIPE.ui =
-        word2 | (((u32)w02 & 0x7FF) | (((u32)w12 & 0x7FF) << 11));
+        word2 | (((u32)(s32)(scl * m02) & 0x7FF) |
+                 (((u32)(s32)(scl * m12) & 0x7FF) << 11));
 }
 
 void GDResetCurrentMtx() {

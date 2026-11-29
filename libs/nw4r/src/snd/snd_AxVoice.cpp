@@ -53,11 +53,11 @@ void AxVoice::Setup(const void* pWave, SampleFormat fmt, int rate) {
     u32 enabled = OSDisableInterrupts();
 
     mWaveData = pWave;
+    mFormat = fmt;
+    mSampleRate = rate;
 
     std::memset(&mMixPrev, 0, sizeof(MixParam));
 
-    mFormat = fmt;
-    mSampleRate = rate;
     mFirstMixUpdateFlag = true;
 
     OSRestoreInterrupts(enabled);
@@ -364,6 +364,8 @@ void AxVoice::SetAddr(bool loop, const void* pWave, u32 offset, u32 loopStart,
                       u32 loopEnd) {
     ut::AutoInterruptLock lock;
 
+    u16 format;
+
     u32 startAddr;
     u32 loopAddr;
     u32 endAddr;
@@ -397,19 +399,23 @@ void AxVoice::SetAddr(bool loop, const void* pWave, u32 offset, u32 loopStart,
 
     // Translate the internal sample-format code into the AX PB format code.
     switch (mFormat) {
-    case SAMPLE_FORMAT_PCM_S16:
-        addr.format = FORMAT_PCM16;
+    case SAMPLE_FORMAT_DSP_ADPCM:
+        format = FORMAT_ADPCM;
         break;
 
     case SAMPLE_FORMAT_PCM_S8:
-        addr.format = FORMAT_PCM8;
+        format = FORMAT_PCM8;
         break;
 
-    case SAMPLE_FORMAT_DSP_ADPCM:
+    case SAMPLE_FORMAT_PCM_S16:
+        format = FORMAT_PCM16;
+        break;
+
     default:
-        addr.format = FORMAT_ADPCM;
+        format = FORMAT_ADPCM;
         break;
     }
+    addr.format = format;
 
     addr.loopAddressHi = loopAddr >> 16;
     addr.loopAddressLo = loopAddr;

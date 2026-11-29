@@ -23,11 +23,23 @@
   "counter": null,
   "added": "W3"
  },
+ "goto-gate-partial": {
+  "desc": "A §17.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; §17.6 exceptions are only for closing a function to a match.",
+  "example": "Example: `if (x == 3) goto pic_ok; return 0; pic_ok: ... continue;` and `if (fits) goto found_end; return 0; } return 0;` in a CRI delimiter walk that stays at 78.9%.",
+  "counter": null,
+  "added": "W7"
+ },
  "identity-arith-steer": {
   "desc": "An identity arithmetic respelling (`-1 * x`, `x * 1`, `x + 0`, `0 - x`) written only to change MWCC's instruction selection or order.",
   "example": "Example: `__HBMSYNSemitonesTableDown[-1 * sem]` in place of `[-sem]` to get rlwinm-before-neg.",
   "counter": null,
   "added": "W6"
+ },
+ "loop-exit-invert": {
+  "desc": "A loop exit test inverted into `if (keep_going) continue; goto out;` (or a similar continue/goto pair) to steer MWCC's branch layout, instead of the natural `if (!keep_going) goto out;` / while-condition.",
+  "example": "Example: `if (self->chunk.size > used) continue; goto done;` at the tail of a for(;;) loop.",
+  "counter": null,
+  "added": "W7"
  },
  "offset-cast-respell": {
   "desc": "A byte-offset cast respelled as a struct-pointer cast of the same byte arithmetic (or a second recomputed pointer), instead of typing the container member as a real array of the struct.",

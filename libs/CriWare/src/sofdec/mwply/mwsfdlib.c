@@ -330,8 +330,7 @@ void MWSFLIB_SfdErrFunc(u32 hndl, u32 err) {
     }
     if (err != 0) {
         c = g->errCount;
-        u32* errStack = g->errStack;
-        errStack[c] = err;
+        g->errStack[c] = err;
         if ((int)c < 0xF)
             g->errCount = c + 1;
     }

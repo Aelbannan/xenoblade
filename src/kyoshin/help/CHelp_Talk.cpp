@@ -13,24 +13,22 @@ namespace cf {
 // Reset the talk help: enable the switch flag and clear the state byte.
 void CHelp_Talk::resetTalkHelp() {
     CHelpSwitch::func_802B7CB0();
-    field_0x16 = 0;
+    field_0x16 = false;
 }
 
 // Evaluate whether the talk help condition is satisfied.
 //
-// NOTE (open item): retail colors the spilled this -> r29 AFTER the two
-// locals (voice -> r31, flag -> r30). Under the unit's Wii/1.1 flags MWCC
-// unconditionally colors the live-across-call parameter first (r31), with
-// locals filling r30 downward in declaration order - no source shape tried
-// reproduces retail's ordering. Same cross-version allocator/scheduling
-// split documented for CtrlAct.cpp / CfCamEvent_1.cpp / code_800B06A4.cpp,
-// which only match under mw_version="GC/3.0a5.2". Try an A/B under GC
-// versioning before further source reshaping.
+// NOTE (open item): retail schedules the `field_0x16 = true` store before the
+// field_0x10 guard load (`li r0,1 ; stb ; lwz`); this build hoists the load
+// above the store (`lwz ; li r3,1 ; stb`).  Everything else - control flow,
+// sizes, save set and the this -> r29 / voice -> r31 / flag -> r30 colours -
+// reproduces retail exactly.  Same cross-version scheduler split documented
+// for CtrlAct.cpp / CfCamEvent_1.cpp / code_800B06A4.cpp, which only match
+// under mw_version="GC/3.0a5.2".
 bool CHelp_Talk::isTalkHelpReady() {
     // Get the current voice action for player 0.
-    bool voiceActive;
     CVoiceRec* voice = static_cast<CVoiceRec*>(MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
-    voiceActive = false;
+    bool voiceActive = false;
 
     if (voice != nullptr) {
         u32* ret = voice->field_04->vf30();
@@ -51,7 +49,7 @@ bool CHelp_Talk::isTalkHelpReady() {
         goto retState;
     }
 
-    field_0x16 = 1;
+    field_0x16 = true;
 
     // If field_0x10 is set, validate it against the talk target's id (+0x8C).
     if (field_0x10 != 0) {
@@ -63,24 +61,28 @@ bool CHelp_Talk::isTalkHelpReady() {
                 targetResult->CObjectParam_getSelfObjectId())))
             : nullptr;
 
-        field_0x16 = (targetObj != nullptr && field_0x10 == targetObj->field_8C) ? 1 : 0;
+        field_0x16 = targetObj != nullptr && field_0x10 == targetObj->field_8C;
     }
 
     // If state is still set and field_0x14 is set, check a global flag.
-    if (field_0x16 != 0 && field_0x14 != 0) {
-        field_0x16 = (CtrlRemote_TouchBitByArg(0x7D0) != 0) ? 1 : 0;
+    if (field_0x16 && field_0x14 != 0) {
+        field_0x16 = CtrlRemote_TouchBitByArg(0x7D0) != 0;
     }
 
     // If state is still set and field_0x15 is set, check the actor's state id.
-    if (field_0x16 != 0 && field_0x15 != 0) {
+    if (field_0x16 && field_0x15 != 0) {
         cf::CfObjectActor* actorResult = static_cast<cf::CfObjectActor*>(
             MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
         // vtable 0x228: current state id; success when it equals 3.
-        bool stateOk = actorResult != nullptr
+        CTalkActor* stateObj = actorResult != nullptr
             ? static_cast<CTalkActor*>(CfObjectMove_getSelfIfActive(findObjectById(
-                actorResult->CObjectParam_getSelfObjectId())))->vf228() == 3
-            : false;
-        field_0x16 = stateOk ? 1 : 0;
+                actorResult->CObjectParam_getSelfObjectId())))
+            : nullptr;
+        bool stateOk = false;
+        if (stateObj != nullptr && stateObj->vf228() == 3) {
+            stateOk = true;
+        }
+        field_0x16 = stateOk;
     }
 
 goto retFalse;

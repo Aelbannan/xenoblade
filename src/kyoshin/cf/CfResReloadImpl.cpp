@@ -439,7 +439,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
         self->field_04 = lbl_eu_80667698;
     }
     self->field_08++;
-    setMemInitFlag__Q23mtl10MemManagerFb(false);
+    mtl::MemManager::setMemInitFlag(false);
     if (self->field_00->field_6C & 0x20) {
         if (self->field_00->field_98 == 0) {
             u8* slot18 = entry->field_2C->getHandle18(entry);
@@ -477,7 +477,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
             par->field_6E0 = ((u32)entry->field_04 & 0x07FFFFFF) | 0x80000000;
         }
     }
-    setMemInitFlag__Q23mtl10MemManagerFb(true);
+    mtl::MemManager::setMemInitFlag(true);
     int ok2 = (self->field_00->field_68 >> 20) & 1;
     if (ok2 != 0) {
         CfModel_SyncVisFlag((cf::CfObjectModel*)self->field_00, 0);

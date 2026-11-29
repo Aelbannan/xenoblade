@@ -2,11 +2,12 @@
 
 #include <types.h>
 #include "libs/monolib/src/scn/CScnFrame.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 
-extern "C" {
-    extern u32 getRetraceCount__9CDeviceVIFv();
 
-}
+
+
+
 
 CScnFrame::CScnFrame(u32 param) {
     this->mParam = param;
@@ -20,7 +21,7 @@ CScnFrame::~CScnFrame() {
 
 void CScnFrame::update() {
     if (mFlag) {
-        u32 tick = getRetraceCount__9CDeviceVIFv();
+        u32 tick = CDeviceVI::getRetraceCount();
         f32 factor = 0.5f * (f32)tick;
         mElapsed = mStep * factor;
     } else {

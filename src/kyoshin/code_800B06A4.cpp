@@ -1319,7 +1319,7 @@ extern "C" {
     extern void __dt__17UnkClass_805764CCFv(void*, int);
     extern void __ct__17UnkClass_805764CCFv(void*);
     extern "C" void* __register_global_object(void*, void*, void*);
-    extern void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, u32 handle);
+
 
 }
 extern int testObj68bit6(void* p);
@@ -1345,7 +1345,7 @@ struct B0894List {
 };
 void allocNodePool(UnkClass_805764CC* self, unsigned long handle, s32 count) {
     B0894List* list = (B0894List*)self;
-    list->nodes = (CfReslistNode*)allocate_array__Q23mtl10MemManagerFUlUl(count * 0xc, handle);
+    list->nodes = (CfReslistNode*)mtl::MemManager::allocate_array(count * 0xc, handle);
     // Retail re-reads the array base from the member on every store: the
     // stores may alias the member under MWCC's alias analysis, forcing a
     // reload per element (and its 8x unroll + remainder-loop shape).
@@ -2353,7 +2353,7 @@ void gmInsertObject(void* obj) {
 // it, 112B simple loop; explicit guard+do-while - 436B, defeats unrolling.
 void allocEventPool(void* listv, unsigned long handle, unsigned long count) {
     reslist<cf::IFactoryEvent*>* list = (reslist<cf::IFactoryEvent*>*)listv;
-    list->field_0x14 = (CfReslistNode*)allocate_array__Q23mtl10MemManagerFUlUl(count * 0xc, handle);
+    list->field_0x14 = (CfReslistNode*)mtl::MemManager::allocate_array(count * 0xc, handle);
     // Re-reads the array base through the member each iteration: the stores
     // may alias the member under MWCC's alias analysis, forcing the reload.
     for (int i = 0; i < (int)count; i++) {
@@ -2495,7 +2495,7 @@ void* findWorkById(UnkClass_805764CC* self, int id) {
 void allocTboxPool(void* self, unsigned long handle, unsigned long count) {
     reslist<cf::TboxInfo>* list = (reslist<cf::TboxInfo>*)self;
     TboxPoolSlot* slots = (TboxPoolSlot*)__construct_new_array(
-        allocate_array__Q23mtl10MemManagerFUlUl(count * 0x24 + 0x10, handle),
+        mtl::MemManager::allocate_array(count * 0x24 + 0x10, handle),
         (ConstructorDestructor)factoryCtorNop, (ConstructorDestructor)0, 0x24, count);
     list->field_0x2c = (u32)slots;
     for (int i = 0; i < (int)count; i++) {

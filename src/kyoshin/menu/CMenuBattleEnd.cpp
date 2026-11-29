@@ -14,6 +14,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 
 #include "kyoshin/menu/CMenuBattleEnd.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 
 // ---------------------------------------------------------------------------
 // CMenuBattleEnd (us-80271800)
@@ -101,21 +102,21 @@ void CMenuBattleEnd::Init() {
         playUISound(0x2c);
     }
 
-    addRenderCB__4CScnFP10IScnRenderUlUl(mScene, this, 0xa, 0);
+    mScene->addRenderCB(this, 0xa, 0);
 
     mMemRegion.validateHeap();
 }
 
 void CMenuBattleEnd::Term() {
-    waitForDrawDone__9CDeviceVIFv();
-    removeRenderCB__4CScnFP10IScnRender(mScene, this);
+    CDeviceVI::waitForDrawDone();
+    mScene->removeRenderCB(this);
     if (mLayout) {
         // Deleting-dtor dispatch: virtual ~Layout at vtable slot +8 (flag 1).
         delete mLayout;
         mLayout = 0;
     }
     CMenuBattleEnd::sInstance = 0;
-    deleteRegion__17UnkClass_8045F564Fv(&mMemRegion);
+    mMemRegion.deleteRegion();
 }
 
 void CMenuBattleEnd::Move() {

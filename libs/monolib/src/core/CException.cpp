@@ -63,37 +63,37 @@ extern "C" {
     void* CDeviceException_getInstance();
 
     // C-style allocation helpers used by the retail factory.
-    mtl::ALLOC_HANDLE getWorkMem__17CWorkThreadSystemFv();
-    void entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(CWorkThread* child,
-                                                               CWorkThread* parent,
-                                                               bool prepend);
-    void wkSetEvent__11CWorkThreadFQ211CWorkThread3EVT(CWorkThread* self,
-                                                        CWorkThread::EVT event);
-    void setException__9CWorkRootFP10CException(CException* exception);
+
+
+
+
+
+
+
     CDesktop* getInstance__8CDesktopFv();
     CDesktop* getException__8CDesktopFv();
-    CView* getView__8CDesktopFv();
+
     CView* getCurrentView__5CViewFv();
-    GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
+
     void setFlag0__9CDeviceVIFb(bool state);
     void setFlag4__9CDeviceVIFb(bool state);
-    void endFrame__9CDeviceVIFv();
-    void beginFrame__9CDeviceVIFv();
-    bool isOff__11CWorkSystemFv();
-    void setAppException__8CDesktopFi(int state);
-    bool wkStandbyLogout__5CProcFv(CProc* self);
-    bool wkStandbyLogin__5CProcFv(CProc* self);
+
+
+
+
+
+
     void __dt__5CProcFv(CProc* self, int flag);
-    CException* getException__9CWorkRootFv();
+
     void updateCmd2Color__8CGXCacheFv(CGXCache* cache, const ml::CCol4* color, int flag);
     extern CGXCache* cacheInstance__9CDeviceGX;
 
     // Output rectangle/ring data helpers.
     void setRect__5CViewFRCQ22ml7CRect16(CView* self, const ml::CRect16* rect);
-    CView* pssCreateView__5CProcFPCcP11CWorkThreadi(CProc* self, const char* name,
-                                                     CWorkThread* thread, int arg);
+
+
     void* isHbmStopPending__7CLibHbmFv();
-    bool isHbmActive__7CLibHbmFv();
+
     bool isHbmControlInitialized__7CLibHbmFv();
 }
 
@@ -134,7 +134,7 @@ bool CException::isFadedIn() {
 CException* CException::createException(CWorkThread* pThread, const wchar_t* message,
                                       u32 value) {
     CException* exception;
-    if (isHbmActive__7CLibHbmFv()) {
+    if (CLibHbm::isHbmActive()) {
         return nullptr;
     }
 
@@ -144,31 +144,31 @@ CException* CException::createException(CWorkThread* pThread, const wchar_t* mes
             return nullptr;
         }
         exception->mFlag210 = 1;
-        wkSetEvent__11CWorkThreadFQ211CWorkThread3EVT(exception, CWorkThread::EVT_NONE);
+        exception->wkSetEvent(CWorkThread::EVT_NONE);
     }
 
     CException* result;
     if (getException__8CDesktopFv() != nullptr) {
-        CView* view = getView__8CDesktopFv();
+        CView* view = CDesktop::getView();
         CWorkThread* parent = getException__8CDesktopFv();
-        mtl::ALLOC_HANDLE handle = getWorkMem__17CWorkThreadSystemFv();
+        mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
         result = (CException*)mtl::MemManager::allocate(0x218, handle);
         if (result != nullptr) {
             new (result) CException("CException\0\0CLibHbm\0CLibG3d\0CLibLayout\0CLibVM\0CLibStaticData\0\203\215\203\117\203\101\203\105\203\147\202\311\216\270\224\163\202\265\202\334\202\265\202\275\0CLib\0", parent);
         }
-        entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(result, parent, false);
+        CWorkUtil::entryWork(result, parent, false);
         result->unk1E4 = view->mWorkID;
         exception = result->validateExceptionType();
     } else {
         CWorkThread* parent = (CWorkThread*)CDeviceException_getInstance();
-        mtl::ALLOC_HANDLE handle = getWorkMem__17CWorkThreadSystemFv();
+        mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
         result = (CException*)mtl::MemManager::allocate(0x218, handle);
         if (result != nullptr) {
             new (result) CException("CException\0\0CLibHbm\0CLibG3d\0CLibLayout\0CLibVM\0CLibStaticData\0\203\215\203\117\203\101\203\105\203\147\202\311\216\270\224\163\202\265\202\334\202\265\202\275\0CLib\0", parent);
         }
-        entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(result, parent, false);
+        CWorkUtil::entryWork(result, parent, false);
         exception = result->validateExceptionType();
-        setException__9CWorkRootFP10CException(exception);
+        CWorkRoot::setException(exception);
     }
 
     if (exception == nullptr) {
@@ -458,9 +458,9 @@ extern "C" void printExceptionMessage__10CExceptionFv(nw4r::ut::TextWriterBase<w
 
 // Login setup
 bool CException::wkStandbyLogin() {
-    if (getView__8CDesktopFv() != nullptr) {
-        CView* view = pssCreateView__5CProcFPCcP11CWorkThreadi(this, mName.c_str(),
-                                                               getView__8CDesktopFv(), 0);
+    if (CDesktop::getView() != nullptr) {
+        CView* view = this->pssCreateView(mName.c_str(),
+                                                               CDesktop::getView(), 0);
         // CTaskGame_setVec4 fills a color plus a template message entry (the
         // retail callee writes 0x34 bytes); the entry bytes seed the ring push.
         struct {
@@ -482,9 +482,9 @@ bool CException::wkStandbyLogin() {
         view->mContextMsg.mRing.mSize += 1;
         view->mContextMsg.mRing.field6 = view->mContextMsg.mRing.mSize - 1;
 
-        GXRenderModeObj* mode = getRenderModeObj__9CDeviceVIFv();
+        GXRenderModeObj* mode = CDeviceVI::getRenderModeObj();
         s16 height = mode->efbHeight;
-        mode = getRenderModeObj__9CDeviceVIFv();
+        mode = CDeviceVI::getRenderModeObj();
         ml::CRect16 rect(0, 0, mode->fbWidth, height);
         setRect__5CViewFRCQ22ml7CRect16(view, &rect);
         view->unk460 = 2;
@@ -494,29 +494,27 @@ bool CException::wkStandbyLogin() {
     mAlpha = 0.04f;
     mAnimState = 0;
     sExceptionState = unk208;
-    setAppException__8CDesktopFi(1);
+    CDesktop::setAppException(1);
     if (CLibCri::getInstance() != nullptr) {
-        wkSetEvent__11CWorkThreadFQ211CWorkThread3EVT(CLibCri::getInstance(),
-                                                      CWorkThread::EVT_APPEXCEPTION_ON);
+        CLibCri::getInstance()->wkSetEvent(CWorkThread::EVT_APPEXCEPTION_ON);
     }
-    return wkStandbyLogin__5CProcFv(this);
+    return this->CProc::wkStandbyLogin();
 }
 
 // Logout teardown
 bool CException::wkStandbyLogout() {
     // Proceed only when fully faded out or one of the override conditions holds.
     if (mChildren.empty() &&
-        (lbl_eu_8066A480 == mAlpha || isOff__11CWorkSystemFv() ||
+        (lbl_eu_8066A480 == mAlpha || CWorkSystem::isOff() ||
          isHbmStopPending__7CLibHbmFv() != nullptr || mFlag210 != 0)) {
-        setAppException__8CDesktopFi(0);
+        CDesktop::setAppException(0);
         if (CLibCri::getInstance() != nullptr) {
-            wkSetEvent__11CWorkThreadFQ211CWorkThread3EVT(CLibCri::getInstance(),
-                                                          CWorkThread::EVT_APPEXCEPTION_OFF);
+            CLibCri::getInstance()->wkSetEvent(CWorkThread::EVT_APPEXCEPTION_OFF);
         }
-        if (getException__9CWorkRootFv() == this) {
-            setException__9CWorkRootFP10CException(nullptr);
+        if (CWorkRoot::getException() == this) {
+            CWorkRoot::setException(nullptr);
         }
-        return wkStandbyLogout__5CProcFv(this);
+        return this->CProc::wkStandbyLogout();
     }
     return false;
 }
@@ -537,8 +535,8 @@ void CException::logExceptionMessage(const wchar_t* message) {
     updateCmd2Color__8CGXCacheFv(cacheInstance__9CDeviceGX, &ml::CCol4::black, 1);
     sExceptionState = 0;
     for (;;) {
-        endFrame__9CDeviceVIFv();
-        beginFrame__9CDeviceVIFv();
+        CDeviceVI::endFrame();
+        CDeviceVI::beginFrame();
         drawExceptionText__10CExceptionFv(message);
     }
 }

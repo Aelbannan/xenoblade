@@ -305,7 +305,7 @@ extern "C" cf::CTaskGameCf* __ct__Q22cf11CTaskGameCfFP8CProcessi(cf::CTaskGameCf
 
 #pragma optimize_for_size on
 extern "C" cf::CTaskGameCf* create__Q22cf11CTaskGameCfFv(CProcess* pParent, int arg2) {
-    u32 handle = getWorkMem__17CWorkThreadSystemFv();
+    u32 handle = CWorkThreadSystem::getWorkMem();
     cf::CTaskGameCf* task = (cf::CTaskGameCf*)mtl::MemManager::allocate(0x90, handle);
 
     if (task != nullptr) {

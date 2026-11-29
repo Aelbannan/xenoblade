@@ -752,7 +752,7 @@ CView* CViewRoot::getFullScreenView() {
         return nullptr;
     }
 
-    desktopView = getView__8CDesktopFv();
+    desktopView = CDesktop::getView();
 
     if (desktopView == nullptr) {
         return nullptr;
@@ -828,13 +828,13 @@ CView* CViewRoot::getFullScreenView() {
             goto getFullScreenView_next;
         }
 
-        renderMode = getRenderModeObj__9CDeviceVIFv();
+        renderMode = CDeviceVI::getRenderModeObj();
 
         if (viewWidth != renderMode->fbWidth) {
             goto getFullScreenView_next;
         }
 
-        renderMode = getRenderModeObj__9CDeviceVIFv();
+        renderMode = CDeviceVI::getRenderModeObj();
 
         if (viewHeight != renderMode->efbHeight) {
             goto getFullScreenView_next;
@@ -862,7 +862,7 @@ void CViewRoot::renderView() {
         return;
     }
 
-    if (getInstance__8CDesktopFv() == nullptr) {
+    if (CDesktop::getInstance() == nullptr) {
         return;
     }
 
@@ -946,7 +946,7 @@ CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
     // Inlined reslist<WORK_ID>::reserve: array-new the node pool, clear every
     // node's mNext link, then publish the capacity.
     mViewHistory.mList =
-        (_reslist_node<WORK_ID>*)allocate_array__Q23mtl10MemManagerFUlUl(0x600, mAllocHandle);
+        (_reslist_node<WORK_ID>*)mtl::MemManager::allocate_array(0x600, mAllocHandle);
     for (historyIndex = 0; historyIndex < 8; historyIndex++) {
         for (historyNode = 0; historyNode < 16; historyNode++) {
             mViewHistory.mList[historyIndex * 16 + historyNode].mNext = NULL;
@@ -959,11 +959,11 @@ CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
 CViewRoot* CViewRoot::create(CWorkThread* pParent) {
     const char* name = lbl_eu_8052266C;
     CViewRoot* root = (CViewRoot*)mtl::MemManager::allocate(
-        0x520, getWorkMem__17CWorkThreadSystemFv());
+        0x520, CWorkThreadSystem::getWorkMem());
 
     new (root) CViewRoot(name, pParent);
 
-    entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(root, pParent, false);
+    CWorkUtil::entryWork(root, pParent, false);
     root->handleExceptionRetry(0);
 
     return root;
@@ -984,8 +984,8 @@ bool CViewRoot::wkStandbyLogin() {
     // Positive-form guard: both tests branch-equal to the single failure
     // tail, matching retail's two beq -> li r3,0 layout.
     if (CDevice::isAllReady() && CLib::isInitialized()) {
-    height = getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    width = getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    height = CDeviceVI::getRenderModeObj()->efbHeight;
+    width = CDeviceVI::getRenderModeObj()->fbWidth;
 
     // Retail loads the root pointer before emitting the rect stores.
     root = spInstance;
@@ -1127,7 +1127,7 @@ extern "C" CView* getRootView__9CViewRootFP5CView(CView* self) {
     if (root == (CViewRoot*)parent) {
         return nullptr;
     }
-    if (getView__8CDesktopFv() == (CView*)parent) {
+    if (CDesktop::getView() == (CView*)parent) {
         return self;
     }
 
@@ -1139,7 +1139,7 @@ extern "C" CView* getRootView__9CViewRootFP5CView(CView* self) {
     if (CViewRoot::spInstance == (CViewRoot*)(cur->mParent)) {
         return nullptr;
     }
-    if (getView__8CDesktopFv() == (CView*)(cur->mParent)) {
+    if (CDesktop::getView() == (CView*)(cur->mParent)) {
         return cur;
     }
     cand = CView::convertToView(cur->mParent);
@@ -1150,7 +1150,7 @@ extern "C" CView* getRootView__9CViewRootFP5CView(CView* self) {
     if (CViewRoot::spInstance == (CViewRoot*)(cand->mParent)) {
         return nullptr;
     }
-    if (getView__8CDesktopFv() == (CView*)(cand->mParent)) {
+    if (CDesktop::getView() == (CView*)(cand->mParent)) {
         return cand;
     }
     cur = cand;
@@ -1162,7 +1162,7 @@ extern "C" CView* getRootView__9CViewRootFP5CView(CView* self) {
     if (CViewRoot::spInstance == (CViewRoot*)(cand->mParent)) {
         return nullptr;
     }
-    if (getView__8CDesktopFv() == (CView*)(cand->mParent)) {
+    if (CDesktop::getView() == (CView*)(cand->mParent)) {
         return cand;
     }
     cur = cand;

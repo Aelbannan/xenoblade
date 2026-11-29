@@ -20,6 +20,7 @@
 #include <nw4r/g3d/g3d_scnproc.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
 #include <harness_catalog.h>
+#include "monolib/core/CView.hpp"
 
 // ---------------------------------------------------------------------------
 // Layout overlay + imports. The class in code_8047BB54.hpp carries no fields
@@ -172,7 +173,7 @@ extern "C" CScnRootNw4r* getScnRootPtr(CScn* self); // CScn::mUnk8C
 extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     UnkClass_8047CA88* self, void* desc, void* dataPtr,
     nw4r::math::VEC3* vec, f32 scale);
-extern "C" CView* getCurrentView__5CViewFv();
+
 extern "C" void* Scn_GetCurrentScene(CView* view);
 extern "C" void* Scn_HasCamItem(void* camera, CView* view);
 
@@ -535,7 +536,7 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
     if ((self->field_0x10 & 1) == 0) return;
     if ((self->field_0x10 & 4) == 0) return;
     if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
-    view = getCurrentView__5CViewFv();
+    view = CView::getCurrentView();
     vf = Scn_HasCamItem(Scn_GetCurrentScene(view), view);
     sMpfsysDrawState = &self->mSub;
     if (opa) {

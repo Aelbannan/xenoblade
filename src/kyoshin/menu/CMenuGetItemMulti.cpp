@@ -115,7 +115,7 @@ u32 CItem_sumFamilyByte6(u32);
 // r4 directly), so the visible param is u32 here.
 
 
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
+
 CSysWin* __ct__7CSysWinFUc(CSysWin*, int);
 CSysWin* __dt__7CSysWinFv(CSysWin*, int);
 void __ct__14Class_8045F858FP17UnkClass_8045F564(Class_8045F858*, UnkClass_8045F564*);
@@ -289,7 +289,7 @@ void CMenuGetItemMulti::Init() {
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     CMenuGetItemFontObject* fontObject = reinterpret_cast<CMenuGetItemFontObject*>(
-        getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1, mLayout));
+        CDeviceFont::getFontInfo(1, mLayout));
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontObject->getPane());
 
     u32 font = (u32)CUICfManager_getPackedFont9C();

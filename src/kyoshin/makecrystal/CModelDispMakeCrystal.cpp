@@ -171,7 +171,7 @@ void openMCGetItemBox(void*, int, void*, u8);
 void crystalListAlignSlot(void*, void*, u8);
 void crystalListResetAnim3(void*);
 void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
-u32 getHandleMEM2__Q23mtl10MemManagerFv();
+
 int isFinished__FPv(void*);
 void moveMCGetItemBoxLeft(void*);
 void forwardMCSubObj88(void*, int);
@@ -209,7 +209,7 @@ void __ct__12CMCEffDivideFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::Ar
 void __ct__14CMCEffCylinderFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::ArcResourceAccessor*);
 void createRegion__17UnkClass_8045F564FiiPCci(void*, u32, int, const char*, int);
 void __ct__14Class_8045F858FP17UnkClass_8045F564(void*, void*);
-void setMemInitFlag__Q23mtl10MemManagerFb(bool);
+
 void Attach__Q34nw4r3lyt19ArcResourceAccessorFPvPCc(void*, void*, const char*);
 void init__16CMCCylinderGaugeFv(void*);
 void CrySupBuildLayout(void*);
@@ -505,13 +505,13 @@ void MakeCrystal_InitFiles(CModelDispMakeCrystal* self)
     u8* base = reinterpret_cast<u8*>(self);
     *reinterpret_cast<void**>(base + 0x24) =
         readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-            getHandleMEM2__Q23mtl10MemManagerFv(), &lbl_eu_805090FC[0], self, 0, 0);
+            mtl::MemManager::getHandleMEM2(), &lbl_eu_805090FC[0], self, 0, 0);
     *reinterpret_cast<void**>(base + 0x18) =
         readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-            getHandleMEM2__Q23mtl10MemManagerFv(), &lbl_eu_805090FC[0x11], self, 0, 0);
+            mtl::MemManager::getHandleMEM2(), &lbl_eu_805090FC[0x11], self, 0, 0);
     *reinterpret_cast<void**>(base + 0x3c) =
         readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-            getHandleMEM2__Q23mtl10MemManagerFv(), &lbl_eu_805090FC[0x25], self, 0, 0);
+            mtl::MemManager::getHandleMEM2(), &lbl_eu_805090FC[0x25], self, 0, 0);
     crystalListLoadFiles(reinterpret_cast<CMCCrystalList*>(base + 0xc18));
     reinterpret_cast<CScrollBar*>(base + 0xe38)->loadLayoutArc();
     reinterpret_cast<CSysWin*>(base + 0xe78)->loadSystemArc();
@@ -2720,7 +2720,7 @@ extern "C" void MakeCrystal_SpawnCrystalItem(void* selfp, int sel, u8 chIn)
         off = (u16)(0xe16 - (s == 1));
         break;
     }
-    CTaskGame_openVision((u8)ch, off, 1.0f, (u32)getHandleMEM2__Q23mtl10MemManagerFv(), 2, 1);
+    CTaskGame_openVision((u8)ch, off, 1.0f, (u32)mtl::MemManager::getHandleMEM2(), 2, 1);
 }
 
 // Virtual dispatch at vtable offset +0xA8 (index 0x2a), returns a pointer.
@@ -2839,7 +2839,7 @@ void MakeCrystal_BuildCrystalList(CModelDispMakeCrystal* self, CMCrystalDispSub*
                         0, 10);
                 sub->field_5a0 =
                     reinterpret_cast<u32>(readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-                        getHandleMEM2__Q23mtl10MemManagerFv(), buf,
+                        mtl::MemManager::getHandleMEM2(), buf,
                         reinterpret_cast<void*>(self), 0, 0));
             }
             ready = 0;
@@ -2949,7 +2949,7 @@ void MakeCrystal_RebuildSubStruct(CModelDispMakeCrystal* self, u8* subp)
             sprintf(buf, &lbl_eu_805090FC[0xd1], ch, 0, 10);
             sub->field_5a0 = reinterpret_cast<u32>(
                 readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-                    getHandleMEM2__Q23mtl10MemManagerFv(), buf, self, 0, 0));
+                    mtl::MemManager::getHandleMEM2(), buf, self, 0, 0));
         }
         anyLoaded = 0;
     }
@@ -3053,14 +3053,14 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         u8 effUpPrm[0x70];
         // Create the layout region and archive accessor.
         createRegion__17UnkClass_8045F564FiiPCci(
-            base + 0x2c, getHandleMEM2__Q23mtl10MemManagerFv(), 0x2ff000,
+            base + 0x2c, mtl::MemManager::getHandleMEM2(), 0x2ff000,
             &lbl_eu_805090FC[0xf3], 0);
         __ct__14Class_8045F858FP17UnkClass_8045F564(cls858, base + 0x2c);
         void* fileData =
             *reinterpret_cast<void**>(reinterpret_cast<u8*>(f3c) + 4);
         *reinterpret_cast<void**>(reinterpret_cast<u8*>(f3c) + 4) = 0;
-        setMemInitFlag__Q23mtl10MemManagerFb(false);
-        setMemInitFlag__Q23mtl10MemManagerFb(false);
+        mtl::MemManager::setMemInitFlag(false);
+        mtl::MemManager::setMemInitFlag(false);
         *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40) =
             reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(
                 CLibLayout::createArcResourceAccessor());

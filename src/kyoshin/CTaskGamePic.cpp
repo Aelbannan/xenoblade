@@ -212,7 +212,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
     // (s16) casts on the u16 render-mode fields fold the sign extension
     // into lha loads, matching retail.
     ml::CRect rectA;
-    fitRectToView__5CViewFRQ22ml5CRectP5CView(rectA, view);
+    CView::fitRectToView(rectA, view);
     if (CDeviceVI::isWideAspectRatio()) {
         // Signed /2 (round toward zero): MWCC lowers to srawi+addze.
         rectA.mPos.x = (rectA.mSize.x - (s32)(tex->mTextureHeader.width * 75 / 100)) / 2;
@@ -239,7 +239,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         dgx0.setCol(col);
         reinterpret_cast<CDrawGXFlagWord*>(&dgx0)->mFlags &= ~0x10u;
         ml::CRect16 rectB;
-        fitRectToView__5CViewFRQ22ml5CRectP5CView(*(ml::CRect*)&rectB, view);
+        CView::fitRectToView(*(ml::CRect*)&rectB, view);
         dgx0.renderRect(rectB);
         dgx0.setTex(&mTexObj, tex->mTextureHeader.width, tex->mTextureHeader.height);
         dgx0.begin(6, 4);

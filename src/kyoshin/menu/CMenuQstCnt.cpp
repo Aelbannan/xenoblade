@@ -154,7 +154,7 @@ void CMenuQstCnt::Init() {
 #pragma pop
 
 void CMenuQstCnt::Term() {
-    waitForDrawDone__9CDeviceVIFv();
+    CDeviceVI::waitForDrawDone();
     mScene->removeRenderCB(this);
     if (mLayout) {
         // Deleting-dtor dispatch: virtual ~Layout at vtable slot +8 (flag 1).

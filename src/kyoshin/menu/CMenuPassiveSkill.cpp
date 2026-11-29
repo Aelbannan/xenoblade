@@ -200,7 +200,7 @@ void CMenuPassiveSkill::Init() {
     CPassiveSkill_loadSkillData(&mPassiveSkill[0]);
 
     // Register this screen as a render callback on the owning scene.
-    addRenderCB__4CScnFP10IScnRenderUlUl(mScnRef, this, 0xd, 0);
+    mScnRef->addRenderCB(this, 0xd, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -212,7 +212,7 @@ void CMenuPassiveSkill::Init() {
 void CMenuPassiveSkill::Term() {
     CDeviceVI::waitForDrawDone();
 
-    removeRenderCB__4CScnFP10IScnRender(mScnRef, this);
+    mScnRef->removeRenderCB(this);
 
     BgTex_Release_3D9C(&mBgTex);
     mTitleAHelp.teardown();

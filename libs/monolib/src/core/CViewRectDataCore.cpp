@@ -11,11 +11,11 @@ CViewRectDataCore* CViewRectDataCore::initViewRect() {
     s16 efbHeight;
     s16 zero = 0;
 
-    efbHeight = getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    mViewSize.x = getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
+    mViewSize.x = CDeviceVI::getRenderModeObj()->fbWidth;
     mViewSize.y = efbHeight;
-    efbHeight = getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    mBoundsSize.x = getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    efbHeight = CDeviceVI::getRenderModeObj()->efbHeight;
+    mBoundsSize.x = CDeviceVI::getRenderModeObj()->fbWidth;
     mBoundsSize.y = efbHeight;
     mScrollX = zero;
     mScrollY = zero;

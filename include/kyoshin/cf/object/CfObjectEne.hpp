@@ -567,12 +567,12 @@ struct CActorParamUnk1928Block {
 // (Fv-mangled member name; returns the u32 at ::cf::CfBdat::spCurRouteListFileData). Declared
 // extern "C" in CPartsChange.hpp too; re-declared here so the call reloc
 // inside func_800AF82C keeps the exact retail symbol.
-extern "C" u32 getGlobalWord640A4__Q22cf13CfGameManagerFv();
+
 
 // C-ABI free-function import: retail CfGameManager BDAT-table getter
 // (Fv-mangled member name). func_800AF7E4 passes its return (the bdat base)
 // as the first getBdatStringColumnValue argument.
-extern "C" u32 getGlobalPtr6409C__Q22cf13CfGameManagerFv();
+
 
 // Arts-slot write helper (defined in code_8025FB10.cpp; retail unmangled).
 // CActorParam_UnkVirtualFunc88 forwards (obj, obj->field_0x89C, arg) to it.

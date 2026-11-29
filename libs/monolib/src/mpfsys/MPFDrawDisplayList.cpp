@@ -20,7 +20,7 @@ extern const f64 lbl_eu_8066A7F8;  // u8/u16->f32 magic
 extern const f64 lbl_eu_8066A808;  // s32->f32 magic
 
 // nw4r diagnostics (retail-named; see UnkClass_80471EC8.cpp).
-extern "C" void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
+
 extern const char lbl_eu_80526324[];
 extern const char lbl_eu_80526300[];
 
@@ -442,7 +442,7 @@ extern const f32 lbl_eu_8066A840;  // mid-path probe radius
 // arguments below (see the sibling MPFDrawBillLayTex / MPFDrawMdlColor
 // units).
 void bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(s16 texIdx, f32 texScale);
-void* getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc(mpfsys::UnkClass_80471EC8* self, u8 layer);
+
 void* Coli_GetBitTable_5A68(void);
 void setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv(void);
 void enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv(void);
@@ -1313,7 +1313,7 @@ void writeDispList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                             // Guard the square root: warn and clamp when the
                             // squared distance went negative.
                             if (!(f29 >= f31)) {
-                                Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273,
+                                nw4r::db::Warning(lbl_eu_80526324, 0x273,
                                                              lbl_eu_80526300);
                             }
                             f32 sq = f31;
@@ -1518,7 +1518,7 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
     f32 sq = f26 * f26;
     f32 dd = f26 * f26 + sq;
     if (dd < 0.0f) {
-        Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
     }
     f32 norm = 0.0f;
     sq = f26 * f26;
@@ -2112,7 +2112,7 @@ void scanBillboard__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
         PSMTXMultVec(sBillboardViewMatrix, &dst[0], &dst[0]);
         PSMTXMultVec(sBillboardViewMatrix, &dst[1], &dst[1]);
 
-        MPFBillMtx* m = (MPFBillMtx*)getLayerRecord__Q26mpfsys17UnkClass_80471EC8FUc((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState, item->layer);
+        MPFBillMtx* m = (MPFBillMtx*)((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(item->layer);
         Vec* out = &dst[2];
 
         if (item->spread != 0.0f) {

@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <nw4r/lyt.h>
 #include <revolution/GX.h>
+#include "monolib/scn/CScn.hpp"
 
 // Forward declarations for scaffold thunk references (member symbols emitted
 // by the definitions in this TU). extern "C" keeps the `__dt__`-prefixed
@@ -221,7 +222,7 @@ void CMenuBattleCommu::Term() {
     if (this != NULL) {
         render = reinterpret_cast<IScnRender*>(&mScnRenderVt);
     }
-    removeRenderCB__4CScnFP10IScnRender(mScene, render);
+    mScene->removeRenderCB(render);
 
     if (mField74 != 0) {
         if (mField74 != 0) {

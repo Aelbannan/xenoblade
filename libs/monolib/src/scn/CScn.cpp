@@ -525,10 +525,10 @@ void CScn::Move() {
 // flat name via C linkage.
 
 // Flat declarations so the emitted relocations carry the retail names.
-extern "C" void Regist__8CProcessFP8CProcessb(CProcess* self, CProcess* parent,
-                                              bool top);
-extern "C" void initSubsystems__4CScnFUlUlPvUl(CScn* self, u32 a, u32 b,
-                                              void* str, u32 d);
+
+
+
+
 
 extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
                                          u32 arg, u32 handle, void* param) {
@@ -545,8 +545,8 @@ extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
     CScnNw4r* scn = new (mtl::MemManager::allocate(
         sizeof(CScnNw4r), CWorkThreadSystem::getWorkMem())) CScnNw4r();
 
-    Regist__8CProcessFP8CProcessb((CProcess*)scn, parent, false);
-    initSubsystems__4CScnFUlUlPvUl((CScn*)scn, handle, arg, &str, (u32)param);
+    ((CProcess*)scn)->Regist(parent, false);
+    ((CScn*)scn)->initSubsystems(handle, arg, &str, (u32)param);
     return scn;
 }
 

@@ -66,7 +66,7 @@ void moveBaseUpdate(CCtrlMoveNpc* ths, const ml::CVec3* a, const ml::CVec3* b,
                    int c, int d);
 void moveBaseUnlink(CCtrlMoveNpc* ths);
 int  VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
-void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line, const char* fmt, ...);
+
 
 // cf::CfGameManager::getResourceFromTable is declared non-static void in
 // CfGameManager.hpp, but the retail call site passes no instance and uses the
@@ -135,7 +135,7 @@ extern "C" void beginNpcMove(CCtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale,
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
     if (len2 < 0.0f) {
-        Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
     }
     // Normalise the horizontal distance, guarding the epsilon case.
     float sq;
@@ -258,7 +258,7 @@ void tickNpcMove(CCtrlMoveNpc* ths) {
         f32 speed = ths->mField70;
         if (len2 < 4.0f) {
             if (len2 < 0.0f) {
-                Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
             }
             // Norm the horizontal distance, guarding the epsilon case.
             f32 len;

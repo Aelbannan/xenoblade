@@ -590,7 +590,7 @@ void buildTelopLayout(CMenuLandTelop* self) {
     // (CEquipChange.cpp idiom).
     ApplyFontToTxtPanes(self->field_54->GetRootPane(),
                    (const nw4r::ut::Font*)((u32)static_cast<IDeviceFontInfo*>(
-                       getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+                       CDeviceFont::getFontInfo(
                            1, self->field_54))->getFont()));
 
     self->field_88->SetFrame(0.0f);

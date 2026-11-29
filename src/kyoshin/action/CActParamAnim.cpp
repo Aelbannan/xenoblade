@@ -659,7 +659,7 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
             speed27 = reinterpret_cast<CActParamAnimSubObjView*>(view->object3A0)->field304;
         f32 sp390 = view->field390;
         f32 scale24 = view->mData.mFloat14;
-        f32 spf = getSecPerFrame__9CDeviceVIFv();
+        f32 spf = CDeviceVI::getSecPerFrame();
         f32 f3 = sp390 * spf;
         f32 f1 = 3600.0f;
         f32 f2 = (1000.0f * scale24) / f1;
@@ -685,7 +685,7 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
         if ((view->mData.mA260 & 0x4) != 0) {
             f32 sp390 = view->field390;
             f32 scale24 = view->mData.mFloat14;
-            f32 spf = getSecPerFrame__9CDeviceVIFv();
+            f32 spf = CDeviceVI::getSecPerFrame();
             f32 f3 = sp390 * spf;
             f32 f1 = 3600.0f;
             f32 f2 = (1000.0f * scale24) / f1;
@@ -959,19 +959,19 @@ extern "C" ml::CVec3* normVec3(ml::CVec3* vec) {
     return vec;
 }
 
-float Atan2FIdx__Q24nw4r4mathFff(float, float);
+
 float CActParamAnim_atan2Scaled(float y, float x) {
-    return 0.02454369328916073f * Atan2FIdx__Q24nw4r4mathFff(y, x);
+    return 0.02454369328916073f * nw4r::math::Atan2FIdx(y, x);
 }
 
 extern "C" f32 sinAnimFIdx(f32 angle) {
-    extern f32 SinFIdx__Q24nw4r4mathFf(f32);
-    return SinFIdx__Q24nw4r4mathFf(lbl_eu_80665ED8 * angle);
+
+    return nw4r::math::SinFIdx(lbl_eu_80665ED8 * angle);
 }
 
 extern "C" f32 cosAnimFIdx(f32 angle) {
-    extern f32 CosFIdx__Q24nw4r4mathFf(f32);
-    return CosFIdx__Q24nw4r4mathFf(lbl_eu_80665ED8 * angle);
+
+    return nw4r::math::CosFIdx(lbl_eu_80665ED8 * angle);
 }
 
 extern "C" int testAnimBit5(CActParamData* data) { return ((data->mA260 >> 5) & 1); }

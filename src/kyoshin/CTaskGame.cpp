@@ -337,7 +337,7 @@ extern "C" void GamePicShiftTexParams(void* self, u32 index, const u32* src);
 extern "C" void CTaskGame_movePrepDual(CTaskGame* self) {
     self->unk100++;
     if (CTaskGame_windowGate(self) == 0) {
-        self->unk78 = getTargetFramerate__9CDeviceVIFv() * 5;
+        self->unk78 = CDeviceVI::getTargetFramerate() * 5;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_805255C8);
         v0 = pool[0];
@@ -838,9 +838,9 @@ L_8004316C:
     if (CLibHbm::isHbmActive() == 0) {
         if (getWiimoteBattery__Q22cf9CfPadTaskFv() == 1 && (gmGameFlags & 0x02040000) == 0) {
             gLoadTimeoutCounter++;
-            if (gLoadTimeoutCounter >= getTargetFramerate__9CDeviceVIFv() * 0x258) {
+            if (gLoadTimeoutCounter >= CDeviceVI::getTargetFramerate() * 0x258) {
                 gLoadTimeoutCounter = 0;
-                gLoadDelayCounter = getTargetFramerate__9CDeviceVIFv() * 0xa;
+                gLoadDelayCounter = CDeviceVI::getTargetFramerate() * 0xa;
             }
         }
         if (gLoadDelayCounter > 0) {
@@ -887,7 +887,7 @@ L_8004321C:
             }
         }
         if (gLoadDelayCounter == 0 && gLoadScreen == 0) {
-            u32 fps3 = getTargetFramerate__9CDeviceVIFv() * 3;
+            u32 fps3 = CDeviceVI::getTargetFramerate() * 3;
             gLoadIdleCounter++;
             if (gLoadIdleCounter >= fps3 || CMainMenu_IsOpen() != 0 || CMenuArtsSelect_isCreated() != 0) {
                 gLoadIdleCounter = 0;
@@ -985,7 +985,7 @@ void CTaskGame::Term() {
     if (this != nullptr) {
         render = &static_cast<IScnRender&>(*this);
     }
-    removeRenderCB__4CScnFP10IScnRender(unk74, render);
+    unk74->removeRenderCB(render);
     CtrlObjectParam_DestroyWork();
     // Dual induction mirrors retail: slot byte counter and u32 offset.
     u32 i = 0;
@@ -1070,7 +1070,7 @@ extern "C" void CTaskGame_moveFadeOut(CTaskGame* self) {
                   reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf1, 0.0f, 0.0f, 0.0f, 1.0f)));
     CTaskGame_setVec4_tmp buf2;
     GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC),
-                  getTargetFramerate__9CDeviceVIFv() >> 1,
+                  CDeviceVI::getTargetFramerate() >> 1,
                   reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f)));
     CTaskGame_setVec4_tmp buf3;
     Scn_ReleaseUnk80(self->unk74, 0, CTaskGame_setVec4(&buf3, 0.0f, 0.0f, 0.0f, 0.0f));
@@ -1093,7 +1093,7 @@ extern "C" void CTaskGame_moveFadeOut(CTaskGame* self) {
 extern "C" void CTaskGame_movePrepFade(CTaskGame* self) {
     self->unk100++;
     if (CTaskGame_windowGate(self) == 0) {
-        self->unk78 = getTargetFramerate__9CDeviceVIFv() * 5;
+        self->unk78 = CDeviceVI::getTargetFramerate() * 5;
         u32 v0;
         u32* pool = reinterpret_cast<u32*>(lbl_eu_80525598);
         v0 = pool[0];
@@ -1129,12 +1129,12 @@ extern "C" void CTaskGame_moveFadeTick(CTaskGame* self) {
     }
     self->unk78--;
     if ((s32)self->unk78 > 0) {
-        if ((u32)self->unk78 <= getTargetFramerate__9CDeviceVIFv() * 4 - (getTargetFramerate__9CDeviceVIFv() >> 1)) {
+        if ((u32)self->unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
             if (CTaskGame_padConfirm(self) != 0) {
-                self->unk78 = getTargetFramerate__9CDeviceVIFv() >> 1;
+                self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
                 CTaskGame_setVec4_tmp buf;
                 GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC),
-                              getTargetFramerate__9CDeviceVIFv() >> 1,
+                              CDeviceVI::getTargetFramerate() >> 1,
                               reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f)));
                 CTaskGame_setLoadScreen(1, 1);
                 u32 v0;
@@ -1179,10 +1179,10 @@ extern "C" void CTaskGame_moveWaitPad(CTaskGame* self) {
     self->unk78--;
     if ((s32)self->unk78 > 0) {
         if (CTaskGame_padConfirm(self) != 0) {
-            self->unk78 = getTargetFramerate__9CDeviceVIFv() >> 1;
+            self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
             CTaskGame_setVec4_tmp buf1;
             GamePicShiftTexParams(reinterpret_cast<void*>(self->unkD0),
-                          getTargetFramerate__9CDeviceVIFv() >> 1,
+                          CDeviceVI::getTargetFramerate() >> 1,
                           reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf1, 0.0f, 0.0f, 0.0f, 1.0f)));
             CTaskGame_setLoadScreen(1, 1);
             // Pool entry view: MWCC keeps the entry address relative to the
@@ -1198,10 +1198,10 @@ extern "C" void CTaskGame_moveWaitPad(CTaskGame* self) {
     } else {
         self->unk7C++;
         if ((s32)self->unk7C >= 2) {
-            self->unk78 = getTargetFramerate__9CDeviceVIFv() >> 1;
+            self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
             CTaskGame_setVec4_tmp buf2;
             GamePicShiftTexParams(reinterpret_cast<void*>(self->unkD0),
-                          getTargetFramerate__9CDeviceVIFv() >> 1,
+                          CDeviceVI::getTargetFramerate() >> 1,
                           reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 1.0f)));
             CTaskGame_setLoadScreen(1, 1);
             CTaskGamePtmfPool* pool2 = reinterpret_cast<CTaskGamePtmfPool*>(
@@ -1260,7 +1260,7 @@ extern "C" void CTaskGame_moveTeardown(CTaskGame* self) {
         self->unkD0 = 0;
     }
     if (cf::CTaskGameCf::getInstance() != 0) {
-        if (self->unk100 >= getTargetFramerate__9CDeviceVIFv() * 8) {
+        if (self->unk100 >= CDeviceVI::getTargetFramerate() * 8) {
             if (gMoveHookFlag != 0) {
                 u32 v0;
                 u32* pool = reinterpret_cast<u32*>(lbl_eu_805255F8);
@@ -1810,7 +1810,7 @@ extern "C" void CTaskGame_moveTitleTick(CTaskGame* self) {
                 self->unk188 = static_cast<u8>(Scn_GetUnk80Resource(self->unk74));
             }
             CTaskGame_setVec4_tmp buf;
-            Scn_ReleaseUnk80(self->unk74, getTargetFramerate__9CDeviceVIFv() >> 1,
+            Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
                           CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
             u32 v0;
             u32* pool = reinterpret_cast<u32*>(lbl_eu_80525790);
@@ -1897,7 +1897,7 @@ extern "C" void CTaskGame_moveAfterSave(CTaskGame* self) {
                       CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
     } else {
         CTaskGame_setVec4_tmp buf2;
-        Scn_ReleaseUnk80(self->unk74, getTargetFramerate__9CDeviceVIFv() >> 1,
+        Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
                       CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f));
     }
     self->unk188 = 0;
@@ -1929,7 +1929,7 @@ extern "C" void CTaskGame_moveAfterOpt(CTaskGame* self) {
                       CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
     } else {
         CTaskGame_setVec4_tmp buf2;
-        Scn_ReleaseUnk80(self->unk74, getTargetFramerate__9CDeviceVIFv() >> 1,
+        Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
                       CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f));
     }
     self->unk188 = 0;
@@ -1970,11 +1970,11 @@ extern "C" void CTaskGame_moveExitFade(CTaskGame* self) {
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
     } else {
-        self->unk78 = getTargetFramerate__9CDeviceVIFv() >> 1;
-        CTaskGame_fadeStream(getTargetFramerate__9CDeviceVIFv() >> 1, 0.0f);
+        self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
+        CTaskGame_fadeStream(CDeviceVI::getTargetFramerate() >> 1, 0.0f);
         CTaskGame_setVec4_tmp buf;
         Scn_ReleaseUnk80(self->unk74,
-                      getTargetFramerate__9CDeviceVIFv() >> 1,
+                      CDeviceVI::getTargetFramerate() >> 1,
                       CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
         u32 v1;
         u32* pool2 = reinterpret_cast<u32*>(lbl_eu_805257E4);
@@ -2353,7 +2353,7 @@ void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 
     if (found == 0) {
         DevFile_SubstLangPath(filename.mString);
     }
-    gTaskGameInstance->unkD8 = dispatchFilePlayback__7CLibCriFPCcUli(filename.mString, a3, a1);
+    gTaskGameInstance->unkD8 = CLibCri::dispatchFilePlayback(filename.mString, a3, a1);
     // Single textual read of the flag word: retail hoists the global-pointer
     // load above the branch and shares it between both arms.
     u32 flags = gTaskGameInstance->unk68;
@@ -2423,7 +2423,7 @@ extern "C" int CTaskGame_openVision(u32 a, u32 b, float f, u32 c, u32 d, u32 e) 
             if (mtl::MemManager::getMaxAllocSize(c) < budget) {
                 c = static_cast<u32>(mtl::MemManager::getHandleMEM1());
             }
-            gTaskGameInstance->unkE8 = dispatchFilePlayback__7CLibCriFPCcUli(filename.mString, c, 0);
+            gTaskGameInstance->unkE8 = CLibCri::dispatchFilePlayback(filename.mString, c, 0);
             if ((u32)(gTaskGameInstance->unkE8 + 0x10000) != 0xFFFF) {
                 gTaskGameInstance->unkEC = a;
                 return 1;
@@ -2511,7 +2511,7 @@ extern "C" void CTaskGame_stopVision() {
 extern "C" void CTaskGame_fadeStream(int frames, float volume) {
     if (gTaskGameInstance != nullptr && (u32)gTaskGameInstance->unkD8 != 0xFFFFFFFFu) {
         fadeStreamVolume__7CLibCriFv(gTaskGameInstance->unkD8, volume,
-                                  (float)frames * getSecPerFrame__9CDeviceVIFv(), 2);
+                                  (float)frames * CDeviceVI::getSecPerFrame(), 2);
     }
 }
 // Retail CTaskGame_enumListCtor: enum-list holder ctor. Seeds +0x00 from the CTaskGame

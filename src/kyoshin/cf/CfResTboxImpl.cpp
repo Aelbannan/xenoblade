@@ -204,7 +204,7 @@ void ResTbox_OpenResource(CfResTboxImpl* ths) {
     parent->field_94 = 0;
     if (((cf::CfGameManager*)parent)->getEffectFlagState() == 0) return;
     if (gmGameFlags & 0x100000) return;
-    if (isSceneActive__Q22cf13CfGameManagerFv() != 0) return;
+    if (cf::CfGameManager::isSceneActive() != 0) return;
     ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr29C();
     int ok = 1;
     if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;

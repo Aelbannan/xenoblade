@@ -182,7 +182,7 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
 
         nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
         IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
-            getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1, mLayout));
+            CDeviceFont::getFontInfo(1, mLayout));
         nw4r::ut::Font* font = fontObj->getFont();
         ApplyFontToTxtPanes(rootPane, font);
 

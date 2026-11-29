@@ -46,7 +46,7 @@ extern "C" void MenuUpdate_SignalGlobalField64();
 void CMenuGetItem_SetField54();
 extern "C" void invalidateQstFlag();
 extern "C" void CTaskGame_offerLoadCap();
-extern "C" void resetBattlePresentation__Q22cf13CfGameManagerFv();
+
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 extern "C" void awardCollectCount(int val);
@@ -909,7 +909,7 @@ void CSaveLoad::finish() {
             CTaskGame::getInstance();
             CTaskGame_offerLoadCap();
         } else {
-            resetBattlePresentation__Q22cf13CfGameManagerFv();
+            cf::CfGameManager::resetBattlePresentation();
         }
     }
     return;

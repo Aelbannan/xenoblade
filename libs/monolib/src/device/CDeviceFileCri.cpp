@@ -915,7 +915,7 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
 
     mRetryCounter++;
     if (mRetryCounter < maxRetries) {
-        setGlobalMessage__10CExceptionFv((CException*)sCriFilePathC[0]);
+        ((CException*)sCriFilePathC[0])->setGlobalMessage();
         return false;
     }
     

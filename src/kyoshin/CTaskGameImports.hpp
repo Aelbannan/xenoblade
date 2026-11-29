@@ -375,7 +375,7 @@ extern "C" void CTaskGame_fadeStream(int frames, float volume);
 extern "C" void CUICfManager_openSaveMenu();
 extern "C" u32 Scn_GetUnk80Resource(CScnNw4r* scene);
 int formatVoiceFilePath(char* buffer, int index, int value);
-extern "C" int dispatchFilePlayback__7CLibCriFPCcUli(const char* filename, u32 allocHandle, int fileHandle);
+
 extern "C" u32 calcStreamBufferSize__7CLibCriFv(int arg);
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
 int hasPackFile(const char* pName);

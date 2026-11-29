@@ -17,7 +17,7 @@
 extern "C" {
 // Releases a registered file path from the CDeviceFile manager
 // (CDeviceFile::func_8044F0E4; header edit out of scope for this session).
-void cancelJobsForPath__11CDeviceFileFPCc(const char* path);
+
 // Locale/count selector latch (defined in CDeviceFile.cpp).
 void DevFile_SetByteA9(u8 val);
 }
@@ -197,10 +197,10 @@ bool CNBanner::load() {
 // the object-delete scaffold: it always frees the dynamic buffer alone.
 void CNBanner::unload() {
     if (this->mBusy != 0) {
-        cancelJobsForPath__11CDeviceFileFPCc(this->mPath.c_str());
+        CDeviceFile::cancelJobsForPath(this->mPath.c_str());
         for (int i = 0; i < this->mCount; i++) {
             if ((s8)this->mFiles[i].mString[0] != 0) {
-                cancelJobsForPath__11CDeviceFileFPCc(this->mFiles[i].c_str());
+                CDeviceFile::cancelJobsForPath(this->mFiles[i].c_str());
             }
         }
         this->mBusy = 0;

@@ -48,7 +48,7 @@ extern "C" {
     int strcmp(const char* s1, const char* s2);
     void* memset(void* ptr, int val, u32 size);
     void* getOrCreateBdatObj__Q22cf13CfGameManagerFv(const char* name, unsigned short param);
-    void* createBdatCollisionObj__Q22cf13CfGameManagerFv();
+
     void* createBattleActor__Q22cf13CfGameManagerFv(int index, int mode);
     void* createNpcActor__Q22cf13CfGameManagerFv(int index);
 }
@@ -1572,7 +1572,7 @@ int findParty(VMThread* pThread, int handle, int retType) {
     if (strcmp(name, &lbl_eu_804FA74C[0x6B]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x54]) == 0) {
         result = getOrCreateBdatObj__Q22cf13CfGameManagerFv(&lbl_eu_804FA74C[0x6B], (u16)param);
     } else if (strcmp(name, &lbl_eu_804FA74C[0x79]) == 0) {
-        result = createBdatCollisionObj__Q22cf13CfGameManagerFv();
+        result = cf::CfGameManager::createBdatCollisionObj();
     }
     if (!result) {
         vmOCExceptionThrow(pThread);
@@ -1798,7 +1798,7 @@ int startBattle(VMThread* pThread, int handle, int retType) {
     const char* name = vmArgStringGet(2, ptr1);
     VMArg* ptr2 = vmArgPtrGet(pThread, 2);
     int param = vmArgIntGet(3, ptr2);
-    void* battleMgr = createBdatCollisionObj__Q22cf13CfGameManagerFv();
+    void* battleMgr = cf::CfGameManager::createBdatCollisionObj();
     if (battleMgr) {
         ((cf::CfObjectModel*)battleMgr)->field_0x94 = 5;
         CollObjStoreResIdRaw(battleMgr, (u16)param);

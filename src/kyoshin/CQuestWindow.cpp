@@ -241,13 +241,13 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     gQuestWindowRefCount = gQuestWindowRefCount + 1;
     setPresentationFlag__Q22cf13CfGameManagerFv(true);
     code80135FDC_postIncByte_64080();
-    field_0xE8 = getEnabledInputFlags__Q22cf13CfGameManagerFv();
+    field_0xE8 = cf::CfGameManager::getEnabledInputFlags();
 
     // Classic-pad pad-flag mask when the detected pad type is CLASSIC.
     isClassic = cf::CfGameManager::isClassicController(-1);
     padFlags = isClassic != 0 ? 0x61800C : 0x1803C;
-    enablePadFlags__Q22cf13CfGameManagerFUlb(-1, 0);
-    enablePadFlags__Q22cf13CfGameManagerFUlb(padFlags, 1);
+    cf::CfGameManager::enablePadFlags(-1, 0);
+    cf::CfGameManager::enablePadFlags(padFlags, 1);
 
     // Install the initial Move hook (12-byte ptmf copy).
     mMoveFunc = *reinterpret_cast<const CTTask<IUIWindow>::MoveFunc*>(
@@ -930,8 +930,8 @@ void CQuestWindow::Term() {
     field_0x94 = 0;
     spQuestWindow = 0;
     mMemRegion.deleteRegion();
-    enablePadFlags__Q22cf13CfGameManagerFUlb(-1, 0);
-    enablePadFlags__Q22cf13CfGameManagerFUlb(field_0xE8, 1);
+    cf::CfGameManager::enablePadFlags(-1, 0);
+    cf::CfGameManager::enablePadFlags(field_0xE8, 1);
     DecMenuCounter64080();
     if (GetItemMulti_IsActiveFlag() == 0) {
         if (code80135FDC_getByte_64080() == 0) {

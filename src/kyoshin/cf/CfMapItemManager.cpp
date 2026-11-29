@@ -63,7 +63,7 @@ int CMainMenu_CheckOpenState();
 int MapSelectSCIsCreated();
 int func_80083118__Q22cf13CfGameManagerFv(int v);
 int CfGimmick_CheckStateFlag2CC8(int v);
-u32 getCurrentSlotIndex__Q22cf13CfGameManagerFv();
+
 u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv();
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 v);
 int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
@@ -448,7 +448,7 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
     Bdat_GetTable_AA34();
     void* table = (void*)self->getItemTable();
     u32 clock = getReloadParam0();
-    u16 curArea = getCurrentSlotIndex__Q22cf13CfGameManagerFv();
+    u16 curArea = cf::CfGameManager::getCurrentSlotIndex();
     u16 curMap = getQueuedFileEventCount__Q22cf13CfGameManagerFv();
 
     // Declaration order fixes the stack-cell layout (later locals get lower
@@ -660,7 +660,7 @@ void CfMapItemManager::tryPickupMapItem() {
     if (gmGameFlags & 0x00400000) return;          // bit 22: cutscene-ish gate
     if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv() != 0) return;
     if (gmGameFlags & 0xAFA40000) return;
-    if (isSceneActive__Q22cf13CfGameManagerFv() != 0) return;
+    if (cf::CfGameManager::isSceneActive() != 0) return;
     if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) return;
 
     // Player feet position + small Y offset, fed to the item lookup.

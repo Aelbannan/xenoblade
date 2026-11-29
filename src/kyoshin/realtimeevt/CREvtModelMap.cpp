@@ -86,7 +86,7 @@ void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* pData, void* resource);
 void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* pData, void* pFile, int flags);
 mtl::ALLOC_HANDLE getScnCounter__Fv();
 extern void* getMapEffectManager__Q22cf13CfGameManagerFv();
-extern void setHandleParam__11CDeviceFileFP11CFileHandleUl(CFileHandle*, u32);
+
 }
 u32 EvtSeqGetStateBit5();
 
@@ -268,16 +268,16 @@ void CREvtModelMap::loadFiles()
             if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                 mFileHandle1 = CDeviceFile::readFile(
                     gmScene->getAllocHandle(), filePath.mString, this, 0, 0);
-                setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle1, mtl::MemManager::getHandleMEM2());
+                CDeviceFile::setHandleParam(mFileHandle1, mtl::MemManager::getHandleMEM2());
             } else {
                 mFileHandle1 = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
-                setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle1, gmScene->getAllocHandle());
+                CDeviceFile::setHandleParam(mFileHandle1, gmScene->getAllocHandle());
             }
             if (EvtSeqGetStateBit5()) {
-                setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle1, getScnCounter__Fv());
+                CDeviceFile::setHandleParam(mFileHandle1, getScnCounter__Fv());
             }
-            setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle1, mtl::MemManager::getHandleMEM1());
+            CDeviceFile::setHandleParam(mFileHandle1, mtl::MemManager::getHandleMEM1());
             if (((CREvtModelMapNameInfo*)mPtr1C)->field_0x58 & 1) {
                 CDeviceFile::setHandleFlag1(mFileHandle1);
             }
@@ -289,16 +289,16 @@ void CREvtModelMap::loadFiles()
                 if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                     mFileHandle2 = CDeviceFile::readFile(
                         gmScene->getAllocHandle(), filePath.mString, this, 0, 0);
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle2, mtl::MemManager::getHandleMEM2());
+                    CDeviceFile::setHandleParam(mFileHandle2, mtl::MemManager::getHandleMEM2());
                 } else {
                     mFileHandle2 = CDeviceFile::readFile(
                         mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle2, gmScene->getAllocHandle());
+                    CDeviceFile::setHandleParam(mFileHandle2, gmScene->getAllocHandle());
                 }
                 if (EvtSeqGetStateBit5()) {
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle2, getScnCounter__Fv());
+                    CDeviceFile::setHandleParam(mFileHandle2, getScnCounter__Fv());
                 }
-                setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle2, mtl::MemManager::getHandleMEM1());
+                CDeviceFile::setHandleParam(mFileHandle2, mtl::MemManager::getHandleMEM1());
                 if (((CREvtModelMapNameInfo*)mPtr1C)->field_0x58 & 1) {
                     CDeviceFile::setHandleFlag1(mFileHandle2);
                 }
@@ -311,16 +311,16 @@ void CREvtModelMap::loadFiles()
                 if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                     mFileHandle3 = CDeviceFile::readFile(
                         gmScene->getAllocHandle(), filePath.mString, this, 0, 0);
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle3, mtl::MemManager::getHandleMEM2());
+                    CDeviceFile::setHandleParam(mFileHandle3, mtl::MemManager::getHandleMEM2());
                 } else {
                     mFileHandle3 = CDeviceFile::readFile(
                         mtl::MemManager::getHandleMEM2(), filePath.mString, this, 0, 0);
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle3, gmScene->getAllocHandle());
+                    CDeviceFile::setHandleParam(mFileHandle3, gmScene->getAllocHandle());
                 }
                 if (EvtSeqGetStateBit5()) {
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle2, getScnCounter__Fv());
+                    CDeviceFile::setHandleParam(mFileHandle2, getScnCounter__Fv());
                 }
-                setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle3, mtl::MemManager::getHandleMEM1());
+                CDeviceFile::setHandleParam(mFileHandle3, mtl::MemManager::getHandleMEM1());
                 if (((CREvtModelMapNameInfo*)mPtr1C)->field_0x58 & 1) {
                     CDeviceFile::setHandleFlag1(mFileHandle3);
                 }

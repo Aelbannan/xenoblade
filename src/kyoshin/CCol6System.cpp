@@ -2243,7 +2243,7 @@ void col6DoOpenBox(CCol6System* self) {
     CtrlRemote_SetSharedBit(0x7fd, CtrlRemote_TouchBitByArg(0x7fd) + b);
 
     // Seed the TaskLOD/audio slots for this player's three id ranges.
-    UnkClass_80083298* gm = getGameSubManager__Q22cf13CfGameManagerFv();
+    UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
         u8 v1 = (u8)(((s8)self->mPadA5_0 + 1) * 10 + f + 1);
         CTaskLOD::activateLOD(v1);
@@ -2560,7 +2560,7 @@ void Col6_OpenBox_2DB4(CCol6System* self) {
     UnkClass_80083298* gm;
     u8 count = (u8)CtrlRemote_TouchBitByArg(0x802);
     s32 n = (s32)count + 0x14;
-    gm = getGameSubManager__Q22cf13CfGameManagerFv();
+    gm = cf::CfGameManager::getGameSubManager();
     if (gm != 0) {
         u8 v = (u8)(count + 0x32);
         CTaskLOD::activateLOD(v);

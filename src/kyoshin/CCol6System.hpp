@@ -177,7 +177,7 @@ int isCameraReady__Q22cf13CfGameManagerFv();                          // CfGameM
 void lookupEffectForResource__Q22cf13CfGameManagerFv(u32, u32, u32);           // CfGameManager.cpp
 void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
 void isEffectReady__Q22cf13CfGameManagerFv(u32, ml::CVec3*, ml::CVec3*, u32, f32); // CfGameManager.cpp
-UnkClass_80083298* getGameSubManager__Q22cf13CfGameManagerFv();       // CfGameManager.cpp
+
 extern "C" void Col6FormatBufferString(char* buffer, const char* format, ...); // EU format helper (unmangled retail)
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
 // CCur.cpp

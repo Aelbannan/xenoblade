@@ -551,8 +551,8 @@ extern "C" void submitLodBillMtx__Q23LOD17UnkClass_80468434Fv(u32 idx, const f32
 
 // Not decompiled yet (retail body 0x3b8): the callers see only this
 // declaration, so the empty member definition below is never inlined into them.
-extern "C" void updateSubViewFrame__Q23LOD17UnkClass_8046D144FPUci(
-    LOD::UnkClass_8046D144* self, u8* p, int a);
+
+
 
 // The ScnProc draw callback and the pool helpers are real LOD::LODMemMan
 // static members (declarations in the header).
@@ -651,8 +651,8 @@ extern u32 LodDrawRecords18;
 extern u32 sLodCacheTailFlag;
 
 // TU-internal callees used by the two rebuild/update passes below.
-extern "C" void initLodState__Q23LOD17UnkClass_8046A530Fv(
-    LOD::UnkClass_8046A530* self);
+
+
 // bindResMdl / acquireResFileSlot are real LOD::LODMemMan static members.
 
 // Header of the shared buffer handed in r4 (offsets consumed here).
@@ -884,8 +884,7 @@ void LOD::UnkClass_8046D144::rebuildFromSharedBuffer(u32 arg) {
     nw4r::g3d::G3dObj* grp2 = getScnGroupChild(scene, 8);
     ((LODG3dMgrVt*)grp2)->vf0B(((LODMgrObj*)grp2)->field_0xE4, field_0xAC);
 
-    initLodState__Q23LOD17UnkClass_8046A530Fv(
-        (LOD::UnkClass_8046A530*)&this->mSubObject);
+    ((LOD::UnkClass_8046A530*)&this->mSubObject)->initLodState();
 
     // Tail: reset the distance/scale state and enable flags 1|2.  Retail
     // reloads both constants here (the loop-scoped copies have died).
@@ -2809,8 +2808,7 @@ void LOD::UnkClass_8046D144::dispatchViewUpdate(LOD::UnkClass_8046D144* self, in
         if (((LODScnGate*)getScnRootPtr(Scn_GetCurrentScene()))->field_0x19 == 0) {
             sub->updateLodLayersForView(frame->field_0x9C, frame->field_0x1E0);
         }
-        updateSubViewFrame__Q23LOD17UnkClass_8046D144FPUci(
-            sub, frame->field_0x9C, task);
+        sub->updateSubViewFrame(frame->field_0x9C, task);
     }
 }
 
@@ -2830,7 +2828,7 @@ void LOD::LODMemMan::handleViewUpdate(nw4r::g3d::ScnProc* proc, int param) {
         CScn* scn3 = Scn_GetCurrentScene();
         LODViewFrame* vf = Scn_HasCamItem(scn3, view);
         LOD::UnkClass_8046D144* sub = (LOD::UnkClass_8046D144*)((LODScnProcUD*)proc)->mUserData;
-        updateSubViewFrame__Q23LOD17UnkClass_8046D144FPUci(sub, vf->field_0x9C, param);
+        sub->updateSubViewFrame(vf->field_0x9C, param);
     }
 }
 

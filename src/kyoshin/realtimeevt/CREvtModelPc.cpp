@@ -44,7 +44,7 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     extern void simCoupleModel(void* model, void* texName);
     extern void simRefreshFlag8(void* model, f32 val);
 
-    extern void setHandleParam__11CDeviceFileFP11CFileHandleUl(CFileHandle* pFileHandle, u32 val);
+
     // CDeviceFile::getFileSize: retail passes a second (flag) argument the
     // monolib header does not declare yet.
     extern int getFileSize__11CDeviceFileFPCc(const char* pPath, int flag);
@@ -367,7 +367,7 @@ void CREvtModelPc::loadFiles() {
                         param = mtl::MemManager::getHandleMEM2();
                     }
                     mFileReq[i] = CDeviceFile::readFile(heap, path.c_str(), this, 0, 0);
-                    setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileReq[i], param);
+                    CDeviceFile::setHandleParam(mFileReq[i], param);
                     if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 1) {
                         CDeviceFile::setHandleFlag1(mFileReq[i]);
                     }
@@ -406,7 +406,7 @@ void CREvtModelPc::loadFiles() {
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[0] = CDeviceFile::readFile(heap, path0.c_str(), this, 0, 0);
-            setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileReq[0], param);
+            CDeviceFile::setHandleParam(mFileReq[0], param);
             if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 1) {
                 CDeviceFile::setHandleFlag1(mFileReq[0]);
             }
@@ -443,7 +443,7 @@ void CREvtModelPc::loadFiles() {
                 param = mtl::MemManager::getHandleMEM2();
             }
             mFileReq[5] = CDeviceFile::readFile(heap, path5.c_str(), this, 0, 0);
-            setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileReq[5], param);
+            CDeviceFile::setHandleParam(mFileReq[5], param);
             if (((CREvtModelPcEvtData*)mPtr1C)->mLoadFlags & 1) {
                 CDeviceFile::setHandleFlag1(mFileReq[5]);
             }

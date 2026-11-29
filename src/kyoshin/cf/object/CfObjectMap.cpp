@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/IResInfo.hpp"  // real CResLookup owner (getResourceBase/isInUse/cmpField4Eq)
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
+#include "kyoshin/cf/CTaskCulling.hpp"
 
 // (Local CResLookup deleted: uses real owner in kyoshin/cf/IResInfo.hpp.)
 // (Local CScnEnvLgtCtrlListItem deleted: uses real owner in
@@ -66,7 +67,7 @@ void cf::CfObjectMap::cleanupMap() {
         scnLgtRemoveLgtItem(gmScene->mLgtCtrl, resource);
         this->field_0x2F3C = nullptr;
     }
-    clearOccFrustums__Q22cf12CTaskCullingFv();
+    cf::CTaskCulling::clearOccFrustums();
 }
 
 // Retail symbol is fake-Fv (MWCC_CASES §fake-Fv): the splitter mangled
@@ -311,7 +312,7 @@ extern "C" void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         }
     }
     self->field_0x2F44 = 10;
-    reloadOccFrustums__Q22cf12CTaskCullingFv();
+    cf::CTaskCulling::reloadOccFrustums();
     if (Scn_GetFrameDelta(gmScene) > 0.05f) {
         Scn_SetTimeScale(gmScene, 1.0f);
     }

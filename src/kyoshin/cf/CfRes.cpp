@@ -2577,7 +2577,7 @@ extern "C" int CfRes_cmpField4Eq(void* unused, const void* obj, u32 val) {
 // `child` resource object is passed through by callers but not used here.
 void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent) {
     if (parent->field_28 != 0) {
-        cancel__11CDeviceFileFP11CFileHandle(parent->field_28);
+        CDeviceFile::cancel(parent->field_28);
         parent->field_04 = 0;
         parent->field_08 = 0;
         parent->field_28 = 0;

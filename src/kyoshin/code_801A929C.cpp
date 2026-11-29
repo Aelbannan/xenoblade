@@ -729,7 +729,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
             gate14 = 0;
         }
     }
-    if (isSceneActive__Q22cf13CfGameManagerFv()) {
+    if (cf::CfGameManager::isSceneActive()) {
         gate14 = 1;
     }
     if ((u8)gate14 != self->mFlag19) {

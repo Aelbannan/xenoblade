@@ -46,9 +46,9 @@ void* MapFx_ResolveOwner(void* obj);
 void  releaseNode__17UnkClass_8047CD0CFv(void* unk, void* task); // UnkClass_8047CD0C::func
 // getInstance__Q22cf14CBattleManagerFv comes from CfGameManager.hpp
 // (extern "C" CBattleManagerView* form) - do not redeclare here.
-f32 SinFIdx__Q24nw4r4mathFf(f32);
-f32 CosFIdx__Q24nw4r4mathFf(f32);
-f32 Atan2FIdx__Q24nw4r4mathFff(f32 y, f32 x);
+
+
+
 
 // Data labels (vtables / ptmf constants).
 extern const char lbl_eu_80532D58[];  // secondary vtable
@@ -189,9 +189,9 @@ extern "C" int movePcFacingSinCosUpdate(CCtrlMovePC* self) {
         self->mVec90.y = lbl_eu_80667B60;      // 0x94 = 0.0
         cf::CfObjectActor* w = (cf::CfObjectActor*)self->mObject;
         f32 s = w->CfObject_getMoveHeadAngle();                 // vtable 0x5b4
-        self->mVec90.x = SinFIdx__Q24nw4r4mathFf(lbl_eu_80667B9C * s);
+        self->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * s);
         f32 c = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();
-        self->mVec90.z = CosFIdx__Q24nw4r4mathFf(lbl_eu_80667B9C * c);
+        self->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * c);
         setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
     } else {
         self->mStateFunc = lbl_eu_80532C98;
@@ -212,9 +212,9 @@ extern "C" int movePcCounterFacingUpdate(CCtrlMovePC* self) {
         u16 flag = ((cf::CfMoveSub*)sub)->mField530;
         if ((flag & 1u) == 0) {                // clrlwi. bit 31
             f32 a = w->CfObject_getMoveHeadAngle();             // vtable 0x5b4
-            self->mVec90.x = SinFIdx__Q24nw4r4mathFf(lbl_eu_80667B9C * a);
+            self->mVec90.x = nw4r::math::SinFIdx(lbl_eu_80667B9C * a);
             f32 b = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();
-            self->mVec90.z = CosFIdx__Q24nw4r4mathFf(lbl_eu_80667B9C * b);
+            self->mVec90.z = nw4r::math::CosFIdx(lbl_eu_80667B9C * b);
             setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, lbl_eu_80667B68);
             return 0;
         }
@@ -670,11 +670,11 @@ int movePcUpdateWalk(cf::CCtrlMovePC* self) {
                 self->mArr124[3] = cnt + 1;
                 if (cnt >= 15) {
                     self->mArr124[3] = 0;
-                    f32 ang = Atan2FIdx__Q24nw4r4mathFff(self->mVec90.x, self->mVec90.z);
+                    f32 ang = nw4r::math::Atan2FIdx(self->mVec90.x, self->mVec90.z);
                     self->mFloat100 = 0.02454369328916073f * ang;
                     f32 a = 0.02454369328916073f * ang + ml::pi;
-                    f32 c = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * a);
-                    f32 s = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * a);
+                    f32 c = nw4r::math::CosFIdx(40.7436637878418f * a);
+                    f32 s = nw4r::math::SinFIdx(40.7436637878418f * a);
                     ml::CVec3 facing(s, 0.0f, c);
                     ml::CVec3 off = facing * 3.0f;
                     ml::CVec3 spot = *((cf::CfObject*)((char*)self->mObject + 0x3e9c))->CfObject_getPosVector()
@@ -741,8 +741,8 @@ int movePcUpdateWalk(cf::CCtrlMovePC* self) {
                 s16 cnt = self->mArr124[3];
                 f32 t = f30 * (f32)(cnt & 1) + f29;
                 f32 angle = ampBase * t + self->mFloat100;
-                f32 cosv = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * angle);
-                f32 sinv = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * angle);
+                f32 cosv = nw4r::math::CosFIdx(40.7436637878418f * angle);
+                f32 sinv = nw4r::math::SinFIdx(40.7436637878418f * angle);
                 ml::CVec3 dir;
                 dir.x = sinv;
                 dir.y = 0.0f;
@@ -1048,7 +1048,7 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
                     f32 th = 2.0f + speed;
                     if (dist2 < th * th) {
                         if (dist2 < 0.0f) {
-                            Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                         }
                         f32 inv = (dist2 > 0.0f) ? dist2 * nw4r::math::FrSqrt(dist2) : 0.0f;
                         spd = 0.30000001192092896f * (inv / th) + 0.10000000149011612f;
@@ -1058,7 +1058,7 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
                 self->mFlags4C |= 0x4u;
                 if (dist2 > 64.0f) {
                     if (dist2 < 0.0f) {
-                        Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                     }
                     f32 inv = (dist2 <= 0.0f) ? dist2 * nw4r::math::FrSqrt(dist2) : 0.0f;
                     spd = 0.10000000149011612f * (inv - 8.0f) + 1.0f;
@@ -1202,8 +1202,8 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
         // Overspeed: just face the movement direction.
         if (self->mFlags50 & 1u) {
             f32 ang = movePcProbeGoalAngle(self);
-            self->mVec90.x = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * ang);
-            self->mVec90.z = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * ang);
+            self->mVec90.x = nw4r::math::SinFIdx(40.7436637878418f * ang);
+            self->mVec90.z = nw4r::math::CosFIdx(40.7436637878418f * ang);
             setMoveFacing((cf::CCtrlMoveBase*)self, (const ml::CVec3*)&self->mVec90, 0.20000000298023224f);
             return 0;
         }
@@ -1624,8 +1624,8 @@ int movePcUpdateTop(cf::CCtrlMovePC* self) {
 
     if (other == 0 || other <= mine) {
         f32 ang = self->mFloat100 + ml::halfpi;   // + pi/2
-        f32 s = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * ang);
-        f32 c = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * ang);
+        f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
+        f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
         f32 dir = self->mVec78.x * s + self->mVec78.z * c;
         if (self->mShort120 == 1) {
             if (dir > 0.699999988079071f) {
@@ -1818,9 +1818,9 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
         }
 
         // --- steer: rotate the facing toward the approach vector ---
-        f32 cosA = CosFIdx__Q24nw4r4mathFf(
+        f32 cosA = nw4r::math::CosFIdx(
             40.7436637878418f * ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle());
-        f32 sinA = SinFIdx__Q24nw4r4mathFf(
+        f32 sinA = nw4r::math::SinFIdx(
             40.7436637878418f * ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle());
 
         ml::CVec3 facing(sinA, 0.0f, cosA);
@@ -1863,7 +1863,7 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
                 slopeK = 1.0f;
             }
             if (dist < 0.0f) {
-                Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
             }
             f32 inv;
             if (dist > 0.0f) {
@@ -1946,7 +1946,7 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
         self->mVec90.z = facing.z * (-work.y);
         dist = work.x * work.x + work.z * work.z;
         if (dist < 0.0f) {
-            Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
         }
         f32 inv2;
         if (dist > 0.0f) {
@@ -2003,7 +2003,7 @@ int movePcUpdateFollow(cf::CCtrlMovePC* self) {
                                     reinterpret_cast<nw4r::math::VEC3*>(op));
                 f32 e2 = pd->x * pd->x + pd->y * pd->y + pd->z * pd->z;
                 if (e2 < self->mDistFC * self->mDistFC) {
-                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                 }
 
                 bestLen = 0.0f;
@@ -2098,16 +2098,16 @@ int movePcUpdateReposition(cf::CCtrlMovePC* self) {
 
         // Rotate the local up vector into world space by facing yaw, then by
         // the approach angle, to get the lateral offset direction.
-        f32 s1 = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * self->mFloat100);
-        f32 c1 = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * self->mFloat100);
+        f32 s1 = nw4r::math::SinFIdx(40.7436637878418f * self->mFloat100);
+        f32 c1 = nw4r::math::CosFIdx(40.7436637878418f * self->mFloat100);
         Mtx mY = {
             {c1, 0.0f, s1, 0.0f},
             {0.0f, 1.0f, 0.0f, 0.0f},
             {-s1, 0.0f, c1, 0.0f},
         };
         ml::CVec3 v(0.0f, -1.0f, 0.0f);
-        f32 s2 = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * angle);
-        f32 c2 = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * angle);
+        f32 s2 = nw4r::math::SinFIdx(40.7436637878418f * angle);
+        f32 c2 = nw4r::math::CosFIdx(40.7436637878418f * angle);
         Mtx mZ = {
             {c2, -s2, 0.0f, 0.0f},
             {s2, c2, 0.0f, 0.0f},
@@ -2119,8 +2119,8 @@ int movePcUpdateReposition(cf::CCtrlMovePC* self) {
         v = v * radius;
         target = target + v;
 
-        f32 c3 = CosFIdx__Q24nw4r4mathFf(40.7436637878418f * self->mFloat100);
-        f32 s3 = SinFIdx__Q24nw4r4mathFf(40.7436637878418f * self->mFloat100);
+        f32 c3 = nw4r::math::CosFIdx(40.7436637878418f * self->mFloat100);
+        f32 s3 = nw4r::math::SinFIdx(40.7436637878418f * self->mFloat100);
         ml::CVec3 facing(s3, 0.0f, c3);
         ml::CVec3 diff = target - facing;
         ml::CVec3 sum = target + facing;
@@ -2454,9 +2454,9 @@ f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
     for (int i = 0; i < 2; i++) {
         f32 ang = ((cf::CfObjectActor*)self->mObject)->CfObject_getMoveHeadAngle();   // vtable 0x5b4
         for (int j = 0; j < 4; j++) {
-            dir.z = 2.0f * CosFIdx__Q24nw4r4mathFf(40.7436637878418f * ang);
+            dir.z = 2.0f * nw4r::math::CosFIdx(40.7436637878418f * ang);
             dir.y = 0.0f;
-            dir.x = 2.0f * SinFIdx__Q24nw4r4mathFf(40.7436637878418f * ang);
+            dir.x = 2.0f * nw4r::math::SinFIdx(40.7436637878418f * ang);
             diff = goal - dir;
             sum = goal + dir;
             start = diff;
@@ -2464,9 +2464,9 @@ f32 movePcProbeGoalAngle(cf::CCtrlMovePC* self) {
             if (ScnRes_SegQueryForward_E348(&start, &end, 0, 0x2000, 0) != 0) {
                 ScnRes_CopyEntryMid(&n, 0);
                 if (i == 0) {
-                    return 0.02454369328916073f * Atan2FIdx__Q24nw4r4mathFff(-n.x, -n.z);
+                    return 0.02454369328916073f * nw4r::math::Atan2FIdx(-n.x, -n.z);
                 }
-                return 0.02454369328916073f * Atan2FIdx__Q24nw4r4mathFff(n.x, n.z);
+                return 0.02454369328916073f * nw4r::math::Atan2FIdx(n.x, n.z);
             }
             ang = ang + ml::halfpi;
         }
@@ -2581,9 +2581,9 @@ void movePcUpdatePairFollow(cf::CCtrlMovePC* self) {
         // converted to f32 before scaling
         f32 amp = (f32)(h & 7) * ampScale;
         f32 rad = baseRadius + (f32)(h >> 4);
-        f32 s = SinFIdx__Q24nw4r4mathFf(degScale * amp);
+        f32 s = nw4r::math::SinFIdx(degScale * amp);
         probe.x += rad * s;
-        f32 c = CosFIdx__Q24nw4r4mathFf(degScale * amp);
+        f32 c = nw4r::math::CosFIdx(degScale * amp);
         probe.z += rad * c;
 
         if (ScnRes_VertRayForward_E398(&probe, 0x4a05, 0, 0, -10.0f, 0.707099974155426f) == 0) {

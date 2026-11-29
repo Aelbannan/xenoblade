@@ -20,6 +20,7 @@
 
 #include "kyoshin/code_801F3BE0.hpp"  // getUnk80664658, GimBind/UnbindEnemyActor (owner)
 #include "kyoshin/cf/CSuddenCommu.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
 // CAIAction.cpp C-ABI imports: the +0x3380 CAIAction subobject helpers
 // (declared in CfObjectPc.hpp for the Pc TU; this TU does not include it).
@@ -627,7 +628,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc167() {
 // by getGlobalPtr6409C. Returns whatever getBdatStringColumnValue produced (the
 // retail leaves it in r3).
 u32 cf::CfObjectEne::getEneBdatColumn(const char* column) {
-    return getBdatStringColumnValue((void*)getGlobalPtr6409C__Q22cf13CfGameManagerFv(), column,
+    return getBdatStringColumnValue((void*)cf::CfGameManager::getGlobalPtr6409C(), column,
                                     (u16)_6D0 >> 4);
 }
 
@@ -636,7 +637,7 @@ u32 cf::CfObjectEne::getEneBdatColumn(const char* column) {
 // us-800b00f8: bdat lookup helper (`this` is unused; the table is the
 // getGlobalWord640A4 result).
 u32 cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
-    return getBdatStringColumnValue((u8*)getGlobalWord640A4__Q22cf13CfGameManagerFv(), col, index);
+    return getBdatStringColumnValue((u8*)cf::CfGameManager::getGlobalWord640A4(), col, index);
 }
 
 

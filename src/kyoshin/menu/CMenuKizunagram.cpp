@@ -61,8 +61,8 @@ extern "C" void __dt__11CKizunagramFv(UnkKizunaMenuSub98* _this, int flags);
 // C++-linkage helper - retail emits the mangled form playUISound__FUl.
 
 // Scene/task-system helpers (retail-unmangled callee names).
-extern "C" void waitForDrawDone__9CDeviceVIFv();
-extern "C" void removeRenderCB__4CScnFP10IScnRender(CScn*, IScnRender*);
+
+
 extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 
@@ -171,10 +171,10 @@ CMenuKizunagram::~CMenuKizunagram() {
 void CMenuKizunagram::Init() {}
 
 void CMenuKizunagram::Term() {
-    waitForDrawDone__9CDeviceVIFv();
+    CDeviceVI::waitForDrawDone();
     Scn_SetPauseFlag(reinterpret_cast<CScn*>(mParentRef), 1);
 
-    removeRenderCB__4CScnFP10IScnRender(reinterpret_cast<CScn*>(mParentRef), this);
+    (reinterpret_cast<CScn*>(mParentRef))->removeRenderCB(this);
 
     mTitleAHelp.teardown();
     teardownKizuna((UnkKizunaSelfC6F0*)&mSub98);

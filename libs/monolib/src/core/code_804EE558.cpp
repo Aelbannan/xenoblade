@@ -31,7 +31,7 @@ extern CGradEntry lbl_eu_80660038[360]; // sin table
 extern CGradEntry lbl_eu_80660B78[360]; // cos table
 
 // External helpers (other monolib TUs).
-extern GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
+
 extern void* cacheInstance__9CDeviceGX;
 extern u32 getAdjustFlag__8CGXCacheFv(void* cache);
 extern void* Scn_FindCamItem(void* rsrc, int idx);
@@ -410,8 +410,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
                              const float* color, const ml::CVec3* size, void* clampInfo,
                              s16 flag, CMarkerMtxSrc* mtxSrc, float angleDeg, float alpha,
                              float vertRot) {
-    float fbW = (float)getRenderModeObj__9CDeviceVIFv()->fbWidth;
-    float fbH = (float)getRenderModeObj__9CDeviceVIFv()->efbHeight;
+    float fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
+    float fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
 
     if (pos->x < 0.0f || fbW < pos->x) {
         return 0;
@@ -444,8 +444,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
     }
 
     ml::CVec3 tex[10];
-    fbW = (float)getRenderModeObj__9CDeviceVIFv()->fbWidth;
-    fbH = (float)getRenderModeObj__9CDeviceVIFv()->efbHeight;
+    fbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
+    fbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
     for (s16 i = 0; i < 10; i++) {
         if (i < 9) {
             tex[i].x = verts[i].x / fbW;
@@ -464,10 +464,10 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
     }
 
     if (alpha > 0.0f) {
-        float gfbW = (float)getRenderModeObj__9CDeviceVIFv()->fbWidth;
+        float gfbW = (float)CDeviceVI::getRenderModeObj()->fbWidth;
         float rad = 0.017453292f * angleDeg;
         float deg = 57.29578f * rad;
-        float gfbH = (float)getRenderModeObj__9CDeviceVIFv()->efbHeight;
+        float gfbH = (float)CDeviceVI::getRenderModeObj()->efbHeight;
         float ax = alpha * (size->x / gfbW);
         float ay = alpha * (size->y / gfbH);
         tex[0].x = tex[0].x + size->x * (ax * gradLookup(lbl_eu_80660038, deg)) / gfbW;
@@ -490,8 +490,8 @@ u32 drawScreenMarkerFan(u32 texMapId, CDrawCtxLocal* draw, const ml::CVec3* pos,
     matColor.b = (u8)(255.0f * color[2]);
     matColor.a = (u8)(255.0f * color[3]);
 
-    float h4628 = (float)getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    float w4628 = (float)getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    float h4628 = (float)CDeviceVI::getRenderModeObj()->efbHeight;
+    float w4628 = (float)CDeviceVI::getRenderModeObj()->fbWidth;
     pushProjMtx(1, w4628, h4628);
 
     Mtx ident;

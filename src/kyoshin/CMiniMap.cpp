@@ -146,7 +146,7 @@ void RemoveChild__Q34nw4r3lyt4PaneFPQ34nw4r3lyt4Pane(void* parent, void* child);
 void AppendChild__Q34nw4r3lyt4PaneFPQ34nw4r3lyt4Pane(void* parent, void* child);
 void PrependChild__Q34nw4r3lyt4PaneFPQ34nw4r3lyt4Pane(void* parent, void* child);
 void deleteTextboxOrPicture__10CLibLayoutFv(void* pane);
-void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
+
 int sprintf(char*, const char*, ...);
 // (memberized: MiniMapRequestMapImage -> CMMMapImg::MiniMapRequestMapImage; declaration moved into class CMMMapImg)
 }
@@ -745,7 +745,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             f32 len2 = nw4r::math::VEC3LenSq(diff1);
                             if (len2 > clamp * clamp) {
                                 if (len2 < 0.0f) {
-                                    Warning__Q24nw4r2dbFPCciPCce(
+                                    nw4r::db::Warning(
                                         (const char*)lbl_eu_80526324, 0x273,
                                         (const char*)lbl_eu_80526300);
                                 }
@@ -1001,7 +1001,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             f32 len2 = nw4r::math::VEC3LenSq(diff2);
                             if (len2 > clamp * clamp) {
                                 if (len2 < 0.0f) {
-                                    Warning__Q24nw4r2dbFPCciPCce(
+                                    nw4r::db::Warning(
                                         (const char*)lbl_eu_80526324, 0x273,
                                         (const char*)lbl_eu_80526300);
                                 }
@@ -2603,7 +2603,7 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
                 f32 len2 = nw4r::math::VEC3LenSq(diff);
                 // Negated form compiles to the cror/beq branch shape.
                 if (!(len2 < 0.0f)) {
-                    Warning__Q24nw4r2dbFPCciPCce(
+                    nw4r::db::Warning(
                         (const char*)lbl_eu_80526324, 0x273,
                         (const char*)lbl_eu_80526300);
                 }

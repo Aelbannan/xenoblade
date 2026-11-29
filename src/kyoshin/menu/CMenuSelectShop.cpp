@@ -22,6 +22,7 @@
 #include "kyoshin/menu/CMenuSelectShop.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+#include "monolib/scn/CScn.hpp"
 
 // ---------------------------------------------------------------------------
 // ShopSel_CreateSingleton  (us-8018bb40)
@@ -105,7 +106,7 @@ void CMenuSelectShop::Init() {
 
     playUISound(0x29);
 
-    addRenderCB__4CScnFP10IScnRenderUlUl(mScene, this, 0xd, 0);
+    mScene->addRenderCB(this, 0xd, 0);
 
     mMemRegion.validateHeap();
 }
@@ -120,7 +121,7 @@ void CMenuSelectShop::Init() {
 void CMenuSelectShop::Term() {
     CDeviceVI::waitForDrawDone();
 
-    removeRenderCB__4CScnFP10IScnRender(mScene, this);
+    mScene->removeRenderCB(this);
 
     mSelShop.teardownShopWin();
     mCursor.cleanup();

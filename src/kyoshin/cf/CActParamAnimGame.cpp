@@ -14,6 +14,7 @@
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"  // real owner of the +0x4C/+0xAC/+0xC4 link slots
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 // CBattleState +0x10 (__vt__Q22cf12CBattleState / JP __vt__Q22cf12CBattleState word 3):
@@ -97,7 +98,7 @@ void clampAnimMove(void*);
 void steerAnimHead(void*);
 void setActiveBit(void*, int);
 void stopAnimMove(void*);
-f32 getSecPerFrame__9CDeviceVIFv();
+
 }
 
 // Fall/air update: runs while airborne. Refreshes the fall scale pair,
@@ -138,7 +139,7 @@ void applyFallMove(cf::CActParamAnimGame* selfV) {
         // drift is (vel*dt + face dir) + move*dt. The intermediate copies are
         // kept so each stage lands in its own stack temporary (retail layout).
         f32 speed = self->field390;
-        f32 dt = speed * getSecPerFrame__9CDeviceVIFv();
+        f32 dt = speed * CDeviceVI::getSecPerFrame();
         ml::CVec3 velStep = self->vec3C0() * dt;
         ml::CVec3 moveStep = self->vec3F0() * dt;
         ml::CVec3 faceSum = velStep + self->vec3CC();
@@ -166,7 +167,7 @@ void applyFallMove(cf::CActParamAnimGame* selfV) {
         // Normalize the horizontal speed into +0x448.
         f32 sp2 = delta.z * delta.z + delta.x * delta.x;
         if (sp2 < lbl_eu_80666040) {
-            Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
         }
         f32 len = lbl_eu_80666040;
         if (sp2 > lbl_eu_80666040) {
@@ -202,15 +203,15 @@ typedef unsigned char u8;
 typedef signed char s8;
 
 extern "C" {
-f32 SinFIdx__Q24nw4r4mathFf(f32);
-f32 CosFIdx__Q24nw4r4mathFf(f32);
-f32 Atan2FIdx__Q24nw4r4mathFff(f32, f32);
-void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
+
+
+
+
 void PSVECCrossProduct(const Vec*, const Vec*, Vec*);
 void PSVECNormalize(const Vec*, Vec*);
 f32 PSVECMag(const Vec*);
-bool isTvFormatPal__9CDeviceVIFv();
-f32 getSecPerFrame__9CDeviceVIFv();
+
+
 
 void setAnimPosVec(void*, const ml::CVec3*);
 void addAnimHeight(void*, f32);
@@ -230,7 +231,7 @@ int ScnRes_Notify5Ptr_E470(void*, void*, void*, void*, void*, f32, f32);
 int ScnRes_TableByteThunk_E5A8(void*, u32, u32, u32);
 void* ScnRes_GetEntryHead2_E520(int);
 void* ScnRes_GetEntryPtr_E50C(u32);
-u32 getTargetFramerate__9CDeviceVIFv(void);
+
 extern "C" void scnImN4DynStop(void*, void*);
 int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
@@ -410,7 +411,7 @@ shared:
                         if ((self->field4EC & 4) == 0) {
                             ml::CVec3 vec1fc;
                             if (ScnRes_FetchScaleRow_E53C((f32*)&vec1fc, (s32)lowerIdx)) {
-                                f32 fr = (f32)getTargetFramerate__9CDeviceVIFv();
+                                f32 fr = (f32)CDeviceVI::getTargetFramerate();
                                 vec1fc *= fr;
                                 *(u32*)&self->field3F0 = *(u32*)&vec1fc.x;
                                 *(u32*)&self->field3F4 = *(u32*)&vec1fc.y;
@@ -430,7 +431,7 @@ shared:
                 if ((self->field4EC & 4) == 0) {
                     ml::CVec3 vec1f0;
                     if (ScnRes_FetchScaleRow_E53C((f32*)&vec1f0, (s32)upperIdx)) {
-                        f32 fr = (f32)getTargetFramerate__9CDeviceVIFv();
+                        f32 fr = (f32)CDeviceVI::getTargetFramerate();
                         vec1f0 *= fr;
                         *(u32*)&self->field3F0 = *(u32*)&vec1f0.x;
                         *(u32*)&self->field3F4 = *(u32*)&vec1f0.y;
@@ -572,7 +573,7 @@ shared:
                         ml::CVec3 vec1a8;
                         ScnRes_CopyEntryMid(&vec1a8, selIdx);
                         ml::CVec3 vec19c = self->vec3F0();
-                        f32 f5 = self->field390 * getSecPerFrame__9CDeviceVIFv();
+                        f32 f5 = self->field390 * CDeviceVI::getSecPerFrame();
                         ml::CVec3 tmp = self->vec3C0() * f5;
                         ml::CVec3 vec190 = tmp;
                         vec190 += self->vec3CC();
@@ -592,7 +593,7 @@ shared:
                             f32 len2 = vec19c.x * vec19c.x + vec19c.z * vec19c.z;
                             if (len2 >= 4225.0f) {
                                 if (!(len2 >= 0.0f)) {
-                                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                                 }
                                 f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
                                 f32 inv = 1.0f / len;
@@ -602,7 +603,7 @@ shared:
                             if (vec1a8.y <= 0.98f) {
                                 f32 len2b = vec190.x * vec190.x + vec190.z * vec190.z;
                                 if (!(len2b >= 0.0f)) {
-                                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                                 }
                                 f32 lenb = len2b <= 0.0f ? 0.0f : len2b * nw4r::math::FrSqrt(len2b);
                                 f32 invb = 1.0f / lenb;
@@ -610,7 +611,7 @@ shared:
                                 f32 nvz = vec190.z * invb;
                                 f32 len2c = vec1a8.x * vec1a8.x + vec1a8.z * vec1a8.z;
                                 if (!(len2c >= 0.0f)) {
-                                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                                 }
                                 f32 lenc = len2c <= 0.0f ? 0.0f : len2c * nw4r::math::FrSqrt(len2c);
                                 f32 invc = 1.0f / lenc;
@@ -709,15 +710,15 @@ void runBattleMove(void* selfV) {
     if (self->field530 & 4) pos.y += 0.5f;
     if (self->field530 & 8) {
         pos.y -= 2.0f;
-        pos.x = self->field514 - 2.0f * SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444);
-        pos.z = self->field51C - 2.0f * CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444);
+        pos.x = self->field514 - 2.0f * nw4r::math::SinFIdx(40.743663f * self->field444);
+        pos.z = self->field51C - 2.0f * nw4r::math::CosFIdx(40.743663f * self->field444);
     }
     self->field530 &= 0xFFF1;
     goto commit;
 
 bit1clear:
     {
-        f32 f31v = isTvFormatPal__9CDeviceVIFv() ? 1.2f : 1.0f;
+        f32 f31v = CDeviceVI::isTvFormatPal() ? 1.2f : 1.0f;
         f32 f29v = simGetTvFadeConst();
         f32 f30v = ((CActParamAnim*)self)->getAttachedAnimRate() - f29v;
         f32 f29b = ((CActParamAnim*)self)->getAttachedAnimTime();
@@ -730,7 +731,7 @@ bit1clear:
     pos.x += 0.1f * (self->field514 - pos.x);
     pos.z += 0.1f * (self->field51C - pos.z);
     {
-        dir = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444));
+        dir = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field444));
         up = pos + ((self->field530 & 4) ? ml::CVec3(0.0f, 1.0f, 0.0f) : ml::CVec3(0.0f, -1.5f, 0.0f));
         ml::CVec3 t3 = up + dir * 3.0f;
         if (ScnRes_SegQueryForward_E348(&up, &t3, self->field4A8, 0, 0) != 0
@@ -738,7 +739,7 @@ bit1clear:
             ml::CVec3 v;
             ScnRes_CopyEntryMid(&v, 0);
             if (v.y <= 0.7071f) {
-                setTurnScale((CActParamAnim*)self, 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(-v.x, -v.z));
+                setTurnScale((CActParamAnim*)self, 0.024543693f * nw4r::math::Atan2FIdx(-v.x, -v.z));
             }
         }
     }
@@ -750,14 +751,14 @@ commit:
 mode0:
     if ((flags & 0x30) != 0) {
         up2 = pos + ml::CVec3(0.0f, 1.0f, 0.0f);
-        dir2 = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444));
+        dir2 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field444));
         ml::CVec3 t3b = up2 + dir2 * 2.0f;
         if (ScnRes_SegQueryForward_E348(&up2, &t3b, self->field4A8, 0, 0) != 0
             && ScnRes_EntryFlagThunk_E5A4(8192, 0) != 0) {
             ml::CVec3 v;
             ScnRes_CopyEntryMid(&v, 0);
             if (v.y <= 0.7071f) {
-                setTurnScale((CActParamAnim*)self, 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(-v.x, -v.z));
+                setTurnScale((CActParamAnim*)self, 0.024543693f * nw4r::math::Atan2FIdx(-v.x, -v.z));
             }
         }
         if (self->field530 & 0x20) {
@@ -801,13 +802,13 @@ next:
         if (f29v * self->field430 >= getAnimMinSpeed()) {
             f28v = *(f32*)((u8*)self->owner08 + 0x14) * self->field394;
         }
-        f31v = f28v * (1000.0f * getAnimWalkKmh(self) / 3600.0f) * (self->field390 * getSecPerFrame__9CDeviceVIFv());
+        f31v = f28v * (1000.0f * getAnimWalkKmh(self) / 3600.0f) * (self->field390 * CDeviceVI::getSecPerFrame());
         if (self->field530 & 0x400) {
             f32 a = *(f32*)((u8*)self->owner08 + 0xC);
-            f30v = fabsf(f31v * SinFIdx__Q24nw4r4mathFf(40.743663f * a));
-            accel.y = f31v * CosFIdx__Q24nw4r4mathFf(40.743663f * a);
-            ml::CVec3 d2 = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444));
-            ml::CVec3 d3 = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field440), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field440));
+            f30v = fabsf(f31v * nw4r::math::SinFIdx(40.743663f * a));
+            accel.y = f31v * nw4r::math::CosFIdx(40.743663f * a);
+            ml::CVec3 d2 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field444));
+            ml::CVec3 d3 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field440), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field440));
             ml::CVec3 upv = ml::CVec3(0.0f, 1.0f, 0.0f);
             ml::CVec3 cross;
             PSVECCrossProduct((const Vec*)&d2, (const Vec*)&upv, (Vec*)&cross);
@@ -822,10 +823,10 @@ next:
             accel.x = cross.x * f30v;
             accel.z = cross.z * f30v;
         } else {
-            accel.x = f31v * SinFIdx__Q24nw4r4mathFf(40.743663f * self->field440);
-            accel.z = f31v * CosFIdx__Q24nw4r4mathFf(40.743663f * self->field440);
-            ml::CVec3 d4 = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444));
-            ml::CVec3 d5 = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field440), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field440));
+            accel.x = f31v * nw4r::math::SinFIdx(40.743663f * self->field440);
+            accel.z = f31v * nw4r::math::CosFIdx(40.743663f * self->field440);
+            ml::CVec3 d4 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field444));
+            ml::CVec3 d5 = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field440), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field440));
             f32 dot = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&d4, (const nw4r::math::VEC3*)&d5);
             accel.y = f31v * dot;
             f32 scale = 1.0f - fabsf(dot);
@@ -837,7 +838,7 @@ next:
         target.x = self->field3A8;
         target.y = self->field3AC;
         target.z = self->field3B0;
-        dirM = ml::CVec3(SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444), 0.0f, CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444));
+        dirM = ml::CVec3(nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, nw4r::math::CosFIdx(40.743663f * self->field444));
         moved = 1;
         u32 hit;
         if (accel.x == 0.0f && accel.y == 0.0f && accel.z == 0.0f) {
@@ -869,7 +870,7 @@ next:
         nz = -v.z;
         f32 len2 = nx * nx + nz * nz;
         if (!(len2 >= 0.0f)) {
-            Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 627, lbl_eu_80526300);
+            nw4r::db::Warning(lbl_eu_80526324, 627, lbl_eu_80526300);
         }
         f32 len;
         if (len2 <= 0.0f) {
@@ -884,7 +885,7 @@ next:
             nz = 0.3f * (nz - dirM.z) + dirM.z;
             len2 = nx * nx + nz * nz;
             if (!(len2 >= 0.0f)) {
-                Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 627, lbl_eu_80526300);
+                nw4r::db::Warning(lbl_eu_80526324, 627, lbl_eu_80526300);
             }
             f32 lenb;
             if (len2 <= 0.0f) {
@@ -900,13 +901,13 @@ next:
                 nz = -v.z;
             }
         }
-        f28v = 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(nx, nz);
+        f28v = 0.024543693f * nw4r::math::Atan2FIdx(nx, nz);
         setTurnScale((CActParamAnim*)self, f28v);
-        dirM.x = SinFIdx__Q24nw4r4mathFf(40.743663f * f28v);
-        dirM.z = CosFIdx__Q24nw4r4mathFf(40.743663f * f28v);
+        dirM.x = nw4r::math::SinFIdx(40.743663f * f28v);
+        dirM.z = nw4r::math::CosFIdx(40.743663f * f28v);
         if (accel.x == 0.0f && accel.y == 0.0f && accel.z == 0.0f) goto ground;
         {
-            f32 f2v = 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(accel.z * dirM.x - accel.x * dirM.z, accel.y);
+            f32 f2v = 0.024543693f * nw4r::math::Atan2FIdx(accel.z * dirM.x - accel.x * dirM.z, accel.y);
             if (sAnimGameQuarterPiInit == 0) { sAnimGameQuarterPiRad = ml::pi * 0.25f; sAnimGameQuarterPiInit = 1; }
             f32 p4 = sAnimGameQuarterPiRad;
             if (p4 >= f2v && f2v >= -p4) {
@@ -999,7 +1000,7 @@ after_hit:
     {
         ml::CVec3 zero2 = ml::CVec3(0.0f, 0.0f, 0.0f);
         setAnimPosVec(self, &zero2);
-        ml::CVec3 d = ml::CVec3(0.2f * SinFIdx__Q24nw4r4mathFf(40.743663f * self->field444), 0.0f, 0.2f * CosFIdx__Q24nw4r4mathFf(40.743663f * self->field444));
+        ml::CVec3 d = ml::CVec3(0.2f * nw4r::math::SinFIdx(40.743663f * self->field444), 0.0f, 0.2f * nw4r::math::CosFIdx(40.743663f * self->field444));
         pos = pos - d;
         setAnimSubPos((CActParamAnim*)self, (const CActParamAnimData3*)&pos);
     }
@@ -1518,7 +1519,7 @@ bool probeGroundAt(cf::CActParamAnimGame* selfV) {
     vecEC.x = -norm.x * lbl_eu_806619F8 + hit.x;
     vecEC.y = self->field3AC + 0.5f;
     vecEC.z = -norm.z * lbl_eu_806619F8 + hit.z;
-    setTurnScale((CActParamAnim*)selfV, 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(-norm.x, -norm.z));
+    setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     if (ScnRes_VertRayForward_E398((float*)&vecEC, self->field4A8, 0, 0,
                                  -2.0f, lbl_eu_8066AF20) != 0) {
         ScnRes_CopyEntryHead(&self->field514, 0);
@@ -1583,7 +1584,7 @@ bool refineHitNorm(cf::CActParamAnimGame* selfV) {
     ml::CVec3 norm;
     ScnRes_CopyEntryMid(&norm, 0);
     // Re-aim along the ground normal's yaw.
-    setTurnScale((CActParamAnim*)selfV, 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(-norm.x, -norm.z));
+    setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     // Retail reuses the dead 'base' slot for the retarget point.
     base.x = -norm.x * lbl_eu_806619FC + land.x;
     base.y = self->field3AC + lbl_eu_80666044;
@@ -1779,7 +1780,7 @@ bool probeWallPair(cf::CActParamAnimGame* selfV) {
         return false;
     }
     // Re-aim along the ground normal's yaw.
-    setTurnScale((CActParamAnim*)selfV, 0.024543693f * Atan2FIdx__Q24nw4r4mathFff(-norm.x, -norm.z));
+    setTurnScale((CActParamAnim*)selfV, 0.024543693f * nw4r::math::Atan2FIdx(-norm.x, -norm.z));
     // Commit the refined ground point.
     self->field514 = 0.08f * norm.x + hit.x;
     self->field518 = self->field3AC;
@@ -1817,14 +1818,14 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
                         f32 len2b = move->x * move->x + move->z * move->z;
                         if (len2b != 0.0f) {
                             if (!(len2 >= 0.0f)) {
-                                Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                             }
                             f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
                             f32 inv = 1.0f / len;
                             f32 nx = v128.x * inv;
                             f32 nz = v128.z * inv;
                             if (!(len2b >= 0.0f)) {
-                                Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                             }
                             f32 lenb = len2b <= 0.0f ? 0.0f : len2b * nw4r::math::FrSqrt(len2b);
                             f32 invb = 1.0f / lenb;
@@ -1922,14 +1923,14 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
             f32 len2b = moveV.x * moveV.x + moveV.z * moveV.z;
             if (len2b != 0.0f) {
                 if (!(len2 >= 0.0f)) {
-                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                 }
                 f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
                 f32 inv = 1.0f / len;
                 f32 nx = v104.x * inv;
                 f32 nz = v104.z * inv;
                 if (!(len2b >= 0.0f)) {
-                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                 }
                 f32 lenb = len2b <= 0.0f ? 0.0f : len2b * nw4r::math::FrSqrt(len2b);
                 f32 invb = 1.0f / lenb;
@@ -2042,7 +2043,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
                 f30v = -0.3f;
             } else {
                 if (!(len2 >= 0.0f)) {
-                    Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                 }
                 f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
                 f30v = -len;

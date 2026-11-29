@@ -150,7 +150,7 @@ extern unsigned char sPartsChangeEntryActive;
 extern s16 sPartsChangeScratch;
 extern s16 sPartsChangeLoadState;
 u32 CfRes_getAllocHandle();
-void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, u32 heap);
+
 
 // Pose floor constant (0.0f).
 extern const f32 lbl_eu_80667AD4;
@@ -391,7 +391,7 @@ extern "C" u8* __ct__80193270(u8* self) {
     sPartsChangeEntryActive = 0;
     sPartsChangeLoadState = 0;
     memset(self + 0xA828, 0, 0xA40);
-    void* arr = allocate_array__Q23mtl10MemManagerFUlUl(0xC0, CfRes_getAllocHandle());
+    void* arr = mtl::MemManager::allocate_array(0xC0, CfRes_getAllocHandle());
     *(void**)(self + 0xA81C) = arr;
     // Retail reloads the table pointer before each unrolled slot store (the
     // stores may alias the member), so index through the member expression.

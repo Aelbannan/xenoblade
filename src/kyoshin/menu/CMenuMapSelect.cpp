@@ -159,7 +159,7 @@ extern "C" CTitleAHelp* ItemEx_CopyTitle(CTitleAHelp* dest, CTitleAHelp* src);
 extern "C" {
 extern char lbl_eu_8050B498[];
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-void waitForDrawDone__9CDeviceVIFv();
+
 void Scn_SetPauseFlag(CScn* scn, int flag);
 void BgTex_Release_3D9C(CBgTex* self);
 void UIWin_ControlWindowLists(u32, u32);
@@ -360,7 +360,7 @@ void FloorMapCopy(CFloorMap* dest, const CFloorMap& src) {
 }
 
 void CMenuMapSelect::Term() {
-    waitForDrawDone__9CDeviceVIFv();
+    CDeviceVI::waitForDrawDone();
     Scn_SetPauseFlag(static_cast<CScn*>(mParent), 1);
 
     static_cast<CScn*>(mParent)->removeRenderCB(this);

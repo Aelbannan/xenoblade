@@ -12,6 +12,7 @@
 
 #include <revolution/gx/GXPixel.h>
 #include <string.h>
+#include "monolib/device/CDeviceFont.hpp"
 
 // ----- typified retail data (replaces copy_data_sections) -----
 // Composite vtable and RTTI dispatch block; the two this-adjust deltas are
@@ -170,7 +171,7 @@ void CSimpleEveTalkWin::Init() {
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
     u8* fontObj =
-        (u8*)getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1, mpLayout);
+        (u8*)CDeviceFont::getFontInfo(1, mpLayout);
     u32 fontResult =
         reinterpret_cast<CSimpleFontObj*>(fontObj)->getFontHandle();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
@@ -313,8 +314,7 @@ void CSimpleEveTalkWin::Term() {
         delete field_88;
         field_88 = 0;
     }
-    deleteRegion__17UnkClass_8045F564Fv(
-        reinterpret_cast<UnkClass_8045F564*>(mMemRegion));
+    (reinterpret_cast<UnkClass_8045F564*>(mMemRegion))->deleteRegion();
 }
 
 void CSimpleEveTalkWin::cbRenderBefore(CScn*) {
@@ -423,7 +423,7 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = owner->mpLayout->GetRootPane();
-    u8* fontObj = (u8*)getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+    u8* fontObj = (u8*)CDeviceFont::getFontInfo(
         1, owner->mpLayout);
     u32 fontResult =
         reinterpret_cast<CSimpleFontObj*>(fontObj)->getFontHandle();

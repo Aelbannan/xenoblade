@@ -17,7 +17,7 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
 /* CViewRoot::getCurrent / ::invalidCurrent come from CViewRoot.hpp
  * (monolib/core.hpp) -- no pre-mangled local spellings needed. */
 void setCurrent__9CViewRootFP5CView(CView* view);
-CWorkThread* getWorkThread__9CWorkUtilFUl(u32 workId);
+
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
 // CFontLayer.o, which is NonMatching so no C++ declaration exists anywhere).
@@ -30,16 +30,16 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRec
 void setViewFrameMode__10CViewFrameFUl(CViewFrame* frame, u32 owner);
 u32 getWhiteColor__8CGXCacheFv();
 void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
-CView* getFullScreenView__9CViewRootFv();
-CProc* pssGetRoot__5CProcFP5CProc(CProc* proc);
+
+
 void updateCmd2Color__8CGXCacheFv(CGXCache* cache, ml::CCol4* color, int flag);
 void getScissorRect1__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);
 void getScissorRect2__11CSplitFrameFRQ22ml7CRect16PC11CSplitFrame(ml::CRect16* out, void* split);
 void pushScissorRects__9CViewRootFPvPv(void* viewRect, void* scissorRect, void* insetRect);
 void popScissorRects__9CViewRootFv();
 void resetGXStateA__8CGXCacheFv(CGXCache* cache);
-void updateViewRoot__9CViewRootFv();
-void fontFlush__10CFontLayerFi(CFontLayer* layer, int flag);
+
+
 void render__10CViewFrameFv(CViewFrame* frame);
 // FloatUtils-owned .sdata2 constants used by the ctor (retail references these
 // instead of pooling TU-local copies; CView.o has .sdata2 size 0).
@@ -556,8 +556,8 @@ void CView::sortChildViews() {
 
     // Resolve the current view's proc root from its first attached work ID.
     CProc* thisRoot;
-    thisRoot = pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-        getWorkThread__9CWorkUtilFUl(endNode->mNext->mItem)));
+    thisRoot = CProc::pssGetRoot(CProc::convertToProc(
+        CWorkUtil::getWorkThread(endNode->mNext->mItem)));
 
     bool swapped;
     _reslist_node<CWorkThread*>* cur;
@@ -601,10 +601,10 @@ void CView::sortChildViews() {
                         n2 = n2->mNext;
                     }
                     if (c2 != 0) {
-                        rootCur = pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-                            getWorkThread__9CWorkUtilFUl(s1->mNext->mItem)));
-                        rootNext = pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-                            getWorkThread__9CWorkUtilFUl(s2->mNext->mItem)));
+                        rootCur = CProc::pssGetRoot(CProc::convertToProc(
+                            CWorkUtil::getWorkThread(s1->mNext->mItem)));
+                        rootNext = CProc::pssGetRoot(CProc::convertToProc(
+                            CWorkUtil::getWorkThread(s2->mNext->mItem)));
                         // Swap when only the earlier view shares our root.
                         if (rootCur != nullptr && rootNext != nullptr &&
                             rootCur == thisRoot && rootNext != thisRoot) {
@@ -647,10 +647,10 @@ void CView::sortChildViews() {
                         n2 = n2->mNext;
                     }
                     if (c2 != 0) {
-                        rootCur = pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-                            getWorkThread__9CWorkUtilFUl(s1->mNext->mItem)));
-                        rootNext = pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-                            getWorkThread__9CWorkUtilFUl(s2->mNext->mItem)));
+                        rootCur = CProc::pssGetRoot(CProc::convertToProc(
+                            CWorkUtil::getWorkThread(s1->mNext->mItem)));
+                        rootNext = CProc::pssGetRoot(CProc::convertToProc(
+                            CWorkUtil::getWorkThread(s2->mNext->mItem)));
                         // Both under our root: order by root priority.
                         if (rootCur != nullptr && rootNext != nullptr &&
                             rootCur == thisRoot && rootNext == thisRoot &&
@@ -807,7 +807,7 @@ updateMsg_loop:
                 goto updateMsg_advance;
             }
 
-            workThread = getWorkThread__9CWorkUtilFUl(entry->wid);
+            workThread = CWorkUtil::getWorkThread(entry->wid);
             childSentinel = (void**)mChildren.mStartNodePtr;
             childNode = (void**)childSentinel[0];
             while (childNode != childSentinel) {
@@ -1109,7 +1109,7 @@ void CView::renderView() {
     sortChildViews();
 
     crossRootFlag = 0;
-    fullScreenView = getFullScreenView__9CViewRootFv();
+    fullScreenView = CViewRoot::getFullScreenView();
 
     if ((fullScreenView->unk278 & 0x2) != 0) {
         goto renderView_after_cross;
@@ -1148,12 +1148,12 @@ renderView_count_fs_check:
         goto renderView_after_cross;
     }
 
-    crossRootFlag = (u32)pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-        getWorkThread__9CWorkUtilFUl(listStart->mNext->mItem)));
+    crossRootFlag = (u32)CProc::pssGetRoot(CProc::convertToProc(
+        CWorkUtil::getWorkThread(listStart->mNext->mItem)));
 
     listStart = mWorkIDList.mStartNodePtr;
-    thisRoot = pssGetRoot__5CProcFP5CProc(CProc::convertToProc(
-        getWorkThread__9CWorkUtilFUl(listStart->mNext->mItem)));
+    thisRoot = CProc::pssGetRoot(CProc::convertToProc(
+        CWorkUtil::getWorkThread(listStart->mNext->mItem)));
 
     {
         CProc* fullScreenRoot = (CProc*)crossRootFlag;
@@ -1559,7 +1559,7 @@ renderView_wk_split_check:
     goto renderView_attach_wk_check;
 
 renderView_attach_wk_body:
-    attachWork = getWorkThread__9CWorkUtilFUl(reinterpret_cast<_reslist_node<WORK_ID>*>(attachNode)->mItem);
+    attachWork = CWorkUtil::getWorkThread(reinterpret_cast<_reslist_node<WORK_ID>*>(attachNode)->mItem);
     if (attachWork == nullptr) {
         goto renderView_attach_wk_next;
     }
@@ -1587,8 +1587,8 @@ renderView_attach_wk_check:
 
     sCurrentView = nullptr;
     resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
-    updateViewRoot__9CViewRootFv();
-    fontFlush__10CFontLayerFi(static_cast<CFontLayer*>(this), 1);
+    CViewRoot::updateViewRoot();
+    (static_cast<CFontLayer*>(this))->fontFlush(1);
 
 renderView_children:
     childNode = reinterpret_cast<_reslist_node<CWorkThread*>*>(mChildren.mStartNodePtr);
@@ -1610,7 +1610,7 @@ renderView_child_check:
     goto renderView_attach_after_check;
 
 renderView_attach_after_body:
-    attachWork = getWorkThread__9CWorkUtilFUl(reinterpret_cast<_reslist_node<WORK_ID>*>(attachNode)->mItem);
+    attachWork = CWorkUtil::getWorkThread(reinterpret_cast<_reslist_node<WORK_ID>*>(attachNode)->mItem);
     if (attachWork == nullptr) {
         goto renderView_attach_after_next;
     }
@@ -1633,8 +1633,8 @@ renderView_attach_after_check:
 
     sCurrentView = nullptr;
     resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
-    updateViewRoot__9CViewRootFv();
-    fontFlush__10CFontLayerFi(static_cast<CFontLayer*>(this), 1);
+    CViewRoot::updateViewRoot();
+    (static_cast<CFontLayer*>(this))->fontFlush(1);
 
     if (crossRootFlag == 0) {
         popScissorRects__9CViewRootFv();

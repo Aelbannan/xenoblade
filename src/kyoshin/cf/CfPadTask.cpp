@@ -9,6 +9,7 @@
 #include <revolution/PAD.h>
 #include <cstring>
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/CTaskGame.hpp"
 
 extern "C" {
     extern u32 gmPauseFlags;
@@ -22,7 +23,7 @@ extern "C" {
     // here instead of including CTaskGame.hpp: that header declares a minimal
     // CLibHbm which collides with the full CLibHbm.hpp already pulled in by
     // CfPadTask.hpp -> monolib/lib.hpp.
-    s32 isMoveFuncActive__9CTaskGameFv();
+
 }
 const wchar_t* getErrMesText04();
 const wchar_t* getErrMesText05();
@@ -192,7 +193,7 @@ void CfPadTask::setButtonDisableTime(float f1) {
         if(gmPauseFlags & (1u << 21)) return;
 
         int result = checkForControllerError(update());
-        if(result != ERROR_NONE && !CLibHbm::isHbmControlInitialized() && !CWorkSystem::isOff() && !isMoveFuncActive__9CTaskGameFv()
+        if(result != ERROR_NONE && !CLibHbm::isHbmControlInitialized() && !CWorkSystem::isOff() && !CTaskGame::isMoveFuncActive()
         && mFrameCounter > SECONDS_TO_FRAMES(2)){
             if(result == ERROR_WIIMOTE_DISCONNECTED && !CGame::getGameState()) return;
 

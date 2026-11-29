@@ -29,11 +29,11 @@
 // DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
 // C-ABI imports (retail symbols are unmangled / pre-mangled C names).
-extern "C" {
-void deleteRegion__17UnkClass_8045F564Fv(void* region);
+
+
 
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-}
+
 void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p);
 
 // Global data imports (MWCC does not mangle global-scope data names).
@@ -95,7 +95,7 @@ void CMenuGameClear::Term() {
 
     mSysWin.termLayout();
     ((CBaseCur*)&mCursor)->cleanup();
-    deleteRegion__17UnkClass_8045F564Fv(&mMemRegion);
+    mMemRegion.deleteRegion();
 
     sInstance = 0;
 

@@ -467,7 +467,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, floa
 
     float lenSq = up.x * up.x + up.z * up.z;
     if (lenSq <= 0.0f) {
-        Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
     }
     float len = 0.0f;
     if (lenSq > 0.0f) {
@@ -552,7 +552,7 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
 
     float lenSq = dir->x * dir->x + dir->z * dir->z;
     if (lenSq <= 0.0f) {
-        Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
     }
     if (lenSq > 0.0f) {
         // len scoped inside the guard: dies before the matrix builds, so it

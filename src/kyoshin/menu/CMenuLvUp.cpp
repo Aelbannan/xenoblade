@@ -20,6 +20,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 
 // Unknown per-entry object, deleted via virtual dispatch (vtable+8, flag 1).
 // Only the virtual-dtor shape is required -- the real class lives in the
@@ -160,10 +161,10 @@ void* Scn_FindCamItem(void* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, MenuLvUpPose* pose,
                    const nw4r::math::VEC3* in);
 
-void waitForDrawDone__9CDeviceVIFv();
-void removeRenderCB__4CScnFP10IScnRender(CScn*, IScnRender*);
-void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender*, u32, u32);
-bool isSceneLoading__Q22cf13CfGameManagerFv();
+
+
+
+
 }
 void CCharVoiceMan_PlayLevelUpVoice(int id);
 void teardownLvUpEntry(CMenuLvUp* self, CMenuLvUpEntry* entry);
@@ -212,14 +213,14 @@ void CMenuLvUp::Init() {
         entry->field_0x08->Animate(0);
     }
 
-    addRenderCB__4CScnFP10IScnRenderUlUl(mScene, this, 7, 0);
+    mScene->addRenderCB(this, 7, 0);
 
     mMemRegion.validateHeap();
 }
 
 void CMenuLvUp::Term() {
-    waitForDrawDone__9CDeviceVIFv();
-    removeRenderCB__4CScnFP10IScnRender(mScene, this);
+    CDeviceVI::waitForDrawDone();
+    mScene->removeRenderCB(this);
     // Release the per-entry objects (virtual deleting-dtor dispatch, flag 1)
     // and re-null the slots.
     for (u8 i = 0; i < 3; i++) {
@@ -249,7 +250,7 @@ void CMenuLvUp::Move() {
         return;
     if (!IsMenuState621F0()) return;
     if (gmGameFlags & 0xbfe40000) return;
-    if (isSceneLoading__Q22cf13CfGameManagerFv()) return;
+    if (cf::CfGameManager::isSceneLoading()) return;
 
     if (mField11C != 0) {
         f32 resetFrame = 0.0f;
@@ -301,7 +302,7 @@ void CMenuLvUp::cbRenderBefore(CScn*) {
         return;
     if (!IsMenuState621F0()) return;
     if (gmGameFlags & 0xbfe40000) return;
-    if (isSceneLoading__Q22cf13CfGameManagerFv()) return;
+    if (cf::CfGameManager::isSceneLoading()) return;
     if (mField11C == 0) return;
 
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);

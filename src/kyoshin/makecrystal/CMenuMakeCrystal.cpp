@@ -31,7 +31,7 @@ struct CMakeCrystalCopyBlock {
 // see CTaskGameEvt.cpp / CSysWinScenarioLog.cpp precedent).
 // ---------------------------------------------------------------------------
 extern "C" {
-void waitForDrawDone__9CDeviceVIFv();
+
 void CUICfManager_createQueuedMenus();
 void BgTex_Draw_3D7C(void* self, nw4r::lyt::DrawInfo* di);   // CBgTex layout draw
 void BgTex_Tick_3D54(void* self);                            // CBgTex animate
@@ -262,7 +262,7 @@ MCStateRecord* MakeCrystalCopyStateRecord(MCStateRecord* dst, volatile MCStateRe
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 
 void CMenuMakeCrystal::Term() {
-    waitForDrawDone__9CDeviceVIFv();
+    CDeviceVI::waitForDrawDone();
     CUICfManager_createQueuedMenus();
     Scn_SetPauseFlag(mScene, 1);
     IScnRender* render = this;

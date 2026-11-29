@@ -161,18 +161,18 @@ bool CDesktop::wkStandbyLogin(){
     // thread.
     CProcRoot* root = CProcRoot::getInstance();
 
-    void* bgMem = mtl::MemManager::allocate(0x1F0, getWorkMem__17CWorkThreadSystemFv());
+    void* bgMem = mtl::MemManager::allocate(0x1F0, CWorkThreadSystem::getWorkMem());
     if(bgMem != nullptr){
         CDesktopBackGround* bg = new (bgMem) CDesktopBackGround("CDesktopBackGround", root);
     }
-    entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(static_cast<CWorkThread*>(bgMem), root, false);
+    CWorkUtil::entryWork(static_cast<CWorkThread*>(bgMem), root, false);
     *reinterpret_cast<u32*>(static_cast<u8*>(bgMem) + 0x1E4) = getView()->mWorkID;
 
-    void* exMem = mtl::MemManager::allocate(0x1F0, getWorkMem__17CWorkThreadSystemFv());
+    void* exMem = mtl::MemManager::allocate(0x1F0, CWorkThreadSystem::getWorkMem());
     if(exMem != nullptr){
         CDesktopException* ex = new (exMem) CDesktopException("CDesktopException", root);
     }
-    entryWork__9CWorkUtilFP11CWorkThreadP11CWorkThreadb(static_cast<CWorkThread*>(exMem), root, false);
+    CWorkUtil::entryWork(static_cast<CWorkThread*>(exMem), root, false);
     *reinterpret_cast<u32*>(static_cast<u8*>(exMem) + 0x1E4) = getView()->mWorkID;
 
     //Call the desktop icon's start function if set (CGame::GameMain)

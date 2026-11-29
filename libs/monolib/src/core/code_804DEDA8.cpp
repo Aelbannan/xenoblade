@@ -181,7 +181,7 @@ static inline f32 s32ToF32(s32 v) {
 
 // Import: random unit-ish vector generator (monolib/src/effect/CERand.cpp,
 // retail symbol randVec__6CERandFPQ22ml5CVec3).
-extern "C" void randVec__6CERandFPQ22ml5CVec3(ml::CVec3* v);
+
 
 extern void* spEffectNodeWork; // .sbss pointer slot (4 bytes)
 
@@ -1676,7 +1676,7 @@ void SchedAnim_InitRandDir14(CSchedAnimItem* item, u8* base, f32* ref) {
         scale = 0.0f;
     }
     if (scale > 0.0f) {
-        randVec__6CERandFPQ22ml5CVec3((ml::CVec3*)&item->mField1C);
+        CERand::randVec((ml::CVec3*)&item->mField1C);
         f32 len2 = item->mField1C * item->mField1C +
                    item->mField20 * item->mField20 +
                    item->mField24 * item->mField24;

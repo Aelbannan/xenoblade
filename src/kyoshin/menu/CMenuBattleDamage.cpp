@@ -186,7 +186,7 @@ void CMenuBattleDamage::Init() {
             nw4r::lyt::Pane* root = e.mLayout1->GetRootPane();
             CMenuBattleDamageFontView* fontObj =
                 static_cast<CMenuBattleDamageFontView*>(
-                    getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+                    CDeviceFont::getFontInfo(
                         1, e.mLayout1));
             ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)fontObj->sf7());
         }
@@ -488,7 +488,7 @@ CMenuBattleDamage* BtlDmg_Create(CProcess* parent, CScn* scene) {
         obj = __ct__CMenuBattleDamage(obj, scene);
     }
     spBattleDamageMenu = obj;
-    Regist__8CProcessFP8CProcessb(reinterpret_cast<CProcess*>(obj), parent,
+    (reinterpret_cast<CProcess*>(obj))->Regist(parent,
                                   false);
     return spBattleDamageMenu;
 }

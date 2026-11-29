@@ -68,7 +68,7 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
     bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans0, self->mAccessor, "mf70_cf60_syswin07_in.brlan");
     bindLayoutAnimTransform(self->mpLayout, &self->mpAnimTrans1, self->mAccessor, "mf70_cf60_syswin07_ef.brlan");
 
-    void* fontObj = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1, self->mpLayout);
+    void* fontObj = CDeviceFont::getFontInfo(1, self->mpLayout);
     u32 fontResult = (u32)static_cast<IDeviceFontInfo*>(fontObj)->getFont();
     // No persistent rootPane local: retail reloads GetRootPane() per use,
     // keeping callee-saved pressure down to r29-r31.
@@ -169,7 +169,7 @@ void drawPresentWin(CPresentWin* self, nw4r::lyt::DrawInfo* drawInfo) {
 // its vtable slot-2 virtual (guarded by the retail double null check) and
 // clear the layout + accessor pointers.
 extern "C" void termPresentWin(CPresentWin* self) {
-    waitForDrawDone__9CDeviceVIFv();
+    CDeviceVI::waitForDrawDone();
     self->mField30 = 0;
     if (self->mpLayout != NULL) {
         nw4r::lyt::Layout* p = self->mpLayout;

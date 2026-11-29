@@ -41,7 +41,7 @@ extern "C" int GetSoundCount__Q34nw4r3snd12SoundArchiveCFv(const nw4r::snd::Soun
 // snd_SoundSystem.h does not declare it (it is defined in the nw4r lib as a
 // mangled-name free function); declared here with extern "C" so the call
 // reloc binds to the retail-unmangled name.
-extern "C" bool IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv();
+
 
 namespace cf {
     class CfSoundMan {

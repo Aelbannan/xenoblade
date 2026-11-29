@@ -486,8 +486,7 @@ extern "C" void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font*
         }
         if (strcmp(tokens[0], &lbl_eu_80500664[3]) == 0) {
             if (type != 0) {
-                SetFont__Q34nw4r3lyt7TextBoxFPCQ34nw4r2ut4Font(
-                    (nw4r::lyt::TextBox*)type, font);
+                ((nw4r::lyt::TextBox*)type)->SetFont(font);
             }
         }
         ApplyFontToTxtPanes((nw4r::lyt::Pane*)type, font);
@@ -499,9 +498,7 @@ void setLayoutTextBoxFont(
     nw4r::lyt::Layout* layout, char* name, u32 font) {
     nw4r::lyt::Pane* pane = layout->GetRootPane()->FindPaneByName(name, true);
     if (pane != NULL) {
-        SetFont__Q34nw4r3lyt7TextBoxFPCQ34nw4r2ut4Font(
-            static_cast<nw4r::lyt::TextBox*>(pane),
-            reinterpret_cast<const nw4r::ut::Font*>(font));
+        (static_cast<nw4r::lyt::TextBox*>(pane))->SetFont(reinterpret_cast<const nw4r::ut::Font*>(font));
     }
 }
 
@@ -2289,12 +2286,12 @@ extern "C" int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC
 
     f32 dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
     if (len2A < 0.0f) {
-        Warning__Q24nw4r2dbFPCciPCce((const char*)lbl_eu_80526324, 0x273,
+        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
                                     (const char*)lbl_eu_80526300);
     }
     f32 lenA = (len2A <= 0.0f) ? 0.0f : len2A * nw4r::math::FrSqrt(len2A);
     if (len2C < 0.0f) {
-        Warning__Q24nw4r2dbFPCciPCce((const char*)lbl_eu_80526324, 0x273,
+        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
                                     (const char*)lbl_eu_80526300);
     }
     f32 lenC = (len2C <= 0.0f) ? 0.0f : len2C * nw4r::math::FrSqrt(len2C);
@@ -2306,7 +2303,7 @@ extern "C" int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC
     if (t < -1.0f) t = -1.0f;
     if (t > 1.0f) t = 1.0f;
     if (!(t <= 1.0f && t >= -1.0f)) {
-        Warning__Q24nw4r2dbFPCciPCce((const char*)lbl_eu_805262F0, 0xEF,
+        nw4r::db::Warning((const char*)lbl_eu_805262F0, 0xEF,
                                     (const char*)lbl_eu_805262C8);
     }
     return ((f32)acos(t) * ml::rad2deg) <= 60.0f;

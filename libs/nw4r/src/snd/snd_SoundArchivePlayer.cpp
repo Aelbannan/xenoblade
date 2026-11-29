@@ -89,10 +89,10 @@ extern const float lbl_eu_8066A048;
 
 // Defined in snd_BasicSound.cpp under its retail mangled name (the locked
 // header does not declare SetAmbientInfo).
-extern "C" void
-SetAmbientInfo__Q44nw4r3snd6detail10BasicSoundFRCQ54nw4r3snd6detail10BasicSound11AmbientInfo(
-    nw4r::snd::detail::BasicSound* self,
-    const nw4r::snd::detail::BasicSound::AmbientInfo& info);
+
+
+
+
 
 // Retail-named entry points (see definitions further below for why they are
 // free functions with C linkage).
@@ -1211,8 +1211,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
 
             pSeqSound->SetId(id);
             if (pArgInfo != NULL) {
-                SetAmbientInfo__Q44nw4r3snd6detail10BasicSoundFRCQ54nw4r3snd6detail10BasicSound11AmbientInfo(
-                    pSeqSound, *pArgInfo);
+                pSeqSound->SetAmbientInfo(*pArgInfo);
             }
         } else {
             OSUnlockMutex(reinterpret_cast<OSMutex*>(
@@ -1286,8 +1285,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
 
             pStrmSound->SetId(id);
             if (pArgInfo != NULL) {
-                SetAmbientInfo__Q44nw4r3snd6detail10BasicSoundFRCQ54nw4r3snd6detail10BasicSound11AmbientInfo(
-                    pStrmSound, *pArgInfo);
+                pStrmSound->SetAmbientInfo(*pArgInfo);
             }
         } else {
             OSUnlockMutex(reinterpret_cast<OSMutex*>(
@@ -1360,8 +1358,7 @@ SoundStartable::StartResult SoundArchivePlayer::detail_SetupSoundImpl(
 
             pWaveSound->SetId(id);
             if (pArgInfo != NULL) {
-                SetAmbientInfo__Q44nw4r3snd6detail10BasicSoundFRCQ54nw4r3snd6detail10BasicSound11AmbientInfo(
-                    pWaveSound, *pArgInfo);
+                pWaveSound->SetAmbientInfo(*pArgInfo);
             }
         } else {
             OSUnlockMutex(reinterpret_cast<OSMutex*>(

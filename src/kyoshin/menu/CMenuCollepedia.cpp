@@ -63,7 +63,7 @@ void CMenuCollepedia::Init() {
 // background/title widgets and the collepedia core, clear the singleton, and
 // hand control back to the game manager.
 void CMenuCollepedia::Term() {
-    waitForDrawDone__9CDeviceVIFv();
+    CDeviceVI::waitForDrawDone();
 
     mScene->removeRenderCB(this);
 

@@ -37,16 +37,16 @@ extern "C" {
     void updateOrthoGX__8CGXCacheFv(CGXCache* cache);
     void setBlendState__8CGXCacheFii(CGXCache* cache, int a, int b);
     void resetGXStateA__8CGXCacheFv(CGXCache* cache);
-    void updateViewRoot__9CViewRootFv();
+
     // `extern` is required: the retail object references this name as UNDEF
     // (4 x R_PPC_EMB_SDA21 in .text); without it this is a tentative
     // definition and collides with CDeviceGX.cpp's definition.
     extern CGXCache* cacheInstance__9CDeviceGX;
 
     // Memory manager
-    void setMemInitFlag__Q23mtl10MemManagerFb(bool flag);
+
     bool isTvFormatPal__9CDeviceVIFv();
-    bool hasFlow__12CWorkControlFv();
+
 
     // CRT
 
@@ -420,7 +420,7 @@ extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rec
 
         // Flush the quad, then draw the tint overlay on top
         resetGXStateA__8CGXCacheFv(cacheInstance__9CDeviceGX);
-        updateViewRoot__9CViewRootFv();
+        CViewRoot::updateViewRoot();
 
         CDrawGX drawGx;
         drawGx.setZCompare(0);
@@ -429,7 +429,7 @@ extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rec
         drawGx.renderRect(rect);
 
         resetGXStateA__8CGXCacheFv(cacheInstance__9CDeviceGX);
-        updateViewRoot__9CViewRootFv();
+        CViewRoot::updateViewRoot();
         // (destructor runs automatically at scope exit)
 
         return true;
@@ -646,7 +646,7 @@ void CLibCriMoviePlay::wkUpdate() {
         if (entry->mPlyHandle == nullptr) {
             // Entry not in use - free its saved texture buffers under the
             // memory-manager lock.
-            setMemInitFlag__Q23mtl10MemManagerFb(false);
+            mtl::MemManager::setMemInitFlag(false);
             if (entry->mSavedTexBufY != nullptr) {
                 MemManager::deallocate(entry->mSavedTexBufY);
                 entry->mSavedTexBufY = nullptr;
@@ -655,7 +655,7 @@ void CLibCriMoviePlay::wkUpdate() {
                 MemManager::deallocate(entry->mSavedTexBufCbCr);
                 entry->mSavedTexBufCbCr = nullptr;
             }
-            setMemInitFlag__Q23mtl10MemManagerFb(true);
+            mtl::MemManager::setMemInitFlag(true);
             continue;
         }
 
@@ -706,7 +706,7 @@ void CLibCriMoviePlay::wkUpdate() {
         }
 
         // Mute while a flow event is active (-960 selected via mask)
-        bool flowActive = hasFlow__12CWorkControlFv();
+        bool flowActive = CWorkControl::hasFlow();
         mwPlySetOutVol(entry->mPlyHandle, flowActive ? -960 : 0);
     }
 
@@ -763,7 +763,7 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
             // the memory-manager lock.
             MovieEntry* cur = &mEntries[0];
         for (int i = 0; i < 4; i++) {
-            setMemInitFlag__Q23mtl10MemManagerFb(false);
+            mtl::MemManager::setMemInitFlag(false);
             if (cur->mSavedTexBufY != nullptr) {
                 MemManager::deallocate(cur->mSavedTexBufY);
                 cur->mSavedTexBufY = nullptr;
@@ -772,7 +772,7 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
                 MemManager::deallocate(cur->mSavedTexBufCbCr);
                 cur->mSavedTexBufCbCr = nullptr;
             }
-            setMemInitFlag__Q23mtl10MemManagerFb(true);
+            mtl::MemManager::setMemInitFlag(true);
             cur++;
         }
 
@@ -839,7 +839,7 @@ stop:
         if (sInstance == nullptr) return;
 
         // Lock memory manager
-        setMemInitFlag__Q23mtl10MemManagerFb(false);
+        mtl::MemManager::setMemInitFlag(false);
 
         MovieEntry* cur = &sInstance->mEntries[0];
         for (u32 i = 0; i < 4; i++) {
@@ -871,7 +871,7 @@ stop:
         }
 
         // Unlock memory manager
-        setMemInitFlag__Q23mtl10MemManagerFb(true);
+        mtl::MemManager::setMemInitFlag(true);
     }
 
     // Returns true if any active movie matches id (id == -1 matches any).

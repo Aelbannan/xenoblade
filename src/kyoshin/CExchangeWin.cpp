@@ -17,7 +17,7 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 extern void playUISound(u32);
-extern "C" void deleteRegion__17UnkClass_8045F564Fv(void* region);
+
 
 
 
@@ -88,7 +88,7 @@ void CExchangeWin::ExWin_Teardown() {
         mLayout = NULL;
     }
     releaseArcResourceAccessor(mAccessor);
-    deleteRegion__17UnkClass_8045F564Fv(&mMemRegion);
+    mMemRegion.deleteRegion();
 }
 
 int CExchangeWin::getField25() { return field_25; }

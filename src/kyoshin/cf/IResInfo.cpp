@@ -59,10 +59,10 @@ extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     void EffSched_LookupB(void*, void*);
 
     u32 CfRes_getAllocHandle(void);
-    bool processEventQueueB__Q22cf13CfGameManagerFv(void);
+
     void cancel__11CDeviceFileFP11CFileHandle(void*);
     void waitForDrawDone__9CDeviceVIFv(void);
-    void* allocate_array__Q23mtl10MemManagerFUlUl(u32, u32);
+
     void deallocate__Q23mtl10MemManagerFPv(void*);
     void CfRes_orBits_649B4(void*, int);
     void KyoshinHeap_GetField40(void);
@@ -819,7 +819,7 @@ bool CfRes_updateGrids(ResInfoContainer* self, bool param) {
     }
     flag25 = (flags & 0x40000) != 0;
 
-    if (processEventQueueB__Q22cf13CfGameManagerFv()) return false;
+    if (cf::CfGameManager::processEventQueueB()) return false;
     if (flag25) return false;
 
     minVal = 0.0f;
@@ -1184,7 +1184,7 @@ extern "C" void __ct__80066F9C(ResCtorLayout* self) {
     self->vtable = lbl_eu_80526920;
 
     u32 heapId = CfRes_getAllocHandle();
-    self->mList = (ResListUSNode*)allocate_array__Q23mtl10MemManagerFUlUl(0x618, heapId);
+    self->mList = (ResListUSNode*)mtl::MemManager::allocate_array(0x618, heapId);
     for (int i = 0; i < 0x82; i++) {
         self->mList[i].next = NULL;
     }

@@ -674,7 +674,7 @@ int MenuUpdate_CheckBootGates(void* self) {
     }
     if (MenuTutorialIsCreated()) obj->mFloat12C = 4.0f;
     if (cf::CfGameManager::isSceneLoading()) return 1;
-    if (isSceneActive__Q22cf13CfGameManagerFv()) return 1;
+    if (cf::CfGameManager::isSceneActive()) return 1;
     if (!isSceneReadyForInput__Q22cf13CfGameManagerFv()) return 1;
     if (isKizunaTalkActive()) return 1;
     if (SkipTimer_IsActiveFlag()) return 1;

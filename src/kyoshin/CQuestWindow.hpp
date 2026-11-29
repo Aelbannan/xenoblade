@@ -238,7 +238,7 @@ void* __ct__CTagProcessor(void*);
 // CfGameManager C-ABI imports (pre-mangled retail names; some retail symbols
 // are Fv-mangled but receive a vestigial register arg - keep the arg for the
 // call sites that set it, e.g. isClassicController(-1)).
-u32 getEnabledInputFlags__Q22cf13CfGameManagerFv();
+
 void enablePadFlags__Q22cf13CfGameManagerFUlb(u32 enableFlags, bool enable);
 void* getCurrentPad__Q22cf13CfGameManagerFv();
 void* getCfPadData__Q22cf13CfGameManagerFv();

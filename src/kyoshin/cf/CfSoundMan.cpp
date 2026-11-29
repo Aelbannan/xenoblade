@@ -6,6 +6,7 @@
 #include "monolib/util/MemManager.hpp"
 #include <math.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManager.hpp"
 
 using namespace cf;
 
@@ -54,7 +55,7 @@ CfSoundManGlobal* __ct__801BF76C(CfSoundManGlobal* self) {
     __construct_array(self->mRecords, (void*)CfSoundMan_CtorRecord,
                       (ConstructorDestructor*)__dt__801BF80C, 0x268, 0xD);
     gSoundManInstance = self;
-    if (!IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv()) {
+    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         gSoundSystemInitFlag = 0;
         nw4r::snd::SoundSystem::InitSoundSystem(4, 3);
         // Ternary keeps the selected mode in a callee-save across the
@@ -200,7 +201,7 @@ u32 CfSoundMan_PlayRequest(u32 a, u32 b, u32 c, float volume) {
     // to the record lookup, skipping the pause-state check below (retail
     // branch layout).
     if ((gmGameFlags & 0x400000) != 0 &&
-        isSceneActive__Q22cf13CfGameManagerFv() != 0) {
+        cf::CfGameManager::isSceneActive() != 0) {
         if (SysWinSaveIsCreated() != 0 || isSaveMenuActive() != 0 ||
             ClearMenu_IsPresent() != 0 || isInitialized__10CMenuPauseFv() != 0) {
             goto lookup;
@@ -237,12 +238,12 @@ u32 cf::CfSoundMan::playActorSound(u32 idx, u32 a, u32 b, u32 c, float volume) {
     if ((presFlags & 0x40000) != 0 && c != 0) {
         // Presentation mode: force a 30-frame fade when the caller left the
         // fade count free and the game manager allows sound.
-        if (b == 0 && isSceneActive__Q22cf13CfGameManagerFv() != 0) {
+        if (b == 0 && cf::CfGameManager::isSceneActive() != 0) {
             b = 0x1E;
         }
     } else {
         if ((evtFlags & 0x400000) != 0 &&
-            isSceneActive__Q22cf13CfGameManagerFv() != 0) {
+            cf::CfGameManager::isSceneActive() != 0) {
             // During an event, any active UI layer (movie wipe, talk window,
             // staff roll, pause menu) cancels the request.
             if (SysWinSaveIsCreated() == 0 && isSaveMenuActive() == 0 &&
@@ -432,7 +433,7 @@ float getMasterVolume() {
 // Stops every sound slot (mode) when the sound system is initialized:
 // sweeps the 13 records, then resets the whole 64-entry slot table.
 void CfSoundMan_StopAllModes(s32 mode) {
-    if (!IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv()) {
+    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
@@ -448,7 +449,7 @@ void CfSoundMan_StopMaskedSlots(u32 mask, int stopFlag) { CfSoundMan_StopSlotsBy
 // Pauses/resumes all 13 sound-slot records when the sound system is
 // initialized, delegating each to CfSoundMan_PauseRecordVoices (record stride 0x268).
 void CfSoundMan_PauseAllRecords(bool pause, int fade) {
-    if (!IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv()) {
+    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
     CfSoundRecord* rec = gSoundManInstance ? gSoundManInstance->mRecords : 0;
@@ -464,7 +465,7 @@ void CfSoundMan_PauseAllRecords(bool pause, int fade) {
 // FX-slot array being present.
 void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     u32 i;
-    if (!IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv()) {
+    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
     FxSoundSlot* fxSlots = gSoundManInstance ? gSoundManInstance->mFxSlots : 0;
@@ -475,7 +476,7 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     if (func_801C358C(fxSlots, idx, fxType, memSize, 0x20000) == 0) {
         return;
     }
-    if (!IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv()) {
+    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
     CfSoundRecord* rec;
@@ -496,7 +497,7 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
 // count (retail clearFxSlotEffect), guarded on the sound system being initialized
 // and the FX-slot array being present.
 void CfSoundMan_ClearFxEffect(u32 index, u32 frame) {
-    if (!IsInitializedSoundSystem__Q34nw4r3snd11SoundSystemFv()) {
+    if (!nw4r::snd::SoundSystem::IsInitializedSoundSystem()) {
         return;
     }
     FxSoundSlot* slots = gSoundManInstance ? gSoundManInstance->mFxSlots : 0;

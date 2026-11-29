@@ -38,7 +38,7 @@ extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int su
 extern "C" void* CfRes_tryResolveToken(u32 packed, s32* outKind);
 extern "C" int CfRes_tryDelegateLoad1(u32 packed, int);
 extern int getFileSize__11CDeviceFileFPCc(const char* path, int param);
-extern void setHandleParam__11CDeviceFileFP11CFileHandleUl(CFileHandle* handle, u32 param);
+
 extern u32 getScnCounter__Fv(void);
 
 
@@ -285,22 +285,22 @@ int CREvtModelObj::vfunc_10() {
 static inline void setFileHeaps(CFileHandle* handle, u32 flags, u32 scnLimit) {
     if (flags & 2) {
         if (mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle()) > scnLimit) {
-            setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, gmScene->getAllocHandle());
+            CDeviceFile::setHandleParam(handle, gmScene->getAllocHandle());
         }
-        setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, mtl::MemManager::getHandleMEM2());
+        CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
     } else if (flags & 0x20) {
         if (mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1()) > 0x40000) {
-            setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, mtl::MemManager::getHandleMEM1());
+            CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());
         }
-        setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, gmScene->getAllocHandle());
-        setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, mtl::MemManager::getHandleMEM2());
+        CDeviceFile::setHandleParam(handle, gmScene->getAllocHandle());
+        CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
     } else {
-        setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, mtl::MemManager::getHandleMEM2());
+        CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM2());
         if (mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle()) > 0x40000) {
-            setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, gmScene->getAllocHandle());
+            CDeviceFile::setHandleParam(handle, gmScene->getAllocHandle());
         }
     }
-    setHandleParam__11CDeviceFileFP11CFileHandleUl(handle, mtl::MemManager::getHandleMEM1());
+    CDeviceFile::setHandleParam(handle, mtl::MemManager::getHandleMEM1());
 }
 
 void CREvtModelObj::stepLoad() {
@@ -418,7 +418,7 @@ void CREvtModelObj::stepLoad() {
                 } else {
                     mFileHandle = CDeviceFile::readFile(CLibLayout::getAllocHandle(), path.c_str(), this, 0, 0);
                     if (EvtSeqGetStateBit5()) {
-                        setHandleParam__11CDeviceFileFP11CFileHandleUl(mFileHandle, getScnCounter__Fv());
+                        CDeviceFile::setHandleParam(mFileHandle, getScnCounter__Fv());
                     }
                     setFileHeaps(mFileHandle, evtData()->mFlags, 0x40000);
                     if (evtData()->mFlags & 1) {

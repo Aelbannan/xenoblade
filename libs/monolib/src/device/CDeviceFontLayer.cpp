@@ -20,6 +20,7 @@
 #include "monolib/util/MemManager.hpp"
 #include <new>
 #include <decomp.h>
+#include "monolib/device/CDevice.hpp"
 
 // ---------------------------------------------------------------------------
 // Font-info provider vtable interface (impls: CDeviceFontInfoRom / Ext).
@@ -671,10 +672,10 @@ bool CDeviceFontLayer::wkStandbyLogout() {
 }
 
 // Cross-unit helpers (retail mangled names; not included as C++ here).
-extern "C" int getDevSys1Handle__7CDeviceFv();
-extern "C" void* allocate_array_ex__Q23mtl10MemManagerFUlUli(u32 size,
-                                                              u32 handle,
-                                                              int align);
+
+
+
+
 
 // Lazily allocate the font-layer scratch object once: if the global slot is
 // still null, grab the device heap handle, allocate 0x10000 bytes aligned 16,
@@ -684,8 +685,8 @@ extern "C" void* allocate_array_ex__Q23mtl10MemManagerFUlUli(u32 size,
 void CDeviceFontLayer::allocFontHeap() {
     if (sFontCommandBuffer != 0)
         return;
-    int handle = getDevSys1Handle__7CDeviceFv();
-    sFontCommandBuffer = allocate_array_ex__Q23mtl10MemManagerFUlUli(0x10000,
+    int handle = CDevice::getDevSys1Handle();
+    sFontCommandBuffer = mtl::MemManager::allocate_array_ex(0x10000,
                                                                   handle, 16);
     sFontCommandCursor = 0;
 }

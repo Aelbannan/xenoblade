@@ -34,6 +34,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "monolib/device/CDeviceFont.hpp"
 
 CPlayAwardEntry::CPlayAwardEntry() {
     word0 = 0;
@@ -604,7 +605,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
 
         // Detach the loaded file buffer and hand it to the layout accessor.
         void* fileData = mFileHandle->getData();
-        setMemInitFlag__Q23mtl10MemManagerFb(false);
+        mtl::MemManager::setMemInitFlag(false);
 
         // Allocate the tag processor (0x858 bytes, layout memory pool).
         void* tagProc = mtl::MemManager::allocate(
@@ -627,7 +628,7 @@ bool CPlayAwardList::OnFileEvent(CEventFile* event) {
         // Bind the shared font into the layout's root pane.
         nw4r::lyt::Pane* rootPane = mLayout20->GetRootPane();
         CPlayAwardFontObj* fontObj = (CPlayAwardFontObj*)
-            getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1, mLayout20);
+            CDeviceFont::getFontInfo(1, mLayout20);
         u32 fontResult = fontObj->getFontHandle();
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
 

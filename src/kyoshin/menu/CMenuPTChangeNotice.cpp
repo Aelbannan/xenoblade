@@ -18,6 +18,7 @@
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
 
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
+#include "kyoshin/cf/CfPadTask.hpp"
 
 // forward declaration for scaffold thunk reference (retail calls it by its
 // flat name, so C linkage keeps the thunk's reloc unmangled like retail).
@@ -48,7 +49,7 @@ extern "C" CMenuPTChangeNotice* __dt__19CMenuPTChangeNoticeFv(CMenuPTChangeNotic
         self->mVtab = (u32)&lbl_eu_80538888[0];
         self->mWorkEventVt = (u32)&lbl_eu_80538888[0x24 / 4];
         self->mScnRenderVt = (u32)&lbl_eu_80538888[0xac / 4];
-        setInputDisableTime__Q22cf9CfPadTaskFf(4.0f);
+        cf::CfPadTask::setInputDisableTime(4.0f);
         __dt__17UnkClass_8045F564Fv(&self->mMemRegion, -1);
         __dt__9IUIWindowFv(self, 0);
         if (flags > 0) {
@@ -106,7 +107,7 @@ int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* self, CEventFile* evt) {
 
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = self->mLayout90->GetRootPane();
-    void** fontObj = (void**)getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
+    void** fontObj = (void**)CDeviceFont::getFontInfo(
         1, self->mLayout90);
     u32 fontResult = ((u32 (*)(void*))fontObj[0x24 / 4])(fontObj);
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
@@ -303,7 +304,7 @@ extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, void* arg
         obj = __ct__CMenuPTChangeNotice(obj, arg);
     }
     lbl_eu_80664A00 = (u32)obj;
-    Regist__8CProcessFP8CProcessb((CProcess*)obj, parent, 0);
+    ((CProcess*)obj)->Regist(parent, 0);
     return (CMenuPTChangeNotice*)lbl_eu_80664A00;
 }
 

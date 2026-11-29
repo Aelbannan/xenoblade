@@ -13,6 +13,7 @@
 #include "monolib/math/CCol4.hpp"
 #include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // === .sbss size=0x28 align=8 (zero-fill globals owned by this TU) ===
@@ -75,7 +76,7 @@ void initEffectDrawCtx(void* draw);
 void blitEffectViewRect(void* draw, int a, const void* b);
 void SchedTexLoadCached(void* tex, int index, int cacheIndex, int wrap);
 
-extern GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
+
 extern void* cacheInstance__9CDeviceGX;
 extern u32 getAdjustFlag__8CGXCacheFv(void* cache);
 extern void* getSubRectPtr__8CGXCacheFv(void* cache);
@@ -95,7 +96,7 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
 struct TexScaleParam;
 ml::CMat34* getTexMtx(int update, TexScaleParam* params);
 void DbgSetPerspectiveProj(const void* src);
-f32 getWidthScale__9CDeviceVIFv();
+
 
 // .bss tables shared with code_804EE558.cpp (defined there).
 extern f32 sMarkerGradientRamp[12];
@@ -205,10 +206,10 @@ union FifoWord {
 s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3* pos,
                   const f32* sizeF, s32 density, CMarkerDistProvider* prov,
                   QuadTexCtx* mtxSrc, s32 boundFlag) {
-    f32 scrH = (f32)getRenderModeObj__9CDeviceVIFv()->efbHeight;
+    f32 scrH = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
 
     // Scale the four size floats and pack them to bytes (marker tint color).
-    GXRenderModeObj* rm = getRenderModeObj__9CDeviceVIFv();
+    GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     f32 s0 = 255.0f * sizeF[0];
     f32 s1 = 255.0f * sizeF[1];
     f32 s2 = 255.0f * sizeF[2];
@@ -222,8 +223,8 @@ s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3*
     ColorBytes colOut = col;
     f32 scrW1 = (f32)rawW;
 
-    f32 scrW2 = (f32)getRenderModeObj__9CDeviceVIFv()->fbWidth;
-    f32 scrH2 = (f32)getRenderModeObj__9CDeviceVIFv()->efbHeight;
+    f32 scrW2 = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
+    f32 scrH2 = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
     pushProjMtx(1, scrH2, scrW2);
 
     Mtx mtxId;
@@ -399,8 +400,8 @@ s32 drawMarkerTrail(s32 texMap, f32 alpha, CDrawCtxLocal* draw, const ml::CVec3*
     GXBegin((GXPrimitive)0xa0, GX_VTXFMT0, (u16)((n3 + n2) + (n1 + n0) + 2));
 
     // Leading strip vertex: scaled marker position with transparent tint.
-    f32 hh = (f32)getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    f32 ww = (f32)getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    f32 hh = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
+    f32 ww = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     FifoWord* fifo = reinterpret_cast<FifoWord*>(0xCC008000);
     fifo->f = v[0] * hh;
     fifo->f = v[1] * ww;
@@ -474,10 +475,10 @@ void recordMarkerPos(CMarkerUser* user, f32 scale, ml::CVec3* origin, ml::CVec3*
     // Screen-space basis: x is scaled against the framebuffer height and y
     // against the width (retail converts height first, then the loop count,
     // then reads/converts the width).
-    f32 scrX = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+    f32 scrX = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
     // Width halfword is loaded before the vector setup but converted after it
     // (retail keeps the raw value live across the delta computation).
-    u16 rawW = getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    u16 rawW = CDeviceVI::getRenderModeObj()->fbWidth;
     f32 fkCount = (f32)(count);
 
     ml::CVec3 delta;
@@ -567,8 +568,8 @@ void blitTexQuad(void* desktop, ml::CVec3* pos, TexDrawSize* size, f32 alpha,
     if (fadeMax <= 0.0f) fadeMax = a;
 
     ml::CVec3 p = *pos;
-    f32 fbH = (f32)getRenderModeObj__9CDeviceVIFv()->efbHeight;
-    f32 fbW = (f32)getRenderModeObj__9CDeviceVIFv()->fbWidth;
+    f32 fbH = (f32)CDeviceVI::getRenderModeObj()->efbHeight;
+    f32 fbW = (f32)CDeviceVI::getRenderModeObj()->fbWidth;
     if (p.x < 0.0f) p.x = 0.0f;
     if (p.y < 0.0f) p.y = 0.0f;
     if (fbW < p.x) p.x = fbW;
@@ -629,9 +630,9 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
 
     // Framebuffer dims: height first, then width, each via its own
     // getRenderModeObj fetch (matches retail fetch order).
-    f32 x1 = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+    f32 x1 = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
     f32 ratio = alpha / alphaMax;
-    f32 y1 = (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+    f32 y1 = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
 
     f32 px = pos->x;
     f32 py = pos->y;
@@ -667,8 +668,8 @@ void streamGradStrip(s32 texMap, void* drawCtx, const ml::CVec3* pos, const f32*
     f32 y0 = zero;
 
     // Projection refresh dims (retail reads efbHeight for both slots here).
-    f32 mh = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
-    f32 mw = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+    f32 mh = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
+    f32 mw = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
     pushProjMtx(1, mw, mh);
 
     Mtx mtxId;
@@ -917,9 +918,9 @@ extern "C" void attachAnim(CAnimPlayerRef* self, CAnim* anim) {
 }
 
 // nw4r math/db helpers (retail plain symbols).
-extern "C" {
-void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
-}
+
+
+
 // The FSqrt warning strings live in CActParamAnim's retail .data pool; local
 // string literals here would add a new .rodata section to this TU.
 extern const char lbl_eu_80526324[];
@@ -955,7 +956,7 @@ extern "C" bool getAnimRotMtx(CAnimPlayerRef* self, nw4r::math::MTX34* out) {
                 mat[8 + i] = p->m[2][i];
             } else {
                 if (!(mag >= 0.0f)) {
-Warning__Q24nw4r2dbFPCciPCce(lbl_eu_80526324, 0x273, lbl_eu_80526300);
+nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
                 }
                 f32 len;
                 if (mag > 0.0f) {
@@ -1097,11 +1098,11 @@ void drawTexQuad(s32 texMap, void* drawCtx, const DrawQuad* quad, s16 mode,
     // Two distinct zero locals: MWCC keeps both live in f31/f29 across the
     // whole body and uses them for the register-sourced FIFO stores.
     const f32 zA = 0.0f;
-    f32 fbW = (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+    f32 fbW = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
     const f32 zB = 0.0f;
-    f32 fbH = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
-    f32 fbH2 = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
-    f32 fbW2 = (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+    f32 fbH = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
+    f32 fbH2 = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
+    f32 fbW2 = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
     pushProjMtx(1, fbH2, fbW2);
 
     Mtx mtxId;
@@ -1235,7 +1236,7 @@ void drawTexQuad(s32 texMap, void* drawCtx, const void* quadData, s32 mode,
     const DrawQuad* quad = static_cast<const DrawQuad*>(quadData);
     const f32 zero = 0.0f;
 
-    GXRenderModeObj* rmode = getRenderModeObj__9CDeviceVIFv();
+    GXRenderModeObj* rmode = CDeviceVI::getRenderModeObj();
     f32 fbH = (f32)(rmode->efbHeight);
     f32 fbW = (f32)(rmode->fbWidth);
     pushProjMtx(1, fbH, fbW);
@@ -1361,14 +1362,14 @@ void getProjMatrix(Mtx44 mtx, s32 update, f32 bottom, f32 top) {
         if (sCacheViewInitFlag == 0) sCacheViewInitFlag = 1;
         const CGXCacheView* view = static_cast<const CGXCacheView*>(
             getSubRectPtr__8CGXCacheFv(cacheInstance__9CDeviceGX));
-        f32 fbW = (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+        f32 fbW = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
         f32 scaleX = fbW / (f32)(view->field_0x4 - view->field_0x0);
-        f32 fbH = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+        f32 fbH = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
         f32 scaleY = fbH / (f32)(view->field_0x6 - view->field_0x2);
-        f32 ax = scaleX * ((f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth) /
+        f32 ax = scaleX * ((f32)(CDeviceVI::getRenderModeObj()->fbWidth) /
                            (f32)(view->field_0x0));
         f32 ay = scaleY * ((f32)(view->field_0x2) /
-                           (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight));
+                           (f32)(CDeviceVI::getRenderModeObj()->efbHeight));
         f32 nx = -ax;
         f32 ny = -ay;
         (void)nx; (void)ny;
@@ -1414,16 +1415,16 @@ ml::CMat34* getTexMtx(int update, TexScaleParam* params) {
         static_cast<const CGXCacheView*>(getSubRectPtr__8CGXCacheFv(cacheInstance__9CDeviceGX));
 
     // Texture scale factors derived from the GX cache viewport rect.
-    f32 scaleX = (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth) /
+    f32 scaleX = (f32)(CDeviceVI::getRenderModeObj()->fbWidth) /
                  (f32)(view->field_0x4 - view->field_0x0);
-    f32 scaleY = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight) /
+    f32 scaleY = (f32)(CDeviceVI::getRenderModeObj()->efbHeight) /
                  (f32)(view->field_0x6 - view->field_0x2);
     f32 ax = scaleX *
              ((f32)(view->field_0x0) /
-              (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth));
+              (f32)(CDeviceVI::getRenderModeObj()->fbWidth));
     sTexScaleOutput[0] = ax;
     f32 t = (f32)(view->field_0x2) /
-            (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+            (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
     f32 ay = scaleY * t;
     f32 ny = -ay;
     f32 nx = -ax;
@@ -1632,16 +1633,16 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
         f32 aspect = 0.947f *
                      ((f32)(gx->field_0x4bc) /
                       (f32)(gx->field_0x4be));
-        aspect *= getWidthScale__9CDeviceVIFv();
+        aspect *= CDeviceVI::getWidthScale();
 
         // Split position: x measured against height, y against width.
         f32 splitX = 2.0f * depthTan * pos->x /
-                     (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+                     (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
         f32 negDT = -depthTan;
         ax = aspect * (splitX - depthTan);
         bx = aspect * (splitX + depthTan);
         f32 splitY = 2.0f * negDT * pos->y /
-                     (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+                     (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
         z = -depthTan;
         ay = splitY + depthTan;
         by = splitY - depthTan;
@@ -1653,10 +1654,10 @@ void emitGradQuad(int texMap, CDrawCtxLocal* drawCtx, const ml::CVec3* pos,
         ax = pos->x;
         ay = pos->y;
         if (ax != 0.0f) {
-            ax /= (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+            ax /= (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
         }
         if (ay != 0.0f) {
-            ay /= (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+            ay /= (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
         }
         bx = ax + gradDir[0];
         by = ay + gradDir[1];
@@ -1795,14 +1796,14 @@ void pushProjMtx(s32 update, f32 bottom, f32 top) {
             const CGXCacheView* view = static_cast<const CGXCacheView*>(
                 getSubRectPtr__8CGXCacheFv(cacheInstance__9CDeviceGX));
             // Texture scale from the cache view rect vs the render mode size.
-            f32 fbW = (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth);
+            f32 fbW = (f32)(CDeviceVI::getRenderModeObj()->fbWidth);
             f32 scaleX = fbW / (f32)(view->field_0x4 - view->field_0x0);
-            f32 fbH = (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight);
+            f32 fbH = (f32)(CDeviceVI::getRenderModeObj()->efbHeight);
             f32 scaleY = fbH / (f32)(view->field_0x6 - view->field_0x2);
             f32 ax = scaleX * ((f32)(view->field_0x0) /
-                               (f32)(getRenderModeObj__9CDeviceVIFv()->fbWidth));
+                               (f32)(CDeviceVI::getRenderModeObj()->fbWidth));
             f32 ay = scaleY * ((f32)(view->field_0x2) /
-                               (f32)(getRenderModeObj__9CDeviceVIFv()->efbHeight));
+                               (f32)(CDeviceVI::getRenderModeObj()->efbHeight));
             sTexScaleOutput[0] = ax;
             sTexScaleOutput[2] = scaleX;
             sTexScaleOutput[3] = scaleY;

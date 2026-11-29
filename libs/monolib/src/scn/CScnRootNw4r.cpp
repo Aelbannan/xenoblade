@@ -432,7 +432,7 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag) {
         CScnDrawList* list =
             (CScnDrawList*)CScnItemPool_lookupSubPool(self->mpScn->mItemPool, 1);
         resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
-        updateViewRoot__9CViewRootFv();
+        CViewRoot::updateViewRoot();
 
         if (MaruShadowSetupTexturePipe(self->mpScn) != 0) {
             for (CScnDrawNode* node = list->mStartNodePtr->mNext;

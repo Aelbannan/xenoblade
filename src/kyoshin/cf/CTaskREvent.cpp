@@ -15,6 +15,7 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVICb.hpp"
 #include "monolib/scn/CScnNw4r.hpp"
+#include "kyoshin/CTaskGame.hpp"
 
 extern "C" void cbRenderBefore__Q22cf11CTaskREventFP4CScn(void*);
 
@@ -900,7 +901,7 @@ void cf::CTaskREvent::Move() {
                     sink = reinterpret_cast<IWorkEvent*>(
                         reinterpret_cast<u8*>(this) + 0x60);
                 }
-                this->field_0x1C4 = readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+                this->field_0x1C4 = CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), this->mNameBuf, sink, 0,
                     0x18000);
             }
@@ -1085,7 +1086,7 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
                    ? ((e24 & 0x02440000) != 0)
                    : 0;
     if ((*(volatile u32*)&gmPauseFlags & 0x01000000) != 0) {
-        busy = isMoveFuncActive__9CTaskGameFv();
+        busy = CTaskGame::isMoveFuncActive();
     }
     if (busy != 0) {
         if ((gmGameFlags & 0x00040000) != 0 &&
@@ -1111,7 +1112,7 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
             if ((self->field_0x6C & 0xC0) == 0) {
                 VIEnableDimming(0);
                 self->field_0x6C &= ~0x800;
-                if (isMoveFuncActive__9CTaskGameFv() != 0) {
+                if (CTaskGame::isMoveFuncActive() != 0) {
                     WPADSetAutoSleepTime(5);
                 } else {
                     WPADSetAutoSleepTime(0);
@@ -1127,7 +1128,7 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
         if (gAutoSleepState > 0) {
             gAutoSleepState -= 1;
             if (gAutoSleepState == 0) {
-                if (isMoveFuncActive__9CTaskGameFv() == 0 &&
+                if (CTaskGame::isMoveFuncActive() == 0 &&
                     (self->field_0x6C & 0x800) == 0) {
                     VIEnableDimming(1);
                     VISetTimeToDimming(0);
@@ -1242,7 +1243,7 @@ void evtSetAutoSleepFlag(CEventMgr* self, u32 arg) {
 // holds a live CRI controller.
 void cf::CTaskREvent::cbRenderBefore(CScn*) {
     if ((u32)this->mCri == 0xFFFFFFFF) return;
-    CView* view = getCurrentView__5CViewFv();
+    CView* view = CView::getCurrentView();
     CEventMgr* mgr = gEventMgr;
     u32 result;
     // if/else-if chain laid out zero-first: each failed guard falls through
@@ -1256,7 +1257,7 @@ void cf::CTaskREvent::cbRenderBefore(CScn*) {
     }
     if (result != 0) return;
     ml::CRect rect;
-    fitRectToView__5CViewFRQ22ml5CRectP5CView(rect, view);
+    CView::fitRectToView(rect, view);
     renderMovie__7CLibCriFv(this->mCri, rect);
 }
 

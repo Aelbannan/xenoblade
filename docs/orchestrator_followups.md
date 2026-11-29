@@ -103,3 +103,13 @@ Reviewers append here; the orchestrator never edits source for these.
 - (W8 reviewer) CColiMgr (libs/monolib/include/monolib/coli/code_804B59C8.hpp) types its vectors as nw4r::math::_VEC3, so every dot/add call casts. W8-34 shows monolib code calls ml::CVec3::dot; consider retyping these fields to ml::CVec3 (header task, bytes must hold).
 - (W8 reviewer) StampSlotText/UpdateSlotFrame (W8-35): retail keeps a 0x5c callee out-of-line that -O4,p -ipa file always inlines. Treat it as a compiler-flag/version question for that unit, not worker steering.
 - (W8r reviewer) CPartsChange.cpp: after W8-42, SpawnPose starts with `ml::CVec3 pos`, but the sibling spawn-pose helpers (0x1450.., 0x1469.., 0x1485..) still copy the head word by word through `u32* s/d` (`d[0]=w0; d[2]=s[2]`). Convert them to `dst->pos = src->pos` where the bytes hold (cleanup wave).
+
+## 2026-11-30 — identical-residual fixer (checkpoint 34)
+
+- Landed: `fix_identical_residuals.py` categories stringbase (39 of 40), sym_size, config_yml → +65 ✓ (16001 → 16066).
+- NOT landed: category `splits` (8 edits) plus the paired stringbase entry `lbl_eu_80522F88` (CException → CLib pool, which
+  needs the split). Gate REJECT when applied: link new missing lbl_eu_804FC0F8/804FC110/804FC120 (+80522F88 alone),
+  6 new multiply-defined (lbl_eu_8056AE30/8056AE60/805757F0/80575820/80575858/80575870), CException .rodata −104 bytes,
+  CfObjectTbox foreign_data +1. Do NOT run `--apply` with `--category all` or `splits` until these are resolved
+  (the owning TUs must define or drop those labels in the same change).
+- ~120 source-edit fixes from docs/evidence/residuals/identical_plan.md are still pending (hy4 unit tasks).

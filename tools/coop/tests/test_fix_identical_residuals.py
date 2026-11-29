@@ -29,6 +29,12 @@ def _copy_real_configs(dst: Path) -> None:
 
 
 class FixIdenticalResidualsTest(unittest.TestCase):
+    # The fixtures are the live configs, so some entries may already be applied
+    # (the fixer has landed); only the plan total and "nothing missing" are stable.
+    def _assert_total(self, counts, total) -> None:
+        self.assertEqual(counts["missing"], 0)
+        self.assertEqual(counts["changed"] + counts["already_applied"], total)
+
     def test_dry_run_default_does_not_modify_files(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -48,7 +54,7 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertEqual(rc, 0)
             payload = json.loads(buf.getvalue())
             self.assertEqual(payload["mode"], "dry-run")
-            self.assertEqual(payload["counts"], {"changed": 69, "already_applied": 0, "missing": 0})
+            self._assert_total(payload["counts"], 69)
             self.assertEqual(payload["files_written"], [])
             for rel, content in before.items():
                 self.assertEqual((root / rel).read_bytes(), content)
@@ -64,15 +70,15 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertEqual(rc1, 0)
             p1 = json.loads(buf1.getvalue())
             self.assertEqual(p1["mode"], "apply")
-            self.assertEqual(p1["counts"], {"changed": 69, "already_applied": 0, "missing": 0})
-            self.assertEqual(
-                sorted(p1["files_written"]),
-                [
+            self._assert_total(p1["counts"], 69)
+            self.assertLessEqual(
+                set(p1["files_written"]),
+                {
                     "config/eu/symbols.txt",
                     "config/us/config.yml",
                     "config/us/splits.txt",
                     "config/us/symbols.txt",
-                ],
+                },
             )
 
             # Spot-check key mutations in each file
@@ -116,8 +122,8 @@ class FixIdenticalResidualsTest(unittest.TestCase):
                 rc = mod.main(["--root", str(root), "--category", "config_yml", "--apply", "--json"])
             self.assertEqual(rc, 0)
             payload = json.loads(buf.getvalue())
-            self.assertEqual(payload["counts"], {"changed": 1, "already_applied": 0, "missing": 0})
-            self.assertEqual(payload["files_written"], ["config/us/config.yml"])
+            self._assert_total(payload["counts"], 1)
+            self.assertLessEqual(set(payload["files_written"]), {"config/us/config.yml"})
 
     def test_missing_entries_report_nonzero_without_corruption(self) -> None:
         with tempfile.TemporaryDirectory() as td:

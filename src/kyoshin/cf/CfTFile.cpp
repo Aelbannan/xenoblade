@@ -308,12 +308,13 @@ extern "C" void CfT_PlayClockAccumulate(u32 a, u32 b) {
 // Advance the shared play clock by one frame: the delta is fmod'ing the
 // current second counter against the 60 Hz frame rate; the caller-supplied
 // u32 folds in through MWCC's builtin u32 -> float conversion (plain 2^52
-// magic, single fsubs, no xoris, no union). The A*t product is staged
-// before the conversion so retail's fmuls-before-stack-lfd schedule holds.
+// magic, single fsubs, no xoris, no union). Store the advanced clock first,
+// then clear the residual; MWCC schedules the residual store ahead of the
+// final fused multiply-add, as in the retail object.
 void CfT_PlayClockAdvanceFrame(u32 v) {
     float t = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    gCfTPlayClockRemainder = 0.0f;
     gCfTPlayClockSeconds = 1800.0f * (float)v + 30.0f * t;
+    gCfTPlayClockRemainder = 0.0f;
 }
 
 // Same clock advance as CfT_PlayClockAdvanceFrame, but the frame-delta term is the

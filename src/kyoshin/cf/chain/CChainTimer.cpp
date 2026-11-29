@@ -147,14 +147,14 @@ extern "C" void ChainTmr_Update_D20C(cf::CChainState* self) {
 
             s = sin(3.14f * (f32)self->field_14 / 35.0f);
             src[0] = lbl_eu_80656C40[0] * s;
-            prodT[0] = lbl_eu_80656C64[0] * (1.0f - s);
-            prodT[2] = lbl_eu_80656C64[2] * (1.0f - s);
-            src[2] = lbl_eu_80656C40[2] * s;
-            dst[2] = src[2] + prodT[2];
-            prodT[1] = lbl_eu_80656C64[1] * (1.0f - s);
             src[1] = lbl_eu_80656C40[1] * s;
+            src[2] = lbl_eu_80656C40[2] * s;
+            prodT[0] = lbl_eu_80656C64[0] * (1.0f - s);
+            prodT[1] = lbl_eu_80656C64[1] * (1.0f - s);
+            prodT[2] = lbl_eu_80656C64[2] * (1.0f - s);
             dst[0] = src[0] + prodT[0];
             dst[1] = src[1] + prodT[1];
+            dst[2] = src[2] + prodT[2];
             CfModel_GetSpeedRate(&self->field_10->mSub, dst);
         }
 

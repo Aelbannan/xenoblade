@@ -76,3 +76,30 @@ Reviewers append here; the orchestrator never edits source for these.
 - (W7 reviewer) mpv_slice (MPVSL_DecSliceOne): the W7-05 agent reports a byte-exact match under mw_version Wii/1.1 (the unit is GC/3.0a5.2). Check the CRI sofdec units' compiler versions together (see also the W4 MPVDEC_CheckVersion note). The held W7-05 patch has the `*q++` pointer walk, which is fine; its continue/goto loop tail is not.
 - (W7 reviewer) MPV_IsEmptyPpic (mpv_emp): the held W7-18 patch fixes the x-bit expression to `((d[5] & 3) << 1) | ((d[6] & 0x80) >> 7)` (the old one was semantically wrong). Land that fix on its own, without the goto-gate stubs.
 - (W7 reviewer) snd_AxVoice SetAddr: SS nw4r has `u16 AxVoice::GetAxFormatFromSampleFormat(SampleFormat)` (inlined, case order DSP_ADPCM/PCM_S8/PCM_S16/default). If Xenoblade's nw4r revision has it, replace the W7-20 local `format` switch with that static member (bytes must hold).
+
+## 2026-11-29 23:13 — wibo wedged (regalloc investigator)
+- Since about 23:13 every `build/tools/wibo` launch hangs in uninterruptible state 'U' and
+  can't be killed with kill -9. This blocks all MWCC builds, including the running wave.
+- Likely cause: an `lldb -- build/tools/wibo mwcceppc.exe` attempt to test live allocator
+  capture. Recovery appears to need a reboot.
+- Never attach lldb to wibo. Use a binary-patched scratch compiler hook instead; see
+  docs/design/residual_regalloc.md §4.
+
+## 2026-11-29 — Rosetta/wibo wedge (W8 interrupted)
+
+- HAZARD: running `lldb -- build/tools/wibo …mwcceppc.exe` (regalloc live-capture attempt) wedged Rosetta's 32-bit path;
+  every later wibo launch hung in state `U` (kill -9 no effect). Cause: a macOS popup on the user's screen was blocking (likely the debugger/Developer Tools authorization prompt raised by lldb); dismissing it cleared every hang, no reboot needed. `sudo killall oahd` did not help. Never debug wibo under lldb on this Mac;
+  do allocator capture in a native x86 Linux VM/container instead.
+- W8 stopped after step 3 (18 workers had finished; collect not run). State backed up to `.scratch/xb_tmp_backup/`
+  (orch/W8.state, waves/W8, plans, packs, residuals, W8-* scratch). Resumed 2026-11-30 by a fresh orchestrator from /tmp/xb/orch/W8.state (backup unused). collect restores the owned files to their ledgered originals.
+- Residual classifier output: `docs/evidence/residuals/` (1,503 near-misses ≥90%; 197 byte-identical, 371 regalloc-only).
+
+## 2026-11-30 — W8 reviewer
+- (W8 reviewer) CfGameManager.hpp:236 (hub): `func_8007CF64() const` must drop `const` (retail mangles `...CfGameManagerFv`); the now-unused `UnkTextAreaView` block at :119 can go after W8-01 lands. Then make func_8007CF64 a real member instead of the extern "C" mangled-name definition. MenuSnd_RestartBGM_88D34's `flag` is u8 (lbz arg, ctx decl); CTaskREvtSequence.hpp:818 still says `int` — unify it in one canonical header (callee-signature task).
+- (W8 reviewer) W8-01 stripped hunk: retail's `li r4,2 / orc` for `2 | ~t` — the agent says the single-expression form can't reach it. Re-check after the header fix; if still unreachable, record it as a residual rather than splitting into `side = 2; side |= ~t`.
+- (W8 reviewer) CMsgParam.hpp (hub): CMsgParamEntry (0x24) needs a 0x20 payload sub-struct (7xu32+u16+u8) copied as a unit; the W8-06 TU-local stand-in reached 91.6% objdiff. Header-design task.
+- (W8 reviewer) CMenuLandTelop getTelopString (W8-38, held): the "name"/"" literals live in the lbl_eu_805018A8 string blob ([9] and [0xE]); the agent indexed the blob by address. The real fix is string-pool ownership/ordering for that TU (split task), then the literals match.
+- (W8 reviewer) UnkClass_8047E110 fetchWalkTarget (W8-00, held): the 2.0f/-1.0f/1.0f literals reloc to lbl_eu_8066A8B0/A8B4/A890; .sdata2 pool ownership for this TU is a split problem. Also the real signature is (ScnVecWords*, s32, s32) and needs a symbols.txt/targets.json rename.
+- (W8 reviewer) CColiMgr (libs/monolib/include/monolib/coli/code_804B59C8.hpp) types its vectors as nw4r::math::_VEC3, so every dot/add call casts. W8-34 shows monolib code calls ml::CVec3::dot; consider retyping these fields to ml::CVec3 (header task, bytes must hold).
+- (W8 reviewer) StampSlotText/UpdateSlotFrame (W8-35): retail keeps a 0x5c callee out-of-line that -O4,p -ipa file always inlines. Treat it as a compiler-flag/version question for that unit, not worker steering.
+- (W8r reviewer) CPartsChange.cpp: after W8-42, SpawnPose starts with `ml::CVec3 pos`, but the sibling spawn-pose helpers (0x1450.., 0x1469.., 0x1485..) still copy the head word by word through `u32* s/d` (`d[0]=w0; d[2]=s[2]`). Convert them to `dst->pos = src->pos` where the bytes hold (cleanup wave).

@@ -1372,12 +1372,12 @@ void CPartsChange_ProbePartyCollisions(u32* src, u32* dst);
 // keeps the symbol resolvable for the TU link.
 void CPartsChange_ProbePartyCollisions(u32* src, u32* dst) {}
 
-// Pose records consumed/produced by the spawn-pose helpers: a 12-byte
-// position followed by the 0x0C..0x1C scalars.
+// Pose records consumed/produced by the spawn-pose helpers: the 12-byte
+// position vector (ml::CVec3, the monolib position type -- its nameless-struct
+// layout makes the pose copy a 12-byte lwz/stw move) followed by the
+// 0x0C..0x1C scalars.
 struct SpawnPose {
-    f32 x;         // 0x00
-    f32 y;         // 0x04
-    f32 z;         // 0x08
+    ml::CVec3 pos; // 0x00
     u32 f0C;       // 0x0C
     u32 f10;       // 0x10
     s32 field_14;  // 0x14
@@ -1401,21 +1401,17 @@ void CPartsChange_CopyHeaderAndLoad(u32* src, u32* dst) {
 // 0x144: pose variant driven by the 0x14 count: the mod-360 remainder with the
 // 0x8066A210 scale feeds the angle, the mod-100 remainder with the 0x80667B4C
 // scale scales the radius (plus the 0x20 offset), and the rotated offset is
-// accumulated onto dst x/z.
+// accumulated onto the copied dst position x/z.
 void CPartsChange_ComputeSpawnPoseModulo(SpawnPose* src, SpawnPose* dst) {
-    u32* s = (u32*)src;
-    u32* d = (u32*)dst;
     s32 v = src->field_14;
     s32 rem360 = v % 360;
     s32 rem100 = v % 100;
     f32 off = (f32)rem360 * ml::deg2rad;
     f32 angle = src->field_18 + off;
     f32 rad = 0.01f * (f32)rem100 * src->field_1C + src->field_20;
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    dst->x += rad * nw4r::math::SinFIdx(40.743664f * angle);
-    dst->z += rad * nw4r::math::CosFIdx(40.743664f * angle);
+    dst->pos = src->pos;
+    dst->pos.x += rad * nw4r::math::SinFIdx(40.743664f * angle);
+    dst->pos.z += rad * nw4r::math::CosFIdx(40.743664f * angle);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1433,11 +1429,11 @@ void CPartsChange_ComputeSpawnPoseA(SpawnPose* src, SpawnPose* dst) {
     f32 radius = (f32)((n - 1) >> 1) * src->field_1C + src->field_1C;
     f32 angle = src->field_18 + ml::halfpi;
     if ((n & 1) != 0) {
-        dst->x += radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->z += radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x += radius * nw4r::math::SinFIdx(40.743664f * angle);
+        dst->pos.z += radius * nw4r::math::CosFIdx(40.743664f * angle);
     } else {
-        dst->x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
+        dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
     }
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
@@ -1454,8 +1450,8 @@ void CPartsChange_ComputeSpawnPoseDirect(SpawnPose* src, SpawnPose* dst) {
     d[0] = w0;
     d[2] = s[2];
     f32 radius = (f32)src->field_14 * src->field_1C;
-    dst->x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);
-    dst->z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);
+    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);
+    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1473,8 +1469,8 @@ void CPartsChange_ComputeSpawnPoseB(SpawnPose* src, SpawnPose* dst) {
     d[2] = s[2];
     f32 radius = (f32)src->field_14 * src->field_1C;
     f32 angle = src->field_18 + ml::quarterpi;
-    dst->x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-    dst->z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
+    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1489,8 +1485,8 @@ void CPartsChange_ComputeSpawnPoseC(SpawnPose* src, SpawnPose* dst) {
     d[2] = s[2];
     f32 radius = (f32)src->field_14 * src->field_1C;
     f32 angle = src->field_18 - ml::quarterpi;
-    dst->x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-    dst->z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
+    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 
@@ -1508,12 +1504,12 @@ void CPartsChange_ComputeSpawnPoseD(SpawnPose* src, SpawnPose* dst) {
     f32 radius = (f32)(m >> 1) * src->field_1C + src->field_1C;
     if ((m & 1) != 0) {
         f32 angle = src->field_18 + ml::quarterpi;
-        dst->x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
+        dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
     } else {
         f32 angle = src->field_18 - ml::quarterpi;
-        dst->x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
-        dst->z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
+        dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * angle);
+        dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * angle);
     }
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
@@ -1538,8 +1534,8 @@ void CPartsChange_ComputeSpawnPoseStaggered(SpawnPose* src, SpawnPose* dst) {
     f32 rad = (f32)(src->field_14 >> 1) * src->field_1C;
     dx -= rad * nw4r::math::SinFIdx(src->field_18 * 40.743664f);
     dz -= rad * nw4r::math::CosFIdx(src->field_18 * 40.743664f);
-    dst->x += dx;
-    dst->z += dz;
+    dst->pos.x += dx;
+    dst->pos.z += dz;
     CPartsChange_ProbePartyCollisions(s, d);
 }
 
@@ -1578,8 +1574,8 @@ void CPartsChange_ComputeSpawnPoseFull(SpawnPose* src, SpawnPose* dst) {
         }
     }
     rad = (f32)(m / 3) * rad + rad;
-    dst->x -= rad * nw4r::math::SinFIdx(40.743664f * ang);
-    dst->z -= rad * nw4r::math::CosFIdx(40.743664f * ang);
+    dst->pos.x -= rad * nw4r::math::SinFIdx(40.743664f * ang);
+    dst->pos.z -= rad * nw4r::math::CosFIdx(40.743664f * ang);
     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);
 }
 

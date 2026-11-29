@@ -85,9 +85,6 @@ void ADXSTMF_SetupHandleMember(ADXSTMHndl* h, void* fileName, u32 fileSizeParam,
 
     ADXCRS_Lock();
 
-    sectors = (u32)((s32)((s32)startOffsetLo / 2048) +
-                      (s32)((-(u32)((s32)startOffsetLo % 2048) & ~(u32)((s32)startOffsetLo % 2048)) >> 31));
-
     h->stat = 1;
     h->subState = 0;
     h->sj = sj;
@@ -95,6 +92,7 @@ void ADXSTMF_SetupHandleMember(ADXSTMHndl* h, void* fileName, u32 fileSizeParam,
     h->startOffset = fileSizeParam;
     h->fileSizeLo = startOffsetLo;
     h->fileSizeHi = (s32)startOffsetLo >> 31;
+    sectors = (u32)(((s32)startOffsetLo / 2048) + ((s32)startOffsetLo % 2048 > 0));
     h->fileSectors = sectors;
     h->reqRdSize = 0x200;
     h->seekPos = 0;

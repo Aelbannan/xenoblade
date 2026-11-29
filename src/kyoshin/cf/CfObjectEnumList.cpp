@@ -171,8 +171,10 @@ extern "C" void appendEnumEntries(cf::CfObjEnumList* self, cf::CfObjEnumList* sr
     for (u32 i = 0; i < src->mPtrCount; i++) {
         u32 idx = self->mObjInfoCount;
         cf::CfObjEnumList::sObjInfo* dst = &self->mObjInfo[idx];
-        self->mObjInfoCount = idx + 1;
+        // Source entry is read before the count is bumped (retail's
+        // lwz/addi/mulli/addi/stw/add schedule).
         cf::CfObjEnumList::sObjInfo* srcInfo = src->mPtrArray[i];
+        self->mObjInfoCount = idx + 1;
         dst->objectId = srcInfo->objectId;
         dst->object = srcInfo->object;
         // Deferred-store locals: retail loads field_0C before field_08 but

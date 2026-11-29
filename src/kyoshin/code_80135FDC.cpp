@@ -404,6 +404,8 @@ extern "C" int SplitWStringTrim(u16* src, u16 delim, u16** outTokens) {
     // Mirrors SplitStringTrim: scaled subscript keeps byte-IV + stwx;
     // test-first space skip via hand goto (beq-to-body, no guard);
     // delim-first comparison matches retail cmpl order.
+    // (q is declared before j: retail gives q the lower saved reg, same
+    // declaration order as SplitStringTrim's spcbody walk.)
     u16* p = src;
     int count = 1;
     outTokens[0] = src;
@@ -411,10 +413,8 @@ extern "C" int SplitWStringTrim(u16* src, u16 delim, u16** outTokens) {
     for (int i = 0; i < len; i++) {
         if (delim == *p) {
             *p = 0;
-            int j;
-            u16* q;
-            q = p + 1;
-            j = 1;
+            u16* q = p + 1;
+            int j = 1;
 wspctest:
             if (L' ' == *q)
                 goto wspcbody;
@@ -428,19 +428,17 @@ wspcbody:
 wnextp:
         p++;
     }
+    // trim trailing spaces from each token; retail rotates this into a
+    // countdown loop (mtctr/bdnz on the remaining scan length) written the
+    // same way as SplitStringTrim's trim loop.  Retail additionally keeps the
+    // scaled byte offset pos*2 as its own (dead) induction variable, which
+    // makes its latch 4 bytes longer than this natural spelling; no other
+    // spelling of the loop makes MWCC keep it.
     for (int k = 0; k < count; k++) {
         u16* t = outTokens[k];
-        int pos = wcslen((wchar_t*)t) - 1;
-        int bpos = pos * 2;
-        u16* q = (u16*)((u8*)t + bpos);
-        while (pos >= 0) {
-            if (*q == L' ') {
-                q--;
-                pos--;
-                bpos -= 2;
-            } else {
-                q = t + pos;
-                q[1] = 0;
+        for (int pos = wcslen((wchar_t*)t) - 1; pos >= 0; pos--) {
+            if (t[pos] != L' ') {
+                t[pos + 1] = 0;
                 break;
             }
         }

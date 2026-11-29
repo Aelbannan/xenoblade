@@ -124,7 +124,7 @@ struct CTaskGameCamView {
 extern void clearReloadGlobals();
 extern "C" s32 MiniMapHasGlobalData();
 extern "C" void gmFileObject(void* object);
-extern "C" void MenuSnd_RestartBGM_88D34(const char* name, int flag, float f1, float f2);
+extern "C" void MenuSnd_RestartBGM_88D34(const char* name, u8 flag, float f1, float f2);
 extern "C" void Scn_SetPalFixFlag(u8* scene, unsigned char value);
 
 
@@ -1814,12 +1814,15 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     clearReloadGlobals();
     cfCam_seedFollowD();
 }
-// cf::CfGameManager::func_8007CF64 - per-frame camera/target-state tick:
-// updates the active text-display entry (gmBdatNameEntry or gmBdatTextEntries)
-// when the player side indicator changes, then clears the 0x8 flag.
+// cf::CfGameManager::func_8007CF64 - per-frame text-display tick: when the
+// counted player side changes, releases (mid fade) or restarts the sound of the
+// pending text area of the active entry - gmBdatNameEntry while the 0x40 game
+// flag is up, else gmBdatTextEntries[0] - and finally clears the 0x8 flag.
 extern "C" void func_8007CF64__Q22cf13CfGameManagerFv(cf::CfGameManager* self) {
-    if ((gmGameFlags & 0x4) != 0 || cf::CfGameManager::isSceneLoading() ||
-        (gmGameFlags & 0x80) == 0) {
+    if ((gmGameFlags & 0x4) != 0 || cf::CfGameManager::isSceneLoading()) {
+        return;
+    }
+    if ((gmGameFlags & 0x80) == 0) {
         return;
     }
 
@@ -1858,22 +1861,17 @@ extern "C" void func_8007CF64__Q22cf13CfGameManagerFv(cf::CfGameManager* self) {
                     updated = 1;
                     if (gmTransitionCounter > 0) {
                         if (direction != 0) {
-                            MenuSnd_StopSlot0Store_9390((const char*)entry);
+                            MenuSnd_StopSlot0Store_9390(entry->text);
                         } else {
-                            MenuSnd_StopSlot0Store_9390((const char*)&entry->secondaryText);
+                            MenuSnd_StopSlot0Store_9390(entry->secondaryText);
                         }
                     } else if (direction != 0) {
-                        UnkTextAreaView* area =
-                            reinterpret_cast<UnkTextAreaView*>(entry);
-                        MenuSnd_RestartBGM_88D34((const char*)area,
-                                     (int)area->enabled_0x4C, area->value_0x48,
-                                     fade);
+                        MenuSnd_RestartBGM_88D34(entry->text, entry->enabled,
+                                                 entry->value, fade);
                     } else {
-                        UnkTextAreaView* area = reinterpret_cast<UnkTextAreaView*>(
-                            &entry->secondaryText);
-                        MenuSnd_RestartBGM_88D34((const char*)area,
-                                     (int)area->enabled_0x4C, area->value_0x48,
-                                     fade);
+                        MenuSnd_RestartBGM_88D34(entry->secondaryText,
+                                                 entry->enabled, entry->value,
+                                                 fade);
                     }
                     gmFloat68 = 60.0f;
                 }
@@ -1883,30 +1881,25 @@ extern "C" void func_8007CF64__Q22cf13CfGameManagerFv(cf::CfGameManager* self) {
                     updated = 1;
                     if (gmTransitionCounter > 0) {
                         if (direction != 0) {
-                            MenuSnd_StopSlot0Store_9390((const char*)entry);
+                            MenuSnd_StopSlot0Store_9390(entry->text);
                         } else {
-                            MenuSnd_StopSlot0Store_9390((const char*)&entry->secondaryText);
+                            MenuSnd_StopSlot0Store_9390(entry->secondaryText);
                         }
                     } else if (direction != 0) {
-                        UnkTextAreaView* area =
-                            reinterpret_cast<UnkTextAreaView*>(entry);
-                        MenuSnd_RestartBGM_88D34((const char*)area,
-                                     (int)area->enabled_0x4C, area->value_0x48,
-                                     fade);
+                        MenuSnd_RestartBGM_88D34(entry->text, entry->enabled,
+                                                 entry->value, fade);
                     } else {
-                        UnkTextAreaView* area = reinterpret_cast<UnkTextAreaView*>(
-                            &entry->secondaryText);
-                        MenuSnd_RestartBGM_88D34((const char*)area,
-                                     (int)area->enabled_0x4C, area->value_0x48,
-                                     fade);
+                        MenuSnd_RestartBGM_88D34(entry->secondaryText,
+                                                 entry->enabled, entry->value,
+                                                 fade);
                     }
                     gmFloat68 = 60.0f;
                 }
             }
-            if (updated != 0) {
-                gmGameFlags &= ~8;
-            }
         }
+    }
+    if (updated != 0) {
+        gmGameFlags &= ~8;
     }
 }
 void cf::CfGameManager::func_8007D1A0() {}

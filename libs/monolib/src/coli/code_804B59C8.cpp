@@ -570,12 +570,14 @@ void samplePlaneOk(CColiSrc* a, CColiMover* b) {
     sColiQueryState.field_0xC8.x = __OSs16tof32(&tri[0]);
     sColiQueryState.field_0xC8.y = __OSs16tof32(&tri[1]);
     sColiQueryState.field_0xC8.z = __OSs16tof32(&tri[2]);
-    f32 dot = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.field_0x00,
-                                  (const nw4r::math::VEC3*)&sColiQueryState.field_0xC8);
+    // The sampled normal is the first dot operand, the plane offset the
+    // second; ml::CVec3::dot is the monolib wrapper over VEC3Dot.
+    f32 dot = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.field_0xC8,
+                            *(const ml::CVec3*)&sColiQueryState.field_0x00);
     f32 diff = dot - b->field_0x00;
     sColiQueryState.field_0xD4 = diff;
-    if (0.0f > diff) return;
-    if (diff >= sColiQueryState.field_0x120) return;
+    if (!(0.0f <= diff)) return;
+    if (!(diff < sColiQueryState.field_0x120)) return;
     sColiQueryState.field_0xE0 = b;
     resolveHitBwd(a, b);
 }

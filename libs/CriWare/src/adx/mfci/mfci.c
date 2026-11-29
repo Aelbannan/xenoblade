@@ -184,14 +184,17 @@ void* mfCiOpen(const char* path, int mode) {
 
 void mfCiClose(MfCiFile* sct) {
     if (sct == NULL) {
+        return;
+    }
+    if (sct == NULL) {
         const char* msg = "E0092912:handl is null.";
         if (mfci_errfn != NULL)
             mfci_errfn(mfci_errarg, msg, 0);
-        return;
+    } else {
+        SVM_Lock();
+        sct->status = 0;
+        SVM_Unlock();
     }
-    SVM_Lock();
-    sct->status = 0;
-    SVM_Unlock();
     if (sct->flag == 1) {
         sct->flag = (s8)0;
         memset(sct, 0, 0x38);

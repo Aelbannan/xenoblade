@@ -25,6 +25,7 @@ $P run --no-wait --provider pi --model opencode-go/deepseek-v4.1-flash --thinkin
 ```
 
 To run a wave without letting the orchestrator commit, add "Skip step 7" to the launch message.
+`wave select` defaults to the 50–90% structural leverage pool; pass `--mode unit` for 1–3 function unit finishers (≤0x800 unmatched) or `--pool survivors` for the legacy 80–99.99% pool.
 
 ## As a Paseo playbook
 

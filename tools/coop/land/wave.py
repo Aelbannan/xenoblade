@@ -3,34 +3,45 @@
 The orchestrator's own context is the expensive part of a wave, so every step
 here is designed to be one command with a compact summary:
 
-    python -m tools.coop.land wave census                 # residual census of every unit (~5 min)
-    python -m tools.coop.land wave select W --n 20        # pick structural targets, one per file
-    python -m tools.coop.land wave prep W                 # packs, prompts, owned files, originals
+    python -m tools.coop.land wave census [--dry]             # residual census of every unit (~5 min)
+    python -m tools.coop.land wave select W --n 20            # 50-90% structural leverage pool (default)
+    python -m tools.coop.land wave select W --mode unit       # 1-3 non-✓ unit finishers (<=0x800 unmatched)
+    python -m tools.coop.land wave select W --pool survivors  # old 80-99.99% closest-first pool
+    python -m tools.coop.land wave prep W                     # packs, prompts, owned files, originals
       (launch agents from the printed table with notifications off)
-    python -m tools.coop.land wave wait W [--timeout S]   # blocks until every task wrote its .result
-    python -m tools.coop.land wave collect W              # harvest + auto-screen -> one table
-    python -m tools.coop.land wave queue W T... --out Q   # write the land-gate queue for accepted tasks
+    python -m tools.coop.land wave wait W [--timeout S]       # blocks until every task wrote its .result
+    python -m tools.coop.land wave collect W                  # harvest + auto-screen -> one table
+    python -m tools.coop.land wave queue W T... --out Q       # write the land-gate queue for accepted tasks
 
 Layout: /tmp/xb/waves/<W>/{targets.tsv, <T>.prompt, <T>.files, <T>.result,
 <T>/orig/..., <T>/final/..., summary.tsv}; patches go to /tmp/xb/plans/<T>.patch,
 auto-held ones to /tmp/xb/plans/held/.  Task outcomes are appended to
-tools/coop/land/state/wave_history.jsonl so later selections skip functions
-that were already blocked or held at the same source state.
+tools/coop/land/state/wave_history.jsonl (per symbol for unit tasks) so later
+selections skip functions already tried at the same source state.
 
-Selection policy (wave 1 evidence): functions whose residual is register
-allocation only produced every BLOCKED regalloc result and most steering
-attempts, so they are excluded; targets need at least one structural diff.
+Selection policy:
+- Default (`--mode func --pool inverted`): structural 50-90% band (structural >= 1,
+  size <= 0x400), ranked by leverage — fewer structural diffs per byte, units
+  close to completion, and functions sharing a class with other targets — rather
+  than highest % so cheap workers avoid 90-99% survivor walls. `--pool survivors`
+  restores the old 80-99.99% closest-first ranking.
+- Unit mode (`--mode unit`): units with 1-3 non-✓ functions left and <= 0x800
+  unmatched code, one task per unit with comma-joined symbols in targets.tsv.
+- Ownership is the TU source plus its own non-hub header (never >10-TU hub
+  headers).
 """
 from __future__ import annotations
 
 import concurrent.futures as cf
 import hashlib
 import json
+import math
 import re
 import shutil
 import subprocess
 import sys
 import time
+from collections import Counter
 from pathlib import Path
 
 from tools.coop import faithful
@@ -50,20 +61,25 @@ You are a decompilation matching agent on a Wii game decomp (MWCC compiler, Powe
 Repo: {root}
 
 Your whole task brief is in {pack}. Read it first, completely: it has the rules,
-the current source of your function, and the retail-vs-decomp instruction diff.
+the class declarations and includes, the current source of your function(s), and
+the retail-vs-decomp instruction diff(s).
 
-Work only in the files listed under "Files" in the brief. Never run git, never run
-`python -m tools.coop.land`, never edit tools/, config/, configure.py or *.ctx.c.
-Scratch files go under /tmp/xb/{task}/ only. Use .venv/bin/python3.
+You may edit ONLY the files listed under "Files" in the brief (at most the TU
+source and its own non-hub header — never hub headers or other TUs). If a fix
+needs a hub-header or callee change outside those files, stop and report
+`BLOCKED {task}: <class>: <what>` (e.g. `type-missing` or `callee-signature`).
+Never run git, never run `python -m tools.coop.land`, never edit tools/,
+config/, configure.py or *.ctx.c. Scratch files go under /tmp/xb/{task}/ only.
+Use .venv/bin/python3.
 
-When you finish (DONE, BLOCKED, or partial), your LAST action must be writing a
+When you finish (DONE, BLOCKED, or PARTIAL), your LAST action must be writing a
 one-line result file:
 
     {result}
 
 containing exactly one line, e.g.
     DONE {task}: <one-line summary> (<before>% -> 100%)
-    BLOCKED {task}: <class>: <one-line reason> (<pct>%)
+    BLOCKED {task}: <class>: <what> (<pct>%)
     PARTIAL {task}: <one-line summary> (<before>% -> <after>%)
 Then reply with the same line and stop.
 """
@@ -88,13 +104,19 @@ def _unit_rows(unit: str) -> tuple[str, list[dict] | str]:
     return unit, [{k: f.get(k) for k in keep} for f in d.get("functions", [])]
 
 
-def census(jobs: int = 8) -> dict:
+def census(jobs: int = 8, *, dry: bool = False, out_path: Path | None = None) -> dict:
     units = _units()
     out: dict = {"time": time.time(), "units": {}, "errors": {}}
     with cf.ThreadPoolExecutor(jobs) as ex:
         for unit, rows in ex.map(_unit_rows, units):
             (out["errors"] if isinstance(rows, str) else out["units"])[unit] = rows
-    CENSUS.write_text(json.dumps(out))
+    if not dry:
+        target = out_path or CENSUS
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(json.dumps(out))
+    elif out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(json.dumps(out))
     return out
 
 
@@ -115,49 +137,193 @@ def _history() -> dict[tuple[str, str], dict]:
     return h
 
 
-def select(wave: str, n: int = 20, lo: float = 80.0, hi: float = 99.99, max_size: int = 0x400,
-           model: str = "hy4") -> list[dict]:
-    c = json.loads(CENSUS.read_text())
+def _symbol_class(symbol: str) -> str:
+    """Qualified C++ class name from a CodeWarrior mangled symbol, or ``''``.
+
+    Examples: ``foo__Q22cf3BarFv`` -> ``cf::Bar``; ``__ct__5CProcFv`` -> ``CProc``;
+    plain C / free functions / unnamed namespaces -> ``''``.
+    """
+    idx = symbol.find("__", 2 if symbol.startswith("__") else 0)
+    if idx == -1:
+        return ""
+    rest = symbol[idx + 2:]
+    if not rest or rest.startswith("F"):
+        return ""
+    m = re.match(r"Q(\d)", rest)
+    count, i = (int(m.group(1)), 2) if m else (1, 0)
+    parts: list[str] = []
+    for _ in range(count):
+        d = re.match(r"\d+", rest[i:])
+        if not d:
+            return ""
+        n = int(d.group(0))
+        i += len(d.group(0))
+        if i + n > len(rest):
+            return ""
+        part = rest[i:i + n]
+        if not re.match(r"[A-Za-z_]\w*$", part):
+            return ""
+        parts.append(part)
+        i += n
+    return "::".join(parts)
+
+
+def _func_leverage_key(
+    item: tuple[str, dict, str, list[str], int, str],
+    cls_counts: Counter[str],
+) -> tuple[float, int, int, int, str]:
+    """Rank structural 50-90% candidates by leverage:
+    fewer structural diffs per byte, units close to completion, and shared-class peers.
+    """
+    _, r, _, _, unit_rem, cls = item
+    sz = r.get("retail_size") or 0
+    st = max(r.get("structural") or 1, 1)
+    peers = (cls_counts[cls] - 1) if cls else 0
+    bytes_per_struct = sz / st
+    completion_boost = 1.0 + 2.0 / max(unit_rem, 1)
+    class_boost = 1.0 + 0.5 * math.log2(1 + peers)
+    score = bytes_per_struct * completion_boost * class_boost
+    return (-score, unit_rem, -peers, -sz, r["symbol"])
+
+
+def _func_survivors_key(item: tuple[str, dict, str, list[str], int, str]) -> tuple[int, float, int]:
+    """Legacy 80-99.99% closest-first ranking: few structural diffs, high %, small size."""
+    _, r, _, _, _, _ = item
+    return ((r.get("structural") or 0), -(r.get("objdiff_percent") or 0.0), r.get("retail_size") or 0)
+
+
+def _unit_rank_key(item: tuple[str, list[dict], str, list[str], int, int]) -> tuple[float, int, int, str]:
+    """Rank unit finishers by leverage: fewer structural diffs per byte weighted by closeness to completion."""
+    unit, rem, _, _, tot_sz, tot_st = item
+    score = (tot_sz / max(tot_st, 1)) * (1.0 + 2.0 / len(rem))
+    return (-score, len(rem), -tot_sz, unit)
+
+
+def select(
+    wave: str,
+    n: int = 20,
+    lo: float | None = None,
+    hi: float | None = None,
+    max_size: int = 0x400,
+    model: str = "hy4",
+    *,
+    mode: str = "func",
+    pool: str = "inverted",
+    max_unit_unmatched: int = 0x800,
+    dry: bool = False,
+    census_path: Path | None = None,
+) -> list[dict]:
+    if mode not in ("func", "unit"):
+        raise ValueError(f"unknown select mode {mode!r} (want 'func' or 'unit')")
+    if pool not in ("inverted", "survivors"):
+        raise ValueError(f"unknown select pool {pool!r} (want 'inverted' or 'survivors')")
+    c = json.loads((census_path or CENSUS).read_text())
     hist = _history()
-    cands = []
-    for unit, rows in c["units"].items():
-        src = pack._source_for(unit)
-        if src is None:
-            continue
-        rel = str(src.relative_to(ROOT))
-        for r in rows:
-            if r.get("mark") == "✓" or r.get("unpaired"):
-                continue
-            pct = r.get("objdiff_percent") or 0.0
-            if not (lo <= pct <= hi) or (r.get("structural") or 0) < 1:
-                continue  # register-allocation-only residuals are excluded
-            if (r.get("retail_size") or 0) > max_size:
-                continue
-            prev = hist.get((unit, r["symbol"]))
-            if prev and prev.get("src_sha") == _file_sha(rel):
-                continue  # already tried at this exact source state
-            cands.append((unit, r, rel))
-    # closest first: few structural diffs, high percent, small functions
-    cands.sort(key=lambda t: ((t[1].get("structural") or 0), -(t[1].get("objdiff_percent") or 0),
-                              t[1].get("retail_size") or 0))
+    inc_counts = pack.header_includer_counts(ROOT)
+    picked: list[dict] = []
     used: set[str] = set()
-    picked = []
-    for unit, r, rel in cands:
-        hdr = str(Path(rel).with_suffix(".hpp"))
-        if rel in used or hdr in used:
-            continue
-        used.update({rel, hdr})
-        picked.append({"task": f"{wave}-{len(picked):02d}", "model": model, "unit": unit,
-                       "symbol": r["symbol"], "pct": r.get("objdiff_percent"),
-                       "structural": r.get("structural"), "size": r.get("retail_size"), "src": rel})
-        if len(picked) >= n:
-            break
-    d = WAVES / wave
-    d.mkdir(parents=True, exist_ok=True)
-    cols = ("task", "model", "unit", "symbol", "pct", "structural", "size", "src")
-    body = "".join("\t".join(str(p[k]) for k in cols) + "\n" for p in picked)
-    (d / "targets.tsv").write_text(body)
-    (d / "targets.sel.tsv").write_text(body)  # untouched selection: check-plan compares against it
+
+    if mode == "func":
+        survivors = pool == "survivors"
+        eff_lo = (80.0 if survivors else 50.0) if lo is None else lo
+        eff_hi = (99.99 if survivors else 90.0) if hi is None else hi
+        cands: list[tuple[str, dict, str, list[str], int, str]] = []
+        for unit, rows in c["units"].items():
+            src = pack._source_for(unit, root=ROOT)
+            if src is None:
+                continue
+            rel = str(src.resolve().relative_to(ROOT.resolve()))
+            sha = _file_sha(rel)
+            owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
+            unit_rem = sum(1 for r in rows if r.get("mark") != "✓")
+            for r in rows:
+                if r.get("mark") == "✓" or r.get("unpaired"):
+                    continue
+                pct = r.get("objdiff_percent") or 0.0
+                if not (eff_lo <= pct <= eff_hi) or (r.get("structural") or 0) < 1:
+                    continue  # register-allocation-only residuals are excluded
+                if (r.get("retail_size") or 0) > max_size:
+                    continue
+                prev = hist.get((unit, r["symbol"]))
+                if prev and prev.get("src_sha") == sha:
+                    continue  # already tried at this exact source state
+                cands.append((unit, r, rel, owned, unit_rem, _symbol_class(r["symbol"])))
+        if survivors:
+            cands.sort(key=_func_survivors_key)
+        else:
+            cls_counts = Counter(x[5] for x in cands if x[5])
+            cands.sort(key=lambda x: _func_leverage_key(x, cls_counts))
+        for unit, r, rel, owned, _, _ in cands:
+            if any(f in used for f in owned):
+                continue
+            used.update(owned)
+            picked.append({
+                "task": f"{wave}-{len(picked):02d}",
+                "model": model,
+                "unit": unit,
+                "symbol": r["symbol"],
+                "pct": r.get("objdiff_percent"),
+                "structural": r.get("structural"),
+                "size": r.get("retail_size"),
+                "src": rel,
+            })
+            if len(picked) >= n:
+                break
+    else:
+        # --mode unit: units with 1-3 non-✓ functions left and <= 0x800 unmatched code.
+        unit_cands: list[tuple[str, list[dict], str, list[str], int, int]] = []
+        for unit, rows in c["units"].items():
+            src = pack._source_for(unit, root=ROOT)
+            if src is None:
+                continue
+            rem = [r for r in rows if r.get("mark") != "✓"]
+            if not (1 <= len(rem) <= 3):
+                continue
+            if any(r.get("unpaired") for r in rem):
+                continue
+            tot_st = sum(r.get("structural") or 0 for r in rem)
+            if tot_st < 1:
+                continue  # skip regalloc-only units
+            tot_sz = sum(r.get("retail_size") or 0 for r in rem)
+            if tot_sz > max_unit_unmatched:
+                continue
+            rel = str(src.resolve().relative_to(ROOT.resolve()))
+            sha = _file_sha(rel)
+            if all((hist.get((unit, r["symbol"])) or {}).get("src_sha") == sha for r in rem):
+                continue  # every remaining function already tried at this exact source state
+            owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
+            unit_cands.append((unit, rem, rel, owned, tot_sz, tot_st))
+        unit_cands.sort(key=_unit_rank_key)
+        for unit, rem, rel, owned, tot_sz, tot_st in unit_cands:
+            if any(f in used for f in owned):
+                continue
+            used.update(owned)
+            if tot_sz > 0:
+                weighted_pct = sum(
+                    (r.get("retail_size") or 0) * (r.get("objdiff_percent") or 0.0) for r in rem
+                ) / tot_sz
+            else:
+                weighted_pct = sum(r.get("objdiff_percent") or 0.0 for r in rem) / len(rem)
+            picked.append({
+                "task": f"{wave}-{len(picked):02d}",
+                "model": model,
+                "unit": unit,
+                "symbol": ",".join(r["symbol"] for r in rem),
+                "pct": round(weighted_pct, 2),
+                "structural": tot_st,
+                "size": tot_sz,
+                "src": rel,
+            })
+            if len(picked) >= n:
+                break
+
+    if not dry:
+        d = WAVES / wave
+        d.mkdir(parents=True, exist_ok=True)
+        cols = ("task", "model", "unit", "symbol", "pct", "structural", "size", "src")
+        body = "".join("\t".join(str(p[k]) for k in cols) + "\n" for p in picked)
+        (d / "targets.tsv").write_text(body)
+        (d / "targets.sel.tsv").write_text(body)  # untouched selection: check-plan compares against it
     return picked
 
 
@@ -171,10 +337,11 @@ def _targets(wave: str) -> list[dict]:
 def prep(wave: str) -> list[dict]:
     d = WAVES / wave
     unledgered = set(ledger.unledgered())
+    inc_counts = pack.header_includer_counts(ROOT)
     rows = []
     for t in _targets(wave):
         task = t["task"]
-        body = pack.build(t["unit"], t["symbol"], task)
+        body = pack.build(t["unit"], t["symbol"], task, counts=inc_counts)
         pk = Path("/tmp/xb/packs") / f"{task}.md"
         pk.parent.mkdir(parents=True, exist_ok=True)
         pk.write_text(body)
@@ -291,9 +458,13 @@ def collect(wave: str) -> list[dict]:
             (PLANS / "held" / f"{task}.patch").write_text(patch)
         rows.append({"task": task, "model": t["model"], "symbol": t["symbol"], "result": result,
                      "verdict": verdict, "flags": "; ".join(flags), "lines": patch.count("\n")})
+        # Write per-symbol history so unit tasks (comma-joined symbols) mark each symbol individually.
+        syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
+        sha = _file_sha(t["src"])
         with HISTORY.open("a") as h:
-            h.write(json.dumps({"wave": wave, "task": task, "unit": t["unit"], "symbol": t["symbol"],
-                                "result": result, "verdict": verdict, "src_sha": _file_sha(t["src"])}) + "\n")
+            for sym in syms:
+                h.write(json.dumps({"wave": wave, "task": task, "unit": t["unit"], "symbol": sym,
+                                    "result": result, "verdict": verdict, "src_sha": sha}) + "\n")
     shas = {r["task"]: hashlib.sha1(p.read_bytes()).hexdigest()
             for r in rows for p in (PLANS / f"{r['task']}.patch", PLANS / "held" / f"{r['task']}.patch") if p.is_file()}
     (d / "patch_shas.json").write_text(json.dumps(shas, indent=1))  # decide reports reviewer edits
@@ -333,9 +504,17 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.coop.land wave")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("census"); s.add_argument("--jobs", type=int, default=8)
+    s.add_argument("--dry", action="store_true"); s.add_argument("--out", type=Path, default=None)
     s = sub.add_parser("select"); s.add_argument("wave"); s.add_argument("--n", type=int, default=20)
-    s.add_argument("--lo", type=float, default=80.0); s.add_argument("--hi", type=float, default=99.99)
-    s.add_argument("--max-size", type=lambda x: int(x, 0), default=0x400); s.add_argument("--model", default="hy4")
+    s.add_argument("--mode", choices=("func", "unit"), default="func")
+    s.add_argument("--pool", choices=("inverted", "survivors"), default="inverted",
+                   help="func pool: 50-90%% structural leverage (default) or legacy 80-99.99%% survivors")
+    s.add_argument("--lo", type=float, default=None); s.add_argument("--hi", type=float, default=None)
+    s.add_argument("--max-size", type=lambda x: int(x, 0), default=0x400)
+    s.add_argument("--max-unit-size", type=lambda x: int(x, 0), default=0x800)
+    s.add_argument("--model", default="hy4")
+    s.add_argument("--dry", action="store_true", help="print selection without writing targets.tsv")
+    s.add_argument("--census", type=Path, default=None, help="override census JSON path")
     s = sub.add_parser("prep"); s.add_argument("wave")
     s = sub.add_parser("wait"); s.add_argument("wave"); s.add_argument("--timeout", type=int, default=5400)
     s = sub.add_parser("collect"); s.add_argument("wave")
@@ -348,12 +527,17 @@ def main(argv: list[str]) -> int:
     if a.cmd in wave_ops.COMMANDS:
         return wave_ops.run(a)
     if a.cmd == "census":
-        c = census(a.jobs)
+        c = census(a.jobs, dry=a.dry, out_path=a.out)
         n = sum(len(v) for v in c["units"].values())
-        print(f"census: {len(c['units'])} units, {n} functions, {len(c['errors'])} errors -> {CENSUS}")
+        dest = str(a.out) if a.out else ("(dry)" if a.dry else str(CENSUS))
+        print(f"census: {len(c['units'])} units, {n} functions, {len(c['errors'])} errors -> {dest}")
     elif a.cmd == "select":
-        print(_table(select(a.wave, a.n, a.lo, a.hi, a.max_size, a.model),
-                     ("task", "model", "pct", "structural", "size", "symbol", "src")))
+        rows = select(
+            a.wave, a.n, a.lo, a.hi, a.max_size, a.model,
+            mode=a.mode, pool=a.pool, max_unit_unmatched=a.max_unit_size,
+            dry=a.dry, census_path=a.census,
+        )
+        print(_table(rows, ("task", "model", "pct", "structural", "size", "symbol", "src")))
     elif a.cmd == "prep":
         print(_table(prep(a.wave), ("task", "model_id", "prompt")))
     elif a.cmd == "wait":

@@ -1,23 +1,31 @@
 """Context packs for cheap matching agents.
 
-A pack is one self-contained markdown brief for a single function: the
-acceptance rules, the current decomp source of the function, the retail vs
-decomp side-by-side (hexdiff --symbol), and the exact commands the agent uses
-to check itself.  The land gate is the only judge, so the pack ends with the
-``land check`` command the orchestrator will run.
+A pack is one self-contained markdown brief for a single function or a small
+unit (1–3 functions in ``--mode unit``): the acceptance rules, the class
+declaration and includes once, the current decomp source, the retail vs decomp
+side-by-side (hexdiff --symbol), and the exact commands the agent uses to check
+itself.  The land gate is the only judge.
 
-    python -m tools.coop.land pack <unit> <symbol> [--task T] [--out DIR]
+    python -m tools.coop.land pack <unit> <symbol[,symbol2,...]> [--task T] [--out DIR]
 """
 from __future__ import annotations
 
 import re
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
+from typing import Mapping
 
 ROOT = Path(__file__).resolve().parents[3]
 PY = sys.executable
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
+_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
+
+HUB_INCLUDER_LIMIT = 10
+_TU_SUFFIXES = (".cpp", ".c", ".cp")
+_HDR_SUFFIXES = (".hpp", ".h")
+_INCLUDER_CACHE: dict[Path, dict[str, int]] = {}
 
 RULES = """\
 ## Rules (the land gate rejects any violation; there is no partial credit)
@@ -36,8 +44,8 @@ RULES = """\
     address of a local (`Vec* p = (Vec*)&tmp;`) — both only steer reloads /
     register allocation;
   - an extern under an address-suffixed name (`Foo_8066B550`): if data is
-    "missing", report `BLOCKED data-layout` (it is a split/symbol issue the
-    orchestrator fixes);
+    "missing", report `BLOCKED data-layout: <what>` (it is a split/symbol issue
+    the orchestrator fixes);
   - a new file-local `static inline` helper with a single call site invented
     to change inlining or register allocation;
   - moving a banned construct (an offset cast, a view) into a helper or
@@ -46,18 +54,24 @@ RULES = """\
   - reordering statements against the known order of an SDK/middleware
     original (nw4r, CRI, BTE, MSL, RVL SDK).
 - If only register swaps remain after honest attempts, stop and report
-  `BLOCKED regalloc`; that is a good result, not a failure.
-- Members: access fields through the real class (add/rename members in the
-  class header with evidence); do not add new lbl_ externs.
-- Never edit: config/*/symbols.txt, splits.txt, configure.py, tools/, *.ctx.c,
-  anything outside the files listed under "Files".  Never run git.
+  `BLOCKED regalloc: <what>`; that is a good result, not a failure.
+- Members: access fields through the real class (add/rename members only in your
+  own non-hub header listed under "Files", with evidence); do not add new lbl_
+  externs.
+- Ownership: you may edit ONLY the files listed under "Files" (the TU source
+  and, when non-hub, its own header — at most those two files). Hub headers
+  (>10 TUs), other TUs, config/*/symbols.txt, splits.txt, configure.py,
+  tools/, and *.ctx.c are strictly READ-ONLY. If the fix needs a hub-header or
+  callee change outside those files, stop and report `BLOCKED <class>: <what>`
+  (e.g. `BLOCKED type-missing: <header/member>` or `BLOCKED callee-signature: <callee>`).
+  Never run git.
 - Use `.venv/bin/python3`.  Scratch files go under /tmp/xb/<you>/ only.
 - A function already at ✓ must stay ✓; data bytes must not drop.
 - SDK / middleware code with a known public lineage (Broadcom BTE, nw4r,
   CRI, MSL, RVL SDK) keeps that code's idioms (its macros, its pointer-walk
   style).  Rewriting a known idiom into an unnatural form that happens to
   match (e.g. replacing `BE_STREAM_TO_UINT16(x, p)` advances with fixed
-  `p + 4` offsets) is rejected; report BLOCKED `other: idiom` instead.
+  `p + 4` offsets) is rejected; report `BLOCKED other: idiom` instead.
 """
 
 
@@ -67,15 +81,199 @@ def _hexdiff(unit: str, symbol: str) -> str:
     return _ANSI.sub("", r.stdout + r.stderr).strip()
 
 
-def _source_for(unit: str) -> Path | None:
-    for ext in (".cpp", ".c", ".cp"):
+def _source_for(unit: str, root: Path | None = None) -> Path | None:
+    r = root or ROOT
+    u = unit.removeprefix("main/")
+    for ext in _TU_SUFFIXES:
         for base in ("src", "libs"):
-            p = ROOT / base / (unit.removeprefix("main/") + ext)
+            p = r / base / (u + ext)
             if p.is_file():
                 return p
     # libs/<lib>/src/... layout
-    hits = list((ROOT / "libs").glob(f"*/src/{unit.removeprefix('main/')}.c*"))
-    return hits[0] if hits else None
+    libs = r / "libs"
+    if libs.is_dir():
+        for h in sorted(libs.glob(f"*/src/{u}.c*")):
+            if h.is_file() and ".ctx." not in h.name and h.suffix.lower() in _TU_SUFFIXES:
+                return h
+    return None
+
+
+def _header_for(src_path: Path | None, root: Path | None = None) -> Path | None:
+    """Locate the TU's own header (sibling .hpp/.h, or matching include/ path)."""
+    if src_path is None:
+        return None
+    r = root or ROOT
+    for ext in _HDR_SUFFIXES:
+        cand = src_path.with_suffix(ext)
+        if cand.is_file():
+            return cand
+    try:
+        rel = src_path.resolve().relative_to(r.resolve())
+    except ValueError:
+        return None
+    parts = rel.parts
+    if parts and parts[0] == "src":
+        for ext in _HDR_SUFFIXES:
+            cand = r / "include" / Path(*parts[1:]).with_suffix(ext)
+            if cand.is_file():
+                return cand
+    if len(parts) >= 3 and parts[0] == "libs" and parts[2] == "src":
+        lib = parts[1]
+        sub = Path(*parts[3:])
+        inc_base = r / "libs" / lib / "include"
+        # Libraries place headers either directly under include/ (RVL_SDK) or under include/<lib>/ (monolib, nw4r, CriWare).
+        prefixes = [inc_base, inc_base / lib]
+        if lib.lower() != lib:
+            prefixes.append(inc_base / lib.lower())
+        for pref in prefixes:
+            for ext in _HDR_SUFFIXES:
+                cand = pref / sub.with_suffix(ext)
+                if cand.is_file():
+                    return cand
+    return None
+
+
+def _header_include_key(hdr_path: Path, root: Path | None = None) -> str:
+    """Normalize a header path to the include-directive key (e.g. ``kyoshin/Foo.hpp``)."""
+    r = (root or ROOT).resolve()
+    try:
+        rel = str(hdr_path.resolve().relative_to(r)).replace("\\", "/")
+    except ValueError:
+        rel = str(hdr_path).replace("\\", "/")
+    return re.sub(r"^(?:src|include|libs/[^/]+/include|libs/[^/]+/src)/", "", rel)
+
+
+def header_includer_counts(root: Path | None = None, *, refresh: bool = False) -> dict[str, int]:
+    """Count distinct TUs (``.cpp``/``.c``/``.cp``) that include each header (directly or transitively)."""
+    r = (root or ROOT).resolve()
+    if not refresh and r in _INCLUDER_CACHE:
+        return _INCLUDER_CACHE[r]
+
+    # Index all headers by their compiler include-path key (include/ before src/ to mirror -I order).
+    inc_roots: list[Path] = [r / "include", r / "src"]
+    libs = r / "libs"
+    if libs.is_dir():
+        for lib in sorted(libs.iterdir()):
+            if lib.is_dir():
+                for sub in ("include", "src"):
+                    if (lib / sub).is_dir():
+                        inc_roots.append(lib / sub)
+
+    hdr_by_key: dict[str, Path] = {}
+    hdr_paths: set[Path] = set()
+    for base in inc_roots:
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file() or ".ctx." in p.name or p.suffix.lower() not in _HDR_SUFFIXES:
+                continue
+            rp = p.resolve()
+            hdr_paths.add(rp)
+            key = str(rp.relative_to(base.resolve())).replace("\\", "/")
+            hdr_by_key.setdefault(key, rp)
+
+    def _resolve(inc: str, cur_dir: Path) -> Path | None:
+        cand = cur_dir / inc
+        if cand.is_file():
+            return cand.resolve()
+        return hdr_by_key.get(inc)
+
+    hdr_edges: dict[Path, list[Path]] = {}
+    for rp in hdr_paths:
+        try:
+            text = rp.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        hdr_edges[rp] = [tgt for m in _INCLUDE_RE.finditer(text) if (tgt := _resolve(m.group(1), rp.parent))]
+
+    closure_cache: dict[Path, frozenset[Path]] = {}
+
+    def _closure(rp: Path) -> frozenset[Path]:
+        if rp in closure_cache:
+            return closure_cache[rp]
+        seen: set[Path] = set()
+        stack = [rp]
+        while stack:
+            cur = stack.pop()
+            if cur in seen:
+                continue
+            seen.add(cur)
+            for nxt in hdr_edges.get(cur, ()):
+                if nxt not in seen:
+                    stack.append(nxt)
+        res = frozenset(seen)
+        closure_cache[rp] = res
+        return res
+
+    counts: Counter[str] = Counter()
+    for sub in ("src", "libs"):
+        base = r / sub
+        if not base.is_dir():
+            continue
+        for p in base.rglob("*"):
+            if not p.is_file() or ".ctx." in p.name or p.suffix.lower() not in _TU_SUFFIXES:
+                continue
+            try:
+                text = p.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            included_keys: set[str] = set()
+            for m in _INCLUDE_RE.finditer(text):
+                inc = m.group(1)
+                tgt = _resolve(inc, p.parent)
+                if tgt is not None:
+                    for h in _closure(tgt):
+                        included_keys.add(_header_include_key(h, r))
+                else:
+                    included_keys.add(inc)
+            for k in included_keys:
+                counts[k] += 1
+
+    out = dict(counts)
+    _INCLUDER_CACHE[r] = out
+    return out
+
+
+def is_hub_header(
+    hdr_path: Path,
+    *,
+    root: Path | None = None,
+    limit: int = HUB_INCLUDER_LIMIT,
+    counts: Mapping[str, int] | None = None,
+) -> tuple[bool, int]:
+    """Return ``(is_hub, tu_includer_count)`` for *hdr_path* using the >10-TU rule."""
+    c = counts if counts is not None else header_includer_counts(root)
+    key = _header_include_key(hdr_path, root)
+    n = c.get(key, 0)
+    return n > limit, n
+
+
+def owned_files(
+    unit: str,
+    *,
+    root: Path | None = None,
+    hub_limit: int = HUB_INCLUDER_LIMIT,
+    counts: Mapping[str, int] | None = None,
+) -> tuple[list[str], str | None, int]:
+    """Return ``(owned_rel_paths, excluded_hub_header_rel, hub_includer_count)``.
+
+    Ownership is strictly the TU source plus its own non-hub header (<=10 TUs).
+    Hub headers are never owned by a wave task.
+    """
+    r = root or ROOT
+    unit = unit.removeprefix("main/")
+    src_path = _source_for(unit, root=r)
+    if src_path is None:
+        return [], None, 0
+    files = [str(src_path.resolve().relative_to(r.resolve()))]
+    hdr = _header_for(src_path, r)
+    if hdr and hdr.is_file():
+        hdr_rel = str(hdr.resolve().relative_to(r.resolve()))
+        hub, n_inc = is_hub_header(hdr, root=r, limit=hub_limit, counts=counts)
+        if hub:
+            return files, hdr_rel, n_inc
+        files.append(hdr_rel)
+    return files, None, 0
 
 
 def _mangled_class(rest: str) -> str:
@@ -137,35 +335,173 @@ def _find_def(src: str, base: str) -> str:
     return ""
 
 
-def build(unit: str, symbol: str, task: str) -> str:
+def header_class_decls(hdr_text: str, *, max_lines: int = 240) -> str:
+    """Extract class/struct declarations from a TU header (or whole header if compact)."""
+    if not hdr_text.strip():
+        return ""
+    lines = hdr_text.splitlines()
+    if len(lines) <= max_lines:
+        return hdr_text.strip()
+    from tools.coop.lib.source_regions import matching_brace
+    blocks: list[str] = []
+    for m in re.finditer(r"(?m)^[ \t]*(?:class|struct)\s+[A-Za-z_]\w*[^{;]*\{", hdr_text):
+        brace = m.end() - 1
+        try:
+            end = matching_brace(hdr_text, brace)
+        except Exception:  # noqa: BLE001
+            continue
+        semi = hdr_text.find(";", end)
+        tail = semi + 1 if semi != -1 and semi - end <= 3 else end + 1
+        blocks.append(hdr_text[m.start():tail].strip())
+    if not blocks:
+        return "\n".join(lines[:max_lines]) + "\n// ... (truncated)"
+    joined = "\n\n".join(blocks)
+    jlines = joined.splitlines()
+    if len(jlines) > max_lines:
+        return "\n".join(jlines[:max_lines]) + "\n// ... (truncated)"
+    return joined
+
+
+def _premangled_note(symbol: str, body: str) -> str:
+    premangled = bool(re.search(rf"\b{re.escape(symbol)}\s*\(", body)) and "__" in symbol.lstrip("_")
+    if not premangled:
+        return ""
+    return (
+        "\n**This function is currently defined under its pre-mangled retail name "
+        "(banned).** Part of the task is to turn it into the real member/function "
+        "it is (declared in the class header) so the compiler produces that name "
+        "itself; update its callers in your files the same way.\n"
+    )
+
+
+def _files_section(files: list[str], hub_hdr: str | None, hub_includers: int) -> str:
+    hub_note = (
+        f"\nNote: `{hub_hdr}` is a hub header (included by {hub_includers} TUs > {HUB_INCLUDER_LIMIT}) "
+        f"and is READ-ONLY — do not edit it."
+        if hub_hdr
+        else ""
+    )
+    return (
+        "## Files\n\n"
+        + "\n".join("- " + f for f in files)
+        + "\n\n(only these files — at most the TU source and its own non-hub header; "
+        "if the fix needs a hub-header or callee change outside these files, stop and "
+        "report `BLOCKED <class>: <what>` naming the exact header/member or callee and your evidence)"
+        + hub_note
+    )
+
+
+def build_unit(
+    unit: str,
+    symbols: list[str],
+    task: str,
+    *,
+    counts: Mapping[str, int] | None = None,
+) -> str:
+    """Build a single pack for a unit-mode task (1–3 functions in one TU).
+
+    Emits the class/header declarations and includes once, then one source +
+    hexdiff section per function.
+    """
     unit = unit.removeprefix("main/")
     src_path = _source_for(unit)
     src = src_path.read_text(encoding="utf-8", errors="replace") if src_path else ""
-    hdr = src_path.with_suffix(".hpp") if src_path else None
-    files = [str(p.relative_to(ROOT)) for p in (src_path, hdr) if p and p.is_file()]
-    body = function_source(src, symbol) or "(not found by name; search the file)"
-    premangled = bool(re.search(rf"\b{re.escape(symbol)}\s*\(", body)) and "__" in symbol.lstrip("_")
-    note = ("\n**This function is currently defined under its pre-mangled retail name "
-            "(banned).** Part of the task is to turn it into the real member/function "
-            "it is (declared in the class header) so the compiler produces that name "
-            "itself; update its callers in your files the same way.\n") if premangled else ""
+    hdr = _header_for(src_path, ROOT)
+    hdr_text = hdr.read_text(encoding="utf-8", errors="replace") if (hdr and hdr.is_file()) else ""
+    files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
     rel = files[0] if files else "?"
+    hdr_rel = str(hdr.relative_to(ROOT)) if (hdr and hdr.is_file()) else None
+    cls_decls = header_class_decls(hdr_text)
+
+    fn_sections: list[str] = []
+    for idx, sym in enumerate(symbols, 1):
+        body = function_source(src, sym) or "(not found by name; search the file)"
+        note = _premangled_note(sym, body)
+        fn_sections.append(
+            f"## Function {idx}/{len(symbols)}: `{sym}`\n\n"
+            f"### Current decomp source\n{note}\n"
+            f"```cpp\n{body}\n```\n\n"
+            f"### Retail vs decomp (left = retail, right = decomp)\n\n"
+            f"```\n{_hexdiff(unit, sym)}\n```"
+        )
+
+    cls_block = (
+        f"## Class / header declarations ({hdr_rel})\n\n```cpp\n{cls_decls}\n```\n\n"
+        if cls_decls
+        else ""
+    )
+    check_cmds = "\n".join(
+        f"    .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}"
+        for sym in symbols
+    )
     from tools.coop.land import shapes  # late: shapes imports ledger
-    return f"""# Task {task}: match `{symbol}` in `{unit}`
+    return f"""# Task {task}: finish unit `{unit}` ({len(symbols)} function(s))
 
 {RULES}
-{shapes.pack_section()}## Files
-
-{chr(10).join('- ' + f for f in files)}
-(only these files; if the fix needs a member or type in any other header, report `BLOCKED type-missing` naming the exact member and your evidence)
+{shapes.pack_section()}{_files_section(files, hub_hdr, hub_includers)}
 
 Includes of {rel}:
 ```
 {incl}
 ```
 
-## Current decomp source
+{cls_block}{chr(10).join(s + chr(10) for s in fn_sections)}
+## Check yourself
+
+{check_cmds}
+    .venv/bin/python3 tools/coop/hexdiff.py {unit} --all   # nothing else may regress
+
+## Deliverable
+
+Work through the {len(symbols)} function(s) above in this TU. Partial progress
+(e.g. matching 1 or 2 functions without regressing any existing ✓) lands cleanly;
+say which functions matched and what remains. Leave the edit in the working tree
+and reply with: `DONE {task}: <summary>`, `PARTIAL {task}: <summary>`, or
+`BLOCKED {task}: <class>: <what>` where class is one of `regalloc` (only
+reg-swaps left), `schedule` (instruction order only), `type-missing` (needs a
+hub-header or missing class/member), `callee-signature` (a callee's declaration
+in another file is wrong), `data-layout` (literal/pool/rodata order),
+`inline-unknown` (an inline helper is missing), `other: <one line>`.
+Do NOT run `tools.coop.land` yourself (it judges the whole tree); the
+orchestrator harvests your edit and lands it.
+"""
+
+
+def build(unit: str, symbol: str, task: str, *, counts: Mapping[str, int] | None = None) -> str:
+    symbols = [s.strip() for s in symbol.split(",") if s.strip()]
+    if len(symbols) > 1:
+        return build_unit(unit, symbols, task, counts=counts)
+    sym = symbols[0] if symbols else symbol
+    unit = unit.removeprefix("main/")
+    src_path = _source_for(unit)
+    src = src_path.read_text(encoding="utf-8", errors="replace") if src_path else ""
+    hdr = _header_for(src_path, ROOT)
+    hdr_text = hdr.read_text(encoding="utf-8", errors="replace") if (hdr and hdr.is_file()) else ""
+    hdr_rel = str(hdr.relative_to(ROOT)) if (hdr and hdr.is_file()) else None
+    cls_decls = header_class_decls(hdr_text)
+    cls_block = (
+        f"## Class / header declarations ({hdr_rel})\n\n```cpp\n{cls_decls}\n```\n\n"
+        if cls_decls
+        else ""
+    )
+    files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
+    body = function_source(src, sym) or "(not found by name; search the file)"
+    note = _premangled_note(sym, body)
+    incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
+    rel = files[0] if files else "?"
+    from tools.coop.land import shapes  # late: shapes imports ledger
+    return f"""# Task {task}: match `{sym}` in `{unit}`
+
+{RULES}
+{shapes.pack_section()}{_files_section(files, hub_hdr, hub_includers)}
+
+Includes of {rel}:
+```
+{incl}
+```
+
+{cls_block}## Current decomp source
 {note}
 ```cpp
 {body}
@@ -174,24 +510,24 @@ Includes of {rel}:
 ## Retail vs decomp (left = retail, right = decomp)
 
 ```
-{_hexdiff(unit, symbol)}
+{_hexdiff(unit, sym)}
 ```
 
 ## Check yourself
 
-    .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {symbol}
+    .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}
     .venv/bin/python3 tools/coop/hexdiff.py {unit} --all   # nothing else may regress
 
 ## Deliverable
 
-Leave the edit in the working tree and reply with: `DONE {task}` plus a one-line
-summary, or `BLOCKED {task}: <class>` where class is one of
-`regalloc` (only reg-swaps left), `schedule` (instruction order only),
-`type-missing` (needs a class/member that does not exist yet),
-`callee-signature` (a callee's declaration is wrong), `data-layout`
+Leave the edit in the working tree and reply with: `DONE {task}: <summary>`,
+`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>` where class is
+one of `regalloc` (only reg-swaps left), `schedule` (instruction order only),
+`type-missing` (needs a hub-header or missing class/member), `callee-signature`
+(a callee's declaration in another file is wrong), `data-layout`
 (literal/pool/rodata order), `inline-unknown` (an inline helper is missing),
-`other: <one line>`.  Partial progress that does not reach ✓ is still useful
-if nothing regressed; say what changed.  Do NOT run `tools.coop.land` yourself
+`other: <one line>`.  Partial progress that does not reach ✓ still lands if
+nothing regressed; say what changed.  Do NOT run `tools.coop.land` yourself
 (it judges the whole tree, including other agents' unfinished work); the
 orchestrator harvests your edit and lands it.
 """

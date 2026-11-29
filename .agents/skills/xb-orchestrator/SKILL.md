@@ -73,6 +73,7 @@ Write the reason to `/tmp/xb/orch/{W}.STOP`, reply with it, and end, if:
 .venv/bin/python3 -m tools.coop.land wave select {W} --n 30
 ```
 This writes `/tmp/xb/waves/{W}/targets.tsv` with 30 candidates.
+Default selection uses the 50–90% structural leverage pool; pass `--mode unit` for 1–3 function unit finishers (≤0x800 unmatched) or `--pool survivors` for the legacy 80–99.99% pool.
 
 ## 2. Plan (Opus, one blocking run)
 ```bash

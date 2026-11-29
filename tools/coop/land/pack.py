@@ -33,6 +33,11 @@ PLAN_RULE = (
     "Fix the data/declaration, don't touch instruction-generating code; "
     "never add an extern to paper over missing data; never forced-section padding."
 )
+REGALLOC_PLAN_RULE = (
+    "Honest source only (PLAN.md §17): no `register` keyword, no `asm`, "
+    "no fake temporaries whose only purpose is steering registers, no `#pragma`. "
+    "Acceptance: ✓ via hexdiff (and no existing ✓ in the unit may regress)."
+)
 
 
 def is_reserved_file(path: str | Path) -> bool:
@@ -481,10 +486,18 @@ def group_diagnosis(
 def _diagnosis_section(diagnosis: Sequence[Mapping[str, object]] | None) -> str:
     if not diagnosis:
         return ""
+    title = next(
+        (str(e["plan_title"]) for e in diagnosis if e.get("plan_title")),
+        "Plan diagnosis (byte-identical residual)",
+    )
+    rule = next(
+        (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
+        PLAN_RULE,
+    )
     lines = [
-        "## Plan diagnosis (byte-identical residual)",
+        f"## {title}",
         "",
-        f"- **Plan rule:** {PLAN_RULE}",
+        f"- **Plan rule:** {rule}",
         "- **Acceptance criterion:** every target function below must reach `✓` via `hexdiff` "
         "(and no existing `✓` in the unit may regress).",
         "- Edit ONLY the files listed under \"Files\" above. If a proposed edit requires changing "

@@ -95,6 +95,7 @@ extern "C" {
     void* Scn_InitGlobalB(void* r3, void* r4, void* r5);
     void* scnImN4BuildByIdx(void* r3, void* r4, u32 r5, u32 r6, u32 r7, u32 r8);
     void CfModel_InstallSub(void* r3, void* r4);
+    void simSetLeafDist7B0(void* self, f32 value);
     void* getHandleMEM1__Q23mtl10MemManagerFv();
 
     // ---- CfRes helpers ----
@@ -180,7 +181,7 @@ namespace cf {
         virtual ~CfObjectMap();
         bool isObjectMapReady();
         void clearStatus();
-        void setMapScale();
+        virtual void CfObject_pushRefreshValue(float f);
         void nopMap();
     };
 } // namespace cf

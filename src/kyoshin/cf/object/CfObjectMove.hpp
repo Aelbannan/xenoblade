@@ -378,9 +378,7 @@ namespace cf {
         // Field layout starting at offset 0xBE:
         u8 _BE[2];              // 0xBE-0xBF
         void* mFieldC0;         // 0xC0-0xC3 (non-zero gates the +0x38 sub-object release in CfObjectModel_UnkVirtualFunc1)
-        void* mTargetC4;         // 0xC4-0xC7
-        void* mTargetC8;         // 0xC8-0xCB
-        void* mTargetCC;         // 0xCC-0xCF
+        void* mTarget[3];        // 0xC4-0xCF (primary + 2 sub anim targets)
         u8 _D0[0x53C];           // 0xD0-0x60B
         u8 _60C_region[0xA8];   // 0x60C-0x6B3 collision region
         u32 mField6B4;          // 0x6B4 region flag word
@@ -432,7 +430,7 @@ namespace cf {
     // Unk* below are non-colliding aliases onto base behavior names (base
     // still owns the Unk virtual / Fv linker symbol for these slots).
     int CfObject_queryTargetState();
-    void* CfObject_pushRefreshValue(float value);
+    void CfObject_pushRefreshValue(float value);
     float CfObject_getMoveSpeedRate();
     bool CfObject_isMoveActiveNow();
     void CfObject_setAnimSlotEntry(u32 a, u32 b);
@@ -440,7 +438,7 @@ namespace cf {
     // CfObject / CfObjectModel slot overrides (retail CfObjectMove symbols in
     // the CfObjectMove-derived vtables).
     void CfObject_forwardSubObject();                       //0x78
-    void* CfObject_pushRefreshExtra(float value);           //0x90
+    void CfObject_pushRefreshExtra(float value);           //0x90
     float CfObject_readRefreshValue();                      //0x94
     int CfObject_checkTargetState();                        //0x98
     void CfObject_setMoveTargetVec(const ml::CVec3* vec);   //0x9C

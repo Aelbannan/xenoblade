@@ -158,7 +158,7 @@ public:
     void notifySubA08_();
     void setSubObject_();
     void setEffEnable_();
-    void setChildF50__();
+    virtual void CfObject_pushRefreshValue(float v);
     void setEffPosVec_();
     void callVirt19___();
     void snapEffTarget();

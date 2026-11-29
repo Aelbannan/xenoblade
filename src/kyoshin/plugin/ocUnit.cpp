@@ -1094,7 +1094,7 @@ int lookAt(VMThread* pThread, int handle) {
         } else if ((((cf::CfObject*)actor)->unk64 & 0x2) || (((cf::CfObject*)actor)->unk64 & 0x8)) {
             // Talkable/event actor: only look when the self object has a bone
             // target set and the actor owns one of the known attach bones.
-            if (((cf::CfObjectMove*)self)->mTargetC4 != NULL) {
+            if (((cf::CfObjectMove*)self)->mTarget[0] != NULL) {
                 if (((cf::CfObject*)actor)->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x3C])) {
                     lookAtBone(self, (cf::CfObject*)actor, snap, &lbl_eu_804FA74C[0x3C]);
                 } else if (((cf::CfObject*)actor)->CfObject_findNodeMatrix(&lbl_eu_804FA74C[0x43])) {
@@ -1750,9 +1750,9 @@ int bindFollow(VMThread* pThread, int handle) {
         if (parent) {
             cf::CfObjectMove* follow = (cf::CfObjectMove*)parent;
             void* followTarget = 0;
-            if (follow->mTargetC8 != NULL) {
+            if (follow->mTarget[1] != NULL) {
                 followTarget = follow->mField6F8[0];
-            } else if (follow->mTargetCC != NULL) {
+            } else if (follow->mTarget[2] != NULL) {
                 followTarget = follow->mField6F8[1];
             }
             if (followTarget) {

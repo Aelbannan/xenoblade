@@ -132,10 +132,10 @@ int camPadLngHld11(void* self) { return static_cast<cf::ICamControl*>(initCamCon
 // effect + sound, or creates a CfObjectEff attached to this controller.
 void tboxState0Tick(UnkCode8027513C* self) {
     cf::CfObjectMove* obj = self->field_0x14;
-    if (obj->mTargetC4 == nullptr) {
+    if (obj->mTarget[0] == nullptr) {
         return;
     }
-    UnkTargetData* target = (UnkTargetData*)obj->mTargetC4;
+    UnkTargetData* target = (UnkTargetData*)obj->mTarget[0];
 
     // Branch 1: field_0x4EC has bit 1 (0x2) set
     if (target->field_0x4EC & 2) {
@@ -150,7 +150,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
 
             obj = self->field_0x14;
             if (obj != nullptr) {
-                UnkTargetData* rtarget = (UnkTargetData*)obj->mTargetC4;
+                UnkTargetData* rtarget = (UnkTargetData*)obj->mTarget[0];
                 int type = 46;   // 0x2e
                 int mode = 217;  // 0xd9
 
@@ -242,7 +242,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
 // Guards: requires mTargetC4, game manager check, and no existing effect.
 void tboxState1Tick(UnkCode8027513C* self) {
     cf::CfObjectMove* obj = self->field_0x14;
-    if (obj->mTargetC4 == nullptr) {
+    if (obj->mTarget[0] == nullptr) {
         return;
     }
     

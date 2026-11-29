@@ -13,6 +13,10 @@ namespace ml {
             this->b = b;
         }
 
+        CCol3 operator*(float s) const {
+            return CCol3(r * s, g * s, b * s);
+        }
+
         void clamp(float min, float max){
             if(r > max) r = max;
             else if(r < min) r = min;

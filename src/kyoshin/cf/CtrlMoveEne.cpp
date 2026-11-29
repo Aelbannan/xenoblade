@@ -469,7 +469,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 // Player proximity scan.
                 void* pl = getPlayer__Q22cf13CfGameManagerFi(0);
                 if (pl != 0) {
-                    void* c4 = static_cast<cf::CfObjectMove*>(pl)->mTargetC4;
+                    void* c4 = static_cast<cf::CfObjectMove*>(pl)->mTarget[0];
                     if (c4 != 0 &&
                         (*(u16*)((u8*)c4 + 0x530) & 1u) != 0) {
                         commitMove = 0;
@@ -1936,9 +1936,9 @@ void CtrlMoveEne_UpdatePursuit(){}
 // Returns bit 8 of the +0x270 state word of the +0xC4 target object, or 1
 // when the target is absent.
 int cf::CfObjectMove::CfObject_checkTargetState() {
-    if (mTargetC4 != 0) {
+    if (mTarget[0] != 0) {
         cf::CfObjectMoveC4Target* target =
-            static_cast<cf::CfObjectMoveC4Target*>(mTargetC4);
+            static_cast<cf::CfObjectMoveC4Target*>(mTarget[0]);
         return (target->field_0x270 >> 8) & 1;
     }
     return 1;

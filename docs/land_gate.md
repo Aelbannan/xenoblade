@@ -64,6 +64,8 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
 ## Allowances (fifth queue column)
 
 - `unit hard:cat +N -- reason` — a reviewed, documented rise (e.g. an approved regression revert);
+- `UNIT lost:SYMBOL 0 -- reason` — a documented ✓ drop for one named function (design-approved real class/header
+  landing, user policy 2026-11-22/23). Log the regain in `docs/orchestrator_followups.md`. Orchestrator use only.
 - `SRC merge:DST 0 -- reason` — a TU merge: SRC's functions are checked in DST and DST's hard
   baseline is the sum of both.
 

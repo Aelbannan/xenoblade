@@ -1051,7 +1051,7 @@ void dispatchMapState__Q22cf11CfObjectMapFv();
 void cleanupMap__Q22cf11CfObjectMapFv();
 void nopMap__Q22cf11CfObjectMapFv();
 void isObjectMapReady__Q22cf11CfObjectMapFv();
-void setMapScale__Q22cf11CfObjectMapFv();
+void CfObject_pushRefreshValue__Q22cf11CfObjectMapFf();
 void setMapVisibility__Q22cf11CfObjectMapFv();
 void setMapId__Q22cf11CfObjectMapFv();
 void setMapEffectFlag__Q22cf11CfObjectMapFv();
@@ -1220,7 +1220,7 @@ __declspec(section ".data") __attribute__((used, aligned(8))) const void* lbl_eu
     (const void*)CfObject_notifyMemberRemoved__Q22cf8CfObjectFv,
     (const void*)CfObject_refreshSubB0__Q22cf8CfObjectFv,
     (const void*)CfObject_queryTargetState__Q22cf8CfObjectFv,
-    (const void*)setMapScale__Q22cf11CfObjectMapFv,
+    (const void*)CfObject_pushRefreshValue__Q22cf11CfObjectMapFf,
     (const void*)CfObject_getMoveSpeedRate__Q22cf8CfObjectFv,
     (const void*)CfObject_pushRefreshExtra__Q22cf8CfObjectFf,
     (const void*)CfObject_readRefreshValue__Q22cf8CfObjectFv,

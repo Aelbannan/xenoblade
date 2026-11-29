@@ -815,6 +815,126 @@ def map_disasm_webs_to_snapshot(
             vr = s_webs[si]
             dw = d_webs[di]
             vreg_to_disasm[vr] = dw
+
+        for di, dw in enumerate(d_webs):
+            if di not in matched_d and dw.retail_reg is not None and dw.retail_reg != p:
+                unmapped_diffs.append(
+                    {
+                        "reason": "unmatched_disasm_web",
+                        "our_reg": p,
+                        "retail_reg": dw.retail_reg,
+                        "disasm_web": dw.to_summary(),
+                    }
+                )
+
+    # Joint 2-opt refinement across multi-web color buckets: align overlapping
+    # DisasmWeb pairs with actual snapshot interference edges and eliminate
+    # spurious cross-loop mismatches (e.g., two disjoint loops reusing r29/r30).
+    def _dws_overlap(dw1: DisasmWeb, dw2: DisasmWeb) -> bool:
+        if dw1.first_offset > dw2.last_offset or dw2.first_offset > dw1.last_offset:
+            return False
+        return (dw2.our_reg in dw1.live_other_regs) or (dw1.our_reg in dw2.live_other_regs)
+
+    virt_adj: dict[int, set[int]] = {
+        vr: {
+            cm.canonical_register(nodes, nb)
+            for nb in nodes[vr]["neighbors"]
+            if cm.canonical_register(nodes, nb) in simplify_set and cm.canonical_register(nodes, nb) != vr
+        }
+        for vr in simplify_set
+    }
+
+    def _pair_penalty(va: int, dwa: DisasmWeb, vb: int, dwb: DisasmWeb) -> tuple[int, int]:
+        if dwa.our_reg == dwb.our_reg:
+            return (0, 0)
+        snap_edge = vb in virt_adj.get(va, ())
+        dis_edge = _dws_overlap(dwa, dwb)
+        edge_err = 1 if (snap_edge != dis_edge) else 0
+        # Target conflict: interfering snapshot webs assigned the same confident retail color.
+        tgt_err = 0
+        if (
+            snap_edge
+            and dwa.retail_reg is not None
+            and dwb.retail_reg is not None
+            and dwa.consistency >= 0.75
+            and dwb.consistency >= 0.75
+            and dwa.retail_reg == dwb.retail_reg
+        ):
+            tgt_err = 1
+        return (tgt_err, edge_err)
+
+    multi_buckets = []
+    for p_col, vrs in snap_by_color.items():
+        mapped_vrs = [vr for vr in vrs if vr in vreg_to_disasm]
+        if 2 <= len(mapped_vrs) <= 16 and any(
+            vreg_to_disasm[vr].retail_reg is not None and vreg_to_disasm[vr].retail_reg != p_col
+            for vr in mapped_vrs
+        ):
+            multi_buckets.append(mapped_vrs)
+    if multi_buckets:
+        all_mapped = list(vreg_to_disasm.keys())
+        mapped_set = set(all_mapped)
+        for _ in range(4):
+            improved = False
+            for bucket in multi_buckets:
+                for idx_a in range(len(bucket)):
+                    va = bucket[idx_a]
+                    for idx_b in range(idx_a + 1, len(bucket)):
+                        vb = bucket[idx_b]
+                        dwa, dwb = vreg_to_disasm[va], vreg_to_disasm[vb]
+                        if snap_blocks_all_vols[va] != snap_blocks_all_vols[vb]:
+                            continue
+                        if len(all_mapped) <= 128:
+                            cand_vcs = all_mapped
+                        else:
+                            cand_set = (virt_adj.get(va, set()) | virt_adj.get(vb, set())) & mapped_set
+                            for vc, dwc in vreg_to_disasm.items():
+                                if _dws_overlap(dwa, dwc) or _dws_overlap(dwb, dwc):
+                                    cand_set.add(vc)
+                            cand_vcs = list(cand_set)
+                        cur_t = cur_e = new_t = new_e = 0
+                        for vc in cand_vcs:
+                            if vc == va or vc == vb:
+                                continue
+                            dwc = vreg_to_disasm[vc]
+                            t1, e1 = _pair_penalty(va, dwa, vc, dwc)
+                            t2, e2 = _pair_penalty(vb, dwb, vc, dwc)
+                            cur_t += t1 + t2
+                            cur_e += e1 + e2
+                            nt1, ne1 = _pair_penalty(va, dwb, vc, dwc)
+                            nt2, ne2 = _pair_penalty(vb, dwa, vc, dwc)
+                            new_t += nt1 + nt2
+                            new_e += ne1 + ne2
+                        if (new_t, new_e) < (cur_t, cur_e):
+                            vreg_to_disasm[va], vreg_to_disasm[vb] = dwb, dwa
+                            improved = True
+            if not improved:
+                break
+
+    # Populate diff_targets, pin_targets, and ambiguous_diffs from final vreg_to_disasm.
+    # (Preserve any 1-to-1 entries already recorded above for single-web colors.)
+    for p in all_colors:
+        s_webs = snap_by_color.get(p, [])
+        if len(s_webs) <= 1:
+            # Also check if a single-web color had mixed votes where most_common tie-broke to p.
+            if len(s_webs) == 1 and s_webs[0] in vreg_to_disasm and s_webs[0] not in diff_targets:
+                vr = s_webs[0]
+                dw = vreg_to_disasm[vr]
+                if dw.consistency < 0.75 and len(dw.retail_votes) > 1:
+                    pin_targets.pop(vr, None)
+                    ambiguous_diffs.append(
+                        {
+                            "reason": "mixed_retail_votes",
+                            "vreg": vr,
+                            "our_reg": p,
+                            "disasm_web": dw.to_summary(),
+                        }
+                    )
+            continue
+        for vr in s_webs:
+            dw = vreg_to_disasm.get(vr)
+            if dw is None:
+                continue
             if dw.retail_reg is not None and dw.retail_reg != p:
                 if dw.consistency >= 0.75:
                     diff_targets[vr] = dw.retail_reg
@@ -827,19 +947,17 @@ def map_disasm_webs_to_snapshot(
                             "disasm_web": dw.to_summary(),
                         }
                     )
-            elif dw.retail_reg == p and dw.consistency >= 0.9:
-                pin_targets[vr] = p
-
-        for di, dw in enumerate(d_webs):
-            if di not in matched_d and dw.retail_reg is not None and dw.retail_reg != p:
-                unmapped_diffs.append(
+            elif dw.consistency < 0.75 and len(dw.retail_votes) > 1:
+                ambiguous_diffs.append(
                     {
-                        "reason": "unmatched_disasm_web",
+                        "reason": "mixed_retail_votes",
+                        "vreg": vr,
                         "our_reg": p,
-                        "retail_reg": dw.retail_reg,
                         "disasm_web": dw.to_summary(),
                     }
                 )
+            elif dw.retail_reg == p and dw.consistency >= 0.9:
+                pin_targets[vr] = p
 
     # Keep only safe pin targets: saved webs (unique colors) and neighbors of diff_targets.
     diff_neighbors: set[int] = set()
@@ -1490,7 +1608,7 @@ def solve_reachability(
                 ]
                 if not revs:
                     revs = _extract_essential_inversions(
-                        before_snapshot, baseline_order, full_order, targets, cm, nodes
+                        before_snapshot, reduced_webs, list(best_perm), sub_targets, cm, nodes
                     )
                 return {
                     "status": "order_reachable",
@@ -1542,7 +1660,7 @@ def solve_reachability(
         )
         if all(verify_colors.get(r) == c for r, c in targets.items()):
             revs = _extract_essential_inversions(
-                before_snapshot, baseline_order, full_order, targets, cm, nodes
+                before_snapshot, reduced_webs, astar["best_order"], sub_targets, cm, nodes
             )
             return {
                 "status": "order_reachable",
@@ -1573,7 +1691,7 @@ def solve_reachability(
                 vc2, _ = cm.replay_selection(before_snapshot, full_order2, nodes=nodes)
                 if all(vc2.get(r) == c for r, c in targets.items()):
                     revs2 = _extract_essential_inversions(
-                        before_snapshot, baseline_order, full_order2, targets, cm, nodes
+                        before_snapshot, full_live, astar2["best_order"], targets, cm, nodes
                     )
                     return {
                         "status": "order_reachable",
@@ -1858,7 +1976,27 @@ def classify_inversion_pattern(
         )
 
     roles = {a["role"], b["role"]}
-    if "named_local" in roles or "param_copy" in roles:
+    a_named = a["object_int"] != 0 and a["role"] != "compiler_temp_obj"
+    b_named = b["object_int"] != 0 and b["role"] != "compiler_temp_obj"
+    if "compiler_temp_obj" in roles:
+        return (
+            "volatile_compiler_temp_obj_order",
+            "Volatile compiler-synthesized temp object (@NNNN / inline/struct temp) birth order",
+            (
+                f"Adjust inline/temporary evaluation order so {a['label']} is minted "
+                f"after {b['label']}."
+            ),
+        )
+    if a_named and b_named:
+        return (
+            "volatile_named_locals_order",
+            "Two volatile named locals inverted (first-def / loop-init order)",
+            (
+                f"Reorder first definition/initialization so {a['label']} is minted "
+                f"after {b['label']}."
+            ),
+        )
+    if a_named or b_named or "named_local" in roles or "param_copy" in roles:
         return (
             "volatile_local_vs_temp_order",
             "Volatile named local/param inverted against volatile temporary",
@@ -1896,6 +2034,7 @@ def capture_unit_in_docker(
     platform: str,
     timeout: int,
     resume: bool,
+    retry_failed: bool = False,
 ) -> dict[str, Any]:
     """Capture all GPR/FPR snapshots + compiled out.o for one Wii/1.1 TU."""
     tu_dir = tu_cache_dir / unit_slug(compile_unit.unit)
@@ -1906,6 +2045,9 @@ def capture_unit_in_docker(
     if resume and marker_path.is_file():
         meta = json.loads(marker_path.read_text(encoding="utf-8"))
         if meta.get("returncode") == 0 and manifest_path.is_file() and out_o_path.is_file():
+            meta["cached"] = True
+            return meta
+        if not retry_failed and meta.get("returncode", 0) != 0:
             meta["cached"] = True
             return meta
 
@@ -2350,6 +2492,14 @@ _MECHANICAL_ASSESSMENT: dict[str, tuple[str, str]] = {
         "per-function agent",
         "Local vs expression temp birth order; needs side-effect check",
     ),
+    "volatile_named_locals_order": (
+        "semi-mechanical",
+        "Two volatile named locals inverted; reorder first definition/init and verify with hexdiff",
+    ),
+    "volatile_compiler_temp_obj_order": (
+        "per-function agent",
+        "Volatile @-temp objects from inlines/struct temps; needs inline/expression boundary adjustment",
+    ),
     "fpr_saved_birth_order": (
         "semi-mechanical",
         "Saved FPR local or hoisted float constant init-order swap",
@@ -2432,9 +2582,10 @@ def build_summary_markdown(payload: Mapping[str, Any]) -> str:
     for r in results:
         if r["top_class"] != "b":
             continue
-        pcls = r.get("primary_reg_class")
-        pres = (r.get("per_class") or {}).get(pcls, {})
-        brs = pres.get("blocking_reasons") or []
+        brs: list[dict[str, Any]] = []
+        for pres in (r.get("per_class") or {}).values():
+            if pres.get("status") == "unreachable":
+                brs.extend(pres.get("blocking_reasons") or [])
         kinds = sorted({b.get("kind", "unknown") for b in brs}) or ["unknown"]
         edge_counts[kinds[0]] += 1
     lines.extend(
@@ -2494,9 +2645,10 @@ def build_summary_markdown(payload: Mapping[str, Any]) -> str:
         pcls = item["primary_reg_class"]
         pres = item["per_class"][pcls]
         revs = pres.get("required_reversals", [])
+        ess_revs = [rv for rv in revs if rv.get("essential", True)] or revs
         rev_strs = [
             f"`{rv['before']['label']}` before `{rv['after']['label']}`"
-            for rv in revs[:3]
+            for rv in ess_revs[:3]
         ]
         lines.extend(
             [
@@ -2557,6 +2709,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--timeout", type=int, default=180)
     parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--retry-failed", action="store_true")
     parser.add_argument("--limit-units", type=int, default=0, help="Debug: process at most N Wii/1.1 units")
     parser.add_argument("--unit-filter", default="", help="Debug: only process units containing substring")
     args = parser.parse_args(argv)
@@ -2626,6 +2779,7 @@ def main(argv: list[str] | None = None) -> int:
                 platform=args.platform,
                 timeout=args.timeout,
                 resume=args.resume,
+                retry_failed=args.retry_failed,
             ): cu
             for cu in wii11_units
         }

@@ -5053,8 +5053,8 @@ void prepareBattleMove(void* self, BattleObjAccessor* arg1, void* arg2, void* mo
         if (!blocked) blocked = isBattleStatusActive((u8*)arg2 + 8, 0xf7) != 0;
         if (!blocked) blocked = isBattleStatusActive((u8*)arg2 + 8, 0x106) != 0;
         // Extra-object page gate.
-        if (!blocked && ((void*)((cf::CfObjectActor*)tgt)->mTargetC4) == nullptr) blocked = true;
-        if (!blocked && getAnimModelId(((void*)((cf::CfObjectActor*)tgt)->mTargetC4)) == 0x31) blocked = true;
+        if (!blocked && ((void*)((cf::CfObjectActor*)tgt)->mTarget[0]) == nullptr) blocked = true;
+        if (!blocked && getAnimModelId(((void*)((cf::CfObjectActor*)tgt)->mTarget[0])) == 0x31) blocked = true;
 
         if (!blocked) {
             f32 chance = lbl_eu_80666DDC;
@@ -8115,7 +8115,7 @@ void evalBattleTarget(void* mgr, void* actor) {
     // Both move objects must name the same target id / sub-object.
     if ((s32)src->w48 != (s32)dst->w48) return;
     if (src->w50 != dst->w50) return;
-    if (av->mTargetC4 == 0) return;
+    if (av->mTarget[0] == 0) return;
 
     cf::CActorParam* action =
         (cf::CActorParam*)MapFx_ResolveOwner(
@@ -8131,7 +8131,7 @@ void evalBattleTarget(void* mgr, void* actor) {
     cf::CActorParam_UnkStruct1& copy = snap.data;
 
     if (action == nullptr) goto skipScan;
-    if (((cf::CfObjectActor*)action)->mTargetC4 == 0) goto skipScan;
+    if (((cf::CfObjectActor*)action)->mTarget[0] == 0) goto skipScan;
     if ((((cf::CfObjectActor*)action)->unk64 & 0x4) == 0) {
         if ((((cf::CfObjectActor*)action)->unk64 & 0x2) == 0) return;
     }
@@ -8506,8 +8506,8 @@ void updateBattleAction(cf::CBattleManager* self, cf::CfObjectActor* attackerIn,
         if (isBattleStatusActive((u8*)target + 8, 0xF8)) return;
     }
     if (((cf::CfObjectActor*)target)->unk3374 & 0x08000000) return;
-    if (((cf::CfObjectActor*)attacker)->mTargetC4 == nullptr) return;
-    if (((cf::CfObjectActor*)target)->mTargetC4 == nullptr) return;
+    if (((cf::CfObjectActor*)attacker)->mTarget[0] == nullptr) return;
+    if (((cf::CfObjectActor*)target)->mTarget[0] == nullptr) return;
 
     cf::CAttackParam* sub = (cf::CAttackParam*)move->field_50;
 
@@ -9128,14 +9128,14 @@ SysWinLog_DrivePair((CScenarioLogOwner*)target, (CScenarioLogOwner*)attacker);
                     if (localMove.field_74 & 0x10000) {
                         // knockback
                         if (!hasStatus(target, 0xA) && !hasStatus(target, 0xB)) {
-                            cf::CActParamAnimGame* st = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                            cf::CActParamAnimGame* st = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                             if (!(st->field530 & 0x1)) {
                                 ((cf::CfObjectActor*)target)->CfObject_setMoveHeadAngle(ml::pi + ((cf::CfObjectActor*)(attacker))->CfObject_getMoveHeadAngle());
                             }
                             nw4r::math::VEC3 d = actorDelta(attacker, target);
                             // retail: horizontal dist^2 = x^2+z^2 only (y stored, unused)
                             f32 dist2 = d.x * d.x + d.z * d.z;
-                            cf::CActParamAnimGame* st2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                            cf::CActParamAnimGame* st2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                             if (dist2 <= 0.010000001f) {
                                 st2->field46C = ((cf::CfObjectActor*)(attacker))->CfObject_getMoveHeadAngle();
                             } else {
@@ -9152,13 +9152,13 @@ SysWinLog_DrivePair((CScenarioLogOwner*)target, (CScenarioLogOwner*)attacker);
                     } else if (localMove.field_74 & 0x20000) {
                         // ether hit
                         if (!hasStatus(target, 0xA) && !hasStatus(target, 0xB)) {
-                            cf::CActParamAnimGame* st = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                            cf::CActParamAnimGame* st = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                             if (!(st->field530 & 0x1)) {
                                 ((cf::CfObjectActor*)target)->CfObject_setMoveHeadAngle(ml::pi + ((cf::CfObjectActor*)(attacker))->CfObject_getMoveHeadAngle());
                             }
                             nw4r::math::VEC3 d = actorDelta(attacker, target);
                             f32 dist2 = d.x * d.x + d.z * d.z;   // horizontal only
-                            cf::CActParamAnimGame* st2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                            cf::CActParamAnimGame* st2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                             if (dist2 <= 0.010000001f) {
                                 st2->field478 = ((cf::CfObjectActor*)(attacker))->CfObject_getMoveHeadAngle();
                             } else {
@@ -10084,7 +10084,7 @@ postLoop:
                 }
 
                 if (bm->mFlags74 & 0x10000) {       // 0x8C24
-                    cf::CActParamAnimGame* md = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                    cf::CActParamAnimGame* md = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                     if (!(md->field530 & 1)) {
                         f32 f1 = ((cf::CfObjectActor*)(actor))->CfObject_getMoveHeadAngle();
                         ((cf::CfObjectActor*)target)->CfObject_setMoveHeadAngle(ml::pi + f1);
@@ -10095,7 +10095,7 @@ postLoop:
                         Vec3f* pt = (Vec3f*)((cf::CfObjectActor*)target)->CfObject_getPosVector();
                         f32 dx = pt->x - pa->x;
                         f32 dz = pt->z - pa->z;
-                        cf::CActParamAnimGame* md2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                        cf::CActParamAnimGame* md2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                         if (dx * dx + dz * dz <= 0.010000001f) {
                             md2->field46C = ((cf::CfObjectActor*)(actor))->CfObject_getMoveHeadAngle();
                         } else {
@@ -10109,7 +10109,7 @@ postLoop:
                     }
                     CfObjectMove_setAnimModeArgs((u8*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)target), 0x1D, 0, -1, 1);   // 0x8D68
                 } else if (bm->mFlags74 & 0x4000) { // 0x8D84
-                    cf::CActParamAnimGame* md = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                    cf::CActParamAnimGame* md = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                     if (!(md->field530 & 1)) {
                         f32 f1 = ((cf::CfObjectActor*)(actor))->CfObject_getMoveHeadAngle();
                         ((cf::CfObjectActor*)target)->CfObject_setMoveHeadAngle(ml::pi + f1);
@@ -10120,7 +10120,7 @@ postLoop:
                         Vec3f* pt = (Vec3f*)((cf::CfObjectActor*)target)->CfObject_getPosVector();
                         f32 dx = pt->x - pa->x;
                         f32 dz = pt->z - pa->z;
-                        cf::CActParamAnimGame* md2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTargetC4);
+                        cf::CActParamAnimGame* md2 = static_cast<cf::CActParamAnimGame*>(((cf::CfObjectActor*)target)->mTarget[0]);
                         if (dx * dx + dz * dz <= 0.010000001f) {
                             md2->field478 = ((cf::CfObjectActor*)(actor))->CfObject_getMoveHeadAngle();
                         } else {

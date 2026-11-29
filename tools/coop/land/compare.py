@@ -83,6 +83,9 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
     # DST's hard baseline is the sum of both units.
     merge_al = [a for a in (allowances or []) if a.kind == "merge"]
     merges = {a.unit: _norm(a.key) for a in merge_al}
+    # Documented ✓ drops: ``UNIT lost:SYMBOL 0 -- reason`` (design-approved real
+    # class/header landings whose regain is logged; see docs/orchestrator_followups.md).
+    lost_al = {(a.unit, a.key): a for a in (allowances or []) if a.kind == "lost"}
     v.used_allowances += [a for a in merge_al if a.unit in bu and a.unit not in au and merges[a.unit] in au]
 
     for u, b in bu.items():
@@ -98,7 +101,9 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
         for sym, mark in b.get("fns", {}).items():
             new = renames.get(sym, sym)
             am = afns.get(new)
-            if mark == PASS_MARK and am != PASS_MARK:
+            if mark == PASS_MARK and am != PASS_MARK and (u, sym) in lost_al:
+                v.used_allowances.append(lost_al[(u, sym)])
+            elif mark == PASS_MARK and am != PASS_MARK:
                 v.violations.append(Violation("lost", u, f"{sym}{'' if new == sym else ' -> ' + new}: ✓ -> {am or 'absent'}"))
             elif mark != PASS_MARK and am == PASS_MARK:
                 v.gains.append(f"{u}: {new} -> ✓")

@@ -654,9 +654,9 @@ u32 cf::CfObjectEne::getEneBdatByIndex(const char* col, u32 index) {
 void cf::CfObjectEne::applyEnemyReward() {
     if ((unk3374 & 0x100000) != 0) return;
     if ((gmGameFlags & 0xAFA40000) != 0) return;
-    if (mTargetC4 == NULL) return;
+    if (mTarget[0] == NULL) return;
     // retail reloads the +0x3F60 (CfObjectMove::mTargetC4) target for the flag test (short-lived r4)
-    if (((((cf::CfEneMoveTgtView*)mTargetC4)->field_0x4EC) & 0x100) == 0) return;
+    if (((((cf::CfEneMoveTgtView*)mTarget[0])->field_0x4EC) & 0x100) == 0) return;
     if (CActorParam_isBattleLocked() != 0) return;
     cf::CBattleManager* bm =
         static_cast<cf::CBattleManager*>(cf::CBattleManager::getInstance());
@@ -678,7 +678,7 @@ bmCheck:
     // mode word is read SDA-indexed by the (always-zero) idx register
     u32 modeOff = (u32)*(u16*)((u8*)&gmGlobalFlag42 + idx) * 100;
     int channel = (int)*(u16*)((u8*)&gmGlobalFlag44 + modeOff) + (int)modeOff;
-    s32 key = ((cf::CfEneMoveTgtView*)mTargetC4)->field_0x4B0;
+    s32 key = ((cf::CfEneMoveTgtView*)mTarget[0])->field_0x4B0;
     Bdat_GetTable_AA34();
     u8* bdat = (u8*)::cf::CfBdat::spFldDmObjListFileData;
     int row = (int)Bdat_GetRowBase_B41C(bdat);

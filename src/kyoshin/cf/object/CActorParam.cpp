@@ -865,11 +865,11 @@ unk28_done:
             }
             case 0x10: {
                 if (!this->CBattleState_getOwner()) break;
-                if (((cf::CfObjectActor*)this->CBattleState_getOwner())->mTargetC4 == 0) break;
+                if (((cf::CfObjectActor*)this->CBattleState_getOwner())->mTarget[0] == 0) break;
                 // mTargetC4 points at the move-target data (UnkTargetData,
                 // declared by code_8027513C.cpp).
                 UnkTargetData* target = (UnkTargetData*)
-                    ((cf::CfObjectActor*)this->CBattleState_getOwner())->mTargetC4;
+                    ((cf::CfObjectActor*)this->CBattleState_getOwner())->mTarget[0];
                 if (!(target->field_0x4EC & 2)) break;
                 if (!(((cf::CfObjectActor*)this->CBattleState_getOwner())->unk64 & 2)) break;
                 this->CBattleState_applyEventEntry(e);

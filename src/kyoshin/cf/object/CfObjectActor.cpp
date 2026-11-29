@@ -420,7 +420,7 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
     // Base height at 0x3EE8; if the move target (0x3F60) is set, add the
     // signed short value the CActParamData helper returns (s16 -> float via
     // MWCC's 2^52 double-trick, which emits the retail fsubs sequence).
-    u8* p = static_cast<u8*>(mTargetC4);
+    u8* p = static_cast<u8*>(mTarget[0]);
     if (p != 0) {
         float base = mField4C;
         return base + (float)(s16)getParamSelS16(p + 16, 0);
@@ -445,7 +445,7 @@ int CfObjectActor::CfObjectActor_sharesMoveFlags(cf::CfObjectActor* arg) {
     return 0;
 }
 
-void* CfObjectActor::CfObject_pushRefreshValue(float value) {
+void CfObjectActor::CfObject_pushRefreshValue(float value) {
     // Forward to the CfObjectMove base, then re-dispatch on the actor behind
     // the action-source handle when its +0x64 flags select it.
     CfObjectMove::CfObject_pushRefreshValue(value);
@@ -470,12 +470,11 @@ void* CfObjectActor::CfObject_pushRefreshValue(float value) {
             actor->CfObject_pushRefreshValue(value);
         }
     }
-    return this;
 }
 
 void CfObjectActor::CfObjectMove_setTargetC4Arg(u32 id) {
-    if (mTargetC4 != 0) {
-        static_cast<CfObjectActorInner*>(mTargetC4)->mArgStorage = id;
+    if (mTarget[0] != 0) {
+        static_cast<CfObjectActorInner*>(mTarget[0])->mArgStorage = id;
     }
     mActionSrcId = id;
 }

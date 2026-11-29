@@ -248,7 +248,7 @@ void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 flagB) {
         gGimmickPartyId = partyId;
         if (flagA) gGimmickPartyFlags |= 0x20;
         if (flagB) gGimmickPartyFlags |= 0x40;
-        if (((cf::CfObjectMove*)player)->mTargetC4 != 0 && player->CfObject_isMoveActiveNow() && ((CfObjectCheck0View*)player)->checkSubReady0() &&
+        if (((cf::CfObjectMove*)player)->mTarget[0] != 0 && player->CfObject_isMoveActiveNow() && ((CfObjectCheck0View*)player)->checkSubReady0() &&
             (gmGameFlags & 0x80) != 0) {
             gGimmickPartyFlags |= 0x2;
         }

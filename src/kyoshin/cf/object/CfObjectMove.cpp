@@ -96,7 +96,7 @@ CfObjectMove::CfObjectMove() {
     // 0x70C/0x710/0x6F8 arrays are zeroed, and the base vtable slot +0x18
     // (applyStateFlags) is invoked with flag 3.
     *(void**)this = (void*)lbl_eu_80529690;
-    mTargetC4 = 0;
+    mTarget[0] = 0;
     __ct__Q22cf17CActParamAnimGameFv((cf::CActParamAnimGame*)_D0);
     ColiNodeInit(_60C_region);
     mTarget6C0 = 0;
@@ -126,8 +126,8 @@ CfObjectMove::CfObjectMove() {
     mField708 = 0;
     _714 = 0;
     mField718 = f;
-    mTargetCC = 0;
-    mTargetC8 = 0;
+    mTarget[2] = 0;
+    mTarget[1] = 0;
     memset(field_70C, 0, sizeof(field_70C));
     memset(field_710, 0, sizeof(field_710));
     memset(mField6F8, 0, sizeof(mField6F8));
@@ -165,7 +165,7 @@ void cf::CfObjectMove::CfObject_UnkVirtualFunc4() {
         // with a separate counter).
         void** slot;
         int i = 0;
-        slot = &this->mTargetC8;
+        slot = &this->mTarget[1];
         while (i < 2) {
             if (*slot != 0) {
                 tickAnimFrame(*slot);
@@ -243,11 +243,11 @@ void cf::CfObjectMove::CfObject_releaseMoveTargets() {
     // clearing both pointers.
     this->CfObjectModel_releaseModelList();  // vtable +0x17C
     this->CfObjectModel_releaseModelSub();  // vtable +0x178
-    if (this->mTargetC4 != 0) {
+    if (this->mTarget[0] != 0) {
         // C4 target is the +0xD0 CActParamAnimGame: +0xE0 is CActParamAnim::
         // initAnimState (retail table lbl_eu_80526458, method 54).
-        reinterpret_cast< ::CActParamAnim*>(this->mTargetC4)->initAnimState();
-        this->mTargetC4 = 0;
+        reinterpret_cast< ::CActParamAnim*>(this->mTarget[0])->initAnimState();
+        this->mTarget[0] = 0;
     }
     if (this->mTarget6C0 != 0) {
         // Redundant nested check mirrors retail's two beq targets.
@@ -266,7 +266,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     this->CfObjectMove_releaseSlotById(0);
     this->CfObjectMove_releaseSlotById(1);
     for (int i = 0; i < 2; i++) {
-        void* t = (&this->mTargetC8)[i];
+        void* t = this->mTarget[i + 1];
         // Redundant nested checks mirror retail's three beq targets (MWCC
         // keeps them; the final clear only runs when the first two pass).
         if (t != 0) {
@@ -274,7 +274,7 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
                 if (t != 0) {
                     reinterpret_cast<cf::CObjectState*>(t)->setStateBitMask(1);
                 }
-                (&this->mTargetC8)[i] = 0;
+                this->mTarget[i + 1] = 0;
             }
         }
     }
@@ -288,10 +288,10 @@ void cf::CfObjectMove::CfObjectModel_releaseModelSub() {
     this->CfObjectModel::CfObjectModel_UnkVirtualFunc1();
     this->mFlags68 &= ~0x4;
     ColiNodeReleaseBuffer(this->_60C_region);
-    if (this->mTargetC4 != 0) {
+    if (this->mTarget[0] != 0) {
         // Same owning-class slot as above (CActParamAnim +0xE0).
-        reinterpret_cast< ::CActParamAnim*>(this->mTargetC4)->initAnimState();
-        this->mTargetC4 = 0;
+        reinterpret_cast< ::CActParamAnim*>(this->mTarget[0])->initAnimState();
+        this->mTarget[0] = 0;
     }
 }
 
@@ -309,15 +309,15 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
     // list handle is stored in that word.
     u32& list9C = this->field_0x9C;
     if (list9C != 0) {
-        if (this->mTargetC4 != 0) {
-            releaseAnimObj(this->mTargetC4, reinterpret_cast<void*>(list9C));
+        if (this->mTarget[0] != 0) {
+            releaseAnimObj(this->mTarget[0], reinterpret_cast<void*>(list9C));
         }
         Scn_IsAnimActiveOrNull(reinterpret_cast<void*>(list9C));
         list9C = 0;
     }
     if (this->mField6D4 != 0) {
-        if (this->mTargetC4 != 0) {
-            releaseAnimObj(this->mTargetC4, this->mField6D4);
+        if (this->mTarget[0] != 0) {
+            releaseAnimObj(this->mTarget[0], this->mField6D4);
         }
         Scn_IsAnimActiveOrNull(this->mField6D4);
         this->mField6D4 = 0;
@@ -335,7 +335,7 @@ void cf::CfObjectMove::CfObjectMove_detachModelList() {
     // +0xC8/+0xCC targets, release the list, and clear the list fields.
     if (mField6D8 != 0) {
         for (int i = 0; i < 2; i++) {
-            void* t = (&mTargetC8)[i];
+            void* t = mTarget[i + 1];
             if (t != 0) {
                 releaseAnimObj(t, mField6D8);
             }
@@ -460,15 +460,15 @@ void CfObject_setMoveTargetPtr__Q22cf12CfObjectMoveFPv(cf::CfObjectMove* self, v
             self->mTarget6C0 = 0;
         }
     }
-    if (self->mTargetC4 != 0) {
-        setAnimOwner(self->mTargetC4, arg);
+    if (self->mTarget[0] != 0) {
+        setAnimOwner(self->mTarget[0], arg);
         self->mTarget6C0 = arg;
         float x = *(float*)self->CfObject_getMoveRateScale();
-        ::CActParamAnim* c4 = (::CActParamAnim*)self->mTargetC4;
+        ::CActParamAnim* c4 = (::CActParamAnim*)self->mTarget[0];
         c4->field430 = x;
         c4->field43C = c4->field438 * x;
         float y = *(float*)self->CfObject_getMoveRateScale();
-        ::CActParamAnim* c4b = (::CActParamAnim*)self->mTargetC4;
+        ::CActParamAnim* c4b = (::CActParamAnim*)self->mTarget[0];
         c4b->field434 = lbl_eu_80666AD0 * y;
     } else {
         self->mTarget6C0 = arg;
@@ -563,7 +563,7 @@ void cf::CfObjectMove::CfObject_setMoveBusyState(int flag) {
     } else {
         mFlags68 &= ~0x01000000u;
     }
-    void* target = mTargetC4;
+    void* target = mTarget[0];
     if (target != 0) {
         CfObjectMoveC4Flags* view = (CfObjectMoveC4Flags*)target;
         if (flag != 0) {
@@ -582,7 +582,7 @@ void cf::CfObjectMove::CfObject_setMoveReadyFlag(int flag) {
     } else {
         this->mFlags68 &= ~0x02000000;
     }
-    void* target = this->mTargetC4;
+    void* target = this->mTarget[0];
     if (target != 0) {
         CfObjectMoveC4Flags* view = (CfObjectMoveC4Flags*)target;
         if (flag != 0) {
@@ -606,7 +606,7 @@ extern "C" void CfObjectMove_syncRegionToPos(cf::CfObjectMove* self) {
 // the base +0x9C implementation) - forced-name form, same scheme as the
 // CfObjectModel sibling defined in CfObjectModel.cpp.
 void cf::CfObjectMove::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
-    void* target = this->mTargetC4;
+    void* target = this->mTarget[0];
     if (target != 0) {
         // One-arg call: retail leaves r4 (the vec) untouched for the base
         // call below, so the source passes only the C4 target.
@@ -620,7 +620,7 @@ void cf::CfObjectMove::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
 // CfObject_setMoveTargetVec sibling. The C4 target and +0x98 sub-object are
 // processed when present before the base call.
 void cf::CfObjectMove::CfObject_syncMoveTarget(const ml::CVec3* vec) {
-    cf::CfObjectMoveTargetC4* target = (cf::CfObjectMoveTargetC4*)this->mTargetC4;
+    cf::CfObjectMoveTargetC4* target = (cf::CfObjectMoveTargetC4*)this->mTarget[0];
     if (target != 0) {
         ((bool (*)(void*))setAnimLastPos)(target);
         if (this->mSubObj98 != 0) {
@@ -657,9 +657,9 @@ void cf::CfObjectMove::CfObject_snapMoveTarget(ml::CVec3* vec, float amount) {
         // Both dispatch paths raise busy bit 8.
         this->mFlags68 |= 0x100;
     }
-    if (this->mTargetC4 != 0) {
+    if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C explicitly.
-        ((bool (*)(void*, void*))setAnimSubPos)(this->mTargetC4, &this->mPos3C);
+        ((bool (*)(void*, void*))setAnimSubPos)(this->mTarget[0], &this->mPos3C);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -692,11 +692,11 @@ void cf::CfObjectMove::CfObject_applyMoveOffset(const ml::CVec3* vec, float amou
         // the base-call branch target before falling into the tail).
         this->mFlags68 |= 0x100;
     }
-    if (this->mTargetC4 != 0) {
+    if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C (position) explicitly
         // before the call, so pass the position through the function-pointer
         // cast (the header declares the one-arg form used by Func22).
-        ((bool (*)(void*, void*))setAnimLastPos)(this->mTargetC4, &this->mPos3C);
+        ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos3C);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -707,7 +707,7 @@ ml::CVec3* cf::CfObjectMove::CfObject_getPosVector() {
     // Both sub-objects present + busy flag bit 2 (mFlags68 & 4) -> return a
     // pointer into the C4 target; otherwise defer to the base implementation.
     if (mSubObj98 != 0 && field_0x9C != 0 && (mFlags68 & 0x4) != 0) {
-        ::CActParamAnim* target = (::CActParamAnim*)mTargetC4;
+        ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
         return (ml::CVec3*)&target->field3A8;
     }
     return CfObjectModel::CfObject_getPosVector();
@@ -723,13 +723,13 @@ void cf::CfObjectMove::CfObject_setRotVec(void* src) {
     if ((this->unk64 & 0x80) != 0) {
         if (ml::math::abs(vec->x) > ml::epsilon ||
             ml::math::abs(vec->z) > ml::epsilon) {
-            ::CActParamAnim* c4 = (::CActParamAnim*)this->mTargetC4;
+            ::CActParamAnim* c4 = (::CActParamAnim*)this->mTarget[0];
             if (c4 != 0) {
                 c4->field0C |= 0x20;
             }
         }
     }
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
+    ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0 && (this->mFlags68 & 0x4) != 0) {
         setTurnAngle(target, vec->y);
     }
@@ -742,7 +742,7 @@ void cf::CfObjectMove::CfObject_setRotVec(void* src) {
 // moved verbatim onto the retail Fv name.)
 void CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value) {
     ((cf::CfObjectModel*)self)->CfObject_setMoveHeadAngle(value);
-    void* target = self->mTargetC4;
+    void* target = self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
         setTurnAngle(target, value);
     }
@@ -760,10 +760,10 @@ void CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, fl
 // re-read after the call), and the 6C0 target's +0xC word receives the value.
 void CfObject_setMoveYaw__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value) {
     ((cf::CfObjectModel*)self)->CfObject_setMoveHeadAngle(value);
-    void* target = self->mTargetC4;
+    void* target = self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
         setTurnScale((CActParamAnim*)target, value);
-        ((::CActParamAnim*)self->mTargetC4)->field0C |= 0x400;
+        ((::CActParamAnim*)self->mTarget[0])->field0C |= 0x400;
     }
     target = self->mTarget6C0;
     if (target != 0) {
@@ -782,7 +782,7 @@ void CfObject_setMoveYaw__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float va
 // the owning type instead of the old CfC4Target single-slot proxy (which
 // emitted +0x08: retail reads 128(r12)).
 int cf::CfObjectMove::CfObject_queryTargetState() {
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
+    ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
         return target->calcAnimBlendWeight(0);
     }
@@ -795,7 +795,7 @@ extern "C" void* CfObjectMove_getSubObj54(CfObjectMove* self) { return &self->mS
 // the C4 target) - forced-name form with the hidden float arg (same scheme as
 // CfObjectMove_recordMoveValue).
 void cf::CfObjectMove::CfObject_setMoveValue(float value) {
-    ::CActParamAnim* target = (::CActParamAnim*)mTargetC4;
+    ::CActParamAnim* target = (::CActParamAnim*)mTarget[0];
     mField6E4 = value;
     if (target != 0) {
         target->field430 = value;
@@ -807,7 +807,7 @@ void cf::CfObjectMove::CfObject_setMoveValue(float value) {
 // C4 target) - forced-name form with the hidden float arg (same scheme as
 // CfObject_UnkVirtualFunc32/33 below).
 void cf::CfObjectMove::CfObjectMove_recordMoveValue(float value) {
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
+    ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     this->mField6E8 = value;
     if (target != 0) {
         target->field434 = value;
@@ -823,24 +823,13 @@ void* cf::CfObjectMove::CObjectParam_getParamPtr() {
 
 
 
-// Open item: three null-checked stores of `value` at +0x388. MWCC reuses r3
-// (this) for the THIRD target load/store (this is dead after); retail keeps r4
-// for all three (3 reg_swap, 0 structural). Witness rejects the r4<->r3 ABI
-// permutation. Separated locals + (void)this invariant.
-void* cf::CfObjectMove::CfObject_pushRefreshValue(float value) {
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
-    if (target != 0) {
-        target->field388 = value;
+void cf::CfObjectMove::CfObject_pushRefreshValue(float value) {
+    for (int i = 0; i < 3; i++) {
+        ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[i];
+        if (target != 0) {
+            target->field388 = value;
+        }
     }
-    target = (::CActParamAnim*)this->mTargetC8;
-    if (target != 0) {
-        target->field388 = value;
-    }
-    target = (::CActParamAnim*)this->mTargetCC;
-    if (target != 0) {
-        target->field388 = value;
-    }
-    return this;
 }
 
 // Retail CfObjectMove_setNpcMoveRange (0x800BEC44, slot 0x1EC): store the
@@ -867,7 +856,7 @@ float cf::CfObjectMove::CfObject_getMoveSpeedRate() {
     // Getter for the value CfObject_pushRefreshValue's target writes at
     // +0x388; falls back to the shared time source when no target. The
     // CfT_PlayRateGet is declared with its real float return in CfTFile.hpp.
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
+    ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
         return target->field388;
     }
@@ -875,7 +864,7 @@ float cf::CfObjectMove::CfObject_getMoveSpeedRate() {
 }
 
 float cf::CfObjectMove::CfObject_readRefreshValue() {
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
+    ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[0];
     if (target != 0) {
         return target->field38C;
     }
@@ -954,23 +943,13 @@ extern "C" int CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv(const cf::CfO
 
 
 
-// Retail symbol is Fv but the body consumes f1 (three null-checked stores at
-// +0x38C of the C4/C8/CC targets) - forced-name form with the hidden float
-// arg (same scheme as CfObjectMove_recordMoveValue).
-void* cf::CfObjectMove::CfObject_pushRefreshExtra(float value) {
-    ::CActParamAnim* target = (::CActParamAnim*)this->mTargetC4;
-    if (target != 0) {
-        target->field38C = value;
+void cf::CfObjectMove::CfObject_pushRefreshExtra(float value) {
+    for (int i = 0; i < 3; i++) {
+        ::CActParamAnim* target = (::CActParamAnim*)this->mTarget[i];
+        if (target != 0) {
+            target->field38C = value;
+        }
     }
-    target = (::CActParamAnim*)this->mTargetC8;
-    if (target != 0) {
-        target->field38C = value;
-    }
-    target = (::CActParamAnim*)this->mTargetCC;
-    if (target != 0) {
-        target->field38C = value;
-    }
-    return this;
 }
 
 // Retail symbols are Fv but the bodies consume r4 (an index forwarded to
@@ -1711,7 +1690,7 @@ void CfObjectMove_refreshPosition(cf::CfObjectMove* self) {
     if (self->mSubObj98 != 0 && self->field_0x9C != 0 && (self->mFlags68 & 0x4) != 0) {
         // Snapshot the C4 position once (kept on the stack; retail reloads
         // self->mTargetC4 at every later use instead of caching the pointer).
-        cf::CfObjectMoveTargetC4* c4 = (cf::CfObjectMoveTargetC4*)self->mTargetC4;
+        cf::CfObjectMoveTargetC4* c4 = (cf::CfObjectMoveTargetC4*)self->mTarget[0];
         ml::CVec3 targetPos;
         targetPos.x = c4->field_3A8;
         targetPos.y = c4->field_3AC;
@@ -1722,17 +1701,17 @@ void CfObjectMove_refreshPosition(cf::CfObjectMove* self) {
             if ((self->mSubObj98->field_7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
                 if (self->checkStateFlags8(0x1000) == 0) {
                     CfObjectMove_resetMoveTarget(self);
-                    ((bool (*)(void*, void*))setAnimLastPos)(self->mTargetC4, &self->mPos3C);
+                    ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos3C);
                     goto done_flags;
                 }
             }
         }
 if (self->CfObject_checkSubReady() != 0) {
-            tickAnimFrame(self->mTargetC4);
+            tickAnimFrame(self->mTarget[0]);
             // Copy the C4 position into the move position (integer copy) and
             // store the difference against the snapshot into the +0x54 area
             // (PS sub via the nw4r inline helper, then the float->int bridge).
-            c4 = (cf::CfObjectMoveTargetC4*)self->mTargetC4;
+            c4 = (cf::CfObjectMoveTargetC4*)self->mTarget[0];
             *reinterpret_cast<ml::CVec3*>(&self->mPos3C) =
                 *reinterpret_cast<const ml::CVec3*>(&c4->field_3A8);
             // Struct-returning operator- keeps MWCC's return-slot + copy
@@ -1741,22 +1720,22 @@ if (self->CfObject_checkSubReady() != 0) {
             self->mSubObj54.mPos.x = delta.x;
             self->mSubObj54.mPos.y = delta.y;
             self->mSubObj54.mPos.z = delta.z;
-            self->mField4C = ((cf::CfObjectMoveTargetC4*)self->mTargetC4)->field_444;
+            self->mField4C = ((cf::CfObjectMoveTargetC4*)self->mTarget[0])->field_444;
         } else {
             CfObjectMove_resetMoveTarget(self);
-            ((bool (*)(void*, void*))setAnimLastPos)(self->mTargetC4, &self->mPos3C);
+            ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos3C);
         }
 done_flags:
         // Toggle the C4 target's busy bit 6 from the mFlags68 bit 0 / bit 24
         // states (retail keeps both ops and clears bit 0 on the first path).
         u32 f = self->mFlags68;
         if ((f & 0x1) != 0) {
-            ((CfObjectMoveC4Flags*)self->mTargetC4)->flags |= 0x40;
+            ((CfObjectMoveC4Flags*)self->mTarget[0])->flags |= 0x40;
             self->mFlags68 = f & ~0x1;
         } else if ((f & 0x01000000) != 0) {
-            ((CfObjectMoveC4Flags*)self->mTargetC4)->flags |= 0x40;
+            ((CfObjectMoveC4Flags*)self->mTarget[0])->flags |= 0x40;
         } else {
-            ((CfObjectMoveC4Flags*)self->mTargetC4)->flags &= ~0x20;
+            ((CfObjectMoveC4Flags*)self->mTarget[0])->flags &= ~0x20;
         }
     } else {
         // No model sub-object: the +0x6C0 target drives the position delta.
@@ -1854,35 +1833,35 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     if (self->mSubObj98 == 0) {
         return;
     }
-    int wasC4Null = self->mTargetC4 == 0;
+    int wasC4Null = self->mTarget[0] == 0;
     ColiNodeSetWord8Rebuild(self->_60C_region);
-    if (self->field_0x9C != 0 && self->mTargetC4 == 0) {
+    if (self->field_0x9C != 0 && self->mTarget[0] == 0) {
         // Construct the +0xD0 CActParamAnimGame sub-object as the C4 target.
-        self->mTargetC4 = self->_D0;
+        self->mTarget[0] = self->_D0;
         // Fresh C4 target is the +0xD0 CActParamAnimGame (see above).
-        ((::CActParamAnim*)self->mTargetC4)->initAnimState();
-        ((cf::CActParamAnimGame*)self->mTargetC4)->field4E8 = (cf::CActParamAnimGameLink*)self;
+        ((::CActParamAnim*)self->mTarget[0])->initAnimState();
+        ((cf::CActParamAnimGame*)self->mTarget[0])->field4E8 = (cf::CActParamAnimGameLink*)self;
         u32 flags = self->unk64;
         if ((flags & 0x2) != 0) {
-            void* c4 = self->mTargetC4;
+            void* c4 = self->mTarget[0];
             if (getPlayer__Q22cf13CfGameManagerFi(0) == (void*)self) {
                 startAnimModeA(c4);
-                ((cf::CActParamAnimGame*)self->mTargetC4)->field530 |= 0x400;
+                ((cf::CActParamAnimGame*)self->mTarget[0])->field530 |= 0x400;
             } else {
                 startAnimModeA2(c4);
             }
-            ((cf::CActParamAnimGame*)self->mTargetC4)->field4EC |= 0x4000;
-            cf::CActParamAnimGame* c4b = (cf::CActParamAnimGame*)self->mTargetC4;
+            ((cf::CActParamAnimGame*)self->mTarget[0])->field4EC |= 0x4000;
+            cf::CActParamAnimGame* c4b = (cf::CActParamAnimGame*)self->mTarget[0];
             c4b->field4EC = (c4b->field4EC & 0xFFF5FFFF) | 0x00040000;
         } else if ((flags & 0x4) != 0) {
-            startAnimModeC(self->mTargetC4);
+            startAnimModeC(self->mTarget[0]);
         } else if ((flags & 0x8) != 0 || (flags & 0x1) != 0) {
-            startAnimModeB(self->mTargetC4);
+            startAnimModeB(self->mTarget[0]);
         } else if ((flags & 0x100) != 0) {
-            startAnimModeA(self->mTargetC4);
+            startAnimModeA(self->mTarget[0]);
         }
     }
-    if (self->mTargetC4 != 0) {
+    if (self->mTarget[0] != 0) {
         u32 w6C = self->field_0x6C;
         self->mFlags68 |= 0x4;
         if ((w6C & 0x10000) != 0 && (self->unk64 & 0x2) != 0) {
@@ -1891,10 +1870,10 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
             void* field6D4 = self->mField6D4;
             void* sub98 = self->mSubObj98;
             void* anim = ((cf::CfObjectModel*)self)->CfObjectModel_getAnimState();
-            attachAnimObj(self->mTargetC4, sub98, field6D4, (u32)anim);
-            pushAnimNode(self->mTargetC4, (void*)self->field_0x9C, (void*)self->field_0x94);
+            attachAnimObj(self->mTarget[0], sub98, field6D4, (u32)anim);
+            pushAnimNode(self->mTarget[0], (void*)self->field_0x9C, (void*)self->field_0x94);
         } else {
-            attachAnimObj(self->mTargetC4, self->mSubObj98, (void*)self->field_0x9C, (u32)self->field_0x94);
+            attachAnimObj(self->mTarget[0], self->mSubObj98, (void*)self->field_0x9C, (u32)self->field_0x94);
         }
     }
     u32 f68 = self->mFlags68;
@@ -1911,30 +1890,30 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     }
     self->CfObject_setMoveYaw(self->mField4C);
     self->CfObject_setRotVec((void*)self->_pad48);
-    if (self->mTargetC4 != 0) {
+    if (self->mTarget[0] != 0) {
         if (wasC4Null) {
             if (self->mTarget6C0 != 0) {
-                setAnimOwner(self->mTargetC4, self->mTarget6C0);
+                setAnimOwner(self->mTarget[0], self->mTarget6C0);
             }
             float x = *(float*)self->CfObject_getMoveRateScale();
-            cf::CfObjectMoveTargetC4* c4 = (cf::CfObjectMoveTargetC4*)self->mTargetC4;
+            cf::CfObjectMoveTargetC4* c4 = (cf::CfObjectMoveTargetC4*)self->mTarget[0];
             c4->field_430 = x;
             c4->field_43C = c4->field_438 * x;
             float y = *(float*)self->CfObject_getMoveRateScale();
-            ((cf::CfObjectMoveTargetC4*)self->mTargetC4)->field_434 = lbl_eu_80666AD0 * y;
-            void* c4b = self->mTargetC4;
+            ((cf::CfObjectMoveTargetC4*)self->mTarget[0])->field_434 = lbl_eu_80666AD0 * y;
+            void* c4b = self->mTarget[0];
             ((cf::CActParamAnimGame*)c4b)->field04 = (u32)self->mSubObj38;
             ((cf::CActParamAnimGame*)c4b)->mData.mField24 = (u32)self->mSubObj38;
             if ((self->unk64 & 0x100) != 0) {
-                ((cf::CActParamAnimGame*)self->mTargetC4)->field504 = lbl_eu_80666AA4;
-                ((cf::CActParamAnimGame*)self->mTargetC4)->field50C = lbl_eu_80666A9C;
+                ((cf::CActParamAnimGame*)self->mTarget[0])->field504 = lbl_eu_80666AA4;
+                ((cf::CActParamAnimGame*)self->mTarget[0])->field50C = lbl_eu_80666A9C;
             }
         }
         // Push the mode bytes to the CActParamAnim helper, then reset them
         // unless the busy bit is set.
         int top3 = (self->mFlags6C9 >> 5) & 7;
         ((void (*)(void*, u32, u32, u32, u32))func_8004B9D4)(
-            self->mTargetC4, self->mField6C4, top3 != 0, (s8)self->mField6C8, 0);
+            self->mTarget[0], self->mField6C4, top3 != 0, (s8)self->mField6C8, 0);
         if ((self->unk64 & 0x8) == 0) {
             self->mField6C4 = 1;
             self->mField6C8 = -1;
@@ -2039,7 +2018,7 @@ extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
     for (int i = 0; i < 2; i++) {
         void* slot = self->mField6F8[i];
         if (slot != 0 && self->mField6D8 != 0) {
-            if ((&self->mTargetC8)[i] == 0) {
+            if (self->mTarget[i + 1] == 0) {
                 // obj declared/zeroed before the allocation sequence (same
                 // scheme as CfObject_createMoveTarget) so MWCC colours the
                 // alloc result deterministically.
@@ -2052,24 +2031,24 @@ extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
                 // BEFORE the field writes, and writes field_378 straight
                 // from the alloc result; the remaining fields re-read the
                 // member (no register reuse).
-                (&self->mTargetC8)[i] = obj;
+                self->mTarget[i + 1] = obj;
                 ((cf::CActParamAnimGame*)obj)->field378 = i;
-                void* ta = (&self->mTargetC8)[i];
+                void* ta = self->mTarget[i + 1];
                 ((cf::CActParamAnimGame*)ta)->field04 = (u32)self->mSubObj38;
-                ta = (&self->mTargetC8)[i];
+                ta = self->mTarget[i + 1];
                 ((cf::CActParamAnimGame*)ta)->mData.mField24 = (u32)self->mSubObj38;
-                ta = (&self->mTargetC8)[i];
+                ta = self->mTarget[i + 1];
                 ((cf::CActParamAnimGame*)ta)->field4F4 = (cf::CActParamAnimGameLink*)self;
             }
-            if ((&self->mTargetC8)[i] != 0) {
-                AnimGame_SetStateFlags((cf::CActParamAnimGame*)(&self->mTargetC8)[i]);
+            if (self->mTarget[i + 1] != 0) {
+                AnimGame_SetStateFlags((cf::CActParamAnimGame*)self->mTarget[i + 1]);
                 u32 anim = (u32)reinterpret_cast<cf::CfObjectModel*>(self)->CfObjectModel_getAnimFlags();
-                attachAnimObj((&self->mTargetC8)[i], slot, self->mField6D8, anim);
-                if (self->mTargetC4 != 0) {
+                attachAnimObj(self->mTarget[i + 1], slot, self->mField6D8, anim);
+                if (self->mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
                     // li r5/r6/r7; bl func_8004B9D4.
                     ((void (*)(void*, void*, int, int, int))func_8004B9D4)(
-                        (&self->mTargetC8)[i], (void*)getAnimModelId(self->mTargetC4), 0, -1, 0);
+                        self->mTarget[i + 1], (void*)getAnimModelId(self->mTarget[0]), 0, -1, 0);
                 }
             }
         }
@@ -2098,7 +2077,7 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
     // args to the CActParamAnim reset helper and, unless the +0x64 flag bit
     // 3 is set, reset 6C4/6C8 to 1/-1 and clear the merged bits.
     cf::CfObjectMove* self = (cf::CfObjectMove*)obj;
-    void* target = self->mTargetC4;
+    void* target = self->mTarget[0];
     self->mField6C4 = a;
     self->mField6C8 = c;
     self->mFlags6C9 = (u8)__rlwimi(self->mFlags6C9, b, 5, 24, 26);
@@ -2167,8 +2146,8 @@ void CfObjectMove_setModelListLock(cf::CfObjectMove* self, int flag) {
         reinterpret_cast<cf::CfResObjImpl*>(self->mSubObjB0)->CfResObj_false38();
     } else {
         if (self->mField6D4 != 0) {
-            if (self->mTargetC4 != 0) {
-                releaseAnimObj(self->mTargetC4, self->mField6D4);
+            if (self->mTarget[0] != 0) {
+                releaseAnimObj(self->mTarget[0], self->mField6D4);
             }
             Scn_IsAnimActiveOrNull(self->mField6D4);
             self->mField6D4 = 0;
@@ -2280,9 +2259,9 @@ void CfObject_forwardSubObject__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 int CfObject_notifyMemberRemoved__Q22cf8CfObjectFv(cf::CfObject* self);
 void CfObject_refreshSubB0__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 int CfObject_queryTargetState__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
-void* CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
+void CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
 float CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
-void* CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
+void CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
 float CfObject_readRefreshValue__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 int CfObject_checkTargetState__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3(cf::CfObjectMove* self, const ml::CVec3* vec);

@@ -656,11 +656,11 @@ int cf::CfObject::CfObject_checkTargetState() { return 1; }
 
 float cf::CfObject::CfObject_readRefreshValue() { return lbl_eu_80666910; }
 
-void* cf::CfObject::CfObject_pushRefreshExtra(float value) { return this; }
+void cf::CfObject::CfObject_pushRefreshExtra(float value) {}
 
 float cf::CfObject::CfObject_getMoveSpeedRate() { return lbl_eu_80666910; }
 
-void* cf::CfObject::CfObject_pushRefreshValue(float value) { return this; }
+void cf::CfObject::CfObject_pushRefreshValue(float value) {}
 
 int cf::CfObject::CfObject_queryTargetState() { return 1; }
 

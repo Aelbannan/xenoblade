@@ -147,3 +147,7 @@ Reviewers append here; the orchestrator never edits source for these.
 - W10-18: CScnMem NW4R assert strings should come from the nw4r assert macro (allowed on retail filename+line evidence), not hex blobs.
 - W10-24 (CfObjectImplWalker.hpp:914 ObjPc_InitLink_5998 linkage), W10-25/W10-31 (callee arity: BmVoice 1-arg view of a 3-arg C callee; CtrlRemote_SetSharedBit void(u32,u32) tail-called with r3 only), W10-28 (0.0f needs an external .sdata2 owner): header/callee/split work outside worker scope.
 - MSL `__construct_array` is re-declared locally in several TUs/headers (CQstLogList, CMenuQstCnt.hpp, CModelDispMakeCrystal.hpp, UnityHelpers). Fold them onto PowerPC_EABI_Support/Runtime/MWCPlusLib.h (cleanup).
+- Regalloc pipeline ready (2026-11-30): docs/evidence/regalloc/{explain.json,regalloc_plan.json,swap_candidates.json}.
+  On a quiet tree: (1) validate + land the 34 mechanical swap candidates (tools/coop/regalloc_swap.py, hexdiff each);
+  (2) wave `--pool plan --plan docs/evidence/regalloc/regalloc_plan.json --n 20` (130 TU tasks / 227 fns with hints).
+  hy4 is weak on regalloc ([[hy4-no-high-pct-match]]): route these to deepseek-v4.1-flash (max 3 concurrent) or try hy4 first on (a) only.

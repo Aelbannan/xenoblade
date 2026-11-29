@@ -1202,7 +1202,7 @@ float cf::CfObject::CfObject_getMoveHeadAngle() {
 }
 
 void* cf::CfObjectMove::CfObject_getCurrentTarget() {
-    void* ptr = mTargetC4;
+    void* ptr = mTarget[0];
     if (ptr != NULL) {
         return static_cast< ::CActParamAnim*>(ptr)->owner08;
     }
@@ -1773,7 +1773,7 @@ int setActMapObj(VMThread* vmThread) {
 
     void* mapObj = ArtsSelect_GetEntry(mapObjId & 0xFFFF);
     if (mapObj != NULL) {
-        if (static_cast<cf::CfObjectMove*>(mapObj)->mTargetC4 != 0) {
+        if (static_cast<cf::CfObjectMove*>(mapObj)->mTarget[0] != 0) {
             CfObjectMove_setAnimModeArgs((u8*)mapObj, state, 0, -1, 1);
         }
     }

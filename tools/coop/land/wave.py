@@ -244,14 +244,16 @@ def _plan_entry_allowed(
     inc_counts: dict[str, int],
     *,
     causes_filter: set[str] | None,
+    skip_causes: frozenset[str] | set[str] = PLAN_SKIP_CAUSES,
+    include_mechanical: bool = False,
 ) -> bool:
-    if entry.get("mechanical"):
+    if entry.get("mechanical") and not include_mechanical:
         return False
     rc = str(entry.get("root_cause") or "")
     if causes_filter is not None:
         if rc not in causes_filter:
             return False
-    elif rc in PLAN_SKIP_CAUSES:
+    elif rc in skip_causes:
         return False
     edits = entry.get("proposed_edits") or []
     edit_files = [
@@ -274,10 +276,23 @@ def _plan_entry_allowed(
     return True
 
 
-def _plan_meta_entry(entry: dict, unit: str) -> dict:
+def _plan_meta_entry(
+    entry: dict,
+    unit: str,
+    *,
+    plan_title: str | None = None,
+    plan_rule: str | None = None,
+) -> dict:
     keep = ("symbol", "root_cause", "summary", "proposed_edits", "evidence",
             "collateral_note", "confidence", "group_key")
-    return {"unit": unit, **{k: entry.get(k) for k in keep if k in entry}}
+    out = {"unit": unit, **{k: entry.get(k) for k in keep if k in entry}}
+    title = entry.get("plan_title") or plan_title
+    rule = entry.get("plan_rule") or plan_rule
+    if title:
+        out["plan_title"] = title
+    if rule:
+        out["plan_rule"] = rule
+    return out
 
 
 def select(
@@ -296,6 +311,7 @@ def select(
     plan_path: Path | None = None,
     causes: list[str] | set[str] | None = None,
     report_path: Path | None = None,
+    include_mechanical: bool = False,
 ) -> list[dict]:
     if mode not in ("func", "unit"):
         raise ValueError(f"unknown select mode {mode!r} (want 'func' or 'unit')")
@@ -306,6 +322,7 @@ def select(
     picked: list[dict] = []
     used: set[str] = set()
     plan_meta_entries: dict[str, dict[str, dict]] = {}
+    plan_meta_extra: dict[str, object] = {}
 
     if pool == "plan":
         if plan_path is None:
@@ -313,6 +330,17 @@ def select(
         plan_data = json.loads(Path(plan_path).read_text())
         report_pct = _load_report_pct(report_path)
         causes_filter = {c.strip() for c in causes if c.strip()} if causes else None
+        skip_causes = PLAN_SKIP_CAUSES | {
+            str(c).strip() for c in (plan_data.get("default_skip_causes") or ()) if str(c).strip()
+        }
+        plan_title = str(plan_data["plan_title"]) if plan_data.get("plan_title") else None
+        plan_rule = str(plan_data["plan_rule"]) if plan_data.get("plan_rule") else None
+        if plan_data.get("plan_kind"):
+            plan_meta_extra["plan_kind"] = str(plan_data["plan_kind"])
+        if plan_title:
+            plan_meta_extra["plan_title"] = plan_title
+        if plan_rule:
+            plan_meta_extra["plan_rule"] = plan_rule
 
         grouped: dict[str, tuple[str, list[str], list[dict]]] = {}
         seen_syms: dict[str, set[str]] = {}
@@ -329,7 +357,14 @@ def select(
             owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
             if not owned:
                 continue  # reserved source file
-            if not _plan_entry_allowed(entry, owned, inc_counts, causes_filter=causes_filter):
+            if not _plan_entry_allowed(
+                entry,
+                owned,
+                inc_counts,
+                causes_filter=causes_filter,
+                skip_causes=skip_causes,
+                include_mechanical=include_mechanical,
+            ):
                 continue
             if sym in seen_syms.setdefault(unit, set()):
                 continue
@@ -375,7 +410,10 @@ def select(
                 "causes": sorted({str(e.get("root_cause") or "") for e in entries if e.get("root_cause")}),
                 "cause_counts": dict(Counter(str(e.get("root_cause") or "unknown") for e in entries)),
             })
-            plan_meta_entries[unit] = {e["symbol"]: _plan_meta_entry(e, unit) for e in entries}
+            plan_meta_entries[unit] = {
+                e["symbol"]: _plan_meta_entry(e, unit, plan_title=plan_title, plan_rule=plan_rule)
+                for e in entries
+            }
             if n > 0 and len(picked) >= n:
                 break
     elif mode == "func":
@@ -487,10 +525,12 @@ def select(
         (d / "targets.sel.tsv").write_text(body)  # untouched selection: check-plan compares against it
         meta_path = d / PLAN_META
         if pool == "plan":
-            meta_path.write_text(json.dumps({
+            meta_payload: dict[str, object] = {
                 "plan_path": str(plan_path),
+                **plan_meta_extra,
                 "entries": plan_meta_entries,
-            }, indent=1))
+            }
+            meta_path.write_text(json.dumps(meta_payload, indent=1))
         else:
             meta_path.unlink(missing_ok=True)
     return picked
@@ -520,10 +560,18 @@ def _task_diagnosis(plan_meta: dict[str, dict[str, dict]], unit: str, syms: list
 
 
 def _plan_prompt_note(unit: str, diagnosis: list[dict]) -> str:
+    title = next(
+        (str(e["plan_title"]) for e in diagnosis if e.get("plan_title")),
+        "Plan diagnosis (byte-identical residual)",
+    )
+    rule = next(
+        (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
+        pack.PLAN_RULE,
+    )
     lines = [
         "",
-        "Plan diagnosis (byte-identical residual):",
-        f"- Rule: {pack.PLAN_RULE}",
+        f"{title}:",
+        f"- Rule: {rule}",
         f"- Acceptance criterion: every target function must reach ✓ via "
         f"`.venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol <sym>` "
         f"(and `--all` must not regress any existing ✓).",
@@ -726,6 +774,8 @@ def main(argv: list[str]) -> int:
     s.add_argument("--plan", type=Path, default=None, help="diagnosis plan JSON path (required for --pool plan)")
     s.add_argument("--causes", type=str, default=None,
                    help="comma-separated root_cause allow-list for --pool plan")
+    s.add_argument("--include-mechanical", action="store_true",
+                   help="also select mechanical entries in --pool plan")
     s.add_argument("--report", type=Path, default=None, help="override build/us/report.json path for --pool plan")
     s.add_argument("--lo", type=float, default=None); s.add_argument("--hi", type=float, default=None)
     s.add_argument("--max-size", type=lambda x: int(x, 0), default=0x400)
@@ -756,6 +806,7 @@ def main(argv: list[str]) -> int:
             mode=a.mode, pool=a.pool, max_unit_unmatched=a.max_unit_size,
             dry=a.dry, census_path=a.census,
             plan_path=a.plan, causes=causes, report_path=a.report,
+            include_mechanical=a.include_mechanical,
         )
         print(_table(rows, ("task", "model", "pct", "structural", "size", "symbol", "src")))
         if a.pool == "plan" and a.dry:

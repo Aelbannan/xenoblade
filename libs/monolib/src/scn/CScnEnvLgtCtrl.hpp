@@ -2,6 +2,8 @@
 
 #include <types.h>
 #include <revolution/gx/GXTypes.h>  // GXColor (sLgtFogColorWhite fog color word)
+#include "monolib/math/CCol3.hpp"
+#include "monolib/math/CCol4.hpp"
 #include "monolib/scn/CLight.hpp"
 #include "libs/monolib/src/scn/CScnLightMan.hpp"  // CScnLightMan (scnLgtRefreshLightMan light-manager slot)
 #include "libs/monolib/src/scn/CScnBlend.hpp"  // real CScnBlend ctor
@@ -38,48 +40,27 @@ struct CScnEnvLgtCtrlLgtVec3 {
     u32 z;  // +0x08
 };
 
-// Plain 3-float triple: assigning whole objects of this type makes MWCC
-// move the three words with lwz/stw pairs (scnLgtRefreshEntryFade's out/center rows).
-struct CScnEnvLgtCtrlV3 {
-    union {
-        f32 e[3];   // indexable view (loop-driven updates stay memory-resident)
-        struct {
-            f32 x;
-            f32 y;
-            f32 z;
-        };
-    };
-};
-
-// Float vec3 used as the scaling temp in scnLgtFillLightVec4's two branches.
-struct CScnEnvLgtCtrlLgtVec3f {
-    f32 x;  // +0x00
-    f32 y;  // +0x04
-    f32 z;  // +0x08
-};
-
-// 4-float output written by scnLgtFillLightVec4: the scaled vec3 in the first
-// three words plus the shared .sdata2 constant in the +0x0C word.
-struct CScnEnvLgtCtrlLgtVec4 {
-    f32 x;  // +0x00
-    f32 y;  // +0x04
-    f32 z;  // +0x08
-    f32 w;  // +0x0C
-};
-
 struct CScnEnvLgtCtrlLgtSlot {
     CScnEnvLgtCtrlLgtVec3 field_0x00;   // +0x00
     // +0x0C (same source triple as field_0x00, scnLgtWriteSlotScale): word view for
     // the bulk copies, float view for scnLgtBlendCurveSlots's scaled reads.
     union {
         CScnEnvLgtCtrlLgtVec3 w;
-        CScnEnvLgtCtrlLgtVec3f f;
+        struct {
+            f32 r;
+            f32 g;
+            f32 b;
+        } f;
     } field_0x0C;
     // +0x18 position triple: word view for the bulk copies / byte-wise writes,
     // float view for scnLgtPushSlotLights's paired-single reads.
     union {
         CScnEnvLgtCtrlLgtVec3 field_0x18;
-        CScnEnvLgtCtrlLgtVec3f field_0x18f;
+        struct {
+            f32 r;
+            f32 g;
+            f32 b;
+        } field_0x18f;
     };
     f32 field_0x24;                     // +0x24 (float param, scnLgtWriteSlotScale)
     u16 field_0x28;                     // +0x28 control flags
@@ -265,9 +246,7 @@ struct CScnEnvLgtCtrlLgtEntry40 {
             f32 field_0x0C[3];  // +0x0C direction triple passed to LightCtlSetDir
         };
     };
-    f32 field_0x18;    // +0x18
-    f32 field_0x1C;    // +0x1C
-    f32 field_0x20;    // +0x20
+    ml::CCol3 mColor;  // +0x18
     u8 _24[0x04];      // +0x24
     f32 field_0x28;    // +0x28
     f32 field_0x2C;    // +0x2C
@@ -431,17 +410,6 @@ struct CScnEnvLgtCtrlGrad;
 struct CScnEnvLgtCtrlWorkDst40;
 struct CScnEnvLgtCtrlRow1C;   // 0x1c-stride row array installed at +0x10
 
-// +0x90..0xA8 region of CScnEnvLgtCtrl written by the ctor (two 3-word
-// copies of lbl_eu_80656C58 plus the light-count cap at +0xA8).
-struct CScnEnvLgtCtrlCtorCopy {
-    u32 field_0x90;  // +0x90
-    u32 field_0x94;  // +0x94
-    u32 field_0x98;  // +0x98
-    u32 field_0x9C;  // +0x9C
-    u32 field_0xA0;  // +0xA0
-    u32 field_0xA4;  // +0xA4
-};
-
 // Layout recovery state (see docs/MWCC_CASES.md "CScnEnvLgtCtrl layout"):
 // +0x04 is the scene-view owner object (CScnItemModelNw4rOwner / OwnerLight
 // views) that holds the camera work at +0x68, the virtual-light manager at
@@ -493,11 +461,8 @@ public:
         u8 field_0x34[4];                   // +0x34 byte view /* 0x34 */
         void* field_0x34_ptr;               // +0x34 pointer view (ctor: sub-blob base) /* 0x34 */
     };
-    // +0x38 .. +0xB8: 4 rows of 8 floats at 0x38/0x58/0x78/0x98
-    // (scnLgtCopyPrevRows copies rows 2,3 <- rows 0,1). +0x3C aliases row 0's
-    // second word (the light-ranking id table base, scnLgtRankGateLights).
+    // +0x38 .. +0x90: pointers, ambient-color quads, and flash weights.
     union {
-        f32 field_0x38[0x20];               // +0x38 /* 0x38 */
         // The two ambient-color quads at +0x54/+0x64 are part of this
         // controller's own row block (scnLgtCopyAmbBase / scnLgtReadLightDataWords
         // scnLgtRebuildSlotColors); declare them here instead of casting a
@@ -529,52 +494,19 @@ public:
             f32* field_0x50;                // +0x50 light-row array (scnLgtBlendRow5) /* 0x50 */
         } alt2;
         struct {
-            u8 pad_0xB0[0x78];              // +0x38..+0xB0 /* 0x38 */
-            f32 field_0xB0;                 // +0xB0 (scnLgtFrameStep) /* 0xB0 */
-            f32 field_0xB4;                 // +0xB4 (scnLgtFrameStep) /* 0xB4 */
-        } alt3;
-        struct {
-            u8 pad_0x90[0x58];              // +0x38..+0x90 /* 0x38 */
-            f32 field_0x90;                 // +0x90 (scnLgtFillLightVec4 scaled vec3) /* 0x90 */
-            f32 field_0x94;                 // +0x94 /* 0x94 */
-            f32 field_0x98;                 // +0x98 /* 0x98 */
-        } alt4;
-
-        struct {
-            u8 pad_0x90b[0x58];             // +0x38..+0x90 /* 0x38 */
-            CScnEnvLgtCtrlCtorCopy ctor;    // +0x90..+0xA8 (ctor 3-word blob copies) /* 0x90 */
-        } ctor90;
-        struct {
-            u8 pad_ctr[0x58];               // +0x38..+0x90 /* 0x38 */
-            CScnEnvLgtCtrlV3 ctr;           // +0x90 flash-center triple (scnLgtRefreshEntryFade) /* 0x90 */
-        } ctrView;
-        struct {
-            u8 pad_0x9C[0x64];              // +0x38..+0x9C /* 0x38 */
-            f32 fadeW0;                     // +0x9C per-channel fade weights /* 0x9C */
-            f32 fadeW1;                     // +0xA0 /* 0xA0 */
-            f32 fadeW2;                     // +0xA4 /* 0xA4 */
-        } altFade;
-        struct {
-            u8 pad_view[0x58];              // +0x38..+0x90 /* 0x38 */
-            f32 ctrCenter[3];               // +0x90 flash-center triple /* 0x90 */
-            f32 fadeW[3];                   // +0x9C per-channel fade weights /* 0x9C */
-        } lgtView;
-        struct {
             void* field_0x38;               // +0x38 (ctor: optional sub-blob base) /* 0x38 */
             void* field_0x3C;               // +0x3C (ctor: optional sub-blob base) /* 0x3C */
         } ctor38;
         struct {
             CScnEnvLgtCtrlLgtGate* gate38;  // +0x38 light-ranking gate blob /* 0x38 */
         } altGate;
-        struct {
-            u8 pad_0xAC[0x74];              // +0x38..+0xAC /* 0x38 */
-            s32 field_0xAC;                 // +0xAC light-count cap (scnLgtRefreshSlot) /* 0xAC */
-        } alt5;
-        struct {
-            u8 pad_0xA8[0x70];              // +0x38..+0xA8 /* 0x38 */
-            s32 field_0xA8;                 // +0xA8 curve-blend bound (scnLgtBlendCurveSlots) /* 0xA8 */
-        } alt7;
     };
+    ml::CCol3 mColor90;                     // +0x90 flash-center color (ctor: ml::CCol3::black) /* 0x90 */
+    ml::CCol3 mColor9C;                     // +0x9C per-channel fade color (ctor: ml::CCol3::black) /* 0x9C */
+    s32 field_0xA8;                         // +0xA8 curve-blend bound (scnLgtBlendCurveSlots) /* 0xA8 */
+    s32 field_0xAC;                         // +0xAC light-count cap (scnLgtRefreshSlot) /* 0xAC */
+    f32 field_0xB0;                         // +0xB0 (scnLgtFrameStep) /* 0xB0 */
+    f32 field_0xB4;                         // +0xB4 (scnLgtFrameStep) /* 0xB4 */
     union {
         u8 field_0xB8_bytes[0x18];          // +0xB8 .. +0xD0 /* 0xB8 */
         struct {
@@ -1019,14 +951,7 @@ struct CScnEnvLgtCtrlLgtParamEntry {
 // 0x14-byte item rows indexed from CScnEnvLgtCtrl+0x0C by scnLgtToggleItemBit:
 // flags word at +0x10 toggled through bit 1.
 struct CScnEnvLgtCtrlLgtItem20 {
-    union {
-        struct {
-            f32 x;        // +0x00 (scnLgtFillLightVec4 vec3)
-            f32 y;        // +0x04
-            f32 z;        // +0x08
-        };
-        CScnEnvLgtCtrlV3 pos;  // wholesale word-triple view (scnLgtRefreshEntryFade)
-    };
+    ml::CCol3 mColor; // +0x00 (scnLgtFillLightVec4 / scnLgtRefreshEntryFade)
     f32 f;            // +0x0C (scale factor)
     u32 field_0x10;   // +0x10 flags (bits 0/2, scnLgtFillLightVec4)
 };
@@ -1304,10 +1229,9 @@ void scnVlApplyDir6C(CScnVirtualLight* self, const ml::CVec4* src, f32 value);
 // CScnEnvLgtCtrlResList env-controller list owner) plus the CLightEnv. C linkage keeps the flat retail name.
 extern "C" void scnLgtDispatchEnv(CScnVirtualLightSub* sub, CLightEnv* env);
 
-// Same-TU light-slot refresh called by scnLgtApplyLightCmdScaled. extern "C" keeps the
-// flat retail name on the call reloc (the definition below matches).
-int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtVec4* out,
-                             CScnEnvLgtCtrlLgtParamEntry* ctl, float f1);
+// Same-TU light-slot refresh called by scnLgtApplyLightCmdScaled.
+int scnLgtFillLightVec4(CScnEnvLgtCtrl* self, ml::CCol4* out,
+                             const CScnEnvLgtCtrlLgtParamEntry* ctl, float f1);
 
 // Light-slot refresh (same-TU function, retail flat name): recomputes one
 // CLightEnv slot field. Signature from the scnLgtApplyAmbColor call site
@@ -1462,7 +1386,7 @@ extern "C" void ScnFilterMan_toggleFilter(u8* man, CScnEnvLgtBlend* filter);
 extern "C" void LightCtlSetAttnMode(CLight* light, u32 flag);
 extern "C" void LightCtlSetPos(CLight* light, const u8* p);
 extern "C" void LightCtlSetDir(CLight* light, const u8* p);
-extern "C" void LightCtlSetColor(CLight* light, CScnEnvLgtCtrlLgtVec4* out);
+extern "C" void LightCtlSetColor(CLight* light, const ml::CCol4* out);
 extern "C" void LightCtlInitDistAttn(CLight* light, u32 a, f32 b, f32 c);
 
 // 16-byte light-data block copied by scnLgtReadLightDataWords (self+0x54 -> out).
@@ -1610,7 +1534,8 @@ struct CScnEnvLgtCtrlRowsView {
     u8 _44[0x04];                        // +0x44
     CScnEnvLgtCtrlLgtCtl* ctl48;         // +0x48 count-control blob
     u8 _4C[0x44];                        // +0x4C .. +0x90
-    CScnEnvLgtCtrlCtorCopy rot;          // +0x90 .. +0xA8
+    ml::CCol3 mColor90;                  // +0x90 .. +0x9C
+    ml::CCol3 mColor9C;                  // +0x9C .. +0xA8
     u8 _A8[0x18];                        // +0xA8 .. +0xC0
     f32 field_0xC0;                      // +0xC0
     f32 field_0xC4;

@@ -142,7 +142,7 @@ struct CtrlNpcC4Target {
     unsigned long field_37C;  // 0x37C-0x37F
 };
 void cf::CfObjectMove::CfObjectMove_setTargetC4Arg(u32 val) {
-    void* ptr = this->mTargetC4;
+    void* ptr = this->mTarget[0];
     if (ptr != 0)
         reinterpret_cast<CtrlNpcC4Target*>(ptr)->field_37C = val;
 }
@@ -834,7 +834,7 @@ void CtrlNpcFireAnimMode16CorE(cf::CtrlNpc* self) {
 // into the battle-status helper and bump the busy counter.
 void CtrlNpcFireAnimModeIdleE(cf::CtrlNpc* self) {
     cf::CfObjectMove* obj = self->field_28;
-    CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(obj->mTargetC4);
+    CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(obj->mTarget[0]);
     if (flag != 0 && (reinterpret_cast<cf::CfObject*>(obj)->CfObject_queryTargetState() != 0 || getAnimModelId(flag) == 1)) {
         if (self->field_16E != 0) {
             int zero = (reinterpret_cast<cf::CfObject*>(self->field_28)->CfObject_getNpcTargetAction() == 0);
@@ -1244,7 +1244,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* self) {
 
     // While a forced-wait flag is set on the C4 status object and few
     // waypoints remain, creep forward until within the small threshold.
-    CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(self->field_28->mTargetC4);
+    CfMoveC4Obj* flag = static_cast<CfMoveC4Obj*>(self->field_28->mTarget[0]);
     if (flag != 0) {
         if ((flag->field_4EC & 0x02000000) != 0 && self->field_15C <= 2) {
             f32 mag = PSVECMag(

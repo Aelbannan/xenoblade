@@ -90,9 +90,9 @@ public:
     virtual int CfObject_notifyMemberRemoved();  // +0x07C CfObject_notifyMemberRemoved__Q22cf8CfObjectFv
     virtual void CfObject_refreshSubB0();  // +0x080 CfObject_refreshSubB0__Q22cf12CfObjectMoveFv
     virtual int CfObject_queryTargetState();  // +0x084 CfObject_queryTargetState__Q22cf12CfObjectMoveFv
-    virtual void* CfObject_pushRefreshValue(float value);  // +0x088 CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf
+    virtual void CfObject_pushRefreshValue(float value);  // +0x088 CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf
     virtual float CfObject_getMoveSpeedRate();  // +0x08C CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv
-    virtual void* CfObject_pushRefreshExtra(float value);  // +0x090 CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf
+    virtual void CfObject_pushRefreshExtra(float value);  // +0x090 CfObject_pushRefreshExtra__Q22cf12CfObjectMoveFf
     virtual float CfObject_readRefreshValue();  // +0x094 CfObject_readRefreshValue__Q22cf12CfObjectMoveFv
     virtual int CfObject_checkTargetState();  // +0x098 CfObject_checkTargetState__Q22cf12CfObjectMoveFv
     virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec);  // +0x09C CfObject_setMoveTargetVec__Q22cf12CfObjectMoveFPCQ22ml5CVec3
@@ -173,7 +173,7 @@ public:
     virtual int CfObject_notifyMemberRemoved();  // +0x07C CfObject_notifyMemberRemoved__Q22cf8CfObjectFv
     virtual void CfObject_refreshSubB0();  // +0x080 CfObject_refreshSubB0__Q22cf12CfObjectMoveFv
     virtual int CfObject_queryTargetState();  // +0x084 CfObject_queryTargetState__Q22cf12CfObjectMoveFv
-    virtual void* CfObject_pushRefreshValue(float value);  // +0x088 CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf
+    virtual void CfObject_pushRefreshValue(float value);  // +0x088 CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf
     virtual f32 CfObject_getMoveSpeedRate();  // +0x08C CfObject_getMoveSpeedRate__Q22cf12CfObjectMoveFv
 };
 

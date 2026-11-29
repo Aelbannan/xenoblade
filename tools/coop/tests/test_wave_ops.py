@@ -729,6 +729,73 @@ class PlanPoolTests(unittest.TestCase):
         self.assertEqual(r["retry_wave"], "WPr")
         self.assertTrue((self.waves_dir / "WPr" / wave.PLAN_META).is_file())
 
+    def test_regalloc_plan_select_zero_structural_and_pack_rules(self):
+        self._mk_unit(
+            "kyoshin/RegTU",
+            "void fnA() {}\nvoid fnMech() {}\nvoid fnCapFail() {}\n",
+            "class RegTU {};\n",
+        )
+        self._write_report({
+            "kyoshin/RegTU": [("fnA", 99.1), ("fnMech", 98.5), ("fnCapFail", 97.0)],
+        })
+        reg_rule = (
+            "Honest source only (PLAN.md §17): no `register` keyword, no `asm`, "
+            "no fake temporaries whose only purpose is steering registers, no `#pragma`. "
+            "Acceptance: ✓ via hexdiff (and no existing ✓ in the unit may regress)."
+        )
+        plan_path = self.root / "regalloc_plan.json"
+        plan_path.write_text(json.dumps({
+            "plan_kind": "regalloc",
+            "plan_title": "Plan diagnosis (register-allocation residual)",
+            "plan_rule": reg_rule,
+            "default_skip_causes": ["capture_failed", "ambiguous_web_mapping", "search_limit_exceeded"],
+            "functions": [
+                self._entry(
+                    "kyoshin/RegTU", "fnA", "saved_inline_or_new_temp_obj_vs_local",
+                    size=120, pct=99.1, mechanical=False,
+                    summary="Order-reachable GPR regalloc diff.",
+                    edits=[{"file": "src/kyoshin/RegTU.cpp", "action": "Create `name` after `@1990`."}],
+                    evidence=["replay(gpr): select=exact, full_simplify+select=exact"],
+                ),
+                self._entry(
+                    "kyoshin/RegTU", "fnMech", "volatile_named_locals_order",
+                    size=64, pct=98.5, mechanical=True,
+                ),
+                self._entry(
+                    "kyoshin/RegTU", "fnCapFail", "capture_failed",
+                    size=80, pct=97.0, mechanical=False,
+                ),
+            ],
+        }))
+
+        # Default select picks non-mechanical actionable 0-structural-diff fnA; skips mechanical & default_skip_causes.
+        picked = wave.select("WR", n=10, pool="plan", plan_path=plan_path, dry=False)
+        self.assertEqual(len(picked), 1)
+        self.assertEqual(picked[0]["symbol"], "fnA")
+        self.assertEqual(picked[0]["structural"], 0)
+
+        # --include-mechanical picks mechanical entries too.
+        with_mech = wave.select("WRM", n=10, pool="plan", plan_path=plan_path, include_mechanical=True, dry=True)
+        self.assertEqual(with_mech[0]["symbol"], "fnA,fnMech")
+
+        # prep injects the regalloc honest-source rules (NOT the byte-identical rule) into pack & prompt.
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", side_effect=lambda u, s: f"DIFF {s}"):
+            wave.prep("WR")
+
+        pack_md = (self.packs_dir / "WR-00.md").read_text()
+        prompt_txt = (self.waves_dir / "WR" / "WR-00.prompt").read_text()
+        for text in (pack_md, prompt_txt):
+            self.assertIn("Plan diagnosis (register-allocation residual)", text)
+            self.assertIn("Honest source only (PLAN.md §17)", text)
+            self.assertIn("no `register` keyword", text)
+            self.assertIn("no `asm`", text)
+            self.assertIn("no fake temporaries", text)
+            self.assertIn("no `#pragma`", text)
+            self.assertIn("hexdiff", text)
+            self.assertIn("✓", text)
+            self.assertNotIn("Fix the data/declaration, don't touch instruction-generating code", text)
+
 
 if __name__ == "__main__":
     unittest.main()

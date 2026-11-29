@@ -244,8 +244,8 @@ void setChildScl__(cf::CfObject* self, float first, float second) {
 // TU-local typed view over the remaining raw base-tail offsets.
 struct EffRotTailView { u8 _pad[0x48]; u32 w0; u32 w1; u32 w2; };
 namespace cf {
-extern "C" void setChildF50____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float v) {
-    cf::CfObjectEffChild* child = self->mChildEff;
+void CfObjectEff::CfObject_pushRefreshValue(float v) {
+    cf::CfObjectEffChild* child = mChildEff;
     if (child != nullptr) child->field_50 = v;
 }
 } // namespace cf

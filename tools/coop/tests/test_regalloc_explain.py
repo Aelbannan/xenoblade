@@ -383,6 +383,50 @@ class RegallocExplainTests(unittest.TestCase):
             self.assertTrue(meta["cached"])
             self.assertEqual(meta["returncode"], 0)
 
+    def test_joint_2opt_resolves_disjoint_loop_same_color_webs(self) -> None:
+        # Two disjoint loops reuse r29 and r30:
+        # Loop 1: v40 (r29) interferes with v42 (r30), both match retail (r29->r29, r30->r30).
+        # Loop 2: v37 (r29) interferes with v47 (r30), retail swaps them (r29->r30, r30->r29).
+        # Because v37 < v40 yet v37 belongs to Loop 2 (later offset), rank-only matching
+        # would cross-wire v37->Loop1 and v40->Loop2; joint 2-opt must fix it!
+        snap = _make_snapshot(
+            [
+                _make_node(32, VOLATILES + [1, 37, 40, 42, 47], phys=31, obj="0x080", obj_name="self"),
+                _make_node(37, VOLATILES + [1, 32, 47], phys=29, obj="0x100", obj_name="p"),
+                _make_node(40, VOLATILES + [1, 32, 42], phys=29, obj="0x200", obj_name="@501"),
+                _make_node(42, VOLATILES + [1, 32, 40], phys=30, obj="0x300", obj_name="@497"),
+                _make_node(47, VOLATILES + [1, 32, 37], phys=30),
+            ],
+            [32, 47, 42, 40, 37],
+        )
+        dw_l1_29 = rexp.DisasmWeb(
+            0, "gpr", 29, 29, {29: 5}, 5, 1.0, [10, 12], [10], [12],
+            0x28, 0x30, False, False, False, True, True, True, [30], ["mr r29, r31"], ["lwz r3, 0(r29)"], False,
+        )
+        dw_l1_30 = rexp.DisasmWeb(
+            1, "gpr", 30, 30, {30: 5}, 5, 1.0, [10, 12], [10], [12],
+            0x28, 0x30, False, False, False, False, True, True, [29], ["li r30, 0"], ["mr r5, r30"], False,
+        )
+        dw_l2_29 = rexp.DisasmWeb(
+            2, "gpr", 29, 30, {30: 5}, 5, 1.0, [40, 44], [40], [44],
+            0xA0, 0xB0, False, False, False, True, True, True, [30], ["mr r29, r31"], ["lwz r3, 0(r29)"], False,
+        )
+        dw_l2_30 = rexp.DisasmWeb(
+            3, "gpr", 30, 29, {29: 5}, 5, 1.0, [40, 44], [40], [44],
+            0xA0, 0xB0, False, False, False, False, True, True, [29], ["rlwinm. r30, r0, 0, 0, 30"], ["mr r5, r30"], False,
+        )
+        mapping = rexp.map_disasm_webs_to_snapshot(
+            snap, [dw_l1_29, dw_l1_30, dw_l2_29, dw_l2_30], self.cm
+        )
+        # Joint 2-opt must map Loop 2's swap onto interfering pair (v37, v47), not (v40, v47)!
+        self.assertEqual(mapping["diff_targets"], {37: 30, 47: 29})
+        sol = rexp.solve_reachability(snap, mapping["targets"], mapping["diff_targets"], self.cm, self.ic)
+        self.assertEqual(sol["status"], "order_reachable")
+        self.assertEqual(sol["inversions"], 2)
+        self.assertTrue(
+            any(r["after"] == 47 for r in sol["required_reversals"])
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

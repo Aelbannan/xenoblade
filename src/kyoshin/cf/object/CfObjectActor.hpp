@@ -91,7 +91,7 @@ namespace cf {
         virtual float CfObjectActor_getAdjustedFacing();  //0x5B8
         virtual float CfObjectActor_readActionScale();  //0x5BC
         virtual int CfObjectActor_sharesMoveFlags(CfObjectActor* other);  //0x5C0
-        virtual void* CfObject_pushRefreshValue(float value); //0x5C4 (CfObject slot 0x88)
+        virtual void CfObject_pushRefreshValue(float value); //0x5C4 (CfObject slot 0x88)
         virtual void CfObjectMove_setTargetC4Arg(u32 id); //0x5C8 (Move slot 0x1DC)
         virtual u32 CfObjectActor_getActionSrcId() { return mActionSrcId; } //0x5CC
         virtual void CfObjectActor_clearActionSrcId() { mActionSrcId = -1; } //0x5D0

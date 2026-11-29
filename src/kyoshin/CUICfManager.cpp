@@ -4188,8 +4188,8 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
             if (v == 0.0f) {
                 return 2;
             }
-            if (player->mTargetC4 != NULL) {
-                battleObj = static_cast<cf::CActParamAnimGame*>(player->mTargetC4);
+            if (player->mTarget[0] != NULL) {
+                battleObj = static_cast<cf::CActParamAnimGame*>(player->mTarget[0]);
                 if ((battleObj->field530 & 1) != 0) {
                     return 2;
                 }

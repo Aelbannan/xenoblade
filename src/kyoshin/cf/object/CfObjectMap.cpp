@@ -386,12 +386,11 @@ void cf::CfObjectMap::dispatchMapState() {
     }
 }
 
-extern "C" void setMapScale__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, float f) {
-    extern void simSetLeafDist7B0(void*);
-    void* unk = self->mSubObj98;
-    self->field_0x2F48 = f;
+void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
+    void* unk = this->mSubObj98;
+    this->field_0x2F48 = f;
     if (unk != 0) {
-        simSetLeafDist7B0(unk);
+        simSetLeafDist7B0(unk, f);
     }
 }
 

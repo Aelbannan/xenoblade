@@ -29,6 +29,14 @@ class CompareTests(unittest.TestCase):
         v = cmp.compare(b, a)
         self.assertEqual([x.kind for x in v.violations], ["lost"])
 
+    def test_lost_allowed_only_for_named_symbol(self):
+        b = snap({"main/a": unit({"f": "✓", "g": "✓"})})
+        a = snap({"main/a": unit({"f": "≈", "g": "≈"})})
+        al = cmp.Allowance.parse("main/a lost:f 0 -- design-approved real class (regain logged)")
+        v = cmp.compare(b, a, None, [al])
+        self.assertEqual([(x.kind, x.detail.split(":")[0]) for x in v.violations], [("lost", "g")])
+        self.assertEqual(v.used_allowances, [al])
+
     def test_rename_is_followed(self):
         b = snap({"main/a": unit({"old": "✓"})})
         a = snap({"main/a": unit({"new": "✓"})})

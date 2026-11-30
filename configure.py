@@ -1851,7 +1851,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/work/CWorkThread.cpp"),
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-func_align 4"]),
             Object(Matching, "monolib/src/core/CProc.cpp", extra_cflags=["-RTTI off"]),  # manual RTTI base lists clash with MWCC auto-RTTI (10322)
-            Object(Matching, "monolib/src/core/CProcRoot.cpp", extra_cflags=["-RTTI off"]),  # __RTTI__10IWorkEvent/11CWorkThread conflict with CDeviceBase.hpp inline ctor (10322)
+            Object(Matching, "monolib/src/core/CProcRoot.cpp"),
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 9/9, default 6/9
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/core/CScriptCode.cpp"),
@@ -1868,7 +1868,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkFlowWiiMenu.cpp"),
             Object(Matching, "monolib/src/work/CWorkFlowWiiReset.cpp"),
             Object(Matching, "monolib/src/work/CWorkFlowWiiPowerOff.cpp"),
-            Object(NonMatching, "monolib/src/work/CWorkRoot.cpp", extra_cflags=["-O4,s", "-func_align 16", "-RTTI off"]),
+            Object(NonMatching, "monolib/src/work/CWorkRoot.cpp", extra_cflags=["-O4,s", "-func_align 16"]),
             Object(NonMatching, "monolib/src/work/CWorkSystem.cpp", extra_cflags=["-O4,s", "-func_align 16"]),
             Object(Matching, "monolib/src/work/CWorkSystemMem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/work/CProcess.cpp", extra_cflags=["-func_align 4"], link_transform={
@@ -2035,7 +2035,7 @@ config.libs = [
             Object(Matching, "monolib/src/effect/CERand.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804DB938.cpp"),
             Object(NonMatching, "monolib/src/work/CWorkSystemPack.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "monolib/src/core/CPackItem.cpp", extra_cflags=["-O4,s", "-func_align 16", "-RTTI off"]),  # retail RTTI is hand-built {name, 0} at .sdata 0x80663BF8; RTTI on emits a base-list +0xC .data object (data diff FAIL)
+            Object(NonMatching, "monolib/src/core/CPackItem.cpp", extra_cflags=["-O4,s", "-func_align 16"]),
             Object(NonMatching, "monolib/src/core/CArcItem.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "monolib/src/core/code_804DEDA8.cpp"),  # Wii/1.1 (default): 7 functions (AllocPool x2, FindEntryValue, PickRandom, AdvanceVec28/B, BlendFrameU16) are byte-identical only under Wii/1.1; the GC/3.0a5.2 pin only served the three *_ReleaseHandle duplicate-blt guards (open: find their Wii/1.1 source shape). NOTE: -ipa off tested for SchedRes_ReleaseEntries path-B reload - no effect (pointer-walk is strength reduction, not aliasing) and reverted
             Object(NonMatching, "monolib/src/core/CSchedule.cpp"),

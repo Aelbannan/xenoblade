@@ -28,7 +28,6 @@ extern "C" u32 lbl_eu_806635A0[2];   // RTTI CViewFrame
 extern "C" u32 lbl_eu_806635A8[2];   // RTTI CViewRoot
 extern "C" u32 lbl_eu_806635B0[2];   // RTTI CWorkControl
 extern "C" u32 lbl_eu_806635B8[2];   // RTTI CWorkFlowSetup
-extern "C" u32 lbl_eu_806635C0[2];   // RTTI CWorkRootThread
 extern "C" u32 lbl_eu_806635C8[2];   // RTTI CWorkSystem
 extern "C" u32 lbl_eu_806635D0[2];   // RTTI CWorkSystemMem
 extern "C" u32 lbl_eu_806635D8[2];   // RTTI TChildListHeader<CProcess>
@@ -85,9 +84,6 @@ extern "C" void wkStandbyLogin__5CViewFv();
 extern "C" void wkStandbyLogout__5CViewFv();
 extern "C" void wkUpdate__5CViewFv();
 extern "C" void __dt__5CViewFv(void*);
-extern "C" void __dt__9CProcRootFv(void*, int);
-extern "C" bool wkStandbyLogin__9CProcRootFv();
-extern "C" bool wkStandbyLogout__9CProcRootFv();
 extern "C" void __dt__9CRsrcDataFv(void*, int);
 extern "C" void wkUpdate__9CRsrcDataFv();
 extern "C" bool wkStandbyLogin__9CRsrcDataFv();

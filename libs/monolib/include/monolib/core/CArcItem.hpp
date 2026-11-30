@@ -6,7 +6,7 @@
 #include "monolib/util.hpp"
 #include <revolution/ARC.h>
 
-class CArcItem : public IWorkEvent {
+class CArcItem : IWorkEvent {
 public:
     CArcItem(const char* pFilename);
     virtual ~CArcItem();

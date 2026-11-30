@@ -2,10 +2,14 @@
 
 #include "monolib/work/CWorkThread.hpp"
 
-class __declspec(novtable) CProcRoot : public CWorkThread {
+class CProcRoot : public CWorkThread {
 public:
-    // No out-of-line ctor - retail create inlines CWorkThread + vtable init.
-    ~CProcRoot();
+    CProcRoot(const char* pName, CWorkThread* pParent)
+        : CWorkThread(pName, pParent, MAX_CHILD) {
+        spInstance = this;
+        mType = THREAD_CPROCROOT;
+    }
+    virtual ~CProcRoot();
 
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
@@ -16,6 +20,7 @@ public:
     u32 unk1C4; // 0x1C4
 
 private:
+    DECL_WORKTHREAD_CREATE(CProcRoot);
     static const int MAX_CHILD = 32;
 
     static CProcRoot* spInstance;

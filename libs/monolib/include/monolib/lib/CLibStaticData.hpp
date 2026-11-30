@@ -28,7 +28,7 @@ struct StaticArcFileData {
 
 class CLibStaticData : public CWorkThread {
 public:
-    class CItem : public IWorkEvent {
+    class CItem : IWorkEvent {
     public:
         CItem(StaticArcFileData* arcFileData); //Calls the static data callbacks
         virtual ~CItem();

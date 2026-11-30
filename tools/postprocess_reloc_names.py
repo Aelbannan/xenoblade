@@ -1761,30 +1761,6 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CLibStaticData.o": UnitRules(
-        # IWORK_EVENT_INLINE_DTOR makes MWCC emit a weak local
-        # __dt__10IWorkEventFv that the extab then binds to; retail keeps the
-        # strong copy external (IWorkEvent.cpp). Drop it as UNDEF so the extab
-        # reloc resolves to the strong copy at link.
-        drop_text_symbols_as_undef=("__dt__10IWorkEventFv",),
-        data_pool_patterns=(
-            (".rodata", b"CLibStaticData\x00", "lbl_eu_805231D0"),
-            (".rodata", b"CLibStaticData::CItem\x00", "lbl_eu_805231E0"),
-            # The 0x14 all-reloc-zero base-list struct (@N, sole 0x14-byte
-            # referenced @ in .data) is retail lbl_eu_8056D4A8.
-            (".data", struct.pack(">IIIII", 0, 0, 0, 0, 0), "lbl_eu_8056D4A8"),
-        ),
-        # The weak base-class typeinfo refs in .sdata (+0xC..+0x20) point at
-        # objects retail GC'd; remove the range (bytes are already 0) to drop
-        # those relocs, re-pad to the retail 0x10 slice, and trim .data/.rodata
-        # back to their retail sizes.
-        drop_data_range=((".sdata", 0xC, 0x20),),
-        pad_data_section=((".sdata", 0x10),),
-        drop_data_tail=(
-            (".data", 0x140),
-            (".rodata", 0x28),
-        ),
-    ),
     # NOTE: do NOT add a second "CGXCache.o" UnitRules entry — duplicate dict keys
     # silently shadow the real pool rule above (line ~475) and regress every
     # pool-coupled unit. CGXCache .data addend_patches live in the main rule.

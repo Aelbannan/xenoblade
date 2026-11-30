@@ -304,12 +304,6 @@ bool CPackItem::calculatePackFileHash(const char* filename){
     return true;
 }
 
-extern "C" __declspec(align(4)) const char lbl_eu_805246FC[0xC] = {
-    0x43,0x50,0x61,0x63,0x6B,0x49,0x74,0x65,0x6D,0x00,0x00,0x00,
-};
-extern "C" u32 __RTTI__9CPackItem[2] = { (u32)&lbl_eu_805246FC, 0 };
-
-
 // --- restored from git history (base:gone repo-search) ---
 // from commit 4116edb5dec8 path=libs/monolib/src/core/CPackItem.cpp needle=setupHashTable
 /* Builds the hash / file-id tables and optionally wires

@@ -19,7 +19,7 @@ struct PackHeader {
 };
 
 //size: 0x8C
-class CPackItem : public IWorkEvent {
+class CPackItem : IWorkEvent {
 public:
     CPackItem(const char* name, int partitionId);
     virtual ~CPackItem();

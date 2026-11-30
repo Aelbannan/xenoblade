@@ -1238,5 +1238,398 @@ class RenamesPlumbingTests(unittest.TestCase):
         self.assertIn("NEVER edit `config/`", pack_md)
 
 
+class CollectIdempotencyTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        self.waves_dir = Path(self.tmp.name) / "waves"
+        self.plans_dir = Path(self.tmp.name) / "plans"
+        self.packs_dir = Path(self.tmp.name) / "packs"
+        self.hist_path = Path(self.tmp.name) / "hist.jsonl"
+        self.patches = [
+            mock.patch.object(wave, "ROOT", self.root),
+            mock.patch.object(pack, "ROOT", self.root),
+            mock.patch.object(wave, "WAVES", self.waves_dir),
+            mock.patch.object(wave, "PLANS", self.plans_dir),
+            mock.patch.object(wave, "PACKS", self.packs_dir),
+            mock.patch.object(wave, "HISTORY", self.hist_path),
+        ]
+        for p in self.patches:
+            p.start()
+        self.plans_dir.mkdir(parents=True)
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        self.tmp.cleanup()
+
+    def _setup_task(self, wd: Path, task: str, unit: str, sym: str, orig_src: str, edited_src: str, result: str = "DONE"):
+        rel = f"src/{unit}.cpp"
+        src = self.root / rel
+        src.parent.mkdir(parents=True, exist_ok=True)
+        src.write_text(edited_src, encoding="utf-8")
+        (wd / f"{task}.files").write_text(rel + "\n", encoding="utf-8")
+        orig = wd / task / "orig" / rel
+        orig.parent.mkdir(parents=True, exist_ok=True)
+        orig.write_text(orig_src, encoding="utf-8")
+        (wd / f"{task}.result").write_text(f"{result} {task}: ok\n", encoding="utf-8")
+        return f"{task}\thy4\t{unit}\t{sym}\t90\t1\t32\t{rel}"
+
+    def test_collect_is_idempotent_when_collected_done_exists_and_force_recollects(self):
+        wd = self.waves_dir / "WI"
+        wd.mkdir(parents=True)
+        rows_tsv = [
+            self._setup_task(wd, "WI-00", "kyoshin/Good", "good", "int good() { return 1; }\n", "int good() { return 2; }\n"),
+            self._setup_task(
+                wd, "WI-01", "kyoshin/Held", "held",
+                "void held(S* s) { if (s->flags) {} }\n",
+                "void held(S* s) {\n    const u32* p = &s->flags;\n    if (*p) {}\n}\n",
+            ),
+            self._setup_task(wd, "WI-02", "kyoshin/Drop", "drop", "int drop() { return 0; }\n", "int drop() { return 0; }\n"),
+        ]
+        (wd / "targets.tsv").write_text("\n".join(rows_tsv) + "\n")
+        (wd / "targets.sel.tsv").write_text("\n".join(rows_tsv) + "\n")
+        (self.plans_dir / "WI-00.renames").write_text("lbl_old=__vt__4Good\n")
+
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]):
+            first = wave.collect("WI")
+
+        self.assertEqual([r["verdict"] for r in first], ["review", "hold", "drop"])
+        self.assertTrue((wd / wave.COLLECTED_MARKER).is_file())
+        good_patch = (self.plans_dir / "WI-00.patch").read_text()
+        held_patch = (self.plans_dir / "held" / "WI-01.patch").read_text()
+        good_renames = (self.plans_dir / "WI-00.renames").read_text()
+        hist_after_first = self.hist_path.read_text().splitlines()
+        summary_after_first = (wd / "summary.tsv").read_text()
+        shas_after_first = (wd / "patch_shas.json").read_text()
+        self.assertEqual(len(hist_after_first), 3)
+
+        # Second collect without --force must keep patches, renames, classifications, and history intact.
+        err = io.StringIO()
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), redirect_stderr(err):
+            second = wave.collect("WI")
+
+        self.assertIn("already collected", err.getvalue())
+        self.assertEqual([r["verdict"] for r in second], ["review", "hold", "drop"])
+        self.assertEqual([r["lines"] for r in second], [r["lines"] for r in first])
+        self.assertEqual((self.plans_dir / "WI-00.patch").read_text(), good_patch)
+        self.assertEqual((self.plans_dir / "held" / "WI-01.patch").read_text(), held_patch)
+        self.assertEqual((self.plans_dir / "WI-00.renames").read_text(), good_renames)
+        self.assertEqual(self.hist_path.read_text().splitlines(), hist_after_first)
+        self.assertEqual((wd / "summary.tsv").read_text(), summary_after_first)
+        self.assertEqual((wd / "patch_shas.json").read_text(), shas_after_first)
+
+        # Explicit --force re-collects from the working tree (which is now restored to orig).
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]):
+            forced = wave.collect("WI", force=True)
+        self.assertEqual([r["verdict"] for r in forced], ["drop", "drop", "drop"])
+        self.assertFalse((self.plans_dir / "WI-00.patch").exists())
+        self.assertFalse((self.plans_dir / "held" / "WI-01.patch").exists())
+        self.assertEqual(len(self.hist_path.read_text().splitlines()), 6)
+
+    def test_collect_resumes_partial_wave_without_clobbering_existing_patches_or_history(self):
+        wd = self.waves_dir / "WP"
+        wd.mkdir(parents=True)
+        # WP-00 (review), WP-01 (hold), WP-02 (drop) already collected before a crash on WP-03:
+        # their tree files are already restored to orig, patches exist for 00/01, no collected.done yet.
+        rows_tsv = [
+            self._setup_task(wd, "WP-00", "kyoshin/PrevRev", "prevRev", "int a() { return 1; }\n", "int a() { return 1; }\n"),
+            self._setup_task(wd, "WP-01", "kyoshin/PrevHold", "prevHold", "void b(S* s) { if (s->flags) {} }\n", "void b(S* s) { if (s->flags) {} }\n"),
+            self._setup_task(wd, "WP-02", "kyoshin/PrevDrop", "prevDrop", "int c() { return 0; }\n", "int c() { return 0; }\n"),
+            self._setup_task(wd, "WP-03", "kyoshin/Fresh", "fresh", "int d() { return 1; }\n", "int d() { return 42; }\n"),
+        ]
+        (wd / "targets.tsv").write_text("\n".join(rows_tsv) + "\n")
+        (wd / "targets.sel.tsv").write_text("\n".join(rows_tsv) + "\n")
+
+        # Pre-existing harvested artifacts from the crashed first pass:
+        prev_rev_patch = "--- src/kyoshin/PrevRev.cpp\n+++ src/kyoshin/PrevRev.cpp\n@@ -1 +1 @@\n-int a() { return 1; }\n+int a() { return 2; }\n"
+        prev_hold_patch = "--- src/kyoshin/PrevHold.cpp\n+++ src/kyoshin/PrevHold.cpp\n@@ -1 +1,4 @@\n-void b(S* s) { if (s->flags) {} }\n+void b(S* s) {\n+    const u32* p = &s->flags;\n+    if (*p) {}\n+}\n"
+        (self.plans_dir / "WP-00.patch").write_text(prev_rev_patch)
+        (self.plans_dir / "WP-00.renames").write_text("lbl_old=__vt__7PrevRev\n")
+        (self.plans_dir / "held").mkdir(exist_ok=True)
+        (self.plans_dir / "held" / "WP-01.patch").write_text(prev_hold_patch)
+        f0 = wd / "WP-00" / "final" / "src" / "kyoshin" / "PrevRev.cpp"
+        f0.parent.mkdir(parents=True)
+        f0.write_text("int a() { return 2; }\n")
+        f1 = wd / "WP-01" / "final" / "src" / "kyoshin" / "PrevHold.cpp"
+        f1.parent.mkdir(parents=True)
+        f1.write_text("void b(S* s) {\n    const u32* p = &s->flags;\n    if (*p) {}\n}\n")
+
+        # History already contains rows for WP-00, WP-01, WP-02 from the partial pass.
+        pre_hist = [
+            {"wave": "WP", "task": "WP-00", "unit": "kyoshin/PrevRev", "symbol": "prevRev",
+             "result": "DONE WP-00: ok", "verdict": "review", "src_sha": wave._file_sha("src/kyoshin/PrevRev.cpp")},
+            {"wave": "WP", "task": "WP-01", "unit": "kyoshin/PrevHold", "symbol": "prevHold",
+             "result": "DONE WP-01: ok", "verdict": "hold", "src_sha": wave._file_sha("src/kyoshin/PrevHold.cpp")},
+            {"wave": "WP", "task": "WP-02", "unit": "kyoshin/PrevDrop", "symbol": "prevDrop",
+             "result": "DONE WP-02: ok", "verdict": "drop", "src_sha": wave._file_sha("src/kyoshin/PrevDrop.cpp")},
+        ]
+        self.hist_path.write_text("\n".join(json.dumps(r) for r in pre_hist) + "\n")
+
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]):
+            res = wave.collect("WP")
+
+        by_task = {r["task"]: r for r in res}
+        self.assertEqual(by_task["WP-00"]["verdict"], "review")
+        self.assertIn("renames:1", by_task["WP-00"]["flags"])
+        self.assertEqual(by_task["WP-01"]["verdict"], "hold")
+        self.assertIn("ban:scalar_ptr_alias +1", by_task["WP-01"]["flags"])
+        self.assertEqual(by_task["WP-02"]["verdict"], "drop")
+        self.assertEqual(by_task["WP-03"]["verdict"], "review")
+
+        # Existing patches preserved and fresh patch harvested; tree restored for WP-03.
+        self.assertEqual((self.plans_dir / "WP-00.patch").read_text(), prev_rev_patch)
+        self.assertEqual((self.plans_dir / "WP-00.renames").read_text(), "lbl_old=__vt__7PrevRev\n")
+        self.assertEqual((self.plans_dir / "held" / "WP-01.patch").read_text(), prev_hold_patch)
+        self.assertTrue((self.plans_dir / "WP-03.patch").is_file())
+        self.assertEqual((self.root / "src" / "kyoshin" / "Fresh.cpp").read_text(), "int d() { return 1; }\n")
+        self.assertTrue((wd / wave.COLLECTED_MARKER).is_file())
+
+        # History gained ONLY WP-03 (no duplicate bogus drop rows for WP-00/01/02).
+        hist_rows = [json.loads(l) for l in self.hist_path.read_text().splitlines()]
+        self.assertEqual(len(hist_rows), 4)
+        self.assertEqual([r["task"] for r in hist_rows], ["WP-00", "WP-01", "WP-02", "WP-03"])
+        self.assertEqual([r["verdict"] for r in hist_rows], ["review", "hold", "drop", "review"])
+
+        # patch_shas.json includes all three patched tasks.
+        shas = json.loads((wd / "patch_shas.json").read_text())
+        self.assertEqual(set(shas), {"WP-00", "WP-01", "WP-03"})
+
+    def test_prune_wave_history_dry_run_and_apply(self):
+        from tools.coop import prune_wave_history
+
+        rows = [
+            {"wave": "WUNIT1", "task": "WUNIT1-07", "unit": "u/A", "symbol": "fA", "result": "DONE", "verdict": "review", "src_sha": "aaa"},
+            {"wave": "WUNIT1", "task": "WUNIT1-08", "unit": "u/B", "symbol": "fB", "result": "BLOCKED", "verdict": "drop", "src_sha": "bbb"},
+            # Bogus second-pass rows for WUNIT1:
+            {"wave": "WUNIT1", "task": "WUNIT1-07", "unit": "u/A", "symbol": "fA", "result": "DONE", "verdict": "drop", "src_sha": "aaa"},
+            {"wave": "WUNIT1", "task": "WUNIT1-08", "unit": "u/B", "symbol": "fB", "result": "BLOCKED", "verdict": "drop", "src_sha": "bbb"},
+            # Legitimate decide row (not a collect row):
+            {"wave": "WUNIT1", "task": "WUNIT1-07", "decision": "land", "note": "ok"},
+            # Different sha on later wave (must NOT be flagged):
+            {"wave": "WUNIT1", "task": "WUNIT1-07", "unit": "u/A", "symbol": "fA", "result": "DONE", "verdict": "drop", "src_sha": "ccc"},
+            # Bogus second-pass row in another wave:
+            {"wave": "WSTR1", "task": "WSTR1-04", "unit": "u/C", "symbol": "fC", "result": "DONE", "verdict": "review", "src_sha": "ddd"},
+            {"wave": "WSTR1", "task": "WSTR1-04", "unit": "u/C", "symbol": "fC", "result": "DONE", "verdict": "drop", "src_sha": "ddd"},
+        ]
+        orig_text = "\n".join(json.dumps(r) for r in rows) + "\n"
+        self.hist_path.write_text(orig_text)
+
+        # Dry-run: finds 3 bogus rows (2 WUNIT1 + 1 WSTR1), writes nothing.
+        found_all = prune_wave_history.prune_history(self.hist_path, apply=False)
+        self.assertEqual([idx for idx, _, _ in found_all], [3, 4, 8])
+        self.assertEqual(self.hist_path.read_text(), orig_text)
+
+        # Filtered to WUNIT1 dry-run: finds only lines 3 and 4.
+        found_w = prune_wave_history.prune_history(self.hist_path, wave_filter="WUNIT1", apply=False)
+        self.assertEqual([idx for idx, _, _ in found_w], [3, 4])
+        self.assertEqual(self.hist_path.read_text(), orig_text)
+
+        # Apply filtered to WUNIT1: removes lines 3 and 4, keeps everything else (including WSTR1 and decide row).
+        removed = prune_wave_history.prune_history(self.hist_path, wave_filter="WUNIT1", apply=True)
+        self.assertEqual(len(removed), 2)
+        remaining = [json.loads(l) for l in self.hist_path.read_text().splitlines()]
+        self.assertEqual(len(remaining), 6)
+        self.assertEqual(remaining[0]["verdict"], "review")
+        self.assertEqual(remaining[1]["verdict"], "drop")
+        self.assertEqual(remaining[2]["decision"], "land")
+        self.assertEqual(remaining[3]["src_sha"], "ccc")
+
+
+class HeaderDefinedTargetTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        (self.root / "src" / "kyoshin" / "cf").mkdir(parents=True)
+        self.waves_dir = Path(self.tmp.name) / "waves"
+        self.plans_dir = Path(self.tmp.name) / "plans"
+        self.packs_dir = Path(self.tmp.name) / "packs"
+        self.hist_path = Path(self.tmp.name) / "hist.jsonl"
+        self.patches = [
+            mock.patch.object(wave, "ROOT", self.root),
+            mock.patch.object(pack, "ROOT", self.root),
+            mock.patch.object(wave, "WAVES", self.waves_dir),
+            mock.patch.object(wave, "PLANS", self.plans_dir),
+            mock.patch.object(wave, "PACKS", self.packs_dir),
+            mock.patch.object(wave, "HISTORY", self.hist_path),
+            mock.patch.object(shapes, "HISTORY", self.hist_path),
+            mock.patch.object(shapes, "REGISTRY", Path(self.tmp.name) / "shapes.json"),
+            mock.patch.object(shapes, "EXAMPLES", Path(self.tmp.name) / "examples"),
+        ]
+        for p in self.patches:
+            p.start()
+        pack._INCLUDER_CACHE.clear()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        pack._INCLUDER_CACHE.clear()
+        self.tmp.cleanup()
+
+    def _mk(self, rel: str, text: str) -> Path:
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(text, encoding="utf-8")
+        return p
+
+    def test_prep_and_pack_add_non_hub_included_defining_header_and_collect_cleanly(self):
+        # Mirror WSTR1-07: CfGameManager.cpp includes hub CfGameManager.hpp (>10 TUs) and
+        # non-hub CfGameManagerUnityHelpers.hpp (1 TU) where func_8008372C__Q22cf13CfGameManagerFv lives.
+        self._mk("src/kyoshin/cf/CfGameManager.hpp", "namespace cf { class CfGameManager {}; }\n")
+        unity_orig = (
+            'extern "C" void func_8008372C__Q22cf13CfGameManagerFv(int x) {\n'
+            "    if (x) return;\n"
+            "}\n"
+        )
+        self._mk("src/kyoshin/cf/CfGameManagerUnityHelpers.hpp", unity_orig)
+        self._mk(
+            "src/kyoshin/cf/CfGameManager.cpp",
+            '#include "kyoshin/cf/CfGameManager.hpp"\n'
+            '#include "kyoshin/cf/CfGameManagerUnityHelpers.hpp"\n'
+            "void otherFn() {}\n",
+        )
+        for i in range(11):
+            self._mk(f"src/kyoshin/User{i}.cpp", '#include "kyoshin/cf/CfGameManager.hpp"\n')
+
+        sym = "func_8008372C__Q22cf13CfGameManagerFv"
+        files, excl, n_inc = pack.owned_files("kyoshin/cf/CfGameManager", root=self.root, symbols=[sym])
+        self.assertEqual(
+            files,
+            ["src/kyoshin/cf/CfGameManager.cpp", "src/kyoshin/cf/CfGameManagerUnityHelpers.hpp"],
+        )
+        self.assertEqual(excl, "src/kyoshin/cf/CfGameManager.hpp")
+        self.assertEqual(n_inc, 12)
+
+        wd = self.waves_dir / "WH"
+        wd.mkdir(parents=True)
+        row = f"WH-00\thy4\tkyoshin/cf/CfGameManager\t{sym}\t85.0\t2\t64\tsrc/kyoshin/cf/CfGameManager.cpp\n"
+        (wd / "targets.tsv").write_text(row)
+        (wd / "targets.sel.tsv").write_text(row)
+
+        err = io.StringIO()
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", return_value="DIFF"), \
+             redirect_stderr(err):
+            prepped = wave.prep("WH")
+
+        self.assertEqual(prepped[0]["flag"], "")
+        self.assertEqual(err.getvalue(), "")
+        owned = (wd / "WH-00.files").read_text().splitlines()
+        self.assertEqual(
+            owned,
+            ["src/kyoshin/cf/CfGameManager.cpp", "src/kyoshin/cf/CfGameManagerUnityHelpers.hpp"],
+        )
+        # Both files are snapshotted in orig/.
+        self.assertTrue((wd / "WH-00" / "orig" / "src/kyoshin/cf/CfGameManager.cpp").is_file())
+        self.assertEqual(
+            (wd / "WH-00" / "orig" / "src/kyoshin/cf/CfGameManagerUnityHelpers.hpp").read_text(),
+            unity_orig,
+        )
+        # Pack shows the actual function body from the unity header.
+        pack_md = (self.packs_dir / "WH-00.md").read_text()
+        self.assertIn("- src/kyoshin/cf/CfGameManagerUnityHelpers.hpp", pack_md)
+        self.assertIn("// Defined in src/kyoshin/cf/CfGameManagerUnityHelpers.hpp", pack_md)
+        self.assertIn("if (x) return;", pack_md)
+
+        # Worker legitimately edits the unity header; collect harvests it without STRAY or crash.
+        unity_edited = (
+            'extern "C" void func_8008372C__Q22cf13CfGameManagerFv(int x) {\n'
+            "    if (!x) return;\n"
+            "}\n"
+        )
+        (self.root / "src/kyoshin/cf/CfGameManagerUnityHelpers.hpp").write_text(unity_edited)
+        (wd / "WH-00.result").write_text("DONE WH-00: matched (85% -> 100%)\n")
+        with mock.patch.object(wave.ledger, "unledgered", return_value=["src/kyoshin/cf/CfGameManagerUnityHelpers.hpp"]):
+            collected = wave.collect("WH")
+
+        self.assertFalse(any(r["task"] == "STRAY" for r in collected))
+        self.assertEqual(collected[0]["verdict"], "review")
+        self.assertIn("CfGameManagerUnityHelpers.hpp", (self.plans_dir / "WH-00.patch").read_text())
+        self.assertEqual((self.root / "src/kyoshin/cf/CfGameManagerUnityHelpers.hpp").read_text(), unity_orig)
+
+    def test_prep_flags_target_defined_in_hub_or_reserved_header(self):
+        # Hub header (>10 TUs)
+        self._mk("src/kyoshin/cf/SharedHelpers.hpp", "void sharedFn() {\n    int x = 1;\n}\n")
+        self._mk("src/kyoshin/cf/UnitA.cpp", '#include "kyoshin/cf/SharedHelpers.hpp"\nvoid a() {}\n')
+        for i in range(11):
+            self._mk(f"src/kyoshin/IncA{i}.cpp", '#include "kyoshin/cf/SharedHelpers.hpp"\n')
+
+        # Custom-threshold hub header (5 TUs > hub_includer_threshold=3)
+        self._mk("src/kyoshin/cf/MidHelpers.hpp", "void midFn() {\n    int y = 2;\n}\n")
+        self._mk("src/kyoshin/cf/UnitB.cpp", '#include "kyoshin/cf/MidHelpers.hpp"\nvoid b() {}\n')
+        for i in range(4):
+            self._mk(f"src/kyoshin/IncB{i}.cpp", '#include "kyoshin/cf/MidHelpers.hpp"\n')
+
+        # Reserved non-hub header (CfObject*.hpp, only 1 TU)
+        self._mk("src/kyoshin/cf/CfObjectHelper.hpp", "void resFn() {\n    int z = 3;\n}\n")
+        self._mk("src/kyoshin/cf/UnitC.cpp", '#include "kyoshin/cf/CfObjectHelper.hpp"\nvoid c() {}\n')
+
+        wd = self.waves_dir / "WF"
+        wd.mkdir(parents=True)
+        rows = [
+            "WF-00\thy4\tkyoshin/cf/UnitA\tsharedFn\t80\t1\t32\tsrc/kyoshin/cf/UnitA.cpp",
+            "WF-01\thy4\tkyoshin/cf/UnitB\tmidFn\t80\t1\t32\tsrc/kyoshin/cf/UnitB.cpp",
+            "WF-02\thy4\tkyoshin/cf/UnitC\tresFn\t80\t1\t32\tsrc/kyoshin/cf/UnitC.cpp",
+        ]
+        (wd / "targets.tsv").write_text("\n".join(rows) + "\n")
+        (wd / "targets.sel.tsv").write_text("\n".join(rows) + "\n")
+        (wd / wave.PLAN_META).write_text(json.dumps({
+            "hub_includer_threshold": 3,
+            "entries": {},
+        }))
+
+        err = io.StringIO()
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", return_value="DIFF"), \
+             redirect_stderr(err):
+            prepped = wave.prep("WF")
+
+        # None of the hub/reserved headers are added to owned files or orig/.
+        self.assertEqual((wd / "WF-00.files").read_text().splitlines(), ["src/kyoshin/cf/UnitA.cpp"])
+        self.assertEqual((wd / "WF-01.files").read_text().splitlines(), ["src/kyoshin/cf/UnitB.cpp"])
+        self.assertEqual((wd / "WF-02.files").read_text().splitlines(), ["src/kyoshin/cf/UnitC.cpp"])
+        self.assertFalse((wd / "WF-00" / "orig" / "src/kyoshin/cf/SharedHelpers.hpp").exists())
+        self.assertFalse((wd / "WF-01" / "orig" / "src/kyoshin/cf/MidHelpers.hpp").exists())
+        self.assertFalse((wd / "WF-02" / "orig" / "src/kyoshin/cf/CfObjectHelper.hpp").exists())
+
+        # All three tasks are flagged in both returned rows and prep stderr output, plus pack warnings.
+        self.assertIn("HUB_DEF:sharedFn->src/kyoshin/cf/SharedHelpers.hpp(12>3)", prepped[0]["flag"])
+        self.assertIn("HUB_DEF:midFn->src/kyoshin/cf/MidHelpers.hpp(5>3)", prepped[1]["flag"])
+        self.assertIn("RESERVED_DEF:resFn->src/kyoshin/cf/CfObjectHelper.hpp", prepped[2]["flag"])
+        self.assertIn("FLAG prep WF-00:", err.getvalue())
+        self.assertIn("FLAG prep WF-01:", err.getvalue())
+        self.assertIn("FLAG prep WF-02:", err.getvalue())
+        self.assertIn("WARNING: target `sharedFn` is defined in hub header", (self.packs_dir / "WF-00.md").read_text())
+        self.assertIn("WARNING: target `midFn` is defined in hub header", (self.packs_dir / "WF-01.md").read_text())
+        self.assertIn("WARNING: target `resFn` is defined in reserved header", (self.packs_dir / "WF-02.md").read_text())
+
+    def test_header_search_avoids_unrelated_class_inline_false_positive_and_handles_unit_tasks(self):
+        self._mk("src/kyoshin/cf/Other.hpp", "class Other {\npublic:\n    void init() { int unrelated = 1; }\n};\n")
+        self._mk(
+            "src/kyoshin/cf/FooHelpers.hpp",
+            "void Foo::init() {\n    int real_init = 2;\n}\n",
+        )
+        self._mk(
+            "src/kyoshin/cf/Foo.cpp",
+            '#include "kyoshin/cf/Other.hpp"\n'
+            '#include "kyoshin/cf/FooHelpers.hpp"\n'
+            "void Foo::inCpp() { int a = 1; }\n",
+        )
+
+        files, _, _ = pack.owned_files("kyoshin/cf/Foo", root=self.root, symbols=["inCpp__3FooFv", "init__3FooFv"])
+        self.assertEqual(files, ["src/kyoshin/cf/Foo.cpp", "src/kyoshin/cf/FooHelpers.hpp"])
+        self.assertNotIn("src/kyoshin/cf/Other.hpp", files)
+
+        with mock.patch.object(pack, "_hexdiff", return_value="DIFF"):
+            md = pack.build("kyoshin/cf/Foo", "inCpp__3FooFv,init__3FooFv", "WU-00")
+        files_block = md.split("## Files", 1)[1].split("\n\n(only", 1)[0]
+        self.assertIn("- src/kyoshin/cf/FooHelpers.hpp", files_block)
+        self.assertNotIn("Other.hpp", files_block)
+        self.assertIn("// Defined in src/kyoshin/cf/FooHelpers.hpp", md)
+        self.assertIn("int real_init = 2;", md)
+        self.assertNotIn("int unrelated = 1;", md)
+
+
 if __name__ == "__main__":
     unittest.main()

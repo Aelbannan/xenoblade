@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
+#include "monolib/core/CView.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
@@ -10,6 +11,7 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/code_80296898.hpp"
 
 // signatures that differ from the (not-yet-matched) definitions below, so
 // suppress those declarations when included from this defining TU.
@@ -641,7 +643,7 @@ extern "C" void LayoutBindAnimResource(
     void* resource = accessor->GetResource(0, name, 0);
     mem = mtl::MemManager::allocate(0x10, CLibLayout::getAllocHandle());
     if (mem != NULL) {
-        Set__Q34nw4r3lyt12AnimResourceFPCv(mem, resource);
+        ((nw4r::lyt::AnimResource*)mem)->Set(resource);
     }
     *ppAnimRes = mem;
     layout->BindAnimationAuto(
@@ -659,7 +661,7 @@ void drawLayout(
 
     if (useProjection) {
         void* camera = reinterpret_cast<void*>(gmScene);
-        void* view = getCurrentView__5CViewFv();
+        void* view = CView::getCurrentView();
         CViewFrame37038* viewFrame =
             reinterpret_cast<CViewFrame37038*>(Scn_HasCamItem(camera, view));
         GXSetProjection(viewFrame->projection, GX_PERSPECTIVE);
@@ -1616,7 +1618,7 @@ extern "C" void func_80139124__FPQ34nw4r3lyt19ArcResourceAccessor(nw4r::lyt::Arc
             delete accessor;
         }
         if (resource != NULL) {
-            deallocate__Q23mtl10MemManagerFPv(resource);
+            mtl::MemManager::deallocate(resource);
         }
     }
 }
@@ -2887,23 +2889,23 @@ extern u8 gSysMenuActive;
 extern "C" int IsMenuState621F0() { return gSysMenuActive; }
 
 extern "C" int GetSysStateFlag11(){
-    unsigned char byte = ((unsigned char*)getInstance__14Class_80296898Fv())[0x11];
+    unsigned char byte = ((unsigned char*)Class_80296898::getInstance())[0x11];
     return byte != 0 ? 1 : 0;
 }
 
 extern "C" bool GetSysStateFlag10(){
-    void* inst = getInstance__14Class_80296898Fv();
+    void* inst = Class_80296898::getInstance();
     unsigned char b = ((unsigned char*)inst)[0x10];
     return b != 0;
 }
 
 extern "C" int GetSysStateFlag21(){
-    unsigned char* p = (unsigned char*)getInstance__14Class_80296898Fv();
+    unsigned char* p = (unsigned char*)Class_80296898::getInstance();
     return p[0x21] != 0 ? 1 : 0;
 }
 
 extern "C" int GetSysStateFlag20() {
-    void* inst = getInstance__14Class_80296898Fv();
+    void* inst = Class_80296898::getInstance();
     u8 b = static_cast<u8*>(inst)[0x20];
     return (b != 0) ? 1 : 0;
 }
@@ -2916,28 +2918,28 @@ extern "C" void MenuStateClear64064() { gMenuBlockedFlag = 0; }
 
 extern "C" int MenuStateCheck64064or30() {
     if (gMenuBlockedFlag != 0) return 1;
-    return ((u8*)getInstance__14Class_80296898Fv())[0x30] != 0;
+    return ((u8*)Class_80296898::getInstance())[0x30] != 0;
 }
 
 extern "C" int GetSysStateFlag23() {
-    return ((u8*)getInstance__14Class_80296898Fv())[0x23] != 0;
+    return ((u8*)Class_80296898::getInstance())[0x23] != 0;
 }
 
 extern "C" int GetSysStateFlag31() {
-    return ((u8*)getInstance__14Class_80296898Fv())[0x31] != 0;
+    return ((u8*)Class_80296898::getInstance())[0x31] != 0;
 }
 
 extern "C" int GetSysStateFlag22(){
-    void* obj = getInstance__14Class_80296898Fv();
+    void* obj = Class_80296898::getInstance();
     return (static_cast<unsigned char*>(obj)[0x22] != 0) ? 1 : 0;
 }
 
 extern "C" int GetSysStateFlag24() {
-    return ((u8*)getInstance__14Class_80296898Fv())[0x24] != 0;
+    return ((u8*)Class_80296898::getInstance())[0x24] != 0;
 }
 
 extern "C" int GetSysStateFlag25() {
-    return ((u8*)getInstance__14Class_80296898Fv())[0x25] != 0;
+    return ((u8*)Class_80296898::getInstance())[0x25] != 0;
 }
 
 extern "C" int CheckState2CC8Active(u32 id) {

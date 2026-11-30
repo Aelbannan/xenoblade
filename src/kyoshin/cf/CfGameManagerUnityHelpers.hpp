@@ -2777,11 +2777,22 @@ extern "C" void func_8007CBEC__Q22cf13CfGameManagerFv() {
 // === NOT_STARTED function implementations ===
 
 extern "C" u32 gmGlobalFlag50;
-extern "C" const char* cfCam_getE24Bit6(void* object);
-extern "C" void CfScript_LoadSlot1(const char* name, u32 value);
+// Owner: src/kyoshin/cf/CfCam.cpp (`int cfCam_getE24Bit6()`), no parameters; retail's
+// call site leaves r3 from the preceding call, so pass nothing.
+extern "C" int cfCam_getE24Bit6();
+// Owner: src/kyoshin/cf/CfScript.cpp (`CfScript_LoadSlot1(const char* name)`).
+extern "C" void CfScript_LoadSlot1(const char* name);
 extern "C" void CfScript_FlagSlot1();
 extern "C" bool isControllerReady__Q22cf13CfGameManagerFv();
 extern "C" void enableFlag40__Q22cf13CfGameManagerFv();
+// name-guess: retail keeps the branchy `li 2 / beq / li 1` select for
+// field_0x86 (MWCC only does that for enum-typed operands; plain literals are
+// if-converted to neg/or/srawi/addi).
+enum CfPadSyncState {
+    CF_PAD_SYNC_READY = 1,    // name-guess
+    CF_PAD_SYNC_NOT_READY = 2 // name-guess
+};
+
 extern "C" void func_8008372C__Q22cf13CfGameManagerFv(
     void* first, void* second, u32 value) {
     // OR-combined guard: reproduces retail's beq-over-b on the second disjunct
@@ -2798,41 +2809,28 @@ extern "C" void func_8008372C__Q22cf13CfGameManagerFv(
         }
 
         cf::CfGameManager* manager = cf::CfGameManager::getInstance();
-        if (isControllerReady__Q22cf13CfGameManagerFv()) {
-            if (manager->field_0x86 != 1) {
-                clearFieldFlagsA__Q22cf13CfGameManagerFv();
-                manager->field_0x86 = 1;
-            }
-        } else if (!isControllerReady__Q22cf13CfGameManagerFv()) {
-            if (manager->field_0x86 != 2) {
-                clearFieldFlagsA__Q22cf13CfGameManagerFv();
-                manager->field_0x86 = 2;
-                first = second;
-            }
+        if (isControllerReady__Q22cf13CfGameManagerFv() &&
+            manager->field_0x86 != 1) {
+            clearFieldFlagsA__Q22cf13CfGameManagerFv();
+            manager->field_0x86 = 1;
+        } else if (!isControllerReady__Q22cf13CfGameManagerFv() &&
+                   manager->field_0x86 != 2) {
+            clearFieldFlagsA__Q22cf13CfGameManagerFv();
+            manager->field_0x86 = 2;
+            first = second;
         } else if (value != gmGlobalFlag50) {
             clearFieldFlagsA__Q22cf13CfGameManagerFv();
-            if (isControllerReady__Q22cf13CfGameManagerFv() == 0) {
-                goto doAssign1;
-            }
-            goto skipAssign1;
-        doAssign1:
-            first = second;
-        skipAssign1:
-            int newState;
-            if (isControllerReady__Q22cf13CfGameManagerFv()) {
-                newState = 1;
-            } else {
-                newState = 2;
-            }
-            manager->field_0x86 = newState;
-        } else if (!isControllerReady__Q22cf13CfGameManagerFv()) {
-            first = second;
+            first = isControllerReady__Q22cf13CfGameManagerFv() ? first : second;
+            manager->field_0x86 = isControllerReady__Q22cf13CfGameManagerFv()
+                                      ? CF_PAD_SYNC_READY
+                                      : CF_PAD_SYNC_NOT_READY;
+        } else {
+            first = isControllerReady__Q22cf13CfGameManagerFv() ? first : second;
         }
 
-        if (cfCam_getE24Bit6(first) == 0) {
+        if (cfCam_getE24Bit6() == 0) {
             gmGlobalFlag50 = value;
-            CfScript_LoadSlot1(reinterpret_cast<const char*>(first),
-                          gmGlobalFlag50);
+            CfScript_LoadSlot1(reinterpret_cast<const char*>(first));
             CfScript_FlagSlot1();
             enableGameFlag__Q22cf13CfGameManagerFv(8);
         }

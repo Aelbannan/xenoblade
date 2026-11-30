@@ -609,9 +609,9 @@ extern "C" void simSetAndPropRate(CScnItemModelNw4r* self, f32 param);
 // Sub-object destructors invoked by the model dtor (retail fragment symbols;
 // defined in their own TUs).
 extern "C" void* __dt__12CMdlDynamicsFv(void* self, int deleting);
-extern "C" void* __dt__10CMdlAnmEyeFv(void* self, int deleting);
-extern "C" void* __dt__9CMdlAnmUVFv(void* self, int deleting);
-extern "C" void* __dt__9CMdlMouthFv(void* self, int deleting);
+// CMdlAnmEye / CMdlAnmUV / CMdlMouth dtors are real members declared in
+// their own headers; the owning .cpp calls them with normal C++ syntax.
+//
 extern "C" void* __dt__12CMdlMaterialFv(void* self, int deleting);
 extern "C" void* __dt__4CScnFvMaruShadowNw4r(void* self, int deleting);
 extern "C" void* __dt__17CScnEffectActNw4rFv(void* self, int deleting);

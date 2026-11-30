@@ -14,87 +14,9 @@
 #include "nw4r/lyt/lyt_pane.h"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// (data_vtables.hpp is intentionally NOT included: its extern "C" __RTTI__*
-// decls trip MWCC 10322 under -ipa file. Slots are declared locally in the
-// sibling-TU style instead.)
-// The typeinfo object is declared inside a namespace: at global scope MWCC
-// 10322 ("illegal name overloading") rejects the __RTTI__* spelling under
-// -ipa file. extern "C" names are not mangled, so the table below still
-// references __RTTI__10IWorkEvent exactly (the same workaround as CView.cpp).
-namespace RTTIExterns {
-extern "C" const void* __RTTI__10IWorkEvent[];
-}
-
-extern "C" {
-bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent* self, UNKTYPE*, const char*);
-bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
-bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-void OnPauseTrigger__10IWorkEventFb(IWorkEvent* self, bool);
-bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
-void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
-}
-
-// Retail data-slice imports for the hand-built prefix below: CMCCrystalList's
-// key functions (defined in CMCCrystalList.cpp) and its RTTI name string
-// (defined by CMCCrystalList.o's .rodata when that TU emits it).
-extern "C" void __dt__14CMCCrystalListFv();
-
-extern "C" char lbl_eu_805092B0[];
-// Forward declaration: the .sdata pair below is referenced by the .data prefix.
-extern "C" const void* __RTTI__14CMCCrystalList[2];
-
-// ---------------------------------------------------------------------------
-// Retail data-slice definitions owned by this TU.
-//
-// splits.txt gives this TU .data 0x80535F80-0x80536128, .rodata
-// 0x80509548-0x80509A00, .sdata 0x806627F8-0x80662858 and .sdata2
-// 0x80668550-0x80668568. MWCC auto-emits only this TU's own 11 vtables /
-// typeinfo pairs / RTTI names / literal pool, so the slice heads (the
-// CMCCrystalList vtable + IWorkEvent base pair, the shared layout-name
-// pool, the sdata2 constants) are defined here explicitly in retail order;
-// the compiler-generated run trails them exactly as in retail.
-// ---------------------------------------------------------------------------
-extern "C" {
-// .data prefix: IWorkEvent RTTI base table (0x10).
-__declspec(section ".data") __attribute__((used))
-const void* lbl_eu_80536008[4] = {
-    (const void*)RTTIExterns::__RTTI__10IWorkEvent,
-    (const void*)0,
-    (const void*)0,
-    (const void*)0
-};
-} // extern "C"
-
-// .sdata prefix: IWorkEvent typeinfo pair { name, base }.
-__declspec(section ".sdata") __attribute__((used))
-const void* __RTTI__14CMCCrystalList[2] = {
-    (const void*)lbl_eu_805092B0,
-    (const void*)lbl_eu_80536008
-};
+// The effect classes are real classes: MWCC emits their vtables, typeinfo
+// and base lists here. CMCCrystalList.cpp emits its own vtable and RTTI,
+// so no hand-built data prefix or vtable extern belongs in this TU.
 
 
 

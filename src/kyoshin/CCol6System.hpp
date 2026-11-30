@@ -101,8 +101,8 @@ public:
     /* 0xA7 */ u8 mPadA5_2;
     /* 0xA8 */ CCur18 mCur1;
     /* 0xC0 */ CCur18 mCur2;
-    /* 0xD8 */ u8 mSysWin1[0x3C];               // CSysWin window 1
-    /* 0x114 */ u8 mSysWin2[0x3C];              // CSysWin window 2
+    /* 0xD8 */ CSysWin mSysWin1;                 // CSysWin window 1
+    /* 0x114 */ CSysWin mSysWin2;                // CSysWin window 2
     /* 0x150 */ ml::CVec3 mCamPos;              // camera position (CfGameManager camera API)
     /* 0x15C */ ml::CVec3 mCamLookAt;           // camera look-at
     /* 0x168 */ ml::CVec3 mVec168;              // ctor init (f,f,f)
@@ -190,8 +190,7 @@ void ScnData_FwdB7D9C(void*, u8);                                        // code
 void ScnData_FwdB7DD4(void*, u8);                                        // code_80135FDC.cpp
 void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, u8);                 // code_80135FDC.cpp
 void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, u8);                 // code_80135FDC.cpp
-void __ct__8CProcessFv(CProcess* self);                              // CProcess ctor
-void __ct__7CSysWinFUc(void* self, int arg);                              // CSysWin ctor (retail short name)
+void __ct__7CSysWinFUc(void* self, int arg);                              // CSysWin ctor for raw stack buffers
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
 IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);                         // CUICfManager.cpp

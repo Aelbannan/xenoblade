@@ -85,24 +85,22 @@ void crystalListRewindAnim3To3(CMCCrystalList* self);
 void crystalListWaitAnim4To3(CMCCrystalList* self);
 
 // Retail 0x802246F8: state-machine dispatcher. When mState != 0, dispatch on
-// mStateIdx (0..7) to the per-state animation handlers, then re-animate the
-// layout (virtual Animate at vtable+0x38, r4 = 0 option). Values 8+ (and the
-// switch default) fall through to the same Animate tail.
-// NOTE: case 8 keeps its own label (not merged with default), otherwise MWCC
-// shrinks the jump-table bound immediate from 8 to 7.
+// mStateIdx (1..8) to the per-state animation handlers, then re-animate the
+// layout (virtual Animate at vtable+0x38, r4 = 0 option). Index 0 (idle) and
+// out-of-range values fall straight through to the same Animate tail.
 extern "C" void crystalListDispatch(CMCCrystalList* self)
 {
     if (self->mState != 0) {
         switch (self->mStateIdx) {
-        case 0: crystalListWaitAnim1To2(self); break;
-        case 1: crystalListWaitAnim2To3(self); break;
-        case 2: crystalListPollSlots(self); break;
-        case 3: crystalListRewindAnim2To5(self); break;
-        case 4: crystalListRewindAnim1To0(self); break;
-        case 5: crystalListWaitAnim3To3(self); break;
-        case 6: crystalListRewindAnim3To3(self); break;
-        case 7: crystalListWaitAnim4To3(self); break;
-        case 8: break;
+        case 0: break;
+        case 1: crystalListWaitAnim1To2(self); break;
+        case 2: crystalListWaitAnim2To3(self); break;
+        case 3: crystalListPollSlots(self); break;
+        case 4: crystalListRewindAnim2To5(self); break;
+        case 5: crystalListRewindAnim1To0(self); break;
+        case 6: crystalListWaitAnim3To3(self); break;
+        case 7: crystalListRewindAnim3To3(self); break;
+        case 8: crystalListWaitAnim4To3(self); break;
         }
         self->mLayout->Animate(0);
     }
@@ -298,17 +296,19 @@ extern "C" void crystalListClearSlots(CMCCrystalList* self, u32 arg) {
     self->mLayout->Animate(0);
 }
 
-// Retail 0x80222F64: format the pane name for slot idx+1, look up two panes
+// Retail 0x80224DA4: format the pane name for slot idx+1, look up two panes
 // through the layout root (a fixed label pane and the formatted slot pane),
-// then bind them via ScalePaneWorldPos.
-extern "C" void crystalListAlignSlot(CMCCrystalList* self, int idx)
+// then write the resulting world position bind into pPos via
+// ScalePaneWorldPos. pPos is the caller's vector (callers pass the vec that
+// then receives the translate), self the crystal list, idx the slot index.
+extern "C" void crystalListAlignSlot(nw4r::math::VEC3* pPos, CMCCrystalList* self, u8 idx)
 {
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
     nw4r::lyt::Pane* rootPane = self->mLayout->GetRootPane();
-    void* paneA = rootPane->FindPaneByName("nul_proportion", true);
-    void* paneB = rootPane->FindPaneByName(buf, true);
-    ScalePaneWorldPos((nw4r::math::VEC3*)self, (nw4r::lyt::Pane*)paneB, (nw4r::lyt::Pane*)paneA, rootPane);
+    nw4r::lyt::Pane* paneA = rootPane->FindPaneByName("nul_proportion", true);
+    nw4r::lyt::Pane* paneB = rootPane->FindPaneByName(buf, true);
+    ScalePaneWorldPos(pPos, paneB, paneA, rootPane);
 }
 
 // Retail 0x80223004: resolve the three text/icon panes for slot idx+1, then

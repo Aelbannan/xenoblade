@@ -1,9 +1,6 @@
 #include <nw4hbm/lyt.h>
 #include <nw4hbm/ut.h>
 
-// Retail .rodata float pool entry referenced by the Layout constructor.
-extern const float lbl_80518A60;
-
 /******************************************************************************
  *
  * Utility functions
@@ -41,7 +38,7 @@ Layout::Layout()
     : mAnimTransList(),
       mpRootPane(NULL),
       mpGroupContainer(NULL),
-      mLayoutSize(lbl_80518A60, lbl_80518A60),
+      mLayoutSize(0.0f, 0.0f),
       mOriginType(ORIGINTYPE_TOPLEFT) {}
 
 Layout::~Layout() {

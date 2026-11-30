@@ -62,7 +62,7 @@ extern "C" {
     void seedReloadTmr(int);
 
     void Scn_SetPalFixFlag(int, int);
-    int isTvFormatPal__9CDeviceVIFv();
+    // CDeviceVI::isTvFormatPal is a static member declared in CDeviceVI.hpp.
     // CItem_initItemImplInstances now uses its definition's
     // CItemImpl*(CItemData*) signature from CfGameManager.hpp; item pointers
     // are cast at the call sites.
@@ -85,7 +85,7 @@ extern "C" {
     void resetPlayerEffectsA__Q22cf13CfGameManagerFv();
     bool isFieldTransitionReady__Q22cf13CfGameManagerFv();
     void func_8008566C__Q22cf13CfGameManagerFv(int, float*, int);
-    int getGlobalWord64184Dup__Q22cf13CfGameManagerFv();
+    // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
 
     void CollObjSetupVecPair(void*, float, float, void*, void*);
     void CollObjSetupVecsState6(void*, float, void*, void*, int, int, int, int);
@@ -1785,7 +1785,7 @@ int setActMapObj(VMThread* vmThread) {
 int getMapID(VMThread* vmThread) {
     VMArg ret;
     ret.type = 3;
-    ret.value.intVal = getGlobalWord64184Dup__Q22cf13CfGameManagerFv();
+    ret.value.intVal = cf::CfGameManager::getGlobalWord64184Dup();
     vmRetValSet(vmThread, &ret);
     return 1;
 }
@@ -1983,7 +1983,7 @@ int saveNamedCount(VMThread* vmThread) {
 
 // --- isPal (us-8004b55c) ---
 int isPal(VMThread* vmThread) {
-    int isPal = isTvFormatPal__9CDeviceVIFv();
+    int isPal = CDeviceVI::isTvFormatPal();
     int result = (isPal == 0) ? 2 : 1;
 
     VMArg ret;

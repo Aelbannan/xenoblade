@@ -22,9 +22,9 @@ namespace nw4r { namespace db { void Panic(const char* file, int line, const cha
 extern "C" {
     // C++ delete helper for the extern "C" deleting dtor.
 
-    // CProc constructor
-    void __ct__5CProcFPCcP11CWorkThreads(CProc* self, const char* pName, CWorkThread* pParent, s16 capacity);
-    
+    // CProc constructor declared by CProc.hpp.
+    // Initializer-list calls use that real constructor.
+    // No C-linkage constructor import remains.
     extern u32 sExceptionDrawCount;
     
     // Shared exception strings/data and external helpers.
@@ -41,16 +41,17 @@ extern "C" {
     extern char lbl_eu_8052DC70[];
     extern char lbl_eu_8052DC3C[];
 
+    // Imports whose retail prototype still needs an out-of-scope fix.
     void getFontId__11CDeviceFontFv();
     nw4r::ut::TextWriterBase<wchar_t>* findFontByDevice__11CDeviceFontFv(u32 index);
-    void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 index, nw4r::lyt::Layout* layout);
-    void __ct__7CDrawGXFv(CDrawGX* self);
-    void __dt__7CDrawGXFv(CDrawGX* self, int shouldDelete);
+    // CDrawGX's ctor/dtor are declared by CDrawGX.hpp.
+    // The stack object uses the real declarations.
+    //
 
 
 
-    void SetupGX__Q34nw4r2ut10CharWriterFv(void* writer);
-    void Print__Q34nw4r2ut17TextWriterBaseFPCwi(void* writer, const wchar_t* text, int len);
+    // SetupGX is a CharWriter member (nw4r/ut/ut_CharWriter.h).
+    // TextWriterBase::Print is declared by nw4r/ut/ut_TextWriterBase.h.
     void TagWriterSetScale(void* writer, f32 a, f32 b);
     void TagWriterSetCharSpace(void* writer, f32 a);
     CMsgParamEntry* getMessageQueueSlot__10CExceptionFv(CMsgParamRing<8>* ring, u32 value);
@@ -70,11 +71,9 @@ extern "C" {
 
 
 
-    CDesktop* getException__8CDesktopFv();
+    // CDesktop::getException() is declared by CDesktop.hpp.
 
-    CView* getCurrentView__5CViewFv();
-
-
+    // CView::getCurrentView() is declared by CView.hpp.
 
 
 
@@ -82,16 +81,19 @@ extern "C" {
 
 
 
-    void __dt__5CProcFv(CProc* self, int flag);
+
+
+    // ~CProc is declared by CProc.hpp.
 
     void updateCmd2Color__8CGXCacheFv(CGXCache* cache, const ml::CCol4* color, int flag);
     extern CGXCache* cacheInstance__9CDeviceGX;
 
     // Output rectangle/ring data helpers.
-    void setRect__5CViewFRCQ22ml7CRect16(CView* self, const ml::CRect16* rect);
+    // CView::setRect is declared by CView.hpp.
+    // Call sites use the typed member call.
 
 
-    void* isHbmStopPending__7CLibHbmFv();
+    // CLibHbm::isHbmStopPending is declared by CLibHbm.hpp.
 
 
 }
@@ -147,9 +149,9 @@ CException* CException::createException(CWorkThread* pThread, const wchar_t* mes
     }
 
     CException* result;
-    if (getException__8CDesktopFv() != nullptr) {
+    if (CDesktop::getException() != nullptr) {
         CView* view = CDesktop::getView();
-        CWorkThread* parent = getException__8CDesktopFv();
+        CWorkThread* parent = CDesktop::getException();
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
         result = (CException*)mtl::MemManager::allocate(0x218, handle);
         if (result != nullptr) {
@@ -277,7 +279,7 @@ void CException::wkRender() {
 // Main exception text renderer.
 extern "C" void drawExceptionText__10CExceptionFv(const wchar_t* message) {
     nw4r::ut::TextWriterBase<wchar_t>* writer = findFontByDevice__11CDeviceFontFv(0);
-    SetupGX__Q34nw4r2ut10CharWriterFv(writer);
+    writer->SetupGX();
     setWriterCursor__10CExceptionFv(writer, lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480);
     printExceptionMessage__10CExceptionFv(writer, message);
 }
@@ -478,7 +480,7 @@ bool CException::wkStandbyLogin() {
         s16 height = mode->efbHeight;
         mode = CDeviceVI::getRenderModeObj();
         ml::CRect16 rect(0, 0, mode->fbWidth, height);
-        setRect__5CViewFRCQ22ml7CRect16(view, &rect);
+        view->setRect(rect);
         view->unk460 = 2;
     }
 
@@ -498,7 +500,7 @@ bool CException::wkStandbyLogout() {
     // Proceed only when fully faded out or one of the override conditions holds.
     if (mChildren.empty() &&
         (lbl_eu_8066A480 == mAlpha || CWorkSystem::isOff() ||
-         isHbmStopPending__7CLibHbmFv() != nullptr || mFlag210 != 0)) {
+         CLibHbm::isHbmStopPending() || mFlag210 != 0)) {
         CDesktop::setAppException(0);
         if (CLibCri::getInstance() != nullptr) {
             CLibCri::getInstance()->wkSetEvent(CWorkThread::EVT_APPEXCEPTION_OFF);

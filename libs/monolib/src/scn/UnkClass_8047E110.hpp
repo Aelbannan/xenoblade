@@ -138,6 +138,9 @@ struct WalkHitQuery {
     s16 gridZ; // 0xE
 };
 
+struct WalkDistInfo;
+struct WalkQueryInfo;
+
 class UnkClass_8047E110 {
 public:
     u32 field_0x0;
@@ -175,23 +178,23 @@ public:
     ScnPtmf callback; // 0x9C null pointer-to-member block
 
     void init();
-    void findNodeContaining();
-    void findClosestNeighbor();
+    s32 findNodeContaining(const ml::CVec3* pos);
+    s32 findClosestNeighbor(const ml::CVec3* pos, s32 index, f32 clearance);
     void findNode();
-    void buildCandidateList();
-    void scanNeighbors();
-    void expandWalkPath();
-    void computeWalkDirection();
-    void fetchWalkTarget();
-    void floodFillWalkTable();
+    s32 buildCandidateList(u16* out, s32 a, s32 b, s32 mode);
+    bool scanNeighbors(const WalkQueryInfo* info, s32 value, s32 slotSel);
+    s32 expandWalkPath(u16* out, s32 seed, s32 dir = 0);
+    void computeWalkDirection(ml::CVec3* out, const ml::CVec3* pos, s32 idxA, s32 idxB);
+    s32 fetchWalkTarget(ScnVecWords* out, s32 idx, s32 idx2);
+    s32 floodFillWalkTable(u16* out, s32 count1, s32 count2);
     void queryWalkTable();
-    void seedPathTable();
-    void stepToBestNeighbor();
+    s32 seedPathTable(u16* out, const u16* weights, const u32* bits, s32, s32, s32 startA, s32 startB, s32 limit);
+    void stepToBestNeighbor(u16* out, const u16* weights, const u32* bits, s32 start, s32 count, const WalkDistInfo& info);
     void findPathBfs();
     void findPathBidirectional();
     void testPortalCrossing();
     void hasNeighbor();
-    void compareRecords();
+    bool compareRecords(s32 value, s32 idxA, s32 idxB);
     void setWalkBox();
     void probeWalkerContact();
     void isNodeInWalkBox();

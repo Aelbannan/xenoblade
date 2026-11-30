@@ -12,39 +12,15 @@ using namespace ml;
 class CDesktop;
 extern "C" {
     extern const char lbl_eu_8066A428[];
-    // IWorkEvent/CWorkThread weak vtable slots (normally via data_vtables.hpp,
-    // which spells __RTTI__* and trips MWCC 10322 under -ipa file in this TU).
-    bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent*, UNKTYPE*, const char*);
-    bool OnFileEvent__10IWorkEventFP10CEventFile(IWorkEvent*, CEventFile*);
+    // Weak vtable slots (normally via data_vtables.hpp, which spells __RTTI__*
+    // and trips MWCC 10322 under -ipa file in this TU). The IWorkEvent slots
+    // cleaned here use the real member declarations in IWorkEvent.hpp.
     bool WorkEvent3__10IWorkEventFPv(IWorkEvent*, UNKTYPE*);
     bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    void OnPauseTrigger__10IWorkEventFb(IWorkEvent*, bool);
     bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
-    void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
     void wkUpdate__11CWorkThreadFv(CWorkThread* self);
     void wkRender__11CWorkThreadFv(CWorkThread* self);
     void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);

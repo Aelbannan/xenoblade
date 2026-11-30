@@ -176,6 +176,37 @@ def _premangled_c_decl(code: str) -> int:
     return hits
 
 
+# A vtable stored into an object by hand through a cast l-value instead of a
+# real ctor/dtor installing the vptr:
+#   `*(void**)item = __vt__12CScnItemAnim;`, `*(void**)p = (void*)CScnItemIdVtable;`,
+#   `reinterpret_cast<u32*>(p)[0x15] = (u32)__vt__Q22cf11CTaskREvent + 0x24;`,
+#   `((u32*)p)[0] = (u32)vtable;`, `*(void**)self = lbl_eu_805375F0;`.
+# L-value: `*(T*)x`, `*reinterpret_cast<T*>(x)`, `((T*)x)[n]`,
+# `reinterpret_cast<T*>(x)[n]`; r-value (after casts): a `__vt__` symbol or a
+# name containing vtable/vtbl (compiler-emitted or invented extern), or a
+# retail `lbl_` label.  Weighted: a compiler/invented vtable store counts 3, a
+# retail-label store 1 (the tolerated legacy novtable spelling), so renaming
+# label stores to compiler vtables, or respelling a named vptr member store
+# (`self->mVtable = lbl_…`) as a cast store, both read as a rise.  Comparisons,
+# member stores and reads are not counted.
+_VPTR_T = r"(?:const\s+)?(?!(?:f32|f64|float|double)\b)[\w:]+\s*\*+"  # not a float-pool store
+_VPTR_LHS = (
+    r"(?:\*\s*\(\s*" + _VPTR_T + r"\s*\)\s*\(?\s*[A-Za-z_][\w.\->]*\s*\)?"
+    r"|\*\s*reinterpret_cast\s*<\s*" + _VPTR_T + r"\s*>\s*\(\s*[A-Za-z_][\w.\->]*\s*\)"
+    r"|\(\s*\(\s*" + _VPTR_T + r"\s*\)\s*[A-Za-z_][\w.\->]*\s*\)\s*\[[^\];]*\]"
+    r"|reinterpret_cast\s*<\s*" + _VPTR_T + r"\s*>\s*\(\s*[A-Za-z_][\w.\->]*\s*\)\s*\[[^\];]*\])"
+    r"\s*=(?!=)\s*"
+    r"(?:\(\s*(?:const\s+)?[\w:]+\s*\**\s*\)\s*|reinterpret_cast\s*<[^<>;]*>\s*\(\s*)*\(?\s*")
+_VPTR_NAMED = re.compile(_VPTR_LHS + r"(?:__vt__\w+|\w*(?:[Vv]table|[Vv]tbl|VTable|VTBL)\w*)\b")
+_VPTR_LABEL = re.compile(_VPTR_LHS + r"lbl_\w+\b")
+
+
+def _hand_vptr_store(code: str) -> int:
+    if "=" not in code:
+        return 0
+    return 3 * len(_VPTR_NAMED.findall(code)) + len(_VPTR_LABEL.findall(code))
+
+
 def mask(text: str) -> str:
     """Blank comments and string/char literals, preserving offsets and newlines."""
     def blank(m: re.Match[str]) -> str:
@@ -192,10 +223,12 @@ def count(text: str) -> dict[str, int]:
     out = {name: len(p.findall(code)) for name, p in BANS.items()}
     out["single_use_inline"] = _single_use_static_inline(code)
     out["lib_template_respecialize"] = _lib_template_respecialize(code)
+    out["hand_vptr_store"] = _hand_vptr_store(code)
     out["premangled_c_decl"] = _premangled_c_decl(_COMMENT.sub(_blank, text))
     return out
 
 
 # Snapshot stamp: a baseline measured with a different counter set must be
 # re-measured, otherwise every pre-existing hit of a new counter reads as a rise.
-KEYS = tuple(sorted([*BANS, "single_use_inline", "premangled_c_decl", "lib_template_respecialize"]))
+KEYS = tuple(sorted([*BANS, "single_use_inline", "premangled_c_decl", "lib_template_respecialize",
+                     "hand_vptr_store"]))

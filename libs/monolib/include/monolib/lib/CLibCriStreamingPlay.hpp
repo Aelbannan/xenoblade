@@ -4,8 +4,8 @@
 
 class CLibCriStreamingPlay; // forward decl: the C-linkage alias below predates the class body
 
-// C-linkage thunk target / deleting dtor (retail symbol name - keep verbatim)
-extern "C" CLibCriStreamingPlay* __dt__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self, int flag);
+// The deleting dtor is defined in CLibCriStreamingPlay.cpp with C linkage.
+// No other TU needs a declaration; the definition carries the retail name.
 
 //size: 0x540 (estimated based on CLibCri + streaming fields)
 class CLibCriStreamingPlay : public CLibCri {

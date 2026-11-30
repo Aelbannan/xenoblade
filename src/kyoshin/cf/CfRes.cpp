@@ -698,8 +698,7 @@ int CfRes_delegateOp0(void* a, u32 b, int c) {
 }
 
 extern "C" void CfRes_readCommonArchive(unsigned long a, const char* b, void* c) {
-    extern void readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(unsigned long, char const*, void*, int, int);
-    readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(a, b, c, 0, 0);
+    CDeviceFile::readCommonArchiveFile(a, b, (IWorkEvent*)c, 0, 0);
 }
 
 // Retail symbol is a resource-table accessor (see CfResPcImpl.hpp); the

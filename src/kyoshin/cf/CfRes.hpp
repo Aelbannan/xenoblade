@@ -420,8 +420,6 @@ extern "C" u32 Tok_GetPrefix(const char* str);
 
 struct CFileHandle; // full definition in monolib/device/CFileHandle.hpp
 
-// Cancels a pending async file read (defined in the CDeviceFile TU).
-void cancel__11CDeviceFileFP11CFileHandle(CFileHandle* handle);
 
 // Destroying destructor of the embedded resource storage (defined with C
 // linkage in kyoshin/cf/IResInfo.cpp). C linkage here so the call relocs

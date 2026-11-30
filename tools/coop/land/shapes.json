@@ -5,6 +5,12 @@
   "counter": "addr_extern",
   "added": "W1"
  },
+ "borrowed-header-decl": {
+  "desc": "A local premangled/extern \"C\" declaration deleted by #including an unrelated consumer's header that carries the same premangled declaration, so the per-file counter drops while the construct survives (moved, not removed).",
+  "example": "-void __ct__8CProcessFv(CProcess*);\n+#include \"kyoshin/CMiniMap.hpp\" // CProcess ctor's single-owner declaration",
+  "counter": null,
+  "added": "WCLEAN2"
+ },
  "callcast-view": {
   "desc": "A call made through a cast to a different function-pointer type, used to drop or retype arguments or switch linkage so the reloc/arg setup matches, instead of fixing the callee's declaration or the caller's own parameters.",
   "example": "Example: `((void (*)(cf::CBattleManager*))refreshBattleActors)(this);` where refreshBattleActors is declared (CBattleManager*, f32, int).",
@@ -22,6 +28,12 @@
   "example": "Vec* pMag = (Vec*)&tmp;",
   "counter": "cast_addr_alias",
   "added": "W1"
+ },
+ "compare-cast-steer": {
+  "desc": "Casts added inside a comparison (`(int)i < (int)n` on a u32 index) only to pick cmpw vs cmplw / the CTR zero-trip guard, instead of declaring the variable with its natural type (`int i`).",
+  "example": "Example: `for (u32 i = 0; (int)i < (int)ctx->count; i++)`.",
+  "counter": null,
+  "added": "WSTR1"
  },
  "data-object-reshape": {
   "desc": "Data object boundaries changed against retail symbols.txt (one retail object split into several globals, or several retail objects merged into one array) to steer codegen or relocs.",
@@ -43,14 +55,34 @@
   "enforceable": false,
   "why": "semantic/cross-TU: the shape is a declaration that disagrees with the callee's definition in another TU, which a per-file text counter cannot see. The 3 held examples share no textual feature: W10-34 switches a block-scope decl to extern \"C\", W3-05 retypes one parameter (u32->u16) of an existing extern \"C\" decl, W9-27 removes extern \"C\" decls and adds a free-function C++ decl for a member. Arity drift is covered by census_fixes.py sigs (curator, 2026-11-30)."
  },
+ "dropped-vptr-store": {
+  "desc": "Real-class conversion that deletes a flat (extern \"C\"/free-function) ctor's retail vptr store without turning it into a real ctor, so the ctor loses a store retail makes.",
+  "example": "e.g. `void* __ct__cf_X(cf::X* self, ...) { __ct__base(self, p); /* *(void**)self = lbl_vt; removed */ ... }` \u2014 retail still has lis/addi/stw of the vtable after the base ctor call.",
+  "counter": null,
+  "added": "WRTTI4"
+ },
+ "extern-label-rename": {
+  "desc": "An address-label extern (`extern u8 lbl_eu_X[]`) for missing/rule-stripped data merely renamed to an invented name (+ .renames), so the label counter drops while the extern still papers over the missing data object.",
+  "example": "e.g. `extern u8 lbl_eu_80538320[];` -> `extern u8 reslist_cf_CChainActor_rttiBaseList[];` with lbl_eu_80538320=reslist_cf_CChainActor_rttiBaseList.",
+  "counter": null,
+  "added": "WCLEAN4"
+ },
  "fn-move-pool-order": {
   "desc": "Function definitions moved to a different position in the TU (against retail .text order) so MWCC's literal pool comes out in retail order.",
   "example": "+void CEquipChange::RefreshCategory(u8 cat) { ... }   // moved up from below ResolveEquipItem",
   "counter": null,
   "added": "WPOOL1"
  },
+ "foreign-this-cast": {
+  "desc": "A pointer of an unrelated type (resource buffer, iterator, slot) cast to a class and used as `this` for a member call, so a premangled Fv call with a hidden r3 arg keeps its relocs, instead of fixing the callee's real signature (static/free with a parameter).",
+  "example": "void* tpl = acc->GetResource('timg', name, 0);\npic = ((CLibLayout*)tpl)->createPicture();   // tpl is not a CLibLayout",
+  "counter": null,
+  "added": "WCLEAN2",
+  "enforceable": false,
+  "why": "Semantic: depends on what the cast operand really points to. The text `((T*)p)->m()` is identical in held examples (((CLibLayout*)tpl)->createPicture(), ((LOD::UnkClass_8046368C*)td)->dispatchLodPick()) and in landed ones (((cf::CArtsParamActor*)src)->v363() WREG5-01, ((mpfsys::MPFDrawDisplayList*)slot)->checkProbeRange() WCLEAN2-03, ((cf::CfGameManager*)self)->getEventValue40() WCLEAN1-16, and the same createPicture spelling in WCLEAN4-26). Probed cast->member-call regexes (with or without args) rise on 4-7 landed examples; narrower variants (pointer-arithmetic operand, local stub class) miss at least one held example. Stays pack advice and reviewer judgement."
+ },
  "goto-gate-partial": {
-  "desc": "A §17.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; §17.6 exceptions are only for closing a function to a match.",
+  "desc": "A \u00a717.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; \u00a717.6 exceptions are only for closing a function to a match.",
   "example": "Example: `if (x == 3) goto pic_ok; return 0; pic_ok: ... continue;` and `if (fits) goto found_end; return 0; } return 0;` in a CRI delimiter walk that stays at 78.9%.",
   "counter": null,
   "added": "W7"
@@ -61,10 +93,16 @@
   "counter": null,
   "added": "WRTTI3"
  },
+ "hand-unrolled-loop": {
+  "desc": "A natural inner loop hand-unrolled into N copies of its body (keeping only the outer loop) to steer MWCC's loop rolling/scheduling, without evidence that the original source was written out.",
+  "example": "Example: `for (j = 0; j < 3; j++) { *p++ = v | 8; ...; v -= 0x10; }` replaced by three pasted copies of the body.",
+  "counter": null,
+  "added": "WSTR1"
+ },
  "hand-vptr-store": {
   "desc": "A compiler-emitted (or renamed) vtable reached through a pre-mangled/invented extern (`extern void* __vt__X[]`, `CScnItemIdVtable`) and stored into the object by hand, instead of a real ctor/dtor installing the vptr.",
   "example": "e.g. `*(void**)item = __vt__12CScnItemAnim;` or `((u32*)p)[0x15] = (u32)__vt__Q22cf11CTaskREvent + 0x24;`",
-  "counter": null,
+  "counter": "hand_vptr_store",
   "added": "WRTTI3"
  },
  "identity-arith-steer": {
@@ -84,6 +122,12 @@
   "example": "extern \"C\" __declspec(align(8)) char lbl_eu_8056E720[0xD] = { 0x67,0x33,0x64,... };   // \"g3d_scnobj.h\"",
   "counter": null,
   "added": "W10"
+ },
+ "local-class-copy": {
+  "desc": "A real class's layout/members re-declared (fully or partially) in another header or TU because the owning header cannot be included (decl conflict), instead of fixing the conflicting declaration and including the real header.",
+  "example": "e.g. CMenuArtsSet.hpp re-declaring `class CArtsInfo : public IWorkEvent { ... }` because CArtsInfo.hpp's KyoshinHeap_GetField44 return type conflicts;\n`class UnkClass_8047CD0C { public: void* allocFreeNode(); };` repeated in CtrlMoveBase.cpp.",
+  "counter": null,
+  "added": "WCLEAN4"
  },
  "loop-exit-invert": {
   "desc": "A loop exit test inverted into `if (keep_going) continue; goto out;` (or a similar continue/goto pair) to steer MWCC's branch layout, instead of the natural `if (!keep_going) goto out;` / while-condition.",
@@ -115,6 +159,12 @@
   "counter": null,
   "added": "W4"
  },
+ "padded-free-fn-rename": {
+  "desc": "A premangled Fv function (often a virtual overrider) rewritten as a namespace-scope free function whose identifier is padded with underscores (`setSubObject_`, `moveEffOfs___`) so its new mangled name resembles the old one, plus .renames, instead of making it the real class member.",
+  "example": "-extern \"C\" void setSubObject___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, u8* arg) {\n+void setSubObject_(cf::CfObjectEff* self, u8* arg) {   // in namespace cf",
+  "counter": null,
+  "added": "WCLEAN2"
+ },
  "placeholder-pool-pad": {
   "desc": "Unused placeholder `lbl_` constants defined only to push MWCC's anonymous literal pool onto retail offsets (forced-section padding by another name).",
   "example": "Example: `extern const f32 lbl_eu_80668968 = 1.0f; extern const f32 lbl_eu_8066896C = 0.0f;` with no use site, so later literals land at 0x...74/78.",
@@ -132,6 +182,12 @@
   "example": "const float lbl_eu_80668650 = 0.7f;   // \"defined after last use so earlier functions keep extern codegen\"",
   "counter": null,
   "added": "WPOOL1"
+ },
+ "pragma-region-steer": {
+  "desc": "An existing `#pragma optimize_for_size on/reset` (or similar) region moved/extended over additional functions so a cleanup stays byte-identical (e.g. to stop a now-visible member from being auto-inlined), instead of finding the source shape that compiles to retail under the unit's flags.",
+  "example": "e.g. moving `#pragma optimize_for_size reset` in CRsrc.cpp from after releaseCacheLocal to after isExistFile.",
+  "counter": null,
+  "added": "WCLEAN4"
  },
  "premangled-c-decl": {
   "desc": "An `extern \"C\"` declaration whose name is a hand-written C++-mangled symbol (`__ct__Q22cf9CfGimmickFv`, `__dt__16CUIBattleManagerFv`), used so the reloc name matches without declaring/calling the real member, ctor or dtor.",
@@ -159,6 +215,12 @@
   "counter": "scalar_ptr_alias",
   "added": "W1"
  },
+ "scalar-this-cast": {
+  "desc": "A scalar (int handle, flag, constant 0/1/4, u8 index) cast to a class pointer and used as `this` for a member call (`((CfGameManager*)1)->resetGameFlags()`), so a premangled Fv call with a hidden arg in r3 keeps its relocs, instead of fixing the callee's real signature (static with a parameter).",
+  "example": "e.g. `((mpfsys::UnkClass_80471EC8*)billboard->texMap)->setFogIndex();`  `((CLibCri*)slot->handle)->stopStream();`",
+  "counter": null,
+  "added": "WCLEAN1"
+ },
  "sdk-idiom-rewrite": {
   "desc": "rewriting a known SDK/middleware idiom (BTE macro, nw4r, CRI, MSL, RVL SDK) to steer codegen",
   "example": "expanding a BTE macro by hand",
@@ -167,11 +229,23 @@
   "why": "needs lineage knowledge, not text",
   "added": "W1"
  },
+ "signedness-drift": {
+  "desc": "Switching a call to the real declaration whose return type has different signedness (u32 vs the old s32 import) without keeping the arithmetic's signedness, so `%`/`/`/compares change from signed to unsigned and the compiled bytes drift (in a zero-byte cleanup wave).",
+  "example": "e.g. `ml::MTRand::getInstance()->rand31() % count` (u32 modulo) replacing `rand31__Q22ml6MTRandFv() % count` (s32 import)",
+  "counter": null,
+  "added": "WCLEAN1"
+ },
  "single-use-inline": {
   "desc": "new file-local static inline helper with one call site, added to steer codegen",
   "example": "static inline f32 getX(const S* s) { return s->x; }",
   "counter": "single_use_inline",
   "added": "W1"
+ },
+ "stale-xref-rename": {
+  "desc": "A symbol rename (.renames to symbols.txt) or a signature change on a definition that leaves other TUs (or the definition itself) still referencing the old name, so the link breaks or other units' relocs drift.",
+  "example": "Example: `findNode__17UnkClass_8047E110Fv=...FPUlPUlPCQ22ml5CVec3f` while code_8047D2AC.cpp still calls `findNode__17UnkClass_8047E110Fv(...)`; or `lbl_eu_80526458=__vt__Q22cf17CActParamAnimGame` while CActParamAnimGame.hpp/CfObjectMove.cpp still use `lbl_eu_80526458`.",
+  "counter": null,
+  "added": "WCLEAN3"
  },
  "steer-temp": {
   "desc": "A named scalar temporary introduced (or reused, or applied to only some of several parallel expressions) solely to sequence stores or move register allocation.",

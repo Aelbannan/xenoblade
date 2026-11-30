@@ -1397,71 +1397,51 @@ int CActParamAnim::startOwnerFlag8Anim(u32 param) {
 }
 
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
-// Plateau packet (best 30 mismatch / 24 structural / 6 reg-swap, size PASS,
-// no reloc drift): semantics fully reconstructed; residual confined to the
-// call-arg materialization region of the small path. Same scheduler tie-break
-// wall as fireOpenGate1/startAnimDual: retail copies param to r5 (`or r5,r4,r4`)
-// and computes &local early, then materializes child-data LAST (`addi r3,0x10`)
-// with member reloads off r31; every build keeps the view pointer live in r3,
-// parks child-data in r5 early, and emits a tail `or r3,r5,r5`.
-// Ruled out here: inline field4BD at the call site (35/28), explicit
-// `u32* out = &localSmall` pointer var (hoists the param copy into the
-// prologue region, 80/75 - much worse), dead param alias `animId = param`
-// (coalesces, identical body), removing the shadowed inner localSmall decl
-// (32/24), model-first without data temp (67/60, size 368), declare-first /
-// assign-last data temp (67/60 - breaks the r8 model alloc; first ASSIGNMENT,
-// not just declaration order, is load-bearing), ternary model fallback placed
-// after the b load (35/28 - shifts the flags load after lbz r6).
-// Root cause per reg_mapping: retail consumes r3 as child-data late
-// (`addi r3,r3,0x10`), forcing post-setup member reloads onto r31; our build
-// parks child-data in r5 so the view pointer stays live in r3.
-// Load-bearing shape: data-temp first assignment (fixes r8 model alloc),
-// shadowed inner localSmall decl, b temp loaded before the flags clear.
+// The 1/2 owner-flag gate only skips the anim start; `field4C8 = -1; return 1;`
+// is shared by both the `param == 0` and the ran-anim exits (retail beq at +0x40
+// lands on the -1/return-1 block), so it sits outside `if (param != 0)`.
+// Both gate words (+0x2EC/+0x26C model, +0x268) are normalized first and the
+// gate is passed as a single boolean expression, which is what makes MWCC
+// materialize the child block (`addi r3,r3,0x10`) and the other call args
+// before the gate branches and reload members off r31 afterwards.
+// The two out-slots land in reverse declaration order (big at sp+8 range,
+// small at sp+12), hence localBig is declared first.
 int CActParamAnim::startOwnerFlag2Anim(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
     u32 localBig;
+    u32 localSmall;
     CActParamAnimOwner* owner = view->owner08;
     if (owner == 0) return 0;
     if ((owner->field04 & 2) != 0) {
         view->field4C8 = owner->field24;
         if (param != 0) {
-        if (param < 0x68) {
-            // The 0x40000 guard flag skips the anim start while the requested
-            // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
+            if (param < 0x68) {
+                // The 0x40000 guard flag skips the anim start while the requested
+                // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
+                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
+                    if (view->field4BD == 0) {
+                        view->field4BD = 0;
+                    }
+                    u32 model = view->mData.mField2EC;
+                    u32 b = view->field4BD;
+                    view->field0C &= ~0x200;
+                    model = (model != 0) ? model : view->mData.mA26C;
+                    u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b,
+                        model == 1 && (view->mData.mA260 & 0x10) == 0 && (view->mData.mA260 & 0x8) == 0);
+                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
+                    view->field0C &= ~0x200;
                 }
-                CActParamData* data = &view->mData;
-                u32 model = view->mData.mField2EC;
-                u32 localSmall;
-                u32 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
+            } else {
+                u32 ret = evalParamChain(&view->mData, &localBig, param,
+                    view->mData.mA268 == 1 && (view->mData.mA260 & 0x10) == 0 &&
+                    (view->mData.mA260 & 0x8) == 0, 0);
+                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
             }
-        } else {
-            u32 flag = 0;
-            if (view->mData.mA268 == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-            switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
         }
         view->field4C8 = -1;
         return 1;
     }
     return 0;
-}
 }
 
 void* CActParamAnim::getEffObj() {

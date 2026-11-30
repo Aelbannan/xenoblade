@@ -26,10 +26,16 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_SISTER_REPO = Path.home() / "projects" / "mwcc-wii-1.1"
+DEFAULT_DETOUR_REPO = Path.home() / "projects" / "mwcc-tools"
 DEFAULT_OUTPUT_ROOT = Path("/tmp/xb/regalloc")
 DEFAULT_IMAGE = "mwcc-wii-capture:latest"
 DEFAULT_PLATFORM = "linux/arm64"
 WII_1_1_SHA256 = "14f99570099c6ddee35759d7f9f668ee014c460758f89e0cdf2a51f8f4d8fbe5"
+DETOUR_COMPILERS = {
+    "Wii/1.1": "Wii_1_1",
+    "Wii/1.0a": "Wii_1_0a",
+    "GC/3.0a5.2": "GC_3_0a5_2",
+}
 MWCC_RULES = frozenset({"mwcc", "mwcc_sjis", "mwcc_extab", "mwcc_sjis_extab"})
 
 
@@ -73,7 +79,12 @@ def _join_ninja_lines(ninja_text: str) -> list[str]:
     return joined
 
 
-def parse_ninja_compile_unit(ninja_text: str, unit: str) -> CompileUnit:
+def parse_ninja_compile_unit(
+    ninja_text: str,
+    unit: str,
+    *,
+    supported_versions: frozenset[str] = frozenset({"Wii/1.1"}),
+) -> CompileUnit:
     """Extract source path, rule, mw_version, and cflags for one unit."""
     target = resolve_object_target(unit)
     default_mw_version = ""
@@ -110,9 +121,10 @@ def parse_ninja_compile_unit(ninja_text: str, unit: str) -> CompileUnit:
             elif stripped.startswith("cflags ="):
                 cflags_raw = stripped.split("=", 1)[1].strip()
 
-        if mw_version != "Wii/1.1":
+        if mw_version not in supported_versions:
+            allowed = ", ".join(repr(v) for v in sorted(supported_versions))
             raise ValueError(
-                f"unit {unit!r} uses compiler {mw_version!r}; live capture supports only 'Wii/1.1'"
+                f"unit {unit!r} uses compiler {mw_version!r}; live capture supports only {allowed}"
             )
         if not cflags_raw:
             raise ValueError(f"unit {unit!r} has empty cflags in build.ninja")
@@ -325,6 +337,18 @@ def main(argv: list[str] | None = None) -> int:
         default=DEFAULT_SISTER_REPO,
         help="Path to mwcc-wii-1.1 repository",
     )
+    parser.add_argument(
+        "--detour-repo",
+        type=Path,
+        default=DEFAULT_DETOUR_REPO,
+        help="Path to mwcc-tools repository containing wii_detour/ and build/detour/",
+    )
+    parser.add_argument(
+        "--backend",
+        choices=("auto", "detour", "gdb"),
+        default="auto",
+        help="Capture backend: detour (fast in-process PE hook, no GDB), gdb, or auto (default: auto)",
+    )
     parser.add_argument("--image", default=DEFAULT_IMAGE)
     parser.add_argument("--platform", default=DEFAULT_PLATFORM)
     parser.add_argument("--timeout", type=int, default=120)
@@ -341,21 +365,80 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     ninja_text = args.ninja.read_text(encoding="utf-8")
-    compile_unit = parse_ninja_compile_unit(ninja_text, args.unit)
+    want_detour_parse = args.backend in ("auto", "detour")
+    compile_unit = parse_ninja_compile_unit(
+        ninja_text,
+        args.unit,
+        supported_versions=frozenset(DETOUR_COMPILERS) if want_detour_parse else frozenset({"Wii/1.1"}),
+    )
     out_path = args.output or default_output_path(args.symbol)
     work_dir = out_path.parent / ".work" / sanitize_symbol_filename(args.symbol)
 
-    command = build_docker_command(
-        compile_unit=compile_unit,
-        symbol=None if args.all_symbols else args.symbol,
-        repo_root=REPO_ROOT,
-        sister_repo=args.sister_repo,
-        compiler_path=args.compiler,
-        work_output_dir=work_dir,
-        image=args.image,
-        platform=args.platform,
-        classes=args.classes,
+    detour_subdir = DETOUR_COMPILERS.get(compile_unit.mw_version)
+    detour_exe = (
+        args.detour_repo / "build" / "detour" / detour_subdir / "mwcceppc.exe"
+        if detour_subdir
+        else None
     )
+    use_detour = (
+        args.backend == "detour"
+        or (args.backend == "auto" and detour_exe is not None and detour_exe.is_file() and not args.dry_run)
+    )
+
+    if use_detour:
+        if detour_exe is None or not detour_exe.is_file():
+            raise FileNotFoundError(
+                f"Detoured compiler not found at {detour_exe}; run patch_pe.py or pass --backend gdb"
+            )
+        command = [
+            "docker",
+            "run",
+            "--rm",
+            "--pull",
+            "never",
+            "--platform",
+            args.platform,
+            "--network",
+            "none",
+            "--read-only",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--pids-limit",
+            "64",
+            "--memory",
+            "512m",
+            "--cpus",
+            "1",
+            "-w",
+            "/workspace",
+            "--mount",
+            _bind_mount(REPO_ROOT, "/workspace", read_only=True),
+            "--mount",
+            _bind_mount(detour_exe, "/candidate/mwcceppc.exe", read_only=True),
+            "--mount",
+            _bind_mount(work_dir, "/output", read_only=False),
+            "-e",
+            "MWCC_ORACLE_TRACE_FILE=/output/raw.trace",
+            args.image,
+            "qemu-i386",
+            "/usr/local/bin/wibo",
+            "/candidate/mwcceppc.exe",
+            *build_compiler_args(compile_unit),
+        ]
+    else:
+        command = build_docker_command(
+            compile_unit=compile_unit,
+            symbol=None if args.all_symbols else args.symbol,
+            repo_root=REPO_ROOT,
+            sister_repo=args.sister_repo,
+            compiler_path=args.compiler,
+            work_output_dir=work_dir,
+            image=args.image,
+            platform=args.platform,
+            classes=args.classes,
+        )
 
     if args.dry_run:
         print(
@@ -365,6 +448,7 @@ def main(argv: list[str] | None = None) -> int:
                     "object_target": compile_unit.object_target,
                     "source": compile_unit.source,
                     "output": str(out_path),
+                    "backend": "detour" if use_detour else "gdb",
                     "command": command,
                 },
                 indent=2,
@@ -372,7 +456,8 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    verify_compiler_sha256(args.compiler)
+    if not use_detour:
+        verify_compiler_sha256(args.compiler)
     if work_dir.exists():
         shutil.rmtree(work_dir)
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -389,10 +474,25 @@ def main(argv: list[str] | None = None) -> int:
         return result.returncode
 
     snap_dir = work_dir / "snapshots"
+    if use_detour:
+        detour_dir = args.detour_repo / "wii_detour"
+        if str(detour_dir) not in sys.path:
+            sys.path.insert(0, str(detour_dir))
+        from to_snapshot import write_snapshot_dir  # type: ignore[import-not-found]
+
+        classes = tuple(c.strip() for c in args.classes.split(",") if c.strip())
+        write_snapshot_dir(
+            work_dir / "raw.trace",
+            snap_dir,
+            compiler=compile_unit.mw_version,
+            capture_classes=classes,
+            target_symbol=None if args.all_symbols else args.symbol,
+        )
+
     chosen = select_snapshot_from_manifest(snap_dir, args.symbol, args.reg_class)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(chosen, out_path)
-    print(f"Wrote {out_path} (from {chosen})")
+    print(f"Wrote {out_path} (from {chosen}, backend={'detour' if use_detour else 'gdb'})")
     return 0
 
 

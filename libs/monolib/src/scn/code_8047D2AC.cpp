@@ -83,14 +83,6 @@ void* getNodeBlock__17UnkClass_8047CD0CFv(void* self);
 void setWalkBox__17UnkClass_8047E110Fv(void* self, f32 a, f32 b, void* v, f32 c);
 s32 resolveNodeAtPos__17UnkClass_8047E110Fv(void* self, void* out, void* a, u16 b, u16 c, void* d, f32 f);
 s32 findNode__17UnkClass_8047E110Fv(void* self, void* out, void* a, void* b, f32 f);
-void computeWalkDirection__17UnkClass_8047E110Fv(void* self, void* out, void* pos, u32 a, u16 node);
-s32 fetchWalkTarget__17UnkClass_8047E110Fv(void* self, void* out);
-s32 queryWalkTable__17UnkClass_8047E110Fv(void* self, void* state, u32 a, u32 b, u32 c, u32 d);
-s32 findPathBfs__17UnkClass_8047E110Fv(void* self, void* out, void* arr, u32 a, u32 b, u32 c);
-s32 findPathBidirectional__17UnkClass_8047E110Fv(void* self, void* out, void* arr, u32 a, u32 b, u32 c);
-s32 testPortalCrossing__17UnkClass_8047E110Fv(void* self, u32 a, f32 f, void* pos, u32 b, u16 node);
-s32 hasNeighbor__17UnkClass_8047E110Fv(void* self, u16 node);
-s32 compareRecords__17UnkClass_8047E110Fv(void* self, u32 a, u16 b, u16 c);
 void rebuildWalkBox__17UnkClass_8047E110Fv(void* self, f32 f, void* a, void* b);
 s32 searchWalkGraph__17UnkClass_8047E110Fv(void* self, u32 a);
 void setWalkBoxCenter__17UnkClass_8047E110Fv(void* self, void* a);
@@ -99,7 +91,7 @@ s32 isNodeBlocked__17UnkClass_8047E110Fv(void* self, u32 a);
 s32 stepWalker__17UnkClass_8047E110Fv(void* self, u32 a);
 
 // In-TU walker methods (extern "C" -- retail Fv mangling, take registers)
-s32 solveWalkStep__17UnkClass_8047D2ACFv(UnkClass_8047D2AC* self, u32* arg1, void* arg2);
+// (solveWalkStep is defined below, before its first in-TU call.)
 
 } // extern "C"
 

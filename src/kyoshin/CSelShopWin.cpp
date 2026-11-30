@@ -154,8 +154,9 @@ void CSelShopWin::rewindShopWinClose() {
         this->mAnimActive = 1;
     }
 }
-#pragma pop
 
+// Retail reaches this through a `bl` (reloc at OnFileEvent+0x3a4), so the
+// definition sits in the same out-of-line region as the two anim steps above.
 extern "C" void markShopWinBuilt(void* self) {
     CSelShopWin* window = static_cast<CSelShopWin*>(self);
     if (window->mLayout != 0) {
@@ -163,6 +164,7 @@ extern "C" void markShopWinBuilt(void* self) {
         window->mIsLayoutBuilt = 1;
     }
 }
+#pragma pop
 
 /* -O4,s shape: retail saves r29-r31 via _savegpr_29/_restgpr_29 helpers. */
 #pragma push
@@ -242,28 +244,22 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             PaneSetTexPaletteByName(mLayout, "pic_btn01", (TPLPalette*)obj);
 
             // Two u16 counts ([+2] row, [+0] column) offsetting the two
-            // panes; the plain integer-to-double casts emit the 2^52 magic.
+            // panes; the int-to-float conversions emit the 2^52 magic.
             UnkCoords* coords = obj->chain->pCoords;
             u16 row = coords->c2;
             u16 col = coords->c0;
             nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (p1 != NULL) {
-                // Materialize both int->double conversions up front so MWCC
-                // shares one 2^52-magic lfd across the two subtractions.
-                double dRow = row;
-                double dCol = col;
                 float src[2];
-                src[0] = dRow;
-                src[1] = dCol;
+                src[0] = row;
+                src[1] = col;
                 writePanePos(p1, src);
             }
             nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
             if (p2 != NULL) {
-                double dRow = row;
-                double dCol = col;
                 float src[2];
-                src[0] = dRow;
-                src[1] = dCol;
+                src[0] = row;
+                src[1] = col;
                 writePanePos(p2, src);
             }
         }

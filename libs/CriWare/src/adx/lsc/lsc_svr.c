@@ -60,7 +60,7 @@ void lsc_StatEnd(struct LSC_Hndl *h);
 void lsc_StatWait(struct LSC_Hndl *h) {
     struct LSC_Entry *e = lsc_entry(h);
     s32 flen;
-    u32 sum, i, cnt;
+    u32 sum, i;
     const char *fname;
 
     if (h->count <= 0) {
@@ -70,32 +70,12 @@ void lsc_StatWait(struct LSC_Hndl *h) {
     ADXSTM_StopNw(h->stream);
     ADXSTM_ReleaseFileNw(h->stream);
 
-    /* fname is loaded only after the stream quiesce calls - keeping it
-       dead across them is what gives MWCC its retail allocation. */
     fname = e->fname;
-    flen = (s32)strlen(fname);    sum = 0;
+    flen = (s32)strlen(fname);
+    sum = 0;
     i = 0;
-    if ((u32)flen > 0) {
-        s32 d8 = flen - 8; /* residual bytes after one unrolled chunk */
-        if ((u32)flen > 8) {
-            if ((u32)d8 > 0) {
-                /* Unrolled checksum pass, 8 bytes per iteration. */
-                cnt = (u32)(d8 + 7) >> 3;
-                do {
-                    sum += (u8)fname[i + 0] + (u8)fname[i + 1] + (u8)fname[i + 2]
-                         + (u8)fname[i + 3] + (u8)fname[i + 4] + (u8)fname[i + 5]
-                         + (u8)fname[i + 6] + (u8)fname[i + 7];
-                    i += 8;
-                } while (--cnt);
-            }
-        }
-        /* Remainder bytes after the unrolled pass. */
-        if ((u32)i < (u32)flen) {
-            cnt = flen - i;
-            do {
-                sum += (u8)fname[i++];
-            } while (--cnt);
-        }
+    for (i = 0; i < (u32)flen; i++) {
+        sum += (u8)fname[i];
     }
 
     if ((u32)sum != e->checksum) {

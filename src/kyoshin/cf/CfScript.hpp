@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "monolib/work/CEventFile.hpp"
+#include "monolib/work/IWorkEvent.hpp"
 
 struct CFileHandle;
 
@@ -12,13 +13,7 @@ extern char lbl_eu_80661AD0[8];  // .sdata:0x80661AD0 extension separator "." (+
 extern char lbl_eu_80570918[];   // .bss  manager instance storage
 extern s8 lbl_eu_80663D88;       // .sdata singleton-init flag
 
-// Retail CfScript vtable (.data:0x80526DE8, retail .data label).  The class is
-// __declspec(novtable), so the ctor stores this label explicitly instead of
-// the compiler-generated __vt__Q22cf8CfScript (which would add .data/.rodata/
-// RTTI to a retail-empty TU and drift the reloc name).
-extern void* lbl_eu_80526DE8[];
 
-// C-linkage runtime imports (retail symbol names - keep linkage/signatures verbatim).
 extern "C" {
 
 
@@ -47,14 +42,19 @@ struct CfScriptNameBuffer {
     u32 mLength;          // 0x40
 };
 
-// CfScript - per-script state, 0x58 bytes each.
-class __declspec(novtable) CfScript {
+// CfScript - per-script state, 0x58 bytes each.  The retail class is a real
+// IWorkEvent subclass (the .data 0x80526E70 descriptor names IWorkEvent as
+// its base), so MWCC emits __vt__Q22cf8CfScript, cf_CfScript_hierarchy and
+// __RTTI__Q22cf8CfScript from this declaration.
+class CfScript : public IWorkEvent {
     friend class CfScriptManager;
 public:
-    // 0x00: vtable pointer - assigned explicitly from lbl_eu_80526DE8 in the
-    // ctor (novtable: MWCC would otherwise emit __vt__Q22cf8CfScript relocs).
+    // 0x00: IWorkEvent vtable pointer, installed by the real constructor.
     CfScript();
     virtual ~CfScript();
+
+    // Async file-read completion (retail OnFileEvent__8CfScriptFP10CEventFile).
+    virtual bool OnFileEvent(CEventFile* event);
 
     // 0x04: u8 name buffer (inline, up to 0x40 bytes)
     char mName[0x40];      // 0x04 - 0x43
@@ -126,18 +126,7 @@ public:
 
 } // namespace cf
 
-// PMTF dispatch table (2 x 12-byte member pointers) selected by mWaitCount in
-// CfScriptManager::func_800694B0.  Declared at global scope so MWCC keeps the
-// retail name unmangled; the (script.*table[idx])() call lowers to
-// lis/addi + mulli + `bl __ptmf_scall` against the retail helper.
-// Retail OnFileEvent is a GLOBAL-scope CfScript member (unmangled symbol
-// OnFileEvent__8CfScriptFP10CEventFile); our CfScript sits in namespace cf,
-// so emit it under the pre-mangled retail name with an explicit self
-// (same convention as CUICfManager/CSortMenu).
-extern "C" bool OnFileEvent__8CfScriptFP10CEventFile(cf::CfScript* self, ::CEventFile* event);
 
-
-// Unmangled retail symbols implemented in this TU (C linkage so the emitted
 // symbol names match the retail split verbatim).
 extern "C" {
     bool CfScript_LoadScript(cf::CfScript* script, const char* name);

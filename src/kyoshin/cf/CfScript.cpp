@@ -1,6 +1,10 @@
 // CfScript.cpp - Script management for cf subsystem
 // Based on retail assembly analysis
 
+// Retail ~CfScript makes no IWorkEvent base-dtor call (~IWorkEvent is
+// inline-empty in the retail build), so keep the base dtor inline here.
+#define IWORK_EVENT_INLINE_DTOR
+
 #include "kyoshin/cf/CfScript.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/pluginMain.hpp"
@@ -372,22 +376,20 @@ void CfScript::update() {
     mFlags |= 0x20;
 }
 
-// CfScript::OnFileEvent (retail OnFileEvent__8CfScriptFP10CEventFile) -
-// completion of an async file read.  The retail symbol is a global-scope
-// class member; our CfScript sits in namespace cf, so it is emitted under
-// the pre-mangled retail name with an explicit self (same convention as
-// CUICfManager/CSortMenu).
-extern "C" bool OnFileEvent__8CfScriptFP10CEventFile(cf::CfScript* self, ::CEventFile* event) {
+// CfScript::OnFileEvent - completion of an async file read.  This is the
+// IWorkEvent virtual override; MWCC emits the vtable slot and the RTTI for
+// the class from the real member declaration in CfScript.hpp.
+bool CfScript::OnFileEvent(::CEventFile* event) {
     bool ret = false;
 
-    if (self->mFileHandle == event->mFileHandle) {
+    if (mFileHandle == event->mFileHandle) {
         if (event->unk0 == 1 && event->field_14 != 0) {
             // Loaded: remember the extension-less name.
-            self->mFlags |= 0x2;
+            mFlags |= 0x2;
             CfScriptNameBuffer tmp;
             ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)&tmp, event->mName);
-            self->mNameLen = strlen(tmp.mString);
-            strcpy(self->mName, tmp.mString);
+            mNameLen = strlen(tmp.mString);
+            strcpy(mName, tmp.mString);
         } else {
             // Failed/other event: look for fallback names, mark "ready".
             const char* path = event->mName;
@@ -395,28 +397,29 @@ extern "C" bool OnFileEvent__8CfScriptFP10CEventFile(cf::CfScript* self, ::CEven
                 strstr(path, "am.sb") == nullptr) {
                 strstr(path, "pm.sb");
             }
-            self->mFlags |= 0x10;
+            mFlags |= 0x10;
         }
-        self->mFileHandle = nullptr;
+        mFileHandle = nullptr;
         ret = true;
     }
 
     return ret;
 }
 
-// Placement-new[] would emit __construct_new_array + __ct__Q22cf8CfScriptFv;
-// retail uses the C-runtime helper with the unmangled ctor label.
+
+// The retail array helper takes plain function pointers; the real member
+// ctor/dtor are named by their compiler-emitted symbols here (the local
+// aliases are mapped by the rename plan at land time).
 extern "C" void __construct_array(void* ptr, void* ctor, void* dtor, u32 size, u32 n);
-extern "C" void __ct__cf_CfScript(CfScript* self);
+extern "C" void __ct__Q22cf8CfScriptFv(CfScript* self);
 extern "C" void __dt__Q22cf8CfScriptFv(CfScript* self, s16 flags);
 
-// CfScriptManager::getInstance - singleton accessor
 CfScriptManager* CfScriptManager::getInstance() {
     if (!lbl_eu_80663D88) {
         CfScriptManager* mgr = (CfScriptManager*)lbl_eu_80570918;
         // Construct the 3-script array in place at the static manager address
         // (retail emits __construct_array with CfScript ctor/dtor, size 0x58, count 3).
-        __construct_array(mgr->mScripts, (void*)__ct__cf_CfScript,
+        __construct_array(mgr->mScripts, (void*)__ct__Q22cf8CfScriptFv,
                           (void*)__dt__Q22cf8CfScriptFv, 0x58, 3);
         mgr->init();
         lbl_eu_80663D88 = 1;
@@ -425,16 +428,14 @@ CfScriptManager* CfScriptManager::getInstance() {
     return (CfScriptManager*)lbl_eu_80570918;
 }
 
-// CfScript constructor - the novtable class stores the retail vtable label
-// explicitly (MWCC would otherwise emit a __vt__Q22cf8CfScript reloc).
-extern "C" void __ct__cf_CfScript(CfScript* self) {
-    *(void**)self = (void*)lbl_eu_80526DE8;
-    self->mName[0] = '\0';
-    self->mNameLen = 0;
-    self->mFileHandle = nullptr;
-    self->mFlags = 0;
-    self->mVmContext = nullptr;
-    self->mWaitCount = 0;
+// CfScript constructor - the IWorkEvent base installs the retail vptr.
+CfScript::CfScript() {
+    mName[0] = '\0';
+    mNameLen = 0;
+    mFileHandle = nullptr;
+    mFlags = 0;
+    mVmContext = nullptr;
+    mWaitCount = 0;
 }
 
 // CfScript destructor
@@ -553,18 +554,14 @@ void sinit_800696C8() {
 //   shape is arrays of pointers (same idiom as CfBdat/CfGimmickItem).
 // - .data 0x18: the CfScript waitLoad/update PMF pair (2 x 12 bytes:
 //   {0, -1, func}) dispatched by updateScript via __ptmf_scall.
-// - .data 0x88: the CfScript IWorkEvent vtable blob [ti, 0, dtor, ...]
-//   (same [ti, 0, ...] head shape as CfBdat's 8052E718); the class stays
-//   novtable with the ctor storing the label explicitly, so no TU emits
-//   a competing __vt__ symbol.
-// - .data 0x10 tail (80526E70): {__RTTI__10IWorkEvent, 0, 0, 0}, the
-//   base-descriptor the .sdata typeinfo points at (CfBdat 8052E7A0 shape).
-// - .rodata head: "/script/jp/" (sdata pointer target) + "cf::CfScript"
-//   (typeinfo name, referenced by the .sdata typeinfo), then the 0x34
-//   script-name/extension literals form the compiler-owned string pool.
-// - .sdata: script-dir string pointer (8-byte slot: pointer + pad so the
-//   typeinfo pair lands at +8), {name, base} typeinfo pair, "." separator.
-// - .bss: path buffer (0x48), manager storage (0x108 = 3 x 0x58 CfScript),
+// - .data 0x88/0x10 tail: the CfScript IWorkEvent vtable and its base
+//   descriptor, both emitted by MWCC from the real class declaration.
+// - .rodata head: "/script/jp/" (sdata pointer target) + the compiler-emitted
+//   "cf::CfScript" typeinfo name, then the 0x34 script-name/extension
+//   literals form the compiler-owned string pool.
+// - .sdata: script-dir string pointer (8-byte slot), compiler-emitted
+//   {name, base} typeinfo pair, "." separator.
+
 //   camera-default Vec3 (0xC, copied as 3 words into CfCam's 80570A2C by
 //   resetCamConsts).
 // - .sbss: singleton-init flag.
@@ -614,47 +611,9 @@ extern "C" void CfRes_cacheEffectBase(void);
 extern "C" void CfRes_checkEntryReady(void);
 void CfRes_vcall16(void);
 void getResMaxCount(void);
-// CfScript vtable slots owned by other TUs (defined in linked CGame.o).
-void WorkEvent1__10IWorkEventFPvPCc(void);
-void WorkEvent3__10IWorkEventFPv(void);
-void WorkEvent4__10IWorkEventFv(void);
-void OnPauseTrigger__10IWorkEventFb(void);
-void WorkEvent6__10IWorkEventFv(void);
-void WorkEvent7__10IWorkEventFv(void);
-void WorkEvent8__10IWorkEventFv(void);
-void WorkEvent9__10IWorkEventFv(void);
-void WorkEvent10__10IWorkEventFv(void);
-void WorkEvent11__10IWorkEventFv(void);
-void WorkEvent12__10IWorkEventFv(void);
-void WorkEvent13__10IWorkEventFv(void);
-void WorkEvent14__10IWorkEventFv(void);
-void WorkEvent15__10IWorkEventFv(void);
-void WorkEvent16__10IWorkEventFv(void);
-void WorkEvent17__10IWorkEventFv(void);
-void WorkEvent18__10IWorkEventFv(void);
-void WorkEvent19__10IWorkEventFv(void);
-void WorkEvent20__10IWorkEventFv(void);
-void WorkEvent21__10IWorkEventFv(void);
-void WorkEvent22__10IWorkEventFv(void);
-void WorkEvent23__10IWorkEventFv(void);
-void WorkEvent24__10IWorkEventFv(void);
-void WorkEvent25__10IWorkEventFv(void);
-void WorkEvent26__10IWorkEventFv(void);
-void WorkEvent27__10IWorkEventFv(void);
-void WorkEvent28__10IWorkEventFv(void);
-void WorkEvent29__10IWorkEventFv(void);
-void WorkEvent30__10IWorkEventFv(void);
-void WorkEvent31__10IWorkEventFv(void);
-// Deleting dtor: defined in this TU as cf::CfScript::~CfScript (member
-// definition, C++ linkage, same mangled symbol); declared here so the
-// vtable below can take its address (same idiom as the TU's existing
-// member-decl + extern "C"-def pairing for setRootPaneTranslate).
-void __dt__Q22cf8CfScriptFv(void);
-// RTTI base (defined in linked CGame.o; CfBdat-8052E7A0 idiom).
-// Declared as an incomplete array: a scalar `extern u32` tentative-defines
-// into our .sbss under MWCC, while an array bound MWCC cannot size stays a
-// pure UNDEF reference.
-extern "C" u32 __RTTI__10IWorkEvent[];
+// The CfScript vtable slots (inherited IWorkEvent handlers, the OnFileEvent
+// override and the virtual dtor) are emitted by MWCC from the real class in
+// CfScript.hpp; no hand-declared slot functions are needed here.
 } // extern "C"
 void CfRes_getLazyField50(void);
 void CfRes_stubFalse_64388(void);
@@ -695,29 +654,18 @@ extern u32 __RTTI__Q22cf10IResInfoID[2];
 extern u32 __RTTI__Q22cf18IResInfoPreloadMap[2];
 extern u32 __RTTI__Q22cf11IResInfoMap[2];
 extern u32 __RTTI__Q22cf8IResInfo[2];
-// Forward declaration for the .sdata typeinfo initializer below
-// (defined in the .data block, retail order).
-extern u32 lbl_eu_80526E70[4];
 
-// --- .rodata (retail 0x50): dir prefix + typeinfo name + string pool ---
+// --- .rodata (retail 0x50): dir prefix + compiler-emitted typeinfo name + pool ---
 // NOTE: no aligned() attributes here: an alignment attribute rounds the
-// object's footprint up (the 0x0C head would occupy 0x10 and shift the
-// typeinfo name off its retail offset). MWCC packs these in source order.
+// object's footprint up. MWCC packs these in source order; the typeinfo name
+// "cf::CfScript" and its base descriptor are emitted from the real class.
 __declspec(section ".rodata") __attribute__((used))
 char lbl_eu_804FB388[0x0C] = "/script/jp/";
-// MWCC packs .rodata by size tier (16-byte arrays go 8/16-aligned, smaller
-// ones pack tight): exact-sized [13] lands at +0x0C, and the [0x34] pool
-// 4-aligns to +0x1C with its 3 lead bytes as section pad (all zero, matching
-// retail). No aligned() attributes: they can only widen the footprint.
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_804FB394[13] = "cf::CfScript";
 // --- .sdata (retail 0x18) ---
 __declspec(section ".sdata") __attribute__((used, aligned(8)))
 char* cf::CfScriptManager::spDirPointer = (char*)lbl_eu_804FB388;  // name-guess: pointer to the script directory string
-__declspec(section ".sdata") __attribute__((used, aligned(8)))
-void* __RTTI__Q22cf8CfScript[2] = { lbl_eu_804FB394, lbl_eu_80526E70 };
 __declspec(section ".sdata") __attribute__((used))
-// Sized [8]: the 2-byte "." string plus the section's 6-byte tail fill
+
 // (retail sh_size 0x18 over 0x12 content; same tail-fill idiom as
 // CfGimmickItem's rodata pad). Auditor is offset-only; the gate needs.
 char lbl_eu_80661AD0[8] = ".";
@@ -831,34 +779,11 @@ void* lbl_eu_80526DC0[4] = { __RTTI__Q22cf8IResInfo, 0, 0, 0 };
 // PMF dispatch pair selected by mWaitCount (retail bytes {0,-1,func} x2).
 __attribute__((used))
 cf::CfScriptPMF cf::CfScriptManager::sWaitHandlers[2] = { &cf::CfScript::waitLoad, &cf::CfScript::update };  // name-guess: PMF pair indexed by mWaitCount
-// CfScript IWorkEvent vtable blob [ti, 0, dtor, ...] (retail 0x88).
-__attribute__((used))
-void* lbl_eu_80526DE8[34] = {
-    __RTTI__Q22cf8CfScript, 0,
-    (void*)&__dt__Q22cf8CfScriptFv,
-    (void*)&WorkEvent1__10IWorkEventFPvPCc,
-    (void*)&OnFileEvent__8CfScriptFP10CEventFile,
-    (void*)&WorkEvent3__10IWorkEventFPv, (void*)&WorkEvent4__10IWorkEventFv,
-    (void*)&OnPauseTrigger__10IWorkEventFb,
-    (void*)&WorkEvent6__10IWorkEventFv, (void*)&WorkEvent7__10IWorkEventFv,
-    (void*)&WorkEvent8__10IWorkEventFv, (void*)&WorkEvent9__10IWorkEventFv,
-    (void*)&WorkEvent10__10IWorkEventFv, (void*)&WorkEvent11__10IWorkEventFv,
-    (void*)&WorkEvent12__10IWorkEventFv, (void*)&WorkEvent13__10IWorkEventFv,
-    (void*)&WorkEvent14__10IWorkEventFv, (void*)&WorkEvent15__10IWorkEventFv,
-    (void*)&WorkEvent16__10IWorkEventFv, (void*)&WorkEvent17__10IWorkEventFv,
-    (void*)&WorkEvent18__10IWorkEventFv, (void*)&WorkEvent19__10IWorkEventFv,
-    (void*)&WorkEvent20__10IWorkEventFv, (void*)&WorkEvent21__10IWorkEventFv,
-    (void*)&WorkEvent22__10IWorkEventFv, (void*)&WorkEvent23__10IWorkEventFv,
-    (void*)&WorkEvent24__10IWorkEventFv, (void*)&WorkEvent25__10IWorkEventFv,
-    (void*)&WorkEvent26__10IWorkEventFv, (void*)&WorkEvent27__10IWorkEventFv,
-    (void*)&WorkEvent28__10IWorkEventFv, (void*)&WorkEvent29__10IWorkEventFv,
-    (void*)&WorkEvent30__10IWorkEventFv, (void*)&WorkEvent31__10IWorkEventFv,
-};
-// RTTI base descriptor (CfBdat-8052E7A0 idiom).
-__attribute__((used))
-u32 lbl_eu_80526E70[4] = { (u32)__RTTI__10IWorkEvent, 0, 0, 0 };
+// The retail .data 0x88 CfScript vtable (__vt__Q22cf8CfScript) and its 0x10
+// IWorkEvent base descriptor (cf_CfScript_hierarchy) are emitted by MWCC from
+// the real CfScript declaration in CfScript.hpp.
 
-// --- .bss (retail 0x15C) ---
+
 // NOTE: no aligned() attribute on the path/manager buffers: an alignment
 // attribute on the definition perturbs MWCC's scheduling of the users
 // (sinit_800696C8, CfScript_LoadScript) away from retail. Section align 8

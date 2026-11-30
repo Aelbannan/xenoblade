@@ -267,22 +267,14 @@ void ProductTexSrtMtx_RT(math::MTX34* pMtx, const TexSrt& rSrt) {
 }
 
 void ProductTexSrtMtx_ST(math::MTX34* pMtx, const TexSrt& rSrt) {
-    // Load/eval order mirrors retail: m13, Tv, const, m03, Tu, Sv, then scale
-    // column pairs bottom-row/top-row so the scheduler interleaves identically.
-    f32 m13 = pMtx->m[1][3];
-    f32 tv = rSrt.Tv;
-    f32 m03 = pMtx->m[0][3];
-    f32 tu = rSrt.Tu;
-    f32 sv = rSrt.Sv;
-
-    pMtx->m[1][3] = 1.0f + sv * (m13 + tv - 1.0f);
-    pMtx->m[0][3] = rSrt.Su * (m03 - tu);
-    pMtx->m[1][0] *= sv;
     pMtx->m[0][0] *= rSrt.Su;
-    pMtx->m[1][1] *= sv;
     pMtx->m[0][1] *= rSrt.Su;
-    pMtx->m[1][2] *= sv;
     pMtx->m[0][2] *= rSrt.Su;
+    pMtx->m[0][3] = rSrt.Su * (pMtx->m[0][3] - rSrt.Tu);
+    pMtx->m[1][0] *= rSrt.Sv;
+    pMtx->m[1][1] *= rSrt.Sv;
+    pMtx->m[1][2] *= rSrt.Sv;
+    pMtx->m[1][3] = rSrt.Sv * (pMtx->m[1][3] + rSrt.Tv - 1.0f) + 1.0f;
 }
 
 void ProductTexSrtMtx_SRT(math::MTX34* pMtx, const TexSrt& rSrt) {

@@ -180,7 +180,7 @@ inline BattleActor* cf::CChainActorEne::findChainEneActor(EneChainObj* obj) {
     return 0;
 }
 
-int ChainEne_GetReworkFlag_15B8(cf::CChainActorEne* self) {
+int ChainEne_GetReworkFlag_15B8(const cf::CChainActorEne* self) {
     cf::CChainBattleObj* obj0 = self->unk0;
     void* a0 = obj0;
     if (a0 != 0) a0 = &obj0->mSub;
@@ -202,7 +202,7 @@ int ChainEne_GetReworkFlag_15B8(cf::CChainActorEne* self) {
 // Clears the "rework" (break/chain-related) bit on the enemy actor found
 // through the timeline object of this chain actor, for both the special
 // enemy chain case and the plain self case.
-void ChainEne_ClearReworkFlag_16FC(cf::CChainActorEne* self) {
+void ChainEne_ClearReworkFlag_16FC(const cf::CChainActorEne* self) {
     cf::CChainBattleObj* obj1 = self->unk0;
     void* a1 = obj1;
     if (a1 != 0) a1 = &obj1->mSub;

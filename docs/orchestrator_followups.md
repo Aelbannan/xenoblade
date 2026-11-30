@@ -48,6 +48,7 @@ Reviewers append here; the orchestrator never edits source for these.
 - (W10 planner) Split/TU-merge candidates from identical_plan.json: UnkClass_80466348 -> code_804645CC (.sdata2 0x8066A628), CfCollSphereImpl -> CfCollCircleImpl (.sdata2 0x80666920), BtlDmg_CursorSetFlag 0x8010b324 -> CMenuBattlePlayerState, CfMapItemManager tail 0x80175ab0..0x80176660 -> CActorParam. Verify against JP splits before moving.
 - (W10 planner) Hand-vtable class tasks: CfObjectEff (lbl_eu_80528870 + ~CfObject owned by the wrong TU; retail has __vt__Q22cf8CfObject UNDEF, owned by CfObjectModel) and CfHikariItemManager (lbl_eu_8053AE90 forced-.data blob used as a vptr).
 - (W10 planner) nw4r g3d_state: sViewMtxPtrs/sViewNrmMtx are char blobs + reinterpret_cast; reconstruct the typed G3DState statics (.bss) per the ogws shape.
+- (WUNIT1 planner) CMenuMapSelectSC MapSelectSCHandleInput (98.7%, 9 structural): every diff is a CFloorMap getter called on self+0xC0 whose result retail tests with `cmpi r3,0` (int return). Decomp has u8 (`rlwinm.`). Retype the getter (GetField208*/CheckRowVisited family in CFloorMap.hpp/.cpp) to int with evidence. callee-signature prestep; it should finish the unit.
 
 ## Tasks parked from earlier waves
 - NW4HBM-LINKLIST-INIT, CAMMAN-VIEWFALLOFF, OPEN-CFTFILE-FMTSTR.
@@ -329,3 +330,163 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   ColiExpandPoint / ColiExpandCapsule / CColiBoundsPoint use `f32 v; f32 r = p->radius; v = p->pos[i];`
   on the max check only (steer-temp shape, applied to half the parallel expressions). Accepted as
   in-file precedent; audit the whole family once a natural radius-first form is found.
+
+## 2026-11-30 — wave WRTTI4 review (2 land, 2 hold, 10 drop)
+- **WRTTI4-05 salvage (held, dropped-vptr-store):** the `CActInput <- CtrlBase <- CtrlAct <- CtrlEnemy`
+  header chain and the dtor vptr-store removal are right, but flat `__ct__cf_CtrlEnemy` (FULL_MATCH)
+  lost its retail vtable store (0x80087FA0). Needs a multi-file task: real `cf::CtrlEnemy(void* parent)`
+  ctor over a real base ctor (`__ct__800D10DC`) plus its callers, then the header chain lands with it.
+- **WRTTI4-11 (held, hand-vptr-store):** CKizunaCur/Line/Info made virtual while the flat
+  `__ct__CKiz*` keep `*(void**)self = lbl_vt` stores, and `rebuildKizLine` uses a `u8 lineBuf[]`
+  cast alias. Needs real ctors + the CMenuKizunagram.cpp caller update (multi-file task); the
+  `CKizunagram : IWorkEvent` + virtual OnFileEvent part is fine on its own.
+- **WRTTI4-12 (landed) cleanup:** CfScript.cpp/.hpp have orphaned comment fragments from the
+  patch (".bss" block header, "Sized [8]" note, "Unmangled retail symbols…" lead line). The
+  getInstance `__construct_array` + premangled `__ct__/__dt__Q22cf8CfScriptFv` decls look like a
+  function-local `static CfScriptManager` with a `CfScript mScripts[3]` member; try that idiom.
+  2-byte .sdata residual: compiler RTTI at .sdata+0x10 vs retail +0x8 (regain later).
+- **Blocked, plan as multi-file / prestep:** WRTTI4-03 (CLibCri.cpp caller of flat
+  `__ct__CLibCriMoviePlay`), -06 (cf::CtrlNpc vtable 0x80527B38 / RTTI 0x80661C40 owned by adjacent
+  splits), -13 (CfCam real-class RTTI appended after TU sdata/rodata, split prestep), -07/-08
+  (CfObjectImplNpc / CfObjectImplWalker hierarchy headers; Walker has 63 fictional vf* slots),
+  -10 (reslist.hpp hub, same as WRTTI3-00/-19 note).
+- 2026-11-30 TOOLING GAP (pack owned files): WSTR1-07 targets func_8008372C, defined in src/kyoshin/cf/CfGameManagerUnityHelpers.hpp (unity header included by CfGameManager.cpp), but `<task>.files` listed only the .cpp → its edit showed as STRAY in WUNIT1 collect and stopped that wave. pack/wave prep should add the header that actually defines the target symbol (scan includes for the definition). Supervisor appended the header by hand.
+
+## 2026-11-30 — wave WUNIT1 review (7 land, 6 hold, 3 retry-ds, 6 drop)
+- **TOOLING BUG (wave collect re-run):** `wave collect WUNIT1` ran twice. The first pass restored the tree and saved
+  `<T>/final/`. The second saw tree == orig, classified every row `drop / no change`, and *unlinked*
+  every patch it had written (summary.tsv has each row twice). The reviewer rebuilt the patches from
+  `<T>/orig` + `<T>/final` with `wave.screen()` (/tmp/xb/scratch/recollect.py). Fix: `collect` should refuse
+  when `collected.done` exists (or read `final/` instead of the tree) unless `--force`.
+  `wave_history.jsonl` also has 82 WUNIT1 lines, including the bogus `drop` rows, so selection may
+  skip these symbols at the current sha.
+- **nw4r g3d RTTI macro (header design, Opus):** `NW4R_G3D_RTTI_DECL_DERIVED` only declares
+  `IsDerivedFrom`. Real nw4r defines it inline as `other == GetTypeObjStatic() ? true : BASE::IsDerivedFrom(other)`.
+  As a stand-in, `static *BaseIsDerivedFrom(TypeObj)` helpers have spread across g3d_scnobj/scnroot/anm*
+  (WUNIT1-15 tried to add one more to g3d_scnmdlexpand). Fix the macro once, then delete the helpers.
+- **LSC_CallStatFunc signature (callee-signature task):** lsc_svr.c `lsc_StatEnd` reaches 100%
+  only when the call passes no argument (WUNIT1-28; the reviewer stripped that part). lsc.c defines
+  `void *LSC_CallStatFunc(void *h)` with a `return h` steer comment. The real definition is probably `void LSC_CallStatFunc(void)`.
+  Fix the definition and both callers together.
+- **Real-class candidates (rtti-real wave):** CSimpleEveTalkWin (WUNIT1-06 reached 100% with a member
+  ctor + `new (workMem)`, but the vptrs are still hand-stored) and CScnLightMan (WUNIT1-10).
+- **mw_sfd_start_ex (CRI):** matches only through a `cur != 0 || pause != 0` steer (held). The real
+  shape is still unknown.
+
+## 2026-11-30 — wave WCLEAN1 review (20 land, 4 hold, 6 drop)
+- **Callee-signature prestep (header owner, one batch):** most WCLEAN1 blocks/holds share one cause:
+  placeholder-`Fv` members that really take a hidden argument in r3 (no `this`). Make them
+  `static` with the real parameter (placeholder names get renames, like WCLEAN1-03/-12/-26), then
+  re-run cleanup on the callers:
+  - `mpfsys::UnkClass_80471EC8::setFogIndex(u8)`, plus resetTevSwap/setupGfxMode*/applyAmbient
+    (WCLEAN1-07 held, -08, -24);
+  - `cf::CfGameManager`: getEventValue40(u32), loadPartyResources/resetGameFlags/processMapChange/
+    stubEmptyC(int), getEffectFlagState, setEventManagerValue 2-arg, isSceneReadyForInput
+    (WCLEAN1-15 held, -16 partly, -17, -14);
+  - `CLibCri` stream API: stopStream/getStreamVolume/isStreamActive(s32 handle) as statics
+    (WCLEAN1-27 held, -13);
+  - `cf::CActorParam` 25 virtual slots with r4/f1 params (WCLEAN1-29); CMCEffCrystal::isFinished
+    returns int, not u8 (WCLEAN1-00).
+- **New hold shape `scalar-this-cast`** (3 holds in one wave: 07/15/27): when a premangled callee
+  takes its argument in r3, the worker casts the argument to `Class*` and uses it as `this`. This is a candidate
+  ban counter (pattern: `((Class*)<non-pointer expr or literal>)->method(`) via xb-rule-curator.
+- **CfGameManager hidden-this getters:** `cf::CfGameManager::getInstance();` with the result discarded,
+  followed by a free `isGlobalCamFlagSet(x)` (CfObjectImplWalker, CVision), is really
+  `getInstance()->isGlobalCamFlagSet(x)`. Make isGlobalCamFlagSet a member.
+- **CCol6System follow-up:** mSysWin1/2 are now real `CSysWin` members (WCLEAN1-01). About 20
+  `reinterpret_cast<CSysWin*>(&mSysWinN)` casts and the raw `CSysWinData*` views in CCol6System.cpp
+  are now redundant, so they can go in a cleanup pass. The flat `__dt__11CCol6SystemFv` still calls
+  `__dt__7CSysWinFv` by hand.
+- **WCLEAN1-00 retry:** the rand31 cleanup is correct, but it needs `(s32)` on every `rand31()` used in `%`/`/`
+  (the u32 return changed the 2359/2388 hunks). It is a cheap re-run once the isFinished return type is fixed.
+
+## 2026-11-30 — wave WSTR1 review (8 land, 3 hold, 2 drop)
+- **WSTR1-28 retry candidate (mineUpdatePoint):** the mFlagCount bitfield store and the bit-16 LOD
+  test (was `>> 15`, a real semantic fix) are good. Redo the BDAT byte truncation without
+  `*(u8*)&raw` (held as cast-addr-alias). Try `u8` returns or the real getBdatStringColumnValue type.
+- **WSTR1-26 retry candidate (nw4r ArchiveFontBase::ConstructOpAnalyzeTGLP):** keep
+  `(sheetFormat & 0x8000) != 0` and `sheetFormat &= 0x7FFF` (nw4r shape). Drop the
+  `(int)i < (int)n` casts. Longer term this function should use real ConstructContext/CachedStreamReader
+  members instead of `field_0x..` offsets (header task).
+- **WSTR1-29:** lbl_eu_806677E4..F8 are still cross-TU pool externs; same split debt as the
+  "CfMapItemManager tail -> CActorParam" item above.
+- **WSTR1-18:** the residual cmpi/li order in ~UnkClass_800B0AD8 is said to need a different MWCC
+  version (Wii/1.1). Check the unit's compiler flags before retrying.
+- New shape slugs: `hand-unrolled-loop` (WSTR1-23, CRI), `compare-cast-steer` (WSTR1-26).
+- **WUNIT1r follow-ups:** (a) CTaskColiManager (16 landed): the header now declares `static create()` with no arguments,
+  but the body is still the pre-mangled `extern "C" create__16CTaskColiManagerFv(parent, scene, view)`
+  (CTaskGameImports.hpp declares the same symbol). Unify on one real 3-parameter member + a rename (the
+  WUNIT1 first attempt did this) together with the CTaskGame.cpp caller. `CColiWalkStateObj()` still writes the
+  CColiProc head through a `CColiProcLocal*` view; use the real CColiProc member once it is named.
+  (b) requestOrderConfigVoice (12 held twice): byte-identical stream only with a single-use inline for the
+  second resolver; a decision for the human/Opus on whether two original resolver helpers are plausible.
+
+## 2026-11-30 — wave WCLEAN2 review (17 land, 5 hold, 8 drop)
+- **CfGameManager.hpp hub arity (blocks WCLEAN2-00/06/07/10/11/13/14 and parts of 01/09/17/19/21/22/27):**
+  most remaining premangled `…__Q22cf13CfGameManagerFv` hits are zero-arg non-static members in the
+  read-only hub header while retail passes r3/r4/f1 args, so they need real static/param signatures. This
+  needs a single-owner hub-header task (Opus design) before another cleanup wave on cf/ is useful. Also:
+  `getQueuedFileEventCount()` is declared `UNKWORD`, but callers compare unsigned (WCLEAN2-19 needed a `(u32)`), so it should return u32.
+  `createPicture` (CLibLayout.hpp) is declared as a no-arg member, but the retail call passes the 'timg'
+  TPL in r3, so it is probably a static with a param (WCLEAN2-05 hold).
+- **Resubmit candidates (good halves of held patches):** WCLEAN2-05 Pane::AppendChild x12 (drop the
+  createPicture hunks); WCLEAN2-01 `~UnkClass_800B0AD8` real dtor + AD8Wrapper removal (drop the
+  `(CfGameManager*)&iter` getObjectNodePtr calls; getObjectNodePtr really belongs to the iterator type).
+- **CCol6System tempW/tempW2:** `u8 tempW[0x3C]` + `__ct__7CSysWinFUc`/`__dt__7CSysWinFv` should be a real local
+  `CSysWin tempW(2);`. The reviewer stripped the `reinterpret_cast<CSysWin*>(tempW)` dtor hunks from WCLEAN2-02.
+- **MPFDrawDisplayList::checkProbeRange** is called on an `MPFDrawSlot*` cast to MPFDrawDisplayList, so it is probably a
+  slot-class member (pre-existing cast, now in member-call form after WCLEAN2-03).
+- **CfObjectEff Fv overriders (WCLEAN2-25 held):** they are virtual overrides with real args. The proper fix is
+  to declare them in the CfObjectEff/CfObject class with real params and rename the symbols to the real member mangling.
+- New shape slugs: `foreign-this-cast` (05), `borrowed-header-decl` (16, 23), `padded-free-fn-rename` (25).
+
+## 2026-11-30 — wave WCLEAN4 review (26 land, 6 hold, 8 drop)
+- **Reviewer-trimmed patches; the gate must confirm bytes:** 07 (dropped `getInstance()->isSceneReadyForInput()`, which adds
+  a bl retail does not make at 0x80088558; isSceneReadyForInput is a non-static member that needs a static/real signature),
+  20 (dropped the include swap to code_800B06A4.hpp for nw4r::db::Warning; include the real nw4r db header instead),
+  22 (dropped `((UnkClass_8045F564*)mMemRegion)->~`; CMenuBattleCommu::mMemRegion should be typed UnkClass_8045F564),
+  25 (CArtsInfo body copy reverted; see 27), 26 (dropped `((CLibLayout*)picture)->createPicture()`; same createPicture
+  static-signature issue as WCLEAN2-05), 13 (comment restored), 29 (auto-held for mangled_c +1; block form restored).
+- **KyoshinHeap_GetField44 decl conflict (blocks real CArtsInfo.hpp in CMenuArtsSet.hpp, WCLEAN4-27 held):** declared
+  `u32` in CArtsInfo/CSysWinBuff/CCollepedia/… and `int` in CItemBoxGrid/CMenuKizunaTalk/CMenuPlayAward. Unify on one
+  canonical decl (sigs census). Then include kyoshin/CArtsInfo.hpp and redo the CArtsList ctor CArtsInfo copy (WCLEAN4-25 had it).
+- **Temp-assign idiom left open-coded:** CMenuMakeCrystal::Init (WCLEAN4-11: `CBgTex bg(0);` + member copies into
+  mBgTex/MCTailState should be `mBgTex = CBgTex(0);`), CMenuGetItemMulti (WCLEAN4-28: `mSystemWindow = CSysWin(2);`).
+  The CSysWin(n)-temp form matched in CMenuKizunaTalk/CArtsList.
+- **CRsrc.cpp (WCLEAN4-04 held):** turning the convertToRsrcData/isSameName/build premangled calls into member calls
+  needed optimize_for_size extended over entry/isExistFile (likely to stop auto-inlining). Needs a non-pragma explanation;
+  check how retail kept CRsrc::convertToRsrcData out-of-line.
+- **UnkClass_8047CD0C::allocFreeNode (WCLEAN4-03 held):** CtrlMoveBase reaches it through CCtrlMoveMgr2F2C (a view of
+  the same object at CfGameManager+0x2F2C). Merge the view into the real class (CtrlMovePC.hpp conflict) before memberizing.
+- **LOD dispatchLodPick (WCLEAN4-15 held):** called on LODTypeDesc18*, so it is probably a member of the type-desc class, not UnkClass_8046368C.
+- **CMenuKizunagram (WCLEAN4-23 held):** mPcKizunagram/mSub98 are typed as view structs; type them as the real
+  CPcKizunagram/CKizunagram, then the dtor calls need no casts. KizunagramIsHidden has a decl conflict (int vs the CPcKizunagram.hpp decl).
+- New shape slugs: `local-class-copy` (03/27), `pragma-region-steer` (04), `extern-label-rename` (09).
+
+## 2026-12-01 — wave WCLEAN3 review (23 land, 1 hold, 6 drop)
+- **Reviewer-trimmed patches; the gate must confirm bytes:** 02 (junk `//` lines), 06 (comment justifying premangled
+  dtor imports), 07 (truncated comment reverted), 10 (OnFileEvent memberization dropped, see below), 14 (func_80086B5C
+  call + rename dropped), 29 (CfScriptManager instance rename dropped). Renames removed from 14/20/22/29; the originals
+  are in /tmp/xb/waves/WCLEAN3/orig_patches/.
+- **Renames that leave cross-TU references are a recurring worker mistake** (new shape `stale-xref-rename`). `.renames`
+  only rewrites symbols.txt, so every TU that still uses the old name breaks. Worker guidance: grep src/libs/include for
+  the old name before queuing a rename. A gate check (rename old name still referenced in gated sources → reject) would
+  catch it mechanically.
+- **func_80086B5C → Fiii (JP evidence: `func_80086B5C__Q22cf13CfGameManagerFiii`):** needs one coordinated
+  callee-signature task: the definition in CfGameManager.cpp plus callers in CSkipTimer, CTaskREvtSequence(.hpp), CTaskGameCf,
+  CTaskREvent(.hpp, which passes only 2 args), CREvtCamera, then the rename.
+- **UnkClass_8047E110 memberization (WCLEAN3-05 held):** the patch is good except that the callers in code_8047D2AC.cpp
+  (lines 83–91 decls; they call through `lbl_eu_80658560`, which should be typed as the UnkClass_8047E110 instance) and
+  UnkClass_8047CD0C.cpp:111/124 must be converted in the same plan. The renamed signatures are synthetic (JP is also Fv), so
+  callers' param types decide; code_8047D2AC's decls disagree (u16 vs s32, f32 position in rebuildWalkBox).
+- **CfScriptManager instance:** JP names 0x80574110 `instance__Q22cf15CfScriptManager`, so make it a real static data
+  member `cf::CfScriptManager::instance` (not a global spelled with the mangled name), then rename lbl_eu_80570918.
+- **CPassiveSkill::OnFileEvent:** retail is a member of the global `CPassiveSkill`, but the body uses UI::CPassiveSkill's
+  layout. Find out how the two classes relate (same object? base?) before memberizing; a `(UI::CPassiveSkill*)this` view is not acceptable.
+- **Vtable label renames (20, 22):** lbl_eu_80526458 (CActParamAnimGame), lbl_eu_805359B0/D4 (CfGimmickWarp vtable +
+  hierarchy) need the real-class route (compiler-emitted vtable), not symbols.txt renames under hand-vtable sources.
+- **CfGameManager.hpp hub signatures** remain the main blocker (01/03/08/18 dropped; most PARTIALs cite them):
+  getEventHalfwordPair, queueEventId, getEventValue40, setEventManagerValue, getGimmickListHead, getBdatEntryColumn,
+  syncFieldData, isAnyFieldFlagSet, getCameraDataBlock, getControllerValues are non-static void() but take r3/r4 args.
+  getQueuedFileEventCount returns UNKWORD but retail compares unsigned (WCLEAN3-25 cast); make it u32. One Opus hub-header pass would unblock many cleanup targets.
+- **CDeviceFile::getFileSize** is called with 2 args at retail (18, 29); the canonical header has 1. Check the real signature.

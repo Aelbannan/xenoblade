@@ -74,10 +74,6 @@ void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
     CView* view = self->mParent;
     view->mFrame.getFrame2ViewOffset();
 
-    // Split rect built directly first; the local reference below makes MWCC
-    // keep the rect memory-resident for the check/clamp math like retail.
-    // Split rect built directly first; the local reference below makes MWCC
-    // keep the rect memory-resident for the check/clamp math like retail.
     split.mPos.x = 0;
     split.mPos.y = 0;
     s16 boundW = view->mRectData.mViewSize.x;
@@ -91,35 +87,33 @@ void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
         r.mSize.x = self->mSplitX;
     }
 
-    // Per-axis validity check. On each axis: span = max(sx+w, bound) -
-    // min(sx, 0), sum = bound + w, t = sum ^ span; the axis is valid when
-    // (t >> 1) - (t & sum) is negative. X is checked first; only if it passes
-    // is Y checked. Either failing yields a zeroed rect.
-    s16 edge = (s16)(r.mPos.x + r.mSize.x);
+    // Pane 1 covers the view from the origin to the split line. An axis is
+    // visible when the union extent of the pane span [pos, pos + size] and the
+    // view span [0, bound] is smaller than the sum of both extents; both axes
+    // must pass, otherwise the scissor rect stays empty.
+    s32 edge = (s16)(split.mPos.x + split.mSize.x);
     if (boundW > edge) {
         edge = boundW;
     }
-    s32 mask = ((-(s32)r.mPos.x) & ~(s32)r.mPos.x) >> 31;
-    s16 lo = (s16)((s32)r.mPos.x & ~mask);
-    s32 sum = (s32)boundW + (s32)r.mSize.x;
-    s16 span = (s16)(edge - lo);
-    s32 t = sum ^ (s32)span;
-    s16 flag = (s16)((u32)((t >> 1) - (t & sum)) >> 31);
+    s32 mask = ((-(s32)split.mPos.x) & ~(s32)split.mPos.x) >> 31;
+    s32 lo = (s32)split.mPos.x & ~mask;
+    s32 sum = (s32)boundW + (s32)split.mSize.x;
+    s32 span = (s16)edge - (s16)lo;
+    bool ok = span < sum;
 
-    if (flag) {
-        edge = (s16)(r.mPos.y + r.mSize.y);
+    if (ok) {
+        edge = (s16)(split.mPos.y + split.mSize.y);
         if (boundH > edge) {
             edge = boundH;
         }
-        mask = ((-(s32)r.mPos.y) & ~(s32)r.mPos.y) >> 31;
-        lo = (s16)((s32)r.mPos.y & ~mask);
-        sum = (s32)boundH + (s32)r.mSize.y;
-        span = (s16)(edge - lo);
-        t = sum ^ (s32)span;
-        flag = (s16)((u32)((t >> 1) - (t & sum)) >> 31);
+        mask = ((-(s32)split.mPos.y) & ~(s32)split.mPos.y) >> 31;
+        lo = (s32)split.mPos.y & ~mask;
+        sum = (s32)boundH + (s32)split.mSize.y;
+        span = (s16)edge - (s16)lo;
+        ok = span < sum;
     }
 
-    if (!flag) {
+    if (!ok) {
         out.mPos.x = 0;
         out.mPos.y = 0;
         out.mSize.x = 0;
@@ -127,24 +121,24 @@ void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
         return;
     }
 
-    // Clamp: origin at max(s, 0), end at min(s+w, bound).
-    s16 x0 = (s16)((s32)r.mPos.x & ~((s32)r.mPos.x >> 31));
-    s16 y0 = (s16)((s32)r.mPos.y & ~((s32)r.mPos.y >> 31));
-    s16 x1 = (s16)(r.mPos.x + r.mSize.x);
-    if (x1 > boundW) {
+    // Clip the pane to the view: origin at max(pos, 0), end at min(pos + size,
+    // bound).
+    s32 x0 = (s32)split.mPos.x & ~((s32)split.mPos.x >> 31);
+    s32 y0 = (s32)split.mPos.y & ~((s32)split.mPos.y >> 31);
+    s32 x1 = (s16)(split.mPos.x + split.mSize.x);
+    if (boundW < x1) {
         x1 = boundW;
     }
-    s16 y1 = (s16)(r.mPos.y + r.mSize.y);
-    if (y1 > boundH) {
+    s32 y1 = (s16)(split.mPos.y + split.mSize.y);
+    if (boundH < y1) {
         y1 = boundH;
     }
 
-    out.mPos.x = x0;
-    out.mPos.y = y0;
+    out.mPos.x = (s16)x0;
+    out.mPos.y = (s16)y0;
     out.mSize.x = (s16)(x1 - x0);
     out.mSize.y = (s16)(y1 - y0);
 }
-
 // static member: CSplitFrame::getScissorRect2(ml::CRect16&, const CSplitFrame*)
 // Same validity/clamp idiom as getScissorRect1, but the split rect is offset
 // by the frame-to-view offset and shifted past the border along the split

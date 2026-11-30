@@ -22,6 +22,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
+#include "kyoshin/CSysWinBuff.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/menu/CMenuEnemyState.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
@@ -271,9 +272,8 @@ extern "C" u32 lbl_eu_80666F48;  // 4-byte talent table header
 extern "C" u8 lbl_eu_80666F4C;   // 5th byte of talent table
 // (the 100.0f talent-gauge gate is declared below with the other floats)
 
-// Init-only declarations
+// Init-only declaration (CDeviceFont::getFontInfo is declared by its header).
 void __ct__CTagProcessor(void*);
-u8* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
 
 u32 func_801392C0();
 extern const f32 lbl_eu_80666F2C; // 1.0f
@@ -294,14 +294,14 @@ extern char lbl_eu_8052C084[];
 // CMenuBattleDamage's matched ctor; referencing __ptmf_null directly drifts
 // both the reloc name and the @ha/@l split).
 extern u32 lbl_eu_80535AD0[3];
-void __ct__8CProcessFv(CProcess*);
+// CProcess::CProcess is declared by CSysWinBuff.hpp (abstract base).
 void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
 }
 int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect*);
 int checkArtUsable(CMenuArtsSelect*);
 int CMenuArtsSelect_CheckTalentUse(CMenuArtsSelect*);
 int getPTGaugeWord();
-int MenuTutorialIsCreated();
+s32 MenuTutorialIsCreated();
 int isArtsSpecialKind(const u8*);
 int hasArtsGauge(u8*);
 int ShopSel_GetSingleton();
@@ -475,8 +475,8 @@ extern "C" CMenuArtsSelect* __ct__CMenuArtsSelect(CMenuArtsSelect* self, CScn* s
 // function carrying the retail symbol name (CMapSel/CSysWinSelect idiom):
 // MWCC's member-dtor codegen cannot express the double guard artifact.
 // ---------------------------------------------------------------------------
-extern "C" void __dt__17UnkClass_8045F564Fv(void* self, int flags);
-extern "C" void __dt__8CProcessFv(void* self, int flags);
+// UnkClass_8045F564::~UnkClass_8045F564 is from its header; the member call
+// supplies MWCC's -1 flag; abstract CProcess keeps its retail C-linkage dtor.
 
 // ---------------------------------------------------------------------------
 // __dt__80102300 (us-80102de8) -- standalone CTTask<IUIBattle> destructor.
@@ -487,7 +487,7 @@ extern "C" void __dt__8CProcessFv(void* self, int flags);
 extern "C" CMenuArtsSelect* __dt__80102300(CMenuArtsSelect* _this, int flags) {
     if (_this != 0) {
         if (_this != 0) {
-            __dt__8CProcessFv(_this, 0);
+            __dt__8CProcessFv((CProcess*)_this, 0);
         }
         if (flags > 0) {
             operator delete(_this);
@@ -498,10 +498,10 @@ extern "C" CMenuArtsSelect* __dt__80102300(CMenuArtsSelect* _this, int flags) {
 extern "C" CMenuArtsSelect* __dt__15CMenuArtsSelectFv(CMenuArtsSelect* _this,
                                                        int flags) {
     if (_this != 0) {
-        __dt__17UnkClass_8045F564Fv(&_this->unk6C, -1);
+        _this->unk6C.~UnkClass_8045F564();
         if (_this != 0) {
             if (_this != 0) {
-                __dt__8CProcessFv(_this, 0);
+                __dt__8CProcessFv((CProcess*)_this, 0);
             }
         }
         if (flags > 0) {
@@ -557,7 +557,7 @@ void CMenuArtsSelect::Init() {
 
     {
         nw4r::lyt::Pane* rootPane = unk80->GetRootPane();
-        u8* fontObj = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1, unk80);
+        void* fontObj = CDeviceFont::getFontInfo(1, unk80);
         typedef u32 (*FontVFn)(void*);
         u32 lineSpace = (*reinterpret_cast<FontVFn**>(fontObj))[0x24 / 4](fontObj);
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)lineSpace);
@@ -846,7 +846,7 @@ void CMenuArtsSelect::Move() {
     if (getQuestWindow()) {
         goto done;
     }
-    if (getInstance__11CSysWinBuffFv() != NULL) {
+    if (CSysWinBuff::getInstance() != NULL) {
         goto done;
     }
     if (EneSt_GetSingleton() == NULL) {

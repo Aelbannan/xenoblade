@@ -31,10 +31,10 @@ extern "C" {
     void ADXM_ExecMain(void);
     void VIWaitForRetrace(void);
 
-    // Retail-named entry-release helper (defined in CLibCriMoviePlay.cpp).
-    // C-linkage so the mangled retail name is emitted; kept outlined (large
-    // body) so callers reference the symbol directly.
-    void releaseMovieEntry__16CLibCriMoviePlayFv(MovieEntry* entry, int flags);
+    // Entry-release helper is a real static member of CLibCriMoviePlay,
+    // defined in CLibCriMoviePlay.cpp and kept outlined (large body)
+    // so callers reference the symbol directly.
+    //
 }
 
 // Movie playback entry (0x124 bytes)
@@ -96,14 +96,10 @@ public:
     virtual void viBeforeDrawDone();
     virtual void viAfterDrawDone();
 
-    // Movie player methods
-    // (setupMovieGfx / startMovie / renderMovie are retail-named free
-    // functions defined in CLibCriMoviePlay.cpp; their retail ABIs pass the
-    // object/text-map selectors in registers that do not match member mangling.)
-    static MovieEntry* findFreeMovieEntry();               // findFreeMovieEntry
-    // (startMovie: retail-named free function defined in the .cpp; its
-    // retail ABI passes five arguments that do not match the () mangling.)
-    int getMovieWorkSize();                               // getMovieWorkSize
+    // Movie player methods (defined in CLibCriMoviePlay.cpp).
+    static MovieEntry* findFreeMovieEntry();
+    static void releaseMovieEntry(MovieEntry* entry, int flags);
+    int getMovieWorkSize();
 
     static CLibCriMoviePlay* getInstance() { return lbl_eu_806656E0; }
 

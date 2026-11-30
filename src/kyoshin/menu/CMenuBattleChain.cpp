@@ -83,6 +83,9 @@ void CMenuBattleChain::Init() {
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
     ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)getPackedFont());
 
+    // Retail emits two consecutive UnbindAllAnimation dispatches on mLayout
+    // here, before the first BindAnimation / SetAnimationEnable pair.
+    mLayout->UnbindAllAnimation();
     mLayout->UnbindAllAnimation();
     mLayout->BindAnimation(mAnim0);
     mLayout->SetAnimationEnable(mAnim0, true);

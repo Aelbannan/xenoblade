@@ -34,10 +34,11 @@ extern "C" u16 playActorSound__Q22cf10CfSoundManFUlUlUlUlf(u32 a, u32 b, u32 c, 
 
 // The .sdata2 pool is emitted by MWCC from the literals at their use sites.
 // These three constants belong to the CActorParam TU's pool (and the two
-// conversion magics below it); this TU only references them.
+// conversion magics below it); this TU only references them. E8/EC are const
+// here as in CActorParam.hpp, so their loads hoist above the frame stores.
 extern f32 lbl_eu_806677E4;
-extern f32 lbl_eu_806677E8;
-extern f32 lbl_eu_806677EC;
+extern const f32 lbl_eu_806677E8;
+extern const f32 lbl_eu_806677EC;
 extern double lbl_eu_806677F0;
 extern double lbl_eu_806677F8;
 
@@ -779,18 +780,13 @@ extern "C" s16 stepItemNotch(CfMapItem* self, s16 delta);
 // advanceItemTimer - advance a map item's timer; when it crosses the threshold,
 // move the item one "notch" (per its type) toward the mid position.
 //
-// Case 2 evaluates the half-range threshold (field_10 scaled by the type
-// byte, halved) at every use instead of caching it.
+// Case 2 re-evaluates the half-range threshold (field_10 scaled by the
+// per-type byte, halved) at each use; the byte uses the (f32)(u32) idiom.
 extern "C" void advanceItemTimer(CfMapItem* self, f32 delta) {
-    // Compound assignment on the parameter keeps the running value in f1.
-    delta /= lbl_eu_806677EC;
-    delta += self->pos.z;
-    self->pos.z = delta;
-    // Declared after the arithmetic; MWCC emits these two independent
-    // stores in reverse declaration order.
-    if (delta < lbl_eu_806677E8) return;
-    self->pos.z = delta - lbl_eu_806677E8;
-#define HALF(v) ((int)(self->field_10_f * (f64)(u32)(v)) / 2)
+    f32 next = delta / lbl_eu_806677EC + self->pos.z;
+    self->pos.z = next;
+    if (next < lbl_eu_806677E8) return;
+    self->pos.z = next - lbl_eu_806677E8;
     switch (self->field_02) {
     case 3:
         stepItemNotch(self, -2);
@@ -799,24 +795,25 @@ extern "C" void advanceItemTimer(CfMapItem* self, f32 delta) {
         stepItemNotch(self, 4);
         break;
     case 2:
-        if (self->field_00 > HALF(self->data[self->field_02])) {
+        if (self->field_00 >
+            (int)(self->field_10_f * (f32)(u32)self->data[self->field_02]) / 2) {
             stepItemNotch(self, -2);
             u32 b = self->data[self->field_02];
-            if (self->field_00 < HALF(b)) {
-                self->field_00 = HALF(b);
+            if (self->field_00 < (int)(self->field_10_f * (f32)(u32)b) / 2) {
+                self->field_00 = (int)(self->field_10_f * (f32)(u32)b) / 2;
             }
         } else {
-            if (self->field_00 < HALF(self->data[self->field_02])) {
+            if (self->field_00 <
+                (int)(self->field_10_f * (f32)(u32)self->data[self->field_02]) / 2) {
                 stepItemNotch(self, 4);
                 u32 b = self->data[self->field_02];
-                if (self->field_00 > HALF(b)) {
-                    self->field_00 = HALF(b);
+                if (self->field_00 > (int)(self->field_10_f * (f32)(u32)b) / 2) {
+                    self->field_00 = (int)(self->field_10_f * (f32)(u32)b) / 2;
                 }
             }
         }
         break;
     }
-#undef HALF
 }
 
 // The per-type data byte is converted to double before the range comparison;

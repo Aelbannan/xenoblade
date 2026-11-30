@@ -140,38 +140,38 @@ static void ahxbsr_get_data(AHXBSR* bsr) {
     if (count == 3) {
         u8* src = bsr->dataPtr;
         u32 val = bsr->bitBuf;
-        val = (val << 8) | src[0];
-        val = (val << 8) | src[1];
-        val = (val << 8) | src[2];
-        bsr->dataPtr = src + 3;
+        val = (val << 8) | *src++;
+        val = (val << 8) | *src++;
+        val = (val << 8) | *src++;
+        bsr->dataPtr = src;
         bsr->bitBuf = val;
         bsr->bitCnt += 24;
         bsr->dataRemain -= 3;
     } else if (count == 2) {
         u8* src = bsr->dataPtr;
         u32 val = bsr->bitBuf;
-        val = (val << 8) | src[0];
-        val = (val << 8) | src[1];
-        bsr->dataPtr = src + 2;
+        val = (val << 8) | *src++;
+        val = (val << 8) | *src++;
+        bsr->dataPtr = src;
         bsr->bitBuf = val;
         bsr->bitCnt += 16;
         bsr->dataRemain -= 2;
     } else if (count == 1) {
         u8* src = bsr->dataPtr;
         u32 val = bsr->bitBuf;
-        val = (val << 8) | src[0];
-        bsr->dataPtr = src + 1;
+        val = (val << 8) | *src++;
+        bsr->dataPtr = src;
         bsr->bitBuf = val;
         bsr->bitCnt += 8;
         bsr->dataRemain -= 1;
     } else if (count == 4) {
         u8* src = bsr->dataPtr;
         u32 val = bsr->bitBuf;
-        val = (val << 8) | src[0];
-        val = (val << 8) | src[1];
-        val = (val << 8) | src[2];
-        val = (val << 8) | src[3];
-        bsr->dataPtr = src + 4;
+        val = (val << 8) | *src++;
+        val = (val << 8) | *src++;
+        val = (val << 8) | *src++;
+        val = (val << 8) | *src++;
+        bsr->dataPtr = src;
         bsr->bitBuf = val;
         bsr->bitCnt += 32;
         bsr->dataRemain -= 4;

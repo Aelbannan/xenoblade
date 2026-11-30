@@ -84,12 +84,12 @@ char lbl_eu_8052E404[];
 char lbl_eu_8052E3BC[];
 u32 __ptmf_null[3];
 void __ct__8CProcessFv(CProcess*);
-void __dt__8CProcessFv(CProcess*, int);
+// CProcess's deleting destructor is declared by CProcess.hpp itself.
 void CItem_copyRecMasked(CUICfInitBlock*, const CUICfInitBlock*);
 // Deleting dtor (C-ABI import): the secondary-subobject thunks tail-call it
 // with the adjusted `this`, so it is referenced through the flat retail name.
 void __dt__12CUICfManagerFv(CUICfManager*);
-void Regist__8CProcessFP8CProcessb(CProcess*, CProcess*, unsigned char);
+// CProcess::Regist is declared by CProcess.hpp itself.
 void __ct__Q34nw4r2ut10PackedFontFv(void*);
 // lbl_eu_8052E2A0 / lbl_eu_8052E444 come from CUICfManager.hpp (u8[]).
 }
@@ -116,8 +116,8 @@ extern "C" void eventDispatchThunk__12CUICfManagerFv(CUICfManager* self, int id,
 }
 
 // us-80136aa8
-void __dt__12CUICfManagerFv(void*); void dtorThunk58__12CUICfManagerFv(void* self) {
-    __dt__12CUICfManagerFv((void*)((char*)self - 0x58));
+void dtorThunk58__12CUICfManagerFv(void* self) {
+    __dt__12CUICfManagerFv((CUICfManager*)((char*)self - 0x58));
 }
 
 void CUICfManager::Init() {
@@ -2306,7 +2306,7 @@ extern "C" CUICfManager* CUICfManager_createInstance(CProcess* pParent, CScnNw4r
         mem = __ct__CUICfManager((CUICfManager*)mem, pScene, mHandle);
     }
     CUICfManager::spInstance = (CUICfManager*)mem;
-    Regist__8CProcessFP8CProcessb((CProcess*)mem, pParent, 0);
+    ((CProcess*)mem)->Regist(pParent, false);
     return (CUICfManager*)CUICfManager::spInstance;
 }
 // CUICfManager_queueMoveBaseMenu (us-80134244): teardown/create of the base menu for Move's
@@ -4138,7 +4138,7 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
     cf::CActParamAnimGame* battleObj;
     CUICfManager* inst;
 
-    if (isSceneActive__Q22cf13CfGameManagerFv() != 0) {
+    if (cf::CfGameManager::isSceneActive() != 0) {
         return 1;
     }
     if (CtrlRemote_TouchBitByArg(0x3508) != 0 && CtrlRemote_TouchBitByArg(0x20) <= 4) {
@@ -4246,7 +4246,7 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
     }
     return 0;
 }
-void __dt__Q212CUICfManager5CTestFv(){}
+// CTest's destructor is defined once, with the CTTask specializations, above.
 
 // ---------------------------------------------------------------------------
 // CUICfManager::~CUICfManager (us-80132dc8)

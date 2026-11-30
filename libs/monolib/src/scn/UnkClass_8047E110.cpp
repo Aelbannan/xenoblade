@@ -92,10 +92,10 @@ static inline f64 s32ToF64_A8A0(s32 v) {
     return c.d - 4503601774854144.0;
 }
 
-// Real-signature views of the findClosestNeighbor member stub
-// (retail Fv mangling; signatures recovered from caller register setup).
-extern "C" bool scanNeighbors__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    const WalkQueryInfo* info, s32 value, s32 slotSel);
+// scanNeighbors is declared with its recovered signature in the owning
+// class header; call sites use ordinary C++ member syntax below.
+// No TU-local pre-mangled C-linkage redeclaration is needed.
+//
 
 static inline void setWalkRect(CVec3& min, CVec3& max, const ScnWalkNode& node) {
     min.x = 0.5f * (f32)(node.x);
@@ -163,12 +163,12 @@ extern "C" void init__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // then walk the kd-tree (node pool at 0x40, projection slots at 0x44, lists at
 // 0x14 offset by bounds word 5) down to a leaf and scan its quantized waypoint
 // rects for one containing the point. Returns the entry index or -1.
-// Retail mangles this member as Fv (empty parameter list) even though the
-// body consumes the caller-supplied position in r4, so the definition keeps
-// the verbatim retail symbol via C linkage (self/pos ABI).
-extern "C" s32 findNodeContaining__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    const ml::CVec3* pos) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+// The retail Fv symbol maps, via the symbol map, to this member's emitted
+// C++ name; the recovered parameters come from the caller register setup.
+// Member syntax keeps the same ABI (this in r3, position in r4).
+s32 UnkClass_8047E110::findNodeContaining(const ml::CVec3* pos)
+{
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     const f32* bnd = (const f32*)m.field_0x3C;
     // inclusive bounds interval, stored high/low; nested ifs so every failed
     // test converges on the single shared return block
@@ -180,7 +180,7 @@ extern "C" s32 findNodeContaining__17UnkClass_8047E110Fv(UnkClass_8047E110* self
     u32 word5 = ((const u32*)bnd)[5];
     const ScnSlot8* slots = (const ScnSlot8*)m.field_0x44;
     const ScnKdNode* nodePool = (const ScnKdNode*)m.field_0x40;
-    const u16* edges = self->edges;
+    const u16* edges = this->edges;
     const ScnKdNode* node = nodePool;
     const u16* list = edges + word5;
     u32 probe = 1;
@@ -232,9 +232,9 @@ extern "C" s32 findNodeContaining__17UnkClass_8047E110Fv(UnkClass_8047E110* self
 // candidate list of record `index` (stride-10 pool at 0x8), apply the box/
 // flag visibility gate, expand each node's s16 rect by `clearance` and track
 // the closest node to `pos`, with a priority scheme for flagged nodes.
-extern "C" s32 findClosestNeighbor__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    const ml::CVec3* pos, s32 index, f32 clearance) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+s32 UnkClass_8047E110::findClosestNeighbor(const ml::CVec3* pos,
+    s32 index, f32 clearance) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     f32 pxLo = pos->x - clearance; // f6
     f32 pzLo = pos->z - clearance; // f7
     f32 pxHi = pos->x + clearance; // f8
@@ -346,10 +346,10 @@ gEnd:
 // (neighbour search with clearance); both results stored, 1 on success.
 extern "C" s32 findNode__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32* outSeg,
     u32* outNode, const ml::CVec3* pos, f32 clearance) {
-    s32 seg = ::findNodeContaining__17UnkClass_8047E110Fv(self, pos);
+    s32 seg = self->findNodeContaining(pos);
     *outSeg = seg;
     if (seg != -1) {
-        s32 node = ::findClosestNeighbor__17UnkClass_8047E110Fv(self, pos, seg, clearance);
+        s32 node = self->findClosestNeighbor(pos, seg, clearance);
         *outNode = node;
         if (node != -1)
             return 1;
@@ -439,7 +439,7 @@ extern "C" s32 resolveNodeAtPos__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
         }
     }
     if (best != -1) {
-        s32 hit = ::findNodeContaining__17UnkClass_8047E110Fv(self, pos);
+        s32 hit = self->findNodeContaining(pos);
         *outValue = hit;
         if (hit != -1) {
             *outNode = best;
@@ -460,9 +460,9 @@ extern "C" s32 resolveNodeAtPos__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // slots) matches a's slot for the requested side. Otherwise breadth-first
 // expand from b through EEB0-vetted neighbours until a flagged node yields a
 // filtered sublist.
-extern "C" s32 buildCandidateList__17UnkClass_8047E110Fv(
-    UnkClass_8047E110* self, u16* out, s32 a, s32 b, s32 mode) {
-    UnkClass_8047E110& m = *self;
+s32 UnkClass_8047E110::buildCandidateList(u16* out, s32 a, s32 b, s32 mode)
+{
+    UnkClass_8047E110& m = *this;
     const ScnWalkNode& nb = m.nodes[b];
     const ScnWalkNode* nodes = m.nodes;
     // locate the edge list via walk-table record a (+4 halfword)
@@ -518,7 +518,7 @@ extern "C" s32 buildCandidateList__17UnkClass_8047E110Fv(
                 u16 nEnt = ep[k];
                 if (bitmap[nEnt >> 5] & (1 << (nEnt & 31)))
                     continue;
-                if (!::scanNeighbors__17UnkClass_8047E110Fv(self,
+                if (!this->scanNeighbors(
                         (const WalkQueryInfo*)&nodes[nEnt], id, mode))
                     continue;
                 if (nodes[nEnt].reserved8 & 1) {
@@ -563,9 +563,9 @@ extern "C" s32 buildCandidateList__17UnkClass_8047E110Fv(
 // walk box is inactive only the flag bits decide; otherwise every neighbour of
 // info's edge list (except `value`) must pass a distance test whose threshold
 // slot is selected by `slotSel`.
-extern "C" bool scanNeighbors__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    const WalkQueryInfo* info, s32 value, s32 slotSel) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+bool UnkClass_8047E110::scanNeighbors(const WalkQueryInfo* info,
+    s32 value, s32 slotSel) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     u32 flags = m.field_0x38;
     u16 f8;
     if (flags & 1) {
@@ -587,7 +587,7 @@ extern "C" bool scanNeighbors__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                 f32 dv = nodes[value].xPos;
                 if (dv < dn) {
                     // byte-granular threshold slot selected by leading zeros
-                    f32 thr = ((const f32*)&self->field_0x24)[(u32)__cntlzw(slotSel) >> 5];
+                    f32 thr = ((const f32*)&this->field_0x24)[(u32)__cntlzw(slotSel) >> 5];
                     if (!(thr >= dn - dv))
                         goto fail;
                     return true;
@@ -595,7 +595,7 @@ extern "C" bool scanNeighbors__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                     if (dv == dn)
                         return true;
                     // stride-4 threshold slot indexed by the selector
-                    f32 thr = ((const f32*)&self->field_0x24)[slotSel];
+                    f32 thr = ((const f32*)&this->field_0x24)[slotSel];
                     if (!(thr >= dv - dn))
                         goto fail;
                     return true;
@@ -620,11 +620,11 @@ fail:
 // pass picks the neighbour whose table value (low 14 bits) beats the running
 // threshold, carries the pass flag (0x8000 backwards / 0x4000 forwards),
 // matches threshold groups and is already marked in the scratch visit bitmap,
-// writing ids into consecutive output slots. Retail mangles this member as
-// Fv although it consumes four arguments (self/out/seed/dir ABI).
-extern "C" s32 expandWalkPath__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    u16* out, s32 seed, s32 dir = 0) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+// writing ids into consecutive output slots. The retail Fv symbol is
+// mapped to this member's emitted C++ name by the symbol map.
+s32 UnkClass_8047E110::expandWalkPath(u16* out, s32 seed, s32 dir)
+{
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     const u16* tbl = (const u16*)m.field_0x94;
     u32* bitmap = (u32*)::Coli_GetBitTable_5A68();
     u32 v = tbl[seed];
@@ -710,9 +710,9 @@ extern "C" s32 expandWalkPath__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // (relative to node idxA) into `out`, y forced to zero. When idxB is in
 // idxA's edge list the direction aims at the midpoint of the shared portal
 // edge (whichever side matches), otherwise straight at idxB's center.
-extern "C" void computeWalkDirection__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    ml::CVec3* out, const ml::CVec3* pos, s32 idxA, s32 idxB) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+void UnkClass_8047E110::computeWalkDirection(ml::CVec3* out,
+    const ml::CVec3* pos, s32 idxA, s32 idxB) {
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     const ScnWalkNode& na = m.nodes[idxA];
     const ScnWalkNode& nb = m.nodes[idxB];
     // rect of B (cell size scaled; max = min + cell*(extent+1))
@@ -807,9 +807,9 @@ extern "C" void computeWalkDirection__17UnkClass_8047E110Fv(UnkClass_8047E110* s
 // walk box, the node flag bits and a distance test against node `idx2`, then
 // copies the selected 12-byte waypoint block into `out`. The 0x30-byte
 // waypoint table is filled in on first use.
-extern "C" s32 fetchWalkTarget__17UnkClass_8047E110Fv(UnkClass_8047E110* self, ScnVecWords* out,
-    s32 idx, s32 idx2) {
-    UnkClass_8047E110& m = *self;
+s32 UnkClass_8047E110::fetchWalkTarget(ScnVecWords* out, s32 idx, s32 idx2)
+{
+    UnkClass_8047E110& m = *this;
     const ScnWalkNode& node = m.nodes[idx];
 
     if ((m.field_0x38 & 1) && (node.reserved8 & 2) &&
@@ -855,9 +855,9 @@ extern "C" s32 fetchWalkTarget__17UnkClass_8047E110Fv(UnkClass_8047E110* self, S
 // buffer, assigning child distances (parent + 1); when an expansion touches
 // a node whose phase flag differs from its parent's, the opposite frontier
 // was met and expandWalkPath backfills the path. Returns its result, or 0.
-extern "C" s32 floodFillWalkTable__17UnkClass_8047E110Fv(
-    UnkClass_8047E110* self, u16* out, s32 count1, s32 count2) {
-    ScnManagerLayout& m = *(ScnManagerLayout*)self;
+s32 UnkClass_8047E110::floodFillWalkTable(u16* out, s32 count1, s32 count2)
+{
+    ScnManagerLayout& m = *(ScnManagerLayout*)this;
     u16* dist = (u16*)m.field_0x94;
     u32* bitmap = (u32*)::Coli_GetBitTable_5A68();
     const WalkSpawnDesc* desc = (const WalkSpawnDesc*)m.field_0x0;
@@ -913,7 +913,7 @@ extern "C" s32 floodFillWalkTable__17UnkClass_8047E110Fv(
                         orFlags |= dist[nEnt];
                     } else if ((dist[nEnt] ^ dist[id]) & 0x8000) {
                         // phases met: backfill the path
-                        return ::expandWalkPath__17UnkClass_8047E110Fv(self,
+                        return this->expandWalkPath(
                             out, id);
                     }
                 }
@@ -939,12 +939,12 @@ extern "C" s32 queryWalkTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     m.field_0x94 = wpTable;
     const WalkSpawnDesc* desc = (const WalkSpawnDesc*)m.field_0x0;
     m.field_0x98 = wpTable + desc->field_0x10 * 2;
-    s32 count1 = ::buildCandidateList__17UnkClass_8047E110Fv(
-        self, (u16*)m.field_0x98, p1, p2, 0);
+    s32 count1 = self->buildCandidateList(
+        (u16*)m.field_0x98, p1, p2, 0);
     if (count1 == 0)
         return 0;
-    s32 count2 = ::buildCandidateList__17UnkClass_8047E110Fv(
-        self, (u16*)(m.field_0x98 + count1 * 2), p3, p4, 1);
+    s32 count2 = self->buildCandidateList(
+        (u16*)(m.field_0x98 + count1 * 2), p3, p4, 1);
     if (count2 == 0)
         return 0;
     // scan list1 x list2 for the first shared entry
@@ -962,8 +962,8 @@ extern "C" s32 queryWalkTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
             }
         }
     }
-    u16 res = (u16)::floodFillWalkTable__17UnkClass_8047E110Fv(
-        self, outValue, count1, count2);
+    u16 res = (u16)self->floodFillWalkTable(
+        outValue, count1, count2);
     *outResult = res;
     return res != 0;
 }
@@ -973,8 +973,8 @@ extern "C" s32 queryWalkTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // preceding slots backwards (lighter-weight neighbours only, chaining sel),
 // then a forward walk appends heavy (>=10000, lighter than current) neighbours
 // into successive slots. Edge entries carry a flag in bit 15.
-extern "C" s32 seedPathTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
-    u16* out, const u16* weights, const u32* bits, s32, s32, s32 startA,
+s32 UnkClass_8047E110::seedPathTable(u16* out, const u16* weights,
+    const u32* bits, s32, s32, s32 startA,
     s32 startB, s32 limit) {
     s32 sel;
     s32 cur;
@@ -994,8 +994,8 @@ extern "C" s32 seedPathTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     s32 i = end - 2;
     while (i >= 0) {
         u16 wsel = weights[sel];
-        s32 cnt = self->edges[self->nodes[sel].edgeOffset];
-        const u16* p = &self->edges[self->nodes[sel].edgeOffset + 1];
+        s32 cnt = this->edges[this->nodes[sel].edgeOffset];
+        const u16* p = &this->edges[this->nodes[sel].edgeOffset + 1];
         for (; cnt > 0; --cnt) {
             u16 nEnt = *p;
             if (bits[nEnt >> 5] & (1u << (nEnt & 31))) {
@@ -1016,8 +1016,8 @@ extern "C" s32 seedPathTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
     s32 j = 1;
     while (j < limit) {
         u16 wcur = weights[cur];
-        s32 cnt = self->edges[self->nodes[cur].edgeOffset];
-        const u16* p = &self->edges[self->nodes[cur].edgeOffset + 1];
+        s32 cnt = this->edges[this->nodes[cur].edgeOffset];
+        const u16* p = &this->edges[this->nodes[cur].edgeOffset + 1];
         for (; cnt > 0; --cnt) {
             u16 nEnt = *p;
             if (bits[nEnt >> 5] & (1u << (nEnt & 31))) {
@@ -1040,17 +1040,17 @@ extern "C" s32 seedPathTable__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 // `start` and pick the first neighbour that lies inside the [baseIndex,
 // limit) range, has its bit set in `bits`, and whose weight beats the current
 // node's weight; that neighbour becomes the next start.
-extern "C" void stepToBestNeighbor__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u16* out,
-    const u16* weights, const u32* bits, s32 start, s32 count, const WalkDistInfo& info) {
+void UnkClass_8047E110::stepToBestNeighbor(u16* out, const u16* weights,
+    const u32* bits, s32 start, s32 count, const WalkDistInfo& info) {
     // per-output greedy step: take the first lighter flagged neighbour of
     // `start` inside [base, base+limit) as the next node.
     s32 i = 0;
     do {
         s32 base = info.baseIndex;
         u16 w = weights[start - base];
-        u32 off = self->nodes[start].edgeOffset;
-        u16 cnt = self->edges[off];
-        const u16* p = &self->edges[off + 1];
+        u32 off = this->nodes[start].edgeOffset;
+        u16 cnt = this->edges[off];
+        const u16* p = &this->edges[off + 1];
         if (cnt > 0) {
             do {
                 u16 n = *p;
@@ -1121,14 +1121,14 @@ extern "C" s32 findPathBfs__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                     continue;
                 if (bitmap[c >> 5] & (1 << (c & 31)))
                     continue;
-                if (!::scanNeighbors__17UnkClass_8047E110Fv(self,
+                if (!self->scanNeighbors(
                         (const WalkQueryInfo*)&m.nodes[nEnt], id, 1))
                     continue;
                 buf[c] = (u16)dist;
                 if (goal == nEnt) {
                     if (dist + 1 >= limit)
                         return 0;
-                    ::stepToBestNeighbor__17UnkClass_8047E110Fv(self, outBuf, buf,
+                    self->stepToBestNeighbor(outBuf, buf,
                         bitmap, goal, dist, *(const WalkDistInfo*)&wp);
                     outBuf[dist] = rec[selFlag];
                     *outFound = (u16)(dist + 1);
@@ -1185,7 +1185,7 @@ extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* s
                 u16 nEnt = ep[k];
                 if (bitmap[nEnt >> 5] & (1 << (nEnt & 31)))
                     continue;
-                if (!::scanNeighbors__17UnkClass_8047E110Fv(self,
+                if (!self->scanNeighbors(
                         (const WalkQueryInfo*)&nodes[nEnt], id, sel))
                     continue;
                 if (nextDist < 10000)
@@ -1196,7 +1196,7 @@ extern "C" s32 findPathBidirectional__17UnkClass_8047E110Fv(UnkClass_8047E110* s
                 *dst++ = nEnt;
                 bitmap[nEnt >> 5] |= 1 << (nEnt & 31);
                 if (nextDist >= limit)
-                    return ::seedPathTable__17UnkClass_8047E110Fv(self,
+                    return self->seedPathTable(
                         outPath, qB, bitmap, 0, 0, seedA, seedB, limit);
             }
         }
@@ -1395,9 +1395,9 @@ extern "C" s32 hasNeighbor__17UnkClass_8047E110Fv(UnkClass_8047E110* self, u32 n
 // func_80480F48 -- compare two stride-10 records against `value`: locate which
 // endpoint slot (+4/+6) of record A holds it, likewise for record B, then
 // report whether the two slots' paired ids (+0/+2) agree.
-extern "C" bool compareRecords__17UnkClass_8047E110Fv(UnkClass_8047E110* self, s32 value,
-    s32 idxA, s32 idxB) {
-    const u16* recs = (const u16*)self->field_0xC;
+bool UnkClass_8047E110::compareRecords(s32 value, s32 idxA, s32 idxB)
+{
+    const u16* recs = (const u16*)this->field_0xC;
     const u16* lo = recs + 2; // +4 endpoint slots
     const u16* hi;            // +6 endpoint slots (else arm only)
     s32 slotA;
@@ -1706,7 +1706,7 @@ extern "C" s32 searchWalkGraph__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
                     continue;
                 // entries re-read through ep/front after every call: the dst/
                 // bitmap stores may alias the queues, forcing the reloads
-                if (!::scanNeighbors__17UnkClass_8047E110Fv(self,
+                if (!self->scanNeighbors(
                         (const WalkQueryInfo*)&mgr.nodes[ep[k]], front[i],
                         0))
                     continue;

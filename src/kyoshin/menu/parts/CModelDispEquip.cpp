@@ -9,7 +9,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
-
+#include "kyoshin/cf/CfGameManager.hpp"
 // Forward decls: state-dispatch callees defined later in this TU.
 void ModelDispEquip_BuildDisplay(CModelDispEquip*);
 extern "C" void ModelDispEquip_StepFadeOut(CModelDispEquip*);
@@ -503,7 +503,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     }
                 }
                 if (actor->field_3F28 == 8) {
-                    if (getQueuedFileEventCount__Q22cf13CfGameManagerFv() >= 0x167) {
+                    if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
                         reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28(reinterpret_cast<u32>(&lbl_eu_80507FF8[0xC]), 0);
                     }
                 }
@@ -763,7 +763,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
 
     // Character 8 gets a special greeting at high progress.
     if (charId == 8) {
-        if (getQueuedFileEventCount__Q22cf13CfGameManagerFv() >= 0x167) {
+        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
             reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc28(reinterpret_cast<u32>(&lbl_eu_80507FF8[0xC]), 0);
         }
     }
@@ -979,7 +979,7 @@ void ModelDispEquip_SwapPartyEquip(CModelDispEquip* self, CModelDispParent* pare
 // lbl_eu_80507FF8 + 0x58/0x62) and hand it to ModelDispEquip_RearmAnimSlot.
 void ModelDispEquip_SwapWeaponEquip(CModelDispEquip* self, u32 unused,
                               int kind, int subKind) {
-    getPlayer__Q22cf13CfGameManagerFi(0);
+    cf::CfGameManager::getPlayer(0);
     // arg declared before index so MWCC colors arg=r4, index=r31 like retail.
     CModelDispNameParam* arg = 0;
     int index = 0;

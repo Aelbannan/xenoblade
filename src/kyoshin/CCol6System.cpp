@@ -837,9 +837,8 @@ void col6HintInput(CCol6Hint* self) {
 CCol6System::CCol6System(CProcess* parent)
     : mScn(reinterpret_cast<CScn*>(parent)), mFileHandle(0), mAnim90(0),
       mAnim94(0), mAnim98(0), mAnim9C(0), mFlagA0(0), mFlagA1(0),
-      mFieldA2(0), mFieldA4(0), mPadA5_0(0), mPadA5_1(0), mCur1(0), mCur2(0) {
-    __ct__7CSysWinFUc(mSysWin1, 0);
-    __ct__7CSysWinFUc(mSysWin2, 0);
+      mFieldA2(0), mFieldA4(0), mPadA5_0(0), mPadA5_1(0), mCur1(0), mCur2(0),
+      mSysWin1(0), mSysWin2(0) {
 
     // Camera/vector block: every CVec3 is built from a stack temp
     // CVec3(f,f,f) and copied memberwise (MWCC routes the bits through GPRs,
@@ -875,8 +874,8 @@ CCol6System::CCol6System(CProcess* parent)
 // guarded CProcess base dtor, flags-based delete; default -O4,p.
 extern "C" void* __dt__11CCol6SystemFv(CCol6System* self, int flags) {
     if (self != 0) {
-        __dt__7CSysWinFv(&self->mSysWin2, -1);
-        __dt__7CSysWinFv(&self->mSysWin1, -1);
+        self->mSysWin2.CSysWin::~CSysWin();
+        self->mSysWin1.CSysWin::~CSysWin();
         __dt__6CCur18Fv(&self->mCur2, -1);
         __dt__6CCur18Fv(&self->mCur1, -1);
         self->mMemRegion.~UnkClass_8045F564();
@@ -910,7 +909,7 @@ void CCol6System::Init() {
     // emits the retail lwz/stw + lbz/stb sequence (skips +0x29..0x2B padding).
     u8 tempW[0x3C];
     __ct__7CSysWinFUc(tempW, 2);
-    CSysWinData* w1 = reinterpret_cast<CSysWinData*>(mSysWin1);
+    CSysWinData* w1 = reinterpret_cast<CSysWinData*>(&mSysWin1);
     CSysWinData* t1 = reinterpret_cast<CSysWinData*>(tempW);
     w1->f_04 = t1->f_04;
     w1->f_08 = t1->f_08;
@@ -931,12 +930,12 @@ void CCol6System::Init() {
     w1->f_38 = t1->f_38;
     w1->f_39 = t1->f_39;
     __dt__7CSysWinFv(tempW, -1);
-    reinterpret_cast<CSysWin*>(mSysWin1)->loadSystemArc();
+    mSysWin1.loadSystemArc();
 
     // Rebuild window 2 the same way (direction 0).
     u8 tempW2[0x3C];
     __ct__7CSysWinFUc(tempW2, 0);
-    CSysWinData* w2 = reinterpret_cast<CSysWinData*>(mSysWin2);
+    CSysWinData* w2 = reinterpret_cast<CSysWinData*>(&mSysWin2);
     CSysWinData* t2 = reinterpret_cast<CSysWinData*>(tempW2);
     w2->f_04 = t2->f_04;
     w2->f_08 = t2->f_08;
@@ -957,7 +956,7 @@ void CCol6System::Init() {
     w2->f_38 = t2->f_38;
     w2->f_39 = t2->f_39;
     __dt__7CSysWinFv(tempW2, -1);
-    reinterpret_cast<CSysWin*>(mSysWin2)->loadSystemArc();
+    mSysWin2.loadSystemArc();
 }
 
 // CCol6System::Term() - wait for the VI draw to finish, detach the render

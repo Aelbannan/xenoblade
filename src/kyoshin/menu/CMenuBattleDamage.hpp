@@ -291,27 +291,27 @@ extern char lbl_eu_804FD720[];
 extern "C" CMenuBattleDamage* __ct__CMenuBattleDamage(CMenuBattleDamage* obj,
                                                       CScn* scene);
 
-// CProcess::Regist (C-ABI import).
-extern "C" void Regist__8CProcessFP8CProcessb(CProcess* self,
-                                              CProcess* parent,
-                                              bool insertTop);
+// CProcess::Regist is declared in <monolib/work/CProcess.hpp>; this unit
+// calls the real member on CProcess directly.
+//
+//
 
-// C-ABI imports (retail pre-mangled names; these identifiers must keep C
-// linkage so MWCC emits the literal reloc names).
+// C-linkage imports kept here are the base/member ctors and the CProcess
+// base dtor: MWCC cannot emit explicit ctor calls on non-base storage, and
+// a base dtor member call would pass -1 instead of retail's 0 flag.
 extern "C" {
-void __dt__8CProcessFv(CProcess* self, int flags);
 void __ct__8CProcessFv(CProcess* self);
+void __dt__8CProcessFv(CProcess* self, int flags);
 void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-void __dt__17UnkClass_8045F564Fv(UnkClass_8045F564* self, int flags);
-void __ct__14Class_8045F858FP17UnkClass_8045F564(Class_8045F858* self,
-                                                 UnkClass_8045F564* base);
-void __dt__14Class_8045F858Fv(Class_8045F858* self, int dealloc);
+//
+//
+//
 const char* getTelopString(int index);
-// Pre-mangled u8-param name declared with a u32 3rd arg: retail passes the
-// full slot word with no rlwinm truncation at the call site (the callee only
-// reads the low byte), so the declaration must not force a u32->u8 mask.
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
-    u32 arg, nw4r::lyt::Layout* layout);
+//
+//
+//
+//
+//
 CMenuBattleDamagePose* Scn_FindCamItem(CScn* scene, int index);
 void CamMan_ProjectToScreen(nw4r::math::VEC3* out, CMenuBattleDamagePose* pose,
                    const nw4r::math::VEC3* in);

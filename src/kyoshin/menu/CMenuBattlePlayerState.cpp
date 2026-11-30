@@ -1256,7 +1256,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
     nw4r::lyt::Pane* starPane;
 
     // Tension timer: raises flag bit 0x800 when it exceeds FDC.
-    slot->unk264 = slot->unk264 + 1.0f;
+    slot->unk264 += 1.0f;
     slot->unk25C = slot->unk25C & ~0x800u;
     if (slot->unk264 > 60.0f) {
         slot->unk25C = slot->unk25C | 0x800u;
@@ -1326,7 +1326,7 @@ void CMenuBattlePlayerState::BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CM
             }
             u16 v = ids[cur2 & 0xFF];
             if (v != 0) {
-                if ((cur2 & 0xFF) == 0x20) {
+                if (static_cast<u8>(cur2) == 0x20) {
                     // Fixed "level up" icon id, no BDAT lookup for entry 0x20.
                     char* tex = MakeTplNameSysFile(0x13D);
                     u32 bound = reinterpret_cast<u32>(

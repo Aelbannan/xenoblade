@@ -1018,9 +1018,9 @@ extern "C" CScnItemModelNw4r* __dt__17CScnItemModelNw4rFv(CScnItemModelNw4r* sel
             self->field_0x17D8 = -1;
         }
         __dt__12CMdlDynamicsFv((u8*)&self->field_0x17A0, -1);
-        __dt__10CMdlAnmEyeFv((u8*)&self->field_0x1770, -1);
-        __dt__9CMdlAnmUVFv((u8*)&self->field_0x1730, -1);
-        __dt__9CMdlMouthFv((u8*)&self->field_0x1700, -1);
+        self->field_0x1770.CMdlAnmEye::~CMdlAnmEye();
+        self->field_0x1730.CMdlAnmUV::~CMdlAnmUV();
+        self->field_0x1700.CMdlMouth::~CMdlMouth();
         __dt__12CMdlMaterialFv((u8*)&self->field_0x16C8, -1);
         __dt__4CScnFvMaruShadowNw4r((u8*)&self->field_0x1650, -1);
         __dt__17CScnEffectActNw4rFv((u8*)&self->field_0x14C4, -1);

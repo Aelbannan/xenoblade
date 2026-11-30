@@ -4123,12 +4123,12 @@ extern "C" void cfCam_newFollowCam(void* self, void* arg2) {
         __ct__cf_CfCamFollow(cam, self, arg2);
     }
 }
-extern "C" int CfObject_getCurrentTarget__Q22cf8CfObjectFv() { return 0; }
-extern "C" int CfObject_getPosSample__Q22cf8CfObjectCFi() { return 0; }
-extern "C" int CfObject_findNodeMatrix__Q22cf8CfObjectCFPCc() { return 0; }
 // cf::CfObject base virtuals (retail: li r3,0; blr / li r3,1; blr)
-extern "C" u32 CfObject_getSubPosWord__Q22cf8CfObjectFv(void* self) { return 0; }
-extern "C" u32 CfObject_isMoveActiveNow__Q22cf8CfObjectFv(void* self) { return 1; }
+void* cf::CfObject::CfObject_getCurrentTarget() { return 0; }
+void* cf::CfObject::CfObject_getPosSample(int) const { return 0; }
+void* cf::CfObject::CfObject_findNodeMatrix(const char*) const { return 0; }
+u32 cf::CfObject::CfObject_getSubPosWord() { return 0; }
+bool cf::CfObject::CfObject_isMoveActiveNow() { return true; }
 int cf::CActorParam::CActorParam_UnkVirtualFunc22() { return unk15E4; }
 
 extern "C" bool cfCam_alwaysTrue() { return true; }

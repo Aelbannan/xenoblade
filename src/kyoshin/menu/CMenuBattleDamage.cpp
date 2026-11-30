@@ -139,7 +139,7 @@ extern "C" CMenuBattleDamage* __ct__CMenuBattleDamage(
 extern "C" void* __dt__17CMenuBattleDamageFv(void* self, int flag) {
     CMenuBattleDamage* this_ = reinterpret_cast<CMenuBattleDamage*>(self);
     if (this_ != 0) {
-        __dt__17UnkClass_8045F564Fv(&this_->mMemRegion, -1);
+        this_->mMemRegion.~UnkClass_8045F564();
         if (this_ != 0) {
             if (this_ != 0) {
                 __dt__8CProcessFv(reinterpret_cast<CProcess*>(this_), 0);

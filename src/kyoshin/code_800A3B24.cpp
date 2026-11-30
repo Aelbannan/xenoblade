@@ -1143,13 +1143,12 @@ extern "C" int VecMath_GroundProbeDual(const ml::CVec3* self, ml::CVec3* arg2, m
         if (ColiQuerySegment(sEneColiProbe, arg2, &tmp50, 1, 0) != 0) {
             tmp5c.set(sEneColiProbe->field_0x60, sEneColiProbe->field_0x64,
                       sEneColiProbe->field_0x68);
-            // Both PS subtraction kernels stay adjacent so the scheduler can
-            // interleave their paired-single loads; the component copies then
-            // batch after (retail order).
-            nw4r::math::VEC3Sub(d1, *arg2, tmp68);
-            d1c.set(d1);
+            // Distance to the probe object first, then to the reference hit
+            // point; each paired-single result is copied out before the next.
             nw4r::math::VEC3Sub(d2, *arg2, tmp5c);
             d2c.set(d2);
+            nw4r::math::VEC3Sub(d1, *arg2, tmp68);
+            d1c.set(d1);
             float lenObj = nw4r::math::VEC3LenSq(d2c);
             float lenAxis = nw4r::math::VEC3LenSq(d1c);
             if (lenObj < lenAxis) {

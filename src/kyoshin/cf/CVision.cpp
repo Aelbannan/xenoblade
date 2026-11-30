@@ -835,11 +835,11 @@ extern "C" void driveVisionRingFx(CVision* self) {
         self->field_261A4 = 0;
         return;
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x40000) != 0) {
         return;
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     switch (CfRes_getE24Bit22()) {
     case 0: {
     // All tail-block state is addressed as direct CVision members; MWCC hoists
@@ -914,7 +914,7 @@ extern "C" void driveVisionRingFx(CVision* self) {
         for (int pi = 0; pi < 3; pi++) {
             CVisionFusion* p =
                 (CVisionFusion*)MapFx_ResolveOwner(
-                    getPlayer__Q22cf13CfGameManagerFi(pi));
+                    cf::CfGameManager::getPlayer(pi));
             if (p != 0) {
                 p->field_3388 &= ~0x8u;
             }
@@ -1143,7 +1143,7 @@ void openVisionForPairs(CVision* self) {
     // Retail materializes the equality test via mfcr/extrwi (value context).
     bool atBase = (lbl_eu_80667CD4 == self->field_2619C);
     if (atBase) {
-        void* mem = getHandleMEM2__Q23mtl10MemManagerFv();
+        mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
         CTaskGame_openVision(1, 0x12f, lbl_eu_80667CF8, (u32)mem, 2, 1);
     }
     // Materialized timer-window checks (retail evaluates each into r0).
@@ -1245,7 +1245,7 @@ void runVisionIdleWindows(CVision* self) {
     bool atBase = (lbl_eu_80667CD4 == self->field_2619C);
     if (atBase) {
         self->vt_2C(3);
-        void* mem = getHandleMEM2__Q23mtl10MemManagerFv();
+        mtl::ALLOC_HANDLE mem = mtl::MemManager::getHandleMEM2();
         CTaskGame_openVision(1, 0x130, lbl_eu_80667CF8, (u32)mem, 2, 1);
     }
     // Materialized timer-window checks (retail evaluates both into r0).
@@ -1811,7 +1811,7 @@ void forwardVisionShowRequests(CVision* self) {
         // Per-player offset accumulation folds the signed stat into the
         // running scale through a double conversion.
         for (i = 0; i < 3; i++) {
-            p = (CVisionFusionSub*)MapFx_ResolveOwner(getPlayer__Q22cf13CfGameManagerFi(i));
+            p = (CVisionFusionSub*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
             if (p != 0) {
                 if (p->vf290() != 0) {
                     s32 out;
@@ -2183,15 +2183,15 @@ int tryEngageVisionCutscene(CVision* self, CVisionObjV* obj, CVisionObjV* target
     if (*(s16*)((u8*)CBattleManager::getInstance() + 0x20c8) != 0) {
         return 0;
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x40000)) {
         return 0;
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (CfRes_getE24Bit22() != 0) {
         return 0;
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x200) != 0) {
         return 0;
     }
@@ -2241,7 +2241,7 @@ int tryEngageVisionCutscene(CVision* self, CVisionObjV* obj, CVisionObjV* target
     if (target == NULL || actor == NULL) {
         return 0;
     }
-    if (MapFx_ResolveOwner(getPlayer__Q22cf13CfGameManagerFi(0)) == NULL) {
+    if (MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)) == NULL) {
         return 0;
     }
 
@@ -2534,7 +2534,7 @@ void checkVisionCallbackState(CVision* self) {
         // the stat is passed as a plain float.
         int i = 0;
         do {
-            void* p = MapFx_ResolveOwner(getPlayer__Q22cf13CfGameManagerFi(i));
+            void* p = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
             if (p != 0) {
                 if (((s32 (*)(void*))((void**)p)[0x290 / 4])(p) != 0) {
                     void* r = ((void* (*)(void*))((void**)p)[0x290 / 4])(p);
@@ -2940,7 +2940,7 @@ void routeVisionSlotFx(CVision* self, void* slotPtr, int mode, int voiceEnabled,
     {
         CVisionArg5 data = *(CVisionArg5*)visionEffectScaleWords;
         for (int i = 0; i < 3; i++) {
-            CVisionBattleObj* pl = (CVisionBattleObj*)MapFx_ResolveOwner(getPlayer__Q22cf13CfGameManagerFi(i));
+            CVisionBattleObj* pl = (CVisionBattleObj*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
             if (pl == 0) continue;
             if (pl->vf290() == 0) continue;
             if (Counter_TestBit((void*)pl->vf290(), 0x8c) == 0) continue;
@@ -2974,7 +2974,7 @@ void releaseVisionSlot(void* a, int b) {
 // run the gate/flag machinery, and refresh or clear each slot's effect.
 extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
     if (slot != 0) {
-        getInstance__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::getInstance();
         if (isGlobalCamFlagSet(0x4000000) != 0) {
             return;
         }

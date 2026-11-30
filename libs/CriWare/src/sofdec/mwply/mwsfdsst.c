@@ -85,8 +85,11 @@ void MWSFSVM_GotoIdleBorder(void);
 
 /* ---- Internal helpers ---- */
 
-static inline s32 MWSST_IsActive(const SstHn* sst) {
-    if (mwsstmng[sst->type].core == NULL) {
+/* The registered core is resolved by the caller (mwsstmng[sst->type].core).
+ * Retail MWSST_Reset tests activity twice but loads that slot once, i.e. both
+ * tests take the same resolved core. */
+static inline s32 MWSST_IsActive(SstCore* core, const SstHn* sst) {
+    if (core == NULL) {
         return 0;
     }
     if (sst->state != 1) {
@@ -132,7 +135,7 @@ void* mwPlyGetSstCoreHnByIdx(MWSFDPLY* self, s32 idx) {
 
 /* Start SJ (SoftDec audio) output for an active stream set. */
 void* MWSST_StartSj(SstHn* sst) {
-    if (MWSST_IsActive(sst) == 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) == 1) {
         SstObj* obj = sst->obj;
         void* h = sst->handle;
         SstHnObj* hn = sst->hn;
@@ -145,7 +148,7 @@ void* MWSST_StartSj(SstHn* sst) {
 
 /* Stop SJ output for an active stream set. */
 void MWSST_Stop(SstHn* sst) {
-    if (MWSST_IsActive(sst) == 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) == 1) {
         void* h = sst->handle;
         SstObj* obj = sst->obj;
         if (h != NULL && obj != NULL && obj->stop != NULL) {
@@ -157,7 +160,7 @@ void MWSST_Stop(SstHn* sst) {
 /* Return the SJ status of an active stream set, or 0. */
 s32 MWSST_GetStat(SstHn* sst) {
     s32 stat = 0;
-    if (MWSST_IsActive(sst) != 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) != 1) {
         return 0;
     }
     SstObj* obj = sst->obj;
@@ -170,7 +173,7 @@ s32 MWSST_GetStat(SstHn* sst) {
 
 /* Return the SJ playback time of an active stream set for the given mode. */
 void MWSST_GetTime(SstHn* sst, s32 mode) {
-    if (MWSST_IsActive(sst) == 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) == 1) {
         SstObj* obj = sst->obj;
         void* h = sst->handle;
         if (obj != NULL && obj->getTime != NULL) {
@@ -181,7 +184,7 @@ void MWSST_GetTime(SstHn* sst, s32 mode) {
 
 /* Set the SJ output volume of an active stream set. */
 void MWSST_SetOutVol(SstHn* sst, s32 vol) {
-    if (MWSST_IsActive(sst) == 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) == 1) {
         SstObj* obj = sst->obj;
         void* h = sst->handle;
         if (obj != NULL && obj->setOutVol != NULL) {
@@ -193,7 +196,7 @@ void MWSST_SetOutVol(SstHn* sst, s32 vol) {
 /* Return the SJ output volume of an active stream set, or 0. */
 s32 MWSST_GetOutVol(SstHn* sst) {
     s32 vol = 0;
-    if (MWSST_IsActive(sst) != 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) != 1) {
         return 0;
     }
     SstObj* obj = sst->obj;
@@ -206,7 +209,7 @@ s32 MWSST_GetOutVol(SstHn* sst) {
 
 /* Set the link-switch flag of an active stream set. */
 void MWSST_SetLnkSw(SstHn* sst, s32 sw) {
-    if (MWSST_IsActive(sst) == 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) == 1) {
         SstObj* obj = sst->obj;
         void* h = sst->handle;
         if (obj != NULL && obj->setLnkSw != NULL) {
@@ -217,7 +220,7 @@ void MWSST_SetLnkSw(SstHn* sst, s32 sw) {
 
 /* (Re)create the SJ output of an active stream set. */
 void MWSST_Create(SstHn* sst) {
-    if (MWSST_IsActive(sst) == 1) {
+    if (MWSST_IsActive(mwsstmng[sst->type].core, sst) == 1) {
         SstObj* obj = sst->obj;
         void* h = sst->handle;
         if (obj != NULL && obj->create != NULL) {
@@ -231,8 +234,9 @@ void MWSST_Create(SstHn* sst) {
 void MWSST_Reset(MWSFDPLY* self, s32 idx) {
     SstHn* sst = &self->sst[idx];
     SstHnObj* hn = sst->hn;
-    if (MWSST_IsActive(sst) == 1) {
-        if (MWSST_IsActive(sst) == 1) {
+    SstCore* core = mwsstmng[sst->type].core;
+    if (MWSST_IsActive(core, sst) == 1) {
+        if (MWSST_IsActive(core, sst) == 1) {
             void* h = sst->handle;
             SstObj* obj = sst->obj;
             if (h != NULL && obj != NULL && obj->stop != NULL) {
@@ -248,15 +252,7 @@ void MWSST_Reset(MWSFDPLY* self, s32 idx) {
  * the core registration (terminating the core when the last reference goes). */
 void MWSST_Destroy(SstHn* sst) {
     SstCoreTblEntry* coreTbl = &mwsstmng[sst->type];
-    s32 active = 0;
-    if (coreTbl->core == NULL) {
-        active = 0;
-    } else if (sst->state != 1) {
-        active = 0;
-    } else {
-        active = (sst->handle != NULL);
-    }
-    if (active == 1) {
+    if (MWSST_IsActive(coreTbl->core, sst) == 1) {
         void* h = sst->handle;
         SstHnObj* hn = sst->hn;
         if (h != NULL) {

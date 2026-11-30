@@ -441,7 +441,7 @@ extern const f32 lbl_eu_8066A840;  // mid-path probe radius
 // Retail mangles them as Fv/Fif members but they are invoked with the
 // arguments below (see the sibling MPFDrawBillLayTex / MPFDrawMdlColor
 // units).
-void bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(s16 texIdx, f32 texScale);
+// (memberized: bindTexture__Q26mpfsys17UnkClass_80471EC8Fif -> mpfsys::UnkClass_80471EC8::bindTexture; declaration moved into class mpfsys::UnkClass_80471EC8)
 
 void* Coli_GetBitTable_5A68(void);
 void setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv(void);
@@ -455,7 +455,7 @@ void enableZMode__Q26mpfsys17UnkClass_80471EC8Fv(void);
 
 // Sibling draw walkers (retail Fv names; called with the node chain in r4).
 void drawPlainList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawNode* node);
-void drawColoredList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawNode* node);
+// drawColoredList: real MPFDrawDisplayList member (declared in the header).
 
 // Per-item draw helpers (retail Fv names; still stubs - called from
 // paintDrawNode with the item index / scale values below).
@@ -466,16 +466,16 @@ void scanBillboard__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
 
 // Height/color walker + position advance (defined below in this unit).
 bool testDrawEntry__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, const MPFDrawEntry* e);
-bool shiftDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self);
-MPFDrawSlot* allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, u32 index, s32 v1, s32 v2, u16 v3, u16 v4, f32 f1, f32 f2);
+// shiftDrawSlot: real MPFDrawDisplayList member (declared in the header).
+// (memberized: allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv -> mpfsys::MPFDrawDisplayList::allocateDrawSlot; declaration moved into class mpfsys::MPFDrawDisplayList)
 bool probeDrawCell__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawCell* cell);
-void createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawListHdr* hdr);
+// (memberized: createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv -> mpfsys::MPFDrawDisplayList::createSlotFromPool; declaration moved into class mpfsys::MPFDrawDisplayList)
 
 // collectActiveSlots: collect the in-use, non-empty slots from the global chain
 // into 16 buckets keyed by slot->field_0xc, then splice the buckets into a
 // single list whose head is stored at self+0x58.
-void collectActiveSlots__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self) {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)self;
+void mpfsys::MPFDrawDisplayList::collectActiveSlots() {
+    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     MPFDrawSlot* buckets[16];
     MPFDrawSlot* tails[16];
     MPFDrawSlot* s = MpfSlotChainHead;
@@ -516,8 +516,8 @@ void collectActiveSlots__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayL
 // through the height/color walker (testDrawEntry) and advances the position
 // (shiftDrawSlot).  The x coordinate re-reads the i1 vertex x as its own
 // multiplier (retail shape).
-bool walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self) {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)self;
+bool mpfsys::MPFDrawDisplayList::walkDrawCells() {
+    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     // Declarations in MWCC scratch-color priority (ascending); assignments
     // keep the retail load/statement order.
     u32 mask;
@@ -557,8 +557,8 @@ bool walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                 p++;
                 s32 i = 0;
                 while (i < n) {
-                    if (testDrawEntry__Q26mpfsys18MPFDrawDisplayListFv(self, &d->field_0x30[*p])) {
-                        if (shiftDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(self)) return true;
+                    if (testDrawEntry__Q26mpfsys18MPFDrawDisplayListFv(this, &d->field_0x30[*p])) {
+                        if (this->shiftDrawSlot()) return true;
                     }
                     i++;
                     p++;
@@ -582,8 +582,8 @@ bool walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
 // reloads the walk position and the current slot around every call/store.
 // Declaration order drives scratch colors to r27/r26 and the third clamp
 // result stays in r0.
-bool shiftDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self) {
-    MPFDrawListLayout* d = (MPFDrawListLayout*)self;
+bool mpfsys::MPFDrawDisplayList::shiftDrawSlot() {
+    MPFDrawListLayout* d = (MPFDrawListLayout*)this;
     s32 n;
     s32 rnd;
     s32 off;
@@ -625,14 +625,14 @@ bool shiftDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
     if ((u32)d->field_0x50->field_0x2a <= (u32)d->field_0x50->field_0x28) {
         // Slot exhausted: grow the buffer chain, then claim a fresh slot
         // carrying over the color, dimensions and height of the filled one.
-        createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(self, (MPFDrawListHdr*)d->field_0x50);
+        this->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
         height = d->field_0x50->field_0x24;
         // Reuses `off` (dead after the jitter block) to hold the carried
         // slot color across the allocation call - this is what pins it to
         // the same saved register (r29) as retail.
         off = d->field_0x50->field_0xc;
-        MPFDrawSlot* slot = allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(
-            self, 0x20, off, d->field_0x50->field_0xd + 1, d->field_0x50->field_0x10,
+        MPFDrawSlot* slot = this->allocateDrawSlot(
+            0x20, off, d->field_0x50->field_0xd + 1, d->field_0x50->field_0x10,
             d->field_0x50->field_0x12, d->field_0x50->field_0x14, d->field_0x50->field_0x1c);
         d->field_0x50 = slot;
         if (slot != NULL) {
@@ -672,15 +672,15 @@ void setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayLis
     MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)self;
     d->field_0x4 = node;
     if (node->field_0x4 != 0) {
-        drawColoredList__Q26mpfsys18MPFDrawDisplayListFv(self, node);
+        self->drawColoredList();
     }
 }
 
 // allocateDrawSlot: scan the global slot chain for a free slot at/after the
 // given 16-byte-unit position and fill it; otherwise record the best-fit
 // insertion slot in self+0x54 and report failure.
-MPFDrawSlot* allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, u32 index, s32 v1, s32 v2, u16 v3, u16 v4, f32 f1, f32 f2) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)self;
+MPFDrawSlot* mpfsys::MPFDrawDisplayList::allocateDrawSlot(u32 index, s32 v1, s32 v2, u16 v3, u16 v4, f32 f1, f32 f2) {
+    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
     u32 key;
     MPFDrawSlot* best;
     MPFDrawSlot* slot;
@@ -720,8 +720,8 @@ MPFDrawSlot* allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDi
 // checkProbeRange: probe test - is the probe vector (self+0x14) still inside
 // the moving display range?  The VEC3Sub inline lowers to paired-single
 // psq_l/ps_sub/psq_st so the x/z deltas are computed in one pass.
-bool checkProbeRange__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self) {
-    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)self;
+bool mpfsys::MPFDrawDisplayList::checkProbeRange() {
+    MPFDrawMgrLayout* d = (MPFDrawMgrLayout*)this;
     ml::CVec3 diff;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff, (const nw4r::math::VEC3*)&d->field_0x14,
                        (const nw4r::math::VEC3*)&lbl_eu_80658410);
@@ -946,7 +946,7 @@ check_i:
 // least 0x12c bytes remain, prepend it to the buffer's chain, then set the
 // buffer's flag byte from the shared state global (bit 2 -> 0x20, bit 3 ->
 // 0x40, base 2).
-void createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawListHdr* hdr) {
+void mpfsys::MPFDrawDisplayList::createSlotFromPool(MPFDrawListHdr* hdr) {
     u32 off = (hdr->field_0x28 << 4) + 0x2c;
     if (hdr->field_0x0 >= off + 0x12c) {
         MPFDrawSlot* node = (MPFDrawSlot*)((u8*)hdr + off);
@@ -1095,7 +1095,7 @@ void drawPlainList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
         clrOff = posOff + 0xbe0;
         if (!(entry->field_0x2 & 2)) {
             // The per-item data address is recomputed at every use (matches retail).
-            bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(
+            mpfsys::UnkClass_80471EC8::bindTexture(
                 dataBase[entry->field_0x0].field_0x14, dataBase[entry->field_0x0].field_0x1c);
             setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(dataBase[entry->field_0x0].field_0x19);
             if (dataBase[entry->field_0x0].field_0x10 & 8) {
@@ -1118,10 +1118,10 @@ void drawPlainList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
 //
 // Declaration order drives MWCC's preserved-register assignment (first
 // declared takes the highest GPR); retail map is off=r31 .. entry=r24.
-void drawColoredList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* self, MPFDrawNode* node) {
+void mpfsys::MPFDrawDisplayList::drawColoredList() {
     s32 flags;
     MPFDrawCfg* cfg = (MPFDrawCfg*)MpfDrawWalkConfig;
-    MPFDrawNode* chain = ((MPFDrawMgrLayout*)self)->field_0x4;
+    MPFDrawNode* chain = ((MPFDrawMgrLayout*)this)->field_0x4;
     u8* base = lbl_eu_80665840;
     flags = cfg->field_0x8;
     u32 off;
@@ -1158,7 +1158,7 @@ void drawColoredList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList
         clrOff = posOff + 0xbe0;
         if (entry->field_0x2 & 2) {
             // The per-item data address is recomputed at every use (matches retail).
-            bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(
+            mpfsys::UnkClass_80471EC8::bindTexture(
                 dataBase[entry->field_0x0].field_0x14, dataBase[entry->field_0x0].field_0x1c);
             setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv(dataBase[entry->field_0x0].field_0x19);
             if (dataBase[entry->field_0x0].field_0x10 & 8) {
@@ -1208,7 +1208,7 @@ void writeDispList__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
     const nw4r::math::VEC3* coeff = (const nw4r::math::VEC3*)&lbl_eu_8065841C;
 
     while (slot != 0) {
-        if (checkProbeRange__Q26mpfsys18MPFDrawDisplayListFv((mpfsys::MPFDrawDisplayList*)slot)) {
+        if (((mpfsys::MPFDrawDisplayList*)slot)->checkProbeRange()) {
             s32 layer = slot->field_0xc;
             MPFBillItem* item = (MPFBillItem*)&itemBase[layer]; 
             if (!(lbl_eu_80665864[item->field_0x34 >> 5] & (1u << (item->field_0x34 & 31)))) {
@@ -1598,8 +1598,8 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                 goto nextCol;
             }
             {
-                MPFDrawSlot* slot = allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(
-                    self, scatterCount, index, 0, (u16)vx, (u16)(baseCellZ + gridZOff), f20, f18);
+                MPFDrawSlot* slot = self->allocateDrawSlot(
+                    scatterCount, index, 0, (u16)vx, (u16)(baseCellZ + gridZOff), f20, f18);
                 d->field_0x50 = slot;
                 if (slot == 0) {
                     goto failReset;
@@ -1632,7 +1632,7 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                             s32 rv2 = rand();
                             f32 base2 = f22 * s32ToF32_a808(i % span, &cvtB) + f18 - f21;
                             d->field_0x14->z = f31 * s32ToF32_a808(rv2 % 100, &cvtA) + (base2 - f29 * f22);
-                            if (walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(self)) {
+                            if (self->walkDrawCells()) {
                                 break;
                             }
                         }
@@ -1642,7 +1642,7 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                         for (s32 i = 0; i < scatterCount; i++) {
                             d->field_0x14->x = f31 * s32ToF32_a808(rand() % (span * 100), &cvtA) + f20 - f21;
                             d->field_0x14->z = f31 * s32ToF32_a808(rand() % (span * 100), &cvtB) + f18 - f21;
-                            if (walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(self)) {
+                            if (self->walkDrawCells()) {
                                 break;
                             }
                         }
@@ -1651,7 +1651,7 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                         for (s32 i = 0; i < scatterCount; i++) {
                             d->field_0x14->x = f22 * s32ToF32_a808(i % span, &cvtA) + f20 - f21;
                             d->field_0x14->z = f22 * s32ToF32_a808(i / span, &cvtB) + i - f21;
-                            if (walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(self)) {
+                            if (self->walkDrawCells()) {
                                 break;
                             }
                         }
@@ -1675,7 +1675,7 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                         best->field_0x24 = cur->field_0x24;
                         d->field_0x50 = best;
                     }
-                    createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(self, (MPFDrawListHdr*)d->field_0x50);
+                    self->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
                 } else {
                     // Walk missed: splice in the best-fit slot and advance it.
                     if (d->field_0x54 != 0) {
@@ -1693,7 +1693,7 @@ bool trackGridStep__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                         best->field_0x24 = slot->field_0x24;
                         d->field_0x50 = best;
                     }
-                    createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(self, (MPFDrawListHdr*)d->field_0x50);
+                    self->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
                 }
                 drawCount++;
                 if (drawCount > 0x14 && d->field_0x3c == 0) {
@@ -1897,8 +1897,8 @@ bool buildDrawItem__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                         }
                         rv = rr + t0 - rv;
                     }
-                    MPFDrawSlot* slot = allocateDrawSlot__Q26mpfsys18MPFDrawDisplayListFv(
-                        self, rr, index, extraIdx, (u16)s60,
+                    MPFDrawSlot* slot = self->allocateDrawSlot(
+                        rr, index, extraIdx, (u16)s60,
                         (u16)s5c, f20, f19);
                     d->field_0x50 = slot;
                     if (slot == 0) {
@@ -1942,7 +1942,7 @@ bool buildDrawItem__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                             best->field_0x24 = slot->field_0x24;
                             d->field_0x50 = best;
                         }
-                        createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(self, (MPFDrawListHdr*)d->field_0x50);
+                        self->createSlotFromPool((MPFDrawListHdr*)d->field_0x50);
                         if (d->field_0x18->field_0x17 != 1 && d->field_0x18->field_0x17 != 2) {
                             // Deterministic sub-grid: index v picks a cell;
                             // its /mode and %mode parts give the z/x offsets.
@@ -1952,7 +1952,7 @@ bool buildDrawItem__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                                 s32 m = v % modeSq;
                                 d->field_0x14->x = f24 * (m % mode) + f20 - f23;
                                 d->field_0x14->z = f24 * (m / mode) + f19 - f23;
-                                if (walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(self)) {
+                                if (self->walkDrawCells()) {
                                     break;
                                 }
                                 cnt++;
@@ -1972,7 +1972,7 @@ bool buildDrawItem__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                                 s32 rnd2 = rand() % 100;
                                 d->field_0x14->z = f24 * q + f19 - f23 - f14 * f24 +
                                                    ramp * s32ToF_a808(rnd2);
-                                if (walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(self)) {
+                                if (self->walkDrawCells()) {
                                     break;
                                 }
                                 cnt++;
@@ -1986,7 +1986,7 @@ bool buildDrawItem__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                                 d->field_0x14->x = ramp * s32ToF_a808(rnd1) + f20 - f23;
                                 s32 rnd2 = rand() % randRange;
                                 d->field_0x14->z = ramp * s32ToF_a808(rnd2) + f19 - f23;
-                                if (walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv(self)) {
+                                if (self->walkDrawCells()) {
                                     break;
                                 }
                                 cnt++;
@@ -2002,7 +2002,7 @@ bool buildDrawItem__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
                         // Sub-step: just position and store the slot.
                         d->field_0x14 = &slot->probes[0];
                         slot->field_0x24 = f17;
-                        createSlotFromPool__Q26mpfsys18MPFDrawDisplayListFv(self, (MPFDrawListHdr*)slot);
+                        self->createSlotFromPool((MPFDrawListHdr*)slot);
                     }
                 }
             next_step: ;
@@ -2327,7 +2327,7 @@ void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(mpfsys::MPFDrawDisplayList* 
             d->field_0x18 = (MPFDrawItem*)((u8*)d->field_0x18 + sizeof(MPFDrawItem));
         }
         updateSlotChain__Q26mpfsys18MPFDrawDisplayListFv(self, doneMask);
-        collectActiveSlots__Q26mpfsys18MPFDrawDisplayListFv(self);
+        self->collectActiveSlots();
     }
 
     // Flush the accumulated quads into the configured display-list entry

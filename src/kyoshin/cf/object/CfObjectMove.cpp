@@ -2,7 +2,8 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
-#include "nw4r/g3d/res/g3d_resfile.h"
+#include "kyoshin/cf/CfGameManager.hpp"
+
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -448,7 +449,8 @@ void cf::CfObjectMove::CfObject_updateMoveRate() {
 // run the position query (vtable +0x138) and write its x component into the
 // C4 target's scale fields (0x430/0x43C, then 0x434 scaled by
 // lbl_eu_80666AD0).
-void CfObject_setMoveTargetPtr__Q22cf12CfObjectMoveFPv(cf::CfObjectMove* self, void* arg) {
+void cf::CfObjectMove::CfObject_setMoveTargetPtr(void* arg) {
+    cf::CfObjectMove* self = this;
     if (self->mTarget6C0 != 0) {
         if (arg != self->mTarget6C0) {
             if (self->mTarget6C0 != 0) {
@@ -740,7 +742,8 @@ void cf::CfObjectMove::CfObject_setRotVec(void* src) {
 // setTurnAngle, 6C0 +0xC store) - forced-name form carrying the hidden
 // float arg (same scheme as CfObject_setMoveYaw). (Old method body
 // moved verbatim onto the retail Fv name.)
-void CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value) {
+void cf::CfObjectMove::CfObject_setMoveHeadAngle(float value) {
+    cf::CfObjectMove* self = this;
     ((cf::CfObjectModel*)self)->CfObject_setMoveHeadAngle(value);
     void* target = self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
@@ -758,7 +761,8 @@ void CfObject_setMoveHeadAngle__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, fl
 // as CfObject_setMoveHeadAngle). Base call, then the C4 target's busy flag
 // (bit 2) gates a setTurnScale call plus a +0x400 flag set (mTargetC4 is
 // re-read after the call), and the 6C0 target's +0xC word receives the value.
-void CfObject_setMoveYaw__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value) {
+void cf::CfObjectMove::CfObject_setMoveYaw(float value) {
+    cf::CfObjectMove* self = this;
     ((cf::CfObjectModel*)self)->CfObject_setMoveHeadAngle(value);
     void* target = self->mTarget[0];
     if (target != 0 && ((self->mFlags68 & 0x4) != 0)) {
@@ -958,36 +962,34 @@ void cf::CfObjectMove::CfObject_pushRefreshExtra(float value) {
 // vtable query result leftover in r3). Query the +0x38 sub-object's vtable
 // slot +0xE4; on a non-zero result re-run the query (retail reloads the
 // sub pointer) and forward the query result plus the incoming index.
-void CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)self->mSubObj38;
+void cf::CfObjectMove::CfObjectMove_setEffectSlotBit(u32 arg) {
+    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)self->mSubObj38)->getCharEffect();
+            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
             CharEffSetSlotBit((CCharEffect*)r, arg);
         }
     }
 }
 
-void CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)self->mSubObj38;
+void cf::CfObjectMove::CfObjectMove_transferSlotBits(u32 arg) {
+    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)self->mSubObj38)->getCharEffect();
+            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
             CharEffMoveBit((CCharEffect*)r, arg);
         }
     }
 }
 
-// Retail symbol is Fv but the body consumes r4-r8 (five args forwarded to
-// the CCharEffect slot helper) - forced-name form carrying the hidden args
-// (same scheme as CfObjectMove_setEffectSlotBit/18). The +0x38 sub-object's
-// vtable +0xE4 is queried twice; on success the query result plus the five
-// args go to CharEffRegisterSlot (the s16 arg emits the retail extsh).
-void CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl(cf::CfObjectMove* self, u32 a, u32 b, u32 c, u32 d, u32 e) {
-    cf::CfObject* sub = (cf::CfObject*)self->mSubObj38;
+// The +0x38 sub-object's vtable +0xE4 is queried twice; on success the
+// query result plus the five args go to CharEffRegisterSlot (the s16 arg
+// emits the retail extsh).
+void cf::CfObjectMove::CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u32 e) {
+    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)self->mSubObj38)->getCharEffect();
+            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
             // c is widened here so the int->short conversion emits the retail
             // extsh at the call site (MWCC defers it after the plain moves).
 CharEffRegisterSlot((CCharEffect*)r, a, (CCharEffectSlot*)b, (u16)(s16)c, (u16)d, (u8)e);
@@ -1016,26 +1018,24 @@ void cf::CfObjectMove::CfObjectMove_setAllEffectBits() {
     }
 }
 
-// Retail symbol is Fv but the body consumes r4 (forwarded to the CCharEffect
-// slot query) and returns the helper's bool result (0 on the null path) -
-// forced-name form carrying the hidden arg and the return. Same sub-object
-// +0xE4 double-query scheme as CfObjectModel_UnkVirtualFunc18.
-bool CfObjectMove_isEffectSlotUsed__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)self->mSubObj38;
+// Same sub-object +0xE4 double-query scheme as CfObjectModel_UnkVirtualFunc18,
+// returning the CCharEffect slot query result (0 on the null path).
+int cf::CfObjectMove::CfObjectMove_isEffectSlotUsed(u32 arg) {
+    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)self->mSubObj38)->getCharEffect();
+            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
             return CharEffIsSlotOccupied((unsigned int*)r, arg);
         }
     }
     return 0;
 }
 
-void CfObjectMove_signalEffectSlot__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 arg) {
-    cf::CfObject* sub = (cf::CfObject*)self->mSubObj38;
+void cf::CfObjectMove::CfObjectMove_signalEffectSlot(u32 arg) {
+    cf::CfObject* sub = (cf::CfObject*)mSubObj38;
     if (sub != 0) {
         if (((cf::CfSubObj38Slots*)sub)->getCharEffect() != 0) {
-            int r = ((cf::CfSubObj38Slots*)self->mSubObj38)->getCharEffect();
+            int r = ((cf::CfSubObj38Slots*)mSubObj38)->getCharEffect();
             CharEffSetPointEnabled((CCharEffect*)r, arg);
         }
     }
@@ -1185,7 +1185,8 @@ void cf::CfObjectMove::CfObject_refreshSubB0() {
 // the +0x38 sub-object's +0xE4 query, release the model list, and clear the
 // slot. Then clears the matching +0x6C flag bit (18 for slot 1, 17 for
 // slot 0).
-void CfObjectMove_releaseSlotById__Q22cf12CfObjectMoveFi(cf::CfObjectMove* self, int index) {
+void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
+    cf::CfObjectMove* self = this;
     if (index < 2) {
         if (self->mField6F8[index] != 0) {
             if (self->mSubObj98 != 0) {
@@ -1213,17 +1214,17 @@ void CfObjectMove_releaseSlotById__Q22cf12CfObjectMoveFi(cf::CfObjectMove* self,
 // base implementation, which the base header declares with an int param) -
 // forced-name form carrying the hidden arg, same scheme as
 // CfObject_setMoveReadyFlag.
-void setPointEnabled__Q22cf12CfObjectMoveFi(cf::CfObjectMove* self, int flag) {
-    CfObjectModel_setPointEnabled(self, flag);
-    if ((self->unk64 & 8) != 0 && flag == 0 && sEneColiProbe != 0) {
+void cf::CfObjectMove::setPointEnabled(int flag) {
+    CfObjectModel_setPointEnabled(this, flag);
+    if ((this->unk64 & 8) != 0 && flag == 0 && sEneColiProbe != 0) {
         // flag is provably 0 here, so the attach path never runs; it is
         // retained because retail emits both sides of the inner flag test
         // (one cmpwi in cr1 serves both tests, with attach as the
         // fall-through).
         if (flag != 0) {
-            ColiListAppend(sEneColiProbe, self->_60C_region);
+            ColiListAppend(sEneColiProbe, this->_60C_region);
         } else {
-            Coli_ListRemoveNode(sEneColiProbe, self->_60C_region);
+            Coli_ListRemoveNode(sEneColiProbe, this->_60C_region);
         }
     }
 }
@@ -1596,7 +1597,7 @@ int CfObjectMove_testMoveProximity(cf::CfObjectMove* self) {
                     if (mgr == 0 || (void*)self != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
                         dist += lbl_eu_80666AA0;
                     }
-                } else if ((void*)self != getPlayer__Q22cf13CfGameManagerFi(0)) {
+                } else if ((void*)self != cf::CfGameManager::getPlayer(0)) {
                     dist += lbl_eu_80666AA0;
                 }
                 result = ColiCheckMoveRadius(self->_60C_region, &scene->x, 1, 0, dist);
@@ -1776,7 +1777,7 @@ void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
     // Declared angle-first so MWCC colours rate into f30 (retail order).
     f32 angle = tgt->field_0C;
     f32 rate = tgt->field_14;
-    if (getPlayer__Q22cf13CfGameManagerFi(0) == (void*)self && self->CfObject_isMoveActiveNow() == 0) {
+    if (cf::CfGameManager::getPlayer(0) == (void*)self && self->CfObject_isMoveActiveNow() == 0) {
         rate = 0.0f;
         ColiSetAxisBlockInverse(self->_60C_region, &self->mPos3C);
     }
@@ -1844,7 +1845,7 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
         u32 flags = self->unk64;
         if ((flags & 0x2) != 0) {
             void* c4 = self->mTarget[0];
-            if (getPlayer__Q22cf13CfGameManagerFi(0) == (void*)self) {
+            if (cf::CfGameManager::getPlayer(0) == (void*)self) {
                 startAnimModeA(c4);
                 ((cf::CActParamAnimGame*)self->mTarget[0])->field530 |= 0x400;
             } else {
@@ -2254,9 +2255,10 @@ void CfObject_updateMoveRate__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_notifyEventDone__Q22cf13CfObjectModelFv();
-void CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
-void CfObject_forwardSubObject__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
-int CfObject_notifyMemberRemoved__Q22cf8CfObjectFv(cf::CfObject* self);
+// CfObject_isMoveActiveNow / CfObject_forwardSubObject are real members of
+// cf::CfObjectMove; CfObject_notifyMemberRemoved is a real cf::CfObject member.
+// Their hand-vtable slots use `&Class::member` directly (no Fv import).
+
 void CfObject_refreshSubB0__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 int CfObject_queryTargetState__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObject_pushRefreshValue__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);

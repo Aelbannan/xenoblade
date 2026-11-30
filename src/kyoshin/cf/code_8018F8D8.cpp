@@ -75,7 +75,7 @@ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     void func_8008566C__Q22cf13CfGameManagerFv(u32 mode, const UnkFloat4* value, u32 third);
     void cleanupMapEffects__Q22cf13CfGameManagerFv();
     int  isSceneReadyForInput__Q22cf13CfGameManagerFv();
-    int  resetCameraManager__Q22cf13CfGameManagerFv();
+    // resetCameraManager is declared as a real static member in CfGameManager.hpp.
     void recoverFieldState__Q22cf13CfGameManagerFv(bool alternate);
 
 
@@ -396,7 +396,7 @@ unsigned long CfCmd_SetFlag8() {
 // disable the menu input path.
 int CfCmd_OpenMenu12(CFuncHost* self, u32 p1, u32 p2, u32 p3, u32 p4) {
     cf::CfGameManager* mgr = self->manager;
-    if (mgr->field_0x88 != -1 && resetCameraManager__Q22cf13CfGameManagerFv() == 0) {
+    if (mgr->field_0x88 != -1 && cf::CfGameManager::resetCameraManager() == 0) {
         pushBackwards((u32)self, 0x12, p1, p2, p3, p4);
         return 1;
     }
@@ -437,7 +437,7 @@ int CfCmd_SetPAnimMode(void* p0, void* p1) {
 }
 
 int CfCmd_Fwd18IfCam(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
-    if (resetCameraManager__Q22cf13CfGameManagerFv() == 0) {
+    if (cf::CfGameManager::resetCameraManager() == 0) {
         pushBackwards(p0, 0x18, p1, p2, p3, p4);
         return 1;
     }

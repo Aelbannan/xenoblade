@@ -61,7 +61,7 @@ void Walker_SyncBattleFrame(cf::CfObjectImplWalker* self) {
         if (self->field_18 != 0) {
             self->vfDC();
             if (gmGameFlags & 0x800000) {
-                getInstance__Q22cf13CfGameManagerFv();
+                cf::CfGameManager::getInstance();
                 if (isGlobalCamFlagSet(0x1000000) == 0) {
                     self->field_18->mSub.m1AC(0, lbl_eu_804FC694);
                     dispatchItemLoad(self->field_18, 3);
@@ -69,7 +69,7 @@ void Walker_SyncBattleFrame(cf::CfObjectImplWalker* self) {
                 }
             }
             if (gmGameFlags & 0x08000000) {
-                getInstance__Q22cf13CfGameManagerFv();
+                cf::CfGameManager::getInstance();
                 if (isGlobalCamFlagSet(0x1000000) == 0) {
                     self->field_18->mSub.m1AC(0, lbl_eu_804FC694);
                     dispatchItemLoad(self->field_18, 3);
@@ -118,7 +118,7 @@ extern "C" void Walker_OnBattleChange(cf::CfObjectImplWalker* self) {
     // If the bound battle object belongs to the player and area step 0x82
     // has not been taken yet, take it now.
     {
-        void* playerObj = getPlayer__Q22cf13CfGameManagerFi(0);
+        void* playerObj = cf::CfGameManager::getPlayer(0);
         if (playerObj != 0) {
             playerObj = (void*)((char*)playerObj - 0x3e9c);
         }
@@ -143,7 +143,7 @@ L2DE0:
         u32 v = bo->field_04->b30()->field_0;
         if (testActorStatus(bo, &v, 0x1c) == 0) goto L30FC;
     }
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x4000000) != 0) goto L2EA0;
 
     // Accumulate elapsed time against one target-frame window.
@@ -159,7 +159,7 @@ L2EA0:
     // is set and the record is live, a matching id disarms and exits early.
     {
         cf::CfWalkEA444* rec = (cf::CfWalkEA444*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        getInstance__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::getInstance();
         if (isGlobalCamFlagSet(0x4000000) == 0) goto L2EE8;
         if (rec == 0) goto L2EE8;
         // Either record id matching our move sub-object handle disarms.
@@ -182,7 +182,7 @@ L2EE8:
         if (((cf::CfWalkBfObj*)(uintptr_t)bo->field_3F60)->field_4EC & 0x40)
             goto L3030;
         if (self->field_18->field_3374 & 0x20) goto L3030;
-        getInstance__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::getInstance();
         if (isGlobalCamFlagSet(0x200) != 0) goto L3030;
         {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
@@ -207,7 +207,7 @@ L2EE8:
         goto L313C;
     }
 L3030:
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x4000000) != 0) goto L30F0;
     startEnumObjects(holder.get(), 0x20, 0x1000);
     // Distance decayed past the threshold?
@@ -489,7 +489,7 @@ void Walker_UpdatePartyBattle(cf::CfObjectImplWalker* self) {
     for (u32 i = 0; i < ((cf::CfWalkEnumList*)holder.get())->field_620; i++) {
         void* obj = findObjectById((int)(uintptr_t)getObjectIdAt(
             holder.get(), i));
-        if (obj != getPlayer__Q22cf13CfGameManagerFi(0)) {
+        if (obj != cf::CfGameManager::getPlayer(0)) {
             ((cf::CfWalkPlayerRec*)MapFx_ResolveOwner(obj))->mSub.m08(0x100);
         }
     }
@@ -570,8 +570,8 @@ extern "C" void Walker_ExitBattleSweep(cf::CfObjectImplWalker* self) {
     }
     // Retail spills only the hours half to a callee-saved register; the
     // minutes half is masked inline into the add.
-    u32 h = (u16)getControllerWordA33C__Q22cf13CfGameManagerFv();
-    u32 t = (u16)getControllerWordA37C__Q22cf13CfGameManagerFv() + h * 60;
+    u32 h = (u16)cf::CfGameManager::getControllerWordA33C();
+    u32 t = (u16)cf::CfGameManager::getControllerWordA37C() + h * 60;
     if (t >= 0x167 && t <= 0x169) return;
     if (t >= 0x437 && t <= 0x439) return;
     if (getUnk80664658()->mFlags & 0x4000000) return;
@@ -1097,8 +1097,8 @@ extern "C" void Walker_TryStartBattle(cf::CfObjectImplWalker* self) {
     if (QstCnt_HasInstance_6B94() != 0) return;
     // Retail spills only the hours half to a callee-saved register; the
     // minutes half is masked inline into the add.
-    u32 h = (u16)getControllerWordA33C__Q22cf13CfGameManagerFv();
-    u32 t = h * 60 + (u16)getControllerWordA37C__Q22cf13CfGameManagerFv();
+    u32 h = (u16)cf::CfGameManager::getControllerWordA33C();
+    u32 t = h * 60 + (u16)cf::CfGameManager::getControllerWordA37C();
     // WALL (MWCC_CASES "Range-test normalization"): retail keeps two
     // un-fused cmplwi pairs; the OR'd form keeps the SECOND range un-fused
     // (best observed). Separate statements fuse both.
@@ -1437,7 +1437,7 @@ extern "C" void Walker_BindBattleObj(cf::CfObjectImplWalker* self) {
     if (gmGameFlags & 0xD2C8004) return;
     if (UIWin_HasPendingUpdate(1) != 0) return;
     cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
-        getPlayer__Q22cf13CfGameManagerFi(0));
+        cf::CfGameManager::getPlayer(0));
     if (rec != 0) {
         if (rec->field_3F60 != 0 &&
             ((cf::CfWalkBattleFlags*)rec->field_3F60)->field_4EC & 0x140000) {
@@ -1459,7 +1459,7 @@ extern "C" void Walker_BindBattleObj(cf::CfObjectImplWalker* self) {
     CfObjectTbox_ForwardToImpl(actor, 1);
     UIWin_ControlWindowLists(1, 0);
     gmGameFlags |= 0x200000;
-    ((CfWalkGameMgr*)getInstance__Q22cf13CfGameManagerFv())->field_80 = actor->field_74;
+    ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80 = actor->field_74;
     self->field_39C = 1;
 }
 
@@ -1473,13 +1473,13 @@ void Walker_FinishLeave(cf::CfObjectImplWalker* self) {
     if (self->field_39C == 0) return;
     if ((gmGameFlags & 0x200000) == 0) return;
     cf::CfWalkActorObj* obj = (cf::CfWalkActorObj*)findObjectById(
-        (int)(uintptr_t)((CfWalkGameMgr*)getInstance__Q22cf13CfGameManagerFv())->field_80);
+        (int)(uintptr_t)((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80);
     if (obj == nullptr) return;
     if (!(obj->field_64 & 0x100)) return;
     // Validate that the player really is out of battle before leaving.
     u32 ok = 1;
     cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
-        getPlayer__Q22cf13CfGameManagerFi(0));
+        cf::CfGameManager::getPlayer(0));
     if (rec == nullptr) {
         ok = 0;
     } else if (rec->vf2BC() != 0) {
@@ -1499,7 +1499,7 @@ void Walker_FinishLeave(cf::CfObjectImplWalker* self) {
         if (obj != nullptr && obj->field_98 != nullptr)
             simSetLeafAnimTag(obj->field_98, 0);
         gmGameFlags &= ~0x200000;
-        ((CfWalkGameMgr*)getInstance__Q22cf13CfGameManagerFv())->field_80 = nullptr;
+        ((CfWalkGameMgr*)cf::CfGameManager::getInstance())->field_80 = nullptr;
     } else {
         cf::CfWalkSubC4* sub = obj->field_C4;
         if (sub != nullptr) {

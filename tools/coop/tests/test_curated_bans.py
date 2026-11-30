@@ -155,3 +155,50 @@ class LibTemplateRespecialize(unittest.TestCase):
 
     def test_comment_masked(self):
         self.assertEqual(n(self.K, "// template<> class _reslist_base<T> {};\n"), 0)
+
+
+class HandVptrStore(unittest.TestCase):
+    K = "hand_vptr_store"
+
+    def test_held_vt_extern_store(self):  # WRTTI3-03, WRTTI3-12
+        self.assertEqual(n(self.K, "extern void* __vt__Q22cf13CfGimmickWarp[];\n"
+                                   "void f(void* self) { *(void**)self = __vt__Q22cf13CfGimmickWarp; }\n"), 3)
+
+    def test_held_invented_vtable_name(self):  # WRTTI3-13
+        self.assertEqual(n(self.K, "void f(void* item) { *(void**)item = (void*)CScnItemIdVtable; }\n"), 3)
+
+    def test_held_indexed_subobject_vptrs(self):  # WRTTI3-14
+        src = ("void f(T* pMem) {\n"
+               "    reinterpret_cast<u32*>(pMem)[4] = reinterpret_cast<u32>(__vt__Q22cf11CTaskREvent);\n"
+               "    reinterpret_cast<u32*>(pMem)[0x15] = (u32)__vt__Q22cf11CTaskREvent + 0x24;\n"
+               "    ((u32*)pMem)[0x16] = (u32)__vt__Q22cf11CTaskREvent + 0x3c;\n}\n")
+        self.assertEqual(n(self.K, src), 9)
+
+    def test_held_member_store_respelled_as_cast(self):  # WRTTI4-11
+        before = "void f(CKizunaLine* self) { self->mVtable = lbl_eu_805375F0; }\n"
+        after = "void f(CKizunaLine* self) { *(void**)self = lbl_eu_805375F0; }\n"
+        self.assertEqual(n(self.K, before), 0)
+        self.assertEqual(n(self.K, after), 1)
+
+    def test_label_to_compiler_vtable_rename_rises(self):  # WRTTI3-03 orig -> final
+        orig = ("void a(void* s) { *(void**)s = (void*)lbl_eu_805359B0; }\n"
+                "void b(void* s) { *(void**)s = (void*)lbl_eu_805359B0; }\n")
+        final = "void a(void* s) { *(void**)s = __vt__Q22cf13CfGimmickWarp; }\n"
+        self.assertGreater(n(self.K, final), n(self.K, orig))
+
+    def test_neg_comparison_and_reads(self):  # vtable identity checks / loads
+        src = ("bool f(void* p) { return *(void**)p == __vt__8CScnItem; }\n"
+               "void* g(T* self) { void* vt = *(void**)self; return vt; }\n"
+               "void h(T* self) { self->mVtbl54 = 0; u32 x = ((u32*)self)[0]; }\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_data_label_into_field(self):  # landed shapes: label pointer into a named field
+        src = ("void f(T* self) { self->mTable = lbl_eu_80530710; const char* const* pSuf = lbl_eu_80530710;\n"
+               "    *(f32*)&self->x = lbl_eu_80667628; }\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_float_pool_store(self):  # sdata2 float label through a cast pointer
+        self.assertEqual(n(self.K, "void f(void* p) { *(f32*)p = lbl_eu_80667628; ((float*)p)[2] = lbl_eu_80668828; }\n"), 0)
+
+    def test_comment_masked(self):
+        self.assertEqual(n(self.K, "// *(void**)item = __vt__12CScnItemAnim;\n"), 0)

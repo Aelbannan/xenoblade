@@ -11,6 +11,7 @@ KNOWN_FAIL is reported as KNOWN and does not fail the run; keep that list tiny a
 from __future__ import annotations
 
 import argparse
+from dataclasses import dataclass
 import json
 import shutil
 import subprocess
@@ -40,24 +41,83 @@ STEPS = [
 ]
 
 
-def _fns(path: Path) -> tuple[dict, dict[str, float]]:
+@dataclass(frozen=True)
+class _Fn:
+    unit: str
+    name: str
+    pct: float
+    addr: int | None
+
+
+def _parse_addr(raw: object) -> int | None:
+    if raw is None or isinstance(raw, bool):
+        return None
+    if isinstance(raw, int):
+        return raw
+    if isinstance(raw, str):
+        s = raw.strip()
+        if not s:
+            return None
+        try:
+            return int(s, 0)
+        except ValueError:
+            return None
+    return None
+
+
+def _fn_key(fn: _Fn) -> tuple[str, int | str]:
+    if fn.addr is not None:
+        return ("addr", fn.addr)
+    return ("name", f"{fn.unit}::{fn.name}")
+
+
+def _fns(path: Path) -> tuple[dict, dict[tuple[str, int | str], _Fn]]:
     d = json.loads(path.read_text())
-    fns = {}
-    for u in d["units"]:
+    fns: dict[tuple[str, int | str], _Fn] = {}
+    for u in d.get("units", []):
+        unit = u["name"]
         for f in u.get("functions", []):
-            fns[f"{u['name']}::{f['name']}"] = f.get("fuzzy_match_percent", 0.0)
-    return d["measures"], fns
+            raw_pct = f.get("fuzzy_match_percent")
+            pct = 0.0 if raw_pct is None else float(raw_pct)
+            addr = _parse_addr((f.get("metadata") or {}).get("virtual_address"))
+            entry = _Fn(unit=unit, name=f["name"], pct=pct, addr=addr)
+            fns[_fn_key(entry)] = entry
+    return d.get("measures") or {}, fns
 
 
 def compare(base: Path, new: Path) -> tuple[bool, list[str]]:
     bm, bf = _fns(base)
     nm, nf = _fns(new)
-    lost = sorted(k for k, v in bf.items() if v == 100.0 and nf.get(k, 0.0) < 100.0)
-    lines = [f"matched_functions {bm.get('matched_functions')} -> {nm.get('matched_functions')}",
-             f"fuzzy {bm.get('fuzzy_match_percent', 0):.2f} -> {nm.get('fuzzy_match_percent', 0):.2f}",
-             f"matched_data_percent {bm.get('matched_data_percent', 0):.2f} -> {nm.get('matched_data_percent', 0):.2f}"]
-    lines += [f"LOST {k} -> {nf.get(k, 'missing')}" for k in lost]
-    return not lost, lines
+    info_lines: list[str] = []
+    lost_lines: list[str] = []
+    ordered = sorted(bf.items(), key=lambda kv: (kv[1].unit, kv[1].name, kv[1].addr if kv[1].addr is not None else -1))
+    for k, b in ordered:
+        n = nf.get(k)
+        if n is not None and b.addr is not None:
+            if b.unit != n.unit and b.name != n.name:
+                info_lines.append(
+                    f"INFO move+rename 0x{b.addr:08x} {b.unit} -> {n.unit}, {b.name} -> {n.name}"
+                )
+            elif b.name != n.name:
+                info_lines.append(f"INFO rename 0x{b.addr:08x} {b.unit}: {b.name} -> {n.name}")
+            elif b.unit != n.unit:
+                info_lines.append(f"INFO move 0x{b.addr:08x} {b.name}: {b.unit} -> {n.unit}")
+        if b.pct == 100.0 and (n is None or n.pct < 100.0):
+            addr_tag = f" [0x{b.addr:08x}]" if b.addr is not None else ""
+            if n is None:
+                lost_lines.append(f"LOST {b.unit}::{b.name}{addr_tag} -> missing")
+            elif (n.unit, n.name) != (b.unit, b.name):
+                lost_lines.append(f"LOST {b.unit}::{b.name}{addr_tag} -> {n.pct} (now {n.unit}::{n.name})")
+            else:
+                lost_lines.append(f"LOST {b.unit}::{b.name}{addr_tag} -> {n.pct}")
+    lines = [
+        f"matched_functions {bm.get('matched_functions')} -> {nm.get('matched_functions')}",
+        f"fuzzy {bm.get('fuzzy_match_percent', 0):.2f} -> {nm.get('fuzzy_match_percent', 0):.2f}",
+        f"matched_data_percent {bm.get('matched_data_percent', 0):.2f} -> {nm.get('matched_data_percent', 0):.2f}",
+    ]
+    lines += info_lines
+    lines += lost_lines
+    return not lost_lines, lines
 
 
 def main(argv: list[str] | None = None) -> int:

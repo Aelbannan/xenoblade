@@ -348,8 +348,8 @@ extern "C" void simAttachModel(CScnItemModel* model, CModelDispNameParam* param)
 extern "C" void __ct__CMcaFile(CModelDispMca* self, u32 anim);
 // __construct_array is declared once by the MWCC runtime owner header above.
 
-extern "C" cf::CfObjectMove* getPlayer__Q22cf13CfGameManagerFi(s32 index);
-extern "C" u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+// cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
+// cf::CfGameManager::getQueuedFileEventCount() is declared in kyoshin/cf/CfGameManager.hpp.
 // C++-mangled import: getCfObjectPc(cf::CfObjectMove*) => getCfObjectPc__FPQ22cf12CfObjectMove.
 CModelDispActor* getCfObjectPc(cf::CfObjectMove* move);
 

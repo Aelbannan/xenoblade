@@ -17,36 +17,12 @@ extern "C" {
     // IWorkEvent / CWorkThread virtuals referenced by the compiler-emitted
     // vtable.
 
-    bool OnFileEvent__10IWorkEventFP10CEventFile(IWorkEvent* self, CEventFile*);
     bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
     bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    void OnPauseTrigger__10IWorkEventFb(IWorkEvent* self, bool);
     bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
-    void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
 
     void wkRender__11CWorkThreadFv(CWorkThread* self);
     void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
@@ -642,37 +618,12 @@ extern "C" {
     extern GXRenderModeObj GXMpal480Int;
     extern GXRenderModeObj GXMpal480Prog;
     extern GXRenderModeObj GXMpal480ProgSoft;
-    bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent* self, UNKTYPE*, const char*);
-    bool OnFileEvent__10IWorkEventFP10CEventFile(IWorkEvent* self, CEventFile*);
     bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
     bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    void OnPauseTrigger__10IWorkEventFb(IWorkEvent* self, bool);
     bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
     bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
-    void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
 
     void wkRender__11CWorkThreadFv(CWorkThread* self);
     void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);

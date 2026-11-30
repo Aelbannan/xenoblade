@@ -24,6 +24,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PY = sys.executable
 _ANSI = re.compile(r"\x1b\[[0-9;]*m")
 _INCLUDE_RE = re.compile(r'^\s*#\s*include\s*[<"]([^>"]+)[>"]', re.M)
+_LOCAL_INCLUDE_RE = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
 
 HUB_INCLUDER_LIMIT = 10
 _TU_SUFFIXES = (".cpp", ".c", ".cp")
@@ -204,6 +205,7 @@ def header_includer_counts(root: Path | None = None, *, refresh: bool = False) -
             hdr_paths.add(rp)
             key = str(rp.relative_to(base.resolve())).replace("\\", "/")
             hdr_by_key.setdefault(key, rp)
+            hdr_by_key.setdefault(str(rp.relative_to(r)).replace("\\", "/"), rp)
 
     def _resolve(inc: str, cur_dir: Path) -> Path | None:
         cand = cur_dir / inc
@@ -281,36 +283,215 @@ def is_hub_header(
     return n > limit, n
 
 
+def _include_search_roots(src_path: Path, root: Path) -> list[Path]:
+    """Ordered search roots for resolving local ``#include "..."`` directives."""
+    r = root.resolve()
+    roots: list[Path] = [src_path.resolve().parent, r / "include", r / "src", r]
+    libs = r / "libs"
+    if libs.is_dir():
+        for lib in sorted(libs.iterdir()):
+            if lib.is_dir():
+                for sub in ("include", "src"):
+                    cand = lib / sub
+                    if cand.is_dir():
+                        roots.append(cand)
+    return roots
+
+
+def _resolve_local_includes(src_path: Path, src_text: str, root: Path) -> list[Path]:
+    """Return resolved existing header paths for direct local ``#include "..."`` in *src_text*."""
+    r = root.resolve()
+    roots = _include_search_roots(src_path, r)
+    found: list[Path] = []
+    seen: set[Path] = set()
+    for m in _LOCAL_INCLUDE_RE.finditer(src_text):
+        inc = m.group(1).strip()
+        if not inc:
+            continue
+        for base in roots:
+            cand = base / inc
+            if not cand.is_file() or ".ctx." in cand.name:
+                continue
+            rp = cand.resolve()
+            try:
+                rp.relative_to(r)
+            except ValueError:
+                continue
+            if rp not in seen:
+                seen.add(rp)
+                found.append(rp)
+            break
+    return found
+
+
+def _symbol_class_name(symbol: str) -> str:
+    """Innermost C++ class name from a CodeWarrior mangled symbol, or ``''``."""
+    idx = symbol.find("__", 2 if symbol.startswith("__") else 0)
+    if idx == -1:
+        return ""
+    rest = symbol[idx + 2:]
+    if not rest or rest.startswith("F"):
+        return ""
+    return _mangled_class(rest)
+
+
+def find_symbol_in_includes(
+    src_path: Path,
+    src_text: str,
+    symbol: str,
+    *,
+    root: Path | None = None,
+    _inc_cache: list[tuple[Path, str]] | None = None,
+) -> tuple[Path | None, str]:
+    """Locate *symbol*'s definition in *src_path* or its direct local ``#include`` headers.
+
+    Returns ``(defining_path, body)`` or ``(None, '')`` when not found.
+    """
+    body = function_source(src_text, symbol)
+    if body:
+        return src_path, body
+
+    r = root or ROOT
+    if _inc_cache is None:
+        hdrs: list[tuple[Path, str]] = []
+        for hp in _resolve_local_includes(src_path, src_text, r):
+            try:
+                hdrs.append((hp, hp.read_text(encoding="utf-8", errors="replace")))
+            except OSError:
+                continue
+    else:
+        hdrs = _inc_cache
+
+    cls = _symbol_class_name(symbol)
+    base = _demangled_base(symbol)
+    pass1_names: list[str] = [symbol]
+    if base and "::" in base:
+        pass1_names.append(base)
+    elif cls and base and base != symbol:
+        pass1_names.append(f"{cls}::{base}")
+    elif not cls and base and base != symbol:
+        pass1_names.append(base)
+
+    for hp, htxt in hdrs:
+        for name in pass1_names:
+            body = _find_def(htxt, name)
+            if body:
+                return hp, body
+
+    inline_name = base.split("::", 1)[-1] if "::" in base else base
+    if cls and inline_name:
+        cls_re = re.compile(rf"\b{re.escape(cls)}\b")
+        for hp, htxt in hdrs:
+            if cls_re.search(htxt):
+                body = _find_def(htxt, inline_name)
+                if body:
+                    return hp, body
+    return None, ""
+
+
+def resolve_symbol_def_headers(
+    src_path: Path,
+    symbols: Sequence[str],
+    *,
+    root: Path | None = None,
+    hub_limit: int = HUB_INCLUDER_LIMIT,
+    counts: Mapping[str, int] | None = None,
+    src_text: str | None = None,
+) -> tuple[list[str], list[tuple[str, str, int]], dict[str, tuple[str, str]]]:
+    """Find headers included by *src_path* that define any target in *symbols*.
+
+    Returns ``(extra_owned_rel_paths, blocked_defs, sym_defs)`` where:
+    - ``extra_owned_rel_paths`` are non-hub, non-reserved included headers defining
+      a target symbol (to be added to owned files and snapshotted in ``orig/``);
+    - ``blocked_defs`` is ``[(symbol, hdr_rel, includer_count), ...]`` for target
+      symbols defined in a hub (> ``hub_limit`` TUs) or reserved header;
+    - ``sym_defs`` maps ``symbol -> (defining_rel_path, body)``.
+    """
+    r = (root or ROOT).resolve()
+    text = src_text if src_text is not None else src_path.read_text(encoding="utf-8", errors="replace")
+    src_rp = src_path.resolve()
+    src_rel = str(src_rp.relative_to(r)).replace("\\", "/")
+
+    inc_cache: list[tuple[Path, str]] | None = None
+    extra_owned: list[str] = []
+    blocked_defs: list[tuple[str, str, int]] = []
+    sym_defs: dict[str, tuple[str, str]] = {}
+
+    for sym in symbols:
+        body = function_source(text, sym)
+        if body:
+            sym_defs[sym] = (src_rel, body)
+            continue
+        if inc_cache is None:
+            inc_cache = []
+            for hp in _resolve_local_includes(src_path, text, r):
+                try:
+                    inc_cache.append((hp, hp.read_text(encoding="utf-8", errors="replace")))
+                except OSError:
+                    continue
+        def_path, body = find_symbol_in_includes(src_path, text, sym, root=r, _inc_cache=inc_cache)
+        if def_path is None:
+            continue
+        def_rp = def_path.resolve()
+        def_rel = str(def_rp.relative_to(r)).replace("\\", "/")
+        sym_defs[sym] = (def_rel, body)
+        if def_rp == src_rp:
+            continue
+        hub, n_inc = is_hub_header(def_path, root=r, limit=hub_limit, counts=counts)
+        if hub or is_reserved_file(def_rel):
+            if (sym, def_rel, n_inc) not in blocked_defs:
+                blocked_defs.append((sym, def_rel, n_inc))
+        elif def_rel not in extra_owned:
+            extra_owned.append(def_rel)
+
+    return extra_owned, blocked_defs, sym_defs
+
+
 def owned_files(
     unit: str,
     *,
     root: Path | None = None,
     hub_limit: int = HUB_INCLUDER_LIMIT,
     counts: Mapping[str, int] | None = None,
+    symbols: Sequence[str] | None = None,
 ) -> tuple[list[str], str | None, int]:
     """Return ``(owned_rel_paths, excluded_header_rel, hub_includer_count)``.
 
-    Ownership is strictly the TU source plus its own non-hub, non-reserved header
-    (<=10 TUs). Hub headers and reserved files (``CScnEnvLgtCtrl*``, ``CCol3``/
-    ``CCol4``, ``CfObject*.hpp``, ``CView*``) are never owned by a wave task.
+    Ownership is the TU source plus its own non-hub, non-reserved header
+    (<=``hub_limit`` TUs), plus any non-hub, non-reserved local ``#include`` header
+    that defines one of *symbols* (when *symbols* is provided). Hub headers and
+    reserved files (``CScnEnvLgtCtrl*``, ``CCol3``/``CCol4``, ``CfObject*.hpp``,
+    ``CView*``) are never owned by a wave task.
     """
     r = root or ROOT
     unit = unit.removeprefix("main/")
     src_path = _source_for(unit, root=r)
     if src_path is None:
         return [], None, 0
-    src_rel = str(src_path.resolve().relative_to(r.resolve()))
+    src_rel = str(src_path.resolve().relative_to(r.resolve())).replace("\\", "/")
     if is_reserved_file(src_rel):
         return [], None, 0
     files = [src_rel]
+    excl_hdr: str | None = None
+    excl_inc = 0
     hdr = _header_for(src_path, r)
     if hdr and hdr.is_file():
-        hdr_rel = str(hdr.resolve().relative_to(r.resolve()))
+        hdr_rel = str(hdr.resolve().relative_to(r.resolve())).replace("\\", "/")
         hub, n_inc = is_hub_header(hdr, root=r, limit=hub_limit, counts=counts)
         if hub or is_reserved_file(hdr_rel):
-            return files, hdr_rel, n_inc
-        files.append(hdr_rel)
-    return files, None, 0
+            excl_hdr, excl_inc = hdr_rel, n_inc
+        else:
+            files.append(hdr_rel)
+    if symbols:
+        extra_owned, blocked_defs, _ = resolve_symbol_def_headers(
+            src_path, symbols, root=r, hub_limit=hub_limit, counts=counts,
+        )
+        for h in extra_owned:
+            if h not in files:
+                files.append(h)
+        if excl_hdr is None and blocked_defs:
+            excl_hdr, excl_inc = blocked_defs[0][1], blocked_defs[0][2]
+    return files, excl_hdr, excl_inc
 
 
 def _mangled_class(rest: str) -> str:
@@ -411,10 +592,17 @@ def _premangled_note(symbol: str, body: str) -> str:
     )
 
 
-def _files_section(files: list[str], hub_hdr: str | None, hub_includers: int) -> str:
-    if hub_hdr and hub_includers > HUB_INCLUDER_LIMIT:
+def _files_section(
+    files: list[str],
+    hub_hdr: str | None,
+    hub_includers: int,
+    *,
+    hub_limit: int = HUB_INCLUDER_LIMIT,
+    blocked_defs: Sequence[tuple[str, str, int]] = (),
+) -> str:
+    if hub_hdr and hub_includers > hub_limit:
         hub_note = (
-            f"\nNote: `{hub_hdr}` is a hub header (included by {hub_includers} TUs > {HUB_INCLUDER_LIMIT}) "
+            f"\nNote: `{hub_hdr}` is a hub header (included by {hub_includers} TUs > {hub_limit}) "
             f"and is READ-ONLY — do not edit it."
         )
     elif hub_hdr and is_reserved_file(hub_hdr):
@@ -423,6 +611,22 @@ def _files_section(files: list[str], hub_hdr: str | None, hub_includers: int) ->
         hub_note = f"\nNote: `{hub_hdr}` is READ-ONLY — do not edit it."
     else:
         hub_note = ""
+    def_notes: list[str] = []
+    for sym, hdr_rel, n_inc in blocked_defs:
+        if n_inc > hub_limit:
+            def_notes.append(
+                f"\nWARNING: target `{sym}` is defined in hub header `{hdr_rel}` "
+                f"(included by {n_inc} TUs > {hub_limit}) and is READ-ONLY — do not edit it."
+            )
+        elif is_reserved_file(hdr_rel):
+            def_notes.append(
+                f"\nWARNING: target `{sym}` is defined in reserved header `{hdr_rel}` "
+                f"and is READ-ONLY — do not edit it."
+            )
+        else:
+            def_notes.append(
+                f"\nWARNING: target `{sym}` is defined in READ-ONLY header `{hdr_rel}` — do not edit it."
+            )
     return (
         "## Files\n\n"
         + "\n".join("- " + f for f in files)
@@ -430,6 +634,7 @@ def _files_section(files: list[str], hub_hdr: str | None, hub_includers: int) ->
         "if the fix needs a hub-header or callee change outside these files, stop and "
         "report `BLOCKED <class>: <what>` naming the exact header/member or callee and your evidence)"
         + hub_note
+        + "".join(def_notes)
     )
 
 
@@ -580,6 +785,20 @@ def _diagnosis_section(
     return "\n".join(lines) + "\n\n"
 
 
+def _diagnosis_hub_limit(
+    diagnosis: Sequence[Mapping[str, object]] | None,
+    hub_limit: int | None,
+) -> int:
+    if hub_limit is not None:
+        return int(hub_limit)
+    if diagnosis:
+        for entry in diagnosis:
+            val = entry.get("hub_includer_threshold")
+            if val is not None:
+                return int(val)
+    return HUB_INCLUDER_LIMIT
+
+
 def build_unit(
     unit: str,
     symbols: list[str],
@@ -587,6 +806,7 @@ def build_unit(
     *,
     counts: Mapping[str, int] | None = None,
     diagnosis: Sequence[Mapping[str, object]] | None = None,
+    hub_limit: int | None = None,
 ) -> str:
     """Build a single pack for a multi-function TU task (unit mode or plan pool).
 
@@ -598,7 +818,18 @@ def build_unit(
     src = src_path.read_text(encoding="utf-8", errors="replace") if src_path else ""
     hdr = _header_for(src_path, ROOT)
     hdr_text = hdr.read_text(encoding="utf-8", errors="replace") if (hdr and hdr.is_file()) else ""
-    files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
+    eff_hub_limit = _diagnosis_hub_limit(diagnosis, hub_limit)
+    files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, hub_limit=eff_hub_limit, counts=counts)
+    extra_owned: list[str] = []
+    blocked_defs: list[tuple[str, str, int]] = []
+    sym_defs: dict[str, tuple[str, str]] = {}
+    if src_path is not None:
+        extra_owned, blocked_defs, sym_defs = resolve_symbol_def_headers(
+            src_path, symbols, root=ROOT, hub_limit=eff_hub_limit, counts=counts, src_text=src,
+        )
+        for h in extra_owned:
+            if h not in files:
+                files.append(h)
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
     rel = files[0] if files else "?"
     hdr_rel = str(hdr.resolve().relative_to(ROOT.resolve())) if (hdr and hdr.is_file()) else None
@@ -606,7 +837,11 @@ def build_unit(
 
     fn_sections: list[str] = []
     for idx, sym in enumerate(symbols, 1):
-        body = function_source(src, sym) or "(not found by name; search the file)"
+        def_rel, raw_body = sym_defs.get(sym, (None, ""))
+        if raw_body and def_rel and def_rel != rel:
+            body = f"// Defined in {def_rel}\n{raw_body}"
+        else:
+            body = raw_body or "(not found by name; search the file)"
         note = _premangled_note(sym, body)
         fn_sections.append(
             f"## Function {idx}/{len(symbols)}: `{sym}`\n\n"
@@ -674,7 +909,7 @@ def build_unit(
     return f"""# Task {task}: finish unit `{unit}` ({len(symbols)} function(s))
 
 {RULES}
-{shapes.pack_section()}{_files_section(files, hub_hdr, hub_includers)}
+{shapes.pack_section()}{_files_section(files, hub_hdr, hub_includers, hub_limit=eff_hub_limit, blocked_defs=blocked_defs)}
 
 Includes of {rel}:
 ```
@@ -700,10 +935,11 @@ def build(
     *,
     counts: Mapping[str, int] | None = None,
     diagnosis: Sequence[Mapping[str, object]] | None = None,
+    hub_limit: int | None = None,
 ) -> str:
     symbols = [s.strip() for s in symbol.split(",") if s.strip()]
     if len(symbols) > 1:
-        return build_unit(unit, symbols, task, counts=counts, diagnosis=diagnosis)
+        return build_unit(unit, symbols, task, counts=counts, diagnosis=diagnosis, hub_limit=hub_limit)
     sym = symbols[0] if symbols else symbol
     unit = unit.removeprefix("main/")
     src_path = _source_for(unit)
@@ -720,11 +956,26 @@ def build(
     diag_block = _diagnosis_section(diagnosis, task=task)
     diag_renames = _diagnosis_renames(diagnosis)
     all_cmd = _all_check_cmd(unit, diag_renames)
-    files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
-    body = function_source(src, sym) or "(not found by name; search the file)"
+    eff_hub_limit = _diagnosis_hub_limit(diagnosis, hub_limit)
+    files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, hub_limit=eff_hub_limit, counts=counts)
+    extra_owned: list[str] = []
+    blocked_defs: list[tuple[str, str, int]] = []
+    sym_defs: dict[str, tuple[str, str]] = {}
+    if src_path is not None:
+        extra_owned, blocked_defs, sym_defs = resolve_symbol_def_headers(
+            src_path, [sym], root=ROOT, hub_limit=eff_hub_limit, counts=counts, src_text=src,
+        )
+        for h in extra_owned:
+            if h not in files:
+                files.append(h)
+    rel = files[0] if files else "?"
+    def_rel, raw_body = sym_defs.get(sym, (None, ""))
+    if raw_body and def_rel and def_rel != rel:
+        body = f"// Defined in {def_rel}\n{raw_body}"
+    else:
+        body = raw_body or "(not found by name; search the file)"
     note = _premangled_note(sym, body)
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
-    rel = files[0] if files else "?"
     if diagnosis:
         custom_acc = next((str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")), None)
         if custom_acc:
@@ -772,7 +1023,7 @@ def build(
     return f"""# Task {task}: match `{sym}` in `{unit}`
 
 {RULES}
-{shapes.pack_section()}{_files_section(files, hub_hdr, hub_includers)}
+{shapes.pack_section()}{_files_section(files, hub_hdr, hub_includers, hub_limit=eff_hub_limit, blocked_defs=blocked_defs)}
 
 Includes of {rel}:
 ```

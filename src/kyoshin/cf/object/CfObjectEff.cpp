@@ -143,38 +143,38 @@ void CfObjectEff::detachChildEf() {
 void cf::CfObjectModel::CfObjectModel_UnkVirtualFunc18() {}
 
 namespace cf {
-// Retail symbol detachPrtnrA___Q22cf11CfObjectEffFv (void params in the name)
-// but the body consumes an object pointer in r4 - forced-name form.
+// Real member form of retail detachPrtnrA___Q22cf11CfObjectEffFv: its Fv
+// suffix was an uneducated guess (the body consumes an object pointer).
 // Detaches `obj` from either the 0x9C or 0xA0 slot when the active sub-object
 // is set: tears the sub-object down, clears the slot and sets flag 0x40.
-extern "C" bool detachPrtnrA___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, u8* obj) {
-    if (self->hasChildEffs_() != 0) {
-        if (self->mField9C == obj) {
-            self->detachChildEf();
-            self->mField9C = 0;
-            u32 flags = self->mFlags68;
-            self->mFlags68 = flags | 0x40;
+bool cf::CfObjectEff::detachPrtnrA_(u8* obj) {
+    if (hasChildEffs_() != 0) {
+        if (mField9C == obj) {
+            detachChildEf();
+            mField9C = 0;
+            u32 flags = mFlags68;
+            mFlags68 = flags | 0x40;
             return true;
         }
-        if (self->mFieldA0 == obj) {
-            self->detachChildEf();
-            self->mFieldA0 = 0;
-            u32 flags = self->mFlags68;
-            self->mFlags68 = flags | 0x40;
+        if (mFieldA0 == obj) {
+            detachChildEf();
+            mFieldA0 = 0;
+            u32 flags = mFlags68;
+            mFlags68 = flags | 0x40;
             return true;
         }
     }
     return false;
 }
-// Retail symbol detachBoundO___Q22cf11CfObjectEffFv (void params in the name)
-// but the body consumes an object pointer in r4 - forced-name form.
-extern "C" bool detachBoundO___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, u8* arg) {
-    if (self->hasChildEffs_() != 0 && arg == self->mField98) {
-        self->detachChildEf();
-        u32 flags = self->mFlags68;
-        self->mField9C = 0;
-        self->mField98 = 0;
-        self->mFlags68 = flags | 0x40;
+// Real member form of retail detachBoundO___Q22cf11CfObjectEffFv: its Fv
+// suffix was an uneducated guess (the body consumes an object pointer).
+bool cf::CfObjectEff::detachBoundO_(u8* arg) {
+    if (hasChildEffs_() != 0 && arg == mField98) {
+        detachChildEf();
+        u32 flags = mFlags68;
+        mField9C = 0;
+        mField98 = 0;
+        mFlags68 = flags | 0x40;
         return true;
     }
     return false;
@@ -213,19 +213,19 @@ extern "C" void setEffEnable___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, bool 
     else
         self->mFlags68 &= ~0x100000;
 }
-// Retail symbol setChildFlag___Q22cf11CfObjectEffFv (void params in the name)
-// but the body consumes a flag in r4 - forced-name form.
-extern "C" void setChildFlag___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, int flag) {
-    if (self->mChildEff != nullptr) {
+// Real member form of retail setChildFlag___Q22cf11CfObjectEffFv: its Fv
+// suffix was an uneducated guess (the body consumes an int flag).
+void cf::CfObjectEff::setChildFlag_(int flag) {
+    if (mChildEff != nullptr) {
         // Bit 10 (0x400) of the child's u16 at +0x0 doubles as an enabled flag;
         // the != comparison makes MWCC form the neg/or truth-mask and insert
         // its sign bit via rlwimi, matching retail.
-        self->mChildEff->flag400 = flag != 0;
+        mChildEff->flag400 = flag != 0;
     }
     if (flag)
-        self->mFlagsA4 |= 0x1;
+        mFlagsA4 |= 0x1;
     else
-        self->mFlagsA4 &= ~0x1;
+        mFlagsA4 &= ~0x1;
 }
 } // namespace cf
 
@@ -356,12 +356,11 @@ extern "C" void setEffYPos_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float
 }
 } // namespace cf
 
-float getEffYPos_____Q22cf11CfObjectEffFv(void* self) {
-    cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(self);
-    if (obj->mChildEff != nullptr) {
-        return obj->mChildEff->unk2C;
+float cf::CfObjectEff::getEffYPos___() {
+    if (mChildEff != nullptr) {
+        return mChildEff->unk2C;
     }
-    return reinterpret_cast<float&>(static_cast<cf::CfObject*>(obj)->mField4C);
+    return reinterpret_cast<float&>(static_cast<cf::CfObject*>(this)->mField4C);
 }
 
 namespace cf {
@@ -411,22 +410,21 @@ void setChild34Sc_(void* obj, const void* src) {
     static_cast<cf::CfObject*>(eff)->mFloat60 = f;
 }
 
-float getScaleComp___Q22cf11CfObjectEffFv(char* self) {
-    cf::CfObjectEff* obj = reinterpret_cast<cf::CfObjectEff*>(self);
-    if (obj->mChildEff != nullptr) {
-        return reinterpret_cast<float&>(obj->mChildEff->unk34[1]);
+float cf::CfObjectEff::getScaleComp_() {
+    if (mChildEff != nullptr) {
+        return reinterpret_cast<float&>(mChildEff->unk34[1]);
     }
-    return static_cast<cf::CfObject*>(obj)->mFloat60;
+    return static_cast<cf::CfObject*>(this)->mFloat60;
 }
 
 namespace cf {
-// Retail symbol setEffLockFg___Q22cf11CfObjectEffFv (void params in the name)
-// but the body consumes a bool flag in r4 - forced-name form.
-extern "C" void setEffLockFg___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, bool flag) {
+// Real virtual setEffLockFg_(u32) for retail setEffLockFg___Q22cf11CfObjectEffFv;
+// its Fv suffix was an uneducated guess (the raw u32 bit is consumed directly).
+void cf::CfObjectEff::setEffLockFg_(u32 flag) {
     if (flag)
-        self->mFlagsA4 |= 0x4;
+        mFlagsA4 |= 0x4;
     else
-        self->mFlagsA4 &= ~0x4;
+        mFlagsA4 &= ~0x4;
 }
 } // namespace cf
 
@@ -743,10 +741,10 @@ CfObjectEff::~CfObjectEff() {
     mSubObj90 = &lbl_eu_80528870[0x178];
     this->CfObject_releaseMoveTargets();
 }
-// Retail symbol name is testFlagA4_____Q22cf11CfObjectEffFv (void params in the
-// name) but the body consumes a mask argument in r4 - forced-name form.
-extern "C" bool testFlagA4_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, u16 flags) {
-    return (self->mFlagsA4 & flags) != 0;
+// Real member form of retail testFlagA4_____Q22cf11CfObjectEffFv: its Fv
+// suffix was an uneducated guess (the body consumes a u16 mask).
+bool cf::CfObjectEff::testFlagA4___(u16 flags) {
+    return (mFlagsA4 & flags) != 0;
 }
 
 

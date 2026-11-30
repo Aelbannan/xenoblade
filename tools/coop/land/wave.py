@@ -44,6 +44,7 @@ import sys
 import time
 from collections import Counter
 from pathlib import Path
+from typing import Sequence
 
 from tools.coop import faithful
 from tools.coop.land import bans, ledger, pack
@@ -64,6 +65,13 @@ PLAN_SKIP_CAUSES = frozenset({
     "symbol_rename_stringbase",
     "symbol_metadata_or_reloc",
 })
+
+CLEANUP_DEFAULT_COUNTERS = (
+    "label",
+    "ban:premangled",
+    "ban:premangled_c_decl",
+    "mangled_c",
+)
 
 MODELS = {"hy4": "opencode-go/hy4-flash-free", "ds": "opencode-go/deepseek-v4.1-flash"}
 
@@ -299,6 +307,7 @@ def _plan_entry_allowed(
     causes_filter: set[str] | None,
     skip_causes: frozenset[str] | set[str] = PLAN_SKIP_CAUSES,
     include_mechanical: bool = False,
+    hub_limit: int = pack.HUB_INCLUDER_LIMIT,
 ) -> bool:
     if entry.get("mechanical") and not include_mechanical:
         return False
@@ -323,7 +332,7 @@ def _plan_entry_allowed(
             return False
         if _is_header_path(ef):
             ef_norm = ef.lstrip("./").replace("\\", "/")
-            is_hub, _ = pack.is_hub_header(ROOT / ef_norm, root=ROOT, counts=inc_counts)
+            is_hub, _ = pack.is_hub_header(ROOT / ef_norm, root=ROOT, limit=hub_limit, counts=inc_counts)
             if is_hub or ef_norm not in owned:
                 return False
     return True
@@ -336,9 +345,11 @@ def _plan_meta_entry(
     plan_title: str | None = None,
     plan_rule: str | None = None,
     plan_acceptance: str | None = None,
+    hub_includer_threshold: int | None = None,
 ) -> dict:
     keep = ("symbol", "root_cause", "summary", "proposed_edits", "evidence",
-            "collateral_note", "confidence", "group_key", "renames")
+            "collateral_note", "confidence", "group_key", "renames", "target_counters",
+            "hub_includer_threshold")
     out = {"unit": unit, **{k: entry.get(k) for k in keep if k in entry}}
     title = entry.get("plan_title") or plan_title
     rule = entry.get("plan_rule") or plan_rule
@@ -349,6 +360,8 @@ def _plan_meta_entry(
         out["plan_rule"] = rule
     if acc:
         out["plan_acceptance"] = acc
+    if "hub_includer_threshold" not in out and hub_includer_threshold is not None:
+        out["hub_includer_threshold"] = hub_includer_threshold
     return out
 
 
@@ -401,6 +414,9 @@ def select(
         plan_title = str(plan_data["plan_title"]) if plan_data.get("plan_title") else None
         plan_rule = str(plan_data["plan_rule"]) if plan_data.get("plan_rule") else None
         plan_acceptance = str(plan_data["plan_acceptance"]) if plan_data.get("plan_acceptance") else None
+        raw_hub_thresh = plan_data.get("hub_includer_threshold")
+        plan_hub_limit = int(raw_hub_thresh) if raw_hub_thresh is not None else pack.HUB_INCLUDER_LIMIT
+        preserve_order = bool(plan_data.get("preserve_order", False))
         if plan_data.get("plan_kind"):
             plan_meta_extra["plan_kind"] = str(plan_data["plan_kind"])
         if plan_title:
@@ -409,6 +425,10 @@ def select(
             plan_meta_extra["plan_rule"] = plan_rule
         if plan_acceptance:
             plan_meta_extra["plan_acceptance"] = plan_acceptance
+        if raw_hub_thresh is not None:
+            plan_meta_extra["hub_includer_threshold"] = plan_hub_limit
+        if plan_data.get("target_counters"):
+            plan_meta_extra["target_counters"] = [str(c) for c in plan_data["target_counters"]]
 
         grouped: dict[str, tuple[str, list[str], list[dict]]] = {}
         seen_syms: dict[str, set[str]] = {}
@@ -422,7 +442,7 @@ def select(
             src = pack._source_for(unit, root=ROOT)
             if src is None:
                 continue
-            owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
+            owned, _, _ = pack.owned_files(unit, root=ROOT, hub_limit=plan_hub_limit, counts=inc_counts)
             if not owned:
                 continue  # reserved source file
             if not _plan_entry_allowed(
@@ -432,6 +452,7 @@ def select(
                 causes_filter=causes_filter,
                 skip_causes=skip_causes,
                 include_mechanical=include_mechanical,
+                hub_limit=plan_hub_limit,
             ):
                 continue
             if sym in seen_syms.setdefault(unit, set()):
@@ -458,7 +479,8 @@ def select(
                 continue  # every function already tried at this exact source state
             tot_sz = sum(int(e.get("size") or 0) for e in entries)
             plan_cands.append((unit, rel, owned, entries, tot_sz))
-        plan_cands.sort(key=lambda x: (-len(x[3]), -x[4], x[0]))
+        if not preserve_order:
+            plan_cands.sort(key=lambda x: (-len(x[3]), -x[4], x[0]))
 
         for unit, rel, owned, entries, tot_sz in plan_cands:
             if any(f in used for f in owned):
@@ -489,7 +511,12 @@ def select(
             })
             plan_meta_entries[unit] = {
                 e["symbol"]: _plan_meta_entry(
-                    e, unit, plan_title=plan_title, plan_rule=plan_rule, plan_acceptance=plan_acceptance
+                    e,
+                    unit,
+                    plan_title=plan_title,
+                    plan_rule=plan_rule,
+                    plan_acceptance=plan_acceptance,
+                    hub_includer_threshold=plan_hub_limit if raw_hub_thresh is not None else None,
                 )
                 for e in entries
             }
@@ -668,11 +695,16 @@ def _targets(wave: str) -> list[dict]:
     return _parse_targets(tsv)
 
 
-def _load_plan_meta(wave_dir: Path) -> dict[str, dict[str, dict]]:
+def _load_plan_meta_doc(wave_dir: Path) -> dict:
     p = wave_dir / PLAN_META
     if not p.is_file():
         return {}
     data = json.loads(p.read_text())
+    return data if isinstance(data, dict) else {}
+
+
+def _load_plan_meta(wave_dir: Path) -> dict[str, dict[str, dict]]:
+    data = _load_plan_meta_doc(wave_dir)
     entries = data.get("entries")
     return entries if isinstance(entries, dict) else {}
 
@@ -733,13 +765,24 @@ def prep(wave: str) -> list[dict]:
     d = WAVES / wave
     unledgered = set(ledger.unledgered())
     inc_counts = pack.header_includer_counts(ROOT)
-    plan_meta = _load_plan_meta(d)
+    plan_doc = _load_plan_meta_doc(d)
+    plan_meta = plan_doc.get("entries") if isinstance(plan_doc.get("entries"), dict) else {}
+    raw_hub_limit = plan_doc.get("hub_includer_threshold")
+    hub_limit = int(raw_hub_limit) if raw_hub_limit is not None else None
     rows = []
     for t in _targets(wave):
         task = t["task"]
         syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
         diag = _task_diagnosis(plan_meta, t["unit"], syms)
-        body = pack.build(t["unit"], t["symbol"], task, counts=inc_counts, diagnosis=diag or None)
+        eff_hub_limit = pack._diagnosis_hub_limit(diag or None, hub_limit)
+        body = pack.build(
+            t["unit"],
+            t["symbol"],
+            task,
+            counts=inc_counts,
+            diagnosis=diag or None,
+            hub_limit=hub_limit,
+        )
         pk = PACKS / f"{task}.md"
         pk.parent.mkdir(parents=True, exist_ok=True)
         pk.write_text(body)
@@ -763,7 +806,34 @@ def prep(wave: str) -> list[dict]:
             prompt += "\nPlanner note for this task (advice, not a licence to break the brief's rules):\n" \
                       + hint.read_text().strip() + "\n"
         (d / f"{task}.prompt").write_text(prompt)
-        rows.append({**t, "prompt": str(d / f"{task}.prompt"), "model_id": MODELS.get(t["model"], t["model"])})
+        src_path = pack._source_for(t["unit"], root=ROOT)
+        blocked_defs: list[tuple[str, str, int]] = []
+        if src_path is not None:
+            _, blocked_defs, _ = pack.resolve_symbol_def_headers(
+                src_path, syms, root=ROOT, hub_limit=eff_hub_limit, counts=inc_counts,
+            )
+        task_flags: list[str] = []
+        for sym, hdr_rel, n_inc in blocked_defs:
+            if n_inc > eff_hub_limit:
+                task_flags.append(f"HUB_DEF:{sym}->{hdr_rel}({n_inc}>{eff_hub_limit})")
+                print(
+                    f"FLAG prep {task}: target {sym} is defined in hub header {hdr_rel} "
+                    f"({n_inc} TUs > {eff_hub_limit}); not added to owned files",
+                    file=sys.stderr,
+                )
+            else:
+                task_flags.append(f"RESERVED_DEF:{sym}->{hdr_rel}")
+                print(
+                    f"FLAG prep {task}: target {sym} is defined in reserved header {hdr_rel}; "
+                    f"not added to owned files",
+                    file=sys.stderr,
+                )
+        rows.append({
+            **t,
+            "prompt": str(d / f"{task}.prompt"),
+            "model_id": MODELS.get(t["model"], t["model"]),
+            "flag": "; ".join(task_flags),
+        })
     return rows
 
 
@@ -795,7 +865,12 @@ def _code_only(text: str) -> str:
     return re.sub(r"\s+", " ", faithful.strip_comments(text)).strip()
 
 
-def screen(orig: dict[str, str], final: dict[str, str]) -> tuple[str, list[str]]:
+def screen(
+    orig: dict[str, str],
+    final: dict[str, str],
+    *,
+    require_decrease: Sequence[str] | None = None,
+) -> tuple[str, list[str]]:
     """('drop'|'hold'|'review', flags) for one task's owned-file contents."""
     flags: list[str] = []
     changed = [f for f in final if final[f] != orig.get(f)]
@@ -809,6 +884,26 @@ def screen(orig: dict[str, str], final: dict[str, str]) -> tuple[str, list[str]]
         rises += [f"{k} +{a[k] - b.get(k, 0)}" for k in a if a[k] > b.get(k, 0)]
     if rises:
         return "hold", rises
+    if require_decrease:
+        req = [str(k) for k in require_decrease if str(k)]
+        if req:
+            before_tot: Counter[str] = Counter()
+            after_tot: Counter[str] = Counter()
+            all_files = set(orig) | set(final)
+            for f in all_files:
+                bc = _counts(orig.get(f, ""))
+                ac = _counts(final.get(f, orig.get(f, "")))
+                for k in req:
+                    before_tot[k] += bc.get(k, 0)
+                    after_tot[k] += ac.get(k, 0)
+            decreases = [
+                f"{k} -{before_tot[k] - after_tot[k]}"
+                for k in req
+                if after_tot[k] < before_tot[k]
+            ]
+            if not decreases:
+                return "drop", [f"no targeted counter decrease ({','.join(req)})"]
+            flags.extend(decreases)
     # review hints (not auto-hold): shapes worth a look in the diff
     for f in changed:
         added = set(final[f].splitlines()) - set(orig.get(f, "").splitlines())
@@ -822,6 +917,32 @@ def screen(orig: dict[str, str], final: dict[str, str]) -> tuple[str, list[str]]
         if re.search(r"\bextern\b", add):
             flags.append("new extern")
     return "review", flags
+
+
+def _task_require_decrease(plan_doc: dict, unit: str, syms: list[str]) -> list[str] | None:
+    """Return targeted counters that must decrease for a cleanup task, or None."""
+    if not plan_doc:
+        return None
+    plan_meta = plan_doc.get("entries") if isinstance(plan_doc.get("entries"), dict) else {}
+    diag = _task_diagnosis(plan_meta, unit, syms)
+    seen: list[str] = []
+    for entry in diag:
+        tcs = entry.get("target_counters")
+        if isinstance(tcs, Sequence) and not isinstance(tcs, str):
+            for c in tcs:
+                cs = str(c).strip()
+                if cs and cs not in seen:
+                    seen.append(cs)
+    if seen:
+        return seen
+    if str(plan_doc.get("plan_kind") or "") == "cleanup":
+        raw = plan_doc.get("target_counters")
+        if isinstance(raw, Sequence) and not isinstance(raw, str):
+            out = [str(c).strip() for c in raw if str(c).strip()]
+            if out:
+                return out
+        return list(CLEANUP_DEFAULT_COUNTERS)
+    return None
 
 
 def parse_renames(text: str) -> list[str]:
@@ -849,19 +970,163 @@ def read_renames(path: Path) -> list[str]:
     return parse_renames(path.read_text(encoding="utf-8", errors="replace"))
 
 
-def collect(wave: str) -> list[dict]:
+def _read_summary_rows(d: Path, targets: list[dict]) -> list[dict]:
+    """Read previously collected summary rows from ``summary.tsv`` without side effects."""
+    sym_by_task = {t["task"]: t["symbol"] for t in targets}
+    rows: list[dict] = []
+    for raw in (d / "summary.tsv").read_text(encoding="utf-8", errors="replace").splitlines():
+        if not raw.strip():
+            continue
+        parts = raw.split("\t")
+        while len(parts) < 6:
+            parts.append("")
+        task, model, verdict, lines_s, result, flags = parts[:6]
+        lines_val: int | str = int(lines_s) if lines_s.isdigit() else lines_s
+        rows.append({
+            "task": task,
+            "model": model,
+            "symbol": sym_by_task.get(task, ""),
+            "result": result,
+            "verdict": verdict,
+            "flags": flags,
+            "lines": lines_val,
+        })
+    return rows
+
+
+def _existing_patch_for(task: str) -> tuple[str, Path] | None:
+    """Return ``('review'|'hold', patch_path)`` if a harvested patch already exists for *task*."""
+    review_p = PLANS / f"{task}.patch"
+    if review_p.is_file():
+        return "review", review_p
+    held_p = PLANS / "held" / f"{task}.patch"
+    if held_p.is_file():
+        return "hold", held_p
+    return None
+
+
+def _existing_collect_history(wave: str) -> set[tuple[str, str, str, str]]:
+    """Return ``(task, unit, symbol, src_sha)`` tuples already recorded for *wave* in HISTORY."""
+    seen: set[tuple[str, str, str, str]] = set()
+    if not HISTORY.is_file():
+        return seen
+    for line in HISTORY.read_text(encoding="utf-8", errors="replace").splitlines():
+        if not line.strip():
+            continue
+        try:
+            r = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if r.get("wave") == wave and "verdict" in r and "unit" in r and "symbol" in r:
+            seen.add((str(r.get("task") or ""), str(r["unit"]), str(r["symbol"]), str(r.get("src_sha") or "")))
+    return seen
+
+
+def _stray_rows(wave: str, owned_all: set[str]) -> tuple[list[str], list[dict]]:
+    other_in_flight = in_flight_files(exclude=wave)
+    stray = [f for f in ledger.unledgered() if f not in owned_all and f not in other_in_flight]
+    if not stray:
+        return [], []
+    return stray, [{
+        "task": "STRAY",
+        "model": "",
+        "verdict": "hold",
+        "lines": len(stray),
+        "result": "gated files changed outside owned sets",
+        "flags": ", ".join(stray[:6]),
+    }]
+
+
+def _reconstruct_rows_readonly(d: Path, targets: list[dict]) -> list[dict]:
+    """Reconstruct summary rows from existing patches without touching files or history."""
+    rows: list[dict] = []
+    for t in targets:
+        task = t["task"]
+        res_f = d / f"{task}.result"
+        result = res_f.read_text().strip().splitlines()[-1] if res_f.is_file() and res_f.read_text().strip() else "(no result)"
+        existing = _existing_patch_for(task)
+        if existing is not None:
+            verdict, patch_p = existing
+            lines = patch_p.read_text(encoding="utf-8", errors="replace").count("\n")
+            flags = ""
+        else:
+            verdict, lines, flags = "drop", 0, "no change"
+        rows.append({
+            "task": task,
+            "model": t["model"],
+            "symbol": t["symbol"],
+            "result": result,
+            "verdict": verdict,
+            "flags": flags,
+            "lines": lines,
+        })
+    return rows
+
+
+def collect(wave: str, *, force: bool = False) -> list[dict]:
     d = WAVES / wave
+    targets = _targets(wave)
+    if not force and (d / COLLECTED_MARKER).is_file():
+        print(
+            f"# collect {wave}: already collected ({COLLECTED_MARKER} exists); "
+            f"keeping existing patches and history (pass --force to re-collect)",
+            file=sys.stderr,
+        )
+        owned_all: set[str] = set()
+        for t in targets:
+            fp = d / f"{t['task']}.files"
+            if fp.is_file():
+                owned_all.update(fp.read_text(encoding="utf-8", errors="replace").split())
+        rows = _read_summary_rows(d, targets) if (d / "summary.tsv").is_file() else _reconstruct_rows_readonly(d, targets)
+        _, stray_rows = _stray_rows(wave, owned_all)
+        return rows + stray_rows
+
     PLANS.mkdir(parents=True, exist_ok=True)
     (PLANS / "held").mkdir(exist_ok=True)
-    owned_all: set[str] = set()
+    plan_doc = _load_plan_meta_doc(d)
+    existing_hist = set() if force else _existing_collect_history(wave)
+    owned_all = set()
     rows = []
-    for t in _targets(wave):
+    for t in targets:
         task = t["task"]
+        syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
         files = (d / f"{task}.files").read_text().split()
         owned_all.update(files)
         orig = {f: (d / task / "orig" / f).read_text(encoding="utf-8", errors="replace") for f in files}
         final = {f: (ROOT / f).read_text(encoding="utf-8", errors="replace") for f in files}
-        verdict, flags = screen(orig, final)
+        req_dec = _task_require_decrease(plan_doc, t["unit"], syms)
+        res_f = d / f"{task}.result"
+        result = res_f.read_text().strip().splitlines()[-1] if res_f.is_file() and res_f.read_text().strip() else "(no result)"
+
+        # Resume safety: if this task already has a harvested patch and the tree equals orig
+        # (e.g. a previous collect crashed mid-wave after restoring this task's files), keep
+        # the existing patch/classification and do not rewrite history unless --force.
+        existing = None if force else _existing_patch_for(task)
+        if existing is not None and all(final[f] == orig[f] for f in files):
+            verdict, patch_p = existing
+            patch_text = patch_p.read_text(encoding="utf-8", errors="replace")
+            flags: list[str] = []
+            if any((d / task / "final" / f).is_file() for f in files):
+                saved_final = {
+                    f: (d / task / "final" / f).read_text(encoding="utf-8", errors="replace")
+                    if (d / task / "final" / f).is_file()
+                    else orig[f]
+                    for f in files
+                }
+                _, flags = screen(orig, saved_final, require_decrease=req_dec)
+            ren_p = patch_p.with_suffix(".renames")
+            if ren_p.is_file():
+                try:
+                    ren_items = parse_renames(ren_p.read_text(encoding="utf-8", errors="replace"))
+                    if verdict == "review" and ren_items:
+                        flags.append(f"renames:{len(ren_items)}")
+                except ValueError as exc:
+                    flags.append(f"invalid .renames ({exc})")
+            rows.append({"task": task, "model": t["model"], "symbol": t["symbol"], "result": result,
+                         "verdict": verdict, "flags": "; ".join(flags), "lines": patch_text.count("\n")})
+            continue
+
+        verdict, flags = screen(orig, final, require_decrease=req_dec)
         parts = []
         for f in files:
             if final[f] == orig[f]:
@@ -874,11 +1139,9 @@ def collect(wave: str) -> list[dict]:
             shutil.copyfile(ROOT / f, dst)
             shutil.copyfile(o, ROOT / f)  # restore: the tree goes back to its ledgered state
         patch = "".join(parts)
-        res_f = d / f"{task}.result"
-        result = res_f.read_text().strip().splitlines()[-1] if res_f.is_file() and res_f.read_text().strip() else "(no result)"
         ren_src = next((p for p in (PLANS / f"{task}.renames", d / f"{task}.renames") if p.is_file()), None)
         ren_raw = ren_src.read_text(encoding="utf-8", errors="replace") if ren_src is not None else ""
-        ren_items: list[str] = []
+        ren_items = []
         ren_err: str | None = None
         if ren_raw.strip():
             arch_ren = d / task / f"{task}.renames"
@@ -912,25 +1175,24 @@ def collect(wave: str) -> list[dict]:
         rows.append({"task": task, "model": t["model"], "symbol": t["symbol"], "result": result,
                      "verdict": verdict, "flags": "; ".join(flags), "lines": patch.count("\n")})
         # Write per-symbol history so unit tasks (comma-joined symbols) mark each symbol individually.
-        syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
         sha = _file_sha(t["src"])
-        with HISTORY.open("a") as h:
-            for sym in syms:
-                h.write(json.dumps({"wave": wave, "task": task, "unit": t["unit"], "symbol": sym,
-                                    "result": result, "verdict": verdict, "src_sha": sha}) + "\n")
+        syms_to_log = syms if force else [sym for sym in syms if (task, t["unit"], sym, sha) not in existing_hist]
+        if syms_to_log:
+            with HISTORY.open("a") as h:
+                for sym in syms_to_log:
+                    h.write(json.dumps({"wave": wave, "task": task, "unit": t["unit"], "symbol": sym,
+                                        "result": result, "verdict": verdict, "src_sha": sha}) + "\n")
+                    existing_hist.add((task, t["unit"], sym, sha))
     shas = {r["task"]: hashlib.sha1(p.read_bytes()).hexdigest()
             for r in rows for p in (PLANS / f"{r['task']}.patch", PLANS / "held" / f"{r['task']}.patch") if p.is_file()}
     (d / "patch_shas.json").write_text(json.dumps(shas, indent=1))  # decide reports reviewer edits
-    other_in_flight = in_flight_files(exclude=wave)
-    stray = [f for f in ledger.unledgered() if f not in owned_all and f not in other_in_flight]
+    stray, stray_rows = _stray_rows(wave, owned_all)
     cols = ("task", "model", "verdict", "lines", "result", "flags")
     (d / "summary.tsv").write_text("".join("\t".join(str(r[k]) for k in cols) + "\n" for r in rows))
     (d / COLLECTED_MARKER).write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
     if stray:
         (d / "stray.txt").write_text("\n".join(stray) + "\n")
-    return rows + ([{"task": "STRAY", "model": "", "verdict": "hold", "lines": len(stray),
-                     "result": "gated files changed outside owned sets", "flags": ", ".join(stray[:6])}]
-                   if stray else [])
+    return rows + stray_rows
 
 
 def record(wave: str, task: str, decision: str, note: str = "") -> None:
@@ -983,6 +1245,8 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("prep"); s.add_argument("wave")
     s = sub.add_parser("wait"); s.add_argument("wave"); s.add_argument("--timeout", type=int, default=5400)
     s = sub.add_parser("collect"); s.add_argument("wave")
+    s.add_argument("--force", action="store_true",
+                   help="re-collect from the working tree even if collected.done or patches already exist")
     s = sub.add_parser("record"); s.add_argument("wave"); s.add_argument("task")
     s.add_argument("decision", choices=("land", "hold", "drop")); s.add_argument("note", nargs="?", default="")
     s = sub.add_parser("queue"); s.add_argument("wave"); s.add_argument("tasks", nargs="+"); s.add_argument("--out", required=True)
@@ -1021,12 +1285,14 @@ def main(argv: list[str]) -> int:
             for rc, fcnt in fn_by_cause.most_common():
                 print(f"#   {rc}: {task_by_cause[rc]} task(s), {fcnt} function(s)", file=sys.stderr)
     elif a.cmd == "prep":
-        print(_table(prep(a.wave), ("task", "model_id", "prompt")))
+        rows = prep(a.wave)
+        cols = ("task", "model_id", "prompt", "flag") if any(r.get("flag") for r in rows) else ("task", "model_id", "prompt")
+        print(_table(rows, cols))
     elif a.cmd == "wait":
         for t, r in wait(a.wave, a.timeout).items():
             print(t, r, sep="\t")
     elif a.cmd == "collect":
-        print(_table(collect(a.wave), ("task", "model", "verdict", "lines", "result", "flags")))
+        print(_table(collect(a.wave, force=a.force), ("task", "model", "verdict", "lines", "result", "flags")))
     elif a.cmd == "record":
         record(a.wave, a.task, a.decision, a.note)
     elif a.cmd == "queue":

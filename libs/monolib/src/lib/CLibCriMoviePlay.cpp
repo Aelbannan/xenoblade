@@ -35,8 +35,8 @@ extern "C" {
 extern "C" {
     // GX cache (typed like CScnBloom / CView -- void* erased at codegen)
     void updateOrthoGX__8CGXCacheFv(CGXCache* cache);
-    void setBlendState__8CGXCacheFii(CGXCache* cache, int a, int b);
-    void resetGXStateA__8CGXCacheFv(CGXCache* cache);
+    // CGXCache::setBlendState / CGXCache::resetGXStateA are real members.
+    //
 
     // `extern` is required: the retail object references this name as UNDEF
     // (4 x R_PPC_EMB_SDA21 in .text); without it this is a tentative
@@ -45,7 +45,7 @@ extern "C" {
 
     // Memory manager
 
-    bool isTvFormatPal__9CDeviceVIFv();
+    // CDeviceVI::isTvFormatPal: real static member.
 
 
     // CRT
@@ -265,7 +265,7 @@ extern "C" int startMovie__16CLibCriMoviePlayFv(const char* filename, u32 allocH
     entry->mWorkBuf = workBuf;
 
     if (workBuf == nullptr) {
-        releaseMovieEntry__16CLibCriMoviePlayFv(entry, 0);
+        CLibCriMoviePlay::releaseMovieEntry(entry, 0);
         return -1;
     }
 
@@ -338,9 +338,9 @@ extern "C" int startMovie__16CLibCriMoviePlayFv(const char* filename, u32 allocH
 // ============================================================================
 // releaseEntry (us-8045e564)
 // CLibCriMoviePlay::releaseMovieEntry()
-// Cleans up and releases movie entries. Body lives in the retail-named
-// wrapper releaseMovieEntry__16CLibCriMoviePlayFv (see below) so MWCC keeps it
-// outlined (large body) and other functions call it directly.
+// Cleans up and releases movie entries. The outlined static member (see
+// below) is large enough that MWCC keeps it out of line and other functions
+// call it directly.
 // ============================================================================
 // ============================================================================
 // isMoviePlaying / unsetPauseFlag / hasActiveMovie / setPauseState
@@ -375,7 +375,7 @@ extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rec
         // YUV->RGB TEV setup (stage-1 map = Y, stage-0/2 map = CbCr)
         setupMovieGfx__16CLibCriMoviePlayFv(GX_TEXMAP0, GX_TEXMAP1);
 
-        setBlendState__8CGXCacheFii(cacheInstance__9CDeviceGX, 0, 0);
+        cacheInstance__9CDeviceGX->setBlendState(0, 0);
         GXSetZMode(GX_FALSE, GX_LEQUAL, GX_FALSE);
 
         // Identity matrices for texture and position transforms
@@ -410,7 +410,7 @@ extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rec
         GXTexCoord1f32(1.0f);
 
         // Flush the quad, then draw the tint overlay on top
-        resetGXStateA__8CGXCacheFv(cacheInstance__9CDeviceGX);
+        cacheInstance__9CDeviceGX->resetGXStateA();
         CViewRoot::updateViewRoot();
 
         CDrawGX drawGx;
@@ -419,7 +419,7 @@ extern "C" bool renderMovie__16CLibCriMoviePlayFv(int id, const ml::CRect16& rec
         drawGx.setCol((const CCol4&)entry->mColor[0]);
         drawGx.renderRect(rect);
 
-        resetGXStateA__8CGXCacheFv(cacheInstance__9CDeviceGX);
+        cacheInstance__9CDeviceGX->resetGXStateA();
         CViewRoot::updateViewRoot();
         // (destructor runs automatically at scope exit)
 
@@ -656,7 +656,7 @@ void CLibCriMoviePlay::wkUpdate() {
 
         if (stat == 3 || stat == 4 || stat == 0) {
             // Playback ended or error - release entry
-            releaseMovieEntry__16CLibCriMoviePlayFv(entry, 1);
+            CLibCriMoviePlay::releaseMovieEntry(entry, 1);
             continue;
         }
 
@@ -780,7 +780,7 @@ bool CLibCriMoviePlay::wkStandbyLogout() {
 // ============================================================================
 extern "C" {
     // Forward declarations (definitions below, in retail order)
-    void releaseMovieEntry__16CLibCriMoviePlayFv(MovieEntry* entry, int flags);
+    // releaseMovieEntry is a real static CLibCriMoviePlay member (see .hpp).
 
 
 // Finds the movie entry whose player ID matches id (id == -1 matches none).
@@ -822,11 +822,11 @@ extern "C" {
 stop:
         if (entry != nullptr) {
             mwPlyStop(entry->mPlyHandle);
-            releaseMovieEntry__16CLibCriMoviePlayFv(entry, 0);
+            CLibCriMoviePlay::releaseMovieEntry(entry, 0);
         }
     }
 
-    void releaseMovieEntry__16CLibCriMoviePlayFv(MovieEntry* entry, int flags) {
+    void CLibCriMoviePlay::releaseMovieEntry(MovieEntry* entry, int flags) {
         if (sInstance == nullptr) return;
 
         // Lock memory manager

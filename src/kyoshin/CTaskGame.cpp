@@ -18,6 +18,7 @@
 #include "kyoshin/CTaskGameEvt.hpp"
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadTask.hpp"
 #include "kyoshin/CGame.hpp"
 // Declared BEFORE CLoad.hpp: retail references these helpers by their flat
 // (non-mangled) symbol names, so they must carry C linkage. Declaring C
@@ -229,7 +230,7 @@ void CTaskGame::Init(){
     if (this != nullptr) {
         render = reinterpret_cast<IScnRender*>(reinterpret_cast<char*>(this) + 0x58);
     }
-    addRenderCB__4CScnFP10IScnRenderUlUl(unk74, render, 0x14, 1);
+    unk74->addRenderCB(render, 0x14, 1);
 
     EffCtl_StoreFlagAndParams(0, 0);
 
@@ -688,7 +689,6 @@ void CProcess::Tail() {}
 void CTaskGame_thunkIWorkDtor(void *self) {
     __dt__9CTaskGameFv(&static_cast<CTaskGame&>(*reinterpret_cast<IWorkEvent*>(self)));
 }
-void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame*, CScn*);
 // IWorkEvent::OnFileEvent(CEventFile*) override: retail emits a this-adjusting
 // thunk (subi r3,-0x54; b CTaskGame_fileEventStub) named OnFileEvent__9CTaskGameFP10CEventFile.
 class CEventFile;
@@ -728,7 +728,7 @@ void CTaskGame_thunkErrDtor(void* p) {
 //  1. Loading-screen state machine (D24 0..4) while Hbm is disabled.
 //  2. Loading-screen draw gate (camera at idle pose, no active menus).
 //  3. Battery-timer upkeep, then battery show/hide/create/delete logic.
-extern "C" void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame* self, CScn* scene) {
+void CTaskGame::cbRenderBefore(CScn* scene) {
     CView::getCurrentView();   // retail bl getCurrentView__5CViewFv, result unused
     if (cf::CfGameManager::isManagerInitialized() == 0) {
         return;
@@ -768,16 +768,16 @@ extern "C" void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame* self, CScn* scene) 
             }
             gLoadScreen = 0;
         }
-        self->unk8C = 0;
+        this->unk8C = 0;
     } else {
         // ===== D1C == 0: frame-counter / idle-pose gate =====
         if (Scn_IsScaleAtLeastOne(scene) != 0) {
             if (gmGameFlags & 0xafa40000) {
-                self->unk8C = 0;
+                this->unk8C = 0;
             }
-            self->unk8C++;
+            this->unk8C++;
             if (!(gmPauseFlags & 0x01000000) && !(gmGameFlags & 0xafa40000)) {
-                if ((s16)self->unk8C > 0x1e) {
+                if ((s16)this->unk8C > 0x1e) {
                     if (Scn_QueryUnk80State(scene)->field_04 == Scn_QueryUnk80State(scene)->field_00 &&
                         Scn_QueryUnk80State(scene)->field_08 == Scn_QueryUnk80State(scene)->field_04 &&
                         Scn_QueryUnk80State(scene)->field_00 == 0.0f) {
@@ -786,7 +786,7 @@ extern "C" void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame* self, CScn* scene) 
                 }
             }
         } else {
-            self->unk8C = 0;
+            this->unk8C = 0;
         }
     }
     }
@@ -821,7 +821,7 @@ extern "C" void cbRenderBefore__9CTaskGameFP4CScn(CTaskGame* self, CScn* scene) 
 L_8004316C:
     // ===== battery timer upkeep =====
     if (CLibHbm::isHbmActive() == 0) {
-        if (getWiimoteBattery__Q22cf9CfPadTaskFv() == 1 && (gmGameFlags & 0x02040000) == 0) {
+        if ((int)cf::CfPadTask::getWiimoteBattery() == 1 && (gmGameFlags & 0x02040000) == 0) {
             gLoadTimeoutCounter++;
             if (gLoadTimeoutCounter >= CDeviceVI::getTargetFramerate() * 0x258) {
                 gLoadTimeoutCounter = 0;
@@ -831,13 +831,13 @@ L_8004316C:
         if (gLoadDelayCounter > 0) {
             gLoadDelayCounter--;
         }
-        if (getWiimoteBattery__Q22cf9CfPadTaskFv() > 1) {
+        if ((int)cf::CfPadTask::getWiimoteBattery() > 1) {
             gLoadDelayCounter = 0;
         }
     }
 
     // ===== battery show/hide/create/delete =====
-    if (getWiimoteBattery__Q22cf9CfPadTaskFv() != 1) {
+    if ((int)cf::CfPadTask::getWiimoteBattery() != 1) {
         goto L_800434CC;
     }
     if (gLoadIdleCounter > 0 || gLoadScreen != 0 || gLoadDelayCounter != 0) {
@@ -887,7 +887,7 @@ L_8004321C:
             }
         }
         if (gBatteryDisplay != 0) {
-            gBatteryDisplay->setBatteryLevel((u8)getWiimoteBattery__Q22cf9CfPadTaskFv());
+            gBatteryDisplay->setBatteryLevel((u8)cf::CfPadTask::getWiimoteBattery());
             if (CLibHbm::isHbmActive() == 0 && cf::CfGameManager::isSceneLoading() == 0) {
                 if (CGame::getInstance() == 0 ||
                     CTaskGame_checkBusy7C(reinterpret_cast<CTaskGame*>(CGame::getInstance())) == 0) {

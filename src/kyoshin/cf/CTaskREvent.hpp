@@ -304,7 +304,7 @@ extern "C" {
 
 
     // Imports for cf::CTaskREvent::cbRenderBefore
-    CView* getCurrentView__5CViewFv();
+    // (CView::getCurrentView() is the real member, declared by CView.hpp.)
 
     void renderMovie__7CLibCriFv(CLibCri* self, ml::CRect& rect);
     // CfGameManager helpers: retail symbols are Fv but the call sites pass
@@ -344,7 +344,7 @@ extern "C" {
 
     // Imports for evtUpdateBusyDimming
 
-    Class_80296898* getInstance__14Class_80296898Fv();
+    // (Class_80296898::getInstance() is declared in its own header.)
     bool TalkWin_IsActive_CD24();
     UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv();
     void ScnCamDepthUp(CScnItemCamera* obj);
@@ -361,8 +361,8 @@ extern "C" {
     void Scn_SetStopFlag(u8* self, u32 flag);
     void func_80086B5C__Q22cf13CfGameManagerFv(u32 a, u32 b);
 
-    CFileHandle* readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-        u32 handle, const char* path, IWorkEvent* sink, int a, int b);
+    // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
+    //
 }
 u16 getReloadParam0();
 void CTaskGame_resetStream();

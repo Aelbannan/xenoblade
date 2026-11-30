@@ -1,7 +1,7 @@
 #pragma once
 
 #include <types.h>
-
+struct MPFDrawSlot; struct MPFDrawListHdr;
 #include "monolib/mpfsys/MPFDraw.hpp"
 
 namespace mpfsys {
@@ -14,8 +14,8 @@ public:
     // Empty stubs (address-based names - semantics unknown)
     void updateSlotChain();
     void collectActiveSlots();
-    void allocateDrawSlot();
-    void createSlotFromPool();
+    MPFDrawSlot* allocateDrawSlot(u32 index, s32 v1, s32 v2, u16 v3, u16 v4, f32 f1, f32 f2);
+    void createSlotFromPool(MPFDrawListHdr* hdr);
     void func_804753B4();
     void func_80475C78();
     void func_80475E64();

@@ -28,7 +28,6 @@ extern "C" const unsigned char lbl_eu_805270C0[];
 extern "C" const unsigned char lbl_eu_805270F0[];
 extern "C" const unsigned char lbl_eu_80527120[];
 extern "C" const unsigned char lbl_eu_80527148[];
-extern "C" const unsigned char lbl_eu_80527154[];
 extern "C" const unsigned char lbl_eu_80527048[];
 #pragma pop
 }
@@ -351,7 +350,6 @@ void CfCamDirectionIntf_update();
 void CfCamDirectionIntf_setPos();
 void CfCamDirectionIntf_setDir();
 void CfCamDirectionIntf_setLookat();
-extern char __RTTI__Q22cf11CfCamFollow[];
 extern const void* lbl_eu_80661B00[];
 extern const void* __RTTI__Q22cf15CfCamTargetIntf[];
 extern const void* __RTTI__Q22cf15CfCamLookatIntf[];

@@ -91,6 +91,7 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
 - `UNIT lost:SYMBOL 0 -- reason` — a documented ✓ drop for one named function (design-approved real class/header
   landing, user policy 2026-11-22/23). Log the regain in `docs/orchestrator_followups.md`. Orchestrator use only.
 - `SRC merge:DST 0 -- reason` — a TU merge: SRC's functions are checked in DST and DST's hard
+- `SRC split:DST 0 -- reason` — a TU split (evidence-backed; one retail split covered several TUs): a function that left SRC may be ✓ in DST, and the hard ratchet compares SRC+DSTs summed as one group. One line per DST.
   baseline is the sum of both.
 
 Every allowance needs a reason after `--`.

@@ -6378,11 +6378,16 @@ monolib/src/lod/code_8046A530.cpp:
 	.sdata2     start:0x8066a658 end:0x8066a6c0
 monolib/src/lod/LODMemMan.cpp:
 	.data	start:0x8056D9C0 end:0x8056DBA0
-	.rodata	start:0x80523D80 end:0x80523D98
-	.sbss	start:0x80665828 end:0x80665860
+	.rodata	start:0x80523D80 end:0x80523D90
+	.sbss	start:0x80665828 end:0x80665830
 	.sdata	start:0x80663828 end:0x80663848
-	.text	start:0x80470FB0 end:0x80475E98
-	.sdata2     start:0x8066a6c0 end:0x8066a728
+	.text	start:0x80470FB0 end:0x80475420
+	.sdata2     start:0x8066a6c0 end:0x8066a718
+monolib/src/lod/code_80471450.cpp:
+	.rodata	start:0x80523D90 end:0x80523D98
+	.sbss	start:0x80665830 end:0x80665860
+	.text	start:0x80475420 end:0x80475E98
+	.sdata2     start:0x8066a718 end:0x8066a728
 monolib/src/mpfsys/UnkClass_80471EC8.cpp:
 	.bss	start:0x80658458 end:0x80658488
 	.ctors	start:0x804FA14C end:0x804FA150
@@ -6655,16 +6660,28 @@ monolib/src/coli/CColiProc.cpp:
 	.data       start:0x8056F3A8 end:0x8056F3C0
 	.rodata     start:0x80524418 end:0x80524428
 	.sdata      start:0x80663AA0 end:0x80663AA8
+	.sdata2     start:0x8066AEA8 end:0x8066AEB0
 
 monolib/src/coli/code_804B2FF0.cpp:
-	.bss	start:0x8065D138 end:0x8065D1A0
-	.ctors	start:0x804FA170 end:0x804FA174
-	.data	start:0x8056F3C0 end:0x8056F508
-	.rodata	start:0x80524428 end:0x80524468
-	.sbss	start:0x80665944 end:0x80665960
-	.sdata	start:0x80663AA8 end:0x80663AC8
-	.text	start:0x804B7228 end:0x804B9B24
-	.sdata2     start:0x8066aea8 end:0x8066aed0
+	extab       start:0x8001FDF4 end:0x8001FE64
+	extabindex  start:0x80037C00 end:0x80037CA8
+	.text       start:0x804B7228 end:0x804B8C7C
+	.data       start:0x8056F3C0 end:0x8056F468
+	.sdata      start:0x80663AA8 end:0x80663AB0
+	.sbss       start:0x80665944 end:0x80665958
+	.sdata2     start:0x8066AEB0 end:0x8066AEC0
+
+monolib/src/coli/CTaskColiManager.cpp:
+	extab       start:0x8001FE64 end:0x8001FEE8
+	extabindex  start:0x80037CA8 end:0x80037D50
+	.text       start:0x804B8C7C end:0x804B9B24
+	.ctors      start:0x804FA170 end:0x804FA174
+	.rodata     start:0x80524428 end:0x80524468
+	.data       start:0x8056F468 end:0x8056F508
+	.bss        start:0x8065D138 end:0x8065D1A0
+	.sdata      start:0x80663AB0 end:0x80663AC8
+	.sbss       start:0x80665958 end:0x80665960
+	.sdata2     start:0x8066AEC0 end:0x8066AED0
 monolib/src/coli/code_804B59C8.cpp:
 	.bss	start:0x8065D1A0 end:0x8065F32C
 	.ctors	start:0x804FA174 end:0x804FA178
@@ -6726,16 +6743,20 @@ monolib/src/effect/code_804CC2B8.cpp:
 	.data	start:0x8056FC10 end:0x8056FC40
 	.rodata	start:0x80524500 end:0x80524530
 	.sbss	start:0x806659A8 end:0x806659BC
-	.text	start:0x804D0414 end:0x804DADD4
-	.sdata2     start:0x8066b0d8 end:0x8066b188
+	.text	start:0x804D0414 end:0x804DA0C8
+	.sdata2     start:0x8066B0D8 end:0x8066B158
 monolib/src/effect/CETrail.cpp:
-	.bss	start:0x8065FCA0 end:0x8065FD00
 	.data	start:0x8056FC40 end:0x8056FC70
 	.rodata	start:0x80524530 end:0x80524568
+	.sdata	start:0x80663B20 end:0x80663B38
+	.text	start:0x804DA0C8 end:0x804DC1F0
+	.sdata2     start:0x8066B158 end:0x8066B198
+monolib/src/effect/CETrailLight.cpp:
+	.bss	start:0x8065FCA0 end:0x8065FD00
 	.sbss	start:0x806659BC end:0x806659C8
-	.sdata	start:0x80663B20 end:0x80663B40
-	.text	start:0x804DADD4 end:0x804DC6C0
-	.sdata2     start:0x8066b188 end:0x8066b1b8
+	.sdata	start:0x80663B38 end:0x80663B40
+	.text	start:0x804DC1F0 end:0x804DC6C0
+	.sdata2     start:0x8066B198 end:0x8066B1B8
 monolib/src/effect/code_804D854C.cpp:
 	extab       start:0x80020700 end:0x80020728
 	extabindex  start:0x80038824 end:0x80038860

@@ -7,15 +7,15 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 690 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 693 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 8286 |
-| extern "C" declarations (non-lbl_*, imports) | 3542 |
+| extern "C" (total lines) | 8287 |
+| extern "C" declarations (non-lbl_*, imports) | 3548 |
 | extern "C" definitions (forced names) | 1890 |
-| `self`/register-style params | 9549 |
-| `void*` (params + locals) | 6171 |
+| `self`/register-style params | 9548 |
+| `void*` (params + locals) | 6170 |
 | raw pointer offset arithmetic | 2047 |
 | deref-through-cast arithmetic | 349 |
 | inline asm / `register` | 102 |
@@ -48,20 +48,20 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4193 | 527212 |
+| **clean** | 4194 | 527276 |
 | accepted but dirty | 3974 | 603580 |
-| accepted, body unlocated | 3344 | 272536 |
+| accepted, body unlocated | 3343 | 272472 |
 
-- Clean TUs (every target clean): **90** / 664
+- Clean TUs (every target clean): **90** / 667
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2605 |
-| void* | 1439 |
+| self | 2606 |
+| void* | 1438 |
 | extC-def | 1149 |
-| extC-decl | 293 |
+| extC-decl | 294 |
 | goto | 228 |
 | ptr-arith | 178 |
 | deref-arith | 45 |
@@ -146,8 +146,9 @@ Top TUs by view debt:
 | TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | asm-shim | schedule-pragma | init-side-effect | ptr-sites | ptr-acc |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | libs/monolib/src/coli/CColiProc.cpp | 12 | 2 | 4 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 1 |
+| libs/monolib/src/coli/CTaskColiManager.cpp | 24 | 3 | 10 | 6 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804A6C60.cpp | 18 | 32 | 222 | 10 | 9 | 0 | 0 | 0 | 29 | 0 | 0 | 0 | 58 | 0 |
-| libs/monolib/src/coli/code_804B2FF0.cpp | 43 | 5 | 22 | 10 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/code_804B2FF0.cpp | 26 | 2 | 13 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804B59C8.cpp | 28 | 15 | 68 | 14 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -184,10 +185,11 @@ Top TUs by view debt:
 | libs/monolib/src/device/CDeviceSC.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceVI.cpp | 69 | 0 | 67 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/device/CGXCache.cpp | 14 | 12 | 33 | 33 | 10 | 0 | 0 | 0 | 22 | 0 | 0 | 0 | 11 | 0 |
-| libs/monolib/src/effect/CETrail.cpp | 14 | 5 | 3 | 24 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
+| libs/monolib/src/effect/CETrail.cpp | 6 | 5 | 0 | 17 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
+| libs/monolib/src/effect/CETrailLight.cpp | 7 | 1 | 2 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8684.cpp | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804C8718.cpp | 40 | 19 | 24 | 35 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 4 | 2 |
-| libs/monolib/src/effect/code_804CC2B8.cpp | 26 | 3 | 69 | 77 | 20 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 47 | 2 |
+| libs/monolib/src/effect/code_804CC2B8.cpp | 26 | 2 | 69 | 73 | 20 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 47 | 2 |
 | libs/monolib/src/effect/code_804D854C.cpp | 9 | 4 | 4 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804DB938.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -205,12 +207,13 @@ Top TUs by view debt:
 | libs/monolib/src/lib/UnkClass_80460C34.cpp | 2 | 1 | 0 | 0 | 15 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/CLODCacheManagerS.cpp | 10 | 0 | 14 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/lod/CTaskLOD.cpp | 1 | 0 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/LODMemMan.cpp | 16 | 1 | 17 | 18 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 38 | 9 |
+| libs/monolib/src/lod/LODMemMan.cpp | 16 | 1 | 10 | 18 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 37 | 8 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 16 | 8 | 1 | 5 | 1 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 5 | 0 |
 | libs/monolib/src/lod/UnkClass_80466348.cpp | 1 | 2 | 164 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/code_804645CC.cpp | 4 | 1 | 1 | 3 | 1 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 2 | 1 |
 | libs/monolib/src/lod/code_80468434.cpp | 14 | 2 | 13 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
 | libs/monolib/src/lod/code_8046A530.cpp | 1 | 2 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 |
+| libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | libs/monolib/src/mpfsys/MPFDrawBillLayTex.cpp | 13 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp | 23 | 4 | 65 | 1 | 2 | 0 | 0 | 0 | 21 | 0 | 0 | 0 | 7 | 0 |
 | libs/monolib/src/mpfsys/MPFDrawMdlColor.cpp | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -704,6 +707,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "schedule_pragma": 0
  },
+ "libs/monolib/src/coli/CTaskColiManager.cpp": {
+  "asm_insn_shim": 0,
+  "extern_c_nonlbl_decl": 24,
+  "extern_c_nonlbl_def": 3,
+  "goto_count": 6,
+  "init_side_effect": 0,
+  "schedule_pragma": 0,
+  "self_params": 10,
+  "void_ptr": 6
+ },
  "libs/monolib/src/coli/code_804A6C60.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 18,
@@ -719,13 +732,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/coli/code_804B2FF0.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 43,
-  "extern_c_nonlbl_def": 5,
-  "goto_count": 6,
+  "extern_c_nonlbl_decl": 26,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 22,
-  "void_ptr": 10
+  "self_params": 13,
+  "void_ptr": 4
  },
  "libs/monolib/src/coli/code_804B59C8.cpp": {
   "asm_insn_shim": 0,
@@ -1120,14 +1132,22 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/effect/CETrail.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 14,
+  "extern_c_nonlbl_decl": 6,
   "extern_c_nonlbl_def": 5,
   "init_side_effect": 0,
   "ptr_arith": 4,
   "ptr_sites": 6,
   "schedule_pragma": 0,
-  "self_params": 3,
-  "void_ptr": 24
+  "void_ptr": 17
+ },
+ "libs/monolib/src/effect/CETrailLight.cpp": {
+  "asm_insn_shim": 0,
+  "extern_c_nonlbl_decl": 7,
+  "extern_c_nonlbl_def": 1,
+  "init_side_effect": 0,
+  "schedule_pragma": 0,
+  "self_params": 2,
+  "void_ptr": 10
  },
  "libs/monolib/src/effect/Unknown1.cpp": {
   "asm_insn_shim": 0,
@@ -1156,14 +1176,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 7,
   "extern_c_nonlbl_decl": 26,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "ptr_arith": 20,
   "ptr_sites": 47,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
   "self_params": 69,
-  "void_ptr": 77
+  "void_ptr": 73
  },
  "libs/monolib/src/effect/code_804D854C.cpp": {
   "asm_insn_shim": 0,
@@ -1318,10 +1338,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 6,
   "init_side_effect": 0,
   "ptr_arith": 10,
-  "ptr_sites": 38,
-  "ptr_sites_accepted": 9,
+  "ptr_sites": 37,
+  "ptr_sites_accepted": 8,
   "schedule_pragma": 0,
-  "self_params": 17,
+  "self_params": 10,
   "view_total": 3,
   "void_ptr": 18
  },
@@ -1379,6 +1399,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "rn_params": 1,
   "schedule_pragma": 0,
   "self_params": 14
+ },
+ "libs/monolib/src/lod/code_80471450.cpp": {
+  "asm_insn_shim": 0,
+  "init_side_effect": 0,
+  "ptr_sites": 1,
+  "ptr_sites_accepted": 1,
+  "schedule_pragma": 0,
+  "self_params": 6
  },
  "libs/monolib/src/math/CAttrTransform.cpp": {
   "asm_insn_shim": 0,

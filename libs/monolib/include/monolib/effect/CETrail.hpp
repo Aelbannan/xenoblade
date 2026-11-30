@@ -2,6 +2,13 @@
 
 #include <types.h>
 
+// Effect-system singleton head (lbl_eu_8065FC18): the allocation handle
+// sits at +0x4.
+struct MemManGlob {
+    u32 field_0x00;
+    const void* field_0x04;
+};
+
 // Forward declarations needed for the C-linkage import signatures
 struct CETrail;
 struct CETrailNode;

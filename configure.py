@@ -1956,6 +1956,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/lod/code_80468434.cpp"),
             Object(NonMatching, "monolib/src/lod/code_8046A530.cpp"),
             Object(NonMatching, "monolib/src/lod/LODMemMan.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/lod/code_80471450.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/mpfsys/UnkClass_80471EC8.cpp"),
             Object(NonMatching, "monolib/src/mpfsys/MPFDrawDisplayList.cpp"),
             Object(Matching, "monolib/src/mpfsys/MPFDrawMdlNoColor.cpp"),
@@ -2006,6 +2007,7 @@ config.libs = [
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
             Object(NonMatching, "monolib/src/coli/CColiProc.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B2FF0.cpp"),
+            Object(NonMatching, "monolib/src/coli/CTaskColiManager.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B59C8.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804BAE10.cpp"),
             Object(NonMatching, "monolib/src/scn/code_804BC9EC.cpp"),
@@ -2021,6 +2023,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/code_804C8718.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/effect/code_804CC2B8.cpp", extra_cflags=["-inline noauto"]),  # retail TU never auto-inlined: -inline noauto replaces 50 never_inline/DECOMP_DONT_INLINE attributes (hexdiff --all byte-identical)
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
+            Object(NonMatching, "monolib/src/effect/CETrailLight.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D854C.cpp"),
             Object(Matching, "monolib/src/work/CWorkSystemCache.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D9274.cpp"),

@@ -42,18 +42,13 @@ using LOD::LODG3dSlot;
 // ---------------------------------------------------------------------------
 // Dissolved retail data (this TU owns these objects).  Bytes/relocs dumped
 // from build/us/obj/monolib/src/lod/LODMemMan.o:
-//   .rodata 0x18, .data 0x1E0, .sdata 0x20, .sbss 0x38.
+//   .rodata 0x10, .data 0x1E0, .sdata 0x20, .sbss 0x8.
 // The IWorkEvent-derived LOD::LODMemMan vtable + RTTI records are emitted by
 // MWCC in this TU (the out-of-line virtual dtor makes it the key function).
 // ---------------------------------------------------------------------------
 // .data: Panic file-name string.
 extern "C" char lbl_eu_8056DAF8[16] __attribute__((aligned(8))) = "g3d_resmat_ac.h";
 
-// .rodata zeroed reset-name slot ("" seeded into the name buffer by the
-// reset/init paths).  Defined at the end of the TU; open item: MWCC emits
-// explicit-section zero data first, so the compiler-emitted RTTI class-name
-// string lands at +0x8 instead of retail's +0x0.
-extern "C" const char lbl_eu_80523D90[8];
 
 // .sdata: sentinel pair {0xFFFF, 0}, 90.0f divisor, three "ref" strings,
 // flag word and trailing pad.
@@ -71,28 +66,14 @@ extern "C" __declspec(section ".sdata") const char lbl_eu_8066383C[4] = {'r', 'e
 extern "C" __declspec(section ".sdata") const char lbl_eu_80663840[4] = {'r', 'e', 'f', '\0'};
 extern "C" __declspec(section ".sdata") const u32 gap_09_80663844_sdata = 0;
 
-// .sbss: cached scale / flag byte / shared persistent buffer handle and the
-// unreferenced LOD distance cache slots.
+// .sbss 0x80665828..0x80665830: cached scale / flag byte (the persistent
+// buffer handle and the slots after it belong to the code_80471450 TU).
 extern "C" {
 __attribute__((aligned(8))) f32 LodMemCachedScale;
 s8 LodMemScaleInitFlag;
 u8 gap_10_8066582D_sbss;
 u8 gap_10_8066582E_sbss;
 u8 gap_10_8066582F_sbss;
-int LodMemPersistentBuffer;
-u32 lbl_eu_80665834;
-u32 sMpfsysDrawState;
-u32 lbl_eu_8066583C;
-u32 lbl_eu_80665840;
-u32 lbl_eu_80665844;
-u32 MpfMapResFile;
-u32 sBillboardCornerTable;
-u32 sBillboardTexCoordTable;
-u32 MpfTevSetupState;
-u16 MpfBoundTextureIndex;
-u16 MpfGfxMode;
-u16 MpfFogIndex;
-u16 gap_10_8066585E_sbss;
 }
 
 
@@ -104,7 +85,6 @@ u16 gap_10_8066585E_sbss;
 extern int sLodAttnFnTable[];
 extern int sLodDiffuseFnTable[];
 extern const char lbl_eu_8052637C[];  // acquireResFileSlot Panic file path
-// Float-pool slot for the +0x96C/+0x970 scale pair init (initLightScales).
 // Panic message for the ResFile alignment check (acquireResFileSlot).
 extern const char lbl_eu_80526354[];
 
@@ -164,9 +144,6 @@ struct LODTexGroup {
     u32 mOffsets[1];  // 0x10 per-entry name-string offsets from the group base
 };
 
-// Light scale/clamp constants (.sdata2 pool).
-// Light colour base: the low byte becomes the alpha; the RGB bytes are
-// overwritten per slot.
 
 // updateLodFrame per-type update constants (.sdata2 pool).
 extern f64 lbl_eu_8066A6E0;   // 2^52 double magic (u8 -> double conversion)
@@ -187,33 +164,7 @@ extern f32 lbl_eu_8066A70C;
 // this struct instead of raw pointer arithmetic.
 // ---------------------------------------------------------------------------
 
-// 0x20-byte LOD element.  The flag word at 0x0 is the embedded
-// UnkClass_8046A530 view (checkLodFlagState is called with the element pointer).
-// The element also participates in an index-linked list: +0x16 holds the next
-// element index (sentinel sLodLinkSentinel), +0x1A the element's own index,
-// and +0x1C/+0x1E/+0x1F are per-element byte state.
-struct LODElem20 {
-    u32 field_0x0;                 // 0x00 flag word (UnkClass_8046A530 view)
-    f32 field_0x4;                 // 0x04 active value
-    f32 field_0x8;                 // 0x08 cached value
-    s16 field_0xC;                 // 0x0c LOD distance value
-    s16 field_0xE;                 // 0x0e LOD kind (0xff = no kind)
-    u8  mPad_10[0x16 - 0x10];      // 0x10..0x15
-    u16 field_0x16;                // 0x16 next element index (list link)
-    u16 field_0x18;                // 0x18 resolved type index
-    s16 field_0x1A;                // 0x1a own element index (list link)
-    u8  field_0x1C;                // 0x1c
-    u8  field_0x1D;                // 0x1d
-    u8  field_0x1E;                // 0x1e
-    u8  field_0x1F;                // 0x1f
-};
 
-// 0x0C-byte element-list header at the shared-buffer base (initElementList).
-struct LODElemList {
-    LODElem20* mHead;     // 0x00 first element
-    u32        mField_4;  // 0x04 payload word (set by the caller)
-    LODElem20* mTail;     // 0x08 second element
-};
 
 // 0x18-strided LOD type descriptor (array base at LODMemMan+0x94).  The u16
 // at +0x04 gates the element-chain link bits; the f32 at +0x10 is the
@@ -386,23 +337,7 @@ struct LODScnGate {
     u8 field_0x19;                 // 0x19 gate byte
 };
 
-// 0x20-byte pool block (allocatePoolBlock / findPoolBlockById list node).
-struct LODPoolBlock {
-    u32 mFlags;              // 0x00 (bit 0: in use, bit 1: ready)
-    u32 mSize;               // 0x04
-    LODPoolBlock* mNext;     // 0x08
-    u32 field_0xC;           // 0x0C
-    u32 mId;                 // 0x10
-    u32 field_0x14;          // 0x14 block size (acquireResFileSlot checks alignment)
-    u8  mPad_18[0x20 - 0x18];// 0x18..0x1F
-};
 
-// Buffer at field_0x4: 0x74-byte header followed by a per-id u32 table
-// (getOrCreatePoolData reads the two words at id*2 / id*2+1 to size a block).
-struct LODBuf74 {
-    u8  mPad_00[0x74];     // 0x00..0x73
-    u32 mPairs[64];        // 0x74.. per-id u32 table (2 words per id)
-};
 
 // 0x20-byte bounding-box element (element list at field_0x60).
 struct LODBoxElem {
@@ -604,11 +539,17 @@ LOD::UnkClass_8046D144::UnkClass_8046D144() : field_0x0(0) {
     resetFrameFields();
 }
 
+// Out-of-line virtual dtor: the key function, so the LODMemMan vtable and
+// RTTI are emitted in this TU (retail __dt__Q23LOD9LODMemManFv and
+// __vt__Q23LOD9LODMemMan are scope:global in the JP map, at 0x804710D4 right
+// after this ctor and .data 0x8056DB08).
+inline LOD::LODMemMan::~LODMemMan() {}
+
 // Complete destructor (address-anchored retail symbol __dt__8046D144):
 // releases both g3d objects (+0xA8/+0xAC) from their scene groups, tears down
 // the +0xCC and +0xA44 sub-managers, keeps only flag bit 0x800 of +0x6C,
 // then the implicit member destruction runs ~UnkClass_8046A530 (+0xABC) and
-// the inline-empty ~LODMemMan (+0xA44), and frees the instance
+// the empty ~LODMemMan (+0xA44), and frees the instance
 // when the deleting flag is positive.
 LOD::UnkClass_8046D144::~UnkClass_8046D144() {
     LODMemManLayout* l = (LODMemManLayout*)this;
@@ -3180,527 +3121,3 @@ floatsDone:
     p->field_0x288 |= 1 << p->field_0x280;
     p->field_0x280++;
 }
-
-// ---------------------------------------------------------------------------
-// setLightScale: store the halfword param into the base light scale via the
-// GQR5 s16 fast cast (retail psq_l f0, 0(r4), 1, qr5 after an sth spill).
-#pragma push
-#include <revolution/os/OSFastCast.h>
-#pragma pop
-void LOD::LODG3dMgr::setLightScale(s16 value) {
-    mLightScale = __OSs16tof32(&value);
-}
-
-// ---------------------------------------------------------------------------
-// initLightScales: initialise the high offset scale pair (+0x96C/+0x970) and
-// the +0x974 index to -1 (retail store order: 0x970, 0x96C, 0x974).
-// ---------------------------------------------------------------------------
-extern const f32 lbl_eu_8066A718;   // 1.0f pool slot (retail reads it once)
-void LOD::LODG3dMgr::initLightScales() {
-    f32 one = lbl_eu_8066A718;
-    mStoredLightScale = one;
-    mLightScale = one;
-    mLastChildIdx = -1;
-}
-
-// ---------------------------------------------------------------------------
-// reloadChildGxLights: (re)load the child record's GX light objects.  On a new
-// child id the un-used slots are loaded first; then every used slot's colour
-// is recomputed from its direction floats (base scale * clamp limit, capped)
-// and the light object is re-initialised and loaded.  The manager keeps the
-// last-bound child id and the stored scale, so an unchanged repeat load is a
-// no-op.
-// ---------------------------------------------------------------------------
-void LOD::LODG3dMgr::reloadChildGxLights(int childIdx) {
-    if (childIdx == -1) return;
-    LODChildLight* p = &mChildLights[childIdx];
-    if (p->mSlotCount == 0) return;
-    if (childIdx == mLastChildIdx) {
-        if (mStoredLightScale == mLightScale) return;
-    } else {
-        int i;
-        for (i = 0; i < p->mSlotCount; i++) {
-            if (!(p->mUsedMask & (1 << i))) {
-                GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
-            }
-        }
-    }
-    // Retail order: load the base scale, store the child id, load the clamp
-    // limit, store the scale, i = 0, load the base colour, then the hoisted
-    // shift-one.
-    f32 scale = mLightScale;
-    mLastChildIdx = childIdx;
-    f32 limit = 255.0f;
-    mStoredLightScale = scale;
-    int i = 0;
-    GXColor baseColor = {0, 0, 0, 255};
-    for (; i < p->mSlotCount; i++) {
-        if (p->mUsedMask & (1 << i)) {
-            f32 c0 = mLightScale * (limit * p->mDirScales[i][0]);
-            f32 c1 = mLightScale * (limit * p->mDirScales[i][1]);
-            f32 c2 = mLightScale * (limit * p->mDirScales[i][2]);
-            if (c0 > limit) c0 = limit;
-            if (c1 > limit) c1 = limit;
-            if (c2 > limit) c2 = limit;
-            GXColor color = baseColor;
-            color.r = (u8)c0;
-            color.g = (u8)c1;
-            color.b = (u8)c2;
-            GXInitLightColor(&p->mLightObjs[i], color);
-            GXLoadLightObjImm(&p->mLightObjs[i], (GXLightID)(1 << i));
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// allocatePoolBlock: walk the 0x20-strided block list and carve a free block of
-// `size` (+0x20 header) out of the first block whose flag bit 0 is set and
-// whose capacity fits.  The block is marked, its tail split off as a new
-// block when at least 10240 bytes remain, and a pointer past the header is
-// returned.
-// ---------------------------------------------------------------------------
-u8* LOD::LODMemMan::allocatePoolBlock(LODPoolBlock* self, u32 size, int id) {
-    LODPoolBlock* cur = self;
-    s32 end = (s32)size + 32;
-    while (cur) {
-        u32 fl = cur->mFlags;
-        if (!(fl & 1)) {
-            if ((s32)cur->mSize >= end) {
-                cur->mFlags = fl | 1;
-                cur->field_0xC = 0;
-                cur->mId = (u32)id;
-                s32 rem = (s32)cur->mSize - end;
-                if (rem >= 10240) {
-                    cur->mSize = (u32)end;
-                    LODPoolBlock* nb = (LODPoolBlock*)((u8*)cur + end);
-                    nb->mFlags = 0;
-                    nb->mSize = (u32)rem;
-                    nb->mNext = cur->mNext;
-                    cur->mNext = nb;
-                }
-                return (u8*)&cur[1];
-            }
-        }
-        cur = cur->mNext;
-    }
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
-// mergeElementList: walk the element list (head at +0x8) and merge the element
-// whose +0x20 pointer equals `target` into the previous element: the flag
-// word is cleared when there is no previous element, otherwise (previous
-// element's flag bit 0 set) the previous element absorbs the target's +0x4
-// value and skips it via +0x8.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::mergeElementList(LODElem20* list, u32 target) {
-    u32* cur = (u32*)list;
-    u32* prev = 0;
-    while (cur) {
-        if ((u32)&cur[8] == target) {
-            cur[0] = 0;
-            if (prev == 0) {
-                return;
-            }
-            if ((prev[0] & 1) != 0) {
-                return;
-            }
-            // Read the merge pair in retail load order (cur[1] before prev[1]):
-            // the volatile pins the source order (MWCC_CASES sfmps_pesfn
-            // load-pair rule - one-time state reads, no aliasing writes in
-            // scope), and declaring vp first makes the allocator land prev's
-            // word in r0 so the sum reuses it (add r0,r4,r0 like retail).
-            u32 vp;
-            u32 vc = *(volatile u32*)&cur[1];
-            vp = *(volatile u32*)&prev[1];
-            prev[1] = vc + vp;
-            prev[2] = cur[2];            return;
-        }
-        prev = cur;
-        cur = (u32*)cur[2];
-    }
-}
-
-// ---------------------------------------------------------------------------
-// findPoolBlockById: walk the 0x20-strided block list and return the first block
-// whose flag bit 0 is set and whose id matches, or null.
-// ---------------------------------------------------------------------------
-LODPoolBlock* LOD::LODMemMan::findPoolBlockById(LODPoolBlock* self, int id) {
-    LODPoolBlock* cur = self;
-    while (cur) {
-        if ((cur->mFlags & 1) && id == (int)cur->mId) {
-            return cur;
-        }
-        cur = cur->mNext;
-    }
-    return 0;
-}
-
-// ---------------------------------------------------------------------------
-// markPoolBlockReady: walk the 0x20-strided block list; the block whose data area
-// (+0x20) matches `target` and whose flag bit 0 is set gets bit 1 set.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::markPoolBlockReady(LODPoolBlock* list, u32 target) {
-    LODPoolBlock* cur = list;
-    while (cur) {
-        if ((cur->mFlags & 1) && (u32)&cur[1] == target) {
-            cur->mFlags |= 2;
-            return;
-        }
-        cur = cur->mNext;
-    }
-}
-
-// ---------------------------------------------------------------------------
-// initElementList: initialise the element-list head/tail links and buffer slot.
-// Auto-inline off so callers emit a real tail call (retail `b`).
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::initElementList(LODElemList* head, u32 arg) {
-    head->mHead = 0;
-    head->mTail = 0;
-    head->mField_4 = arg;
-}
-
-// ---------------------------------------------------------------------------
-// allocPersistentBuffer: release the shared persistent buffer (LodMemPersistentBuffer) if
-// present (retail keeps a redundant inner null-check doubling the beq), then
-// allocate a fresh 32-aligned block from `handle` into it.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::allocPersistentBuffer(u32 handle, u32 size) {
-    int old = LodMemPersistentBuffer;
-    if (old != 0) {
-        if (old != 0) {
-            mtl::MemManager::deallocate((void*)old);
-            LodMemPersistentBuffer = 0;
-        }
-    }
-    LodMemPersistentBuffer = (int)mtl::MemManager::allocate_head(handle, size, 0x20);
-}
-
-// ---------------------------------------------------------------------------
-// freePersistentBuffer: release the shared persistent buffer (LodMemPersistentBuffer) and
-// clear it (retail keeps a redundant inner null-check doubling the beq).
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::freePersistentBuffer() {
-    int old = LodMemPersistentBuffer;
-    if (old != 0) {
-        if (old != 0) {
-            mtl::MemManager::deallocate((void*)old);
-        }
-    }
-    LodMemPersistentBuffer = 0;
-}
-
-// ---------------------------------------------------------------------------
-// initElementBuffers: (re)initialise the element buffer.  The secondary buffer
-// (+0x8) is released first, then - when `size` is nonzero - the element
-// buffer (+0x4) is either adopted from the shared persistent buffer
-// (LodMemPersistentBuffer) or freshly allocated from `handle`; a zero size only
-// releases the element buffer.  The tail re-seeds the name string and flags
-// exactly like resetManagerState.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::initElementBuffers(u32 handle, u32 size) {
-    if (mSecondaryData) {
-        if (mSecondaryData) {
-            mtl::MemManager::deallocate(mSecondaryData);
-            mSecondaryData = 0;
-        }
-    }
-    if (size != 0) {
-        if (LodMemPersistentBuffer != 0) {
-            mData = (u8*)LodMemPersistentBuffer;
-        } else {
-            if (mData) {
-                if (mData) {
-                    mtl::MemManager::deallocate(mData);
-                    mData = 0;
-                }
-            }
-            mData = (u8*)mtl::MemManager::allocate_head(handle, size, 0x20);
-        }
-    } else {
-        if (mData) {
-            if (mData) {
-                mtl::MemManager::deallocate(mData);
-                mData = 0;
-            }
-        }
-    }
-    // Two-step local alias forces MWCC to materialise the full string
-    // address into r31 up front (lis@ha + addi@l adjacent) and reuse it via
-    // mr for both calls (same recipe as clearFlagAndResetName).
-    const char* src = (const char*)&lbl_eu_80523D90;
-    const char* name = src;
-    mElementList = 0;
-    mFlags = 1;
-    mView_1C = (u8*)size;
-    mFile = 0;
-    mName = name;
-}
-
-// ---------------------------------------------------------------------------
-// resetManagerState: reset the manager.  The element buffers are released back to
-// the MemManager only while the global reset flag is clear (retail keeps a
-// redundant inner null-check that MWCC emits as a doubled beq), the file
-// handle is cancelled, and the reset-time name string is re-seeded into +0x34
-// with its length recorded at +0x74.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::resetManagerState() {
-    if (LodMemPersistentBuffer == 0) {
-        if (mData) {
-            if (mData) {
-                mtl::MemManager::deallocate(mData);
-                mData = 0;
-            }
-        }
-    } else {
-        mData = 0;
-    }
-    if (mSecondaryData) {
-        if (mSecondaryData) {
-            mtl::MemManager::deallocate(mSecondaryData);
-            mSecondaryData = 0;
-        }
-    }
-    if (mFile) {
-        CDeviceFile::cancel(mFile);
-        mFile = 0;
-    }
-    mElementList = 0;
-    mFlags = 0;
-    const char* name = static_cast<const char*>(
-        static_cast<const void*>(lbl_eu_80523D90));
-    // Reset-name re-seed.  NOTE (open item): retail coalesces &lbl_eu_80523D90
-    // into r31 (lis@ha + addi@l adjacent, reused via mr); the Wii backend
-    // always splits it (ha-base in r31 + per-use @l folds), one instruction
-    // short - the documented adx_fsvr lis/addi coalescing ceiling.
-    mName = name;
-}
-
-// ---------------------------------------------------------------------------
-// cancelFileAndRelease: cancel the file handle at +0x30, clear flag bits of +0x20
-// (mask 0xFFFCFF8D), then release the +0x8 buffer (retail keeps a redundant
-// inner null-check doubling the beq).
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::cancelFileAndRelease() {
-    if (mFile) {
-        CDeviceFile::cancel(mFile);
-        mFile = 0;
-    }
-    mFlags &= 0xFFFCFF8D;
-    if (mSecondaryData) {
-        if (mSecondaryData) {
-            mtl::MemManager::deallocate(mSecondaryData);
-            mSecondaryData = 0;
-        }
-    }
-}
-
-// ---------------------------------------------------------------------------
-// clearFlagAndResetName: clear flag bit 2 of the +0x20 word, then re-seed the reset-
-// time name string: store strlen(lbl_eu_80523D90) into +0x74 and copy the
-// string into +0x34 (retail hoists the string address into r31 up front).
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// clearFlagAndResetName: clear flag bit 2 of the +0x20 word, then re-seed the reset-
-// time name string: store strlen(lbl_eu_80523D90) into +0x74 and copy the
-// string into +0x34 (retail hoists the string address into r31 up front).
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::clearFlagAndResetName() {
-    const char* src = (const char*)&lbl_eu_80523D90;
-    const char* name = src;
-    mFlags &= ~4u;
-    mName = name;
-}
-
-// ---------------------------------------------------------------------------
-// allocSecondaryBuffers: (re)allocate the object's secondary buffer to hold `count20`
-// 0x20-byte elements, `count48` 0x48-byte descriptors and a count4*4-byte
-// table (0x20-aligned), followed by `count18` 0x18-byte records.  The old
-// buffer is released first; the output pointers receive the base and the
-// sub-region offsets.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::allocSecondaryBuffers(u32 count20, u32 count18, u32 count48,
-                                           u32 count4, u8** outBase, u8** out18,
-                                           u8** out48, u8** out4) {
-    u32 size20 = count20 * 0x20;
-    u32 size48 = count48 * 0x48;
-    u8* old = mSecondaryData;
-    u32 base;
-    u32 offset18;
-    u32 ofs;
-    base = size20 + size48 + count4 * 4;
-    base += 0x20 - (base & 0x1F);
-    offset18 = base;
-    base += count18 * 0x18;
-    base += 0x20 - (base & 0x1F);
-    if (old != 0) {
-        if (old != 0) {
-            mtl::MemManager::deallocate(old);
-            mSecondaryData = 0;
-        }
-    }
-    mSecondaryData = (u8*)mtl::MemManager::allocate_head(
-        mtl::MemManager::getHandleMEM1(), base, 0x20);
-    memset(mSecondaryData, 0, base);
-    *outBase = mSecondaryData;
-    ofs = size20;
-    if (count48 != 0) {
-        *out48 = mSecondaryData + size20;
-        ofs += size48;
-    }
-    if (count4 != 0) *out4 = mSecondaryData + ofs;
-    *out18 = mSecondaryData + offset18;
-}
-
-// ---------------------------------------------------------------------------
-// adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
-// offsets by `delta` and tail-call initElementList with the new base.
-// ---------------------------------------------------------------------------
-// ---------------------------------------------------------------------------
-// adjustBufferOffsets: when the +0x4 buffer is present, adjust the +0xC and +0x18
-// offsets by `delta` (retail: r4 = self->field_0x1C reload, r6 = delta; r5 is
-// an unused caller-leftover) and tail-call initElementList with the new base
-// and the remaining size.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::adjustBufferOffsets(int unk, int unused, int delta) {
-    if (mData != 0) {
-        int rem = (int)mView_1C - delta;
-        mElementList = mData + delta;
-        mCount_18 = rem;
-        LOD::LODMemMan::initElementList((LODElemList*)(mData + delta), (u32)rem);
-    }
-}
-
-// ---------------------------------------------------------------------------
-// getOrCreatePoolData: find the pool block tagged with `id`.  A ready block
-// (flag bit 1) returns its data area; an allocated-but-unready block returns
-// null.  When no block exists yet, a new one is carved from the pool with the
-// size recorded in the field_0x4 size table and the bookkeeping stored in
-// field_0x24..0x2C.
-// ---------------------------------------------------------------------------
-u8* LOD::LODMemMan::getOrCreatePoolData(int id) {
-    LODPoolBlock* block = LOD::LODMemMan::findPoolBlockById((LODPoolBlock*)mElementList, id);
-    if (block != 0) {
-        // Ready bit set: hand back the data area behind the block header.
-        if (!(block->mFlags & 2)) return 0;
-        return (u8*)&block[1];
-    }
-    if (!(mFlags & 0x70)) {
-        int id2 = id * 2;
-        LODBuf74* buf = (LODBuf74*)mData;
-        u32* arr = buf->mPairs;
-        // Retail re-reads arr[id2+1] for the mBlockSize store rather than
-        // reusing the allocator size argument.
-        u8* data = LOD::LODMemMan::allocatePoolBlock((LODPoolBlock*)mElementList, arr[id2 + 1], id);
-        if (data != 0) {
-            mBlock = data;
-            mBlockOffset = arr[id2];
-            mBlockSize = arr[id2 + 1];
-            mFlags |= 0x40;
-        }
-    }
-    return 0;
-}
-
-// retail: lwz r3,0xC(r3); b mergeElementList -- delegates to the element-list
-// header stored at +0xC of the LODMemMan.
-void LOD::LODMemMan::delegateMergeToSub(LOD::LODMemMan* self, u32 target) {
-    LOD::LODMemMan::mergeElementList(
-        (LODElem20*)((LODMemManLayout*)self)->field_0xC, target);
-}
-
-void LOD::LODMemMan::setArchiveReadyFlag() {
-    mFlags |= 0x40000000;
-}
-
-// CDeviceFile archive header read through LODMemMan.field_0x4 (driveArchiveLoadState).
-struct LODArchiveHdr {
-    u32 mMagic;      // 0x00 "LODI"
-    u32 mVersion;    // 0x04
-    u8  mPad_08[0x14 - 0x08];
-    u32 mSize;       // 0x14
-    u8  mPad_18[0xC00 - 0x18];
-    u8  mPayload[1]; // +0xC00 archive payload
-};
-
-// ---------------------------------------------------------------------------
-// driveArchiveLoadState: drive the archive load state machine via the field_0x20 flag
-// bits.  Each of the three phases (data/file/entry) is gated by a bit pair;
-// when the archive-file bit is clear the object issues a read job through
-// CDeviceFile and marks the bit, and when both bits are set it advances the
-// phase mask instead.
-// ---------------------------------------------------------------------------
-void LOD::LODMemMan::driveArchiveLoadState() {
-    LOD::LODMemMan* self = this;
-    u32 flags = mFlags;
-    if (flags & 0x80000000u) return;
-    if (flags & 0x40000000u) return;
-    if (!(flags & 0x70)) return;
-    if (flags & 0x10) {
-        if (flags & 0x10000) {
-            if (flags & 0x20000) {
-                mFlags = (flags & ~0x30010u) | 0x20;
-            }
-        } else {
-            mFlags = flags | 0x10000;
-            mFile = CDeviceFile::readCommonArchiveFile(
-                (mtl::ALLOC_HANDLE)mData, mName.c_str(), (IWorkEvent*)self, 0, 0xC00);
-        }
-    }
-    flags = mFlags;
-    if (flags & 0x20) {
-        if (flags & 0x10000) {
-            if (flags & 0x20000) {
-                mFlags = (flags & ~0x30020u) | 0x6;
-            }
-        } else {
-            mFlags = flags | 0x10000;
-            LODArchiveHdr* hdr = (LODArchiveHdr*)mData;
-            if (hdr->mMagic == 0x4C4F4449u && hdr->mVersion >= 0x3ED) {
-                mFile = CDeviceFile::readCommonArchiveFile(
-                    (mtl::ALLOC_HANDLE)hdr->mPayload, mName.c_str(), (IWorkEvent*)self,
-                    0xC00, hdr->mSize - 0xC00);
-            } else {
-                if (mFile) {
-                    CDeviceFile::cancel(mFile);
-                    mFile = 0;
-                }
-                mFlags &= ~0x30072u;
-                if (mSecondaryData) {
-                    if (mSecondaryData) {
-                        mtl::MemManager::deallocate(mSecondaryData);
-                        mSecondaryData = 0;
-                    }
-                }
-            }
-        }
-    }
-    flags = mFlags;
-    if (flags & 0x40) {
-        if (flags & 0x10000) {
-            if (flags & 0x20000) {
-                mFlags = flags & ~0x30040u;
-                LOD::LODMemMan::markPoolBlockReady((LODPoolBlock*)mElementList, (u32)mBlock);
-            }
-        } else {
-            mFlags = flags | 0x10000;
-            mFile = CDeviceFile::readCommonArchiveFile(
-                (u32)mBlock, mName.c_str(), (IWorkEvent*)self, mBlockOffset, mBlockSize);
-        }
-    }
-}
-
-bool LOD::LODMemMan::OnFileEvent(CEventFile* evt) {
-    // File-event hook: when the event carries the currently adopted file
-    // handle, clear the handle and set the in-use flag on the existing word.
-    CFileHandle* current = mFile;
-    if (current == evt->mFileHandle) {
-        u32 flags = mFlags;
-        mFile = 0;
-        mFlags = flags | 0x20000;
-    }
-    return true;
-}
-
-extern "C" __declspec(section ".rodata") const char lbl_eu_80523D90[8] = {0};

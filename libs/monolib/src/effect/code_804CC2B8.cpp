@@ -287,17 +287,6 @@ void Trail_DrawStrip(CETrail* t, s32 mode, const u8* color);
 extern "C" void Trail_UpdateGeom(CETrail* t, const Mtx* M, f32 f,
                               const ml::CVec4* scale, const ml::CVec4* out);
 
-// Target 2: singly-linked node and list-control layout.
-struct Node2 {
-    Node2* field_0x00;       // next
-    Node2* field_0x04;
-};
-
-struct Node2Control {
-    u8 pad_0x00[0x04];
-    Node2* field_0x04;
-};
-
 // 3D segment-vs-region test used by EffFxTestSegmentRegionB / EffFxTestSegmentRegionA.
 s32 EffFxSegmentRegionTest(void* self, Vec* a, Vec* b, Vec* c);
 
@@ -4259,87 +4248,6 @@ void EffFxUnlinkChainNode(EffectNode* self) {
         self->field_0x02 = -1;
     }
     if (self->field_0x0a > 0) self->field_0x0a -= 1;
-}
-
-// Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
-// cubic basis across t in [start,end) stepping by end/count.
-extern "C" f32* EffFxAllocCubicTable(void* this_, s32 count) {
-    MemManGlob* mg = (MemManGlob*)lbl_eu_8065FC18;
-    u32 max = mtl::MemManager::getMaxAllocSize((mtl::ALLOC_HANDLE)mg->field_0x04);
-    u32 req = (u32)count << 4;
-    f32* buf;
-    if (req <= max) {
-        buf = (f32*)mtl::MemManager::allocate_array(
-            req, (mtl::ALLOC_HANDLE)mg->field_0x04);
-    } else {
-        buf = 0;
-    }
-    if (!buf) return 0;
-    // Retail divides end by the raw int count: MWCC's int->float conversion
-    // (magic 2^52 pool entry) feeds the single-precision divide directly.
-    s16 i = 0;
-    f32 f8, dt, t;
-    f8 = lbl_eu_8066B158;
-    t = lbl_eu_8066B15C;
-    dt = f8 / count;
-    while (t < f8) {
-        f32 a2 = t * t;
-        f32 a3 = a2 * t;
-        buf[i++] = f8 + (2.0f * a3 - 3.0f * a2);
-        buf[i++] = t + (a3 - 2.0f * a2);
-        buf[i++] = a3 - a2;
-        buf[i++] = -2.0f * a3 + 3.0f * a2;
-        t += dt;
-    }
-    return buf;
-}
-
-void EffFxEmptyStub(void) {}
-
-// Target: us-804da1e8 - trail segment builder (called from CETrail::draw).
-// Signature recovered from the CETrail.cpp call site:
-//   EffFxBuildTrailSegments(&t->m_segCount, t, color, t->m_mode == 2, mode != 0,
-//                 &t->m_color, &t->m_scale);
-// Body (retail asm 0x9dd4-0xa91c, NOT yet reconstructed): walks the trail's
-// linked list of nodes; per node reads s16 type at +0, copies two 16-word
-// matrix blocks to node+0x6c/0x80, normalizes three direction vectors
-// (fdivs by magnitude), interpolates tone colors, and emits fixed-stride
-// records (28B) into an array grown via EffFxAllocCubicTable; writes byte counts at
-// rec+24/rec+52 from a double->s8 conversion. Heavy paired-single use.
-void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
-                   u32 modeNonZero, const void* color2, const void* scale) {}
-
-s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
-               Node2* volatile* p7, // volatile-ok: retail mangling EffFxShuffleNodeLinks__F…PVP5Node2PVP5Node2… encodes volatile
-               Node2* volatile* p8, Node2** p9) { // volatile-ok: retail mangling encodes PVP5Node2 for p7/p8
-    // Retail reloads *p5 for every output slot (the stores may alias p5), so
-    // keep one local per slot pair; the p9 walk chains through the temp.
-    // p7/p8 take volatile pointees so each *p7/*p8 read is a real load,
-    // matching retail's reloads inside the branches.
-    Node2* a = *p5;
-    *p6 = a;
-    *p6 = a->field_0x04;
-    *p7 = *p5;
-    Node2* b = *p5;
-    *p8 = b;
-    *p8 = b->field_0x00;
-    Node2* e = *p5;
-    *p9 = e;
-    e = e->field_0x00;
-    *p9 = e;
-    *p9 = e->field_0x00;
-    // Volatile pointee forces the fresh *p7 load retail emits in the body
-    // (each *p7 read is a real load, no caching).
-    if (*p7 == c->field_0x04->field_0x00) {
-        *p6 = *p7;
-    }
-    if (*p8 == c->field_0x04) {
-        *p8 = *p7;
-        *p9 = *p7;
-        return 1;
-    }
-    if ((u32)*p9 == (u32)c->field_0x04) *p9 = *p8;
-    return 0;
 }
 
 // Target 1: us-804d8184 - simple setter: stores two params at offsets 0x10/0x14

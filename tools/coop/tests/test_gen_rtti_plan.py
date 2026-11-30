@@ -337,6 +337,11 @@ class PlanGeneratorFixtureTests(unittest.TestCase):
             )
             self.assertIn("configure.py", alpha["plan_acceptance"])
             self.assertIn("/tmp/xb/plans/<task>.renames", alpha["plan_acceptance"])
+            self.assertIn("do NOT edit `config/`", alpha["plan_acceptance"])
+            self.assertIn("--pair-alias", alpha["plan_acceptance"])
+            self.assertIn("do NOT edit `config/`", plan["plan_rule"])
+            self.assertNotIn("rename the symbols in", plan["plan_rule"])
+            self.assertNotIn("rename symbols in", alpha["plan_acceptance"])
 
             # Per-unit details: Beta (byte_blob + data_vtables.hpp externs + 2 classes)
             beta = plan["functions"][2]
@@ -428,7 +433,9 @@ class LiveArtifactTests(unittest.TestCase):
                 self.assertTrue(old.startswith("lbl_"))
                 self.assertTrue(new)
             self.assertIn("/tmp/xb/plans/<task>.renames", e["plan_acceptance"])
-            self.assertIn("config/{us,eu}/symbols.txt", e["plan_acceptance"])
+            self.assertIn("do NOT edit `config/`", e["plan_acceptance"])
+            self.assertIn("--pair-alias", e["plan_acceptance"])
+            self.assertNotIn("rename symbols in", e["plan_acceptance"])
             self.assertIn("no lost", e["plan_acceptance"])
             self.assertNotIn("hub_headers", e)
 

@@ -87,6 +87,14 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
     # class/header landings whose regain is logged; see docs/orchestrator_followups.md).
     lost_al = {(a.unit, a.key): a for a in (allowances or []) if a.kind == "lost"}
     v.used_allowances += [a for a in merge_al if a.unit in bu and a.unit not in au and merges[a.unit] in au]
+    # Split corrections: ``SRC split:DST 0 -- reason`` (evidence-backed TU split, e.g. a
+    # retail split that covered two TUs).  A function that left SRC may be ✓ in any of its
+    # DST units, and the hard ratchet compares SRC+DSTs as one group.
+    split_al = [a for a in (allowances or []) if a.kind == "split"]
+    splits: dict[str, list[str]] = {}
+    for a in split_al:
+        splits.setdefault(a.unit, []).append(_norm(a.key))
+    v.used_allowances += split_al
 
     for u, b in bu.items():
         a = au.get(u)
@@ -101,6 +109,15 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
         for sym, mark in b.get("fns", {}).items():
             new = renames.get(sym, sym)
             am = afns.get(new)
+            if am is None and u in splits:
+                todo, seen = list(splits[u]), {u}
+                while todo and am is None:
+                    dst = todo.pop(0)
+                    if dst in seen:
+                        continue
+                    seen.add(dst)
+                    am = au.get(dst, {}).get("fns", {}).get(new)
+                    todo += splits.get(dst, [])
             if mark == PASS_MARK and am != PASS_MARK and (u, sym) in lost_al:
                 v.used_allowances.append(lost_al[(u, sym)])
             elif mark == PASS_MARK and am != PASS_MARK:
@@ -153,7 +170,33 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
             for cat, n in bu[src].get("hard", {}).items():
                 tot[cat] = tot.get(cat, 0) + n
             hb[dst] = {**bu[dst], "hard": tot}
-    ratchet(hb, au)
+    ha = dict(au)
+    # union split groups (a unit may be both a split source and a destination)
+    parent: dict[str, str] = {}
+    def find(x: str) -> str:
+        while parent.get(x, x) != x:
+            x = parent[x]
+        return x
+    for src, dsts in splits.items():
+        for d in dsts:
+            parent[find(d)] = find(src)
+    groups: dict[str, list[str]] = {}
+    for nm in set(parent) | set(splits):
+        groups.setdefault(find(nm), []).append(nm)
+    def tot(m, names):
+        t: dict[str, int] = {}
+        for nm in names:
+            for cat, n in m.get(nm, {}).get("hard", {}).items():
+                t[cat] = t.get(cat, 0) + n
+        return t
+    for rep, names in groups.items():
+        gb, ga = tot(hb, names), tot(au, names)
+        for nm in names:
+            hb[nm] = {**hb.get(nm, {}), "hard": {}}
+            ha[nm] = {**ha.get(nm, {}), "hard": {}}
+        hb[rep] = {**hb[rep], "hard": gb}
+        ha[rep] = {**ha[rep], "hard": ga}
+    ratchet(hb, ha)
     ratchet({_norm(k): x for k, x in before.get("headers", {}).items()},
             {_norm(k): x for k, x in after.get("headers", {}).items()})
     return v

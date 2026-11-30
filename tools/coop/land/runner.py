@@ -95,6 +95,11 @@ def parse_queue(text: str, plans_dir: str) -> list[Plan]:
             raise SystemExit(f"queue line {ln}: need TASK<TAB>RENAMES<TAB>FLAGS[<TAB>PRESTEP[<TAB>ALLOW]]")
         parts += [""] * (5 - len(parts))
         task, ren, fl, pre, al = (p.strip() for p in parts[:5])
+        rens = ren.split()
+        for r in rens:
+            old, sep, new = r.partition("=")
+            if not sep or not old or not new:
+                raise SystemExit(f"queue line {ln} ({task}): malformed RENAMES entry {r!r}")
         fls = [x for x in fl.split(";") if x.strip()]
         for x in fls:
             if "|" not in x:
@@ -102,7 +107,7 @@ def parse_queue(text: str, plans_dir: str) -> list[Plan]:
         if pre.lower() in ("none", "-", "n/a"):
             pre = ""
         allows = [cmp.Allowance.parse(x) for x in al.split(";") if x.strip()]
-        plans.append(Plan(task, ren.split(), fls, pre, allows, patch=os.path.join(plans_dir, task + ".patch")))
+        plans.append(Plan(task, rens, fls, pre, allows, patch=os.path.join(plans_dir, task + ".patch")))
     return plans
 
 
@@ -301,7 +306,10 @@ class Repo:
             if pre_conf:
                 return False, f"CONFLICT: {', '.join(pre_conf)}"
         else:
-            foreign = [f for f in ledger.unledgered(ledger=self.ledger_path) if f not in owned]
+            foreign = [
+                f for f in ledger.unledgered(ledger.tree_hashes(root=self.work_root), ledger=self.ledger_path)
+                if f not in owned
+            ]
             if foreign:
                 # Someone else's in-flight edit: measuring now would judge (and
                 # ledger) it as part of this group.  Drain/harvest first.
@@ -330,19 +338,23 @@ class Repo:
                 if r.returncode:
                     self.restore(snap)
                     return False, f"prestep failed {p.task}"
+            rename_script = self.main_root / "tools/coop/faithful/rename_syms.py"
+            if not rename_script.is_file():
+                rename_script = ROOT / "tools/coop/faithful/rename_syms.py"
             if p.renames:
                 rr = run(
-                    [PY, str(self.main_root / "tools/coop/faithful/rename_syms.py"), *p.renames],
+                    [PY, str(rename_script), *p.renames],
                     cwd=self.work_root,
                 )
-                log(f"   renames {p.task}:", rr.stdout.strip().replace("\n", " | ")[:200])
+                msg = (rr.stdout.strip() or rr.stderr.strip()).replace("\n", " | ")[:200]
+                log(f"   renames {p.task}:", msg)
                 if rr.returncode:
                     self.restore(snap)
                     return False, f"renames failed {p.task}"
             for fl in p.flags:
                 sym, flags = fl.split("|", 1)
                 rf = run(
-                    [PY, str(self.main_root / "tools/coop/faithful/rename_syms.py"), "--flags", sym.strip(), flags.strip()],
+                    [PY, str(rename_script), "--flags", sym.strip(), flags.strip()],
                     cwd=self.work_root,
                 )
                 if rf.returncode:
@@ -370,9 +382,10 @@ class Repo:
             return False, "; ".join(f"{v.kind}:{v.unit}" + (f":{v.detail}" if v.kind == "hard" else "")
                                     for v in verdict.violations[:6])
         if self.isolated_mode:
-            copy_files = owned_check | {
+            changed_symf = {
                 f for f in SYMF if isolated.file_blob_sha(self.work_root / f) != pre_hashes.get(f)
             }
+            copy_files = plan_files | changed_symf
             ledger_seen = ledger.load(self.ledger_path)
             conflicts = isolated.copy_back(
                 copy_files, pre_hashes, self.work_root, self.main_root, ledger_seen, symf=SYMF

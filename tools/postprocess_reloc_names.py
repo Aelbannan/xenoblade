@@ -244,17 +244,6 @@ UNIT_RULES: dict[str, UnitRules] = {
         # func_8028A374 / func_8028B7CC / func_8028D0EC ship from split1.s
         # (jumptable exact_renames merged into the tuple above.)
     ),
-    "CETrail.o": UnitRules(
-        set_data_align=((".sbss", 4),),
-        # pool-coupled: lone int->double conversion magic (2^52 + 2^31,
-        # 43300000_80000000) MWCC materializes in .sdata2 for func_804D8160's
-        # s32->f32 clamp cast. Retail has no local copy - it loads the same
-        # 8 bytes straight from the shared monolib .sdata2 pool via lfd
-        # against lbl_eu_8066B1B0; rename to that and strip.
-        pool_patterns=(
-            (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066B1B0"),
-        ),
-    ),
     "UnkClass_80460C34.o": UnitRules(
         # retail .data 0x8056D5B8-0x8056D630 = 0x78; MWCC emits 0x74 (4B splitter pad).
         # func_80460F58's switch jumptable: MWCC auto-emits it byte-identical to

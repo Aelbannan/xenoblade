@@ -30,14 +30,14 @@ extern "C" CColiBounds* g_coliBounds;
 extern "C" CColiHx* g_coliHalfExtent;
 extern "C" CColiQx* g_coliXformPos;
 extern "C" s16 g_coliNodeIndex; // master node index (lha)
-extern "C" f32 lbl_eu_8066AEB0; // 0.0f
-extern "C" f32 lbl_eu_8066AEB4; // 1.0f
+// .sdata2 0x8066AEB0.. (0, 1, 0.5) and 0x8066AEC0.. (0, 1, 1e6) are the
+// TU-local literal pools of code_804B2FF0 / CTaskColiManager.
 extern "C" void ColiSetMoveEnableFlag(void*, int);
 extern CColiWalkStateObj sColiWalkState;
 extern u32 sColiTargetTable[3];
 extern "C" void __ct__9CColiProcFv(CColiProcLocal* self);
-extern const f32 lbl_eu_8066AEC0;
-extern const f32 lbl_eu_8066AEC4;
+// Coli_WalkQuery still reads the 1e6 slot through its retail label (a
+// volatile read that pins the load schedule; open item).
 extern const f32 lbl_eu_8066AEC8;
 extern "C" void ColiInitSegment(void*, const Vec*, const Vec*, void*);
 extern "C" void ColiMakeAabbMinMax(void*, const Vec*, const Vec*);

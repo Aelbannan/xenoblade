@@ -390,6 +390,188 @@ class ConflictAndCopyBackTests(unittest.TestCase):
             self.assertIn(("src/a.cpp", ledger.blob_sha(b"int a() { return 11; }\n")), seen)
             self.assertIsNotNone(ledger.load_blob(ledger.blob_sha(b"int a() { return 11; }\n"), blobs_dir=blobs))
 
+    def test_isolated_renames_compose_copy_back_and_conflict_on_symbols_txt(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            main = root / "main"
+            land = root / "landtree"
+            plans_dir = root / "plans"
+            plans_dir.mkdir()
+            lp, blobs, last_tree = _make_mock_repo(main)
+            syms = (
+                "a__Fv = .text:0x80001000;\n"
+                "lbl_eu_80520000 = .data:0x80520000;\n"
+                "b__Fv = .text:0x80002000;\n"
+                "lbl_eu_80520100 = .data:0x80520100;\n"
+            )
+            _write(main / "config/us/symbols.txt", syms)
+            _write(main / "config/eu/symbols.txt", syms)
+            _write(main / "tools/coop/targets.json", '{"targets": [{"symbol": "a__Fv"}, {"symbol": "b__Fv"}]}\n')
+            _write(main / "src/c.cpp", "int c() { return 3; }\n")
+            hashes = ledger.tree_hashes(root=main)
+            ledger.record(hashes, task="init_ren", kind="adopt", ledger=lp, root=main, blobs_dir=blobs)
+            ledger.save_last_tree(hashes, path=last_tree)
+
+            # Unrelated dirty file in main throughout
+            dirty_c = b"int c() { return 333; } // unrelated in-flight edit\n"
+            _write(main / "src/c.cpp", dirty_c)
+
+            isolated.sync_landtree(main, land, ledger_path=lp, blobs_dir=blobs, last_tree_path=last_tree)
+
+            (plans_dir / "R1.patch").write_text(
+                "--- src/a.cpp\n+++ src/a.cpp\n@@ -1 +1 @@\n-int a() { return 1; }\n+int a() { return 11; }\n"
+            )
+            (plans_dir / "R2.patch").write_text(
+                "--- src/b.cpp\n+++ src/b.cpp\n@@ -1 +1 @@\n-int b() { return 2; }\n+int b() { return 22; }\n"
+            )
+            q = (
+                "R1\ta__Fv=a_new__Fv lbl_eu_80520000=__vt__1A\t\t\t\n"
+                "R2\tlbl_eu_80520100=__vt__1B\t\t\t\n"
+            )
+            plans = [runner.resolve(p) for p in runner.parse_queue(q, str(plans_dir))]
+
+            cache = root / "last_snapshot.json"
+            base_hashes = ledger.tree_hashes(root=land)
+            base_snap = {
+                "units": {"main/a": {"fns": {"a__Fv": "✓"}, "data": {}, "extab": True, "hard": {}}},
+                "headers": {},
+                "errors": {},
+                "build_ok": True,
+                "ban_keys": list(runner.snapshot.bans.KEYS),
+                "tree": ledger.tree_id(base_hashes),
+            }
+            runner.snapshot.save(base_snap, cache)
+
+            def fake_measure(jobs, root=None):
+                us_txt = (root / "config/us/symbols.txt").read_text()
+                a_sym = "a_new__Fv" if "a_new__Fv = " in us_txt else "a__Fv"
+                h = ledger.tree_hashes(root=root)
+                s = {
+                    **base_snap,
+                    "units": {"main/a": {"fns": {a_sym: "✓"}, "data": {}, "extab": True, "hard": {}}},
+                    "tree": ledger.tree_id(h),
+                }
+                return s, h
+
+            repo = runner.Repo(
+                jobs=1,
+                cache=cache,
+                work_root=land,
+                main_root=main,
+                isolated_mode=True,
+                ledger_path=lp,
+                blobs_dir=blobs,
+                last_tree_path=last_tree,
+                snapdir=root / "restore",
+            )
+            with mock.patch.object(runner, "measure", side_effect=fake_measure):
+                ok, reason = repo.try_group(plans)
+
+            self.assertTrue(ok, reason)
+            # Both source files AND composed US/EU symbols.txt + targets.json copied back to main
+            self.assertEqual((main / "src/a.cpp").read_text(), "int a() { return 11; }\n")
+            self.assertEqual((main / "src/b.cpp").read_text(), "int b() { return 22; }\n")
+            self.assertEqual((main / "src/c.cpp").read_bytes(), dirty_c)
+            for reg in ("us", "eu"):
+                txt = (main / f"config/{reg}/symbols.txt").read_text()
+                self.assertIn("a_new__Fv = .text:0x80001000;", txt)
+                self.assertIn("__vt__1A = .data:0x80520000;", txt)
+                self.assertIn("__vt__1B = .data:0x80520100;", txt)
+            self.assertIn("a_new__Fv", (main / "tools/coop/targets.json").read_text())
+            seen = ledger.load(lp)
+            self.assertIn(("config/us/symbols.txt", ledger.blob_sha((main / "config/us/symbols.txt").read_bytes())), seen)
+            self.assertIn(("config/eu/symbols.txt", ledger.blob_sha((main / "config/eu/symbols.txt").read_bytes())), seen)
+
+            # Now test mid-build CONFLICT when main's config/us/symbols.txt becomes dirty during measure
+            (plans_dir / "R3.patch").write_text(
+                "--- src/b.cpp\n+++ src/b.cpp\n@@ -1 +1 @@\n-int b() { return 22; }\n+int b() { return 33; }\n"
+            )
+            p3 = runner.resolve(runner.parse_queue("R3\tb__Fv=b_new__Fv\t\t\t\n", str(plans_dir))[0])
+            pre_land_us = (land / "config/us/symbols.txt").read_bytes()
+            pre_main_b = (main / "src/b.cpp").read_bytes()
+            dirty_us = (main / "config/us/symbols.txt").read_text() + "# dirty edit\n"
+
+            def conflict_measure(jobs, root=None):
+                _write(main / "config/us/symbols.txt", dirty_us)
+                return fake_measure(jobs, root=root)
+
+            with mock.patch.object(runner, "measure", side_effect=conflict_measure):
+                ok3, reason3 = repo.try_group([p3])
+
+            self.assertFalse(ok3)
+            self.assertIn("CONFLICT:", reason3 or "")
+            self.assertIn("config/us/symbols.txt", reason3 or "")
+            # Atomic refusal: src/b.cpp NOT copied to main, dirty symbols.txt untouched in main, landtree reverted
+            self.assertEqual((main / "src/b.cpp").read_bytes(), pre_main_b)
+            self.assertEqual((main / "config/us/symbols.txt").read_text(), dirty_us)
+            self.assertEqual((land / "config/us/symbols.txt").read_bytes(), pre_land_us)
+            self.assertEqual((land / "src/b.cpp").read_text(), "int b() { return 22; }\n")
+
+    def test_isolated_gate_rejection_reverts_symbols_txt_in_landtree(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            main = root / "main"
+            land = root / "landtree"
+            plans_dir = root / "plans"
+            plans_dir.mkdir()
+            lp, blobs, last_tree = _make_mock_repo(main)
+            syms = "a__Fv = .text:0x80001000;\nlbl_eu_80520000 = .data:0x80520000;\n"
+            _write(main / "config/us/symbols.txt", syms)
+            _write(main / "config/eu/symbols.txt", syms)
+            hashes = ledger.tree_hashes(root=main)
+            ledger.record(hashes, task="init_rev", kind="adopt", ledger=lp, root=main, blobs_dir=blobs)
+            ledger.save_last_tree(hashes, path=last_tree)
+            isolated.sync_landtree(main, land, ledger_path=lp, blobs_dir=blobs, last_tree_path=last_tree)
+
+            (plans_dir / "R1.patch").write_text(
+                "--- src/a.cpp\n+++ src/a.cpp\n@@ -1 +1 @@\n-int a() { return 1; }\n+int a() { return 99; }\n"
+            )
+            p1 = runner.resolve(runner.parse_queue("R1\tlbl_eu_80520000=__vt__1A\t\t\t\n", str(plans_dir))[0])
+
+            cache = root / "last_snapshot.json"
+            base_hashes = ledger.tree_hashes(root=land)
+            base_snap = {
+                "units": {"main/a": {"fns": {"a__Fv": "✓"}, "data": {}, "extab": True, "hard": {}}},
+                "headers": {},
+                "errors": {},
+                "build_ok": True,
+                "ban_keys": list(runner.snapshot.bans.KEYS),
+                "tree": ledger.tree_id(base_hashes),
+            }
+            runner.snapshot.save(base_snap, cache)
+
+            def failing_measure(jobs, root=None):
+                h = ledger.tree_hashes(root=root)
+                s = {
+                    **base_snap,
+                    "units": {"main/a": {"fns": {"a__Fv": "✗"}, "data": {}, "extab": True, "hard": {}}},
+                    "tree": ledger.tree_id(h),
+                }
+                return s, h
+
+            repo = runner.Repo(
+                jobs=1,
+                cache=cache,
+                work_root=land,
+                main_root=main,
+                isolated_mode=True,
+                ledger_path=lp,
+                blobs_dir=blobs,
+                last_tree_path=last_tree,
+                snapdir=root / "restore",
+            )
+            with mock.patch.object(runner, "measure", side_effect=failing_measure):
+                ok, reason = repo.try_group([p1])
+
+            self.assertFalse(ok)
+            self.assertIn("lost:a", reason or "")
+            # Both landtree and main still have original symbols.txt and src/a.cpp
+            self.assertEqual((land / "config/us/symbols.txt").read_text(), syms)
+            self.assertEqual((land / "config/eu/symbols.txt").read_text(), syms)
+            self.assertEqual((land / "src/a.cpp").read_text(), "int a() { return 1; }\n")
+            self.assertEqual((main / "config/us/symbols.txt").read_text(), syms)
+            self.assertEqual((main / "src/a.cpp").read_text(), "int a() { return 1; }\n")
+
 
 if __name__ == "__main__":
     unittest.main()

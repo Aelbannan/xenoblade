@@ -56,8 +56,9 @@ of these rules; the SKILL.md is the source of truth.
 - Never edit a `.ctx.c` file. Never run `faithful --init`.
 - Never `rm -rf`. Never touch build/us/.hexdiff.lock. Never put files in the repo root.
 - Never push anywhere except `origin`. Never force-push.
-- Never start a second wave, and never change these rules. If a step does not work as written, stop
-  and report.
+- The supervisor may run up to 2 orchestrators concurrently (each on its own wave); you still run
+  exactly one wave, never start a second wave yourself, and never change these rules. If a step does
+  not work as written, stop and report.
 
 ## Stop and report
 Write the reason to `/tmp/xb/orch/{W}.STOP`, reply with it, and end, if:
@@ -139,10 +140,14 @@ There are no further retries.
 
 **Land** (skip this if `{W}.multi` is empty):
 ```bash
-XB_LAND_OWNER=1 .venv/bin/python3 -m tools.coop.land apply /tmp/xb/orch/{W}.multi --log /tmp/xb/orch/{W}.log
+XB_LAND_OWNER=1 .venv/bin/python3 -m tools.coop.land apply /tmp/xb/orch/{W}.multi --isolated --log /tmp/xb/orch/{W}.log
 ```
-The gate reverts the plans it rejects. That is a normal outcome, not a reason to stop. Note how many
-passed and how many were rejected.
+`--isolated` builds and gates in `.scratch/landtree` (synced to ledgered states) and **must** be
+used whenever another wave is in flight (omit `--isolated` only on a quiet tree when you explicitly
+need an in-place main-tree build).
+The gate reverts the plans it rejects, and skips any plan whose files are dirty in the main tree as
+`CONFLICT`. Both are normal outcomes, not reasons to stop. Note how many passed, how many were
+rejected, and any `CONFLICT` tasks.
 ```bash
 .venv/bin/python3 -m tools.coop.land wave gate-alarm {W} --log /tmp/xb/orch/{W}.log
 ```
@@ -171,7 +176,15 @@ if it fails again, stop and report. Put every promoted counter in the step 7 com
 step 8 report, so the human can veto it.
 
 ## 7. Checkpoint
-First fix `CP`. If the state file already records it, use that value and do not derive it again
+First check if another wave is in flight:
+```bash
+.venv/bin/python3 -m tools.coop.land wave in-flight --exclude {W}
+```
+If it prints any wave name (anything other than `none`), the tree is not quiet — skip the
+checkpoint, append `7 deferred <ISO time> other wave in flight (<names>)` to
+`/tmp/xb/orch/{W}.state`, and report it in step 8 (the supervisor checkpoints between waves).
+
+Otherwise, fix `CP`. If the state file already records it, use that value and do not derive it again
 (after the commit, the log already shows this wave's checkpoint). Otherwise take the number from your
 launch message, or, if there is none, add 1 to the number this prints:
 ```bash
@@ -193,7 +206,7 @@ If the commit hook refuses a file, stop and report. Never unstage files to get p
 
 ## 8. Report and end
 Reply in at most 8 lines:
-- the checkpoint line;
+- the checkpoint line (or `7 deferred` if another wave was in flight);
 - landed / held / dropped / rejected counts, naming each landed task with the symbol from the
   `wave decide` output (never from memory), and flagging any `(patch edited by reviewer)`;
 - the commit hash;

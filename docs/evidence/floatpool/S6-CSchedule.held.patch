@@ -1,0 +1,468 @@
+--- /tmp/xb/floatpool/split/orig/core/CSchedule.cpp	2026-11-30 15:45:38
++++ libs/monolib/src/core/CSchedule.cpp	2026-11-30 15:46:50
+@@ -1,8 +1,15 @@
+-// Translation unit: monolib/src/core/CSchedule
+-// CSchedule manages a list of schedule entries, resolving each to a handle.
++// Translation unit: monolib/src/core/CSchedule (retail text 0x804E7730..0x804E8224)
++// CSchedule manages a list of schedule entries, resolving each to a handle,
++// and runs them (update/step/distance/child management).  Its .sdata2 pool is
++// 0x8066B2E0..0x8066B2F0 (1, 0, int->float magic).
+ 
++#include <decomp.h>
++#include <revolution/MTX.h>
+ #include "monolib/core/CSchedule.hpp"
+ #include <string.h>
++#include "monolib/math/CVec3.hpp"
++#include "monolib/core/CScheduleItem.hpp"
++#include "monolib/core/code_804E36DC.hpp"
+ 
+ // us-804e7730: CSchedule::CSchedule()
+ CSchedule::CSchedule() {
+@@ -60,8 +67,8 @@
+     if (entries == nullptr) return 0;
+     if (field_0x08_ptr == nullptr) return 0;
+ 
+-    one = lbl_eu_8066B2E0;
+-    zero = lbl_eu_8066B2E4;
++    one = 1.0f;
++    zero = 0.0f;
+     zero32 = 0;
+ 
+     this->mEntries = entries;
+@@ -138,3 +145,189 @@
+     }
+     return 1;
+ }
++
++// ---------------------------------------------------------------------------
++// CSchedule methods
++// ---------------------------------------------------------------------------
++
++// us-804e7b78: main update: transform flags, fixed-timestep stepping.
++void CSchedule::Update(f32 dt) {
++    CScheduleFlags* flags = &this->field_0x00;
++    if (flags->b8) {
++        return;
++    }
++
++    f32 step = dt * this->field_0x50 * Scn_GetFrameDelta(this->field_0x10);
++
++    u32 hasTranslation =
++        (this->field_0x1c != 0.0f) || (this->field_0x20 != 0.0f) || (this->field_0x24 != 0.0f);
++    flags->b13 = hasTranslation;
++
++    u32 hasRotation =
++        (this->field_0x28 != 0.0f) || (this->field_0x2c != 0.0f) || (this->field_0x30 != 0.0f);
++    flags->b12 = hasRotation;
++
++    u32 hasScale =
++        (this->field_0x34 != 1.0f) || (this->field_0x38 != 1.0f) || (this->field_0x3c != 1.0f);
++    flags->b11 = hasScale;
++
++    if (flags->b13 || flags->b12 || flags->b11) {
++        CERotEulerXYZ(&this->mMatrix, &this->field_0x28);
++        this->mMatrix.m[0][3] += this->field_0x1c;
++        this->mMatrix.m[1][3] += this->field_0x20;
++        this->mMatrix.m[2][3] += this->field_0x24;
++    } else {
++        this->mMatrix = ml::CMat34::identity;
++    }
++
++    if (this->mEntryCount == 0) {
++        this->field_0x90 = 0.0f;
++        this->field_0x94 = 1.0f;
++        return;
++    }
++
++    if (this->field_0x90 != 0.0f) {
++        s32 denom = (s32)this->field_0x94;
++        s32 numer = (s32)(step + this->field_0x90);
++        s32 count = numer / denom;
++        s32 rem = numer - count * denom;
++        step = (f32)rem;
++        if (step <= 0.0f) {
++            step = (f32)denom;
++            count--;
++        }
++        for (s32 i = 0; i < count; i++) {
++            this->StepEntries((f32)denom);
++            if (this->mEntryCount != 0) {
++                for (int j = 0; j < 32; j++) {
++                    CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[j]);
++                    if (item != NULL) {
++                        item->ReleaseObjects();
++                    }
++                }
++            }
++        }
++        this->field_0x90 = 0.0f;
++        this->field_0x94 = 1.0f;
++    }
++
++    this->StepEntries(step);
++}
++
++// us-804e7e84: step all resolved entries once; retire when none remain active.
++void CSchedule::StepEntries(f32 delta) {
++    s16* h2;
++    s16* h;
++    int i;
++    CScheduleItem* item;
++    if (this->mEntryCount == 0) {
++        return;
++    }
++    this->field_0xd9 = 0;
++    h = (s16*)this;
++    i = 0;
++    for (; i < 32; i++, h++) {
++        item = (CScheduleItem*)SchedItem_FetchByHandle(h[76]);
++        if (item != NULL) {
++            if (item->TickLifetime(this->field_0x54, delta, this->mEntries, this) != 0) {
++                this->field_0xd9++;
++            }
++        }
++    }
++    if (this->field_0xd9 <= 0) {
++        this->field_0x00.b15 = 0;
++        if (this->mEntryCount != 0) {
++            h2 = (s16*)this;
++            i = 0;
++            for (; i < 32; i++, h2++) {
++                if (h2[76] >= 0) {
++                    SchedItem_ReleaseHandle(h2[76]);
++                    h2[76] = -1;
++                }
++            }
++            this->mEntryCount = 0;
++        }
++    }
++    this->field_0x54 += delta;
++}
++
++// us-804e7fa4: emit/update every resolved item.
++extern "C" void schedReleaseAllItems(CSchedule* self) {
++    if (self->mEntryCount == 0) {
++        return;
++    }
++    for (int i = 0; i < 32; i++) {
++        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(self->mHandles[i]);
++        if (item != NULL) {
++            item->ReleaseObjects();
++        }
++    }
++}
++
++// us-804e8008: compute distance to the schedule target and feed it to items.
++void CSchedule::FeedTargetDist() {
++    if (this->mEntryCount == 0) {
++        return;
++    }
++    f32 dist;
++    if (this->field_0x14 != 0) {
++        CSchedulePosLink* link = reinterpret_cast<CSchedulePosLink*>(this->field_0x14);
++        const ml::CVec3* pos = (const ml::CVec3*)link->vfunc11();
++        u8* target = (u8*)Scn_FindCamItem(this->field_0x10, -1);
++        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *pos;
++        dist = PSVECMag(diff);
++    } else {
++        u8* target = (u8*)Scn_FindCamItem(this->field_0x10, -1);
++        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *(const ml::CVec3*)&this->field_0x1c;
++        dist = PSVECMag(diff);
++    }
++    for (int i = 0; i < 32; i++) {
++        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[i]);
++        if (item != NULL) {
++            item->FeedDistance(dist, this);
++        }
++    }
++}
++
++// us-804e8168: clear the retired flag and notify listeners.
++extern "C" void schedClearFlag15Update(CSchedule* self) {
++    self->field_0x00.b15 = 0;
++    SchedList_DropBoth(self);
++}
++
++// us-804e8178: set the fixed-timestep accumulator/interval (non-zero only).
++extern "C" void schedSetStepIntervals(CSchedule* self, f32 accumulator, f32 interval) {
++    if (!accumulator) {
++        return;
++    }
++    if (!interval) {
++        return;
++    }
++    self->field_0x90 = accumulator;
++    self->field_0x94 = interval;
++}
++
++// us-804e8198: look up an entry by key.
++extern "C" void* schedFindEntryByKey(CSchedule* self) {
++    return SchedRes_FindValueByKey(self->field_0x0c, self->mEntries);
++}
++
++// us-804e81a8: register a child in the first free child slot.
++extern "C" void schedAttachChildSlot(CSchedule* self, CScheduleChild* child) {
++    for (int i = 0; i < 4; i++) {
++        if (self->mChildren[i] == NULL) {
++            self->mChildren[i] = child;
++            return;
++        }
++    }
++}
++
++// us-804e81e4: unregister a child.
++extern "C" void schedDetachChildSlot(CSchedule* self, CScheduleChild* child) {
++    for (int i = 0; i < 4; i++) {
++        if (self->mChildren[i] == child) {
++            self->mChildren[i] = NULL;
++            return;
++        }
++    }
++}
+--- /tmp/xb/floatpool/split/orig/core/code_804E36DC.cpp	2026-11-30 15:45:38
++++ libs/monolib/src/core/code_804E36DC.cpp	2026-11-30 15:45:54
+@@ -1,9 +1,11 @@
+ // Translation unit: monolib/src/core/code_804E36DC
+ //
+-// CSchedule runtime (update/step/draw/distance/child management) plus the
+-// CScheduleItem pool element methods (setup, entry loading, slot update).
+-// CSchedule layout: see monolib/core/CSchedule.hpp. CScheduleItem layout:
+-// see CScheduleItem.hpp.
++// CScheduleItem pool element methods (setup, entry loading, slot update),
++// retail text 0x804E8224..0x804E87D0.  The CSchedule runtime that precedes it
++// in retail text belongs to the CSchedule TU: its .sdata2 pool (1, 0, magic)
++// is 0x8066B2E0..0x8066B2F0, and this TU's own int->float magic is the
++// duplicate at 0x8066B2F0 (TU-wide dedup).  CScheduleItem layout: see
++// CScheduleItem.hpp.
+ 
+ #include <types.h>
+ #include <decomp.h>
+@@ -154,196 +156,10 @@
+         if (obj != NULL && obj->mNodeHead.field_0x0a > 0) {
+             void* arg = EffObj_GetPriority(obj);
+             SchedElem_ClaimNode(sched, arg, obj, delta);
+-        }
+-    }
+-}
+-
+-// ---------------------------------------------------------------------------
+-// CSchedule methods
+-// ---------------------------------------------------------------------------
+-
+-// us-804e7b78: main update: transform flags, fixed-timestep stepping.
+-void CSchedule::Update(f32 dt) {
+-    CScheduleFlags* flags = &this->field_0x00;
+-    if (flags->b8) {
+-        return;
+-    }
+-
+-    f32 step = dt * this->field_0x50 * Scn_GetFrameDelta(this->field_0x10);
+-
+-    u32 hasTranslation =
+-        (this->field_0x1c != lbl_eu_8066B2E4) || (this->field_0x20 != lbl_eu_8066B2E4) || (this->field_0x24 != lbl_eu_8066B2E4);
+-    flags->b13 = hasTranslation;
+-
+-    u32 hasRotation =
+-        (this->field_0x28 != lbl_eu_8066B2E4) || (this->field_0x2c != lbl_eu_8066B2E4) || (this->field_0x30 != lbl_eu_8066B2E4);
+-    flags->b12 = hasRotation;
+-
+-    u32 hasScale =
+-        (this->field_0x34 != 1.0f) || (this->field_0x38 != 1.0f) || (this->field_0x3c != 1.0f);
+-    flags->b11 = hasScale;
+-
+-    if (flags->b13 || flags->b12 || flags->b11) {
+-        CERotEulerXYZ(&this->mMatrix, &this->field_0x28);
+-        this->mMatrix.m[0][3] += this->field_0x1c;
+-        this->mMatrix.m[1][3] += this->field_0x20;
+-        this->mMatrix.m[2][3] += this->field_0x24;
+-    } else {
+-        this->mMatrix = ml::CMat34::identity;
+-    }
+-
+-    if (this->mEntryCount == 0) {
+-        this->field_0x90 = 0.0f;
+-        this->field_0x94 = 1.0f;
+-        return;
+-    }
+-
+-    if (this->field_0x90 != lbl_eu_8066B2E4) {
+-        s32 denom = (s32)this->field_0x94;
+-        s32 numer = (s32)(step + this->field_0x90);
+-        s32 count = numer / denom;
+-        s32 rem = numer - count * denom;
+-        step = (f32)rem;
+-        if (step <= lbl_eu_8066B2E4) {
+-            step = (f32)denom;
+-            count--;
+-        }
+-        for (s32 i = 0; i < count; i++) {
+-            this->StepEntries((f32)denom);
+-            if (this->mEntryCount != 0) {
+-                for (int j = 0; j < 32; j++) {
+-                    CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[j]);
+-                    if (item != NULL) {
+-                        item->ReleaseObjects();
+-                    }
+-                }
+-            }
+-        }
+-        this->field_0x90 = 0.0f;
+-        this->field_0x94 = 1.0f;
+-    }
+-
+-    this->StepEntries(step);
+-}
+-
+-// us-804e7e84: step all resolved entries once; retire when none remain active.
+-void CSchedule::StepEntries(f32 delta) {
+-    s16* h2;
+-    s16* h;
+-    int i;
+-    CScheduleItem* item;
+-    if (this->mEntryCount == 0) {
+-        return;
+-    }
+-    this->field_0xd9 = 0;
+-    h = (s16*)this;
+-    i = 0;
+-    for (; i < 32; i++, h++) {
+-        item = (CScheduleItem*)SchedItem_FetchByHandle(h[76]);
+-        if (item != NULL) {
+-            if (item->TickLifetime(this->field_0x54, delta, this->mEntries, this) != 0) {
+-                this->field_0xd9++;
+-            }
+         }
+     }
+-    if (this->field_0xd9 <= 0) {
+-        this->field_0x00.b15 = 0;
+-        if (this->mEntryCount != 0) {
+-            h2 = (s16*)this;
+-            i = 0;
+-            for (; i < 32; i++, h2++) {
+-                if (h2[76] >= 0) {
+-                    SchedItem_ReleaseHandle(h2[76]);
+-                    h2[76] = -1;
+-                }
+-            }
+-            this->mEntryCount = 0;
+-        }
+-    }
+-    this->field_0x54 += delta;
+ }
+ 
+-// us-804e7fa4: emit/update every resolved item.
+-extern "C" void schedReleaseAllItems(CSchedule* self) {
+-    if (self->mEntryCount == 0) {
+-        return;
+-    }
+-    for (int i = 0; i < 32; i++) {
+-        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(self->mHandles[i]);
+-        if (item != NULL) {
+-            item->ReleaseObjects();
+-        }
+-    }
+-}
+-
+-// us-804e8008: compute distance to the schedule target and feed it to items.
+-void CSchedule::FeedTargetDist() {
+-    if (this->mEntryCount == 0) {
+-        return;
+-    }
+-    f32 dist;
+-    if (this->field_0x14 != 0) {
+-        CSchedulePosLink* link = reinterpret_cast<CSchedulePosLink*>(this->field_0x14);
+-        const ml::CVec3* pos = (const ml::CVec3*)link->vfunc11();
+-        u8* target = (u8*)Scn_FindCamItem(this->field_0x10, -1);
+-        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *pos;
+-        dist = PSVECMag(diff);
+-    } else {
+-        u8* target = (u8*)Scn_FindCamItem(this->field_0x10, -1);
+-        ml::CVec3 diff = *(const ml::CVec3*)((u8*)target + 0x10C) - *(const ml::CVec3*)&this->field_0x1c;
+-        dist = PSVECMag(diff);
+-    }
+-    for (int i = 0; i < 32; i++) {
+-        CScheduleItem* item = (CScheduleItem*)SchedItem_FetchByHandle(this->mHandles[i]);
+-        if (item != NULL) {
+-            item->FeedDistance(dist, this);
+-        }
+-    }
+-}
+-
+-// us-804e8168: clear the retired flag and notify listeners.
+-extern "C" void schedClearFlag15Update(CSchedule* self) {
+-    self->field_0x00.b15 = 0;
+-    SchedList_DropBoth(self);
+-}
+-
+-// us-804e8178: set the fixed-timestep accumulator/interval (non-zero only).
+-extern "C" void schedSetStepIntervals(CSchedule* self, f32 accumulator, f32 interval) {
+-    if (accumulator == lbl_eu_8066B2E4) {
+-        return;
+-    }
+-    if (interval == lbl_eu_8066B2E4) {
+-        return;
+-    }
+-    self->field_0x90 = accumulator;
+-    self->field_0x94 = interval;
+-}
+-
+-// us-804e8198: look up an entry by key.
+-extern "C" void* schedFindEntryByKey(CSchedule* self) {
+-    return SchedRes_FindValueByKey(self->field_0x0c, self->mEntries);
+-}
+-
+-// us-804e81a8: register a child in the first free child slot.
+-extern "C" void schedAttachChildSlot(CSchedule* self, CScheduleChild* child) {
+-    for (int i = 0; i < 4; i++) {
+-        if (self->mChildren[i] == NULL) {
+-            self->mChildren[i] = child;
+-            return;
+-        }
+-    }
+-}
+-
+-// us-804e81e4: unregister a child.
+-extern "C" void schedDetachChildSlot(CSchedule* self, CScheduleChild* child) {
+-    for (int i = 0; i < 4; i++) {
+-        if (self->mChildren[i] == child) {
+-            self->mChildren[i] = NULL;
+-            return;
+-        }
+-    }
+-}
+-
+ // us-804e8790: deleting destructor (EU __dt__804E42F4).
+ extern "C" void* __dt__804E42F4(void* self, s32 freeIt) {
+     if (self != NULL && freeIt > 0) {
+--- /tmp/xb/floatpool/split/orig/core/CSchedule.hpp	2026-11-30 15:45:38
++++ libs/monolib/include/monolib/core/CSchedule.hpp	2026-11-30 15:45:54
+@@ -9,8 +9,8 @@
+ 
+ s16 SchedItem_ClaimFree(void* param0, void* param1, void* param2);
+ void SchedItem_ReleaseHandle(s16 handle);
+-extern "C" float lbl_eu_8066B2E0;
+-extern "C" float lbl_eu_8066B2E4;
++// The CSchedule TU-local .sdata2 pool (0x8066B2E0: 1, 0, magic) is
++// emitted from literals in CSchedule.cpp.
+ 
+ // CSchedule::field_0x00 state bits (MWCC allocates bitfields MSB-first).
+ struct CScheduleFlags {
+--- /tmp/xb/floatpool/split/orig/splits.preS6.txt	2026-11-30 15:45:38
++++ config/us/splits.txt	2026-11-30 15:45:54
+@@ -6872,12 +6872,11 @@
+ 	.data	start:0x80570068 end:0x80570078
+ 	.rodata	start:0x80524730 end:0x80524740
+ 	.sdata	start:0x80663C08 end:0x80663C10
+-	.text	start:0x804E7730 end:0x804E7B78
++	.text	start:0x804E7730 end:0x804E8224
++	.sdata2	start:0x8066B2E0 end:0x8066B2F0
+ monolib/src/core/code_804E36DC.cpp:
+-	extab       start:0x80020C9C end:0x80020CF4
+-	extabindex  start:0x80038F74 end:0x80038FF8
+-	.text       start:0x804E7B78 end:0x804E87D0
+-	.sdata2     start:0x8066b2e0 end:0x8066b2f8
++	.text       start:0x804E8224 end:0x804E87D0
++	.sdata2     start:0x8066b2f0 end:0x8066b2f8
+ 
+ monolib/src/core/ScheduleList.cpp:
+ 	.data	start:0x80570078 end:0x805700D8

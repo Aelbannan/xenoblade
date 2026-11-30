@@ -7,9 +7,41 @@ struct CEventFile;
 struct CFileHandle;
 struct CScn;
 struct LODElemList;
-struct LODElem20;
-struct LODPoolBlock;
 struct LODChildDesc;
+
+// LOD element and pool-block records shared by the LODMemMan.cpp and
+// code_80471450.cpp TUs.
+// 0x20-byte LOD element.  The flag word at 0x0 is the embedded
+// UnkClass_8046A530 view (checkLodFlagState is called with the element pointer).
+// The element also participates in an index-linked list: +0x16 holds the next
+// element index (sentinel sLodLinkSentinel), +0x1A the element's own index,
+// and +0x1C/+0x1E/+0x1F are per-element byte state.
+struct LODElem20 {
+    u32 field_0x0;                 // 0x00 flag word (UnkClass_8046A530 view)
+    f32 field_0x4;                 // 0x04 active value
+    f32 field_0x8;                 // 0x08 cached value
+    s16 field_0xC;                 // 0x0c LOD distance value
+    s16 field_0xE;                 // 0x0e LOD kind (0xff = no kind)
+    u8  mPad_10[0x16 - 0x10];      // 0x10..0x15
+    u16 field_0x16;                // 0x16 next element index (list link)
+    u16 field_0x18;                // 0x18 resolved type index
+    s16 field_0x1A;                // 0x1a own element index (list link)
+    u8  field_0x1C;                // 0x1c
+    u8  field_0x1D;                // 0x1d
+    u8  field_0x1E;                // 0x1e
+    u8  field_0x1F;                // 0x1f
+};
+
+// 0x20-byte pool block (allocatePoolBlock / findPoolBlockById list node).
+struct LODPoolBlock {
+    u32 mFlags;              // 0x00 (bit 0: in use, bit 1: ready)
+    u32 mSize;               // 0x04
+    LODPoolBlock* mNext;     // 0x08
+    u32 field_0xC;           // 0x0C
+    u32 mId;                 // 0x10
+    u32 field_0x14;          // 0x14 block size (acquireResFileSlot checks alignment)
+    u8  mPad_18[0x20 - 0x18];// 0x18..0x1F
+};
 
 namespace nw4r {
 namespace g3d {
@@ -35,7 +67,7 @@ class UnkClass_8046D144;
 class LODMemMan : public IWorkEvent {
 public:
     LODMemMan();
-    virtual ~LODMemMan() {}
+    virtual ~LODMemMan();
     virtual bool OnFileEvent(CEventFile* evt);
 
     void initElementBuffers(u32 handle, u32 size);

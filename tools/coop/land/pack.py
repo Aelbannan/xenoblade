@@ -13,6 +13,7 @@ from __future__ import annotations
 import fnmatch
 import json
 import re
+import shlex
 import subprocess
 import sys
 from collections import Counter
@@ -90,6 +91,13 @@ RULES = """\
   callee change outside those files, stop and report `BLOCKED <class>: <what>`
   (e.g. `BLOCKED type-missing: <header/member>` or `BLOCKED callee-signature: <callee>`).
   Never run git.
+- Symbol renames: NEVER edit `config/` (including `config/*/symbols.txt`). If
+  your task needs retail symbol renames (e.g. `lbl_` or short names to
+  compiler-emitted names), write one `old=new` pair per line to
+  `/tmp/xb/plans/<task>.renames` and verify locally with
+  `.venv/bin/python3 tools/coop/hexdiff.py <unit> --all --pair-alias OLD=NEW ...`
+  (repeatable). The land gate applies those renames to `config/*/symbols.txt`
+  when landing your patch.
 - Use `.venv/bin/python3`.  Scratch files go under /tmp/xb/<you>/ only.
 - A function already at ✓ must stay ✓; data bytes must not drop.
 - SDK / middleware code with a known public lineage (Broadcom BTE, nw4r,
@@ -483,30 +491,72 @@ def group_diagnosis(
     return groups
 
 
-def _diagnosis_section(diagnosis: Sequence[Mapping[str, object]] | None) -> str:
+def _sub_task(text: str, task: str | None) -> str:
+    return text.replace("<task>", task) if task else text
+
+
+def _diagnosis_renames(diagnosis: Sequence[Mapping[str, object]] | None) -> list[str]:
+    if not diagnosis:
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for entry in diagnosis:
+        raw = entry.get("renames")
+        if isinstance(raw, Sequence) and not isinstance(raw, str):
+            for item in raw:
+                s = str(item).strip()
+                if s and "=" in s and s not in seen:
+                    seen.add(s)
+                    out.append(s)
+    return out
+
+
+def _all_check_cmd(unit: str, renames: Sequence[str] = ()) -> str:
+    base = f".venv/bin/python3 tools/coop/hexdiff.py {unit} --all"
+    if not renames:
+        return base
+    flags = " ".join(f"--pair-alias {shlex.quote(r)}" for r in renames)
+    return f"{base} {flags}"
+
+
+def _diagnosis_section(
+    diagnosis: Sequence[Mapping[str, object]] | None,
+    *,
+    task: str | None = None,
+) -> str:
     if not diagnosis:
         return ""
     title = next(
         (str(e["plan_title"]) for e in diagnosis if e.get("plan_title")),
         "Plan diagnosis (byte-identical residual)",
     )
-    rule = next(
-        (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
-        PLAN_RULE,
+    rule = _sub_task(
+        next(
+            (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
+            PLAN_RULE,
+        ),
+        task,
     )
-    acceptance = next(
-        (str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")),
-        "every target function below must reach `✓` via `hexdiff` "
-        "(and no existing `✓` in the unit may regress).",
+    acceptance = _sub_task(
+        next(
+            (str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")),
+            "every target function below must reach `✓` via `hexdiff` "
+            "(and no existing `✓` in the unit may regress).",
+        ),
+        task,
     )
+    renames_file = f"/tmp/xb/plans/{task or '<task>'}.renames"
     lines = [
         f"## {title}",
         "",
         f"- **Plan rule:** {rule}",
         f"- **Acceptance criterion:** {acceptance}",
-        "- Edit ONLY the files listed under \"Files\" above. If a proposed edit requires changing "
-        "a file outside \"Files\" (such as `config/`, another TU, or a hub/reserved header) and "
-        "the function cannot reach `✓` without it, stop and report `BLOCKED <class>: <what>`.",
+        f"- Edit ONLY the files listed under \"Files\" above. Do NOT edit `config/` "
+        f"(for planned symbol renames, write `old=new` one per line to `{renames_file}` "
+        f"and verify locally with `hexdiff.py ... --all --pair-alias OLD=NEW ...`). "
+        f"If a proposed edit requires changing another file outside \"Files\" "
+        f"(such as `configure.py`, another TU, or a hub/reserved header) and "
+        f"the function cannot reach `✓` without it, stop and report `BLOCKED <class>: <what>`.",
     ]
     for rc, summary, edits, evidence, collateral, syms in group_diagnosis(diagnosis):
         sym_hdr = ", ".join(f"`{s}`" for s in syms) if syms else "target"
@@ -514,19 +564,19 @@ def _diagnosis_section(diagnosis: Sequence[Mapping[str, object]] | None) -> str:
         lines.append(f"### `{rc}` ({sym_hdr})")
         lines.append(f"- **Root cause:** `{rc}`")
         if summary:
-            lines.append(f"- **Summary:** {summary}")
+            lines.append(f"- **Summary:** {_sub_task(summary, task)}")
         if edits:
             lines.append("- **Proposed edit(s):**")
             for ed in edits:
-                lines.append(f"  - `{ed['file']}`: {ed['action']}")
+                lines.append(f"  - `{ed['file']}`: {_sub_task(ed['action'], task)}")
         if evidence:
             lines.append("- **Evidence:**")
             for ev in evidence:
-                lines.append(f"  - {ev}")
+                lines.append(f"  - {_sub_task(ev, task)}")
         else:
             lines.append("- **Evidence:** (none recorded; see summary)")
         if collateral:
-            lines.append(f"- **Collateral note:** {collateral}")
+            lines.append(f"- **Collateral note:** {_sub_task(collateral, task)}")
     return "\n".join(lines) + "\n\n"
 
 
@@ -571,7 +621,9 @@ def build_unit(
         if cls_decls
         else ""
     )
-    diag_block = _diagnosis_section(diagnosis)
+    diag_block = _diagnosis_section(diagnosis, task=task)
+    diag_renames = _diagnosis_renames(diagnosis)
+    all_cmd = _all_check_cmd(unit, diag_renames)
     check_cmds = "\n".join(
         f"    .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}"
         for sym in symbols
@@ -579,6 +631,7 @@ def build_unit(
     if diagnosis:
         custom_acc = next((str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")), None)
         if custom_acc:
+            custom_acc = _sub_task(custom_acc, task)
             check_hdr = "## Check yourself (acceptance criterion: see Plan rule above)"
             deliverable = (
                 f"Apply the TU-wide edits described above. Acceptance criterion: {custom_acc} "
@@ -632,7 +685,7 @@ Includes of {rel}:
 {check_hdr}
 
 {check_cmds}
-    .venv/bin/python3 tools/coop/hexdiff.py {unit} --all   # nothing else may regress
+    {all_cmd}   # nothing else may regress
 
 ## Deliverable
 
@@ -664,7 +717,9 @@ def build(
         if cls_decls
         else ""
     )
-    diag_block = _diagnosis_section(diagnosis)
+    diag_block = _diagnosis_section(diagnosis, task=task)
+    diag_renames = _diagnosis_renames(diagnosis)
+    all_cmd = _all_check_cmd(unit, diag_renames)
     files, hub_hdr, hub_includers = owned_files(unit, root=ROOT, counts=counts)
     body = function_source(src, sym) or "(not found by name; search the file)"
     note = _premangled_note(sym, body)
@@ -673,6 +728,7 @@ def build(
     if diagnosis:
         custom_acc = next((str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")), None)
         if custom_acc:
+            custom_acc = _sub_task(custom_acc, task)
             check_hdr = "## Check yourself (acceptance criterion: see Plan rule above)"
             deliverable = (
                 f"Apply the TU-wide edits described above. Acceptance criterion: {custom_acc} "
@@ -738,7 +794,7 @@ Includes of {rel}:
 {check_hdr}
 
     .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}
-    .venv/bin/python3 tools/coop/hexdiff.py {unit} --all   # nothing else may regress
+    {all_cmd}   # nothing else may regress
 
 ## Deliverable
 

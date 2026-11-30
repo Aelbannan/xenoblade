@@ -86,7 +86,8 @@ def main(argv):
             p = f'config/{reg}/symbols.txt'
             if reg == 'jp' and not os.path.exists(p):
                 continue
-            s = open(p).read()
+            with open(p) as fh:
+                s = fh.read()
             n = 0
             for o, nw in pairs:
                 pat = re.compile(r'^' + re.escape(o) + r' = ', re.M)
@@ -98,7 +99,8 @@ def main(argv):
             print(reg, n, 'of', len(pairs))
         p = 'tools/coop/targets.json'
         if os.path.exists(p):
-            data = json.load(open(p))
+            with open(p) as fh:
+                data = json.load(fh)
             n = rename_targets(data, pairs)
             if n > 0:
                 # json.dump escapes backslashes (e.g. __sinit_\CTagProcessor_cpp) correctly.

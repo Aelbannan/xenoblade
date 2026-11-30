@@ -1,9 +1,11 @@
 """Unit tests for the land gate's pure layers (compare, bans, ledger, queue)."""
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.coop.land import bans, compare as cmp, ledger, runner
 from tools.coop.land.snapshot import section_identical
@@ -238,6 +240,30 @@ class QueueTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             runner.parse_queue("T\t\tnoflagbar\n", "/p")
 
+    def test_malformed_renames(self):
+        with self.assertRaises(SystemExit):
+            runner.parse_queue("T\tmissing_equals\t\n", "/p")
+        with self.assertRaises(SystemExit):
+            runner.parse_queue("T\t=rhs_only\t\n", "/p")
+
+    def test_parse_queue_multiple_renames_and_grouping(self):
+        q = (
+            "T1\tlbl_eu_80520000=__vt__6CAlpha __ct__CAlpha=__ct__6CAlphaFv\t\t\t\n"
+            "T2\tlbl_eu_80520100=__vt__5CBeta\t\t\t\n"
+            "T3\tlbl_eu_80520000=__vt__6CAlpha\t\t\t\n"
+        )
+        plans = runner.parse_queue(q, "/p")
+        self.assertEqual(
+            plans[0].rename_map(),
+            {"lbl_eu_80520000": "__vt__6CAlpha", "__ct__CAlpha": "__ct__6CAlphaFv"},
+        )
+        runner.resolve(plans[0], "+++ src/a.cpp\n")
+        runner.resolve(plans[1], "+++ src/b.cpp\n")
+        runner.resolve(plans[2], "+++ src/c.cpp\n")
+        # T1 and T2 rename distinct symbols -> grouped together; T3 collides on symbol -> separate group
+        groups = runner.group_plans(plans, 8)
+        self.assertEqual([[p.task for p in g] for g in groups], [["T1", "T2"], ["T3"]])
+
 
 class PackTests(unittest.TestCase):
     def test_function_source_finds_definition_not_decl(self):
@@ -288,3 +314,215 @@ class WaveScreenTests(unittest.TestCase):
         self.assertEqual(self.screen(o, a), ("review", []))
         b = {"a.cpp": "extern int gCount;\nint f(S* s) { return s->x != gCount; }\n"}
         self.assertEqual(self.screen(o, b), ("review", ["new extern"]))
+
+
+class RunnerRenamesInPlaceTests(unittest.TestCase):
+    """In-place runner: sequential rename composition, compare mapping, and revert/bisect."""
+
+    def _make_tree(self, root: Path) -> tuple[Path, Path, Path, Path]:
+        def w(rel: str, text: str) -> None:
+            p = root / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(text, encoding="utf-8")
+
+        w("src/a.cpp", "int a() { return 1; }\n")
+        w("src/b.cpp", "int b() { return 2; }\n")
+        syms = (
+            "__ct__A = .text:0x80001000; // type:function\n"
+            "lbl_eu_80520000 = .data:0x80520000; // type:object\n"
+            "__ct__B = .text:0x80002000; // type:function\n"
+            "lbl_eu_80520100 = .data:0x80520100; // type:object\n"
+        )
+        w("config/us/symbols.txt", syms)
+        w("config/eu/symbols.txt", syms)
+        w("config/jp/symbols.txt", "__vt__1A = .data:0x80524000;\n")
+        w("tools/coop/targets.json", json.dumps({"targets": [{"symbol": "__ct__A"}, {"symbol": "__ct__B"}]}) + "\n")
+
+        state = root / "state"
+        lp = state / "ledger.jsonl"
+        blobs = state / "blobs"
+        last_tree = state / "last_tree.json"
+        hashes = ledger.tree_hashes(root=root)
+        ledger.record(hashes, task="init", kind="adopt", ledger=lp, root=root, blobs_dir=blobs)
+        ledger.save_last_tree(hashes, path=last_tree)
+        return lp, blobs, last_tree, state / "last_snapshot.json"
+
+    def test_in_place_group_composes_renames_and_compare_maps_renamed_fn(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "repo"
+            plans_dir = Path(td) / "plans"
+            plans_dir.mkdir()
+            lp, blobs, last_tree, cache = self._make_tree(root)
+
+            (plans_dir / "P1.patch").write_text(
+                "--- src/a.cpp\n+++ src/a.cpp\n@@ -1 +1 @@\n-int a() { return 1; }\n+int a() { return 10; }\n"
+            )
+            (plans_dir / "P2.patch").write_text(
+                "--- src/b.cpp\n+++ src/b.cpp\n@@ -1 +1 @@\n-int b() { return 2; }\n+int b() { return 20; }\n"
+            )
+            q = (
+                "P1\t__ct__A=__ct__1AFv lbl_eu_80520000=__vt__1A\t\t\t\n"
+                "P2\t__ct__B=__ct__1BFv lbl_eu_80520100=__vt__1B\t\t\t\n"
+            )
+            plans = [runner.resolve(p) for p in runner.parse_queue(q, str(plans_dir))]
+            groups = runner.group_plans(plans, 8)
+            self.assertEqual(len(groups), 1)
+
+            base_hashes = ledger.tree_hashes(root=root)
+            base_snap = {
+                "units": {
+                    "main/a": unit({"__ct__A": "✓"}),
+                    "main/b": unit({"__ct__B": "✓"}),
+                },
+                "headers": {},
+                "errors": {},
+                "build_ok": True,
+                "ban_keys": list(runner.snapshot.bans.KEYS),
+                "tree": ledger.tree_id(base_hashes),
+            }
+            runner.snapshot.save(base_snap, cache)
+
+            def fake_measure(jobs, root=None):
+                us_txt = (root / "config/us/symbols.txt").read_text()
+                a_sym = "__ct__1AFv" if "__ct__1AFv = " in us_txt else "__ct__A"
+                b_sym = "__ct__1BFv" if "__ct__1BFv = " in us_txt else "__ct__B"
+                h = ledger.tree_hashes(root=root)
+                s = {
+                    **base_snap,
+                    "units": {
+                        "main/a": unit({a_sym: "✓"}),
+                        "main/b": unit({b_sym: "✓"}),
+                    },
+                    "tree": ledger.tree_id(h),
+                }
+                return s, h
+
+            repo = runner.Repo(
+                jobs=1,
+                cache=cache,
+                work_root=root,
+                main_root=root,
+                isolated_mode=False,
+                ledger_path=lp,
+                blobs_dir=blobs,
+                last_tree_path=last_tree,
+                snapdir=Path(td) / "restore",
+            )
+            with mock.patch.object(runner, "measure", side_effect=fake_measure):
+                ok, reason = repo.try_group(groups[0])
+
+            self.assertTrue(ok, reason)
+            for reg in ("us", "eu"):
+                txt = (root / f"config/{reg}/symbols.txt").read_text()
+                self.assertIn("__ct__1AFv = .text:0x80001000;", txt)
+                self.assertIn("__vt__1A = .data:0x80520000;", txt)
+                self.assertIn("__ct__1BFv = .text:0x80002000;", txt)
+                self.assertIn("__vt__1B = .data:0x80520100;", txt)
+            targets = json.loads((root / "tools/coop/targets.json").read_text())["targets"]
+            self.assertEqual([t["symbol"] for t in targets], ["__ct__1AFv", "__ct__1BFv"])
+            self.assertEqual(ledger.unledgered(ledger.tree_hashes(root=root), ledger=lp), [])
+
+    def test_in_place_bisect_reverts_failing_plan_symbols_and_keeps_passing_plan(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "repo"
+            plans_dir = Path(td) / "plans"
+            plans_dir.mkdir()
+            lp, blobs, last_tree, cache = self._make_tree(root)
+
+            (plans_dir / "P1.patch").write_text(
+                "--- src/a.cpp\n+++ src/a.cpp\n@@ -1 +1 @@\n-int a() { return 1; }\n+int a() { return 10; }\n"
+            )
+            (plans_dir / "P2.patch").write_text(
+                "--- src/b.cpp\n+++ src/b.cpp\n@@ -1 +1 @@\n-int b() { return 2; }\n+int b() { return 20; }\n"
+            )
+            q = (
+                "P1\t__ct__A=__ct__1AFv lbl_eu_80520000=__vt__1A\t\t\t\n"
+                "P2\t__ct__B=__ct__1BFv lbl_eu_80520100=__vt__1B\t\t\t\n"
+            )
+            plans = [runner.resolve(p) for p in runner.parse_queue(q, str(plans_dir))]
+
+            base_hashes = ledger.tree_hashes(root=root)
+            base_snap = {
+                "units": {
+                    "main/a": unit({"__ct__A": "✓"}),
+                    "main/b": unit({"__ct__B": "✓"}),
+                },
+                "headers": {},
+                "errors": {},
+                "build_ok": True,
+                "ban_keys": list(runner.snapshot.bans.KEYS),
+                "tree": ledger.tree_id(base_hashes),
+            }
+            runner.snapshot.save(base_snap, cache)
+
+            def fake_measure(jobs, root=None):
+                us_txt = (root / "config/us/symbols.txt").read_text()
+                a_sym = "__ct__1AFv" if "__ct__1AFv = " in us_txt else "__ct__A"
+                b_sym = "__ct__1BFv" if "__ct__1BFv = " in us_txt else "__ct__B"
+                # P2 causes a regression whenever src/b.cpp is patched
+                b_mark = "✗" if "return 20;" in (root / "src/b.cpp").read_text() else "✓"
+                h = ledger.tree_hashes(root=root)
+                s = {
+                    **base_snap,
+                    "units": {
+                        "main/a": unit({a_sym: "✓"}),
+                        "main/b": unit({b_sym: b_mark}),
+                    },
+                    "tree": ledger.tree_id(h),
+                }
+                return s, h
+
+            repo = runner.Repo(
+                jobs=1,
+                cache=cache,
+                work_root=root,
+                main_root=root,
+                isolated_mode=False,
+                ledger_path=lp,
+                blobs_dir=blobs,
+                last_tree_path=last_tree,
+                snapdir=Path(td) / "restore",
+            )
+            ok_tasks: list[str] = []
+            rev_tasks: list[str] = []
+            with mock.patch.object(runner, "measure", side_effect=fake_measure):
+                runner.bisect_apply(
+                    plans,
+                    repo.try_group,
+                    lambda gg: [ok_tasks.append(p.task) for p in gg],
+                    lambda p, r: rev_tasks.append(p.task),
+                )
+
+            self.assertEqual(ok_tasks, ["P1"])
+            self.assertEqual(rev_tasks, ["P2"])
+            # P1's source + renames persisted; P2's source + renames were completely reverted!
+            self.assertEqual((root / "src/a.cpp").read_text(), "int a() { return 10; }\n")
+            self.assertEqual((root / "src/b.cpp").read_text(), "int b() { return 2; }\n")
+            for reg in ("us", "eu"):
+                txt = (root / f"config/{reg}/symbols.txt").read_text()
+                self.assertIn("__ct__1AFv = .text:0x80001000;", txt)
+                self.assertIn("__vt__1A = .data:0x80520000;", txt)
+                self.assertIn("__ct__B = .text:0x80002000;", txt)
+                self.assertIn("lbl_eu_80520100 = .data:0x80520100;", txt)
+            targets = json.loads((root / "tools/coop/targets.json").read_text())["targets"]
+            self.assertEqual([t["symbol"] for t in targets], ["__ct__1AFv", "__ct__B"])
+            self.assertEqual(ledger.unledgered(ledger.tree_hashes(root=root), ledger=lp), [])
+
+
+class SplitAllowanceTest(unittest.TestCase):
+    def test_split_moves_functions_and_groups_hard(self):
+        from tools.coop.land import compare as cmp
+        before = {"units": {"main/a": {"fns": {"f": "✓", "g": "✓"}, "hard": {"label": 5}}}}
+        after = {"units": {"main/a": {"fns": {"f": "✓"}, "hard": {"label": 2}},
+                           "main/b": {"fns": {"g": "✓"}, "hard": {"label": 3}}}}
+        v = cmp.compare(before, after)
+        self.assertFalse(v.ok)
+        v = cmp.compare(before, after, allowances=[cmp.Allowance.parse("a split:b 0 -- test")])
+        self.assertTrue(v.ok, v.violations)
+        after["units"]["main/b"]["hard"]["label"] = 4
+        v = cmp.compare(before, after, allowances=[cmp.Allowance.parse("a split:b 0 -- test")])
+        self.assertFalse(v.ok)
+        after["units"]["main/b"]["fns"]["g"] = "◇"
+        after["units"]["main/b"]["hard"]["label"] = 3
+        v = cmp.compare(before, after, allowances=[cmp.Allowance.parse("a split:b 0 -- test")])
+        self.assertFalse(v.ok)

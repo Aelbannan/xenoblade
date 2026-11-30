@@ -22,6 +22,7 @@ import argparse
 import ast
 import json
 import re
+import shlex
 import struct
 import sys
 from collections import Counter, defaultdict
@@ -50,8 +51,10 @@ PLAN_RULE = (
     "delete hand-written vtable/RTTI arrays (`ban:hand_vtable`, `ban:byte_blob`), `data_vtables.hpp` "
     "include/externs, `__declspec(novtable)`, and raw `lbl_` vptr stores/externs; "
     "remove `-RTTI off` for the TU in `configure.py` where present (orchestrator prestep); "
-    "rename the symbols in `config/{us,eu}/symbols.txt` to the JP names and write the `old=new` "
-    "rename list to `/tmp/xb/plans/<task>.renames`; "
+    "do NOT edit `config/` (including `config/{us,eu}/symbols.txt`) — write the `old=new` "
+    "rename list (one per line) to `/tmp/xb/plans/<task>.renames` (the land gate applies them "
+    "to `config/{us,eu}/symbols.txt`) and verify locally with "
+    "`hexdiff.py <unit> --all --pair-alias OLD=NEW ...`; "
     "gate: no lost ✓, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK. "
     "Honest source only (PLAN.md §17)."
 )
@@ -630,9 +633,13 @@ def build_plan(
             shown = ", ".join(uniq_ctu[:6]) + (f" (+{len(uniq_ctu) - 6} more)" if len(uniq_ctu) > 6 else "")
             coll_parts.append(
                 f"Cross-TU references to these `lbl_` symbols exist outside this unit ({shown}); "
-                f"coordinate symbol renames via `/tmp/xb/plans/<task>.renames` and `config/{{us,eu}}/symbols.txt`."
+                f"do NOT edit `config/` — record symbol renames in `/tmp/xb/plans/<task>.renames` "
+                f"(the land gate applies them to `config/{{us,eu}}/symbols.txt`)."
             )
         collateral_note = " ".join(coll_parts) if coll_parts else None
+
+        pair_flags = " ".join(f"--pair-alias {shlex.quote(r)}" for r in renames_list)
+        verify_cmd = f".venv/bin/python3 tools/coop/hexdiff.py {uc} --all" + (f" {pair_flags}" if pair_flags else "")
 
         evidence: list[str] = [
             f"classes ({len(classes)}): {', '.join(classes) if classes else '(none)'}",
@@ -642,7 +649,7 @@ def build_plan(
                 f"data_vtables.hpp={'YES' if includes_data_vtables else 'no'} ({dv_count} externs), "
                 f"faithful_label_hits={total_label_hits} (own={own_label_hits})"
             ),
-            f"renames ({len(renames_list)}, write to `/tmp/xb/plans/<task>.renames` and apply to `config/{{us,eu}}/symbols.txt`): "
+            f"renames ({len(renames_list)}, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): "
             + " ".join(renames_list),
         ]
         if missing_emitted:
@@ -664,7 +671,7 @@ def build_plan(
             "Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)"
         )
         evidence.append(
-            f"verify: `.venv/bin/python3 tools/coop/hexdiff.py {uc} --all` (no lost ✓), "
+            f"verify: `{verify_cmd}` (no lost ✓), "
             f"data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
         )
 
@@ -688,10 +695,10 @@ def build_plan(
             f"declare real class(es) ({', '.join(classes) if classes else uc}) with virtual dtor/functions "
             f"and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits "
             f"the vtable/RTTI itself; delete hand tables/externs in owned files; {rtti_off_clause}"
-            f"rename symbols in `config/{{us,eu}}/symbols.txt` to JP names and write the rename list to "
-            f"`/tmp/xb/plans/<task>.renames`; gate: no lost ✓ in `{uc}` "
-            f"(`.venv/bin/python3 tools/coop/hexdiff.py {uc} --all`), data bytes not reduced "
-            f"(linked-view data diff MATCH where it was), link-gate OK."
+            f"do NOT edit `config/` — write the `old=new` rename list (one per line) to "
+            f"`/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{{us,eu}}/symbols.txt`) "
+            f"and verify locally with `{verify_cmd}`; gate: no lost ✓ in `{uc}`, "
+            f"data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK."
         )
 
         entry: dict[str, Any] = {

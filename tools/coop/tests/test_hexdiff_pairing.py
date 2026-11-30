@@ -18,7 +18,7 @@ import unittest
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 
-from tools.coop.hexdiff import _resolve_candidates  # noqa: E402
+from tools.coop.hexdiff import _parse_args, _parse_pair_aliases, _resolve_candidates  # noqa: E402
 from tools.ppc_equivalence.elf_symbols import FunctionBytes  # noqa: E402
 
 
@@ -54,6 +54,23 @@ class TestResolveCandidates(unittest.TestCase):
         fns = [_fn("__ct__10CNumSelectFUc")]
         self.assertEqual(_resolve_candidates(fns, "__CT__10cnumselectfuc")[0].name,
                          "__ct__10CNumSelectFUc")
+
+    def test_multiple_pair_alias_flags(self):
+        args = _parse_args([
+            "kyoshin/CTimeLightGrp", "--all",
+            "--pair-alias", "__ct__CTimeLightGrp=__ct__13CTimeLightGrpFPv",
+            "--pair-alias", "lbl_eu_80526418=__vt__13CTimeLightGrp",
+            "--pair-alias", "lbl_eu_80526430=__vt__28reslist<P16CVirtualLightObj>",
+        ])
+        self.assertEqual(len(args.pair_alias), 3)
+        self.assertEqual(
+            _parse_pair_aliases(args.pair_alias),
+            {
+                "__ct__CTimeLightGrp": "__ct__13CTimeLightGrpFPv",
+                "lbl_eu_80526418": "__vt__13CTimeLightGrp",
+                "lbl_eu_80526430": "__vt__28reslist<P16CVirtualLightObj>",
+            },
+        )
 
 
 if __name__ == "__main__":

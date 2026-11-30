@@ -371,3 +371,81 @@ from their literal form.
 
 The hard ceiling per TU comes from the UNREF slots (81 units). They need neighbour-split moves or
 dead-strip reconstruction with evidence; no source trick in the TU reaches them.
+
+## 7. Landing report: §5.1 splits + §5.2 flips (2026-11-30)
+
+Measured against the land-gate baseline (`tools/coop/land/state/last_snapshot.json`: hexdiff marks
+by symbol across units, per-section identical data, extab) and `build/us/checkpoints/report_last.json`.
+Final tree: full build 0 FAILED; `run.py link-gate` / `extab-gate` / `text-order-gate` OK;
+`registry_check` OK; report LOST 0, matched_data 926964 → 927372 (+408). Hexdiff ✓ LOST 0, GAIN 2.
+Gate data on the touched units: `.rodata` +24, `.sdata2` +72, no section drops. No unit's extab went
+from passing to failing; the new CETrailLight and code_80471450 units pass extab. There are no symbol
+renames; `/tmp/xb/floatpool/split.renames` lists the unit moves.
+
+| step | landed | ✓ / data | labels |
+|---|---|---|---|
+| S1 CColiProc | `.sdata2 0x8066AEA8..AEB0` | ✓ =; pool = retail | −`lbl_eu_8066AEA8` (literal 0.0f) |
+| S2 code_804B2FF0 → **CTaskColiManager.cpp** (new) | text 0x804B8C7C..0x804B9B24, `.ctors`, `.rodata 0x80524428..68`, `.data` from 0x8056F468, `.bss`, `.sdata` from 0x80663AB0, `.sbss` from 0x80665958, `.sdata2 0x8066AEC0..AED0`; default flags (same as parent) | 14/17 ✓ (same as before the move); CTaskColiManager pool = retail | AEC0/AEC4 flipped; AEC8 flipped everywhere except one site (below). Header decls AEB0/AEB4/AEC0/AEC4 removed. |
+| S3/S4 group C → CETrail | code_804CC2B8 text end 0x804DA0C8 / `.sdata2` end 0x8066B158; CETrail text from 0x804DA0C8 (AllocCubicTable, EmptyStub, BuildTrailSegments stub, ShuffleNodeLinks) | +1 ✓ (EffFxAllocCubicTable ◇→✓) | −`lbl_eu_8066B15C` (CETrail), header decls B158/B15C removed |
+| S4 CETrail → **CETrailLight.cpp** (new) | text 0x804DC1F0..0x804DC6C0 (Init, `__dt__804D80F0`, Drive, Trail_SnapFog, Trail_RestoreFog), `.sdata2 0x8066B198..B1B8`, `.bss 0x8065FCA0..FD00`, `.sbss 0x806659BC..C8`, `.sdata 0x80663B38..B40`; default flags | ✓ =; CETrailLight pool = retail (+32 B `.sdata2`); extab passes | Drive was already literal |
+| S5 LODMemMan → **code_80471450.cpp** (new; JP addr of setLightScale) | cut at setLightScale 0x80475420 (no data refs; it shares the +0x96C..0x974 light-scale fields with initLightScales/reloadChildGxLights; extabindex is continuous so it cannot settle the cut); tail `.sdata2 0x8066A718..A728`, `.rodata 0x80523D90..98`, `.sbss 0x80665830..60`; same `-inline noauto` as LODMemMan | 21/21 ✓ in the tail, +1 ✓ (reloadChildGxLights ◇→✓); head `.rodata` now matches (+24 B, the RTTI name string is at +0); tail pool = retail (+16 B) | −`lbl_eu_8066A718` (1.0f) |
+
+Notes on S5:
+- The JP map has `__dt__Q23LOD9LODMemManFv` and `__vt__Q23LOD9LODMemMan` as `scope:global`.
+  `~LODMemMan` is now declared in the header and defined `inline` out of class in LODMemMan.cpp,
+  right after the `UnkClass_8046D144` ctor (0x804710D4), on the same pattern as the existing
+  `inline LODMemMan::LODMemMan()`.
+- With the header-inline dtor, the key function became OnFileEvent and MWCC moved the vtable and
+  RTTI into the tail TU (non-retail).
+- A plain out-of-line dtor put them back but stopped `~UnkClass_8046D144` inlining it (✓ lost).
+  The `inline` definition keeps both.
+- LODElem20 and LODPoolBlock moved into `LODMemMan.hpp`, since both TUs use them. LODElemList,
+  LODBuf74 and LODArchiveHdr are tail-only.
+- delegateMergeToSub now reads `self->mElementList`, not a `LODMemManLayout` cast.
+
+UNIT_RULES: removed the `CETrail.o` entry (156 → 155, `check_unit_rules_frozen --ratchet` OK). Its
+`.sbss` alignment field became a no-op once `.sbss` moved to CETrailLight. Its `pool_patterns`
+rename of the signed magic onto `lbl_eu_8066B1B0` now hit AllocCubicTable's B170 copy, and that slot
+belongs to CETrailLight. The `code_804B2FF0.o` and `LODMemMan.o` entries are still live (census: no
+no-op fields).
+
+### Flips not done (§5.3 blockers, labels left as they were)
+
+- **code_804B2FF0 (TU1)**: the pool is not retail-equal because of ColiUpdateCapsule's `@LOCAL@`
+  `const` seedX/seedYZ locals and non-retail function order.
+- **CTaskColiManager `Coli_WalkQuery`**: keeps one `*(const volatile f32*)&lbl_eu_8066AEC8` read.
+  The literal form loses ✓ because the volatile read pins the load schedule. The pool is still
+  retail-equal (0, 1, 1e6).
+- **CETrail**: the pool diverges at +0x20 because EffFxBuildTrailSegments is a 4-byte stub (retail
+  0xB4C); its pool users are 176/1/0/0.5. `lbl_eu_8066B190` is retail's `"CETrail"` RTTI name string
+  in `.sdata2`, referenced from `.sdata`, so it stays.
+- **LODMemMan head**: as in §4.1, rebuildFromSharedBuffer emits 0.001 as a double plus four
+  `@LOCAL@` statics, so the pool diverges at +0. Labels A6C0/A6D8/A6E0/A70C stay.
+- **code_804CC2B8**: not flipped. About 100 `lbl_eu_8066B0D8`/`B0DC` sites, and the pool still
+  covers groups A + B. The S3 "recommended second cut" was not done. Group B is 13 functions at text
+  0x804D80D4..0x804DA0C8 (9 ✓, including the 0xE84 EffFxRenderDispatch), interleaved with group-A
+  types and declarations across about 1,100 source lines in non-retail order. It needs its own task:
+  `.sdata2 0x8066B140..B158`, `.rodata 0x80524500..0x80524530` (both palettes), JP name
+  `code_804D3F60`, `-inline noauto`.
+
+### S6: one pair audited and held; the rest not started
+
+- **CSchedule ↔ code_804E36DC (held, reverted)**. These aren't the two slots §5.1 listed. The real
+  boundary is the class edge at `ClearSlots__13CScheduleItemFv` (0x804E8224).
+  - code_804E36DC's pool holds a duplicated int→float magic: B2E8 is used by `CSchedule::Update`,
+    B2F0 by `CScheduleItem::TickLifetime`.
+  - So CSchedule = text 0x804E7730..0x804E8224, `.sdata2 0x8066B2E0..B2F0` (1, 0, magic), and
+    code_804E36DC = text 0x804E8224..0x804E87D0, `.sdata2 0x8066B2F0..B2F8`. extabindex is
+    consistent: ClearSlots is a leaf and the next entry is ReleaseSlots.
+  - With the move and flip, the CSchedule pool equals retail and Init gains ✓ (net +1). One wording
+    change was needed: schedSetStepIntervals uses `if (!accumulator)` / `if (!interval)`, because
+    `== 0.0f` swaps the fcmpu operands.
+  - It was **reverted** because CSchedule's extab goes from passing to failing in the land gate. The
+    moved FeedTargetDist was already ✗ with size 0x158 vs 0x160 (an `addi r0,sp,44`/`or r3,r0,r0`
+    detour at both PSVECMag calls, consistent with an inline CVec3→Vec* conversion). Land it
+    together with a FeedTargetDist match. The patch is `docs/evidence/floatpool/S6-CSchedule.held.patch`.
+- The other seven pairs were not started: CMenuBattleDamage↔PlayerState, code_804645CC↔UnkClass_80466348,
+  UnkClass_8046368C→code_804645CC/80468434, CActorParam→CfMapItemManager, code_800B06A4→CfGameManager,
+  CfObjectPc→CfResPcImpl, `auto_11_80667700`→CfGameManager. The CSchedule audit shows a
+  "single-neighbour" slot reference can mean a text boundary moved by whole functions. Check each
+  pair for duplicate pool values in the owner (tuscan/splitcheck) before moving any slot.

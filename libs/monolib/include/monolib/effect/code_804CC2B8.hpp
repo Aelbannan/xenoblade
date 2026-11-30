@@ -7,10 +7,9 @@
 // Partial layouts for cross-TU data/helpers declared below (retail C-linkage
 // pseudo-imports relocated from code_804CC2B8.cpp). Keep signatures/linkage
 // identical - the names are the retail symbol names.
-struct MemManGlob {
-    u32 field_0x00;
-    const void* field_0x04;
-};
+// MemManGlob (the effect-system singleton head) lives in CETrail.hpp: its
+// allocator user EffFxAllocCubicTable belongs to the CETrail TU.
+#include "monolib/effect/CETrail.hpp"
 
 struct U16Pair {
     u16 a;
@@ -27,8 +26,8 @@ void EffFxEmptyStub();
 
 // C-linkage imports
 extern "C" f32 lbl_eu_8066B0D8;
-extern "C" f32 lbl_eu_8066B158;
-extern "C" f32 lbl_eu_8066B15C;
+// 0x8066B158.. is the CETrail TU-local .sdata2 pool (CETrail.cpp uses
+// literals); code_804CC2B8 owns 0x8066B0D8..0x8066B158.
 extern "C" const u8 sEffectPosPalette0[];
 extern "C" const u8 sEffectPosPalette1[];
 extern "C" void* Scn_FindCamItem(void* src, int index);

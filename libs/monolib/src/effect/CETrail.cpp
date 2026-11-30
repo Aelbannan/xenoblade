@@ -1,5 +1,5 @@
 // monolib/src/effect/CETrail.cpp
-// Trail effect renderer (retail 0x804DADD4..0x804DC6C0).
+// Trail effect renderer (retail 0x804DA0C8..0x804DC1F0).
 //
 // The retail object has no data sections: class vtables live at absolute DOL
 // addresses (lbl_eu_8056FC40/FC4C/FC64) and are referenced through external
@@ -22,7 +22,6 @@ extern u32 lbl_eu_8056FC40[]; // CETrail secondary interface vtable
 extern u32 lbl_eu_8056FC4C[]; // CETrail vtable
 extern u32 lbl_eu_8056FC64[]; // reslist<CETrail::POINT> vtable
 
-extern const f32 lbl_eu_8066B15C;
 
 struct CETrailHeapInfo {
     u32 m_00;
@@ -30,45 +29,6 @@ struct CETrailHeapInfo {
 };
 extern u32 lbl_eu_8065FC18[];
 
-struct FogData {
-    u32 m_type; // 0x00
-    f32 m_startz;
-    f32 m_endz;
-    f32 m_nearz;
-    f32 m_farz; // 0x10
-    u8 m_r, m_g, m_b, m_a;
-};
-struct FogState {
-    u32 m_type; // 0x00
-    f32 m_startz;
-    f32 m_endz;
-    f32 m_nearz;
-    f32 m_farz;  // 0x10
-    u32 m_color; // 0x14
-    u8 m_18;
-    u8 m_19;
-    u16 m_1A;
-    u32 m_1C;
-    u32 m_20;
-    u32 m_24;
-    u32 m_28;
-    u32 m_2C;
-};
-FogState lbl_eu_8065FCA0;
-FogState lbl_eu_8065FCD0;
-
-struct CScnFogEnv {
-    u8 m_pad00[0x24];
-    s32 m_index; // 0x24
-};
-struct CScnRootEnv {
-    u8 m_pad00[0x78];
-    CScnFogEnv* m_fogEnv; // 0x78
-};
-extern CScnRootEnv* sActiveSceneRoot;
-extern s32 lbl_eu_80663B38;
-extern "C" s32 lbl_eu_806659BC;
-extern u8 lbl_eu_80663B3C[4];
 
 void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
 }
@@ -76,38 +36,119 @@ void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*
 // ---------------------------------------------------------------------------
 // Cross-TU calls (placeholder symbols; extern "C" keeps retail reloc names)
 // ---------------------------------------------------------------------------
-struct CLight; // local layout below; LightCtlSetEnable is a real C++ function
 extern "C" {
 void lytBindSetupForPane(void* link, void* arg, u32 type, void* data, void* unk);
 void lytBindRefreshPlayer(void* link);
 int lytBindCanResolveTarget(void* link);
 void lytBindRefreshTrans(void* link, u32 index);
 
-void* EffFxAllocCubicTable(void* self, s16 count);
+// EffFxAllocCubicTable is defined at the head of this TU (below).
 
-void* scnVlAllocSlot(void* res);
-void scnVlFreeSlot(void* res);
-void LightCtlSetAttnMode(void* light, u32 mode);
-void LightCtlSetPos(void* light, void* arg);
-void LightCtlSetColor(void* light, const void* color);
-void LightCtlInitDistAttn(void* light, s32 mode, f32 a, f32 b);
-// Scene-root accessor (see CScnMem.cpp); single-argument signature keeps
-// MWCC's IPA register info intact so r4/r5 constants survive across the calls.
-void* getScnRootSlot10(void* scene);
 }
 void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 a, u32 b, const void* c, const void* d);
 void DbgZeroTriple(void* obj);
 
-void LightCtlSetEnable(CLight* light, int mode);
 void EffFxEmptyStub();
 
-namespace nw4r {
-namespace g3d {
-struct ScnRoot {
-    FogData* GetFog(int index);
+// ---------------------------------------------------------------------------
+// TU head (retail 0x804DA0C8..0x804DADD4, formerly the code_804CC2B8 tail):
+// the cubic table allocator / trail segment builder / node-link shuffle open
+// this TU. Retail evidence: their .sdata2 pool 0x8066B158.. (1, 0, 2, 3, -2,
+// magic, 0.5, magic) is shared with the CETrail functions below and
+// duplicates values of the code_804CC2B8 pool (TU-wide dedup), and the
+// extabindex run of this TU starts at EffFxAllocCubicTable.
+// ---------------------------------------------------------------------------
+// Target 2: singly-linked node and list-control layout.
+struct Node2 {
+    Node2* field_0x00;       // next
+    Node2* field_0x04;
 };
-} // namespace g3d
-} // namespace nw4r
+
+struct Node2Control {
+    u8 pad_0x00[0x04];
+    Node2* field_0x04;
+};
+
+// Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
+// cubic basis across t in [start,end) stepping by end/count.
+extern "C" f32* EffFxAllocCubicTable(void* this_, s32 count) {
+    MemManGlob* mg = (MemManGlob*)lbl_eu_8065FC18;
+    u32 max = mtl::MemManager::getMaxAllocSize((mtl::ALLOC_HANDLE)mg->field_0x04);
+    u32 req = (u32)count << 4;
+    f32* buf;
+    if (req <= max) {
+        buf = (f32*)mtl::MemManager::allocate_array(
+            req, (mtl::ALLOC_HANDLE)mg->field_0x04);
+    } else {
+        buf = 0;
+    }
+    if (!buf) return 0;
+    // Retail divides end by the raw int count: MWCC's int->float conversion
+    // (magic 2^52 pool entry) feeds the single-precision divide directly.
+    s16 i = 0;
+    f32 f8, dt, t;
+    f8 = 1.0f;
+    t = 0.0f;
+    dt = f8 / count;
+    while (t < f8) {
+        f32 a2 = t * t;
+        f32 a3 = a2 * t;
+        buf[i++] = f8 + (2.0f * a3 - 3.0f * a2);
+        buf[i++] = t + (a3 - 2.0f * a2);
+        buf[i++] = a3 - a2;
+        buf[i++] = -2.0f * a3 + 3.0f * a2;
+        t += dt;
+    }
+    return buf;
+}
+
+void EffFxEmptyStub(void) {}
+
+// us-804da1e8 - trail segment builder (called from Trail_DrawStrip).
+// Signature recovered from the Trail_DrawStrip call site:
+//   EffFxBuildTrailSegments(&t->m_segCount, t, color, t->m_mode == 2, mode != 0,
+//                 &t->m_color, &t->m_scale);
+// Body (retail asm 0x9dd4-0xa91c, NOT yet reconstructed): walks the trail's
+// linked list of nodes; per node reads s16 type at +0, copies two 16-word
+// matrix blocks to node+0x6c/0x80, normalizes three direction vectors
+// (fdivs by magnitude), interpolates tone colors, and emits fixed-stride
+// records (28B) into an array grown via EffFxAllocCubicTable; writes byte counts at
+// rec+24/rec+52 from a double->s8 conversion. Heavy paired-single use.
+void EffFxBuildTrailSegments(void* trailSeg, void* trail, const void* color, u32 mode2,
+                   u32 modeNonZero, const void* color2, const void* scale) {}
+
+s32 EffFxShuffleNodeLinks(void* unused, Node2Control* c, Node2** p5, Node2** p6,
+               Node2* volatile* p7, // volatile-ok: retail mangling EffFxShuffleNodeLinks__F…PVP5Node2PVP5Node2… encodes volatile
+               Node2* volatile* p8, Node2** p9) { // volatile-ok: retail mangling encodes PVP5Node2 for p7/p8
+    // Retail reloads *p5 for every output slot (the stores may alias p5), so
+    // keep one local per slot pair; the p9 walk chains through the temp.
+    // p7/p8 take volatile pointees so each *p7/*p8 read is a real load,
+    // matching retail's reloads inside the branches.
+    Node2* a = *p5;
+    *p6 = a;
+    *p6 = a->field_0x04;
+    *p7 = *p5;
+    Node2* b = *p5;
+    *p8 = b;
+    *p8 = b->field_0x00;
+    Node2* e = *p5;
+    *p9 = e;
+    e = e->field_0x00;
+    *p9 = e;
+    *p9 = e->field_0x00;
+    // Volatile pointee forces the fresh *p7 load retail emits in the body
+    // (each *p7 read is a real load, no caching).
+    if (*p7 == c->field_0x04->field_0x00) {
+        *p6 = *p7;
+    }
+    if (*p8 == c->field_0x04) {
+        *p8 = *p7;
+        *p9 = *p7;
+        return 1;
+    }
+    if ((u32)*p9 == (u32)c->field_0x04) *p9 = *p8;
+    return 0;
+}
 
 // ---------------------------------------------------------------------------
 // CETrail types
@@ -192,33 +233,6 @@ struct CETrail {
     void* m_vtable2;          // 0x184
 };
 
-// Light wrapper used by TrailLight_Init/__dt__804D80F0/TrailLight_Drive
-struct CLight {
-    u8 m_pad00[0x30];
-    u32 m_flags;    // 0x30
-    u8 m_pad34[8];  // 0x34 (retail Drive stores the 99999.0f color cut at +0x3C)
-    f32 m_3C;       // 0x3C
-};
-
-struct CResHolder {
-    u8 m_pad00[0x5C];
-    void* m_res; // 0x5C
-};
-
-struct CETrailLightParam;
-struct CETrailLight {
-    CResHolder* m_parent; // 0x0
-    CLight* m_light;      // 0x4
-    void Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2);
-    CETrailLight* Init(CResHolder* parent);
-};
-
-struct CETrailLightParam {
-    f32 m_r;         // 0x0
-    f32 m_g;         // 0x4
-    f32 m_b;         // 0x8
-    f32 m_intensity; // 0xC
-};
 
 // ---------------------------------------------------------------------------
 // List helpers (inlined into users, mirroring reslist<CETrail::POINT>)
@@ -412,7 +426,7 @@ void TrailNode_Init(CETrailNode* node) {
     posA.set(ml::CVec3::zero);
     node->m_item.m_posA = posA;
     node->m_item.m_posB = posB;
-    node->m_item.m_age = lbl_eu_8066B15C;
+    node->m_item.m_age = 0.0f;
 }
 
 // ---------------------------------------------------------------------------
@@ -862,151 +876,9 @@ void Trail_AppendPoint(CETrail* t, const ml::CVec3* posA, const ml::CVec3* posB,
     }
 }
 
-// ---------------------------------------------------------------------------
-// TrailLight_Init: light attachment init
-// ---------------------------------------------------------------------------
-CETrailLight* CETrailLight::Init(CResHolder* parent) {
-    this->m_parent = parent;
-    this->m_light = (CLight*)scnVlAllocSlot(parent->m_res);
-    if (this->m_light == nullptr) {
-        return this;
-    }
-    LightCtlSetAttnMode(this->m_light, 3);
-    this->m_light->m_flags = (this->m_light->m_flags & ~0xFu) | 0xFu;
-    LightCtlSetEnable(this->m_light, 0);
-    return this;
-}
-
-// ---------------------------------------------------------------------------
-// __dt__804D80F0: light attachment deleting destructor
-// ---------------------------------------------------------------------------
-struct CETrailLightDtor {
-    CResHolder* m_parent;
-    CLight* m_light;
-};
-
-// __dt__804D80F0: light attachment deleting destructor.
-// Known residual: MWCC colors the m_light temp r0 in every hand-written
-// variant tried; retail reuses the freed arg register r4 (2 pure reg-swaps).
-extern "C" CETrailLightDtor* __dt__804D80F0(CETrailLightDtor* self, int deleting) {
-    if (self != nullptr) {
-        if (self->m_light != nullptr) {
-            scnVlFreeSlot(self->m_parent->m_res);
-            self->m_light = nullptr;
-        }
-        if (deleting > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// ---------------------------------------------------------------------------
-// TrailLight_Drive: drive the attached light
-// ---------------------------------------------------------------------------
-// Light color payload built on the stack for LightCtlSetColor
-struct LightColor {
-    f32 r, g, b, a;
-};
-
-void CETrailLight::Drive(void* arg, s32 mode, CETrailLightParam* p, f32 f1, f32 f2) {
-    // NOTE: this->m_light is re-read for every call (never cached in a local)
-    // so MWCC keeps it in a volatile register like retail.
-    if (this->m_light == nullptr) {
-        return;
-    }
-
-    if (p->m_intensity <= 0.0f) {
-        LightCtlSetEnable(this->m_light, 0);
-        return;
-    }
-
-    // Clamp the fade parameter
-    if (f2 < 0.1f) {
-        f2 = 0.1f;
-    }
-    if (0.99f < f2) {
-        f2 = 0.99f;
-    }
-
-    // Clamp the light index through a float round-trip (retail does the same);
-    // the int conversion stays inline at the call site so its stack round-trip
-    // lands between the C08C8 and C09E0 calls like retail.
-    f32 fm = (f32)mode;
-    if (fm < 1.0f) {
-        fm = 1.0f;
-    }
-    if (3.0f < fm) {
-        fm = 3.0f;
-    }
-    s32 m = (s32)fm;
-
-    LightCtlSetEnable(this->m_light, 1);
-    LightCtlSetPos(this->m_light, arg);
-    LightCtlInitDistAttn(this->m_light, m, f1, f2);
-
-    LightColor out;
-    this->m_light->m_3C = 99999.0f;
-    out.b = p->m_b * p->m_intensity;
-    out.g = p->m_g * p->m_intensity;
-    out.r = p->m_r * p->m_intensity;
-    out.a = 1.0f;
-    LightCtlSetColor(this->m_light, &out);
-}
-
-// ---------------------------------------------------------------------------
-// Trail_SnapFog: snapshot the scene fog state
-// ---------------------------------------------------------------------------
-// Trail_SnapFog: snapshot the scene fog state
-void Trail_SnapFog(CScnRootEnv* scene) {
-    // -1 stays live in a register across both lookups; 0 is rematerialized.
-    s32 invalid = -1;
-    sActiveSceneRoot = scene;
-    lbl_eu_80663B38 = invalid;
-    lbl_eu_806659BC = 0;
-    lbl_eu_80663B3C[0] = 1;
-
-    nw4r::g3d::ScnRoot* root = (nw4r::g3d::ScnRoot*)getScnRootSlot10(scene);
-    *(FogData*)&lbl_eu_8065FCA0 = *root->GetFog(0);
-
-    // Retail re-reads the global for the second lookup.
-    nw4r::g3d::ScnRoot* root2 = (nw4r::g3d::ScnRoot*)getScnRootSlot10(sActiveSceneRoot);
-    *(FogData*)&lbl_eu_8065FCD0 = *root2->GetFog(0);
-}
-
-// ---------------------------------------------------------------------------
-// Trail_RestoreFog: per-frame fog restore
-// ---------------------------------------------------------------------------
-void Trail_RestoreFog(void) {
-    s32 saved = lbl_eu_80663B38;
-    s32 cur = sActiveSceneRoot->m_fogEnv->m_index;
-
-    if (saved == -1) {
-        lbl_eu_8065FCA0 = lbl_eu_8065FCD0;
-        lbl_eu_806659BC = 0;
-        lbl_eu_80663B38 = cur;
-        saved = cur;
-    }
-
-    if (saved != cur) {
-        lbl_eu_8065FCA0 = lbl_eu_8065FCD0;
-        lbl_eu_806659BC = 30;
-        lbl_eu_80663B38 = cur;
-    }
-
-    if (lbl_eu_806659BC > 0) {
-        lbl_eu_806659BC = lbl_eu_806659BC - 1;
-    }
-}
 
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.sbss] 0x806659BC-0x806659C8 (12B): retail tail global (8B span).
-extern "C" __declspec(align(4)) s32 lbl_eu_806659BC = 0;
-extern "C" __declspec(align(4)) u32 lbl_eu_806659C0 = 0;
-extern "C" __declspec(align(4)) u32 lbl_eu_806659C4 = 0;
-
-// [.sdata] 0x80663B20-0x80663B40 (32B): typeinfo pairs + counters.
+// [.sdata] 0x80663B20-0x80663B38 (24B): typeinfo pairs.
 extern "C" u32 lbl_eu_8066B190;
 extern "C" __declspec(align(8)) const char lbl_eu_80524530[0x18];
 extern "C" __declspec(align(8)) const char lbl_eu_80524548[0x20];
@@ -1014,8 +886,6 @@ extern "C" u32 lbl_eu_8056FC58[3];
 extern "C" u32 lbl_eu_80663B20[2] = { (u32)&lbl_eu_8066B190, 0x00000000 };
 extern "C" u32 lbl_eu_80663B28[2] = { (u32)&lbl_eu_80524530, (u32)&lbl_eu_8056FC58 };
 extern "C" u32 lbl_eu_80663B30[2] = { (u32)&lbl_eu_80524548, 0x00000000 };
-extern "C" { s32 lbl_eu_80663B38 = -1; u8 lbl_eu_80663B3C[4] = { 1, 0, 0, 0 }; }  // 3B zero tail shares the initialized word (PROGBITS .sdata)
-// 3B zero tail at +0x1D (kept PROGBITS .sdata via explicit section decl)
 
 // [.rodata] 0x80524530-0x80524568 (56B): template typeinfo names.
 extern "C" __declspec(align(8)) const char lbl_eu_80524530[0x18] = { 0x72,0x65,0x73,0x6C,0x69,0x73,0x74,0x3C,0x43,0x45,0x54,0x72,0x61,0x69,0x6C,0x3A,0x3A,0x50,0x4F,0x49,0x4E,0x54,0x3E,0x00 };

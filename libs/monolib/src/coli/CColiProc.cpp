@@ -23,7 +23,7 @@ struct CColiLinkObj {
 // (retail __sinit_\CColiProc_cpp, .ctors 0x804FA16C) runs the CColiProc base
 // ctor and then installs __vt__12CColiResCall into the instance.
 CColiResCall g_coliResCall;
-extern "C" const f32 lbl_eu_8066AEA8;
+// .sdata2 0x8066AEA8 (0.0f) is this TU's own pool literal.
 extern "C" int ColiProc_ProcessSegments(CColiWork* work,
                                          struct CColiObjDispatch* obj);
 
@@ -292,7 +292,7 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
 extern "C" u32 ColiProc_RunCollideScan(CColiWork* self, nw4r::math::VEC3* pVec,
                              CColiLinkObj* pLink, s32 flag) {
     CColiResCall* pColi = &g_coliResCall;
-    f32 zero = lbl_eu_8066AEA8;
+    f32 zero = 0.0f;
 
     pColi->src = 0;
     pColi->acc.x = zero;
@@ -488,9 +488,9 @@ void CColiResCall::Update() {
     // evaluates when a source exists (short-circuit, matching retail's
     // early beq to the shared tail).
     if (self->src != NULL) {
-        // Retail compares against the shared 0.0f pool entry (@sda21 reloc to
-        // lbl_eu_8066AEA8), not a TU-local literal.
-        if (self->off.y > lbl_eu_8066AEA8) {
+        // 0.0f is this TU's own .sdata2 pool slot (retail 0x8066AEA8),
+        // shared with ColiProc_RunCollideScan by TU-wide literal dedup.
+        if (self->off.y > 0.0f) {
             Vec tmp;
             Vec* pos = (Vec*)&self->pos;
             PSMTXMultVec(self->src->old.m1.m, pos, (Vec*)&tmp);

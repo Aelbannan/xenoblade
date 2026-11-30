@@ -7,7 +7,7 @@ from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
-from tools.coop.land import ledger, pack, shapes, wave, wave_ops
+from tools.coop.land import ledger, pack, runner, shapes, wave, wave_ops
 
 COLS = wave_ops.COLS
 
@@ -1025,6 +1025,217 @@ class InFlightAndDirtyExclusionTests(unittest.TestCase):
         self.assertEqual(len(stray_rows), 1)
         self.assertIn("src/kyoshin/StrayFile.cpp", stray_rows[0]["flags"])
         self.assertNotIn("WaveB.cpp", stray_rows[0]["flags"])
+
+
+class RenamesPlumbingTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        self.waves_dir = Path(self.tmp.name) / "waves"
+        self.plans_dir = Path(self.tmp.name) / "plans"
+        self.packs_dir = Path(self.tmp.name) / "packs"
+        self.orch_dir = Path(self.tmp.name) / "orch"
+        self.hist_path = Path(self.tmp.name) / "hist.jsonl"
+        self.patches = [
+            mock.patch.object(wave, "ROOT", self.root),
+            mock.patch.object(pack, "ROOT", self.root),
+            mock.patch.object(wave, "WAVES", self.waves_dir),
+            mock.patch.object(wave, "PLANS", self.plans_dir),
+            mock.patch.object(wave, "PACKS", self.packs_dir),
+            mock.patch.object(wave, "HISTORY", self.hist_path),
+            mock.patch.object(wave_ops, "ORCH", self.orch_dir),
+            mock.patch.object(shapes, "HISTORY", self.hist_path),
+            mock.patch.object(shapes, "REGISTRY", Path(self.tmp.name) / "shapes.json"),
+            mock.patch.object(shapes, "EXAMPLES", Path(self.tmp.name) / "examples"),
+        ]
+        for p in self.patches:
+            p.start()
+        pack._INCLUDER_CACHE.clear()
+        self.plans_dir.mkdir(parents=True)
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        pack._INCLUDER_CACHE.clear()
+        self.tmp.cleanup()
+
+    def _mk_unit(self, name: str, cpp: str, hpp: str | None = None):
+        cp = self.root / "src" / f"{name}.cpp"
+        cp.parent.mkdir(parents=True, exist_ok=True)
+        cp.write_text(cpp, encoding="utf-8")
+        if hpp is not None:
+            hp = self.root / "src" / f"{name}.hpp"
+            hp.write_text(hpp, encoding="utf-8")
+
+    def test_queue_fills_renames_and_roundtrips_parse_queue(self):
+        (self.plans_dir / "WR-00.patch").write_text("--- src/a.cpp\n+++ src/a.cpp\n")
+        (self.plans_dir / "WR-00.renames").write_text(
+            "# comment line\n"
+            "lbl_eu_80520000=__vt__6CAlpha\n"
+            "\n"
+            "lbl_eu_80520020=CAlpha_hierarchy  # inline comment\n"
+            "lbl_eu_80520000=__vt__6CAlpha\n"  # duplicate deduplicated
+        )
+        (self.plans_dir / "WR-01.patch").write_text("--- src/b.cpp\n+++ src/b.cpp\n")
+        out = Path(self.tmp.name) / "WR.multi"
+        wave.queue("WR", ["WR-00", "WR-01"], str(out))
+
+        q_text = out.read_text()
+        self.assertEqual(
+            q_text,
+            "WR-00\tlbl_eu_80520000=__vt__6CAlpha lbl_eu_80520020=CAlpha_hierarchy\t\t\t\n"
+            "WR-01\t\t\t\t\n",
+        )
+        parsed = runner.parse_queue(q_text, str(self.plans_dir))
+        self.assertEqual([p.task for p in parsed], ["WR-00", "WR-01"])
+        self.assertEqual(
+            parsed[0].renames,
+            ["lbl_eu_80520000=__vt__6CAlpha", "lbl_eu_80520020=CAlpha_hierarchy"],
+        )
+        self.assertEqual(
+            parsed[0].rename_map(),
+            {"lbl_eu_80520000": "__vt__6CAlpha", "lbl_eu_80520020": "CAlpha_hierarchy"},
+        )
+        self.assertEqual(parsed[1].renames, [])
+
+    def test_collect_preserves_renames_for_review_moves_for_hold_and_drops_for_drop(self):
+        self._mk_unit("kyoshin/Good", "int good() { return 2; }\n")
+        self._mk_unit("kyoshin/Bad", "void bad(S* s) {\n    const u32* p = &s->flags;\n    if (*p) {}\n}\n")
+        self._mk_unit("kyoshin/Noop", "int noop() { return 0; }\n")
+        self._mk_unit("kyoshin/BadRen", "int br() { return 2; }\n")
+
+        wd = self.waves_dir / "WR"
+        wd.mkdir(parents=True)
+        rows_tsv = [
+            "WR-00\thy4\tkyoshin/Good\tgood\t90\t1\t32\tsrc/kyoshin/Good.cpp",
+            "WR-01\thy4\tkyoshin/Bad\tbad\t90\t1\t32\tsrc/kyoshin/Bad.cpp",
+            "WR-02\thy4\tkyoshin/Noop\tnoop\t90\t1\t32\tsrc/kyoshin/Noop.cpp",
+            "WR-03\thy4\tkyoshin/BadRen\tbr\t90\t1\t32\tsrc/kyoshin/BadRen.cpp",
+        ]
+        (wd / "targets.tsv").write_text("\n".join(rows_tsv) + "\n")
+        (wd / "targets.sel.tsv").write_text("\n".join(rows_tsv) + "\n")
+
+        origs = {
+            "WR-00": ("src/kyoshin/Good.cpp", "int good() { return 1; }\n"),
+            "WR-01": ("src/kyoshin/Bad.cpp", "void bad(S* s) { if (s->flags) {} }\n"),
+            "WR-02": ("src/kyoshin/Noop.cpp", "int noop() { return 0; }\n"),
+            "WR-03": ("src/kyoshin/BadRen.cpp", "int br() { return 1; }\n"),
+        }
+        for task, (rel, orig_src) in origs.items():
+            (wd / f"{task}.files").write_text(rel + "\n")
+            o = wd / task / "orig" / rel
+            o.parent.mkdir(parents=True, exist_ok=True)
+            o.write_text(orig_src, encoding="utf-8")
+            (wd / f"{task}.result").write_text(f"DONE {task}: ok\n")
+
+        (self.plans_dir / "WR-00.renames").write_text("lbl_eu_80520000=__vt__5CGood\n")
+        (self.plans_dir / "WR-01.renames").write_text("lbl_eu_80520100=__vt__4CBad\n")
+        (self.plans_dir / "WR-02.renames").write_text("lbl_eu_80520200=__vt__5CNoop\n")
+        (self.plans_dir / "WR-03.renames").write_text("malformed_line_without_equals\n")
+
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]):
+            res = wave.collect("WR")
+
+        by_task = {r["task"]: r for r in res}
+        self.assertEqual(by_task["WR-00"]["verdict"], "review")
+        self.assertEqual(by_task["WR-01"]["verdict"], "hold")
+        self.assertEqual(by_task["WR-02"]["verdict"], "drop")
+        self.assertEqual(by_task["WR-03"]["verdict"], "hold")
+        self.assertIn("invalid .renames", by_task["WR-03"]["flags"])
+
+        # review: kept in plans/ next to patch
+        self.assertTrue((self.plans_dir / "WR-00.patch").is_file())
+        self.assertEqual((self.plans_dir / "WR-00.renames").read_text(), "lbl_eu_80520000=__vt__5CGood\n")
+        self.assertFalse((self.plans_dir / "held" / "WR-00.renames").exists())
+        # hold: moved to plans/held/ next to patch
+        self.assertTrue((self.plans_dir / "held" / "WR-01.patch").is_file())
+        self.assertEqual((self.plans_dir / "held" / "WR-01.renames").read_text(), "lbl_eu_80520100=__vt__4CBad\n")
+        self.assertFalse((self.plans_dir / "WR-01.renames").exists())
+        # drop: removed from plans/ and plans/held/ (archived under wave task dir)
+        self.assertFalse((self.plans_dir / "WR-02.renames").exists())
+        self.assertFalse((self.plans_dir / "held" / "WR-02.renames").exists())
+        self.assertTrue((wd / "WR-02" / "WR-02.renames").is_file())
+        # malformed .renames: moved to plans/held/ with auto-held patch
+        self.assertTrue((self.plans_dir / "held" / "WR-03.renames").is_file())
+        self.assertFalse((self.plans_dir / "WR-03.renames").exists())
+
+    def test_decide_moves_held_renames_and_queues_landed_renames(self):
+        wd = self.waves_dir / "WD"
+        wd.mkdir(parents=True)
+        rows = [
+            ["WD-00", "hy4", "kyoshin/u0", "fn0__Fv", "90.0", "1", "32", "src/u0.cpp"],
+            ["WD-01", "hy4", "kyoshin/u1", "fn1__Fv", "90.0", "1", "32", "src/u1.cpp"],
+        ]
+        body = "".join("\t".join(r) + "\n" for r in rows)
+        (wd / "targets.tsv").write_text(body)
+        (wd / "targets.sel.tsv").write_text(body)
+        for t in ("WD-00", "WD-01"):
+            (self.plans_dir / f"{t}.patch").write_text("--- src/x.cpp\n+++ src/x.cpp\n")
+            (wd / t / "final" / "src").mkdir(parents=True)
+            (wd / t / "final" / "src" / "x.cpp").write_text("int x;\n")
+        (self.plans_dir / "WD-00.renames").write_text(
+            "lbl_eu_80520000=__vt__2U0\n__ct__U0=__ct__2U0Fv\n"
+        )
+        (self.plans_dir / "WD-01.renames").write_text("lbl_eu_80520100=__vt__2U1\n")
+        (wd / "shapes").mkdir()
+        (wd / "shapes" / "bad-rtti.md").write_text("bad rtti\nextern void* __vt__2U1;\n")
+        (wd / "review.tsv").write_text(
+            "WD-00\tland\tclean real class\n"
+            "WD-01\thold\t[shape:bad-rtti] hand vtable remained\n"
+        )
+
+        r = wave_ops.decide("WD")
+        self.assertEqual(r["lands"], ["WD-00"])
+        self.assertTrue((self.plans_dir / "held" / "WD-01.patch").is_file())
+        self.assertTrue((self.plans_dir / "held" / "WD-01.renames").is_file())
+        self.assertFalse((self.plans_dir / "WD-01.renames").exists())
+        multi_text = (self.orch_dir / "WD.multi").read_text()
+        self.assertEqual(
+            multi_text,
+            "WD-00\tlbl_eu_80520000=__vt__2U0 __ct__U0=__ct__2U0Fv\t\t\t\n",
+        )
+        plans = runner.parse_queue(multi_text, str(self.plans_dir))
+        self.assertEqual(
+            plans[0].rename_map(),
+            {"lbl_eu_80520000": "__vt__2U0", "__ct__U0": "__ct__2U0Fv"},
+        )
+
+    def test_prep_and_pack_inject_pair_alias_and_concrete_renames_path(self):
+        self._mk_unit("kyoshin/Alpha", "void __dt__6CAlphaFv() {}\n", "class CAlpha {};\n")
+        plan_path = self.root / "rtti.json"
+        plan_path.write_text(json.dumps({
+            "skip_matched": False,
+            "plan_title": "Plan diagnosis (real class / RTTI)",
+            "plan_rule": "Do NOT edit `config/`; write renames to `/tmp/xb/plans/<task>.renames`.",
+            "functions": [{
+                "unit": "main/kyoshin/Alpha",
+                "symbol": "__dt__6CAlphaFv",
+                "root_cause": "rtti_real_class",
+                "summary": "Real class for CAlpha.",
+                "proposed_edits": [{"file": "src/kyoshin/Alpha.cpp", "action": "Remove hand vtable."}],
+                "evidence": ["write to `/tmp/xb/plans/<task>.renames`"],
+                "plan_acceptance": "write `/tmp/xb/plans/<task>.renames` and verify.",
+                "renames": [
+                    "lbl_eu_80520000=__vt__6CAlpha",
+                    "lbl_eu_80520020=__vt__12reslist<3Foo>",
+                ],
+                "size": 32,
+                "pct": 100.0,
+            }],
+        }))
+        wave.select("WR", n=5, pool="plan", plan_path=plan_path, dry=False)
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", return_value="DIFF"):
+            wave.prep("WR")
+
+        pack_md = (self.packs_dir / "WR-00.md").read_text()
+        prompt_txt = (self.waves_dir / "WR" / "WR-00.prompt").read_text()
+        self.assertIn("/tmp/xb/plans/WR-00.renames", pack_md)
+        self.assertIn("/tmp/xb/plans/WR-00.renames", prompt_txt)
+        self.assertIn("--pair-alias lbl_eu_80520000=__vt__6CAlpha", pack_md)
+        self.assertIn("--pair-alias 'lbl_eu_80520020=__vt__12reslist<3Foo>'", pack_md)
+        self.assertIn("NEVER edit `config/`", pack_md)
 
 
 if __name__ == "__main__":

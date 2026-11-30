@@ -249,6 +249,11 @@ def check_review(w: str) -> list[str]:
             errs.append(f"{r[0]}: decision {r[1]!r} (want one of {allowed})")
         if r[1] == "land" and not (wave.PLANS / f"{r[0]}.patch").is_file():
             errs.append(f"{r[0]}: land but no {wave.PLANS}/{r[0]}.patch")
+        if r[1] == "land" and (wave.PLANS / f"{r[0]}.renames").is_file():
+            try:
+                wave.read_renames(wave.PLANS / f"{r[0]}.renames")
+            except ValueError as exc:
+                errs.append(f"{r[0]}: invalid {wave.PLANS}/{r[0]}.renames: {exc}")
         if r[1] == "hold":
             slug = shapes.tag(r[2])
             if not slug:
@@ -290,10 +295,11 @@ def decide(w: str) -> dict:
         if dec == "land":
             lands.append(task)
         else:
-            p = wave.PLANS / f"{task}.patch"
-            if p.is_file():
-                (wave.PLANS / "held").mkdir(parents=True, exist_ok=True)
-                shutil.move(str(p), str(wave.PLANS / "held" / p.name))
+            for ext in (".patch", ".renames"):
+                p = wave.PLANS / f"{task}{ext}"
+                if p.is_file():
+                    (wave.PLANS / "held").mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(p), str(wave.PLANS / "held" / p.name))
             if dec == "retry-ds":
                 retries.append(task)
     ORCH.mkdir(parents=True, exist_ok=True)

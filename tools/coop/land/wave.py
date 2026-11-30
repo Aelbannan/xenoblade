@@ -80,8 +80,12 @@ source and its own non-hub header — never hub headers or other TUs). If a fix
 needs a hub-header or callee change outside those files, stop and report
 `BLOCKED {task}: <class>: <what>` (e.g. `type-missing` or `callee-signature`).
 Never run git, never run `python -m tools.coop.land`, never edit tools/,
-config/, configure.py or *.ctx.c. Scratch files go under /tmp/xb/{task}/ only.
-Use .venv/bin/python3.
+config/, configure.py or *.ctx.c. If your task requires retail symbol renames,
+do NOT edit `config/*/symbols.txt` — write one `old=new` pair per line to
+`/tmp/xb/plans/{task}.renames` and verify locally with
+`.venv/bin/python3 tools/coop/hexdiff.py <unit> --all --pair-alias OLD=NEW ...`
+(the land gate applies those renames when landing). Scratch files go under
+/tmp/xb/{task}/ only. Use .venv/bin/python3.
 
 When you finish (DONE, BLOCKED, or PARTIAL), your LAST action must be writing a
 one-line result file:
@@ -334,7 +338,7 @@ def _plan_meta_entry(
     plan_acceptance: str | None = None,
 ) -> dict:
     keep = ("symbol", "root_cause", "summary", "proposed_edits", "evidence",
-            "collateral_note", "confidence", "group_key")
+            "collateral_note", "confidence", "group_key", "renames")
     out = {"unit": unit, **{k: entry.get(k) for k in keep if k in entry}}
     title = entry.get("plan_title") or plan_title
     rule = entry.get("plan_rule") or plan_rule
@@ -681,21 +685,22 @@ def _task_diagnosis(plan_meta: dict[str, dict[str, dict]], unit: str, syms: list
     return [u_map[s] for s in syms if s in u_map]
 
 
-def _plan_prompt_note(unit: str, diagnosis: list[dict]) -> str:
+def _plan_prompt_note(unit: str, diagnosis: list[dict], *, task: str | None = None) -> str:
+    sub = lambda s: s.replace("<task>", task) if task else s
     title = next(
         (str(e["plan_title"]) for e in diagnosis if e.get("plan_title")),
         "Plan diagnosis (byte-identical residual)",
     )
-    rule = next(
+    rule = sub(next(
         (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
         pack.PLAN_RULE,
-    )
+    ))
     acceptance = next(
         (str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")),
         None,
     )
     acc_line = (
-        f"- Acceptance criterion: {acceptance}"
+        f"- Acceptance criterion: {sub(acceptance)}"
         if acceptance
         else (
             f"- Acceptance criterion: every target function must reach ✓ via "
@@ -713,13 +718,13 @@ def _plan_prompt_note(unit: str, diagnosis: list[dict]) -> str:
         sym_str = ", ".join(syms) if syms else "target"
         lines.append(f"- Root cause ({sym_str}): {rc}")
         if summary:
-            lines.append(f"  Summary: {summary}")
+            lines.append(f"  Summary: {sub(summary)}")
         for ed in edits:
-            lines.append(f"  Proposed edit: {ed['file']}: {ed['action']}")
+            lines.append(f"  Proposed edit: {ed['file']}: {sub(ed['action'])}")
         for ev in evidence:
-            lines.append(f"  Evidence: {ev}")
+            lines.append(f"  Evidence: {sub(ev)}")
         if collateral:
-            lines.append(f"  Collateral note: {collateral}")
+            lines.append(f"  Collateral note: {sub(collateral)}")
     return "\n".join(lines) + "\n"
 
 
@@ -749,9 +754,10 @@ def prep(wave: str) -> list[dict]:
             shutil.copyfile(ROOT / f, dst)
         res = d / f"{task}.result"
         res.unlink(missing_ok=True)
+        (PLANS / f"{task}.renames").unlink(missing_ok=True)
         prompt = PROMPT.format(root=ROOT, pack=pk, task=task, result=res)
         if diag:
-            prompt += _plan_prompt_note(t["unit"], diag)
+            prompt += _plan_prompt_note(t["unit"], diag, task=task)
         hint = d / "hints" / f"{task}.md"  # optional planner note (wave plan step)
         if hint.is_file():
             prompt += "\nPlanner note for this task (advice, not a licence to break the brief's rules):\n" \
@@ -818,6 +824,31 @@ def screen(orig: dict[str, str], final: dict[str, str]) -> tuple[str, list[str]]
     return "review", flags
 
 
+def parse_renames(text: str) -> list[str]:
+    """Parse a ``.renames`` file (``old=new``, one per line; comments/blanks ignored)."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for ln, raw in enumerate(text.splitlines(), 1):
+        line = raw.split("#", 1)[0].strip()
+        if not line:
+            continue
+        for tok in line.split():
+            old, sep, new = tok.partition("=")
+            if not sep or not old or not new:
+                raise ValueError(f"line {ln}: malformed rename {tok!r} (expected old=new)")
+            if tok not in seen:
+                seen.add(tok)
+                out.append(tok)
+    return out
+
+
+def read_renames(path: Path) -> list[str]:
+    """Read and parse *path* if it exists, returning ``[]`` when absent."""
+    if not path.is_file():
+        return []
+    return parse_renames(path.read_text(encoding="utf-8", errors="replace"))
+
+
 def collect(wave: str) -> list[dict]:
     d = WAVES / wave
     PLANS.mkdir(parents=True, exist_ok=True)
@@ -845,12 +876,39 @@ def collect(wave: str) -> list[dict]:
         patch = "".join(parts)
         res_f = d / f"{task}.result"
         result = res_f.read_text().strip().splitlines()[-1] if res_f.is_file() and res_f.read_text().strip() else "(no result)"
-        for p in (PLANS / f"{task}.patch", PLANS / "held" / f"{task}.patch"):
+        ren_src = next((p for p in (PLANS / f"{task}.renames", d / f"{task}.renames") if p.is_file()), None)
+        ren_raw = ren_src.read_text(encoding="utf-8", errors="replace") if ren_src is not None else ""
+        ren_items: list[str] = []
+        ren_err: str | None = None
+        if ren_raw.strip():
+            arch_ren = d / task / f"{task}.renames"
+            arch_ren.parent.mkdir(parents=True, exist_ok=True)
+            arch_ren.write_text(ren_raw, encoding="utf-8")
+            try:
+                ren_items = parse_renames(ren_raw)
+            except ValueError as exc:
+                ren_err = str(exc)
+                flags.append(f"invalid .renames ({ren_err})")
+                if verdict == "review":
+                    verdict = "hold"
+        for p in (
+            PLANS / f"{task}.patch",
+            PLANS / "held" / f"{task}.patch",
+            PLANS / f"{task}.renames",
+            PLANS / "held" / f"{task}.renames",
+        ):
             p.unlink(missing_ok=True)
         if verdict == "review":
             (PLANS / f"{task}.patch").write_text(patch)
+            if ren_items:
+                (PLANS / f"{task}.renames").write_text("\n".join(ren_items) + "\n")
+                flags.append(f"renames:{len(ren_items)}")
         elif verdict == "hold":
             (PLANS / "held" / f"{task}.patch").write_text(patch)
+            if ren_items:
+                (PLANS / "held" / f"{task}.renames").write_text("\n".join(ren_items) + "\n")
+            elif ren_err is not None:
+                (PLANS / "held" / f"{task}.renames").write_text(ren_raw)
         rows.append({"task": task, "model": t["model"], "symbol": t["symbol"], "result": result,
                      "verdict": verdict, "flags": "; ".join(flags), "lines": patch.count("\n")})
         # Write per-symbol history so unit tasks (comma-joined symbols) mark each symbol individually.
@@ -886,7 +944,11 @@ def queue(wave: str, tasks: list[str], out: str) -> str:
     for task in tasks:
         if not (PLANS / f"{task}.patch").is_file():
             raise SystemExit(f"no reviewed patch for {task} in {PLANS}")
-        lines.append(f"{task}\t\t\t\t\n")
+        try:
+            renames = read_renames(PLANS / f"{task}.renames")
+        except ValueError as exc:
+            raise SystemExit(f"malformed renames for {task} in {PLANS / f'{task}.renames'}: {exc}")
+        lines.append(f"{task}\t{' '.join(renames)}\t\t\t\n")
     Path(out).write_text("".join(lines))
     return out
 

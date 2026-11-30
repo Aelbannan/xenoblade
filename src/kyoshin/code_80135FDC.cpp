@@ -342,15 +342,15 @@ extern "C" int SplitStringTrim(char* src, char delim, char** outTokens) {
     // Split declare (colors) from assign (loads): decl order drives the
     // saved-reg allocation, init order keeps the retail load schedule.
     int len;
-    int count;
     int i;
+    int count;
     count = 1;
     *outTokens = src;
     len = strlen(src);
     i = 0;
     while (i < len) {
         char c = src[i];
-        if (c == delim) {
+        if (delim == c) {
             src[i] = 0;
             char* q = &src[i] + 1;
             int j = 1;
@@ -388,15 +388,16 @@ next:
     // trim trailing spaces from each token; retail rotates this into a
     // countdown loop (mtctr/bdnz on the remaining scan length)
     char** p = outTokens;
+    char* t;
     for (int k = 0; k < count; k++) {
-        char* t = *p;
-        p++;
+        t = *p;
         for (int pos = strlen(t) - 1; pos >= 0; pos--) {
             if (t[pos] != ' ') {
                 t[pos + 1] = 0;
                 break;
             }
         }
+        p++;
     }
     return count;
 }
@@ -460,21 +461,20 @@ extern "C" void WcsToUpperInPlace(u16* str) {
 extern "C" void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
     if (node == NULL) return;
     nw4r::ut::detail::LinkListImpl& children = node->GetChildList();
-    nw4r::ut::LinkListNode* child = children.GetBeginIter().operator->();
-    nw4r::ut::LinkListNode* head = children.GetEndIter().operator->();
+    nw4r::ut::detail::LinkListImpl::Iterator cur = children.GetBeginIter();
     char buf[32];
     // tokens is oversized in retail (stack frame reserves 18 entries);
     // SplitStringTrim never fills more than a handful.
     char* tokens[18];
-    while (child != head) {
-        if (child == NULL) {
+    while (!(cur == children.GetEndIter())) {
+        if (cur.operator->() == NULL) {
             nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
         }
-        u32 type = (u32)nw4r::lyt::PaneList::GetPointerFromNode(child);
+        nw4r::lyt::Pane* type = nw4r::lyt::PaneList::GetPointerFromNode(cur.operator->());
         if (type == 0) {
             nw4r::db::Panic((const char*)sNw4rLinkListFile, 0x193, (const char*)sNw4rNullPointerAssertMsg);
         }
-        sprintf(buf, lbl_eu_80500664, type + 0xBC);
+        sprintf(buf, lbl_eu_80500664, (u32)type + 0xBC);
         SplitStringTrim(buf, '_', tokens);
         char* t0 = tokens[0];
         int tl = strlen(t0);
@@ -488,8 +488,8 @@ extern "C" void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font*
                 ((nw4r::lyt::TextBox*)type)->SetFont(font);
             }
         }
-        ApplyFontToTxtPanes((nw4r::lyt::Pane*)type, font);
-        child = child->GetNext();
+        ApplyFontToTxtPanes(type, font);
+        ++cur;
     }
 }
 
@@ -2757,19 +2757,18 @@ extern "C" nw4r::lyt::AnimationLink* FindAnimLink(nw4r::lyt::Pane* self, const n
         if (r != 0) return r;
     }
     nw4r::ut::detail::LinkListImpl& children = self->GetChildList();
-    nw4r::ut::LinkListNode* anchor = children.GetEndIter().operator->();
-    nw4r::ut::LinkListNode* current = children.GetBeginIter().operator->();
-    while (current != anchor) {
-        if (current == NULL) {
+    nw4r::ut::detail::LinkListImpl::Iterator cur = children.GetBeginIter();
+    while (!(cur == children.GetEndIter())) {
+        if (cur.operator->() == NULL) {
             nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
         }
-        nw4r::lyt::Pane* child = nw4r::lyt::PaneList::GetPointerFromNode(current);
+        nw4r::lyt::Pane* child = nw4r::lyt::PaneList::GetPointerFromNode(cur.operator->());
         if (child == NULL) {
             nw4r::db::Panic((const char*)sNw4rLinkListFile, 0x193, (const char*)sNw4rNullPointerAssertMsg);
         }
         nw4r::lyt::AnimationLink* r2 = FindAnimLink(child, arg);
         if (r2 != 0) return r2;
-        current = current->GetNext();
+        ++cur;
     }
     return 0;
 }

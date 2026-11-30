@@ -1205,13 +1205,12 @@ int vmc_pool_string(VMThread* pThread, u8 code){
     u8* data = pThread->codeData;
     int no = getOpcodeParamArg(pThread, data, pc + 1, vmcOpcodes[code].paramSize);
 
-    VMArg* arg;
-    const char* val = vmStringPoolGet((SBHeader*)pThread->scriptData, no);
-    arg = vmStackNextGet(pThread);
+    void* val = poolEntryGet(pThread->scriptData->stringPoolOfs, no);
+    VMArg* arg = vmStackNextGet(pThread);
 
     arg->type = VM_TYPE_STRING;
-    arg->unk2 = strlen(val);
-    arg->value.pointerVal = (void*)val;
+    arg->unk2 = strlen((const char*)val);
+    arg->value.pointerVal = val;
 
     incrementPc(pThread, code);
     return VMC_RESULT_0;
@@ -1240,13 +1239,14 @@ int vmc_st(VMThread* pThread, u8 code){
 }
 
 int vmc_ld_arg(VMThread* pThread, u8 code){
-    //Declaration order is load-bearing: scratch coloring here runs REVERSE to
-    //declaration order among competing named locals, so paramSize must be
-    //declared before data to land at r7 with data at r6.
+    //Push a copy of the argument onto the stack. The opcode parameter is
+    //decoded directly from the current script position, in the same shape as
+    //vmc_ld/vmc_st; the destination slot is the current argument base minus
+    //the decoded index and the four reserved argument slots.
+    //This mirrors the neighbouring push handlers.
+    //Arguments are stored below the current argument base.
     int pc = pThread->reg.pc;
-    int paramSize = vmcOpcodes[code].paramSize;
-    u8* data = pThread->codeData;
-    int val = getOpcodeParamArg(pThread, data, pc + 1, paramSize);
+    int val = vmDataGetCached(pThread, pc + 1, vmcOpcodes[code].paramSize);
 
     vmPush(pThread, &pThread->stack[pThread->reg.unk8 - (val + 4)]);
 

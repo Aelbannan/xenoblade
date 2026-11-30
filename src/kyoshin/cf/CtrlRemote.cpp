@@ -1125,9 +1125,8 @@ void CtrlRemote_PollActionLatchBit8(CtrlPcVf38* self)
 
 void CtrlRemote_MenuComboSweep(CtrlPcVf38* self)
 {
-    // Declared at function scope: MWCC creates the pseudo early, which pins
-    // the counter's register ahead of the list-walk temps (retail r4).
-    s32 count;
+    // The actor-list count is local to the battle-menu gate below; the
+    // circular list is walked only when the menu mask reaches that branch.
     void* handle = findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
     if (handle == 0) {
         return;
@@ -1159,16 +1158,17 @@ void CtrlRemote_MenuComboSweep(CtrlPcVf38* self)
                    : lbl_eu_80527E98[24];
     u32 mf0 = self->vf38()->mField0;
     if ((mf0 & mask) != 0) {
-        // Count the battle-manager's circular actor list (+0x28 head); a solo
-        // (or empty) party cannot trigger the menu-state sweeps below.
-        // Head addressed via bm in both init and condition so the manager
-        // stays in r3 across the head load (retail regalloc).
+        // Count the battle-manager's circular actor list from its +0x28
+        // reslist sentinel; a solo (or empty) party cannot trigger the
+        // menu-state sweeps below. The sentinel is held for the whole walk
+        // and compared against the advancing node each iteration.
         CBattleManagerViewPc* bm =
             (CBattleManagerViewPc*)cf::CBattleManager::getInstance();
-        count = 0;
-        CtrlSweepNode* node =
-            ((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext)->mNext;
-        while (((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext) != node) {
+        CtrlSweepNode* node;
+        s32 count = 0;
+        CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;
+        node = head->mNext;
+        while (node != head) {
             node = node->mNext;
             count++;
         }
@@ -1707,9 +1707,10 @@ u32 CtrlRemote_DecodeDict(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
             }
             b = in[pos++];
         }
+        s32 rep;
+        s32 sp = 0;
         s32 code = in[pos++] << 8;
         code += in[pos++];
-        s32 sp = 0;
         while (true) {
             s32 c;
             if (sp != 0) {
@@ -1720,7 +1721,7 @@ u32 CtrlRemote_DecodeDict(cf::CtrlRemote* self, CtrlRemoteBuf* buf, u32 arg)
                 }
                 c = in[pos++];
             }
-            s32 rep = tblMain[c];
+            rep = tblMain[c];
             if (c == rep) {
                 *out++ = c;
                 total++;

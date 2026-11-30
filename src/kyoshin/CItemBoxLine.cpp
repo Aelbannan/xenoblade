@@ -843,20 +843,20 @@ void CItemBoxLine::TabPrev() {
         field6D = tabCount - 1;
     }
     if (unk64[(s8)field6D] == 0) {
-        // j-init (with its own tabCount reload for the wrap) precedes the count
-        // load, matching retail scheduling; 'last' is only referenced inside
-        // the loop.
+        // The scan wraps both at the ends and on each step backwards.
+        // The byte count is reloaded for the loop bound, as in TabNext; the
+        // wrap limit is re-read for the initial step and for every later step,
+        // so no separate wrap local needs to stay live across the loop.
         int j = (s8)(field6D - 1);
         if ((s8)j < 0) j = (s8)(tabCount - 1);
         u8 count = tabCount;
-        int last = count - 1;
         for (u8 i = 0; i < count; i++) {
             if (unk64[(s8)j] != 0) {
                 field6D = (u8)j;
                 break;
             }
             j = j - 1;
-            if ((s8)j < 0) j = (s8)last;
+            if ((s8)j < 0) j = (s8)(tabCount - 1);
         }
     }
     unk38E = 0;
@@ -2522,7 +2522,7 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         (&mRegion04)->createRegion(
             mtl::MemManager::getHandleMEM2(), 0x18000, "CItemBoxLine", 0);
         Class_8045F858 host((&mRegion04));
-        u8* data = (u8*)((CFileHandle*)this->field24)->getData();
+        void* data = ((CFileHandle*)this->field24)->getData();
         mtl::MemManager::setMemInitFlag(false);
         void* tpMem = mtl::MemManager::allocate(0x858,
                                                 CLibLayout::getAllocHandle());
@@ -2648,8 +2648,8 @@ bool CItemBoxLine::OnFileEvent(CEventFile* evt) {
         GXColorS10 c5 = PaneMatGetS16Quad((nw4r::lyt::Pane*)pane76B, 1);
         itemBoxLine_pageLabelNeutralBottom = c5;
         itemBoxLine_pageLabelSelectedTop.a = itemBoxLine_pageLabelNeutralTop.a;
-        itemBoxLine_pageValueSelectedTop.a = itemBoxLine_pageLabelNeutralTop.a;
         itemBoxLine_pageLabelSelectedBottom.a = itemBoxLine_pageLabelNeutralBottom.a;
+        itemBoxLine_pageValueSelectedTop.a = itemBoxLine_pageLabelNeutralTop.a;
         itemBoxLine_pageValueSelectedBottom.a = itemBoxLine_pageLabelNeutralBottom.a;
 
         // Build the four embedded cursors from stack temps (copy + teardown).

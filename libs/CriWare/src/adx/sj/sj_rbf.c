@@ -318,8 +318,9 @@ void sjrbf_GetChunk(SJRBF *self, int mode, int size, SJ_CHUNK *out) {
         CRICRW_Strcat(buf, 0x40, suffix);
         SJERR_CallErr(buf);
     } else if (mode == 0) {
+        int get_avail = self->get_avail;
         int avail = self->xtr_size + (self->buf_size - self->get_pos);
-        if ((int)self->get_avail < avail) avail = self->get_avail;
+        if (get_avail < avail) avail = get_avail;
         out->size = avail;
         if (avail < size) size = avail;
         out->size = size;
@@ -331,8 +332,9 @@ void sjrbf_GetChunk(SJRBF *self, int mode, int size, SJ_CHUNK *out) {
         self->get_avail -= out->size;
         self->flow_cnt[0] += out->size;
     } else if (mode == 1) {
+        int put_avail = self->put_avail;
         int avail = self->xtr_size + (self->buf_size - self->put_pos);
-        if ((int)self->put_avail < avail) avail = self->put_avail;
+        if (put_avail < avail) avail = put_avail;
         out->size = avail;
         if (avail < size) size = avail;
         out->size = size;

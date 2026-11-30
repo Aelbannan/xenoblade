@@ -262,7 +262,8 @@ void CfT_PlayClockUpdate() {
         // Kahan update through the shared clock global; the residual keeps
         // what the addition lost.
         gCfTPlayClockSeconds = oldClock + sum;
-        gCfTPlayClockRemainder = sum - (gCfTPlayClockSeconds - oldClock);
+        float error = gCfTPlayClockSeconds - oldClock;
+        gCfTPlayClockRemainder = sum - error;
         oldClock = gCfTPlayClockSeconds;
     }
     if ((float)(double)oldClock >= 43200.0f) {
@@ -299,10 +300,11 @@ extern "C" void CfT_PlayClockAccumulate(u32 a, u32 b) {
     // Discarded fmod: retail still performs the call.
     fmod(gCfTPlayClockSeconds, 43200.0);
     CfT_SelectDisplayMode((u16)x, (u16)y);
+    float current = gCfTPlayClockSeconds;
+    float frames = (float)a;
     gCfTPlayClockRemainder = 0.0f;
-    gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;
-    gCfTPlayClockSeconds =
-        1800.0f * (float)a + 30.0f * (float)b;
+    gCfTPlayClockPrevSeconds = current;
+    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;
 }
 
 // Advance the shared play clock by one frame: the delta is fmod'ing the

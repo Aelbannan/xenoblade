@@ -872,8 +872,9 @@ extern "C" void setStreamVolumeScale__20CLibCriStreamingPlayFv(int id, float vol
         // Set volume multiplier, then recompute the output volume:
         // multiplier * (level * mult1), forced to 1.0 during a flow.
         entry->field_0x7C = volume;
+        float level = entry->field_0x64 * entry->field_0x78;
         double dv = volume;
-        float totalVol = (float)dv * (entry->field_0x64 * entry->field_0x78);
+        float totalVol = (float)dv * level;
         if (CWorkControl::hasFlow()) {
             totalVol = 0.0f;
         }
@@ -1048,7 +1049,6 @@ extern "C" int calcStreamBufferSize__20CLibCriStreamingPlayFv(int ch) {
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
 extern "C" bool isStreamPaused__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self) {
-    u32 flags;
     CLibCriStreamingPlay* inst = spStreamingPlay;
     if (inst == NULL) return false;
 
@@ -1068,9 +1068,8 @@ extern "C" bool isStreamPaused__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* s
 
     // Paused when: stream pause bits set, global pause counter non-zero,
     // or the flow is active.
-    flags = entry->flags;
-    u32 bit0 = flags & 1;
-    u32 bit1 = (flags >> 1) & 1;
+    u32 bit0 = entry->flags & 1;
+    u32 bit1 = (entry->flags >> 1) & 1;
     int flow = CWorkControl::hasFlow();
     s32 pauseCount = *(s32*)(reinterpret_cast<u8*>(inst) + 0x4B0);
     u32 paused = (u32)(pauseCount != 0);

@@ -328,18 +328,8 @@ void CDeviceFileCri::cancel(CFileHandle* pHandle) {
 }
 
 void CDeviceFileCri::abortRead() {
-    // Count children by walking the intrusive node chain directly, with the
-    // loop check at the bottom (retail branches straight into the cmplw).
-    // Declarations left uninitialized and ordered so MWCC's allocator maps
-    // them to retail's registers (node->r3, count->r4, head->r5, self->r6).
-    u32 count = 0;
+    u32 count = sInstance->mChildren.size();
     CDeviceFileCri* self = sInstance;
-    _reslist_node<CWorkThread*>* head = self->mChildren.mStartNodePtr;
-    _reslist_node<CWorkThread*>* node = head->mNext;
-    while (head != node) {
-        node = node->mNext;
-        count++;
-    }
     if (count == 0) return;
 
     // First child: seed job from the item unconditionally, then null it via
@@ -365,6 +355,30 @@ void CDeviceFileCri::abortRead() {
     sInstance->mState = 0;
 }
 
+// Original cleanup shape: the singleton is cached once after the handle
+// cancel call, and the child-list count/extraction share that cached copy.
+// Declared in the class header and inlined at every abort site.
+inline void CDeviceFileCri::closeADXFAndCleanup() {
+    CDeviceFileCri* self = sInstance;
+    u32 count = self->mChildren.size();
+    if (count != 0) {
+        CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)self->mChildren.front();
+        if (job2 == nullptr) {
+            job2 = nullptr;
+        } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
+            job2 = nullptr;
+        }
+        if (self->mADXFHandle != nullptr) {
+            ADXF_Stop(sInstance->mADXFHandle);
+            ADXF_GetNumReqSct(sInstance->mADXFHandle);
+            ADXF_Close(sInstance->mADXFHandle);
+            sInstance->mADXFHandle = nullptr;
+        }
+        CDeviceFile::removeFileJob(job2);
+        sInstance->mState = 0;
+    }
+}
+
 bool CDeviceFileCri::beginRead() {
     // Inline getFirstCDeviceFileJobReadDvd (seed-then-null shape).
     CDeviceFileJobReadDvd* job = (CDeviceFileJobReadDvd*)mChildren.front();
@@ -375,6 +389,7 @@ bool CDeviceFileCri::beginRead() {
     }
     if (job == nullptr) return false;
 
+    int fileSize;
     CFileHandle* handle = job->mHandle;
 
     if (ADXF_IsOpened(mADXFHandle) == 0) {
@@ -382,29 +397,12 @@ bool CDeviceFileCri::beginRead() {
             // Abort: cancel the handle, then tear down ADXF state + job
             // (retail re-inlines this block per site).
             handle->call(CBM_3);
-            CDeviceFileCri* self = sInstance;
-            u32 count = self->mChildren.size();
-            if (count != 0) {
-                CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)self->mChildren.front();
-                if (job2 == nullptr) {
-                    job2 = nullptr;
-                } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                    job2 = nullptr;
-                }
-                if (self->mADXFHandle != nullptr) {
-                    ADXF_Stop(self->mADXFHandle);
-                    ADXF_GetNumReqSct(sInstance->mADXFHandle);
-                    ADXF_Close(sInstance->mADXFHandle);
-                    sInstance->mADXFHandle = nullptr;
-                }
-                CDeviceFile::removeFileJob(job2);
-                sInstance->mState = 0;
-            }
+            closeADXFAndCleanup();
         }
         return false;
     }
 
-    int fileSize = ADXF_GetFsizeByte(mADXFHandle);
+    fileSize = ADXF_GetFsizeByte(mADXFHandle);
     int rem = fileSize & 0x7FF;
     if (rem != 0) {
         fileSize = (fileSize + 0x800) - rem;
@@ -415,24 +413,7 @@ bool CDeviceFileCri::beginRead() {
 
     if (fileSize <= 0) {
         handle->call(CBM_3);
-        CDeviceFileCri* self = sInstance;
-        u32 count = self->mChildren.size();
-        if (count != 0) {
-            CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)self->mChildren.front();
-            if (job2 == nullptr) {
-                job2 = nullptr;
-            } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                job2 = nullptr;
-            }
-            if (self->mADXFHandle != nullptr) {
-                ADXF_Stop(self->mADXFHandle);
-                ADXF_GetNumReqSct(sInstance->mADXFHandle);
-                ADXF_Close(sInstance->mADXFHandle);
-                sInstance->mADXFHandle = nullptr;
-            }
-            CDeviceFile::removeFileJob(job2);
-            sInstance->mState = 0;
-        }
+        closeADXFAndCleanup();
         return false;
     }
 
@@ -450,24 +431,7 @@ bool CDeviceFileCri::beginRead() {
     if (layout->field_0x58 & 0x8) {
         // Allocation failed: cancel the handle and clean up the job.
         handle->call(CBM_3);
-        CDeviceFileCri* self = sInstance;
-        u32 count = self->mChildren.size();
-        if (count != 0) {
-            CDeviceFileJobReadDvd* job2 = (CDeviceFileJobReadDvd*)self->mChildren.front();
-            if (job2 == nullptr) {
-                job2 = nullptr;
-            } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-                job2 = nullptr;
-            }
-            if (self->mADXFHandle != nullptr) {
-                ADXF_Stop(self->mADXFHandle);
-                ADXF_GetNumReqSct(sInstance->mADXFHandle);
-                ADXF_Close(sInstance->mADXFHandle);
-                sInstance->mADXFHandle = nullptr;
-            }
-            CDeviceFile::removeFileJob(job2);
-            sInstance->mState = 0;
-        }
+        closeADXFAndCleanup();
         return false;
     }
 
@@ -523,31 +487,9 @@ bool CDeviceFileCri::readChunk() {
         return true;
     }
 
-    // Abort: cancel the read job.
+    // Abort: cancel the read job, then the shared cleanup block.
     job->mHandle->call(CBM_3);
-    // Retail caches the singleton here (r6); the ADXF args/state stores still
-    // re-read the global between calls.
-    CDeviceFileCri* self = sInstance;
-    u32 count = self->mChildren.size();
-    if (count != 0) {
-        CDeviceFileJobReadDvd* job2 =
-            (CDeviceFileJobReadDvd*)self->mChildren.front();
-        if (job2 == nullptr) {
-            job2 = nullptr;
-        } else if (job2->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job2 = nullptr;
-        }
-
-        if (self->mADXFHandle != nullptr) {
-            ADXF_Stop(self->mADXFHandle);
-            ADXF_GetNumReqSct(sInstance->mADXFHandle);
-            ADXF_Close(sInstance->mADXFHandle);
-            sInstance->mADXFHandle = nullptr;
-        }
-
-        CDeviceFile::removeFileJob(job2);
-        sInstance->mState = 0;
-    }
+    closeADXFAndCleanup();
     return false;
 
 notComplete:
@@ -590,36 +532,9 @@ bool CDeviceFileCri::advanceSector() {
     } else {
         // Abort: reset the handle position and cancel the read job.
         job->mHandle->unk10 = 0;
-    job->mHandle->call(CBM_3);
-    // Retail caches the singleton here (r6) for the count walk and child
-    // extraction; the ADXF args/state stores still re-read the global.
-    // KNOWN RESIDUAL: reslist::size()'s inlined counter/iterator land in
-    // r3/r4 swapped vs retail (every manual-walk spelling tried shifts
-    // other webs; static cap for this shape).
-    CDeviceFileCri* self = sInstance;
-    u32 count = self->mChildren.size();
-    if (count != 0) {
-        // Retail reuses the outer child/job registers for the second
-        // getFirst extraction (the old job died with the CBM call).
-        child = self->mChildren.front();
-        job = (CDeviceFileJobReadDvd*)child;
-        if (child == nullptr) {
-            job = nullptr;
-        } else if (child->mType != THREAD_CDEVICEFILEJOBREADDVD) {
-            job = nullptr;
-        }
-
-        if (self->mADXFHandle != nullptr) {
-            ADXF_Stop(sInstance->mADXFHandle);
-            ADXF_GetNumReqSct(sInstance->mADXFHandle);
-            ADXF_Close(sInstance->mADXFHandle);
-            sInstance->mADXFHandle = nullptr;
-        }
-
-        CDeviceFile::removeFileJob(job);
-        sInstance->mState = 0;
-    }
-    return false;
+        job->mHandle->call(CBM_3);
+        closeADXFAndCleanup();
+        return false;
     }
 
 state7:

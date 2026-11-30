@@ -1302,6 +1302,7 @@ body:
 // event bit, a miss clears it and notifies the game manager. Non-load events
 // just build the base event-name string.
 int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
+    const char* s;
     // Nested under the handle-equality check so MWCC sinks the single
     // "return 0" to the function tail (matches retail layout).
     // found is declared (zeroed) before the flag stores so its 0 constant
@@ -1316,7 +1317,7 @@ int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
             // (retail keeps the 0 live in the same register across the walk).
             CTaskREventDataEntry* found = 0;
             CTaskREventDataEntry* entry = reinterpret_cast<CTaskREventDataEntry*>(
-                reinterpret_cast<u8*>(ev->field_10) + buf->field_0x8);
+                reinterpret_cast<u8*>(buf) + buf->field_0x8);
             // Walk the linked records until terminator (-1) or the id-3 record.
             // while-form rotates the loop so the -1 test sits at the bottom
             // (matches retail layout).
@@ -1368,7 +1369,7 @@ int evtOnFileEvent(cf::CTaskREvent* self, CTaskREventFileEvent* ev) {
                 return 1;
             }
         } else {
-            const char* s = lbl_eu_80503008 + 0xd;
+            s = lbl_eu_80503008 + 0xd;
             self->field_0x1B4 = strlen(s);
             strcpy(self->mNameBuf, s);
             self->field_0x1D0 = 0;

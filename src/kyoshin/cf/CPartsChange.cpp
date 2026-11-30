@@ -661,9 +661,10 @@ u32 CfActorAccessors::GetField94() { return reinterpret_cast<cf::CActorParam*>(t
 extern "C" void* CPartsChange_FindActorById(void* self, u32 id) {
     // Shared null epilogue (retail or r3,r7). Pure reg_swap vs retail p/result
     // colours is accepted via witness when FULL is not reached.
+    u8* p;
     void* result = 0;
     if (id != 0) {
-        u8* p = (u8*)self;
+        p = (u8*)self;
         for (u32 i = 0; i < 16; i++) {
             if (id == *(u32*)(p + 0xA8BC)) {
                 result = (u8*)self + 0xA828 + i * 0xA4;

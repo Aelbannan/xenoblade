@@ -229,7 +229,6 @@ void crystalListUpdateSlot(void*, u8, u16, u8);
 void setNumber__11CMCEffUpPrmFUlUc(CMCEffUpPrm*, u32, u16);
 void* Scn_FindCamItem(void*, int);
 void ScnCamPointAt(void*, void*, void*);
-s32 getInstance__Q22ml6MTRandFv();
 s32 rand31__Q22ml6MTRandFv();
 void* CtrlObjectParam_GetCharEntry(u32);
 void MakeCrystal_PlaceCrystals(void*);
@@ -1037,8 +1036,7 @@ void MakeCrystal_TrySlots(void* selfp)
             if ((s8)base[0x13b8 + i] <= 0) continue;
             u16 val = LookupRelateValue(charId, base[0x13b8 + i]);
             s32 iv = (s32)((float)(u32)val * 0.01f);
-            ml::MTRand::getInstance();
-            if ((s8)(rand31__Q22ml6MTRandFv() % 100) >= (u16)iv) continue;
+            if ((s8)((s32)ml::MTRand::getInstance()->rand31() % 100) >= (u16)iv) continue;
             // Success: reset the charge, place the crystals, and stop.
             *reinterpret_cast<f32*>(base + 0x2dcc) = 0.0f;
             ml::MTRand::getInstance();
@@ -1051,8 +1049,7 @@ void MakeCrystal_TrySlots(void* selfp)
             do {
                 ml::MTRand::getInstance();
                 s8 pick = (s8)(count != 0 ? rand31__Q22ml6MTRandFv() % count : 0);
-                ml::MTRand::getInstance();
-                s8 delta = (s8)(rand31__Q22ml6MTRandFv() % 11) + 10;
+                s8 delta = (s8)((s32)ml::MTRand::getInstance()->rand31() % 11) + 10;
                 u8 found = 0;
                 u8 k = 0;
                 do {
@@ -2360,13 +2357,11 @@ void MakeCrystal_PlaceCrystals(CModelDispMakeCrystal* self)
         u8 count = entries[0];
         ml::MTRand::getInstance();
         s8 slot = (s8)(count != 0 ? rand31__Q22ml6MTRandFv() % count : 0);
-        ml::MTRand::getInstance();
-        int rv8 = rand31__Q22ml6MTRandFv();
+        int rv8 = ml::MTRand::getInstance()->rand31();
         int d = (s8)(rv8 - (rv8 / 8) * 8) + 3;
         u8 c = GetCollectedFlagByte(self->mSlots[0].field_5ac);
         if (c == 2) {
-            ml::MTRand::getInstance();
-            d += (s8)((s8)(rand31__Q22ml6MTRandFv() % 5) + 1);
+            d += (s8)((s8)((s32)ml::MTRand::getInstance()->rand31() % 5) + 1);
         } else if (c == 4) {
             d = (s8)(sCrystalProbState[4] + 1);
         }
@@ -2387,16 +2382,11 @@ void MakeCrystal_PlaceCrystals(CModelDispMakeCrystal* self)
         u8* entries = self->mEntries;
         u8 count = entries[0];
         for (u8 i = 0; i < count; i++) {
-            ml::MTRand::getInstance();
-            if (count != 0) {
-                rand31__Q22ml6MTRandFv();
-            }
-            ml::MTRand::getInstance();
-            int d = (s8)(rand31__Q22ml6MTRandFv() % 5) + 1;
+            ml::MTRand::getInstance()->rand(count);
+            int d = (s8)((s32)ml::MTRand::getInstance()->rand31() % 5) + 1;
             u8 c = GetCollectedFlagByte(self->mSlots[0].field_5ac);
             if (c == 7) {
-                ml::MTRand::getInstance();
-                d += (s8)((s8)(rand31__Q22ml6MTRandFv() % 5) + 1);
+                d += (s8)((s8)((s32)ml::MTRand::getInstance()->rand31() % 5) + 1);
             } else if (c == 4) {
                 d = (s8)(sCrystalProbState[4] + 1);
             }
@@ -2663,62 +2653,51 @@ void MakeCrystal_SpawnCrystalItem(void* selfp, int sel, u8 chIn)
         break;
     case 1:
         ch = chIn;
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe12 - (s == 1));
         break;
     case 2:
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         ch = GetCollectedFlagByte(base[0x5f0 + s * 0x5cc]);
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe14 - (s == 1));
         break;
     case 3:
         ch = chIn;
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe1a - (s == 1));
         break;
     case 4:
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         ch = GetCollectedFlagByte(base[0x5f0 + s * 0x5cc]);
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe18 - (s == 1));
         break;
     case 5:
         ch = chIn;
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe1c - (s == 1));
         break;
     case 6:
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         ch = GetCollectedFlagByte(base[0x5f0 + s * 0x5cc]);
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe1e - (s == 1));
         break;
     case 7:
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         ch = GetCollectedFlagByte(base[0x5f0 + s * 0x5cc]);
-        ml::MTRand::getInstance();
-        r = rand31__Q22ml6MTRandFv();
+        r = ml::MTRand::getInstance()->rand31();
         s = (s8)(((r & 1) ^ (r >> 31)) - (r >> 31));
         off = (u16)(0xe16 - (s == 1));
         break;

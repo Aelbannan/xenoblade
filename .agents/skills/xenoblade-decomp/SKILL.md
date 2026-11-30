@@ -312,16 +312,35 @@ bake for DOL-split absolutes like `_stack_addr` is the only ok case).
 
 ## Routing — read the doc for the residual you're chasing
 
-| Residual | Read |
+| Residual | Read / Tool |
 |---|---|
-| `reg_swap` (pure color diff) | `docs/register_mapping.md` (declaration-order allocator contract) |
-| `structural` (scheduling / loop) | `docs/scheduling.md` (`-O4,p` vs `-O4,s`) |
+| `reg_swap` (pure color diff) | `docs/register_mapping.md` + `tools/coop/regalloc_capture.py` / `regalloc_explain.py` (below) |
+| stack-frame (frame size / `r1` offsets) | Compiler oracle `capture.py --analyze` (`frame`, `layout`) below |
+| inlining (size mismatch / missing `bl`) | Compiler oracle `capture.py --analyze` (`inlining` cost/threshold/reason) below |
+| `structural` (scheduling / loop) | `docs/scheduling.md` (`-O4,p` vs `-O4,s`) + `capture.py --analyze --schedule` below |
 | `mr`/`addi`/`lbzu` / load selection | `docs/instruction_selection.md` |
 | reloc name drift (bytes match, names differ) | `tools/coop/reloc_map.py diff/mine` (detection only — the comparator ignores names; do not chase them) |
 | unknown type / name | symbol recovery above |
 | plateau ~97-99.9% | `MWCC_CASES` "Quick diagnostic" |
 | `#define … _hidden` shield / MWCC 10197+10505 cascade | "Declaration drift" section above + `MWCC_CASES` "Shield-clearing batch" |
 | hard matching question | search both via `mwcc_kb.py` (patterns + cases) |
+
+### Compiler oracle (diagnostic only)
+
+For `Wii/1.1`, `Wii/1.0a`, and `GC/3.0a5.2` units, inspect MWCC's actual decisions inside the
+hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB, parallel-safe):
+
+- **Regalloc:** `.venv/bin/python3 tools/coop/regalloc_capture.py <full/unit/path> <symbol>`
+  (defaults to `--backend auto`, cached parity check; pair with `tools/coop/regalloc_explain.py` /
+  `regalloc_plan.py`).
+- **Stack-frame / inlining / scheduling:**
+  `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full/unit/path> --out-trace /tmp/xb/traces/<unit_slug>.trace --analyze [--function <symbol>] [--schedule] [--verify-parity]`
+  Prints `oracle.analyze` JSON (`classes`, `frame` r1 local offsets, `layout` band sizes,
+  `inlining` cost/threshold/reason, `schedule` with `--schedule`).
+- **Rules:** diagnostic only — always verify real byte matches with `tools/coop/hexdiff.py` (the
+  Docker detour skips `sjiswrap.exe` on non-ASCII source). Pass full unit paths to `--unit`. Never
+  modify `build/compilers/`, never run `mwcceppc.exe` on the host, and never attach `lldb`/`gdb` to
+  `wibo` on the host.
 
 ## Key paths
 

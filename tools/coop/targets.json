@@ -275514,7 +275514,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "CMenuTutorialList_Create",
-      "symbol": "create__17CMenuTutorialListFP8CProcessP4CScnUl",
+      "symbol": "create__17CMenuTutorialListFP8CProcessP4CScnUs",
       "address": "0x802AEBCC",
       "size": "0x7C",
       "unit": "kyoshin/menu/CMenuTutorialList",

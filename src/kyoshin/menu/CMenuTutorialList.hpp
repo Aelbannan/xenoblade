@@ -30,7 +30,7 @@ public:
     virtual void Move();
     virtual void cbRenderBefore(CScn* scene);
 
-    static CMenuTutorialList* create(CProcess* parent, CScn* scene, u32 choice);
+    static CMenuTutorialList* create(CProcess* parent, CScn* scene, u16 choice);
     static CMenuTutorialList* sInstance;
 
     /* 0x5C */ CScn* mScene;

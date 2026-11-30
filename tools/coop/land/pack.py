@@ -30,6 +30,42 @@ HUB_INCLUDER_LIMIT = 10
 _TU_SUFFIXES = (".cpp", ".c", ".cp")
 _HDR_SUFFIXES = (".hpp", ".h")
 _INCLUDER_CACHE: dict[Path, dict[str, int]] = {}
+ORACLE_CAPTURE_SCRIPT = "/Users/ahmed/projects/mwcc-tools/wii_detour/capture.py"
+
+_HEXDIFF_SUMMARY_RE = re.compile(
+    r"\|\s*(\d+)\s+structural\s*\|\s*(\d+)\s+reg_swap\s*\|\s*(0x[0-9a-fA-F]+)/(0x[0-9a-fA-F]+)"
+)
+_SIZE_MISMATCH_RE = re.compile(
+    r"WARNING:\s*size mismatch\s*[—-]\s*retail=(0x[0-9a-fA-F]+)\s+decomp=(0x[0-9a-fA-F]+)"
+)
+_DIFF_BOTH_RE = re.compile(
+    r"^\s*\+0x([0-9a-fA-F]+)\s+(0x[0-9A-Fa-f]{8})\s+(.*?)\s{2,}(0x[0-9A-Fa-f]{8})\s+(.*)$"
+)
+_DIFF_RETAIL_ONLY_RE = re.compile(
+    r"^\s*\+0x([0-9a-fA-F]+)\s+(0x[0-9A-Fa-f]{8})\s+(.*?)\s*$"
+)
+_DIFF_DECOMP_ONLY_RE = re.compile(
+    r"^\s*\+0x([0-9a-fA-F]+)\s{12,}(0x[0-9A-Fa-f]{8})\s+(.*)$"
+)
+_STWU_SP_RE = re.compile(r"^stwu\s+sp,\s*(-?\d+)\(sp\)$")
+_SP_DISP_RE = re.compile(r"(-?\d+)\(sp\)")
+_ADDI_SP_RE = re.compile(r"^addi\s+(?:r\d+|sp),\s*sp,\s*(-?\d+)$")
+_REG_TOKEN_RE = re.compile(r"\b(?:r(?:[12]\d|3[01]|\d)|sp|f(?:[12]\d|3[01]|\d)|cr[0-7])\b")
+_REGALLOC_DIAG_PREFIXES = (
+    "regalloc",
+    "saved_",
+    "volatile_",
+    "fpr_",
+    "high_degree_",
+    "missing_volatile_",
+    "direct_virtual_",
+    "direct_physical_",
+    "fixed_graph_",
+    "precolored_",
+    "pool_mismatch_",
+    "unreachable_by_order",
+    "other_order_reachable",
+)
 
 PLAN_RULE = (
     "Fix the data/declaration, don't touch instruction-generating code; "
@@ -799,6 +835,264 @@ def _diagnosis_hub_limit(
     return HUB_INCLUDER_LIMIT
 
 
+def _unit_slug(unit: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", unit.removeprefix("main/")).strip("_") or "unit"
+
+
+def _is_cleanup_task(
+    diagnosis: Sequence[Mapping[str, object]] | None,
+    target_counters: Sequence[str] | None = None,
+) -> bool:
+    """Return True if this task belongs to a cleanup pool (must not change bytes)."""
+    if target_counters and any(str(c).strip() for c in target_counters):
+        return True
+    if not diagnosis:
+        return False
+    for entry in diagnosis:
+        tcs = entry.get("target_counters")
+        if isinstance(tcs, Sequence) and not isinstance(tcs, str) and any(str(c).strip() for c in tcs):
+            return True
+        if str(entry.get("plan_kind") or "").strip() == "cleanup":
+            return True
+    return False
+
+
+def _sp_disp(asm: str) -> str | None:
+    m = _SP_DISP_RE.search(asm)
+    if m:
+        return m.group(1)
+    m = _ADDI_SP_RE.match(asm)
+    if m:
+        return m.group(1)
+    return None
+
+
+def classify_oracle_residuals(
+    diff_text: str,
+    diagnosis: Sequence[Mapping[str, object]] | None = None,
+) -> tuple[str, ...]:
+    """Classify which compiler-oracle residual classes apply to one function diff.
+
+    Returns an ordered tuple drawn from
+    ``("regalloc", "stack_frame", "inlining", "scheduling")``.
+    """
+    classes: set[str] = set()
+
+    structural: int | None = None
+    reg_swap: int | None = None
+    r_size: int | None = None
+    d_size: int | None = None
+
+    sm = _HEXDIFF_SUMMARY_RE.search(diff_text)
+    if sm:
+        structural = int(sm.group(1))
+        reg_swap = int(sm.group(2))
+        r_size = int(sm.group(3), 16)
+        d_size = int(sm.group(4), 16)
+    else:
+        wm = _SIZE_MISMATCH_RE.search(diff_text)
+        if wm:
+            r_size = int(wm.group(1), 16)
+            d_size = int(wm.group(2), 16)
+
+    size_mismatch = r_size is not None and d_size is not None and r_size != d_size
+
+    parsed_lines = 0
+    r_bl = 0
+    d_bl = 0
+    r_frame_sizes: list[str] = []
+    d_frame_sizes: list[str] = []
+    mismatched_pairs: list[tuple[str, str]] = []
+    mismatched_mnems: list[tuple[str, str]] = []
+    sp_offset_diff = 0
+    pure_sp_offset_diff = 0
+    real_reg_diff = 0
+
+    for raw_line in diff_text.splitlines():
+        if "+0x" not in raw_line:
+            continue
+        mb = _DIFF_BOTH_RE.match(raw_line)
+        if mb:
+            parsed_lines += 1
+            r_hex, r_asm, d_hex, d_asm = mb.group(2), mb.group(3).strip(), mb.group(4), mb.group(5).strip()
+            r_mnem = r_asm.split()[0] if r_asm else ""
+            d_mnem = d_asm.split()[0] if d_asm else ""
+            if r_mnem == "bl":
+                r_bl += 1
+            if d_mnem == "bl":
+                d_bl += 1
+            ms = _STWU_SP_RE.match(r_asm)
+            if ms:
+                r_frame_sizes.append(ms.group(1))
+            ms = _STWU_SP_RE.match(d_asm)
+            if ms:
+                d_frame_sizes.append(ms.group(1))
+            if r_hex.upper() != d_hex.upper():
+                mismatched_pairs.append((r_asm, d_asm))
+                mismatched_mnems.append((r_mnem, d_mnem))
+                if r_mnem and r_mnem == d_mnem:
+                    r_sp = _sp_disp(r_asm)
+                    d_sp = _sp_disp(d_asm)
+                    r_regs = _REG_TOKEN_RE.findall(r_asm)
+                    d_regs = _REG_TOKEN_RE.findall(d_asm)
+                    if r_sp is not None and d_sp is not None and r_sp != d_sp:
+                        sp_offset_diff += 1
+                        if r_regs == d_regs:
+                            pure_sp_offset_diff += 1
+                    if r_regs != d_regs:
+                        real_reg_diff += 1
+            continue
+        md = _DIFF_DECOMP_ONLY_RE.match(raw_line)
+        if md:
+            parsed_lines += 1
+            d_asm = md.group(3).strip()
+            d_mnem = d_asm.split()[0] if d_asm else ""
+            if d_mnem == "bl":
+                d_bl += 1
+            ms = _STWU_SP_RE.match(d_asm)
+            if ms:
+                d_frame_sizes.append(ms.group(1))
+            continue
+        mr = _DIFF_RETAIL_ONLY_RE.match(raw_line)
+        if mr:
+            parsed_lines += 1
+            r_asm = mr.group(3).strip()
+            r_mnem = r_asm.split()[0] if r_asm else ""
+            if r_mnem == "bl":
+                r_bl += 1
+            ms = _STWU_SP_RE.match(r_asm)
+            if ms:
+                r_frame_sizes.append(ms.group(1))
+
+    if r_frame_sizes != d_frame_sizes or sp_offset_diff > 0:
+        classes.add("stack_frame")
+
+    if size_mismatch and r_bl != d_bl:
+        classes.add("inlining")
+
+    is_exact_order_only = False
+    if not size_mismatch and mismatched_pairs:
+        if Counter(r for r, _ in mismatched_pairs) == Counter(d for _, d in mismatched_pairs):
+            is_exact_order_only = True
+            classes.add("scheduling")
+        elif (structural or 0) > 0 and (
+            Counter(r for r, _ in mismatched_mnems) == Counter(d for _, d in mismatched_mnems)
+        ):
+            classes.add("scheduling")
+
+    if not size_mismatch and not is_exact_order_only:
+        st_count = structural if structural is not None else 0
+        rs_count = reg_swap if reg_swap is not None else 0
+        if parsed_lines > 0:
+            if real_reg_diff > 0 and (st_count == 0 or real_reg_diff >= st_count):
+                classes.add("regalloc")
+            elif rs_count > 0 and st_count == 0 and pure_sp_offset_diff == 0 and sp_offset_diff == 0:
+                classes.add("regalloc")
+        elif rs_count > 0 and (st_count == 0 or rs_count >= st_count):
+            classes.add("regalloc")
+
+    for entry in diagnosis or ():
+        rc = str(entry.get("root_cause") or "").strip().lower()
+        title = str(entry.get("plan_title") or "").strip().lower()
+        summary = str(entry.get("summary") or "").strip().lower()
+        if rc.startswith(_REGALLOC_DIAG_PREFIXES) or "register-allocation" in title:
+            classes.add("regalloc")
+        if "stack_frame" in rc or "stack frame" in summary or "frame size" in summary:
+            classes.add("stack_frame")
+        if "inline" in rc:
+            classes.add("inlining")
+        if "schedule" in rc:
+            classes.add("scheduling")
+
+    order = ("regalloc", "stack_frame", "inlining", "scheduling")
+    return tuple(c for c in order if c in classes)
+
+
+def _oracle_section(
+    unit: str,
+    sym_diffs: Sequence[tuple[str, str]],
+    *,
+    diagnosis: Sequence[Mapping[str, object]] | None = None,
+    target_counters: Sequence[str] | None = None,
+) -> str:
+    """Render a '## Compiler oracle' section when residuals warrant it.
+
+    Returns ``''`` for cleanup-pool tasks (``target_counters`` set) or when no
+    symbol matches regalloc / stack-frame / inlining / scheduling residuals.
+    """
+    if _is_cleanup_task(diagnosis, target_counters):
+        return ""
+    unit_clean = unit.removeprefix("main/")
+    slug = _unit_slug(unit_clean)
+    diag_by_sym: dict[str, list[Mapping[str, object]]] = {}
+    for entry in diagnosis or ():
+        s = str(entry.get("symbol") or "").strip()
+        if s:
+            diag_by_sym.setdefault(s, []).append(entry)
+
+    per_sym: list[tuple[str, tuple[str, ...]]] = []
+    for sym, diff_text in sym_diffs:
+        sym_diag = diag_by_sym.get(sym) if diag_by_sym else diagnosis
+        res = classify_oracle_residuals(diff_text, sym_diag)
+        if res:
+            per_sym.append((sym, res))
+    if not per_sym:
+        return ""
+
+    u_q = shlex.quote(unit_clean)
+    trace_path = f"/tmp/xb/traces/{slug}.trace"
+    cmd_lines: list[str] = []
+    need_explain_note = False
+    for sym, res in per_sym:
+        s_q = shlex.quote(sym)
+        if "regalloc" in res:
+            cmd_lines.append(f"    .venv/bin/python3 tools/coop/regalloc_capture.py {u_q} {s_q}")
+            need_explain_note = True
+        if any(k in res for k in ("stack_frame", "inlining", "scheduling")):
+            sched_flag = " --schedule" if "scheduling" in res else ""
+            cmd_lines.append(
+                f"    .venv/bin/python3 {ORACLE_CAPTURE_SCRIPT} "
+                f"--unit {u_q} --out-trace {shlex.quote(trace_path)} "
+                f"--analyze --function {s_q}{sched_flag}"
+            )
+    if need_explain_note:
+        cmd_lines.append(
+            f"    # batch/TSV coloring explanation: "
+            f".venv/bin/python3 tools/coop/regalloc_explain.py --unit-filter {u_q}"
+        )
+
+    if len(per_sym) == 1:
+        sym, res = per_sym[0]
+        detected = f"Detected residual(s) for `{sym}`: " + ", ".join(f"`{r}`" for r in res) + "."
+    else:
+        parts = [f"`{sym}` (" + ", ".join(f"`{r}`" for r in res) + ")" for sym, res in per_sym]
+        detected = "Detected residual(s): " + "; ".join(parts) + "."
+
+    all_res = {r for _, res in per_sym for r in res}
+    fields: list[str] = []
+    if "regalloc" in all_res:
+        fields.append("`regalloc_capture.py` snapshot / `regalloc_explain.py` coloring graph")
+    if "stack_frame" in all_res:
+        fields.append("`frame` (r1 local offsets) & `layout` (band sizes)")
+    if "inlining" in all_res:
+        fields.append("`inlining` (cost/threshold/reason)")
+    if "scheduling" in all_res:
+        fields.append("`schedule` (per-block instruction order)")
+    inspect_note = "Inspect MWCC's actual decisions (" + "; ".join(fields) + "):"
+
+    return (
+        "## Compiler oracle (diagnostic only)\n\n"
+        f"{detected}\n"
+        f"{inspect_note}\n\n"
+        + "\n".join(cmd_lines)
+        + "\n\n"
+        "- **Diagnostic only:** always verify real byte matches with `tools/coop/hexdiff.py` "
+        "(the Docker detour skips `sjiswrap.exe` on non-ASCII source).\n"
+        "- Pass full unit paths to `--unit`. Never modify `build/compilers/`, never run "
+        "`mwcceppc.exe` on the host, and never attach `lldb`/`gdb` to `wibo` on the host.\n\n"
+    )
+
+
 def build_unit(
     unit: str,
     symbols: list[str],
@@ -807,6 +1101,7 @@ def build_unit(
     counts: Mapping[str, int] | None = None,
     diagnosis: Sequence[Mapping[str, object]] | None = None,
     hub_limit: int | None = None,
+    target_counters: Sequence[str] | None = None,
 ) -> str:
     """Build a single pack for a multi-function TU task (unit mode or plan pool).
 
@@ -836,6 +1131,7 @@ def build_unit(
     cls_decls = header_class_decls(hdr_text)
 
     fn_sections: list[str] = []
+    sym_diffs: list[tuple[str, str]] = []
     for idx, sym in enumerate(symbols, 1):
         def_rel, raw_body = sym_defs.get(sym, (None, ""))
         if raw_body and def_rel and def_rel != rel:
@@ -843,12 +1139,14 @@ def build_unit(
         else:
             body = raw_body or "(not found by name; search the file)"
         note = _premangled_note(sym, body)
+        diff_text = _hexdiff(unit, sym)
+        sym_diffs.append((sym, diff_text))
         fn_sections.append(
             f"## Function {idx}/{len(symbols)}: `{sym}`\n\n"
             f"### Current decomp source\n{note}\n"
             f"```cpp\n{body}\n```\n\n"
             f"### Retail vs decomp (left = retail, right = decomp)\n\n"
-            f"```\n{_hexdiff(unit, sym)}\n```"
+            f"```\n{diff_text}\n```"
         )
 
     cls_block = (
@@ -857,6 +1155,9 @@ def build_unit(
         else ""
     )
     diag_block = _diagnosis_section(diagnosis, task=task)
+    oracle_block = _oracle_section(
+        unit, sym_diffs, diagnosis=diagnosis, target_counters=target_counters,
+    )
     diag_renames = _diagnosis_renames(diagnosis)
     all_cmd = _all_check_cmd(unit, diag_renames)
     check_cmds = "\n".join(
@@ -917,7 +1218,7 @@ Includes of {rel}:
 ```
 
 {cls_block}{diag_block}{chr(10).join(s + chr(10) for s in fn_sections)}
-{check_hdr}
+{oracle_block}{check_hdr}
 
 {check_cmds}
     {all_cmd}   # nothing else may regress
@@ -936,10 +1237,15 @@ def build(
     counts: Mapping[str, int] | None = None,
     diagnosis: Sequence[Mapping[str, object]] | None = None,
     hub_limit: int | None = None,
+    target_counters: Sequence[str] | None = None,
 ) -> str:
     symbols = [s.strip() for s in symbol.split(",") if s.strip()]
     if len(symbols) > 1:
-        return build_unit(unit, symbols, task, counts=counts, diagnosis=diagnosis, hub_limit=hub_limit)
+        return build_unit(
+            unit, symbols, task,
+            counts=counts, diagnosis=diagnosis, hub_limit=hub_limit,
+            target_counters=target_counters,
+        )
     sym = symbols[0] if symbols else symbol
     unit = unit.removeprefix("main/")
     src_path = _source_for(unit)
@@ -976,6 +1282,10 @@ def build(
         body = raw_body or "(not found by name; search the file)"
     note = _premangled_note(sym, body)
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
+    diff_text = _hexdiff(unit, sym)
+    oracle_block = _oracle_section(
+        unit, [(sym, diff_text)], diagnosis=diagnosis, target_counters=target_counters,
+    )
     if diagnosis:
         custom_acc = next((str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")), None)
         if custom_acc:
@@ -1039,10 +1349,10 @@ Includes of {rel}:
 ## Retail vs decomp (left = retail, right = decomp)
 
 ```
-{_hexdiff(unit, sym)}
+{diff_text}
 ```
 
-{check_hdr}
+{oracle_block}{check_hdr}
 
     .venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol {sym}
     {all_cmd}   # nothing else may regress

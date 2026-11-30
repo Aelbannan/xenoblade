@@ -76,7 +76,7 @@ void CMenuTutorialList::Init() {
     // implicit operator= copies member by member, then the temporary is
     // destroyed).
     mBgTex = CBgTex(0);
-    mBgTex.BgTex_Acquire_3C14();
+    BgTex_Acquire_3C14(&mBgTex);
 
     mTitleAHelp = CTitleAHelp(
         BdatTouchStringCell("MNU_main", "name", 0x23), 0x73);
@@ -204,12 +204,12 @@ body:
 /* Factory: lazily allocate + construct the single tutorial-list menu instance
  * and register it as a child of `parent`. Returns the stored instance (or 0 if
  * it already exists). */
-CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u32 choice) {
+CMenuTutorialList* CMenuTutorialList::create(CProcess* parent, CScn* scene, u16 choice) {
     if (sInstance != nullptr) {
         return nullptr;
     }
 
-    CMenuTutorialList* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorialList(scene, (u16)choice);
+    CMenuTutorialList* menu = new (CWorkThreadSystem::getWorkMem()) CMenuTutorialList(scene, choice);
     sInstance = menu;
     menu->Regist(parent, false);
     return sInstance;

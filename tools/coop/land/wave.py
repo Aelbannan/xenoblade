@@ -774,6 +774,7 @@ def prep(wave: str) -> list[dict]:
         task = t["task"]
         syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
         diag = _task_diagnosis(plan_meta, t["unit"], syms)
+        req_dec = _task_require_decrease(plan_doc, t["unit"], syms)
         eff_hub_limit = pack._diagnosis_hub_limit(diag or None, hub_limit)
         body = pack.build(
             t["unit"],
@@ -782,6 +783,7 @@ def prep(wave: str) -> list[dict]:
             counts=inc_counts,
             diagnosis=diag or None,
             hub_limit=hub_limit,
+            target_counters=req_dec,
         )
         pk = PACKS / f"{task}.md"
         pk.parent.mkdir(parents=True, exist_ok=True)

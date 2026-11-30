@@ -57,7 +57,7 @@
  },
  "dropped-vptr-store": {
   "desc": "Real-class conversion that deletes a flat (extern \"C\"/free-function) ctor's retail vptr store without turning it into a real ctor, so the ctor loses a store retail makes.",
-  "example": "e.g. `void* __ct__cf_X(cf::X* self, ...) { __ct__base(self, p); /* *(void**)self = lbl_vt; removed */ ... }` \u2014 retail still has lis/addi/stw of the vtable after the base ctor call.",
+  "example": "e.g. `void* __ct__cf_X(cf::X* self, ...) { __ct__base(self, p); /* *(void**)self = lbl_vt; removed */ ... }` — retail still has lis/addi/stw of the vtable after the base ctor call.",
   "counter": null,
   "added": "WRTTI4"
  },
@@ -82,10 +82,16 @@
   "why": "Semantic: depends on what the cast operand really points to. The text `((T*)p)->m()` is identical in held examples (((CLibLayout*)tpl)->createPicture(), ((LOD::UnkClass_8046368C*)td)->dispatchLodPick()) and in landed ones (((cf::CArtsParamActor*)src)->v363() WREG5-01, ((mpfsys::MPFDrawDisplayList*)slot)->checkProbeRange() WCLEAN2-03, ((cf::CfGameManager*)self)->getEventValue40() WCLEAN1-16, and the same createPicture spelling in WCLEAN4-26). Probed cast->member-call regexes (with or without args) rise on 4-7 landed examples; narrower variants (pointer-arithmetic operand, local stub class) miss at least one held example. Stays pack advice and reviewer judgement."
  },
  "goto-gate-partial": {
-  "desc": "A \u00a717.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; \u00a717.6 exceptions are only for closing a function to a match.",
+  "desc": "A §17.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; §17.6 exceptions are only for closing a function to a match.",
   "example": "Example: `if (x == 3) goto pic_ok; return 0; pic_ok: ... continue;` and `if (fits) goto found_end; return 0; } return 0;` in a CRI delimiter walk that stays at 78.9%.",
   "counter": null,
   "added": "W7"
+ },
+ "hand-adjustor-thunk": {
+  "desc": "A compiler-emitted multiple-inheritance adjustor thunk (retail @N@method__Class... , `subi r3,N; b method`) hand-written as a free function that reinterpret_casts `this - N` to the class and calls the member, instead of giving the class its real secondary base so MWCC emits the thunk.",
+  "example": "void evtRenderBeforeThunk(void* self, CScn* s) { reinterpret_cast<cf::CTaskREvent*>((u8*)self - 0x5c)->cbRenderBefore(s); }\n  // real: class CTaskREvent : ..., public IScnRender { void cbRenderBefore(CScn*); };  -> @92@cbRenderBefore__Q22cf11CTaskREventFP4CScn",
+  "counter": null,
+  "added": "WCLEANP"
  },
  "hand-ptmf-table": {
   "desc": "A member-function-pointer table written as a hand struct of {this-delta, -1, function pointer} entries (often with a forced section), instead of a real `void (C::*tbl[])() = { &C::A, ... }` array.",

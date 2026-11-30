@@ -17,10 +17,13 @@ import argparse
 import dataclasses
 import hashlib
 import json
+import os
 import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
+import uuid
 from pathlib import Path
 
 
@@ -293,6 +296,72 @@ def select_snapshot_from_manifest(
     return snapshot_dir / chosen[0][1]["after"]
 
 
+def verify_detour_parity_cached(
+    *,
+    detour_exe: Path,
+    stock_exe: Path,
+    image: str,
+    platform: str,
+    cache_root: Path = DEFAULT_OUTPUT_ROOT / ".parity_cache",
+    timeout: int = 60,
+) -> None:
+    """Verify once per detoured-exe SHA-256 that it produces bit-identical .o vs stock."""
+    det_sha = hashlib.sha256(detour_exe.read_bytes()).hexdigest()
+    stk_sha = hashlib.sha256(stock_exe.read_bytes()).hexdigest()
+    stamp = cache_root / f"{det_sha}_{stk_sha}.ok"
+    if stamp.is_file():
+        return
+
+    canary = (
+        "inline int f(int a, int b) { return a * b + 1; }\n"
+        "int g(int x, int y) { int buf[4]; buf[0] = f(x, y); return buf[0] + x; }\n"
+    )
+    with tempfile.TemporaryDirectory(prefix="mwcc_parity_") as td:
+        td_path = Path(td)
+        (td_path / "canary.cpp").write_text(canary, encoding="utf-8")
+
+        def _compile(exe: Path, out_name: str, with_trace: bool) -> bytes:
+            cname = f"mwcc-parity-{uuid.uuid4().hex[:10]}"
+            cmd = [
+                "docker", "run", "--rm", "--pull", "never",
+                "--name", cname,
+                "--platform", platform,
+                "--network", "none",
+                "--read-only",
+                "--cap-drop", "ALL",
+                "--security-opt", "no-new-privileges",
+                "--pids-limit", "64",
+                "--memory", "512m",
+                "--cpus", "1",
+                "--mount", _bind_mount(exe, "/comp/mwcceppc.exe", read_only=True),
+                "--mount", _bind_mount(td_path, "/work", read_only=False),
+            ]
+            if with_trace:
+                cmd += ["-e", "MWCC_ORACLE_TRACE_FILE=/work/canary.trace"]
+            cmd += [
+                image,
+                "qemu-i386", "/usr/local/bin/wibo", "/comp/mwcceppc.exe",
+                "-O4,p", "-proc", "gekko", "-c", "/work/canary.cpp", "-o", f"/work/{out_name}",
+            ]
+            try:
+                res = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+            except subprocess.TimeoutExpired:
+                subprocess.run(["docker", "kill", cname], capture_output=True, text=True)
+                raise
+            if res.returncode != 0:
+                raise RuntimeError(f"Parity canary compile failed ({exe}): {res.stderr}")
+            return (td_path / out_name).read_bytes()
+
+        det_o = _compile(detour_exe, "det.o", True)
+        stk_o = _compile(stock_exe, "stk.o", False)
+        if hashlib.sha256(det_o).hexdigest() != hashlib.sha256(stk_o).hexdigest():
+            raise RuntimeError(
+                f"Detoured compiler {detour_exe} failed bit-identical parity check against {stock_exe}"
+            )
+    cache_root.mkdir(parents=True, exist_ok=True)
+    stamp.write_text("ok\n", encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -372,7 +441,9 @@ def main(argv: list[str] | None = None) -> int:
         supported_versions=frozenset(DETOUR_COMPILERS) if want_detour_parse else frozenset({"Wii/1.1"}),
     )
     out_path = args.output or default_output_path(args.symbol)
-    work_dir = out_path.parent / ".work" / sanitize_symbol_filename(args.symbol)
+    run_id = f"{os.getpid()}-{uuid.uuid4().hex[:8]}"
+    work_dir = out_path.parent / ".work" / f"{sanitize_symbol_filename(args.symbol)}.{run_id}"
+    container_name = f"mwcc-cap-{run_id}"
 
     detour_subdir = DETOUR_COMPILERS.get(compile_unit.mw_version)
     detour_exe = (
@@ -382,7 +453,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     use_detour = (
         args.backend == "detour"
-        or (args.backend == "auto" and detour_exe is not None and detour_exe.is_file() and not args.dry_run)
+        or (args.backend == "auto" and detour_exe is not None and detour_exe.is_file())
     )
 
     if use_detour:
@@ -396,6 +467,8 @@ def main(argv: list[str] | None = None) -> int:
             "--rm",
             "--pull",
             "never",
+            "--name",
+            container_name,
             "--platform",
             args.platform,
             "--network",
@@ -428,6 +501,11 @@ def main(argv: list[str] | None = None) -> int:
             *build_compiler_args(compile_unit),
         ]
     else:
+        if compile_unit.mw_version != "Wii/1.1":
+            raise ValueError(
+                f"unit {compile_unit.unit!r} uses compiler {compile_unit.mw_version!r}; "
+                f"GDB fallback supports only 'Wii/1.1' (and detoured exe {detour_exe} is missing)"
+            )
         command = build_docker_command(
             compile_unit=compile_unit,
             symbol=None if args.all_symbols else args.symbol,
@@ -439,6 +517,8 @@ def main(argv: list[str] | None = None) -> int:
             platform=args.platform,
             classes=args.classes,
         )
+        # Insert --name right after `docker run` so timeouts can kill the container cleanly.
+        command[2:2] = ["--name", container_name]
 
     if args.dry_run:
         print(
@@ -456,44 +536,58 @@ def main(argv: list[str] | None = None) -> int:
         )
         return 0
 
-    if not use_detour:
-        verify_compiler_sha256(args.compiler)
-    if work_dir.exists():
-        shutil.rmtree(work_dir)
-    work_dir.mkdir(parents=True, exist_ok=True)
-
-    result = subprocess.run(
-        command,
-        capture_output=True,
-        text=True,
-        timeout=args.timeout,
-    )
-    if result.returncode != 0:
-        sys.stderr.write(result.stdout)
-        sys.stderr.write(result.stderr)
-        return result.returncode
-
-    snap_dir = work_dir / "snapshots"
     if use_detour:
-        detour_dir = args.detour_repo / "wii_detour"
-        if str(detour_dir) not in sys.path:
-            sys.path.insert(0, str(detour_dir))
-        from to_snapshot import write_snapshot_dir  # type: ignore[import-not-found]
+        stock_exe = REPO_ROOT / "build" / "compilers" / compile_unit.mw_version / "mwcceppc.exe"
+        if stock_exe.is_file():
+            verify_detour_parity_cached(
+                detour_exe=detour_exe,
+                stock_exe=stock_exe,
+                image=args.image,
+                platform=args.platform,
+            )
+    else:
+        verify_compiler_sha256(args.compiler)
 
-        classes = tuple(c.strip() for c in args.classes.split(",") if c.strip())
-        write_snapshot_dir(
-            work_dir / "raw.trace",
-            snap_dir,
-            compiler=compile_unit.mw_version,
-            capture_classes=classes,
-            target_symbol=None if args.all_symbols else args.symbol,
-        )
+    work_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        try:
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                timeout=args.timeout,
+            )
+        except subprocess.TimeoutExpired:
+            subprocess.run(["docker", "kill", container_name], capture_output=True, text=True)
+            raise
+        if result.returncode != 0:
+            sys.stderr.write(result.stdout)
+            sys.stderr.write(result.stderr)
+            return result.returncode
 
-    chosen = select_snapshot_from_manifest(snap_dir, args.symbol, args.reg_class)
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(chosen, out_path)
-    print(f"Wrote {out_path} (from {chosen}, backend={'detour' if use_detour else 'gdb'})")
-    return 0
+        snap_dir = work_dir / "snapshots"
+        if use_detour:
+            detour_dir = args.detour_repo / "wii_detour"
+            if str(detour_dir) not in sys.path:
+                sys.path.insert(0, str(detour_dir))
+            from to_snapshot import write_snapshot_dir  # type: ignore[import-not-found]
+
+            classes = tuple(c.strip() for c in args.classes.split(",") if c.strip())
+            write_snapshot_dir(
+                work_dir / "raw.trace",
+                snap_dir,
+                compiler=compile_unit.mw_version,
+                capture_classes=classes,
+                target_symbol=None if args.all_symbols else args.symbol,
+            )
+
+        chosen = select_snapshot_from_manifest(snap_dir, args.symbol, args.reg_class)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(chosen, out_path)
+        print(f"Wrote {out_path} (from {chosen}, backend={'detour' if use_detour else 'gdb'})")
+        return 0
+    finally:
+        shutil.rmtree(work_dir, ignore_errors=True)
 
 
 if __name__ == "__main__":

@@ -27,10 +27,28 @@ residuals, functions over 0x400 bytes and functions already tried at this source
 ## You may
 - Run `.venv/bin/python3 -m tools.coop.land pack <unit> <symbol>` for at most 12 targets.
 - Run `.venv/bin/python3 tools/coop/hexdiff.py <unit> --symbol <sym>`.
+- Run the read-only Docker compiler oracle (below) on tricky Wii/1.1, Wii/1.0a, or GC/3.0a5.2
+  targets to verify whether a residual is actionable or should be dropped, and to write concrete
+  hints.
 
 ## You may not
 - Edit any repo file other than `docs/orchestrator_followups.md`.
 - Run git, or `tools.coop.land check/apply`.
+
+## Compiler oracle (diagnostic only)
+Supported compilers: `Wii/1.1`, `Wii/1.0a`, `GC/3.0a5.2` (runs in the hardened
+`mwcc-wii-capture:latest` Docker sandbox; parallel-safe):
+- **Regalloc** (coloring graph / select order):
+  `.venv/bin/python3 tools/coop/regalloc_capture.py <full/unit/path> <symbol>` (defaults to
+  `--backend auto` in-process PE detour, cached parity check; pair with
+  `tools/coop/regalloc_explain.py` / `regalloc_plan.py`).
+- **Stack-frame, inlining, or scheduling** (`oracle.analyze` JSON: `classes`, `frame` r1 local
+  offsets, `layout` band sizes, `inlining` cost/threshold/reason, `schedule` with `--schedule`):
+  `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full/unit/path> --out-trace /tmp/xb/traces/<unit_slug>.trace --analyze [--function <symbol>] [--schedule] [--verify-parity]`
+- **Rules:** diagnostic only — always verify real byte matches with `tools/coop/hexdiff.py` (the
+  Docker detour skips `sjiswrap.exe` on non-ASCII source). Always pass full unit paths to `--unit`.
+  Never modify `build/compilers/`, never run `mwcceppc.exe` on the host, and never attach
+  `lldb`/`gdb` to `wibo` on the host.
 
 ## Produce exactly
 1. **The rewritten `/tmp/xb/waves/W/targets.tsv`.**

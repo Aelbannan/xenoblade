@@ -2,14 +2,30 @@
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 
+namespace cf {
+
 /**
- * CVS_THREAD_ORDER - voice thread for order/command audio events.
+ * cf::CVS_THREAD_ORDER - voice thread for order/command audio events.
  *
- * Overrides blank1() to return a smaller buffer size (120 bytes)
- * compared to the BUF (260) and HP (210) variants.
+ * Retail __vt__Q22cf16CVS_THREAD_ORDER = {RTTI, 0, PlayThreadVoice,
+ * DetachThreadVoice, GetPriority (override, 0x78), IsReleasable, PlayVoice};
+ * base list {__RTTI__Q22cf10CVS_THREAD, 0}. Object size 0x24.
+ * Definitions live in kyoshin/code_802B8A3C.cpp.
  */
 class CVS_THREAD_ORDER : public CVS_THREAD {
 public:
-    // Size of the thread-local voice buffer in bytes.
-    static const int BUFFER_SIZE = 0x78;
+    CVS_THREAD_ORDER(int slot) : mSlot(slot) {}
+
+    static CVS_THREAD_ORDER* create(int slot);
+
+    virtual int GetPriority();
+
+    // Voice-event state handlers installed into the inherited state member.
+    void startOrderThreadPlayback();
+    void dispatchOrderThreadPlayback();
+    void completeOrderThreadVoice();
+
+    int mSlot;  // 0x20: index into the order voice-id table (0..2)
 };
+
+} // namespace cf

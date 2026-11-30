@@ -93,10 +93,7 @@ bool CLibLayout::isInitialized() {
 }
 
 nw4r::lyt::Layout* CLibLayout::createLayout() {
-    // Allocate the 0x20-byte Layout buffer, then placement-construct it.
-    return new (static_cast<nw4r::lyt::Layout*>(
-        mtl::MemManager::allocate(0x20, CLibLayout::spInstance->mAllocHandle)))
-        nw4r::lyt::Layout();
+    return new (CLibLayout::spInstance->mAllocHandle) nw4r::lyt::Layout();
 }
 
 nw4r::lyt::ArcResourceAccessor* CLibLayout::createArcResourceAccessor() {
@@ -104,52 +101,16 @@ nw4r::lyt::ArcResourceAccessor* CLibLayout::createArcResourceAccessor() {
 }
 
 nw4r::lyt::Picture* CLibLayout::createPicture(void) {
-    // Allocate the Picture buffer from the singleton's nw4r layout allocator.
-    nw4r::lyt::Picture* picture = static_cast<nw4r::lyt::Picture*>(MEMAllocFromAllocator(
-        &CLibLayout::spInstance->mAllocator, 0xF0));
-
-    if (picture != NULL) {
-        // Raw storage view of a TexMap: retail never runs a TexMap ctor here,
-        // it builds the map in place with Set() (which fills every field).
-        u8 texmapStorage[sizeof(nw4r::lyt::TexMap)];
-        try {
-            // Set(palette, id) resets bias-clamp and anisotropy to defaults.
-            reinterpret_cast<nw4r::lyt::TexMap*>(texmapStorage)
-                ->Set(reinterpret_cast<TPLPalette*>(this), 0);
-            reinterpret_cast<nw4r::lyt::TexMap*>(texmapStorage)->SetBiasClampEnable(false);
-            reinterpret_cast<nw4r::lyt::TexMap*>(texmapStorage)->SetAnisotropy(GX_ANISO_1);
-            // Direct ctor call on the raw buffer: placement-new would add a
-            // NULL guard the retail function does not have.
-            __ct__Q34nw4r3lyt7PictureFRCQ34nw4r3lyt6TexMap(
-                picture, *reinterpret_cast<const nw4r::lyt::TexMap*>(texmapStorage));
-        } catch (...) {
-            // Re-throw; the explicit call + noreturn decl keeps the retail
-            // catch-all handler shape (no __end__catch epilogue).
-            __throw(0, 0, 0);
-        }
-    }
-    return picture;
+    void* mem = MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
+                                      sizeof(nw4r::lyt::Picture));
+    return new (mem) nw4r::lyt::Picture(
+        nw4r::lyt::TexMap(reinterpret_cast<TPLPalette*>(this), 0));
 }
 
 nw4r::lyt::TextBox* CLibLayout::createTextbox() {
-    // Allocate the 0x104-byte TextBox buffer from the singleton's nw4r layout
-    // allocator, then run the retail TextBox(u16) ctor on it (0 = empty
-    // string buffer). The ctor is invoked directly because placement-new would
-    // add a NULL guard the retail function does not have.
-    nw4r::lyt::TextBox* textbox = static_cast<nw4r::lyt::TextBox*>(MEMAllocFromAllocator(
-        &CLibLayout::spInstance->mAllocator, 0x104));
-
-    if (textbox != NULL) {
-        try {
-            __ct__Q34nw4r3lyt7TextBoxFUs(textbox, 0);
-        } catch (...) {
-            // Re-throw; the explicit call + noreturn decl keeps the retail
-            // catch-all handler shape (no __end__catch epilogue).
-            __throw(0, 0, 0);
-        }
-    }
-
-    return textbox;
+    void* mem = MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
+                                      sizeof(nw4r::lyt::TextBox));
+    return new (mem) nw4r::lyt::TextBox(0);
 }
 
 void CLibLayout::deleteTextboxOrPicture() {

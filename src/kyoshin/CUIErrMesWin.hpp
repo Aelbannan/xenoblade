@@ -231,7 +231,7 @@ void* MapFx_ResolveOwner(void* source);
 void __ct__8CProcessFv(CProcess* self);
 void __ct__7CSysWinFUc(void* syswin, int arg);
 
-int RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
+int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 }
 int CfRes_getD80Flag();
 void* CCharVoiceMan_DispatchById(int size, int align);

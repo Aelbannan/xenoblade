@@ -240,9 +240,8 @@ CUIBattleManager::CUIBattleManager(CScnNw4r* pScene, mtl::ALLOC_HANDLE handle)
 void CUIBattleManager::Init() {
     CUIBattleInitProcess* process;
 
-    process = static_cast<CUIBattleInitProcess*>(
-        mtl::MemManager::allocate(0x54, CWorkThreadSystem::getWorkMem()));
-    new (process) CUIBattleManager::CTest();
+    process = reinterpret_cast<CUIBattleInitProcess*>(
+        new (CWorkThreadSystem::getWorkMem()) CUIBattleManager::CTest());
     unk7C = reinterpret_cast<CProcess*>(process);
     reinterpret_cast<CProcess*>(process)->Regist(CUIBattleManager::spInstance, false);
 }
@@ -817,9 +816,7 @@ CUIBattleManager* UIBattleGetOrCreate(CProcess* pParent, CScnNw4r* pScene,
     if (handle == mtl::INVALID_HANDLE) {
         handle = mtl::MemManager::getHandleMEM2();
     }
-    mgr = static_cast<CUIBattleManager*>(
-        mtl::MemManager::allocate(sizeof(CUIBattleManager), CWorkThreadSystem::getWorkMem()));
-    mgr = new (mgr) CUIBattleManager(pScene, handle);
+    mgr = new (CWorkThreadSystem::getWorkMem()) CUIBattleManager(pScene, handle);
     CUIBattleManager::spInstance = mgr;
     mgr->Regist(pParent, false);
     return CUIBattleManager::spInstance;

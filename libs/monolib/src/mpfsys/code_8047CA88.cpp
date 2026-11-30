@@ -1,6 +1,7 @@
 #include "monolib/mpfsys/code_8047CA88.hpp"
 #include "monolib/mpfsys/code_8047BB54.hpp"
 #include <nw4r/math.h>
+#include <monolib/math/CVec3.hpp>
 
 // .sbss 0x806658C0 (8B): initialized-flag byte + 7 pad bytes (the retail
 // splitter sized the flag symbol 8B). The singleton object buffer (0x28B)
@@ -77,27 +78,25 @@ extern "C" void mpfQueryRadiusNodes__17UnkClass_8047CA88Fv(
 extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     UnkClass_8047CA88* self, void* desc, void* dataPtr, nw4r::math::VEC3* vec, f32 scale)
 {
-    f32 inv = 1.0f;
     u32 off = *(u32*)((u8*)desc + 0x24);
     self->field_04 = dataPtr;
     u8* base = (u8*)desc + off;
 
-    struct UnkRaw3 { f32 x, y, z; };
-    UnkRaw3 raw;
+    nw4r::math::VEC3 raw;
     nw4r::math::VEC3 v;
     nw4r::math::VEC3Scale(&v, vec, scale);
 
+    raw.x = v.x;
     raw.y = v.y;
     raw.z = v.z;
-    raw.x = v.x;
 
     *(u32*)&self->field_08 = *(u32*)&raw.x;
     *(u32*)&self->field_0C = *(u32*)&raw.y;
     *(u32*)&self->field_10 = *(u32*)&raw.z;
 
-    f32 dot = nw4r::math::VEC3Dot((nw4r::math::VEC3*)&self->field_08,
-                                  (nw4r::math::VEC3*)&self->field_08);
-    self->field_14 = inv / dot;
+    f32 dot = ml::CVec3::dot(*(ml::CVec3*)&self->field_08,
+                             *(ml::CVec3*)&self->field_08);
+    self->field_14 = 1.0f / dot;
 
     self->field_20 = (u8*)desc + *(u32*)(base + 4);
     self->field_24 = (u8*)desc + *(u32*)(base + 8);

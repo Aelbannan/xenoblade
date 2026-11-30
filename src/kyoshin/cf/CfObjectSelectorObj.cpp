@@ -451,12 +451,14 @@ bool Selector_IssueRequest(cf::CfObjectSelectorObj* obj, unsigned int a, unsigne
 extern "C" bool Selector_ReissueRequest(cf::CfObjectSelectorObj* obj, unsigned int) {
     cf::CfObjectSelectorData* self = reinterpret_cast<cf::CfObjectSelectorData*>(obj);
     u32 sel = self->fieldC180 & 0xFFFFFF00;
-    u32 val6098 = self->field6098;
-    u32 val6094 = self->field6094;
+    u32 val608C;
+    u32 val6094;
+    u32 val6098;
     self->fieldC178 = (u8*)&self->mInner1;
     self->fieldC180 = sel | 2;
-    u32 val608C = self->field608C;
-    // Keep low bits with bit0 set (retail folds this into a single rlwinm).
+    val6098 = self->field6098;
+    val6094 = self->field6094;
+    val608C = self->field608C;
     // 0xC17C holds a rebased handle; adjust it back into the real address space.
     u32 handle = self->fieldC17C;
     if (handle != 0) {

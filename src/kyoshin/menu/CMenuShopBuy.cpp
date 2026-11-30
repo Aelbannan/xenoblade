@@ -140,11 +140,7 @@ extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 a
     if (CMenuShopBuy::sInstance != 0)
         return 0;
 
-    CMenuShopBuy* obj = (CMenuShopBuy*)mtl::MemManager::allocate(
-        0x700, CWorkThreadSystem::getWorkMem());
-    // Placement new supplies the null check; reassigning from its result keeps
-    // obj in volatile r3 (retail never spills it to a callee-saved register).
-    obj = new (obj) CMenuShopBuy(scene, arg);
+    CMenuShopBuy* obj = new (CWorkThreadSystem::getWorkMem()) CMenuShopBuy(scene, arg);
     CMenuShopBuy::sInstance = obj;
     obj->Regist(parent, 0);
     return CMenuShopBuy::sInstance;

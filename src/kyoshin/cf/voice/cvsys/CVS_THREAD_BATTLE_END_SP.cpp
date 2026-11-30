@@ -8,251 +8,58 @@
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "monolib/math/Random.hpp"
 
-// us-802add28 (__ct__802AB5F0)
-// Constructor / factory for the special battle-end voice thread. Scans the
-// global voice-manager circular node list for handles whose voice is
-// currently INACTIVE, then selects a command string from the command-list
-// table whose trigger matches the active count and whose expected voice IDs
-// all appear among the inactive handles. Allocates a 0x46-byte handle buffer
-// (discarded) and a 0x34-byte object, initialises it, and returns it.
-// The construction tail sits in a try block whose catch rethrows via the
-// runtime __throw(0,0,0); retail guards it with a redundant null re-check.
-CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
-    // Collect inactive voice handles from the voice-manager list. The loop
-    // condition reloads the sentinel each iteration, as retail does.
-    CVoiceManager* mgr = (CVoiceManager*)getListB28();
-    CVoiceHandle* active[8];
-    CVoiceHandle* handle;
-    int count = 0;
+// TU-local helper declarations (moved from CVS_THREAD_BATTLE_END_SP.hpp).
+// Phantom vtable view over CVoiceHandle so the is-active check is emitted as a
+// true r12-chained indirect virtual call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
+// matching retail. Never instantiated (only cast + slot call), so no vtable is
+// emitted and no method needs a definition. MWCC places declared slot P at
+// vtable offset (P+2)*4 (2 implicit leading slots), so declared slot 173 lands
+// at 0x2BC (is-active check).
+#define CBESP_PAD4(n)  virtual void v##n##0(); virtual void v##n##1(); virtual void v##n##2(); virtual void v##n##3();
+#define CBESP_PAD8(n)  CBESP_PAD4(n##0) CBESP_PAD4(n##1)
+#define CBESP_PAD16(n) CBESP_PAD8(n##0) CBESP_PAD8(n##1)
+#define CBESP_PAD32(n) CBESP_PAD16(n##0) CBESP_PAD16(n##1)
+#define CBESP_PAD64(n) CBESP_PAD32(n##0) CBESP_PAD32(n##1)
 
-    CVoiceListNode* node = mgr->field_4->field_0;
-    while (node != mgr->field_4) {
-        // Bias the embedded CCharVoice back to its owning handle.
-        handle = (CVoiceHandle*)node->field_8;
-        if (handle != NULL) {
-            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
-        }
-        if (((CVS_THREAD_BATTLE_END_SP_Vtbl*)handle)->isVoiceActive() == 0) {
-            active[count++] = handle;
-        }
-        node = node->field_0;
-    }
+struct CVS_THREAD_BATTLE_END_SP_Vtbl {
+    CBESP_PAD64(0)   // slots 0-63
+    CBESP_PAD64(1)   // slots 64-127
+    CBESP_PAD32(2)   // slots 128-159
+    CBESP_PAD8(3)    // slots 160-167
+    CBESP_PAD4(4)    // slots 168-171
+    virtual void v172();              // slot 172
+    virtual int isVoiceActive();      // slot 173 -> vtable offset 0x2BC
+};
 
-    if (count <= 0) {
-        return NULL;
-    }
+#undef CBESP_PAD4
+#undef CBESP_PAD8
+#undef CBESP_PAD16
+#undef CBESP_PAD32
+#undef CBESP_PAD64
 
-    // Search the command-list table for an entry that matches the active set.
-    // Each table entry E is a NULL-terminated array of pointers:
-    //   E[0]       -> id-byte string (byte 0 = required active count,
-    //                 bytes 1..count = expected voice IDs)
-    //   E[1..len]  -> candidate command strings
-    //   E[len+1]   -> NULL terminator
-    // Assignment-in-condition shares the table load between the NULL test
-    // and the body (retail reuses the tested word as the entry pointer).
-    const u32* cmdString = NULL;
-    const u32* work;
-    const u32* entry;
-    for (work = BattleEndSpVoiceCommandList;
-         (entry = (const u32*)*work) != NULL;
-         work++) {
-        const char* ids = (const char*)entry[0];
-        if ((s8)ids[0] != count) {
-            continue;
-        }
-        // Verify each expected voice ID (bytes 1..count) is present.
-        int allMatch = 1;
-        int idx = 1;
-        while (idx < count + 1) {
-            int found = 0;
-            int j = 0;
-            while (j < count) {
-                if ((s8)ids[idx] == HpVoice_MapSubState(active[j])) {
-                    found = 1;
-                    break;
-                }
-                j++;
-            }
-            if (found == 0) {
-                allMatch = 0;
-                break;
-            }
-            idx++;
-        }
-        if (allMatch == 0) {
-            continue;
-        }
+// Circular voice-node list returned by the voice manager getListB28().
+// Each node's field_8 points at the CCharVoice embedded in the handle
+// (i.e. handle + 0x3E9C).
+struct CVoiceListNode {
+    CVoiceListNode* field_0;  // 0x00: next node
+    CVoiceListNode* field_4;  // 0x04: previous node (mirrors CVS_THREAD_EHP.hpp CVoiceHandleListNode)
+    cf::CCharVoice* field_8;  // 0x08: &handle->voice
+};
 
-        // Count the command pointers (terminated by a NULL entry).
-        // Reload the table entry like retail; walk and pick share that word.
-        const u32* base = (const u32*)*work;
-        const u32* w = base;
-        int len = 0;
-        while (w[1] != 0) {
-            w++;
-            len++;
-        }
-        // Pick a random command string from the entry.
-        const u32* pick = base + ml::math::mtRand(len);
-        cmdString = (const u32*)pick[1];
-        break;
-    }
+struct CVoiceManager {
+    u32 field_0;                // 0x00 (unused here)
+    CVoiceListNode* field_4;    // 0x04: circular-list sentinel
+};
 
-    if (cmdString == NULL) {
-        return NULL;
-    }
-    // The shutdown sentinel forces a NULL result when the factory gate is up.
-    if (HpVoice_SeqBelow94() != 0 && cmdString == (const u32*)&lbl_eu_80668DB0) {
-        return NULL;
-    }
+extern "C" int labs(int n);
 
-    // Allocate a handle buffer (discarded) and the object itself.
-    if (CCharVoiceMan_DispatchById(0x46, 1) == NULL) {
-        return NULL;
-    }
-    CVS_THREAD_BATTLE_END_SP* self = (CVS_THREAD_BATTLE_END_SP*)CCharVoiceMan_AllocVoiceArena(0x34);
-    if (self == NULL) {
-        return NULL;
-    }
+// C++-linkage voice-manager query (retail mangled name getListB28__Fv).
+CVoiceManager* getListB28();
 
-    // Redundant null re-check reproduces retail's `beq` guard on the EH
-    // region; r3 still holds self so the base ctor needs no argument reload.
-    if (self != NULL) {
-        try {
-            __ct__cf_CVS_THREAD();
-            ((CVS_THREAD_BATTLE_END_SP_raw*)self)->vtable =
-                (u32*)lbl_eu_8053A1B8;
-            self->count = count;
-            self->cmdString = (char*)cmdString;
-            int k;
-            for (k = 0; k < count; k++) {
-                self->slots[k] = active[k];
-            }
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Install the initial voice-event handler from its typed PTMF constant.
-    self->mState = BattleEndSpSweepState;
-    return self;
-}
-
-// us-802ae038 (CVSBattleEndSPResetAndSweep)
-// Advance the special battle-end sequence. Each command string is a 2-byte
-// pair: [0] = the voice-state to trigger on, [1] = an extra parameter whose
-// absolute value (plus 0xCE4) is the voice ID to play. If the matching slot's
-// voice is inactive it is played; otherwise (or when the state matches no
-// active handle) the sequence ends via the blank1() virtual. Steps the
-// command string by 2 bytes while a full pair remains.
-void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
-    CVS_THREAD_BATTLE_END_SP* self = this;
-    mState = BattleEndSpResetState;
-
-    CCharVoice* vp;
-    int cmd0;
-    int i;
-    CVoiceHandle* found;
-    CVS_THREAD_BATTLE_END_SP* cur;
-
-    for (;;) {
-        cmd0 = *self->cmdString;
-        if (cmd0 <= 0) {
-            found = NULL;
-        } else {
-            // Walk the slot array word-by-word; on a match the slot itself
-            // becomes the result.
-            found = NULL;
-            cur = self;
-            for (i = 0; i < self->count; i++) {
-                CVoiceHandle* h = cur->slots[0];
-                if (h != NULL && HpVoice_MapSubState(h) == cmd0) {
-                    found = self->slots[i];
-                    goto matched;
-                }
-                cur = (CVS_THREAD_BATTLE_END_SP*)((u8*)cur + 4);
-            }
-            found = NULL;
-        }
-matched:
-        if (found == NULL) {
-            self->PlayThreadVoice();
-            return;
-        }
-
-        if (((CVS_THREAD_BATTLE_END_SP_Vtbl*)found)->isVoiceActive() == 0) {
-            // Voice inactive -- bias the handle to its embedded CCharVoice
-            // and play the command's voice ID (|param| + 0xCE4).
-            int voiceId = labs(self->cmdString[1]);
-            vp = (CCharVoice*)found;
-            if (found != NULL) {
-                vp = &found->voice;
-            }
-            if (TryRequestVoice(self, vp,
-                              voiceId + CVS_THREAD_BATTLE_END_SP::VOICE_ID_BIAS) == 0) {
-                self->PlayThreadVoice();
-                return;
-            }
-        }
-
-        // Advance to the next 2-byte command; stop when the string ends or
-        // a new (positive) trigger byte is reached.
-        self->cmdString += 2;
-        if (self->cmdString[0] == 0) {
-            return;
-        }
-        if (self->cmdString[1] > 0) {
-            return;
-        }
-    }
-}
-
-// us-802ae1a8 (CVSBattleEndSPResetState)
-// If no voice is active, reset the base state triple in the object header
-// (offsets 0x00..0x08) from the init table BattleEndSpSweepStateAlt.
-void CVS_THREAD_BATTLE_END_SP::resetState() {
-    if (IsThreadVoiceActive(this) == 0) {
-        mState = BattleEndSpSweepStateAlt;
-    }
-}
-
-// us-802ae1f8 (CVSBattleEndSPRemoveVoice)
-// Remove a voice from the slot array by matching its embedded CCharVoice.
-// Each non-null handle is biased by +0x3E9C before comparing, so a slot is
-// cleared when its embedded voice matches voicePtr.
-//
-// NOTE: the explicit word-wise walk of self (p += 4) reproduces retail's
-// cursor register (r5); the remaining 7-insn diff is a pure counter/handle
-// register-color swap (decomp i=r4/handle=r6 vs retail i=r6/handle=r4) that
-// resisted every declaration-order permutation tried.
-void CVSBattleEndSPRemoveVoice(CVS_THREAD_BATTLE_END_SP* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
-
-    CVoiceHandle* handle;
-    CCharVoice* vp;
-    CVS_THREAD_BATTLE_END_SP* p = self;
-    int i;
-    for (i = 0; self->count > i; i++) {
-        handle = p->slots[0];
-        // Bias the handle to its embedded CCharVoice (BATTLE_END idiom).
-        vp = (CCharVoice*)handle;
-        if (handle != NULL) {
-            vp = &handle->voice;
-        }
-        if (vp == voicePtr) {
-            p->slots[0] = NULL;
-        }
-        // Walk the slot array one word per iteration (match-pinned cursor).
-        p = (CVS_THREAD_BATTLE_END_SP*)((u8*)p + 4);
-    }
-}
-
-// Virtual override body (vtable[2]): returns the logical allocation size for
-// this thread type. Retail exports this as the unmangled symbol CVSBattleEndSPGetBufSize,
-// so the definition keeps the retail name.
-int CVSBattleEndSPGetBufSize() {
-    return CVS_THREAD_BATTLE_END_SP::BUFFER_SIZE;
-}
+// Command-list table scanned by create() (see the .cpp).
+extern u32 BattleEndSpVoiceCommandList[];
+// Shutdown-sentinel command string (retail size 0x8).
+extern const u8 lbl_eu_80668DB0[8];
 
 // Retail section reconstruction (measured in
 // .scratch/dlabels/a2/CVS_THREAD_BATTLE_END_SP.txt). The factory scans the
@@ -264,21 +71,8 @@ int CVSBattleEndSPGetBufSize() {
 // .rodata. lbl_eu_80668DB0 is the shutdown-sentinel command string the
 // factory compares by address. Then come three init-state triples, the
 // 7-word vtable, the trailing typeinfo-base word, and the .sdata typeinfo
-// object ({name, trailing}). Global-scope data symbols: MWCC does not
-// mangle them.
-//
-// NOTE (frozen-rule residual): this TU carries a UNIT_RULES
-// extern_data_sections=(".data", ".rodata", ".sdata") entry that
-// zeroes these sections in the link-time reloc.o. The retail split object
-// genuinely carries them (0x298/0x140/0x8, reconstructed byte-identical
-// below), so that rule entry is stale and should be removed; until then
-// the link keeps resolving these labels as UNDEF. __RTTI__Q22cf10CVS_THREAD lives in
-// the CCharVoiceMan range and is referenced, not defined, here.
-extern "C" void PlayThreadVoice();
-bool CCharVoiceMan_AlwaysTrue();
-int CCharVoiceMan_NullVoiceDispatch(void* self);
-extern u32 __RTTI__Q22cf10CVS_THREAD[2];
-extern const void* __RTTI__Q22cf24CVS_THREAD_BATTLE_END_SP[2];
+// object ({name, trailing}). The vtable, RTTI, typestr and state PMF
+// constants are emitted by the compiler.
 
 // Packing helpers: MWCC 8-aligns file-scope objects of 8+ bytes, but the
 // retail tables pack records at 4-byte intervals. Wrapping 8-/16-byte
@@ -403,27 +197,236 @@ u32 BattleEndSpVoiceCommandList[37] = {
     0,
 };
 
-BattleEndSpState const BattleEndSpSweepState = &CVS_THREAD_BATTLE_END_SP::resetAndSweep;
-BattleEndSpState const BattleEndSpResetState = &CVS_THREAD_BATTLE_END_SP::resetState;
-BattleEndSpState const BattleEndSpSweepStateAlt = &CVS_THREAD_BATTLE_END_SP::resetAndSweep;
+namespace cf {
 
-u32 lbl_eu_8053A1B8[7] = {
-    (u32)__RTTI__Q22cf24CVS_THREAD_BATTLE_END_SP,
-    0,
-    (u32)PlayThreadVoice,
-    (u32)CVSBattleEndSPRemoveVoice,
-    (u32)CVSBattleEndSPGetBufSize,
-    (u32)CCharVoiceMan_AlwaysTrue,
-    (u32)CCharVoiceMan_NullVoiceDispatch,
-};
+// us-802add28 (__ct__802AB5F0)
+// Constructor / factory for the special battle-end voice thread. Scans the
+// global voice-manager circular node list for handles whose voice is
+// currently INACTIVE, then selects a command string from the command-list
+// table whose trigger matches the active count and whose expected voice IDs
+// all appear among the inactive handles. Allocates a 0x46-byte handle buffer
+// (discarded) and a 0x34-byte object, initialises it, and returns it.
+CVS_THREAD_BATTLE_END_SP* CVS_THREAD_BATTLE_END_SP::create() {
+    // Collect inactive voice handles from the voice-manager list. The loop
+    // condition reloads the sentinel each iteration, as retail does.
+    CVoiceManager* mgr = (CVoiceManager*)getListB28();
+    CVoiceHandle* active[8];
+    CVoiceHandle* handle;
+    int count = 0;
 
-u32 lbl_eu_8053A1D4[3] = {
-    (u32)__RTTI__Q22cf10CVS_THREAD,
-    0,
-    0,
-};
+    CVoiceListNode* node = mgr->field_4->field_0;
+    while (node != mgr->field_4) {
+        // Bias the embedded CCharVoice back to its owning handle.
+        handle = (CVoiceHandle*)node->field_8;
+        if (handle != NULL) {
+            handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
+        }
+        if (((CVS_THREAD_BATTLE_END_SP_Vtbl*)handle)->isVoiceActive() == 0) {
+            active[count++] = handle;
+        }
+        node = node->field_0;
+    }
 
-__declspec(section ".sdata") extern const void* __RTTI__Q22cf24CVS_THREAD_BATTLE_END_SP[2] = {
-    "cf::CVS_THREAD_BATTLE_END_SP",
-    lbl_eu_8053A1D4,
-};
+    if (count <= 0) {
+        return NULL;
+    }
+
+    // Search the command-list table for an entry that matches the active set.
+    // Each table entry E is a NULL-terminated array of pointers:
+    //   E[0]       -> id-byte string (byte 0 = required active count,
+    //                 bytes 1..count = expected voice IDs)
+    //   E[1..len]  -> candidate command strings
+    //   E[len+1]   -> NULL terminator
+    // Assignment-in-condition shares the table load between the NULL test
+    // and the body (retail reuses the tested word as the entry pointer).
+    const u32* cmdString = NULL;
+    const u32* work;
+    const u32* entry;
+    for (work = BattleEndSpVoiceCommandList;
+         (entry = (const u32*)*work) != NULL;
+         work++) {
+        const char* ids = (const char*)entry[0];
+        if ((s8)ids[0] != count) {
+            continue;
+        }
+        // Verify each expected voice ID (bytes 1..count) is present.
+        int allMatch = 1;
+        int idx = 1;
+        while (idx < count + 1) {
+            int found = 0;
+            int j = 0;
+            while (j < count) {
+                if ((s8)ids[idx] == HpVoice_MapSubState(active[j])) {
+                    found = 1;
+                    break;
+                }
+                j++;
+            }
+            if (found == 0) {
+                allMatch = 0;
+                break;
+            }
+            idx++;
+        }
+        if (allMatch == 0) {
+            continue;
+        }
+
+        // Count the command pointers (terminated by a NULL entry).
+        // Reload the table entry like retail; walk and pick share that word.
+        const u32* base = (const u32*)*work;
+        const u32* w = base;
+        int len = 0;
+        while (w[1] != 0) {
+            w++;
+            len++;
+        }
+        // Pick a random command string from the entry.
+        const u32* pick = base + ml::math::mtRand(len);
+        cmdString = (const u32*)pick[1];
+        break;
+    }
+
+    if (cmdString == NULL) {
+        return NULL;
+    }
+    // The shutdown sentinel forces a NULL result when the factory gate is up.
+    if (HpVoice_SeqBelow94() != 0 && cmdString == (const u32*)&lbl_eu_80668DB0) {
+        return NULL;
+    }
+
+    // Reserve the priority slot, then placement-construct the object in the
+    // voice arena and install the first voice-event handler.
+    if (CCharVoiceMan_DispatchById(0x46, 1) == NULL) {
+        return NULL;
+    }
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_END_SP));
+    if (mem == NULL) {
+        return NULL;
+    }
+
+    CVS_THREAD_BATTLE_END_SP* self =
+        new (mem) CVS_THREAD_BATTLE_END_SP(count, cmdString, active);
+    self->mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
+    return self;
+}
+
+// us-802ae038 (CVSBattleEndSPResetAndSweep)
+// Advance the special battle-end sequence. Each command string is a 2-byte
+// pair: [0] = the voice-state to trigger on, [1] = an extra parameter whose
+// absolute value (plus 0xCE4) is the voice ID to play. If the matching slot's
+// voice is inactive it is played; otherwise (or when the state matches no
+// active handle) the sequence ends via PlayThreadVoice(). Steps the
+// command string by 2 bytes while a full pair remains.
+void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
+    CVS_THREAD_BATTLE_END_SP* self = this;
+    mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_BATTLE_END_SP::resetState);
+
+    CCharVoice* vp;
+    int cmd0;
+    int i;
+    CVoiceHandle* found;
+    CVS_THREAD_BATTLE_END_SP* cur;
+
+    for (;;) {
+        cmd0 = *self->cmdString;
+        if (cmd0 <= 0) {
+            found = NULL;
+        } else {
+            // Walk the slot array word-by-word; on a match the slot itself
+            // becomes the result.
+            found = NULL;
+            cur = self;
+            for (i = 0; i < self->count; i++) {
+                CVoiceHandle* h = cur->slots[0];
+                if (h != NULL && HpVoice_MapSubState(h) == cmd0) {
+                    found = self->slots[i];
+                    goto matched;
+                }
+                cur = (CVS_THREAD_BATTLE_END_SP*)((u8*)cur + 4);
+            }
+            found = NULL;
+        }
+matched:
+        if (found == NULL) {
+            self->PlayThreadVoice();
+            return;
+        }
+
+        if (((CVS_THREAD_BATTLE_END_SP_Vtbl*)found)->isVoiceActive() == 0) {
+            // Voice inactive -- bias the handle to its embedded CCharVoice
+            // and play the command's voice ID (|param| + 0xCE4).
+            int voiceId = labs(self->cmdString[1]);
+            vp = (CCharVoice*)found;
+            if (found != NULL) {
+                vp = &found->voice;
+            }
+            if (TryRequestVoice(self, vp,
+                              voiceId + CVS_THREAD_BATTLE_END_SP::VOICE_ID_BIAS) == 0) {
+                self->PlayThreadVoice();
+                return;
+            }
+        }
+
+        // Advance to the next 2-byte command; stop when the string ends or
+        // a new (positive) trigger byte is reached.
+        self->cmdString += 2;
+        if (self->cmdString[0] == 0) {
+            return;
+        }
+        if (self->cmdString[1] > 0) {
+            return;
+        }
+    }
+}
+
+// us-802ae1a8 (CVSBattleEndSPResetState)
+// If no voice is active, reset the base state triple in the object header
+// (offsets 0x00..0x08) to resetAndSweep.
+void CVS_THREAD_BATTLE_END_SP::resetState() {
+    if (IsThreadVoiceActive(this) == 0) {
+        mState = static_cast<void (CVS_THREAD::*)()>(
+            &CVS_THREAD_BATTLE_END_SP::resetAndSweep);
+    }
+}
+
+// us-802ae1f8 (CVSBattleEndSPRemoveVoice)
+// Remove a voice from the slot array by matching its embedded CCharVoice.
+// Each non-null handle is biased by +0x3E9C before comparing, so a slot is
+// cleared when its embedded voice matches voicePtr.
+//
+// NOTE: the explicit word-wise walk of self (p += 4) reproduces retail's
+// cursor register (r5); the remaining 7-insn diff is a pure counter/handle
+// register-color swap (decomp i=r4/handle=r6 vs retail i=r6/handle=r4) that
+// resisted every declaration-order permutation tried.
+void CVS_THREAD_BATTLE_END_SP::DetachThreadVoice(CCharVoice* voicePtr) {
+    CVS_THREAD_BATTLE_END_SP* self = this;
+    CVS_THREAD::DetachThreadVoice(voicePtr);
+
+    CVoiceHandle* handle;
+    CCharVoice* vp;
+    CVS_THREAD_BATTLE_END_SP* p = self;
+    int i;
+    for (i = 0; self->count > i; i++) {
+        handle = p->slots[0];
+        // Bias the handle to its embedded CCharVoice (BATTLE_END idiom).
+        vp = (CCharVoice*)handle;
+        if (handle != NULL) {
+            vp = &handle->voice;
+        }
+        if (vp == voicePtr) {
+            p->slots[0] = NULL;
+        }
+        // Walk the slot array one word per iteration (match-pinned cursor).
+        p = (CVS_THREAD_BATTLE_END_SP*)((u8*)p + 4);
+    }
+}
+
+// us-802ae270 (CVSBattleEndSPGetBufSize)
+int CVS_THREAD_BATTLE_END_SP::GetPriority() {
+    return 0x46;
+}
+
+} // namespace cf

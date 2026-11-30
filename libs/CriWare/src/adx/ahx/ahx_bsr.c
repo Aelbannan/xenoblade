@@ -204,7 +204,7 @@ u32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
     }
 
     shift = bsr->bitCnt - bits;
-    result = ahxbsr_bit_masks[bits] & ((s32)bsr->bitBuf >> shift);
+    result = ((s32)bsr->bitBuf >> shift) & ahxbsr_bit_masks[bits];
     bsr->bitCnt -= bits;
     bsr->position += bits;
     return result;

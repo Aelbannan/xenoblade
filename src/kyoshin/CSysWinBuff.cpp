@@ -185,7 +185,7 @@ void CSysWinBuff::cbRenderBefore(CScn*) {
 extern "C" CSysWinBuff* create__11CSysWinBuffFv(CProcess* registerParent, CScn* scene, u16 arg) {
     if (lbl_eu_806648E0 != 0)
         return 0;
-    CSysWinBuff* obj = new (mtl::MemManager::allocate(0xbc, CWorkThreadSystem::getWorkMem()))
+    CSysWinBuff* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinBuff(scene, arg);
     lbl_eu_806648E0 = obj;
     ((CProcess*)obj)->Regist(registerParent, false);

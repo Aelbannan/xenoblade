@@ -171,7 +171,7 @@ extern "C" CSystemWindow* SysWinCreateSingleton(CProcess* parent, CScn* scene, u
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
     CSystemWindow* obj =
-        new (mtl::MemManager::allocate(0x2b8, workMem)) CSystemWindow(scene, opt, str1, str2);
+        new (workMem) CSystemWindow(scene, opt, str1, str2);
     spSystemWindow = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
     return spSystemWindow;
@@ -225,7 +225,7 @@ extern "C" CSysWinSelect* SysWinSelectCreate(CProcess* parent, void* a2, void* a
     if (spSysWinSelect != 0)
         return 0;
 
-    CSysWinSelect* obj = new (mtl::MemManager::allocate(0x250, CWorkThreadSystem::getWorkMem()))
+    CSysWinSelect* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSelect(a2, a3, a4, a5);
     spSysWinSelect = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);

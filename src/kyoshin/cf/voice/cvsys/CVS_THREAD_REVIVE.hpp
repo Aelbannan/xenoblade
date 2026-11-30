@@ -4,30 +4,43 @@
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/voice/CCharVoice.hpp"
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
+namespace cf {
+
+/**
+ * cf::CVS_THREAD_REVIVE - voice thread variant for revival/healing audio.
+ *
+ * Retail __vt__Q22cf17CVS_THREAD_REVIVE = {RTTI, 0, PlayThreadVoice,
+ * DetachThreadVoice (override), GetPriority (override, 0xE6), IsReleasable,
+ * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
+ * Object size: 0x28. The two slots hold the voice owners.
+ */
+class CVS_THREAD_REVIVE : public CVS_THREAD {
+public:
+    CVS_THREAD_REVIVE(CVoiceHandle* owner1, CVoiceHandle* owner2)
+        : field_0x20(owner1), field_0x24(owner2) {}
+
+    static CVS_THREAD_REVIVE* create(CVoiceHandle* owner1, CVoiceHandle* owner2);
+
+    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual int GetPriority();
+
+    // Voice-event state handlers installed into the inherited state member.
+    void playSlot1();
+    void playSlot2();
+    void onComplete();
+
+    CVoiceHandle* field_0x20;  // 0x20: voice handle pointer (slot 1)
+    CVoiceHandle* field_0x24;  // 0x24: voice handle pointer (slot 2)
+};
+
+} // namespace cf
+
+// C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
-    int           IsThreadVoiceActive(CVS_THREAD* self);
-    void          DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
-    int           TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    int           RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-
-
-    u8*           CCharVoiceMan_AllocVoiceArena(int size);
-    CVS_THREAD*   __ct__cf_CVS_THREAD(CVS_THREAD* object);
-
-    // Runtime rethrow (NMWException runtime, C ABI): declared noreturn so MWCC
-    // elides the __end__catch epilogue of a catch-all handler that ends with
-    // `bl __throw`. NMWException.h itself cannot be included here: its
-    // __ppc_eabi_linker.h chain redeclares _stack_addr against OS.h.
-    __declspec(noreturn) void __throw(char* throwtype, u32 location, u32 dtor);
+    int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 }
-CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
-int           HpVoice_ValidIter(int iter);
 
-// This subclass's vtable.
-// Global-scope data symbols: MWCC does not mangle them.
-extern u32 lbl_eu_80539CBC[7];
-
+// Shared with CTutorialList.cpp (TutorialList_PlayTutorialVoice).
 // Phantom vtable view over CVoiceHandle so virtual dispatch is emitted as a
 // true r12-chained indirect call (lwz r12,0(r3); lwz r12,0x2BC(r12); ...),
 // matching retail. CVoiceHandle's runtime vtable is retail data that is never
@@ -87,42 +100,4 @@ public:
     virtual void f186(); virtual void f187(); virtual void f188(); virtual void f189();
     virtual void f190(); virtual void f191();
     virtual int  state();      // slot 192 @ 0x308: handle state check
-};
-
-/**
- * CVS_THREAD_REVIVE - voice thread variant for revival/healing audio.
- *
- * Inherits from CVS_THREAD and returns a thread-local buffer of 230 bytes
- * (0xE6) for voice processing during character revival events.
- */
-class CVS_THREAD_REVIVE : public CVS_THREAD {
-public:
-    // Size of the thread-local voice buffer in bytes.
-    static const int BUFFER_SIZE = 0xE6;
-
-    CVoiceHandle* field_0x20;  // 0x20: voice handle pointer (slot 1)
-    CVoiceHandle* field_0x24;  // 0x24: voice handle pointer (slot 2)
-
-    int blank1() override;
-
-    // Voice-event state handlers installed into the inherited state member.
-    void playSlot1();
-    void playSlot2();
-    void onComplete();
-    static CVS_THREAD_REVIVE* create(CVoiceHandle* owner1, CVoiceHandle* owner2);
-};
-
-// Raw layout exposing the implicit vtable pointer at 0x1C so the factory can
-// override it with the REVIVE vtable.
-struct CVS_THREAD_REVIVE_raw {
-    u32* state0;                // 0x00: init-state word 1
-    u32 state1;                 // 0x04: init-state word 2
-    u32 state2;                 // 0x08: init-state word 3
-    u32 field_0x0C;             // 0x0C
-    u32 field_0x10;             // 0x10
-    u32 field_0x14;             // 0x14
-    u32 field_0x18;             // 0x18
-    u32* vtable;                // 0x1C
-    CVoiceHandle* field_0x20;
-    CVoiceHandle* field_0x24;
 };

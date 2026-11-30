@@ -542,8 +542,7 @@ extern "C" CScnNw4r* create__8CScnNw4rFv(CProcess* parent, char* name,
         handle = mtl::MemManager::getHandleMEM1();
     }
 
-    CScnNw4r* scn = new (mtl::MemManager::allocate(
-        sizeof(CScnNw4r), CWorkThreadSystem::getWorkMem())) CScnNw4r();
+    CScnNw4r* scn = new (CWorkThreadSystem::getWorkMem()) CScnNw4r();
 
     ((CProcess*)scn)->Regist(parent, false);
     ((CScn*)scn)->initSubsystems(handle, arg, &str, (u32)param);

@@ -61,6 +61,12 @@
   "counter": null,
   "added": "W6"
  },
+ "lib-template-respecialize": {
+  "desc": "An explicit per-TU specialization of a library template class (e.g. `template<> class __declspec(novtable) _reslist_base<T>`) re-declaring its layout/vtable handling to control symbol names or vtable emission, instead of using the shared library header.",
+  "example": "Example: `template<> class __declspec(novtable) _reslist_base<CVirtualLightObjPtr> { ... };` in CTimeLightGrp.hpp so the dtor matches.",
+  "counter": null,
+  "added": "WREG10"
+ },
  "literal-byte-blob": {
   "desc": "String literals (e.g. NW4R assert message/filename) written as hand hex `char lbl_...[N] = {0x4E,...}` arrays, or split into more such arrays, instead of the literal/assert macro that emits them.",
   "example": "extern \"C\" __declspec(align(8)) char lbl_eu_8056E720[0xD] = { 0x67,0x33,0x64,... };   // \"g3d_scnobj.h\"",

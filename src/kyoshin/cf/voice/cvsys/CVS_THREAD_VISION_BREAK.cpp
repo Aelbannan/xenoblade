@@ -8,71 +8,76 @@
 #include "monolib/math/Random.hpp"
 #include "monolib/util/reslist.hpp"
 
-// All sibling-voice imports (IsThreadVoiceActive, DetachThreadVoice, TryRequestVoice,
-// RequestVoicePlayback, CCharVoiceMan_DispatchById, CCharVoiceMan_AllocVoiceArena, HpVoice_FindBySubState,
-// MapFx_ResolveOwner, CfObjectMove_releaseVoiceHandle), the base constructor __ct__cf_CVS_THREAD,
-// and getListB28 are declared in CVS_THREAD_VISION_BREAK.hpp.
+// TU-local helper declarations (moved from CVS_THREAD_VISION_BREAK.hpp).
+// Phantom vtable view over CVoiceHandle so virtual dispatch is emitted as a
+// true r12-chained indirect call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
+// matching retail. Never instantiated (only cast + slot call), so no vtable
+// is emitted and no method needs a definition. MWCC places declared slot P at
+// vtable offset (P+2)*4 (2 implicit leading slots), so declared slot 173
+// lands at 0x2BC (is-active check).
+#define CVT_PAD4(n)  virtual void v##n##0(); virtual void v##n##1(); virtual void v##n##2(); virtual void v##n##3();
+#define CVT_PAD8(n)  CVT_PAD4(n##0) CVT_PAD4(n##1)
+#define CVT_PAD16(n) CVT_PAD8(n##0) CVT_PAD8(n##1)
+#define CVT_PAD32(n) CVT_PAD16(n##0) CVT_PAD16(n##1)
+#define CVT_PAD64(n) CVT_PAD32(n##0) CVT_PAD32(n##1)
 
-// Sibling-voice imports (IsThreadVoiceActive, DetachThreadVoice, TryRequestVoice,
-// RequestVoicePlayback, CCharVoiceMan_DispatchById, CCharVoiceMan_AllocVoiceArena, HpVoice_FindBySubState,
-// MapFx_ResolveOwner, CfObjectMove_releaseVoiceHandle) and the base constructor
-// __ct__cf_CVS_THREAD are declared in CVS_THREAD_VISION_BREAK.hpp.
+struct CVoiceHandleVTable {
+    CVT_PAD64(0)   // slots 0-63
+    CVT_PAD64(1)   // slots 64-127
+    CVT_PAD32(2)   // slots 128-159
+    CVT_PAD8(3)    // slots 160-167
+    CVT_PAD4(4)    // slots 168-171
+    virtual void v172();              // slot 172
+    virtual int isVoiceActive();      // slot 173 -> vtable offset 0x2BC
+};
 
-// us-802aba10 (__ct__802A92D8)
-// Factory constructor for CVS_THREAD_VISION_BREAK. Validates the parameter,
-// manager-flag and active-check gates, allocates the object, runs the base
-// constructor and derived-vtable/slot stores inside an EH region (retail
-// guards them with a try block whose catch rethrows via __throw(0,0,0)),
-// then copies the init-state triple outside the try. Returns NULL on failure.
+#undef CVT_PAD4
+#undef CVT_PAD8
+#undef CVT_PAD16
+#undef CVT_PAD32
+#undef CVT_PAD64
+
+// Global object-manager list accessor (C++ linkage; retail mangled name
+// getListB28__Fv). Returns a reslist of CfObject pointers.
+reslist<cf::CfObject*>* getListB28();
+
+// Voice-ID tables indexed by mtRand(3) (halfword entries).
+extern s16 visionBreakLateVoiceIds[4]; // Voice IDs for field_0x24 >= 3 phase
+extern s16 visionBreakEarlyVoiceIds[4]; // Voice IDs for field_0x24 < 3 phase
+
+// C-linkage imports from sibling voice TUs (retail-unmangled names).
+extern "C" {
+    int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    void*         MapFx_ResolveOwner(void* r3);
+    void          CfObjectMove_releaseVoiceHandle(void* voice);
+}
+CVoiceHandle* HpVoice_FindBySubState(int arg);
+
+// Standalone vision-break voice request (called by CCharVoiceMan).
+int VisBreak_AllocVoiceHandle();
+
+namespace cf {
+
+// us-802aba10
+// Factory for CVS_THREAD_VISION_BREAK. The phase must be positive, the
+// owner's factory-active flag (bit 1 of 0x3F00) set and its voice idle; the
+// priority slot is reserved first, then the object is placement-constructed
+// in the voice arena and the first voice-event handler is installed.
 CVS_THREAD_VISION_BREAK* CVS_THREAD_VISION_BREAK::create(CVoiceHandle* handle, int param) {
-    // Parameter must be positive.
-    if (param <= 0) {
-        return NULL;
-    }
+    if (param <= 0) return NULL;
+    if ((handle->field_0x3F00 & 2) == 0) return NULL;
 
-    // The handle's +0x3F00 flag (bit 1) must be set.
-    if ((handle->field_0x3F00 & 2) == 0) {
-        return NULL;
-    }
+    // Is-active check: CVoiceHandle vtable slot at 0x2BC.
+    if (((CVoiceHandleVTable*)handle)->isVoiceActive() != 0) return NULL;
 
-    // Check that the handle is not already active (vtable slot 173 = 0x2BC).
-    // Cast the handle itself: the phantom's implicit vtable slot is at 0x0.
-    if (((CVoiceHandleVTable*)handle)->isVoiceActive() != 0) {
-        return NULL;
-    }
+    if (CCharVoiceMan_DispatchById(0xF, 1) == NULL) return NULL;
 
-    // Allocate a temporary 0xF-byte buffer (voice handle reservation).
-    if (CCharVoiceMan_DispatchById(0xF, 1) == NULL) {
-        return NULL;
-    }
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_VISION_BREAK));
+    if (mem == NULL) return NULL;
 
-    // Allocate the 0x28-byte CVS_THREAD_VISION_BREAK object.
-    CVS_THREAD_VISION_BREAK* obj = (CVS_THREAD_VISION_BREAK*)CCharVoiceMan_AllocVoiceArena(0x28);
-    if (obj == NULL) {
-        return NULL;
-    }
-
-    // Redundant null re-check reproduces retail's `beq` re-use of CR0
-    // guarding the EH region.
-    if (obj != NULL) {
-        try {
-            // Base CVS_THREAD constructor, then override the vtable at 0x1C
-            // with the VISION_BREAK vtable, then the slots.
-            __ct__cf_CVS_THREAD(obj);
-            ((CVS_THREAD_VISION_BREAK_raw*)obj)->vtable = lbl_eu_80539D88;
-            obj->field_0x20 = handle;
-            obj->field_0x24 = param;
-        } catch (...) {
-            // Retail landing pad: __throw(0,0,0).
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Install the initial voice-event handler as a real member-function
-    // pointer; MWCC emits the {0, -1, handler} constant itself.
+    CVS_THREAD_VISION_BREAK* obj = new (mem) CVS_THREAD_VISION_BREAK(handle, param);
     obj->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_BREAK::dispatchPlayback);
-
     return obj;
 }
 
@@ -162,9 +167,9 @@ void CVS_THREAD_VISION_BREAK::tryRunSlotAction() {
 // Remove a voice from the field_0x20 slot by matching its embedded CCharVoice.
 // A CVoiceHandle stores the CCharVoice at offset 0x3E9C, so a non-null handle
 // is biased by 0x3E9C before comparing against the incoming voice pointer.
-void VisBreak_RemoveVoiceSlot(CVS_THREAD_VISION_BREAK* self, CCharVoice* voicePtr) {
-    // Direct call to the free function at 0x802A3BEC.
-    DetachThreadVoice(self, voicePtr);
+void CVS_THREAD_VISION_BREAK::DetachThreadVoice(CCharVoice* voicePtr) {
+    CVS_THREAD_VISION_BREAK* self = this;
+    CVS_THREAD::DetachThreadVoice(voicePtr);
 
     CVoiceHandle* handle = self->field_0x20;
     CCharVoice* biased = (CCharVoice*)handle;
@@ -176,6 +181,13 @@ void VisBreak_RemoveVoiceSlot(CVS_THREAD_VISION_BREAK* self, CCharVoice* voicePt
     }
 }
 
+
+// us-802abd34
+int CVS_THREAD_VISION_BREAK::GetPriority() {
+    return 0xF;
+}
+
+} // namespace cf
 
 // us-802abd3c (VisBreak_AllocVoiceHandle)
 // Standalone voice selector for vision-break. Finds a free voice handle via
@@ -208,7 +220,7 @@ int VisBreak_AllocVoiceHandle() {
     }
 
     // Bias the handle to its embedded CCharVoice.
-    CCharVoice* voicePtr = (CCharVoice*)handle;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)handle;
     if (handle != NULL) {
         voicePtr = &handle->voice;
     }
@@ -216,43 +228,6 @@ int VisBreak_AllocVoiceHandle() {
     RequestVoicePlayback(voicePtr, voiceId, 0x32);
     return 0;
 }
-// Buffer-size getter recorded under the flat retail map name VisBreak_GetSizeConstF:
-// returns 0xF (the thread's buffer size). Retail body: li r3,0xF; blr.
-u32 VisBreak_GetSizeConstF(CVS_THREAD_VISION_BREAK* self) { return 0xF; }
-
-// Retail section reconstruction (measured in
-// .scratch/dlabels/a2/CVS_THREAD_VISION_BREAK.txt): the .rodata typeinfo
-// name (sized to absorb the retail pad), two .data init-state triples
-// ({0, -1, callback}), the 7-word thread vtable ({typeinfo, 0, play,
-// remove, sizeConstF, alwaysTrue, nullDispatch}), the trailing
-// typeinfo-base word plus padding, and three .sdata objects: two voice-ID
-// quads the code reads via @sda21 and the typeinfo object ({name,
-// trailing}). Global-scope data symbols: MWCC does not mangle them.
-// __RTTI__Q22cf10CVS_THREAD lives in the CCharVoiceMan range and is referenced, not
-// defined, here.
-extern "C" void PlayThreadVoice();
-bool CCharVoiceMan_AlwaysTrue();
-int CCharVoiceMan_NullVoiceDispatch(void* self);
-extern u32 __RTTI__Q22cf10CVS_THREAD[2];
-extern u32 __RTTI__Q22cf23CVS_THREAD_VISION_BREAK[2];
-
-extern const char lbl_eu_80510838[0x20] = "cf::CVS_THREAD_VISION_BREAK";
-
-u32 lbl_eu_80539D88[7] = {
-    (u32)__RTTI__Q22cf23CVS_THREAD_VISION_BREAK,
-    0,
-    (u32)PlayThreadVoice,
-    (u32)VisBreak_RemoveVoiceSlot,
-    (u32)VisBreak_GetSizeConstF,
-    (u32)CCharVoiceMan_AlwaysTrue,
-    (u32)CCharVoiceMan_NullVoiceDispatch,
-};
-
-u32 lbl_eu_80539DA4[3] = {
-    (u32)__RTTI__Q22cf10CVS_THREAD,
-    0,
-    0,
-};
 
 // name-guess: late-phase vision-break voice IDs from usage in dispatchPlayback.
 s16 visionBreakLateVoiceIds[4] = {
@@ -268,9 +243,4 @@ s16 visionBreakEarlyVoiceIds[4] = {
     0x193,
     0x194,
     0,
-};
-
-__declspec(section ".sdata") extern u32 __RTTI__Q22cf23CVS_THREAD_VISION_BREAK[2] = {
-    (u32)lbl_eu_80510838,
-    (u32)lbl_eu_80539DA4,
 };

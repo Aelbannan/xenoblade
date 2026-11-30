@@ -15,8 +15,8 @@ struct CModelDispSub {
     s32 mTimer548;                       // 0x548 - signed countdown; reset to 150
     s32 field_54C;                       // 0x54C
     cf::CActParamAnimGame mActParams[2]; // 0x550 - two act-param objects (ends 0xFC8)
-    void* mSlotPtrA;                     // 0xFC8
-    void* mSlotPtrB;                     // 0xFCC
+    // name-guess: mSlotPointers; retail rebinds slotIdx by 4-byte steps here.
+    void* mSlotPointers[2];              // 0xFC8/0xFCC - slot pointer table
     u32 mFlagFD0;                        // 0xFD0
     u32 mFlagFD4;                        // 0xFD4
     u8 _FD8[0x18];                       // 0xFD8 - padding to 0xFF0

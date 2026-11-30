@@ -115,13 +115,8 @@ bool CTaskLOD::acquireLODResource(void* data, bool enable) {
                     t->mpSecondaryLOD = 0;
                 }
             }
-            LOD::UnkClass_8046D144* lod = (LOD::UnkClass_8046D144*)mtl::MemManager::allocate(
-                0x1ce0, mtl::MemManager::getHandleMEM1());
-            // No explicit null guard: MWCC's placement-new emits its own
-            // (retail has exactly one beq here).  Re-assigning the result
-            // keeps `lod` re-derived from the ctor return (retail keeps it
-            // in r0 across the call instead of a saved register).
-            lod = new (lod) LOD::UnkClass_8046D144();
+            LOD::UnkClass_8046D144* lod =
+                new (mtl::MemManager::getHandleMEM1()) LOD::UnkClass_8046D144();
             t->mpSecondaryLOD = lod;
             t->mpActiveLOD = lod;
             t->mLODMemMan.setPauseFlag(0);

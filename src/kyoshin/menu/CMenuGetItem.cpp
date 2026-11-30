@@ -215,11 +215,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateSingle(CProcess* registParent, CScn*
         return 0;
     }
 
-    CMenuGetItem* obj = (CMenuGetItem*)mtl::MemManager::allocate(
-        sizeof(CMenuGetItem), CWorkThreadSystem::getWorkMem());
-    // Reassign from the ctor return so obj stays in volatile r3 (retail
-    // never spills it to a callee-saved register).
-    obj = new (obj) CMenuGetItem(parent, arg);
+    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg);
     lbl_eu_806641A8 = obj;
     ((CProcess*)obj)->Regist(registParent, 0);
     return lbl_eu_806641A8;
@@ -240,9 +236,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateVariant(CProcess* registParent, CScn
         return 0;
     }
 
-    CMenuGetItem* obj = (CMenuGetItem*)mtl::MemManager::allocate(
-        sizeof(CMenuGetItem), CWorkThreadSystem::getWorkMem());
-    obj = new (obj) CMenuGetItem(parent, static_cast<s32>(arg));
+    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, static_cast<s32>(arg));
     lbl_eu_806641A8 = obj;
     ((CProcess*)obj)->Regist(registParent, 0);
     return lbl_eu_806641A8;
@@ -263,9 +257,7 @@ extern "C" CMenuGetItem* CMenuGetItem_CreateMulti(CProcess* registParent, CScn* 
         return 0;
     }
 
-    CMenuGetItem* obj = (CMenuGetItem*)mtl::MemManager::allocate(
-        sizeof(CMenuGetItem), CWorkThreadSystem::getWorkMem());
-    obj = new (obj) CMenuGetItem(parent, arg0, arg1);
+    CMenuGetItem* obj = new (CWorkThreadSystem::getWorkMem()) CMenuGetItem(parent, arg0, arg1);
     lbl_eu_806641A8 = obj;
     ((CProcess*)obj)->Regist(registParent, 0);
     return lbl_eu_806641A8;

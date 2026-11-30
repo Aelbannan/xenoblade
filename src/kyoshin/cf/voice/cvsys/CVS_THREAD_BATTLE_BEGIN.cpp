@@ -8,6 +8,106 @@
 #include "monolib/math/Random.hpp"
 #include <cstring>
 
+// us-8053aaa8 (JP 8053e1c0): per-slot voice-relation table read by
+// reinitSlots as table[row][col] (row stride 0x30 = 12 ints, 10 rows).
+// Defined ahead of the functions so it precedes the ptmf constants in .data,
+// as in retail (JP split: CVS_THREAD_BATTLE_BEGIN .data starts here).
+int btlBegVoiceRelationTable[10][12] = {
+    {0, 2, 2, 0, 0, 2, 0, 2, 2, 0, 1, 0},
+    {0, 0, 2, 0, 0, 2, 0, 0, 2, 0, 1, 0},
+    {0, 0, 0, 2, 2, 2, 2, 2, 2, 0, 0, 0},
+    {0, 0, 0, 0, 2, 2, 0, 0, 0, 0, 2, 1},
+    {0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0},
+    {0, 0, 0, 2, 0, 0, 2, 2, 2, 0, 2, 1},
+    {1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 0, 2},
+    {0, 0, 0, 2, 1, 1, 0, 0, 0, 1, 2, 0},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2},
+    {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
+};
+
+// TU-local helper declarations (moved from CVS_THREAD_BATTLE_BEGIN.hpp).
+// C-linkage imports used by this TU's thread helpers (genuine retail C/ABI
+// symbols from sibling modules).
+extern "C" {
+    int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int BmVoice_FindPoolA(void);
+    int BmVoice_HasEntry(CVoiceHandle* a);
+}
+
+// Virtual-dispatch view over a CVoiceHandle's vtable (vtable pointer at
+// offset 0).  Exposes the size getter at raw vtable slot 66 (offset 0x108);
+// MWCC reserves 2 implicit leading vtable slots, so the getter is declared
+// at index 64 (the 64 dummy virtuals pad the declared slots).
+struct CVoiceHandleSizeView {
+    virtual void vf00();
+    virtual void vf01();
+    virtual void vf02();
+    virtual void vf03();
+    virtual void vf04();
+    virtual void vf05();
+    virtual void vf06();
+    virtual void vf07();
+    virtual void vf08();
+    virtual void vf09();
+    virtual void vf10();
+    virtual void vf11();
+    virtual void vf12();
+    virtual void vf13();
+    virtual void vf14();
+    virtual void vf15();
+    virtual void vf16();
+    virtual void vf17();
+    virtual void vf18();
+    virtual void vf19();
+    virtual void vf20();
+    virtual void vf21();
+    virtual void vf22();
+    virtual void vf23();
+    virtual void vf24();
+    virtual void vf25();
+    virtual void vf26();
+    virtual void vf27();
+    virtual void vf28();
+    virtual void vf29();
+    virtual void vf30();
+    virtual void vf31();
+    virtual void vf32();
+    virtual void vf33();
+    virtual void vf34();
+    virtual void vf35();
+    virtual void vf36();
+    virtual void vf37();
+    virtual void vf38();
+    virtual void vf39();
+    virtual void vf40();
+    virtual void vf41();
+    virtual void vf42();
+    virtual void vf43();
+    virtual void vf44();
+    virtual void vf45();
+    virtual void vf46();
+    virtual void vf47();
+    virtual void vf48();
+    virtual void vf49();
+    virtual void vf50();
+    virtual void vf51();
+    virtual void vf52();
+    virtual void vf53();
+    virtual void vf54();
+    virtual void vf55();
+    virtual void vf56();
+    virtual void vf57();
+    virtual void vf58();
+    virtual void vf59();
+    virtual void vf60();
+    virtual void vf61();
+    virtual void vf62();
+    virtual void vf63();
+    virtual int getSize();   // raw vtable slot 66 (offset 0x108)
+};
+
+namespace cf {
+
 // us-802b24f0 (__ct__802AFA80)
 // Factory/constructor for the battle-begin voice thread.  Verifies the voice
 // handle's embedded character matches player 0 (and the data source is
@@ -38,36 +138,18 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
     else
         count = (int)(((CVoiceHandleSizeView*)A)->getSize() < ((CVoiceHandleSizeView*)h)->getSize() + 6 ? 1 : 2);
 
-    // Allocate the (discarded) handle buffer and the object itself.
+    // Reserve the priority slot, then placement-construct the object in the
+    // voice arena and install the first voice-event handler.
     if (CCharVoiceMan_DispatchById(0x1e, 1) == NULL) {
         return NULL;
     }
-    CVS_THREAD_BATTLE_BEGIN* obj = (CVS_THREAD_BATTLE_BEGIN*)CCharVoiceMan_AllocVoiceArena(0x3c);
-    if (obj == NULL) {
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_BEGIN));
+    if (mem == NULL) {
         return NULL;
     }
 
-    // Construct the object (inside the exception handler, matching retail).
-    // The redundant `obj != NULL` re-check reproduces retail's `beq` guard on
-    // the EH region (CHAIN precedent); the catch rethrows via the runtime
-    // __throw(0,0,0) so MWCC elides the __end__catch epilogue.
-    if (obj != NULL) {
-    try {
-        __ct__cf_CVS_THREAD(obj);
-        ((CVSThreadVtableView*)obj)->vtable = (u32*)lbl_eu_8053ACB8;
-        obj->field_0x24 = A;
-        obj->field_0x34 = count;
-        memset(obj->field_0x28, 0, 0xc);
-        obj->field_0x36 = 0;
-        obj->field_0x38 = 0;
-        obj->field_0x3a = (u8)(ml::math::mtRand(2) != 0);
-    } catch (...) {
-        __throw(0, 0, 0);
-    }
-    }
-
-    // Install the initial voice-event handler from its typed PTMF constant.
-    obj->mState = static_cast<BattleBeginState>(&CVS_THREAD_BATTLE_BEGIN::initSlots);
+    CVS_THREAD_BATTLE_BEGIN* obj = new (mem) CVS_THREAD_BATTLE_BEGIN(A, count);
+    obj->mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::initSlots);
     return obj;
 }
 
@@ -77,7 +159,7 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
 // non-positive.
 void CVS_THREAD_BATTLE_BEGIN::initSlots() {
     CVS_THREAD_BATTLE_BEGIN* self = this;
-    mState = static_cast<BattleBeginState>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
+    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
     int cnt = HpVoice_CollectIdle((CVoiceHandle**)&self->field_0x28[0], 3, 0);
     s16 scnt = (s16)cnt;
@@ -87,7 +169,7 @@ void CVS_THREAD_BATTLE_BEGIN::initSlots() {
 }
 
 void CVS_THREAD_BATTLE_BEGIN::reinitSlots(){
-    mState = static_cast<BattleBeginState>(&CVS_THREAD_BATTLE_BEGIN::advanceSlot);
+    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::advanceSlot);
 }
 
 // us-802b2b5c (BtlBeg_AdvanceSlot_00EC)
@@ -97,7 +179,7 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
     CVS_THREAD_BATTLE_BEGIN* self = this;
     if (IsThreadVoiceActive(self) != 0) return;
 
-    mState = static_cast<BattleBeginState>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
+    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_BEGIN::reinitSlots);
 
     if (self->field_0x3a == 0) {
         // forward direction: bump the counter, wrap to 0 at the limit
@@ -118,8 +200,9 @@ void CVS_THREAD_BATTLE_BEGIN::advanceSlot() {
 // us-802b2c20 (BtlBeg_RemoveVoice_01B0)
 // Remove a released voice from the slot array (and the dedicated slot) by
 // matching the embedded CCharVoice pointer against the one being freed.
-void BtlBeg_RemoveVoice_01B0(CVS_THREAD_BATTLE_BEGIN* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+void CVS_THREAD_BATTLE_BEGIN::DetachThreadVoice(CCharVoice* voicePtr) {
+    CVS_THREAD_BATTLE_BEGIN* self = this;
+    CVS_THREAD::DetachThreadVoice(voicePtr);
     CVoiceHandle* handle;
     CCharVoice* vp;
     // Word-walk over the object so the slot loads fold the 0x28 field offset
@@ -150,8 +233,8 @@ void BtlBeg_RemoveVoice_01B0(CVS_THREAD_BATTLE_BEGIN* self, CCharVoice* voicePtr
 
 // us-802b2cb8 (BtlBeg_SelectVoiceId_0248)
 // Select a battle-start voice ID from the current handle playback state.
-// Dispatches on HpVoice_MapSubState(handle); the first arg (self) is unused.
-int BtlBeg_SelectVoiceId_0248(CVS_THREAD_BATTLE_BEGIN* self, CVoiceHandle* handle) {
+// Dispatches on HpVoice_MapSubState(handle); `this` is unused.
+int CVS_THREAD_BATTLE_BEGIN::selectVoiceId(CVoiceHandle* handle) {
     int r;
     switch (HpVoice_MapSubState(handle)) {
     case 1: {
@@ -199,20 +282,12 @@ int BtlBeg_SelectVoiceId_0248(CVS_THREAD_BATTLE_BEGIN* self, CVoiceHandle* handl
     return r;
 }
 
-// (No blank1() override defined here: the 0x1E const-return body is already
-// provided as BtlBeg_PlayGate_033C below under its retail spelling, and
-// defining a virtual would make MWCC emit a vtable in this TU (CVS_THREAD_HP
-// precedent). The blank1() member decl in the header still satisfies the
-// class interface; the thread vtable is the retail lbl_eu_8053ACB8 data.)
-
 // us-802b2dac (BtlBeg_PlayGate_033C)
-// Flat-named copy of the blank1 body: retail emits the 0x1E const-return
-// (li r3,0x1E; blr, 0x8 bytes) under the flat map name and references it
-// from the thread vtable (lbl_eu_8053ACB8 slot 4). C linkage keeps the
-// emitted symbol unmangled like retail.
-int BtlBeg_PlayGate_033C() {
-    return CVS_THREAD_BATTLE_BEGIN::BUFFER_SIZE;
+int CVS_THREAD_BATTLE_BEGIN::GetPriority() {
+    return 0x1E;
 }
+
+} // namespace cf
 
 // us-802b2db4 (BtlBeg_PlayLine_0344)
 // Play a battle-start line: when the manager flags are active, compute the
@@ -220,7 +295,7 @@ int BtlBeg_PlayGate_033C() {
 extern "C" int BtlBeg_PlayLine_0344(CVoiceHandle* self) {
     if (!(self->field_0x3F00 & 0x04)) return 0;
     CVoiceHandle* h = self;
-    CCharVoice* vp = (CCharVoice*)h;
+    cf::CCharVoice* vp = (cf::CCharVoice*)h;
     if (h != NULL) vp = &h->voice;
     RequestVoicePlayback(vp, BmVoice_FindPoolA(), 0x1e);
     return 0;
@@ -233,81 +308,3 @@ extern "C" int BtlBeg_IsVoiceBit_03A4() {
     int x = BmVoice_FindPoolA();
     return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
 }
-
-// Retail section reconstruction (measured in
-// .scratch/dlabels/a2/CVS_THREAD_BATTLE_BEGIN.txt): three .rodata typeinfo
-// names (BATTLE_BEGIN exact-fit; the two LIB names sized to absorb the
-// retail pad), four .data init-state triples ({0, -1, callback}), the
-// 8-word thread vtable ({typeinfo, 0, play, remove, playGate, alwaysTrue,
-// nullDispatch, 0}), two trailing mixed pointer/constant blocks, and three
-// .sdata typeinfo objects ({name, trailing-or-0}). Global-scope data
-// symbols: MWCC does not mangle them.
-//
-// NOTE (frozen-rule residual): this TU carries a UNIT_RULES
-// extern_data_sections=(".data", ".rodata", ".sdata") entry that
-// zeroes these sections in the link-time reloc.o. The retail split object
-// genuinely carries them (0x80/0x48/0x18, reconstructed byte-identical
-// below), so that rule entry is stale and should be removed; until then
-// the link keeps resolving these labels as UNDEF. __RTTI__Q22cf10CVS_THREAD lives in
-// the CCharVoiceMan range and is referenced, not defined, here.
-extern "C" void PlayThreadVoice();
-bool CCharVoiceMan_AlwaysTrue();
-int CCharVoiceMan_NullVoiceDispatch(void* self);
-extern u32 __RTTI__Q22cf10CVS_THREAD[2];
-extern u32 lbl_eu_8053ACD8[8];
-extern u32 lbl_eu_8053ACF8[4];
-extern u32 __RTTI__Q22cf23CVS_THREAD_BATTLE_BEGIN[2];
-extern u32 __RTTI__Q22cf14EVS_THREAD_LIB[2];
-extern u32 __RTTI__Q22cf14CVS_THREAD_LIB[2];
-
-extern const char lbl_eu_805134A8[] = "cf::CVS_THREAD_BATTLE_BEGIN";
-extern const char lbl_eu_805134C4[0x14] = "cf::EVS_THREAD_LIB";
-extern const char lbl_eu_805134D8[0x18] = "cf::CVS_THREAD_LIB";
-
-typedef void (CVS_THREAD::*BattleBeginState)();
-
-u32 lbl_eu_8053ACB8[8] = {
-    (u32)__RTTI__Q22cf23CVS_THREAD_BATTLE_BEGIN,
-    0,
-    (u32)PlayThreadVoice,
-    (u32)BtlBeg_RemoveVoice_01B0,
-    (u32)BtlBeg_PlayGate_033C,
-    (u32)CCharVoiceMan_AlwaysTrue,
-    (u32)CCharVoiceMan_NullVoiceDispatch,
-    0,
-};
-
-u32 lbl_eu_8053ACD8[8] = {
-    (u32)__RTTI__Q22cf10CVS_THREAD,
-    0,
-    (u32)__RTTI__Q22cf14EVS_THREAD_LIB,
-    0x80000021,
-    1,
-    (u32)__RTTI__Q22cf14CVS_THREAD_LIB,
-    0x21,
-    0,
-};
-
-u32 lbl_eu_8053ACF8[4] = {
-    (u32)__RTTI__Q22cf14CVS_THREAD_LIB,
-    0,
-    0,
-    0,
-};
-
-__declspec(section ".sdata") extern u32 __RTTI__Q22cf23CVS_THREAD_BATTLE_BEGIN[2] = {
-    (u32)lbl_eu_805134A8,
-    (u32)lbl_eu_8053ACD8,
-};
-
-__declspec(section ".sdata") extern u32 __RTTI__Q22cf14EVS_THREAD_LIB[2] = {
-    (u32)lbl_eu_805134C4,
-    (u32)lbl_eu_8053ACF8,
-};
-
-__declspec(section ".sdata") extern u32 __RTTI__Q22cf14CVS_THREAD_LIB[2] = {
-    (u32)lbl_eu_805134D8,
-    0,
-};
-
-

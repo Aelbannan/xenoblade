@@ -91,16 +91,16 @@ CException* lbl_eu_80665610[2];
 CErrorWii CWorkRoot::sErrorWii;
 
 // -O4,s: gives initialize the retail stmw/lmw r30 save/restore
-// prologue-epilogue style.
-// OPEN ITEM (mirrors CWorkControl::create, same fixed-codegen shape): the
-// body reaches structural 0 / size-exact / clean relocs, but retail colors
-// the early string-pool pointer r31 and the new-expression result r30 while
-// decomp is reversed (13 pure reg swaps). Ruled out here: declaration order
-// (both ways), declare-then-assign split, const pointer, inline literal arg
-// (sinks lis/addi past bl getWorkMem), explicit MemManager::allocate +
-// pointer placement-new (extra EH null-path branch). Per the CWorkControl
-// investigation, MWCC rematerializes the constant name web so its callee-
-// saved color cannot be forced from source; needs witness-era EQUIVALENT_MATCH.
+// prologue-epilogue style. Calling CWorkRootThread::create with the literal
+// (rather than materialising a named pName in initialize) is the retail
+// source shape: -ipa folds the name argument through the inline and births
+// the string web after the new-expression temporary, which gives r31 to the
+// name and r30 to the object. Keeping the open-coded new with a named pName
+// reversed those two callee-saved colors (13 pure reg swaps, 98.48%).
+// Evidence: docs/evidence/decomp/attempts.jsonl (us-804464a0) records this
+// spelling as hexdiff byte/reloc-exact; other shapes tried were declaration
+// order, const pointer, inline-literal-without-create, and explicit
+// MemManager::allocate plus placement-new.
 void CWorkRoot::initialize(){
     sExitMode = EXIT_PROG_END;
     //Initialize the math library
@@ -108,11 +108,10 @@ void CWorkRoot::initialize(){
     //Initialize VI
     VIInit();
 
-    const char* pName = "CWorkRoot";
-    CWorkRootThread* thread =
-        new (CWorkThreadSystem::getWorkMem()) CWorkRootThread(pName, nullptr);
-    CWorkUtil::entryWork(thread, nullptr, false);
-    CWorkRootThread::spInstance = thread;
+    // Call the static create helper over the literal directly: -ipa folds
+    // the name argument through the inline and reproduces retail's
+    // scheduling and register colors (a named pName local does not).
+    CWorkRootThread::create("CWorkRoot", nullptr);
 }
 
 void CWorkRoot::destroy(){

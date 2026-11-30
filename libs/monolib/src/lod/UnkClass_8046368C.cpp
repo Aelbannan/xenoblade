@@ -397,12 +397,10 @@ extern "C" void dispatchLodDraw__Q23LOD17UnkClass_8046368CFv(LodDrawParam* p) {
 // us-80467e80  bindLodCache  (cache object bind + dispatch)
 // ===========================================================================
 extern "C" void bindLodCache__Q23LOD17UnkClass_8046368CFv(u32 index, u32 value) {
-    u32* rec = (u32*)LodObjectRecords + index * 3;
-
     LodStateFlags |= 0x3;
-    lbl_eu_80665780 = (u8*)(rec + 2);
+    lbl_eu_80665780 = (u8*)((u32*)LodObjectRecords + index * 3 + 2);
 
-    LodCacheObj* obj = (LodCacheObj*)rec[3];
+    LodCacheObj* obj = (LodCacheObj*)((u32*)LodObjectRecords + index * 3)[3];
     u8* addr824 = (u8*)obj + obj->f24;
     u8* addr820 = (u8*)obj + obj->f0C;
     u8* addr81C = (u8*)obj + obj->f04;

@@ -283,7 +283,7 @@ CSysWinSave* SysWinSave_Create(CProcess* registerParent, CScn* scene) {
     if (spSysWinSaveInstance != 0)
         return 0;
 
-    CSysWinSave* obj = new (mtl::MemManager::allocate(0xe0, CWorkThreadSystem::getWorkMem()))
+    CSysWinSave* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinSave(scene);
     spSysWinSaveInstance = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(registerParent, 0);

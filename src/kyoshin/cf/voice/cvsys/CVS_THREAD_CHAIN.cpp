@@ -1,58 +1,29 @@
-// CVS_THREAD_CHAIN: voice thread chain node.
-// Six functions: busy-check clear, voice removal, voice play, chain actor
-// voice trigger, factory constructor, and chain voice lifetime handler.
+// cf::CVS_THREAD_CHAIN: voice thread chain node.
+// Retail .text order: create, clearIdleSlot, DetachThreadVoice, PlayVoice,
+// GetPriority, chainVoiceLifetimeHandler, chainVoiceActorTrigger. The vtable,
+// RTTI and state PMF constant are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
-// Raw layout exposing the implicit vtable pointer at 0x1C so the factory
-// can override it with the derived vtable (same idiom as CVS_THREAD_BATTLE_END).
-struct CVS_THREAD_CHAIN_VtblView {
-    u32 pad[7];   // 0x00..0x1B CVS_THREAD base words
-    u32* vtable;  // 0x1C
-};
-
-// us-802a7f64 (__ct__802A5830)
-// Factory for CVS_THREAD_CHAIN. Allocates the handle buffer ((1,0) - the
-// handle is discarded), then the 0x24-byte thread object, constructs the
-// base, sets vtable/owner fields and copies init data from lbl_eu_80539A30.
+// us-802a7f64
+// Factory for CVS_THREAD_CHAIN: reserve the priority slot, placement-construct
+// the thread in the voice arena, then install the first voice-event handler.
 cf::CVS_THREAD_CHAIN* cf::CVS_THREAD_CHAIN::create() {
-    CVoiceHandle* handleBuf = CCharVoiceMan_DispatchById(1, 0);
-    if (handleBuf == nullptr) {
-        return nullptr;
+    if (CCharVoiceMan_DispatchById(1, 0) == NULL) {
+        return NULL;
     }
-    cf::CVS_THREAD_CHAIN* self = (cf::CVS_THREAD_CHAIN*)CCharVoiceMan_AllocVoiceArena(0x24);
-    if (self == nullptr) {
-        return nullptr;
-    }
-
-    // Construct the base (can throw -> EH guard), then set vtable + link slot.
-    // The redundant `self != nullptr` re-check reproduces retail's `beq` guard on
-    // the EH region (CR0 from the earlier cmpwi is reused). The catch rethrows
-    // via the runtime __throw(0,0,0) (retail `li r3,0; li r4,0; li r5,0; bl
-    // __throw`).
-    if (self != nullptr) {
-        try {
-            __ct__cf_CVS_THREAD();
-
-            // Set the vtable at offset 0x1C (right after the 7 CVS_THREAD base words).
-            ((CVS_THREAD_CHAIN_VtblView*)self)->vtable = lbl_eu_80539A3C;
-            self->field_0x20 = nullptr;
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_CHAIN));
+    if (mem == NULL) {
+        return NULL;
     }
 
-    // Install the initial voice-event handler as a real member-function
-    // pointer; MWCC emits the {0, -1, handler} constant itself.
+    CVS_THREAD_CHAIN* self = new (mem) CVS_THREAD_CHAIN();
     self->mState = static_cast<void (CVS_THREAD::*)()>(
         &cf::CVS_THREAD_CHAIN::clearIdleSlot);
-
     return self;
 }
-
-
 
 // us-802a802c (chainVoiceClearIdleSlot)
 // If the thread reports no active voice, clear the voice handle slot.
@@ -62,59 +33,48 @@ void cf::CVS_THREAD_CHAIN::clearIdleSlot() {
     }
 }
 
-// us-802a8068 (chainVoiceRemoveByPtr)
-// Remove a voice by matching its embedded CCharVoice against the slot.
-// A CVoiceHandle stores the CCharVoice at offset 0x3E9C, so a non-null handle
-// is biased by 0x3E9C before comparing against the incoming voice pointer.
-void chainVoiceRemoveByPtr(cf::CVS_THREAD_CHAIN* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+// us-802a8068
+// Detach a voice: run the base detach, then clear the slot if its owner's
+// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
+void cf::CVS_THREAD_CHAIN::DetachThreadVoice(cf::CCharVoice* voice) {
+    CVS_THREAD::DetachThreadVoice(voice);
 
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* embedded = (CCharVoice*)handle;
-    if (handle != nullptr) {
+    CVoiceHandle* handle = field_0x20;
+    cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
         embedded = &handle->voice;
     }
-    if (embedded == voicePtr) {
-        self->field_0x20 = nullptr;
+    if (embedded == voice) {
+        field_0x20 = NULL;
     }
 }
 
-// us-802a80c0 (chainVoicePlayById)
-// Prepare/play a voice: run the completion check (and playback-start helper
-// if busy), store the inverse-biased handle into the slot, re-bias to the
-// embedded CCharVoice and play the given voice ID.
-int chainVoicePlayById(cf::CVS_THREAD_CHAIN* self, CCharVoice* voicePtr, int voiceId) {
-    if (IsThreadVoiceActive(self) != 0) {
-        StopThreadVoice(self);
+// us-802a80c0
+// Play a voice: stop the active one first, store the voice's owner (the
+// CVoiceHandle embedding it at +0x3E9C) in the slot, then request playback
+// through the owner's embedded voice.
+int cf::CVS_THREAD_CHAIN::PlayVoice(cf::CCharVoice* voice, int voiceId) {
+    if (IsThreadVoiceActive(this) != 0) {
+        StopThreadVoice(this);
     }
 
-    // Convert CCharVoice* to the containing CVoiceHandle*.
-    CVoiceHandle* handle = (CVoiceHandle*)voicePtr;
-    if (voicePtr != nullptr) {
-        handle = (CVoiceHandle*)((char*)voicePtr - 0x3E9C);
+    CVoiceHandle* handle = (CVoiceHandle*)voice;
+    if (voice != NULL) {
+        handle = (CVoiceHandle*)((char*)voice - 0x3E9C);
     }
-    self->field_0x20 = handle;
+    field_0x20 = handle;
 
-    // Convert back to the embedded CCharVoice for the play call.
-    CCharVoice* embedded = (CCharVoice*)handle;
-    if (handle != nullptr) {
+    cf::CCharVoice* embedded = (cf::CCharVoice*)handle;
+    if (handle != NULL) {
         embedded = &handle->voice;
     }
-    return TryRequestVoice(self, embedded, voiceId);
+    return TryRequestVoice(this, embedded, voiceId);
 }
 
-
-// us-802a81dc (chainVoiceAlwaysOne)
-// Always-one voice predicate (retail 0x8 bytes: li r3,1; blr). Flat C
-// linkage keeps the emitted symbol unmangled like retail (FAINT's
-// FaintVoice_GetBufSize precedent); referenced from the thread vtable
-// (lbl_eu_80539A3C slot 4). The same-named inline member in the header
-// still satisfies the class interface.
-int chainVoiceAlwaysOne() {
+// us-802a8140
+int cf::CVS_THREAD_CHAIN::GetPriority() {
     return 1;
 }
-
-
 
 // us-802a8148 (chainVoiceLifetimeHandler)
 // Chain voice lifetime handler. Validates the factory-active flag, that the
@@ -136,13 +96,13 @@ extern "C" int chainVoiceLifetimeHandler(CVoiceHandle* self, int flag) {
         return 0;
     }
     if (flag == 0) {
-        CCharVoice* embedded = (CCharVoice*)self;
+        cf::CCharVoice* embedded = (cf::CCharVoice*)self;
         if (self != nullptr) {
             embedded = &self->voice;
         }
         RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x2BD, 0x12C);
     } else {
-        CCharVoice* embedded = (CCharVoice*)self;
+        cf::CCharVoice* embedded = (cf::CCharVoice*)self;
         if (self != nullptr) {
             embedded = &self->voice;
         }
@@ -165,46 +125,10 @@ extern "C" int chainVoiceActorTrigger(CVoiceHandle* self, int flag) {
     if (CCharVoiceMan_DispatchById(0xA, 1) == nullptr) {
         return 0;
     }
-    CCharVoice* embedded = (CCharVoice*)self;
+    cf::CCharVoice* embedded = (cf::CCharVoice*)self;
     if (self != nullptr) {
         embedded = &self->voice;
     }
     RequestVoicePlayback(embedded, ml::math::mtRand(2) + 0x321, 0xA);
     return 0;
 }
-
-
-// Retail .data reconstruction (measured in
-// .scratch/dlabels/a2/CVS_THREAD_CHAIN.txt): the init-state triple the
-// factory copies into the base words 0x00-0x08 ({0, -1, callback}), the
-// 7-word thread vtable ({typeinfo, 0, play, remove, alwaysOne, alwaysTrue,
-// playById}), and the trailing typeinfo-base word plus padding. Global-
-// scope data symbols: MWCC does not mangle them, so these definitions
-// carry the retail linker names.
-//
-// External words (out-of-unit retail labels, referenced not defined):
-// __RTTI__Q22cf16CVS_THREAD_CHAIN is the CHAIN typeinfo object defined by DOWN's .sdata,
-// __RTTI__Q22cf10CVS_THREAD is the base typeinfo word in CCharVoiceMan's .sdata.
-extern "C" void PlayThreadVoice();
-bool CCharVoiceMan_AlwaysTrue();
-int CCharVoiceMan_NullVoiceDispatch(void* self);
-extern u32 __RTTI__Q22cf16CVS_THREAD_CHAIN[2];
-extern u32 __RTTI__Q22cf10CVS_THREAD[2];
-
-u32 lbl_eu_80539A3C[7] = {
-    (u32)__RTTI__Q22cf16CVS_THREAD_CHAIN,
-    0,
-    (u32)PlayThreadVoice,
-    (u32)chainVoiceRemoveByPtr,
-    (u32)chainVoiceAlwaysOne,
-    (u32)CCharVoiceMan_AlwaysTrue,
-    (u32)chainVoicePlayById,
-};
-
-u32 lbl_eu_80539A58[4] = {
-    (u32)__RTTI__Q22cf10CVS_THREAD,
-    0,
-    0,
-    0,
-};
-

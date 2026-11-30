@@ -3882,9 +3882,8 @@ void scnLgtDispatchEntryEvents(CScnEnvLgtCtrlWorkBlob* blob, u8* entry) {
 void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
     if (init != 0) {
         if (!(self->flags & 0x8)) {
-            CScnEnvLgtBlend* blend = (CScnEnvLgtBlend*)mtl::MemManager::allocate(
-                0x6C, Scn_CallUnk8C_V8(self->mOwner));
-            blend = (CScnEnvLgtBlend*)new ((CScnBlend*)blend) CScnBlend;
+            CScnEnvLgtBlend* blend =
+                (CScnEnvLgtBlend*)new (Scn_CallUnk8C_V8(self->mOwner)) CScnBlend;
             self->field_0x28 = blend;
             CScnEnvLgtBloom* bloom = (CScnEnvLgtBloom*)mtl::MemManager::allocate(
                 0x84, Scn_CallUnk8C_V8(self->mOwner));

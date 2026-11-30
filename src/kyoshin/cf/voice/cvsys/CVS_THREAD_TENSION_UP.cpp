@@ -1,98 +1,34 @@
-// CVS_THREAD_TENSION_UP: Voice thread for tension-up audio events.
-// FULL_MATCH: blank1__21CVS_THREAD_TENSION_UPFv -- buffer-size getter (virtual method override).
-// 5 matched functions: completion callback, voice removal, constructor,
-// update function, and voice-select + play function.
+// cf::CVS_THREAD_TENSION_UP: voice thread for tension-up audio events.
+// Retail .text order: create, update, selectAndPlay, tryRunSlotAction,
+// DetachThreadVoice, GetPriority. The vtable, RTTI and state PMF constants
+// are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 
-// Forward declarations for external functions not yet in headers.
-extern "C" {
-    char* CCharVoiceMan_AllocVoiceArena(int size);
-    void __ct__cf_CVS_THREAD();
-    // Runtime rethrow (NMWException.h): declared noreturn so MWCC elides the
-    // __end__catch epilogue of a catch-all handler that ends with `bl __throw`.
-    __declspec(noreturn) void __throw(char* throwtype, void* location,
-                                      void* dtor);
-}
-// C-linkage imports previously supplied by CVS_THREAD_EHP.hpp, which is no
-// longer included here (it redefines CVoiceHandle; the canonical definition
-// now lives in the shared base header CVS_THREAD.hpp).
-// IsThreadVoiceActive comes from CVS_THREAD.hpp (C++ linkage).
-extern "C" {
-    void DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
-    int TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
+extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
 
-    CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
-}
-CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+namespace cf {
 
-// The voice manager/factory object. The flags field at offset 0x3F00
-// controls thread construction (bit 1 = TENSION_UP factory active).
-struct CVoiceFactory {
-    char _pad[0x3F00];
-    u32 flags;
-};
+// us-802ab51c
+// Factory for CVS_THREAD_TENSION_UP. The owner's factory-active flag (bit 1
+// of 0x3F00) must be set and the thread index must be >= 3; the priority
+// slot is reserved first, then the object is placement-constructed in the
+// voice arena and the first voice-event handler is installed.
+CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(CVoiceHandle* owner, int index) {
+    if ((owner->field_0x3F00 & 2) == 0) return NULL;
+    if (index < 3) return NULL;
 
-// Raw layout view exposing the init-state words and the implicit vtable
-// Word-wise view of the installed ptmf + init words (same stores as retail).
-struct CVS_THREAD_TENSION_UP_raw {
-    u32* state0;                // 0x00
-    u32 state1;                 // 0x04
-    u32 state2;                 // 0x08
-    u32 field_0x0C;
-    u32 field_0x10;
-    u32 field_0x14;
-    u32 field_0x18;
-    void* vtable;               // 0x1C
-    CVoiceHandle* field_0x20;   // 0x20
-    s32 field_0x24;             // 0x24
-    u8 field_0x28;              // 0x28
-};
+    if (CCharVoiceMan_DispatchById(0x82, 1) == NULL) return NULL;
 
-// us-802ab51c (__ct__802A8DE8)
-// Factory constructor for CVS_THREAD_TENSION_UP.
-// Takes a factory/manager pointer and a thread index (must be >= 3).
-// Allocates a buffer and the thread object, constructs the base,
-// sets vtable/fields, copies init data, returns the object (or NULL).
-CVS_THREAD_TENSION_UP* CVS_THREAD_TENSION_UP::create(CVoiceFactory* factory, int index) {
-    if ((factory->flags & 0x2) == 0) {
-        return NULL;
-    }
-    if (index < 3) {
-        return NULL;
-    }
-    if (CCharVoiceMan_DispatchById(0x82, 1) == NULL) {
-        return NULL;
-    }
-    CVS_THREAD_TENSION_UP* self = (CVS_THREAD_TENSION_UP*)CCharVoiceMan_AllocVoiceArena(0x2c);
-    if (self == NULL) {
-        return NULL;
-    }
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_TENSION_UP));
+    if (mem == NULL) return NULL;
 
-    // Retail emits a redundant null re-check guarding the constructor
-    // try-block; mirror it. The catch rethrows via runtime __throw(0,0,0),
-    // avoiding the __end__catch epilogue.
-    if (self != NULL) {
-        try {
-            // Base constructor (self already in r3), then vtable/fields.
-            __ct__cf_CVS_THREAD();
-            ((CVS_THREAD_TENSION_UP_raw*)self)->vtable = (void*)lbl_eu_80539D44;
-            ((CVS_THREAD_TENSION_UP_raw*)self)->field_0x20 = (CVoiceHandle*)factory;
-            ((CVS_THREAD_TENSION_UP_raw*)self)->field_0x24 = index;
-            ((CVS_THREAD_TENSION_UP_raw*)self)->field_0x28 = 0;
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Install the initial voice-event handler as a real member-function
-    // pointer; MWCC emits the {0, -1, handler} constant itself.
+    CVS_THREAD_TENSION_UP* self = new (mem) CVS_THREAD_TENSION_UP(owner, index);
     self->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_TENSION_UP::update);
-
     return self;
 }
 
@@ -250,8 +186,9 @@ void CVS_THREAD_TENSION_UP::tryRunSlotAction() {
 // Remove a voice by matching its embedded CCharVoice pointer against the
 // single slot (field_0x20). A CVoiceHandle stores the CCharVoice at offset
 // 0x3E9C, so a non-null handle is biased by 0x3E9C before comparing.
-void TensUp_RemoveVoice(CVS_THREAD_TENSION_UP* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+void CVS_THREAD_TENSION_UP::DetachThreadVoice(CCharVoice* voicePtr) {
+    CVS_THREAD_TENSION_UP* self = this;
+    CVS_THREAD::DetachThreadVoice(voicePtr);
 
     CVoiceHandle* handle = self->field_0x20;
     CCharVoice* biased = (CCharVoice*)handle;
@@ -263,8 +200,9 @@ void TensUp_RemoveVoice(CVS_THREAD_TENSION_UP* self, CCharVoice* voicePtr) {
     }
 }
 
-// Virtual method override: returns the buffer size for this thread type.
-// Matches CVS_THREAD::blank1 slot in vtable; TENSION_UP subclass returns 0x82 (130).
-int CVS_THREAD_TENSION_UP::blank1() {
-    return BUFFER_SIZE;
+// us-802aba08
+int CVS_THREAD_TENSION_UP::GetPriority() {
+    return 0x82;
 }
+
+} // namespace cf

@@ -526,12 +526,11 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
         return;
     {
         // Slot table is addressed word-wise off the sub-object base.
-        CModelDispSub* entry;
+        // mSlotPointers[slotIdx] is the bound model for this slot.
         CModelDispSub* sub = &self->mSubs[idx];
-        entry = (CModelDispSub*)((char*)sub + slotIdx * 4);
-        if (entry->mSlotPtrA != NULL) {
-            ((CScnItemModel*)sub->mpController)->vfuncC8((CScnItemModel*)entry->mSlotPtrA);
-            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)entry->mSlotPtrA, reinterpret_cast<u32>((CModelDispNameParam*)arg), 0);
+        if (sub->mSlotPointers[slotIdx] != NULL) {
+            ((CScnItemModel*)sub->mpController)->vfuncC8((CScnItemModel*)sub->mSlotPointers[slotIdx]);
+            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)sub->mSlotPointers[slotIdx], reinterpret_cast<u32>((CModelDispNameParam*)arg), 0);
         }
     }
 }
@@ -547,12 +546,12 @@ void ModelDispDispatchChain(CModelDisp* self, void* param, void* chainArg) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &self->mSubs[i];
         if ((u32)sub->mpController == *(u32*)((u8*)param + 0x3A0)) {
-            if (sub->mSlotPtrA != NULL) {
+            if (sub->mSlotPointers[0] != NULL) {
                 sub->mActParams[0].field4B4 = (u32)getAnimChain(&sub->mObj0C);
                 func_8004B9D4(&sub->mActParams[0], (int)(u32)chainArg, 0, -1, 0);
             }
 
-            if (sub->mSlotPtrB != NULL) {
+            if (sub->mSlotPointers[1] != NULL) {
                 sub->mActParams[1].field4B4 = (u32)getAnimChain(&sub->mObj0C);
                 func_8004B9D4(&sub->mActParams[1], (int)(u32)chainArg, 0, -1, 0);
             }

@@ -265,7 +265,7 @@ CQuestWindow* createQuestWindow(CProcess* parent, u32 arg1, u32 arg2, u32 arg3) 
         return 0;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
-    spQuestWindow = new (mtl::MemManager::allocate(0xec, mem))
+    spQuestWindow = new (mem)
         CQuestWindow((CScn*)arg1, arg2, arg3);
     static_cast<CProcess*>(spQuestWindow)->Regist(parent, 0);
     return spQuestWindow;

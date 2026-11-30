@@ -7,8 +7,6 @@
   "main/kyoshin/cf/CfGimmick": 2,
   "main/kyoshin/cf/CtrlMoveNpc": 1,
   "main/kyoshin/cf/chain/CChainActorList": 3,
-  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE": 1,
-  "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK": 1,
   "main/kyoshin/menu/CMenuOption": 1,
   "main/monolib/src/lib/CLibCri": 2,
   "main/monolib/src/lib/CLibCriMoviePlay": 8,

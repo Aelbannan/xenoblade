@@ -115,6 +115,7 @@ public:
     /* 0x1AC */ ml::CVec3 mVec1AC;              // ctor init (f,f,f)
     /* 0x1B8 */ f32 mField1B8;                  // ctor init lbl_eu_80667564
     /* 0x1BC */ u8 mField1BC;                   // ctor init 0
+    /* 0x1C0 */ u8 unk1C0[0x80];                // not touched by this TU; col6SysCreate allocates 0x240
 };
 
 // Data body of the embedded CSysWin (0x3C bytes). CCol6System::Init copies the

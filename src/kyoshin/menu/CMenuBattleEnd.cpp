@@ -156,7 +156,7 @@ extern "C" CMenuBattleEnd* createBattleEndMenu(CProcess* parent, CScn* scene, u8
         return 0;
     }
     CMenuBattleEnd* obj =
-        new (mtl::MemManager::allocate(0xbc, CWorkThreadSystem::getWorkMem()))
+        new (CWorkThreadSystem::getWorkMem())
             CMenuBattleEnd(scene, mode, param);
     CMenuBattleEnd::sInstance = obj;
     Regist__8CProcessFP8CProcessb(obj, parent, 0);

@@ -2,24 +2,14 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/Random.hpp"
 
 // C-linkage imports from sibling modules (no compatible declaring header in
-// scope; mirrors CVS_THREAD_CHAIN.hpp).  Declared here instead of via
-// code_802B8A3C.hpp so the base-ctor import carries its self argument
-// (retail passes r3=self).
+// scope; mirrors CVS_THREAD_CHAIN.hpp).
 extern "C" {
-    int  IsThreadVoiceActive(CVS_THREAD* self);
-    int  TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    int  RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-    void __ct__cf_CVS_THREAD(void* self);
-    void* CCharVoiceMan_AllocVoiceArena(int size);
-    // Runtime rethrow (NMWException.h): noreturn so MWCC elides the
-    // __end__catch epilogue of the catch-all handler.
-    __declspec(noreturn) void __throw(char* throwtype, u32 location,
-                                      u32 dtor);
+    int  RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 }
 
 // ── Shared views over the voice-owner object ─────────────────────────────
@@ -86,55 +76,6 @@ int BmVoice_FindRatio(CVoiceHandle* owner, int arg);
 // Import without a declaring header (compile-only scaffolding).
 extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* handle);
 
-// Typed pointer-to-member state constants (retail 12-byte init triples).
-typedef void (CVS_THREAD::*BattleMainState)();
-
-// Word-wise overlay over the base thread's 12-byte handler ptmf (offsets
-// 0x00-0x0B): each variant's init tables write three words that together
-// form the member-function pointer.
-struct BmStateTriple {
-    u32 unk0;  // +0x00
-    u32 unk4;  // +0x04
-    u32 unk8;  // +0x08
-};
-
-// This subclass's vtable.
-extern u32 lbl_eu_8053AA7C[7];
-
-// Battle-main voice thread object (0x24 bytes): derives from CVS_THREAD
-// (init triple at +0x00, hand-placed vtable pointer at +0x1C) plus a flag
-// byte at +0x20 selecting the voice-id range.
-struct BmThreadVTable {
-    u8 _pad[8];
-    void (*playStart)(); // vtable+8: playback-start slot (dispatched via the
-                         // CVS_THREAD base virtual, not called directly)
-};
-
-// Raw view used only by the factory to plant the retail vtable pointer.
-struct BmThreadRaw {
-    u32 words[7];            // 0x00-0x18: init triple + base data
-    BmThreadVTable* vptr;    // 0x1C
-    u8 field_0x20;           // 0x20
-};
-
-class CVS_THREAD_BATTLE_MAIN : public CVS_THREAD {
-public:
-    u8 field_0x20;           // 0x20: flag selecting the voice-id range
-
-    // Voice-event state handlers installed into the inherited state member.
-    void refreshBase();
-    void refreshRemap();
-    void dispatchUpdate();
-    static void* create(int arg);
-};
-
-// name-guess: US 0x8053AA58 / JP 0x8053E170 has no retail name; typed refreshBase PTMF state object.
-extern "C" BattleMainState bmRefreshBaseState = &CVS_THREAD_BATTLE_MAIN::refreshBase;
-// name-guess: US 0x8053AA64 / JP 0x8053E17C has no retail name; typed refreshRemap PTMF state object.
-extern "C" BattleMainState bmRefreshRemapState = &CVS_THREAD_BATTLE_MAIN::refreshRemap;
-// name-guess: US 0x8053AA70 / JP 0x8053E188 has no retail name; typed dispatchUpdate PTMF state object.
-extern "C" BattleMainState bmDispatchUpdateState = &CVS_THREAD_BATTLE_MAIN::dispatchUpdate;
-
 // Phantom view over the owner object's vtable exposing the slot at byte
 // offset 0x2A4 (declared slot 166), which returns the work object whose
 // field_0x50 points at the equipment data consumed below.
@@ -179,14 +120,6 @@ struct BmOwnerFloatVTV {
     virtual float get130(); // slot 74 -> 0x130
 };
 
-// Stack-frame record built by the factory __ct__802AF5CC (retail returns
-// the frame base pointer).
-struct BmCtorFrame {
-    u32 field_0x00;
-    u8 _pad4[4];
-    u32 field_0x08;          // value captured via the handle->field_4 virtual
-};
-
 // View over the sub-object hanging off the voice handle at +0x04: its
 // vtable slot at byte offset 0x30 (declared slot 10) is probed before the
 // capture, and its leading word is re-read afterwards.
@@ -216,6 +149,35 @@ extern "C" int BmVoice_FindPoolB(CVoiceHandle* owner);
 // C-linkage so the retail unmangled symbol BmVoice_FindPoolC is referenced.
 extern "C" int BmVoice_FindPoolC(CVoiceHandle* owner);
 int BmVoice_HasEntry(CVoiceHandle* owner);
+
+// name-guess: 0x8053A4B8 table: 22 rows keyed by CVoiceHandle::field_0x3F28
+// (0 terminates), each with three voice-id pools; consumed by BmVoice_Find*.
+VoiceIdListEntry bmVoiceIdTable[24] = {
+    { 268, { 211, 201, 202, 203 }, { -1, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
+    { 416, { 211, 201, 202, 203 }, { -1, 206, -1, 207, -1, 205, -1, 208, -1, 209, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1, -1, 214 }, { -1, 0 } },
+    { 417, { 211, 201, 202, 203 }, { 203, 205, -1, 206, -1, 205, -1, 208, -1, 207, -1, 207, -1, 213, -1, -1, -1, -1, -1, 212, 204, -1 }, { -1, 0 } },
+    { 905, { 211, 201, 202, 203 }, { 204, 206, 208, 206, 208, 207, -1, 205, -1, 209, -1, 210, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1 }, { -1, 0 } },
+    { 1205, { 211, 201, 202, 203 }, { 204, 206, 208, 205, -1, 208, -1, 207, -1, 206, -1, -1, -1, -1, -1, -1, -1, -1, 213, 214, 215, 212 }, { -1, 0 } },
+    { 1436, { 211, 201, 202, 203 }, { 204, 206, 207, 208, -1, 205, 208, 206, -1, 208, 205, 209, -1, 205, -1, -1, -1, -1, -1, 212, 213, -1 }, { -1, 0 } },
+    { 1535, { 211, 201, 202, 203 }, { 204, 209, 207, 205, 208, 206, -1, 209, 211, 212, -1, 209, -1, -1, -1, -1, -1, -1, -1, 214, 215, -1 }, { -1, 0 } },
+    { 1622, { 211, 201, 202, 203 }, { -1, 207, -1, 205, -1, 205, -1, 206, -1, 205, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
+    { 1914, { 211, 201, 202, 203 }, { -1, 205, -1, 206, -1, 205, -1, 206, -1, 205, 206, 205, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
+    { 2115, { 211, 201, 202, 203 }, { -1, 209, 207, 208, 205, 205, 208, 206, -1, 205, -1, 209, 207, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
+    { 2116, { 212, 201, 202, 203 }, { 204, 209, 207, 208, 205, 205, 208, 206, -1, 205, -1, 209, 207, -1, -1, -1, -1, -1, -1, 213, -1, -1 }, { -1, 0 } },
+    { 2117, { 211, 201, 202, 203 }, { 204, 208, -1, 209, -1, 205, 206, 207, -1, 208, -1, 208, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1 }, { -1, 0 } },
+    { 2123, { 211, 201, 202, 203 }, { -1, 209, -1, 207, 208, 206, -1, 207, 205, 205, 209, 205, -1, -1, -1, -1, -1, 212, -1, -1, -1, -1 }, { -1, 0 } },
+    { 2501, { 207, 201, 202, 203 }, { 204, 208, 205, 208, 205, 208, 205, 205, 206, 205, -1, 207, -1, 207, -1, -1, -1, -1, -1, 213, 212, -1 }, { 204, 0 } },
+    { 2505, { 211, 201, 202, 203 }, { -1, 208, -1, 208, -1, 206, -1, 205, 207, 205, 207, 206, -1, 206, -1, -1, -1, 212, -1, -1, -1, -1 }, { -1, 0 } },
+    { 2309, { 211, 201, 202, 203 }, { 204, 207, -1, 205, -1, 207, -1, 209, 206, 210, -1, 208, -1, -1, -1, -1, -1, -1, 213, 214, 215, -1 }, { -1, 0 } },
+    { 1316, { 211, 201, 202, 203 }, { -1, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, 208, -1, 207, -1, 209, -1, -1, 213, -1, -1, -1 }, { -1, 0 } },
+    { 1317, { 212, 201, 202, 203 }, { 204, 209, -1, 206, 205, 208, 207, 207, 206, 210, -1, 207, -1, 208, -1, 209, -1, -1, 213, 214, 215, -1 }, { -1, 0 } },
+    { 2411, { 211, 201, 202, 203 }, { -1, 207, -1, -1, -1, -1, -1, 206, -1, -1, -1, -1, -1, 205, -1, -1, -1, -1, -1, -1, 213, -1 }, { 212, 0 } },
+    { 2407, { 214, 201, 202, 203 }, { -1, 205, 206, 205, 208, 209, -1, 206, -1, 205, 208, 209, -1, 208, 206, 210, 207, -1, -1, -1, -1, -1 }, { -1, 0 } },
+    { 2408, { 211, 201, 202, 203 }, { 204, 205, 206, 205, 208, 209, -1, 206, -1, 205, 208, 209, -1, 208, 206, 210, 207, -1, 212, 213, 214, -1 }, { -1, 0 } },
+    { 1619, { -1, 201, 202, 203 }, { -1, 211, 213, 211, 213, 204, -1, 216, 213, -1, -1, -1, -1, -1, -1, -1, -1, 216, 215, -1, -1, -1 }, { 216, 0 } },
+    { 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0 } },
+    { 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0 } },
+};
 
 // Scan the 60-stride list at bmVoiceIdTable for the entry whose id matches
 // the owner's +0x3F28 sub-state, then draw a random voice from pool A.
@@ -265,7 +227,7 @@ wdone:
 int BmVoice_Play0A(CVoiceHandle* self) {
     if (!(self->field_0x3F00 & 4))
         return 0;
-    CCharVoice* voicePtr = (CCharVoice*)self;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
@@ -472,7 +434,7 @@ found:
 int BmVoice_PlayA0(CVoiceHandle* self) {
     if (!(self->field_0x3F00 & 4))
         return 0;
-    CCharVoice* voicePtr = (CCharVoice*)self;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
@@ -490,7 +452,7 @@ int BmVoice_Play12C(CVoiceHandle* self) {
     extern int BmVoice_FindGated(CVoiceHandle* owner);
     if (!(self->field_0x3F00 & 4))
         return 0;
-    CCharVoice* voicePtr = (CCharVoice*)self;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
@@ -610,13 +572,13 @@ g06done:
 
 // Playback helper gated on a negative request parameter: only when param < 0
 // and the +0x3F00 bit-2 gate passes is a voice drawn from the local selector
-// and played through the embedded CCharVoice with a 0xB4 buffer.
+// and played through the embedded cf::CCharVoice with a 0xB4 buffer.
 int BmVoice_PlayReqB4(CVoiceHandle* self, int param) {
     if (param >= 0)
         return 0;
     if (!(self->field_0x3F00 & 4))
         return 0;
-    CCharVoice* voicePtr = (CCharVoice*)self;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
@@ -629,7 +591,7 @@ int BmVoice_PlayReqB4(CVoiceHandle* self, int param) {
 int BmVoice_Play32(CVoiceHandle* self) {
     if (!(self->field_0x3F00 & 4))
         return 0;
-    CCharVoice* voicePtr = (CCharVoice*)self;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
@@ -638,55 +600,44 @@ int BmVoice_Play32(CVoiceHandle* self) {
     return 0;
 }
 
+namespace cf {
+
 // ── us-802b203c (__ct__802AF5CC) ────────────────────────────────────────────
 // Factory/constructor for the battle-main voice thread. Registers against
 // the player's voice handle (embedded voice at +0x3E9C), allocates the
-// scratch handle (0x10E) plus the 0x24-byte thread, constructs it with the
-// battle-main vtable and the caller's id, then seeds the init-state triple.
-// Retail returns the stack-frame record address.
-void* CVS_THREAD_BATTLE_MAIN::create(int arg) {
-    CCharVoice* voice = (CCharVoice*)cf::CfGameManager::getPlayer(0);
+// priority slot (0x10E) and the 0x24-byte thread, constructs it with the
+// caller's flag, then installs the first state handler.
+CVS_THREAD_BATTLE_MAIN* CVS_THREAD_BATTLE_MAIN::create(int arg) {
+    cf::CCharVoice* voice = (cf::CCharVoice*)cf::CfGameManager::getPlayer(0);
     CVoiceHandle* handle = (CVoiceHandle*)voice;
     if (voice != NULL) {
         handle = (CVoiceHandle*)((u8*)voice - 0x3E9C);
     }
     if (handle == NULL)
-        return 0;
+        return NULL;
 
     // The sub-object's slot-0x30 virtual returns a result node; its leading
     // word is the value captured into the frame local.
     u32 captured =
         ((BmSubVTV*)handle->unk4)->getResult()->word0;
     if (testActorStatus(handle, &captured, 0x803) == 0)
-        return 0;
+        return NULL;
 
     // Idle check via the handle's vtable slot at 0x2BC.
     if (((CVoiceVTV*)handle)->idle() != 0)
-        return 0;
+        return NULL;
 
-    // Scratch allocation (discarded) then the thread object itself.
+    // Reserve the priority slot, then placement-construct the thread in the
+    // voice arena and install the first voice-event handler.
     if (CCharVoiceMan_DispatchById(0x10e, 1) == NULL)
-        return 0;
-    CVS_THREAD_BATTLE_MAIN* self =
-        (CVS_THREAD_BATTLE_MAIN*)(u32)CCharVoiceMan_AllocVoiceArena(0x24);
-    if (self == NULL)
-        return 0;
+        return NULL;
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_MAIN));
+    if (mem == NULL)
+        return NULL;
 
-    if (self != NULL) {
-        try {
-            __ct__cf_CVS_THREAD(self);
-            ((BmThreadRaw*)self)->vptr = (BmThreadVTable*)lbl_eu_8053AA7C;
-            self->field_0x20 = (u8)arg;
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Seed the init-state triple; load word 1 before word 0 so the register
-    // colours match retail (r0 = word 1, r4 = word 0).  Returns self (the
-    // constructed thread), which keeps r3 live to the epilogue.
-    self->mState = bmRefreshBaseState;
-
+    CVS_THREAD_BATTLE_MAIN* self = new (mem) CVS_THREAD_BATTLE_MAIN(arg);
+    self->mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_BATTLE_MAIN::refreshBase);
     return self;
 }
 
@@ -696,28 +647,29 @@ void* CVS_THREAD_BATTLE_MAIN::create(int arg) {
 // by the thread's flag byte) through the embedded voice.
 void CVS_THREAD_BATTLE_MAIN::refreshBase() {
     CVS_THREAD_BATTLE_MAIN* self = this;
-    mState = bmRefreshRemapState;
+    mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_BATTLE_MAIN::refreshRemap);
 
-    CCharVoice* voice = (CCharVoice*)cf::CfGameManager::getPlayer(0);
+    cf::CCharVoice* voice = (cf::CCharVoice*)cf::CfGameManager::getPlayer(0);
     CVoiceHandle* handle = (CVoiceHandle*)voice;
     if (voice != NULL) {
         handle = (CVoiceHandle*)((u8*)voice - 0x3E9C);
     }
     if (handle != NULL && ((CVoiceVTV*)handle)->idle() == 0) {
         if (self->field_0x20 != 0) {
-            CCharVoice* v = (CCharVoice*)handle;
+            cf::CCharVoice* v = (cf::CCharVoice*)handle;
             if (handle != NULL) {
                 v = &handle->voice;
             }
-            if (TryRequestVoice((CVS_THREAD*)self, v, ml::math::mtRand(2) + 0x51B) == 0)
-                ((CVS_THREAD*)self)->PlayThreadVoice();
+            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x51B) == 0)
+                (self)->PlayThreadVoice();
         } else {
-            CCharVoice* v = (CCharVoice*)handle;
+            cf::CCharVoice* v = (cf::CCharVoice*)handle;
             if (handle != NULL) {
                 v = &handle->voice;
             }
-            if (TryRequestVoice((CVS_THREAD*)self, v, ml::math::mtRand(2) + 0x519) == 0)
-                ((CVS_THREAD*)self)->PlayThreadVoice();
+            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x519) == 0)
+                (self)->PlayThreadVoice();
         }
     }
 }
@@ -727,12 +679,13 @@ void CVS_THREAD_BATTLE_MAIN::refreshBase() {
 // and an extra handle remap through HpVoice_PickIdleVoice before the idle probe.
 void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     CVS_THREAD_BATTLE_MAIN* self = this;
-    if (IsThreadVoiceActive((CVS_THREAD*)self) != 0)
+    if (IsThreadVoiceActive(self) != 0)
         return;
 
-    mState = bmDispatchUpdateState;
+    mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_BATTLE_MAIN::dispatchUpdate);
 
-    CCharVoice* voice = (CCharVoice*)cf::CfGameManager::getPlayer(0);
+    cf::CCharVoice* voice = (cf::CCharVoice*)cf::CfGameManager::getPlayer(0);
     CVoiceHandle* handle = (CVoiceHandle*)voice;
     if (voice != NULL) {
         handle = (CVoiceHandle*)((u8*)voice - 0x3E9C);
@@ -741,19 +694,19 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
     CVoiceHandle* mapped = HpVoice_PickIdleVoice(handle);
     if (handle != NULL && mapped != NULL && ((CVoiceVTV*)mapped)->idle() == 0) {
         if (self->field_0x20 != 0) {
-            CCharVoice* v = (CCharVoice*)mapped;
+            cf::CCharVoice* v = (cf::CCharVoice*)mapped;
             if (mapped != NULL) {
                 v = &mapped->voice;
             }
-            if (TryRequestVoice((CVS_THREAD*)self, v, ml::math::mtRand(2) + 0x523) == 0)
-                ((CVS_THREAD*)self)->PlayThreadVoice();
+            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x523) == 0)
+                (self)->PlayThreadVoice();
         } else {
-            CCharVoice* v = (CCharVoice*)mapped;
+            cf::CCharVoice* v = (cf::CCharVoice*)mapped;
             if (mapped != NULL) {
                 v = &mapped->voice;
             }
-            if (TryRequestVoice((CVS_THREAD*)self, v, ml::math::mtRand(2) + 0x521) == 0)
-                ((CVS_THREAD*)self)->PlayThreadVoice();
+            if (TryRequestVoice(self, v, ml::math::mtRand(2) + 0x521) == 0)
+                (self)->PlayThreadVoice();
         }
     }
 }
@@ -761,16 +714,19 @@ void CVS_THREAD_BATTLE_MAIN::refreshRemap() {
 // When the CVS thread is not blocked, dispatch the vtable+8 slot (the
 // battle-main update virtual) through the +0x1C vtable pointer.
 void CVS_THREAD_BATTLE_MAIN::dispatchUpdate() {
-    if (IsThreadVoiceActive((CVS_THREAD*)this) != 0)
+    if (IsThreadVoiceActive(this) != 0)
         return;
-    ((CVS_THREAD*)this)->PlayThreadVoice();
+    (this)->PlayThreadVoice();
 }
 
-int BmVoice_Cap270() { return 270; }
+// us-802b2348 (BmVoice_Cap270)
+int CVS_THREAD_BATTLE_MAIN::GetPriority() { return 270; }
+
+} // namespace cf
 
 // Bit-1 gate on +0x3F00 plus the handle's idle-check virtual (vtable 0x2BC),
 // then reserve a scratch buffer and play the requested voice through the
-// embedded CCharVoice. Any failure returns 0 without playing.
+// embedded cf::CCharVoice. Any failure returns 0 without playing.
 // ── us-802b1bac (BmVoice_FindRatio) ─────────────────────────────────────────────
 // Scan the table for the owner's sub-state like BmVoice_FindEquip, then compute
 // the ratio of the live pair of float virtuals (slots 0x12C/0x128) over an
@@ -838,39 +794,10 @@ int BmVoice_PlayGated(CVoiceHandle* self, int param, int size) {
         return 0;
     if (CCharVoiceMan_DispatchById(size, 1) == NULL)
         return 0;
-    CCharVoice* voicePtr = (CCharVoice*)self;
+    cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
     RequestVoicePlayback(voicePtr, param, size);
     return 0;
 }
-
-// name-guess: 0x8053A4B8 table: 22 rows keyed by CVoiceHandle::field_0x3F28
-// (0 terminates), each with three voice-id pools; consumed by BmVoice_Find*.
-VoiceIdListEntry bmVoiceIdTable[24] = {
-    { 268, { 211, 201, 202, 203 }, { -1, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
-    { 416, { 211, 201, 202, 203 }, { -1, 206, -1, 207, -1, 205, -1, 208, -1, 209, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1, -1, 214 }, { -1, 0 } },
-    { 417, { 211, 201, 202, 203 }, { 203, 205, -1, 206, -1, 205, -1, 208, -1, 207, -1, 207, -1, 213, -1, -1, -1, -1, -1, 212, 204, -1 }, { -1, 0 } },
-    { 905, { 211, 201, 202, 203 }, { 204, 206, 208, 206, 208, 207, -1, 205, -1, 209, -1, 210, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1 }, { -1, 0 } },
-    { 1205, { 211, 201, 202, 203 }, { 204, 206, 208, 205, -1, 208, -1, 207, -1, 206, -1, -1, -1, -1, -1, -1, -1, -1, 213, 214, 215, 212 }, { -1, 0 } },
-    { 1436, { 211, 201, 202, 203 }, { 204, 206, 207, 208, -1, 205, 208, 206, -1, 208, 205, 209, -1, 205, -1, -1, -1, -1, -1, 212, 213, -1 }, { -1, 0 } },
-    { 1535, { 211, 201, 202, 203 }, { 204, 209, 207, 205, 208, 206, -1, 209, 211, 212, -1, 209, -1, -1, -1, -1, -1, -1, -1, 214, 215, -1 }, { -1, 0 } },
-    { 1622, { 211, 201, 202, 203 }, { -1, 207, -1, 205, -1, 205, -1, 206, -1, 205, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
-    { 1914, { 211, 201, 202, 203 }, { -1, 205, -1, 206, -1, 205, -1, 206, -1, 205, 206, 205, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
-    { 2115, { 211, 201, 202, 203 }, { -1, 209, 207, 208, 205, 205, 208, 206, -1, 205, -1, 209, 207, -1, -1, -1, -1, -1, -1, -1, -1, -1 }, { -1, 0 } },
-    { 2116, { 212, 201, 202, 203 }, { 204, 209, 207, 208, 205, 205, 208, 206, -1, 205, -1, 209, 207, -1, -1, -1, -1, -1, -1, 213, -1, -1 }, { -1, 0 } },
-    { 2117, { 211, 201, 202, 203 }, { 204, 208, -1, 209, -1, 205, 206, 207, -1, 208, -1, 208, -1, -1, -1, -1, -1, -1, -1, 212, 213, -1 }, { -1, 0 } },
-    { 2123, { 211, 201, 202, 203 }, { -1, 209, -1, 207, 208, 206, -1, 207, 205, 205, 209, 205, -1, -1, -1, -1, -1, 212, -1, -1, -1, -1 }, { -1, 0 } },
-    { 2501, { 207, 201, 202, 203 }, { 204, 208, 205, 208, 205, 208, 205, 205, 206, 205, -1, 207, -1, 207, -1, -1, -1, -1, -1, 213, 212, -1 }, { 204, 0 } },
-    { 2505, { 211, 201, 202, 203 }, { -1, 208, -1, 208, -1, 206, -1, 205, 207, 205, 207, 206, -1, 206, -1, -1, -1, 212, -1, -1, -1, -1 }, { -1, 0 } },
-    { 2309, { 211, 201, 202, 203 }, { 204, 207, -1, 205, -1, 207, -1, 209, 206, 210, -1, 208, -1, -1, -1, -1, -1, -1, 213, 214, 215, -1 }, { -1, 0 } },
-    { 1316, { 211, 201, 202, 203 }, { -1, 205, 206, 205, 206, 205, 206, 205, 206, 205, 206, 208, -1, 207, -1, 209, -1, -1, 213, -1, -1, -1 }, { -1, 0 } },
-    { 1317, { 212, 201, 202, 203 }, { 204, 209, -1, 206, 205, 208, 207, 207, 206, 210, -1, 207, -1, 208, -1, 209, -1, -1, 213, 214, 215, -1 }, { -1, 0 } },
-    { 2411, { 211, 201, 202, 203 }, { -1, 207, -1, -1, -1, -1, -1, 206, -1, -1, -1, -1, -1, 205, -1, -1, -1, -1, -1, -1, 213, -1 }, { 212, 0 } },
-    { 2407, { 214, 201, 202, 203 }, { -1, 205, 206, 205, 208, 209, -1, 206, -1, 205, 208, 209, -1, 208, 206, 210, 207, -1, -1, -1, -1, -1 }, { -1, 0 } },
-    { 2408, { 211, 201, 202, 203 }, { 204, 205, 206, 205, 208, 209, -1, 206, -1, 205, 208, 209, -1, 208, 206, 210, 207, -1, 212, 213, 214, -1 }, { -1, 0 } },
-    { 1619, { -1, 201, 202, 203 }, { -1, 211, 213, 211, 213, 204, -1, 216, 213, -1, -1, -1, -1, -1, -1, -1, -1, 216, 215, -1, -1, -1 }, { 216, 0 } },
-    { 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0 } },
-    { 0, { 0, 0, 0, 0 }, { 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }, { 0, 0 } },
-};

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
+#include "kyoshin/cf/voice/CCharVoice.hpp"
 
 namespace cf {
 
@@ -10,41 +11,33 @@ namespace cf {
  * Inherits from CVS_THREAD and adds a link pointer (field_0x20) for chaining
  * multiple voice threads together (e.g. multi-part battle voices).
  * Object size: 0x24 (36 bytes).
+ *
+ * Retail __vt__Q22cf16CVS_THREAD_CHAIN = {RTTI, 0, PlayThreadVoice,
+ * DetachThreadVoice, GetPriority, IsReleasable, PlayVoice}; the three
+ * overrides are defined in CVS_THREAD_CHAIN.cpp.
  */
 class CVS_THREAD_CHAIN : public CVS_THREAD {
 public:
-    CVoiceHandle* field_0x20;  // 0x20: voice handle slot
+    CVS_THREAD_CHAIN() : field_0x20(NULL) {}
 
-    int chainVoiceAlwaysOne() { return 1; }
+    static CVS_THREAD_CHAIN* create();
+
+    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual int PlayVoice(CCharVoice* voice, int voiceId);
+    virtual int GetPriority();
+
     void clearIdleSlot();
-    static cf::CVS_THREAD_CHAIN* create();
+
+    CVoiceHandle* field_0x20;  // 0x20: voice handle slot
 };
 
 } // namespace cf
 
-// C-linkage imports used by this TU's thread helpers / factory. Kept here
-// (not in the .cpp) because they are genuine retail C/ABI symbols imported
-// from sibling voice modules.
+// C-linkage imports from sibling voice modules (retail-unmangled names).
 extern "C" {
-    int           IsThreadVoiceActive(CVS_THREAD* self);
-    void          DetachThreadVoice(CVS_THREAD* self, CCharVoice* voicePtr);
-    int           TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    void          StopThreadVoice(CVS_THREAD* self);
-    int           RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-
-    u8*           CCharVoiceMan_AllocVoiceArena(int size);
-    int           func_800BE8F4(CCharVoice* voicePtr);
-    void          __ct__cf_CVS_THREAD();
-    // Runtime rethrow (NMWException.h): declared noreturn so MWCC elides the
-    // __end__catch epilogue of a catch-all handler that ends with `bl __throw`
-    // (retail catch-all handlers end at the rethrow).
-    __declspec(noreturn) void __throw(char* throwtype, void* location,
-                                      void* dtor);
+    int           RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+    int           func_800BE8F4(cf::CCharVoice* voicePtr);
 }
-CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
-
-// This subclass's vtable (imported data symbol).
-extern u32 lbl_eu_80539A3C[7];
 
 // Phantom vtable view over a CVoiceHandle vtable (vtable pointer at +0x00) so
 // the is-active slot at byte offset 0x2BC (index 175) can be dispatched as a

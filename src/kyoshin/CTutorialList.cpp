@@ -711,7 +711,7 @@ extern "C" int TutorialList_PlayTutorialVoice(CVoiceHandle* self) {
     if (((CVoiceHandleVTV*)self)->isActive() != 0) return 0;
     if (HpVoice_MapSubState((CVoiceHandle*)self) != 5) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
-    CCharVoice* voice = (CCharVoice*)self;
+    cf::CCharVoice* voice = (cf::CCharVoice*)self;
     if (self != 0) voice = &self->voice;
     RequestVoicePlayback(voice, 0xdd2, 0xa0);
     return 0;

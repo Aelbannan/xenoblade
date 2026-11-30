@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-class CCharVoice;
+namespace cf { class CCharVoice; }
 struct CVoiceHandle;
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
@@ -11,4 +11,4 @@ struct CVoiceHandle;
 // since MWCC would otherwise mangle C++ free functions.
 extern "C" CVoiceHandle* func_802A330C(int size, int align);
 extern "C" bool CCharVoiceMan_AllocVoiceArena(u32 size);
-extern "C" int func_802A3D54(CCharVoice* voicePtr, int voiceId, int arg);
+extern "C" int func_802A3D54(cf::CCharVoice* voicePtr, int voiceId, int arg);

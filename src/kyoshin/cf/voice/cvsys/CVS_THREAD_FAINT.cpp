@@ -1,59 +1,40 @@
 // CVS_THREAD_FAINT: Voice thread for the "faint" status effect.
-// Seven functions, in retail .text order: factory/constructor, slot-1 play,
-// slot-2 play, completion callback, voice removal, the buffer-size override,
-// and owner-level voice play.
+// Retail .text order: create, advanceSlot1, advanceSlot2, onPlaybackComplete,
+// DetachThreadVoice, GetPriority, then the owner-level playFaintVoice. The
+// vtable, RTTI and state PMF constants are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
 #include "monolib/math/Random.hpp"
 
-// us-802a91dc (__ct__802A6AA8)
-// Factory/constructor for CVS_THREAD_FAINT. Takes two owner objects (with a
-// field at offset 0x3F00 that must have bit 1 set), allocates a handle
-// (0xF0 bytes, discarded) and the object itself (0x28 bytes), calls the
-// base constructor, sets vtable/owner fields, and copies init data from
-// lbl_eu_80539B58.
+// TU-local helper declarations (moved from CVS_THREAD_FAINT.hpp).
+extern "C" int playFaintVoice(CVoiceHandle* self);
+
+namespace cf {
+
+// us-802a91dc
+// Factory for CVS_THREAD_FAINT. Both owners must have their factory-active
+// flag (bit 1 of 0x3F00) set; the priority slot is reserved first, then the
+// object is placement-constructed in the voice arena and the first
+// voice-event handler is installed.
 CVS_THREAD_FAINT* CVS_THREAD_FAINT::create(CVoiceHandle* owner1, CVoiceHandle* owner2) {
-    // Both owners must have their 0x3F00 field's bit 1 set
     if (!(owner1->field_0x3F00 & 2)) return NULL;
     if (!(owner2->field_0x3F00 & 2)) return NULL;
 
-    // Allocate handle buffer (0xF0 bytes, discarded)
     if (CCharVoiceMan_DispatchById(0xF0, 1) == NULL) return NULL;
 
-    // Allocate the actual CVS_THREAD_FAINT object
-    CVS_THREAD_FAINT* self = (CVS_THREAD_FAINT*)CCharVoiceMan_AllocVoiceArena(0x28);
-    if (self == NULL) return NULL;
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_FAINT));
+    if (mem == NULL) return NULL;
 
-    // Retail emits a redundant null re-check here (the `beq` at .L_802A9264)
-    // guarding the constructor try-block; mirror it so the guard survives.
-    // The catch rethrows via the runtime __throw(0,0,0) (retail `li r3,0;
-    // li r4,0; li r5,0; bl __throw`), avoiding the __end__catch epilogue.
-    if (self != NULL) {
-        try {
-            // Base constructor (self in r3), then vtable/owner fields. The
-            // vtable at 0x1C is overridden with the FAINT vtable via the raw
-            // layout view (same store as retail's `stw r5,0x1c(r3)`).
-            __ct__cf_CVS_THREAD();
-            ((CVS_THREAD_FAINT_raw*)self)->vtable = (const CVS_THREAD_FAINT_VTable*)lbl_eu_80539B7C;
-            self->slot1 = owner1;
-            self->slot2 = owner2;
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Install the initial voice-event handler as a real member-function
-    // pointer; MWCC emits the {0, -1, handler} constant itself.
+    CVS_THREAD_FAINT* self = new (mem) CVS_THREAD_FAINT(owner1, owner2);
     self->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_FAINT::advanceSlot1);
-
     return self;
 }
 
 // us-802a92e4 (advanceFaintSlot1)
 // Advance/play function for voice slot 1 (field_0x20).
-// Copies init data from lbl_eu_80539B64 to fields 0x00-0x08, checks if
+// Installs advanceSlot2 as the next handler, checks if
 // the voice is still active (vtable method at offset 0x2BC), and if
 // inactive, plays a random voice ID (mtRand(2) + 0x709).
 void CVS_THREAD_FAINT::advanceSlot1() {
@@ -81,7 +62,7 @@ void CVS_THREAD_FAINT::advanceSlot1() {
 
 // us-802a93a0 (advanceFaintSlot2)
 // Advance/play function for voice slot 2 (field_0x24).
-// Copies init data from lbl_eu_80539B70 to fields 0x00-0x08, checks if
+// Installs onPlaybackComplete as the next handler, checks if
 // the voice is still active, and if inactive, plays a voice ID chosen by
 // mtRand(2): 0x712 when rand==0, otherwise 0x70B.
 void CVS_THREAD_FAINT::advanceSlot2() {
@@ -124,9 +105,11 @@ void CVS_THREAD_FAINT::onPlaybackComplete() {
 }
 
 // us-802a94a8 (removeFaintVoice)
-// Remove a voice from the slots by matching its embedded CCharVoice pointer.
-void removeFaintVoice(CVS_THREAD_FAINT* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+// Detach a voice: run the base detach, then clear any slot whose owner's
+// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
+void CVS_THREAD_FAINT::DetachThreadVoice(CCharVoice* voicePtr) {
+    CVS_THREAD_FAINT* self = this;
+    CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 1 (0x20): load handle, bias to its embedded CCharVoice if non-null,
     // and clear the slot when it references the removed voice.
@@ -150,15 +133,12 @@ void removeFaintVoice(CVS_THREAD_FAINT* self, CCharVoice* voicePtr) {
     }
 }
 
-// Buffer-size getter for the blank1 vtable slot (retail FaintVoice_GetBufSize,
-// 0x8 bytes: li r3,0xF0; blr). Defined with C linkage under the retail
-// spelling (CVS_THREAD_HP precedent: HpVoice_GetBufSize); the blank1()
-// member decl in the header still satisfies the class interface, and since
-// no virtual is defined in this TU MWCC emits no vtable here (the thread
-// vtable is the retail lbl_eu_80539B7C data). Returns 0xF0 (240).
-int FaintVoice_GetBufSize() {
-    return CVS_THREAD_FAINT::BUFFER_SIZE;
+// us-802a9520
+int CVS_THREAD_FAINT::GetPriority() {
+    return 0xF0;
 }
+
+} // namespace cf
 
 // us-802a9528 (playFaintVoice)
 // Owner-level voice play: requires factory flags set, allocates a throwaway
@@ -169,56 +149,10 @@ extern "C" int playFaintVoice(CVoiceHandle* self) {
     if (CCharVoiceMan_DispatchById(0xa, 1) == NULL) return 0;
     if (func_800BE8F4(&self->voice) == 0xa) return 0;
 
-    CCharVoice* voice = (CCharVoice*)self;
+    cf::CCharVoice* voice = (cf::CCharVoice*)self;
     if (self != NULL) {
         voice = &self->voice;
     }
     RequestVoicePlayback(voice, 0x2bf, 0xa);
     return 0;
 }
-
-// Retail section reconstruction (measured in
-// .scratch/dlabels/a2/CVS_THREAD_FAINT.txt): the .rodata typeinfo name
-// (sized to absorb the retail pad), three .data init-state triples
-// ({0, -1, callback}), the 7-word thread vtable ({typeinfo, 0, play,
-// remove, bufsize, alwaysTrue, nullDispatch}), the trailing typeinfo-base
-// word plus padding, and the .sdata typeinfo object ({name, trailing}).
-// Global-scope data symbols: MWCC does not mangle them.
-//
-// NOTE (frozen-rule residual): this TU carries a UNIT_RULES
-// extern_data_sections=(".data", ".rodata", ".sdata") entry that
-// zeroes these sections in the link-time reloc.o. The retail split object
-// genuinely carries them (0x50/0x18/0x8, reconstructed byte-identical
-// below), so that rule entry is stale and should be removed; until then
-// the link keeps resolving these labels as UNDEF. __RTTI__Q22cf10CVS_THREAD lives in
-// the CCharVoiceMan range and is referenced, not defined, here.
-extern "C" void PlayThreadVoice();
-bool CCharVoiceMan_AlwaysTrue();
-int CCharVoiceMan_NullVoiceDispatch(void* self);
-extern u32 __RTTI__Q22cf10CVS_THREAD[2];
-extern u32 __RTTI__Q22cf16CVS_THREAD_FAINT[2];
-
-extern const char lbl_eu_80510780[0x18] = "cf::CVS_THREAD_FAINT";
-
-u32 lbl_eu_80539B7C[7] = {
-    (u32)__RTTI__Q22cf16CVS_THREAD_FAINT,
-    0,
-    (u32)PlayThreadVoice,
-    (u32)removeFaintVoice,
-    (u32)FaintVoice_GetBufSize,
-    (u32)CCharVoiceMan_AlwaysTrue,
-    (u32)CCharVoiceMan_NullVoiceDispatch,
-};
-
-u32 lbl_eu_80539B98[4] = {
-    (u32)__RTTI__Q22cf10CVS_THREAD,
-    0,
-    0,
-    0,
-};
-
-extern u32 __RTTI__Q22cf16CVS_THREAD_FAINT[2] = {
-    (u32)lbl_eu_80510780,
-    (u32)lbl_eu_80539B98,
-};
-

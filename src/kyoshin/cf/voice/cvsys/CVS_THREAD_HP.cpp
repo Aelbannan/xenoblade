@@ -1,19 +1,97 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/voice/cvsys/CVS_THREAD_HP
-// Replace stubs with high-level C/C++ during decomp.
+// cf::CVS_THREAD_HP: voice thread for HP-change audio events, plus the
+// HpVoice_* voice-selection helpers.
+// Retail .text order: create, advancePlay, playChange, notifyComplete,
+// DetachThreadVoice, GetPriority, then the HpVoice_* helpers. The vtable,
+// RTTI and state PMF constants are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
-// us-802a9988 (__ct__802A7254)
+// TU-local helper declarations (moved from CVS_THREAD_HP.hpp).
+#include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
+
+// C-linkage imports from sibling voice modules (retail-unmangled names).
+extern "C" {
+    int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
+}
+
+// Circular voice-node list returned by the voice manager getListB28().
+// Each node's field_8 points at the CCharVoice embedded in the handle
+// (i.e. handle + 0x3E9C). Same layout family as CVS_THREAD_BATTLE_END_SP.hpp.
+struct CVoiceListNode {
+    CVoiceListNode* field_0;  // 0x00: next node
+    CVoiceListNode* field_4;  // 0x04: previous node
+    cf::CCharVoice* field_8;  // 0x08: &handle->voice
+};
+
+struct CVoiceManager {
+    void* field_0;              // 0x00
+    CVoiceListNode* field_4;    // 0x04: circular-list sentinel
+};
+
+// C++-linkage voice-manager query (retail mangled name getListB28__Fv).
+CVoiceManager* getListB28();
+
+// Phantom vtable view over a CVoiceHandle vtable (vtable pointer at +0x00) so
+// the idle-check slot at byte offset 0x2BC (index 175) can be dispatched as a
+// real r12-chained virtual call matching retail. Only cast + call a slot, so
+// no vtable is emitted in this TU.
+struct CVoiceVTV {
+#define CVTV_N(n) virtual void s##n();
+    CVTV_N(0) CVTV_N(1) CVTV_N(2) CVTV_N(3) CVTV_N(4) CVTV_N(5) CVTV_N(6) CVTV_N(7) CVTV_N(8) CVTV_N(9)
+    CVTV_N(10) CVTV_N(11) CVTV_N(12) CVTV_N(13) CVTV_N(14) CVTV_N(15) CVTV_N(16) CVTV_N(17) CVTV_N(18) CVTV_N(19)
+    CVTV_N(20) CVTV_N(21) CVTV_N(22) CVTV_N(23) CVTV_N(24) CVTV_N(25) CVTV_N(26) CVTV_N(27) CVTV_N(28) CVTV_N(29)
+    CVTV_N(30) CVTV_N(31) CVTV_N(32) CVTV_N(33) CVTV_N(34) CVTV_N(35) CVTV_N(36) CVTV_N(37) CVTV_N(38) CVTV_N(39)
+    CVTV_N(40) CVTV_N(41) CVTV_N(42) CVTV_N(43) CVTV_N(44) CVTV_N(45) CVTV_N(46) CVTV_N(47) CVTV_N(48) CVTV_N(49)
+    CVTV_N(50) CVTV_N(51) CVTV_N(52) CVTV_N(53) CVTV_N(54) CVTV_N(55) CVTV_N(56) CVTV_N(57) CVTV_N(58) CVTV_N(59)
+    CVTV_N(60) CVTV_N(61) CVTV_N(62) CVTV_N(63) CVTV_N(64) CVTV_N(65) CVTV_N(66) CVTV_N(67) CVTV_N(68) CVTV_N(69)
+    CVTV_N(70) CVTV_N(71)
+    virtual float s72();  // slot 72 = vtable offset 0x128: HP-ratio numerator
+    virtual float s73();  // slot 73 = vtable offset 0x12C: HP-ratio denominator
+    CVTV_N(74) CVTV_N(75) CVTV_N(76) CVTV_N(77) CVTV_N(78) CVTV_N(79)
+    CVTV_N(80) CVTV_N(81) CVTV_N(82) CVTV_N(83) CVTV_N(84) CVTV_N(85) CVTV_N(86) CVTV_N(87) CVTV_N(88) CVTV_N(89)
+    CVTV_N(90) CVTV_N(91) CVTV_N(92) CVTV_N(93) CVTV_N(94) CVTV_N(95) CVTV_N(96) CVTV_N(97) CVTV_N(98) CVTV_N(99)
+    CVTV_N(100) CVTV_N(101) CVTV_N(102) CVTV_N(103) CVTV_N(104) CVTV_N(105) CVTV_N(106) CVTV_N(107) CVTV_N(108) CVTV_N(109)
+    CVTV_N(110) CVTV_N(111) CVTV_N(112) CVTV_N(113) CVTV_N(114) CVTV_N(115) CVTV_N(116) CVTV_N(117) CVTV_N(118) CVTV_N(119)
+    CVTV_N(120) CVTV_N(121) CVTV_N(122) CVTV_N(123) CVTV_N(124) CVTV_N(125) CVTV_N(126) CVTV_N(127) CVTV_N(128) CVTV_N(129)
+    CVTV_N(130) CVTV_N(131) CVTV_N(132) CVTV_N(133) CVTV_N(134) CVTV_N(135) CVTV_N(136) CVTV_N(137) CVTV_N(138) CVTV_N(139)
+    CVTV_N(140) CVTV_N(141) CVTV_N(142) CVTV_N(143) CVTV_N(144) CVTV_N(145) CVTV_N(146) CVTV_N(147) CVTV_N(148) CVTV_N(149)
+    CVTV_N(150) CVTV_N(151) CVTV_N(152) CVTV_N(153) CVTV_N(154) CVTV_N(155) CVTV_N(156) CVTV_N(157) CVTV_N(158) CVTV_N(159)
+    CVTV_N(160) CVTV_N(161) CVTV_N(162) CVTV_N(163) CVTV_N(164) CVTV_N(165) CVTV_N(166) CVTV_N(167) CVTV_N(168) CVTV_N(169)
+    CVTV_N(170) CVTV_N(171) CVTV_N(172)
+#undef CVTV_N
+    virtual int idle();
+};
+
+// Tail view of a CVoiceHandle covering the voice sub-state index at +0x3F28
+// (same layout family as CScenarioLogOwner::field_0x3F28; the base header's
+// CVoiceHandle reaches +0x3F60 only as opaque padding).
+struct CVoiceHandleState {
+    u8 _00[0x3F28];
+    u16 field_0x3F28;  // 0x3F28: sub-state index (8 -> base 3)
+};
+
+
+// Randomly pick one idle voice handle from the voice-manager circular list,
+// excluding `exclude` (NULL when none available). Retail symbol is the plain
+// unmangled name, so keep C linkage.
+extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
+
+
+// Retail ptmf constant {0, -1, notifyComplete} (see playChange).
+extern u32 lbl_eu_80539C10[3];
+
+namespace cf {
+
+// us-802a9988
 // Factory for CVS_THREAD_HP. Takes a source voice handle and an integer
 // value (negative -> refuse). Gates on the handle's manager flag (bit 1) and
 // idle state, then picks the HP-change voice ID (0x516 / 0x515) from two
 // HP-ratio thresholds computed via vtable slots 72/73, allocates a 0xD2-byte
-// handle buffer and the 0x28-byte thread object, runs the base constructor
-// and sets the derived vtable / slot fields inside the try block, then installs
-// its advancePlay handler as a real member-function pointer.
+// priority slot, placement-constructs the 0x28-byte thread object in the
+// voice arena, then installs its advancePlay handler.
 
 // Retail saves r28-r31 / f30-f31 individually; unit-level -O4,s merges them
 // into savegpr helpers, so size-opt must be off here.
@@ -36,9 +114,9 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(CVoiceHandle* handle, int arg) {
         rem = rem / den;
         den = ((CVoiceVTV*)handle)->s73();
         f32 ratio = ((CVoiceVTV*)handle)->s72() / den;
-        if (ratio <= 0.1f && 0.1f >= rem) {
+        if (ratio <= 0.1f && 0.1f < rem) {
             voiceId = 0x516;
-        } else if (ratio <= 0.5f && 0.5f >= rem) {
+        } else if (ratio <= 0.5f && 0.5f < rem) {
             voiceId = 0x515;
         } else {
             voiceId = -1;
@@ -55,23 +133,12 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(CVoiceHandle* handle, int arg) {
     if (CCharVoiceMan_DispatchById(0xD2, 1) == NULL) {
         return NULL;
     }
-    CVS_THREAD_HP* self = (CVS_THREAD_HP*)CCharVoiceMan_AllocVoiceArena(0x28);
-    if (self == NULL) {
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_HP));
+    if (mem == NULL) {
         return NULL;
     }
 
-    // Retail guards the constructor region with a redundant self null
-    // re-check (the `beq`) and a zero-arg __throw pad; the try-block form
-    // below reproduces that exception lowering.
-    try {
-        __ct__cf_CVS_THREAD(self);
-        ((void**)self)[7] = (void*)lbl_eu_80539C1C;
-        self->field_0x20 = handle;
-        self->field_0x24 = voiceId;
-    } catch (...) {
-        throw;
-    }
-
+    CVS_THREAD_HP* self = new (mem) CVS_THREAD_HP(handle, voiceId);
     self->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_HP::advancePlay);
     return self;
@@ -105,7 +172,7 @@ void CVS_THREAD_HP::advancePlay() {
 // Retail saves/restores r30/r31 individually; unit-level -O4,s merges them
 // into stmw/lmw, so size-opt must be off here (same as HpVoice_RemoveVoice).
 #pragma optimize_for_size off
-// Advance/play: restore the base state triple from the init table, then pick
+// Advance/play: install the notifyComplete handler, then pick
 // a random idle voice handle (excluding this thread's own slot) and play the
 // HP-change voice; on failure fire the playback-start virtual (blank1).
 void CVS_THREAD_HP::playChange() {
@@ -113,6 +180,13 @@ void CVS_THREAD_HP::playChange() {
     if (IsThreadVoiceActive(self) != 0) {
         return;
     }
+    // RESIDUAL (compiler choice): source shape is
+    //     mState = &CVS_THREAD_HP::notifyComplete;
+    // which Wii/1.1 compiles to retail's ptmf copy (word 1 stored before
+    // word 0). This unit is built with GC/3.0a5.2 (configure.py), which
+    // stores word 0 first, so the copy from the retail ptmf constant
+    // lbl_eu_80539C10 ({0, -1, notifyComplete}) stays explicit to keep the
+    // function byte-identical until the unit's compiler is revisited.
     u32 v0;
     const u32* p = lbl_eu_80539C10;
     v0 = *p++;
@@ -149,36 +223,34 @@ void CVS_THREAD_HP::notifyComplete() {
     }
 }
 
-// Remove a voice by matching its embedded CCharVoice pointer against the
-// single slot (field_0x20). A CVoiceHandle stores the CCharVoice at offset
-// 0x3E9C, so a non-null handle is biased by 0x3E9C before comparing.
+// us-802a9d48 (HpVoice_RemoveVoice)
+// Detach a voice: run the base detach, then clear the slot if its owner's
+// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
 // Retail saves r30/r31 with individual interleaved stw/mr pairs, so size-opt
 // must be off for this function (the unit-level -O4,s merges the pair into
 // stmw/lmw, which retail does not use here).
 #pragma optimize_for_size off
-void HpVoice_RemoveVoice(CVS_THREAD_HP* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+void CVS_THREAD_HP::DetachThreadVoice(CCharVoice* voice) {
+    CVS_THREAD::DetachThreadVoice(voice);
 
-    CVoiceHandle* handle = self->field_0x20;
-    CCharVoice* biased = (CCharVoice*)handle;
+    CVoiceHandle* handle = field_0x20;
+    CCharVoice* embedded = (CCharVoice*)handle;
     if (handle != NULL) {
-        biased = &handle->voice;
+        embedded = &handle->voice;
     }
-    if (biased == voicePtr) {
-        self->field_0x20 = NULL;
+    if (embedded == voice) {
+        field_0x20 = NULL;
     }
 }
 #pragma optimize_for_size on
 
-
-// Matches CVS_THREAD::blank1 slot in vtable; HP subclass returns 0xD2 (210).
-// Retail exports the override body under the bare symbol HpVoice_GetBufSize, so
-// the definition keeps the retail name (CVS_THREAD_BATTLE_END_SP precedent:
-// CVSBattleEndSPGetBufSize); the blank1() member decl still satisfies the
-// class interface. Returns the buffer size for this thread type.
-int HpVoice_GetBufSize() {
-    return CVS_THREAD_HP::BUFFER_SIZE;
+// us-802a9da0 (HpVoice_GetBufSize)
+// Priority of an HP thread (also the size reserved by create()).
+int CVS_THREAD_HP::GetPriority() {
+    return 0xD2;
 }
+
+} // namespace cf
 
 // us-802a9da8 (HpVoice_InitPlayerVoice)
 // Retail saves/restores r30/r31 individually; unit-level -O4,s merges them
@@ -192,11 +264,11 @@ int HpVoice_InitPlayerVoice(CVoiceHandle* self) {
         return 0;
     }
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    CCharVoice* biased = (CCharVoice*)self;
+    cf::CCharVoice* biased = (cf::CCharVoice*)self;
     if (self != NULL) {
         biased = &self->voice;
     }
-    if (biased != (CCharVoice*)cf::CfGameManager::getPlayer(0)) {
+    if (biased != (cf::CCharVoice*)cf::CfGameManager::getPlayer(0)) {
         return 0;
     }
     if (((CVoiceVTV*)self)->idle() != 0) {
@@ -205,7 +277,7 @@ int HpVoice_InitPlayerVoice(CVoiceHandle* self) {
     if (CCharVoiceMan_DispatchById(0x136, 1) == NULL) {
         return 0;
     }
-    CCharVoice* selfBiased = (CCharVoice*)self;
+    cf::CCharVoice* selfBiased = (cf::CCharVoice*)self;
     if (self != NULL) {
         selfBiased = &self->voice;
     }
@@ -230,7 +302,7 @@ int HpVoice_InitVoiceId(CVoiceHandle* self) {
     }
 
     // Bias the handle to its embedded CCharVoice (voice lives at +0x3E9C).
-    CCharVoice* biased = (CCharVoice*)self;
+    cf::CCharVoice* biased = (cf::CCharVoice*)self;
     if (self != NULL) {
         biased = &self->voice;
     }

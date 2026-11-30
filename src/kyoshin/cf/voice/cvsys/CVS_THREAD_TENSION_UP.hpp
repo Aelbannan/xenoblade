@@ -30,37 +30,36 @@ struct CVS_THREAD_TENSION_UP_Vtbl {
 #undef CVT_PAD32
 #undef CVT_PAD64
 
-// Named view over the CVS_THREAD init-state triple (bytes 0x00-0x08).
-struct CVS_THREAD_TENSION_UP_INIT {
-    u32 word0;  // 0x00
-    u32 word1;  // 0x04
-    u32 word2;  // 0x08
-};
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 lbl_eu_80539D44[3];  // vtable for CVS_THREAD_TENSION_UP
+namespace cf {
 
 /**
- * CVS_THREAD_TENSION_UP - voice thread for tension-up audio events.
+ * cf::CVS_THREAD_TENSION_UP - voice thread for tension-up audio events.
  *
- * Inherits from CVS_THREAD and returns a smaller thread-local buffer
- * (130 bytes) compared to other variants like BUF (260) or FAINT (240).
+ * Retail __vt__Q22cf21CVS_THREAD_TENSION_UP = {RTTI, 0, PlayThreadVoice,
+ * DetachThreadVoice (override), GetPriority (override), IsReleasable,
+ * PlayVoice}; base list {__RTTI__Q22cf10CVS_THREAD, 0}.
+ * Object size: 0x2C.
  */
-struct CVoiceFactory;
-
 class CVS_THREAD_TENSION_UP : public CVS_THREAD {
 public:
-    static const int BUFFER_SIZE = 0x82;
+    CVS_THREAD_TENSION_UP(CVoiceHandle* owner, int index)
+        : field_0x20(owner), field_0x24(index), field_0x28(0) {}
 
-    CVoiceHandle* field_0x20;  // 0x20: back-pointer to owning manager
-    s32 field_0x24;            // 0x24: thread index
-    u8 field_0x28;             // 0x28: flag (0 = normal, 1 = reversed)
+    // The owner is the voice handle itself: create() tests its
+    // factory-active flag (+0x3F00 bit 1) and stores it in field_0x20.
+    static CVS_THREAD_TENSION_UP* create(CVoiceHandle* owner, int index);
 
-    int blank1() override;
+    virtual void DetachThreadVoice(CCharVoice* voice);
+    virtual int GetPriority();
 
     // Voice-event state handlers installed into the inherited state member.
     void update();
     void selectAndPlay();
     void tryRunSlotAction();
-    static CVS_THREAD_TENSION_UP* create(CVoiceFactory* factory, int index);
+
+    CVoiceHandle* field_0x20;  // 0x20: owning voice handle
+    s32 field_0x24;            // 0x24: thread index
+    u8 field_0x28;             // 0x28: flag (0 = normal, 1 = reversed)
 };
+
+} // namespace cf

@@ -215,7 +215,7 @@ if (CMenuBattleChain::sInstance != NULL) {
     u32 heap = CWorkThreadSystem::getWorkMem();
     // Retail keeps obj live in r3 by chaining the ctor's `this` return
     // through the null-check, avoiding a fourth callee-saved register.
-    CMenuBattleChain* obj = new (mtl::MemManager::allocate(0xa0, heap))
+    CMenuBattleChain* obj = new (heap)
         CMenuBattleChain(scene, chainType);
     // Retail keeps obj live in r3 across the singleton store so Regist is
     // called directly on it; the global is re-read only for the return value.

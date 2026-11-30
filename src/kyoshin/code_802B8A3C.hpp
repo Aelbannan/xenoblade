@@ -17,34 +17,6 @@ struct OrderGimmickList {
     OrderGimmickNode* head; // 0x04
 };
 
-// ── CVS_THREAD_ORDER extra state ─────────────────────────────────────────
-// The retail object is one word larger than the header's CVS_THREAD base: a
-// slot/owner field lives at +0x20.  The accessor below keeps that offset.
-struct CVS_THREAD_ORDER_Data {
-    CVS_THREAD base;          // 0x00-0x20 (vtable at 0x1C)
-    CVoiceHandle* field_0x20; // 0x20 slot/owner handle
-};
-
-// Raw word view over the CVS_THREAD head (the installed ptmf is
-// stored/restored by the retail code as three plain u32 words).
-struct OrderThreadWords {
-    u32 words[3]; // 0x00-0x08
-};
-
-// Raw layout of the CVS_THREAD_ORDER object exposing the implicit vtable
-// pointer at 0x1C and the owner slot at 0x20.
-struct CVS_THREAD_ORDER_raw {
-    u32 state0;               // 0x00
-    u32 state1;               // 0x04
-    u32 state2;               // 0x08
-    u32 field_0x0C;           // 0x0C
-    u32 field_0x10;           // 0x10
-    u32 field_0x14;           // 0x14
-    u32 field_0x18;           // 0x18
-    u32* vtable;              // 0x1C
-    CVoiceHandle* field_0x20; // 0x20 owner/slot handle
-};
-
 // Battle-manager view for the two offsets this unit touches: the battle
 // object-list sentinel at +0x48 and the active-battle s16 flag at +0x20C8
 // (matching the retail lwz/lha loads).
@@ -116,34 +88,15 @@ struct OrderConfigEntry {
     s16 field_6;  // +0x06 voice id passed to RequestVoicePlayback /* 0x06 */
 };
 
-// ── Data imports (plain globals: MWCC does not mangle global data names) ──
-extern u32 lbl_eu_8053B7E8[3];   // ORDER init-state triple
-extern u32 lbl_eu_8053B800[3];   // startOrderThreadPlayback init-state triple
-extern u32 lbl_eu_8053B80C[3];   // dispatchOrderThreadPlayback init-state triple
-extern u32 lbl_eu_8053B818[];    // CVS_THREAD_ORDER vtable
-extern OrderConfigEntry lbl_eu_8053B840[]; // requestOrderConfigVoice config table
+// requestOrderConfigVoice config table (defined in code_802B8A3C.cpp).
+extern OrderConfigEntry lbl_eu_8053B840[];
 
 // C-ABI function imports (retail symbols are unmangled C -> extern "C").
 extern "C" {
-    int                 IsThreadVoiceActive(CVS_THREAD* self);
-    int                 TryRequestVoice(CVS_THREAD* self, CCharVoice* voicePtr, int voiceId);
-    int                 RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
-
-
-    void*               CCharVoiceMan_AllocVoiceArena(int size);
+    int                 RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
     void*               MapFx_ResolveOwner(void* r3);
-
-    void                __ct__cf_CVS_THREAD();
-
-    // Runtime rethrow (NMWException.h): declared noreturn so MWCC elides the
-    // __end__catch epilogue of a catch-all handler ending in `bl __throw`.
-    // Pointer args kept as u32: the runtime ABI passes raw addresses and this
-    // avoids opaque-pointer types in the TU.
-    __declspec(noreturn) void __throw(char* throwtype, u32 location,
-                                      u32 dtor);
 }
 OrderGimmickList*   getReslistB48();
-CVoiceHandle*       CCharVoiceMan_DispatchById(int size, int align);
 void*               HpVoice_FindBySubState(int arg);
 
 // C++-mangled retail helper findObjectById__Fi (actor id -> action source).

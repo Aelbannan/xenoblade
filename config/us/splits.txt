@@ -2408,68 +2408,69 @@ kyoshin/cf/chain/CChainEffect.cpp:
 	extab       start:0x8001A910 end:0x8001A928
 	extabindex  start:0x800328E4 end:0x80032908
 	.text       start:0x802A2F28 end:0x802A3230
-
+	.rodata     start:0x80510690 end:0x805106A8
+	.data       start:0x80539890 end:0x805398B0
+	.sdata      start:0x80662C90 end:0x80662C98
 	.sdata2        start:0x80668c50 end:0x80668c58
 kyoshin/cf/voice/CCharVoice.cpp:
 	extab       start:0x8001A928 end:0x8001A960
 	extabindex  start:0x80032908 end:0x8003295C
 	.text       start:0x802A3230 end:0x802A3AF0
-
-	.rodata        start:0x80510690 end:0x805106d8
-	.sdata        start:0x80662c90 end:0x80662ca0
+	.rodata     start:0x805106A8 end:0x805106D8
+	.sdata      start:0x80662C98 end:0x80662CA0
 	.sdata2        start:0x80668c58 end:0x80668c68
 kyoshin/cf/voice/CCharVoiceMan.cpp:
 	extab       start:0x8001A960 end:0x8001AB38
 	extabindex  start:0x8003295C end:0x80032BE4
 	.text       start:0x802A3AF0 end:0x802A61B4
-
-	.data        start:0x80539890 end:0x805398F8
+	.rodata     start:0x805106D8 end:0x805106F0
+	.data       start:0x805398B0 end:0x805398F8
+	.sdata      start:0x80662CA0 end:0x80662CB0
 	.sbss        start:0x80664a58 end:0x80664a60
 	.sdata2     start:0x80668c68 end:0x80668c88
-	.sdata      start:0x80662CA0 end:0x80662CB0
 kyoshin/cf/voice/cvsys/CVS_THREAD.cpp:
 	extab       start:0x8001AB38 end:0x8001ABA0
 	extabindex  start:0x80032BE4 end:0x80032C80
 	.text       start:0x802A61B4 end:0x802A6FA4
-
+	.rodata     start:0x805106F0 end:0x80510700
 	.data        start:0x805398F8 end:0x80539958
-	.rodata        start:0x805106d8 end:0x80510700
 	.sdata        start:0x80662CB0 end:0x80662CC8
 	.sdata2     start:0x80668c88 end:0x80668c90
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp:
 	extab       start:0x8001ABA0 end:0x8001ABEC
 	extabindex  start:0x80032C80 end:0x80032CBC
 	.text       start:0x802A6FA4 end:0x802A757C
-
-	.data        start:0x80539958 end:0x805399ec
-	.rodata        start:0x80510700 end:0x80510738
-	.sdata        start:0x80662cc8 end:0x80662ce8
+	.rodata     start:0x80510700 end:0x80510720
+	.data       start:0x80539958 end:0x805399E0
+	.sdata      start:0x80662CC8 end:0x80662CE0
 kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp:
 	extab       start:0x8001ABEC end:0x8001AC38
 	extabindex  start:0x80032CBC end:0x80032CF8
 	.text       start:0x802A757C end:0x802A7F64
-
-	.data        start:0x805399ec end:0x80539a30
+	.rodata     start:0x80510720 end:0x80510738
+	.data       start:0x805399E0 end:0x80539A30
+	.sdata      start:0x80662CE0 end:0x80662CE8
 kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp:
 	extab       start:0x8001AC38 end:0x8001AC8C
 	extabindex  start:0x80032CF8 end:0x80032D40
 	.text       start:0x802A7F64 end:0x802A82BC
-
+	.rodata     start:0x80510738 end:0x80510750
 	.data        start:0x80539a30 end:0x80539a68
+	.sdata      start:0x80662CE8 end:0x80662CF0
 kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp:
 	extab       start:0x8001AC8C end:0x8001ACD8
 	extabindex  start:0x80032D40 end:0x80032D7C
 	.text       start:0x802A82BC end:0x802A8608
-
-	.data        start:0x80539a68 end:0x80539ae8
-	.rodata        start:0x80510738 end:0x80510780
-	.sdata        start:0x80662ce8 end:0x80662d00
+	.rodata     start:0x80510750 end:0x80510768
+	.data       start:0x80539A68 end:0x80539AB8
+	.sdata      start:0x80662CF0 end:0x80662CF8
 kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp:
 	extab       start:0x8001ACD8 end:0x8001AD44
 	extabindex  start:0x80032D7C end:0x80032DE8
 	.text       start:0x802A8608 end:0x802A91DC
-
-	.data        start:0x80539ae8 end:0x80539b58
+	.rodata     start:0x80510768 end:0x80510780
+	.data       start:0x80539AB8 end:0x80539B58
+	.sdata      start:0x80662CF8 end:0x80662D00
 	.sdata2     start:0x80668c90 end:0x80668ca0
 kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp:
 	extab       start:0x8001AD44 end:0x8001AD98
@@ -2610,11 +2611,10 @@ kyoshin/CNandData.cpp:
 	extabindex  start:0x80033490 end:0x800334B4
 	.text       start:0x802B11C0 end:0x802B12DC
 	.ctors      start:0x804FA0A0 end:0x804FA0A4
-
-	.bss        start:0x80577348 end:0x80577680
-	.data        start:0x8053a3d8 end:0x8053a420
 	.rodata        start:0x80510d60 end:0x80510e18
-	.sdata        start:0x80662e00 end:0x80662e10
+	.data        start:0x8053a3d8 end:0x8053a420
+	.bss        start:0x80577348 end:0x80577680
+	.sdata      start:0x80662E00 end:0x80662E08
 kyoshin/CErrMes.cpp:
 	extab       start:0x8001B60C end:0x8001B61C
 	extabindex  start:0x800334B4 end:0x800334CC
@@ -2628,23 +2628,22 @@ kyoshin/plugin/pluginHelp.cpp:
 	extab       start:0x8001B61C end:0x8001B634
 	extabindex  start:0x800334CC end:0x800334F0
 	.text       start:0x802B1634 end:0x802B177C
-
+	.rodata     start:0x80513458 end:0x80513488
 	.data        start:0x8053a498 end:0x8053a4b8
-	.rodata        start:0x80513458 end:0x805134a8
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp:
 	extab       start:0x8001B634 end:0x8001B6D8
 	extabindex  start:0x800334F0 end:0x800335B0
 	.text       start:0x802B177C end:0x802B24F0
-
-	.data        start:0x8053a4b8 end:0x8053ac88
+	.rodata     start:0x80513488 end:0x805134A8
+	.data       start:0x8053A4B8 end:0x8053AAA8
+	.sdata      start:0x80662E08 end:0x80662E10
 	.sdata2     start:0x80668ea8 end:0x80668ec0
 kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp:
 	extab       start:0x8001B6D8 end:0x8001B73C
 	extabindex  start:0x800335B0 end:0x80033610
 	.text       start:0x802B24F0 end:0x802B2E40
-
-	.data        start:0x8053ac88 end:0x8053ad08
 	.rodata        start:0x805134a8 end:0x805134f0
+	.data       start:0x8053AAA8 end:0x8053AD08
 	.sdata        start:0x80662e10 end:0x80662e28
 kyoshin/menu/CMenuGCItem.cpp:
 	extab       start:0x8001B73C end:0x8001B838

@@ -149,10 +149,7 @@ extern "C" CCol6CheckBat* __ct__CCol6CheckBat(CProcess* parent) {
         return 0;
     }
 
-    CCol6CheckBat* obj = reinterpret_cast<CCol6CheckBat*>(
-        mtl::MemManager::allocate(0x74, CWorkThreadSystem::getWorkMem()));
-
-    new (obj) CCol6CheckBat(parent);
+    CCol6CheckBat* obj = new (CWorkThreadSystem::getWorkMem()) CCol6CheckBat(parent);
 
     sCol6CheckBatInstance = (int)(uintptr_t)obj;
     ((CProcess*)obj)->Regist(parent, false);
@@ -492,11 +489,8 @@ IUIWindow* col6HintAlloc(CProcess* pParent, CScn* pScene) {
         return 0;
     }
 
-    CCol6Hint* obj = reinterpret_cast<CCol6Hint*>(
-        mtl::MemManager::allocate(0x17c, CWorkThreadSystem::getWorkMem()));
-    // Reassign the (self-returning) ctor result so MWCC keeps obj in r3
-    // across the call instead of spilling it to a callee-saved register.
-    obj = new (obj) CCol6Hint(reinterpret_cast<CProcess*>(pScene));
+    CCol6Hint* obj =
+        new (CWorkThreadSystem::getWorkMem()) CCol6Hint(reinterpret_cast<CProcess*>(pScene));
     sCol6SystemInstance = (int)(uintptr_t)obj;
     reinterpret_cast<CProcess*>((uintptr_t)sCol6SystemInstance)->Regist(pParent, false);
     return reinterpret_cast<IUIWindow*>((uintptr_t)sCol6SystemInstance);
@@ -1549,9 +1543,8 @@ IUIWindow* col6SysCreate(CProcess* pParent, CScn* pScene) {
         return 0;
     }
 
-    CCol6System* obj = reinterpret_cast<CCol6System*>(
-        mtl::MemManager::allocate(0x240, CWorkThreadSystem::getWorkMem()));
-    obj = new (obj) CCol6System(reinterpret_cast<CProcess*>(pScene));
+    CCol6System* obj =
+        new (CWorkThreadSystem::getWorkMem()) CCol6System(reinterpret_cast<CProcess*>(pScene));
     sCol6InviteInstance = (int)(uintptr_t)obj;
     reinterpret_cast<CProcess*>((uintptr_t)sCol6InviteInstance)->Regist(pParent, false);
     return reinterpret_cast<IUIWindow*>((uintptr_t)sCol6InviteInstance);

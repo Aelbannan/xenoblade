@@ -32,6 +32,5 @@ struct CScnBlend : public CScnFilter {
     s32 field_0x5C;     // blend mode (compared against 3 for the two-stage path)
     u32 field_0x60;
     u32 field_0x64;
-    u32 field_0x68;
-    u32 field_0x6C;
+    u32 field_0x68;     // retail sizeof is 0x6C (scnLgtSetBlendBloom allocates 0x6C)
 };

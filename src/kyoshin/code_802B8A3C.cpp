@@ -1,5 +1,6 @@
-// code_802B8A3C: CVS_THREAD_ORDER methods and voice-thread playback stubs.
-// FULL_MATCH: getOrderThreadBufferSize -- buffer-size getter (virtual method override).
+// code_802B8A3C: cf::CVS_THREAD_ORDER (order/command voice thread) and the
+// order config-voice request. The vtable, RTTI and state PMF constants are
+// emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
@@ -8,75 +9,42 @@
 
 #include "kyoshin/code_802B8A3C.hpp"
 
-extern s32 OrderThreadVoiceIds[3]; // name-guess: retail 0x8053B7F4 voice-ID table.
+namespace cf {
 
-// us-802bb76c (completeOrderThreadVoice)
-// Completion callback: if no active voice is playing, invoke the playback
-// virtual (blank1, vtable slot 3 / offset 0x8).
-void completeOrderThreadVoice(CVS_THREAD_ORDER* self) {
-    if (IsThreadVoiceActive(self) == 0) {
-        self->PlayThreadVoice();
+// us-802bb4ac (__ct__CVS_THREAD_ORDER)
+// Factory for CVS_THREAD_ORDER: reserves the priority slot (0x78, mode 0),
+// placement-constructs the 0x24-byte thread in the voice arena with its
+// voice-table slot, then installs the first state handler.
+CVS_THREAD_ORDER* CVS_THREAD_ORDER::create(int slot) {
+    if (CCharVoiceMan_DispatchById(0x78, 0) == NULL) {
+        return NULL;
     }
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_ORDER));
+    if (mem == NULL) {
+        return NULL;
+    }
+
+    CVS_THREAD_ORDER* self = new (mem) CVS_THREAD_ORDER(slot);
+    self->mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_ORDER::startOrderThreadPlayback);
+    return self;
 }
+
+} // namespace cf
 
 // name-guess: values read from retail 0x8053B7F4 (0x9C5, 0x9C6, -1).
 s32 OrderThreadVoiceIds[3] = { 0x9C5, 0x9C6, -1 };
 
-// us-802bb4ac (__ct__CVS_THREAD_ORDER)
-// Factory/constructor for CVS_THREAD_ORDER. Reserves a discarded 0x78-byte
-// handle buffer, allocates the 0x24-byte object, constructs the base, sets
-// the vtable/owner fields, and copies the init-state triple from
-// lbl_eu_8053B7E8. Returns NULL on allocation failure.
-CVS_THREAD_ORDER* __ct__CVS_THREAD_ORDER(CVoiceHandle* owner) {
-    u32 v1;
-
-    if (CCharVoiceMan_DispatchById(0x78, 0) == NULL) {
-        return NULL;
-    }
-    CVS_THREAD_ORDER* self = (CVS_THREAD_ORDER*)CCharVoiceMan_AllocVoiceArena(0x24);
-    if (self == NULL) {
-        return NULL;
-    }
-    CVS_THREAD_ORDER_raw* raw = (CVS_THREAD_ORDER_raw*)self;
-
-    // Retail guards the constructor region with a redundant self null
-    // re-check (the `beq`) and a zero-arg __throw pad; the try-block form
-    // below reproduces that exception lowering.
-    if (self != NULL) {
-        try {
-            // Base constructor (self still live in r3), then vtable + owner.
-            __ct__cf_CVS_THREAD();
-            raw->vtable = (u32*)lbl_eu_8053B818;
-            raw->field_0x20 = owner;
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Copy init data from the global table into the object's first 3 u32s.
-    const u32* base = (const u32*)(u32)lbl_eu_8053B7E8;
-    v1 = base[1];
-    raw->state0 = base[0];
-    raw->state1 = v1;
-    raw->state2 = base[2];
-
-    return self;
-}
+namespace cf {
 
 // us-802bb57c (startOrderThreadPlayback)
 // (Re)initialise the thread and start playback. If a battle is active, or
 // the player's voice is idle and the per-slot voice id allows it, plays the
 // configured voice for this thread's slot.
-void startOrderThreadPlayback(CVS_THREAD_ORDER* self) {
-    // Copy init-state triple. First element read via post-increment (lwzu);
-    // words 1 and 2 are indexed off the base pointer.
-    u32 v0;
-    u32* src = (u32*)(u32)lbl_eu_8053B800;
-    v0 = *src++;
-    OrderThreadWords* words = (OrderThreadWords*)self;
-    words->words[1] = src[0];
-    words->words[0] = v0;
-    words->words[2] = src[1];
+void CVS_THREAD_ORDER::startOrderThreadPlayback() {
+    CVS_THREAD_ORDER* self = this;
+    mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_ORDER::dispatchOrderThreadPlayback);
 
     if (((BattleMgrView*)cf::CBattleManager::getInstance())->field_0x20C8 != 0) {
         // Battle is active: jump straight to playback.
@@ -95,13 +63,12 @@ void startOrderThreadPlayback(CVS_THREAD_ORDER* self) {
     }
 
     // Look up the voice id for this thread's slot; play only if positive.
-    int idx = ((u32*)self)[8];   // owner/slot field at +0x20
-    s32 tableVal = OrderThreadVoiceIds[idx];
+    s32 tableVal = OrderThreadVoiceIds[self->mSlot];
     if (tableVal <= 0) {
         return;
     }
 
-    CCharVoice* biased = (CCharVoice*)handle;
+    cf::CCharVoice* biased = (cf::CCharVoice*)handle;
     if (handle != NULL) {
         biased = &handle->voice;
     }
@@ -115,9 +82,8 @@ void startOrderThreadPlayback(CVS_THREAD_ORDER* self) {
 // progress, completes early; otherwise copies the init triple, enumerates the
 // player's battle-voice list and plays a random voice (mtRand(2)+0x9C9) for
 // each idle entry.
-void dispatchOrderThreadPlayback(CVS_THREAD_ORDER* self) {
-    u32 v0;
-    u32* src;
+void CVS_THREAD_ORDER::dispatchOrderThreadPlayback() {
+    CVS_THREAD_ORDER* self = this;
     CVoiceHandle* handle;
     CVoiceHandle* arr[3];
     CVoiceHandle** bb;
@@ -133,13 +99,8 @@ void dispatchOrderThreadPlayback(CVS_THREAD_ORDER* self) {
         return;
     }
 
-    // Copy init-state triple: word 0 read via post-increment (lwzu), words
-    // 1 and 2 read back through the retained base pointer.
-    src = (u32*)(u32)lbl_eu_8053B80C;
-    v0 = *src++;
-    ((OrderThreadWords*)self)->words[1] = src[0];
-    ((OrderThreadWords*)self)->words[0] = v0;
-    ((OrderThreadWords*)self)->words[2] = src[1];
+    mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_ORDER::completeOrderThreadVoice);
 
     handle = (CVoiceHandle*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
     count = HpVoice_CollectIdle((CVoiceHandle**)arr, 3, handle);
@@ -163,11 +124,33 @@ void dispatchOrderThreadPlayback(CVS_THREAD_ORDER* self) {
     }
 }
 
-// Virtual method override: returns the buffer size for this thread type.
-// Matches CVS_THREAD::blank1 slot in vtable; ORDER subclass returns 0x78 (120).
-int getOrderThreadBufferSize(CVS_THREAD_ORDER* self) {
-    return CVS_THREAD_ORDER::BUFFER_SIZE;
+// us-802bb76c (completeOrderThreadVoice)
+// Completion callback: if no active voice is playing, finish the thread.
+void CVS_THREAD_ORDER::completeOrderThreadVoice() {
+    if (IsThreadVoiceActive(this) == 0) {
+        PlayThreadVoice();
+    }
 }
+
+// us-802bb7b4 (getOrderThreadBufferSize)
+int CVS_THREAD_ORDER::GetPriority() {
+    return 0x78;
+}
+
+} // namespace cf
+
+// Config table for requestOrderConfigVoice: {key (sub-state id), voice
+// selector index, voice id}, zero-terminated (retail 0x8053B840).
+OrderConfigEntry lbl_eu_8053B840[8] = {
+    { 0x1E, 1, 0xFA1 },
+    { 0x1F, 1, 0xFA1 },
+    { 0x3D, 2, 0xFA1 },
+    { 0x86, 1, 0xFA4 },
+    { 0x1A1, 2, 0xFA3 },
+    { 0x27E, 1, 0xFA6 },
+    { 0x652, 1, 0xFA7 },
+    { 0, 0, 0 },
+};
 
 // us-802bb7bc (requestOrderConfigVoice)
 // Resolve a config entry from the player's voice selector; failing that, walk
@@ -280,6 +263,6 @@ int requestOrderConfigVoice() {
     if (playHandle != NULL) {
         playHandle = (CVoiceHandle*)&playHandle->voice;
     }
-    RequestVoicePlayback((CCharVoice*)playHandle, voiceId, 0x14);
+    RequestVoicePlayback((cf::CCharVoice*)playHandle, voiceId, 0x14);
     return 0;
 }

@@ -8,7 +8,7 @@
 // type is not yet identified, so only the offsets actually read are declared.
 struct BattleGauge {
     u8 pad_00[0x3E9C];
-    CCharVoice* voiceEntry;                      // +0x3E9C voice-position sub-object
+    cf::CCharVoice* voiceEntry;                      // +0x3E9C voice-position sub-object
     u8 pad_3EA0[0x3F00 - 0x3EA0];
     u32 flags;                                   // +0x3F00 flag word (bit 1 = battle enabled?)
 };
@@ -19,7 +19,7 @@ struct BattleGauge {
 
 // C-ABI import from the CVS voice-thread family (retail .text:0x802A6488,
 // unmangled name; the CVS_THREAD_* classes declare the same parameter list).
-extern "C" int RequestVoicePlayback(CCharVoice* voicePtr, int voiceId, int arg);
+extern "C" int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 // C-ABI voice-event dispatch defined in CCharVoiceMan.cpp.
 int CCharVoiceMan_DispatchById(int a, int b);
 
@@ -72,6 +72,6 @@ extern "C" bool BattleGaugeTierVoiceGate(BattleGauge* obj, f32 curVal, f32 prevV
     if (obj != NULL) {
         obj = reinterpret_cast<BattleGauge*>(&obj->voiceEntry);
     }
-    RequestVoicePlayback(reinterpret_cast<CCharVoice*>(obj), voiceID, 0x7D);
+    RequestVoicePlayback(reinterpret_cast<cf::CCharVoice*>(obj), voiceID, 0x7D);
     return false;
 }

@@ -181,8 +181,7 @@ CMenuItemExchange* ItemEx_Create(CProcess* registParent, CScn* scene,
     if (sItemExInstance != NULL) {
         return NULL;
     }
-    CMenuItemExchange* obj = new (mtl::MemManager::allocate(
-        0x5124, CWorkThreadSystem::getWorkMem()))
+    CMenuItemExchange* obj = new (CWorkThreadSystem::getWorkMem())
         CMenuItemExchange(scene, arg);
     sItemExInstance = obj;
     sItemExInstance->Regist(registParent, false);

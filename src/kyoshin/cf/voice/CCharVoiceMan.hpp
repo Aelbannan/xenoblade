@@ -14,14 +14,6 @@ namespace cf{
     class CfObjectImplPcBattle4;
     class CVS_THREAD;
 
-    struct CSoundNode {
-        u8 unk0[0xC];
-        CSoundNode* next;
-        u8 unk10[0x8];
-        u32 field_18;
-        void* field_1C;
-        u8 unk20[0x10];
-    };
 
     struct CVoiceBtlSlot {
         u32 id0;
@@ -77,8 +69,8 @@ namespace cf{
         u8 mArena[0x200];
         u32 mAllocOffset;
         u32 mHeadOffset;
-        CSoundNode* mNodeHead;
-        CSoundNode* mNodeTail;
+        CVS_THREAD* mNodeHead;
+        CVS_THREAD* mNodeTail;
         u8 mActive;
         u8 mPaused;
         u8 unk216[2];
@@ -99,59 +91,37 @@ namespace cf{
 }
 class CScn;
 extern "C" u32 sVoiceEventIdCounter;
+cf::CVS_THREAD* VisBreak_AllocVoiceHandle();
+extern "C" cf::CVS_THREAD* playEhpStartVoice(void* actor);
+cf::CVS_THREAD* selectEhpVoicePair(int newCount, int oldCount);
 extern "C" mtl::ALLOC_HANDLE Scn_CallUnk8C_V10(void* src);
 extern "C" int BtlBeg_IsVoiceBit_03A4(void* self);
-cf::CSoundNode* VisBreak_AllocVoiceHandle();
-class CVS_THREAD_BUF { public: static cf::CSoundNode* create(); };
-class CVS_THREAD_VISION_TELL { public: static CVS_THREAD_VISION_TELL* create(struct CVoiceHandle*, struct CVoiceHandle*); };
-extern "C" cf::CSoundNode* ReviveVxInitVoice3C();
-extern "C" cf::CSoundNode* ErrWin_PlayBattleVoice_5970();
-extern "C" cf::CSoundNode* __ct__CVS_THREAD_ORDER(struct CVoiceHandle* owner);
-class CVS_THREAD_TENSION_UP { public: static CVS_THREAD_TENSION_UP* create(struct CVoiceFactory*, int); };
-extern "C" cf::CSoundNode* playEhpStartVoice(void* actor);
-namespace cf { class CVS_THREAD_CHAIN { public: static CVS_THREAD_CHAIN* create(); }; }
-class CVS_THREAD_SUDDEN { public: static CVS_THREAD_SUDDEN* create(); };
-cf::CSoundNode* requestOrderConfigVoice();
-extern "C" cf::CSoundNode* FindThreadVoiceNode();
-extern "C" cf::CSoundNode* chainVoiceLifetimeHandler(void* a, void* c);
-class CVS_THREAD_HP { public: static CVS_THREAD_HP* create(struct CVoiceHandle*, int); };
-class CVS_THREAD_EHP { public: static CVS_THREAD_EHP* create(struct CVoiceHandle*, struct CVoiceHandle*, s32); };
-extern "C" cf::CSoundNode* chainVoiceActorTrigger(void* self, int flag);
+extern "C" cf::CVS_THREAD* ReviveVxInitVoice3C();
+extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970();
+cf::CVS_THREAD* requestOrderConfigVoice();
+extern "C" cf::CVS_THREAD* FindThreadVoiceNode();
+extern "C" cf::CVS_THREAD* chainVoiceLifetimeHandler(void* a, void* c);
+extern "C" cf::CVS_THREAD* chainVoiceActorTrigger(void* self, int flag);
 extern "C" int isBattleStatusActive(void* self, int id);
 extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
-class CVS_THREAD;
 // PMF reference entry owned by CCharVoiceMan.cpp; compared by address via
 // __ptmf_cmpr/__ptmf_test, never dispatched here.
-struct CCharVoice;
-typedef void (CCharVoice::*VoiceManPmf)();
+typedef void (cf::CCharVoice::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 extern "C" void* MapFx_ResolveOwner(void* src);
 extern "C" void unlinkFactoryById(void* self, cf::IFactoryEvent* event);
-class CVS_THREAD_VISION_BREAK { public: static CVS_THREAD_VISION_BREAK* create(struct CVoiceHandle*, int); };
-extern "C" int IsThreadVoiceActive(void* node);
-cf::CSoundNode* selectEhpVoicePair(int newCount, int oldCount);
-class CVS_THREAD_BATTLE_MAIN { public: static void* create(int); };
-class CVS_THREAD_BATTLE_END_SP { public: static CVS_THREAD_BATTLE_END_SP* create(); };
-class CVS_THREAD_BATTLE_END { public: static CVS_THREAD_BATTLE_END* create(int); };
-class CVS_THREAD_BATTLE_BEGIN { public: static CVS_THREAD_BATTLE_BEGIN* create(struct CVoiceHandle*, struct CVoiceHandle*); };
 extern "C" cf::CfObjectImplPc18* getCfObjectPc__FPQ22cf12CfObjectMove(void* self);
-extern "C" cf::CSoundNode* BtlBeg_PlayLine_0344(void* src);
+extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
 void* HpVoice_FindBySubState(int a);
 extern "C" void RunVoiceNodeHandler(void* node);
-extern "C" void releaseThreadVoice(void* node);
 extern "C" u8  visionSharedStateFlags;
 extern "C" u16 gmGlobalFlag42;
-extern "C" cf::CSoundNode* playFaintVoice();
+extern "C" cf::CVS_THREAD* playFaintVoice();
 int CCharVoiceMan_EnqueueFaintVoice(void);
 #include "kyoshin/cf/CBattleManager.hpp"
-class CVS_THREAD_PARTY_GAGE { public: static CVS_THREAD_PARTY_GAGE* create(int, int); };
-class CVS_THREAD_FAINT { public: static CVS_THREAD_FAINT* create(struct CVoiceHandle*, struct CVoiceHandle*); };
-class CVS_THREAD_DOWN { public: static CVS_THREAD_DOWN* create(struct CVoiceHandle*, struct CVoiceHandle*); };
-class CVS_THREAD_REVIVE { public: static CVS_THREAD_REVIVE* create(struct CVoiceHandle*, struct CVoiceHandle*); };
-class CVS_THREAD_HAGE { public: static CVS_THREAD_HAGE* create(struct CVoiceHandle*, struct CVoiceHandle*); };
-extern "C" cf::CSoundNode* BattleGaugeTierVoiceGate();
-extern "C" cf::CSoundNode* PlayRandomVoice();
-extern "C" cf::CSoundNode* TutorialList_PlayTutorialVoice();
-extern "C" cf::CSoundNode* ReviveVxInitVoice6E();
-extern "C" cf::CSoundNode* PartyGage_InitVoiceId_8628(void* self);
+extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate();
+extern "C" cf::CVS_THREAD* PlayRandomVoice();
+extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();
+extern "C" cf::CVS_THREAD* ReviveVxInitVoice6E();
+extern "C" cf::CVS_THREAD* PartyGage_InitVoiceId_8628(void* self);

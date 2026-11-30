@@ -958,11 +958,11 @@ void ColiSetEllipsoid(CColiEllipsoidOb* self, const CColiMgr* mgr, const Vec* ot
         src = mgr->mesh->boneTable[self->hd.index];
     }
 
-    // Retail loads the source translation back-to-front (z, y, x) while
-    // storing forward, so pass the components through z/y/x locals.
-    const f32 pz = src[2][3];
-    const f32 py = src[1][3];
+    // Keep the translation components in x/y/z order; MWCC schedules the
+    // three loads back-to-front, as in the retail object.
     const f32 px = src[0][3];
+    const f32 py = src[1][3];
+    const f32 pz = src[2][3];
     self->pos[0] = px;
     self->pos[1] = py;
     self->pos[2] = pz;

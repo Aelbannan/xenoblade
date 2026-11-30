@@ -132,13 +132,15 @@ CGimmickGlobal* __dt__801F3C08(CGimmickGlobal* self, int flags) {
         self->mFlags = 0;
         self->field_0x200 = 0;
         self->field_0x21C = 0.0f;
-        for (s32 i = 0; i < self->mGimmickCount; i++) {
-            CGimmickEntry* g = self->mGimmicks[i];
+        s32 i = 0;
+        CGimmickEntry** p = self->mGimmicks;
+        for (; i < self->mGimmickCount; p++, i++) {
+            CGimmickEntry* g = *p;
             if (g == NULL)
                 continue;
             if (g)
                 ((CGimmickDispatch*)g)->d0(1);
-            self->mGimmicks[i] = 0;
+            *p = 0;
         }
         self->mGimmickCount = 0;
         self->field_0x218 = 0;

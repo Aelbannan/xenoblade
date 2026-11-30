@@ -36,7 +36,7 @@ extern "C" CMenuSelectShop* ShopSel_CreateSingleton(CProcess* parent, void* a2,
         return 0;
 
     CMenuSelectShop* obj =
-        new (mtl::MemManager::allocate(0xd4, CWorkThreadSystem::getWorkMem()))
+        new (CWorkThreadSystem::getWorkMem())
             CMenuSelectShop(a2, a3);
     lbl_eu_806642E8 = (u32)obj;
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);

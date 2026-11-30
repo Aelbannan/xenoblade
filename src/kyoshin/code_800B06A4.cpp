@@ -1666,11 +1666,11 @@ void UnkClass_805764CC::set_float_730(float val){field_0x20.field_0x710 = val;}
 // Size: 0x7C (allocated via allocate(0x7c, ...)).
 
 // Forward declarations for symbols in this TU
-struct CCharVoice;
+namespace cf { class CCharVoice; }
 extern "C" {
     extern u8 lbl_eu_8052AC98[];
     extern u8 lbl_eu_80537FB0[];
-    CCharVoice* __ct__CCharVoice(CCharVoice* self);
+    cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self);
 }
 
 extern "C" void* __ct__800B970C(void* self) {
@@ -1689,7 +1689,7 @@ extern "C" void* __ct__800B970C(void* self) {
     *(u32*)(s + 0x1C) = 0;
 
     // Construct CCharVoice at offset 0x28
-    __ct__CCharVoice((CCharVoice*)(s + 0x28));
+    __ct__CCharVoice((cf::CCharVoice*)(s + 0x28));
 
     // Switch to final vtable and zero extra fields
     *(u32*)(s + 0x6C) = 0;

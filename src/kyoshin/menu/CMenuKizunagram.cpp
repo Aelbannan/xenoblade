@@ -289,13 +289,7 @@ extern "C" CMenuKizunagram* KizunagramCreateSingleton(CProcess* parent, int a, i
         return 0;
     }
 
-    CMenuKizunagram* obj = (CMenuKizunagram*)mtl::MemManager::allocate(
-        0x220, CWorkThreadSystem::getWorkMem());
-    // Placement-new performs the null check that guards the constructor call
-    // (retail's single `if (obj != 0)` branch); assigning the result lets MWCC
-    // reuse r3 after the call instead of preserving `obj` in a callee-saved
-    // register (retail keeps only 3 saved regs here).
-    obj = new (obj) CMenuKizunagram(reinterpret_cast<CProcess*>(a), b);
+    CMenuKizunagram* obj = new (CWorkThreadSystem::getWorkMem()) CMenuKizunagram(reinterpret_cast<CProcess*>(a), b);
     sKizunaInstance = obj;
     obj->Regist(parent, false);
     return sKizunaInstance;

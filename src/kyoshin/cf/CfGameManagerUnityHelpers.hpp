@@ -143,7 +143,7 @@ struct Unk815A4Object {
     u32 field_0x18;
     u32 field_0x1C;
     u8 field_0x20[8];
-    CCharVoice voice_0x28;
+    cf::CCharVoice voice_0x28;
     UnkCharEffect300 effect_0x68;
     u8 parts_0x368[0x30];
 };
@@ -158,7 +158,7 @@ struct Unk80338Object {
     u32 field_0x18;
     u32 field_0x1C;
     u8 field_0x20[8];
-    CCharVoice voice_0x28;
+    cf::CCharVoice voice_0x28;
     UnkCharEffect304 effect_0x68;
     u32 field_0x36C;
     u32 field_0x370;
@@ -177,7 +177,7 @@ struct Unk814BCObject {
     u32 field_0x18;
     u32 field_0x1C;
     u8 field_0x20[8];
-    CCharVoice voice_0x28;
+    cf::CCharVoice voice_0x28;
     UnkCharEffect304 effect_0x68;
 };
 
@@ -191,7 +191,7 @@ struct Unk81B80Object {
     u32 field_0x18;
     u32 field_0x1C;
     u8 field_0x20[8];
-    CCharVoice voice_0x28;
+    cf::CCharVoice voice_0x28;
     void* vtable_0x68;
     u8 effect_0x6C[0x300];
     u32 field_0x36C;
@@ -1504,7 +1504,7 @@ extern "C" Unk80EE4Data* loadMapObjectByName__Q22cf13CfGameManagerFv(
 
 extern "C" u8 lbl_eu_8052AC98[];
 extern "C" u8 lbl_eu_8052ADC0[];
-extern "C" CCharVoice* __ct__CCharVoice(CCharVoice* self);
+extern "C" cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self);
 extern "C" void __ct__cf_CCharEffectEne(void* effect);
 extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self) {
     self->field_0x4 = 0;

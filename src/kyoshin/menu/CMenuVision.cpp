@@ -387,9 +387,7 @@ extern "C" CMenuVision* createVisionMenu(CProcess* self, CProcess* parent) {
     if (sVisionMenuInstance != 0) {
         return 0;
     }
-    CMenuVision* obj = (CMenuVision*)mtl::MemManager::allocate(
-        0x194, CWorkThreadSystem::getWorkMem());
-    obj = new (obj) CMenuVision(reinterpret_cast<CScn*>(parent));
+    CMenuVision* obj = new (CWorkThreadSystem::getWorkMem()) CMenuVision(reinterpret_cast<CScn*>(parent));
     sVisionMenuInstance = obj;
     reinterpret_cast<CProcess*>(obj)->Regist(self, false);
     return sVisionMenuInstance;

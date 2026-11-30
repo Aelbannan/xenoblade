@@ -1378,7 +1378,7 @@ extern "C" cf::CfNandManager* create__Q22cf13CfNandManagerFv(void* parent, void*
         return 0;
     }
     cf::CfNandManager* mgr =
-        new (mtl::MemManager::allocate(0x194, CWorkThreadSystem::getWorkMem()))
+        new (CWorkThreadSystem::getWorkMem())
             cf::CfNandManager(arg);
     ((CProcess*)mgr)->Regist((CProcess*)parent, false);
     return mgr;

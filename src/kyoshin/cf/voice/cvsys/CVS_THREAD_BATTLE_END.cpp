@@ -1,5 +1,8 @@
-// CVS_THREAD_BATTLE_END: voice thread for battle-end audio sequences.
+// cf::CVS_THREAD_BATTLE_END: voice thread for battle-end audio sequences.
 // A voice-slot state machine that cycles through character-voice lines.
+// Retail .text order: create, initSlots, playVoice, advanceSlot,
+// DetachThreadVoice, GetPriority. The vtable, RTTI and state PMF constants
+// are emitted by the compiler.
 
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
@@ -7,9 +10,24 @@
 #include "monolib/math/Random.hpp"
 #include <cstring>
 
-// Real typed voice-ID tables defined at the end of this TU (name-guess markers
-// are attached to the definitions). The private header still carries the old
-// retail-label externs; these are the canonical declarations for the new names.
+// TU-local helper declarations (moved from CVS_THREAD_BATTLE_END.hpp).
+// Intrusive voice list returned by the global voice-item manager.
+// Layout mirrors kyoshin/cf/CfGameManagerUnityHelpers.hpp.
+struct ItemListNode {
+    ItemListNode* next;   // 0x00
+    u32 field_0x4;        // 0x04
+    u8*  object;          // 0x08: embedded CCharVoice (handle+0x3E9C)
+};
+struct ItemListManager {
+    u32 field_0x0;        // 0x00
+    ItemListNode* sentinel; // 0x04
+};
+// Voice/actor-manager list accessor (retail mangled name getListB28__Fv -
+// a global-scope C++ function with no args, so plain C++ linkage is correct).
+ItemListManager* getListB28();
+
+// Voice-ID tables defined at the end of this TU (name-guess markers are
+// attached to the definitions).
 extern u32 BattleEndVoiceIds[];
 extern u32 BattleEndAltVoiceIds[];
 extern u32 BattleEndForcedVoiceIdsA[2];
@@ -196,50 +214,28 @@ public:
     virtual void vf171() = 0;
     virtual void vf172() = 0;
     virtual int isPlaying() = 0;
-};;
+};
 
-// us-802a6fa4 (__ct__802A4870)
-// Placement factory for CVS_THREAD_BATTLE_END (retail keeps this as a free
-// function, not an actual class __ct__).  Allocates a handle buffer (discarded) and the object,
-// runs the base constructor, sets the subclass vtable, then initialises the
-// slot array and state flags (including a random scan direction).
-// The redundant `self != NULL` guard reproduces retail's re-test of the
-// allocation result guarding the EH region; the catch rethrows via
-// __throw(0,0,0) so MWCC elides the __end__catch epilogue.  The init-state
-// triple is copied outside the try.
-CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int owner) {
-    // handleBuf is validated then discarded (retail leaks it here).
+namespace cf {
+
+// us-802a6fa4
+// Factory for CVS_THREAD_BATTLE_END: reserve the priority slot, then
+// placement-construct the thread in the voice arena (the inline ctor seeds
+// the slot array and picks a random scan direction) and install the first
+// voice-event handler.
+CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int forced) {
     if (CCharVoiceMan_DispatchById(0x46, 1) == NULL) {
         return NULL;
     }
 
-    CVS_THREAD_BATTLE_END* self = (CVS_THREAD_BATTLE_END*)CCharVoiceMan_AllocVoiceArena(0x3c);
-    if (self == NULL) {
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_BATTLE_END));
+    if (mem == NULL) {
         return NULL;
     }
 
-    if (self != NULL) {
-        try {
-            __ct__cf_CVS_THREAD(self);
-
-            // Override the vtable at 0x1C with the derived one, then seed
-            // the slot array and direction flag.
-            ((CVS_THREAD_BATTLE_END_raw*)self)->vtable = lbl_eu_805399B8;
-            self->field_0x3a = (u8)owner;
-            memset(self->field_0x20, 0, 0xc);
-
-            self->field_0x2c = 0;
-            self->field_0x30 = 0;
-            self->field_0x34 = 0;
-            self->field_0x39 = 0;
-            self->field_0x38 = (u8)(ml::math::mtRand(2) != 0);
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Install the initial voice-event handler from its typed PTMF constant.
-    self->mState = static_cast<BattleEndState>(&CVS_THREAD_BATTLE_END::initSlots);
+    CVS_THREAD_BATTLE_END* self = new (mem) CVS_THREAD_BATTLE_END(forced);
+    self->mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_BATTLE_END::initSlots);
     return self;
 }
 
@@ -248,7 +244,7 @@ CVS_THREAD_BATTLE_END* CVS_THREAD_BATTLE_END::create(int owner) {
 // slot, and set the active flag based on whether any listed voice is live.
 void CVS_THREAD_BATTLE_END::initSlots() {
     CVS_THREAD_BATTLE_END* self = this;
-    mState = static_cast<BattleEndState>(&CVS_THREAD_BATTLE_END::playVoice);
+    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
 
     int cnt = HpVoice_CollectIdle((CVoiceHandle**)self->field_0x20, 3, 0);
     self->field_0x34 = cnt;
@@ -295,7 +291,7 @@ store:
 // HpVoice_MapSubState mode) and play the appropriate variant ID.
 void CVS_THREAD_BATTLE_END::playVoice() {
     CVS_THREAD_BATTLE_END* self = this;
-    mState = static_cast<BattleEndState>(&CVS_THREAD_BATTLE_END::advanceSlot);
+    mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::advanceSlot);
 
     int idx = self->field_0x30;
     CVoiceHandle* handle = self->field_0x20[idx];
@@ -377,7 +373,7 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
         // Pointer increment reproduces the lwzu/spread load-with-update.
         // v0 declared first so MWCC colours the lwzu destination into r3
         // and the base pointer into r4, matching retail.
-        mState = static_cast<BattleEndState>(&CVS_THREAD_BATTLE_END::playVoice);
+        mState = static_cast<void (CVS_THREAD::*)()>(&CVS_THREAD_BATTLE_END::playVoice);
     } else {
         // Advance/process virtual (vtable offset 8 = PlayThreadVoice), not the
         // size-getter blank1 (offset 0x10).
@@ -386,21 +382,21 @@ void CVS_THREAD_BATTLE_END::advanceSlot() {
 }
 
 // us-802a74fc (EndVoice_RemoveVoice)
-// Remove a released voice from the slot array by matching the embedded
-// CCharVoice pointer against the one being freed.
-void EndVoice_RemoveVoice(CVS_THREAD_BATTLE_END* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+// Detach a voice: run the base detach, then clear every slot whose owner's
+// embedded CCharVoice matches the one being freed.
+void CVS_THREAD_BATTLE_END::DetachThreadVoice(CCharVoice* voice) {
+    CVS_THREAD::DetachThreadVoice(voice);
     CVoiceHandle* handle;
     CCharVoice* vp;
-    CVS_THREAD_BATTLE_END* p = self;
+    CVS_THREAD_BATTLE_END* p = this;
     int i;
-    for (i = 0; i < self->field_0x34; i++) {
+    for (i = 0; i < field_0x34; i++) {
         handle = p->field_0x20[0];
         vp = (CCharVoice*)handle;
         if (handle != NULL) {
             vp = &handle->voice;
         }
-        if (vp == voicePtr) {
+        if (vp == voice) {
             p->field_0x20[0] = NULL;
         }
         // Walk one word per iteration (reproduces retail's cursor register).
@@ -408,39 +404,12 @@ void EndVoice_RemoveVoice(CVS_THREAD_BATTLE_END* self, CCharVoice* voicePtr) {
     }
 }
 
-// Virtual method: returns allocation size (0x46 bytes) for CVS_THREAD_BATTLE_END
-// Caller passes this pointer in r3 which is unused by this override
-int EndVoice_AllocSize() {
-    return 70;
+// us-802a7574 (EndVoice_AllocSize)
+int CVS_THREAD_BATTLE_END::GetPriority() {
+    return 0x46;
 }
 
-// Retail section reconstruction (measured in
-// .scratch/dlabels/a2/CVS_THREAD_BATTLE_END.txt): two .rodata typeinfo
-// names (BATTLE_END and BUF, each sized to absorb the retail pad), four
-// .data init-state triples ({0, -1, callback}), two voice-ID tables, the
-// 7-word thread vtable ({typeinfo, 0, play, remove, allocSize, alwaysTrue,
-// nullDispatch}), the trailing typeinfo-base word, a further triple that
-// references the BUF advance function, and four .sdata objects (two
-// voice-ID pairs read via @sda21, two typeinfo objects). Global-scope data
-// symbols: MWCC does not mangle them.
-//
-// lbl_eu_805399E0's bytes live in this unit's range, so it is defined here
-// as a typed PTMF triple naming the real CVS_THREAD_BUF state handler.
-// lbl_eu_80539A20 / __RTTI__Q22cf10CVS_THREAD live in the BUF / CCharVoiceMan ranges
-// and are referenced, not defined, here.
-#include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
-extern "C" void PlayThreadVoice();
-bool CCharVoiceMan_AlwaysTrue();
-int CCharVoiceMan_NullVoiceDispatch(void* self);
-
-extern u32 lbl_eu_80539A20[4];
-extern u32 __RTTI__Q22cf10CVS_THREAD[2];
-extern u32 __RTTI__Q22cf21CVS_THREAD_BATTLE_END[2];
-extern u32 __RTTI__Q22cf14CVS_THREAD_BUF[2];
-
-extern const char lbl_eu_80510700[0x20] = "cf::CVS_THREAD_BATTLE_END";
-extern const char lbl_eu_80510720[0x18] = "cf::CVS_THREAD_BUF";
-
+} // namespace cf
 
 // name-guess: battle-end voice ID table used by playVoice()
 u32 BattleEndVoiceIds[8] = {
@@ -462,24 +431,6 @@ u32 BattleEndAltVoiceIds[4] = {
     0xB60,
 };
 
-u32 lbl_eu_805399B8[7] = {
-    (u32)__RTTI__Q22cf21CVS_THREAD_BATTLE_END,
-    0,
-    (u32)PlayThreadVoice,
-    (u32)EndVoice_RemoveVoice,
-    (u32)EndVoice_AllocSize,
-    (u32)CCharVoiceMan_AlwaysTrue,
-    (u32)CCharVoiceMan_NullVoiceDispatch,
-};
-
-u32 lbl_eu_805399D4[3] = {
-    (u32)__RTTI__Q22cf10CVS_THREAD,
-    0,
-    0,
-};
-
-extern BattleEndState lbl_eu_805399E0 = &CVS_THREAD_BUF::advanceSlot;
-
 // name-guess: forced-direction battle-end voice ID pair
 extern u32 BattleEndForcedVoiceIdsA[2] = {
     0xB57,
@@ -490,14 +441,4 @@ extern u32 BattleEndForcedVoiceIdsA[2] = {
 extern u32 BattleEndForcedVoiceIdsB[2] = {
     0xB5D,
     0xB5E,
-};
-
-__declspec(section ".sdata") extern u32 __RTTI__Q22cf21CVS_THREAD_BATTLE_END[2] = {
-    (u32)lbl_eu_80510700,
-    (u32)lbl_eu_805399D4,
-};
-
-__declspec(section ".sdata") extern u32 __RTTI__Q22cf14CVS_THREAD_BUF[2] = {
-    (u32)lbl_eu_80510720,
-    (u32)lbl_eu_80539A20,
 };

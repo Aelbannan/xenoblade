@@ -2,6 +2,7 @@
 
 #include <types.h>
 #include "kyoshin/cf/voice/CCharVoice.hpp"
+#include <new>
 
 // ── Helper types for voice-ID selector functions ──────────────────────────
 
@@ -46,7 +47,7 @@ struct CVoiceHandle {
     u8 _pad[0x3374 - 0x1C];             // 0x1C-0x3373
     u32 field_0x3374;                   // 0x3374: handle state flags
     u8 _padB[0x3E9C - 0x3378];          // 0x3378-0x3E9B
-    CCharVoice voice;                    // 0x3E9C-0x3EDB: embedded voice object
+    cf::CCharVoice voice;                // 0x3E9C-0x3EDB: embedded voice object
     u8 _pad2[0x3F00 - 0x3EDC];          // 0x3EDC-0x3EFF
     u32 field_0x3F00;                    // 0x3F00: manager flags (bit 1 = factory active)
     u8 _pad3a[0x3F28 - 0x3F04];         // 0x3F04-0x3F27
@@ -55,32 +56,50 @@ struct CVoiceHandle {
     UnkTarget* unkTarget;                // 0x3F60
 };
 
-class CVS_THREAD{
+namespace cf {
+
+class CCharVoice;
+
+// cf::CVS_THREAD -- abstract base of every character-voice thread.
+//
+// Retail __vt__Q22cf10CVS_THREAD (CVS_THREAD.o .data+0x18) is
+// {RTTI, 0, PlayThreadVoice, DetachThreadVoice, 0, IsReleasable, PlayVoice}:
+// slot +0x10 is pure, there is no virtual dtor and __RTTI__Q22cf10CVS_THREAD
+// has no base list. Every CVS_THREAD_* subclass derives publicly from it
+// (base list {__RTTI__Q22cf10CVS_THREAD, 0}). The member names are chosen
+// names; retail has none.
+class CVS_THREAD {
 public:
-    // 0x00-0x0B: installed voice-event handler ptmf. The state handler is a
-    // real member-function pointer of CVS_THREAD; subclasses install their
-    // own handlers here.
+    // 0x00-0x0B: installed voice-event handler ptmf. Subclasses install
+    // their own state handlers here.
     void (CVS_THREAD::*mState)();
+    CVS_THREAD* mNext;          // 0x0C  CCharVoiceMan node list (ctor zeroes it)
+    CCharVoice* mTarget;        // 0x10  playing voice (released by DetachThreadVoice)
+    s32 mTargetSub;             // 0x14
+    u32 mId;                    // 0x18  CCharVoiceMan_MakeVoiceEventId(...)
+    // vptr at 0x1C (MWCC places it where the first virtual is declared)
 
-    u32 unkC;
-    u32 unk10;
-    s32 unk14;
-    u32 unk18;
+    CVS_THREAD();                                            // CVS_THREAD.cpp
 
-    CVS_THREAD();
-
-    // Virtual table: {RTTI, 0, PlayThreadVoice, DetachThreadVoice, blank1,
-    // func_802A1EA0, func_802A3740} (retail base vtable in CVS_THREAD.o
-    // .data+0x18; slot 2 is 0 there (pure virtual in retail; kept non-pure
-    // until the CVS_THREAD_ORDER_Data view in code_802B8A3C.hpp is retired).
-    virtual void PlayThreadVoice();
-    virtual void DetachThreadVoice(CCharVoice* voice);
-    virtual int blank1();
-    virtual int func_802A1EA0();
-    virtual void* func_802A3740(void* a, void* b);
+    virtual void PlayThreadVoice();                          // +0x08  CVS_THREAD.cpp
+    virtual void DetachThreadVoice(CCharVoice* voice);       // +0x0C  CVS_THREAD.cpp
+    // Slot +0x10: each create() passes this class's value to
+    // CCharVoiceMan_DispatchById, which compares it against the live nodes.
+    virtual int GetPriority() = 0;                           // +0x10  pure
+    virtual bool IsReleasable();                             // +0x14  CCharVoiceMan.cpp
+    virtual int PlayVoice(CCharVoice* voice, int voiceId);   // +0x18  CCharVoiceMan.cpp
 };
 
-extern "C" int IsThreadVoiceActive(CVS_THREAD* thread);  // unmangled retail symbol (matches code_802B8A3C.hpp)
+} // namespace cf
+
+// Non-virtual CVS_THREAD helpers (CVS_THREAD.cpp). Their retail names are
+// unmangled placeholders, so they keep C linkage until they are memberised.
+extern "C" {
+int  IsThreadVoiceActive(cf::CVS_THREAD* thread);
+int  TryRequestVoice(cf::CVS_THREAD* thread, cf::CCharVoice* voice, int voiceId);
+void StopThreadVoice(cf::CVS_THREAD* thread);
+void releaseThreadVoice(cf::CVS_THREAD* thread);
+}
 
 // MWCC member-function-pointer runtime helpers (compare / probe).
 extern "C" int __ptmf_cmpr(void* a, void* b);
@@ -97,9 +116,13 @@ extern float lbl_eu_80662CB8;   // pan/pitch constant, flag branch
 
 unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
 
-// Scratch-buffer allocator shared by the cvsys voice threads (same
-// C-ABI import as kyoshin/code_802B8A3C.hpp).
-CVoiceHandle* CCharVoiceMan_DispatchById(int size, int align);
+// Priority gate shared by every create(): returns 0 when a live node has a
+// higher priority (or an equal one and mode == 1); definition in
+// CCharVoiceMan.cpp.
+int CCharVoiceMan_DispatchById(int priority, int mode);
+
+// Voice-thread arena allocator (CCharVoiceMan.cpp).
+extern "C" u8* CCharVoiceMan_AllocVoiceArena(int size);
 
 // Equipment-category table lookup + category check used by CheckEquipVoiceTarget.
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);

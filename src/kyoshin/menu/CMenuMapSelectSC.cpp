@@ -223,9 +223,7 @@ extern "C" CMenuMapSelectSC* MapSelectSCCreate(CProcess* parent, CProcess* arg) 
     }
 
     playUISound(4);
-    CMenuMapSelectSC* obj = (CMenuMapSelectSC*)mtl::MemManager::allocate(
-        0x3410, CWorkThreadSystem::getWorkMem());
-    obj = new (obj) CMenuMapSelectSC(arg);
+    CMenuMapSelectSC* obj = new (CWorkThreadSystem::getWorkMem()) CMenuMapSelectSC(arg);
     CMenuMapSelectSC::sInstance = obj;
     obj->Regist(parent, false);
     return CMenuMapSelectSC::sInstance;

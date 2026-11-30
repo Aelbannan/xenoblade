@@ -9,9 +9,9 @@
 // Imported linker symbols (data).  At global scope MWCC does not mangle
 // variable names, so plain extern declarations emit the retail symbol.
 // ---------------------------------------------------------------------
-extern char lbl_eu_805106D4[];   // empty default voice name ("")
 extern char*       lbl_eu_80662C98[2]; // voice path template pair (path, null)
-extern char        lbl_eu_805398B0[];  // vtable for CCharVoice
+extern void*       lbl_eu_805398B0[4]; // CCharVoice vtable (CCharVoiceMan.cpp)
+extern char        lbl_eu_805106D4[];  // empty default voice name (defined below)
 
 // ---------------------------------------------------------------
 // Imported functions from other TUs.  The retail symbol names are
@@ -43,7 +43,7 @@ extern "C" {
 // Decl order zero-first/name-second gives zero->r31, name->r30 per Rule A
 // (first-declared -> highest saved reg). The named pointer local also flips
 // the strcpy arg order to retail's src-first (or r4 before addi r3).
-extern "C" CCharVoice* __ct__CCharVoice(CCharVoice* self)
+extern "C" cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self)
 {
     int zero = 0;
     char* name = (char*)lbl_eu_805106D4;
@@ -65,7 +65,7 @@ extern "C" CCharVoice* __ct__CCharVoice(CCharVoice* self)
 struct CVoiceOwnerData { u8 _00[0x64]; u32 flags64; u32 _pad68; u32 _pad6C; u32 token70; };
 
 // attachOwner (0x802A32C0)
-extern "C" void attachOwner(CCharVoice* self, CVoiceOwnerIntf* owner)
+extern "C" void attachOwner(cf::CCharVoice* self, CVoiceOwnerIntf* owner)
 {
     if (owner == nullptr) return;
 
@@ -141,7 +141,7 @@ bool formatVoiceFilePath(char* buffer, int index, int value)
 }
 
 // updatePosition (0x802A353C)
-extern "C" void updatePosition(CCharVoice* self)
+extern "C" void updatePosition(cf::CCharVoice* self)
 {
     if (self->mOwner == nullptr) return;
 
@@ -205,7 +205,7 @@ extern "C" void updatePosition(CCharVoice* self)
 }
 
 // stopVoiceA (0x802A371C)
-extern "C" void stopVoiceA(CCharVoice* self)
+extern "C" void stopVoiceA(cf::CCharVoice* self)
 {
     if (self->mOwner == nullptr) return;
 
@@ -229,7 +229,7 @@ extern "C" void stopVoiceA(CCharVoice* self)
 }
 
 // playGated (0x802A37D0)
-extern "C" bool playGated(CCharVoice* self, float volume,
+extern "C" bool playGated(cf::CCharVoice* self, float volume,
                                 int voiceId, int priority)
 {
     if (self->mOwner == nullptr) return false;
@@ -318,7 +318,7 @@ extern "C" bool playGated(CCharVoice* self, float volume,
 }
 
 // stopVoiceB (0x802A3A38)
-extern "C" void stopVoiceB(CCharVoice* self)
+extern "C" void stopVoiceB(cf::CCharVoice* self)
 {
     if (self->mOwner == nullptr) return;
 
@@ -342,33 +342,24 @@ extern "C" void stopVoiceB(CCharVoice* self)
 }
 
 // voiceNoop (0x802A3AEC) -- no-op callback
-void CCharVoice::voiceNoop()
+void cf::CCharVoice::voiceNoop()
 {
 }
 
 
 // Retail tables owned by this unit.
-// .rodata (0x48): class/path name strings. The 7-byte gap after
-// "cf::CChainEffect" and the 1-byte gap before lbl_eu_805106D4 are alignment
-// padding (the ahx path is 8-aligned, the empty name 2-aligned); sizes stay
-// splitter-exact. lbl_eu_805106C4 ("cf::CCharVoice") is read cross-unit by
-// CVS_THREAD; lbl_eu_805106D4 is the empty default voice name ("").
-// .sdata (0x10): locator pair {name, vtable-row} read (by address) from
-// CCharVoiceMan's VoiceVtableRow typeinfo slot, then the voice path template
-// pair {path, null} (no code reads the second word; retail emits a zero).
+// .rodata: the default voice path, the "cf::CCharVoice" typestr, and the
+// empty default voice name lbl_eu_805106D4 (2-aligned).
+// .sdata: the voice path template pair {path, null} (no code reads the
+// second word; retail emits a zero). The CCharVoice vtable and RTTI rows
+// stay in CCharVoiceMan.cpp until the class is declared polymorphic (see
+// CCharVoice.hpp).
 // .sdata2 (0x10): archive-voice coefficients (10.0, 40.0, 0.5) and the 0.0
 // silence level. Non-const decls (above) keep them as loads.
-extern const char lbl_eu_80510690[0x11] = "cf::CChainEffect";
 __attribute__((aligned(8))) extern const char lbl_eu_805106A8[0x1C] = "snd/ahx/pc01/pc01_01_01.ahx";
 extern const char lbl_eu_805106C4[0x0F] = "cf::CCharVoice";
 // All-zero *const* aggregates migrate to .bss (tried plain, volatile and a
 // data_type pragma); a non-const zero array honours declspec and stays in
 // .rodata (the section then links writable, which no gate compares).
 __attribute__((aligned(2))) extern __declspec(section ".rodata") char lbl_eu_805106D4[0x04] = "";
-extern char lbl_eu_805398A0[];
-struct VoiceNameLocator {
-    const char* name;
-    const void* vtableRow;
-};
-VoiceNameLocator __RTTI__Q22cf12CChainEffect = { lbl_eu_80510690, lbl_eu_805398A0 };
 char* lbl_eu_80662C98[2] = { (char*)lbl_eu_805106A8, 0 };

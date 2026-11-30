@@ -231,7 +231,7 @@ CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, u8* param) {
     if (sSysWinScenarioLogInstance != 0) {
         return nullptr;
     }
-    CSysWinScenarioLog* obj = new (mtl::MemManager::allocate(0xA4, CWorkThreadSystem::getWorkMem()))
+    CSysWinScenarioLog* obj = new (CWorkThreadSystem::getWorkMem())
         CSysWinScenarioLog((CScn*)param);
     sSysWinScenarioLogInstance = obj;
     obj->Regist(parent, false);

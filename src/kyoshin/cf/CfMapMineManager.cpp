@@ -65,6 +65,9 @@ struct MineListBase {
     u32 mCapacity;         // 0x38
     u8 mUnk03C;            // 0x3C
     u8 mPad03D[3];         // 0x3D
+
+    // name-guess: clearList - reslist clear shared by teardown/reset paths.
+    void clearList();
 };
 
 // One on-screen mine message (ring-buffer slot, 0x48 bytes).
@@ -187,26 +190,30 @@ __dt___reslist_base_cf_CfMapMineManager_MinePoint(MineListBase* self,
     return self;
 }
 
+inline void MineListBase::clearList() {
+    MineNode* prev;
+    MineNode* cur;
+    cur = mStartPtr->mNext;
+    while (cur != mStartPtr) {
+        prev = cur;
+        cur = cur->mNext;
+        prev->mNext = 0;
+    }
+    mStartPtr->mNext = mStartPtr;
+    mStartPtr->mPrev = mStartPtr;
+}
+
 // ---------------------------------------------------------------------------
 // __dt__reslist_cf_CfMapMineManager_MinePoint - derived list destructor.
 // ---------------------------------------------------------------------------
 extern "C" MineListBase*
 __dt__reslist_cf_CfMapMineManager_MinePoint(MineListBase* self, s32 flags) {
-    MineNode* prev;
-    MineNode* cur;
     // Doubled null check mirrors retail: MWCC keeps the dead second beq
     // (same shape as the matched base-list dtor above).
     if (self != 0) {
         if (self != 0) {
             self->mVtable = lbl_eu_80535744;
-            cur = self->mStartPtr->mNext;
-            while (cur != self->mStartPtr) {
-                prev = cur;
-                cur = cur->mNext;
-                prev->mNext = 0;
-            }
-            self->mStartPtr->mNext = self->mStartPtr;
-            self->mStartPtr->mPrev = self->mStartPtr;
+            self->clearList();
             if (self->mUnk03C == 0 && self->mList != 0) {
                 // Doubled null check mirrors retail: MWCC keeps the dead
                 // second beq before the array-free call.
@@ -429,16 +436,9 @@ void mineResetAll() {
     CfMapMineManager* mgr = sMineManagerInstance;
     if (mgr == 0) return;
 
-    // Inlined _reslist_base::clearList(): the sentinel pointer is re-read
-    // through the manager on every iteration (the node stores may alias it).
-    MineNode* n = mgr->mPoints.mStartPtr->mNext;
-    while (n != mgr->mPoints.mStartPtr) {
-        MineNode* cur = n;
-        n = n->mNext;
-        cur->mNext = 0;
-    }
-    mgr->mPoints.mStartPtr->mNext = mgr->mPoints.mStartPtr;
-    mgr->mPoints.mStartPtr->mPrev = mgr->mPoints.mStartPtr;
+    // Shared reslist clear: the sentinel pointer is re-read through the
+    // manager on every iteration (the node stores may alias it).
+    mgr->mPoints.clearList();
 
     InitTimerZero(&init);
 

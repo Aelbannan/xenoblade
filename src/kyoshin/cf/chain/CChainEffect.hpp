@@ -8,8 +8,8 @@ namespace cf {
     class CChainEffect : public IObjectInfo {
     public:
         CChainEffect();
+        virtual void IObjectInfo_UnkVirtualFunc1(u32 obj);
         virtual ~CChainEffect();
-        virtual void IObjectInfo_UnkVirtualFunc1();
 
         //0x0: vtable
         //0x0-4: IObjectInfo
@@ -28,7 +28,7 @@ void* chainResolveMemberFromSrc(u32 cls, u32* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 void chainClearTwoWords(void* self);
 void chainTeardownLinkClear(cf::CChainEffect* self);
-void chainClearLinkOnObjMatch(cf::CChainEffect* self, u32 obj);
+
 
 // ---------------------------------------------------------------------------
 // Effect linkage / registry shapes (global scope members of this TU).

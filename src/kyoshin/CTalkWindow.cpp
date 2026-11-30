@@ -460,7 +460,7 @@ CTalkWindow* TalkWin_Create_CC78(CProcess* parent, u32 arg1, u32 arg2,
     Utf8ToWcsCopyFix((const char*)msgSrc, (u16*)buf, 0x400);
 
     u32 workMem = CWorkThreadSystem::getWorkMem();
-    CTalkWindow* obj = new (mtl::MemManager::allocate(0xb8, workMem))
+    CTalkWindow* obj = new (workMem)
         CTalkWindow((CScn*)arg1, arg2, buf, arg3, arg4, arg5);
     reinterpret_cast<CProcess*>(obj)->Regist(parent, 0);
     return obj;

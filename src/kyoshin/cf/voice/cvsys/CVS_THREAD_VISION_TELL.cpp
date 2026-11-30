@@ -7,44 +7,56 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/math/Random.hpp"
 
-// us-802abdf8 (__ct__802A96C0)
-// Factory/constructor for CVS_THREAD_VISION_TELL. Takes two voice handles,
-// allocates a throwaway 0x32-byte buffer and the object itself (0x28 bytes),
-// runs the base constructor and sets the derived vtable and slot handles
-// inside the try block, then copies the init-state triple outside it.
-// The redundant `self != NULL` guard reproduces retail's `beq` re-check of
-// CR0 guarding the EH region; the catch rethrows via __throw(0,0,0) so MWCC
-// elides the __end__catch epilogue.
+// TU-local helper declarations (moved from CVS_THREAD_VISION_TELL.hpp).
+// Phantom vtable view over CVoiceHandle so virtual dispatch is emitted as a
+// true r12-chained indirect call (`lwz r12,0(rS); lwz r12,0x2BC(r12); ...`),
+// matching retail. Never instantiated (only cast + slot call), so no vtable
+// is emitted and no method needs a definition. MWCC places declared slot P at
+// vtable offset (P+2)*4 (2 implicit leading slots), so declared slot 173
+// lands at 0x2BC (is-active check).
+#define CVT_PAD4(n)  virtual void v##n##0(); virtual void v##n##1(); virtual void v##n##2(); virtual void v##n##3();
+#define CVT_PAD8(n)  CVT_PAD4(n##0) CVT_PAD4(n##1)
+#define CVT_PAD16(n) CVT_PAD8(n##0) CVT_PAD8(n##1)
+#define CVT_PAD32(n) CVT_PAD16(n##0) CVT_PAD16(n##1)
+#define CVT_PAD64(n) CVT_PAD32(n##0) CVT_PAD32(n##1)
+
+struct CVS_THREAD_VISION_TELL_Vtbl {
+    CVT_PAD64(0)   // slots 0-63
+    CVT_PAD64(1)   // slots 64-127
+    CVT_PAD32(2)   // slots 128-159
+    CVT_PAD8(3)    // slots 160-167
+    CVT_PAD4(4)    // slots 168-171
+    virtual void v172();              // slot 172
+    virtual int isVoiceActive();      // slot 173 -> vtable offset 0x2BC
+};
+
+#undef CVT_PAD4
+#undef CVT_PAD8
+#undef CVT_PAD16
+#undef CVT_PAD32
+#undef CVT_PAD64
+
+// Voice-ID tables indexed by mtRand(4)/mtRand(3).
+extern s16 visionTellActiveVoiceIds[4];
+extern s16 visionTellInactiveVoiceIds[4];
+
+int HpVoice_ValidIter(int iter);
+
+namespace cf {
+
+// us-802abdf8
+// Factory for CVS_THREAD_VISION_TELL. The priority slot is reserved first,
+// then the object is placement-constructed in the voice arena and the first
+// voice-event handler is installed.
 CVS_THREAD_VISION_TELL* CVS_THREAD_VISION_TELL::create(CVoiceHandle* h1, CVoiceHandle* h2) {
-    // Allocate handle buffer (discarded).
-    if (CCharVoiceMan_DispatchById(0x32, 1) == NULL) {
-        return NULL;
-    }
+    if (CCharVoiceMan_DispatchById(0x32, 1) == NULL) return NULL;
 
-    // Allocate the actual CVS_THREAD_VISION_TELL object.
-    CVS_THREAD_VISION_TELL* self = (CVS_THREAD_VISION_TELL*)CCharVoiceMan_AllocVoiceArena(0x28);
-    if (self == NULL) {
-        return NULL;
-    }
+    void* mem = CCharVoiceMan_AllocVoiceArena(sizeof(CVS_THREAD_VISION_TELL));
+    if (mem == NULL) return NULL;
 
-    if (self != NULL) {
-        try {
-            __ct__cf_CVS_THREAD(self);
-
-            // Override the vtable at 0x1C with the derived one, then the slots.
-            ((CVS_THREAD_VISION_TELL_raw*)self)->vtable = lbl_eu_80539DD4;
-            self->field_0x20 = h1;
-            self->field_0x24 = h2;
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
-    }
-
-    // Install the initial voice-event handler as a real member-function
-    // pointer; MWCC emits the {0, -1, handler} constant itself.
+    CVS_THREAD_VISION_TELL* self = new (mem) CVS_THREAD_VISION_TELL(h1, h2);
     self->mState = static_cast<void (CVS_THREAD::*)()>(
         &CVS_THREAD_VISION_TELL::playSlot1);
-
     return self;
 }
 
@@ -177,9 +189,11 @@ void CVS_THREAD_VISION_TELL::notifyComplete() {
 }
 
 // us-802ac244 (VisionTell_RemoveVoice)
-// Remove a voice from the slots by matching its embedded CCharVoice pointer.
-void VisionTell_RemoveVoice(CVS_THREAD_VISION_TELL* self, CCharVoice* voicePtr) {
-    DetachThreadVoice(self, voicePtr);
+// Detach a voice: run the base detach, then clear any slot whose owner's
+// embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
+void CVS_THREAD_VISION_TELL::DetachThreadVoice(CCharVoice* voicePtr) {
+    CVS_THREAD_VISION_TELL* self = this;
+    CVS_THREAD::DetachThreadVoice(voicePtr);
 
     // Slot 0x20: load handle, bias if non-null, compare with voicePtr
     CVoiceHandle* handle = self->field_0x20;
@@ -202,10 +216,12 @@ void VisionTell_RemoveVoice(CVS_THREAD_VISION_TELL* self, CCharVoice* voicePtr) 
     }
 }
 
-// Virtual method override: returns the buffer size for this thread type.
-int CVS_THREAD_VISION_TELL::blank1() {
-    return BUFFER_SIZE;
+// us-802ac2bc
+int CVS_THREAD_VISION_TELL::GetPriority() {
+    return 0x32;
 }
+
+} // namespace cf
 
 // name-guess: active-phase vision-tell voice IDs from usage in playSlot2.
 s16 visionTellActiveVoiceIds[4] = {

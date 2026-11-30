@@ -219,7 +219,7 @@ extern "C" void* MenuUpdate_SpawnProcessForMode(void* self, u32 pScene, int mode
         return 0;
     }
     mtl::ALLOC_HANDLE workMem = CWorkThreadSystem::getWorkMem();
-    CMenuUpdate* obj = new (mtl::MemManager::allocate(0x130, workMem))
+    CMenuUpdate* obj = new (workMem)
         CMenuUpdate((CScn*)pScene, mode, arg1, arg2, arg3);
     lbl_eu_80664198 = obj;
     lbl_eu_80664198->Regist(static_cast<CProcess*>(self), 0);

@@ -21,10 +21,7 @@ extern "C" CCol6Invite* __ct__CCol6Invite(CCol6Invite* self, u16 arg2, u8 arg3, 
         return 0;
     }
     u32 workMem = CWorkThreadSystem::getWorkMem();
-    CCol6Invite* obj = (CCol6Invite*)mtl::MemManager::allocate(0x78, workMem);
-    // Placement-new emits the single null guard around the real base
-    // construction; the resulting pointer is reused for the singleton store.
-    obj = new (obj) CCol6Invite(arg2, arg3, arg4);
+    CCol6Invite* obj = new (workMem) CCol6Invite(arg2, arg3, arg4);
 
     CCol6Invite::sInstance = obj;
     ((CProcess*)obj)->Regist(self, false);

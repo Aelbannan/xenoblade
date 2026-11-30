@@ -89,12 +89,12 @@ void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int
 }
 
 // Release helper wrappers (targets 4-6).
-void chainClearLinkOnObjMatch(cf::CChainEffect* self, u32 obj) {
-    if (obj != self->unk4) {
+void cf::CChainEffect::IObjectInfo_UnkVirtualFunc1(u32 obj) {
+    if (obj != unk4) {
         return;
     }
-    self->unk4 = 0;
-    self->unk8 = 0;
+    unk4 = 0;
+    unk8 = 0;
 }
 
 void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj) {

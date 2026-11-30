@@ -296,8 +296,8 @@ extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int 
     if (testActorStatus(hA, &val, 0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 
-    CCharVoice* voice = reinterpret_cast<CCharVoice*>(hA);
-    if (hA != 0) voice = reinterpret_cast<CCharVoice*>(&hA->sub);
+    cf::CCharVoice* voice = reinterpret_cast<cf::CCharVoice*>(hA);
+    if (hA != 0) voice = reinterpret_cast<cf::CCharVoice*>(&hA->sub);
     RequestVoicePlayback(voice, voiceId, 0xa0);
     return 0;
 }

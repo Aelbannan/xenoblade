@@ -3,29 +3,29 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/voice/CCharVoiceMan.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp"
 #include "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_ORDER.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp"
 #include "kyoshin/cf/voice/cvsys/HpVoiceApi.hpp"
 #include <decomp.h>
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
-// Local real dispatch for voice nodes: mirrors CVS_THREAD's vtable at +0x1C.
-// Defined here to avoid pulling CVS_THREAD's extern "C" overloads into this TU.
-struct VoiceNodePrefix {
-    u8 _00[0xC];
-    u32 _0C;
-    u32 _10;
-    s32 _14;
-    u32 _18;
-};
-class __declspec(novtable) VoiceNode : public VoiceNodePrefix {
-public:
-    virtual void PlayThreadVoice();
-    virtual void DetachThreadVoice(u32 id);
-    virtual int blank1();
-    virtual int func_802A1EA0();
-    virtual void* func_802A3740(void* a, void* b);
-    virtual int blank2();
-};
 #include "kyoshin/UnkClass_805764CC.hpp"
 #include "monolib/math/Random.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -120,7 +120,7 @@ extern "C" { u32 sVoiceEventIdCounter; } // global character-voice counter
 // C++-mangled findObjectById__Fi (actor-id -> action source).
 
 
-bool CCharVoiceMan_AlwaysTrue() { return true; }
+bool cf::CVS_THREAD::IsReleasable() { return true; }
 
 void CCharVoiceMan_ClearFieldFlag() {
     cf::CCharVoiceMan* voice_man = spCharVoiceMan;
@@ -160,7 +160,7 @@ extern "C" u8* CCharVoiceMan_AllocVoiceArena(int size) {
     return spCharVoiceMan->mArena + spCharVoiceMan->mAllocOffset - size;
 }
 unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value) { unsigned int counter = sVoiceEventIdCounter; sVoiceEventIdCounter = counter + 1; return (counter << 16) | (value & 0xFFFF); }
-int CCharVoiceMan_NullVoiceDispatch(void* self) { return 0; }
+int cf::CVS_THREAD::PlayVoice(cf::CCharVoice* voice, int voiceId) { return 0; }
 
 // Allocate the 0x234-byte CCharVoiceMan and store it as the singleton.
 void CCharVoiceMan_CreateSingleton() {
@@ -173,7 +173,7 @@ void CCharVoiceMan_CreateSingleton() {
 // then clear the list and all resetable manager fields.
 void CCharVoiceMan_FlushAll() {
     bool match;
-    cf::CSoundNode* node;
+    cf::CVS_THREAD* node;
     cf::CCharVoiceMan* m = spCharVoiceMan;
     m->mPaused = 0;
     node = m->mNodeHead;
@@ -182,8 +182,8 @@ void CCharVoiceMan_FlushAll() {
         if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
         if (match)
-            ((VoiceNode*)node)->PlayThreadVoice();
-        node = node->next;
+            node->PlayThreadVoice();
+        node = node->mNext;
     }
     m->mNodeHead = 0;
     float reset = lbl_eu_80668C68;
@@ -213,14 +213,14 @@ void CCharVoiceMan_Tick(){
     if (m->mNodeHead != 0 && (gmGameFlags & 0x10000000)) {
         // Presentation pause: run every node's level-thread handler then flush.
         m->mPaused = 0;
-        cf::CSoundNode* node = m->mNodeHead;
+        cf::CVS_THREAD* node = m->mNodeHead;
         while (node != 0) {
             bool match = false;
             if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
                 match = true;
             if (match)
-                ((VoiceNode*)node)->PlayThreadVoice();
-            node = node->next;
+                node->PlayThreadVoice();
+            node = node->mNext;
         }
         m->mNodeHead = 0;
         m->mNodeTail = 0;
@@ -241,11 +241,11 @@ void CCharVoiceMan_Tick(){
         m->mPrevBattleCount = count;
         if (count != oldCount && !(m->mVoiceTimer < 150.0f) &&
             !(gmGameFlags & 0x00400000)) {
-            cf::CSoundNode* node = selectEhpVoicePair(count, oldCount);
+            cf::CVS_THREAD* node = selectEhpVoicePair(count, oldCount);
             if (node != 0) {
-                cf::CSoundNode* tail = m->mNodeTail;
+                cf::CVS_THREAD* tail = m->mNodeTail;
                 if (tail != 0)
-                    tail->next = node;
+                    tail->mNext = node;
                 if (m->mNodeHead == 0) {
                     m->mNodeHead = node;
                     m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -266,11 +266,11 @@ void CCharVoiceMan_Tick(){
                     if (m->mPendingActionId != 0) {
                         void* src = MapFx_ResolveOwner(findObjectById((BOOL)m->mPendingActionId));
                         if (src != 0) {
-                            cf::CSoundNode* node = BtlBeg_PlayLine_0344(src);
+                            cf::CVS_THREAD* node = BtlBeg_PlayLine_0344(src);
                             if (node != 0) {
-                                cf::CSoundNode* tail = m->mNodeTail;
+                                cf::CVS_THREAD* tail = m->mNodeTail;
                                 if (tail != 0)
-                                    tail->next = node;
+                                    tail->mNext = node;
                                 if (m->mNodeHead == 0) {
                                     m->mNodeHead = node;
                                     m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -288,11 +288,11 @@ void CCharVoiceMan_Tick(){
         u8 oldGauge = m->mGaugeState;
         m->mGaugeState = (u8)CCharVoiceMan_CheckBattleGauge(m);
         if (oldGauge == 0 && m->mGaugeState != 0 && !(gmGameFlags & 0x00400000)) {
-            cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_BATTLE_MAIN::create(1);
+            cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_MAIN::create(1);
             if (node != 0) {
-                cf::CSoundNode* tail = m->mNodeTail;
+                cf::CVS_THREAD* tail = m->mNodeTail;
                 if (tail != 0)
-                    tail->next = node;
+                    tail->mNext = node;
                 if (m->mNodeHead == 0) {
                     m->mNodeHead = node;
                     m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -337,11 +337,11 @@ void CCharVoiceMan_Tick(){
 interactStore:
         m->mInteractState = (u8)iresult;
         if (oldInteract == 0 && m->mInteractState != 0 && !(gmGameFlags & 0x00400000)) {
-            cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_BATTLE_MAIN::create(0);
+            cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_MAIN::create(0);
             if (node != 0) {
-                cf::CSoundNode* tail = m->mNodeTail;
+                cf::CVS_THREAD* tail = m->mNodeTail;
                 if (tail != 0)
-                    tail->next = node;
+                    tail->mNext = node;
                 if (m->mNodeHead == 0) {
                     m->mNodeHead = node;
                     m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -401,11 +401,11 @@ noAutoTalkClear:;
                 m->mVoiceTimer = lbl_eu_80668C68;
                 bool appended = false;
                 if (ml::math::mtRand(0x64) < 5) {
-                    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_BATTLE_END_SP::create();
+                    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_END_SP::create();
                     if (node != 0) {
-                        cf::CSoundNode* tail = m->mNodeTail;
+                        cf::CVS_THREAD* tail = m->mNodeTail;
                         if (tail != 0)
-                            tail->next = node;
+                            tail->mNext = node;
                         if (m->mNodeHead == 0) {
                             m->mNodeHead = node;
                             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -415,11 +415,11 @@ noAutoTalkClear:;
                     }
                 }
                 if (!appended) {
-                    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_BATTLE_END::create((int)ge);
+                    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_END::create((int)ge);
                     if (node != 0) {
-                        cf::CSoundNode* tail = m->mNodeTail;
+                        cf::CVS_THREAD* tail = m->mNodeTail;
                         if (tail != 0)
-                            tail->next = node;
+                            tail->mNext = node;
                         if (m->mNodeHead == 0) {
                             m->mNodeHead = node;
                             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -434,12 +434,12 @@ noAutoTalkClear:;
         // Non-presentation: sweep level-thread handlers then pop leading
         // non-matching nodes off the list.
         if (m->mNodeHead != 0 && !(gmGameFlags & 0x00400000)) {
-            cf::CSoundNode* cur = m->mNodeHead;
+            cf::CVS_THREAD* cur = m->mNodeHead;
             while (cur != 0) {
                 RunVoiceNodeHandler(cur);
-                cur = cur->next;
+                cur = cur->mNext;
             }
-            cf::CSoundNode* head;
+            cf::CVS_THREAD* head;
             // Reload the head from the manager every iteration like retail:
             // the loop condition dereferences m->mNodeHead fresh each pass.
             while ((head = m->mNodeHead) != 0) {
@@ -451,7 +451,7 @@ noAutoTalkClear:;
                 // Retail keeps an explicit re-read + null-guard here instead
                 // of reusing the loop-condition head pointer.
                 if (m->mNodeHead != 0) {
-                    cf::CSoundNode* nxt = m->mNodeHead->next;
+                    cf::CVS_THREAD* nxt = m->mNodeHead->mNext;
                     if (nxt != 0) {
                         m->mNodeHead = nxt;
                         m->mHeadOffset = (u32)nxt - (u32)&m->mArena[0];
@@ -523,14 +523,14 @@ void CCharVoiceMan_DestroySingleton() {
 void CCharVoiceMan_ReleaseVoices(u8 flag) {
     spCharVoiceMan->mPaused = flag;
     bool match;
-    cf::CSoundNode* node = spCharVoiceMan->mNodeHead;
+    cf::CVS_THREAD* node = spCharVoiceMan->mNodeHead;
     while (node != 0) {
         match = false;
         if (__ptmf_cmpr(node, (void*)&voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
-        if (match && ((VoiceNode*)node)->func_802A1EA0() != 0)
+        if (match && node->IsReleasable() != 0)
             releaseThreadVoice(node);
-        node = node->next;
+        node = node->mNext;
     }
 }
 // Character-voice play gate: if the actor is interact/battle-flagged and its
@@ -560,12 +560,12 @@ int cf::CVoiceActorState::CharVoiceMan_TryPlayCharVoice() {
 }
 // Register a freshly-created sound node, then clear byte 0x22C.
 extern "C" void CCharVoiceMan_PushFreshSoundNode() {
-    cf::CSoundNode* node = VisBreak_AllocVoiceHandle();
+    cf::CVS_THREAD* node = VisBreak_AllocVoiceHandle();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -576,12 +576,12 @@ extern "C" void CCharVoiceMan_PushFreshSoundNode() {
 }
 // Append a freshly-created sound node to the manager's voice-event list.
 void CCharVoiceMan_PushChainVoiceNode(void* a, void* b) {
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_VISION_TELL::create((CVoiceHandle*)a, (CVoiceHandle*)b);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_VISION_TELL::create((CVoiceHandle*)a, (CVoiceHandle*)b);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -598,12 +598,12 @@ extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(void* a, void* b, void* 
             b = (void*)MapFx_ResolveOwner((void*)findObjectById((BOOL)pending));
     }
     if (b != 0) {
-        cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_VISION_BREAK::create((CVoiceHandle*)b, (int)a);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_VISION_BREAK::create((CVoiceHandle*)b, (int)a);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -612,12 +612,12 @@ extern "C" void CCharVoiceMan_EnqueuePendingActionVoice(void* a, void* b, void* 
         }
     }
     if (c != 0) {
-        cf::CSoundNode* node = (cf::CSoundNode*)BmVoice_Play32((CVoiceHandle*)c);
+        cf::CVS_THREAD* node = (cf::CVS_THREAD*)BmVoice_Play32((CVoiceHandle*)c);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -638,12 +638,12 @@ extern "C" void CCharVoiceMan_EnqueueBattleBeginVoice(cf::CVoiceActorState* self
         actor = (void*)((u8*)actor - 0x3E9C);
     if (actor == 0)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_BATTLE_BEGIN::create((CVoiceHandle*)self, (CVoiceHandle*)actor);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_BATTLE_BEGIN::create((CVoiceHandle*)self, (CVoiceHandle*)actor);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -662,24 +662,24 @@ extern "C" void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectImplPc18* self) {
 extern "C" void CCharVoiceMan_EnqueueBreakAndGaugeVoice(void* a, void* b, void* c) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = chainVoiceLifetimeHandler(a, c);
+    cf::CVS_THREAD* node = chainVoiceLifetimeHandler(a, c);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
         }
         m->mNodeTail = node;
     }
-    node = (cf::CSoundNode*)BmVoice_Play12C((CVoiceHandle*)a);
+    node = (cf::CVS_THREAD*)BmVoice_Play12C((CVoiceHandle*)a);
     cf::CCharVoiceMan* m2 = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m2->mNodeTail;
+        cf::CVS_THREAD* tail = m2->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m2->mNodeHead == 0) {
             m2->mNodeHead = node;
             m2->mHeadOffset = (u32)node - (u32)&m2->mArena[0];
@@ -698,12 +698,12 @@ extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CVoiceActorState* se
         if (((cf::CBattleCountAccessor*)cf::CBattleManager::getInstance())->field_194 < 0x64 &&
             (self->field_3F08 & 0x10000))
             useBattle = 1;
-        cf::CSoundNode* node = chainVoiceActorTrigger(self, useBattle);
+        cf::CVS_THREAD* node = chainVoiceActorTrigger(self, useBattle);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -711,12 +711,12 @@ extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CVoiceActorState* se
             m->mNodeTail = node;
         }
     } else {
-        cf::CSoundNode* node = (cf::CSoundNode*)BmVoice_Play0A((CVoiceHandle*)self);
+        cf::CVS_THREAD* node = (cf::CVS_THREAD*)BmVoice_Play0A((CVoiceHandle*)self);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -729,15 +729,15 @@ extern "C" void CCharVoiceMan_TriggerBattleOrPlainVoice(cf::CVoiceActorState* se
 int CCharVoiceMan_EnqueueFaintVoice(void) {
     if (gmGameFlags & 0x00400000)
         return -1;
-    cf::CSoundNode* node = playFaintVoice();
+    cf::CVS_THREAD* node = playFaintVoice();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     bool appended;
     if (node == 0) {
         appended = false;
     } else {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -746,7 +746,7 @@ int CCharVoiceMan_EnqueueFaintVoice(void) {
         appended = true;
     }
     if (appended)
-        return (int)node->field_18;
+        return (int)node->mId;
     return -1;
 }
 // Battle/interact pending-voice hook: on the first pass run the state probe
@@ -761,12 +761,12 @@ extern "C" void CCharVoiceMan_HookPendingBattleVoice(cf::CVoiceActorState* self)
             return;
         }
     }
-    cf::CSoundNode* node = PartyGage_InitVoiceId_8628(self);
+    cf::CVS_THREAD* node = PartyGage_InitVoiceId_8628(self);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -827,12 +827,12 @@ extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CVoiceActorState* self, int
     if (gmGameFlags & 0x00400000)
         return;
     if (self->field_3F00 & 0x2) {
-        cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_HP::create((CVoiceHandle*)self, (int)c);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_HP::create((CVoiceHandle*)self, (int)c);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -840,24 +840,24 @@ extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CVoiceActorState* self, int
             m->mNodeTail = node;
         }
     } else {
-        cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_EHP::create((CVoiceHandle*)self, (CVoiceHandle*)unused, (s32)c);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_EHP::create((CVoiceHandle*)self, (CVoiceHandle*)unused, (s32)c);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
             }
             m->mNodeTail = node;
         }
-        cf::CSoundNode* node2 = (cf::CSoundNode*)BmVoice_PlayReqB4((CVoiceHandle*)self, (int)c);
+        cf::CVS_THREAD* node2 = (cf::CVS_THREAD*)BmVoice_PlayReqB4((CVoiceHandle*)self, (int)c);
         cf::CCharVoiceMan* m2 = spCharVoiceMan;
         if (node2 != 0) {
-            cf::CSoundNode* tail = m2->mNodeTail;
+            cf::CVS_THREAD* tail = m2->mNodeTail;
             if (tail != 0)
-                tail->next = node2;
+                tail->mNext = node2;
             if (m2->mNodeHead == 0) {
                 m2->mNodeHead = node2;
                 m2->mHeadOffset = (u32)node2 - (u32)&m2->mArena[0];
@@ -866,15 +866,15 @@ extern "C" void CCharVoiceMan_EnqueueDamageVoice(cf::CVoiceActorState* self, int
         }
     }
 }
-extern "C" void CCharVoiceMan_EnqueueHurtVoice() {
+extern "C" void CCharVoiceMan_EnqueueHurtVoice(CVoiceHandle* a, CVoiceHandle* b, void* c) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = CVS_THREAD_BUF::create();
+    cf::CVS_THREAD* node = cf::CVS_THREAD_BUF::create(a, b, c);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -882,15 +882,15 @@ extern "C" void CCharVoiceMan_EnqueueHurtVoice() {
         m->mNodeTail = node;
     }
 }
-extern "C" void CCharVoiceMan_EnqueueBattleEventVoice() {
+extern "C" void CCharVoiceMan_EnqueueBattleEventVoice(CVoiceHandle* a, CVoiceHandle* b, void* c) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = CVS_THREAD_BUF::create();
+    cf::CVS_THREAD* node = cf::CVS_THREAD_BUF::create(a, b, c);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -902,12 +902,12 @@ void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c) {
     if (gmGameFlags & 0x00400000)
         return;
     if (b != c && c < b) {
-        cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_TENSION_UP::create((CVoiceFactory*)a, b);
+        cf::CVS_THREAD* node = cf::CVS_THREAD_TENSION_UP::create((CVoiceHandle*)a, b);
         cf::CCharVoiceMan* m = spCharVoiceMan;
         if (node != 0) {
-            cf::CSoundNode* tail = m->mNodeTail;
+            cf::CVS_THREAD* tail = m->mNodeTail;
             if (tail != 0)
-                tail->next = node;
+                tail->mNext = node;
             if (m->mNodeHead == 0) {
                 m->mNodeHead = node;
                 m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -920,12 +920,12 @@ void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c) {
 void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_PARTY_GAGE::create(a, b);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_PARTY_GAGE::create(a, b);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -936,12 +936,12 @@ void CCharVoiceMan_EnqueuePartyGageVoice(int a, int b) {
 void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_FAINT::create((CVoiceHandle*)a, (CVoiceHandle*)b);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_FAINT::create((CVoiceHandle*)a, (CVoiceHandle*)b);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -952,12 +952,12 @@ void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b) {
 void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_DOWN::create((CVoiceHandle*)a, (CVoiceHandle*)b);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_DOWN::create((CVoiceHandle*)a, (CVoiceHandle*)b);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -968,12 +968,12 @@ void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b) {
 void CCharVoiceMan_EnqueueGaugeResultVoice(void* a, void* b) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_REVIVE::create((CVoiceHandle*)a, (CVoiceHandle*)b);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_REVIVE::create((CVoiceHandle*)a, (CVoiceHandle*)b);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -984,12 +984,12 @@ void CCharVoiceMan_EnqueueGaugeResultVoice(void* a, void* b) {
 void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_HAGE::create((CVoiceHandle*)a, (CVoiceHandle*)b);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_HAGE::create((CVoiceHandle*)a, (CVoiceHandle*)b);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1000,12 +1000,12 @@ void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b) {
 void CCharVoiceMan_EnqueueOrderVoice0() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = __ct__CVS_THREAD_ORDER((CVoiceHandle*)0);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_ORDER::create(0);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1016,12 +1016,12 @@ void CCharVoiceMan_EnqueueOrderVoice0() {
 void CCharVoiceMan_EnqueueOrderVoice1() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = __ct__CVS_THREAD_ORDER((CVoiceHandle*)1);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_ORDER::create(1);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1032,12 +1032,12 @@ void CCharVoiceMan_EnqueueOrderVoice1() {
 void CCharVoiceMan_EnqueueOrderVoice2() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = __ct__CVS_THREAD_ORDER((CVoiceHandle*)2);
+    cf::CVS_THREAD* node = cf::CVS_THREAD_ORDER::create(2);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1048,12 +1048,12 @@ void CCharVoiceMan_EnqueueOrderVoice2() {
 extern "C" void CCharVoiceMan_EnqueueGaugePairVoice() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = BattleGaugeTierVoiceGate();
+    cf::CVS_THREAD* node = BattleGaugeTierVoiceGate();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1068,12 +1068,12 @@ void CCharVoiceMan_FlushPendingActorVoice(void* actor) {
     if (!(gmGameFlags & 0x00400000)) {
         m = spCharVoiceMan;
         if (m->mPendingVoice != 0) {
-            cf::CSoundNode* node = playEhpStartVoice(actor);
+            cf::CVS_THREAD* node = playEhpStartVoice(actor);
             m = spCharVoiceMan;
             if (node != 0) {
-                cf::CSoundNode* tail = m->mNodeTail;
+                cf::CVS_THREAD* tail = m->mNodeTail;
                 if (tail != 0)
-                    tail->next = node;
+                    tail->mNext = node;
                 if (m->mNodeHead == 0) {
                     m->mNodeHead = node;
                     m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1090,12 +1090,12 @@ void CCharVoiceMan_ResetAndAppend() {
     spCharVoiceMan->mPcVoiceCount = 0;
     spCharVoiceMan->mBattleVoiceLatched = 0;
     spCharVoiceMan->mBattleActive = 0;
-    cf::CSoundNode* node = requestOrderConfigVoice();
+    cf::CVS_THREAD* node = requestOrderConfigVoice();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1130,12 +1130,12 @@ void CCharVoiceMan_PlayLevelUpVoice(int id) {
         return;
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)(uintptr_t)HpVoice_InitVoiceId((CVoiceHandle*)owner);
+    cf::CVS_THREAD* node = (cf::CVS_THREAD*)(uintptr_t)HpVoice_InitVoiceId((CVoiceHandle*)owner);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1146,12 +1146,12 @@ void CCharVoiceMan_PlayLevelUpVoice(int id) {
 extern "C" void CCharVoiceMan_EnqueueDownedActorVoice() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = PlayRandomVoice();
+    cf::CVS_THREAD* node = PlayRandomVoice();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1164,24 +1164,24 @@ extern "C" void CCharVoiceMan_EnqueueDownedActorVoice() {
 void CCharVoiceMan_EnqueueFreqAndLevelVoice(void* self) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = FindThreadVoiceNode();
+    cf::CVS_THREAD* node = FindThreadVoiceNode();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
         }
         m->mNodeTail = node;
     }
-    node = (cf::CSoundNode*)BmVoice_PlayA0((CVoiceHandle*)self);
+    node = (cf::CVS_THREAD*)BmVoice_PlayA0((CVoiceHandle*)self);
     cf::CCharVoiceMan* m2 = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m2->mNodeTail;
+        cf::CVS_THREAD* tail = m2->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m2->mNodeHead == 0) {
             m2->mNodeHead = node;
             m2->mHeadOffset = (u32)node - (u32)&m2->mArena[0];
@@ -1192,12 +1192,12 @@ void CCharVoiceMan_EnqueueFreqAndLevelVoice(void* self) {
 void CCharVoiceMan_EnqueuePcStateVoice(void* obj) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = TutorialList_PlayTutorialVoice();
+    cf::CVS_THREAD* node = TutorialList_PlayTutorialVoice();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1208,12 +1208,12 @@ void CCharVoiceMan_EnqueuePcStateVoice(void* obj) {
 void CCharVoiceMan_EnqueuePcActionVoice(void* obj) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = (cf::CSoundNode*)(uintptr_t)HpVoice_InitPlayerVoice((CVoiceHandle*)obj);
+    cf::CVS_THREAD* node = (cf::CVS_THREAD*)(uintptr_t)HpVoice_InitPlayerVoice((CVoiceHandle*)obj);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1224,12 +1224,12 @@ void CCharVoiceMan_EnqueuePcActionVoice(void* obj) {
 extern "C" void CCharVoiceMan_EnqueueArtsVoice() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = ReviveVxInitVoice6E();
+    cf::CVS_THREAD* node = ReviveVxInitVoice6E();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1240,12 +1240,12 @@ extern "C" void CCharVoiceMan_EnqueueArtsVoice() {
 extern "C" void CCharVoiceMan_EnqueueItemVoice() {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = ReviveVxInitVoice3C();
+    cf::CVS_THREAD* node = ReviveVxInitVoice3C();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1256,12 +1256,12 @@ extern "C" void CCharVoiceMan_EnqueueItemVoice() {
 void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CSoundNode* node = ErrWin_PlayBattleVoice_5970();
+    cf::CVS_THREAD* node = ErrWin_PlayBattleVoice_5970();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1270,15 +1270,15 @@ void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c) {
     }
 }
 int CCharVoiceMan_AllocChainVoiceId() {
-    cf::CSoundNode* node = (cf::CSoundNode*)cf::CVS_THREAD_CHAIN::create();
+    cf::CVS_THREAD* node = cf::CVS_THREAD_CHAIN::create();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     bool appended;
     if (node == 0) {
         appended = false;
     } else {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1287,19 +1287,19 @@ int CCharVoiceMan_AllocChainVoiceId() {
         appended = true;
     }
     if (appended)
-        return (int)node->field_18;
+        return (int)node->mId;
     return -1;
 }
 int CCharVoiceMan_AllocCommuVoiceId() {
-    cf::CSoundNode* node = (cf::CSoundNode*)CVS_THREAD_SUDDEN::create();
+    cf::CVS_THREAD* node = cf::CVS_THREAD_SUDDEN::create();
     cf::CCharVoiceMan* m = spCharVoiceMan;
     bool appended;
     if (node == 0) {
         appended = false;
     } else {
-        cf::CSoundNode* tail = m->mNodeTail;
+        cf::CVS_THREAD* tail = m->mNodeTail;
         if (tail != 0)
-            tail->next = node;
+            tail->mNext = node;
         if (m->mNodeHead == 0) {
             m->mNodeHead = node;
             m->mHeadOffset = (u32)node - (u32)&m->mArena[0];
@@ -1308,7 +1308,7 @@ int CCharVoiceMan_AllocCommuVoiceId() {
         appended = true;
     }
     if (appended)
-        return (int)node->field_18;
+        return (int)node->mId;
     return -1;
 }
 // Battle/manual voice-hook: if the voice-enabled byte (mActive) is clear, bail
@@ -1322,7 +1322,7 @@ int CCharVoiceMan_DispatchById(int a, int b) {
         return 0;
 
     bool match;
-    cf::CSoundNode* node = spCharVoiceMan->mNodeHead;
+    cf::CVS_THREAD* node = spCharVoiceMan->mNodeHead;
     if (node == 0)
         goto success;
     while (node != 0) {
@@ -1330,10 +1330,10 @@ int CCharVoiceMan_DispatchById(int a, int b) {
         if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
         if (match) {
-            if (((VoiceNode*)node)->blank1() < a)
+            if (node->GetPriority() < a)
                 return 0;
         }
-        node = node->next;
+        node = node->mNext;
     }
 
     node = spCharVoiceMan->mNodeHead;
@@ -1342,14 +1342,14 @@ int CCharVoiceMan_DispatchById(int a, int b) {
         if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
         if (match) {
-            if (((VoiceNode*)node)->blank1() == a) {
+            if (node->GetPriority() == a) {
                 if (b == 1)
                     return 0;
                 if (b == 0)
-                    ((VoiceNode*)node)->PlayThreadVoice();
+                    node->PlayThreadVoice();
             }
         }
-        node = node->next;
+        node = node->mNext;
     }
 
     node = spCharVoiceMan->mNodeHead;
@@ -1358,10 +1358,10 @@ int CCharVoiceMan_DispatchById(int a, int b) {
         if (__ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
         if (match) {
-            if (a < ((VoiceNode*)node)->blank1())
-                ((VoiceNode*)node)->PlayThreadVoice();
+            if (a < node->GetPriority())
+                node->PlayThreadVoice();
         }
-        node = node->next;
+        node = node->mNext;
     }
 success:
     return 1;
@@ -1370,15 +1370,15 @@ success:
 // loop written directly folds `cmplw; bne latch; b found' into `beq found',
 // but a helper with `return node' inside the loop keeps retail's
 // branch-over-branch split after inlining.
-static __inline cf::CSoundNode* FindVoiceNodeById(u32 id) {
+static __inline cf::CVS_THREAD* FindVoiceNodeById(u32 id) {
     bool match;
-    cf::CSoundNode* node;
-    for (node = spCharVoiceMan->mNodeHead; node != 0; node = node->next) {
+    cf::CVS_THREAD* node;
+    for (node = spCharVoiceMan->mNodeHead; node != 0; node = node->mNext) {
         match = __ptmf_cmpr(node, &voiceNoopPmfEntry) != 0 &&
                 __ptmf_test(node) != 0;
         if (match == 0)
             continue;
-        if (id == node->field_18)
+        if (id == node->mId)
             return node;
     }
     // Not found: the loop-exit path nulls the node; the found jump keeps it.
@@ -1390,18 +1390,18 @@ static __inline cf::CSoundNode* FindVoiceNodeById(u32 id) {
 // Uses the inline search helper so the id-compare keeps retail's
 // branch-over-branch split (`cmplw; bne latch; b found`).
 void CCharVoiceMan_PlayNodeById(u32 arg) {
-    cf::CSoundNode* node;
+    cf::CVS_THREAD* node;
     if (spCharVoiceMan == 0)
         return;
     node = FindVoiceNodeById(arg);
     if (node != 0)
-        ((VoiceNode*)node)->PlayThreadVoice();
+        node->PlayThreadVoice();
 }
 extern "C" void* CCharVoiceMan_ForwardNodeCall(void* a, void* b, void* c) {
-    cf::CSoundNode* node = FindVoiceNodeById((u32)a);
+    cf::CVS_THREAD* node = FindVoiceNodeById((u32)a);
     if (node == 0)
         return 0;
-    return ((VoiceNode*)node)->func_802A3740(b, c);
+    return (void*)node->PlayVoice((cf::CCharVoice*)b, (int)c);
 }
 // Scan for a node whose type matches the reference pmf and whose +0x18 id is
 // `arg`; if found, hand it to IsThreadVoiceActive (0 if not found). The pmf
@@ -1410,7 +1410,7 @@ extern "C" void* CCharVoiceMan_ForwardNodeCall(void* a, void* b, void* c) {
 // Uses the inline search helper so the id-compare keeps retail's
 // branch-over-branch split (`cmplw; bne latch; b found`).
 int CCharVoiceMan_IsNodeActive(u32 arg) {
-    cf::CSoundNode* node = FindVoiceNodeById(arg);
+    cf::CVS_THREAD* node = FindVoiceNodeById(arg);
     if (node == 0)
         return 0;
     return (int)IsThreadVoiceActive(node);
@@ -1423,14 +1423,14 @@ void cf::CCharVoiceMan::FactoryEvent2(cf::CfObject* actor) {
     if (!(flags & 0x2) && !(flags & 0x8) && !(flags & 0x4))
         return;
     bool match;
-    cf::CSoundNode* node = spCharVoiceMan->mNodeHead;
+    cf::CVS_THREAD* node = spCharVoiceMan->mNodeHead;
     while (node != 0) {
         match = false;
         if (__ptmf_cmpr(node, (void*)&voiceNoopPmfEntry) != 0 && __ptmf_test(node) != 0)
             match = true;
         if (match)
-            ((VoiceNode*)node)->DetachThreadVoice((u32)actor);
-        node = node->next;
+            node->DetachThreadVoice((cf::CCharVoice*)actor);
+        node = node->mNext;
     }
 }
 // Check battle-state voice gates: the current player and its target actor must
@@ -1496,39 +1496,18 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* self) {
     return 1;
 }
 
-// --- typified .data (layout from build/us/asm/kyoshin/cf/voice/CCharVoiceMan.s) ---
-// Two vtable-shaped rows, one locator row, and one PMF entry. Slots
-// carrying relocs emit zero bytes + ADDR32 relocs in the .o, matching
-// retail (the gate compares bytes; reloc names are ignored once bytes
-// match). Slot targets owned by other TUs are extern (UNDEF here, resolved
-// at link via the global symbol map).
-extern "C" {
-void __dt__Q22cf12CChainEffectFv();
-void __dt__Q22cf10CCharVoiceFv();
-}
-extern char __RTTI__Q22cf12CChainEffect[];
-extern char __RTTI__Q22cf11IObjectInfo[];
-// cf::CCharVoice's RTTI record lives in this unit's .sdata (retail 0x80662CA0
-// = {&"cf::CCharVoice", 0}); the class belongs to the CCharVoice.cpp neighbour,
-// so only its RTTI object is emitted here.
+// --- CCharVoice vtable + RTTI rows (retail 0x805398B0 / 0x80662CA0) ---
+// Hand rows until cf::CCharVoice is declared polymorphic (CCharVoice.hpp);
+// the "cf::CCharVoice" typestr lives in CCharVoice.cpp.
 extern const char lbl_eu_805106C4[];
 extern "C" const void* __RTTI__Q22cf10CCharVoice[2] = { lbl_eu_805106C4, 0 };
-struct VoiceVtableRow {
-    const void* typeinfo; // +0x0 sdata locator
-    u32 reserved;         // +0x4 zero
-    const void* dtor;     // +0x8 deleting dtor (or 0)
-    const void* slotC;    // +0xC method or null
+extern "C" void __dt__Q22cf10CCharVoiceFv();
+void* lbl_eu_805398B0[4] = {
+    (void*)__RTTI__Q22cf10CCharVoice, 0, (void*)__dt__Q22cf10CCharVoiceFv, 0,
 };
+
+// --- .data: the PMF reference entry compared by every node sweep ---
+// (retail 0x805398C0; the CChainEffect vtable before the CCharVoice row is
+// emitted by CChainEffect.cpp).
 __declspec(section ".data") __attribute__((used, aligned(8)))
-const VoiceVtableRow lbl_eu_80539890 = {
-    __RTTI__Q22cf12CChainEffect, 0,
-    (const void*)__dt__Q22cf12CChainEffectFv, (const void*)chainClearLinkOnObjMatch,
-};
-__declspec(section ".data") __attribute__((used, aligned(8)))
-const VoiceVtableRow lbl_eu_805398A0 = { __RTTI__Q22cf11IObjectInfo, 0, 0, 0 };
-__declspec(section ".data") __attribute__((used, aligned(8)))
-const VoiceVtableRow lbl_eu_805398B0 = {
-    __RTTI__Q22cf10CCharVoice, 0, (const void*)__dt__Q22cf10CCharVoiceFv, 0,
-};
-__declspec(section ".data") __attribute__((used, aligned(8)))
-VoiceManPmf voiceNoopPmfEntry = &CCharVoice::voiceNoop;
+VoiceManPmf voiceNoopPmfEntry = &cf::CCharVoice::voiceNoop;

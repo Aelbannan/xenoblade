@@ -73,13 +73,22 @@ struct CVoiceSndCamView {
     f32 field_C;
 };
 
+// cf::CVS_THREAD::CVS_THREAD (0x802A61B4): vptr, clear the node link and
+// the voice target, then draw a fresh voice-event id. The id helper keeps
+// the low 16 bits of its argument; retail passes `this` straight through.
+cf::CVS_THREAD::CVS_THREAD() {
+    mNext = 0;
+    mTarget = 0;
+    mId = CCharVoiceMan_MakeVoiceEventId((unsigned int)this);
+}
+
 // ── Extern symbols ────────────────────────────────────────────────────────
 extern "C" void CfObjectMove_releaseVoiceHandle(void* voice);
 
 // Stop the thread's voice handle via the sound system call (ported from the
 // ctx draft; gives this TU its .text anchor for the retail symbol).
-extern "C" void releaseThreadVoice(CVS_THREAD* thread) {
-    if (thread->unk10 != 0) {
-        CfObjectMove_releaseVoiceHandle((void*)thread->unk10);
+extern "C" void releaseThreadVoice(cf::CVS_THREAD* thread) {
+    if (thread->mTarget != 0) {
+        CfObjectMove_releaseVoiceHandle(thread->mTarget);
     }
 }

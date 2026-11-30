@@ -205,3 +205,78 @@ Reviewers append here; the orchestrator never edits source for these.
   - WREG9-11 (ErrWin_Create): held as `steer-temp`. The patch reuses ptmfWord temps through an invented `CErrMesPtmfWords` reinterpret view of `__ptmf_null`, and it also cut the doc comment down to a broken fragment. The real fix is probably a typed PTMF member (the CTTask callback slot type) assigned from the null ptmf constant.
 - Float-pool splits S1,S2,S4,S5 done by Opus f6b732d2 (new TUs CTaskColiManager, CETrailLight, code_80471450; LODMemMan dtor inline; UNIT_RULES 156→155; +2 ✓, +408 data). Unledgered in the main tree; gate in place (`land check --task FLOATPOOL-SPLITS`) as soon as WRTTI2 is collected. Open: S3 group-B cut of code_804CC2B8 (13 fns, ranges in float_pool.md §7); S6 seven pairs not started; CSchedule pair held (docs/evidence/floatpool/S6-CSchedule.held.patch; needs FeedTargetDist match).
 - cp47: float-pool splits landed via new gate allowance `SRC split:DST` (compare.py; groups hard counters across split units; test SplitAllowanceTest). code_804B2FF0+CTaskColiManager allowed +1 mangled_c/premangled for the duplicated `extern "C" __ct__8CProcessFv`; follow-up: use the real CProcess header. WRTTI2: 9/12 blocked on hub headers (CVS_THREAD.hpp, CCharVoiceMan.hpp), so rtti non-hub units mostly need hub class design first (Opus). WRTTI2-04 (CMCCrystalList) patch unreviewed in /tmp/xb/plans.
+
+## 2026-11-30 — hub_batch2 Q2: real polymorphic cf::CCharVoice deferred to the CfObjectActor batch
+
+Q2 landed as **Q2-lite**: `cf::CCharVoice` is in namespace `cf` (so Q1's `PQ22cf10CCharVoice`
+manglings are final), but it is still non-polymorphic. The C-linkage ctor `__ct__CCharVoice`
+and its hand vptr store (`mVtable` = `lbl_eu_805398B0`) remain. The vtable row
+`lbl_eu_805398B0` and `__RTTI__Q22cf10CCharVoice` stay as hand rows in CCharVoiceMan.cpp, and the
+US split keeps them in Man's range (Man .data from 0x805398B0, .sdata 0x80662CA0–CB0). JP gives
+CCharVoice.cpp .data 0x8053D040–50 and the RTTI, so these move once the class is real.
+
+**Why deferred:** the real ctor would be `__ct__Q22cf10CCharVoiceFv`. Its 8 callers are hand
+owner ctors that call the C-linkage ctor directly. A placement new adds a null check plus EH,
+and a premangled declaration is banned, so they can't reach the mangled name.
+- `CfGameManagerUnityHelpers.hpp`:
+  - `__ct__80081B80`
+  - `__ct__80080254`
+  - `__ct__80080338`
+  - `initUnk815A4Base` (inlined into `__ct__800815A4`)
+  - `__ct__800815A4`
+  - `initializeUnk814Base` (inlined into `__ct__800814BC`)
+  - `__ct__800814BC`
+- `code_800B06A4.cpp`: `__ct__800B970C`
+
+**Finding (base/member/derived ctor):** every one of these sites constructs in the same order:
+1. a common base: vptrs `lbl_eu_8052AC98` (+0, +0xB4 and +0xC4 secondaries), zeroing 0x4–0x1C;
+2. the by-value member `cf::CCharVoice voice_0x28` (a plain member-ctor call: no null check,
+   no EH);
+3. the derived vtable store (`lbl_eu_8052ADC0` / `8052A8E8` / `8052AA28` / `80537FB0`), plus
+   derived members (CCharEffect at +0x68/+0x6C, CPartsChange, …).
+
+That is the compiler-generated shape of `Derived::Derived() : Base() {}`, where `Base` (the
+CfObjectActor-family base whose vtable is `lbl_eu_8052AC98`) has a `cf::CCharVoice` member at
++0x28. Once those owner classes are real, the CCharVoice ctor call is emitted by MWCC, and the
+real class can land.
+
+**Held patch:** `/tmp/xb/hub2/held_q2_full/` (README + CCharVoice.cpp). It was proven in
+scratch at 8/8 100% with extab MATCH and retail-exact .rodata, and it lists the split moves and
+renames (`__ct__CCharVoice=__ct__Q22cf10CCharVoiceFv`,
+`lbl_eu_805398B0=__vt__Q22cf10CCharVoice`). Remove the hand rows from CCharVoiceMan.cpp at the
+same time. If /tmp has been wiped, the recipe is: declare the data members (0x00–0x38) first, then
+`CCharVoice(); virtual ~CCharVoice() {}`, which puts the vptr at 0x3C. The ctor uses a literal `""`
+(MWCC pools it after the typestr at 0x805106D4) and its `int zero` / `char* name` locals as today.
+
+## WREG10 review follow-ups (2026-11-30)
+
+- **CMenuPTGauge.cpp text order:** the decomp TU emits functions in a very different order from
+  retail. Retail order is ctor, dtor, Init, Term, Move, cbRenderBefore, PTGaugeCreate,
+  getPTGaugeWord, TickSP, Dispat, TickDn, SpecUp, ClsAct, EntAct, ClsAnm, IdlAct, then the
+  dtorAdj thunks. Reorder the whole TU into retail order as a structural task. That should fix
+  the .sdata2 literal order honestly. WREG10-03 was held because it moved only PTGaugeTickDn,
+  against retail order. Its in-place edits are fine to keep: width before height, and an int 30
+  in place of the `step` constant (which emitted a weak `@LOCAL@...@step`).
+- **CPackItem ctor (WREG10-05):** retail stores an ignored third ctor argument from r6 into
+  field_0x68, which suggests a 3-parameter `CPackItem(const char*, int, X)` ctor. This is a
+  header task in CPackItem.hpp.
+- **reslist<CVirtualLightObjPtr> dtor (WREG10-09, held):** the real `~reslist()` is byte- and
+  reloc-exact but emits `__dt__11reslist<Ul>Fv`. Rename the flat retail symbol
+  `__dt__reslist_CVirtualLightObj` in config, fix the caller in CScnVirtualLight.cpp, and use
+  the shared reslist.hpp instead of a per-TU `_reslist_base` specialization.
+- **Typed records:** type `UnkClass_8047CA88::field_08..0x10` as a vec3 (removes the
+  `*(ml::CVec3*)&` casts), and type `LodObjectRecords` (UnkClass_8046368C.cpp) as a 12-byte
+  record array.
+- **Target mapping:** `EffFxAllocCubicTable` (in CETrail.cpp) and `__dt__804D80F0` (in
+  CETrailLight.cpp) were assigned to the wrong TU's task (WREG10-02 and -19).
+  `create__16CTaskColiManagerFv` was assigned to code_804B2FF0 but lives in
+  CTaskColiManager.cpp (WREG10-00).
+- **CfMapMineManager:** MineListBase is a hand-modelled `reslist<MinePoint>`. Its new
+  clearList() mirrors the real library inline; the long-term fix is to switch to the real
+  reslist.hpp class.
+
+## 2026-11-30 — hub batch 2 landing / WREG10
+- TOOLING BUG (isolated land): WREG10 `apply --isolated` reverted all 9 reviewer-approved plans as "lost" CScn/CLibLayout/CMenu* creates while hub2's unledgered `<new>` + factory edits sat in the main tree. The isolated baseline must be measured in the landtree (ledgered state), not taken from the main-tree report. Plans preserved in /tmp/xb/plans/WREG10-*.patch; re-land after hub2.
+- TOOLING GAP (faithful regex): `mangled_c` only matches single-line `extern "C" <decl>`; a multi-line `extern "C" { ... }` block hides mangled names. Extend the counter to block form (expect a counter bump; ratchet baseline accordingly).
+- `libs/PowerPC_EABI_Support/include/stl/new` (no extension) is not a gated/ledgered file — headers without extensions bypass the ledger and the isolated landtree sync.
+- hub2 allowance: CCharVoiceMan hard:mangled_c +1 (CCharVoice dtor ref for Q2-lite hand rows) — remove with the CfObjectActor batch.

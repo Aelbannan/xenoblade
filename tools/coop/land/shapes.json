@@ -224,7 +224,7 @@
  "scalar-this-cast": {
   "desc": "A scalar (int handle, flag, constant 0/1/4, u8 index) cast to a class pointer and used as `this` for a member call (`((CfGameManager*)1)->resetGameFlags()`), so a premangled Fv call with a hidden arg in r3 keeps its relocs, instead of fixing the callee's real signature (static with a parameter).",
   "example": "e.g. `((mpfsys::UnkClass_80471EC8*)billboard->texMap)->setFogIndex();`  `((CLibCri*)slot->handle)->stopStream();`",
-  "counter": null,
+  "counter": "scalar_this_cast",
   "added": "WCLEAN1"
  },
  "sdk-idiom-rewrite": {

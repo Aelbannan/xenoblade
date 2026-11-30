@@ -145,6 +145,33 @@ class BanTests(unittest.TestCase):
         self.assertEqual(c["premangled"], 1)
         self.assertEqual(c["byte_blob"], 1)
 
+    def test_byte_blob_exempts_tiny_local_tables_only(self):
+        # Tiny local tables (<= 8 bytes) are exempt (e.g. WPOOL1-12 CPartyStateWin)
+        ok = (
+            "void PartyStateWin_RefreshTitleHelp() {\n"
+            "    u8 style[4] = {0x10, 0x12, 0x11, 0x13};\n"
+            "    u8 flags[8] = {0};\n"
+            "    static u8 tbl[] = {0, 4, 1, 2};\n"
+            "}\n"
+            "namespace cf {\n"
+            "void g() { s8 picks[3] = {-1, -1, -1}; }\n"
+            "}\n"
+        )
+        self.assertEqual(bans.count(ok)["byte_blob"], 0)
+        # Real blobs: file-scope <=8, namespace-scope, extern "C", >8 local, section-attributed, lbl_
+        bad = (
+            "u8 fileBlob[4] = {1, 2, 3, 4};\n"
+            'extern "C" { u8 lbl_eu_80663B3C[4] = {1, 0, 0, 0}; }\n'
+            "namespace cf { const char tag[7] = {0x48, 0x49, 0x4B, 0x41, 0x52, 0x49, 0x00}; }\n"
+            "void h() {\n"
+            "    u8 bigLocal[9] = {0};\n"
+            "    u8 bigUnsized[] = {1, 2, 3, 4, 5, 6, 7, 8, 9};\n"
+            '    __declspec(section ".rodata") u8 secLocal[4] = {1, 2, 3, 4};\n'
+            "    u8 lbl_eu_80660000[4] = {1, 2, 3, 4};\n"
+            "}\n"
+        )
+        self.assertEqual(bans.count(bad)["byte_blob"], 7)
+
     def test_section_identical_parse(self):
         self.assertEqual(section_identical("100 bytes identical (align 8 vs 8) + 0x4 retail link tail padding"), 104)
         self.assertEqual(section_identical("retail size 0x48 != decomp 0x10"), 0)
@@ -519,6 +546,92 @@ class RunnerRenamesInPlaceTests(unittest.TestCase):
             targets = json.loads((root / "tools/coop/targets.json").read_text())["targets"]
             self.assertEqual([t["symbol"] for t in targets], ["__ct__1AFv", "__ct__B"])
             self.assertEqual(ledger.unledgered(ledger.tree_hashes(root=root), ledger=lp), [])
+
+    def test_in_place_rejects_stale_xref_rename_before_measure_and_restores(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td) / "repo"
+            plans_dir = Path(td) / "plans"
+            plans_dir.mkdir()
+            lp, blobs, last_tree, cache = self._make_tree(root)
+            # src/b.cpp still calls __ct__A after P1 renames __ct__A=__ct__1AFv
+            (root / "src/b.cpp").write_text("extern void __ct__A();\nint b() { __ct__A(); return 2; }\n")
+            hashes = ledger.tree_hashes(root=root)
+            ledger.record(hashes, task="init2", kind="adopt", ledger=lp, root=root, blobs_dir=blobs)
+            ledger.save_last_tree(hashes, path=last_tree)
+
+            (plans_dir / "P1.patch").write_text(
+                "--- src/a.cpp\n+++ src/a.cpp\n@@ -1 +1 @@\n-int a() { return 1; }\n+int a() { return 10; }\n"
+            )
+            plans = [runner.resolve(p) for p in runner.parse_queue("P1\t__ct__A=__ct__1AFv\t\t\t\n", str(plans_dir))]
+
+            base_snap = {
+                "units": {"main/a": unit({"__ct__A": "✓"}), "main/b": unit({"__ct__B": "✓"})},
+                "headers": {}, "errors": {}, "build_ok": True,
+                "ban_keys": list(runner.snapshot.bans.KEYS),
+                "tree": ledger.tree_id(hashes),
+            }
+            runner.snapshot.save(base_snap, cache)
+
+            repo = runner.Repo(
+                jobs=1, cache=cache, work_root=root, main_root=root, isolated_mode=False,
+                ledger_path=lp, blobs_dir=blobs, last_tree_path=last_tree, snapdir=Path(td) / "restore",
+            )
+            with mock.patch.object(runner, "measure") as m_measure:
+                ok, reason = repo.try_group(plans)
+            self.assertFalse(ok)
+            self.assertIn("stale-xref-rename:__ct__A", reason)
+            self.assertIn("src/b.cpp", reason)
+            m_measure.assert_not_called()
+            # Reverted cleanly (both src/a.cpp and config/*/symbols.txt)
+            self.assertEqual((root / "src/a.cpp").read_text(), "int a() { return 1; }\n")
+            self.assertIn("__ct__A = .text:0x80001000;", (root / "config/us/symbols.txt").read_text())
+
+
+class StaleXrefRenameTests(unittest.TestCase):
+    def test_finds_dangling_refs_across_sources_and_symbols_ignores_comments_and_ctx(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            def w(rel: str, text: str) -> None:
+                p = root / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(text, encoding="utf-8")
+
+            w("src/caller.cpp", "void f() { oldFn__3FooFv(); }\n")
+            w("include/hdr.hpp", "extern void oldFn__3FooFv();\n")
+            w("libs/monolib/src/m.cpp", "// oldFn__3FooFv in comment\nconst char* s = \"oldFn__3FooFv\";\nvoid oldFn__3FooFv_extra();\n")
+            w("src/caller.ctx.c", "void oldFn__3FooFv();\n")
+            w("config/us/symbols.txt", "newFn__3FooFi = .text:0x80001000; // was oldFn__3FooFv\n")
+            w("config/eu/symbols.txt", "oldFn__3FooFv = .text:0x80001000;\n")
+
+            stale = cmp.find_stale_rename_refs({"oldFn__3FooFv": "newFn__3FooFi"}, root)
+            self.assertEqual(
+                stale,
+                {"oldFn__3FooFv": ["config/eu/symbols.txt", "include/hdr.hpp", "src/caller.cpp"]},
+            )
+            # With overrides removing all three refs -> clean
+            clean = cmp.find_stale_rename_refs(
+                {"oldFn__3FooFv": "newFn__3FooFi"},
+                root,
+                overrides={
+                    "src/caller.cpp": "void f() { newFn__3FooFi(0); }\n",
+                    "include/hdr.hpp": "extern void newFn__3FooFi(int);\n",
+                    "config/eu/symbols.txt": "newFn__3FooFi = .text:0x80001000;\n",
+                },
+            )
+            self.assertEqual(clean, {})
+
+    def test_compare_reports_stale_rename_violation(self):
+        s = snap({"main/a": unit({"f": "✓"})})
+        v = cmp.compare(
+            s, s,
+            renames={"oldSym": "newSym"},
+            stale_refs={"oldSym": ["src/a.cpp", "include/b.hpp"]},
+        )
+        self.assertFalse(v.ok)
+        self.assertEqual(len(v.violations), 1)
+        self.assertEqual(v.violations[0].kind, "stale_rename")
+        self.assertIn("src/a.cpp", v.violations[0].detail)
+        self.assertIn("include/b.hpp", v.violations[0].detail)
 
 
 class SplitAllowanceTest(unittest.TestCase):

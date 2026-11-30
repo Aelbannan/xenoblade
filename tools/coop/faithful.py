@@ -115,8 +115,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE = ROOT / "docs" / "evidence" / "faithful_baseline.json"
 
+MANGLED_C_NAME = re.compile(
+    r"\b(?!__RTTI__|__vt__)[A-Za-z_]\w*?__(?:Q\d|\d+[A-Za-z_])\w*F[A-Za-z0-9_]+\b")
+_EXTERN_C_LEAD = re.compile(r'\bextern\s+"C"\s*')
+_EXTERN_C_OR_QUOTE = re.compile(r'''["']|\bextern\s+"C"\s*''')
+
 HARD = {
     "label": re.compile(r"\blbl_(?:eu|us|jp)_[0-9A-Fa-f]{8}\b"),
+    # Counted by count_mangled_c() so both single-line `extern "C" <decl>` and
+    # multi-line `extern "C" { ... }` blocks are covered.
     "mangled_c": re.compile(
         r'extern\s+"C"[^\n;{]*?\b(?!__RTTI__|__vt__)[A-Za-z_]\w*?__(?:Q\d|\d+[A-Za-z_])\w*F[A-Za-z0-9_]+'),
     "section": re.compile(r"__declspec\s*\(\s*section"),
@@ -789,7 +796,107 @@ def real_classes(region: str = "us", root: Path | None = None) -> frozenset[str]
 real_classes.cache_clear = _real_classes_cached.cache_clear  # type: ignore[attr-defined]
 
 
+def iter_mangled_c(code: str) -> list[tuple[int, str]]:
+    """Return ``[(offset, symbol), ...]`` for mangled C++ names under ``extern "C"`` linkage.
+
+    Covers both single-declaration ``extern "C" <decl>`` and block-form
+    ``extern "C" { ... }`` (single-line or multi-line), skipping function/record
+    bodies and quoted string/char literals.  ``__RTTI__`` / ``__vt__`` symbols
+    are excluded.
+    """
+    if '"C"' not in code:
+        return []
+    hits: list[tuple[int, str]] = []
+    n = len(code)
+    i = 0
+    while i < n:
+        m = _EXTERN_C_OR_QUOTE.search(code, i)
+        if not m:
+            break
+        if code[m.start()] in "\"'":
+            i = _skip_quoted(code, m.start())
+            continue
+        j = m.end()
+        if j < n and code[j] == "{":
+            stack = ["linkage"]
+            k = j + 1
+            start = k
+            while k < n and stack:
+                ch = code[k]
+                if ch in "\"'":
+                    k = _skip_quoted(code, k)
+                    continue
+                if ch == "{":
+                    if stack[-1] == "linkage":
+                        chunk = code[start:k]
+                        if _EXTERN_C_LEAD.fullmatch(chunk.strip()):
+                            stack.append("linkage")
+                            k += 1
+                            start = k
+                            continue
+                        for mm in MANGLED_C_NAME.finditer(chunk):
+                            hits.append((start + mm.start(), mm.group(0)))
+                    stack.append("body")
+                    k += 1
+                elif ch == "}":
+                    stack.pop()
+                    k += 1
+                    if stack and stack[-1] == "linkage":
+                        start = k
+                elif ch == ";" and stack[-1] == "linkage":
+                    chunk = code[start:k]
+                    for mm in MANGLED_C_NAME.finditer(chunk):
+                        hits.append((start + mm.start(), mm.group(0)))
+                    k += 1
+                    start = k
+                else:
+                    k += 1
+            i = k
+        else:
+            k = j
+            while k < n:
+                ch = code[k]
+                if ch in "\"'":
+                    k = _skip_quoted(code, k)
+                    continue
+                if ch in ";{":
+                    break
+                k += 1
+            chunk = code[j:k]
+            for mm in MANGLED_C_NAME.finditer(chunk):
+                hits.append((j + mm.start(), mm.group(0)))
+            i = k + 1
+    return hits
+
+
+def count_mangled_c(code: str) -> int:
+    """Count ``extern "C"`` declarations/definitions of mangled C++ names (one-line and block form)."""
+    return len(iter_mangled_c(code))
+
+
+def mangled_c_line_counts(code: str) -> list[int]:
+    """Per-line ``mangled_c`` counts preserving multi-line ``extern "C" { ... }`` linkage."""
+    import bisect
+    lines = code.split("\n")
+    counts = [0] * len(lines)
+    hits = iter_mangled_c(code)
+    if not hits:
+        return counts
+    starts: list[int] = [0]
+    pos = 0
+    for line in lines[:-1]:
+        pos += len(line) + 1
+        starts.append(pos)
+    for offset, _sym in hits:
+        idx = bisect.bisect_right(starts, offset) - 1
+        if 0 <= idx < len(counts):
+            counts[idx] += 1
+    return counts
+
+
 def _count(key: str, pat: re.Pattern, code: str, root: Path | None = None) -> int:
+    if key == "mangled_c":
+        return count_mangled_c(code)
     if key != "view_struct":
         return len(pat.findall(code))
     real = real_classes(root=root)
@@ -913,6 +1020,7 @@ def count_finish_line_file(
     code = strip_comments_keep_lines(text)
     raw_lines, code_lines = text.split("\n"), code.split("\n")
     sdata_lines = sdata2_extern_line_counts(code)
+    mangled_lines = mangled_c_line_counts(code)
     totals: collections.Counter = collections.Counter()
     exceptions: list[tuple] = []
     guesses = volatile_exempt = 0
@@ -933,7 +1041,9 @@ def count_finish_line_file(
             line = VOLATILE_TOKEN.sub(" ", line)
         hard, soft = count_smells(line, structural=False)
         values = {"hard/" + k: v for k, v in hard.items()}
+        values["hard/mangled_c"] = mangled_lines[i]
         values.update({"soft/" + k: v for k, v in soft.items()})
+        values["soft/sdata2_extern"] = sdata_lines[i] if i < len(sdata_lines) else 0
         values["soft/addr_func"] = count_addr_func_defs(line)
         values["soft/unk_name"] = len(UNK_NAME.findall(line))
         values["soft/field_0x"] = len(FIELD_0X.findall(line))

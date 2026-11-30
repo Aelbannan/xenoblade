@@ -3902,7 +3902,7 @@ u32 CFloorMap::ClassifyByte41() {
 // name-guess: CFloorMap::GetU16Field5A
 u16 CFloorMap::GetU16Field5A() { return field_5A; }
 
-u8 CFloorMap::GetActiveFlag58() { return cursor_active_58; }
+int CFloorMap::GetActiveFlag58() { return cursor_active_58; }
 
 // name-guess: CFloorMap::ConfirmSelect
 void CFloorMap::ConfirmSelect() {
@@ -3989,13 +3989,13 @@ void CFloorMap::Log2Field208() {
 }
 
 // name-guess: CFloorMap::GetField208Gated
-u8 CFloorMap::GetField208Gated() {
+int CFloorMap::GetField208Gated() {
     if (cursor_active_58) return 0;
     return mCursor.field_0C;
 }
 
 // name-guess: CFloorMap::GetField208Plain
-u8 CFloorMap::GetField208Plain() { return mCursor.field_0C; }
+int CFloorMap::GetField208Plain() { return mCursor.field_0C; }
 
 // name-guess: CFloorMap::CheckRowVisited
 u32 CFloorMap::CheckRowVisited() {

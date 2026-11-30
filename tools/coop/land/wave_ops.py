@@ -18,9 +18,11 @@ import json
 import re
 import shutil
 import subprocess
+import tempfile
 import time
 from pathlib import Path
 
+from tools.coop.land import compare as cmp
 from tools.coop.land import shapes, wave
 
 PASEO = "/Applications/Paseo.app/Contents/Resources/bin/paseo"
@@ -229,12 +231,88 @@ def check_plan(w: str, max_ds: int = 6) -> list[str]:
     return errs
 
 
+def _patch_files(patch_text: str) -> list[str]:
+    files: list[str] = []
+    lines = patch_text.splitlines()
+    for i, line in enumerate(lines):
+        if line.startswith("+++") and len(line.split()) > 1:
+            f = line.split()[1]
+            if f == "/dev/null" and i > 0 and lines[i - 1].startswith("---") and len(lines[i - 1].split()) > 1:
+                f = lines[i - 1].split()[1]
+            if f != "/dev/null" and f not in files:
+                files.append(f)
+    return files
+
+
+def _simulate_land_overrides(
+    d: Path,
+    land_tasks: list[str],
+    all_renames: dict[str, str],
+) -> dict[str, str | None]:
+    """Build in-memory post-patch / post-rename file overrides for ``check_review``."""
+    overrides: dict[str, str | None] = {}
+    with tempfile.TemporaryDirectory() as td:
+        tmp_root = Path(td)
+        for task in land_tasks:
+            patch_p = wave.PLANS / f"{task}.patch"
+            if not patch_p.is_file():
+                continue
+            patch_text = patch_p.read_text(encoding="utf-8", errors="replace")
+            touched = _patch_files(patch_text)
+            if "@@ " in patch_text and touched:
+                for rel in touched:
+                    dst = tmp_root / rel
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    if rel in overrides:
+                        if overrides[rel] is not None:
+                            dst.write_text(overrides[rel], encoding="utf-8")
+                    elif (wave.ROOT / rel).is_file():
+                        shutil.copyfile(wave.ROOT / rel, dst)
+                res = subprocess.run(
+                    ["patch", "-p0", "--no-backup-if-mismatch", "-i", str(patch_p.resolve())],
+                    cwd=tmp_root,
+                    capture_output=True,
+                    text=True,
+                )
+                if res.returncode == 0:
+                    for rel in touched:
+                        dst = tmp_root / rel
+                        overrides[rel] = dst.read_text(encoding="utf-8", errors="replace") if dst.is_file() else None
+                    continue
+            # Fallback when the patch has no hunks (or dry-apply failed): use archived final/ if present.
+            final_dir = d / task / "final"
+            if final_dir.is_dir():
+                for f in sorted(final_dir.rglob("*")):
+                    if f.is_file():
+                        rel = f.relative_to(final_dir).as_posix()
+                        overrides[rel] = f.read_text(encoding="utf-8", errors="replace")
+    if all_renames:
+        for reg in ("us", "eu", "jp"):
+            rel = f"config/{reg}/symbols.txt"
+            sp = wave.ROOT / rel
+            if not sp.is_file():
+                continue
+            txt = overrides.get(rel)
+            if txt is None:
+                txt = sp.read_text(encoding="utf-8", errors="replace")
+            for old, new in all_renames.items():
+                if old == new:
+                    continue
+                pat = re.compile(r"^" + re.escape(old) + r" = ", re.M)
+                if pat.search(txt):
+                    txt = pat.sub(lambda _m, _nw=new: _nw + " = ", txt, count=1)
+            overrides[rel] = txt
+    return overrides
+
+
 def check_review(w: str) -> list[str]:
     d = _wd(w)
     errs = []
     tasks = [t["task"] for t in wave._targets(w)]
     rows = _rows(d / "review.tsv", 3)
     got: dict[str, list[str]] = {}
+    land_tasks: list[str] = []
+    land_renames: dict[str, dict[str, str]] = {}
     for r in rows:
         if len(r) < 3 or not r[2].strip():
             errs.append(f"row {r[:1]}: want TASK<TAB>DECISION<TAB>REASON")
@@ -247,13 +325,18 @@ def check_review(w: str) -> list[str]:
         allowed = DECISIONS[:3] if w.endswith("r") else DECISIONS
         if r[1] not in allowed:
             errs.append(f"{r[0]}: decision {r[1]!r} (want one of {allowed})")
+        if r[1] == "land":
+            land_tasks.append(r[0])
         if r[1] == "land" and not (wave.PLANS / f"{r[0]}.patch").is_file():
             errs.append(f"{r[0]}: land but no {wave.PLANS}/{r[0]}.patch")
         if r[1] == "land" and (wave.PLANS / f"{r[0]}.renames").is_file():
             try:
-                wave.read_renames(wave.PLANS / f"{r[0]}.renames")
+                ren_items = wave.read_renames(wave.PLANS / f"{r[0]}.renames")
             except ValueError as exc:
                 errs.append(f"{r[0]}: invalid {wave.PLANS}/{r[0]}.renames: {exc}")
+            else:
+                if ren_items:
+                    land_renames[r[0]] = dict(item.split("=", 1) for item in ren_items)
         if r[1] == "hold":
             slug = shapes.tag(r[2])
             if not slug:
@@ -262,6 +345,16 @@ def check_review(w: str) -> list[str]:
                 errs.append(f"{r[0]}: new shape {slug!r} needs shapes/{slug}.md (line 1 description, then example)")
         if r[1] == "retry-ds" and not (d / "hints" / f"{r[0]}.md").is_file():
             errs.append(f"{r[0]}: retry-ds without hints/{r[0]}.md")
+    if land_renames:
+        all_renames: dict[str, str] = {}
+        for rmap in land_renames.values():
+            all_renames.update(rmap)
+        overrides = _simulate_land_overrides(d, land_tasks, all_renames)
+        for task, rmap in land_renames.items():
+            stale = cmp.find_stale_rename_refs(rmap, wave.ROOT, overrides=overrides)
+            for old, files in sorted(stale.items()):
+                shown = ", ".join(files[:10]) + (f" (+{len(files) - 10} more)" if len(files) > 10 else "")
+                errs.append(f"{task}: stale-xref-rename {old} -> {rmap[old]} still referenced in {shown}")
     errs += [f"{t}: no review row" for t in tasks if t not in got]
     return errs
 

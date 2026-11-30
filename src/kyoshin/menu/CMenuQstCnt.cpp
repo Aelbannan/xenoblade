@@ -63,7 +63,7 @@ extern "C" int QstCnt_HasInstance_6B94() { return CMenuQstCnt::sInstance != 0; }
 // layout/state members), the composite + sub-vptrs, the embedded MEM2 region,
 // the 32-entry page table and the selected entry.
 // ---------------------------------------------------------------------------
-CMenuQstCnt::CMenuQstCnt(CScn* scene, short a, short b, u8 c, u8 d, u8 e)
+CMenuQstCnt::CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e)
     : mScene(scene), mMemRegion(), mAnim88(0), mState8C(0), mValue90(0.0f),
       mField19C(0) {
     for (u8 i = 0; i < 32; i++) {

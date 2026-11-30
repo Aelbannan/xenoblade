@@ -211238,7 +211238,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "constructor",
-      "symbol": "__ct__11CMenuQstCntFP4CScnssUcUcUc",
+      "symbol": "__ct__11CMenuQstCntFP4CScnUsUsUcUcUc",
       "address": "0x802280F8",
       "size": "0x1B4",
       "unit": "kyoshin/menu/CMenuQstCnt",

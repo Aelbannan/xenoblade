@@ -202,3 +202,76 @@ class HandVptrStore(unittest.TestCase):
 
     def test_comment_masked(self):
         self.assertEqual(n(self.K, "// *(void**)item = __vt__12CScnItemAnim;\n"), 0)
+
+
+class ScalarThisCast(unittest.TestCase):
+    K = "scalar_this_cast"
+
+    def test_held_integer_literals(self):  # WCLEAN1-07, WCLEAN1-15
+        src = (
+            "void f() {\n"
+            "    ((mpfsys::UnkClass_80471EC8*)0)->setFogIndex();\n"
+            "    ((cf::CfGameManager*)1)->loadPartyResources();\n"
+            "    ((cf::CfGameManager*)4)->processMapChange();\n"
+            "    reinterpret_cast<cf::CfGameManager*>(0)->stubEmptyC();\n"
+            "    ((cf::CfGameManager*)nullptr)->resetGameFlags();\n"
+            "}\n"
+        )
+        self.assertEqual(n(self.K, src), 5)
+
+    def test_held_scalar_field_u8_and_handle(self):  # WCLEAN1-07, WCLEAN1-27
+        src = (
+            "struct MPFDrawBillData { u8 texMap; };\n"
+            "struct SoundSlot { s32 handle; s32 backupHandle; };\n"
+            "void f(MPFDrawBillData* billboard, SoundSlot* slot) {\n"
+            "    ((mpfsys::UnkClass_80471EC8*)billboard->texMap)->setFogIndex();\n"
+            "    ((CLibCri*)slot->handle)->stopStream();\n"
+            "    ((CLibCri*)slot->backupHandle)->getStreamVolume();\n"
+            "}\n"
+        )
+        self.assertEqual(n(self.K, src), 3)
+
+    def test_held_scalar_local_and_param(self):  # WCLEAN1-15, stripped WCLEAN1-16
+        src = (
+            "void f(u32 id) {\n"
+            "    u32 f64 = id;\n"
+            "    ((cf::CfGameManager*)f64)->getEffectFlagState();\n"
+            "    ((cf::CfGameManager*)id)->getEventValue40();\n"
+            "    ((cf::CfGameManager*)(u32)id)->resetGameFlags();\n"
+            "}\n"
+        )
+        self.assertEqual(n(self.K, src), 3)
+
+    def test_neg_pointer_casts(self):  # WCLEAN1-04, WCLEAN1-07, WCLEAN1-09, WCLEAN1-21
+        src = (
+            "extern void* sMpfsysDrawState;\n"
+            "void f(void* mem, nw4r::lyt::Pane* parent) {\n"
+            "    ((nw4r::lyt::Pane*)parent)->PrependChild(0);\n"
+            "    ((CProcess*)mem)->Regist(0, false);\n"
+            "    ((mpfsys::UnkClass_80471EC8*)sMpfsysDrawState)->getLayerRecord(1);\n"
+            "}\n"
+        )
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_pointer_arithmetic_casts(self):  # WCLEAN3-06, WCLEAN4-10
+        src = (
+            "void f(void* self) {\n"
+            "    ((CTaskGameEff*)((char*)self - 0x54))->cbRenderBefore();\n"
+            "    reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->clear();\n"
+            "}\n"
+        )
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_same_name_pointer_in_other_function(self):
+        src = (
+            "void a(u32 id) { (void)id; }\n"
+            "void b(void* id) { ((CProcess*)id)->Regist(0, false); }\n"
+        )
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_comment_and_string_masked(self):
+        src = (
+            "// ((cf::CfGameManager*)1)->resetGameFlags();\n"
+            'const char* s = "((cf::CfGameManager*)0)->stubEmptyC();";\n'
+        )
+        self.assertEqual(n(self.K, src), 0)

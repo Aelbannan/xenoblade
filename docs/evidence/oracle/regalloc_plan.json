@@ -1,0 +1,2508 @@
+{
+ "plan_kind": "oracle-regalloc",
+ "plan_title": "Register-allocation-only residuals (compiler oracle)",
+ "plan_rule": "The function differs from retail only in register allocation. Run the regalloc oracle command in your pack (tools/coop/regalloc_capture.py --backend auto, then regalloc_explain.py) to find the SOURCE-SHAPE cause: declaration order, temporary lifetime, expression/evaluation order, inline vs. explicit local, signedness/width of a local. Fix it the way the original author would have written it. NO register steering: no dummy temps, no reordering statements against semantics, no volatile, no asm, no #pragma. If the oracle shows no source-shape lever, report BLOCKED regalloc and stop.",
+ "plan_acceptance": "Function becomes \u2713 (100%) with no ban/faithful counter rise; otherwise BLOCKED.",
+ "preserve_order": true,
+ "functions": [
+  {
+   "unit": "kyoshin/cf/CfGameManager",
+   "symbol": "loadFieldPartyState__Q22cf13CfGameManagerFv",
+   "root_cause": "regalloc",
+   "pct": 99.98864,
+   "size": 352
+  },
+  {
+   "unit": "monolib/src/scn/CScn_80496B0C",
+   "symbol": "scn80496SetupChrAnim__FP12CScn80496B0CP17CScnChild80496B0CP12CScnItemAnimPQ34nw4r3g3d9ResAnmChrUlUli",
+   "root_cause": "regalloc",
+   "pct": 99.97458,
+   "size": 472
+  },
+  {
+   "unit": "kyoshin/plugin/pluginSnd",
+   "symbol": "setTownBgm",
+   "root_cause": "regalloc",
+   "pct": 99.96939,
+   "size": 392
+  },
+  {
+   "unit": "monolib/src/lib/CLibCriMoviePlay",
+   "symbol": "__ct__CLibCriMoviePlay",
+   "root_cause": "regalloc",
+   "pct": 99.96491,
+   "size": 228
+  },
+  {
+   "unit": "kyoshin/cf/CtrlObjectParam",
+   "symbol": "CtrlObjectParam_RampArtsStatStep__FPUcUs",
+   "root_cause": "regalloc",
+   "pct": 99.96154,
+   "size": 832
+  },
+  {
+   "unit": "kyoshin/cf/CtrlAct",
+   "symbol": "stepActMotion__FPQ22cf7CtrlAct",
+   "root_cause": "regalloc",
+   "pct": 99.95935,
+   "size": 984
+  },
+  {
+   "unit": "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN",
+   "symbol": "create__Q22cf23CVS_THREAD_BATTLE_BEGINFP12CVoiceHandleP12CVoiceHandle",
+   "root_cause": "regalloc",
+   "pct": 99.95727,
+   "size": 468
+  },
+  {
+   "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+   "symbol": "scnLgtFillTargetBack__FPUcP23CScnEnvLgtCtrlLgtTargeti",
+   "root_cause": "regalloc",
+   "pct": 99.95489,
+   "size": 532
+  },
+  {
+   "unit": "kyoshin/cf/CfCam",
+   "symbol": "cfCam_advanceFollowCam__FPQ22cf11CfCamFollowPQ22ml5CVec3",
+   "root_cause": "regalloc",
+   "pct": 99.95169,
+   "size": 828
+  },
+  {
+   "unit": "kyoshin/cfsys/CfObjectImplPc",
+   "symbol": "ObjPc_EventDispatch_9A20",
+   "root_cause": "regalloc",
+   "pct": 99.94414,
+   "size": 716
+  },
+  {
+   "unit": "nw4r/src/g3d/g3d_state",
+   "symbol": "LoadFog__Q34nw4r3g3d8G3DStateFi",
+   "root_cause": "regalloc",
+   "pct": 99.9375,
+   "size": 192
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_inq",
+   "symbol": "btm_process_inq_results",
+   "root_cause": "regalloc",
+   "pct": 99.93671,
+   "size": 632
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_tlk",
+   "symbol": "adxt_Destroy",
+   "root_cause": "regalloc",
+   "pct": 99.93421,
+   "size": 608
+  },
+  {
+   "unit": "kyoshin/CFloorMap",
+   "symbol": "Draw__9CFloorMapFPQ34nw4r3lyt8DrawInfo",
+   "root_cause": "regalloc",
+   "pct": 99.934135,
+   "size": 668
+  },
+  {
+   "unit": "kyoshin/cfsys/CfObjectImplWalker",
+   "symbol": "Walker_BindBattleObj",
+   "root_cause": "regalloc",
+   "pct": 99.933334,
+   "size": 360
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_inq",
+   "symbol": "btm_event_filter_complete",
+   "root_cause": "regalloc",
+   "pct": 99.92647,
+   "size": 544
+  },
+  {
+   "unit": "kyoshin/cf/voice/cvsys/CVS_THREAD_HP",
+   "symbol": "HpVoice_FindBySubState__Fi",
+   "root_cause": "regalloc",
+   "pct": 99.92405,
+   "size": 316
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "__wudSearchEventStackCallback",
+   "root_cause": "regalloc",
+   "pct": 99.92308,
+   "size": 520
+  },
+  {
+   "unit": "kyoshin/cfsys/CfObjectImplWalker",
+   "symbol": "Walker_DispatchBattleCmd",
+   "root_cause": "regalloc",
+   "pct": 99.91304,
+   "size": 460
+  },
+  {
+   "unit": "monolib/src/core/code_804F0258",
+   "symbol": "blitTexQuad__FPvPQ22ml5CVec3P11TexDrawSizeffPvP9TexMtxSrc",
+   "root_cause": "regalloc",
+   "pct": 99.91241,
+   "size": 548
+  },
+  {
+   "unit": "monolib/src/scn/CScnRootNw4r",
+   "symbol": "RootNw4r_DrawDispatch__FP12CScnRootNw4ri",
+   "root_cause": "regalloc",
+   "pct": 99.91071,
+   "size": 448
+  },
+  {
+   "unit": "monolib/src/device/CGXCache",
+   "symbol": "updateCmd1Words__8CGXCacheFv",
+   "root_cause": "regalloc",
+   "pct": 99.90588,
+   "size": 340
+  },
+  {
+   "unit": "kyoshin/makecrystal/CMCCrystalInfo",
+   "symbol": "MCCrystal_FillSlot",
+   "root_cause": "regalloc",
+   "pct": 99.90099,
+   "size": 808
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_sjd",
+   "symbol": "adxsjd_decode_prep",
+   "root_cause": "regalloc",
+   "pct": 99.900475,
+   "size": 844
+  },
+  {
+   "unit": "kyoshin/makecrystal/CModelDispMakeCrystal",
+   "symbol": "MakeCrystal_TickCharge",
+   "root_cause": "regalloc",
+   "pct": 99.89333,
+   "size": 300
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_tlk",
+   "symbol": "adxt_GetTimeSfreq2",
+   "root_cause": "regalloc",
+   "pct": 99.88764,
+   "size": 356
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2",
+   "symbol": "AXFXChorusExpInitDpl2",
+   "root_cause": "regalloc",
+   "pct": 99.87261,
+   "size": 628
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExp",
+   "symbol": "AXFXChorusExpInit",
+   "root_cause": "regalloc",
+   "pct": 99.86667,
+   "size": 600
+  },
+  {
+   "unit": "kyoshin/CItemBoxInfo",
+   "symbol": "GetEffect__12CItemBoxInfoFUsUlPv",
+   "root_cause": "regalloc",
+   "pct": 99.86487,
+   "size": 888
+  },
+  {
+   "unit": "kyoshin/code_80135FDC",
+   "symbol": "PaneSetVtxColorPairsByName",
+   "root_cause": "regalloc",
+   "pct": 99.85965,
+   "size": 228
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFontLayer",
+   "symbol": "replayQueue__16CDeviceFontLayerFv",
+   "root_cause": "regalloc",
+   "pct": 99.858154,
+   "size": 564
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "__wudVendorSpecificEventStackCallback",
+   "root_cause": "regalloc",
+   "pct": 99.85294,
+   "size": 680
+  },
+  {
+   "unit": "kyoshin/code_80135FDC",
+   "symbol": "PaneSetVtxColorByName",
+   "root_cause": "regalloc",
+   "pct": 99.85185,
+   "size": 216
+  },
+  {
+   "unit": "monolib/src/mpfsys/MPFDrawDisplayList",
+   "symbol": "setupDrawCmds__Q26mpfsys18MPFDrawDisplayListFv",
+   "root_cause": "regalloc",
+   "pct": 99.850746,
+   "size": 268
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_inq",
+   "symbol": "BTM_CancelInquiry",
+   "root_cause": "regalloc",
+   "pct": 99.84849,
+   "size": 264
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_inq",
+   "symbol": "btm_process_inq_complete",
+   "root_cause": "regalloc",
+   "pct": 99.84615,
+   "size": 260
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_baif",
+   "symbol": "ADX_DecodeInfoAiff",
+   "root_cause": "regalloc",
+   "pct": 99.84375,
+   "size": 256
+  },
+  {
+   "unit": "kyoshin/cf/CTaskREvent",
+   "symbol": "evtFillCharEntry",
+   "root_cause": "regalloc",
+   "pct": 99.83871,
+   "size": 248
+  },
+  {
+   "unit": "kyoshin/cf/object/CActorParam",
+   "symbol": "CActorParam_refreshBattleStatus__Q22cf11CActorParamFv",
+   "root_cause": "regalloc",
+   "pct": 99.83696,
+   "size": 736
+  },
+  {
+   "unit": "kyoshin/menu/CMenuEnemyState",
+   "symbol": "EneSt_RefreshNameColor__15CMenuEnemyStateFPUc",
+   "root_cause": "regalloc",
+   "pct": 99.83645,
+   "size": 856
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/os/OSPlayTime",
+   "symbol": "__OSWriteExpiredFlag",
+   "root_cause": "regalloc",
+   "pct": 99.82609,
+   "size": 276
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase",
+   "symbol": "CalcLineRectImpl__Q36nw4hbm2ut17TextWriterBase<w>FPQ36nw4hbm2ut4RectPCwi",
+   "root_cause": "regalloc",
+   "pct": 99.822136,
+   "size": 1012
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_SegSphereProbe",
+   "root_cause": "regalloc",
+   "pct": 99.82143,
+   "size": 1008
+  },
+  {
+   "unit": "kyoshin/cf/object/CfObjectPc",
+   "symbol": "CActorParam_UnkVirtualFunc178__Q22cf10CfObjectPcFv",
+   "root_cause": "regalloc",
+   "pct": 99.82143,
+   "size": 224
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_mps",
+   "symbol": "criware_803C1490",
+   "root_cause": "regalloc",
+   "pct": 99.82143,
+   "size": 224
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase",
+   "symbol": "CalcLineRectImpl__Q36nw4hbm2ut17TextWriterBase<c>FPQ36nw4hbm2ut4RectPCci",
+   "root_cause": "regalloc",
+   "pct": 99.81781,
+   "size": 988
+  },
+  {
+   "unit": "kyoshin/menu/code_80231950",
+   "symbol": "artsRebuildUI__FP16SArtsSub8022FA58",
+   "root_cause": "regalloc",
+   "pct": 99.81564,
+   "size": 716
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExp",
+   "symbol": "AXFXChorusExpSettingsUpdate",
+   "root_cause": "regalloc",
+   "pct": 99.81481,
+   "size": 432
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2",
+   "symbol": "AXFXChorusExpSettingsUpdateDpl2",
+   "root_cause": "regalloc",
+   "pct": 99.81481,
+   "size": 432
+  },
+  {
+   "unit": "kyoshin/menu/CMenuGetItemMulti",
+   "symbol": "GetItemMulti_ShowCat13",
+   "root_cause": "regalloc",
+   "pct": 99.809525,
+   "size": 420
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act",
+   "symbol": "bta_dm_sdp_result",
+   "root_cause": "regalloc",
+   "pct": 99.80519,
+   "size": 616
+  },
+  {
+   "unit": "kyoshin/cf/CTaskREvtSequence",
+   "symbol": "EvtSeqUpdateSequence",
+   "root_cause": "regalloc",
+   "pct": 99.80337,
+   "size": 712
+  },
+  {
+   "unit": "kyoshin/COccCulling",
+   "symbol": "func_801A1188__11COccCullingFP12CCullFrustum",
+   "root_cause": "regalloc",
+   "pct": 99.79429,
+   "size": 700
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_tim",
+   "symbol": "SFTIM_IsStagnant",
+   "root_cause": "regalloc",
+   "pct": 99.789474,
+   "size": 228
+  },
+  {
+   "unit": "kyoshin/menu/CMenuSymbolMark",
+   "symbol": "SymMark_RebuildIdsB__15CMenuSymbolMarkFv",
+   "root_cause": "regalloc",
+   "pct": 99.78632,
+   "size": 468
+  },
+  {
+   "unit": "monolib/src/scn/CScnRootNw4r",
+   "symbol": "ExecCallback_CALC_WORLD__12CScnRootNw4rFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv",
+   "root_cause": "regalloc",
+   "pct": 99.78261,
+   "size": 184
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act",
+   "symbol": "bta_dm_rmt_name",
+   "root_cause": "regalloc",
+   "pct": 99.78022,
+   "size": 364
+  },
+  {
+   "unit": "kyoshin/cf/CfBdat",
+   "symbol": "resolveWpnTok__Q22cf6CfBdatFUl",
+   "root_cause": "regalloc",
+   "pct": 99.77778,
+   "size": 180
+  },
+  {
+   "unit": "kyoshin/cf/voice/CCharVoiceMan",
+   "symbol": "CCharVoiceMan_CheckBattleGauge__FPQ22cf13CCharVoiceMan",
+   "root_cause": "regalloc",
+   "pct": 99.77273,
+   "size": 440
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFileCri",
+   "symbol": "readChunk__14CDeviceFileCriFv",
+   "root_cause": "regalloc",
+   "pct": 99.76923,
+   "size": 520
+  },
+  {
+   "unit": "monolib/src/scn/CMdlMaterial",
+   "symbol": "applyAmbientAll",
+   "root_cause": "regalloc",
+   "pct": 99.762886,
+   "size": 388
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/sdp/sdp_db",
+   "symbol": "SDP_DeleteAttribute",
+   "root_cause": "regalloc",
+   "pct": 99.75524,
+   "size": 572
+  },
+  {
+   "unit": "kyoshin/plugin/pluginCfs",
+   "symbol": "eventStart__FP10_sVMThread",
+   "root_cause": "regalloc",
+   "pct": 99.755104,
+   "size": 196
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm",
+   "symbol": "bta_dm_pm_cback",
+   "root_cause": "regalloc",
+   "pct": 99.75446,
+   "size": 896
+  },
+  {
+   "unit": "monolib/src/scn/CScnFadeMan",
+   "symbol": "update__11CScnFadeManFv",
+   "root_cause": "regalloc",
+   "pct": 99.75309,
+   "size": 324
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "__wudSyncVirginStandard",
+   "root_cause": "regalloc",
+   "pct": 99.75225,
+   "size": 888
+  },
+  {
+   "unit": "kyoshin/cf/CfGameManager",
+   "symbol": "func_80081A40__Q22cf13CfGameManagerFv",
+   "root_cause": "regalloc",
+   "pct": 99.75,
+   "size": 320
+  },
+  {
+   "unit": "monolib/src/mpfsys/UnkClass_80471EC8",
+   "symbol": "setupMapTexture__Q26mpfsys17UnkClass_80471EC8Fiif",
+   "root_cause": "regalloc",
+   "pct": 99.74302,
+   "size": 716
+  },
+  {
+   "unit": "monolib/src/util/MemManager",
+   "symbol": "allocate__Q33mtl10MemManager9MemRegionFPvUli",
+   "root_cause": "regalloc",
+   "pct": 99.739586,
+   "size": 384
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiSweepBoxContact__FPQ32ml4coli11CColiObjectPCQ34nw4r4math4VEC3PA4_CfPA4_Cf",
+   "root_cause": "regalloc",
+   "pct": 99.731544,
+   "size": 596
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/hci/uusb_ppc",
+   "symbol": "UUSB_Register",
+   "root_cause": "regalloc",
+   "pct": 99.73077,
+   "size": 520
+  },
+  {
+   "unit": "kyoshin/CUICfManager",
+   "symbol": "eventDispatch__12CUICfManagerFiii",
+   "root_cause": "regalloc",
+   "pct": 99.729164,
+   "size": 960
+  },
+  {
+   "unit": "kyoshin/action/CActParamAnim",
+   "symbol": "clampAnimMove",
+   "root_cause": "regalloc",
+   "pct": 99.72152,
+   "size": 316
+  },
+  {
+   "unit": "kyoshin/cf/CfGimmickLock",
+   "symbol": "CfGimmickLock_MarkSlots__FPQ22cf13CfGimmickLocki",
+   "root_cause": "regalloc",
+   "pct": 99.7191,
+   "size": 356
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/cx/CXUncompression",
+   "symbol": "CXUncompressHuffman",
+   "root_cause": "regalloc",
+   "pct": 99.71591,
+   "size": 352
+  },
+  {
+   "unit": "CriWare/src/adx/sj/sj_uni",
+   "symbol": "sjuni_GetChunk",
+   "root_cause": "regalloc",
+   "pct": 99.70297,
+   "size": 404
+  },
+  {
+   "unit": "monolib/src/coli/code_804B2FF0",
+   "symbol": "ColiSetEllipsoid",
+   "root_cause": "regalloc",
+   "pct": 99.69697,
+   "size": 396
+  },
+  {
+   "unit": "kyoshin/cf/CPartsChange",
+   "symbol": "CPartsChange_ComputeSpawnPoseModulo__FP9SpawnPoseP9SpawnPose",
+   "root_cause": "regalloc",
+   "pct": 99.69136,
+   "size": 324
+  },
+  {
+   "unit": "kyoshin/cfsys/CfObjectImplPc",
+   "symbol": "ObjPc_BattleStartReset_969C",
+   "root_cause": "regalloc",
+   "pct": 99.68889,
+   "size": 900
+  },
+  {
+   "unit": "kyoshin/makecrystal/CModelDispMakeCrystal",
+   "symbol": "MakeCrystal_ReleaseAnimObj__FP21CModelDispMakeCrystalPUc",
+   "root_cause": "regalloc",
+   "pct": 99.6875,
+   "size": 192
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wpad/WPADHIDParser",
+   "symbol": "__a1_22_ack",
+   "root_cause": "regalloc",
+   "pct": 99.6875,
+   "size": 320
+  },
+  {
+   "unit": "kyoshin/CCol6System",
+   "symbol": "__ct__11CCol6SystemFP8CProcess",
+   "root_cause": "regalloc",
+   "pct": 99.68627,
+   "size": 612
+  },
+  {
+   "unit": "kyoshin/CEquipItemBox",
+   "symbol": "updateEIBCursorPos__13CEquipItemBoxFv",
+   "root_cause": "regalloc",
+   "pct": 99.68519,
+   "size": 432
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/HBMBase",
+   "symbol": "init_battery__Q210homebutton10HomeButtonFPC17HBMControllerData",
+   "root_cause": "regalloc",
+   "pct": 99.67742,
+   "size": 620
+  },
+  {
+   "unit": "monolib/src/lib/CLibCriStreamingPlay",
+   "symbol": "setStreamVolume__20CLibCriStreamingPlayFv",
+   "root_cause": "regalloc",
+   "pct": 99.67593,
+   "size": 432
+  },
+  {
+   "unit": "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP",
+   "symbol": "create__Q22cf24CVS_THREAD_BATTLE_END_SPFv",
+   "root_cause": "regalloc",
+   "pct": 99.67347,
+   "size": 784
+  },
+  {
+   "unit": "kyoshin/CFloorMap",
+   "symbol": "FloorMap_SetRowTexPalette",
+   "root_cause": "regalloc",
+   "pct": 99.66991,
+   "size": 412
+  },
+  {
+   "unit": "monolib/src/scn/CScn_80496B0C",
+   "symbol": "scn80496IsComplete",
+   "root_cause": "regalloc",
+   "pct": 99.666664,
+   "size": 120
+  },
+  {
+   "unit": "monolib/src/lib/CLibCriStreamingPlay",
+   "symbol": "setStreamVolumeScale__20CLibCriStreamingPlayFv",
+   "root_cause": "regalloc",
+   "pct": 99.660194,
+   "size": 412
+  },
+  {
+   "unit": "kyoshin/cf/CtrlObjectParam",
+   "symbol": "CtrlObjectParam_AccumCharLevelRank__FUlPiPiiii",
+   "root_cause": "regalloc",
+   "pct": 99.65686,
+   "size": 408
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_inq",
+   "symbol": "btm_inq_db_reset",
+   "root_cause": "regalloc",
+   "pct": 99.65686,
+   "size": 408
+  },
+  {
+   "unit": "monolib/src/effect/code_804CC2B8",
+   "symbol": "EffFxComputeInheritDir__FP11EffectSceneP3VecUl",
+   "root_cause": "regalloc",
+   "pct": 99.65385,
+   "size": 520
+  },
+  {
+   "unit": "kyoshin/cf/CfNandManager",
+   "symbol": "cbRenderBefore__Q22cf13CfNandManagerFP4CScn",
+   "root_cause": "regalloc",
+   "pct": 99.649124,
+   "size": 228
+  },
+  {
+   "unit": "monolib/src/effect/CETrailLight",
+   "symbol": "__dt__804D80F0",
+   "root_cause": "regalloc",
+   "pct": 99.64286,
+   "size": 112
+  },
+  {
+   "unit": "monolib/src/lod/LODMemMan",
+   "symbol": "updateElementLod__Q23LOD17UnkClass_8046D144FP9LODElem20",
+   "root_cause": "regalloc",
+   "pct": 99.64115,
+   "size": 836
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/mpv/mpv_umc",
+   "symbol": "MPVUMC_PpicSkipped",
+   "root_cause": "regalloc",
+   "pct": 99.632355,
+   "size": 272
+  },
+  {
+   "unit": "kyoshin/CItemBoxGrid",
+   "symbol": "InitItemDisplay__12CItemBoxGridFv",
+   "root_cause": "regalloc",
+   "pct": 99.609375,
+   "size": 256
+  },
+  {
+   "unit": "kyoshin/cf/CItem",
+   "symbol": "CItem_freeRec",
+   "root_cause": "regalloc",
+   "pct": 99.60784,
+   "size": 408
+  },
+  {
+   "unit": "nw4r/src/snd/snd_StrmPlayer",
+   "symbol": "UpdatePlayingBlockIndex__Q44nw4r3snd6detail10StrmPlayerFv",
+   "root_cause": "regalloc",
+   "pct": 99.6063,
+   "size": 508
+  },
+  {
+   "unit": "monolib/src/coli/code_804B2FF0",
+   "symbol": "ColiXformEllipsoid",
+   "root_cause": "regalloc",
+   "pct": 99.603775,
+   "size": 424
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFileCri",
+   "symbol": "beginRead__14CDeviceFileCriFv",
+   "root_cause": "regalloc",
+   "pct": 99.58525,
+   "size": 868
+  },
+  {
+   "unit": "kyoshin/menu/code_80231950",
+   "symbol": "artsReadSelId__FP16SArtsSub8022FA58",
+   "root_cause": "regalloc",
+   "pct": 99.580154,
+   "size": 524
+  },
+  {
+   "unit": "nw4r/src/lyt/lyt_animation",
+   "symbol": "Set__Q44nw4r3lyt6detail12AnimPaneTreeFPQ34nw4r3lyt4PaneRCQ34nw4r3lyt12AnimResource",
+   "root_cause": "regalloc",
+   "pct": 99.572365,
+   "size": 608
+  },
+  {
+   "unit": "kyoshin/plugin/pluginSnd",
+   "symbol": "setFieldBgm",
+   "root_cause": "regalloc",
+   "pct": 99.561226,
+   "size": 392
+  },
+  {
+   "unit": "kyoshin/CSortMenu",
+   "symbol": "Refresh__9CSortMenuFv",
+   "root_cause": "regalloc",
+   "pct": 99.55556,
+   "size": 180
+  },
+  {
+   "unit": "kyoshin/CItemBoxLine",
+   "symbol": "RefreshLineState__12CItemBoxLineFv",
+   "root_cause": "regalloc",
+   "pct": 99.55556,
+   "size": 108
+  },
+  {
+   "unit": "kyoshin/COccCulling",
+   "symbol": "isRayOccluded__11COccCullingFRCQ22ml5CVec3RCQ22ml5CVec3i",
+   "root_cause": "regalloc",
+   "pct": 99.55056,
+   "size": 712
+  },
+  {
+   "unit": "kyoshin/cf/chain/CChainCombo",
+   "symbol": "payoutChainCombo__FPQ22cf11CChainComboPQ22cf13CfObjectActor",
+   "root_cause": "regalloc",
+   "pct": 99.54902,
+   "size": 204
+  },
+  {
+   "unit": "kyoshin/cf/CTaskREvent",
+   "symbol": "evtLookupEntryWord",
+   "root_cause": "regalloc",
+   "pct": 99.53704,
+   "size": 216
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_maya",
+   "symbol": "MakeTexSrtMtx_SR__Q54nw4r3g3d6detail3dcc22@unnamed@g3d_maya_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 99.53191,
+   "size": 188
+  },
+  {
+   "unit": "monolib/src/vm/yvm2",
+   "symbol": "vmFuncFarSearch",
+   "root_cause": "regalloc",
+   "pct": 99.508194,
+   "size": 244
+  },
+  {
+   "unit": "kyoshin/code_80135FDC",
+   "symbol": "SetLayoutSelfText",
+   "root_cause": "regalloc",
+   "pct": 99.50704,
+   "size": 284
+  },
+  {
+   "unit": "kyoshin/cf/object/CfObjectColl",
+   "symbol": "CollObjSetupVecsState2",
+   "root_cause": "regalloc",
+   "pct": 99.5,
+   "size": 160
+  },
+  {
+   "unit": "kyoshin/cf/object/CfObjectColl",
+   "symbol": "CollObjSetupVecsState5",
+   "root_cause": "regalloc",
+   "pct": 99.5,
+   "size": 160
+  },
+  {
+   "unit": "CriWare/src/adx/cvfs/cri_cvfs",
+   "symbol": "cvFsSetDefDev",
+   "root_cause": "regalloc",
+   "pct": 99.5,
+   "size": 320
+  },
+  {
+   "unit": "monolib/src/scn/code_804BD8E8",
+   "symbol": "ScnRes_MoverRayProject__FPv",
+   "root_cause": "regalloc",
+   "pct": 99.5,
+   "size": 80
+  },
+  {
+   "unit": "monolib/src/effect/code_804C8718",
+   "symbol": "EffRoot_InitDefaults",
+   "root_cause": "regalloc",
+   "pct": 99.5,
+   "size": 160
+  },
+  {
+   "unit": "monolib/src/core/CPackItem",
+   "symbol": "__ct__9CPackItemFPCci",
+   "root_cause": "regalloc",
+   "pct": 99.5,
+   "size": 200
+  },
+  {
+   "unit": "kyoshin/cf/CfMapItemManager",
+   "symbol": "advanceItemTimer",
+   "root_cause": "regalloc",
+   "pct": 99.496124,
+   "size": 516
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_sjd",
+   "symbol": "adxsjd_insert_proc",
+   "root_cause": "regalloc",
+   "pct": 99.48718,
+   "size": 312
+  },
+  {
+   "unit": "kyoshin/cf/CfMapItemManager",
+   "symbol": "initItemWorkState",
+   "root_cause": "regalloc",
+   "pct": 99.478264,
+   "size": 92
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/gx/GXFrameBuf",
+   "symbol": "GXCopyTex",
+   "root_cause": "regalloc",
+   "pct": 99.476746,
+   "size": 344
+  },
+  {
+   "unit": "kyoshin/cf/CfGimmickItem",
+   "symbol": "__ct__Q22cf13CfGimmickItemFi",
+   "root_cause": "regalloc",
+   "pct": 99.47369,
+   "size": 912
+  },
+  {
+   "unit": "monolib/src/core/CViewFrame",
+   "symbol": "CViewFrame_ComputeContentRect__FPQ22ml7CRect16PC10CViewFrame",
+   "root_cause": "regalloc",
+   "pct": 99.46429,
+   "size": 224
+  },
+  {
+   "unit": "kyoshin/cf/CBattleManager",
+   "symbol": "registerBattleActor",
+   "root_cause": "regalloc",
+   "pct": 99.455444,
+   "size": 808
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_PushApartCircles",
+   "root_cause": "regalloc",
+   "pct": 99.441864,
+   "size": 688
+  },
+  {
+   "unit": "kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK",
+   "symbol": "dispatchPlayback__Q22cf23CVS_THREAD_VISION_BREAKFv",
+   "root_cause": "regalloc",
+   "pct": 99.431816,
+   "size": 352
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/gx/GXFrameBuf",
+   "symbol": "GXCopyDisp",
+   "root_cause": "regalloc",
+   "pct": 99.43038,
+   "size": 316
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfx/sfx_lib",
+   "symbol": "sfx_InitHn",
+   "root_cause": "regalloc",
+   "pct": 99.42857,
+   "size": 168
+  },
+  {
+   "unit": "nw4r/src/math/math_arithmetic",
+   "symbol": "FLog__Q34nw4r4math6detailFf",
+   "root_cause": "regalloc",
+   "pct": 99.42857,
+   "size": 140
+  },
+  {
+   "unit": "kyoshin/cf/CPartsChange",
+   "symbol": "CPartsChange_ClearElemTimerForObj",
+   "root_cause": "regalloc",
+   "pct": 99.42623,
+   "size": 244
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "__wudSyncStoredDevInfoToNand",
+   "root_cause": "regalloc",
+   "pct": 99.41558,
+   "size": 308
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemModelNw4r",
+   "symbol": "scnImN4CreateModel",
+   "root_cause": "regalloc",
+   "pct": 99.414635,
+   "size": 492
+  },
+  {
+   "unit": "kyoshin/menu/code_80231950",
+   "symbol": "artsCursorFix__FP10SArts322BC",
+   "root_cause": "regalloc",
+   "pct": 99.411766,
+   "size": 136
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_3dsmax",
+   "symbol": "MakeTexSrtMtx_SRT__Q54nw4r3g3d6detail3dcc24@unnamed@g3d_3dsmax_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 99.411766,
+   "size": 204
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "__wudSyncTryConnect",
+   "root_cause": "regalloc",
+   "pct": 99.402176,
+   "size": 368
+  },
+  {
+   "unit": "kyoshin/CItemBoxLine",
+   "symbol": "FormatKindDName__12CItemBoxLineFUl",
+   "root_cause": "regalloc",
+   "pct": 99.398056,
+   "size": 412
+  },
+  {
+   "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+   "symbol": "scnLgtCreateEnvController",
+   "root_cause": "regalloc",
+   "pct": 99.39496,
+   "size": 476
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_act",
+   "symbol": "bta_dm_rm_cback",
+   "root_cause": "regalloc",
+   "pct": 99.393936,
+   "size": 264
+  },
+  {
+   "unit": "monolib/src/coli/CTaskColiManager",
+   "symbol": "create__16CTaskColiManagerFv",
+   "root_cause": "regalloc",
+   "pct": 99.393936,
+   "size": 264
+  },
+  {
+   "unit": "kyoshin/CPassiveSkill",
+   "symbol": "CPassiveSkillLine_refreshGridPositions",
+   "root_cause": "regalloc",
+   "pct": 99.39,
+   "size": 400
+  },
+  {
+   "unit": "kyoshin/CItemBoxInfo",
+   "symbol": "TestEquip__13CItemBoxInfo2FUsPv",
+   "root_cause": "regalloc",
+   "pct": 99.389534,
+   "size": 688
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "WUDiMoveTopOfDisconnectedSmpDevice",
+   "root_cause": "regalloc",
+   "pct": 99.388885,
+   "size": 360
+  },
+  {
+   "unit": "monolib/src/util/MemManager",
+   "symbol": "allocate_ex__Q23mtl10MemManagerFUlUli",
+   "root_cause": "regalloc",
+   "pct": 99.375,
+   "size": 192
+  },
+  {
+   "unit": "monolib/src/util/MemManager",
+   "symbol": "allocate_array_ex__Q23mtl10MemManagerFUlUli",
+   "root_cause": "regalloc",
+   "pct": 99.375,
+   "size": 192
+  },
+  {
+   "unit": "monolib/src/scn/CMdlAnmUV",
+   "symbol": "UVAnm_PushPairSRT",
+   "root_cause": "regalloc",
+   "pct": 99.36306,
+   "size": 628
+  },
+  {
+   "unit": "kyoshin/CCollepedia",
+   "symbol": "clpGetItemName__FP10CLPCatalogUlUl",
+   "root_cause": "regalloc",
+   "pct": 99.3617,
+   "size": 188
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wpad/WPAD",
+   "symbol": "__wpadCalcRecalibration",
+   "root_cause": "regalloc",
+   "pct": 99.3617,
+   "size": 188
+  },
+  {
+   "unit": "nw4r/src/g3d/g3d_anmtexpat",
+   "symbol": "ApplyTexPatAnmResult__Q24nw4r3g3dFQ34nw4r3g3d9ResTexObjQ34nw4r3g3d10ResTlutObjPCQ34nw4r3g3d15TexPatAnmResult",
+   "root_cause": "regalloc",
+   "pct": 99.36,
+   "size": 500
+  },
+  {
+   "unit": "monolib/src/coli/code_804BAE10",
+   "symbol": "ColiTestQueryRadius__FPC4Vec3PC4Vec3",
+   "root_cause": "regalloc",
+   "pct": 99.35714,
+   "size": 280
+  },
+  {
+   "unit": "kyoshin/cf/CBattleManager",
+   "symbol": "updateBattleManager__FPQ22cf14CBattleManager",
+   "root_cause": "regalloc",
+   "pct": 99.354836,
+   "size": 744
+  },
+  {
+   "unit": "kyoshin/cf/CfSoundMan",
+   "symbol": "CfSoundMan_LoadRecordBuffer__FPQ22cf13CfSoundRecordPUcUlUl",
+   "root_cause": "regalloc",
+   "pct": 99.354836,
+   "size": 248
+  },
+  {
+   "unit": "monolib/src/core/ScheduleList",
+   "symbol": "__dt__12ScheduleListFv",
+   "root_cause": "regalloc",
+   "pct": 99.35294,
+   "size": 340
+  },
+  {
+   "unit": "monolib/src/lod/UnkClass_80466348",
+   "symbol": "setAmbColorComposite2__Q23LOD17UnkClass_80466348FP8_GXColor",
+   "root_cause": "regalloc",
+   "pct": 99.35185,
+   "size": 216
+  },
+  {
+   "unit": "kyoshin/makecrystal/CModelDispMakeCrystal",
+   "symbol": "MakeCrystal_ReadResultInput",
+   "root_cause": "regalloc",
+   "pct": 99.35135,
+   "size": 444
+  },
+  {
+   "unit": "monolib/src/mpfsys/MPFDrawDisplayList",
+   "symbol": "walkDrawCells__Q26mpfsys18MPFDrawDisplayListFv",
+   "root_cause": "regalloc",
+   "pct": 99.349594,
+   "size": 492
+  },
+  {
+   "unit": "nw4r/src/snd/snd_SeqFile",
+   "symbol": "ReadOffsetByLabel__Q44nw4r3snd6detail13SeqFileReaderCFPCcPUl",
+   "root_cause": "regalloc",
+   "pct": 99.347824,
+   "size": 184
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/si/SIBios",
+   "symbol": "SITransfer",
+   "root_cause": "regalloc",
+   "pct": 99.34066,
+   "size": 364
+  },
+  {
+   "unit": "kyoshin/cf/CfTFile",
+   "symbol": "CfT_PlayClockAccumulate",
+   "root_cause": "regalloc",
+   "pct": 99.333336,
+   "size": 240
+  },
+  {
+   "unit": "monolib/src/lod/UnkClass_80466348",
+   "symbol": "setAmbColorAlphaSimple__Q23LOD17UnkClass_80466348FP8_GXColor",
+   "root_cause": "regalloc",
+   "pct": 99.32692,
+   "size": 208
+  },
+  {
+   "unit": "CriWare/src/adx/sj/sj_rbf",
+   "symbol": "sjrbf_UngetChunk",
+   "root_cause": "regalloc",
+   "pct": 99.31507,
+   "size": 584
+  },
+  {
+   "unit": "kyoshin/cf/chain/CChainActorList",
+   "symbol": "__dt__Q22cf15CChainActorListFv",
+   "root_cause": "regalloc",
+   "pct": 99.30769,
+   "size": 520
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2",
+   "symbol": "__InitParams",
+   "root_cause": "regalloc",
+   "pct": 99.30769,
+   "size": 520
+  },
+  {
+   "unit": "monolib/src/core/CViewFrame",
+   "symbol": "getFrame2ViewRect__10CViewFrameCFRCQ22ml7CRect16",
+   "root_cause": "regalloc",
+   "pct": 99.30693,
+   "size": 404
+  },
+  {
+   "unit": "kyoshin/cf/CfGimmick",
+   "symbol": "CfGimmick_PostGimmickName",
+   "root_cause": "regalloc",
+   "pct": 99.30232,
+   "size": 344
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExp",
+   "symbol": "__InitParams",
+   "root_cause": "regalloc",
+   "pct": 99.28571,
+   "size": 504
+  },
+  {
+   "unit": "monolib/src/core/CViewFrame",
+   "symbol": "getFrame2ViewOffset__10CViewFrameCFv",
+   "root_cause": "regalloc",
+   "pct": 99.28571,
+   "size": 168
+  },
+  {
+   "unit": "monolib/src/lod/LODMemMan",
+   "symbol": "registerChildSlot__Q23LOD9LODMemManFPQ23LOD17UnkClass_8046D144P12LODChildDescPUci",
+   "root_cause": "regalloc",
+   "pct": 99.27536,
+   "size": 276
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_tlk",
+   "symbol": "adxt_InsertSilence",
+   "root_cause": "regalloc",
+   "pct": 99.26316,
+   "size": 380
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemCamera",
+   "symbol": "ScnCamPointAt",
+   "root_cause": "regalloc",
+   "pct": 99.26087,
+   "size": 368
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wpad/WPAD",
+   "symbol": "__wpadCalcControllerData",
+   "root_cause": "regalloc",
+   "pct": 99.25742,
+   "size": 404
+  },
+  {
+   "unit": "monolib/src/work/CWorkSystemPack",
+   "symbol": "registerPackFile",
+   "root_cause": "regalloc",
+   "pct": 99.25714,
+   "size": 280
+  },
+  {
+   "unit": "kyoshin/cf/chain/CChain",
+   "symbol": "CChain_NotifyStateChange",
+   "root_cause": "regalloc",
+   "pct": 99.245285,
+   "size": 212
+  },
+  {
+   "unit": "kyoshin/cf/CtrlObjectParam",
+   "symbol": "CtrlObjectParam_WriteArtsListEntry",
+   "root_cause": "regalloc",
+   "pct": 99.242424,
+   "size": 132
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/hci/uusb_ppc",
+   "symbol": "UUSB_Write",
+   "root_cause": "regalloc",
+   "pct": 99.23664,
+   "size": 524
+  },
+  {
+   "unit": "kyoshin/menu/CMenuGetItem",
+   "symbol": "CMenuGetItem_AppendEntry__FP12CMenuGetItemii",
+   "root_cause": "regalloc",
+   "pct": 99.234695,
+   "size": 392
+  },
+  {
+   "unit": "CriWare/src/adx/sj/sj_utl",
+   "symbol": "SJ_SplitChunk",
+   "root_cause": "regalloc",
+   "pct": 99.22727,
+   "size": 88
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFont",
+   "symbol": "wkStandbyLogout__11CDeviceFontFv",
+   "root_cause": "regalloc",
+   "pct": 99.22535,
+   "size": 284
+  },
+  {
+   "unit": "kyoshin/CItemBoxGrid",
+   "symbol": "SortGridByKindName__16CItemBoxGridFullFv",
+   "root_cause": "regalloc",
+   "pct": 99.20238,
+   "size": 336
+  },
+  {
+   "unit": "kyoshin/CItemBoxGrid",
+   "symbol": "PushUniqueItemId__10CQuestItemFUl",
+   "root_cause": "regalloc",
+   "pct": 99.2,
+   "size": 100
+  },
+  {
+   "unit": "kyoshin/cf/chain/CChainActorList",
+   "symbol": "Chain_MergeList__FPQ22cf15CChainActorListPQ22cf10CChainList",
+   "root_cause": "regalloc",
+   "pct": 99.2,
+   "size": 200
+  },
+  {
+   "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+   "symbol": "scnLgtReadLightDataWords__FP14CScnEnvLgtCtrlP21CScnEnvLgtCtrlLgtData",
+   "root_cause": "regalloc",
+   "pct": 99.2,
+   "size": 60
+  },
+  {
+   "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+   "symbol": "scnLgtReadLightDataRaw__FPvPv",
+   "root_cause": "regalloc",
+   "pct": 99.2,
+   "size": 60
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_PushOutSphere__FPQ22cf8CfObjectPQ22ml5CVec3fPQ22ml5CVec3",
+   "root_cause": "regalloc",
+   "pct": 99.19355,
+   "size": 992
+  },
+  {
+   "unit": "kyoshin/cfsys/CfObjectImplMove",
+   "symbol": "MoveImplPresentEffect__FP19CfObjectImplMoveObj",
+   "root_cause": "regalloc",
+   "pct": 99.19118,
+   "size": 544
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_PushOutCircleXZ",
+   "root_cause": "regalloc",
+   "pct": 99.190285,
+   "size": 988
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFileCri",
+   "symbol": "abortRead__14CDeviceFileCriFv",
+   "root_cause": "regalloc",
+   "pct": 99.18367,
+   "size": 196
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXReverbStdExpDpl2",
+   "symbol": "AXFXReverbStdExpCallbackDpl2",
+   "root_cause": "regalloc",
+   "pct": 99.17778,
+   "size": 900
+  },
+  {
+   "unit": "kyoshin/menu/code_80231950",
+   "symbol": "artsGetRowPct__FP10SArts322BCi",
+   "root_cause": "regalloc",
+   "pct": 99.17647,
+   "size": 340
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXReverbStdExp",
+   "symbol": "AXFXReverbStdExpCallback",
+   "root_cause": "regalloc",
+   "pct": 99.15525,
+   "size": 876
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_SegmentParam__FRCQ22ml5CVec3RCQ22ml5CVec3RCQ22ml5CVec3",
+   "root_cause": "regalloc",
+   "pct": 99.15254,
+   "size": 236
+  },
+  {
+   "unit": "nw4r/src/snd/snd_StrmPlayer",
+   "symbol": "Setup__Q44nw4r3snd6detail10StrmPlayerFPQ44nw4r3snd6detail14StrmBufferPooliUsi",
+   "root_cause": "regalloc",
+   "pct": 99.14179,
+   "size": 536
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_CircleOverlapXZ",
+   "root_cause": "regalloc",
+   "pct": 99.13793,
+   "size": 116
+  },
+  {
+   "unit": "kyoshin/cf/object/CfObjectColl",
+   "symbol": "CollObjScaledVecSum",
+   "root_cause": "regalloc",
+   "pct": 99.13793,
+   "size": 232
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiMakeAabbMinMax",
+   "root_cause": "regalloc",
+   "pct": 99.13793,
+   "size": 116
+  },
+  {
+   "unit": "kyoshin/cf/CItem",
+   "symbol": "CItem_slotCnt",
+   "root_cause": "regalloc",
+   "pct": 99.1358,
+   "size": 324
+  },
+  {
+   "unit": "monolib/src/lib/CLibCriStreamingPlay",
+   "symbol": "setStreamPause__20CLibCriStreamingPlayFv",
+   "root_cause": "regalloc",
+   "pct": 99.13386,
+   "size": 508
+  },
+  {
+   "unit": "CriWare/src/sofdec/mwply/mwsfdply",
+   "symbol": "MWSFPLY_SetFlowLimit",
+   "root_cause": "regalloc",
+   "pct": 99.13043,
+   "size": 92
+  },
+  {
+   "unit": "kyoshin/cf/CHelpManager",
+   "symbol": "updateHelpManager__FPQ22cf12CHelpManager",
+   "root_cause": "regalloc",
+   "pct": 99.10959,
+   "size": 292
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm",
+   "symbol": "bta_dm_pm_set_mode",
+   "root_cause": "regalloc",
+   "pct": 99.10714,
+   "size": 896
+  },
+  {
+   "unit": "kyoshin/cf/CItem",
+   "symbol": "CItem_rerank4__FUlP9CItemData",
+   "root_cause": "regalloc",
+   "pct": 99.10448,
+   "size": 268
+  },
+  {
+   "unit": "monolib/src/effect/code_804C8718",
+   "symbol": "func_804CBB84",
+   "root_cause": "regalloc",
+   "pct": 99.10448,
+   "size": 268
+  },
+  {
+   "unit": "kyoshin/cf/chain/CChainActorList",
+   "symbol": "Chain_ClearAll__FPQ22cf15CChainActorList",
+   "root_cause": "regalloc",
+   "pct": 99.10256,
+   "size": 156
+  },
+  {
+   "unit": "kyoshin/CUIWindowManager",
+   "symbol": "UIWin_HasPendingUpdate",
+   "root_cause": "regalloc",
+   "pct": 99.1,
+   "size": 200
+  },
+  {
+   "unit": "kyoshin/cf/chain/CChainCombo",
+   "symbol": "updateChainCombo__FPQ22cf11CChainComboPQ22cf13CfObjectActor",
+   "root_cause": "regalloc",
+   "pct": 99.1,
+   "size": 200
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/os/OSPlayTime",
+   "symbol": "__OSPlayTimeFadeLastAIDCallback",
+   "root_cause": "regalloc",
+   "pct": 99.0991,
+   "size": 444
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_maya",
+   "symbol": "MakeTexSrtMtx_RT__Q54nw4r3g3d6detail3dcc22@unnamed@g3d_maya_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 99.09091,
+   "size": 176
+  },
+  {
+   "unit": "monolib/src/lib/CLibCriStreamingPlay",
+   "symbol": "OnPauseTrigger__20CLibCriStreamingPlayFb",
+   "root_cause": "regalloc",
+   "pct": 99.07563,
+   "size": 476
+  },
+  {
+   "unit": "kyoshin/CEquipChange",
+   "symbol": "InitScreen__12CEquipChangeFv",
+   "root_cause": "regalloc",
+   "pct": 99.06977,
+   "size": 172
+  },
+  {
+   "unit": "kyoshin/CCollepedia",
+   "symbol": "clpGetEntryStr__FP10CLPCatalogUlUl",
+   "root_cause": "regalloc",
+   "pct": 99.0625,
+   "size": 128
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "WUDiMoveTopOfDisconnectedStdDevice",
+   "root_cause": "regalloc",
+   "pct": 99.05,
+   "size": 400
+  },
+  {
+   "unit": "kyoshin/code_8027513C",
+   "symbol": "tboxState0Tick__FP15UnkCode8027513C",
+   "root_cause": "regalloc",
+   "pct": 99.02994,
+   "size": 668
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/bta/dm/bta_dm_pm",
+   "symbol": "bta_dm_pm_btm_status",
+   "root_cause": "regalloc",
+   "pct": 99.02778,
+   "size": 288
+  },
+  {
+   "unit": "kyoshin/CTimeLightGrp",
+   "symbol": "__dt__reslist_CVirtualLightObj",
+   "root_cause": "regalloc",
+   "pct": 99.021736,
+   "size": 184
+  },
+  {
+   "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+   "symbol": "__dt__reslist_IScnEnvCtl",
+   "root_cause": "regalloc",
+   "pct": 99.021736,
+   "size": 184
+  },
+  {
+   "unit": "kyoshin/makecrystal/CMCCrystalList",
+   "symbol": "crystalListAlignSlot",
+   "root_cause": "regalloc",
+   "pct": 99.0,
+   "size": 160
+  },
+  {
+   "unit": "monolib/src/work/CWorkControl",
+   "symbol": "create__12CWorkControlFP11CWorkThread",
+   "root_cause": "regalloc",
+   "pct": 98.965515,
+   "size": 116
+  },
+  {
+   "unit": "kyoshin/cf/CfGameManager",
+   "symbol": "updatePlayerContainers__Q22cf13CfGameManagerFv",
+   "root_cause": "regalloc",
+   "pct": 98.9375,
+   "size": 192
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_sjd",
+   "symbol": "adxsjd_discard_proc",
+   "root_cause": "regalloc",
+   "pct": 98.91892,
+   "size": 296
+  },
+  {
+   "unit": "monolib/src/core/CViewFrame",
+   "symbol": "__ct__10CViewFrameFv",
+   "root_cause": "regalloc",
+   "pct": 98.91892,
+   "size": 148
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiInitSegment",
+   "root_cause": "regalloc",
+   "pct": 98.89706,
+   "size": 272
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_sec",
+   "symbol": "btm_sec_mx_access_request",
+   "root_cause": "regalloc",
+   "pct": 98.89221,
+   "size": 668
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_buf",
+   "symbol": "SFBUF_UpdateFlowCnt",
+   "root_cause": "regalloc",
+   "pct": 98.888885,
+   "size": 36
+  },
+  {
+   "unit": "kyoshin/action/CActParamData",
+   "symbol": "evalParamChain__FPvPUlUlUlUl",
+   "root_cause": "regalloc",
+   "pct": 98.88393,
+   "size": 448
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wud/WUD",
+   "symbol": "__wudStackCheckDeviceInfo",
+   "root_cause": "regalloc",
+   "pct": 98.8806,
+   "size": 268
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_LerpVec",
+   "root_cause": "regalloc",
+   "pct": 98.86793,
+   "size": 212
+  },
+  {
+   "unit": "kyoshin/cf/CPartsChange",
+   "symbol": "CPartsChange_ResolveSlotReplayIds__FPUc",
+   "root_cause": "regalloc",
+   "pct": 98.86793,
+   "size": 424
+  },
+  {
+   "unit": "kyoshin/cf/CfSoundMan",
+   "symbol": "__dt__801C189C",
+   "root_cause": "regalloc",
+   "pct": 98.86364,
+   "size": 88
+  },
+  {
+   "unit": "CriWare/src/adx/ahx/ahx_bsr",
+   "symbol": "ahxbsr_get_data",
+   "root_cause": "regalloc",
+   "pct": 98.86207,
+   "size": 580
+  },
+  {
+   "unit": "CriWare/src/adx/mfci/mfci",
+   "symbol": "mfCiReqRd",
+   "root_cause": "regalloc",
+   "pct": 98.85542,
+   "size": 664
+  },
+  {
+   "unit": "CriWare/src/adx/adxt/adx_sjd",
+   "symbol": "adxsjd_get_wr",
+   "root_cause": "regalloc",
+   "pct": 98.83871,
+   "size": 248
+  },
+  {
+   "unit": "kyoshin/cf/CfResReloadImpl",
+   "symbol": "updateReloadP1",
+   "root_cause": "regalloc",
+   "pct": 98.830505,
+   "size": 236
+  },
+  {
+   "unit": "monolib/src/lib/CLibLayout",
+   "symbol": "__dt__17UnkClass_8045F564Fv",
+   "root_cause": "regalloc",
+   "pct": 98.828125,
+   "size": 256
+  },
+  {
+   "unit": "kyoshin/cf/CHelpManager",
+   "symbol": "resetHelpManager__FPQ22cf12CHelpManager",
+   "root_cause": "regalloc",
+   "pct": 98.818184,
+   "size": 220
+  },
+  {
+   "unit": "nw4r/src/snd/snd_StrmPlayer",
+   "symbol": "Stop__Q44nw4r3snd6detail10StrmPlayerFv",
+   "root_cause": "regalloc",
+   "pct": 98.81579,
+   "size": 456
+  },
+  {
+   "unit": "kyoshin/cf/CPartsChange",
+   "symbol": "__dt__reslist_cf_CfPartyInfo",
+   "root_cause": "regalloc",
+   "pct": 98.804344,
+   "size": 184
+  },
+  {
+   "unit": "kyoshin/cf/CPartsChange",
+   "symbol": "CPartsChange_ComputeSpawnPoseDirect__FP9SpawnPoseP9SpawnPose",
+   "root_cause": "regalloc",
+   "pct": 98.8,
+   "size": 200
+  },
+  {
+   "unit": "kyoshin/cf/CfGimmick",
+   "symbol": "CfGimmick_CheckerBoxLocal",
+   "root_cause": "regalloc",
+   "pct": 98.8,
+   "size": 240
+  },
+  {
+   "unit": "monolib/src/coli/code_804B59C8",
+   "symbol": "regSeenListC2",
+   "root_cause": "regalloc",
+   "pct": 98.8,
+   "size": 200
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/l2cap/l2c_main",
+   "symbol": "l2c_rcv_acl_data",
+   "root_cause": "regalloc",
+   "pct": 98.79902,
+   "size": 816
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "VecMath_IsNearSegXZ__FRCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3RCQ34nw4r4math4VEC3f",
+   "root_cause": "regalloc",
+   "pct": 98.797874,
+   "size": 376
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "Update__12CColiObjCallFv",
+   "root_cause": "regalloc",
+   "pct": 98.75,
+   "size": 128
+  },
+  {
+   "unit": "monolib/src/vm/yvm2",
+   "symbol": "vmc_switch",
+   "root_cause": "regalloc",
+   "pct": 98.74286,
+   "size": 700
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFontLayer",
+   "symbol": "queueLineMode__16CDeviceFontLayerFv",
+   "root_cause": "regalloc",
+   "pct": 98.73684,
+   "size": 380
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFont",
+   "symbol": "wkStandbyLogin__11CDeviceFontFv",
+   "root_cause": "regalloc",
+   "pct": 98.71875,
+   "size": 256
+  },
+  {
+   "unit": "nw4r/src/g3d/g3d_draw",
+   "symbol": "DrawResMdlLoop__Q34nw4r3g3d22@unnamed@g3d_draw_cpp@FQ34nw4r3g3d6ResMdlPCUcPQ34nw4r3g3d21DrawResMdlReplacementUl",
+   "root_cause": "regalloc",
+   "pct": 98.71681,
+   "size": 452
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_pane",
+   "symbol": "__ct__Q36nw4hbm3lyt4PaneFPCQ46nw4hbm3lyt3res4Pane",
+   "root_cause": "regalloc",
+   "pct": 98.71429,
+   "size": 280
+  },
+  {
+   "unit": "kyoshin/code_800A3B24",
+   "symbol": "renderSphere__Q22cf18CfDebugDrawManagerFv",
+   "root_cause": "regalloc",
+   "pct": 98.70892,
+   "size": 852
+  },
+  {
+   "unit": "monolib/src/lod/UnkClass_8046368C",
+   "symbol": "uploadLodMatrix__FllPA3_A4_Cf",
+   "root_cause": "regalloc",
+   "pct": 98.69444,
+   "size": 288
+  },
+  {
+   "unit": "kyoshin/CUIWindowManager",
+   "symbol": "UIWin_ShowTalkWindow",
+   "root_cause": "regalloc",
+   "pct": 98.63636,
+   "size": 132
+  },
+  {
+   "unit": "kyoshin/cf/CfGimmick",
+   "symbol": "CfGimmick_CheckerCylinderLocal",
+   "root_cause": "regalloc",
+   "pct": 98.62745,
+   "size": 204
+  },
+  {
+   "unit": "nw4r/src/ut/ut_PackedFont",
+   "symbol": "Construct__Q34nw4r2ut10PackedFontFPvUlPCvPCc",
+   "root_cause": "regalloc",
+   "pct": 98.62745,
+   "size": 204
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "rebuildReslistC28__FP17UnkClass_805764CC",
+   "root_cause": "regalloc",
+   "pct": 98.625,
+   "size": 160
+  },
+  {
+   "unit": "nw4r/src/lyt/lyt_animation",
+   "symbol": "Bind__Q34nw4r3lyt18AnimTransformBasicFPQ34nw4r3lyt8Materialb",
+   "root_cause": "regalloc",
+   "pct": 98.62319,
+   "size": 276
+  },
+  {
+   "unit": "nw4r/src/snd/snd_StrmPlayer",
+   "symbol": "UpdateVoiceParams__Q44nw4r3snd6detail10StrmPlayerFPQ54nw4r3snd6detail10StrmPlayer9StrmTrack",
+   "root_cause": "regalloc",
+   "pct": 98.62069,
+   "size": 928
+  },
+  {
+   "unit": "kyoshin/menu/CMenuZeal",
+   "symbol": "GetZealResult",
+   "root_cause": "regalloc",
+   "pct": 98.61905,
+   "size": 420
+  },
+  {
+   "unit": "kyoshin/cf/CfSoundMan",
+   "symbol": "CfSoundMan_PlaySoundSimple__FPQ22cf13CfSoundRecordlUlff",
+   "root_cause": "regalloc",
+   "pct": 98.60465,
+   "size": 344
+  },
+  {
+   "unit": "kyoshin/menu/CMenuPTGauge",
+   "symbol": "PTGaugeTickDn__FP12CMenuPTGauge",
+   "root_cause": "regalloc",
+   "pct": 98.59375,
+   "size": 256
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/mpv/mpv_emp",
+   "symbol": "MPV_IsEmptyBpic",
+   "root_cause": "regalloc",
+   "pct": 98.57923,
+   "size": 732
+  },
+  {
+   "unit": "monolib/src/lod/LODMemMan",
+   "symbol": "unlinkElement__Q23LOD17UnkClass_8046D144FP9LODElem20",
+   "root_cause": "regalloc",
+   "pct": 98.52941,
+   "size": 204
+  },
+  {
+   "unit": "kyoshin/code_801862C0",
+   "symbol": "ArtsSelect_Insert",
+   "root_cause": "regalloc",
+   "pct": 98.51852,
+   "size": 108
+  },
+  {
+   "unit": "kyoshin/CCollepedia",
+   "symbol": "clpEnterDetail",
+   "root_cause": "regalloc",
+   "pct": 98.51852,
+   "size": 216
+  },
+  {
+   "unit": "kyoshin/CCollepedia",
+   "symbol": "clpOpenComplete",
+   "root_cause": "regalloc",
+   "pct": 98.5,
+   "size": 200
+  },
+  {
+   "unit": "monolib/src/lib/CLibLayout",
+   "symbol": "layoutAllocCallback__10CLibLayoutFv",
+   "root_cause": "regalloc",
+   "pct": 98.48837,
+   "size": 172
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "destroy__23reslist<Q22cf8TboxInfo>Fv",
+   "root_cause": "regalloc",
+   "pct": 98.47222,
+   "size": 144
+  },
+  {
+   "unit": "nw4r/src/snd/snd_RemoteSpeaker",
+   "symbol": "UpdateStreamData__Q34nw4r3snd13RemoteSpeakerFPCs",
+   "root_cause": "regalloc",
+   "pct": 98.404144,
+   "size": 772
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "__dt__800B151C",
+   "root_cause": "regalloc",
+   "pct": 98.382355,
+   "size": 136
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "__dt__800B18CC",
+   "root_cause": "regalloc",
+   "pct": 98.382355,
+   "size": 136
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_mps",
+   "symbol": "sfmps_CopyUsrSj",
+   "root_cause": "regalloc",
+   "pct": 98.37838,
+   "size": 444
+  },
+  {
+   "unit": "nw4r/src/lyt/lyt_animation",
+   "symbol": "Bind__Q34nw4r3lyt18AnimTransformBasicFPQ34nw4r3lyt4Panebb",
+   "root_cause": "regalloc",
+   "pct": 98.37719,
+   "size": 456
+  },
+  {
+   "unit": "kyoshin/CItemBoxInfo",
+   "symbol": "ResetRowPanes__13CItemBoxInfo2Fv",
+   "root_cause": "regalloc",
+   "pct": 98.35616,
+   "size": 584
+  },
+  {
+   "unit": "kyoshin/cf/object/CfObjectColl",
+   "symbol": "CollObjLerpVecPair__FPQ22ml5CVec3PQ22cf12CfObjectColl",
+   "root_cause": "regalloc",
+   "pct": 98.333336,
+   "size": 192
+  },
+  {
+   "unit": "kyoshin/menu/CMenuShopSell",
+   "symbol": "MenuShopSellCopyData",
+   "root_cause": "regalloc",
+   "pct": 98.333336,
+   "size": 48
+  },
+  {
+   "unit": "monolib/src/coli/code_804B59C8",
+   "symbol": "sampleCastRay__FP8CColiSrcP10CColiMover",
+   "root_cause": "regalloc",
+   "pct": 98.333336,
+   "size": 168
+  },
+  {
+   "unit": "monolib/src/coli/code_804B59C8",
+   "symbol": "regSeenListCb",
+   "root_cause": "regalloc",
+   "pct": 98.297874,
+   "size": 188
+  },
+  {
+   "unit": "kyoshin/menu/code_80187F14",
+   "symbol": "MenuSnd_SetBGM_89034",
+   "root_cause": "regalloc",
+   "pct": 98.297295,
+   "size": 740
+  },
+  {
+   "unit": "nw4r/src/math/math_arithmetic",
+   "symbol": "FExp__Q34nw4r4math6detailFf",
+   "root_cause": "regalloc",
+   "pct": 98.28571,
+   "size": 140
+  },
+  {
+   "unit": "monolib/src/device/CGXCache",
+   "symbol": "updateCmd2Color__8CGXCacheFv",
+   "root_cause": "regalloc",
+   "pct": 98.27381,
+   "size": 336
+  },
+  {
+   "unit": "kyoshin/cf/CHelpManager",
+   "symbol": "updateBattleHelpState",
+   "root_cause": "regalloc",
+   "pct": 98.26923,
+   "size": 104
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemModel",
+   "symbol": "simAttachModel",
+   "root_cause": "regalloc",
+   "pct": 98.26087,
+   "size": 644
+  },
+  {
+   "unit": "kyoshin/code_8028130C",
+   "symbol": "SysWinLog_AllocFreeSlot",
+   "root_cause": "regalloc",
+   "pct": 98.25397,
+   "size": 252
+  },
+  {
+   "unit": "monolib/src/mpfsys/code_8047BB54",
+   "symbol": "mpfDrawLayerXlu__17UnkClass_8047BB54Fv",
+   "root_cause": "regalloc",
+   "pct": 98.24324,
+   "size": 296
+  },
+  {
+   "unit": "kyoshin/CKizunagram",
+   "symbol": "placeKizMarker__FP18UnkKizunaSelf59394P13UnkKizunaVec3",
+   "root_cause": "regalloc",
+   "pct": 98.242424,
+   "size": 264
+  },
+  {
+   "unit": "kyoshin/CItemBoxInfo",
+   "symbol": "SetupSlotPanes__13CItemBoxInfo2Fv",
+   "root_cause": "regalloc",
+   "pct": 98.22981,
+   "size": 644
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemModel",
+   "symbol": "simMarkTree100000",
+   "root_cause": "regalloc",
+   "pct": 98.21839,
+   "size": 696
+  },
+  {
+   "unit": "monolib/src/lod/LODMemMan",
+   "symbol": "bindLodChildren__Q23LOD17UnkClass_8046D144FPCf",
+   "root_cause": "regalloc",
+   "pct": 98.20731,
+   "size": 328
+  },
+  {
+   "unit": "kyoshin/CItemBoxInfo",
+   "symbol": "SetupSlotPanes__12CItemBoxInfoFv",
+   "root_cause": "regalloc",
+   "pct": 98.15341,
+   "size": 704
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/kpad/KPAD",
+   "symbol": "read_kpad_button",
+   "root_cause": "regalloc",
+   "pct": 98.125,
+   "size": 160
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFont",
+   "symbol": "func_804525F0__11CDeviceFontFv",
+   "root_cause": "regalloc",
+   "pct": 98.125,
+   "size": 160
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_maya",
+   "symbol": "MakeTexSrtMtx_R__Q54nw4r3g3d6detail3dcc22@unnamed@g3d_maya_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 98.10811,
+   "size": 148
+  },
+  {
+   "unit": "kyoshin/CKizunaTalkList",
+   "symbol": "OnFileEvent__15CKizunaTalkListFP10CEventFile",
+   "root_cause": "regalloc",
+   "pct": 98.104836,
+   "size": 496
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiTestCappedSphere__FPQ32ml4coli11CColiObject",
+   "root_cause": "regalloc",
+   "pct": 98.1,
+   "size": 200
+  },
+  {
+   "unit": "nw4r/src/g3d/res/g3d_restev",
+   "symbol": "GXSetTevAlphaOp__Q34nw4r3g3d6ResTevF13_GXTevStageID8_GXTevOp10_GXTevBias11_GXTevScaleUc11_GXTevRegID",
+   "root_cause": "regalloc",
+   "pct": 98.09524,
+   "size": 168
+  },
+  {
+   "unit": "nw4r/src/g3d/res/g3d_restev",
+   "symbol": "GXSetTevColorOp__Q34nw4r3g3d6ResTevF13_GXTevStageID8_GXTevOp10_GXTevBias11_GXTevScaleUc11_GXTevRegID",
+   "root_cause": "regalloc",
+   "pct": 98.09524,
+   "size": 168
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/wpad/WPAD",
+   "symbol": "__wpadIsBusyStream",
+   "root_cause": "regalloc",
+   "pct": 98.07692,
+   "size": 312
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiTestSpherePointPair__FPQ32ml4coli11CColiObject",
+   "root_cause": "regalloc",
+   "pct": 98.068184,
+   "size": 176
+  },
+  {
+   "unit": "kyoshin/cf/CfSoundMan",
+   "symbol": "CfSoundMan_StopRecordSounds",
+   "root_cause": "regalloc",
+   "pct": 98.05195,
+   "size": 308
+  },
+  {
+   "unit": "kyoshin/cf/CfTFile",
+   "symbol": "CfTFile_FirstEntry3",
+   "root_cause": "regalloc",
+   "pct": 98.0,
+   "size": 80
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExp",
+   "symbol": "__CalcLFO",
+   "root_cause": "regalloc",
+   "pct": 97.92308,
+   "size": 260
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2",
+   "symbol": "__CalcLFO",
+   "root_cause": "regalloc",
+   "pct": 97.92308,
+   "size": 260
+  },
+  {
+   "unit": "monolib/src/coli/code_804B2FF0",
+   "symbol": "ColiUpdateCapsule",
+   "root_cause": "regalloc",
+   "pct": 97.91473,
+   "size": 516
+  },
+  {
+   "unit": "PowerPC_EABI_Support/src/MSL_C/MSL_Common/mem_funcs",
+   "symbol": "__copy_longs_rev_unaligned",
+   "root_cause": "regalloc",
+   "pct": 97.906975,
+   "size": 172
+  },
+  {
+   "unit": "kyoshin/code_80135FDC",
+   "symbol": "BuildSlotItemLists",
+   "root_cause": "regalloc",
+   "pct": 97.88732,
+   "size": 284
+  },
+  {
+   "unit": "kyoshin/CPcKizunagram",
+   "symbol": "OnFileEvent__13CPcKizunagramFP10CEventFile",
+   "root_cause": "regalloc",
+   "pct": 97.86667,
+   "size": 420
+  },
+  {
+   "unit": "monolib/src/device/CDeviceFont",
+   "symbol": "createFontInfo__11CDeviceFontFv",
+   "root_cause": "regalloc",
+   "pct": 97.85714,
+   "size": 196
+  },
+  {
+   "unit": "monolib/src/scn/CMdlAnmEye",
+   "symbol": "EyeAnm_RegisterMats",
+   "root_cause": "regalloc",
+   "pct": 97.82946,
+   "size": 516
+  },
+  {
+   "unit": "monolib/src/scn/UnkClass_8047E110",
+   "symbol": "rebuildWalkBox__17UnkClass_8047E110Fv",
+   "root_cause": "regalloc",
+   "pct": 97.806816,
+   "size": 352
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "unlinkListNode__FPvPvPv",
+   "root_cause": "regalloc",
+   "pct": 97.8,
+   "size": 40
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "storeScaleSquare__Ff",
+   "root_cause": "regalloc",
+   "pct": 97.77778,
+   "size": 36
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_pts",
+   "symbol": "SFPTS_WritePtsQue",
+   "root_cause": "regalloc",
+   "pct": 97.77778,
+   "size": 252
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/bte/stack/btm/btm_acl",
+   "symbol": "btm_acl_role_changed",
+   "root_cause": "regalloc",
+   "pct": 97.76,
+   "size": 500
+  },
+  {
+   "unit": "kyoshin/cf/CTaskREvtSequence",
+   "symbol": "SeqCheckRunGate__15UnkEvtListEntryFv",
+   "root_cause": "regalloc",
+   "pct": 97.72727,
+   "size": 220
+  },
+  {
+   "unit": "kyoshin/CPcKizunagram",
+   "symbol": "KizunagramUnpackChart",
+   "root_cause": "regalloc",
+   "pct": 97.68421,
+   "size": 228
+  },
+  {
+   "unit": "kyoshin/cf/CfObjectEnumList",
+   "symbol": "appendEnumEntries",
+   "root_cause": "regalloc",
+   "pct": 97.625,
+   "size": 160
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_arcResourceAccessor",
+   "symbol": "__ct__Q36nw4hbm3lyt19ArcResourceAccessorFv",
+   "root_cause": "regalloc",
+   "pct": 97.61905,
+   "size": 84
+  },
+  {
+   "unit": "nw4r/src/snd/snd_StrmPlayer",
+   "symbol": "Start__Q44nw4r3snd6detail10StrmPlayerFv",
+   "root_cause": "regalloc",
+   "pct": 97.608696,
+   "size": 920
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "allocTboxPool__FPvUlUl",
+   "root_cause": "regalloc",
+   "pct": 97.560974,
+   "size": 328
+  },
+  {
+   "unit": "kyoshin/cf/CfSoundMan",
+   "symbol": "CfSoundMan_PauseRecordSounds__FPQ22cf13CfSoundRecordlUlUl",
+   "root_cause": "regalloc",
+   "pct": 97.53846,
+   "size": 260
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_layout",
+   "symbol": "__ct__Q36nw4hbm3lyt6LayoutFv",
+   "root_cause": "regalloc",
+   "pct": 97.5,
+   "size": 64
+  },
+  {
+   "unit": "monolib/src/mpfsys/MPFDrawDisplayList",
+   "symbol": "getInstance__Q26mpfsys18MPFDrawDisplayListFv",
+   "root_cause": "regalloc",
+   "pct": 97.5,
+   "size": 48
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "allocNodePool__FP17UnkClass_805764CCUll",
+   "root_cause": "regalloc",
+   "pct": 97.333336,
+   "size": 300
+  },
+  {
+   "unit": "kyoshin/code_800B06A4",
+   "symbol": "allocEventPool__FPvUlUl",
+   "root_cause": "regalloc",
+   "pct": 97.333336,
+   "size": 300
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemPool",
+   "symbol": "CScnItemPool_initNodeArray__FP21CScnItemPoolNodeArrayUli",
+   "root_cause": "regalloc",
+   "pct": 97.333336,
+   "size": 300
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemModelNw4r",
+   "symbol": "scnImN4AllocFromBuf__FPUcUi",
+   "root_cause": "regalloc",
+   "pct": 97.30769,
+   "size": 52
+  },
+  {
+   "unit": "monolib/src/scn/CScnItemModel",
+   "symbol": "simMarkTree80000__FP13CScnItemModelUl",
+   "root_cause": "regalloc",
+   "pct": 97.29885,
+   "size": 696
+  },
+  {
+   "unit": "monolib/src/scn/code_804BD8E8",
+   "symbol": "ScnRes_CopyEntryMid",
+   "root_cause": "regalloc",
+   "pct": 97.27273,
+   "size": 44
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_mpv",
+   "symbol": "sfmpv_ReprocessShc",
+   "root_cause": "regalloc",
+   "pct": 97.23684,
+   "size": 304
+  },
+  {
+   "unit": "CriWare/src/sofdec/sfdcore/sfd/sfd_mps",
+   "symbol": "sfmps_SetMpsHd",
+   "root_cause": "regalloc",
+   "pct": 97.181816,
+   "size": 220
+  },
+  {
+   "unit": "kyoshin/action/CActParamAnim",
+   "symbol": "storeAnimQuat",
+   "root_cause": "regalloc",
+   "pct": 97.166664,
+   "size": 48
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiTestPartnerRows__FPQ32ml4coli11CColiObject",
+   "root_cause": "regalloc",
+   "pct": 97.121216,
+   "size": 132
+  },
+  {
+   "unit": "kyoshin/CEquipItemBox",
+   "symbol": "sortEIBByNameKey__14CEquipItemGridFv",
+   "root_cause": "regalloc",
+   "pct": 97.11905,
+   "size": 336
+  },
+  {
+   "unit": "kyoshin/CEquipItemBox",
+   "symbol": "sortEIBByNameKey69__14CEquipItemGridFv",
+   "root_cause": "regalloc",
+   "pct": 97.11905,
+   "size": 336
+  },
+  {
+   "unit": "kyoshin/cf/CTaskREvent",
+   "symbol": "evtLookupCmdWord",
+   "root_cause": "regalloc",
+   "pct": 97.028984,
+   "size": 276
+  },
+  {
+   "unit": "kyoshin/cf/object/CfObjectColl",
+   "symbol": "CfObject_setPosXYZ__Q22cf8CfObjectFv",
+   "root_cause": "regalloc",
+   "pct": 97.0,
+   "size": 16
+  },
+  {
+   "unit": "RVL_SDK/src/revolution/hbm/synctrl",
+   "symbol": "__HBMSYNResetAllControllers",
+   "root_cause": "regalloc",
+   "pct": 96.90909,
+   "size": 220
+  },
+  {
+   "unit": "kyoshin/cf/CfTFile",
+   "symbol": "CfT_PlayClockAdvanceInt",
+   "root_cause": "regalloc",
+   "pct": 96.89189,
+   "size": 148
+  },
+  {
+   "unit": "kyoshin/cf/CfCamEvent_1",
+   "symbol": "CamEvtDeadStp__FfP19CfCamEventShakeElem",
+   "root_cause": "regalloc",
+   "pct": 96.75,
+   "size": 80
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_maya",
+   "symbol": "MakeTexSrtMtx_SRT__Q54nw4r3g3d6detail3dcc22@unnamed@g3d_maya_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 96.72727,
+   "size": 220
+  },
+  {
+   "unit": "kyoshin/cf/CPartsChange",
+   "symbol": "CPartsChange_ComputeSpawnPoseStaggered__FP9SpawnPoseP9SpawnPose",
+   "root_cause": "regalloc",
+   "pct": 96.582275,
+   "size": 316
+  },
+  {
+   "unit": "kyoshin/cf/CfHikariItemManager",
+   "symbol": "func_802B371C__FPC18CfHikariItemRecord",
+   "root_cause": "regalloc",
+   "pct": 96.53846,
+   "size": 52
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "ColiTestSphereOverlap__FPQ32ml4coli11CColiObject",
+   "root_cause": "regalloc",
+   "pct": 96.53846,
+   "size": 104
+  },
+  {
+   "unit": "nw4r/src/g3d/g3d_draw",
+   "symbol": "DrawResMdlLoop__Q34nw4r3g3d22@unnamed@g3d_draw_cpp@FQ34nw4r3g3d6ResMdlPCQ54nw4r3g3d6detail7workmem4MdlZUlPQ34nw4r3g3d21DrawResMdlReplacementUl",
+   "root_cause": "regalloc",
+   "pct": 96.36364,
+   "size": 352
+  },
+  {
+   "unit": "kyoshin/code_801A929C",
+   "symbol": "BattleWork_CopyPairToWork",
+   "root_cause": "regalloc",
+   "pct": 96.31579,
+   "size": 76
+  },
+  {
+   "unit": "monolib/src/scn/CScnEnvLgtCtrl",
+   "symbol": "scnLgtSampleGradHermite__22CScnEnvLgtCtrlWorkBlobFPC18CScnEnvLgtCtrlGrad",
+   "root_cause": "regalloc",
+   "pct": 96.23333,
+   "size": 240
+  },
+  {
+   "unit": "kyoshin/cf/CfCam",
+   "symbol": "cfCam_copyBlock16",
+   "root_cause": "regalloc",
+   "pct": 96.22222,
+   "size": 36
+  },
+  {
+   "unit": "monolib/src/mpfsys/MPFDrawBillLayTex",
+   "symbol": "calcBillCorners__FP15MPFDrawBillDataP3Vec",
+   "root_cause": "regalloc",
+   "pct": 95.991905,
+   "size": 988
+  },
+  {
+   "unit": "monolib/src/work/CWorkThread",
+   "symbol": "enqueue__12CMsgParam<8>FUl",
+   "root_cause": "regalloc",
+   "pct": 95.91304,
+   "size": 184
+  },
+  {
+   "unit": "kyoshin/CTagProcessor",
+   "symbol": "TagProcCompareIds",
+   "root_cause": "regalloc",
+   "pct": 95.833336,
+   "size": 24
+  },
+  {
+   "unit": "kyoshin/CUIBattleManager",
+   "symbol": "UIBattleRemoveAll__FUl",
+   "root_cause": "regalloc",
+   "pct": 95.708336,
+   "size": 480
+  },
+  {
+   "unit": "monolib/src/core/CViewRoot",
+   "symbol": "wkStandbyLogin__9CViewRootFv",
+   "root_cause": "regalloc",
+   "pct": 95.48387,
+   "size": 372
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_3dsmax",
+   "symbol": "ProductTexSrtMtx_S__Q54nw4r3g3d6detail3dcc24@unnamed@g3d_3dsmax_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 95.46875,
+   "size": 128
+  },
+  {
+   "unit": "monolib/src/scn/code_804BD8E8",
+   "symbol": "ScnRes_CopyEntryHead",
+   "root_cause": "regalloc",
+   "pct": 95.454544,
+   "size": 44
+  },
+  {
+   "unit": "kyoshin/menu/CMenuMapSelect",
+   "symbol": "handleWorldMapInput__14CMenuMapSelectFv",
+   "root_cause": "regalloc",
+   "pct": 94.77477,
+   "size": 444
+  },
+  {
+   "unit": "kyoshin/cf/CfGimmick",
+   "symbol": "CfGimmick_BuildColliderMtx",
+   "root_cause": "regalloc",
+   "pct": 94.582825,
+   "size": 652
+  },
+  {
+   "unit": "kyoshin/cf/CItem",
+   "symbol": "CItem_famFlag",
+   "root_cause": "regalloc",
+   "pct": 93.59375,
+   "size": 256
+  },
+  {
+   "unit": "monolib/src/coli/code_804A6C60",
+   "symbol": "func_804A7834__FPQ32ml4coli11CColiObjectPCQ32ml4coli11CColiObject",
+   "root_cause": "regalloc",
+   "pct": 92.23529,
+   "size": 68
+  },
+  {
+   "unit": "nw4r/src/g3d/dcc/g3d_3dsmax",
+   "symbol": "ProductTexSrtMtx_ST__Q54nw4r3g3d6detail3dcc24@unnamed@g3d_3dsmax_cpp@FPQ34nw4r4math5MTX34RCQ34nw4r3g3d6TexSrt",
+   "root_cause": "regalloc",
+   "pct": 92.10811,
+   "size": 148
+  }
+ ]
+}

@@ -9,6 +9,7 @@ class NonCopyable {
 protected:
     NonCopyable() {}
     NonCopyable(const NonCopyable& /* rOther */) {}
+    ~NonCopyable() {}
 };
 
 } // namespace ut

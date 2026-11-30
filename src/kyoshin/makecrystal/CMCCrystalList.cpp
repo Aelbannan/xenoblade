@@ -306,9 +306,11 @@ extern "C" void crystalListAlignSlot(nw4r::math::VEC3* pPos, CMCCrystalList* sel
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
     nw4r::lyt::Pane* rootPane = self->mLayout->GetRootPane();
-    nw4r::lyt::Pane* paneA = rootPane->FindPaneByName("nul_proportion", true);
-    nw4r::lyt::Pane* paneB = rootPane->FindPaneByName(buf, true);
-    ScalePaneWorldPos(pPos, paneB, paneA, rootPane);
+    ScalePaneWorldPos(
+        pPos,
+        rootPane->FindPaneByName(buf, true),
+        rootPane->FindPaneByName("nul_proportion", true),
+        rootPane);
 }
 
 // Retail 0x80223004: resolve the three text/icon panes for slot idx+1, then
@@ -325,7 +327,7 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
     nw4r::lyt::Pane* paneA;
     nw4r::lyt::Pane* paneB;
     nw4r::lyt::Pane* paneC;
-    u32 result;
+    bool result;
     char buf[0x20];
 
     sprintf(buf, "txt_listpara%02d", slot);
@@ -335,7 +337,7 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
     sprintf(buf, "pic_heat%02d", slot);
     paneC = self->mLayout->GetRootPane()->FindPaneByName(buf, true);
 
-    result = 1;
+    result = true;
     switch (kind) {
     case 0:
         if (val >= 200) {
@@ -347,7 +349,7 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, (TPLPalette*)tex);
             }
-            result = 0;
+            result = false;
         } else {
             self->mSlotStates[idx] = 0;
             crystalListDisableAnims(self);
@@ -364,7 +366,7 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
             if (tex != NULL) {
                 PaneSetTexPalette(paneC, (TPLPalette*)tex);
             }
-            result = 0;
+            result = false;
         } else {
             self->mSlotStates[idx] = 0;
             void* tex = self->mArcResAccessor->GetResource(
@@ -374,7 +376,7 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
                 crystalListDisableAnims(self);
                 AnimJumpToLast(paneC, self->mAnimRes5);
             }
-            result = 0;
+            result = false;
         }
         break;
     case 2:
@@ -388,7 +390,7 @@ extern "C" void crystalListUpdateSlot(CMCCrystalList* self, u32 idx, u32 val, in
                 AnimJumpToLast(paneC, self->mAnimRes5);
             }
         }
-        result = 0;
+        result = false;
         break;
     }
 

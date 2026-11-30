@@ -18,7 +18,7 @@ class LinkListImpl;
  * Linked list node
  *
  ******************************************************************************/
-class LinkListNode {
+class LinkListNode : private NonCopyable {
     friend class detail::LinkListImpl;
 
 public:

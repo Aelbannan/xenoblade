@@ -390,10 +390,10 @@ def DolphinLib(lib_name: str, objects: List[Object], version=config.linker_versi
         "objects": objects,
     }
 
-def criwareLib(lib_name, objects, extra_cflags=[]):
+def criwareLib(lib_name, objects, extra_cflags=[], mw_version="GC/3.0a5.2"):
     return {
         "lib": lib_name,
-        "mw_version": "GC/3.0a5.2",
+        "mw_version": mw_version,
         "src_dir": "libs",
         "cflags": cflags_criware + extra_cflags,
         "progress_category": "criware",
@@ -1544,9 +1544,9 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdcre.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdlib.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdply.c", mw_version = "Wii/1.1"),
-            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdset.c"),
+            Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdset.c", mw_version="Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/mwply/mwsfdsvr.c", mw_version = "Wii/1.1"),
-            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c"),
+            Object(Matching, "CriWare/src/sofdec/mwply/mwsfdsst.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/mwsfx_Y84C44.c", mw_version = "Wii/1.1"),
             Object(Matching, "CriWare/src/sofdec/mwply/code_803A3AE4.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c"),
@@ -1557,7 +1557,7 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_frm.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c", extra_cflags=["-use_lmw_stmw off"]),  # retail mpv_get: individual stw saves (MPV_GetPicAtr counted-loop frame); the lib-level -use_lmw_stmw on would emit stmw for the whole-function optimize_for_size frame
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mpv/mpv_get.c", mw_version="GC/3.0a5.2", extra_cflags=["-use_lmw_stmw off"]),  # retail mpv_get: individual stw saves (MPV_GetPicAtr counted-loop frame); the lib-level -use_lmw_stmw on would emit stmw for the whole-function optimize_for_size frame
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c", mw_version = "Wii/1.1"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c"),
@@ -1571,8 +1571,8 @@ config.libs = [
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/dct/dct_isr.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/dct/dct_ver.c"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/memcpy/mcp_not.c"),
-            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c"),
-            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c"),
+            Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_dec.c", mw_version="GC/3.0a5.2"),  # FQ-061: Wii/1.1 trades mpsdec_DecOneHd for MPSDEC_DecHdMpeg1; decide after the rest of the unit
+            Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_del.c", mw_version="GC/3.0a5.2"),
             Object(Matching, "CriWare/src/sofdec/sfdcore/mps/mps_get.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/mps/mps_lib.c"),
             Object(NonMatching, "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.c", mw_version = "Wii/1.1"),
@@ -1618,6 +1618,7 @@ config.libs = [
             Object(Matching, "CriWare/src/sofdec/sfx/sfx_cnv_to_Y84C44.c"),
             Object(Matching, "CriWare/src/sofdec/sud/sud_lib.c", mw_version = "Wii/1.1"),
         ],
+        mw_version="Wii/1.1",  # census 2026-12-01: Wii/1.1 matches mwsfdsst/mwsfdset and raises 11 sfdcore units; mpv_get/mps_del/mps_dec stay GC (byte-exact / FQ-061)
     ),
     nw4rLib(
         "libnw4r_db",

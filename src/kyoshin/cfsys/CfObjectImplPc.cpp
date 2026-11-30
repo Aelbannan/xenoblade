@@ -1865,18 +1865,16 @@ extern "C" void ObjPc_BattleStartReset_969C(cf::CfObjectImplPc* self)
         if (self->field_18->vf308() == 4) {
             self->field_18->vf304(3);
             cf::CfObjectImplPc2F4* t = self->field_18->vf2F4();
-            // Scale byte selected by t's s16 offset into the table at +0x04;
-            // the byte-to-float conversion is a value of its own, multiplied
-            // by the entry's scale (MWCC's 2^52 bias lives at lbl_eu_80666BD8).
-            f32 scale = t->field_10;
-            f32 factor = (f32)((u8*)t + t->field_02)[4];
-            self->field_18->vf2FC((s32)(factor * scale));
+            // Scale byte selected by t's s16 offset into the table at +0x04,
+            // scaled by the entry's own factor and truncated (MWCC's 2^52
+            // conversion bias is the compiler's own pooled double).
+            s32 scaled = (s32)(t->field_10 * ((u8*)t + t->field_02)[4]);
+            self->field_18->vf2FC(scaled);
         } else if (self->field_18->vf308() == 0) {
             self->field_18->vf304(1);
             cf::CfObjectImplPc2F4* t = self->field_18->vf2F4();
-            f32 scale = t->field_10;
-            f32 factor = (f32)((u8*)t + t->field_02)[4];
-            self->field_18->vf2FC((s32)(factor * scale));
+            s32 scaled = (s32)(t->field_10 * ((u8*)t + t->field_02)[4]);
+            self->field_18->vf2FC(scaled);
         }
     }
 }
@@ -1889,8 +1887,9 @@ extern "C" void ObjPc_BattleStartReset_969C(cf::CfObjectImplPc* self)
 void ObjPc_EventDispatch_9A20(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt)
 {
     // Flat short-circuit form reproduces retail's single beq-skip of the
-    // whole gate block.
-    if (isBattleEventKind1(evt->field_0C) != 0 && (evt->field_2E != 0 || (evt->field_30 & 2) != 0)) {
+    // whole gate block: the +0x2E word is a 0 = run gate (retail branches to
+    // the body when it is zero).
+    if (isBattleEventKind1(evt->field_0C) != 0 && (evt->field_2E == 0 || (evt->field_30 & 2) != 0)) {
             func_800F3970(cf::CBattleManager::getInstance(), self->field_18, 0, 0x15, 0);
     }
     if (evt->id() == 0x10a) {
@@ -1936,11 +1935,13 @@ L_chainEnd:
                 func_800F3970(cf::CBattleManager::getInstance(), self->field_18, 0, 0x11, 0);
             }
         }
-        s32 gauge;
-        if (self->field_18->vf290() != 0 && IdTable_GetSum(self->field_18->vf290(), 0x63, &gauge) != 0 &&
-            isBattleEventKind3(evt->field_0C)) {
-            cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), gauge);
-        }
+    }
+    // Chain-gauge accounting is independent of the chain-membership test:
+    // retail's skip for "already in chain" lands on this block, not past it.
+    s32 gauge;
+    if (self->field_18->vf290() != 0 && IdTable_GetSum(self->field_18->vf290(), 0x63, &gauge) != 0 &&
+        isBattleEventKind3(evt->field_0C)) {
+        cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), gauge);
     }
     MoveImplDispatchStart(self, evt);
 }

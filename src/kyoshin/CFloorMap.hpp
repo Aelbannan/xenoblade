@@ -256,7 +256,7 @@ public:
     CFloorMap();
     virtual ~CFloorMap();
     virtual bool OnFileEvent(CEventFile* event);
-    u8 GetActiveFlag58();
+    int GetActiveFlag58();
 
     // Fields from CFloorMapFull (adjusted for vtable ptr at +0x00)
     // CFloorMapFull has _00[0x24] at 0x00 which includes the vtable ptr.
@@ -329,8 +329,8 @@ public:
     void SetPaneFlag(u32 arg2);
     u8 GetBdatMaxRow();
     void Log2Field208();
-    u8 GetField208Gated();
-    u8 GetField208Plain();
+    int GetField208Gated();
+    int GetField208Plain();
     u32 CheckRowVisited();
     void Log2Field333C();
     u32 IsSysWinBusy();

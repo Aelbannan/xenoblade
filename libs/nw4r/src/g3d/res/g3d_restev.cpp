@@ -257,25 +257,25 @@ void ResTev::GXSetTevAlphaOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
                    .dl.dl.var[stage / TEV_STAGES_PER_DL]
                    .dl.alphaCalcAndSwap[stage % TEV_STAGES_PER_DL];
 
-    // Retail duplicates the BP register computation and the write in both arms
-    if (op <= 1) {
-        u32 cmd = ((op & 1) << 18) | (bias << 16) | (clamp << 19);
-        u32 t = (reg << 22) | (scale << 20);
-
-        detail::ResWriteBPCmd(pCmd,
-            t | cmd |
+    if (op <= GX_TEV_SUB) {
+        detail::ResWriteBPCmd(
+            pCmd,
+            (bias << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
+                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
+                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
+                (scale << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
+                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
                 ((stage * 2 + GX_BP_REG_TEVALPHACOMBINER0)
                     << GX_BP_OPCODE_SHIFT),
             0xFFFF0000);
     } else {
-        u32 cmd = (clamp << 19) | (3 << 16);
-        cmd = (cmd & ~(1 << 18)) | ((op & 1) << 18);
-
-        u32 t = ((op >> 1) & 3) << 20;
-        t = (t & ~(0x3FF << 22)) | (reg << 22);
-
-        detail::ResWriteBPCmd(pCmd,
-            t | cmd |
+        detail::ResWriteBPCmd(
+            pCmd,
+            (3 << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
+                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
+                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
+                (((op >> 1) & 3) << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
+                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
                 ((stage * 2 + GX_BP_REG_TEVALPHACOMBINER0)
                     << GX_BP_OPCODE_SHIFT),
             0xFFFF0000);
@@ -346,17 +346,30 @@ void ResTev::GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord,
     }
 
     // Convert GX channel ID to RAS channel ID (table indexed by channel & 0xF)
-    int n = stage / 2;
-    u32 shift = -(stage & 1) & 0xC;
-    u8* pCmd = mpData->dl.dl.var[n].dl.tevOrder;
+    u8* pCmd = mpData->dl.dl.var[stage / TEV_STAGES_PER_DL].dl.tevOrder;
+    u32 shift = (stage & 1) ? 12 : 0;
+    u32 mask = ((GX_BP_RAS1_TREF_TEXMAP_EVEN_MASK |
+                 GX_BP_RAS1_TREF_TEXCOORD_EVEN_MASK |
+                 GX_BP_RAS1_TREF_ENABLE_TEX_EVEN_MASK |
+                 GX_BP_RAS1_TREF_COLORCHAN_EVEN_MASK)
+                << shift) |
+               (0xFF << GX_BP_OPCODE_SHIFT);
 
-    detail::ResWriteBPCmd(pCmd,
-        ((((coord & 7) << 3 | (map & 7) |
-              (((map != 0xFF && (map & 0x100) == 0) ? 1 : 0) << 6)) |
-            (channelToRas[channel & 0xF] << 7))
-           << shift) |
-            ((n + 0x28) << GX_BP_OPCODE_SHIFT),
-        (0x3FF << shift) | (0xFF << GX_BP_OPCODE_SHIFT));
+    u32 cmd = ((map & GX_BP_RAS1_TREF_TEXMAP_EVEN_LMASK)
+                   << GX_BP_RAS1_TREF_TEXMAP_EVEN_SHIFT) |
+              ((coord & GX_BP_RAS1_TREF_TEXCOORD_EVEN_LMASK)
+                   << GX_BP_RAS1_TREF_TEXCOORD_EVEN_SHIFT) |
+              (((map != GX_TEXMAP_NULL && !(map & GX_TEX_DISABLE)) ? 1 : 0)
+                   << GX_BP_RAS1_TREF_ENABLE_TEX_EVEN_SHIFT) |
+              (channelToRas[channel & 0xF]
+                   << GX_BP_RAS1_TREF_COLORCHAN_EVEN_SHIFT);
+
+    detail::ResWriteBPCmd(
+        pCmd,
+        (cmd << shift) |
+            ((stage / TEV_STAGES_PER_DL + GX_BP_REG_RAS1_TREF0)
+                << GX_BP_OPCODE_SHIFT),
+        mask);
 }
 #pragma dont_inline reset  // noinline-ok: closes the block above
 
@@ -368,26 +381,29 @@ namespace g3d {
 
 void ResTev::GXSetTevColorOp(GXTevStageID stage, GXTevOp op, GXTevBias bias,
                              GXTevScale scale, u8 clamp, GXTevRegID reg) {
-    u8* pCmd = ref().dl.dl.var[stage / 2].dl.tevColorCalc[stage % 2];
+    u8* pCmd = ref()
+                   .dl.dl.var[stage / TEV_STAGES_PER_DL]
+                   .dl.tevColorCalc[stage % TEV_STAGES_PER_DL];
 
     if (op <= GX_TEV_SUB) {
-        u32 cmd = (clamp << 19) | (bias << 16);
-        u32 t = (reg << 22) | (scale << 20);
-
-        detail::ResWriteBPCmd(pCmd,
-            t | (cmd | ((op & 1) << 18)) |
+        detail::ResWriteBPCmd(
+            pCmd,
+            (bias << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
+                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
+                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
+                (scale << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
+                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
                 ((stage * 2 + GX_BP_REG_TEVCOLORCOMBINER0)
                     << GX_BP_OPCODE_SHIFT),
             0xFFFF0000);
     } else {
-        u32 cmd = (clamp << 19) | (3 << 16);
-        cmd = (cmd & ~(1 << 18)) | ((op & 1) << 18);
-
-        u32 t = ((op >> 1) & 3) << 20;
-        t = (t & ~(0x3FF << 22)) | (reg << 22);
-
-        detail::ResWriteBPCmd(pCmd,
-            t | cmd |
+        detail::ResWriteBPCmd(
+            pCmd,
+            (3 << GX_BP_TEVCOLORCOMBINER_BIAS_SHIFT) |
+                ((op & 1) << GX_BP_TEVCOLORCOMBINER_OP_OR_COMPARISON_SHIFT) |
+                (clamp << GX_BP_TEVCOLORCOMBINER_CLAMP_SHIFT) |
+                (((op >> 1) & 3) << GX_BP_TEVCOLORCOMBINER_SCALE_OR_COMPARE_MODE_SHIFT) |
+                (reg << GX_BP_TEVCOLORCOMBINER_DEST_SHIFT) |
                 ((stage * 2 + GX_BP_REG_TEVCOLORCOMBINER0)
                     << GX_BP_OPCODE_SHIFT),
             0xFFFF0000);

@@ -71,7 +71,7 @@ struct QstEntry {
  */
 class CMenuQstCnt : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    CMenuQstCnt(CScn* scene, short a, short b, u8 c, u8 d, u8 e);
+    CMenuQstCnt(CScn* scene, u16 a, u16 b, u8 c, u8 d, u8 e);
     virtual ~CMenuQstCnt();
 
     static CMenuQstCnt* sInstance;

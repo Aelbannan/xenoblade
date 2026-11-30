@@ -4,6 +4,12 @@
 #include <harness_catalog.h>
 #include <string.h>
 
+/* Stream-joint chunk (CRI SJCK). */
+typedef struct AHXBSR_Chunk {
+    /*0x00*/ u8* data;
+    /*0x04*/ s32 len;
+} AHXBSR_Chunk;
+
 // CRI I/O object vtable (index 6-9 are the streaming queries used here).
 typedef struct AHXBSR_IoVtbl {
     void (*field_0x00)();
@@ -12,30 +18,21 @@ typedef struct AHXBSR_IoVtbl {
     void (*field_0x0C)();
     void (*field_0x10)();
     void (*field_0x14)();
-    void (*field_0x18)(void* self, s32 mode, s32 sizeWords, u32* pos); /* 0x18 */
-    void (*field_0x1C)(void* self, s32 mode, u32* pos);           /* 0x1C */
-    void (*seek)(void* self, s32 mode, u32* pos);                 /* 0x20 */
-    s32 (*field_0x24)(void* self, s32 idx);                       /* 0x24 */
+    void (*field_0x18)(void* self, s32 mode, s32 sizeWords, AHXBSR_Chunk* ck); /* 0x18 */
+    void (*field_0x1C)(void* self, s32 mode, AHXBSR_Chunk* ck);                /* 0x1C */
+    void (*seek)(void* self, s32 mode, AHXBSR_Chunk* ck);                      /* 0x20 */
+    s32 (*field_0x24)(void* self, s32 idx);                                    /* 0x24 */
 } AHXBSR_IoVtbl;
-
-/* Local argument block for the partial-refill path; members stay in memory. */
-typedef struct AHXBSR_ReadArgs {
-    /*0x00*/ s32 newPos;
-    /*0x04*/ s32 diff;
-    /*0x08*/ s32 pos;
-    /*0x0C*/ s32 len;
-} AHXBSR_ReadArgs;
 
 typedef struct AHXBSR {
     /*0x00*/ s32 initialized;
     /*0x04*/ void* streamObj;
-    /*0x08*/ u32 bitBuf;
+    /*0x08*/ s32 bitBuf;
     /*0x0C*/ s32 bitCnt;
     /*0x10*/ s32 position;
     /*0x14*/ s32 bufSize;
     /*0x18*/ s32 bufSizeWords;
-    /*0x1C*/ u32 readPos;
-    /*0x20*/ u32 readLen;
+    /*0x1C*/ AHXBSR_Chunk ck;
     /*0x24*/ s32 dataRemain;
     /*0x28*/ u8* dataPtr;
 } AHXBSR;
@@ -63,8 +60,8 @@ void* AHXBSR_Create(void* allocator, void* buf, s32 minSize) {
     bsr->bufSizeWords = bsr->bufSize / 4;
 
     bsr->dataRemain = 0;
-    bsr->readPos = 0;
-    bsr->readLen = 0;
+    bsr->ck.data = NULL;
+    bsr->ck.len = 0;
     bsr->dataPtr = NULL;
     bsr->initialized = 1;
 
@@ -91,8 +88,8 @@ void AHXBSR_Restruct(AHXBSR* bsr, void* allocator) {
     bsr->bufSize = size1 + size0;
     bsr->bufSizeWords = bsr->bufSize / 4;
     bsr->dataRemain = 0;
-    bsr->readPos = 0;
-    bsr->readLen = 0;
+    bsr->ck.data = NULL;
+    bsr->ck.len = 0;
     bsr->dataPtr = NULL;
     bsr->initialized = 1;
 }
@@ -100,36 +97,36 @@ void AHXBSR_Restruct(AHXBSR* bsr, void* allocator) {
 static void ahxbsr_get_data(AHXBSR* bsr) {
     s32 needed = (32 - bsr->bitCnt) / 8;
     s32 count;
+    u8* src;
+    u32 val;
 
     if (bsr->dataRemain < 4) {
-        AHXBSR_ReadArgs args;
-        s32 tLen = bsr->readLen;
-        s32 tPos = bsr->readPos;
-        args.len = tLen;
-        args.pos = tPos;
+        AHXBSR_Chunk ck1;
+        AHXBSR_Chunk ck2;
+        ck1 = bsr->ck;
 
-        if (args.len != 0) {
+        if (ck1.len != 0) {
             s32 chunk;
-            args.diff = args.len;
-            chunk = args.diff - bsr->dataRemain;
-            if (args.diff > chunk) {
-                args.len = chunk;
+            ck2.len = ck1.len;
+            chunk = ck2.len - bsr->dataRemain;
+            if (ck2.len > chunk) {
+                ck1.len = chunk;
             }
             /* New position only advances when the clamped length differs. */
-            args.diff -= args.len;
-            if (args.diff == 0) {
-                args.newPos = 0;
+            ck2.len -= ck1.len;
+            if (ck2.len == 0) {
+                ck2.data = NULL;
             } else {
-                args.newPos = args.pos + args.len;
+                ck2.data = ck1.data + ck1.len;
             }
-            ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->seek(bsr->streamObj, 0, (u32*)&args.pos);
-            ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x1C(bsr->streamObj, 1, (u32*)&args.newPos);
+            ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->seek(bsr->streamObj, 0, &ck1);
+            ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x1C(bsr->streamObj, 1, &ck2);
         }
 
-        ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x18(bsr->streamObj, 1, bsr->bufSizeWords, &bsr->readPos);
+        ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x18(bsr->streamObj, 1, bsr->bufSizeWords, &bsr->ck);
 
-        bsr->dataPtr = (u8*)bsr->readPos;
-        bsr->dataRemain = bsr->readLen;
+        bsr->dataPtr = bsr->ck.data;
+        bsr->dataRemain = bsr->ck.len;
     }
 
     count = bsr->dataRemain;
@@ -138,8 +135,8 @@ static void ahxbsr_get_data(AHXBSR* bsr) {
     }
 
     if (count == 3) {
-        u8* src = bsr->dataPtr;
-        u32 val = bsr->bitBuf;
+        src = bsr->dataPtr;
+        val = bsr->bitBuf;
         val = (val << 8) | *src++;
         val = (val << 8) | *src++;
         val = (val << 8) | *src++;
@@ -148,8 +145,8 @@ static void ahxbsr_get_data(AHXBSR* bsr) {
         bsr->bitCnt += 24;
         bsr->dataRemain -= 3;
     } else if (count == 2) {
-        u8* src = bsr->dataPtr;
-        u32 val = bsr->bitBuf;
+        src = bsr->dataPtr;
+        val = bsr->bitBuf;
         val = (val << 8) | *src++;
         val = (val << 8) | *src++;
         bsr->dataPtr = src;
@@ -157,16 +154,16 @@ static void ahxbsr_get_data(AHXBSR* bsr) {
         bsr->bitCnt += 16;
         bsr->dataRemain -= 2;
     } else if (count == 1) {
-        u8* src = bsr->dataPtr;
-        u32 val = bsr->bitBuf;
+        src = bsr->dataPtr;
+        val = bsr->bitBuf;
         val = (val << 8) | *src++;
         bsr->dataPtr = src;
         bsr->bitBuf = val;
         bsr->bitCnt += 8;
         bsr->dataRemain -= 1;
     } else if (count == 4) {
-        u8* src = bsr->dataPtr;
-        u32 val = bsr->bitBuf;
+        src = bsr->dataPtr;
+        val = bsr->bitBuf;
         val = (val << 8) | *src++;
         val = (val << 8) | *src++;
         val = (val << 8) | *src++;
@@ -190,7 +187,7 @@ s32 AHXBSR_IsDataAvailable(AHXBSR* bsr, s32 bits) {
 
 u32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
     s32 shift;
-    u32 result;
+    s32 result;
 
     if (bsr->bitCnt < bits) {
         ahxbsr_get_data(bsr);
@@ -204,20 +201,30 @@ u32 AHXBSR_GetBitStm(AHXBSR* bsr, s32 bits) {
     }
 
     shift = bsr->bitCnt - bits;
-    result = ((s32)bsr->bitBuf >> shift) & ahxbsr_bit_masks[bits];
+    result = bsr->bitBuf;
+    result >>= shift;
+    result &= ahxbsr_bit_masks[bits];
     bsr->bitCnt -= bits;
     bsr->position += bits;
-    return result;
+    return (u32)result;
 }
 
 s32 AHXBSR_Tell(AHXBSR* bsr) {
     return bsr->position;
 }
 
+// name-guess: ahxbsr_is_eos (dead-stripped after inlining into AHXBSR_SearchSync)
+static s32 ahxbsr_is_eos(AHXBSR* bsr) {
+    if (((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x24(bsr->streamObj, 1) == 0 &&
+        bsr->bitCnt == 0 && bsr->dataRemain == 0) {
+        return 1;
+    }
+    return 0;
+}
+
 s32 AHXBSR_SearchSync(AHXBSR* bsr) {
-    u32 bits, sync, val, tmp;
-    s32 skip, shift, count;
-    s32 avail;
+    u32 bits, sync, val;
+    s32 skip, shift, tmp;
 
     bits = bsr->position & 7;
     if (bits != 0) {
@@ -245,21 +252,19 @@ s32 AHXBSR_SearchSync(AHXBSR* bsr) {
     } else {
         tmp = bsr->bitBuf;
         shift = bsr->bitCnt - 12;
-        tmp = (u32)((s32)tmp >> shift);
+        tmp >>= shift;
         sync = tmp & 0xFFF;
         bsr->bitCnt -= 12;
         bsr->position += 12;
     }
 
     /* Continue while any data remains in the stream object or the local buffer. */
-    count = 0;
-    while (avail = ((AHXBSR_IoVtbl*)*(void**)bsr->streamObj)->field_0x24(bsr->streamObj, 1),
-           !(!(avail == 0) || !(bsr->bitCnt == 0) || !(bsr->dataRemain == 0))) {
+    while (ahxbsr_is_eos(bsr) == 0) {
         val = sync & 0xFFF;
         if (val == 0xFFF) {
             return 1;
         }
-        if ((sync + 0x7FFF0000) == 0xC) {
+        if (sync == 0x8001000C) {
             return 2;
         }
 
@@ -270,12 +275,12 @@ s32 AHXBSR_SearchSync(AHXBSR* bsr) {
 
         if (bsr->bitCnt < 4) {
             bsr->position += bsr->bitCnt;
-            bsr->bitCnt = count;
+            bsr->bitCnt = 0;
             val = 0;
         } else {
             tmp = bsr->bitBuf;
             shift = bsr->bitCnt - 4;
-            tmp = (u32)((s32)tmp >> shift);
+            tmp >>= shift;
             val = tmp & 0xF;
             bsr->bitCnt -= 4;
             bsr->position += 4;

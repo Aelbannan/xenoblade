@@ -25,8 +25,6 @@ BANS: dict[str, re.Pattern[str]] = {
     "hand_vtable": re.compile(r"\b__vt__\w+|\b__RTTI__\w+|\w+_typestr\b|\w+_hierarchy\b"),
     # any pre-mangled C++ name used as an identifier (calls, externs, addresses)
     "premangled": re.compile(r"\b[A-Za-z_]\w*?__(?:Q\d|\d+[A-Za-z_])\w*?F[A-Za-z0-9_]+\b"),
-    # byte-array blobs with brace initialisers
-    "byte_blob": re.compile(r"\b(?:u8|s8|char|unsigned\s+char)\s+\w+\s*\[[^\]]*\]\s*=\s*\{"),
     # local pointer bound to the address of one scalar member/local, used to
     # re-read the same object through a "view" (forces a reload / changes
     # register allocation): `const u32* pFlags = &self->flags;`.  Indexed
@@ -207,6 +205,178 @@ def _hand_vptr_store(code: str) -> int:
     return 3 * len(_VPTR_NAMED.findall(code)) + len(_VPTR_LABEL.findall(code))
 
 
+# Byte-array blobs with brace initialisers: file-scope/section/label blobs and
+# large arrays (> 8 bytes) are counted; tiny function-local lookup tables
+# (<= 8 bytes, e.g. `u8 style[4] = {0x10, 0x12, 0x11, 0x13};`) are exempt.
+_BYTE_BLOB = re.compile(r"\b(?:u8|s8|char|unsigned\s+char)\s+([A-Za-z_]\w*)\s*\[([^\]]*)\]\s*=\s*\{")
+_NON_LOCAL_BRACE = re.compile(r"\b(?:namespace|extern)\b")
+_BLOB_ATTR = re.compile(r"\b(?:extern|__declspec|__attribute__)\b")
+_BYTE_BLOB_LOCAL_MAX = 8
+
+
+def _byte_blob_size(dim: str, code: str, brace_end: int) -> int | None:
+    d = dim.strip()
+    if d:
+        try:
+            return int(d, 0)
+        except ValueError:
+            return None
+    close = code.find("}", brace_end)
+    if close == -1:
+        return None
+    inner = code[brace_end:close].strip()
+    if "{" in inner:
+        return None
+    if not inner:
+        return 0
+    return len([e for e in inner.split(",") if e.strip()])
+
+
+def _byte_blob(code: str) -> int:
+    if "{" not in code:
+        return 0
+    matches = list(_BYTE_BLOB.finditer(code))
+    if not matches:
+        return 0
+    hits = 0
+    stack: list[str] = []
+    pos = 0
+    for m in matches:
+        target = m.start()
+        while pos < target:
+            c = code[pos]
+            if c == "{":
+                lo = max(code.rfind(";", 0, pos), code.rfind("{", 0, pos), code.rfind("}", 0, pos)) + 1
+                hdr = code[lo:pos]
+                stack.append("ns" if _NON_LOCAL_BRACE.search(hdr) else "block")
+            elif c == "}":
+                if stack:
+                    stack.pop()
+            pos += 1
+        is_local = "block" in stack
+        name, dim = m.group(1), m.group(2)
+        sz = _byte_blob_size(dim, code, m.end())
+        ls = code.rfind("\n", 0, target) + 1
+        prefix = code[ls:target]
+        if (is_local and not _BLOB_ATTR.search(prefix) and not name.startswith("lbl_")
+                and sz is not None and 0 <= sz <= _BYTE_BLOB_LOCAL_MAX):
+            continue
+        hits += 1
+    return hits
+
+
+# Scalar (integer/bool/null literal, integer cast, or integer-typed local/param/field)
+# cast to a class pointer and used as `this` for a member call:
+#   `((CfGameManager*)1)->resetGameFlags();`
+#   `((mpfsys::UnkClass_80471EC8*)billboard->texMap)->setFogIndex();`
+#   `((CLibCri*)slot->handle)->stopStream();`
+# Pointer-to-pointer casts (`((Pane*)parent)->PrependChild()`, `((T*)((u8*)p + 8))->m()`)
+# are not counted.
+_SCALAR_TY = (
+    r"(?:const\s+|volatile\s+|static\s+|extern\s+|register\s+)*"
+    r"(?:(?:unsigned|signed)\s+(?:char|short|int|long(?:\s+long)?)|"
+    r"u8|s8|u16|s16|u32|s32|u64|s64|int|unsigned|signed|short|long|char|bool|BOOL|size_t|ptrdiff_t)"
+    r"(?:\s+const)?"
+)
+_SCALAR_DECL = re.compile(
+    r"(?:^|[;{},(\n])\s*" + _SCALAR_TY + r"\s+([A-Za-z_]\w*)\s*(?=[;=,)\n])")
+_PTR_DECL = re.compile(
+    r"(?:^|[;{},(\n])\s*(?:const\s+|volatile\s+|static\s+|extern\s+)*"
+    r"[A-Za-z_][\w:<>]*\s*\*+\s*(?:const\s+)?([A-Za-z_]\w*)\s*(?=[;=,)\n\[])")
+_CAST_THIS_CALL = re.compile(
+    r"(?:\(\s*\(\s*(?:const\s+)?[A-Za-z_][\w:]*\s*\*\s*\)\s*(?P<e1>[^;{}\n]+?)\s*\)"
+    r"|\breinterpret_cast\s*<\s*(?:const\s+)?[A-Za-z_][\w:]*\s*\*\s*>\s*\(\s*(?P<e2>[^;{}\n]+?)\s*\))"
+    r"\s*->\s*~?[A-Za-z_]\w*\s*\(")
+_INT_OR_NULL_LIT = re.compile(r"^[+-]?\s*(?:0[xX][0-9A-Fa-f]+|[0-9]+)[uUlL]*$|^(?:true|false|NULL|nullptr)$")
+_SCALAR_CAST = re.compile(r"^\(\s*" + _SCALAR_TY + r"\s*\)|^static_cast\s*<\s*" + _SCALAR_TY + r"\s*>")
+_IDENT_OR_MEMBER = re.compile(r"^[A-Za-z_]\w*(?:\s*(?:->|\.)\s*[A-Za-z_]\w*)*$")
+_PTR_ARITH_BASE = re.compile(r"\(\s*(?:const\s+)?(?:u8|s8|char|unsigned\s+char|void)\s*\*")
+_CONTROL_HDR = re.compile(r"^\s*(?:if|for|while|switch|catch|else|do|try)\b")
+_CONTAINER_HDR = re.compile(r"\b(?:namespace|extern|class|struct|union)\b")
+
+
+def _strip_outer_parens(s: str) -> str:
+    s = s.strip()
+    while s.startswith("(") and s.endswith(")"):
+        depth = 0
+        matched = True
+        for i, c in enumerate(s):
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+                if depth == 0 and i != len(s) - 1:
+                    matched = False
+                    break
+        if matched and depth == 0:
+            s = s[1:-1].strip()
+        else:
+            break
+    return s
+
+
+def _enclosing_fn_start(code: str, pos: int) -> int:
+    """Start of the enclosing function signature containing *pos* (C++98: no nested functions)."""
+    depth = 0
+    i = pos
+    while i > 0:
+        ob = code.rfind("{", 0, i)
+        cb = code.rfind("}", 0, i)
+        if ob < 0 and cb < 0:
+            return 0
+        if cb > ob:
+            depth += 1
+            i = cb
+            continue
+        if depth > 0:
+            depth -= 1
+            i = ob
+            continue
+        lo = max(code.rfind(";", 0, ob), code.rfind("{", 0, ob), code.rfind("}", 0, ob)) + 1
+        hdr = code[lo:ob]
+        if _CONTAINER_HDR.search(hdr):
+            return lo
+        if ")" in hdr and not _CONTROL_HDR.match(hdr):
+            return lo
+        i = ob
+    return 0
+
+
+def _scalar_this_cast(code: str) -> int:
+    if "->" not in code:
+        return 0
+    matches = list(_CAST_THIS_CALL.finditer(code))
+    if not matches:
+        return 0
+    scalar_decls = [(m.start(), m.group(1)) for m in _SCALAR_DECL.finditer(code)]
+    ptr_decls = [(m.start(), m.group(1)) for m in _PTR_DECL.finditer(code)]
+    scalar_names = {nm for _, nm in scalar_decls}
+    ptr_names = {nm for _, nm in ptr_decls}
+    hits = 0
+    for m in matches:
+        expr = _strip_outer_parens(m.group("e1") or m.group("e2") or "")
+        if not expr or _PTR_ARITH_BASE.search(expr):
+            continue
+        if _INT_OR_NULL_LIT.match(expr) or _SCALAR_CAST.match(expr):
+            hits += 1
+            continue
+        if _IDENT_OR_MEMBER.match(expr):
+            leaf = re.split(r"->|\.", expr)[-1].strip()
+            if "->" not in expr and "." not in expr:
+                m_start = m.start()
+                fn_lo = _enclosing_fn_start(code, m_start)
+                loc_sc = {nm for pos, nm in scalar_decls if fn_lo <= pos < m_start}
+                loc_pt = {nm for pos, nm in ptr_decls if fn_lo <= pos < m_start}
+                if leaf in loc_sc and leaf not in loc_pt:
+                    hits += 1
+                elif leaf not in loc_pt and leaf in scalar_names and leaf not in ptr_names:
+                    hits += 1
+            else:
+                if leaf in scalar_names and leaf not in ptr_names:
+                    hits += 1
+    return hits
+
+
 def mask(text: str) -> str:
     """Blank comments and string/char literals, preserving offsets and newlines."""
     def blank(m: re.Match[str]) -> str:
@@ -221,14 +391,16 @@ def _blank(m: re.Match[str]) -> str:
 def count(text: str) -> dict[str, int]:
     code = mask(text)
     out = {name: len(p.findall(code)) for name, p in BANS.items()}
+    out["byte_blob"] = _byte_blob(code)
     out["single_use_inline"] = _single_use_static_inline(code)
     out["lib_template_respecialize"] = _lib_template_respecialize(code)
     out["hand_vptr_store"] = _hand_vptr_store(code)
+    out["scalar_this_cast"] = _scalar_this_cast(code)
     out["premangled_c_decl"] = _premangled_c_decl(_COMMENT.sub(_blank, text))
     return out
 
 
 # Snapshot stamp: a baseline measured with a different counter set must be
 # re-measured, otherwise every pre-existing hit of a new counter reads as a rise.
-KEYS = tuple(sorted([*BANS, "single_use_inline", "premangled_c_decl", "lib_template_respecialize",
-                     "hand_vptr_store"]))
+KEYS = tuple(sorted([*BANS, "byte_blob", "single_use_inline", "premangled_c_decl",
+                     "lib_template_respecialize", "hand_vptr_store", "scalar_this_cast"]))

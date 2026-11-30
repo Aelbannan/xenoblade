@@ -84,10 +84,12 @@ tree is re-measured rather than reused.
 - a whole-tree per-section drop in identical data bytes;
 - extab passing → failing; a build failure; a new hexdiff error or missing unit;
 - a link regression (new missing / multiply-defined name, or a rise in either count);
+- a stale rename reference (`stale-xref-rename`): a `.renames` entry whose old symbol name is still referenced in any gated `src/`/`libs/`/`include/` file (outside comments/strings) or `config/*/symbols.txt` after the plan's patches and renames apply (checked both in `wave check-review` and in `land apply`/`check`);
 - a rise in any hard faithful category or ban counter, per unit or unpaired header.
 
 Ban counters (`tools/coop/land/bans.py`, counted with comments and strings masked): `asm`, codegen
-`pragma`, `#line`, `uintptr_t`, intrinsics, hand vtables/RTTI, pre-mangled identifiers, byte blobs,
+`pragma`, `#line`, `uintptr_t`, intrinsics, hand vtables/RTTI, pre-mangled identifiers, byte blobs
+(file-scope/section/label arrays or arrays > 8 bytes; tiny local tables ≤ 8 bytes are exempt),
 and the steering shapes found in wave-1 review:
 
 | counter | shape |
@@ -101,6 +103,7 @@ and the steering shapes found in wave-1 review:
 | `open_coded_inline` | an existing helper hand-expanded at a call site, in one of three compiler-shaped forms: the EH rethrow wrapper `try { *ptr = v; } catch (...) { throw; }` (reslist `push_back` etc. open-coded), a null-guarded *cast* pointer adjust `if (b != nullptr) s = ((T*)b) + 1; else s = nullptr;` (uncast SDK `if (h) t = h->next; else t = NULL;` is not counted), and an XOR of two comparisons `(a >= 0.0f) ^ (b >= 0.0f)` (`CPlane::isDifferentSide` open-coded) |
 | `lib_template_respecialize` | a per-TU re-specialization of a shared monolib container template (`reslist`, `_reslist_base`, `_reslist_node[_item]`, `_reslist_iterator`, `resvector`, `fixed_vector`): an explicit class specialization `template<> class __declspec(novtable) _reslist_base<T> {…};`, or an out-of-line member body for one concrete instantiation (`template <> _reslist_base<T>::~_reslist_base() {…}`, `reslist<T>::~reslist() {…}`); generic `template <typename T>` library definitions, explicit instantiations, plain uses, and specializations of other templates are not counted |
 | `hand_vptr_store` | a vtable stored into an object by hand through a cast l-value (`*(void**)item = __vt__12CScnItemAnim;`, `*(void**)p = (void*)CScnItemIdVtable;`, `reinterpret_cast<u32*>(p)[0x15] = (u32)__vt__X + 0x24;`) instead of a real ctor/dtor installing the vptr; weighted 3 per compiler/invented vtable (`__vt__…`, `…Vtable…`/`…Vtbl…`) and 1 per retail `lbl_` label, so renaming label stores to compiler vtables or respelling `self->mVtable = lbl_…` as a cast store is a rise; comparisons, reads, named-member stores and float-typed (`*(f32*)p = lbl_…`) stores are not counted |
+| `scalar_this_cast` | a scalar (integer/bool/null literal, integer cast, or integer-typed local/parameter/member) cast to a class pointer and used as `this` for a member call (`((CfGameManager*)1)->resetGameFlags()`, `((mpfsys::UnkClass_80471EC8*)billboard->texMap)->setFogIndex()`, `((CLibCri*)slot->handle)->stopStream()`) instead of making the callee a real static/free function taking that parameter; pointer-to-pointer casts and byte-offset pointer arithmetic are not counted |
 
 The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; new ones are rejected.
 

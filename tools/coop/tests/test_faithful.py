@@ -113,6 +113,54 @@ class SmellCounts(unittest.TestCase):
         hard, _ = faithful.count_smells('extern "C" void OSReport(const char* fmt, ...);\n')
         self.assertEqual(hard["mangled_c"], 0)
 
+    def test_mangled_c_block_form(self):
+        src = (
+            'extern "C" {\n'
+            "    void __dt__Q22cf10CCharVoiceFv();\n"
+            "    void OSReport(const char* fmt, ...);\n"
+            "    extern void* __vt__Q22cf10CCharVoice[];\n"
+            "    extern void* __RTTI__Q22cf10CCharVoice[];\n"
+            "    void wrapper(void* p) {\n"
+            "        // calls inside a function body must not count\n"
+            "        __ct__Q22cf10CCharVoiceFv(p);\n"
+            '        const char* s = "{ }";\n'
+            "    }\n"
+            "    void func_800853C8__Q22cf13CfGameManagerFv(void* p) {\n"
+            "        other__5CFadeFv(p);\n"
+            "    }\n"
+            '    extern "C" void nestedOneLine__5CFadeFv();\n'
+            "}\n"
+            "#ifdef __cplusplus\n"
+            'extern "C" {\n'
+            "#endif\n"
+            "void guarded__5CFadeFv();\n"
+            "#ifdef __cplusplus\n"
+            "}\n"
+            "#endif\n"
+            'const char* lit = "extern \\"C\\" void fake__5CFadeFv();";\n'
+            '// extern "C" { void commented__5CFadeFv(); }\n'
+        )
+        hard, _ = faithful.count_smells(src)
+        self.assertEqual(hard["mangled_c"], 4)
+        syms = [s for _, s in faithful.iter_mangled_c(faithful.strip_comments(src))]
+        self.assertEqual(syms, [
+            "__dt__Q22cf10CCharVoiceFv",
+            "func_800853C8__Q22cf13CfGameManagerFv",
+            "nestedOneLine__5CFadeFv",
+            "guarded__5CFadeFv",
+        ])
+
+    def test_mangled_c_finish_line_block_form(self):
+        src = (
+            'extern "C" {\n'
+            "    void __dt__Q22cf10CCharVoiceFv();\n"
+            "    void exempt__5CFadeFv(); // faithful-ok: temporary\n"
+            "}\n"
+        )
+        totals, exs, _g, _v = faithful.count_finish_line_file(src, "src/T.cpp")
+        self.assertEqual(totals["hard/mangled_c"], 1)
+        self.assertEqual(len(exs), 1)
+
     def test_soft_smells_do_not_gate(self):
         hard, soft = faithful.count_smells("self->field_0x10 = func_80123456();\n")
         self.assertEqual(sum(hard.values()), 0)

@@ -381,6 +381,20 @@ class Repo:
                 if rf.returncode:
                     self.restore(snap)
                     return False, f"flags failed {p.task}"
+        renames: dict[str, str] = {}
+        for p in group:
+            renames.update(p.rename_map())
+        if renames:
+            stale = cmp.find_stale_rename_refs(renames, self.work_root)
+            if stale:
+                for old, files in sorted(stale.items()):
+                    shown = ", ".join(files[:10]) + (f" (+{len(files) - 10} more)" if len(files) > 10 else "")
+                    log(f"   STALE XREF RENAME {old} -> {renames[old]}: {shown}")
+                self.restore(snap)
+                return False, "; ".join(
+                    f"stale-xref-rename:{old} ({', '.join(files[:5])})"
+                    for old, files in sorted(stale.items())[:6]
+                )
         touches_cfg = any(f == "configure.py" or f.startswith("config/") for p in group for f in p.files)
         cfg_cmd = isolated.configure_cmd(self.main_root, PY) if self.isolated_mode else [PY, "configure.py"]
         if touches_cfg:
@@ -390,9 +404,6 @@ class Repo:
                 run(cfg_cmd, cwd=self.work_root)
                 return False, "configure.py failed"
         after, hashes = measure(self.jobs, root=self.work_root)
-        renames: dict[str, str] = {}
-        for p in group:
-            renames.update(p.rename_map())
         verdict = cmp.compare(base, after, renames, [a for p in group for a in p.allow])
         log(cmp.format_verdict(verdict))
         if not verdict.ok:

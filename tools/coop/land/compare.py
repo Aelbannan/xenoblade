@@ -1,14 +1,114 @@
 """Pure before/after snapshot comparison (the land gate's verdict)."""
 from __future__ import annotations
 
+import os
+import re
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from tools.coop.land import bans, ledger
 
 PASS_MARK = "✓"
+_STALE_SOURCE_DIRS = ("src", "include", "libs")
+_LINE_COMMENT = re.compile(r"//[^\n]*")
+
+
+def find_stale_rename_refs(
+    renames: dict[str, str],
+    root: Path,
+    *,
+    overrides: dict[str, str | None] | None = None,
+) -> dict[str, list[str]]:
+    """Return ``{old_sym: [repo-relative files...]}`` still referencing *old_sym* after renames apply.
+
+    Scans all gated source/header files under ``src/``, ``include/``, and ``libs/``
+    (with comments and string literals masked via ``bans.mask``) plus every
+    ``config/*/symbols.txt`` (with ``//`` comments stripped).  *overrides* may supply
+    in-memory post-patch / post-rename text (or ``None`` for deleted files) without
+    modifying *root* on disk.
+    """
+    active = {old: new for old, new in renames.items() if old and new and old != new}
+    targets = set(active.values())
+    olds = sorted(old for old in active if old not in targets)
+    if not olds:
+        return {}
+    quick = re.compile("|".join(re.escape(o) for o in olds))
+    sym_res = {
+        o: re.compile(r"(?<![A-Za-z0-9_@$])" + re.escape(o) + r"(?![A-Za-z0-9_])")
+        for o in olds
+    }
+    ov = overrides or {}
+    hits: dict[str, set[str]] = {o: set() for o in olds}
+    seen_rels: set[str] = set()
+
+    def _scan_source(rel: str, text: str) -> None:
+        if not quick.search(text):
+            return
+        masked = bans.mask(text)
+        for o, pat in sym_res.items():
+            if pat.search(masked):
+                hits[o].add(rel)
+
+    def _scan_symbols(rel: str, text: str) -> None:
+        if not quick.search(text):
+            return
+        stripped = _LINE_COMMENT.sub("", text)
+        for o, pat in sym_res.items():
+            if pat.search(stripped):
+                hits[o].add(rel)
+
+    for top in _STALE_SOURCE_DIRS:
+        top_dir = root / top
+        if not top_dir.is_dir():
+            continue
+        for dp, dns, fns in os.walk(top_dir):
+            dns[:] = [d for d in dns if not d.startswith(".")]
+            for fn in fns:
+                if fn.startswith("."):
+                    continue
+                rel = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, "/")
+                if not ledger.is_gated(rel):
+                    continue
+                seen_rels.add(rel)
+                if rel in ov:
+                    txt = ov[rel]
+                    if txt is None:
+                        continue
+                else:
+                    txt = (root / rel).read_text(encoding="utf-8", errors="replace")
+                _scan_source(rel, txt)
+
+    cfg_dir = root / "config"
+    if cfg_dir.is_dir():
+        for sp in sorted(cfg_dir.glob("*/symbols.txt")):
+            if not sp.is_file():
+                continue
+            rel = sp.relative_to(root).as_posix()
+            seen_rels.add(rel)
+            if rel in ov:
+                txt = ov[rel]
+                if txt is None:
+                    continue
+            else:
+                txt = sp.read_text(encoding="utf-8", errors="replace")
+            _scan_symbols(rel, txt)
+
+    # Also inspect override-only files (e.g. newly added files not yet on disk).
+    for rel, txt in ov.items():
+        if rel in seen_rels or txt is None:
+            continue
+        norm = rel.replace(os.sep, "/")
+        if norm.startswith("config/") and norm.endswith("/symbols.txt"):
+            _scan_symbols(norm, txt)
+        elif norm.split("/", 1)[0] in _STALE_SOURCE_DIRS and ledger.is_gated(norm):
+            _scan_source(norm, txt)
+
+    return {o: sorted(fs) for o, fs in hits.items() if fs}
 
 
 @dataclass(frozen=True)
 class Violation:
-    kind: str      # lost | data | extab | hard | missing | error
+    kind: str      # lost | data | extab | hard | missing | error | link | stale_rename
     unit: str
     detail: str
 
@@ -48,7 +148,8 @@ def _norm(u: str) -> str:
 
 
 def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
-            allowances: list[Allowance] | None = None) -> Verdict:
+            allowances: list[Allowance] | None = None,
+            stale_refs: dict[str, list[str]] | None = None) -> Verdict:
     """Reject any regression anywhere in the tree.
 
     * every function ✓ before must be ✓ after (keys mapped through *renames*)
@@ -69,6 +170,15 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
 
     if before.get("build_ok", True) and not after.get("build_ok", True):
         v.violations.append(Violation("error", "*", "full build failed"))
+
+    for old, files in sorted((stale_refs or {}).items()):
+        if not files:
+            continue
+        target = renames.get(old, "?")
+        shown = ", ".join(files[:10]) + (f" (+{len(files) - 10} more)" if len(files) > 10 else "")
+        v.violations.append(
+            Violation("stale_rename", old, f"stale-xref-rename ({old} -> {target}): still referenced in {shown}")
+        )
 
     # Final link (link_gate result): no new missing / multiply-defined name,
     # no rise in any link error count.  Skipped when either side lacks it.

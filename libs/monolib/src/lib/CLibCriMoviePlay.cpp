@@ -84,12 +84,12 @@ extern "C" CLibCriMoviePlay* __ct__CLibCriMoviePlay(CLibCriMoviePlay* mem, const
 
     // Entry 0 explicitly, then walk entries 1..3 (retail keeps these stores
     // even though memset below overwrites them).
-    mem->mEntries[0].mActive = false;
+    mem->mEntries[0].mFilename[0] = '\0';
     mem->mEntries[0].mFilenameLen = 0;
 
     MovieEntry* entry = &mem->mEntries[1];
     while (entry < &mem->mEntries[4]) {
-        entry->mActive = false;
+        entry->mFilename[0] = '\0';
         entry->mFilenameLen = 0;
         entry++;
     }

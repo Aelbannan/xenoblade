@@ -1630,6 +1630,34 @@ class HeaderDefinedTargetTests(unittest.TestCase):
         self.assertIn("int real_init = 2;", md)
         self.assertNotIn("int unrelated = 1;", md)
 
+    def test_check_review_rejects_stale_xref_rename_and_accepts_clean_rename(self):
+        self._mk("src/a.cpp", "extern void oldSym__3FooFv();\nvoid a() { oldSym__3FooFv(); }\n")
+        self._mk("src/other.cpp", "void other() { oldSym__3FooFv(); }\n")
+        self._mk("config/us/symbols.txt", "oldSym__3FooFv = .text:0x80001000;\n")
+        self._mk("config/eu/symbols.txt", "oldSym__3FooFv = .text:0x80001000;\n")
+
+        wd = self.waves_dir / "WSR"
+        wd.mkdir(parents=True)
+        self.plans_dir.mkdir(parents=True, exist_ok=True)
+        row = "WSR-00\tds\tkyoshin/a\toldSym__3FooFv\t100.0\t0\t32\tsrc/a.cpp\n"
+        (wd / "targets.tsv").write_text(row)
+        (wd / "targets.sel.tsv").write_text(row)
+        (self.plans_dir / "WSR-00.patch").write_text(
+            "--- src/a.cpp\n+++ src/a.cpp\n@@ -1,2 +1,2 @@\n"
+            "-extern void oldSym__3FooFv();\n-void a() { oldSym__3FooFv(); }\n"
+            "+extern void newSym__3FooFi(int);\n+void a() { newSym__3FooFi(0); }\n"
+        )
+        (self.plans_dir / "WSR-00.renames").write_text("oldSym__3FooFv=newSym__3FooFi\n")
+        (wd / "review.tsv").write_text("WSR-00\tland\trename oldSym\n")
+
+        # Dangling ref remains in src/other.cpp -> check_review rejects and names src/other.cpp
+        errs = wave_ops.check_review("WSR")
+        self.assertTrue(any("stale-xref-rename" in e and "src/other.cpp" in e for e in errs), errs)
+
+        # Once src/other.cpp is updated (no dangling refs left) -> check_review passes
+        self._mk("src/other.cpp", "void other() { newSym__3FooFi(0); }\n")
+        self.assertEqual(wave_ops.check_review("WSR"), [])
+
 
 if __name__ == "__main__":
     unittest.main()

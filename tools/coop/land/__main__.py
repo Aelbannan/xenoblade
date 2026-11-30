@@ -62,7 +62,9 @@ def cmd_check(a) -> int:
         print(f"ABORT: unledgered files outside --only: {sorted(set(pending) - set(a.only))[:20]}", file=sys.stderr)
         return 2
     after, hashes = runner.measure(a.jobs)
-    v = cmp.compare(base, after, _renames(a.rename), [cmp.Allowance.parse(x) for x in a.allow or []])
+    renames = _renames(a.rename)
+    stale = cmp.find_stale_rename_refs(renames, ledger.ROOT) if renames else None
+    v = cmp.compare(base, after, renames, [cmp.Allowance.parse(x) for x in a.allow or []], stale_refs=stale)
     print(cmp.format_verdict(v))
     if not v.ok:
         return 1

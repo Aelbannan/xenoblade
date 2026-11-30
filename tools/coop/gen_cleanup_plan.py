@@ -157,13 +157,10 @@ def _premangled_c_decl_symbols(comment_masked: str) -> Counter[str]:
 
 
 def _mangled_c_symbols(comment_masked: str) -> Counter[str]:
-    """Return ``Counter({symbol: count})`` matching ``faithful.HARD['mangled_c']``."""
+    """Return ``Counter({symbol: count})`` matching ``faithful.count_mangled_c``."""
     out: Counter[str] = Counter()
-    for m in faithful.HARD["mangled_c"].finditer(comment_masked):
-        # Extract the matched premangled identifier at the end of the match.
-        pm = bans.BANS["premangled"].search(m.group(0))
-        if pm:
-            out[pm.group(0)] += 1
+    for _offset, sym in faithful.iter_mangled_c(comment_masked):
+        out[sym] += 1
     return out
 
 

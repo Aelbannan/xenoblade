@@ -146,9 +146,9 @@ struct CColiBounds {
 // sphere-like bounds expansion.
 struct CColiSphere {
     f32 pad0;     //0x0
-    f32 x;        //0x4
-    f32 y;        //0x8
-    f32 z;        //0xC
+    // name-guess: pos[] names the three consecutive position slots
+    // (retail indexes them in an axis loop).
+    f32 pos[3];   //0x4/0x8/0xC
     f32 radius;   //0x10
 };
 
@@ -156,46 +156,19 @@ struct CColiSphere {
 extern "C" void ColiExpandSphere(CColiSphere*);
 
 void ColiExpandSphere(CColiSphere* p) {
-    // Expand the box's max corner by the sphere's max extent and the
-    // min corner by its min extent, per axis. Each check reloads the radius
-    // temp first (retail does the same - the bound load reuses the FPR, so
-    // the radius is re-fetched at the top of every check).
-    {
+    // Expand the box's max corner by the sphere's radius and the min
+    // corner by the same radius, one axis at a time. The radius temp
+    // reproduces the retail load order (radius before coordinate).
+    for (int i = 0; i < 3; i++) {
+        f32 v;
         f32 r = p->radius;
-        if (g_coliBounds->max[0] < p->x + r) {
-            g_coliBounds->max[0] = p->x + r;
+        v = p->pos[i];
+        if (g_coliBounds->max[i] < v + r) {
+            g_coliBounds->max[i] = v + r;
         }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->min[0] > p->x - r) {
-            g_coliBounds->min[0] = p->x - r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->max[1] < p->y + r) {
-            g_coliBounds->max[1] = p->y + r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->min[1] > p->y - r) {
-            g_coliBounds->min[1] = p->y - r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->max[2] < p->z + r) {
-            g_coliBounds->max[2] = p->z + r;
-        }
-    }
-    // Final check keeps the scoped radius temp so retail's radius-first
-    // load order (f1 <- p->radius before f0 <- p->z) is reproduced.
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->min[2] > p->z - r) {
-            g_coliBounds->min[2] = p->z - r;
+        r = p->radius;
+        if (g_coliBounds->min[i] > p->pos[i] - r) {
+            g_coliBounds->min[i] = p->pos[i] - r;
         }
     }
 }
@@ -316,13 +289,15 @@ void Coli_ExpandPoint(CColiBoundsPoint* p) {
 // Bounds-expansion source sharing the +0x10/+0x20/+0x30 position layout
 // but with the uniform radius at +0x64 instead of +0x70.
 struct CColiBoundsPoint2 {
+    struct Axis {
+        f32 value;      //0x0
+        f32 pad[3];     //0x4-0xF
+    };
     f32 field_0x00[4];  //0x0-0xF
-    f32 x;              //0x10
-    f32 field_0x14[3];  //0x14-0x1F
-    f32 y;              //0x20
-    f32 field_0x24[3];  //0x24-0x2F
-    f32 z;              //0x30
-    f32 field_0x34[12]; //0x34-0x63
+    // name-guess: pos[] collects the three strided position slots at
+    // +0x10/+0x20/+0x30 (same shape as CColiBoundsPoint).
+    Axis pos[3];        //0x10-0x3F
+    f32 field_0x40[9];  //0x40-0x63
     f32 radius;         //0x64
 };
 
@@ -330,44 +305,19 @@ extern "C" void ColiExpandPoint(CColiBoundsPoint2*);
 extern "C" void Coli_ExpandGlobalBox();
 
 void ColiExpandPoint(CColiBoundsPoint2* p) {
-    // Per-sub-block radius temp: retail reloads it at the top of every check
-    // (the bound loads reuse the FPR, so the radius is re-fetched per block).
-    // NOTE residual: the final block's bounds-pointer reload colors r3 in our
-    // build vs retail r4 (see docs/MWCC_CASES.md bounds-expansion family).
-    {
+    // Widen the box along each axis with the point's radius. As in the
+    // sibling expansion helpers, the radius is reloaded once per check
+    // so it is fetched ahead of the coordinate.
+    for (int i = 0; i < 3; i++) {
+        f32 v;
         f32 r = p->radius;
-        if (g_coliBounds->max[0] < p->x + r) {
-            g_coliBounds->max[0] = p->x + r;
+        v = p->pos[i].value;
+        if (g_coliBounds->max[i] < v + r) {
+            g_coliBounds->max[i] = v + r;
         }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->min[0] > p->x - r) {
-            g_coliBounds->min[0] = p->x - r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->max[1] < p->y + r) {
-            g_coliBounds->max[1] = p->y + r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->min[1] > p->y - r) {
-            g_coliBounds->min[1] = p->y - r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->max[2] < p->z + r) {
-            g_coliBounds->max[2] = p->z + r;
-        }
-    }
-    {
-        f32 r = p->radius;
-        if (g_coliBounds->min[2] > p->z - r) {
-            g_coliBounds->min[2] = p->z - r;
+        r = p->radius;
+        if (g_coliBounds->min[i] > p->pos[i].value - r) {
+            g_coliBounds->min[i] = p->pos[i].value - r;
         }
     }
 }

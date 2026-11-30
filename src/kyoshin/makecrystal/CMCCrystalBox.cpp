@@ -1168,10 +1168,10 @@ void CMCCrystalSelTable::release() {
 
     mItems[mOrder[mTop - 1]] = 0;
     u8 cnt = mCount;
-    u8 t = mTop;
     mCount = cnt - 1;
-    mOrder[t] = -1;
-    mTop = t - 1;
+    // Clear the last placement slot, then pop the step: the post-decrement
+    // supplies the pre-drop index to the array store.
+    mOrder[mTop--] = -1;
     buildIdList();
 }
 

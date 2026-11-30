@@ -11,16 +11,16 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 8275 |
-| extern "C" declarations (non-lbl_*, imports) | 3544 |
-| extern "C" definitions (forced names) | 1889 |
-| `self`/register-style params | 9431 |
-| `void*` (params + locals) | 6175 |
+| extern "C" (total lines) | 8270 |
+| extern "C" declarations (non-lbl_*, imports) | 3540 |
+| extern "C" definitions (forced names) | 1888 |
+| `self`/register-style params | 9415 |
+| `void*` (params + locals) | 6169 |
 | raw pointer offset arithmetic | 2048 |
 | deref-through-cast arithmetic | 349 |
 | inline asm / `register` | 102 |
 | rN-named params | 23 |
-| goto | 3327 |
+| goto | 3326 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 2 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4186 | 527244 |
-| accepted but dirty | 3948 | 601228 |
-| accepted, body unlocated | 3377 | 274856 |
+| **clean** | 4187 | 527360 |
+| accepted but dirty | 3946 | 600484 |
+| accepted, body unlocated | 3378 | 275484 |
 
 - Clean TUs (every target clean): **90** / 667
 
@@ -58,13 +58,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2577 |
-| void* | 1430 |
-| extC-def | 1148 |
+| self | 2574 |
+| void* | 1428 |
+| extC-def | 1147 |
 | extC-decl | 284 |
-| goto | 228 |
-| ptr-arith | 176 |
-| deref-arith | 45 |
+| goto | 227 |
+| ptr-arith | 175 |
+| deref-arith | 44 |
 | asm | 26 |
 | rN | 17 |
 | schedule-pragma | 2 |
@@ -94,15 +94,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3590  |  inside accepted functions: **589**  |  unmatched: 3001
+- expression sites: 3583  |  inside accepted functions: **586**  |  unmatched: 2997
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1574 | 291 |
+| `cast_byte_ptr_arith` | 1567 | 288 |
 | `ptr_offset_deref` | 792 | 93 |
-| `cast_byte_offset_deref` | 518 | 89 |
+| `cast_byte_offset_deref` | 518 | 88 |
 | `reinterpret_arith` | 356 | 69 |
-| `subscript_on_cast` | 329 | 37 |
+| `subscript_on_cast` | 329 | 38 |
 | `cast_int_arith` | 21 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -403,7 +403,7 @@ Top TUs by view debt:
 | src/kyoshin/CMainMenu.cpp | 11 | 1 | 93 | 1 | 10 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 11 | 2 |
 | src/kyoshin/CMapSel.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CMiniMap.cpp | 21 | 1 | 17 | 82 | 16 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 18 | 0 |
-| src/kyoshin/CModelDisp.cpp | 0 | 0 | 36 | 15 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 2 |
+| src/kyoshin/CModelDisp.cpp | 0 | 0 | 32 | 15 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/CNumSelect.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/COption.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPartyState.cpp | 0 | 1 | 51 | 2 | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 4 |
@@ -438,7 +438,7 @@ Top TUs by view debt:
 | src/kyoshin/CTutorialList.cpp | 0 | 1 | 3 | 4 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CUIBattleManager.cpp | 8 | 1 | 22 | 32 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 5 |
 | src/kyoshin/CUICfManager.cpp | 29 | 32 | 11 | 27 | 13 | 0 | 0 | 0 | 203 | 0 | 0 | 0 | 56 | 25 |
-| src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 19 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 16 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 13 | 23 | 21 | 19 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 37 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 2 | 74 | 89 | 35 | 21 | 22 | 0 | 0 | 17 | 0 | 0 | 0 | 33 | 1 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 237 | 7 | 7 | 0 | 0 | 61 | 0 | 0 | 0 | 21 | 11 |
@@ -603,7 +603,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp | 5 | 1 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
 | src/kyoshin/menu/CMenuCollepedia.cpp | 2 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuEnemyState.cpp | 10 | 2 | 16 | 43 | 0 | 0 | 0 | 1 | 16 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/menu/CMenuFade.cpp | 3 | 4 | 7 | 3 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/menu/CMenuFade.cpp | 2 | 3 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/menu/CMenuGCItem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuGameClear.cpp | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuGetItem.cpp | 2 | 2 | 6 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -611,7 +611,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/CMenuItem.cpp | 9 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuItemExchange.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuKeyAssign.cpp | 2 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 50 | 0 | 0 | 0 | 12 | 0 |
-| src/kyoshin/menu/CMenuKizunaTalk.cpp | 4 | 0 | 15 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/menu/CMenuKizunaTalk.cpp | 1 | 0 | 10 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/menu/CMenuKizunaTalkList.cpp | 1 | 0 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuKizunagram.cpp | 37 | 2 | 54 | 2 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuLandTelop.cpp | 1 | 1 | 8 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
@@ -3465,9 +3465,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "ptr_arith": 4,
   "ptr_sites": 7,
-  "ptr_sites_accepted": 2,
+  "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 36,
+  "self_params": 32,
   "void_ptr": 15
  },
  "src/kyoshin/CNandData.cpp": {
@@ -3806,11 +3806,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
-  "ptr_sites": 3,
-  "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
-  "self_params": 19,
-  "void_ptr": 8
+  "self_params": 16,
+  "void_ptr": 5
  },
  "src/kyoshin/CUIWindowManager.cpp": {
   "asm_insn_shim": 0,
@@ -5664,14 +5662,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuFade.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 4,
-  "goto_count": 1,
+  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_def": 3,
   "init_side_effect": 0,
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
-  "self_params": 7,
+  "self_params": 3,
   "void_ptr": 3
  },
  "src/kyoshin/menu/CMenuGCItem.cpp": {
@@ -5736,12 +5733,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuKizunaTalk.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
-  "ptr_sites": 5,
+  "ptr_sites": 1,
+  "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 15,
-  "void_ptr": 8
+  "self_params": 10,
+  "void_ptr": 5
  },
  "src/kyoshin/menu/CMenuKizunaTalkList.cpp": {
   "asm_insn_shim": 0,

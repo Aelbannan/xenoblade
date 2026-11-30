@@ -90,6 +90,43 @@ def _single_use_static_inline(code: str) -> int:
     return hits
 
 
+# Per-TU re-specialization of a shared monolib container template (reslist
+# family, resvector, fixed_vector) instead of using the library header:
+#  - an explicit class specialization `template<> class __declspec(novtable)
+#    _reslist_base<T> {...};` re-declaring its layout / vtable handling;
+#  - an out-of-line member body for one concrete instantiation,
+#    `template <> _reslist_base<T>::~_reslist_base() {...}` or (inside a class
+#    specialization) `reslist<T>::~reslist() {...}`.
+# The library's own generic definitions (`template <typename T>
+# reslist<T>::...`), explicit instantiations (`template class reslist<T>;`),
+# ordinary uses, and specializations of other templates (PtrSingleton statics,
+# CTTask, ...) are not counted.
+_LIB_TMPL = r"(?:_reslist_base|reslist|_reslist_node|_reslist_node_item|_reslist_iterator|resvector|fixed_vector)"
+_LIB_TMPL_CLASS = re.compile(
+    r"\btemplate\s*<\s*>\s*(?:class|struct)\s+(?:__declspec\s*\([^()]*\)\s*)?(?:mtl\s*::\s*)?"
+    + _LIB_TMPL + r"\s*<")
+# member body: `<prefix on the same line> NAME<args>::member(params) [const] {`
+_LIB_TMPL_MEMBER = re.compile(
+    r"\b" + _LIB_TMPL + r"\s*<[^;{}()\n]*?>\s*::\s*~?[A-Za-z_]\w*\s*\([^;{}]*\)\s*(?:const\s*)?\{")
+_LIB_TMPL_MEMBER_PREFIX = re.compile(
+    r"[ \t]*(?:template\s*<\s*>\s*)?(?:(?:inline|static|virtual)\s+)*"
+    r"(?:(?!template\b)[A-Za-z_][\w:<>*&, \t]*?[ \t*&]+)?(?:mtl\s*::\s*)?")
+_GENERIC_TMPL_HEAD = re.compile(r"\btemplate\s*<[^<>]*\w[^<>]*>\s*$")
+
+
+def _lib_template_respecialize(code: str) -> int:
+    if "reslist" not in code and "resvector" not in code and "fixed_vector" not in code:
+        return 0
+    hits = len(_LIB_TMPL_CLASS.findall(code))
+    for m in _LIB_TMPL_MEMBER.finditer(code):
+        line_start = code.rfind("\n", 0, m.start()) + 1
+        if not _LIB_TMPL_MEMBER_PREFIX.fullmatch(code, line_start, m.start()):
+            continue
+        if not _GENERIC_TMPL_HEAD.search(code[max(0, line_start - 200):line_start]):
+            hits += 1
+    return hits
+
+
 # `extern "C"` function declaration/definition whose name is a hand-written
 # C++-mangled symbol (`extern "C" void __ct__13CPcKizunagramFv(T* self);`),
 # either on one line or inside an `extern "C" { ... }` block: the reloc name is
@@ -154,10 +191,11 @@ def count(text: str) -> dict[str, int]:
     code = mask(text)
     out = {name: len(p.findall(code)) for name, p in BANS.items()}
     out["single_use_inline"] = _single_use_static_inline(code)
+    out["lib_template_respecialize"] = _lib_template_respecialize(code)
     out["premangled_c_decl"] = _premangled_c_decl(_COMMENT.sub(_blank, text))
     return out
 
 
 # Snapshot stamp: a baseline measured with a different counter set must be
 # re-measured, otherwise every pre-existing hit of a new counter reads as a rise.
-KEYS = tuple(sorted([*BANS, "single_use_inline", "premangled_c_decl"]))
+KEYS = tuple(sorted([*BANS, "single_use_inline", "premangled_c_decl", "lib_template_respecialize"]))

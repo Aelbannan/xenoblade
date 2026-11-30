@@ -2,6 +2,8 @@
 
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CTitle.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
@@ -10,12 +12,6 @@
 #include <nw4r/math/math_types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void cbRenderBefore__12CUIErrMesWinFP4CScn();
-extern "C" void __dt__12CUIErrMesWinFv();
-
-// CSysWin helper imports (retail C-linkage; same declarations as CSaveLoad.hpp).
 
 // CSysWin advance helper (retail C-linkage; same declaration as CSystemWindow.hpp).
 
@@ -203,24 +199,6 @@ struct CErrMesActor15E4 {
     s32 field_0x15E4;  // +0x15E4
 };
 
-// Ctor-view over the retail CUIErrMesWin region (0x00..0xA0): exposes the
-// vtable pointer, the two null-ptmf callback slots and the scalar tail so the
-// factory ctor can fill them without raw byte offsets (CSystemWindow idiom).
-struct CErrMesWinCtorView {
-    u8 _00[0x10];
-    u32 mProcessVt;        // +0x10 - vtable pointer (interim, then final)
-    u8 _14[0x3C - 0x14];   // +0x14..+0x3B - CProcess fields
-    u32 ptmfMove[3];       // +0x3C - mMoveFunc (null ptmf)
-    u32 ptmfDraw[3];       // +0x48 - mDrawFunc (null ptmf)
-    u32 field_0x54;        // +0x54 - sub-vtable (final + 0x24)
-    u32 field_0x58;        // +0x58 - sub-vtable (final + 0xAC)
-    u32 field_0x5C;        // +0x5C - ctor arg1 (owning scene)
-    u8 mSysWin[0x3C];      // +0x60 - CSysWin storage
-    u8 field_0x9C;         // +0x9C - window state byte
-    u8 _9D[1];             // +0x9D
-    u16 field_0x9E;        // +0x9E - ctor arg2
-    u8 field_0xA0;         // +0xA0 - ctor arg3
-};
 
 // C-ABI imports used by the error-window state machine (retail-unmangled
 // names; C linkage stops MWCC appending a __F<argtypes> suffix).
@@ -228,8 +206,6 @@ extern "C" {
 
 void* Scn_FindCamItem(void* scene, int index);
 void* MapFx_ResolveOwner(void* source);
-void __ct__8CProcessFv(CProcess* self);
-void __ct__7CSysWinFUc(void* syswin, int arg);
 
 int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
 }
@@ -239,39 +215,33 @@ void* CCharVoiceMan_DispatchById(int size, int align);
 // C++-mangled retail helper (actor id -> action source).
 void* findObjectById(int id);
 
-// Null pointer-to-member-function constant + the CUIErrMesWin vtable regions
-// (retail .data, written by the factory ctor).
-extern u32 __ptmf_null[3];
-extern char lbl_eu_8053AFFC[];   // interim (CTTask<CUIErrMesWin>) vtable
-extern char lbl_eu_8053AF08[];   // final CUIErrMesWin composite vtable
-
 // State-dispatch ptmf tables (retail .data). Indexed by the window state byte
 // (field_0x9C / field_0xE8); each entry is a 12-byte ptmf.
 class CUIErrMesWin;
 extern void (CUIErrMesWin::*const lbl_eu_8053AEB0[])();
 
-class IScnRender;
 #include "monolib/scn/CScn.hpp"
 
 // CProcess/CTask base (0x00-0x53): CDoubleListNode, vtable at +0x10, Move/Draw
 // ptmf hooks at +0x3C/+0x48. The retail object is CTTask<CUIErrMesWin>-derived
 // (retail emits Move__22CTTask<12CUIErrMesWin>Fv / Draw over the +0x3C/+0x48
-// hooks). The render-callback subobject sits at +0x58 (IScnRender vtable slot)
-// with the owning scene pointer at +0x5C (same arrangement as CSystemWindow).
-class __declspec(novtable) CUIErrMesWin : public CTTask<CUIErrMesWin> {
+// hooks). Both interfaces are public bases, so their sub-objects sit right
+// after the task (IWorkEvent +0x54, IScnRender +0x58) and retail's RTTI base
+// list names them; MWCC emits the two secondary vtables itself.
+class CUIErrMesWin : public CTTask<CUIErrMesWin>, public IWorkEvent, public IScnRender {
 public:
-    virtual ~CUIErrMesWin();
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
+    // No out-of-line ctor in retail (only ErrWin_Create's inlined copy).
+    CUIErrMesWin(CScn* scene, u16 msgId, u8 kind)
+        : mScene(scene), mSysWin(0), field_0x9C(0), field_0x9E(msgId), field_0xA0(kind) {}
 
-    /* 0x54 */ u8 field_0x54[0x04];  // +0x54..+0x58 - unknown region
-    /* 0x58 */ u32 mScnRender;       // +0x58 - IScnRender vtable slot (render-callback subobject)
+    virtual ~CUIErrMesWin();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
+
     /* 0x5C */ CScn* mScene;         // +0x5C - owning scene
-    /* 0x60 */ CSysWin mSysWin;      // +0x60 - embedded system window (the ctor below is a
-                                    //          free function, so it still constructs the
-                                    //          member explicitly; the dtor is compiler-built)
+    /* 0x60 */ CSysWin mSysWin;      // +0x60 - embedded system window
     /* 0x9C */ u8 field_0x9C;        // window state byte (2=ready, 4=active)
     /* 0x9D */ u8 _9D;
     /* 0x9E */ u16 field_0x9E;       // message id (string-pool index)
@@ -279,7 +249,8 @@ public:
 };
 
 // Singleton creator (us-802b7864). Returns 0 when the window already exists.
+// The scene handle is the retail `u32` (JP mangles the parameter as Ul).
 // name-guess: modelled on the retail sibling SysWinLog_Create(CProcess*, u8*)
 // and the JP ErrWin_* prefix of this TU's helpers.
 class CProcess;
-CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 a, u16 b, u8 c);
+CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 scene, u16 msgId, u8 kind);

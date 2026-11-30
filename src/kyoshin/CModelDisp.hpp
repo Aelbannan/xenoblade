@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/IActParamEvent.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 
 // Sub-object within CModelDisp, stride 0xFF0. Its implicit ctor/dtor are
@@ -22,15 +23,18 @@ struct CModelDispSub {
     u8 _FD8[0x18];                       // 0xFD8 - padding to 0xFF0
 };
 
-// CModelDisp is not polymorphic in retail: the vtable pointer at +0x00 is a
-// plain data member (lbl_eu_80535390) written by the constructor - the retail
-// dtor performs no vtable reset, so no compiler-generated vtable is wanted.
-class CModelDisp {
+// Real retail class: the +0x00 vptr is the IActParamEvent primary base, and
+// MWCC emits the vtable, its RTTI record and the single-entry base list from
+// this declaration (retail data 0x80535390 / 0x805353BC). The vtable slots are
+// the dtor, the two overrides below, and the six unchanged IActParamEvent
+// no-op handlers, in that order.
+class CModelDisp : public IActParamEvent {
 public:
     CModelDisp(u8* initParam);
-    ~CModelDisp();
+    virtual ~CModelDisp();
+    virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
+    virtual void actParamNop6(CModelDispParent* parent, void* arg);
 
-    u32* mVtbl;                  // 0x00 - vtable pointer (lbl_eu_80535390)
     void* mInitParam;            // 0x04 - init parameter
     CModelDispSub mSubs[3];      // 0x08 - three sub-objects
     u8 field_2FD8;               // 0x2FD8
@@ -41,7 +45,6 @@ public:
 };
 
 // --- retail data symbols (imports; global scope keeps names unmangled) ---
-extern u32 lbl_eu_80535390[];     // CModelDisp vtable (.data)
 extern const f32 lbl_eu_806681E8;  // .sdata2 float -> field_2FDC target
 extern f32 lbl_eu_806681EC;       // .sdata2 float -> field_2FE0
 extern const f32 lbl_eu_806681F0; // .sdata2 float (ModelDispInitPoseSlots vec arg)
@@ -51,7 +54,7 @@ extern const f32 lbl_eu_806681F8; // .sdata2 float -> field_2FDC increment
 // (runtime imports and act-param view types come from
 // kyoshin/menu/parts/CModelDispEquip.hpp, pulled in via harness_catalog.hpp)
 
-// Filter-word tables copied to the stack by ModelDispScanRebind (.rodata).
+// Filter-word tables copied to the stack by the retail rebind scan (.rodata).
 extern u32 lbl_eu_80507CDC[];
 extern u32 lbl_eu_80507CD0[];
 

@@ -3,39 +3,30 @@
 #include "kyoshin/IUICf.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
 
-// IScnRender without a virtual destructor (CMenuFade.cpp defines
-// ISCN_RENDER_NO_DTOR): the inline `virtual ~IScnRender(){}` makes MWCC emit a
-// null-check branch in derived-class dtors that retail does not have.
 #include "monolib/scn/IScnRender.hpp"
 
-// MWCC_CASES §190: Do not inherit from IWorkEvent (out-of-line dtor
-// pulls weak stubs). Intermediate base holds the 0x54-0x5b fields so that
-// IScnRender lands at retail offset 0x5c, giving correct non-primary
-// base-cast null-check codegen in Term().
-class CMenuFadeBase : public IUICf {
-public:
-
-
-    u32 mIWorkEventVtbl;                        // 0x58 - IWorkEvent vtable (raw)
-};
-
-class CMenuFade : public CMenuFadeBase, public IScnRender {
+// The retail vtable/RTTI show the real three bases: IUICf at 0x00,
+// IWorkEvent at 0x58 and IScnRender at 0x5c. All three are public
+// (retail's hierarchy lists them with their non-zero offsets), so MWCC
+// emits __vt__9CMenuFade and the CMenuFade hierarchy itself.
+class CMenuFade : public IUICf, public IWorkEvent, public IScnRender {
 public:
     CMenuFade();
     virtual ~CMenuFade();
-    void Init();
-    void Term();
-    void Move();
-    void Draw();
-    void cbRenderBefore(CScn* scene);
 
-    // IScnRender at 0x5c (public non-primary base)
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void Draw();
+    virtual void cbRenderBefore(CScn* scene);
+
     CScn* mScn;                                 // 0x60
     UnkClass_8045F564 mLayoutMem;               // 0x64
-    nw4r::lyt::Layout* mLayout;                 // 0x74
+    nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnimDefault;     // 0x78
     float field_0x7c;                           // 0x7c - current animation frame (initial position set by state)
     float field_0x80;                           // 0x80 - fade-in duration (frame_size / field_0x80 if >= 0, else 1.0)

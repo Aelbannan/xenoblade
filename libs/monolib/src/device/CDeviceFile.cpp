@@ -716,9 +716,8 @@ bool CDeviceFile::wkStandbyLogout() {
 }
 
 extern "C" void func_eu_804520B0(void* fileName) {
-    int idx = (int)sSubstLangPathCount;
-    sSubstLangPathTable[idx] = fileName;
-    sSubstLangPathCount = idx + 1;
+    // Register the path in the next free slot and advance the count.
+    sSubstLangPathTable[sSubstLangPathCount++] = fileName;
 }
 
 // Language-aware filename substitution. Walks the registered filename table

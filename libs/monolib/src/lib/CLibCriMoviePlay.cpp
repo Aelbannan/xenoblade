@@ -76,18 +76,9 @@ extern "C" void __ct__11CDeviceVICbFv(CDeviceVICb* self);
 extern "C" CLibCriMoviePlay* __ct__CLibCriMoviePlay(CLibCriMoviePlay* mem, const char* pName, CWorkThread* pParent) {
     __ct__11CWorkThreadFPCcP11CWorkThreadi(mem, pName, pParent, 0);
     __ct__11CDeviceVICbFv((CDeviceVICb*)((char*)mem + 0x1C4));
-    // Mark entries 1..3 inactive before the bulk clear below (retail keeps
-    // these stores even though memset overwrites them).
-    // Install the vtables into the CWorkThread slot (offset 0) and the
+    // The constructor installs the compiler-emitted primary vtable and the
     // CDeviceVICb sub-vtable (base + 0xA0, at object offset 0x1C4).
     CLibCriMoviePlayVptrView* vp = (CLibCriMoviePlayVptrView*)mem;
-    vp->vtPrimary = __vt__16CLibCriMoviePlay;
-    vp->vtViCb = __vt__16CLibCriMoviePlay + 0x28;
-
-    // Clear the active flag / filename length of all four entries (retail
-    // keeps these stores even though memset below overwrites them).
-    // Install the vtables into the CWorkThread slot (offset 0) and the
-    // CDeviceVICb sub-vtable (base + 0xA0, at object offset 0x1C4).
     vp->vtPrimary = __vt__16CLibCriMoviePlay;
     vp->vtViCb = __vt__16CLibCriMoviePlay + 0x28;
 

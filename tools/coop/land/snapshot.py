@@ -48,9 +48,29 @@ def section_identical(detail: str) -> int:
 
 FN_CACHE = ROOT / "tools" / "coop" / "land" / "state" / "fn_cache.json"
 # Inputs that change any unit's hexdiff verdict besides its own two objects.
-# hexdiff's whole library is hashed (it imports most of tools/coop/lib).
-_GLOBAL_INPUTS = ("config/{r}/symbols.txt", "config/{r}/splits.txt", "objdiff.json",
-                  "tools/coop/hexdiff.py", "tools/postprocess_reloc_names.py", "tools/coop/lib/*.py")
+# Per-tree inputs come from *root* (e.g. an isolated landtree); tool scripts
+# always come from the main repo ROOT.
+_ROOT_GLOBAL_INPUTS = (
+    "config/{r}/symbols.txt",
+    "config/{r}/splits.txt",
+    "build/{r}/ldscript.lcf",
+    "objdiff.json",
+    "coop.json",
+    "tools/coop/targets.json",
+)
+_TOOL_GLOBAL_INPUTS = (
+    "tools/coop/hexdiff.py",
+    "tools/postprocess_reloc_names.py",
+    "tools/coop/lib/*.py",
+)
+_GLOBAL_INPUTS = _ROOT_GLOBAL_INPUTS + _TOOL_GLOBAL_INPUTS
+
+
+def fn_cache_path(root: Path = ROOT) -> Path:
+    """Per-tree hexdiff function-mark cache (isolated landtrees get their own file)."""
+    if root.resolve() == ROOT.resolve():
+        return FN_CACHE
+    return root / "build" / "fn_cache.json"
 
 
 def _sha(path: Path) -> str:
@@ -64,11 +84,11 @@ def _sha(path: Path) -> str:
 def _global_key(region: str, root: Path = ROOT) -> str:
     import hashlib
     h = hashlib.sha1()
-    for p in _GLOBAL_INPUTS:
-        pat = p.format(r=region)
-        base = ROOT if pat.startswith("tools/") else root
-        for f in sorted(base.glob(pat)) or [base / pat]:
-            h.update(f"{f.name}:{_sha(f)}".encode())
+    for base, pats in ((root, _ROOT_GLOBAL_INPUTS), (ROOT, _TOOL_GLOBAL_INPUTS)):
+        for p in pats:
+            pat = p.format(r=region)
+            for f in sorted(base.glob(pat)) or [base / pat]:
+                h.update(f"{f.name}:{_sha(f)}".encode())
     return h.hexdigest()
 
 
@@ -82,18 +102,18 @@ def _unit_key(project, unit, gkey: str, root: Path = ROOT) -> str | None:
     return f"{gkey}:{_sha(b)}:{_sha(t)}"
 
 
-def _load_fn_cache() -> dict:
+def _load_fn_cache(path: Path = FN_CACHE) -> dict:
     try:
-        return json.loads(FN_CACHE.read_text())
+        return json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):
         return {}
 
 
-def _save_fn_cache(cache: dict) -> None:
-    FN_CACHE.parent.mkdir(parents=True, exist_ok=True)
-    tmp = FN_CACHE.with_suffix(".tmp")
+def _save_fn_cache(cache: dict, path: Path = FN_CACHE) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.tmp.{os.getpid()}")
     tmp.write_text(json.dumps(cache))
-    tmp.replace(FN_CACHE)
+    tmp.replace(path)
 
 
 def measure_functions(unit: str, timeout: int = 300, root: Path = ROOT) -> tuple[dict[str, str] | None, str]:
@@ -175,7 +195,8 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
     # Function marks are cached per unit by (decomp object, retail object,
     # global inputs) so unchanged units are not re-diffed.
     gkey = _global_key(cfg.region, root=root)
-    cache = _load_fn_cache()
+    cache_path = fn_cache_path(root)
+    cache = _load_fn_cache(cache_path)
     keys = {u.name: _unit_key(project, u, gkey, root=root) for u in all_units}
     todo = [u for u in all_units if not (keys[u.name] and cache.get(u.name, [None])[0] == keys[u.name])]
     fn_results = {u.name: (cache[u.name][1], "") for u in all_units if u not in todo}
@@ -185,7 +206,7 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
         fns, err = fn_results[u.name]
         if fns is not None and not err and keys[u.name]:
             cache[u.name] = [keys[u.name], fns]
-    _save_fn_cache(cache)
+    _save_fn_cache(cache, cache_path)
     out["measured"] = len(todo)
     for u in all_units:
         fns, err = fn_results[u.name]

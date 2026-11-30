@@ -20,7 +20,7 @@ import sys
 from pathlib import Path
 
 from tools.coop.land import compare as cmp
-from tools.coop.land import ledger, runner, snapshot
+from tools.coop.land import isolated, ledger, runner, snapshot
 
 CACHE = ledger.STATE / "last_snapshot.json"
 
@@ -35,6 +35,8 @@ def cmd_snapshot(a) -> int:
     else:
         snap = snapshot.take(jobs=a.jobs)
         snap["tree"] = ledger.tree_id(ledger.tree_hashes())
+        snap["tree_state"] = isolated.tree_state_id(ledger.ROOT)
+        snap["root"] = str(ledger.ROOT.resolve())
     snapshot.save(snap, Path(a.out))
     print(f"snapshot: {len(snap['units'])} units, {len(snap['errors'])} error(s) -> {a.out}")
     return 0

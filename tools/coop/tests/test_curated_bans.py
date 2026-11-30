@@ -113,3 +113,45 @@ class OpenCodedInline(unittest.TestCase):
 
     def test_comment_masked(self):
         self.assertEqual(n(self.K, "// catch (...) { throw; }\n"), 0)
+
+
+class LibTemplateRespecialize(unittest.TestCase):
+    K = "lib_template_respecialize"
+
+    def test_held_novtable_class_specialization(self):  # WREG10-09 CTimeLightGrp.hpp
+        src = ("template<>\nclass __declspec(novtable) _reslist_base<CVirtualLightObjPtr> {\npublic:\n"
+               "    virtual ~_reslist_base() {}\n};\n"
+               "template<>\nclass __declspec(novtable) reslist<CVirtualLightObjPtr> : "
+               "public _reslist_base<CVirtualLightObjPtr> {\npublic:\n    ~reslist();\n};\n")
+        self.assertEqual(n(self.K, src), 2)
+
+    def test_held_member_specialization(self):  # WRTTI3-19 CfMapMineManager.cpp
+        src = ("template <>\n_reslist_base<MinePoint>::~_reslist_base() {\n    clearList();\n}\n\n"
+               "template <>\nreslist<MinePoint>::~reslist() {\n}\n")
+        self.assertEqual(n(self.K, src), 2)
+
+    def test_held_member_of_class_specialization(self):  # WRTTI3-00 code_800B06A4.cpp
+        src = ("inline _reslist_base<cf::TboxInfo>::~_reslist_base() {\n}\n"
+               "reslist<cf::TboxInfo>::~reslist() {\n}\n")
+        self.assertEqual(n(self.K, src), 2)
+
+    def test_neg_library_generic_definitions(self):  # monolib/util/reslist.hpp spelling
+        src = ("template <typename T>\nclass reslist : public _reslist_base<T> {\n};\n"
+               "template <typename T>\n_reslist_base<T>::~_reslist_base() {\n    clearList();\n}\n"
+               "template <typename T>\ntypename reslist<T>::iterator reslist<T>::begin() {\n}\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_uses_and_instantiation(self):  # WRTTI3-19 final: real header used
+        src = ("typedef _reslist_node<MinePoint> MineNode;\n"
+               "struct CfMapMineManager {\n    reslist<MinePoint> mPoints;\n};\n"
+               "template class reslist<MinePoint>;\n"
+               "void f(reslist<int>* l) {\n    reslist<int>::iterator it = l->begin();\n}\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_other_template_specialization(self):
+        src = ("template <>\nCFoo* PtrSingleton<CFoo>::sInstance = nullptr;\n"
+               "template <>\nclass CAnmFmtTrait<u8> {\n};\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_comment_masked(self):
+        self.assertEqual(n(self.K, "// template<> class _reslist_base<T> {};\n"), 0)

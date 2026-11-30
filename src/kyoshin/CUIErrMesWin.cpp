@@ -1,6 +1,9 @@
 // Auto-scaffolded catalog TU for kyoshin/CUIErrMesWin
 // Replace stubs with high-level C/C++ during decomp.
 
+// IWorkEvent's out-of-line dtor is elided in retail's derived dtors.
+#define IWORK_EVENT_INLINE_DTOR
+
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
@@ -43,9 +46,6 @@ void ErrWin_ResetRecord_4B84(CErrMesEntry* self) {
     func_802B5148(&self->sub);
 }
 
-void ErrWin_DtorThunkA_5130(void* self) { ((void(*)(void*))__dt__12CUIErrMesWinFv)((char*)self - 0x54); }
-
-
 // Dispatch the window-state ptmf table (lbl_eu_8053AEB0, indexed by the state
 // byte), then advance the embedded system window.
 void CUIErrMesWin::Move() {
@@ -56,18 +56,14 @@ void CUIErrMesWin::Move() {
 // CUIErrMesWin::Init (us-802b770c) - attach the render callback, then build
 // the embedded system window layout via its vtable slot 34 (+0x88).
 void CUIErrMesWin::Init() {
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this) render = reinterpret_cast<IScnRender*>(&mScnRender);
-    mScene->addRenderCB(render, 0xd, 1);
+    mScene->addRenderCB(this, 0xd, 1);
     mSysWin.loadSystemArc();
 }
 
 // CUIErrMesWin::Term (us-802b7768) - detach the render callback, release the
 // system window, and clear the global active flag.
 void CUIErrMesWin::Term() {
-    IScnRender* render = reinterpret_cast<IScnRender*>(this);
-    if (this) render = reinterpret_cast<IScnRender*>(&mScnRender);
-    mScene->removeRenderCB(render);
+    mScene->removeRenderCB(this);
     mSysWin.termLayout();
     lbl_eu_80664C28 = 0;
 }
@@ -83,52 +79,15 @@ void CUIErrMesWin::cbRenderBefore(CScn*) {
 }
 
 // ErrWin_Create (us-802b7864) - CUIErrMesWin singleton creator. Returns 0 when the window already
-// exists; otherwise allocates the 0xA4-byte window on the work heap,
-// constructs CProcess out-of-line and fills the CTTask/CUIErrMesWin region by
-// hand (interim vtable, null ptmf slots, composite vtable + sub-vtables,
-// CSysWin storage, state bytes), registers it under `parent` and returns the
-// singleton global.
-CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 a, u16 b, u8 c) {
+// exists; otherwise allocates the 0xA4-byte window on the work heap, runs the
+// (inlined) constructor and registers it under `parent`. Regist is called even
+// when the allocation failed, matching retail.
+CUIErrMesWin* ErrWin_Create(CProcess* parent, u32 scene, u16 msgId, u8 kind) {
     if (lbl_eu_80664C28 != 0) {
         return 0;
     }
-    CUIErrMesWin* obj = (CUIErrMesWin*)mtl::MemManager::allocate(
-        0xa4, CWorkThreadSystem::getWorkMem());
-    if (obj != 0) {
-        CErrMesWinCtorView* v = reinterpret_cast<CErrMesWinCtorView*>(obj);
-        __ct__8CProcessFv((CProcess*)v);
-
-        // Interim CTTask<CUIErrMesWin> vtable (overwritten below).
-        v->mProcessVt = (u32)lbl_eu_8053AFFC;
-
-        // Null ptmf -> the Move/Draw callback slots (0x3C / 0x48). Retail
-        // loads ptmf[1]/ptmf[0] before the first store, then reloads each
-        // word for the second triple (the stores can alias the non-const
-        // global), so mirror that load order explicitly.
-        u32* src = __ptmf_null;
-        u32 w1 = src[1];
-        u32 w0 = src[0];
-        v->ptmfMove[0] = w0;
-        v->ptmfMove[1] = w1;
-        u32 w2 = src[2];
-        v->ptmfMove[2] = w2;
-        u32 q1 = src[1];
-        u32 q0 = src[0];
-        v->ptmfDraw[0] = q0;
-        v->ptmfDraw[1] = q1;
-        u32 q2 = src[2];
-        v->ptmfDraw[2] = q2;
-
-        // Final composite vtable + sub-vtable pointers + scalar tail.
-        v->mProcessVt = (u32)lbl_eu_8053AF08;
-        v->field_0x54 = (u32)lbl_eu_8053AF08 + 0x24;
-        v->field_0x58 = (u32)lbl_eu_8053AF08 + 0xac;
-        v->field_0x5C = a;
-        __ct__7CSysWinFUc(v->mSysWin, 0);
-        v->field_0x9C = 0;
-        v->field_0x9E = b;
-        v->field_0xA0 = c;
-    }
+    CUIErrMesWin* obj =
+        new (CWorkThreadSystem::getWorkMem()) CUIErrMesWin(reinterpret_cast<CScn*>(scene), msgId, kind);
     lbl_eu_80664C28 = (u32)obj;
     obj->Regist(parent, false);
     return (CUIErrMesWin*)lbl_eu_80664C28;
@@ -183,11 +142,6 @@ void ErrWin_MarkActive6_5054(CUIErrMesWin* self) {
 
 // CProcess::mIsRemove is the +0x39 byte this retail helper sets.
 void ErrWin_SetFlag39_5094(CProcess* self) { self->SetRemove(); }
-
-
-void ErrWin_RenderCbThunk_5138(void* self) { ((void(*)(void*))cbRenderBefore__12CUIErrMesWinFP4CScn)((char*)self - 0x58); }
-
-void ErrWin_DtorThunkB_5140(void* self) { ((void(*)(void*))__dt__12CUIErrMesWinFv)((char*)self - 0x58); }
 
 // func_802B5148 (us-802b7bb8) - if the sub-object's active flag is set, run its
 // update (ErrWin_ClearAllLists_58A4); otherwise do nothing.

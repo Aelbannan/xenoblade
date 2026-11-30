@@ -23,7 +23,24 @@ LAST_TREE = STATE / "last_tree.json"
 
 GATED_DIRS = ("src", "include", "libs", "config")
 GATED_FILES = ("configure.py",)
-GATED_EXT = (".c", ".cc", ".cpp", ".h", ".hpp", ".inl", ".txt", ".yml", ".yaml", ".py", ".s", ".S")
+GATED_EXT = (".c", ".cc", ".cpp", ".cp", ".h", ".hpp", ".inl", ".inc", ".txt", ".yml", ".yaml", ".py", ".s", ".S")
+_NON_HEADER_NAMES = frozenset({"README", "LICENSE", "NOTICE", "COPYING", "AUTHORS", "CHANGELOG"})
+_NON_HEADER_PREFIXES = ("MODULE_LICENSE_",)
+
+
+def _is_extensionless_header(rel: str) -> bool:
+    """True for extensionless C/C++ headers under ``include/`` or ``libs/**/include/`` (e.g. ``stl/new``)."""
+    parts = rel.split("/")
+    if len(parts) < 2:
+        return False
+    name = parts[-1]
+    if not name or "." in name or name in _NON_HEADER_NAMES or name.startswith(_NON_HEADER_PREFIXES):
+        return False
+    if parts[0] == "include":
+        return True
+    if parts[0] == "libs" and "include" in parts[1:-1]:
+        return True
+    return False
 
 
 def is_gated(rel: str) -> bool:
@@ -32,7 +49,9 @@ def is_gated(rel: str) -> bool:
         return False
     if rel in GATED_FILES:
         return True
-    return rel.split("/", 1)[0] in GATED_DIRS and rel.endswith(GATED_EXT)
+    if rel.split("/", 1)[0] not in GATED_DIRS:
+        return False
+    return rel.endswith(GATED_EXT) or _is_extensionless_header(rel)
 
 
 def blob_sha(data: bytes) -> str:
@@ -43,9 +62,14 @@ def tree_hashes(root: Path = ROOT) -> dict[str, str]:
     """{repo-relative gated path: blob sha} for the current working tree."""
     out: dict[str, str] = {}
     for top in GATED_DIRS:
-        for dp, dns, fns in os.walk(root / top):
+        top_dir = root / top
+        if not top_dir.is_dir():
+            continue
+        for dp, dns, fns in os.walk(top_dir):
             dns[:] = [d for d in dns if not d.startswith(".")]
             for fn in fns:
+                if fn.startswith("."):
+                    continue
                 rel = os.path.relpath(os.path.join(dp, fn), root).replace(os.sep, "/")
                 if is_gated(rel):
                     out[rel] = blob_sha((root / rel).read_bytes())

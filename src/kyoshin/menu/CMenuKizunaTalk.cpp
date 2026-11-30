@@ -2,6 +2,12 @@
 // Kizuna (friendship) talk screen: singleton process with IUIWindow +
 // IWorkEvent + IScnRender bases, an embedded CCur18 cursor and CSysWin panel.
 
+// Retail ~CMenuKizunaTalk makes no IWorkEvent / IScnRender base-dtor calls
+// (those dtors are inline-empty), so keep ~IWorkEvent inline here just like
+// CQuestWindow.cpp; MWCC still destroys the members and the IUIWindow base.
+#define IWORK_EVENT_INLINE_DTOR
+// CTTask<IUIWindow>'s dtor stays out of line, as in CQuestWindow.cpp.
+
 #include "kyoshin/menu/CMenuKizunaTalk.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 
@@ -18,6 +24,7 @@
 #include "monolib/work/CEventFile.hpp"
 #include <nw4r/lyt.h>
 #include <revolution/tpl/TPL.h>
+#include <new>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -26,74 +33,37 @@
 #include "kyoshin/cf/CfGameManager.hpp"  // CtrlRemote_SetSharedBit
 extern "C" void SplitU32ToS16s(short*, unsigned long);
 
-extern "C" void __dt__15CMenuKizunaTalkFv(void*, int);
-extern "C" void cbRenderBefore__15CMenuKizunaTalkFP4CScn(void*);
-
 // Defined later in this TU (retail symbol is unmangled).
 void checkKizunaGate(CMenuKizunaTalk* self);
 
 CMenuKizunaTalk* CMenuKizunaTalk::sInstance;
 
 // ---------------------------------------------------------------------------
-// Constructor (retail symbol is the unmangled __ct__CMenuKizunaTalk, so the
-// body is written as a C-linkage free function; the factory createKizunaTalkSingleton
-// calls it). Runs the CProcess base ctor, stores the composite vtable and the
-// IWorkEvent / IScnRender subobject vtables, then constructs the embedded
-// memory region and cursor; the remaining scalar state gets retail defaults.
+// Constructor: the inlined CTTask<IUIWindow> / IUIWindow bases write the
+// __vt__18CTTask<9IUIWindow> vptr and the window defaults; MWCC then installs
+// the composite table and its +0x24 / +0xAC sub-vptrs before the body builds
+// the embedded region, cursor and CSysWin panel (CQuestWindow shape).
 // ---------------------------------------------------------------------------
-extern "C" CMenuKizunaTalk* __ct__CMenuKizunaTalk(CMenuKizunaTalk* obj,
-                                                  CScn* scene, u32 charId) {
-    __ct__8CProcessFv(obj);
-
-    obj->mField10 = (u32)lbl_eu_8052D238;
-    obj->mLayout = 0;
-    obj->mField58 = 0;
-    obj->mField5C = 0;
-    obj->mField60 = -1;
-    obj->mField64 = 0;
-    obj->mField65 = 0;
-    obj->mField66 = 0;
-    obj->mField67 = 1;
-    obj->mField68 = 0;
-
-    obj->mField10 = (u32)lbl_eu_80533A98;
-    // Subobject vtable slots (composite vtable + 0x24 / + 0xAC).
-    u32 workVt = (u32)lbl_eu_80533A98 + 0x24;
-    u32 renderVt = (u32)lbl_eu_80533A98 + 0xAC;
-    static_cast<KizunaWorkEvent*>(obj)->mVtable = workVt;
-    static_cast<KizunaScnRender*>(obj)->mVtable = renderVt;
-    obj->mScene = scene;
-
-    new (&obj->mMemRegion) UnkClass_8045F564;
-    obj->mFile1 = 0;
-    obj->mFile2 = 0;
-    obj->mArcAccessor = 0;
-    obj->mAnim = 0;
-    obj->mCharId = charId;
-    obj->mField9C = 1;
-    obj->mFieldA0 = 0;
-    obj->mFieldA4 = 0;
-
-    __ct__6CCur18FPQ34nw4r3lyt19ArcResourceAccessor(&obj->mCur, 0);
-    return obj;
-}
+CMenuKizunaTalk::CMenuKizunaTalk(CScn* scene, u32 charId)
+    : mScene(scene), mMemRegion(), mFile1(0), mFile2(0), mArcAccessor(0),
+      mAnim(0), mCharId(charId), mField9C(1), mFieldA0(0), mFieldA4(0), mCur(),
+      mSysWin(0) {}
 
 // ---------------------------------------------------------------------------
-// Destructor: the CSysWin / CCur18 / UnkClass_8045F564 regions are raw
-// storage whose retail dtors are C-linkage free functions, so they are
-// destroyed by hand in reverse construction order; the IUIWindow base dtor
-// (__dt__9IUIWindowFv) is emitted automatically after the body.
+// Destructor: mSysWin / mCur / mMemRegion are real members, so MWCC destroys
+// them in reverse construction order after this empty body, then calls the
+// __dt__9IUIWindowFv base dtor; the inline-empty IWorkEvent / IScnRender base
+// dtors are elided (CQuestWindow shape).
 // ---------------------------------------------------------------------------
-CMenuKizunaTalk::~CMenuKizunaTalk() {
-    __dt__7CSysWinFv(&mSysWin[0], -1);
-}
+CMenuKizunaTalk::~CMenuKizunaTalk() {}
 
 // Initialise the talk screen: request the shared archive (the loader gets the
 // IWorkEvent subobject at +0x6C via the base conversion), then set the
 // character's affinity-talk-seen BDAT flag.
 void CMenuKizunaTalk::Init() {
+    IWorkEvent* evt = this;
     mFile2 = (CFileHandle*)readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
-        KyoshinHeap_GetField44(), lbl_eu_80505118, static_cast<KizunaWorkEvent*>(this), 0, 0);
+        KyoshinHeap_GetField44(), lbl_eu_80505118, evt, 0, 0);
     CtrlRemote_SetSharedBit(mCharId + 0x3440, 1);
 }
 
@@ -106,7 +76,8 @@ void CMenuKizunaTalk::Term() {
     closeFileHandle((CFileHandle**)&mFile1);
     closeFileHandle((CFileHandle**)&mFile2);
 
-    mScene->removeRenderCB(reinterpret_cast<IScnRender*>(static_cast<KizunaScnRender*>(this)));
+    IScnRender* render = this;
+    mScene->removeRenderCB(render);
 
     if (mLayout != 0) {
         // Layout virtual slot 2 (vtable + 0x8): release/unbind with flag 1.
@@ -120,7 +91,7 @@ void CMenuKizunaTalk::Term() {
 
     releaseArcResourceAccessor(mArcAccessor);
     mArcAccessor = 0;
-    reinterpret_cast<CSysWin*>(&mSysWin[0])->termLayout();
+    mSysWin.termLayout();
 
     // CCur18 cursor virtual slot 3 (vtable + 0xC): per-frame update.
     mCur.cleanup();
@@ -144,13 +115,8 @@ CMenuKizunaTalk* createKizunaTalkSingleton(CProcess* parent, CScn* scene, u32 ch
         return 0;
     }
     mtl::ALLOC_HANDLE mem = CWorkThreadSystem::getWorkMem();
-    CMenuKizunaTalk* obj =
-        (CMenuKizunaTalk*)mtl::MemManager::allocate(0xfc, mem);
-    if (obj != 0) {
-        obj = __ct__CMenuKizunaTalk(obj, scene, charId);
-    }
-    CMenuKizunaTalk::sInstance = obj;
-    reinterpret_cast<CProcess*>(obj)->Regist(parent, false);
+    CMenuKizunaTalk::sInstance = new (mem) CMenuKizunaTalk(scene, charId);
+    reinterpret_cast<CProcess*>(CMenuKizunaTalk::sInstance)->Regist(parent, false);
     return CMenuKizunaTalk::sInstance;
 }
 
@@ -176,15 +142,15 @@ void kickoffKizunaWindow(CMenuKizunaTalk* self) {
     switch (self->mFieldA4) {
     case 0:
         __ct__7CSysWinFUc(&scratch.mWin0[0], 0);
-        *reinterpret_cast<CSysWin*>(&self->mSysWin[0]) = *reinterpret_cast<const CSysWin*>(&scratch.mWin0[0]);
+        self->mSysWin = *reinterpret_cast<const CSysWin*>(&scratch.mWin0[0]);
         __dt__7CSysWinFv(&scratch.mWin0[0], -1);
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->loadSystemArc();
+        self->mSysWin.loadSystemArc();
         break;
     case 1: {
         // Null-safe IWorkEvent subobject address (retail beq/addi shape).
-        KizunaWorkEvent* evt = reinterpret_cast<KizunaWorkEvent*>(self);
+        IWorkEvent* evt = reinterpret_cast<IWorkEvent*>(self);
         if (self != 0) {
-            evt = &static_cast<KizunaWorkEvent&>(*self);
+            evt = &static_cast<IWorkEvent&>(*self);
         }
         self->mFile1 =
             (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(
@@ -194,9 +160,9 @@ void kickoffKizunaWindow(CMenuKizunaTalk* self) {
     }
     case 2: {
         __ct__7CSysWinFUc(&scratch.mWin2[0], 3);
-        *reinterpret_cast<CSysWin*>(&self->mSysWin[0]) = *reinterpret_cast<const CSysWin*>(&scratch.mWin2[0]);
+        self->mSysWin = *reinterpret_cast<const CSysWin*>(&scratch.mWin2[0]);
         __dt__7CSysWinFv(&scratch.mWin2[0], -1);
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->loadSystemArc();
+        self->mSysWin.loadSystemArc();
 
         self->mCur = CCur18(CUICfManager_getArcResourceAccessor());
         self->mCur.initLayout();
@@ -215,12 +181,12 @@ void kickoffKizunaWindow(CMenuKizunaTalk* self) {
 void updateKizunaTalkWindow(CMenuKizunaTalk* self) {
     switch (self->mFieldA4) {
     case 0:
-        if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isReady() == 0) {
+        if (self->mSysWin.isReady() == 0) {
             return;
         }
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->setKindContent(reinterpret_cast<char*>((u32)BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x24)), 0);
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->applyKind(1);
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->openPhase1();
+        self->mSysWin.setKindContent(reinterpret_cast<char*>((u32)BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x24)), 0);
+        self->mSysWin.applyKind(1);
+        self->mSysWin.openPhase1();
         break;
     case 1:
         if (self->mLayout == 0) {
@@ -229,21 +195,22 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* self) {
         playUISound(0xd);
         break;
     case 2:
-        if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isReady() == 0) {
+        if (self->mSysWin.isReady() == 0) {
             return;
         }
         char* s1 = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x2a);
         char* s2 = BdatGetPtrDirect(sKizunaBdatTable, &lbl_eu_80505118[0x43], self->mCharId);
         char* s3 = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x2c);
         char* s4 = BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x2d);
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->setKindContent(reinterpret_cast<char*>((u32)s1), reinterpret_cast<char*>((int)s2));
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->setTwoTextValues(reinterpret_cast<char*>((u32)s3), reinterpret_cast<char*>((u32)s4));
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->applyKind(0);
-        reinterpret_cast<CSysWin*>(&self->mSysWin[0])->openPhase1();
+        self->mSysWin.setKindContent(reinterpret_cast<char*>((u32)s1), reinterpret_cast<char*>((int)s2));
+        self->mSysWin.setTwoTextValues(reinterpret_cast<char*>((u32)s3), reinterpret_cast<char*>((u32)s4));
+        self->mSysWin.applyKind(0);
+        self->mSysWin.openPhase1();
         break;
     }
     self->mFieldA0 = 2;
-    self->mScene->addRenderCB(reinterpret_cast<IScnRender*>(static_cast<KizunaScnRender*>(self)), 0xd, 0);
+    IScnRender* render = self;
+    self->mScene->addRenderCB(render, 0xd, 0);
 }
 
 // ---------------------------------------------------------------------------
@@ -255,7 +222,7 @@ void updateKizunaTalkWindow(CMenuKizunaTalk* self) {
 void advanceKizunaWindow(CMenuKizunaTalk* self) {
     switch (self->mFieldA4) {
     case 0:
-        if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isActive() != 0) {
+        if (self->mSysWin.isActive() != 0) {
             self->mFieldA0 = 3;
         }
         break;
@@ -265,11 +232,11 @@ void advanceKizunaWindow(CMenuKizunaTalk* self) {
         }
         break;
     case 2:
-        if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isActive() != 0) {
+        if (self->mSysWin.isActive() != 0) {
             self->mFieldA0 = 3;
             self->mCur.SetVisible(1);
             u8 tmp[0x10];
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), reinterpret_cast<CSysWin*>(&self->mSysWin[0]), (u8)self->mField9C);
+            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &self->mSysWin, (u8)self->mField9C);
             self->mCur.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(tmp));
         }
         break;
@@ -310,12 +277,12 @@ void driveKizunaTalkPad(CMenuKizunaTalk* self) {
             self->mField60 = 2;
             playUISound(3);
             self->mFieldA0 = 4;
-            reinterpret_cast<CSysWin*>(&self->mSysWin[0])->advancePhase3();
+            self->mSysWin.advancePhase3();
         } else if (right != 0) {
             self->mField60 = 2;
             self->mFieldA0 = 4;
             playUISound(6);
-            reinterpret_cast<CSysWin*>(&self->mSysWin[0])->advancePhase3();
+            self->mSysWin.advancePhase3();
         }
         break;
     case 1:
@@ -336,7 +303,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* self) {
             if (self->mField9C < 0) self->mField9C = 1;
             playUISound(1);
             nw4r::math::VEC3 tmp;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), reinterpret_cast<CSysWin*>(&self->mSysWin[0]), (u8)self->mField9C);
+            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &self->mSysWin, (u8)self->mField9C);
             self->mCur.setRootPaneTranslate(&tmp);
         } else if (confirm != 0) {
             // Confirm: move the cursor page down (wrap over 1 to 0).
@@ -344,7 +311,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* self) {
             if (self->mField9C > 1) self->mField9C = 0;
             playUISound(1);
             nw4r::math::VEC3 tmp;
-            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), reinterpret_cast<CSysWin*>(&self->mSysWin[0]), (u8)self->mField9C);
+            CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&tmp), &self->mSysWin, (u8)self->mField9C);
             self->mCur.setRootPaneTranslate(&tmp);
         } else if (left != 0) {
             // Left: confirm the current page and advance the window.
@@ -356,13 +323,13 @@ void driveKizunaTalkPad(CMenuKizunaTalk* self) {
                 playUISound(3);
             }
             self->mFieldA0 = 4;
-            reinterpret_cast<CSysWin*>(&self->mSysWin[0])->advancePhase3();
+            self->mSysWin.advancePhase3();
             self->mCur.SetVisible(0);
         } else if (right != 0) {
             self->mField60 = 2;
             self->mFieldA0 = 4;
             playUISound(6);
-            reinterpret_cast<CSysWin*>(&self->mSysWin[0])->advancePhase3();
+            self->mSysWin.advancePhase3();
             self->mCur.SetVisible(0);
         }
         break;
@@ -376,7 +343,7 @@ void driveKizunaTalkPad(CMenuKizunaTalk* self) {
 void pollKizunaTalkReady(CMenuKizunaTalk* self) {
     switch (self->mFieldA4) {
     case 0:
-        if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isActive() != 0) {
+        if (self->mSysWin.isActive() != 0) {
             self->mField64 = 1;
         }
         break;
@@ -386,7 +353,7 @@ void pollKizunaTalkReady(CMenuKizunaTalk* self) {
         }
         break;
     case 2:
-        if (reinterpret_cast<CSysWin*>(&self->mSysWin[0])->isActive() != 0) {
+        if (self->mSysWin.isActive() != 0) {
             self->mField64 = 1;
         }
         break;
@@ -434,36 +401,36 @@ void checkKizunaGate(CMenuKizunaTalk* self) {
 }
 
 // ---------------------------------------------------------------------------
-// Talk list file-event handler (retail handleKizunaFileEvent): when the requested
+// Talk list file-event handler (retail CMenuKizunaTalk::OnFileEvent): when the requested
 // talk-list archive finishes loading it builds the layout, fills in the
 // character/rank text and loads the character portrait texture; when the
 // shared BDAT archive finishes it reloads the character table pointer.
 // ---------------------------------------------------------------------------
-int handleKizunaFileEvent(CMenuKizunaTalk* self, CEventFile* evt) {
+bool CMenuKizunaTalk::OnFileEvent(CEventFile* evt) {
     CFileHandle* handle = evt->mFileHandle;
-    if (self->mFile1 == handle) {
+    if (this->mFile1 == handle) {
         mtl::ALLOC_HANDLE mem2 = mtl::MemManager::getHandleMEM2();
-        self->mMemRegion.createRegion(
+        this->mMemRegion.createRegion(
             (int)(u32)mem2, 0x2000, &lbl_eu_80505118[0x6e], 0);
-        Class_8045F858 regionHandle(&self->mMemRegion);
-        void* data = self->mFile1->getData();
+        Class_8045F858 regionHandle(&this->mMemRegion);
+        void* data = this->mFile1->getData();
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* acc = CLibLayout::createArcResourceAccessor();
-        self->mArcAccessor = acc;
+        this->mArcAccessor = acc;
         acc->Attach(data, &lbl_eu_80505118[0x7e]);
-        buildLayout(&self->mLayout, acc, &lbl_eu_80505118[0x82]);
-        bindLayoutAnimTransform(self->mLayout, &self->mAnim, acc, &lbl_eu_80505118[0x9b]);
+        buildLayout(&this->mLayout, acc, &lbl_eu_80505118[0x82]);
+        bindLayoutAnimTransform(this->mLayout, &this->mAnim, acc, &lbl_eu_80505118[0x9b]);
 
-        nw4r::lyt::Layout* layout = self->mLayout;
+        nw4r::lyt::Layout* layout = this->mLayout;
         nw4r::lyt::Pane* rootPane = layout->GetRootPane();
         void* fontObj = CDeviceFont::getFontInfo(1, layout);
         u32 fontVal = ((u32 (*)(void*))((void**)fontObj)[0x24 / 4])(fontObj);
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontVal);
 
-        u32 charName = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x4e], self->mCharId);
-        u32 charName2 = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x57], self->mCharId);
-        u16 rank = BdatGetU16Direct(sKizunaBdatTable, &lbl_eu_80505118[0x60], self->mCharId);
-        u32 affinity = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x69], self->mCharId);
+        u32 charName = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x4e], this->mCharId);
+        u32 charName2 = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x57], this->mCharId);
+        u16 rank = BdatGetU16Direct(sKizunaBdatTable, &lbl_eu_80505118[0x60], this->mCharId);
+        u32 affinity = BdatGetU8Direct((const void*)sKizunaBdatTable, &lbl_eu_80505118[0x69], this->mCharId);
 
         LayoutSetTextBoxFmtValue(layout, &lbl_eu_80505118[0xb7],
                       BdatTouchStringCell(&lbl_eu_80505118[0x33], &lbl_eu_80505118[0x3e], 0x25), 0);
@@ -482,23 +449,23 @@ int handleKizunaFileEvent(CMenuKizunaTalk* self, CEventFile* evt) {
         void* rankTex;
         if ((u32)(u16)rank < 0x3e8) {
             rankTex = ((void* (*)(nw4r::lyt::ArcResourceAccessor*, u32, const char*, u32))(
-                (void**)self->mArcAccessor)[0xc / 4])(self->mArcAccessor, 0x74696d67,
+                (void**)this->mArcAccessor)[0xc / 4])(this->mArcAccessor, 0x74696d67,
                                                        &lbl_eu_80505118[0x116], 0);
         } else if ((u32)(u16)rank < 0x7d0) {
             rankTex = ((void* (*)(nw4r::lyt::ArcResourceAccessor*, u32, const char*, u32))(
-                (void**)self->mArcAccessor)[0xc / 4])(self->mArcAccessor, 0x74696d67,
+                (void**)this->mArcAccessor)[0xc / 4])(this->mArcAccessor, 0x74696d67,
                                                        &lbl_eu_80505118[0x12e], 0);
         } else if ((u32)(u16)rank < 0xbb8) {
             rankTex = ((void* (*)(nw4r::lyt::ArcResourceAccessor*, u32, const char*, u32))(
-                (void**)self->mArcAccessor)[0xc / 4])(self->mArcAccessor, 0x74696d67,
+                (void**)this->mArcAccessor)[0xc / 4])(this->mArcAccessor, 0x74696d67,
                                                        &lbl_eu_80505118[0x146], 0);
         } else if ((u32)(u16)rank < 0x1388) {
             rankTex = ((void* (*)(nw4r::lyt::ArcResourceAccessor*, u32, const char*, u32))(
-                (void**)self->mArcAccessor)[0xc / 4])(self->mArcAccessor, 0x74696d67,
+                (void**)this->mArcAccessor)[0xc / 4])(this->mArcAccessor, 0x74696d67,
                                                        &lbl_eu_80505118[0x15e], 0);
         } else {
             rankTex = ((void* (*)(nw4r::lyt::ArcResourceAccessor*, u32, const char*, u32))(
-                (void**)self->mArcAccessor)[0xc / 4])(self->mArcAccessor, 0x74696d67,
+                (void**)this->mArcAccessor)[0xc / 4])(this->mArcAccessor, 0x74696d67,
                                                        &lbl_eu_80505118[0x176], 0);
         }
         if (rankTex != 0) {
@@ -544,27 +511,20 @@ int handleKizunaFileEvent(CMenuKizunaTalk* self, CEventFile* evt) {
             }
         }
 
-        self->mAnim->SetFrame(0.0f);
-        self->mLayout->Animate(0);
-        self->mFile1 = 0;
-        self->mMemRegion.validateHeap();
-        return 1;
+        this->mAnim->SetFrame(0.0f);
+        this->mLayout->Animate(0);
+        this->mFile1 = 0;
+        this->mMemRegion.validateHeap();
+        return true;
     }
-    if (self->mFile2 == handle) {
-        void* data2 = self->mFile2->getData();
+    if (this->mFile2 == handle) {
+        void* data2 = this->mFile2->getData();
         CBdat::setBdatEntry(2, data2);
         Bdat_GetTable_AA34();
         sKizunaBdatTable = (u8*)getFP(&lbl_eu_80505118[0x1e5]);
-        self->mFile2 = 0;
-        return 1;
+        this->mFile2 = 0;
+        return true;
     }
-    return 0;
+    return false;
 }
 
-void CMenuKizunaTalk::OnFileEvent(CEventFile* pEvent) { ((void(*)(void*))handleKizunaFileEvent)((char*)this - 0x6c); }
-
-void fwdKizunaDtor6C(void* self) { ((void(*)(void*))__dt__15CMenuKizunaTalkFv)((char*)self - 0x6c); }
-
-void fwdKizunaCbRender70(void* self) { ((void(*)(void*))cbRenderBefore__15CMenuKizunaTalkFP4CScn)((char*)self - 0x70); }
-
-void fwdKizunaDtor70(void* self) { ((void(*)(void*))__dt__15CMenuKizunaTalkFv)((char*)self - 0x70); }

@@ -53,7 +53,7 @@ struct CModelDispCtorWords {
 
 #pragma push
 #pragma optimize_for_size on
-CModelDisp::CModelDisp(u8* initParam) : mVtbl(lbl_eu_80535390), mInitParam(initParam) {
+CModelDisp::CModelDisp(u8* initParam) : mInitParam(initParam) {
 
     // Both .sdata2 floats are loaded into registers up front, then stored
     // after the flag-byte initialisation (retail load/store grouping).
@@ -452,10 +452,9 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
 __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable,
                                                    s32 idx, void* arg,
                                                    s32 slotIdx);
-void ModelDispScanRebind(CModelDisp* self, CModelDispParent* param, s32 enable,
-                   s32 slotIdx) {
+void CModelDisp::actParamNop0(CModelDispParent* param, int enable, int slotIdx) {
     for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* sub = &self->mSubs[i];
+        CModelDispSub* sub = &this->mSubs[i];
         if (sub->mpController == param->field_0x3A0) {
             u32 names[3];
             // Post-increment loads fold the base materialization into the
@@ -487,7 +486,7 @@ void ModelDispScanRebind(CModelDisp* self, CModelDispParent* param, s32 enable,
                             break;
                         }
                         if (res != NULL) {
-                            ModelDispRebindSlot(self, (s32)actor, i, (void*)res, flag);
+                            ModelDispRebindSlot(this, (s32)actor, i, (void*)res, flag);
                         }
                         break;
                     case 1:
@@ -502,7 +501,7 @@ void ModelDispScanRebind(CModelDisp* self, CModelDispParent* param, s32 enable,
                             break;
                         }
                         if (res != NULL) {
-                            ModelDispRebindSlot(self, (s32)actor, i, (void*)res, flag);
+                            ModelDispRebindSlot(this, (s32)actor, i, (void*)res, flag);
                         }
                         break;
                     }
@@ -542,9 +541,9 @@ int simVtableFalse4(void* self) { return 0; }
 #pragma optimize_for_size on
 // Scans sub-objects for one whose mpController matches param's field_0x3A0,
 // then dispatches getNextChainObj / setParam calls for active slots.
-void ModelDispDispatchChain(CModelDisp* self, void* param, void* chainArg) {
+void CModelDisp::actParamNop6(CModelDispParent* param, void* chainArg) {
     for (u8 i = 0; i < 3; i++) {
-        CModelDispSub* sub = &self->mSubs[i];
+        CModelDispSub* sub = &this->mSubs[i];
         if ((u32)sub->mpController == *(u32*)((u8*)param + 0x3A0)) {
             if (sub->mSlotPointers[0] != NULL) {
                 sub->mActParams[0].field4B4 = (u32)getAnimChain(&sub->mObj0C);

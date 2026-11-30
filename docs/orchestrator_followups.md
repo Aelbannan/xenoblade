@@ -280,3 +280,52 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
 - TOOLING GAP (faithful regex): `mangled_c` only matches single-line `extern "C" <decl>`; a multi-line `extern "C" { ... }` block hides mangled names. Extend the counter to block form (expect a counter bump; ratchet baseline accordingly).
 - `libs/PowerPC_EABI_Support/include/stl/new` (no extension) is not a gated/ledgered file — headers without extensions bypass the ledger and the isolated landtree sync.
 - hub2 allowance: CCharVoiceMan hard:mangled_c +1 (CCharVoice dtor ref for Q2-lite hand rows) — remove with the CfObjectActor batch.
+
+## 2026-11-30 — wave WRTTI3 review (5 land, 9 hold, 1 retry-ds, 5 drop)
+- **CScnItem base class (WRTTI3-12/-13, held):** CScnItemId, CScnItemAnim and CScnItemCameraNw4r
+  share one polymorphic base (`__RTTI__8CScnItem` at .sdata 0x806624D8, `{name, 0}`). Its slots
+  after the dtor are shared no-ops (`scnItemIdNoopB__Fv`, `ScnCamNw4r_EmptyHook48__Fv`,
+  `scnItemIdNoopA` live in the CScnItemId/CScnItemCameraNw4r TUs and appear unoverridden in the
+  CScnItemAnim vtable), so they are `CScnItem::` virtuals, not per-class overrides.
+  CScnItemPool.cpp has its own 51-slot `class CScnItem` view. This needs one canonical
+  `monolib/scn/CScnItem.hpp` (Opus header task) before any per-TU retry; 12 and 13 each
+  invented a conflicting CScnItem.
+- **CModelDispEquip third base (WRTTI3-18, held):** the retail vtable at +0xB4 has 7 slots that
+  point at ModelDispEquip_* functions (RefreshEquipRef, ReplaySlotAnims, HandleSlotCmd,
+  Noop1440, Noop1318, ClearAnimPtr) and the +0x88 IActParamEvent sub-table has thunks for
+  slots 0/1/3/4/7. Those functions are CModelDispEquip overriders of the IActParamEvent slots
+  and of a real (unknown) third interface. Identify that interface (its RTTI is not in the
+  hierarchy, so it is a private base) before retrying.
+- **C-ABI ctor shims (WRTTI3-05/-07, held):** `__ct__CSimpleEveTalkWin` / `__ct__CMenuBattleDamage`
+  are unmangled retail ctor names. The accepted pattern (WRTTI3-04/-09) is a real member ctor plus
+  a rename `__ct__X=__ct__<mangled>` in the .renames file; retry with that.
+- **reslist dtors (WRTTI3-00/-19, held):** both respecialize `_reslist_base<T>` per TU and
+  delete `(u8*)mList - 0x10` by hand. Retail's pool delete with a 0x10 cookie means the shared
+  reslist.hpp dtor should use `delete[] mList` over an element type with a dtor. Needs one
+  reslist.hpp design pass (same as the WREG10-09 note) before these units can go real-class.
+- **WRTTI3-15 (dropped):** real `cf::CfRes` / `CTTask<cf::CfResTask>` make MWCC re-store the vptr
+  in the dtors (100% -> ~83%), while retail has no re-store. Worth an Opus look at whether the
+  retail base dtors are inline-empty (IWORK_EVENT_INLINE_DTOR-style) for these classes.
+- **WRTTI3-01/-02/-16 (dropped):** blocked on cross-TU scope: CCharVoice (Q2-lite), the
+  CMenuPassiveSkill + CfGimmickEne callers, and the CtrlMoveNpc base ctor/hook symbols. Plan
+  them as multi-file tasks.
+
+## 2026-11-30 — wave WREG11 review (3 land, 2 hold, 8 drop)
+- **WREG11-08 salvage (held, volatile-steer):** `BattleWork_CopyPairToWork` retail stores the pair
+  straight into `*gpBattleCtrlStateWork` (+0x0..+0x14, then `stb 1` at +0x18); the in-tree
+  `*(u32**)p` deref is wrong. The fix `dst = (u32*)gpBattleCtrlStateWork` is right, but the
+  second sda21 load was only reached by making the global `volatile` TU-wide. Retry the semantic
+  fix without volatile (try a typed `CtrlStateWork` member write or an accessor inline as the
+  re-read); land at any % ≥ current if natural.
+- **WREG11-03 (held, open-coded-inline):** the iterator → raw `mStartNodePtr` walk is the steer.
+  The inline `field_0x20 ? &field_0x20->voice : (CCharVoice*)field_0x20` ternary on its own may
+  be enough; worth one retry with the iterator kept.
+- **CVoiceHandle → CCharVoice upcast (header design, Opus):** every CVS_THREAD_* file hand-expands
+  `h ? &h->voice : (CCharVoice*)h` (the codegen of an implicit derived-to-base conversion with the
+  base at +0x3E9C). If CVoiceHandle (or the actor class) really derives from cf::CCharVoice, the
+  whole family collapses to `TryRequestVoice(self, self->field_0x20, id)`. Check the RTTI
+  hierarchy for a CCharVoice base before more voice-thread waves.
+- **Bounds-expansion family `v` temp (code_804B2FF0, landed WREG11-01):** ColiExpandSphere /
+  ColiExpandPoint / ColiExpandCapsule / CColiBoundsPoint use `f32 v; f32 r = p->radius; v = p->pos[i];`
+  on the max check only (steer-temp shape, applied to half the parallel expressions). Accepted as
+  in-file precedent; audit the whole family once a natural radius-first form is found.

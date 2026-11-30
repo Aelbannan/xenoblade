@@ -55,6 +55,18 @@
   "counter": null,
   "added": "W7"
  },
+ "hand-ptmf-table": {
+  "desc": "A member-function-pointer table written as a hand struct of {this-delta, -1, function pointer} entries (often with a forced section), instead of a real `void (C::*tbl[])() = { &C::A, ... }` array.",
+  "example": "e.g. `__declspec(section \".data\") StateFunc lbl_eu_805359E8[4] = { {0, -1, CfGimmickJump_TryFire}, ... };`",
+  "counter": null,
+  "added": "WRTTI3"
+ },
+ "hand-vptr-store": {
+  "desc": "A compiler-emitted (or renamed) vtable reached through a pre-mangled/invented extern (`extern void* __vt__X[]`, `CScnItemIdVtable`) and stored into the object by hand, instead of a real ctor/dtor installing the vptr.",
+  "example": "e.g. `*(void**)item = __vt__12CScnItemAnim;` or `((u32*)p)[0x15] = (u32)__vt__Q22cf11CTaskREvent + 0x24;`",
+  "counter": null,
+  "added": "WRTTI3"
+ },
  "identity-arith-steer": {
   "desc": "An identity arithmetic respelling (`-1 * x`, `x * 1`, `x + 0`, `0 - x`) written only to change MWCC's instruction selection or order.",
   "example": "Example: `__HBMSYNSemitonesTableDown[-1 * sem]` in place of `[-sem]` to get rlwinm-before-neg.",
@@ -64,7 +76,7 @@
  "lib-template-respecialize": {
   "desc": "An explicit per-TU specialization of a library template class (e.g. `template<> class __declspec(novtable) _reslist_base<T>`) re-declaring its layout/vtable handling to control symbol names or vtable emission, instead of using the shared library header.",
   "example": "Example: `template<> class __declspec(novtable) _reslist_base<CVirtualLightObjPtr> { ... };` in CTimeLightGrp.hpp so the dtor matches.",
-  "counter": null,
+  "counter": "lib_template_respecialize",
   "added": "WREG10"
  },
  "literal-byte-blob": {
@@ -169,10 +181,22 @@
   "why": "semantic: steering vs natural temp depends on intent. A single-use-temp counter (store pass-through / operand feeding another local / pointer copy of a global) rises on all 4 held examples but also on landed W4-26 (x8/x16), and has ~8.6k pre-existing tree hits incl. genuine retail source (nw4r ut_TextWriterBase `f32 width = CalcLineWidth(..)`, BTE btm_inq.c `UINT8 *p_cond = condition_buf;`). Only the literal-reused temp (W3-29) is textually narrow (8 tree hits) and it covers 1 of 4 held examples (curator W4, 2026-11-25).",
   "added": "W3"
  },
+ "unbound-vtable-slots": {
+  "desc": "Real-class conversion that declares the vtable slots (on the class or an invented base) but not the derived overriders, so the emitted vtable relocs point at base no-ops / __pure_virtual_called (or at new empty overrides retail never had) instead of the retail targets.",
+  "example": "e.g. `class __declspec(novtable) Base { virtual void clearAnimPtrInBase(u32) = 0; ... };  class D : private Base { /* no overrides */ };`",
+  "counter": null,
+  "added": "WRTTI3"
+ },
  "void-literal-anchor": {
   "desc": "Discarded literal expression statements (`(void)1.0f; (void)4503599627370496.0;`) added only to anchor MWCC's literal-pool order; retail makes no such statements.",
   "example": "MoveImplInitFields((u8*)self); (void)1.0f; (void)0.0f; (void)0.01f;",
   "counter": null,
   "added": "WREG7"
+ },
+ "volatile-steer": {
+  "desc": "A game global/member retyped `volatile` (e.g. `CtrlStateWork* volatile gpX;`) only to force MWCC to re-load it; this changes the codegen of every access in the TU instead of fixing the reading function's shape.",
+  "example": "Example: `CtrlStateWork* volatile gpBattleCtrlStateWork;` so that `if (gp == 0) return; dst = gp;` emits two lwz @sda21.",
+  "counter": null,
+  "added": "WREG11"
  }
 }

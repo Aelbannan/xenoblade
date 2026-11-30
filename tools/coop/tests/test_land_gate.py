@@ -196,9 +196,21 @@ class LedgerTests(unittest.TestCase):
         self.assertTrue(ledger.is_gated("src/kyoshin/a.cpp"))
         self.assertTrue(ledger.is_gated("config/us/symbols.txt"))
         self.assertTrue(ledger.is_gated("configure.py"))
+        self.assertTrue(ledger.is_gated("libs/PowerPC_EABI_Support/include/stl/new"))
+        self.assertTrue(ledger.is_gated("libs/PowerPC_EABI_Support/include/stl/cmath"))
+        self.assertTrue(ledger.is_gated("include/stl/vector"))
+        self.assertTrue(ledger.is_gated("include/new"))
+        self.assertTrue(ledger.is_gated("include/macros.inc"))
+        self.assertTrue(ledger.is_gated("libs/PowerPC_EABI_Support/src/Runtime/New.cp"))
         self.assertFalse(ledger.is_gated("src/kyoshin/a.ctx.c"))
         self.assertFalse(ledger.is_gated("tools/coop/hexdiff.py"))
         self.assertFalse(ledger.is_gated("docs/x.md"))
+        self.assertFalse(ledger.is_gated("libs/RVL_SDK/include/revolution/bte/README"))
+        self.assertFalse(ledger.is_gated("libs/RVL_SDK/include/revolution/bte/NOTICE"))
+        self.assertFalse(ledger.is_gated("libs/RVL_SDK/include/revolution/bte/MODULE_LICENSE_APACHE2"))
+        self.assertFalse(ledger.is_gated("include/.DS_Store"))
+        self.assertFalse(ledger.is_gated("src/Makefile"))
+        self.assertFalse(ledger.is_gated("config/us/build.sha1"))
 
     def test_record_and_verify(self):
         with tempfile.TemporaryDirectory() as d:

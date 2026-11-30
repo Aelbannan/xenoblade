@@ -375,6 +375,17 @@ def _iter_tree_files(root: Path) -> list[str]:
     return rels
 
 
+def baseline_cache_path(land_root: Path) -> Path:
+    """Per-landtree baseline snapshot cache (never shared with the main tree)."""
+    return land_root / "build" / "land_snapshot.json"
+
+
+def tree_state_id(root: Path) -> str:
+    """Order-independent content hash of all non-ignored files in *root* (gated + non-gated)."""
+    hashes = {rel: ledger.blob_sha((root / rel).read_bytes()) for rel in _iter_tree_files(root)}
+    return ledger.tree_id(hashes)
+
+
 def configure_cmd(main_root: Path, py: str) -> list[str]:
     """Build the ``configure.py`` command for an isolated landtree.
 

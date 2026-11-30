@@ -1,9 +1,11 @@
 # Land gate (`tools/coop/land`)
 
 The land gate is the only judge for changes to gated files (`src/`, `include/`, `libs/`, `config/`
-sources/configs and `configure.py`). It measures the whole tree before and after a change, rejects any
-regression, records accepted file states in a ledger, and the pre-commit hook refuses to commit a gated
-file whose staged content the gate never passed.
+sources/headers/configs — including `.cp`, `.inc`, and extensionless C/C++ headers under `include/`
+and `libs/**/include/` such as `libs/PowerPC_EABI_Support/include/stl/new`, excluding doc/license
+files like `README`/`NOTICE`/`MODULE_LICENSE_*` — plus `configure.py`). It measures the whole tree
+before and after a change, rejects any regression, records accepted file states in a ledger, and the
+pre-commit hook refuses to commit a gated file whose staged content the gate never passed.
 
 Only the orchestrator runs it: `check` / `apply` / `adopt` require `XB_LAND_OWNER=1`. Matching agents
 leave their edit in the working tree and report `DONE` / `BLOCKED`; the orchestrator harvests the edit
@@ -30,19 +32,30 @@ outside the current group. Passing `--isolated` (optional `--landtree PATH`, def
 `.scratch/landtree`, gitignored) lets the orchestrator land a batch while in-flight matching agents
 are actively editing other files in the main tree:
 
-- `.scratch/landtree` keeps its own `build/us/` directory (and `.hexdiff.lock`) so isolated builds
-  never contend with agents running `hexdiff` in the main tree; read-only inputs (`orig/`, `.venv/`,
+- `.scratch/landtree` keeps its own `build/us/` directory (and `.hexdiff.lock`), its own baseline
+  snapshot cache (`<landtree>/build/land_snapshot.json`), and its own hexdiff function-mark cache
+  (`<landtree>/build/fn_cache.json`), so isolated builds and measurements never contend with or
+  reuse cached state from agents working in the main tree; read-only inputs (`orig/`, `.venv/`,
   `build/{compilers,tools,binutils}`, `docs/`, `coop.json`, and read-only `tools/` entries) are
   symlinked, while `tools/coop/targets.json` is an isolated copy.
 - Before gating, `tools/coop/land/isolated.py` syncs tracked/gated files in the landtree to their
-  **ledgered** state (reconstructing any dirty main-tree file from `tools/coop/land/state/blobs/` or
-  read-only `.git/objects` without invoking `git`). Unchanged files are not rewritten so incremental
-  `ninja` in the landtree stays fast after the first build.
+  **ledgered** state (reconstructing any dirty main-tree file — including extensionless headers like
+  `libs/PowerPC_EABI_Support/include/stl/new` — from `tools/coop/land/state/blobs/` or read-only
+  `.git/objects` without invoking `git`). Unchanged files are not rewritten so incremental `ninja`
+  in the landtree stays fast after the first build.
+- Every snapshot is stamped with `tree` (gated files), `tree_state` (all synced gated + non-gated
+  files), `root` (the tree that measured it), and `ban_keys`. Isolated mode never reuses the main
+  tree's `state/last_snapshot.json` as its `before` baseline: if `<landtree>/build/land_snapshot.json`
+  is absent or does not match the landtree's `root`, `tree`, `tree_state`, and `ban_keys`, it
+  measures the baseline directly in the landtree at ledgered state so both `before` and `after` are
+  measured in the same isolated tree.
 - On `PASS`, every file owned by the group is re-checked against its pre-group ledgered state in the
   main tree before anything is written; if an in-flight agent modified any plan file, the group is
   reverted in the landtree, bisected if needed, and the conflicting plan is skipped and logged as
   `CONFLICT <task>: <files>`. Otherwise the plan's changed files are atomically copied back into the
-  main tree and ledgered.
+  main tree, ledgered, and the passing snapshot is saved to `<landtree>/build/land_snapshot.json`
+  and published to `tools/coop/land/state/last_snapshot.json` so later `land check` runs stay in
+  sync with `last_tree.json`.
 - Checkpoints (`tools.coop.land.checkpoint`) still run in the main tree on a quiet tree, rebuilding
   `build/us/report.json` so the main report and checkpoint baseline stay consistent.
 
@@ -52,14 +65,18 @@ A locked full build (`all_source progress`) plus the final link (`link_gate.run_
 same `hexdiff.lock`), then a whole-tree snapshot:
 
 - per-function marks from `hexdiff --all --json --no-build --no-baseline` (cached per unit in
-  `tools/coop/land/state/fn_cache.json`, keyed by the decomp/retail object shas plus a global key over
-  symbols/splits/objdiff.json/hexdiff/postprocess/`tools/coop/lib`; errored units are never cached);
+  `tools/coop/land/state/fn_cache.json` for the main tree or `<landtree>/build/fn_cache.json` for an
+  isolated landtree, keyed by the decomp/retail object shas plus a global key over the tree's
+  `symbols.txt`/`splits.txt`/`ldscript.lcf`/`objdiff.json`/`coop.json`/`tools/coop/targets.json` and
+  the tool scripts `hexdiff.py`/`postprocess_reloc_names.py`/`tools/coop/lib/*.py`; errored units
+  are never cached);
 - per-section identical data bytes and extab pass/fail;
 - per-unit and per-unpaired-header hard counts: faithful HARD categories plus `bans.py` counters;
 - link result (missing / multiply-defined names).
 
-Snapshots are stamped with the ban-counter set (`ban_keys`); a baseline taken with another counter set is
-re-measured rather than reused.
+Snapshots are stamped with the ban-counter set (`ban_keys`), `tree`, `tree_state`, and `root`; a
+baseline taken with another counter set, non-gated file state, or (in `--isolated` mode) another
+tree is re-measured rather than reused.
 
 ## Rejections
 
@@ -82,6 +99,7 @@ and the steering shapes found in wave-1 review:
 | `premangled_c_decl` | `extern "C" void __ct__13CPcKizunagramFv(T*);` — a hand-mangled C++ name given C linkage (one-line or inside an `extern "C" {}` block; counted with only comments masked) |
 | `callcast_view` | `((void (*)(T*))fn)(this);` — a named function called through a cast to another function-pointer type (also `reinterpret_cast<R (*)(…)>(fn)(…)`) |
 | `open_coded_inline` | an existing helper hand-expanded at a call site, in one of three compiler-shaped forms: the EH rethrow wrapper `try { *ptr = v; } catch (...) { throw; }` (reslist `push_back` etc. open-coded), a null-guarded *cast* pointer adjust `if (b != nullptr) s = ((T*)b) + 1; else s = nullptr;` (uncast SDK `if (h) t = h->next; else t = NULL;` is not counted), and an XOR of two comparisons `(a >= 0.0f) ^ (b >= 0.0f)` (`CPlane::isDifferentSide` open-coded) |
+| `lib_template_respecialize` | a per-TU re-specialization of a shared monolib container template (`reslist`, `_reslist_base`, `_reslist_node[_item]`, `_reslist_iterator`, `resvector`, `fixed_vector`): an explicit class specialization `template<> class __declspec(novtable) _reslist_base<T> {…};`, or an out-of-line member body for one concrete instantiation (`template <> _reslist_base<T>::~_reslist_base() {…}`, `reslist<T>::~reslist() {…}`); generic `template <typename T>` library definitions, explicit instantiations, plain uses, and specializations of other templates are not counted |
 
 The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; new ones are rejected.
 

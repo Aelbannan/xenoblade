@@ -12,41 +12,41 @@
     "docs/design/hub_batch1.md Q8.5 (CProcRoot): real `class CProcRoot : public CWorkThread`, drop `__declspec(novtable)` / hand tables / pre-mangled ctor call / raw vptr store, remove `-RTTI off`"
   ],
   "hub_includer_threshold": 3,
-  "total_functions": 58,
-  "total_units": 58,
-  "total_hub_units": 61,
-  "total_skipped_rename_only_units": 136,
+  "total_functions": 40,
+  "total_units": 40,
+  "total_hub_units": 60,
+  "total_skipped_rename_only_units": 137,
   "total_expected_gain": 0,
   "expected_reductions": {
     "tasks": {
-      "units": 58,
-      "symbols": 184,
-      "faithful_label_hits": 318,
-      "own_label_hits": 278,
-      "hand_vtable": 154,
-      "byte_blob": 22,
+      "units": 40,
+      "symbols": 139,
+      "faithful_label_hits": 220,
+      "own_label_hits": 186,
+      "hand_vtable": 93,
+      "byte_blob": 15,
       "data_vtables_externs": 31,
       "data_vtables_units": 1,
       "rtti_off_units": 0
     },
     "hub_units": {
-      "units": 61,
+      "units": 60,
       "symbols": 286,
-      "faithful_label_hits": 478,
-      "own_label_hits": 362,
-      "hand_vtable": 209,
-      "byte_blob": 40,
+      "faithful_label_hits": 480,
+      "own_label_hits": 364,
+      "hand_vtable": 187,
+      "byte_blob": 41,
       "data_vtables_externs": 306,
       "data_vtables_units": 10,
       "rtti_off_units": 4
     },
     "total_actionable": {
-      "units": 119,
-      "symbols": 470,
-      "faithful_label_hits": 796,
-      "own_label_hits": 640,
-      "hand_vtable": 363,
-      "byte_blob": 62,
+      "units": 100,
+      "symbols": 425,
+      "faithful_label_hits": 700,
+      "own_label_hits": 550,
+      "hand_vtable": 280,
+      "byte_blob": 56,
       "data_vtables_externs": 337,
       "data_vtables_units": 11,
       "rtti_off_units": 4
@@ -54,12 +54,12 @@
   },
   "mechanical_tool": "tools/coop/gen_rtti_plan.py",
   "mechanical_functions": 0,
-  "non_mechanical_actionable_functions": 58,
+  "non_mechanical_actionable_functions": 40,
   "summary_by_root_cause": [
     {
       "root_cause": "rtti_real_class",
       "title": "TU-wide real class / compiler-emitted vtable & RTTI recovery (non-hub <= 3 TUs)",
-      "count": 58,
+      "count": 40,
       "expected_gain": 0,
       "mechanical": "No (agent TU-wide real-class/RTTI edit + orchestrator rename/configure prestep)",
       "mechanical_count": 0,
@@ -68,21 +68,12 @@
         "main/kyoshin/cf/CtrlMoveNpc",
         "main/kyoshin/cfsys/CfObjectImplWalker",
         "main/kyoshin/cf/CfScript",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN",
         "main/monolib/src/scn/CScnItemId",
         "main/kyoshin/cf/CfHikariItemManager",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK",
         "main/kyoshin/cf/CfGimmickElv",
         "main/kyoshin/cf/CfGimmickWarp",
         "main/monolib/src/scn/CScnItemAnim",
         "main/kyoshin/CSimpleEveTalkWin",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP",
         "main/kyoshin/cfsys/CfObjectImplNpc",
         "main/kyoshin/menu/CMenuKizunaTalk",
         "main/kyoshin/menu/CMenuLandTelop",
@@ -91,28 +82,19 @@
         "main/kyoshin/cf/CfGimmickJump",
         "main/kyoshin/CModelDisp",
         "main/kyoshin/CPartyStateWin",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL",
-        "main/kyoshin/code_802B8A3C",
         "main/kyoshin/makecrystal/CMCCrystalList",
         "main/kyoshin/menu/CMenuBattleDamage",
         "main/kyoshin/CKizunaTalkList",
         "main/kyoshin/cf/CtrlNpc",
         "main/kyoshin/cf/CfGimmickEne",
-        "main/kyoshin/cf/voice/CCharVoiceMan",
         "main/monolib/src/lib/CLibCriMoviePlay",
+        "main/kyoshin/cf/voice/CCharVoiceMan",
         "main/kyoshin/menu/CMenuFade",
-        "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN",
         "main/kyoshin/cf/CTaskREvent",
         "main/kyoshin/cf/CfMapMineManager",
         "main/kyoshin/cf/CfCam",
         "main/kyoshin/CUIErrMesWin",
         "main/kyoshin/CSaveLoad",
-        "main/monolib/src/effect/CETrail",
         "main/kyoshin/cf/CfRes",
         "main/kyoshin/CTimeLightGrp",
         "main/monolib/src/scn/CScnFilterMan",
@@ -586,124 +568,6 @@
       ]
     },
     {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp",
-      "symbol": "chainVoicePlayById__FPQ22cf16CVS_THREAD_CHAINP10CCharVoicei",
-      "size": 128,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_CHAIN in `kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN` (2 JP sym(s), 6 label hit(s), hand_vtable=4).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_CHAIN`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 4 `ban:hand_vtable` hit(s); 4 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_CHAIN` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_CHAIN",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=4, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=6 (own=4)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539A3C=__vt__Q22cf16CVS_THREAD_CHAIN lbl_eu_80539A58=cf_CVS_THREAD_CHAIN_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.o`: __vt__Q22cf16CVS_THREAD_CHAIN",
-        "sym `lbl_eu_80539A3C` -> `__vt__Q22cf16CVS_THREAD_CHAIN` [vtable .data sz=0x1C 0x80539A3C] hits=3",
-        "sym `lbl_eu_80539A58` -> `cf_CVS_THREAD_CHAIN_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539A58] hits=3",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN --all --pair-alias lbl_eu_80539A3C=__vt__Q22cf16CVS_THREAD_CHAIN --pair-alias lbl_eu_80539A58=cf_CVS_THREAD_CHAIN_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": "Cross-TU references to these `lbl_` symbols exist outside this unit (lbl_eu_80539A58 in src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp (2)); do NOT edit `config/` — record symbol renames in `/tmp/xb/plans/<task>.renames` (the land gate applies them to `config/{us,eu}/symbols.txt`).",
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_CHAIN) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN --all --pair-alias lbl_eu_80539A3C=__vt__Q22cf16CVS_THREAD_CHAIN --pair-alias lbl_eu_80539A58=cf_CVS_THREAD_CHAIN_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_CHAIN"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539A3C=__vt__Q22cf16CVS_THREAD_CHAIN",
-        "lbl_eu_80539A58=cf_CVS_THREAD_CHAIN_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539A3C",
-          "new_name": "__vt__Q22cf16CVS_THREAD_CHAIN",
-          "rename": "lbl_eu_80539A3C=__vt__Q22cf16CVS_THREAD_CHAIN",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539A3C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_CHAIN",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp",
-              "count": 2,
-              "lines": [
-                40,
-                194
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.hpp",
-              "count": 1,
-              "lines": [
-                47
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539A58",
-          "new_name": "cf_CVS_THREAD_CHAIN_hierarchy",
-          "rename": "lbl_eu_80539A58=cf_CVS_THREAD_CHAIN_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539A58",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_CHAIN",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp",
-              "count": 1,
-              "lines": [
-                204
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp",
-              "count": 2,
-              "lines": [
-                182,
-                236
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 6,
-      "own_label_hits": 4,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 4,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf16CVS_THREAD_CHAIN"
-      ]
-    },
-    {
       "unit": "main/monolib/src/scn/CScnItemId",
       "source_path": "libs/monolib/src/scn/CScnItemId.cpp",
       "header_path": "libs/monolib/src/scn/CScnItemId.hpp",
@@ -941,783 +805,6 @@
       "data_vtables_externs": [],
       "missing_emitted_symbols": [
         "__vt__Q22cf19CfHikariItemManager"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp",
-      "symbol": "advanceSlot1__15CVS_THREAD_DOWNFv",
-      "size": 188,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_DOWN in `kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN` (2 JP sym(s), 5 label hit(s), hand_vtable=9).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_DOWN`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 9 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_DOWN` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_DOWN",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=9, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539A8C=__vt__Q22cf15CVS_THREAD_DOWN lbl_eu_80539AA8=cf_CVS_THREAD_DOWN_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.o`: __vt__Q22cf15CVS_THREAD_DOWN",
-        "sym `lbl_eu_80539A8C` -> `__vt__Q22cf15CVS_THREAD_DOWN` [vtable .data sz=0x1C 0x80539A8C] hits=3",
-        "sym `lbl_eu_80539AA8` -> `cf_CVS_THREAD_DOWN_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539AA8] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN --all --pair-alias lbl_eu_80539A8C=__vt__Q22cf15CVS_THREAD_DOWN --pair-alias lbl_eu_80539AA8=cf_CVS_THREAD_DOWN_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_DOWN) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN --all --pair-alias lbl_eu_80539A8C=__vt__Q22cf15CVS_THREAD_DOWN --pair-alias lbl_eu_80539AA8=cf_CVS_THREAD_DOWN_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_DOWN"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539A8C=__vt__Q22cf15CVS_THREAD_DOWN",
-        "lbl_eu_80539AA8=cf_CVS_THREAD_DOWN_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539A8C",
-          "new_name": "__vt__Q22cf15CVS_THREAD_DOWN",
-          "rename": "lbl_eu_80539A8C=__vt__Q22cf15CVS_THREAD_DOWN",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539A8C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_DOWN",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp",
-              "count": 2,
-              "lines": [
-                36,
-                193
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.hpp",
-              "count": 1,
-              "lines": [
-                89
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539AA8",
-          "new_name": "cf_CVS_THREAD_DOWN_hierarchy",
-          "rename": "lbl_eu_80539AA8=cf_CVS_THREAD_DOWN_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539AA8",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_DOWN",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp",
-              "count": 2,
-              "lines": [
-                203,
-                241
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 9,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf15CVS_THREAD_DOWN"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp",
-      "symbol": "EndVoice_RemoveVoice__FP21CVS_THREAD_BATTLE_ENDP10CCharVoice",
-      "size": 120,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_BATTLE_END in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END` (2 JP sym(s), 5 label hit(s), hand_vtable=7).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_BATTLE_END`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 7 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_BATTLE_END` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_BATTLE_END",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=7, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_805399B8=__vt__Q22cf21CVS_THREAD_BATTLE_END lbl_eu_805399D4=cf_CVS_THREAD_BATTLE_END_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.o`: __vt__Q22cf21CVS_THREAD_BATTLE_END",
-        "sym `lbl_eu_805399B8` -> `__vt__Q22cf21CVS_THREAD_BATTLE_END` [vtable .data sz=0x1C 0x805399B8] hits=3",
-        "sym `lbl_eu_805399D4` -> `cf_CVS_THREAD_BATTLE_END_hierarchy` [rtti_hierarchy .data sz=0xC 0x805399D4] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END --all --pair-alias lbl_eu_805399B8=__vt__Q22cf21CVS_THREAD_BATTLE_END --pair-alias lbl_eu_805399D4=cf_CVS_THREAD_BATTLE_END_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_BATTLE_END) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END --all --pair-alias lbl_eu_805399B8=__vt__Q22cf21CVS_THREAD_BATTLE_END --pair-alias lbl_eu_805399D4=cf_CVS_THREAD_BATTLE_END_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_BATTLE_END"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_805399B8=__vt__Q22cf21CVS_THREAD_BATTLE_END",
-        "lbl_eu_805399D4=cf_CVS_THREAD_BATTLE_END_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_805399B8",
-          "new_name": "__vt__Q22cf21CVS_THREAD_BATTLE_END",
-          "rename": "lbl_eu_805399B8=__vt__Q22cf21CVS_THREAD_BATTLE_END",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x805399B8",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_BATTLE_END",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp",
-              "count": 2,
-              "lines": [
-                227,
-                465
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.hpp",
-              "count": 1,
-              "lines": [
-                97
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_805399D4",
-          "new_name": "cf_CVS_THREAD_BATTLE_END_hierarchy",
-          "rename": "lbl_eu_805399D4=cf_CVS_THREAD_BATTLE_END_hierarchy",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x805399D4",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_BATTLE_END",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp",
-              "count": 2,
-              "lines": [
-                475,
-                497
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 7,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf21CVS_THREAD_BATTLE_END"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp",
-      "symbol": "CVSBattleEndSPRemoveVoice__FP24CVS_THREAD_BATTLE_END_SPP10CCharVoice",
-      "size": 120,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_BATTLE_END_SP in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP` (2 JP sym(s), 5 label hit(s), hand_vtable=5, byte_blob=4).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_BATTLE_END_SP`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 5 `ban:hand_vtable` hit(s); 4 `ban:byte_blob` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_BATTLE_END_SP` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_BATTLE_END_SP",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=5, ban:byte_blob=4, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8053A1B8=__vt__Q22cf24CVS_THREAD_BATTLE_END_SP lbl_eu_8053A1D4=cf_CVS_THREAD_BATTLE_END_SP_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.o`: __vt__Q22cf24CVS_THREAD_BATTLE_END_SP",
-        "sym `lbl_eu_8053A1B8` -> `__vt__Q22cf24CVS_THREAD_BATTLE_END_SP` [vtable .data sz=0x1C 0x8053A1B8] hits=3",
-        "sym `lbl_eu_8053A1D4` -> `cf_CVS_THREAD_BATTLE_END_SP_hierarchy` [rtti_hierarchy .data sz=0xC 0x8053A1D4] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP --all --pair-alias lbl_eu_8053A1B8=__vt__Q22cf24CVS_THREAD_BATTLE_END_SP --pair-alias lbl_eu_8053A1D4=cf_CVS_THREAD_BATTLE_END_SP_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_BATTLE_END_SP) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP --all --pair-alias lbl_eu_8053A1B8=__vt__Q22cf24CVS_THREAD_BATTLE_END_SP --pair-alias lbl_eu_8053A1D4=cf_CVS_THREAD_BATTLE_END_SP_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_BATTLE_END_SP"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_8053A1B8=__vt__Q22cf24CVS_THREAD_BATTLE_END_SP",
-        "lbl_eu_8053A1D4=cf_CVS_THREAD_BATTLE_END_SP_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_8053A1B8",
-          "new_name": "__vt__Q22cf24CVS_THREAD_BATTLE_END_SP",
-          "rename": "lbl_eu_8053A1B8=__vt__Q22cf24CVS_THREAD_BATTLE_END_SP",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x8053A1B8",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_BATTLE_END_SP",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp",
-              "count": 2,
-              "lines": [
-                124,
-                410
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.hpp",
-              "count": 1,
-              "lines": [
-                139
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8053A1D4",
-          "new_name": "cf_CVS_THREAD_BATTLE_END_SP_hierarchy",
-          "rename": "lbl_eu_8053A1D4=cf_CVS_THREAD_BATTLE_END_SP_hierarchy",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8053A1D4",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_BATTLE_END_SP",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP.cpp",
-              "count": 2,
-              "lines": [
-                420,
-                428
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 5,
-      "byte_blob_count": 4,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf24CVS_THREAD_BATTLE_END_SP"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp",
-      "symbol": "advanceSlot1__16CVS_THREAD_FAINTFv",
-      "size": 188,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_FAINT in `kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT` (2 JP sym(s), 5 label hit(s), hand_vtable=5).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_FAINT`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 5 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_FAINT` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_FAINT",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=5, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539B7C=__vt__Q22cf16CVS_THREAD_FAINT lbl_eu_80539B98=cf_CVS_THREAD_FAINT_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.o`: __vt__Q22cf16CVS_THREAD_FAINT",
-        "sym `lbl_eu_80539B7C` -> `__vt__Q22cf16CVS_THREAD_FAINT` [vtable .data sz=0x1C 0x80539B7C] hits=3",
-        "sym `lbl_eu_80539B98` -> `cf_CVS_THREAD_FAINT_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539B98] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT --all --pair-alias lbl_eu_80539B7C=__vt__Q22cf16CVS_THREAD_FAINT --pair-alias lbl_eu_80539B98=cf_CVS_THREAD_FAINT_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_FAINT) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT --all --pair-alias lbl_eu_80539B7C=__vt__Q22cf16CVS_THREAD_FAINT --pair-alias lbl_eu_80539B98=cf_CVS_THREAD_FAINT_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_FAINT"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539B7C=__vt__Q22cf16CVS_THREAD_FAINT",
-        "lbl_eu_80539B98=cf_CVS_THREAD_FAINT_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539B7C",
-          "new_name": "__vt__Q22cf16CVS_THREAD_FAINT",
-          "rename": "lbl_eu_80539B7C=__vt__Q22cf16CVS_THREAD_FAINT",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539B7C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_FAINT",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp",
-              "count": 2,
-              "lines": [
-                38,
-                203
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.hpp",
-              "count": 1,
-              "lines": [
-                27
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539B98",
-          "new_name": "cf_CVS_THREAD_FAINT_hierarchy",
-          "rename": "lbl_eu_80539B98=cf_CVS_THREAD_FAINT_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539B98",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_FAINT",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_FAINT.cpp",
-              "count": 2,
-              "lines": [
-                213,
-                222
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 5,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf16CVS_THREAD_FAINT"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.hpp",
-      "symbol": "PartyGage_RemoveVoice_85A8__FP21CVS_THREAD_PARTY_GAGEP10CCharVoice",
-      "size": 120,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_PARTY_GAGE in `kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE` (2 JP sym(s), 5 label hit(s), hand_vtable=5).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_PARTY_GAGE`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 5 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_PARTY_GAGE` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_PARTY_GAGE",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=5, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539C6C=__vt__Q22cf21CVS_THREAD_PARTY_GAGE lbl_eu_80539C88=cf_CVS_THREAD_PARTY_GAGE_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.o`: __vt__Q22cf21CVS_THREAD_PARTY_GAGE",
-        "sym `lbl_eu_80539C6C` -> `__vt__Q22cf21CVS_THREAD_PARTY_GAGE` [vtable .data sz=0x1C 0x80539C6C] hits=3",
-        "sym `lbl_eu_80539C88` -> `cf_CVS_THREAD_PARTY_GAGE_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539C88] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE --all --pair-alias lbl_eu_80539C6C=__vt__Q22cf21CVS_THREAD_PARTY_GAGE --pair-alias lbl_eu_80539C88=cf_CVS_THREAD_PARTY_GAGE_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_PARTY_GAGE) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE --all --pair-alias lbl_eu_80539C6C=__vt__Q22cf21CVS_THREAD_PARTY_GAGE --pair-alias lbl_eu_80539C88=cf_CVS_THREAD_PARTY_GAGE_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_PARTY_GAGE"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539C6C=__vt__Q22cf21CVS_THREAD_PARTY_GAGE",
-        "lbl_eu_80539C88=cf_CVS_THREAD_PARTY_GAGE_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539C6C",
-          "new_name": "__vt__Q22cf21CVS_THREAD_PARTY_GAGE",
-          "rename": "lbl_eu_80539C6C=__vt__Q22cf21CVS_THREAD_PARTY_GAGE",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539C6C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_PARTY_GAGE",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp",
-              "count": 2,
-              "lines": [
-                47,
-                246
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.hpp",
-              "count": 1,
-              "lines": [
-                70
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539C88",
-          "new_name": "cf_CVS_THREAD_PARTY_GAGE_hierarchy",
-          "rename": "lbl_eu_80539C88=cf_CVS_THREAD_PARTY_GAGE_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539C88",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_PARTY_GAGE",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_PARTY_GAGE.cpp",
-              "count": 2,
-              "lines": [
-                256,
-                265
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 5,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf21CVS_THREAD_PARTY_GAGE"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.hpp",
-      "symbol": "SuddenVxPlayVoice__FP17CVS_THREAD_SUDDENP10CCharVoicei",
-      "size": 128,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_SUDDEN in `kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN` (2 JP sym(s), 5 label hit(s), hand_vtable=5).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_SUDDEN`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 5 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_SUDDEN` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_SUDDEN",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=5, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539CF4=__vt__Q22cf17CVS_THREAD_SUDDEN lbl_eu_80539D10=cf_CVS_THREAD_SUDDEN_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.o`: __vt__Q22cf17CVS_THREAD_SUDDEN",
-        "sym `lbl_eu_80539CF4` -> `__vt__Q22cf17CVS_THREAD_SUDDEN` [vtable .data sz=0x1C 0x80539CF4] hits=3",
-        "sym `lbl_eu_80539D10` -> `cf_CVS_THREAD_SUDDEN_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539D10] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN --all --pair-alias lbl_eu_80539CF4=__vt__Q22cf17CVS_THREAD_SUDDEN --pair-alias lbl_eu_80539D10=cf_CVS_THREAD_SUDDEN_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_SUDDEN) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN --all --pair-alias lbl_eu_80539CF4=__vt__Q22cf17CVS_THREAD_SUDDEN --pair-alias lbl_eu_80539D10=cf_CVS_THREAD_SUDDEN_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_SUDDEN"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539CF4=__vt__Q22cf17CVS_THREAD_SUDDEN",
-        "lbl_eu_80539D10=cf_CVS_THREAD_SUDDEN_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539CF4",
-          "new_name": "__vt__Q22cf17CVS_THREAD_SUDDEN",
-          "rename": "lbl_eu_80539CF4=__vt__Q22cf17CVS_THREAD_SUDDEN",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539CF4",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_SUDDEN",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp",
-              "count": 2,
-              "lines": [
-                35,
-                124
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.hpp",
-              "count": 1,
-              "lines": [
-                59
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539D10",
-          "new_name": "cf_CVS_THREAD_SUDDEN_hierarchy",
-          "rename": "lbl_eu_80539D10=cf_CVS_THREAD_SUDDEN_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539D10",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_SUDDEN",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_SUDDEN.cpp",
-              "count": 2,
-              "lines": [
-                134,
-                143
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 5,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf17CVS_THREAD_SUDDEN"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp",
-      "symbol": "VisBreak_GetSizeConstF__FP23CVS_THREAD_VISION_BREAK",
-      "size": 8,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_VISION_BREAK in `kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK` (2 JP sym(s), 5 label hit(s), hand_vtable=5).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_VISION_BREAK`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 5 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_VISION_BREAK` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_VISION_BREAK",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=5, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539D88=__vt__Q22cf23CVS_THREAD_VISION_BREAK lbl_eu_80539DA4=cf_CVS_THREAD_VISION_BREAK_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.o`: __vt__Q22cf23CVS_THREAD_VISION_BREAK",
-        "sym `lbl_eu_80539D88` -> `__vt__Q22cf23CVS_THREAD_VISION_BREAK` [vtable .data sz=0x1C 0x80539D88] hits=3",
-        "sym `lbl_eu_80539DA4` -> `cf_CVS_THREAD_VISION_BREAK_hierarchy` [rtti_hierarchy .data sz=0xC 0x80539DA4] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK --all --pair-alias lbl_eu_80539D88=__vt__Q22cf23CVS_THREAD_VISION_BREAK --pair-alias lbl_eu_80539DA4=cf_CVS_THREAD_VISION_BREAK_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_VISION_BREAK) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK --all --pair-alias lbl_eu_80539D88=__vt__Q22cf23CVS_THREAD_VISION_BREAK --pair-alias lbl_eu_80539DA4=cf_CVS_THREAD_VISION_BREAK_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_VISION_BREAK"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539D88=__vt__Q22cf23CVS_THREAD_VISION_BREAK",
-        "lbl_eu_80539DA4=cf_CVS_THREAD_VISION_BREAK_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539D88",
-          "new_name": "__vt__Q22cf23CVS_THREAD_VISION_BREAK",
-          "rename": "lbl_eu_80539D88=__vt__Q22cf23CVS_THREAD_VISION_BREAK",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539D88",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_VISION_BREAK",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp",
-              "count": 2,
-              "lines": [
-                62,
-                241
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.hpp",
-              "count": 1,
-              "lines": [
-                86
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539DA4",
-          "new_name": "cf_CVS_THREAD_VISION_BREAK_hierarchy",
-          "rename": "lbl_eu_80539DA4=cf_CVS_THREAD_VISION_BREAK_hierarchy",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x80539DA4",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_VISION_BREAK",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp",
-              "count": 2,
-              "lines": [
-                251,
-                275
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 5,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf23CVS_THREAD_VISION_BREAK"
       ]
     },
     {
@@ -2147,116 +1234,6 @@
       "data_vtables_externs": [],
       "missing_emitted_symbols": [
         "__vt__17CSimpleEveTalkWin"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp",
-      "symbol": "EhpVxOnComplete__FP14CVS_THREAD_EHP",
-      "size": 72,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_EHP in `kyoshin/cf/voice/cvsys/CVS_THREAD_EHP` (2 JP sym(s), 4 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_EHP`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_EHP` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_EHP",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=4 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539B2C=__vt__Q22cf14CVS_THREAD_EHP lbl_eu_80539B48=cf_CVS_THREAD_EHP_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.o`: __vt__Q22cf14CVS_THREAD_EHP",
-        "sym `lbl_eu_80539B2C` -> `__vt__Q22cf14CVS_THREAD_EHP` [vtable .data sz=0x1C 0x80539B2C] hits=2",
-        "sym `lbl_eu_80539B48` -> `cf_CVS_THREAD_EHP_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539B48] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_EHP --all --pair-alias lbl_eu_80539B2C=__vt__Q22cf14CVS_THREAD_EHP --pair-alias lbl_eu_80539B48=cf_CVS_THREAD_EHP_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": "Cross-TU references to these `lbl_` symbols exist outside this unit (lbl_eu_80539B48 in src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp (2)); do NOT edit `config/` — record symbol renames in `/tmp/xb/plans/<task>.renames` (the land gate applies them to `config/{us,eu}/symbols.txt`).",
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_EHP) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_EHP --all --pair-alias lbl_eu_80539B2C=__vt__Q22cf14CVS_THREAD_EHP --pair-alias lbl_eu_80539B48=cf_CVS_THREAD_EHP_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_EHP`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_EHP"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539B2C=__vt__Q22cf14CVS_THREAD_EHP",
-        "lbl_eu_80539B48=cf_CVS_THREAD_EHP_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539B2C",
-          "new_name": "__vt__Q22cf14CVS_THREAD_EHP",
-          "rename": "lbl_eu_80539B2C=__vt__Q22cf14CVS_THREAD_EHP",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539B2C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_EHP",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.cpp",
-              "count": 1,
-              "lines": [
-                270
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_EHP.hpp",
-              "count": 1,
-              "lines": [
-                142
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539B48",
-          "new_name": "cf_CVS_THREAD_EHP_hierarchy",
-          "rename": "lbl_eu_80539B48=cf_CVS_THREAD_EHP_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539B48",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_EHP",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_DOWN.cpp",
-              "count": 2,
-              "lines": [
-                183,
-                246
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 4,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf14CVS_THREAD_EHP"
       ]
     },
     {
@@ -3057,701 +2034,6 @@
       ]
     },
     {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp",
-      "symbol": "create__22CVS_THREAD_BATTLE_MAINFi",
-      "size": 344,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_BATTLE_MAIN in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_BATTLE_MAIN`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_BATTLE_MAIN` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_BATTLE_MAIN",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8053AA7C=__vt__Q22cf22CVS_THREAD_BATTLE_MAIN lbl_eu_8053AA98=cf_CVS_THREAD_BATTLE_MAIN_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.o`: __vt__Q22cf22CVS_THREAD_BATTLE_MAIN",
-        "sym `lbl_eu_8053AA7C` -> `__vt__Q22cf22CVS_THREAD_BATTLE_MAIN` [vtable .data sz=0x1C 0x8053AA7C] hits=2",
-        "sym `lbl_eu_8053AA98` -> `cf_CVS_THREAD_BATTLE_MAIN_hierarchy` [rtti_hierarchy .data sz=0x10 0x8053AA98] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN --all --pair-alias lbl_eu_8053AA7C=__vt__Q22cf22CVS_THREAD_BATTLE_MAIN --pair-alias lbl_eu_8053AA98=cf_CVS_THREAD_BATTLE_MAIN_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_BATTLE_MAIN) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN --all --pair-alias lbl_eu_8053AA7C=__vt__Q22cf22CVS_THREAD_BATTLE_MAIN --pair-alias lbl_eu_8053AA98=cf_CVS_THREAD_BATTLE_MAIN_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_BATTLE_MAIN"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_8053AA7C=__vt__Q22cf22CVS_THREAD_BATTLE_MAIN",
-        "lbl_eu_8053AA98=cf_CVS_THREAD_BATTLE_MAIN_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_8053AA7C",
-          "new_name": "__vt__Q22cf22CVS_THREAD_BATTLE_MAIN",
-          "rename": "lbl_eu_8053AA7C=__vt__Q22cf22CVS_THREAD_BATTLE_MAIN",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x8053AA7C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_BATTLE_MAIN",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.cpp",
-              "count": 2,
-              "lines": [
-                102,
-                678
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8053AA98",
-          "new_name": "cf_CVS_THREAD_BATTLE_MAIN_hierarchy",
-          "rename": "lbl_eu_8053AA98=cf_CVS_THREAD_BATTLE_MAIN_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x8053AA98",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_BATTLE_MAIN",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf22CVS_THREAD_BATTLE_MAIN"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp",
-      "symbol": "advanceIndex__14CVS_THREAD_BUFFv",
-      "size": 128,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_BUF in `kyoshin/cf/voice/cvsys/CVS_THREAD_BUF` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_BUF`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove any hand vtable/RTTI stubs and raw vptr stores, and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_BUF` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_BUF",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=0)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539A04=__vt__Q22cf14CVS_THREAD_BUF lbl_eu_80539A20=cf_CVS_THREAD_BUF_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.o`: __vt__Q22cf14CVS_THREAD_BUF",
-        "sym `lbl_eu_80539A04` -> `__vt__Q22cf14CVS_THREAD_BUF` [vtable .data sz=0x1C 0x80539A04] hits=0",
-        "sym `lbl_eu_80539A20` -> `cf_CVS_THREAD_BUF_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539A20] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BUF --all --pair-alias lbl_eu_80539A04=__vt__Q22cf14CVS_THREAD_BUF --pair-alias lbl_eu_80539A20=cf_CVS_THREAD_BUF_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": "Cross-TU references to these `lbl_` symbols exist outside this unit (lbl_eu_80539A20 in src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp (2)); do NOT edit `config/` — record symbol renames in `/tmp/xb/plans/<task>.renames` (the land gate applies them to `config/{us,eu}/symbols.txt`).",
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_BUF) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BUF --all --pair-alias lbl_eu_80539A04=__vt__Q22cf14CVS_THREAD_BUF --pair-alias lbl_eu_80539A20=cf_CVS_THREAD_BUF_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_BUF`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_BUF"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539A04=__vt__Q22cf14CVS_THREAD_BUF",
-        "lbl_eu_80539A20=cf_CVS_THREAD_BUF_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539A04",
-          "new_name": "__vt__Q22cf14CVS_THREAD_BUF",
-          "rename": "lbl_eu_80539A04=__vt__Q22cf14CVS_THREAD_BUF",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539A04",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_BUF",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        },
-        {
-          "old_name": "lbl_eu_80539A20",
-          "new_name": "cf_CVS_THREAD_BUF_hierarchy",
-          "rename": "lbl_eu_80539A20=cf_CVS_THREAD_BUF_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539A20",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_BUF",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp",
-              "count": 2,
-              "lines": [
-                436,
-                502
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 0,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf14CVS_THREAD_BUF"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp",
-      "symbol": "HageRemoveVoice__FP15CVS_THREAD_HAGEP10CCharVoice",
-      "size": 120,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_HAGE in `kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_HAGE`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_HAGE` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_HAGE",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539BCC=__vt__Q22cf15CVS_THREAD_HAGE lbl_eu_80539BE8=cf_CVS_THREAD_HAGE_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.o`: __vt__Q22cf15CVS_THREAD_HAGE",
-        "sym `lbl_eu_80539BCC` -> `__vt__Q22cf15CVS_THREAD_HAGE` [vtable .data sz=0x1C 0x80539BCC] hits=2",
-        "sym `lbl_eu_80539BE8` -> `cf_CVS_THREAD_HAGE_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539BE8] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE --all --pair-alias lbl_eu_80539BCC=__vt__Q22cf15CVS_THREAD_HAGE --pair-alias lbl_eu_80539BE8=cf_CVS_THREAD_HAGE_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_HAGE) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE --all --pair-alias lbl_eu_80539BCC=__vt__Q22cf15CVS_THREAD_HAGE --pair-alias lbl_eu_80539BE8=cf_CVS_THREAD_HAGE_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_HAGE"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539BCC=__vt__Q22cf15CVS_THREAD_HAGE",
-        "lbl_eu_80539BE8=cf_CVS_THREAD_HAGE_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539BCC",
-          "new_name": "__vt__Q22cf15CVS_THREAD_HAGE",
-          "rename": "lbl_eu_80539BCC=__vt__Q22cf15CVS_THREAD_HAGE",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539BCC",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_HAGE",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.cpp",
-              "count": 1,
-              "lines": [
-                36
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HAGE.hpp",
-              "count": 1,
-              "lines": [
-                36
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539BE8",
-          "new_name": "cf_CVS_THREAD_HAGE_hierarchy",
-          "rename": "lbl_eu_80539BE8=cf_CVS_THREAD_HAGE_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539BE8",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_HAGE",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf15CVS_THREAD_HAGE"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp",
-      "symbol": "HpVoice_RemoveVoice__FP13CVS_THREAD_HPP10CCharVoice",
-      "size": 88,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_HP in `kyoshin/cf/voice/cvsys/CVS_THREAD_HP` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_HP`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_HP` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_HP",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539C1C=__vt__Q22cf13CVS_THREAD_HP lbl_eu_80539C38=cf_CVS_THREAD_HP_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.o`: __vt__Q22cf13CVS_THREAD_HP",
-        "sym `lbl_eu_80539C1C` -> `__vt__Q22cf13CVS_THREAD_HP` [vtable .data sz=0x1C 0x80539C1C] hits=2",
-        "sym `lbl_eu_80539C38` -> `cf_CVS_THREAD_HP_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539C38] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_HP --all --pair-alias lbl_eu_80539C1C=__vt__Q22cf13CVS_THREAD_HP --pair-alias lbl_eu_80539C38=cf_CVS_THREAD_HP_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_HP) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_HP --all --pair-alias lbl_eu_80539C1C=__vt__Q22cf13CVS_THREAD_HP --pair-alias lbl_eu_80539C38=cf_CVS_THREAD_HP_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_HP`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_HP"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539C1C=__vt__Q22cf13CVS_THREAD_HP",
-        "lbl_eu_80539C38=cf_CVS_THREAD_HP_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539C1C",
-          "new_name": "__vt__Q22cf13CVS_THREAD_HP",
-          "rename": "lbl_eu_80539C1C=__vt__Q22cf13CVS_THREAD_HP",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539C1C",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_HP",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
-              "count": 1,
-              "lines": [
-                68
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp",
-              "count": 1,
-              "lines": [
-                84
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539C38",
-          "new_name": "cf_CVS_THREAD_HP_hierarchy",
-          "rename": "lbl_eu_80539C38=cf_CVS_THREAD_HP_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539C38",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_HP",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf13CVS_THREAD_HP"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp",
-      "symbol": "TensUp_RemoveVoice__FP21CVS_THREAD_TENSION_UPP10CCharVoice",
-      "size": 88,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_TENSION_UP in `kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_TENSION_UP`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_TENSION_UP` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_TENSION_UP",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539D44=__vt__Q22cf21CVS_THREAD_TENSION_UP lbl_eu_80539D60=cf_CVS_THREAD_TENSION_UP_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.o`: __vt__Q22cf21CVS_THREAD_TENSION_UP",
-        "sym `lbl_eu_80539D44` -> `__vt__Q22cf21CVS_THREAD_TENSION_UP` [vtable .data sz=0x1C 0x80539D44] hits=2",
-        "sym `lbl_eu_80539D60` -> `cf_CVS_THREAD_TENSION_UP_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539D60] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP --all --pair-alias lbl_eu_80539D44=__vt__Q22cf21CVS_THREAD_TENSION_UP --pair-alias lbl_eu_80539D60=cf_CVS_THREAD_TENSION_UP_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_TENSION_UP) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP --all --pair-alias lbl_eu_80539D44=__vt__Q22cf21CVS_THREAD_TENSION_UP --pair-alias lbl_eu_80539D60=cf_CVS_THREAD_TENSION_UP_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_TENSION_UP"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539D44=__vt__Q22cf21CVS_THREAD_TENSION_UP",
-        "lbl_eu_80539D60=cf_CVS_THREAD_TENSION_UP_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539D44",
-          "new_name": "__vt__Q22cf21CVS_THREAD_TENSION_UP",
-          "rename": "lbl_eu_80539D44=__vt__Q22cf21CVS_THREAD_TENSION_UP",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539D44",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_TENSION_UP",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp",
-              "count": 1,
-              "lines": [
-                82
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.hpp",
-              "count": 1,
-              "lines": [
-                41
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539D60",
-          "new_name": "cf_CVS_THREAD_TENSION_UP_hierarchy",
-          "rename": "lbl_eu_80539D60=cf_CVS_THREAD_TENSION_UP_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539D60",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_TENSION_UP",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf21CVS_THREAD_TENSION_UP"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp",
-      "symbol": "VisionTell_RemoveVoice__FP22CVS_THREAD_VISION_TELLP10CCharVoice",
-      "size": 120,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_VISION_TELL in `kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_VISION_TELL`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_VISION_TELL` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_VISION_TELL",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539DD4=__vt__Q22cf22CVS_THREAD_VISION_TELL lbl_eu_80539DF0=cf_CVS_THREAD_VISION_TELL_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.o`: __vt__Q22cf22CVS_THREAD_VISION_TELL",
-        "sym `lbl_eu_80539DD4` -> `__vt__Q22cf22CVS_THREAD_VISION_TELL` [vtable .data sz=0x1C 0x80539DD4] hits=2",
-        "sym `lbl_eu_80539DF0` -> `cf_CVS_THREAD_VISION_TELL_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539DF0] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL --all --pair-alias lbl_eu_80539DD4=__vt__Q22cf22CVS_THREAD_VISION_TELL --pair-alias lbl_eu_80539DF0=cf_CVS_THREAD_VISION_TELL_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_VISION_TELL) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL --all --pair-alias lbl_eu_80539DD4=__vt__Q22cf22CVS_THREAD_VISION_TELL --pair-alias lbl_eu_80539DF0=cf_CVS_THREAD_VISION_TELL_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_VISION_TELL"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539DD4=__vt__Q22cf22CVS_THREAD_VISION_TELL",
-        "lbl_eu_80539DF0=cf_CVS_THREAD_VISION_TELL_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539DD4",
-          "new_name": "__vt__Q22cf22CVS_THREAD_VISION_TELL",
-          "rename": "lbl_eu_80539DD4=__vt__Q22cf22CVS_THREAD_VISION_TELL",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539DD4",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_VISION_TELL",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp",
-              "count": 1,
-              "lines": [
-                35
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.hpp",
-              "count": 1,
-              "lines": [
-                86
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539DF0",
-          "new_name": "cf_CVS_THREAD_VISION_TELL_hierarchy",
-          "rename": "lbl_eu_80539DF0=cf_CVS_THREAD_VISION_TELL_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539DF0",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_VISION_TELL",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf22CVS_THREAD_VISION_TELL"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/code_802B8A3C",
-      "source_path": "src/kyoshin/code_802B8A3C.cpp",
-      "header_path": "src/kyoshin/code_802B8A3C.hpp",
-      "symbol": "__ct__CVS_THREAD_ORDER",
-      "size": 208,
-      "pct": 0.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/code_802B8A3C",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_ORDER in `kyoshin/code_802B8A3C` (2 JP sym(s), 2 label hit(s)).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/code_802B8A3C.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_ORDER`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/code_802B8A3C.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_ORDER` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_ORDER",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=2)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8053B818=__vt__Q22cf10CVS_THREAD_ORDER lbl_eu_8053B834=cf_CVS_THREAD_ORDER_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/code_802B8A3C.o`: __vt__Q22cf10CVS_THREAD_ORDER",
-        "sym `lbl_eu_8053B818` -> `__vt__Q22cf10CVS_THREAD_ORDER` [vtable .data sz=0x1C 0x8053B818] hits=2",
-        "sym `lbl_eu_8053B834` -> `cf_CVS_THREAD_ORDER_hierarchy` [rtti_hierarchy .data sz=0xC 0x8053B834] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_802B8A3C --all --pair-alias lbl_eu_8053B818=__vt__Q22cf10CVS_THREAD_ORDER --pair-alias lbl_eu_8053B834=cf_CVS_THREAD_ORDER_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_ORDER) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_802B8A3C --all --pair-alias lbl_eu_8053B818=__vt__Q22cf10CVS_THREAD_ORDER --pair-alias lbl_eu_8053B834=cf_CVS_THREAD_ORDER_hierarchy`; gate: no lost ✓ in `kyoshin/code_802B8A3C`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_ORDER"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_8053B818=__vt__Q22cf10CVS_THREAD_ORDER",
-        "lbl_eu_8053B834=cf_CVS_THREAD_ORDER_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_8053B818",
-          "new_name": "__vt__Q22cf10CVS_THREAD_ORDER",
-          "rename": "lbl_eu_8053B818=__vt__Q22cf10CVS_THREAD_ORDER",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x8053B818",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_ORDER",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/code_802B8A3C.cpp",
-              "count": 1,
-              "lines": [
-                49
-              ]
-            },
-            {
-              "file": "src/kyoshin/code_802B8A3C.hpp",
-              "count": 1,
-              "lines": [
-                123
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8053B834",
-          "new_name": "cf_CVS_THREAD_ORDER_hierarchy",
-          "rename": "lbl_eu_8053B834=cf_CVS_THREAD_ORDER_hierarchy",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8053B834",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_ORDER",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 2,
-      "own_label_hits": 2,
-      "rtti_off": false,
-      "has_hand_tables": false,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf10CVS_THREAD_ORDER"
-      ]
-    },
-    {
       "unit": "main/kyoshin/makecrystal/CMCCrystalList",
       "source_path": "src/kyoshin/makecrystal/CMCCrystalList.cpp",
       "header_path": "src/kyoshin/makecrystal/CMCCrystalList.hpp",
@@ -4168,74 +2450,6 @@
       ]
     },
     {
-      "unit": "main/kyoshin/cf/voice/CCharVoiceMan",
-      "source_path": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
-      "header_path": "src/kyoshin/cf/voice/CCharVoiceMan.hpp",
-      "symbol": "__ct__Q22cf13CCharVoiceManFv",
-      "size": 148,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/CCharVoiceMan",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CCharVoiceMan in `kyoshin/cf/voice/CCharVoiceMan` (1 JP sym(s), 0 label hit(s), hand_vtable=6).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CCharVoiceMan`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 6 `ban:hand_vtable` hit(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/CCharVoiceMan.hpp",
-          "action": "Declare real class(es) `cf::CCharVoiceMan` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CCharVoiceMan",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=6, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=0 (own=0)",
-        "renames (1, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy",
-        "sym `lbl_eu_805398E8` -> `cf_CCharVoiceMan_hierarchy` [rtti_hierarchy .data sz=0x10 0x805398E8] hits=0",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/CCharVoiceMan --all --pair-alias lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CCharVoiceMan) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/CCharVoiceMan --all --pair-alias lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/CCharVoiceMan`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CCharVoiceMan"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_805398E8",
-          "new_name": "cf_CCharVoiceMan_hierarchy",
-          "rename": "lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x805398E8",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CCharVoiceMan",
-          "faithful_label_hits": 0,
-          "source_ref_count": 0,
-          "source_refs": []
-        }
-      ],
-      "faithful_label_hits": 0,
-      "own_label_hits": 0,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 6,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": []
-    },
-    {
       "unit": "main/monolib/src/lib/CLibCriMoviePlay",
       "source_path": "libs/monolib/src/lib/CLibCriMoviePlay.cpp",
       "header_path": "libs/monolib/src/lib/CLibCriMoviePlay.hpp",
@@ -4297,6 +2511,74 @@
       "rtti_off": false,
       "has_hand_tables": true,
       "hand_vtable_count": 5,
+      "byte_blob_count": 0,
+      "includes_data_vtables": false,
+      "data_vtables_extern_count": 0,
+      "data_vtables_externs": [],
+      "missing_emitted_symbols": []
+    },
+    {
+      "unit": "main/kyoshin/cf/voice/CCharVoiceMan",
+      "source_path": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
+      "header_path": "src/kyoshin/cf/voice/CCharVoiceMan.hpp",
+      "symbol": "__ct__Q22cf13CCharVoiceManFv",
+      "size": 148,
+      "pct": 100.0,
+      "root_cause": "rtti_real_class",
+      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/CCharVoiceMan",
+      "summary": "Replace hand vtable/RTTI with real class(es) cf::CCharVoiceMan in `kyoshin/cf/voice/CCharVoiceMan` (1 JP sym(s), 0 label hit(s), hand_vtable=2).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/cf/voice/CCharVoiceMan.cpp",
+          "action": "TU-wide real-class/RTTI conversion for `cf::CCharVoiceMan`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 `ban:hand_vtable` hit(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
+        },
+        {
+          "file": "src/kyoshin/cf/voice/CCharVoiceMan.hpp",
+          "action": "Declare real class(es) `cf::CCharVoiceMan` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
+        }
+      ],
+      "evidence": [
+        "classes (1): cf::CCharVoiceMan",
+        "flags/bans: -RTTI off=no, ban:hand_vtable=2, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=0 (own=0)",
+        "renames (1, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy",
+        "sym `lbl_eu_805398E8` -> `cf_CCharVoiceMan_hierarchy` [rtti_hierarchy .data sz=0x10 0x805398E8] hits=0",
+        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/CCharVoiceMan --all --pair-alias lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "declare real class(es) (cf::CCharVoiceMan) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/CCharVoiceMan --all --pair-alias lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/CCharVoiceMan`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
+      "classes": [
+        "cf::CCharVoiceMan"
+      ],
+      "class_count": 1,
+      "renames": [
+        "lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy"
+      ],
+      "renames_file_template": "/tmp/xb/plans/<task>.renames",
+      "symbols": [
+        {
+          "old_name": "lbl_eu_805398E8",
+          "new_name": "cf_CCharVoiceMan_hierarchy",
+          "rename": "lbl_eu_805398E8=cf_CCharVoiceMan_hierarchy",
+          "section": ".data",
+          "size": 16,
+          "us_addr": "0x805398E8",
+          "kind": "rtti_hierarchy",
+          "class_name": "cf::CCharVoiceMan",
+          "faithful_label_hits": 0,
+          "source_ref_count": 0,
+          "source_refs": []
+        }
+      ],
+      "faithful_label_hits": 0,
+      "own_label_hits": 0,
+      "rtti_off": false,
+      "has_hand_tables": true,
+      "hand_vtable_count": 2,
       "byte_blob_count": 0,
       "includes_data_vtables": false,
       "data_vtables_extern_count": 0,
@@ -4387,168 +2669,6 @@
       "data_vtables_externs": [],
       "missing_emitted_symbols": [
         "__vt__9CMenuFade"
-      ]
-    },
-    {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp",
-      "symbol": "BtlBeg_RemoveVoice_01B0__FP23CVS_THREAD_BATTLE_BEGINP10CCharVoice",
-      "size": 152,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_BATTLE_BEGIN, cf::EVS_THREAD_LIB in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN` (4 JP sym(s), 11 label hit(s), hand_vtable=12).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_BATTLE_BEGIN`, `cf::EVS_THREAD_LIB`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 12 `ban:hand_vtable` hit(s); 11 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_BATTLE_BEGIN`, `cf::EVS_THREAD_LIB` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (2): cf::CVS_THREAD_BATTLE_BEGIN, cf::EVS_THREAD_LIB",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=12, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=11 (own=11)",
-        "renames (4, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8053ACB8=__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN lbl_eu_8053ACD8=cf_CVS_THREAD_BATTLE_BEGIN_hierarchy lbl_eu_8053ACF8=cf_EVS_THREAD_LIB_hierarchy lbl_eu_805134A8=cf_CVS_THREAD_BATTLE_BEGIN_typestr",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.o`: __vt__Q22cf23CVS_THREAD_BATTLE_BEGIN",
-        "sym `lbl_eu_8053ACB8` -> `__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN` [vtable .data sz=0x20 0x8053ACB8] hits=3",
-        "sym `lbl_eu_8053ACD8` -> `cf_CVS_THREAD_BATTLE_BEGIN_hierarchy` [rtti_hierarchy .data sz=0x20 0x8053ACD8] hits=3",
-        "sym `lbl_eu_8053ACF8` -> `cf_EVS_THREAD_LIB_hierarchy` [rtti_hierarchy .data sz=0x10 0x8053ACF8] hits=3",
-        "sym `lbl_eu_805134A8` -> `cf_CVS_THREAD_BATTLE_BEGIN_typestr` [rtti_typestr .rodata sz=0x1C 0x805134A8] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN --all --pair-alias lbl_eu_8053ACB8=__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN --pair-alias lbl_eu_8053ACD8=cf_CVS_THREAD_BATTLE_BEGIN_hierarchy --pair-alias lbl_eu_8053ACF8=cf_EVS_THREAD_LIB_hierarchy --pair-alias lbl_eu_805134A8=cf_CVS_THREAD_BATTLE_BEGIN_typestr` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_BATTLE_BEGIN, cf::EVS_THREAD_LIB) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN --all --pair-alias lbl_eu_8053ACB8=__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN --pair-alias lbl_eu_8053ACD8=cf_CVS_THREAD_BATTLE_BEGIN_hierarchy --pair-alias lbl_eu_8053ACF8=cf_EVS_THREAD_LIB_hierarchy --pair-alias lbl_eu_805134A8=cf_CVS_THREAD_BATTLE_BEGIN_typestr`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_BATTLE_BEGIN",
-        "cf::EVS_THREAD_LIB"
-      ],
-      "class_count": 2,
-      "renames": [
-        "lbl_eu_8053ACB8=__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN",
-        "lbl_eu_8053ACD8=cf_CVS_THREAD_BATTLE_BEGIN_hierarchy",
-        "lbl_eu_8053ACF8=cf_EVS_THREAD_LIB_hierarchy",
-        "lbl_eu_805134A8=cf_CVS_THREAD_BATTLE_BEGIN_typestr"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_8053ACB8",
-          "new_name": "__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN",
-          "rename": "lbl_eu_8053ACB8=__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN",
-          "section": ".data",
-          "size": 32,
-          "us_addr": "0x8053ACB8",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_BATTLE_BEGIN",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
-              "count": 2,
-              "lines": [
-                57,
-                269
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.hpp",
-              "count": 1,
-              "lines": [
-                78
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8053ACD8",
-          "new_name": "cf_CVS_THREAD_BATTLE_BEGIN_hierarchy",
-          "rename": "lbl_eu_8053ACD8=cf_CVS_THREAD_BATTLE_BEGIN_hierarchy",
-          "section": ".data",
-          "size": 32,
-          "us_addr": "0x8053ACD8",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_BATTLE_BEGIN",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
-              "count": 3,
-              "lines": [
-                257,
-                280,
-                300
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8053ACF8",
-          "new_name": "cf_EVS_THREAD_LIB_hierarchy",
-          "rename": "lbl_eu_8053ACF8=cf_EVS_THREAD_LIB_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x8053ACF8",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::EVS_THREAD_LIB",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
-              "count": 3,
-              "lines": [
-                258,
-                291,
-                305
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_805134A8",
-          "new_name": "cf_CVS_THREAD_BATTLE_BEGIN_typestr",
-          "rename": "lbl_eu_805134A8=cf_CVS_THREAD_BATTLE_BEGIN_typestr",
-          "section": ".rodata",
-          "size": 28,
-          "us_addr": "0x805134A8",
-          "kind": "rtti_typestr",
-          "class_name": "cf::CVS_THREAD_BATTLE_BEGIN",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
-              "count": 2,
-              "lines": [
-                263,
-                299
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 11,
-      "own_label_hits": 11,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 12,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf23CVS_THREAD_BATTLE_BEGIN"
       ]
     },
     {
@@ -4789,7 +2909,7 @@
               "file": "src/kyoshin/cf/CfMapMineManager.cpp",
               "count": 1,
               "lines": [
-                370
+                377
               ]
             },
             {
@@ -4830,10 +2950,10 @@
               "file": "src/kyoshin/cf/CfMapMineManager.cpp",
               "count": 4,
               "lines": [
-                164,
-                201,
-                281,
-                353
+                167,
+                215,
+                288,
+                360
               ]
             },
             {
@@ -5279,295 +3399,6 @@
       "data_vtables_externs": [],
       "missing_emitted_symbols": [
         "__vt__Q22cf7CfAward"
-      ]
-    },
-    {
-      "unit": "main/monolib/src/effect/CETrail",
-      "source_path": "libs/monolib/src/effect/CETrail.cpp",
-      "header_path": "libs/monolib/include/monolib/effect/CETrail.hpp",
-      "symbol": "__dt__7CETrailFv",
-      "size": 368,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/monolib/src/effect/CETrail",
-      "summary": "Replace hand vtable/RTTI with real class(es) CETrail, _reslist_base<CETrail::POINT>, reslist<CETrail::POINT> in `monolib/src/effect/CETrail` (9 JP sym(s), 28 label hit(s), byte_blob=3).",
-      "proposed_edits": [
-        {
-          "file": "libs/monolib/src/effect/CETrail.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `CETrail`, `_reslist_base<CETrail::POINT>`, `reslist<CETrail::POINT>`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 3 `ban:byte_blob` hit(s); 28 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "libs/monolib/include/monolib/effect/CETrail.hpp",
-          "action": "Declare real class(es) `CETrail`, `_reslist_base<CETrail::POINT>`, `reslist<CETrail::POINT>` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (3): CETrail, _reslist_base<CETrail::POINT>, reslist<CETrail::POINT>",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=3, data_vtables.hpp=no (0 externs), faithful_label_hits=28 (own=28)",
-        "renames (9, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8056FC40=__vt__7CETrail lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT> lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT> lbl_eu_80524530=reslist_CETrail_POINT_typestr lbl_eu_80663B20=__RTTI__7CETrail lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT> lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT> lbl_eu_8066B190=CETrail_typestr",
-        "missing compiler-emitted symbols in `build/us/src/monolib/src/effect/CETrail.o`: __RTTI__25reslist<Q27CETrail5POINT>, __RTTI__31_reslist_base<Q27CETrail5POINT>, __RTTI__7CETrail, __vt__25reslist<Q27CETrail5POINT>, __vt__31_reslist_base<Q27CETrail5POINT>, __vt__7CETrail",
-        "sym `lbl_eu_8056FC40` -> `__vt__7CETrail` [vtable .data sz=0xC 0x8056FC40] hits=4",
-        "sym `lbl_eu_8056FC4C` -> `__vt__25reslist<Q27CETrail5POINT>` [vtable .data sz=0xC 0x8056FC4C] hits=3",
-        "sym `lbl_eu_8056FC58` -> `reslist_CETrail_POINT_hierarchy` [rtti_hierarchy .data sz=0xC 0x8056FC58] hits=3",
-        "sym `lbl_eu_8056FC64` -> `__vt__31_reslist_base<Q27CETrail5POINT>` [vtable .data sz=0xC 0x8056FC64] hits=6",
-        "sym `lbl_eu_80524530` -> `reslist_CETrail_POINT_typestr` [rtti_typestr .rodata sz=0x18 0x80524530] hits=3",
-        "sym `lbl_eu_80663B20` -> `__RTTI__7CETrail` [rtti .sdata sz=0x8 0x80663B20] hits=2",
-        "sym `lbl_eu_80663B28` -> `__RTTI__25reslist<Q27CETrail5POINT>` [rtti .sdata sz=0x8 0x80663B28] hits=2",
-        "sym `lbl_eu_80663B30` -> `__RTTI__31_reslist_base<Q27CETrail5POINT>` [rtti .sdata sz=0x8 0x80663B30] hits=3",
-        "sym `lbl_eu_8066B190` -> `CETrail_typestr` [rtti_typestr .sdata2 sz=0x8 0x8066B190] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/effect/CETrail --all --pair-alias lbl_eu_8056FC40=__vt__7CETrail --pair-alias 'lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>' --pair-alias lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy --pair-alias 'lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>' --pair-alias lbl_eu_80524530=reslist_CETrail_POINT_typestr --pair-alias lbl_eu_80663B20=__RTTI__7CETrail --pair-alias 'lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>' --pair-alias 'lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>' --pair-alias lbl_eu_8066B190=CETrail_typestr` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (CETrail, _reslist_base<CETrail::POINT>, reslist<CETrail::POINT>) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/effect/CETrail --all --pair-alias lbl_eu_8056FC40=__vt__7CETrail --pair-alias 'lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>' --pair-alias lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy --pair-alias 'lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>' --pair-alias lbl_eu_80524530=reslist_CETrail_POINT_typestr --pair-alias lbl_eu_80663B20=__RTTI__7CETrail --pair-alias 'lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>' --pair-alias 'lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>' --pair-alias lbl_eu_8066B190=CETrail_typestr`; gate: no lost ✓ in `monolib/src/effect/CETrail`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "CETrail",
-        "_reslist_base<CETrail::POINT>",
-        "reslist<CETrail::POINT>"
-      ],
-      "class_count": 3,
-      "renames": [
-        "lbl_eu_8056FC40=__vt__7CETrail",
-        "lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>",
-        "lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy",
-        "lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>",
-        "lbl_eu_80524530=reslist_CETrail_POINT_typestr",
-        "lbl_eu_80663B20=__RTTI__7CETrail",
-        "lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>",
-        "lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>",
-        "lbl_eu_8066B190=CETrail_typestr"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_8056FC40",
-          "new_name": "__vt__7CETrail",
-          "rename": "lbl_eu_8056FC40=__vt__7CETrail",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8056FC40",
-          "kind": "vtable",
-          "class_name": "CETrail",
-          "faithful_label_hits": 4,
-          "source_ref_count": 4,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 4,
-              "lines": [
-                21,
-                264,
-                499,
-                1026
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056FC4C",
-          "new_name": "__vt__25reslist<Q27CETrail5POINT>",
-          "rename": "lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8056FC4C",
-          "kind": "vtable",
-          "class_name": "reslist<CETrail::POINT>",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 3,
-              "lines": [
-                22,
-                284,
-                1027
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056FC58",
-          "new_name": "reslist_CETrail_POINT_hierarchy",
-          "rename": "lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8056FC58",
-          "kind": "rtti_hierarchy",
-          "class_name": "reslist<CETrail::POINT>",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 3,
-              "lines": [
-                1013,
-                1015,
-                1028
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056FC64",
-          "new_name": "__vt__31_reslist_base<Q27CETrail5POINT>",
-          "rename": "lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8056FC64",
-          "kind": "vtable",
-          "class_name": "_reslist_base<CETrail::POINT>",
-          "faithful_label_hits": 6,
-          "source_ref_count": 6,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 6,
-              "lines": [
-                23,
-                265,
-                423,
-                440,
-                476,
-                1029
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80524530",
-          "new_name": "reslist_CETrail_POINT_typestr",
-          "rename": "lbl_eu_80524530=reslist_CETrail_POINT_typestr",
-          "section": ".rodata",
-          "size": 24,
-          "us_addr": "0x80524530",
-          "kind": "rtti_typestr",
-          "class_name": "reslist<CETrail::POINT>",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 3,
-              "lines": [
-                1011,
-                1015,
-                1021
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80663B20",
-          "new_name": "__RTTI__7CETrail",
-          "rename": "lbl_eu_80663B20=__RTTI__7CETrail",
-          "section": ".sdata",
-          "size": 8,
-          "us_addr": "0x80663B20",
-          "kind": "rtti",
-          "class_name": "CETrail",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 2,
-              "lines": [
-                1014,
-                1026
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80663B28",
-          "new_name": "__RTTI__25reslist<Q27CETrail5POINT>",
-          "rename": "lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>",
-          "section": ".sdata",
-          "size": 8,
-          "us_addr": "0x80663B28",
-          "kind": "rtti",
-          "class_name": "reslist<CETrail::POINT>",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 2,
-              "lines": [
-                1015,
-                1027
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80663B30",
-          "new_name": "__RTTI__31_reslist_base<Q27CETrail5POINT>",
-          "rename": "lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>",
-          "section": ".sdata",
-          "size": 8,
-          "us_addr": "0x80663B30",
-          "kind": "rtti",
-          "class_name": "_reslist_base<CETrail::POINT>",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 3,
-              "lines": [
-                1016,
-                1028,
-                1029
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8066B190",
-          "new_name": "CETrail_typestr",
-          "rename": "lbl_eu_8066B190=CETrail_typestr",
-          "section": ".sdata2",
-          "size": 8,
-          "us_addr": "0x8066B190",
-          "kind": "rtti_typestr",
-          "class_name": "CETrail",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/effect/CETrail.cpp",
-              "count": 2,
-              "lines": [
-                1010,
-                1014
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 28,
-      "own_label_hits": 28,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 0,
-      "byte_blob_count": 3,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__RTTI__25reslist<Q27CETrail5POINT>",
-        "__RTTI__31_reslist_base<Q27CETrail5POINT>",
-        "__RTTI__7CETrail",
-        "__vt__25reslist<Q27CETrail5POINT>",
-        "__vt__31_reslist_base<Q27CETrail5POINT>",
-        "__vt__7CETrail"
       ]
     },
     {
@@ -8336,128 +6167,6 @@
       "max_header_includers": 81
     },
     {
-      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE",
-      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp",
-      "header_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp",
-      "symbol": "ReviveVxRemoveVoice__FP17CVS_THREAD_REVIVEP10CCharVoice",
-      "size": 120,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE",
-      "summary": "Replace hand vtable/RTTI with real class(es) cf::CVS_THREAD_REVIVE in `kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE` (2 JP sym(s), 5 label hit(s), hand_vtable=5).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `cf::CVS_THREAD_REVIVE`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 5 `ban:hand_vtable` hit(s); 5 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        },
-        {
-          "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp",
-          "action": "Declare real class(es) `cf::CVS_THREAD_REVIVE` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
-        }
-      ],
-      "evidence": [
-        "classes (1): cf::CVS_THREAD_REVIVE",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=5, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=5 (own=5)",
-        "renames (2, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_80539CBC=__vt__Q22cf17CVS_THREAD_REVIVE lbl_eu_80539CD8=cf_CVS_THREAD_REVIVE_hierarchy",
-        "missing compiler-emitted symbols in `build/us/src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.o`: __vt__Q22cf17CVS_THREAD_REVIVE",
-        "sym `lbl_eu_80539CBC` -> `__vt__Q22cf17CVS_THREAD_REVIVE` [vtable .data sz=0x1C 0x80539CBC] hits=3",
-        "sym `lbl_eu_80539CD8` -> `cf_CVS_THREAD_REVIVE_hierarchy` [rtti_hierarchy .data sz=0x10 0x80539CD8] hits=2",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE --all --pair-alias lbl_eu_80539CBC=__vt__Q22cf17CVS_THREAD_REVIVE --pair-alias lbl_eu_80539CD8=cf_CVS_THREAD_REVIVE_hierarchy` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (cf::CVS_THREAD_REVIVE) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE --all --pair-alias lbl_eu_80539CBC=__vt__Q22cf17CVS_THREAD_REVIVE --pair-alias lbl_eu_80539CD8=cf_CVS_THREAD_REVIVE_hierarchy`; gate: no lost ✓ in `kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "cf::CVS_THREAD_REVIVE"
-      ],
-      "class_count": 1,
-      "renames": [
-        "lbl_eu_80539CBC=__vt__Q22cf17CVS_THREAD_REVIVE",
-        "lbl_eu_80539CD8=cf_CVS_THREAD_REVIVE_hierarchy"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_80539CBC",
-          "new_name": "__vt__Q22cf17CVS_THREAD_REVIVE",
-          "rename": "lbl_eu_80539CBC=__vt__Q22cf17CVS_THREAD_REVIVE",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x80539CBC",
-          "kind": "vtable",
-          "class_name": "cf::CVS_THREAD_REVIVE",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp",
-              "count": 2,
-              "lines": [
-                39,
-                209
-              ]
-            },
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp",
-              "count": 1,
-              "lines": [
-                29
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80539CD8",
-          "new_name": "cf_CVS_THREAD_REVIVE_hierarchy",
-          "rename": "lbl_eu_80539CD8=cf_CVS_THREAD_REVIVE_hierarchy",
-          "section": ".data",
-          "size": 16,
-          "us_addr": "0x80539CD8",
-          "kind": "rtti_hierarchy",
-          "class_name": "cf::CVS_THREAD_REVIVE",
-          "faithful_label_hits": 2,
-          "source_ref_count": 2,
-          "source_refs": [
-            {
-              "file": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.cpp",
-              "count": 2,
-              "lines": [
-                219,
-                228
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 5,
-      "own_label_hits": 5,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 5,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__vt__Q22cf17CVS_THREAD_REVIVE"
-      ],
-      "hub_headers": [
-        {
-          "header": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_REVIVE.hpp",
-          "tu_includers": 4,
-          "reasons": [
-            "cf::CVS_THREAD_REVIVE",
-            "paired_header"
-          ]
-        }
-      ],
-      "max_header_includers": 4
-    },
-    {
       "unit": "main/monolib/src/core/CRsrcData",
       "source_path": "libs/monolib/src/core/CRsrcData.cpp",
       "header_path": "libs/monolib/src/core/CRsrcData.hpp",
@@ -9795,7 +7504,7 @@
       "collateral_note": "Header `libs/monolib/include/monolib/lib/CLib.hpp` is excluded from owned files (reserved or >10-TU hub) — do NOT edit it; report BLOCKED if class declaration edits there are required. Orchestrator prestep required: remove `extra_cflags=[\"-RTTI off\"]` for `monolib/src/lib/CLib.cpp` in `configure.py`.",
       "mechanical": false,
       "validated": false,
-      "plan_acceptance": "declare real class(es) (CLib) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; remove `-RTTI off` for `lib/CLib.cpp` in `configure.py` (orchestrator prestep), do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/lib/CLib --all --pair-alias lbl_eu_80663788=__RTTI__4CLib`; gate: no lost ✓ in `monolib/src/lib/CLib`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
+      "plan_acceptance": "declare real class(es) (CLib) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; remove `-RTTI off` for `monolib/src/lib/CLib.cpp` in `configure.py` (orchestrator prestep), do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/lib/CLib --all --pair-alias lbl_eu_80663788=__RTTI__4CLib`; gate: no lost ✓ in `monolib/src/lib/CLib`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
       "classes": [
         "CLib"
       ],
@@ -10297,14 +8006,14 @@
       "hub_headers": [
         {
           "header": "libs/monolib/include/monolib/work/CProcess.hpp",
-          "tu_includers": 324,
+          "tu_includers": 325,
           "reasons": [
             "CProcess",
             "paired_header"
           ]
         }
       ],
-      "max_header_includers": 324
+      "max_header_includers": 325
     },
     {
       "unit": "main/kyoshin/cf/CActParamAnimGame",
@@ -10478,8 +8187,8 @@
               "count": 3,
               "lines": [
                 29,
-                700,
-                710
+                702,
+                712
               ]
             }
           ]
@@ -11040,16 +8749,16 @@
       "pct": 100.0,
       "root_cause": "rtti_real_class",
       "group_key": "rtti::rtti_real_class::main/monolib/src/lod/LODMemMan",
-      "summary": "Replace hand vtable/RTTI with real class(es) LOD::LODMemMan in `monolib/src/lod/LODMemMan` (1 JP sym(s), 2 label hit(s), byte_blob=4).",
+      "summary": "Replace hand vtable/RTTI with real class(es) LOD::LODMemMan in `monolib/src/lod/LODMemMan` (1 JP sym(s), 2 label hit(s), byte_blob=3).",
       "proposed_edits": [
         {
           "file": "libs/monolib/src/lod/LODMemMan.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `LOD::LODMemMan`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 4 `ban:byte_blob` hit(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
+          "action": "TU-wide real-class/RTTI conversion for `LOD::LODMemMan`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 3 `ban:byte_blob` hit(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
         }
       ],
       "evidence": [
         "classes (1): LOD::LODMemMan",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=4, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=0)",
+        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=3, data_vtables.hpp=no (0 externs), faithful_label_hits=2 (own=0)",
         "renames (1, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8056DB90=LOD_LODMemMan_hierarchy",
         "sym `lbl_eu_8056DB90` -> `LOD_LODMemMan_hierarchy` [rtti_hierarchy .data sz=0x10 0x8056DB90] hits=2",
         "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
@@ -11098,7 +8807,7 @@
       "rtti_off": false,
       "has_hand_tables": true,
       "hand_vtable_count": 0,
-      "byte_blob_count": 4,
+      "byte_blob_count": 3,
       "includes_data_vtables": false,
       "data_vtables_extern_count": 0,
       "data_vtables_externs": [],
@@ -11106,14 +8815,14 @@
       "hub_headers": [
         {
           "header": "libs/monolib/include/monolib/lod/LODMemMan.hpp",
-          "tu_includers": 21,
+          "tu_includers": 22,
           "reasons": [
             "LOD::LODMemMan",
             "paired_header"
           ]
         }
       ],
-      "max_header_includers": 21
+      "max_header_includers": 22
     },
     {
       "unit": "main/monolib/src/device/CDeviceGX",
@@ -12611,14 +10320,289 @@
       "hub_headers": [
         {
           "header": "libs/monolib/include/monolib/util/CChildListNode.hpp",
-          "tu_includers": 383,
+          "tu_includers": 385,
           "reasons": [
             "CChildListNode",
             "paired_header"
           ]
         }
       ],
-      "max_header_includers": 383
+      "max_header_includers": 385
+    },
+    {
+      "unit": "main/monolib/src/effect/CETrail",
+      "source_path": "libs/monolib/src/effect/CETrail.cpp",
+      "header_path": "libs/monolib/include/monolib/effect/CETrail.hpp",
+      "symbol": "__dt__7CETrailFv",
+      "size": 368,
+      "pct": 100.0,
+      "root_cause": "rtti_real_class",
+      "group_key": "rtti::rtti_real_class::main/monolib/src/effect/CETrail",
+      "summary": "Replace hand vtable/RTTI with real class(es) CETrail, _reslist_base<CETrail::POINT>, reslist<CETrail::POINT> in `monolib/src/effect/CETrail` (8 JP sym(s), 26 label hit(s), byte_blob=2).",
+      "proposed_edits": [
+        {
+          "file": "libs/monolib/src/effect/CETrail.cpp",
+          "action": "TU-wide real-class/RTTI conversion for `CETrail`, `_reslist_base<CETrail::POINT>`, `reslist<CETrail::POINT>`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 2 `ban:byte_blob` hit(s); 26 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
+        },
+        {
+          "file": "libs/monolib/include/monolib/effect/CETrail.hpp",
+          "action": "Declare real class(es) `CETrail`, `_reslist_base<CETrail::POINT>`, `reslist<CETrail::POINT>` with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where retail RTTI has no base list); drop `__declspec(novtable)` and hand vtable/RTTI/lbl_ extern declarations."
+        }
+      ],
+      "evidence": [
+        "classes (3): CETrail, _reslist_base<CETrail::POINT>, reslist<CETrail::POINT>",
+        "flags/bans: -RTTI off=no, ban:hand_vtable=0, ban:byte_blob=2, data_vtables.hpp=no (0 externs), faithful_label_hits=26 (own=26)",
+        "renames (8, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8056FC40=__vt__7CETrail lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT> lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT> lbl_eu_80524530=reslist_CETrail_POINT_typestr lbl_eu_80663B20=__RTTI__7CETrail lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT> lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>",
+        "missing compiler-emitted symbols in `build/us/src/monolib/src/effect/CETrail.o`: __RTTI__25reslist<Q27CETrail5POINT>, __RTTI__31_reslist_base<Q27CETrail5POINT>, __RTTI__7CETrail, __vt__25reslist<Q27CETrail5POINT>, __vt__31_reslist_base<Q27CETrail5POINT>, __vt__7CETrail",
+        "sym `lbl_eu_8056FC40` -> `__vt__7CETrail` [vtable .data sz=0xC 0x8056FC40] hits=4",
+        "sym `lbl_eu_8056FC4C` -> `__vt__25reslist<Q27CETrail5POINT>` [vtable .data sz=0xC 0x8056FC4C] hits=3",
+        "sym `lbl_eu_8056FC58` -> `reslist_CETrail_POINT_hierarchy` [rtti_hierarchy .data sz=0xC 0x8056FC58] hits=3",
+        "sym `lbl_eu_8056FC64` -> `__vt__31_reslist_base<Q27CETrail5POINT>` [vtable .data sz=0xC 0x8056FC64] hits=6",
+        "sym `lbl_eu_80524530` -> `reslist_CETrail_POINT_typestr` [rtti_typestr .rodata sz=0x18 0x80524530] hits=3",
+        "sym `lbl_eu_80663B20` -> `__RTTI__7CETrail` [rtti .sdata sz=0x8 0x80663B20] hits=2",
+        "sym `lbl_eu_80663B28` -> `__RTTI__25reslist<Q27CETrail5POINT>` [rtti .sdata sz=0x8 0x80663B28] hits=2",
+        "sym `lbl_eu_80663B30` -> `__RTTI__31_reslist_base<Q27CETrail5POINT>` [rtti .sdata sz=0x8 0x80663B30] hits=3",
+        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/effect/CETrail --all --pair-alias lbl_eu_8056FC40=__vt__7CETrail --pair-alias 'lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>' --pair-alias lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy --pair-alias 'lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>' --pair-alias lbl_eu_80524530=reslist_CETrail_POINT_typestr --pair-alias lbl_eu_80663B20=__RTTI__7CETrail --pair-alias 'lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>' --pair-alias 'lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>'` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "declare real class(es) (CETrail, _reslist_base<CETrail::POINT>, reslist<CETrail::POINT>) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/effect/CETrail --all --pair-alias lbl_eu_8056FC40=__vt__7CETrail --pair-alias 'lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>' --pair-alias lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy --pair-alias 'lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>' --pair-alias lbl_eu_80524530=reslist_CETrail_POINT_typestr --pair-alias lbl_eu_80663B20=__RTTI__7CETrail --pair-alias 'lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>' --pair-alias 'lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>'`; gate: no lost ✓ in `monolib/src/effect/CETrail`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
+      "classes": [
+        "CETrail",
+        "_reslist_base<CETrail::POINT>",
+        "reslist<CETrail::POINT>"
+      ],
+      "class_count": 3,
+      "renames": [
+        "lbl_eu_8056FC40=__vt__7CETrail",
+        "lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>",
+        "lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy",
+        "lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>",
+        "lbl_eu_80524530=reslist_CETrail_POINT_typestr",
+        "lbl_eu_80663B20=__RTTI__7CETrail",
+        "lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>",
+        "lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>"
+      ],
+      "renames_file_template": "/tmp/xb/plans/<task>.renames",
+      "symbols": [
+        {
+          "old_name": "lbl_eu_8056FC40",
+          "new_name": "__vt__7CETrail",
+          "rename": "lbl_eu_8056FC40=__vt__7CETrail",
+          "section": ".data",
+          "size": 12,
+          "us_addr": "0x8056FC40",
+          "kind": "vtable",
+          "class_name": "CETrail",
+          "faithful_label_hits": 4,
+          "source_ref_count": 4,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 4,
+              "lines": [
+                21,
+                278,
+                513,
+                896
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_8056FC4C",
+          "new_name": "__vt__25reslist<Q27CETrail5POINT>",
+          "rename": "lbl_eu_8056FC4C=__vt__25reslist<Q27CETrail5POINT>",
+          "section": ".data",
+          "size": 12,
+          "us_addr": "0x8056FC4C",
+          "kind": "vtable",
+          "class_name": "reslist<CETrail::POINT>",
+          "faithful_label_hits": 3,
+          "source_ref_count": 3,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 3,
+              "lines": [
+                22,
+                298,
+                897
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_8056FC58",
+          "new_name": "reslist_CETrail_POINT_hierarchy",
+          "rename": "lbl_eu_8056FC58=reslist_CETrail_POINT_hierarchy",
+          "section": ".data",
+          "size": 12,
+          "us_addr": "0x8056FC58",
+          "kind": "rtti_hierarchy",
+          "class_name": "reslist<CETrail::POINT>",
+          "faithful_label_hits": 3,
+          "source_ref_count": 3,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 3,
+              "lines": [
+                885,
+                887,
+                898
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_8056FC64",
+          "new_name": "__vt__31_reslist_base<Q27CETrail5POINT>",
+          "rename": "lbl_eu_8056FC64=__vt__31_reslist_base<Q27CETrail5POINT>",
+          "section": ".data",
+          "size": 12,
+          "us_addr": "0x8056FC64",
+          "kind": "vtable",
+          "class_name": "_reslist_base<CETrail::POINT>",
+          "faithful_label_hits": 6,
+          "source_ref_count": 6,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 6,
+              "lines": [
+                23,
+                279,
+                437,
+                454,
+                490,
+                899
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_80524530",
+          "new_name": "reslist_CETrail_POINT_typestr",
+          "rename": "lbl_eu_80524530=reslist_CETrail_POINT_typestr",
+          "section": ".rodata",
+          "size": 24,
+          "us_addr": "0x80524530",
+          "kind": "rtti_typestr",
+          "class_name": "reslist<CETrail::POINT>",
+          "faithful_label_hits": 3,
+          "source_ref_count": 3,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 3,
+              "lines": [
+                883,
+                887,
+                891
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_80663B20",
+          "new_name": "__RTTI__7CETrail",
+          "rename": "lbl_eu_80663B20=__RTTI__7CETrail",
+          "section": ".sdata",
+          "size": 8,
+          "us_addr": "0x80663B20",
+          "kind": "rtti",
+          "class_name": "CETrail",
+          "faithful_label_hits": 2,
+          "source_ref_count": 2,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 2,
+              "lines": [
+                886,
+                896
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_80663B28",
+          "new_name": "__RTTI__25reslist<Q27CETrail5POINT>",
+          "rename": "lbl_eu_80663B28=__RTTI__25reslist<Q27CETrail5POINT>",
+          "section": ".sdata",
+          "size": 8,
+          "us_addr": "0x80663B28",
+          "kind": "rtti",
+          "class_name": "reslist<CETrail::POINT>",
+          "faithful_label_hits": 2,
+          "source_ref_count": 2,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 2,
+              "lines": [
+                887,
+                897
+              ]
+            }
+          ]
+        },
+        {
+          "old_name": "lbl_eu_80663B30",
+          "new_name": "__RTTI__31_reslist_base<Q27CETrail5POINT>",
+          "rename": "lbl_eu_80663B30=__RTTI__31_reslist_base<Q27CETrail5POINT>",
+          "section": ".sdata",
+          "size": 8,
+          "us_addr": "0x80663B30",
+          "kind": "rtti",
+          "class_name": "_reslist_base<CETrail::POINT>",
+          "faithful_label_hits": 3,
+          "source_ref_count": 3,
+          "source_refs": [
+            {
+              "file": "libs/monolib/src/effect/CETrail.cpp",
+              "count": 3,
+              "lines": [
+                888,
+                898,
+                899
+              ]
+            }
+          ]
+        }
+      ],
+      "faithful_label_hits": 26,
+      "own_label_hits": 26,
+      "rtti_off": false,
+      "has_hand_tables": true,
+      "hand_vtable_count": 0,
+      "byte_blob_count": 2,
+      "includes_data_vtables": false,
+      "data_vtables_extern_count": 0,
+      "data_vtables_externs": [],
+      "missing_emitted_symbols": [
+        "__RTTI__25reslist<Q27CETrail5POINT>",
+        "__RTTI__31_reslist_base<Q27CETrail5POINT>",
+        "__RTTI__7CETrail",
+        "__vt__25reslist<Q27CETrail5POINT>",
+        "__vt__31_reslist_base<Q27CETrail5POINT>",
+        "__vt__7CETrail"
+      ],
+      "hub_headers": [
+        {
+          "header": "libs/monolib/include/monolib/effect/CETrail.hpp",
+          "tu_includers": 7,
+          "reasons": [
+            "paired_header"
+          ]
+        }
+      ],
+      "max_header_includers": 7
     },
     {
       "unit": "main/monolib/src/device/CGXCache",
@@ -12882,223 +10866,6 @@
       "max_header_includers": 157
     },
     {
-      "unit": "main/monolib/src/coli/code_804B2FF0",
-      "source_path": "libs/monolib/src/coli/code_804B2FF0.cpp",
-      "header_path": "libs/monolib/include/monolib/coli/code_804B2FF0.hpp",
-      "symbol": "__dt__16CTaskColiManagerFv",
-      "size": 100,
-      "pct": 100.0,
-      "root_cause": "rtti_real_class",
-      "group_key": "rtti::rtti_real_class::main/monolib/src/coli/code_804B2FF0",
-      "summary": "Replace hand vtable/RTTI with real class(es) CColiManCall, CTTask<CTaskColiManager>, CTaskColiManager in `monolib/src/coli/code_804B2FF0` (6 JP sym(s), 19 label hit(s), hand_vtable=17).",
-      "proposed_edits": [
-        {
-          "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-          "action": "TU-wide real-class/RTTI conversion for `CColiManCall`, `CTTask<CTaskColiManager>`, `CTaskColiManager`: define the real virtual dtor/methods so MWCC emits the vtable and RTTI natively, remove 17 `ban:hand_vtable` hit(s); 19 TU-local `lbl_` vtable/RTTI ref(s), and drop any raw vptr stores or `__declspec(novtable)` hacks. See `docs/design/hub_batch1.md` Q8.3-Q8.5 (CPackItem private base, CWorkRoot, CProcRoot)."
-        }
-      ],
-      "evidence": [
-        "classes (3): CColiManCall, CTTask<CTaskColiManager>, CTaskColiManager",
-        "flags/bans: -RTTI off=no, ban:hand_vtable=17, ban:byte_blob=0, data_vtables.hpp=no (0 externs), faithful_label_hits=19 (own=19)",
-        "renames (6, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8056F468=__vt__16CTaskColiManager lbl_eu_8056F48C=CTaskColiManager_hierarchy lbl_eu_8056F4B0=__vt__26CTTask<16CTaskColiManager> lbl_eu_8056F4D4=CTTask_CTaskColiManager_hierarchy lbl_eu_8056F4FC=CColiManCall_hierarchy lbl_eu_80663AB8=__RTTI__26CTTask<16CTaskColiManager>",
-        "missing compiler-emitted symbols in `build/us/src/monolib/src/coli/code_804B2FF0.o`: __RTTI__26CTTask<16CTaskColiManager>, __vt__16CTaskColiManager, __vt__26CTTask<16CTaskColiManager>",
-        "sym `lbl_eu_8056F468` -> `__vt__16CTaskColiManager` [vtable .data sz=0x24 0x8056F468] hits=3",
-        "sym `lbl_eu_8056F48C` -> `CTaskColiManager_hierarchy` [rtti_hierarchy .data sz=0x24 0x8056F48C] hits=3",
-        "sym `lbl_eu_8056F4B0` -> `__vt__26CTTask<16CTaskColiManager>` [vtable .data sz=0x24 0x8056F4B0] hits=3",
-        "sym `lbl_eu_8056F4D4` -> `CTTask_CTaskColiManager_hierarchy` [rtti_hierarchy .data sz=0x1C 0x8056F4D4] hits=3",
-        "sym `lbl_eu_8056F4FC` -> `CColiManCall_hierarchy` [rtti_hierarchy .data sz=0xC 0x8056F4FC] hits=3",
-        "sym `lbl_eu_80663AB8` -> `__RTTI__26CTTask<16CTaskColiManager>` [rtti .sdata sz=0x8 0x80663AB8] hits=4",
-        "reference shapes: `docs/design/hub_batch1.md` Q8.3 (CPackItem: private IWorkEvent -> `{name, 0}` RTTI), Q8.4 (CWorkRoot: delete hand RTTI & data_vtables.hpp), Q8.5 (CProcRoot: real CWorkThread subclass)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/coli/code_804B2FF0 --all --pair-alias lbl_eu_8056F468=__vt__16CTaskColiManager --pair-alias lbl_eu_8056F48C=CTaskColiManager_hierarchy --pair-alias 'lbl_eu_8056F4B0=__vt__26CTTask<16CTaskColiManager>' --pair-alias lbl_eu_8056F4D4=CTTask_CTaskColiManager_hierarchy --pair-alias lbl_eu_8056F4FC=CColiManCall_hierarchy --pair-alias 'lbl_eu_80663AB8=__RTTI__26CTTask<16CTaskColiManager>'` (no lost ✓), data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": "Header `libs/monolib/include/monolib/coli/code_804B2FF0.hpp` is excluded from owned files (reserved or >10-TU hub) — do NOT edit it; report BLOCKED if class declaration edits there are required.",
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "declare real class(es) (CColiManCall, CTTask<CTaskColiManager>, CTaskColiManager) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/coli/code_804B2FF0 --all --pair-alias lbl_eu_8056F468=__vt__16CTaskColiManager --pair-alias lbl_eu_8056F48C=CTaskColiManager_hierarchy --pair-alias 'lbl_eu_8056F4B0=__vt__26CTTask<16CTaskColiManager>' --pair-alias lbl_eu_8056F4D4=CTTask_CTaskColiManager_hierarchy --pair-alias lbl_eu_8056F4FC=CColiManCall_hierarchy --pair-alias 'lbl_eu_80663AB8=__RTTI__26CTTask<16CTaskColiManager>'`; gate: no lost ✓ in `monolib/src/coli/code_804B2FF0`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
-      "classes": [
-        "CColiManCall",
-        "CTTask<CTaskColiManager>",
-        "CTaskColiManager"
-      ],
-      "class_count": 3,
-      "renames": [
-        "lbl_eu_8056F468=__vt__16CTaskColiManager",
-        "lbl_eu_8056F48C=CTaskColiManager_hierarchy",
-        "lbl_eu_8056F4B0=__vt__26CTTask<16CTaskColiManager>",
-        "lbl_eu_8056F4D4=CTTask_CTaskColiManager_hierarchy",
-        "lbl_eu_8056F4FC=CColiManCall_hierarchy",
-        "lbl_eu_80663AB8=__RTTI__26CTTask<16CTaskColiManager>"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "symbols": [
-        {
-          "old_name": "lbl_eu_8056F468",
-          "new_name": "__vt__16CTaskColiManager",
-          "rename": "lbl_eu_8056F468=__vt__16CTaskColiManager",
-          "section": ".data",
-          "size": 36,
-          "us_addr": "0x8056F468",
-          "kind": "vtable",
-          "class_name": "CTaskColiManager",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-              "count": 3,
-              "lines": [
-                1811,
-                1842,
-                1953
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056F48C",
-          "new_name": "CTaskColiManager_hierarchy",
-          "rename": "lbl_eu_8056F48C=CTaskColiManager_hierarchy",
-          "section": ".data",
-          "size": 36,
-          "us_addr": "0x8056F48C",
-          "kind": "rtti_hierarchy",
-          "class_name": "CTaskColiManager",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-              "count": 3,
-              "lines": [
-                1887,
-                1921,
-                1960
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056F4B0",
-          "new_name": "__vt__26CTTask<16CTaskColiManager>",
-          "rename": "lbl_eu_8056F4B0=__vt__26CTTask<16CTaskColiManager>",
-          "section": ".data",
-          "size": 36,
-          "us_addr": "0x8056F4B0",
-          "kind": "vtable",
-          "class_name": "CTTask<CTaskColiManager>",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-              "count": 3,
-              "lines": [
-                1810,
-                1825,
-                1964
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056F4D4",
-          "new_name": "CTTask_CTaskColiManager_hierarchy",
-          "rename": "lbl_eu_8056F4D4=CTTask_CTaskColiManager_hierarchy",
-          "section": ".data",
-          "size": 28,
-          "us_addr": "0x8056F4D4",
-          "kind": "rtti_hierarchy",
-          "class_name": "CTTask<CTaskColiManager>",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-              "count": 3,
-              "lines": [
-                1888,
-                1924,
-                1971
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_8056F4FC",
-          "new_name": "CColiManCall_hierarchy",
-          "rename": "lbl_eu_8056F4FC=CColiManCall_hierarchy",
-          "section": ".data",
-          "size": 12,
-          "us_addr": "0x8056F4FC",
-          "kind": "rtti_hierarchy",
-          "class_name": "CColiManCall",
-          "faithful_label_hits": 3,
-          "source_ref_count": 3,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-              "count": 3,
-              "lines": [
-                1889,
-                1927,
-                1978
-              ]
-            }
-          ]
-        },
-        {
-          "old_name": "lbl_eu_80663AB8",
-          "new_name": "__RTTI__26CTTask<16CTaskColiManager>",
-          "rename": "lbl_eu_80663AB8=__RTTI__26CTTask<16CTaskColiManager>",
-          "section": ".sdata",
-          "size": 8,
-          "us_addr": "0x80663AB8",
-          "kind": "rtti",
-          "class_name": "CTTask<CTaskColiManager>",
-          "faithful_label_hits": 4,
-          "source_ref_count": 4,
-          "source_refs": [
-            {
-              "file": "libs/monolib/src/coli/code_804B2FF0.cpp",
-              "count": 4,
-              "lines": [
-                1885,
-                1923,
-                1962,
-                1965
-              ]
-            }
-          ]
-        }
-      ],
-      "faithful_label_hits": 19,
-      "own_label_hits": 19,
-      "rtti_off": false,
-      "has_hand_tables": true,
-      "hand_vtable_count": 17,
-      "byte_blob_count": 0,
-      "includes_data_vtables": false,
-      "data_vtables_extern_count": 0,
-      "data_vtables_externs": [],
-      "missing_emitted_symbols": [
-        "__RTTI__26CTTask<16CTaskColiManager>",
-        "__vt__16CTaskColiManager",
-        "__vt__26CTTask<16CTaskColiManager>"
-      ],
-      "hub_headers": [
-        {
-          "header": "libs/monolib/include/monolib/coli/code_804B2FF0.hpp",
-          "tu_includers": 236,
-          "reasons": [
-            "paired_header"
-          ]
-        }
-      ],
-      "max_header_includers": 236
-    },
-    {
       "unit": "main/monolib/src/core/CProc",
       "source_path": "libs/monolib/src/core/CProc.cpp",
       "header_path": "libs/monolib/src/core/CProc.hpp",
@@ -13137,7 +10904,7 @@
       "collateral_note": "Orchestrator prestep required: remove `extra_cflags=[\"-RTTI off\"]` for `monolib/src/core/CProc.cpp` in `configure.py`. Cross-TU references to these `lbl_` symbols exist outside this unit (lbl_eu_8056B280 in libs/monolib/include/monolib/core/CViewRoot.hpp (1)); do NOT edit `config/` — record symbol renames in `/tmp/xb/plans/<task>.renames` (the land gate applies them to `config/{us,eu}/symbols.txt`).",
       "mechanical": false,
       "validated": false,
-      "plan_acceptance": "declare real class(es) (CProc, _reslist_base<unsigned long>, reslist<unsigned long>) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; remove `-RTTI off` for `core/CProc.cpp` in `configure.py` (orchestrator prestep), do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/CProc --all --pair-alias lbl_eu_8056B1E0=__vt__5CProc --pair-alias 'lbl_eu_8056B280=__vt__11reslist<Ul>' --pair-alias lbl_eu_8056B28C=reslist_unsigned_long_hierarchy --pair-alias 'lbl_eu_80663538=__RTTI__11reslist<Ul>' --pair-alias 'lbl_eu_80663540=__RTTI__17_reslist_base<Ul>'`; gate: no lost ✓ in `monolib/src/core/CProc`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
+      "plan_acceptance": "declare real class(es) (CProc, _reslist_base<unsigned long>, reslist<unsigned long>) with virtual dtor/functions and correct base access (e.g. private `IWorkEvent` where RTTI shows no base list) so MWCC emits the vtable/RTTI itself; delete hand tables/externs in owned files; remove `-RTTI off` for `monolib/src/core/CProc.cpp` in `configure.py` (orchestrator prestep), do NOT edit `config/` — write the `old=new` rename list (one per line) to `/tmp/xb/plans/<task>.renames` (applied by the land gate to `config/{us,eu}/symbols.txt`) and verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/CProc --all --pair-alias lbl_eu_8056B1E0=__vt__5CProc --pair-alias 'lbl_eu_8056B280=__vt__11reslist<Ul>' --pair-alias lbl_eu_8056B28C=reslist_unsigned_long_hierarchy --pair-alias 'lbl_eu_80663538=__RTTI__11reslist<Ul>' --pair-alias 'lbl_eu_80663540=__RTTI__17_reslist_base<Ul>'`; gate: no lost ✓ in `monolib/src/core/CProc`, data bytes not reduced (linked-view data diff MATCH where it was), link-gate OK.",
       "classes": [
         "CProc",
         "_reslist_base<unsigned long>",
@@ -14187,8 +11954,8 @@
               "file": "libs/monolib/src/lod/LODMemMan.cpp",
               "count": 2,
               "lines": [
-                115,
-                2243
+                95,
+                2184
               ]
             },
             {
@@ -14310,9 +12077,9 @@
               "file": "libs/monolib/src/lod/LODMemMan.cpp",
               "count": 3,
               "lines": [
-                116,
-                2243,
-                2244
+                96,
+                2184,
+                2185
               ]
             },
             {
@@ -16630,21 +14397,21 @@
       "hub_headers": [
         {
           "header": "libs/monolib/include/monolib/util/CChildListNode.hpp",
-          "tu_includers": 383,
+          "tu_includers": 385,
           "reasons": [
             "CChildListNode"
           ]
         },
         {
           "header": "libs/monolib/include/monolib/work/IWorkEvent.hpp",
-          "tu_includers": 372,
+          "tu_includers": 373,
           "reasons": [
             "IWorkEvent"
           ]
         },
         {
           "header": "libs/monolib/include/monolib/work/CProcess.hpp",
-          "tu_includers": 324,
+          "tu_includers": 325,
           "reasons": [
             "CProcess"
           ]
@@ -16658,7 +14425,7 @@
           ]
         }
       ],
-      "max_header_includers": 383
+      "max_header_includers": 385
     },
     {
       "unit": "main/kyoshin/cf/IResInfo",
@@ -19408,6 +17175,19 @@
         "rtti_hierarchy",
         "rtti_typestr",
         "vtable"
+      ]
+    },
+    {
+      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN",
+      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp",
+      "classes": [
+        "cf::CVS_THREAD_BATTLE_BEGIN"
+      ],
+      "renames": [
+        "lbl_eu_805134A8=cf_CVS_THREAD_BATTLE_BEGIN_typestr"
+      ],
+      "kinds": [
+        "rtti_typestr"
       ]
     },
     {

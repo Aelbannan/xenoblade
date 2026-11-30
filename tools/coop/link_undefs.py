@@ -44,13 +44,13 @@ from tools.coop.lib.reloc_canon import ldscript_assigned_names  # noqa: E402
 EABI_LINKER_SYMBOLS = frozenset({"_SDA_BASE_", "_SDA2_BASE_"})
 
 
-def ldscript_provided(region: str) -> tuple[set[str], str]:
+def ldscript_provided(region: str, root: pathlib.Path = ROOT) -> tuple[set[str], str]:
     """(linker-provided names, lcf path) for one region.
 
     dtk writes the retail-accurate ``build/<region>/ldscript.lcf``; the build
     tree's copy always wins when it exists (same policy as reloc_canon).
     """
-    lcf = ROOT / "build" / region / "ldscript.lcf"
+    lcf = root / "build" / region / "ldscript.lcf"
     if not lcf.is_file():
         return set(EABI_LINKER_SYMBOLS), "<eabi built-ins only>"
     return set(ldscript_assigned_names(lcf)) | EABI_LINKER_SYMBOLS, str(lcf)
@@ -95,9 +95,9 @@ def object_symbols(path: pathlib.Path) -> tuple[set[str], dict[str, set[str]]]:
     return defined, undef
 
 
-def _retail_symbols(region: str) -> dict[str, tuple[str, int]]:
+def _retail_symbols(region: str, root: pathlib.Path = ROOT) -> dict[str, tuple[str, int]]:
     ent: dict[str, tuple[str, int]] = {}
-    path = ROOT / "config" / region / "symbols.txt"
+    path = root / "config" / region / "symbols.txt"
     if not path.exists():
         return ent
     for line in path.read_text(errors="replace").split("\n"):
@@ -112,10 +112,10 @@ def _retail_symbols(region: str) -> dict[str, tuple[str, int]]:
     return ent
 
 
-def _split_ranges(region: str) -> dict[str, list[tuple[str, int]]]:
+def _split_ranges(region: str, root: pathlib.Path = ROOT) -> dict[str, list[tuple[str, int]]]:
     ranges: dict[str, list[tuple[str, int]]] = {}
     unit = None
-    path = ROOT / "config" / region / "splits.txt"
+    path = root / "config" / region / "splits.txt"
     if not path.exists():
         return ranges
     for line in path.read_text(errors="replace").split("\n"):
@@ -147,30 +147,32 @@ def owner_of(name: str, symbols: dict, ranges: dict) -> str | None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--region", default="us")
+    ap.add_argument("--root", default=None, help="repository root (default: auto)")
     ap.add_argument("--rsp", default=None, help="response file (default build/<region>/main.elf.rsp)")
     ap.add_argument("--top", type=int, default=25)
     ap.add_argument("--list", action="store_true", help="print every missing symbol")
     ap.add_argument("--json", default=None, help="write the full result as JSON")
     args = ap.parse_args()
 
-    rsp = pathlib.Path(args.rsp) if args.rsp else ROOT / "build" / args.region / "main.elf.rsp"
+    root = pathlib.Path(args.root).resolve() if args.root else ROOT
+    rsp = pathlib.Path(args.rsp) if args.rsp else root / "build" / args.region / "main.elf.rsp"
     if not rsp.exists():
         print(f"ERROR: {rsp} not found - run `ninja build/{args.region}/main.elf` once", file=sys.stderr)
         return 2
-    provided, lcf_source = ldscript_provided(args.region)
+    provided, lcf_source = ldscript_provided(args.region, root=root)
     objects = [l for l in rsp.read_text().split("\n") if l.strip()]
 
     defined: set[str] = set()
     undef: dict[str, set[str]] = {}
     for obj in objects:
-        d, u = object_symbols(ROOT / obj if not pathlib.Path(obj).is_absolute() else pathlib.Path(obj))
+        d, u = object_symbols(root / obj if not pathlib.Path(obj).is_absolute() else pathlib.Path(obj))
         defined |= d
         for name, objs in u.items():
             undef.setdefault(name, set()).update(objs)
 
     missing, linker = split_missing(set(undef), defined, provided)
-    symbols = _retail_symbols(args.region)
-    ranges = _split_ranges(args.region)
+    symbols = _retail_symbols(args.region, root=root)
+    ranges = _split_ranges(args.region, root=root)
     groups: collections.Counter = collections.Counter()
     rows = []
     for name in missing:

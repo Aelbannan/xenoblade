@@ -56,6 +56,7 @@ PACKS = Path("/tmp/xb/packs")
 CENSUS = ledger.STATE / "residual_census.json"
 HISTORY = ledger.STATE / "wave_history.jsonl"
 PLAN_META = "plan_meta.json"
+COLLECTED_MARKER = "collected.done"
 PLAN_SKIP_CAUSES = frozenset({
     "weak_string_dedup_and_header_name",
     "ps_asm_sda21_limitation",
@@ -134,6 +135,54 @@ def census(jobs: int = 8, *, dry: bool = False, out_path: Path | None = None) ->
 def _file_sha(rel: str) -> str:
     p = ROOT / rel
     return hashlib.sha1(p.read_bytes()).hexdigest() if p.is_file() else ""
+
+
+def in_flight_waves(waves_dir: Path | None = None, *, exclude: str | None = None) -> list[str]:
+    """Return sorted wave names that have ``agents.json`` and have not been collected."""
+    base = WAVES if waves_dir is None else waves_dir
+    if not base.is_dir():
+        return []
+    active: list[str] = []
+    for d in sorted(base.iterdir()):
+        if not d.is_dir():
+            continue
+        if exclude is not None and d.name == exclude:
+            continue
+        if not (d / "agents.json").is_file():
+            continue
+        if (d / COLLECTED_MARKER).is_file() or (d / "summary.tsv").is_file():
+            continue
+        active.append(d.name)
+    return active
+
+
+def in_flight_files(waves_dir: Path | None = None, *, exclude: str | None = None) -> set[str]:
+    """Return repo-relative paths from every ``<task>.files`` in any in-flight wave."""
+    base = WAVES if waves_dir is None else waves_dir
+    files: set[str] = set()
+    for w in in_flight_waves(base, exclude=exclude):
+        d = base / w
+        for fp in sorted(d.glob("*.files")):
+            if not fp.is_file():
+                continue
+            for line in fp.read_text(encoding="utf-8", errors="replace").splitlines():
+                rel = line.strip().lstrip("./").replace("\\", "/")
+                if rel:
+                    files.add(rel)
+    return files
+
+
+def _dirty_main_tree_files(ledger_path: Path | None = None) -> set[str]:
+    """Return gated files in ``ROOT`` whose bytes differ from the ledger."""
+    if ledger_path is None and ROOT.resolve() != ledger.ROOT.resolve():
+        try:
+            ledger.LEDGER.resolve().relative_to(ROOT.resolve())
+        except ValueError:
+            return set()
+    lp = ledger.LEDGER if ledger_path is None else ledger_path
+    if not lp.is_file():
+        return set()
+    return set(ledger.unledgered(ledger.tree_hashes(ROOT), ledger=lp))
 
 
 def _history() -> dict[tuple[str, str], dict]:
@@ -282,16 +331,20 @@ def _plan_meta_entry(
     *,
     plan_title: str | None = None,
     plan_rule: str | None = None,
+    plan_acceptance: str | None = None,
 ) -> dict:
     keep = ("symbol", "root_cause", "summary", "proposed_edits", "evidence",
             "collateral_note", "confidence", "group_key")
     out = {"unit": unit, **{k: entry.get(k) for k in keep if k in entry}}
     title = entry.get("plan_title") or plan_title
     rule = entry.get("plan_rule") or plan_rule
+    acc = entry.get("plan_acceptance") or plan_acceptance
     if title:
         out["plan_title"] = title
     if rule:
         out["plan_rule"] = rule
+    if acc:
+        out["plan_acceptance"] = acc
     return out
 
 
@@ -312,6 +365,7 @@ def select(
     causes: list[str] | set[str] | None = None,
     report_path: Path | None = None,
     include_mechanical: bool = False,
+    ledger_path: Path | None = None,
 ) -> list[dict]:
     if mode not in ("func", "unit"):
         raise ValueError(f"unknown select mode {mode!r} (want 'func' or 'unit')")
@@ -319,6 +373,12 @@ def select(
         raise ValueError(f"unknown select pool {pool!r} (want 'inverted', 'survivors', or 'plan')")
     hist = _history()
     inc_counts = pack.header_includer_counts(ROOT)
+    active_waves = in_flight_waves()
+    in_flight = in_flight_files()
+    dirty = _dirty_main_tree_files(ledger_path)
+    skipped_count = 0
+    skipped_in_flight = 0
+    skipped_dirty = 0
     picked: list[dict] = []
     used: set[str] = set()
     plan_meta_entries: dict[str, dict[str, dict]] = {}
@@ -329,18 +389,22 @@ def select(
             raise ValueError("--pool plan requires --plan <json>")
         plan_data = json.loads(Path(plan_path).read_text())
         report_pct = _load_report_pct(report_path)
+        skip_matched = bool(plan_data.get("skip_matched", True))
         causes_filter = {c.strip() for c in causes if c.strip()} if causes else None
         skip_causes = PLAN_SKIP_CAUSES | {
             str(c).strip() for c in (plan_data.get("default_skip_causes") or ()) if str(c).strip()
         }
         plan_title = str(plan_data["plan_title"]) if plan_data.get("plan_title") else None
         plan_rule = str(plan_data["plan_rule"]) if plan_data.get("plan_rule") else None
+        plan_acceptance = str(plan_data["plan_acceptance"]) if plan_data.get("plan_acceptance") else None
         if plan_data.get("plan_kind"):
             plan_meta_extra["plan_kind"] = str(plan_data["plan_kind"])
         if plan_title:
             plan_meta_extra["plan_title"] = plan_title
         if plan_rule:
             plan_meta_extra["plan_rule"] = plan_rule
+        if plan_acceptance:
+            plan_meta_extra["plan_acceptance"] = plan_acceptance
 
         grouped: dict[str, tuple[str, list[str], list[dict]]] = {}
         seen_syms: dict[str, set[str]] = {}
@@ -349,7 +413,7 @@ def select(
             sym = str(entry.get("symbol") or "").strip()
             if not unit or not sym:
                 continue
-            if report_pct.get((unit, sym), 0.0) >= 100.0:
+            if skip_matched and report_pct.get((unit, sym), 0.0) >= 100.0:
                 continue  # already ✓ in build/us/report.json
             src = pack._source_for(unit, root=ROOT)
             if src is None:
@@ -376,6 +440,15 @@ def select(
 
         plan_cands: list[tuple[str, str, list[str], list[dict], int]] = []
         for unit, (rel, owned, entries) in grouped.items():
+            in_f = any(f in in_flight for f in owned)
+            is_d = any(f in dirty for f in owned)
+            if in_f or is_d:
+                skipped_count += 1
+                if in_f:
+                    skipped_in_flight += 1
+                else:
+                    skipped_dirty += 1
+                continue
             sha = _file_sha(rel)
             if all((hist.get((unit, e["symbol"])) or {}).get("src_sha") == sha for e in entries):
                 continue  # every function already tried at this exact source state
@@ -411,7 +484,9 @@ def select(
                 "cause_counts": dict(Counter(str(e.get("root_cause") or "unknown") for e in entries)),
             })
             plan_meta_entries[unit] = {
-                e["symbol"]: _plan_meta_entry(e, unit, plan_title=plan_title, plan_rule=plan_rule)
+                e["symbol"]: _plan_meta_entry(
+                    e, unit, plan_title=plan_title, plan_rule=plan_rule, plan_acceptance=plan_acceptance
+                )
                 for e in entries
             }
             if n > 0 and len(picked) >= n:
@@ -432,6 +507,7 @@ def select(
             if not owned:
                 continue
             unit_rem = sum(1 for r in rows if r.get("mark") != "✓")
+            unit_rows: list[tuple[str, dict, str, list[str], int, str]] = []
             for r in rows:
                 if r.get("mark") == "✓" or r.get("unpaired"):
                     continue
@@ -443,7 +519,19 @@ def select(
                 prev = hist.get((unit, r["symbol"]))
                 if prev and prev.get("src_sha") == sha:
                     continue  # already tried at this exact source state
-                cands.append((unit, r, rel, owned, unit_rem, _symbol_class(r["symbol"])))
+                unit_rows.append((unit, r, rel, owned, unit_rem, _symbol_class(r["symbol"])))
+            if not unit_rows:
+                continue
+            in_f = any(f in in_flight for f in owned)
+            is_d = any(f in dirty for f in owned)
+            if in_f or is_d:
+                skipped_count += 1
+                if in_f:
+                    skipped_in_flight += 1
+                else:
+                    skipped_dirty += 1
+                continue
+            cands.extend(unit_rows)
         if survivors:
             cands.sort(key=_func_survivors_key)
         else:
@@ -491,6 +579,15 @@ def select(
             owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
             if not owned:
                 continue
+            in_f = any(f in in_flight for f in owned)
+            is_d = any(f in dirty for f in owned)
+            if in_f or is_d:
+                skipped_count += 1
+                if in_f:
+                    skipped_in_flight += 1
+                else:
+                    skipped_dirty += 1
+                continue
             unit_cands.append((unit, rem, rel, owned, tot_sz, tot_st))
         unit_cands.sort(key=_unit_rank_key)
         for unit, rem, rel, owned, tot_sz, tot_st in unit_cands:
@@ -516,6 +613,14 @@ def select(
             if n > 0 and len(picked) >= n:
                 break
 
+    if skipped_count or active_waves or dirty:
+        waves_note = f" [{','.join(active_waves)}]" if active_waves else ""
+        print(
+            f"# select: skipped {skipped_count} candidate(s) "
+            f"({skipped_in_flight} in-flight{waves_note}, {skipped_dirty} dirty/unledgered)",
+            file=sys.stderr,
+        )
+
     if not dry:
         d = WAVES / wave
         d.mkdir(parents=True, exist_ok=True)
@@ -536,10 +641,27 @@ def select(
     return picked
 
 
-def _targets(wave: str) -> list[dict]:
+def _parse_targets(path: Path) -> list[dict]:
     cols = ("task", "model", "unit", "symbol", "pct", "structural", "size", "src")
     return [dict(zip(cols, l.rstrip("\n").split("\t")))
-            for l in (WAVES / wave / "targets.tsv").read_text().splitlines() if l.strip()]
+            for l in path.read_text().splitlines() if l.strip()]
+
+
+def _targets(wave: str) -> list[dict]:
+    d = WAVES / wave
+    tsv = d / "targets.tsv"
+    sel = d / "targets.sel.tsv"
+    if sel.is_file() and tsv.is_file():
+        sel_rows = _parse_targets(sel)
+        tsv_rows = _parse_targets(tsv)
+        sel_ids = {r["task"] for r in sel_rows}
+        tsv_ids = {r["task"] for r in tsv_rows}
+        if sel_ids < tsv_ids:
+            return sel_rows
+        return [r for r in tsv_rows if r["task"] in sel_ids]
+    if sel.is_file():
+        return _parse_targets(sel)
+    return _parse_targets(tsv)
 
 
 def _load_plan_meta(wave_dir: Path) -> dict[str, dict[str, dict]]:
@@ -568,13 +690,24 @@ def _plan_prompt_note(unit: str, diagnosis: list[dict]) -> str:
         (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
         pack.PLAN_RULE,
     )
+    acceptance = next(
+        (str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")),
+        None,
+    )
+    acc_line = (
+        f"- Acceptance criterion: {acceptance}"
+        if acceptance
+        else (
+            f"- Acceptance criterion: every target function must reach ✓ via "
+            f"`.venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol <sym>` "
+            f"(and `--all` must not regress any existing ✓)."
+        )
+    )
     lines = [
         "",
         f"{title}:",
         f"- Rule: {rule}",
-        f"- Acceptance criterion: every target function must reach ✓ via "
-        f"`.venv/bin/python3 tools/coop/hexdiff.py {unit} --symbol <sym>` "
-        f"(and `--all` must not regress any existing ✓).",
+        acc_line,
     ]
     for rc, summary, edits, evidence, collateral, syms in pack.group_diagnosis(diagnosis):
         sym_str = ", ".join(syms) if syms else "target"
@@ -730,9 +863,11 @@ def collect(wave: str) -> list[dict]:
     shas = {r["task"]: hashlib.sha1(p.read_bytes()).hexdigest()
             for r in rows for p in (PLANS / f"{r['task']}.patch", PLANS / "held" / f"{r['task']}.patch") if p.is_file()}
     (d / "patch_shas.json").write_text(json.dumps(shas, indent=1))  # decide reports reviewer edits
-    stray = [f for f in ledger.unledgered() if f not in owned_all]
+    other_in_flight = in_flight_files(exclude=wave)
+    stray = [f for f in ledger.unledgered() if f not in owned_all and f not in other_in_flight]
     cols = ("task", "model", "verdict", "lines", "result", "flags")
     (d / "summary.tsv").write_text("".join("\t".join(str(r[k]) for k in cols) + "\n" for r in rows))
+    (d / COLLECTED_MARKER).write_text(f"{time.strftime('%Y-%m-%dT%H:%M:%S')}\n")
     if stray:
         (d / "stray.txt").write_text("\n".join(stray) + "\n")
     return rows + ([{"task": "STRAY", "model": "", "verdict": "hold", "lines": len(stray),
@@ -789,6 +924,7 @@ def main(argv: list[str]) -> int:
     s = sub.add_parser("record"); s.add_argument("wave"); s.add_argument("task")
     s.add_argument("decision", choices=("land", "hold", "drop")); s.add_argument("note", nargs="?", default="")
     s = sub.add_parser("queue"); s.add_argument("wave"); s.add_argument("tasks", nargs="+"); s.add_argument("--out", required=True)
+    s = sub.add_parser("in-flight"); s.add_argument("--exclude", default=None)
     from tools.coop.land import wave_ops
     wave_ops.add_parsers(sub)
     a = ap.parse_args(argv)
@@ -833,4 +969,7 @@ def main(argv: list[str]) -> int:
         record(a.wave, a.task, a.decision, a.note)
     elif a.cmd == "queue":
         print(queue(a.wave, a.tasks, a.out))
+    elif a.cmd == "in-flight":
+        active = in_flight_waves(exclude=a.exclude)
+        print("\n".join(active) if active else "none")
     return 0

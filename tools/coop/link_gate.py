@@ -165,18 +165,19 @@ def check_symbols_dupes(root: Path = ROOT) -> list[str]:
 
 
 # ------------------------------------------------------------- live run
-def run_link(region: str, ninja: str = str(Path(__file__).resolve().parents[2] / "ninja")) -> tuple[dict, str, int]:
+def run_link(region: str, ninja: str | None = None, root: Path = ROOT) -> tuple[dict, str, int]:
     """Caller MUST hold the build lock. Returns (result, log, link rc)."""
+    ninja = ninja or str(root / "ninja")
     elf = f"build/{region}/main.elf"
     proc = subprocess.run(
-        [ninja, "-k", "0", elf], cwd=ROOT, capture_output=True, text=True
+        [ninja, "-k", "0", elf], cwd=root, capture_output=True, text=True
     )
     log = proc.stdout + proc.stderr
-    with_json = ROOT / "build" / region / "link_undefs.json"
+    with_json = root / "build" / region / "link_undefs.json"
     subprocess.run(
         [sys.executable, str(ROOT / "tools/coop/link_undefs.py"),
-         "--region", region, "--json", str(with_json)],
-        cwd=ROOT, capture_output=True, text=True,
+         "--root", str(root), "--region", region, "--json", str(with_json)],
+        cwd=root, capture_output=True, text=True,
     )
     undefs = json.loads(with_json.read_text()) if with_json.is_file() else {"missing": []}
     return make_result(undefs, parse_link_log(log)), log, proc.returncode

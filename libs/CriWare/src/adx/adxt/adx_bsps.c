@@ -155,6 +155,7 @@ extern u32 ADXPD_GetStat(void* self);
 void ADXB_ExecOneSpsd(struct AdxBsp* self)
 {
     u16* dst1;
+    u16* dst2;
     s32 i;
     // Source sample buffer, kept live across the whole function (r31).
     u16* src = (u16*)self->field_0x48;
@@ -174,7 +175,7 @@ void ADXB_ExecOneSpsd(struct AdxBsp* self)
         {
             dst1 = (u16*)(self->field_0x5C + (self->field_0x68 << 1));
             if (self->field_0xE == 2) {
-                u16* dst2 = (u16*)(self->field_0x5C + ((self->field_0x64 + self->field_0x68) << 1));
+                dst2 = (u16*)(self->field_0x5C + ((self->field_0x64 + self->field_0x68) << 1));
                 for (i = 0; i < w; i++) {
                     dst1[i] = src[i * 2];
                     dst2[i] = src[i * 2 + 1];

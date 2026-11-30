@@ -42,11 +42,12 @@ SYM_RE = re.compile(r"^(\S+) = (\S+?):0x([0-9A-Fa-f]+); // (.*)$")
 SIZE_RE = re.compile(r"size:0x([0-9A-Fa-f]+)")
 
 
-def load_symbols(region: str):
+def load_symbols(region: str, root: Path | None = None):
     """Return {section: sorted [(addr, size, name)]} and {name: addr}."""
+    base = ROOT if root is None else root
     by_sec: dict[str, list] = collections.defaultdict(list)
     addr_of: dict[str, int] = {}
-    for line in (ROOT / "config" / region / "symbols.txt").read_text().splitlines():
+    for line in (base / "config" / region / "symbols.txt").read_text().splitlines():
         m = SYM_RE.match(line)
         if not m:
             continue
@@ -59,25 +60,26 @@ def load_symbols(region: str):
     return by_sec, addr_of
 
 
-def collect(region: str):
+def collect(region: str, root: Path | None = None):
     """Scan every retail object; return (ranges, units, refs).
 
     refs: {target_addr: [(src_unit, src_section, src_addr)]}
     """
-    ranges, _ = W._layout(ROOT, region)
-    by_sec, addr_of = load_symbols(region)
+    repo_root = ROOT if root is None else root
+    ranges, _ = W._layout(repo_root, region)
+    by_sec, addr_of = load_symbols(region, root=repo_root)
     start_of = {(u, s): a for u, s, a, _ in ranges}
     refs: dict[int, list] = collections.defaultdict(list)
     units = []
-    for u in json.loads((ROOT / "objdiff.json").read_text())["units"]:
+    for u in json.loads((repo_root / "objdiff.json").read_text())["units"]:
         tp = u.get("target_path")
-        if not tp or not (ROOT / tp).is_file():
+        if not tp or not (repo_root / tp).is_file():
             continue
         split = W.resolve_unit(ranges, u["name"])
         if not split:
             continue
         units.append((split, u))
-        with open(ROOT / tp, "rb") as fh:
+        with open(repo_root / tp, "rb") as fh:
             elf = ELFFile(fh)
             secs = list(elf.iter_sections())
             symtab = elf.get_section_by_name(".symtab")
@@ -149,8 +151,8 @@ def consistent(votes: list[tuple[int, int]]) -> list[bool]:
     return keep
 
 
-def infer(region: str = "us"):
-    ranges, units, refs, by_sec = collect(region)
+def infer(region: str = "us", root: Path | None = None):
+    ranges, units, refs, by_sec = collect(region, root=root)
     order = text_order(ranges)
     result = {}
     inferred_owner: dict[int, str] = {}
@@ -192,9 +194,10 @@ def infer(region: str = "us"):
 ANON_RE = re.compile(r"(lbl_|@)")
 
 
-def symbol_meta(region: str) -> dict[int, tuple[str, str]]:
+def symbol_meta(region: str, root: Path | None = None) -> dict[int, tuple[str, str]]:
+    base = ROOT if root is None else root
     out = {}
-    for line in (ROOT / "config" / region / "symbols.txt").read_text().splitlines():
+    for line in (base / "config" / region / "symbols.txt").read_text().splitlines():
         m = SYM_RE.match(line)
         if m:
             out[int(m.group(3), 16)] = (m.group(1), m.group(4))
@@ -224,10 +227,10 @@ def tier(sec: str, row: dict, meta: dict[int, tuple[str, str]]) -> str | None:
     return "B"
 
 
-def disagreements(region: str = "us", tiers=("A", "B")):
+def disagreements(region: str = "us", tiers=("A", "B"), root: Path | None = None):
     """Yield (section, row, tier) for trusted votes that splits.txt contradicts."""
-    _, _, result = infer(region)
-    meta = symbol_meta(region)
+    _, _, result = infer(region, root=root)
+    meta = symbol_meta(region, root=root)
     for sec, rows in result.items():
         for r in rows:
             if r.get("ok") and r["cur"] != r["vote"]:

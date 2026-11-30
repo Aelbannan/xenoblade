@@ -366,10 +366,10 @@ void KizunagramDriveChart(CMenuKizunagram* self) {
     if (kizChartOpen(&self->mSub98) == 0) {
         return;
     }
-    // Declaration order drives MWCC's callee-saved allocation.
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 f1, f2, f3, f4;
-    u32 openWin, dismiss, toggle, cursorA, cursorB;
+    // Chart transition flags, then the per-button flags.
+    u32 openWin, dismiss, toggle;
+    u32 f1, f2, f3, f4, cursorA, cursorB;
     if (cf::CfGameManager::isClassicController(-1) == 0) {
         goto wiimote;
     }

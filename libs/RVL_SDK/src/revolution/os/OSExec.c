@@ -260,19 +260,18 @@ static char lbl_80551F54[0x39] =
     "\nOSExec(): The specified game doesn't exist in the disc\n";
 
 void __OSLaunchNextFirmware(void) {
-    u8 *bootInfo;
-    u8 *gameTmd;
-    ESTitleMeta *discTmd;
+    u8 i;
     ESTicketView *ticketView;
-    u8 *p2;
-    u8 *entry;
-    ESTicketView *views;
-    u64 titleId;
     u32 codeStart;
     u32 codeSize;
+    u8 *entry;
+    u8 *bootInfo;
+    ESTicketView *views;
+    u8 *p2;
+    u64 titleId;
+    u8 *gameTmd;
+    ESTitleMeta *discTmd;
     s32 err;
-
-    u8 i;
     u32 count;
     u32 tmdSize;
     u32 limit;

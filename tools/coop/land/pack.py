@@ -494,12 +494,16 @@ def _diagnosis_section(diagnosis: Sequence[Mapping[str, object]] | None) -> str:
         (str(e["plan_rule"]) for e in diagnosis if e.get("plan_rule")),
         PLAN_RULE,
     )
+    acceptance = next(
+        (str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")),
+        "every target function below must reach `✓` via `hexdiff` "
+        "(and no existing `✓` in the unit may regress).",
+    )
     lines = [
         f"## {title}",
         "",
         f"- **Plan rule:** {rule}",
-        "- **Acceptance criterion:** every target function below must reach `✓` via `hexdiff` "
-        "(and no existing `✓` in the unit may regress).",
+        f"- **Acceptance criterion:** {acceptance}",
         "- Edit ONLY the files listed under \"Files\" above. If a proposed edit requires changing "
         "a file outside \"Files\" (such as `config/`, another TU, or a hub/reserved header) and "
         "the function cannot reach `✓` without it, stop and report `BLOCKED <class>: <what>`.",
@@ -573,18 +577,31 @@ def build_unit(
         for sym in symbols
     )
     if diagnosis:
-        check_hdr = "## Check yourself (acceptance criterion: every target function must show ✓)"
-        deliverable = (
-            f"Work through the {len(symbols)} function(s) above in this TU. Acceptance criterion: "
-            f"each target function must reach `✓` via `hexdiff` without regressing any existing `✓`. "
-            f"Do NOT report `DONE` unless every target function is `✓` via `hexdiff`; report "
-            f"`PARTIAL {task}: <summary>` if only a subset reached `✓` without regressions, or "
-            f"`BLOCKED {task}: <class>: <what>` if a fix cannot be completed within your owned files "
-            f"and rules (where class is one of `regalloc`, `schedule`, `type-missing`, "
-            f"`callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
-            f"Leave the edit in the working tree. Do NOT run `tools.coop.land` yourself (it judges "
-            f"the whole tree); the orchestrator harvests your edit and lands it."
-        )
+        custom_acc = next((str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")), None)
+        if custom_acc:
+            check_hdr = "## Check yourself (acceptance criterion: see Plan rule above)"
+            deliverable = (
+                f"Apply the TU-wide edits described above. Acceptance criterion: {custom_acc} "
+                f"Do NOT report `DONE` unless all criteria hold; report "
+                f"`PARTIAL {task}: <summary>` or `BLOCKED {task}: <class>: <what>` if blocked "
+                f"(where class is one of `regalloc`, `schedule`, `type-missing`, "
+                f"`callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
+                f"Leave the edit in the working tree. Do NOT run `tools.coop.land` yourself (it judges "
+                f"the whole tree); the orchestrator harvests your edit and lands it."
+            )
+        else:
+            check_hdr = "## Check yourself (acceptance criterion: every target function must show ✓)"
+            deliverable = (
+                f"Work through the {len(symbols)} function(s) above in this TU. Acceptance criterion: "
+                f"each target function must reach `✓` via `hexdiff` without regressing any existing `✓`. "
+                f"Do NOT report `DONE` unless every target function is `✓` via `hexdiff`; report "
+                f"`PARTIAL {task}: <summary>` if only a subset reached `✓` without regressions, or "
+                f"`BLOCKED {task}: <class>: <what>` if a fix cannot be completed within your owned files "
+                f"and rules (where class is one of `regalloc`, `schedule`, `type-missing`, "
+                f"`callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
+                f"Leave the edit in the working tree. Do NOT run `tools.coop.land` yourself (it judges "
+                f"the whole tree); the orchestrator harvests your edit and lands it."
+            )
     else:
         check_hdr = "## Check yourself"
         deliverable = (
@@ -654,18 +671,33 @@ def build(
     incl = "\n".join(l for l in src.splitlines() if l.startswith("#include"))
     rel = files[0] if files else "?"
     if diagnosis:
-        check_hdr = "## Check yourself (acceptance criterion: target function must show ✓)"
-        deliverable = (
-            f"Acceptance criterion: `{sym}` must reach `✓` via `hexdiff` without regressing any "
-            f"existing `✓`. Do NOT report `DONE` unless `{sym}` is `✓` via `hexdiff`; if it cannot "
-            f"reach `✓` within your owned files and rules, leave no hacky workaround and reply with "
-            f"`BLOCKED {task}: <class>: <what>` (where class is one of `regalloc`, `schedule`, "
-            f"`type-missing`, `callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
-            f"Leave the edit in the working tree and reply with `DONE {task}: <summary>`, "
-            f"`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>`. Do NOT run "
-            f"`tools.coop.land` yourself (it judges the whole tree, including other agents' unfinished "
-            f"work); the orchestrator harvests your edit and lands it."
-        )
+        custom_acc = next((str(e["plan_acceptance"]) for e in diagnosis if e.get("plan_acceptance")), None)
+        if custom_acc:
+            check_hdr = "## Check yourself (acceptance criterion: see Plan rule above)"
+            deliverable = (
+                f"Apply the TU-wide edits described above. Acceptance criterion: {custom_acc} "
+                f"Do NOT report `DONE` unless all criteria hold; if blocked within your owned files "
+                f"and rules, leave no hacky workaround and reply with "
+                f"`BLOCKED {task}: <class>: <what>` (where class is one of `regalloc`, `schedule`, "
+                f"`type-missing`, `callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
+                f"Leave the edit in the working tree and reply with `DONE {task}: <summary>`, "
+                f"`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>`. Do NOT run "
+                f"`tools.coop.land` yourself (it judges the whole tree, including other agents' unfinished "
+                f"work); the orchestrator harvests your edit and lands it."
+            )
+        else:
+            check_hdr = "## Check yourself (acceptance criterion: target function must show ✓)"
+            deliverable = (
+                f"Acceptance criterion: `{sym}` must reach `✓` via `hexdiff` without regressing any "
+                f"existing `✓`. Do NOT report `DONE` unless `{sym}` is `✓` via `hexdiff`; if it cannot "
+                f"reach `✓` within your owned files and rules, leave no hacky workaround and reply with "
+                f"`BLOCKED {task}: <class>: <what>` (where class is one of `regalloc`, `schedule`, "
+                f"`type-missing`, `callee-signature`, `data-layout`, `inline-unknown`, `other: <one line>`). "
+                f"Leave the edit in the working tree and reply with `DONE {task}: <summary>`, "
+                f"`PARTIAL {task}: <summary>`, or `BLOCKED {task}: <class>: <what>`. Do NOT run "
+                f"`tools.coop.land` yourself (it judges the whole tree, including other agents' unfinished "
+                f"work); the orchestrator harvests your edit and lands it."
+            )
     else:
         check_hdr = "## Check yourself"
         deliverable = (

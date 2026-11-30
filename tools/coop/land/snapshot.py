@@ -15,6 +15,7 @@ hexdiff runs with ``--no-build`` so units can be measured in parallel.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -29,10 +30,10 @@ _IDENT = re.compile(r"(\d+) bytes identical")
 _TAIL = re.compile(r"\+ 0x([0-9A-Fa-f]+) retail link tail padding")
 
 
-def _project():
+def _project(root: Path = ROOT):
     from tools.coop.lib.config import load_config
     from tools.coop.lib.project import Project
-    cfg = load_config(None, ROOT)
+    cfg = load_config(None, root)
     return Project(cfg), cfg
 
 
@@ -60,20 +61,22 @@ def _sha(path: Path) -> str:
         return "-"
 
 
-def _global_key(region: str) -> str:
+def _global_key(region: str, root: Path = ROOT) -> str:
     import hashlib
     h = hashlib.sha1()
     for p in _GLOBAL_INPUTS:
-        for f in sorted(ROOT.glob(p.format(r=region))) or [ROOT / p.format(r=region)]:
+        pat = p.format(r=region)
+        base = ROOT if pat.startswith("tools/") else root
+        for f in sorted(base.glob(pat)) or [base / pat]:
             h.update(f"{f.name}:{_sha(f)}".encode())
     return h.hexdigest()
 
 
-def _unit_key(project, unit, gkey: str) -> str | None:
+def _unit_key(project, unit, gkey: str, root: Path = ROOT) -> str | None:
     if unit.base_path is None or unit.target_path is None:
         return None
-    b = unit.base_path if Path(unit.base_path).is_absolute() else ROOT / unit.base_path
-    t = unit.target_path if Path(unit.target_path).is_absolute() else ROOT / unit.target_path
+    b = unit.base_path if Path(unit.base_path).is_absolute() else root / unit.base_path
+    t = unit.target_path if Path(unit.target_path).is_absolute() else root / unit.target_path
     if not b.is_file() or not t.is_file():
         return None
     return f"{gkey}:{_sha(b)}:{_sha(t)}"
@@ -93,12 +96,14 @@ def _save_fn_cache(cache: dict) -> None:
     tmp.replace(FN_CACHE)
 
 
-def measure_functions(unit: str, timeout: int = 300) -> tuple[dict[str, str] | None, str]:
+def measure_functions(unit: str, timeout: int = 300, root: Path = ROOT) -> tuple[dict[str, str] | None, str]:
     """{retail symbol: mark} from hexdiff --all --json --no-build."""
+    env = dict(os.environ)
+    env["XB_REPO_ROOT"] = str(root)
     try:
         r = subprocess.run(
-            [PY, "tools/coop/hexdiff.py", unit, "--all", "--json", "--no-build", "--no-baseline"],
-            cwd=ROOT, capture_output=True, text=True, timeout=timeout)
+            [PY, str(ROOT / "tools" / "coop" / "hexdiff.py"), unit, "--all", "--json", "--no-build", "--no-baseline"],
+            cwd=root, env=env, capture_output=True, text=True, timeout=timeout)
     except subprocess.TimeoutExpired:
         return None, "hexdiff timeout"
     try:
@@ -108,37 +113,40 @@ def measure_functions(unit: str, timeout: int = 300) -> tuple[dict[str, str] | N
     return {f["symbol"]: f.get("mark", "?") for f in d.get("functions", [])}, ""
 
 
-def measure_data(project, cfg, unit_obj, layout) -> tuple[dict[str, int], bool | None]:
+def measure_data(project, cfg, unit_obj, layout, root: Path = ROOT) -> tuple[dict[str, int], bool | None]:
     from tools.coop import run as runmod
     from tools.coop.lib.data_match import check_data_sections, check_extab_sections, has_data_sections
 
     retail, decomp = runmod._data_object_paths(project, unit_obj)
-    if retail is None or decomp is None or not Path(retail).is_file() or not (ROOT / decomp).is_file():
+    if retail is None or decomp is None:
         return {}, None
-    decomp = ROOT / decomp if not Path(decomp).is_absolute() else Path(decomp)
-    if not has_data_sections(decomp) and not has_data_sections(retail):
+    retail_p = Path(retail) if Path(retail).is_absolute() else root / retail
+    decomp_p = Path(decomp) if Path(decomp).is_absolute() else root / decomp
+    if not retail_p.is_file() or not decomp_p.is_file():
+        return {}, None
+    if not has_data_sections(decomp_p) and not has_data_sections(retail_p):
         data = {}
     else:
-        view = runmod._linked_object(project, cfg, unit_obj, decomp)
-        res = check_data_sections(retail, view.path)
+        view = runmod._linked_object(project, cfg, unit_obj, decomp_p)
+        res = check_data_sections(retail_p, view.path)
         data = {s.name: section_identical(s.detail) for s in res.sections}
-        decomp = view.path
-    ex = check_extab_sections(retail, decomp, layout=layout)
+        decomp_p = view.path
+    ex = check_extab_sections(retail_p, decomp_p, layout=layout)
     return data, bool(ex.ok)
 
 
-def measure_hard() -> tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]]:
+def measure_hard(root: Path = ROOT) -> tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]]:
     """Per-unit and per-unpaired-header hard counts: faithful HARD + extra bans."""
     from tools.coop import faithful
-    m = faithful.measure("us")
-    hdr = faithful.measure_unpaired_headers(m)
+    m = faithful.measure("us", root=root)
+    hdr = faithful.measure_unpaired_headers(m, root=root)
 
     def ban_counts(paths):
         tot: dict[str, int] = {}
         for p in paths:
             if not p:
                 continue
-            f = ROOT / p
+            f = root / p
             if f.is_file():
                 for k, v in bans.count(f.read_text(encoding="utf-8", errors="replace")).items():
                     tot["ban:" + k] = tot.get("ban:" + k, 0) + v
@@ -152,9 +160,9 @@ def measure_hard() -> tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]
     return units, headers
 
 
-def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True) -> dict:
+def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, root: Path = ROOT) -> dict:
     from tools.coop import run as runmod
-    project, cfg = _project()
+    project, cfg = _project(root)
     all_units = project.load_objdiff_units()
     if units is not None:
         want = {u.removeprefix("main/") for u in units}
@@ -166,13 +174,13 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True) -
     # (weak_dedup's linked view writes a cache, so keep it single-threaded).
     # Function marks are cached per unit by (decomp object, retail object,
     # global inputs) so unchanged units are not re-diffed.
-    gkey = _global_key(cfg.region)
+    gkey = _global_key(cfg.region, root=root)
     cache = _load_fn_cache()
-    keys = {u.name: _unit_key(project, u, gkey) for u in all_units}
+    keys = {u.name: _unit_key(project, u, gkey, root=root) for u in all_units}
     todo = [u for u in all_units if not (keys[u.name] and cache.get(u.name, [None])[0] == keys[u.name])]
     fn_results = {u.name: (cache[u.name][1], "") for u in all_units if u not in todo}
     with ThreadPoolExecutor(max_workers=jobs) as ex:
-        fn_results.update(zip([u.name for u in todo], ex.map(lambda u: measure_functions(u.name), todo)))
+        fn_results.update(zip([u.name for u in todo], ex.map(lambda u: measure_functions(u.name, root=root), todo)))
     for u in todo:
         fns, err = fn_results[u.name]
         if fns is not None and not err and keys[u.name]:
@@ -182,13 +190,13 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True) -
     for u in all_units:
         fns, err = fn_results[u.name]
         try:
-            data, extab = measure_data(project, cfg, u, layout)
+            data, extab = measure_data(project, cfg, u, layout, root=root)
         except Exception as exc:  # measurement failure is recorded, never treated as a pass
             data, extab, err = {}, None, (err + f" data:{exc!r}").strip()
         out["units"][u.name] = {"fns": fns or {}, "data": data, "extab": extab}
         if fns is None or err:
             out["errors"][u.name] = err or "no hexdiff result"
-    hard, headers = measure_hard()
+    hard, headers = measure_hard(root=root)
     for name, rec in out["units"].items():
         rec["hard"] = hard.get(name, {})
     out["headers"] = {k: {"hard": v} for k, v in headers.items()}

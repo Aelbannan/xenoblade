@@ -1341,7 +1341,6 @@ int adxf_Seek(void *a, int b, int c);
  * then applies the seek relative to the requested origin and clamps to
  * [0, file length in sectors]. */
 int adxf_Seek(void *a, int b, int c) {
-    struct AdxFsReq *req;
     s32 idx;
     u16 seq;
     s32 size;
@@ -1351,16 +1350,18 @@ int adxf_Seek(void *a, int b, int c) {
         return -3;
     }
 
-    req = &adxf_reqslot[adxf_reqidx % 16];
-    seq = adxf_reqseq[6] + 1;
-    adxf_reqseq[6] = seq;
-    req->flag = 6;
-    req->status = 0;
-    req->seq = (u16)seq;
-    req->work = a;
-    req->p1 = b;
-    req->p2 = c;
-    adxf_reqidx = (adxf_reqidx % 16) + 1;
+    {
+        struct AdxFsReq *req = &adxf_reqslot[adxf_reqidx % 16];
+        seq = adxf_reqseq[6] + 1;
+        adxf_reqseq[6] = seq;
+        req->flag = 6;
+        req->status = 0;
+        req->seq = (u16)seq;
+        req->work = a;
+        req->p1 = b;
+        req->p2 = c;
+        adxf_reqidx = (adxf_reqidx % 16) + 1;
+    }
 
     {
         size = (s32)((struct AdxFsWork *)a)->field_0C;
@@ -1370,39 +1371,36 @@ int adxf_Seek(void *a, int b, int c) {
                 ADXERR_CallErrFunc1_(adxf_mes.e9040828);
                 size = -3;
             } else if (((struct AdxFsWork *)a)->field_0C == 0xFFFFF) {
-            const ADXF_MES *msg = &adxf_mes;
-            /* re-checked: the drain loop's opaque calls may change it */
-            while (1) {
-                int opened;
-                if (a == NULL) {
-                    ADXERR_CallErrFunc1_(msg->e2005121504);
-                    opened = 0;
-                } else {
-                    opened = ADXSTM_IsOpened(((struct AdxFsWork *)a)->fstm);
+                const ADXF_MES *msg = &adxf_mes;
+                /* re-checked: the drain loop's opaque calls may change it */
+                while (1) {
+                    int opened;
+                    if (a == NULL) {
+                        ADXERR_CallErrFunc1_(msg->e2005121504);
+                        opened = 0;
+                    } else {
+                        opened = ADXSTM_IsOpened(((struct AdxFsWork *)a)->fstm);
+                    }
+                    if (opened == 1) {
+                        break;
+                    }
+                    if (ADXSTM_IsOpenReq(((struct AdxFsWork *)a)->fstm) == 0) {
+                        break;
+                    }
+                    ADXT_ExecFsSvr();
                 }
-                if (opened == 1) {
-                    break;
+                ((struct AdxFsWork *)a)->field_0C = (u32)((ADXSTM_GetFileLen64(((struct AdxFsWork *)a)->fstm) + 0x7FF) / 0x800);
+                size = (s32)((struct AdxFsWork *)a)->field_0C;
+                if (size >= 0xFFFFF) {
+                    size = -1;
                 }
-                if (ADXSTM_IsOpenReq(((struct AdxFsWork *)a)->fstm) == 0) {
-                    break;
-                }
-                ADXT_ExecFsSvr();
             }
-            {
-                s64 len = ADXSTM_GetFileLen64(((struct AdxFsWork *)a)->fstm);
-                len += 0x7FF;
-                ((struct AdxFsWork *)a)->field_0C = (u32)(len / 0x800);
-            }
-            size = (s32)((struct AdxFsWork *)a)->field_0C;
-            if (size >= 0xFFFFF) {
-                size = -1;
-            }
-        }
-        ((struct AdxFsWork *)a)->field_0C = (u32)size;
+            ((struct AdxFsWork *)a)->field_0C = (u32)size;
         }
     }
     {
         struct AdxFsWork *w = (struct AdxFsWork *)a;
+        u32 fsize;  // name-guess: cached field_0C, file size in sectors
         if (w->status == 2) {
             adxf_Stop(a);
         }
@@ -1418,21 +1416,26 @@ int adxf_Seek(void *a, int b, int c) {
         }
         if ((s32)w->field_10 < 0) {
             w->field_10 = 0;
-        } else if ((s32)w->field_10 > (s32)w->field_0C) {
-            w->field_10 = w->field_0C;
+        } else {
+            fsize = w->field_0C;
+            if ((s32)w->field_10 > (s32)fsize) {
+                w->field_10 = fsize;
+            }
         }
     }
 
     idx = adxf_reqidx % 16;
-    req = &adxf_reqslot[idx];
-    req->flag = 6;
-    req->status = 1;
-    seq = adxf_reqseq[6];
-    req->seq = (u16)seq;
-    req->work = a;
-    req->p1 = b;
-    req->p2 = c;
-    adxf_reqidx = idx + 1;
+    {
+        struct AdxFsReq *req = &adxf_reqslot[idx];
+        req->flag = 6;
+        req->status = 1;
+        seq = adxf_reqseq[6];
+        req->seq = (u16)seq;
+        req->work = a;
+        req->p1 = b;
+        req->p2 = c;
+        adxf_reqidx = idx + 1;
+    }
     return (int)((struct AdxFsWork *)a)->field_10;
 }
 #pragma pop

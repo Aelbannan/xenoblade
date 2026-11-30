@@ -1,0 +1,183 @@
+units scanned 1170; units with pool-only near-misses 53; functions pool-only 125; pool-value-diff 2
+main/kyoshin/CArtsInfo: pool_only=17 valdiff=0 sdata2 retail=96 ours=52 eq=False ext=10 lit=9 dup=0 unref=1
+     CArtsInfo_CalcDmg52 348 [(160, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (172, 'lbl_eu_80668690', '0x10', '@15008', '0x8'), (268, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_CalcDmg53 348 [(160, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (172, 'lbl_eu_806686A0', '0x20', '@15020', '0x18'), (268, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow00 404 [(108, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (128, 'lbl_eu_806686A4', '0x24', '@15090', '0x1c'), (164, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow01 512 [(188, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (216, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (228, 'lbl_eu_80668694', '0x14', '@15009', '0xc')]
+     CArtsInfo_FmtRow03 580 [(124, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (164, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (224, 'lbl_eu_806686B0', '0x30', '@15125', '0x28')]
+     CArtsInfo_FmtRow04 608 [(156, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (164, 'lbl_eu_80668694', '0x14', '@15009', '0xc'), (196, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow05 604 [(152, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (160, 'lbl_eu_80668694', '0x14', '@15009', '0xc'), (192, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow06 1040 [(152, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (160, 'lbl_eu_80668694', '0x14', '@15009', '0xc'), (192, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow09 560 [(112, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (116, 'lbl_eu_80668694', '0x14', '@15009', '0xc'), (152, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow0A 512 [(128, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (164, 'lbl_eu_80668694', '0x14', '@15009', '0xc'), (364, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow0B 600 [(112, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (116, 'lbl_eu_80668694', '0x14', '@15009', '0xc'), (152, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow10 524 [(124, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (164, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (204, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow12 388 [(108, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (244, 'lbl_eu_80668698', '0x18', '@15012', '0x10'), (252, 'lbl_eu_806686A8', '0x28', '@15093', '0x20')]
+     CArtsInfo_FmtRow17 276 [(92, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow21 512 [(124, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (172, 'lbl_eu_806686A8', '0x28', '@15093', '0x20'), (192, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     CArtsInfo_FmtRow27 256 [(96, 'lbl_eu_80668698', '0x18', '@15012', '0x10')]
+     OnFileEvent__9CArtsInfoFP10CEventFile 2084 [(992, 'lbl_eu_806686A8', '0x28', '@15093', '0x20')]
+main/RVL_SDK/src/revolution/kpad/KPAD: pool_only=10 valdiff=0 sdata2 retail=112 ours=120 eq=False ext=0 lit=21 dup=0 unref=0
+     reset_kpad 464 [(8, 'float_8066C0B8', '0x8', '@3840', '0x0'), (24, 'float_8066C0BC', '0xc', '@3841', '0x4'), (36, 'float_8066C0C0', '0x10', '@3842', '0x8')]
+     calc_acc 180 [(20, 'float_8066C0B0', '0x0', '@3844', '0x10'), (60, 'float_8066C0BC', '0xc', '@3841', '0x4')]
+     calc_acc_horizon 404 [(64, 'float_8066C0B0', '0x0', '@3844', '0x10'), (108, 'float_8066C0BC', '0xc', '@3841', '0x4'), (224, 'float_8066C0B0', '0x0', '@3844', '0x10')]
+     calc_acc_vertical 292 [(100, 'float_8066C0B0', '0x0', '@3844', '0x10'), (136, 'float_8066C0BC', '0xc', '@3841', '0x4'), (220, 'float_8066C0B0', '0x0', '@3844', '0x10')]
+     select_2obj_first 488 [(68, 'float_8066C0B0', '0x0', '@3844', '0x10'), (76, 'float_8066C0BC', '0xc', '@3841', '0x4')]
+     select_2obj_continue 552 [(68, 'float_8066C0B0', '0x0', '@3844', '0x10'), (76, 'float_8066C0BC', '0xc', '@3841', '0x4')]
+     clamp_stick_circle 296 [(164, 'float_8066C0B0', '0x0', '@3844', '0x10')]
+     clamp_stick_cross 548 [(52, 'float_8066C0B0', '0x0', '@3844', '0x10'), (72, 'float_8066C0BC', '0xc', '@3841', '0x4'), (164, 'float_8066C0B0', '0x0', '@3844', '0x10')]
+     KPADReset 160 [(40, 'float_8066C100', '0x50', '@3910', '0x14')]
+     KPADiSamplingCallback 1896 [(48, 'lbl_8066C108', '0x58', '@3152', '0x54'), (52, 'lbl_8066C10C', '0x5c', '@3152', '0x58'), (348, 'float_8066C0BC', '0xc', '@3841', '0x4')]
+main/kyoshin/CPcKizunagram: pool_only=8 valdiff=0 sdata2 retail=64 ours=32 eq=False ext=8 lit=6 dup=2 unref=0
+     KizunaCurInitLayout__FP12CPcKizunaCur 300 [(252, 'lbl_eu_80668878', '0x0', '@13008', '0x8')]
+     KizunaCurUpdate__FP12CPcKizunaCur 120 [(60, 'lbl_eu_8066887C', '0x4', '@12740', '0x0')]
+     KizunaCurAdvanceSwapAnim__FP12CPcKizunaCur 144 [(8, 'lbl_eu_8066887C', '0x4', '@12740', '0x0'), (116, 'lbl_eu_80668880', '0x8', '@12741', '0x4')]
+     __ct__13CPcKizunagramFv 140 [(100, 'lbl_eu_80668880', '0x8', '@12741', '0x4')]
+     KizunagramFinishOpening__FP13CPcKizunagram 132 [(8, 'lbl_eu_8066887C', '0x4', '@12740', '0x0')]
+     KizunagramFinishClosing__FP13CPcKizunagram 76 [(8, 'lbl_eu_8066887C', '0x4', '@12740', '0x0')]
+     KizunagramPulseRise__FP13CPcKizunagram 60 [(4, 'lbl_eu_8066887C', '0x4', '@12740', '0x0'), (8, 'lbl_eu_80668890', '0x18', '@13045', '0xc'), (32, 'lbl_eu_80668880', '0x8', '@12741', '0x4')]
+     KizunagramPulseFall__FP13CPcKizunagram 60 [(4, 'lbl_eu_8066887C', '0x4', '@12740', '0x0'), (8, 'lbl_eu_80668894', '0x1c', '@13049', '0x10'), (32, 'lbl_eu_80668880', '0x8', '@12741', '0x4')]
+main/kyoshin/cf/CBattleManager: pool_only=5 valdiff=1 sdata2 retail=192 ours=296 eq=False ext=1 lit=52 dup=0 unref=0
+     calcBattleDamage 852 [(28, 'lbl_eu_80666DD4', '0x4', '@40724', '0x3c'), (120, 'lbl_eu_80666DE0', '0x10', '@40742', '0x78'), (132, 'lbl_eu_80666DD8', '0x8', '@40730', '0x60')]
+     setupBattleMove__FPvPvPvPv 764 [(48, 'lbl_eu_80666DD4', '0x4', '@40724', '0x3c'), (260, 'lbl_eu_80666DDC', '0xc', '@39089', '0x1c')]
+     handleBattleMoveEvent 564 [(108, 'lbl_eu_80666DDC', '0xc', '@39089', '0x1c')]
+     CBattleManager_preCalcTotalDamage__FPvPvPfPUl 1704 [(916, 'lbl_eu_80666DE0', '0x10', '@40742', '0x78'), (1048, 'lbl_eu_80666E58', '0x88', '@40726', '0x48'), (1056, 'lbl_eu_80666E60', '0x90', '@40727', '0x50')]
+     broadcastBattleDamage__FPvPvllllPv 704 [(160, 'lbl_eu_80666DE0', '0x10', '@40742', '0x78'), (420, 'lbl_eu_80666DE0', '0x10', '@40742', '0x78')]
+     CBattleMan_ApplyStatusRate__FPUcPv 776 [(64, 'lbl_eu_80666DD4', '0x4', '@40724', '0x3c'), (76, 'lbl_eu_80666DD4', '0x4', '@40724', '0x3c'), (124, 'lbl_eu_80666DE0', '0x10', '@40742', '0x78')]
+main/kyoshin/cf/object/CActorParam: pool_only=5 valdiff=0 sdata2 retail=144 ours=144 eq=False ext=3 lit=28 dup=1 unref=0
+     CActorParam_updateHateEntries__Q22cf11CActorParamFf 408 [(96, 'lbl_eu_80667864', '0x84', '@20319', '0x70')]
+     CActorParam_applyStatusHeal__Q22cf11CActorParamFPQ22cf16CActorParam11Arg 356 [(248, 'lbl_eu_806677F8', '0x18', '@20016', '0x50'), (256, 'lbl_eu_80667830', '0x50', '@20007', '0x38')]
+     CActorParam_UnkVirtualFunc6__Q22cf11CActorParamFi 116 [(72, 'lbl_eu_806677F8', '0x18', '@20016', '0x50')]
+     CActorParam_addHate__Q22cf11CActorParamFPvfff 872 [(304, 'lbl_eu_80667864', '0x84', '@20319', '0x70'), (344, 'lbl_eu_80667800', '0x20', '@19582', '0x8'), (376, 'lbl_eu_80667864', '0x84', '@20319', '0x70')]
+     CActorParam_initStatusCounter__Q22cf11CActorParamFv 84 [(8, 'lbl_eu_806677F0', '0x10', '@20257', '0x68')]
+main/kyoshin/CScrollBar: pool_only=5 valdiff=0 sdata2 retail=32 ours=64 eq=False ext=0 lit=6 dup=0 unref=0
+     __ct__10CScrollBarFUc 144 [(48, 'lbl_eu_80668138', '0x0', '@11040', '0x20')]
+     UpdateThumb__10CScrollBarFUlUl 404 [(136, 'lbl_eu_80668138', '0x0', '@11040', '0x20'), (196, 'lbl_eu_80668140', '0x8', '@11110', '0x28'), (220, 'lbl_eu_8066813C', '0x4', '@11107', '0x24')]
+     PlaceThumb__10CScrollBarFUs 172 [(100, 'lbl_eu_80668140', '0x8', '@11110', '0x28'), (124, 'lbl_eu_80668138', '0x0', '@11040', '0x20')]
+     StepScrollIn__10CScrollBarFv 100 [(8, 'lbl_eu_80668150', '0x18', '@11128', '0x38'), (16, 'lbl_eu_80668154', '0x1c', '@11129', '0x3c')]
+     StepScrollOut__10CScrollBarFv 84 [(8, 'lbl_eu_80668150', '0x18', '@11128', '0x38'), (40, 'lbl_eu_80668138', '0x0', '@11040', '0x20')]
+main/kyoshin/menu/CMenuPTGauge: pool_only=4 valdiff=0 sdata2 retail=40 ours=40 eq=False ext=0 lit=9 dup=1 unref=1
+     PTGaugeDispat__FP12CMenuPTGaugel 224 [(112, 'lbl_eu_806679F0', '0x10', '@11084', '0x18'), (128, 'lbl_eu_806679E4', '0x4', '@11004', '0x8'), (136, 'lbl_eu_806679E8', '0x8', '@11003', '0x4')]
+     PTGaugeClsAct__FP12CMenuPTGaugel 232 [(12, 'lbl_eu_806679F0', '0x10', '@11084', '0x18'), (24, 'lbl_eu_806679FC', '0x1c', '@11112', '0x20')]
+     PTGaugeEntAct__FP12CMenuPTGaugel 288 [(52, 'lbl_eu_806679F0', '0x10', '@11084', '0x18'), (60, '@11065', '0x20', '@11121', '0x24')]
+     PTGaugeClsAnm__FP12CMenuPTGaugel 408 [(52, 'lbl_eu_806679F0', '0x10', '@11084', '0x18'), (60, 'lbl_eu_806679E4', '0x4', '@11004', '0x8')]
+main/kyoshin/cf/CPartsChange: pool_only=4 valdiff=0 sdata2 retail=176 ours=224 eq=False ext=3 lit=9 dup=6 unref=4
+     CPartsChange_ComputeSpawnPoseA__FP9SpawnPoseP9SpawnPose 288 [(8, 'lbl_eu_80667B58', '0xa8', '@20331', '0x0'), (136, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c'), (152, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c')]
+     CPartsChange_ComputeSpawnPoseB__FP9SpawnPoseP9SpawnPose 220 [(20, 'lbl_eu_80667B58', '0xa8', '@20331', '0x0'), (28, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c'), (136, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c')]
+     CPartsChange_ComputeSpawnPoseC__FP9SpawnPoseP9SpawnPose 220 [(20, 'lbl_eu_80667B58', '0xa8', '@20331', '0x0'), (28, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c'), (136, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c')]
+     CPartsChange_ComputeSpawnPoseD__FP9SpawnPoseP9SpawnPose 300 [(8, 'lbl_eu_80667B58', '0xa8', '@20331', '0x0'), (132, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c'), (152, 'lbl_eu_80667B50', '0xa0', '@20724', '0x2c')]
+main/nw4r/src/math/math_geometry: pool_only=4 valdiff=0 sdata2 retail=32 ours=32 eq=False ext=0 lit=6 dup=0 unref=0
+     Set__Q34nw4r4math7FRUSTUMFffffRCQ34nw4r4math5MTX34 180 [(40, 'lbl_eu_80669E58', '0x0', '@2285', '0x8'), (60, 'lbl_eu_80669E64', '0xc', '@2284', '0x4'), (80, 'lbl_eu_80669E60', '0x8', '@2283', '0x0')]
+     Set__Q34nw4r4math7FRUSTUMFffffffRCQ34nw4r4math5MTX34 1704 [(128, 'lbl_eu_80669E5C', '0x4', '@2461', '0xc')]
+     DistSqSegment3ToSegment3__Q24nw4r4mathFPCQ34nw4r4math8SEGMENT3PCQ34nw4r4math8SEGMENT3PfPf 652 [(236, 'lbl_eu_80669E5C', '0x4', '@2461', '0xc'), (256, 'lbl_eu_80669E5C', '0x4', '@2461', '0xc'), (340, 'lbl_eu_80669E5C', '0x4', '@2461', '0xc')]
+     IntersectAABB_Ex__Q34nw4r4math7FRUSTUMCFPCQ34nw4r4math4AABB 420 [(140, 'lbl_eu_80669E5C', '0x4', '@2461', '0xc')]
+main/kyoshin/CMainMenu: pool_only=3 valdiff=0 sdata2 retail=24 ours=22 eq=False ext=0 lit=4 dup=0 unref=1
+     moveMain__9CMainMenuFv 948 [(340, '@10052', '0x8', '@12658', '0x0'), (548, '@10052', '0x8', '@12658', '0x0'), (688, '@10052', '0x8', '@12658', '0x0')]
+     OnFileEvent__9CMainMenuFP10CEventFile 772 [(440, '@10081', '0xc', '@12687', '0x4')]
+     CMainMenu_IsInputBlocked__FP9CMainMenu 368 [(72, '@10081', '0xc', '@12687', '0x4')]
+main/RVL_SDK/src/revolution/axfx/AXFXReverbHiExp: pool_only=3 valdiff=0 sdata2 retail=64 ours=64 eq=False ext=0 lit=10 dup=0 unref=0
+     __InitParams 804 [(80, 'float_8066BDE4', '0x4', '@948', '0x0'), (360, 'float_8066BDE0', '0x0', '@949', '0x4'), (512, 'float_8066BDE0', '0x0', '@949', '0x4')]
+     AXFXReverbHiExpInit 412 [(40, 'float_8066BDE4', '0x4', '@948', '0x0'), (112, 'float_8066BDE0', '0x0', '@949', '0x4')]
+     AXFXReverbHiExpCallback 1316 [(452, 'float_8066BDE4', '0x4', '@948', '0x0')]
+main/nw4r/src/g3d/res/g3d_resmat: pool_only=3 valdiff=0 sdata2 retail=56 ours=52 eq=False ext=0 lit=9 dup=0 unref=0
+     GetLyrRate__Q34nw4r3g3d9ResMatFurCFUl 188 [(136, 'lbl_eu_80669A70', '0x8', '@11762', '0x0'), (160, 'lbl_eu_80669A68', '0x0', '@11763', '0x8'), (168, 'lbl_eu_80669A68', '0x0', '@11763', '0x8')]
+     GXGetIndTexMtx__Q34nw4r3g3d20ResMatIndMtxAndScaleCF14_GXIndTexMtxIDPQ34nw4r4math5MTX34 704 [(216, 'lbl_eu_80669A6C', '0x4', '@12067', '0x18'), (244, 'lbl_eu_80669A80', '0x18', '@12068', '0x1c'), (340, 'lbl_eu_80669A84', '0x1c', '@12069', '0x20')]
+     GXGetIndTexMtx__Q34nw4r3g3d20ResMatIndMtxAndScaleCF14_GXIndTexMtxIDPQ34nw4r4math5MTX34PSc 496 [(256, 'lbl_eu_80669A68', '0x0', '@11763', '0x8'), (264, 'lbl_eu_80669A6C', '0x4', '@12067', '0x18'), (296, 'lbl_eu_80669A88', '0x20', '@12070', '0x24')]
+main/monolib/src/scn/CScnTexWorkMan: pool_only=3 valdiff=0 sdata2 retail=16 ours=12 eq=False ext=0 lit=3 dup=0 unref=0
+     TexMan_GetDefaultXf_0A44 176 [(72, 'lbl_eu_8066AA04', '0x4', '@7389', '0x0'), (88, 'lbl_eu_8066AA08', '0x8', '@7390', '0x4')]
+     TexMan_CountSubtreeNodes__FQ34nw4r3g3d7ResNodePi 1592 [(88, 'lbl_eu_8066AA00', '0x0', '@7972', '0x8'), (152, 'lbl_eu_8066AA00', '0x0', '@7972', '0x8'), (216, 'lbl_eu_8066AA00', '0x0', '@7972', '0x8')]
+     TexMan_CollectNodeIds 1808 [(88, 'lbl_eu_8066AA00', '0x0', '@7972', '0x8'), (152, 'lbl_eu_8066AA00', '0x0', '@7972', '0x8'), (216, 'lbl_eu_8066AA00', '0x0', '@7972', '0x8')]
+main/monolib/src/effect/code_804CC2B8: pool_only=3 valdiff=0 sdata2 retail=176 ours=116 eq=False ext=5 lit=24 dup=11 unref=0
+     func_804CD9EC__FP11EffectScene 320 [(24, 'lbl_eu_8066B100', '0x28', '@7770', '0x0'), (76, 'lbl_eu_8066B0F0', '0x18', '@7773', '0x8')]
+     EffFxNormalizeDirDelta__FP11EffectScenePCQ22ml5CVec3PCQ22ml5CVec3 260 [(44, 'lbl_eu_8066B108', '0x30', '@8283', '0x38'), (92, 'lbl_eu_8066B10C', '0x34', '@8284', '0x3c')]
+     EffFxAllocCubicTable 284 [(104, 'lbl_eu_8066B170', '0x98', '@7773', '0x8'), (128, 'lbl_eu_8066B164', '0x8c', '@8878', '0x58'), (132, 'lbl_eu_8066B160', '0x88', '@8184', '0x2c')]
+main/kyoshin/action/CActParamAnim: pool_only=2 valdiff=0 sdata2 retail=224 ours=176 eq=False ext=10 lit=42 dup=0 unref=0
+     tickAnimFrame 372 [(72, 'lbl_eu_80665EE8', '0x50', '@10734', '0x48'), (116, 'lbl_eu_80665EE8', '0x50', '@10734', '0x48')]
+     calcAnimBlendWeight__13CActParamAnimFUl 288 [(104, 'lbl_eu_80665EE8', '0x50', '@10734', '0x48'), (212, 'lbl_eu_80665EE8', '0x50', '@10734', '0x48')]
+main/kyoshin/cf/CfCollCircleImpl: pool_only=2 valdiff=0 sdata2 retail=28 ours=8 eq=False ext=3 lit=1 dup=0 unref=1
+     CollCircle_DrawDebugShape__FPvPQ22cf12CfObjectColl 196 [(132, 'lbl_eu_80666920', '0x10', '@3311', '0x0')]
+     CollCircle_ForwardDrawCall__FPvPQ22cf12CfObjectCollPvPv 144 [(84, 'lbl_eu_80666920', '0x10', '@3311', '0x0')]
+main/kyoshin/CTagProcessor: pool_only=2 valdiff=0 sdata2 retail=232 ours=220 eq=False ext=6 lit=42 dup=1 unref=17
+     TagMeasureTextWidth 340 [(160, 'lbl_eu_80667200', '0x80', '@16799', '0x70')]
+     v14__Q227@unnamed@CTagProcessor_cpp@12CTagCodeFadeFPUsPCwP8TagParam 308 [(204, 'lbl_eu_80667200', '0x80', '@16799', '0x70'), (248, 'lbl_eu_8066725C', '0xdc', '@17617', '0xd0')]
+main/kyoshin/cf/object/CfObjectActor: pool_only=2 valdiff=0 sdata2 retail=56 ours=52 eq=False ext=0 lit=7 dup=0 unref=0
+     CActorParam_setHp__Q22cf13CfObjectActorFf 176 [(20, 'lbl_eu_80667748', '0x10', '@10704', '0x8'), (92, 'lbl_eu_80667740', '0x8', '@10700', '0x4'), (128, 'lbl_eu_80667740', '0x8', '@10700', '0x4')]
+     CfObjectActor_getAdjustedFacing__Q22cf13CfObjectActorFv 116 [(64, 'lbl_eu_80667748', '0x10', '@10704', '0x8')]
+main/kyoshin/cf/CfPadTask: pool_only=2 valdiff=0 sdata2 retail=24 ours=20 eq=False ext=0 lit=5 dup=0 unref=0
+     updateCfPadData__Q22cf9CfPadTaskFPQ22cf9CfPadDataPC4CPad 868 [(348, 'lbl_eu_80667EB0', '0x8', '@11304', '0x4'), (484, 'lbl_eu_80667EB0', '0x8', '@11304', '0x4')]
+     update__Q22cf9CfPadTaskFv 1992 [(128, 'lbl_eu_80667EB4', '0xc', '@11466', '0x8'), (176, 'lbl_eu_80667EB4', '0xc', '@11466', '0x8'), (460, 'lbl_eu_80667EAC', '0x4', '@11467', '0xc')]
+main/kyoshin/code_8025FB10: pool_only=2 valdiff=0 sdata2 retail=56 ours=40 eq=False ext=0 lit=8 dup=0 unref=0
+     TextState_DrawStaged__Fv 184 [(116, 'lbl_eu_806688C8', '0x10', '@12154', '0x8')]
+     TextState_DrawTextOrtho__FPCwff 6016 [(152, 'lbl_eu_806688E8', '0x30', '@12398', '0x20'), (184, 'lbl_eu_806688D0', '0x18', '@11714', '0x0'), (188, 'lbl_eu_806688E8', '0x30', '@12398', '0x20')]
+main/kyoshin/CEquipItemBox: pool_only=2 valdiff=0 sdata2 retail=104 ours=72 eq=False ext=5 lit=12 dup=2 unref=3
+     countEIBPages__14CEquipItemGridFv 152 [(32, 'lbl_eu_80668B18', '0x18', '@20957', '0x20'), (40, 'lbl_eu_80668B20', '0x20', '@22613', '0x3c'), (72, 'lbl_eu_80668B00', '0x0', '@22602', '0x38')]
+     getEIBProgress__14CEquipItemGridFP13CItemInstance 232 [(116, 'lbl_eu_80668B18', '0x18', '@20957', '0x20'), (128, 'lbl_eu_80668B2C', '0x2c', '@20954', '0x18')]
+main/nw4r/src/snd/snd_SoundArchivePlayer: pool_only=2 valdiff=0 sdata2 retail=16 ours=12 eq=False ext=2 lit=2 dup=0 unref=0
+     PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei 440 [(348, 'lbl_eu_8066A050', '0x8', '@12647', '0x0'), (356, 'lbl_eu_8066A048', '0x0', '@12668', '0x8')]
+     PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13WaveSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei 320 [(204, 'lbl_eu_8066A050', '0x8', '@12647', '0x0'), (212, 'lbl_eu_8066A048', '0x0', '@12668', '0x8')]
+main/monolib/src/lod/code_804645CC: pool_only=2 valdiff=0 sdata2 retail=48 ours=28 eq=False ext=0 lit=6 dup=1 unref=0
+     scaleLodFadeAlpha__Ff 76 [(8, 'lbl_eu_8066A628', '0x20', '@9256', '0x10')]
+     setLodColorFactor__Fl 104 [(52, 'lbl_eu_8066A628', '0x20', '@9256', '0x10'), (68, 'lbl_eu_8066A630', '0x28', '@9352', '0x18')]
+main/monolib/src/lod/LODMemMan: pool_only=2 valdiff=0 sdata2 retail=104 ours=104 eq=False ext=5 lit=20 dup=1 unref=0
+     resetAndReload__Q23LOD17UnkClass_8046D144FUlPUc 364 [(252, 'lbl_eu_8066A6D8', '0x18', '@13400', '0x20')]
+     reloadChildGxLights__Q23LOD9LODG3dMgrFi 440 [(176, 'lbl_eu_8066A720', '0x60', '@13971', '0x44'), (192, 'lbl_eu_8066A71C', '0x5c', '@12008', '0x4c')]
+main/kyoshin/CTaskGame: pool_only=1 valdiff=0 sdata2 retail=28 ours=24 eq=False ext=0 lit=5 dup=0 unref=0
+     CTaskGame_fadeStream__Fif 144 [(80, 'lbl_eu_80665D80', '0x14', '@21533', '0x10')]
+main/kyoshin/cf/CfCam: pool_only=1 valdiff=0 sdata2 retail=380 ours=295 eq=False ext=23 lit=63 dup=1 unref=12
+     cfCam_recomputeEyeTarget 600 [(364, 'lbl_eu_80666304', '0x68', '@15057', '0x24'), (460, 'lbl_eu_806662A8', '0xc', '@15066', '0x28'), (532, 'lbl_eu_80666304', '0x68', '@15057', '0x24')]
+main/kyoshin/cf/CfGameManager: pool_only=1 valdiff=0 sdata2 retail=216 ours=56 eq=False ext=14 lit=10 dup=0 unref=20
+     fadeOutGameEffects__Q22cf13CfGameManagerFv 56 [(8, 'lbl_eu_8066650C', '0x74', '@27655', '0x10'), (24, 'lbl_eu_80666510', '0x78', '@27656', '0x14')]
+main/kyoshin/cf/CtrlPc: pool_only=1 valdiff=0 sdata2 retail=24 ours=8 eq=False ext=1 lit=2 dup=0 unref=0
+     CtrlPad_Delegate899C0__FPQ22cf6CtrlPc 12 [(0, 'lbl_eu_80666728', '0x10', '@11423', '0x4')]
+main/kyoshin/menu/CMenuArtsSelect: pool_only=1 valdiff=0 sdata2 retail=64 ours=52 eq=False ext=7 lit=10 dup=1 unref=0
+     updateSlotGauge__15CMenuArtsSelectFl 664 [(204, 'lbl_eu_80666F44', '0x1c', '@17836', '0x24'), (248, 'lbl_eu_80666F38', '0x10', '@17600', '0x18'), (260, 'lbl_eu_80666F2C', '0x4', '@17595', '0x8')]
+main/kyoshin/CMiniMap: pool_only=1 valdiff=0 sdata2 retail=72 ours=90 eq=False ext=1 lit=16 dup=0 unref=2
+     MiniMapResetGimmickTables__FP19CMiniMapGimmickData 132 [(0, 'lbl_eu_80667090', '0x8', '@14749', '0x0')]
+main/kyoshin/code_80135FDC: pool_only=1 valdiff=0 sdata2 retail=144 ours=128 eq=False ext=0 lit=22 dup=12 unref=0
+     AnimJumpToLast 120 [(68, 'lbl_eu_80667360', '0x88', '@23916', '0x78')]
+main/kyoshin/menu/CMenuZeal: pool_only=1 valdiff=0 sdata2 retail=40 ours=26 eq=False ext=0 lit=6 dup=0 unref=0
+     AddZealEffect 112 [(44, 'lbl_eu_80667890', '0x20', '@8961', '0x10')]
+main/kyoshin/cf/code_8018F8D8: pool_only=1 valdiff=0 sdata2 retail=40 ours=20 eq=False ext=4 lit=4 dup=0 unref=0
+     CfCmd_FadeColor__FUlUlUl 176 [(12, 'lbl_eu_80667A80', '0x10', '@21906', '0x8')]
+main/kyoshin/cf/CVision: pool_only=1 valdiff=0 sdata2 retail=144 ours=144 eq=True ext=0 lit=15 dup=0 unref=0
+     openVisionForPairs__FPQ22cf7CVision 1016 [(876, 'lbl_eu_80667CD4', '0x4', '@19198', '0x44')]
+main/kyoshin/CItemBoxGrid: pool_only=1 valdiff=0 sdata2 retail=112 ours=112 eq=False ext=6 lit=19 dup=1 unref=1
+     CalcGridRowCount__16CItemBoxGridFullFv 152 [(32, '@22450', '0x18', '@27866', '0x10'), (40, 'lbl_eu_80667F50', '0x20', '@27875', '0x18')]
+main/kyoshin/CItemBoxGridSubMenu: pool_only=1 valdiff=0 sdata2 retail=40 ours=20 eq=False ext=7 lit=3 dup=0 unref=0
+     GridSubMenu_FinishOpenAnim__19CItemBoxGridSubMenuFv 76 [(8, 'lbl_eu_8066831C', '0x24', '@7777', '0x10')]
+main/kyoshin/CFloorMap: pool_only=1 valdiff=0 sdata2 retail=96 ours=196 eq=False ext=0 lit=45 dup=0 unref=0
+     __ct__9CFloorMapFv 1200 [(52, 'lbl_eu_80668764', '0x4', '@17583', '0x8'), (636, 'lbl_eu_80668760', '0x0', '@18981', '0xa0')]
+main/kyoshin/CCollepedia: pool_only=1 valdiff=0 sdata2 retail=56 ours=40 eq=False ext=5 lit=5 dup=0 unref=1
+     clpSetupDetPg__FP11CLPPageInfo 676 [(604, 'lbl_eu_80668808', '0x18', '@14374', '0x0')]
+main/kyoshin/CKizunagram: pool_only=1 valdiff=0 sdata2 retail=80 ours=40 eq=False ext=16 lit=8 dup=2 unref=0
+     kizAnimAtEnd 108 [(52, 'lbl_eu_80668840', '0x18', '@15048', '0x8')]
+main/kyoshin/cf/CfHikariItemManager: pool_only=1 valdiff=0 sdata2 retail=240 ours=228 eq=False ext=1 lit=48 dup=5 unref=0
+     hikariInitRandomEntry__FP18CfHikariItemRecordPCUlUsf 264 [(100, 'lbl_eu_80668F38', '0x70', '@9808', '0x58'), (112, 'lbl_eu_80668F58', '0x90', '@9878', '0x70'), (144, 'lbl_eu_80668F38', '0x70', '@9808', '0x58')]
+main/RVL_SDK/src/revolution/ax/AXVPB: pool_only=1 valdiff=0 sdata2 retail=32 ours=32 eq=False ext=0 lit=6 dup=0 unref=0
+     AXGetLpfCoefs 188 [(20, 'float_8066BDBC', '0x4', '@1283', '0x0'), (28, 'float_8066BDC0', '0x8', '@1284', '0x4'), (84, 'float_8066BDB8', '0x0', '@1285', '0x8')]
+main/RVL_SDK/src/revolution/wpad/WPADHIDParser: pool_only=1 valdiff=0 sdata2 retail=96 ours=84 eq=False ext=4 lit=15 dup=0 unref=0
+     __parse_dpdex_data 632 [(316, 'double_8066C248', '0x48', '@3323', '0x8'), (332, 'float_8066C250', '0x50', '@3319', '0x0')]
+main/nw4r/src/math/math_triangular: pool_only=1 valdiff=0 sdata2 retail=32 ours=28 eq=False ext=0 lit=7 dup=0 unref=0
+     Atan2FIdx__Q24nw4r4mathFff 424 [(88, 'lbl_eu_80669E2C', '0xc', '@1512', '0x8'), (136, 'lbl_eu_80669E30', '0x10', '@1513', '0xc'), (184, 'lbl_eu_80669E34', '0x14', '@1514', '0x10')]
+main/monolib/src/math/CMat34: pool_only=1 valdiff=0 sdata2 retail=24 ours=20 eq=False ext=0 lit=5 dup=0 unref=0
+     __sinit_\CMat34_cpp 124 [(8, 'lbl_eu_8066A240', '0x0', '@2934', '0xc'), (20, 'lbl_eu_8066A248', '0x8', '@2932', '0x4')]
+main/monolib/src/device/CDeviceFontLayer: pool_only=1 valdiff=0 sdata2 retail=32 ours=24 eq=False ext=0 lit=4 dup=0 unref=0
+     getScaledTextHeight__16CDeviceFontLayerFv 120 [(72, 'lbl_eu_8066A420', '0x18', '@4660', '0x10')]
+main/monolib/src/core/CDesktop: pool_only=1 valdiff=0 sdata2 retail=24 ours=30 eq=False ext=0 lit=5 dup=0 unref=1
+     __ct__8CDesktopFPCcP11CWorkThread 116 [(44, 'lbl_eu_8066A458', '0x8', '@10857', '0x0'), (60, 'lbl_eu_8066A45C', '0xc', '@10858', '0x4')]
+main/monolib/src/lod/UnkClass_80466348: pool_only=1 valdiff=0 sdata2 retail=16 ours=24 eq=False ext=0 lit=4 dup=0 unref=0
+     sinit_804683E8 76 [(4, 'lbl_eu_8066A640', '0x8', '@2406', '0x10'), (16, 'lbl_eu_8066A644', '0xc', '@2407', '0x14')]
+main/monolib/src/scn/code_8047D2AC: pool_only=1 valdiff=0 sdata2 retail=24 ours=12 eq=False ext=0 lit=3 dup=0 unref=0
+     initScnDefaults__17UnkClass_8047E064Fv 72 [(8, 'lbl_eu_8066A880', '0x8', '@676', '0x0')]
+main/monolib/src/scn/CScnItemCamera: pool_only=1 valdiff=0 sdata2 retail=80 ours=68 eq=False ext=5 lit=14 dup=0 unref=0
+     ScnCamViewReg__FP14CScnItemCamera 192 [(56, 'lbl_eu_8066AC30', '0x40', '@6182', '0x10'), (84, 'lbl_eu_8066AC04', '0x14', '@6179', '0x8')]
+main/monolib/src/effect/code_804D854C: pool_only=1 valdiff=0 sdata2 retail=48 ours=36 eq=False ext=0 lit=7 dup=1 unref=0
+     blitEffectViewRect 296 [(100, 'lbl_eu_8066B1E0', '0x28', '@3215', '0x10'), (164, 'lbl_eu_8066B1E0', '0x28', '@3215', '0x10')]
+main/monolib/src/effect/code_804DB938: pool_only=1 valdiff=0 sdata2 retail=40 ours=24 eq=False ext=1 lit=4 dup=1 unref=0
+     CEBuildSinCos 328 [(20, 'lbl_eu_8066B278', '0x18', '@2734', '0x14'), (32, 'lbl_eu_8066B280', '0x20', '@2514', '0x8')]
+main/monolib/src/core/code_804DEDA8: pool_only=1 valdiff=0 sdata2 retail=88 ours=76 eq=False ext=0 lit=16 dup=1 unref=0
+     SchedAnim_BlendFrameU16 344 [(88, 'lbl_eu_8066B2A0', '0x18', '@5684', '0x10'), (100, 'lbl_eu_8066B2AC', '0x24', '@5777', '0x1c'), (108, 'lbl_eu_8066B2B0', '0x28', '@5778', '0x20')]
+main/kyoshin/cf/CfGimmickEne: pool_only=0 valdiff=1 sdata2 retail=72 ours=44 eq=False ext=0 lit=2 dup=0 unref=8
+     gimmickEneSetupGXState 552 [(436, 'lbl_eu_80668974', '0x2c', '@2434', '0x20'), (444, 'lbl_eu_80668978', '0x30', '@2435', '0x24'), (452, 'lbl_eu_80668974', '0x2c', '@2434', '0x20')]
+
+units with retail .sdata2: 489; sdata2 byte-equal: 207; mixed extern+literal: 103; extern-only: 6

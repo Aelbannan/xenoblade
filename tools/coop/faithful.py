@@ -768,22 +768,31 @@ _REAL_CLASS_SYM = re.compile(r"^__(?:ct|dt|vt)__(\d+)([A-Za-z_]\w*)", re.M)
 
 
 @functools.lru_cache(maxsize=None)
-def real_classes(region: str = "us") -> frozenset[str]:
-    """Class names that retail itself names via a ctor/dtor/vtable symbol.
-
-    A pointer to such a class (``CView*``) is a real type, not an offset view,
-    even though its name matches the ``view_struct`` pattern."""
-    path = ROOT / "config" / region / "symbols.txt"
-    if not path.exists():
-        return frozenset()
+def _real_classes_cached(path_str: str, mtime_ns: int) -> frozenset[str]:
+    path = Path(path_str)
     return frozenset(m.group(2)[:int(m.group(1))]
                      for m in _REAL_CLASS_SYM.finditer(path.read_text(errors="replace")))
 
 
-def _count(key: str, pat: re.Pattern, code: str) -> int:
+def real_classes(region: str = "us", root: Path | None = None) -> frozenset[str]:
+    """Class names that retail itself names via a ctor/dtor/vtable symbol.
+
+    A pointer to such a class (``CView*``) is a real type, not an offset view,
+    even though its name matches the ``view_struct`` pattern."""
+    base = ROOT if root is None else root
+    path = base / "config" / region / "symbols.txt"
+    if not path.exists():
+        return frozenset()
+    return _real_classes_cached(str(path), path.stat().st_mtime_ns)
+
+
+real_classes.cache_clear = _real_classes_cached.cache_clear  # type: ignore[attr-defined]
+
+
+def _count(key: str, pat: re.Pattern, code: str, root: Path | None = None) -> int:
     if key != "view_struct":
         return len(pat.findall(code))
-    real = real_classes()
+    real = real_classes(root=root)
     return sum(1 for m in pat.finditer(code)
                if m.group(0).rstrip("* \t\n") not in real)
 
@@ -840,7 +849,7 @@ def _count_soft(key: str, pat: re.Pattern, code: str) -> int:
     return len(pat.findall(code))
 
 
-def count_smells(text: str, *, structural: bool = True) -> tuple[dict[str, int], dict[str, int]]:
+def count_smells(text: str, *, structural: bool = True, root: Path | None = None) -> tuple[dict[str, int], dict[str, int]]:
     """Line-regex smells plus (unless disabled) whole-file overlay definitions.
 
     ``structural=False`` is used by the finish-line census, which calls this
@@ -848,7 +857,7 @@ def count_smells(text: str, *, structural: bool = True) -> tuple[dict[str, int],
     ``// faithful-ok:`` marker cannot exempt a pad overlay.
     """
     code = strip_comments(exempt_justified_noinline(text))
-    hard = {k: _count(k, p, code) for k, p in HARD.items()}
+    hard = {k: _count(k, p, code, root=root) for k, p in HARD.items()}
     soft = {k: _count_soft(k, p, code) for k, p in SOFT.items()}
     if structural:
         n_hard, n_soft = count_pad_overlays(text)
@@ -944,10 +953,11 @@ def count_finish_line_file(
     return totals, exceptions, guesses, volatile_exempt
 
 
-def header_index() -> dict[str, list[Path]]:
+def header_index(root: Path | None = None) -> dict[str, list[Path]]:
+    base_root = ROOT if root is None else root
     idx: dict[str, list[Path]] = collections.defaultdict(list)
-    for root in SOURCE_ROOTS:
-        for p in (ROOT / root).rglob("*"):
+    for src_root in SOURCE_ROOTS:
+        for p in (base_root / src_root).rglob("*"):
             if p.suffix in HEADER_EXT and p.is_file():
                 idx[p.stem].append(p)
     return idx
@@ -978,24 +988,26 @@ def paired_header_paths(measure_result: dict[str, dict]) -> set[str]:
     return {r["header"] for r in measure_result.values() if r.get("header")}
 
 
-def header_pseudo_name(path: Path | str) -> str:
+def header_pseudo_name(path: Path | str, root: Path | None = None) -> str:
     """Pseudo-unit key for a header (``hdr/<repo-relative path>``)."""
+    base_root = ROOT if root is None else root
     rel = Path(path)
     if rel.is_absolute():
-        rel = rel.relative_to(ROOT)
+        rel = rel.relative_to(base_root)
     return HEADER_PSEUDO_PREFIX + rel.as_posix()
 
 
-def unpaired_header_paths(measure_result: dict[str, dict]) -> list[Path]:
+def unpaired_header_paths(measure_result: dict[str, dict], root: Path | None = None) -> list[Path]:
     """Headers in HEADER_ROOTS that no unit picks as its paired header.
 
     Non-header files (including generated ``*.ctx.c``) and SDK/vendor trees
     outside HEADER_ROOTS are never enumerated.
     """
+    base_root = ROOT if root is None else root
     paired = paired_header_paths(measure_result)
     out: list[Path] = []
-    for root in HEADER_ROOTS:
-        base = ROOT / root
+    for hdr_root in HEADER_ROOTS:
+        base = base_root / hdr_root
         if not base.is_dir():
             continue
         for path in sorted(base.rglob("*")):
@@ -1003,19 +1015,20 @@ def unpaired_header_paths(measure_result: dict[str, dict]) -> list[Path]:
                 continue
             if path.name.endswith(".ctx.c"):
                 continue
-            if str(path.relative_to(ROOT)) in paired:
+            if str(path.relative_to(base_root)) in paired:
                 continue
             out.append(path)
     return out
 
 
-def measure_unpaired_headers(measure_result: dict[str, dict]) -> dict[str, dict]:
+def measure_unpaired_headers(measure_result: dict[str, dict], root: Path | None = None) -> dict[str, dict]:
     """Score each unpaired header as a ``hdr/...`` pseudo-unit."""
+    base_root = ROOT if root is None else root
     out: dict[str, dict] = {}
-    for path in unpaired_header_paths(measure_result):
-        rel = path.relative_to(ROOT).as_posix()
-        hard, soft = count_smells(path.read_text(errors="replace"))
-        out[header_pseudo_name(path)] = {
+    for path in unpaired_header_paths(measure_result, root=base_root):
+        rel = path.relative_to(base_root).as_posix()
+        hard, soft = count_smells(path.read_text(errors="replace"), root=base_root)
+        out[header_pseudo_name(path, root=base_root)] = {
             "source": rel,
             "header": None,
             "complete": False,
@@ -1026,13 +1039,13 @@ def measure_unpaired_headers(measure_result: dict[str, dict]) -> dict[str, dict]
     return out
 
 
-def foreign_data_counts(region: str) -> dict[str, int]:
+def foreign_data_counts(region: str, root: Path | None = None) -> dict[str, int]:
     from tools.coop import section_owners
 
     out: collections.Counter = collections.Counter()
     # Only anonymous symbols count: a named global used by one other unit is
     # not misplaced (section_owners.tier).
-    for _sec, r, _tier in section_owners.disagreements(region, ("A", "B")):
+    for _sec, r, _tier in section_owners.disagreements(region, ("A", "B"), root=ROOT if root is None else root):
         out[r["vote"]] += 1
         if r["cur"]:
             out[r["cur"]] += 1
@@ -1042,29 +1055,31 @@ def foreign_data_counts(region: str) -> dict[str, int]:
 RTTI_OFF = re.compile(r'Object\(\s*\w+\s*,\s*"([^"]+)"[^\n]*?-RTTI off')
 
 
-def rtti_off_units() -> set[str]:
+def rtti_off_units(root: Path | None = None) -> set[str]:
     """Source paths (as written in configure.py) compiled with -RTTI off."""
-    return set(RTTI_OFF.findall((ROOT / "configure.py").read_text()))
+    base_root = ROOT if root is None else root
+    return set(RTTI_OFF.findall((base_root / "configure.py").read_text()))
 
 
-def measure(region: str = "us") -> dict[str, dict]:
+def measure(region: str = "us", root: Path | None = None) -> dict[str, dict]:
     import tools.postprocess_reloc_names as P
     from tools.coop.lib import weak_dedup as W
 
-    ranges, _ = W._layout(ROOT, region)
-    foreign = foreign_data_counts(region)
-    idx = header_index()
-    no_rtti = rtti_off_units()
+    base_root = ROOT if root is None else root
+    ranges, _ = W._layout(base_root, region)
+    foreign = foreign_data_counts(region, root=base_root)
+    idx = header_index(root=base_root)
+    no_rtti = rtti_off_units(root=base_root)
     out: dict[str, dict] = {}
-    for u in json.loads((ROOT / "objdiff.json").read_text())["units"]:
+    for u in json.loads((base_root / "objdiff.json").read_text())["units"]:
         sp = (u.get("metadata") or {}).get("source_path")
-        if not sp or sp.endswith(".ctx.c") or not (ROOT / sp).is_file():
+        if not sp or sp.endswith(".ctx.c") or not (base_root / sp).is_file():
             continue
-        src = ROOT / sp
-        hard, soft = count_smells(src.read_text(errors="replace"))
+        src = base_root / sp
+        hard, soft = count_smells(src.read_text(errors="replace"), root=base_root)
         hdr = pick_header(src, idx)
         if hdr is not None:
-            h2, s2 = count_smells(hdr.read_text(errors="replace"))
+            h2, s2 = count_smells(hdr.read_text(errors="replace"), root=base_root)
             for k in hard:
                 hard[k] += h2[k]
             for k in soft:
@@ -1076,7 +1091,7 @@ def measure(region: str = "us") -> dict[str, dict]:
         hard["foreign_data"] = foreign.get(split, 0) if split else 0
         out[u["name"]] = {
             "source": sp,
-            "header": str(hdr.relative_to(ROOT)) if hdr else None,
+            "header": str(hdr.relative_to(base_root)) if hdr else None,
             "complete": bool((u.get("metadata") or {}).get("complete")),
             "hard": hard,
             "soft": soft,

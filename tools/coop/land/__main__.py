@@ -65,7 +65,9 @@ def cmd_check(a) -> int:
     if not v.ok:
         return 1
     n = ledger.record(hashes, task=a.task, kind="check",
-                      reason="; ".join(f"{x.unit} {x.kind}:{x.key} +{x.amount} -- {x.reason}" for x in v.used_allowances))
+                      reason="; ".join(f"{x.unit} {x.kind}:{x.key} +{x.amount} -- {x.reason}" for x in v.used_allowances),
+                      root=ledger.ROOT)
+    ledger.save_last_tree(hashes)
     snapshot.save(after, CACHE)
     print(f"ledger: +{n} file state(s); baseline cache updated")
     return 0
@@ -75,7 +77,9 @@ def cmd_adopt(a) -> int:
     if not a.reason.strip():
         print("adopt needs --reason", file=sys.stderr)
         return 2
-    n = ledger.record(ledger.tree_hashes(), task=a.task, kind="adopt", reason=a.reason)
+    hashes = ledger.tree_hashes()
+    n = ledger.record(hashes, task=a.task, kind="adopt", reason=a.reason, root=ledger.ROOT)
+    ledger.save_last_tree(hashes)
     print(f"adopted {n} file state(s) without measurement (task {a.task}: {a.reason})")
     return 0
 

@@ -14,7 +14,7 @@ into a plan patch and lands it.
 ```bash
 python -m tools.coop.land pack <unit> <symbol> [--task T]     # context brief for one function (agents read this)
 XB_LAND_OWNER=1 python -m tools.coop.land check [--only F…]   # judge pending tree edits, ledger on PASS
-XB_LAND_OWNER=1 python -m tools.coop.land apply Q.multi --log L   # land a queue of plans, bisecting failures
+XB_LAND_OWNER=1 python -m tools.coop.land apply Q.multi --log L [--isolated]  # land a queue of plans, bisecting failures
 python -m tools.coop.land verify-staged                       # pre-commit hook: staged gated files are ledgered
 ```
 
@@ -22,6 +22,29 @@ Queue line (`.multi`): `TASK<TAB>RENAMES<TAB>FLAGS<TAB>PRESTEP<TAB>ALLOW`, patch
 `/tmp/xb/plans/TASK.patch` (an empty patch is fine for prestep-only plans). A prestep script declares
 the files it edits with `# TOUCHES:` and the symbol addresses with `# SYMS:`, and records its evidence
 in a comment.
+
+### Isolated landing (`--isolated`)
+
+By default `apply` builds and gates in-place in the main tree and aborts if any unledgered file sits
+outside the current group. Passing `--isolated` (optional `--landtree PATH`, default
+`.scratch/landtree`, gitignored) lets the orchestrator land a batch while in-flight matching agents
+are actively editing other files in the main tree:
+
+- `.scratch/landtree` keeps its own `build/us/` directory (and `.hexdiff.lock`) so isolated builds
+  never contend with agents running `hexdiff` in the main tree; read-only inputs (`orig/`, `.venv/`,
+  `build/{compilers,tools,binutils}`, `docs/`, `coop.json`, and read-only `tools/` entries) are
+  symlinked, while `tools/coop/targets.json` is an isolated copy.
+- Before gating, `tools/coop/land/isolated.py` syncs tracked/gated files in the landtree to their
+  **ledgered** state (reconstructing any dirty main-tree file from `tools/coop/land/state/blobs/` or
+  read-only `.git/objects` without invoking `git`). Unchanged files are not rewritten so incremental
+  `ninja` in the landtree stays fast after the first build.
+- On `PASS`, every file owned by the group is re-checked against its pre-group ledgered state in the
+  main tree before anything is written; if an in-flight agent modified any plan file, the group is
+  reverted in the landtree, bisected if needed, and the conflicting plan is skipped and logged as
+  `CONFLICT <task>: <files>`. Otherwise the plan's changed files are atomically copied back into the
+  main tree and ledgered.
+- Checkpoints (`tools.coop.land.checkpoint`) still run in the main tree on a quiet tree, rebuilding
+  `build/us/report.json` so the main report and checkpoint baseline stay consistent.
 
 ## What one measurement is
 

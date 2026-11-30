@@ -39,8 +39,9 @@ from pathlib import Path
 from typing import Optional
 
 # Ensure the repo root is on sys.path.
-_REPO = Path(__file__).resolve().parent.parent.parent
-sys.path.insert(0, str(_REPO))
+_SCRIPT_REPO = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(_SCRIPT_REPO))
+_REPO = Path(os.environ["XB_REPO_ROOT"]).resolve() if os.environ.get("XB_REPO_ROOT") else _SCRIPT_REPO
 
 from tools.coop.lib.config import CoopConfig, load_config
 from tools.coop.lib.object_size import check_object_size, format_size_check

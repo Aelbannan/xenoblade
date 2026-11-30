@@ -1,11 +1,13 @@
+import io
 import json
 import subprocess
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 from unittest import mock
 
-from tools.coop.land import pack, shapes, wave, wave_ops
+from tools.coop.land import ledger, pack, shapes, wave, wave_ops
 
 COLS = wave_ops.COLS
 
@@ -229,6 +231,37 @@ class LaunchTests(_Env):
         self.assertEqual(wave_ops.launch("W9", ds_max=2, runner=runner), [])
         (self.d / "W9-01.result").write_text("DONE\n")
         self.assertEqual([l.split("\t")[0] for l in wave_ops.launch("W9", ds_max=2, runner=runner)], ["W9-03"])
+
+    def test_launch_respects_trimmed_targets_sel(self):
+        # WREG2 scenario: targets.tsv has W9-00..02, but W9-00 was trimmed from targets.sel.tsv.
+        self.write_targets([_row(0), _row(1), _row(2)], sel=[_row(1), _row(2)])
+        for i in range(3):
+            (self.d / f"W9-{i:02d}.prompt").write_text("go\n")
+        n = iter(range(10))
+        runner = lambda *a: subprocess.CompletedProcess(a, 0, f"id{next(n)}\n", "")
+        launched = wave_ops.launch("W9", ds_max=2, runner=runner)
+        self.assertEqual([l.split("\t")[0] for l in launched], ["W9-01", "W9-02"])
+
+    def test_launch_from_targets_sel_only(self):
+        # Only targets.sel.tsv exists (no targets.tsv).
+        (self.d / "targets.sel.tsv").write_text("\t".join(_row(1)) + "\n")
+        (self.d / "W9-01.prompt").write_text("go\n")
+        runner = lambda *a: subprocess.CompletedProcess(a, 0, "id0\n", "")
+        launched = wave_ops.launch("W9", ds_max=2, runner=runner)
+        self.assertEqual([l.split("\t")[0] for l in launched], ["W9-01"])
+
+    def test_launch_preserves_planner_trimmed_targets_tsv(self):
+        # Opus planner workflow: targets.sel.tsv has 3 rows (hy4), planner trimmed targets.tsv to 2 rows (1 ds).
+        self.write_targets([_row(0, "ds"), _row(2, "hy4")], sel=[_row(0), _row(1), _row(2)])
+        (self.d / "W9-00.prompt").write_text("go\n")
+        (self.d / "W9-02.prompt").write_text("go\n")
+        n = iter(range(10))
+        runner = lambda *a: subprocess.CompletedProcess(a, 0, f"id{next(n)}\n", "")
+        launched = wave_ops.launch("W9", ds_max=2, runner=runner)
+        self.assertEqual(
+            [(l.split("\t")[0], l.split("\t")[1]) for l in launched],
+            [("W9-00", wave.MODELS["ds"]), ("W9-02", wave.MODELS["hy4"])],
+        )
 
 
 class SelectAndUnitModeTests(unittest.TestCase):
@@ -795,6 +828,203 @@ class PlanPoolTests(unittest.TestCase):
             self.assertIn("hexdiff", text)
             self.assertIn("✓", text)
             self.assertNotIn("Fix the data/declaration, don't touch instruction-generating code", text)
+
+
+class InFlightAndDirtyExclusionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        (self.root / "src" / "kyoshin").mkdir(parents=True)
+        (self.root / "build" / "us").mkdir(parents=True)
+        self.census_path = self.root / "census.json"
+        self.hist_path = self.root / "hist.jsonl"
+        self.waves_dir = self.root / "waves"
+        self.plans_dir = self.root / "plans"
+        self.packs_dir = self.root / "packs"
+        self.ledger_path = self.root / "ledger.jsonl"
+        self.patches = [
+            mock.patch.object(wave, "ROOT", self.root),
+            mock.patch.object(pack, "ROOT", self.root),
+            mock.patch.object(wave, "CENSUS", self.census_path),
+            mock.patch.object(wave, "HISTORY", self.hist_path),
+            mock.patch.object(wave, "WAVES", self.waves_dir),
+            mock.patch.object(wave, "PLANS", self.plans_dir),
+            mock.patch.object(wave, "PACKS", self.packs_dir),
+            mock.patch.object(ledger, "LEDGER", self.ledger_path),
+        ]
+        for p in self.patches:
+            p.start()
+
+    def tearDown(self):
+        for p in self.patches:
+            p.stop()
+        pack._INCLUDER_CACHE.pop(self.root.resolve(), None)
+        self.tmp.cleanup()
+
+    def _mk_unit(self, name: str, cpp: str = "void f() {}\n", hpp: str | None = "class C {};\n"):
+        p = self.root / "src" / f"{name}.cpp"
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(cpp)
+        if hpp is not None:
+            p.with_suffix(".hpp").write_text(hpp)
+        return p
+
+    def test_in_flight_detection_and_collect_marker(self):
+        # W_UNLAUNCHED: no agents.json -> not in flight
+        (self.waves_dir / "W_UNLAUNCHED").mkdir(parents=True)
+        (self.waves_dir / "W_UNLAUNCHED" / "W_UNLAUNCHED-00.files").write_text("src/kyoshin/A.cpp\n")
+
+        # W_DONE_LEGACY: agents.json + summary.tsv -> collected, not in flight
+        (self.waves_dir / "W_DONE_LEGACY").mkdir(parents=True)
+        (self.waves_dir / "W_DONE_LEGACY" / "agents.json").write_text('{"t": {"id": "1"}}\n')
+        (self.waves_dir / "W_DONE_LEGACY" / "summary.tsv").write_text("t\thy4\tdrop\t0\tDONE\t\n")
+        (self.waves_dir / "W_DONE_LEGACY" / "W_DONE_LEGACY-00.files").write_text("src/kyoshin/B.cpp\n")
+
+        # W_DONE_MARKER: agents.json + collected.done -> collected, not in flight
+        (self.waves_dir / "W_DONE_MARKER").mkdir(parents=True)
+        (self.waves_dir / "W_DONE_MARKER" / "agents.json").write_text('{"t": {"id": "2"}}\n')
+        (self.waves_dir / "W_DONE_MARKER" / wave.COLLECTED_MARKER).write_text("2026-11-30T12:00:00\n")
+        (self.waves_dir / "W_DONE_MARKER" / "W_DONE_MARKER-00.files").write_text("src/kyoshin/C.cpp\n")
+
+        # W_ACTIVE: agents.json and neither marker -> IN FLIGHT
+        (self.waves_dir / "W_ACTIVE").mkdir(parents=True)
+        (self.waves_dir / "W_ACTIVE" / "agents.json").write_text('{"t": {"id": "3"}}\n')
+        (self.waves_dir / "W_ACTIVE" / "W_ACTIVE-00.files").write_text("src/kyoshin/D.cpp\nsrc/kyoshin/D.hpp\n")
+
+        self.assertEqual(wave.in_flight_waves(), ["W_ACTIVE"])
+        self.assertEqual(wave.in_flight_waves(exclude="W_ACTIVE"), [])
+        self.assertEqual(wave.in_flight_files(), {"src/kyoshin/D.cpp", "src/kyoshin/D.hpp"})
+
+    def test_select_skips_in_flight_and_dirty_files_across_pools(self):
+        self._mk_unit("kyoshin/InFlightSrc", "void f1() {}\n")
+        self._mk_unit("kyoshin/InFlightHdr", "void f2() {}\n")
+        self._mk_unit("kyoshin/DirtySrc", "void f3() {}\n")
+        self._mk_unit("kyoshin/CollectedOk", "void f4() {}\n")
+        self._mk_unit("kyoshin/CleanOk", "void f5() {}\n")
+
+        # Ledger all initial clean files, then dirty DirtySrc.cpp without ledgering it.
+        ledger.record(ledger.tree_hashes(self.root), task="init", ledger=self.ledger_path)
+        (self.root / "src" / "kyoshin" / "DirtySrc.cpp").write_text("void f3() { int edited = 1; }\n")
+
+        # Mark InFlightSrc.cpp and InFlightHdr.hpp owned by an in-flight wave W_ACT.
+        w_act = self.waves_dir / "W_ACT"
+        w_act.mkdir(parents=True)
+        (w_act / "agents.json").write_text('{"W_ACT-00": {"id": "a1"}}\n')
+        (w_act / "W_ACT-00.files").write_text("src/kyoshin/InFlightSrc.cpp\nsrc/kyoshin/InFlightHdr.hpp\n")
+
+        # Mark CollectedOk.cpp owned by an already-collected wave W_OLD -> must NOT be skipped.
+        w_old = self.waves_dir / "W_OLD"
+        w_old.mkdir(parents=True)
+        (w_old / "agents.json").write_text('{"W_OLD-00": {"id": "a0"}}\n')
+        (w_old / "W_OLD-00.files").write_text("src/kyoshin/CollectedOk.cpp\n")
+        (w_old / wave.COLLECTED_MARKER).write_text("done\n")
+
+        # 1) Func pool (default inverted)
+        self.census_path.write_text(json.dumps({"units": {
+            "kyoshin/InFlightSrc": [{"symbol": "f1", "mark": "✗", "objdiff_percent": 75.0, "structural": 2, "retail_size": 100, "unpaired": False}],
+            "kyoshin/InFlightHdr": [{"symbol": "f2", "mark": "✗", "objdiff_percent": 75.0, "structural": 2, "retail_size": 100, "unpaired": False}],
+            "kyoshin/DirtySrc": [{"symbol": "f3", "mark": "✗", "objdiff_percent": 75.0, "structural": 2, "retail_size": 100, "unpaired": False}],
+            "kyoshin/CollectedOk": [{"symbol": "f4", "mark": "✗", "objdiff_percent": 75.0, "structural": 2, "retail_size": 100, "unpaired": False}],
+            "kyoshin/CleanOk": [{"symbol": "f5", "mark": "✗", "objdiff_percent": 75.0, "structural": 2, "retail_size": 100, "unpaired": False}],
+        }}))
+        err_func = io.StringIO()
+        with redirect_stderr(err_func):
+            picked_func = wave.select("WN1", n=10, dry=True)
+        self.assertEqual({r["unit"] for r in picked_func}, {"kyoshin/CollectedOk", "kyoshin/CleanOk"})
+        self.assertIn("skipped 3 candidate(s) (2 in-flight [W_ACT], 1 dirty/unledgered)", err_func.getvalue())
+
+        # 2) Unit mode
+        err_unit = io.StringIO()
+        with redirect_stderr(err_unit):
+            picked_unit = wave.select("WN2", n=10, mode="unit", dry=True)
+        self.assertEqual({r["unit"] for r in picked_unit}, {"kyoshin/CollectedOk", "kyoshin/CleanOk"})
+        self.assertIn("skipped 3 candidate(s) (2 in-flight [W_ACT], 1 dirty/unledgered)", err_unit.getvalue())
+
+        # 3) Plan pool (including skip_matched=False + custom plan_acceptance)
+        (self.root / "build" / "us" / "report.json").write_text(json.dumps({"units": [
+            {"name": f"main/kyoshin/{u}", "functions": [{"name": fn, "fuzzy_match_percent": 100.0}]}
+            for u, fn in (
+                ("InFlightSrc", "f1"), ("InFlightHdr", "f2"), ("DirtySrc", "f3"),
+                ("CollectedOk", "f4"), ("CleanOk", "f5"),
+            )
+        ]}))
+        plan_path = self.root / "poolflip_plan.json"
+        plan_path.write_text(json.dumps({
+            "plan_kind": "poolflip",
+            "plan_title": "Plan diagnosis (float-pool .sdata2 flip)",
+            "plan_rule": "No lost ✓ in the unit; .sdata2 equals retail up to linker padding.",
+            "plan_acceptance": "custom poolflip acceptance check",
+            "skip_matched": False,
+            "functions": [
+                {
+                    "unit": f"main/kyoshin/{u}",
+                    "source_path": f"src/kyoshin/{u}.cpp",
+                    "symbol": fn,
+                    "size": 100,
+                    "pct": 100.0,
+                    "root_cause": "pool_flip_extern_sdata2",
+                    "summary": f"flip {u}",
+                    "proposed_edits": [{"file": f"src/kyoshin/{u}.cpp", "action": "flip lbl -> 1.0f"}],
+                    "evidence": ["slot lbl_eu_1 -> 1.0f"],
+                    "mechanical": False,
+                }
+                for u, fn in (
+                    ("InFlightSrc", "f1"), ("InFlightHdr", "f2"), ("DirtySrc", "f3"),
+                    ("CollectedOk", "f4"), ("CleanOk", "f5"),
+                )
+            ],
+        }))
+        err_plan = io.StringIO()
+        with redirect_stderr(err_plan):
+            picked_plan = wave.select("WP1", n=10, pool="plan", plan_path=plan_path, dry=False)
+        self.assertEqual({r["unit"] for r in picked_plan}, {"kyoshin/CollectedOk", "kyoshin/CleanOk"})
+        self.assertIn("skipped 3 candidate(s) (2 in-flight [W_ACT], 1 dirty/unledgered)", err_plan.getvalue())
+
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", side_effect=lambda u, s: f"DIFF {s}"):
+            wave.prep("WP1")
+        pack0 = (self.packs_dir / "WP1-00.md").read_text()
+        prompt0 = (self.waves_dir / "WP1" / "WP1-00.prompt").read_text()
+        self.assertIn("custom poolflip acceptance check", pack0)
+        self.assertIn("custom poolflip acceptance check", prompt0)
+
+    def test_collect_writes_marker_and_ignores_other_in_flight_wave_files(self):
+        self._mk_unit("kyoshin/WaveA", "void a() {}\n", hpp=None)
+        self._mk_unit("kyoshin/WaveB", "void b() {}\n", hpp=None)
+        self._mk_unit("kyoshin/StrayFile", "void s() {}\n", hpp=None)
+
+        # Wave B is currently in flight and owns src/kyoshin/WaveB.cpp
+        wb = self.waves_dir / "WB"
+        wb.mkdir(parents=True)
+        (wb / "agents.json").write_text('{"WB-00": {"id": "b1"}}\n')
+        (wb / "WB-00.files").write_text("src/kyoshin/WaveB.cpp\n")
+
+        # Wave A is ready to collect
+        wa = self.waves_dir / "WA"
+        wa.mkdir(parents=True)
+        (wa / "agents.json").write_text('{"WA-00": {"id": "a1"}}\n')
+        (wa / "targets.tsv").write_text("WA-00\thy4\tkyoshin/WaveA\ta\t90\t1\t40\tsrc/kyoshin/WaveA.cpp\n")
+        (wa / "WA-00.files").write_text("src/kyoshin/WaveA.cpp\n")
+        orig = wa / "WA-00" / "orig" / "src" / "kyoshin" / "WaveA.cpp"
+        orig.parent.mkdir(parents=True)
+        orig.write_text("void a() {}\n")
+        (wa / "WA-00.result").write_text("DONE WA-00: ok\n")
+
+        # Only WaveB (other in-flight) is unledgered -> NO STRAY row!
+        with mock.patch.object(wave.ledger, "unledgered", return_value=["src/kyoshin/WaveB.cpp"]):
+            rows = wave.collect("WA")
+        self.assertFalse(any(r["task"] == "STRAY" for r in rows))
+        self.assertTrue((wa / wave.COLLECTED_MARKER).is_file())
+        self.assertEqual(wave.in_flight_waves(), ["WB"])
+
+        # Genuinely stray unledgered file outside both WA and WB IS still reported as STRAY.
+        with mock.patch.object(wave.ledger, "unledgered",
+                               return_value=["src/kyoshin/WaveB.cpp", "src/kyoshin/StrayFile.cpp"]):
+            rows2 = wave.collect("WA")
+        stray_rows = [r for r in rows2 if r["task"] == "STRAY"]
+        self.assertEqual(len(stray_rows), 1)
+        self.assertIn("src/kyoshin/StrayFile.cpp", stray_rows[0]["flags"])
+        self.assertNotIn("WaveB.cpp", stray_rows[0]["flags"])
 
 
 if __name__ == "__main__":

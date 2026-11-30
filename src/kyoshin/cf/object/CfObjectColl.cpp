@@ -397,23 +397,17 @@ extern "C" void CollObjSetupVecsState2(cf::CfObjectColl* self, cf::CollVec* a, c
     self->field_0x94 = 2;
 }
 
-// Parameter order puts the B-block pointer in r4/r30; MWCC's RA sorts the
-// trailing loads by (offset, base reg), so the low base must belong to `b`
-// for the reused register to land on b->w8 like retail.
-extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* self, const cf::CollVec* b, cf::CollVec* a, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)b);
+// Retail's parameter copies are `mr r30,r4` / `mr r31,r5`, and the r30 block
+// feeds 0xA0/0xA4/0xA8: the A vector is the second parameter, B the third.
+extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* self, cf::CollVec* a, const cf::CollVec* b, float val) {
+    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     u32 v0 = a->w0;
-    u32 v4 = a->w4;
-    self->field_0xA4 = v4;
-    u32 t0 = b->w0;
+    self->field_0xA4 = a->w4;
     self->field_0xA0 = v0;
-    u32 t4 = b->w4;
-    u32 t8 = b->w8;
-    u32 v8 = a->w8;
-    self->field_0xA8 = v8;
-    self->field_0xAC = t0;
-    self->field_0xB0 = t4;
-    self->field_0xB4 = t8;
+    self->field_0xA8 = a->w8;
+    self->field_0xAC = b->w0;
+    self->field_0xB0 = b->w4;
+    self->field_0xB4 = b->w8;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 3;
@@ -460,25 +454,21 @@ void CollObjSetupRotBoxState5(cf::CfObjectColl* self, ml::CVec3* pos, const ml::
 
 // Reset the +0x154 default, refresh the resource via virtual slot 0x9C, then
 // copy two 12-byte vector blocks into the 0xA0/0xAC region with marker 4/4.
-// Residual (open-item): fully matched except the two offset-8 tail loads
-// (a->w8 / b->w8) get their registers swapped relative to retail (r3/r6).
-// Load order, store positions, size (172B) and relocs all match; every
-// source lever tried (const-ness, local creation order, struct-copy,
-// volatile) either regresses scheduling or leaves the swap unchanged.
+// The B block's words go straight into their destination stores so their
+// webs are born after the A block's loads: naming them as locals instead
+// swaps the tail r3/r6 allocation. Load order, store positions, size (172B)
+// and relocs all match retail exactly. Direct stores here are the shape
+// that reproduces the original register assignment.
 extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* self, cf::CollVec* a, const cf::CollVec* b, float val) {
     self->field_0x154 = lbl_eu_80666910;
     self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
     u32 v0 = a->w0;
     self->field_0xA4 = a->w4;
-    u32 t0 = b->w0;
     self->field_0xA0 = v0;
-    u32 t4 = b->w4;
-    u32 t8 = b->w8;
-    u32 v8 = a->w8;
-    self->field_0xA8 = v8;
-    self->field_0xAC = t0;
-    self->field_0xB0 = t4;
-    self->field_0xB4 = t8;
+    self->field_0xA8 = a->w8;
+    self->field_0xAC = b->w0;
+    self->field_0xB0 = b->w4;
+    self->field_0xB4 = b->w8;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 4;

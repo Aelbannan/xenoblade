@@ -1284,7 +1284,7 @@ int NandQueueSaveCk(int slot, void* cb, u8 flag) {
 // Queue the 0x5CC check followed by the generic completion marker.
 int NandQueueChk5CC(void (*cb)(u32, u32, u32, u32)) {
     gpCfNandManager->queueEvent((u32)cb, 0x10000, 0, 0x21, 0, 0);
-    gpCfNandManager->queueEvent(0, 0, 0, 0xD, 0, 0);
+    gpCfNandManager->queueEvent((u32)cb, 0, 0, 0xD, 0, 0);
     return 1;
 }
 

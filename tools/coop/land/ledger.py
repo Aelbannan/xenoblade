@@ -12,11 +12,14 @@ import hashlib
 import json
 import os
 import time
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 STATE = ROOT / "tools" / "coop" / "land" / "state"
 LEDGER = STATE / "ledger.jsonl"
+BLOBS = STATE / "blobs"
+LAST_TREE = STATE / "last_tree.json"
 
 GATED_DIRS = ("src", "include", "libs", "config")
 GATED_FILES = ("configure.py",)
@@ -69,9 +72,70 @@ def load(ledger: Path = LEDGER) -> set[tuple[str, str]]:
     return seen
 
 
+def latest_hashes(ledger: Path = LEDGER) -> dict[str, str]:
+    """{path: most recently recorded sha} from the ledger."""
+    latest: dict[str, str] = {}
+    if ledger.is_file():
+        for line in ledger.read_text().splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                latest[rec["path"]] = rec["sha"]
+    return latest
+
+
+def save_blob(sha: str, data: bytes, blobs_dir: Path = BLOBS) -> None:
+    """Cache raw file bytes under *blobs_dir* keyed by git blob SHA-1."""
+    if len(sha) < 4:
+        return
+    dst = blobs_dir / sha[:2] / sha[2:]
+    if dst.is_file():
+        return
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dst.parent / f".{dst.name}.tmp.{os.getpid()}"
+    tmp.write_bytes(zlib.compress(data, level=1))
+    os.replace(tmp, dst)
+
+
+def load_blob(sha: str, blobs_dir: Path = BLOBS) -> bytes | None:
+    """Return cached bytes for *sha* (verified against blob_sha), or None."""
+    if len(sha) < 4:
+        return None
+    p = blobs_dir / sha[:2] / sha[2:]
+    if not p.is_file():
+        return None
+    try:
+        data = zlib.decompress(p.read_bytes())
+    except (OSError, zlib.error):
+        return None
+    return data if blob_sha(data) == sha else None
+
+
+def save_last_tree(hashes: dict[str, str], path: Path = LAST_TREE) -> None:
+    """Record the latest full passing gated-tree {path: sha} map."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(hashes, sort_keys=True))
+    os.replace(tmp, path)
+
+
+def load_last_tree(path: Path = LAST_TREE) -> dict[str, str]:
+    try:
+        data = json.loads(path.read_text())
+        return data if isinstance(data, dict) else {}
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
 def record(hashes: dict[str, str], task: str, kind: str = "gate", reason: str = "",
-           ledger: Path = LEDGER) -> int:
-    """Append every (path, sha) not yet in the ledger; returns the count added."""
+           ledger: Path = LEDGER, root: Path | None = None,
+           blobs_dir: Path | None = None) -> int:
+    """Append every (path, sha) not yet in the ledger; returns the count added.
+
+    When *root* is supplied, newly recorded file bytes are also cached in
+    *blobs_dir* (default ``STATE/blobs``) so isolated landtree sync can always
+    reconstruct uncommitted ledgered states even if an in-flight agent later
+    modifies the main tree.
+    """
     ledger.parent.mkdir(parents=True, exist_ok=True)
     seen = load(ledger)
     now = time.strftime("%Y-%m-%dT%H:%M:%S")
@@ -80,6 +144,14 @@ def record(hashes: dict[str, str], task: str, kind: str = "gate", reason: str = 
         for p, s in new:
             fh.write(json.dumps({"path": p, "sha": s, "task": task, "kind": kind,
                                  "reason": reason, "time": now}) + "\n")
+    if root is not None and new:
+        bdir = blobs_dir if blobs_dir is not None else BLOBS
+        for p, s in new:
+            fp = root / p
+            if fp.is_file():
+                data = fp.read_bytes()
+                if blob_sha(data) == s:
+                    save_blob(s, data, blobs_dir=bdir)
     return len(new)
 
 

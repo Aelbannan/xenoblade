@@ -660,11 +660,11 @@ void MakeCrystal_StartCharge(CModelDispMakeCrystal* self)
     // Table lookup: byte-array indexing through a named offset so MWCC
     // keeps the scaled offset in a register (mulli) for both loads.
     int off = ((int)GetCollectedFlagByte(bbc) - 1) * 3;
-    const u8* tbl = sCrystalColorTable->c;
-    u8 c0 = tbl[off];
-    u8 c1 = tbl[off + 1];
-    u8 c2 = tbl[off + 2];
     sCrystalProbState[3] = 0;
+    u8 c2, c1, c0;
+    c0 = *(sCrystalColorTable[0].c + off);
+    c1 = *(sCrystalColorTable[0].c + off + 1);
+    c2 = *(sCrystalColorTable[0].c + off + 2);
     sCrystalProbState[0] = c0;
     sCrystalProbState[1] = c1;
     sCrystalProbState[2] = c2;
@@ -2197,9 +2197,10 @@ void MakeCrystal_ReleaseAnimObj(CModelDispMakeCrystal* self, u8* obj)
     reinterpret_cast<CActParamAnim*>(obj + 0x8)->initAnimState();
     Scn_IsAnimActiveOrNull(*reinterpret_cast<void**>(obj + 0x4));
     Scn_IsAnimActiveOrNull(reinterpret_cast<void*>(*reinterpret_cast<u32*>(obj + 0x0)));
+    u8 i = 0;
     *reinterpret_cast<u32*>(obj + 0x0) = 0;
     // Release the 6 sub-buffers (stride 0xC stores pointer+flag pairs).
-    for (u8 i = 0; i < 6; i++) {
+    for (; i < 6; i++) {
         u8* e = obj + 0x568 + (u32)i * 0xC;
         if (e[4] != 0) {
             *reinterpret_cast<u32*>(e + 0) = 0;

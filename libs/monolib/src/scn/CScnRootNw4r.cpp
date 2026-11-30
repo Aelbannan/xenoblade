@@ -451,13 +451,13 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag) {
         CScnDrawList* list =
             (CScnDrawList*)CScnItemPool_lookupSubPool(self->mpScn->mItemPool, 1);
         // Collect redraw requests from every item in the draw list.
+        CScnDrawNode* node;
+        CScnDrawNode* nodeClear;
         int pending = self->mRedrawReq;
         self->mRedrawReq = 0;
-        CScnDrawNode* node;
         for (node = list->mStartNodePtr->mNext;
              node != list->mStartNodePtr; node = node->mNext) {
-            pending = simSyncBuf824Flags((CScnItemModel*)node->mItem, 1) | pending;
-            pending = (pending != 0);
+            pending = (simSyncBuf824Flags((CScnItemModel*)node->mItem, 1) | pending) != 0;
         }
 
         if (pending != 0) {
@@ -472,9 +472,9 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag) {
         }
 
         // Clear the per-item request flags.
-        for (CScnDrawNode* node = list->mStartNodePtr->mNext;
-             node != list->mStartNodePtr; node = node->mNext) {
-            simSyncBuf824Flags((CScnItemModel*)node->mItem, 0);
+        for (nodeClear = list->mStartNodePtr->mNext;
+             nodeClear != list->mStartNodePtr; nodeClear = nodeClear->mNext) {
+            simSyncBuf824Flags((CScnItemModel*)nodeClear->mItem, 0);
         }
         self->mInBloomPass = 0;
     }

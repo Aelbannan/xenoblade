@@ -29,6 +29,12 @@
   "counter": null,
   "added": "W3"
  },
+ "dead-init-steer": {
+  "desc": "A local given a dead initializer (`T* owner = 0;`, hoisted out of its loop) that is always overwritten before any read, added only to change MWCC's register coloring.",
+  "example": "`CScenarioLogOwner* owner = 0; ... while (...) { owner = ...; }` where owner is never read on the null path.",
+  "counter": null,
+  "added": "WREG5"
+ },
  "decl-drift": {
   "desc": "A local/import declaration retyped so it disagrees with the callee's actual definition (extern \"C\" hides the mismatch at link time).",
   "example": "Example: `extern \"C\" u32 bdatResolveItem(u32, u16, u32);` in CtrlObjectParam.hpp while CfBdat.cpp defines `bdatResolveItem(u32 owner, u32 itemId, u32 flags)`.",
@@ -36,6 +42,12 @@
   "added": "W3",
   "enforceable": false,
   "why": "semantic/cross-TU: the shape is a declaration that disagrees with the callee's definition in another TU, which a per-file text counter cannot see. The 3 held examples share no textual feature: W10-34 switches a block-scope decl to extern \"C\", W3-05 retypes one parameter (u32->u16) of an existing extern \"C\" decl, W9-27 removes extern \"C\" decls and adds a free-function C++ decl for a member. Arity drift is covered by census_fixes.py sigs (curator, 2026-11-30)."
+ },
+ "fn-move-pool-order": {
+  "desc": "Function definitions moved to a different position in the TU (against retail .text order) so MWCC's literal pool comes out in retail order.",
+  "example": "+void CEquipChange::RefreshCategory(u8 cat) { ... }   // moved up from below ResolveEquipItem",
+  "counter": null,
+  "added": "WPOOL1"
  },
  "goto-gate-partial": {
   "desc": "A §17.6 goto-gate (outlined return labels, `goto found_end;` + duplicate `return 0;`) added for a partial % gain that leaves the function unmatched and unlogged; §17.6 exceptions are only for closing a function to a match.",
@@ -73,6 +85,12 @@
   "counter": null,
   "added": "5"
  },
+ "open-coded-inline": {
+  "desc": "An existing inline/library helper (file-local inline, reslist::size/push_back, nw4r helper) hand-expanded at a call site instead of being called, to change register allocation.",
+  "example": "e.g. `s32* slots1 = gmSubManager60; SoundSlot* p1; if (slots1) p1 = (SoundSlot*)slots1 + 1; else p1 = nullptr; s1 = p1;` in place of `s1 = sptr(1);`",
+  "counter": null,
+  "added": "WREG6"
+ },
  "operand-flip-steer": {
   "desc": "Splitting one arithmetic expression into accumulating statements, or flipping operand order (`t = x + t` in place of `t += x`), to steer MWCC's schedule or registers instead of writing the natural expression.",
   "example": "total = out[0]; total = siz[1] + total; total = siz[0] + total;   // was: total = out[0] + siz[1] + siz[0] ...",
@@ -90,6 +108,12 @@
   "example": "Example: `int* dst = arr - 1; *++dst = *src++; *++dst = *src++; *++dst = *src;` where the original is `int arr[3] = {0x44, 0x58, 0};`.",
   "counter": null,
   "added": "W6"
+ },
+ "pool-label-def": {
+  "desc": "Own-pool .sdata2 slots defined as named `lbl_` globals (`const float lbl_eu_X = 0.7f;`), often placed after their last use to steer emission order, instead of being flipped to literals at their use sites.",
+  "example": "const float lbl_eu_80668650 = 0.7f;   // \"defined after last use so earlier functions keep extern codegen\"",
+  "counter": null,
+  "added": "WPOOL1"
  },
  "premangled-c-decl": {
   "desc": "An `extern \"C\"` declaration whose name is a hand-written C++-mangled symbol (`__ct__Q22cf9CfGimmickFv`, `__dt__16CUIBattleManagerFv`), used so the reloc name matches without declaring/calling the real member, ctor or dtor.",

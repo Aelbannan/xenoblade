@@ -1728,11 +1728,9 @@ void testAimWobble(cf::CtrlAct* self) {
             self->mField54 = f31;
             self->mField50 = f30;
             CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
-            ml::CVec3 diff;
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                                (const nw4r::math::VEC3*)ppos,
-                                (const nw4r::math::VEC3*)&self->mPos30);
-            ml::CVec3 d = diff;
+            nw4r::math::VEC3 diff =
+                *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+            ml::CVec3 d(diff.x, diff.y, diff.z);
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
             self->mField4C = 0.024543693f * ang;
             snapFacingAng(self);
@@ -1754,11 +1752,9 @@ void testAimWobble(cf::CtrlAct* self) {
         f32 f31 = 20.0f * ml::deg2rad;
         f32 f30 = 90.0f * ml::deg2rad;
         CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
-        ml::CVec3 diff;
-        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                            (const nw4r::math::VEC3*)ppos,
-                            (const nw4r::math::VEC3*)&self->mPos30);
-        ml::CVec3 d = diff;
+        nw4r::math::VEC3 diff =
+            *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+        ml::CVec3 d(diff.x, diff.y, diff.z);
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
         f32 f2;
         f32 f3 = 0.024543693f * ang;
@@ -1787,11 +1783,9 @@ void testAimWobble(cf::CtrlAct* self) {
             f32 f31b = 20.0f * ml::deg2rad;
             f32 f30b = -90.0f * ml::deg2rad;
             CVoicePos* ppos2 = self->mPlayer->mSub3E9C.getPosition();
-            ml::CVec3 diff2;
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff2,
-                                (const nw4r::math::VEC3*)ppos2,
-                                (const nw4r::math::VEC3*)&self->mPos30);
-            ml::CVec3 d2 = diff2;
+            nw4r::math::VEC3 diff2 =
+                *(nw4r::math::VEC3*)ppos2 - *(nw4r::math::VEC3*)self->mPos30;
+            ml::CVec3 d2(diff2.x, diff2.y, diff2.z);
             f32 ang2 = nw4r::math::Atan2FIdx(d2.x, d2.z);
             f32 f2b;
             f32 f3b = 0.024543693f * ang2;
@@ -1868,11 +1862,9 @@ void stepActMotion(cf::CtrlAct* self) {
             self->mField54 = f31;
             self->mField50 = f30;
             CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
-            ml::CVec3 diff;
-            nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                                (const nw4r::math::VEC3*)ppos,
-                                (const nw4r::math::VEC3*)&self->mPos30);
-            ml::CVec3 d = diff;
+            nw4r::math::VEC3 diff =
+                *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+            ml::CVec3 d(diff.x, diff.y, diff.z);
             f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
             self->mField4C = 0.024543693f * ang;
             snapFacingAng(self);
@@ -1891,11 +1883,9 @@ void stepActMotion(cf::CtrlAct* self) {
         f32 f31 = 30.0f * ml::deg2rad;
         f32 f30 = 180.0f * ml::deg2rad;
         CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
-        ml::CVec3 diff;
-        nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                            (const nw4r::math::VEC3*)ppos,
-                            (const nw4r::math::VEC3*)&self->mPos30);
-        ml::CVec3 d = diff;
+        nw4r::math::VEC3 diff =
+            *(nw4r::math::VEC3*)ppos - *(nw4r::math::VEC3*)self->mPos30;
+        ml::CVec3 d(diff.x, diff.y, diff.z);
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
         f32 f2;
         f32 f3 = 0.024543693f * ang;

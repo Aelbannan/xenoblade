@@ -46,7 +46,9 @@ struct CSchedAnimItem {
         struct {
             u8 mFlagBit07 : 1;  // bit 7
             u8 mScaleFlag : 2;  // bits 5-6 (0x60): non-identity scale flag
-            u8 mFlagBits04 : 5; // bits 4-0
+            u8 mFlagBit04 : 1;  // bit 4
+            u8 mFlagBit03 : 1;  // bit 3
+            u8 mFlagBits02 : 3; // bits 2-0
         };
     };
     u8 mField05;    // 0x05: entry-run start (written by SchedEntry_PickRandom)
@@ -1930,11 +1932,12 @@ void SchedAnim_InitSlots(CSchedAnimItem* item, u8* base) {
         if (w != 0x4000) {
             item->field_0x04 |= 0x80;
         } else {
-            // NOTE(open-item us-804e5e08): single-expression, split-statement,
-            // named-temp and u32-temp shapes all emit rlwinm 25,31; retail has
-            // 25,23 (clear-only-bit24 without subreg narrowing). Residual is
-            // this one mask plus arg-color reg swaps.
-            item->field_0x04 = (u8)((item->field_0x04 | 0x8) & ~0x80);
+            // Set the run-tail bit through the named bit-field views: MWCC
+            // combines the bit-3 insert and the bit-7 clear into the retail
+            // wide-mask rlwinm (25,23) and keeps the saved param colors.
+            // The equivalent single byte expression narrows to rlwinm 25,31.
+            item->mFlagBit03 = 1;
+            item->mFlagBit07 = 0;
         }
     }
 }
@@ -2088,10 +2091,7 @@ extern "C" void SchedAnim_AdvanceScale4(CSchedAnimItem* item, CEntryElem* entrie
     }
     item->mScaleFlag = sf;
     // deviate bit 6: z/w
-    u8 devZW = 0;
-    if (item->mField14 || item->mField18) {
-        devZW = 1;
-    }
+    u8 devZW = (item->mField14 || item->mField18) ? 1 : 0;
     if (devZW != 0) {
         sf2 = item->mScaleFlag | 2;
     } else {

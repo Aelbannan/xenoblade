@@ -43,6 +43,8 @@ extern "C" void __HBMSYNSetupVolumeEnvelope(void* voice)
 {
     HBMSYNVoice* v = (HBMSYNVoice*)voice;
     s32 ticks;
+    s32 extra;
+    u8 ch;
     HBMSYNVolParams* pp0 = (HBMSYNVolParams*)v->params;
 
     // Pool anchor only: pools 2.0 at the head of the compiler literal pool
@@ -58,8 +60,6 @@ extern "C" void __HBMSYNSetupVolumeEnvelope(void* voice)
             v->vol = pp0->sustain;
         }
     } else {
-        s32 extra;
-        u8 ch;
         ch = v->idx;
         extra = pp0->attackExtra;
 

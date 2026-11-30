@@ -705,7 +705,7 @@ void MenuUpdate_MaintainActive(void* self) {
         obj->mMode = 2;
         setFieldFloat10(obj->mActiveAnim, 0.0f);
 
-        u8 iA, nAct, nRest, iB, k, w, j;
+        u8 nAct, iA, nRest, iB, k, w, j, iRest;
         CMenuUpdate_8014274C act[8]; // sp+0xa8
         __ct__8014274C(&act[0]);
         __ct__8014274C(&act[1]);
@@ -752,8 +752,8 @@ void MenuUpdate_MaintainActive(void* self) {
         }
         // Re-file the saved header block right after the active entries.
         MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[w++].field_0, (u32*)&obj->mState);
-        for (j = 0; j < nRest; j++) {
-            MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[w++].field_0, (u32*)&rest[j].field_0);
+        for (iRest = 0; iRest < nRest; iRest++) {
+            MenuUpdate_CopyQuadWord((u32*)&obj->mEntries[w++].field_0, (u32*)&rest[iRest].field_0);
         }
 
         CMenuUpdate_8014274C clrState;

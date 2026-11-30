@@ -204,9 +204,10 @@ void crystalListState3To4(CMCCrystalList* self)
 // kind selects which of seven texture-name strings gets resolved.
 extern "C" void func_80222B14(CMCCrystalList* self, u32 idx, u32 id, u8 countArg) {
     char buf[0x20];
+    u32 slot;
     // BDAT name lookup happens BEFORE the slot number is computed.
     char* name = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", id);
-    u32 slot = idx + 1;
+    slot = idx + 1;
     sprintf(buf, "txt_listname%02d", slot);
     LayoutSetTextBoxFmtValue(self->mLayout, buf, name, 0);
     sprintf(buf, "txt_listvalue%02d", slot);

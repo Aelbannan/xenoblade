@@ -55,7 +55,8 @@ void ahxsbf_init_filter(void) {
     /* Copy the synthesis window table to a 32-byte aligned scratch buffer,
      * then normalize it in place (MWCC keeps the scale factor in f1). */
     src = (u8*)w->wtbl;
-    w->dstW = dst = (u8*)(((u32)src + 0x1F) & ~0x1F);
+    w->dstW = (u8*)(((u32)src + 0x1F) & ~0x1F);
+    dst = (u8*)w->dstW;
     for (i = 0x800; i >= 0; i--) {
         dst[i] = src[i];
     }
@@ -67,7 +68,8 @@ void ahxsbf_init_filter(void) {
 
     /* Copy the filter table to its aligned scratch buffer. */
     src = (u8*)w->ftbl;
-    w->dstF = adst = (u8*)(((u32)src + 0x1F) & ~0x1F);
+    w->dstF = (u8*)(((u32)src + 0x1F) & ~0x1F);
+    adst = (u8*)w->dstF;
     for (j = 0x2000; j >= 0; j--) {
         adst[j] = src[j];
     }

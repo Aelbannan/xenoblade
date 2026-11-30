@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from tools.coop.land import compare as cmp
-from tools.coop.land import ledger, snapshot
+from tools.coop.land import isolated, ledger, snapshot
 
 ROOT = Path(__file__).resolve().parents[3]
 PY = sys.executable
@@ -120,7 +120,15 @@ def prestep_decl(path: str) -> tuple[list[str], list[str]]:
 
 def resolve(plan: Plan, patch_text: str | None = None) -> Plan:
     txt = patch_text if patch_text is not None else Path(plan.patch).read_text()
-    pfiles = [l.split()[1] for l in txt.splitlines() if l.startswith("+++") and len(l.split()) > 1]
+    lines = txt.splitlines()
+    pfiles: list[str] = []
+    for i, l in enumerate(lines):
+        if l.startswith("+++") and len(l.split()) > 1:
+            f = l.split()[1]
+            if f == "/dev/null" and i > 0 and lines[i - 1].startswith("---") and len(lines[i - 1].split()) > 1:
+                f = lines[i - 1].split()[1]
+            if f != "/dev/null":
+                pfiles.append(f)
     pre_files, extra = prestep_decl(plan.prestep) if plan.prestep else ([], [])
     plan.files = set(pfiles) | set(pre_files)
     plan.syms = sym_keys(plan.renames, plan.flags, extra)
@@ -154,33 +162,35 @@ def bisect_apply(group, try_group, on_ok, on_fail_single) -> None:
     bisect_apply(group[mid:], try_group, on_ok, on_fail_single)
 
 
-def run(cmd, **k) -> subprocess.CompletedProcess:
-    return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, **k)
+def run(cmd, cwd: Path = ROOT, **k) -> subprocess.CompletedProcess:
+    return subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, **k)
 
 
-def locked_build(link: bool = False) -> tuple[subprocess.CompletedProcess, dict | None]:
+def locked_build(link: bool = False, root: Path = ROOT) -> tuple[subprocess.CompletedProcess, dict | None]:
     """Full object build + progress (and optionally the final link) under the
-    repo-wide build lock.  Returns (build result, link_gate result or None)."""
-    BUILD_LOCK.parent.mkdir(parents=True, exist_ok=True)
-    with open(BUILD_LOCK, "a+") as lk:
+    tree's build lock.  Returns (build result, link_gate result or None)."""
+    lock_path = root / "build" / "us" / ".hexdiff.lock"
+    lock_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(lock_path, "a+") as lk:
         fcntl.flock(lk, fcntl.LOCK_EX)
         try:
-            b = run([str(ROOT / "ninja"), "-k", "0", "all_source", "progress"])
+            ninja = str(root / "ninja")
+            b = run([ninja, "-k", "0", "all_source", "progress"], cwd=root)
             res = None
             if link:
                 from tools.coop import link_gate
-                res, _log, _rc = link_gate.run_link("us")
+                res, _log, _rc = link_gate.run_link("us", ninja=ninja, root=root)
             return b, res
         finally:
             fcntl.flock(lk, fcntl.LOCK_UN)
 
 
-def measure(jobs: int) -> tuple[dict, dict[str, str]]:
+def measure(jobs: int, root: Path = ROOT) -> tuple[dict, dict[str, str]]:
     """Build, hash the gated tree, snapshot.  Hashes are taken before measuring
     so a concurrent edit is never recorded as having passed."""
-    b, link = locked_build(link=True)
-    hashes = ledger.tree_hashes()
-    snap = snapshot.take(jobs=jobs, build_ok=b.returncode == 0)
+    b, link = locked_build(link=True, root=root)
+    hashes = ledger.tree_hashes(root=root)
+    snap = snapshot.take(jobs=jobs, build_ok=b.returncode == 0, root=root)
     if link is not None:
         snap["link"] = link
     snap["tree"] = ledger.tree_id(hashes)
@@ -190,15 +200,33 @@ def measure(jobs: int) -> tuple[dict, dict[str, str]]:
 
 
 class Repo:
-    def __init__(self, jobs: int, cache: Path):
+    def __init__(
+        self,
+        jobs: int,
+        cache: Path,
+        *,
+        work_root: Path = ROOT,
+        main_root: Path = ROOT,
+        isolated_mode: bool = False,
+        ledger_path: Path = ledger.LEDGER,
+        blobs_dir: Path | None = None,
+        last_tree_path: Path | None = None,
+        snapdir: Path | None = None,
+    ):
         self.jobs = jobs
         self.cache = cache
+        self.work_root = work_root
+        self.main_root = main_root
+        self.isolated_mode = isolated_mode
+        self.ledger_path = ledger_path
+        self.blobs_dir = blobs_dir
+        self.last_tree_path = last_tree_path
         self.base: dict | None = None
         self._snap: dict[str, str | None] | None = None
-        self.snapdir = ledger.STATE / "restore"
+        self.snapdir = snapdir if snapdir is not None else ledger.STATE / ("restore_isolated" if isolated_mode else "restore")
 
     def baseline(self) -> dict:
-        tid = ledger.tree_id(ledger.tree_hashes())
+        tid = ledger.tree_id(ledger.tree_hashes(root=self.work_root))
         keys = list(snapshot.bans.KEYS)
         if self.base is not None and self.base.get("tree") == tid and self.base.get("ban_keys") == keys:
             return self.base
@@ -210,7 +238,7 @@ class Repo:
                 self.base = c
                 return c
         log("   measuring baseline (whole tree)")
-        self.base, _ = measure(self.jobs)
+        self.base, _ = measure(self.jobs, root=self.work_root)
         snapshot.save(self.base, self.cache)
         return self.base
 
@@ -220,7 +248,7 @@ class Repo:
         self.snapdir.mkdir(parents=True)
         snap: dict[str, str | None] = {}
         for i, f in enumerate(sorted(files)):
-            src = ROOT / f
+            src = self.work_root / f
             if src.exists():
                 dst = self.snapdir / f"{i:04d}_{f.replace('/', '__')}"
                 shutil.copyfile(src, dst)
@@ -232,12 +260,16 @@ class Repo:
 
     def restore(self, snap: dict[str, str | None]) -> None:
         for f, s in snap.items():
-            p = ROOT / f
+            p = self.work_root / f
             if s is None:
                 if p.exists():
                     p.unlink()
             else:
-                p.write_bytes(Path(s).read_bytes())
+                data = Path(s).read_bytes()
+                if p.is_file() and p.read_bytes() == data:
+                    continue
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_bytes(data)
 
     def try_group(self, group: list[Plan]):
         self._snap = None
@@ -255,49 +287,76 @@ class Repo:
         base = self.baseline()
         if not base.get("build_ok", True):
             raise SystemExit("ABORT: baseline tree does not build; fix the tree first")
-        owned = {f for p in group for f in p.files} | set(SYMF)
-        foreign = [f for f in ledger.unledgered() if f not in owned]
-        if foreign:
-            # Someone else's in-flight edit: measuring now would judge (and
-            # ledger) it as part of this group.  Drain/harvest first.
-            raise SystemExit(f"ABORT: dirty tree, {len(foreign)} unledgered file(s) outside this group: {foreign[:8]}")
+        plan_files = {f for p in group for f in p.files}
+        uses_symf = any(p.renames or p.flags for p in group)
+        owned_check = plan_files | (set(SYMF) if uses_symf else set())
+        owned = plan_files | set(SYMF)
+        pre_hashes: dict[str, str | None] = {}
+        if self.isolated_mode:
+            pre_hashes = isolated.snapshot_hashes(owned, self.work_root)
+            ledger_seen = ledger.load(self.ledger_path)
+            pre_conf = isolated.find_main_conflicts(
+                owned_check, self.main_root, ledger_seen, pre_hashes=pre_hashes
+            )
+            if pre_conf:
+                return False, f"CONFLICT: {', '.join(pre_conf)}"
+        else:
+            foreign = [f for f in ledger.unledgered(ledger=self.ledger_path) if f not in owned]
+            if foreign:
+                # Someone else's in-flight edit: measuring now would judge (and
+                # ledger) it as part of this group.  Drain/harvest first.
+                raise SystemExit(
+                    f"ABORT: dirty tree, {len(foreign)} unledgered file(s) outside this group: "
+                    f"{foreign[:8]} (re-run with --isolated to gate in .scratch/landtree)"
+                )
         snap = self.save_files(owned)
         for p in group:
-            r = run(["patch", "-p0", "--dry-run", "-i", p.patch])
+            patch_path = str(Path(p.patch).resolve())
+            r = run(["patch", "-p0", "--dry-run", "-i", patch_path], cwd=self.work_root)
             if r.returncode:
                 log(f"   DRYRUN FAIL {p.task}", r.stdout.strip()[:300])
                 self.restore(snap)
                 return False, f"dry-run failed {p.task}"
         for p in group:
-            r = run(["patch", "-p0", "--no-backup-if-mismatch", "-i", p.patch])
+            patch_path = str(Path(p.patch).resolve())
+            r = run(["patch", "-p0", "--no-backup-if-mismatch", "-i", patch_path], cwd=self.work_root)
             if r.returncode:
                 self.restore(snap)
                 return False, f"patch failed {p.task}"
             if p.prestep:
-                r = run(["bash", p.prestep])
+                pre_path = str(Path(p.prestep).resolve())
+                r = run(["bash", pre_path], cwd=self.work_root)
                 log(f"   prestep {p.task}: rc={r.returncode}", r.stderr.strip()[:200])
                 if r.returncode:
                     self.restore(snap)
                     return False, f"prestep failed {p.task}"
             if p.renames:
-                rr = run([PY, "tools/coop/faithful/rename_syms.py", *p.renames])
+                rr = run(
+                    [PY, str(self.main_root / "tools/coop/faithful/rename_syms.py"), *p.renames],
+                    cwd=self.work_root,
+                )
                 log(f"   renames {p.task}:", rr.stdout.strip().replace("\n", " | ")[:200])
                 if rr.returncode:
                     self.restore(snap)
                     return False, f"renames failed {p.task}"
             for fl in p.flags:
                 sym, flags = fl.split("|", 1)
-                rf = run([PY, "tools/coop/faithful/rename_syms.py", "--flags", sym.strip(), flags.strip()])
+                rf = run(
+                    [PY, str(self.main_root / "tools/coop/faithful/rename_syms.py"), "--flags", sym.strip(), flags.strip()],
+                    cwd=self.work_root,
+                )
                 if rf.returncode:
                     self.restore(snap)
                     return False, f"flags failed {p.task}"
-        if any(f == "configure.py" or f.startswith("config/") for p in group for f in p.files):
-            r = run([PY, "configure.py"])
+        touches_cfg = any(f == "configure.py" or f.startswith("config/") for p in group for f in p.files)
+        cfg_cmd = isolated.configure_cmd(self.main_root, PY) if self.isolated_mode else [PY, "configure.py"]
+        if touches_cfg:
+            r = run(cfg_cmd, cwd=self.work_root)
             if r.returncode:
                 self.restore(snap)
-                run([PY, "configure.py"])
+                run(cfg_cmd, cwd=self.work_root)
                 return False, "configure.py failed"
-        after, hashes = measure(self.jobs)
+        after, hashes = measure(self.jobs, root=self.work_root)
         renames: dict[str, str] = {}
         for p in group:
             renames.update(p.rename_map())
@@ -305,12 +364,35 @@ class Repo:
         log(cmp.format_verdict(verdict))
         if not verdict.ok:
             self.restore(snap)
-            if any(f == "configure.py" or f.startswith("config/") for p in group for f in p.files):
-                run([PY, "configure.py"])
+            if touches_cfg:
+                run(cfg_cmd, cwd=self.work_root)
             # hard violations keep their category ("hard:U:ban:x +1") so `wave gate-alarm` can count counters
             return False, "; ".join(f"{v.kind}:{v.unit}" + (f":{v.detail}" if v.kind == "hard" else "")
                                     for v in verdict.violations[:6])
-        n = ledger.record(hashes, task=",".join(p.task for p in group))
+        if self.isolated_mode:
+            copy_files = owned_check | {
+                f for f in SYMF if isolated.file_blob_sha(self.work_root / f) != pre_hashes.get(f)
+            }
+            ledger_seen = ledger.load(self.ledger_path)
+            conflicts = isolated.copy_back(
+                copy_files, pre_hashes, self.work_root, self.main_root, ledger_seen, symf=SYMF
+            )
+            if conflicts:
+                self.restore(snap)
+                if touches_cfg:
+                    run(cfg_cmd, cwd=self.work_root)
+                return False, f"CONFLICT: {', '.join(conflicts)}"
+        n = ledger.record(
+            hashes,
+            task=",".join(p.task for p in group),
+            ledger=self.ledger_path,
+            root=self.work_root,
+            blobs_dir=self.blobs_dir,
+        )
+        if self.last_tree_path is not None:
+            ledger.save_last_tree(hashes, path=self.last_tree_path)
+        elif self.ledger_path == ledger.LEDGER:
+            ledger.save_last_tree(hashes)
         log(f"   ledger: +{n} file state(s)")
         self.base = after
         snapshot.save(after, self.cache)
@@ -327,6 +409,16 @@ def main(argv=None) -> int:
     ap.add_argument("--jobs", type=int, default=8)
     ap.add_argument("--log")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument(
+        "--isolated",
+        action="store_true",
+        help="gate plans in an isolated mirror (.scratch/landtree) while agents edit the main tree",
+    )
+    ap.add_argument(
+        "--landtree",
+        default=str(isolated.DEFAULT_LANDTREE),
+        help="isolated mirror path (used with --isolated)",
+    )
     a = ap.parse_args(argv)
     _LOG = a.log
     plans = parse_queue(Path(a.queue).read_text(), a.plans)
@@ -335,24 +427,91 @@ def main(argv=None) -> int:
         raise SystemExit(f"missing patches: {missing}")
     for p in plans:
         resolve(p)
-    groups = group_plans(plans, a.group)
-    for i, g in enumerate(groups):
-        log(f"GROUP {i} ({len(g)}): " + " ".join(p.task for p in g))
-    if a.dry_run:
-        for p in plans:
-            r = run(["patch", "-p0", "--dry-run", "-i", p.patch])
-            log(f"   dry-run {p.task}: {'ok' if r.returncode == 0 else 'FAIL'}")
-        log(f"DRY RUN: {len(plans)} plans in {len(groups)} groups")
+
+    if not a.isolated:
+        groups = group_plans(plans, a.group)
+        for i, g in enumerate(groups):
+            log(f"GROUP {i} ({len(g)}): " + " ".join(p.task for p in g))
+        if a.dry_run:
+            for p in plans:
+                r = run(["patch", "-p0", "--dry-run", "-i", p.patch])
+                log(f"   dry-run {p.task}: {'ok' if r.returncode == 0 else 'FAIL'}")
+            log(f"DRY RUN: {len(plans)} plans in {len(groups)} groups")
+            return 0
+        APPLIER_LOCK.parent.mkdir(parents=True, exist_ok=True)
+        lk = open(APPLIER_LOCK, "a+")
+        fcntl.flock(lk, fcntl.LOCK_EX)
+        repo = Repo(a.jobs, ledger.STATE / "last_snapshot.json")
+        ok: list[str] = []
+        rev: list[str] = []
+        for g in groups:
+            bisect_apply(g, repo.try_group,
+                         lambda gg: [ok.append(p.task) or log(f"APPLIED OK {p.task}") for p in gg],
+                         lambda p, r: (rev.append(p.task), log(f"REVERTED {p.task}: {r}")))
+        log(f"BATCH DONE ok={len(ok)} reverted={len(rev)} {time.strftime('%H:%M')}")
         return 0
+
+    # Isolated mode: hold APPLIER_LOCK around landtree sync and gating.
     APPLIER_LOCK.parent.mkdir(parents=True, exist_ok=True)
     lk = open(APPLIER_LOCK, "a+")
     fcntl.flock(lk, fcntl.LOCK_EX)
-    repo = Repo(a.jobs, ledger.STATE / "last_snapshot.json")
-    ok: list[str] = []
-    rev: list[str] = []
+    land_root = Path(a.landtree).resolve()
+    sync_rep = isolated.sync_landtree(ROOT, land_root)
+    log(
+        f"ISOLATED sync {land_root}: written={len(sync_rep.written)} removed={len(sync_rep.removed)} "
+        f"dirty_synced={len(sync_rep.dirty_synced)} dirty_skipped_new={len(sync_rep.dirty_skipped_new)}"
+    )
+    ledger_seen = ledger.load()
+    ok = []
+    rev = []
+    conf: list[str] = []
+    runnable: list[Plan] = []
+    for p in plans:
+        p_owned = set(p.files) | (set(SYMF) if (p.renames or p.flags) else set())
+        land_hashes = isolated.snapshot_hashes(p_owned, land_root)
+        cfiles = isolated.find_main_conflicts(p_owned, ROOT, ledger_seen, pre_hashes=land_hashes)
+        if cfiles:
+            conf.append(p.task)
+            log(f"CONFLICT {p.task}: {', '.join(cfiles)}")
+        else:
+            runnable.append(p)
+    groups = group_plans(runnable, a.group)
+    for i, g in enumerate(groups):
+        log(f"GROUP {i} ({len(g)}): " + " ".join(p.task for p in g))
+    if a.dry_run:
+        for p in runnable:
+            r = run(["patch", "-p0", "--dry-run", "-i", str(Path(p.patch).resolve())], cwd=land_root)
+            log(f"   dry-run {p.task}: {'ok' if r.returncode == 0 else 'FAIL'}")
+        log(f"DRY RUN (isolated): {len(runnable)} runnable, {len(conf)} conflicts in {len(groups)} groups")
+        return 0
+    if sync_rep.needs_configure:
+        log(f"ISOLATED running configure.py in {land_root}")
+        rc = run(isolated.configure_cmd(ROOT, PY), cwd=land_root)
+        if rc.returncode:
+            raise SystemExit(f"ABORT: configure.py failed in {land_root}: {(rc.stderr or rc.stdout)[-500:]}")
+        if not (land_root / "objdiff.json").is_file():
+            log(f"ISOLATED bootstrapping split + objdiff.json in {land_root}")
+            rb = run([str(land_root / "ninja"), "objdiff.json"], cwd=land_root)
+            if rb.returncode:
+                raise SystemExit(
+                    f"ABORT: ninja objdiff.json failed in {land_root}: {(rb.stderr or rb.stdout)[-500:]}"
+                )
+    repo = Repo(a.jobs, ledger.STATE / "last_snapshot.json", work_root=land_root, isolated_mode=True)
+
+    def _on_fail(p: Plan, reason: str | None) -> None:
+        if reason and reason.startswith("CONFLICT:"):
+            conf.append(p.task)
+            log(f"CONFLICT {p.task}: {reason.removeprefix('CONFLICT:').strip()}")
+        else:
+            rev.append(p.task)
+            log(f"REVERTED {p.task}: {reason}")
+
     for g in groups:
-        bisect_apply(g, repo.try_group,
-                     lambda gg: [ok.append(p.task) or log(f"APPLIED OK {p.task}") for p in gg],
-                     lambda p, r: (rev.append(p.task), log(f"REVERTED {p.task}: {r}")))
-    log(f"BATCH DONE ok={len(ok)} reverted={len(rev)} {time.strftime('%H:%M')}")
+        bisect_apply(
+            g,
+            repo.try_group,
+            lambda gg: [ok.append(p.task) or log(f"APPLIED OK {p.task}") for p in gg],
+            _on_fail,
+        )
+    log(f"BATCH DONE ok={len(ok)} reverted={len(rev)} conflicts={len(conf)} {time.strftime('%H:%M')}")
     return 0

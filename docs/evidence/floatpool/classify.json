@@ -1,0 +1,6208 @@
+[
+ [
+  "main/kyoshin/plugin/pluginDeb",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@147",
+    "gap_11_80665B84_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginWait",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@3691"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/ocThread",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80665B98",
+    "lbl_eu_80665BA0",
+    "gap_11_80665BA4_sdata2",
+    "lbl_eu_80665BA8",
+    "lbl_eu_80665BB0",
+    "lbl_eu_80665BB8",
+    "lbl_eu_80665BC0",
+    "lbl_eu_80665BC8"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/ocMsg",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80665BD0",
+    "lbl_eu_80665BD8",
+    "lbl_eu_80665BE0",
+    "lbl_eu_80665BE8",
+    "lbl_eu_80665BF0",
+    "lbl_eu_80665BF8",
+    "lbl_eu_80665C00",
+    "lbl_eu_80665C0C",
+    "lbl_eu_80665C14",
+    "lbl_eu_80665C18"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/ocBdat",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80665C20",
+    "lbl_eu_80665C28"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/ocUnit",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80665C50",
+    "lbl_eu_80665C54",
+    "lbl_eu_80665C5C",
+    "gap_11_80665C6B_sdata2",
+    "lbl_eu_80665C70",
+    "lbl_eu_80665C78",
+    "lbl_eu_80665C80",
+    "lbl_eu_80665C88",
+    "lbl_eu_80665C90",
+    "lbl_eu_80665C98",
+    "lbl_eu_80665CA0",
+    "lbl_eu_80665CA8",
+    "lbl_eu_80665CB0",
+    "lbl_eu_80665CB8",
+    "lbl_eu_80665CC0",
+    "lbl_eu_80665CC8",
+    "lbl_eu_80665CD0",
+    "lbl_eu_80665CD8",
+    "lbl_eu_80665CE0",
+    "lbl_eu_80665CE8",
+    "lbl_eu_80665CF0",
+    "lbl_eu_80665CF8",
+    "lbl_eu_80665D00",
+    "lbl_eu_80665D08",
+    "lbl_eu_80665D10",
+    "lbl_eu_80665D18",
+    "lbl_eu_80665D1C",
+    "lbl_eu_80665D24",
+    "lbl_eu_80665D2C",
+    "lbl_eu_80665D34",
+    "lbl_eu_80665D3C",
+    "lbl_eu_80665D48",
+    "lbl_eu_80665D50",
+    "lbl_eu_80665D58",
+    "lbl_eu_80665D60"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CTaskGame",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000080000000"
+   ],
+   "missing_vals": [
+    "43300000",
+    "80000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/ocCfp",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80665D98",
+    "lbl_eu_80665DA0",
+    "gap_11_80665DA4_sdata2",
+    "lbl_eu_80665DA8",
+    "lbl_eu_80665DB0",
+    "gap_11_80665DB4_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginUi",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@10541",
+    "@10542",
+    "@10545",
+    "@10546",
+    "@10558",
+    "@10569"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginCfs",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 15,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80665E50",
+    "lbl_eu_80665E58",
+    "lbl_eu_80665E60",
+    "lbl_eu_80665E68",
+    "lbl_eu_80665E70",
+    "lbl_eu_80665E78",
+    "lbl_eu_80665E80",
+    "lbl_eu_80665E88"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "6d61704a",
+    "756d7000",
+    "64656c41",
+    "74747200",
+    "7365744d",
+    "6f6e6f00",
+    "61646449",
+    "74656d00",
+    "64656c49",
+    "73657446",
+    "61646500",
+    "77616974",
+    "506f7000",
+    "69735061"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginMath",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@2490"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/action/CActParamAnim",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "EXTRA"
+  ],
+  {
+   "ext": 10,
+   "missing": 11,
+   "extra": 1,
+   "unpaired": [
+    "func_8004B9D4",
+    "stepAnimFrame__13CActParamAnimFv"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "3f0000a2"
+   ],
+   "missing_vals": [
+    "3ecccccd",
+    "be800000",
+    "3e800000",
+    "40400000",
+    "c0800000",
+    "3f666666",
+    "bf99999a",
+    "41800000",
+    "3f733333",
+    "c1800000",
+    "3f8e38e4"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CTaskEnvironment",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 3,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__CTaskEnvironment",
+    "sinit_80059D60"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CTimeLightGrp",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CActParamAnimGame",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "EXTRA"
+  ],
+  {
+   "ext": 3,
+   "missing": 3,
+   "extra": 4,
+   "unpaired": [
+    "aimAtActorPos__Q22cf17CActParamAnimGame",
+    "dispatchState__Q22cf17CActParamAnimGame",
+    "scanActorList__Q22cf17CActParamAnimGame",
+    "snapFacingYaw__Q22cf17CActParamAnimGame",
+    "steerForObsts__Q22cf17CActParamAnimGame"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "3f350481",
+    "3f860a92",
+    "bf860a92",
+    "38d1b719"
+   ],
+   "missing_vals": [
+    "bf000000",
+    "42700000",
+    "c2700000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginCam",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666180",
+    "lbl_eu_80666188",
+    "lbl_eu_80666190",
+    "lbl_eu_80666198",
+    "lbl_eu_806661A0",
+    "lbl_eu_806661A8",
+    "lbl_eu_806661B0",
+    "lbl_eu_806661B8",
+    "lbl_eu_806661C0",
+    "lbl_eu_806661C8",
+    "lbl_eu_806661D0",
+    "lbl_eu_806661D8"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginPad",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@6377",
+    "@6378",
+    "gap_11_806661EB_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfCamEvent",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666288",
+    "lbl_eu_80666290",
+    "lbl_eu_80666298"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "48696768"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfCam",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 23,
+   "missing": 20,
+   "extra": 3,
+   "unpaired": [
+    "cfCam_frameUpdate",
+    "cfCam_quatSlerp",
+    "cfCam_syncCamFlags",
+    "frameDriver",
+    "resetCamConsts",
+    "resetCamEntry",
+    "sinit_80074D7C"
+   ],
+   "unref": [
+    "lbl_eu_806663D8",
+    "lbl_eu_806663DC",
+    "lbl_eu_806663E4",
+    "lbl_eu_806663EC",
+    "lbl_eu_806663F4",
+    "lbl_eu_806663FC",
+    "lbl_eu_80666404"
+   ],
+   "extra_vals": [
+    "4330000080000000",
+    "3f847ae140000000",
+    "4330000000000000"
+   ],
+   "missing_vals": [
+    "43300000",
+    "80000000",
+    "00000000",
+    "3f847ae1",
+    "40000000",
+    "41800000",
+    "3d800000",
+    "3db851ec",
+    "3d75c28f",
+    "c0a00000",
+    "3f75c28f",
+    "3fe66666",
+    "40e00000",
+    "40400000",
+    "420c0000",
+    "be99999a",
+    "3f99999a",
+    "c0000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfCamEvent_1",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__80075298",
+    "sinit_8007BE74"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGameManager",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 14,
+   "missing": 27,
+   "extra": 0,
+   "unpaired": [
+    "func_8007E514__Q22cf13CfGameManagerFv",
+    "func_8007FF6C__Q22cf13CfGameManagerFv"
+   ],
+   "unref": [
+    "lbl_eu_806664A8",
+    "lbl_eu_806664AC",
+    "lbl_eu_806664B0",
+    "lbl_eu_806664B4",
+    "lbl_eu_806664B8",
+    "lbl_eu_806664BC",
+    "lbl_eu_806664C0",
+    "lbl_eu_806664C4",
+    "lbl_eu_806664C8",
+    "lbl_eu_806664CC",
+    "lbl_eu_806664D0",
+    "lbl_eu_806664D4",
+    "lbl_eu_806664D8",
+    "lbl_eu_806664DC",
+    "lbl_eu_806664E0",
+    "lbl_eu_806664E4",
+    "lbl_eu_806664E8",
+    "lbl_eu_806664EC",
+    "lbl_eu_806664F0",
+    "lbl_eu_806664F4"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "3f800000",
+    "62303100",
+    "62303200",
+    "62303300",
+    "62303400",
+    "62303500",
+    "62303600",
+    "62303700",
+    "62303800",
+    "62303900",
+    "62313000",
+    "62313100",
+    "62313200",
+    "62313300",
+    "62313400",
+    "62313500",
+    "62313600",
+    "62313700",
+    "62313800",
+    "62313900",
+    "62323000",
+    "42340000",
+    "3fc00000",
+    "3c23d70a",
+    "447a0000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlEnemy",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 3,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4059000000000000"
+   ],
+   "missing_vals": [
+    "41200000",
+    "40800000",
+    "42c80000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlMoveEne",
+  [
+   "UNPAIRED",
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 3,
+   "extra": 2,
+   "unpaired": [
+    "CtrlMoveEne_CheckPursuitStop"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "3ba3d70a",
+    "40c00000"
+   ],
+   "missing_vals": [
+    "c1000000",
+    "3f8ccccd",
+    "3f63d70a"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlNpc",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "EXTRA"
+  ],
+  {
+   "ext": 7,
+   "missing": 0,
+   "extra": 29,
+   "unpaired": [
+    "__ct__CtrlNpc"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "00000000",
+    "41200000",
+    "40800000",
+    "3dcccccd",
+    "3cc90fdb",
+    "3f4ccccd",
+    "3c23d70a",
+    "43340000",
+    "43300000",
+    "80000000",
+    "447a0000",
+    "45610000",
+    "42480000",
+    "41100000",
+    "40bccccd",
+    "be570a3d",
+    "40000000",
+    "42c80000",
+    "41000000",
+    "3d800000",
+    "3c463f14",
+    "3e99999a",
+    "40a00000",
+    "3db851ec",
+    "3d23d70b",
+    "3e4ccccd",
+    "3f000000",
+    "43b40000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlPc",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 1,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [
+    "CtrlPc_DispatchPadAction"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "41200000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlRemote",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__CtrlRemote"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlObjectParam",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@13440"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "41200000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/code_800A3B24",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_800AA008",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 21,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666828",
+    "lbl_eu_80666830",
+    "lbl_eu_80666838",
+    "lbl_eu_80666844",
+    "lbl_eu_80666850",
+    "lbl_eu_80666864",
+    "lbl_eu_80666880",
+    "lbl_eu_80666888",
+    "gap_11_80666893_sdata2",
+    "lbl_eu_80666898",
+    "gap_11_806668B3_sdata2",
+    "lbl_eu_806668B8",
+    "lbl_eu_806668C0",
+    "lbl_eu_806668D8",
+    "gap_11_806668FB_sdata2",
+    "lbl_eu_80666900",
+    "gap_11_8066690C_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "6d61702f",
+    "2e646170",
+    "2e636872",
+    "2e6b7000",
+    "2e6d6361",
+    "6566662f",
+    "656d2f00",
+    "2e726563",
+    "65672f00",
+    "736e642f",
+    "73652f00",
+    "2e736500",
+    "2e62676d",
+    "6d642f00"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfCollCircleImpl",
+  [
+   "EXTERN",
+   "UNREF"
+  ],
+  {
+   "ext": 3,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666928"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "4222f983"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/object/CfObjectColl",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_800B06A4",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 5,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_806669C8"
+   ],
+   "extra_vals": [
+    "45b04014"
+   ],
+   "missing_vals": [
+    "43340000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/object/CfObjectMove",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "CfObject_setMoveTargetPtr__Q22cf12CfObjectMoveFPv"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/object/CfObjectPc",
+  [
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666B08"
+   ],
+   "extra_vals": [
+    "4330000080000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cfsys/CfObjectImplWalker",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 4,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4054000000000000"
+   ],
+   "missing_vals": [
+    "42a00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cfsys/CfObjectImplPc",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 17,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f800000",
+    "00000000",
+    "3c23d70a",
+    "43300000",
+    "80000000",
+    "42c80000",
+    "3e19999a",
+    "bf800000",
+    "41200000",
+    "41f00000",
+    "41700000",
+    "c1200000",
+    "3f847ae140000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cfsys/CfObjectImplNpc",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@3318",
+    "@3319",
+    "@3320",
+    "@3321",
+    "@3322",
+    "@3323",
+    "@3324",
+    "@3325",
+    "@3326",
+    "@3327",
+    "lbl_eu_80666C58"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "4a556e65"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cfsys/CfObjectImplMove",
+  [
+   "EXTERN",
+   "MISSING"
+  ],
+  {
+   "ext": 5,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "bc23d70a"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CBattleManager",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 17,
+   "unpaired": [
+    "initBattleActorState",
+    "prepareBattleMove"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "3f19999a",
+    "3f800000",
+    "4330000080000000",
+    "4330000000000000",
+    "3cc90fdb",
+    "3a83126f",
+    "00000013",
+    "0000005a",
+    "00000002",
+    "00001000",
+    "00000035",
+    "4059000000000000",
+    "3f847ae140000000",
+    "0000000000000000",
+    "4069000000000000",
+    "3fb99999a0000000",
+    "4004000000000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/code_800F42AC",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfObjectEnumList",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "EXTRA"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [
+    "__ct__800FA9B4",
+    "__ct__800FBA18",
+    "rebuildByDistanceCone"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "4330000000000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CMainMenu",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@9346"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuArtsSelect",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 5,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [
+    "driveArtsGauge",
+    "driveTalentGauge",
+    "isSlotAvailable",
+    "updatePageMode",
+    "updateSlotHighlight",
+    "updateSlotStates"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "c3120000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuBattleDamage",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 2,
+   "missing": 1,
+   "extra": 6,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666F90"
+   ],
+   "extra_vals": [
+    "43600000",
+    "bf800000",
+    "41c80000",
+    "43a00000",
+    "3fe0000000000000",
+    "3ff0000000000000"
+   ],
+   "missing_vals": [
+    "3f000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuBattlePlayerState",
+  [
+   "UNREF",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 8,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80666FB0"
+   ],
+   "extra_vals": [
+    "3f800000",
+    "00000000",
+    "74696d67",
+    "49554943"
+   ],
+   "missing_vals": [
+    "bf800000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuEnemyState",
+  [
+   "EXTERN",
+   "EXTRA"
+  ],
+  {
+   "ext": 5,
+   "missing": 0,
+   "extra": 9,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f800000",
+    "00000000",
+    "43300000",
+    "80000000",
+    "41c80000",
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuFade",
+  [
+   "UNPAIRED",
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [
+    "Move__9CMenuFadeFv"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuKeyAssign",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CMiniMap",
+  [
+   "EXTERN",
+   "UNREF",
+   "EXTRA"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667088",
+    "@12547"
+   ],
+   "extra_vals": [
+    "0000000000000000",
+    "4066800000000000",
+    "49554943"
+   ],
+   "missing_vals": [
+    "6f626a00"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuSymbolMark",
+  [
+   "EXTERN",
+   "EXTRA"
+  ],
+  {
+   "ext": 24,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CQuestWindow",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 5,
+   "missing": 5,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667168",
+    "lbl_eu_80667170"
+   ],
+   "extra_vals": [
+    "3f847ae140000000"
+   ],
+   "missing_vals": [
+    "0306090c",
+    "3c23d70a",
+    "6e756c5f",
+    "79657300"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CTagProcessor",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 5,
+   "missing": 3,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667180",
+    "lbl_eu_80667190",
+    "lbl_eu_80667194",
+    "lbl_eu_80667198",
+    "lbl_eu_806671A0",
+    "lbl_eu_806671A8",
+    "gap_11_806671AC_sdata2",
+    "lbl_eu_806671B0",
+    "lbl_eu_806671B8",
+    "lbl_eu_806671C0",
+    "lbl_eu_806671C8",
+    "lbl_eu_806671D0",
+    "lbl_eu_806671D8",
+    "lbl_eu_806671E0",
+    "lbl_eu_806671E8"
+   ],
+   "extra_vals": [
+    "3f000000"
+   ],
+   "missing_vals": [
+    "00440045",
+    "00460000",
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CUICfManager",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_80135FDC",
+  [
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 12,
+   "extra": 4,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "0000000000000000"
+   ],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuLandTelop",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuGetItem",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": [
+    "3f800000",
+    "42b40000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/object/CAIAction",
+  [
+   "UNPAIRED"
+  ],
+  {
+   "ext": 0,
+   "missing": 6,
+   "extra": 0,
+   "unpaired": [
+    "aiFetchAction"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "c1700000",
+    "c0400000",
+    "c1200000",
+    "3cc90fdb",
+    "3f000000",
+    "bf800000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CArtsParam",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 3,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CItem",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 32,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_806674A0",
+    "lbl_eu_806674A8",
+    "lbl_eu_806674B0",
+    "lbl_eu_806674B8",
+    "lbl_eu_806674C0",
+    "lbl_eu_806674C8",
+    "lbl_eu_806674D0",
+    "lbl_eu_806674D8",
+    "lbl_eu_806674E0",
+    "lbl_eu_806674E8",
+    "lbl_eu_806674F0",
+    "lbl_eu_806674F8",
+    "lbl_eu_80667500",
+    "lbl_eu_80667508",
+    "lbl_eu_80667510",
+    "lbl_eu_80667518",
+    "lbl_eu_80667520",
+    "lbl_eu_80667528"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "6e616d65",
+    "00000000",
+    "6c6f7765",
+    "725f4500",
+    "725f4400",
+    "725f4300",
+    "725f4200",
+    "725f4100",
+    "725f5300",
+    "75707065",
+    "77706e31",
+    "50657200",
+    "65717569",
+    "61727473"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CCharEffect",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000",
+    "4330000000000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CCol6System",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 10,
+   "missing": 20,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667588",
+    "lbl_eu_80667590",
+    "lbl_eu_80667598",
+    "lbl_eu_806675A0",
+    "lbl_eu_806675A8",
+    "lbl_eu_806675B0",
+    "lbl_eu_806675B8",
+    "lbl_eu_806675C0",
+    "lbl_eu_806675C8",
+    "lbl_eu_806675D0",
+    "lbl_eu_806675D8",
+    "lbl_eu_806675E0",
+    "lbl_eu_806675E8",
+    "lbl_eu_806675F0",
+    "lbl_eu_806675F8",
+    "lbl_eu_80667600",
+    "lbl_eu_80667608",
+    "lbl_eu_80667610",
+    "lbl_eu_80667618",
+    "lbl_eu_80667620"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "7469746c",
+    "6d613031",
+    "6d613032",
+    "6d613033",
+    "6d613034",
+    "6d613035",
+    "6d613036",
+    "6d613037",
+    "6d613130",
+    "6d613131",
+    "6d613132",
+    "6d613133",
+    "6d613134",
+    "6d613135",
+    "6d613136",
+    "6d613137",
+    "6d613139",
+    "6d613230",
+    "64656d6f"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CTaskREvent",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000000000000",
+    "47c35000"
+   ],
+   "missing_vals": [
+    "47a60400"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/realtimeevt/CREvtMem",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CTaskREvtSequence",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfResReloadImpl",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 6,
+   "missing": 9,
+   "extra": 2,
+   "unpaired": [
+    "__ct__cf_CfResReloadImpl"
+   ],
+   "unref": [
+    "lbl_eu_806676D8",
+    "lbl_eu_806676DC",
+    "lbl_eu_806676E4",
+    "lbl_eu_806676EC",
+    "lbl_eu_806676F4",
+    "gap_11_806676FC_sdata2"
+   ],
+   "extra_vals": [
+    "43d0cc0000000000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "40000000",
+    "77696e64"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfMapEffectManager",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667708"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/object/CfObjectActor",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfMapItemManager",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "gap_11_806677DC_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/object/CActorParam",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 3,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [
+    "CActorParam_UnkVirtualFunc159__Q22cf11CActorParamFv",
+    "CActorParam_applyArtsStats__Q22cf11CActorParamFPv",
+    "CActorParam_applyEventStatus__Q22cf11CActorParamFPQ22cf16CActorParam12Arg",
+    "CActorParam_applyTargetEvent__Q22cf11CActorParamFPQ22cf16CActorParam10Arg"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3a83126f"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuZeal",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 4,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": [
+    "42480000",
+    "42340000",
+    "3f800000",
+    "40c00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/realtimeevt/CREvtCamera",
+  [
+   "EXTERN",
+   "UNREF"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@8940",
+    "@8941"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/realtimeevt/CREvtEffect",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667928",
+    "lbl_eu_80667930",
+    "lbl_eu_80667938"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginTime",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@439",
+    "@440"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginBtl",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [
+    "setTP"
+   ],
+   "unref": [
+    "@3961",
+    "@3962",
+    "@3963",
+    "@3966",
+    "@3971",
+    "@3973",
+    "@3974",
+    "@3975",
+    "gap_11_806679BC_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuPTGauge",
+  [
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "gap_11_80667A04_sdata2"
+   ],
+   "extra_vals": [
+    "41f00000"
+   ],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/code_80187F14",
+  [
+   "UNPAIRED",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "MenuSnd_RampMasterVol_889D0",
+    "__dt__801886EC"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuShopBuy",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/code_8018F8D8",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 4,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/code_80194310",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CPartsChange",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 3,
+   "missing": 1,
+   "extra": 17,
+   "unpaired": [
+    "CPartsChange_LoadBdatTables",
+    "InitRecord"
+   ],
+   "unref": [
+    "lbl_eu_80667AB0",
+    "lbl_eu_80667AD8",
+    "lbl_eu_80667AE0"
+   ],
+   "extra_vals": [
+    "42700000",
+    "41f00000",
+    "44e10000",
+    "3dcccccd",
+    "3fc00000",
+    "3c23d70a",
+    "4222f983",
+    "00000000",
+    "43300000",
+    "49440000",
+    "80000000"
+   ],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CtrlMovePC",
+  [
+   "EXTERN",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 4,
+   "missing": 0,
+   "extra": 9,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f800000",
+    "40a00000",
+    "3f000000",
+    "4222f983",
+    "4330000000000000",
+    "4008000000000000",
+    "4010000000000000",
+    "43b48000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuBattleMode",
+  [
+   "EXTERN",
+   "EXTRA"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/COccCulling",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 4,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CSimpleEveTalkWin",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_801A929C",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginGame",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@133",
+    "gap_11_80667DBC_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuVision",
+  [
+   "EXTERN",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 5,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuGetItemMulti",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 1,
+   "missing": 2,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3ff6666660000000",
+    "3ff8000000000000"
+   ],
+   "missing_vals": [
+    "3fb33333",
+    "3fc00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CSuddenCommu",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 5,
+   "missing": 1,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "ffffffff",
+    "4330000000000000"
+   ],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuItemExchange",
+  [
+   "EXTERN",
+   "MISSING"
+  ],
+  {
+   "ext": 2,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "41200000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfSoundMan",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfPadTask",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/realtimeevt/CREvtLight",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "gap_11_80667F14_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CBgTex",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667F18"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CTitleAHelp",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CItemBoxGrid",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 5,
+   "missing": 3,
+   "extra": 4,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667F70"
+   ],
+   "extra_vals": [
+    "3fb99999a0000000",
+    "3f847ae140000000",
+    "0000000000000000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "3f000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CCur",
+  [
+   "UNREF",
+   "RETAIL_DUP",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80667FA8",
+    "lbl_eu_80667FB0",
+    "lbl_eu_80667FB8",
+    "lbl_eu_80667FC0",
+    "lbl_eu_80667FC8",
+    "lbl_eu_80667FD0",
+    "lbl_eu_80667FD8",
+    "lbl_eu_80667FE0",
+    "lbl_eu_80667FE8"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CSortMenu",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CItemBoxInfo",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668008"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "07080000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CItemBoxLine",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 2,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [
+    "ItemBoxLine_ProbePageSlot"
+   ],
+   "unref": [
+    "lbl_eu_80668098",
+    "lbl_eu_8066809C",
+    "lbl_eu_806680A4",
+    "lbl_eu_806680AC",
+    "lbl_eu_806680B0",
+    "lbl_eu_806680B8",
+    "lbl_eu_806680C0",
+    "lbl_eu_806680C8",
+    "lbl_eu_806680D0",
+    "lbl_eu_806680D8",
+    "lbl_eu_806680E0",
+    "lbl_eu_806680E8",
+    "lbl_eu_806680F0",
+    "lbl_eu_80668110"
+   ],
+   "extra_vals": [
+    "74696d67"
+   ],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CScrollBar",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 6,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000",
+    "40800000",
+    "4330000000000000",
+    "4330000080000000",
+    "3f800000",
+    "40a00000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_801F3BE0",
+  [
+   "EXTERN",
+   "MISSING"
+  ],
+  {
+   "ext": 1,
+   "missing": 3,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "41200000",
+    "3f800000",
+    "40600000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGimmickObject",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 6,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668168",
+    "lbl_eu_80668170",
+    "lbl_eu_80668178",
+    "lbl_eu_80668180",
+    "lbl_eu_80668188",
+    "lbl_eu_80668190",
+    "lbl_eu_80668198"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000",
+    "41a00000",
+    "42f00000",
+    "41f00000",
+    "43700000",
+    "40a00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CPartyStateWin",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CModelDisp",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 5,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__CModelDisp"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CPartyState",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 6,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "finishPartyPanelClose"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CEquipChange",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfMapMineManager",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CItemBoxGridSubMenu",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 7,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGimmick",
+  [
+   "UNREF",
+   "RETAIL_DUP",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668320",
+    "lbl_eu_80668328",
+    "lbl_eu_80668330",
+    "lbl_eu_80668338",
+    "lbl_eu_80668340",
+    "lbl_eu_80668348"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGimmickElv",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000",
+    "43300000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGimmickWarp",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGimmickJump",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 7,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000",
+    "3f800000",
+    "43300000",
+    "80000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/makecrystal/CMakeCrystalWin",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "41a00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/makecrystal/CMCCrystalBox",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/makecrystal/CMCCrystalInfo",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/makecrystal/CModelDispMakeCrystal",
+  [
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [
+    "MakeCrystal_PlaceCrystals"
+   ],
+   "unref": [
+    "gap_11_80668514_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/makecrystal/CMCEffStart",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuQstCnt",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CQstLogInfo",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CPresentWin",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 3,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuArtsSet",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/code_80231950",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 9,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CArtsInfo",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 9,
+   "missing": 4,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_806686D8"
+   ],
+   "extra_vals": [
+    "4330000080000000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "6d6f6e61"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfNandManager",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 4,
+   "missing": 3,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00003fff",
+    "3ff0000000000000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "bfe00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/code_802405F4",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuMapSelect",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CFade",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668754",
+    "gap_11_8066875C_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CFloorMap",
+  [
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 24,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000",
+    "42960000",
+    "43020000",
+    "3fc00000",
+    "3dcccccd",
+    "41c00000"
+   ],
+   "missing_vals": [
+    "41400000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuMapSelectSC",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuPause",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuCollepedia",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CCollepedia",
+  [
+   "EXTERN",
+   "UNREF",
+   "EXTRA"
+  ],
+  {
+   "ext": 5,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "@13288"
+   ],
+   "extra_vals": [
+    "4030000000000000"
+   ],
+   "missing_vals": [
+    "41800000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CKizunagram",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 16,
+   "missing": 0,
+   "extra": 4,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "777777ff",
+    "74696d67",
+    "000000fe"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CPcKizunagram",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 8,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/code_8025FB10",
+  [
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuPassiveSkill",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CPassiveSkill",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 9,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000000000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfGimmickEne",
+  [
+   "UNPAIRED",
+   "UNREF",
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 10,
+   "extra": 4,
+   "unpaired": [
+    "__ct__cf_CfGimmickEne",
+    "gimmickEneArtsSetup",
+    "gimmickEneDispatchRow2Handler",
+    "gimmickEneGateSetup",
+    "gimmickEneSetupActor",
+    "gimmickEneUpdateLOD"
+   ],
+   "unref": [
+    "lbl_eu_80668948",
+    "lbl_eu_80668950",
+    "lbl_eu_80668958",
+    "lbl_eu_80668960",
+    "lbl_eu_80668964"
+   ],
+   "extra_vals": [
+    "614c4f4431000000",
+    "6154797065000000",
+    "6153706400000000",
+    "bf800000"
+   ],
+   "missing_vals": [
+    "614c4f44",
+    "61547970",
+    "61537064",
+    "00000000",
+    "c2c80000",
+    "42c80000",
+    "3c23d70a",
+    "4330000000000000",
+    "437f0000",
+    "3dcccccd"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuPlayAward",
+  [
+   "EXTERN",
+   "EXTRA"
+  ],
+  {
+   "ext": 3,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/code_80272AD8",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_8027513C",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuLvUp",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/chain/CChain",
+  [
+   "UNPAIRED",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 4,
+   "extra": 0,
+   "unpaired": [
+    "CChainActor_CheckFacing",
+    "CChainActor_CheckReady",
+    "CChainActor_CheckVoice"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/chain/CChainActorList",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 3,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "403e000000000000",
+    "40b3880000000000",
+    "4034000000000000"
+   ],
+   "missing_vals": [
+    "41f00000",
+    "459c4000",
+    "41a00000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/chain/CChainTimer",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_8028130C",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CEquipItemBox",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 5,
+   "missing": 3,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668B60"
+   ],
+   "extra_vals": [
+    "3fd0000000000000"
+   ],
+   "missing_vals": [
+    "02040506"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CSaveLoad",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668B78"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuPTChangeNotice",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/code_80296E20",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "gap_11_80668BAC_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/makecrystal/CMCGetItemBox",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668BE8"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CTutorial",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/COption",
+  [
+   "UNPAIRED",
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 4,
+   "extra": 0,
+   "unpaired": [
+    "beginScrollSetup__7COptionFv",
+    "checkDeactivate__6CCur19Fv"
+   ],
+   "unref": [
+    "lbl_eu_80668C20",
+    "lbl_eu_80668C28"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "43300000",
+    "43160000",
+    "00000000",
+    "43437572"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/chain/CChainEffect",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/voice/CCharVoiceMan",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 4,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "43160000",
+    "3f000000",
+    "44e10000",
+    "40400000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/cf/voice/cvsys/CVS_THREAD",
+  [
+   "UNPAIRED"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [
+    "RequestVoicePlayback",
+    "TryRequestVoice"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuTutorialList",
+  [
+   "EXTERN",
+   "EXTRA"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CLoad",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668DF8"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuGameClear",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "49554943"
+   ],
+   "missing_vals": [
+    "25262728"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/cf/CfHikariItemManager",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 1,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [
+    "sinit_802B46E0"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3ecccccd",
+    "3f000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/CUIErrMesWin",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 5,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3fe00000",
+    "3f400000",
+    "3dcccccd",
+    "3f800000",
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/menu/CMenuTitle",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/kyoshin/CTitle",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_80668FF4"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "43546974"
+   ]
+  }
+ ],
+ [
+  "main/kyoshin/plugin/pluginVoice",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@14043"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/PowerPC_EABI_Support/src/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_pow",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3ff0000000000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/ax/AXVPB",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/axfx/AXFXReverbHiExp",
+  [
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 3,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/axfx/AXFXDelayExp",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/axfx/AXFXChorusExp",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/bte/stack/btm/btm_sec",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "ffffffff"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/bte/stack/btu/btu_init",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "BT_BD_ANY"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "ffff0000"
+   ]
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/kpad/KPAD",
+  [
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 3,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3b000000",
+    "3f7fc000",
+    "3f3fc000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "00010000"
+   ]
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/wpad/WPAD",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/wpad/WPADHIDParser",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 4,
+   "missing": 6,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "007f03800380007f",
+    "005d005d02a202a2"
+   ],
+   "missing_vals": [
+    "007f0380",
+    "0380007f",
+    "005d005d",
+    "02a202a2",
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/RVL_SDK/src/revolution/wud/WUD",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/res/g3d_resmat",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/res/g3d_resnode",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/res/g3d_resanm",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/res/g3d_resanmchr",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_anmtexsrt",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "219392ef"
+   ]
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_anmscn",
+  [
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "gap_11_80669BBC_sdata2"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_anmobj",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/platform/g3d_cpu",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_state",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 3,
+   "missing": 2,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "03aa242500000000",
+    "4330000000000000",
+    "3eb0c6f7a0000000"
+   ],
+   "missing_vals": [
+    "358637bd",
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_draw1mat1shp",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "40100000",
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_calcview",
+  [
+   "UNPAIRED",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 4,
+   "unpaired": [
+    "Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl",
+    "Calc_BILLBOARD_PERSP_STD__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl",
+    "Calc_BILLBOARD_PERSP_Y__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl",
+    "Calc_BILLBOARD_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl",
+    "Calc_BILLBOARD_STD__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl",
+    "Calc_BILLBOARD_Y__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "03aa242500000000",
+    "00000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_calcworld",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000",
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_draw",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 3,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/dcc/g3d_basic",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/dcc/g3d_maya",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/dcc/g3d_xsi",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/dcc/g3d_3dsmax",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_scnroot",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_scnmdlsmpl",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_scnproc",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_fog",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_light",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "ffffffff"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/g3d/g3d_calcvtx",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/lyt/lyt_pane",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/lyt/lyt_picture",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/lyt/lyt_texMap",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/math/math_arithmetic",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/math/math_triangular",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/math/math_types",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 1,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "47800000"
+   ]
+  }
+ ],
+ [
+  "main/nw4r/src/math/math_geometry",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_BankFile",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_BiquadFilterPreset",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_Lfo",
+  [
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000020"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_SeqPlayer",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_SoundArchivePlayer",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_StrmPlayer",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_Voice",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/snd/snd_WsdFile",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/ut/ut_CharWriter",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/nw4r/src/ut/ut_TextWriterBase",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/math/CMat34",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/math/CQuat",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/core/CToken",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066A288",
+    "lbl_eu_8066A29C",
+    "lbl_eu_8066A2A0",
+    "lbl_eu_8066A2A4",
+    "lbl_eu_8066A2A8",
+    "lbl_eu_8066A2AC",
+    "lbl_eu_8066A2B0",
+    "lbl_eu_8066A2C8"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/core/CView",
+  [
+   "EXTERN",
+   "UNREF"
+  ],
+  {
+   "ext": 4,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066A2D8"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/core/CViewFrame",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/device/CGXCache",
+  [
+   "EXTERN",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 5,
+   "missing": 0,
+   "extra": 1134,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000",
+    "437f0000",
+    "3f800000",
+    "43300000",
+    "80000000",
+    "3f726e98",
+    "40000000",
+    "3dcccccd",
+    "447a0000",
+    "43446576",
+    "69636500",
+    "3ecccccd",
+    "3f19999a",
+    "3e99999a",
+    "3fa2067b",
+    "3f4ccccd",
+    "3f819ec9",
+    "3f000000",
+    "cb800000",
+    "bf800000",
+    "4750436f",
+    "73740000",
+    "4465736b",
+    "746f7000",
+    "4222f983",
+    "41e00000",
+    "3d23d70a",
+    "434c6962",
+    "43726900",
+    "ff910000",
+    "ff760044",
+    "6600ff32",
+    "94009494",
+    "cb0005cf",
+    "00ff0000",
+    "42480000",
+    "426fc28f",
+    "2e616878",
+    "42c80000",
+    "3d088889",
+    "41700000",
+    "47336400",
+    "3faf286c",
+    "3f99999a",
+    "3e800000",
+    "3fa00000",
+    "40800000",
+    "442b8000",
+    "44200000",
+    "48626d00",
+    "3d100000",
+    "3f350481",
+    "3d800000",
+    "44278000",
+    "43640000",
+    "43980000",
+    "43fa0000",
+    "43d00000",
+    "564d0000",
+    "40400000",
+    "c0000000",
+    "000000fe",
+    "49742400",
+    "461c4000",
+    "3b808081",
+    "bf000000",
+    "3eaaaaab",
+    "3c23d70a",
+    "41200000",
+    "3fc00000",
+    "41a00000",
+    "3de147ae",
+    "3b03126f",
+    "38d1b717",
+    "3ca3d70a",
+    "3cf5c28f",
+    "3e051eb8",
+    "be99999a",
+    "bf7ff972",
+    "3a83126f",
+    "3ff33333",
+    "3f70624d",
+    "d2f1a9fc",
+    "42b40000",
+    "3cc90fdb",
+    "43b40000",
+    "000000ff",
+    "00000020",
+    "0000001f",
+    "3d000000",
+    "41000000",
+    "c7c35000",
+    "ffffffff",
+    "47c35000",
+    "ba83126f",
+    "3e4ccccd",
+    "c61c4000",
+    "43480000",
+    "41f00000",
+    "428c0000",
+    "42200000",
+    "3ee66666",
+    "626c6f6f",
+    "6d000000",
+    "6d6f7665",
+    "3db851ec",
+    "bca3d70a",
+    "3c23d70b",
+    "53484946",
+    "53485459",
+    "3f666666",
+    "4a55616d",
+    "5f4c0000",
+    "5f520000",
+    "4a4c6c67",
+    "4a4c6674",
+    "40a00000",
+    "3f333333",
+    "3ff00000",
+    "3ba3d70a",
+    "bdcccccd",
+    "4353636e",
+    "4d656d00",
+    "3da3d70a",
+    "c9742400",
+    "c0800000",
+    "3eaeaeaf",
+    "3e969697",
+    "c0400000",
+    "bf1409a2",
+    "3f135419",
+    "3f13d652",
+    "3f13bb1f",
+    "bf1005e6",
+    "3f0e7760",
+    "3f1c8399",
+    "3f0de3b9",
+    "3f1403ac",
+    "bf194802",
+    "3ad82342",
+    "bf6538ef",
+    "3ee3f8fd",
+    "3fc99999",
+    "a0000000",
+    "3fe00000",
+    "3c8efa33",
+    "c3fa0000",
+    "65700000",
+    "3b800000",
+    "3dea72eb",
+    "3e990afe",
+    "3f162c23",
+    "47a60400",
+    "4e4f5000",
+    "434f4e53",
+    "545f3000",
+    "545f3100",
+    "545f3200",
+    "545f3300",
+    "545f3400",
+    "545f4900",
+    "4c440000",
+    "53540000",
+    "4c445f41",
+    "52470000",
+    "53545f41",
+    "4c445f30",
+    "4c445f31",
+    "4c445f32",
+    "4c445f33",
+    "53545f30",
+    "53545f31",
+    "53545f32",
+    "53545f33",
+    "52000000",
+    "4c445f4e",
+    "494c0000",
+    "4c445f54",
+    "52554500",
+    "4c445f46",
+    "554e4300",
+    "4d494e55",
+    "53000000",
+    "4e4f5400",
+    "4c5f4e4f",
+    "54000000",
+    "41444400",
+    "53554200",
+    "4d554c00",
+    "44495600",
+    "4d4f4400",
+    "4f520000",
+    "414e4400",
+    "525f5348",
+    "49465400",
+    "4c5f5348",
+    "45510000",
+    "4e450000",
+    "47540000",
+    "4c540000",
+    "47450000",
+    "4c450000",
+    "4c5f4f52",
+    "4c5f414e",
+    "44000000",
+    "4a4d5000",
+    "4a504600",
+    "43414c4c",
+    "5f570000",
+    "52455400",
+    "4e455854",
+    "504c5547",
+    "494e0000",
+    "4745545f",
+    "4f430000",
+    "47455454",
+    "45520000",
+    "53455454",
+    "53454e44",
+    "54595045",
+    "4f460000",
+    "53495a45",
+    "53574954",
+    "494e4300",
+    "44454300",
+    "45584954",
+    "42500000",
+    "6e696c00",
+    "74727565",
+    "66616c73",
+    "65000000",
+    "696e7400",
+    "66697865",
+    "64000000",
+    "73747269",
+    "6e670000",
+    "61727261",
+    "79000000",
+    "706c7567",
+    "696e0000",
+    "73797300",
+    "62617365",
+    "40066666",
+    "3727c5ac",
+    "b727c5ac",
+    "b8d1b717",
+    "4cbebc20",
+    "358637bd",
+    "3d4ccccd",
+    "38800000",
+    "bd4ccccd",
+    "3d23d70b",
+    "3f7ae148",
+    "becccccd",
+    "bf4a3d71",
+    "3b23d70b",
+    "434c6967",
+    "68740000",
+    "49742410",
+    "3d75c28f",
+    "3e19999a",
+    "c1a00000",
+    "41600000",
+    "43c58000",
+    "606060ff",
+    "4f000000",
+    "3fc8f5c3",
+    "44558000",
+    "43455472",
+    "61696c00",
+    "3f7d70a4",
+    "47c34f80",
+    "3fc90fdb",
+    "42652ee1",
+    "3c8efa35",
+    "434e616e",
+    "2f746d70",
+    "2f000000",
+    "461c5800",
+    "40c00000",
+    "3f7ff972",
+    "48696465",
+    "50494400",
+    "4a556a61",
+    "77000000",
+    "3bc49ba6",
+    "42040000",
+    "4a557669",
+    "65770000",
+    "6d744972",
+    "69730000",
+    "6d744579",
+    "41c80000",
+    "42a00000",
+    "3f733333",
+    "3f7fff58",
+    "bf7fbe77",
+    "44436261",
+    "6c000000",
+    "4443706c",
+    "61000000",
+    "44436379",
+    "3eb851ec",
+    "42340000",
+    "3f8147ae",
+    "4048f5c3",
+    "43340000",
+    "40c8f5c3",
+    "40c7ae14"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/device/CDeviceFileCri",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066A3B0"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/device/CDeviceFont",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 3,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "408f400000000000"
+   ],
+   "missing_vals": [
+    "447a0000",
+    "3f4ccccd",
+    "3f819ec9"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/device/CDeviceFontInfoExt",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/device/CDeviceFontLayer",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/core/CDesktop",
+  [
+   "UNREF",
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066A450"
+   ],
+   "extra_vals": [
+    "4350726f"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/core/CException",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 2,
+   "missing": 10,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4350726f"
+   ],
+   "missing_vals": [
+    "3f000000",
+    "3fa2067b",
+    "40000000",
+    "3f819ec9",
+    "cb800000",
+    "bf800000",
+    "437f0000",
+    "41e00000",
+    "4330000000000000",
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/lib/CLibHbm",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "434c696248626d00"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/lib/CLibHbmControl",
+  [
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 13,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4350726f"
+   ],
+   "missing_vals": [
+    "3d100000",
+    "3f350481",
+    "3f800000",
+    "bf800000",
+    "3d800000",
+    "3f19999a",
+    "44278000",
+    "43640000",
+    "43980000",
+    "43fa0000",
+    "442b8000",
+    "43d00000",
+    "4330000000000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/lib/CLibVM",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "@5653"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/lod/UnkClass_8046368C",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 1,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066A5F0"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000",
+    "000000fe"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/lod/code_804645CC",
+  [
+   "UNPAIRED",
+   "RETAIL_DUP"
+  ],
+  {
+   "ext": 0,
+   "missing": 4,
+   "extra": 0,
+   "unpaired": [
+    "setupLodTev__Q23LOD17UnkClass_804645CCFPv"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/lod/UnkClass_80466348",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000080000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/lod/code_80468434",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "copySpawnPos__Q23LOD17UnkClass_80468434Fv",
+    "drawLodBillView48__Q23LOD17UnkClass_80468434Fv"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/lod/LODMemMan",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 5,
+   "missing": 3,
+   "extra": 4,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f50624de0000000",
+    "3ff3333340000000",
+    "3f70624dd2f1a9fc",
+    "4222f983"
+   ],
+   "missing_vals": [
+    "4330000080000000",
+    "42b40000",
+    "437f0000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/mpfsys/UnkClass_80471EC8",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 16,
+   "missing": 4,
+   "extra": 3,
+   "unpaired": [
+    "drawMapLayer__Q26mpfsys17UnkClass_80471EC8Fv",
+    "loadLayerMatrix__Q26mpfsys17UnkClass_80471EC8Fv",
+    "pushLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv",
+    "setupMapTexture__Q26mpfsys17UnkClass_80471EC8Fiif",
+    "simulateLayer__Q26mpfsys17UnkClass_80471EC8Fv"
+   ],
+   "unref": [
+    "MpfBillboardCount"
+   ],
+   "extra_vals": [
+    "38d1b717",
+    "3ecccccd",
+    "3fa0000000000000"
+   ],
+   "missing_vals": [
+    "3d000000",
+    "40000000",
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/mpfsys/MPFDrawDisplayList",
+  [
+   "EXTERN",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 7,
+   "missing": 2,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000001",
+    "3fc99999a0000000",
+    "3fe99999a0000000"
+   ],
+   "missing_vals": [
+    "3e4ccccd",
+    "3f4ccccd"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/mpfsys/MPFDrawBillLayTex",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/mpfsys/code_8047BB54",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 1,
+   "missing": 3,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3ff0000000000000",
+    "4008000000000000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "3f800000",
+    "40400000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/code_8047D2AC",
+  [
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3c23d70a",
+    "4330000000000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/UnkClass_8047E110",
+  [
+   "EXTERN",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 4,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f800000",
+    "3f000000",
+    "bf800000",
+    "3fe0000000000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnItemModel",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__CScnItemModel"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnItemModelNw4r",
+  [
+   "EXTERN",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 13,
+   "missing": 0,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f800000",
+    "00000000"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnMaruShadowNw4r",
+  [
+   "EXTERN",
+   "UNPAIRED",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 3,
+   "missing": 7,
+   "extra": 6,
+   "unpaired": [
+    "MaruShadowUpdate"
+   ],
+   "unref": [
+    "lbl_eu_8066A958",
+    "lbl_eu_8066A960",
+    "lbl_eu_8066A968",
+    "lbl_eu_8066A970",
+    "lbl_eu_8066A978",
+    "lbl_eu_8066A980",
+    "lbl_eu_8066A988"
+   ],
+   "extra_vals": [
+    "3f666666",
+    "3f800000",
+    "00000000",
+    "42c80000"
+   ],
+   "missing_vals": [
+    "6d6f7665",
+    "4a55616d",
+    "4a4c6c67",
+    "4a4c6674"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnMem",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066A9D8",
+    "lbl_eu_8066A9E0"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnTexWorkMan",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnVirtualLight",
+  [
+   "EXTERN"
+  ],
+  {
+   "ext": 16,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CVirtualLightDir",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CVirtualLightObj",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 4,
+   "missing": 4,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000000000000"
+   ],
+   "missing_vals": [
+    "3f800000",
+    "00000000",
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScn",
+  [
+   "EXTRA"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4353636e"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScn_80496B0C",
+  [
+   "UNPAIRED",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__80496B0C",
+    "scn80496CrossfadeStep"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnBloom",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 10,
+   "missing": 5,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000000000000",
+    "3fc999999999999a"
+   ],
+   "missing_vals": [
+    "00000000",
+    "4330000080000000",
+    "3fc99999",
+    "a0000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnCameraMan",
+  [
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnFogMan",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CScnItemCamera",
+  [
+   "EXTERN",
+   "UNPAIRED"
+  ],
+  {
+   "ext": 5,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [
+    "__ct__CScnItemCamera",
+    "sinit_8049FC60"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/coli/code_804A6C60",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 11,
+   "missing": 9,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066AE30"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f800000",
+    "00000000",
+    "4222f983",
+    "3f000000",
+    "bf800000",
+    "47c35000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/coli/code_804B2FF0",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 3,
+   "missing": 3,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066AEA8"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/coli/code_804BAE10",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/code_804BC9EC",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/code_804BD8E8",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 2,
+   "missing": 7,
+   "extra": 5,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "3f10000000000000",
+    "4330000080000000",
+    "bd4ccccd",
+    "becccccd",
+    "bf4a3d71"
+   ],
+   "missing_vals": [
+    "3f800000",
+    "3f000000",
+    "3d4ccccd",
+    "40000000",
+    "38800000",
+    "43300000",
+    "80000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/code_804BF59C",
+  [
+   "UNPAIRED"
+  ],
+  {
+   "ext": 0,
+   "missing": 8,
+   "extra": 0,
+   "unpaired": [
+    "ScnEnvLgt_ApplyFalloff",
+    "__ct__804BF5A0",
+    "scnVlUpdateShape"
+   ],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "3f000000",
+    "3f800000",
+    "437f0000",
+    "3b23d70b",
+    "3e4ccccd",
+    "3d4ccccd",
+    "40000000",
+    "3dcccccd"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CLight",
+  [
+   "UNPAIRED",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 1,
+   "unpaired": [
+    "LightCtlInitGXLight",
+    "LightCtlSetColor"
+   ],
+   "unref": [],
+   "extra_vals": [
+    "49742400"
+   ],
+   "missing_vals": [
+    "437f0000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/effect/code_804C8684",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/effect/code_804C8718",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 2,
+   "missing": 2,
+   "extra": 2,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4059000000000000",
+    "3fe0000000000000"
+   ],
+   "missing_vals": [
+    "4330000000000000",
+    "3f000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/effect/code_804CC2B8",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING"
+  ],
+  {
+   "ext": 5,
+   "missing": 12,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "408ab00000000000"
+   ],
+   "missing_vals": [
+    "3f800000",
+    "00000000",
+    "3f000000",
+    "4330000000000000",
+    "4330000080000000",
+    "3f666666",
+    "40000000",
+    "437f0000",
+    "40400000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/effect/CETrail",
+  [
+   "EXTERN",
+   "UNREF",
+   "RETAIL_DUP",
+   "EXTRA"
+  ],
+  {
+   "ext": 1,
+   "missing": 2,
+   "extra": 3,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B190"
+   ],
+   "extra_vals": [
+    "0000000000000000",
+    "4330000000000000",
+    "3f000000"
+   ],
+   "missing_vals": [
+    "00000000",
+    "61696c00"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/effect/code_804D854C",
+  [
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/effect/code_804D9274",
+  [
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/nand/CNand",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B218"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/nand/CNReqtask",
+  [
+   "UNREF"
+  ],
+  {
+   "ext": 0,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B220"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "00000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/nand/CNReqtaskSave",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B228"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/effect/code_804DB938",
+  [
+   "EXTERN",
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 1,
+   "missing": 1,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "4330000080000000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/core/code_804DEDA8",
+  [
+   "RETAIL_DUP",
+   "MISSING"
+  ],
+  {
+   "ext": 0,
+   "missing": 2,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": [
+    "4330000000000000",
+    "437f0000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CMdlMouth",
+  [
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CMdlAnmUV",
+  [
+   "EXTERN",
+   "UNREF"
+  ],
+  {
+   "ext": 1,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B348"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/scn/CMdlLook",
+  [
+   "EXTERN",
+   "UNREF"
+  ],
+  {
+   "ext": 2,
+   "missing": 6,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B3B8",
+    "lbl_eu_8066B3C0",
+    "lbl_eu_8066B3C8"
+   ],
+   "extra_vals": [],
+   "missing_vals": [
+    "41c80000",
+    "42a00000",
+    "3f733333",
+    "bf7ff972",
+    "40000000",
+    "41200000"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/scn/CMdlDynamics",
+  [
+   "EXTERN",
+   "EXTRA",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 2,
+   "missing": 0,
+   "extra": 6,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "4330000000000000",
+    "3f333333",
+    "00000000",
+    "3f000000",
+    "3f666666",
+    "3dcccccd"
+   ],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/core/code_804EE558",
+  [
+   "RETAIL_DUP",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ],
+ [
+  "main/monolib/src/core/code_804F0258",
+  [
+   "RETAIL_DUP",
+   "EXTRA",
+   "MISSING",
+   "LOCAL_STATIC"
+  ],
+  {
+   "ext": 0,
+   "missing": 22,
+   "extra": 1,
+   "unpaired": [],
+   "unref": [],
+   "extra_vals": [
+    "00000000"
+   ],
+   "missing_vals": [
+    "3f800000",
+    "437f0000",
+    "3f000000",
+    "4048f5c3",
+    "40000000",
+    "4330000080000000",
+    "4330000000000000",
+    "ffffffff"
+   ]
+  }
+ ],
+ [
+  "main/monolib/src/nand/CNReqtaskSaveBanner",
+  [
+   "UNREF",
+   "ORDER_OR_ALIGN"
+  ],
+  {
+   "ext": 0,
+   "missing": 0,
+   "extra": 0,
+   "unpaired": [],
+   "unref": [
+    "lbl_eu_8066B528"
+   ],
+   "extra_vals": [],
+   "missing_vals": []
+  }
+ ]
+]

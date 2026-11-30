@@ -345,7 +345,6 @@ void SFTIM_VbIn(void) {
     u32** ppHn;
     s32 i;
     void* h;
-    u8* cb;
     s32 timeVal;
     s32 timeUnit;
     u32 csB;
@@ -354,7 +353,6 @@ void SFTIM_VbIn(void) {
     wk = (u8*)sSfdGlob;
     ppHn = (u32**)(wk + 0x1FC);
     *(u32*)(wk + 0x19C) = *(u32*)(wk + 0x19C) + 1;
-    cb = (u8*)&sSfdTimTraceData;
 
     for (i = 0; i < 8; i++, ppHn++) {
         h = (void*)*ppHn;
@@ -434,10 +432,10 @@ void SFTIM_VbIn(void) {
                 *(s32*)(hp + 0x102C) = timeUnit;
 
                 if (gpSfdCoreTraceCb != NULL) {
-                    *(void**)(cb + 0x0C) = h;
-                    *(void**)(cb + 0x18) = &timeVal;
-                    *(void**)(cb + 0x24) = &timeUnit;
-                    ((void (*)(void*, void*))(*(u32**)gpSfdCoreTraceCb)[9])(gpSfdCoreTraceCb, cb + 4);
+                    sSfdTimTraceData.entry.args[0].value = h;
+                    sSfdTimTraceData.entry.args[1].value = &timeVal;
+                    sSfdTimTraceData.entry.args[2].value = &timeUnit;
+                    ((void (*)(void*, void*))(*(u32**)gpSfdCoreTraceCb)[9])(gpSfdCoreTraceCb, &sSfdTimTraceData.entry);
                 }
             }
             *(s32*)(hp + 0x50) = 1;

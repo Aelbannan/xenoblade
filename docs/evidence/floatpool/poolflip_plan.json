@@ -1,0 +1,1536 @@
+{
+  "schema_version": 1,
+  "plan_kind": "poolflip",
+  "plan_title": "Plan diagnosis (float-pool .sdata2 flip)",
+  "plan_rule": "No lost \u2713 in the unit, the unit's .sdata2 equals retail up to linker padding, extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed, cross-TU named globals untouched. Honest source only (PLAN.md \u00a717): replace each TU-local .sdata2 extern slot with its typed literal (or normal C++ int-to-float cast for 0x43300000* magic doubles); never add new labels or forced sections.",
+  "skip_matched": false,
+  "default_skip_causes": [],
+  "generated_from": "docs/evidence/floatpool/census.json + docs/evidence/floatpool/classify.json + build/us/{obj,src}/*.o",
+  "total_functions": 19,
+  "total_units": 19,
+  "total_expected_gain": 4,
+  "mechanical_tool": "tools/coop/floatpool/pooldump.py",
+  "mechanical_functions": 0,
+  "non_mechanical_actionable_functions": 19,
+  "summary_by_root_cause": [
+    {
+      "root_cause": "pool_flip_extern_sdata2",
+      "title": "TU-wide .sdata2 pool flip (EXTERN-only flip-ready units, float_pool.md \u00a75.2)",
+      "count": 19,
+      "expected_gain": 4,
+      "mechanical": "No (agent TU-wide source edit; hy4 sufficient)",
+      "mechanical_count": 0,
+      "units": [
+        "main/kyoshin/cf/CArtsParam",
+        "main/kyoshin/cf/CTaskREvtSequence",
+        "main/kyoshin/cf/code_8018F8D8",
+        "main/kyoshin/COccCulling",
+        "main/kyoshin/code_801A929C",
+        "main/kyoshin/CPartyStateWin",
+        "main/kyoshin/CEquipChange",
+        "main/kyoshin/CItemBoxGridSubMenu",
+        "main/kyoshin/CPresentWin",
+        "main/kyoshin/menu/code_80231950",
+        "main/kyoshin/code_8027513C",
+        "main/kyoshin/code_8028130C",
+        "main/nw4r/src/g3d/g3d_draw",
+        "main/nw4r/src/snd/snd_SoundArchivePlayer",
+        "main/nw4r/src/snd/snd_StrmPlayer",
+        "main/nw4r/src/ut/ut_CharWriter",
+        "main/monolib/src/math/CQuat",
+        "main/monolib/src/core/CViewFrame",
+        "main/monolib/src/scn/CScnVirtualLight"
+      ]
+    }
+  ],
+  "functions": [
+    {
+      "unit": "main/kyoshin/cf/CArtsParam",
+      "source_path": "src/kyoshin/cf/CArtsParam.cpp",
+      "symbol": "getArtsScaledSpeed__FPCUc",
+      "size": 116,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/cf/CArtsParam",
+      "summary": "Flip 3 TU-local .sdata2 extern slot(s) in `kyoshin/cf/CArtsParam` (retail 0x40B vs ours 0x38B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/cf/CArtsParam.cpp",
+          "action": "TU-wide .sdata2 pool flip (3 slot(s)): replace every reference to `lbl_eu_80667464` (+0x4, sz=4, 0x411ccccd) -> `9.8f` (f32); `lbl_eu_80667468` (+0x8, sz=4, 0x42000000) -> `32.0f` (f32); `lbl_eu_8066746C` (+0xc, sz=4, 0x3f000000) -> `0.5f` (f32). Delete extern declaration(s) in `src/kyoshin/cf/CArtsParam.cpp` for lbl_eu_80667464, lbl_eu_80667468, lbl_eu_8066746C. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x40B (14 syms), ours=0x38B (12 literals), extern_labels=3, pool_only_near_misses=0",
+        "slot `lbl_eu_80667464` (+0x4, sz=4, 0x411ccccd) -> `9.8f` (f32) [used in: getArtsScaledSpeed__FPCUc]",
+        "slot `lbl_eu_80667468` (+0x8, sz=4, 0x42000000) -> `32.0f` (f32) [used in: getArtsScaledSpeed__FPCUc]",
+        "slot `lbl_eu_8066746C` (+0xc, sz=4, 0x3f000000) -> `0.5f` (f32) [used in: getArtsScaledSpeed__FPCUc]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80667460              0 | +0x004 sz4 lbl_eu_80667464              9.8 | +0x008 sz4 lbl_eu_80667468              32 | +0x00c sz4 lbl_eu_8066746C              0.5 | +0x010 sz4 lbl_eu_80667470              15 | +0x014 sz4 lbl_eu_80667474              25 | +0x018 sz4 lbl_eu_80667478              2 | +0x01c sz4 lbl_eu_8066747C              100 | +0x020 sz4 lbl_eu_80667480              1 | +0x024 sz4 lbl_eu_80667484              0.0245437 | +0x028 sz4 lbl_eu_80667488              10 | +0x02c sz4 lbl_eu_8066748C              0.2 | +0x030 sz8 lbl_eu_80667490              4.5036e+15d/176 | +0x038 sz8 lbl_eu_80667498              4.5036e+15d/176",
+        "cross-TU named globals (do NOT flip): deg2rad__2ml (from main/monolib/src/math/MathConstants), pi__2ml (from main/monolib/src/math/MathConstants), tau__2ml (from main/monolib/src/math/MathConstants)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CArtsParam --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/cf/CArtsParam` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": "Cross-TU named globals referenced by this TU (MUST stay untouched): deg2rad__2ml (from main/monolib/src/math/MathConstants), pi__2ml (from main/monolib/src/math/MathConstants), tau__2ml (from main/monolib/src/math/MathConstants).",
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/cf/CArtsParam` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CArtsParam --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/cf/CArtsParam`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 3,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80667464",
+          "offset": "+0x4",
+          "size": 4,
+          "raw_hex": "0x411ccccd",
+          "kind": "f32",
+          "literal": "9.8f",
+          "replacement": "`lbl_eu_80667464` (+0x4, sz=4, 0x411ccccd) -> `9.8f` (f32)",
+          "users": [
+            "getArtsScaledSpeed__FPCUc"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667468",
+          "offset": "+0x8",
+          "size": 4,
+          "raw_hex": "0x42000000",
+          "kind": "f32",
+          "literal": "32.0f",
+          "replacement": "`lbl_eu_80667468` (+0x8, sz=4, 0x42000000) -> `32.0f` (f32)",
+          "users": [
+            "getArtsScaledSpeed__FPCUc"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066746C",
+          "offset": "+0xc",
+          "size": 4,
+          "raw_hex": "0x3f000000",
+          "kind": "f32",
+          "literal": "0.5f",
+          "replacement": "`lbl_eu_8066746C` (+0xc, sz=4, 0x3f000000) -> `0.5f` (f32)",
+          "users": [
+            "getArtsScaledSpeed__FPCUc"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/cf/CTaskREvtSequence",
+      "source_path": "src/kyoshin/cf/CTaskREvtSequence.cpp",
+      "symbol": "EvtSeqFinishSequence",
+      "size": 256,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/cf/CTaskREvtSequence",
+      "summary": "Flip 2 TU-local .sdata2 extern slot(s) in `kyoshin/cf/CTaskREvtSequence` (retail 0x38B vs ours 0x34B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/cf/CTaskREvtSequence.cpp",
+          "action": "TU-wide .sdata2 pool flip (2 slot(s)): replace every reference to `lbl_eu_80667658` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32); `lbl_eu_80667680` (+0x28, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast). Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "src/kyoshin/cf/CTaskREvtSequence.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: lbl_eu_80667658, lbl_eu_80667680."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x38B (12 syms), ours=0x34B (12 literals), extern_labels=2, pool_only_near_misses=0",
+        "slot `lbl_eu_80667658` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32) [used in: EvtSeqFinishSequence]",
+        "slot `lbl_eu_80667680` (+0x28, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast) [used in: EvtSeqStopSequence]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80667658              0 | +0x004 sz4 lbl_eu_8066765C              0.166667 | +0x008 sz4 lbl_eu_80667660              0.7 | +0x00c sz4 lbl_eu_80667664              20 | +0x010 sz4 lbl_eu_80667668              1e-05 | +0x014 sz4 lbl_eu_8066766C              1 | +0x018 sz4 lbl_eu_80667670              5 | +0x01c sz4 lbl_eu_80667674              30 | +0x020 sz4 lbl_eu_80667678              0.1 | +0x024 sz4 lbl_eu_8066767C              85000 | +0x028 sz8 lbl_eu_80667680              4.5036e+15d/176 | +0x030 sz8 lbl_eu_80667688              5.37764e-19d/0.01",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CTaskREvtSequence --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/cf/CTaskREvtSequence` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/cf/CTaskREvtSequence` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CTaskREvtSequence --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/cf/CTaskREvtSequence`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 2,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80667658",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`lbl_eu_80667658` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "EvtSeqFinishSequence"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667680",
+          "offset": "+0x28",
+          "size": 8,
+          "raw_hex": "0x4330000080000000",
+          "kind": "magic_s32_to_float",
+          "literal": "(f32)(s32)x",
+          "replacement": "`lbl_eu_80667680` (+0x28, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast)",
+          "users": [
+            "EvtSeqStopSequence"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/cf/code_8018F8D8",
+      "source_path": "src/kyoshin/cf/code_8018F8D8.cpp",
+      "symbol": "CfCmd_FadeColor__FUlUlUl",
+      "size": 176,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/cf/code_8018F8D8",
+      "summary": "Flip 4 TU-local .sdata2 extern slot(s) in `kyoshin/cf/code_8018F8D8` (retail 0x28B vs ours 0x14B, unlocks +1 \u2713).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/cf/code_8018F8D8.cpp",
+          "action": "TU-wide .sdata2 pool flip (4 slot(s)): replace every reference to `lbl_eu_80667A78` (+0x8, sz=4, 0x3b808081) -> `0.003921569f` (f32); `lbl_eu_80667A88` (+0x18, sz=4, 0x41200000) -> `1e+01f` (f32); `lbl_eu_80667A8C` (+0x1c, sz=4, 0x3f800000) -> `1.0f` (f32); `lbl_eu_80667A90` (+0x20, sz=4, 0x40200000) -> `2.5f` (f32). Delete extern declaration(s) in `src/kyoshin/cf/code_8018F8D8.cpp` for lbl_eu_80667A90. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "src/kyoshin/cf/code_8018F8D8.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: lbl_eu_80667A78, lbl_eu_80667A88, lbl_eu_80667A8C."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x28B (8 syms), ours=0x14B (4 literals), extern_labels=4, pool_only_near_misses=1",
+        "expected \u2713 gain (1 pool-only near-miss fn(s)): CfCmd_FadeColor__FUlUlUl",
+        "slot `lbl_eu_80667A78` (+0x8, sz=4, 0x3b808081) -> `0.003921569f` (f32) [used in: CfCmd_FadeColor__FUlUlUl]",
+        "slot `lbl_eu_80667A88` (+0x18, sz=4, 0x41200000) -> `1e+01f` (f32) [used in: CfCmd_PartyMenuDisp__FUlUlUlUlUl]",
+        "slot `lbl_eu_80667A8C` (+0x1c, sz=4, 0x3f800000) -> `1.0f` (f32) [used in: CfCmd_PartyMenuDisp__FUlUlUlUlUl]",
+        "slot `lbl_eu_80667A90` (+0x20, sz=4, 0x40200000) -> `2.5f` (f32) [used in: CfCmd_GetThreshold__Fv, CfCmd_PickChain]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80667A70              0 | +0x004 sz4 lbl_eu_80667A74              0.01 | +0x008 sz4 lbl_eu_80667A78              0.00392157 | +0x010 sz8 lbl_eu_80667A80              4.5036e+15d/176 | +0x018 sz4 lbl_eu_80667A88              10 | +0x01c sz4 lbl_eu_80667A8C              1 | +0x020 sz4 lbl_eu_80667A90              2.5 | +0x024 sz4 lbl_eu_80667A94              100",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/code_8018F8D8 --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/cf/code_8018F8D8` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 1,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/cf/code_8018F8D8` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/code_8018F8D8 --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/cf/code_8018F8D8`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 4,
+      "pool_only_functions": [
+        "CfCmd_FadeColor__FUlUlUl"
+      ],
+      "slots": [
+        {
+          "name": "lbl_eu_80667A78",
+          "offset": "+0x8",
+          "size": 4,
+          "raw_hex": "0x3b808081",
+          "kind": "f32",
+          "literal": "0.003921569f",
+          "replacement": "`lbl_eu_80667A78` (+0x8, sz=4, 0x3b808081) -> `0.003921569f` (f32)",
+          "users": [
+            "CfCmd_FadeColor__FUlUlUl"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667A88",
+          "offset": "+0x18",
+          "size": 4,
+          "raw_hex": "0x41200000",
+          "kind": "f32",
+          "literal": "1e+01f",
+          "replacement": "`lbl_eu_80667A88` (+0x18, sz=4, 0x41200000) -> `1e+01f` (f32)",
+          "users": [
+            "CfCmd_PartyMenuDisp__FUlUlUlUlUl"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667A8C",
+          "offset": "+0x1c",
+          "size": 4,
+          "raw_hex": "0x3f800000",
+          "kind": "f32",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_80667A8C` (+0x1c, sz=4, 0x3f800000) -> `1.0f` (f32)",
+          "users": [
+            "CfCmd_PartyMenuDisp__FUlUlUlUlUl"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667A90",
+          "offset": "+0x20",
+          "size": 4,
+          "raw_hex": "0x40200000",
+          "kind": "f32",
+          "literal": "2.5f",
+          "replacement": "`lbl_eu_80667A90` (+0x20, sz=4, 0x40200000) -> `2.5f` (f32)",
+          "users": [
+            "CfCmd_GetThreshold__Fv",
+            "CfCmd_PickChain"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/COccCulling",
+      "source_path": "src/kyoshin/COccCulling.cpp",
+      "symbol": "__sinit_\\COccCulling_cpp",
+      "size": 76,
+      "pct": 99.21,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/COccCulling",
+      "summary": "Flip 4 TU-local .sdata2 extern slot(s) in `kyoshin/COccCulling` (retail 0x18B vs ours 0xcB, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/COccCulling.cpp",
+          "action": "TU-wide .sdata2 pool flip (4 slot(s)): replace every reference to `lbl_eu_80667C88` (+0x0, sz=4, 0x3f800000) -> `1.0f` (f32); `lbl_eu_80667C8C` (+0x4, sz=4, 0x00000000) -> `0.0f` (f32); `lbl_eu_80667C94` (+0xc, sz=4, 0xbf000000) -> `-0.5f` (f32); `lbl_eu_80667C98` (+0x10, sz=8 = f32 + 4B linker pad, 0x3f00000000000000) -> `0.5f` (f32, NOT float[2]). Delete extern declaration(s) in `src/kyoshin/COccCulling.cpp` for lbl_eu_80667C88, lbl_eu_80667C8C, lbl_eu_80667C94, lbl_eu_80667C98. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x18B (5 syms), ours=0xcB (3 literals), extern_labels=4, pool_only_near_misses=0",
+        "slot `lbl_eu_80667C88` (+0x0, sz=4, 0x3f800000) -> `1.0f` (f32) [used in: __sinit_\\COccCulling_cpp]",
+        "slot `lbl_eu_80667C8C` (+0x4, sz=4, 0x00000000) -> `0.0f` (f32) [used in: __sinit_\\COccCulling_cpp]",
+        "slot `lbl_eu_80667C94` (+0xc, sz=4, 0xbf000000) -> `-0.5f` (f32) [used in: __sinit_\\COccCulling_cpp]",
+        "slot `lbl_eu_80667C98` (+0x10, sz=8 = f32 + 4B linker pad, 0x3f00000000000000) -> `0.5f` (f32, NOT float[2]) [used in: __sinit_\\COccCulling_cpp]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80667C88              1 | +0x004 sz4 lbl_eu_80667C8C              0 | +0x008 sz4 lbl_eu_80667C90              40.7437 | +0x00c sz4 lbl_eu_80667C94              -0.5 | +0x010 sz8 lbl_eu_80667C98              3.05176e-05d/0.5",
+        "cross-TU named globals (do NOT flip): epsilon__2ml (from main/monolib/src/math/MathConstants)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/COccCulling --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/COccCulling` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": "Cross-TU named globals referenced by this TU (MUST stay untouched): epsilon__2ml (from main/monolib/src/math/MathConstants).",
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/COccCulling` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/COccCulling --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/COccCulling`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 4,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80667C88",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x3f800000",
+          "kind": "f32",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_80667C88` (+0x0, sz=4, 0x3f800000) -> `1.0f` (f32)",
+          "users": [
+            "__sinit_\\COccCulling_cpp"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667C8C",
+          "offset": "+0x4",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`lbl_eu_80667C8C` (+0x4, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "__sinit_\\COccCulling_cpp"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667C94",
+          "offset": "+0xc",
+          "size": 4,
+          "raw_hex": "0xbf000000",
+          "kind": "f32",
+          "literal": "-0.5f",
+          "replacement": "`lbl_eu_80667C94` (+0xc, sz=4, 0xbf000000) -> `-0.5f` (f32)",
+          "users": [
+            "__sinit_\\COccCulling_cpp"
+          ]
+        },
+        {
+          "name": "lbl_eu_80667C98",
+          "offset": "+0x10",
+          "size": 8,
+          "raw_hex": "0x3f00000000000000",
+          "kind": "f32_trailing_pad",
+          "literal": "0.5f",
+          "replacement": "`lbl_eu_80667C98` (+0x10, sz=8 = f32 + 4B linker pad, 0x3f00000000000000) -> `0.5f` (f32, NOT float[2])",
+          "users": [
+            "__sinit_\\COccCulling_cpp"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/code_801A929C",
+      "source_path": "src/kyoshin/code_801A929C.cpp",
+      "symbol": "func_801AAC78",
+      "size": 48,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/code_801A929C",
+      "summary": "Flip 1 TU-local .sdata2 extern slot(s) in `kyoshin/code_801A929C` (retail 0x30B vs ours 0x28B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/code_801A929C.cpp",
+          "action": "TU-wide .sdata2 pool flip (1 slot(s)): replace every reference to `lbl_eu_80667D64` (+0x4, sz=4, 0x00000000) -> `0.0f` (f32). Delete extern declaration(s) in `src/kyoshin/code_801A929C.cpp` for lbl_eu_80667D64. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x30B (9 syms), ours=0x28B (8 literals), extern_labels=1, pool_only_near_misses=0",
+        "slot `lbl_eu_80667D64` (+0x4, sz=4, 0x00000000) -> `0.0f` (f32) [used in: func_801AAC78]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80667D60              1 | +0x004 sz4 lbl_eu_80667D64              0 | +0x008 sz4 lbl_eu_80667D68              0.5 | +0x00c sz4 lbl_eu_80667D6C              0.0245437 | +0x010 sz4 lbl_eu_80667D70              40.7437 | +0x014 sz4 lbl_eu_80667D74              1e+07 | +0x018 sz4 lbl_eu_80667D78              0.01 | +0x020 sz8 lbl_eu_80667D80              4.5036e+15d/176 | +0x028 sz8 lbl_eu_80667D88              4.5036e+15d/176",
+        "cross-TU named globals (do NOT flip): epsilon__2ml (from main/monolib/src/math/MathConstants), pi__2ml (from main/monolib/src/math/MathConstants), tau__2ml (from main/monolib/src/math/MathConstants)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_801A929C --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/code_801A929C` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": "Cross-TU named globals referenced by this TU (MUST stay untouched): epsilon__2ml (from main/monolib/src/math/MathConstants), pi__2ml (from main/monolib/src/math/MathConstants), tau__2ml (from main/monolib/src/math/MathConstants).",
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/code_801A929C` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_801A929C --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/code_801A929C`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 1,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80667D64",
+          "offset": "+0x4",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`lbl_eu_80667D64` (+0x4, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "func_801AAC78"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/CPartyStateWin",
+      "source_path": "src/kyoshin/CPartyStateWin.cpp",
+      "symbol": "PartyStateWin_RefreshTitleHelp__FP14CPartyStateWin",
+      "size": 128,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/CPartyStateWin",
+      "summary": "Flip 1 TU-local .sdata2 extern slot(s) in `kyoshin/CPartyStateWin` (retail 0x10B vs ours 0xcB, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/CPartyStateWin.cpp",
+          "action": "TU-wide .sdata2 pool flip (1 slot(s)): replace every reference to `lbl_eu_806681E4` (+0xc, sz=4, 0x10121113) -> TU-local const data `0x10121113u` / `{ 0x10, 0x12, 0x11, 0x13 }` (non-float 4B .sdata2 word). Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "src/kyoshin/CPartyStateWin.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: lbl_eu_806681E4."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x10B (4 syms), ours=0xcB (3 literals), extern_labels=1, pool_only_near_misses=0",
+        "slot `lbl_eu_806681E4` (+0xc, sz=4, 0x10121113) -> TU-local const data `0x10121113u` / `{ 0x10, 0x12, 0x11, 0x13 }` (non-float 4B .sdata2 word) [used in: PartyStateWin_RefreshTitleHelp__FP14CPartyStateWin]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_806681D8              0 | +0x004 sz4 lbl_eu_806681DC              1 | +0x008 sz4 lbl_eu_806681E0              10 | +0x00c sz4 lbl_eu_806681E4              0x10121113",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPartyStateWin --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CPartyStateWin` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/CPartyStateWin` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPartyStateWin --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CPartyStateWin`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 1,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_806681E4",
+          "offset": "+0xc",
+          "size": 4,
+          "raw_hex": "0x10121113",
+          "kind": "const_u32_or_u8_4",
+          "literal": "0x10121113u / {0x10, 0x12, 0x11, 0x13}",
+          "replacement": "`lbl_eu_806681E4` (+0xc, sz=4, 0x10121113) -> TU-local const data `0x10121113u` / `{ 0x10, 0x12, 0x11, 0x13 }` (non-float 4B .sdata2 word)",
+          "users": [
+            "PartyStateWin_RefreshTitleHelp__FP14CPartyStateWin"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/CEquipChange",
+      "source_path": "src/kyoshin/CEquipChange.cpp",
+      "symbol": "OnAnim38ToSt2__12CEquipChangeFv",
+      "size": 152,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/CEquipChange",
+      "summary": "Flip 2 TU-local .sdata2 extern slot(s) in `kyoshin/CEquipChange` (retail 0x10B vs ours 0x0B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/CEquipChange.cpp",
+          "action": "TU-wide .sdata2 pool flip (2 slot(s)): replace every reference to `lbl_eu_806682A0` (+0x0, sz=4, 0x04050607) -> TU-local const data `0x04050607u` / `{ 0x04, 0x05, 0x06, 0x07 }` (non-float 4B .sdata2 word); `lbl_eu_806682A8` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2]). Delete extern declaration(s) in `src/kyoshin/CEquipChange.cpp` for lbl_eu_806682A8. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "src/kyoshin/CEquipChange.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: lbl_eu_806682A0."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x10B (3 syms), ours=0x0B (0 literals), extern_labels=2, pool_only_near_misses=0",
+        "slot `lbl_eu_806682A0` (+0x0, sz=4, 0x04050607) -> TU-local const data `0x04050607u` / `{ 0x04, 0x05, 0x06, 0x07 }` (non-float 4B .sdata2 word) [used in: RefreshCategory__12CEquipChangeFUc]",
+        "slot `lbl_eu_806682A8` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2]) [used in: OnAnim38ToSt2__12CEquipChangeFv, OnAnim3CToSt3__12CEquipChangeFv, OnAnim3CToSt5__12CEquipChangeFv, OnAnim38ToIdle__12CEquipChangeFv, OnAnim40ToSt7__12CEquipChangeFv, OnAnim40ToSt3__12CEquipChangeFv]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_806682A0              0x04050607 | +0x004 sz1 lbl_eu_806682A4              0x08000000 | +0x008 sz8 lbl_eu_806682A8              0.0078125d/1",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CEquipChange --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CEquipChange` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/CEquipChange` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CEquipChange --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CEquipChange`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 2,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_806682A0",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x04050607",
+          "kind": "const_u32_or_u8_4",
+          "literal": "0x04050607u / {0x04, 0x05, 0x06, 0x07}",
+          "replacement": "`lbl_eu_806682A0` (+0x0, sz=4, 0x04050607) -> TU-local const data `0x04050607u` / `{ 0x04, 0x05, 0x06, 0x07 }` (non-float 4B .sdata2 word)",
+          "users": [
+            "RefreshCategory__12CEquipChangeFUc"
+          ]
+        },
+        {
+          "name": "lbl_eu_806682A8",
+          "offset": "+0x8",
+          "size": 8,
+          "raw_hex": "0x3f80000000000000",
+          "kind": "f32_trailing_pad",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_806682A8` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2])",
+          "users": [
+            "OnAnim38ToSt2__12CEquipChangeFv",
+            "OnAnim3CToSt3__12CEquipChangeFv",
+            "OnAnim3CToSt5__12CEquipChangeFv",
+            "OnAnim38ToIdle__12CEquipChangeFv",
+            "OnAnim40ToSt7__12CEquipChangeFv",
+            "OnAnim40ToSt3__12CEquipChangeFv"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/CItemBoxGridSubMenu",
+      "source_path": "src/kyoshin/CItemBoxGridSubMenu.cpp",
+      "symbol": "GridSubMenu_FinishOpenAnim__19CItemBoxGridSubMenuFv",
+      "size": 76,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/CItemBoxGridSubMenu",
+      "summary": "Flip 7 TU-local .sdata2 extern slot(s) in `kyoshin/CItemBoxGridSubMenu` (retail 0x28B vs ours 0x14B, unlocks +1 \u2713).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/CItemBoxGridSubMenu.cpp",
+          "action": "TU-wide .sdata2 pool flip (7 slot(s)): replace every reference to `lbl_eu_80668300` (+0x8, sz=4, 0x42a00000) -> `8e+01f` (f32); `lbl_eu_80668308` (+0x10, sz=4, 0x40400000) -> `3.0f` (f32); `lbl_eu_8066830C` (+0x14, sz=4, 0x42c80000) -> `1e+02f` (f32); `lbl_eu_80668310` (+0x18, sz=4, 0xc1880000) -> `-17.0f` (f32); `lbl_eu_80668314` (+0x1c, sz=4, 0x42f00000) -> `1.2e+02f` (f32); `lbl_eu_80668318` (+0x20, sz=4, 0xc2140000) -> `-37.0f` (f32); `lbl_eu_8066831C` (+0x24, sz=4, 0x3f800000) -> `1.0f` (f32). Delete extern declaration(s) in `src/kyoshin/CItemBoxGridSubMenu.cpp` for lbl_eu_80668300, lbl_eu_80668308, lbl_eu_8066830C, lbl_eu_80668310, lbl_eu_80668314, lbl_eu_80668318, lbl_eu_8066831C. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x28B (9 syms), ours=0x14B (3 literals), extern_labels=7, pool_only_near_misses=1",
+        "expected \u2713 gain (1 pool-only near-miss fn(s)): GridSubMenu_FinishOpenAnim__19CItemBoxGridSubMenuFv",
+        "slot `lbl_eu_80668300` (+0x8, sz=4, 0x42a00000) -> `8e+01f` (f32) [used in: GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi]",
+        "slot `lbl_eu_80668308` (+0x10, sz=4, 0x40400000) -> `3.0f` (f32) [used in: GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi]",
+        "slot `lbl_eu_8066830C` (+0x14, sz=4, 0x42c80000) -> `1e+02f` (f32) [used in: GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi]",
+        "slot `lbl_eu_80668310` (+0x18, sz=4, 0xc1880000) -> `-17.0f` (f32) [used in: GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi]",
+        "slot `lbl_eu_80668314` (+0x1c, sz=4, 0x42f00000) -> `1.2e+02f` (f32) [used in: GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi]",
+        "slot `lbl_eu_80668318` (+0x20, sz=4, 0xc2140000) -> `-37.0f` (f32) [used in: GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi]",
+        "slot `lbl_eu_8066831C` (+0x24, sz=4, 0x3f800000) -> `1.0f` (f32) [used in: GridSubMenu_RewindSelection__19CItemBoxGridSubMenuFv]",
+        "retail .sdata2 layout (pooldump): +0x000 sz8 lbl_eu_806682F8              4.5036e+15d/176 | +0x008 sz4 lbl_eu_80668300              80 | +0x00c sz4 @7692                        0 | +0x010 sz4 lbl_eu_80668308              3 | +0x014 sz4 lbl_eu_8066830C              100 | +0x018 sz4 lbl_eu_80668310              -17 | +0x01c sz4 lbl_eu_80668314              120 | +0x020 sz4 lbl_eu_80668318              -37 | +0x024 sz4 lbl_eu_8066831C              1",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CItemBoxGridSubMenu --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CItemBoxGridSubMenu` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 1,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/CItemBoxGridSubMenu` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CItemBoxGridSubMenu --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CItemBoxGridSubMenu`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 7,
+      "pool_only_functions": [
+        "GridSubMenu_FinishOpenAnim__19CItemBoxGridSubMenuFv"
+      ],
+      "slots": [
+        {
+          "name": "lbl_eu_80668300",
+          "offset": "+0x8",
+          "size": 4,
+          "raw_hex": "0x42a00000",
+          "kind": "f32",
+          "literal": "8e+01f",
+          "replacement": "`lbl_eu_80668300` (+0x8, sz=4, 0x42a00000) -> `8e+01f` (f32)",
+          "users": [
+            "GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668308",
+          "offset": "+0x10",
+          "size": 4,
+          "raw_hex": "0x40400000",
+          "kind": "f32",
+          "literal": "3.0f",
+          "replacement": "`lbl_eu_80668308` (+0x10, sz=4, 0x40400000) -> `3.0f` (f32)",
+          "users": [
+            "GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066830C",
+          "offset": "+0x14",
+          "size": 4,
+          "raw_hex": "0x42c80000",
+          "kind": "f32",
+          "literal": "1e+02f",
+          "replacement": "`lbl_eu_8066830C` (+0x14, sz=4, 0x42c80000) -> `1e+02f` (f32)",
+          "users": [
+            "GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668310",
+          "offset": "+0x18",
+          "size": 4,
+          "raw_hex": "0xc1880000",
+          "kind": "f32",
+          "literal": "-17.0f",
+          "replacement": "`lbl_eu_80668310` (+0x18, sz=4, 0xc1880000) -> `-17.0f` (f32)",
+          "users": [
+            "GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668314",
+          "offset": "+0x1c",
+          "size": 4,
+          "raw_hex": "0x42f00000",
+          "kind": "f32",
+          "literal": "1.2e+02f",
+          "replacement": "`lbl_eu_80668314` (+0x1c, sz=4, 0x42f00000) -> `1.2e+02f` (f32)",
+          "users": [
+            "GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668318",
+          "offset": "+0x20",
+          "size": 4,
+          "raw_hex": "0xc2140000",
+          "kind": "f32",
+          "literal": "-37.0f",
+          "replacement": "`lbl_eu_80668318` (+0x20, sz=4, 0xc2140000) -> `-37.0f` (f32)",
+          "users": [
+            "GridSubMenu_SetupOptions__19CItemBoxGridSubMenuFi"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066831C",
+          "offset": "+0x24",
+          "size": 4,
+          "raw_hex": "0x3f800000",
+          "kind": "f32",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_8066831C` (+0x24, sz=4, 0x3f800000) -> `1.0f` (f32)",
+          "users": [
+            "GridSubMenu_RewindSelection__19CItemBoxGridSubMenuFv"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/CPresentWin",
+      "source_path": "src/kyoshin/CPresentWin.cpp",
+      "symbol": "stepPresentOpenAnim__FP11CPresentWin",
+      "size": 76,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/CPresentWin",
+      "summary": "Flip 3 TU-local .sdata2 extern slot(s) in `kyoshin/CPresentWin` (retail 0x10B vs ours 0x0B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/CPresentWin.cpp",
+          "action": "TU-wide .sdata2 pool flip (3 slot(s)): replace every reference to `CPresentU32ToFloatMagic` (+0x0, sz=8, 0x4330000000000000) -> unsigned u32->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(u32)x` / `(f64)(u32)x` cast); `CPresentFrameResetValue` (+0x8, sz=4, 0x00000000) -> `0.0f` (f32); `CPresentAnimStepDelta` (+0xc, sz=4, 0x3f800000) -> `1.0f` (f32). Delete extern declaration(s) in `src/kyoshin/CPresentWin.cpp` for CPresentAnimStepDelta. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "src/kyoshin/CPresentWin.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: CPresentU32ToFloatMagic, CPresentFrameResetValue, CPresentAnimStepDelta."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x10B (3 syms), ours=0x0B (0 literals), extern_labels=3, pool_only_near_misses=0",
+        "slot `CPresentU32ToFloatMagic` (+0x0, sz=8, 0x4330000000000000) -> unsigned u32->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(u32)x` / `(f64)(u32)x` cast) [used in: initPresentWin, openPresentWin]",
+        "slot `CPresentFrameResetValue` (+0x8, sz=4, 0x00000000) -> `0.0f` (f32) [used in: showPresentRank]",
+        "slot `CPresentAnimStepDelta` (+0xc, sz=4, 0x3f800000) -> `1.0f` (f32) [used in: stepPresentOpenAnim__FP11CPresentWin, stepPresentCloseAnim__FP11CPresentWin, stepPresentResultAnim__FP11CPresentWin]",
+        "retail .sdata2 layout (pooldump): +0x000 sz8 CPresentU32ToFloatMagic      4.5036e+15d/176 | +0x008 sz4 CPresentFrameResetValue      0 | +0x00c sz4 CPresentAnimStepDelta        1",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPresentWin --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CPresentWin` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/CPresentWin` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CPresentWin --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/CPresentWin`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 3,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "CPresentU32ToFloatMagic",
+          "offset": "+0x0",
+          "size": 8,
+          "raw_hex": "0x4330000000000000",
+          "kind": "magic_u32_to_float",
+          "literal": "(f32)(u32)x",
+          "replacement": "`CPresentU32ToFloatMagic` (+0x0, sz=8, 0x4330000000000000) -> unsigned u32->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(u32)x` / `(f64)(u32)x` cast)",
+          "users": [
+            "initPresentWin",
+            "openPresentWin"
+          ]
+        },
+        {
+          "name": "CPresentFrameResetValue",
+          "offset": "+0x8",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`CPresentFrameResetValue` (+0x8, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "showPresentRank"
+          ]
+        },
+        {
+          "name": "CPresentAnimStepDelta",
+          "offset": "+0xc",
+          "size": 4,
+          "raw_hex": "0x3f800000",
+          "kind": "f32",
+          "literal": "1.0f",
+          "replacement": "`CPresentAnimStepDelta` (+0xc, sz=4, 0x3f800000) -> `1.0f` (f32)",
+          "users": [
+            "stepPresentOpenAnim__FP11CPresentWin",
+            "stepPresentCloseAnim__FP11CPresentWin",
+            "stepPresentResultAnim__FP11CPresentWin"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/menu/code_80231950",
+      "source_path": "src/kyoshin/menu/code_80231950.cpp",
+      "symbol": "ArtsSlotCursor_refresh__FP16SArtsSub8022FA58",
+      "size": 336,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/menu/code_80231950",
+      "summary": "Flip 9 TU-local .sdata2 extern slot(s) in `kyoshin/menu/code_80231950` (retail 0x38B vs ours 0x10B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/menu/code_80231950.cpp",
+          "action": "TU-wide .sdata2 pool flip (9 slot(s)): replace every reference to `lbl_eu_80668650` (+0x8, sz=4, 0x3f333333) -> `0.7f` (f32); `lbl_eu_80668654` (+0xc, sz=4, 0x3f4ccccd) -> `0.8f` (f32); `lbl_eu_80668658` (+0x10, sz=4, 0x3f19999a) -> `0.6f` (f32); `lbl_eu_8066865C` (+0x14, sz=4, 0x41900000) -> `18.0f` (f32); `lbl_eu_80668660` (+0x18, sz=4, 0x42900000) -> `72.0f` (f32); `lbl_eu_80668664` (+0x1c, sz=4, 0x42fc0000) -> `126.0f` (f32); `lbl_eu_80668668` (+0x20, sz=4, 0x43340000) -> `1.8e+02f` (f32); `lbl_eu_80668678` (+0x30, sz=4, 0x438a0000) -> `276.0f` (f32); `lbl_eu_8066867C` (+0x34, sz=4, 0x41c80000) -> `25.0f` (f32). Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x38B (12 syms), ours=0x10B (3 literals), extern_labels=9, pool_only_near_misses=0",
+        "slot `lbl_eu_80668650` (+0x8, sz=4, 0x3f333333) -> `0.7f` (f32) [used in: ArtsSlotCursor_refresh__FP16SArtsSub8022FA58, ArtsBusyPane_refreshCursor__FP10SArts313E0]",
+        "slot `lbl_eu_80668654` (+0xc, sz=4, 0x3f4ccccd) -> `0.8f` (f32) [used in: ArtsSlotCursor_refresh__FP16SArtsSub8022FA58, ArtsBusyPane_refreshCursor__FP10SArts313E0]",
+        "slot `lbl_eu_80668658` (+0x10, sz=4, 0x3f19999a) -> `0.6f` (f32) [used in: ArtsTableLayout_load__FP10SArts304C4]",
+        "slot `lbl_eu_8066865C` (+0x14, sz=4, 0x41900000) -> `18.0f` (f32) [used in: artsRenderRow__FP10SArts327B0]",
+        "slot `lbl_eu_80668660` (+0x18, sz=4, 0x42900000) -> `72.0f` (f32) [used in: artsRenderRow__FP10SArts327B0]",
+        "slot `lbl_eu_80668664` (+0x1c, sz=4, 0x42fc0000) -> `126.0f` (f32) [used in: artsRenderRow__FP10SArts327B0]",
+        "slot `lbl_eu_80668668` (+0x20, sz=4, 0x43340000) -> `1.8e+02f` (f32) [used in: artsRenderRow__FP10SArts327B0]",
+        "slot `lbl_eu_80668678` (+0x30, sz=4, 0x438a0000) -> `276.0f` (f32) [used in: CMenuArtsSet_completeLayoutIn]",
+        "slot `lbl_eu_8066867C` (+0x34, sz=4, 0x41c80000) -> `25.0f` (f32) [used in: CMenuArtsSet_completeLayoutIn]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 @15276                       1 | +0x004 sz4 @15277                       0 | +0x008 sz4 lbl_eu_80668650              0.7 | +0x00c sz4 lbl_eu_80668654              0.8 | +0x010 sz4 lbl_eu_80668658              0.6 | +0x014 sz4 lbl_eu_8066865C              18 | +0x018 sz4 lbl_eu_80668660              72 | +0x01c sz4 lbl_eu_80668664              126 | +0x020 sz4 lbl_eu_80668668              180 | +0x028 sz8 lbl_eu_80668670              4.5036e+15d/176 | +0x030 sz4 lbl_eu_80668678              276 | +0x034 sz4 lbl_eu_8066867C              25",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/code_80231950 --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/menu/code_80231950` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": "Extern declaration(s) for lbl_eu_80668650, lbl_eu_80668654, lbl_eu_80668658, lbl_eu_8066865C, lbl_eu_80668660, lbl_eu_80668664, lbl_eu_80668668, lbl_eu_80668678, lbl_eu_8066867C live in an unowned/shared header \u2014 do NOT edit headers outside `## Files`; only replace their uses in `src/kyoshin/menu/code_80231950.cpp`.",
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/menu/code_80231950` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/code_80231950 --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/menu/code_80231950`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 9,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80668650",
+          "offset": "+0x8",
+          "size": 4,
+          "raw_hex": "0x3f333333",
+          "kind": "f32",
+          "literal": "0.7f",
+          "replacement": "`lbl_eu_80668650` (+0x8, sz=4, 0x3f333333) -> `0.7f` (f32)",
+          "users": [
+            "ArtsSlotCursor_refresh__FP16SArtsSub8022FA58",
+            "ArtsBusyPane_refreshCursor__FP10SArts313E0"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668654",
+          "offset": "+0xc",
+          "size": 4,
+          "raw_hex": "0x3f4ccccd",
+          "kind": "f32",
+          "literal": "0.8f",
+          "replacement": "`lbl_eu_80668654` (+0xc, sz=4, 0x3f4ccccd) -> `0.8f` (f32)",
+          "users": [
+            "ArtsSlotCursor_refresh__FP16SArtsSub8022FA58",
+            "ArtsBusyPane_refreshCursor__FP10SArts313E0"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668658",
+          "offset": "+0x10",
+          "size": 4,
+          "raw_hex": "0x3f19999a",
+          "kind": "f32",
+          "literal": "0.6f",
+          "replacement": "`lbl_eu_80668658` (+0x10, sz=4, 0x3f19999a) -> `0.6f` (f32)",
+          "users": [
+            "ArtsTableLayout_load__FP10SArts304C4"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066865C",
+          "offset": "+0x14",
+          "size": 4,
+          "raw_hex": "0x41900000",
+          "kind": "f32",
+          "literal": "18.0f",
+          "replacement": "`lbl_eu_8066865C` (+0x14, sz=4, 0x41900000) -> `18.0f` (f32)",
+          "users": [
+            "artsRenderRow__FP10SArts327B0"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668660",
+          "offset": "+0x18",
+          "size": 4,
+          "raw_hex": "0x42900000",
+          "kind": "f32",
+          "literal": "72.0f",
+          "replacement": "`lbl_eu_80668660` (+0x18, sz=4, 0x42900000) -> `72.0f` (f32)",
+          "users": [
+            "artsRenderRow__FP10SArts327B0"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668664",
+          "offset": "+0x1c",
+          "size": 4,
+          "raw_hex": "0x42fc0000",
+          "kind": "f32",
+          "literal": "126.0f",
+          "replacement": "`lbl_eu_80668664` (+0x1c, sz=4, 0x42fc0000) -> `126.0f` (f32)",
+          "users": [
+            "artsRenderRow__FP10SArts327B0"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668668",
+          "offset": "+0x20",
+          "size": 4,
+          "raw_hex": "0x43340000",
+          "kind": "f32",
+          "literal": "1.8e+02f",
+          "replacement": "`lbl_eu_80668668` (+0x20, sz=4, 0x43340000) -> `1.8e+02f` (f32)",
+          "users": [
+            "artsRenderRow__FP10SArts327B0"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668678",
+          "offset": "+0x30",
+          "size": 4,
+          "raw_hex": "0x438a0000",
+          "kind": "f32",
+          "literal": "276.0f",
+          "replacement": "`lbl_eu_80668678` (+0x30, sz=4, 0x438a0000) -> `276.0f` (f32)",
+          "users": [
+            "CMenuArtsSet_completeLayoutIn"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066867C",
+          "offset": "+0x34",
+          "size": 4,
+          "raw_hex": "0x41c80000",
+          "kind": "f32",
+          "literal": "25.0f",
+          "replacement": "`lbl_eu_8066867C` (+0x34, sz=4, 0x41c80000) -> `25.0f` (f32)",
+          "users": [
+            "CMenuArtsSet_completeLayoutIn"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/code_8027513C",
+      "source_path": "src/kyoshin/code_8027513C.cpp",
+      "symbol": "tboxState1Tick__FP15UnkCode8027513C",
+      "size": 280,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/code_8027513C",
+      "summary": "Flip 1 TU-local .sdata2 extern slot(s) in `kyoshin/code_8027513C` (retail 0x28B vs ours 0x24B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/code_8027513C.cpp",
+          "action": "TU-wide .sdata2 pool flip (1 slot(s)): replace every reference to `lbl_eu_806689E8` (+0x10, sz=4, 0x3f800000) -> `1.0f` (f32). Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "src/kyoshin/code_8027513C.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: lbl_eu_806689E8."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x28B (9 syms), ours=0x24B (9 literals), extern_labels=1, pool_only_near_misses=0",
+        "slot `lbl_eu_806689E8` (+0x10, sz=4, 0x3f800000) -> `1.0f` (f32) [used in: tboxState1Tick__FP15UnkCode8027513C]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_806689D8              -4 | +0x004 sz4 lbl_eu_806689DC              0.9 | +0x008 sz4 lbl_eu_806689E0              0 | +0x00c sz4 lbl_eu_806689E4              0.01 | +0x010 sz4 lbl_eu_806689E8              1 | +0x014 sz4 lbl_eu_806689EC              30 | +0x018 sz4 lbl_eu_806689F0              0.001 | +0x01c sz4 lbl_eu_806689F4              0.1 | +0x020 sz8 lbl_eu_806689F8              3.43323e-06d/0.4",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_8027513C --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/code_8027513C` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/code_8027513C` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_8027513C --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/code_8027513C`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 1,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_806689E8",
+          "offset": "+0x10",
+          "size": 4,
+          "raw_hex": "0x3f800000",
+          "kind": "f32",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_806689E8` (+0x10, sz=4, 0x3f800000) -> `1.0f` (f32)",
+          "users": [
+            "tboxState1Tick__FP15UnkCode8027513C"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/kyoshin/code_8028130C",
+      "source_path": "src/kyoshin/code_8028130C.cpp",
+      "symbol": "SysWinLog_PollBattleEnd__Fv",
+      "size": 336,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/kyoshin/code_8028130C",
+      "summary": "Flip 2 TU-local .sdata2 extern slot(s) in `kyoshin/code_8028130C` (retail 0x8B vs ours 0x0B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/code_8028130C.cpp",
+          "action": "TU-wide .sdata2 pool flip (2 slot(s)): replace every reference to `lbl_eu_80668AE0` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32); `lbl_eu_80668AE4` (+0x4, sz=4, 0x3e19999a) -> `0.15f` (f32). Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x8B (2 syms), ours=0x0B (0 literals), extern_labels=2, pool_only_near_misses=0",
+        "slot `lbl_eu_80668AE0` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32) [used in: SysWinLog_PollBattleEnd__Fv]",
+        "slot `lbl_eu_80668AE4` (+0x4, sz=4, 0x3e19999a) -> `0.15f` (f32) [used in: SysWinLog_PollBattleEnd__Fv]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80668AE0              0 | +0x004 sz4 lbl_eu_80668AE4              0.15",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_8028130C --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/code_8028130C` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": "Extern declaration(s) for lbl_eu_80668AE0, lbl_eu_80668AE4 live in an unowned/shared header \u2014 do NOT edit headers outside `## Files`; only replace their uses in `src/kyoshin/code_8028130C.cpp`.",
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `kyoshin/code_8028130C` (`.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_8028130C --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py kyoshin/code_8028130C`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 2,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80668AE0",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`lbl_eu_80668AE0` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "SysWinLog_PollBattleEnd__Fv"
+          ]
+        },
+        {
+          "name": "lbl_eu_80668AE4",
+          "offset": "+0x4",
+          "size": 4,
+          "raw_hex": "0x3e19999a",
+          "kind": "f32",
+          "literal": "0.15f",
+          "replacement": "`lbl_eu_80668AE4` (+0x4, sz=4, 0x3e19999a) -> `0.15f` (f32)",
+          "users": [
+            "SysWinLog_PollBattleEnd__Fv"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/nw4r/src/g3d/g3d_draw",
+      "source_path": "libs/nw4r/src/g3d/g3d_draw.cpp",
+      "symbol": "SetUpMdlZ__Q34nw4r3g3d22@unnamed@g3d_draw_cpp@FPUlQ34nw4r3g3d6ResMdlPCQ34nw4r4math5MTX34PCUcPQ34nw4r3g3d21DrawResMdlReplacement",
+      "size": 356,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/nw4r/src/g3d/g3d_draw",
+      "summary": "Flip 3 TU-local .sdata2 extern slot(s) in `nw4r/src/g3d/g3d_draw` (retail 0x10B vs ours 0x0B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "libs/nw4r/src/g3d/g3d_draw.cpp",
+          "action": "TU-wide .sdata2 pool flip (3 slot(s)): replace every reference to `lbl_eu_80669C48` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32); `lbl_eu_80669C4C` (+0x4, sz=4, 0xc0000000) -> `-2.0f` (f32); `lbl_eu_80669C50` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2]). Delete extern declaration(s) in `libs/nw4r/src/g3d/g3d_draw.cpp` for lbl_eu_80669C48, lbl_eu_80669C4C, lbl_eu_80669C50. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x10B (3 syms), ours=0x0B (0 literals), extern_labels=3, pool_only_near_misses=0",
+        "slot `lbl_eu_80669C48` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32) [used in: GetIndMtxOp__Q34nw4r3g3d6detailFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp, SetUpMdlZ__Q34nw4r3g3d22@unnamed@g3d_draw_cpp@FPUlQ34nw4r3g3d6ResMdlPCQ34nw4r4math5MTX34PCUcPQ34nw4r3g3d21DrawResMdlReplacement]",
+        "slot `lbl_eu_80669C4C` (+0x4, sz=4, 0xc0000000) -> `-2.0f` (f32) [used in: GetIndMtxOp__Q34nw4r3g3d6detailFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp]",
+        "slot `lbl_eu_80669C50` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2]) [used in: GetIndMtxOp__Q34nw4r3g3d6detailFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_80669C48              0 | +0x004 sz4 lbl_eu_80669C4C              -2 | +0x008 sz8 lbl_eu_80669C50              0.0078125d/1",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/g3d/g3d_draw --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/g3d/g3d_draw` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `nw4r/src/g3d/g3d_draw` (`.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/g3d/g3d_draw --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/g3d/g3d_draw`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 3,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_80669C48",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`lbl_eu_80669C48` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "GetIndMtxOp__Q34nw4r3g3d6detailFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp",
+            "SetUpMdlZ__Q34nw4r3g3d22@unnamed@g3d_draw_cpp@FPUlQ34nw4r3g3d6ResMdlPCQ34nw4r4math5MTX34PCUcPQ34nw4r3g3d21DrawResMdlReplacement"
+          ]
+        },
+        {
+          "name": "lbl_eu_80669C4C",
+          "offset": "+0x4",
+          "size": 4,
+          "raw_hex": "0xc0000000",
+          "kind": "f32",
+          "literal": "-2.0f",
+          "replacement": "`lbl_eu_80669C4C` (+0x4, sz=4, 0xc0000000) -> `-2.0f` (f32)",
+          "users": [
+            "GetIndMtxOp__Q34nw4r3g3d6detailFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp"
+          ]
+        },
+        {
+          "name": "lbl_eu_80669C50",
+          "offset": "+0x8",
+          "size": 8,
+          "raw_hex": "0x3f80000000000000",
+          "kind": "f32_trailing_pad",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_80669C50` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2])",
+          "users": [
+            "GetIndMtxOp__Q34nw4r3g3d6detailFQ34nw4r3g3d6ResMatQ34nw4r3g3d7ResNodeQ34nw4r3g3d6ResShp"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/nw4r/src/snd/snd_SoundArchivePlayer",
+      "source_path": "libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp",
+      "symbol": "PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei",
+      "size": 440,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/nw4r/src/snd/snd_SoundArchivePlayer",
+      "summary": "Flip 2 TU-local .sdata2 extern slot(s) in `nw4r/src/snd/snd_SoundArchivePlayer` (retail 0x10B vs ours 0xcB, unlocks +2 \u2713).",
+      "proposed_edits": [
+        {
+          "file": "libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp",
+          "action": "TU-wide .sdata2 pool flip (2 slot(s)): replace every reference to `lbl_eu_8066A048` (+0x0, sz=4, 0x42fe0000) -> `127.0f` (f32); `lbl_eu_8066A050` (+0x8, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast). Delete extern declaration(s) in `libs/nw4r/src/snd/snd_SoundArchivePlayer.cpp` for lbl_eu_8066A048, lbl_eu_8066A050. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x10B (2 syms), ours=0xcB (2 literals), extern_labels=2, pool_only_near_misses=2",
+        "expected \u2713 gain (2 pool-only near-miss fn(s)): PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei, PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13WaveSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei",
+        "slot `lbl_eu_8066A048` (+0x0, sz=4, 0x42fe0000) -> `127.0f` (f32) [used in: PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc]",
+        "slot `lbl_eu_8066A050` (+0x8, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast) [used in: PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_8066A048              127 | +0x008 sz8 lbl_eu_8066A050              4.5036e+15d/176",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/snd/snd_SoundArchivePlayer --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/snd/snd_SoundArchivePlayer` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 2,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `nw4r/src/snd/snd_SoundArchivePlayer` (`.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/snd/snd_SoundArchivePlayer --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/snd/snd_SoundArchivePlayer`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 2,
+      "pool_only_functions": [
+        "PrepareStrmImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9StrmSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13StrmSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei",
+        "PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive13WaveSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypei"
+      ],
+      "slots": [
+        {
+          "name": "lbl_eu_8066A048",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x42fe0000",
+          "kind": "f32",
+          "literal": "127.0f",
+          "replacement": "`lbl_eu_8066A048` (+0x0, sz=4, 0x42fe0000) -> `127.0f` (f32)",
+          "users": [
+            "PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066A050",
+          "offset": "+0x8",
+          "size": 8,
+          "raw_hex": "0x4330000080000000",
+          "kind": "magic_s32_to_float",
+          "literal": "(f32)(s32)x",
+          "replacement": "`lbl_eu_8066A050` (+0x8, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast)",
+          "users": [
+            "PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/nw4r/src/snd/snd_StrmPlayer",
+      "source_path": "libs/nw4r/src/snd/snd_StrmPlayer.cpp",
+      "symbol": "InitParam__Q44nw4r3snd6detail10StrmPlayerFv",
+      "size": 308,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/nw4r/src/snd/snd_StrmPlayer",
+      "summary": "Flip 2 TU-local .sdata2 extern slot(s) in `nw4r/src/snd/snd_StrmPlayer` (retail 0x28B vs ours 0x20B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "libs/nw4r/src/snd/snd_StrmPlayer.cpp",
+          "action": "TU-wide .sdata2 pool flip (2 slot(s)): replace every reference to `lbl_eu_8066A060` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32); `lbl_eu_8066A078` (+0x18, sz=4, 0x3f800000) -> `1.0f` (f32). Delete extern declaration(s) in `libs/nw4r/src/snd/snd_StrmPlayer.cpp` for lbl_eu_8066A060, lbl_eu_8066A078. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x28B (6 syms), ours=0x20B (6 literals), extern_labels=2, pool_only_near_misses=0",
+        "slot `lbl_eu_8066A060` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32) [used in: InitParam__Q44nw4r3snd6detail10StrmPlayerFv]",
+        "slot `lbl_eu_8066A078` (+0x18, sz=4, 0x3f800000) -> `1.0f` (f32) [used in: InitParam__Q44nw4r3snd6detail10StrmPlayerFv]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_8066A060              0 | +0x008 sz8 lbl_eu_8066A068              4.5036e+15d/176 | +0x010 sz8 lbl_eu_8066A070              4.5036e+15d/176 | +0x018 sz4 lbl_eu_8066A078              1 | +0x01c sz4 lbl_eu_8066A07C              127 | +0x020 sz8 lbl_eu_8066A080              1.92415e+12d/63",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/snd/snd_StrmPlayer --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/snd/snd_StrmPlayer` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `nw4r/src/snd/snd_StrmPlayer` (`.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/snd/snd_StrmPlayer --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/snd/snd_StrmPlayer`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 2,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_8066A060",
+          "offset": "+0x0",
+          "size": 4,
+          "raw_hex": "0x00000000",
+          "kind": "f32",
+          "literal": "0.0f",
+          "replacement": "`lbl_eu_8066A060` (+0x0, sz=4, 0x00000000) -> `0.0f` (f32)",
+          "users": [
+            "InitParam__Q44nw4r3snd6detail10StrmPlayerFv"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066A078",
+          "offset": "+0x18",
+          "size": 4,
+          "raw_hex": "0x3f800000",
+          "kind": "f32",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_8066A078` (+0x18, sz=4, 0x3f800000) -> `1.0f` (f32)",
+          "users": [
+            "InitParam__Q44nw4r3snd6detail10StrmPlayerFv"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/nw4r/src/ut/ut_CharWriter",
+      "source_path": "libs/nw4r/src/ut/ut_CharWriter.cpp",
+      "symbol": "PrintGlyph__Q34nw4r2ut10CharWriterFfffRCQ34nw4r2ut5Glyph",
+      "size": 636,
+      "pct": 82.89,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/nw4r/src/ut/ut_CharWriter",
+      "summary": "Flip 1 TU-local .sdata2 extern slot(s) in `nw4r/src/ut/ut_CharWriter` (retail 0x20B vs ours 0x14B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "libs/nw4r/src/ut/ut_CharWriter.cpp",
+          "action": "TU-wide .sdata2 pool flip (1 slot(s)): replace every reference to `lbl_eu_8066A158` (+0x18, sz=8, 0x4330000000000000) -> unsigned u32->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(u32)x` / `(f64)(u32)x` cast). Delete extern declaration(s) in `libs/nw4r/src/ut/ut_CharWriter.cpp` for lbl_eu_8066A158. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x20B (5 syms), ours=0x14B (4 literals), extern_labels=1, pool_only_near_misses=0",
+        "slot `lbl_eu_8066A158` (+0x18, sz=8, 0x4330000000000000) -> unsigned u32->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(u32)x` / `(f64)(u32)x` cast) [used in: PrintGlyph__Q34nw4r2ut10CharWriterFfffRCQ34nw4r2ut5Glyph]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_8066A140              0 | +0x004 sz4 lbl_eu_8066A144              1 | +0x008 sz8 lbl_eu_8066A148              4.5036e+15d/176 | +0x010 sz4 lbl_eu_8066A150              0.5 | +0x018 sz8 lbl_eu_8066A158              4.5036e+15d/176",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/ut/ut_CharWriter --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/ut/ut_CharWriter` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `nw4r/src/ut/ut_CharWriter` (`.venv/bin/python3 tools/coop/hexdiff.py nw4r/src/ut/ut_CharWriter --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py nw4r/src/ut/ut_CharWriter`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 1,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_8066A158",
+          "offset": "+0x18",
+          "size": 8,
+          "raw_hex": "0x4330000000000000",
+          "kind": "magic_u32_to_float",
+          "literal": "(f32)(u32)x",
+          "replacement": "`lbl_eu_8066A158` (+0x18, sz=8, 0x4330000000000000) -> unsigned u32->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(u32)x` / `(f64)(u32)x` cast)",
+          "users": [
+            "PrintGlyph__Q34nw4r2ut10CharWriterFfffRCQ34nw4r2ut5Glyph"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/monolib/src/math/CQuat",
+      "source_path": "libs/monolib/src/math/CQuat.cpp",
+      "symbol": "setRotZXY__Q22ml5CQuatFPCQ22ml5CVec3",
+      "size": 436,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/monolib/src/math/CQuat",
+      "summary": "Flip 1 TU-local .sdata2 extern slot(s) in `monolib/src/math/CQuat` (retail 0x10B vs ours 0xcB, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "libs/monolib/src/math/CQuat.cpp",
+          "action": "TU-wide .sdata2 pool flip (1 slot(s)): replace every reference to `lbl_eu_8066A270` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2]). Delete extern declaration(s) in `libs/monolib/src/math/CQuat.cpp` for lbl_eu_8066A270. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x10B (3 syms), ours=0xcB (3 literals), extern_labels=1, pool_only_near_misses=0",
+        "slot `lbl_eu_8066A270` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2]) [used in: setRotZXY__Q22ml5CQuatFPCQ22ml5CVec3]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_8066A268              40.7437 | +0x004 sz4 lbl_eu_8066A26C              0 | +0x008 sz8 lbl_eu_8066A270              0.0078125d/1",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/math/CQuat --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py monolib/src/math/CQuat` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `monolib/src/math/CQuat` (`.venv/bin/python3 tools/coop/hexdiff.py monolib/src/math/CQuat --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py monolib/src/math/CQuat`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 1,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_8066A270",
+          "offset": "+0x8",
+          "size": 8,
+          "raw_hex": "0x3f80000000000000",
+          "kind": "f32_trailing_pad",
+          "literal": "1.0f",
+          "replacement": "`lbl_eu_8066A270` (+0x8, sz=8 = f32 + 4B linker pad, 0x3f80000000000000) -> `1.0f` (f32, NOT float[2])",
+          "users": [
+            "setRotZXY__Q22ml5CQuatFPCQ22ml5CVec3"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/monolib/src/core/CViewFrame",
+      "source_path": "libs/monolib/src/core/CViewFrame.cpp",
+      "symbol": "CView_UnkVirtualFunc1__10CViewFrameFv",
+      "size": 1364,
+      "pct": 69.22,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/monolib/src/core/CViewFrame",
+      "summary": "Flip 1 TU-local .sdata2 extern slot(s) in `monolib/src/core/CViewFrame` (retail 0x38B vs ours 0x2cB, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "libs/monolib/src/core/CViewFrame.cpp",
+          "action": "TU-wide .sdata2 pool flip (1 slot(s)): replace every reference to `lbl_eu_8066A300` (+0x18, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast). Delete extern declaration(s) in `libs/monolib/src/core/CViewFrame.cpp` for lbl_eu_8066A300. Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x38B (12 syms), ours=0x2cB (11 literals), extern_labels=1, pool_only_near_misses=0",
+        "slot `lbl_eu_8066A300` (+0x18, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast) [used in: CView_UnkVirtualFunc1__10CViewFrameFv, CView_UnkVirtualFunc9__10CViewFrameFv]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_8066A2E8              0 | +0x004 sz4 lbl_eu_8066A2EC              0.5 | +0x008 sz4 lbl_eu_8066A2F0              1 | +0x00c sz4 lbl_eu_8066A2F4              0.8 | +0x010 sz4 lbl_eu_8066A2F8              0.4 | +0x014 sz4 lbl_eu_8066A2FC              0.6 | +0x018 sz8 lbl_eu_8066A300              4.5036e+15d/176 | +0x020 sz4 lbl_eu_8066A308              0.114477 | +0x024 sz4 lbl_eu_8066A30C              0.298912 | +0x028 sz4 lbl_eu_8066A310              0.586611 | +0x02c sz4 lbl_eu_8066A314              0.7 | +0x030 sz8 lbl_eu_8066A318              0.025d/1.2",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/CViewFrame --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py monolib/src/core/CViewFrame` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": "`libs/monolib/src/core/CViewFrame.cpp` is currently reserved (`pack.is_reserved_file`); wave select will hold it until unreserved.",
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `monolib/src/core/CViewFrame` (`.venv/bin/python3 tools/coop/hexdiff.py monolib/src/core/CViewFrame --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py monolib/src/core/CViewFrame`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 1,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_8066A300",
+          "offset": "+0x18",
+          "size": 8,
+          "raw_hex": "0x4330000080000000",
+          "kind": "magic_s32_to_float",
+          "literal": "(f32)(s32)x",
+          "replacement": "`lbl_eu_8066A300` (+0x18, sz=8, 0x4330000080000000) -> signed int->float magic double (replace manual union/magic subtraction with a plain C++ `(f32)(s32)x` / `(f64)(s32)x` cast)",
+          "users": [
+            "CView_UnkVirtualFunc1__10CViewFrameFv",
+            "CView_UnkVirtualFunc9__10CViewFrameFv"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "main/monolib/src/scn/CScnVirtualLight",
+      "source_path": "libs/monolib/src/scn/CScnVirtualLight.cpp",
+      "symbol": "scnVlUpdate__FP16CScnVirtualLightP14CScnEnvLgtDataPCQ22ml5CVec3if",
+      "size": 656,
+      "pct": 100.0,
+      "root_cause": "pool_flip_extern_sdata2",
+      "group_key": "floatpool::pool_flip_extern_sdata2::main/monolib/src/scn/CScnVirtualLight",
+      "summary": "Flip 16 TU-local .sdata2 extern slot(s) in `monolib/src/scn/CScnVirtualLight` (retail 0x70B vs ours 0x30B, keeps all \u2713 and aligns .sdata2 to retail).",
+      "proposed_edits": [
+        {
+          "file": "libs/monolib/src/scn/CScnVirtualLight.cpp",
+          "action": "TU-wide .sdata2 pool flip (16 slot(s)): replace every reference to `lbl_eu_8066AA3C` (+0x2c, sz=4, 0xbf1409a2) -> `-0.578272f` (f32); `lbl_eu_8066AA40` (+0x30, sz=4, 0x3f135419) -> `0.575502f` (f32); `lbl_eu_8066AA44` (+0x34, sz=4, 0x3f13d652) -> `0.577489f` (f32); `lbl_eu_8066AA48` (+0x38, sz=4, 0x3f13bb1f) -> `0.577074f` (f32); `lbl_eu_8066AA4C` (+0x3c, sz=4, 0xbf1005e6) -> `-0.56259f` (f32); `lbl_eu_8066AA50` (+0x40, sz=4, 0x3f0e7760) -> `0.556509f` (f32); `lbl_eu_8066AA54` (+0x44, sz=4, 0x3f1c8399) -> `0.611383f` (f32); `lbl_eu_8066AA58` (+0x48, sz=4, 0x3f0de3b9) -> `0.554256f` (f32); `lbl_eu_8066AA5C` (+0x4c, sz=4, 0x3f1403ac) -> `0.578181f` (f32); `lbl_eu_8066AA60` (+0x50, sz=4, 0xbf194802) -> `-0.598755f` (f32); `lbl_eu_8066AA64` (+0x54, sz=4, 0x3dcccccd) -> `0.1f` (f32); `lbl_eu_8066AA68` (+0x58, sz=4, 0x3ad82342) -> `0.001649f` (f32); `lbl_eu_8066AA6C` (+0x5c, sz=4, 0xbf6538ef) -> `-0.8954f` (f32); `lbl_eu_8066AA70` (+0x60, sz=4, 0x3ee3f8fd) -> `0.445259f` (f32); `lbl_eu_8066AA74` (+0x64, sz=4, 0x3f666666) -> `0.9f` (f32); `lbl_eu_8066AA78` (+0x68, sz=8 = f32 + 4B linker pad, 0x3d23d70a00000000) -> `0.04f` (f32, NOT float[2]). Remove any `__declspec(section \".sdata2\")` definitions for those slots if present. Leave cross-TU named globals untouched."
+        },
+        {
+          "file": "libs/monolib/src/scn/CScnVirtualLight.hpp",
+          "action": "Delete the TU-local .sdata2 extern declaration(s) for: lbl_eu_8066AA3C, lbl_eu_8066AA40, lbl_eu_8066AA44, lbl_eu_8066AA48, lbl_eu_8066AA4C, lbl_eu_8066AA50, lbl_eu_8066AA54, lbl_eu_8066AA58, lbl_eu_8066AA5C, lbl_eu_8066AA60, lbl_eu_8066AA64, lbl_eu_8066AA68, lbl_eu_8066AA6C, lbl_eu_8066AA70, lbl_eu_8066AA74, lbl_eu_8066AA78."
+        }
+      ],
+      "evidence": [
+        "census: tags=[EXTERN] retail .sdata2=0x70B (27 syms), ours=0x30B (12 literals), extern_labels=16, pool_only_near_misses=0",
+        "slot `lbl_eu_8066AA3C` (+0x2c, sz=4, 0xbf1409a2) -> `-0.578272f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA40` (+0x30, sz=4, 0x3f135419) -> `0.575502f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA44` (+0x34, sz=4, 0x3f13d652) -> `0.577489f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA48` (+0x38, sz=4, 0x3f13bb1f) -> `0.577074f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA4C` (+0x3c, sz=4, 0xbf1005e6) -> `-0.56259f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA50` (+0x40, sz=4, 0x3f0e7760) -> `0.556509f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA54` (+0x44, sz=4, 0x3f1c8399) -> `0.611383f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA58` (+0x48, sz=4, 0x3f0de3b9) -> `0.554256f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA5C` (+0x4c, sz=4, 0x3f1403ac) -> `0.578181f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA60` (+0x50, sz=4, 0xbf194802) -> `-0.598755f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA64` (+0x54, sz=4, 0x3dcccccd) -> `0.1f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA68` (+0x58, sz=4, 0x3ad82342) -> `0.001649f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA6C` (+0x5c, sz=4, 0xbf6538ef) -> `-0.8954f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA70` (+0x60, sz=4, 0x3ee3f8fd) -> `0.445259f` (f32) [used in: scnVlInitLights2]",
+        "slot `lbl_eu_8066AA74` (+0x64, sz=4, 0x3f666666) -> `0.9f` (f32) [used in: scnVlUpdate__FP16CScnVirtualLightP14CScnEnvLgtDataPCQ22ml5CVec3if]",
+        "slot `lbl_eu_8066AA78` (+0x68, sz=8 = f32 + 4B linker pad, 0x3d23d70a00000000) -> `0.04f` (f32, NOT float[2]) [used in: scnVlBlendStep]",
+        "retail .sdata2 layout (pooldump): +0x000 sz4 lbl_eu_8066AA10              5 | +0x004 sz4 lbl_eu_8066AA14              0.5 | +0x008 sz4 lbl_eu_8066AA18              1 | +0x00c sz4 lbl_eu_8066AA1C              -4 | +0x010 sz4 lbl_eu_8066AA20              4 | +0x014 sz4 lbl_eu_8066AA24              0 | +0x018 sz4 lbl_eu_8066AA28              0.4 | +0x01c sz4 lbl_eu_8066AA2C              0.341176 | +0x020 sz4 lbl_eu_8066AA30              0.294118 | +0x024 sz4 lbl_eu_8066AA34              -3 | +0x028 sz4 lbl_eu_8066AA38              0.25 | +0x02c sz4 lbl_eu_8066AA3C              -0.578272 | +0x030 sz4 lbl_eu_8066AA40              0.575502 | +0x034 sz4 lbl_eu_8066AA44              0.577489 | +0x038 sz4 lbl_eu_8066AA48              0.577074 | +0x03c sz4 lbl_eu_8066AA4C              -0.56259 | +0x040 sz4 lbl_eu_8066AA50              0.556509 | +0x044 sz4 lbl_eu_8066AA54              0.611383 | +0x048 sz4 lbl_eu_8066AA58              0.554256 | +0x04c sz4 lbl_eu_8066AA5C              0.578181 | +0x050 sz4 lbl_eu_8066AA60              -0.598755 | +0x054 sz4 lbl_eu_8066AA64              0.1 | +0x058 sz4 lbl_eu_8066AA68              0.001649 | +0x05c sz4 lbl_eu_8066AA6C              -0.8954 | +0x060 sz4 lbl_eu_8066AA70              0.445259 | +0x064 sz4 lbl_eu_8066AA74              0.9 | +0x068 sz8 lbl_eu_8066AA78              3.52429e-14d/0.04",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnVirtualLight --all` (no lost \u2713) and `.venv/bin/python3 tools/coop/floatpool/pooldump.py monolib/src/scn/CScnVirtualLight` (.sdata2 equal up to linker padding)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no lost \u2713 in `monolib/src/scn/CScnVirtualLight` (`.venv/bin/python3 tools/coop/hexdiff.py monolib/src/scn/CScnVirtualLight --all`), the unit's `.sdata2` equals retail up to linker padding (`.venv/bin/python3 tools/coop/floatpool/pooldump.py monolib/src/scn/CScnVirtualLight`), extern lines and `__declspec(section \".sdata2\")` definitions for those slots removed (within owned files), and cross-TU named globals untouched.",
+      "extern_slot_count": 16,
+      "pool_only_functions": [],
+      "slots": [
+        {
+          "name": "lbl_eu_8066AA3C",
+          "offset": "+0x2c",
+          "size": 4,
+          "raw_hex": "0xbf1409a2",
+          "kind": "f32",
+          "literal": "-0.578272f",
+          "replacement": "`lbl_eu_8066AA3C` (+0x2c, sz=4, 0xbf1409a2) -> `-0.578272f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA40",
+          "offset": "+0x30",
+          "size": 4,
+          "raw_hex": "0x3f135419",
+          "kind": "f32",
+          "literal": "0.575502f",
+          "replacement": "`lbl_eu_8066AA40` (+0x30, sz=4, 0x3f135419) -> `0.575502f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA44",
+          "offset": "+0x34",
+          "size": 4,
+          "raw_hex": "0x3f13d652",
+          "kind": "f32",
+          "literal": "0.577489f",
+          "replacement": "`lbl_eu_8066AA44` (+0x34, sz=4, 0x3f13d652) -> `0.577489f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA48",
+          "offset": "+0x38",
+          "size": 4,
+          "raw_hex": "0x3f13bb1f",
+          "kind": "f32",
+          "literal": "0.577074f",
+          "replacement": "`lbl_eu_8066AA48` (+0x38, sz=4, 0x3f13bb1f) -> `0.577074f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA4C",
+          "offset": "+0x3c",
+          "size": 4,
+          "raw_hex": "0xbf1005e6",
+          "kind": "f32",
+          "literal": "-0.56259f",
+          "replacement": "`lbl_eu_8066AA4C` (+0x3c, sz=4, 0xbf1005e6) -> `-0.56259f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA50",
+          "offset": "+0x40",
+          "size": 4,
+          "raw_hex": "0x3f0e7760",
+          "kind": "f32",
+          "literal": "0.556509f",
+          "replacement": "`lbl_eu_8066AA50` (+0x40, sz=4, 0x3f0e7760) -> `0.556509f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA54",
+          "offset": "+0x44",
+          "size": 4,
+          "raw_hex": "0x3f1c8399",
+          "kind": "f32",
+          "literal": "0.611383f",
+          "replacement": "`lbl_eu_8066AA54` (+0x44, sz=4, 0x3f1c8399) -> `0.611383f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA58",
+          "offset": "+0x48",
+          "size": 4,
+          "raw_hex": "0x3f0de3b9",
+          "kind": "f32",
+          "literal": "0.554256f",
+          "replacement": "`lbl_eu_8066AA58` (+0x48, sz=4, 0x3f0de3b9) -> `0.554256f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA5C",
+          "offset": "+0x4c",
+          "size": 4,
+          "raw_hex": "0x3f1403ac",
+          "kind": "f32",
+          "literal": "0.578181f",
+          "replacement": "`lbl_eu_8066AA5C` (+0x4c, sz=4, 0x3f1403ac) -> `0.578181f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA60",
+          "offset": "+0x50",
+          "size": 4,
+          "raw_hex": "0xbf194802",
+          "kind": "f32",
+          "literal": "-0.598755f",
+          "replacement": "`lbl_eu_8066AA60` (+0x50, sz=4, 0xbf194802) -> `-0.598755f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA64",
+          "offset": "+0x54",
+          "size": 4,
+          "raw_hex": "0x3dcccccd",
+          "kind": "f32",
+          "literal": "0.1f",
+          "replacement": "`lbl_eu_8066AA64` (+0x54, sz=4, 0x3dcccccd) -> `0.1f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA68",
+          "offset": "+0x58",
+          "size": 4,
+          "raw_hex": "0x3ad82342",
+          "kind": "f32",
+          "literal": "0.001649f",
+          "replacement": "`lbl_eu_8066AA68` (+0x58, sz=4, 0x3ad82342) -> `0.001649f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA6C",
+          "offset": "+0x5c",
+          "size": 4,
+          "raw_hex": "0xbf6538ef",
+          "kind": "f32",
+          "literal": "-0.8954f",
+          "replacement": "`lbl_eu_8066AA6C` (+0x5c, sz=4, 0xbf6538ef) -> `-0.8954f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA70",
+          "offset": "+0x60",
+          "size": 4,
+          "raw_hex": "0x3ee3f8fd",
+          "kind": "f32",
+          "literal": "0.445259f",
+          "replacement": "`lbl_eu_8066AA70` (+0x60, sz=4, 0x3ee3f8fd) -> `0.445259f` (f32)",
+          "users": [
+            "scnVlInitLights2"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA74",
+          "offset": "+0x64",
+          "size": 4,
+          "raw_hex": "0x3f666666",
+          "kind": "f32",
+          "literal": "0.9f",
+          "replacement": "`lbl_eu_8066AA74` (+0x64, sz=4, 0x3f666666) -> `0.9f` (f32)",
+          "users": [
+            "scnVlUpdate__FP16CScnVirtualLightP14CScnEnvLgtDataPCQ22ml5CVec3if"
+          ]
+        },
+        {
+          "name": "lbl_eu_8066AA78",
+          "offset": "+0x68",
+          "size": 8,
+          "raw_hex": "0x3d23d70a00000000",
+          "kind": "f32_trailing_pad",
+          "literal": "0.04f",
+          "replacement": "`lbl_eu_8066AA78` (+0x68, sz=8 = f32 + 4B linker pad, 0x3d23d70a00000000) -> `0.04f` (f32, NOT float[2])",
+          "users": [
+            "scnVlBlendStep"
+          ]
+        }
+      ]
+    }
+  ]
+}

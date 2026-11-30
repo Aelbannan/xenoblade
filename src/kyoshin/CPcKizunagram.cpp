@@ -499,13 +499,9 @@ void KizunagramPulseFall(CPcKizunagram* self) {
 }
 
 void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
-    // Declaration order nudges MWCC's nonvolatile coloring toward retail
-    // (base, count, i, k, table ascending); id-before-val flips their pair.
     u8 count;
     u8 i;
     u32 k;
-    int id;
-    u16 val;
     const void* table;
     table = getFP(lbl_eu_8050D868 + 0x7f);
     count = (u8)Bdat_GetMaxRow_B1EC((void*)table);
@@ -517,10 +513,12 @@ void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value) {
         char buf1[0x20];
         sprintf(buf1, lbl_eu_8050D868 + 0x96, (u8)k);
         u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf1, (s8)self->mField28 + 1);
-        // Retail evaluates the rand column first (keeping raw e8 live across
-        // the call), then derives id from the masked byte.
-        u16 val = (u16)CtrlRemote_TouchBitByArg((e8 & 0xff) + 0x29);
-        int id = (u8)e8 + 1;
+        // Declare both before the call; the rand column is evaluated first
+        // (keeping raw e8 live across it), then the row id is derived.
+        int id;
+        u16 val;
+        val = (u16)CtrlRemote_TouchBitByArg((e8 & 0xff) + 0x29);
+        id = (u8)e8 + 1;
 
         char* str1 = (char*)BdatTouchStringCell(lbl_eu_8050D868 + 0xa0, lbl_eu_8050D868 + 0xaf, id);
         nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(str1, true);

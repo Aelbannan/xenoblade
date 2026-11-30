@@ -1865,14 +1865,17 @@ extern "C" void ObjPc_BattleStartReset_969C(cf::CfObjectImplPc* self)
             self->field_18->vf304(3);
             cf::CfObjectImplPc2F4* t = self->field_18->vf2F4();
             // Scale byte selected by t's s16 offset into the table at +0x04;
-            // converted through MWCC's uint->double magic (lbl_eu_80666BD8).
+            // the byte-to-float conversion is a value of its own, multiplied
+            // by the entry's scale (MWCC's 2^52 bias lives at lbl_eu_80666BD8).
             f32 scale = t->field_10;
-            self->field_18->vf2FC((s32)(((u8*)t + t->field_02)[4] * scale));
+            f32 factor = (f32)((u8*)t + t->field_02)[4];
+            self->field_18->vf2FC((s32)(factor * scale));
         } else if (self->field_18->vf308() == 0) {
             self->field_18->vf304(1);
             cf::CfObjectImplPc2F4* t = self->field_18->vf2F4();
             f32 scale = t->field_10;
-            self->field_18->vf2FC((s32)(((u8*)t + t->field_02)[4] * scale));
+            f32 factor = (f32)((u8*)t + t->field_02)[4];
+            self->field_18->vf2FC((s32)(factor * scale));
         }
     }
 }

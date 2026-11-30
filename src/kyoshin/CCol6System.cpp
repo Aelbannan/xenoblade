@@ -3109,7 +3109,7 @@ void CCol6Invite::Move() {
 
     u8 found;
     u32 i;
-    u32 cnt = (u8)CtrlRemote_TouchBitByArg(0x7fc);
+    u8 cnt = (u8)CtrlRemote_TouchBitByArg(0x7fc);
     for (i = 0; i < 5; i++) {
         if (cnt >= t1.bytes[(u8)i] && CtrlRemote_TouchBitByArg((u8)i + 0x804) == 0) {
             found = 1;

@@ -682,13 +682,13 @@ extern "C" void drawBorderEdge__10CViewFrameFPvPv(CViewFrame* self, void* draw, 
 // Only applies when the owner view has border-expand/split flags enabled.
 // @param out    Receives the offset as a position vector.
 // @param frame  The frame whose border inset to compute.
-extern "C" void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-    ml::CRect16* out, const CViewFrame* frame) {
-    CView* owner = frame->mOwner;
+ml::CPnt16 CViewFrame::getFrame2ViewOffset() const {
+    ml::CPnt16 out;
+    CView* owner = mOwner;
     int apply = 0;
 
-    out->mPos.x = 0;
-    out->mPos.y = 0;
+    out.x = 0;
+    out.y = 0;
     if ((owner->unk27C & 1) != 0) {
         u32 flags = owner->unk278;
         if ((flags & 1) == 0 && (flags & 2) == 0) {
@@ -696,14 +696,14 @@ extern "C" void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
         }
     }
     if (apply == 0) {
-        return;
+        return out;
     }
 
     apply = 0;
-    out->mPos.x = (s16)(out->mPos.x + frame->mBorder);
-    out->mPos.y = (s16)(out->mPos.y + frame->mBorder);
+    out.x = (s16)(out.x + mBorder);
+    out.y = (s16)(out.y + mBorder);
 
-    owner = frame->mOwner;
+    owner = mOwner;
     if ((owner->unk27C & 2) != 0) {
         u32 flags = owner->unk278;
         if ((flags & 1) == 0 && (flags & 2) == 0) {
@@ -711,10 +711,11 @@ extern "C" void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
         }
     }
     if (apply == 0) {
-        return;
+        return out;
     }
 
-    out->mPos.y = (s16)(out->mPos.y + (s16)(frame->mBorder + 0x16));
+    out.y = (s16)(out.y + (s16)(mBorder + 0x16));
+    return out;
 }
 
 // Get the client rect of the frame's owner view, optionally expanded
@@ -1350,19 +1351,13 @@ CViewFrame::CViewFrame() {
 // rect, using the same border-expand/split gates as getFrame2ViewOffset: the
 // position grows by the border (plus the split gap on y), the size shrinks by
 // twice the border (plus the split gap on y).
-//
-// The retail definition takes the destination rect in r3, the frame in r4 and
-// the source rect in r5, i.e. three arguments, while its symbol name encodes
-// only (CRect16&, const CViewFrame*) and a global ::CRect16 that does not
-// exist in this tree (ml::CRect16 mangles as Q22ml7CRect16). The definition
-// keeps the retail symbol spelling until the symbol is renamed.
-extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
-    ml::CRect16* out, const CViewFrame* frame, const ml::CRect16* src) {
+ml::CRect16 CViewFrame::getFrame2ViewRect(const ml::CRect16& src) const {
+    ml::CRect16 out;
     // Field-wise halfword copy (retail sign-extends each field).
-    out->mPos.x = src->mPos.x;
-    out->mPos.y = src->mPos.y;
-    out->mSize.x = src->mSize.x;
-    out->mSize.y = src->mSize.y;
+    out.mPos.x = src.mPos.x;
+    out.mPos.y = src.mPos.y;
+    out.mSize.x = src.mSize.x;
+    out.mSize.y = src.mSize.y;
 
     // Position pass: the view's flag word is cached once and reused by both
     // gate tests; unk278 is read again for each individual bit test.
@@ -1372,7 +1367,7 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
     s16 yAdj = 0;
     gateInner = 0;
     gateOuter = 0;
-    CView* view = frame->mOwner;
+    CView* view = mOwner;
     u32 flags = view->unk27C;
 
     if ((flags & 1) != 0 && (view->unk278 & 1) == 0) {
@@ -1383,7 +1378,7 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
     }
     if (gateInner != 0) {
         int split = 0;
-        xAdj = frame->mBorder;
+        xAdj = mBorder;
         yAdj = xAdj;
         if ((flags & 2) != 0) {
             if ((view->unk278 & 1) == 0 && (view->unk278 & 2) == 0) {
@@ -1396,8 +1391,8 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
     }
     // Size pass: the same gates again, but the adjustments are doubled and
     // subtracted from the size instead of added to the position.
-    out->mPos.x = (s16)(out->mPos.x + xAdj);
-    out->mPos.y = (s16)(out->mPos.y + yAdj);
+    out.mPos.x = (s16)(out.mPos.x + xAdj);
+    out.mPos.y = (s16)(out.mPos.y + yAdj);
 
     int gateInner2;
     int gateOuter2;
@@ -1405,7 +1400,7 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
     s16 syAdj = 0;
     gateInner2 = 0;
     gateOuter2 = 0;
-    CView* view2 = frame->mOwner;
+    CView* view2 = mOwner;
     u32 flags2 = view2->unk27C;
 
     if ((flags2 & 1) != 0 && (view2->unk278 & 1) == 0) {
@@ -1416,7 +1411,7 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
     }
     if (gateInner2 != 0) {
         int split = 0;
-        s16 border = frame->mBorder;
+        s16 border = mBorder;
         sxAdj = (s16)(border * 2);
         syAdj = sxAdj;
         if ((flags2 & 2) != 0) {
@@ -1428,5 +1423,7 @@ extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
             syAdj = (s16)(sxAdj + (s16)(border + 0x16));
         }
     }
-    out->mSize.x = (s16)(out->mSize.x + (s16)-sxAdj);
-    out->mSize.y = (s16)(out->mSize.y + (s16)-syAdj);}
+    out.mSize.x = (s16)(out.mSize.x + (s16)-sxAdj);
+    out.mSize.y = (s16)(out.mSize.y + (s16)-syAdj);
+    return out;
+}

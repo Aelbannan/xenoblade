@@ -6,8 +6,6 @@
 
 
 extern "C" {
-void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRect16* rect,
-                                                                   const CViewFrame* frame);
 // Vtable/RTTI targets referenced by the CProc data definitions below.
 // (extern is required inside extern "C": a bare declaration is a tentative
 // DEFINITION and would emit a duplicate sbss symbol.)
@@ -184,7 +182,6 @@ struct PssCreateWalkFrame {
     _reslist_node<CWorkThread*>* child4;
     _reslist_node<CWorkThread*>* child8;
     _reslist_node<CWorkThread*>* volatile childC;
-    ml::CRect16 frameOffset;
     ml::CRect16 clientRect;
 };
 
@@ -240,8 +237,7 @@ static inline ml::CRect16& pssMakeClientRectInline(
         wf.childC = ((_reslist_node<CWorkThread*>*)wf.childC)->mNext;
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-        &wf.frameOffset, &parentView->mFrame);
+    ml::CPnt16 frameOffset = parentView->mFrame.getFrame2ViewOffset();
 
     s16 sizeX = parentView->mRectData.mViewSize.x;
     s16 sizeY = parentView->mRectData.mViewSize.y;
@@ -250,8 +246,8 @@ static inline ml::CRect16& pssMakeClientRectInline(
     s16 anotherX = (scaledX - sizeX) / 2;
     s16 anotherY = (scaledY - sizeY) / 2;
     s16 childOff = (s16)(numChildren * 20);
-    s16 posX = (s16)(parentView->mFrame.mContentX + wf.frameOffset.mPos.x);
-    s16 posY = (s16)(parentView->mFrame.mContentY + wf.frameOffset.mPos.y);
+    s16 posX = (s16)(parentView->mFrame.mContentX + frameOffset.x);
+    s16 posY = (s16)(parentView->mFrame.mContentY + frameOffset.y);
 
     wf.clientRect.mPos.x = (s16)((posX - anotherX) + childOff);
     wf.clientRect.mPos.y = (s16)((posY - anotherY) + childOff);

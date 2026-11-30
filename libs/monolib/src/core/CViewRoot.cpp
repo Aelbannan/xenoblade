@@ -727,7 +727,6 @@ CView* CViewRoot::getFullScreenView() {
     u32 keepGoing;
     bool loginRunKeep;
     int rState;
-    ml::CRect16 frameOffset;
     s16 posSumY;
     s16 posSumX;
     GXRenderModeObj* renderMode;
@@ -809,12 +808,14 @@ CView* CViewRoot::getFullScreenView() {
             return childView;
         }
 
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&frameOffset, &childView->mFrame);
+        {
+            ml::CPnt16 frameOffset = childView->mFrame.getFrame2ViewOffset();
 
-        posSumY = childView->mFrame.mContentX + frameOffset.mPos.x;
-        posSumX = childView->mFrame.mContentY + frameOffset.mPos.y;
-        viewWidth = childView->mRectData.mViewSize.x;
-        viewHeight = childView->mRectData.mViewSize.y;
+            posSumY = childView->mFrame.mContentX + frameOffset.x;
+            posSumX = childView->mFrame.mContentY + frameOffset.y;
+            viewWidth = childView->mRectData.mViewSize.x;
+            viewHeight = childView->mRectData.mViewSize.y;
+        }
 
         if ((childView->unk278 & 4) != 0) {
             goto getFullScreenView_next;

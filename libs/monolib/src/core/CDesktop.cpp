@@ -3,7 +3,7 @@
 #include <typeinfo>
 #include "monolib/device.hpp"
 #include "monolib/lib.hpp"
-#include "functions.hpp"  // CTaskGame_setVec4 (vec4 setter)
+#include "monolib/math/CCol4.hpp"
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 // CViewRoot::getRootView is defined in CViewRoot.cpp as a C-linkage free
 // function (retail symbol getRootView__9CViewRootFP5CView); the read-only
@@ -11,7 +11,7 @@
 extern "C" CView* getRootView__9CViewRootFP5CView(CView* view);
 // CGXCache ring command-2 cache update (retail updateCmd2Color__8CGXCacheFv);
 // the read-only CGXCache.hpp omits it.
-extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, CTaskGame_setVec4_tmp* color, int flag);
+extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, const ml::CCol4& color, int flag);
 // CDeviceFile work-thread detach (retail setParent__11CDeviceFileFP11CWorkThread);
 // the read-only CDeviceFile.hpp only stubs a no-arg member form.
 
@@ -109,8 +109,7 @@ bool CDesktop::wkStandbyLogin(){
     // Seed the CGXCache color cache with a transparent-black CCol4, then tell
     // CDeviceFile that the desktop owns the file work threads.
     CGXCache* cache = CDeviceGX::getCacheInstance();
-    CTaskGame_setVec4_tmp col1;
-    updateCmd2Color__8CGXCacheFv(cache, CTaskGame_setVec4(&col1, 0.0f, 0.0f, 0.0f, 1.0f), 1);
+    updateCmd2Color__8CGXCacheFv(cache, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f), 1);
     CDeviceFile::setParent(this);
 
     // Create the desktop's view (named after the desktop itself), then give
@@ -122,9 +121,8 @@ bool CDesktop::wkStandbyLogin(){
     // it a transparent-black clear color.
     mView = this->pssCreateView(this->mName.c_str(), CViewRoot::getInstance(), 0x80);
 
-    ml::CVec4 col2;
-    CTaskGame_setVec4(reinterpret_cast<CTaskGame_setVec4_tmp*>(&col2), 0.0f, 0.0f, 0.0f, 1.0f);
-    mView->unk444 = col2;
+    ml::CCol4 col2(0.0f, 0.0f, 0.0f, 1.0f);
+    mView->unk444 = *reinterpret_cast<ml::CVec4*>(&col2);
 
     // Push a tag-3 context message (the drainer ORs unk278 with 0x3). Retail
     // copies the raw bytes of an uninitialized 0x24-byte entry local; the

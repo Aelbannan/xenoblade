@@ -234,10 +234,7 @@ void CTaskGame::Init(){
     EffCtl_StoreFlagAndParams(0, 0);
 
     unk7C = 0;
-    CTaskGame_setVec4_tmp buf;
-    Scn_ReleaseUnk80(unk74, 0,
-                  CTaskGame_setVec4(&buf, 0.0f, 0.0f,
-                                0.0f, 1.0f));
+    Scn_ReleaseUnk80(unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
 
     create__Q22cf11CTaskGameCfFv(this, 1);
     cf::CTaskGameCf* gameCf = cf::CTaskGameCf::getInstance();
@@ -302,15 +299,6 @@ CTaskGame* CTaskGame::create(CView* pView, CWorkThread* pThread, int initFlag){
     return taskGame;
 }
 
-// __declspec(noinline): retail callers (CTaskGame_movePrepDual / CTaskGame_moveFadeOut) call
-// this vec4 setter out of line; without it MWCC inlines the 4-store body.
-extern "C" __declspec(noinline) CTaskGame_setVec4_tmp* CTaskGame_setVec4(CTaskGame_setVec4_tmp* self, f32 f1, f32 f2, f32 f3, f32 f4) {
-    self->unk00[0] = f1;
-    self->unk00[1] = f2;
-    self->unk00[2] = f3;
-    self->unk00[3] = f4;
-    return self;
-}
 void CTaskGame_moveWaitReady(CTaskGame* self) {
     self->unk100++;
     // unkCC is the CTaskGamePic work object; +0x64 is its loaded-data pointer.
@@ -326,7 +314,6 @@ void CTaskGame_moveWaitReady(CTaskGame* self) {
         ((CTaskGamePtmfWords*)self)->field_0x44 = p[2];
     }
 }
-extern "C" void GamePicShiftTexParams(void* self, u32 index, const u32* src);
 
 // Target us-800413bc: bump the frame counter; when the window-state gate
 // (CTaskGame_windowGate) is clear: store fps*5 into unk78, switch the move-hook
@@ -346,13 +333,11 @@ void CTaskGame_movePrepDual(CTaskGame* self) {
         words->field_0x3C = v0;
         words->field_0x44 = pool[2];
         reinterpret_cast<CTaskGameFlag8C*>(self->unkCC)->field_0x8C = 0;
-        CTaskGame_setVec4_tmp buf1;
-        GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC), 0,
-                      reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf1, 0.0f, 0.0f, 0.0f, 0.0f)));
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC), 0,
+                              ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
         reinterpret_cast<CTaskGameFlag8C*>(self->unkD0)->field_0x8C = 1;
-        CTaskGame_setVec4_tmp buf2;
-        GamePicShiftTexParams(reinterpret_cast<void*>(self->unkD0), 0,
-                      reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f)));
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkD0), 0,
+                              ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
 }
 // Target us-80041f80: set the move-hook ptmf from a .data pool entry. Bit
@@ -1065,15 +1050,12 @@ void CTaskGame_moveFadeOut(CTaskGame* self) {
         return;
     }
     reinterpret_cast<CTaskGameFlag8C*>(self->unkCC)->field_0x8C = 1;
-    CTaskGame_setVec4_tmp buf1;
-    GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC), 0,
-                  reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf1, 0.0f, 0.0f, 0.0f, 1.0f)));
-    CTaskGame_setVec4_tmp buf2;
-    GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC),
-                  CDeviceVI::getTargetFramerate() >> 1,
-                  reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f)));
-    CTaskGame_setVec4_tmp buf3;
-    Scn_ReleaseUnk80(self->unk74, 0, CTaskGame_setVec4(&buf3, 0.0f, 0.0f, 0.0f, 0.0f));
+    GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC), 0,
+                          ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
+    GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC),
+                          CDeviceVI::getTargetFramerate() >> 1,
+                          ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
+    Scn_ReleaseUnk80(self->unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     u32 v0;
     u32* pool = reinterpret_cast<u32*>(lbl_eu_8052558C);
     v0 = pool[0];
@@ -1132,10 +1114,9 @@ void CTaskGame_moveFadeTick(CTaskGame* self) {
         if ((u32)self->unk78 <= CDeviceVI::getTargetFramerate() * 4 - (CDeviceVI::getTargetFramerate() >> 1)) {
             if (CTaskGame_padConfirm(self) != 0) {
                 self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
-                CTaskGame_setVec4_tmp buf;
-                GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC),
-                              CDeviceVI::getTargetFramerate() >> 1,
-                              reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f)));
+                GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC),
+                                      CDeviceVI::getTargetFramerate() >> 1,
+                                      ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
                 CTaskGame_setLoadScreen(1, 1);
                 u32 v0;
                 u32* pool = reinterpret_cast<u32*>(lbl_eu_805255B0);
@@ -1180,10 +1161,9 @@ void CTaskGame_moveWaitPad(CTaskGame* self) {
     if ((s32)self->unk78 > 0) {
         if (CTaskGame_padConfirm(self) != 0) {
             self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
-            CTaskGame_setVec4_tmp buf1;
-            GamePicShiftTexParams(reinterpret_cast<void*>(self->unkD0),
-                          CDeviceVI::getTargetFramerate() >> 1,
-                          reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf1, 0.0f, 0.0f, 0.0f, 1.0f)));
+            GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkD0),
+                                  CDeviceVI::getTargetFramerate() >> 1,
+                                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             CTaskGame_setLoadScreen(1, 1);
             // Pool entry view: MWCC keeps the entry address relative to the
             // materialized pool base (retail addi r3,r29,off / lwz off(rX)).
@@ -1199,10 +1179,9 @@ void CTaskGame_moveWaitPad(CTaskGame* self) {
         self->unk7C++;
         if ((s32)self->unk7C >= 2) {
             self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
-            CTaskGame_setVec4_tmp buf2;
-            GamePicShiftTexParams(reinterpret_cast<void*>(self->unkD0),
-                          CDeviceVI::getTargetFramerate() >> 1,
-                          reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 1.0f)));
+            GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkD0),
+                                  CDeviceVI::getTargetFramerate() >> 1,
+                                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             CTaskGame_setLoadScreen(1, 1);
             CTaskGamePtmfPool* pool2 = reinterpret_cast<CTaskGamePtmfPool*>(
                 reinterpret_cast<u32>(base) + 0x78);
@@ -1240,17 +1219,14 @@ void CTaskGame_moveTeardown(CTaskGame* self) {
         return;
     }
     if (self->unkCC != 0) {
-        CTaskGame_setVec4_tmp buf1;
-        GamePicShiftTexParams(reinterpret_cast<void*>(self->unkCC), 0,
-                      reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf1, 0.0f, 0.0f, 0.0f, 1.0f)));
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkCC), 0,
+                              ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
     if (self->unkD0 != 0) {
-        CTaskGame_setVec4_tmp buf2;
-        GamePicShiftTexParams(reinterpret_cast<void*>(self->unkD0), 0,
-                      reinterpret_cast<const u32*>(CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 1.0f)));
+        GamePicShiftTexParams(reinterpret_cast<CTaskGamePic*>(self->unkD0), 0,
+                              ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     }
-    CTaskGame_setVec4_tmp buf3;
-    Scn_ReleaseUnk80(self->unk74, 0, CTaskGame_setVec4(&buf3, 0.0f, 0.0f, 0.0f, 1.0f));
+    Scn_ReleaseUnk80(self->unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     if (self->unkCC != 0) {
         reinterpret_cast<CTaskGameFlag39*>(self->unkCC)->field_0x39 = 1;
         self->unkCC = 0;
@@ -1809,9 +1785,8 @@ void CTaskGame_moveTitleTick(CTaskGame* self) {
                 CUICfManager_queueOptionMenu(0);
                 self->unk188 = static_cast<u8>(Scn_GetUnk80Resource(self->unk74));
             }
-            CTaskGame_setVec4_tmp buf;
             Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
-                          CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
+                             ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             u32 v0;
             u32* pool = reinterpret_cast<u32*>(lbl_eu_80525790);
             v0 = pool[0];
@@ -1892,13 +1867,10 @@ void CTaskGame_moveAfterSave(CTaskGame* self) {
     words->field_0x3C = v0;
     words->field_0x44 = pool[2];
     if (self->unk188 != 0) {
-        CTaskGame_setVec4_tmp buf;
-        Scn_ReleaseUnk80(self->unk74, 0,
-                      CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
+        Scn_ReleaseUnk80(self->unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     } else {
-        CTaskGame_setVec4_tmp buf2;
         Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
-                      CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f));
+                         ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     self->unk188 = 0;
     if (self->unkF0 != 0) {
@@ -1924,13 +1896,10 @@ void CTaskGame_moveAfterOpt(CTaskGame* self) {
     words->field_0x3C = v0;
     words->field_0x44 = pool[2];
     if (self->unk188 != 0) {
-        CTaskGame_setVec4_tmp buf;
-        Scn_ReleaseUnk80(self->unk74, 0,
-                      CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
+        Scn_ReleaseUnk80(self->unk74, 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
     } else {
-        CTaskGame_setVec4_tmp buf2;
         Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
-                      CTaskGame_setVec4(&buf2, 0.0f, 0.0f, 0.0f, 0.0f));
+                         ml::CCol4(0.0f, 0.0f, 0.0f, 0.0f));
     }
     self->unk188 = 0;
     if (self->unkF0 != 0) {
@@ -1972,10 +1941,8 @@ void CTaskGame_moveExitFade(CTaskGame* self) {
     } else {
         self->unk78 = CDeviceVI::getTargetFramerate() >> 1;
         CTaskGame_fadeStream(CDeviceVI::getTargetFramerate() >> 1, 0.0f);
-        CTaskGame_setVec4_tmp buf;
-        Scn_ReleaseUnk80(self->unk74,
-                      CDeviceVI::getTargetFramerate() >> 1,
-                      CTaskGame_setVec4(&buf, 0.0f, 0.0f, 0.0f, 1.0f));
+        Scn_ReleaseUnk80(self->unk74, CDeviceVI::getTargetFramerate() >> 1,
+                         ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         u32 v1;
         u32* pool2 = reinterpret_cast<u32*>(lbl_eu_805257E4);
         v1 = pool2[0];

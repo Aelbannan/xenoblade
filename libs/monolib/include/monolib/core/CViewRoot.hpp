@@ -82,7 +82,6 @@ void __ct__11CWorkThreadFPCcP11CWorkThreadi(CWorkThread* ths, const char* name, 
 
 
 GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
-void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRect16* rect, const CViewFrame* frame);
 
 }
 extern "C" void cacheScissor__8CGXCacheFPvPvPv(void* self, void* a, void* b, void* c);

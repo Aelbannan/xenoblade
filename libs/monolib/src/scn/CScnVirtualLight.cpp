@@ -8,7 +8,7 @@
 #include "libs/monolib/src/scn/CScnFilterMan.hpp"
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CVec4.hpp"
-#include "functions.hpp"
+#include <new>
 
 void scnVlInitVec4(void* self) {}
 
@@ -229,26 +229,18 @@ void scnVlStoreWord(int* dst, int* src){
 
 // Retail scnVlInitLights: reset the manager (scnVlResetMgr), then build the
 // light slots. Each slot is a pair of vector builders - a vec3 direction
-// (writeVec3f) and a vec4 color (CTaskGame_setVec4) - feeding
+// (writeVec3f) and a vec4 color (ml::CCol4) - feeding
 // scnVlMakeAmb0C (ambient) / scnVlMakeDir0C (directional); the +0x4C/+0x2C/
 // +0x6C reslists share the sVlBlendVec vec4 (scnVlMakeAmb4C/DE0/DFC).
 // Ends by seeding the blend fields (+0x8C/+0x9C/+0xAC) with the AA14 vec4
 // and the +0xBC factor with AA24.
 void scnVlInitLights(CScnVirtualLight* self) {
-    CTaskGame_setVec4_tmp v_d8;
-    CTaskGame_setVec4_tmp v_c8;
     ml::CVec3 v_b8;
-    CTaskGame_setVec4_tmp v_a8;
     ml::CVec3 v_98;
-    CTaskGame_setVec4_tmp v_88;
     ml::CVec3 v_78;
-    CTaskGame_setVec4_tmp v_68;
     ml::CVec3 v_58;
-    CTaskGame_setVec4_tmp v_48;
     ml::CVec3 v_38;
-    CTaskGame_setVec4_tmp v_28;
     ml::CVec3 v_18;
-    CTaskGame_setVec4_tmp v_8;
     // Direction-pointer group declared as plain locals (colors r30 in
     // retail); the B60C result feeding scnVlMakeDir2C is a nested call temp,
     // not a named local, so it takes its own callee-saved register (r31).
@@ -259,52 +251,43 @@ void scnVlInitLights(CScnVirtualLight* self) {
     ml::CVec3* p_38;
     scnVlResetMgr(self, 0);
     scnVlMakeAmb0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_d8, 0.5f, 0.5f,
-                                0.5f, 1.0f),
+                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
     p_b8 = writeVec3f(&v_b8, -4.0f, 4.0f,
                          -4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_c8, 0.5f, 0.5f,
-                                0.5f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)p_b8, 1.0f);
+                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+                  p_b8, 1.0f);
     p_98 = writeVec3f(&v_98, 4.0f, 4.0f,
                          4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_a8, 0.5f, 0.5f,
-                                0.5f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)p_98, 1.0f);
+                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
+                  p_98, 1.0f);
     p_78 = writeVec3f(&v_78, 4.0f, 4.0f,
                          4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_88, 0.0f, 0.0f,
-                                0.0f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)p_78, 1.0f);
+                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+                  p_78, 1.0f);
     p_58 = writeVec3f(&v_58, 4.0f, 4.0f,
                          4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_68, 0.0f, 0.0f,
-                                0.0f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)p_58, 1.0f);
+                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+                  p_58, 1.0f);
     p_38 = writeVec3f(&v_38, 4.0f, 4.0f,
                          4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_48, 0.0f, 0.0f,
-                                0.0f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)p_38, 1.0f);
-    scnVlMakeAmb4C((CScnVirtualLightData*)self, &sVlBlendVec, 1.0f);
-    scnVlMakeAmb2C((CScnVirtualLightData*)self, &sVlBlendVec, 1.0f);
+                  ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f),
+                  p_38, 1.0f);
+    scnVlMakeAmb4C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
+    scnVlMakeAmb2C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
     scnVlMakeDir2C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_28, 0.4000000059604645f, 0.34117648005485535f,
-                                0.29411765933036804f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)writeVec3f(
-                      &v_18, -3.0f, 5.0f,
-                      -3.0f),
+                  ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
+                            0.29411765933036804f, 1.0f),
+                  writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
                   1.0f);
-    scnVlMakeAmb6C((CScnVirtualLightData*)self, &sVlBlendVec, 1.0f);
-    CTaskGame_setVec4_tmp* p_8 = CTaskGame_setVec4(
-        &v_8, 0.5f, 0.5f, 0.5f, 1.0f);
-    u32* d = copyWord4((u32*)&self->field_0xAC, (const u32*)p_8);
+    scnVlMakeAmb6C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
+    ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
+    u32* d = copyWord4((u32*)&self->field_0xAC, (const u32*)&v_8);
     d = copyWord4((u32*)&self->field_0x9C, d);
     copyWord4((u32*)&self->field_0x8C, d);
     self->field_0xBC = 0.0f;
@@ -315,11 +298,11 @@ void scnVlInitLights(CScnVirtualLight* self) {
 // scnVlMakeAmb0C/DD4/DE0/DFC. extern "C" keeps the caller relocs (and the
 // emitted symbol) flat; taking &ptr pins the light to the frame like retail.
 extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLightData* self, u8* field,
-                              const CTaskGame_setVec4_tmp* data, f32 val) {
+                              const ml::CCol4& data, f32 val) {
     CVirtualLightAmb* ptr;
     ptr = new (self->value08) CVirtualLightAmb;
     scnVlInsertItem((CScnVirtualLightData*)field, (u32)&ptr);
-    copyWord4Offset((u32*)ptr, (const u32*)data);
+    copyWord4Offset((u32*)ptr, (const u32*)&data);
     scnVlSetIntens(ptr, val);
     return ptr;
 }
@@ -332,126 +315,109 @@ extern "C" CVirtualLightAmb* scnVlCreateAmb(CScnVirtualLightData* self, u8* fiel
 // MWCC hoist the z load (f2) up front and keep the fmr f2,f1 of the sqrt
 // result like retail.
 extern "C" void scnVlDirFromVec(CScnVirtualLightData* self, u8* field,
-                              const CTaskGame_setVec4_tmp* data, const CTaskGame_setVec4_tmp* val,
+                              const ml::CCol4& data, const ml::CVec3* val,
                               f32 value) {
-    f32 t1 = cfCam_mulSda2Const(-atan2AnimFIdx(-val->unk00[0], val->unk00[2]));
-    f32 len = safeFSqrt(val->unk00[0] * val->unk00[0] + val->unk00[2] * val->unk00[2]);
-    f32 t2 = cfCam_mulSda2Const(atan2AnimFIdx(-val->unk00[1], len));
+    f32 t1 = cfCam_mulSda2Const(-atan2AnimFIdx(-val->x, val->z));
+    f32 len = safeFSqrt(val->x * val->x + val->z * val->z);
+    f32 t2 = cfCam_mulSda2Const(atan2AnimFIdx(-val->y, len));
     scnVlCreateDir(self, field, data, value, t1, t2);
 }
 
-void scnVlMakeAmb0C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val) {
+void scnVlMakeAmb0C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val) {
     scnVlCreateAmb(self, &self->_0C[0], arg, val);
 }
 
 // scnVlDirFromVec variant: also passes a 3-float `val` (direction) in r6, and an
 // f32 scalar in f1 (see scnVlDirFromVec's own body for how it consumes them).
-void scnVlMakeDir0C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg,
-                   const CTaskGame_setVec4_tmp* val, f32 value) {
+void scnVlMakeDir0C(CScnVirtualLightData* self, const ml::CCol4& arg,
+                   const ml::CVec3* val, f32 value) {
     scnVlDirFromVec(self, &self->_0C[0], arg, val, value);
 }
 
-void scnVlMakeAmb4C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val) {
+void scnVlMakeAmb4C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val) {
     scnVlCreateAmb(self, (u8*)&self->value4C, arg, val);
 }
 
-void scnVlMakeAmb2C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val) {
+void scnVlMakeAmb2C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val) {
     scnVlCreateAmb(self, (u8*)&self->value2C, arg, val);
 }
 
-void scnVlMakeDir2C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg,
-                   const CTaskGame_setVec4_tmp* val, f32 value) {
+void scnVlMakeDir2C(CScnVirtualLightData* self, const ml::CCol4& arg,
+                   const ml::CVec3* val, f32 value) {
     scnVlDirFromVec(self, (u8*)&self->value2C, arg, val, value);
 }
 
-void scnVlMakeAmb6C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val) {
+void scnVlMakeAmb6C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val) {
     scnVlCreateAmb(self, &self->_6C[0], arg, val);
 }
 
 // Retail scnVlInitLights2: richer sibling of scnVlInitLights - five directional
 // slots built from (vec3 direction via writeVec3f, vec3 copy via
-// scaleVec3f, vec4 color via CTaskGame_setVec4) before the shared
+// scaleVec3f, vec4 color via ml::CCol4) before the shared
 // sVlBlendVec vec4 feeds scnVlMakeAmb4C/DE0/DFC, plus the same blend
-// seed tail. The local declaration order mirrors the retail stack layout
-// (vec4 then the direction/copy vec3 pair, top-down).
+// seed tail.
 extern "C" void scnVlInitLights2(CScnVirtualLight* self) {
-    CTaskGame_setVec4_tmp v100;
-    CTaskGame_setVec4_tmp v_f0;
     ml::CVec3 v_e4;
     ml::CVec3 v_d8;
-    CTaskGame_setVec4_tmp v_c8;
     ml::CVec3 v_bc;
     ml::CVec3 v_b0;
-    CTaskGame_setVec4_tmp v_a0;
     ml::CVec3 v_94;
     ml::CVec3 v_88;
-    CTaskGame_setVec4_tmp v_78;
     ml::CVec3 v_6c;
     ml::CVec3 v_60;
-    CTaskGame_setVec4_tmp v_50;
     ml::CVec3 v_44;
     ml::CVec3 v_38;
-    CTaskGame_setVec4_tmp v_28;
     ml::CVec3 v_18;
-    CTaskGame_setVec4_tmp v_8;
     // No named local for the B60C result feeding scnVlMakeDir2C: as a nested
     // call temp it gets its own callee-saved register (r31), leaving r30 for
     // the sVlBlendVec address constant, matching retail.
 
     scnVlResetMgr(self, 0);
     scnVlMakeAmb0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v100, 0.5f, 0.5f,
-                                0.5f, 1.0f),
+                  ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
     scaleVec3f(&v_e4, writeVec3f(&v_d8, lbl_eu_8066AA3C, lbl_eu_8066AA40,
                                         lbl_eu_8066AA3C),
                   4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_f0, 0.25f, 0.25f,
-                                0.25f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)&v_e4, 1.0f);
+                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+                  &v_e4, 1.0f);
     scaleVec3f(&v_bc, writeVec3f(&v_b0, lbl_eu_8066AA44, lbl_eu_8066AA48,
                                         lbl_eu_8066AA44),
                   4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_c8, 0.25f, 0.25f,
-                                0.25f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)&v_bc, 1.0f);
+                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+                  &v_bc, 1.0f);
     scaleVec3f(&v_94, writeVec3f(&v_88, lbl_eu_8066AA4C, lbl_eu_8066AA50,
                                         lbl_eu_8066AA54),
                   4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_a0, 0.25f, 0.25f,
-                                0.25f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)&v_94, 1.0f);
+                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+                  &v_94, 1.0f);
     scaleVec3f(&v_6c, writeVec3f(&v_60, lbl_eu_8066AA58, lbl_eu_8066AA5C,
                                         lbl_eu_8066AA60),
                   4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_78, 0.25f, 0.25f,
-                                0.25f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)&v_6c, 1.0f);
+                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
+                  &v_6c, 1.0f);
     scaleVec3f(&v_44, writeVec3f(&v_38, lbl_eu_8066AA68, lbl_eu_8066AA6C,
                                         lbl_eu_8066AA70),
                   4.0f);
     scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_50, lbl_eu_8066AA64, lbl_eu_8066AA64,
-                                lbl_eu_8066AA64, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)&v_44, 1.0f);
-    scnVlMakeAmb4C((CScnVirtualLightData*)self, &sVlBlendVec, 1.0f);
-    scnVlMakeAmb2C((CScnVirtualLightData*)self, &sVlBlendVec, 1.0f);
+                  ml::CCol4(lbl_eu_8066AA64, lbl_eu_8066AA64,
+                            lbl_eu_8066AA64, 1.0f),
+                  &v_44, 1.0f);
+    scnVlMakeAmb4C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
+    scnVlMakeAmb2C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
     scnVlMakeDir2C((CScnVirtualLightData*)self,
-                  CTaskGame_setVec4(&v_28, 0.4000000059604645f, 0.34117648005485535f,
-                                0.29411765933036804f, 1.0f),
-                  (const CTaskGame_setVec4_tmp*)writeVec3f(
-                      &v_18, -3.0f, 5.0f,
-                      -3.0f),
+                  ml::CCol4(0.4000000059604645f, 0.34117648005485535f,
+                            0.29411765933036804f, 1.0f),
+                  writeVec3f(&v_18, -3.0f, 5.0f, -3.0f),
                   1.0f);
     // Fresh address expression for the tail call keeps the label web short.
-    scnVlMakeAmb6C((CScnVirtualLightData*)self, &sVlBlendVec, 1.0f);
-    CTaskGame_setVec4_tmp* p_8 = CTaskGame_setVec4(
-        &v_8, 0.5f, 0.5f, 0.5f, 1.0f);
-    u32* d = copyWord4((u32*)&self->field_0xAC, (const u32*)p_8);
+    scnVlMakeAmb6C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
+    ml::CCol4 v_8(0.5f, 0.5f, 0.5f, 1.0f);
+    u32* d = copyWord4((u32*)&self->field_0xAC, (const u32*)&v_8);
     d = copyWord4((u32*)&self->field_0x9C, d);
     copyWord4((u32*)&self->field_0x8C, d);
     self->field_0xBC = 0.0f;
@@ -545,12 +511,12 @@ CScnVirtualLightNode* scnVlFindFree(CScnVirtualLightReslist* list) {
 // new light. Sibling of scnVlCreateAmb (amb variant); the if/else phi shape
 // pins the store to the merge point like retail. The bl from
 // scnVlDirFromVec out-of-line (retail calls it).
-CVirtualLightDir* scnVlCreateDir(CScnVirtualLightData* self, u8* field, const CTaskGame_setVec4_tmp* data,
+CVirtualLightDir* scnVlCreateDir(CScnVirtualLightData* self, u8* field, const ml::CCol4& data,
                    f32 val1, f32 val2, f32 val3) {
     CVirtualLightDir* ptr;
     ptr = new (self->value08) CVirtualLightDir;
     scnVlInsertItem((CScnVirtualLightData*)field, (u32)&ptr);
-    copyWord4Offset((u32*)ptr, (const u32*)data);
+    copyWord4Offset((u32*)ptr, (const u32*)&data);
     scnVlSetIntens(ptr, val1);
     VirtLight_SetPair(ptr, val2, val3);
     return ptr;
@@ -836,7 +802,7 @@ void scnVlSetSlotFld(void* self, u32 val, u32 idx) { *(u32*)((u8*)self + idx*4 +
 // falloff toward AA74 * range.
 void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
                               const ml::CVec3* vec, int mode, f32 f1) {
-    CTaskGame_setVec4_tmp v18;
+    ml::CCol4 v18;
     ml::CVec3 v8;
     u32 enabled = scnVlGetEnabled((void*)self);
     CLight* dst;
@@ -1088,8 +1054,7 @@ void scnVlVec4Add(f32* a, const f32* b) {
 // Static-init for the retail-owned vec4 object sVlBlendVec: fills it with
 // (v, v, v, w) from the two sdata2 constants and tail-calls the vec4 setter.
 extern "C" void sinit_80494300() {
-    CTaskGame_setVec4(&sVlBlendVec, 0.5f, 0.5f,
-                  0.5f, 1.0f);
+    new (&sVlBlendVec) ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f);
 }
 
 // clearList for the virtual-light reslist (retail scnVlClearList): walk the
@@ -1295,4 +1260,4 @@ extern "C" void scnVlResetMgr(CScnVirtualLight* self, int arg) {
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x80658648-0x80658658 (16B): shared vec4 written by sinit_80494300
 // (declared extern in CScnVirtualLight.hpp).
-CTaskGame_setVec4_tmp sVlBlendVec;
+ml::CCol4 sVlBlendVec;

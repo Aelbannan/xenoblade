@@ -71,9 +71,8 @@ bool CSplitFrame::isActive() {
 // static member: CSplitFrame::getScissorRect1(ml::CRect16&, const CSplitFrame*)
 void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
     ml::CRect16 split;
-    ml::CRect16 offset;
     CView* view = self->mParent;
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&offset, &view->mFrame);
+    view->mFrame.getFrame2ViewOffset();
 
     // Split rect built directly first; the local reference below makes MWCC
     // keep the rect memory-resident for the check/clamp math like retail.
@@ -152,9 +151,8 @@ void CSplitFrame::getScissorRect1(ml::CRect16& out, const CSplitFrame* self) {
 // axis before the check.
 void CSplitFrame::getScissorRect2(ml::CRect16& out, const CSplitFrame* self) {
     ml::CRect16 split;
-    ml::CRect16 offset;
     CView* view = self->mParent;
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&offset, &view->mFrame);
+    view->mFrame.getFrame2ViewOffset();
 
     s16 boundsX = view->mRectData.mBoundsSize.x;
     CView* v = self->mParent; // rebirth of the parent web (retail r8 copy)
@@ -249,8 +247,7 @@ void CSplitFrame::setSplitLine(s16 line) {
     CView* parent = mParent;
     ml::CRect16 rect2;
     ml::CRect16 rect1;
-    ml::CRect16 offset;
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&offset, &parent->mFrame);
+    parent->mFrame.getFrame2ViewOffset();
 
     s16 viewSizeX = parent->mRectData.mViewSize.x;
     s16 viewSizeY = parent->mRectData.mViewSize.y;

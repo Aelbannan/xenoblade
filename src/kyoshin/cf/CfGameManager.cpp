@@ -202,11 +202,6 @@ extern "C" void cfCam_copyBlock16(void* dst, void* src);
 extern "C" void cfCam_syncFollowD();
 extern "C" void CfScript_MakeName(char* dest, const char* src1, const char* src2,
                               const char* src3);
-struct Unk407C8Color {
-    u32 w[4];
-};
-extern "C" Unk407C8Color* CTaskGame_setVec4(Unk407C8Color* self, float f1, float f2,
-                                        float f3, float f4);
 
 // data globals referenced by the target bodies (defined in other TUs)
 extern u16 gmGlobalFlag46;
@@ -1665,7 +1660,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
 // cf::CfGameManager::func_8008566C - screen-tint color update carrying hidden
 // (first, vector, mode) arguments under the retail Fv name.
 extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 first,
-                                                      const UnkFloat4* vec,
+                                                      const ml::CCol4* vec,
                                                       u32 mode) {
     if ((gmPauseFlags & 0x1000000) != 0) {
         return;
@@ -1675,27 +1670,27 @@ extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 first,
             (CTaskGameCamView*)Scn_QueryUnk80State(gmScene); // cast: CfObjectMove.hpp's void* form is also in scope
         if (res->field_C <= ml::epsilon) {
             float temp[4];
-            temp[0] = vec->field_0x0;
-            temp[1] = vec->field_0x4;
-            temp[2] = vec->field_0x8;
-            temp[3] = vec->field_0xC;
+            temp[0] = vec->r;
+            temp[1] = vec->g;
+            temp[2] = vec->b;
+            temp[3] = vec->a;
             temp[3] = lbl_eu_80666498;
             Scn_ReleaseUnk80(gmScene, 0, temp);
         }
     }
     if (first == 0 || mode != 0) {
         Scn_ReleaseUnk80(gmScene, first,
-                      const_cast<float*>(&vec->field_0x0));
+                      const_cast<float*>(&vec->r));
         return;
     }
     // Scale path: truncate the scaled RGBA floats to bytes and push them to
     // the tint block on unkAC.
     float scale = 255.0f;
     u8 rgba[4];
-    rgba[0] = (u8)(s32)(scale * vec->field_0x0);
-    rgba[1] = (u8)(s32)(scale * vec->field_0x4);
-    rgba[2] = (u8)(s32)(scale * vec->field_0x8);
-    rgba[3] = (u8)(s32)(scale * vec->field_0xC);
+    rgba[0] = (u8)(s32)(scale * vec->r);
+    rgba[1] = (u8)(s32)(scale * vec->g);
+    rgba[2] = (u8)(s32)(scale * vec->b);
+    rgba[3] = (u8)(s32)(scale * vec->a);
     if (!gmInitFlag) {
         __ct__Q22cf13CfGameManagerFv(&gmInstance);
         __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
@@ -2246,11 +2241,11 @@ void cf::CfGameManager::func_800853C8() {
         UIWin_SweepQueue(0);
         CfScript_SleepReq2();
         if (gmInstance.field_0x88 != -1) {
-            UnkFloat4 value;
-            value.field_0x0 = lbl_eu_80666498;
-            value.field_0x4 = lbl_eu_80666498;
-            value.field_0x8 = lbl_eu_80666498;
-            value.field_0xC = lbl_eu_8066649C;
+            ml::CCol4 value;
+            value.r = lbl_eu_80666498;
+            value.g = lbl_eu_80666498;
+            value.b = lbl_eu_80666498;
+            value.a = lbl_eu_8066649C;
             func_8008566C__Q22cf13CfGameManagerFv(0xf, &value, 1);
             gmGameFlags |= 0x100;
         }
@@ -2783,50 +2778,36 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, false);
 
     if (mode == 0) {
-        UnkFloat4 bufA;
-        UnkFloat4 cand;
-        UnkFloat4 hit;
-        UnkFloat4 miss;
+        ml::CCol4 bufA;
         CfRes_getE14();
         cfCam_copyBlock16(&bufA, Scn_QueryUnk80State(reinterpret_cast<CScn*>(CfRes_getE14())));
-        CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&cand), lbl_eu_8066649C,
-                      lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+        ml::CCol4 cand(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
-            CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&hit), lbl_eu_8066649C,
-                          lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+            ml::CCol4 hit(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
             func_8008566C__Q22cf13CfGameManagerFv(0x1e, &hit, 1);
         } else {
-            CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&miss), lbl_eu_80666498,
-                          lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
+            ml::CCol4 miss(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
             func_8008566C__Q22cf13CfGameManagerFv(0, &miss, 1);
         }
         CfSoundMan_StopAllModes(0);
     } else if (mode == 1) {
-        UnkFloat4 bufA;
-        UnkFloat4 cand;
-        UnkFloat4 hit;
-        UnkFloat4 miss;
+        ml::CCol4 bufA;
         CfRes_getE14();
         cfCam_copyBlock16(&bufA, Scn_QueryUnk80State(reinterpret_cast<CScn*>(CfRes_getE14())));
-        CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&cand), lbl_eu_8066649C,
-                      lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+        ml::CCol4 cand(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
-            CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&hit), lbl_eu_8066649C,
-                          lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+            ml::CCol4 hit(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
             func_8008566C__Q22cf13CfGameManagerFv(0x1e, &hit, 1);
         } else {
-            CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&miss), lbl_eu_80666498,
-                          lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
+            ml::CCol4 miss(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
             func_8008566C__Q22cf13CfGameManagerFv(0x1e, &miss, 1);
         }
         CfSoundMan_StopAllModes(0x1c);
         queueCameraRequest__Q22cf13CfGameManagerFv(0x18, 0, 0, 0, 0);
     } else if (mode == 2) {
-        UnkFloat4 tint;
         queueCameraRequest__Q22cf13CfGameManagerFv(6, 0x23, 0, 0, 0);
         queueCameraRequest__Q22cf13CfGameManagerFv(0x21, 0x1c, 0, 0, 0);
-        CTaskGame_setVec4(reinterpret_cast<Unk407C8Color*>(&tint), lbl_eu_80666498,
-                      lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
+        ml::CCol4 tint(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
         func_8008566C__Q22cf13CfGameManagerFv(0x1e, &tint, 0);
         queueCameraRequest__Q22cf13CfGameManagerFv(0x18, 0, 0, 0, 0);
     }

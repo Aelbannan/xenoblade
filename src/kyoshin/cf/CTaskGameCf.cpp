@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CTaskGameCf.hpp"
+#include "functions.hpp"
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "kyoshin/CTaskGameImports.hpp"
 #include "kyoshin/CUIBattleManager.hpp"
@@ -38,12 +39,9 @@ namespace cf {
 // local const form conflicts (10563)
 extern u32 __ptmf_null[3];
 
-// optimize_for_size: retail prologue/epilogue use stmw/lmw r29.
 // Retail's ctor is a real cf::CTaskGameCf constructor: MWCC emits the base
 // CTTask ctor (vtable + null PTMFs) and the derived vtable/member stores, then
 // create() calls it directly (no placement-new null guard).
-// optimize_for_size emits the retail stmw/lmw r29 frame (0xc8).
-#pragma optimize_for_size on
 cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
     : unk_54(0),
       pTaskGame(reinterpret_cast<CTaskGame*>(taskGame)),
@@ -59,23 +57,17 @@ cf::CTaskGameCf::CTaskGameCf(CProcess* taskGame, BOOL arg2)
         unk_54 = 0;
     }
 }
-#pragma optimize_for_size off
 
-// Retail __dt__26CTTask<Q22cf11CTaskGameCf>Fv is 0x50 (stmw r30 frame); keep
-// optimize_for_size on like CTaskGameEff's dtor.
+// Retail __dt__26CTTask<Q22cf11CTaskGameCf>Fv is 0x50 (stmw r30 frame).
 // Placed immediately after the ctor to mirror the retail .text layout.
-#pragma optimize_for_size on
 template<>
 CTTask<cf::CTaskGameCf>::~CTTask() {}
-#pragma optimize_for_size off
 
 namespace cf{
     CTaskGameCf* CTaskGameCf::spInstance;
 
 
-    #pragma optimize_for_size on
     CTaskGameCf::~CTaskGameCf(){}
-    #pragma optimize_for_size off
 
 CTaskGameCf* CTaskGameCf::getInstance() {
     return spInstance;
@@ -96,7 +88,6 @@ void CTaskGameCf::startMode2Con() {
     mMoveFunc = &CTaskGameCf::startContinue;
 }
 
-    #pragma optimize_for_size on
     void CTaskGameCf::startMission(s16 arg1, s16 arg2, ml::FixStr<32>& arg3, s16 arg4){
         unk_5C = arg1;
         unk_5E = arg2;
@@ -106,7 +97,6 @@ void CTaskGameCf::startMode2Con() {
         unk_88 = arg4;
         mMoveFunc = &CTaskGameCf::chainNextMove;
     }
-    #pragma optimize_for_size off
 
 void CTaskGameCf::Init() {
     spInstance = this;
@@ -153,14 +143,11 @@ void CTaskGameCf::setPooledMove(){
     mMoveFunc = &CTaskGameCf::bootGameWorld;
 }
 
-    #pragma optimize_for_size on
     void CTaskGameCf::bootGameWorld(){
         // New-game/continue boot path: build the battle scene, managers and UI
         // tasks. Bit 3 of unk_54 marks a restart (skip the scene-color reset).
         if(!(unk_54 & 8)){
-            CTaskGame_setVec4_tmp tmp;
-            Scn_ReleaseUnk80(pTaskGame->getScene(), 0,
-                          reinterpret_cast<u32*>(CTaskGame_setVec4(&tmp, 0.0f, 0.0f, 0.0f, 1.0f)));
+            Scn_ReleaseUnk80(pTaskGame->getScene(), 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
         }
 
         MenuStateInitFlags();
@@ -223,7 +210,6 @@ void CTaskGameCf::setPooledMove(){
         CTaskGame_setLoadScreen(1, 0);
         mMoveFunc = &CTaskGameCf::tickExitCheck;
     }
-    #pragma optimize_for_size off
 
     void CTaskGameCf::tickExitCheck(){
         if(Class_80296898::getInstance()->mFrameCount == 0){
@@ -249,8 +235,7 @@ void CTaskGameCf::setPooledMove(){
 
             // Reset scene color while the message system is unloaded (bit 24 of gmPauseFlags).
             if(!(gmPauseFlags & 0x01000000)){
-                CTaskGame_setVec4_tmp tmp;
-                Scn_ReleaseUnk80(pTaskGame->getScene(), 0, CTaskGame_setVec4(&tmp, 0.0f, 0.0f, 0.0f, 1.0f));
+                Scn_ReleaseUnk80(pTaskGame->getScene(), 0, ml::CCol4(0.0f, 0.0f, 0.0f, 1.0f));
             }
 
             if(UIWin_GetInstance()){
@@ -303,7 +288,6 @@ void CTaskGameCf::finishExit() {
 // under this TU's -inline auto, expanding create() from 0x6c to 0xf8.
 extern "C" cf::CTaskGameCf* __ct__Q22cf11CTaskGameCfFP8CProcessi(cf::CTaskGameCf* self, CProcess* taskGame, BOOL arg2);
 
-#pragma optimize_for_size on
 extern "C" cf::CTaskGameCf* create__Q22cf11CTaskGameCfFv(CProcess* pParent, int arg2) {
     u32 handle = CWorkThreadSystem::getWorkMem();
     cf::CTaskGameCf* task = (cf::CTaskGameCf*)mtl::MemManager::allocate(0x90, handle);
@@ -315,7 +299,6 @@ extern "C" cf::CTaskGameCf* create__Q22cf11CTaskGameCfFv(CProcess* pParent, int 
     task->Regist(pParent, false);
     return task;
 }
-#pragma optimize_for_size off
 
 // --- CTTask<cf::CTaskGameCf> out-of-line specializations ---
 // The canonical declared-only template emits no bodies; these explicit

@@ -2082,7 +2082,6 @@ static inline void* initFullRect(void* dst, s16 h) {
 // cache entries (cmds 0..0xd).
 CGXCache::CGXCache() {
     u32 payload[4];
-    CTaskGame_setVec4_tmp v4;
     u32 col;
     s16 rect[4];
     s32 subH;    // heights for the sub-rect + stack rect temps (retail r31)
@@ -2128,10 +2127,8 @@ CGXCache::CGXCache() {
     payload[3] = 0;
     ((CMsgParam<32>*)&unk4)->storeMsg4W9(1, payload);
 
-    // Retail nests the vec4 setter into the ring call: the callee's r3 return
-    // is moved to r5 (mr), not recomputed as a fresh stack-temp address.
-    ((CMsgParam<32>*)&unk4)->storeMsg4WB(2,
-        (u32*)CTaskGame_setVec4(&v4, 0.0f, 0.0f, 0.0f, 0.0f));
+    ml::CCol4 v4(0.0f, 0.0f, 0.0f, 0.0f);
+    ((CMsgParam<32>*)&unk4)->storeMsg4WB(2, reinterpret_cast<u32*>(&v4));
 
     ((CMsgParam<32>*)&unk4)->storeMsg1W(3, &sGxCmd3Wid);
     ((CMsgParam<32>*)&unk4)->storeMsg1W(4, &sGxCmd4Wid);

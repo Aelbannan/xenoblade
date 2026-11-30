@@ -376,8 +376,8 @@ int CfCmd_FadeColor(u32 p0, u32 p1, u32 color) {
     if (!(gmPauseFlags & 0x1000000)) {
         // Retail leaves arg2 (r4) unconsumed here; forwarding the untouched
         // p1 parameter keeps r4 untouched too.
-        CTaskGame_setVec4_tmp v = { cr, cg, cb, ca };
-        Scn_ReleaseUnk80(reinterpret_cast<CScnNw4r*>(gmScene), (int)p1, &v);
+        ml::CCol4 v(cr, cg, cb, ca);
+        Scn_ReleaseUnk80(reinterpret_cast<CScnNw4r*>(gmScene), (int)p1, v);
     }
     return 0;
 }

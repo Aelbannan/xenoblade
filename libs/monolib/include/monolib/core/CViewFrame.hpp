@@ -24,6 +24,16 @@ public:
     int CView_UnkVirtualFunc8();
     void CView_UnkVirtualFunc9();
     void drawFrameBorder(CDrawGX* draw, ml::CRect16* rect);
+    ml::CRect16 getFrame2ViewRect(const ml::CRect16& rect) const;
+    ml::CPnt16 getFrame2ViewOffset() const;
+
+    ml::CPnt16 getViewPos() const {
+        ml::CPnt16 off = getFrame2ViewOffset();
+        ml::CPnt16 pos;
+        pos.x = mContentX + off.x;
+        pos.y = mContentY + off.y;
+        return pos;
+    }
 
     CViewFrame();
     virtual ~CViewFrame() {}  // implicit vptr at 0x0
@@ -44,10 +54,3 @@ public:
     s16 mBorder; // 0x58 - frame border thickness in pixels (used for expand/split sizing)
     s16 unk5A; // 0x5A - unused trailing padding; satisfies 0x5C sizeof
 };
-
-extern "C" void getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-    ml::CRect16* rect, const CViewFrame* r4);
-
-inline void getFrame2ViewOffset(ml::CRect16& rect, CViewFrame* r4) {
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&rect, r4);
-}

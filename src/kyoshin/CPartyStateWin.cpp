@@ -1341,7 +1341,6 @@ void PartyStateWin_OpenWindow(CPartyStateWin* self) {
     // CModelDisp temp@0x3c38.
     CPartyStateWinMem mem;
     CPartyStateS16Quad quad;
-    CTaskGame_setVec4_tmp quadTmp;
     u32 sysWinTmp[0x10];
     u32 titleTmp[0x18];
     PartyGaugeRecord gauge;
@@ -1362,8 +1361,8 @@ void PartyStateWin_OpenWindow(CPartyStateWin* self) {
         *reinterpret_cast<ml::CRect16*>(&quad));
 
     f32 c = 0.0f;
-    PartyStateWin_StoreVec4Quad(self, reinterpret_cast<const u32*>(
-                            CTaskGame_setVec4(&quadTmp, c, c, c, c)));
+    ml::CCol4 quadTmp(c, c, c, c);
+    PartyStateWin_StoreVec4Quad(self, reinterpret_cast<const u32*>(&quadTmp));
     PartyStateWin_PushRingRecord(reinterpret_cast<CPartyStateWinRing*>(self->mWork14), 0);
 
     PartyStateWin_InitMemCounters(&mem);
@@ -1439,21 +1438,20 @@ void PartyStateWin_OpenWindow(CPartyStateWin* self) {
 // Cached frame reference lets MWCC hoist the second content load above the
 // first store (retail interleave).
 void PartyStateWin_BuildRectQuad(CPartyStateS16Quad* dst, CPartyStateWinRectSrc* obj) {
-    ml::CRect16 local;
-    getFrame2ViewOffset(local, &obj->mFrame1DC);
+    ml::CPnt16 local = obj->mFrame1DC.getFrame2ViewOffset();
     // Cached frame reference: lets MWCC hoist the second content load above
     // the first store (retail interleave).
     const CViewFrame& frame = obj->mFrame1DC;
     // Declared in reverse pair order so MWCC emits the y-chain first with
     // the retail load schedule (cy, py, cx, px).
     s16 cx = frame.mContentX;
-    s16 px = local.mPos.x;
+    s16 px = local.x;
     s16 cy = frame.mContentY;
-    s16 py = local.mPos.y;
-    local.mSize.x = cx + px;
-    local.mSize.y = cy + py;
-    PartyStateWin_BuildS16Quad(dst, reinterpret_cast<CPartyStateS16Pair*>(&local.mSize),
-                  &obj->mPair1C8);
+    s16 py = local.y;
+    CPartyStateS16Pair origin;
+    origin.x = cx + px;
+    origin.y = cy + py;
+    PartyStateWin_BuildS16Quad(dst, &origin, &obj->mPair1C8);
 }
 
 // Copies two s16 pairs (e.g. a rect) into a 4x s16 quad. Retail: 4x lha + 4x sth.

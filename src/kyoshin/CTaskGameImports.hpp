@@ -123,7 +123,7 @@ void NandResetMode(int mode);
 // cf/CTaskREvtSequence.hpp - two different extern "C" type lists for the same
 // symbol make any TU that includes both headers fail with "illegal function
 // overloading" (10197). Pointer params are ABI-identical either way.
-extern "C" void Scn_ReleaseUnk80(void* scene, int index, void* vec);
+extern "C" void Scn_ReleaseUnk80(void* scene, int index, const ml::CCol4& vec);
 // Scene current-process query (flat retail name; defined in CfGameManager.cpp).
 void* Scn_GetUnk80Handle(CScn* scene);
 

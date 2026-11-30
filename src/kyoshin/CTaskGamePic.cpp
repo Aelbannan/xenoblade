@@ -18,61 +18,12 @@
 #include <revolution/tpl/TPL.h>
 
 
-// ---------------------------------------------------------------------------
-// ctor - Retail `__ct__CTaskGamePic` is a *stripped* symbol (no length
-// mangling), reconstructed as a global free function (cf. CTaskGameEvt). Calls
-// the CProcess base ctor, sets the interim CTTask vtable, NULLs the Move/Draw
-// PTMFs, installs the final CTaskGamePic vtable and member fields, zeroes the
-// trailing texture byte, and initialises the three colour vectors at
-// 0x90/0xA0/0xB0 to a zero LOD bias.
-// ---------------------------------------------------------------------------
-// C-linkage so the emitted symbol is exactly the retail `__ct__CTaskGamePic`
-// (stripped symbol; a C++ declaration would mangle to __ct__CTaskGamePicFi),
-// and so create()'s call reloc references the retail name (cf. CTaskGameEvt).
-extern "C" __declspec(noinline) CTaskGamePic* __ct__CTaskGamePic(CTaskGamePic* pThis, int arg) {
-    __ct__8CProcessFv(pThis);
-
-    char* vtbl = lbl_eu_80538AD8;
-    u32 v54 = (u32)(vtbl + 0x24);      // field_54 sub-vtable
-    u32 v58 = (u32)(vtbl + 0xac);      // IScnRender member vtable
-
-    u32* p = reinterpret_cast<u32*>(pThis);
-
-    // Interim CTTask<CTaskGamePic> vtable (overwritten by the final vptr).
-    p[4] = reinterpret_cast<u32>(lbl_eu_80538BC0);
-
-    // NULL PTMF -> mMoveFunc (0x3C) / mDrawFunc (0x48): retail assigns the
-    // whole 3-word pointer-to-member, so mirror that with typed struct copies
-    // and let MWCC pick the load/store schedule.
-    PTMF3* pMf = reinterpret_cast<PTMF3*>(reinterpret_cast<char*>(pThis) + 0x3c);
-    const PTMF3* pNull = reinterpret_cast<const PTMF3*>(__ptmf_null);
-    *pMf = *pNull;
-    PTMF3* pDf = reinterpret_cast<PTMF3*>(reinterpret_cast<char*>(pThis) + 0x48);
-    *pDf = *pNull;
-
-    // Final vtable + member fields.
-    p[4] = (u32)vtbl;
-    p[0x15] = v54;                 // 0x54 field_54
-    p[0x16] = v58;                 // 0x58 IScnRender member
-    p[0x17] = (u32)arg;            // 0x5C mScene
-    p[0x18] = 0;                   // 0x60 mFileHandle
-    p[0x19] = 0;                   // 0x64
-    p[0x1A] = 0;                   // 0x68
-
-    pThis->field_8C = 0;  // texture-ready flag
-
-    // Three colour (RGBA) vectors - single shared float, four components.
-    CTaskGame_setVec4(reinterpret_cast<CTaskGame_setVec4_tmp*>(p + 0x24),
-                  0.0f, 0.0f, 0.0f, 0.0f);
-    CTaskGame_setVec4(reinterpret_cast<CTaskGame_setVec4_tmp*>(p + 0x28),
-                  0.0f, 0.0f, 0.0f, 0.0f);
-    CTaskGame_setVec4(reinterpret_cast<CTaskGame_setVec4_tmp*>(p + 0x2c),
-                  0.0f, 0.0f, 0.0f, 0.0f);
-    p[0x30] = 0;                   // param_C0
-    p[0x31] = 0;                   // param_C4
-
-    return pThis;
-}
+CTaskGamePic::CTaskGamePic(CScn* scene)
+    : mScene(scene), mFileHandle(nullptr), field_64(nullptr), field_68(nullptr), field_8C(0),
+      mColCur(0.0f, 0.0f, 0.0f, 0.0f),
+      mColFrom(0.0f, 0.0f, 0.0f, 0.0f),
+      mColTo(0.0f, 0.0f, 0.0f, 0.0f),
+      param_C0(0), param_C4(0) {}
 
 // CTTask<CTaskGamePic> out-of-line Move/Draw/dtors (retail emits these as
 // standalone functions; the inline CTTask header copy would mark them inline).
@@ -86,23 +37,14 @@ CTaskGamePic::~CTaskGamePic() {}
 // (0x90..0xC4). If the 3rd source word is non-zero the source block also
 // overwrites the "current" block at 0x90.
 // ---------------------------------------------------------------------------
-extern "C" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const u32* src) {
+extern "C" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const ml::CCol4& src) {
     u32 sh = index << 8;
-    ths->param_A0 = ths->param_90;
-    ths->param_A4 = ths->param_94;
-    ths->param_A8 = ths->param_98;
-    ths->param_AC = ths->param_9C;
-    ths->param_B0 = src[0];
-    ths->param_B4 = src[1];
-    ths->param_B8 = src[2];
-    ths->param_BC = src[3];
+    ths->mColFrom = ths->mColCur;
+    ths->mColTo = src;
     ths->param_C0 = sh;
     ths->param_C4 = sh;
     if (index == 0) {
-        ths->param_90 = src[0];
-        ths->param_94 = src[1];
-        ths->param_98 = src[2];
-        ths->param_9C = src[3];
+        ths->mColCur = src;
     }
 }
 
@@ -163,10 +105,7 @@ void CTaskGamePic::Move() {
     param_C0 = (u32)c1;
     if (c1 <= 0) {
         // Countdown finished: snap the target colour in and clear the counter.
-        param_90 = param_B0;
-        param_94 = param_B4;
-        param_98 = param_B8;
-        param_9C = param_BC;
+        mColCur = mColTo;
         param_C0 = 0;
         return;
     }
@@ -181,13 +120,10 @@ void CTaskGamePic::Move() {
     f32 t = ((f32)(c1 % 256) / 256.0f + (f32)(c1 / 256)) /
             ((f32)(c4 % 256) / 256.0f + (f32)(c4 / 256));
     f32 inv = 1.0f - t;
-    f32* cur = reinterpret_cast<f32*>(&param_90);
-    const f32* from = reinterpret_cast<const f32*>(&param_A0);
-    const f32* to = reinterpret_cast<const f32*>(&param_B0);
-    cur[0] = from[0] * t + to[0] * inv;
-    cur[1] = from[1] * t + to[1] * inv;
-    cur[2] = from[2] * t + to[2] * inv;
-    cur[3] = from[3] * t + to[3] * inv;
+    mColCur.r = mColFrom.r * t + mColTo.r * inv;
+    mColCur.g = mColFrom.g * t + mColTo.g * inv;
+    mColCur.b = mColFrom.b * t + mColTo.b * inv;
+    mColCur.a = mColFrom.a * t + mColTo.a * inv;
 }
 // ---------------------------------------------------------------------------
 // cbRenderBefore - pre-render hook: draws the loaded picture texture
@@ -263,7 +199,7 @@ void CTaskGamePic::cbRenderBefore(CScn*) {
         CDrawGX dgx1;
         dgx1.setZCompare(0);
         dgx1.setZWriteEnable(0);
-        dgx1.setCol(*(ml::CCol4*)&param_90);
+        dgx1.setCol(mColCur);
         dgx1.begin(9, 1);
         ml::CRect rectC;
         s16 h = (s16)CDeviceVI::getRenderModeObj()->efbHeight;
@@ -314,11 +250,7 @@ bool CTaskGamePic::OnFileEvent(CEventFile* pEvent) {
 // stmw r29/lmw r29, ctor NOT inlined (noinline on __ct__CTaskGamePic).
 // ---------------------------------------------------------------------------
 extern "C" CTaskGamePic* create__12CTaskGamePicFv(CProcess* pParent, int arg) {
-    u32 handle = CWorkThreadSystem::getWorkMem();
-    CTaskGamePic* ths = (CTaskGamePic*)mtl::MemManager::allocate(0xc8, handle);
-    if (ths) {
-        ths = __ct__CTaskGamePic(ths, arg);
-    }
+    CTaskGamePic* ths = new (CWorkThreadSystem::getWorkMem()) CTaskGamePic(reinterpret_cast<CScn*>(arg));
     ths->Regist(pParent, false);
     return ths;
 }
@@ -340,43 +272,3 @@ void CTTask<CTaskGamePic>::Draw() {
         (static_cast<CTaskGamePic*>(this)->*mDrawFunc)();
     }
 }
-
-// NOTE (LBL-92): the .sdata2 float pool now lands in source.
-// 0.0f in the ctor/OnFileEvent, (c % 256) / 256.0f in Move and 1.0f
-// in Move/cbRenderBefore make MWCC emit the retail 0x18 pool exactly;
-// the int->f32 casts emit the 0x4330000080000000 magic entry.
-// Move stays 0x13c/0x13c and 19/19 functions remain checked.
-//
-// Remaining data labels are compiler/RTTI artifacts:
-// 80538AD8 (CTaskGamePic vtable, 0xC4) and 80538BC0
-// (CTTask<CTaskGamePic> vtable, 0x24) live in .data. The TU's C++ classes
-// emit __vt__12CTaskGamePic plus __RTTI__ weak pairs and string/float
-// pools the retail split does not carry here, so removing the frozen
-// extern_data_sections strip fails the gate and risks a duplicate __vt__
-// at link (same structural block as CTaskGameEffAfter).
-//
-// The .rodata type-name strings below are referenced only by the
-// .sdata locator pairs, not by code, and are kept as explicit definitions
-// to make the 0x28-byte section byte-exact.
-//
-// Historical negatives under the header freeze (kept to avoid retries):
-// defining BB0/BB4/BB8 as named floats does not work. const definitions
-// leave MWCC using anonymous copies (section 0x20), while non-const
-// definitions detach the ctor's early lfs hoist (75-78%, never @+0x24).
-// Multiplying by 0.00390625f, in either operand order, perturbs the
-// fmadds operand order; only dividing the low byte by 256.0f with the
-// casts in place reproduces both the instruction bytes and the pool order.
-//
-// Retail .sdata2 bytes for reference:
-// 00000000 3B800000 3F800000 00000000 | 43300000 80000000.
-//
-// Retail tables owned by this unit (wave DL8/x2 reconstruction).
-// .rodata (0x28): RTTI type-name strings. FDB0 "CTaskGamePic" (12 chars +
-// null + 3 pad = 0x10) and FDC0 "CTTask<CTaskGamePic>" (20 chars + null +
-// 3 pad = 0x18). Retail bytes: 435461736b47616d65506963 00000000 /
-// 43545461736b3c435461736b47616d655069633e 00000000.
-// (.data/.sdata still need the vtable + RTTI-trailer rebuild, which
-// requires unfreezing the class definition in the header; out of scope.)
-//
-extern const char lbl_eu_8050FDB0[0x10] = "CTaskGamePic";
-extern const char lbl_eu_8050FDC0[0x18] = "CTTask<CTaskGamePic>";

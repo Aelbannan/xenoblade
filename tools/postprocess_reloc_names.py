@@ -2124,14 +2124,6 @@ UNIT_RULES: dict[str, UnitRules] = {
     # === kyoshin data dissolve, batch 2
     # all class data ships from split1.s; ground truth = each unit's split-asm
     # lbl_eu_*@sda21/@ha/@l refs + jumptable target-function correspondence) ===
-    "CTaskGamePic.o": UnitRules(
-        # Vtable/RTTI names/typeinfo strings are dead local copies (the ctor
-        # stores blob vtables lbl_eu_80538AD8/BC0 directly); no reloc refs.
-        # DL8/x2: .rodata now ships from source (FDB0/FDC0 type-name strings,
-        # byte-identical 0x28); .data/.sdata still stripped (vtable rebuild
-        # blocked: BC0-data slots name <>-mangled CTTask functions).
-        extern_data_sections=(".data", ".sdata"),
-    ),
     "CMenuTutorial.o": UnitRules(
         # Unreferenced local data copies (incl. phantom 4-byte .sdata2 slot).
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),

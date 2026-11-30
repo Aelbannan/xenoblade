@@ -151,3 +151,9 @@ Reviewers append here; the orchestrator never edits source for these.
   On a quiet tree: (1) validate + land the 34 mechanical swap candidates (tools/coop/regalloc_swap.py, hexdiff each);
   (2) wave `--pool plan --plan docs/evidence/regalloc/regalloc_plan.json --n 20` (130 TU tasks / 227 fns with hints).
   hy4 is weak on regalloc ([[hy4-no-high-pct-match]]): route these to deepseek-v4.1-flash (max 3 concurrent) or try hy4 first on (a) only.
+
+## Q8.2 regain (cp39): CScnVirtualLight 3 ✓ dropped under real ml::CCol4 ctor
+- Lost (allowed via `lost:`): `scnVlInitLights__FP16CScnVirtualLight`, `scnVlInitLights2`, `sinit_80494300`.
+- Retail calls `__ct__Q22ml5CCol4Fffff`, `__ct__Q22ml5CCol4Fv` (scnVlInitVec4), `__ct__Q22ml5CVec3F[fff|v]` (writeVec3f/noopAnimVec3, owned by CActParamAnim.o, used by 9 TUs), `__nw__FUlPv` (scnVlPlaceNew) out-of-line; `-O4,p -inline noauto` inlines in-class ctors.
+- `-inline off` probe failed: scnVlCreateAmb/Dir retail = `bl allocate__Q23mtl10MemManagerFUlUl` with no `__nw__` call; neither `new (h) T` (calls `__nw__FUlUl`) nor `new (allocate(...)) T` (+`__nw__FUlPv`) matches. Caps at ≤85/89.
+- Next: compiler-RE question for the mwcc sister repo — what makes in-class ctors out-of-line while operator new(size_t, handle) inlines (deferred inlining? ctor defined after use? `-inline auto` + size heuristic?).

@@ -453,7 +453,7 @@ config.libs = [
                     ("cbRenderBefore__10IScnRenderFv", "handleEmptyRender__10IScnRenderFv"),
                 ],
             }),
-            Object(NonMatching, "kyoshin/cf/CTaskGameCf.cpp", extra_cflags=["-func_align 4"]),
+            Object(NonMatching, "kyoshin/cf/CTaskGameCf.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CTaskGameEff.cpp",
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/plugin/ocCfp.cpp"),
@@ -756,7 +756,7 @@ config.libs = [
             # the TU defines no data sections (same residual as promoted
             # kyoshin/realtimeevt/CREvtLight).
             Object(Matching, "kyoshin/realtimeevt/CREvtMovie.cpp"),
-            Object(MatchingCodeOnly, "kyoshin/CTaskGamePic.cpp", extra_cflags=["-RTTI off", "-O4,s", "-func_align 4"]),  # retail has no __RTTI__/type-name pools in this TU (manual lbl_eu_ vtables ship from split-asm); -RTTI off drops the dead local RTTI so the stripped sections stop emitting @61xx pool UNDEFs
+            Object(Matching, "kyoshin/CTaskGamePic.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CTaskGameEvt.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CHelpManager.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/code_80296898.cpp"),
@@ -1274,7 +1274,7 @@ config.libs = [
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_LinkList.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_list.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFont.cpp"),
-            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase.cpp", extra_cflags=["-RTTI off"]),
+            Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_ResFontBase.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TagProcessorBase.cpp"),
             Object(Matching, "RVL_SDK/src/revolution/hbm/nw4hbm/ut/ut_TextWriterBase.cpp", extra_cflags=["-func_align 4"]),  # fit split: 16-align overruns 0x5470 (retail packed align 4; 2 PrintImpl bodies reg-swap-only; cf. lyt_picture/lyt_textBox)
             Object(Matching, "RVL_SDK/src/revolution/hbm/mix.c"),

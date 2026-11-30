@@ -620,12 +620,11 @@ struct VoiceList {
     VoiceListNode* end;
 };
 
-struct UnkFloat4 {
-    float field_0x0;
-    float field_0x4;
-    float field_0x8;
-    float field_0xC;
-};
+// Screen-tint color uses real ml::CCol4 (replaced former UnkFloat4 view).
+#include "monolib/math/CCol4.hpp"
+
+
+
 
 struct UnkDestructible {
     u8 field_0x0;
@@ -912,11 +911,11 @@ extern "C" BdatTextEntry* copyBdatTextEntryFull__Q22cf13CfGameManagerFv(
     return destination;
 }
 
-extern "C" bool compareFloatVectors__Q22cf13CfGameManagerFv(const UnkFloat4* first,
-                                                        const UnkFloat4* second) {
+extern "C" bool compareFloatVectors__Q22cf13CfGameManagerFv(const ml::CCol4* first,
+                                                        const ml::CCol4* second) {
     bool equal = false;
-    if (first->field_0x0 == second->field_0x0 && first->field_0x4 == second->field_0x4 &&
-        first->field_0x8 == second->field_0x8 && first->field_0xC == second->field_0xC) {
+    if (first->r == second->r && first->g == second->g &&
+        first->b == second->b && first->a == second->a) {
         equal = true;
     }
     return equal;
@@ -2282,7 +2281,7 @@ extern "C" void processMapChange__Q22cf13CfGameManagerFv(u32 mask) {
 }
 
 extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 mode,
-                                                        const UnkFloat4* value,
+                                                        const ml::CCol4* value,
                                                         u32 third);
 extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv() {
     if (!gmInitFlag) {
@@ -2295,11 +2294,11 @@ extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv() {
                       ? CfRes_markKey(gmInstance.unkAC, 21)
                       : false;
     if (active) {
-        UnkFloat4 value;
-        value.field_0x0 = lbl_eu_80666498;
-        value.field_0x4 = lbl_eu_80666498;
-        value.field_0x8 = lbl_eu_80666498;
-        value.field_0xC = lbl_eu_80666498;
+        ml::CCol4 value;
+        value.r = lbl_eu_80666498;
+        value.g = lbl_eu_80666498;
+        value.b = lbl_eu_80666498;
+        value.a = lbl_eu_80666498;
         func_8008566C__Q22cf13CfGameManagerFv(15, &value, 0);
     }
     gmGameFlags &= ~0x200;

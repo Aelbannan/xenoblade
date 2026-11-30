@@ -24,6 +24,7 @@ void copyWord4Offset(u32* dst, const u32* src);
 #define FC8 5.0f
 #include "kyoshin/cf/CTaskEnvironment.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrlResList.hpp"  // env-controller list owner (flags word)
+#include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec4.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
@@ -677,11 +678,9 @@ postUpdate:
 
     if (checkBitFlag(getSubField7C(mScene)) == 0) {
         if (field_0xA8 != 0) {
-            CTaskGame_setVec4_tmp tmp;
-            void* fogColour = CTaskGame_setVec4(
-                &tmp, field_0x90, field_0x90, field_0x90, field_0x9C);
+            ml::CCol4 fogColour(field_0x90, field_0x90, field_0x90, field_0x9C);
             FogManCopyFogWords(reinterpret_cast<u8*>((void*)getSubField78(mScene)),
-                          fogColour);
+                          &fogColour);
         } else {
             FogManCopyFogWords(reinterpret_cast<u8*>((void*)getSubField78(mScene)),
                           &this->field_0x90);

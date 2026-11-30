@@ -94,11 +94,10 @@ public:
 
     
     void getRect(ml::CRect16& rect){
-        ml::CRect16 tempRect;
-        getFrame2ViewOffset(tempRect, &mFrame);
+        ml::CPnt16 offset = mFrame.getFrame2ViewOffset();
 
-        rect.mPos.x = tempRect.mPos.x + mFrame.mContentX;
-        rect.mPos.y = tempRect.mPos.y + mFrame.mContentY;
+        rect.mPos.x = offset.x + mFrame.mContentX;
+        rect.mPos.y = offset.y + mFrame.mContentY;
         rect.mSize.x = mRectData.mViewSize.x;
         rect.mSize.y = mRectData.mViewSize.y;
     }

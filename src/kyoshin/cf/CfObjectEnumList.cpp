@@ -1259,8 +1259,7 @@ extern "C" void sortEntriesByScreenX(cf::CfObjEnumList* self) {
 
     // Pass 2: sort value = view-space x - frame origin/2.  The halved origin
     // stays an int; the int->float conversion happens inside the loop.
-    ml::CRect16 rc;
-    getFrame2ViewOffset(rc, &vf->mFrame);
+    vf->mFrame.getFrame2ViewOffset();
     int half = vf->mRectData.mViewSize.x / 2;
     for (u32 i = 0; i < self->mPtrCount; i++) {
         cf::CfObjEnumList::sObjInfo* p = self->mPtrArray[i];
@@ -1394,15 +1393,14 @@ void __ct__800FA9B4(cf::CfObjEnumList* list, void* scene, u32 options) {
             if (keep) {
                 // Screen-rect gate: reject when (x,y) falls outside the frame
                 // box expanded by the border (converted via the 2^52 idiom).
-                ml::CRect16 rc;
-                getFrame2ViewOffset(rc, &vf->mFrame);
+                ml::CPnt16 rc = vf->mFrame.getFrame2ViewOffset();
                 s16 ox = vf->mRectData.mViewSize.x;
                 s16 oy = vf->mRectData.mViewSize.y;
                 s16 sx = vf->mFrame.mContentX;
                 s16 sy = vf->mFrame.mContentY;
                 SRect16 clip;
-                clip.x = sx + rc.mPos.x;
-                clip.y = sy + rc.mPos.y;
+                clip.x = sx + rc.x;
+                clip.y = sy + rc.y;
                 SRect16 clipCopy = clip;
                 clip.x = border;
                 clip.y = border;

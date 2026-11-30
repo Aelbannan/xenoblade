@@ -44,7 +44,6 @@ extern "C" {
     void getFontId__11CDeviceFontFv();
     nw4r::ut::TextWriterBase<wchar_t>* findFontByDevice__11CDeviceFontFv(u32 index);
     void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 index, nw4r::lyt::Layout* layout);
-    ml::CCol4* CTaskGame_setVec4(ml::CCol4* out, f32 r, f32 g, f32 b, f32 a);
     void __ct__7CDrawGXFv(CDrawGX* self);
     void __dt__7CDrawGXFv(CDrawGX* self, int shouldDelete);
 
@@ -261,8 +260,7 @@ void CException::wkRender() {
     }
 
     CDrawGX draw;
-    ml::CCol4 color;
-    draw.setCol(*CTaskGame_setVec4(&color, lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480, mAlpha));
+    draw.setCol(ml::CCol4(lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480, mAlpha));
     ml::CRect16 rect;
     rect.mPos.x = 0;
     rect.mPos.y = 0;
@@ -461,22 +459,16 @@ bool CException::wkStandbyLogin() {
     if (CDesktop::getView() != nullptr) {
         CView* view = this->pssCreateView(mName.c_str(),
                                                                CDesktop::getView(), 0);
-        // CTaskGame_setVec4 fills a color plus a template message entry (the
-        // retail callee writes 0x34 bytes); the entry bytes seed the ring push.
-        struct {
-            ml::CCol4 color;
-            CMsgParamEntry entry;
-        } local;
-        CTaskGame_setVec4(reinterpret_cast<ml::CCol4*>(&local), lbl_eu_8066A480,
-                      lbl_eu_8066A480, lbl_eu_8066A480, 1.0f);
-        view->unk444 = *(ml::CVec4*)&local.color;
+        ml::CCol4 color(lbl_eu_8066A480, lbl_eu_8066A480, lbl_eu_8066A480, 1.0f);
+        CMsgParamEntry entry;
+        view->unk444 = *(ml::CVec4*)&color;
 
         // Enqueue an EVT_4 message into the view's context ring.
         u32 sum = view->mContextMsg.mRing.mFront + view->mContextMsg.mRing.mSize;
         u32 idx = sum % view->mContextMsg.mRing.mCapacity;
         CMsgParamEntry* slot = reinterpret_cast<CMsgParamEntry*>(
             (u8*)view->mContextMsg.mRing.mArrayPtr + idx * 0x24);
-        *slot = local.entry;
+        *slot = entry;
         slot->command = CWorkThread::EVT_4;
         slot->unk23 = 0;
         view->mContextMsg.mRing.mSize += 1;

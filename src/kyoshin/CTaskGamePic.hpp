@@ -11,28 +11,7 @@
 #include "monolib/scn/IScnRender.hpp"
 
 #include "monolib/scn/CScn.hpp"
-
-// CProcess base constructor imported from another TU (retail C-linkage symbol
-// name - do not let C++ mangle its parameter list).
-extern "C" void __ct__8CProcessFv(CProcess* ths);
-
-// null pointer-to-member-function constant (3 words).
-extern u32 __ptmf_null[3];
-
-// 3-word view of a pointer-to-member-function slot (mMoveFunc/mDrawFunc).
-struct PTMF3 {
-    u32 w[3];
-};
-
-// Retail vtable regions for CTaskGamePic (imports; .data). lbl_eu_80538AD8 is
-// the final CTaskGamePic vtable; lbl_eu_80538BC0 is the interim
-// CTTask<CTaskGamePic> vtable (overwritten by the derived vptr in the ctor).
-extern char lbl_eu_80538AD8[];
-extern char lbl_eu_80538BC0[];
-
-// Vec4 helper + its parameter struct are declared once in include/functions.hpp
-// (retail unmangled CTaskGame_setVec4 symbol).
-#include "functions.hpp"
+#include "monolib/math/CCol4.hpp"
 
 // cbRenderBefore imports: CView::fitRectToView's retail symbol is the
 // pre-mangled global name (member `this` unused in the body, rect in r3 /
@@ -69,16 +48,18 @@ struct CDrawGXFlagWord {
 // explicit `template<>` specializations).
 #include "monolib/work/CTTask.hpp"
 
-class CTaskGamePic : public CTTask<CTaskGamePic>, public IWorkEvent, public IScnRender {
+// Private interface bases: retail's RTTI base list names only the CTTask chain
+// (same shape as CTaskGameEvt).
+class CTaskGamePic : public CTTask<CTaskGamePic>, IWorkEvent, IScnRender {
+    friend void GamePicStartFileLoad(CTaskGamePic* ths, const char* path);
 public:
-    CTaskGamePic();
+    CTaskGamePic(CScn* scene);
     virtual ~CTaskGamePic();
-    void Init();
-    void Term();
-    void Move();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void Draw();
     virtual void cbRenderBefore(CScn* scene);
-    void create();
-    void Draw();
     virtual bool OnFileEvent(CEventFile* pEvent);
 
     // 0x0-0x54: CTTask<CTaskGamePic>
@@ -90,19 +71,12 @@ public:
     GXTexObj mTexObj;                 // 0x6C loaded GX texture object (0x20: 0x6C..0x8B)
     u8 field_8C;                      // 0x8C texture-ready flag (ctor zeroes it; cbRenderBefore gates on it)
     u8 field_8D[3];                   // 0x8D..0x8F gap after GXTexObj
-    // 0x90-0xC4: texture/palette parameter block (read/written by GamePicShiftTexParams)
-    u32 param_90;
-    u32 param_94;
-    u32 param_98;
-    u32 param_9C;
-    u32 param_A0;
-    u32 param_A4;
-    u32 param_A8;
-    u32 param_AC;
-    u32 param_B0;
-    u32 param_B4;
-    u32 param_B8;
-    u32 param_BC;
+    // 0x90-0xC4: colour fade state (current, from, to, countdown/total)
+    ml::CCol4 mColCur;                // 0x90
+    ml::CCol4 mColFrom;               // 0xA0
+    ml::CCol4 mColTo;                 // 0xB0
     u32 param_C0;
     u32 param_C4;
 }; // size: 0xC8
+
+extern "C" void GamePicShiftTexParams(CTaskGamePic* ths, u32 index, const ml::CCol4& src);

@@ -1,12 +1,12 @@
 #pragma once
 
 #include <types.h>
-#include "functions.hpp"  // CTaskGame_setVec4_tmp / CTaskGame_setVec4 (vec4 setter)
+#include "monolib/math/CCol4.hpp"
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 (light position vec, returned by value)
 #include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"  // ConstructorDestructor (__construct_new_array)
 
 // Retail-owned data referenced by sinit_80494300 (monolib bss / sdata2 slice).
-extern CTaskGame_setVec4_tmp sVlBlendVec;  // name-guess: bss vec4 used by scnVlMakeAmb4C/2C/6C
+extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by scnVlMakeAmb4C/2C/6C
 
 // Blend-factor step/clamp constants for scnVlBlendStep (sdata2).
 extern f32 lbl_eu_8066AA78;
@@ -132,7 +132,7 @@ public:
 // linkage here so scnVlDirFromVec's call reloc stays flat (retail scnVlCreateDir);
 // the plain definition below inherits the linkage.
 extern "C" CVirtualLightDir* scnVlCreateDir(CScnVirtualLightData* self, u8* field,
-                                           const CTaskGame_setVec4_tmp* data, f32 val1,
+                                           const ml::CCol4& data, f32 val1,
                                            f32 val2, f32 val3);
 
 // Two-float setter on the dir light (CVirtualLightDir.cpp, flat-name symbol):
@@ -184,14 +184,14 @@ void scnVlInitVec4(void* self);
 void scnVlReserve(void* self, u32 handle, int capacity);
 void scnVlInitLights(CScnVirtualLight* self);
 extern "C" void scnVlInitLights2(CScnVirtualLight* self);
-extern "C" void scnVlMakeAmb0C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val);
-extern "C" void scnVlMakeDir0C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg,
-                              const CTaskGame_setVec4_tmp* val, f32 value);
-extern "C" void scnVlMakeAmb4C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val);
-extern "C" void scnVlMakeAmb2C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val);
-extern "C" void scnVlMakeDir2C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg,
-                              const CTaskGame_setVec4_tmp* val, f32 value);
-extern "C" void scnVlMakeAmb6C(CScnVirtualLightData* self, const CTaskGame_setVec4_tmp* arg, f32 val);
+extern "C" void scnVlMakeAmb0C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val);
+extern "C" void scnVlMakeDir0C(CScnVirtualLightData* self, const ml::CCol4& arg,
+                              const ml::CVec3* val, f32 value);
+extern "C" void scnVlMakeAmb4C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val);
+extern "C" void scnVlMakeAmb2C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val);
+extern "C" void scnVlMakeDir2C(CScnVirtualLightData* self, const ml::CCol4& arg,
+                              const ml::CVec3* val, f32 value);
+extern "C" void scnVlMakeAmb6C(CScnVirtualLightData* self, const ml::CCol4& arg, f32 val);
 extern "C" s32 scnVlTestArmed(CScnVirtualLightData* self);
 extern "C" s32 scnVlTestFlags(CScnVirtualLightData* self, u32 flags);
 extern "C" void scnVlVecSub(Vec* a, Vec* out, const Vec* b);

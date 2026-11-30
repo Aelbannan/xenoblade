@@ -22,11 +22,6 @@ void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
 // CFontLayer.o, which is NonMatching so no C++ declaration exists anywhere).
 extern "C" void* __ct__CFontLayer(CFontLayer* self);
-// Third arg is the rect pointer CView::updateViewRect received (retail keeps
-// the dead mr r5,r4 because the callee prototype has three parameters).
-extern "C" void getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(ml::CRect16* rect,
-                                                          const CViewFrame* frame,
-                                                          u32 arg);
 void setViewFrameMode__10CViewFrameFUl(CViewFrame* frame, u32 owner);
 u32 getWhiteColor__8CGXCacheFv();
 void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);
@@ -301,76 +296,31 @@ void CView::setCurrent() {
 }
 
 void CView::setRect(const ml::CRect16& rect) {
-    // All CPnt16 so MWCC packs 4-byte homes (CRect16 aligns to 8 and leaves a
-    // hole at sp+0xC). Contiguous pos+size pairs cast to CRect16* for the helper.
-    // Decl order (first = higher addr): normalSize@0x18 ... modeSize@0x8.
-    // modeSize as u16 pair so fbWidth/efbHeight loads stay lhz (not lha via s16).
-    ml::CPnt16 normalSize;
-    ml::CPnt16 normalPos;
-    ml::CPnt16 splitSize;
-    ml::CPnt16 splitPos;
-    struct {
-        u16 x;
-        u16 y;
-    } modeSize;
-    CWorkThread* parentSnap;
-    CWorkThread* sourceParent;
-    GXRenderModeObj* renderMode;
-
     if ((unk278 & 1) != 0) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-            (ml::CRect16*)&splitPos, &mFrame);
-        splitSize.x = -splitPos.x;
-        parentSnap = mParent;
-        splitSize.y = -splitPos.y;
-        *(u32*)&mFrame.mContentX = *(u32*)&splitSize;
+        *(ml::CPnt16*)&mFrame.mContentX = -mFrame.getFrame2ViewOffset();
+        CWorkThread* parentSnap = mParent;
 
+        CView* sourceParent;
         if (CViewRoot::getInstance() == parentSnap) {
             sourceParent = nullptr;
         } else {
-            sourceParent = mParent;
-            if (sourceParent != nullptr) {
-                goto setRect_parent_typed;
-            }
-            sourceParent = nullptr;
-            goto setRect_parent_done;
-        setRect_parent_typed:
-            {
-                int parentType = sourceParent->mType;
-                if (THREAD_CVIEW > parentType || parentType >= THREAD_CVIEW_MAX) {
-                    sourceParent = nullptr;
-                }
-            }
-        setRect_parent_done:;
+            sourceParent = CView::convertToView(mParent);
         }
 
         if (sourceParent != nullptr) {
-            mRectData.updateScrollForSize(static_cast<CView*>(sourceParent)->mRectData.mBoundsSize);
+            mRectData.updateScrollForSize(sourceParent->mRectData.mBoundsSize);
         } else {
-            {
-                u16 modeHeight;
-                u16 modeWidth;
-
-                renderMode = CDeviceVI::getRenderModeObj();
-                modeHeight = renderMode->efbHeight;
-                renderMode = CDeviceVI::getRenderModeObj();
-                modeWidth = renderMode->fbWidth;
-                modeSize.x = modeWidth;
-                modeSize.y = modeHeight;
-                mRectData.updateScrollForSize(*(const ml::CPnt16*)&modeSize);
-            }
+            mRectData.updateScrollForSize(ml::CPnt16(CDeviceVI::getFbWidth(), CDeviceVI::getEfbHeight()));
         }
-        goto setRect_tail;
+    } else {
+        ml::CPnt16 normalSize;
+        ml::CPnt16 normalPos = mFrame.getFrame2ViewOffset();
+        normalSize.x = rect.mPos.x - normalPos.x;
+        normalSize.y = rect.mPos.y - normalPos.y;
+        *(u32*)&mFrame.mContentX = *(u32*)&normalSize;
+        mRectData.updateScrollForSize(rect.mSize);
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-        (ml::CRect16*)&normalPos, &mFrame);
-    normalSize.x = rect.mPos.x - normalPos.x;
-    normalSize.y = rect.mPos.y - normalPos.y;
-    *(u32*)&mFrame.mContentX = *(u32*)&normalSize;
-    mRectData.updateScrollForSize(rect.mSize);
-
-setRect_tail:
     if ((unk278 & 0x10) == 0) {
         mRectData.setBoundsSize(rect.mSize);
     }
@@ -1082,12 +1032,12 @@ void CView::renderView() {
     ml::CRect16 clearRect;
     ml::CRect16 scissorSrc;
     volatile ml::CRect16 parentAccumRect;
-    ml::CRect16 home34;
-    ml::CRect16 home28;
-    ml::CRect16 home30; // early / y-loop / clear
-    ml::CRect16 home18; // also home20
-    ml::CRect16 home14; // also home1C
-    ml::CRect16 home08;
+    ml::CPnt16 home34;
+    ml::CPnt16 home28;
+    ml::CPnt16 home30; // early / y-loop / clear
+    ml::CPnt16 home18; // also home20
+    ml::CPnt16 home14; // also home1C
+    ml::CPnt16 home08;
     s16 yAccum;
     void** attachNode;
     CWorkThread* attachWork;
@@ -1191,8 +1141,7 @@ renderView_after_cross:
     }
 
 renderView_after_cache_color:
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home30,
-                                                              &mFrame);
+    home30 = mFrame.getFrame2ViewOffset();
     savedSizeX = mRectData.mViewSize.x;
     savedSizeY = mRectData.mViewSize.y;
     yAccum = mFrame.mContentY;
@@ -1206,9 +1155,8 @@ renderView_after_cache_color:
     goto renderView_y_accum_check;
 
 renderView_y_accum_body:
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home30,
-                                                              &parentView->mFrame);
-    yAccum = (s16)(yAccum + (s16)(parentView->mFrame.mContentY + home30.mPos.y));
+    home30 = parentView->mFrame.getFrame2ViewOffset();
+    yAccum = (s16)(yAccum + (s16)(parentView->mFrame.mContentY + home30.y));
     parentThread = parentView->mParent;
     if (CViewRoot::getInstance() == parentThread) {
         parentView = nullptr;
@@ -1220,16 +1168,14 @@ renderView_y_accum_check:
     if (parentView != nullptr) {
         goto renderView_y_accum_body;
     }
-    home08.mPos.y = yAccum;
+    home08.y = yAccum;
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home34,
-                                                              &mFrame);
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home28,
-                                                              &mFrame);
+    home34 = mFrame.getFrame2ViewOffset();
+    home28 = mFrame.getFrame2ViewOffset();
 
     invalidRect = 0;
-    viewRect.mPos.y = (s16)(mFrame.mContentY + home28.mPos.y);
-    viewRect.mPos.x = (s16)(mFrame.mContentX + home28.mPos.x);
+    viewRect.mPos.y = (s16)(mFrame.mContentY + home28.y);
+    viewRect.mPos.x = (s16)(mFrame.mContentX + home28.x);
     viewRect.mSize.x = mRectData.mViewSize.x;
     viewRect.mSize.y = mRectData.mViewSize.y;
     if (mRectData.mViewSize.x <= 0) {
@@ -1329,10 +1275,9 @@ renderView_after_size_gate2:
         renderView_clear_begin:
             draw.setGXCacheId(mGXCacheId);
             draw.begin(PRIM_QUADS, 1);
-            getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home30,
-                                                                      &mFrame);
-            clearRect.mPos.y = (s16)(mFrame.mContentY + home30.mPos.y);
-            clearRect.mPos.x = (s16)(mFrame.mContentX + home30.mPos.x);
+            home30 = mFrame.getFrame2ViewOffset();
+            clearRect.mPos.y = (s16)(mFrame.mContentY + home30.y);
+            clearRect.mPos.x = (s16)(mFrame.mContentX + home30.x);
             clearRect.mSize.x = mRectData.mViewSize.x;
             clearRect.mSize.y = mRectData.mViewSize.y;
             draw.add(clearRect);
@@ -1348,9 +1293,9 @@ renderView_scissor_setup:
         goto renderView_works_or_children;
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home18, &mFrame);
-    accumRect.mPos.y = (s16)(mFrame.mContentY + home18.mPos.y);
-    accumRect.mPos.x = (s16)(mFrame.mContentX + home18.mPos.x);
+    home18 = mFrame.getFrame2ViewOffset();
+    accumRect.mPos.y = (s16)(mFrame.mContentY + home18.y);
+    accumRect.mPos.x = (s16)(mFrame.mContentX + home18.x);
     accumRect.mSize.x = mRectData.mViewSize.x;
     accumRect.mSize.y = mRectData.mViewSize.y;
 
@@ -1366,10 +1311,9 @@ renderView_scissor_setup:
     goto renderView_xy_accum_check;
 
 renderView_xy_accum_body:
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home14,
-                                                              &parentView->mFrame);
-    accumX += (s16)(parentView->mFrame.mContentX + home14.mPos.x);
-    accumY += (s16)(parentView->mFrame.mContentY + home14.mPos.y);
+    home14 = parentView->mFrame.getFrame2ViewOffset();
+    accumX += (s16)(parentView->mFrame.mContentX + home14.x);
+    accumY += (s16)(parentView->mFrame.mContentY + home14.y);
     parentThread = parentView->mParent;
     if (CViewRoot::getInstance() == parentThread) {
         parentView = nullptr;
@@ -1382,15 +1326,15 @@ renderView_xy_accum_check:
         goto renderView_xy_accum_body;
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home18, &mFrame);
-    accumRect.mPos.x = (s16)(accumX + home18.mPos.x);
-    accumRect.mPos.y = (s16)(accumY + home18.mPos.y);
+    home18 = mFrame.getFrame2ViewOffset();
+    accumRect.mPos.x = (s16)(accumX + home18.x);
+    accumRect.mPos.y = (s16)(accumY + home18.y);
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home08, &mFrame);
+    home08 = mFrame.getFrame2ViewOffset();
     parentAccumX = mFrame.mContentX;
     parentAccumY = mFrame.mContentY;
-    parentAccumRect.mPos.x = (s16)(mFrame.mContentX + home08.mPos.x);
-    parentAccumRect.mPos.y = (s16)(mFrame.mContentY + home08.mPos.y);
+    parentAccumRect.mPos.x = (s16)(mFrame.mContentX + home08.x);
+    parentAccumRect.mPos.y = (s16)(mFrame.mContentY + home08.y);
     parentAccumRect.mSize.x = mRectData.mViewSize.x;
     parentAccumRect.mSize.y = mRectData.mViewSize.y;
 
@@ -1403,10 +1347,9 @@ renderView_xy_accum_check:
     goto renderView_parent_accum_check;
 
 renderView_parent_accum_body:
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home14,
-                                                              &parentView->mFrame);
-    parentAccumX += (s16)(parentView->mFrame.mContentX + home14.mPos.x);
-    parentAccumY += (s16)(parentView->mFrame.mContentY + home14.mPos.y);
+    home14 = parentView->mFrame.getFrame2ViewOffset();
+    parentAccumX += (s16)(parentView->mFrame.mContentX + home14.x);
+    parentAccumY += (s16)(parentView->mFrame.mContentY + home14.y);
     parentThread = parentView->mParent;
     if (CViewRoot::getInstance() == parentThread) {
         parentView = nullptr;
@@ -1419,9 +1362,9 @@ renderView_parent_accum_check:
         goto renderView_parent_accum_body;
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home08, &mFrame);
-    parentAccumRect.mPos.x = (s16)(parentAccumX + home08.mPos.x);
-    parentAccumRect.mPos.y = (s16)(parentAccumY + home08.mPos.y);
+    home08 = mFrame.getFrame2ViewOffset();
+    parentAccumRect.mPos.x = (s16)(parentAccumX + home08.x);
+    parentAccumRect.mPos.y = (s16)(parentAccumY + home08.y);
 
     parentThread = mParent;
     if (CViewRoot::getInstance() == parentThread) {
@@ -1463,9 +1406,9 @@ renderView_frame_parent_ready:
     }
 
 renderView_local_scissor:
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&home14, &mFrame);
-    scissorSrc.mPos.y = (s16)(mFrame.mContentY + home14.mPos.y);
-    scissorSrc.mPos.x = (s16)(mFrame.mContentX + home14.mPos.x);
+    home14 = mFrame.getFrame2ViewOffset();
+    scissorSrc.mPos.y = (s16)(mFrame.mContentY + home14.y);
+    scissorSrc.mPos.x = (s16)(mFrame.mContentX + home14.x);
     scissorSrc.mSize.x = mRectData.mViewSize.x;
     scissorSrc.mSize.y = mRectData.mViewSize.y;
     goto renderView_scissor_ready;
@@ -2015,7 +1958,6 @@ static CView* CView_toView(CWorkThread* thread);
 void CView::accumRectToView(ml::CRect& rect, CView* other) {
     CView* cur;
     CWorkThread* parentSnap;
-    ml::CRect16 off;
     rect.mPos.x = other->mFrame.mContentX;
     rect.mPos.y = other->mFrame.mContentY;
     parentSnap = other->mParent;
@@ -2028,9 +1970,9 @@ void CView::accumRectToView(ml::CRect& rect, CView* other) {
         cur = CView_toView(other->mParent);
     }
     while (cur != nullptr) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&off, &cur->mFrame);
-        s16 dy = cur->mFrame.mContentY + off.mPos.y;
-        s16 dx = cur->mFrame.mContentX + off.mPos.x;
+        ml::CPnt16 off = cur->mFrame.getFrame2ViewOffset();
+        s16 dy = cur->mFrame.mContentY + off.y;
+        s16 dx = cur->mFrame.mContentX + off.x;
         parentSnap = cur->mParent;
         rect.mPos.x += dx;
         rect.mPos.y += dy;
@@ -2162,13 +2104,6 @@ static CView* CView_toView(CWorkThread* thread) {
         (cur) = CView_toView((cur)->mParent);                                  \
     }
 
-// 4-byte-aligned CRect16-shaped local: retail packs the walker stack
-// rects at 4-byte strides, which 8-aligned ml::CRect16 cannot do.
-struct CViewStackRect {
-    ml::CPnt16 mPos;
-    ml::CPnt16 mSize;
-};
-
 // us-80440f24: accumulated content origin + final frame's view-offset size.
 void CView::clipRectToView(ml::CRect& rect, CView* other) {
     CWorkThread* parentSnap;
@@ -2176,7 +2111,6 @@ void CView::clipRectToView(ml::CRect& rect, CView* other) {
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
     ml::CRect16 tailOff;
-    ml::CRect16 off;
     parentSnap = other->mParent;
 
     if (CViewRoot::getInstance() == parentSnap) {
@@ -2185,12 +2119,10 @@ void CView::clipRectToView(ml::CRect& rect, CView* other) {
         cur = CView_toView(other->mParent);
     }
     while (cur != nullptr) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(&off, &cur->mFrame);
-        s16 dx = cur->mFrame.mContentX + off.mPos.x;
-        x += dx;
+        ml::CPnt16 pos = cur->mFrame.getViewPos();
+        x += pos.x;
         parentSnap = cur->mParent;
-        s16 dy = cur->mFrame.mContentY + off.mPos.y;
-        y += dy;
+        y += pos.y;
         CVIEW_WALK_NEXT(cur, parentSnap);
     }
 
@@ -2206,11 +2138,8 @@ void CView::clipRectToView(ml::CRect& rect, CView* other) {
 void CView::adjustRectForView(ml::CRect& rect, CView* other) {
     CWorkThread* parentSnap;
     CView* cur;
-    ml::CPnt16 walkBuf[3];
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
-    ml::CRect16 tailOff;
-    ml::CRect16 off;
     parentSnap = other->mParent;
 
     if (CViewRoot::getInstance() == parentSnap) {
@@ -2219,20 +2148,16 @@ void CView::adjustRectForView(ml::CRect& rect, CView* other) {
         cur = CView_toView(other->mParent);
     }
     while (cur != nullptr) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-            (ml::CRect16*)&walkBuf[0], &cur->mFrame);
-        s16 dx = cur->mFrame.mContentX + walkBuf[0].x;
-        x += dx;
+        ml::CPnt16 pos = cur->mFrame.getViewPos();
+        x += pos.x;
         parentSnap = cur->mParent;
-        s16 dy = cur->mFrame.mContentY + walkBuf[0].y;
-        y += dy;
+        y += pos.y;
         CVIEW_WALK_NEXT(cur, parentSnap);
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-        (ml::CRect16*)&walkBuf[1], &other->mFrame);
-    s16 posY = y + walkBuf[1].y;
-    s16 posX = x + walkBuf[1].x;
+    ml::CPnt16 tail = other->mFrame.getFrame2ViewOffset();
+    s16 posY = y + tail.y;
+    s16 posX = x + tail.x;
     rect.mPos.x = posX;
     rect.mPos.y = posY;
 }
@@ -2242,11 +2167,9 @@ void CView::adjustRectForView(ml::CRect& rect, CView* other) {
 void CView::applyRectToView(ml::CRect& rect, CView* other) {
     CWorkThread* parentSnap;
     CView* cur;
-    ml::CPnt16 walkBuf[3];
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-        (ml::CRect16*)&walkBuf[2], &other->mFrame);
-    s16 py = other->mFrame.mContentY + walkBuf[2].y;
-    s16 px = other->mFrame.mContentX + walkBuf[2].x;
+    ml::CPnt16 initOff = other->mFrame.getFrame2ViewOffset();
+    s16 py = other->mFrame.mContentY + initOff.y;
+    s16 px = other->mFrame.mContentX + initOff.x;
     rect.mPos.x = px;
     rect.mPos.y = py;
     rect.mSize.x = other->mRectData.mViewSize.x;
@@ -2263,20 +2186,18 @@ void CView::applyRectToView(ml::CRect& rect, CView* other) {
         cur = CView_toView(other->mParent);
     }
     while (cur != nullptr) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-            (ml::CRect16*)&walkBuf[1], &cur->mFrame);
-        s16 dx = cur->mFrame.mContentX + walkBuf[1].x;
+        ml::CPnt16 off = cur->mFrame.getFrame2ViewOffset();
+        s16 dx = cur->mFrame.mContentX + off.x;
         x += dx;
         parentSnap = cur->mParent;
-        s16 dy = cur->mFrame.mContentY + walkBuf[1].y;
+        s16 dy = cur->mFrame.mContentY + off.y;
         y += dy;
         CVIEW_WALK_NEXT(cur, parentSnap);
     }
 
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-        (ml::CRect16*)&walkBuf[0], &other->mFrame);
-    s16 tailY = y + walkBuf[0].y;
-    s16 tailX = x + walkBuf[0].x;
+    ml::CPnt16 tailOff = other->mFrame.getFrame2ViewOffset();
+    s16 tailY = y + tailOff.y;
+    s16 tailX = x + tailOff.x;
     rect.mPos.x = tailX;
     rect.mPos.y = tailY;
 }
@@ -2288,7 +2209,6 @@ void CView::insetRectToView(ml::CRect& rect, CView* other) {
     CView* cur;
     s16 x = other->mFrame.mContentX;
     s16 y = other->mFrame.mContentY;
-    ml::CPnt16 walkBuf[2];
     parentSnap = other->mParent;
 
     if (CViewRoot::getInstance() == parentSnap) {
@@ -2297,22 +2217,18 @@ void CView::insetRectToView(ml::CRect& rect, CView* other) {
         cur = CView_toView(other->mParent);
     }
     while (cur != nullptr) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-            (ml::CRect16*)&walkBuf[0], &cur->mFrame);
-        s16 dx = cur->mFrame.mContentX + walkBuf[0].x;
-        x += dx;
+        ml::CPnt16 pos = cur->mFrame.getViewPos();
+        x += pos.x;
         parentSnap = cur->mParent;
-        s16 dy = cur->mFrame.mContentY + walkBuf[0].y;
-        y += dy;
+        y += pos.y;
         CVIEW_WALK_NEXT(cur, parentSnap);
     }
 
     // The origin is the accumulated content origin plus this frame's view
     // offset, shifted by the left/top insets; the size loses both insets.
-    getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-        (ml::CRect16*)&walkBuf[1], &other->mFrame);
-    s16 py = y + walkBuf[1].y;
-    s16 px = x + walkBuf[1].x;
+    ml::CPnt16 tail = other->mFrame.getFrame2ViewOffset();
+    s16 py = y + tail.y;
+    s16 px = x + tail.x;
     s16 posX = px + other->mRectData.mInsetLeft;
     s16 posY = py + other->mRectData.mInsetTop;
     s16 sizeX = other->mRectData.mViewSize.x - other->mRectData.mInsetLeft -
@@ -2330,33 +2246,11 @@ void CView::insetRectToView(ml::CRect& rect, CView* other) {
 // from parent or render mode); otherwise size = frame rect extent. Bit4
 // (0x10) skips the setBoundsSize max-size clamp.
 void CView::updateViewRect(ml::CRect16* rect) {
-    // Retail slot map (ascending): modeSize@0x8, ifPos@0xC, ifOff@0x10,
-    // elsePos@0x14, elseOff@0x18, hole@0x1C, tmp@0x20. The per-branch rects
-    // are split into pos/off CPnt16 halves; the callee's size half lands in
-    // the off slot and is overwritten by the negated/diff values.
-    CViewStackRect tmp;
-    CWorkThread* parentSnap;
-    ml::CPnt16 elseOff;
-    ml::CPnt16 elsePos;
-    ml::CPnt16 ifOff;
-    ml::CPnt16 ifPos;
-    struct {
-        u16 x;
-        u16 y;
-    } modeSize;
-    // Retail forwards its own r4 into the callee's third parameter.
-    getFrame2ViewRect__10CViewFrameFR7CRect16PC10CViewFrame(
-        (ml::CRect16*)&tmp, &this->mFrame, (u32)rect);
+    ml::CRect16 tmp = this->mFrame.getFrame2ViewRect(*rect);
 
     if ((this->unk278 & 1) != 0) {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-            (ml::CRect16*)&ifPos, &this->mFrame);
-        ifOff.x = -ifPos.x;
-        // Load anchored here so the scheduler places the mParent fetch
-        // between the second neg and its store, matching retail.
-        parentSnap = this->mParent;
-        ifOff.y = -ifPos.y;
-        *(u32*)&this->mFrame.mContentX = *(u32*)&ifOff;
+        *(ml::CPnt16*)&this->mFrame.mContentX = -this->mFrame.getFrame2ViewOffset();
+        CWorkThread* parentSnap = this->mParent;
 
         CView* parentView;
         if (CViewRoot::getInstance() == parentSnap) {
@@ -2366,19 +2260,13 @@ void CView::updateViewRect(ml::CRect16* rect) {
         }
 
         if (parentView != nullptr) {
-            this->mRectData.updateScrollForSize(static_cast<CView*>(parentView)->mRectData.mBoundsSize);
+            this->mRectData.updateScrollForSize(parentView->mRectData.mBoundsSize);
         } else {
-            GXRenderModeObj* renderMode = CDeviceVI::getRenderModeObj();
-            u16 modeHeight = renderMode->efbHeight;
-            renderMode = CDeviceVI::getRenderModeObj();
-            u16 modeW = renderMode->fbWidth;
-            modeSize.x = modeW;
-            modeSize.y = modeHeight;
-            this->mRectData.updateScrollForSize(*(const ml::CPnt16*)&modeSize);
+            this->mRectData.updateScrollForSize(ml::CPnt16(CDeviceVI::getFbWidth(), CDeviceVI::getEfbHeight()));
         }
     } else {
-        getFrame2ViewOffset__10CViewFrameFR7CRect16PC10CViewFrame(
-            (ml::CRect16*)&elsePos, &this->mFrame);
+        ml::CPnt16 elseOff;
+        ml::CPnt16 elsePos = this->mFrame.getFrame2ViewOffset();
         elseOff.x = tmp.mPos.x - elsePos.x;
         elseOff.y = tmp.mPos.y - elsePos.y;
         *(u32*)&this->mFrame.mContentX = *(u32*)&elseOff;

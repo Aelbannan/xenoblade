@@ -348,10 +348,7 @@ void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map,
         tref = __rlwimi(tref, ccSel, 19, 10, 12);
         *ptref = tref;
 
-        te = 0;
-        if (map != GX_TEXMAP_NULL && !(map & GX_TEX_DISABLE)) {
-            te = 1;
-        }
+        te = (map != GX_TEXMAP_NULL && !(map & GX_TEX_DISABLE)) ? 1 : 0;
         tref = __rlwimi(tref, te, 18, 13, 13);
         *ptref = tref;
     } else {
@@ -364,10 +361,7 @@ void GXSetTevOrder(GXTevStageID stage, GXTexCoordID coord, GXTexMapID map,
         tref = __rlwimi(tref, ccSel, 7, 22, 24);
         *ptref = tref;
 
-        te = 0;
-        if (map != GX_TEXMAP_NULL && !(map & GX_TEX_DISABLE)) {
-            te = 1;
-        }
+        te = (map != GX_TEXMAP_NULL && !(map & GX_TEX_DISABLE)) ? 1 : 0;
         tref = __rlwimi(tref, te, 6, 25, 25);
         *ptref = tref;
     }

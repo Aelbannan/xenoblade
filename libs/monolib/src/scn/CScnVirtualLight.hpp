@@ -8,27 +8,6 @@
 // Retail-owned data referenced by sinit_80494300 (monolib bss / sdata2 slice).
 extern ml::CCol4 sVlBlendVec;  // name-guess: bss vec4 used by scnVlMakeAmb4C/2C/6C
 
-// Blend-factor step/clamp constants for scnVlBlendStep (sdata2).
-extern f32 lbl_eu_8066AA78;
-
-// sdata2 constants for the light manager ctor / init walks (scnVlInitLights /
-// scnVlInitLights2) and the slot-distance loop (scnVlUpdate).
-extern f32 lbl_eu_8066AA3C;
-extern f32 lbl_eu_8066AA40;
-extern f32 lbl_eu_8066AA44;
-extern f32 lbl_eu_8066AA48;
-extern f32 lbl_eu_8066AA4C;
-extern f32 lbl_eu_8066AA50;
-extern f32 lbl_eu_8066AA54;
-extern f32 lbl_eu_8066AA58;
-extern f32 lbl_eu_8066AA5C;
-extern f32 lbl_eu_8066AA60;
-extern f32 lbl_eu_8066AA64;
-extern f32 lbl_eu_8066AA68;
-extern f32 lbl_eu_8066AA6C;
-extern f32 lbl_eu_8066AA70;
-extern f32 lbl_eu_8066AA74;
-
 // Vec4 scale helper (defined in kyoshin/cf/CTaskEnvironment.cpp, flat-name
 // symbol): out = in * s with w unscaled.
 namespace ml {

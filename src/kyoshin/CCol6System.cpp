@@ -2515,16 +2515,16 @@ void Col6Win2_2C40(CCol6System* self) {
 
     self->mFieldA4 = 0x1c;
     char* tbl = lbl_eu_80502050;
-    // Single expression so MWCC keeps p*5 in a scratch register and folds
-    // the count add into the named temp (retail add r28, r0, r3 shape).
-    u32 f = CtrlRemote_TouchBitByArg((u32)((s8)self->mPadA5_0 + 0x7fe));
-    u32 n = (s8)self->mPadA5_0 * 5 + f;
+    u32 playerCount = CtrlRemote_TouchBitByArg((u32)((s8)self->mPadA5_0 + 0x7fe));
+    u32 countKey = (s8)self->mPadA5_0 * 5;
+    u32 n = countKey + playerCount;
     u8 a = (u8)BdatGetU8ByTableKey(&tbl[0x334], &tbl[0x33f], n);
     u8 b = (u8)BdatGetU8ByTableKey(&tbl[0x334], &tbl[0x346], n);
 
     char* str0 = BdatTouchStringCell(tbl, &tbl[0x9], (s8)self->mPadA5_0 + 0x4e);
+    u32 nameKey = (s8)self->mPadA5_0 * 5 + 0x53;
     char* str1 =
-        BdatTouchStringCell(tbl, &tbl[0x9], (s8)self->mPadA5_0 * 5 + f + 0x53);
+        BdatTouchStringCell(tbl, &tbl[0x9], nameKey + playerCount);
     char* str2 = BdatTouchStringCell(tbl, &tbl[0x9], 0x78);
     char* str3 = BdatTouchStringCell(tbl, &tbl[0x9], 0x79);
 

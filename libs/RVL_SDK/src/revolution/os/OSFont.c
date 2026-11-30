@@ -245,49 +245,51 @@ typedef struct {
     u32 mask[1];
 } Yay0Header;
 
-// 'Yay0' decompression (See YAGCD sections 16.1.1, 16.1.2). During the
-// decode, persistent state is kept in registers:
-//   chunk     running read pointer into the compressed block source
-//   maskPtr   position within the 32-bit mask words
-//   linkTblOfs offset of the link table from the source base
-//   i         write position (index) into dst
-//   maskBits  number of valid bits remaining in the current mask
+// 'Yay0' decompression (See YAGCD sections 16.1.1, 16.1.2)
 static void Decode(u8* src, u8* dst) {
-    u8* chunk = ((u8*)src) + ((const Yay0Header*)src)->chunksOfs;
-    u32* maskPtr = (u32*)((const Yay0Header*)src)->mask;
-    s32 expandSize = ((const Yay0Header*)src)->expandSize;
-    s32 i = 0;
-    s32 linkTblOfs = ((const Yay0Header*)src)->linkTblOfs;
-    s32 count;
-    u32 maskBits = 0;
-    u32 mask;
+    int j;
     s32 linkOfs;
     s32 chunkPos;
-    s32 j;
+    int i;
+    s32 chunksOfs;
+    u32 maskTblPos;
+    s32 expandSize;
+    s32 linkTblOfs;
+    s32 count;
+    u32 maskBits;
+    u32 mask;
+
+    expandSize = *(s32*)(src + 0x4);
+    linkTblOfs = *(s32*)(src + 0x8);
+    chunksOfs = *(s32*)(src + 0xC);
+
+    i = 0;
+    maskBits = 0;
+    maskTblPos = 16;
 
     do {
         // Get next mask
         if (maskBits == 0) {
-            mask = *maskPtr++;
+            mask = *(u32*)(src + maskTblPos);
+            maskTblPos += sizeof(u32);
             maskBits = sizeof(u32) * 8;
         }
 
-        // Non-linked chunk (mask bit 31 set)
+        // Non-linked chunk
         if (mask & 0x80000000) {
-            dst[i++] = *chunk++;
+            dst[i++] = src[chunksOfs++];
         }
         // Linked chunk
         else {
             // Read offset from link table
-            const u8* linkP = src + linkTblOfs;
-            linkOfs = linkP[0] << 8 | linkP[1];
+            linkOfs = src[linkTblOfs] << 8 | src[linkTblOfs + 1];
             linkTblOfs += sizeof(u16);
 
             // Apply offset
-            count = linkOfs >> 12;
             chunkPos = i - (linkOfs & 0x0FFF);
+            count = linkOfs >> 12;
             if (count == 0) {
-                count = *chunk++ + 0x12;
+                count = src[chunksOfs++] + 0x12;
             } else {
                 count += 2;
             }

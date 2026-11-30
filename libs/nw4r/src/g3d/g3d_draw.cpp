@@ -197,11 +197,7 @@ template void __sort132<
 #undef pRepl
 
 // Float constants shared by the loop body. Retail loads these once before the
-// loop and keeps them in f29-f31 (lbl_eu_80669C48 = 0.0f, 80669C4C = -2.0f,
-// 80669C50 = 1.0f); referencing the retail names keeps the SDA21 relocs right.
-extern f32 lbl_eu_80669C48;
-extern f32 lbl_eu_80669C4C;
-extern f32 lbl_eu_80669C50;
+// loop and keeps them in f29-f31.
 
 namespace nw4r {
 namespace g3d {
@@ -239,11 +235,7 @@ G3DState::IndMtxOp* GetIndMtxOp(ResMat mat, ResNode node, ResShp shp) {
     G3DState::IndMtxOp& rOp = *G3DState::GetIndMtxOp();
     rOp.Reset();
 
-    // Load the shared constants once (retail keeps them in f29-f31 across the
-    // whole loop: f29 = -2.0f, f30 = 1.0f, f31 = 0.0f).
-    const f32 cNegTwo = lbl_eu_80669C4C;
-    const f32 cOne = lbl_eu_80669C50;
-    const f32 cZero = lbl_eu_80669C48;
+    // Retail keeps the shared constants in f29-f31 across the whole loop.
 
     for (i = 0; i < GX_ITM_2 - GX_ITM_0 + 1; i++) {
         GXIndTexMtxID id = static_cast<GXIndTexMtxID>(i + 1);
@@ -293,15 +285,15 @@ G3DState::IndMtxOp* GetIndMtxOp(ResMat mat, ResNode node, ResShp shp) {
                     viewNrm34._00 = pViewNrm->_00;
                     viewNrm34._01 = pViewNrm->_01;
                     viewNrm34._02 = pViewNrm->_02;
-                    viewNrm34._03 = cZero;
+                    viewNrm34._03 = 0.0f;
                     viewNrm34._10 = pViewNrm->_10;
                     viewNrm34._11 = pViewNrm->_11;
                     viewNrm34._12 = pViewNrm->_12;
-                    viewNrm34._13 = cZero;
+                    viewNrm34._13 = 0.0f;
                     viewNrm34._20 = pViewNrm->_20;
                     viewNrm34._21 = pViewNrm->_21;
                     viewNrm34._22 = pViewNrm->_22;
-                    viewNrm34._23 = cZero;
+                    viewNrm34._23 = 0.0f;
 
                     math::MTX34Mult(&nrmMtx, &viewNrm34, &nrmMtx);
                 }
@@ -309,9 +301,9 @@ G3DState::IndMtxOp* GetIndMtxOp(ResMat mat, ResNode node, ResShp shp) {
                 // The 4th column is zeroed here so the viewNrm copy path and
                 // the concat path share the same stores; the camera-matrix
                 // path skips the normalization entirely.
-                nrmMtx._03 = cZero;
-                nrmMtx._13 = cZero;
-                nrmMtx._23 = cZero;
+                nrmMtx._03 = 0.0f;
+                nrmMtx._13 = 0.0f;
+                nrmMtx._23 = 0.0f;
 
                 math::VEC3 col0(nrmMtx._00, nrmMtx._10, nrmMtx._20);
                 math::VEC3Normalize(&col0, &col0);
@@ -343,9 +335,9 @@ G3DState::IndMtxOp* GetIndMtxOp(ResMat mat, ResNode node, ResShp shp) {
             if (pLight->IsSpotLight()) {
                 pLight->GetLightDir(&lightVec);
 
-                if (lightVec.x == cZero &&
-                    lightVec.y == cZero &&
-                    lightVec.z == cZero) {
+                if (lightVec.x == 0.0f &&
+                    lightVec.y == 0.0f &&
+                    lightVec.z == 0.0f) {
                     pLight->GetLightPos(&lightVec);
                     lightVec.x = -lightVec.x;
                     lightVec.y = -lightVec.y;
@@ -361,9 +353,9 @@ G3DState::IndMtxOp* GetIndMtxOp(ResMat mat, ResNode node, ResShp shp) {
             } else {
                 math::VEC3 H;
                 pLight->GetLightDir(&H);
-                lightVec.x = cNegTwo * H.z * H.x;
-                lightVec.y = cNegTwo * H.z * H.y;
-                lightVec.z = cNegTwo * H.z * H.z + cOne;
+                lightVec.x = -2.0f * H.z * H.x;
+                lightVec.y = -2.0f * H.z * H.y;
+                lightVec.z = -2.0f * H.z * H.z + 1.0f;
                 math::VEC3Normalize(&lightVec, &lightVec);
             }
 
@@ -736,10 +728,7 @@ detail::workmem::MdlZ* SetUpMdlZ(u32* pNumMdlZ, const ResMdl mdl,
     u32 viewMtxNum = mdl.GetResMdlInfo().GetNumViewMtx();
     detail::workmem::MdlZ* pMdlZArray = detail::workmem::GetMdlZTemporary();
 
-    // Retail zeroes Z when the node matrix is outside the view range (the
-    // hoisted lfs feeds f31 from the shared 0.0f blob lbl_eu_80669C48, not
-    // a TU-local 1.0f pool); materialize once so the load stays hoisted.
-    const f32 cZeroZ = lbl_eu_80669C48;
+    // Retail zeroes Z when the node matrix is outside the view range.
 
     for (; (c = *pByteCode) != ResByteCodeData::END;
          pByteCode += sizeof(ResByteCodeData::DrawParams)) {
@@ -769,7 +758,7 @@ detail::workmem::MdlZ* SetUpMdlZ(u32* pNumMdlZ, const ResMdl mdl,
         if (mtxID < viewMtxNum) {
             rMdlZ.Z = pViewPosMtxArray[mtxID]._23;
         } else {
-            rMdlZ.Z = cZeroZ;
+            rMdlZ.Z = 0.0f;
         }
 
         rMdlZ.priority = pDrawCmd->priority;

@@ -149,6 +149,7 @@ void CVS_THREAD_BATTLE_END_SP::resetAndSweep() {
     CVS_THREAD_BATTLE_END_SP* self = this;
     mState = BattleEndSpResetState;
 
+    CCharVoice* vp;
     int cmd0;
     int i;
     CVoiceHandle* found;
@@ -183,7 +184,7 @@ matched:
             // Voice inactive -- bias the handle to its embedded CCharVoice
             // and play the command's voice ID (|param| + 0xCE4).
             int voiceId = labs(self->cmdString[1]);
-            CCharVoice* vp = (CCharVoice*)found;
+            vp = (CCharVoice*)found;
             if (found != NULL) {
                 vp = &found->voice;
             }

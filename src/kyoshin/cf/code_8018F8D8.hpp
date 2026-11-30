@@ -98,12 +98,6 @@ struct CfEnumList90940 {
 
 // --- imports used by the Move / dispatcher functions ---------------------
 
-// Colour-unpack scale (CfCmd_FadeColor's u8->float ladder).
-extern const float lbl_eu_80667A78;
-
-extern const float lbl_eu_80667A88;
-extern const float lbl_eu_80667A8C;
-
 // u16 pair tables read at element [1] by CfCmd_PartyMenuDisp's cmd-0x19 path.
 // Sized [2]: MWCC only assumes .sbss small-data addressing (sda21 reloc)
 // for extern arrays whose bounds are visible.

@@ -1,9 +1,5 @@
 #include <nw4r/ut.h>
 
-// Shared nw4r .sdata2 float constants (retail references these; retail
-// ut_CharWriter.o has .sdata2 size 0 -- no TU-local pool entries).
-extern const f64 lbl_eu_8066A148;  // 0x4330000080000000 (signed int->f32 magic)
-extern const f64 lbl_eu_8066A158;  // 0x4330000000000000 (2^52, unsigned u32->f32 magic)
 unsigned char lbl_eu_80653EA8[0x10] __attribute__((aligned(8)));
 nw4r::ut::CharWriter::LoadingTexture nw4r::ut::CharWriter::mLoadingTexture;
 
@@ -12,14 +8,6 @@ nw4r::ut::CharWriter::LoadingTexture nw4r::ut::CharWriter::mLoadingTexture;
 // MWCC emit double fsub + frsp (MWCC_CASES CActorParam UnkVirtualFunc11).
 inline f32 ConvF32S(s32 v) {
     return (f32)v;
-}
-
-// u16/u32 -> f32 conversion matching retail (unsigned magic 2^52).
-inline f32 ConvF32U(u32 v) {
-    union { f64 d; u32 w[2]; } u;
-    u.w[1] = v;
-    u.w[0] = 0x43300000;
-    return (f32)(u.d - lbl_eu_8066A158);
 }
 
 namespace {
@@ -167,8 +155,9 @@ void CharWriter::DrawGlyph(const Glyph& glyph) {
 }
 
 void CharWriter::PrintGlyph(f32 x, f32 y, f32 z, const Glyph& rGlyph) {
-    f32 x2 = x + ConvF32U(rGlyph.widths.glyphWidth) * mScale.x;
-    f32 y2 = y + ConvF32U(rGlyph.height) * mScale.y;
+    // Unsigned conversion (retail uses the 2^52 unsigned magic).
+    f32 x2 = x + (f32)(u32)rGlyph.widths.glyphWidth * mScale.x;
+    f32 y2 = y + (f32)(u32)rGlyph.height * mScale.y;
 
     u16 texLeft = rGlyph.cellX * 0x8000U / rGlyph.texWidth;
     u16 texTop = rGlyph.cellY * 0x8000U / rGlyph.texHeight;

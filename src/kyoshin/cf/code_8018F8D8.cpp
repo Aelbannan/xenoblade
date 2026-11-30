@@ -366,9 +366,8 @@ int CfCmd_Call86778(CFuncHost* self) {
 // the local is intentionally uninitialized.
 int CfCmd_FadeColor(u32 p0, u32 p1, u32 color) {
     u8* c = reinterpret_cast<u8*>(&color);
-    // Kept as a pool label: writing the 1/255 literal here swaps the FPR
-    // colours of the conversion magic and scale (100% -> 98.41%).
-    const float scale = lbl_eu_80667A78;
+    // Colour-unpack scale (1/255).
+    float scale = 0.003921569f;
     float cr = c[0] * scale;
     float cg = c[1] * scale;
     float cb = c[2] * scale;
@@ -481,7 +480,7 @@ int CfCmd_PartyMenuDisp(u32 self, u32 cmd, u32 a2, u32 a3, u32 a4) {
         if (cmd == 0x19) {
             triggerPlayerEffects__Q22cf13CfGameManagerFv(gmFlagPairs48[1],
                                                   gmFlagPairs4C[1],
-                                                  lbl_eu_80667A88);
+                                                  10.0f);
         }
         pushBackwards(self, 0x1c, (u16)(cmd - 1), a2, a3, a4);
         result = 1;
@@ -492,8 +491,8 @@ int CfCmd_PartyMenuDisp(u32 self, u32 cmd, u32 a2, u32 a3, u32 a4) {
                 // Clear the tint-request bit (bit 3 from MSB) then run the
                 // +0x168 virtual tint setter and the gauge reset helper.
                 player->mFlags68 &= ~0x10000000;
-                player->CfObject_syncModelRate(lbl_eu_80667A8C);
-                CfObjectMove_setMoveSpeedGated(player, lbl_eu_80667A88);
+                player->CfObject_syncModelRate(1.0f);
+                CfObjectMove_setMoveSpeedGated(player, 10.0f);
             }
         }
         CfRes_pushRec(self, 6, 0x1e, 0, 0, 0);
@@ -607,12 +606,9 @@ int CfCmd_PumpRingBuf(CfResBuffer* buf, u32* outFlag) {
     return buf->field_404 == 0;
 }
 
-// The one .sdata2 slot shared by all chain-target gates and this getter is
-// kept as a pool label: a TU-local 2.5f literal is duplicated per function and
-// would grow the section past retail (recorded in MWCC_CASES).
-extern float lbl_eu_80667A90;
+// The chain-target gates and this getter share the 2.5f threshold.
 // Flat retail name: CtrlAct.cpp declares it as `extern "C" f32 CfCmd_GetThreshold()`.
-float CfCmd_GetThreshold() { return lbl_eu_80667A90; }
+float CfCmd_GetThreshold() { return 2.5f; }
 
 // State-gate probe: refresh the actor's current control word through the
 // +0x4 sub-object's slot-0x30 getter, then test it against `gate` via
@@ -746,7 +742,6 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
 
     if (mode <= 1) {
         // Mode 0/1: nearest candidate engaged in battle with a free slot.
-        const float thr = lbl_eu_80667A90;
         for (int k = 0; k < count; k++) {
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() == 0)
@@ -757,14 +752,13 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
             if (getAnimModelId(cand->field_3f60) != 5) continue;
             if (probeGate90940(cand, 0x1d) != 0) continue;
             if (bm->field_0x194 < 100) continue;
-            if (dists[k] > thr) continue;
+            if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;
             ACCEPT(1, false);
         }
     }
     if (mode == 0 || mode == 2) {
         // Mode 0/2: nearest candidate carrying one of the support tags.
-        const float thr = lbl_eu_80667A90;
         for (int k = 0; k < count; k++) {
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
@@ -774,21 +768,20 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
                   isBattleStatusActive(tags2, 0x9) != 0 ||
                   isBattleStatusActive(tags2, 0xb) != 0))
                 continue;
-            if (dists[k] > thr) continue;
+            if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;
             ACCEPT(2, false);
         }
     }
     if (mode == 0 || mode == 3) {
         // Mode 0/3: nearest candidate with the chain-attack tag ready.
-        const float thr = lbl_eu_80667A90;
         for (int k = 0; k < count; k++) {
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
                 continue;
             if (isBattleStatusActive(cand->field_0008, 0x10) == 0) continue;
             if (probeGate90940(cand, 0x16) != 0) continue;
-            if (dists[k] > thr) continue;
+            if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;
             ACCEPT(3, false);
         }
@@ -820,13 +813,12 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
                 self->field_0004 = 0;
                 return 0;
             }
-            const float thr = lbl_eu_80667A90;
             for (int k = 0; k < count; k++) {
                 FuncActorRef* cand = cands[k];
                 if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() !=
                     0)
                     continue;
-                if (dists[k] > thr) continue;
+                if (dists[k] > 2.5f) continue;
                 if (cand->field_3388 & 0x10) continue;
                 if (ChainTmr_StartUsable_E018(&bm->field_0x20c8, cand) == 0) continue;
                 ACCEPT(4, true);
@@ -835,7 +827,6 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
     }
     if (mode == 0 || mode == 7) {
         // Mode 0/7: nearest candidate available for a top-up action.
-        const float thr = lbl_eu_80667A90;
         for (int k = 0; k < count; k++) {
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
@@ -844,7 +835,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_getStatusCount() >=
                 2)
                 continue;
-            if (dists[k] > thr) continue;
+            if (dists[k] > 2.5f) continue;
             ACCEPT(7, false);
         }
     }

@@ -1910,8 +1910,7 @@ void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
 
         // Splice the (masked, shifted) value into the target word.
         word = *ptr;
-        newBits = value << shift;
-        newBits &= mask;
+        newBits = (value << shift) & mask;
         *ptr = (word & ~mask) | newBits;
         bits = (word & mask) >> shift;
 

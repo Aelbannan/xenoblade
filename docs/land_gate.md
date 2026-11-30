@@ -81,6 +81,7 @@ and the steering shapes found in wave-1 review:
 | `single_use_inline` | new file-local `static inline` helper with exactly one call site |
 | `premangled_c_decl` | `extern "C" void __ct__13CPcKizunagramFv(T*);` — a hand-mangled C++ name given C linkage (one-line or inside an `extern "C" {}` block; counted with only comments masked) |
 | `callcast_view` | `((void (*)(T*))fn)(this);` — a named function called through a cast to another function-pointer type (also `reinterpret_cast<R (*)(…)>(fn)(…)`) |
+| `open_coded_inline` | an existing helper hand-expanded at a call site, in one of three compiler-shaped forms: the EH rethrow wrapper `try { *ptr = v; } catch (...) { throw; }` (reslist `push_back` etc. open-coded), a null-guarded *cast* pointer adjust `if (b != nullptr) s = ((T*)b) + 1; else s = nullptr;` (uncast SDK `if (h) t = h->next; else t = NULL;` is not counted), and an XOR of two comparisons `(a >= 0.0f) ^ (b >= 0.0f)` (`CPlane::isDifferentSide` open-coded) |
 
 The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; new ones are rejected.
 

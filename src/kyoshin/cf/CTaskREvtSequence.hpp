@@ -58,9 +58,6 @@ extern u32 gmPauseFlags;
 // .sbss event-sequence flag word (bit 25 cleared by Term)
 extern u32 gEventSequenceFlags;
 
-// .sdata2 BGM fade volume used by EvtSeqSetBgmGateFlag
-extern f32 lbl_eu_80667658;
-
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
 // ResAnmChr is returned by value (single pointer word) by ItemAnim_GetChr_E708.
@@ -1062,10 +1059,6 @@ struct EvtSeqC4Pair {
     s16 field_0x40;   // 0x40: id halfword A
     s16 field_0x42;   // 0x42: id halfword B
 };
-
-// .sdata2 int->double magic constant (2^52 + 2^31) and the scale float used
-// by EvtSeqUpdateEvtTable's frame-duration conversions.
-extern f64 lbl_eu_80667680;
 
 // ---- Imports for EvtSeqStopSequence (event-sequence teardown / Term body) ----
 class CFileHandle;

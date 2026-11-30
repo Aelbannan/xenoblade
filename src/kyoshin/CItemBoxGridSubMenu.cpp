@@ -10,20 +10,12 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" const float lbl_eu_80668300; // 80.0f
-extern "C" const float lbl_eu_80668308; // 3.0f
-extern "C" const float lbl_eu_8066830C; // 100.0f
-extern "C" const float lbl_eu_80668310; // -17.0f
-extern "C" const float lbl_eu_80668314; // 120.0f
-extern "C" const float lbl_eu_80668318; // -37.0f
 #include "kyoshin/cf/CfGameManager.hpp"
 
-// C-linkage pseudo-imports for this TU (playUISound__FUl,
-// the lbl_eu_806683xx sdata2 constants, getPackedFont__Fv,
-// getPackedFont__Fv, CUICfManager_getArcResourceAccessor,
-// drawLayout__FPQ34nw4r3lyt6LayoutPQ34nw4r3lyt8DrawInfoii) now live in the
-// "C-linkage imports" section above.
+// C-linkage imports for this TU (playUISound__FUl, getPackedFont__Fv,
+// CUICfManager_getArcResourceAccessor,
+// drawLayout__FPQ34nw4r3lyt6LayoutPQ34nw4r3lyt8DrawInfoii) come from the
+// headers included above; all .sdata2 constants are TU-local literals.
 
 // Forward declarations for functions not in included headers
 void TagCopyVec2f(char*, const char*);
@@ -91,9 +83,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
         u16 w = *(u16*)(*(u8**)mat + 8 + 2);
         u16 h = *(u16*)(*(u8**)mat + 8 + 0);
 
-        nw4r::lyt::Size sz;
-        sz.width = (f32)w;
-        sz.height = (f32)h;
+        nw4r::lyt::Size sz((f32)w, (f32)h);
         picPane->SetSize(sz);
     }
 }
@@ -206,36 +196,36 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
     switch (mSubState) {
     case 1: {
         nw4r::lyt::Size sz = pane1->GetSize();
-        sz.height = lbl_eu_80668300;
+        sz.height = 80.0f;
         pane1->SetSize(sz);
 
         nw4r::math::VEC3 v;
         v.x = 0.0f;
-        v.y = lbl_eu_80668308;
+        v.y = 3.0f;
         v.z = 0.0f;
         CBaseCur::SetPaneTranslate(pane2, &v);
         break;
     }
     case 2: {
         nw4r::lyt::Size sz = pane1->GetSize();
-        sz.height = lbl_eu_8066830C;
+        sz.height = 100.0f;
         pane1->SetSize(sz);
 
         nw4r::math::VEC3 v;
         v.x = 0.0f;
-        v.y = lbl_eu_80668310;
+        v.y = -17.0f;
         v.z = 0.0f;
         CBaseCur::SetPaneTranslate(pane2, &v);
         break;
     }
     case 3: {
         nw4r::lyt::Size sz = pane1->GetSize();
-        sz.height = lbl_eu_80668314;
+        sz.height = 120.0f;
         pane1->SetSize(sz);
 
         nw4r::math::VEC3 v;
         v.x = 0.0f;
-        v.y = lbl_eu_80668318;
+        v.y = -37.0f;
         v.z = 0.0f;
         CBaseCur::SetPaneTranslate(pane2, &v);
         break;
@@ -269,8 +259,7 @@ void CItemBoxGridSubMenu::GridSubMenu_FinishOpenAnim() {
 // When the +0xC sub-object is visible (AnimRewindFrame with the constant),
 // reset the selection bytes (descending store order matches the retail).
 void CItemBoxGridSubMenu::GridSubMenu_RewindSelection() {
-    extern const f32 lbl_eu_8066831C;
-    if (AnimRewindFrame(mAnimDefault, lbl_eu_8066831C)) {
+    if (AnimRewindFrame(mAnimDefault, 1.0f)) {
         mAnimState = 0;
         mIsOpened = 1;
         mIsVisible = 0;

@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 8292 |
+| extern "C" (total lines) | 8286 |
 | extern "C" declarations (non-lbl_*, imports) | 3542 |
 | extern "C" definitions (forced names) | 1890 |
 | `self`/register-style params | 9549 |

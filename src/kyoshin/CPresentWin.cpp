@@ -19,8 +19,6 @@ void collectPresentData(CPresentWin* self);
 
 
 
-extern const f32 CPresentAnimStepDelta;
-
 // Constructor: zero every field, except mField38 which starts at 1.
 CPresentWin::CPresentWin() {
     mAccessor = NULL;
@@ -52,15 +50,6 @@ CPresentWin::~CPresentWin() {
 // Init: load the layout + animation transforms, bind the font, enable the
 // default animation and look up the 7 pane handles used by the window.
 extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor* accessor) {
-    // Shared u32->float scratch (2^52 magic): hi words are written up front
-    // so the stores schedule into the prologue, exactly as retail.
-    union {
-        struct { u32 hi; u32 lo; } w[2];
-        double d[2];
-    } conv;
-    conv.w[0].hi = 0x43300000u;
-    conv.w[1].hi = 0x43300000u;
-
     self->mAccessor = accessor;
 
 
@@ -108,10 +97,8 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
         nw4r::lyt::Pane* pane1 = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
         if (pane1) {
             float src1[2];
-            conv.w[0].lo = h1;
-            conv.w[1].lo = w1;
-            src1[0] = (f32)(conv.d[0] - CPresentU32ToFloatMagic);
-            src1[1] = (f32)(conv.d[1] - CPresentU32ToFloatMagic);
+            src1[0] = (f32)(u32)h1;
+            src1[1] = (f32)(u32)w1;
             writePanePos(pane1, src1);
         }
     }
@@ -131,10 +118,8 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
         nw4r::lyt::Pane* pane2 = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
         if (pane2) {
             float src2[2];
-            conv.w[0].lo = h2;
-            conv.w[1].lo = w2;
-            src2[0] = (f32)(conv.d[0] - CPresentU32ToFloatMagic);
-            src2[1] = (f32)(conv.d[1] - CPresentU32ToFloatMagic);
+            src2[0] = (f32)(u32)h2;
+            src2[1] = (f32)(u32)w2;
             writePanePos(pane2, src2);
         }
     }
@@ -221,19 +206,8 @@ extern "C" void openPresentWin(CPresentWin* self) {
         nw4r::lyt::Pane* pane = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
         if (pane) {
             float src[2];
-            // u32->float via the 2^52 magic: build 0x43300000_<v> on the stack
-            // and subtract the NAMED .sdata2 double so the pool reloc stays on
-            // CPresentU32ToFloatMagic (a plain (f32) cast synthesizes a TU-local @N).
-            union {
-                struct { u32 hi; u32 lo; } w;
-                double d;
-            } conv[2];
-            conv[0].w.lo = h;
-            conv[0].w.hi = 0x43300000u;
-            conv[1].w.lo = w;
-            conv[1].w.hi = 0x43300000u;
-            src[0] = (f32)(conv[0].d - CPresentU32ToFloatMagic);
-            src[1] = (f32)(conv[1].d - CPresentU32ToFloatMagic);
+            src[0] = (f32)(u32)h;
+            src[1] = (f32)(u32)w;
             writePanePos(pane, src);
         }
     }
@@ -337,7 +311,7 @@ tail:
     self->mField38 = 0;
     self->mpLayout->SetAnimationEnable(self->mpAnimTrans0, false);
     self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, true);
-    self->mpAnimTrans1->SetFrame(CPresentFrameResetValue);
+    self->mpAnimTrans1->SetFrame(0.0f);
 }
 
 // Store the anim index (+0x34), call the anim loader, then bind the loaded
@@ -429,14 +403,14 @@ extern "C" u8 getPresentRankA(CPresentWin* self) { return lookupPresentRank(self
 extern "C" u8 getPresentRankB(CPresentWin* self) { return lookupPresentRank(self, self->mField33); }
 
 void stepPresentOpenAnim(CPresentWin* self) {
-    if (advanceAnimTransform(self->mpAnimTrans0, CPresentAnimStepDelta) != 0) {
+    if (advanceAnimTransform(self->mpAnimTrans0, 1.0f) != 0) {
         self->mField37 = 2;
         self->mField38 = 1;
     }
 }
 
 void stepPresentCloseAnim(CPresentWin* self) {
-    if (AnimRewindFrame(self->mpAnimTrans0, CPresentAnimStepDelta)) {
+    if (AnimRewindFrame(self->mpAnimTrans0, 1.0f)) {
         self->mField37 = 0;
         self->mField38 = 1;
         self->mField31 = 0;
@@ -448,7 +422,7 @@ void stepPresentCloseAnim(CPresentWin* self) {
 // Frame-update handler: when animTrans1 finishes, switch to state 2, enable
 // both animations, show the window and reset the two labelled panes.
 void stepPresentResultAnim(CPresentWin* self) {
-    if (advanceAnimTransform(self->mpAnimTrans1, CPresentAnimStepDelta) != 0) {
+    if (advanceAnimTransform(self->mpAnimTrans1, 1.0f) != 0) {
         self->mField37 = 2;
         self->mField38 = 1;
         self->mpLayout->SetAnimationEnable(self->mpAnimTrans1, false);

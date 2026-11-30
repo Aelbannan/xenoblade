@@ -359,12 +359,12 @@ int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
         playUISound(5);
         return 1;
     }
-    // Best-known shape: 4-insn residual is an F0/F1 rename in this tail
-    // (retail colors field_C->f1, const->f0). Every const-first ordering
-    // spills f31 (stfd/psq_st prologue) - MWCC coloring cap, not steerable.
+    // Name the subtraction result: the delta is compared against 1.0f, and
+    // this expression shape gives MWCC the same FPR colors as retail without
+    // hoisting the constant across the Scn_QueryUnk80State call.
     f32 v = ((float*)Scn_QueryUnk80State((CScn*)gmScene))[3];
-    f32 c = 1.0f;
-    return (c - v) < c;
+    f32 d = 1.0f - v;
+    return d < 1.0f;
 }
 // Additional menu factories (CMenuGCItem / CMenuGetItem / CMenuSave TUs).
 u32 CMenuGetItem_CreateSingle(CProcess*, u32, u16);

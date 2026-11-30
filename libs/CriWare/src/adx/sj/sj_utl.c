@@ -56,7 +56,7 @@ void* SJ_SearchTag(const u8** list, const char* tag, const char* tag2, u32* out)
         }
         if (tag2 != NULL && strncmp((const char*)p, tag2, 7) == 0)
             return NULL;
-        p = (u8*)((u32)p + sj_tag_hash((const signed char*)(p + 8))) + 16;
+        p += sj_tag_hash((const signed char*)(p + 8)) + 16;
     }
     if (p < end)
         return (void*)p;

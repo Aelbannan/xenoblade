@@ -1485,8 +1485,7 @@ void EvtSeqFinishSequence(cf::CTaskREvtSequence* self) {
     EvtSeqScnView* scene = reinterpret_cast<EvtSeqScnView*>(gmScene);
     scene->field_0x5C->field_0xD4 = 5.0f;
     if (isEventPending() != 0 && (gmPauseFlags & 0x01000000) == 0) {
-        EvtSeqVec4 v = { lbl_eu_80667658, lbl_eu_80667658, lbl_eu_80667658,
-                         lbl_eu_80667658 };
+        ml::CCol4 v(0.0f, 0.0f, 0.0f, 0.0f);
         Scn_ReleaseUnk80(gmScene, 0xF, &v);
     }
     // Cast keeps MWCC from inlining the empty sibling stub (tiny body).
@@ -2040,16 +2039,13 @@ void EvtSeqStopSequence(void* selfv) {
                                 }
                             }
                             // Negative duration means a fixed volume;
-                            // otherwise convert frames to seconds via the
-                            // int->double magic constant.
+                            // otherwise convert frames to seconds.
                             f32 f1;
                             s16 dur = e->field_0xC;
                             if (dur < 0) {
                                 f1 = 1.0f;
                             } else {
-                                f1 = static_cast<f32>(
-                                    (static_cast<f64>(dur) - lbl_eu_80667680) *
-                                    CDeviceVI::getSecPerFrame());
+                                f1 = (f32)dur * CDeviceVI::getSecPerFrame();
                             }
                             if (ty == 1) {
                                 MenuSnd_SetBGM_89034(
@@ -2595,8 +2591,7 @@ void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* self) {
     // Event-sequence update: arm the minimap/event gates, pump the CX stream,
     // then walk the field_0xE8 table for the entry matching field_0x104 and
     // dispatch its type (1/2/3/5/7) to the menu sound/BGM helpers. The frame
-    // duration is scaled by getSecPerFrame when non-negative; the int->float
-    // conversions go through the 2^52 magic constant (lbl_eu_80667680).
+    // duration is scaled by getSecPerFrame when non-negative.
     if (MiniMapHasGlobalData() != 0) {
         MiniMapSetActiveFlag();
     }

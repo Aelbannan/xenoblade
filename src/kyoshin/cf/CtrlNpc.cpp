@@ -1357,8 +1357,7 @@ int CtrlNpcApproachTarget(cf::CtrlNpc* self) {
     ml::CVec3* tgt = reinterpret_cast<ml::CVec3*>(&self->field_E0[1]);
     // operator- emits the paired-single diff kernel matching retail.
     ml::CVec3 diff = *tgt - *posf;
-    ml::CVec3& v = diff;
-    f32 len2 = v.x * v.x + v.z * v.z;
+    f32 len2 = diff.x * diff.x + diff.z * diff.z;
     if (len2 > 0.040000003f) {
         f32 target = self->field_D8;
         if (len2 < 4.0f) {
@@ -1367,20 +1366,19 @@ int CtrlNpcApproachTarget(cf::CtrlNpc* self) {
                 nw4r::db::Warning(lbl_eu_80526324, 0x273,
                                   lbl_eu_80526300);
             }
-            f32 len = (len2 <= lbl_eu_80666698)
-                          ? lbl_eu_80666698
-                          : len2 * nw4r::math::FrSqrt(len2);
-            f32 scaled = len - 0.2f;
-            target = (self->field_D8 - 0.1f) *
-                         (scaled * 0.5f) +
-                     0.1f;
+            f32 scaled = ((len2 <= lbl_eu_80666698)
+                              ? lbl_eu_80666698
+                              : len2 * nw4r::math::FrSqrt(len2)) -
+                         0.2f;
+            f32 base = self->field_D8 - 0.1f;
+            target = base * (scaled * 0.5f) + 0.1f;
         }
         // Retail computes the angle first so 'target' stays live in a
         // callee-saved float across the Atan2FIdx call.
         // Leading scoped temp forces right-to-left arg evaluation (z first),
         // matching retail's load order.
-        f32 vz = v.z;
-        f32 idx = nw4r::math::Atan2FIdx(v.x, vz);
+        f32 vz = diff.z;
+        f32 idx = nw4r::math::Atan2FIdx(diff.x, vz);
         self->field_14 = target;
         self->field_0C = 0.024543693f * idx;
         if (VecMath_CircleOverlapXZ(posf, tgt,

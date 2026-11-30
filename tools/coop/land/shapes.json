@@ -88,7 +88,7 @@
  "open-coded-inline": {
   "desc": "An existing inline/library helper (file-local inline, reslist::size/push_back, nw4r helper) hand-expanded at a call site instead of being called, to change register allocation.",
   "example": "e.g. `s32* slots1 = gmSubManager60; SoundSlot* p1; if (slots1) p1 = (SoundSlot*)slots1 + 1; else p1 = nullptr; s1 = p1;` in place of `s1 = sptr(1);`",
-  "counter": null,
+  "counter": "open_coded_inline",
   "added": "WREG6"
  },
  "operand-flip-steer": {
@@ -120,6 +120,12 @@
   "example": "Example: `extern \"C\" void __ct__13CPcKizunagramFv(UnkKizunaMenuPcSub* self);` then `__ct__13CPcKizunagramFv(&mPcKizunagram);`.",
   "counter": "premangled_c_decl",
   "added": "W9"
+ },
+ "raw-word-reread": {
+  "desc": "A typed member read (`rec->field_00`) replaced by a raw cast read of the same address (`*(u32*)rec`) so MWCC reloads instead of reusing the CSE'd value.",
+  "example": "Example: `if (family == (rec->field_00 >> 20)) { if (*(u32*)rec == 0) return 0; }` in place of `rec->field_00 == 0`.",
+  "counter": null,
+  "added": "WREG8"
  },
  "reorder-vs-original": {
   "desc": "reordering statements/members against a known original to change register or schedule",
@@ -156,5 +162,11 @@
   "enforceable": false,
   "why": "semantic: steering vs natural temp depends on intent. A single-use-temp counter (store pass-through / operand feeding another local / pointer copy of a global) rises on all 4 held examples but also on landed W4-26 (x8/x16), and has ~8.6k pre-existing tree hits incl. genuine retail source (nw4r ut_TextWriterBase `f32 width = CalcLineWidth(..)`, BTE btm_inq.c `UINT8 *p_cond = condition_buf;`). Only the literal-reused temp (W3-29) is textually narrow (8 tree hits) and it covers 1 of 4 held examples (curator W4, 2026-11-25).",
   "added": "W3"
+ },
+ "void-literal-anchor": {
+  "desc": "Discarded literal expression statements (`(void)1.0f; (void)4503599627370496.0;`) added only to anchor MWCC's literal-pool order; retail makes no such statements.",
+  "example": "MoveImplInitFields((u8*)self); (void)1.0f; (void)0.0f; (void)0.01f;",
+  "counter": null,
+  "added": "WREG7"
  }
 }

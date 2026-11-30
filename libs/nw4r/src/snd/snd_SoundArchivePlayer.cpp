@@ -82,11 +82,6 @@ PrepareWaveSoundImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail9WaveSo
     nw4r::snd::SoundStartable::StartInfo::StartOffsetType startType,
     int startOffset);
 
-// Retail nw4r_data.s pool constants (plain linker labels; declared at global
-// scope so the names are not mangled into the nw4r::snd namespace).
-extern const double lbl_eu_8066A050;
-extern const float lbl_eu_8066A048;
-
 // Defined in snd_BasicSound.cpp under its retail mangled name (the locked
 // header does not declare SetAmbientInfo).
 
@@ -1679,10 +1674,7 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
                     rFields.mSeqCallback));
     }
 
-    // Volume goes through MWCC's integer-to-double magic-constant
-    // conversion before the single-precision divide by 127.
-    double volume = rInfo.volume - lbl_eu_8066A050;
-    pSound->SetInitialVolume(volume / lbl_eu_8066A048);
+    pSound->SetInitialVolume(rInfo.volume / 127.0f);
     pSound->SetRemoteFilter(rInfo.remoteFilter);
     pSound->SetPanMode(rInfo.panMode);
     pSound->SetPanCurve(rInfo.panCurve);

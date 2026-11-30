@@ -1440,7 +1440,7 @@ void CItemBoxLine::FormatName(u32 arg4, s8 arg5, u32 arg6) {
         str.format("%s", name);
         PaneMatSetTevColorsByName(field40, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
     } else if (arg5 > 0) {
-        str.format("%d");
+        str.format("%d", arg5);
         PaneMatSetTevColorsByName(field40, buf, &itemBoxLine_pageLabelNeutralTop, &itemBoxLine_pageLabelNeutralBottom);
     } else if (arg5 == 0) {
         const char* s = "";

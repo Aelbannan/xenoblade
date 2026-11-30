@@ -202,8 +202,8 @@ void SysWinLog_PollBattleEnd() {
             cf::CfObject* obj = (cf::CfObject*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0));
             if (obj != 0) {
                 inRange = false;
-                if (lbl_eu_80668AE0 < obj->CfObject_getHeightDiff() &&
-                    obj->CfObject_getHeightDiff() < lbl_eu_80668AE4) {
+                if (0.0f < obj->CfObject_getHeightDiff() &&
+                    obj->CfObject_getHeightDiff() < 0.15f) {
                     inRange = true;
                 }
             } else {
@@ -698,10 +698,10 @@ walk:
 // NOTE: all three guards are one || chain so MWCC keeps retail's layout:
 // the flag recheck survives mid-chain, and the final usable test renders as
 // the branch-over-branch (bne body; b epilogue).
-// RESIDUAL (10 pure reg-swaps, Chaitin ceiling): retail colors the walk as
-// node=r29 / owner+found=r30; every source lever tried (declaration order,
-// block scoping, early dead inits, inline helpers, for/while forms) leaves
-// node=r30 / owner=r29. Same class as menu-bps-move party-fill permutation.
+// Saved-register order: declaring found/owner before the loop node births the
+// owner web after the walk node, so MWCC colors node=r29 / owner+found=r30
+// exactly like retail (node declared first gives node=r30 / owner=r29).
+// BYTE-MATCH 100% via hexdiff.
 // ---------------------------------------------------------------------------
 
 extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* self) {
@@ -718,12 +718,12 @@ extern "C" void SysWinLog_ScanDeviceOwners(CSysWinDevice* self) {
         return;
     }
     CSysWinActorList* list = getListB28();
-    CSysWinActorListNode* node = list->sentinel->next;
     CScenarioLogOwner* found;
+    CScenarioLogOwner* owner;
+    CSysWinActorListNode* node = list->sentinel->next;
     while (node != list->sentinel) {
-        CScenarioLogOwner* owner =
-            (CScenarioLogOwner*)(node->object != 0 ? node->object - 0x3E9C
-                                                   : node->object);
+        owner = (CScenarioLogOwner*)(node->object != 0 ? node->object - 0x3E9C
+                                                      : node->object);
         int result;
         u16 h = owner->field_0x3F28;
         if (h == 1) {

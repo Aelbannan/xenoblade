@@ -57,7 +57,7 @@ caseC0:
     if (is_v2 != 0) {
         // Direct index into the v2 audio table (stride 0x10) plus footer base.
         // Direct index into the v2 audio table (stride 0x10) plus footer base.
-        cur = (base + (index << 4)) + 0x1C0;
+        cur = 0x1C0 + base + (index << 4);
         id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
         if (id == stm_id) {
             found = cur;
@@ -80,7 +80,7 @@ caseE0:
     if (is_v2 != 0) {
         // Direct index into the v2 video table (stride 0x40) plus footer base.
         // Direct index into the v2 video table (stride 0x40) plus footer base.
-        cur = (base + (index << 6)) + 0x3C0;
+        cur = 0x3C0 + base + (index << 6);
         id = SFHLOCAL_GetNbyteB(cur, SFHLOCAL_GetSizeofMember(0, 1));
         if (id == stm_id) {
             found = cur;

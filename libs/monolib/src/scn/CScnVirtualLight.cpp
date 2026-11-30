@@ -368,6 +368,8 @@ extern "C" void scnVlInitLights2(CScnVirtualLight* self) {
     ml::CVec3 v_44;
     ml::CVec3 v_38;
     ml::CVec3 v_18;
+    // The four main directional slots share one colour.
+    ml::CCol4 dirColor(0.25f, 0.25f, 0.25f, 1.0f);
     // No named local for the B60C result feeding scnVlMakeDir2C: as a nested
     // call temp it gets its own callee-saved register (r31), leaving r30 for
     // the sVlBlendVec address constant, matching retail.
@@ -376,37 +378,28 @@ extern "C" void scnVlInitLights2(CScnVirtualLight* self) {
     scnVlMakeAmb0C((CScnVirtualLightData*)self,
                   ml::CCol4(0.5f, 0.5f, 0.5f, 1.0f),
                   1.0f);
-    scaleVec3f(&v_e4, writeVec3f(&v_d8, lbl_eu_8066AA3C, lbl_eu_8066AA40,
-                                        lbl_eu_8066AA3C),
+    scaleVec3f(&v_e4, writeVec3f(&v_d8, -0.578272f, 0.575502f,
+                                        -0.578272f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-                  &v_e4, 1.0f);
-    scaleVec3f(&v_bc, writeVec3f(&v_b0, lbl_eu_8066AA44, lbl_eu_8066AA48,
-                                        lbl_eu_8066AA44),
+    scnVlMakeDir0C((CScnVirtualLightData*)self, dirColor, &v_e4, 1.0f);
+    scaleVec3f(&v_bc, writeVec3f(&v_b0, 0.577489f, 0.577074f,
+                                        0.577489f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-                  &v_bc, 1.0f);
-    scaleVec3f(&v_94, writeVec3f(&v_88, lbl_eu_8066AA4C, lbl_eu_8066AA50,
-                                        lbl_eu_8066AA54),
+    scnVlMakeDir0C((CScnVirtualLightData*)self, dirColor, &v_bc, 1.0f);
+    scaleVec3f(&v_94, writeVec3f(&v_88, -0.56259f, 0.556509f,
+                                        0.611383f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-                  &v_94, 1.0f);
-    scaleVec3f(&v_6c, writeVec3f(&v_60, lbl_eu_8066AA58, lbl_eu_8066AA5C,
-                                        lbl_eu_8066AA60),
+    scnVlMakeDir0C((CScnVirtualLightData*)self, dirColor, &v_94, 1.0f);
+    scaleVec3f(&v_6c, writeVec3f(&v_60, 0.554256f, 0.578181f,
+                                        -0.598755f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  ml::CCol4(0.25f, 0.25f, 0.25f, 1.0f),
-                  &v_6c, 1.0f);
-    scaleVec3f(&v_44, writeVec3f(&v_38, lbl_eu_8066AA68, lbl_eu_8066AA6C,
-                                        lbl_eu_8066AA70),
+    scnVlMakeDir0C((CScnVirtualLightData*)self, dirColor, &v_6c, 1.0f);
+    // The fifth directional slot uses its own colour.
+    ml::CCol4 fifthColor(0.1f, 0.1f, 0.1f, 1.0f);
+    scaleVec3f(&v_44, writeVec3f(&v_38, 0.001649f, -0.8954f,
+                                        0.445259f),
                   4.0f);
-    scnVlMakeDir0C((CScnVirtualLightData*)self,
-                  ml::CCol4(lbl_eu_8066AA64, lbl_eu_8066AA64,
-                            lbl_eu_8066AA64, 1.0f),
-                  &v_44, 1.0f);
+    scnVlMakeDir0C((CScnVirtualLightData*)self, fifthColor, &v_44, 1.0f);
     scnVlMakeAmb4C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
     scnVlMakeAmb2C((CScnVirtualLightData*)self, sVlBlendVec, 1.0f);
     scnVlMakeDir2C((CScnVirtualLightData*)self,
@@ -606,8 +599,8 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* self, CLightEnv* env) {
     u32 v1c, v18;        // walk 2
     u32 v14, v10;        // walk 3
     u32 vc, v8;          // walk 4
-    f32 aa74;            // hoisted to function scope
-    f32 range;           // named so it lands in f30 like retail (AA74 takes f31)
+    // AA74 is the 0.9f literal at its single use site
+    f32 range;           // light range returned by scnVlGetRange
 
     if (checkBitFlag(getSubField7C(self->mSub)) != 0) {
         scnLgtDispatchEnv(getSubField7C(self->mSub), env);
@@ -683,7 +676,7 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* self, CLightEnv* env) {
         slotPtrs[2] = scnVlGetSlotPtr(env, 2);
         slotPtrs[3] = scnVlGetSlotPtr(env, 3);
         int slotCount = 0;
-        aa74 = 0.9f;
+        // AA74 literal is used directly at its single use site
         int j = 0;
         for (;;) {
             if (self->mExtraAlloc[j] != 0) {
@@ -707,7 +700,7 @@ extern "C" void scnVlPushFrame(CScnVirtualLight* self, CLightEnv* env) {
                                     LightCtlCopyObj(
                                         (CLight*)(*p48 + *p68 * 64),
                                         self->mExtraAlloc[j]);
-                                    f32 scaled = range * aa74;
+                                    f32 scaled = range * 0.9f;
                                     if (scaled * scaled < dist2) {
                                         LightCtlScaleColor(
                                             (CLight*)(*p48 + *p68 * 64),
@@ -836,7 +829,7 @@ void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
         }
         count = (int)scnVlGetCount((void*)data);
         base = scnVlSlotAt((void*)data, 0);
-        f31v = lbl_eu_8066AA74;
+        f31v = 0.9f;
         dst = (CLight*)base + count;
         i = 0;
         j = 0;
@@ -1015,7 +1008,7 @@ extern "C" void scnVlBlendStep(CScnVirtualLightData* self, int flag) {
         f32 lim = 1.0f;
         f32 step;
         f32 cur = self->field_0xBC;
-        step = lbl_eu_8066AA78;
+        step = 0.04f;
         f32 v = cur + step;
         self->field_0xBC = v;
         if (v > lim) {
@@ -1025,7 +1018,7 @@ extern "C" void scnVlBlendStep(CScnVirtualLightData* self, int flag) {
         f32 lim = 0.0f;
         f32 step;
         f32 cur = self->field_0xBC;
-        step = lbl_eu_8066AA78;
+        step = 0.04f;
         f32 v = cur - step;
         self->field_0xBC = v;
         if (v < lim) {

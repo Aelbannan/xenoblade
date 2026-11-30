@@ -20,6 +20,7 @@ bool CHelp_LearnArts::isLearnArtsReady() {
     u8* artsBase;
     u8 byteVal;
     int counter;
+    int j;
     union {
         u32 v;   // full-word BDAT cell value
         u8 b[4]; // byte view for the low-byte art-id extraction
@@ -56,7 +57,7 @@ bool CHelp_LearnArts::isLearnArtsReady() {
         byteVal = col.b[0];
         bound = ((s16)character == 1) ? 8 : 16;
         counter = 0;
-        for (int j = 0; j < bound; ++j) {
+        for (j = 0; j < bound; ++j) {
             if (ResTbox_IsCellBitSet(artsBase, byteVal, j)) {
                 ++counter;
             }

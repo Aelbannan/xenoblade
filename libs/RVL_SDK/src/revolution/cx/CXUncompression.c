@@ -21,12 +21,12 @@ u32 CXGetUncompressedSize(const u8* src) {
 
 void CXUncompressHuffman(const u8* src, u8* dst) {
     s32 size;
+    const u8* treeBase;
     u32 shift;
     u32 bitBuffer;
     u32 byteCount;
     u32 countMax;
     const u8* data;
-    const u8* treeBase;
     const u8* words;
     const u8* tree;
     s32 bitsLeft;

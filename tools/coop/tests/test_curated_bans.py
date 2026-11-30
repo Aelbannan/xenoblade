@@ -77,3 +77,39 @@ class CallcastView(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class OpenCodedInline(unittest.TestCase):
+    K = "open_coded_inline"
+
+    def test_held_reslist_push_back_rethrow(self):  # WREG8-04
+        src = ("const LAYER_QUE** ptr = &temp->mItem;\nif (ptr != NULL) {\n    try {\n"
+               "        *ptr = cmd;\n    } catch (...) {\n        throw;\n    }\n}\n")
+        self.assertEqual(n(self.K, src), 1)
+
+    def test_held_null_guarded_cast_adjust(self):  # WREG6-11
+        src = ("s32* slots1 = gmSubManager60;\nSoundSlot* p1;\n"
+               "if (slots1 != nullptr) p1 = ((SoundSlot*)slots1) + 1;\nelse p1 = nullptr;\n"
+               "s0b = p0;\nif (slots0 != nullptr) p0 = (SoundSlot*)slots0;\nelse p0 = nullptr;\n")
+        self.assertEqual(n(self.K, src), 2)
+
+    def test_held_sign_xor(self):  # WREG8-01
+        src = "if((startDist >= 0.0f) ^ (endDist >= 0.0f)){\n}\n"
+        self.assertEqual(n(self.K, src), 1)
+
+    def test_neg_helper_calls(self):  # WREG8-01 / WREG8-04 / WREG6-11 orig spellings
+        src = ("self->mQueList.push_back(cmd);\ns1 = sptr(1);\n"
+               "if(frustum->mPlane0.isDifferentSide(rayStartPos, rayEndPos)){\n}\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_uncast_null_guard_sdk(self):  # OSAlarm.c
+        src = "if (head != NULL) temp = head->next;\nelse temp = NULL;\n"
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_neg_catch_with_handler_and_bitwise_xor(self):
+        src = ("try { f(); } catch (...) { cleanup(); throw; }\n"
+               "u32 m = (a & 1) ^ (b & 1);\nbool d = x ^ y;\n")
+        self.assertEqual(n(self.K, src), 0)
+
+    def test_comment_masked(self):
+        self.assertEqual(n(self.K, "// catch (...) { throw; }\n"), 0)

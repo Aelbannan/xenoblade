@@ -32,21 +32,27 @@ typedef struct HBMSYNVOICE {
 #define O_W16(ofs, val)  *(u16*)(out + (ofs)) = (val)
 #define O_RU32(ofs)      (*(u32*)(out + (ofs)))
 
-// All exported functions must use C linkage to match retail symbol names.
+// C++ linkage: the compiler mangles this name to __HBMSYNSetupAdpcm__FP11HBMSYNVOICE.
+void __HBMSYNSetupAdpcm(HBMSYNVOICE*);
+
+// All exported functions must use C linkage
 #ifdef __cplusplus
 extern "C" {
 #endif
 
-// Forward declarations
-void __HBMSYNSetupAdpcm__FP11HBMSYNVOICE(HBMSYNVOICE*);
+// Forward declarations (C linkage: retail symbols are unmangled)
 void __HBMSYNSetupPcm16__FP11HBMSYNVOICE(HBMSYNVOICE*);
 void __HBMSYNSetupPcm8__FP11HBMSYNVOICE(HBMSYNVOICE*);
 void __HBMSYNSetupSample(HBMSYNVOICE*);
 
+#ifdef __cplusplus
+}
+#endif
+
 // ---------------------------------------------------------------------------
-// __HBMSYNSetupAdpcm__FP11HBMSYNVOICE
+// __HBMSYNSetupAdpcm
 // ---------------------------------------------------------------------------
-void __HBMSYNSetupAdpcm__FP11HBMSYNVOICE(HBMSYNVOICE* voice)
+void __HBMSYNSetupAdpcm(HBMSYNVOICE* voice)
 {
     u32* sp = voice->pSample;
     u8*  out = voice->pOut;
@@ -116,6 +122,10 @@ void __HBMSYNSetupAdpcm__FP11HBMSYNVOICE(HBMSYNVOICE* voice)
         O_WU32(0x1C, (O_RU32(0x1C) & ~0x7800) | 0x8400);
     }
 }
+
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 // ---------------------------------------------------------------------------
 // __HBMSYNSetupPcm16__FP11HBMSYNVOICE
@@ -216,7 +226,7 @@ void __HBMSYNSetupSample(HBMSYNVOICE* voice)
 {
     switch (*(u16*)voice->pRegion) {
     case 0:
-        __HBMSYNSetupAdpcm__FP11HBMSYNVOICE(voice);
+        __HBMSYNSetupAdpcm(voice);
         break;
     case 1:
         __HBMSYNSetupPcm16__FP11HBMSYNVOICE(voice);

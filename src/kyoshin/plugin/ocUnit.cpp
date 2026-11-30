@@ -1526,11 +1526,11 @@ int setRot(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
     cf::CfObject* obj = (cf::CfObject*)ArtsSelect_Lookup(ctx, handle);
     // Fixed-point degrees -> radians via MWCC's direct 2^52 conversion.
-    Vec3f vec;
-    vec.x = ((float)(s32)rotX / 4096.0f) * ml::deg2rad;
-    vec.y = ((float)(s32)rotY / 4096.0f) * ml::deg2rad;
-    vec.z = ((float)(s32)rotZ / 4096.0f) * ml::deg2rad;
-    obj->CfObject_setRotVec((const ml::CVec3*)&vec);
+    f32 radX = ((f32)rotX / 4096.0f) * ml::deg2rad;
+    f32 radY = ((f32)rotY / 4096.0f) * ml::deg2rad;
+    f32 radZ = ((f32)rotZ / 4096.0f) * ml::deg2rad;
+    ml::CVec3 vec(radX, radY, radZ);
+    obj->CfObject_setRotVec(&vec);
     return 0;
 }
 

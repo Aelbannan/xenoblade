@@ -31,11 +31,6 @@ struct CPresentTexObj {
     CPresentTexChain* mChain; // +0x08
 };
 
-// --- imports (retail linker names) ---
-extern const float CPresentAnimStepDelta;    // animation advance delta (const -> sdata2 pool, lfs hoist)
-extern f64 CPresentU32ToFloatMagic;    // 2^52 double used by the u32->float conversion
-extern f32 CPresentFrameResetValue;    // frame reset value written into animTrans1
-
 // BDAT table handle (sda21) used by the item-name/message lookups
 
 // Retail symbols that ARE the Itanium-mangled C++ names: declare under C

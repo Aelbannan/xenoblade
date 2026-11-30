@@ -54,6 +54,25 @@ BANS: dict[str, re.Pattern[str]] = {
         r"\(\s*(?:\(\s*[A-Za-z_][^()]*\(\s*\*\s*\)\s*\([^()]*\)\s*\)\s*)+[A-Za-z_][\w:]*\s*\)\s*\("
         r"|\b(?:reinterpret_cast|static_cast)\s*<[^<>;]*\(\s*\*\s*\)\s*\([^<>;]*>\s*"
         r"\(\s*[A-Za-z_][\w:]*\s*\)\s*\("),
+    # an existing inline/library helper hand-expanded at a call site.  Only the
+    # compiler-shaped expansions that original source never spells out are
+    # counted:
+    #  - the EH rethrow wrapper MWCC emits around a placement-new construct
+    #    (`try { *ptr = v; } catch (...) { throw; }`: reslist::push_back and
+    #    friends open-coded);
+    #  - a null-guarded *cast* pointer adjust (`if (b != nullptr) s =
+    #    ((T*)b) + 1; else s = nullptr;`: a null-checked base/slot lookup
+    #    helper open-coded).  Uncast `if (h) t = h->next; else t = NULL;` (SDK C)
+    #    is not counted;
+    #  - an XOR of two relational results (`(a >= 0.0f) ^ (b >= 0.0f)`:
+    #    CPlane::isDifferentSide-style sign test open-coded).
+    "open_coded_inline": re.compile(
+        r"\bcatch\s*\(\s*\.\.\.\s*\)\s*\{\s*throw\s*;\s*\}"
+        r"|\bif\s*\(\s*(?P<oci_b>[A-Za-z_]\w*)\s*(?:!=\s*(?:nullptr|NULL|0)\s*)?\)\s*"
+        r"(?P<oci_s>[A-Za-z_]\w*)\s*=\s*\(*\s*\(\s*(?:const\s+)?[A-Za-z_][\w:]*\s*\*\s*\)\s*"
+        r"(?P=oci_b)\b[^;{}]*;\s*else\s+(?P=oci_s)\s*=\s*(?:nullptr|NULL|0)\s*;"
+        r"|\(\s*[\w.\->\[\]]+\s*(?:>=|<=|<|>)\s*[\w.\-]+f?\s*\)\s*\^\s*"
+        r"\(\s*[\w.\->\[\]]+\s*(?:>=|<=|<|>)\s*[\w.\-]+f?\s*\)"),
 }
 
 # file-local `static inline` helper with exactly one call site: the typical

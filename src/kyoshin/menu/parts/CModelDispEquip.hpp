@@ -302,11 +302,9 @@ extern "C" void __dt__Q22cf17CActParamAnimGameFv(cf::CActParamAnimGame*, int);
 
 // ---- Cross-TU imports (retail C/verbatim-mangled symbol names) ----
 extern "C" int CfModel_UpdateBdat(void* arg);
-extern "C" void* getBdatEntryColumn__Q22cf13CfGameManagerFv(u32 type, int slot);
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void PartyStateWin_InitMemCounters(CModelDispFileCtx* ctx);
 extern "C" u32 PartyStateWin_PickAllocHandle(CModelDispFileCtx* ctx, u32 size);
-extern "C" int getFileSize__11CDeviceFileFPCc(const char* path, int flags);
 extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32 allocHandle, const char* path, void* workEvent, int, int);
 extern "C" void EffSched_LookupA(void* mgr, void* data);
 extern "C" void EffSched_LookupB(void* arg, void* data); // (manager, buffer): the
@@ -325,7 +323,6 @@ extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 extern "C" u32 bdatResByIndex(int index);
 int CfRes_isGridLoadIdle();
 extern "C" void* CfRes_tryResolveToken(u32 id, u32* outType);
-extern "C" void syncFieldData__Q22cf13CfGameManagerFv(u32 value, bool searchEntries);
 extern "C" void simSetLeafFlag4000(void* model, int flag);
 extern "C" void simMarkTree100000(void* model, int flag);
 extern "C" CModelDispObj* initMcaFile(u32 global, u32 id, const char* name);

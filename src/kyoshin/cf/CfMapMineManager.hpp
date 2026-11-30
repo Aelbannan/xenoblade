@@ -50,12 +50,7 @@ extern "C" int UIWin_HasPendingUpdate(int v);
 int CMainMenu_IsOpen();
 extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
 
-extern "C" UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv();
 extern "C" int isSceneReadyForInput__Q22cf13CfGameManagerFv();
-extern "C" int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
-extern "C" u32 getEventValue40__Q22cf13CfGameManagerFv(u32 id);
-extern "C" void setEventManagerValue__Q22cf13CfGameManagerFv(u32 id, u32 value);
-extern "C" void queueEventId__Q22cf13CfGameManagerFv(u32 id);
 
 // External data (retail linker symbols)
 extern "C" CfMapMineManager* sMineManagerInstance;   // sbss: singleton instance

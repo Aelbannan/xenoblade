@@ -3597,7 +3597,7 @@ void removeManagedObject(UnkClass_805764CC* self, void* objv) {
     if (obj == 0) {
         return;
     }
-    IDispB3A88Mgr* mgr = (IDispB3A88Mgr*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+    IDispB3A88Mgr* mgr = (IDispB3A88Mgr*)cf::CfGameManager::getCameraDataBlock();
     if (mgr != 0 && mgr->unk18() == obj) {
         mgr->unk17(0);
     }
@@ -5135,28 +5135,28 @@ s32 scanAcquireTarget(UnkClass_805764CC* self, IB7Arg* arg) {
                             CollObjSetResIdReady(item);
                             if ((item->h158 & 0x200) != 0) {
                                 // Sequence-counter ladders (ids 0x61/0x66).
-                                u32 n = getEventValue40__Q22cf13CfGameManagerFv(0x61) + 1;
-                                setEventManagerValue__Q22cf13CfGameManagerFv(0x61, n);
+                                u32 n = cf::CfGameManager::getEventValue40(0x61) + 1;
+                                cf::CfGameManager::setEventManagerValue(0x61, n);
                                 if (n == 1) {
-                                    queueEventId__Q22cf13CfGameManagerFv(0x61);
+                                    cf::CfGameManager::queueEventId(0x61);
                                 } else if (n == 0xa) {
-                                    queueEventId__Q22cf13CfGameManagerFv(0x62);
+                                    cf::CfGameManager::queueEventId(0x62);
                                 } else if (n == 0x28) {
-                                    queueEventId__Q22cf13CfGameManagerFv(0x63);
+                                    cf::CfGameManager::queueEventId(0x63);
                                 } else if (n == 0x50) {
-                                    queueEventId__Q22cf13CfGameManagerFv(0x64);
+                                    cf::CfGameManager::queueEventId(0x64);
                                 } else if (n == 0x96) {
-                                    queueEventId__Q22cf13CfGameManagerFv(0x65);
+                                    cf::CfGameManager::queueEventId(0x65);
                                 }
                                 if ((item->h158 & 0x400) != 0) {
-                                    n = getEventValue40__Q22cf13CfGameManagerFv(0x66) + 1;
-                                    setEventManagerValue__Q22cf13CfGameManagerFv(0x66, n);
+                                    n = cf::CfGameManager::getEventValue40(0x66) + 1;
+                                    cf::CfGameManager::setEventManagerValue(0x66, n);
                                     if (n == 1) {
-                                        queueEventId__Q22cf13CfGameManagerFv(0x66);
+                                        cf::CfGameManager::queueEventId(0x66);
                                     } else if (n == 6) {
-                                        queueEventId__Q22cf13CfGameManagerFv(0x67);
+                                        cf::CfGameManager::queueEventId(0x67);
                                     } else if (n == 0xc) {
-                                        queueEventId__Q22cf13CfGameManagerFv(0x68);
+                                        cf::CfGameManager::queueEventId(0x68);
                                     }
                                 }
                             }

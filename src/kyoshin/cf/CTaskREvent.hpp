@@ -307,12 +307,6 @@ extern "C" {
     // (CView::getCurrentView() is the real member, declared by CView.hpp.)
 
     void renderMovie__7CLibCriFv(CLibCri* self, ml::CRect& rect);
-    // CfGameManager helpers: retail symbols are Fv but the call sites pass
-    // real arguments / read the return (declared here with the caller shape,
-    // same scheme as startMovie__7CLibCriFv above).
-    u32 getBdatEntryColumn__Q22cf13CfGameManagerFv(u32 index, u32 value);
-    void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second);
-    // Play-time seconds getter (same signature as CfMapEffectManager.hpp).
 
     // Frame/timing helpers used by evtThrottleTaskUpdates (global retail names).
 
@@ -335,7 +329,6 @@ extern "C" {
     // dtor; retail C-ABI name).
     cf::IFlagEvent* CtrlRemote_ResetSlotArrayObj(cf::IFlagEvent* p);
     // Imports for evtStartSeqFromPath
-    int getFileSize__11CDeviceFileFPCc(const char* path, int flag);
     // Spawns the realtime-event task for `name` under `parent` and returns
     // its gate object (same signature as CTaskREvtSequence.hpp).
 
@@ -346,7 +339,6 @@ extern "C" {
 
     // (Class_80296898::getInstance() is declared in its own header.)
     bool TalkWin_IsActive_CD24();
-    UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv();
     void ScnCamDepthUp(CScnItemCamera* obj);
     // Imports for Move (CRI player state / frame timing / object lists)
 

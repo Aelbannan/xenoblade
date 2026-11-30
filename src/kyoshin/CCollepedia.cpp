@@ -763,13 +763,13 @@ CCollepedia::CCollepedia()
 // The entry storage is built in a stack temp and copied member-wise to match
 // retail codegen (byte stores for the header, bulk struct copy for the data).
 void clpStartLoads(CCollepedia* this_) {
-    this_->field_24 = readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-        (u32)getHandleMEM2__Q23mtl10MemManagerFv(), "menu/jp/Collepedia.arc", this_, 0, 0);
+    this_->field_24 = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), "menu/jp/Collepedia.arc", this_, 0, 0);
 
-    this_->field_28 = readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-        (u32)getHandleMEM2__Q23mtl10MemManagerFv(), "menu/jp/tpl/ItemIcon.arc", this_, 0, 0);
+    this_->field_28 = CDeviceFile::readFile(
+        mtl::MemManager::getHandleMEM2(), "menu/jp/tpl/ItemIcon.arc", this_, 0, 0);
 
-    this_->field_2C = readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
+    this_->field_2C = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(), "common/jp/bdat_menu_item.bin", this_, 0, 0);
 
     // Virtual call on CSysWin at this+0x9C: loadSystemArc at vtable +0x88.
@@ -1326,8 +1326,8 @@ void clpEnterDetail(CCollepedia* this_) {
     this_->mSysWin.applyKind(1);
     this_->mSysWin.openPhase1();
 
-    void* handle = getHandleMEM2__Q23mtl10MemManagerFv();
-    CTaskGame_openStream(0, "snd/adx/j01.adx", (u32)handle, 2, 1, 0,
+    u32 handle = mtl::MemManager::getHandleMEM2();
+    CTaskGame_openStream(0, "snd/adx/j01.adx", handle, 2, 1, 0,
                          MenuSnd_GetMasterVol_95EC());
 }
 
@@ -1370,8 +1370,8 @@ void clpOpenComplete(CCollepedia* this_) {
     incrementEventCounter(0x85);
     incrementEventCounter(0x86);
 
-    void* handle = getHandleMEM2__Q23mtl10MemManagerFv();
-    CTaskGame_openStream(0, "snd/adx/j02.adx", (u32)handle, 2, 1, 0,
+    u32 handle = mtl::MemManager::getHandleMEM2();
+    CTaskGame_openStream(0, "snd/adx/j02.adx", handle, 2, 1, 0,
                          MenuSnd_GetMasterVol_95EC());
 }
 
@@ -1596,7 +1596,7 @@ void clpSetPageVis(CCollepedia* this_) {
 bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
     if (field_24 == pEventFile->mFileHandle) {
         UnkClass_8045F564* memRegion = &mRegion0;
-        int mem2 = (int)getHandleMEM2__Q23mtl10MemManagerFv();
+        int mem2 = (int)mtl::MemManager::getHandleMEM2();
         memRegion->createRegion(mem2, 0x8000,
                                 "CCollepedia", 0);
 
@@ -1678,7 +1678,7 @@ bool CCollepedia::OnFileEvent(CEventFile* pEventFile) {
 
     if (field_28 == pEventFile->mFileHandle) {
         UnkClass_8045F564* memRegion = &mRegion1;
-        int mem2 = (int)getHandleMEM2__Q23mtl10MemManagerFv();
+        int mem2 = (int)mtl::MemManager::getHandleMEM2();
         memRegion->createRegion(mem2, 0x100,
                                 "CCollepediaTex", 0);
 

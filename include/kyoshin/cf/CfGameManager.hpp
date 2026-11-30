@@ -146,7 +146,7 @@ namespace cf{
         static void teardownGameManager();
         static void func_8007E514(int, int, char const*, int, int);
         static void setPauseMode(bool arg1);
-        static UNKWORD getQueuedFileEventCount();
+        static u32 getQueuedFileEventCount();
         static bool isSceneLoading();
         static u32 getCurrentPadChannel();
         static UnkClass_80083298* getGameSubManager();
@@ -243,10 +243,10 @@ public:
     void* getResetDataPtr();
     void loadBdatTableCache();
     static void func_8007DCB8();
-    void getBdatEntryColumn();
+    static u32 getBdatEntryColumn(u32 row, u32 column);
     void syncBdatDataCache();
     u16 getField18Value();
-    void syncFieldData();
+    static u32 syncFieldData(u32 value, bool searchEntries);
     CfObject** getField04Ptr();
     void recoverFieldState();
     void fadeOutGameEffects();
@@ -353,7 +353,7 @@ public:
     void isEffectReady();
     bool isCameraReady();
     void getCamManagerData();
-    UnkClass_800821F8* getCameraDataBlock();
+    static UnkClass_800821F8* getCameraDataBlock();
     CfObject* getActiveCameraObject();
     void resetFieldState();
     void syncFieldAndBattle();
@@ -369,9 +369,9 @@ public:
     void isEventFlagActive();
     void setEventFlag();
     bool isAllEventsDone();
-    u32 getEventValue40();
-    void setEventManagerValue();
-    void queueEventId();
+    static u32 getEventValue40(u32 id);
+    static void setEventManagerValue(u32 id, u32 value);
+    static void queueEventId(u32 id);
     void getEventQueueCount();
     u16 popEventQueue();
     void pushEventQueue();
@@ -395,7 +395,7 @@ public:
     void func_80083118();
     u32 isStateFlag20Set();
     s32 getStateTimer532();
-    void getEventHalfwordPair();
+    static void getEventHalfwordPair(u16* first, u16* second);
     static void tickGameManager();
     void syncGameTime();
     u32 getGlobalWord64188();
@@ -429,7 +429,7 @@ public:
     void processMapChange();
     bool isFieldTransitionReady();
     bool isFieldBlockedByFlag();
-    bool isAnyFieldFlagSet();
+    static int isAnyFieldFlagSet();
     void clearFieldFlagsA();
     void func_80084CA4();
     static void resetBattlePresentation();
@@ -468,7 +468,7 @@ public:
     static float updatePadState();
     void loadControllerConfigA();
     void loadControllerConfigB();
-    void getControllerValues();
+    static void getControllerValues(u16* first, u16* second);
     bool isControllerReady();
     static u32 getControllerWordA33C();
     static u32 getControllerWordA37C();

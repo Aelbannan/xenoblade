@@ -380,7 +380,6 @@ extern "C" u32 calcStreamBufferSize__7CLibCriFv(int arg);
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
 int hasPackFile(const char* pName);
 extern "C" int func_804DDD54(const char* ext, const char* path, u32* v0, u32* v1, u32* v2, u32* v3);
-extern "C" int getFileSize__11CDeviceFileFPCc(const char* path, int arg1);
 // Defined in monolib/src/device/CDeviceFile.cpp with C++ linkage.
 void DevFile_SubstLangPath(char* str);
 // cf::CTaskGameCf::create defined with the retail flat name (retail call

@@ -189,7 +189,6 @@ short CfObjectMove_getSubB0FieldA(void*);
 void CtrlObjectParam_GetSlotTableBase();
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 
-void syncFieldData__Q22cf13CfGameManagerFv(u32, bool);
 int Bdat_GetMaxRow_B1EC(void*);
 extern "C" void CItem_initSlot(void* self, u32 family, u32 row, u16 kind);
 void crystalListResetAnim4Play(void*);
@@ -2936,7 +2935,7 @@ void MakeCrystal_RebuildSubStruct(CModelDispMakeCrystal* self, u8* subp)
                         *reinterpret_cast<u32*>(slot) =
                             reinterpret_cast<u32>(CfRes_tryResolveToken(*(u32*)(subp + 0x544 + i * 4), &outTag));
                         if (outTag == 0xffffffff) {
-                            syncFieldData__Q22cf13CfGameManagerFv(ch, false);
+                            cf::CfGameManager::syncFieldData(ch, false);
                         }
                     }
                 }

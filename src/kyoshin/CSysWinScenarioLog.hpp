@@ -825,11 +825,6 @@ struct CScenarioLogArg2 {
 // gets them from this header instead of inline pseudo-import declarations.
 // ---------------------------------------------------------------------------
 
-// CfGameManager sequence helpers are still referenced by code_8028130C.cpp.
-extern "C" u32  getEventValue40__Q22cf13CfGameManagerFv(u32 id);   // get sequence value
-extern "C" void setEventManagerValue__Q22cf13CfGameManagerFv(u32 id, u32 value); // set sequence value
-extern "C" void queueEventId__Q22cf13CfGameManagerFv(u32 value);
-extern "C" u32  getQueuedFileEventCount__Q22cf13CfGameManagerFv(); // unsigned cf sequence counter
 #include "kyoshin/cf/CBattleManager.hpp"
 extern "C" void* MapFx_ResolveOwner(void* source);
 extern "C" u16  gNandTeardownFlag;          // pause / non-enemy-scene flag

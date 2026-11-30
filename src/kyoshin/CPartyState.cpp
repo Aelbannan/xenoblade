@@ -634,7 +634,7 @@ bool CPartyState::OnFileEvent(CEventFile* pEventFile) {
 // picked by file size: MEM1 when small, the common-archive MEM2 region for
 // mid sizes, plain MEM2 otherwise.
 void loadPartyLayoutArc(CPartyState* self) {
-    int fileSize = getFileSize__11CDeviceFileFPCc(sPartyStateArcPathPtr, 1);
+    int fileSize = CDeviceFile::getFileSize(sPartyStateArcPathPtr, 1);
     int mem1Max = (int)mtl::MemManager::getMaxAllocSize(mtl::MemManager::getHandleMEM1());
     int mem2Max = (int)mtl::MemManager::getMaxAllocSize(gmScene->getAllocHandle());
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();

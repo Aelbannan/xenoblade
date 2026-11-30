@@ -903,7 +903,7 @@ extern "C" void cfCam_reloadDefaults(int arg1, int arg2) {
     cfCamVar_7p5f = 0.1f * (f32)(s16)*cellB;
 
     if (arg2 != 0) {
-        UnkClass_800821F8* state = getCameraDataBlock__Q22cf13CfGameManagerFv();
+        UnkClass_800821F8* state = cf::CfGameManager::getCameraDataBlock();
         if (state != 0) {
             reinterpret_cast<cf::UnkClass800821F8FlagView*>(state)->flags |= 0x20000000;
         }

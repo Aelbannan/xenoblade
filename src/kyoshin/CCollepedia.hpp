@@ -199,9 +199,7 @@ extern "C" u32 CtrlObjectParam_GetStateBitFlag(u16);
 
 extern "C" u32 CItem_findRecByFamily(u16);
 extern "C" void CItemData_initFromFamily(void*, u16, u32);
-extern "C" void* getHandleMEM2__Q23mtl10MemManagerFv();
-extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
-extern "C" void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
+
 u32 KyoshinHeap_GetField44();
 
 extern "C" void copyVEC3(void*, const void*);
@@ -212,9 +210,7 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);                     // bdat row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
 extern "C" u32 lbl_eu_80664184;                          // default category id
 extern "C" void* Bdat_GetTable_AA34();                        // BDAT table unload
-extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32,
-    nw4r::lyt::Layout*);                                 // CDeviceFont helper
-// Shared tag string; retail symbol is the MANGLED getPackedFont__Fv, so this
+
 // import must keep C++ linkage (MWCC appends __Fv).
 // Verbatim-mangled import: the real retail CfGameManager controller-type check
 

@@ -112,19 +112,19 @@ extern "C" {
 extern u32 lbl_eu_80538888[];        // CMenuPTChangeNotice primary vtable
 extern const char* lbl_eu_80662AF8;  // file path for the notice layout
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32 handle, const char* path,
-                                                   IWorkEvent* evt, int, int);
-void Regist__8CProcessFP8CProcessb(CProcess* self, CProcess* parent,
-                                   bool insertTop);
+// readFile: real static member in monolib/device/CDeviceFile.hpp.
+// (Called directly from CMenuPTChangeNotice::Init.)
+// Regist: real member in monolib/work/CProcess.hpp.
+// (Called directly from PTNotice_Create_3B9C.)
 
 void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-void __dt__17UnkClass_8045F564Fv(UnkClass_8045F564* self, int flags);
+// Real ~UnkClass_8045F564 is used; ctor/base-dtor keep the retail ABI here.
 void __dt__9IUIWindowFv(void* self, int flags);
 // Unmangled in retail (unlike advanceAnimTransform's mangled form).
 // Layout/message/input helpers used by the file-load completion handler.
 void writePanePos(nw4r::lyt::Pane*, float*);
 
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
+// getFontInfo: real static member in monolib/device/CDeviceFont.hpp.
 }
 
 // C++-linkage helpers (retail symbols are their MWCC-mangled forms).

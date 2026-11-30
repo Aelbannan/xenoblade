@@ -587,14 +587,14 @@ fp2, "npcmeet_no", count);
     }
 }
 
-// 0x80095274: cf::CObjectState::applyStateFlags. The retail
-// symbol keeps the Fv suffix, but the virtual is invoked with an int (see
-// object/CObjectState.hpp and CfObjectNpc.cpp callers), so the body is emitted
-// under the literal retail name with the caller's real arg shape.
-extern "C" void CObjectState_applyStateFlags__Q22cf12CObjectStateFi(cf::CObjectState* self, int arg) {
+// 0x80095274: cf::CObjectState::CObjectState_applyStateFlags. This named
+// non-virtual member takes the flag word directly (see
+// object/CObjectState.hpp); defining it on the real class keeps the
+// compiler-emitted retail symbol without a hand-written extern "C" alias.
+void cf::CObjectState::CObjectState_applyStateFlags(int arg) {
     if ((u32)arg < 0x3f)
-        self->clearStateFlags8(0x3f);
-    self->unk8 |= (u32)arg;
+        clearStateFlags8(0x3f);
+    unk8 |= (u32)arg;
 }
 
 // 0x800952D0: record the movement range (field_160/164) and duration, then
@@ -1002,7 +1002,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* self) {
     self->field_14 = lbl_eu_80666698;
     u16 first;
     u16 second;
-    getControllerValues__Q22cf13CfGameManagerFv(&first, &second);
+    cf::CfGameManager::getControllerValues(&first, &second);
     clearControllerState__Q22cf13CfGameManagerFv();
     u32 tick = cf::CfGameManager::getFieldD90Value();
 
@@ -1340,7 +1340,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* self) {
 void CtrlNpcRestartTimerGated(cf::CtrlNpc* self) {
     u16 id;
     u16 dummy;
-    getControllerValues__Q22cf13CfGameManagerFv(&id, &dummy);
+    cf::CfGameManager::getControllerValues(&id, &dummy);
     clearControllerState__Q22cf13CfGameManagerFv();
     if (id < self->field_160 || id >= self->field_164) {
         self->field_BE = 0;

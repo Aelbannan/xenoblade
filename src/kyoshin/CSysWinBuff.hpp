@@ -27,6 +27,8 @@ class CSysWinBuff;
 // C-ABI helper imports with retail verbatim (unmangled) names; the defining
 // TUs (CSysWin.cpp / monolib / code_80135FDC.cpp) emit these flat symbols.
 extern "C" {
+// Kept for CMenuArtsSelect.cpp / CSystemWindow.cpp, which call these flat
+// ctor/dtor symbols through this header (their own TUs are not owned here).
 void __ct__8CProcessFv(CProcess* self);
 void __dt__8CProcessFv(CProcess* self, int flags);
 void __ct__7CSysWinFUc(void* syswin, int arg);
@@ -34,13 +36,6 @@ void __dt__7CSysWinFv(void* syswin, int flags);
 void* Bdat_GetTable_AA34();
 
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-
-// CDeviceFile common-archive loader + work-memory handle query (unmangled
-// retail C symbols; declared with C linkage so the call reloc keeps the
-// verbatim names, per the repo-wide convention).
-void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
-    u32 handle, const char* path, void* workEvent, int a, int b);
-
 }
 u32 KyoshinHeap_GetField44();
 s32 MenuTutorialIsCreated();

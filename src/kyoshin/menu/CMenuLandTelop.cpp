@@ -104,7 +104,7 @@ extern "C" CMenuLandTelop* __ct__CMenuLandTelop(CMenuLandTelop* self,
 // declaration is satisfied at link time by this global definition.
 CMenuLandTelop* __dt__14CMenuLandTelopFv(CMenuLandTelop* _this, int flags) {
     if (_this != 0) {
-        __dt__17UnkClass_8045F564Fv(&_this->mMemRegion, -1);
+        _this->mMemRegion.~UnkClass_8045F564();
         if (_this != 0) {
             if (_this != 0) {
                 __dt__8CProcessFv((CProcess*)_this, 0);

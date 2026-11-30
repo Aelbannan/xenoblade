@@ -975,7 +975,7 @@ void* mpfsys::UnkClass_80471EC8::getLayerRecord(u8 layerIndex) {
 // CI-format textures get their palette loaded as a TLUT first; mipmapped
 // textures receive LOD parameters derived from `lodBias`.
 
-void setupMapTexture__Q26mpfsys17UnkClass_80471EC8Fiif(int texIndex, int texMap, f32 lodBias) {
+void mpfsys::UnkClass_80471EC8::setupMapTexture(int texIndex, int texMap, f32 lodBias) {
     // Resolve the active map's texture dictionary entry.
     nw4r::g3d::ResTex tex =
         ((nw4r::g3d::ResFile*)MpfMapResFile)->GetResTex(texIndex);
@@ -1079,8 +1079,8 @@ void setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(mpfsys::UnkClass_80471EC8* se
 }
 }
 
-extern "C" {
-void bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(int texIndex, f32 texScale) {
+// Static member definition (declared in UnkClass_80471EC8.hpp).
+void mpfsys::UnkClass_80471EC8::bindTexture(int texIndex, f32 texScale) {
     if (MpfBoundTextureIndex == texIndex) {
         return;
     }
@@ -1088,9 +1088,9 @@ void bindTexture__Q26mpfsys17UnkClass_80471EC8Fif(int texIndex, f32 texScale) {
         return;
     }
     MpfBoundTextureIndex = texIndex;
-    setupMapTexture__Q26mpfsys17UnkClass_80471EC8Fiif(texIndex, 0, texScale);
+    mpfsys::UnkClass_80471EC8::setupMapTexture(texIndex, 0, texScale);
 }
-}
+// End bindTexture.
 
 // Display-list entry table shape: { count, offset } pairs indexed by the
 // caller; the offset is relative to the UnkClass_80471EC8 instance held in
@@ -1138,7 +1138,7 @@ void setupLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(s32 index, f32 scale) {
         }
     }
     for (u32 i = 0; i < count; i++) {
-        setupMapTexture__Q26mpfsys17UnkClass_80471EC8Fiif(items[i].id, i, scale);
+        mpfsys::UnkClass_80471EC8::setupMapTexture(items[i].id, i, scale);
     }
 }
 

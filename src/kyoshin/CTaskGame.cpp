@@ -9,6 +9,7 @@
 #include "kyoshin/CUIErrMesWin.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceSC.hpp"
+#include "monolib/device/CDeviceFile.hpp"
 
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
@@ -2306,7 +2307,7 @@ void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4, u32 a5, u32 
         }
     }
     if (found == 0) {
-        if (getFileSize__11CDeviceFileFPCc(path, 1) < 0) {
+        if (CDeviceFile::getFileSize(path, 1) < 0) {
             return;
         }
     }

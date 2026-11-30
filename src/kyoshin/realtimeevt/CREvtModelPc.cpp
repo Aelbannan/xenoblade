@@ -23,7 +23,6 @@ extern "C" {
     extern u32 evtLookupCmdWord(void* parent, u32 type, int slot);
 
     // CfGameManager
-    extern void syncFieldData__Q22cf13CfGameManagerFv(u32 type, int flag);
 
     // Resource helpers
 extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
@@ -45,9 +44,6 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
     extern void simRefreshFlag8(void* model, f32 val);
 
 
-    // CDeviceFile::getFileSize: retail passes a second (flag) argument the
-    // monolib header does not declare yet.
-    extern int getFileSize__11CDeviceFileFPCc(const char* pPath, int flag);
 }
 u32 simCoupleModel(CScnItemModel* self, void* nameParam);
 extern int EvtSeqGetStateBit14();
@@ -296,14 +292,14 @@ void CREvtModelPc::loadFiles() {
                 mFileHandle[4] = ((cf::CfObject*)live->mObject)->CfObject_getSlotBits(5);
             } else if (decC == 1 && !EvtSeqGetStateBit12()) {
                 if (forceLoad == 0) {
-                    syncFieldData__Q22cf13CfGameManagerFv(decB, 0);
+                    cf::CfGameManager::syncFieldData(decB, 0);
                     skipLoad = 1;
                 }
-                mFileHandle[0] = getBdatEntryColumn__Q22cf13CfGameManagerFv(decB, 0);
-                mFileHandle[1] = getBdatEntryColumn__Q22cf13CfGameManagerFv(decB, 1);
-                mFileHandle[2] = getBdatEntryColumn__Q22cf13CfGameManagerFv(decB, 2);
-                mFileHandle[3] = getBdatEntryColumn__Q22cf13CfGameManagerFv(decB, 3);
-                mFileHandle[4] = getBdatEntryColumn__Q22cf13CfGameManagerFv(decB, 4);
+                mFileHandle[0] = cf::CfGameManager::getBdatEntryColumn(decB, 0);
+                mFileHandle[1] = cf::CfGameManager::getBdatEntryColumn(decB, 1);
+                mFileHandle[2] = cf::CfGameManager::getBdatEntryColumn(decB, 2);
+                mFileHandle[3] = cf::CfGameManager::getBdatEntryColumn(decB, 3);
+                mFileHandle[4] = cf::CfGameManager::getBdatEntryColumn(decB, 4);
             } else {
                 u32 idx0 = decC;
                 if (EvtSeqGetStateBit12()) {
@@ -347,7 +343,7 @@ void CREvtModelPc::loadFiles() {
 
                 ml::FixStr<64> path(true);
                 Tok_FormatStr(path, mFileHandle[i], 1, 1);
-                u32 size = getFileSize__11CDeviceFileFPCc(path.c_str(), 1);
+                u32 size = CDeviceFile::getFileSize(path.c_str(), 1);
                 int mem = (int)allocEvtMemAligned(size, 0x20, 0);
                 if (mem != 0) {
                     mStatus[i] = 1;
@@ -386,7 +382,7 @@ void CREvtModelPc::loadFiles() {
         mFileHandle[0] = Tok_Pack10(decB, decC, decD);
         ml::FixStr<64> path0(true);
         Tok_FormatStr(path0, mFileHandle[0], 1, 1);
-        u32 size = getFileSize__11CDeviceFileFPCc(path0.c_str(), 1);
+        u32 size = CDeviceFile::getFileSize(path0.c_str(), 1);
         int mem = (int)allocEvtMemAligned(size, 0x20, 0);
         if (mem != 0) {
             mStatus[0] = 1;
@@ -423,7 +419,7 @@ void CREvtModelPc::loadFiles() {
         mFileHandle[5] = Tok_Pack10(decB, 1, decD);
         ml::FixStr<64> path5(true);
         Tok_FormatStr(path5, mFileHandle[5], 1, 1);
-        u32 size = getFileSize__11CDeviceFileFPCc(path5.c_str(), 1);
+        u32 size = CDeviceFile::getFileSize(path5.c_str(), 1);
         int mem = (int)allocEvtMemAligned(size, 0x20, 0);
         if (mem != 0) {
             mStatus[5] = 1;

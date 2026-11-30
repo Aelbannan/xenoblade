@@ -1735,7 +1735,7 @@ u32 CamEvtResetManager(CfCamEventManager* self, u32 first, u32 second,
     self->shake[1].field_0x164 = 0;
     self->field_0x3E = (s16)first;
     self->field_0x34 = fifth;
-    UnkClass_800821F8* gm = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8* gm = cf::CfGameManager::getCameraDataBlock();
     if (third != 0 && gm != 0) {
         CamEvtDispatchState(self, 0, fourth, (CamEventVecSrc*)&self->field_0x54, 0);
         self->field_0x40 = (u16)third;
@@ -2359,7 +2359,7 @@ bool CamEvtShkActv(CfCamEventManager* manager) {
 // renormalizes the unit-0 base anchor. Returns whether either shake table
 // finished (or the delegate's result when busy).
 int CamEvtUpdateFrame(CfCamEventManager* self) {
-    UnkClass_800821F8* gm = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8* gm = cf::CfGameManager::getCameraDataBlock();
     CfDynMgr* dyn = (CfDynMgr*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
                                               (const void*)&lbl_eu_80661B30, 0);
     if (dyn == 0) return 0;
@@ -2671,7 +2671,7 @@ int CamEvtAdvanceBusy(CfCamEventManager* self) {
                self->shake[0].u.tab.baseZ);
     }
 
-    UnkClass_800821F8* gm = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8* gm = cf::CfGameManager::getCameraDataBlock();
     CfCamAdvObj* adv =
         (CfCamAdvObj*)__dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
                                      (const void*)&lbl_eu_80661B30, 0);
@@ -2797,7 +2797,7 @@ void CamEvtProgramEventCam(int idx) {
 
     // Mirror the dynamic-cast target's "busy" flag byte.
     u8 dynFlag = (getColB(mgr, "collision", idx) != 0);
-    UnkClass_800821F8* gm = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8* gm = cf::CfGameManager::getCameraDataBlock();
     void* casted = __dynamic_cast(gm, 0, (const void*)&lbl_eu_80661B00,
                                   (const void*)&lbl_eu_80661B30, 0);
     if (casted != 0)

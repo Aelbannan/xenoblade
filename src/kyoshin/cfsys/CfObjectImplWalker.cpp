@@ -123,9 +123,9 @@ extern "C" void Walker_OnBattleChange(cf::CfObjectImplWalker* self) {
             playerObj = (void*)((char*)playerObj - 0x3e9c);
         }
         if ((void*)self->field_18 == playerObj) {
-            if (getEventValue40__Q22cf13CfGameManagerFv(0x82) == 0) {
-                setEventManagerValue__Q22cf13CfGameManagerFv(0x82, 1);
-                queueEventId__Q22cf13CfGameManagerFv(0x82);
+            if (cf::CfGameManager::getEventValue40(0x82) == 0) {
+                cf::CfGameManager::setEventManagerValue(0x82, 1);
+                cf::CfGameManager::queueEventId(0x82);
             }
         }
     }
@@ -599,7 +599,7 @@ extern "C" void Walker_ExitBattleSweep(cf::CfObjectImplWalker* self) {
         if (!(mgr->field_68 & 0x100000)) return;
         if (mgr->field_68 & 0x6000) return;
         if (Scn_IsDefaultScale((CScn*)gmScene) == 0) return;
-        if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv() != 0) return;
+        if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
         mgr->t110();
         if (CtrlNpcIsActive() != 0) return;
         if (isQuestLogMenuActive() != 0) return;
@@ -1516,30 +1516,30 @@ void Walker_FinishLeave(cf::CfObjectImplWalker* self) {
                 self->field_39C = 0;
                 // Bump the area step counters for the leaving area.
                 if (obj->field_734 == 2) {
-                    u32 c = getEventValue40__Q22cf13CfGameManagerFv(0x6B) + 1;
-                    setEventManagerValue__Q22cf13CfGameManagerFv(0x6B, c);
+                    u32 c = cf::CfGameManager::getEventValue40(0x6B) + 1;
+                    cf::CfGameManager::setEventManagerValue(0x6B, c);
                     if (c == 10) {
-                        queueEventId__Q22cf13CfGameManagerFv(0x6B);
+                        cf::CfGameManager::queueEventId(0x6B);
                     } else if (c == 0x32) {
-                        queueEventId__Q22cf13CfGameManagerFv(0x6C);
+                        cf::CfGameManager::queueEventId(0x6C);
                     }
                 }
                 if (obj->field_734 == 3) {
-                    u32 c = getEventValue40__Q22cf13CfGameManagerFv(0x6D) + 1;
-                    setEventManagerValue__Q22cf13CfGameManagerFv(0x6D, c);
+                    u32 c = cf::CfGameManager::getEventValue40(0x6D) + 1;
+                    cf::CfGameManager::setEventManagerValue(0x6D, c);
                     if (c == 1) {
-                        queueEventId__Q22cf13CfGameManagerFv(0x6D);
+                        cf::CfGameManager::queueEventId(0x6D);
                     } else if (c == 10) {
-                        queueEventId__Q22cf13CfGameManagerFv(0x6E);
+                        cf::CfGameManager::queueEventId(0x6E);
                     } else if (c == 0x32) {
-                        queueEventId__Q22cf13CfGameManagerFv(0x6F);
+                        cf::CfGameManager::queueEventId(0x6F);
                     }
                 }
                 if (obj->field_734 >= 2) {
-                    u32 c = getEventValue40__Q22cf13CfGameManagerFv(0xBA) + 1;
-                    setEventManagerValue__Q22cf13CfGameManagerFv(0xBA, c);
+                    u32 c = cf::CfGameManager::getEventValue40(0xBA) + 1;
+                    cf::CfGameManager::setEventManagerValue(0xBA, c);
                     if (c == 0x3E8) {
-                        queueEventId__Q22cf13CfGameManagerFv(0xBA);
+                        cf::CfGameManager::queueEventId(0xBA);
                     }
                 }
             }

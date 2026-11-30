@@ -60,7 +60,7 @@ static inline bool isSceneActive() {
 // return on the paused path makes MWCC materialize the result copy before the
 // compare, giving retail's `lhz / mr / cmpi / beq / b` ladder.
 static inline u32 scenarioBump(u32 id) {
-    u32 n = getEventValue40__Q22cf13CfGameManagerFv(id);
+    u32 n = cf::CfGameManager::getEventValue40(id);
     if (gNandTeardownFlag != 0) {
         return n;
     }
@@ -68,14 +68,14 @@ static inline u32 scenarioBump(u32 id) {
     if (n >= 0xFFFF) {
         n = 0xFFFF;
     }
-    setEventManagerValue__Q22cf13CfGameManagerFv(id, n);
+    cf::CfGameManager::setEventManagerValue(id, n);
     return n;
 }
 
 static inline void scenarioClose(u32 id) {
     bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
     if (!booting && isSceneActive()) {
-        queueEventId__Q22cf13CfGameManagerFv(id);
+        cf::CfGameManager::queueEventId(id);
     }
 }
 
@@ -143,7 +143,7 @@ void SysWinLog_PollBattleStart() {
         if (sSysWinLogSequenceGate != 0) {
             bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
             if (!booting && isSceneActive()) {
-                queueEventId__Q22cf13CfGameManagerFv(0x3A);
+                cf::CfGameManager::queueEventId(0x3A);
             }
         }
         sSysWinLogBattleActive = 1;
@@ -161,7 +161,7 @@ void SysWinLog_TickCounter0B(void* self) {
         if (n >= 0x64) {
             bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
             if (!booting && gNandTeardownFlag == 0) {
-                queueEventId__Q22cf13CfGameManagerFv(0xB);
+                cf::CfGameManager::queueEventId(0xB);
             }
         }
     }
@@ -194,7 +194,7 @@ void SysWinLog_PollBattleEnd() {
             if (sSysWinLogSequenceShown == 0) {
                 bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
                 if (!booting && isSceneActive()) {
-                    queueEventId__Q22cf13CfGameManagerFv(0xC);
+                    cf::CfGameManager::queueEventId(0xC);
                 }
             }
             // Player voice/action range check: both sides call the same virtual.
@@ -212,7 +212,7 @@ void SysWinLog_PollBattleEnd() {
             if (inRange) {
                 bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
                 if (!booting && isSceneActive()) {
-                    queueEventId__Q22cf13CfGameManagerFv(0x3B);
+                    cf::CfGameManager::queueEventId(0x3B);
                 }
             }
         }
@@ -775,19 +775,19 @@ void SysWinLog_TickCounter2C(s32 self) {
     if (seq >= 0x1) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x2C);
+            cf::CfGameManager::queueEventId(0x2C);
         }
     }
     if (seq >= 0x32) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x2D);
+            cf::CfGameManager::queueEventId(0x2D);
         }
     }
     if (seq >= 0xC8) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x2E);
+            cf::CfGameManager::queueEventId(0x2E);
         }
     }
 }
@@ -804,19 +804,19 @@ void SysWinLog_TickCounter23() {
     if (n >= 0xA) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x23);
+            cf::CfGameManager::queueEventId(0x23);
         }
     }
     if (n >= 0x64) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x24);
+            cf::CfGameManager::queueEventId(0x24);
         }
     }
     if (n >= 0x1F4) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x25);
+            cf::CfGameManager::queueEventId(0x25);
         }
     }
 }
@@ -827,19 +827,19 @@ void SysWinLog_TickCounter29() {
     if (n >= 0x1) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x29);
+            cf::CfGameManager::queueEventId(0x29);
         }
     }
     if (n >= 0x64) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x2A);
+            cf::CfGameManager::queueEventId(0x2A);
         }
     }
     if (n >= 0x3E8) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x2B);
+            cf::CfGameManager::queueEventId(0x2B);
         }
     }
 }
@@ -853,19 +853,19 @@ void SysWinLog_TickCounter5A() {
     if (n >= 0x1) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x5A);
+            cf::CfGameManager::queueEventId(0x5A);
         }
     }
     if (n >= 0x12C) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x5B);
+            cf::CfGameManager::queueEventId(0x5B);
         }
     }
     if (n >= 0x7D0) {
         bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
         if (!booting && isSceneActive()) {
-            queueEventId__Q22cf13CfGameManagerFv(0x5C);
+            cf::CfGameManager::queueEventId(0x5C);
         }
     }
 }
@@ -1183,13 +1183,13 @@ extern "C" void* SysWinLog_AllocFreeSlot(CSysWinSlotTable* self, CScenarioLogOwn
 extern "C" void __declspec(noinline) SysWinLog_QueueEvent(u32 self) {
     bool booting = (u32)cf::CfGameManager::getQueuedFileEventCount() <= 3;
     if (!booting && gNandTeardownFlag == 0) {
-        queueEventId__Q22cf13CfGameManagerFv(self);
+        cf::CfGameManager::queueEventId(self);
     }
 }
 
 
 extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 self, u32 arg) {
-    u32 v = getEventValue40__Q22cf13CfGameManagerFv(self);
+    u32 v = cf::CfGameManager::getEventValue40(self);
     if (gNandTeardownFlag != 0) {
         // Scene frozen by a subwindow: return the un-bumped value.
         return v;
@@ -1198,6 +1198,6 @@ extern "C" u32 __declspec(noinline) SysWinLog_BumpEventValue(u32 self, u32 arg) 
     if (sum >= 0xFFFF) {
         sum = 0xFFFF;
     }
-    setEventManagerValue__Q22cf13CfGameManagerFv(self, sum);
+    cf::CfGameManager::setEventManagerValue(self, sum);
     return sum;
 }

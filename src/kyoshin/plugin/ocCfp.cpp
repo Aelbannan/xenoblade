@@ -2,13 +2,12 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/plugin/ocCfp.hpp"
-
+#include "kyoshin/cf/CfGameManager.hpp"
 extern "C" {
-unsigned short getControllerWordA33C__Q22cf13CfGameManagerFv();
-unsigned short getControllerWordA37C__Q22cf13CfGameManagerFv();
 void loadControllerConfigA__Q22cf13CfGameManagerFv(unsigned short);
 void loadControllerConfigB__Q22cf13CfGameManagerFv(unsigned short);
 }
+// Getters are real static cf::CfGameManager members (retail u16 view kept at the call sites); the Fv-mangled loader symbols still take the script halfword in r3.
 
 int getType9Value(VMThread* ths, int a, int val){
     VMArg arg;
@@ -22,7 +21,7 @@ int getType9Value(VMThread* ths, int a, int val){
 int getCtrlWordA33C(VMThread* ths){
     VMArg arg;
     arg.type = 3;
-    arg.value.intVal = getControllerWordA33C__Q22cf13CfGameManagerFv();
+    arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA33C();
     vmRetValSet(ths, &arg);
     return 1;
 }
@@ -30,7 +29,7 @@ int getCtrlWordA33C(VMThread* ths){
 int getCtrlWordA37C(VMThread* ths){
     VMArg arg;
     arg.type = 3;
-    arg.value.intVal = getControllerWordA37C__Q22cf13CfGameManagerFv();
+    arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA37C();
     vmRetValSet(ths, &arg);
     return 1;
 }
@@ -38,7 +37,7 @@ int getCtrlWordA37C(VMThread* ths){
 int getCtrlWordDiv3(VMThread* ths){
     VMArg arg;
     arg.type = 3;
-    arg.value.intVal = getControllerWordA33C__Q22cf13CfGameManagerFv() / 3;
+    arg.value.intVal = (u16)cf::CfGameManager::getControllerWordA33C() / 3;
     vmRetValSet(ths, &arg);
     return 1;
 }

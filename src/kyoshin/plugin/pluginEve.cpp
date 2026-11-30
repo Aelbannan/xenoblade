@@ -97,12 +97,10 @@ extern "C" int setFlag(VMThread* pThread) {
 }
 
 // Get the value of award/sequence flag F16 and push it back as the result.
-extern "C" u32 getEventValue40__Q22cf13CfGameManagerFv(u32 id);
-extern "C" void setEventManagerValue__Q22cf13CfGameManagerFv(u32 id, u32 value);
 int getAwardFlagF16(VMThread* pThread) {
     VMArg arg;
     arg.value.uintVal =
-        getEventValue40__Q22cf13CfGameManagerFv(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
+        cf::CfGameManager::getEventValue40(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     arg.type = VM_TYPE_INT;
     vmRetValSet(pThread, &arg);
     return 1;
@@ -118,18 +116,17 @@ int addAwardFlagF16(VMThread* pThread) {
     } else {
         add = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    u32 sum = add + getEventValue40__Q22cf13CfGameManagerFv(id);
+    u32 sum = add + cf::CfGameManager::getEventValue40(id);
     if (sum > 0xffff)
         sum = 0xffff;
-    setEventManagerValue__Q22cf13CfGameManagerFv(id, sum);
+    cf::CfGameManager::setEventManagerValue(id, sum);
     return 0;
 }
 
-extern "C" void queueEventId__Q22cf13CfGameManagerFv(u32 value);
 
 int setAwardFlagF1(VMThread* pThread) {
     // Set the award flag for the event passed as arg 1.
-    queueEventId__Q22cf13CfGameManagerFv(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
+    cf::CfGameManager::queueEventId(vmArgIntGet(2, vmArgPtrGet(pThread, 1)));
     return 0;
 }
 

@@ -260,10 +260,10 @@ void evtFillCharEntry(u32 index) {
         for (int col = 0; col <= 4; col++) {
             // Retail order: call getBdatEntryColumn, narrow to a byte while it
             // lives in a callee-saved reg, then fetch the blob for the store.
-            u8 b = (u8)((getBdatEntryColumn__Q22cf13CfGameManagerFv(row, col) >> 10) & 0xFF);
+            u8 b = (u8)((cf::CfGameManager::getBdatEntryColumn(row, col) >> 10) & 0xFF);
             evtCharBlob()->mByteRows[index][5 * row + col] = b;
         }
-        u32 w = getBdatEntryColumn__Q22cf13CfGameManagerFv(row, 5);
+        u32 w = cf::CfGameManager::getBdatEntryColumn(row, 5);
         CEventCharBlob* blobW = evtCharBlob();
         blobW->mWordRows[index][row] = w;
     }
@@ -272,7 +272,7 @@ void evtFillCharEntry(u32 index) {
     u32 v = 0;
     u16 hi = 0xC;
     u16 lo = 0;
-    getControllerValues__Q22cf13CfGameManagerFv(&hi, &lo);
+    cf::CfGameManager::getControllerValues(&hi, &lo);
     v = (u16)((hi << 8) | lo);
     evtCharBlob()->mHalfSlots[index] = v;
     v = (u8)getReloadParam0();
@@ -476,7 +476,7 @@ int evtStartSeqFromPath(const char* path, int arg1, int arg2) {
         InfoCfNoopVirt();
         return 0;
     }
-    if (getFileSize__11CDeviceFileFPCc(path, 1) < 0) return 0;
+    if (CDeviceFile::getFileSize(path, 1) < 0) return 0;
     if ((gmPauseFlags & 0x01000000) == 0) {
         CTaskGame_resetStream();
     }
@@ -1144,9 +1144,9 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
             }
         }
     }
-    UnkClass_800821F8* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8* cam = cf::CfGameManager::getCameraDataBlock();
     if (cam != 0) {
-        cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+        cam = cf::CfGameManager::getCameraDataBlock();
         if (cam->field_0xC != 0) {
             u32 mgrFlag;
             if (gEventMgr != 0) {
@@ -1156,7 +1156,7 @@ void evtUpdateBusyDimming(cf::CTaskREvent* self, int arg) {
             }
             if (mgrFlag == 0) {
                 CfEvtCamPlayerObj* obj =
-                    getCameraDataBlock__Q22cf13CfGameManagerFv()->field_0xC;
+                    cf::CfGameManager::getCameraDataBlock()->field_0xC;
                 obj->field_0x1EC = 0.1f;
                 obj->field_0x1F0 = 100000.0f;
                 ScnCamDepthUp((CScnItemCamera*)obj);

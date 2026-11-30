@@ -25,7 +25,7 @@ extern "C" void* __dt__804997D0(void* self, int mode) {
     }
     return self;
 }
-void insetRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
+// insetRectToView is declared by CView.hpp and called as CView::insetRectToView.
 void TexMan_SnapCursor_0314(CTexWorkObj* obj);
 GXTexObj* TexMan_AllocBuffer_0208(CTexWorkObj* obj, u16 w, u16 h, u32 fmt);
 void TexMan_ReleaseArg_02D8(void* self, void* arg);
@@ -193,7 +193,7 @@ CScnBloom* CScnBloom_InitWithView(CScnBloom* self, CView* view) {
 // ============================================================================
 void CScnBloom_RenderFullRes(CScnBloom* self) {
     ml::CRect rect;
-    insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, CView::getCurrentView());
+    CView::insetRectToView(rect, CView::getCurrentView());
 
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;
@@ -287,7 +287,7 @@ void CScnBloom_DrawBlurPass(CScnBloom* self, GXTexObj* tex, ml::CRect* rect) {
 // ============================================================================
 void CScnBloom_RenderHalfRes(CScnBloom* self) {
     ml::CRect rect;
-    insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, CView::getCurrentView());
+    CView::insetRectToView(rect, CView::getCurrentView());
 
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;
@@ -388,7 +388,7 @@ void CScnBloom_RenderCached(CScnBloom* self) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
 
     ml::CRect rect;
-    insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, view);
+    CView::insetRectToView(rect, view);
 
     GXRenderModeObj* rm = CDeviceVI::getRenderModeObj();
     s16 x = rect.mPos.x;
@@ -684,7 +684,7 @@ u32 CScnBloom_ExtractBright(CScnBloom* self, CTexWorkObj* work, GXTexObj** bufs,
 void CScnBloom_RenderFiltered(CScnBloom* self, u32 param) {
     CView* view = CView::getCurrentView();
     ml::CRect rect;
-    insetRectToView__5CViewFRQ22ml5CRectP5CView(&rect, view);
+    CView::insetRectToView(rect, view);
 
     if (self->mColor.a != lbl_eu_8066AAF0) {
         // 'param' is the owning scene-view object; its +0x6C holds the texture

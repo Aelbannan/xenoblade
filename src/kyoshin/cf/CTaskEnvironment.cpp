@@ -408,10 +408,10 @@ void CTaskEnvironment::Move() {
     CTaskEnvTime* time = reinterpret_cast<CTaskEnvTime*>(this);
     u8* tbl = reinterpret_cast<u8*>(lbl_eu_80570830);
     u16 hourArg, minuteArg;
-    if (isManagerInitialized__Q22cf13CfGameManagerFv() != 0) {
+    if (cf::CfGameManager::isManagerInitialized() != 0) {
         // Live clock from the game manager: (hour, minute) out-params plus a
         // truncated seconds word.
-        getControllerValues__Q22cf13CfGameManagerFv(&hourArg, &minuteArg);
+        cf::CfGameManager::getControllerValues(&hourArg, &minuteArg);
         u32 secArg = getControllerWordA3BC__Q22cf13CfGameManagerFv();
         Env_SetClock(time, hourArg, minuteArg, secArg & 0xFFFF);
     } else if (field_0x58 == 0) {

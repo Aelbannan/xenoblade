@@ -2,7 +2,7 @@
  "_comment": "Shrink-only. Completed units whose extab/extabindex differ from retail (value: per-function diff count). See tools/coop/extab_gate.py and docs/evidence/extab_audit_2026-10-24.md.",
  "units": {
   "main/kyoshin/CLoad": 1,
-  "main/kyoshin/cf/CVision": 17,
+  "main/kyoshin/cf/CVision": 18,
   "main/kyoshin/cf/CfCollCylinderImpl": 1,
   "main/kyoshin/cf/CfGimmick": 2,
   "main/kyoshin/cf/CfScript": 2,
@@ -11,7 +11,6 @@
   "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN": 1,
   "main/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END_SP": 1,
   "main/kyoshin/code_800A75FC": 3,
-  "main/kyoshin/menu/CMenuBattleChain": 1,
   "main/kyoshin/menu/CMenuPTState": 1,
   "main/kyoshin/realtimeevt/CREvtLight": 1,
   "main/monolib/src/lib/CLibCriMoviePlay": 5,

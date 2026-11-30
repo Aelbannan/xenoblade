@@ -195,11 +195,11 @@ struct CMenuPTBlob41F4 {
 // form; same convention as BgTex_Tick_3D54 below).
 extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
 
-// The retail local-window ctor/dtor are imported with their literal symbols
-// so the stack temporary keeps the retail -1 cleanup flag at destruction.
-extern "C" void __ct__14CPartyStateWinFUlUl(CPartyStateWin* self, u32 arg1, u32 arg2);
-extern "C" CPartyStateWin* __dt__14CPartyStateWinFv(CPartyStateWin* self,
-                                                      int flags);
+// Init builds the local window as an ordinary CPartyStateWin stack object;
+// its declared constructor and destructor are called directly, with the
+// retail -1 cleanup flag, without any TU-local mangled imports. The views
+// below only describe the window's layout for the memberwise copy; the
+// object itself owns its lifetime (ctor at entry, dtor after the copy).
 
 // Per-run view structs: each scalar run in Init's window-state copy is
 // assigned wholesale so MWCC emits its canonical memberwise-copy pattern.
@@ -455,11 +455,11 @@ void CMenuPTState::Init() {
     }
     BgTex_Acquire_3C14(&mBgTex);
 
-    u32 winStore[sizeof(CPartyStateWin) / 4];
-#define winTmp reinterpret_cast<CPartyStateWin*>(winStore)
+    {
+        CPartyStateWin winStore((u32)this, (u32)mStoredParent);
+// The constructor/destructor own the object's lifetime; only the copy needs a view.
 #define d reinterpret_cast<CMenuPTWinCopyView*>(&mPartyStateWin)
-#define s reinterpret_cast<CMenuPTWinCopyView*>(winStore)
-    __ct__14CPartyStateWinFUlUl(winTmp, (u32)this, (u32)mStoredParent);
+#define s reinterpret_cast<CMenuPTWinCopyView*>(&winStore)
     // Memberwise copy of the freshly built window into the persistent member.
 
     d->v0008 = s->v0008;
@@ -688,8 +688,8 @@ void CMenuPTState::Init() {
     d->v6be5 = s->v6be5;
     d->v6be8 = s->v6be8;
 
-    __dt__14CPartyStateWinFv(winTmp, -1);
-#undef winTmp
+    }
+// (no winTmp alias: the real local handles its own lifetime)
 #undef d
 #undef s
 

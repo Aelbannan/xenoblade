@@ -11,14 +11,14 @@ extern const float lbl_eu_8066A948;
 extern const float lbl_eu_8066A994;
 extern const float lbl_eu_8066A9CC;
 
-// Minimal nw4r g3d handle wrappers (single-pointer value types).
-namespace nw4r {
-namespace g3d {
-struct ResMdl { void* ptr; };
-struct ResNode { void* ptr; };
-struct ResDic { void* ptr; };
-} // namespace g3d
-} // namespace nw4r
+// The nw4r g3d resource handles are single-pointer value types; use the
+// real headers so member calls keep their canonical declarations.
+#include <nw4r/g3d/res/g3d_resdict.h>
+#include <nw4r/g3d/res/g3d_resmdl.h>
+#include <nw4r/g3d/res/g3d_resnode.h>
+// ResFile and ResTex are included by the .cpp for its local handles.
+// ShadowCtx keeps the same single-pointer ResMdl field layout.
+// No local stand-in resource types are needed here.
 
 // Simple monolib vector used by the shadow draw path.
 struct mlCVec3 {
@@ -50,11 +50,11 @@ class CScnMaruShadowNw4r;
 
 // nw4r g3d / db imports used by this TU.
 extern "C" {
-extern int GetResNodeNumEntries__Q34nw4r3g3d6ResMdlCFv(nw4r::g3d::ResMdl mdl);
-extern nw4r::g3d::ResNode GetResNode__Q34nw4r3g3d6ResMdlCFUl(nw4r::g3d::ResMdl mdl, unsigned long index);
-extern nw4r::g3d::ResNode GetResNode__Q34nw4r3g3d6ResMdlCFPCc(nw4r::g3d::ResMdl mdl, const char* name);
-extern void* GetResUserData__Q34nw4r3g3d7ResNodeFv(nw4r::g3d::ResNode node);
-extern void* __vc__Q34nw4r3g3d6ResDicCFPCc(nw4r::g3d::ResDic dic, const char* key);
+// Resource accessors are called through the real nw4r C++ members:
+//   ResMdl::GetResNodeNumEntries and ResMdl::GetResNode
+//   ResNode::GetResUserData for the user-data block
+//   ResDic::operator[] for the user-data dictionary
+//   ResFile::Init / GetResTex and ResTex::GetTexObjParam in the .cpp
 
 
 // monolib helpers called from the maru-shadow draw path.

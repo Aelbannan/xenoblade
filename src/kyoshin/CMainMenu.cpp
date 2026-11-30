@@ -55,7 +55,6 @@ u32 menuPTStateIsActive();   // party-state screen active (CMenuPTState.cpp)
 u32 CMenuArtsSet_isCreated();   // arts-set menu active (CMenuArtsSet.cpp)
 
 // Gameplay-input gate helpers (cf::CfGameManager / cf::CBattleManager)
-extern "C" int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
 
 // Presentation/mode bitfield (sibling of gmGameFlags; split1 .sbss).
 extern u32 gmPauseFlags;
@@ -124,7 +123,7 @@ struct CMainMenuPlayer {
     u8 _04[0x3E9C - 0x04];
     CMainMenuPlayerSpot spot;   // 0x3E9C (0xC8 bytes; field_0xC4 == player+0x3F60)
 };
-extern "C" CMainMenuPlayerSpot* getPlayer__Q22cf13CfGameManagerFi(int index);
+// cf::CfGameManager::getPlayer(int) is declared in CfGameManager.hpp.
 
 // Typed head views for the raw back-adjust thunks/recoveries in CMainMenu.cpp:
 // the +0x58/+0x5C sub-objects and the +0x3E9C player spot are addressed
@@ -902,10 +901,10 @@ void CMainMenu_AdvanceIdle(CMainMenu* self) {
         } else if (gmPauseFlags & 0x40000000) {
             cond = 1;
         } else {
-            CMainMenuPlayerSpot* spot = getPlayer__Q22cf13CfGameManagerFi(0);
+            CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
             if (spot == 0) goto math;
-            if (getPlayer__Q22cf13CfGameManagerFi(0)->field_0xC4 == 0) goto math;
-            u32 flags = getPlayer__Q22cf13CfGameManagerFi(0)->field_0xC4->field_4EC;
+            if (((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4 == 0) goto math;
+            u32 flags = ((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4->field_4EC;
             if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
                 cond = 1;
             } else {
@@ -1090,7 +1089,7 @@ void CMainMenu_HandleSubInput(CMainMenu* self) {
             // of the sub-object's 0x3B4 region.
             setPresentationFlag__Q22cf13CfGameManagerFv(true);
             CMainMenuPlayer* player =
-                (CMainMenuPlayer*)getPlayer__Q22cf13CfGameManagerFi(0);
+                (CMainMenuPlayer*)cf::CfGameManager::getPlayer(0);
             if (player != 0) {
                 player = (CMainMenuPlayer*)((char*)player - 0x3E9C);
             }
@@ -1136,10 +1135,10 @@ tail:
             } else if (gmPauseFlags & 0x40000000) {
                 cond = 1;
             } else {
-                CMainMenuPlayerSpot* spot = getPlayer__Q22cf13CfGameManagerFi(0);
+                CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
                 if (spot == 0) goto math;
-                if (getPlayer__Q22cf13CfGameManagerFi(0)->field_0xC4 == 0) goto math;
-                u32 flags = getPlayer__Q22cf13CfGameManagerFi(0)->field_0xC4->field_4EC;
+                if (((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4 == 0) goto math;
+                u32 flags = ((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4->field_4EC;
                 if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
                     cond = 1;
                 } else {
@@ -1217,7 +1216,7 @@ int CMainMenu_IsInputBlocked(CMainMenu* self) {
     (void)self;
     // Gameplay-input gate: returns 1 while input should be blocked (dead
     // player, active battle list, closing menus, or presentation flags).
-    CMainMenuPlayerSpot* spot = getPlayer__Q22cf13CfGameManagerFi(0);
+    CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
     CMainMenuPlayer* player = (CMainMenuPlayer*)spot;
     if (spot != 0) {
         // De-bias the embedded +0x3E9C spot object back to the player base.
@@ -1264,7 +1263,7 @@ battle:
     u32 ev1 = *(volatile u32*)&gmGameFlags;
     if ((ev0 & 0x4) != 0) goto ret2;
     if ((ev1 & 0x400000) != 0) goto ret2;
-    if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv() == 0) goto end;
+    if (cf::CfGameManager::isAnyFieldFlagSet() == 0) goto end;
 ret2:
     return 1;
 end:
@@ -1314,10 +1313,10 @@ void CMainMenu_RefreshFlags(CMainMenu* self) {
     } else if (gmPauseFlags & 0x40000000) {
         cond = 1;
     } else {
-        CMainMenuPlayerSpot* spot = getPlayer__Q22cf13CfGameManagerFi(0);
+        CMainMenuPlayerSpot* spot = (CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0);
         if (spot == 0) goto math;
-        if (getPlayer__Q22cf13CfGameManagerFi(0)->field_0xC4 == 0) goto math;
-        u32 flags = getPlayer__Q22cf13CfGameManagerFi(0)->field_0xC4->field_4EC;
+        if (((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4 == 0) goto math;
+        u32 flags = ((CMainMenuPlayerSpot*)cf::CfGameManager::getPlayer(0))->field_0xC4->field_4EC;
         if ((flags & 0x1000000) || (flags & 0x8000) == 0 || (flags & 0x100)) {
             cond = 1;
         } else {

@@ -956,9 +956,6 @@ void cfCam_setClear04(void* obj, u32 mask, int flag);
 
 void simSetLeafAnimTag(void* obj, u32 flags);
 void CItem_openAreaEventBox(u32 a, u32 b);
-u32 getEventValue40__Q22cf13CfGameManagerFv(u32 id);
-void setEventManagerValue__Q22cf13CfGameManagerFv(u32 id, u32 value);
-void queueEventId__Q22cf13CfGameManagerFv(u32 id);
 int isSceneReadyForInput__Q22cf13CfGameManagerFv();
 extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv(); // CfGameManagerUnityHelpers.hpp (stub def)
 void* __dynamic_cast(void* obj, long offset, const void* srcType, const void* dstType, void* tmp);
@@ -993,8 +990,7 @@ void* Scn_SetCamIndex(void* scene, int flag);
 void insetRectToView__5CViewFRQ22ml5CRectP5CView(void* rect, void* view);
 // Scn_IsDefaultScale (monolib/src/scn/CScn.cpp): default-scale probe.
 
-// isAnyFieldFlagSet__Q22cf13CfGameManagerFv (retail mangled C++ name).
-int isAnyFieldFlagSet__Q22cf13CfGameManagerFv(void);
+// cf::CfGameManager::isAnyFieldFlagSet (retail mangled C++ name).
 int CtrlNpcIsActive(void);
 // getInstance__11CSysWinBuffFv is declared in CMainMenu.hpp (already in scope).
 int ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e); // canonical int form (CtrlMoveBase.hpp owner)

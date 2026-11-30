@@ -218,31 +218,31 @@ extern "C" {
 // cursor draw
 
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-void __dt__17UnkClass_8045F564Fv(void* self, int flags);
-void __dt__9IUIWindowFv(void* self, int flags);
+// ~UnkClass_8045F564 is a real C++ dtor; MWCC emits its call from the owner.
+// ~IUIWindow is declared in kyoshin/IUIWindow.hpp and defined in this TU.
 
-// CProcess base ctor (retail symbol is the mangled C++ name; bind literally).
-void __ct__8CProcessFv(CProcess* self);
-void __ct__17UnkClass_8045F564Fv(void* self);
+// CProcess::CProcess is declared in monolib/work/CProcess.hpp.
+// UnkClass_8045F564::UnkClass_8045F564 is declared in its own header.
+//
 
-// Scratch-region RAII guard C-ABI ct/dt (onQuestFileEvent uses an explicit
-// 8-byte stack buffer, CQstLogList/CSaveLoad idiom).
-void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self, void* base);
-void __dt__14Class_8045F858Fv(void* self, int dealloc);
+// Scratch-region RAII guard
+// Class_8045F858 comes from the real monolib/lib/UnkClass_8045F564.hpp.
+// Class_8045F858::Class_8045F858(UnkClass_8045F564*) is its real ctor.
+// Class_8045F858::~Class_8045F858() is its real dtor.
 
 // CTagProcessor ctor (retail symbol is unmangled __ct__CTagProcessor; the
 // C++ class ctor would mangle to __ct__11CTagProcessorFv).
 class CTagProcessor;
 void* __ct__CTagProcessor(void*);
 
-// CfGameManager C-ABI imports (pre-mangled retail names; some retail symbols
-// are Fv-mangled but receive a vestigial register arg - keep the arg for the
-// call sites that set it, e.g. isClassicController(-1)).
+// CfGameManager pad helpers are real static members of the class declared
+// in kyoshin/cf/CfGameManager.hpp; the C++ calls emit the retail mangled
+// relocations (e.g. isClassicController(-1) keeps its vestigial register arg).
 
-void enablePadFlags__Q22cf13CfGameManagerFUlb(u32 enableFlags, bool enable);
-void* getCurrentPad__Q22cf13CfGameManagerFv();
-void* getCfPadData__Q22cf13CfGameManagerFv();
-void* getPlayer__Q22cf13CfGameManagerFi(int index);
+// cf::CfGameManager::enablePadFlags is declared in CfGameManager.hpp.
+// cf::CfGameManager::getCurrentPad is declared in CfGameManager.hpp.
+// cf::CfGameManager::getCfPadData is declared in CfGameManager.hpp.
+// cf::CfGameManager::getPlayer is declared in CfGameManager.hpp.
 
 // C-ABI UI / misc imports used by Term, closeQuestWindow, handleQuestInput.
 

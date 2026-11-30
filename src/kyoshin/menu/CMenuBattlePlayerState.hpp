@@ -168,8 +168,8 @@ public:
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);
 };
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void cbRenderBefore__22CMenuBattlePlayerStateFP4CScn();
+// cbRenderBefore is a real virtual member declared above; the render thunk
+// declares the retail C-linkage entry locally where its ABI is required.
 
 // BDAT message-table pointer: declared by cf/object/CBattleState.hpp as
 // `extern u8* ::cf::CfBdat::spBtlBuffListFileData;`.

@@ -360,7 +360,7 @@ void EvtSeqBootSequence(cf::CTaskREvtSequence* self) {
         return;
     }
     handleBattleEnd__Q22cf13CfGameManagerFv();
-    getControllerValues__Q22cf13CfGameManagerFv(&self->field_0x116, &self->field_0x118);
+    cf::CfGameManager::getControllerValues(&self->field_0x116, &self->field_0x118);
     self->field_0x134 = (u16)getReloadParam2();
     u32 w1, w0, w2;
     const u32* src = &sBootSeqCallbacks[0];
@@ -1494,13 +1494,13 @@ void EvtSeqFinishSequence(cf::CTaskREvtSequence* self) {
     evtTeardownActive();
     // The retail re-fetches the camera manager between each gate; keep the
     // calls separate so MWCC emits the four real bl's.
-    CfEvtCamManager* mgr = (CfEvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+    CfEvtCamManager* mgr = (CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock();
     if (mgr != 0) {
-        CfEvtCamManager* mgr2 = (CfEvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+        CfEvtCamManager* mgr2 = (CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock();
         if (mgr2->field_0xC != 0) {
-            ((CfEvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())
+            ((CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock())
                 ->vf_0x3C(30.0f);
-            CfEvtCamManager* mgr4 = (CfEvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+            CfEvtCamManager* mgr4 = (CfEvtCamManager*)cf::CfGameManager::getCameraDataBlock();
             // Local keeps the player object in one register (retail reuses r3
             // across the two float stores and the ScnCamDepthUp call).
             UnkEvtPlayer* player = mgr4->field_0xC;
@@ -3004,7 +3004,7 @@ u32 EvtSeqResolvePackedResId(u32 resId) {
     }
     // Reuse the b outputs so the frame matches retail (one shared out-buffer
     // for both post-walk unpacks).
-    u32 fallback = getBdatEntryColumn__Q22cf13CfGameManagerFv(a1 / 10, 5);
+    u32 fallback = cf::CfGameManager::getBdatEntryColumn(a1 / 10, 5);
     Tok_Unpack(fallback, &b0, &b1, &b2, &b3);
     u32 result = resId;
     if (b1 / 10 == a1 / 10) {

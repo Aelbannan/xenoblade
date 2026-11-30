@@ -47,7 +47,6 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "monolib/scn/code_804BC9EC.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-extern "C" void queueEventId__Q22cf13CfGameManagerFv(u32 value);
 
 extern "C" {
 // copyVEC3 stays inline
@@ -2688,7 +2687,7 @@ void incrementEventCounter(u32 value) {
     default: flag = 1; break;
     }
     if (flag) {
-        queueEventId__Q22cf13CfGameManagerFv(m);
+        cf::CfGameManager::queueEventId(m);
     }
 }
 

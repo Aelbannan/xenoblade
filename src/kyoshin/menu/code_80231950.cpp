@@ -684,7 +684,7 @@ void ArtsBusyPane_showPrimary(SArts30D18* self) {
     do {                                                                       \
         CtrlObjectParam_SyncParamFromActorEx((root), 1);                                              \
         __ct__8009F8B8((root));                                                \
-        void* player = getPlayer__Q22cf13CfGameManagerFi(0);                   \
+        void* player = cf::CfGameManager::getPlayer(0);                        \
         if (player != 0) {                                                     \
             SArtsPlayerRefresh* pc =                                           \
                 (SArtsPlayerRefresh*)getCfObjectPc__FPQ22cf12CfObjectMove(     \
@@ -1784,37 +1784,32 @@ void artsRenderRow(SArts327B0* selfRaw) {
 }
 
 // CArtsList constructor (retail symbol __ct__CArtsList). Stores the retail
-// vtable, builds the sub-objects, then re-copies the CScrollBar/CArtsInfo/
-// CSysWin bodies from stack temps (each copy skips the vtable: a 16-byte
-// mem-region copy via __as__17UnkClass_8045F564FRC17UnkClass_8045F564 plus memberwise fields), and
-// finally primes the shared arts-mode byte table. Temp buffers are declared
-// largest-first so MWCC assigns them the retail stack slots (0x88/0x48/0x8).
+// vtable and builds the sub-objects, then rebuilds the three widget bodies
+// from stack temporaries:
+//
+//   - CScrollBar(4) is assigned to mScrollBar; its implicit copy operator
+//     starts with the shared 16-byte memory-region assignment and then
+//     copies each scalar field in declaration order (skipping the vptr).
+//   - CArtsInfo still uses the raw temp-buffer body copy (its real class
+//     header cannot be included from CMenuArtsSet.hpp yet).
+//   - CSysWin(0) is assigned to mSysWinE8; again the implicit copy operator
+//     reproduces the field-by-field body copy after the vtable.
+//
+// Each temporary is destroyed at the end of its scope, and the shared
+// arts-mode byte table is primed last. MWCC gives the temporaries the
+// retail stack slots (0x88/0x48/0x8) with this declaration order.
+// (The member constructors in the initializer list install the vtables.)
 CArtsList::CArtsList()
     : field_0x14(0), field_0x18(0), field_0x1C(0), field_0x20(0), field_0x24(0),
       field_0x28(0), field_0x2C(0), field_0x30(0), field_0x31(1), mScrollBar(0),
       mSubObj74(), mSysWinE8(0), mSubObj124(0, 0), mSubObj148(0, 0), mSubObj174(0, 0, 0),
       field_0x2A4(0), field_0x2A5(0), field_0x2A6(0) {
-    // Temp CScrollBar(4): copy its body into the member (re-inits the
-    // direction byte, which the member ctor above set to 0).
-    u8 tempSb[0x40];
-    __ct__10CScrollBarFUc((CScrollBar*)tempSb, 4);
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&this->mScrollBar.mMemRegion,
-                            &((CScrollBar*)tempSb)->mMemRegion);
-    this->mScrollBar.mFileHandle = ((CScrollBar*)tempSb)->mFileHandle;
-    this->mScrollBar.mAccessor = ((CScrollBar*)tempSb)->mAccessor;
-    this->mScrollBar.mLayout = ((CScrollBar*)tempSb)->mLayout;
-    this->mScrollBar.mAnimTransform = ((CScrollBar*)tempSb)->mAnimTransform;
-    this->mScrollBar.mReady = ((CScrollBar*)tempSb)->mReady;
-    this->mScrollBar.mVisible = ((CScrollBar*)tempSb)->mVisible;
-    this->mScrollBar.mState = ((CScrollBar*)tempSb)->mState;
-    this->mScrollBar.mActive = ((CScrollBar*)tempSb)->mActive;
-    this->mScrollBar.mAnimOffset = ((CScrollBar*)tempSb)->mAnimOffset;
-    this->mScrollBar.mScrollPosY = ((CScrollBar*)tempSb)->mScrollPosY;
-    this->mScrollBar.mScrollRatio = ((CScrollBar*)tempSb)->mScrollRatio;
-    this->mScrollBar.mThumbHeight = ((CScrollBar*)tempSb)->mThumbHeight;
-    this->mScrollBar.mContentHeight = ((CScrollBar*)tempSb)->mContentHeight;
-    this->mScrollBar.mDirection = ((CScrollBar*)tempSb)->mDirection;
-    __dt__10CScrollBarFv((CScrollBar*)tempSb, -1);
+    // Rebuild the scroll bar from a temporary (re-inits the direction byte,
+    // which the member ctor above set to 0). The implicit operator= copies
+    // the body, starting with the shared memory-region operator=.
+    this->mScrollBar = CScrollBar(4);
+    // The temporary is destroyed at the end of the full-expression, after
+    // the copy; retail emits the same dtor call with flags -1 here.
 
     // Temp CArtsInfo: copy its body (after the vtable) into the member.
     u8 tempInfo[0x74];
@@ -1878,25 +1873,10 @@ CArtsList::CArtsList()
             ((SArtsInfoBody*)(tempInfo + 4))->mCursor.field_0x15;
     __dt__9CArtsInfoFv(tempInfo, -1);
 
-    // Temp CSysWin(0): copy its body (after the vtable) into the member.
-    u8 tempW[0x3C];
-    __ct__7CSysWinFUc(tempW, 0);
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(&this->mSysWinE8.mMemRegion, &((CSysWin*)tempW)->mMemRegion);
-    this->mSysWinE8.mFileHandle = ((CSysWin*)tempW)->mFileHandle;
-    this->mSysWinE8.mTagProcessor = ((CSysWin*)tempW)->mTagProcessor;
-    this->mSysWinE8.mArcAccessor = ((CSysWin*)tempW)->mArcAccessor;
-    this->mSysWinE8.mLayout = ((CSysWin*)tempW)->mLayout;
-    this->mSysWinE8.mAnimTrans = ((CSysWin*)tempW)->mAnimTrans;
-    this->mSysWinE8.field_28 = ((CSysWin*)tempW)->field_28;
-    this->mSysWinE8.field_2C = ((CSysWin*)tempW)->field_2C;
-    this->mSysWinE8.field_30 = ((CSysWin*)tempW)->field_30;
-    this->mSysWinE8.field_34 = ((CSysWin*)tempW)->field_34;
-    this->mSysWinE8.field_35 = ((CSysWin*)tempW)->field_35;
-    this->mSysWinE8.field_36 = ((CSysWin*)tempW)->field_36;
-    this->mSysWinE8.field_37 = ((CSysWin*)tempW)->field_37;
-    this->mSysWinE8.field_38 = ((CSysWin*)tempW)->field_38;
-    this->mSysWinE8.field_39 = ((CSysWin*)tempW)->field_39;
-    __dt__7CSysWinFv(tempW, -1);
+    // Rebuild the system window from a temporary; the implicit operator=
+    // copies the body (after the vtable) field-by-field.
+    this->mSysWinE8 = CSysWin(0);
+    // The arts-mode byte table is primed once, after all three rebuilds.
 
     sArtsDemoModeFlag[0] = 1;
 }

@@ -219,7 +219,6 @@ extern "C" int CtrlNpcApproachTarget(cf::CtrlNpc* self);
 // CfGameManager helpers: the retail symbols keep the Fv suffix but the real
 // call sites pass arguments / read the return (same scheme as CTaskREvent.hpp),
 // so C linkage emits the literal retail names at the call sites.
-extern "C" void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second);
 extern "C" u32 clearControllerState__Q22cf13CfGameManagerFv();
 // Movement-timer helper defined in this TU (retail name unmangled); C linkage
 // keeps the call reloc from CtrlNpcRestartTimerGated matching retail.

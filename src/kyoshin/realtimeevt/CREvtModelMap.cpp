@@ -263,7 +263,7 @@ void CREvtModelMap::loadFiles()
         filePath = baseBuf;
         filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
         filePath += ".map";
-        if (CDeviceFile::getFileSize(filePath.mString) > 0) {
+        if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
             u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->field_0x58;
             if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                 mFileHandle1 = CDeviceFile::readFile(
@@ -284,7 +284,7 @@ void CREvtModelMap::loadFiles()
             filePath = baseBuf;
             filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
             filePath += ".lod";
-            if (CDeviceFile::getFileSize(filePath.mString) > 0) {
+            if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
                 u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->field_0x58;
                 if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                     mFileHandle2 = CDeviceFile::readFile(
@@ -306,7 +306,7 @@ void CREvtModelMap::loadFiles()
             filePath = baseBuf;
             filePath += ((CREvtModelMapNameInfo*)mPtr1C)->mName;
             filePath += ".lgt";
-            if (CDeviceFile::getFileSize(filePath.mString) > 0) {
+            if (CDeviceFile::getFileSize(filePath.mString, 1) > 0) {
                 u32 innerFlags = ((CREvtModelMapNameInfo*)mPtr1C)->field_0x58;
                 if ((innerFlags & 2) && !(innerFlags & 0x40)) {
                     mFileHandle3 = CDeviceFile::readFile(

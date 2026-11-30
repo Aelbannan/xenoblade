@@ -28,7 +28,7 @@ public:
     virtual bool wkStandbyLogout();
     virtual bool wkStandbyExceptionRetry(WORK_ID wid);
 
-    static int getFileSize(const char* pPath);
+    static int getFileSize(const char* pPath, int param);
 
     //0x0: vtable (compiler-emitted)
     //0x0-0x1C4: CWorkThread

@@ -419,15 +419,15 @@ struct CVisionFusion {
 extern "C" u32 lbl_eu_805332D0[];
 
 
-extern "C" void __ct__Q22cf7CVisionFv(cf::CVision* self) {
+cf::CVision::CVision() {
     // novtable class: store the retail vtable manually (MWCC's auto store
     // resolves to the IObjectInfo base vtable -> reloc name drift).
-    *(u32**)self = lbl_eu_805332D0;
+    *(u32**)this = lbl_eu_805332D0;
     // Initialise the four CVisionSub battle slots (0x4..0x20D4, 0x834 stride):
     // field stores, two memset regions, the 10 x 0xBC item array, then the
     // per-slot release callback. Retail hoists one sdata2 zero into a saved FPR.
     f32 zero = lbl_eu_80667CD4;
-    CVisionSub* p = &self->sub;
+    CVisionSub* p = &this->sub;
     CVisionSub* pEnd = p + 4;
     do {
         p->field_84 = 0;
@@ -476,17 +476,17 @@ extern "C" void __ct__Q22cf7CVisionFv(cf::CVision* self) {
     } while (p < pEnd);
 
     // The eight 0x4818-byte vision slots, via the retail slot ctor/dtor.
-    __construct_array(&self->unk20D4[0], (void*)&__ct__801A33AC,
+    __construct_array(&this->unk20D4[0], (void*)&__ct__801A33AC,
                       (void*)&__dt__801A36D0, sizeof(CVisionSlot), 8);
 
     // unk261C4 head (u32/f32/u32 triplet) plus seven more at 0xC stride.
     // The entry-testing for-loop matches the retail cmplw/bge + mtctr/bdnz.
-    CVisionU32F32U32* upEnd = &self->unk261C4.arr[7];
+    CVisionU32F32U32* upEnd = &this->unk261C4.arr[7];
     f32 zero261 = lbl_eu_80667CD4;
-    self->unk261C4.w0 = 0;
-    self->unk261C4.f4 = zero261;
-    self->unk261C4.w8 = 0;
-    for (CVisionU32F32U32* up = self->unk261C4.arr; up != upEnd; up++) {
+    this->unk261C4.w0 = 0;
+    this->unk261C4.f4 = zero261;
+    this->unk261C4.w8 = 0;
+    for (CVisionU32F32U32* up = this->unk261C4.arr; up != upEnd; up++) {
         up->a = 0;
         up->b = zero261;
         up->c = 0;
@@ -496,18 +496,18 @@ extern "C" void __ct__Q22cf7CVisionFv(cf::CVision* self) {
     // (+0xF8 bytes, retail has none); an `!=` walk emits the plain loop that
     // matches retail's shape much more closely (26% vs 19.8%).
 
-    // unk261C4 tail (self pointer / count) then the vision field resets.
+    // unk261C4 tail (this pointer / count) then the vision field resets.
     f32 zeroFields = lbl_eu_80667CD4;
-    self->unk261C4.w6C = 8;
-    *(u32*)upEnd = (u32)&self->unk261C4; // w60: retail reuses the loop-end pointer
-    self->unk261C4.field_68 = 0;
-    self->unk261C4.field_64 = 0;
-    self->field_26194 = zeroFields;
-    self->field_26198 = zeroFields;
-    self->field_2619C = zeroFields;
-    self->field_261A0 = zeroFields;
-    self->field_261A4 = 0;
-    memset(self->effectArray, 0, sizeof(self->effectArray));
+    this->unk261C4.w6C = 8;
+    *(u32*)upEnd = (u32)&this->unk261C4; // w60: retail reuses the loop-end pointer
+    this->unk261C4.field_68 = 0;
+    this->unk261C4.field_64 = 0;
+    this->field_26194 = zeroFields;
+    this->field_26198 = zeroFields;
+    this->field_2619C = zeroFields;
+    this->field_261A0 = zeroFields;
+    this->field_261A4 = 0;
+    memset(this->effectArray, 0, sizeof(this->effectArray));
 
     // Install the null ptmf callback and hand it to __ptmf_test. The fader
     // reads/writes are interleaved with the callback copy in retail.
@@ -516,13 +516,13 @@ extern "C" void __ct__Q22cf7CVisionFv(cf::CVision* self) {
     cb.mPfn = *np++;
     cb.mObj = *np++;
     cb.mDelta = *np;
-    f32 f194 = self->field_26194;
-    self->mPtmf.mPfn = cb.mPfn;
-    self->mPtmf.mObj = cb.mObj;
-    self->mPtmf.mDelta = cb.mDelta;
+    f32 f194 = this->field_26194;
+    this->mPtmf.mPfn = cb.mPfn;
+    this->mPtmf.mObj = cb.mObj;
+    this->mPtmf.mDelta = cb.mDelta;
     f32 zTail = lbl_eu_80667CD4;
-    self->field_2619C = zTail;
-    self->field_261A0 = f194;
+    this->field_2619C = zTail;
+    this->field_261A0 = f194;
     __ptmf_test(&cb);
 }
 

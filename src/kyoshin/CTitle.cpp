@@ -470,7 +470,9 @@ extern "C" CTitle* __ct__6CTitleFv(CTitle* self) {
 }
 
 // Member dtors and operator delete (retail names).
-extern "C" void __dt__17UnkClass_8045F564Fv(UnkClass_8045F564* self, int flags);
+// UnkClass_8045F564::~UnkClass_8045F564() is declared in
+// monolib/lib/UnkClass_8045F564.hpp; the real member call below keeps the
+// retail bl/reloc without a premangled C-linkage import.
 
 // Retail dtor is a plain free function: destroys the +0x70 CCur18 member and
 // the +0x04 UnkClass_8045F564 member, then frees the object when the delete
@@ -478,8 +480,8 @@ extern "C" void __dt__17UnkClass_8045F564Fv(UnkClass_8045F564* self, int flags);
 #pragma optimize_for_size on
 extern "C" void* __dt__6CTitleFv(void* self, int flags) {
     if (self != 0) {
-        __dt__6CCur18Fv(&static_cast<CTitle*>(self)->mCur, -1);
-        __dt__17UnkClass_8045F564Fv(&static_cast<CTitle*>(self)->mMemRegion, -1);
+        static_cast<CTitle*>(self)->mCur.CCur18::~CCur18();
+        static_cast<CTitle*>(self)->mMemRegion.UnkClass_8045F564::~UnkClass_8045F564();
         if (flags > 0)
             operator delete(self);
     }

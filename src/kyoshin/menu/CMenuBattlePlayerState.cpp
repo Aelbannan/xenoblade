@@ -8,19 +8,19 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 
-#undef isSceneLoading__Q22cf13CfGameManagerFv
+// isSceneLoading has a single canonical declaration in CfGameManager.hpp;
 // code_80135FDC.hpp declares ml::epsilon as u32 (line 188);
 // CfObjectMove.hpp (via the CBattleManager.hpp include above) declares it
 // const float. This TU uses neither copy.
 
-#define isSceneLoading__Q22cf13CfGameManagerFv menuBpsCfGameMgrCond5
+// No isSceneLoading shield is needed around code_80135FDC.hpp.
 // CfObjectModel.hpp (via CfObjectActor.hpp) declares this symbol as ml::CVec3;
 // code_80135FDC.hpp re-types it as nw4r::math::VEC3 -> MWCC 10563. This TU
 // never touches the zero vector, so rename the header-local decl away.
 #define zero__Q22ml5CVec3 menuBpsZeroVecDecl5
 #include "kyoshin/code_80135FDC.hpp"
 
-#undef isSceneLoading__Q22cf13CfGameManagerFv
+// No isSceneLoading shield to undo after the include.
 #undef zero__Q22ml5CVec3
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -52,10 +52,10 @@ extern "C" {
 extern CMenuBattlePlayerState* spBpsState;
 extern u32 gmPauseFlags;
 u32 __ptmf_null[3];
-void __ct__8CProcessFv(CProcess*);
+// Dead CProcess / UnkClass ctor decls removed; headers own those ctors.
+// Base dtor keeps its retail flag-carrying spelling (see destructor).
 void __dt__8CProcessFv(void* self, int flag);
 void* __dt__22CMenuBattlePlayerStateFv(CMenuBattlePlayerState* self, int deleteFlag);
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
 
 
 void __construct_array(void* ptr, void* ctor, void* dtor, u32 size, u32 n);

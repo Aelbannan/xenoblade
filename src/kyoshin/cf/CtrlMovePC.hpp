@@ -148,7 +148,7 @@ int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 void* findObjectById__Fi(int id);
 void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.hpp decl
 void CfObjectMove_setMoveSpeedGated(void* a, f32 b);
-void* getPlayer__Q22cf13CfGameManagerFi(int idx);
+// cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
 }
 
 

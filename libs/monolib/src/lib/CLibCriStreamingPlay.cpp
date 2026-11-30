@@ -69,7 +69,9 @@ extern "C" {
     void ADXM_ExecMain(void);
     
     // Device functions
-    int getFileSize__11CDeviceFileFPCc(const char* filename, int param);
+    // CDeviceFile::getFileSize; the header's CDeviceBase RTTI clashes with the
+    // hand-built __RTTI__11CWorkThread below (MWCC 10322) until this TU is rtti-real.
+    int getFileSize__11CDeviceFileFPCci(const char* filename, int param);
     bool isSoundModeMono__9CDeviceSCFv(void);
     
     // Pan calculation: (float a, float b, float* out1, float* out2, in1, in2)
@@ -305,7 +307,7 @@ extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int p
     int found;
     bool ahx = forceAhx;
 
-    if (getFileSize__11CDeviceFileFPCc(file, 0) < 0) {
+    if (getFileSize__11CDeviceFileFPCci(file, 0) < 0) {
         return -1;
     }
 

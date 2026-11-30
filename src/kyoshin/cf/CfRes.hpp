@@ -290,11 +290,6 @@ extern "C" void CfRes_rolloverResFields();
 // C++ virtual thunk dispatching the +0x2C sub-object's m02 (retail returns
 // the vtable call result in r3).
 
-// Packed-field query on the CfGameManager singleton (defined in
-// CfGameManagerUnityHelpers.hpp; the retail name is the mangled member
-// symbol, kept verbatim via C linkage).
-extern "C" void getEventHalfwordPair__Q22cf13CfGameManagerFv(u16* first, u16* second);
-
 // Main per-entry update step (defined in kyoshin/cf/IResInfo.cpp); C linkage
 // so the call reloc carries the retail unmangled name.
 extern "C" bool CfRes_updateEntry(void* self, bool r4, bool r5, bool r6);

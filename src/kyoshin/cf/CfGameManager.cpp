@@ -926,7 +926,7 @@ bool cf::CfGameManager::isFieldBlockedByFlag() {
     return false;
 }
 
-bool cf::CfGameManager::isAnyFieldFlagSet() {
+int cf::CfGameManager::isAnyFieldFlagSet() {
     return (gmGameFlags & 0x48000) != 0;
 }
 
@@ -1400,7 +1400,7 @@ void cf::CfGameManager::loadControllerConfigA() { CfT_PlayClockAdvanceFrame((u32
 
 void cf::CfGameManager::loadControllerConfigB() { CfT_PlayClockAdvanceInt(); }
 
-extern "C" void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second) { CfT_PlayClockSnapshot(first, second); }
+void cf::CfGameManager::getControllerValues(u16* first, u16* second) { CfT_PlayClockSnapshot(first, second); }
 
 bool cf::CfGameManager::isControllerReady() { return CfT_FrameInWindow(); }
 
@@ -1477,10 +1477,10 @@ extern "C" void setObjectFlags64__Q22cf13CfGameManagerFv(Unk8187CData* data, u32
 
 extern "C" void setObjectItemId__Q22cf13CfGameManagerFv(u8* data, u16 value) { *reinterpret_cast<u16*>(data + 0x8C) = value; }
 
-UNKWORD cf::CfGameManager::getQueuedFileEventCount() { return CtrlRemote_TouchBitByArg(0x20); }
+u32 cf::CfGameManager::getQueuedFileEventCount() { return CtrlRemote_TouchBitByArg(0x20); }
 
 extern "C" u32 isEventFlagActive__Q22cf13CfGameManagerFv(u32 data) { return CtrlRemote_TouchBitByArg(data + 0x312C); }
-extern "C" u32 getEventValue40__Q22cf13CfGameManagerFv(u8* data) { return CtrlRemote_TouchBitByArg(reinterpret_cast<u32>(data + 0x40)); }
+u32 cf::CfGameManager::getEventValue40(u32 id) { return CtrlRemote_TouchBitByArg(id + 0x40); }
 
 
 extern "C" s32 getStateTimer532__Q22cf13CfGameManagerFv(const u8* data) {
@@ -2195,7 +2195,7 @@ void cf::CfGameManager::resetBattlePresentation() {
             // (neg/or/rlwinm booleanize) before the short-circuit &&, so the
             // != result is captured in a local first.
             bool hasVisionPack = CtrlRemote_TouchBitByArg(0x3508) != 0;
-            if (hasVisionPack && getQueuedFileEventCount__Q22cf13CfGameManagerFv() == 0) {
+            if (hasVisionPack && cf::CfGameManager::getQueuedFileEventCount() == 0) {
                 u16 buffer[9];
                 memset(buffer, 0, sizeof(buffer));
                 buffer[0] = 4;

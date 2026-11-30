@@ -260,8 +260,8 @@ int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmick* gimmick, const ml::CVec3* po
 void CItem_consumeFamilyCnt(unsigned int a, int b);
 
 unsigned int CItem_findRecByFamily(unsigned short id);
-u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv();
-u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
+// cf::CfGameManager::getQueuedFileEventCount() / getResourceFromTable() are
+// declared in include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
 extern "C" u16 CfGimmick_PlaySoundAtPos(u16 id, f32* vec);
 void CPartsChange_FireIdEffect(int id);
 // Step-table / sound helpers (GimObjUpdateStep / GimObjCleanupStepMachine).
@@ -277,9 +277,10 @@ int CPartsChange_SpawnById(int id);
 
 
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);  // void* form matches CTaskGameEff.hpp (return-type unity pending repo-wide)
-void* getPlayer__Q22cf13CfGameManagerFi(int index);
+// cf::CfGameManager::getPlayer(int) / clearPlayerEffect() are declared in
+// include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
 
-void clearPlayerEffect__Q22cf13CfGameManagerFv(void* obj);
+
 }
 void CfGimmick_SetGlobalFlag80000();
 void CfGimmick_SetGlobalFlagC0042();

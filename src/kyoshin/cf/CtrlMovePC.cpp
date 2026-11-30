@@ -2131,7 +2131,7 @@ int movePcUpdateReposition(cf::CCtrlMovePC* self) {
         // Reject spots overlapping another party member's personal space.
         int clear = 1;
         for (int i = 1; i < 3; i++) {
-            void* p = getPlayer__Q22cf13CfGameManagerFi(i);
+            void* p = cf::CfGameManager::getPlayer(i);
             if (p != 0) {
                 p = (char*)p - 0x3e9c;
             }

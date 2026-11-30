@@ -628,7 +628,7 @@ CBattleManager* CBattleManager::getInstance() {
             if(((cf::CBattleManager*)cf::CBattleManager::spInstance)->mActorList1.size() != 0) return;
 
             for(int i = 0; i < 3; i++){
-                void* player = getPlayer__Q22cf13CfGameManagerFi(i);
+                void* player = cf::CfGameManager::getPlayer(i);
                 void* action = MapFx_ResolveOwner(player);
                 if(action != nullptr){
                     ((cf::CObjectState*)((cf::CActorState*)action)->unk4)->clearStateFlags8(0x400000);
@@ -1170,8 +1170,8 @@ extern "C" s32 func_800EC918(
 
     // ---- Guard 1: game flag 0x1000 ----
     {
-        extern void* getInstance__Q22cf13CfGameManagerFv();
-        getInstance__Q22cf13CfGameManagerFv();
+        // (real cf::CfGameManager::getInstance() declaration in its header)
+        cf::CfGameManager::getInstance();
         if (isGlobalCamFlagSet(0x10000000)) {
             return 0;
         }
@@ -1191,8 +1191,8 @@ extern "C" s32 func_800EC918(
 
     // ---- Guard 4: Confirmation gate (flag 0x04000000) ----
     {
-        extern void* getInstance__Q22cf13CfGameManagerFv();
-        getInstance__Q22cf13CfGameManagerFv();
+        // (real cf::CfGameManager::getInstance() declaration in its header)
+        cf::CfGameManager::getInstance();
         if (isGlobalCamFlagSet(0x04000000)) {
             extern const void* lbl_eu_8052B784[];
             extern const void* lbl_eu_8052B790[];
@@ -1516,7 +1516,7 @@ extern "C" s32 func_800EC918(
 
         // If the acc's sub-identifier object == player 0 -> HUD refresh
         cf::CfObjectMove* subIdent = getObjectMove(acc);
-        if (subIdent == getPlayer__Q22cf13CfGameManagerFi(0)) {
+        if (subIdent == cf::CfGameManager::getPlayer(0)) {
             void* hud = Selector_GetInstance();
             Selector_UpdateFilter((cf::CfObjectSelectorObj*)hud, (unsigned int)((cf::CfObjectActor*)pc)->field_0x74);
         }
@@ -1539,7 +1539,7 @@ extern "C" s32 func_800EC918(
             ((cf::CfObject*)((void*)((cf::CfObjectActor*)pc)->mSubObj38))->CfObject_notifyEventDone();
 
             cf::CfObjectMove* pcSubIdent = getObjectMove(pc);
-            if (pcSubIdent == getPlayer__Q22cf13CfGameManagerFi(0)) {
+            if (pcSubIdent == cf::CfGameManager::getPlayer(0)) {
                 void* hud = Selector_GetInstance();
                 Selector_UpdateFilter((cf::CfObjectSelectorObj*)hud, (unsigned int)((cf::CfObjectActor*)acc)->field_0x74);
             }
@@ -1659,7 +1659,7 @@ extern "C" s32 func_800EC918(
     }
 
     case 299: {
-        getInstance__Q22cf13CfGameManagerFv();  // bl (result unused in this case)
+        cf::CfGameManager::getInstance();  // bl (result unused in this case)
         if (!isGlobalCamFlagSet(0x04000000)) {   // lis r3, 0x400  (0x04000000)
             seedReloadTmr(evt->field_10);        // lwz r3,0x10(r25); bl seedReloadTmr
         }
@@ -4325,7 +4325,7 @@ void unregisterBattleActor(void* mgrV, void* targetV){
 
     // Player cleanup loop
     for(int i = 0; i < 3; i++){
-        void* player = getPlayer__Q22cf13CfGameManagerFi(i);
+        void* player = cf::CfGameManager::getPlayer(i);
         void* action = MapFx_ResolveOwner(player);
         if(action != nullptr){
             ((cf::CObjectState*)((cf::CActorState*)action)->unk4)->clearStateFlags8(0x400000);
@@ -4419,7 +4419,7 @@ void initBattleActorState(void* self_, void* actor_) {
         }
         if (action == nullptr) return;
         if ((void*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)artsOwner) ==
-            getPlayer__Q22cf13CfGameManagerFi(0)) {
+            cf::CfGameManager::getPlayer(0)) {
             ((cf::CBattleManager*)mgr)->CheckUnk84Flag(1);
         }
     } else {
@@ -4643,7 +4643,7 @@ void initBattleActorState(void* self_, void* actor_) {
     *snapshot = *(cf::CActorParam_UnkStruct1*)sub;
     *(cf::CActorParam_UnkStruct1*)((cf::CActorParam*)actor)->CActorParam_getStagingStats() = *snapshot;
 
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (!isGlobalCamFlagSet(0x04000000)) {
         if (!isBattleStatusActive(static_cast<cf::CBattleState*>(actor), 0x2F)) {
             subObj->field_80 = artsSubGetF14(subObj);
@@ -7952,7 +7952,7 @@ extern "C" void previewBattleDamage(void* self, ScMain* actor, cf::CActorParam* 
     action->CActorParam_resetArtsStatus(0);
     for (s32 i = 0; i < 3; i++) {
         cf::CActorParam* player =
-            (cf::CActorParam*)MapFx_ResolveOwner(getPlayer__Q22cf13CfGameManagerFi(i));
+            (cf::CActorParam*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
         if (player != nullptr && player != action) {
             player->CActorParam_resetArtsStatus(0);
         }
@@ -8138,7 +8138,7 @@ void evalBattleTarget(void* mgr, void* actor) {
     if (targetPtr == nullptr) return;
 
     if (((cf::CActorParam*)action)->CActorParam_isBattleLocked() == 0) {
-        getInstance__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::getInstance();
         if (!isGlobalCamFlagSet(0x400)) {
             // Broadcast path: target has the 0x8000 flag - poke every party
             // member's 0x118 hook with the shared float constant.
@@ -8195,7 +8195,7 @@ scan2:
     }
 
 skipScan:
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (!isGlobalCamFlagSet(0x400)) {
         // Per-target fallback: rebuild a workspace from the snapshot for each
         // of the 16 party-slot ids and run the shared move dispatchers on it.
@@ -8294,7 +8294,7 @@ skipScan:
     if (av->unk8C_3 == 5) {
         if (av->unk64 & 0x2) {
             void* pcSub = actor != nullptr ? (void*)static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)actor) : actor;
-            if (pcSub == getPlayer__Q22cf13CfGameManagerFi(0)) {
+            if (pcSub == cf::CfGameManager::getPlayer(0)) {
                 if (targetPtr != nullptr) {
                     E1B5C_TargetObj* tp = (E1B5C_TargetObj*)targetPtr;
                     if ((tp->flags_78 & 0x40000000) && tp->id_48 == 9) {
@@ -10358,7 +10358,7 @@ void CBattleManager_preCalcTotalDamage(void* self, void* actor, f32* outDamage, 
     // Clear the selection flag on the action, the 3 party members, and obj.
     ((cf::CActorParam*)(action))->CActorParam_resetArtsStatus((void*)(0));                                       // 0x800E9708
     for (s32 i = 0; i < 3; i++) {                            // 0x800E9724
-        void* p = MapFx_ResolveOwner(getPlayer__Q22cf13CfGameManagerFi(i));
+        void* p = MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
         if (p != nullptr && p != action) ((cf::CActorParam*)(p))->CActorParam_resetArtsStatus((void*)(0));
     }
     ((cf::CActorParam*)(obj))->CActorParam_resetArtsStatus((void*)(0));                                          // 0x800E9760
@@ -10994,7 +10994,7 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
     }
 
     // ---- Game-state gate. ----
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x10000000)) return 0;
 
     // ---- Actor gates. ----
@@ -12051,8 +12051,8 @@ UIWin_CreateB4790Win((u32)(uintptr_t)lbl_eu_80573EEC, 0);
             CItem_clearSharedBox();
 
             for (int i = 0; i < 3; i++) {
-                extern void* getPlayer__Q22cf13CfGameManagerFi(int);
-                void* player = getPlayer__Q22cf13CfGameManagerFi(i);
+                // (real cf::CfGameManager::getPlayer(int) declaration in its header)
+                void* player = cf::CfGameManager::getPlayer(i);
                 if (player != nullptr) {
                     if (((Player8CView*)player)->field_8c == 6) {
                         void* action = MapFx_ResolveOwner(player);

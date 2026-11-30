@@ -85,7 +85,6 @@ class CTaskGame;
 // CMainMenu.hpp declare the same flat names but pull nw4r/snd.h / CMainMenu
 // classes into this TU).
 extern "C" bool isSceneActive__Q22cf13CfGameManagerFv();
-extern "C" int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
 extern "C" int isQuestLogMenuActive();
 bool CMenuArtsSelect_isCreated();
 // Window/IUI helpers (flat retail names; defining TU is CUIWindowManager.cpp).

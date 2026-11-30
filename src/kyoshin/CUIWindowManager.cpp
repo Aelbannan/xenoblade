@@ -4,6 +4,7 @@
 #include "kyoshin/CCol6SystemApi.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getPlayer
 
 // --- CTTask<CUIWindowManager> out-of-line specializations ---
 // The canonical declared-only template emits no bodies; these explicit
@@ -54,6 +55,9 @@ CTTask<CUIWindowManager::CTest>::~CTTask() {}
 
 extern "C" {
 cf::IFlagEvent* CtrlRemote_ResetSlotArrayObj(cf::IFlagEvent*);
+// MWCC rejects an explicit constructor call on this shim (10409), and a
+// qualified base-dtor call changes registers / adds an EH record, so both
+// pre-mangled C-ABI ctor/dtor imports remain here.
 extern void __ct__8CProcessFv(void* self);
 extern u32 __ptmf_null[3];
 extern const u8 lbl_eu_8052E670[0x10];
@@ -155,7 +159,7 @@ void CUIWindowManager::Init() {
         inst->vtable = (void*)&lbl_eu_8052E628;
     }
     unk9C = (IUIWindow*)inst;
-    Regist__8CProcessFP8CProcessb(this, CUIWindowManager::spInstance, false);
+    this->Regist(CUIWindowManager::spInstance, false);
     CtrlRemote_FetchSharedBufPtr();
     CtrlRemote_ResetSlotArrayObj(this);
 }
@@ -626,7 +630,7 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
         // Talk-target update window: only while a talk event is active
         // and the player has a live, flagged talk target.
         if ((gmGameFlags & 0x00800000u) != 0) {
-            void* player = getPlayer__Q22cf13CfGameManagerFi(0);
+            void* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 int sel = ((int (*)(void*))((void**)player)[0x4C / 4])(
                     player);
@@ -781,7 +785,7 @@ extern "C" CUIWindowManager* UIWin_CreateManager(CProcess* pParent, CScn* pScene
         inst = (CUIWindowManager*)__ct__CUIWindowManager(inst, pScene, mHandle);
     }
     CUIWindowManager::spInstance = inst;
-    Regist__8CProcessFP8CProcessb(inst, pParent, false);
+    inst->Regist(pParent, false);
     return CUIWindowManager::spInstance;
 }
 

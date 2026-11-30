@@ -65,7 +65,7 @@ void CtrlPc_UpdateLockOnAim(cf::CtrlPc* self) {
     CtrlPlayerObj* p;
 
     cf::CfGameManager::getInstance();
-    gmSub = (UnkClass_800821F8View*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+    gmSub = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     CfObj90E4* g = (CfObj90E4*)Selector_GetInstance();
     vh = (CtrlVoiceHandle*)(void*)findObjectById__Fi((int)g->mField90E4);
     p = self->mField5C;

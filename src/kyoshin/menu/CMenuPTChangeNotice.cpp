@@ -50,7 +50,7 @@ extern "C" CMenuPTChangeNotice* __dt__19CMenuPTChangeNoticeFv(CMenuPTChangeNotic
         self->mWorkEventVt = (u32)&lbl_eu_80538888[0x24 / 4];
         self->mScnRenderVt = (u32)&lbl_eu_80538888[0xac / 4];
         cf::CfPadTask::setInputDisableTime(4.0f);
-        __dt__17UnkClass_8045F564Fv(&self->mMemRegion, -1);
+        self->mMemRegion.~UnkClass_8045F564();
         __dt__9IUIWindowFv(self, 0);
         if (flags > 0) {
             operator delete(self);
@@ -68,7 +68,7 @@ void CMenuPTChangeNotice::Init() {
     if (this != 0) {
         evt = reinterpret_cast<IWorkEvent*>(&mWorkEventVt);
     }
-    mFileHandle = (u32)readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+    mFileHandle = (u32)CDeviceFile::readFile(
         mtl::MemManager::getHandleMEM2(), lbl_eu_80662AF8, evt, 0, 0);
 }
 

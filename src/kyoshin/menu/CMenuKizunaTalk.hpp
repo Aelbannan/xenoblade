@@ -30,13 +30,13 @@ public:
     virtual void vf02(int flag) = 0;   // vtable + 0x8 - release/unbind
 };
 
-// kickoffKizunaWindow stack scratch laid out like the retail frame:
-// cursor @sp+0x08, case-2 CSysWin @sp+0x20, case-0 CSysWin @sp+0x5c.
-struct KizunaScratch {
-    u8 mCur[0x18];  // raw cursor frame slot (no ctor runs on the scratch)
-    u8 mWin2[0x3C];
-    u8 mWin0[0x3C];
-};
+// kickoffKizunaWindow builds its system windows as ordinary CSysWin
+// temporaries. MWCC places the case-2 temp at sp+0x20 and the case-0
+// temp at sp+0x5c, just like the retail frame, and emits the ctor,
+// the memberwise copy into the embedded panel and the dtor at the
+// end of each full expression. No raw-byte scratch struct is needed.
+// (This is the same construction idiom CQuestWindow uses.)
+// The cursor is likewise a real CCur18 temporary built at its call site.
 
 /*
  * Kizuna (friendship) talk screen - singleton, created by createKizunaTalkSingleton.
@@ -95,25 +95,23 @@ public:
 };
 
 
-// C-linkage imports
-// (the CSysWin / UnkClass_8045F564 dtors and the CDeviceVI / CProcess base
-// ctor); the rest come from CItemBoxGrid.hpp / functions.hpp.
-extern "C" void __dt__7CSysWinFv(void*, int);
-extern "C" void __ct__8CProcessFv(void*);
+// Member imports now come from their real headers: CSysWin's ctor/dtor
+// from kyoshin/CSysWin.hpp, CProcess's ctor from monolib/work/CProcess.hpp.
+// No C-linkage stand-ins for C++ members are needed here.
+// (The remaining unmangled helpers come from functions.hpp.)
 
-// Flat cf pad-data view for the kizuna talk input handling (offsets match
-// retail, same as CSysPadData / KizunaPadData views elsewhere).
-struct KizunaTalkPadData {
-    u8 _00[0x4];
-    u32 mPressedFlags;          // +0x04 CPad::mPressedButtonFlags
-    u8 _08[0x104 - 0x8];
-    u32 mTurboFlags;            // +0x104 CfPadData::mTurboPressButtonFlags
-};
+// Pad input uses cf::CfPadData from kyoshin/cf/CfPadData.hpp: the CPad
+// subobject holds the pressed-button flags at +0x4, and the separate
+// turbo-press flags sit at +0x104. Those are the two fields the retail
+// input path reads here.
+//
+// The former KizunaTalkPadData view only duplicated those fields under
+// invented names, so it is gone.
+//
 
-// C-ABI helper imports for the kizuna talk input / file-event handlers. The
-// retail symbols are unmangled, so they must stay C-linkage (the C++-linkage
-// declarations in CSysWinSelect.hpp/CSysWinSave.hpp would mangle them).
-extern "C" KizunaTalkPadData* getCfPadData__Q22cf13CfGameManagerFv();
+// C-ABI helper imports: only genuinely unmangled, non-member helpers keep
+// C-linkage here. The pad getter is the real cf::CfGameManager static
+// member declared in include/kyoshin/cf/CfGameManager.hpp.
 
 
 // Layout animation frame-target check (CSysWin.cpp / CCol6System.hpp decl).
@@ -123,9 +121,11 @@ extern "C" KizunaTalkPadData* getCfPadData__Q22cf13CfGameManagerFv();
 // BdatGetU8Direct keeps the wide-view (u32) decl: the callee's lbz already
 // zero-extends and callers keep the raw result (mr), masking only at use.
 int KyoshinHeap_GetField44();
-extern "C" void* readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
-extern "C" void __ct__7CSysWinFUc(void*, int);
-extern "C" void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
+// CDeviceFile's archive readers and CSysWin's ctor are real members,
+// declared in their own headers. The CSysWin destructor is a real
+// member too: assigning a CSysWin(...) temporary installs the window
+// and runs the destructor at the end of the statement, with no fakes.
+// MWCC emits every mangled name from those declarations.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 //@@KIZUNA_DECLS@@
 

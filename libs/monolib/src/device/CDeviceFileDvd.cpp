@@ -120,7 +120,7 @@ CDeviceFileDvd::~CDeviceFileDvd() {
 
 CDeviceFileDvd* CDeviceFileDvd::getInstance() { return CDeviceFileDvd::spInstance; }
 
-int CDeviceFileDvd::getFileSize(const char* pPath) {
+int CDeviceFileDvd::getFileSize(const char* pPath, int param) {
     DVDFileInfo fileInfo;
 
     int entrynum = DVDConvertPathToEntrynum(pPath);

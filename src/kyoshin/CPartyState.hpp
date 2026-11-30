@@ -187,11 +187,6 @@ char* CItemBlock_getPtr20E8();
 // linkage (a C++ declaration would re-mangle the suffix into an overload).
 extern "C" void func_80080888__Q22cf13CfGameManagerFv(u32, u32);
 
-// CDeviceFile::getFileSize - retail symbol keeps the single-arg FPCc suffix
-// but call sites pass a second flags argument; the C++ declaration in
-// CDeviceFile.hpp only covers the single-arg form.
-extern "C" int getFileSize__11CDeviceFileFPCc(const char*, int);
-
 // Scene object behind the common-archive alloc handle (virtual at vtable
 // 0x2C of *gmScene; returns an mtl alloc handle).
 class CScn;

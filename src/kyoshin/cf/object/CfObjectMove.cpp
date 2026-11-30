@@ -1593,7 +1593,7 @@ int CfObjectMove_testMoveProximity(cf::CfObjectMove* self) {
                     // block at CfGameManager+0xB0). The old func_800821F8
                     // placeholder name was a misattribution: 0x800821F8 is
                     // retail CfGameManager::setObjectFlags64 (a void setter).
-                    void* mgr = getCameraDataBlock__Q22cf13CfGameManagerFv();
+                    void* mgr = cf::CfGameManager::getCameraDataBlock();
                     if (mgr == 0 || (void*)self != reinterpret_cast<cf::CfCam*>(mgr)->cfCam_loadUnk164()) {
                         dist += lbl_eu_80666AA0;
                     }

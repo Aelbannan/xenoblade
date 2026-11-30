@@ -104,7 +104,7 @@ int CfTFile_LoadEventArchive(CfTFile* self, u32 param) {
         buf.format(lbl_eu_804FB40C, field1, field2);
     }
 
-    if (getFileSize__11CDeviceFileFPCc(buf.mString, 1) < 0) {
+    if (CDeviceFile::getFileSize(buf.mString, 1) < 0) {
         self->mField82C |= 4;
         return 0;
     }

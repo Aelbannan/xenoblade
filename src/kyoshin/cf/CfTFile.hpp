@@ -76,7 +76,6 @@ void CfT_PlayClockUpdate();
 
 void CfT_PlayClockAdvanceFrame(u32 v);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-int getFileSize__11CDeviceFileFPCc(const char* pPath, int flags);
 extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
 void* Bdat_GetTable_AA34();
 

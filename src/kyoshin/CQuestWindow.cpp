@@ -105,10 +105,10 @@ bool onQuestFileEvent(CQuestWindow* self, CEventFile* event) {
     if (self->field_0x88 == evt) {
         // Scratch heap region (RAII Class_8045F858 guard), then detach the
         // file buffer for the arc resource accessor (CQstLogList idiom).
-        u8 regionBuf[8];
+        // Scratch guard is constructed once the region exists.
         u32 mem2 = mtl::MemManager::getHandleMEM2();
         self->mMemRegion.createRegion(mem2, 0x10000, &lbl_eu_804FEC84[0], 0);
-        __ct__14Class_8045F858FP17UnkClass_8045F564(regionBuf, &self->mMemRegion);
+        Class_8045F858 guard(&self->mMemRegion);
 
         u8* fileData = (u8*)self->field_0x88->getData();
         mtl::MemManager::setMemInitFlag(false);
@@ -172,7 +172,7 @@ bool onQuestFileEvent(CQuestWindow* self, CEventFile* event) {
         refreshQuestContent(self);
         self->field_0x88 = 0;
         self->mMemRegion.validateHeap();
-        __dt__14Class_8045F858Fv(regionBuf, -1);
+        // The guard's scoped destructor restores the heap before returning.
         return true;
     }
     if (self->field_0x8C == evt) {
@@ -293,7 +293,7 @@ void completeWindowOpen(QuestWinObj* self) {
 // ---------------------------------------------------------------------------
 void handleQuestInput(QuestWinObj* self) {
     if (self->field_0xC8 != 0) {
-        const CPad* pad = (const CPad*)getCurrentPad__Q22cf13CfGameManagerFv();
+        const CPad* pad = cf::CfGameManager::getCurrentPad();
         int classic = cf::CfGameManager::isClassicController(-1) != 0;
         u32 confirm = (classic != 0) ? ((pad->mPressedButtonFlags >> 21) & 1)
                                      : ((pad->mPressedButtonFlags >> 4) & 1);
@@ -304,7 +304,7 @@ void handleQuestInput(QuestWinObj* self) {
             self->mCursor.SetVisible(0);
         }
     } else if (self->field_0xC4 != 0) {
-        const cf::CfPadData* pad = (const cf::CfPadData*)getCfPadData__Q22cf13CfGameManagerFv();
+        const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         int classic = cf::CfGameManager::isClassicController(-1) != 0;
         u32 dLeft, dRight, confirm;
         if (classic != 0) {
@@ -341,7 +341,7 @@ void handleQuestInput(QuestWinObj* self) {
             playUISound(1);
         }
     } else {
-        const cf::CfPadData* pad = (const cf::CfPadData*)getCfPadData__Q22cf13CfGameManagerFv();
+        const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
         int classic = cf::CfGameManager::isClassicController(-1) != 0;
         u32 dLeft, dRight, confirm;
         if (classic != 0) {
@@ -392,7 +392,7 @@ void handleQuestInput(QuestWinObj* self) {
 void closeQuestWindow(QuestWinObj* self) {
     if (AnimRewindFrame(self->mAnimA, lbl_eu_80667140) == 0) return;
     if (self->field_0xCC > 0) {
-        bindIndexedEffect(self->field_0xCC, getPlayer__Q22cf13CfGameManagerFi(0));
+        bindIndexedEffect(self->field_0xCC, cf::CfGameManager::getPlayer(0));
     }
     self->field_64 = 1;
     if (self->field_0xC8 == 0) return;
@@ -743,7 +743,7 @@ void refreshQuestContent(CQuestWindow* self) {
                         u8 pad[0x8C];
                         u16 field_8C;
                     };
-                    u16 pid = ((PlayerView*)getPlayer__Q22cf13CfGameManagerFi(0))->field_8C;
+                    u16 pid = ((PlayerView*)cf::CfGameManager::getPlayer(0))->field_8C;
                     UIWin_CreateMenuUpdate(4, pid, v27b & 0xFF, v30 & 0xFFFF);
                     if ((v30 & 0xFFFF) != 0) {
                         self->field_0xCC = (u32)c26;

@@ -1170,8 +1170,8 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     if (UIWin_HasPendingUpdate(1) != 0) return;
     if (CMainMenu_IsOpen() != 0) return;
     if ((gmGameFlags & 0xAFA40000) != 0) return;
-    if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv() != 0) return;
-    UnkClass_800821F8* unk = getCameraDataBlock__Q22cf13CfGameManagerFv();
+    if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
+    UnkClass_800821F8* unk = cf::CfGameManager::getCameraDataBlock();
     if (unk != 0) {
         if ((*(u32*)((u8*)unk + 0x4) & 0x01000000) != 0) return;
     }
@@ -1284,26 +1284,26 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     slot->mTime = msgTime;
     ring->mCount += 1;
 
-    u32 cid = getEventValue40__Q22cf13CfGameManagerFv(0x70);
+    u32 cid = cf::CfGameManager::getEventValue40(0x70);
     u32 cval = cid + 1;
-    setEventManagerValue__Q22cf13CfGameManagerFv(0x70, cval);
-    if (cval == 1) queueEventId__Q22cf13CfGameManagerFv(0x70);
-    else if (cval == 0x32) queueEventId__Q22cf13CfGameManagerFv(0x71);
-    else if (cval == 0x1F4) queueEventId__Q22cf13CfGameManagerFv(0x72);
+    cf::CfGameManager::setEventManagerValue(0x70, cval);
+    if (cval == 1) cf::CfGameManager::queueEventId(0x70);
+    else if (cval == 0x32) cf::CfGameManager::queueEventId(0x71);
+    else if (cval == 0x1F4) cf::CfGameManager::queueEventId(0x72);
 
     CItemImpl* im2 = CItem_initItemImplInstances((CItemData*)&drop);
     u32 rarity = im2->vf08((CItemData*)&drop);
     if ((rarity & 0xFFFF) >= 5) {
-        queueEventId__Q22cf13CfGameManagerFv(0x76);
+        cf::CfGameManager::queueEventId(0x76);
     }
 
     if (dropFlag != 0) {
-        u32 sid = getEventValue40__Q22cf13CfGameManagerFv(0x73);
+        u32 sid = cf::CfGameManager::getEventValue40(0x73);
         u32 sval = sid + 1;
-        setEventManagerValue__Q22cf13CfGameManagerFv(0x73, sval);
-        if (sval == 1) queueEventId__Q22cf13CfGameManagerFv(0x73);
-        else if (sval == 7) queueEventId__Q22cf13CfGameManagerFv(0x74);
-        else if (sval == 0x4D) queueEventId__Q22cf13CfGameManagerFv(0x75);
+        cf::CfGameManager::setEventManagerValue(0x73, sval);
+        if (sval == 1) cf::CfGameManager::queueEventId(0x73);
+        else if (sval == 7) cf::CfGameManager::queueEventId(0x74);
+        else if (sval == 0x4D) cf::CfGameManager::queueEventId(0x75);
     }
 
     gmGameFlags |= 0x80000000;

@@ -208,7 +208,7 @@ extern BdatTable* gpBattleCtrlBdatTable;
 
 extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int farArg,
                                int entryBase) {
-    GmRoot* root = (GmRoot*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+    GmRoot* root = (GmRoot*)cf::CfGameManager::getCameraDataBlock();
     if (root == NULL) {
         return;
     }
@@ -683,7 +683,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
     s32 row = Bdat_GetRowBase_B41C(tbl);          // first row of the range
     s32 endRow = row + Bdat_GetMaxRow_B1EC(tbl); // one past the last row
     u16 secs = getReloadParam0();            // chapter/episode clock
-    u16 counter = (u16)getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+    u16 counter = (u16)cf::CfGameManager::getQueuedFileEventCount();
 
     // Key scans: is any entry keyed 0x65 (else 0x66) present in the singleton?
     int keyFlag = 0;

@@ -104,7 +104,6 @@ extern "C" {
     void CollObjSetResIdPathName(void*, const char*, const char*);
     void CollObjSetResIdPairName(void*, int, int, const char*);
     void notifyFieldChange__Q22cf13CfGameManagerFv(const char*);
-    bool isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
     bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
 
     bool CtrlObjectParam_FindSlotTypeIndex(void*, int, int*, int*);
@@ -987,7 +986,7 @@ int loadCfEvent(VMThread* pThread) {
 
 // --- waitCfEvent (us-80049950) ---
 int waitCfEvent(VMThread* pThread) {
-    if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv()) {
+    if (cf::CfGameManager::isAnyFieldFlagSet()) {
         vmWaitModeSet(pThread);
     }
     return 0;

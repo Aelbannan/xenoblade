@@ -2551,7 +2551,7 @@ void CFloorMap::LoadStageLayout() {
     // IWorkEvent callback target.
     sprintf(path, "menu/jp/tpl/%s",
             MakeTplNameSysFile(BdatGetU16Direct((const void*)spFloorDataTable, msgName, lang & 0xFF)));
-    this->field_2C = (u32)readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+    this->field_2C = (u32)CDeviceFile::readFile(
         (u32)mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
 }
 
@@ -2956,7 +2956,7 @@ void CFloorMap::UpdateRowPanePos() {
     }
 
     sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile((u16)BdatGetU16Direct((const void*)spFloorDataTable, key, lang)));
-    p->field_2C = (u32)readFile__11CDeviceFileFUlPCcP10IWorkEventii((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
+    p->field_2C = (u32)CDeviceFile::readFile((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
     playUISound(0xC);
 }
 #undef FM_FLOOR
@@ -3060,7 +3060,7 @@ void CFloorMap::CursorNextFloor() {
 
     char fname[0x20];
     sprintf(fname, "menu/jp/tpl/%s", MakeTplNameSysFile((u16)BdatGetU16Direct((const void*)spFloorDataTable, key, v26)));
-    p->field_2C = (u32)readFile__11CDeviceFileFUlPCcP10IWorkEventii((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
+    p->field_2C = (u32)CDeviceFile::readFile((u32)mtl::MemManager::getHandleMEM2(), fname, p, 0, 0);
     playUISound(0xA);
 }
 
@@ -3928,7 +3928,7 @@ void CFloorMap::LoadMapFiles() {
     u8* p = (u8*)this;
     char* namebuf[28];
     u32 handle = (u32)mtl::MemManager::getHandleMEM2();
-    *(void**)(p + 0x24) = readFile__11CDeviceFileFUlPCcP10IWorkEventii(handle, "menu/jp/FloorMap.arc", this, 0, 0);
+    *(void**)(p + 0x24) = CDeviceFile::readFile(handle, "menu/jp/FloorMap.arc", this, 0, 0);
     u32 handle2 = KyoshinHeap_GetField44();
     *(void**)(p + 0x30) = CDeviceFile::readCommonArchiveFile(handle2, "/common/jp/bdat_menu_map.bin", reinterpret_cast<IWorkEvent*>(this), 0, 0);
     // Build the local map-file name table from the shared string table
@@ -3953,7 +3953,7 @@ void CFloorMap::LoadMapFiles() {
     }
     handle = (u32)mtl::MemManager::getHandleMEM2();
     u8 idx = sCurrentMapId;
-    *(void**)(p + 0x28) = readFile__11CDeviceFileFUlPCcP10IWorkEventii(handle, namebuf[idx - 1], this, 0, 0);
+    *(void**)(p + 0x28) = CDeviceFile::readFile(handle, namebuf[idx - 1], this, 0, 0);
     reinterpret_cast<CScrollBar*>(p + 0x60)->loadLayoutArc();
     // Invoke loadSystemArc (vtable +0x88) on each embedded sys-win subobject.
     ((CSysWin*)(p + 0xB8))->loadSystemArc();
@@ -4305,10 +4305,10 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         this->field_333C = 0;
         FloorMap_BuildLayoutBaseArc((CFloorMapLayoutData0*)&this->layout_3334);
 
-        CCur18 tmpCur;
-        __ct__6CCur18FPQ34nw4r3lyt19ArcResourceAccessor(&tmpCur, CUICfManager_getArcResourceAccessor());
-        this->mCursorA0 = tmpCur;
-        __dt__6CCur18Fv(&tmpCur, -1);
+        // Build a stack temporary CCur18 and copy it into the embedded member;
+        // the implicit operator= copies +0x04..+0x15 while keeping the vptr.
+        this->mCursorA0 = CCur18(CUICfManager_getArcResourceAccessor());
+        // The temporary's ctor/dtor run around the field-wise copy.
         this->mCursorA0.initLayout();
 
         // Reposition every map layout under the current map cursor.

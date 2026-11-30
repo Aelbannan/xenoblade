@@ -108,7 +108,7 @@ extern "C" void ColiSetAxisBlockRotInverse(void* region, const f32* vec, const m
 
 // CfGameManager object factory / player accessors.
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
-extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int index);
+// cf::CfGameManager::getPlayer(int) is declared in "kyoshin/cf/CfGameManager.hpp".
 
 // CfGimmick-TU helpers (CfGimmick.cpp).
 extern "C" int CfGimmick_CheckFightListPlayerAlive();

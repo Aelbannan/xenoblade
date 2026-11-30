@@ -10,7 +10,8 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 // Forward decls for retail data labels (defs at file end). Char blobs carry
 // immediates; D28/DB0/E0/E8 are pointer tables anchored by clean refs (see below).
-extern char lbl_eu_8050E980[];
+// The RTTI typestr at 0x8050E980 has no live reference in this TU; the symbol
+// is named CKizunaTalkList_typestr in the map after the planned rename.
 // (decl was via CTaskGame.hpp; kept local after IWorkEvent decouple.)
 extern u32 gmPauseFlags;
 // Singleton/word single defs (pre-code so no forwards are needed).
@@ -72,7 +73,7 @@ void CSysWinBuff::Init() {
     mScene->addRenderCB(render, 0xd, 0);
 
     IWorkEvent* workEvent = this;
-    mFileHandle = (CFileHandle*)readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
+    mFileHandle = (CFileHandle*)CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(), "/common/jp/bdat_menu_mes.bin", workEvent, 0, 0);
 
     mSysWin = CSysWin(0);

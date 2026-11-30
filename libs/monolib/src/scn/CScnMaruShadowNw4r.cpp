@@ -16,6 +16,11 @@
 #include <monolib/scn/MaruShadowData.hpp>
 #include "monolib/math/CAttrTransform.hpp"
 #include <nw4r/g3d/res/g3d_resuserdata.h>
+#include <nw4r/g3d/res/g3d_resdict.h>
+#include <nw4r/g3d/res/g3d_resfile.h>
+#include <nw4r/g3d/res/g3d_resmdl.h>
+#include <nw4r/g3d/res/g3d_resnode.h>
+#include <nw4r/g3d/res/g3d_restex.h>
 
 #include <cmath>
 #include <nw4r/math/math_arithmetic.h>
@@ -25,11 +30,6 @@ namespace nw4r { namespace db { void Panic(const char* file, int line, const cha
 void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, float f2, u32 unk);
 
 // MaruShadowSetupTexturePipe support: static-data loader + nw4r g3d texture accessors.
-extern "C" void Init__Q34nw4r3g3d7ResFileFv(void* res);
-extern "C" void* GetResTex__Q34nw4r3g3d7ResFileCFPCc(void* res, const char* name);
-extern "C" void GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(
-    void* tex, void** imgPtr, u16* width, u16* height, s32* fmt, float* minLod,
-    float* maxLod, u8* lodBias);
 extern "C" void Scn_CopyCamProjMatrix(void* self, void* mtx, int id);
 
 extern const char lbl_eu_8052637C[];  // panic site file
@@ -96,26 +96,26 @@ int MaruShadowSetupTexturePipe(void* self) {
     u16 texH;
     u16 texW;
     StaticDataHandle handle;
-    void* resFile;
-    s32 texFmt;
-    float maxLod;
-    float minLod;
-    void* imgPtr;
-    void* resTex;
+    // The g3d wrappers are one-pointer handles, constructed in the guard.
+    // Aggregate homes follow the retail frame layout.
     GXTexObj texObj;
     Mtx44 projMtx;
 
     if (CLibStaticData::getStaticFileData("SHA", &handle, NULL) != 0) {
-        resFile = handle.data;
-        if ((u32)resFile & 0x1F) {
+        nw4r::g3d::ResFile resFile(handle.data);
+        GXTexFmt texFmt;
+        float maxLod;
+        float minLod;
+        void* imgPtr;
+        if (((u32)resFile.ptr() & 0x1F) != 0) {
             nw4r::db::Panic(lbl_eu_8052637C, 60, lbl_eu_80526354);
         }
-        Init__Q34nw4r3g3d7ResFileFv(&resFile);
-        resTex = GetResTex__Q34nw4r3g3d7ResFileCFPCc(&resFile, lbl_eu_80663958);
-        GetTexObjParam__Q34nw4r3g3d6ResTexCFPPvPUsPUsP9_GXTexFmtPfPfPUc(
-            &resTex, &imgPtr, &texW, &texH, &texFmt, &minLod, &maxLod, &lodBias);
+        resFile.Init();
+        nw4r::g3d::ResTex resTex = resFile.GetResTex(lbl_eu_80663958);
+        resTex.GetTexObjParam(
+            &imgPtr, &texW, &texH, &texFmt, &minLod, &maxLod, &lodBias);
 
-        GXInitTexObj(&texObj, imgPtr, texW, texH, (GXTexFmt)texFmt,
+        GXInitTexObj(&texObj, imgPtr, texW, texH, texFmt,
                      (GXTexWrapMode)0, (GXTexWrapMode)0, lodBias);
         GXInitTexObjLOD(&texObj, (GXTexFilter)1, (GXTexFilter)1, lbl_eu_8066A948,
                         lbl_eu_8066A948, lbl_eu_8066A948, (u8)0, (u8)0,
@@ -292,19 +292,19 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     nw4r::g3d::ResMdl mdl = ctx->resMdl;
     const char** names = (const char**)(&lbl_eu_8056E578);
     if (self->field_0x2a == 2) {
-        nw4r::g3d::ResNode node = GetResNode__Q34nw4r3g3d6ResMdlCFPCc(mdl, names[5]);
-        if (node.ptr == NULL) {
+        nw4r::g3d::ResNode node = mdl.GetResNode(names[5]);
+        if (node.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
         }
-        if (node.ptr != NULL) {
-            MaruShadowDrawQuad(self, ctx, baseScale, fscale, *(u32*)((char*)node.ptr + 0x10));
+        if (node.ptr() != NULL) {
+            MaruShadowDrawQuad(self, ctx, baseScale, fscale, *(u32*)((char*)node.ptr() + 0x10));
         }
-        node = GetResNode__Q34nw4r3g3d6ResMdlCFPCc(mdl, names[6]);
-        if (node.ptr == NULL) {
+        node = mdl.GetResNode(names[6]);
+        if (node.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
         }
-        if (node.ptr != NULL) {
-            MaruShadowDrawQuad(self, ctx, baseScale, fscale, *(u32*)((char*)node.ptr + 0x10));
+        if (node.ptr() != NULL) {
+            MaruShadowDrawQuad(self, ctx, baseScale, fscale, *(u32*)((char*)node.ptr() + 0x10));
         }
         return;
     }
@@ -314,13 +314,13 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     }
     int n = (self->field_0x2a == 1) ? 1 : 7;
     for (int i = 0; i < n; i++) {
-        nw4r::g3d::ResNode node = GetResNode__Q34nw4r3g3d6ResMdlCFPCc(mdl, names[i]);
-        if (node.ptr == NULL) {
+        nw4r::g3d::ResNode node = mdl.GetResNode(names[i]);
+        if (node.ptr() == NULL) {
             nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
         }
-        if (node.ptr != NULL) {
+        if (node.ptr() != NULL) {
             MaruShadowDrawQuad(self, ctx, baseScale * lbl_eu_80523F78[i], fscale,
-                          *(u32*)((char*)node.ptr + 0x10));
+                          *(u32*)((char*)node.ptr() + 0x10));
         }
     }
 }
@@ -634,7 +634,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
     int count = 0;
     *flagAcc = 0;
     nw4r::g3d::ResMdl mdl = ctx->resMdl;
-    int numNodes = GetResNodeNumEntries__Q34nw4r3g3d6ResMdlCFv(mdl);
+    int numNodes = mdl.GetResNodeNumEntries();
     const float baseScale = 100.0;
     MaruShadowEntry* cur = shadow->entries;
 
@@ -649,8 +649,8 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
     const char* assertFmt = lbl_eu_80530D68;
 
     for (u32 i = 0; i < numNodes; i++) {
-        nw4r::g3d::ResNode node = GetResNode__Q34nw4r3g3d6ResMdlCFUl(mdl, i);
-        void* ud = GetResUserData__Q34nw4r3g3d7ResNodeFv(node);
+        nw4r::g3d::ResNode node = mdl.GetResNode(i);
+        void* ud = node.GetResUserData();
         if (ud == NULL) {
             continue;
         }
@@ -661,19 +661,19 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
             nw4r::db::Panic(f57File, 0x57, f57Fmt, f57Func, lbl_eu_80663968);
         }
         nw4r::g3d::ResDic dic;
-        dic.ptr = (char*)ud + 4;
-        if (((u32)dic.ptr & 3) != 0) {
+        dic = nw4r::g3d::ResDic((char*)ud + 4);
+        if (((u32)dic.ptr() & 3) != 0) {
             nw4r::db::Panic(alignFile, 0x54, alignFmt);
         }
-        ResUserDataItem* entry = static_cast<ResUserDataItem*>(__vc__Q34nw4r3g3d6ResDicCFPCc(dic, key));
+        ResUserDataItem* entry = static_cast<ResUserDataItem*>(dic[key]);
         if (((u32)entry & 3) != 0) {
             nw4r::db::Panic(dicFile, 0x26, dicFmt);
         }
         if (entry != NULL) {
-            if (node.ptr == NULL) {
+            if (node.ptr() == NULL) {
                 nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
             }
-            cur->nodeId = node.ptr != NULL ? *(u16*)((char*)node.ptr + 0x10) : 0;
+            cur->nodeId = node.ptr() != NULL ? *(u16*)((char*)node.ptr() + 0x10) : 0;
             if (entry == NULL) {
                 nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, assertFmt, lbl_eu_80663970);
             }
@@ -699,11 +699,11 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
             nw4r::db::Panic(f57File, 0x57, f57Fmt, f57Func, lbl_eu_80663968);
         }
         nw4r::g3d::ResDic dic2;
-        dic2.ptr = (char*)ud + 4;
-        if (((u32)dic2.ptr & 3) != 0) {
+        dic2 = nw4r::g3d::ResDic((char*)ud + 4);
+        if (((u32)dic2.ptr() & 3) != 0) {
             nw4r::db::Panic(alignFile, 0x54, alignFmt);
         }
-        ResUserDataItem* entry2 = static_cast<ResUserDataItem*>(__vc__Q34nw4r3g3d6ResDicCFPCc(dic2, lbl_eu_80663960));
+        ResUserDataItem* entry2 = static_cast<ResUserDataItem*>(dic2[lbl_eu_80663960]);
         if (((u32)entry2 & 3) != 0) {
             nw4r::db::Panic(dicFile, 0x26, dicFmt);
         }

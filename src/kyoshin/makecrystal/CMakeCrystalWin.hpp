@@ -59,15 +59,12 @@ extern "C" {
 
 
 void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
-void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* self, CScn* scene);
-// CMakeCrystalWin is still a hand-built object: its ctor/dtor construct the
-// embedded CMCCrystalBox through the real member symbols.
 CMCCrystalBox* __ct__13CMCCrystalBoxFUc(CMCCrystalBox* self, u8 parentType);
+// The embedded objects' dtors are the real C++ declarations in their headers;
+// only these ctors still need the flat retail names (placement new adds a
+// null guard, and the model display class is abstract).
+void __ct__21CModelDispMakeCrystalFP4CScn(CModelDispMakeCrystal* self, CScn* scene);
 CLoad* __ct__CLoad(CLoad* self, u8 arg);
-void __dt__21CModelDispMakeCrystalFv(CModelDispMakeCrystal* self, int flags);
-void __dt__5CLoadFv(CLoad* self, int flags);
-void __dt__13CMCCrystalBoxFv(CMCCrystalBox* self, int flags);
-void __dt__11CTitleAHelpFv(CTitleAHelp* self, int flags);
 }
 void MakeCrystal_UnlinkFileSlot(CModelDispMakeCrystal* self, u8 a, u8 b);
 void unregisterEffectScene(CScn* scene);

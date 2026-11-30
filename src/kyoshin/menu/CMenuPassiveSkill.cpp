@@ -27,14 +27,14 @@ CMenuPassiveSkill::CMenuPassiveSkill(CScn* scene)
 // The embedded UI::CPassiveSkill is raw storage, so its teardown is the only
 // work here; CBgTex / CTitleAHelp / IUICf are destroyed by the compiler.
 CMenuPassiveSkill::~CMenuPassiveSkill() {
-    __dt__Q22UI13CPassiveSkillFv(mPassiveSkill, -1);
+    ((UI::CPassiveSkill*)mPassiveSkill)->UI::CPassiveSkill::~CPassiveSkill();
 }
 
 // ---------------------------------------------------------------------------
 // Re-initialise the passive-skill menu screen: rebuild each embedded widget
 // (CBgTex / CTitleAHelp / UI::CPassiveSkill) by constructing a stack temporary
 // and copying its body into the embedded storage (vtable word skipped; mem
-// regions via __as__17UnkClass_8045F564FRC17UnkClass_8045F564; the 5x5 skill-grid cells through the
+// regions via the UnkClass_8045F564::operator= ABI helper; the 5x5 skill-grid cells through the
 // counted 8-byte pair loops), then register this screen as a render callback
 // on the owning scene (CMenuCollepedia::Init pattern).
 // ---------------------------------------------------------------------------
@@ -53,7 +53,7 @@ void CMenuPassiveSkill::Init() {
     mBgTex.mLayoutReady = *(bool*)(tempBgTex + 0x1c);
     mBgTex.mLoaded = *(u8*)(tempBgTex + 0x1d);
     mBgTex.mPtmMode = *(u8*)(tempBgTex + 0x1e);
-    __dt__6CBgTexFv((CBgTex*)tempBgTex, -1);
+    ((CBgTex*)tempBgTex)->CBgTex::~CBgTex();
 
     BgTex_Acquire_3C14(&mBgTex);
 
@@ -77,7 +77,7 @@ void CMenuPassiveSkill::Init() {
     mTitleAHelp.unk35 = *(u8*)(tempTitle + 0x35);
     mTitleAHelp.unk36 = *(u8*)(tempTitle + 0x36);
     mTitleAHelp.unk37 = *(u8*)(tempTitle + 0x37);
-    __dt__11CTitleAHelpFv((CTitleAHelp*)tempTitle, -1);
+    ((CTitleAHelp*)tempTitle)->CTitleAHelp::~CTitleAHelp();
 
     mTitleAHelp.CTitleAHelp_load();
 
@@ -195,7 +195,7 @@ void CMenuPassiveSkill::Init() {
     q.field_1EC[4] = p.field_1EC[4];
     q.field_1EC[5] = p.field_1EC[5];
 
-    __dt__Q22UI13CPassiveSkillFv(tempPS, -1);
+    ((UI::CPassiveSkill*)tempPS)->UI::CPassiveSkill::~CPassiveSkill();
 
     CPassiveSkill_loadSkillData(&mPassiveSkill[0]);
 

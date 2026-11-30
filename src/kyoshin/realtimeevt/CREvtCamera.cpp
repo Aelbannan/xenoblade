@@ -6,11 +6,11 @@
 #include "monolib/math/CVec4.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "monolib/lib/CLibStaticData.hpp"
 
 
 // External function declarations
 extern "C" {
-    UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv();
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
     CScnItemModel* Scn_SetupAnim(u32 global, u8* handle, int flag, int flag2);
     bool Scn_IsAnimActiveOrNull(void* ptr);
@@ -47,11 +47,11 @@ cf::CREvtCamera::CREvtCamera(u32 param)
       mField444(85000.0f) {
     // Mirror the game manager's camera settings into this camera. Each
     // getCameraDataBlock() call is a separate retrieval (MWCC cannot CSE calls).
-    if (getCameraDataBlock__Q22cf13CfGameManagerFv()) {
-        if (((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->field_0x0C) {
-            mField8C = ((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->getFov();
-            mField440 = ((CREvtPlayerObj*)((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->field_0x0C)->field_0x1EC;
-            mField444 = ((CREvtPlayerObj*)((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->field_0x0C)->field_0x1F0;
+    if (cf::CfGameManager::getCameraDataBlock()) {
+        if (((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C) {
+            mField8C = ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->getFov();
+            mField440 = ((CREvtPlayerObj*)((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C)->field_0x1EC;
+            mField444 = ((CREvtPlayerObj*)((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C)->field_0x1F0;
         }
     }
 
@@ -72,9 +72,9 @@ cf::CREvtCamera::~CREvtCamera() {
 
     // Each getCameraDataBlock() call is a separate retrieval (MWCC cannot CSE
     // function calls) - retail makes 3 calls before cfCam_setClear04.
-    if (getCameraDataBlock__Q22cf13CfGameManagerFv()) {
-        if (((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->field_0x0C) {
-            cfCam_setClear04(getCameraDataBlock__Q22cf13CfGameManagerFv(), 0x04000000, 0);
+    if (cf::CfGameManager::getCameraDataBlock()) {
+        if (((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C) {
+            cfCam_setClear04(cf::CfGameManager::getCameraDataBlock(), 0x04000000, 0);
 
             if (mFieldA4) {
                 // Mirror the camera position into the game manager.
@@ -85,10 +85,10 @@ cf::CREvtCamera::~CREvtCamera() {
                 y = mMatrix58[1][3];
                 x = mMatrix58[0][3];
                 f32 pos[3] = { x, y, z };
-                ((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->setPosition(pos);
+                ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->setPosition(pos);
             }
 
-            ((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->setFov(mField8C);
+            ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->setFov(mField8C);
 
             // Restore the player object's stored fields. Declaring both
             // locals first then assigning keeps MWCC's f30/f31 allocation
@@ -98,7 +98,7 @@ cf::CREvtCamera::~CREvtCamera() {
             f30 = mField444;
             f31 = mField440;
             CREvtPlayerObj* player =
-                (CREvtPlayerObj*)((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->field_0x0C;
+                (CREvtPlayerObj*)((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->field_0x0C;
             player->field_0x1EC = f31;
             player->field_0x1F0 = f30;
             ScnCamDepthUp((CScnItemCamera*)player);
@@ -183,10 +183,10 @@ void REvtCam_ActivateLodTasks() {
 // animation handles ("Cam" matrices) from it.
 // ============================================================================
 void cf::CREvtCamera::vfunc_04() {
-    u8* handle;
-    getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(lbl_eu_805036D8, &handle, 0);
-    if (handle) {
-        CScnItemModel* obj = Scn_SetupAnim((u32)gmScene, handle, -1, 1);
+    StaticDataHandle handle;
+    CLibStaticData::getStaticFileData(lbl_eu_805036D8, &handle, 0);
+    if (handle.data) {
+        CScnItemModel* obj = Scn_SetupAnim((u32)gmScene, (u8*)handle.data, -1, 1);
         mField1C = (u32)obj;
         simSetFlag2000Chain(obj, 1);
         simSetLeafDist7B0((CScnItemModel*)mField1C, lbl_eu_806678B0);
@@ -217,8 +217,8 @@ static f32 ConvU32ToTime(u32 v) {
 // game manager, and applies the result to the active camera object.
 // ============================================================================
 void cf::CREvtCamera::vfunc_1C() {
-    if (getCameraDataBlock__Q22cf13CfGameManagerFv()) {
-        cfCam_setClear04(getCameraDataBlock__Q22cf13CfGameManagerFv(), 0x04000000, 1);
+    if (cf::CfGameManager::getCameraDataBlock()) {
+        cfCam_setClear04(cf::CfGameManager::getCameraDataBlock(), 0x04000000, 1);
     }
     if (!mField1C) return;
     if (cf::CfGameManager::isSceneLoading()) return;
@@ -234,8 +234,8 @@ void cf::CREvtCamera::vfunc_1C() {
     CREvtCamObj* camObj = Scn_FindCamItem((u32)gmScene, -1);
     if (!camObj) return;
 
-    if (getCameraDataBlock__Q22cf13CfGameManagerFv()) {
-        ((CREvtCamManager*)getCameraDataBlock__Q22cf13CfGameManagerFv())->setFov(mMatrix28[2][3]);
+    if (cf::CfGameManager::getCameraDataBlock()) {
+        ((CREvtCamManager*)cf::CfGameManager::getCameraDataBlock())->setFov(mMatrix28[2][3]);
     }
     camObj->field_0x1E0 = mMatrix28[2][3];
     ScnCamDepthUp((CScnItemCamera*)camObj);

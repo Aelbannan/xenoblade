@@ -132,7 +132,7 @@ CMenuLandTelop* createLandTelop(CProcess* parent, CScn* scene, u16 opt, u8 param
 int consumeTelopEntry(CMenuLandTelop* self);
 void retargetLandTelop(CLandTelopGlobal* obj, u32 opt, u32 param);
 void __ct__17UnkClass_8045F564Fv(void* _this);
-void __dt__17UnkClass_8045F564Fv(void* _this, int flags);
+
 void __ct__8CProcessFv(CProcess* _this);
 void __dt__8CProcessFv(CProcess* _this, int flags);
 CMenuLandTelop* __dt__14CMenuLandTelopFv(CMenuLandTelop* _this, int flags);
@@ -158,30 +158,30 @@ const char* getTelopString(int index);
 // Font handles dispatch through IDeviceFontInfo::getFont at +0x24 (real
 // owner in monolib/device/CDeviceFont.hpp); no TU-local view is kept.
 
-// Anim timing constants used by Move / buildTelopLayout.
-extern f32 lbl_eu_806673CC;       // banner/frame step delta
-extern f32 lbl_eu_806673D0;       // banner timer limit
-extern f64 lbl_eu_806673D8;       // progress clamp (high)
-extern f64 lbl_eu_806673E0;       // progress clamp (low)
-extern f32 lbl_eu_806673E8;       // progress scale
-extern f32 lbl_eu_806673EC;       // cue volume scale
-extern f32 lbl_eu_806673F0;       // fade timer limit
-extern f64 lbl_eu_806673F8;       // u32->double conversion bias
-
-// C-linkage imports whose retail symbols are unmangled or pre-mangled
-// identifiers (declaring them C++ would emit a mangled reloc).
-extern "C" {
+// Timing values in Move / buildTelopLayout are plain float literals.
 
 
 
 
-void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32,
-                                                         nw4r::lyt::Layout*);
 
 
 
 
-}
+// Font lookups use CDeviceFont::getFontInfo from its canonical header.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 u32 PTNotice_IsActive_3C10();                      // party-change notice gate
 u32 GetItemMulti_IsActiveFlag();                      // block-condition gate
 s32 MenuTutorialIsCreated();                      // party-change notice gate
@@ -194,9 +194,9 @@ u32 hasQuestWindow();                      // quest-menu gate
 
 // Global data imports (sbss/rodata; MWCC does not mangle global-scope data).
 extern CLandTelopGlobal* landTelopInstance;
-extern char lbl_eu_805018A8[];
+
 extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy)
-extern f32 lbl_eu_806673C8;      // layout reset frame constant
+
 extern u32 __ptmf_null[3];       // null pointer-to-member-function constant
 extern u32 lbl_eu_8052D238[];    // primary vtable
 extern u32 lbl_eu_8052E8B0[];    // dispatch vtable cluster base

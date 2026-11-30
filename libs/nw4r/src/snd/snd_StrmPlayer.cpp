@@ -98,14 +98,14 @@ struct VoicePitchGateLayout {
 // ---------------------------------------------------------------------------
 extern "C" bool ReadStrmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ54nw4r3snd6detail14StrmFileReader8StrmInfo(
     const StrmFileLoader* pLoader, StrmPlayerInfo* pStrmInfo);
-extern "C" bool ReadStrmTrackInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ54nw4r3snd6detail14StrmFileReader13StrmTrackInfoi(
-    const StrmFileLoader* pLoader, StrmPlayerTrackInfo* pTrackInfo,
-    int trackNo);
-extern "C" int GetChannelCount__Q44nw4r3snd6detail14StrmFileLoaderCFv(
-    const StrmFileLoader* pLoader);
-extern "C" bool ReadAdpcmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ44nw4r3snd6detail10AdpcmParamPQ44nw4r3snd6detail14AdpcmLoopParami(
-    const StrmFileLoader* pLoader, AdpcmParam* pParam,
-    AdpcmLoopParam* pLoopParam, int channel);
+// ReadStrmTrackInfo, GetChannelCount and ReadAdpcmInfo are real const
+// members of StrmFileLoader, declared in snd_StrmFile.h (already included).
+// LoadHeader calls them directly on loader; their old mangled extern "C"
+// stand-ins are gone. ReadStrmInfo keeps its stand-in above: the header takes
+// StrmFileReader::StrmInfo*, while the player stores StrmPlayerInfo, and a
+// conversion would need a new cast or a header edit (both out of scope here).
+// SetupPlayer/CalcStartOffset stand-ins remain: the locked hub header declares
+// SetupPlayer(const StrmHeader*), not the retail Fv form.
 extern "C" bool SetupPlayer__Q44nw4r3snd6detail10StrmPlayerFv(
     StrmPlayer* pStrmPlayer);
 extern "C" bool CalcStartOffset__Q44nw4r3snd6detail10StrmPlayerFPlPUlPl(
@@ -333,8 +333,8 @@ bool StrmPlayer::Start() {
         s32 blockIndex = 0;
         u32 blockOffset = 0;
         s32 loopCount = 0;
-        if (!CalcStartOffset__Q44nw4r3snd6detail10StrmPlayerFPlPUlPl(
-                this, &blockIndex, &blockOffset, &loopCount)) {
+        if (!CalcStartOffset(&blockIndex, &blockOffset,
+                             &loopCount)) {
             OSUnlockMutex(
                 &reinterpret_cast<SoundThreadRetailLayout*>(
                      &SoundThread::GetInstance())
@@ -604,7 +604,7 @@ bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
 
     if (self->mChannelCount == 0) {
         s32 channels =
-            GetChannelCount__Q44nw4r3snd6detail14StrmFileLoaderCFv(&loader);
+            loader.GetChannelCount();
         if (channels > 16) {
             channels = 16;
         }
@@ -616,9 +616,9 @@ bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
         // Address expressed this-relative (this + 0xB80 + i*0x38) so MWCC
         // strength-reduces into a stride register against this, matching
         // retail (add r4, this, stride / addi r4, r4, 0xB80).
-        if (!ReadStrmTrackInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ54nw4r3snd6detail14StrmFileReader13StrmTrackInfoi(
-                &loader,
-                reinterpret_cast<StrmPlayerTrackInfo*>(
+        // The real member takes StrmFileReader::StrmTrackInfo*.
+        if (!loader.ReadStrmTrackInfo(
+                reinterpret_cast<StrmFileReader::StrmTrackInfo*>(
                     reinterpret_cast<u8*>(self) +
                     i * sizeof(StrmPlayer::PlayerTrack) + 0xB80),
                 i)) {
@@ -635,8 +635,8 @@ bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
             // adpcm param at +0x83C, loop param at +0x864.
             u8* pChannelBlock =
                 reinterpret_cast<u8*>(self) + i * 0x34 + 0x838;
-            if (!ReadAdpcmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ44nw4r3snd6detail10AdpcmParamPQ44nw4r3snd6detail14AdpcmLoopParami(
-                    &loader, reinterpret_cast<AdpcmParam*>(pChannelBlock + 4),
+            if (!loader.ReadAdpcmInfo(
+                    reinterpret_cast<AdpcmParam*>(pChannelBlock + 4),
                     reinterpret_cast<AdpcmLoopParam*>(pChannelBlock + 0x2C),
                     i)) {
                 OSUnlockMutex(pMutex);

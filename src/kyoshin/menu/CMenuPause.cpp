@@ -47,22 +47,11 @@ struct CMenuPauseTexObj {
     CMenuPauseTexChain* mChain; // +0x08
 };
 
+// func_800853C8 is declared as a non-static member in CfGameManager.hpp;
+// the call needs that declaration fixed first. The other imports that used
+// to sit here were unused; the live calls use their real headers.
 extern "C" {
     void func_800853C8__Q22cf13CfGameManagerFv();
-    // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
-
-    // CMenuPause factory constructor imports.
-    void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564*);
-
-
-    // Init() resource/layout helpers.
-    mtl::ALLOC_HANDLE getHandleMEM2__Q23mtl10MemManagerFv();
-    void* __ct__14Class_8045F858FP17UnkClass_8045F564(void*, void*);
-    void __dt__14Class_8045F858Fv(void*, int);
-
-    void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
-    void validateHeap__17UnkClass_8045F564Fv(void*);
-    void addRenderCB__4CScnFP10IScnRenderUlUl(CScn*, IScnRender* cb, u32 prio, u32 flag);
 }
 
 CMenuPause::~CMenuPause() {}

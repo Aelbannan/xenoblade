@@ -181,10 +181,6 @@ void CtrlRemote_SetSharedBit(u32 idx, u32 val); // (u32,u32) form: must match Cf
 // unmangled symbol).
 void CItem_consumeFamilyCnt(unsigned int family, int count);
 
-// CProcess::Regist (C-ABI import).
-void Regist__8CProcessFP8CProcessb(CProcess* self, CProcess* parent,
-                                   bool insertTop);
-
 // array delete (C-ABI import).
 }
 void GetItemMulti_ClearDoneLatch();
@@ -210,7 +206,6 @@ void* findObjectById(int id);
 
 // C-ABI imports used by UIWin_OpenWindow.
 extern "C" {
-void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void CtrlObjectParam_SetWorkTailValue(u32 id);
 }
 

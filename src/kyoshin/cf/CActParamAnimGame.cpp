@@ -10,6 +10,7 @@
 #include <nw4r/math/math_triangular.h>
 #include <revolution/mtx/vec.h>
 #include "monolib/math/CVec3.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"  // real owner of the +0x4C/+0xAC/+0xC4 link slots
@@ -237,11 +238,7 @@ int ColiResolveNodeMove(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 int Coli_WalkReport(void*, ml::CVec3*, ml::CVec3*, ml::CVec3*, ml::CVec3*);
 void setAnimHeight(CActParamAnim* self, f32 val);
 void ScnRes_XCrossCbThunk_E628(int);
-u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void);
 extern "C" void* getGimmickListHead__Q22cf13CfGameManagerFv(void);
-int getEventValue40__Q22cf13CfGameManagerFv(int);
-void setEventManagerValue__Q22cf13CfGameManagerFv(int, int);
-void queueEventId__Q22cf13CfGameManagerFv(int);
 void ColiSetAxisBlockInverse(void*, const ml::CVec3*);
 void ColiResolveMoveDefault(void*, void*, void*, void*, void*);
 s8 sAnimGameYawUpperInit; // name-guess: one-shot flag for the +0xC owner-yaw upper bound (runBattleMove)
@@ -1949,7 +1946,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         }
     }
 
-    if (getQueuedFileEventCount__Q22cf13CfGameManagerFv() == 0x31) {
+    if (cf::CfGameManager::getQueuedFileEventCount() == 0x31) {
         if (field4E8 != 0 && (field4E8->f64 & 4)) {
             if (PSVECMag((const Vec*)&moveV) > 0.2f) {
                 f32 len2 = moveV.x * moveV.x + moveV.y * moveV.y + moveV.z * moveV.z;
@@ -2155,9 +2152,9 @@ l60418:
             if (!(field0C & 0x80) && field488 - pos->y <= 10.0f) {
                 if (field4EC & 2) {
                     if ((field530 & 0x400) && field488 - pos->y <= 200.0f) {
-                        if (getEventValue40__Q22cf13CfGameManagerFv(0x83) == 0) {
-                            setEventManagerValue__Q22cf13CfGameManagerFv(0x83, 1);
-                            queueEventId__Q22cf13CfGameManagerFv(0x83);
+                        if (cf::CfGameManager::getEventValue40(0x83) == 0) {
+                            cf::CfGameManager::setEventManagerValue(0x83, 1);
+                            cf::CfGameManager::queueEventId(0x83);
                         }
                     }
                 } else {

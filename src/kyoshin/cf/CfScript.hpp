@@ -19,11 +19,8 @@ extern "C" {
 
 
     CFileHandle* CfRes_readCommonArchive(u8* vmContext, const char* path, void* callback);
-    // CDeviceFile::getFileSize: retail callers pass a second (flags) argument
-    // the FPCc mangling does not carry, so it cannot be declared through
-    // CDeviceFile.hpp (same symbol, different signature -> name overloading).
-    int getFileSize__11CDeviceFileFPCc(const char* path, int flags);
-    void cancel__11CDeviceFileFP11CFileHandle(CFileHandle* fileHandle);
+    // CDeviceFile::cancel is a real static member in
+    // monolib/device/CDeviceFile.hpp; callers bind through the class.
 }
 u8* KyoshinHeap_GetFieldA0();
 u8* KyoshinHeap_GetFieldA4();

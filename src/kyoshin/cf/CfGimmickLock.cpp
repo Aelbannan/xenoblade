@@ -195,7 +195,7 @@ void CfGimmickLock_Update(cf::CfGimmickLock* self) {
         // enough, consume the key resource and open the lock.
         if ((self->configFlags & 0x4) == 0 && self->resourceId != 0) {
             cf::CfGimmickLockPlayer* player =
-                (cf::CfGimmickLockPlayer*)getPlayer__Q22cf13CfGameManagerFi(0);
+                (cf::CfGimmickLockPlayer*)cf::CfGameManager::getPlayer(0);
             if (player != 0) {
                 if ((self->flags & 0x4) != 0) {
                     if (CfGimmick_IsMessageSystemBusy() == 0) {
@@ -203,7 +203,7 @@ void CfGimmickLock_Update(cf::CfGimmickLock* self) {
                     }
                 } else if (self->field_1F8 <= 0) {
                     self->field_1F8 = 0;
-                    player = (cf::CfGimmickLockPlayer*)getPlayer__Q22cf13CfGameManagerFi(0);
+                    player = (cf::CfGimmickLockPlayer*)cf::CfGameManager::getPlayer(0);
                     f32 f31 = player->field_63C;
                     CfGimmickLockGetTargetFn getTarget =
                         *(CfGimmickLockGetTargetFn*)(*(u32*)player + 0xac);

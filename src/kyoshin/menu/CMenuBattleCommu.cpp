@@ -206,7 +206,7 @@ void CMenuBattleCommu::Init() {
     if (this != NULL) {
         render = reinterpret_cast<IScnRender*>(&mScnRenderVt);
     }
-    addRenderCB__4CScnFP10IScnRenderUlUl(mScene, render, 10, 0);
+    mScene->addRenderCB(render, 10, 0);
 }
 
 // ---------------------------------------------------------------------------

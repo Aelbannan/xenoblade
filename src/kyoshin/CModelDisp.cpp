@@ -378,7 +378,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             }
             // Weapon-id-8 gate: announce via the actor's battle sub-object.
             if (actor->field_3F28 == 8 &&
-                getQueuedFileEventCount__Q22cf13CfGameManagerFv() >= 0x168) {
+                cf::CfGameManager::getQueuedFileEventCount() >= 0x168) {
                 reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28(reinterpret_cast<u32>("core"), 0);
             }
             h->timer = 150;

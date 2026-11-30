@@ -253,7 +253,7 @@ void setEffectEnabled(u32 enable) {
     }
 }
 
-extern "C" __declspec(noinline) void cbRenderBefore__12CTaskGameEffFv(void* self) {
+__declspec(noinline) void CTaskGameEff::cbRenderBefore() {
     EffSys_StepSchedules(lbl_eu_8065FC18);
 }
 
@@ -420,9 +420,8 @@ void CTaskGameEff::Draw() {}
 
 // IWorkEvent/IScnRender vtable this-adjusting thunks (retail fwdEffScnCb54..
 // 80045558): subi the subobject pointer, tail-branch to the real impl.
-extern "C" void* __dt__12CTaskGameEffFv(void*, int);
 void fwdEffScnCb54(void* self) {
-    cbRenderBefore__12CTaskGameEffFv((char*)self - 0x54);
+    ((CTaskGameEff*)((char*)self - 0x54))->cbRenderBefore();
 }
 
 void fwdEffDtor54(void* self, int flags) {

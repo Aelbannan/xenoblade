@@ -1240,8 +1240,7 @@ void cfResNopValueSink(u32 value) { (void)value; CfRes_getInstance(); }
 void CfRes_stub_63990() {}
 
 int CfRes_getDeviceFileSize(void* self){
-    extern int getFileSize__11CDeviceFileFPCc(void*, int);
-    int sz = getFileSize__11CDeviceFileFPCc(self, 1);
+    int sz = CDeviceFile::getFileSize(static_cast<const char*>(self), 1);
     if (sz < 0) sz = -1;
     return sz;
 }
@@ -2223,7 +2222,7 @@ void CfRes_updateSlot16C(int inst, u8* arg) {
     if (vc != 0) {
         u16 first;
         u16 second;
-        getEventHalfwordPair__Q22cf13CfGameManagerFv(&first, &second);
+        cf::CfGameManager::getEventHalfwordPair(&first, &second);
         int packed = (int)CfRes_packThreeFields(0x1d, first, second);
         CfRes_initFields4(p, packed, 0, (int)(uintptr_t)vc, (int)(uintptr_t)arg);
         CfRes_resetState2(p);

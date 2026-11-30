@@ -6,6 +6,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/cf/CfScript.hpp"
+#include "monolib/device/CDeviceFile.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/pluginMain.hpp"
 #include "monolib/util/FixStr.hpp"
@@ -158,7 +159,7 @@ void CfScriptManager::CfScript_ClearSlot0() {
     CfScript& script = mScripts[0];
 
     if (script.mFileHandle != nullptr) {
-        cancel__11CDeviceFileFP11CFileHandle(script.mFileHandle);
+        CDeviceFile::cancel(script.mFileHandle);
         script.mFileHandle = nullptr;
     }
 
@@ -185,7 +186,7 @@ void CfScriptManager::CfScript_ClearSlot1() {
     CfScript& script = mScripts[1];
 
     if (script.mFileHandle != nullptr) {
-        cancel__11CDeviceFileFP11CFileHandle(script.mFileHandle);
+        CDeviceFile::cancel(script.mFileHandle);
         script.mFileHandle = nullptr;
     }
 
@@ -212,7 +213,7 @@ void CfScriptManager::CfScript_ClearSlot2() {
     CfScript& script = mScripts[2];
 
     if (script.mFileHandle != nullptr) {
-        cancel__11CDeviceFileFP11CFileHandle(script.mFileHandle);
+        CDeviceFile::cancel(script.mFileHandle);
         script.mFileHandle = nullptr;
     }
 
@@ -305,7 +306,7 @@ extern "C" bool CfScript_LoadScript(CfScript* script, const char* name) {
     // (MWCC cntlzw/srwi boolean idiom, CR reused by the branch).
     int sameDir = strcmp(cf::CfScriptManager::sPathBuffer, cf::CfScriptManager::spDirPointer) == 0;
     if (sameDir) {
-        if (getFileSize__11CDeviceFileFPCc((*(ml::FixStr<128>*)pathStorage).mString, 1) < 0) {
+        if (CDeviceFile::getFileSize((*(ml::FixStr<128>*)pathStorage).mString, 1) < 0) {
             if (strstr((*(ml::FixStr<128>*)pathStorage).mString, "am.sb") == nullptr) {
                 strstr((*(ml::FixStr<128>*)pathStorage).mString, "pm.sb");
             }
@@ -328,7 +329,7 @@ extern "C" bool CfScript_LoadScript(CfScript* script, const char* name) {
 
     // Cancel any pending load and unlink a running VM for this slot.
     if (script->mFileHandle != nullptr) {
-        cancel__11CDeviceFileFP11CFileHandle(script->mFileHandle);
+        CDeviceFile::cancel(script->mFileHandle);
         script->mFileHandle = nullptr;
     }
     if (script->mFlags & 0x8) {
@@ -496,7 +497,7 @@ void CfScriptManager::resetScripts() {
     // Reset slot 0
     CfScript& s0 = mScripts[0];
     if (s0.mFileHandle != nullptr) {
-        cancel__11CDeviceFileFP11CFileHandle(s0.mFileHandle);
+        CDeviceFile::cancel(s0.mFileHandle);
         s0.mFileHandle = nullptr;
     }
     if (s0.mFlags & 0x8) {
@@ -512,7 +513,7 @@ void CfScriptManager::resetScripts() {
     // Reset slot 1
     CfScript& s1 = mScripts[1];
     if (s1.mFileHandle != nullptr) {
-        cancel__11CDeviceFileFP11CFileHandle(s1.mFileHandle);
+        CDeviceFile::cancel(s1.mFileHandle);
         s1.mFileHandle = nullptr;
     }
     if (s1.mFlags & 0x8) {

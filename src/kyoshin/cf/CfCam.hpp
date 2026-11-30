@@ -365,7 +365,6 @@ void cfCam_zero1D4Word(cf::CfCamFollow* self);           // CfCam sibling: zero 
 int cfCam_testWordMask(void* obj, u32 mask);              // CfCam sibling pad-action dispatcher (retail 0x80075568)
 void* getActiveCameraObject__Q22cf13CfGameManagerFv();       // CfGameManager active-camera lookup (retail 0x80082BA0)
 class UnkClass_800821F8;
-UnkClass_800821F8* getCameraDataBlock__Q22cf13CfGameManagerFv(); // state object getter (retail 0x80082B7C); must match object/CfObjectMove.hpp's declaration
 // .bss second camera-defaults block (retail 0x80527160): three stride-0x34
 // records plus trailing space, keeping the original 0x100 footprint.
 // Per-camera-id default entry in the 0x80527160 table (stride 0x34).

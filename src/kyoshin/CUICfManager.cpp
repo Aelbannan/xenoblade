@@ -4176,7 +4176,7 @@ extern "C" int CUICfManager_checkMenuOpenGate(u8* singleton) {
             return 1;
         }
     }
-    if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv() != 0) {
+    if (cf::CfGameManager::isAnyFieldFlagSet() != 0) {
         return 1;
     }
     {

@@ -22,7 +22,7 @@ void setChildScl__(cf::CfObject* object, float first, float second);
 // CfGameManager phase/counter getters (same signatures as CfGimmickItem.hpp;
 // CfGimmickItem.hpp itself cannot be included here - its CfGimmick.hpp
 // re-declares CtrlRemote_TouchBitByArg with a conflicting signature).
-u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void);
+// getQueuedFileEventCount: declared in kyoshin/cf/CfGameManager.hpp
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 a);
 // Retail call shape: pre-mangled member symbol with the object id in r3 and
 // a second (unused) GPR left at 0; no owner header carries this spelling yet.
@@ -126,7 +126,7 @@ int CfMapEffectManager::checkRowRange(int index) {
             return 0;
         }
     }
-    u32 cur2 = (u16)getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+    u32 cur2 = (u16)cf::CfGameManager::getQueuedFileEventCount();
     u32 v3 = getBdatStringColumnValue(bdat, "sflg1", index);
     u32 v4 = getBdatStringColumnValue(bdat, "eflg1", index);
     u32 v5 = getBdatStringColumnValue(bdat, "sflg2", index);
@@ -162,13 +162,13 @@ void CfMapEffectManager::updateSceneFx() {
                     type = (CDeviceSC::getLanguage() - 1) * 2 + 0xcf;
                 }
                 u16 bgm = gCfTCalendarDay;
-                if (bgm != getEventValue40__Q22cf13CfGameManagerFv(0x6f)) {
-                    u32 next = getEventValue40__Q22cf13CfGameManagerFv(0x81) + 1;
-                    setEventManagerValue__Q22cf13CfGameManagerFv(0x81, next);
+                if (bgm != cf::CfGameManager::getEventValue40(0x6f)) {
+                    u32 next = cf::CfGameManager::getEventValue40(0x81) + 1;
+                    cf::CfGameManager::setEventManagerValue(0x81, next);
                     if (next == 0x16e) {
-                        queueEventId__Q22cf13CfGameManagerFv(0x81);
+                        cf::CfGameManager::queueEventId(0x81);
                     }
-                    setEventManagerValue__Q22cf13CfGameManagerFv(0x6f, gCfTCalendarDay);
+                    cf::CfGameManager::setEventManagerValue(0x6f, gCfTCalendarDay);
                 }
             } else if ((int)cur0 == 0x12 && (int)cur1 == 0x3b) {
                 type = 0xb7;

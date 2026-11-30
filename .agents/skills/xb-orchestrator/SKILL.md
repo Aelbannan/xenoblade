@@ -94,8 +94,10 @@ end with PLAN-OK."`), then re-run check-plan. If it fails a second time, stop an
 .venv/bin/python3 -m tools.coop.land wave prep {W}
 .venv/bin/python3 -m tools.coop.land wave launch {W}
 ```
-`launch` is idempotent. It starts every hy4 task and up to 2 ds tasks, and records agent ids in
-`/tmp/xb/waves/{W}/agents.json`. Never launch workers by hand.
+`prep` automatically adds any non-hub local `#include` header that defines a target function to
+`<task>.files` and `orig/`, and flags tasks whose target is defined in a hub/reserved header
+(`FLAG prep …` / `HUB_DEF:`). `launch` is idempotent. It starts every hy4 task and up to 2 ds tasks,
+and records agent ids in `/tmp/xb/waves/{W}/agents.json`. Never launch workers by hand.
 
 ## 4. Manage until done
 ```bash
@@ -118,8 +120,12 @@ for more than 2 hours and marks it `BLOCKED timeout`. Exit codes:
   > /tmp/xb/orch/{W}_review.out 2>&1
 .venv/bin/python3 -m tools.coop.land wave check-review {W}
 ```
-Save the reviewer's agent id (from `/Applications/Paseo.app/Contents/Resources/bin/paseo ls`) in the state file. If check-review fails, send the
-ERROR lines to the reviewer once, as in step 2; stop if it fails again.
+`wave collect` is idempotent once `collected.done` exists (and preserves already-harvested patches
+when resuming a partial collect where `tree == orig`) — re-running it keeps existing patches and
+history untouched unless `--force` is passed. Never pass `--force` unless intentionally
+re-collecting new working-tree edits. Save the reviewer's agent id (from
+`/Applications/Paseo.app/Contents/Resources/bin/paseo ls`) in the state file. If check-review fails,
+send the ERROR lines to the reviewer once, as in step 2; stop if it fails again.
 
 ## 6. Decide, retry once, land
 ```bash

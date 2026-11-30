@@ -116,10 +116,10 @@ u32 CItem_sumFamilyByte6(u32);
 
 
 
-CSysWin* __ct__7CSysWinFUc(CSysWin*, int);
-CSysWin* __dt__7CSysWinFv(CSysWin*, int);
-void __ct__14Class_8045F858FP17UnkClass_8045F564(Class_8045F858*, UnkClass_8045F564*);
-void __dt__14Class_8045F858Fv(Class_8045F858*, int);
+// CSysWin's ctor/dtor are declared in kyoshin/CSysWin.hpp.
+// Class_8045F858's ctor/dtor are declared in monolib/lib/UnkClass_8045F564.hpp.
+// Both are real C++ members; call them through those declarations.
+// (the remaining imports below are genuine C-ABI functions)
 void GetItemMulti_ClearRanks(CMenuGetItemMulti*);
 void GetItemMulti_ShowDetail(CMenuGetItemMulti*, int, CItemExt*);
 void GetItemMulti_ShowEquipped(CMenuGetItemMulti*, int, CItemExt*);
@@ -257,13 +257,11 @@ void CMenuGetItemMulti::Init() {
     int memHandle = (int)mtl::MemManager::getHandleMEM2();
     mRegion.createRegion(
         memHandle, 0x10000, "CMenuGetItemMulti", 0);
-    // Raw-storage construction: keeping the object as a compiler-managed
-    // local extends its address liveness to the destructor and steals one
-    // callee-saved register from the arc-base pointer (retail r25 vs r26).
-    u32 regionHostStorage[sizeof(Class_8045F858) / sizeof(u32)];
-    __ct__14Class_8045F858FP17UnkClass_8045F564(
-        reinterpret_cast<Class_8045F858*>(&regionHostStorage[0]),
-        &mRegion);
+    // The region guard is a real C++ local: its ctor installs the layout
+    // hash entry and its automatic dtor releases it after validateHeap().
+    // No raw byte storage or flat C-ABI spelling is needed.
+    // The real header declares both members (monolib/lib/UnkClass_8045F564.hpp).
+    Class_8045F858 regionHost(&mRegion);
 
     char setupPaneName[32];
     char itemPaneName[32];
@@ -835,45 +833,47 @@ void CMenuGetItemMulti::Init() {
     mCursor = CCur18(CUICfManager_getArcResourceAccessor());
     mCursor.initLayout();
 
-    u8 systemWindowStorage[sizeof(CSysWin)];
-    __ct__7CSysWinFUc(reinterpret_cast<CSysWin*>(&systemWindowStorage[0]), 2);
-    mSystemWindow.mMemRegion.unk0 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mMemRegion.unk0;
-    mSystemWindow.mMemRegion.unk4 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mMemRegion.unk4;
-    mSystemWindow.mMemRegion.unk8 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mMemRegion.unk8;
-    mSystemWindow.mMemRegion.unkC =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mMemRegion.unkC;
-    mSystemWindow.mFileHandle =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mFileHandle;
-    mSystemWindow.mTagProcessor =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mTagProcessor;
-    mSystemWindow.mArcAccessor =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mArcAccessor;
-    mSystemWindow.mLayout =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mLayout;
-    mSystemWindow.mAnimTrans =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->mAnimTrans;
-    mSystemWindow.field_28 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_28;
-    mSystemWindow.field_2C =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_2C;
-    mSystemWindow.field_30 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_30;
-    mSystemWindow.field_34 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_34;
-    mSystemWindow.field_35 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_35;
-    mSystemWindow.field_36 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_36;
-    mSystemWindow.field_37 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_37;
-    mSystemWindow.field_38 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_38;
-    mSystemWindow.field_39 =
-        reinterpret_cast<CSysWin*>(&systemWindowStorage[0])->field_39;
-    __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(&systemWindowStorage[0]), -1);
+    // Temporary window lives only for the field-copy block; its automatic
+    // destructor runs here, before the shared System.arc is loaded.
+    {
+        CSysWin systemWindow(2);
+        mSystemWindow.mMemRegion.unk0 =
+            systemWindow.mMemRegion.unk0;
+        mSystemWindow.mMemRegion.unk4 =
+            systemWindow.mMemRegion.unk4;
+        mSystemWindow.mMemRegion.unk8 =
+            systemWindow.mMemRegion.unk8;
+        mSystemWindow.mMemRegion.unkC =
+            systemWindow.mMemRegion.unkC;
+        mSystemWindow.mFileHandle =
+            systemWindow.mFileHandle;
+        mSystemWindow.mTagProcessor =
+            systemWindow.mTagProcessor;
+        mSystemWindow.mArcAccessor =
+            systemWindow.mArcAccessor;
+        mSystemWindow.mLayout =
+            systemWindow.mLayout;
+        mSystemWindow.mAnimTrans =
+            systemWindow.mAnimTrans;
+        mSystemWindow.field_28 =
+            systemWindow.field_28;
+        mSystemWindow.field_2C =
+            systemWindow.field_2C;
+        mSystemWindow.field_30 =
+            systemWindow.field_30;
+        mSystemWindow.field_34 =
+            systemWindow.field_34;
+        mSystemWindow.field_35 =
+            systemWindow.field_35;
+        mSystemWindow.field_36 =
+            systemWindow.field_36;
+        mSystemWindow.field_37 =
+            systemWindow.field_37;
+        mSystemWindow.field_38 =
+            systemWindow.field_38;
+        mSystemWindow.field_39 =
+            systemWindow.field_39;
+    }
     mSystemWindow.loadSystemArc();
 
     if ((*reinterpret_cast<u32*>(cf::CfGameManager::getCurrentPad()) & 0x0001e000) != 0) {
@@ -886,8 +886,8 @@ void CMenuGetItemMulti::Init() {
     }
     mScn->addRenderCB(render, 13, 0);
     mRegion.validateHeap();
-    __dt__14Class_8045F858Fv(
-        reinterpret_cast<Class_8045F858*>(&regionHostStorage[0]), -1);
+    // The region guard's dtor runs here, as the last scope-level cleanup.
+    // (its lifetime ends with this function)
     }
 }
 

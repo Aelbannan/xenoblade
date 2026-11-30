@@ -71,8 +71,8 @@ extern "C" void __ct__6CBgTexFUc(CBgTex* self, u8 arg);
 extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
 extern "C" void BgTex_Acquire_3C14(CBgTex* self);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" void addRenderCB__4CScnFP10IScnRenderUlUl(CScn* scn, IScnRender* render,
-                                                      u32 prio, u32 arg);
+// CScn::addRenderCB is declared in monolib/scn/CScn.hpp.
+// No premangled decl needed: the call site uses the real member.
 extern "C" void CPassiveSkill_loadSkillData(u8* self);
 
 #pragma pack(push, 1)
@@ -219,7 +219,7 @@ extern "C" void UI_CPassiveSkill_setByte180(u8* self, u8 value);
 // Retail-unmangled imports (US strips these member manglings; C linkage binds
 // the verbatim symbol names).
 // ---------------------------------------------------------------------------
-extern "C" void removeRenderCB__4CScnFP10IScnRender(CScn* scn, IScnRender* render);
+// CScn::removeRenderCB is declared in monolib/scn/CScn.hpp.
 extern "C" void BgTex_Release_3D9C(CBgTex* self);
 // int (not u8): callers compare r3 directly with cmpi, no rlwinm mask.
 extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
@@ -228,11 +228,11 @@ extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
 // UI::CPassiveSkill helpers (first arg is the +0xB8 sub-object).
 extern "C" void CPassiveSkill_teardown(u8* self);
 extern "C" void CPassiveSkill_draw(u8* self, nw4r::lyt::DrawInfo* drawInfo);
-extern "C" void __dt__Q22UI13CPassiveSkillFv(u8* self, int flags);
+// UI::CPassiveSkill::~CPassiveSkill is declared in kyoshin/CPassiveSkill.hpp.
 
-// Destructor retail symbols / game-side CProcess D2 wrapper (CMainMenu.cpp).
-extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp* self, int flags);
-extern "C" void __dt__6CBgTexFv(CBgTex* self, int flags);
+// Destructors declared in kyoshin/CTitleAHelp.hpp and kyoshin/CBgTex.hpp;
+// game-side CProcess D2 wrapper lives in CMainMenu.cpp.
+// Both are real virtual members of their classes.
 
 // cf pad enable/disable (retail pre-mangled name), sound-op helper.
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).

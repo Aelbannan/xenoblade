@@ -36,7 +36,6 @@ void EvtSeqSetBgmGateFlag(int a);
 int UIBattleHasPendingLoads();
 int CfRes_isGridLoadIdle();
 extern "C" void handleBattleEnd__Q22cf13CfGameManagerFv();
-extern "C" void getControllerValues__Q22cf13CfGameManagerFv(u16* first, u16* second);
 u32 getReloadParam2();
 void gmWalkByMask(void* arg);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
@@ -106,7 +105,6 @@ extern "C" void evtTeardownActive();
 void CCharVoiceMan_FlushAll();
 // CfGameManager helpers with the caller shape (same scheme as CTaskREvent.hpp).
 extern "C" EvtSeqMgrView* getGimmickListHead__Q22cf13CfGameManagerFv();
-extern "C" u32 getBdatEntryColumn__Q22cf13CfGameManagerFv(u32 index, u32 value);
 // Camera-manager getter: single winning decl on CfGameManagerApi.hpp
 // (canonical UnkClass_800821F8* view); this TU's call sites cast to the
 // local CfEvtCamManager view below.

@@ -1543,13 +1543,6 @@ struct SeqSoundLayout {
     /*0x2AC*/ char mFileStreamBuffer[0x200];
 };
 
-// Import resolved in another TU (retail symbol name; the shared header does
-// not declare this shape).
-extern "C" detail::SeqPlayer::SetupResult
-Setup__Q44nw4r3snd6detail8SeqSoundFPQ44nw4r3snd6detail17SeqTrackAllocatorUlPQ44nw4r3snd6detail14NoteOnCallback(
-    detail::SeqSound* pSound, detail::SeqTrackAllocator* pAllocator,
-    u32 allocTrackFlags, detail::NoteOnCallback* pCallback);
-
 extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchivePlayerFPQ44nw4r3snd6detail8SeqSoundPCQ44nw4r3snd12SoundArchive9SoundInfoPCQ44nw4r3snd12SoundArchive12SeqSoundInfoQ54nw4r3snd14SoundStartable9StartInfo15StartOffsetTypeiPCvPCc(
     SoundArchivePlayer* thisPtr, detail::SeqSound* pSound,
     const SoundArchive::SoundInfo* pSndInfo,
@@ -1632,8 +1625,8 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
     }
 
     detail::SeqPlayer::SetupResult result =
-        Setup__Q44nw4r3snd6detail8SeqSoundFPQ44nw4r3snd6detail17SeqTrackAllocatorUlPQ44nw4r3snd6detail14NoteOnCallback(
-            pSound, rFields.mSeqTrackAllocator, allocTrack,
+        pSound->Setup(
+            rFields.mSeqTrackAllocator, allocTrack,
             reinterpret_cast<detail::NoteOnCallback*>(rFields.mSeqCallback));
 
     // Retry while tracks cannot be allocated: drop the lowest-priority
@@ -1668,8 +1661,8 @@ extern "C" SoundStartable::StartResult PrepareSeqImpl__Q34nw4r3snd18SoundArchive
 
         pDropSound->Stop(0);
         result =
-            Setup__Q44nw4r3snd6detail8SeqSoundFPQ44nw4r3snd6detail17SeqTrackAllocatorUlPQ44nw4r3snd6detail14NoteOnCallback(
-                pSound, rFields.mSeqTrackAllocator, allocTrack,
+            pSound->Setup(
+                rFields.mSeqTrackAllocator, allocTrack,
                 reinterpret_cast<detail::NoteOnCallback*>(
                     rFields.mSeqCallback));
     }

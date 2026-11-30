@@ -577,7 +577,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             } else {
                 sprintf(buf1, &lbl_eu_80507FF8[0x11], charId, 0, 0xa);
             }
-            int size = getFileSize__11CDeviceFileFPCc(buf1, 1);
+            int size = CDeviceFile::getFileSize(buf1, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
             CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf1, self, 0, 0);
             self->fileSlots[6].handle = fh;
@@ -593,7 +593,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             } else {
                 sprintf(buf2, &lbl_eu_80507FF8[0x11], charId, 0, 0x14);
             }
-            int size = getFileSize__11CDeviceFileFPCc(buf2, 1);
+            int size = CDeviceFile::getFileSize(buf2, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
             CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf2, self, 0, 0);
             self->fileSlots[7].handle = fh;
@@ -614,7 +614,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             if ((charId == 4 || (u16)(charId + 0x10000 - 0xC) <= 1) && ex3 == 0x2B) {
                 buf3[0xE] = '3';
             }
-            int size = getFileSize__11CDeviceFileFPCc(buf3, 1);
+            int size = CDeviceFile::getFileSize(buf3, 1);
             if (size >= 0) {
                 u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
                 CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf3, self, 0, 0);
@@ -646,7 +646,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
         if (CfRes_isGridLoadIdle() == 0) continue;
         if (charId > 8) {
             if (fs->handle != 0) continue;
-            int size = getFileSize__11CDeviceFileFPCc(buf.mString, 1);
+            int size = CDeviceFile::getFileSize(buf.mString, 1);
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
             CFileHandle* fh = (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(alloc, buf.mString, self, 0, 0);
             fs->handle = fh;
@@ -655,7 +655,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             fs->flag = 1;
             fs->data = (u8*)CfRes_tryResolveToken(holder->equipPtrs[i], &outType);
             if (outType == 0xFFFFFFFF) {
-                syncFieldData__Q22cf13CfGameManagerFv(charId, 0);
+                cf::CfGameManager::syncFieldData(charId, 0);
             }
         }
     }
@@ -791,7 +791,7 @@ int CModelDispEquip::LoadModelArc(u32 param) {
     // Positive-condition nesting: retail branches OVER the body to the shared
     // li r3,0 tail (bne/blt), instead of early-returning from inside.
     if (this->modelFileHandle == 0) {
-        void* h = getBdatEntryColumn__Q22cf13CfGameManagerFv(param, 5);
+        u32 h = cf::CfGameManager::getBdatEntryColumn(param, 5);
         // false-init + explicit field stores keep MWCC from emitting the
         // out-of-line FixStr(bool) call - retail inlines the two zero stores.
         ml::FixStr<64> buf(false);
@@ -801,9 +801,9 @@ int CModelDispEquip::LoadModelArc(u32 param) {
         // 15..21). Keeping the insert inside the arg expression makes MWCC
         // copy the manager handle out of r3 (mr r6) before taking &buf.
         Tok_FormatStr(buf,
-                      __rlwimi(((u32)param << 20) | 0x78000000, (u32)h, 22, 15, 21),
+                      __rlwimi(((u32)param << 20) | 0x78000000, h, 22, 15, 21),
                       1, 1);
-        int size = getFileSize__11CDeviceFileFPCc(buf.mString, 1);
+        int size = CDeviceFile::getFileSize(buf.mString, 1);
         if (size >= 0) {
             u32 alloc = PartyStateWin_PickAllocHandle(&ctx, (u32)size);
             CFileHandle* fh =

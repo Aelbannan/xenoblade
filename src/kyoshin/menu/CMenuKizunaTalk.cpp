@@ -10,10 +10,10 @@
 
 #include "kyoshin/menu/CMenuKizunaTalk.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
-
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
-
 #include "functions.hpp"
+#include "monolib/device/CDeviceFile.hpp"
 
 #include "monolib/util/MemManager.hpp"
 #include "monolib/lib/CLibLayout.hpp"
@@ -62,7 +62,7 @@ CMenuKizunaTalk::~CMenuKizunaTalk() {}
 // character's affinity-talk-seen BDAT flag.
 void CMenuKizunaTalk::Init() {
     IWorkEvent* evt = this;
-    mFile2 = (CFileHandle*)readCommonArchiveFile__11CDeviceFileFUlPCcP10IWorkEventii(
+    mFile2 = CDeviceFile::readCommonArchiveFile(
         KyoshinHeap_GetField44(), lbl_eu_80505118, evt, 0, 0);
     CtrlRemote_SetSharedBit(mCharId + 0x3440, 1);
 }
@@ -137,13 +137,13 @@ void kickoffKizunaWindow(CMenuKizunaTalk* self) {
     }
     self->mFieldA0 = 1;
     checkKizunaGate(self);
-    // Shared CSysWin scratch plus a full CCur18-sized cursor scratch.
-    KizunaScratch scratch;
+    // Cases 0/2 assign a real CSysWin temporary: MWCC emits its ctor,
+    // the memberwise copy into the panel, and the dtor at end of statement.
     switch (self->mFieldA4) {
     case 0:
-        __ct__7CSysWinFUc(&scratch.mWin0[0], 0);
-        self->mSysWin = *reinterpret_cast<const CSysWin*>(&scratch.mWin0[0]);
-        __dt__7CSysWinFv(&scratch.mWin0[0], -1);
+        // Direction 0: build/copy/destroy the temp, then dispatch the
+        // layout-build virtual exactly as the retail sequence does.
+        self->mSysWin = CSysWin(0);
         self->mSysWin.loadSystemArc();
         break;
     case 1: {
@@ -153,15 +153,15 @@ void kickoffKizunaWindow(CMenuKizunaTalk* self) {
             evt = &static_cast<IWorkEvent&>(*self);
         }
         self->mFile1 =
-            (CFileHandle*)readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+            CDeviceFile::readFile(
                 (u32)mtl::MemManager::getHandleMEM2(), &lbl_eu_80505118[0x1c],
                 evt, 0, 0);
         break;
     }
     case 2: {
-        __ct__7CSysWinFUc(&scratch.mWin2[0], 3);
-        self->mSysWin = *reinterpret_cast<const CSysWin*>(&scratch.mWin2[0]);
-        __dt__7CSysWinFv(&scratch.mWin2[0], -1);
+        // Direction 3: same construct/copy/destroy cycle, followed by
+        // seeding the cursor from the shared arc resource accessor.
+        self->mSysWin = CSysWin(3);
         self->mSysWin.loadSystemArc();
 
         self->mCur = CCur18(CUICfManager_getArcResourceAccessor());
@@ -251,20 +251,20 @@ void advanceKizunaWindow(CMenuKizunaTalk* self) {
 // (co-op) and the others.
 // ---------------------------------------------------------------------------
 void driveKizunaTalkPad(CMenuKizunaTalk* self) {
-    KizunaTalkPadData* pad = getCfPadData__Q22cf13CfGameManagerFv();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 cancel, confirm, left, right;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Player 0 (co-op): D-pad bits sit at different positions.
-        u32 pressed = pad->mPressedFlags;
-        u32 turbo = pad->mTurboFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
+        u32 turbo = pad->mTurboPressButtonFlags;
         cancel = (turbo & 0x8004) != 0;
         // Two-bit gather (bits 0x10000|0x8) -> MWCC rlwinm/rlwimi form.
         confirm = (turbo & 0x10008) != 0;
         left = (pressed >> 21) & 1;
         right = (pressed >> 22) & 1;
     } else {
-        u32 pressed = pad->mPressedFlags;
-        u32 turbo = pad->mTurboFlags;
+        u32 pressed = pad->mPad.mPressedButtonFlags;
+        u32 turbo = pad->mTurboPressButtonFlags;
         cancel = (turbo & 0x8004) != 0;
         confirm = (turbo & 0x10008) != 0;
         left = (pressed >> 4) & 1;

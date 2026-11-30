@@ -2,6 +2,7 @@
 extern const char lbl_eu_80526324[];
 extern const char lbl_eu_80526300[];
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGimmickJump.hpp"
 extern const char lbl_eu_80508728[];
 #include "monolib/scn/CScn.hpp"
@@ -20,8 +21,8 @@ __attribute__((used, aligned(8))) __data_CfGimmickJump __data_CfGimmickJump_blob
     {0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00},
     {0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00}
 };
-#define lbl_eu_805359B0 ((char*)&__data_CfGimmickJump_blob.a)
-#define lbl_eu_805359D4 ((char*)&__data_CfGimmickJump_blob.b)
+// Unused CfGimmickWarp blob aliases removed.
+// Keep line positions stable for -ipa file.
 #define lbl_eu_805359E8 ((char*)&__data_CfGimmickJump_blob.c)
 // .rodata strings (retail 0x70): class-name tag + bdat column-name blob.
 __attribute__((used))
@@ -148,7 +149,7 @@ static inline cf::CfObjectActor* jumpActorFromPlayer(void* player) {
 
 static inline const CfGimmickJumpVec3* jumpPlayerPosition(int index) {
     cf::CfObjectActor* actor =
-        jumpActorFromPlayer(getPlayer__Q22cf13CfGameManagerFi(index));
+        jumpActorFromPlayer(cf::CfGameManager::getPlayer(index));
     if (actor == 0) {
         return 0;
     }
@@ -360,7 +361,7 @@ extern "C" void CfGimmickJump_StartLift(CfGimmickJump* self) {
 
     if (self->effectId != 0) {
         CfGimmickJumpVec3 position = self->position;
-        void* player = getPlayer__Q22cf13CfGameManagerFi(0);
+        void* player = cf::CfGameManager::getPlayer(0);
         if (player != 0) {
             position.y =
                 reinterpret_cast<const CfGimmickJumpVec3*>(
@@ -390,7 +391,7 @@ extern "C" void CfGimmickJump_WaitLift(CfGimmickJump* self) {
             position.x = self->position.x;
             position.y = self->position.y;
             position.z = self->position.z;
-            void* player = getPlayer__Q22cf13CfGameManagerFi(0);
+            void* player = cf::CfGameManager::getPlayer(0);
             if (player != 0) {
                 position.y =
                     reinterpret_cast<const CfGimmickJumpVec3*>(
@@ -419,7 +420,7 @@ extern "C" void CfGimmickJump_RunLift(CfGimmickJump* self) {
     if (self->soundHandle != 0) {
         if (CfSoundMan_TouchSlotById(self->soundHandle) != 0) {
             CfGimmickJumpVec3 position = self->position;
-            void* player = getPlayer__Q22cf13CfGameManagerFi(0);
+            void* player = cf::CfGameManager::getPlayer(0);
             if (player != 0) {
                 position.y =
                     reinterpret_cast<const CfGimmickJumpVec3*>(
@@ -456,7 +457,7 @@ extern "C" void CfGimmickJump_RunLift(CfGimmickJump* self) {
             if ((self->flags & moveBit) != 0) {
                 continue;
             }
-            void* player = getPlayer__Q22cf13CfGameManagerFi(index);
+            void* player = cf::CfGameManager::getPlayer(index);
             cf::CfObjectActor* actor = jumpActorFromPlayer(player);
             if (actor == 0) {
                 continue;
@@ -503,7 +504,7 @@ extern "C" void CfGimmickJump_RunLift(CfGimmickJump* self) {
         }
 
         finished = false;
-        void* player = getPlayer__Q22cf13CfGameManagerFi(index);
+        void* player = cf::CfGameManager::getPlayer(index);
         cf::CfObjectActor* actor = jumpActorFromPlayer(player);
         if (actor == 0) {
             continue;
@@ -578,7 +579,7 @@ extern "C" void CfGimmickJump_RunLift(CfGimmickJump* self) {
             u32 stateBit = 2u << index;
             u32 moveBit = 0x10u << index;
             if ((self->flags & stateBit) != 0 && (self->flags & moveBit) == 0) {
-                void* player = getPlayer__Q22cf13CfGameManagerFi(index);
+                void* player = cf::CfGameManager::getPlayer(index);
                 if (player != 0) {
                     JumpPlayerFieldC4* entry =
                         reinterpret_cast<JumpPlayerFieldC4*>(player);

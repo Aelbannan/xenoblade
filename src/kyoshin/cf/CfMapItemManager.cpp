@@ -29,8 +29,8 @@ char sMapItemPerScratchKey[8] = "itm?Per";
 #include "monolib/math.hpp"
 #include <new>
 
-// KEEP (extern-C cleanup 2026-10-23): CfSoundMan.hpp cannot be included in this TU (its headers clash with local copies).
-extern "C" u16 playActorSound__Q22cf10CfSoundManFUlUlUlUlf(u32 a, u32 b, u32 c, u32 d, f32 e);
+#include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 
 // The .sdata2 pool is emitted by MWCC from the literals at their use sites.
 // These three constants belong to the CActorParam TU's pool (and the two
@@ -65,16 +65,15 @@ void* MapFx_ResolveOwner(void* p);
 int func_80083118__Q22cf13CfGameManagerFv(int v);
 int CfGimmick_CheckStateFlag2CC8(int v);
 
-u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+// cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 v);
-int isAnyFieldFlagSet__Q22cf13CfGameManagerFv();
 int isSceneReadyForInput__Q22cf13CfGameManagerFv();
 void* CItem_thunkAllocRecord(int v);
 int UIWin_BuildFlagBuf(int a, int b, int c, int d);
 void setInputMaskByAmount__Q22cf13CfGameManagerFv(u32 v, f32 amount);
 void hikariInitRecordTimers(u32 h);
 u32 hikariAddRecord(u8* a, u32* b, int c);
-void* getPlayer__Q22cf13CfGameManagerFi(int idx);
+// cf::CfGameManager::getPlayer(int) declared in CfGameManager.hpp.
 }
 u32 Bdat_GetRowBase_B41C(void* p);
 int MapSelectSCIsCreated();
@@ -454,7 +453,7 @@ int CfMapItemManager::updateMapItems(ml::CVec3* pos) {
     void* table = (void*)self->getItemTable();
     u32 clock = getReloadParam0();
     u16 curArea = cf::CfGameManager::getCurrentSlotIndex();
-    u16 curMap = getQueuedFileEventCount__Q22cf13CfGameManagerFv();
+    u16 curMap = cf::CfGameManager::getQueuedFileEventCount();
 
     // Declaration order fixes the stack-cell layout (later locals get lower
     // slots): then the seven column cells downward from sp+0x20.
@@ -660,10 +659,10 @@ void CfMapItemManager::tryPickupMapItem() {
     CfMapItem* pick;        // doubles as the final-ok flag (retail li r31,1)
     int idx;
 
-    pv = (u32)getPlayer__Q22cf13CfGameManagerFi(0);
+    pv = (u32)cf::CfGameManager::getPlayer(0);
     if (pv == 0) return;
     if (gmGameFlags & 0x00400000) return;          // bit 22: cutscene-ish gate
-    if (isAnyFieldFlagSet__Q22cf13CfGameManagerFv() != 0) return;
+    if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
     if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) return;
@@ -724,7 +723,7 @@ void CfMapItemManager::tryPickupMapItem() {
         rec->handle = 0;
         if (self->field_3806 != 0) self->field_3806--;
     }
-    playActorSound__Q22cf10CfSoundManFUlUlUlUlf(0, 0x45, 0, 0, 0.6f);
+    cf::CfSoundMan::playActorSound(0, 0x45, 0, 0, 0.6f);
     if (self->isEventActive()) {
         // No event: wipe the record and bump the flag-table reset counter.
         CUICfManager_queueGetItemMenuNarrowed(kind);

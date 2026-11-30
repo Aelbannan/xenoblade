@@ -12,19 +12,6 @@ using namespace ml;
 class CDesktop;
 extern "C" {
     extern const char lbl_eu_8066A428[];
-    // Weak vtable slots (normally via data_vtables.hpp, which spells __RTTI__*
-    // and trips MWCC 10322 under -ipa file in this TU). The IWorkEvent slots
-    // cleaned here use the real member declarations in IWorkEvent.hpp.
-    bool WorkEvent3__10IWorkEventFPv(IWorkEvent*, UNKTYPE*);
-    bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-    void wkUpdate__11CWorkThreadFv(CWorkThread* self);
-    void wkRender__11CWorkThreadFv(CWorkThread* self);
-    void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
-    bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread*, WORK_ID wid);
 }
 extern "C" __declspec(section ".rodata") u32 lbl_eu_80522ED0[4] = { 0x43446576, 0x69636547, 0x58000000, 0x00000000 };
 int CDeviceGX::gxHeapSize = 0x00200000;
@@ -33,7 +20,7 @@ const char* CDeviceGX::someString = lbl_eu_8066A428;
 // lbl_eu_8056CA20 (the RTTI base-list, 0x28) resolves to the retail data
 // object at link -- only its reloc name must match.
 extern "C" u32 lbl_eu_8056CA20[];
-extern "C" __declspec(section ".sdata") u32 lbl_eu_80663758[2] = { (u32)&lbl_eu_80522ED0, (u32)&lbl_eu_8056CA20 };
+// (compiler-emitted RTTI for CDeviceGX supplies the retail RTTI object)
 extern "C" CGXCache* cacheInstance__9CDeviceGX = nullptr;
 extern "C" u32 lbl_eu_806656A8 = 0;
 extern "C" CDesktop* lbl_eu_806656AC = nullptr;

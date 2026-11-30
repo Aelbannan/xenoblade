@@ -84,7 +84,7 @@ void CtrlEnemy_UnkFunc_800877A8(cf::CtrlEnemy* self) {
     void* enemy;
     int kept;
 
-    getInstance__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x1000000) != 0) goto fail;
     actor = self->field_0x80;
     w34 = *actor->field_04->b030();
@@ -348,7 +348,7 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
             continue;
         }
         sub = (obj != 0) ? (void*)&obj->mSub : obj;
-        if (sub != getPlayer__Q22cf13CfGameManagerFi(0)) {
+        if (sub != cf::CfGameManager::getPlayer(0)) {
             cmdWord = *(u32*)obj->field_04->b030();
             if (testActorStatus(obj, &cmdWord, 0x802) != 0) {
                 continue;

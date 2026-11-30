@@ -32,8 +32,8 @@
 #include "kyoshin/CKizunagram.hpp"
 extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
 
-class UnkClass_8045F564;
-extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
+// UnkClass_8045F564 is declared in monolib/lib/UnkClass_8045F564.hpp;
+// its real constructor is used below instead of a premangled C-linkage import.
 #include "kyoshin/code_80135FDC_State.hpp"
 // Authority: CPcKizunaChart/Big owned by CPcKizunagram.hpp (defines TU).
 // Shields for extern "C" drift (retail evidence: this TU uses u8 BdatGetU8Direct,
@@ -3454,7 +3454,7 @@ UI::CPassiveSkill::~CPassiveSkill() {}
 // Callee declarations (retail plain/mangled names; also declared in
 // CArtsInfo.hpp / CCollepedia.hpp for their TUs).
 u32 KyoshinHeap_GetField44();
-extern "C" void __dt__7CSysWinFv(void*, int);
+// CSysWin::~CSysWin() is declared in kyoshin/CSysWin.hpp; use the real dtor.
 
 // Skill-data load + learned-flag sweep (retail CPassiveSkill_loadSkillData): load the two
 // skill data files into the +0x18/+0x1C handles, reset the embedded syswin
@@ -3491,7 +3491,7 @@ extern "C" void CPassiveSkill_loadSkillData(UI::CPassiveSkill* self) {
     self->mSysWin.field_37 = reinterpret_cast<CSysWin*>(tempW)->field_37;
     self->mSysWin.field_38 = reinterpret_cast<CSysWin*>(tempW)->field_38;
     self->mSysWin.field_39 = reinterpret_cast<CSysWin*>(tempW)->field_39;
-    __dt__7CSysWinFv(reinterpret_cast<CSysWin*>(tempW), -1);
+    ((CSysWin*)tempW)->CSysWin::~CSysWin();
     self->mSysWin.loadSystemArc();
     for (u8 i = 1; i <= 0x15; i++) {
         u8 ch = (u8)(i + 0x28);
@@ -4017,7 +4017,7 @@ extern "C" int OnFileEvent__13CPassiveSkillFP10CEventFile(UI::CPassiveSkill* sel
         CPassiveSkill_learnAllSkills(self);
         self->field_18 = 0;
         self->mUnk8.validateHeap();
-        __dt__14Class_8045F858Fv(guard, -1);
+        ((Class_8045F858*)guard)->Class_8045F858::~Class_8045F858();
         return 1;
     }
 

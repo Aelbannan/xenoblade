@@ -37,7 +37,6 @@ extern char* Tok_FormatRes(u32 packed);
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void* CfRes_tryResolveToken(u32 packed, s32* outKind);
 extern "C" int CfRes_tryDelegateLoad1(u32 packed, int);
-extern int getFileSize__11CDeviceFileFPCc(const char* path, int param);
 
 extern u32 getScnCounter__Fv(void);
 
@@ -389,10 +388,10 @@ void CREvtModelObj::stepLoad() {
 
             ml::FixStr<64> kpPath = path;
             kpPath += ".kp";
-            int kpSize = getFileSize__11CDeviceFileFPCc(kpPath.c_str(), 1);
+            int kpSize = CDeviceFile::getFileSize(kpPath.c_str(), 1);
             ml::FixStr<64> chrPath = path;
             chrPath += ".chr";
-            int size = getFileSize__11CDeviceFileFPCc(chrPath.c_str(), 1);
+            int size = CDeviceFile::getFileSize(chrPath.c_str(), 1);
             if (size <= 0) {
                 path += ".kp";
                 size = kpSize;

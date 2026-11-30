@@ -43,20 +43,20 @@ extern "C" CMakeCrystalWin* __ct__CMakeCrystalWin(CMakeCrystalWin* _this, u32 ar
 
 /*
  * Destructor. Written as a free function with an explicit flags parameter
- * (same scheme as CMenuSave's dtor): the embedded CModelDispMakeCrystal
- * class header declares no fields yet, so a real member destructor cannot
- * emit the retail __dt__21CModelDispMakeCrystalFv call at the right offset.
- * Subobjects are destroyed in reverse construction order with the -1
- * subobject flag, then conditional operator delete when flags > 0.
+ * (same scheme as CMenuSave's dtor), because callers in CMenuMakeCrystal.cpp
+ * still invoke the flat retail name. The four embedded objects are destroyed
+ * with real qualified C++ dtor calls in reverse construction order, then
+ * conditional operator delete when flags > 0. Qualified calls preserve the
+ * direct bl to each subobject dtor.
  */
 #pragma push
 #pragma optimize_for_size on
 extern "C" CMakeCrystalWin* __dt__15CMakeCrystalWinFv(CMakeCrystalWin* _this, int flags) {
     if (_this != 0) {
-        __dt__5CLoadFv(&_this->mLoad, -1);
-        __dt__13CMCCrystalBoxFv(&_this->mCrystalBox, -1);
-        __dt__21CModelDispMakeCrystalFv(reinterpret_cast<CModelDispMakeCrystal*>(&_this->mModelDispArea), -1);
-        __dt__11CTitleAHelpFv(&_this->mTitleAHelp, -1);
+        _this->mLoad.CLoad::~CLoad();
+        _this->mCrystalBox.CMCCrystalBox::~CMCCrystalBox();
+        reinterpret_cast<CModelDispMakeCrystal*>(&_this->mModelDispArea)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
+        _this->mTitleAHelp.CTitleAHelp::~CTitleAHelp();
         if (flags > 0) {
             operator delete(_this);
         }
@@ -261,14 +261,14 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self) {
             u8 dispTemp[0x2DD8];   // CModelDispMakeCrystal temp at +0x8
             __ct__13CMCCrystalBoxFUc(reinterpret_cast<CMCCrystalBox*>(boxTemp), 0);
             MakeCrystalCopyBox(&self->mCrystalBox, reinterpret_cast<const CMCCrystalBox*>(boxTemp));
-            __dt__13CMCCrystalBoxFv(reinterpret_cast<CMCCrystalBox*>(boxTemp), -1);
+            reinterpret_cast<CMCCrystalBox*>(boxTemp)->CMCCrystalBox::~CMCCrystalBox();
             self->mCrystalBox.initCrystalBoxResources();
 
             // Rebuild the model display the same way (temp constructed with
             // the owning scene, copied in, destroyed).
             __ct__21CModelDispMakeCrystalFP4CScn(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), self->mScene);
             MakeCrystalCopyDispArea(&self->mModelDispArea[0], &dispTemp[0]);
-            __dt__21CModelDispMakeCrystalFv(reinterpret_cast<CModelDispMakeCrystal*>(dispTemp), -1);
+            reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
             MakeCrystal_InitFiles(reinterpret_cast<CModelDispMakeCrystal*>(self->mModelDispArea));
             self->mTitleAHelp.func_801C41E8(0x30);
         } else {

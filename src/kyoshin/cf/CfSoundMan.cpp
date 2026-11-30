@@ -639,7 +639,7 @@ void CfSoundMan_UpdateSlot(CfSoundSlot* slot) {
     u32 inactive = (u32)__cntlzw(rawBit) >> 5;
     if (((u32)__cntlzw(inactive) >> 5) != 0) {
         UnkClass_800821F8Snd* mgr =
-            (UnkClass_800821F8Snd*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+            (UnkClass_800821F8Snd*)cf::CfGameManager::getCameraDataBlock();
         if (mgr != NULL) {
             // Refresh the slot's stored position in place (out = slot + 8).
             CfSoundMan_ReadSlotPosition(slot, (CfSoundActorPos*)&slot->field_0x08);

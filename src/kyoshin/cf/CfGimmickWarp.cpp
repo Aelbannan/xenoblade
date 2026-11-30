@@ -751,7 +751,7 @@ void CfGimmickWarp_DoWarp(WarpData* self) {
             }
         }
 
-        cf::CObjectState* manager = reinterpret_cast<cf::CObjectState*>(getCameraDataBlock__Q22cf13CfGameManagerFv());
+        cf::CObjectState* manager = reinterpret_cast<cf::CObjectState*>(cf::CfGameManager::getCameraDataBlock());
         if (manager != 0) {
             manager->checkStateFlags(0);
         }

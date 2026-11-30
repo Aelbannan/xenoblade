@@ -139,7 +139,7 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
         Tok_FormatStr(reinterpret_cast<ml::FixStr<64>&>(buf), packed, 1, 0);
         len += strlen(".lod");
         strcat(buf, ".lod");
-        int size = getFileSize__11CDeviceFileFPCc(buf, 1);
+        int size = CDeviceFile::getFileSize(buf, 1);
         if (size > 0) {
             u32 rounded = (size + 0x7FF) & ~0x7FF;
             UnkRes866A0* res = CfRes_getInstPtr134();
@@ -258,7 +258,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         if (self->field_0xDC != 0) {
             self->field_0xEC = Scn_InitGlobalB(gmScene, self->field_0xDC, buf);
             initNodePool__17UnkClass_8047CD0CFv(&self->field_0x2F2C,
-                                                 getHandleMEM1__Q23mtl10MemManagerFv(), 0xB0000, 0x32);
+                                                 (void*)mtl::MemManager::getHandleMEM1(), 0xB0000, 0x32);
             initFromConfig__17UnkClass_8047CD0CFv(&self->field_0x2F2C, self->field_0xDC);
         }
         if (self->field_0xE0 != 0) {

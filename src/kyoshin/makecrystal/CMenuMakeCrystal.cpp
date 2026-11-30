@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "monolib/scn/CScn.hpp"
 
 // Render-gate mode bitfield (.sbss); bit 21 set means rendering is blocked.
 extern u32 gmPauseFlags;
@@ -38,8 +39,7 @@ void BgTex_Tick_3D54(void* self);                            // CBgTex animate
 
 void mkCrystalTick(void* self);                            // CMakeCrystalWin tick
 void ArtsInfo_SetReadyFlag();
-void __ct__6CBgTexFUc(void* self, int arg);
-void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* self, const void* src);
+// CBgTex and UnkClass_8045F564 copies use their real C++ declarations.
 void Scn_SetPauseFlag(void*, int);
 void BgTex_Release_3D9C(void*);
 void mkCrystalTeardown(void*);
@@ -51,17 +51,17 @@ void BgTex_Acquire_3C14(void* self);                            // CBgTex init
 void MakeCrystalCopyDispArea(void* dst, const void* src);            // big state copy
 void MakeCrystalCopyBox(void* dst, const void* src);                  // crystal-box state copy
 
-// a real assignment inlines here until the sibling copies in Init are real
-// assignments too (MWCC_CASES inlining Rule B).
+// CTitleAHelp's copy is still bound literally; its owning header is outside
+// this translation unit.
 extern "C" void __as__11CTitleAHelpFRC11CTitleAHelp(void* dst, void* src);
 void MakeCrystalCopyStateRecord(void* dst, const void* src);            // state record copy
-void addRenderCB__4CScnFP10IScnRenderUlUl(void* scn, void* render, u32 a, u32 b);
+// The render callback is registered through CScn::addRenderCB (see CScn.hpp).
 
 
 
 
 void* __dt__15CMakeCrystalWinFv(void*, int); // Init's stack temporary
-void __dt__6CBgTexFv(void*, int);
+// CBgTex's destructor is emitted by the temporary's scope.
 void __ct__CMakeCrystalWin(void* self, u32 arg4, u32 arg5);
 }
 void MakeCrystalInitWin(CMenuMakeCrystal* self);
@@ -109,8 +109,8 @@ struct MCWinTemp {
 // Trailing state bytes of CMenuMakeCrystal written by Init.
 struct MCTailState {
     u8 _00[0x74];
-    u32 field_0x74;
-    u32 field_0x78;
+    CFileHandle* field_0x74;
+    nw4r::lyt::Layout* field_0x78;
     u8 field_0x7C;
     u8 field_0x7D;
     u8 field_0x7E;
@@ -146,15 +146,15 @@ void CMenuMakeCrystal::Init() {
 
     // Build a temporary CBgTex, clone its UnkClass sub-object into this+0x64
     // plus its scalar fields into this+0x74..+0x7E, then destroy the temp.
-    MCBgTemp bg;
-    __ct__6CBgTexFUc(&bg, 0);
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(reinterpret_cast<u8*>(this) + 0x64, bg.unk);
-    reinterpret_cast<MCTailState*>(this)->field_0x74 = bg.field_0x14;
-    reinterpret_cast<MCTailState*>(this)->field_0x78 = bg.field_0x18;
-    reinterpret_cast<MCTailState*>(this)->field_0x7C = bg.field_0x1C;
-    reinterpret_cast<MCTailState*>(this)->field_0x7D = bg.field_0x1D;
-    reinterpret_cast<MCTailState*>(this)->field_0x7E = bg.field_0x1E;
-    __dt__6CBgTexFv(&bg, -1);
+    {
+        CBgTex bg(0);
+        mBgTex.mMemRegion = bg.mMemRegion;
+        reinterpret_cast<MCTailState*>(this)->field_0x74 = bg.mFileHandle;
+        reinterpret_cast<MCTailState*>(this)->field_0x78 = bg.mLayout;
+        reinterpret_cast<MCTailState*>(this)->field_0x7C = bg.mLayoutReady;
+        reinterpret_cast<MCTailState*>(this)->field_0x7D = bg.mLoaded;
+        reinterpret_cast<MCTailState*>(this)->field_0x7E = bg.mPtmMode;
+    }
 
     BgTex_Acquire_3C14(reinterpret_cast<u8*>(this) + 0x60);
 
@@ -193,9 +193,7 @@ void CMenuMakeCrystal::Init() {
     if (this != NULL) {
         render = reinterpret_cast<u8*>(this) + 0x58;
     }
-    addRenderCB__4CScnFP10IScnRenderUlUl(
-        *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0x5C), render,
-        0xD, 1);
+    mScene->addRenderCB(static_cast<IScnRender*>(render), 0xD, 1);
     Scn_SetPauseFlag(*reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0x5C),
                   0);
 
@@ -239,13 +237,13 @@ struct MCStateBytes6 {
 };
 struct MCStateRecord {
     u8 _00[0x04];
-    u8 base[0x10];   // 0x04-0x13: UnkClass_8011C974 sub-object
+    UnkClass_8045F564 base;  // 0x04-0x13: UnkClass_8011C974 sub-object
     MCStateWords words;    // 0x14-0x27
     MCStateBytes6 bytes;   // 0x28-0x2D
 };
 
 MCStateRecord* MakeCrystalCopyStateRecord(MCStateRecord* dst, volatile MCStateRecord* src) {
-    __as__17UnkClass_8045F564FRC17UnkClass_8045F564(dst->base, (const void*)src->base);
+    dst->base = const_cast<const UnkClass_8045F564&>(src->base);
     dst->words.w0 = src->words.w0;
     dst->words.w1 = src->words.w1;
     dst->words.w2 = src->words.w2;
@@ -260,8 +258,9 @@ MCStateRecord* MakeCrystalCopyStateRecord(MCStateRecord* dst, volatile MCStateRe
     return dst;
 }
 
-#include "monolib/scn/CScn.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
+
+// CScn is included above, next to the other monolib headers.
 
 void CMenuMakeCrystal::Term() {
     CDeviceVI::waitForDrawDone();

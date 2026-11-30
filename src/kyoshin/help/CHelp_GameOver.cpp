@@ -8,7 +8,7 @@ bool CHelp_GameOver::isAvailable() {
     if (isHelpPopupReady(cf::CHelpManager::sInstance) == 0) {
         return false;
     }
-    if (unkC != 0 && CfGameManager::getQueuedFileEventCount() < unkC) {
+    if (unkC != 0 && (s32)CfGameManager::getQueuedFileEventCount() < unkC) {
         return false;
     }
     if (mFlag10 != 0 && cf::CHelpManager::sInstance->mField18 == 0) {

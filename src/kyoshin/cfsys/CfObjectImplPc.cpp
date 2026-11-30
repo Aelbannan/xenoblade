@@ -9,6 +9,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
+#include "kyoshin/cfsys/CfWalkerCore.hpp"
 #include "kyoshin/cf/CPcEffect07.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cfsys/WalkerApi.hpp"
@@ -40,7 +41,7 @@ void func_8004B9D4(void* obj, u32 a, u32 b, void* c, u32 d);
 // native jumptables (0xC8/0x8C, same order), so these two objects +
 // the compiler jts + MWCC's 8-align pad ARE the 0x290 section.
 extern "C" {
-extern void __dt__Q22cf18CfObjectImplWalkerFv();
+// CfObjectImplWalker::~CfObjectImplWalker is declared by CfWalkerCore.hpp.
 extern void ObjPc_ArtsCmdFeedback_6F30(cf::CfObjectImplPc* self, int arg2, int arg3, int arg4);
 extern void ObjPc_BattleEffectDispatch_70BC(cf::CfObjectImplPc* self, u32 id, CfObjectImplPcEvt* param);
 extern void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token, cf::CfObjectImplPcEvtCmd* evt);
@@ -2214,7 +2215,7 @@ void ObjPc_TickPlayer_A458(cf::CfObjectImplPc* self)
     MoveImplStartDispatch(self);
     self->field_18->field_3F60->field_0C |= 0x400000;
     if (self->field_14->field_8C == 8) {
-        if (getQueuedFileEventCount__Q22cf13CfGameManagerFv() >= 0x167) {
+        if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
             self->field_14->field_98->vf28(lbl_eu_804FC758 + 0x3B, 0);
         }
     }

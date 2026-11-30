@@ -88,7 +88,6 @@ extern "C" {
 
     // ---- scene / resource helpers ----
     bool Scn_IsAnimActiveOrNull(void* ptr);
-    int getFileSize__11CDeviceFileFPCc(const char* path, int flags);
     void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* mgr, const void* name, int flag);
     void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* mgr, void* resource);
     void scnLgtPushLgtValue(CScnEnvLgtCtrlResList* mgr, u16 value, float amount);

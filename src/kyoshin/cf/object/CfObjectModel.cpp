@@ -1179,8 +1179,6 @@ extern char __RTTI__Q22cf13CfObjectModel[];
 extern char __RTTI__Q22cf8CfObject[];
 extern char __RTTI__Q22cf12CObjectParam[];
 extern char __RTTI__Q22cf12CObjectState[];
-extern const void* lbl_eu_80529128[114];
-extern const void* lbl_eu_805292F0[10];
 extern const void* modelVtable29318[114];
 extern const void* modelVtable294E0[94];
 

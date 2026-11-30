@@ -166,7 +166,7 @@ struct CfGameManagerTermFields {
 // C-ABI imports (retail emits these unmangled). The .sbss/.rodata labels each
 // interacts with are noted on the decl.
 extern "C" void* Bdat_GetTable_AA34();                    // bdat refresh (paired with the lbl_eu_80504A3C fp lookup)
-extern "C" void __ct__17UnkClass_8045F564Fv(void* self); // layout-memory region ctor
+// UnkClass_8045F564's ctor is declared in monolib/lib/UnkClass_8045F564.hpp.
 
 // GetItemMulti_HandlePad); sysWinSwitchKindPane/BFC8 take CSysWin* (declared in CSysWin.hpp).
 // Item removal helpers (item sweeps in GetItemMulti_PruneEntries): release an entry

@@ -36,7 +36,6 @@ extern "C" {
 // External function declarations
 // ============================================================
 extern "C" {
-    void getEventHalfwordPair__Q22cf13CfGameManagerFv(u16*, u16*);
     int KyoshinHeap_GetPtrTblB(int, int);
     int KyoshinHeap_GetBaseTblRaw(u8);
     int KyoshinHeap_GetBaseTblPlus96k(u8);
@@ -57,10 +56,6 @@ extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     void triggerObjsByType(void);
     void EffSched_LookupA(void*, void*);
     void EffSched_LookupB(void*, void*);
-
-
-
-    void cancel__11CDeviceFileFP11CFileHandle(CFileHandle* pFileHandle);
 
 
 
@@ -239,7 +234,7 @@ void CfRes_abortEntryIO(int unused, ResInfoEntry* self) {
 void CfRes_resolveEventResource(int unused, ResInfoEntry* param) {
     if (param->field_0x10 == 0) {
         u16 a, b;
-        getEventHalfwordPair__Q22cf13CfGameManagerFv(&a, &b);
+        cf::CfGameManager::getEventHalfwordPair(&a, &b);
         u32 result = (u32)CfRes_findEntryById(param, (b << 10) | ((a << 20) | 0x60000000));
         if (result != 0) {
             u32* fc18 = lbl_eu_8065FC18;

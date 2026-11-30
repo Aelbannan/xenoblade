@@ -119,6 +119,7 @@ public:
     static CDeviceFile* getInstance();
     static void isRequestFile(const char* pPath);
     static void cancel(CFileHandle* pHandle);
+    static int getFileSize(const char* pPath, int param);
 };
 
 class CWorkSystem {
@@ -477,14 +478,10 @@ extern "C" bool isDeviceFileJobName(const char* name) {
            name == "CDeviceFileJobValidFileCri";
 }
 
-// File-size dispatch: the DVD getter is an old-MWCC-mangled import that
-// takes an extra (mangle-invisible) trailing arg forwarded from r4.
-extern "C" int getFileSize__14CDeviceFileDvdFPCc(const char* pPath, int param);
-
 // CDeviceFile::getFileSize(const char*). Returns -1 when the path is not a
 // plain relative path (absolute prefix, drive colon, or backslash root).
 // Only relative paths reach the DVD/CRI device query.
-extern "C" int getFileSize__11CDeviceFileFPCc(const char* path, int param) {
+int CDeviceFile::getFileSize(const char* path, int param) {
     int result = -1;
     int absolute;
     int len = strlen(path);
@@ -508,7 +505,7 @@ extern "C" int getFileSize__11CDeviceFileFPCc(const char* path, int param) {
         if (sStandbyReadyFlag) {
             result = CDeviceFileCri::getFileSize(path, param);
         } else {
-            result = getFileSize__14CDeviceFileDvdFPCc(path, param);
+            result = CDeviceFileDvd::getFileSize(path, param);
         }
     }
     return result;

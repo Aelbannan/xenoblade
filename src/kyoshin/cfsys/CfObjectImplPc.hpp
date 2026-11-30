@@ -981,7 +981,6 @@ void MoveImplResetFull(void* self);
 void MoveImplRunEffectVirtuals(void* self, u32 param);
 void MoveImplStartDispatch(void* self);
 int isBattleStatusActive(void* obj, int id);
-extern "C" u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void); // canonical u32 form
 void MoveImplInitFields(u8* self);
 void CharEffInit(u8* a, u8* b, u8* c);
 extern "C" void attachOwner(u8* self, u8* owner);

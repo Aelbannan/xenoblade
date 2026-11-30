@@ -126,7 +126,7 @@ void CtrlRemote_FrameUpdate(CtrlPcVf44* self)
 void func_80098EF8(CtrlPcVf38* self)
 {
     cf::CfGameManager::getInstance();
-    UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     CtrlVoiceHandle* actionSrc =
         (CtrlVoiceHandle*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
 
@@ -601,7 +601,7 @@ void CtrlRemote_PollPadLatchBit(cf::CtrlPc* self)
 void CtrlRemote_SweepAimVoiceFlags(CtrlPcVf38* self)
 {
     cf::CfGameManager::getInstance();
-    UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)getCameraDataBlock__Q22cf13CfGameManagerFv();
+    UnkClass_800821F8View* gm8 = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     CtrlVoiceHandle* actionSrc =
         (CtrlVoiceHandle*)findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
 
@@ -838,7 +838,7 @@ void CtrlRemote_SweepAimVoiceFlags(CtrlPcVf38* self)
 void CtrlRemote_MenuBattleSweep(CtrlPcVf37State* self)
 {
     cf::CfGameManager::getInstance();
-    getCameraDataBlock__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getCameraDataBlock();
     CtrlVoiceHandle* actionSrc =
         (CtrlVoiceHandle*)findObjectById(
             (s32)((CfObjAe80*)Selector_GetInstance())->mField90E4);
@@ -1004,7 +1004,7 @@ void CtrlRemote_MenuBattleSweep(CtrlPcVf37State* self)
 void CtrlRemote_PollActionLatchBit8(CtrlPcVf38* self)
 {
     cf::CfGameManager::getInstance();
-    getCameraDataBlock__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::getCameraDataBlock();
     void* handle = findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
     cf::CfGameManager::getInstance();
     if (isGlobalCamFlagSet(0x4000000)) {

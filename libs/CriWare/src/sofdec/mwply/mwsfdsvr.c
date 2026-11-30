@@ -272,6 +272,7 @@ s32 MWSFSVR_MainThrdProc(void* self) {
     s32 local_c;
     s32 local_8;
     s32 i;
+    MwPlySvrHndl* h;
 
     if (gpMwPlyTraceCb != NULL) {
         ((void (*)(void*, void*))(*(void***)gpMwPlyTraceCb)[9])(
@@ -281,7 +282,7 @@ s32 MWSFSVR_MainThrdProc(void* self) {
     if (lbl_eu_805FF39C == 1) {
         MWSFLibWork* wk = MWSFLIB_GetLibWorkPtr();
         if (MWSFLIB_GetLibWorkPtr()->prohibitFlag != 1) {
-            MwPlySvrHndl* h = (MwPlySvrHndl*)wk->svrHndls;
+            h = (MwPlySvrHndl*)wk->svrHndls;
             for (i = 0; i < 8; i++) {
                 if (h != NULL) {
                     if (h->obj != NULL) {
@@ -305,9 +306,8 @@ s32 MWSFSVR_MainThrdProc(void* self) {
     if (lbl_eu_805FF39C == 1) {
         MWSFLibWork* wk = MWSFLIB_GetLibWorkPtr();
         if (MWSFLIB_GetLibWorkPtr()->prohibitFlag != 1) {
-            MwPlySvrHndl* h = (MwPlySvrHndl*)wk->svrHndls;
-            s32 j;
-            for (j = 0; j < 8; j++) {
+            h = (MwPlySvrHndl*)wk->svrHndls;
+            for (i = 0; i < 8; i++) {
                 if (h != NULL) {
                     mwPlyExecInfiniteLoopHandle(h);
                 }
@@ -462,8 +462,8 @@ extern void* lbl_eu_806029F8;
 extern s32 SFD_ExecOne(void* self);
 extern s32 SJUNI_GetNumChunk(void* self, s32 mode);
 extern void MWSFSET_ExecSetCyclicFrameOutput(void* self);
-extern s32 MWSTM_IsFsStatErr(void);
-extern s32 MWSFLSC_IsFsStatErr(void);
+extern s32 MWSTM_IsFsStatErr();  // CRI unprototyped decl; callers pass the stream handle
+extern s32 MWSFLSC_IsFsStatErr();  // callers pass the LSC handle
 extern s32 LSC_GetNumStm(void* self);
 extern s32 mwPlyTermSupply(void* self);
 extern s32 mwPlyChkSupply(void* self);
@@ -524,10 +524,10 @@ s32 mwsfd_ExecSvrHndl(MwPlySvrHndl* self) {
         default:
             break;
         }
-        if (self->stm != NULL && MWSTM_IsFsStatErr() != 0) {
+        if (self->stm != NULL && MWSTM_IsFsStatErr(self->stm) != 0) {
             self->state = 4;
         }
-        if (self->lsc != NULL && MWSFLSC_IsFsStatErr() == 1) {
+        if (self->lsc != NULL && MWSFLSC_IsFsStatErr(self->lsc) == 1) {
             self->state = 4;
         }
         if (self->state == 1 || self->state == 2) {

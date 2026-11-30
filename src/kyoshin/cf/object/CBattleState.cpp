@@ -198,16 +198,14 @@ int cf::CBattleState::CBattleState_getStatusMask(u32 id) {
 // this+0x15AC status bit for that id is left alone; otherwise it's
 // cleared (ids >= 0x12f always clear, skipping the scan).
 void cf::CBattleState::CBattleState_clearEntriesByMask(u32 mask) {
-    // Birth i before entry so the induction var claims r31 (retail li r31,0).
-    int i;
-    i = 0;
+    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)this->unk8;
     u32 one = 1;
     int thirteen = 0xd;
-    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)this->unk8;
+    u32 id;
+    int stillActive;
+    int i;
+    i = 0;
     do {
-        u32 id;
-        int stillActive;
-
         if ((entry->unk30 & mask) != 0) {
             this->CBattleState_getLinkedActorId(entry);
             id = entry->unk0C;
@@ -639,10 +637,10 @@ kind_done:
         // Retail schedules memset args into the first pair of the
         // word-copy (lwz r6/r0, mr dest, li val/len, stw pair hi/lo).
         s = (u32*)slot;
-        a = s[0];
-        b = s[1];
-        savedWords[1] = b;
-        savedWords[0] = a;
+        b = s[0];
+        a = s[1];
+        savedWords[1] = a;
+        savedWords[0] = b;
         a = s[2];
         b = s[3];
         savedWords[3] = b;
@@ -1279,8 +1277,9 @@ P1_done:
 
     // -- Branch B ----------------------------------------------------
     if (getEnterStatusKind(arg->unk0C) == 0) {
-        if (!(arg->unk30 & 0x800)) {
-            if (arg->unk2E != 0 && !(arg->unk30 & 2) && !(arg->unk30 & 0x400)) {
+        u32 flags = arg->unk30;
+        if (!(flags & 0x800)) {
+            if (arg->unk2E != 0 && !(flags & 2) && !(flags & 0x400)) {
                 goto after_dispatch;
             }
             {
@@ -1293,11 +1292,12 @@ P1_done:
     }
 
     if (getEnterStatusKind(arg->unk0C) == 1) {
-        if (!(arg->unk30 & 0x800)) {
-            if (arg->unk2E != 0 && !(arg->unk30 & 2) && !(arg->unk30 & 0x400)) {
+        u32 flags = arg->unk30;
+        if (!(flags & 0x800)) {
+            if (arg->unk2E != 0 && !(flags & 2) && !(flags & 0x400)) {
                 goto after_dispatch;
             }
-            if (arg->unk30 & 0x20000) {
+            if (flags & 0x20000) {
                 u8* obj = (u8*)this->CBattleState_getOwner();
                 BtlDmg_FilterNotifyDamage(*(void**)(obj + 0x3F10), arg->unk0C, 0x20);
             } else {
@@ -1399,21 +1399,18 @@ after_dispatch:
                     {
                         sum1C = arg->unk1C;
                         slot->unk1C = sum1C;
-                        sum1C = sum1C + old1C;
                         sum20 = arg->unk20;
                         slot->unk20 = sum20;
-                        sum20 = sum20 + old20;
                         slot->unk24 = arg->unk24;
                         sum28 = arg->unk28;
                         slot->unk28 = sum28;
-                        sum28 = sum28 + old28;
                         slot->unk2C = arg->unk2C;
                         slot->unk2E = arg->unk2E;
                         u32 flags = arg->unk30;
-                        slot->unk28 = sum28;
+                        slot->unk28 = sum28 + old28;
                         flags |= 8;
-                        slot->unk20 = sum20;
-                        slot->unk1C = sum1C;
+                        slot->unk20 = sum20 + old20;
+                        slot->unk1C = sum1C + old1C;
                         slot->unk30 = flags;
                     }
                     this->CBattleState_notifyEntryUpdated(slot);
@@ -1429,9 +1426,8 @@ after_dispatch:
                     }
                     slot->unk0C = arg->unk0C;
                     {
-                        s32 sum10 = arg->unk10;
-                        slot->unk10 = sum10;
-                        sum10 = sum10 + old10;
+                        s32 raw10 = arg->unk10;
+                        slot->unk10 = raw10;
                         slot->unk14 = arg->unk14;
                         slot->unk16 = arg->unk16;
                         slot->unk18 = arg->unk18;
@@ -1443,8 +1439,8 @@ after_dispatch:
                         slot->unk2C = arg->unk2C;
                         slot->unk2E = arg->unk2E;
                         slot->unk30 = arg->unk30;
-                        slot->unk10 = sum10;
-                        if (slot->unk18 < sum10)
+                        slot->unk10 = raw10 + old10;
+                        if (slot->unk18 < slot->unk10)
                             slot->unk10 = slot->unk18;
                     }
                     slot->unk1C = slot->unk20;

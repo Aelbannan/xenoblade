@@ -1760,8 +1760,9 @@ void testAimWobble(cf::CtrlAct* self) {
                             (const nw4r::math::VEC3*)&self->mPos30);
         ml::CVec3 d = diff;
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
+        f32 f2;
         f32 f3 = 0.024543693f * ang;
-        f32 f2 = self->mField48 + f30;
+        f2 = self->mField48 + f30;
         while (ml::pi <= f2) f2 -= ml::tau;
         while (f2 < -ml::pi) f2 += ml::tau;
         f2 = f3 - f2;
@@ -1792,8 +1793,9 @@ void testAimWobble(cf::CtrlAct* self) {
                                 (const nw4r::math::VEC3*)&self->mPos30);
             ml::CVec3 d2 = diff2;
             f32 ang2 = nw4r::math::Atan2FIdx(d2.x, d2.z);
+            f32 f2b;
             f32 f3b = 0.024543693f * ang2;
-            f32 f2b = self->mField48 + f30b;
+            f2b = self->mField48 + f30b;
             while (ml::pi <= f2b) f2b -= ml::tau;
             while (f2b < -ml::pi) f2b += ml::tau;
             f2b = f3b - f2b;
@@ -1895,10 +1897,11 @@ void stepActMotion(cf::CtrlAct* self) {
                             (const nw4r::math::VEC3*)&self->mPos30);
         ml::CVec3 d = diff;
         f32 ang = nw4r::math::Atan2FIdx(d.x, d.z);
+        f32 f2;
         f32 f3 = 0.024543693f * ang;
-        // Wrap the facing reference (base + wobble) and the heading delta
+        // Wrap the facing reference
         // into (-pi, pi], then check the delta is within the wobble band.
-        f32 f2 = self->mField48 + f30;
+        f2 = self->mField48 + f30;
         while (ml::pi <= f2) f2 -= ml::tau;
         while (f2 < -ml::pi) f2 += ml::tau;
         f2 = f3 - f2;

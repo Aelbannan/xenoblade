@@ -1370,15 +1370,12 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
             Scn_ReleaseUnk80(gmScene, 0,
                           reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
         }
-        u32 w0, w1, w2;
         const u32* src = &sUpdateSequenceCallbacks0[0];
-        w0 = *src++;
+        u32 w0 = *src++;
         flag1 = true;
-        w1 = *src++;
-        self->field_0x40 = w1;
+        self->field_0x40 = *src++;
         self->field_0x3C = w0;
-        w2 = *src++;
-        self->field_0x44 = w2;
+        self->field_0x44 = *src++;
     } else {
         flag1 = false;
     }
@@ -1422,8 +1419,9 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
     } else {
         if ((s32)self->field_0x100 >= 1) {
             if ((self->field_0x5C & 0x400000) == 0) {
-                u32 scaled = 0;
+                u32 scaled;
                 u32 n = 0;
+                scaled = 0;
                 while (n < self->field_0xA8) {
                     UnkEvtListEntry* e = *(UnkEvtListEntry**)(
                         (u8*)self->field_0xA4 + scaled);
@@ -1436,8 +1434,8 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
         }
     }
     {
-        u32 scaled = 0;
         u32 n = 0;
+        u32 scaled = 0;
         while (n < self->field_0xA8) {
             UnkEvtListEntry* e = *(UnkEvtListEntry**)(
                 (u8*)self->field_0xA4 + scaled);
@@ -1454,7 +1452,7 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
             reinterpret_cast<u8*>(d0) + d0->field_0x4 * self->field_0xF8);
         if ((u32)self->field_0x100 >=
             (u32)(entry->field_0xC - 0xF)) {
-            if ((self->field_0x5C & 0x200000) == 0) {
+            if ((self->field_0x5C & 0x800000) == 0) {
                 EvtSeqC4Buf* buf = reinterpret_cast<EvtSeqC4Buf*>(self->field_0xC4);
                 s16 t = buf->field_0x44;
                 if (t == 2) {
@@ -1464,7 +1462,7 @@ void EvtSeqUpdateSequence(cf::CTaskREvtSequence* self) {
                     Scn_ReleaseUnk80(gmScene, 0xF,
                                   reinterpret_cast<EvtSeqVec4*>(&ml::CCol4::black));
                 }
-                self->field_0x5C |= 0x200000;
+                self->field_0x5C |= 0x800000;
             }
         }
     }
@@ -1583,12 +1581,13 @@ void EvtSeqDispatchObjs(cf::CTaskREvtSequence* self) {
     u32 n = 0;                // r27: accumulated list index
     u32 i = 0;                // r26: loop 1 counter
     self->field_0x100 = 0;
+    u32 idx = self->field_0xF8;
+    u32 stride;
     UnkStateTable_D0* table = self->field_0xD0;
     walk = self->field_0x120;
-    u32 stride = table->field_0x4;
+    stride = table->field_0x4;
     i = 0;
     off = 0;
-    u32 idx = self->field_0xF8;
 
     self->field_0x24C = reinterpret_cast<u32>(
         reinterpret_cast<u8*>(walk) + walk->field_0x14);
@@ -1637,9 +1636,9 @@ void EvtSeqDispatchObjs(cf::CTaskREvtSequence* self) {
     // List 2 (effect): field_0x23C id list, 2-word elements; dispatched via
     // the vtable+0x34 slot with (data, elem-address).
     {
-        u32 i2 = 0;      // r31
-        u32 off2 = 0;    // r30
         u32 k2 = n << 2; // r26
+        u32 off2 = 0;    // r30
+        u32 i2 = 0;      // r31
         while (i2 <
                reinterpret_cast<UnkStateC4Obj*>(self->field_0xC4)->field_0x20) {
             u32 word = *(u32*)((u8*)self->field_0x23C + off2);
@@ -1664,9 +1663,9 @@ void EvtSeqDispatchObjs(cf::CTaskREvtSequence* self) {
 
     // List 3 (light): field_0x240 id list, 3-word elements.
     {
-        u32 i3 = 0;      // r31
-        u32 off3 = 0;    // r30
         u32 k3 = n << 2; // r26
+        u32 off3 = 0;    // r30
+        u32 i3 = 0;      // r31
         while (i3 <
                reinterpret_cast<UnkStateC4Obj*>(self->field_0xC4)->field_0x24) {
             u32 word = *(u32*)((u8*)self->field_0x240 + off3);
@@ -1693,9 +1692,9 @@ void EvtSeqDispatchObjs(cf::CTaskREvtSequence* self) {
     // List 4 (movie): field_0x248 id list, 1-word elements; only when the
     // 0xEC gate is set.
     if (self->field_0xEC != 0) {
-        u32 i4 = 0;      // r31
-        u32 off4 = 0;    // r30
         u32 k4 = n << 2; // r26
+        u32 off4 = 0;    // r30
+        u32 i4 = 0;      // r31
         while (i4 < reinterpret_cast<UnkStateC4Obj*>(self->field_0xC4)
                         ->field_0x34) {
             u32 word = *(u32*)((u8*)self->field_0x248 + off4);
@@ -1747,7 +1746,7 @@ void EvtSeqDispatchObjs(cf::CTaskREvtSequence* self) {
         MaruShadowStoreGlobalFloat(entry->field_0x3C);
     }
     cf::CTaskCulling::setOccDisabled((entry->field_0x38 >> 3) & 1);
-    self->field_0x5C &= ~0xF00;
+    self->field_0x5C &= ~0xF00000;
 }
 
 u32 EvtSeqResolveListEntryAddr(int idx) {

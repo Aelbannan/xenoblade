@@ -1171,6 +1171,8 @@ void CArtsInfo_FmtRow04(CArtsInfo* self, u8 arg2, int arg3, u8 arg4) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     int level;
+    int v1n;
+    int v2n;
     CArtsInfo_GetSkill20C(self, arg2);
     CArtsInfo_GetSkillStr(self, arg2);
     int stat = CArtsInfo_GetStatId1C(self);
@@ -1179,10 +1181,8 @@ void CArtsInfo_FmtRow04(CArtsInfo* self, u8 arg2, int arg3, u8 arg4) {
     int m1 = CArtsInfo_CalcDmg52(self);
     int m2 = CArtsInfo_CalcDmg53(self);
     if (m1 > m2) m1 = m2;
-    int s = m1 + stat;
-    int v1 = RoundHalfAway0((float)(0.01f * (float)(g1 * s)));
-    int t = m2 + stat;
-    int v2 = RoundHalfAway0((float)(0.01f * (float)(g2 * t)));
+    int v1 = RoundHalfAway0((float)(0.01f * (float)(g1 * (m1 + stat))));
+    int v2 = RoundHalfAway0((float)(0.01f * (float)(g2 * (m2 + stat))));
     char* str = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x52);
     sprintf(buf1, (char*)"%d%s%d", v1, str, v2);
     level = arg3 + 2;
@@ -1191,8 +1191,8 @@ void CArtsInfo_FmtRow04(CArtsInfo* self, u8 arg2, int arg3, u8 arg4) {
     if (self->field_0x56 < 0xA) {
         int g1n = CArtsInfo_GetGridA(self, self->field_0x56 + 1, arg4);
         int g2n = CArtsInfo_GetGridB(self, self->field_0x56 + 1, arg4);
-        int v1n = RoundHalfAway0((float)(0.01f * (float)(g1n * s)));
-        int v2n = RoundHalfAway0((float)(0.01f * (float)(g2n * t)));
+        v1n = RoundHalfAway0((float)(0.01f * (float)(g1n * (m1 + stat))));
+        v2n = RoundHalfAway0((float)(0.01f * (float)(g2n * (m2 + stat))));
         char* str2 = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x52);
         sprintf(buf1, (char*)"%d%s%d", v1n, str2, v2n);
         sprintf(buf2, (char*)"txt_value%02d_02", level);
@@ -1550,11 +1550,9 @@ void CArtsInfo_FmtRow0B(CArtsInfo* self, u8 arg2, int arg3) {
 void CArtsInfo_FmtRow0C(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
-    // Declaration order drives saved-reg allocation (first -> highest):
-    // retail keeps level in r30, grid2 in r29, grid1 in r28 (sharing arg2).
-    // level is assigned late (after sprintf1) so the addi lands after the
-    // first sprintf like retail's in-place addi r30, r30, 2.
     int level;
+    u32 g1n;
+    u32 g2n;
     u32 grid1;
     u32 grid2;
     CArtsInfo_GetSkill20C(self, arg2);
@@ -1569,10 +1567,10 @@ void CArtsInfo_FmtRow0C(CArtsInfo* self, u8 arg2, int arg3) {
     sprintf(buf2, (char*)"txt_value%02d_02", level);
     LayoutSetTextBoxText(self->mpLayout1, buf2, buf1, 0);
     if (self->field_0x56 < 0xA) {
-        grid2 = CArtsInfo_GetGridA(self, self->field_0x56 + 1, 0);
-        grid1 = CArtsInfo_GetGridB(self, self->field_0x56 + 1, 0);
+        g1n = CArtsInfo_GetGridA(self, self->field_0x56 + 1, 0);
+        g2n = CArtsInfo_GetGridB(self, self->field_0x56 + 1, 0);
         char* str2 = BdatTouchStringCell((char*)"MNU_battle", (char*)"name", 0x52);
-        sprintf(buf1, (char*)"%d%s%d", grid2, str2, grid1);
+        sprintf(buf1, (char*)"%d%s%d", g1n, str2, g2n);
         sprintf(buf2, (char*)"txt_value%02d_02", level);
         LayoutSetTextBoxText(self->mpLayout2, buf2, buf1, 0);
         PaneMatSetTevColorsByName(self->mpLayout2, buf2, &sArtsChangeColorA, &sArtsChangeColorB);

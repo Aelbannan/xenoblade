@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "generated_from": "/Users/ahmed/projects/xenoblade/docs/evidence/regalloc/regalloc_plan.json",
+  "generated_from": "docs/evidence/regalloc/regalloc_plan.json",
   "mode": "dry-run",
   "total_mechanical": 48,
-  "with_candidate_patch": 34,
-  "without_candidate_patch": 14,
+  "with_candidate_patch": 33,
+  "without_candidate_patch": 15,
   "by_root_cause": {
     "fpr_saved_birth_order": {
       "total": 1,
@@ -33,8 +33,8 @@
     },
     "volatile_named_locals_order": {
       "total": 13,
-      "with_patch": 11,
-      "without_patch": 2
+      "with_patch": 10,
+      "without_patch": 3
     }
   },
   "candidates": [
@@ -46,21 +46,21 @@
       "status": "candidate_found",
       "strategy": "commutative_expr_swap",
       "score": 45,
-      "rationale": "Swap side-effect-free commutative `+` operands on line 512: `(v < 0) + v` -> `v + (v < 0)` (two non-literal operands (R1 reg-reg candidate)).",
-      "line": 512,
+      "rationale": "Swap side-effect-free commutative `+` operands on line 508: `(v < 0) + v` -> `v + (v < 0)` (two non-literal operands (R1 reg-reg candidate)).",
+      "line": 508,
       "before_snippet": "            obufNumSmpl = (u32)(((v < 0) + v) >> 1);",
       "after_snippet": "            obufNumSmpl = (u32)((v + (v < 0)) >> 1);",
-      "patch": "--- libs/CriWare/src/adx/adxt/adx_tlk.c\n+++ libs/CriWare/src/adx/adxt/adx_tlk.c\n@@ -509,7 +509,7 @@\n         } else if (self->chans[0] != NULL) {\n             void* ob = self->chans[0];\n             s32 v = ((ADX_VFN2*)*(void**)ob)[9](ob, 1);\n-            obufNumSmpl = (u32)(((v < 0) + v) >> 1);\n+            obufNumSmpl = (u32)((v + (v < 0)) >> 1);\n         } else {\n             obufNumSmpl = 0;\n         }\n",
+      "patch": "--- libs/CriWare/src/adx/adxt/adx_tlk.c\n+++ libs/CriWare/src/adx/adxt/adx_tlk.c\n@@ -505,7 +505,7 @@\n         } else if (self->chans[0] != NULL) {\n             void* ob = self->chans[0];\n             s32 v = ((ADX_VFN2*)*(void**)ob)[9](ob, 1);\n-            obufNumSmpl = (u32)(((v < 0) + v) >> 1);\n+            obufNumSmpl = (u32)((v + (v < 0)) >> 1);\n         } else {\n             obufNumSmpl = 0;\n         }\n",
       "patch_count": 2,
       "alternate_patches": [
         {
           "strategy": "commutative_expr_swap",
           "score": 45,
-          "line": 532,
-          "rationale": "Swap side-effect-free commutative `+` operands on line 532: `*time + self->timeOfst` -> `self->timeOfst + *time` (two non-literal operands (R1 reg-reg candidate)).",
+          "line": 528,
+          "rationale": "Swap side-effect-free commutative `+` operands on line 528: `*time + self->timeOfst` -> `self->timeOfst + *time` (two non-literal operands (R1 reg-reg candidate)).",
           "before_snippet": "    *time = *time + self->timeOfst;",
           "after_snippet": "    *time = self->timeOfst + *time;",
-          "patch": "--- libs/CriWare/src/adx/adxt/adx_tlk.c\n+++ libs/CriWare/src/adx/adxt/adx_tlk.c\n@@ -529,7 +529,7 @@\n         *time = 0;\n         *sfreq = 1;\n     }\n-    *time = *time + self->timeOfst;\n+    *time = self->timeOfst + *time;\n     if ((s32)*time < 0) {\n         *time = 0;\n     }\n"
+          "patch": "--- libs/CriWare/src/adx/adxt/adx_tlk.c\n+++ libs/CriWare/src/adx/adxt/adx_tlk.c\n@@ -525,7 +525,7 @@\n         *time = 0;\n         *sfreq = 1;\n     }\n-    *time = *time + self->timeOfst;\n+    *time = self->timeOfst + *time;\n     if ((s32)*time < 0) {\n         *time = 0;\n     }\n"
         }
       ]
     },
@@ -309,15 +309,25 @@
       "symbol": "CPartsChange_FindActorById",
       "root_cause": "volatile_named_locals_order",
       "status": "candidate_found",
-      "strategy": "commutative_expr_swap",
-      "score": 45,
-      "rationale": "Swap side-effect-free commutative `==` operands on line 668: `id == *(u32*)(p + 0xA8BC)` -> `*(u32*)(p + 0xA8BC) == id` (mentions local(s) p).",
-      "line": 668,
-      "before_snippet": "            if (id == *(u32*)(p + 0xA8BC)) {",
-      "after_snippet": "            if (*(u32*)(p + 0xA8BC) == id) {",
-      "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -665,7 +665,7 @@\n     if (id != 0) {\n         u8* p = (u8*)self;\n         for (u32 i = 0; i < 16; i++) {\n-            if (id == *(u32*)(p + 0xA8BC)) {\n+            if (*(u32*)(p + 0xA8BC) == id) {\n                 result = (u8*)self + 0xA828 + i * 0xA4;\n                 break;\n             }\n",
-      "patch_count": 1,
-      "alternate_patches": []
+      "strategy": "init_order_swap",
+      "score": 120,
+      "rationale": "Swap adjacent side-effect-free init order swap of `p` (line 664) and `result` (line 665) to invert `p` vs `result`.",
+      "line": 664,
+      "before_snippet": "    u8* p;\n    void* result = 0;",
+      "after_snippet": "    void* result = 0;\n    u8* p;",
+      "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -661,8 +661,8 @@\n extern \"C\" void* CPartsChange_FindActorById(void* self, u32 id) {\n     // Shared null epilogue (retail or r3,r7). Pure reg_swap vs retail p/result\n     // colours is accepted via witness when FULL is not reached.\n+    void* result = 0;\n     u8* p;\n-    void* result = 0;\n     if (id != 0) {\n         p = (u8*)self;\n         for (u32 i = 0; i < 16; i++) {\n",
+      "patch_count": 2,
+      "alternate_patches": [
+        {
+          "strategy": "commutative_expr_swap",
+          "score": 45,
+          "line": 669,
+          "rationale": "Swap side-effect-free commutative `==` operands on line 669: `id == *(u32*)(p + 0xA8BC)` -> `*(u32*)(p + 0xA8BC) == id` (mentions local(s) p).",
+          "before_snippet": "            if (id == *(u32*)(p + 0xA8BC)) {",
+          "after_snippet": "            if (*(u32*)(p + 0xA8BC) == id) {",
+          "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -666,7 +666,7 @@\n     if (id != 0) {\n         p = (u8*)self;\n         for (u32 i = 0; i < 16; i++) {\n-            if (id == *(u32*)(p + 0xA8BC)) {\n+            if (*(u32*)(p + 0xA8BC) == id) {\n                 result = (u8*)self + 0xA828 + i * 0xA4;\n                 break;\n             }\n"
+        }
+      ]
     },
     {
       "unit": "main/kyoshin/cf/CPartsChange",
@@ -327,30 +337,30 @@
       "status": "candidate_found",
       "strategy": "commutative_expr_swap",
       "score": 90,
-      "rationale": "Swap side-effect-free commutative `*` operands on line 1454: `40.743664f * src->field_18` -> `src->field_18 * 40.743664f` (matches offset 0x18; floating-point expression; involves constant operand).",
-      "line": 1454,
+      "rationale": "Swap side-effect-free commutative `*` operands on line 1455: `40.743664f * src->field_18` -> `src->field_18 * 40.743664f` (matches offset 0x18; floating-point expression; involves constant operand).",
+      "line": 1455,
       "before_snippet": "    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);",
       "after_snippet": "    dst->pos.x -= radius * nw4r::math::SinFIdx(src->field_18 * 40.743664f);",
-      "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -1451,7 +1451,7 @@\n     d[0] = w0;\n     d[2] = s[2];\n     f32 radius = (f32)src->field_14 * src->field_1C;\n-    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);\n+    dst->pos.x -= radius * nw4r::math::SinFIdx(src->field_18 * 40.743664f);\n     dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);\n     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);\n }\n",
+      "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -1452,7 +1452,7 @@\n     d[0] = w0;\n     d[2] = s[2];\n     f32 radius = (f32)src->field_14 * src->field_1C;\n-    dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);\n+    dst->pos.x -= radius * nw4r::math::SinFIdx(src->field_18 * 40.743664f);\n     dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);\n     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);\n }\n",
       "patch_count": 3,
       "alternate_patches": [
         {
           "strategy": "commutative_expr_swap",
           "score": 90,
-          "line": 1455,
-          "rationale": "Swap side-effect-free commutative `*` operands on line 1455: `40.743664f * src->field_18` -> `src->field_18 * 40.743664f` (matches offset 0x18; floating-point expression; involves constant operand).",
+          "line": 1456,
+          "rationale": "Swap side-effect-free commutative `*` operands on line 1456: `40.743664f * src->field_18` -> `src->field_18 * 40.743664f` (matches offset 0x18; floating-point expression; involves constant operand).",
           "before_snippet": "    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);",
           "after_snippet": "    dst->pos.z -= radius * nw4r::math::CosFIdx(src->field_18 * 40.743664f);",
-          "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -1452,7 +1452,7 @@\n     d[2] = s[2];\n     f32 radius = (f32)src->field_14 * src->field_1C;\n     dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);\n-    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);\n+    dst->pos.z -= radius * nw4r::math::CosFIdx(src->field_18 * 40.743664f);\n     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);\n }\n \n"
+          "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -1453,7 +1453,7 @@\n     d[2] = s[2];\n     f32 radius = (f32)src->field_14 * src->field_1C;\n     dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);\n-    dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);\n+    dst->pos.z -= radius * nw4r::math::CosFIdx(src->field_18 * 40.743664f);\n     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);\n }\n \n"
         },
         {
           "strategy": "commutative_expr_swap",
           "score": 40,
-          "line": 1453,
-          "rationale": "Swap side-effect-free commutative `*` operands on line 1453: `(f32)src->field_14 * src->field_1C` -> `src->field_1C * (f32)src->field_14` (floating-point expression).",
+          "line": 1454,
+          "rationale": "Swap side-effect-free commutative `*` operands on line 1454: `(f32)src->field_14 * src->field_1C` -> `src->field_1C * (f32)src->field_14` (floating-point expression).",
           "before_snippet": "    f32 radius = (f32)src->field_14 * src->field_1C;",
           "after_snippet": "    f32 radius = src->field_1C * (f32)src->field_14;",
-          "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -1450,7 +1450,7 @@\n     d[1] = w1;\n     d[0] = w0;\n     d[2] = s[2];\n-    f32 radius = (f32)src->field_14 * src->field_1C;\n+    f32 radius = src->field_1C * (f32)src->field_14;\n     dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);\n     dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);\n     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);\n"
+          "patch": "--- src/kyoshin/cf/CPartsChange.cpp\n+++ src/kyoshin/cf/CPartsChange.cpp\n@@ -1451,7 +1451,7 @@\n     d[1] = w1;\n     d[0] = w0;\n     d[2] = s[2];\n-    f32 radius = (f32)src->field_14 * src->field_1C;\n+    f32 radius = src->field_1C * (f32)src->field_14;\n     dst->pos.x -= radius * nw4r::math::SinFIdx(40.743664f * src->field_18);\n     dst->pos.z -= radius * nw4r::math::CosFIdx(40.743664f * src->field_18);\n     CPartsChange_ProbePartyCollisions((u32*)src, (u32*)dst);\n"
         }
       ]
     },
@@ -473,7 +483,7 @@
           "rationale": "Swap side-effect-free commutative `+` operands on line 264: `oldClock + sum` -> `sum + oldClock` (matches asm op `+`; mentions local(s) oldClock, sum; floating-point expression).",
           "before_snippet": "        gCfTPlayClockSeconds = oldClock + sum;",
           "after_snippet": "        gCfTPlayClockSeconds = sum + oldClock;",
-          "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -261,7 +261,7 @@\n         float sum = gCfTPlayClockRemainder + delta;\n         // Kahan update through the shared clock global; the residual keeps\n         // what the addition lost.\n-        gCfTPlayClockSeconds = oldClock + sum;\n+        gCfTPlayClockSeconds = sum + oldClock;\n         gCfTPlayClockRemainder = sum - (gCfTPlayClockSeconds - oldClock);\n         oldClock = gCfTPlayClockSeconds;\n     }\n"
+          "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -261,7 +261,7 @@\n         float sum = gCfTPlayClockRemainder + delta;\n         // Kahan update through the shared clock global; the residual keeps\n         // what the addition lost.\n-        gCfTPlayClockSeconds = oldClock + sum;\n+        gCfTPlayClockSeconds = sum + oldClock;\n         float error = gCfTPlayClockSeconds - oldClock;\n         gCfTPlayClockRemainder = sum - error;\n         oldClock = gCfTPlayClockSeconds;\n"
         },
         {
           "strategy": "commutative_expr_swap",
@@ -494,30 +504,30 @@
       "status": "candidate_found",
       "strategy": "commutative_expr_swap",
       "score": 85,
-      "rationale": "Swap side-effect-free commutative `*` operands on line 305: `1800.0f * (float)a` -> `(float)a * 1800.0f` (matches asm op `*`; floating-point expression; involves constant operand).",
-      "line": 305,
-      "before_snippet": "        1800.0f * (float)a + 30.0f * (float)b;",
-      "after_snippet": "        (float)a * 1800.0f + 30.0f * (float)b;",
-      "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -302,7 +302,7 @@\n     gCfTPlayClockRemainder = 0.0f;\n     gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;\n     gCfTPlayClockSeconds =\n-        1800.0f * (float)a + 30.0f * (float)b;\n+        (float)a * 1800.0f + 30.0f * (float)b;\n }\n \n // Advance the shared play clock by one frame: the delta is fmod'ing the\n",
+      "rationale": "Swap side-effect-free commutative `*` operands on line 307: `30.0f * (float)b` -> `(float)b * 30.0f` (matches asm op `*`; floating-point expression; involves constant operand).",
+      "line": 307,
+      "before_snippet": "    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;",
+      "after_snippet": "    gCfTPlayClockSeconds = 1800.0f * frames + (float)b * 30.0f;",
+      "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -304,7 +304,7 @@\n     float frames = (float)a;\n     gCfTPlayClockRemainder = 0.0f;\n     gCfTPlayClockPrevSeconds = current;\n-    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;\n+    gCfTPlayClockSeconds = 1800.0f * frames + (float)b * 30.0f;\n }\n \n // Advance the shared play clock by one frame: the delta is fmod'ing the\n",
       "patch_count": 3,
       "alternate_patches": [
         {
           "strategy": "commutative_expr_swap",
           "score": 85,
-          "line": 305,
-          "rationale": "Swap side-effect-free commutative `*` operands on line 305: `30.0f * (float)b` -> `(float)b * 30.0f` (matches asm op `*`; floating-point expression; involves constant operand).",
-          "before_snippet": "        1800.0f * (float)a + 30.0f * (float)b;",
-          "after_snippet": "        1800.0f * (float)a + (float)b * 30.0f;",
-          "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -302,7 +302,7 @@\n     gCfTPlayClockRemainder = 0.0f;\n     gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;\n     gCfTPlayClockSeconds =\n-        1800.0f * (float)a + 30.0f * (float)b;\n+        1800.0f * (float)a + (float)b * 30.0f;\n }\n \n // Advance the shared play clock by one frame: the delta is fmod'ing the\n"
+          "line": 307,
+          "rationale": "Swap side-effect-free commutative `*` operands on line 307: `1800.0f * frames` -> `frames * 1800.0f` (matches asm op `*`; floating-point expression; involves constant operand).",
+          "before_snippet": "    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;",
+          "after_snippet": "    gCfTPlayClockSeconds = frames * 1800.0f + 30.0f * (float)b;",
+          "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -304,7 +304,7 @@\n     float frames = (float)a;\n     gCfTPlayClockRemainder = 0.0f;\n     gCfTPlayClockPrevSeconds = current;\n-    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;\n+    gCfTPlayClockSeconds = frames * 1800.0f + 30.0f * (float)b;\n }\n \n // Advance the shared play clock by one frame: the delta is fmod'ing the\n"
         },
         {
           "strategy": "commutative_expr_swap",
           "score": 60,
-          "line": 305,
-          "rationale": "Swap side-effect-free commutative `+` operands on line 305: `1800.0f * (float)a + 30.0f * (float)b` -> `30.0f * (float)b + 1800.0f * (float)a` (floating-point expression; involves constant operand).",
-          "before_snippet": "        1800.0f * (float)a + 30.0f * (float)b;",
-          "after_snippet": "        30.0f * (float)b + 1800.0f * (float)a;",
-          "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -302,7 +302,7 @@\n     gCfTPlayClockRemainder = 0.0f;\n     gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;\n     gCfTPlayClockSeconds =\n-        1800.0f * (float)a + 30.0f * (float)b;\n+        30.0f * (float)b + 1800.0f * (float)a;\n }\n \n // Advance the shared play clock by one frame: the delta is fmod'ing the\n"
+          "line": 307,
+          "rationale": "Swap side-effect-free commutative `+` operands on line 307: `1800.0f * frames + 30.0f * (float)b` -> `30.0f * (float)b + 1800.0f * frames` (floating-point expression; involves constant operand).",
+          "before_snippet": "    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;",
+          "after_snippet": "    gCfTPlayClockSeconds = 30.0f * (float)b + 1800.0f * frames;",
+          "patch": "--- src/kyoshin/cf/CfTFile.cpp\n+++ src/kyoshin/cf/CfTFile.cpp\n@@ -304,7 +304,7 @@\n     float frames = (float)a;\n     gCfTPlayClockRemainder = 0.0f;\n     gCfTPlayClockPrevSeconds = current;\n-    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;\n+    gCfTPlayClockSeconds = 30.0f * (float)b + 1800.0f * frames;\n }\n \n // Advance the shared play clock by one frame: the delta is fmod'ing the\n"
         }
       ]
     },
@@ -543,15 +553,34 @@
       "symbol": "CtrlRemote_MenuComboSweep__FP10CtrlPcVf38",
       "root_cause": "volatile_named_locals_order",
       "status": "candidate_found",
-      "strategy": "commutative_expr_swap",
-      "score": 45,
-      "rationale": "Swap side-effect-free commutative `!=` operands on line 1171: `((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext) != node` -> `node != ((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext)` (mentions local(s) node).",
-      "line": 1171,
-      "before_snippet": "        while (((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext) != node) {",
-      "after_snippet": "        while (node != ((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext)) {",
-      "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1168,7 +1168,7 @@\n         count = 0;\n         CtrlSweepNode* node =\n             ((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext)->mNext;\n-        while (((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext) != node) {\n+        while (node != ((CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNode.mNext)) {\n             node = node->mNext;\n             count++;\n         }\n",
-      "patch_count": 1,
-      "alternate_patches": []
+      "strategy": "init_order_swap",
+      "score": 120,
+      "rationale": "Swap adjacent side-effect-free init order swap of `node` (line 1167) and `count` (line 1168) to invert `node` vs `count`.",
+      "line": 1167,
+      "before_snippet": "        CtrlSweepNode* node;\n        s32 count = 0;",
+      "after_snippet": "        s32 count = 0;\n        CtrlSweepNode* node;",
+      "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1164,8 +1164,8 @@\n         // and compared against the advancing node each iteration.\n         CBattleManagerViewPc* bm =\n             (CBattleManagerViewPc*)cf::CBattleManager::getInstance();\n+        s32 count = 0;\n         CtrlSweepNode* node;\n-        s32 count = 0;\n         CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;\n         node = head->mNext;\n         while (node != head) {\n",
+      "patch_count": 3,
+      "alternate_patches": [
+        {
+          "strategy": "init_order_swap",
+          "score": 102,
+          "line": 1168,
+          "rationale": "Move side-effect-free `count` (line 1168) after `node` (line 1170) to invert `node` vs `count`.",
+          "before_snippet": "        s32 count = 0;\n        CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;\n        node = head->mNext;",
+          "after_snippet": "        CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;\n        node = head->mNext;\n        s32 count = 0;",
+          "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1165,9 +1165,9 @@\n         CBattleManagerViewPc* bm =\n             (CBattleManagerViewPc*)cf::CBattleManager::getInstance();\n         CtrlSweepNode* node;\n-        s32 count = 0;\n         CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;\n         node = head->mNext;\n+        s32 count = 0;\n         while (node != head) {\n             node = node->mNext;\n             count++;\n"
+        },
+        {
+          "strategy": "commutative_expr_swap",
+          "score": 45,
+          "line": 1171,
+          "rationale": "Swap side-effect-free commutative `!=` operands on line 1171: `node != head` -> `head != node` (mentions local(s) node).",
+          "before_snippet": "        while (node != head) {",
+          "after_snippet": "        while (head != node) {",
+          "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1168,7 +1168,7 @@\n         s32 count = 0;\n         CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;\n         node = head->mNext;\n-        while (node != head) {\n+        while (head != node) {\n             node = node->mNext;\n             count++;\n         }\n"
+        }
+      ]
     },
     {
       "unit": "main/kyoshin/cf/CtrlRemote",
@@ -559,15 +588,24 @@
       "symbol": "CtrlRemote_DecodeDict",
       "root_cause": "volatile_named_locals_order",
       "status": "candidate_found",
-      "strategy": "commutative_expr_swap",
-      "score": 80,
-      "rationale": "Swap side-effect-free commutative `==` operands on line 1724: `c == rep` -> `rep == c` (mentions local(s) c, rep).",
-      "line": 1724,
-      "before_snippet": "            if (c == rep) {",
-      "after_snippet": "            if (rep == c) {",
-      "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1721,7 +1721,7 @@\n                 c = in[pos++];\n             }\n             s32 rep = tblMain[c];\n-            if (c == rep) {\n+            if (rep == c) {\n                 *out++ = c;\n                 total++;\n             } else {\n",
-      "patch_count": 2,
+      "strategy": "init_order_swap",
+      "score": 120,
+      "rationale": "Swap adjacent side-effect-free init order swap of `rep` (line 1710) and `sp` (line 1711) to invert `rep` vs `sp`.",
+      "line": 1710,
+      "before_snippet": "        s32 rep;\n        s32 sp = 0;",
+      "after_snippet": "        s32 sp = 0;\n        s32 rep;",
+      "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1707,8 +1707,8 @@\n             }\n             b = in[pos++];\n         }\n+        s32 sp = 0;\n         s32 rep;\n-        s32 sp = 0;\n         s32 code = in[pos++] << 8;\n         code += in[pos++];\n         while (true) {\n",
+      "patch_count": 3,
       "alternate_patches": [
+        {
+          "strategy": "commutative_expr_swap",
+          "score": 80,
+          "line": 1725,
+          "rationale": "Swap side-effect-free commutative `==` operands on line 1725: `c == rep` -> `rep == c` (mentions local(s) c, rep).",
+          "before_snippet": "            if (c == rep) {",
+          "after_snippet": "            if (rep == c) {",
+          "patch": "--- src/kyoshin/cf/CtrlRemote.cpp\n+++ src/kyoshin/cf/CtrlRemote.cpp\n@@ -1722,7 +1722,7 @@\n                 c = in[pos++];\n             }\n             rep = tblMain[c];\n-            if (c == rep) {\n+            if (rep == c) {\n                 *out++ = c;\n                 total++;\n             } else {\n"
+        },
         {
           "strategy": "commutative_expr_swap",
           "score": 45,
@@ -781,16 +819,16 @@
           "rationale": "Swap side-effect-free commutative `+` operands on line 249: `(u8*)work->field_0x8 + offset` -> `offset + (u8*)work->field_0x8` (two non-literal operands (R1 reg-reg candidate)).",
           "before_snippet": "            CColiInstHead* p = (CColiInstHead*)((u8*)work->field_0x8 + offset);",
           "after_snippet": "            CColiInstHead* p = (CColiInstHead*)(offset + (u8*)work->field_0x8);",
-          "patch": "--- libs/monolib/src/coli/CColiProc.cpp\n+++ libs/monolib/src/coli/CColiProc.cpp\n@@ -246,7 +246,7 @@\n     u32 offset = 0;\n     for (u32 i = 0; i < table->field_0xC; i++) {\n         if (e->field_0x0 != 8 && (e->field_0x2 & 2)) {\n-            CColiInstHead* p = (CColiInstHead*)((u8*)work->field_0x8 + offset);\n+            CColiInstHead* p = (CColiInstHead*)(offset + (u8*)work->field_0x8);\n             if (p->flags & 1) {\n                 memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] + (u32)p), p,\n                        (size_t)ColiSpecEntrySize[e->field_0x0]);\n"
+          "patch": "--- libs/monolib/src/coli/CColiProc.cpp\n+++ libs/monolib/src/coli/CColiProc.cpp\n@@ -246,7 +246,7 @@\n     u32 offset = 0;\n     for (u32 i = 0; i < table->field_0xC; i++) {\n         if (e->field_0x0 != 8 && (e->field_0x2 & 2)) {\n-            CColiInstHead* p = (CColiInstHead*)((u8*)work->field_0x8 + offset);\n+            CColiInstHead* p = (CColiInstHead*)(offset + (u8*)work->field_0x8);\n             if (p->flags & 1) {\n                 memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +\n                              (u32)(work->field_0x8 + offset)),\n"
         },
         {
           "strategy": "commutative_expr_swap",
           "score": 45,
           "line": 251,
-          "rationale": "Swap side-effect-free commutative `+` operands on line 251: `ColiSpecEntrySize[e->field_0x0] + (u32)p` -> `(u32)p + ColiSpecEntrySize[e->field_0x0]` (two non-literal operands (R1 reg-reg candidate)).",
-          "before_snippet": "                memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] + (u32)p), p,",
-          "after_snippet": "                memcpy((u8*)((u32)p + ColiSpecEntrySize[e->field_0x0]), p,",
-          "patch": "--- libs/monolib/src/coli/CColiProc.cpp\n+++ libs/monolib/src/coli/CColiProc.cpp\n@@ -248,7 +248,7 @@\n         if (e->field_0x0 != 8 && (e->field_0x2 & 2)) {\n             CColiInstHead* p = (CColiInstHead*)((u8*)work->field_0x8 + offset);\n             if (p->flags & 1) {\n-                memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] + (u32)p), p,\n+                memcpy((u8*)((u32)p + ColiSpecEntrySize[e->field_0x0]), p,\n                        (size_t)ColiSpecEntrySize[e->field_0x0]);\n                 ColiSpecExpandHandlers[e->field_0x0](\n                     (u8*)work->field_0x8 + offset +\n"
+          "rationale": "Swap side-effect-free commutative `+` operands on line 251: `ColiSpecEntrySize[e->field_0x0] + (u32)(work->field_0x8 + offset)` -> `(u32)(work->field_0x8 + offset) + ColiSpecEntrySize[e->field_0x0]` (two non-literal operands (R1 reg-reg candidate)).",
+          "before_snippet": "                memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +\n                             (u32)(work->field_0x8 + offset)),",
+          "after_snippet": "                memcpy((u8*)((u32)(work->field_0x8 + offset) + ColiSpecEntrySize[e->field_0x0]),",
+          "patch": "--- libs/monolib/src/coli/CColiProc.cpp\n+++ libs/monolib/src/coli/CColiProc.cpp\n@@ -248,8 +248,7 @@\n         if (e->field_0x0 != 8 && (e->field_0x2 & 2)) {\n             CColiInstHead* p = (CColiInstHead*)((u8*)work->field_0x8 + offset);\n             if (p->flags & 1) {\n-                memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +\n-                             (u32)(work->field_0x8 + offset)),\n+                memcpy((u8*)((u32)(work->field_0x8 + offset) + ColiSpecEntrySize[e->field_0x0]),\n                        p, (size_t)ColiSpecEntrySize[e->field_0x0]);\n                 ColiSpecExpandHandlers[e->field_0x0](\n                     (u8*)work->field_0x8 + offset +\n"
         }
       ]
     },
@@ -843,30 +881,30 @@
       "status": "candidate_found",
       "strategy": "init_order_swap",
       "score": 120,
-      "rationale": "Swap adjacent side-effect-free init order swap of `py` (line 1271) and `px` (line 1272) to invert `px` vs `py`.",
-      "line": 1271,
-      "before_snippet": "    const f32 py = src[1][3];\n    const f32 px = src[0][3];",
-      "after_snippet": "    const f32 px = src[0][3];\n    const f32 py = src[1][3];",
-      "patch": "--- libs/monolib/src/coli/code_804B2FF0.cpp\n+++ libs/monolib/src/coli/code_804B2FF0.cpp\n@@ -1268,8 +1268,8 @@\n     // Retail loads the source translation back-to-front (z, y, x) while\n     // storing forward, so pass the components through z/y/x locals.\n     const f32 pz = src[2][3];\n+    const f32 px = src[0][3];\n     const f32 py = src[1][3];\n-    const f32 px = src[0][3];\n     self->pos[0] = px;\n     self->pos[1] = py;\n     self->pos[2] = pz;\n",
+      "rationale": "Swap adjacent side-effect-free init order swap of `py` (line 1255) and `px` (line 1256) to invert `px` vs `py`.",
+      "line": 1255,
+      "before_snippet": "    py = src[1][3];\n    px = src[0][3];",
+      "after_snippet": "    px = src[0][3];\n    py = src[1][3];",
+      "patch": "--- libs/monolib/src/coli/code_804B2FF0.cpp\n+++ libs/monolib/src/coli/code_804B2FF0.cpp\n@@ -1252,8 +1252,8 @@\n     // storing forward, so pass the components through z/y/x locals.\n     f32 px, py, pz;\n     pz = src[2][3];\n+    px = src[0][3];\n     py = src[1][3];\n-    px = src[0][3];\n     self->pos[0] = px;\n     self->pos[1] = py;\n     self->pos[2] = pz;\n",
       "patch_count": 3,
       "alternate_patches": [
         {
           "strategy": "init_order_swap",
           "score": 100,
-          "line": 1270,
-          "rationale": "Swap adjacent side-effect-free init order swap of `pz` (line 1270) and `py` (line 1271) to invert `py` vs `pz`.",
-          "before_snippet": "    const f32 pz = src[2][3];\n    const f32 py = src[1][3];",
-          "after_snippet": "    const f32 py = src[1][3];\n    const f32 pz = src[2][3];",
-          "patch": "--- libs/monolib/src/coli/code_804B2FF0.cpp\n+++ libs/monolib/src/coli/code_804B2FF0.cpp\n@@ -1267,8 +1267,8 @@\n \n     // Retail loads the source translation back-to-front (z, y, x) while\n     // storing forward, so pass the components through z/y/x locals.\n+    const f32 py = src[1][3];\n     const f32 pz = src[2][3];\n-    const f32 py = src[1][3];\n     const f32 px = src[0][3];\n     self->pos[0] = px;\n     self->pos[1] = py;\n"
+          "line": 1254,
+          "rationale": "Swap adjacent side-effect-free init order swap of `pz` (line 1254) and `py` (line 1255) to invert `py` vs `pz`.",
+          "before_snippet": "    pz = src[2][3];\n    py = src[1][3];",
+          "after_snippet": "    py = src[1][3];\n    pz = src[2][3];",
+          "patch": "--- libs/monolib/src/coli/code_804B2FF0.cpp\n+++ libs/monolib/src/coli/code_804B2FF0.cpp\n@@ -1251,8 +1251,8 @@\n     // Retail loads the source translation back-to-front (z, y, x) while\n     // storing forward, so pass the components through z/y/x locals.\n     f32 px, py, pz;\n+    py = src[1][3];\n     pz = src[2][3];\n-    py = src[1][3];\n     px = src[0][3];\n     self->pos[0] = px;\n     self->pos[1] = py;\n"
         },
         {
           "strategy": "init_order_swap",
           "score": 85,
-          "line": 1270,
-          "rationale": "Move side-effect-free `px` (line 1272) ahead of `pz` (line 1270) to invert `px` vs `pz`.",
-          "before_snippet": "    const f32 pz = src[2][3];\n    const f32 py = src[1][3];\n    const f32 px = src[0][3];",
-          "after_snippet": "    const f32 px = src[0][3];\n    const f32 pz = src[2][3];\n    const f32 py = src[1][3];",
-          "patch": "--- libs/monolib/src/coli/code_804B2FF0.cpp\n+++ libs/monolib/src/coli/code_804B2FF0.cpp\n@@ -1267,9 +1267,9 @@\n \n     // Retail loads the source translation back-to-front (z, y, x) while\n     // storing forward, so pass the components through z/y/x locals.\n+    const f32 px = src[0][3];\n     const f32 pz = src[2][3];\n     const f32 py = src[1][3];\n-    const f32 px = src[0][3];\n     self->pos[0] = px;\n     self->pos[1] = py;\n     self->pos[2] = pz;\n"
+          "line": 1254,
+          "rationale": "Move side-effect-free `px` (line 1256) ahead of `pz` (line 1254) to invert `px` vs `pz`.",
+          "before_snippet": "    pz = src[2][3];\n    py = src[1][3];\n    px = src[0][3];",
+          "after_snippet": "    px = src[0][3];\n    pz = src[2][3];\n    py = src[1][3];",
+          "patch": "--- libs/monolib/src/coli/code_804B2FF0.cpp\n+++ libs/monolib/src/coli/code_804B2FF0.cpp\n@@ -1251,9 +1251,9 @@\n     // Retail loads the source translation back-to-front (z, y, x) while\n     // storing forward, so pass the components through z/y/x locals.\n     f32 px, py, pz;\n+    px = src[0][3];\n     pz = src[2][3];\n     py = src[1][3];\n-    px = src[0][3];\n     self->pos[0] = px;\n     self->pos[1] = py;\n     self->pos[2] = pz;\n"
         }
       ]
     },
@@ -893,21 +931,21 @@
       "status": "candidate_found",
       "strategy": "commutative_expr_swap",
       "score": 40,
-      "rationale": "Swap side-effect-free commutative `+` operands on line 901: `out2.x * out2.x + out2.y * out2.y` -> `out2.y * out2.y + out2.x * out2.x` (floating-point expression).",
-      "line": 901,
+      "rationale": "Swap side-effect-free commutative `+` operands on line 902: `out2.x * out2.x + out2.y * out2.y` -> `out2.y * out2.y + out2.x * out2.x` (floating-point expression).",
+      "line": 902,
       "before_snippet": "    f32 len2 = out2.x * out2.x + out2.y * out2.y;",
       "after_snippet": "    f32 len2 = out2.y * out2.y + out2.x * out2.x;",
-      "patch": "--- libs/monolib/src/coli/code_804B59C8.cpp\n+++ libs/monolib/src/coli/code_804B59C8.cpp\n@@ -898,7 +898,7 @@\n     ml::CVec3 out2;\n     PSMTXMultVec(*sColiQueryState.field_0xE8, in1, out1);\n     PSMTXMultVec(sColiQueryState.field_0xF0, in2, out2);\n-    f32 len2 = out2.x * out2.x + out2.y * out2.y;\n+    f32 len2 = out2.y * out2.y + out2.x * out2.x;\n     len2 = out2.z * out2.z + len2;\n     if (0.0f == len2) {\n         out2 = ml::CVec3::zero;\n",
+      "patch": "--- libs/monolib/src/coli/code_804B59C8.cpp\n+++ libs/monolib/src/coli/code_804B59C8.cpp\n@@ -899,7 +899,7 @@\n     PSMTXMultVec(*sColiQueryState.field_0xE8, in1, out1);\n     PSMTXMultVec(sColiQueryState.field_0xF0, in2, out2);\n     f32 zero = 0.0f;\n-    f32 len2 = out2.x * out2.x + out2.y * out2.y;\n+    f32 len2 = out2.y * out2.y + out2.x * out2.x;\n     len2 = out2.z * out2.z + len2;\n     if (zero == len2) {\n         out2 = ml::CVec3::zero;\n",
       "patch_count": 2,
       "alternate_patches": [
         {
           "strategy": "commutative_expr_swap",
           "score": 40,
-          "line": 902,
-          "rationale": "Swap side-effect-free commutative `+` operands on line 902: `out2.z * out2.z + len2` -> `len2 + out2.z * out2.z` (floating-point expression).",
+          "line": 903,
+          "rationale": "Swap side-effect-free commutative `+` operands on line 903: `out2.z * out2.z + len2` -> `len2 + out2.z * out2.z` (floating-point expression).",
           "before_snippet": "    len2 = out2.z * out2.z + len2;",
           "after_snippet": "    len2 = len2 + out2.z * out2.z;",
-          "patch": "--- libs/monolib/src/coli/code_804B59C8.cpp\n+++ libs/monolib/src/coli/code_804B59C8.cpp\n@@ -899,7 +899,7 @@\n     PSMTXMultVec(*sColiQueryState.field_0xE8, in1, out1);\n     PSMTXMultVec(sColiQueryState.field_0xF0, in2, out2);\n     f32 len2 = out2.x * out2.x + out2.y * out2.y;\n-    len2 = out2.z * out2.z + len2;\n+    len2 = len2 + out2.z * out2.z;\n     if (0.0f == len2) {\n         out2 = ml::CVec3::zero;\n     } else {\n"
+          "patch": "--- libs/monolib/src/coli/code_804B59C8.cpp\n+++ libs/monolib/src/coli/code_804B59C8.cpp\n@@ -900,7 +900,7 @@\n     PSMTXMultVec(sColiQueryState.field_0xF0, in2, out2);\n     f32 zero = 0.0f;\n     f32 len2 = out2.x * out2.x + out2.y * out2.y;\n-    len2 = out2.z * out2.z + len2;\n+    len2 = len2 + out2.z * out2.z;\n     if (zero == len2) {\n         out2 = ml::CVec3::zero;\n     } else {\n"
         }
       ]
     },
@@ -931,26 +969,15 @@
       "source_path": "libs/monolib/src/device/CDeviceFileCri.cpp",
       "symbol": "abortRead__14CDeviceFileCriFv",
       "root_cause": "volatile_named_locals_order",
-      "status": "candidate_found",
-      "strategy": "init_order_swap",
-      "score": 82,
-      "rationale": "Move side-effect-free `count` (line 335) after `node` (line 338) to invert `node` vs `count`.",
-      "line": 335,
-      "before_snippet": "    u32 count = 0;\n    CDeviceFileCri* self = sInstance;\n    _reslist_node<CWorkThread*>* head = self->mChildren.mStartNodePtr;\n    _reslist_node<CWorkThread*>* node = head->mNext;",
-      "after_snippet": "    CDeviceFileCri* self = sInstance;\n    _reslist_node<CWorkThread*>* head = self->mChildren.mStartNodePtr;\n    _reslist_node<CWorkThread*>* node = head->mNext;\n    u32 count = 0;",
-      "patch": "--- libs/monolib/src/device/CDeviceFileCri.cpp\n+++ libs/monolib/src/device/CDeviceFileCri.cpp\n@@ -332,10 +332,10 @@\n     // loop check at the bottom (retail branches straight into the cmplw).\n     // Declarations left uninitialized and ordered so MWCC's allocator maps\n     // them to retail's registers (node->r3, count->r4, head->r5, self->r6).\n-    u32 count = 0;\n     CDeviceFileCri* self = sInstance;\n     _reslist_node<CWorkThread*>* head = self->mChildren.mStartNodePtr;\n     _reslist_node<CWorkThread*>* node = head->mNext;\n+    u32 count = 0;\n     while (head != node) {\n         node = node->mNext;\n         count++;\n",
-      "patch_count": 2,
-      "alternate_patches": [
-        {
-          "strategy": "commutative_expr_swap",
-          "score": 80,
-          "line": 339,
-          "rationale": "Swap side-effect-free commutative `!=` operands on line 339: `head != node` -> `node != head` (mentions local(s) head, node).",
-          "before_snippet": "    while (head != node) {",
-          "after_snippet": "    while (node != head) {",
-          "patch": "--- libs/monolib/src/device/CDeviceFileCri.cpp\n+++ libs/monolib/src/device/CDeviceFileCri.cpp\n@@ -336,7 +336,7 @@\n     CDeviceFileCri* self = sInstance;\n     _reslist_node<CWorkThread*>* head = self->mChildren.mStartNodePtr;\n     _reslist_node<CWorkThread*>* node = head->mNext;\n-    while (head != node) {\n+    while (node != head) {\n         node = node->mNext;\n         count++;\n     }\n"
-        }
-      ]
+      "status": "no_safe_swap",
+      "strategy": null,
+      "score": 0,
+      "rationale": "No side-effect-free commutative or init-order swap matched the required inversion.",
+      "line": null,
+      "before_snippet": null,
+      "after_snippet": null,
+      "patch": null,
+      "patch_count": 0
     },
     {
       "unit": "main/monolib/src/effect/code_804CC2B8",
@@ -971,10 +998,10 @@
           "strategy": "commutative_expr_swap",
           "score": 50,
           "line": 589,
-          "rationale": "Swap side-effect-free commutative `*` operands on line 589: `(t->field_0x08 / 30.0f) * self->field_0x18` -> `self->field_0x18 * (t->field_0x08 / 30.0f)` (matches offset 0x8).",
-          "before_snippet": "        f32 scale = (t->field_0x08 / 30.0f) * self->field_0x18;",
-          "after_snippet": "        f32 scale = self->field_0x18 * (t->field_0x08 / 30.0f);",
-          "patch": "--- libs/monolib/src/effect/code_804CC2B8.cpp\n+++ libs/monolib/src/effect/code_804CC2B8.cpp\n@@ -586,7 +586,7 @@\n     SceneSubObj* sub = self->field_0x0c;\n     ToneNode* t = (ToneNode*)sub->field_0x100;\n     if (t) {\n-        f32 scale = (t->field_0x08 / 30.0f) * self->field_0x18;\n+        f32 scale = self->field_0x18 * (t->field_0x08 / 30.0f);\n         if (scale != lbl_eu_8066B0DC) {\n             ml::CVec3 v;\n             u32 c1, c2, c3;\n"
+          "rationale": "Swap side-effect-free commutative `*` operands on line 589: `self->field_0x18 * (t->field_0x08 / 30.0f)` -> `(t->field_0x08 / 30.0f) * self->field_0x18` (matches offset 0x8).",
+          "before_snippet": "        f32 scale = self->field_0x18 * (t->field_0x08 / 30.0f);",
+          "after_snippet": "        f32 scale = (t->field_0x08 / 30.0f) * self->field_0x18;",
+          "patch": "--- libs/monolib/src/effect/code_804CC2B8.cpp\n+++ libs/monolib/src/effect/code_804CC2B8.cpp\n@@ -586,7 +586,7 @@\n     SceneSubObj* sub = self->field_0x0c;\n     ToneNode* t = (ToneNode*)sub->field_0x100;\n     if (t) {\n-        f32 scale = self->field_0x18 * (t->field_0x08 / 30.0f);\n+        f32 scale = (t->field_0x08 / 30.0f) * self->field_0x18;\n         if (scale != lbl_eu_8066B0DC) {\n             ml::CVec3 v;\n             u32 c1, c2, c3;\n"
         }
       ]
     },
@@ -1021,30 +1048,30 @@
       "status": "candidate_found",
       "strategy": "commutative_expr_swap",
       "score": 95,
-      "rationale": "Swap side-effect-free commutative `*` operands on line 876: `(float)dv * (entry->field_0x64 * entry->field_0x78)` -> `(entry->field_0x64 * entry->field_0x78) * (float)dv` (matches asm op `*`; matches offset 0x78; floating-point expression).",
-      "line": 876,
-      "before_snippet": "        float totalVol = (float)dv * (entry->field_0x64 * entry->field_0x78);",
-      "after_snippet": "        float totalVol = (entry->field_0x64 * entry->field_0x78) * (float)dv;",
-      "patch": "--- libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n+++ libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n@@ -873,7 +873,7 @@\n         // multiplier * (level * mult1), forced to 1.0 during a flow.\n         entry->field_0x7C = volume;\n         double dv = volume;\n-        float totalVol = (float)dv * (entry->field_0x64 * entry->field_0x78);\n+        float totalVol = (entry->field_0x64 * entry->field_0x78) * (float)dv;\n         if (CWorkControl::hasFlow()) {\n             totalVol = 0.0f;\n         }\n",
+      "rationale": "Swap side-effect-free commutative `*` operands on line 875: `entry->field_0x64 * entry->field_0x78` -> `entry->field_0x78 * entry->field_0x64` (matches asm op `*`; matches offset 0x78; floating-point expression).",
+      "line": 875,
+      "before_snippet": "        float level = entry->field_0x64 * entry->field_0x78;",
+      "after_snippet": "        float level = entry->field_0x78 * entry->field_0x64;",
+      "patch": "--- libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n+++ libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n@@ -872,7 +872,7 @@\n         // Set volume multiplier, then recompute the output volume:\n         // multiplier * (level * mult1), forced to 1.0 during a flow.\n         entry->field_0x7C = volume;\n-        float level = entry->field_0x64 * entry->field_0x78;\n+        float level = entry->field_0x78 * entry->field_0x64;\n         double dv = volume;\n         float totalVol = (float)dv * level;\n         if (CWorkControl::hasFlow()) {\n",
       "patch_count": 3,
       "alternate_patches": [
         {
           "strategy": "commutative_expr_swap",
-          "score": 95,
-          "line": 876,
-          "rationale": "Swap side-effect-free commutative `*` operands on line 876: `entry->field_0x64 * entry->field_0x78` -> `entry->field_0x78 * entry->field_0x64` (matches asm op `*`; matches offset 0x78; floating-point expression).",
-          "before_snippet": "        float totalVol = (float)dv * (entry->field_0x64 * entry->field_0x78);",
-          "after_snippet": "        float totalVol = (float)dv * (entry->field_0x78 * entry->field_0x64);",
-          "patch": "--- libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n+++ libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n@@ -873,7 +873,7 @@\n         // multiplier * (level * mult1), forced to 1.0 during a flow.\n         entry->field_0x7C = volume;\n         double dv = volume;\n-        float totalVol = (float)dv * (entry->field_0x64 * entry->field_0x78);\n+        float totalVol = (float)dv * (entry->field_0x78 * entry->field_0x64);\n         if (CWorkControl::hasFlow()) {\n             totalVol = 0.0f;\n         }\n"
+          "score": 65,
+          "line": 877,
+          "rationale": "Swap side-effect-free commutative `*` operands on line 877: `(float)dv * level` -> `level * (float)dv` (matches asm op `*`; floating-point expression).",
+          "before_snippet": "        float totalVol = (float)dv * level;",
+          "after_snippet": "        float totalVol = level * (float)dv;",
+          "patch": "--- libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n+++ libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n@@ -874,7 +874,7 @@\n         entry->field_0x7C = volume;\n         float level = entry->field_0x64 * entry->field_0x78;\n         double dv = volume;\n-        float totalVol = (float)dv * level;\n+        float totalVol = level * (float)dv;\n         if (CWorkControl::hasFlow()) {\n             totalVol = 0.0f;\n         }\n"
         },
         {
           "strategy": "commutative_expr_swap",
           "score": 65,
-          "line": 880,
-          "rationale": "Swap side-effect-free commutative `*` operands on line 880: `100.0f * totalVol` -> `totalVol * 100.0f` (matches asm op `*`; floating-point expression).",
+          "line": 881,
+          "rationale": "Swap side-effect-free commutative `*` operands on line 881: `100.0f * totalVol` -> `totalVol * 100.0f` (matches asm op `*`; floating-point expression).",
           "before_snippet": "        int volDb = (int)(100.0f * totalVol);",
           "after_snippet": "        int volDb = (int)(totalVol * 100.0f);",
-          "patch": "--- libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n+++ libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n@@ -877,7 +877,7 @@\n         if (CWorkControl::hasFlow()) {\n             totalVol = 0.0f;\n         }\n-        int volDb = (int)(100.0f * totalVol);\n+        int volDb = (int)(totalVol * 100.0f);\n         ADXT_SetOutVol(entry->adxt, lookupVolume(volDb));\n     }\n }\n"
+          "patch": "--- libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n+++ libs/monolib/src/lib/CLibCriStreamingPlay.cpp\n@@ -878,7 +878,7 @@\n         if (CWorkControl::hasFlow()) {\n             totalVol = 0.0f;\n         }\n-        int volDb = (int)(100.0f * totalVol);\n+        int volDb = (int)(totalVol * 100.0f);\n         ADXT_SetOutVol(entry->adxt, lookupVolume(volDb));\n     }\n }\n"
         }
       ]
     },

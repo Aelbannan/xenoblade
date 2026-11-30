@@ -333,24 +333,12 @@ extern "C" void aimMoveTarget(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVe
     ml::CVec3* pos = self->mpDataPtr->mPosObj->CfObject_getPosVector();
     ml::CVec3 diff = *src - *pos;
     *dst = diff;
-    if (dst->x != 0.0f || dst->y != 0.0f || dst->z != 0.0f) {
-        if (dst->x * dst->x + dst->y * dst->y + dst->z * dst->z == 0.0f) {
-            *dst = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(*dst, *dst);
-        }
-    }
+    normalizeOrZero(dst);
     if (flag != 0) {
         self->mVelocity.x = self->mFloatParam2 * (dst->x - self->mVelocity.x) + self->mVelocity.x;
         self->mVelocity.z = self->mFloatParam2 * (dst->z - self->mVelocity.z) + self->mVelocity.z;
         *dst = self->mVelocity;
-        if (dst->x != 0.0f || dst->y != 0.0f || dst->z != 0.0f) {
-            if (dst->x * dst->x + dst->y * dst->y + dst->z * dst->z == 0.0f) {
-                *dst = ml::CVec3::zero;
-            } else {
-                PSVECNormalize(*dst, *dst);
-            }
-        }
+        normalizeOrZero(dst);
     } else {
         self->mVelocity = *dst;
     }
@@ -420,51 +408,31 @@ void setMoveFacing(CCtrlMoveBase* self, const ml::CVec3* vec, f32 speed) {
 
 // Move toward src: direction = normalized(src - entityPos), then lerp the
 // horizontal velocity toward it and re-export/re-normalize.
-// Uses the same idiom that leaves moveBaseLerp reg-swap-only: 0.0f literals
-// for the component guards (MWCC lowers them to the sda21 A0 load) and a
-// volatile read of 0.0f for the length test.
+// The shared normalize-or-zero tail reloads the 0.0f literal at each site,
+// keeping the FPR live ranges identical to the other move controllers.
+// The velocity blend stays between the two normalization steps.
 extern "C" void moveBaseChase(CCtrlMoveBase* self, ml::CVec3* dst, const ml::CVec3* src) {
     ml::CVec3* pos = getPos(self);
     *dst = *src - *pos;
-    if (dst->x != 0.0f || dst->y != 0.0f || dst->z != 0.0f) {
-        if (0.0f == dst->x * dst->x + dst->y * dst->y + dst->z * dst->z) {
-            *dst = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(*dst, *dst);
-        }
-    }
+    normalizeOrZero(dst);
     self->mVelocity.x += self->mFloatParam2 * (dst->x - self->mVelocity.x);
     self->mVelocity.z += self->mFloatParam2 * (dst->z - self->mVelocity.z);
     *dst = self->mVelocity;
-    if (dst->x != 0.0f || dst->y != 0.0f || dst->z != 0.0f) {
-        if (0.0f == dst->x * dst->x + dst->y * dst->y + dst->z * dst->z) {
-            *dst = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(*dst, *dst);
-        }
-    }
+    normalizeOrZero(dst);
 }
 
 // Lerp the horizontal velocity toward dir, copy the velocity back into dir
 // (struct copy -> retail's integer bit-move stores), then normalize.
-// Zero-constant checks reference 0.0f directly (retail reloads it
-// through sda21 at each site rather than caching it in a register).
-// Tail shape: zero-length guard + normalize-or-snap.
+// The shared normalize-or-zero tail reloads the 0.0f literal at each site
+// rather than caching it in a register, and keeps the guard branch lattice
+// identical to the other move controllers.
 extern "C" void moveBaseLerp(CCtrlMoveBase* self, ml::CVec3* dir) {
     self->mVelocity.x += self->mFloatParam2 * (dir->x - self->mVelocity.x);
     self->mVelocity.z += self->mFloatParam2 * (dir->z - self->mVelocity.z);
     *dir = self->mVelocity;
-    // Negated form: same branch lattice as retail (bne/bne/beqlr); testing
-    // whether the != tree avoids the pool-temp operand normalization.
-    if (!(dir->x != 0.0f || dir->y != 0.0f || dir->z != 0.0f)) {
-        return;
-    }
-    if (dir->x * dir->x + dir->y * dir->y + dir->z * dir->z
-            == 0.0f) {
-        *dir = ml::CVec3::zero;
-    } else {
-        PSVECNormalize(*dir, *dir);
-    }
+    // The helper preserves the retail branch lattice (bne/bne/beqlr) and
+    // its zero-value live range across the component comparisons.
+    normalizeOrZero(dir);
 }
 
 struct maskMoveChildFlags_child { char pad[0x10]; unsigned short flags; };
@@ -542,8 +510,8 @@ haveOk:
                                                  (int)arg) == 0)
             goto ret0;
         *out = self->field_0x24;
-        self->mByte1 = 0;
         self->mFlagsU16_1 |= 0x4;
+        self->mByte1 = 0;
         return 1;
     }
 ret0:

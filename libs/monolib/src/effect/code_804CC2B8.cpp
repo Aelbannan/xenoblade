@@ -586,7 +586,7 @@ void func_804CD9EC(EffectScene* self) {
     SceneSubObj* sub = self->field_0x0c;
     ToneNode* t = (ToneNode*)sub->field_0x100;
     if (t) {
-        f32 scale = (t->field_0x08 / 30.0f) * self->field_0x18;
+        f32 scale = self->field_0x18 * (t->field_0x08 / 30.0f);
         if (scale != lbl_eu_8066B0DC) {
             ml::CVec3 v;
             u32 c1, c2, c3;
@@ -601,9 +601,10 @@ void func_804CD9EC(EffectScene* self) {
                                       *(const f32*)&self->field_0x10);
             }
             // retail materializes (bit != 0) as -bit|bit >> 31 (neg/or/srwi)
+            u32 bit;
             MatFlags* m = (MatFlags*)self->field_0x08;
             u16 fl = m->field_0x00;
-            u32 bit = (fl >> 11) & 1;
+            bit = (fl >> 11) & 1;
             u32 cond = (u32)(-bit | bit) >> 31;
             if (cond) {
                 v.x *= m->field_0x34;
@@ -4277,19 +4278,17 @@ extern "C" f32* EffFxAllocCubicTable(void* this_, s32 count) {
     // Retail divides end by the raw int count: MWCC's int->float conversion
     // (magic 2^52 pool entry) feeds the single-precision divide directly.
     s16 i = 0;
-    f32 f8 = lbl_eu_8066B158;
-    f32 t = lbl_eu_8066B15C;
-    f32 f7 = 3.0f;
-    f32 f5 = 2.0f;
-    f32 f1 = -2.0f;
-    f32 dt = f8 / count;
+    f32 f8, dt, t;
+    f8 = lbl_eu_8066B158;
+    t = lbl_eu_8066B15C;
+    dt = f8 / count;
     while (t < f8) {
         f32 a2 = t * t;
         f32 a3 = a2 * t;
-        buf[i++] = f8 + (f5 * a3 - f7 * a2);
-        buf[i++] = t + (a3 - f5 * a2);
+        buf[i++] = f8 + (2.0f * a3 - 3.0f * a2);
+        buf[i++] = t + (a3 - 2.0f * a2);
         buf[i++] = a3 - a2;
-        buf[i++] = f1 * a3 + f7 * a2;
+        buf[i++] = -2.0f * a3 + 3.0f * a2;
         t += dt;
     }
     return buf;

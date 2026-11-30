@@ -477,8 +477,8 @@ void func_804B5B38(CColiSrc* a, CColiMover* b) {
     sColiQueryState.field_0xC8.z = __OSs16tof32(&tri[2]);
     // dot(normal, offset); MWCC lowers this to the paired-single
     // mul/madd/sum0 chain seen in retail.
-    f32 diff = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.field_0xC8,
-                                   (const nw4r::math::VEC3*)&sColiQueryState.field_0x00)
+    f32 diff = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.field_0xC8,
+                              *(const ml::CVec3*)&sColiQueryState.field_0x00)
              - b->field_0x00;
     sColiQueryState.field_0xD4 = diff;
     // Negated strict-less form (with fabs narrowing through an f32 local)
@@ -499,12 +499,12 @@ void sampleCastRay(CColiSrc* a, CColiMover* b) {
     sColiQueryState.field_0xC8.y = __OSs16tof32(&tri[1]);
     sColiQueryState.field_0xC8.z = __OSs16tof32(&tri[2]);
     // dot(normal, ray direction)
-    f32 dot2 = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.field_0xC8,
-                                   (const nw4r::math::VEC3*)&sColiQueryState.field_0x0C);
+    f32 dot2 = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.field_0xC8,
+                              *(const ml::CVec3*)&sColiQueryState.field_0x0C);
     if (dot2 == 0.0f) return;
     // dot(normal, offset)
-    f32 dot = nw4r::math::VEC3Dot((const nw4r::math::VEC3*)&sColiQueryState.field_0xC8,
-                                  (const nw4r::math::VEC3*)&sColiQueryState.field_0x00);
+    f32 dot = ml::CVec3::dot(*(const ml::CVec3*)&sColiQueryState.field_0xC8,
+                             *(const ml::CVec3*)&sColiQueryState.field_0x00);
     f32 t = (b->field_0x00 - dot) / dot2;
     sColiQueryState.field_0xD4 = t;
     if (!(t >= 0.0f)) return;
@@ -898,9 +898,10 @@ void xformNrmVecCb(CColiRegObj* self, const Vec* in1, const Vec* in2) {
     ml::CVec3 out2;
     PSMTXMultVec(*sColiQueryState.field_0xE8, in1, out1);
     PSMTXMultVec(sColiQueryState.field_0xF0, in2, out2);
+    f32 zero = 0.0f;
     f32 len2 = out2.x * out2.x + out2.y * out2.y;
     len2 = out2.z * out2.z + len2;
-    if (0.0f == len2) {
+    if (zero == len2) {
         out2 = ml::CVec3::zero;
     } else {
         PSVECNormalize(out2, out2);
@@ -1604,7 +1605,7 @@ u32 regColiVolume(CColiThing* self, CColiVolume* vol, CColiQuery* query, u32 arg
     sColiQueryState.field_0xF0[2][0] = vol->field_0x08[2][0];
     sColiQueryState.field_0xF0[2][1] = vol->field_0x08[2][1];
     sColiQueryState.field_0xF0[2][2] = vol->field_0x08[2][2];
-    self->field_0x30 = self->field_0x14 + entry->field_0x08;
+    self->field_0x30 = self->field_0x14 + self->field_0x38[query->field_0x00].field_0x08;
     sColiQueryState.field_0xE8 = &vol->field_0x08;
     sColiQueryState.field_0xEC = (u32)&vol->field_0x38;
     sColiQueryState.field_0x130 = arg6 + 1;

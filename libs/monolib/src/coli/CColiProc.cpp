@@ -248,8 +248,9 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
         if (e->field_0x0 != 8 && (e->field_0x2 & 2)) {
             CColiInstHead* p = (CColiInstHead*)((u8*)work->field_0x8 + offset);
             if (p->flags & 1) {
-                memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] + (u32)p), p,
-                       (size_t)ColiSpecEntrySize[e->field_0x0]);
+                memcpy((u8*)(ColiSpecEntrySize[e->field_0x0] +
+                             (u32)(work->field_0x8 + offset)),
+                       p, (size_t)ColiSpecEntrySize[e->field_0x0]);
                 ColiSpecExpandHandlers[e->field_0x0](
                     (u8*)work->field_0x8 + offset +
                     ColiSpecEntrySize[e->field_0x0]);
@@ -276,13 +277,13 @@ extern "C" void ColiProc_RefreshAxes(CColiWork* work, CColiBounds* bounds,
                     (void*)work->field_0x4);
             }
             offset += 2 * ColiSpecEntrySize[e->field_0x0] + 0xc0;
-            e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
+            e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
         } else {
             ColiSpecMtxHandlers[e->field_0x0](
                 (u8*)work->field_0x8 + offset, (void*)work->field_0x4,
                 &e->field_0x10);
             offset += ColiSpecEntrySize[e->field_0x0];
-            e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
+            e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
         }
     }
 }
@@ -398,11 +399,10 @@ extern "C" int ColiProc_CheckEntries(CColiWork* work, CColiObjDispatch* obj) {
         u32 extra = 0;
         if (e->field_0x0 != 8) {
             if (e->field_0x2 & 0xC) {
-                u32 state = work->field_0xC;
                 bool sel = false;
-                if ((state & 1) && (e->field_0x2 & 4)) {
+                if ((work->field_0xC & 1) && (e->field_0x2 & 4)) {
                     sel = true;
-                } else if ((state & 4) && (e->field_0x2 & 8)) {
+                } else if ((work->field_0xC & 4) && (e->field_0x2 & 8)) {
                     sel = true;
                 }
                 if (sel) {
@@ -410,7 +410,7 @@ extern "C" int ColiProc_CheckEntries(CColiWork* work, CColiObjDispatch* obj) {
                         extra = (u32)colisize(e->field_0x0) + 0xc0;
                     }
                     offset += (u32)colisize(e->field_0x0) + extra;
-                    e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
+                    e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
                     continue;
                 }
             }
@@ -424,7 +424,7 @@ extern "C" int ColiProc_CheckEntries(CColiWork* work, CColiObjDispatch* obj) {
             }
         }
         offset += (u32)colisize(e->field_0x0) + extra;
-        e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
+        e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
     }
     return 0;
 }
@@ -449,7 +449,7 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
                     extra = (u32)colisize(e->field_0x0) + 0xc0;
                 }
                 offset += (u32)colisize(e->field_0x0) + extra;
-                e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
+                e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
                 continue;
             }
             ColiSetDispatchIndex(obj, (u32)coliclass(e->field_0x0));
@@ -462,7 +462,7 @@ extern "C" int ColiProc_DispatchSpec(CColiWork* work,
             }
         }
         offset += (u32)colisize(e->field_0x0) + extra;
-        e = (CColiEntry*)(colistep(e->field_0x0) + (u32)e + 16);
+        e = (CColiEntry*)(16 + colistep(e->field_0x0) + (u32)e);
     }
     return 0;
 }

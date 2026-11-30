@@ -930,7 +930,6 @@ bool LOD::UnkClass_8046D144::resetAndReload(u32 arg, u8* view) {
         // Clear flag bits 1,2,7,12,13 (retail mask 0xCF79), then set 0x8000.
         field_0x6C = (field_0x6C & ~0x3086u) | 0x8000u;
     }
-    u32 flags = field_0x6C | 1;
     field_0x5C = 0;
     field_0xA8 = 0;
     field_0xAC = 0;
@@ -942,6 +941,7 @@ bool LOD::UnkClass_8046D144::resetAndReload(u32 arg, u8* view) {
     field_0x50 = 0;
     field_0x4C = 0;
     field_0x48 = 0;
+    u32 flags = field_0x6C | 1;
     mView_1C = view;
     field_0x6C = flags;
     // Retail passes the embedded archive sub-object (this+0xA44), not the base
@@ -1720,11 +1720,12 @@ void LOD::UnkClass_8046D144::linkTaskElements(int task, int value) {
             }
             if (changed) {
                 if (!(p20->field_0x0 & 0x10000)) {
-                    if (field_0x14 == 0) {
+                    LODElem20* tail = field_0x14;
+                    if (tail == 0) {
                         field_0x10 = p20;
                     } else {
                         int own = p20->field_0x1A;  // int temp forces retail lha (sign-extend)
-                        field_0x14->field_0x16 = own;
+                        tail->field_0x16 = own;
                     }
                     field_0x14 = p20;
                     p20->field_0x16 = sLodLinkSentinel[0];

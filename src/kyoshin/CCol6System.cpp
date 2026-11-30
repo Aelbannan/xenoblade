@@ -3108,7 +3108,9 @@ void CCol6Invite::Move() {
     t1.b = lbl_eu_80667544;
 
     u8 found;
-    for (u32 cnt = (u8)CtrlRemote_TouchBitByArg(0x7fc), i = 0; i < 5; i++) {
+    u32 i;
+    u32 cnt = (u8)CtrlRemote_TouchBitByArg(0x7fc);
+    for (i = 0; i < 5; i++) {
         if (cnt >= t1.bytes[(u8)i] && CtrlRemote_TouchBitByArg((u8)i + 0x804) == 0) {
             found = 1;
             goto scanned;
@@ -3124,20 +3126,23 @@ scanned:
         t3.b = lbl_eu_80667554;
 
         // Second scan: signed running total kept as s16 (re-extended on
-        // every read); indexed table access (MWCC strength-reduces to
-        // incrementing pointers, matching retail - same shape as
-        // Col6_ReserveBoxSlot_D3A0).
-        s16 total = CtrlRemote_TouchBitByArg(0x7fc);
+        // every read); walk both 5-byte tables with incrementing pointers,
+        // matching the retail pointer-walk shape.
         s32 j;
-        u8* p = t2.bytes;
+        s16 total = CtrlRemote_TouchBitByArg(0x7fc);
+        u8* p;
+        u8* q;
+        p = t2.bytes;
+        q = t3.bytes;
         for (j = 0; j < 5; j++) {
             if (total >= *p && CtrlRemote_TouchBitByArg(j + 0x804) == 0) {
                 sCol6QueuedWindowId = j;
                 CtrlRemote_SetSharedBit(j + 0x804, 1);
-                total += (s8)t3.bytes[j];
+                total += (s8)*q;
                 CtrlRemote_SetSharedBit(0x7fc, total);
             }
             p++;
+            q++;
         }
         mField64 = 1;
     } else {

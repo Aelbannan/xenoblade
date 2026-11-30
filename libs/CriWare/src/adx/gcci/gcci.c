@@ -209,11 +209,12 @@ void gcCiExecHndl(GciHndl *hndl) {
         {
             s32 np = hndl->pos + hndl->length;
             s32 nt = np * hndl->sctLen;
+            s32 fs = hndl->fileSize;
 
             hndl->transferred = tr;
             hndl->pos = np;
-            if (nt > hndl->fileSize) {
-                s32 over = nt - hndl->fileSize;
+            if (nt > fs) {
+                s32 over = nt - fs;
                 u8 *dst = hndl->buf + tr - over;
 
                 memset(dst, 0, over);
@@ -231,9 +232,9 @@ void gcCiExecHndl(GciHndl *hndl) {
 
         DCInvalidateRange(hndl->buf, ts);
         nsct = ts / hndl->sctLen;
-        hndl->state = 0;
         hndl->transferred = hndl->sctLen * nsct;
         hndl->pos += nsct;
+        hndl->state = 0;
         gcci_status.flag = 0;
         break;
     }
@@ -283,6 +284,7 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode) {
     char buf[GCI_NAME_MAX];
     GciHndl *hndl;
     s32 i;
+    GciHndl *p;
 
     if (fname == NULL) {
         GCCI_ERR(0x84);
@@ -293,11 +295,13 @@ void *gcCiOpen(const char *fname, s32 size, s32 mode) {
         return NULL;
     }
     hndl = NULL;
+    p = gcci_work.hndl;
     for (i = 0; i < GCI_MAX_HNDL; i++) {
-        if (gcci_work.hndl[i].use == 0) {
+        if (p->use == 0) {
             hndl = &gcci_work.hndl[i];
             break;
         }
+        p++;
     }
     if (hndl == NULL) {
         GCCI_ERR(0xc8);

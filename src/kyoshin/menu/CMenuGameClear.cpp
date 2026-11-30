@@ -147,18 +147,18 @@ void ClearMenu_ConfirmInput(CMenuGameClear* self) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
-    int down;
     int up;
+    int down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        down = (buttons & 0x8004) != 0;
-        up = (buttons & 0x1010000) != 0;
+        up = (buttons & 0x8004) != 0;
+        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
     } else {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        down = (buttons & 0x8004) != 0;
-        up = (buttons & 0x1010000) != 0;
+        up = (buttons & 0x8004) != 0;
+        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
     }
 
     if (dirBit != 0) {
@@ -166,16 +166,16 @@ void ClearMenu_ConfirmInput(CMenuGameClear* self) {
         self->mSysWin.advancePhase3();
         self->mCursor.SetVisible(0);
         playUISound(3);
-    } else if (down != 0) {
-        if (--self->mField71 < 0) {
+    } else if (up != 0) {
+        if ((s8)(u8)(self->mField71 = self->mField71 - 1) < 0) {
             self->mField71 = 1;
         }
         nw4r::math::VEC3 pos;
         CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &self->mSysWin, self->mField71);
         ((CBaseCur*)&self->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
-    } else if (up != 0) {
-        if (++self->mField71 > 1) {
+    } else if (down != 0) {
+        if ((s8)(u8)(self->mField71 = self->mField71 + 1) > 1) {
             self->mField71 = 0;
         }
         nw4r::math::VEC3 pos;
@@ -189,18 +189,18 @@ void ClearMenu_CancelInput(CMenuGameClear* self) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     u32 buttons;
     int dirBit;
-    int down;
     int up;
+    int down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 21) & 1;
-        down = (buttons & 0x8004) != 0;
-        up = (buttons & 0x1010000) != 0;
+        up = (buttons & 0x8004) != 0;
+        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
     } else {
         buttons = pad->mTurboPressButtonFlags;
         dirBit = (pad->mPad.mPressedButtonFlags >> 4) & 1;
-        down = (buttons & 0x8004) != 0;
-        up = (buttons & 0x1010000) != 0;
+        up = (buttons & 0x8004) != 0;
+        down = ((buttons & 0x10000) | (buttons & 0x8)) != 0;
     }
 
     if (dirBit != 0) {
@@ -208,16 +208,16 @@ void ClearMenu_CancelInput(CMenuGameClear* self) {
         self->mSysWin.advancePhase3();
         self->mCursor.SetVisible(0);
         playUISound(3);
-    } else if (down != 0) {
-        if (--self->mField71 < 0) {
+    } else if (up != 0) {
+        if ((s8)(u8)(self->mField71 = self->mField71 - 1) < 0) {
             self->mField71 = 1;
         }
         nw4r::math::VEC3 pos;
         CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&pos), &self->mSysWin, self->mField71);
         ((CBaseCur*)&self->mCursor)->setRootPaneTranslate(&pos);
         playUISound(1);
-    } else if (up != 0) {
-        if (++self->mField71 > 1) {
+    } else if (down != 0) {
+        if ((s8)(u8)(self->mField71 = self->mField71 + 1) > 1) {
             self->mField71 = 0;
         }
         nw4r::math::VEC3 pos;

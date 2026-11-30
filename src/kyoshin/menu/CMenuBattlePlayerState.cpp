@@ -1146,7 +1146,7 @@ extern "C" void BpsStateQueueDamage(int id, u32 a, u32 b, u32 c) {
     if ((handle->unk64 & 2) == 0) {
         return;
     }
-    int idxByte = handle->unk8C & 0xFF;
+    u8 idxByte = handle->unk8C & 0xFF;
     struct PartyData {
         u32 w[12];
     };

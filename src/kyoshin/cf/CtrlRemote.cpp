@@ -1871,12 +1871,13 @@ void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
     s32 type;
     s32 idx;
     s32 shift = 0;
-    u32 mask;
     u32* ptr;
     u32 word;
+    u32 cleared; // name-guess: old word with the target bit field cleared
+    u32 newBits;
+    u32 mask;
     u32 bits;
     s32 i;
-    u32 newBits;
 
     ptr = CtrlRemote_MapDataIndex(buffer, index, &type, &idx);
     if (ptr != NULL) {
@@ -1910,9 +1911,10 @@ void CtrlRemote_WriteBufBits(u32* buffer, u32 index, u32 value)
 
         // Splice the (masked, shifted) value into the target word.
         word = *ptr;
+        cleared = word & ~mask;
         newBits = (value << shift) & mask;
-        *ptr = (word & ~mask) | newBits;
         bits = (word & mask) >> shift;
+        *ptr = cleared | newBits;
 
         for (i = 0; i < 8; i++) {
             CtrlDataSlotObj* obj = (CtrlDataSlotObj*)buffer[0x1234 / 4 + i];

@@ -1366,12 +1366,12 @@ int CtrlNpcApproachTarget(cf::CtrlNpc* self) {
                 nw4r::db::Warning(lbl_eu_80526324, 0x273,
                                   lbl_eu_80526300);
             }
-            f32 scaled = ((len2 <= lbl_eu_80666698)
-                              ? lbl_eu_80666698
-                              : len2 * nw4r::math::FrSqrt(len2)) -
-                         0.2f;
-            f32 base = self->field_D8 - 0.1f;
-            target = base * (scaled * 0.5f) + 0.1f;
+            f32 len = (len2 <= lbl_eu_80666698)
+                          ? lbl_eu_80666698
+                          : len2 * nw4r::math::FrSqrt(len2);
+            // Ease from the current movement speed toward the target,
+            // halving the remaining distance correction.
+            target = (self->field_D8 - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;
         }
         // Retail computes the angle first so 'target' stays live in a
         // callee-saved float across the Atan2FIdx call.

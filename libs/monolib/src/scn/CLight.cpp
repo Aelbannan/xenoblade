@@ -91,10 +91,9 @@ extern "C" void LightCtlSetDir(CLight* self, const ml::CVec3* dir) {
     dst[2] = s[2];
     switch (self->unk34) {
     case 1: {
-        ml::CVec3 tmp;
+        f32 dist = 1000000.0f;
+        nw4r::math::VEC3 tmp = *(const nw4r::math::VEC3*)&self->unk20 * dist;
         ml::CVec3 pos;
-        const f32 dist = 1000000.0f;
-        nw4r::math::VEC3Scale(tmp, *(const ml::CVec3*)&self->unk20, dist);
         pos.x = tmp.x;
         pos.y = tmp.y;
         pos.z = tmp.z;

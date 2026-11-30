@@ -1560,6 +1560,7 @@ int CChain_CheckActivateReady(cf::CChain* self, u32 param) {
 // keeps the second helper's compare as a dead instruction - the original
 // source chained both results with `== 0` (empty body).
 extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
+    int i;
     _reslist_node<cf::CChainActor*>* node;
     node = self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
@@ -1567,7 +1568,7 @@ extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
         node = node->mNext;
     }
     cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)self;
-    for (int i = 0; i < (int)v->mChainMember.mCount; i++) {
+    for (i = 0; i < (int)v->mChainMember.mCount; i++) {
         v->mChainMember.mActors[i]->CChain_noop_79768(param);
     }
     // Retail keeps the second helper's compare as a dead instruction: the

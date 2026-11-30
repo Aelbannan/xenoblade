@@ -49,6 +49,16 @@ void __HBMSYNSetupSample(HBMSYNVOICE*);
 }
 #endif
 
+// SDK idiom: convert a sample count to its ADPCM nibble byte address.
+static u32 __HBMSYNGetNibbleAddress(u32 count)
+{
+    u32 const samples = count;
+    u32 frames = samples / 14;
+    u32 samplesLeft = samples % 14;
+
+    return 2 + frames * 16 + samplesLeft;
+}
+
 // ---------------------------------------------------------------------------
 // __HBMSYNSetupAdpcm
 // ---------------------------------------------------------------------------
@@ -65,17 +75,8 @@ void __HBMSYNSetupAdpcm(HBMSYNVOICE* voice)
         u32 basePtr   = voice->pWave[9] + voice->pRegion[1];
         HBMSYNADPCM* ap = voice->pAdpcm;
 
-        // endAddr = basePtr + ((total-1) % 14) + ((total-1) / 14) * 16 + 2
-        u32 t2 = loopStart + loopEnd - 1;
-        u32 q2 = t2 / 14;
-        u32 m2 = t2 % 14;
-
-        // startAddr = basePtr + (loopStart % 14) + (loopStart / 14) * 16 + 2
-        u32 q1 = loopStart / 14;
-        u32 m1 = loopStart % 14;
-
-        u32 a2 = (m2 + basePtr) + ((q2 * 16) + 2);
-        u32 a1 = (m1 + basePtr) + ((q1 * 16) + 2);
+        u32 a2 = basePtr + __HBMSYNGetNibbleAddress(loopStart + loopEnd - 1);
+        u32 a1 = basePtr + __HBMSYNGetNibbleAddress(loopStart);
 
         O_WU32(0x96, 0x10000);
         O_W32(0x9A, a1);
@@ -103,11 +104,8 @@ void __HBMSYNSetupAdpcm(HBMSYNVOICE* voice)
         O_WU32(0x96, 0);
         O_W32(0x9A, basePtr);
 
-        // endAddr = basePtr + ((totalSamp-1) % 14) + ((totalSamp-1) / 14) * 16 + 2
         {
-            u32 q = (totalSamp - 1) / 14;
-            u32 m = (totalSamp - 1) % 14;
-            O_W32(0x9E, (m + basePtr) + ((q << 4) + 2));
+            O_W32(0x9E, basePtr + __HBMSYNGetNibbleAddress(totalSamp - 1));
         }
 
         O_W32(0xA2, basePtr + 2);

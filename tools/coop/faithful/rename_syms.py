@@ -75,20 +75,35 @@ def main(argv):
         if argv and argv[0] == '--flags':
             set_flags(argv[1], argv[2])
             return
-        pairs = [a.split('=', 1) for a in argv]
+        pairs = []
+        for a in argv:
+            old, sep, new = a.partition('=')
+            if not sep or not old or not new:
+                raise SystemExit(f'invalid rename pair: {a!r} (expected old=new)')
+            if old != new:
+                pairs.append((old, new))
         for reg in ('us', 'eu', 'jp'):
-            p = f'config/{reg}/symbols.txt'; s = open(p).read(); n = 0
+            p = f'config/{reg}/symbols.txt'
+            if reg == 'jp' and not os.path.exists(p):
+                continue
+            s = open(p).read()
+            n = 0
             for o, nw in pairs:
                 pat = re.compile(r'^' + re.escape(o) + r' = ', re.M)
                 if pat.search(s):
-                    s = pat.sub(lambda m: nw + ' = ', s, count=1); n += 1
-            _write_atomic(p, s); print(reg, n, 'of', len(pairs))
+                    s = pat.sub(lambda m: nw + ' = ', s, count=1)
+                    n += 1
+            if n > 0:
+                _write_atomic(p, s)
+            print(reg, n, 'of', len(pairs))
         p = 'tools/coop/targets.json'
-        data = json.load(open(p))
-        n = rename_targets(data, pairs)
-        # json.dump escapes backslashes (e.g. __sinit_\CTagProcessor_cpp) correctly.
-        _write_atomic(p, json.dumps(data, indent=2, ensure_ascii=False) + '\n')
-        print('targets', n)
+        if os.path.exists(p):
+            data = json.load(open(p))
+            n = rename_targets(data, pairs)
+            if n > 0:
+                # json.dump escapes backslashes (e.g. __sinit_\CTagProcessor_cpp) correctly.
+                _write_atomic(p, json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+            print('targets', n)
 
 
 if __name__ == '__main__':

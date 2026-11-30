@@ -2182,7 +2182,7 @@ void CTaskGame_stub_8004302C(){}
 // Retail CTaskGame_setLoadScreen: loading-screen lifecycle switch. With the task live
 // and a scene attached (and, when flag bit 0x01000000 is raised, only when
 // b != 0): a != 0 constructs the global CLoad - MEM2 plain when b == 0 and no
-// loader exists yet, MEM1 tail-aligned otherwise - then starts the load and
+// loader exists yet, MEM1 tail-aligned otherwise - starts the global loader and
 // clears the state counter; a == 0 stops and deletes it.
 void CTaskGame_setLoadScreen(int a, int b) {
     CTaskGame* game = gTaskGameInstance;
@@ -2216,7 +2216,7 @@ void CTaskGame_setLoadScreen(int a, int b) {
                 }
                 gLoadScreen = load;
             }
-            CLoadBeginFileRequest(load);
+            CLoadBeginFileRequest(gLoadScreen);
             gLoadStep = 0;
         }
     } else {

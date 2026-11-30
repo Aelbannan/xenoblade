@@ -1019,8 +1019,11 @@ def _run(argv: list[str] | None = None) -> int:
         return 3
 
     # Resolve symbol
+    aliases = _parse_pair_aliases(getattr(args, "pair_alias", None))
     retail_match = _resolve_candidates(retail_fn, args.symbol)
     decomp_match = _resolve_candidates(decomp_fn, args.symbol)
+    if not decomp_match and len(retail_match) == 1 and retail_match[0].name in aliases:
+        decomp_match = _resolve_candidates(decomp_fn, aliases[retail_match[0].name])
 
     if not retail_match:
         print(f"ERROR: symbol {args.symbol!r} not found in {retail_path}", file=sys.stderr)
@@ -1095,6 +1098,16 @@ def _run(argv: list[str] | None = None) -> int:
     if args.json:
         return _output_json(args, retail, decomp, retail_reloc_offsets, decomp_reloc_offsets, size_check, reloc_drifts, reloc_suggestions)
     return _output_terminal(args, retail, decomp, retail_reloc_offsets, decomp_reloc_offsets, size_check, reloc_drifts, reloc_suggestions, compiler_cfg=compiler_cfg, unit_name=unit.name)
+
+
+def _parse_pair_aliases(items) -> dict[str, str]:
+    aliases: dict[str, str] = {}
+    for item in items or []:
+        if "=" in item:
+            old, new = item.split("=", 1)
+            if old and new:
+                aliases[old] = new
+    return aliases
 
 
 def _resolve_candidates(functions: list[FunctionBytes], symbol: str) -> list[FunctionBytes]:
@@ -1380,12 +1393,7 @@ def _cmd_all(args: argparse.Namespace, project: Project, unit, retail_path: Path
         size_check = None
 
     decomp_by_name = {f.name: f for f in decomp_fn}
-    aliases: dict[str, str] = {}
-    for item in getattr(args, "pair_alias", None) or []:
-        if "=" in item:
-            old, new = item.split("=", 1)
-            if old and new:
-                aliases[old] = new
+    aliases = _parse_pair_aliases(getattr(args, "pair_alias", None))
     rows = []
     for rf in sorted(retail_fn, key=lambda f: f.value):
         # Try exact name match first, then planned-rename alias, then

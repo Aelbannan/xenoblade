@@ -20,8 +20,8 @@ extern void MPVMC16_OneRefV2_TuneC(void);
 extern void MPVMC16_OneRefH2_TuneC(void);
 extern void MPVMC16_OneRef4p_TuneC(void);
 
-extern u32 lbl_eu_80604668[];
-extern u32 lbl_eu_80604688[];
+u32 mpvumc_oneref[8];   /* JP map name; 8-px one-reference MC function table */
+u32 mpvumc_oneref_y[8]; /* JP map name; 16-px (luma) one-reference MC function table */
 
 void mpvumc_OneReadMb(MpvHn* ctx, s32 arg, s32* sizes,
                       MpvFrameSub* sub, MpvMvPair* mv);
@@ -35,8 +35,8 @@ void MPVUMC_Finish() {}
 
 /* Install the one-reference motion compensation function tables */
 void mpvumc_InitOneRef(void) {
-    u32 *t08 = lbl_eu_80604668;
-    u32 *t16 = lbl_eu_80604688;
+    u32 *t08 = mpvumc_oneref;
+    u32 *t16 = mpvumc_oneref_y;
 
     t08[0] = (u32)MPVMC08_OneRef1p_TuneC;
     t08[1] = (u32)MPVMC08_OneRefH2_TuneC;
@@ -326,8 +326,8 @@ void mpvumc_OneReadMb(MpvHn* ctx, s32 arg, s32* sizes,
      * raw LSBs) */
     s32 vx = v + ((u32)v >> 31);
     s32 bx = b + ((u32)b >> 31);
-    u32 fn1 = lbl_eu_80604688[cc * 4 + (v & 1) * 2 + (b & 1)];
-    u32 fn2 = lbl_eu_80604668[cc * 4 + ((vx >> 1) & 1) * 2 + ((bx >> 1) & 1)];
+    u32 fn1 = mpvumc_oneref_y[cc * 4 + (v & 1) * 2 + (b & 1)];
+    u32 fn2 = mpvumc_oneref[cc * 4 + ((vx >> 1) & 1) * 2 + ((bx >> 1) & 1)];
     s32 h1 = sub->stride;
     s32 h2 = sub->chromaStride;
     s32 da = sizes[0] + (bx >> 2) + (vx >> 2) * h1;

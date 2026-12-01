@@ -163,8 +163,6 @@ extern void* CItemBlock_getPtr20E8();
 struct ItemBoxInfoCopy;
 void copyItemBoxEntry(CItemBoxInfoEntry*, const CItemBoxInfoEntry*);
 void setItemBoxEntry(CItemBoxInfoEntry*, u16, u32, u8);
-void copyItemBoxCopy(ItemBoxInfoCopy*, const ItemBoxInfoCopy*);
-void setItemBoxCopy(ItemBoxInfoCopy*, unsigned short, unsigned int, unsigned char);
 
 // --- CItemBoxInfo methods ---
 
@@ -5786,7 +5784,23 @@ struct E43StatB {          // vtable[0x20C] result - f32 block
     f32 f10;
 };
 
+// Item-list entry: the out-of-line inline ctor (0x801EAD7C) and operator=
+// (0x801EAD60) follow SetupDetail, their first non-inlining user; an
+// `ItemBoxInfoCopy list[8]` inlines the first element's ctor and calls it
+// for the other seven (MWCC array-construction shape).
 struct ItemBoxInfoCopy {
+    ItemBoxInfoCopy(unsigned short id = 0, unsigned int v = 0, unsigned char st = 0) {
+        itemId = id;
+        value = v;
+        state = st;
+    }
+    ItemBoxInfoCopy& operator=(const ItemBoxInfoCopy& o) {
+        itemId = o.itemId;
+        value = o.value;
+        state = o.state;
+        return *this;
+    }
+
     unsigned short itemId;
     unsigned short _02;
     unsigned int value;
@@ -6615,22 +6629,6 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
     // ---- common tail: two 8-entry item lists ----
     ItemBoxInfoCopy listA[8];
     ItemBoxInfoCopy listB[8];
-    setItemBoxCopy(&listA[0], 0, 0, 0);
-    setItemBoxCopy(&listA[1], 0, 0, 0);
-    setItemBoxCopy(&listA[2], 0, 0, 0);
-    setItemBoxCopy(&listA[3], 0, 0, 0);
-    setItemBoxCopy(&listA[4], 0, 0, 0);
-    setItemBoxCopy(&listA[5], 0, 0, 0);
-    setItemBoxCopy(&listA[6], 0, 0, 0);
-    setItemBoxCopy(&listA[7], 0, 0, 0);
-    setItemBoxCopy(&listB[0], 0, 0, 0);
-    setItemBoxCopy(&listB[1], 0, 0, 0);
-    setItemBoxCopy(&listB[2], 0, 0, 0);
-    setItemBoxCopy(&listB[3], 0, 0, 0);
-    setItemBoxCopy(&listB[4], 0, 0, 0);
-    setItemBoxCopy(&listB[5], 0, 0, 0);
-    setItemBoxCopy(&listB[6], 0, 0, 0);
-    setItemBoxCopy(&listB[7], 0, 0, 0);
 
     u8 listIdxA = 0;
     u8 listIdxB = 0;
@@ -6648,22 +6646,17 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             u8 cnt = (u8)((u32(*)(void*))((void**)itemW)[0x0C])(itemW);
             for (u8 i = 0; i < 3; i++) {
                 ItemBoxInfoCopy tmp;
-                tmp.itemId = 0;
-                tmp.value = 0;
-                tmp.state = 0;
                 if (i < cnt) {
                     void* e = ((void*(*)(void*, u32))((void**)itemW)[0x0B])(itemW, i);
                     if (e != NULL) {
                         u32 w0 = *(u32*)e;
                         u16 w1 = *(u16*)((u8*)e + 4);
-                        ItemBoxInfoCopy tmp2;
-                        setItemBoxCopy(&tmp2, (s16)((w0 >> 11) & 0x7FF), (w0 >> 22) & 7, (w1 >> 16) & 0xFFF);
-                        copyItemBoxCopy(&tmp, &tmp2);
+                        tmp = ItemBoxInfoCopy((s16)((w0 >> 11) & 0x7FF), (w0 >> 22) & 7, (w1 >> 16) & 0xFFF);
                     }
                 }
-                copyItemBoxCopy(&listA[listIdxA++], &tmp);
+                listA[listIdxA++] = tmp;
                 if (type != 2) {
-                    copyItemBoxCopy(&listB[listIdxB++], &tmp);
+                    listB[listIdxB++] = tmp;
                 }
             }
         }
@@ -6672,9 +6665,6 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             u8 cnt = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmWpnListFileData, "jwl_slot", BdatGetItemId(*(u32*)arg3 >> 20));
             for (u8 i = 0; i < 3; i++) {
                 ItemBoxInfoCopy tmp;
-                tmp.itemId = 0;
-                tmp.value = 0;
-                tmp.state = 0;
                 if (i < cnt) {
                     char buf[0x20];
                     sprintf(buf, "jwl_skill%d", i + 1);
@@ -6683,32 +6673,22 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                     u8 icon = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", id);
                     u8 val = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", id);
                     if (id != 0) {
-                        ItemBoxInfoCopy tmp2;
-                        tmp2.itemId = nameId;
-                        tmp2.value = icon;
-                        tmp2.state = val;
-                        copyItemBoxCopy(&tmp, &tmp2);
+                        tmp = ItemBoxInfoCopy(nameId, icon, val);
                     }
                 }
-                copyItemBoxCopy(&listB[listIdxB++], &tmp);
+                listB[listIdxB++] = tmp;
             }
         }
         // blank entries (type == 2 && arg5 == 0)
         if (type == 2 && arg5 == 0) {
             ItemBoxInfoCopy tmp;
-            tmp.itemId = 0;
-            tmp.value = 0;
-            tmp.state = 0;
-            copyItemBoxCopy(&listB[listIdxB++], &tmp);
+            listB[listIdxB++] = tmp;
         }
         // armor slots
         {
             u8 slotTypes[5] = { 4, 5, 6, 7, 8 };
             for (u8 i = 0; i < 5; i++) {
                 ItemBoxInfoCopy tmp;
-                tmp.itemId = 0;
-                tmp.value = 0;
-                tmp.state = 0;
                 void* item = items[i];
                 if (item != NULL) {
                     if ((u8)((u32(*)(void*))((void**)item)[0x0C])(item) != 0) {
@@ -6716,21 +6696,16 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                         if (e != NULL) {
                             u32 w0 = *(u32*)e;
                             u16 w1 = *(u16*)((u8*)e + 4);
-                            ItemBoxInfoCopy tmp2;
-                            setItemBoxCopy(&tmp2, (s16)((w0 >> 11) & 0x7FF), (w0 >> 22) & 7, (w1 >> 16) & 0xFFF);
-                            copyItemBoxCopy(&tmp, &tmp2);
+                            tmp = ItemBoxInfoCopy((s16)((w0 >> 11) & 0x7FF), (w0 >> 22) & 7, (w1 >> 16) & 0xFFF);
                         }
                     }
                 }
-                copyItemBoxCopy(&listA[listIdxA++], &tmp);
+                listA[listIdxA++] = tmp;
                 if (type != slotTypes[i]) {
-                    copyItemBoxCopy(&listB[listIdxB++], &tmp);
+                    listB[listIdxB++] = tmp;
                 }
                 if (type == slotTypes[i]) {
                     ItemBoxInfoCopy tmp3;
-                    tmp3.itemId = 0;
-                    tmp3.value = 0;
-                    tmp3.state = 0;
                     if (arg5 != 0) {
                         if (BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "jwl_slot", BdatGetItemId(*(u32*)arg3 >> 20)) != 0) {
                             u16 nameId = (u16)BdatGetU16Direct(::cf::CfBdat::spItmEquipListFileData, "jwl_skill1", BdatGetItemId(*(u32*)arg3 >> 20));
@@ -6744,7 +6719,7 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                             }
                         }
                     }
-                    copyItemBoxCopy(&listB[listIdxB++], &tmp3);
+                    listB[listIdxB++] = tmp3;
                 }
             }
         }
@@ -6972,17 +6947,6 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             PaneMatSetTevColors(pane2, &q3, &q4);
         }
     }
-}
-void copyItemBoxCopy(ItemBoxInfoCopy* dst, const ItemBoxInfoCopy* src) {
-    dst->itemId = src->itemId;
-    dst->value = src->value;
-    dst->state = src->state;
-}
-
-void setItemBoxCopy(ItemBoxInfoCopy* self, unsigned short a, unsigned int b, unsigned char c) {
-    self->itemId = a;
-    self->value = b;
-    self->state = c;
 }
 
 

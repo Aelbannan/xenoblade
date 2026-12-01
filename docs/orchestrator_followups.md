@@ -527,3 +527,16 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   - `CLibCriStreamingPlay.hpp` / `CLibCriMoviePlay.hpp`: the 4-byte Fv thunks should be static members, and `CLibCri::isMovieGlobalPaused` should return a value (WCLEAN8-05/07, WCLEAN1-13).
   - `CHelpManager.hpp`: the CHelp_*TIPS classes need real vtables, not novtable (WCLEAN8-10). CfRes/CfResTask need real vtables and ctors (WCLEAN8-11). cf::CTaskREvent needs a real ctor (WCLEAN8-05).
 - MPFDrawDisplayList: setPlainDrawNode/setColorDrawNode/paintDrawNode still use placeholder Fv names with hidden args. They are called from other TUs, so memberizing them is a multi-TU rename task. scanBillboard keeps a foreign-this cast.
+
+## 2026-12-01 — wave WCLEAN9 review (cleanup: 10 land (07 trimmed), 2 drop)
+- **WCLEAN9-07 trimmed:** stripped the hunk that changed `extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32)` to C++ linkage. With no prior extern "C" declaration in scope, it only dodges `premangled_c_decl` and would remangle the reloc (`...Fv__FUi`). The real fix is hub-level: `CfGameManager::createNpcActor` is declared `void createNpcActor()` in CfGameManager.hpp:339, but retail passes an index (0xb5) and uses the r3 return.
+- **The hub-header starvation from WCLEAN8 continues.** Of the 12 tasks, 9 stopped on read-only hubs. The HUB6 batch should add these items to the WCLEAN8 list:
+  - `include/kyoshin/cf/CfGameManager.hpp`:
+    - make getGimmickListHead/getGimmickList/spawnGimmickEntity/finalizeGameState/handleBattleEnd/clearBdatTextEntries/stubEmptyD static with their real return types (WCLEAN9-03);
+    - getCamManagerData(r3), notifyBattleSystem(r3..), isEffectReady(r3..r6,f1), lookupEffectForResource(r3,r4,r5), cleanupMapEffects/notifyCameraManager (r3 passthrough) (WCLEAN9-10);
+    - clearGimmickFlags should return the chain manager (WCLEAN9-09);
+    - fix createNpcActor(u32) as above.
+  - `src/kyoshin/cf/object/CActorParam.hpp` (33 TUs): about 24 UnkVirtualFunc virtuals are declared void()/void, but retail takes u32/float/u8/const CActorParam* args and returns pointers or u8. WCLEAN9-04 has the per-slot list. Fanout: rename each `Fv` symbol.
+  - `src/kyoshin/cf/object/CfObjectEff.hpp`: setSubObject_/setEffEnable_/setEffPosVec_/setEffRotVec_/setEffYPos___/scaleVirt29__/callVirt19/25/32/C4/snapEffTarget/moveEffOfs___ need their r4 or f1/f2 parameters. thunkTear90__/thunkDtor90__ are still free C++-linkage definitions whose built names carry a `__F…` suffix. They are really compiler adjustor thunks for the 0x90 secondary base, so model the base properly (WCLEAN9-09).
+  - `src/kyoshin/menu/CMenuArtsSelect.hpp`: needs `class CMenuArtsSelect : public CProcess` with a real ctor/dtor (WCLEAN9-07). `CTaskREvtSequence.hpp` needs the same CProcess base layout, and the CREvtMovie forward-declaration clash needs fixing (WCLEAN9-03).
+  - CETrail (monolib effect): model it as a real class with a virtual dtor and reslist<CETrail::POINT>, so the 8 hand vtable/RTTI labels become compiler-emitted (WCLEAN9-08).

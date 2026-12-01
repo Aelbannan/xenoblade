@@ -38,7 +38,7 @@ typedef struct MPVABDEC_BLK_ {
     u8 *dctbl;     /* 0x2C DC-size VLC table */
 } MPVABDEC_BLK;
 
-extern u32 lbl_eu_806046A8[];
+u32 mpvabdec_funcs_idct[3]; /* JP map name */
 s32 mpvabdec_IntraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk);
 s32 mpvabdec_IntraBlockDc11_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk);
 s32 mpvabdec_NintraBlock_Isr(MPVABDEC_CTX *ctx, MPVABDEC_BLK *blk);
@@ -52,7 +52,7 @@ s32 (*const mpvabdec_funcs_isr[4])(MPVABDEC_CTX *, MPVABDEC_BLK *) = {
 };
 
 void MPVABDEC_Init(void) {
-    lbl_eu_806046A8[2] = (u32)mpvabdec_funcs_isr;
+    mpvabdec_funcs_idct[2] = (u32)mpvabdec_funcs_isr;
 }
 
 /* 6-bit run + 8/16-bit level escape (ISO 11172-2 escape code). A level byte

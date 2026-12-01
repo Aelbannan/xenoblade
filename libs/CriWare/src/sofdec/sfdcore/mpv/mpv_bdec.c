@@ -39,7 +39,7 @@ extern u32 sVlcTablePtr11[];
 extern u32 sVlcTablePtr10[];
 extern u32 sVlcTablePtr0F[];
 
-extern u32 lbl_eu_806046A8[];
+extern u32 mpvabdec_funcs_idct[];
 extern u32 lbl_eu_806033F8[];
 extern u32 lbl_eu_80603480[];
 extern u32 lbl_eu_80604644[];
@@ -112,7 +112,7 @@ void MPVBDEC_Init(MPVBDEC_CTX *ctx) {
 void MPVBDEC_StartFrame(void *handle) {
     u32 *p = (u32 *)handle;
     s32 flag = (s32)p[0xD00 / 4];
-    u32 *tbl = (u32 *)lbl_eu_806046A8;
+    u32 *tbl = (u32 *)mpvabdec_funcs_idct;
     u32 *param_tbl = (u32 *)tbl[2];  /* tbl[2] = ptr to param array */
 
     if ((s32)flag == 8) {

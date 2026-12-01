@@ -1303,8 +1303,7 @@ int CfResPcImpl_cleanupMgrSlotTable2(void* self, u32 arg2, u32 arg3) {
 // each live handle, ensures the manager global is initialized
 // (KyoshinHeap_AllocFld34(0x200000) when KyoshinHeap_GetField34() reports empty) and resets
 // the slot via CfRes_tryRefreshSlot16C(handle, 4); then runs CfResPcImpl_refreshMapAreaEvents, the
-// manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0. extern "C" +
-// the unit's -inline noauto keep CfResPcImpl_dispatchSlotCleanup's call-site reloc at the retail C name; the
+// manager's notifyObjectMapChange and runMgrTeardownSeq, and returns 0. The
 // void* boundary matches CfResPcImpl_dispatchSlotCleanup's existing call (MWCC rejects an
 // implicit void*->T* conversion, and a cast there would touch a matched
 // function).
@@ -1323,7 +1322,7 @@ int CfResPcImpl_cleanupMgrSlots(void* self) {
         }
     }
     CfResPcImpl_refreshMapAreaEvents(self);
-    notifyObjectMapChange__Q22cf13CfGameManagerFv(((cf::CfResPcMgrHost*)self)->field_408);
+    ((cf::CfResPcHostGM*)self)->field_408->notifyObjectMapChange();
     runMgrTeardownSeq();
     return 0;
 }

@@ -64,15 +64,6 @@ struct CCol6Pad {
     u32 mPressedButtonFlags;    // 0x04
 };
 
-// cf::CfPadData view for getCfPadData: only the two flag words the Move-style
-// functions read (held buttons at +0x04, short-press flags at +0x104).
-struct CCol6PadData {
-    u8  _00[0x4];
-    u32 mField04;      // +0x04 held-button flags
-    u8  _08[0x104 - 8];
-    u32 mField104;     // +0x104 short-press flags
-};
-
 class CCol6System : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CCol6System(CProcess* parent);
@@ -181,10 +172,8 @@ void isEffectReady__Q22cf13CfGameManagerFv(u32, ml::CVec3*, ml::CVec3*, u32, f32
 
 
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
-// CCur.cpp
-void* getCfPadData__Q22cf13CfGameManagerFv();                        // cf::CfGameManager
 void* Bdat_GetTable_AA34();                                               // bdat manager
-u32 Bdat_GetMaxRow_B1EC(void*);                                            // bdat row count
+
 // CTaskLOD/audio helpers: u8 params (values are passed unmasked by callers).
 void ScnData_FwdB7D9C(void*, u8);                                        // code_80135FDC.cpp
 void ScnData_FwdB7DD4(void*, u8);                                        // code_80135FDC.cpp

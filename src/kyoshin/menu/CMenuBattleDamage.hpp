@@ -2,6 +2,7 @@
 
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
+#include "kyoshin/menu/CMenuBattleDamageQueue.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -49,24 +50,6 @@ struct CMenuBattleDamageEntry {
     u8 field_32;                      // 0x32 which layout to draw
     u8 _pad33;                        // 0x33
     f32 field_34;                     // 0x34 anim frame
-};
-
-// 0xc-byte queued digit triple (stride of the 0x20-element array at +0x10 of
-// CMenuBattleDamageQueue). BtlDmg_QueueEnqueue appends, BtlDmg_QueueDraw draws one.
-struct CMenuBattleDamageSlot {
-    u32 mVal0; // 0x00
-    u32 mVal1; // 0x04
-    u32 mVal2; // 0x08
-};
-
-// Damage-number queue backing BtlDmg_QueueDraw: layout + busy flag + digit slots.
-struct CMenuBattleDamageQueue {
-    u32 field_00;                        // 0x00
-    nw4r::lyt::Layout* mLayout;          // 0x04
-    u32 field_08;                        // 0x08
-    u8 mFlag;                            // 0x0C: 0 = empty, 1 = drawn, 2 = filled
-    u8 _pad0D[3];                        // 0x0D-0x0F
-    CMenuBattleDamageSlot mSlots[0x20];  // 0x10
 };
 
 // Layout for MI subobject offset computation (IWorkEvent at +0x58, IScnRender at +0x5c)

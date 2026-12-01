@@ -25,52 +25,28 @@ UnkClass_8047CA88* UnkClass_8047CA88::getInstance(){
     return (UnkClass_8047CA88*)&lbl_eu_80658518;
 }
 
-struct UnkParam_8047CA88 {
-    u8 count;
-    u8 type;
-    u16 index;
-    f32 x;
-    f32 y;
-    f32 z;
-    f32 field_10;
-};
-
-extern "C" void mpfQueryRadiusNodes__17UnkClass_8047CA88Fv(
-    UnkClass_8047CA88* self, UnkParam_8047CA88* param)
-{
+void UnkClass_8047CA88::mpfQueryRadiusNodes(const UnkParam_8047CA88* node) {
     nw4r::math::VEC3 tmp;
-    nw4r::math::VEC3Sub(&tmp, (nw4r::math::VEC3*)&param->x,
-                        (nw4r::math::VEC3*)self->field_04);
+    f32 t = field_14 * projectOnDir(&tmp, &node->pos);
+    if (0.0f > t) t = 0.0f;
+    if (1.0f < t) t = 1.0f;
+    nw4r::math::VEC3Scale(&tmp, &field_08, t);
+    nw4r::math::VEC3Add(&tmp, field_04, &tmp);
 
-    // Component dot through the nw4r PS inline kernel (ps_mul/ps_madd/ps_sum0).
-    f32 dot = nw4r::math::VEC3Dot((nw4r::math::VEC3*)&self->field_08, &tmp);
+    f32 radius = field_18 * (t * lbl_eu_80665884) + node->radius;
 
-    f32 clamped = self->field_14 * dot;
-    if (0.0f > clamped) clamped = 0.0f;
-    if (1.0f < clamped) clamped = 1.0f;
-
-    nw4r::math::VEC3Scale(&tmp, (nw4r::math::VEC3*)&self->field_08, clamped);
-
-    nw4r::math::VEC3Add(&tmp, (nw4r::math::VEC3*)self->field_04, &tmp);
-
-    f32 scalar = self->field_18 * (clamped * lbl_eu_80665884) + param->field_10;
-
-    nw4r::math::VEC3Sub(&tmp, (nw4r::math::VEC3*)&param->x, &tmp);
-
-    f32 dist2 = nw4r::math::VEC3Dot(&tmp, &tmp);
-    if (dist2 < scalar * scalar) {
-        if (param->type != 0) {
-            u16* idxList = (u16*)self->field_24 + param->index;
-            u32 count = param->count;
-            for (u32 i = 0; i < count; i++) {
-                u16 idx = idxList[i];
-                mpfQueryRadiusNodes__17UnkClass_8047CA88Fv(
-                    self, (UnkParam_8047CA88*)((u8*)self->field_1C + idx * 0x14));
+    nw4r::math::VEC3Sub(&tmp, &node->pos, &tmp);
+    if (nw4r::math::VEC3Dot(&tmp, &tmp) < radius * radius) {
+        if (node->type != 0) {
+            const u16* idx = (u16*)field_24 + node->index;
+            int count = node->count;
+            for (int i = 0; i < count; i++) {
+                mpfQueryRadiusNodes((UnkParam_8047CA88*)field_1C + idx[i]);
             }
         } else {
             mpfCullMarkLayers__17UnkClass_8047BB54Fv(
-                getMpfStatus__17UnkClass_8047BB54Fv(self),
-                (u8*)self->field_20 + param->index * 8, param->count);
+                getMpfStatus__17UnkClass_8047BB54Fv(),
+                (u8*)field_20 + node->index * 8, node->count);
         }
     }
 }
@@ -79,7 +55,7 @@ extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     UnkClass_8047CA88* self, void* desc, void* dataPtr, nw4r::math::VEC3* vec, f32 scale)
 {
     u32 off = *(u32*)((u8*)desc + 0x24);
-    self->field_04 = dataPtr;
+    self->field_04 = (const nw4r::math::VEC3*)dataPtr;
     u8* base = (u8*)desc + off;
 
     nw4r::math::VEC3 raw;
@@ -90,9 +66,9 @@ extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     raw.y = v.y;
     raw.z = v.z;
 
-    *(u32*)&self->field_08 = *(u32*)&raw.x;
-    *(u32*)&self->field_0C = *(u32*)&raw.y;
-    *(u32*)&self->field_10 = *(u32*)&raw.z;
+    *(u32*)&self->field_08.x = *(u32*)&raw.x;
+    *(u32*)&self->field_08.y = *(u32*)&raw.y;
+    *(u32*)&self->field_08.z = *(u32*)&raw.z;
 
     f32 dot = ml::CVec3::dot(*(ml::CVec3*)&self->field_08,
                              *(ml::CVec3*)&self->field_08);
@@ -103,6 +79,5 @@ extern "C" void mpfRunDescQuery__17UnkClass_8047CA88Fv(
     self->field_18 = scale;
     self->field_1C = base + 0x20;
 
-    mpfQueryRadiusNodes__17UnkClass_8047CA88Fv(
-        self, (UnkParam_8047CA88*)((u8*)base + 0x20));
+    self->mpfQueryRadiusNodes((UnkParam_8047CA88*)(base + 0x20));
 }

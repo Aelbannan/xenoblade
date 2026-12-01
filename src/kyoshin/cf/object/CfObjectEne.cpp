@@ -1311,14 +1311,14 @@ extern "C" void CActorParam_UnkVirtualFunc36__Q22cf11CActorParamFv(cf::CActorPar
 
 
 
-// us-800b0d9c: retail symbol is Fv; the real ABI passes (self, amount). Adds
-// amount to the 0x17E8 gauge, stores it, rounds to the nearest int (half
-// away from zero: (s32)(v +/- 0.5) via the fctiwz + s32->f32 magic pair),
-// floors sub-1.0 results back to 0.0f, then clamps into [0.0f, 0x17F4].
+// us-800b0d9c: virtual slot +0x11C. Adds amount to the 0x17E8 gauge, stores
+// it, rounds to the nearest int (half away from zero: (s32)(v +/- 0.5) via the
+// fctiwz + s32->f32 magic pair), floors sub-1.0 results back to 0.0f, then
+// clamps into [0.0f, 0x17F4].
 // Same rounding tail as CActorParam_applyDamage (CfObjectActor.cpp).
-extern "C" void CActorParam_addHp__Q22cf11CActorParamFv(cf::CActorParam* self, float amount) {
-    float v = self->unk17E4.field_04 + amount;
-    self->unk17E4.field_04 = v;
+void cf::CActorParam::CActorParam_addHp(float amount) {
+    float v = this->unk17E4.field_04 + amount;
+    this->unk17E4.field_04 = v;
     double round;
     if (v > 0.0f) {
         round = 0.5;
@@ -1326,16 +1326,16 @@ extern "C" void CActorParam_addHp__Q22cf11CActorParamFv(cf::CActorParam* self, f
         round = -0.5;
     }
     v = (float)(s32)((double)v + round);
-    self->unk17E4.field_04 = v;
+    this->unk17E4.field_04 = v;
     if (v < 1.0f) {
-        self->unk17E4.field_04 = 0.0f;
+        this->unk17E4.field_04 = 0.0f;
     }
-    v = self->unk17E4.field_04;
-    float max = self->unk17E4.field_10;
+    v = this->unk17E4.field_04;
+    float max = this->unk17E4.field_10;
     if (v < 0.0f) {
-        self->unk17E4.field_04 = 0.0f;
+        this->unk17E4.field_04 = 0.0f;
     } else if (v > max) {
-        self->unk17E4.field_04 = max;
+        this->unk17E4.field_04 = max;
     }
 }
 

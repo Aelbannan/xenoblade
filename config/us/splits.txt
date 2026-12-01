@@ -4802,10 +4802,12 @@ CriWare/src/sofdec/mwply/code_803A3AE4.c:
 	.rodata        start:0x8051bf28 end:0x8051bfc0
 CriWare/src/sofdec/sfdcore/mpv/mpv_bdec.c:
 	.text       start:0x803A7330 end:0x803A7710
+	.bss        start:0x80602A10 end:0x80602A68
 
 	.rodata        start:0x8051bfc0 end:0x8051c080
 CriWare/src/sofdec/sfdcore/mpv/mpv_cdec.c:
 	.text       start:0x803A7710 end:0x803A7DA8
+	.bss        start:0x80602A68 end:0x80602A78
 
 	.rodata        start:0x8051c080 end:0x8051c088
 CriWare/src/sofdec/sfdcore/mpv/mpv_cmc.c:
@@ -4825,6 +4827,7 @@ CriWare/src/sofdec/sfdcore/mpv/mpv_emp.c:
 	.rodata        start:0x8051c190 end:0x8051c1d8
 CriWare/src/sofdec/sfdcore/mpv/mpv_err.c:
 	.text       start:0x803A98E0 end:0x803A9A30
+	.bss        start:0x80602A78 end:0x80602A90
 
 CriWare/src/sofdec/sfdcore/mpv/mpv_frm.c:
 	.text       start:0x803A9A30 end:0x803A9C70
@@ -4834,10 +4837,12 @@ CriWare/src/sofdec/sfdcore/mpv/mpv_get.c:
 
 CriWare/src/sofdec/sfdcore/mpv/mpv_hdec.c:
 	.text       start:0x803A9E88 end:0x803AB68C
+	.bss        start:0x80602A90 end:0x80602B80
 
 	.rodata        start:0x8051c1d8 end:0x8051c200
 CriWare/src/sofdec/sfdcore/mpv/mpv_lib.c:
 	.text       start:0x803AB68C end:0x803AC184
+	.bss        start:0x80602B80 end:0x80602FF8
 
 	.rodata        start:0x8051c200 end:0x8051c2a8
 CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c:
@@ -4848,10 +4853,11 @@ CriWare/src/sofdec/sfdcore/mpv/mpv_mc.c:
 CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c:
 	.text       start:0x803ACE78 end:0x803AFBC8
 
-	.bss        start:0x80602a10 end:0x806046b8
+	.bss        start:0x80602FF8 end:0x80604668
 	.rodata        start:0x8051c2b8 end:0x8051c368
 CriWare/src/sofdec/sfdcore/mpv/mpv_umc.c:
 	.text       start:0x803AFBC8 end:0x803B15B0
+	.bss        start:0x80604668 end:0x806046A8
 
 CriWare/src/sofdec/sfdcore/mpv/mpv_mcy.c:
 	.text       start:0x803B15B0 end:0x803B273C
@@ -4863,6 +4869,7 @@ CriWare/src/sofdec/sfdcore/mpv/mpv_m2v.c:
 
 CriWare/src/sofdec/sfdcore/mpv/mpvabdec.c:
 	.text       start:0x803B276C end:0x803BCE64
+	.bss        start:0x806046A8 end:0x806046B8
 
 	.data        start:0x805672d8 end:0x80567ed8
 	.rodata        start:0x8051c378 end:0x8051c388

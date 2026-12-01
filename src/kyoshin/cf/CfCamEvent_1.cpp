@@ -512,8 +512,6 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
 done:
     return result;
 }
-void isEffectReady__Q22cf13CfGameManagerFv(int idx, void* vecA, void* vecB, int mode, f32 val){}
-void notifyBattleSystem__Q22cf13CfGameManagerFv(int a, u8 b, int c, int d, int e){}
 void lookupEffectForResource__Q22cf13CfGameManagerFv(int a, int b, int c){}
 // Vector-normalize helper; the body is provided by this TU (declared in
 // CfCamEvent_1.hpp). Callers pass raw triplet/element storage, so the

@@ -540,18 +540,18 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
     vf = Scn_HasCamItem(Scn_GetCurrentScene(view), view);
     sMpfsysDrawState = &self->mSub;
     if (opa) {
-        void* frame = submitDraw__Q26mpfsys17UnkClass_80471EC8Fv(
+        submitDraw__Q26mpfsys17UnkClass_80471EC8Fv(
             &self->mSub, self->field_0xC,
             self->field_0x14, self->field_0x18, (self->field_0x10 >> 4) & 1);
         f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
-        void* obj = getMpfStatus__17UnkClass_8047BB54Fv(frame);
+        void* obj = getMpfStatus__17UnkClass_8047BB54Fv();
         mpfDrawLayerOpa__17UnkClass_8047BB54Fv(
             (UnkDrawObj*)obj, self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,
             ((UnkViewFrame*)vf)->field_0x9C, self->field_0x10 & 0x8, f);
     } else {
         f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
-        void* obj = getMpfStatus__17UnkClass_8047BB54Fv(vf);
+        void* obj = getMpfStatus__17UnkClass_8047BB54Fv();
         mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
             (UnkDrawObj*)obj, self->field_0xC, self->field_0x14,
             self->field_0x18, self->field_0x1C, &self->mResFile,

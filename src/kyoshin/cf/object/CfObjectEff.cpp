@@ -435,7 +435,7 @@ void bindPartnerO_(cf::CfObjectEff* self, u8* object, u8* partner) {
     self->mField9C = object;
     if (self->mChildEff != nullptr) {
         if (object != nullptr && partner == nullptr) {
-            partner = ((u8* (*)(u8*))CfModel_GetEffOwner)(object);
+            partner = static_cast<u8*>(CfModel_GetEffOwner(object));
         }
         self->mChildEff->field_14 = partner;
     }
@@ -443,7 +443,7 @@ void bindPartnerO_(cf::CfObjectEff* self, u8* object, u8* partner) {
 void setTargetObj_(cf::CfObjectEff* obj, u8* target) {
     if (obj->mChildEff != nullptr) {
         if (target != nullptr)
-            obj->mChildEff->field_18 = ((u8* (*)(u8*))CfModel_GetEffOwner)(target);
+            obj->mChildEff->field_18 = static_cast<u8*>(CfModel_GetEffOwner(target));
         else
             obj->mChildEff->field_18 = nullptr;
     }
@@ -694,8 +694,7 @@ void reattachTrg__(u8* arg0, u8* arg1) {
 }
 
 namespace cf {
-// Retail symbol teardownEff____Q22cf11CfObjectEffFv (void params in the name)
-// but the body consumes an object pointer in r4 - forced-name form.
+// Eff's appended virtual at vtable +0x18C (retail 0x800ADF58).
 // Release path: detaches the child effect, clears the 0xB0 object, pokes the
 // 0x9C/0xA0 objects' slot-0x1BC (gated by the arg's 0x14 validity word and
 // the live-object check), then drops the child and sets flag 0x40.
@@ -706,29 +705,29 @@ struct EffTeardownArgView {
     u8 _pad[0x14];
     u32 valid;  // 0x14
 };
-extern "C" void teardownEff____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, u8* arg) {
+void cf::CfObjectEff::teardownEff__(u8* arg) {
     // Parent for the effect detach is this+0x90; retail null-guards the
     // offset so a null this passes 0 to schedDetachChildSlot.
-    u8* parent = reinterpret_cast<u8*>(self);
-    if (self != nullptr) {
-        parent = reinterpret_cast<u8*>(&self->mSubObj90);
+    u8* parent = reinterpret_cast<u8*>(this);
+    if (this != nullptr) {
+        parent = reinterpret_cast<u8*>(&this->mSubObj90);
     }
-    schedDetachChildSlot(self->mChildEff, parent);
-    if (self->mFieldB0 != nullptr) {
-        reinterpret_cast<cf::CPcEffectBank*>(self->mFieldB0)->release(self);
-        self->mFieldB0 = nullptr;
+    schedDetachChildSlot(this->mChildEff, parent);
+    if (this->mFieldB0 != nullptr) {
+        reinterpret_cast<cf::CPcEffectBank*>(this->mFieldB0)->release(this);
+        this->mFieldB0 = nullptr;
     }
-    if (self->mField9C != nullptr &&
+    if (this->mField9C != nullptr &&
         reinterpret_cast<EffTeardownArgView*>(arg)->valid != 0 &&
-        lookupWorkAtAddr(self->mField9C) != 0) {
-        reinterpret_cast<cf::CfObjectModel*>(self->mField9C)->CfObjectModel_detachEffectSlot(self);
+        lookupWorkAtAddr(this->mField9C) != 0) {
+        reinterpret_cast<cf::CfObjectModel*>(this->mField9C)->CfObjectModel_detachEffectSlot(this);
     }
-    if (self->mFieldA0 != nullptr && lookupWorkAtAddr(self->mFieldA0) != 0) {
-        reinterpret_cast<cf::CfObjectModel*>(self->mFieldA0)->CfObjectModel_detachEffectSlot(self);
+    if (this->mFieldA0 != nullptr && lookupWorkAtAddr(this->mFieldA0) != 0) {
+        reinterpret_cast<cf::CfObjectModel*>(this->mFieldA0)->CfObjectModel_detachEffectSlot(this);
     }
-    self->mChildEff = nullptr;
-    u32 flags = self->mFlags68;
-    self->mFlags68 = flags | 0x40;
+    this->mChildEff = nullptr;
+    u32 flags = this->mFlags68;
+    this->mFlags68 = flags | 0x40;
 }
 CfObjectEff::~CfObjectEff() {
     // novtable suppresses MWCC's implicit vtable store, so write both vtable
@@ -749,12 +748,16 @@ bool cf::CfObjectEff::testFlagA4___(u16 flags) {
 
 } // namespace cf
 
-// Forward declarations for symbols used by thunks
-void teardownEff____Q22cf11CfObjectEffFv();
+// The destructor itself is emitted by this TU, so the thunk reaches it
+// through the compiler's out-of-line entry point rather than a member call
+// (an explicit `~CfObjectEff()` call here is expanded in place).
 void __dt__Q22cf11CfObjectEffFv();
 
-void thunkTear90____Q22cf11CfObjectEffFv(void* self) {
-    ((void(*)(void*))teardownEff____Q22cf11CfObjectEffFv)((char*)self - 0x90);
+// Non-virtual-base adjustor for teardownEff__ (the secondary sub-object sits
+// 0x90 into the object, so each thunk re-bases r3 and forwards r4).
+void thunkTear90____Q22cf11CfObjectEffFv(void* self, u8* arg) {
+    reinterpret_cast<cf::CfObjectEff*>(static_cast<char*>(self) - 0x90)
+        ->cf::CfObjectEff::teardownEff__(arg);
 }
 
 void thunkDtor90____Q22cf11CfObjectEffFv(void* self) {

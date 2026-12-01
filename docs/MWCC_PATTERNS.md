@@ -6427,3 +6427,33 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
 - Applies to/a.k.a.: other `src/kyoshin/plugin/*.cpp` script-command TUs (`pluginCfs`, `pluginBtl`,
   `pluginCam`, `pluginEve`, etc.) with optional trailing `vmArgOmitChk` arguments; `li r3, 0` default
   followed by `mr` from `r3`; extra `16(sp)`/`20(sp)` int->float stack temp slot.
+
+## Auto-inline census (FQ-074)
+- Symptom:   a caller in retail emits `bl helper` (`R_PPC_REL24`) to a function defined in the same
+  TU, while our compiled object has no call to `helper` in that caller (the helper's body was
+  absorbed into the caller, e.g. `kyoshin/CSkipTimer`: `CSkipTimer_UpdateSlotFrame` calls
+  `CSkipTimerStampSlotText` in retail, 212B vs 248B in our build at 82.19%).
+- Cause:     under `-inline auto`, MWCC auto-inlines any non-`inline` same-TU function whose body
+  consists solely of expression statements plus a final `return` (no `if`, loop, label, or `goto`).
+  When retail emits a real `bl` to a same-TU helper and our build inlines it, either (1) the
+  original helper body contained a non-expression statement (guard/loop/branch), (2) the helper
+  belongs in another TU or was compiled after its callers without `-ipa file`, or (3) the TU used
+  `-inline noauto`.
+- Fix:       do **not** reach for `__declspec(noinline)` (hard faithfulness smell). Inspect the
+  helper's retail body and TU flags first: restore any missing control-flow statement in the helper,
+  or verify TU split / `-inline noauto` / `-ipa off` + definition order (see "Small wrapper
+  definitions get inlined by -inline auto" above).
+- Census command:
+  ```bash
+  .venv/bin/python3 tools/coop/census_auto_inline.py --unit '*CSkipTimer*'
+  .venv/bin/python3 tools/coop/census_auto_inline.py --top 25 --json docs/evidence/decomp/auto_inline_census.json
+  ```
+  Compares same-TU `R_PPC_REL24` call targets between retail (`build/us/obj/...`) and compiled
+  (`build/us/src/...`) objects (read-only), skips empty stub callers (`decomp_size <= 8 < retail_size`)
+  and 100%-matched callers by default (`--include-stubs`, `--include-matched` to include them), and
+  ranks hits by the caller's unmatched bytes. Whole US snapshot (`docs/evidence/decomp/auto_inline_census.json`):
+  141 rows (64 callers, 132 helpers) across 45/1160 scanned units (136 with helper defined in our
+  object, 5 absent/stripped).
+- Confidence: repo_proven (`tools/coop/census_auto_inline.py`, `docs/evidence/decomp/auto_inline_census.json`).
+- Applies to/a.k.a.: `-inline auto`, `-inline noauto`, `-ipa file`, `R_PPC_REL24`, same-TU helpers
+  inlined into callers (`CItemBoxInfo`, `CTagProcessor`, `CActParamAnim`, `CSkipTimer`, `CMdlDynamics`).

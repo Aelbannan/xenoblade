@@ -17,39 +17,39 @@
   "hub_includer_threshold": 3,
   "max_hits_per_task": 25,
   "in_flight_waves": [
-    "NEON7"
+    "NEON9"
   ],
-  "in_flight_files_count": 11,
-  "total_functions": 226,
-  "total_units": 226,
-  "total_skipped_in_flight_units": 5,
-  "total_skipped_zero_actionable_units": 935,
+  "in_flight_files_count": 14,
+  "total_functions": 224,
+  "total_units": 224,
+  "total_skipped_in_flight_units": 8,
+  "total_skipped_zero_actionable_units": 934,
   "total_expected_gain": 0,
   "actionable_hits_by_kind": {
-    "label": 602,
-    "premangled": 2095,
-    "premangled_c_decl": 791,
-    "mangled_c": 782,
-    "total": 2697
+    "label": 600,
+    "premangled": 2022,
+    "premangled_c_decl": 759,
+    "mangled_c": 750,
+    "total": 2622
   },
   "selected_hits_by_kind": {
-    "label": 495,
-    "premangled": 1460,
-    "premangled_c_decl": 548,
-    "mangled_c": 540,
-    "total": 1955
+    "label": 493,
+    "premangled": 1443,
+    "premangled_c_decl": 543,
+    "mangled_c": 535,
+    "total": 1936
   },
   "mechanical_tool": "tools/coop/gen_cleanup_plan.py",
   "mechanical_functions": 0,
-  "non_mechanical_actionable_functions": 226,
+  "non_mechanical_actionable_functions": 224,
   "summary_by_root_cause": [
     {
       "root_cause": "cleanup_premangled",
       "title": "Replace premangled C++ extern \"C\" decls/calls with real headers & C++ calls",
-      "count": 136,
+      "count": 135,
       "expected_gain": 0,
-      "actionable_hits": 1729,
-      "capped_hits": 1031,
+      "actionable_hits": 1661,
+      "capped_hits": 1019,
       "mechanical": "No (agent TU cleanup with concrete per-hit evidence)",
       "mechanical_count": 0,
       "units": [
@@ -59,7 +59,6 @@
         "main/kyoshin/CCol6System",
         "main/monolib/src/device/CGXCache",
         "main/monolib/src/mpfsys/MPFDrawBillLayTex",
-        "main/monolib/src/mpfsys/MPFDrawDisplayList",
         "main/kyoshin/cf/CTaskREvent",
         "main/monolib/src/mpfsys/MPFDrawMdlColor",
         "main/monolib/src/lib/CLibCri",
@@ -71,6 +70,7 @@
         "main/kyoshin/plugin/pluginCam",
         "main/kyoshin/cf/object/CfObjectEne",
         "main/kyoshin/cf/CfGimmickWarp",
+        "main/monolib/src/mpfsys/MPFDrawDisplayList",
         "main/monolib/src/scn/code_8047D2AC",
         "main/kyoshin/plugin/ocUnit",
         "main/kyoshin/CMiniMap",
@@ -87,12 +87,10 @@
         "main/kyoshin/menu/CMenuKizunagram",
         "main/kyoshin/cf/CTaskGameCf",
         "main/kyoshin/menu/CMenuArtsSet",
-        "main/kyoshin/menu/CMenuPassiveSkill",
         "main/kyoshin/realtimeevt/CREvtModelMap",
         "main/kyoshin/cf/CtrlMovePC",
         "main/monolib/src/coli/code_804A6C60",
         "main/monolib/src/device/CDeviceFontLayer",
-        "main/monolib/src/mpfsys/code_8047CA88",
         "main/monolib/src/scn/CVirtualLightObj",
         "main/kyoshin/menu/CMenuMapSelectSC",
         "main/nw4r/src/snd/snd_StrmPlayer",
@@ -102,6 +100,7 @@
         "main/kyoshin/cf/CfMapItemManager",
         "main/kyoshin/menu/CMenuBattleEnd",
         "main/kyoshin/menu/CMenuBattlePlayerState",
+        "main/kyoshin/plugin/pluginSnd",
         "main/kyoshin/realtimeevt/CREvtModelPc",
         "main/monolib/src/lod/UnkClass_8046368C",
         "main/monolib/src/lod/code_80468434",
@@ -194,10 +193,10 @@
     {
       "root_cause": "cleanup_mixed",
       "title": "Combined label + premangled cleanup in one TU",
-      "count": 61,
+      "count": 60,
       "expected_gain": 0,
-      "actionable_hits": 824,
-      "capped_hits": 780,
+      "actionable_hits": 817,
+      "capped_hits": 773,
       "mechanical": "No (agent TU cleanup with concrete per-hit evidence)",
       "mechanical_count": 0,
       "units": [
@@ -249,7 +248,6 @@
         "main/kyoshin/cf/CfObjectEnumList",
         "main/kyoshin/cf/CtrlNpc",
         "main/kyoshin/cf/object/CfObjectColl",
-        "main/kyoshin/menu/CMenuBattlePlayerState_ct",
         "main/monolib/src/core/CFontLayer",
         "main/monolib/src/core/CRsrcData",
         "main/monolib/src/lib/CLibG3d",
@@ -308,35 +306,57 @@
   ],
   "skipped_in_flight_units": [
     {
-      "unit": "main/kyoshin/plugin/pluginSnd",
-      "source_path": "src/kyoshin/plugin/pluginSnd.cpp",
+      "unit": "main/kyoshin/menu/CMenuBattlePlayerState_ct",
+      "source_path": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
       "owned_files": [
-        "src/kyoshin/plugin/pluginSnd.cpp"
+        "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp"
       ],
       "in_flight_matches": [
-        "src/kyoshin/plugin/pluginSnd.cpp"
+        "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp"
       ]
     },
     {
-      "unit": "main/RVL_SDK/src/revolution/os/OSExec",
-      "source_path": "libs/RVL_SDK/src/revolution/os/OSExec.c",
+      "unit": "main/kyoshin/menu/CMenuPassiveSkill",
+      "source_path": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
       "owned_files": [
-        "libs/RVL_SDK/src/revolution/os/OSExec.c",
-        "libs/RVL_SDK/include/revolution/os/OSExec.h"
+        "src/kyoshin/menu/CMenuPassiveSkill.cpp",
+        "src/kyoshin/menu/CMenuPassiveSkill.hpp"
       ],
       "in_flight_matches": [
-        "libs/RVL_SDK/src/revolution/os/OSExec.c",
-        "libs/RVL_SDK/include/revolution/os/OSExec.h"
+        "src/kyoshin/menu/CMenuPassiveSkill.cpp",
+        "src/kyoshin/menu/CMenuPassiveSkill.hpp"
       ]
     },
     {
-      "unit": "main/CriWare/src/adx/sj/sj_rbf",
-      "source_path": "libs/CriWare/src/adx/sj/sj_rbf.c",
+      "unit": "main/kyoshin/cf/voice/cvsys/CVS_THREAD_HP",
+      "source_path": "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
       "owned_files": [
-        "libs/CriWare/src/adx/sj/sj_rbf.c"
+        "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
+        "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
       ],
       "in_flight_matches": [
-        "libs/CriWare/src/adx/sj/sj_rbf.c"
+        "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.cpp",
+        "src/kyoshin/cf/voice/cvsys/CVS_THREAD_HP.hpp"
+      ]
+    },
+    {
+      "unit": "main/CriWare/src/adx/ahx/ahx_mflt_c",
+      "source_path": "libs/CriWare/src/adx/ahx/ahx_mflt_c.c",
+      "owned_files": [
+        "libs/CriWare/src/adx/ahx/ahx_mflt_c.c"
+      ],
+      "in_flight_matches": [
+        "libs/CriWare/src/adx/ahx/ahx_mflt_c.c"
+      ]
+    },
+    {
+      "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_err",
+      "source_path": "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_err.c",
+      "owned_files": [
+        "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"
+      ],
+      "in_flight_matches": [
+        "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_err.c"
       ]
     },
     {
@@ -350,15 +370,25 @@
       ]
     },
     {
-      "unit": "main/monolib/src/core/CProc",
-      "source_path": "libs/monolib/src/core/CProc.cpp",
+      "unit": "main/CriWare/src/sofdec/sfdcore/mpv/mpv_vlc",
+      "source_path": "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c",
       "owned_files": [
-        "libs/monolib/src/core/CProc.cpp",
-        "libs/monolib/src/core/CProc.hpp"
+        "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c"
       ],
       "in_flight_matches": [
-        "libs/monolib/src/core/CProc.cpp",
-        "libs/monolib/src/core/CProc.hpp"
+        "libs/CriWare/src/sofdec/sfdcore/mpv/mpv_vlc.c"
+      ]
+    },
+    {
+      "unit": "main/monolib/src/mpfsys/code_8047CA88",
+      "source_path": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
+      "owned_files": [
+        "libs/monolib/src/mpfsys/code_8047CA88.cpp",
+        "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp"
+      ],
+      "in_flight_matches": [
+        "libs/monolib/src/mpfsys/code_8047CA88.cpp",
+        "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp"
       ]
     }
   ],
@@ -577,7 +607,7 @@
       "proposed_edits": [
         {
           "file": "src/kyoshin/code_800B06A4.cpp",
-          "action": "include `\"kyoshin/cf/object/CfObjectPc.hpp\"` and replace 25 premangled hit(s) (3 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
+          "action": "replace 25 premangled hit(s) (3 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
         },
         {
           "file": "include/kyoshin/code_800B06A4.hpp",
@@ -586,9 +616,9 @@
       ],
       "evidence": [
         "targeted counters (baseline in owned files): ban:premangled=145, ban:premangled_c_decl=32, mangled_c=27; selected 3 symbol(s) / 25 hit(s) (capped from 127 actionable hits)",
-        "[premangled] `getObjectNodePtr__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::getObjectNodePtr()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) | hits=15, extern_c_decl=1 (code_800B06A4.cpp:355,360,1165,1920,+10; code_800B06A4.hpp:941)",
-        "[premangled] `linkItemNode__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::linkItemNode()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) | hits=8, extern_c_decl=1 (code_800B06A4.cpp:1930,2614,2730,3168,+3; code_800B06A4.hpp:942)",
-        "[premangled] `__ct__Q22cf10CfObjectPcFv` -> `cf::CfObjectPc::CfObjectPc()` | header: `src/kyoshin/cf/object/CfObjectPc.hpp` (add `#include \"kyoshin/cf/object/CfObjectPc.hpp\"`; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (code_800B06A4.cpp:4282; code_800B06A4.hpp:1198)",
+        "[premangled] `getObjectNodePtr__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::getObjectNodePtr()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) | hits=15, extern_c_decl=1 (code_800B06A4.cpp:356,361,1166,1921,+10; code_800B06A4.hpp:941)",
+        "[premangled] `linkItemNode__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::linkItemNode()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) | hits=8, extern_c_decl=1 (code_800B06A4.cpp:1931,2615,2731,3168,+3; code_800B06A4.hpp:942)",
+        "[premangled] `__ct__Q22cf10CfObjectPcFv` -> `cf::CfObjectPc::CfObjectPc()` | header: `src/kyoshin/cf/object/CfObjectPc.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (code_800B06A4.cpp:4282; code_800B06A4.hpp:1198)",
         "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/code_800B06A4 --all` (no function/data/extab regression)"
       ],
       "confidence": "high",
@@ -653,27 +683,27 @@
           "locations": [
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 355
+              "line": 356
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 360
+              "line": 361
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 1165
+              "line": 1166
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 1920
+              "line": 1921
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 2610
+              "line": 2611
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 2726
+              "line": 2727
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
@@ -712,7 +742,7 @@
               "line": 941
             }
           ],
-          "locs_str": "code_800B06A4.cpp:355,360,1165,1920,+10; code_800B06A4.hpp:941"
+          "locs_str": "code_800B06A4.cpp:356,361,1166,1921,+10; code_800B06A4.hpp:941"
         },
         {
           "kind": "premangled",
@@ -740,15 +770,15 @@
           "locations": [
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 1930
+              "line": 1931
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 2614
+              "line": 2615
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
-              "line": 2730
+              "line": 2731
             },
             {
               "file": "src/kyoshin/code_800B06A4.cpp",
@@ -771,7 +801,7 @@
               "line": 942
             }
           ],
-          "locs_str": "code_800B06A4.cpp:1930,2614,2730,3168,+3; code_800B06A4.hpp:942"
+          "locs_str": "code_800B06A4.cpp:1931,2615,2731,3168,+3; code_800B06A4.hpp:942"
         },
         {
           "kind": "premangled",
@@ -782,7 +812,7 @@
           "owner_kind": "class",
           "header_path": "src/kyoshin/cf/object/CfObjectPc.hpp",
           "include_spelling": "\"kyoshin/cf/object/CfObjectPc.hpp\"",
-          "already_included": false,
+          "already_included": true,
           "header_owned": false,
           "member_declared": true,
           "member_sig_match": true,
@@ -824,30 +854,33 @@
         "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
         "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp"
       ],
-      "symbol": "MakeCrystal_InitFiles__FP21CModelDispMakeCrystal",
-      "size": 188,
+      "symbol": "@4@__dt__21CModelDispMakeCrystalFv",
+      "size": 8,
       "pct": 100.0,
       "root_cause": "cleanup_premangled",
       "group_key": "cleanup::cleanup_premangled::main/kyoshin/makecrystal/CModelDispMakeCrystal",
-      "summary": "Clean up 25 premangled (10 sym) in `kyoshin/makecrystal/CModelDispMakeCrystal` (25/126 actionable hit(s), zero byte change).",
+      "summary": "Clean up 25 premangled (13 sym) in `kyoshin/makecrystal/CModelDispMakeCrystal` (25/112 actionable hit(s), zero byte change).",
       "proposed_edits": [
         {
           "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-          "action": "replace 25 premangled hit(s) (10 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
+          "action": "replace 25 premangled hit(s) (13 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
         }
       ],
       "evidence": [
-        "targeted counters (baseline in owned files): ban:premangled=126, ban:premangled_c_decl=77, mangled_c=4; selected 10 symbol(s) / 25 hit(s) (capped from 126 actionable hits)",
-        "[premangled] `readFile__11CDeviceFileFUlPCcP10IWorkEventii` -> `CDeviceFile::readFile(unsigned long, const char*, IWorkEvent*, int, int)` | header: `libs/monolib/include/monolib/device/CDeviceFile.hpp` (already included; member declared=YES (exact sig)) [static] | hits=6, extern_c_decl=1 (CModelDispMakeCrystal.cpp:168,503,506,509,+2)",
-        "[premangled] `rand31__Q22ml6MTRandFv` -> `ml::MTRand::rand31()` | header: `libs/monolib/include/monolib/math/MTRand.hpp` (already included; member declared=YES (exact sig)) | hits=4, extern_c_decl=1 (CModelDispMakeCrystal.cpp:226,1039,1046,2354)",
-        "[premangled] `Attach__Q34nw4r3lyt19ArcResourceAccessorFPvPCc` -> `nw4r::lyt::ArcResourceAccessor::Attach(void*, const char*)` | header: `libs/nw4r/include/nw4r/lyt/lyt_arcResourceAccessor.h` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:206,3044)",
-        "[premangled] `__ct__11CMCEffStartFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffStart::CMCEffStart(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:192,3079)",
-        "[premangled] `__ct__11CMCEffUpPrmFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpPrm::CMCEffUpPrm(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:196,3105)",
-        "[premangled] `__ct__11CMCEffUpRedFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpRed::CMCEffUpRed(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:193,3085)",
-        "[premangled] `__ct__12CMCEffDivideFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffDivide::CMCEffDivide(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:201,3171)",
-        "[premangled] `__ct__12CMCEffUpBlueFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpBlue::CMCEffUpBlue(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:194,3091)",
-        "[premangled] `__ct__12CMCEffUpRankFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpRank::CMCEffUpRank(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:200,3165)",
-        "[premangled] `OnFileEvent__21CModelDispMakeCrystalFP10CEventFile` -> `CModelDispMakeCrystal::OnFileEvent(CEventFile*)` | header: `src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp` (already included; member declared=YES (exact sig)) [virtual — use qualified `obj->Class::fn(...)` to keep direct `bl`] | hits=1, extern_c_decl=1 (CModelDispMakeCrystal.cpp:3313)",
+        "targeted counters (baseline in owned files): ban:premangled=112, ban:premangled_c_decl=72, mangled_c=4; selected 13 symbol(s) / 25 hit(s) (capped from 112 actionable hits)",
+        "[premangled] `__ct__11CMCEffStartFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffStart::CMCEffStart(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:192,3072)",
+        "[premangled] `__ct__11CMCEffUpPrmFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpPrm::CMCEffUpPrm(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:196,3098)",
+        "[premangled] `__ct__11CMCEffUpRedFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpRed::CMCEffUpRed(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:193,3078)",
+        "[premangled] `__ct__12CMCEffDivideFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffDivide::CMCEffDivide(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:201,3164)",
+        "[premangled] `__ct__12CMCEffUpBlueFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpBlue::CMCEffUpBlue(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:194,3084)",
+        "[premangled] `__ct__12CMCEffUpRankFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpRank::CMCEffUpRank(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:200,3158)",
+        "[premangled] `__ct__13CMCEffCrystalFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:199,3137)",
+        "[premangled] `__ct__13CMCEffFailureFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffFailure::CMCEffFailure(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:198,3131)",
+        "[premangled] `__ct__13CMCEffSuccessFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffSuccess::CMCEffSuccess(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:197,3119)",
+        "[premangled] `__ct__13CMCEffUpGreenFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffUpGreen::CMCEffUpGreen(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:195,3090)",
+        "[premangled] `__ct__14CMCEffCylinderFPQ34nw4r3lyt19ArcResourceAccessor` -> `CMCEffCylinder::CMCEffCylinder(nw4r::lyt::ArcResourceAccessor*)` | header: `src/kyoshin/makecrystal/CMCEffStart.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:202,3170)",
+        "[premangled] `__ct__14Class_8045F858FP17UnkClass_8045F564` -> `Class_8045F858::Class_8045F858(UnkClass_8045F564*)` | header: `libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CModelDispMakeCrystal.cpp:204,3029)",
+        "[premangled] `OnPauseTrigger__10IWorkEventFb` -> `IWorkEvent::OnPauseTrigger(bool)` | header: `libs/monolib/include/monolib/work/IWorkEvent.hpp` (already included; member declared=YES (exact sig)) [virtual — use qualified `obj->Class::fn(...)` to keep direct `bl`] | hits=1, extern_c_decl=1 (CModelDispMakeCrystal.cpp:3308)",
         "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/makecrystal/CModelDispMakeCrystal --all` (no function/data/extab regression)"
       ],
       "confidence": "high",
@@ -863,158 +896,29 @@
         "mangled_c"
       ],
       "baseline_counters": {
-        "ban:premangled": 126,
-        "ban:premangled_c_decl": 77,
+        "ban:premangled": 112,
+        "ban:premangled_c_decl": 72,
         "mangled_c": 4
       },
       "renames": [],
       "renames_file_template": null,
-      "actionable_hits": 126,
+      "actionable_hits": 112,
       "capped_hits": 25,
       "capped": true,
       "actionable_hits_by_kind": {
         "label": 0,
-        "premangled": 126,
-        "premangled_c_decl": 77,
-        "mangled_c": 76
+        "premangled": 112,
+        "premangled_c_decl": 72,
+        "mangled_c": 71
       },
       "selected_hits_by_kind": {
         "label": 0,
         "premangled": 25,
-        "premangled_c_decl": 10,
-        "mangled_c": 10
+        "premangled_c_decl": 13,
+        "mangled_c": 13
       },
       "label_items": [],
       "premangled_items": [
-        {
-          "kind": "premangled",
-          "symbol": "readFile__11CDeviceFileFUlPCcP10IWorkEventii",
-          "demangled": "CDeviceFile::readFile(unsigned long, const char*, IWorkEvent*, int, int)",
-          "demangled_kind": "method",
-          "class_name": "CDeviceFile",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/device/CDeviceFile.hpp",
-          "include_spelling": "\"monolib/device/CDeviceFile.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": true,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 6,
-          "total_occurrences": 6,
-          "call_hits": 5,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 168
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 503
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 506
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 509
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 2818
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 2928
-            }
-          ],
-          "locs_str": "CModelDispMakeCrystal.cpp:168,503,506,509,+2"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "rand31__Q22ml6MTRandFv",
-          "demangled": "ml::MTRand::rand31()",
-          "demangled_kind": "method",
-          "class_name": "ml::MTRand",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/math/MTRand.hpp",
-          "include_spelling": "\"monolib/math/MTRand.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 4,
-          "total_occurrences": 4,
-          "call_hits": 3,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 226
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 1039
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 1046
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 2354
-            }
-          ],
-          "locs_str": "CModelDispMakeCrystal.cpp:226,1039,1046,2354"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "Attach__Q34nw4r3lyt19ArcResourceAccessorFPvPCc",
-          "demangled": "nw4r::lyt::ArcResourceAccessor::Attach(void*, const char*)",
-          "demangled_kind": "method",
-          "class_name": "nw4r::lyt::ArcResourceAccessor",
-          "owner_kind": "class",
-          "header_path": "libs/nw4r/include/nw4r/lyt/lyt_arcResourceAccessor.h",
-          "include_spelling": "<nw4r/lyt/lyt_arcResourceAccessor.h>",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 206
-            },
-            {
-              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3044
-            }
-          ],
-          "locs_str": "CModelDispMakeCrystal.cpp:206,3044"
-        },
         {
           "kind": "premangled",
           "symbol": "__ct__11CMCEffStartFPQ34nw4r3lyt19ArcResourceAccessor",
@@ -1045,10 +949,10 @@
             },
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3079
+              "line": 3072
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:192,3079"
+          "locs_str": "CModelDispMakeCrystal.cpp:192,3072"
         },
         {
           "kind": "premangled",
@@ -1080,10 +984,10 @@
             },
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3105
+              "line": 3098
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:196,3105"
+          "locs_str": "CModelDispMakeCrystal.cpp:196,3098"
         },
         {
           "kind": "premangled",
@@ -1115,10 +1019,10 @@
             },
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3085
+              "line": 3078
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:193,3085"
+          "locs_str": "CModelDispMakeCrystal.cpp:193,3078"
         },
         {
           "kind": "premangled",
@@ -1150,10 +1054,10 @@
             },
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3171
+              "line": 3164
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:201,3171"
+          "locs_str": "CModelDispMakeCrystal.cpp:201,3164"
         },
         {
           "kind": "premangled",
@@ -1185,10 +1089,10 @@
             },
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3091
+              "line": 3084
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:194,3091"
+          "locs_str": "CModelDispMakeCrystal.cpp:194,3084"
         },
         {
           "kind": "premangled",
@@ -1220,22 +1124,232 @@
             },
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3165
+              "line": 3158
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:200,3165"
+          "locs_str": "CModelDispMakeCrystal.cpp:200,3158"
         },
         {
           "kind": "premangled",
-          "symbol": "OnFileEvent__21CModelDispMakeCrystalFP10CEventFile",
-          "demangled": "CModelDispMakeCrystal::OnFileEvent(CEventFile*)",
-          "demangled_kind": "method",
-          "class_name": "CModelDispMakeCrystal",
+          "symbol": "__ct__13CMCEffCrystalFPQ34nw4r3lyt19ArcResourceAccessor",
+          "demangled": "CMCEffCrystal::CMCEffCrystal(nw4r::lyt::ArcResourceAccessor*)",
+          "demangled_kind": "ctor",
+          "class_name": "CMCEffCrystal",
           "owner_kind": "class",
-          "header_path": "src/kyoshin/makecrystal/CModelDispMakeCrystal.hpp",
-          "include_spelling": "\"kyoshin/makecrystal/CModelDispMakeCrystal.hpp\"",
+          "header_path": "src/kyoshin/makecrystal/CMCEffStart.hpp",
+          "include_spelling": "\"kyoshin/makecrystal/CMCEffStart.hpp\"",
           "already_included": true,
-          "header_owned": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 199
+            },
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 3137
+            }
+          ],
+          "locs_str": "CModelDispMakeCrystal.cpp:199,3137"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "__ct__13CMCEffFailureFPQ34nw4r3lyt19ArcResourceAccessor",
+          "demangled": "CMCEffFailure::CMCEffFailure(nw4r::lyt::ArcResourceAccessor*)",
+          "demangled_kind": "ctor",
+          "class_name": "CMCEffFailure",
+          "owner_kind": "class",
+          "header_path": "src/kyoshin/makecrystal/CMCEffStart.hpp",
+          "include_spelling": "\"kyoshin/makecrystal/CMCEffStart.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 198
+            },
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 3131
+            }
+          ],
+          "locs_str": "CModelDispMakeCrystal.cpp:198,3131"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "__ct__13CMCEffSuccessFPQ34nw4r3lyt19ArcResourceAccessor",
+          "demangled": "CMCEffSuccess::CMCEffSuccess(nw4r::lyt::ArcResourceAccessor*)",
+          "demangled_kind": "ctor",
+          "class_name": "CMCEffSuccess",
+          "owner_kind": "class",
+          "header_path": "src/kyoshin/makecrystal/CMCEffStart.hpp",
+          "include_spelling": "\"kyoshin/makecrystal/CMCEffStart.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 197
+            },
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 3119
+            }
+          ],
+          "locs_str": "CModelDispMakeCrystal.cpp:197,3119"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "__ct__13CMCEffUpGreenFPQ34nw4r3lyt19ArcResourceAccessor",
+          "demangled": "CMCEffUpGreen::CMCEffUpGreen(nw4r::lyt::ArcResourceAccessor*)",
+          "demangled_kind": "ctor",
+          "class_name": "CMCEffUpGreen",
+          "owner_kind": "class",
+          "header_path": "src/kyoshin/makecrystal/CMCEffStart.hpp",
+          "include_spelling": "\"kyoshin/makecrystal/CMCEffStart.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 195
+            },
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 3090
+            }
+          ],
+          "locs_str": "CModelDispMakeCrystal.cpp:195,3090"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "__ct__14CMCEffCylinderFPQ34nw4r3lyt19ArcResourceAccessor",
+          "demangled": "CMCEffCylinder::CMCEffCylinder(nw4r::lyt::ArcResourceAccessor*)",
+          "demangled_kind": "ctor",
+          "class_name": "CMCEffCylinder",
+          "owner_kind": "class",
+          "header_path": "src/kyoshin/makecrystal/CMCEffStart.hpp",
+          "include_spelling": "\"kyoshin/makecrystal/CMCEffStart.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 202
+            },
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 3170
+            }
+          ],
+          "locs_str": "CModelDispMakeCrystal.cpp:202,3170"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "__ct__14Class_8045F858FP17UnkClass_8045F564",
+          "demangled": "Class_8045F858::Class_8045F858(UnkClass_8045F564*)",
+          "demangled_kind": "ctor",
+          "class_name": "Class_8045F858",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp",
+          "include_spelling": "\"monolib/lib/UnkClass_8045F564.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 204
+            },
+            {
+              "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
+              "line": 3029
+            }
+          ],
+          "locs_str": "CModelDispMakeCrystal.cpp:204,3029"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "OnPauseTrigger__10IWorkEventFb",
+          "demangled": "IWorkEvent::OnPauseTrigger(bool)",
+          "demangled_kind": "method",
+          "class_name": "IWorkEvent",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/work/IWorkEvent.hpp",
+          "include_spelling": "\"monolib/work/IWorkEvent.hpp\"",
+          "already_included": true,
+          "header_owned": false,
           "member_declared": true,
           "member_sig_match": true,
           "is_static": false,
@@ -1251,14 +1365,14 @@
           "locations": [
             {
               "file": "src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp",
-              "line": 3313
+              "line": 3308
             }
           ],
-          "locs_str": "CModelDispMakeCrystal.cpp:3313"
+          "locs_str": "CModelDispMakeCrystal.cpp:3308"
         }
       ],
       "total_label_symbols": 0,
-      "total_premangled_symbols": 79,
+      "total_premangled_symbols": 74,
       "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 0
     },
@@ -1272,16 +1386,16 @@
         "src/kyoshin/CCol6System.cpp",
         "src/kyoshin/CCol6System.hpp"
       ],
-      "symbol": "__dt__13CCol6CheckBatFv",
-      "size": 96,
-      "pct": 100.0,
+      "symbol": "col6HintInput__FP9CCol6Hint",
+      "size": 2196,
+      "pct": 96.0,
       "root_cause": "cleanup_premangled",
       "group_key": "cleanup::cleanup_premangled::main/kyoshin/CCol6System",
-      "summary": "Clean up 25 premangled (3 sym) in `kyoshin/CCol6System` (25/110 actionable hit(s), zero byte change).",
+      "summary": "Clean up 24 premangled (2 sym) in `kyoshin/CCol6System` (24/96 actionable hit(s), zero byte change).",
       "proposed_edits": [
         {
           "file": "src/kyoshin/CCol6System.cpp",
-          "action": "include `\"monolib/mpfsys/code_8047BB54.hpp\"` and replace 25 premangled hit(s) (3 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
+          "action": "include `\"monolib/mpfsys/code_8047BB54.hpp\"` and replace 24 premangled hit(s) (2 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
         },
         {
           "file": "src/kyoshin/CCol6System.hpp",
@@ -1289,10 +1403,9 @@
         }
       ],
       "evidence": [
-        "targeted counters (baseline in owned files): ban:premangled=110, ban:premangled_c_decl=18, mangled_c=7; selected 3 symbol(s) / 25 hit(s) (capped from 110 actionable hits)",
-        "[premangled] `forwardMpfCallC__17UnkClass_8047BB54Fv` -> `UnkClass_8047BB54::forwardMpfCallC()` | header: `libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp` (add `#include \"monolib/mpfsys/code_8047BB54.hpp\"`; member declared=YES (exact sig)) | hits=19, extern_c_decl=1 (CCol6System.cpp:2253,2329,2334,2339,+14; CCol6System.hpp:192)",
-        "[premangled] `__dt__8CProcessFv` -> `CProcess::~CProcess()` | header: `libs/monolib/include/monolib/work/CProcess.hpp` (already included; member declared=YES (exact sig)) | hits=5, extern_c_decl=1 (CCol6System.cpp:40,93,243,884,+1)",
-        "[premangled] `__dt__11CCol6InviteFv` -> `CCol6Invite::~CCol6Invite()` | header: `src/kyoshin/CCol6Invite.hpp` (already included; member declared=YES (exact sig)) | hits=1, extern_c_decl=1 (CCol6System.cpp:3039)",
+        "targeted counters (baseline in owned files): ban:premangled=96, ban:premangled_c_decl=12, mangled_c=1; selected 2 symbol(s) / 24 hit(s) (capped from 96 actionable hits)",
+        "[premangled] `forwardMpfCallC__17UnkClass_8047BB54Fv` -> `UnkClass_8047BB54::forwardMpfCallC()` | header: `libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp` (add `#include \"monolib/mpfsys/code_8047BB54.hpp\"`; member declared=YES (exact sig)) | hits=19, extern_c_decl=1 (CCol6System.cpp:2205,2281,2286,2291,+14; CCol6System.hpp:192)",
+        "[premangled] `getCfPadData__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::getCfPadData()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) [static] | hits=5, extern_c_decl=1 (CCol6System.cpp:579,1862,1965,2089; CCol6System.hpp:185)",
         "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/CCol6System --all` (no function/data/extab regression)"
       ],
       "confidence": "high",
@@ -1308,26 +1421,26 @@
         "mangled_c"
       ],
       "baseline_counters": {
-        "ban:premangled": 110,
-        "ban:premangled_c_decl": 18,
-        "mangled_c": 7
+        "ban:premangled": 96,
+        "ban:premangled_c_decl": 12,
+        "mangled_c": 1
       },
       "renames": [],
       "renames_file_template": null,
-      "actionable_hits": 110,
-      "capped_hits": 25,
+      "actionable_hits": 96,
+      "capped_hits": 24,
       "capped": true,
       "actionable_hits_by_kind": {
         "label": 0,
-        "premangled": 110,
-        "premangled_c_decl": 18,
-        "mangled_c": 18
+        "premangled": 96,
+        "premangled_c_decl": 12,
+        "mangled_c": 12
       },
       "selected_hits_by_kind": {
         "label": 0,
-        "premangled": 25,
-        "premangled_c_decl": 3,
-        "mangled_c": 3
+        "premangled": 24,
+        "premangled_c_decl": 2,
+        "mangled_c": 2
       },
       "label_items": [],
       "premangled_items": [
@@ -1357,97 +1470,97 @@
           "locations": [
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2253
+              "line": 2205
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2329
+              "line": 2281
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2334
+              "line": 2286
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2339
+              "line": 2291
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2344
+              "line": 2296
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2349
+              "line": 2301
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2354
+              "line": 2306
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2359
+              "line": 2311
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2364
+              "line": 2316
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2369
+              "line": 2321
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2374
+              "line": 2326
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2379
+              "line": 2331
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2384
+              "line": 2336
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2389
+              "line": 2341
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2394
+              "line": 2346
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2399
+              "line": 2351
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2404
+              "line": 2356
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 2409
+              "line": 2361
             },
             {
               "file": "src/kyoshin/CCol6System.hpp",
               "line": 192
             }
           ],
-          "locs_str": "CCol6System.cpp:2253,2329,2334,2339,+14; CCol6System.hpp:192"
+          "locs_str": "CCol6System.cpp:2205,2281,2286,2291,+14; CCol6System.hpp:192"
         },
         {
           "kind": "premangled",
-          "symbol": "__dt__8CProcessFv",
-          "demangled": "CProcess::~CProcess()",
-          "demangled_kind": "dtor",
-          "class_name": "CProcess",
+          "symbol": "getCfPadData__Q22cf13CfGameManagerFv",
+          "demangled": "cf::CfGameManager::getCfPadData()",
+          "demangled_kind": "method",
+          "class_name": "cf::CfGameManager",
           "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/work/CProcess.hpp",
-          "include_spelling": "\"monolib/work/CProcess.hpp\"",
+          "header_path": "include/kyoshin/cf/CfGameManager.hpp",
+          "include_spelling": "\"kyoshin/cf/CfGameManager.hpp\"",
           "already_included": true,
           "header_owned": false,
           "member_declared": true,
           "member_sig_match": true,
-          "is_static": false,
+          "is_static": true,
           "is_virtual": false,
           "is_const": false,
           "access": "public",
@@ -1460,61 +1573,30 @@
           "locations": [
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 40
+              "line": 579
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 93
+              "line": 1862
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 243
+              "line": 1965
             },
             {
               "file": "src/kyoshin/CCol6System.cpp",
-              "line": 884
+              "line": 2089
             },
             {
-              "file": "src/kyoshin/CCol6System.cpp",
-              "line": 3043
+              "file": "src/kyoshin/CCol6System.hpp",
+              "line": 185
             }
           ],
-          "locs_str": "CCol6System.cpp:40,93,243,884,+1"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "__dt__11CCol6InviteFv",
-          "demangled": "CCol6Invite::~CCol6Invite()",
-          "demangled_kind": "dtor",
-          "class_name": "CCol6Invite",
-          "owner_kind": "class",
-          "header_path": "src/kyoshin/CCol6Invite.hpp",
-          "include_spelling": "\"kyoshin/CCol6Invite.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 1,
-          "total_occurrences": 1,
-          "call_hits": 0,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/CCol6System.cpp",
-              "line": 3039
-            }
-          ],
-          "locs_str": "CCol6System.cpp:3039"
+          "locs_str": "CCol6System.cpp:579,1862,1965,2089; CCol6System.hpp:185"
         }
       ],
       "total_label_symbols": 0,
-      "total_premangled_symbols": 19,
+      "total_premangled_symbols": 12,
       "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 0
     },
@@ -1987,514 +2069,6 @@
       ],
       "total_label_symbols": 0,
       "total_premangled_symbols": 12,
-      "blocked_external_premangled_count": 0,
-      "blocked_vtable_slot_premangled_count": 0
-    },
-    {
-      "unit": "main/monolib/src/mpfsys/MPFDrawDisplayList",
-      "source_path": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-      "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
-      "excluded_header": null,
-      "excluded_header_includers": 0,
-      "owned_files": [
-        "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-        "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp"
-      ],
-      "symbol": "updateSlotChain__Q26mpfsys18MPFDrawDisplayListFv",
-      "size": 236,
-      "pct": 100.0,
-      "root_cause": "cleanup_premangled",
-      "group_key": "cleanup::cleanup_premangled::main/monolib/src/mpfsys/MPFDrawDisplayList",
-      "summary": "Clean up 25 premangled (12 sym) in `monolib/src/mpfsys/MPFDrawDisplayList` (25/55 actionable hit(s), zero byte change).",
-      "proposed_edits": [
-        {
-          "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-          "action": "replace 25 premangled hit(s) (12 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
-        },
-        {
-          "file": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
-          "action": "Update paired non-hub header (<=3 TUs): declare any missing class members listed in evidence and remove/replace matching `lbl_` or premangled `extern \"C\"` declarations."
-        }
-      ],
-      "evidence": [
-        "targeted counters (baseline in owned files): ban:premangled=57, ban:premangled_c_decl=27, mangled_c=0; selected 12 symbol(s) / 25 hit(s) (capped from 55 actionable hits)",
-        "[premangled] `applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::applyAmbient()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:452,1102,1165)",
-        "[premangled] `resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::resetAmbient()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:451,1104,1167)",
-        "[premangled] `setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::setFogIndex()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:450,1100,1163)",
-        "[premangled] `setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::setupGfxMode5()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:447,1087,1147)",
-        "[premangled] `disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::disableAlphaBlend()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:449,1088)",
-        "[premangled] `disableZMode__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::disableZMode()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:453,1089)",
-        "[premangled] `enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::enableAlphaBlend()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:448,1148)",
-        "[premangled] `enableZMode__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::enableZMode()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:454,1149)",
-        "[premangled] `updateSlotChain__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::updateSlotChain()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:975,2329)",
-        "[premangled] `setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::setColorDrawNode()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=YES (exact sig)) | hits=1, extern_c_decl=1 (MPFDrawDisplayList.cpp:671)",
-        "[premangled] `setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::setPlainDrawNode()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=YES (exact sig)) | hits=1, extern_c_decl=1 (MPFDrawDisplayList.cpp:662)",
-        "[premangled] `paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::paintDrawNode()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=NO (header is owned — declare it there)) | hits=1, extern_c_decl=1 (MPFDrawDisplayList.cpp:2252)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/MPFDrawDisplayList --all` (no function/data/extab regression)"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/MPFDrawDisplayList --all`.",
-      "hub_includer_threshold": 3,
-      "target_counters": [
-        "ban:premangled",
-        "ban:premangled_c_decl",
-        "mangled_c"
-      ],
-      "baseline_counters": {
-        "ban:premangled": 57,
-        "ban:premangled_c_decl": 27,
-        "mangled_c": 0
-      },
-      "renames": [],
-      "renames_file_template": null,
-      "actionable_hits": 55,
-      "capped_hits": 25,
-      "capped": true,
-      "actionable_hits_by_kind": {
-        "label": 0,
-        "premangled": 55,
-        "premangled_c_decl": 27,
-        "mangled_c": 27
-      },
-      "selected_hits_by_kind": {
-        "label": 0,
-        "premangled": 25,
-        "premangled_c_decl": 12,
-        "mangled_c": 12
-      },
-      "label_items": [],
-      "premangled_items": [
-        {
-          "kind": "premangled",
-          "symbol": "applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::applyAmbient()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 3,
-          "total_occurrences": 3,
-          "call_hits": 2,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 452
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1102
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1165
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:452,1102,1165"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::resetAmbient()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 3,
-          "total_occurrences": 3,
-          "call_hits": 2,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 451
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1104
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1167
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:451,1104,1167"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::setFogIndex()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 3,
-          "total_occurrences": 3,
-          "call_hits": 2,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 450
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1100
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1163
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:450,1100,1163"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::setupGfxMode5()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 3,
-          "total_occurrences": 3,
-          "call_hits": 2,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 447
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1087
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1147
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:447,1087,1147"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::disableAlphaBlend()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 449
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1088
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:449,1088"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "disableZMode__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::disableZMode()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 453
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1089
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:453,1089"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::enableAlphaBlend()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 448
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1148
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:448,1148"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "enableZMode__Q26mpfsys17UnkClass_80471EC8Fv",
-          "demangled": "mpfsys::UnkClass_80471EC8::enableZMode()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::UnkClass_80471EC8",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
-          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 454
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 1149
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:454,1149"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "updateSlotChain__Q26mpfsys18MPFDrawDisplayListFv",
-          "demangled": "mpfsys::MPFDrawDisplayList::updateSlotChain()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::MPFDrawDisplayList",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
-          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
-          "already_included": true,
-          "header_owned": true,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 975
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 2329
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:975,2329"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv",
-          "demangled": "mpfsys::MPFDrawDisplayList::setColorDrawNode()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::MPFDrawDisplayList",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
-          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
-          "already_included": true,
-          "header_owned": true,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 1,
-          "total_occurrences": 1,
-          "call_hits": 0,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 671
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:671"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv",
-          "demangled": "mpfsys::MPFDrawDisplayList::setPlainDrawNode()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::MPFDrawDisplayList",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
-          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
-          "already_included": true,
-          "header_owned": true,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 1,
-          "total_occurrences": 1,
-          "call_hits": 0,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 662
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:662"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv",
-          "demangled": "mpfsys::MPFDrawDisplayList::paintDrawNode()",
-          "demangled_kind": "method",
-          "class_name": "mpfsys::MPFDrawDisplayList",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
-          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
-          "already_included": true,
-          "header_owned": true,
-          "member_declared": false,
-          "member_sig_match": false,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 1,
-          "total_occurrences": 1,
-          "call_hits": 0,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
-              "line": 2252
-            }
-          ],
-          "locs_str": "MPFDrawDisplayList.cpp:2252"
-        }
-      ],
-      "total_label_symbols": 0,
-      "total_premangled_symbols": 20,
       "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 0
     },
@@ -3183,7 +2757,7 @@
       "owned_files": [
         "libs/monolib/src/lib/CLibCri.cpp"
       ],
-      "symbol": "isStreamActive__7CLibCriFv",
+      "symbol": "isStreamActive__7CLibCriFi",
       "size": 4,
       "pct": 100.0,
       "root_cause": "cleanup_premangled",
@@ -9793,6 +9367,486 @@
       ],
       "total_label_symbols": 1,
       "total_premangled_symbols": 5,
+      "blocked_external_premangled_count": 0,
+      "blocked_vtable_slot_premangled_count": 0
+    },
+    {
+      "unit": "main/monolib/src/mpfsys/MPFDrawDisplayList",
+      "source_path": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+      "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
+      "excluded_header": null,
+      "excluded_header_includers": 0,
+      "owned_files": [
+        "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+        "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp"
+      ],
+      "symbol": "scanBillboard__Q26mpfsys18MPFDrawDisplayListFv",
+      "size": 2060,
+      "pct": 88.47,
+      "root_cause": "cleanup_premangled",
+      "group_key": "cleanup::cleanup_premangled::main/monolib/src/mpfsys/MPFDrawDisplayList",
+      "summary": "Clean up 25 premangled (11 sym) in `monolib/src/mpfsys/MPFDrawDisplayList` (25/26 actionable hit(s), zero byte change).",
+      "proposed_edits": [
+        {
+          "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+          "action": "replace 25 premangled hit(s) (11 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
+        },
+        {
+          "file": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
+          "action": "Update paired non-hub header (<=3 TUs): declare any missing class members listed in evidence and remove/replace matching `lbl_` or premangled `extern \"C\"` declarations."
+        }
+      ],
+      "evidence": [
+        "targeted counters (baseline in owned files): ban:premangled=28, ban:premangled_c_decl=13, mangled_c=0; selected 11 symbol(s) / 25 hit(s) (capped from 26 actionable hits)",
+        "[premangled] `applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::applyAmbient()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:452,1099,1162)",
+        "[premangled] `resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::resetAmbient()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:451,1101,1164)",
+        "[premangled] `setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::setFogIndex()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:450,1097,1160)",
+        "[premangled] `setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::setupGfxMode5()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (MPFDrawDisplayList.cpp:447,1084,1144)",
+        "[premangled] `disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::disableAlphaBlend()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:449,1085)",
+        "[premangled] `disableZMode__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::disableZMode()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:453,1086)",
+        "[premangled] `enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::enableAlphaBlend()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:448,1145)",
+        "[premangled] `enableZMode__Q26mpfsys17UnkClass_80471EC8Fv` -> `mpfsys::UnkClass_80471EC8::enableZMode()` | header: `libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (MPFDrawDisplayList.cpp:454,1146)",
+        "[premangled] `setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::setColorDrawNode()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=YES (exact sig)) | hits=1, extern_c_decl=1 (MPFDrawDisplayList.cpp:668)",
+        "[premangled] `setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::setPlainDrawNode()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=YES (exact sig)) | hits=1, extern_c_decl=1 (MPFDrawDisplayList.cpp:659)",
+        "[premangled] `scanBillboard__Q26mpfsys18MPFDrawDisplayListFv` -> `mpfsys::MPFDrawDisplayList::scanBillboard()` | header: `libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp` (already included; member declared=NO (header is owned — declare it there)) | hits=3, extern_c_decl=2 (MPFDrawDisplayList.cpp:461,1237,2090)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/MPFDrawDisplayList --all` (no function/data/extab regression)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/MPFDrawDisplayList --all`.",
+      "hub_includer_threshold": 3,
+      "target_counters": [
+        "ban:premangled",
+        "ban:premangled_c_decl",
+        "mangled_c"
+      ],
+      "baseline_counters": {
+        "ban:premangled": 28,
+        "ban:premangled_c_decl": 13,
+        "mangled_c": 0
+      },
+      "renames": [],
+      "renames_file_template": null,
+      "actionable_hits": 26,
+      "capped_hits": 25,
+      "capped": true,
+      "actionable_hits_by_kind": {
+        "label": 0,
+        "premangled": 26,
+        "premangled_c_decl": 13,
+        "mangled_c": 13
+      },
+      "selected_hits_by_kind": {
+        "label": 0,
+        "premangled": 25,
+        "premangled_c_decl": 12,
+        "mangled_c": 12
+      },
+      "label_items": [],
+      "premangled_items": [
+        {
+          "kind": "premangled",
+          "symbol": "applyAmbient__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::applyAmbient()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 2,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 452
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1099
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1162
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:452,1099,1162"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "resetAmbient__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::resetAmbient()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 2,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 451
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1101
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1164
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:451,1101,1164"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "setFogIndex__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::setFogIndex()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 2,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 450
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1097
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1160
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:450,1097,1160"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "setupGfxMode5__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::setupGfxMode5()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 2,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 447
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1084
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1144
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:447,1084,1144"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "disableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::disableAlphaBlend()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 449
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1085
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:449,1085"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "disableZMode__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::disableZMode()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 453
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1086
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:453,1086"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "enableAlphaBlend__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::enableAlphaBlend()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 448
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1145
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:448,1145"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "enableZMode__Q26mpfsys17UnkClass_80471EC8Fv",
+          "demangled": "mpfsys::UnkClass_80471EC8::enableZMode()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::UnkClass_80471EC8",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/UnkClass_80471EC8.hpp",
+          "include_spelling": "\"monolib/mpfsys/UnkClass_80471EC8.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 2,
+          "total_occurrences": 2,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 454
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1146
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:454,1146"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "setColorDrawNode__Q26mpfsys18MPFDrawDisplayListFv",
+          "demangled": "mpfsys::MPFDrawDisplayList::setColorDrawNode()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::MPFDrawDisplayList",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
+          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
+          "already_included": true,
+          "header_owned": true,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 1,
+          "total_occurrences": 1,
+          "call_hits": 0,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 668
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:668"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "setPlainDrawNode__Q26mpfsys18MPFDrawDisplayListFv",
+          "demangled": "mpfsys::MPFDrawDisplayList::setPlainDrawNode()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::MPFDrawDisplayList",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
+          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
+          "already_included": true,
+          "header_owned": true,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 1,
+          "total_occurrences": 1,
+          "call_hits": 0,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 659
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:659"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "scanBillboard__Q26mpfsys18MPFDrawDisplayListFv",
+          "demangled": "mpfsys::MPFDrawDisplayList::scanBillboard()",
+          "demangled_kind": "method",
+          "class_name": "mpfsys::MPFDrawDisplayList",
+          "owner_kind": "class",
+          "header_path": "libs/monolib/include/monolib/mpfsys/MPFDrawDisplayList.hpp",
+          "include_spelling": "\"monolib/mpfsys/MPFDrawDisplayList.hpp\"",
+          "already_included": true,
+          "header_owned": true,
+          "member_declared": false,
+          "member_sig_match": false,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 1,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 2,
+          "mangled_c_hits": 2,
+          "locations": [
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 461
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 1237
+            },
+            {
+              "file": "libs/monolib/src/mpfsys/MPFDrawDisplayList.cpp",
+              "line": 2090
+            }
+          ],
+          "locs_str": "MPFDrawDisplayList.cpp:461,1237,2090"
+        }
+      ],
+      "total_label_symbols": 0,
+      "total_premangled_symbols": 12,
       "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 0
     },
@@ -20070,7 +20124,7 @@
       ],
       "symbol": "ObjPc_BattleChangeDriver_5B00",
       "size": 3928,
-      "pct": 83.88,
+      "pct": 83.28,
       "root_cause": "cleanup_mixed",
       "group_key": "cleanup::cleanup_mixed::main/kyoshin/cfsys/CfObjectImplPc",
       "summary": "Clean up 10 premangled (5 sym), 3 label (2 sym) in `kyoshin/cfsys/CfObjectImplPc` (13/13 actionable hit(s), zero byte change).",
@@ -25960,198 +26014,6 @@
       "blocked_vtable_slot_premangled_count": 2
     },
     {
-      "unit": "main/kyoshin/menu/CMenuPassiveSkill",
-      "source_path": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-      "header_path": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-      "excluded_header": null,
-      "excluded_header_includers": 0,
-      "owned_files": [
-        "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-        "src/kyoshin/menu/CMenuPassiveSkill.hpp"
-      ],
-      "symbol": "Init__17CMenuPassiveSkillFv",
-      "size": 1132,
-      "pct": 95.89,
-      "root_cause": "cleanup_premangled",
-      "group_key": "cleanup::cleanup_premangled::main/kyoshin/menu/CMenuPassiveSkill",
-      "summary": "Clean up 9 premangled (3 sym) in `kyoshin/menu/CMenuPassiveSkill` (9/9 actionable hit(s), zero byte change).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-          "action": "replace 9 premangled hit(s) (3 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
-        },
-        {
-          "file": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-          "action": "Update paired non-hub header (<=3 TUs): declare any missing class members listed in evidence and remove/replace matching `lbl_` or premangled `extern \"C\"` declarations."
-        }
-      ],
-      "evidence": [
-        "targeted counters (baseline in owned files): ban:premangled=11, ban:premangled_c_decl=3, mangled_c=3; selected 3 symbol(s) / 9 hit(s)",
-        "[premangled] `__as__17UnkClass_8045F564FRC17UnkClass_8045F564` -> `UnkClass_8045F564::operator=(const UnkClass_8045F564&)` | header: `libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp` (already included; member declared=YES (exact sig)) | hits=5, extern_c_decl=1 (CMenuPassiveSkill.cpp:50,66,92,182; CMenuPassiveSkill.hpp:69)",
-        "[premangled] `__ct__11CTitleAHelpFPcUc` -> `CTitleAHelp::CTitleAHelp(char*, unsigned char)` | header: `src/kyoshin/CTitleAHelp.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CMenuPassiveSkill.cpp:64; CMenuPassiveSkill.hpp:71)",
-        "[premangled] `__ct__6CBgTexFUc` -> `CBgTex::CBgTex(unsigned char)` | header: `src/kyoshin/CBgTex.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CMenuPassiveSkill.cpp:48; CMenuPassiveSkill.hpp:70)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPassiveSkill --all` (no function/data/extab regression)"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": "1 additional premangled symbol(s) reference members not yet declared in external unowned headers and are excluded from this task.",
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuPassiveSkill --all`.",
-      "hub_includer_threshold": 3,
-      "target_counters": [
-        "ban:premangled",
-        "ban:premangled_c_decl",
-        "mangled_c"
-      ],
-      "baseline_counters": {
-        "ban:premangled": 11,
-        "ban:premangled_c_decl": 3,
-        "mangled_c": 3
-      },
-      "renames": [],
-      "renames_file_template": null,
-      "actionable_hits": 9,
-      "capped_hits": 9,
-      "capped": false,
-      "actionable_hits_by_kind": {
-        "label": 0,
-        "premangled": 9,
-        "premangled_c_decl": 3,
-        "mangled_c": 3
-      },
-      "selected_hits_by_kind": {
-        "label": 0,
-        "premangled": 9,
-        "premangled_c_decl": 3,
-        "mangled_c": 3
-      },
-      "label_items": [],
-      "premangled_items": [
-        {
-          "kind": "premangled",
-          "symbol": "__as__17UnkClass_8045F564FRC17UnkClass_8045F564",
-          "demangled": "UnkClass_8045F564::operator=(const UnkClass_8045F564&)",
-          "demangled_kind": "operator",
-          "class_name": "UnkClass_8045F564",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp",
-          "include_spelling": "\"monolib/lib/UnkClass_8045F564.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 5,
-          "total_occurrences": 5,
-          "call_hits": 4,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-              "line": 50
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-              "line": 66
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-              "line": 92
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-              "line": 182
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-              "line": 69
-            }
-          ],
-          "locs_str": "CMenuPassiveSkill.cpp:50,66,92,182; CMenuPassiveSkill.hpp:69"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "__ct__11CTitleAHelpFPcUc",
-          "demangled": "CTitleAHelp::CTitleAHelp(char*, unsigned char)",
-          "demangled_kind": "ctor",
-          "class_name": "CTitleAHelp",
-          "owner_kind": "class",
-          "header_path": "src/kyoshin/CTitleAHelp.hpp",
-          "include_spelling": "\"kyoshin/CTitleAHelp.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-              "line": 64
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-              "line": 71
-            }
-          ],
-          "locs_str": "CMenuPassiveSkill.cpp:64; CMenuPassiveSkill.hpp:71"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "__ct__6CBgTexFUc",
-          "demangled": "CBgTex::CBgTex(unsigned char)",
-          "demangled_kind": "ctor",
-          "class_name": "CBgTex",
-          "owner_kind": "class",
-          "header_path": "src/kyoshin/CBgTex.hpp",
-          "include_spelling": "\"kyoshin/CBgTex.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.cpp",
-              "line": 48
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuPassiveSkill.hpp",
-              "line": 70
-            }
-          ],
-          "locs_str": "CMenuPassiveSkill.cpp:48; CMenuPassiveSkill.hpp:70"
-        }
-      ],
-      "total_label_symbols": 0,
-      "total_premangled_symbols": 3,
-      "blocked_external_premangled_count": 1,
-      "blocked_vtable_slot_premangled_count": 0
-    },
-    {
       "unit": "main/kyoshin/realtimeevt/CREvtModelMap",
       "source_path": "src/kyoshin/realtimeevt/CREvtModelMap.cpp",
       "header_path": "src/kyoshin/realtimeevt/CREvtModelMap.hpp",
@@ -27583,222 +27445,6 @@
       "total_label_symbols": 0,
       "total_premangled_symbols": 2,
       "blocked_external_premangled_count": 5,
-      "blocked_vtable_slot_premangled_count": 0
-    },
-    {
-      "unit": "main/monolib/src/mpfsys/code_8047CA88",
-      "source_path": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-      "header_path": "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp",
-      "excluded_header": null,
-      "excluded_header_includers": 0,
-      "owned_files": [
-        "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-        "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp"
-      ],
-      "symbol": "mpfQueryRadiusNodes__17UnkClass_8047CA88Fv",
-      "size": 420,
-      "pct": 92.9,
-      "root_cause": "cleanup_premangled",
-      "group_key": "cleanup::cleanup_premangled::main/monolib/src/mpfsys/code_8047CA88",
-      "summary": "Clean up 8 premangled (4 sym) in `monolib/src/mpfsys/code_8047CA88` (8/8 actionable hit(s), zero byte change).",
-      "proposed_edits": [
-        {
-          "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-          "action": "replace 8 premangled hit(s) (4 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
-        },
-        {
-          "file": "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp",
-          "action": "Update paired non-hub header (<=3 TUs): declare any missing class members listed in evidence and remove/replace matching `lbl_` or premangled `extern \"C\"` declarations."
-        }
-      ],
-      "evidence": [
-        "targeted counters (baseline in owned files): ban:premangled=8, ban:premangled_c_decl=4, mangled_c=4; selected 4 symbol(s) / 8 hit(s)",
-        "[premangled] `mpfQueryRadiusNodes__17UnkClass_8047CA88Fv` -> `UnkClass_8047CA88::mpfQueryRadiusNodes()` | header: `libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (code_8047CA88.cpp:38,67,106)",
-        "[premangled] `getMpfStatus__17UnkClass_8047BB54Fv` -> `UnkClass_8047BB54::getMpfStatus()` | header: `libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (code_8047CA88.cpp:72; code_8047CA88.hpp:28)",
-        "[premangled] `mpfCullMarkLayers__17UnkClass_8047BB54Fv` -> `UnkClass_8047BB54::mpfCullMarkLayers()` | header: `libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (code_8047CA88.cpp:71; code_8047CA88.hpp:29)",
-        "[premangled] `mpfRunDescQuery__17UnkClass_8047CA88Fv` -> `UnkClass_8047CA88::mpfRunDescQuery()` | header: `libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp` (already included; member declared=YES (exact sig)) | hits=1, extern_c_decl=1 (code_8047CA88.cpp:78)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/code_8047CA88 --all` (no function/data/extab regression)"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py monolib/src/mpfsys/code_8047CA88 --all`.",
-      "hub_includer_threshold": 3,
-      "target_counters": [
-        "ban:premangled",
-        "ban:premangled_c_decl",
-        "mangled_c"
-      ],
-      "baseline_counters": {
-        "ban:premangled": 8,
-        "ban:premangled_c_decl": 4,
-        "mangled_c": 4
-      },
-      "renames": [],
-      "renames_file_template": null,
-      "actionable_hits": 8,
-      "capped_hits": 8,
-      "capped": false,
-      "actionable_hits_by_kind": {
-        "label": 0,
-        "premangled": 8,
-        "premangled_c_decl": 4,
-        "mangled_c": 4
-      },
-      "selected_hits_by_kind": {
-        "label": 0,
-        "premangled": 8,
-        "premangled_c_decl": 4,
-        "mangled_c": 4
-      },
-      "label_items": [],
-      "premangled_items": [
-        {
-          "kind": "premangled",
-          "symbol": "mpfQueryRadiusNodes__17UnkClass_8047CA88Fv",
-          "demangled": "UnkClass_8047CA88::mpfQueryRadiusNodes()",
-          "demangled_kind": "method",
-          "class_name": "UnkClass_8047CA88",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp",
-          "include_spelling": "\"monolib/mpfsys/code_8047CA88.hpp\"",
-          "already_included": true,
-          "header_owned": true,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 3,
-          "total_occurrences": 3,
-          "call_hits": 2,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-              "line": 38
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-              "line": 67
-            },
-            {
-              "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-              "line": 106
-            }
-          ],
-          "locs_str": "code_8047CA88.cpp:38,67,106"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "getMpfStatus__17UnkClass_8047BB54Fv",
-          "demangled": "UnkClass_8047BB54::getMpfStatus()",
-          "demangled_kind": "method",
-          "class_name": "UnkClass_8047BB54",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp",
-          "include_spelling": "\"monolib/mpfsys/code_8047BB54.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-              "line": 72
-            },
-            {
-              "file": "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp",
-              "line": 28
-            }
-          ],
-          "locs_str": "code_8047CA88.cpp:72; code_8047CA88.hpp:28"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "mpfCullMarkLayers__17UnkClass_8047BB54Fv",
-          "demangled": "UnkClass_8047BB54::mpfCullMarkLayers()",
-          "demangled_kind": "method",
-          "class_name": "UnkClass_8047BB54",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/code_8047BB54.hpp",
-          "include_spelling": "\"monolib/mpfsys/code_8047BB54.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-              "line": 71
-            },
-            {
-              "file": "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp",
-              "line": 29
-            }
-          ],
-          "locs_str": "code_8047CA88.cpp:71; code_8047CA88.hpp:29"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "mpfRunDescQuery__17UnkClass_8047CA88Fv",
-          "demangled": "UnkClass_8047CA88::mpfRunDescQuery()",
-          "demangled_kind": "method",
-          "class_name": "UnkClass_8047CA88",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/mpfsys/code_8047CA88.hpp",
-          "include_spelling": "\"monolib/mpfsys/code_8047CA88.hpp\"",
-          "already_included": true,
-          "header_owned": true,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 1,
-          "total_occurrences": 1,
-          "call_hits": 0,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "libs/monolib/src/mpfsys/code_8047CA88.cpp",
-              "line": 78
-            }
-          ],
-          "locs_str": "code_8047CA88.cpp:78"
-        }
-      ],
-      "total_label_symbols": 0,
-      "total_premangled_symbols": 4,
-      "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 0
     },
     {
@@ -29475,181 +29121,6 @@
       "total_label_symbols": 5,
       "total_premangled_symbols": 2,
       "blocked_external_premangled_count": 1,
-      "blocked_vtable_slot_premangled_count": 0
-    },
-    {
-      "unit": "main/kyoshin/menu/CMenuBattlePlayerState_ct",
-      "source_path": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-      "header_path": null,
-      "excluded_header": null,
-      "excluded_header_includers": 0,
-      "owned_files": [
-        "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp"
-      ],
-      "symbol": "__ct__CMenuBattlePlayerState",
-      "size": 1408,
-      "pct": 82.35,
-      "root_cause": "cleanup_mixed",
-      "group_key": "cleanup::cleanup_mixed::main/kyoshin/menu/CMenuBattlePlayerState_ct",
-      "summary": "Clean up 5 premangled (2 sym), 2 label (1 sym) in `kyoshin/menu/CMenuBattlePlayerState_ct` (7/7 actionable hit(s), zero byte change).",
-      "proposed_edits": [
-        {
-          "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-          "action": "replace 5 premangled hit(s) (2 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations; replace 2 `lbl_` hit(s) (1 symbol(s)) with their real names (write `old=new` renames to `/tmp/xb/plans/<task>.renames`, do NOT edit `config/`)."
-        }
-      ],
-      "evidence": [
-        "targeted counters (baseline in owned files): label=13, ban:premangled=5, ban:premangled_c_decl=2, mangled_c=0; selected 3 symbol(s) / 7 hit(s)",
-        "renames (1, write one `old=new` per line to `/tmp/xb/plans/<task>.renames`; do NOT edit `config/`): lbl_eu_8052C1C0=__vt__18CTTask<9IUIBattle>",
-        "[premangled] `__ct__17UnkClass_8045F564Fv` -> `UnkClass_8045F564::UnkClass_8045F564()` | header: `libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (CMenuBattlePlayerState_ct.cpp:31,100,109)",
-        "[premangled] `__ct__8CProcessFv` -> `CProcess::CProcess()` | header: `libs/monolib/include/monolib/work/CProcess.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CMenuBattlePlayerState_ct.cpp:30,69)",
-        "[label] `lbl_eu_8052C1C0` -> `__vt__18CTTask<9IUIBattle>` [vtable for `CTTask<IUIBattle>` — use real class/virtual dtor, NEVER write raw `__vt__`/`__RTTI__` (`ban:hand_vtable`)] | symbols.txt rename NEEDED (`lbl_eu_8052C1C0=__vt__18CTTask<9IUIBattle>` -> write to `/tmp/xb/plans/<task>.renames`, NEVER edit `config/`, verify with `--pair-alias`) | hits=2 (CMenuBattlePlayerState_ct.cpp:24,77)",
-        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuBattlePlayerState_ct --all --pair-alias 'lbl_eu_8052C1C0=__vt__18CTTask<9IUIBattle>'` (no function/data/extab regression)"
-      ],
-      "confidence": "high",
-      "est_gain": 0,
-      "collateral_note": null,
-      "mechanical": false,
-      "validated": false,
-      "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: label, ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuBattlePlayerState_ct --all --pair-alias 'lbl_eu_8052C1C0=__vt__18CTTask<9IUIBattle>'`. Do NOT edit `config/` — write `old=new` renames to `/tmp/xb/plans/<task>.renames`.",
-      "hub_includer_threshold": 3,
-      "target_counters": [
-        "label",
-        "ban:premangled",
-        "ban:premangled_c_decl",
-        "mangled_c"
-      ],
-      "baseline_counters": {
-        "label": 13,
-        "ban:premangled": 5,
-        "ban:premangled_c_decl": 2,
-        "mangled_c": 0
-      },
-      "renames": [
-        "lbl_eu_8052C1C0=__vt__18CTTask<9IUIBattle>"
-      ],
-      "renames_file_template": "/tmp/xb/plans/<task>.renames",
-      "actionable_hits": 7,
-      "capped_hits": 7,
-      "capped": false,
-      "actionable_hits_by_kind": {
-        "label": 2,
-        "premangled": 5,
-        "premangled_c_decl": 2,
-        "mangled_c": 2
-      },
-      "selected_hits_by_kind": {
-        "label": 2,
-        "premangled": 5,
-        "premangled_c_decl": 2,
-        "mangled_c": 2
-      },
-      "label_items": [
-        {
-          "kind": "label",
-          "symbol": "lbl_eu_8052C1C0",
-          "label": "lbl_eu_8052C1C0",
-          "proposed_name": "__vt__18CTTask<9IUIBattle>",
-          "source": "jp_symbols",
-          "rename_needed": true,
-          "rename": "lbl_eu_8052C1C0=__vt__18CTTask<9IUIBattle>",
-          "sym_kind": "vtable",
-          "demangled_class": "CTTask<IUIBattle>",
-          "section": ".data",
-          "us_addr": "0x8052C1C0",
-          "hits": 2,
-          "locations": [
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 24
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 77
-            }
-          ],
-          "locs_str": "CMenuBattlePlayerState_ct.cpp:24,77"
-        }
-      ],
-      "premangled_items": [
-        {
-          "kind": "premangled",
-          "symbol": "__ct__17UnkClass_8045F564Fv",
-          "demangled": "UnkClass_8045F564::UnkClass_8045F564()",
-          "demangled_kind": "ctor",
-          "class_name": "UnkClass_8045F564",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/lib/UnkClass_8045F564.hpp",
-          "include_spelling": "\"monolib/lib/UnkClass_8045F564.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 3,
-          "total_occurrences": 3,
-          "call_hits": 2,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 31
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 100
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 109
-            }
-          ],
-          "locs_str": "CMenuBattlePlayerState_ct.cpp:31,100,109"
-        },
-        {
-          "kind": "premangled",
-          "symbol": "__ct__8CProcessFv",
-          "demangled": "CProcess::CProcess()",
-          "demangled_kind": "ctor",
-          "class_name": "CProcess",
-          "owner_kind": "class",
-          "header_path": "libs/monolib/include/monolib/work/CProcess.hpp",
-          "include_spelling": "\"monolib/work/CProcess.hpp\"",
-          "already_included": true,
-          "header_owned": false,
-          "member_declared": true,
-          "member_sig_match": true,
-          "is_static": false,
-          "is_virtual": false,
-          "is_const": false,
-          "access": "public",
-          "hits": 2,
-          "total_occurrences": 2,
-          "call_hits": 1,
-          "addr_ref_hits": 0,
-          "premangled_c_decl_hits": 1,
-          "mangled_c_hits": 1,
-          "locations": [
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 30
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-              "line": 69
-            }
-          ],
-          "locs_str": "CMenuBattlePlayerState_ct.cpp:30,69"
-        }
-      ],
-      "total_label_symbols": 1,
-      "total_premangled_symbols": 2,
-      "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 0
     },
     {
@@ -32457,8 +31928,8 @@
       ],
       "evidence": [
         "targeted counters (baseline in owned files): ban:premangled=8, ban:premangled_c_decl=4, mangled_c=2; selected 2 symbol(s) / 6 hit(s)",
-        "[premangled] `__dt__22CMenuBattlePlayerStateFv` -> `CMenuBattlePlayerState::~CMenuBattlePlayerState()` | header: `src/kyoshin/menu/CMenuBattlePlayerState.hpp` (already included; member declared=YES (exact sig)) | hits=4, extern_c_decl=2 (CMenuBattlePlayerState.cpp:58,1003,1015,1061)",
-        "[premangled] `__dt__8CProcessFv` -> `CProcess::~CProcess()` | header: `libs/monolib/include/monolib/work/CProcess.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CMenuBattlePlayerState.cpp:57,1077)",
+        "[premangled] `__dt__22CMenuBattlePlayerStateFv` -> `CMenuBattlePlayerState::~CMenuBattlePlayerState()` | header: `src/kyoshin/menu/CMenuBattlePlayerState.hpp` (already included; member declared=YES (exact sig)) | hits=4, extern_c_decl=2 (CMenuBattlePlayerState.cpp:58,991,1003,1049)",
+        "[premangled] `__dt__8CProcessFv` -> `CProcess::~CProcess()` | header: `libs/monolib/include/monolib/work/CProcess.hpp` (already included; member declared=YES (exact sig)) | hits=2, extern_c_decl=1 (CMenuBattlePlayerState.cpp:57,1065)",
         "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/menu/CMenuBattlePlayerState --all` (no function/data/extab regression)"
       ],
       "confidence": "high",
@@ -32527,18 +31998,18 @@
             },
             {
               "file": "src/kyoshin/menu/CMenuBattlePlayerState.cpp",
+              "line": 991
+            },
+            {
+              "file": "src/kyoshin/menu/CMenuBattlePlayerState.cpp",
               "line": 1003
             },
             {
               "file": "src/kyoshin/menu/CMenuBattlePlayerState.cpp",
-              "line": 1015
-            },
-            {
-              "file": "src/kyoshin/menu/CMenuBattlePlayerState.cpp",
-              "line": 1061
+              "line": 1049
             }
           ],
-          "locs_str": "CMenuBattlePlayerState.cpp:58,1003,1015,1061"
+          "locs_str": "CMenuBattlePlayerState.cpp:58,991,1003,1049"
         },
         {
           "kind": "premangled",
@@ -32570,16 +32041,163 @@
             },
             {
               "file": "src/kyoshin/menu/CMenuBattlePlayerState.cpp",
-              "line": 1077
+              "line": 1065
             }
           ],
-          "locs_str": "CMenuBattlePlayerState.cpp:57,1077"
+          "locs_str": "CMenuBattlePlayerState.cpp:57,1065"
         }
       ],
       "total_label_symbols": 0,
       "total_premangled_symbols": 2,
       "blocked_external_premangled_count": 0,
       "blocked_vtable_slot_premangled_count": 1
+    },
+    {
+      "unit": "main/kyoshin/plugin/pluginSnd",
+      "source_path": "src/kyoshin/plugin/pluginSnd.cpp",
+      "header_path": null,
+      "excluded_header": null,
+      "excluded_header_includers": 0,
+      "owned_files": [
+        "src/kyoshin/plugin/pluginSnd.cpp"
+      ],
+      "symbol": "setFieldBgm",
+      "size": 392,
+      "pct": 100.0,
+      "root_cause": "cleanup_premangled",
+      "group_key": "cleanup::cleanup_premangled::main/kyoshin/plugin/pluginSnd",
+      "summary": "Clean up 6 premangled (2 sym) in `kyoshin/plugin/pluginSnd` (6/6 actionable hit(s), zero byte change).",
+      "proposed_edits": [
+        {
+          "file": "src/kyoshin/plugin/pluginSnd.cpp",
+          "action": "replace 6 premangled hit(s) (2 symbol(s)) with real C++ member/namespace calls and delete their `extern \"C\"` declarations."
+        }
+      ],
+      "evidence": [
+        "targeted counters (baseline in owned files): ban:premangled=6, ban:premangled_c_decl=2, mangled_c=0; selected 2 symbol(s) / 6 hit(s)",
+        "[premangled] `func_8007C374__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::func_8007C374()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (pluginSnd.cpp:20,154,187)",
+        "[premangled] `queueBdatTextA__Q22cf13CfGameManagerFv` -> `cf::CfGameManager::queueBdatTextA()` | header: `include/kyoshin/cf/CfGameManager.hpp` (already included; member declared=YES (exact sig)) | hits=3, extern_c_decl=1 (pluginSnd.cpp:19,119,171)",
+        "verify: `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/plugin/pluginSnd --all` (no function/data/extab regression)"
+      ],
+      "confidence": "high",
+      "est_gain": 0,
+      "collateral_note": null,
+      "mechanical": false,
+      "validated": false,
+      "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/plugin/pluginSnd --all`.",
+      "hub_includer_threshold": 3,
+      "target_counters": [
+        "ban:premangled",
+        "ban:premangled_c_decl",
+        "mangled_c"
+      ],
+      "baseline_counters": {
+        "ban:premangled": 6,
+        "ban:premangled_c_decl": 2,
+        "mangled_c": 0
+      },
+      "renames": [],
+      "renames_file_template": null,
+      "actionable_hits": 6,
+      "capped_hits": 6,
+      "capped": false,
+      "actionable_hits_by_kind": {
+        "label": 0,
+        "premangled": 6,
+        "premangled_c_decl": 2,
+        "mangled_c": 2
+      },
+      "selected_hits_by_kind": {
+        "label": 0,
+        "premangled": 6,
+        "premangled_c_decl": 2,
+        "mangled_c": 2
+      },
+      "label_items": [],
+      "premangled_items": [
+        {
+          "kind": "premangled",
+          "symbol": "func_8007C374__Q22cf13CfGameManagerFv",
+          "demangled": "cf::CfGameManager::func_8007C374()",
+          "demangled_kind": "method",
+          "class_name": "cf::CfGameManager",
+          "owner_kind": "class",
+          "header_path": "include/kyoshin/cf/CfGameManager.hpp",
+          "include_spelling": "\"kyoshin/cf/CfGameManager.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 2,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/plugin/pluginSnd.cpp",
+              "line": 20
+            },
+            {
+              "file": "src/kyoshin/plugin/pluginSnd.cpp",
+              "line": 154
+            },
+            {
+              "file": "src/kyoshin/plugin/pluginSnd.cpp",
+              "line": 187
+            }
+          ],
+          "locs_str": "pluginSnd.cpp:20,154,187"
+        },
+        {
+          "kind": "premangled",
+          "symbol": "queueBdatTextA__Q22cf13CfGameManagerFv",
+          "demangled": "cf::CfGameManager::queueBdatTextA()",
+          "demangled_kind": "method",
+          "class_name": "cf::CfGameManager",
+          "owner_kind": "class",
+          "header_path": "include/kyoshin/cf/CfGameManager.hpp",
+          "include_spelling": "\"kyoshin/cf/CfGameManager.hpp\"",
+          "already_included": true,
+          "header_owned": false,
+          "member_declared": true,
+          "member_sig_match": true,
+          "is_static": false,
+          "is_virtual": false,
+          "is_const": false,
+          "access": "public",
+          "hits": 3,
+          "total_occurrences": 3,
+          "call_hits": 2,
+          "addr_ref_hits": 0,
+          "premangled_c_decl_hits": 1,
+          "mangled_c_hits": 1,
+          "locations": [
+            {
+              "file": "src/kyoshin/plugin/pluginSnd.cpp",
+              "line": 19
+            },
+            {
+              "file": "src/kyoshin/plugin/pluginSnd.cpp",
+              "line": 119
+            },
+            {
+              "file": "src/kyoshin/plugin/pluginSnd.cpp",
+              "line": 171
+            }
+          ],
+          "locs_str": "pluginSnd.cpp:19,119,171"
+        }
+      ],
+      "total_label_symbols": 0,
+      "total_premangled_symbols": 2,
+      "blocked_external_premangled_count": 0,
+      "blocked_vtable_slot_premangled_count": 0
     },
     {
       "unit": "main/kyoshin/realtimeevt/CREvtModelPc",
@@ -36896,7 +36514,7 @@
       "source_path": "src/kyoshin/cf/object/CfObjectPc.cpp",
       "header_path": null,
       "excluded_header": "src/kyoshin/cf/object/CfObjectPc.hpp",
-      "excluded_header_includers": 8,
+      "excluded_header_includers": 9,
       "owned_files": [
         "src/kyoshin/cf/object/CfObjectPc.cpp"
       ],
@@ -39408,7 +39026,7 @@
       "source_path": "src/kyoshin/cf/object/CBattleState.cpp",
       "header_path": null,
       "excluded_header": "src/kyoshin/cf/object/CBattleState.hpp",
-      "excluded_header_includers": 80,
+      "excluded_header_includers": 81,
       "owned_files": [
         "src/kyoshin/cf/object/CBattleState.cpp"
       ],
@@ -39433,7 +39051,7 @@
       ],
       "confidence": "high",
       "est_gain": 0,
-      "collateral_note": "Paired header `src/kyoshin/cf/object/CBattleState.hpp` is excluded (hub header (80 TUs > 3)) — do NOT edit it; only edit `src/kyoshin/cf/object/CBattleState.cpp`, and report BLOCKED if header edits are required.",
+      "collateral_note": "Paired header `src/kyoshin/cf/object/CBattleState.hpp` is excluded (hub header (81 TUs > 3)) — do NOT edit it; only edit `src/kyoshin/cf/object/CBattleState.cpp`, and report BLOCKED if header edits are required.",
       "mechanical": false,
       "validated": false,
       "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CBattleState --all`.",
@@ -43059,7 +42677,7 @@
       ],
       "symbol": "Move__15CMenuEnemyStateFv",
       "size": 2488,
-      "pct": 83.42,
+      "pct": 82.51,
       "root_cause": "cleanup_premangled",
       "group_key": "cleanup::cleanup_premangled::main/kyoshin/menu/CMenuEnemyState",
       "summary": "Clean up 2 premangled (1 sym) in `kyoshin/menu/CMenuEnemyState` (2/2 actionable hit(s), zero byte change).",
@@ -45225,7 +44843,7 @@
       "source_path": "src/kyoshin/cf/CArtsSet.cpp",
       "header_path": null,
       "excluded_header": "src/kyoshin/cf/CArtsSet.hpp",
-      "excluded_header_includers": 83,
+      "excluded_header_includers": 84,
       "owned_files": [
         "src/kyoshin/cf/CArtsSet.cpp"
       ],
@@ -45248,7 +44866,7 @@
       ],
       "confidence": "high",
       "est_gain": 0,
-      "collateral_note": "Paired header `src/kyoshin/cf/CArtsSet.hpp` is excluded (hub header (83 TUs > 3)) — do NOT edit it; only edit `src/kyoshin/cf/CArtsSet.cpp`, and report BLOCKED if header edits are required.",
+      "collateral_note": "Paired header `src/kyoshin/cf/CArtsSet.hpp` is excluded (hub header (84 TUs > 3)) — do NOT edit it; only edit `src/kyoshin/cf/CArtsSet.cpp`, and report BLOCKED if header edits are required.",
       "mechanical": false,
       "validated": false,
       "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled, ban:premangled_c_decl, mangled_c. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/CArtsSet --all`.",
@@ -45811,7 +45429,7 @@
       "source_path": "src/kyoshin/cf/object/CActorParam.cpp",
       "header_path": null,
       "excluded_header": "src/kyoshin/cf/object/CActorParam.hpp",
-      "excluded_header_includers": 78,
+      "excluded_header_includers": 79,
       "owned_files": [
         "src/kyoshin/cf/object/CActorParam.cpp"
       ],
@@ -45834,7 +45452,7 @@
       ],
       "confidence": "high",
       "est_gain": 0,
-      "collateral_note": "Paired header `src/kyoshin/cf/object/CActorParam.hpp` is excluded (hub header (78 TUs > 3)) — do NOT edit it; only edit `src/kyoshin/cf/object/CActorParam.cpp`, and report BLOCKED if header edits are required.",
+      "collateral_note": "Paired header `src/kyoshin/cf/object/CActorParam.hpp` is excluded (hub header (79 TUs > 3)) — do NOT edit it; only edit `src/kyoshin/cf/object/CActorParam.cpp`, and report BLOCKED if header edits are required.",
       "mechanical": false,
       "validated": false,
       "plan_acceptance": "no function/data/extab regression (gate enforces); the targeted counters must strictly decrease; no new extern, no new reinterpret casts, no new static inline helpers; DONE/BLOCKED report. Targeted counters: ban:premangled. Verify locally with `.venv/bin/python3 tools/coop/hexdiff.py kyoshin/cf/object/CActorParam --all`.",

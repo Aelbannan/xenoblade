@@ -54,7 +54,7 @@ A file must belong to only one task in the batch.
   hand vtables. The land gate measures ban/faithful counters; a rise = rejected.
 
 ## Never
-git (any subcommand); `python -m tools.coop.land` (the orchestrator lands); editing tools/,
+git (any subcommand, including read-only ones like `git diff`, `git status`, `git stash list` — use `diff -u` against your orig/ copies instead); never delete or edit your orig/ copies; `python -m tools.coop.land` (the orchestrator lands); editing tools/,
 config/*/symbols.txt|splits.txt, *.ctx.c, build/compilers/; running mwcceppc.exe on the host;
 lldb/gdb on wibo; scratch files in the repo root (use /tmp/xb/<TASK>/).
 

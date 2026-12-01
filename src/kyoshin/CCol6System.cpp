@@ -7,6 +7,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"  // cf::CfPadData layout (getCfPadData result)
 #include "kyoshin/cf/CItem.hpp"  // canonical CItemImpl instances accessor
 #include "kyoshin/CCol6CheckBat.hpp"
 #include "kyoshin/CSysWin.hpp"
@@ -576,22 +577,22 @@ void col6HintBuild(CCol6Hint* self) {
 // page down/up via the page pair), re-labelling the six slot panes and
 // repositioning the cursor each time.
 void col6HintInput(CCol6Hint* self) {
-    CCol6PadData* pad = (CCol6PadData*)getCfPadData__Q22cf13CfGameManagerFv();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int sels, confirm, up2, down2, up, down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        up      = (pad->mField04 >> 21) & 1;
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x2001) != 0;
-        up2     = (pad->mField104 & 0x4002) != 0;
-        down2   = ((pad->mField104 & 0x8000) | (pad->mField104 & 0x10000000)) != 0;
-        down    = (pad->mField04 >> 22) & 1;
+        up      = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up2     = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        down2   = ((pad->mTurboPressButtonFlags & 0x8000) | (pad->mTurboPressButtonFlags & 0x10000000)) != 0;
+        down    = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
-        up      = (pad->mField04 >> 4) & 1;
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x2001) != 0;
-        up2     = (pad->mField104 & 0x4002) != 0;
-        down2   = ((pad->mField104 & 0x8000) | (pad->mField104 & 0x10000000)) != 0;
-        down    = (pad->mField04 >> 5) & 1;
+        up      = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up2     = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        down2   = ((pad->mTurboPressButtonFlags & 0x8000) | (pad->mTurboPressButtonFlags & 0x10000000)) != 0;
+        down    = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
 
     if (up) {
@@ -1859,18 +1860,18 @@ int Col6_ValidateBox_1024(CCol6System* self) {
 // flips the anim pair for other players), down flips the anim pair, and the
 // select/confirm pad bits scroll the player index with wrap.
 void col6PadHandle(CCol6System* self) {
-    CCol6PadData* pad = (CCol6PadData*)getCfPadData__Q22cf13CfGameManagerFv();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x10000) | (pad->mField104 & 0x8);
-        up      = (pad->mField04 >> 21) & 1;
-        down    = (pad->mField04 >> 22) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8);
+        up      = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        down    = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x10000) | (pad->mField104 & 0x8);
-        up      = (pad->mField04 >> 4) & 1;
-        down    = (pad->mField04 >> 5) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8);
+        up      = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        down    = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
 
     if (up) {
@@ -1962,18 +1963,18 @@ void col6PadHandle(CCol6System* self) {
 // the box; other up/down inputs switch players or open the per-player box;
 // select/confirm scroll the player index with wrap.
 void col6SwitchBox(CCol6System* self) {
-    CCol6PadData* pad = (CCol6PadData*)getCfPadData__Q22cf13CfGameManagerFv();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x10000) | (pad->mField104 & 0x8);
-        up      = (pad->mField04 >> 21) & 1;
-        down    = (pad->mField04 >> 22) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8);
+        up      = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        down    = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x10000) | (pad->mField104 & 0x8);
-        up      = (pad->mField04 >> 4) & 1;
-        down    = (pad->mField04 >> 5) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8);
+        up      = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        down    = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
 
     if (up) {
@@ -2086,18 +2087,18 @@ void col6SwitchBox(CCol6System* self) {
 // scroll the slot counter (with wrap), the up/down buttons open the box for
 // the current player; window-open updates reposition the cursor.
 void col6WinScroll(CCol6System* self) {
-    CCol6PadData* pad = (CCol6PadData*)getCfPadData__Q22cf13CfGameManagerFv();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     int up, down, sels, confirm;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x10000) | (pad->mField104 & 0x8);
-        up      = (pad->mField04 >> 21) & 1;
-        down    = (pad->mField04 >> 22) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8);
+        up      = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        down    = (pad->mPad.mPressedButtonFlags >> 22) & 1;
     } else {
-        sels    = (pad->mField104 & 0x8004) != 0;
-        confirm = (pad->mField104 & 0x10000) | (pad->mField104 & 0x8);
-        up      = (pad->mField04 >> 4) & 1;
-        down    = (pad->mField04 >> 5) & 1;
+        sels    = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        confirm = (pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8);
+        up      = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        down    = (pad->mPad.mPressedButtonFlags >> 5) & 1;
     }
 
     if (sels) {

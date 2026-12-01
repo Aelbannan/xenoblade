@@ -116,8 +116,8 @@ extern "C" void eventDispatchThunk__12CUICfManagerFv(CUICfManager* self, int id,
 }
 
 // us-80136aa8
-void dtorThunk58__12CUICfManagerFv(void* self) {
-    __dt__12CUICfManagerFv((CUICfManager*)((char*)self - 0x58));
+void CUICfManager::dtorThunk58() {
+    __dt__12CUICfManagerFv((CUICfManager*)((char*)this - 0x58));
 }
 
 void CUICfManager::Init() {

@@ -444,7 +444,6 @@ int KyoshinHeap_GetField34();
 extern "C" void KyoshinHeap_AllocFld34(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
-extern "C" void notifyObjectMapChange__Q22cf13CfGameManagerFv(cf::CfResPcMgrView* manager);
 extern "C" void CfModel_ReattachTrg(cf::CfResPcParent* parent);
 extern "C" void CfObjectMove_resetAnimModeArgs(cf::CfResPcParent* parent);
 extern "C" void CfResPcImpl_refreshMapAreaEvents(void* self);

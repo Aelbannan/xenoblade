@@ -16,9 +16,9 @@ typedef struct MPVErrInf {
 } MPVErrInf;
 
 // Global error-registration block used when no MPV handle is supplied
-// (JP symbol mpverrinf, .bss size 0x14). Its retail .bss slot lies inside the
-// mpv_vlc .bss range, so its defining TU is still unresolved; reference it only.
-extern MPVErrInf mpverrinf;
+// (JP symbol mpverrinf, .bss size 0x14; the JP map places it in mpv_err's .bss,
+// US 0x80602A78).
+MPVErrInf mpverrinf;
 
 typedef struct SFD_MPV {
     u8 field_0x0[0xbdc];

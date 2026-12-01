@@ -80,9 +80,6 @@ struct CVoiceHandleState {
 extern "C" CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude);
 
 
-// Retail ptmf constant {0, -1, notifyComplete} (see playChange).
-extern u32 lbl_eu_80539C10[3];
-
 namespace cf {
 
 // us-802a9988
@@ -93,9 +90,26 @@ namespace cf {
 // priority slot, placement-constructs the 0x28-byte thread object in the
 // voice arena, then installs its advancePlay handler.
 
-// Retail saves r28-r31 / f30-f31 individually; unit-level -O4,s merges them
-// into savegpr helpers, so size-opt must be off here.
-#pragma optimize_for_size off
+// name-guess: selectHpVoice. HP-change voice selection, inlined into create
+// (no out-of-line copy survives). Retail reaches one shared `li r30,-1` from
+// both the idle gate and the final fall-through, i.e. a single trailing
+// `return -1`, which is this helper's shape.
+static int selectHpVoice(CVoiceHandle* handle, int arg) {
+    if (((CVoiceVTV*)handle)->idle() == 0) {
+        f32 den = ((CVoiceVTV*)handle)->s73();
+        f32 rem = (((CVoiceVTV*)handle)->s72() - arg) / den;
+        den = ((CVoiceVTV*)handle)->s73();
+        f32 ratio = ((CVoiceVTV*)handle)->s72() / den;
+        if (ratio <= 0.1f && 0.1f < rem) {
+            return 0x516;
+        }
+        if (ratio <= 0.5f && 0.5f < rem) {
+            return 0x515;
+        }
+    }
+    return -1;
+}
+
 CVS_THREAD_HP* CVS_THREAD_HP::create(CVoiceHandle* handle, int arg) {
     if (arg >= 0) {
         return NULL;
@@ -104,26 +118,7 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(CVoiceHandle* handle, int arg) {
         return NULL;
     }
 
-    int voiceId;
-    if (((CVoiceVTV*)handle)->idle() == 0) {
-        // HP-ratio math: slot 73 (0x12C) is the denominator, slot 72 (0x128)
-        // the numerator. Remainder ratio is (num - (float)arg) / den.
-        f32 den = ((CVoiceVTV*)handle)->s73();
-        f32 num = ((CVoiceVTV*)handle)->s72();
-        f32 rem = num - (float)arg;
-        rem = rem / den;
-        den = ((CVoiceVTV*)handle)->s73();
-        f32 ratio = ((CVoiceVTV*)handle)->s72() / den;
-        if (ratio <= 0.1f && 0.1f < rem) {
-            voiceId = 0x516;
-        } else if (ratio <= 0.5f && 0.5f < rem) {
-            voiceId = 0x515;
-        } else {
-            voiceId = -1;
-        }
-    } else {
-        voiceId = -1;
-    }
+    int voiceId = selectHpVoice(handle, arg);
 
     if (voiceId <= 0) {
         return NULL;
@@ -143,7 +138,6 @@ CVS_THREAD_HP* CVS_THREAD_HP::create(CVoiceHandle* handle, int arg) {
         &CVS_THREAD_HP::advancePlay);
     return self;
 }
-#pragma optimize_for_size on
 
 // us-802a9b98 (CVS_THREAD_HP::advancePlay)
 // Advance/play handler: install the playChange handler as a real member-function
@@ -169,9 +163,6 @@ void CVS_THREAD_HP::advancePlay() {
 }
 
 // us-802a9c3c (CVS_THREAD_HP::playChange)
-// Retail saves/restores r30/r31 individually; unit-level -O4,s merges them
-// into stmw/lmw, so size-opt must be off here (same as HpVoice_RemoveVoice).
-#pragma optimize_for_size off
 // Advance/play: install the notifyComplete handler, then pick
 // a random idle voice handle (excluding this thread's own slot) and play the
 // HP-change voice; on failure fire the playback-start virtual (blank1).
@@ -180,24 +171,11 @@ void CVS_THREAD_HP::playChange() {
     if (IsThreadVoiceActive(self) != 0) {
         return;
     }
-    // RESIDUAL (compiler choice): source shape is
-    //     mState = &CVS_THREAD_HP::notifyComplete;
-    // which Wii/1.1 compiles to retail's ptmf copy (word 1 stored before
-    // word 0). This unit is built with GC/3.0a5.2 (configure.py), which
-    // stores word 0 first, so the copy from the retail ptmf constant
-    // lbl_eu_80539C10 ({0, -1, notifyComplete}) stays explicit to keep the
-    // function byte-identical until the unit's compiler is revisited.
-    u32 v0;
-    const u32* p = lbl_eu_80539C10;
-    v0 = *p++;
-    CVoiceHandle* handle = self->field_0x20;
-    u32* words = (u32*)self;
-    words[1] = *p++;
-    words[0] = (u32)v0;
-    words[2] = *p;
+    mState = static_cast<void (CVS_THREAD::*)()>(
+        &CVS_THREAD_HP::notifyComplete);
 
     // Pick a random idle handle, excluding this thread's own voice slot.
-    handle = HpVoice_PickIdleVoice(handle);
+    CVoiceHandle* handle = HpVoice_PickIdleVoice(self->field_0x20);
     if (handle == NULL) {
         self->PlayThreadVoice();
         return;
@@ -211,7 +189,6 @@ void CVS_THREAD_HP::playChange() {
         self->PlayThreadVoice();
     }
 }
-#pragma optimize_for_size on
 
 // us-802a9d00 (CVS_THREAD_HP::notifyComplete)
 // Completion handler: if no active voice, invoke the playback-start virtual
@@ -226,10 +203,6 @@ void CVS_THREAD_HP::notifyComplete() {
 // us-802a9d48 (HpVoice_RemoveVoice)
 // Detach a voice: run the base detach, then clear the slot if its owner's
 // embedded CCharVoice (+0x3E9C, or NULL for an empty slot) is that voice.
-// Retail saves r30/r31 with individual interleaved stw/mr pairs, so size-opt
-// must be off for this function (the unit-level -O4,s merges the pair into
-// stmw/lmw, which retail does not use here).
-#pragma optimize_for_size off
 void CVS_THREAD_HP::DetachThreadVoice(CCharVoice* voice) {
     CVS_THREAD::DetachThreadVoice(voice);
 
@@ -242,7 +215,6 @@ void CVS_THREAD_HP::DetachThreadVoice(CCharVoice* voice) {
         field_0x20 = NULL;
     }
 }
-#pragma optimize_for_size on
 
 // us-802a9da0 (HpVoice_GetBufSize)
 // Priority of an HP thread (also the size reserved by create()).
@@ -253,9 +225,6 @@ int CVS_THREAD_HP::GetPriority() {
 } // namespace cf
 
 // us-802a9da8 (HpVoice_InitPlayerVoice)
-// Retail saves/restores r30/r31 individually; unit-level -O4,s merges them
-// into stmw/lmw, so size-opt must be off here (same as HpVoice_PlayChange).
-#pragma optimize_for_size off
 // Player-voice init: only when the handle's voice is the first player's and
 // the handle is idle, allocate a voice buffer and play a random HP-change
 // voice (base 0xED9). Always returns 0.
@@ -284,7 +253,6 @@ int HpVoice_InitPlayerVoice(CVoiceHandle* self) {
     RequestVoicePlayback(selfBiased, ml::math::mtRand(2) + 0xED9, 0x136);
     return 0;
 }
-#pragma optimize_for_size on
 
 // us-802a9e78 (HpVoice_InitVoiceId)
 // Voice-ID init helper. If the handle has its manager flag set, is not
@@ -339,14 +307,10 @@ int HpVoice_MapSubState(CVoiceHandle* handle) {
 }
 
 // Validates the voice iterator: nonzero only for the state range [1, 7].
-// Retail keeps two signed cmpwi (GC/3.0a5.2 codegen; the unit is GC/3.0a5.2 -
-// Wii/1.1 merges the range into the unsigned (iter-1) <= 6 trick).
 int HpVoice_ValidIter(int iter) {
     int result = 0;
-    if (iter >= 1) {
-        if (iter <= 7) {
-            result = 1;
-        }
+    if (1 <= iter && iter <= 7) {
+        result = 1;
     }
     return result;
 }
@@ -355,9 +319,6 @@ int HpVoice_ValidIter(int iter) {
 // Collect idle voice handles from the voice-manager circular list into an
 // output array (excluding one handle), returning how many were stored.
 // `capacity` is a caller-side hint and is not used by the retail body.
-// NOTE: index the store as out[count] - a manual byte-offset local folds the
-// address into a pointer walk (stw+addi rOut,4); out[count] keeps base+index
-// separate (retail stwx rD,rOut,rOff; addi rOff,4) under GC/3.0a5.2 -O4,s.
 int HpVoice_CollectIdle(CVoiceHandle** out, int capacity, CVoiceHandle* exclude) {
     CVoiceHandle* handle;
     CVoiceManager* mgr = getListB28();
@@ -365,13 +326,10 @@ int HpVoice_CollectIdle(CVoiceHandle** out, int capacity, CVoiceHandle* exclude)
     int count;
     for (count = 0, node = mgr->field_4->field_0; node != mgr->field_4;
          node = node->field_0) {
-        // field_8 points at the embedded CCharVoice; bias it back to the
-        // owning handle in place (retail keeps one register for both).
         handle = (CVoiceHandle*)node->field_8;
         if (handle != NULL) {
             handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
         }
-        // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
         if (((CVoiceVTV*)handle)->idle() == 0 && handle != exclude) {
             out[count++] = handle;
         }
@@ -409,9 +367,6 @@ int HpVoice_CountActiveVoices(CVoiceHandle* exclude) {
 // Randomly pick one idle voice handle from the voice-manager circular list,
 // excluding `exclude`. Returns NULL when no idle handle is available.
 CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
-    // Indexing the store as out[count++] keeps base and offset registers
-    // separate under GC/3.0a5.2 -O4,s (retail stwx rD,rOut,rOff; addi rOff,4);
-    // a manual byte-offset local folds into a pointer walk and drops a reg.
     CVoiceManager* mgr = getListB28();
     int count = 0;
     CVoiceHandle* handle;
@@ -425,14 +380,14 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
             handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
         }
         if (((CVoiceVTV*)handle)->idle() == 0 && handle != exclude) {
-            out[count] = handle;
-            count++;
+            out[count++] = handle;
         }
         node = node->field_0;
     }
     if (count != 0) {
         // Random pick among the collected idle handles.
-        return out[ml::math::mtRand(count)];
+        int idx = ml::math::mtRand(count);
+        return out[idx];
     }
     return NULL;
 }
@@ -443,55 +398,25 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
 // `match` (NULL when none matches).
 CVoiceHandle* HpVoice_FindBySubState(int match) {
     CVoiceManager* mgr = getListB28();
-    CVoiceHandle* out[7];
-    // Declaration order colours the registers like retail (MWCC colors in
-    // reverse declaration order here): count -> r28, handle -> r27,
-    // node -> r26.
-    int count;
+    int count = 0;
     CVoiceHandle* handle;
-    CVoiceListNode* node;
-    CVoiceHandle** p;
-    int i;
-    // Indexed store keeps the base and offset registers separate
-    // (stwx rD,rBase,rOff; addi rOff,4), matching retail.
-    for (count = 0, node = mgr->field_4->field_0; node != mgr->field_4;
-         node = node->field_0) {
+    CVoiceHandle* out[7];
+    CVoiceListNode* node = mgr->field_4->field_0;
+    while (node != mgr->field_4) {
         // field_8 points at the embedded CCharVoice; bias it back to the
         // owning handle in place (retail keeps one register for both).
         handle = (CVoiceHandle*)node->field_8;
         if (handle != NULL) {
             handle = (CVoiceHandle*)((u8*)handle - 0x3E9C);
         }
-        // Idle-check via the handle's vtable slot at 0x2BC (real r12 chain).
         if (((CVoiceVTV*)handle)->idle() == 0 && handle != NULL) {
-            out[count] = handle;
-            count++;
+            out[count++] = handle;
         }
+        node = node->field_0;
     }
 
-    // Scan with a walking pointer plus an index so the match return re-reads
-    // out[i] by scaled index (retail slwi/lwzx), and the loop counter goes to
-    // mtctr/bdnz under -O4,s.
-    for (p = out, i = 0; i < count; p++, i++) {
-        CVoiceHandle* h = *p;
-        int iter;
-        int sub = ((CVoiceHandleState*)h)->field_0x3F28;
-        if (sub == 8) {
-            iter = 3;
-        } else if (sub == 9) {
-            iter = 8;
-        } else if (sub == 0xA) {
-            iter = 9;
-        } else if (sub == 0xB) {
-            iter = 0xA;
-        } else if (sub == 0xC) {
-            iter = 0xB;
-        } else if (sub == 0xD) {
-            iter = 0xC;
-        } else {
-            iter = sub;
-        }
-        if (match == iter) {
+    for (int i = 0; i < count; i++) {
+        if (HpVoice_MapSubState(out[i]) == match) {
             return out[i];
         }
     }
@@ -697,9 +622,6 @@ int HpVoice_CheckPairGate(CVoiceHandle* a, CVoiceHandle* b) {
 }
 
 // us-802aa718 (HpVoice_CheckIdleGate)
-// Retail saves r28-r31 individually; unit-level -O4,s merges them into
-// stmw/lmw, so size-opt must be off here (same as HpVoice_PlayChange).
-#pragma optimize_for_size off
 // Count idle voice handles in the voice-manager circular list; when the
 // source handle's sub-state maps to one of the iterator values {1, 3, 7},
 // return whether at most one idle handle is available.
@@ -753,7 +675,6 @@ int HpVoice_CheckIdleGate(CVoiceHandle* handle) {
     }
     return result;
 }
-#pragma optimize_for_size on
 
 // Returns whether the cf sequence counter is below the battle-end shutdown
 // threshold (0x94). Retail emits the branchless highest-differing-bit scan

@@ -202,18 +202,12 @@ extern "C" void __ct__cf_CfGimmickWarp(WarpData* self, u16 rowId) {
     self->flags |= 0x100;
 }
 
-extern "C" void* __dt__Q22cf13CfGimmickWarpFv(WarpData* self, int deleteFlag) {
-    if (self != 0) {
-        *(void**)self = (void*)lbl_eu_805359B0;
-        CfGimmick_ClearManagerBinding(self);
-        CfGimmick_UnregisterSpawnedObject(&self->object7cState);
-        CfGimmick_UnregisterSpawnedObject(&self->object108);
-        __dt__Q22cf9CfGimmickFv(self, 0);
-        if (deleteFlag > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
+cf::CfGimmickWarp::~CfGimmickWarp() {
+    *(void**)this = (void*)lbl_eu_805359B0;
+    CfGimmick_ClearManagerBinding(this);
+    CfGimmick_UnregisterSpawnedObject(&object7cState);
+    CfGimmick_UnregisterSpawnedObject(&object108);
+    __dt__Q22cf9CfGimmickFv(this, 0);
 }
 
 void CfGimmickWarp_UpdateState(WarpData* self) {

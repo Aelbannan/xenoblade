@@ -6,45 +6,45 @@
 #include <harness_catalog.h>
 
 // Absorbed from criware_data (retail bytes) - generated
-__attribute__((aligned(8))) unsigned char __bss_fill_0[0x5E8]; // filler gap at 0x0 for .bss
+// .bss begins at 0x80602FF8; 0x80602A10..0x80602FF8 belongs to mpv_bdec/cdec/err/hdec/lib (JP map).
 // name-guess: mpvvlc_SetDflPtr / MPVVLC_Init index this 0x400-byte .bss block as the default VLC table workspace
-u16 sVlcTableWorkArea[0x200]; // bss off 0x5E8
-unsigned char __bss_fill_1[0x8]; // filler gap at 0x9E8 for .bss
+__attribute__((aligned(8))) u16 sVlcTableWorkArea[0x200]; // bss off 0x0
+unsigned char __bss_fill_1[0x8]; // filler gap at 0x400 for .bss
 // name-guess: mpvvlc_InitDcSizY fills this 0x80-byte block with luma DC-size codes
-u8 sDcSizeLuma[0x80]; // bss off 0x9F0
-unsigned char __bss_fill_2[0x8]; // filler gap at 0xA70 for .bss
+u8 sDcSizeLuma[0x80]; // bss off 0x408
+unsigned char __bss_fill_2[0x8]; // filler gap at 0x488 for .bss
 // name-guess: mpvvlc_InitDcSizC fills this 0x80-byte block with chroma DC-size codes
-u8 sDcSizeChroma[0x80]; // bss off 0xA78
-unsigned char __bss_fill_3[0x8]; // filler gap at 0xAF8 for .bss
+u8 sDcSizeChroma[0x80]; // bss off 0x490
+unsigned char __bss_fill_3[0x8]; // filler gap at 0x510 for .bss
 // name-guess: mpvvlc_InitMotion fills this block with the primary motion-vector codes
-u8 sMotionVectorTable[0x100]; // bss off 0xB00
-unsigned char __bss_fill_4[0x8]; // filler gap at 0xC00 for .bss
+u8 sMotionVectorTable[0x100]; // bss off 0x518
+unsigned char __bss_fill_4[0x8]; // filler gap at 0x618 for .bss
 // name-guess: mpvvlc_InitMotion fills this block with the secondary motion-vector codes
-u16 sMotionVectorTable2[0x20]; // bss off 0xC08
-unsigned char __bss_fill_5[0x8]; // filler gap at 0xC48 for .bss
+u16 sMotionVectorTable2[0x20]; // bss off 0x620
+unsigned char __bss_fill_5[0x8]; // filler gap at 0x660 for .bss
 // name-guess: mpvvlc_InitMbTypePpic fills this block with P-picture macroblock-type codes
-u16 sMbTypePpicTable[0x20]; // bss off 0xC50
-unsigned char __bss_fill_6[0x8]; // filler gap at 0xC90 for .bss
+u16 sMbTypePpicTable[0x20]; // bss off 0x668
+unsigned char __bss_fill_6[0x8]; // filler gap at 0x6A8 for .bss
 // name-guess: mpvvlc_InitMbTypeBpic fills this block with B-picture macroblock-type codes
-u16 sMbTypeBpicTable[0x40]; // bss off 0xC98
+u16 sMbTypeBpicTable[0x40]; // bss off 0x6B0
 // name-guess: mpvvlc_InitMbaiIpic fills this block with the primary I-picture macroblock-address-increment codes
-u16 sMbaiIpicTable[0x100]; // bss off 0xD18
+u16 sMbaiIpicTable[0x100]; // bss off 0x730
 // name-guess: mpvvlc_InitMbaiIpic fills this block with the secondary I-picture macroblock-address-increment codes
-u16 sMbaiIpicTable2[0x40]; // bss off 0xF18
+u16 sMbaiIpicTable2[0x40]; // bss off 0x930
 // name-guess: mpvvlc_InitMbaiPpic fills this block with the primary P-picture macroblock-address-increment codes
-u16 sMbaiPpicTable[0x80]; // bss off 0xF98
+u16 sMbaiPpicTable[0x80]; // bss off 0x9B0
 // name-guess: mpvvlc_InitMbaiPpic fills this block with the secondary P-picture macroblock-address-increment codes
-u16 sMbaiPpicTable2[0x20]; // bss off 0x1098
+u16 sMbaiPpicTable2[0x20]; // bss off 0xAB0
 // name-guess: mpvvlc_InitMbaiBpic fills this block with the primary B-picture macroblock-address-increment codes
-u16 sMbaiBpicTable[0x80]; // bss off 0x10D8
+u16 sMbaiBpicTable[0x80]; // bss off 0xAF0
 // name-guess: mpvvlc_InitMbaiBpic fills this block with the secondary B-picture macroblock-address-increment codes
-u16 sMbaiBpicTable2[0x20]; // bss off 0x11D8
+u16 sMbaiBpicTable2[0x20]; // bss off 0xBF0
 // name-guess: mpvvlc2_InitDcSizY fills this block with the expanded luma DC-size codes
-u8 sDcSizeLuma2[0x400]; // bss off 0x1218
+u8 sDcSizeLuma2[0x400]; // bss off 0xC30
 // name-guess: mpvvlc2_InitDcSizC fills this block with the expanded chroma DC-size codes
-u8 sDcSizeChroma2[0x400]; // bss off 0x1618
+u8 sDcSizeChroma2[0x400]; // bss off 0x1030
 // name-guess: mpvvlc_InitIntRunLevel fills this block with intra run/level VLC entries
-u32 sIntraRunLevelTable[0x80]; // bss off 0x1A18
+u32 sIntraRunLevelTable[0x80]; // bss off 0x1430
 unsigned char __bss_fill_7[0x24]; // 0x80604628..0x8060464B, written via sVlcTableWorkArea
 // name-guess: g[0x595] in mpvvlc_SetDflPtr, read as MPVBDEC vlc_param[10] (0x0f table)
 u32 sVlcTablePtr0F;
@@ -60,7 +60,7 @@ u32 sVlcTablePtr13;
 u32 sVlcTablePtr15;
 // name-guess: g[0x59b] in mpvvlc_SetDflPtr, stored at MPV handle +0x990
 u32 sVlcTablePtrExtra;
-unsigned char __bss_fill_8[0x50]; // trailing filler for .bss
+// .bss ends at 0x80604668; the next 0x50 bytes are mpv_umc / mpvabdec objects (JP map).
 // name-guess: mpvvlc_SetDflPtr / mpvvlc_SetVlcRunLevel use these packed u32
 // pairs as the default VLC table descriptor entries
 __attribute__((aligned(8))) const u32 sVlcDefaultPtrs[0x2C] = {0x12011101, 0x10010F01, 0x03060210, 0x020F020E, 0x020D020C, 0x020B011F, 0x011E011D, 0x011C011B, 0x28002700, 0x26002500, 0x24002300, 0x22002100, 0x20000E01, 0x0D010C01, 0x0B010A01, 0x09010801, 0x1F001E00, 0x1D001C00, 0x1B001A00, 0x19001800, 0x17001600, 0x15001400, 0x13001200, 0x11001000, 0x020A0209, 0x03050403, 0x05020701, 0x06010F00, 0x0E000D00, 0x0C00011A, 0x01190118, 0x01170116, 0x0B000208, 0x03040A00, 0x04020207, 0x01150114, 0x09000113, 0x01120501, 0x03030800, 0x02060111, 0x01100205, 0x07000302, 0x0401010F, 0x010E0204}; // off 0x0

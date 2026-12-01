@@ -1357,12 +1357,10 @@ void CMenuArtsSelect_workEventDraw(void* self, CScn* scene) {
     ((CMenuArtsSelect*)((char*)self - 0x5c))->cbRenderBefore(scene);
 }
 void CMenuArtsSelect_workEventDtor(void* p) {
-    extern void __dt__15CMenuArtsSelectFv(void*);
     __dt__15CMenuArtsSelectFv((u8*)p - 0x5c);
 }
 void CMenuArtsSelect_scnRenderRelease(void* ptr) { ((void (*)(char*))CMenuArtsSelect_releaseArtsRef)((char*)ptr - 0x60); }
 void CMenuArtsSelect_scnRenderDtor(CMenuArtsSelect* self) {
-    extern void __dt__15CMenuArtsSelectFv(void*);
     __dt__15CMenuArtsSelectFv((CMenuArtsSelect*)((char*)self - 0x60));
 }
 

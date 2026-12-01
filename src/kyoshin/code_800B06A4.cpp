@@ -2379,7 +2379,7 @@ bool CfRes_getE24Bit18();
 // the optional sub-objects (with the E24-bit18 shortcut restarting the reload).
 void syncPlayerSubMgr(UnkClass_805764CC* self) {
     IDispB74* mgr = (IDispB74*)cf::CfGameManager::getGameSubManager();
-    IDispB74* player = (IDispB74*)getPlayer__Q22cf13CfGameManagerFi(0);
+    IDispB74* player = (IDispB74*)cf::CfGameManager::getPlayer(0);
     if (CfRes_checkFlags_2000400()) {
         CPartsChange_SetLoadFlag(1);
         disableGameFlag__Q22cf13CfGameManagerFv((void*)0x80000000);
@@ -4082,7 +4082,7 @@ s32 scanBattleObjects() {
     if (self->field_0xCA0 != 0) {
         CPartsChange_UpdatePartyState(self->field_0xCA0, sReslistGaugeA);
     }
-    IB8FC4Player* player = (IB8FC4Player*)getPlayer__Q22cf13CfGameManagerFi(0);
+    IB8FC4Player* player = (IB8FC4Player*)cf::CfGameManager::getPlayer(0);
     F8C0ListSource* list = (F8C0ListSource*)getReslistB48();
     const float maxDistSq = 5640.01f;
     const float maxY = lbl_eu_80666A30;

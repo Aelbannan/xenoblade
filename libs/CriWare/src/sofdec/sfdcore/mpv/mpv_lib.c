@@ -22,11 +22,15 @@ void mpvlib_InitClip0255(void);
 #define MPV_DCBZ_L(adr, ofs) ((void)(adr), (void)(ofs))
 #endif
 
-/* Global Sofdec work area at 0x80602B80 (8-byte header + 0x60-byte config +
- * 0x400-byte clip table).  The config block is also referenced through its own
- * symbol, exactly as retail does. */
-extern MpvWork lbl_eu_80602B80;
-extern MpvCfg lbl_eu_80602B88;
+/* Module .bss (names from the JP map; US 0x80602B80..0x80602FF8).  Retail keeps use_lc/oix/iix in definition order (MWCC appends never-referenced objects in reverse), so their referencing functions were dead-stripped; MPV_Init residual = that .bss order. */
+s32 mpvlib_use_lc;
+static u32 cri_verstr_ptr;
+MpvCfg mpvlib_libwork;
+u8 mpv_clip_0_255_tbl[0x400];
+u32 mpv_clip_0_255_base;
+u32 mpvlib_mpvobj;
+s32 mpvlib_oix;
+s32 mpvlib_iix;
 
 extern void MPVERR_Init(void);
 extern void MPVHDEC_Init(void);
@@ -62,14 +66,13 @@ const u32 mpvlib_cond_dfl[0x11] = {
 };
 
 s32 MPV_Init(s32 a, s32 b) {
-    MpvWork* work = &lbl_eu_80602B80;
     s32 err;
     u32 aligned;
     u8* blk;
     register u8* vlc;
     register u32 off;
 
-    work->verPtr = (u32)MPVLIB_version_str;
+    cri_verstr_ptr = (u32)MPVLIB_version_str;
     err = mpvlib_ChkFatal();
     if (err != 0) {
         /* fatal: the version-mismatch code (0xff03ff05) returns the fatal
@@ -84,17 +87,17 @@ s32 MPV_Init(s32 a, s32 b) {
     UTY_MemsetDword((u32*)aligned, 0, (u32)((a << 13) + 0x2000) >> 2);
     blk = (u8*)aligned + a * 0xdc0;
     vlc = blk + 0x420;
-    if (work->cfg.flushSw & 0x10000000) {
+    if (mpvlib_libwork.flushSw & 0x10000000) {
         for (off = 0; off < 0x1BE0; off += 0x20) {
             MPV_DCBI(vlc, off);
             MPV_DCBZ_L(vlc, off);
         }
     }
-    MEM_Copy(&work->cfg, mpvlib_cond_dfl, 0x40);
-    work->cfg.hnBase = (u32)blk;
-    work->cfg.vlcBase = (u32)vlc;
-    work->cfg.hnNum = a;
-    work->cfg.memBase = aligned;
+    MEM_Copy(&mpvlib_libwork, mpvlib_cond_dfl, 0x40);
+    mpvlib_libwork.hnBase = (u32)blk;
+    mpvlib_libwork.vlcBase = (u32)vlc;
+    mpvlib_libwork.hnNum = a;
+    mpvlib_libwork.memBase = aligned;
     MPVERR_Init();
     MPVHDEC_Init();
     MPVFRM_Init();
@@ -107,13 +110,13 @@ s32 MPV_Init(s32 a, s32 b) {
     {
         u8* clip;
         if ((clip = vlc + 0x17e0) != NULL) {
-            UTY_MemcpyDword((u32*)clip, (u32*)work->clipTbl, 0x100);
-            work->clipBuf = (u32)(vlc + 0x1960);
+            UTY_MemcpyDword((u32*)clip, (u32*)mpv_clip_0_255_tbl, 0x100);
+            mpv_clip_0_255_base = (u32)(vlc + 0x1960);
         }
     }
     {
-        s32 n = work->cfg.hnNum;
-        MpvHn* hn = (MpvHn*)work->cfg.memBase;
+        s32 n = mpvlib_libwork.hnNum;
+        MpvHn* hn = (MpvHn*)mpvlib_libwork.memBase;
         while (n-- > 0) {
             hn->state = MPV_HN_STATE_FREE;
             hn++;
@@ -152,11 +155,10 @@ s32 mpvlib_ChkFatal(void) {
     return 0;
 }
 
-extern u8 lbl_eu_80602BE8[];
-extern u32 lbl_eu_80602FE8;
+/* mpv_clip_0_255_tbl / mpv_clip_0_255_base: module .bss above. */
 
 void mpvlib_InitClip0255(void) {
-    u8* q = lbl_eu_80602BE8;
+    u8* q = mpv_clip_0_255_tbl;
     int i;
     for (i = 0; i < 0x180; i++) {
         *q++ = 0;
@@ -167,7 +169,7 @@ void mpvlib_InitClip0255(void) {
     for (i = 0; i < 0x180; i++) {
         *q++ = 0xFF;
     }
-    lbl_eu_80602FE8 = (u32)(lbl_eu_80602BE8 + 0x180);
+    mpv_clip_0_255_base = (u32)(mpv_clip_0_255_tbl + 0x180);
 }
 
 void mpvlib_InitPicAtr(SfdMpvPicAtr* self) {
@@ -224,8 +226,8 @@ void MPV_Finish(void) {
     MPVSL_Finish();
     MPVM2V_Finish();
     {
-        u32 flag = lbl_eu_80602B88.flushSw;
-        register u8* base = (u8*)lbl_eu_80602B88.vlcBase;
+        u32 flag = mpvlib_libwork.flushSw;
+        register u8* base = (u8*)mpvlib_libwork.vlcBase;
         register u32 off;
         if (flag & 0x10000000) {
             for (off = 0; off < 0x1BE0; off += 0x20) {
@@ -241,9 +243,9 @@ void* mpvlib_InitHn(void* self);
  * the not-found `li r3,0` straight to the caller's NULL test (inlined
  * `return h`); the count is only ever the CTR, never decremented in a GPR. */
 static MpvHn* mpvlib_SearchFreeHn(void) {
-    MpvHn* h = (MpvHn*)lbl_eu_80602B88.memBase;
+    MpvHn* h = (MpvHn*)mpvlib_libwork.memBase;
     s32 i;
-    for (i = 0; i < lbl_eu_80602B88.hnNum; i++, h++) {
+    for (i = 0; i < mpvlib_libwork.hnNum; i++, h++) {
         if (h->state == MPV_HN_STATE_FREE) {
             return h;
         }
@@ -259,7 +261,7 @@ void* MPV_Create(void* pool) {
         return NULL;
     }
     /* Invalidate + locked-cache-zero the found block: 0xDC0 bytes. */
-    if (lbl_eu_80602B88.flushSw & 0x10000000) {
+    if (mpvlib_libwork.flushSw & 0x10000000) {
         for (off = 0; off < 0xDC0; off += 0x20) {
             MPV_DCBI(h, off);
             MPV_DCBZ_L(h, off);
@@ -288,7 +290,7 @@ void* mpvlib_InitHn(void* self) {
     MpvHn* hn = (MpvHn*)self;
     u8* b = (u8*)self;
     u8* sub380 = b + 0x380;
-    u32 base = lbl_eu_80602B88.vlcBase;
+    u32 base = mpvlib_libwork.vlcBase;
     /* VLC block bases derived from the config's vlc-block pointer */
     u32 blk11e0 = base + 0x11E0;
     u32 blk1200 = base + 0x1200;
@@ -309,7 +311,7 @@ void* mpvlib_InitHn(void* self) {
     *(u32*)(b + 0x9BC) = blk1200;
     *(u32*)(b + 0x9B0) = blk1100;
     {
-        u32 clip = lbl_eu_80602FE8;
+        u32 clip = mpv_clip_0_255_base;
         *(u32*)(b + 0x9C0) = clip;
         *(u32*)(b + 0xA90) = clip;
     }
@@ -323,7 +325,7 @@ void* mpvlib_InitHn(void* self) {
     *(u32*)(b + 0xD1C) = (u32)self;
     *(u32*)(b + 0xD20) = (u32)self + 0x80;
     *(u32*)(b + 0xB0C) = 0;
-    MEM_Copy(hn->cfgImg, (u8*)&lbl_eu_80602B88, 64);
+    MEM_Copy(hn->cfgImg, (u8*)&mpvlib_libwork, 64);
     *(u32*)(b + 0xB54) = 0;
     *(u32*)(b + 0xB58) = 0;
     *(u32*)(b + 0xB50) = 0x7FFFFFFF;
@@ -355,7 +357,7 @@ void MPV_GetDctCnt(MpvHn* self, u32* out1, u32* out2) {
 
 extern void MPVM2V_Destroy(void* self);
 extern void MPVSL_Destroy(void* self);
-extern u32 lbl_eu_80602FEC;
+/* mpvlib_mpvobj: module .bss above. */
 
 s32 MPV_Destroy(register void* self) {
     s32 err;
@@ -366,7 +368,7 @@ s32 MPV_Destroy(register void* self) {
     } else if (((MpvHn*)self)->state != MPV_HN_STATE_USED) {
         err = -1;
     } else {
-        lbl_eu_80602FEC = (u32)self;
+        mpvlib_mpvobj = (u32)self;
         err = 0;
     }
     if (err != 0) {
@@ -374,7 +376,7 @@ s32 MPV_Destroy(register void* self) {
     }
     MPVM2V_Destroy(self);
     MPVSL_Destroy(self);
-    if (lbl_eu_80602B88.flushSw & 0x10000000) {
+    if (mpvlib_libwork.flushSw & 0x10000000) {
         register u32 off;
         for (off = 0; off < 0xDC0; off += 0x20) {
             MPV_DCBI(self, off);
@@ -384,7 +386,6 @@ s32 MPV_Destroy(register void* self) {
     return 0;
 }
 
-extern u32 lbl_eu_80602FEC;
 void MPVM2V_SetCond(void* mpv);
 s32 MPVERR_SetCode(s32 val, u32 err_code);
 
@@ -392,8 +393,8 @@ s32 MPV_SetCond(void* mpv, s32 cond, s32 val) {
     u8* tbl;
     if (mpv == NULL) {
         /* p walks the handle array; t mirrors it at the cond dword offset */
-        s32 n = lbl_eu_80602B88.hnNum;
-        u8* p = (u8*)lbl_eu_80602B88.memBase;
+        s32 n = mpvlib_libwork.hnNum;
+        u8* p = (u8*)mpvlib_libwork.memBase;
         u32 off = cond * 4;
         u32 t = off + (u32)p;
         while (n-- > 0) {
@@ -403,7 +404,7 @@ s32 MPV_SetCond(void* mpv, s32 cond, s32 val) {
             t += 0xdc0;
             p += 0xdc0;
         }
-        tbl = (u8*)&lbl_eu_80602B88;
+        tbl = (u8*)&mpvlib_libwork;
     } else {
         s32 err;
         if (mpv == NULL) {
@@ -411,7 +412,7 @@ s32 MPV_SetCond(void* mpv, s32 cond, s32 val) {
         } else if (((MpvHn*)mpv)->state != MPV_HN_STATE_USED) {
             err = -1;
         } else {
-            lbl_eu_80602FEC = (u32)mpv;
+            mpvlib_mpvobj = (u32)mpv;
             err = 0;
         }
         if (err != 0) {
@@ -427,7 +428,7 @@ s32 MPV_SetCond(void* mpv, s32 cond, s32 val) {
 s32 MPV_GetCond(void* mpv, s32 cond, s32* out) {
     u32* tbl;
     if (mpv == NULL) {
-        tbl = (u32*)&lbl_eu_80602B88;
+        tbl = (u32*)&mpvlib_libwork;
     } else {
         s32 err;
         if (mpv == NULL) {
@@ -435,7 +436,7 @@ s32 MPV_GetCond(void* mpv, s32 cond, s32* out) {
         } else if (((MpvHn*)mpv)->state != MPV_HN_STATE_USED) {
             err = -1;
         } else {
-            lbl_eu_80602FEC = (u32)mpv;
+            mpvlib_mpvobj = (u32)mpv;
             err = 0;
         }
         if (err != 0) {
@@ -455,11 +456,10 @@ void MPV_SetMbCb(MpvHn* self, void* a, void* b, void* c) {
     MPVM2V_SetMbCb(self, a, b, c);
 }
 
-extern u32 lbl_eu_80602FEC;
 
 int MPVLIB_CheckHn(MpvHn* handle) {
     if (handle == NULL) return -1;
     if (handle->state != MPV_HN_STATE_USED) return -1;
-    lbl_eu_80602FEC = (u32)handle;
+    mpvlib_mpvobj = (u32)handle;
     return 0;
 }

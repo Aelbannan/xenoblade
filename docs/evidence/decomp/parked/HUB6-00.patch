@@ -1,0 +1,1614 @@
+--- include/kyoshin/cf/CfGameManager.hpp
++++ include/kyoshin/cf/CfGameManager.hpp
+@@ -18,6 +18,7 @@
+ class CSysWinBuff;
+ class Unk817A8Object;
+ class Unk80EE4Data;
++namespace ml { class CVec3; class CCol4; }
+ 
+ namespace cf {
+ class CHelpManager;
+@@ -218,15 +219,15 @@
+         // sUnkFlags / spScene are exported globals gmGameFlags / gmScene
+         // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
+ public:
+-    void clearBdatTextEntries();
++    static void clearBdatTextEntries();
+     // r3 is a mode flag (cmpwi r3,0), not `this`: callers pass 0/1.
+     static void resetGameFlags(int mode);
+     void enableGameFlag(unsigned long flags);
+     void func_8007C198();
+     void writeBdatTextEntry();
+     void queueBdatTextA();
+-    void queueBdatTextB();
+-    void func_8007C374();
++    static void queueBdatTextB(u32 first, u32 second, f32 value);
++    static void func_8007C374(u32 first, u32 second, f32 value, u8 enabled);
+     void* getSelf();
+     ~CfGameManager();
+     void resetManagerState();
+@@ -255,7 +256,7 @@
+     void recoverFieldState();
+     void fadeOutGameEffects();
+     void loadPlayerResources();
+-    void initParticleSystem();
++    static bool initParticleSystem(u32 value);
+     void getBdatIndexMapping();
+     void func_8007E9CC();
+     void loadBdatGroupData();
+@@ -269,7 +270,7 @@
+     void resetItemSlotA();
+     static void* getNullPtrB();
+     void syncItemGroups();
+-    void func_8007F1FC();
++    static void func_8007F1FC(void* inList, s32 mode);
+     void setupBattleCamera();
+     u16 getItemId();
+     void** getObjectNodePtr();
+@@ -287,7 +288,8 @@
+     void checkAvailableValue();
+     void processBattleQueue();
+     static void stubEmptyC(int flag);
+-    void stubEmptyD();
++    // Retail callers pass (0x1000, 0/1); the body is empty.
++    static void stubEmptyD(int flag, int enable);
+     void stubEmptyE();
+     static void* getNullPtrC();
+     void processEffectList();
+@@ -295,7 +297,8 @@
+     void func_8007FF6C();
+     void func_8008064C();
+     void spawnPartyActor();
+-    void func_80080888();
++    // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
++    static void func_80080888(u32 id, u32 flag);
+     u8 getVoiceFlag5D();
+     u8 getVoiceFlag6D();
+     void clearObjectMask();
+@@ -336,7 +339,8 @@
+     bool isManagerFlag82C();
+     void createBattleActor();
+     void setObjectFlags64();
+-    void createNpcActor();
++    // Retail passes the effect index in r3 and uses the r3 result.
++    static void* createNpcActor(u32 index);
+     void createEffectForPlayer();
+     void setObjectFieldA8();
+     void createItemObjectWrapper();
+@@ -349,14 +353,14 @@
+     void isObjectFlagSet();
+     void assignCameraTarget();
+     void maybeCreateCameraMember();
+-    void lookupEffectForResource();
++    static void lookupEffectForResource(u32 first, u32 second, u32 third);
+     void createBattleEffect();
+     void updateBattleEffectState();
+-    void notifyBattleSystem();
+-    void notifyCameraManager();
+-    void isEffectReady();
++    static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, u32 fifth);
++    static void notifyCameraManager();
++    static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
+     bool isCameraReady();
+-    void getCamManagerData();
++    static void getCamManagerData(u32 mode);
+     static UnkClass_800821F8* getCameraDataBlock();
+     CfObject* getActiveCameraObject();
+     void resetFieldState();
+@@ -365,7 +369,7 @@
+     void clearQueuedEvents();
+     void getResourceFromTable();
+     static bool isResourceFlagSet(u32 bit);
+-    void setResourceFlag();
++    static bool setResourceFlag(u32 bit, bool enable);
+     void getTableIndexForPair();
+     void getTableValueByPair();
+     void clampValueToRange();
+@@ -431,7 +435,7 @@
+     void func_80084654();
+     void handleFieldTransition();
+     static void processMapChange(u32 mask);
+-    bool isFieldTransitionReady();
++    static bool isFieldTransitionReady();
+     bool isFieldBlockedByFlag();
+     static int isAnyFieldFlagSet();
+     void clearFieldFlagsA();
+@@ -441,11 +445,11 @@
+     void clearPartyMaskFlag();
+     static void loadPartyResources(u32 value);
+     void func_800853C8();
+-    void func_8008566C();
++    static void func_8008566C(u32 mode, const ml::CCol4* color, u32 third);
+     static void* resetCameraManager();
+     static int isSceneReadyForInput();
+     static bool isSceneActive();
+-    void cleanupMapEffects();
++    static void cleanupMapEffects();
+     void updatePlayerContainers();
+     void func_80085978();  // body lives in the extern "C" Fv-symbol definition below
+     void loadFieldPartyState();
+@@ -454,14 +458,16 @@
+     void handleAreaChange();
+     static void clearBattleFlagsAndQueue();
+     static bool processEventQueueB();
+-    void handleBattleEnd();
+-    void finalizeGameState();
+-    void func_80086778();
+-    void getGimmickListHead();
+-    void getGimmickList();
++    static void handleBattleEnd();
++    static void finalizeGameState();
++    void func_80086778();
++    // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
++    // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
++    static void* getGimmickListHead();
++    static void* getGimmickList();
+     void getFirstGimmick();
+-    void spawnGimmickEntity();
+-    void clearGimmickFlags();
++    static void* spawnGimmickEntity();
++    static void* clearGimmickFlags();
+     static int isGimmickActive(CfObjectMove* obj);
+     static u32 getGlobalWord64184Dup();
+     static u32 getGlobalPtr6409C();
+@@ -483,7 +489,7 @@
+     static u32 getCurrentSlotIndex();
+     void setInputMaskByAmount();
+     bool isFlag010000Set();
+-    bool isVisionPackLoaded();
++    static bool isVisionPackLoaded();
+     void updateVisionState();
+     void dispatchObjectFunc52();
+     void dispatchObjectFunc52b();
+@@ -685,7 +691,6 @@
+ // getInstance__Q22cf14CBattleManagerFv comes from CBattleManager.hpp (void*);
+ // callers cast at the use site.
+ extern "C" void func_802959AC(cf::CHelpManager* object);
+-extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* buffer, s32 mode);
+ extern "C" void queueSceneEventA__Q22cf13CfGameManagerFv(u32 first, u32 second,
+                                                          u32 third, u32 fourth,
+                                                          float value);
+--- src/kyoshin/cf/CfGameManager.cpp
++++ src/kyoshin/cf/CfGameManager.cpp
+@@ -69,7 +69,6 @@
+ #define CItem_getNameIdFromFam cbattleFunc_80158018
+ 
+ #define CtrlObjectParam_FindSlotTypeIndex cbattleFunc_8009E344
+-#define lookupEffectForResource__Q22cf13CfGameManagerFv cbattleLookupEffectForResource
+ #define __dt__Q22cf16CfObjectImplMoveFv
+ #define getPlayer__Q22cf13CfGameManagerFi cbattleGetPlayer
+ #define lookupWorkAtAddr cbattleFunc_800B8920
+@@ -80,7 +79,6 @@
+ #include "kyoshin/cf/CBattleManager.hpp"
+ #undef createBattleActor__Q22cf13CfGameManagerFv
+ #undef CtrlObjectParam_FindSlotTypeIndex
+-#undef lookupEffectForResource__Q22cf13CfGameManagerFv
+ #undef __dt__Q22cf16CfObjectImplMoveFv
+ #undef getPlayer__Q22cf13CfGameManagerFi
+ #undef lookupWorkAtAddr
+@@ -1245,7 +1243,7 @@
+ 
+ void cf::CfGameManager::stubEmptyB() {}
+ void cf::CfGameManager::stubEmptyC(int flag) {}
+-void cf::CfGameManager::stubEmptyD() {}
++void cf::CfGameManager::stubEmptyD(int flag, int enable) {}
+ void cf::CfGameManager::stubEmptyE() {}
+ void* cf::CfGameManager::getNullPtrA() { return nullptr; }
+ void* cf::CfGameManager::getNullPtrB() { return nullptr; }
+@@ -1378,16 +1376,16 @@
+ typedef int (*CounterTestBitNoArg)(void*);  // DEBT(callcast): retail passes only r3 to Counter_TestBit; canonical arity differs (LOSTFIX proof)
+ void cf::CfGameManager::cleanupPlayerEffectList() { ((CounterTestBitNoArg)Counter_TestBit)(this); }
+ 
+-void cf::CfGameManager::getGimmickListHead() { getListB28__Fv(); }
++void* cf::CfGameManager::getGimmickListHead() { return getListB28__Fv(); }
+ 
+ void* getReslistB48();
+ void cf::CfGameManager::getFirstGimmick() { getReslistB68(); }
+-void cf::CfGameManager::getGimmickList() { getReslistB48(); }
++void* cf::CfGameManager::getGimmickList() { return getReslistB48(); }
+ 
+ void* getReslistB48();
+-void cf::CfGameManager::spawnGimmickEntity() { getReslistB88(); }
++void* cf::CfGameManager::spawnGimmickEntity() { return getReslistB88(); }
+ 
+-void cf::CfGameManager::clearGimmickFlags() { getReslistBE8(); }
++void* cf::CfGameManager::clearGimmickFlags() { return getReslistBE8(); }
+ 
+ int cf::CfGameManager::isGimmickActive(CfObjectMove* obj) { return lookupWorkAtAddr(obj); }
+ 
+@@ -1658,9 +1656,7 @@
+ 
+ // cf::CfGameManager::func_8008566C - screen-tint color update carrying hidden
+ // (first, vector, mode) arguments under the retail Fv name.
+-extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 first,
+-                                                      const ml::CCol4* vec,
+-                                                      u32 mode) {
++void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode) {
+     if ((gmPauseFlags & 0x1000000) != 0) {
+         return;
+     }
+@@ -1950,7 +1946,7 @@
+ // new rows into the slot object). Afterwards averages the per-row item counts
+ // (rows 1..8, skipping 3) into a "leader" seed, then re-creates / re-slots
+ // each input row through the item-instance factory.
+-extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* inList, s32 mode) {
++void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
+     cf::CtrlObjectParamSlots* party =
+         reinterpret_cast<cf::CtrlObjectParamSlots*>(CtrlObjectParam_GetSlotTableBase());
+     CtrlObjectParam_ValidateSlotRange();
+@@ -2072,7 +2068,7 @@
+     for (int i = 0; i < 9; ++i) {
+         s16 x = list[i];
+         if (x != 0 &&
+-            setResourceFlag__Q22cf13CfGameManagerFv(static_cast<u16>(x), 1)) {
++            cf::CfGameManager::setResourceFlag(static_cast<u16>(x), 1)) {
+             UnkClass_8009EC9C* obj =
+                 reinterpret_cast<UnkClass_8009EC9C*>(
+                     CtrlObjectParam_GetCharEntry(static_cast<u16>(x)));
+@@ -2127,7 +2123,7 @@
+     }
+ }
+ void cf::CfGameManager::func_8007F9C4() {}
+-void cf::CfGameManager::func_80080888() {}
++void cf::CfGameManager::func_80080888(u32 id, u32 flag) {}
+ void cf::CfGameManager::func_8008413C(u16, u32) {}
+ void cf::CfGameManager::func_80084654() {}
+ // cf::CfGameManager::resetBattlePresentation - in-battle presentation reset: on the
+@@ -2200,7 +2196,7 @@
+                 buffer[0] = 4;
+                 buffer[1] = 9;
+                 buffer[2] = 10;
+-                func_8007F1FC__Q22cf13CfGameManagerFv(buffer, 1);
++                cf::CfGameManager::func_8007F1FC(buffer, 1);
+             }
+         }
+         UnkC1B4Data* video = reinterpret_cast<UnkC1B4Data*>(NandPartySnap());
+@@ -2245,7 +2241,7 @@
+             value.g = lbl_eu_80666498;
+             value.b = lbl_eu_80666498;
+             value.a = lbl_eu_8066649C;
+-            func_8008566C__Q22cf13CfGameManagerFv(0xf, &value, 1);
++            cf::CfGameManager::func_8008566C(0xf, &value, 1);
+             gmGameFlags |= 0x100;
+         }
+         if (!gmInitFlag) {
+@@ -2783,10 +2779,10 @@
+         ml::CCol4 cand(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
+             ml::CCol4 hit(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+-            func_8008566C__Q22cf13CfGameManagerFv(0x1e, &hit, 1);
++            cf::CfGameManager::func_8008566C(0x1e, &hit, 1);
+         } else {
+             ml::CCol4 miss(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
+-            func_8008566C__Q22cf13CfGameManagerFv(0, &miss, 1);
++            cf::CfGameManager::func_8008566C(0, &miss, 1);
+         }
+         CfSoundMan_StopAllModes(0);
+     } else if (mode == 1) {
+@@ -2796,10 +2792,10 @@
+         ml::CCol4 cand(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
+             ml::CCol4 hit(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+-            func_8008566C__Q22cf13CfGameManagerFv(0x1e, &hit, 1);
++            cf::CfGameManager::func_8008566C(0x1e, &hit, 1);
+         } else {
+             ml::CCol4 miss(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
+-            func_8008566C__Q22cf13CfGameManagerFv(0x1e, &miss, 1);
++            cf::CfGameManager::func_8008566C(0x1e, &miss, 1);
+         }
+         CfSoundMan_StopAllModes(0x1c);
+         queueCameraRequest__Q22cf13CfGameManagerFv(0x18, 0, 0, 0, 0);
+@@ -2807,7 +2803,7 @@
+         queueCameraRequest__Q22cf13CfGameManagerFv(6, 0x23, 0, 0, 0);
+         queueCameraRequest__Q22cf13CfGameManagerFv(0x21, 0x1c, 0, 0, 0);
+         ml::CCol4 tint(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
+-        func_8008566C__Q22cf13CfGameManagerFv(0x1e, &tint, 0);
++        cf::CfGameManager::func_8008566C(0x1e, &tint, 0);
+         queueCameraRequest__Q22cf13CfGameManagerFv(0x18, 0, 0, 0, 0);
+     }
+ 
+--- src/kyoshin/cf/CfGameManagerUnityHelpers.hpp
++++ src/kyoshin/cf/CfGameManagerUnityHelpers.hpp
+@@ -748,7 +748,7 @@
+                                                         float value) {
+     func_8007C198__Q22cf13CfGameManagerFv(0, first, second, value, enabled);
+ }
+-extern "C" void queueBdatTextB__Q22cf13CfGameManagerFv(u32 first, u32 second, float value) {
++void cf::CfGameManager::queueBdatTextB(u32 first, u32 second, f32 value) {
+     func_8007C198__Q22cf13CfGameManagerFv(1, first, second, value, 1);
+ }
+ 
+@@ -1003,7 +1003,7 @@
+     return result;
+ }
+ 
+-extern "C" Unk8187CData* createNpcActor__Q22cf13CfGameManagerFv(u32 value) {
++void* cf::CfGameManager::createNpcActor(u32 value) {
+     cf::CfGameManager::getInstance();
+     u32 packedId = packResourceId(14, 1);
+     u32 resource = CfRes_packFourFields(14, 1, 0, value);
+@@ -1297,7 +1297,7 @@
+ bool cf::CfGameManager::isResourceFlagSet(u32 bit) {
+     return (CtrlRemote_TouchBitByArg(0x108) & (1U << bit)) != 0;
+ }
+-extern "C" bool setResourceFlag__Q22cf13CfGameManagerFv(u32 bit, bool enable) {
++bool cf::CfGameManager::setResourceFlag(u32 bit, bool enable) {
+     u32 flags = CtrlRemote_TouchBitByArg(0x108);
+     u32 mask = 1U << bit;
+     bool changed = false;
+@@ -1348,11 +1348,10 @@
+ extern "C" s32 getEventQueueCount__Q22cf13CfGameManagerFv(const cf::CfGameManager* queue) {
+     return queue->field_0x48;
+ }
+-extern "C" bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
+ extern "C" bool isAllEventsDone__Q22cf13CfGameManagerFv();
+ extern "C" void setEventFlag__Q22cf13CfGameManagerFv(u32 value, bool enable) {
+     if (cf::CfGameManager::getQueuedFileEventCount() > 3 ||
+-        isVisionPackLoaded__Q22cf13CfGameManagerFv()) {
++        cf::CfGameManager::isVisionPackLoaded()) {
+         if (!isAllEventsDone__Q22cf13CfGameManagerFv()) {
+             CtrlRemote_SetSharedBit(value + 0x312C, enable);
+         }
+@@ -1806,17 +1805,17 @@
+     return data;
+ }
+ 
+-extern "C" u32 CamEvtPushCamEntry(CfCamEventManager* manager, u32 first, u32 second,
+-                               u32 third, u32 fourth, u32 fifth, float value);
+-extern "C" u32 notifyBattleSystem__Q22cf13CfGameManagerFv(u32 first, u32 second, u32 third,
+-                                                       u32 fourth, u32 fifth) {
++extern "C" void CamEvtPushCamEntry(CfCamEventManager* manager, int add, ml::CVec3* pos,
++                                   ml::CVec3* aim, int mode, int extra, float value);
++u32 cf::CfGameManager::notifyBattleSystem(u32 first, u32 second, u32 third,
++                                          u32 fourth, u32 fifth) {
+     return CamEvtResetManager(cf::CfGameManager::getInstance()->unkB4,
+                               first, second, third, fourth, fifth);
+ }
+ 
+-extern "C" u32 isEffectReady__Q22cf13CfGameManagerFv(u32 first, u32 second, u32 third,
+-                                                       u32 fourth, float value) {
+-    return CamEvtPushCamEntry(cf::CfGameManager::getInstance()->unkB4, first, second, third,
++void cf::CfGameManager::isEffectReady(int first, ml::CVec3* second, ml::CVec3* third,
++                                      int fourth, f32 value) {
++    CamEvtPushCamEntry(cf::CfGameManager::getInstance()->unkB4, first, second, third,
+                          fourth, 0, value);
+ }
+ 
+@@ -1824,7 +1823,7 @@
+                                              u32 third, u32 fourth, u32 fifth,
+                                              u32 sixth, u32 seventh);
+ extern "C" void maybeCreateCameraMember__Q22cf13CfGameManagerFv(bool special, u32 value);
+-extern "C" void getCamManagerData__Q22cf13CfGameManagerFv(u32 mode) {
++void cf::CfGameManager::getCamManagerData(u32 mode) {
+     if (mode >= 16 && mode <= 43) {
+         goto direct;
+     }
+@@ -1875,7 +1874,7 @@
+     }
+ }
+ 
+-extern "C" void lookupEffectForResource__Q22cf13CfGameManagerFv(u32 third, u32 fourth,
++void cf::CfGameManager::lookupEffectForResource(u32 third, u32 fourth,
+                                                        u32 seventh) {
+     cf::CfGameManager* manager = cf::CfGameManager::getInstance();
+     cf::CfObjectMove** slot =
+@@ -2031,7 +2030,7 @@
+ }
+ extern "C" bool CtrlObjectParam_FindSlotTypeIndex(int* object, u32 value, int* firstOut,
+                                 int* secondOut);
+-extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value) {
++bool cf::CfGameManager::initParticleSystem(u32 value) {
+     s32 firstOut;
+     s32 secondOut;
+     UnkClass_8009ECB0* object = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
+@@ -2163,7 +2162,7 @@
+ extern "C" UnkRes866A0* CfRes_getInstPtrBC();
+ extern "C" void CfRes_cancelPendingRead(void* child, void* parent);
+ extern "C" void KyoshinHeap_AllocNode(u32 value, bool enable);
+-extern "C" void handleBattleEnd__Q22cf13CfGameManagerFv() {
++void cf::CfGameManager::handleBattleEnd() {
+     gmGameFlags |= 0x400;
+     UnkRes866A0* data = CfRes_getInstPtrBC();
+     CfRes_cancelPendingRead(data->field_0x2C, data);
+@@ -2276,9 +2275,6 @@
+     }
+ }
+ 
+-extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 mode,
+-                                                        const ml::CCol4* value,
+-                                                        u32 third);
+ extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv() {
+     if (!gmInitFlag) {
+         __ct__Q22cf13CfGameManagerFv(&gmInstance);
+@@ -2295,7 +2291,7 @@
+         value.g = lbl_eu_80666498;
+         value.b = lbl_eu_80666498;
+         value.a = lbl_eu_80666498;
+-        func_8008566C__Q22cf13CfGameManagerFv(15, &value, 0);
++        cf::CfGameManager::func_8008566C(15, &value, 0);
+     }
+     gmGameFlags &= ~0x200;
+     gmPauseFlags &= ~0x800;
+@@ -2336,7 +2332,7 @@
+     }
+ }
+ 
+-extern "C" void finalizeGameState__Q22cf13CfGameManagerFv() {
++void cf::CfGameManager::finalizeGameState() {
+     if (!gmInitFlag) {
+         __ct__Q22cf13CfGameManagerFv(&gmInstance);
+         __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
+@@ -2648,8 +2644,7 @@
+ 
+ 
+ 
+-extern "C" void func_8007C374__Q22cf13CfGameManagerFv(u32 first, u32 second,
+-                                                        float value, u8 enabled) {
++void cf::CfGameManager::func_8007C374(u32 first, u32 second, f32 value, u8 enabled) {
+     BdatTextEntry* base = &gmBdatNameEntry;
+     base->value = value;
+     base->enabled = enabled;
+--- src/kyoshin/cf/CTaskREvtSequence.hpp
++++ src/kyoshin/cf/CTaskREvtSequence.hpp
+@@ -35,7 +35,6 @@
+ // and the sound-system flag arm.
+ int UIBattleHasPendingLoads();
+ int CfRes_isGridLoadIdle();
+-extern "C" void handleBattleEnd__Q22cf13CfGameManagerFv();
+ u32 getReloadParam2();
+ void gmWalkByMask(void* arg);
+ // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
+@@ -126,7 +125,6 @@
+ // (CMenuVision.cpp).
+ extern "C" CREvtMovie* __ct__Q22cf10CREvtMovieFP16CREvtMovieScript(
+     CREvtMovie* self, CREvtMovieScript* scriptData);
+-extern "C" bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
+ extern "C" void updatePresentationTick__Q22cf13CfGameManagerFv();
+ u32 isVisionMenuActive();
+ void activateVisionMenu();
+@@ -139,8 +137,6 @@
+ // Imports for EvtSeqPumpCxStream (fade/arm sequence state): CfGameManager helpers
+ // (caller shape - retail symbols are Fv) and the voice/UI-system arm helper
+ // (code_801A929C.cpp).
+-extern "C" void clearBdatTextEntries__Q22cf13CfGameManagerFv();
+-extern "C" void stubEmptyD__Q22cf13CfGameManagerFv(int a, int b);
+ extern "C" void func_801AAC78(u8 v);
+ // Imports for the ctor: menu/event-system singleton gate + arm
+ // (CMenuEnemyState.cpp).
+@@ -1059,7 +1055,6 @@
+ void CTaskGame_resetStream();
+ // Static shutdown for the shared menu-text state (code_8025FB10.cpp).
+ extern "C" void __dt__80261B1C();
+-extern "C" void finalizeGameState__Q22cf13CfGameManagerFv();
+ extern "C" void CUICfManager_createQueuedMenus();
+ extern "C" u32 CUICfManager_queueEventMenu();
+ CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);
+--- src/kyoshin/cf/CTaskREvtSequence.cpp
++++ src/kyoshin/cf/CTaskREvtSequence.cpp
+@@ -359,7 +359,7 @@
+     if (CfRes_isGridLoadIdle() == 0) {
+         return;
+     }
+-    handleBattleEnd__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::handleBattleEnd();
+     cf::CfGameManager::getControllerValues(&self->field_0x116, &self->field_0x118);
+     self->field_0x134 = (u16)getReloadParam2();
+     u32 w1, w0, w2;
+@@ -663,7 +663,7 @@
+                 reinterpret_cast<EvtSeqWalkEntry*>(self->field_0xD4)
+                         ->field_0x4 *
+                     i);
+-            if (isVisionPackLoaded__Q22cf13CfGameManagerFv() != 0) {
++            if (cf::CfGameManager::isVisionPackLoaded() != 0) {
+                 char* name = reinterpret_cast<char*>(
+                     reinterpret_cast<u8*>(entry) + 0x10);
+                 if (strcmp(name, &lbl_eu_80503098[0x21]) == 0) {
+@@ -960,11 +960,11 @@
+     if (flag1 == 0 || flag2 == 0 || isEventPending() != 0) {
+         MenuSnd_StopSlot0Clear_9318(0, 0.16666667f);
+         MenuSnd_StopSlot1_9424(0.16666667f);
+-        clearBdatTextEntries__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::clearBdatTextEntries();
+     }
+     if (isEventPending() != 0) {
+         gmPauseFlags |= 0x800000;
+-        stubEmptyD__Q22cf13CfGameManagerFv(0x1000, 1);
++        cf::CfGameManager::stubEmptyD(0x1000, 1);
+         func_801AAC78(1);
+     }
+ }
+@@ -1872,7 +1872,7 @@
+     self->field_0x115 = 1;
+     if (isEventPending() != 0) {
+         gmPauseFlags &= ~0x00800000u;
+-        stubEmptyD__Q22cf13CfGameManagerFv(0x1000, 0);
++        cf::CfGameManager::stubEmptyD(0x1000, 0);
+     }
+     cf::CREvtModelMap::enablePoints();
+     if (self->field_0x10C != 0) {
+@@ -2115,7 +2115,7 @@
+         __dt__80261B1C();
+     }
+     freeEvtMemAll();
+-    finalizeGameState__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::finalizeGameState();
+     if (cf::CfGameManager::getGameSubManager() != nullptr) {
+         if (*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C) !=
+             nullptr) {
+@@ -2596,7 +2596,7 @@
+         MiniMapSetActiveFlag();
+     }
+     if (isEventPending() != 0) {
+-        stubEmptyD__Q22cf13CfGameManagerFv(0x1000, 1);
++        cf::CfGameManager::stubEmptyD(0x1000, 1);
+     }
+     if (self->field_0x5C & 0x40) {
+         s32 n = CXReadUncompLH(
+@@ -2669,7 +2669,7 @@
+                     }
+                 }
+             }
+-            clearBdatTextEntries__Q22cf13CfGameManagerFv();
++            cf::CfGameManager::clearBdatTextEntries();
+             self->field_0x108 = 1;
+             break;
+         case 3:
+--- src/kyoshin/cf/CfCamEvent_1.hpp
++++ src/kyoshin/cf/CfCamEvent_1.hpp
+@@ -1343,12 +1343,8 @@
+ };
+ 
+ // CfGameManager cam-event hooks (defined in this TU; retail symbols unmangled).
+-extern "C" void notifyBattleSystem__Q22cf13CfGameManagerFv(int a, u8 b, int c, int d, int e);
+-extern "C" void isEffectReady__Q22cf13CfGameManagerFv(int idx, void* vecA, void* vecB, int mode, f32 val);
+-extern "C" void notifyCameraManager__Q22cf13CfGameManagerFv(void);
+ 
+ // GameManager helpers used by the cam-event advance.
+-extern "C" void cleanupMapEffects__Q22cf13CfGameManagerFv();
+ extern "C" void MapFxStepAllEntries(u32 state);
+ extern "C" void MapFxApplyEntryPositions(u32 state, void* p);
+ extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
+@@ -1356,7 +1352,6 @@
+                                                       CfCamEventObj* fifth,
+                                                       CfCamDataTable* sixth,
+                                                       CfCamEventObj* seventh);
+-extern "C" void  getCamManagerData__Q22cf13CfGameManagerFv(u32 mode);
+ extern "C" void* cfCam_newFollowCam(void* self, void* arg2);
+ extern "C" void* __ct__8006B310(void* self, void* arg2);
+ extern "C" void  cfCam_andcUnk04(void* obj, u32 mask);
+--- src/kyoshin/cf/CfCamEvent_1.cpp
++++ src/kyoshin/cf/CfCamEvent_1.cpp
+@@ -512,7 +512,6 @@
+ done:
+     return result;
+ }
+-void lookupEffectForResource__Q22cf13CfGameManagerFv(int a, int b, int c){}
+ // Vector-normalize helper; the body is provided by this TU (declared in
+ // CfCamEvent_1.hpp). Callers pass raw triplet/element storage, so the
+ // call sites region it through the CVec3 parameter type.
+@@ -1702,7 +1701,7 @@
+ // the cam-data setup helper when the game manager is alive.
+ u32 CamEvtResetManager(CfCamEventManager* self, u32 first, u32 second,
+                        u32 third, u32 fourth, u32 fifth) {
+-    getCamManagerData__Q22cf13CfGameManagerFv(first);
++    cf::CfGameManager::getCamManagerData(first);
+     f32 f1C = lbl_eu_8066641C;
+     f32 f18 = lbl_eu_80666418;
+     self->field_0x40 = 0;
+@@ -2381,7 +2380,7 @@
+             }
+         }
+         if (self->field_0x46 != 0) {
+-            lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, self->field_0x44);
++            cf::CfGameManager::lookupEffectForResource(0, 0, self->field_0x44);
+             self->field_0x46 = 0;
+         }
+         return 0;
+@@ -2787,11 +2786,11 @@
+     }
+ 
+     // Program the event-cam mode from column 0x19 (mode 2 forces the flag).
+-    getCamManagerData__Q22cf13CfGameManagerFv(8);
++    cf::CfGameManager::getCamManagerData(8);
+     u8 mode = getColB(mgr, colBase + 0x19, idx);
+     ((CfCamEventManager*)cfCamEventManagerPtr)->field_0x47 = 0;
+     if (mode == 2) ((CfCamEventManager*)cfCamEventManagerPtr)->field_0x47 = 1;
+-    notifyBattleSystem__Q22cf13CfGameManagerFv(8, mode, 0, 0, 0);
++    cf::CfGameManager::notifyBattleSystem(8, mode, 0, 0, 0);
+ 
+     // Mirror the dynamic-cast target's "busy" flag byte.
+     u8 dynFlag = (getColB(mgr, "collision", idx) != 0);
+@@ -2838,10 +2837,10 @@
+     nm.k.s[0] = 0; nm.k.len = 0;
+ 
+     // The two aim triplets live across iterations in stack memory (retail
+-    // keeps them at sp+0x50 / sp+0x44); arrays force memory residency so
++    // keeps them at sp+0x50 / sp+0x44); their addresses go to isEffectReady so
+     // MWCC cannot cache them in FP registers across the blend calls.
+-    f32 tripA[3];
+-    f32 tripB[3];
++    ml::CVec3 tripA;
++    ml::CVec3 tripB;
+     f32 lift = 0;
+ 
+     // Walk the six per-frame rows. Loop exits early once row i (>1) has a
+@@ -2870,24 +2869,24 @@
+         if (i > 1 && colA == 0) break;
+ 
+         // Two scaled aim triplets (sdata2 factor x signed halfword column).
+-        tripA[0] = 0.01f * (f32)(s16)getColH(mgr, COLN(a).mString, idx);
+-        tripA[1] = 0.01f * (f32)(s16)getColH(mgr, COLN(b).mString, idx);
+-        tripA[2] = 0.01f * (f32)(s16)getColH(mgr, COLN(c).mString, idx);
+-        tripB[0] = 0.01f * (f32)(s16)getColH(mgr, COLN(d).mString, idx);
+-        tripB[1] = 0.01f * (f32)(s16)getColH(mgr, COLN(e).mString, idx);
+-        tripB[2] = 0.01f * (f32)(s16)getColH(mgr, COLN(f2).mString, idx);
++        tripA.x = 0.01f * (f32)(s16)getColH(mgr, COLN(a).mString, idx);
++        tripA.y = 0.01f * (f32)(s16)getColH(mgr, COLN(b).mString, idx);
++        tripA.z = 0.01f * (f32)(s16)getColH(mgr, COLN(c).mString, idx);
++        tripB.x = 0.01f * (f32)(s16)getColH(mgr, COLN(d).mString, idx);
++        tripB.y = 0.01f * (f32)(s16)getColH(mgr, COLN(e).mString, idx);
++        tripB.z = 0.01f * (f32)(s16)getColH(mgr, COLN(f2).mString, idx);
+         u8 colAc = getColB(mgr, COLN(g).mString, idx);
+         lift = (f32)colAc;
+         int nextMode = (haveNext != 0) ? 4 : 0;
+ 
+         // First frame of mode-1 runs an extra blend at mode 0.
+         if (mode == 1 && i == 1) {
+-            isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
+-                                                  tripA, tripB, 0, lift);
++            cf::CfGameManager::isEffectReady((u32)(u16)angle,
++                                                  &tripA, &tripB, 0, lift);
+             angle += 1;
+         }
+-        isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
+-                                              tripA, tripB, nextMode, lift);
++        cf::CfGameManager::isEffectReady((u32)(u16)angle,
++                                              &tripA, &tripB, nextMode, lift);
+ 
+         // Optional per-row cam-table entry (follow column w70 -> index,
+         // w5c -> duration).
+@@ -2916,8 +2915,8 @@
+     g->field_0x44 = getColH(mgr, "resetFrame", idx);
+     g->field_0x46 = 1;
+     if (g->field_0x42 != 0 && g->field_0x44 != 0) {
+-        isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
+-                                              tripA, tripB, 4, lift);
++        cf::CfGameManager::isEffectReady((u32)(u16)angle,
++                                              &tripA, &tripB, 4, lift);
+         CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
+         CfCamEventSlot* slot0 = m->slots[0];
+         angle += m->field_0x44;
+@@ -2928,10 +2927,10 @@
+             CamEvtDispatchState(m, (u16)angle, 4, (CamEventVecSrc*)&snap, 0);
+         }
+     } else {
+-        isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
+-                                              tripA, tripB, 0, lift);
++        cf::CfGameManager::isEffectReady((u32)(u16)angle,
++                                              &tripA, &tripB, 0, lift);
+     }
+-    notifyCameraManager__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::notifyCameraManager();
+ }
+ 
+ 
+@@ -3019,7 +3018,7 @@
+     }
+ 
+     if (updateResult != 0) {
+-        cleanupMapEffects__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::cleanupMapEffects();
+         cf::CfMapEffectManager::pushFlash(1e+01f, 1.0f);
+     }
+ 
+--- src/kyoshin/CCol6System.hpp
++++ src/kyoshin/CCol6System.hpp
+@@ -163,12 +163,8 @@
+ int isFadeActive(CCol6Fade* fade);                                    // CMenuFade.cpp (byte result, tested unmasked)
+ void CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y, f32 z);                // CUICfManager.cpp
+ 
+-void notifyBattleSystem__Q22cf13CfGameManagerFv(u32, u32, u32, u32, u32);  // CfGameManager.cpp
+-void notifyCameraManager__Q22cf13CfGameManagerFv();                         // CfGameManager.cpp
+ int isCameraReady__Q22cf13CfGameManagerFv();                          // CfGameManager.cpp
+-void lookupEffectForResource__Q22cf13CfGameManagerFv(u32, u32, u32);           // CfGameManager.cpp
+ void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
+-void isEffectReady__Q22cf13CfGameManagerFv(u32, ml::CVec3*, ml::CVec3*, u32, f32); // CfGameManager.cpp
+ 
+ 
+ // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).
+--- src/kyoshin/CCol6System.cpp
++++ src/kyoshin/CCol6System.cpp
+@@ -1108,20 +1108,20 @@
+         mFieldA4 = 0x10;
+         CUICfManager_queueFadeMenu(2, 0, lbl_eu_80667578, lbl_eu_80667578,
+                       lbl_eu_80667578);
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
++        cf::CfGameManager::isEffectReady(
+             0, &mCamPos, &mCamLookAt, 0, lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x10:
+         mFieldA4 = 0x11;
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(
+             9, 0, (u32)(s32)mField180, mField184, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::isEffectReady(
+             (u16)(s32)mField180, &mVec168, &mVec174, mField184,
+             lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x11:
+@@ -1132,21 +1132,21 @@
+     case 0x12:
+         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
+         mFieldA4 = 0x13;
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
++        cf::CfGameManager::isEffectReady(
+             0, &mVec188, &mVec194, 0, lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x13:
+         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
+         mFieldA4 = 0x14;
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(
+             9, 0, (u32)(s32)mField1B8, mField1BC, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::isEffectReady(
+             (u16)(s32)mField1B8, &mVec1A0, &mVec1AC, mField1BC,
+             lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x14:
+@@ -1160,7 +1160,7 @@
+         mFieldA4 = 0xe;
+         CUICfManager_queueFadeMenu(2, 0, lbl_eu_80667578, lbl_eu_80667578,
+                       lbl_eu_80667578);
+-        lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
++        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+         break;
+ 
+     case 0x16:
+@@ -1169,12 +1169,12 @@
+ 
+     case 0x17:
+         mFieldA4 = 0x18;
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(
+             9, 0, (u32)(s32)mField180, mField184, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::isEffectReady(
+             (u16)(s32)mField180, &mVec168, &mVec174, mField184,
+             lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x18:
+@@ -1185,21 +1185,21 @@
+     case 0x19:
+         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
+         mFieldA4 = 0x1a;
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
++        cf::CfGameManager::isEffectReady(
+             0, &mVec188, &mVec194, 0, lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x1a:
+         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
+         mFieldA4 = 0x1b;
+-        notifyBattleSystem__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::notifyBattleSystem(
+             9, 0, (u32)(s32)mField1B8, mField1BC, 0);
+-        isEffectReady__Q22cf13CfGameManagerFv(
++        cf::CfGameManager::isEffectReady(
+             (u16)(s32)mField1B8, &mVec1A0, &mVec1AC, mField1BC,
+             lbl_eu_80667564);
+-        notifyCameraManager__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::notifyCameraManager();
+         break;
+ 
+     case 0x1b:
+@@ -2497,10 +2497,10 @@
+     self->mFieldA4 = 0x17;
+     f32 vol = lbl_eu_80667578;
+     CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
+-    notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
+-    isEffectReady__Q22cf13CfGameManagerFv(
++    cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
++    cf::CfGameManager::isEffectReady(
+         0, &self->mCamPos, &self->mCamLookAt, 0, lbl_eu_80667564);
+-    notifyCameraManager__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::notifyCameraManager();
+ 
+     UnkClass_80083298* gm;
+     u8 count = (u8)CtrlRemote_TouchBitByArg(0x802);
+--- src/kyoshin/plugin/pluginCam.cpp
++++ src/kyoshin/plugin/pluginCam.cpp
+@@ -1,6 +1,7 @@
+ #include "kyoshin/plugin/pluginGame.hpp"
+ #include "kyoshin/cf/CfCamEventApi.hpp"
+ #include "kyoshin/cf/CfMapEffectManager.hpp"
++#include "kyoshin/cf/CfGameManager.hpp"
+ #include "kyoshin/plugin/pluginCam.hpp"
+ #include "monolib/vm/yvm2.h"
+ #include "monolib/math.hpp"
+@@ -47,15 +48,7 @@
+ 
+ extern "C" {
+ UnkCamIntf* getCameraDataBlock__Q22cf13CfGameManagerFv();
+-void cleanupMapEffects__Q22cf13CfGameManagerFv();
+-void notifyCameraManager__Q22cf13CfGameManagerFv();
+ int isCameraReady__Q22cf13CfGameManagerFv();
+-void getCamManagerData__Q22cf13CfGameManagerFv(u32 mode);
+-void lookupEffectForResource__Q22cf13CfGameManagerFv(u32 third, u32 fourth, u32 seventh);
+-u32 notifyBattleSystem__Q22cf13CfGameManagerFv(u32 first, u32 second, u32 third,
+-                                          u32 fourth, u32 fifth);
+-void isEffectReady__Q22cf13CfGameManagerFv(u32 first, ml::CVec3* pos,
+-                                           ml::CVec3* lookat, u32 extra, f32 seventh);
+ }
+ 
+ static inline f32 fixedToFloat(s32 fixed) {
+@@ -76,7 +69,7 @@
+ 
+ extern "C" int select(VMThread* pThread) {
+     s32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
+-    getCamManagerData__Q22cf13CfGameManagerFv(mode);
++    cf::CfGameManager::getCamManagerData(mode);
+     return 0;
+ }
+ 
+@@ -105,7 +98,7 @@
+     }
+ 
+     // Retinal bool args: neg/or/srwi booleanize of each value (nonzero -> 1).
+-    lookupEffectForResource__Q22cf13CfGameManagerFv(
++    cf::CfGameManager::lookupEffectForResource(
+         (u32)(-cameraId | cameraId) >> 31,
+         (u32)(-transitionTime | transitionTime) >> 31,
+         0);
+@@ -124,7 +117,7 @@
+ 
+     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+     cam->setPosition(&pos);
+-    cleanupMapEffects__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::cleanupMapEffects();
+     return 0;
+ }
+ 
+@@ -155,7 +148,7 @@
+ 
+     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+     cam->setDirection(&dir);
+-    cleanupMapEffects__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::cleanupMapEffects();
+     return 0;
+ }
+ 
+@@ -192,7 +185,7 @@
+ 
+     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
+     cam->setTarget(oc->field_0x04);
+-    cleanupMapEffects__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::cleanupMapEffects();
+     return 0;
+ }
+ 
+@@ -334,13 +327,13 @@
+         ocId = (u32)ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->field_0x04);
+     }
+ 
+-    notifyBattleSystem__Q22cf13CfGameManagerFv(
++    cf::CfGameManager::notifyBattleSystem(
+         first, second, third, (u32)fourth & 0xFFFF, ocId);
+     return 0;
+ }
+ 
+ int keyEnd(VMThread* pThread) {
+-    notifyCameraManager__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::notifyCameraManager();
+     return 0;
+ }
+ 
+@@ -397,7 +390,7 @@
+     cam.lookat.y = (f32)fixed5 / 4096.0f;
+     cam.lookat.z = (f32)fixed6 / 4096.0f;
+ 
+-    isEffectReady__Q22cf13CfGameManagerFv(
++    cf::CfGameManager::isEffectReady(
+         (u32)first & 0xFFFF, &cam.pos, &cam.lookat, extraArg,
+         (f32)seventh / 4096.0f);
+     return 0;
+--- src/kyoshin/CUIErrMesWin.hpp
++++ src/kyoshin/CUIErrMesWin.hpp
+@@ -27,7 +27,6 @@
+ // cf::CfGameManager helper. Retail names it with the no-arg Fv suffix, but the
+ // call site passes three zero args; declare the retail symbol verbatim under
+ // C linkage so calls bind to it (same pattern as isClassicController in CSysWin.hpp).
+-extern "C" void lookupEffectForResource__Q22cf13CfGameManagerFv(int, int, int);
+ 
+ // cf::CfGameManager error-message helper (ErrWin_RegEntryS1_48E4 dispatches 0x29/0x24).
+ // Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so
+--- src/kyoshin/CUIErrMesWin.cpp
++++ src/kyoshin/CUIErrMesWin.cpp
+@@ -39,7 +39,7 @@
+ // MWCC keeps the call out-of-line (retail emits `bl func_802B5148`; placing it
+ // after the stub definition would inline the empty stub away).
+ void ErrWin_ResetRecord_4B84(CErrMesEntry* self) {
+-    lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
++    cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+     self->field_0 = 0;
+     self->field_4 = 0;
+     self->field_8 = 0;
+--- src/kyoshin/cf/CVisionImports.hpp
++++ src/kyoshin/cf/CVisionImports.hpp
+@@ -52,7 +52,6 @@
+ extern "C" f32 lbl_eu_80667D48;
+ extern "C" f32 lbl_eu_80667CE8;
+ 
+-extern "C" void lookupEffectForResource__Q22cf13CfGameManagerFv(u32 a, u32 b, u32 c);
+ 
+ extern "C" void* getHandleMEM2__Q23mtl10MemManagerFv();
+ // CTaskGame_openVision is owned by kyoshin/CTaskGame.hpp (single unified decl).
+--- src/kyoshin/cf/CVision.cpp
++++ src/kyoshin/cf/CVision.cpp
+@@ -1176,7 +1176,7 @@
+     if (w3) {
+         self->vt_2C(0);
+         cf::CfSoundMan::playActorSound(0, 0x1be, 0, 0, lbl_eu_80667CE0);
+-        lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
++        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+     }
+     int w4;
+     if (self->field_26198 - self->field_261A0 <= lbl_eu_80667CE8 &&
+@@ -1256,7 +1256,7 @@
+         w1 = 0;
+     }
+     if (w1) {
+-        lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
++        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+         cfCam_pushStateToActive((cf::CfCamFollow*)0);
+     }
+     int w2;
+@@ -1899,7 +1899,7 @@
+         }
+         self->vt_18();
+         self->vt_30(1);
+-        lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
++        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
+         cfCam_pushStateToActive((cf::CfCamFollow*)0);
+     }
+     f32 t3 = 0.6666667f;
+@@ -2664,7 +2664,7 @@
+     }
+     self->vt_30(1);
+     if (releaseFx != 0) {
+-        lookupEffectForResource__Q22cf13CfGameManagerFv(1, 0, 0);
++        cf::CfGameManager::lookupEffectForResource(1, 0, 0);
+         cfCam_pushStateToActive((cf::CfCamFollow*)0);
+     }
+     refreshBattleActors(CBattleManager::getInstance(), lbl_eu_80667CF0, 0x13);
+--- src/kyoshin/cf/code_8018F8D8.cpp
++++ src/kyoshin/cf/code_8018F8D8.cpp
+@@ -72,7 +72,6 @@
+ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
+     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
+     void func_8008566C__Q22cf13CfGameManagerFv(u32 mode, const UnkFloat4* value, u32 third);
+-    void cleanupMapEffects__Q22cf13CfGameManagerFv();
+     // resetCameraManager is declared as a real static member in CfGameManager.hpp.
+     void recoverFieldState__Q22cf13CfGameManagerFv(bool alternate);
+ 
+@@ -463,7 +462,7 @@
+         // (MWCC would otherwise CSE it with the test above).
+         gmPauseFlags = *(volatile u32*)&gmPauseFlags & ~0x2;
+     }
+-    cleanupMapEffects__Q22cf13CfGameManagerFv();
++    cf::CfGameManager::cleanupMapEffects();
+     return 0;
+ }
+ 
+@@ -545,7 +544,7 @@
+         v.field_0x8 = f;
+         v.field_0xC = f;
+         func_8008566C__Q22cf13CfGameManagerFv(0x1e, &v, 0);
+-        cleanupMapEffects__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::cleanupMapEffects();
+     }
+     func_801AAC78(0);
+     return 0;
+--- src/kyoshin/cf/CfCamEvent.hpp
++++ src/kyoshin/cf/CfCamEvent.hpp
+@@ -157,7 +157,6 @@
+ // Camera-event factory imports.
+ u32 CfRes_getHeapHandle();
+ void* getActiveCameraObject__Q22cf13CfGameManagerFv();       // CfGameManager active-camera lookup
+-void cleanupMapEffects__Q22cf13CfGameManagerFv();
+ extern const unsigned char lbl_eu_80527048[];                          // CfCamEvent vtable label
+ 
+ // Per-frame update (CfCamEvt_Update) imports.
+--- src/kyoshin/cf/CfCamEvent.cpp
++++ src/kyoshin/cf/CfCamEvent.cpp
+@@ -178,7 +178,7 @@
+         obj->unk25C = ml::CVec3::zero;
+         obj->virt16(getActiveCameraObject__Q22cf13CfGameManagerFv());
+         obj->reset();
+-        cleanupMapEffects__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::cleanupMapEffects();
+     }
+     return obj;
+ }
+--- src/kyoshin/plugin/ocUnit.cpp
++++ src/kyoshin/plugin/ocUnit.cpp
+@@ -28,7 +28,6 @@
+     extern u16 gmGlobalFlag42;
+     extern u16 gmGlobalFlag44;
+     void CfObjectMove_syncRegionToPos(void* obj);
+-    void cleanupMapEffects__Q22cf13CfGameManagerFv();
+     extern char lbl_eu_804FA74C[];
+     extern void* __RTTI__Q22cf12CfObjectMove;
+     extern void* __RTTI__Q22cf8CfObject;
+@@ -50,7 +49,6 @@
+     void* getOrCreateBdatObj__Q22cf13CfGameManagerFv(const char* name, unsigned short param);
+ 
+     void* createBattleActor__Q22cf13CfGameManagerFv(int index, int mode);
+-    void* createNpcActor__Q22cf13CfGameManagerFv(int index);
+ }
+ void CfObjectMove_setRegionAttached(void* obj, int flag);
+ 
+@@ -406,7 +404,7 @@
+     }
+     if (obj != 0 && obj == (cf::CfObject*)cf::CfGameManager::getPlayer(0) &&
+         (gmGameFlags & 0x00400000)) {
+-        cleanupMapEffects__Q22cf13CfGameManagerFv();
++        cf::CfGameManager::cleanupMapEffects();
+     }
+     return 0;
+ }
+@@ -1643,7 +1641,7 @@
+     if (strcmp(name, &lbl_eu_804FA74C[0x85]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x89]) == 0) {
+         result = createBattleActor__Q22cf13CfGameManagerFv(index, 0);
+     } else if (strcmp(name, &lbl_eu_804FA74C[0x8C]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x93]) == 0) {
+-        result = createNpcActor__Q22cf13CfGameManagerFv(index);
++        result = cf::CfGameManager::createNpcActor(index);
+     }
+     if (!result) {
+         vmOCExceptionThrow(pThread);
+--- src/kyoshin/CTaskGameEff.hpp
++++ src/kyoshin/CTaskGameEff.hpp
+@@ -109,7 +109,6 @@
+ 
+ extern "C" void setChild34Sc_(void* obj, const void* src);
+ extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
+ extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
+                                 const void* dst_type, void* src2dst);
+ 
+--- src/kyoshin/code_8027513C.hpp
++++ src/kyoshin/code_8027513C.hpp
+@@ -105,9 +105,4 @@
+ 
+ // setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: retail-unmangled C-linkage
+ // imports already declared by CfObjectImplMove.hpp.
+-// Retail calls createNpcActor through the cf::CfGameManager member declaration
+-// (mangled createNpcActor__Q22cf13CfGameManagerFv) even though the callee
+-// actually takes a type code in r3 and returns a CfObjectEff*. Declare the
+-// literal retail symbol with C linkage so the bl reloc name matches.
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
+ 
+--- src/kyoshin/CTaskGameEff.cpp
++++ src/kyoshin/CTaskGameEff.cpp
+@@ -296,7 +296,7 @@
+     } else if (mode == 2) {
+         obj = createBattleActor__Q22cf13CfGameManagerFv(id, 0);
+     } else {
+-        obj = createNpcActor__Q22cf13CfGameManagerFv(id);
++        obj = cf::CfGameManager::createNpcActor(id);
+     }
+     if (obj != nullptr) {
+         // Retail folds the +0x3E9C container offset into the target variable
+@@ -323,7 +323,7 @@
+     if (spGameEffTask == nullptr) {
+         return nullptr;
+     }
+-    void* eff = createNpcActor__Q22cf13CfGameManagerFv(index);
++    void* eff = cf::CfGameManager::createNpcActor(index);
+     void* obj = __dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+     if (obj != nullptr && manager != nullptr) {
+         bindPartnerO_((cf::CfObjectEff*)obj, (u8*)manager, (u8*)0);
+--- src/kyoshin/code_8027513C.cpp
++++ src/kyoshin/code_8027513C.cpp
+@@ -161,7 +161,7 @@
+                 }
+ 
+                 cf::CfObjectEff* eff =
+-                    (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(type);
++                    (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(type);
+                 if (eff != nullptr) {
+                     // Nudge the fetched position up by 0.01. ml::CVec3::add is
+                     // { temp; VEC3Add(temp, lhs, rhs); out.set(temp); } - the ps
+@@ -201,7 +201,7 @@
+         if (!((cf::CfGameManager*)self)->isTimerActive()) {
+             if (self->field_0x74 == nullptr) {
+                 cf::CfObjectEff* eff =
+-                    (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(190); // 0xbe
++                    (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
+                 if (eff != nullptr) {
+                     // Store &self+0x10 into eff at offset 0xB0.
+                     // ptr = self; if (ptr) ptr += 16 matches retail mr/beq/addi.
+@@ -256,7 +256,7 @@
+     }
+     
+     cf::CfObjectEff* eff =
+-        (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(190); // 0xbe
++        (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
+     if (eff == nullptr) {
+         return;
+     }
+--- src/kyoshin/cf/CfMapEffectManager.cpp
++++ src/kyoshin/cf/CfMapEffectManager.cpp
+@@ -191,7 +191,7 @@
+                 self->field_0x134 = 0;
+             }
+             CfMapEffectHandle* h =
+-                (CfMapEffectHandle*)createNpcActor__Q22cf13CfGameManagerFv(type);
++                (CfMapEffectHandle*)cf::CfGameManager::createNpcActor(type);
+             self->field_0x134 = h;
+             h->field_0xB0 = (u32)self;
+         }
+--- src/kyoshin/cf/CCharEffectEne.cpp
++++ src/kyoshin/cf/CCharEffectEne.cpp
+@@ -26,7 +26,6 @@
+ extern "C" const u16 lbl_eu_80501F28[44];
+ extern "C" const u16 lbl_eu_80501F98[44];
+ 
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
+ extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
+ 
+ extern "C" void setChild34Sc_(void* obj, const void* src);
+@@ -56,7 +55,7 @@
+         u16 entry = sNpcEffectIds[index];
+         if (entry != 0) {
+             if (entry < 0x200) {
+-                result = createNpcActor__Q22cf13CfGameManagerFv(entry);
++                result = cf::CfGameManager::createNpcActor(entry);
+             } else {
+                 result = self->mManager->CfObjectMove_loadResourceById(entry - 0x200);
+             }
+@@ -88,7 +87,7 @@
+     if (mode < 0) {
+         u16 entry = lbl_eu_80501F28[index];
+         if (entry != 0) {
+-            obj = createNpcActor__Q22cf13CfGameManagerFv(entry);
++            obj = cf::CfGameManager::createNpcActor(entry);
+         }
+     } else {
+         obj = createBattleActor__Q22cf13CfGameManagerFv((u32)mode, 0);
+@@ -105,7 +104,7 @@
+         u16 entry = lbl_eu_80501F98[index];
+         if (entry != 0) {
+             if (entry < 0x200) {
+-                obj = createNpcActor__Q22cf13CfGameManagerFv(entry);
++                obj = cf::CfGameManager::createNpcActor(entry);
+                 if (obj != nullptr) {
+                     bindPartnerO_((cf::CfObjectEff*)obj, (u8*)self->mManager, (u8*)0);
+                 }
+--- src/kyoshin/cf/CfMapMineManager.cpp
++++ src/kyoshin/cf/CfMapMineManager.cpp
+@@ -666,7 +666,7 @@
+ 
+     void* player = cf::CfGameManager::getPlayer(0);
+     if (player == 0) return;
+-    void* obj = createNpcActor__Q22cf13CfGameManagerFv(sfx);
++    void* obj = cf::CfGameManager::createNpcActor(sfx);
+     if (obj == 0) return;
+     bindPartnerO_((cf::CfObjectEff*)obj, (u8*)player, (u8*)0);
+     ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
+--- src/kyoshin/cf/CfMapMineManager.hpp
++++ src/kyoshin/cf/CfMapMineManager.hpp
+@@ -48,7 +48,6 @@
+ 
+ extern "C" int UIWin_HasPendingUpdate(int v);
+ int CMainMenu_IsOpen();
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
+ 
+ 
+ // External data (retail linker symbols)
+--- src/kyoshin/menu/CMenuArtsSelect.cpp
++++ src/kyoshin/menu/CMenuArtsSelect.cpp
+@@ -199,7 +199,6 @@
+ // names (retail reloc targets); no header declares them, so declare locally.
+ 
+ // CMenuArtsSelect_CreateArtsRef arts-ref allocator: CfGameManager creates the ref object.
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
+ // CMenuArtsSelect_CheckTalentUse player gate: converts a CfObjectMove to its actor container.
+ extern "C" BattleActor* getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfObjectMove* objMove);
+ extern "C" bool pushYawToLink(void*);
+@@ -1391,7 +1390,7 @@
+ void CMenuArtsSelect_CreateArtsRef() {
+     if (lbl_eu_80663F20 != NULL && lbl_eu_80663F24 == NULL) {
+         UnkArtsSelectRef* ref =
+-            (UnkArtsSelectRef*)createNpcActor__Q22cf13CfGameManagerFv(0xb5);
++            (UnkArtsSelectRef*)cf::CfGameManager::createNpcActor(0xb5);
+         lbl_eu_80663F24 = ref;
+         if (ref != NULL) {
+             // Local first: retail re-reads the global after the call and uses
+--- src/kyoshin/menu/CMenuVision.cpp
++++ src/kyoshin/menu/CMenuVision.cpp
+@@ -4,9 +4,9 @@
+ #include "kyoshin/cf/CfBdat.hpp"
+ #include <nw4r/lyt/lyt_drawInfo.h>
+ extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
+ 
+ #include "kyoshin/menu/CMenuVision.hpp"
++#include "kyoshin/cf/CfGameManager.hpp"
+ #include "kyoshin/code_80135FDC_Bdat.hpp"
+ 
+ #include "kyoshin/CTaskGame.hpp"
+@@ -1345,7 +1345,7 @@
+     if (index < 0) {
+         return;
+     }
+-    u32 eff = (u32)createNpcActor__Q22cf13CfGameManagerFv(kind);
++    u32 eff = (u32)cf::CfGameManager::createNpcActor(kind);
+     lbl_eu_80575858[index] = eff;
+     entry->field_0x28 = 1;
+ }
+\ No newline at end of file
+--- src/kyoshin/cfsys/CfObjectImplPc.hpp
++++ src/kyoshin/cfsys/CfObjectImplPc.hpp
+@@ -1068,5 +1068,4 @@
+ 
+ extern "C" void setChild34Sc_(void* obj, const void* src);
+ 
+-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
+ extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
+--- src/kyoshin/cfsys/CfObjectImplMove.cpp
++++ src/kyoshin/cfsys/CfObjectImplMove.cpp
+@@ -605,7 +605,7 @@
+     vec.y = 0.01f + t;
+     if (self->field_0x1C == nullptr) {
+         self->field_0x1C =
+-            (CfMoveField1CObj*)createNpcActor__Q22cf13CfGameManagerFv(0x16);
++            (CfMoveField1CObj*)cf::CfGameManager::createNpcActor(0x16);
+         if (self->field_0x1C != nullptr)
+             self->field_0x1C->field_0xB0 = (u32)&self->field_0x0C;
+     }
+@@ -645,7 +645,7 @@
+     type7 = param->field_0xE & 0x7f;   // low 7 bits: effect type
+     bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to vfn194
+     if (mode == 0) {
+-        obj = (CfMoveEffObj*)createNpcActor__Q22cf13CfGameManagerFv(param->field_0xC);
++        obj = (CfMoveEffObj*)cf::CfGameManager::createNpcActor(param->field_0xC);
+     } else if (mode == 2) {
+         obj = (CfMoveEffObj*)createBattleActor__Q22cf13CfGameManagerFv(param->field_0xC, 0);
+     } else if (mode == 1) {
+@@ -1706,7 +1706,7 @@
+         sMoveImplEffectCooldown = 0x3c;
+     }
+     cf::CfObjectEff* mgr =
+-        static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(kind));
++        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
+     mgr->CfObject_setMoveTargetVec(&vec);
+     CfMoveEvt98* evp = (CfMoveEvt98*)self->mSubObj->field_0x98;
+     f32 epos[4] = {evp->field_760, evp->field_764, evp->field_768,
+@@ -1788,7 +1788,7 @@
+         timer98 = 0.01f +
+                   ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4FC;
+         cf::CfObjectEff* mgr =
+-            static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(0x15));
++            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
+         mgr->CfObject_setMoveTargetVec(&world);
+         CfMoveEvt98* evt = (CfMoveEvt98*)self->mSubObj->field_0x98;
+         f32 epos[4] = {evt->field_760, evt->field_764, evt->field_768,
+@@ -1854,7 +1854,7 @@
+         // from the move direction (quaternion toward the surface normal),
+         // then decompose into the angle triple.
+         cf::CfObjectEff* mgr =
+-            static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(effId));
++            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
+         timer98 += 0.05f;
+         if (state == 5) {
+             timer98 += 0.04f;
+@@ -2031,7 +2031,7 @@
+         t = 0.01f +
+             ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4FC;
+         cf::CfObjectEff* mgr =
+-            static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(0x2d));
++            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
+         if (mgr == nullptr)
+             return;
+         mgr->CfObject_setMoveTargetVec(&world);
+@@ -2074,7 +2074,7 @@
+             if (state == 5)
+                 t += 0.04f;
+             cf::CfObjectEff* mgr = static_cast<cf::CfObjectEff*>(
+-                createNpcActor__Q22cf13CfGameManagerFv(effId));
++                cf::CfGameManager::createNpcActor(effId));
+             mgr->CfObject_setMoveTargetVec(&world);
+             f32 ang = 0.5f *
+                       ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_444;
+--- src/kyoshin/cfsys/CfObjectImplPc.cpp
++++ src/kyoshin/cfsys/CfObjectImplPc.cpp
+@@ -865,7 +865,7 @@
+     u8 mode = param->field_0A;
+     if (mode == 0) {
+         cf::CfObjectImplPcEffObj* mgr = (cf::CfObjectImplPcEffObj*)
+-            createNpcActor__Q22cf13CfGameManagerFv(param->field_0C);
++            cf::CfGameManager::createNpcActor(param->field_0C);
+         if (mgr == 0) {
+             return;
+         }
+--- src/kyoshin/plugin/pluginCfs.cpp
++++ src/kyoshin/plugin/pluginCfs.cpp
+@@ -79,12 +79,8 @@
+     int* CtrlObjectParam_ResolveEquipItem(int*, int);
+     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    void* getInstance__Fv();
+ 
+-    void queueBdatTextB__Q22cf13CfGameManagerFv(float, int, int);
+     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
+-    void setResourceFlag__Q22cf13CfGameManagerFv(int, int);
+     void resetPlayerEffectsA__Q22cf13CfGameManagerFv();
+-    bool isFieldTransitionReady__Q22cf13CfGameManagerFv();
+-    void func_8008566C__Q22cf13CfGameManagerFv(int, float*, int);
+     // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
+ 
+     void CollObjSetupVecPair(void*, float, float, void*, void*);
+@@ -96,7 +92,6 @@
+     void resetFieldState__Q22cf13CfGameManagerFv();
+     void resetControllerState__Q22cf13CfGameManagerFv();
+     void syncFieldAndBattle__Q22cf13CfGameManagerFv();
+-    void func_80080888__Q22cf13CfGameManagerFv(int, int);
+     void loadFieldPartyState__Q22cf13CfGameManagerFv(int, int);
+     void func_80085FB8__Q22cf13CfGameManagerFv(int);
+     void gmWalkByType();
+@@ -104,10 +99,8 @@
+     void CollObjSetResIdPathName(void*, const char*, const char*);
+     void CollObjSetResIdPairName(void*, int, int, const char*);
+     void notifyFieldChange__Q22cf13CfGameManagerFv(const char*);
+-    bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
+ 
+     bool CtrlObjectParam_FindSlotTypeIndex(void*, int, int*, int*);
+-    void func_8007C374__Q22cf13CfGameManagerFv(u32, u32, int, float);
+     void CtrlObjectParam_ValidateSlotRange();
+     int  CItem_thunkAllocRecord(int, int);
+     void CItem_consumeFamilyCnt(int, int);
+@@ -274,7 +267,7 @@
+     }
+ 
+     // Called unconditionally.
+-    queueBdatTextB__Q22cf13CfGameManagerFv(4.0f, optC, optD);
++    cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
+     return 0;
+ }
+ 
+@@ -397,7 +390,7 @@
+     }
+ 
+     // Called unconditionally, even without a manager.
+-    queueBdatTextB__Q22cf13CfGameManagerFv(4.0f, opt2, lowV[0]);
++    cf::CfGameManager::queueBdatTextB(opt2, lowV[0], 4.0f);
+     return 0;
+ }
+ 
+@@ -539,7 +532,7 @@
+         ((CfGameManagerWarpView*)mgr)->warpFade = (float)(s32)fade;
+     }
+ 
+-    queueBdatTextB__Q22cf13CfGameManagerFv(4.0f, optC, optD);
++    cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
+     return 0;
+ }
+ 
+@@ -637,7 +630,7 @@
+     queueSceneEventA__Q22cf13CfGameManagerFv(areaId & 0xFFFF, subId & 0xFFFF,
+                                            (u32)&pt[0], (u32)name,
+                                            (float)(s32)rot / 4096.0f);
+-    func_8007C374__Q22cf13CfGameManagerFv(flag, frames, 1, 4.0f);
++    cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);
+     return 0;
+ }
+ 
+@@ -872,7 +865,7 @@
+ int changeWalker(VMThread* pThread) {
+     VMArg* arg = vmArgPtrGet(pThread, 1);
+     int val = vmArgIntGet(2, arg);
+-    func_80080888__Q22cf13CfGameManagerFv(val & 0xFFFF, 1);
++    cf::CfGameManager::func_80080888(val & 0xFFFF, 1);
+     return 0;
+ }
+ 
+@@ -1063,7 +1056,7 @@
+         }
+     }
+ 
+-    setResourceFlag__Q22cf13CfGameManagerFv(v31, 1);
++    cf::CfGameManager::setResourceFlag(v31, 1);
+     return 0;
+ }
+ 
+@@ -1172,15 +1165,15 @@
+         }
+     }
+ 
+-    func_8007F1FC__Q22cf13CfGameManagerFv(party, 1);
++    cf::CfGameManager::func_8007F1FC(party, 1);
+ 
+     if (warpFlag != 0) {
+         int* d = CtrlObjectParam_GetSlotTableBase();
+-        func_80080888__Q22cf13CfGameManagerFv(d[1] & 0xFFFF, 1);
++        cf::CfGameManager::func_80080888(d[1] & 0xFFFF, 1);
+     }
+ 
+     if (cf::CfGameManager::getQueuedFileEventCount() == 1 &&
+-        isVisionPackLoaded__Q22cf13CfGameManagerFv()) {
++        cf::CfGameManager::isVisionPackLoaded()) {
+         UIBattleReleaseAll();
+     }
+ 
+@@ -1559,7 +1552,7 @@
+ int waitEventRes(VMThread* vmThread) {
+     int waitMode = 0;
+ 
+-    if (!isFieldTransitionReady__Q22cf13CfGameManagerFv()) {
++    if (!cf::CfGameManager::isFieldTransitionReady()) {
+         waitMode = 1;
+     }
+ 
+@@ -1591,13 +1584,13 @@
+         frames = vmArgIntGet(6, vmArgPtrGet(vmThread, 5));
+     }
+ 
+-    float color[4];
+-    color[0] = (float)(s32)fixedR / 4096.0f;
+-    color[1] = (float)(s32)fixedG / 4096.0f;
+-    color[2] = (float)(s32)fixedB / 4096.0f;
+-    color[3] = (float)(s32)fixedA / 4096.0f;
++    ml::CCol4 color;
++    color.r = (float)(s32)fixedR / 4096.0f;
++    color.g = (float)(s32)fixedG / 4096.0f;
++    color.b = (float)(s32)fixedB / 4096.0f;
++    color.a = (float)(s32)fixedA / 4096.0f;
+ 
+-    func_8008566C__Q22cf13CfGameManagerFv(frames & 0xFFFF, color, 1);
++    cf::CfGameManager::func_8008566C(frames & 0xFFFF, &color, 1);
+     return 0;
+ }
+ 
+@@ -1621,7 +1614,7 @@
+     }
+ 
+     setupBattleCamera__Q22cf13CfGameManagerFv(charId, param);
+-    setResourceFlag__Q22cf13CfGameManagerFv(param, 0);
++    cf::CfGameManager::setResourceFlag(param, 0);
+     return 0;
+ }
+ 
+--- src/kyoshin/CPartyState.cpp
++++ src/kyoshin/CPartyState.cpp
+@@ -326,7 +326,7 @@
+     u8 slotA = (u8)GetCollectedFlagByte((u8)self->field_0x4D);
+     ((void (*)(int*, u8, u8))CtrlObjectParam_SwapSlotValues)(party, slotA, GetCollectedFlagByte(self->field_0x4C));
+     BuildSlotItemLists(0);
+-    func_80080888__Q22cf13CfGameManagerFv(GetCollectedFlagByte(0), 0);
++    cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
+     rebuildPartySelect(self);
+     self->field_0x4D = -1;
+     self->field_0x57 = 1;
+--- src/kyoshin/CPartyState.hpp
++++ src/kyoshin/CPartyState.hpp
+@@ -185,7 +185,6 @@
+ // cf::CfGameManager helper. US retail keeps the no-arg Fv suffix but the call
+ // site passes two arguments; declare the retail symbol verbatim under C
+ // linkage (a C++ declaration would re-mangle the suffix into an overload).
+-extern "C" void func_80080888__Q22cf13CfGameManagerFv(u32, u32);
+ 
+ // Scene object behind the common-archive alloc handle (virtual at vtable
+ // 0x2C of *gmScene; returns an mtl alloc handle).
+--- src/kyoshin/plugin/pluginSnd.cpp
++++ src/kyoshin/plugin/pluginSnd.cpp
+@@ -17,7 +17,6 @@
+     extern void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime); // stop voice by name
+     extern void MenuSnd_RestartBGM_88D34(const char* name, bool enable, float value, float fadeTime); // play BGM
+     extern void queueBdatTextA__Q22cf13CfGameManagerFv(u32 first, u32 second, bool enabled, float value); // field BGM state
+-    extern void func_8007C374__Q22cf13CfGameManagerFv(u32 first, u32 second, float value, u8 enabled); // town BGM state
+ }
+ 
+ // Entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); only the +0x2A
+@@ -151,7 +150,7 @@
+     }
+     int volInt = (int)vol;
+     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+-    func_8007C374__Q22cf13CfGameManagerFv(first, second,
++    cf::CfGameManager::func_8007C374(first, second,
+                                           (float)volInt / 4096.0f,
+                                           enable != 0);
+     return 0;
+@@ -184,7 +183,7 @@
+         vol = converted;
+     }
+     float fade = (float)(int)vol / 4096.0f;
+-    func_8007C374__Q22cf13CfGameManagerFv(0, 0, fade, 1);
++    cf::CfGameManager::func_8007C374(0, 0, fade, 1);
+     MenuSnd_StopSlot0Clear_9318(1, fade);
+     return 0;
+ }
+--- src/kyoshin/cf/CfRes.hpp
++++ src/kyoshin/cf/CfRes.hpp
+@@ -25,7 +25,6 @@
+ void CfRes_clearField4(u8* self);
+ void CfResEntry_clearField8(u8* self);
+ int CfRes_incField8(u8* self);
+-extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
+ void cfResNopValueSink(u32 value);
+ 
+ // Acquire a resource-table entry for a resource id, bumping refcounts.
+--- src/kyoshin/cf/CfRes.cpp
++++ src/kyoshin/cf/CfRes.cpp
+@@ -1101,7 +1101,7 @@
+         if (idx < 0) {
+             switch (uid) {
+             case 3:
+-                if (initParticleSystem__Q22cf13CfGameManagerFv(8)) {
++                if (cf::CfGameManager::initParticleSystem(8)) {
+                     return -1;
+                 }
+                 idx = CfRes_findResByHandle(8);
+@@ -1113,7 +1113,7 @@
+                 }
+                 break;
+             case 8:
+-                if (initParticleSystem__Q22cf13CfGameManagerFv(3)) {
++                if (cf::CfGameManager::initParticleSystem(3)) {
+                     return -1;
+                 }
+                 idx = CfRes_findResByHandle(3);
+--- src/kyoshin/cf/CfResPcImpl.hpp
++++ src/kyoshin/cf/CfResPcImpl.hpp
+@@ -517,7 +517,6 @@
+ int CfRes_tryDelegateLoad0(int a, int b);
+ extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
+ void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
+-extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
+ extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
+ extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
+ extern "C" void CfObjectMove_ensureAnimTargets(void* parent);
+--- src/kyoshin/cf/CfResPcImpl.cpp
++++ src/kyoshin/cf/CfResPcImpl.cpp
+@@ -686,7 +686,7 @@
+                (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
+         u32 sp10 = 0xFFFFFFFF;
+         u8* res = 0;
+-        if (initParticleSystem__Q22cf13CfGameManagerFv(self->field_00->field_8C) != 0) {
++        if (cf::CfGameManager::initParticleSystem(self->field_00->field_8C) != 0) {
+             res = (u8*)CfRes_findMidEntry(inst, (u32)token, &sp10);
+         }
+         if (res != 0) {
+--- src/kyoshin/realtimeevt/CREvtModelObj.cpp
++++ src/kyoshin/realtimeevt/CREvtModelObj.cpp
+@@ -145,7 +145,7 @@
+     }
+ 
+     if ((evtData()->mFlags & 0x80) && mModel != nullptr) {
+-        if (isVisionPackLoaded__Q22cf13CfGameManagerFv()) {
++        if (cf::CfGameManager::isVisionPackLoaded()) {
+             simSetFlag2OnTree(mModel, 0);
+         }
+     }

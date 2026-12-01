@@ -1,0 +1,263 @@
+--- src/kyoshin/cf/object/CfObjectEff.hpp
++++ src/kyoshin/cf/object/CfObjectEff.hpp
+@@ -156,18 +156,18 @@
+     bool initEffState_();
+     void cleanupEffct_();
+     void notifySubA08_();
+-    void setSubObject_();
+-    void setEffEnable_();
++    void setSubObject_(u8* arg);
++    void setEffEnable_(bool flag);
+     virtual void CfObject_pushRefreshValue(float v);
+-    void setEffPosVec_();
+-    void callVirt19___();
+-    void snapEffTarget();
+-    void callVirt25___();
+-    void moveEffOfs___();
+-    void setEffRotVec_();
++    void setEffPosVec_(const CfObjectEffU32Vec3* src);
++    void callVirt19___(const ml::CVec3* vec);
++    void snapEffTarget(CfObjectEffU32Vec3* src, float scale);
++    void callVirt25___(ml::CVec3* pos, float scale);
++    void moveEffOfs___(float a, float b);
++    void setEffRotVec_(const CfObjectEffU32Vec3* src);
+     u8* getEffPosPtr_();
+-    void setEffYPos___();
+-    void scaleVirt29__();
++    void setEffYPos___(float y);
++    void scaleVirt29__(float value);
+     float getScaledVal_();
+     void setEffScale__(float value);
+     void setEffLockFg_() const;
+@@ -193,8 +193,8 @@
+     virtual bool detachBoundO_(u8* arg);       // +0x19C - detach bound object
+     virtual void setChildFlag_(int flag);      // +0x1A0
+     virtual bool testFlagA4___(u16 flags);     // +0x1A4 - flag test
+-    void callVirt32___();
+-    void callVirtC4___();
++    void callVirt32___(float deg);
++    void callVirtC4___(float value);
+     float getEffYPos___();
+     float getScaleComp_();
+     void thunkTear90__();
+--- src/kyoshin/cf/object/CfObjectEff.cpp
++++ src/kyoshin/cf/object/CfObjectEff.cpp
+@@ -189,28 +189,28 @@
+ }
+ // Retail symbol setSubObject___Q22cf11CfObjectEffFv (void params in the name)
+ // but the body consumes an object pointer in r4 - forced-name form.
+-extern "C" void setSubObject___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, u8* arg) {
+-    if (self->mSubObj38 != 0) {
++void CfObjectEff::setSubObject_(u8* arg) {
++    if (this->mSubObj38 != 0) {
+         // Redundant nested check on the same loaded value mirrors retail's two
+         // beq targets (MWCC keeps both branches).
+-        if (self->mSubObj38 != 0) {
+-            reinterpret_cast<cf::CfObjectSub38*>(self->mSubObj38)->m08(1);
++        if (this->mSubObj38 != 0) {
++            reinterpret_cast<cf::CfObjectSub38*>(this->mSubObj38)->m08(1);
+         }
+-        self->mSubObj38 = 0;
++        this->mSubObj38 = 0;
+     }
+-    self->mSubObj38 = arg;
++    this->mSubObj38 = arg;
+     if (arg != 0) {
+-        reinterpret_cast<cf::CfObjectSub38*>(arg)->m2C(reinterpret_cast<cf::CfObjectModel*>(self));
+-        reinterpret_cast<cf::CfObjectSub38*>(self->mSubObj38)->mA0();
++        reinterpret_cast<cf::CfObjectSub38*>(arg)->m2C(reinterpret_cast<cf::CfObjectModel*>(this));
++        reinterpret_cast<cf::CfObjectSub38*>(this->mSubObj38)->mA0();
+     }
+ }
+ // Retail symbol setEffEnable___Q22cf11CfObjectEffFv (void params in the name)
+ // but the body consumes a bool flag in r4 - forced-name form.
+-extern "C" void setEffEnable___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, bool flag) {
++void CfObjectEff::setEffEnable_(bool flag) {
+     if (flag)
+-        self->mFlags68 |= 0x100000;
++        this->mFlags68 |= 0x100000;
+     else
+-        self->mFlags68 &= ~0x100000;
++        this->mFlags68 &= ~0x100000;
+ }
+ // Real member form of retail setChildFlag___Q22cf11CfObjectEffFv: its Fv
+ // suffix was an uneducated guess (the body consumes an int flag).
+@@ -268,15 +268,15 @@
+ namespace cf {
+ // Retail symbol setEffPosVec___Q22cf11CfObjectEffFv (void params in the name)
+ // but the body consumes a position-vector pointer in r4 - forced-name form.
+-extern "C" void setEffPosVec___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, const cf::CfObjectEffU32Vec3* src) {
+-    cf::CfObjectEffChild* child = self->mChildEff;
++void CfObjectEff::setEffPosVec_(const CfObjectEffU32Vec3* src) {
++    cf::CfObjectEffChild* child = this->mChildEff;
+     if (child != nullptr) {
+         child->field_1C[0] = src->x;
+         child->field_1C[1] = src->y;
+         child->field_1C[2] = src->z;
+     }
+     // Whole-vector word copy into the position floats (batched lwz/stw).
+-    *reinterpret_cast<cf::CfObjectEffU32Vec3*>(&self->mPos3C) = *src;
++    *reinterpret_cast<cf::CfObjectEffU32Vec3*>(&this->mPos3C) = *src;
+ }
+ 
+ 
+@@ -284,15 +284,13 @@
+ 
+ // snapEffTarget is Eff's UVF25 override: forward to the base implementation with the
+ // same (pos, scale) ABI, then copy into the child.
+-void snapEffTarget__Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
+-                                         cf::CfObjectEffU32Vec3* src,
+-                                         float scale) {
+-    self->CfObject::CfObject_snapMoveTarget(reinterpret_cast<ml::CVec3*>(src), scale);
++void cf::CfObjectEff::snapEffTarget(cf::CfObjectEffU32Vec3* src, float scale) {
++    this->CfObject::CfObject_snapMoveTarget(reinterpret_cast<ml::CVec3*>(src), scale);
+     // x's zero-init is dead (overwritten below) but fixes its slot as the
+     // first-created local; the visible loads all stay inside the copy block.
+     u32 x = 0;
+-    cf::CfObjectEffChild* child = self->mChildEff;
+-    self->mFlags68 |= 0x100;
++    cf::CfObjectEffChild* child = this->mChildEff;
++    this->mFlags68 |= 0x100;
+     // Early-return shape: the retail branch targets the shared epilogue.
+     if (child == nullptr)
+         return;
+@@ -306,26 +304,26 @@
+ namespace cf {
+ // Retail symbol moveEffOfs_____Q22cf11CfObjectEffFv (void params in the name)
+ // but the body consumes two floats in f1/f2 - forced-name form.
+-extern "C" void moveEffOfs_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float a, float b) {
++void CfObjectEff::moveEffOfs___(float a, float b) {
+     float arr[3];
+     arr[0] = a;
+     arr[1] = 0.5f;
+     arr[2] = b;
+-    self->CfObject_snapMoveTarget(reinterpret_cast<ml::CVec3*>(arr),
++    this->CfObject_snapMoveTarget(reinterpret_cast<ml::CVec3*>(arr),
+                                     1000.0f);
+ }
+ 
+ // Retail symbol setEffRotVec___Q22cf11CfObjectEffFv (void params in the name)
+ // but the body consumes a rotation-vector pointer in r4 - forced-name form.
+-extern "C" void setEffRotVec___Q22cf11CfObjectEffFv(cf::CfObjectEff* self, const cf::CfObjectEffU32Vec3* src) {
+-    cf::CfObjectEffChild* child = self->mChildEff;
++void CfObjectEff::setEffRotVec_(const CfObjectEffU32Vec3* src) {
++    cf::CfObjectEffChild* child = this->mChildEff;
+     if (child != nullptr) {
+         *reinterpret_cast<u32*>(&child->field_28) = src->x;
+         *reinterpret_cast<u32*>(&child->unk2C) = src->y;
+         *reinterpret_cast<u32*>(&child->field_30) = src->z;
+     }
+     // Whole-vector word copy into the 0x48 tail (spanning mField4C).
+-    EffRotTailView* tail = reinterpret_cast<EffRotTailView*>(self);
++    EffRotTailView* tail = reinterpret_cast<EffRotTailView*>(this);
+     u32* dst48 = reinterpret_cast<u32*>(&tail->w0);
+     dst48[0] = src->x;
+     dst48[1] = src->y;
+@@ -338,8 +336,8 @@
+ }
+ // Retail symbol setEffYPos_____Q22cf11CfObjectEffFv (void params in the name)
+ // but the body consumes a float in f1 - forced-name form.
+-extern "C" void setEffYPos_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float a) {
+-    cf::CfObjectEffChild* child = self->mChildEff;
++void CfObjectEff::setEffYPos___(float a) {
++    cf::CfObjectEffChild* child = this->mChildEff;
+     if (child != nullptr) {
+         // Rebuild the child vector with a fresh Y. Taking the local's address
+         // spills it to the stack, and the word copies back (lwz/stw) match retail.
+@@ -351,7 +349,7 @@
+         *reinterpret_cast<u32*>(&child->unk2C) = *reinterpret_cast<u32*>(&v.y);
+         *reinterpret_cast<u32*>(&child->field_30) = *reinterpret_cast<u32*>(&v.z);
+     }
+-    self->mField4C = a;
++    this->mField4C = a;
+ }
+ } // namespace cf
+ 
+@@ -365,11 +363,11 @@
+ namespace cf {
+ // Retail symbol name is scaleVirt29____Q22cf11CfObjectEffFv (void params in the
+ // name) but the body consumes a float scale argument in f1 - forced-name form.
+-extern "C" void scaleVirt29____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float value) {
++void CfObjectEff::scaleVirt29__(float value) {
+     // Scale the value by the global factor, then dispatch through vtable
+     // slot 0xC4 (CfObject_setMoveHeadAngle - float scale, matches the
+     // retail occupant ACDFC(float) at that slot).
+-    self->CfObject_setMoveHeadAngle(value * ml::deg2rad);
++    this->CfObject_setMoveHeadAngle(value * ml::deg2rad);
+ }
+ float CfObjectEff::getScaledVal_() {
+     float result = CfObject_getMoveHeadAngle();
+@@ -624,17 +622,14 @@
+     EffChainNode* sentinel;    // 0x04 - circular-list sentinel
+ };
+ 
+-// clearGimmickFlags is declared void in CfGameManager.hpp but retail returns the
+-// effect chain manager in r3; declare the retail-named entry point here (the
+-// header is read-only and the member cannot be redeclared with a return type).
+-extern "C" EffChainMgr* clearGimmickFlags__Q22cf13CfGameManagerFv(cf::CfGameManager* self);
+ 
+ // Iterates the effect chain, downcasting each node's CfObject to CfObjectEff
+ // and calling detachPrtnrA_ (slot 0x198) with `self`; the call's side effects
+ // are the point (both branches advance to the same node).
+ void notifyDetach_(u8* self) {
+-    cf::CfGameManager* gm = cf::CfGameManager::getInstance();
+-    EffChainMgr* mgr = clearGimmickFlags__Q22cf13CfGameManagerFv(gm);
++    // Static member called through the instance: getInstance() is still evaluated.
++    EffChainMgr* mgr =
++        static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
+     EffChainNode* node = mgr->sentinel->next;
+     while (node != mgr->sentinel) {
+         EffChainNode* next = node->next;
+@@ -649,8 +644,9 @@
+ 
+ void detachTrgPrt_(u8* arg) {
+     if (arg == 0) return;
+-    cf::CfGameManager* gm = cf::CfGameManager::getInstance();
+-    EffChainMgr* mgr = clearGimmickFlags__Q22cf13CfGameManagerFv(gm);
++    // Static member called through the instance: getInstance() is still evaluated.
++    EffChainMgr* mgr =
++        static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
+     EffChainNode* node = mgr->sentinel->next;
+     while (node != mgr->sentinel) {
+         cf::CfObjectEff* obj = reinterpret_cast<cf::CfObjectEff*>(node->object);
+@@ -673,8 +669,9 @@
+ // `arg0` was parked in the 0xB8 detached-target slot, then clears 0xB8.
+ void reattachTrg__(u8* arg0, u8* arg1) {
+     if (arg0 == 0) return;
+-    cf::CfGameManager* gm = cf::CfGameManager::getInstance();
+-    EffChainMgr* mgr = clearGimmickFlags__Q22cf13CfGameManagerFv(gm);
++    // Static member called through the instance: getInstance() is still evaluated.
++    EffChainMgr* mgr =
++        static_cast<EffChainMgr*>(cf::CfGameManager::getInstance()->clearGimmickFlags());
+     EffChainNode* node = mgr->sentinel->next;
+     while (node != mgr->sentinel) {
+         cf::CfObjectEff* obj = reinterpret_cast<cf::CfObjectEff*>(node->object);
+@@ -779,22 +776,19 @@
+ 
+ // Eff UVF22 (+0xA8): pure forward to UVF19. MWCC keeps r4 live -> 0x10-byte
+ // bctr thunk (retail callVirt19).
+-void callVirt19_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
+-                                                    const ml::CVec3* vec) {
+-    self->CfObject_setMoveTargetVec(vec);
++void cf::CfObjectEff::callVirt19___(const ml::CVec3* vec) {
++    CfObject_setMoveTargetVec(vec);
+ }
+ 
+ // Eff UVF26 (+0xB8): pure forward to UVF25. MWCC keeps r4/f1 live -> 0x10-byte
+ // bctr thunk (retail callVirt25).
+-void callVirt25_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self,
+-                                                    ml::CVec3* pos,
+-                                                    float scale) {
+-    self->CfObject_snapMoveTarget(pos, scale);
++void cf::CfObjectEff::callVirt25___(ml::CVec3* pos, float scale) {
++    CfObject_snapMoveTarget(pos, scale);
+ }
+ 
+-void callVirt32_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float deg) { self->CfObject_syncMoveHead(deg); }
++void cf::CfObjectEff::callVirt32___(float deg) { CfObject_syncMoveHead(deg); }
+ 
+-void callVirtC4_____Q22cf11CfObjectEffFv(cf::CfObjectEff* self, float value) { self->CfObject_setMoveHeadAngle(value); }
++void cf::CfObjectEff::callVirtC4___(float value) { CfObject_setMoveHeadAngle(value); }
+ 
+ 
+ namespace cf {

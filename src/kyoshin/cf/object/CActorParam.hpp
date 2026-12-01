@@ -28,6 +28,8 @@ namespace cf {
     // IdTable_GetSumMax). UnkClass_CActorParam15E0 is kept as a compat alias:
     // CfObjectPc.hpp / CfGameManager.cpp spell the old name (other owners).
     class CActorParamStatusTable;
+    struct CfEneAttackData;
+    struct CfEneArtsData;
     typedef CActorParamStatusTable UnkClass_CActorParam15E0;
 
     //size: 0x88 (retail embeds vt at +0x84; SubObj fields mapped)
@@ -497,7 +499,7 @@ namespace cf {
         virtual void CActorParam_applyEventStatus(CActorParam12Arg* arg);  //0xC4
         virtual void CActorParam_resetGaugesAndRefresh();  //0xC8
         virtual void CActorParam_setStatByte(u8 val);  //0xCC
-        virtual void CActorParam_UnkVirtualFunc15();  //0xD0
+        virtual u8 CActorParam_UnkVirtualFunc15();  //0xD0
         virtual void CActorParam_setStatScale(float val);  //0xD4
         virtual float CActorParam_UnkVirtualFunc17();  //0xD8
         virtual void CActorParam_setActorType(u32 val);  //0xDC (was UnkVirtualFunc18)
@@ -506,19 +508,19 @@ namespace cf {
         virtual void CActorParam_setScale(float val);  //0xE8
         virtual int CActorParam_UnkVirtualFunc22();  //0xEC
         virtual float CActorParam_getScale();  //0xF0
-        virtual void CActorParam_UnkVirtualFunc24();  //0xF4
-        virtual void CActorParam_UnkVirtualFunc25();  //0xF8
+        virtual void CActorParam_UnkVirtualFunc24(u32 val);  //0xF4
+        virtual void CActorParam_UnkVirtualFunc25(u32 val);  //0xF8
         virtual u32 CActorParam_getArtsLevel();  //0xFC
-        virtual void CActorParam_UnkVirtualFunc27();  //0x100
-        virtual void CActorParam_UnkVirtualFunc28();  //0x104
+        virtual void CActorParam_UnkVirtualFunc27(u32 val);  //0x100
+        virtual void CActorParam_UnkVirtualFunc28(u32 val);  //0x104
         virtual u32 CActorParam_getActorLevel();  //0x108
-        virtual void CActorParam_UnkVirtualFunc30();  //0x10C
-        virtual void CActorParam_UnkVirtualFunc31();  //0x110
+        virtual void CActorParam_UnkVirtualFunc30(float val);  //0x10C
+        virtual void CActorParam_UnkVirtualFunc31(float amount);  //0x110
         virtual float CActorParam_UnkVirtualFunc32();  //0x114
         virtual void CActorParam_setHp(float val);  //0x118
         virtual void CActorParam_addHp(float value);  //0x11C
         virtual void CActorParam_applyDamage(float value, int a, int b, int c);  //0x120
-        virtual void CActorParam_UnkVirtualFunc36();  //0x124
+        virtual void CActorParam_UnkVirtualFunc36(float val);  //0x124
         virtual float CActorParam_getHp();  //0x128
         virtual float CActorParam_getDamageScale();  //0x12C
         virtual float CActorParam_UnkVirtualFunc39();  //0x130
@@ -555,16 +557,16 @@ namespace cf {
         virtual void CActorParam_setGaugeRateB(float val);  //0x1A4
         virtual float CActorParam_UnkVirtualFunc69();  //0x1A8
         virtual void CActorParam_resetSecondGaugeBattleEntry();  //0x1AC
-        virtual void CActorParam_UnkVirtualFunc71();  //0x1B0
+        virtual void CActorParam_UnkVirtualFunc71(float val);  //0x1B0
         virtual float CActorParam_UnkVirtualFunc72();  //0x1B4
-        virtual void CActorParam_UnkVirtualFunc73();  //0x1B8
+        virtual void CActorParam_UnkVirtualFunc73(float val);  //0x1B8
         virtual void CActorParam_setMoveRate(float val);  //0x1BC
         // Retail setActorStatusSelect leaves a booleanized int in r4 into the bctr
         // (ocUnit.cpp); the CfObjectEne Fv impl ignores it.
         virtual void CActorParam_UnkVirtualFunc75(int flag);  //0x1C0
         virtual void* CActorParam_getMoveRate();  //0x1C4
-        virtual void CActorParam_UnkVirtualFunc77();  //0x1C8
-        virtual void CActorParam_UnkVirtualFunc78();  //0x1CC
+        virtual void CActorParam_UnkVirtualFunc77(float val);  //0x1C8
+        virtual void CActorParam_UnkVirtualFunc78(float val);  //0x1CC
         virtual float* CActorParam_UnkVirtualFunc79();  //0x1D0
         virtual float* CActorParam_UnkVirtualFunc80();  //0x1D4
         virtual void CActorParam_setSpentCurrency(u32 val);  //0x1D8
@@ -591,13 +593,13 @@ virtual void* CActorParam_getBaseStats(); //0x228 (retail impl returns the +0x18
 virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x18d4 block)
         virtual void CActorParam_refreshBattleAction(); //0x230 (was UnkVirtualFunc103)
         virtual float* CActorParam_UnkVirtualFunc104(); //0x234
-        virtual void CActorParam_UnkVirtualFunc105(); //0x238
+        virtual void CActorParam_UnkVirtualFunc105(float val); //0x238
         virtual float CActorParam_UnkVirtualFunc106(); //0x23C
-        virtual void CActorParam_UnkVirtualFunc107(); //0x240
-        virtual void CActorParam_UnkVirtualFunc108(); //0x244
+        virtual void CActorParam_UnkVirtualFunc107(u8 val); //0x240
+        virtual void CActorParam_UnkVirtualFunc108(u8 val); //0x244
         virtual u32 CActorParam_UnkVirtualFunc109(); //0x248
         virtual u32 CActorParam_UnkVirtualFunc110(); //0x24C
-        virtual void CActorParam_UnkVirtualFunc111(); //0x250
+        virtual u8 CActorParam_UnkVirtualFunc111(); //0x250
         virtual void CActorParam_setParam161C(u32 val); //0x254 (was UnkVirtualFunc112)
         virtual u32* CActorParam_UnkVirtualFunc113(); //0x258
         virtual void CActorParam_setFlag1628(u8 val); //0x25C (was UnkVirtualFunc114)
@@ -606,10 +608,10 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual float* CActorParam_UnkVirtualFunc117(); //0x268
         virtual void CActorParam_setGauge1624(float val); //0x26C (was UnkVirtualFunc118)
         virtual float* CActorParam_UnkVirtualFunc119(); //0x270
-        virtual void CActorParam_copyArtsSetBlock(); //0x274 (was UnkVirtualFunc120)
+        virtual void CActorParam_copyArtsSetBlock(const CfEneArtsData* src); //0x274 (was UnkVirtualFunc120)
         virtual void* CActorParam_getArtsSetBlock(); //0x278 (was UnkVirtualFunc121; +0x19e8 block)
         virtual void* CActorParam_getArtsSet(); //0x27C
-        virtual void CActorParam_copyAtkSetBlock(); //0x280 (was UnkVirtualFunc123)
+        virtual void CActorParam_copyAtkSetBlock(const CfEneAttackData* src); //0x280 (was UnkVirtualFunc123)
         virtual void* CActorParam_getAtkSetBlock(); //0x284 (was UnkVirtualFunc124; +0x2740 block)
         virtual void* CActorParam_getArtsSlotIds(); //0x288
         virtual void* CActorParam_getCopyParam(); //0x28C
@@ -631,9 +633,9 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual void CActorParam_resetAllGaugeEntries(); //0x2CC
         virtual void CActorParam_UnkVirtualFunc143(u32 id); //0x2D0
         virtual void* CActorParam_findGaugeEntry(unsigned int arg); //0x2D4
-        virtual void CActorParam_UnkVirtualFunc145(); //0x2D8
-        virtual void CActorParam_UnkVirtualFunc146(); //0x2DC
-        virtual void CActorParam_UnkVirtualFunc147(); //0x2E0
+        virtual void* CActorParam_UnkVirtualFunc145(unsigned long idx); //0x2D8
+        virtual void CActorParam_UnkVirtualFunc146(const CActorParam* src); //0x2DC
+        virtual void* CActorParam_UnkVirtualFunc147(); //0x2E0
         virtual void CActorParam_resetGaugeEntries(); //0x2E4 (was UnkVirtualFunc148)
         virtual void* CActorParam_findMaxGaugeEntry(); //0x2E8
         virtual void* CActorParam_findMinGaugeEntry(); //0x2EC
@@ -645,9 +647,9 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual void CActorParam_resetTensionState(int arg); //0x304
         virtual int CActorParam_getStatusCount(); //0x308
         virtual void CActorParam_UnkVirtualFunc158(int delta); //0x30C
-        virtual void CActorParam_UnkVirtualFunc159(); //0x310
+        virtual void CActorParam_UnkVirtualFunc159(int arg); //0x310
         virtual void CActorParam_initStatusCounter(); //0x314
-        virtual void CActorParam_UnkVirtualFunc161(); //0x318
+        virtual void CActorParam_UnkVirtualFunc161(u32 val); //0x318
         virtual u32 CActorParam_UnkVirtualFunc162(); //0x31C
         virtual void* CActorParam_UnkVirtualFunc163(); //0x320
         virtual void* CActorParam_getActorModeFlags(); //0x324
@@ -668,7 +670,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual int CActorParam_UnkVirtualFunc178(); //0x35C
         virtual void CBattleState_notifyEntryUpdated(CBattleStateEntry* entry); //0x360
         virtual void CBattleState_getLinkedActorId(CBattleStateEntry* entry = 0); //0x364
-        virtual void CActorParam_UnkVirtualFunc181(); //0x368
+        virtual void CActorParam_UnkVirtualFunc181(u32 val); //0x368
     #pragma endregion
 
     // Wave-36/59/62: former UnkVirtual caller aliases that are now real virtuals
@@ -693,9 +695,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
     // Wave-64: Unk primary flipped for 0x274/0x278/0x280/0x284; Unk aliases
     // keep CREvtModel Fv spellings. getArtsSetBlock call sites (CMenuArtsSelect)
     // now hit the real virtual.
-    void CActorParam_UnkVirtualFunc120() { CActorParam_copyArtsSetBlock(); } //0x274
     void* CActorParam_UnkVirtualFunc121() { return CActorParam_getArtsSetBlock(); } //0x278
-    void CActorParam_UnkVirtualFunc123() { CActorParam_copyAtkSetBlock(); } //0x280
     void* CActorParam_UnkVirtualFunc124() { return CActorParam_getAtkSetBlock(); } //0x284
     float CActorParam_getHitRate() { return CActorParam_UnkVirtualFunc39(); } //0x130: ratio at +0x17E8/+0x17F4, hit-chance gate
     float CActorParam_getHitRange() { return CActorParam_UnkVirtualFunc171(); } //0x340: range at +0x1630, position tolerance

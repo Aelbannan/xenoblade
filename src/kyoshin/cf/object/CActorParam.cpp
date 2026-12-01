@@ -3025,32 +3025,32 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
 // counter scaled by the 0x3368 rate. The id-0x73 arts scan (counter <= 0)
 // sets the counter to 1, notifies SysWinLog_TickCounter2C and clears 0x3358. Finally
 // forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice.
-void CActorParam_UnkVirtualFunc159__Q22cf11CActorParamFv(cf::CActorParam* self, int arg) {
-    void* obj = self->CBattleState_getOwner();
+void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
+    void* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
-        void* obj2 = self->CBattleState_getOwner();
+        void* obj2 = this->CBattleState_getOwner();
         if (isBattleStatusActive((u8*)obj2 + 8, 0xBF) != 0) {
             return;
         }
     }
-    s16 cur = (s16)self->unk335A;
-    s16 orig = *(const s16*)&self->unk335A; // signed reload (retail lha at +0x335A)
+    s16 cur = (s16)this->unk335A;
+    s16 orig = *(const s16*)&this->unk335A; // signed reload (retail lha at +0x335A)
     int raw = cur - (s16)arg;
     s16 sum = (s16)raw;
-    self->unk335A = (u16)raw;
+    this->unk335A = (u16)raw;
     if (sum < 0) {
-        self->unk335A = 0;
+        this->unk335A = 0;
     } else if (sum > 4) {
-        self->unk335A = 4;
+        this->unk335A = 4;
     }
     SysWinLog_TickCounter2C(arg);
-    s16 idx = *(const s16*)&self->unk335A; // signed counter read (retail lha at +0xa8)
-    self->unk3358 = (u16)(int)(self->unk3368 * (float)self->unk335C[idx]);
-    if ((s16)self->unk335A <= 0) {
-        if (self->CActorParam_getStatusTable() != NULL) {
-            cf::CfObjectActor* o = (cf::CfObjectActor*)self->CBattleState_getOwner();
+    s16 idx = *(const s16*)&this->unk335A; // signed counter read (retail lha at +0xa8)
+    this->unk3358 = (u16)(int)(this->unk3368 * (float)this->unk335C[idx]);
+    if ((s16)this->unk335A <= 0) {
+        if (this->CActorParam_getStatusTable() != NULL) {
+            cf::CfObjectActor* o = (cf::CfObjectActor*)this->CBattleState_getOwner();
             if (o->unk64 & 2) {
-                if (Counter_TestBit(self->CActorParam_getStatusTable(), 0x73) != 0) {
+                if (Counter_TestBit(this->CActorParam_getStatusTable(), 0x73) != 0) {
                     CfEnumListHolder holder;
                     void* list = holder.get();
                     startEnumObjects(list, 0x20, 0);
@@ -3059,14 +3059,14 @@ void CActorParam_UnkVirtualFunc159__Q22cf11CActorParamFv(cf::CActorParam* self, 
                         if (actor->unk8C_3 == 1) {
                             static s16 sv;
                             sv = 1;
-                            self->unk335A = (u16)sv;
+                            this->unk335A = (u16)sv;
                             if (sv < 0) {
-                                self->unk335A = 0;
+                                this->unk335A = 0;
                             } else if (sv > 4) {
-                                self->unk335A = 4;
+                                this->unk335A = 4;
                             }
                             SysWinLog_TickCounter2C(1);
-                            self->unk3358 = 0;
+                            this->unk3358 = 0;
                             return;
                         }
                     }
@@ -3074,8 +3074,8 @@ void CActorParam_UnkVirtualFunc159__Q22cf11CActorParamFv(cf::CActorParam* self, 
             }
         }
     }
-    s16 clamped = (s16)self->unk335A;
-    u8* o = (u8*)self->CBattleState_getOwner();
+    s16 clamped = (s16)this->unk335A;
+    u8* o = (u8*)this->CBattleState_getOwner();
     if (o != NULL) {
         CCharVoiceMan_EnqueueGaugeClampVoice((int)o, clamped, orig);
     }

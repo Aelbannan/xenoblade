@@ -445,7 +445,13 @@ def scan_real_source_mentions(root: Path, tokens: set[str]) -> dict[str, list[st
 def _resolve_od_units(key: str, root: Path, od_units: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Return every objdiff unit whose built object ``select_unit_rules`` routes to *key*."""
     base, _, scope = key.partition("#")
-    cands = [u for u in od_units if u.get("base_path") and Path(u["base_path"]).name == base]
+    if "/" in base:
+        cands = [
+            u for u in od_units
+            if u.get("base_path") and pp.unit_path_for_rules(u["base_path"]) == base
+        ]
+    else:
+        cands = [u for u in od_units if u.get("base_path") and Path(u["base_path"]).name == base]
     if not cands:
         return []
     if scope:

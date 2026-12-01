@@ -774,7 +774,9 @@ static inline void evtSubtitlePush(cf::CTaskREvent* self) {
     // re-converts `a` after each call, keeping f30/f31 callee-saved).
     f32 a = 0.06f * (f32)(u32)(t % 1000);
     f32 b = 60.0f * (a - (f32)(s32)a);
-    func_80086B5C__Q22cf13CfGameManagerFv((u32)(u16)idx, (u32)(u16)(s32)a);
+    // Retail leaves r5 unset here (this TU saw an older 2-arg prototype);
+    // the real callee takes 3 ints, so pass the 0 every other caller passes.
+    cf::CfGameManager::func_80086B5C((u32)(u16)idx, (u32)(u16)(s32)a, 0);
     u8* sda = getGlobalSda();
     Env_SetClock((CTaskEnvTime*)sda, (int)(u32)(u16)idx, (int)(u32)(u16)(s32)a, (int)(u32)(u16)(s32)b);
 }

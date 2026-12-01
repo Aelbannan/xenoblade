@@ -83,7 +83,7 @@ void cf::CfResObjImpl::ResObj_ReleaseModels_C98C() {
     this->field_00->field_90 = 0;
     cf::CfResObjParent* parent = this->field_00;
     parent->field_94 = 0;
-    if (((cf::CfGameManager*)parent)->getEffectFlagState() == 0) return;
+    if (cf::CfGameManager::getEffectFlagState() == 0) return;
     ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr170();
     int ok = 1;
     if (entry->field_0x2C->isInUse(entry) == 0) ok = 0;

@@ -30,7 +30,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/object/CfObjectEne.hpp"
-int KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 
 // .sdata2 u16 -> f32 conversion goes through MWCC's 0x4330-magic double.
 // Global term/active flag: the loaded common BDAT table (.sbss word, sda21).

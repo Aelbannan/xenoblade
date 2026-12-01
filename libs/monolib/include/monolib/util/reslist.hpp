@@ -4,6 +4,7 @@
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include <algorithm>
+#include <iterator>
 
 /* TODO: This breaks ctors/dtors, but it looks alot nicer than the method below. Maybe there's a way to get
 this to work */
@@ -189,20 +190,13 @@ public:
         return *begin();
     }
 
+    // distance(begin(), end(), n): the iterator temps stay stack-resident in
+    // deep inline contexts (CProc::pssCreateView); CScnFilterMan's
+    // out-of-line expansion shows the (first, last, n) helper call.
     u32 size() const {
-        _reslist_node<T>* curNode;
-        _reslist_node<T>* endNode;
-        
-        u32 length = 0;
-        endNode = this->mStartNodePtr;
-        curNode = this->mStartNodePtr->mNext;
-
-        while(curNode != endNode){
-            length++;
-            curNode = curNode->mNext;
-        }
-        
-        return length;
+        u32 n = 0;
+        std::distance(begin(), end(), n);
+        return n;
     }
 
     bool empty() const {
@@ -235,7 +229,9 @@ public:
         startNode->mPrev = temp;
     }
 
-    void push_back(const T& item){
+    // Item taken by value: retail loads the pushed value before the free-slot
+    // scan (CProc::pssCreateView lwz 76(view) ahead of the mList walk).
+    void push_back(T item){
         _reslist_node<T>* startNode = this->mStartNodePtr;
         int i = this->findFirstEmptySlotIndex();
 

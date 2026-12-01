@@ -37,8 +37,9 @@ class CfGameManager;
 // name drift at the call site).
 template <> void ml::FixStr<128>::format(const char* fmt, ...);
 
-extern "C" void __dt__8CProcessFv(void* self, int flags);
-extern "C" void __dt__10CScrollBarFv(void* self, int flags);
+// (No CProcess/CScrollBar destructor imports here: the destroyers below are
+// real class destructors, so their base and sub-object dtor calls are
+// compiler-emitted.)
 
 // Forward decls for the layout-build helpers defined below (extern "C" so the
 // call sites in Col6_HintOnFile_DB08 / Col6_SysOnFile_0118 bind to the unmangled retail
@@ -79,26 +80,11 @@ void Col6_ClearGlobals_D0B8() {
     sCol6QueuedWindowId = -1;
 }
 
-// CCol6CheckBat::~CCol6CheckBat()
-// extern "C" free-function form (CSysWin/CMenuQstCnt precedent): the retail
-// dtor's outer null-check covers the delete, and the nested double null-check
-// is the documented D2-inlined-into-D1 MWCC artifact (same as
-// ~CSimpleEveTalkWin / ~CSystemWindow) guarding the CProcess base dtor.
-// NOTE: default -O4,p (NOT optimize_for_size) - this retail keeps the
-// separate stw r31/stw r30 saves instead of the stmw pair.
-extern "C" void* __dt__13CCol6CheckBatFv(CCol6CheckBat* self, int flags) {
-    if (self != 0) {
-        if (self != 0) {
-            if (self != 0) {
-                __dt__8CProcessFv(reinterpret_cast<CProcess*>(self), 0);
-            }
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
+// CCol6CheckBat::~CCol6CheckBat() - real member destructor; the null-check
+// chain and the flags-based operator delete are the compiler's own in-charge
+// destructor form, and the inlined IUIWindow/CTTask<IUIWindow> dtor bodies
+// supply the CProcess base dtor call.
+CCol6CheckBat::~CCol6CheckBat() {}
 
 // CCol6CheckBat::Init() - no-op; override satisfies CProcess pure-virtual.
 void CCol6CheckBat::Init() {}
@@ -228,27 +214,10 @@ CCol6Hint::CCol6Hint(CProcess* parent)
     memset(mUnk9C, 0, 0x80);
 }
 
-// CCol6Hint dtor (extern "C" free-function form, default -O4,p - retail keeps
-// separate stw r31/stw r30 saves): sub-object dtors in +0x13C (CScrollBar),
-// +0x124 (CCur18), +0x74 (UnkClass_8045F564) order with flags -1, then the
-// CProcess base dtor behind the double-null guard (retail re-checks r30 and
-// emits two beq's - the D2-inlined-into-D1 artifact), then flags-based delete.
-extern "C" void* __dt__9CCol6HintFv(CCol6Hint* self, int flags) {
-    if (self != 0) {
-        __dt__10CScrollBarFv(&self->mScrollBar, -1);
-        __dt__6CCur18Fv(&self->mCur18, -1);
-        self->mMemRegion.~UnkClass_8045F564();
-        if (self != 0) {
-            if (self != 0) {
-                __dt__8CProcessFv(reinterpret_cast<CProcess*>(self), 0);
-            }
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
+// CCol6Hint::~CCol6Hint() - real member destructor; MWCC emits the member
+// sub-dtors in reverse declaration order (mScrollBar 0x13C, mCur18 0x124,
+// mMemRegion 0x74) and the base + in-charge delete forms itself.
+CCol6Hint::~CCol6Hint() {}
 
 // CCol6Hint::Init() - load the hint arc file through the embedded IWorkEvent
 // interface (the +0x6C subobject; null-this-safe), then install the scroll bar
@@ -869,27 +838,10 @@ CCol6System::CCol6System(CProcess* parent)
     mField1BC = 0;
 }
 
-// extern "C" free-function form (CCol6Hint precedent): sub-dtors in retail
-// order (mSysWin2/mSysWin1/mCur2/mCur1/mMemRegion, flags -1), double-null-
-// guarded CProcess base dtor, flags-based delete; default -O4,p.
-extern "C" void* __dt__11CCol6SystemFv(CCol6System* self, int flags) {
-    if (self != 0) {
-        self->mSysWin2.CSysWin::~CSysWin();
-        self->mSysWin1.CSysWin::~CSysWin();
-        __dt__6CCur18Fv(&self->mCur2, -1);
-        __dt__6CCur18Fv(&self->mCur1, -1);
-        self->mMemRegion.~UnkClass_8045F564();
-        if (self != 0) {
-            if (self != 0) {
-                __dt__8CProcessFv(reinterpret_cast<CProcess*>(self), 0);
-            }
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
+// CCol6System::~CCol6System() - real member destructor; MWCC emits the member
+// sub-dtors in reverse declaration order (mSysWin2/mSysWin1/mCur2/mCur1/
+// mMemRegion) and the base + in-charge delete forms itself.
+CCol6System::~CCol6System() {}
 
 // CCol6System::Init() - load the System.arc file through the embedded IWorkEvent
 // interface (the +0x6C subobject; null-this-safe), then rebuild both embedded
@@ -3032,23 +2984,10 @@ slotFound:
     }
 }
 
-// CCol6Invite::~CCol6Invite()
-// extern "C" free-function form (same retail shape as ~CCol6CheckBat):
-// outer null-check covers the delete; nested double null-check (D2-inlined-
-// into-D1 artifact) guards the CProcess base dtor; default -O4,p.
-extern "C" void* __dt__11CCol6InviteFv(CCol6Invite* self, int flags) {
-    if (self != 0) {
-        if (self != 0) {
-            if (self != 0) {
-                __dt__8CProcessFv(reinterpret_cast<CProcess*>(self), 0);
-            }
-        }
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
+// CCol6Invite::~CCol6Invite() - real member destructor; the base subobject
+// dtors come from the inlined IUIWindow/CTTask<IUIWindow> dtor bodies and the
+// flags-based operator delete is the compiler's own in-charge form.
+CCol6Invite::~CCol6Invite() {}
 
 // CCol6Invite::Init() - set up the invite banner: resolve the three banner
 // strings, bump the two invite counters in the global flag memory by the

@@ -835,8 +835,7 @@ extern "C" void driveVisionRingFx(CVision* self) {
         self->field_261A4 = 0;
         return;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x40000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) != 0) {
         return;
     }
     cf::CfGameManager::getInstance();
@@ -2183,16 +2182,14 @@ int tryEngageVisionCutscene(CVision* self, CVisionObjV* obj, CVisionObjV* target
     if (*(s16*)((u8*)CBattleManager::getInstance() + 0x20c8) != 0) {
         return 0;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x40000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000)) {
         return 0;
     }
     cf::CfGameManager::getInstance();
     if (CfRes_getE24Bit22() != 0) {
         return 0;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x200) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) {
         return 0;
     }
     if (CBattleManager::getInstance()->CheckUnk84Flag(0x200) != 0) {
@@ -2974,8 +2971,7 @@ void releaseVisionSlot(void* a, int b) {
 // run the gate/flag machinery, and refresh or clear each slot's effect.
 extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
     if (slot != 0) {
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x4000000) != 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
             return;
         }
         CVisionBtlSlot* bs = (CVisionBtlSlot*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();

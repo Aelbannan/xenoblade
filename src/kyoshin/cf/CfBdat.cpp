@@ -148,7 +148,7 @@ extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 
 // us-80142a78 - resolve a family/item id into an equip/resource handle.
 // Category 2 reads the ITM_wpnlist name column; 4..8 map onto bdatPcPartsRes slots.
-u32 bdatResolveItem(u32 owner, u32 itemId, u32 flags) {
+u32 bdatResolveItem(u32 owner, u16 itemId, u32 flags) {
     if (itemId == 0) {
         return 0;
     }

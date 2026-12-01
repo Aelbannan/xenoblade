@@ -440,11 +440,9 @@ __attribute__((used)) const double lbl_eu_806677F0 = 4503599627370496.0; // TU p
 __attribute__((used)) const double lbl_eu_806677F8 = 4503601774854144.0; // TU pool: s32->double magic
 
 void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->CheckUnk84Flag(0x10)) return;
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x10000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return;
 
     bool flag = true;
     if (((cf::CBattleManager*)cf::CBattleManager::getInstance())->unk20C8.unk0 == 0) {
@@ -1957,8 +1955,7 @@ void cf::CActorParam::CActorParam_applyArtsStats(void* artsp) {
 // entries decay unk0 by dt*unk8 and unk4 by dt*unkC, clamped to
 // [lbl_eu_806677E8, lbl_eu_80667864].
 void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
     for (int i = 0; i < 8; i++) {
         cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
         if (e->unk14 == 0) continue;
@@ -2636,8 +2633,7 @@ bool cf::CActorParam::CActorParam_isBattleLocked() {
 // initialised with the deltas (f1 clamped, 0x10 = f2/f3 spread).
 void cf::CActorParam::CActorParam_addHate(void* target, float f1, float f2, float f3) {
     CActorParam140Target* arg = static_cast<CActorParam140Target*>(target);
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) return;
     if (arg == NULL) return;
     u32 actorId = arg->field_0x3F10;
     int firstFree = -1; // live across the probes below (retail keeps it in a saved reg)

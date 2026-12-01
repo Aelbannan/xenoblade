@@ -905,10 +905,9 @@ void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float 
 }
 
 void cf::CfObjectMove::CfObjectMove_advanceNpcTarget(const ml::CVec3* vec) {
-    (void)vec;
     cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
     if (target != 0) {
-        CtrlNpcStoreTargetActivate(target);
+        CtrlNpcStoreTargetActivate(target, reinterpret_cast<const cf::CtrlNpcVec3W*>(vec));
     }
 }
 

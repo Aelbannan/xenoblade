@@ -302,7 +302,7 @@ void REvtCam_SetupEvent(CREvtCamera* self, void* eventData, void* someParam) {
                 if ((u32)(u16)(v / 100) == 99 && (u32)(u16)(v % 100) == 99) {
                     EvtSeqPublishIdHalfwords();
                 } else {
-                    func_80086B5C__Q22cf13CfGameManagerFv((u32)(u16)(v / 100), (u32)(u16)(v % 100), 0);
+                    cf::CfGameManager::func_80086B5C((u32)(u16)(v / 100), (u32)(u16)(v % 100), 0);
                     Env_SetClock((CTaskEnvTime*)getGlobalSda(), (int)(u32)(u16)(v / 100), (int)(u32)(u16)(v % 100), 0);
                 }
             }

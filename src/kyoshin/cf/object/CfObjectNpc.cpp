@@ -86,8 +86,7 @@ void CfObjectNpc::CfObject_UnkVirtualFunc4() {
         this->checkStateFlags8(1) == 0) {
         // fall through to timer reset (resetTimer stays true)
     } else {
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x40000) == 0 &&
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000) == 0 &&
             this->checkStateFlags8(1) == 0 &&
             this->checkStateFlags(1) == 0 &&
             this->checkStateFlags(0x10) == 0) {

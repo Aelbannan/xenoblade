@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/CVec3.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/CfEnumListHolder.hpp"
@@ -150,7 +151,7 @@ void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
             CfObjectMove_setMoveSpeed(&battleObj->mSub, 20.0f);
         }
         f32 f31 = battleObj->mSub.sg6C();
-        if (isGlobalCamFlagSet(0x04000000) == 0 && f31 == 1.0f &&
+        if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && f31 == 1.0f &&
             battleObj->mSub.sh10(2) == 0) {
             battleObj->field_3F04 |= 0x40;
         }
@@ -159,7 +160,7 @@ void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
 
     if (testActorStatus(battleObj, &idB, 0x1c) != 0) {
         // Player: drive the actor by its battle-cmd flags.
-        if (isGlobalCamFlagSet(0x04000000) != 0) return;
+        if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) != 0) return;
         if (*(float*)battleObj->bh34() > 1.0f) {
             if (testActorStatus(battleObj, &idC, 0x20000000) == 0) {
                 if (battleObj->bi44() != 0) {
@@ -220,7 +221,7 @@ void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
     // If a live vision target matches, run the removal sequence.
     cf::CfImplEneTarget* tgt =
         (cf::CfImplEneTarget*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-    if (!(isGlobalCamFlagSet(0x04000000) != 0 && tgt != 0 &&
+    if (!(cf::CfGameManager::isGlobalCamFlagSet(0x04000000) != 0 && tgt != 0 &&
           (tgt->field_04 == battleObj->field_3F10 || tgt->field_00 == battleObj->field_3F10))) {
         CfObjectMove_setRegionAttached(&battleObj->mSub, 0);
         self->vf100();

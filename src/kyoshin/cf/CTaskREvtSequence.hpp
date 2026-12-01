@@ -79,11 +79,6 @@ extern u32 sLoadSeqFileCallbacks[6];
 // EvtSeqResolveAnmChr (retail .data:0x80503098).
 extern char lbl_eu_80503098[];
 
-// Retail CfGameManager helper: the retail mangled name is Fv, but the call
-// site passes the halfword pair + 0 (declared with the caller shape, same
-// scheme as CTaskREvent.hpp's CfGameManager helpers).
-extern "C" void func_80086B5C__Q22cf13CfGameManagerFv(int a, int b, int c);
-
 // Imports for the event-sequence batch targets (flat retail names, declared
 // per this header's existing C-linkage pattern).
 // Forward decls so the extern "C" imports below can name the return/arg

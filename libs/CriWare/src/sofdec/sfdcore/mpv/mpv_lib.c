@@ -8,6 +8,20 @@
 s32 mpvlib_ChkFatal(void);
 void mpvlib_InitClip0255(void);
 
+/* Cache-line primitives.  The original CRI MPV source issues dcbi / dcbz_l
+ * inline: no MWCC C intrinsic, SDK wrapper or compiler version emits either
+ * opcode (__dcbi/__dcbz_l compile to external calls on GC/3.0a5.x and every
+ * Wii/1.x), so this is the PLAN 17.6 "original-asm SDK/middleware" minimal
+ * inline cache-op macro.  The operands must live in GPRs, hence the register
+ * qualifiers at the use sites.  Host/non-MWCC builds: cache ops are no-ops. */
+#ifdef __MWERKS__
+#define MPV_DCBI(adr, ofs)   asm { dcbi adr, ofs }
+#define MPV_DCBZ_L(adr, ofs) asm { dcbz_l adr, ofs }
+#else
+#define MPV_DCBI(adr, ofs)   ((void)(adr), (void)(ofs))
+#define MPV_DCBZ_L(adr, ofs) ((void)(adr), (void)(ofs))
+#endif
+
 /* Global Sofdec work area at 0x80602B80 (8-byte header + 0x60-byte config +
  * 0x400-byte clip table).  The config block is also referenced through its own
  * symbol, exactly as retail does. */
@@ -52,8 +66,8 @@ s32 MPV_Init(s32 a, s32 b) {
     s32 err;
     u32 aligned;
     u8* blk;
-    u8* vlc;
-    s32 i;
+    register u8* vlc;
+    register u32 off;
 
     work->verPtr = (u32)MPVLIB_version_str;
     err = mpvlib_ChkFatal();
@@ -71,20 +85,15 @@ s32 MPV_Init(s32 a, s32 b) {
     blk = (u8*)aligned + a * 0xdc0;
     vlc = blk + 0x420;
     if (work->cfg.flushSw & 0x10000000) {
-        /* Retail cache-invalidates + dcbz_l's 0xdf blocks (dcbi/dcbz_l
-         * pair); neither instruction is emittable in GC/3.0a5.2
-         * high-level C (KB dcbi gap), so two __dcbz keep the
-         * countdown-loop shape; both cache opcodes differ (documented
-         * ceiling, MWCC_CASES MPV_Finish). */
-        for (i = 0; i < 0xdf; i++) {
-            __dcbz(vlc, i * 0x20);
-            __dcbz(vlc, i * 0x20);
+        for (off = 0; off < 0x1BE0; off += 0x20) {
+            MPV_DCBI(vlc, off);
+            MPV_DCBZ_L(vlc, off);
         }
     }
     MEM_Copy(&work->cfg, mpvlib_cond_dfl, 0x40);
     work->cfg.hnBase = (u32)blk;
     work->cfg.vlcBase = (u32)vlc;
-    work->cfg.hnNum = (u32)a;
+    work->cfg.hnNum = a;
     work->cfg.memBase = aligned;
     MPVERR_Init();
     MPVHDEC_Init();
@@ -214,16 +223,13 @@ void MPV_Finish(void) {
     MPVUMC_Finish();
     MPVSL_Finish();
     MPVM2V_Finish();
-    // Retail hoists both loads (flag + base) before the branch and runs a
-    // 223-iteration dcbi cache-flush countdown (mtctr/bdnz). __dcbi has no
-    // MWCC intrinsic (KB: dcbi gap); __dcbz keeps the countdown-loop shape.
     {
         u32 flag = lbl_eu_80602B88.flushSw;
-        u8* base = (u8*)lbl_eu_80602B88.vlcBase;
-        u32 off;
+        register u8* base = (u8*)lbl_eu_80602B88.vlcBase;
+        register u32 off;
         if (flag & 0x10000000) {
             for (off = 0; off < 0x1BE0; off += 0x20) {
-                __dcbz(base, off);
+                MPV_DCBI(base, off);
             }
         }
     }
@@ -231,40 +237,35 @@ void MPV_Finish(void) {
 
 void* mpvlib_InitHn(void* self);
 
-void* MPV_Create(void* pool) {
-    /* Scan the handle array for a free slot (state == 1). */
-    s32 n = lbl_eu_80602B88.hnNum;
+/* name-guess: inlined free-handle search.  Retail's found path branches past
+ * the not-found `li r3,0` straight to the caller's NULL test (inlined
+ * `return h`); the count is only ever the CTR, never decremented in a GPR. */
+static MpvHn* mpvlib_SearchFreeHn(void) {
     MpvHn* h = (MpvHn*)lbl_eu_80602B88.memBase;
-
-    for (; n > 0; n--) {
-        if (h->state != MPV_HN_STATE_FREE) {
-            h++;
-        } else {
-            break;
+    s32 i;
+    for (i = 0; i < lbl_eu_80602B88.hnNum; i++, h++) {
+        if (h->state == MPV_HN_STATE_FREE) {
+            return h;
         }
-    }
-    if (n <= 0)
-        h = NULL;
-
-    if (h != NULL) {
-        /* Cache-flush the found block: 110 lines of 32 bytes.
-         * NOTE: retail emits inline dcbi+dcbz_l here; MWCC GC/3.0a5.2 has no
-         * inline __dcbi/__dcbz_l intrinsics (both compile to external calls,
-         * KB ref MWCC_CASES "dcbi intrinsic gap"), so __dcbz - the closest
-         * real intrinsic - keeps the countdown-loop shape; only the cache-op
-         * opcode differs (documented ceiling; see MPV_Finish/MPV_Destroy). */
-        if (lbl_eu_80602B88.flushSw & 0x10000000) {
-            u32 off;
-            s32 i;
-            for (i = 0x6e, off = 0; i != 0; i--) {
-                __dcbz(h, off);
-                __dcbz(h, off);
-                off += 0x20;
-            }
-        }
-        return mpvlib_InitHn(h);
     }
     return NULL;
+}
+
+void* MPV_Create(void* pool) {
+    register MpvHn* h = mpvlib_SearchFreeHn();
+    register u32 off;
+
+    if (h == NULL) {
+        return NULL;
+    }
+    /* Invalidate + locked-cache-zero the found block: 0xDC0 bytes. */
+    if (lbl_eu_80602B88.flushSw & 0x10000000) {
+        for (off = 0; off < 0xDC0; off += 0x20) {
+            MPV_DCBI(h, off);
+            MPV_DCBZ_L(h, off);
+        }
+    }
+    return mpvlib_InitHn(h);
 }
 
 extern u32 sVlcTablePtr0F;
@@ -292,7 +293,7 @@ void* mpvlib_InitHn(void* self) {
     u32 blk11e0 = base + 0x11E0;
     u32 blk1200 = base + 0x1200;
     u32 blk1100 = base + 0x1100;
-    u32 j;
+    s32 j;
 
     *(u32*)(b + 0x990) = sVlcTablePtrExtra;
     *(u32*)(b + 0x994) = sVlcTablePtr15 - 16;
@@ -314,7 +315,7 @@ void* mpvlib_InitHn(void* self) {
     }
     *(u32*)(b + 0xA94) = (u32)self;
     *(u32*)(b + 0xA98) = (u32)sub380;
-    *(u32*)(b + 0xA9C) = (u32)self + 0x500;
+    *(u32*)(b + 0xA9C) = (u32)(sub380 + 0x180);
     *(u32*)(b + 0xD0C) = (u32)self + 0x100;
     *(u32*)(b + 0xD10) = (u32)self + 0x180;
     *(u32*)(b + 0xD14) = (u32)self + 0x200;
@@ -356,7 +357,7 @@ extern void MPVM2V_Destroy(void* self);
 extern void MPVSL_Destroy(void* self);
 extern u32 lbl_eu_80602FEC;
 
-s32 MPV_Destroy(void* self) {
+s32 MPV_Destroy(register void* self) {
     s32 err;
     /* validate handle: NULL or state != 2(active) is an error; on success
        (state == 2) publish the handle to the globals before tearing down. */
@@ -373,14 +374,10 @@ s32 MPV_Destroy(void* self) {
     }
     MPVM2V_Destroy(self);
     MPVSL_Destroy(self);
-    // Retail cache-invalidates 0x6e blocks (dcbi r31,r3 countdown). MWCC
-    // GC/3.0a5.2 has no inline __dcbi intrinsic (it compiles to an external
-    // call); __dcbz keeps the countdown-loop shape; only the opcode differs
-    // (documented ceiling, MWCC_CASES MPV_Finish/MPV_Destroy).
     if (lbl_eu_80602B88.flushSw & 0x10000000) {
-        s32 i;
-        for (i = 0; i < 0x6e; i++) {
-            __dcbz(self, i * 0x20);
+        register u32 off;
+        for (off = 0; off < 0xDC0; off += 0x20) {
+            MPV_DCBI(self, off);
         }
     }
     ((MpvHn*)self)->state = MPV_HN_STATE_FREE;

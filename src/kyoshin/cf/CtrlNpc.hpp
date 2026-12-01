@@ -214,6 +214,9 @@ extern "C" int NpcMove_DispatchState(cf::CCtrlMoveNpc* self);
 extern "C" void CtrlNpcSetupMoveAction(cf::CtrlNpc* self, const ml::CVec3* vec,
                               f32 scale, f32 paramB);
 extern "C" int VecMath_CircleOverlapXZ(const ml::CVec3* sub, const ml::CVec3* v, f32 f1, f32 f2);
+// Store a movement-target position (raw word triple) and kick the character
+// (CtrlNpc.cpp; called from CfObjectMove_advanceNpcTarget).
+void CtrlNpcStoreTargetActivate(cf::CtrlNpc* self, const cf::CtrlNpcVec3W* vec);
 // Same-TU forward decl: keeps the call reloc from CtrlNpcAdvanceBehavior flat.
 extern "C" int CtrlNpcApproachTarget(cf::CtrlNpc* self);
 // CfGameManager helpers: the retail symbols keep the Fv suffix but the real

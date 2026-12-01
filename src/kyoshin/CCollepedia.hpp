@@ -200,7 +200,7 @@ extern "C" u32 CtrlObjectParam_GetStateBitFlag(u16);
 extern "C" u32 CItem_findRecByFamily(u16);
 extern "C" void CItemData_initFromFamily(void*, u16, u32);
 
-u32 KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 
 extern "C" void copyVEC3(void*, const void*);
 

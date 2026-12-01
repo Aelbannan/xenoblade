@@ -217,9 +217,7 @@ extern u32 gmPauseFlags;
 // .sdata2 float pool: menu init float (ctor stores to +0x115C).
 extern const float lbl_eu_80668998;
 
-// MEM2 alloc-handle query (retail-unmangled; C linkage so the zero-arg name
-// stays bare instead of mangling to KyoshinHeap_GetField44__Fv).
-int KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 
 // Scene-active query (retail-unmangled; gates cbRenderBefore draws).
 

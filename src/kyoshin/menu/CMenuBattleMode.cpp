@@ -55,22 +55,6 @@ extern const f32 lbl_eu_80667C80;
 extern const f32 lbl_eu_80667C84;
 // Shared battle ARC resource accessor -- retail calls the unmangled name.
 
-// TU-local mirror of reslist::size(); declaration order walks the counter
-// between cursor and sentinel so MWCC colors cursor->r3, counter->r4,
-// sentinel->r5 like retail (MWCC_CASES "reslist::size() regalloc").
-static inline u32 ActorList1Count(reslist<cf::CfObjectActor*>* list) {
-    // Holding the list pointer live across the sentinel load keeps MWCC from
-    // reusing the call-result register for the sentinel, matching retail.
-    u32 length = 0;
-    _reslist_node<cf::CfObjectActor*>* curNode =
-        list->mStartNodePtr->mNext;
-    _reslist_node<cf::CfObjectActor*>* endNode = list->mStartNodePtr;
-    while (curNode != endNode) {
-        curNode = curNode->mNext;
-        length++;
-    }
-    return length;
-}
 
 // CLEANUP: renamed all unk fields to descriptive names (see header).
 
@@ -143,8 +127,7 @@ run:
     if (IsMenuState621F0() == 0) {
         return;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0xafa40000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {
         return;
     }
 
@@ -155,8 +138,7 @@ run:
             break;
         }
         MapFx_ResolveOwner(player);
-        if (ActorList1Count(
-                &cf::CBattleManager::getInstance()->mActorList1) == 0) {
+        if (cf::CBattleManager::getInstance()->mActorList1.size() == 0) {
             break;
         }
         mLayout->SetAnimationEnable(mAnimLabel, false);
@@ -181,8 +163,7 @@ run:
             break;
         }
         MapFx_ResolveOwner(player);
-        if (ActorList1Count(
-                &cf::CBattleManager::getInstance()->mActorList1) != 0) {
+        if (cf::CBattleManager::getInstance()->mActorList1.size() != 0) {
             break;
         }
         mLayout->SetAnimationEnable(mAnimLabel, false);
@@ -224,8 +205,7 @@ draw:
     if (IsMenuState621F0() == 0) {
         return;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0xafa40000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0xafa40000)) {
         return;
     }
     if (mState == 0) {

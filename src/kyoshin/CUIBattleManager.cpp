@@ -462,8 +462,7 @@ void CUIBattleManager::Move() {
     inst = CUIBattleManager::spInstance;
     if (inst != NULL && inst->unkE8 != 0 &&
         CMenuArtsSelect_isFinished() == 0) {
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x10000000) == 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) == 0) {
             player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {
                 actor = static_cast<CUIBattleActor*>(MapFx_ResolveOwner(NULL));
@@ -504,8 +503,7 @@ void CUIBattleManager::Move() {
                             obj = findObjectById(handle);
                             if (obj != NULL &&
                                 (((CUIBattleAction*)obj)->field_64 & 4) != 0) {
-                                cf::CfGameManager::getInstance();
-                                if (isGlobalCamFlagSet(0x1000000) == 0 &&
+                                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0 &&
                                     CMainMenu_IsOpen() == 0) {
                                     if (UIBattleArtsSelectHandle != (void*)handle ||
                                         CMenuArtsSelect_isCreated() == 0) {

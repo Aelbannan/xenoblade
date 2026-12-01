@@ -100,11 +100,11 @@ nw4r::lyt::ArcResourceAccessor* CLibLayout::createArcResourceAccessor() {
     return new (CLibLayout::spInstance->mAllocHandle) nw4r::lyt::ArcResourceAccessor();
 }
 
-nw4r::lyt::Picture* CLibLayout::createPicture(void) {
+nw4r::lyt::Picture* CLibLayout::createPicture(TPLPalette* pTplRes) {
     void* mem = MEMAllocFromAllocator(&CLibLayout::spInstance->mAllocator,
                                       sizeof(nw4r::lyt::Picture));
     return new (mem) nw4r::lyt::Picture(
-        nw4r::lyt::TexMap(reinterpret_cast<TPLPalette*>(this), 0));
+        nw4r::lyt::TexMap(pTplRes, 0));
 }
 
 nw4r::lyt::TextBox* CLibLayout::createTextbox() {
@@ -113,8 +113,8 @@ nw4r::lyt::TextBox* CLibLayout::createTextbox() {
     return new (mem) nw4r::lyt::TextBox(0);
 }
 
-void CLibLayout::deleteTextboxOrPicture() {
-    MEMFreeToAllocator(&CLibLayout::spInstance->mAllocator, this);
+void CLibLayout::deleteTextboxOrPicture(nw4r::lyt::Pane* pPane) {
+    MEMFreeToAllocator(&CLibLayout::spInstance->mAllocator, pPane);
 }
 
 // No-op override; CLibLayout performs no per-frame work.

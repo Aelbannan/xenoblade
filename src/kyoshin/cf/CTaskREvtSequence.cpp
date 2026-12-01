@@ -273,8 +273,8 @@ void EvtSeqPublishIdHalfwords() {
     // Publish the halfword pair (field_0x116/0x118) to CfGameManager, then to
     // the global-sda consumer; the retail re-reads spEvtSeqState between
     // the two calls (the first call may update it).
-    func_80086B5C__Q22cf13CfGameManagerFv(spEvtSeqState->field_0x116,
-                                          spEvtSeqState->field_0x118, 0);
+    cf::CfGameManager::func_80086B5C(spEvtSeqState->field_0x116,
+                                     spEvtSeqState->field_0x118, 0);
     Env_SetClock((CTaskEnvTime*)getGlobalSda(), spEvtSeqState->field_0x116,
                   spEvtSeqState->field_0x118, 0);
 }
@@ -1029,7 +1029,7 @@ void EvtSeqStartSequence(cf::CTaskREvtSequence* self) {
         ->field_0x5C->field_0xD4 = 20.0f;
     EvtSeqC4Pair* pair = reinterpret_cast<EvtSeqC4Pair*>(self->field_0xC4);
     if (pair->field_0x40 >= 0 && pair->field_0x42 >= 0) {
-        func_80086B5C__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::func_80086B5C(
             (u16)pair->field_0x40, (u16)pair->field_0x42, 0);
         pair = reinterpret_cast<EvtSeqC4Pair*>(self->field_0xC4);
         Env_SetClock((CTaskEnvTime*)getGlobalSda(), (u16)pair->field_0x40,
@@ -1478,8 +1478,8 @@ void EvtSeqFinishSequence(cf::CTaskREvtSequence* self) {
     // manager is up and the presentation flag is clear) push a flat fade vec
     // into the scene. Then run the sequence teardown chain and, if the camera
     // manager holds a live player object, restore its fov/position floats.
-    func_80086B5C__Q22cf13CfGameManagerFv(self->field_0x116,
-                                          self->field_0x118, 0);
+    cf::CfGameManager::func_80086B5C(self->field_0x116,
+                                     self->field_0x118, 0);
     Env_SetClock((CTaskEnvTime*)getGlobalSda(), self->field_0x116, self->field_0x118, 0);
     seedReloadTmr(self->field_0x134);
     EvtSeqScnView* scene = reinterpret_cast<EvtSeqScnView*>(gmScene);

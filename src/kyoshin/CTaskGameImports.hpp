@@ -43,16 +43,12 @@ class CTaskGameCf; // task created by CTaskGame_moveStartMission (create__Q22cf1
 // unkD8 CRI handle + volume), so declare the mangled symbols with the caller's
 // shape (same scheme as cf/CTaskREvent.hpp). extern "C" keeps the retail
 // verbatim symbol (C++ linkage would append an __F-arg mangling suffix).
-extern "C" void setStreamVolume__7CLibCriFv(int handle, float volume);
-extern "C" int getStreamPosition__7CLibCriFv(int handle);
-extern "C" int stopStream__7CLibCriFv(int handle);
 // CRI streaming-play volume/rate setter (4-arg form; same caller-shape scheme
 // as the members above).
 extern "C" void fadeStreamVolume__7CLibCriFv(s32 handle, float volume, float time, s32 mode);
 // CRI handle-state query / active-set (caller-shape scheme as above; retail
 // CTaskGame_updateStream branches on the query result and forwards the booleanized OR
 // of two gates as the active flag).
-extern "C" int isStreamActive__7CLibCriFv(int handle);
 extern "C" void setStreamPause__7CLibCriFv(int handle, bool active);
 // Frame-time getter (CDeviceVI; retail verbatim name).
 extern "C" f32 getSecPerFrame__9CDeviceVIFv();
@@ -376,7 +372,6 @@ extern "C" void CUICfManager_openSaveMenu();
 extern "C" u32 Scn_GetUnk80Resource(CScnNw4r* scene);
 int formatVoiceFilePath(char* buffer, int index, int value);
 
-extern "C" u32 calcStreamBufferSize__7CLibCriFv(int arg);
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
 int hasPackFile(const char* pName);
 extern "C" int func_804DDD54(const char* ext, const char* path, u32* v0, u32* v1, u32* v2, u32* v3);

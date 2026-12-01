@@ -509,17 +509,19 @@ def _postprocess_data_copy(project: Project, decomp: Path) -> Path | None:
     if not script.is_file():
         return None
     try:
-        from tools.postprocess_reloc_names import UNIT_RULES  # type: ignore[import-not-found]
+        from tools.postprocess_reloc_names import (  # type: ignore[import-not-found]
+            unit_has_rules,
+            unit_path_for_rules,
+        )
     except Exception:
         return None
-    # Keys may carry a "#<symbol-substring>" scope (same-basename twins across
-    # libs); the plain basename still gates whether any rule exists.
-    if not any(k.partition("#")[0] == Path(decomp).name for k in UNIT_RULES):
+    if not unit_has_rules(decomp):
         return None
     scratch = project.root / ".scratch"
     scratch.mkdir(parents=True, exist_ok=True)
     tmpdir = Path(tempfile.mkdtemp(prefix="data-diff-", dir=scratch))
-    tmp = tmpdir / Path(decomp).name
+    tmp = tmpdir / unit_path_for_rules(decomp)
+    tmp.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(decomp, tmp)
     subprocess.run(
         [sys.executable, str(script), str(tmp)],

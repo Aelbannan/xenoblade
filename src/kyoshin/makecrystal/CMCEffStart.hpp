@@ -23,7 +23,7 @@ public:
     virtual void init();
     void update();
     void destroy();
-    u8 isFinished();
+    int isFinished();
     // Retail vtable lbl_eu_80536114 word 4 (+0x10) is startInAnim (the slot
     // dispatched by CModelDispMakeCrystal's state runners; the UpRed/UpBlue/
     // UpGreen/UpRank/Divide leaves carry their play() at the same +0x10 word).
@@ -177,7 +177,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
-    u8 isFinished();
+    int isFinished();
     void startIn();
     void startOut();
     void startChange();
@@ -246,7 +246,7 @@ public:
     void update();
     void draw(nw4r::lyt::DrawInfo*);
     void destroy();
-    u8 isFinished();
+    int isFinished();
     void startIn();
     void startOut();
     void startChange();

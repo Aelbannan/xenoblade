@@ -1133,10 +1133,9 @@ extern "C" int handleActKind(cf::CtrlAct* self) {
     // beq -> shared tail and the body inline; the early-return form inverts
     // the first branch.
     if (self->mFlags58.mKind != 0) {
-    cf::CfGameManager::getInstance();
     // NOTE: retail materializes this mask with lis -> the real value is
     // 0x04000000, not 0x400.
-    if (isGlobalCamFlagSet(0x04000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
         self->mField14 = 0.0f;
         return 1;
     }

@@ -3453,7 +3453,7 @@ UI::CPassiveSkill::~CPassiveSkill() {}
 
 // Callee declarations (retail plain/mangled names; also declared in
 // CArtsInfo.hpp / CCollepedia.hpp for their TUs).
-u32 KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 // CSysWin::~CSysWin() is declared in kyoshin/CSysWin.hpp; use the real dtor.
 
 // Skill-data load + learned-flag sweep (retail CPassiveSkill_loadSkillData): load the two

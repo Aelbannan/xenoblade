@@ -1278,13 +1278,12 @@ def generate_build_ninja(
                 built_obj_path = asm_build(obj, obj.asm_path, obj.asm_obj_path)
 
             if link_built_obj and built_obj_path is not None:
-                if unit_has_rules(built_obj_path.name):
+                if unit_has_rules(built_obj_path):
                     # §17.6 link-time postprocess: emit a *.reloc.o copy so the
                     # final DOL carries the retail reshape (the original object
-                    # stays untouched for objdiff/split checks).  Scoped keys
-                    # ("Foo.o#<symbol-substring>") are selected at postprocess
-                    # time by select_unit_rules(); this configure-time check only
-                    # needs the basename (the object is not built yet).
+                    # stays untouched for objdiff/split checks).  UNIT_RULES is
+                    # keyed by unit path so same-basename twins across libs
+                    # (nw4r vs nw4hbm) never collide.
                     pp_obj = built_obj_path.with_name(
                         built_obj_path.stem + ".reloc.o"
                     )

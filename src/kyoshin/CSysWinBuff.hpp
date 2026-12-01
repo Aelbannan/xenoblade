@@ -37,7 +37,7 @@ void* Bdat_GetTable_AA34();
 
 // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
 }
-u32 KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 s32 MenuTutorialIsCreated();
 
 // CSysWinBuff::OnFileEvent's body lives in the .cpp (retail keeps it out of

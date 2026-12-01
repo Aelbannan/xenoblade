@@ -89,8 +89,7 @@ void CtrlRemote_FrameUpdate(CtrlPcVf44* self)
         self->mField5C->mSub3ED4->vf10(0x800, 1);
     }
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
     }
 
@@ -156,8 +155,7 @@ void func_80098EF8(CtrlPcVf38* self)
                     self->mField5C->mField3F60->mField510 = pos->f[1];
                 }
             } else {
-                cf::CfGameManager::getInstance();
-                if (isGlobalCamFlagSet(0x4000000) == 0) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
                     CtrlPlayerSub3F60* s = self->mField5C->mField3F60;
                     u32 f4ec = s->mField4EC;
                     if ((f4ec & 0x10) != 0) {
@@ -227,8 +225,7 @@ void func_80098EF8(CtrlPcVf38* self)
                     self->mField5C->mField3F60->mFieldC |= 0x400;
                 }
             } else {
-                cf::CfGameManager::getInstance();
-                if (isGlobalCamFlagSet(0x4000000) != 0) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
                     self->mField8 = 0.0f;
                     if (self->mField5C->mField3F60 != NULL) {
                         self->mField5C->mField3F60->mFieldC |= 0x400;
@@ -537,8 +534,7 @@ static int probePlayerCtrl(cf::CtrlPc* self, u32* out, int gate)
 void CtrlRemote_PollPadLatchBit(cf::CtrlPc* self)
 {
     bool flag = true;
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
     if (isBattleStatusActive(&self->mField5C->mField8, 0xf) != 0 ||
@@ -842,8 +838,7 @@ void CtrlRemote_MenuBattleSweep(CtrlPcVf37State* self)
     CtrlVoiceHandle* actionSrc =
         (CtrlVoiceHandle*)findObjectById(
             (s32)((CfObjAe80*)Selector_GetInstance())->mField90E4);
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
 
@@ -1006,8 +1001,7 @@ void CtrlRemote_PollActionLatchBit8(CtrlPcVf38* self)
     cf::CfGameManager::getInstance();
     cf::CfGameManager::getCameraDataBlock();
     void* handle = findObjectById(((CfObjAe80*)Selector_GetInstance())->mField90E4);
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
     }
 
@@ -1149,8 +1143,7 @@ void CtrlRemote_MenuComboSweep(CtrlPcVf38* self)
             ->mField20C8 != 0) {
         return;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
     u32 mask = cf::CfGameManager::isClassicController(-1)
@@ -1494,8 +1487,7 @@ void CtrlRemote_NopStubBeta() {}
 // (bits 0xA0000000 / 0x40000000).
 void CtrlRemote_MirrorMenuVoiceBits(CtrlPcVf38State* self)
 {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
     if (CMainMenu_GetInstancePtr() != 0) {

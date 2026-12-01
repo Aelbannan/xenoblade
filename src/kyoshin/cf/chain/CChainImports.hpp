@@ -155,7 +155,7 @@ extern "C" {
     void CChain_AdvanceChainLink(cf::CChain* self);
     void CChain_TryExtend(cf::CChain* self);
     void CChain_DriveChainExtend(cf::CChain* self);
-    extern "C" void Chain_FindOrCreateActor(cf::CChainActorList* self, u32 key);
+    extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, u32 key); // CChainActorList.cpp
 
 
 

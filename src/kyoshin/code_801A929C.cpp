@@ -687,7 +687,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
 
     // Key scans: is any entry keyed 0x65 (else 0x66) present in the singleton?
     int keyFlag = 0;
-    if (getEffectFlagState__Q22cf13CfGameManagerFv() != 0) {
+    if (cf::CfGameManager::getEffectFlagState() != 0) {
         CtrlStateWork* work = gpBattleCtrlStateWork;
         BdatTable* table = gpBattleCtrlBdatTable;
         if (work != NULL && table != NULL) {
@@ -703,7 +703,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
             }
         }
     }
-    if (keyFlag == 0 && getEffectFlagState__Q22cf13CfGameManagerFv() != 0) {
+    if (keyFlag == 0 && cf::CfGameManager::getEffectFlagState() != 0) {
         CtrlStateWork* work = gpBattleCtrlStateWork;
         BdatTable* table = gpBattleCtrlBdatTable;
         if (work != NULL && table != NULL) {
@@ -943,7 +943,7 @@ extern BdatTable* gpBattleCtrlBdatTable;
 // whether any entry's key (+0x2E) equals id.
 // ----------------------------------------------------------------------------
 bool BattleWork_CheckEffectTableReady(u32 id) {
-    if (getEffectFlagState__Q22cf13CfGameManagerFv() == 0) {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
         return false;
     }
     BdatTable* table = gpBattleCtrlBdatTable;
@@ -974,7 +974,7 @@ bool BattleWork_CheckEffectTableReady(u32 id) {
 // The singleton global is re-read before each access, matching retail.
 // ----------------------------------------------------------------------------
 extern "C" void BattleWork_ApplyVolume(u32 id, u32 kind, int store, float scale) {
-    if (getEffectFlagState__Q22cf13CfGameManagerFv() == 0) {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
     BdatTable* table = gpBattleCtrlBdatTable;

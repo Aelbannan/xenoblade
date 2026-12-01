@@ -84,8 +84,7 @@ void CtrlEnemy_UnkFunc_800877A8(cf::CtrlEnemy* self) {
     void* enemy;
     int kept;
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x1000000) != 0) goto fail;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) goto fail;
     actor = self->field_0x80;
     w34 = *actor->field_04->b030();
     if (testActorStatus(actor, &w34, 0x1) != 0) goto fail;
@@ -165,7 +164,7 @@ L_8852C:
     if (CtrlMoveEne_TryLatchTargetActor(&self->mSub84, enemy) != 0) kept = 1;
 L_8854C:
         if (gmGameFlags & 0x2000) {
-            if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) kept = 0;
+            if (cf::CfGameManager::isSceneReadyForInput() == 0) kept = 0;
         }
         if (kept != 0) {
             self->field_0x80->mSub.s050((u32)enemy);

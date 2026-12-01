@@ -25,7 +25,7 @@
 // Scn_QueryUnk80State: retail branches here WITHOUT setting up r3 (stale-register
 // call), so this TU keeps a private no-arg declaration and must not include
 // libs/monolib/src/scn/CScn_8049603C.hpp (owner: monolib CScn).
-extern "C" void* Scn_QueryUnk80State();
+extern "C" ml::CCol4* Scn_QueryUnk80State(); // returns the scene fade-colour block
 extern "C" void ScnCamPointAt(void* cam, f32 f, void* pos, void* arg);
 
 // (C++11 static_assert / illegal offsetof constant expressions) and
@@ -65,7 +65,6 @@ extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
                                 const void* dst_type, void* src2dst);
 extern const void* __RTTI__Q22cf11CfCamFollow[2];
 extern const void* lbl_eu_80661B30[2];
-// C++-linkage global; MWCC mangles it to isGlobalCamFlagSet__Fi (the retail name).
 
 // Cross-TU imports (flat retail names).
 // ScnRes_VertRayForward_E398's retail ABI passes two FP args after the four GPR args
@@ -647,9 +646,9 @@ extern "C" void* cfCam_getUnk6CPtr(void* ptr) {
 extern "C" int cfCam_getBit19_0x0C(void* _this) {
     return ((*(unsigned*)((char*)_this + 0xc)) >> 19) & 1;
 }
-// isGlobalCamFlagSet__Fi: flag-bit probe.  Retail codegen is the branchless idiom
+// CfGameManager::isGlobalCamFlagSet: flag-bit probe.  Retail codegen is the branchless idiom
 // r0 = flag; r3 = r0 & mask; r3 = -r3; r0 = r0 | r3; return r0 & 1.
-bool isGlobalCamFlagSet(int mask) {
+bool cf::CfGameManager::isGlobalCamFlagSet(int mask) {
     unsigned int flag = gmGameFlags;
     unsigned int x = flag & (unsigned int)mask;
     return ((((unsigned int)-(int)x | x) >> 31) & 1) != 0;
@@ -1154,7 +1153,7 @@ extern "C" int cfCam_getBit12_04(void* self) {
 extern "C" void cfCam_clearBits1200(void* self) {
     *reinterpret_cast<u32*>(reinterpret_cast<char*>(self) + 4) &= 0xFFFFEDFFu;
 }
-// Retail cfCam_copyBlock16: copy 16 bytes.
+// Retail cfCam_copyBlock16: copy a CCol4 (the scene fade colour).
 // Retail cfCam_getActiveObj: tail-call the event-manager check with flag 0.
 cf::CfObject* cfCam_getActiveObj(CfCamEventManager* mgr) {
     return reinterpret_cast<cf::CfObject*>(CamEvtFetchSlotPtr(mgr, 0));
@@ -1198,17 +1197,8 @@ extern "C" void cfCam_setTransCol(float* mtx, const float* v) {
     mtx[7] = v[1];
     mtx[11] = v[2];
 }
-void cfCam_copyBlock16(void* dst, void* src) {
-    const u32* s = static_cast<const u32*>(src);
-    u32* d = static_cast<u32*>(dst);
-    u32 w0 = s[0];
-    u32 w1 = s[1];
-    u32 w2 = s[2];
-    u32 w3 = s[3];
-    d[0] = w0;
-    d[1] = w1;
-    d[2] = w2;
-    d[3] = w3;
+void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src) {
+    *dst = *src;
 }
 int cfCam_getBit27_64(void* self) { return (*reinterpret_cast<u32*>(reinterpret_cast<char*>(self) + 100) >> 27) & 1; }
 void cfCam_copyWordA(void* dst, void* src) { *static_cast<u32*>(dst) = *static_cast<u32*>(src); }
@@ -2239,7 +2229,7 @@ void frameDriver(cf::CfCamFollow* self, float argF) {
     }
     cfCam_advanceFollowCam(self, &stack80);
     cfCam_nop2194(self, &stack80);
-    isGlobalCamFlagSet(0x200);
+    cf::CfGameManager::isGlobalCamFlagSet(0x200);
     if (cfCam_testUnk04M(reinterpret_cast<int>(self), 0x1000000) != 0) {
         cfCam_isClassicPad(self, lbl_eu_806662DC);
         if (camPadLngHld11(self) != 0 &&
@@ -2582,7 +2572,7 @@ int cfCam_selectCamTarget(cf::CfCamFollow* self, void* arg, float* out1, float* 
             }
         }
     }
-    int flags2 = CfRes_getE24Bit22() | (int)isGlobalCamFlagSet(0xABA40000) |
+    int flags2 = CfRes_getE24Bit22() | (int)cf::CfGameManager::isGlobalCamFlagSet(0xABA40000) |
                  (int)cfCam_getE28Bit24();
     if (cfCam_testUnk04M(reinterpret_cast<int>(self), 0xC10) == 0 && uiBusy == 0) {
         if (self->unk254 != 0) {
@@ -3085,7 +3075,7 @@ void cfCam_updateFrame(cf::CfCamFollow* self) {
     ml::CVec3 stack90;
     ml::CVec3 stack84;
     ml::CVec3 stack78;
-    ml::CQuat stack68;
+    ml::CCol4 stack68;
     ml::CVec3 stack5C;
     ml::CVec3 stack50;
     ml::CVec3 stack44;
@@ -3148,7 +3138,7 @@ void cfCam_updateFrame(cf::CfCamFollow* self) {
     int hasUnk80 = 0;
     if (CfRes_getD80Flag() != 0) {
         cfCam_copyBlock16(&stack68, Scn_QueryUnk80State());
-        if (stack68.w >= lbl_eu_8066638C) {
+        if (stack68.a >= lbl_eu_8066638C) {
             hasUnk80 = 1;
         }
     }
@@ -3503,7 +3493,7 @@ void cfCam_nop2194(cf::CfCamFollow* self, void* arg){}
 void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self,
                                         const ml::CVec3* dir, const f32* angles,
                                         float f) {
-    if (isGlobalCamFlagSet(0x200) != 0) {
+    if (cf::CfGameManager::isGlobalCamFlagSet(0x200) != 0) {
         copyVec3f(out, reinterpret_cast<const ml::CVec3*>(self->unk1C + 24));
         return;
     }

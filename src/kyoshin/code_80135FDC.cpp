@@ -614,7 +614,7 @@ void buildLayout(
     nw4r::lyt::Layout** ppLayout,
     nw4r::lyt::ArcResourceAccessor* accessor,
     const char* name) {
-    *ppLayout = createLayout__10CLibLayoutFv();
+    *ppLayout = CLibLayout::createLayout();
     void* resource = accessor->GetResource(0, name, 0);
     (*ppLayout)->Build(resource, accessor);
 }

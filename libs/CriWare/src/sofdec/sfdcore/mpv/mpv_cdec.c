@@ -124,13 +124,13 @@ int mpvcdec_IntraBlocksInt1(MpvHn* self) {
     /* Per-decode block descriptor at handle+0x9c4 */
     {
     MpvIntraBlock *blk = &dec->intraBlk;
-    blk->ref = (u32)dec->plane[0];
-    blk->work = (u32)dec->intraWorkB;
     blk->quant = dec->intraQuant;
-    blk->src = (u32)&dec->intraSrc[0];
-    blk->dst = dec->intraParamA;
+    blk->work = (u32)dec->intraWorkB;
     blk->flag = 0;
+    blk->dst = dec->intraParamA;
+    blk->src = (u32)&dec->intraSrc[0];
 
+    blk->ref = (u32)dec->plane[0];
     h = dec->intraFn(dec, blk);
 
     blk->ref = (u32)dec->plane[1];

@@ -317,8 +317,7 @@ int voiceEvent(VMThread* pThread) {
 
 int isVoiceEvent(VMThread* pThread) {
     int result = 0;
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x10000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
         if (!CMenuArtsSelect_isCreated() && menuPTStateIsActive() == 0) {
             result = 1;
         }

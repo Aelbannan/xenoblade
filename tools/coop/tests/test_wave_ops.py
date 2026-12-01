@@ -1,5 +1,6 @@
 import io
 import json
+import os
 import subprocess
 import tempfile
 import unittest
@@ -1657,6 +1658,221 @@ class HeaderDefinedTargetTests(unittest.TestCase):
         # Once src/other.cpp is updated (no dangling refs left) -> check_review passes
         self._mk("src/other.cpp", "void other() { newSym__3FooFi(0); }\n")
         self.assertEqual(wave_ops.check_review("WSR"), [])
+
+    def test_select_skips_pool_only_diamond_and_picks_first_user_blocker(self):
+        self._mk("src/kyoshin/PoolUnit.cpp", "void poolDiamond() {}\nvoid blockerFn() {}\n")
+        self._mk("src/kyoshin/OnlyDiamond.cpp", "void onlyDiamond() {}\n")
+        self._mk("src/kyoshin/NormalUnit.cpp", "void normalFn() {}\n")
+        census = {
+            "time": 1.0,
+            "errors": {},
+            "units": {
+                "kyoshin/PoolUnit": [
+                    {
+                        "symbol": "poolDiamond",
+                        "mark": "◇",
+                        "objdiff_percent": 100.0,
+                        "structural": 1,
+                        "reg_swap": 0,
+                        "pure_reg_swap": 0,
+                        "retail_size": 128,
+                        "decomp_size": 128,
+                        "unpaired": False,
+                        "pool_only": True,
+                        "first_user_blocker": "blockerFn",
+                    },
+                    {
+                        "symbol": "blockerFn",
+                        "mark": "✗",
+                        "objdiff_percent": 99.8,  # above default hi=90, but first-user blocker!
+                        "structural": 1,
+                        "reg_swap": 0,
+                        "pure_reg_swap": 0,
+                        "retail_size": 160,
+                        "decomp_size": 160,
+                        "unpaired": False,
+                    },
+                ],
+                "kyoshin/OnlyDiamond": [
+                    {
+                        "symbol": "onlyDiamond",
+                        "mark": "◇",
+                        "objdiff_percent": 100.0,
+                        "structural": 1,
+                        "reg_swap": 0,
+                        "pure_reg_swap": 0,
+                        "retail_size": 96,
+                        "decomp_size": 96,
+                        "unpaired": False,
+                        "pool_only": True,
+                    },
+                ],
+                "kyoshin/NormalUnit": [
+                    {
+                        "symbol": "normalFn",
+                        "mark": "✗",
+                        "objdiff_percent": 75.0,
+                        "structural": 2,
+                        "reg_swap": 0,
+                        "pure_reg_swap": 0,
+                        "retail_size": 120,
+                        "decomp_size": 120,
+                        "unpaired": False,
+                    },
+                ],
+            },
+        }
+        cpath = Path(self.tmp.name) / "census.json"
+        cpath.write_text(json.dumps(census))
+
+        # func mode: pool-only ◇ skipped even with hi=100; blockerFn (99.8%) selected; OnlyDiamond skipped
+        picked_func = wave.select("WFP", n=10, hi=100.0, dry=True, census_path=cpath)
+        syms_func = [(p["unit"], p["symbol"]) for p in picked_func]
+        self.assertIn(("kyoshin/PoolUnit", "blockerFn"), syms_func)
+        self.assertIn(("kyoshin/NormalUnit", "normalFn"), syms_func)
+        self.assertNotIn(("kyoshin/PoolUnit", "poolDiamond"), syms_func)
+        self.assertNotIn(("kyoshin/OnlyDiamond", "onlyDiamond"), syms_func)
+
+        # unit mode: OnlyDiamond skipped; PoolUnit targets only blockerFn (poolDiamond stripped)
+        picked_unit = wave.select("WFP", n=10, mode="unit", dry=True, census_path=cpath)
+        by_u = {p["unit"]: p["symbol"] for p in picked_unit}
+        self.assertNotIn("kyoshin/OnlyDiamond", by_u)
+        self.assertEqual(by_u.get("kyoshin/PoolUnit"), "blockerFn")
+
+        # pool-blocked:<unit> history tag also skips a symbol
+        self.hist_path.write_text(
+            json.dumps({
+                "wave": "WPREV",
+                "task": "WPREV-00",
+                "unit": "kyoshin/NormalUnit",
+                "symbol": "normalFn",
+                "result": "PARTIAL pool-blocked:kyoshin/NormalUnit",
+                "verdict": "review",
+                "src_sha": "different_sha",
+            }) + "\n"
+        )
+        picked_after = wave.select("WFP", n=10, hi=100.0, dry=True, census_path=cpath)
+        self.assertNotIn("normalFn", [p["symbol"] for p in picked_after])
+
+    def test_census_and_select_respect_fresher_last_snapshot(self):
+        self._mk("src/kyoshin/Alpha.cpp", "void fnDone() {}\nvoid fnTodo() {}\n")
+        self._mk("src/kyoshin/Beta.cpp", "void fnBetaDone() {}\n")
+        rep_path = self.root / "build" / "us" / "report.json"
+        rep_path.parent.mkdir(parents=True, exist_ok=True)
+        rep_path.write_text(json.dumps({
+            "units": [
+                {
+                    "name": "main/kyoshin/Alpha",
+                    "functions": [
+                        {"name": "fnDone", "fuzzy_match_percent": 75.0},
+                        {"name": "fnTodo", "fuzzy_match_percent": 70.0},
+                    ],
+                },
+                {
+                    "name": "main/kyoshin/Beta",
+                    "functions": [{"name": "fnBetaDone", "fuzzy_match_percent": 80.0}],
+                },
+            ]
+        }))
+        snap_path = self.root / "tools" / "coop" / "land" / "state" / "last_snapshot.json"
+        snap_path.parent.mkdir(parents=True, exist_ok=True)
+        snap_path.write_text(json.dumps({
+            "units": {
+                "main/kyoshin/Alpha": {"fns": {"fnDone": "✓", "fnTodo": "✗"}},
+                "main/kyoshin/Beta": {"fns": {"fnBetaDone": "✓"}},
+            }
+        }))
+        # Make snapshot strictly NEWER than report.json
+        os.utime(rep_path, (1000.0, 1000.0))
+        os.utime(snap_path, (2000.0, 2000.0))
+
+        # 1) wave.census overlays ✓ from fresher last_snapshot.json
+        fake_rows = {
+            "kyoshin/Alpha": [
+                {"symbol": "fnDone", "mark": "✗", "objdiff_percent": 75.0, "structural": 2,
+                 "reg_swap": 0, "pure_reg_swap": 0, "retail_size": 64, "decomp_size": 64, "unpaired": False},
+                {"symbol": "fnTodo", "mark": "✗", "objdiff_percent": 70.0, "structural": 2,
+                 "reg_swap": 0, "pure_reg_swap": 0, "retail_size": 64, "decomp_size": 64, "unpaired": False},
+            ],
+            "kyoshin/Beta": [
+                {"symbol": "fnBetaDone", "mark": "✗", "objdiff_percent": 80.0, "structural": 1,
+                 "reg_swap": 0, "pure_reg_swap": 0, "retail_size": 64, "decomp_size": 64, "unpaired": False},
+            ],
+        }
+        with mock.patch.object(wave, "_units", return_value=["kyoshin/Alpha", "kyoshin/Beta"]), \
+             mock.patch.object(wave, "_unit_rows", side_effect=lambda u: (u, [dict(r) for r in fake_rows[u]])):
+            c_fresh = wave.census(jobs=1, dry=True, report_path=rep_path, snapshot_path=snap_path)
+        alpha_marks = {r["symbol"]: r["mark"] for r in c_fresh["units"]["kyoshin/Alpha"]}
+        beta_marks = {r["symbol"]: r["mark"] for r in c_fresh["units"]["kyoshin/Beta"]}
+        self.assertEqual(alpha_marks, {"fnDone": "✓", "fnTodo": "✗"})
+        self.assertEqual(beta_marks, {"fnBetaDone": "✓"})
+
+        # 2) wave.select (func, unit, and plan modes) skips ✓ in fresher last_snapshot.json
+        stale_census = {"time": 1.0, "errors": {}, "units": fake_rows}
+        cpath = Path(self.tmp.name) / "stale_census.json"
+        cpath.write_text(json.dumps(stale_census))
+        picked_func = wave.select("WF1", n=10, dry=True, census_path=cpath, report_path=rep_path, snapshot_path=snap_path)
+        self.assertEqual([(p["unit"], p["symbol"]) for p in picked_func], [("kyoshin/Alpha", "fnTodo")])
+
+        picked_unit = wave.select("WF2", n=10, mode="unit", dry=True, census_path=cpath, report_path=rep_path, snapshot_path=snap_path)
+        self.assertEqual([(p["unit"], p["symbol"]) for p in picked_unit], [("kyoshin/Alpha", "fnTodo")])
+
+        plan_p = Path(self.tmp.name) / "plan.json"
+        plan_p.write_text(json.dumps({
+            "functions": [
+                {"unit": "main/kyoshin/Alpha", "symbol": "fnDone", "root_cause": "r", "size": 64, "pct": 75.0},
+                {"unit": "main/kyoshin/Alpha", "symbol": "fnTodo", "root_cause": "r", "size": 64, "pct": 70.0},
+                {"unit": "main/kyoshin/Beta", "symbol": "fnBetaDone", "root_cause": "r", "size": 64, "pct": 80.0},
+            ]
+        }))
+        picked_plan = wave.select(
+            "WF3", n=10, pool="plan", plan_path=plan_p, dry=True, report_path=rep_path, snapshot_path=snap_path
+        )
+        self.assertEqual([(p["unit"], p["symbol"]) for p in picked_plan], [("kyoshin/Alpha", "fnTodo")])
+
+        # 3) When report.json is NEWER than last_snapshot.json, snapshot is NOT overlaid
+        os.utime(rep_path, (3000.0, 3000.0))
+        picked_old_snap = wave.select(
+            "WF4", n=10, pool="plan", plan_path=plan_p, dry=True, report_path=rep_path, snapshot_path=snap_path
+        )
+        syms_old = {p["unit"]: p["symbol"] for p in picked_old_snap}
+        self.assertEqual(syms_old["kyoshin/Beta"], "fnBetaDone")
+        self.assertIn("fnDone", syms_old["kyoshin/Alpha"])
+
+    def test_prep_supports_hand_appended_targets_and_logs_skipped_rows(self):
+        self._mk("src/kyoshin/A.cpp", "void fnA() {}\n")
+        self._mk("src/kyoshin/B.cpp", "void fnB() {}\n")
+        wd = self.waves_dir / "WH"
+        wd.mkdir(parents=True)
+        row_a = "WH-00\tds\tkyoshin/A\tfnA\t80.0\t1\t64\tsrc/kyoshin/A.cpp\n"
+        row_b = "WH-01\tds\tkyoshin/B\tfnB\t85.0\t1\t64\tsrc/kyoshin/B.cpp\n"
+        tsv = wd / "targets.tsv"
+        sel = wd / "targets.sel.tsv"
+
+        # Case 1: hand-appended row in targets.tsv (targets.tsv newer than targets.sel.tsv) -> supported!
+        sel.write_text(row_a)
+        tsv.write_text(row_a + row_b)
+        os.utime(sel, (1000.0, 1000.0))
+        os.utime(tsv, (2000.0, 2000.0))
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", return_value="DIFF"):
+            rows = wave.prep("WH")
+        self.assertEqual([r["task"] for r in rows], ["WH-00", "WH-01"])
+        self.assertTrue((self.packs_dir / "WH-01.md").is_file())
+        self.assertTrue((wd / "WH-01.prompt").is_file())
+        self.assertTrue((wd / "WH-01.files").is_file())
+
+        # Case 2: targets.sel.tsv is newer/trimmed -> prep respects trim AND prints why WH-01 was skipped
+        os.utime(tsv, (1000.0, 1000.0))
+        os.utime(sel, (2000.0, 2000.0))
+        err = io.StringIO()
+        with mock.patch.object(wave.ledger, "unledgered", return_value=[]), \
+             mock.patch.object(pack, "_hexdiff", return_value="DIFF"), \
+             redirect_stderr(err):
+            rows2 = wave.prep("WH")
+        self.assertEqual([r["task"] for r in rows2], ["WH-00"])
+        self.assertIn("SKIP prep WH-01:", err.getvalue())
+        self.assertIn("targets.sel.tsv", err.getvalue())
 
 
 if __name__ == "__main__":

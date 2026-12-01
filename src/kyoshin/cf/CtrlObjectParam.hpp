@@ -58,7 +58,7 @@ extern const void* lbl_eu_805280D8[4];  // arts stat column-name pointer table (
 // CfBdat.cpp / CActorParam.cpp / CItemBoxInfo.cpp). extern "C" keeps the
 // call-site relocs at the plain retail names (same convention as the
 // CfResPcImpl.hpp / CAIAction.hpp import blocks).
-u32 bdatResolveItem(u32 arg1, u32 arg2, u32 arg3);                     // CfBdat.cpp
+u32 bdatResolveItem(u32 arg1, u16 arg2, u32 arg3);                     // CfBdat.cpp
 
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);   // CfBdat.cpp
 

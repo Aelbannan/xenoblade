@@ -413,7 +413,6 @@ int moveBaseSeekTo(cf::CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
 // getInstance__Q22cf14CBattleManagerFv is declared by
 // kyoshin/cf/CBattleManager.hpp (via cf/CtrlPc.hpp's include chain).
 // CfGameManager::getInstance / getPlayer are declared by kyoshin/cf/CfGameManager.hpp.
-int isSceneReadyForInput__Q22cf13CfGameManagerFv(void);
 int isBattleStatusActive(void* obj, int id);
 void* findBattleStatusEntry(void* obj, u32 id);   // aligned with CAIAction.hpp (u32 param, per CBattleState.cpp def)
 void unregisterBattleActor(void* mgr, void* target);

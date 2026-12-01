@@ -1175,7 +1175,7 @@ extern "C" void mineUpdateAll(CfMapMineManager* self) {
     if (unk != 0) {
         if ((*(u32*)((u8*)unk + 0x4) & 0x01000000) != 0) return;
     }
-    if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) return;
+    if (cf::CfGameManager::isSceneReadyForInput() == 0) return;
     if ((gmGameFlags & 0x00002000) != 0) return;
     CPad* pad = cf::CfGameManager::getCurrentPad();
     if ((pad->mPressedButtonFlags & 0x00000010) == 0) return;

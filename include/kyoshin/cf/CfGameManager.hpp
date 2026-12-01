@@ -138,6 +138,9 @@ namespace cf{
         CfGameManager();
 
         static CfGameManager* getInstance();
+        // Presentation/event flag probe on gmGameFlags (defined in CfCam.cpp).
+        // Retail callers evaluate getInstance() first, then pass only the mask.
+        static bool isGlobalCamFlagSet(int mask);
         static CfGameManager* init(CScnNw4r* spSene, CView* pView, bool arg3);
 
         static void func_80086B5C(int arg1, int arg2, int arg3);
@@ -216,7 +219,8 @@ namespace cf{
         // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
 public:
     void clearBdatTextEntries();
-    void resetGameFlags();
+    // r3 is a mode flag (cmpwi r3,0), not `this`: callers pass 0/1.
+    static void resetGameFlags(int mode);
     void enableGameFlag(unsigned long flags);
     void func_8007C198();
     void writeBdatTextEntry();
@@ -282,7 +286,7 @@ public:
     void queueCameraRequest();
     void checkAvailableValue();
     void processBattleQueue();
-    void stubEmptyC();
+    static void stubEmptyC(int flag);
     void stubEmptyD();
     void stubEmptyE();
     static void* getNullPtrC();
@@ -378,7 +382,7 @@ public:
     static void flushEventQueue();
     void drainEventQueue();
     CfMapEffectManager* getMapEffectManager();
-    u32 getEffectFlagState();
+    static u32 getEffectFlagState();
     void linkEffectObjects();
     void resetBattleGauge();
     void syncBattleState();
@@ -426,7 +430,7 @@ public:
     static void func_8008413C(u16 first, u32 second);
     void func_80084654();
     void handleFieldTransition();
-    void processMapChange();
+    static void processMapChange(u32 mask);
     bool isFieldTransitionReady();
     bool isFieldBlockedByFlag();
     static int isAnyFieldFlagSet();
@@ -435,11 +439,11 @@ public:
     static void resetBattlePresentation();
 
     void clearPartyMaskFlag();
-    void loadPartyResources();
+    static void loadPartyResources(u32 value);
     void func_800853C8();
     void func_8008566C();
     static void* resetCameraManager();
-    bool isSceneReadyForInput();
+    static int isSceneReadyForInput();
     static bool isSceneActive();
     void cleanupMapEffects();
     void updatePlayerContainers();
@@ -710,7 +714,6 @@ extern "C" void func_8016F144(u32 object);
 extern "C" void Selector_FrameUpdate();
 extern "C" void func_8019FD2C();
 extern "C" void func_80069F2C();
-extern "C" u32 getEffectFlagState__Q22cf13CfGameManagerFv();
 
 // --- func_8007F1FC imports (CtrlObjectParam / cfsys CTaskParty units) ---
 extern "C" void func_8009E3C0();

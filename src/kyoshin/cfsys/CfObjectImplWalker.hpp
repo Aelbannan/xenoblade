@@ -906,12 +906,14 @@ extern void* findObjectById(int id);
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
+namespace cf { class CfObjectImplPc; }
+// Defined in CfObjectImplPc.cpp with C++ linkage (retail ObjPc_InitLink_5998__FPQ22cf14CfObjectImplPc).
+void ObjPc_InitLink_5998(cf::CfObjectImplPc* self);
+
 extern "C" {
 void ObjPc_NotifyVf10_6EC0(void* self);
 void CfObjectImplMoveClearLinkIfMatch(void* self);
 void ObjPc_BattleStartReset_969C(void* self);
-namespace cf { class CfObjectImplPc; }
-void ObjPc_InitLink_5998(cf::CfObjectImplPc* self);
 void Walker_DispatchBattleSub(cf::CfObjectImplWalker* self);
 void Walker_FinishLeave(cf::CfObjectImplWalker* self);
 void MoveImplRepositionEffect(void* self);
@@ -947,16 +949,14 @@ void* getPlayer__Q22cf13CfGameManagerFi(int index);
 void* MapFx_ResolveOwner(void* src);
 void CfObjectTbox_ForwardToImpl(void* obj, int flag);
 void UIWin_ControlWindowLists(u32 a, u32 b);
-void* getInstance__Q22cf13CfGameManagerFv(); // canonical void* form (CBattleManager.hpp owner)
 void Selector_ReissueRequest();
-void ObjPc_BattleEventDispatch_819C();
+void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id, u32 a3, u32 a4, u32 a5, u32 a6); // CfObjectImplPc.cpp
 void ObjPc_BattleActorScan_86E8(void* self);
 void registerBattleActor(void* mgr, void* obj);
 void cfCam_setClear04(void* obj, u32 mask, int flag);
 
 void simSetLeafAnimTag(void* obj, u32 flags);
 void CItem_openAreaEventBox(u32 a, u32 b);
-int isSceneReadyForInput__Q22cf13CfGameManagerFv();
 extern "C" void handleFieldTransition__Q22cf13CfGameManagerFv(); // CfGameManagerUnityHelpers.hpp (stub def)
 void* __dynamic_cast(void* obj, long offset, const void* srcType, const void* dstType, void* tmp);
 

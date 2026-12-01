@@ -20,7 +20,6 @@
 // conflicts with CfGameManager.hpp (both declare a global CtrlRemote_GetFileEventIds with
 // different return types), so this TU re-declares only the members it uses.
 // Signatures match the real header so the mangled symbols link to retail.
-extern "C" void func_80086B5C__Q22cf13CfGameManagerFv(int, int, int);
 
 namespace cf {
     class CTaskREvent : public CProcess {
@@ -199,7 +198,7 @@ void CTaskGameCf::setPooledMove(){
             }
         }
 
-        func_80086B5C__Q22cf13CfGameManagerFv(unk_60, unk_62, 0);
+        cf::CfGameManager::func_80086B5C(unk_60, unk_62, 0);
         func_8007E514__Q22cf13CfGameManagerFv(unk_5C, unk_5E,
             unk_64.mString[0] ? unk_64.c_str() : nullptr, unk_88, NandImageLive());
         Env_CreateTask(pTaskGame, pTaskGame->getScene());

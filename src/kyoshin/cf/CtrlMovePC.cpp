@@ -474,8 +474,7 @@ void func_8019A9C4(cf::CCtrlMovePC* self) {
     }
 
     // --- battle-mode bail-out: freeze the follow anchor ---
-    cf::CfGameManager::getInstance();
-    bool inBattle = isGlobalCamFlagSet(0x40000000) != 0;
+    bool inBattle = cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x40000000) != 0;
     if (!inBattle) {
         u8 phase = *(u8*)((char*)cf::CBattleManager::getInstance() + 0x1aa);
         if (!((u32)phase >= 1 && (u32)phase <= 0x18)) {
@@ -1673,7 +1672,7 @@ int movePcUpdateTop(cf::CCtrlMovePC* self) {
             self->mpDataPtr->field_0x14 = 0.0f;
             return 0;
         }
-        if (isGlobalCamFlagSet(0x40000000) != 0) {
+        if (cf::CfGameManager::isGlobalCamFlagSet(0x40000000) != 0) {
             self->mpDataPtr->field_0x14 = 0.0f;
             return 0;
         }

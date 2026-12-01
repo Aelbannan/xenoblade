@@ -8,8 +8,8 @@
 #include <string.h>
 
 // Init-once guard counter and the string-table pointer it initialises.
-s32 lbl_eu_8061A4D0;
-const char* lbl_eu_8061A4D4;
+s32 sud_init_cnt;
+const char* sud_dummy;
 const char lbl_eu_8051D448[] = "\nCRI SUD/WII Ver.0.05 Build:Oct 28 2009 11:38:06\n";
 const char lbl_eu_8051D47C[36] = {
     0x3C,0x53,0x55,0x44,0x50,0x53,0x5F,0x3E,0x00,0x3C,0x25,0x30,0x36,0x58,0x3E,0x00,
@@ -22,11 +22,11 @@ const char lbl_eu_8051D47C[36] = {
  * default table. The guard counter makes repeated calls a no-op.
  */
 void SUD_Init(void) {
-    if (lbl_eu_8061A4D0 >= 1)
+    if (sud_init_cnt >= 1)
         return;
     const char* defaultTable = lbl_eu_8051D448;
-    lbl_eu_8061A4D4 = defaultTable;
-    lbl_eu_8061A4D0 += 1;
+    sud_dummy = defaultTable;
+    sud_init_cnt += 1;
 }
 
 /**

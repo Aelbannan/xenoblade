@@ -66,9 +66,8 @@ namespace cf {
         CChain_DiscardVoiceId(((void* (*)(CErrMesEntry*))func_802B48A0)((CErrMesEntry*)&unk1F0C[8]));
     }
 
-    bool CChain::chkActorList() {
-        extern bool Chain_FindOrCreateActor(void*);
-        return Chain_FindOrCreateActor(&mChainActorList);
+    void CChain::chkActorList(u32 key) {
+        Chain_FindOrCreateActor(&mChainActorList, key);
     }
 
     // Retail plain empty+delete dtor: no base/member dtor calls (the actor's
@@ -1462,8 +1461,7 @@ setTimer:
 // (slot 0x6c fan-out), re-arm the actor reslist (slot 0x1c), and initialize
 // every chain sub-object. Returns 1 on success.
 int CChain_TryActivateChain(cf::CChain* self, u32 param) {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return 0;
     if (param != 0 && (((cf::CChainFlag*)param)->field_0x3F00 & 4) != 0) {
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != 0) return 0;
     }
@@ -2071,7 +2069,7 @@ extern "C" void CChain_setFieldAndClear(void* self, int val) {
 }
 
 // Retail C wrapper (size 0x8): this-adjust +0x18 into the embedded actor list.
-extern "C" bool CChain_chkActorList(cf::CChain* self) {
-    return self->chkActorList();
+extern "C" void CChain_chkActorList(cf::CChain* self, u32 key) {
+    self->chkActorList(key);
 }
 

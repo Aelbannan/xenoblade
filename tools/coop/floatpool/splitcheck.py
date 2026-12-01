@@ -5,7 +5,8 @@
      compiler-pooled literals; a split error or a real named const global).
 usage: splitcheck.py [-v]"""
 import sys, json, os, struct, collections
-sys.path.insert(0, '/tmp/xb/floatpool')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from census import Obj
 SEC = '.sdata2'
 units = [u for u in json.load(open('objdiff.json'))['units'] if u.get('target_path') and os.path.exists(u['target_path'])]

@@ -67,7 +67,6 @@ int CfGimmick_CheckStateFlag2CC8(int v);
 
 // cf::CfGameManager::getQueuedFileEventCount() declared in CfGameManager.hpp.
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 v);
-int isSceneReadyForInput__Q22cf13CfGameManagerFv();
 void* CItem_thunkAllocRecord(int v);
 int UIWin_BuildFlagBuf(int a, int b, int c, int d);
 void setInputMaskByAmount__Q22cf13CfGameManagerFv(u32 v, f32 amount);
@@ -665,7 +664,7 @@ void CfMapItemManager::tryPickupMapItem() {
     if (cf::CfGameManager::isAnyFieldFlagSet() != 0) return;
     if (gmGameFlags & 0xAFA40000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
-    if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) return;
+    if (cf::CfGameManager::isSceneReadyForInput() == 0) return;
 
     // Player feet position + small Y offset, fed to the item lookup.
     ml::CVec3* pp = ((cf::CfObject*)pv)->CfObject_getPosVector();

@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[3]
 PY = str(ROOT / ".venv/bin/python3")
 REPORT = ROOT / "build/us/report.json"
 BASE = ROOT / "build/us/checkpoints/report_last.json"
+SDATA2_BASE = ROOT / "build/us/checkpoints/sdata2_prefix_last.json"
 LOGS = ROOT / "build/us/checkpoints/logs"
 
 # step name -> reason; a FAIL here is expected debt, not a regression
@@ -120,6 +121,60 @@ def compare(base: Path, new: Path) -> tuple[bool, list[str]]:
     return not lost_lines, lines
 
 
+def compare_sdata2_prefix(
+    base: dict[str, int],
+    new: dict[str, int],
+    *,
+    retail_sizes: dict[str, int] | None = None,
+) -> tuple[bool, list[str]]:
+    """Compare per-TU ``sdata2_prefix_bytes`` maps (shrink-proof ratchet).
+
+    A unit that is still fully matched against its current retail ``.sdata2``
+    (e.g. after a split shortened its retail slice) is not counted as a drop.
+    """
+    base_tot = sum(base.values())
+    new_tot = sum(new.values())
+    delta = new_tot - base_tot
+    improved: list[str] = []
+    dropped: list[str] = []
+    for unit in sorted(set(base) & set(new)):
+        b = base[unit]
+        n = new[unit]
+        if n > b:
+            improved.append(f"GAIN {unit} {b} -> {n} (+{n - b})")
+        elif n < b:
+            if retail_sizes is not None and retail_sizes.get(unit) == n:
+                continue  # retail slice itself shrank (split), still 100% prefix match
+            dropped.append(f"DROP {unit} {b} -> {n} ({n - b})")
+    lines = [
+        f"sdata2_prefix_bytes {base_tot} -> {new_tot} ({delta:+d}, "
+        f"{len(improved)} improved, {len(dropped)} dropped)"
+    ]
+    lines += improved[:20]
+    if len(improved) > 20:
+        lines.append(f"... +{len(improved) - 20} more improved")
+    lines += dropped
+    return not dropped, lines
+
+
+def _measure_sdata2_prefix(root: Path = ROOT) -> tuple[dict[str, int], dict[str, int]]:
+    from tools.coop.floatpool import census as fp_census
+
+    prefix = fp_census.measure_sdata2_prefix_bytes(root)
+    retail: dict[str, int] = {}
+    od_path = root / "objdiff.json"
+    if od_path.is_file():
+        for u in json.loads(od_path.read_text(encoding="utf-8")).get("units", []):
+            uname = str(u.get("name") or "")
+            tp = u.get("target_path")
+            if uname in prefix and tp and (root / tp).is_file():
+                try:
+                    retail[uname] = len(fp_census._read_section_bytes(root / tp, ".sdata2"))
+                except Exception:
+                    pass
+    return prefix, retail
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--accept", action="store_true", help="copy the current report to the baseline and exit")
@@ -128,6 +183,10 @@ def main(argv: list[str] | None = None) -> int:
         BASE.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(REPORT, BASE)
         print(f"baseline <- {REPORT}")
+        prefix, _ = _measure_sdata2_prefix(ROOT)
+        if prefix:
+            SDATA2_BASE.write_text(json.dumps(prefix, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+            print(f"sdata2_prefix_bytes baseline <- {len(prefix)} units ({sum(prefix.values())} B)")
         return 0
     LOGS.mkdir(parents=True, exist_ok=True)
     bad = 0
@@ -153,6 +212,19 @@ def main(argv: list[str] | None = None) -> int:
             print("      " + l)
     else:
         print("NOTE  report-compare   no baseline yet (run --accept after this checkpoint commits)")
+    prefix_cur, retail_cur = _measure_sdata2_prefix(ROOT)
+    if SDATA2_BASE.is_file() and prefix_cur:
+        prefix_base = json.loads(SDATA2_BASE.read_text(encoding="utf-8"))
+        ok_s2, lines_s2 = compare_sdata2_prefix(prefix_base, prefix_cur, retail_sizes=retail_cur)
+        bad += not ok_s2
+        print(("PASS" if ok_s2 else "FAIL") + "  sdata2-prefix    vs " + str(SDATA2_BASE.relative_to(ROOT)))
+        for l in lines_s2:
+            print("      " + l)
+    elif prefix_cur:
+        print(
+            f"NOTE  sdata2-prefix    no baseline yet ({len(prefix_cur)} units, "
+            f"{sum(prefix_cur.values())} B; run --accept to seed)"
+        )
     od = (ROOT / "objdiff.json").read_text()
     if "/tmp/xb" in od:
         bad += 1

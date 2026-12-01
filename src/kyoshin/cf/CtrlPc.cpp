@@ -239,8 +239,7 @@ probe100:
                 t->mField510 = pos->f[1];
             }
         } else {
-            cf::CfGameManager::getInstance();
-            if (isGlobalCamFlagSet(0x400000) == 0) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400000) == 0) {
                 // Clear the lock-on bit when both target words agree it is
                 // stale (rlwinm keep-range with wraparound == clearing one
                 // bit).
@@ -269,7 +268,7 @@ probe100:
     movePcTopTickDispatch((cf::CCtrlMovePC*)(void*)self->mSubObj8C);
     self->mField10 = self->mFieldC;
     if (isBattleStatusActive(&self->mField5C->mField8, 6) != 0 ||
-        (cf::CfGameManager::getInstance(), isGlobalCamFlagSet(0x400000) != 0)) {
+        (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400000) != 0)) {
         self->mField14 = lbl_eu_80666720;
     }
 tail:
@@ -289,8 +288,7 @@ void dispatchCtrlPcActions(cf::CtrlPc* self) {
     CtrlPlayerObj* p;
     CtrlPlayerObj* obj;
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x1000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) {
         goto fail;
     }
     p = self->mField5C;
@@ -525,8 +523,7 @@ int CtrlPc_IsPadIdle(cf::CtrlPc* self) {
         inBattle = 1;
     }
     chainActive = (cf::CBattleManager::getInstance()->unk20C8.unk0 != 0);
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
     CVoiceOwnerIntfPc* owner = (CVoiceOwnerIntfPc*)self->mField5C;
@@ -685,7 +682,7 @@ int CtrlPad_ReturnTrue() { return 1; }
 // REBUILD-STUB: body lost in the accidental clobber; re-derive from retail
 // ASM (uses isGlobalCamFlagSet__Fi(0x10000000) gate).
 void CtrlPc_UpdatePadTriState(cf::CtrlPc* self) {
-    if (isGlobalCamFlagSet(0x10000000) != 0) {
+    if (cf::CfGameManager::isGlobalCamFlagSet(0x10000000) != 0) {
         self->mField24 = -1;
         return;
     }

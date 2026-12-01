@@ -3,6 +3,7 @@
 #include "kyoshin/cf/chain/CChainApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/code_802B8A3C.hpp"  // findObjectById imports
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 #include "kyoshin/cf/CfMapItemManager.hpp"  // dispatchItemLoad / testActorStatus
@@ -137,8 +138,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     if ((gmGameFlags & 0x10000000) != 0) return;
     if ((gmPauseFlags & 0x800) != 0) return;
     int v27 = 0;
-    getInstance__Q22cf13CfGameManagerFv();
-    if (isGlobalCamFlagSet(0x04000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
         cf::CfPtmf3 ptmf;
         ptmf.field_0 = sVisionPairEngagePtmf[0];
         ptmf.field_4 = sVisionPairEngagePtmf[1];

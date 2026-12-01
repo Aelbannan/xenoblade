@@ -457,14 +457,11 @@ void CtrlObjectParam_WriteU16RowEntry(cf::CtrlObjectParamU16RowTable* table, u16
 extern "C" u32 func_8009E120(cf::CtrlObjectParamRowView* p, u32 value) {
     // Arts/row lookup: read the u16 table at +0x02 at index (u16)value; a
     // 0xFFFF table entry means "empty" and is folded to 0 before dispatch.
-    // NOTE (us-8009eaf8): retail emits clrlwi r4,r5,16 before the
-    // bdatResolveItem tail-call even though the phi {lhz, li 0} is provably
-    // 16-bit; MWCC elides every high-level narrowing we tried (u32 temp,
-    // casts, ternary shapes). §17.6 DECOMP_PPC_RLWINM escape used here.
+    // bdatResolveItem takes a u16 item id (the caller narrows it with clrlwi).
     u16 v = p->field_02[(u16)value];
     if (v == 0xFFFF) v = 0;
     if (v != 0)
-        return bdatResolveItem(p->field_00, DECOMP_PPC_RLWINM(v, 0, 16, 31), 0);
+        return bdatResolveItem(p->field_00, v, 0);
     return bdatPcPartsRes(p->field_00, (s16)v, (u16)(value + 1), 0);
 }
 

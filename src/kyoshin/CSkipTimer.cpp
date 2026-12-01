@@ -15,11 +15,6 @@
 #include "kyoshin/CArtsInfo.hpp"
 #include "kyoshin/CMainMenu.hpp"
 
-// Defined in cf/CfGameManager.cpp; CGame.hpp declares the same retail symbol
-// with a two-argument view, so this caller keeps its typed three-argument form.
-extern "C" void func_80086B5C__Q22cf13CfGameManagerFv(int arg1, int arg2,
-                                                        int flag);
-
 #include "kyoshin/CUICfManager_Res.hpp"
 
 // ============================================================================
@@ -365,8 +360,8 @@ void CSkipTimerConfirmSkip(CSkipTimer* self) {
         self->mField29 = 7;
         self->mField2B = 0;
         reinterpret_cast<CSysWin*>(&self->mSysWin)->advancePhase3();
-        func_80086B5C__Q22cf13CfGameManagerFv((u32)(u16)self->mField2C,
-                                              (u32)(u16)self->mField2E, 1);
+        cf::CfGameManager::func_80086B5C((u32)(u16)self->mField2C,
+                                         (u32)(u16)self->mField2E, 1);
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
         }
@@ -389,8 +384,8 @@ void CSkipTimerEngageSkip(CSkipTimer* self) {
         self->mField29 = 7;
         self->mField2B = 0;
         reinterpret_cast<CSysWin*>(&self->mSysWin)->advancePhase3();
-        func_80086B5C__Q22cf13CfGameManagerFv((u32)(u16)self->mField2C,
-                                              (u32)(u16)self->mField2E, 1);
+        cf::CfGameManager::func_80086B5C((u32)(u16)self->mField2C,
+                                         (u32)(u16)self->mField2E, 1);
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
         }

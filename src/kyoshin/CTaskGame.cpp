@@ -10,6 +10,7 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceFile.hpp"
+#include "monolib/lib/CLibCri.hpp"
 
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
@@ -962,7 +963,7 @@ void CTaskGame::Term() {
     unkF0 = 0;
     CTaskGame_resetStream();
     if ((u32)(unkE8 + 0x10000) != 0xFFFF) {
-        stopStream__7CLibCriFv(unkE8);
+        CLibCri::stopStream(unkE8);
         unkE8 = -1;
         unkEC = 0;
     }
@@ -2374,7 +2375,7 @@ int CTaskGame_openVision(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
         if ((s32)gTaskGameInstance->unkE4 == (s32)a) {
             CTaskGame_resetStream();
         } else if ((u32)(gTaskGameInstance->unkE8 + 0x10000) != 0xFFFF) {
-            stopStream__7CLibCriFv(gTaskGameInstance->unkE8);
+            CLibCri::stopStream(gTaskGameInstance->unkE8);
             gTaskGameInstance->unkE8 = -1;
             gTaskGameInstance->unkEC = 0;
         }
@@ -2387,7 +2388,7 @@ int CTaskGame_openVision(u32 a, u32 b, float f, u32 c, u32 d, u32 e) {
             if ((u32)(c + 0x10000) == 0xFFFF) {
                 c = static_cast<u32>(mtl::MemManager::getHandleMEM2());
             }
-            u32 budget = static_cast<u32>(calcStreamBufferSize__7CLibCriFv(1)) + 0x800;
+            u32 budget = static_cast<u32>(CLibCri::calcStreamBufferSize(1)) + 0x800;
             if (mtl::MemManager::getMaxAllocSize(c) < budget) {
                 c = static_cast<u32>(mtl::MemManager::getHandleMEM1());
             }
@@ -2417,7 +2418,7 @@ int CTaskGame_playTimeGate();
 // gate body into the caller.
 void CTaskGame_setStreamVol(float f1) {
     if (gTaskGameInstance != nullptr && CTaskGame_playTimeGate() != 0) {
-        setStreamVolume__7CLibCriFv(gTaskGameInstance->unkD8, f1);
+        CLibCri::setStreamVolume(gTaskGameInstance->unkD8, f1);
     }
 }
 // Play-time seconds getter: -1 when no instance / gate closed, else the CRI
@@ -2427,7 +2428,7 @@ s32 CTaskGame_getStreamPos() {
         return -1;
     }
     if (CTaskGame_playTimeGate() != 0) {
-        return getStreamPosition__7CLibCriFv(gTaskGameInstance->unkD8);
+        return CLibCri::getStreamPosition(gTaskGameInstance->unkD8);
     }
     return -1;
 }
@@ -2445,7 +2446,7 @@ s32 CTaskGame_getStreamPos() {
 void CTaskGame_resetStream() {
     if (gTaskGameInstance != nullptr) {
         if ((u32)(gTaskGameInstance->unkD8 + 0x10000) != 0xFFFF) {
-            stopStream__7CLibCriFv(gTaskGameInstance->unkD8);
+            CLibCri::stopStream(gTaskGameInstance->unkD8);
             gTaskGameInstance->unkD8 = -1;
         }
         if (cf::CfGameManager::isManagerInitialized() != 0) {
@@ -2467,7 +2468,7 @@ void CTaskGame_stopVision() {
     CTaskGame_resetStream();
     int handle = gTaskGameInstance->unkE8;
     if ((u32)handle != 0xFFFFFFFFu) {
-        stopStream__7CLibCriFv(handle);
+        CLibCri::stopStream(handle);
         gTaskGameInstance->unkE8 = -1;
         gTaskGameInstance->unkEC = 0;
     }
@@ -2566,7 +2567,7 @@ char* CTaskGame_strAppend(ml::FixStr<32>* str, const char* s) {
 // subic/subfe idiom (the -O4,s form; -O4,p emits neg/or/rlwinm).
 void CTaskGame_updateStream(CTaskGame* self) {
     if ((u32)(self->unkD8 + 0x10000) != 0xFFFF) {
-        if (isStreamActive__7CLibCriFv(self->unkD8) == 0) {
+        if (CLibCri::isStreamActive(self->unkD8) == 0) {
             // Retail keeps this small reset inline (the big gate chain is
             // sunk out-of-line at the end with a bne from the test).
             CTaskGame_resetStream();
@@ -2583,7 +2584,7 @@ void CTaskGame_updateStream(CTaskGame* self) {
         }
     }
     if ((u32)(self->unkE8 + 0x10000) != 0xFFFF) {
-        if (isStreamActive__7CLibCriFv(self->unkE8) == 0) {
+        if (CLibCri::isStreamActive(self->unkE8) == 0) {
             self->unkE8 = -1;
             self->unkEC = 0;
         }

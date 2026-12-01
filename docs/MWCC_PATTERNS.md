@@ -6384,3 +6384,46 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
   Remaining residual there: with the constants behind a named object that is not first in `.data`,
   MWCC folds the section base into every `addi` (retail's source base is the template symbol), which
   the register witness cannot rename.
+
+## Optional last script arg ternary — `li r3,0` default, direct `r3`/`mr` join, and second int->float temp stack slot (Wii/1.1 `-O4,p`, repo_proven)
+- Symptom:   in a VM script command handler whose preceding optional fixed-point arg was fetched with an
+  `if (vmArgOmitChk(...))` block, retail fetches the *final* optional argument without allocating a
+  callee-saved GPR for it: after `bl vmArgOmitChk; cmpi r3, 0; beq present`, the omitted arm emits
+  `li r3, 0; b join`, the present arm leaves the `vmArg*Get` return in `r3`, and the join either moves
+  it straight into the call argument (`mr r4, r3`) or feeds it into a boolean normalize
+  (`neg r0, r3; or r0, r0, r3; rlwinm r5, r0, 1, 31, 31`). In addition, a subsequent `(float)intVal`
+  conversion allocates a **second** 8-byte int->float temp stack slot (`16(sp)`/`20(sp)`) instead of
+  reusing the first conversion slot (`8(sp)`/`12(sp)`). Writing the last optional arg as an `if`/`else`
+  assigning to a local homes the value in a callee-saved register (`li r31, 0` / `mr r31, r3`) and
+  shifts register allocation and stack slots.
+- Cause:     writing an optional trailing argument as a conditional expression (`? :`) keeps the merged
+  result in the volatile return register `r3` across the diamond instead of giving it a separate
+  callee-saved local live range; MWCC evaluates the ternary inline (`li r3, 0` vs call result in `r3`)
+  and allocates a fresh int->float conversion temp slot for the post-ternary cast (same `float x =
+  (argc > N) ? (float)arg : 0` / `int v = omit ? 0 : get(...)` conditional-expression lowering).
+  With `idx++` inside the second argument (`vmArg*Get(idx, vmArgPtrGet(pThread, idx++))`), MWCC
+  deterministically evaluates `vmArgPtrGet` first (passing old `idx`, incrementing `idx` before the
+  call) and then passes the incremented `idx` as the first argument to `vmArg*Get`.
+- Fix:       express the final optional script argument as a single ternary instead of an `if`/`else`
+  statement. Concrete matched examples from `src/kyoshin/plugin/pluginSnd.cpp`:
+  - `setFieldBgm` (line 117) and `setTownBgm` (line 153):
+    ```cpp
+    int volInt = (int)vol;
+    int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+    float fade = (float)volInt / 4096.0f;
+    ```
+  - `volSeMap` (line 360):
+    ```cpp
+    int fadeInt = (int)fade;
+    int vol = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
+    BattleWork_ApplyVolumeStore(id, vol, (float)fadeInt / 4096.0f);
+    ```
+  In all three, retail emits `cmpi r3, 0; beq present; li r3, 0; b join` followed by `mr r4, r3`
+  (`volSeMap`) or `neg/or/rlwinm` (`setFieldBgm`/`setTownBgm`) and uses `16(sp)`/`20(sp)` as the
+  second int->float temp slot after `8(sp)`/`12(sp)`.
+- Result:    `pluginSnd` 19/19 FULL_MATCH (`setFieldBgm`, `setTownBgm`, `volSeMap` byte-exact,
+  data+extab MATCH).
+- Confidence: repo_proven (`src/kyoshin/plugin/pluginSnd.cpp`, NEON7).
+- Applies to/a.k.a.: other `src/kyoshin/plugin/*.cpp` script-command TUs (`pluginCfs`, `pluginBtl`,
+  `pluginCam`, `pluginEve`, etc.) with optional trailing `vmArgOmitChk` arguments; `li r3, 0` default
+  followed by `mr` from `r3`; extra `16(sp)`/`20(sp)` int->float stack temp slot.

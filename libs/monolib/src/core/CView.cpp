@@ -483,43 +483,27 @@ bool CView::enqueueContextMsg(u32 param) {
 void CView::sortChildViews() {
     // Everything is ordered relative to the *current* view's proc root.
     CView* current;
-    _reslist_node<WORK_ID>* endNode;
-    _reslist_node<WORK_ID>* curNode;
-    u32 count;
 
     current = CViewRoot::getCurrent();
     if (current == nullptr) {
         return;
     }
 
-    // Count the work IDs attached to the current view; bail if empty.
-    endNode = (_reslist_node<WORK_ID>*)current->mWorkIDList.mStartNodePtr;
-    curNode = endNode->mNext;
-    count = 0;
-    while (curNode != endNode) {
-        count++;
-        curNode = curNode->mNext;
-    }
-    if (count == 0) {
+    // Bail if no work IDs are attached to the current view.
+    if (current->mWorkIDList.size() == 0) {
         return;
     }
 
     // Resolve the current view's proc root from its first attached work ID.
     CProc* thisRoot;
     thisRoot = CProc::pssGetRoot(CProc::convertToProc(
-        CWorkUtil::getWorkThread(endNode->mNext->mItem)));
+        CWorkUtil::getWorkThread(*current->mWorkIDList.begin())));
 
     bool swapped;
     _reslist_node<CWorkThread*>* cur;
     _reslist_node<CWorkThread*>* next;
     CView* itemCur;
     CView* itemNext;
-    _reslist_node<WORK_ID>* s1;
-    _reslist_node<WORK_ID>* n1;
-    u32 c1;
-    _reslist_node<WORK_ID>* s2;
-    _reslist_node<WORK_ID>* n2;
-    u32 c2;
     CProc* rootCur;
     CProc* rootNext;
 
@@ -535,26 +519,12 @@ void CView::sortChildViews() {
             itemCur = CView::convertToView(cur->mItem);
             itemNext = CView::convertToView(next->mItem);
             {
-                s1 = (_reslist_node<WORK_ID>*)itemCur->mWorkIDList.mStartNodePtr;
-                n1 = s1->mNext;
-                c1 = 0;
-                while (n1 != s1) {
-                    c1++;
-                    n1 = n1->mNext;
-                }
-                if (c1 != 0) {
-                    s2 = (_reslist_node<WORK_ID>*)itemNext->mWorkIDList.mStartNodePtr;
-                    n2 = s2->mNext;
-                    c2 = 0;
-                    while (n2 != s2) {
-                        c2++;
-                        n2 = n2->mNext;
-                    }
-                    if (c2 != 0) {
+                if (itemCur->mWorkIDList.size() != 0) {
+                    if (itemNext->mWorkIDList.size() != 0) {
                         rootCur = CProc::pssGetRoot(CProc::convertToProc(
-                            CWorkUtil::getWorkThread(s1->mNext->mItem)));
+                            CWorkUtil::getWorkThread(*itemCur->mWorkIDList.begin())));
                         rootNext = CProc::pssGetRoot(CProc::convertToProc(
-                            CWorkUtil::getWorkThread(s2->mNext->mItem)));
+                            CWorkUtil::getWorkThread(*itemNext->mWorkIDList.begin())));
                         // Swap when only the earlier view shares our root.
                         if (rootCur != nullptr && rootNext != nullptr &&
                             rootCur == thisRoot && rootNext != thisRoot) {
@@ -581,26 +551,12 @@ void CView::sortChildViews() {
             itemCur = CView::convertToView(cur->mItem);
             itemNext = CView::convertToView(next->mItem);
             {
-                s1 = (_reslist_node<WORK_ID>*)itemCur->mWorkIDList.mStartNodePtr;
-                n1 = s1->mNext;
-                c1 = 0;
-                while (n1 != s1) {
-                    c1++;
-                    n1 = n1->mNext;
-                }
-                if (c1 != 0) {
-                    s2 = (_reslist_node<WORK_ID>*)itemNext->mWorkIDList.mStartNodePtr;
-                    n2 = s2->mNext;
-                    c2 = 0;
-                    while (n2 != s2) {
-                        c2++;
-                        n2 = n2->mNext;
-                    }
-                    if (c2 != 0) {
+                if (itemCur->mWorkIDList.size() != 0) {
+                    if (itemNext->mWorkIDList.size() != 0) {
                         rootCur = CProc::pssGetRoot(CProc::convertToProc(
-                            CWorkUtil::getWorkThread(s1->mNext->mItem)));
+                            CWorkUtil::getWorkThread(*itemCur->mWorkIDList.begin())));
                         rootNext = CProc::pssGetRoot(CProc::convertToProc(
-                            CWorkUtil::getWorkThread(s2->mNext->mItem)));
+                            CWorkUtil::getWorkThread(*itemNext->mWorkIDList.begin())));
                         // Both under our root: order by root priority.
                         if (rootCur != nullptr && rootNext != nullptr &&
                             rootCur == thisRoot && rootNext == thisRoot &&
@@ -959,19 +915,6 @@ void CView::wkUpdate() {
     }
 }
 
-// TU-local clone of reslist::size() with retail's temp order (end/cur node
-// temps before length) so the inlined expansion allocates count into the
-// higher register like the original build.
-static u32 ResListWorkSize(const reslist<WORK_ID>* list) {
-    _reslist_node<WORK_ID>* endNode = list->mStartNodePtr;
-    u32 length = 0;
-    _reslist_node<WORK_ID>* curNode = endNode->mNext;
-    while (curNode != endNode) {
-        curNode = curNode->mNext;
-        length++;
-    }
-    return length;
-}
 
 // us-8044237c: standby logout gate. Logout only proceeds once every child
 // thread is gone, no attached work remains, and any split frame has already
@@ -985,7 +928,7 @@ bool CView::wkStandbyLogout() {
     this->CWorkThread::wkCheckTimeout(
         30000,
         this->mChildren.empty() &&
-            ResListWorkSize(&this->mWorkIDList) == 0 &&
+            this->mWorkIDList.size() == 0 &&
             !(this->unk45C != nullptr &&
               this->unk45C->getView1() != nullptr &&
               this->unk45C->getView2() != nullptr),
@@ -999,7 +942,7 @@ bool CView::wkStandbyLogout() {
     }
 
     if (this->mChildren.empty() && this->unk45C == nullptr &&
-        ResListWorkSize(&this->mWorkIDList) == 0) {
+        this->mWorkIDList.size() == 0) {
         CViewRoot::invalidCurrent(this);
         return this->CWorkThread::wkStandbyLogout();
     }

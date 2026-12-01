@@ -1,7 +1,7 @@
 // CriWare Sofdec MPEG video error-handler registration (mpv_err.c).
 #include <harness_catalog.h>
 
-typedef void (*MPVErrCallback)(u32);
+typedef void (*MPVErrCallback)(void* obj, s32 ecode);
 
 int MPVLIB_CheckHn(void* handle);
 
@@ -9,7 +9,7 @@ int MPVLIB_CheckHn(void* handle);
 // (and mirrored globally when no handle is given).
 typedef struct MPVErrInf {
     MPVErrCallback func;  // 0xBDC: user error callback
-    u32 user;             // 0xBE0: opaque argument passed to the callback
+    void* user;           // 0xBE0: opaque argument passed to the callback
     u32 code;             // 0xBE4: last error code
     u32 field_0xC;
     u32 field_0x10;
@@ -31,7 +31,7 @@ void MPVERR_Init(void) {}
 // Clear the whole error-registration area (callback, argument, code).
 void MPVERR_InitErrInf(MPVErrInf* inf) {
     inf->func = NULL;
-    inf->user = 0;
+    inf->user = NULL;
     inf->code = 0;
     inf->field_0xC = 0;
     inf->field_0x10 = 0;
@@ -42,8 +42,8 @@ void MPVERR_InitErrInf(MPVErrInf* inf) {
 // The callback/argument pair lands at errInf+0/+4; an invalid handle is
 // rejected by MPVLIB_CheckHn and reported as fatal code 0xFF030203 through
 // the inline global dispatch below.
-s32 MPV_SetErrFunc(SFD_MPV* mpv, MPVErrCallback cb, u8* arg) {
-    SFD_MPV* m = (SFD_MPV*)(void*)mpv;
+s32 MPV_SetErrFunc(void* mpv, MPVErrCallback cb, void* arg) {
+    SFD_MPV* m = (SFD_MPV*)mpv;
     MPVErrInf* dst;
     if (m == NULL) {
         dst = &mpverrinf;
@@ -52,14 +52,14 @@ s32 MPV_SetErrFunc(SFD_MPV* mpv, MPVErrCallback cb, u8* arg) {
          * previously registered global callback */
         mpverrinf.code = 0xFF030203;
         if (mpverrinf.func != NULL) {
-            mpverrinf.func(mpverrinf.user);
+            mpverrinf.func(mpverrinf.user, 0xFF030203);
         }
         return 0xFF030203;
     } else {
         dst = &m->errInf;
     }
     dst->func = cb;
-    dst->user = (u32)arg;
+    dst->user = arg;
     return 0;
 }
 
@@ -72,7 +72,7 @@ s32 MPVERR_SetCode(s32 val, u32 err_code) {
         if (err_code != 0) {
             MPVErrCallback cb = mpverrinf.func;
             if (cb != NULL) {
-                cb(mpverrinf.user);
+                cb(mpverrinf.user, err_code);
             }
         }
     } else {
@@ -80,7 +80,7 @@ s32 MPVERR_SetCode(s32 val, u32 err_code) {
         if (err_code != 0) {
             MPVErrCallback cb = mpv->errInf.func;
             if (cb != NULL) {
-                cb(mpv->errInf.user);
+                cb(mpv->errInf.user, err_code);
             }
         }
     }

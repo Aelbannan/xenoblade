@@ -2,6 +2,8 @@
 
 #include <types.h>
 struct MPFDrawSlot; struct MPFDrawListHdr;
+struct MPFDrawNode; struct MPFDrawEntry; struct MPFDrawCell; struct MPFDrawCmd;
+struct MPFDispEntryFull;
 #include "monolib/mpfsys/MPFDraw.hpp"
 
 namespace mpfsys {
@@ -12,7 +14,7 @@ public:
     static MPFDrawDisplayList* getInstance();
 
     // Empty stubs (address-based names - semantics unknown)
-    void updateSlotChain();
+    void updateSlotChain(u32 mask);
     void collectActiveSlots();
     MPFDrawSlot* allocateDrawSlot(u32 index, s32 v1, s32 v2, u16 v3, u16 v4, f32 f1, f32 f2);
     void createSlotFromPool(MPFDrawListHdr* hdr);
@@ -30,7 +32,14 @@ public:
     void setPlainDrawNode();
     void setColorDrawNode();
     void func_804795BC();
+    void drawPlainList();
     void drawColoredList();
+    bool testDrawEntry(const MPFDrawEntry* e);
+    bool probeDrawCell(MPFDrawCell* cell);
+    void writeDispList(MPFDispEntryFull* dst, s32* counter, s32 limit);
+    void setupDrawCmds(MPFDrawCmd* arg);
+    bool buildDrawItem(s32 index, s32 mode, f32 scale);
+    bool trackGridStep(s32 index, s32 mode, f32 scale);
 
     virtual void deallocate();
     virtual void destroy();

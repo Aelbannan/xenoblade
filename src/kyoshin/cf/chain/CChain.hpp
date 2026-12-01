@@ -100,7 +100,7 @@ namespace cf {
         };
         ~CChain(){}
         void CChain_ResetChainState();
-        bool chkActorList();
+        void chkActorList(u32 key);
 
         union {
             u8 unk0[0x18];           // legacy byte view still used by menu callers

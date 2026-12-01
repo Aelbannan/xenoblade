@@ -286,7 +286,7 @@ void runReloadDrive(cf::CfResReloadImpl* self) {
     // the field_94 store and the game-manager call (no reload before bl).
     cf::CfResReloadParent* mgr = self->field_00;
     mgr->field_94 = 0;
-    if (((cf::CfGameManager*)mgr)->getEffectFlagState() == 0) {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
     if (!(self->field_00->field_68 & 0x00100000)) {

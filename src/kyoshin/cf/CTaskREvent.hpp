@@ -351,7 +351,6 @@ extern "C" {
     // Imports for cf::CTaskREvent::Move
 
     void Scn_SetStopFlag(u8* self, u32 flag);
-    void func_80086B5C__Q22cf13CfGameManagerFv(u32 a, u32 b);
 
     // (CDeviceFile::readFile is declared in CDeviceFile.hpp.)
     //

@@ -61,16 +61,14 @@ void Walker_SyncBattleFrame(cf::CfObjectImplWalker* self) {
         if (self->field_18 != 0) {
             self->vfDC();
             if (gmGameFlags & 0x800000) {
-                cf::CfGameManager::getInstance();
-                if (isGlobalCamFlagSet(0x1000000) == 0) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0) {
                     self->field_18->mSub.m1AC(0, lbl_eu_804FC694);
                     dispatchItemLoad(self->field_18, 3);
                     gmGameFlags &= ~0x800000;
                 }
             }
             if (gmGameFlags & 0x08000000) {
-                cf::CfGameManager::getInstance();
-                if (isGlobalCamFlagSet(0x1000000) == 0) {
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0) {
                     self->field_18->mSub.m1AC(0, lbl_eu_804FC694);
                     dispatchItemLoad(self->field_18, 3);
                     gmGameFlags &= ~0x08000000;
@@ -143,8 +141,7 @@ L2DE0:
         u32 v = bo->field_04->b30()->field_0;
         if (testActorStatus(bo, &v, 0x1c) == 0) goto L30FC;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) goto L2EA0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) goto L2EA0;
 
     // Accumulate elapsed time against one target-frame window.
     self->field_3A0 = self->field_3A0 + Scn_GetFrameDelta(gmScene);
@@ -159,8 +156,7 @@ L2EA0:
     // is set and the record is live, a matching id disarms and exits early.
     {
         cf::CfWalkEA444* rec = (cf::CfWalkEA444*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x4000000) == 0) goto L2EE8;
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) goto L2EE8;
         if (rec == 0) goto L2EE8;
         // Either record id matching our move sub-object handle disarms.
         if (rec->field_4 == self->field_18->mSub.field_74) goto L30FC;
@@ -182,8 +178,7 @@ L2EE8:
         if (((cf::CfWalkBfObj*)(uintptr_t)bo->field_3F60)->field_4EC & 0x40)
             goto L3030;
         if (self->field_18->field_3374 & 0x20) goto L3030;
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x200) != 0) goto L3030;
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x200) != 0) goto L3030;
         {
             cf::CBattleManager* bm = cf::CBattleManager::getInstance();
             u32 count = 0;
@@ -207,8 +202,7 @@ L2EE8:
         goto L313C;
     }
 L3030:
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) goto L30F0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) goto L30F0;
     startEnumObjects(holder.get(), 0x20, 0x1000);
     // Distance decayed past the threshold?
     if (!(dist > 5.0f)) goto L30F0;
@@ -422,9 +416,9 @@ void Walker_ForwardBattleEntry(cf::CfObjectImplWalker* self, u32 battleId) {
 // Battle-object command dispatch (battle id must match the walker's own):
 // routes sub-object commands (0x12 arts, 0x7 fight, 0x2/0x4 target queries)
 // to the move sub-object / battle manager.
-extern "C" void Walker_DispatchBattleCmd(cf::CfObjectImplWalker* self, u32 battleId, u32 cmd) {
+extern "C" void Walker_DispatchBattleCmd(cf::CfObjectImplWalker* self, u32 battleId, u32 cmd, u32 a4, u32 a5, u32 a6) {
     if (battleId != self->field_18->field_3F60) return;
-    ObjPc_BattleEventDispatch_819C();
+    ObjPc_BattleEventDispatch_819C(reinterpret_cast<cf::CfObjectImplPc*>(self), battleId, cmd, a4, a5, a6);
     switch (cmd) {
         case 0x12:
             self->field_18->mSub.m10(4);
@@ -1490,7 +1484,7 @@ void Walker_FinishLeave(cf::CfObjectImplWalker* self) {
         ok = 0;
     } else if (gmGameFlags & 0x4) {
         ok = 0;
-    } else if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) {
+    } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         ok = 0;
     }
     if (ok == 0) {

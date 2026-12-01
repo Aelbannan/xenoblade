@@ -127,18 +127,6 @@ struct MenuBpsSlotInit {
     u8 pad90[0x190 - 0x1C];          // -> slot.pad90..unk204
 };
 
-// Length-first decl so inlined size homes match retail (length r4, cur r3, end r5).
-// Do not change shared reslist::size() - that regresses other units.
-static inline u32 menuBpsActorListSize(const reslist<cf::CfObjectActor*>* list) {
-    u32 length = 0;
-    _reslist_node<cf::CfObjectActor*>* endNode = list->mStartNodePtr;
-    _reslist_node<cf::CfObjectActor*>* curNode = list->mStartNodePtr->mNext;
-    while (curNode != endNode) {
-        length += 1;
-        curNode = curNode->mNext;
-    }
-    return length;
-}
 
 void CMenuBattlePlayerState::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
@@ -683,7 +671,7 @@ void CMenuBattlePlayerState::Move() {
 
             {
                 cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-                u32 nonempty = menuBpsActorListSize(&bm->mActorList1) != 0;
+                u32 nonempty = bm->mActorList1.size() != 0;
                 slot->unk240 = static_cast<u8>(nonempty);
                 if (nonempty == 0) {
                     cf::CfObjectMove* player =

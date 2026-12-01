@@ -436,7 +436,6 @@ extern "C" void func_8009EB2C(int a, int b, u8* c);
 void CtrlObjectParam_ActivateCharRow(void* object);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);  // canonical owner-form (void*) shared by all TUs; callers cast to cf::CfResPcCharData*
 extern "C" void CfScript_LoadSlot0(u8* name);
-extern "C" void processMapChange__Q22cf13CfGameManagerFv(u32 mask);
 extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(u8* manager, u32 first, u32 second);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
@@ -479,13 +478,7 @@ extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 secon
 
 // C-ABI imports used by CfResPcImpl_reloadMapSection (defined in CfGameManager.cpp / the
 // CfGameManagerUnityHelpers.hpp wrappers / code_80187F14.cpp). The Fv-mangled
-// CfGameManager methods are called with a vestigial int arg here (retail
-// `li r3, X` before the bl); extern "C" keeps the call relocs at the retail
-// names (same convention as code_8018F8D8.cpp / CPartyStateWin.hpp).
-extern "C" void stubEmptyC__Q22cf13CfGameManagerFv(int flag);
-extern "C" void loadPartyResources__Q22cf13CfGameManagerFv(u32 value);
 extern "C" void syncGameTime__Q22cf13CfGameManagerFv(cf::CfGameManager* object, u32 first, u32 second);
-extern "C" void resetGameFlags__Q22cf13CfGameManagerFv(int arg);
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /

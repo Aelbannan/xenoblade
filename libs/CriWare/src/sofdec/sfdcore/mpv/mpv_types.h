@@ -19,7 +19,7 @@ typedef struct MpvCfg {
     u32 flushSw;            /* 0x48 non-zero = cache-flush the work blocks */
     u32 hnBase;             /* 0x4c handle block base */
     u32 vlcBase;            /* 0x50 VLC/decode block base */
-    u32 hnNum;              /* 0x54 number of handler blocks */
+    s32 hnNum;              /* 0x54 number of handler blocks */
     u32 memBase;            /* 0x58 aligned work-area base */
     u8  _pad0x5c[0x04];     /* 0x5c */
 } MpvCfg;                   /* 0x60 */

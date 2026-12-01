@@ -114,15 +114,9 @@ int setFieldBgm(VMThread* pThread) {
         vol = (float)vmArgFixedGet(idx, arg);
     }
     int volInt = (int)vol;
-    int enable;
-    if (vmArgOmitChk(pThread, idx)) {
-        enable = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        enable = vmArgBoolGet(idx, arg);
-    }
-    queueBdatTextA__Q22cf13CfGameManagerFv(first, second, enable != 0,
-                                          (float)volInt / 4096.0f);
+    int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
+    float fade = (float)volInt / 4096.0f;
+    queueBdatTextA__Q22cf13CfGameManagerFv(first, second, enable != 0, fade);
     return 0;
 }
 
@@ -156,13 +150,7 @@ int setTownBgm(VMThread* pThread) {
         vol = (float)vmArgFixedGet(idx, arg);
     }
     int volInt = (int)vol;
-    int enable;
-    if (vmArgOmitChk(pThread, idx)) {
-        enable = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        enable = vmArgBoolGet(idx, arg);
-    }
+    int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
     func_8007C374__Q22cf13CfGameManagerFv(first, second,
                                           (float)volInt / 4096.0f,
                                           enable != 0);
@@ -201,10 +189,9 @@ int stopTownBgm(VMThread* pThread) {
     return 0;
 }
 
-// Script command: force the field BGM.  Calls CfGameManager::resetGameFlags
-// with a null this (the callee handles this == nullptr internally).
+// Script command: force the field BGM (CfGameManager::resetGameFlags mode 0).
 int forceFieldBgm(VMThread* pThread) {
-    ((cf::CfGameManager*)nullptr)->resetGameFlags();
+    cf::CfGameManager::resetGameFlags(0);
     return 0;
 }
 
@@ -359,28 +346,19 @@ int playSeMap(VMThread* pThread) {
 // an optional fixed-point fade time (default 1.0f), arg 3 the
 // new volume (default 0 when omitted).
 int volSeMap(VMThread* pThread) {
-    int idx;
-    int id;
-    int vol;
+    int argPos = 2;
+    int id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
     float fade;
-    id = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    if (vmArgOmitChk(pThread, 2) != 0) {
+    if (vmArgOmitChk(pThread, argPos) != 0) {
+        argPos++;
         fade = 1.0f;
-        idx = 3;
     } else {
-        idx = 3;
-        VMArg* arg = vmArgPtrGet(pThread, 2);
-        fade = (float)vmArgFixedGet(idx, arg);
+        VMArg* arg = vmArgPtrGet(pThread, argPos++);
+        fade = (float)vmArgFixedGet(argPos, arg);
     }
     int fadeInt = (int)fade;
-    if (vmArgOmitChk(pThread, idx) != 0) {
-        vol = 0;
-    } else {
-        VMArg* arg = vmArgPtrGet(pThread, idx++);
-        vol = vmArgIntGet(idx, arg);
-    }
-    float fadeF = (float)fadeInt / 4096.0f;
-    BattleWork_ApplyVolumeStore(id, vol, fadeF);
+    int vol = vmArgOmitChk(pThread, argPos) ? 0 : vmArgIntGet(argPos, vmArgPtrGet(pThread, argPos++));
+    BattleWork_ApplyVolumeStore(id, vol, (float)fadeInt / 4096.0f);
     return 0;
 }
 

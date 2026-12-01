@@ -39,7 +39,7 @@ __attribute__((aligned(8))) const char lsc_mes[] =
     "E2005012822: Invalid parameter lsc=NULL\n\0"
     "\0\0\0\0\0";
 __attribute__((aligned(8))) const char lbl_eu_80518810[0x30] = "\nMFCI/WII Ver.1.23 Build:Oct 28 2009 21:11:24\n";
-extern u8 lbl_eu_805E7D40[];
+extern u8 lsc_obj[];
 
 #define LSE_MAX   0x20
 #define LSE_SIZE  0x238
@@ -111,9 +111,9 @@ void *lsc_Create(void *handle) {
     LSC_LockCrs(&crs);
 
     entry = NULL;
-    for (i = 0, p = lbl_eu_805E7D40; i < LSE_MAX; p += LSE_SIZE, i++) {
+    for (i = 0, p = lsc_obj; i < LSE_MAX; p += LSE_SIZE, i++) {
         if ((s8)p[0] == 0) {
-            entry = (LscEntry *)&lbl_eu_805E7D40[i * LSE_SIZE];
+            entry = (LscEntry *)&lsc_obj[i * LSE_SIZE];
             break;
         }
     }
@@ -335,7 +335,7 @@ void LSC_ExecServer(void) {
     LSC_Enter();
     LSC_LockCrs(&crs);
 
-    e = (s8 *)lbl_eu_805E7D40;
+    e = (s8 *)lsc_obj;
     for (i = 0; i < LSE_MAX; i++, e += LSE_SIZE) {
         if (e[0x00] == 1)
             lsc_ExecHndl((u8 *)e);

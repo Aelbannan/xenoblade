@@ -12,7 +12,7 @@ struct CProc_UnkStruct1 {
     void* unkC;
 };
 //size: 0x1ec
-class __declspec(novtable) CProc : public CWorkThread {
+class CProc : public CWorkThread {
 public:
     CProc(const char* pName, CWorkThread* pParent, s16 capacity);
     virtual ~CProc();
@@ -22,8 +22,11 @@ public:
     static CProc* pssGetRoot(CProc* pProc);
     void pssSetFocus();
     bool pssDetachView(WORK_ID id);
-    // pssGetView / pssAttachView / no-arg pssDetachView / pssMakeClientRect are
-    // not separate US .text symbols; attach/detach-all are inlined at call sites.
+    // pssAttachView / no-arg pssDetachView are not separate US .text symbols;
+    // attach/detach-all are inlined at call sites. pssGetView/pssMakeClientRect
+    // are inline (defined in CProc.cpp, inlined into pssCreateView).
+    inline CView* pssGetView() const;
+    inline ml::CRect16 pssMakeClientRect(f32 rate) const;
     CView* pssCreateView(const char* pName, CWorkThread* pThread2, int r6);
 
     CWorkThread* pssGetParent() const {

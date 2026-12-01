@@ -178,14 +178,14 @@ void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
 
     /* Scan the slice payload: while the MSB is 1 consume 9 bits; a 0 bit
      * marks the slice-end code. Exhausting the chunk stops without a split. */
-    for (;;) {
+    do {
         if ((buf >> 31) == 0) {
             bitoff += 1;
             if (bitoff >= 0x20) {
                 bitoff -= 0x20;
                 wp += 4;
             }
-            break;
+            goto slice_end;
         }
         bitoff += 9;
         if (bitoff >= 0x20) {
@@ -196,12 +196,12 @@ void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
         } else {
             buf <<= 9;
         }
-        if (self->chunk.size <=
-            (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.p)
-            goto done;
-    }
+    } while (self->chunk.size >
+             (s32)(wp + ((bitoff + 7) >> 3) - 8) - (s32)(uintptr_t)self->chunk.p);
+    return;
 
     /* Slice end: split the remainder, hand it back to the job, decode a row. */
+slice_end:
     {
         s32 byte_off = bitoff & 7;
         s32 used = (bitoff - byte_off + 7) >> 3;
@@ -220,8 +220,6 @@ void MPVSL_DecSliceOne(MpvSlice* self, void* sj, MpvSliceOut* out) {
         out->field_0x04 = self->bec - bec;
         out->field_0x08 = self->da4;
     }
-done:
-    return;
 }
 
 // --- restored from git history (base:gone); do not expand beyond these functions ---

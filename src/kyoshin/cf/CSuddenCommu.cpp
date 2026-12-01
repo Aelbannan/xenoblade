@@ -729,8 +729,7 @@ extern "C" void SuddenCommuRearmTimer(CSuddenCommu* self) {
                 if (voiceRes) goto commu_end;
                 if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_1AA != 0) goto commu_end;
                 if (((CSuddenCommuBmView*)cf::CBattleManager::getInstance())->field_20C8 != 0) goto commu_end;
-                cf::CfGameManager::getInstance();
-                if (isGlobalCamFlagSet(0x04000000) != 0) goto commu_end;
+                if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) goto commu_end;
                 if (getUnk80664658()->mFlags & 2) goto commu_end;
                 void* spotG = cf::CfGameManager::getPlayer(0);
                 CSuddenCommuActor* pG = (CSuddenCommuActor*)spotG;
@@ -796,8 +795,7 @@ commu_end:
 // a single merged exit - MWCC threads them all. Same class as the
 // documented us-801bc48c duplicated-exit wall in SuddenCommuDispatchAttacker.
 __declspec(noinline) void SuddenCommuTryStart(CSuddenCommu* self, int playerIdx, int type, CSuddenCommuActor* player, int arg5) {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000) != 0) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) return;
     // Mutate the parameter: merging the arg5/chance webs lets MWCC reuse
     // arg5's saved register for the roll result (retail subf r26,r26,r3).
     arg5 = ml::math::mtRand(100) - arg5;

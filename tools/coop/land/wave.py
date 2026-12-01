@@ -56,6 +56,7 @@ PLANS = Path("/tmp/xb/plans")
 PACKS = Path("/tmp/xb/packs")
 CENSUS = ledger.STATE / "residual_census.json"
 HISTORY = ledger.STATE / "wave_history.jsonl"
+LAST_SNAPSHOT = ledger.STATE / "last_snapshot.json"
 PLAN_META = "plan_meta.json"
 COLLECTED_MARKER = "collected.done"
 PLAN_SKIP_CAUSES = frozenset({
@@ -127,12 +128,151 @@ def _unit_rows(unit: str) -> tuple[str, list[dict] | str]:
     return unit, [{k: f.get(k) for k in keep} for f in d.get("functions", [])]
 
 
-def census(jobs: int = 8, *, dry: bool = False, out_path: Path | None = None) -> dict:
+def _resolve_snapshot_path(snapshot_path: Path | None = None) -> Path:
+    """Resolve the land-gate snapshot path without leaking real repo state into tmpdir tests."""
+    if snapshot_path is not None:
+        return snapshot_path
+    default_snap = ledger.STATE / "last_snapshot.json"
+    if LAST_SNAPSHOT != default_snap:
+        return LAST_SNAPSHOT
+    if ROOT.resolve() != ledger.ROOT.resolve():
+        return ROOT / "tools" / "coop" / "land" / "state" / "last_snapshot.json"
+    return LAST_SNAPSHOT
+
+
+def _load_snapshot_matched(
+    *,
+    report_path: Path | None = None,
+    snapshot_path: Path | None = None,
+) -> set[tuple[str, str]]:
+    """Return ``{(unit_without_main, symbol)}`` marked ✓ in ``last_snapshot.json``.
+
+    Only applied when ``last_snapshot.json`` exists and is newer than
+    ``report.json`` (or ``report.json`` does not exist). This keeps
+    ``wave census`` and ``wave select`` fresh after ``land apply --isolated``
+    publishes a passing snapshot before the next main-tree checkpoint build.
+    """
+    snap_p = _resolve_snapshot_path(snapshot_path)
+    if not snap_p.is_file():
+        return set()
+    rep_p = report_path if report_path is not None else (ROOT / "build" / "us" / "report.json")
+    try:
+        if rep_p.is_file() and snap_p.stat().st_mtime <= rep_p.stat().st_mtime:
+            return set()
+        snap = json.loads(snap_p.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return set()
+    matched: set[tuple[str, str]] = set()
+    for uname, rec in (snap.get("units") or {}).items():
+        if not isinstance(rec, dict):
+            continue
+        clean = str(uname).removeprefix("main/")
+        for sym, mark in (rec.get("fns") or {}).items():
+            if mark == "✓":
+                matched.add((clean, str(sym)))
+    return matched
+
+
+def _is_pool_blocked_history(prev: dict | None) -> bool:
+    """True when a history entry tags the symbol as ``pool-blocked:<unit>``."""
+    if not prev:
+        return False
+    for k in ("tag", "result", "note", "verdict"):
+        val = prev.get(k)
+        if isinstance(val, str) and "pool-blocked:" in val:
+            return True
+    return False
+
+
+def _detect_pool_only(
+    units_rows: dict[str, list[dict]],
+    snap_matched: set[tuple[str, str]],
+) -> tuple[set[tuple[str, str]], dict[str, str]]:
+    """Identify pool-only ◇ ``(unit, symbol)`` pairs and per-unit first-user blockers.
+
+    Uses ``tools.coop.floatpool.census`` over units containing ◇ rows when
+    built objects exist; also respects explicit ``pool_only`` /
+    ``first_user_blocker`` annotations on census rows and falls back to
+    marking 100%-fuzzy ◇ rows when objects are absent (e.g. pure-JSON tests).
+    """
+    pool_only: set[tuple[str, str]] = set()
+    blockers: dict[str, str] = {}
+    diamond_units: set[str] = set()
+    for unit, rows in units_rows.items():
+        for r in rows:
+            sym = r.get("symbol")
+            if not sym or (unit, sym) in snap_matched:
+                continue
+            if r.get("pool_only") is True:
+                pool_only.add((unit, sym))
+                blk = r.get("first_user_blocker")
+                if blk:
+                    blockers.setdefault(unit, str(blk))
+            elif r.get("mark") == "◇" and r.get("pool_only") is not False:
+                diamond_units.add(unit)
+
+    scanned_units: set[str] = set()
+    if diamond_units and (ROOT / "objdiff.json").is_file():
+        from tools.coop.floatpool import census as fp_census
+
+        for res in fp_census.scan_floatpool(ROOT, unit_filter=diamond_units):
+            u = res["unit"].removeprefix("main/")
+            scanned_units.add(u)
+            fns = res["pool_only"] + res["pool_value_diff"]
+            for f in fns:
+                pool_only.add((u, f["fn"]))
+            if fns and res.get("first_user_blocker"):
+                blockers.setdefault(u, str(res["first_user_blocker"]))
+
+    # Fallback for units without built objects on disk (e.g. unit tests with synthetic census).
+    for unit in diamond_units - scanned_units:
+        for r in units_rows.get(unit, ()):
+            sym = r.get("symbol")
+            if (
+                sym
+                and (unit, sym) not in snap_matched
+                and r.get("mark") == "◇"
+                and r.get("pool_only") is not False
+                and (r.get("objdiff_percent") or 0.0) >= 100.0
+            ):
+                pool_only.add((unit, sym))
+                blk = r.get("first_user_blocker")
+                if blk:
+                    blockers.setdefault(unit, str(blk))
+    return pool_only, blockers
+
+
+def census(
+    jobs: int = 8,
+    *,
+    dry: bool = False,
+    out_path: Path | None = None,
+    report_path: Path | None = None,
+    snapshot_path: Path | None = None,
+) -> dict:
     units = _units()
     out: dict = {"time": time.time(), "units": {}, "errors": {}}
     with cf.ThreadPoolExecutor(jobs) as ex:
         for unit, rows in ex.map(_unit_rows, units):
             (out["errors"] if isinstance(rows, str) else out["units"])[unit] = rows
+    snap_matched = _load_snapshot_matched(report_path=report_path, snapshot_path=snapshot_path)
+    if snap_matched:
+        overlaid = 0
+        for unit, rows in out["units"].items():
+            for r in rows:
+                if r.get("mark") != "✓" and (unit, r.get("symbol")) in snap_matched:
+                    r["mark"] = "✓"
+                    r["objdiff_percent"] = 100.0
+                    r["structural"] = 0
+                    r["reg_swap"] = 0
+                    r["pure_reg_swap"] = 0
+                    r["unpaired"] = False
+                    overlaid += 1
+        if overlaid:
+            print(
+                f"# census: overlaid {overlaid} ✓ mark(s) from fresher last_snapshot.json",
+                file=sys.stderr,
+            )
     if not dry:
         target = out_path or CENSUS
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -383,6 +523,7 @@ def select(
     report_path: Path | None = None,
     include_mechanical: bool = False,
     ledger_path: Path | None = None,
+    snapshot_path: Path | None = None,
 ) -> list[dict]:
     if mode not in ("func", "unit"):
         raise ValueError(f"unknown select mode {mode!r} (want 'func' or 'unit')")
@@ -393,9 +534,12 @@ def select(
     active_waves = in_flight_waves()
     in_flight = in_flight_files()
     dirty = _dirty_main_tree_files(ledger_path)
+    snap_matched = _load_snapshot_matched(report_path=report_path, snapshot_path=snapshot_path)
     skipped_count = 0
     skipped_in_flight = 0
     skipped_dirty = 0
+    skipped_pool_only = 0
+    skipped_snapshot = 0
     picked: list[dict] = []
     used: set[str] = set()
     plan_meta_entries: dict[str, dict[str, dict]] = {}
@@ -437,8 +581,12 @@ def select(
             sym = str(entry.get("symbol") or "").strip()
             if not unit or not sym:
                 continue
-            if skip_matched and report_pct.get((unit, sym), 0.0) >= 100.0:
-                continue  # already ✓ in build/us/report.json
+            if skip_matched:
+                if report_pct.get((unit, sym), 0.0) >= 100.0:
+                    continue  # already ✓ in build/us/report.json
+                if (unit, sym) in snap_matched:
+                    skipped_snapshot += 1
+                    continue  # already ✓ in fresher last_snapshot.json
             src = pack._source_for(unit, root=ROOT)
             if src is None:
                 continue
@@ -524,6 +672,7 @@ def select(
                 break
     elif mode == "func":
         c = json.loads((census_path or CENSUS).read_text())
+        pool_only_syms, first_blockers = _detect_pool_only(c["units"], snap_matched)
         survivors = pool == "survivors"
         eff_lo = (80.0 if survivors else 50.0) if lo is None else lo
         eff_hi = (99.99 if survivors else 90.0) if hi is None else hi
@@ -537,20 +686,33 @@ def select(
             owned, _, _ = pack.owned_files(unit, root=ROOT, counts=inc_counts)
             if not owned:
                 continue
-            unit_rem = sum(1 for r in rows if r.get("mark") != "✓")
+            unit_rem = sum(
+                1 for r in rows
+                if r.get("mark") != "✓" and (unit, r.get("symbol")) not in snap_matched
+            )
+            blocker_sym = first_blockers.get(unit)
             unit_rows: list[tuple[str, dict, str, list[str], int, str]] = []
             for r in rows:
+                sym = r["symbol"]
                 if r.get("mark") == "✓" or r.get("unpaired"):
                     continue
+                if (unit, sym) in snap_matched:
+                    skipped_snapshot += 1
+                    continue
+                prev = hist.get((unit, sym))
+                if (unit, sym) in pool_only_syms or _is_pool_blocked_history(prev):
+                    skipped_pool_only += 1
+                    continue  # pool-only ◇ targets cannot be fixed function-locally
                 pct = r.get("objdiff_percent") or 0.0
-                if not (eff_lo <= pct <= eff_hi) or (r.get("structural") or 0) < 1:
-                    continue  # register-allocation-only residuals are excluded
+                is_blocker = blocker_sym is not None and sym == blocker_sym and pct < 100.0
+                if not is_blocker:
+                    if not (eff_lo <= pct <= eff_hi) or (r.get("structural") or 0) < 1:
+                        continue  # register-allocation-only residuals are excluded
                 if (r.get("retail_size") or 0) > max_size:
                     continue
-                prev = hist.get((unit, r["symbol"]))
                 if prev and prev.get("src_sha") == sha:
                     continue  # already tried at this exact source state
-                unit_rows.append((unit, r, rel, owned, unit_rem, _symbol_class(r["symbol"])))
+                unit_rows.append((unit, r, rel, owned, unit_rem, _symbol_class(sym)))
             if not unit_rows:
                 continue
             in_f = any(f in in_flight for f in owned)
@@ -586,13 +748,22 @@ def select(
                 break
     else:
         c = json.loads((census_path or CENSUS).read_text())
+        pool_only_syms, _ = _detect_pool_only(c["units"], snap_matched)
         # --mode unit: units with 1-3 non-✓ functions left and <= 0x800 unmatched code.
         unit_cands: list[tuple[str, list[dict], str, list[str], int, int]] = []
         for unit, rows in c["units"].items():
             src = pack._source_for(unit, root=ROOT)
             if src is None:
                 continue
-            rem = [r for r in rows if r.get("mark") != "✓"]
+            raw_rem = [r for r in rows if r.get("mark") != "✓"]
+            non_snap_rem = [r for r in raw_rem if (unit, r["symbol"]) not in snap_matched]
+            skipped_snapshot += len(raw_rem) - len(non_snap_rem)
+            rem = [
+                r for r in non_snap_rem
+                if (unit, r["symbol"]) not in pool_only_syms
+                and not _is_pool_blocked_history(hist.get((unit, r["symbol"])))
+            ]
+            skipped_pool_only += len(non_snap_rem) - len(rem)
             if not (1 <= len(rem) <= 3):
                 continue
             if any(r.get("unpaired") for r in rem):
@@ -644,11 +815,17 @@ def select(
             if n > 0 and len(picked) >= n:
                 break
 
-    if skipped_count or active_waves or dirty:
+    if skipped_count or skipped_pool_only or skipped_snapshot or active_waves or dirty:
         waves_note = f" [{','.join(active_waves)}]" if active_waves else ""
+        extras: list[str] = []
+        if skipped_pool_only:
+            extras.append(f"{skipped_pool_only} pool-only ◇")
+        if skipped_snapshot:
+            extras.append(f"{skipped_snapshot} ✓ in last_snapshot.json")
+        extra_str = (", " + ", ".join(extras)) if extras else ""
         print(
             f"# select: skipped {skipped_count} candidate(s) "
-            f"({skipped_in_flight} in-flight{waves_note}, {skipped_dirty} dirty/unledgered)",
+            f"({skipped_in_flight} in-flight{waves_note}, {skipped_dirty} dirty/unledgered{extra_str})",
             file=sys.stderr,
         )
 
@@ -678,21 +855,47 @@ def _parse_targets(path: Path) -> list[dict]:
             for l in path.read_text().splitlines() if l.strip()]
 
 
-def _targets(wave: str) -> list[dict]:
+def _targets_with_skipped(wave: str) -> tuple[list[dict], list[tuple[dict, str]]]:
+    """Return ``(active_rows, skipped_rows_with_reasons)`` for *wave*.
+
+    Preserves ``targets.sel.tsv`` trimming when ``targets.sel.tsv`` was trimmed
+    after ``targets.tsv`` (``sel_ids < tsv_ids`` and ``sel`` mtime >= ``tsv``),
+    while supporting rows hand-appended to ``targets.tsv`` (when ``targets.tsv``
+    is newer than ``targets.sel.tsv``, or when ``targets.tsv`` both trimmed and
+    added rows). Any row in ``targets.tsv`` excluded by ``targets.sel.tsv`` is
+    returned in ``skipped_rows_with_reasons`` so callers like ``prep`` never
+    drop rows silently.
+    """
     d = WAVES / wave
     tsv = d / "targets.tsv"
     sel = d / "targets.sel.tsv"
     if sel.is_file() and tsv.is_file():
         sel_rows = _parse_targets(sel)
         tsv_rows = _parse_targets(tsv)
-        sel_ids = {r["task"] for r in sel_rows}
-        tsv_ids = {r["task"] for r in tsv_rows}
+        sel_ids = {r.get("task") for r in sel_rows if r.get("task")}
+        tsv_ids = {r.get("task") for r in tsv_rows if r.get("task")}
         if sel_ids < tsv_ids:
-            return sel_rows
-        return [r for r in tsv_rows if r["task"] in sel_ids]
+            if tsv.stat().st_mtime_ns > sel.stat().st_mtime_ns:
+                return tsv_rows, []
+            skipped = [
+                (
+                    r,
+                    "present in targets.tsv but absent from trimmed targets.sel.tsv "
+                    "(edit targets.sel.tsv too, touch targets.tsv after targets.sel.tsv, "
+                    "or remove targets.sel.tsv)",
+                )
+                for r in tsv_rows
+                if r.get("task") not in sel_ids
+            ]
+            return sel_rows, skipped
+        return tsv_rows, []
     if sel.is_file():
-        return _parse_targets(sel)
-    return _parse_targets(tsv)
+        return _parse_targets(sel), []
+    return _parse_targets(tsv), []
+
+
+def _targets(wave: str) -> list[dict]:
+    return _targets_with_skipped(wave)[0]
 
 
 def _load_plan_meta_doc(wave_dir: Path) -> dict:
@@ -770,7 +973,18 @@ def prep(wave: str) -> list[dict]:
     raw_hub_limit = plan_doc.get("hub_includer_threshold")
     hub_limit = int(raw_hub_limit) if raw_hub_limit is not None else None
     rows = []
-    for t in _targets(wave):
+    target_rows, skipped_rows = _targets_with_skipped(wave)
+    for skipped_t, reason in skipped_rows:
+        print(f"SKIP prep {skipped_t.get('task', '?')}: {reason}", file=sys.stderr)
+    for t in target_rows:
+        missing_cols = [c for c in ("task", "model", "unit", "symbol") if not t.get(c)]
+        if missing_cols:
+            print(
+                f"SKIP prep {t.get('task', '?')}: malformed targets.tsv row "
+                f"(missing {', '.join(missing_cols)}; expected 8 tab-separated columns)",
+                file=sys.stderr,
+            )
+            continue
         task = t["task"]
         syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
         diag = _task_diagnosis(plan_meta, t["unit"], syms)
@@ -1094,8 +1308,29 @@ def collect(wave: str, *, force: bool = False) -> list[dict]:
         syms = [s.strip() for s in t["symbol"].split(",") if s.strip()] or [t["symbol"]]
         files = (d / f"{task}.files").read_text().split()
         owned_all.update(files)
-        orig = {f: (d / task / "orig" / f).read_text(encoding="utf-8", errors="replace") for f in files}
-        final = {f: (ROOT / f).read_text(encoding="utf-8", errors="replace") for f in files}
+        # A file with no orig/ copy was created by the task (new header/TU): its original is "absent".
+        # A file that already exists in the ledger is NEVER treated as new: if its orig/ copy is
+        # missing (prep skipped it, or the agent deleted orig/), rebuild orig from the ledger blob.
+        # NEON8-03 (2026-12-01): a missing orig/ made collect unlink a tracked TU.
+        missing = [f for f in files if not (d / task / "orig" / f).is_file()]
+        if missing:
+            from tools.coop.land import ledger as _ledger
+            known = _ledger.latest_hashes()
+            for f in missing:
+                sha = known.get(f)
+                blob = _ledger.load_blob(sha) if sha else None
+                if blob is None and sha:
+                    raise SystemExit(f"collect {task}: {f} is ledgered but its orig/ copy and ledger "
+                                     f"blob are both missing; refusing to treat it as a new file")
+                if blob is not None:
+                    o = d / task / "orig" / f
+                    o.parent.mkdir(parents=True, exist_ok=True)
+                    o.write_bytes(blob)
+        new_files = {f for f in files if not (d / task / "orig" / f).is_file()}
+        orig = {f: "" if f in new_files else (d / task / "orig" / f).read_text(encoding="utf-8", errors="replace")
+                for f in files}
+        final = {f: (ROOT / f).read_text(encoding="utf-8", errors="replace") if (ROOT / f).is_file() else ""
+                 for f in files}
         req_dec = _task_require_decrease(plan_doc, t["unit"], syms)
         res_f = d / f"{task}.result"
         result = res_f.read_text().strip().splitlines()[-1] if res_f.is_file() and res_f.read_text().strip() else "(no result)"
@@ -1134,12 +1369,20 @@ def collect(wave: str, *, force: bool = False) -> list[dict]:
             if final[f] == orig[f]:
                 continue
             o = d / task / "orig" / f
-            parts.append(subprocess.run(["diff", "-u", "--label", f, "--label", f, str(o), str(ROOT / f)],
-                                        capture_output=True, text=True).stdout)
+            if f in new_files:
+                # new file: diff from /dev/null so `patch -p0` creates it; restore = remove it
+                parts.append(subprocess.run(["diff", "-u", "--label", "/dev/null", "--label", f, "/dev/null",
+                                             str(ROOT / f)], capture_output=True, text=True).stdout)
+            else:
+                parts.append(subprocess.run(["diff", "-u", "--label", f, "--label", f, str(o), str(ROOT / f)],
+                                            capture_output=True, text=True).stdout)
             dst = d / task / "final" / f
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / f, dst)
-            shutil.copyfile(o, ROOT / f)  # restore: the tree goes back to its ledgered state
+            if f in new_files:
+                (ROOT / f).unlink()  # restore: the tree goes back to its ledgered state
+            else:
+                shutil.copyfile(o, ROOT / f)  # restore: the tree goes back to its ledgered state
         patch = "".join(parts)
         ren_src = next((p for p in (PLANS / f"{task}.renames", d / f"{task}.renames") if p.is_file()), None)
         ren_raw = ren_src.read_text(encoding="utf-8", errors="replace") if ren_src is not None else ""

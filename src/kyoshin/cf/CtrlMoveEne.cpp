@@ -372,8 +372,7 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                 view->field_0x17C &= 0xF9FFFFFF;
                 return;
             }
-            cf::CfGameManager::getInstance();
-            if (isGlobalCamFlagSet(0x400) != 0) return;
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) != 0) return;
             cf::CFunc8008A2C8BMan* bm = (cf::CFunc8008A2C8BMan*)
                 cf::CBattleManager::getInstance();
             u8 b1aa = bm->field_1AA;

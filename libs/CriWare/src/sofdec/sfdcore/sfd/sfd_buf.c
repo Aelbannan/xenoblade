@@ -7,8 +7,8 @@
 #include "libs/CriWare/src/sofdec/sfdcore/sfd/sfd_buf.h"
 
 // Absorbed from criware_data (retail bytes) - generated
-__attribute__((aligned(8))) void * lbl_eu_80606E10; // bss off 0x0 (scalar, spec 0x4)
-void * lbl_eu_80606E14; // bss off 0x4 (scalar, spec 0x4)
+__attribute__((aligned(8))) void * sfbuf_sjrbf_uuid; // bss off 0x0 (scalar, spec 0x4)
+void * sfbuf_sjmem_uuid; // bss off 0x4 (scalar, spec 0x4)
 
 /* External function declarations */
 extern void *SJRBF_Create(void *pool_mem, u32 buf_size, u32 xtr_size);
@@ -52,7 +52,7 @@ s32 sfbuf_RingAddSub(void *self, int idx, u32 size, int mode);
 #define OFF_DLM_SIZE    0x2C
 
 /* SJ object vtable - the first word of every SJRBF/SJMEM object points to
- * this function table (retail data at lbl_eu_80565C30 / lbl_eu_80565C00).
+ * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
  * Slot names come from the retail vtable relocations: slot 3 = Destroy,
  * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
  * 9 = get-avail (SJRBF fn_80397A74 / SJMEM GetNumData), 10 = IsGetChunk,
@@ -96,12 +96,12 @@ void SFBUF_Init(void) {
 
     /* Create ring buffer and get its handle */
     obj = SJRBF_Create(pool, 8, 0);
-    lbl_eu_80606E10 = SJ_VT(obj)->getUuid(obj);
+    sfbuf_sjrbf_uuid = SJ_VT(obj)->getUuid(obj);
     SJ_VT(obj)->destroy(obj);
 
     /* Create memory buffer and get its handle */
     obj = SJMEM_Create(pool, 8);
-    lbl_eu_80606E14 = SJ_VT(obj)->getUuid(obj);
+    sfbuf_sjmem_uuid = SJ_VT(obj)->getUuid(obj);
     SJ_VT(obj)->destroy(obj);
 }
 
@@ -955,12 +955,12 @@ void SFBUF_GetFlowCnt(void *self, u32 *readCnt, u32 *writeCnt) {
 
     /* Identify the buffer object by its UUID (virtual slot 0x10) and
      * query flow counters through the matching concrete API. */
-    flag = (SJ_VT(self)->getUuid(self) == lbl_eu_80606E10);
+    flag = (SJ_VT(self)->getUuid(self) == sfbuf_sjrbf_uuid);
     if (flag) {
         *r = SJRBF_GetFlowCnt(self, 1, 1);
         *w = SJRBF_GetFlowCnt(self, 0, 1);
     } else {
-        flag = (SJ_VT(self)->getUuid(self) == lbl_eu_80606E14);
+        flag = (SJ_VT(self)->getUuid(self) == sfbuf_sjmem_uuid);
         if (flag) {
             *r = SJMEM_GetBufSize(self);
             *w = *r - (u32)SJ_VT(self)->getAvail(self, 1);

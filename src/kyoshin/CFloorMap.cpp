@@ -61,7 +61,6 @@ extern u32 sFloorMapArchivePaths[];
 // results (rlwinm 16) at these call sites, which requires the untruncated
 // u32 return view (the canonical header decl is u16 and would drop the mask).
 
-extern "C" void* createPicture__10CLibLayoutFv();
 
 // Draw helpers used by CFloorMap::Draw and related functions
 
@@ -747,7 +746,7 @@ void* __dt__802468C8(void* self, int mode) {
             if (marker != NULL && marker->GetParent() != NULL) {               \
                 marker->GetParent()->RemoveChild(marker);                      \
                 delete marker;                 \
-                ((CLibLayout*)marker)->deleteTextboxOrPicture();               \
+                CLibLayout::deleteTextboxOrPicture(marker);               \
             }                                                                  \
             node = next;                                                       \
         }                                                                      \
@@ -884,7 +883,7 @@ void FloorMap_ReleaseMarkers(void* self) {
             if (marker != NULL && marker->GetParent() != NULL) {
                 marker->GetParent()->RemoveChild(marker);
                 delete marker;
-                ((CLibLayout*)marker)->deleteTextboxOrPicture();
+                CLibLayout::deleteTextboxOrPicture(marker);
             }
             node = next;
         }
@@ -898,7 +897,7 @@ void FloorMap_ReleaseMarkers(void* self) {
     if (extra != NULL && extra->GetParent() != NULL) {
         extra->GetParent()->RemoveChild(extra);
         delete extra;
-        ((CLibLayout*)extra)->deleteTextboxOrPicture();
+        CLibLayout::deleteTextboxOrPicture(extra);
     }
 
     // Release the map layout itself (double null check is the retail
@@ -938,7 +937,7 @@ void FloorMap_ReleaseMarkers(void* self) {
             if (marker != NULL && marker->GetParent() != NULL) {               \
                 marker->GetParent()->RemoveChild(marker);                      \
                 delete marker;                 \
-                ((CLibLayout*)marker)->deleteTextboxOrPicture();               \
+                CLibLayout::deleteTextboxOrPicture(marker);               \
             }                                                                  \
             node = next;                                                       \
         }                                                                      \
@@ -1255,7 +1254,7 @@ void* FloorMap_CreateMarkerPicture(void* self, const char* name, f32 x, f32 y, v
 
     if (!picture) return NULL;
 
-    void* pic = createPicture__10CLibLayoutFv();
+    void* pic = CLibLayout::createPicture(static_cast<TPLPalette*>(picture));
     nw4r::lyt::Pane* pane = static_cast<nw4r::lyt::Pane*>(pic);
     pane->SetName(paneName);
 
@@ -3917,7 +3916,7 @@ void CFloorMap::ConfirmSelect() {
 }
 
 typedef void* (*VFuncPtr)(void*, const char*, u32);
-int KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 
 // Size-optimized region: the shared string-table copy below must keep its
 // rolled mtctr/bdnz + lwzu/stwu form (under -O4,p it unrolls).

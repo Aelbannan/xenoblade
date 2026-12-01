@@ -97,8 +97,7 @@ CfObjectEff::CfObjectEff() {
     mFieldB4 = 0;
     mFieldB8 = nullptr;
     mFieldBC = nullptr;
-    CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         mFlagsA4 |= 0x2;
     }
 }
@@ -464,7 +463,7 @@ void createEffect_(cf::CfObjectEff* self) {
     // Gated by the game-manager flag; the effect type is packed in the top
     // 5 bits of mField70. The 0x10/0x11 types also require the source's +0xC
     // word to be clear, otherwise the whole update is skipped.
-    if (reinterpret_cast<cf::CfGameManager*>(self)->getEffectFlagState() == 0) return;
+    if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (self->mFlags68 & 0x40) return;
     u32 type = self->mField70 >> 27;
     u8* source = nullptr;

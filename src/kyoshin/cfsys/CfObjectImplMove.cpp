@@ -307,8 +307,7 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
     case 9:
     case 0xc: {
         self->field_0x18->f43();
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x04000000))
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
         CfMoveBMId* bmId =
             (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
@@ -358,8 +357,7 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
     case 0xf: {
         self->field_0x18->f43();
         CfSoundMan_StopSlotByMode(0, 0x194, 0);
-        cf::CfGameManager::getInstance();
-        if (!isGlobalCamFlagSet(0x04000000)) {
+        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
             CfMoveBMId* bmId = (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (bmId != nullptr &&
                 self->field_0x18->sub.field_74 == bmId->field_0) {
@@ -435,8 +433,7 @@ void MoveImplGateEventCmd(void* selfV, u32 id) {
     // Presentation/event gate: when the 0x04000000 event flag is set, skip all
     // move dispatch. Otherwise map the incoming id to an embedded sub-object
     // command (vtable 0x20c). Case order is retail's body emission order.
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
     switch (id) {
@@ -492,8 +489,7 @@ void MoveImplGateEventCmd(void* selfV, u32 id) {
 // repositions / clears move effects, and finally fires the 0x200 request when
 // actor id 5 is registered and its float counter exceeds the threshold.
 void MoveImplSweepMoveEffects(CfObjectImplMoveObj* self) {
-    cf::CfGameManager::getInstance();
-    if (!isGlobalCamFlagSet(0x400) && Scn_GetFrameDelta(gmScene) != 0.0f) {
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) && Scn_GetFrameDelta(gmScene) != 0.0f) {
         void* src = (void*)self->field_0x18->sub.vfn13();
         if (src == nullptr) {
             // No source bound: only reset when the probe stays empty.
@@ -1071,13 +1067,11 @@ extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 k
         }
         actor->sub.vfn90(1.0f);
         if (kind == 2 || kind == 0x11) {
-            cf::CfGameManager::getInstance();
-            if (!isGlobalCamFlagSet(0x400)) {
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
                 actor->vf2AC();
             }
         } else {
-            cf::CfGameManager::getInstance();
-            if (!isGlobalCamFlagSet(0x400)) {
+            if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
                 if (kind == 0x2d) {
                     u32 prev = actor->vf2A4()->field_48;
                     if (actor->vf2A0()->field_48 == prev) {
@@ -1506,8 +1500,7 @@ void MoveImplRebindHandler(CfObjectImplMoveObj* self, void* param) {
     if (testActorStatus(actor, &valB, 0xb) != 0) {
         return;
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
     if ((void*)self->field_0x18->sub.vfn13() == param) {

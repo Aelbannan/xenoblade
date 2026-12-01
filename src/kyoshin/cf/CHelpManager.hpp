@@ -328,5 +328,4 @@ extern "C" cf::CHelp_LandMark* __dt__Q22cf14CHelp_LandMarkFv(
 extern "C" void* __register_global_object(void* object, void* dtor, void* cookie);
 extern void* sDefaultHelpItemList[]; // default mListB item array
 extern cf::CHelpTableEntry sScenarioHelpTable[]; // mField10 -> item-array table
-extern "C" int isSceneReadyForInput__Q22cf13CfGameManagerFv();
 u32 CHelp_ForwardPartyNotice(); // help-active check (trampoline to MenuTutorialIsCreated)

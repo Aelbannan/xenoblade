@@ -6,19 +6,19 @@
 /* Ref-count + lock state live in the retail .bss slice at 0x805E6378;
  * JP symbols.txt names the first word adxcrs_lvl. */
 s32 adxcrs_lvl;
-volatile s32 lbl_eu_805E637C;
+volatile s32 adxcrs_init_count;
 
 void ADXCRS_Init(void) {
-    ++lbl_eu_805E637C;
-    if (lbl_eu_805E637C == 1) {
+    ++adxcrs_init_count;
+    if (adxcrs_init_count == 1) {
         s32 *p = &adxcrs_lvl;
         *p = 0;
     }
 }
 
 void ADXCRS_Finish(void) {
-    --lbl_eu_805E637C;
-    if (lbl_eu_805E637C == 0) {
+    --adxcrs_init_count;
+    if (adxcrs_init_count == 0) {
         s32 *p = &adxcrs_lvl;
         *p = 0;
     }

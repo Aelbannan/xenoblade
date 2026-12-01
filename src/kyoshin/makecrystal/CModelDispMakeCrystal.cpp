@@ -36,7 +36,8 @@
 #include "kyoshin/cf/CfPadData.hpp"
 
 #include "monolib/util/MemManager.hpp"
-#include "monolib/math/MTRand.hpp"
+#include "monolib/device/CDeviceFile.hpp"
+
 #include "monolib/work/CEventFile.hpp"
 // Owning classes for the folded vtable slots (cf. CModelDispEquip.hpp):
 // +0x48/+0x9C/+0xA8 model slots -> CScnItemModel::vfunc48/vfunc9C/vfuncA8
@@ -148,11 +149,6 @@ void schedClearFlag15Update(void*);
 void schedAttachChildSlot(void*, void*);
 void EffSched_LookupB(void*, void*);
 void* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
-// Retail member-return types are int (callers `cmpwi r3,0` the raw reg).
-// Mangled-name refs let us call them as int-returning without re-mangling.
-int isFinished__11CMCEffStartFv(void* self);
-int isFinished__13CMCEffCrystalFv(void* self);
-int isFinished__14CMCEffCylinderFv(void*);
 int isReady__16CMCCylinderGaugeFv(void*);
 void MakeCrystal_AppendItemSteps(void*);
 void MakeCrystal_TeardownUI(void*);
@@ -170,9 +166,7 @@ void schedDetachChildSlot(void*, void*);
 void openMCGetItemBox(void*, int, void*, u8);
 void crystalListAlignSlot(void*, void*, u8);
 void crystalListResetAnim3(void*);
-void* readFile__11CDeviceFileFUlPCcP10IWorkEventii(u32, const char*, void*, int, int);
 
-int isFinished__FPv(void*);
 void moveMCGetItemBoxLeft(void*);
 void forwardMCSubObj88(void*, int);
 extern "C" void __dt__Q22cf17CActParamAnimGameFv(void* self, int flag);
@@ -209,7 +203,6 @@ void __ct__14CMCEffCylinderFPQ34nw4r3lyt19ArcResourceAccessor(void*, nw4r::lyt::
 void createRegion__17UnkClass_8045F564FiiPCci(void*, u32, int, const char*, int);
 void __ct__14Class_8045F858FP17UnkClass_8045F564(void*, void*);
 
-void Attach__Q34nw4r3lyt19ArcResourceAccessorFPvPCc(void*, void*, const char*);
 void init__16CMCCylinderGaugeFv(void*);
 void CrySupBuildLayout(void*);
 void init__11CMCEffUpPrmFv(void*);
@@ -229,8 +222,7 @@ void crystalListUpdateSlot(void*, u8, u16, u8);
 void setNumber__11CMCEffUpPrmFUlUc(CMCEffUpPrm*, u32, u16);
 void* Scn_FindCamItem(void*, int);
 void ScnCamPointAt(void*, void*, void*);
-s32 rand31__Q22ml6MTRandFv();
-void* CtrlObjectParam_GetCharEntry(u32);
+
 void MakeCrystal_PlaceCrystals(void*);
 // CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
@@ -253,6 +245,7 @@ void __dt__14CMCCrystalListFv(void*, int);
 void __dt__16CMCCylinderGaugeFv(void*, int);
 void __dt__17UnkClass_8045F564Fv(void*, int);
 }
+int isFinished(void* effect); // CMCEffStart.cpp (C++ linkage)
 void MakeCrystal_SpawnCrystalItem(void*, int, u8);
 int CfRes_isGridLoadIdle();
 void CTaskGame_stopVision(void);
@@ -505,13 +498,13 @@ void MakeCrystal_InitFiles(CModelDispMakeCrystal* self)
 {
     u8* base = reinterpret_cast<u8*>(self);
     *reinterpret_cast<void**>(base + 0x24) =
-        readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+        CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), &lbl_eu_805090FC[0], self, 0, 0);
     *reinterpret_cast<void**>(base + 0x18) =
-        readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+        CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), &lbl_eu_805090FC[0x11], self, 0, 0);
     *reinterpret_cast<void**>(base + 0x3c) =
-        readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+        CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), &lbl_eu_805090FC[0x25], self, 0, 0);
     crystalListLoadFiles(reinterpret_cast<CMCCrystalList*>(base + 0xc18));
     reinterpret_cast<CScrollBar*>(base + 0xe38)->loadLayoutArc();
@@ -757,7 +750,7 @@ void MakeCrystal_StateStartFx(CModelDispMakeCrystal* self)
     u8* base = reinterpret_cast<u8*>(self);
     f32* vel = reinterpret_cast<f32*>(base + 0x2dcc);
     *vel += 1.0f;
-    if (isFinished__11CMCEffStartFv(base + 0xc8c)) {
+    if (self->mEffStart.isFinished()) {
         if (!(*vel < 30.0f)) {
             *vel = 0.0f;
             for (u8 i = 0; i < 2; i++) {
@@ -1039,16 +1032,14 @@ void MakeCrystal_TrySlots(void* selfp)
             if ((s8)((s32)ml::MTRand::getInstance()->rand31() % 100) >= (u16)iv) continue;
             // Success: reset the charge, place the crystals, and stop.
             *reinterpret_cast<f32*>(base + 0x2dcc) = 0.0f;
-            ml::MTRand::getInstance();
+            s8 n = (s8)((s32)ml::MTRand::getInstance()->rand31() % 3) + 1;
             u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
-            s8 n = (s8)(rand31__Q22ml6MTRandFv() % 3) + 1;
             s8 picks[3] = {-1, -1, -1};
             s16 adds[3] = {-1, -1, -1};
             u8 count = entries[0];
             u8 j = 0;
             do {
-                ml::MTRand::getInstance();
-                s8 pick = (s8)(count != 0 ? rand31__Q22ml6MTRandFv() % count : 0);
+                s8 pick = (s8)(count != 0 ? (s32)ml::MTRand::getInstance()->rand31() % count : 0);
                 s8 delta = (s8)((s32)ml::MTRand::getInstance()->rand31() % 11) + 10;
                 u8 found = 0;
                 u8 k = 0;
@@ -1162,7 +1153,7 @@ void MakeCrystal_StatePlacedDone(CModelDispMakeCrystal* self)
     u8* base = reinterpret_cast<u8*>(self);
     // Once the success effect finishes, record the "crystal placed" state
     // and switch the crystal list to its final state.
-    if (isFinished__FPv(base + 0xd5c)) {
+    if (isFinished(&self->mEffSuccess)) {
         base[0xbdd] = 0xb;
         crystalListState3To8(reinterpret_cast<CMCCrystalList*>(base + 0xc18));
     }
@@ -1171,7 +1162,7 @@ void MakeCrystal_StatePlacedDone(CModelDispMakeCrystal* self)
 void MakeCrystal_StateFailWait(CModelDispMakeCrystal* self) {
     u8* base = reinterpret_cast<u8*>(self);
     *(reinterpret_cast<f32*>(base + 0x2dcc)) += 1.0f;
-    if (isFinished__11CMCEffStartFv(base + 0xd78)) {
+    if (self->mEffFailure.isFinished()) {
         *(reinterpret_cast<f32*>(base + 0x2dcc)) = 0.0f;
         base[0xbdd] = 0x10;
         reinterpret_cast<CMCEffSuccess*>(base + 0xd5c)->startOut();
@@ -1206,7 +1197,7 @@ void MakeCrystal_StateDivideSel(CModelDispMakeCrystal* self)
 void MakeCrystal_StateCrystalChk(CModelDispMakeCrystal* self)
 {
     u8* base = reinterpret_cast<u8*>(self);
-    if (isFinished__13CMCEffCrystalFv(base + 0xd90)) {
+    if (self->mEffCrystal.isFinished()) {
         u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
         if (*reinterpret_cast<u16*>(entries + 4) >= 0xc8) {
             base[0xbdd] = 0xd;
@@ -1238,7 +1229,7 @@ void MakeCrystal_StateCrystalChk(CModelDispMakeCrystal* self)
 void MakeCrystal_StateRankUp(CModelDispMakeCrystal* self)
 {
     u8* base = reinterpret_cast<u8*>(self);
-    if (isFinished__11CMCEffStartFv(base + 0xdcc) == 0) return;
+    if (self->mEffUpRank.isFinished() == 0) return;
     f32* vel = reinterpret_cast<f32*>(base + 0x2dcc);
     f32 v = (*vel += 1.0f);
     if (v < 30.0f) return;
@@ -1272,7 +1263,7 @@ void MakeCrystal_StateRankUp(CModelDispMakeCrystal* self)
 void MakeCrystal_StateDivideDone(CModelDispMakeCrystal* self)
 {
     u8* base = reinterpret_cast<u8*>(self);
-    if (isFinished__11CMCEffStartFv(base + 0xde4)) {
+    if (self->mEffDivide.isFinished()) {
         *reinterpret_cast<f32*>(base + 0x2dcc) = 0.0f;
         base[0xbdd] = 0xf;
         reinterpret_cast<CMCEffCrystal*>(base + 0xd90)->setTraceVisible(1);
@@ -1285,7 +1276,7 @@ void MakeCrystal_StateDivideDone(CModelDispMakeCrystal* self)
 void MakeCrystal_StateCrystalDone(CModelDispMakeCrystal* self)
 {
     u8* base = reinterpret_cast<u8*>(self);
-    if (isFinished__13CMCEffCrystalFv(base + 0xd90)) {
+    if (self->mEffCrystal.isFinished()) {
         MakeCrystal_AppendItemSteps(self);
         u16 count = ((MCCountHead*)reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries)->count04;
         if (count >= 0x64) {
@@ -1301,7 +1292,7 @@ void MakeCrystal_StateCrystalDone(CModelDispMakeCrystal* self)
 
 void MakeCrystal_StateSuccessChk(CModelDispMakeCrystal* self)
 {
-    if (isFinished__FPv(&self->mEffSuccess)) {
+    if (isFinished(&self->mEffSuccess)) {
         u8* base = reinterpret_cast<u8*>(self);
         u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
         if (entries[0]) {
@@ -1322,7 +1313,7 @@ void MakeCrystal_NopDF84(CModelDispMakeCrystal* self)
     u8* base = reinterpret_cast<u8*>(self);
     // Once the cylinder effect finishes and the gauge is full, start the
     // cylinder-count anim: rebuild the step list and flush the buffered entry.
-    if (isFinished__14CMCEffCylinderFv(base + 0xdfc) == 0) return;
+    if (self->mEffCylinder.isFinished() == 0) return;
     // Branch/else-return (not early-return): retail branches to the body with
     // bne when the gauge is ready and skips it with b otherwise.
     if (reinterpret_cast<CMCCylinderGauge*>(base + 0xbec)->isReady() != 0) {
@@ -1554,7 +1545,7 @@ struct CMCItemData {
 // crystal-slot entries, then hand the next step off to the cylinder UI.
 void MakeCrystal_FinalizeCylCount(CModelDispMakeCrystal* self)
 {
-    if (isFinished__14CMCEffCylinderFv(&self->mEffCylinder) == 0) return;
+    if (self->mEffCylinder.isFinished() == 0) return;
     self->mGauge.decrementLevel();
     u8 v = self->mGauge.getLevel();
     self->mEffCylinder.setNumber(v);
@@ -1654,7 +1645,7 @@ void MakeCrystal_StateCylDone(CModelDispMakeCrystal* self)
     u8* base = reinterpret_cast<u8*>(self);
     // Once the cylinder effect finishes, mark the cylinder phase done and
     // advance the crystal list state.
-    if (isFinished__14CMCEffCylinderFv(base + 0xdfc)) {
+    if (self->mEffCylinder.isFinished()) {
         base[0xbdd] = 0x15;
         crystalListState3To7(reinterpret_cast<CMCCrystalList*>(base + 0xc18));
     }
@@ -2355,8 +2346,7 @@ void MakeCrystal_PlaceCrystals(CModelDispMakeCrystal* self)
         // char 4), and write the entry.
         u8* entries = self->mEntries;
         u8 count = entries[0];
-        ml::MTRand::getInstance();
-        s8 slot = (s8)(count != 0 ? rand31__Q22ml6MTRandFv() % count : 0);
+        s8 slot = (s8)(count != 0 ? (s32)ml::MTRand::getInstance()->rand31() % count : 0);
         int rv8 = ml::MTRand::getInstance()->rand31();
         int d = (s8)(rv8 - (rv8 / 8) * 8) + 3;
         u8 c = GetCollectedFlagByte(self->mSlots[0].field_5ac);
@@ -2820,9 +2810,8 @@ void MakeCrystal_BuildCrystalList(CModelDispMakeCrystal* self, CMCrystalDispSub*
                         actor->field_3f28 == 3 ? 8 : (int)actor->field_3f28,
                         0, 10);
                 sub->field_5a0 =
-                    reinterpret_cast<u32>(readFile__11CDeviceFileFUlPCcP10IWorkEventii(
-                        mtl::MemManager::getHandleMEM2(), buf,
-                        reinterpret_cast<void*>(self), 0, 0));
+                    reinterpret_cast<u32>(CDeviceFile::readFile(
+                        mtl::MemManager::getHandleMEM2(), buf, self, 0, 0));
             }
             ready = 0;
         }
@@ -2930,7 +2919,7 @@ void MakeCrystal_RebuildSubStruct(CModelDispMakeCrystal* self, u8* subp)
             char buf[0x10];
             sprintf(buf, &lbl_eu_805090FC[0xd1], ch, 0, 10);
             sub->field_5a0 = reinterpret_cast<u32>(
-                readFile__11CDeviceFileFUlPCcP10IWorkEventii(
+                CDeviceFile::readFile(
                     mtl::MemManager::getHandleMEM2(), buf, self, 0, 0));
         }
         anyLoaded = 0;
@@ -3046,8 +3035,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40) =
             reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(
                 CLibLayout::createArcResourceAccessor());
-        Attach__Q34nw4r3lyt19ArcResourceAccessorFPvPCc(
-            *reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40),
+        (*reinterpret_cast<nw4r::lyt::ArcResourceAccessor**>(base + 0x40))->Attach(
             fileData, &lbl_eu_805090FC[0x109]);
         // Cylinder gauge: build on the stack, copy, destroy. The accessor
         // is re-loaded from this+0x40 before every ctor (retail shape).
@@ -3315,8 +3303,7 @@ void sinit_80221DDC() {
 // Retail vtable slot spellings (now unused by the emitted vtables).
 extern "C" {
 
-extern void OnFileEvent__21CModelDispMakeCrystalFP10CEventFile(int);
-extern void WorkEvent3__10IWorkEventFPv();
+
 extern void WorkEvent4__10IWorkEventFv();
 extern void OnPauseTrigger__10IWorkEventFb();
 extern void WorkEvent6__10IWorkEventFv();

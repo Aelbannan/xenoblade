@@ -6,6 +6,7 @@
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_picture.h>
+#include <nw4r/lyt/lyt_texMap.h>
 #include <nw4r/lyt/lyt_textBox.h>
 
 class UnkClass_8045F564;
@@ -22,10 +23,12 @@ public:
     static CLibLayout* spInstance; // retail .sbss symbol spInstance__10CLibLayout
     static nw4r::lyt::ArcResourceAccessor* createArcResourceAccessor();
     static mtl::ALLOC_HANDLE getAllocHandle();
-    nw4r::lyt::Layout* createLayout();
-    nw4r::lyt::Picture* createPicture();
-    nw4r::lyt::TextBox* createTextbox();
-    void deleteTextboxOrPicture();
+    static nw4r::lyt::Layout* createLayout();
+    // r3 is the 'timg' TPL resource (forwarded to TexMap), not `this`.
+    static nw4r::lyt::Picture* createPicture(TPLPalette* pTplRes);
+    static nw4r::lyt::TextBox* createTextbox();
+    // r3 is the pane block handed back to the layout allocator.
+    static void deleteTextboxOrPicture(nw4r::lyt::Pane* pPane);
     void layoutAllocCallback();
     void layoutFreeCallback();
 

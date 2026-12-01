@@ -1658,7 +1658,6 @@ extern "C" int func_80148778(void* obj, int arg);
 int CfRes_getD80Flag();
 // Scn_GetFrameDelta is owned by monolib/src/scn/CScn (decl: monolib/scn/CScnTimeApi.hpp).
 f32 Scn_GetFrameDelta(void* view);
-extern "C" void CActorParam_updateTick(void* obj, int arg);
 
 // --- imports for scanTboxByXY (us-800b7d30) ---
 extern float lbl_eu_80666A10;

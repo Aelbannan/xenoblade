@@ -176,8 +176,7 @@ int onPcArtsAttack(VMThread* pThread) {
     result.value.intVal = 2;  // default: not matching
 
     // Gate on game-manager flag 0x400.
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x400) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) != 0) {
         vmRetValSet(pThread, &result);
         return 1;
     }
@@ -296,8 +295,7 @@ int onEneArtsAttack(VMThread* pThread) {
     result.value.intVal = 2;  // default: not matching
 
     // Gate on game-manager flag 0x400.
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x400) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) != 0) {
         vmRetValSet(pThread, &result);
         return 1;
     }

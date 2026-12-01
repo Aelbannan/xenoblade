@@ -30,7 +30,6 @@ struct CVec3;
 // the call relocs unmangled - plain C++ global decls get __F-suffix mangled
 // at call sites (same scheme as CtrlNpc.hpp's CfObjectMove_setAnimModeArgs declarations).
 extern "C" void CtrlNpcSetupAction(cf::CtrlNpc* self);
-extern "C" void CtrlNpcStoreTargetActivate(cf::CtrlNpc* self);
 extern "C" void CtrlNpcSetFlagActivate(cf::CtrlNpc* self);
 // NPC movement-target action setter (CtrlNpc.cpp, retail CtrlNpcSetAction):
 // CfObject_forwardNpcAction tail-dispatches the incoming action id.

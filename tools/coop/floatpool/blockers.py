@@ -2,7 +2,8 @@
 pool diverges from retail, and the retail function that first uses that slot (the function whose
 literal emission must be fixed first).  usage: blockers.py [--unit SUBSTR]"""
 import sys, json, os
-sys.path.insert(0, '/tmp/xb/floatpool')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from census import Obj
 SEC = '.sdata2'
 c = json.load(open('/tmp/xb/floatpool/census.json'))

@@ -128,7 +128,7 @@ void loadMCGetItemBoxFiles(CMCGetItemBox* self);
 void updateMCGetItemBox(CMCGetItemBox* self);
 void drawMCGetItemBox(CMCGetItemBox* self, nw4r::lyt::DrawInfo* drawInfo);
 void teardownMCGetItemBox(CMCGetItemBox* self);
-u8 isMCGetItemBoxActive(CMCGetItemBox* self);
+int isMCGetItemBoxActive(CMCGetItemBox* self);
 void confirmMCGetItemBox(CMCGetItemBox* self);
 void moveMCGetItemBoxRight(CMCGetItemBox* self);
 void moveMCGetItemBoxUp(CMCGetItemBox* self);

@@ -70,7 +70,6 @@ struct XBMapTable3 { u32 w[34]; };   // 136 B -> 17x8 loop, no tail
 extern "C" {
 // Block A - imports
 
-extern nw4r::lyt::Layout* createLayout__10CLibLayoutFv();
 extern void deallocate__Q23mtl10MemManagerFPv(void*);
 extern void Set__Q34nw4r3lyt12AnimResourceFPCv(void*, const void*);
 extern void PSVECNormalize(const Vec*, Vec*);

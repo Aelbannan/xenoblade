@@ -236,5 +236,27 @@ class CheckpointCompareTests(unittest.TestCase):
         )
 
 
+class Sdata2PrefixRatchetTests(unittest.TestCase):
+    def test_gains_and_equal_pass(self) -> None:
+        base = {"main/a": 8, "main/b": 16}
+        new = {"main/a": 16, "main/b": 16}
+        ok, lines = checkpoint.compare_sdata2_prefix(base, new)
+        self.assertTrue(ok)
+        self.assertIn("sdata2_prefix_bytes 24 -> 32 (+8, 1 improved, 0 dropped)", lines[0])
+        self.assertTrue(any("GAIN main/a 8 -> 16 (+8)" in l for l in lines))
+
+    def test_drop_fails_unless_split_shrank_retail_slice(self) -> None:
+        base = {"main/a": 24, "main/split_unit": 32}
+        new = {"main/a": 16, "main/split_unit": 16}
+        ok, lines = checkpoint.compare_sdata2_prefix(
+            base,
+            new,
+            retail_sizes={"main/a": 24, "main/split_unit": 16},
+        )
+        self.assertFalse(ok)
+        drops = [l for l in lines if l.startswith("DROP ")]
+        self.assertEqual(drops, ["DROP main/a 24 -> 16 (-8)"])
+
+
 if __name__ == "__main__":
     unittest.main()

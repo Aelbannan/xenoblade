@@ -132,10 +132,9 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
     f32 t = Scn_GetFrameDelta(sceneTimeSrc);
     f32 f = t * sub;
     CActorParam_updateTick((u8*)this, f, 1);
-    getInstance__Q22cf13CfGameManagerFv();
     // retail flattens the nested guards into two branches on one shared
     // else label (the CfObject_runMoveUpdate / UVF4 call); goto pins that shape
-    if (isGlobalCamFlagSet(0x1000000) == 0)
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) == 0)
         goto defaultPath;
     {
         u32 wordC = *(u32*)reinterpret_cast<cf::CObjectState*>(

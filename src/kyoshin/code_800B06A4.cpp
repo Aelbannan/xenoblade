@@ -26,6 +26,7 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* self, const char* 
 #include "kyoshin/cf/object/CfObjectObj.hpp"
 #include "kyoshin/cf/object/CfObjectTbox.hpp"
 #include "kyoshin/cf/object/CfObjectNpc.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 #include <string.h>
 #include <math.h>
 #include <new>
@@ -602,7 +603,7 @@ void init_1F6C(){}
 // us-800b2838: with the game manager active, run the virtual slot-2 callback
 // on the optional 0xCA4 / 0xCA8 sub-objects (each null-guarded).
 void tickPadSubobjects(UnkClass_805764CC* self) {
-    if (((cf::CfGameManager*)self)->getEffectFlagState() == 0) {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
     if (self->mMapItemManager != nullptr) {
@@ -632,9 +633,8 @@ void notifyObjCAC(UnkClass_805764CC* self, void* obj){if (self->field_0xCAC){min
 void init_20B4(){}
 // us-800b2928: if the game-manager getter is nonzero and self->field_0xCAC
 // is set, drive mineScanPoints with it.
-extern "C" u32 getEffectFlagState__Q22cf13CfGameManagerFv();
 void tickMineSubobject(UnkClass_805764CC* self) {
-    if (getEffectFlagState__Q22cf13CfGameManagerFv() && self->field_0xCAC) {
+    if (cf::CfGameManager::getEffectFlagState() && self->field_0xCAC) {
         ((CfMapMineManager*)self->field_0xCAC)->ScanPoints();
     }
 }
@@ -2870,8 +2870,7 @@ void refreshPartyStatus() {
                 } else if (isBattleStatusActive(&chr->m184, 0x35) == 0) {
                     chr->m184.unk05(0x35);
                 }
-                Scn_GetFrameDelta((void*)CfRes_getD80Flag());
-                CActorParam_updateTick(&chr->m17c, 1);
+                CActorParam_updateTick(&chr->m17c, Scn_GetFrameDelta((void*)CfRes_getD80Flag()), 1);
             }
             it++;
         }
@@ -3349,7 +3348,7 @@ void applyProximitySpeed(UnkClass_805764CC* self, void* partner,
                      &end))) {
         cf::CfObject* obj = (cf::CfObject*)*getObjectNodePtr__Q22cf13CfGameManagerFv(&outer);
         linkItemNode__Q22cf13CfGameManagerFv(&stepBack, &outer, 0);
-        if (testObj64bit16(obj) == 0 && isGlobalCamFlagSet(0x100) != 0) {
+        if (testObj64bit16(obj) == 0 && cf::CfGameManager::isGlobalCamFlagSet(0x100) != 0) {
             apply = 1;
             if (flag == 0) {
                 // Level gate: only boost objects above the zero level.
@@ -3490,7 +3489,7 @@ void tickObjectLists(UnkClass_805764CC* self, void* arg, void* other) {
     tickSpeedPass(self, arg);
     refreshCamItems(self);
     Scn_FindCamItem((void*)CfRes_getD80Flag(), -1);
-    s32 gmActive = getEffectFlagState__Q22cf13CfGameManagerFv();
+    s32 gmActive = cf::CfGameManager::getEffectFlagState();
     maybeNullThenFlag(0);
     CfReslistNode* cur;
     void* instField;
@@ -4673,7 +4672,7 @@ void gatherSpeedEntries(UnkClass_805764CC* self, IB8FC4Player* anchor, void* lis
     cf::CfGameManager::isTimerActive();
 
     s32 gFlag20 = gflagHasMask(0x20);
-    int camFlag200 = (isGlobalCamFlagSet(0x200) != 0);
+    int camFlag200 = (cf::CfGameManager::isGlobalCamFlagSet(0x200) != 0);
     int resFlag10 = (testResInfoFlag(0x10) != 0);
     int resFlag40 = (testResInfoFlag(0x40) != 0);
     void* camBit15 = 0;
@@ -4938,7 +4937,7 @@ void gatherSpeedEntries(UnkClass_805764CC* self, IB8FC4Player* anchor, void* lis
             if (testObj68mask(obj, 0x10) == 0) {
                 goto loop_end;
             }
-            if (isGlobalCamFlagSet(0x980) != 0) {
+            if (cf::CfGameManager::isGlobalCamFlagSet(0x980) != 0) {
                 goto loop_end;
             }
             {

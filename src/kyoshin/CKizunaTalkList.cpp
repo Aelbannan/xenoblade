@@ -23,7 +23,7 @@ GXColorS10 sKizunaTalkRowColorSelectedB;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 
 // Retail-unmangled callees that have no canonical header declaration yet.
-int KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 // UnkClass_8045F564::deleteRegion is declared in its own header; call it as a member.
 
 

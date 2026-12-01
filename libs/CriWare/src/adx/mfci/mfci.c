@@ -3,7 +3,7 @@
 
 extern const char lbl_eu_80518810[];
 
-__attribute__((aligned(8))) const void * const lbl_eu_80518840[1] = {
+__attribute__((aligned(8))) const void * const mfci_build[1] = {
     lbl_eu_80518810
 };
 
@@ -22,7 +22,7 @@ extern void mfCiSetSctLen();
 extern int mfCiGetNumTr();
 extern int mfCiOptFn1();
 
-__attribute__((aligned(8))) void *lbl_eu_80565B98[26] = {
+__attribute__((aligned(8))) void *mfci_vtbl[26] = {
     mfCiExecServer,
     mfCiEntryErrFunc,
     mfCiGetFileSize,
@@ -55,8 +55,8 @@ extern unsigned long strlen(const char* s);
 extern unsigned long strtoul(const char* nptr, char** endptr, int base);
 
 void* mfCiGetInterface(void) {
-    *(volatile u32*)&lbl_eu_80518840;
-    return lbl_eu_80565B98;
+    *(volatile u32*)&mfci_build;
+    return mfci_vtbl;
 }
 
 int mfci_str_to_uint_ptr(const char* str, char** endptr, int base) {

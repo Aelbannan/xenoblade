@@ -487,8 +487,13 @@ def select_targets(
     unit_globs: Sequence[str] = (),
     lib_filters: Sequence[str] = (),
     skip_matching: bool = False,
+    include_matched: bool = False,
 ) -> list[TargetUnit]:
-    """Select non-100% report units matching optional ``--units`` / ``--libs`` filters."""
+    """Select report units matching optional ``--units`` / ``--libs`` filters.
+
+    By default skips already 100%-matched units; pass ``include_matched=True``
+    to include them (for library-level compiler regression sweeps).
+    """
     objdiff_by_name = {str(u.get("name", "")): dict(u) for u in objdiff_units}
     cfg_by_stem: dict[str, ConfigureObject] = {}
     for co in configure_objects:
@@ -497,7 +502,10 @@ def select_targets(
 
     targets: list[TargetUnit] = []
     for ru in report_units:
-        if not _unit_needs_sweep(ru):
+        measures = ru.get("measures") or {}
+        if int(measures.get("total_functions") or 0) == 0:
+            continue
+        if not include_matched and not _unit_needs_sweep(ru):
             continue
         unit_name = str(ru.get("name", ""))
         ou = objdiff_by_name.get(unit_name)
@@ -564,29 +572,31 @@ def _effective_pct(fn: FunctionEval) -> float | None:
     return fn.objdiff_percent
 
 
-def is_strict_improvement(
+def eval_function_diff(
     baseline: UnitEval,
     candidate: UnitEval,
-) -> tuple[bool, list[str], list[str]]:
-    """Check whether *candidate* strictly improves *baseline* with zero regressions.
+) -> tuple[list[str], list[str], list[str]]:
+    """Compare per-function ``✓`` sets and match quality of *candidate* vs *baseline*.
 
-    Strict improvement requires:
-    - Both builds succeeded.
-    - Candidate has strictly more ``✓`` (``full_match``) functions.
-    - Unit-level ``fuzzy_match_percent`` does not decrease.
-    - No retail function regresses:
-      - no function loses ``✓`` (``full_match``),
-      - no function loses ``bytes_match``,
-      - no paired function becomes unpaired or drops in ``objdiff_percent``.
-
-    Returns ``(ok, gained_symbols, regressed_symbols)``.
+    Returns ``(gained_ok, lost_ok, regressed)`` where:
+    - ``gained_ok``: functions with ``full_match`` in *candidate* but not *baseline*,
+    - ``lost_ok``: functions with ``full_match`` in *baseline* but not *candidate*,
+    - ``regressed``: functions in ``lost_ok`` plus any function that lost
+      ``bytes_match``, disappeared/became unpaired, or dropped in ``objdiff_percent``.
     """
-    if not baseline.compile_ok or not candidate.compile_ok:
-        return False, [], []
+    if not baseline.compile_ok:
+        return [], [], []
+    base_ok = {name for name, fn in baseline.functions.items() if fn.full_match}
+    if not candidate.compile_ok:
+        lost = sorted(base_ok)
+        return [], lost, list(lost)
 
-    gained: list[str] = []
+    cand_ok = {name for name, fn in candidate.functions.items() if fn.full_match}
+    gained_ok = sorted(cand_ok - base_ok)
+    lost_ok = sorted(base_ok - cand_ok)
+    lost_set = set(lost_ok)
+
     regressed: list[str] = []
-
     for name, bfn in baseline.functions.items():
         cfn = candidate.functions.get(name)
         if cfn is None:
@@ -594,29 +604,48 @@ def is_strict_improvement(
                 regressed.append(name)
             continue
 
-        if cfn.full_match and not bfn.full_match:
-            gained.append(name)
-
-        fn_regressed = False
-        if bfn.full_match and not cfn.full_match:
+        fn_regressed = name in lost_set
+        if not fn_regressed and bfn.bytes_match and not cfn.bytes_match:
             fn_regressed = True
-        elif bfn.bytes_match and not cfn.bytes_match:
-            fn_regressed = True
-        else:
+        if not fn_regressed:
             bp = _effective_pct(bfn)
             cp = _effective_pct(cfn)
-            if bp is not None:
-                if cp is None or cp < bp - _EPS:
-                    fn_regressed = True
+            if bp is not None and (cp is None or cp < bp - _EPS):
+                fn_regressed = True
         if fn_regressed:
             regressed.append(name)
 
+    return gained_ok, lost_ok, regressed
+
+
+def is_strict_improvement(
+    baseline: UnitEval,
+    candidate: UnitEval,
+) -> tuple[bool, list[str], list[str]]:
+    """Check whether *candidate* strictly improves *baseline* with zero regressions.
+
+    Strict improvement compares per-function ``✓`` (``full_match``) sets rather
+    than raw counts:
+    - Both builds succeeded.
+    - Gain set (``cand_ok - base_ok``) is non-empty.
+    - Loss set (``base_ok - cand_ok``) is empty.
+    - Unit-level ``fuzzy_match_percent`` does not decrease.
+    - No retail function regresses (no lost ``✓``, no lost ``bytes_match``,
+      no paired function becomes unpaired or drops in ``objdiff_percent``).
+
+    Returns ``(ok, gained_symbols, regressed_symbols)``.
+    """
+    if not baseline.compile_ok or not candidate.compile_ok:
+        return False, [], []
+
+    gained_ok, lost_ok, regressed = eval_function_diff(baseline, candidate)
     ok = (
-        candidate.matched_functions > baseline.matched_functions
+        bool(gained_ok)
+        and not lost_ok
         and not regressed
         and candidate.unit_fuzzy_percent >= baseline.unit_fuzzy_percent - _EPS
     )
-    return ok, gained, regressed
+    return ok, gained_ok, regressed
 
 
 def _version_rank(version: str) -> tuple[int, str]:
@@ -993,21 +1022,47 @@ def evaluate_unit(
 # ── output writers ─────────────────────────────────────────────────────────
 
 
+def _per_version_losses(r: SweepResult) -> dict[str, list[str]]:
+    """Return ``{alt_version: lost_ok_symbols}`` for versions that lose ✓ or fail compile."""
+    out: dict[str, list[str]] = {}
+    for ver, ev in sorted(r.all_evals.items()):
+        if ver == r.current_version:
+            continue
+        _, lost_ok, _ = eval_function_diff(r.baseline, ev)
+        if not ev.compile_ok:
+            out[ver] = ["COMPILE_ERROR", *lost_ok] if lost_ok else ["COMPILE_ERROR"]
+        elif lost_ok:
+            out[ver] = lost_ok
+    return out
+
+
+def _format_version_losses(losses: Mapping[str, Sequence[str]]) -> str:
+    return "; ".join(f"{ver}:{','.join(syms)}" for ver, syms in sorted(losses.items()) if syms)
+
+
 def write_results_tsv(
     path: Path,
     results: Sequence[SweepResult],
     *,
     include_unchanged: bool = False,
+    include_losses: bool = False,
 ) -> list[SweepResult]:
     """Write ``results.tsv`` and return the rows written (sorted best-first)."""
-    rows = [r for r in results if include_unchanged or r.strictly_improves]
+    losses_by_obj = {r.target.object_name: _per_version_losses(r) for r in results}
+    rows = [
+        r for r in results
+        if include_unchanged
+        or r.strictly_improves
+        or (include_losses and bool(losses_by_obj.get(r.target.object_name)))
+    ]
 
     def _sort_key(r: SweepResult) -> tuple[Any, ...]:
         if r.best is not None:
             dm = r.best.matched_functions - r.baseline.matched_functions
             df = r.best.unit_fuzzy_percent - r.baseline.unit_fuzzy_percent
             return (0, -dm, -round(df, 6), r.target.object_name)
-        return (1, 0, 0.0, r.target.object_name)
+        has_loss = bool(losses_by_obj.get(r.target.object_name))
+        return (1 if has_loss else 2, 0, 0.0, r.target.object_name)
 
     rows.sort(key=_sort_key)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1022,6 +1077,7 @@ def write_results_tsv(
             "delta_matched",
             "delta_fuzzy",
             "gained_symbols",
+            "lost_symbols",
             "patch",
         ]
     )
@@ -1033,6 +1089,7 @@ def write_results_tsv(
         df = best.unit_fuzzy_percent - b.unit_fuzzy_percent
         matched_str = f"{b.matched_functions}/{b.total_functions}→{best.matched_functions}/{best.total_functions}"
         fuzzy_str = f"{b.unit_fuzzy_percent:.2f}%→{best.unit_fuzzy_percent:.2f}%"
+        lost_str = _format_version_losses(losses_by_obj.get(r.target.object_name, {}))
         lines.append(
             "\t".join(
                 [
@@ -1045,6 +1102,7 @@ def write_results_tsv(
                     f"+{dm}" if dm > 0 else str(dm),
                     f"{df:+.2f}%",
                     ",".join(r.gained_symbols),
+                    lost_str,
                     str(r.patch_path) if r.patch_path else "",
                 ]
             )
@@ -1055,11 +1113,34 @@ def write_results_tsv(
 
 def write_json_summary(path: Path, results: Sequence[SweepResult], versions: Sequence[str]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    payload = {
-        "candidate_versions": list(versions),
-        "total_scanned": len(results),
-        "strictly_improving": sum(1 for r in results if r.strictly_improves),
-        "results": [
+    result_rows: list[dict[str, Any]] = []
+    for r in results:
+        ver_entries: dict[str, Any] = {}
+        unit_losses: dict[str, list[str]] = {}
+        for ver, ev in r.all_evals.items():
+            if ver == r.current_version:
+                gained_ok, lost_ok, regressed = [], [], []
+            else:
+                gained_ok, lost_ok, regressed = eval_function_diff(r.baseline, ev)
+                if lost_ok:
+                    unit_losses[ver] = lost_ok
+            ver_entries[ver] = {
+                "compile_ok": ev.compile_ok,
+                "error": ev.error,
+                "matched": ev.matched_functions,
+                "bytes_matched": ev.bytes_matched,
+                "total": ev.total_functions,
+                "fuzzy": round(ev.unit_fuzzy_percent, 4),
+                "gained_symbols": gained_ok,
+                "lost_symbols": lost_ok,
+                "regressed_symbols": regressed,
+                "matched_symbols": (
+                    sorted(n for n, f in ev.functions.items() if f.full_match)
+                    if ev.compile_ok
+                    else []
+                ),
+            }
+        result_rows.append(
             {
                 "unit": r.target.unit_name,
                 "object": r.target.object_name,
@@ -1074,21 +1155,16 @@ def write_json_summary(path: Path, results: Sequence[SweepResult], versions: Seq
                 "before_fuzzy": round(r.baseline.unit_fuzzy_percent, 4),
                 "after_fuzzy": round((r.best or r.baseline).unit_fuzzy_percent, 4),
                 "gained_symbols": list(r.gained_symbols),
+                "lost_symbols": unit_losses,
                 "patch": str(r.patch_path) if r.patch_path else None,
-                "versions": {
-                    ver: {
-                        "compile_ok": ev.compile_ok,
-                        "error": ev.error,
-                        "matched": ev.matched_functions,
-                        "bytes_matched": ev.bytes_matched,
-                        "total": ev.total_functions,
-                        "fuzzy": round(ev.unit_fuzzy_percent, 4),
-                    }
-                    for ver, ev in r.all_evals.items()
-                },
+                "versions": ver_entries,
             }
-            for r in results
-        ],
+        )
+    payload = {
+        "candidate_versions": list(versions),
+        "total_scanned": len(results),
+        "strictly_improving": sum(1 for r in results if r.strictly_improves),
+        "results": result_rows,
     }
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
@@ -1171,6 +1247,11 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="skip units already marked Matching/MatchingCodeOnly in configure.py",
     )
     ap.add_argument(
+        "--include-matched",
+        action="store_true",
+        help="also sweep already 100%%-matched units (for library-level compiler regression checks)",
+    )
+    ap.add_argument(
         "--report",
         type=Path,
         default=None,
@@ -1245,6 +1326,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         unit_globs=unit_globs,
         lib_filters=lib_filters,
         skip_matching=args.skip_matching,
+        include_matched=args.include_matched,
     )
 
     if not args.quiet:
@@ -1343,6 +1425,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         args.out,
         final_results,
         include_unchanged=args.include_unchanged,
+        include_losses=args.include_matched,
     )
     if args.json_out is not None:
         write_json_summary(args.json_out, final_results, candidate_versions)

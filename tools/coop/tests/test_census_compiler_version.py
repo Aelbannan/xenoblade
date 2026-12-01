@@ -1,6 +1,7 @@
 """Unit tests for tools/coop/census_compiler_version.py."""
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -227,6 +228,18 @@ class TargetSelectionTests(unittest.TestCase):
         unit_glob = ccv.select_targets(report_units, objdiff_units, objs, builds, unit_globs=["*mwsfdsst*"])
         self.assertEqual([t.object_name for t in unit_glob], ["CriWare/src/sofdec/mwply/mwsfdsst.c"])
 
+        # --include-matched sweeps 100%-matched units too (e.g. kyoshin/CGame.cpp).
+        with_matched = ccv.select_targets(
+            report_units, objdiff_units, objs, builds, include_matched=True
+        )
+        self.assertEqual([t.object_name for t in with_matched], [
+            "CriWare/src/sofdec/mwply/mwsfdsst.c",
+            "kyoshin/CGame.cpp",
+            "nw4r/src/g3d/g3d_scnobj.cpp",
+        ])
+        parsed = ccv.parse_args(["--include-matched", "--libs", "libmwsfdwii"])
+        self.assertTrue(parsed.include_matched)
+
 
 class StrictImprovementAndSelectionTests(unittest.TestCase):
     def test_strict_improvement_accepts_more_full_matches_zero_regressions(self) -> None:
@@ -342,6 +355,114 @@ class StrictImprovementAndSelectionTests(unittest.TestCase):
         best2, _ = ccv.select_best_version(base, [v_10, v_10a])
         assert best2 is not None
         self.assertEqual(best2.version, "Wii/1.0a")
+
+    def test_rejects_match_trade_same_or_higher_count_and_reports_losses(self) -> None:
+        # mps_dec scenario: Wii/1.1 trades mpsdec_DecOneHd (✓->✗) for MPSDEC_DecHdMpeg1 (✗->✓).
+        base = _ueval(
+            "GC/3.0a5.2",
+            [
+                _fn("mpsdec_DecOneHd", bytes_match=True, pct=100.0, full_match=True),
+                _fn("MPSDEC_DecHdMpeg1", bytes_match=False, pct=90.0, full_match=False),
+                _fn("mpsdec_Other", bytes_match=False, pct=80.0, full_match=False),
+            ],
+            fuzzy=90.0,
+        )
+        cand_trade_even = _ueval(
+            "Wii/1.1",
+            [
+                _fn("mpsdec_DecOneHd", bytes_match=False, pct=99.0, full_match=False),
+                _fn("MPSDEC_DecHdMpeg1", bytes_match=True, pct=100.0, full_match=True),
+                _fn("mpsdec_Other", bytes_match=False, pct=85.0, full_match=False),
+            ],
+            fuzzy=94.6,
+        )
+        ok, gained, regressed = ccv.is_strict_improvement(base, cand_trade_even)
+        self.assertFalse(ok)
+        self.assertEqual(gained, ["MPSDEC_DecHdMpeg1"])
+        self.assertEqual(regressed, ["mpsdec_DecOneHd"])
+        g2, lost2, r2 = ccv.eval_function_diff(base, cand_trade_even)
+        self.assertEqual(g2, ["MPSDEC_DecHdMpeg1"])
+        self.assertEqual(lost2, ["mpsdec_DecOneHd"])
+        self.assertEqual(r2, ["mpsdec_DecOneHd"])
+
+        # Even when net ✓ count increases (+2 gained, -1 lost = +1 net), loss set is non-empty -> reject!
+        cand_trade_net_pos = _ueval(
+            "Wii/1.0a",
+            [
+                _fn("mpsdec_DecOneHd", bytes_match=False, pct=99.0, full_match=False),
+                _fn("MPSDEC_DecHdMpeg1", bytes_match=True, pct=100.0, full_match=True),
+                _fn("mpsdec_Other", bytes_match=True, pct=100.0, full_match=True),
+            ],
+            fuzzy=99.6,
+        )
+        ok3, gained3, reg3 = ccv.is_strict_improvement(base, cand_trade_net_pos)
+        self.assertFalse(ok3)
+        self.assertEqual(gained3, ["MPSDEC_DecHdMpeg1", "mpsdec_Other"])
+        self.assertEqual(reg3, ["mpsdec_DecOneHd"])
+
+    def test_tsv_and_json_report_per_function_losses(self) -> None:
+        objs, _ = ccv.parse_configure_objects(SAMPLE_CONFIGURE)
+        builds = ccv.parse_ninja_builds(SAMPLE_NINJA)
+        target = ccv.TargetUnit(
+            unit_name="main/CriWare/src/sofdec/mwply/mwsfdsst",
+            object_name="CriWare/src/sofdec/mwply/mwsfdsst.c",
+            lib="libmwsfdwii",
+            helper="criwareLib",
+            category="criware",
+            source_path="libs/CriWare/src/sofdec/mwply/mwsfdsst.c",
+            target_path="build/us/obj/CriWare/src/sofdec/mwply/mwsfdsst.o",
+            base_path="build/us/src/CriWare/src/sofdec/mwply/mwsfdsst.o",
+            objdiff_entry={},
+            configure_obj=objs[5],
+            ninja_entry=builds["build/us/src/CriWare/src/sofdec/mwply/mwsfdsst.o"],
+            report_fuzzy_percent=90.0,
+            report_matched_functions=1,
+            report_total_functions=2,
+        )
+        base = _ueval(
+            "GC/3.0a5.2",
+            [
+                _fn("mpsdec_DecOneHd", bytes_match=True, pct=100.0, full_match=True),
+                _fn("MPSDEC_DecHdMpeg1", bytes_match=False, pct=80.0, full_match=False),
+            ],
+            fuzzy=90.0,
+        )
+        wii11 = _ueval(
+            "Wii/1.1",
+            [
+                _fn("mpsdec_DecOneHd", bytes_match=False, pct=95.0, full_match=False),
+                _fn("MPSDEC_DecHdMpeg1", bytes_match=True, pct=100.0, full_match=True),
+            ],
+            fuzzy=97.5,
+        )
+        res = ccv.SweepResult(
+            target=target,
+            current_version="GC/3.0a5.2",
+            baseline=base,
+            best=None,
+            gained_symbols=(),
+            all_evals={"GC/3.0a5.2": base, "Wii/1.1": wii11},
+        )
+        with tempfile.TemporaryDirectory() as td:
+            tsv_p = Path(td) / "out.tsv"
+            json_p = Path(td) / "out.json"
+            written = ccv.write_results_tsv(tsv_p, [res], include_losses=True)
+            self.assertEqual(len(written), 1)
+            tsv_lines = tsv_p.read_text(encoding="utf-8").splitlines()
+            hdr = tsv_lines[0].split("\t")
+            row = tsv_lines[1].split("\t")
+            self.assertIn("lost_symbols", hdr)
+            self.assertEqual(row[hdr.index("lost_symbols")], "Wii/1.1:mpsdec_DecOneHd")
+
+            ccv.write_json_summary(json_p, [res], ["GC/3.0a5.2", "Wii/1.1"])
+            data = json.loads(json_p.read_text(encoding="utf-8"))
+            r0 = data["results"][0]
+            self.assertFalse(r0["strictly_improves"])
+            self.assertEqual(r0["lost_symbols"], {"Wii/1.1": ["mpsdec_DecOneHd"]})
+            self.assertEqual(r0["versions"]["Wii/1.1"]["gained_symbols"], ["MPSDEC_DecHdMpeg1"])
+            self.assertEqual(r0["versions"]["Wii/1.1"]["lost_symbols"], ["mpsdec_DecOneHd"])
+            self.assertEqual(r0["versions"]["Wii/1.1"]["regressed_symbols"], ["mpsdec_DecOneHd"])
+            self.assertEqual(r0["versions"]["Wii/1.1"]["matched_symbols"], ["MPSDEC_DecHdMpeg1"])
 
 
 class PatchGenerationTests(unittest.TestCase):

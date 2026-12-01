@@ -398,8 +398,7 @@ L_tail:
         u32 f1c = *obj->field_04->vf30();
         if (testActorStatus(obj, &f1c, 0x1c)) {
             obj->v234();
-            cf::CfGameManager::getInstance();
-            if (isGlobalCamFlagSet(0x04000000) == 0) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
                 if (findObjB48ById(0x9c5)) {
                     CfEnumListHolder h58;
                     startEnumObjects(h58.get(), 0x20, 0x800);
@@ -461,11 +460,10 @@ L_tail:
                     goto L_end;
                 }
             }
-            cf::CfGameManager::getInstance();
-            if (isGlobalCamFlagSet(0x10000000)) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) {
                 goto L_end;
             }
-            if (isGlobalCamFlagSet(0x02000000)) {
+            if (cf::CfGameManager::isGlobalCamFlagSet(0x02000000)) {
                 goto L_end;
             }
             {
@@ -545,7 +543,7 @@ L_tail:
                 cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
             cf::CfGameManager::getInstance();
             bool runRest = false;
-            if (isGlobalCamFlagSet(0x04000000) == 0 && res != 0) {
+            if (cf::CfGameManager::isGlobalCamFlagSet(0x04000000) == 0 && res != 0) {
                 u32 own = self->field_18->field_3F10;
                 if (res->field_04 != own && res->field_00 != own) {
                     runRest = true;
@@ -659,8 +657,7 @@ L_end:
 // between list sync, player-target sync, and full reset paths.
 void ObjPc_BattleTargetSync_6A58(cf::CfObjectImplPc* self)
 {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
     if (Scn_GetFrameDelta(gmScene) == 0.0f) {
@@ -1160,8 +1157,7 @@ void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token,
         if (strcmp(cmd, lbl_eu_804FC758 + 0x17) == 0) {
             // Fixed-damage command: 100 HP scaled down by the 0x7a query,
             // pushed into the party gauge block at CBattleManager+0x194.
-            cf::CfGameManager::getInstance();
-            if (isGlobalCamFlagSet(0x04000000)) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                 break;
             }
             cf::CfObjectImplPc18* res = reinterpret_cast<cf::CfObjectImplPc18*>(
@@ -1200,8 +1196,7 @@ void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token,
             if ((self->field_18->field_3374 & 0x02000000) != 0) {
                 break;
             }
-            cf::CfGameManager::getInstance();
-            if (isGlobalCamFlagSet(0x04000000)) {
+            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
                 break;
             }
             f32 total = 0.15f;
@@ -2113,9 +2108,8 @@ void ObjPc_DispatchArtsCmd_A084(cf::CfObjectImplPc* self, u32 param)
 // +0x3E9C sub-object (vtable 0x20C), then forward the args to MoveImplGateEventCmd.
 void ObjPc_DispatchArtsTable_A104(cf::CfObjectImplPc* self, u32 param)
 {
-    cf::CfGameManager::getInstance();
     // Retail loads lis r3, 0x400 -> the flag word passed is 0x04000000.
-    if (isGlobalCamFlagSet(0x04000000) != 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
         return;
     }
     switch (param - 0xea) {

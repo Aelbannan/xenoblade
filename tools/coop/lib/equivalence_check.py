@@ -3256,7 +3256,7 @@ def _prove_bytes(
 
 
 def _unit_has_unit_rules(obj: Path | None) -> bool:
-    """True when the unit's object basename is rewritten by UNIT_RULES.
+    """True when the unit's object path is rewritten by UNIT_RULES.
 
     ``tools/project.py`` routes those objects through ``link_reloc_postprocess``
     into ``*.reloc.o`` before they enter ``main.elf``, so linked-byte
@@ -3265,11 +3265,10 @@ def _unit_has_unit_rules(obj: Path | None) -> bool:
     if obj is None:
         return False
     try:
-        from tools.postprocess_reloc_names import UNIT_RULES  # type: ignore[import-not-found]
+        from tools.postprocess_reloc_names import unit_has_rules  # type: ignore[import-not-found]
     except Exception:
         return False
-    name = Path(obj).name
-    return any(key.partition("#")[0] == name for key in UNIT_RULES)
+    return unit_has_rules(obj)
 
 
 def prove_unit_symbol(

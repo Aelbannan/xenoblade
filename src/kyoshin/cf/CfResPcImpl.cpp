@@ -533,7 +533,7 @@ void CfResPcImpl_reload(cf::CfResPcImpl* self) {
     self->field_3A = -1;
     self->field_3C = -1;
     self->field_34 = 0;
-    if (((cf::CfGameManager*)self->field_00)->getEffectFlagState() == 0) {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
     if (!(self->field_00->field_68 & 0x100000)) {
@@ -809,7 +809,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
     if (ok == 0) {
         return;
     }
-    if (getEffectFlagState__Q22cf13CfGameManagerFv() == 0) {
+    if (cf::CfGameManager::getEffectFlagState() == 0) {
         return;
     }
     self->field_08++;
@@ -1224,7 +1224,7 @@ int CfResPcImpl_requestResourceLoad(cf::CfResPcImpl* self, int arg2, int arg3) {
 // then requests the section via the manager and re-enables pads. Always
 // returns 1.
 int CfResPcImpl_reloadMapSection(cf::CfResPcHostGM* self, u32 arg2, u32 arg3) {
-    stubEmptyC__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::stubEmptyC(0);
     setMgrFixStrName(0);
     self->field_408->func_8007D84C();
     u32 v = gmGameFlags;
@@ -1237,12 +1237,12 @@ int CfResPcImpl_reloadMapSection(cf::CfResPcHostGM* self, u32 arg2, u32 arg3) {
     cf::CfBdat::resetMapBdatFileDataPointers();
     cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
     CfRes_cancelPendingRead(entry->field_2C, entry);
-    loadPartyResources__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::loadPartyResources(1);
     syncGameTime__Q22cf13CfGameManagerFv(self->field_408, arg2, (u16)arg3);
     self->field_408->clearPartyMaskFlag();
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
     if (MenuSnd_IsSlotLive_892C(1) != 0) {
-        resetGameFlags__Q22cf13CfGameManagerFv(1);
+        cf::CfGameManager::resetGameFlags(1);
     }
     CTaskGame_setLoadScreen(1, 0);
     return 1;
@@ -1258,7 +1258,7 @@ int CfResPcImpl_handleMapChangeEvent(u32 arg1, u16 arg2) {
         cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
         gmGlobalFlag46 = 0x5A;
     }
-    processMapChange__Q22cf13CfGameManagerFv(4);
+    cf::CfGameManager::processMapChange(4);
     for (int i = 1; i <= 13; i++) {
         CtrlObjectParam_ActivateCharRow(CtrlObjectParam_GetCharEntry((u16)i));
     }

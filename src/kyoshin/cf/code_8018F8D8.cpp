@@ -48,7 +48,6 @@ extern "C" {
 
 
     void func_8008064C__Q22cf13CfGameManagerFv(void* element0, int idx, float* stk);
-    void stubEmptyC__Q22cf13CfGameManagerFv(int flag);
 
 
     int  isBattleStatusActive(void* obj, int id);
@@ -74,7 +73,6 @@ extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
     void func_8008566C__Q22cf13CfGameManagerFv(u32 mode, const UnkFloat4* value, u32 third);
     void cleanupMapEffects__Q22cf13CfGameManagerFv();
-    int  isSceneReadyForInput__Q22cf13CfGameManagerFv();
     // resetCameraManager is declared as a real static member in CfGameManager.hpp.
     void recoverFieldState__Q22cf13CfGameManagerFv(bool alternate);
 
@@ -117,7 +115,7 @@ int CfCmd_RecoverFwd24(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
 int CfCmd_ClearOrFwd25(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
     // Clear the event-pending flag when an event is already active/disabled
     // (busy manager, bit9 latching, or bit7 set); otherwise forward the request.
-    if (isSceneReadyForInput__Q22cf13CfGameManagerFv() != 0 ||
+    if (cf::CfGameManager::isSceneReadyForInput() != 0 ||
         (gmGameFlags & 0x400000) ||
         (gmPauseFlags & 0x1000000)) {
         gmGameFlags &= ~0x2000;
@@ -309,7 +307,7 @@ int CfCmd_PartyMove(CFuncHost* self, u32 a, u32 b, u32 c, u32 d) {
     CfRes_tryRefreshSlot298(0x35300001, 5);
     CfRes_pushRec((u32)self, 6, 0xf, 0, 0, 0);
     pushBackwards((u32)self, 0xf, 0, 0, 0, 0);
-    stubEmptyC__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::stubEmptyC(1);
     return 0;
 }
 
@@ -632,12 +630,11 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
 
     if (probeGate90940(actor, 0x802) == 0) return 0;
     if (probeGate90940(actor, 1) == 0) return 0;
-    cf::CfGameManager::getInstance();
-    if (!isGlobalCamFlagSet(0x100)) return 0;
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x100)) return 0;
     if (CtrlRemote_TouchBitByArg(0x335f) != 0) return 0;
     if (GetZealObjPtr() != 0) return 0;
-    if (!isGlobalCamFlagSet(0x400)) return 0;
-    if (!isGlobalCamFlagSet(0x1000)) return 0;
+    if (!cf::CfGameManager::isGlobalCamFlagSet(0x400)) return 0;
+    if (!cf::CfGameManager::isGlobalCamFlagSet(0x1000)) return 0;
     if (probeGate90940(actor, 0x1f) == 0) return 0;
     if (probeGate90940(actor, 0x1000) == 0) return 0;
     if (probeGate90940(actor, 0x806) == 0) return 0;

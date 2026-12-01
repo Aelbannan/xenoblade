@@ -55,17 +55,17 @@ extern "C" void (*lbl_eu_806656DC)(void);
 // Retail CLibCri.o still relocates these callers to the pre-recovery
 // func_* linker names; keep those spellings on the call reloc.
 extern "C" {
-    void isStreamActive__20CLibCriStreamingPlayFv();
-    void stopStream__20CLibCriStreamingPlayFv();
+    bool isStreamActive__20CLibCriStreamingPlayFv(u32 id);
+    void stopStream__20CLibCriStreamingPlayFv(int id);
     void stopAllStreams__20CLibCriStreamingPlayFv();
     void setStreamPause__20CLibCriStreamingPlayFv();
     void fadeStreamVolume__20CLibCriStreamingPlayFv();
-    void getStreamVolume__20CLibCriStreamingPlayFv();
-    void setStreamVolume__20CLibCriStreamingPlayFv();
-    void setStreamVolumeScale__20CLibCriStreamingPlayFv();
-    void getStreamPosition__20CLibCriStreamingPlayFv();
+    float getStreamVolume__20CLibCriStreamingPlayFv(int id);
+    void setStreamVolume__20CLibCriStreamingPlayFv(int id, float volume);
+    void setStreamVolumeScale__20CLibCriStreamingPlayFv(int id, float volume);
+    int getStreamPosition__20CLibCriStreamingPlayFv(int id);
     void setStreamPanVolume__20CLibCriStreamingPlayFv();
-    void calcStreamBufferSize__20CLibCriStreamingPlayFv();
+    int calcStreamBufferSize__20CLibCriStreamingPlayFv(int ch);
     void isStreamPaused__20CLibCriStreamingPlayFv();
 }
 
@@ -136,17 +136,17 @@ int CLibCri::dispatchFilePlayback(const char* filename, u32 allocHandle, int fil
 // ============================================================================
 // Forwarding stubs to CLibCriStreamingPlay
 // ============================================================================
-void CLibCri::isStreamActive() { isStreamActive__20CLibCriStreamingPlayFv(); }
-void CLibCri::stopStream() { stopStream__20CLibCriStreamingPlayFv(); }
+bool CLibCri::isStreamActive(int id) { return isStreamActive__20CLibCriStreamingPlayFv(id); }
+void CLibCri::stopStream(int id) { stopStream__20CLibCriStreamingPlayFv(id); }
 void CLibCri::stopAllStreams() { stopAllStreams__20CLibCriStreamingPlayFv(); }
 void CLibCri::setStreamPause() { setStreamPause__20CLibCriStreamingPlayFv(); }
 void CLibCri::fadeStreamVolume() { fadeStreamVolume__20CLibCriStreamingPlayFv(); }
-void CLibCri::getStreamVolume() { getStreamVolume__20CLibCriStreamingPlayFv(); }
-void CLibCri::setStreamVolume() { setStreamVolume__20CLibCriStreamingPlayFv(); }
-void CLibCri::setStreamVolumeScale() { setStreamVolumeScale__20CLibCriStreamingPlayFv(); }
-void CLibCri::getStreamPosition() { getStreamPosition__20CLibCriStreamingPlayFv(); }
+float CLibCri::getStreamVolume(int id) { return getStreamVolume__20CLibCriStreamingPlayFv(id); }
+void CLibCri::setStreamVolume(int id, float volume) { setStreamVolume__20CLibCriStreamingPlayFv(id, volume); }
+void CLibCri::setStreamVolumeScale(int id, float scale) { setStreamVolumeScale__20CLibCriStreamingPlayFv(id, scale); }
+int CLibCri::getStreamPosition(int id) { return getStreamPosition__20CLibCriStreamingPlayFv(id); }
 void CLibCri::setStreamPanVolume() { setStreamPanVolume__20CLibCriStreamingPlayFv(); }
-void CLibCri::calcStreamBufferSize() { calcStreamBufferSize__20CLibCriStreamingPlayFv(); }
+int CLibCri::calcStreamBufferSize(int ch) { return calcStreamBufferSize__20CLibCriStreamingPlayFv(ch); }
 void CLibCri::isStreamPaused() { isStreamPaused__20CLibCriStreamingPlayFv(); }
 
 // ============================================================================

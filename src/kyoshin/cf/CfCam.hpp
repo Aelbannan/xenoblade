@@ -5,6 +5,7 @@
 #include <monolib/math/CVec3.hpp>
 #include <monolib/math/CMat33.hpp>
 #include <monolib/math/CQuat.hpp>
+#include <monolib/math/CCol4.hpp>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
@@ -313,7 +314,7 @@ void cfCam_dirToAngles(const ml::CVec3* a, const ml::CVec3* b, f32* out, int fla
 void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self, const ml::CVec3* dir,
                    const f32* angles, float f); // in-TU def (defined below its first use)
 void cfCam_selectDistance(cf::CfCamFollow* self, float* outA, float* outB); // in-TU def, same signature (mixed linkage keeps the unmangled bl); noinline keeps the retail bl instead of inlining the body
-void cfCam_copyBlock16(void* dst, void* src);            // retail 0x8007215C (16-byte copy)
+void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // retail 0x8007215C (CCol4 copy)
 void cfCam_applyRelPos(cf::CfCamFollow* self, void* a, void* b, int c, float f1, float f2); // in-TU stub (defined below its first use)
 void cfCam_nop07C0(void* self, void* a, void* b); // in-TU stub, same signature (mixed linkage keeps the unmangled bl)
 

@@ -29,17 +29,19 @@ public:
 
     static void handleAxCallback();
     static int dispatchFilePlayback(const char* filename, u32 allocHandle, int fileHandle);
-    void isStreamActive();
-    void stopStream();
+    // Stream API: static forwarders to CLibCriStreamingPlay taking the stream
+    // handle in r3 (callers spell them CLibCri::getInstance()->f(handle)).
+    static bool isStreamActive(int id);
+    static void stopStream(int id);
     static void stopAllStreams();
     void setStreamPause();
     void fadeStreamVolume();
-    void getStreamVolume();
-    void setStreamVolume();
-    void setStreamVolumeScale();
-    void getStreamPosition();
+    static float getStreamVolume(int id);
+    static void setStreamVolume(int id, float volume);
+    static void setStreamVolumeScale(int id, float scale);
+    static int getStreamPosition(int id);
     void setStreamPanVolume();
-    void calcStreamBufferSize();
+    static int calcStreamBufferSize(int ch);
     void isStreamPaused();
     void startMovie();
     void stopMovie();

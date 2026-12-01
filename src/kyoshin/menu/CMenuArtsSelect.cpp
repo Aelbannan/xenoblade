@@ -3006,8 +3006,7 @@ void CMenuArtsSelect::refreshPaneTextures() {
 int CMenuArtsSelect_ShouldStayOpen(CMenuArtsSelect* self) {
     typedef void* (*GetPtrFn)(void*);
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x10000000) != 0) return 1;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) return 1;
 
     cf::CfObjectMove* move = cf::CfGameManager::getPlayer(0);
     BattleActor* actor = reinterpret_cast<BattleActor*>(move);

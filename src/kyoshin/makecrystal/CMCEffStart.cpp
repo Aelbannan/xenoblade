@@ -83,7 +83,7 @@ void CMCEffStart::destroy() {
     }
 }
 
-u8 CMCEffStart::isFinished() {
+int CMCEffStart::isFinished() {
     return unk5;
 }
 
@@ -312,7 +312,7 @@ void CMCEffSuccess::destroy() {
     }
 }
 
-u8 isFinished(void* effect) {
+int isFinished(void* effect) {
     return static_cast<CMCEffSuccess*>(effect)->unk5;
 }
 
@@ -483,7 +483,7 @@ void CMCEffCrystal::destroy() {
     }
 }
 
-u8 CMCEffCrystal::isFinished() {
+int CMCEffCrystal::isFinished() {
     return unk5;
 }
 
@@ -777,7 +777,7 @@ void CMCEffCylinder::destroy() {
     }
 }
 
-u8 CMCEffCylinder::isFinished() {
+int CMCEffCylinder::isFinished() {
     return unk5;
 }
 

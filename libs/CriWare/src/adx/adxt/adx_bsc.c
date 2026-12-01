@@ -9,7 +9,7 @@
 /* No local storage here; keep these four lines for stable source lines. */
 /* (The callback pool starts at skg_init_count/ahxsetextfunc.)          */
 static u32 skg_init_count;
-extern void (*lbl_eu_805E535C)(void*, void*);
+extern void (*ahxsetextfunc)(void*, void*);
 extern void (*pl2encodefunc)(void*, s16, void*, void*);
 extern void (*pl2resetfunc)(void*);
 extern unsigned char _pad_805E5368[8];
@@ -329,8 +329,8 @@ s32 ADXB_DecodeHeaderAdx(ADXB* adxb, void* data, void* out_encoding) {
             return -1;
         }
 
-        if (lbl_eu_805E535C != NULL) {
-            lbl_eu_805E535C(p->ainf, &key[0]);
+        if (ahxsetextfunc != NULL) {
+            ahxsetextfunc(p->ainf, &key[0]);
         }
     } else {
         if (ADX_DecodeInfoExVer(data, (s32)out_encoding, &p->version, &p->flags) < 0) {
@@ -785,7 +785,7 @@ u32 adxb_err_mode[2];
 unsigned char _pad_805E5368[8];
 void (*pl2resetfunc)(void*);
 void (*pl2encodefunc)(void*, s16, void*, void*);
-void (*lbl_eu_805E535C)(void*, void*);
+void (*ahxsetextfunc)(void*, void*);
 
 /* Retail .rodata 0x80516B30..0x80517408: shared AHX key table and
  * ADXB error/version strings, emitted by this TU in link order. */

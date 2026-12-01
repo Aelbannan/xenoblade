@@ -8,7 +8,6 @@
 
 // Effect-singleton utilities with retail-unmangled C linkage (referenced from
 // cbRenderBefore/runEffectPassB; operate on the effect singleton lbl_eu_8065FC18).
-extern "C" void EffSys_StepSchedules(void*);
 extern "C" void func_804CBB84(void*, void*);
 extern "C" void EffRender_PassFilteredB(void*);
 extern "C" void EffSys_ResetAlpha(void*);
@@ -20,6 +19,8 @@ extern "C" void EffRender_PassFirst(void*);
 extern "C" void EffRender_PassFilteredA(void*);
 extern "C" void EffRender_PassSecond(void*);
 extern "C" void EffSys_Teardown(void*);
+// C++ linkage (code_804C8718.cpp); the singleton arg is unused by the body.
+void EffSys_StepSchedules(void* self);
 
 // Default effect time constant used by setEffectEnabled when the caller does not
 // supply an explicit time (retail sdata2 float).

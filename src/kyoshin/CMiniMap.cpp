@@ -139,13 +139,10 @@ void bdatGetPosXYZ(ml::CVec3* out, u32 index);
 // (memberized: MiniMapBuildMarkerPanes -> MiniMapTable::BuildMarkerPanes; declaration moved into class MiniMapTable)
 // (memberized: MiniMapInitGimmickTables -> CMiniMapGimmickData::InitGimmickTables; declaration moved into class CMiniMapGimmickData)
 void* CfObjectMove_getSelfIfActive(void* obj);
-void* createPicture__10CLibLayoutFv();
-void* createTextbox__10CLibLayoutFv();
 // nw4r::lyt::Pane::SetName(const char*) is declared in <nw4r/lyt/lyt_pane.h>.
 // nw4r::lyt::Pane::RemoveChild(Pane*) is declared in <nw4r/lyt/lyt_pane.h>.
 void AppendChild__Q34nw4r3lyt4PaneFPQ34nw4r3lyt4Pane(void* parent, void* child);
 // nw4r::lyt::Pane::PrependChild(Pane*) is declared in <nw4r/lyt/lyt_pane.h>.
-void deleteTextboxOrPicture__10CLibLayoutFv(void* pane);
 
 int sprintf(char*, const char*, ...);
 // (memberized: MiniMapRequestMapImage -> CMMMapImg::MiniMapRequestMapImage; declaration moved into class CMMMapImg)
@@ -273,7 +270,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             "pic_map", true);
         if (parent != 0) {
             for (u8 i = 0; sMiniMapClockPaneNames[i] != 0; i++) {
-                nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)createTextbox__10CLibLayoutFv();
+                nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
                 tb->SetName(sMiniMapClockPaneNames[i]);
                 ((CMMMapEntry*)tb)->field_BB = (u8)((((CMMMapEntry*)tb)->field_BB & 0xFE) | 1);
                 AppendChild__Q34nw4r3lyt4PaneFPQ34nw4r3lyt4Pane(parent, tb);
@@ -286,10 +283,11 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             pic = 0;
         } else {
             void* texName = MakeIconTplName(2);
-            if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0) == 0) {
+            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+            if (tpl == 0) {
                 pic = 0;
             } else {
-                pic = (nw4r::lyt::Pane*)createPicture__10CLibLayoutFv();
+                pic = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
                 pic->SetName("pic_cam");
                 ((CMMMapEntry*)pic)->field_2C = 0.0f;
                 ((CMMMapEntry*)pic)->field_30 = 0.0f;
@@ -320,7 +318,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         scaleKeep.z = 0.0f;
         ((CMMMapEntry*)pic)->field_34 = 0.0f;
 
-        nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)createTextbox__10CLibLayoutFv();
+        nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
         tb->SetName("txt_rot");
         ((CMMMapEntry*)tb)->field_BB = (u8)((((CMMMapEntry*)tb)->field_BB & 0xFE) | 1);
         parent = (nw4r::lyt::Pane*)((MiniMapLayout*)mLayout0C)->mgr->FindPaneByName("pic_map", true);
@@ -333,10 +331,11 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             clockPic = 0;
         } else {
             void* texName = MakeIconTplName(1);
-            if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0) == 0) {
+            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+            if (tpl == 0) {
                 clockPic = 0;
             } else {
-                clockPic = (nw4r::lyt::Pane*)createPicture__10CLibLayoutFv();
+                clockPic = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
                 clockPic->SetName("pic_pc");
                 ((CMMMapEntry*)clockPic)->field_2C = 0.0f;
                 ((CMMMapEntry*)clockPic)->field_30 = 0.0f;
@@ -538,7 +537,7 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
                     pane->GetParent()->RemoveChild(
                         pane);
                     pane->~Pane();
-                    deleteTextboxOrPicture__10CLibLayoutFv(pane);
+                    CLibLayout::deleteTextboxOrPicture(pane);
                 }
                 node = next;
             }
@@ -549,21 +548,21 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
             pane->GetParent()->RemoveChild(
                 pane);
             pane->~Pane();
-            deleteTextboxOrPicture__10CLibLayoutFv(pane);
+            CLibLayout::deleteTextboxOrPicture(pane);
         }
         pane = (nw4r::lyt::Pane*)((MiniMapLayout*)self->mLayout0C)->mgr->FindPaneByName("txt_rot", true);
         if (pane && pane->GetParent()) {
             pane->GetParent()->RemoveChild(
                 pane);
             pane->~Pane();
-            deleteTextboxOrPicture__10CLibLayoutFv(pane);
+            CLibLayout::deleteTextboxOrPicture(pane);
         }
         pane = (nw4r::lyt::Pane*)((MiniMapLayout*)self->mLayout0C)->mgr->FindPaneByName("pic_pc", true);
         if (pane && pane->GetParent()) {
             pane->GetParent()->RemoveChild(
                 pane);
             pane->~Pane();
-            deleteTextboxOrPicture__10CLibLayoutFv(pane);
+            CLibLayout::deleteTextboxOrPicture(pane);
         }
         // 'panemapmark' holder list (layout pointer hoisted like retail).
         list = (MiniMapCleanupList*)(
@@ -583,7 +582,7 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
                 pane->GetParent()->RemoveChild(
                     pane);
                 pane->~Pane();
-                deleteTextboxOrPicture__10CLibLayoutFv(pane);
+                CLibLayout::deleteTextboxOrPicture(pane);
             }
             node = next;
         }
@@ -669,7 +668,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     pane->GetParent()->RemoveChild(
                         pane);
                     pane->~Pane();
-                    deleteTextboxOrPicture__10CLibLayoutFv(pane);
+                    CLibLayout::deleteTextboxOrPicture(pane);
                 }
                 node = next;
             }
@@ -768,8 +767,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             } else {
                                 void* pic = 0;
                                 void* texName = MakeIconTplName(7);
-                                if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                                    pic = createPicture__10CLibLayoutFv();
+                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                                if (tpl) {
+                                    pic = CLibLayout::createPicture(tpl);
                                     ((nw4r::lyt::Pane*)pic)->SetName(name1);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1024,8 +1024,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             } else {
                                 void* pic = 0;
                                 void* texName = MakeIconTplName(7);
-                                if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                                    pic = createPicture__10CLibLayoutFv();
+                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                                if (tpl) {
+                                    pic = CLibLayout::createPicture(tpl);
                                     ((nw4r::lyt::Pane*)pic)->SetName(name2);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1118,8 +1119,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         } else if (o->m91 == 6) {
                             void* pic = 0;
                             void* texName = MakeIconTplName(15);
-                            if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                                pic = createPicture__10CLibLayoutFv();
+                            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                            if (tpl) {
+                                pic = CLibLayout::createPicture(tpl);
                                 ((nw4r::lyt::Pane*)pic)->SetName(buf3);
                                 reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                                 reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1212,8 +1214,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             } else {
                                 void* pic = 0;
                                 void* texName = MakeIconTplName(10);
-                                if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                                    pic = createPicture__10CLibLayoutFv();
+                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                                if (tpl) {
+                                    pic = CLibLayout::createPicture(tpl);
                                     ((nw4r::lyt::Pane*)pic)->SetName(buf4);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1297,8 +1300,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     } else {
                         void* pic = 0;
                         void* texName = MakeIconTplName(12);
-                        if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                            pic = createPicture__10CLibLayoutFv();
+                        TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                        if (tpl) {
+                            pic = CLibLayout::createPicture(tpl);
                             ((nw4r::lyt::Pane*)pic)->SetName(buf5);
                             reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                             reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1380,8 +1384,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     } else {
                         void* pic = 0;
                         void* texName = MakeIconTplName(16);
-                        if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                            pic = createPicture__10CLibLayoutFv();
+                        TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                        if (tpl) {
+                            pic = CLibLayout::createPicture(tpl);
                             ((nw4r::lyt::Pane*)pic)->SetName(buf6);
                             reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                             reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1481,8 +1486,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             void* pic = 0;
                             if (type2 != 0) {
                                 void* texName = MakeIconTplName(type2);
-                                if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                                    pic = createPicture__10CLibLayoutFv();
+                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                                if (tpl) {
+                                    pic = CLibLayout::createPicture(tpl);
                                     ((nw4r::lyt::Pane*)pic)->SetName(buf7);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -1567,8 +1573,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             } else {
                                 void* pic = 0;
                                 void* texName = MakeIconTplName(3);
-                                if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0)) {
-                                    pic = createPicture__10CLibLayoutFv();
+                                TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+                                if (tpl) {
+                                    pic = CLibLayout::createPicture(tpl);
                                     ((nw4r::lyt::Pane*)pic)->SetName(buf8);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
@@ -2067,8 +2074,7 @@ void CMenuMiniMap2::Move() {
     case 2:
         // Active -> fade out: camera is in the map mode and event flag 0x1000
         // is cleared, so restart both animations.
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x10000000) != 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
             mField8D4 = 3;
             mClock.field_0x18 = 3;
             mClock.field_0x19 = 0;
@@ -2324,10 +2330,11 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
         void* texName = MakeIconTplName(0xe);
         nw4r::lyt::Pane* pane;
         ml::CVec3 pos;
-        if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0) == 0) {
+        TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, (const char*)texName, 0));
+        if (tpl == 0) {
             pane = 0;
         } else {
-            pane = (nw4r::lyt::Pane*)createPicture__10CLibLayoutFv();
+            pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
             pane->SetName(buf);
             reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, zero);
             reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, zero);
@@ -2876,10 +2883,11 @@ void MiniMapRebuildGimmickPanes(void* self) {
         f32 zero = 0.0f;
         if (kind != 0) {
             char* texName = (char*)MakeIconTplName(kind);
-            if (CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0) == NULL) {
+            TPLPalette* tpl = static_cast<TPLPalette*>(CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0));
+            if (tpl == NULL) {
                 kind = 0;
             } else {
-                pane = (nw4r::lyt::Pane*)createPicture__10CLibLayoutFv();
+                pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
                 pane->SetName(buf);
                 reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, zero);
                 reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, zero);

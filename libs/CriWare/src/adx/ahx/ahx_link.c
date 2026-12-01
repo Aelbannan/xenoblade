@@ -29,7 +29,7 @@ extern void (*adxb_ahx_exec_one)(ADXB*);           /* exec one */
 extern void (*adxb_ahx_term_supply)(AHXSJD*);         /* term supply */
 extern void (*adxb_ahx_dec_smpl)(AHXSJD*, s32);    /* set dec sample */
 extern void (*adxb_ahx_in_sj)(AHXSJD*, AHXIO*); /* set input sj */
-extern void (*lbl_eu_805E535C)(AHXSJD*);         /* set ext prm */
+extern void (*ahxsetextfunc)(AHXSJD*);         /* set ext prm */
 
 extern void ADXERR_CallErrFunc1_(const char* msg);
 extern void ADXT_Stop(ADXT_* handle);
@@ -93,7 +93,7 @@ void ADXT_AttachAhx(ADXT_* adxt, s32 bufSize, s32 extraSize) {
     adxb_ahx_term_supply = AHXLINK_TermSupply;
     adxb_ahx_dec_smpl = AHXLINK_SetDecSmpl;
     adxb_ahx_in_sj = AHXSJD_SetInSj;
-    lbl_eu_805E535C = AHXSJD_SetExtPrm;
+    ahxsetextfunc = AHXSJD_SetExtPrm;
     AHXSJD_EntryFltFunc(sjd, info->dataCb, info->dataCbCtx);
     ADXM_Unlock();
 }

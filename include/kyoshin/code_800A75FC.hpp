@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/KyoshinHeap.hpp"
 
 namespace cf {
 struct CtrlObjectParamArtsList;  // defined in src/kyoshin/cf/CtrlObjectParam.hpp

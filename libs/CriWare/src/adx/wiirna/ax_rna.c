@@ -35,7 +35,7 @@ typedef struct {
 } SJ_CHUNK;
 
 /* SJ object vtable - the first word of every SJRBF/SJMEM object points to
- * this function table (retail data at lbl_eu_80565C30 / lbl_eu_80565C00).
+ * this function table (retail data at sjrbf_vtbl / sjmem_vtbl).
  * Slot names come from the retail vtable relocations: slot 3 = Destroy,
  * 4 = GetUuid, 5 = Reset, 6 = GetChunk, 7 = UngetChunk, 8 = PutChunk,
  * 9 = get-avail (SJRBF fn_80397A74 / SJMEM GetNumData), 10 = IsGetChunk,

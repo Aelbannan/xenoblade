@@ -8,7 +8,7 @@ __attribute__((aligned(8))) const char *const lsc_build[2] = {
 };
 
 u32 lsc_init_cnt[2];
-u8 lbl_eu_805E7D40[0x4700];
+u8 lsc_obj[0x4700];
 
 struct LSC_CriticalSection {
     volatile u32 field_0x0;
@@ -30,7 +30,7 @@ void LSC_Init(void) {
     (void)lsc_build[0];
     LSC_LockCrs(&cs);
     if (lsc_init_cnt[0] == 0) {
-        memset(lbl_eu_805E7D40, 0, 0x4700);
+        memset(lsc_obj, 0, 0x4700);
         LSC_EntryErrFunc(0, 0);
     }
     lsc_init_cnt[0]++;
@@ -43,14 +43,14 @@ void LSC_Finish(void) {
     s32 i;
     LSC_LockCrs(&cs);
     if (--lsc_init_cnt[0] == 0) {
-        entry = (struct LSC_StmEntry*)lbl_eu_805E7D40;
+        entry = (struct LSC_StmEntry*)lsc_obj;
         for (i = 0; i < 0x20; i++) {
             if (entry->field_0x0 == 1) {
                 LSC_Destroy(entry);
             }
             entry++;
         }
-        memset(lbl_eu_805E7D40, 0, 0x4700);
+        memset(lsc_obj, 0, 0x4700);
         LSC_EntryErrFunc(0, 0);
     }
     LSC_UnlockCrs(&cs);

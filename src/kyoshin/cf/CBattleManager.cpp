@@ -1171,8 +1171,7 @@ extern "C" s32 func_800EC918(
     // ---- Guard 1: game flag 0x1000 ----
     {
         // (real cf::CfGameManager::getInstance() declaration in its header)
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x10000000)) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) {
             return 0;
         }
     }
@@ -1192,8 +1191,7 @@ extern "C" s32 func_800EC918(
     // ---- Guard 4: Confirmation gate (flag 0x04000000) ----
     {
         // (real cf::CfGameManager::getInstance() declaration in its header)
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x04000000)) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
             extern const void* lbl_eu_8052B784[];
             extern const void* lbl_eu_8052B790[];
             bool rejectsConfirmation = false;
@@ -1659,8 +1657,8 @@ extern "C" s32 func_800EC918(
     }
 
     case 299: {
-        cf::CfGameManager::getInstance();  // bl (result unused in this case)
-        if (!isGlobalCamFlagSet(0x04000000)) {   // lis r3, 0x400  (0x04000000)
+        // bl getInstance (result unused), then lis r3, 0x400 (0x04000000)
+        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
             seedReloadTmr(evt->field_10);        // lwz r3,0x10(r25); bl seedReloadTmr
         }
         break;                                  // b .L_800F4000
@@ -4153,8 +4151,7 @@ void updateBattleManager(cf::CBattleManager* self) {
         }
     }
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) == 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
         // Once per second, drop actors that left the field and hand dead
         // actors to unregisterBattleActor (one per sweep; the list mutates).
         self->mVision.unk261C4.unk74 += delta;
@@ -4214,8 +4211,7 @@ static inline int iterDistance(It first, It last) {
 extern "C" void registerBattleActor(void* selfV, void* actorV) {
     cf::CfObjectActor* actor = (cf::CfObjectActor*)actorV;
     cf::CBattleManager* self = (cf::CBattleManager*)selfV;
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000) != 0) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) return;
 
     if (actor->unk3374 & 0x08000000) return;
     if (actor->unk3374 & 0x00002000) return;
@@ -4267,8 +4263,7 @@ extern "C" void registerBattleActor(void* selfV, void* actorV) {
 void unregisterBattleActor(void* mgrV, void* targetV){
     cf::CfObjectActor* target = (cf::CfObjectActor*)targetV;
     cf::CBattleManager* mgr = (cf::CBattleManager*)mgrV;
-    cf::CfGameManager::getInstance();
-    if(isGlobalCamFlagSet(0x4000000) != 0) return;
+    if(cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) return;
 
     // Only proceed if the target is actually a member of mActorList1.
     if(mgr->mActorList1.find(target) != mgr->mActorList1.end()){
@@ -4643,8 +4638,7 @@ void initBattleActorState(void* self_, void* actor_) {
     *snapshot = *(cf::CActorParam_UnkStruct1*)sub;
     *(cf::CActorParam_UnkStruct1*)((cf::CActorParam*)actor)->CActorParam_getStagingStats() = *snapshot;
 
-    cf::CfGameManager::getInstance();
-    if (!isGlobalCamFlagSet(0x04000000)) {
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         if (!isBattleStatusActive(static_cast<cf::CBattleState*>(actor), 0x2F)) {
             subObj->field_80 = artsSubGetF14(subObj);
         }
@@ -8138,8 +8132,7 @@ void evalBattleTarget(void* mgr, void* actor) {
     if (targetPtr == nullptr) return;
 
     if (((cf::CActorParam*)action)->CActorParam_isBattleLocked() == 0) {
-        cf::CfGameManager::getInstance();
-        if (!isGlobalCamFlagSet(0x400)) {
+        if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
             // Broadcast path: target has the 0x8000 flag - poke every party
             // member's 0x118 hook with the shared float constant.
             if (((E1B5C_TargetObj*)targetPtr)->flags_78 & 0x8000) {
@@ -8195,8 +8188,7 @@ scan2:
     }
 
 skipScan:
-    cf::CfGameManager::getInstance();
-    if (!isGlobalCamFlagSet(0x400)) {
+    if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400)) {
         // Per-target fallback: rebuild a workspace from the snapshot for each
         // of the 16 party-slot ids and run the shared move dispatchers on it.
         E1B5C_Snapshot* snapP = &snap;
@@ -8500,8 +8492,7 @@ void updateBattleAction(cf::CBattleManager* self, cf::CfObjectActor* attackerIn,
 
     if (target == nullptr) return;
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x400) == 0) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) == 0) {
         if (((cf::CActorParam*)(target))->CActorParam_isBattleLocked() == 0) return;
         if (isBattleStatusActive((u8*)target + 8, 0xF8)) return;
     }
@@ -8823,7 +8814,7 @@ SysWinLog_PollSequenceProgress((CScenarioLogOwner*)attacker, appliedDamage, (CSc
             // ---- 0x4B30: r14 guard (whole 0x4B50..0x5090 chain runs only
             // when isGlobalCamFlagSet(0x400) == 0; otherwise only e_vfC4 runs) ----
             bool flag_3C8 = false;                          // 0x3C8 stack byte
-            if (isGlobalCamFlagSet(0x400) == 0) {
+            if (cf::CfGameManager::isGlobalCamFlagSet(0x400) == 0) {
                 bool isSelfTarget = true;
                 if ((u32)((cf::CfObjectActor*)target)->CObjectParam_getSelfObjectId() != ((cf::CfObjectActor*)attacker)->field_0x74) {
                     isSelfTarget = false;
@@ -10414,8 +10405,7 @@ extern "C" void spreadChainArtsHits(void* self, void* target, void* attacker, vo
     f32 out0c;
     BattleEventData ev;
     u32 sid;
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000)) {                       // 0x800EA664 (lis r3,0x400)
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {                       // 0x800EA664 (lis r3,0x400)
         ((cf::CActorParam*)target)->CActorParam_refreshBattleStatus();
         return;
     }
@@ -10659,8 +10649,7 @@ void dispatchBattleMove(void* self, void* actor, void* target, void* move) {
 // mActorList2); with checkId == 1 only actors whose sub-object id matches id.
 void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4,
                               s32 checkId, void* id) {
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000)) {
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) {
         return;
     }
 
@@ -10709,8 +10698,7 @@ void broadcastBattleDamage(void* mgr, void* target, s32 arg2, s32 arg3, s32 arg4
 void CBattleMan_SendActorEvent(cf::CBattleManager* mgr, BattleObjAccessor* arg1) {
     if (arg1 == nullptr) return;
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x4000000)) return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000)) return;
 
     // Iterate through one of the actor lists, calling vtable[0x2C8] on each
     // actor that doesn't match arg1, with arg1->field_3f10 as the argument.
@@ -10994,8 +10982,7 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
     }
 
     // ---- Game-state gate. ----
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x10000000)) return 0;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000)) return 0;
 
     // ---- Actor gates. ----
     if (((cf::CActorParam*)(actorB))->CActorParam_isBattleLocked()) return 0;
@@ -12024,8 +12011,7 @@ void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr) {
     struct Player8CView { u8 _00[0x8c]; u16 field_8c; };
     if (reinterpret_cast<EECView*>(lbl_eu_80573EEC)->field_d0 == 0) return;
 
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(4)) goto early_return;
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(4)) goto early_return;
 
     cf::CfGameManager::getInstance();
     if (CfRes_checkFlags_48000()) goto early_return;

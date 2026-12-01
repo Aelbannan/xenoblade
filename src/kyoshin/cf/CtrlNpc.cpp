@@ -166,8 +166,7 @@ extern "C" void CtrlNpcAdvanceBehavior(cf::CtrlNpc* self);
 void CtrlNpcUpdateAction(cf::CtrlNpc* self) {
     u16 act;
     // Singleton fetched but unused at this site (retail discards the result).
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x1000000))
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000))
         goto gateFail;
     if (reinterpret_cast<cf::CObjectState*>(self->field_28)->checkStateFlags8(1) != 0)
         goto gateFail;

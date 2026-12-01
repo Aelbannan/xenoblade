@@ -52,7 +52,7 @@ void* sCrystalItemTable = 0;
 void* sCrystalMesTable = 0;
 void* sItemMesTable = 0;
 
-int  KyoshinHeap_GetField44();   // retail reloc is unmangled
+#include "kyoshin/KyoshinHeap.hpp"
 // retail reloc is unmangled
 // (the CSysWin slot-0x88 virtual goes through CSysWin::loadSystemArc --
 // see kyoshin/CSysWin.hpp.)
@@ -491,7 +491,7 @@ void teardownMCGetItemBox(CMCGetItemBox* self) {
 // Return 0 unless the item box is active and the sys-win is ready.
 // Retail layout: first return-0 inline after the state check (bne over it),
 // then the ready!=0 path returns field_54 inline with the final return-0 at the tail.
-u8 isMCGetItemBoxActive(CMCGetItemBox* self) {
+int isMCGetItemBoxActive(CMCGetItemBox* self) {
     if (self->itemBox.GetState() == 0) return 0;
     if (self->sysWin_B8.isReady() != 0) return self->field_54;
     return 0;

@@ -7436,6 +7436,13 @@ addi r4,32; bdnz]. MWCC 3.0a5.2 has NO inline __dcbi intrinsic — it compiles
 `__dcbi(p)` to an external call (reloc → __dcbi symbol), so the inline dcbi
 instruction cannot be reproduced in high-level C. (__dcbz/__dcbt exist as real
 intrinsics — signature-checked; __dcbi is not.)
+- **Resolved 2026-12-01 (NEON7-04, PLAN 17.6 original-asm row):** `__dcbi` and
+  `__dcbz_l` are external calls on every GC/3.0a5.x and Wii/1.x compiler.
+  `#define MPV_DCBI(a,o) asm { dcbi a, o }` (+ `dcbz_l`), operands
+  `register`-qualified (MWCC error 34001 otherwise), no-op off `__MWERKS__`:
+  MPV_Finish/MPV_Destroy/MPV_Create FULL_MATCH. MPV_Create also needed the
+  free-handle scan as an inlined `return h` helper. MPV_Init's leftover is
+  pooled-.bss addressing (needs a mpv_lib.c .bss split, 0x80602B80-0x80602FF8).
 
 ### CriWare mpv_get — MPV_GetBitRate/GetPicAtr (83.3%/64.5%, color differences)
 - GetBitRate: `return MPVERR_SetCode(...)` (not the discard+return-0!) — the
@@ -24058,3 +24065,23 @@ faithful CFloorMap offset 39→7, CfRes offset 25→0 / section 38→17;
 - Fix:       declare the real layout `f32 matrix[12]; f32 extents[4]; f32 distance; u32 kind;` (same 0x48), write the jump height to `extents[1]` between the collider-matrix builds, and read the checker index from `kind` (+0x44; the old `words[8]` read +0x20, which retail never reads).
 - Result:    FULL_MATCH (0xF8/0xF8); unit 1/9 → 2/9 ✓, no LOST.
 - Evidence:  probe `/tmp/xb/W1-13/t2.cpp` (project MWCC): array members copy as `lwz/stw`, scalar float as `lfs/stfs`.
+
+## OSExec `Run` / `__OSBootDolSimple` — original-asm Run + nested-inline ReadDisc stack order (Wii/1.1 -O4,p, Run FULL_MATCH, __OSBootDolSimple 77.6%)
+- Symptom:   `Run` retail is `fralloc; bl ICFlashInvalidate; sync; isync; mtctr r31; bctr; frfree; blr`
+  (supersedes the us-80358630 wall above). `__OSBootDolSimple` had 8 inlined DVDCommandBlocks with
+  the first four (apploader header/image reads) in ascending stack order sp+0x120/0x150/0x180/0x1B0
+  and the later four descending.
+- Cause:     `Run` is `asm void Run(register void* entryPoint)` in the RVL SDK (PLAN §17.6 original-asm row,
+  NEON7-03, logged policy_exception). Command blocks come from an inlined `ReadDisc(addr,len,offset)`
+  helper (also used by an inlined `GetApploaderPosition`); MWCC lays out inline locals first-expanded =
+  highest address, and a second inline level (the header+image reads inside one inlined helper)
+  reverses that group. AppLoaderStruct-local ordering (offset,length,dst,close,main,init) and
+  `header, params, paramsWork, entry` declaration order fix the frame + r30/r31 coloring;
+  `IsNewApploader(...) ? TRUE : FALSE` gives the li 1/li 0 materialisation.
+- Fix:       see libs/RVL_SDK/src/revolution/os/OSExec.c (ReadDisc, GetApploaderPosition, LoadApploader
+  name-guess, IsNewApploader).
+- Result:    Run FULL_MATCH; __OSBootDolSimple 63.9% -> 77.6% (objdiff 99.29%). Residual: in the apploader
+  tail retail rematerialises `lis 0x8000` for the OS_DOL_EXEC_PARAMS store (lis r5 / lis r4) where we
+  keep a CSE'd base in r27 across OSAllocFromMEM1ArenaLo+memcpy (entry then lands in r28, 1 insn short).
+  Not changed by: OS_* address vars, OSPhysicalToCached, volatile, an inlined __OSSetExecParams(params,
+  addr) helper (with/without the alloc inside), doloffset reuse for entry.

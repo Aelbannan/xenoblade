@@ -5,6 +5,19 @@ namespace std {
 
     struct random_access_iterator_tag {};
 
+    // Pre-standard (SGI/HP) three-argument distance: adds the number of
+    // increments from first to last to n. Iterators are taken by value.
+    // Evidence: CScnFilterMan's out-of-line reslist::size() calls a
+    // (first*, last*, n*) helper whose body is `while (first != last)
+    // { ++first; ++n; }`.
+    template <class InputIterator, class Distance>
+    inline void distance(InputIterator first, InputIterator last, Distance& n) {
+        while (first != last) {
+            ++first;
+            ++n;
+        }
+    }
+
 } // namespace std
 
 #endif

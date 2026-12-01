@@ -447,7 +447,7 @@ extern "C" bool isPlayerInEventRange__Q22cf13CfGameManagerFv() {
     PlayerObjectContainer* container = static_cast<PlayerObjectContainer*>(
         reinterpret_cast<PlayerVirtualInterface*>(
             getPlayerContainerForCam__Q22cf13CfGameManagerFv()));
-    if (isGlobalCamFlagSet(0x4000000)) {
+    if (cf::CfGameManager::isGlobalCamFlagSet(0x4000000)) {
         return false;
     }
     if (container != nullptr) {
@@ -2260,7 +2260,7 @@ extern "C" bool processBattleQueue__Q22cf13CfGameManagerFv(u32 mode) {
 
 VoiceList* getGameMgr();
 extern "C" void* MapFx_ResolveOwner(void* source);
-extern "C" void processMapChange__Q22cf13CfGameManagerFv(u32 mask) {
+void cf::CfGameManager::processMapChange(u32 mask) {
     VoiceList* list = getGameMgr();
     VoiceListNode* node = list->end->next;
     while (node != list->end) {
@@ -2323,7 +2323,7 @@ extern "C" void clearPartyMaskFlag__Q22cf13CfGameManagerFv() {
     }
 }
 
-extern "C" void loadPartyResources__Q22cf13CfGameManagerFv(u32 value) {
+void cf::CfGameManager::loadPartyResources(u32 value) {
     if (!gmInitFlag) {
         __ct__Q22cf13CfGameManagerFv(&gmInstance);
         __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,

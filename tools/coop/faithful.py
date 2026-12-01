@@ -14,7 +14,11 @@ A unit is **faithful** when all of these are zero:
   section       ``__declspec(section ...)`` hand-placed data
   offset_cast   ``(u8*)p + 0x..`` raw offset arithmetic
   view_struct   offset "view" structs (``...View``, ``...At3E9C``, ``...Off``);
-                classes retail names via a ctor/dtor/vtable symbol (``CView``) are exempt.
+                real types named as owning classes in retail symbols (``CView``,
+                ``CWorkFlowWiiPowerOff``, ``CfGimmickSaveOff``) or declared as
+                non-overlay ``class``/``struct`` types with members in SDK
+                headers or matching-stem project headers (``ESTicketView``,
+                ``CView.hpp``) are exempt.
                 A whole-file structural pass also counts the *definitions* of
                 pad overlays (byte-array padding positioning a few fields at
                 large offsets) and pad-positioned union views, which the name
@@ -128,7 +132,7 @@ HARD = {
         r'extern\s+"C"[^\n;{]*?\b(?!__RTTI__|__vt__)[A-Za-z_]\w*?__(?:Q\d|\d+[A-Za-z_])\w*F[A-Za-z0-9_]+'),
     "section": re.compile(r"__declspec\s*\(\s*section"),
     "offset_cast": re.compile(r"\(\s*(?:const\s+)?(?:u8|s8|char|unsigned char)\s*\*\s*\)\s*\(?\s*\w+\s*\)?\s*[+-]\s*0x[0-9A-Fa-f]+"),
-    "view_struct": re.compile(r"\b\w*(?:View|At[0-9A-F]{2,}|Off)\s*\*"),
+    "view_struct": re.compile(r"\b(?=[A-Z_])\w*(?:View|At[0-9A-F]{2,}|Off)\s*\*"),
     "noinline": re.compile(r"\bnoinline\b|\bnever_inline\b|\bDECOMP_DONT_INLINE\b|#\s*pragma\s+(?:dont_inline\b|auto_inline\s+off\b)"),
     "decl_shield": re.compile(r"^[ \t]*#[ \t]*define[ \t]+(\w+)[ \t]+(?:\1_\w+|\w+_hidden)\b", re.M),
     # Two adjacent same-scope declarations: `u32 x; u32& r = x;` (including
@@ -155,6 +159,11 @@ BLOB_OFFSET = re.compile(
 )
 FLOAT_EXTERN_DECL = re.compile(
     r"\b(?:const\s+)?(?:float|double|f32|f64)\s+(?:const\s+)?(?P<name>[A-Za-z_]\w*)\s*;")
+SDATA2_SECTION_DEF = re.compile(
+    r'__declspec\s*\(\s*section\s+"\.sdata2"\s*\)[^;{}]*?\b(?:float|double|f32|f64)\b'
+    r'|\b(?:float|double|f32|f64)\b[^;{}]*?__attribute__\s*\(\(\s*section\s*\(\s*"\.sdata2"\s*\)\s*\)\)',
+    re.S,
+)
 LINKAGE_OPEN = re.compile(r'\bextern\s+"C"\s*\{')
 
 # ``type_pun_union`` (plain type-punning unions) is added by count_smells()
@@ -166,6 +175,7 @@ SOFT = {
     "volatile": VOLATILE_TOKEN,
     "blob_offset": BLOB_OFFSET,
     "sdata2_extern": FLOAT_EXTERN_DECL,
+    "sdata2_section": SDATA2_SECTION_DEF,
 }
 
 COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
@@ -218,6 +228,7 @@ FINISH_CATEGORIES = (
     ("blob_offset", "soft", "soft/blob_offset"),
     ("type_pun_union", "soft", "soft/type_pun_union"),
     ("sdata2_extern", "soft", "soft/sdata2_extern"),
+    ("sdata2_section", "soft", "soft/sdata2_section"),
     ("addr_func", "soft", "soft/addr_func"),
     ("unk_name", "soft", "soft/unk_name"),
     ("field_0x", "soft", "soft/field_0x"),
@@ -771,29 +782,181 @@ def exempt_justified_noinline(text: str) -> str:
     return "\n".join(out)
 
 
-_REAL_CLASS_SYM = re.compile(r"^__(?:ct|dt|vt)__(\d+)([A-Za-z_]\w*)", re.M)
+_VIEW_TYPE_NAME = re.compile(r"\b(?=[A-Z_])\w*(?:View|At[0-9A-F]{2,}|Off)\b")
+_TYPEDEF_TRAILER = re.compile(r"\s*([A-Za-z_]\w*)\s*;")
+_TYPEDEF_LEAD = re.compile(r"\btypedef\s*$")
+_IDENT_RE = re.compile(r"[A-Za-z_]\w*")
+_DIGITS_RE = re.compile(r"\d+")
+
+
+def _parse_owning_class(sym: str) -> str | None:
+    """Extract the owning class name from a MWCC-mangled symbol, if any.
+
+    Handles both top-level (``__ct__5CView...``, ``getInstance__20CWorkFlowWiiPowerOffFv``,
+    ``spInstance__20CWorkFlowWiiPowerOff``) and qualified/namespaced owners
+    (``__ct__Q22cf16CfGimmickSaveOffFl``, ``__vt__Q2...``).  Free-function
+    symbols (``foo__FP16ActParamCallView...``) have ``F`` right after ``__``
+    and return None so parameter types are never treated as owning classes.
+    """
+    if sym.startswith(("__ct__", "__dt__", "__vt__", "__RTTI__")):
+        rest = sym.split("__", 2)[2]
+    else:
+        idx = sym.find("__")
+        if idx <= 0:
+            return None
+        rest = sym[idx + 2:]
+        while rest.startswith("_"):
+            rest = rest[1:]
+    if not rest:
+        return None
+    if rest[0] == "Q" and len(rest) >= 2 and rest[1].isdigit():
+        n = int(rest[1])
+        pos = 2
+        parts: list[str] = []
+        for _ in range(n):
+            mm = _DIGITS_RE.match(rest, pos)
+            if not mm:
+                return None
+            ln = int(mm.group(0))
+            pos = mm.end()
+            part = rest[pos:pos + ln]
+            if len(part) != ln:
+                return None
+            parts.append(part)
+            pos += ln
+        if pos < len(rest) and rest[pos] not in "FC_":
+            return None
+        cls = parts[-1]
+    elif rest[0].isdigit():
+        mm = _DIGITS_RE.match(rest)
+        if not mm:
+            return None
+        ln = int(mm.group(0))
+        pos = mm.end()
+        cls = rest[pos:pos + ln]
+        if len(cls) != ln:
+            return None
+        end = pos + ln
+        if end < len(rest) and rest[end] not in "FC_":
+            return None
+    else:
+        return None
+    base = cls.split("<", 1)[0]
+    return base if _IDENT_RE.fullmatch(base) else None
 
 
 @functools.lru_cache(maxsize=None)
-def _real_classes_cached(path_str: str, mtime_ns: int) -> frozenset[str]:
+def _symbol_real_classes_cached(path_str: str, mtime_ns: int) -> frozenset[str]:
     path = Path(path_str)
-    return frozenset(m.group(2)[:int(m.group(1))]
-                     for m in _REAL_CLASS_SYM.finditer(path.read_text(errors="replace")))
+    out: set[str] = set()
+    for line in path.read_text(errors="replace").splitlines():
+        sym = line.split("=", 1)[0].strip()
+        if sym:
+            cls = _parse_owning_class(sym)
+            if cls:
+                out.add(cls)
+    return frozenset(out)
+
+
+def _declared_real_types_in_header(path: Path, *, stem_only: bool) -> set[str]:
+    """Non-overlay ``class``/``struct`` definitions with members in one header."""
+    text = path.read_text(errors="replace")
+    if not _VIEW_TYPE_NAME.search(text):
+        return set()
+    raw_lines = text.split("\n")
+    code = _blank_preprocessor(strip_comments_keep_lines(text))
+    out: set[str] = set()
+    for rec in _parse_records(code, 0, len(code)):
+        if rec.kind == "union" or not rec.fields:
+            continue
+        if _pad_positioned(rec, raw_lines):
+            continue
+        names: list[str] = []
+        if rec.name:
+            names.append(rec.name)
+        m_td = _TYPEDEF_TRAILER.match(code, rec.end)
+        if m_td and _TYPEDEF_LEAD.search(code[max(0, rec.start - 40):rec.start]):
+            names.append(m_td.group(1))
+        for nm in names:
+            if not _VIEW_TYPE_NAME.fullmatch(nm):
+                continue
+            if stem_only and path.stem != nm:
+                continue
+            out.add(nm)
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def _header_real_types_cached(root_str: str) -> frozenset[str]:
+    """Real non-overlay types declared in SDK headers and stem-matched project headers.
+
+    SDK/vendor headers (``libs/<vendor>/include``, excluding ``monolib``) declare
+    real C/C++ types such as ``ESTicketView`` / ``ESTmdView`` that have no C++
+    mangled symbols in ``symbols.txt``.  In project trees (``include/``, ``src/``,
+    ``libs/monolib/include``), ad-hoc ``*View``/``*At..``/``*Off`` overlay structs
+    also live inside unit headers, so only a non-overlay ``class``/``struct`` with
+    members in its own matching-stem header (``CView.hpp`` -> ``CView``) qualifies
+    without symbol evidence.
+    """
+    base = Path(root_str)
+    out: set[str] = set()
+    libs_dir = base / "libs"
+    if libs_dir.is_dir():
+        for inc in sorted(libs_dir.glob("*/include")):
+            if not inc.is_dir():
+                continue
+            stem_only = inc.parent.name == "monolib"
+            for p in inc.rglob("*"):
+                if p.suffix not in HEADER_EXT or not p.is_file():
+                    continue
+                if stem_only and not _VIEW_TYPE_NAME.fullmatch(p.stem):
+                    continue
+                out.update(_declared_real_types_in_header(p, stem_only=stem_only))
+    for proj_root in ("include", "src"):
+        base_dir = base / proj_root
+        if not base_dir.is_dir():
+            continue
+        for p in base_dir.rglob("*"):
+            if p.suffix not in HEADER_EXT or not p.is_file():
+                continue
+            if not _VIEW_TYPE_NAME.fullmatch(p.stem):
+                continue
+            out.update(_declared_real_types_in_header(p, stem_only=True))
+    return frozenset(out)
+
+
+@functools.lru_cache(maxsize=None)
+def _real_classes_combined(root_str: str, region: str, sym_mtime_ns: int | None) -> frozenset[str]:
+    out = set(_header_real_types_cached(root_str))
+    if sym_mtime_ns is not None:
+        sym_path = Path(root_str) / "config" / region / "symbols.txt"
+        out.update(_symbol_real_classes_cached(str(sym_path), sym_mtime_ns))
+    return frozenset(out)
 
 
 def real_classes(region: str = "us", root: Path | None = None) -> frozenset[str]:
-    """Class names that retail itself names via a ctor/dtor/vtable symbol.
+    """Real class/struct names exempt from the ``view_struct`` pointer regex.
 
-    A pointer to such a class (``CView*``) is a real type, not an offset view,
-    even though its name matches the ``view_struct`` pattern."""
+    Combines (1) owning classes of C++-mangled symbols in
+    ``config/<region>/symbols.txt`` (including namespaced and method/static-only
+    classes such as ``CView``, ``CWorkFlowWiiPowerOff``, ``CfGimmickSaveOff``)
+    and (2) non-overlay ``class``/``struct`` definitions with members in SDK
+    headers (``libs/<vendor>/include``) or matching-stem project headers
+    (``include/``, ``src/``, ``libs/monolib/include``).
+    """
     base = ROOT if root is None else root
     path = base / "config" / region / "symbols.txt"
-    if not path.exists():
-        return frozenset()
-    return _real_classes_cached(str(path), path.stat().st_mtime_ns)
+    mtime = path.stat().st_mtime_ns if path.exists() else None
+    return _real_classes_combined(str(base), region, mtime)
 
 
-real_classes.cache_clear = _real_classes_cached.cache_clear  # type: ignore[attr-defined]
+def _clear_real_classes_cache() -> None:
+    _real_classes_combined.cache_clear()
+    _symbol_real_classes_cached.cache_clear()
+    _header_real_types_cached.cache_clear()
+
+
+real_classes.cache_clear = _clear_real_classes_cache  # type: ignore[attr-defined]
 
 
 def iter_mangled_c(code: str) -> list[tuple[int, str]]:
@@ -948,11 +1111,34 @@ def count_sdata2_externs(code: str) -> int:
     return sum(sdata2_extern_line_counts(code))
 
 
+def sdata2_section_line_counts(code: str) -> list[int]:
+    """Per-line count of ``__declspec(section ".sdata2")`` float/double definitions.
+
+    Attributed to the line carrying the section attribute so multi-line
+    declarations (e.g. ``__declspec(section ".sdata2") __attribute__((used))\\nconst float ...``)
+    are counted accurately and honour ``// faithful-ok:`` on that line.
+    """
+    n_lines = len(code.split("\n"))
+    counts = [0] * n_lines
+    for m in SDATA2_SECTION_DEF.finditer(code):
+        idx = code.count("\n", 0, m.start())
+        if idx < n_lines:
+            counts[idx] += 1
+    return counts
+
+
+def count_sdata2_sections(code: str) -> int:
+    """Forced-section ``.sdata2`` float/double definitions (float-pool reconstruction debt)."""
+    return len(SDATA2_SECTION_DEF.findall(code))
+
+
 def _count_soft(key: str, pat: re.Pattern, code: str) -> int:
     if key == "volatile":
         return count_volatile_all(code)
     if key == "sdata2_extern":
         return count_sdata2_externs(code)
+    if key == "sdata2_section":
+        return count_sdata2_sections(code)
     return len(pat.findall(code))
 
 
@@ -1007,7 +1193,7 @@ def count_addr_func_defs(line: str) -> int:
 
 
 def count_finish_line_file(
-    text: str, path: str | None = None
+    text: str, path: str | None = None, root: Path | None = None
 ) -> tuple[collections.Counter, list[tuple], int, int]:
     """Finish-line counts for one file (plus reviewed exceptions and guesses).
 
@@ -1020,6 +1206,7 @@ def count_finish_line_file(
     code = strip_comments_keep_lines(text)
     raw_lines, code_lines = text.split("\n"), code.split("\n")
     sdata_lines = sdata2_extern_line_counts(code)
+    sdata_sec_lines = sdata2_section_line_counts(code)
     mangled_lines = mangled_c_line_counts(code)
     totals: collections.Counter = collections.Counter()
     exceptions: list[tuple] = []
@@ -1039,11 +1226,12 @@ def count_finish_line_file(
         if vok:
             line = HARD["volatile"].sub(" ", line)
             line = VOLATILE_TOKEN.sub(" ", line)
-        hard, soft = count_smells(line, structural=False)
+        hard, soft = count_smells(line, structural=False, root=root)
         values = {"hard/" + k: v for k, v in hard.items()}
         values["hard/mangled_c"] = mangled_lines[i]
         values.update({"soft/" + k: v for k, v in soft.items()})
         values["soft/sdata2_extern"] = sdata_lines[i] if i < len(sdata_lines) else 0
+        values["soft/sdata2_section"] = sdata_sec_lines[i] if i < len(sdata_sec_lines) else 0
         values["soft/addr_func"] = count_addr_func_defs(line)
         values["soft/unk_name"] = len(UNK_NAME.findall(line))
         values["soft/field_0x"] = len(FIELD_0X.findall(line))
@@ -1195,7 +1383,7 @@ def measure(region: str = "us", root: Path | None = None) -> dict[str, dict]:
             for k in soft:
                 soft[k] += s2[k]
         base = u.get("base_path") or ""
-        hard["rule"] = 1 if base and P.unit_has_rules(Path(base).name) else 0
+        hard["rule"] = 1 if base and P.unit_has_rules(base) else 0
         hard["rtti_off"] = 1 if any(sp.endswith("/" + n) for n in no_rtti) else 0
         split = W.resolve_unit(ranges, u["name"])
         hard["foreign_data"] = foreign.get(split, 0) if split else 0

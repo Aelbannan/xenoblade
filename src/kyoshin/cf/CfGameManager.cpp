@@ -506,8 +506,8 @@ void cf::CfGameManager::flushEventQueue() {
 
 namespace cf {
 
-void CfGameManager::resetGameFlags() {
-    if (this == nullptr) {
+void CfGameManager::resetGameFlags(int mode) {
+    if (mode == 0) {
         gmGameFlags |= 8;
     }
 
@@ -771,8 +771,7 @@ VoiceSource* getVoiceSourceForSystem(VoiceSource* source)
 // 0..0x17 ring and refreshes every gimmick object's 0x3E9C container, then
 // pumps the pad manager a fixed number of frames (5, or 8/16 depending on
 // arg1 % 3) before clearing the bit-26 presentation flag.
-extern "C" void func_80086B5C__Q22cf13CfGameManagerFv(int arg1, int arg2,
-                                                        int flag) {
+void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
     CfT_DispatchFrameCounts();
     u16 outA;
     u16 outB;
@@ -896,7 +895,7 @@ void clearTextBufferExtra(Unk87588Data* data) {
     data->field_0x48 = lbl_eu_80666548;
 }
 extern u16 gNandTeardownFlag;
-bool cf::CfGameManager::isSceneReadyForInput() {
+int cf::CfGameManager::isSceneReadyForInput() {
     if (gmScene == nullptr) {
         return true;
     }
@@ -1073,7 +1072,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     if (!(gmPauseFlags & 0x1000000)) {
         CfT_AdvanceFrameTimer();
     }
-    if (getEffectFlagState__Q22cf13CfGameManagerFv() != 0) {
+    if (cf::CfGameManager::getEffectFlagState() != 0) {
         ++gmFrameCounter;
         if (!(gmFrameCounter & 1)) {
             if (gmGameFlags & 0x1000) {
@@ -1091,7 +1090,7 @@ void* cf::CfGameManager::func_8007C8C8() {
         (gmPauseFlags & 0x1000000) == 0) {
         Selector_GetInstance();
         Selector_FrameUpdate();
-        if (getEffectFlagState__Q22cf13CfGameManagerFv() != 0) {
+        if (cf::CfGameManager::getEffectFlagState() != 0) {
             if (gmGameFlags & 0x1000) {
                 refreshNpcRowFlags();
             }
@@ -1245,7 +1244,7 @@ void cf::CfObject::CfObject_setMoveTargetPtr(void*) {}
 void cf::CfObject::CfObject_createMoveTarget(int) {}
 
 void cf::CfGameManager::stubEmptyB() {}
-void cf::CfGameManager::stubEmptyC() {}
+void cf::CfGameManager::stubEmptyC(int flag) {}
 void cf::CfGameManager::stubEmptyD() {}
 void cf::CfGameManager::stubEmptyE() {}
 void* cf::CfGameManager::getNullPtrA() { return nullptr; }
@@ -1813,7 +1812,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
 // counted player side changes, releases (mid fade) or restarts the sound of the
 // pending text area of the active entry - gmBdatNameEntry while the 0x40 game
 // flag is up, else gmBdatTextEntries[0] - and finally clears the 0x8 flag.
-extern "C" void func_8007CF64__Q22cf13CfGameManagerFv(cf::CfGameManager* self) {
+void cf::CfGameManager::func_8007CF64() {
     if ((gmGameFlags & 0x4) != 0 || cf::CfGameManager::isSceneLoading()) {
         return;
     }
@@ -2759,7 +2758,7 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
                                                         u32 second, u32 third,
                                                         u32 fourth, float value) {
     cf::CfGameManager* mgr = cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(4)) {
+    if (mgr->isGlobalCamFlagSet(4)) {
         return;
     }
     func_80084CA4__Q22cf13CfGameManagerFv(first, second, 1, false);

@@ -139,7 +139,7 @@ union CArtsSlotFlags {
 // SjisDotToCommaEU is defined in code_80135FDC.cpp (C linkage);
 // CArtsInfo_DotToCommaDE is a same-unit retail symbol (unmangled, C linkage).
 extern "C" void CArtsInfo_DotToCommaDE(CArtsInfo*, u32, char*);
-u32 KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 // KEEP (blockers-A 2026-10-23): retail CArtsInfo_CalcDmg52/53 use the 32-bit
 // result without the clrlwi a u16 return forces, so this TU keeps its u32 view
 // instead of the canonical u16 form in kyoshin/code_80135FDC_Bdat.hpp.

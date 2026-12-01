@@ -92,7 +92,7 @@ done:
     int cond;
     if (self->mField17 == 0) {
         cond = 0;
-    } else if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0) {
+    } else if (cf::CfGameManager::isSceneReadyForInput() == 0) {
         cond = 0;
     } else {
         cond = (int)(((*(u32*)&gmGameFlags >> 22) & 1) ^ 1);
@@ -146,7 +146,7 @@ int isHelpPopupReady(cf::CHelpManager* self) {
     // shape (the pointer read keeps MWCC from if-converting the guards).
     if (self->mField17 == 0)
         return 0;
-    if (isSceneReadyForInput__Q22cf13CfGameManagerFv() == 0)
+    if (cf::CfGameManager::isSceneReadyForInput() == 0)
         return 0;
     return (int)(((*(u32*)&gmGameFlags >> 22) & 1) ^ 1);
 }

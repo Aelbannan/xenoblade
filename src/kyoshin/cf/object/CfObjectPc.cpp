@@ -14,6 +14,7 @@
 #include "kyoshin/cf/object/CActorParam.hpp"
 // (CtrlObjectParam_GetCharEntry is declared by kyoshin/cf/object/CAIAction.hpp - u16 form;
 // including CArtsInfo.hpp's u32 extern "C" here would be illegal overloading)
+#include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::isGlobalCamFlagSet (static member)
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CSuddenCommu.hpp"
@@ -363,8 +364,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
         moveSub += 0x3E9C;
     }
     if (moveSub == (u8*)getPlayer__Q22cf13CfGameManagerFi(0)) {
-        getInstance__Q22cf13CfGameManagerFv();
-        if (isGlobalCamFlagSet(0x100000)) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x100000)) {
             // Distinct fake types per +0x3E9C dispatch so MWCC re-materializes
             // addi r3, r31, 0x3E9C like retail instead of caching one temp.
             if (chkFlag == 0 && this->checkStateFlags(1) == 0) {

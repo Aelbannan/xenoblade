@@ -53,8 +53,7 @@ float ScMain_GetRoundedMetric(ScMain* self) {
             round = -0.5;
         return (f32)((s32)((double)sum + round));
     }
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000))
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
         return roundf_to_f32(self->field_830);
     return roundf_to_f32(self->sub->field_7C);
 }
@@ -65,8 +64,7 @@ float ScMain_GetRoundedMetric(ScMain* self) {
 float ScMain_GetRatio(ScMain* self) {
     if (self->flags_824 & 0x100000)
         return 0.0f;
-    cf::CfGameManager::getInstance();
-    if (isGlobalCamFlagSet(0x04000000))
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
         return 1.0f;
     if (self->sub == 0)
         return 0.0f;

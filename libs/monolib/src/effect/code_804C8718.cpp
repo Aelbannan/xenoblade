@@ -603,11 +603,12 @@ extern "C" void EffSys_DriveRandom(u16* self, f32 f1) {
     }
 }
 
-// EffSys_StepSchedules: no-arg per-frame hook - advance the two global schedule
-// lists, then restore the fog state (retail: two bare bl's in a 16-byte frame).
+// EffSys_StepSchedules: per-frame hook on the effect singleton (callers pass it in
+// r3; the body ignores it) - advance the two global schedule lists, then restore
+// the fog state (retail: two bare bl's in a 16-byte frame).
 void Trail_RestoreFog(void);
 void SchedList_AdvanceBoth(void);
-void EffSys_StepSchedules() {
+void EffSys_StepSchedules(void* self) {
     SchedList_AdvanceBoth();
     Trail_RestoreFog();
 }

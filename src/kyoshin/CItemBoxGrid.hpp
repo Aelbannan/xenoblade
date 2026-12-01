@@ -420,7 +420,7 @@ int IsSkillItem(void*);
 u16 CItemBlock_getFlag120EC(int);
 extern "C" u32 CItemBlock_countKindSlots(u8);
 extern "C" char* CopyEntry9Bytes(char*, const char*);
-int KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 
 extern "C" void termPresentWin(void*);
 void CopyGridEntry9(void*, void*);

@@ -498,8 +498,7 @@ extern "C" void CCharVoiceMan_HookBattleSlotVoice(cf::CfObjectImplPc18* a, cf::C
     cf::CCharVoiceMan* m = spCharVoiceMan;
     cf::CVoiceBtlSlot* bs = (cf::CVoiceBtlSlot*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
     if (bs != 0) {
-        cf::CfGameManager::getInstance();
-        if (isGlobalCamFlagSet(0x04000000) == 0) {
+        if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) == 0) {
             if (a != 0 && b != 0) {
                 u32 af = a->field_3F10;
                 u32 bf = b->field_3F10;

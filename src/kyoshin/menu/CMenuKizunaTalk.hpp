@@ -120,7 +120,7 @@ public:
 // defines a real IWorkEvent-derived class and so cannot be included here).
 // BdatGetU8Direct keeps the wide-view (u32) decl: the callee's lbz already
 // zero-extends and callers keep the raw result (mr), masking only at use.
-int KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 // CDeviceFile's archive readers and CSysWin's ctor are real members,
 // declared in their own headers. The CSysWin destructor is a real
 // member too: assigning a CSysWin(...) temporary installs the window

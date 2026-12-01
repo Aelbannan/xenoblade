@@ -50,7 +50,6 @@ extern "C" int UIWin_HasPendingUpdate(int v);
 int CMainMenu_IsOpen();
 extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
 
-extern "C" int isSceneReadyForInput__Q22cf13CfGameManagerFv();
 
 // External data (retail linker symbols)
 extern "C" CfMapMineManager* sMineManagerInstance;   // sbss: singleton instance

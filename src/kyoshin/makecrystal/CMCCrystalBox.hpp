@@ -426,5 +426,5 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 // No casts are needed at the use sites.
 
 // initCrystalBoxResources (ctor-style copy-init) imports.
-u32 KyoshinHeap_GetField44();
+#include "kyoshin/KyoshinHeap.hpp"
 extern "C" void CItemBlock_setFlag120EC(u8, u32);

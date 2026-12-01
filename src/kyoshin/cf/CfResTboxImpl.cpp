@@ -202,7 +202,7 @@ void ResTbox_OpenResource(CfResTboxImpl* ths) {
     ths->field_00->field_90 = 0;
     CfResObjParent* parent = ths->field_00;
     parent->field_94 = 0;
-    if (((cf::CfGameManager*)parent)->getEffectFlagState() == 0) return;
+    if (cf::CfGameManager::getEffectFlagState() == 0) return;
     if (gmGameFlags & 0x100000) return;
     if (cf::CfGameManager::isSceneActive() != 0) return;
     ResInfoEntry* entry = (ResInfoEntry*)CfRes_getInstPtr29C();

@@ -32,11 +32,13 @@ public:
     CLibLayout* getInstance();
     static CLibLayout* spInstance; // retail .sbss symbol spInstance__10CLibLayout
     static nw4r::lyt::ArcResourceAccessor* createArcResourceAccessor();
-    nw4r::lyt::Layout* createLayout();
-    nw4r::lyt::TextBox* createTextbox();
-    nw4r::lyt::Picture* createPicture();
+    static nw4r::lyt::Layout* createLayout();
+    static nw4r::lyt::TextBox* createTextbox();
+    // r3 is the 'timg' TPL resource (forwarded to TexMap), not `this`.
+    static nw4r::lyt::Picture* createPicture(TPLPalette* pTplRes);
     static mtl::ALLOC_HANDLE getAllocHandle();
-    void deleteTextboxOrPicture();
+    // r3 is the pane block handed back to the layout allocator.
+    static void deleteTextboxOrPicture(nw4r::lyt::Pane* pPane);
 
     virtual void wkUpdate() override;  //0x88
     virtual bool wkStandbyLogin();

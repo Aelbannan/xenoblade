@@ -10,6 +10,7 @@ objdiff.json symbol_mappings do NOT affect CLI reports (objdiff #279).
 
 from __future__ import annotations
 
+import re
 import struct
 import subprocess
 import sys
@@ -26,7 +27,7 @@ MAGIC_LO = 0x80000000
 
 @dataclass
 class UnitRules:
-    """Rules keyed by object basename (e.g. MTRand.o)."""
+    """Rules keyed by unit path (e.g. ``monolib/src/math/MTRand.o``)."""
 
     # Patch .sdata2 int-to-double magic low word 0 -> 0x80000000 (MTRand only).
     patch_unsigned_magic: bool = False
@@ -210,7 +211,7 @@ class UnitRules:
 
 
 UNIT_RULES: dict[str, UnitRules] = {
-    "code_804B2FF0.o": UnitRules(
+    "monolib/src/coli/code_804B2FF0.o": UnitRules(
         # monolib coli dissolve (novtable TU): all class data ships from the
         # dissolved blocks in code_804B2FF0.cpp. The hand-built CTask<>
         # vtable slots spell the template-specialization members with <> in
@@ -224,13 +225,13 @@ UNIT_RULES: dict[str, UnitRules] = {
         exact_renames=(("sdata_ref_needle", "lbl_eu_80663AA8"),),
     ),
 
-    "e_pow.o": UnitRules(
+    "PowerPC_EABI_Support/src/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_pow.o": UnitRules(
         # MWCC pools an orphaned 1.0 after two53 (0x110) the final code never
         # references (no .rela.sdata2 entry touches it); the retail linker GC'd
         # it. Trimming restores the 0x110 retail slice.
         trim_sdata2_size=0x110,
     ),
-    "CEquipItemBox.o": UnitRules(
+    "kyoshin/CEquipItemBox.o": UnitRules(
         # pool-coupled: MWCC materializes its own s32->f32 conversion magic in
         # .sdata2 for (f32)(int) casts: 43300000_80000000 = signed correction
         # (2^52+2^31) and 43300000_00000000 = unsigned (2^52). Retail shares
@@ -244,7 +245,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # func_8028A374 / func_8028B7CC / func_8028D0EC ship from split1.s
         # (jumptable exact_renames merged into the tuple above.)
     ),
-    "UnkClass_80460C34.o": UnitRules(
+    "monolib/src/lib/UnkClass_80460C34.o": UnitRules(
         # retail .data 0x8056D5B8-0x8056D630 = 0x78; MWCC emits 0x74 (4B splitter pad).
         # func_80460F58's switch jumptable: MWCC auto-emits it byte-identical to
         # retail but under the internal @1832 name (see cpp comment at the .data
@@ -255,14 +256,14 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("@1832", "jumptable_eu_8056D600"),
         ),
     ),
-    "MPFDrawDisplayList.o": UnitRules(
+    "monolib/src/mpfsys/MPFDrawDisplayList.o": UnitRules(
         # s32->f32 pools signed magic locally as @5185 (43300000_80000000);
         # retail references shared CGXCache pool lbl_eu_8066A808.
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066A808"),
         ),
     ),
-    "UnkClass_8047E110.o": UnitRules(
+    "monolib/src/scn/UnkClass_8047E110.o": UnitRules(
         # pool-coupled: this TU plants the conversion-magic double and the 1.0f
         # constant under their retail shared-pool names so the s32->f32 paths
         # resolve to lbl_eu_8066A8A0/lbl_eu_8066A890; MWCC still materializes
@@ -277,7 +278,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
     ),
 
-    "UnkClass_80471EC8.o": UnitRules(
+    "monolib/src/mpfsys/UnkClass_80471EC8.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols (lbl_eu_8066Axxx).
         # Retail UnkClass_80471EC8.o carries no .sdata2 of its own; MWCC still
         # materializes anonymous literals for the int->double conversion paths
@@ -295,7 +296,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
     ),
 
-    "CGXCache.o": UnitRules(
+    "monolib/src/device/CGXCache.o": UnitRules(
         # monolibdata2 dissolve: CGXCache owns the shared .sdata2 pool
         # 0x8066A378-0x8066B52E (0x11B6) + .data/.rodata/.sdata slices.
         # Named inner symbols (link side): other TUs extern-ref these
@@ -367,12 +368,12 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("lbl_eu_8066A3A4", ".sdata2", 44, 4),
         ),
     ),
-    "code_804F0258.o": UnitRules(
+    "monolib/src/core/code_804F0258.o": UnitRules(
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_8066B498"),
         ),
     ),
-    "CScn_80496B0C.o": UnitRules(
+    "monolib/src/scn/CScn_80496B0C.o": UnitRules(
         # pool-coupled: MWCC pools the two int->f64 conversion magic doubles
         # locally (signed 43300000_80000000 for the (s32) frame quantize in
         # func_80497AA8, unsigned 43300000_00000000 for the (s16)/(u32)
@@ -386,7 +387,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # Retail .data tail after the panic strings is 16-byte padded (0x40);
         # MWCC emits the strings without final padding (0x3B).
     ),
-    "code_804645CC.o": UnitRules(
+    "monolib/src/lod/code_804645CC.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols (lbl_eu_8066Axxx).
         # Retail loads the s32->f32 conversion magic via lfd against
         # lbl_eu_8066A628 (func_80465730/6577C sites); A388 belongs to other units.
@@ -394,7 +395,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066A628"),
         ),
     ),
-    "LODMemMan.o": UnitRules(
+    "monolib/src/lod/LODMemMan.o": UnitRules(
         # pool-coupled: lone u32->f64 conversion magic (2^52,
         # 43300000_00000000) MWCC materializes in .sdata2 for the mtRand
         # casts in func_8046D264. Retail loads the same 8 bytes straight
@@ -415,7 +416,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (".data", 0x98, "__RTTI__10IWorkEvent"),
         ),
     ),
-    "CMdlMouth.o": UnitRules(
+    "monolib/src/scn/CMdlMouth.o": UnitRules(
         # ppcdis splitter writes the retail .rodata slice at align 4 (the
         # slice starts at 0x805247B4, 4-mod-8); MWCC defaults the section to
         # 8.
@@ -429,26 +430,26 @@ UNIT_RULES: dict[str, UnitRules] = {
         # survives without a text anchor, so there is no emitter to drop.)
 
     ),
-    "code_8047D2AC.o": UnitRules(
+    "monolib/src/scn/code_8047D2AC.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols (lbl_eu_8066Axxx).
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_8066A378"),
         ),
     ),
-    "CLight.o": UnitRules(
+    "monolib/src/scn/CLight.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols (lbl_eu_8066Axxx).
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_8066A378"),
             (struct.pack(">I", 0x3F800000), "lbl_eu_8066A380"),
         ),
     ),
-    "code_804D854C.o": UnitRules(
+    "monolib/src/effect/code_804D854C.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols (lbl_eu_8066Axxx).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066A388"),
         ),
     ),
-    "code_804DB938.o": UnitRules(
+    "monolib/src/effect/code_804DB938.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols. Every
         # lbl_eu sdata2 ref in this unit's retail split (30 sites across
         # func_804DB980..func_804DD5B0) targets lbl_eu_8066B268; none use
@@ -457,7 +458,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066B268"),
         ),
     ),
-    "code_804DEDA8.o": UnitRules(
+    "monolib/src/core/code_804DEDA8.o": UnitRules(
         # pool-coupled: MWCC materializes TU-local int->double conversion
         # magics in .sdata2 for the schedule anim helpers (func_804E04D4 /
         # E0990 / E0B94 / E0CF0 / E17A4 / E2A5C / E30F0). Retail loads the same
@@ -469,7 +470,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066B2A0"),
         ),
     ),
-    "code_804D9274.o": UnitRules(
+    "monolib/src/effect/code_804D9274.o": UnitRules(
         # pool-coupled: local .sdata2 pool -> CGXCache pool symbols (lbl_eu_8066Axxx).
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_8066A378"),
@@ -479,7 +480,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0xBF800000), "lbl_eu_8066A3F8"),
         ),
     ),
-    "CScnBloom.o": UnitRules(
+    "monolib/src/scn/CScnBloom.o": UnitRules(
         # pool-coupled: lone int->double magic constant (2^52, 43300000_00000000)
         # MWCC materializes in .sdata2 for the mThreshold /(f64)(u32) width
         # conversions. Retail loads the same 8 bytes straight from the CGXCache
@@ -488,7 +489,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_8066A3C0"),
         ),
     ),
-    "CMdlDynamics.o": UnitRules(
+    "monolib/src/scn/CMdlDynamics.o": UnitRules(
         # merged: .data align 4 (was a shadowed early stub) + pool retarget.
         # pool-coupled: local .sdata2 pair (1.0f, -1.0f) from func_804EC514's
         # clamp/Atan2-denominator literals -> CGXCache pool symbols
@@ -498,7 +499,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0x3F800000), "lbl_eu_8066B3D4"),
         ),
     ),
-    "CScnItemCamera.o": UnitRules(
+    "monolib/src/scn/CScnItemCamera.o": UnitRules(
         # pool-coupled: lone signed int->double magic constant
         # (43300000_80000000) MWCC materializes in .sdata2 for
         # static_cast<f64> conversions. Retail loads the same 8 bytes straight
@@ -513,7 +514,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_8066AC08"),
         ),
     ),
-    "CVirtualLightObj.o": UnitRules(
+    "monolib/src/scn/CVirtualLightObj.o": UnitRules(
         # pool-coupled: lone unsigned int->double magic constant
         # (43300000_00000000) MWCC materializes in .sdata2 for
         # static_cast<f64> conversions. Retail loads the same 8 bytes straight
@@ -522,7 +523,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_8066A3C0"),
         ),
     ),
-    "code_804BD8E8.o": UnitRules(
+    "monolib/src/scn/code_804BD8E8.o": UnitRules(
         # pool-coupled: local .sdata2 (dbl 0.0, signed int->double magic,
         # 1.0f, unsigned int->double magic) -> CGXCache pool symbols; retail
         # keeps the TU's .sdata2 EMPTY. Also fix the float-callee name MWCC
@@ -536,7 +537,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # with the pool rule - do NOT split into a second entry.
         set_data_align=((".sbss", 4),),
     ),
-    "CScnMaruShadowNw4r.o": UnitRules(
+    "monolib/src/scn/CScnMaruShadowNw4r.o": UnitRules(
         # pool-coupled: MWCC pools four literals in a local .sdata2 (@1892
         # 0.0f, @1893 double 1.0, @1897 2^52 int->f64 magic, @1939 1.0f) but
         # retail has an EMPTY .sdata2 - every load is sda21/lfd against the
@@ -552,7 +553,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0x3F800000), "lbl_eu_8066A944"),
         ),
     ),
-    "CDeviceGX.o": UnitRules(
+    "monolib/src/device/CDeviceGX.o": UnitRules(
         # merged: .data/.sbss align 4 (was a shadowed early stub) + full dissolve.
         # monolibdata2 dissolve: retail .data = the CDeviceGX vtable
         # RTTI -> external lbl_eu_80663758); MWCC also emits base vtables
@@ -582,7 +583,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # --- kyoshin data-dissolve batch (retail split objects carry NO data;
     # everything ships from split1.s / monolibdata blobs; mappings verified
     # against each unit's split-asm @sda21/@ha/@l annotations) ---
-    "ocUnit.o": UnitRules(
+    "kyoshin/plugin/ocUnit.o": UnitRules(
         # Content-matched pool slots (unique per pattern in this TU):
         # 0.019592438f -> monolibdata lbl_eu_8066A20C (CfObject::
         # UnkVirtualFunc34 multiplier), int->double magic -> lbl_eu_80665C38,
@@ -592,7 +593,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0x45000000), "lbl_eu_80665C30"),
         ),
     ),
-    "pluginCfs.o": UnitRules(
+    "kyoshin/plugin/pluginCfs.o": UnitRules(
         # int->double magic -> lbl_eu_80665E40 (lfd ground truth); the extra
         # unmatched-residual 1.0f slot maps to the value-equal split1 float
         # lbl_eu_80668358.
@@ -601,20 +602,20 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0x3F800000), "lbl_eu_80668358"),
         ),
     ),
-    "pluginCam.o": UnitRules(
+    "kyoshin/plugin/pluginCam.o": UnitRules(
         # int->double magic -> lbl_eu_80666170 (the TU already carries a
         # source-declared lbl_eu_80666170 copy; both resolve to the blob).
         pool_patterns=(
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_80666170"),
         ),
     ),
-    "CfTFile.o": UnitRules(
+    "kyoshin/cf/CfTFile.o": UnitRules(
         # 2^52 double constant -> lbl_eu_80666220 (content + site verified).
         pool_patterns=(
             (struct.pack(">d", 4503599627370496.0), "lbl_eu_80666220"),
         ),
     ),
-    "CfCamEvent_1.o": UnitRules(
+    "kyoshin/cf/CfCamEvent_1.o": UnitRules(
         # Typified: .rodata strings (multi-string char[0x1E0]) + .sdata "rate1"
         # + .sdata2 struct own the full retail pools; .data fully typed
         # (CfCamFollow/CfCam vtables as const void* arrays, assert strings as
@@ -629,13 +630,13 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_80666438"),
         ),
     ),
-    "CtrlMoveBase.o": UnitRules(
+    "kyoshin/cf/CtrlMoveBase.o": UnitRules(
         # Lone zero-word float slot -> lbl_eu_806665A0 (site correspondence).
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_806665A0"),
         ),
     ),
-    "CtrlMoveEne.o": UnitRules(
+    "kyoshin/cf/CtrlMoveEne.o": UnitRules(
         # magic -> lbl_eu_80666620, 2^52 -> lbl_eu_80666650 (content-equal
         # unit-ref'd labels); the extra unmatched-residual zero slot gets the
         # value-equal lbl_eu_80665E4C.
@@ -645,20 +646,20 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0x00000000), "lbl_eu_80665E4C"),
         ),
     ),
-    "CtrlRemote.o": UnitRules(
+    "kyoshin/cf/CtrlRemote.o": UnitRules(
         # int->double magic -> lbl_eu_80666740 (content match).
         pool_patterns=(
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_80666740"),
         ),
     ),
-    "code_800A3B24.o": UnitRules(
+    "kyoshin/code_800A3B24.o": UnitRules(
         # magic -> lbl_eu_806667E0 (content match); debug-draw residual 1.0f
         # slots have no retail counterpart -> value-equal lbl_eu_80668358.
         pool_patterns=(
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_806667E0"),
         ),
     ),
-    "CTaskGame.o": UnitRules(
+    "kyoshin/CTaskGame.o": UnitRules(
         # Data dissolve: vtables/typeinfo/string pools ship from split1.s
         # (lbl_eu_80525868/98C vtables, 80663D18-D34 sbss statics, 80665D6C/
         # D80 sdata2 pool). Pool order: 1.0f -> lbl_eu_80665D6C, the -1.0f
@@ -669,7 +670,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_80665D80"),
         ),
     ),
-    "CActParamAnim.o": UnitRules(
+    "kyoshin/action/CActParamAnim.o": UnitRules(
         # CActParamAnim vtable/RTTI ship from split1.s lbl_eu_805261C8. Pool:
         # int->double magic -> lbl_eu_80665EE8, 2^52 -> lbl_eu_80665EA0 (site
         # correspondence in func_8004CF00 / func_80052934).
@@ -678,7 +679,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">d", 4503599627370496.0), "lbl_eu_80665EA0"),
         ),
     ),
-    "CActParamData.o": UnitRules(
+    "kyoshin/action/CActParamData.o": UnitRules(
         # magic -> lbl_eu_80665F98, 2^52 -> lbl_eu_80665F90 (content-equal
         # unit-ref'd labels); vtable/RTTI from lbl_eu_80526338.
         pool_patterns=(
@@ -686,7 +687,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">d", 4503599627370496.0), "lbl_eu_80665F90"),
         ),
     ),
-    "CArtsInfo.o": UnitRules(
+    "kyoshin/CArtsInfo.o": UnitRules(
         # int->double conversion magics live in split1.s .sdata2 (bytes
         # verified: 80668698 = 2^52+2^31, 806686A8 = 2^52).
         pool_patterns=(
@@ -694,19 +695,19 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_806686A8"),
         ),
     ),
-    "CMapSel.o": UnitRules(
+    "kyoshin/CMapSel.o": UnitRules(
         # lone 1.0f pool constant -> shared .sdata2 (bytes verified).
         pool_patterns=(
             (struct.pack(">I", 0x3F800000), "lbl_eu_8066873C"),
         ),
     ),
-    "CCollepedia.o": UnitRules(
+    "kyoshin/CCollepedia.o": UnitRules(
         # int->double conversion magic 2^52 -> shared .sdata2 (bytes verified).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80668808"),
         ),
     ),
-"CMenuKizunagram.o": UnitRules(
+"kyoshin/menu/CMenuKizunagram.o": UnitRules(
         # Move__15CMenuKizunagramFv dispatch jumptable ships from split1.s
         # (site-confirmed: lis/addi jumptable_eu_80537480 at 80259320).
         # Size-keyed (11 all-reloc zero words) against anon renumbering.
@@ -714,21 +715,21 @@ UNIT_RULES: dict[str, UnitRules] = {
             (".data", bytes(0x2c), "jumptable_eu_80537480"),
         ),
     ),
-    "CKizunagram.o": UnitRules(
+    "kyoshin/CKizunagram.o": UnitRules(
         # int->double conversion magic 2^52+2^31 -> shared .sdata2
         # (bytes verified against lbl_eu_80668840).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80668840"),
         ),
     ),
-    "CPcKizunagram.o": UnitRules(
+    "kyoshin/CPcKizunagram.o": UnitRules(
         # int->double conversion magic 2^52 -> shared .sdata2
         # (bytes verified against lbl_eu_806688B0).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_806688B0"),
         ),
     ),
-    "code_8025FB10.o": UnitRules(
+    "kyoshin/code_8025FB10.o": UnitRules(
         # int->double conversion magics -> shared .sdata2 (bytes verified:
         # 806688C8 = 2^52+2^31 signed, 806688E8 = 2^52 unsigned).
         pool_patterns=(
@@ -738,7 +739,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # .sbss defines are already spelled lbl_eu_* (extern-style decls);
         # stripping turns them into UNDEFs resolving against split1.o.
     ),
-"CFloorMap.o": UnitRules(
+"kyoshin/CFloorMap.o": UnitRules(
         # func_8024F1FC dispatch jumptable ships from split1.s
         # (jumptable_eu_80536FB0; 29 slots spelling func_8024F1FC cases).
         # Size-keyed so MWCC anon renumbering cannot stale the key.
@@ -752,21 +753,21 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80668770"),
         ),
     ),
-    "CPassiveSkill.o": UnitRules(
+    "kyoshin/CPassiveSkill.o": UnitRules(
         # int->double magic 2^52 -> shared pool lbl_eu_80668910 (bytes
         # verified; like-named local def skipped, resolves to blob).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80668910"),
         ),
     ),
-    "CMenuPTChangeNotice.o": UnitRules(
+    "kyoshin/menu/CMenuPTChangeNotice.o": UnitRules(
         # int->double magic 2^52 -> shared .sdata2 (bytes verified against
         # lbl_eu_80668B88).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80668B88"),
         ),
     ),
-"CChain.o": UnitRules(
+"kyoshin/cf/chain/CChain.o": UnitRules(
         # func_80276D30 / func_80277B38 dispatch jumptables ship from
         # split1.s (jumptable_eu_805381D4 = 11 slots, jumptable_eu_80538200
         # = 27 slots over the same functions' case labels). Size-keyed
@@ -781,7 +782,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80668A38"),
         ),
     ),
-    "CChainTimer.o": UnitRules(
+    "kyoshin/cf/chain/CChainTimer.o": UnitRules(
         # Class data dissolves to split blobs: vtables identified by their
         # __dt__ slots (80538348 = Flusher<CfObjectActor>, 80538278 =
         # CChainTimer); RTTI name strings by content (8050EDF0 / 8050ED30);
@@ -793,7 +794,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80668AA0"),
         ),
     ),
-    "CMenuArtsSelect.o": UnitRules(
+    "kyoshin/menu/CMenuArtsSelect.o": UnitRules(
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_80666F28"),
             (struct.pack(">I", 0xC3120000), "lbl_eu_80666DA0"),
@@ -802,7 +803,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", MAGIC_HI, 0x00000000), "lbl_eu_80666F38"),
         ),
     ),
-    "CMenuBattlePlayerState.o": UnitRules(
+    "kyoshin/menu/CMenuBattlePlayerState.o": UnitRules(
         # Move: MWCC int→float biases as TU-local @N; retail lbl_eu_80666FA8/FB8.
         # Refreshed: the two magic doubles now carry their retail names as
         # LOCAL defs -> globalize so the strip resolves externally; the
@@ -815,7 +816,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # current pool_patterns set no longer produces them), so the promotion
         # was a no-op.
     ),
-    "COccCulling.o": UnitRules(
+    "kyoshin/COccCulling.o": UnitRules(
         # Inline CPlane::isOnPositiveSide emits a TU-local 0.0f pool.
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_80667C8C"),
@@ -832,7 +833,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # (same shape as code_80296898 / CCol4).
         zero_nobits=(".bss",),
     ),
-    "code_80187F14.o": UnitRules(
+    "kyoshin/menu/code_80187F14.o": UnitRules(
         # Data dissolve: func_80189C88 pools a TU-local 0.0f; retail loads
         # shared .sdata2 lbl_eu_80667A08 (per-fn asm refs). The remaining
         # @cM1/@cZero/@z/@m1 locals are unreferenced phantoms.
@@ -840,7 +841,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">I", 0x00000000), "lbl_eu_80667A08"),
         ),
     ),
-    "code_8018F8D8.o": UnitRules(
+    "kyoshin/cf/code_8018F8D8.o": UnitRules(
         # Data dissolve: only live constant is the int->float magic double
         # (retail lbl_eu_80667A80); .data/.rodata/.sdata have no kept-section
         # references at all (weak/phantom copies of shared retail data).
@@ -849,7 +850,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CPartsChange.o": UnitRules(
+    "kyoshin/cf/CPartsChange.o": UnitRules(
         # Data dissolve: two magic doubles; retail pools them twice with
         # identical bytes (lbl_eu_80667AC8 = {magic,0} / AF0+B58 = {magic,-1}).
         # Per-function asm refs split the -1 double: Move manager fns use AF0,
@@ -859,7 +860,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80667B58"),
         ),
     ),
-    "CtrlMovePC.o": UnitRules(
+    "kyoshin/cf/CtrlMovePC.o": UnitRules(
         # Data dissolve: 0.0f -> lbl_eu_80667B60, int->float magic ->
         # lbl_eu_80667BE8 (common to every referencing retail function).
         pool_patterns=(
@@ -867,7 +868,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CMenuGetItemMulti.o": UnitRules(
+    "kyoshin/menu/CMenuGetItemMulti.o": UnitRules(
         # Data dissolve: sdata2 magics -> lbl_eu_80667E08/E18; six zero .data
         # jump tables across Init/Move/func_801B4830/func_801B69F4 map to
         # jumptable_eu_80533788/7C0/7F8/828/860/898 (slot size + first-use order).
@@ -876,7 +877,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80667E18"),
         ),
     ),
-    "CSuddenCommu.o": UnitRules(
+    "kyoshin/cf/CSuddenCommu.o": UnitRules(
         # Data dissolve: lone magic double has no unit-referenced blob label
         # (retail fn loads none — source drift); value-exact placeholder.
         pool_patterns=(
@@ -884,19 +885,19 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CMenuKizunaTalk.o": UnitRules(
+    "kyoshin/menu/CMenuKizunaTalk.o": UnitRules(
         # Data dissolve: no kept-section references; all data sections are
         # phantom copies of shared retail data.
         extern_data_sections=(".sdata2",),
     ),
-    "CfSoundMan.o": UnitRules(
+    "kyoshin/cf/CfSoundMan.o": UnitRules(
         # Data dissolve: magic double -> lbl_eu_80667E90.
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80667E90"),
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CTitleAHelp.o": UnitRules(
+    "kyoshin/CTitleAHelp.o": UnitRules(
         # Data dissolve: 1.0f pool ->
         # lbl_eu_80667F28; magic double sites load lbl_eu_80667F20 in retail.
         pool_patterns=(
@@ -904,7 +905,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CItemBoxInfo.o": UnitRules(
+    "kyoshin/CItemBoxInfo.o": UnitRules(
         # Typified wave7: .rodata/.sdata/.sdata2/.sbss are owned source defs
         # (8-pack rule: only 8-aligned labels are real symbols; interior
         # names keep UNDEF reads). .data is raw: the 8 retail-absent
@@ -924,7 +925,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # once the 8 switches were relowered - .text moved and the keeper jt
         # is native now, so its refs stay local. Dropped with the .data rule.)
     ),
-    "CItemBoxLine.o": UnitRules(
+    "kyoshin/CItemBoxLine.o": UnitRules(
         # Data dissolve: magic0 -> lbl_eu_80668108; magic-1 sites load
         # lbl_eu_80668100 in retail; three .data switch tables.
         pool_patterns=(
@@ -932,12 +933,12 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "CMenuBattleMode.o": UnitRules(
+    "kyoshin/menu/CMenuBattleMode.o": UnitRules(
         # Data dissolve: no kept-section references; all data sections are
         # phantom copies of shared retail data.
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CfCam.o": UnitRules(
+    "kyoshin/cf/CfCam.o": UnitRules(
         # Typified: source emits all retail sections byte-identical (rodata
         # names/blob, .data scalars/pointer table, .sdata pairs+individuals,
         # .sdata2 const storage, nobits). Codegen/data separation: code loads
@@ -1016,7 +1017,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # only .sdata2 trailing code-const pool still trimmed.
         set_data_align=((".bss", 4), (".sdata2", 4)),
     ),
-    "CScnItemPool.o": UnitRules(
+    "monolib/src/scn/CScnItemPool.o": UnitRules(
         # monolibdata2 dissolve: the TU hand-spells the CScnItemPool vtable
         # (+CDeviceVICb sub-vtable group), RTTI base-list block and class-name
         # string (CLibCriMoviePlay pattern). The weak reslist<CScnItem*>
@@ -1036,7 +1037,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("__vt__19reslist<P8CScnItem>", "lbl_eu_8056E540"),
         ),
     ),
-    "math_types.o": UnitRules(
+    "nw4r/src/math/math_types.o": UnitRules(
         # pool-coupled: local .sdata2 (0.0f, 1.0f, 0.02454369f) -> nw4r shared
         # pool nw4r_data.s slots lbl_eu_80669E40/E44/E48 (retail math_types.s
         # lfs sites); retail keeps the TU .sdata2 EMPTY.
@@ -1047,7 +1048,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "math_geometry.o": UnitRules(
+    "nw4r/src/math/math_geometry.o": UnitRules(
         # pool-coupled: local .sdata2 (0.5f, 0.0f, 0.02454369f, 0.7111111f,
         # 1.0f) -> nw4r shared pool nw4r_data.s slots
         # lbl_eu_80669E58/E5C/E60/E64/E68 (retail math_geometry.s lfs sites);
@@ -1062,7 +1063,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "btu_hcif.o": UnitRules(
+    "RVL_SDK/src/revolution/bte/stack/btu/btu_hcif.o": UnitRules(
         # Pool-order anchor (see btu_hcif.c): the char*const table MWCC emits
         # into .sdata2 is a retail linker GC'd orphan - strip it so both
         # .sdata2 sides are empty. Also align the four .data string names with
@@ -1078,27 +1079,27 @@ UNIT_RULES: dict[str, UnitRules] = {
     # l2c_utils.o: DELETED 2026-09-09 raw MATCH — string-pack resize
     # (.data sized array 0x28->0x27 trims 1 pad byte to retail 0xE7;
     # .sdata FALSE [8]->[6] trims 2 pad bytes to retail 0xE). No postprocess.
-    "rfc_mx_fsm.o": UnitRules(
+    "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_mx_fsm.o": UnitRules(
         # .data is exact 0x2B6 via typed string (no \0\0 pad); one jumptable
         # case-label addend drifts (rfc_mx_sm_state_disc_wait_ua dispatch at
         # +0x270: retail 300 vs decomp 296) - pin the retail value.
         addend_sets=((".data", 624, 300),),
     ),
-    "rfc_port_fsm.o": UnitRules(
+    "RVL_SDK/src/revolution/bte/stack/rfcomm/rfc_port_fsm.o": UnitRules(
         # .data is exact 0x326 via typed sdata (rfc_pn_disc_str[0x26]);
         # one jumptable case-label addend drifts (rfc_port_sm_orig_wait_sec_check
         # dispatch at +0x228: retail 192 vs decomp 272) - pin the retail value.
         addend_sets=((".data", 552, 192), (".data", 556, 272),),
     ),
-    "bta_hh_utils.o": UnitRules(
+    "RVL_SDK/src/revolution/bte/bta/hh/bta_hh_utils.o": UnitRules(
         extern_data_sections=(".rodata",),
     ),
-    "AXFXReverbHiExp.o": UnitRules(
+    "RVL_SDK/src/revolution/axfx/AXFXReverbHiExp.o": UnitRules(
         # Init-pool leading pair: MWCC still emits 0.0f before 32000.0f for
         # the exp-local pow constants; retail starts at 32000.0f.
         swap_sdata2_leading_f32_pair=True,
     ),
-    "AXFXChorusExp.o": UnitRules(
+    "RVL_SDK/src/revolution/axfx/AXFXChorusExp.o": UnitRules(
         # InitParams trailing f32 window: MWCC emits 256,32000,0.00390625,
         # 65536; retail pools 65536,256,32000,0.00390625 (rotate-right).
         # Three swaps realize the 4-cycle: (p0 p1)(p0 p2)(p0 p3).
@@ -1108,7 +1109,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (".sdata2", 0x20, 0x2C, 4),
         ),
     ),
-    "AXFXChorusExpDpl2.o": UnitRules(
+    "RVL_SDK/src/revolution/axfx/AXFXChorusExpDpl2.o": UnitRules(
         # same trailing-window rotation as AXFXChorusExp.
         swap_data_blocks=(
             (".sdata2", 0x20, 0x24, 4),
@@ -1133,7 +1134,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # OSStateTM.o: DELETED 2026-09-09 raw MATCH — string-pack resize
     # (removed 2 explicit NULs from the STM handler assert string;
     # MWCC now emits the retail 0xC6 slice with no tail). No postprocess.
-    "CTaskEnvironment.o": UnitRules(
+    "kyoshin/cf/CTaskEnvironment.o": UnitRules(
         # The hand-built .data vtables (see the data block in
         # CTaskEnvironment.cpp) reference member/template slots MWCC did
         # not auto-emit. Bind the zero placeholder words to the real
@@ -1152,7 +1153,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # RTTI name (MWCC packs the two explicit names contiguously); pad
         # the section back to the retail 0x30.
     ),
-    "code_804CC2B8.o": UnitRules(
+    "monolib/src/effect/code_804CC2B8.o": UnitRules(
         # pool-coupled: lone unsigned int->double magic constant
         # (43300000_00000000) MWCC materializes in .sdata2 for a f64
         # conversion; retail keeps the TU .sdata2 EMPTY and loads the same 8
@@ -1167,7 +1168,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "code_804BC9EC.o": UnitRules(
+    "monolib/src/scn/code_804BC9EC.o": UnitRules(
         # Jumptable addends: func_804BC9F4__FPvUl is a documented §17.6 code
         # residual whose dense 20-entry switch jumptable lives in this TU's
         # .data. The case-label offsets drift with the ambient -ipa codegen
@@ -1201,7 +1202,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # retail while MWCC emits align 8.
         set_data_align=((".bss", 4),),
     ),
-    "CProc.o": UnitRules(
+    "monolib/src/core/CProc.o": UnitRules(
         # pssCreateView int-to-float via signed magic double; 0.6f already lbl_eu_8066A278 via extern.
         # reslist tail: swap [lbl_eu_8056B28C][__vt__11reslist<Ul>] (MWCC order)
         # -> retail [__vt__11reslist<Ul>][lbl_eu_8056B28C], then inject the
@@ -1217,7 +1218,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # Chaitin r5/r8 plus float-schedule cascade. Same class as CViewRoot::setCurrent.
         # PLAN.md section 17.6; behaviour:proc-pss-create-view covers semantics.
     ),
-    "CView.o": UnitRules(
+    "monolib/src/core/CView.o": UnitRules(
         # CView is a normal polymorphic class again, so __vt__5CView, its
         # class-info, the @452@__dt__ thunk, the RTTI locators and the template
         # weak vtables are all compiler-emitted (the old hand table and its
@@ -1250,7 +1251,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # PLAN.md Â§17.6.
 
     ),
-    "CMat34.o": UnitRules(
+    "monolib/src/math/CMat34.o": UnitRules(
         # Retail CMat34.o carries NO data (.text + .bss only; the .bss 0x60
         # zero/identity statics already match). The warning strings (AcosRad/
         # AsinRad/FSqrt "Input is out of the domain." + source filenames) are
@@ -1280,7 +1281,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     ),
 
 
-    "CWorkThread.o": UnitRules(
+    "monolib/src/work/CWorkThread.o": UnitRules(
         # wkStandby jumptable addends: the switch case labels sit 4-8B
         # deeper in retail (wkStandby body is a documented §17.6 code
         # residual, 13.2%); the .data dispatch entries at +0x00/+0x20..+0x2C
@@ -1305,7 +1306,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # duplicate _reslist_base string tail, drop the sbss pad.)
         set_data_align=((".rodata", 4), (".sdata", 4), (".sbss", 4)),
     ),
-    "CLib.o": UnitRules(
+    "monolib/src/lib/CLib.o": UnitRules(
         # monolibdata2 dissolve: the TU defines the retail vtable
         # (lbl_eu_8056CDA0, class is __declspec(novtable)), the RTTI base-list
         # array (lbl_eu_8056CE40) and the .sdata typeinfo pair (lbl_eu_80663788)
@@ -1315,7 +1316,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         exact_renames=(("@stringBase0", "lbl_eu_80522F88"),),
         extern_data_sections=(".rodata",),
     ),
-    "CAIAction.o": UnitRules(
+    "kyoshin/cf/object/CAIAction.o": UnitRules(
         # Float pools live in CMenuGetItem's sdata2 blob (retail CAIAction.o
         # has empty sdata2); content-keyed dissolves so MWCC locals bind the
         # shared globals. .data jumptables are real TU-local tables emitted
@@ -1332,7 +1333,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CTaskCulling.o": UnitRules(
+    "kyoshin/cf/CTaskCulling.o": UnitRules(
         # Data dissolve (split1.s owns all retail data for this TU):
         # - sinit float pool -> lbl_eu_80667CB8..CCC (per-site asm refs)
         # - cf::CTaskCulling vtable -> lbl_eu_80532FE0, CTask<..> -> 805330E8
@@ -1351,13 +1352,13 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".rodata", ".data", ".sdata", ".sdata2", ".bss", ".sbss"),
     ),
-    "CMenuPTGauge.o": UnitRules(
+    "kyoshin/menu/CMenuPTGauge.o": UnitRules(
         # Init font-object vtable walk: MWCC colors the temp as r4; retail reuses r12
         # for both loads (semantics identical). PLAN.md §17.6.
 
         extern_data_sections=(".sdata2",),
     ),
-    "CTaskGameCf.o": UnitRules(
+    "kyoshin/cf/CTaskGameCf.o": UnitRules(
         # func_8004433C: extern const u32 lbl_eu_80525AC4[3] without extern "C"
         # causes MWCC to mangle → lbl_eu_80525AC4__2cf; retail uses flat lbl_eu_80525AC4.
         # func_80044444: &CTaskGameCf::func_8004451C emits a TU-local PTMF pool
@@ -1368,7 +1369,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # from split1.s; strip every local copy.
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2", ".sbss"),
     ),
-    "CMCEffStart.o": UnitRules(
+    "kyoshin/makecrystal/CMCEffStart.o": UnitRules(
         # Typified: the TU owns its retail data slice and emits it from
         # source (see the data block at the top of CMCEffStart.cpp). .data
         # is raw-exact: the hand-built CMCCrystalList vtable + IWorkEvent
@@ -1405,7 +1406,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # (ground truth = the U-refs in build/us/obj/nw4r/src/lyt/<Name>.o) and
     # strip the local sections so both gate sides are empty; .text relocs
     # resolve to the blob at link, mirroring the DOL-extracted retail .o.
-    "lyt_animation.o": UnitRules(
+    "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_animation.o": UnitRules(
         # The AnimTransform base vtable (0x20) + its RTTI struct sit between
         # AnimTransformBasic's typeinfo and name (+0x20 .data over the 0x80
         # slice); retail references AnimTransform's RTTI externally. Drop the
@@ -1414,7 +1415,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         drop_data_range=((".data", 0x58, 0x78),),
     ),
 
-    "lyt_layout.o": UnitRules(
+    "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_layout.o": UnitRules(
         # The dropped weaks occupied mid-section 16-aligned slots; without
         # repacking, MWCC's pre-drop padding residue leaves later survivors off
         # the retail offsets (same fix as lyt_group/lyt_window).
@@ -1428,7 +1429,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # 32000.0f, u32->f64 magic, 65536.0f}); only the trailing zero word of
     # the closing {65536.0f, 0} pair is missing - zeros-only pad.
 
-    "db_assert.o": UnitRules(
+    "nw4r/src/db/db_assert.o": UnitRules(
         # Retail db_assert.o carries ONLY Warning + WarningAlarmFunc_ (0x1B4);
         # the other 12 functions were linker-GC'd from the retail DOL except
         # nw4r::db::Panic, which the retail linker placed in the CErrorWii.o
@@ -1449,7 +1450,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("sInitializedAlarm$", "lbl_eu_80665440"),
         ),
     ),
-    "lyt_window.o": UnitRules(
+    "RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_window.o": UnitRules(
         repack_after_drop=16,
         # Window's typeinfo chain (base ptrs at +0xCC/+0xD4) references the
         # Pane/PaneBase RTTI EXTERNALLY in retail; MWCC emits weak local
@@ -1461,7 +1462,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         drop_data_tail=((".data", 0xE8),),
     ),
 
-    "snd_BiquadFilterPreset.o": UnitRules(
+    "nw4r/src/snd/snd_BiquadFilterPreset.o": UnitRules(
         # Retail split object carries NO data: the f2i magic double
         # (0x43300000,0x80000000) and the 1.0f literal pool in the nw4r
         # .sdata2 blob (lbl_eu_80669EF8 / lbl_eu_80669F00). The magic is
@@ -1481,7 +1482,7 @@ UNIT_RULES: dict[str, UnitRules] = {
 
 
 
-    "snd_SoundPlayer.o": UnitRules(
+    "nw4r/src/snd/snd_SoundPlayer.o": UnitRules(
         prefix_renames=(
             ("@GUARD@listsByPrio$", "lbl_eu_80665500"),
             ("listsByPrio$", "lbl_eu_806382F0"),
@@ -1495,7 +1496,7 @@ UNIT_RULES: dict[str, UnitRules] = {
 
 
 
-    "CtrlAct.o": UnitRules(
+    "kyoshin/cf/CtrlAct.o": UnitRules(
         # The (f32)(s32) conversion's 2^52 magic pools in .sdata2 as @NNNN;
         # retail references the named constant lbl_eu_80666D50 (content match).
         pool_patterns=(
@@ -1507,7 +1508,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         extern_data_sections=(".data", ".sdata2"),
     ),
 
-    "CItemBoxGrid.o": UnitRules(
+    "kyoshin/CItemBoxGrid.o": UnitRules(
         exact_renames=(
             ("CopyVec4s__FPsPCs", "CopyVec4s"),
             ("GetField52D__12CItemBoxGridFv", "GetField52D"),
@@ -1533,14 +1534,14 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "CCamUtil.o": UnitRules(
+    "monolib/src/math/CCamUtil.o": UnitRules(
         exact_renames=(
             ("@STRING@AsinRad__Q24nw4r4mathFf", "lbl_eu_8052ADB0"),
             ("@STRING@AsinRad__Q24nw4r4mathFf@0", "lbl_eu_8052AD88"),
         ),
         extern_data_sections=(".data",),
     ),
-    "CAttrTransform.o": UnitRules(
+    "monolib/src/math/CAttrTransform.o": UnitRules(
         exact_renames=(
             ("@STRING@AsinRad__Q24nw4r4mathFf", "lbl_eu_8052ADB0"),
             ("@STRING@AsinRad__Q24nw4r4mathFf@0", "lbl_eu_8052AD88"),
@@ -1594,7 +1595,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # Lock_ deleting-dtor was linker-GC'd (its only referencer, the inlined
     # RAII sites, needs no out-of-line copy). Reproduce the sinit by hand and
     # rename it to the retail backslash form; drop the orphan dtor.
-    "ut_CharWriter.o": UnitRules(
+    "nw4r/src/ut/ut_CharWriter.o": UnitRules(
         # Builtin-cast int->f32 idiom (retail fsubs against the shared signed
         # magic): MWCC pools the 0x4330000080000000 double locally; rename it
         # onto the nw4r_data.s blob label (GetFontWidth/Height/Ascent/Descent,
@@ -1616,7 +1617,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # guard blocks); retarget the pool/static/vtable relocs to the retail
     # names, strip the emitted data, and drop the weak helper dtors + the
     # inlined GetCharStrmReader that retail never put in this split.
-    "ut_TextWriterBase.o#Q34nw4r2ut": UnitRules(
+    "nw4r/src/ut/ut_TextWriterBase.o": UnitRules(
         # SCOPED to the nw4r twin: the plain basename also matched the
         # RVL_SDK homebuttonLib twin (main/RVL_SDK/.../nw4hbm/ut/
         # ut_TextWriterBase), whose retail split KEEPS .bss (0x2A of
@@ -1724,7 +1725,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # removes the weak __RTTI__ typeinfos/names; rename the vtable symbol,
     # strip the .data, and re-pack the .text at 4 to drop the 8-byte pad the
     # GC'd weak CWorkThread virtual stubs left behind.
-    "CDeviceFileCri.o": UnitRules(
+    "monolib/src/device/CDeviceFileCri.o": UnitRules(
         # The compiler emits the extab DESTROYBASE dtor of the second base
         # (inline-empty ~UnkStruct_8044F65C) as __dt__18UnkStruct_8044F65CFv;
         # retail names that exact 0x40 body __dt__FP10IExceptionFv (defined
@@ -1741,7 +1742,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("__ct__14CDeviceFileCriFPCcP11CWorkThreadi", "__ct__CDeviceFileCri"),
         ),
     ),
-    "CDeviceFontLayer.o": UnitRules(
+    "monolib/src/device/CDeviceFontLayer.o": UnitRules(
         # The u32->f64 conversion magic (2^52) must carry the retail
         # CGXCache/monolibdata2 pool name before the local .sdata2 is stripped
         # (func_80453F78 lfd site).
@@ -1753,7 +1754,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # NOTE: do NOT add a second "CGXCache.o" UnitRules entry — duplicate dict keys
     # silently shadow the real pool rule above (line ~475) and regress every
     # pool-coupled unit. CGXCache .data addend_patches live in the main rule.
-    "snd_WsdPlayer.o": UnitRules(
+    "nw4r/src/snd/snd_WsdPlayer.o": UnitRules(
         # Retail split carries NO data: WsdPlayer vtable ships from
         # nw4r_data.s @lbl_eu_8056ADA8 (referenced by __ct/__dt); the float
         # pools live at the labels this unit's split asm actually references.
@@ -1769,7 +1770,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         drop_data_tail=((".data", 0x88),),
         extern_data_sections=(".sdata2",),
     ),
-    "snd_StrmPlayer.o": UnitRules(
+    "nw4r/src/snd/snd_StrmPlayer.o": UnitRules(
         # Retail split carries NO data: StrmPlayer vtable @lbl_eu_8056AC78
         # and its two load-task vtables (@lbl_eu_8056ACC0 / @lbl_eu_8056ACD8)
         # ship from nw4r_data.s. The 0x4020 sLoadBuffer bss static is already
@@ -1778,7 +1779,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # they resolve to the shared blob at link.
         drop_data_tail=((".data", 0x78),),
     ),
-    "snd_SoundArchivePlayer.o": UnitRules(
+    "nw4r/src/snd/snd_SoundArchivePlayer.o": UnitRules(
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_8066A050"),
             (struct.pack(">I", 0x42FE0000), "lbl_eu_8066A048"),
@@ -1786,7 +1787,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         drop_data_tail=((".data", 0x50),),
         extern_data_sections=(".sdata2",),
     ),
-    "snd_MmlParser.o": UnitRules(
+    "nw4r/src/snd/snd_MmlParser.o": UnitRules(
         # ABSORB: unit now OWNS sdata/data/sbss (0x10/0x2D0/0x8) - keep them.
         pad_data_section=((".data", 0x2D0), (".sdata", 0x10)),
         pool_patterns=(
@@ -1797,13 +1798,13 @@ UNIT_RULES: dict[str, UnitRules] = {
         extern_data_sections=(".sdata2",),
     ),
 
-    "g3d_state.o": UnitRules(
+    "nw4r/src/g3d/g3d_state.o": UnitRules(
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80669C08"),
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "g3d_scnmdlsmpl.o": UnitRules(
+    "nw4r/src/g3d/g3d_scnmdlsmpl.o": UnitRules(
         # Retail split is .text-only: ScnMdlSimple vtable ships from
         # nw4r_data.s @lbl_eu_80569758 and the ResName lookup strings
         # "NodeTree"/"NodeMix"/"DrawOpa"/"DrawXlu" from lbl_eu_8056974C /
@@ -1820,7 +1821,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         zero_data_range=((".data", 0, 1),),
         extern_data_sections=(".rodata", ".sdata2"),
     ),
-    "g3d_light.o": UnitRules(
+    "nw4r/src/g3d/g3d_light.o": UnitRules(
         # 0.0/1.0/0.5 must land on this unit's own blob slots D00/D04/D08:
         # every retail sda21 float load here uses the D0x range (never the
         # shared A68/A6C/A84 slots).
@@ -1854,7 +1855,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "g3d_draw1mat1shp.o": UnitRules(
+    "nw4r/src/g3d/g3d_draw1mat1shp.o": UnitRules(
         pool_patterns=(
             (struct.pack(">I", 0x3F800000), "lbl_eu_80669C10"),
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80669C28"),
@@ -1862,7 +1863,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "g3d_calcview.o": UnitRules(
+    "nw4r/src/g3d/g3d_calcview.o": UnitRules(
         exact_renames=(
             # Local billboard dispatch table -> retail pool copy (nw4r_data.s).
             (
@@ -1879,7 +1880,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34PCQ34nw4r3g3d6ResMdlUl", "Calc_BILLBOARD_PERSP_ROT__Q34nw4r3g3d26@unnamed@g3d_calcview_cpp@FPQ34nw4r4math5MTX34PCQ34nw4r4math5MTX34bPCQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlUl"),
         ),
     ),
-    "g3d_anmtexsrt.o": UnitRules(
+    "nw4r/src/g3d/g3d_anmtexsrt.o": UnitRules(
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_80669A68"),
             (struct.pack(">I", 0x3F800000), "lbl_eu_80669A6C"),
@@ -1924,7 +1925,7 @@ UNIT_RULES: dict[str, UnitRules] = {
 
     # kyoshin data dissolve: retail split objects are .text-only; all class
     # data ships from the shared split1.s blob (see each entry's comment).
-    "CArtsSet.o": UnitRules(
+    "kyoshin/cf/CArtsSet.o": UnitRules(
         # The _sArtsSet vtable is owned by the shared data split under its
         # compiler name (__vt__Q22cf9_sArtsSet, renamed in symbols.txt); the
         # ctor's implicit vptr store and slot-1 dispatch already use that
@@ -1946,15 +1947,15 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("getArtsParamByIdx__Q22cf8CArtsSetFi", "getArtsParamByIdx"),
         ),
     ),
-    "CMenuUpdate.o": UnitRules(
+    "kyoshin/menu/CMenuUpdate.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
 
-    "CMenuLandTelop.o": UnitRules(
+    "kyoshin/menu/CMenuLandTelop.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
 
-    "CTaskREvent.o": UnitRules(
+    "kyoshin/cf/CTaskREvent.o": UnitRules(
         # Phantom .sdata2 pool {128.0f, 0x80000000} (lfd int->double magic);
         # content-equal blob label among unit refs. Updated to pool_patterns
         # to handle @N drift (now @11273). sbss floats are sdata2 copies that
@@ -1965,30 +1966,30 @@ UNIT_RULES: dict[str, UnitRules] = {
         extern_data_sections=(".sdata2", ".sbss"),
     ),
 
-    "CTaskREvtSequence.o": UnitRules(
+    "kyoshin/cf/CTaskREvtSequence.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
 
-    "CREvtModelObj.o": UnitRules(
+    "kyoshin/realtimeevt/CREvtModelObj.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
 
-    "CREvtModelPc.o": UnitRules(
+    "kyoshin/realtimeevt/CREvtModelPc.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
 
-    "CREvtEffect.o": UnitRules(
+    "kyoshin/realtimeevt/CREvtEffect.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
 
-    "pluginBtl.o": UnitRules(
+    "kyoshin/plugin/pluginBtl.o": UnitRules(
         # Live phantom pool + string base: {128.0f,0x80000000} matches blob
         # lbl_eu_80667978; the "ene_arts"/"name" rodata block matches blob
         # lbl_eu_805038B0 byte-for-byte. Rename both then strip.
         extern_data_sections=(".rodata", ".sdata2"),
     ),
 
-    "code_801862C0.o": UnitRules(
+    "kyoshin/code_801862C0.o": UnitRules(
         extern_data_sections=(".sdata2", ".bss"),
     ),
 
@@ -2005,7 +2006,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # neither MWCC trailing table nor pool.
 
 
-    "CfResReloadImpl.o": UnitRules(
+    "kyoshin/cf/CfResReloadImpl.o": UnitRules(
         # All statics are already retail-named (lbl_eu_806676xx sdata/sbss);
         # retail keeps them in the split1.s blob while MWCC emits TU-local
         # copies (.sdata doubles 0x43D0CC00..., .sbss flags, dead .sdata2
@@ -2014,16 +2015,16 @@ UNIT_RULES: dict[str, UnitRules] = {
         extern_data_sections=(".sdata", ".sdata2", ".sbss"),
     ),
 
-    "CArtsParam.o": UnitRules(
+    "kyoshin/cf/CArtsParam.o": UnitRules(
         extern_data_sections=(".sdata2", ".bss"),
     ),
 
 
-    "CCol6System.o": UnitRules(
+    "kyoshin/CCol6System.o": UnitRules(
         extern_data_sections=(".data", ".sdata2", ".bss", ".sbss"),
     ),
 
-    "CUICfManager.o": UnitRules(
+    "kyoshin/CUICfManager.o": UnitRules(
         # Data dissolve: retail split carries no data. Vtables map onto the
         # split1.s blobs whose slots name our members (link resolves):
         # CTask<CUICfManager>=8052E444; the empty-dtor-emitted IWorkEvent
@@ -2036,7 +2037,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
     ),
 
-    "CActorParam.o": UnitRules(
+    "kyoshin/cf/object/CActorParam.o": UnitRules(
         # Typified (no blobs remain): .rodata string + .sdata2 pool are
         # typed source defs; the .data jumptables are compiler-generated.
         # MWCC also emits a vtable/RTTI pair, code-string/rodata literals,
@@ -2047,7 +2048,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     ),
 
     # === RVL_SDK data dissolve (os/sc/vi/wpad/wud) ============================
-    "vi.o": UnitRules(
+    "RVL_SDK/src/revolution/vi/vi.o": UnitRules(
         # __VIRetraceHandler is a §17.6 code residual (CODE_MATCH, three case
         # blocks sit 8 bytes off retail): pin its switch-table addends.
         # (offsets are pre-drop: the tables sit 16 bytes later in raw MWCC
@@ -2066,11 +2067,11 @@ UNIT_RULES: dict[str, UnitRules] = {
         # carries its own 2-byte tail); drop it plus the align pad before
         # GXPal524ProgAa so taps/GXPals/SFI land at the retail offsets.
     ),
-    "WUD.o": UnitRules(
+    "RVL_SDK/src/revolution/wud/WUD.o": UnitRules(
         # Retail names the patch-table ETB pointer "@etb_80010138".
         exact_renames=(("etb_80010138", "@etb_80010138"),),
     ),
-    "OSNet.o": UnitRules(
+    "RVL_SDK/src/revolution/os/OSNet.o": UnitRules(
         # MWCC pools the retail "NWC24iPrepareShutdown" string (kept alive by
         # a discarded-value cast in NWC24iRequestShutdown) AFTER the real-ref
         # "/dev/net/kd/request" block; retail has them in the opposite order.
@@ -2089,14 +2090,14 @@ UNIT_RULES: dict[str, UnitRules] = {
     # === kyoshin data dissolve, batch 2
     # all class data ships from split1.s; ground truth = each unit's split-asm
     # lbl_eu_*@sda21/@ha/@l refs + jumptable target-function correspondence) ===
-    "CMenuTutorial.o": UnitRules(
+    "kyoshin/menu/CMenuTutorial.o": UnitRules(
         # Unreferenced local data copies (incl. phantom 4-byte .sdata2 slot).
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CMenuSkipTimer.o": UnitRules(
+    "kyoshin/menu/CMenuSkipTimer.o": UnitRules(
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CMCGetItemBox.o": UnitRules(
+    "kyoshin/makecrystal/CMCGetItemBox.o": UnitRules(
         # int->double conversion pool: first slot is the 2^52 double loaded
         # before the magic lfd at GetNum's site (retail 802992C4 ->
         # lbl_eu_80668BD8), second is the int->double magic itself (site
@@ -2107,10 +2108,10 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CVS_THREAD_HP.o": UnitRules(
+    "kyoshin/cf/voice/cvsys/CVS_THREAD_HP.o": UnitRules(
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CVS_THREAD_BATTLE_MAIN.o": UnitRules(
+    "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_MAIN.o": UnitRules(
         extern_data_sections=(".sdata2",),
     ),
     # ------------------------------------------------------------------
@@ -2119,12 +2120,12 @@ UNIT_RULES: dict[str, UnitRules] = {
     # tables use data_pool_patterns when their size is unique in the TU,
     # else exact_renames on the current @N indices.
     # ------------------------------------------------------------------
-    "CPartyStateWin.o": UnitRules(
+    "kyoshin/CPartyStateWin.o": UnitRules(
         # The whole .data block is one 0x54 switch jumptable; retail lis/addi
         # site loads jumptable_eu_80535288 (retail_reloc_map + asm site).
         data_pool_patterns=((".data", bytes(0x54), "jumptable_eu_80535288"),),
     ),
-    "CPartyState.o": UnitRules(
+    "kyoshin/CPartyState.o": UnitRules(
         # Pool trio maps onto the contiguous retail slots 80668228(HI magic)
         # / 80668230(0.0f) / 80668238(2^52) (split1.s values verified).
         pool_patterns=(
@@ -2134,14 +2135,14 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CfGimmickElv.o": UnitRules(
+    "kyoshin/cf/CfGimmickElv.o": UnitRules(
         # Single 2^52 conversion double; content-equal unit-ref label
         # lbl_eu_80668388 (split1.s .double 4503599627370496).
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80668388"),
         ),
     ),
-    "CModelDispMakeCrystal.o": UnitRules(
+    "kyoshin/makecrystal/CModelDispMakeCrystal.o": UnitRules(
         # Typified: .rodata/.sdata/.sdata2/.bss/.sbss are owned source defs
         # (see the .cpp .sdata2 block for the MWCC rules). .sdata2 is
         # retail-exact for the first 0xA4: one symbol per label in retail
@@ -2161,7 +2162,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (".data", bytes(0x20), "jumptable_eu_80535E4C"),
         ),
     ),
-    "CMCCrystalList.o": UnitRules(
+    "kyoshin/makecrystal/CMCCrystalList.o": UnitRules(
         # 0.0f -> lbl_eu_80668540, 2^52 -> lbl_eu_80668548 (ctx votes);
         # the 0x20 zero .data table is the func_802228B8 switch jumptable
         # (retail lis/addi jumptable_eu_80535F58 at block head).
@@ -2176,10 +2177,10 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "CMenuArtsSet.o": UnitRules(
+    "kyoshin/menu/CMenuArtsSet.o": UnitRules(
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "CQuestWindow.o": UnitRules(
+    "kyoshin/CQuestWindow.o": UnitRules(
         # NOTE: deliberately data_pool_patterns, NOT pool_patterns:
         # rename_pool_symbols matches every nm @N symbol against .sdata2
         # content at the symbol's st_value REGARDLESS of its home section,
@@ -2214,7 +2215,7 @@ UNIT_RULES: dict[str, UnitRules] = {
     # ------------------------------------------------------------------
     # CriWare sofdec data-dissolve batch.
     # ------------------------------------------------------------------
-    "dct_isr.o": UnitRules(
+    "CriWare/src/sofdec/sfdcore/dct/dct_isr.o": UnitRules(
         # Local {zero-double, hi-magic} pair lives inside the DCT
         # coefficient table lbl_eu_8051C3B0 at +0x78/+0x68 (blob tail is
         # ..., 2097152, hi-magic, 4194304, 0). Retail reaches both via
@@ -2229,7 +2230,7 @@ UNIT_RULES: dict[str, UnitRules] = {
             (".text", 0x182, 0x68),
         ),
     ),
-    "sfd_adxt.o": UnitRules(
+    "CriWare/src/sofdec/sfdcore/sfd/sfd_adxt.o": UnitRules(
         # SFADXT_SetSpeed's (double)speed/(double)base casts pool a local
         # hi-magic (@59); retail builds the stack double inline and
         # subtracts *(f64*)(lbl_eu_8051C4E0+0x60) instead (no dedicated
@@ -2243,7 +2244,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # globalize_local_undefs (generic LOCAL UNDEF promotion).
     ),
 
-    "CfObjectImplPc.o": UnitRules(
+    "kyoshin/cfsys/CfObjectImplPc.o": UnitRules(
         # Typified wave7: .rodata is a sized string table, .sdata2 an owned
         # struct (doubles included); MWCC still pools an anon int->double
         # magic duplicate after it, trimmed to retail 0x40. .data is raw:
@@ -2255,22 +2256,22 @@ UNIT_RULES: dict[str, UnitRules] = {
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_80666BE0"),
         ),
     ),
-    "CfObjectImplMove.o": UnitRules(
+    "kyoshin/cfsys/CfObjectImplMove.o": UnitRules(
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "code_800B06A4.o": UnitRules(
+    "kyoshin/code_800B06A4.o": UnitRules(
         pool_patterns=(
             (struct.pack(">II", MAGIC_HI, MAGIC_LO), "lbl_eu_80666A20"),
         ),
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "CMainMenu.o": UnitRules(
+    "kyoshin/CMainMenu.o": UnitRules(
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80666F10"),
         ),
         extern_data_sections=(".data", ".sdata2"),
     ),
-    "CMenuFade.o": UnitRules(
+    "kyoshin/menu/CMenuFade.o": UnitRules(
         pool_patterns=(
             (struct.pack(">I", 0x00000000), "lbl_eu_80667058"),
             (struct.pack(">I", 0x3F800000), "lbl_eu_8066705C"),
@@ -2279,7 +2280,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CMiniMap.o": UnitRules(
+    "kyoshin/CMiniMap.o": UnitRules(
         # No vtable/jumptable text refs in this WIP TU; only the sdata2
         # float cluster needs mapping: 0.0f->80667090, unsigned magic->
         # 80667098, 2^52 magic->806670A8 (all unit-ref'd sites).
@@ -2290,13 +2291,13 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".data", ".rodata", ".sdata", ".sdata2"),
     ),
-    "CMenuBattleDamage.o": UnitRules(
+    "kyoshin/menu/CMenuBattleDamage.o": UnitRules(
         pool_patterns=(
             (struct.pack(">II", MAGIC_HI, 0x00000000), "lbl_eu_80666F88"),
         ),
     extern_data_sections=(".data", ".rodata", ".sdata2"),
     ),
-    "CBattleManager.o": UnitRules(
+    "kyoshin/cf/CBattleManager.o": UnitRules(
         # .data is typified in-source (B080/B110/B784/B790 + switch-slot
         # reservations + MWCC vtable run) and needs no jumptable renames:
         # switch tables stay MWCC-local (@N, link-consistent in-TU), and the
@@ -2348,7 +2349,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         # from 0x60 to 0x2C bytes (RTTI pointers in vtables zeroed). .sbss
         # raw-matches (typed singleton pointer + tail word, no absorb).
     ),
-    "CfObjectImplWalker.o": UnitRules(
+    "kyoshin/cfsys/CfObjectImplWalker.o": UnitRules(
         # int->double magics: 2^52 -> lbl_eu_80666B98, unsigned variant ->
         # lbl_eu_80666BA8 (both unit-ref'd lfd sites). The func_800C551C
         # effA/B/C u16 statics are unreferenced orphans - stripped.
@@ -2358,7 +2359,7 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
         extern_data_sections=(".sdata2",),
     ),
-    "CScnCameraMan.o": UnitRules(
+    "monolib/src/scn/CScnCameraMan.o": UnitRules(
         # monolib s16->f32 magic double 43300000_80000000 pooled in .sdata2;
         # retail loads it from shared monolibdata2 lbl_eu_8066AB60.
         pool_patterns=(
@@ -5384,6 +5385,9 @@ def insert_text_insns(
     return True
 
 
+_BUILD_OBJ_RE = re.compile(r"(?:^|/)build/[^/]+/(?:src|obj)/(.+)$")
+
+
 def _basename_for_rules(path: Path) -> str:
     name = path.name
     # Link-time copies are named *.reloc.o (tools/project.py
@@ -5393,36 +5397,96 @@ def _basename_for_rules(path: Path) -> str:
     return name
 
 
-def select_unit_rules(path: Path) -> UnitRules | None:
-    """Resolve the UnitRules for an object.
+def unit_path_for_rules(path: Path | str) -> str:
+    """Normalize an object path to its unit-path rule key (e.g. ``nw4r/src/ut/ut_CharWriter.o``).
 
-    Keys are usually plain basenames ("MTRand.o"). A key may carry a
-    "#<symbol-substring>" scope ("lyt_pane.o#Q34nw4r3lyt"): it applies only
-    to objects whose symbol table contains a name with that substring.
-    Same-basename twins across libs (nw4r vs RVL_SDK nw4hbm lyt) need
-    different §17.6 reshapes because their retail splits keep different data
-    locals — the hbm twins' vtables stay TU-local while the nw4r twins ship
-    everything into nw4r_data.s. A scoped entry wins when its substring
-    matches; the plain basename entry stays the fallback for every other lib.
+    Strips any leading ``.../build/<region>/{src,obj}/`` prefix, leading ``main/``,
+    and replaces a trailing ``.reloc.o`` suffix with ``.o``.
     """
-    name = _basename_for_rules(path)
-    plain: list[UnitRules] = []
-    scoped: list[tuple[str, UnitRules]] = []
-    for key, rules in UNIT_RULES.items():
-        base, _, cond = key.partition("#")
-        if base != name:
-            continue
-        if cond:
-            scoped.append((cond, rules))
-        else:
-            plain.append(rules)
-    if not scoped:
-        return plain[0] if plain else None
-    symbols = _all_symbols(path)
-    for cond, rules in scoped:
-        if any(cond in sym for sym in symbols):
-            return rules
-    return plain[0] if plain else None
+    norm = str(path).replace("\\", "/")
+    if norm.endswith(".reloc.o"):
+        norm = norm[:-8] + ".o"
+    m = _BUILD_OBJ_RE.search(norm)
+    if m:
+        return m.group(1)
+    if norm.startswith("main/"):
+        return norm[5:]
+    return norm.lstrip("./")
+
+
+def select_unit_rule_key(path: Path | str) -> str | None:
+    """Resolve the matching ``UNIT_RULES`` key for *path*, or ``None``.
+
+    ``UNIT_RULES`` is keyed by unit path (e.g. ``nw4r/src/ut/ut_CharWriter.o``
+    or ``RVL_SDK/src/revolution/hbm/nw4hbm/lyt/lyt_animation.o``) so twins
+    sharing a basename across libraries never collide.
+
+    Resolution order:
+    1. Exact match on :func:`unit_path_for_rules` (plain or ``#<symbol>`` scoped).
+    2. Longest suffix match for path-keyed entries (``"/" in key``) when *path*
+       lives under a scratch directory that preserves the unit subpath
+       (e.g. ``/tmp/scratch/nw4r/src/ut/ut_CharWriter.o``).
+    3. Legacy basename-only entries (keys with no ``"/"``), plain or ``#``-scoped.
+    """
+    p = Path(path)
+    rel = unit_path_for_rules(p)
+    name = _basename_for_rules(p)
+
+    exact_plain: list[str] = []
+    exact_scoped: list[tuple[str, str]] = []
+    suffix_plain: list[tuple[int, str]] = []
+    suffix_scoped: list[tuple[int, str, str]] = []
+    base_plain: list[str] = []
+    base_scoped: list[tuple[str, str]] = []
+
+    for key in UNIT_RULES:
+        kpath, _, cond = key.partition("#")
+        if kpath == rel:
+            if cond:
+                exact_scoped.append((cond, key))
+            else:
+                exact_plain.append(key)
+        elif "/" in kpath and rel.endswith("/" + kpath):
+            if cond:
+                suffix_scoped.append((len(kpath), cond, key))
+            else:
+                suffix_plain.append((len(kpath), key))
+        elif "/" not in kpath and kpath == name:
+            if cond:
+                base_scoped.append((cond, key))
+            else:
+                base_plain.append(key)
+
+    def _pick(
+        plains: list[str],
+        scopeds: list[tuple[str, str]],
+    ) -> str | None:
+        if scopeds and p.is_file():
+            symbols = _all_symbols(p)
+            for cond, key in scopeds:
+                if any(cond in sym for sym in symbols):
+                    return key
+        return plains[0] if plains else None
+
+    if exact_plain or exact_scoped:
+        hit = _pick(exact_plain, exact_scoped)
+        if hit is not None:
+            return hit
+    if suffix_plain or suffix_scoped:
+        suffix_plain.sort(key=lambda x: -x[0])
+        suffix_scoped.sort(key=lambda x: -x[0])
+        hit = _pick([k for _, k in suffix_plain], [(c, k) for _, c, k in suffix_scoped])
+        if hit is not None:
+            return hit
+    if base_plain or base_scoped:
+        return _pick(base_plain, base_scoped)
+    return None
+
+
+def select_unit_rules(path: Path) -> UnitRules | None:
+    """Resolve the :class:`UnitRules` for an object path, or ``None``."""
+    key = select_unit_rule_key(path)
+    return UNIT_RULES[key] if key is not None else None
 
 
 def postprocess_object(path: Path, rules: UnitRules | None = None) -> bool:
@@ -5539,19 +5603,37 @@ def postprocess_object(path: Path, rules: UnitRules | None = None) -> bool:
     return changed
 
 
-def unit_has_rules(name: str) -> bool:
-    """True when any UNIT_RULES key (plain or ``#``-scoped) targets basename *name*.
+def unit_has_rules(name_or_path: str | Path) -> bool:
+    """True when any ``UNIT_RULES`` key targets *name_or_path*.
 
-    The single key-name resolver shared by the link (tools/project.py, which
-    cannot read the not-yet-built object's symbols) and this script's own CLI
-    gate.  Runtime rule *selection* (including ``#<symbol-substring>`` scopes)
-    stays in :func:`select_unit_rules`.
+    Accepts a full build path (``build/us/src/nw4r/src/ut/ut_CharWriter.o``),
+    a unit path (``nw4r/src/ut/ut_CharWriter.o``), a ``*.reloc.o`` path, or a
+    legacy bare basename (``ut_CharWriter.o``). When a path containing a
+    directory is given, path-keyed entries match strictly by unit path / path
+    suffix so same-basename twins across libraries never collide.
     """
-    return any(key.partition("#")[0] == name for key in UNIT_RULES)
+    raw = str(name_or_path).replace("\\", "/")
+    if "/" in raw:
+        rel = unit_path_for_rules(raw)
+        base_name = Path(rel).name
+        for key in UNIT_RULES:
+            kpath = key.partition("#")[0]
+            if "/" in kpath:
+                if kpath == rel or rel.endswith("/" + kpath):
+                    return True
+            elif kpath == base_name:
+                return True
+        return False
+    name = raw[:-8] + ".o" if raw.endswith(".reloc.o") else raw
+    for key in UNIT_RULES:
+        kpath = key.partition("#")[0]
+        if kpath == name or kpath.endswith("/" + name):
+            return True
+    return False
 
 
-def _unit_has_rules(name: str) -> bool:
-    return unit_has_rules(name)
+def _unit_has_rules(name_or_path: str | Path) -> bool:
+    return unit_has_rules(name_or_path)
 
 
 def main(argv: list[str]) -> int:
@@ -5565,8 +5647,8 @@ def main(argv: list[str]) -> int:
             print(f"missing object: {path}", file=sys.stderr)
             rc = 1
             continue
-        if not _unit_has_rules(_basename_for_rules(path)):
-            print(f"no reloc postprocess rules for {path.name}")
+        if not _unit_has_rules(path):
+            print(f"no reloc postprocess rules for {path}")
             continue
         if postprocess_object(path):
             print(f"post-processed {path}")

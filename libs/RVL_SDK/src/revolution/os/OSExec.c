@@ -13,20 +13,34 @@
 volatile struct { int value; int _pad; } Prepared;
 BOOL __OSInReboot;
 
-void Run(void (*func)(void)) {
+#ifdef __MWERKS__
+/* RVL SDK original: hand-written asm (PLAN §17.6 original-asm row). */
+asm void Run(register void* entryPoint) {
+    // clang-format off
+    fralloc
+    bl ICFlashInvalidate
+    sync
+    isync
+    mtctr entryPoint
+    bctr
+    frfree
+    blr
+    // clang-format on
+}
+#else
+void Run(void* entryPoint) {
     ICFlashInvalidate();
     __sync();
     __isync();
-    /* Documented wall (MWCC_CASES us-80358630): retail tail-jumps via
-     * mtctr r31/bctr + dead epilogue; no high-level C shape reproduces it. */
-    func();
+    ((void (*)(void))entryPoint)();
 }
+#endif
 
 void __OSGetExecParams(OSExecParams* out) {
     if ((void*)OS_DOL_EXEC_PARAMS >= (void*)0x80000000) {
         memcpy(out, OS_DOL_EXEC_PARAMS, sizeof(OSExecParams));
     } else {
-        out->WORD_0x0 = 0;
+        out->valid = FALSE;
     }
 }
 
@@ -499,207 +513,191 @@ extern void DVDSetAutoInvalidation(BOOL invalidate);
 extern void Callback(void);
 
 /*
- * Reads the apploader/DOL start sector from the disc and caches it.
- * 0x800030F4 holds the apploader start offset; the 0x40-byte header read
- * carries the size at +0x38. The cached value is 0x910 when the disc has
- * no apploader region. Inlined into __OSBootDolSimple (retail has no
- * standalone symbol; the cache lives in .sbss as
- * "@LOCAL@GetApploaderPosition__Fv@apploaderPosition").
+ * Synchronous absolute disc read: issues the read and spins until it
+ * completes, returning to the menu on any error state. Inlined at every
+ * call site (retail has no standalone symbol; each inlined copy owns its
+ * own stack command block).
  */
-#pragma push
-#pragma inline_max_size(10000)
-#pragma inline_max_total_size(10000)
-static __inline s32 GetApploaderPosition(void) {
+static void ReadDisc(void* addr, s32 length, s32 offset) {
+    DVDCommandBlock block;
+
+    DVDReadAbsAsyncPrio(&block, addr, length, offset, NULL, 0);
+    while (DVDGetCommandBlockStatus(&block) != DVD_STATE_IDLE) {
+        if (DVDGetCommandBlockStatus(&block) > DVD_STATE_WAITING ||
+            DVDGetCommandBlockStatus(&block) < DVD_STATE_IDLE) {
+            __OSReturnToMenuForError();
+        }
+    }
+}
+
+/*
+ * Reads the apploader start sector from the disc and caches it.
+ * 0x800030F4 holds the TGC header offset; the 0x40-byte header carries the
+ * apploader offset at +0x38. The cached value is 0x2440 >> 2 when the disc
+ * has no TGC header. Inlined into __OSBootDolSimple (the cache lives in
+ * .sbss as "@LOCAL@GetApploaderPosition__Fv@apploaderPosition").
+ */
+static s32 GetApploaderPosition(void) {
     static s32 apploaderPosition;
-    DVDCommandBlock cb;
+    void* tgcHeader;
+    s32 apploaderOffsetInTGC;
 
     if (apploaderPosition != 0) {
         return apploaderPosition;
     }
-    if (*(s32 *)0x800030F4 != 0) {
-        u8 *buf;
-        u32 pos;
-
-        buf = (u8 *)OSAllocFromMEM1ArenaLo(0x40, 0x20);
-        pos = (u32)(*(s32 *)0x800030F4 >> 2);
-        DVDReadAbsAsyncPrio(&cb, buf, 0x40, pos, 0, 0);
-        while (DVDGetCommandBlockStatus(&cb) != 0) {
-            if (DVDGetCommandBlockStatus(&cb) > 2 ||
-                DVDGetCommandBlockStatus(&cb) < 0) {
-                __OSReturnToMenuForError();
-            }
-        }
-        apploaderPosition = (*(s32 *)0x800030F4 + *(s32 *)(buf + 0x38)) >> 2;
+    if (*(s32*)0x800030F4 != 0) {
+        tgcHeader = OSAllocFromMEM1ArenaLo(0x40, 0x20);
+        ReadDisc(tgcHeader, 0x40, *(s32*)0x800030F4 >> 2);
+        apploaderOffsetInTGC = *(s32*)((u8*)tgcHeader + 0x38);
+        apploaderPosition = (*(s32*)0x800030F4 + apploaderOffsetInTGC) >> 2;
     } else {
-        apploaderPosition = 0x910;
+        apploaderPosition = 0x2440 >> 2;
     }
     return apploaderPosition;
 }
-#pragma pop
+
+/* Apploader image header read from the start of the apploader region. */
+typedef struct AppLoaderStruct {
+    char date[16];
+    u32 entry;
+    u32 size;
+    u32 rebootSize;
+    u32 reserved2;
+} AppLoaderStruct;
+
+/*
+ * name-guess: LoadApploader. Reads the apploader header and image to
+ * 0x81200000. Evidence for a nested inline (not inline code in
+ * __OSBootDolSimple): retail lays out the four inlined command blocks of
+ * these two reads in ascending stack order (sp+0x120/0x150/0x180/0x1B0),
+ * the reverse of the direct ReadDisc calls in __OSBootDolSimple itself
+ * (sp+0xF0/0xC0/0x90/0x60); only an extra inline level reproduces it.
+ */
+static void LoadApploader(AppLoaderStruct* header) {
+    ReadDisc(header, sizeof(AppLoaderStruct), GetApploaderPosition());
+    ReadDisc((void*)0x81200000, ROUND_UP(header->size, 32),
+             GetApploaderPosition() + (sizeof(AppLoaderStruct) >> 2));
+    ICInvalidateRange((void*)0x81200000, ROUND_UP(header->size, 32));
+}
+
+static BOOL IsNewApploader(AppLoaderStruct* header) {
+    return strncmp(header->date, lbl_80551F90, 0xA) > 0 ? TRUE : FALSE;
+}
 
 /*
  * Boots the game DOL: prepares the boot-args block, resets the DVD layer,
  * then either runs the disc apploader (which streams the DOL) or loads the
- * DOL directly at 0x81330000. param1 == -1 selects the apploader path
- * (normal disc boot); otherwise the DOL is read raw at
- * apploaderPosition + ((cb[5] + 0x20) >> 2).
+ * DOL directly at 0x81330000.
  */
-void __OSBootDolSimple(s32 param1, u32 param2, u32 regionStart, u32 regionEnd,
-                       s32 param5, s32 argc, char *argv[]) {
-    u32 entry;
-    void *p2;
-    void *p3;
-    s32 *p;
-    s32 *cb;
-    s32 apploaderPosition;
-    void *args;
-    /* One stack command block per read (the GetApploaderPosition copies own
-     * their blocks internally after inlining). */
-    DVDCommandBlock hdrBlk;
-    DVDCommandBlock bodyBlk;
-    DVDCommandBlock directBlk;
-    DVDCommandBlock loopBlk;
+void __OSBootDolSimple(u32 doloffset, u32 restartCode, void* regionStart,
+                       void* regionEnd, BOOL argsUseDefault, s32 argc,
+                       char** argv) {
+    AppLoaderStruct* header;
+    OSExecParams* params;
+    OSExecParams* paramsWork;
+    void (*entry)(void);
+    u32 offset;
+    u32 length;
+    void* dst;
+    void* (*appLoaderClose)(void);
+    BOOL (*appLoaderMain)(void**, u32*, u32*);
+    void (*appLoaderInit)(void (*)(const char*, ...));
     ESTitleId titleId ALIGN(32);
-    /* Apploader interface: init fills these three callbacks + arg cells. */
-    void (*setupFn)(s32);
-    s32 (*readFn)(u32 *, u32 *, u32 *);
-    u32 (*exitFn)(void);
-    u32 rdOffset;
-    u32 rdSize;
-    u32 rdAddr;
-    u32 c;
-    u32 b;
-    u32 a;
-    s32 cmpRes;
 
     OSDisableInterrupts();
     if (__OSInReboot) {
-        __OSNextPartitionType = (void *)*(u32 *)0x80003194;
+        __OSNextPartitionType = (void*)*(u32*)0x80003194;
     }
     __OSRestoreCodeExecOnMEM1(0xBA2CF);
 
-    p = (s32 *)OSAllocFromMEM1ArenaLo(0x1C, 1);
-    p[0] = 1;
-    p[1] = (s32)param2;
-    p[3] = (s32)regionStart;
-    p[4] = (s32)regionEnd;
-    p[5] = param5;
+    params = (OSExecParams*)OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
+    params->valid = TRUE;
+    params->restartCode = restartCode;
+    params->regionStart = regionStart;
+    params->regionEnd = regionEnd;
+    params->argsUseDefault = argsUseDefault;
 
-    if (param5 == 0) {
-        args = OSAllocFromMEM1ArenaLo(0x2000, 1);
-        p[6] = (s32)args;
+    if (!argsUseDefault) {
+        params->argsAddr = OSAllocFromMEM1ArenaLo(0x2000, 1);
         if ((u32)__OSNextPartitionType == 2 && !__OSInReboot) {
-            PackInstallerArgs((void *)p[6], argc, argv);
+            PackInstallerArgs(params->argsAddr, argc, argv);
         } else {
-            PackArgs((void *)p[6], argc, argv);
+            PackArgs(params->argsAddr, argc, argv);
         }
     }
 
     DVDInit();
     DVDSetAutoInvalidation(TRUE);
     DVDResume();
-    Prepared.value = 0;
+    Prepared.value = FALSE;
     __DVDPrepareResetAsync((DVDCommandCallback)Callback);
     __OSMaskInterrupts(-0x10);
     __OSUnmaskInterrupts(0x10);
     OSEnableInterrupts();
-    while (Prepared.value != 1) {
+    while (Prepared.value != TRUE) {
         ;
     }
     __OSLaunchNextFirmware();
 
-    if (param2 == 0xA0000000 && !__OSInReboot) {
-        if (ESP_InitLib() == 0 && ESP_GetTitleId(&titleId) == 0 &&
-            ESP_CloseLib() == 0) {
-            snprintf((char *)p[6] + (u32)argv[1], 0x11, lbl_80665B70,
-                     titleId);
+    if (restartCode == 0xA0000000 && !__OSInReboot) {
+        if (ESP_InitLib() != 0) {
+            return;
         }
+        if (ESP_GetTitleId(&titleId) != 0) {
+            return;
+        }
+        if (ESP_CloseLib() != 0) {
+            return;
+        }
+        snprintf((char*)params->argsAddr + (u32)argv[1], 0x11, lbl_80665B70,
+                 titleId);
     }
 
-    cb = (s32 *)OSAllocFromMEM1ArenaLo(0x20, 0x20);
-    apploaderPosition = GetApploaderPosition();
-    DVDReadAbsAsyncPrio(&hdrBlk, cb, 0x20, (u32)apploaderPosition, 0, 0);
-    while (DVDGetCommandBlockStatus(&hdrBlk) != 0) {
-        if (DVDGetCommandBlockStatus(&hdrBlk) > 2 ||
-            DVDGetCommandBlockStatus(&hdrBlk) < 0) {
-            __OSReturnToMenuForError();
-        }
-    }
+    header = (AppLoaderStruct*)OSAllocFromMEM1ArenaLo(sizeof(AppLoaderStruct),
+                                                      0x20);
+    LoadApploader(header);
 
-    apploaderPosition = GetApploaderPosition();
-    DVDReadAbsAsyncPrio(&bodyBlk, (void *)0x81200000,
-                        (cb[5] + 0x1F) & ~0x1F, (u32)apploaderPosition + 8,
-                        0, 0);
-    while (DVDGetCommandBlockStatus(&bodyBlk) != 0) {
-        if (DVDGetCommandBlockStatus(&bodyBlk) > 2 ||
-            DVDGetCommandBlockStatus(&bodyBlk) < 0) {
-            __OSReturnToMenuForError();
-        }
-    }
-    ICInvalidateRange((void *)0x81200000, (cb[5] + 0x1F) & ~0x1F);
-
-    if (strncmp((char *)cb, lbl_80551F90, 0xA) > 0) {
-        cmpRes = 1;
-    } else {
-        cmpRes = 0;
-    }
-    if (cmpRes) {
+    if (IsNewApploader(header)) {
         /* Disc apploader path: run the apploader, then stream the DOL
          * through its callbacks. */
-        if ((u32)param1 == 0xFFFFFFFF) {
-            apploaderPosition = GetApploaderPosition();
-            param1 = apploaderPosition + ((u32)(cb[5] + 0x20) >> 2);
+        if (doloffset == 0xFFFFFFFF) {
+            doloffset = GetApploaderPosition() +
+                        ((header->size + sizeof(AppLoaderStruct)) >> 2);
         }
-        p[2] = param1;
-        ((void (*)(u32 *, u32 *, u32 *))cb[4])((u32 *)&setupFn,
-                                               (u32 *)&readFn,
-                                               (u32 *)&exitFn);
+        params->bootDol = doloffset;
+        ((void (*)(void*, void*, void*))header->entry)(
+            &appLoaderInit, &appLoaderMain, &appLoaderClose);
 
-        p2 = OSAllocFromMEM1ArenaLo(0x1C, 1);
-        memcpy(p2, p, 0x1C);
-        *(u32 *)0x800030F0 = (u32)p2;
-        setupFn((s32)&OSReport);
-        OSSetArenaLo(p2);
+        paramsWork = (OSExecParams*)OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
+        memcpy(paramsWork, params, sizeof(OSExecParams));
+        OS_DOL_EXEC_PARAMS = paramsWork;
+        appLoaderInit(OSReport);
+        OSSetArenaLo(paramsWork);
 
-        while (readFn(&rdAddr, &rdSize, &rdOffset) != 0) {
-            DVDReadAbsAsyncPrio(&loopBlk, (void *)rdAddr, rdSize,
-                                rdOffset >> __DVDLayoutFormat, 0, 0);
-            while (DVDGetCommandBlockStatus(&loopBlk) != 0) {
-                if (DVDGetCommandBlockStatus(&loopBlk) > 2 ||
-                    DVDGetCommandBlockStatus(&loopBlk) < 0) {
-                    __OSReturnToMenuForError();
-                }
-            }
+        while (appLoaderMain(&dst, &length, &offset)) {
+            ReadDisc(dst, (s32)length, (s32)(offset >> __DVDLayoutFormat));
         }
-        entry = exitFn();
-        *(u32 *)0x80003180 = *(u32 *)0x80000000;
-        *(u8 *)0x80003184 = 0x80;
-        p3 = OSAllocFromMEM1ArenaLo(0x1C, 1);
-        memcpy(p3, p, 0x1C);
-        *(u32 *)0x800030F0 = (u32)p3;
-        *(u32 *)0xCC003024 = 7;
+        entry = (void (*)(void))appLoaderClose();
+        *(u32*)0x80003180 = *(u32*)0x80000000;
+        *(u8*)0x80003184 = 0x80;
+        paramsWork = (OSExecParams*)OSAllocFromMEM1ArenaLo(sizeof(OSExecParams), 1);
+        memcpy(paramsWork, params, sizeof(OSExecParams));
+        OS_DOL_EXEC_PARAMS = paramsWork;
+        *(u32*)0xCC003024 = 7;
         OSDisableInterrupts();
-        Run((void (*)(void))entry);
+        Run((void*)entry);
     } else {
         /* Direct DOL boot at 0x81330000. */
-        *(u32 *)0x812FDFF0 = regionStart;
-        *(u32 *)0x812FDFEC = regionEnd;
-        *(u8 *)0x800030E2 = 1;
-        apploaderPosition = GetApploaderPosition();
-        DVDReadAbsAsyncPrio(&directBlk, (void *)0x81330000,
-                            (cb[6] + 0x1F) & ~0x1F,
-                            (u32)apploaderPosition + ((u32)(cb[5] + 0x20) >> 2),
-                            0, 0);
-        while (DVDGetCommandBlockStatus(&directBlk) != 0) {
-            if (DVDGetCommandBlockStatus(&directBlk) > 2 ||
-                DVDGetCommandBlockStatus(&directBlk) < 0) {
-                __OSReturnToMenuForError();
-            }
-        }
-        ICInvalidateRange((void *)0x81330000, (cb[6] + 0x1F) & ~0x1F);
+        *(void**)0x812FDFF0 = regionStart;
+        *(void**)0x812FDFEC = regionEnd;
+        *(u8*)0x800030E2 = TRUE;
+        ReadDisc((void*)0x81330000, ROUND_UP(header->rebootSize, 32),
+                 GetApploaderPosition() +
+                     ((header->size + sizeof(AppLoaderStruct)) >> 2));
+        ICInvalidateRange((void*)0x81330000, ROUND_UP(header->rebootSize, 32));
         OSDisableInterrupts();
         ICFlashInvalidate();
-        Run((void (*)(void))0x81330000);
+        Run((void*)0x81330000);
     }
 }
 
@@ -734,7 +732,7 @@ void __OSBootDol(u32 doloffset, u32 restartCode, u32* argv) {
         argvToPass[i] = (char*)argv[i - 1];
     }
 
-    __OSBootDolSimple(0xffffffff, restartCode, (u32)saveStart, (u32)saveEnd,
+    __OSBootDolSimple(0xffffffff, restartCode, saveStart, saveEnd,
                       FALSE, argvlen, argvToPass);
 }
 

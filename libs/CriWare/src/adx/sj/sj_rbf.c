@@ -18,7 +18,7 @@ extern int fn_80397A74();
 extern int SJRBF_IsGetChunk();
 extern void SJRBF_EntryErrFunc();
 
-__attribute__((aligned(8))) void *lbl_eu_80565C30[12] = {
+__attribute__((aligned(8))) void *sjrbf_vtbl[12] = {
     0, 0, 0,
     SJRBF_Destroy,
     SJRBF_GetUuid,
@@ -122,7 +122,7 @@ void *sjrbf_Create(void *pool_mem, u32 buf_size, u32 xtr_size) {
     } else {
         SJRBF *self = &((SJRBF *)SJRBF_HandlePool)[i];
         self->valid = 1;
-        self->vtable = lbl_eu_80565C30;
+        self->vtable = sjrbf_vtbl;
         self->pool_mem = (u8 *)pool_mem;
         self->buf_size = buf_size;
         self->xtr_size = xtr_size;
@@ -388,20 +388,23 @@ body:
     if (mode == 1) {
         if (self->put_func) self->put_func(self->put_arg, chunk);
         {
-            int offset = chunk->ptr - self->pool_mem;
+            unsigned char *pool = self->pool_mem;
+            unsigned char *src = chunk->ptr;
+            int offset = src - pool;
             if (offset < (int)self->xtr_size) {
-                memcpy(self->pool_mem + (self->buf_size + offset), chunk->ptr,
-                       (chunk->size < (int)(self->xtr_size - offset))
-                           ? chunk->size
-                           : (int)(self->xtr_size - offset));
+                unsigned char *dst = pool + offset + self->buf_size;
+                int copy_len = self->xtr_size - offset;
+                if (chunk->size < copy_len) copy_len = chunk->size;
+                memcpy(dst, src, copy_len);
             }
         }
         {
-            int end_offset = chunk->size + (chunk->ptr - self->pool_mem);
+            unsigned char *pool = self->pool_mem;
+            int end_offset = chunk->size + (chunk->ptr - pool);
             if (end_offset > (int)self->buf_size) {
                 int copy_len = end_offset - self->buf_size;
                 if (chunk->size < copy_len) copy_len = chunk->size;
-                memcpy(self->pool_mem, self->pool_mem + (end_offset - copy_len), copy_len);
+                memcpy(pool, pool + (end_offset - copy_len), copy_len);
             }
         }
         self->put_avail += chunk->size;

@@ -604,7 +604,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CTaskCulling.cpp"),
             Object(Matching, "kyoshin/cf/CVision.cpp"),  # RTTI on verified 2026-11-19: weak RTTI dedups into the retail records; all 38 functions and .data/.rodata/.sdata/.sdata2 byte-identical
             Object(NonMatching, "kyoshin/code_801A929C.cpp"),
-            Object(NonMatching, "kyoshin/plugin/pluginSnd.cpp"),
+            Object(Matching, "kyoshin/plugin/pluginSnd.cpp"),
             Object(Matching, "kyoshin/plugin/pluginGame.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuVision.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuBattleCommu.cpp"),
@@ -1851,7 +1851,7 @@ config.libs = [
             Object(Matching, "monolib/src/work/CWorkThreadSystem.cpp"),
             Object(NonMatching, "monolib/src/work/CWorkThread.cpp"),
             Object(Matching, "monolib/src/work/CWorkUtil.cpp", extra_cflags=["-func_align 4"]),
-            Object(Matching, "monolib/src/core/CProc.cpp", extra_cflags=["-RTTI off"]),  # manual RTTI base lists clash with MWCC auto-RTTI (10322)
+            Object(Matching, "monolib/src/core/CProc.cpp"),
             Object(Matching, "monolib/src/core/CProcRoot.cpp"),
             Object(Matching, "monolib/src/core/CRsrc.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 9/9, default 6/9
             Object(Matching, "monolib/src/core/CRsrcData.cpp", extra_cflags=["-inline noauto"]),

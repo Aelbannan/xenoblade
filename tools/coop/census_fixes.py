@@ -4,6 +4,7 @@ without a matching agent.
 
     python tools/coop/census_fixes.py splits      # US vs JP section ownership + forced-section padding
     python tools/coop/census_fixes.py sigs        # local re-declarations whose arity differs elsewhere
+    python tools/coop/census_fixes.py floatpool   # .sdata2 pool-only near-misses + split/xref evidence
     python tools/coop/census_fixes.py all --json OUT
 
 Each finding is a *candidate*, not a fix: verify against retail (hexdiff,
@@ -25,6 +26,8 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 SRC_EXT = (".c", ".cpp", ".cp")
 HDR_EXT = (".h", ".hpp")
 CODE_ROOTS = ("src", "libs", "include")
@@ -174,9 +177,61 @@ def sigs_census(min_len: int = 8) -> list[dict]:
     return sorted(out, key=lambda r: r["name"])
 
 
+# --------------------------------------------------------------------------- floatpool
+def floatpool_census(root: Path = ROOT) -> dict:
+    """Wrapper around ``tools/coop/floatpool/{census,splitcheck}.py``.
+
+    Returns pool-only ◇ near-misses (with per-unit ``sdata2_prefix_bytes`` and
+    first-user blocker), retail `.sdata2` dedup-group split evidence, and
+    cross-split `.sdata2` references.
+    """
+    from tools.coop.floatpool import census as fp_census
+
+    units = fp_census.scan_floatpool(root)
+    split = fp_census.scan_splitcheck(root)
+    with_sdata2 = [u for u in units if u.get("pool", {}).get(".sdata2")]
+    eq_sdata2 = [u for u in with_sdata2 if u["pool"][".sdata2"].get("bytes_equal")]
+    hit_units = [u for u in units if u.get("pool_only") or u.get("pool_value_diff")]
+    pool_only_units = []
+    for u in sorted(hit_units, key=lambda r: (-len(r["pool_only"]), r["unit"])):
+        p = u.get("pool", {}).get(".sdata2", {})
+        pool_only_units.append({
+            "unit": u["unit"],
+            "pool_only": [f["fn"] for f in u["pool_only"]],
+            "pool_value_diff": [f["fn"] for f in u["pool_value_diff"]],
+            "sdata2_prefix_bytes": u.get("sdata2_prefix_bytes", 0),
+            "retail_bytes": p.get("retail_bytes", 0),
+            "ours_bytes": p.get("ours_bytes", 0),
+            "first_diverge_offset": u.get("first_diverge_offset"),
+            "first_user_blocker": u.get("first_user_blocker"),
+            "extern_labels_in_ours": p.get("extern_labels_in_ours", []),
+            "our_literals": p.get("our_literals", 0),
+            "dup_values": p.get("dup_values", 0),
+            "unreferenced": p.get("unreferenced", []),
+        })
+    prefix_by_unit = {
+        u["unit"]: u.get("sdata2_prefix_bytes", 0)
+        for u in with_sdata2
+    }
+    return {
+        "units_scanned": len(units),
+        "units_with_sdata2": len(with_sdata2),
+        "sdata2_byte_equal": len(eq_sdata2),
+        "units_with_pool_only": len(hit_units),
+        "pool_only_functions": sum(len(u["pool_only"]) for u in units),
+        "pool_value_diff_functions": sum(len(u["pool_value_diff"]) for u in units),
+        "sdata2_prefix_bytes_total": sum(prefix_by_unit.values()),
+        "sdata2_retail_bytes_total": sum(u["pool"][".sdata2"]["retail_bytes"] for u in with_sdata2),
+        "sdata2_prefix_bytes": prefix_by_unit,
+        "pool_only_units": pool_only_units,
+        "dedup_groups": split["dedup_groups"],
+        "cross_split_refs": split["cross_split_refs"],
+    }
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("what", choices=("splits", "sigs", "all"))
+    ap.add_argument("what", choices=("splits", "sigs", "floatpool", "all"))
     ap.add_argument("--json", type=Path)
     a = ap.parse_args(argv)
     res: dict = {}
@@ -195,6 +250,25 @@ def main(argv: list[str] | None = None) -> int:
         print(f"arity drift candidates: {len(g)}")
         for r in g[:40]:
             print(f"  {r['name']}: header {r['header_arity']} local {r['local'][:3]}")
+    if a.what in ("floatpool", "all"):
+        res["floatpool"] = fp = floatpool_census()
+        clean_groups = sum(1 for g in fp["dedup_groups"] if g["clean"])
+        print(
+            f"floatpool: {fp['units_with_sdata2']} units with .sdata2 "
+            f"({fp['sdata2_byte_equal']} byte-equal, prefix {fp['sdata2_prefix_bytes_total']}/{fp['sdata2_retail_bytes_total']} B); "
+            f"pool-only ◇: {fp['pool_only_functions']} fns (+{fp['pool_value_diff_functions']} valdiff) "
+            f"in {fp['units_with_pool_only']} units; "
+            f"split groups: {len(fp['dedup_groups'])} ({clean_groups} clean); "
+            f"cross-split refs: {len(fp['cross_split_refs'])}"
+        )
+        for u in fp["pool_only_units"][:30]:
+            div = f"+{u['first_diverge_offset']:#x}" if u["first_diverge_offset"] is not None else "eq"
+            blk = u["first_user_blocker"] or "-"
+            print(
+                f"  {u['unit']}: pool_only={len(u['pool_only'])} valdiff={len(u['pool_value_diff'])} "
+                f"prefix={u['sdata2_prefix_bytes']}/{u['retail_bytes']} div={div} blocker={blk} "
+                f"ext={len(u['extern_labels_in_ours'])}"
+            )
     if a.json:
         a.json.write_text(json.dumps(res, indent=1))
     return 0

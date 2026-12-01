@@ -37,6 +37,75 @@ class SmellCounts(unittest.TestCase):
         self.assertIn("CView", faithful.real_classes())
         self.assertEqual(hard["view_struct"], 2)
 
+    def test_view_struct_excludes_namespaced_method_sdk_and_mul_fps(self):
+        real = faithful.real_classes()
+        for cls in ("CView", "CWorkFlowWiiPowerOff", "CfGimmickSaveOff",
+                    "CTagCodeTailOff", "ESTicketView", "ESTmdView"):
+            self.assertIn(cls, real)
+        src = (
+            # Real classes / SDK structs (must NOT count):
+            "CView* v = getView();\n"
+            "CWorkFlowWiiPowerOff* pwr = CWorkFlowWiiPowerOff::getInstance();\n"
+            "cf::CfGimmickSaveOff* saveOff = nullptr;\n"
+            "ESTicketView* ticket = (ESTicketView*)buf;\n"
+            "ESTmdView *tmd = nullptr;\n"
+            # Lowercase variable multiplications (must NOT count):
+            "u32 bytes = numView * aligned + mCurView * stride;\n"
+            # True-positive ad-hoc view / offset structs (MUST count):
+            "FooAt10* f = (FooAt10*)p;\n"
+            "XOff* o = nullptr;\n"
+            "ActParamCallView* a = nullptr;\n"
+        )
+        hard, _ = faithful.count_smells(src)
+        self.assertEqual(hard["view_struct"], 4)
+
+    def test_view_struct_header_real_types_without_symbols(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            files = {
+                "libs/monolib/include/monolib/core/CView.hpp":
+                    "class CView { int mWidth; };\n",
+                "libs/RVL_SDK/include/revolution/esp/esp.h":
+                    "typedef struct ESTicketView { u32 id; } ESTicketView;\n"
+                    "typedef struct { u32 head; } ESTmdView;\n",
+                "src/Foo.hpp":
+                    "struct FooAt10 { u8 pad_00[0x10]; u32 x; };\n"
+                    "struct XOff { u8 pad_00[0x8]; };\n"
+                    "struct AdHocView { u32 x; };\n",
+                "src/PadView.hpp":
+                    "struct PadView { u8 pad_00[0x40]; u32 field_40; };\n",
+                "config/us/symbols.txt":
+                    "findParamEntry__FP16ActParamCallViewPvUl = .text:0x80000000;\n"
+                    "getInstance__20CWorkFlowWiiPowerOffFv = .text:0x80000010;\n"
+                    "__ct__Q22cf16CfGimmickSaveOffFl = .text:0x80000020;\n",
+            }
+            for rel, content in files.items():
+                p = root / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(content)
+            faithful.real_classes.cache_clear()
+            self.addCleanup(faithful.real_classes.cache_clear)
+            real = faithful.real_classes(root=root)
+            for ok in ("CView", "ESTicketView", "ESTmdView",
+                       "CWorkFlowWiiPowerOff", "CfGimmickSaveOff"):
+                self.assertIn(ok, real)
+            for bad in ("FooAt10", "XOff", "AdHocView", "PadView", "ActParamCallView"):
+                self.assertNotIn(bad, real)
+            src = (
+                "CView* v = nullptr;\n"
+                "ESTicketView* t = nullptr;\n"
+                "ESTmdView* m = nullptr;\n"
+                "CWorkFlowWiiPowerOff* p = nullptr;\n"
+                "CfGimmickSaveOff* s = nullptr;\n"
+                "FooAt10* a = nullptr;\n"
+                "XOff* x = nullptr;\n"
+                "AdHocView* h = nullptr;\n"
+                "PadView* pv = nullptr;\n"
+                "ActParamCallView* ac = nullptr;\n"
+            )
+            hard, _ = faithful.count_smells(src, root=root)
+            self.assertEqual(hard["view_struct"], 5)
+
     def test_noinline_is_hard_unless_justified(self):
         src = (
             "__declspec(noinline) void a();\n"
@@ -223,6 +292,25 @@ class ReportOnlyGaps(unittest.TestCase):
         self.assertEqual(hard["label"], 4)  # already a hard smell; unchanged
         self.assertEqual(hard["mangled_c"], 0)
         self.assertEqual(soft["sdata2_extern"], 4)
+
+    def test_forced_sdata2_section_float_defs(self):
+        src = (
+            'extern "C" __declspec(section ".sdata2") __attribute__((used)) f32 lbl_eu_80667CD0 = -2.0f;\n'
+            '__declspec(section ".sdata2") __attribute__((used))\n'
+            "const double lbl_eu_80668EF0 = 4503601774854144.0;\n"
+            '__declspec(section ".sdata2") static const u8 blob[8] = {0};\n'  # not float/double
+            '__declspec(section ".data") float not_sdata2 = 1.0f;\n'          # not .sdata2
+        )
+        hard, soft = faithful.count_smells(src)
+        self.assertEqual(hard["section"], 4)
+        self.assertEqual(soft["sdata2_section"], 2)
+        totals, exs, _g, _v = faithful.count_finish_line_file(
+            'extern "C" __declspec(section ".sdata2") f32 a = 1.0f;\n'
+            'extern "C" __declspec(section ".sdata2") f32 b = 2.0f; // faithful-ok: temp\n',
+            "src/CVision.cpp",
+        )
+        self.assertEqual(totals["soft/sdata2_section"], 1)
+        self.assertEqual(len(exs), 1)
 
 
 class FinishLine(unittest.TestCase):

@@ -18,7 +18,7 @@ extern int SJMEM_GetNumData();
 extern int SJMEM_IsGetChunk();
 extern void SJMEM_EntryErrFunc();
 
-__attribute__((aligned(8))) void *lbl_eu_80565C00[12] = {
+__attribute__((aligned(8))) void *sjmem_vtbl[12] = {
     0, 0, 0,
     SJMEM_Destroy,
     SJMEM_GetUuid,
@@ -123,7 +123,7 @@ void *sjmem_Create(void *pool_mem, u32 flags) {
     {
         self = &((SJMEM *)SJMEM_HandleTable)[i];
         self->valid = 1;
-        self->vtable = lbl_eu_80565C00;
+        self->vtable = sjmem_vtbl;
         self->pool_mem = (u8 *)pool_mem;
         self->buf_size = flags;
         self->uuid = SJMEM_Uuid;

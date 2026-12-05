@@ -40,33 +40,12 @@ struct Glyph {
  * Font
  *
  ******************************************************************************/
-// Retail vtable data (nw4r_data.s __vt__Q34nw4r2ut4Font, .data 0x8056AEC8) and
-// the shared default-reader member-pointer pool entry (lbl_eu_8056AF28 =
-// {0,-1,&ReadNextCharCP1252}). Font is __declspec(novtable) so TUs emit no
-// local vtable; the inline ctor assigns the retail vtable label explicitly
-// and copies the default reader from the shared pool (MWCC_CASES
-// "Retail-owned vtable data").
-// lbl_eu_8056AE60 is a content-equal second copy of that pool entry;
-// retail RomFont's ctor reads its default reader from this one.
-extern "C" void* __vt__Q34nw4r2ut4Font[];
-extern "C" CharStrmReader::ReadFunc lbl_eu_8056AF28;
-extern "C" CharStrmReader::ReadFunc lbl_eu_8056AE60;
-
-class __declspec(novtable) Font {
+class Font {
 public:
     enum Type { TYPE_NULL, TYPE_ROM, TYPE_RESOURCE, TYPE_PAIR };
 
 public:
-    Font() {
-        *(void**)this = (void*)__vt__Q34nw4r2ut4Font;
-        mReadFunc = lbl_eu_8056AF28;
-    }
-    // RomFont's retail ctor copies its default reader from the second
-    // content-equal pool copy (lbl_eu_8056AE60); pass that pool by address.
-    explicit Font(CharStrmReader::ReadFunc* pReadFunc) {
-        *(void**)this = (void*)__vt__Q34nw4r2ut4Font;
-        mReadFunc = *pReadFunc;
-    }
+    Font() : mReadFunc(&CharStrmReader::ReadNextCharCP1252) {}
     virtual ~Font() {} // at 0x8
 
     virtual int GetWidth() const = 0;  // at 0xC

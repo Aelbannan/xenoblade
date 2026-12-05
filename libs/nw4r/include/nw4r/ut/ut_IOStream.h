@@ -7,11 +7,11 @@
 namespace nw4r {
 namespace ut {
 
-extern "C" detail::RuntimeTypeInfo lbl_eu_80665540;
-
 class IOStream {
 public:
     virtual const detail::RuntimeTypeInfo* GetRuntimeTypeInfo() const = 0;
+
+    static detail::RuntimeTypeInfo typeInfo;
 
     typedef void (*StreamCallback)(s32 result, IOStream* pStream,
                                    void* pCallbackArg);

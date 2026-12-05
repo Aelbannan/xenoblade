@@ -5172,8 +5172,8 @@ nw4r/src/g3d/res/g3d_resanmtexsrt.cpp:
 nw4r/src/g3d/res/g3d_resanmchr.cpp:
 	.sdata2     start:0x80669AE0 end:0x80669B10
 	.text       start:0x803E0954 end:0x803E2680
+	.rodata     start:0x8051D500 end:0x8051D520
 
-	.rodata        start:0x8051d500 end:0x8051d530
 nw4r/src/g3d/res/g3d_reslightset.cpp:
 	.text       start:0x803E2680 end:0x803E27EC
 
@@ -5202,6 +5202,7 @@ nw4r/src/g3d/g3d_transform.cpp:
 
 nw4r/src/g3d/g3d_anmvis.cpp:
 	.text       start:0x803E3E04 end:0x803E3F4C
+	.rodata     start:0x8051D520 end:0x8051D530
 
 nw4r/src/g3d/g3d_anmclr.cpp:
 	.text       start:0x803E3F4C end:0x803E4CD0
@@ -5740,7 +5741,7 @@ nw4r/src/snd/snd_WsdPlayer.cpp:
 	.text       start:0x8042C690 end:0x8042D6E8
 	.sdata2     start:0x8066a108 end:0x8066a130
 
-	.data        start:0x8056ada8 end:0x8056ae30
+	.data       start:0x8056ADA8 end:0x8056AE08
 nw4r/src/snd/snd_adpcm.cpp:
 	.text       start:0x8042D6E8 end:0x8042D774
 
@@ -5753,19 +5754,20 @@ nw4r/src/ut/ut_binaryFileFormat.cpp:
 nw4r/src/ut/ut_CharStrmReader.cpp:
 	.text       start:0x8042D954 end:0x8042DA64
 
-	.data        start:0x8056ae30 end:0x8056ae6c
 nw4r/src/ut/ut_TagProcessorBase.cpp:
 	.text       start:0x8042DA64 end:0x8042E134
+	.data       start:0x8056AE08 end:0x8056AE30
 	.sdata2     start:0x8066a130 end:0x8066a138
 
 nw4r/src/ut/ut_IOStream.cpp:
 	.text       start:0x8042E134 end:0x8042E160
 	.ctors      start:0x804FA0F0 end:0x804FA0F4
+	.sbss       start:0x80665540 end:0x80665548
 
 nw4r/src/ut/ut_FileStream.cpp:
 	.text       start:0x8042E160 end:0x8042E178
 	.ctors      start:0x804FA0F4 end:0x804FA0F8
-	.sbss	start:0x80665540 end:0x8066554C
+	.sbss       start:0x80665548 end:0x80665550
 
 nw4r/src/ut/ut_DvdFileStream.cpp:
 	.text       start:0x8042E178 end:0x8042E184
@@ -5779,24 +5781,27 @@ nw4r/src/ut/ut_LockedCache.cpp:
 	.bss        start:0x80653e88 end:0x80653ea8
 nw4r/src/ut/ut_Font.cpp:
 	.text       start:0x8042E330 end:0x8042E3D8
+	.data       start:0x8056AE30 end:0x8056AE60
 
 nw4r/src/ut/ut_RomFont.cpp:
 	.text       start:0x8042E3D8 end:0x8042EA0C
-
-	.data        start:0x8056ae6c end:0x8056af34
+	.data       start:0x8056AE60 end:0x8056AF28
 	.sdata        start:0x806634f8 end:0x806634fa
 nw4r/src/ut/ut_ResFontBase.cpp:
 	.text       start:0x8042EA0C end:0x8042F2C0
+	.data       start:0x8056AF28 end:0x8056AF90
 
-	.data        start:0x8056AF34 end:0x8056B0E0
 nw4r/src/ut/ut_ResFont.cpp:
 	.text       start:0x8042F2C0 end:0x8042F5C4
+	.data       start:0x8056AF90 end:0x8056AFF0
 
 nw4r/src/ut/ut_ArchiveFontBase.cpp:
 	.text       start:0x8042F5C4 end:0x80430478
+	.data       start:0x8056AFF0 end:0x8056B050
 
 nw4r/src/ut/ut_PackedFont.cpp:
 	.text       start:0x80430478 end:0x80431878
+	.data       start:0x8056B050 end:0x8056B0E0
 	.sdata2     start:0x8066a138 end:0x8066a140
 
 nw4r/src/ut/ut_CharWriter.cpp:

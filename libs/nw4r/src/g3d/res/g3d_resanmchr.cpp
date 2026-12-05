@@ -898,15 +898,6 @@ void ChrAnmResult::GetRotTrans(math::MTX34* pRotTrans) const {
 namespace nw4r {
 namespace g3d {
 
-NW4R_G3D_RTTI_DEF(AnmObjVis);
-
-
-} // namespace g3d
-} // namespace nw4r
-
-namespace nw4r {
-namespace g3d {
-
 void ChrAnmResult::GetMtx(math::MTX34* pMtx) const {
     GetRotTrans(pMtx);
 

@@ -427,6 +427,19 @@ def _apply_sym_size_text(text: str, rel_file: str) -> tuple[str, list[ChangeReco
     return cur, records
 
 
+# Later landings refined some literal fixes (e.g. the Font family moved on to
+# real vtables and split RomFont/ResFontBase further), so the literal "new" text
+# no longer appears verbatim. These patterns recognise the refined state as
+# applied.
+SPLITS_APPLIED_PATTERNS: dict[str, tuple[str, ...]] = {
+    "ut_CharStrmReader -> ut_Font + ut_RomFont .data 0x8056ae30..0x8056ae6c": (
+        r"nw4r/src/ut/ut_CharStrmReader\.cpp:\n\t\.text[^\n]*\n\n(?!\t)",
+        r"nw4r/src/ut/ut_Font\.cpp:\n\t\.text[^\n]*\n\t\.data\s+start:0x8056ae30 end:0x8056ae60",
+        r"nw4r/src/ut/ut_RomFont\.cpp:\n\t\.text[^\n]*\n\t\.data\s+start:0x8056ae60 ",
+    ),
+}
+
+
 def _apply_splits_text(text: str, rel_file: str) -> tuple[str, list[ChangeRecord]]:
     records: list[ChangeRecord] = []
     cur = text
@@ -436,7 +449,10 @@ def _apply_splits_text(text: str, rel_file: str) -> tuple[str, list[ChangeRecord
             for old, new in pairs:
                 cur = cur.replace(old, new, 1)
             records.append(ChangeRecord("splits", rel_file, desc, "changed"))
-        elif all(new in cur for _, new in pairs):
+        elif all(new in cur for _, new in pairs) or (
+            desc in SPLITS_APPLIED_PATTERNS
+            and all(re.search(pat, cur, re.I | re.S) for pat in SPLITS_APPLIED_PATTERNS[desc])
+        ):
             records.append(ChangeRecord("splits", rel_file, desc, "already_applied"))
         else:
             records.append(ChangeRecord("splits", rel_file, desc, "missing"))

@@ -10,9 +10,6 @@ extern const f64 lbl_eu_8066A068; // 2^52 (signed int -> float magic)
 extern const f64 lbl_eu_8066A070; // 2^52 (u8 -> float magic)
 extern const f32 lbl_eu_8066A078; // 1.0f
 
-// DvdFileStream RTTI type-info object (.sbss); LoadStreamData walks the
-// runtime type-info chain against it (see ut_RuntimeTypeInfo.h).
-extern const nw4r::ut::detail::RuntimeTypeInfo lbl_eu_80665550;
 
 namespace nw4r {
 namespace snd {
@@ -34,7 +31,7 @@ inline OSMutex* GetSoundThreadMutex() {
 }
 
 // Mirrors the locked header's RuntimeTypeInfo::IsDerivedFrom inline (early
-// returns); the retail LoadStreamData walks the chain against lbl_eu_80665550
+// returns); the retail LoadStreamData walks the chain against DvdFileStream::typeInfo
 // instead of the C++ static member symbol.
 inline bool TypeInfoIsDerivedFrom(const ut::detail::RuntimeTypeInfo* pInfo,
                                   const ut::detail::RuntimeTypeInfo* pTarget) {
@@ -116,14 +113,14 @@ extern "C" void UpdateVoiceParams__Q44nw4r3snd6detail10StrmPlayerFPQ54nw4r3snd6d
     StrmPlayer* pStrmPlayer, StrmPlayer::PlayerTrack* pTrack);
 
 // Shared disk-status probe: downcast the stream at +0x828 to DvdFileStream by
-// walking the runtime type-info chain against lbl_eu_80665550, then report
+// walking the runtime type-info chain against DvdFileStream::typeInfo, then report
 // whether the DVD drive is busy. Used by UpdateBuffer / Update.
 inline bool IsDvdStreamBusy(ut::FileStream* pFileStream) {
     // Stream result declared first steers callee-saved coloring (r29), the
     // type-info address second (r30); both arms assign so the failure paths
     // share one NULL store.
     ut::FileStream* pStream;
-    const ut::detail::RuntimeTypeInfo* pDvdTypeInfo = &lbl_eu_80665550;
+    const ut::detail::RuntimeTypeInfo* pDvdTypeInfo = &ut::DvdFileStream::typeInfo;
 
     if (pFileStream != NULL &&
         TypeInfoIsDerivedFrom(pFileStream->GetRuntimeTypeInfo(),
@@ -708,10 +705,10 @@ bool StrmPlayer::LoadStreamData(ut::FileStream* pFileStream, int offset,
                                 u32 size, u32 blockSize, int blockIndex,
                                 bool needUpdateAdpcmLoop) {
     // Downcast to DvdFileStream by walking the retail runtime type-info chain
-    // (lbl_eu_80665550 is the DvdFileStream type-info object). Retail hoists
+    // (DvdFileStream::typeInfo). Retail hoists
     // the type-info address into a register before the null-check branch.
     ut::DvdFileStream* pDvdStream;
-    const ut::detail::RuntimeTypeInfo* pDvdTypeInfo = &lbl_eu_80665550;
+    const ut::detail::RuntimeTypeInfo* pDvdTypeInfo = &ut::DvdFileStream::typeInfo;
     if (pFileStream != NULL &&
         TypeInfoIsDerivedFrom(pFileStream->GetRuntimeTypeInfo(),
                               pDvdTypeInfo)) {

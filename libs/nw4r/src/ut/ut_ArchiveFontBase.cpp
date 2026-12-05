@@ -3,9 +3,7 @@
 // The construct machinery aliases the font object's memory over the resource
 // buffer: while a font is being built the object bytes are interpreted as the
 // archive layout (BinaryFileHeader at +0x0, first BinaryBlockHeader at +0x10)
-// and the ConstructContext doubles as the stream reader. The retail vtable is
-// a data object (lbl_eu_8056AFF0), so the class is __declspec(novtable) and
-// the ctor assigns that label explicitly (keeps the ctor reloc byte-identical).
+// and the ConstructContext doubles as the stream reader.
 
 #include <harness_catalog.h>
 #include <string.h>
@@ -13,9 +11,6 @@
 #include <nw4r/ut/ut_ArchiveFontBase.hpp>
 #include <nw4r/ut/ut_ResFontBase.h>
 #include <nw4r/ut/ut_binaryFileFormat.h>
-
-// Retail vtable label (data object, owned by the .data section).
-extern void* lbl_eu_8056AFF0[];
 
 // ResFontBase private helpers, called across the TU boundary by the retail
 // build (UNDEF relocs in the DOL-extracted object).
@@ -147,9 +142,7 @@ private:
 // dont_inline: retail's PackedFont ctor CALLS this base ctor (bl
 // __ct__ArchiveFontBase) rather than letting -ipa inline+DSE it away when the
 // derived vptr overwrites (CScnBloom.cpp pattern).
-ArchiveFontBase::ArchiveFontBase() : mWidth(NULL) {
-    *(void**)this = (void*)lbl_eu_8056AFF0;
-}
+ArchiveFontBase::ArchiveFontBase() : mWidth(NULL) {}
 
 ArchiveFontBase::~ArchiveFontBase() {}
 

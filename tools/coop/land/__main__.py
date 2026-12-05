@@ -141,9 +141,9 @@ def cmd_install_hook(a) -> int:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m tools.coop.land")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    s = sub.add_parser("snapshot"); s.add_argument("--out", default=str(CACHE)); s.add_argument("--build", action="store_true"); s.add_argument("--jobs", type=int, default=8)
+    s = sub.add_parser("snapshot"); s.add_argument("--out", default=str(CACHE)); s.add_argument("--build", action="store_true"); s.add_argument("--jobs", type=int, default=None)
     c = sub.add_parser("compare"); c.add_argument("before"); c.add_argument("after"); c.add_argument("--rename", nargs="*", action="extend"); c.add_argument("--allow", action="append")
-    k = sub.add_parser("check"); k.add_argument("--task", required=True); k.add_argument("--baseline"); k.add_argument("--rename", nargs="*", action="extend"); k.add_argument("--allow", action="append"); k.add_argument("--jobs", type=int, default=8); k.add_argument("--only", nargs="*", help="refuse unless every unledgered file is one of these")
+    k = sub.add_parser("check"); k.add_argument("--task", required=True); k.add_argument("--baseline"); k.add_argument("--rename", nargs="*", action="extend"); k.add_argument("--allow", action="append"); k.add_argument("--jobs", type=int, default=None); k.add_argument("--only", nargs="*", help="refuse unless every unledgered file is one of these")
     sub.add_parser("apply", add_help=False)
     sub.add_parser("pack", add_help=False)
     sub.add_parser("wave", add_help=False)

@@ -459,7 +459,7 @@ def main(argv=None) -> int:
     ap.add_argument("queue")
     ap.add_argument("--plans", default="/tmp/xb/plans")
     ap.add_argument("--group", type=int, default=8)
-    ap.add_argument("--jobs", type=int, default=8)
+    ap.add_argument("--jobs", type=int, default=None)
     ap.add_argument("--log")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument(

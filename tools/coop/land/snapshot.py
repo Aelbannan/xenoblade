@@ -52,12 +52,28 @@ FN_CACHE = ROOT / "tools" / "coop" / "land" / "state" / "fn_cache.json"
 # always come from the main repo ROOT.
 # symbols.txt and targets.json are NOT whole-file inputs: hexdiff only looks
 # them up by name/address, so each unit keys on the slice that can reach it
-# (see _UnitSlices).  Everything else here is still all-or-nothing.
+# (see _UnitSlices).
+# splits.txt and ldscript.lcf are not whole-file inputs either.  hexdiff reads
+# them in exactly two ways:
+#   * reloc_canon.LinkerLayout: the per-section min/max bounds over all units
+#     and the linker-script absolutes evaluated from them -> _layout_digest()
+#     (part of the global key);
+#   * the unit's own split entry (full_match.unit_section_bases, the weak_dedup
+#     owner test and dead-strip coverage, the object_size .text budget), resolved
+#     by unit name -> _UnitSlices.  weak_dedup's owner test only asks whether a
+#     weak symbol's retail address is in *this* unit's ranges (another unit and
+#     no unit are treated alike), so it needs nothing beyond those ranges and
+#     the symbol's symbols.txt line.
+# The data/extab cache reads the whole link (weak dedup + linked layout), so it
+# still keys on both files whole (_DATA_INPUTS).
+# Everything else here is still all-or-nothing.
 _ROOT_GLOBAL_INPUTS = (
-    "config/{r}/splits.txt",
-    "build/{r}/ldscript.lcf",
     "objdiff.json",
     "coop.json",
+)
+_DATA_INPUTS = (
+    "config/{r}/splits.txt",
+    "build/{r}/ldscript.lcf",
 )
 _TOOL_GLOBAL_INPUTS = (
     "tools/coop/hexdiff.py",
@@ -82,14 +98,35 @@ def _sha(path: Path) -> str:
         return "-"
 
 
+def _files_key(region: str, pats, root: Path = ROOT) -> str:
+    import hashlib
+    h = hashlib.sha1()
+    for p in pats:
+        pat = p.format(r=region)
+        for f in sorted(root.glob(pat)) or [root / pat]:
+            h.update(f"{f.name}:{_sha(f)}".encode())
+    return h.hexdigest()
+
+
+def _layout_digest(region: str, root: Path = ROOT) -> str:
+    """What reloc_canon.LinkerLayout takes from splits.txt and ldscript.lcf:
+    per-section bounds and the linker absolutes.  Moving a range between units
+    leaves both unchanged.  Falls back to the whole files if they don't load."""
+    from tools.coop.lib.reloc_canon import LinkerLayout
+    try:
+        lay = LinkerLayout.load(root, region)
+        return repr((sorted((k, v.start, v.end) for k, v in lay.sections.items()),
+                     sorted(lay.linker_absolutes.items())))
+    except Exception:
+        return "raw:" + _files_key(region, _DATA_INPUTS, root)
+
+
 def _global_key(region: str, root: Path = ROOT) -> str:
     import hashlib
     h = hashlib.sha1()
-    for base, pats in ((root, _ROOT_GLOBAL_INPUTS), (ROOT, _TOOL_GLOBAL_INPUTS)):
-        for p in pats:
-            pat = p.format(r=region)
-            for f in sorted(base.glob(pat)) or [base / pat]:
-                h.update(f"{f.name}:{_sha(f)}".encode())
+    h.update(_files_key(region, _ROOT_GLOBAL_INPUTS, root).encode())
+    h.update(_files_key(region, _TOOL_GLOBAL_INPUTS, ROOT).encode())
+    h.update(_layout_digest(region, root).encode())
     return h.hexdigest()
 
 
@@ -118,15 +155,19 @@ def _elf_names(path: Path) -> set[str]:
 
 
 class _UnitSlices:
-    """Per-unit digest of the symbols.txt lines and targets.json rows a unit's
-    hexdiff verdict can depend on: entries named in either of its objects,
-    entries whose address falls inside its split ranges, and targets rows
-    owned by the unit.  A rename elsewhere leaves the digest unchanged."""
+    """Per-unit digest of the symbols.txt lines, targets.json rows and
+    splits.txt entry a unit's hexdiff verdict can depend on: entries named in
+    either of its objects (also by the short/prefix spellings that full_match's
+    alias lookup and weak_dedup's retail-name test accept), entries whose
+    address falls inside its split ranges, targets rows owned by the unit, and
+    the unit's own split ranges as hexdiff resolves them.  A rename, or a range
+    moved between two other units, leaves the digest unchanged."""
 
     def __init__(self, region: str, root: Path = ROOT):
         import bisect
         self._bisect = bisect
         self.sym_by_name: dict[str, list[str]] = {}
+        self.sym_by_short: dict[str, list[str]] = {}
         self.sym_by_addr: list[tuple[int, str]] = []
         try:
             for line in (root / "config" / region / "symbols.txt").read_text(encoding="utf-8", errors="replace").splitlines():
@@ -134,6 +175,9 @@ class _UnitSlices:
                 if not m:
                     continue
                 self.sym_by_name.setdefault(m.group(1), []).append(line)
+                short = m.group(1).split("__", 1)[0]
+                if short:
+                    self.sym_by_short.setdefault(short, []).append(line)
                 self.sym_by_addr.append((int(m.group(3), 16), line))
         except OSError:
             pass
@@ -164,6 +208,18 @@ class _UnitSlices:
                 self.rows_by_addr.append((a, txt))
         self.rows_by_addr.sort()
         self.row_addrs = [a for a, _ in self.rows_by_addr]
+        # The unit's own split entry, resolved the way hexdiff resolves it.
+        from tools.coop.lib.weak_dedup import load_unit_ranges
+        from tools.symbolrecover.lib.xref import load_splits
+        splits = root / "config" / region / "splits.txt"
+        try:
+            self.unit_ranges = load_unit_ranges(splits)
+            self.split_units = load_splits(splits)
+        except OSError:
+            self.unit_ranges, self.split_units = [], []
+        self.owner_ranges: dict[str, list[tuple[str, int, int]]] = {}
+        for u, sec, a, b in self.unit_ranges:
+            self.owner_ranges.setdefault(u, []).append((sec, a, b))
         self.ranges: dict[str, list[tuple[int, int]]] = {}
         unit = None
         try:
@@ -183,6 +239,14 @@ class _UnitSlices:
         j = self._bisect.bisect_left(addrs, hi)
         return [t for _, t in items[i:j]]
 
+    def _split_entry(self, unit_name: str) -> str:
+        from tools.coop.lib.object_size import find_split_unit
+        from tools.coop.lib.weak_dedup import resolve_unit
+        owner = resolve_unit(self.unit_ranges, unit_name)
+        su = find_split_unit(self.split_units, unit_name)
+        budget = (su.path, su.text_start, su.text_end) if su is not None else None
+        return "split:" + repr((owner, sorted(self.owner_ranges.get(owner, ())), budget))
+
     def digest(self, unit_name: str, names: set[str]) -> str:
         import hashlib
         u = unit_name.removeprefix("main/")
@@ -190,10 +254,23 @@ class _UnitSlices:
         for n in names:
             picked.update(self.sym_by_name.get(n, ()))
             picked.update(self.rows_by_name.get(n, ()))
+            # full_match._named_address: symbols whose short name is n, and
+            # n's own short name.  weak_dedup._has_retail_name: every
+            # "__"-prefix of n.
+            picked.update(self.sym_by_short.get(n, ()))
+            short = n.split("__", 1)[0]
+            if short and short != n:
+                picked.update(self.sym_by_name.get(short, ()))
+                picked.update(self.sym_by_short.get(short, ()))
+            pos = n.find("__", 1)
+            while pos != -1:
+                picked.update(self.sym_by_name.get(n[:pos], ()))
+                pos = n.find("__", pos + 1)
         picked.update(self.rows_by_unit.get(u, ()))
         for lo, hi in self.ranges.get(u, ()):
             picked.update(self._span(self.sym_addrs, self.sym_by_addr, lo, hi))
             picked.update(self._span(self.row_addrs, self.rows_by_addr, lo, hi))
+        picked.add(self._split_entry(unit_name))
         h = hashlib.sha1()
         for t in sorted(picked):
             h.update(t.encode())
@@ -338,7 +415,7 @@ def _save_text_memo(memo: dict) -> None:
     tmp.replace(TEXT_MEMO)
 
 
-def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, root: Path = ROOT) -> dict:
+def take(units: list[str] | None = None, jobs: int | None = None, build_ok: bool = True, root: Path = ROOT) -> dict:
     from tools.coop import run as runmod
     project, cfg = _project(root)
     all_units = project.load_objdiff_units()
@@ -353,6 +430,7 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
     # Function marks are cached per unit by (decomp object, retail object,
     # global inputs) so unchanged units are not re-diffed.
     import time
+    jobs = jobs or os.cpu_count() or 4
     t0 = time.monotonic()
     gkey = _global_key(cfg.region, root=root)
     cache_path = fn_cache_path(root)
@@ -380,7 +458,7 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
     # Data/extab results are cached on the same per-unit key (plus run.py,
     # which owns the linked-view / extab plumbing).
     dcache = cache.setdefault("__data__", {})
-    run_sha = _sha(ROOT / "tools" / "coop" / "run.py")
+    run_sha = _sha(ROOT / "tools" / "coop" / "run.py") + ":" + _files_key(cfg.region, _DATA_INPUTS, root)
     for u in all_units:
         fns, err = fn_results[u.name]
         dkey = f"{keys[u.name]}:{run_sha}" if keys[u.name] else None

@@ -10,6 +10,10 @@
 #include "monolib/scn/CScn.hpp" // Scn_GetFrameDelta / Scn_SetTimeScale
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 
+// Camera-depth bdat table names (cfCam_reloadDefaults indexes it by camera id).
+// First object in this TU's .data; its literals open the .sdata2 pool.
+const char* sCamBdatTableNameTable[3] = {"High", "Normal", "Low"};
+
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"

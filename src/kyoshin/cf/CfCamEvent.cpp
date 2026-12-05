@@ -444,12 +444,9 @@ __attribute__((section(".data"), used, nocommon)) __attribute__((aligned(8))) co
     0x3F000000,
     0x3F000000
 };
-__attribute__((section(".data"), used, nocommon)) __attribute__((aligned(4))) const unsigned char sCamBdatTableNameTable[0x0C] = {0};
 #pragma pop
 
 __declspec(section ".sdata2") __attribute__((used)) const float lbl_eu_80666268 = 0.0f;
 
 
-__declspec(section ".sdata2") __attribute__((used)) char lbl_eu_80666290[] = "Normal";
-__declspec(section ".sdata2") __attribute__((used)) char lbl_eu_80666298[] = "Low";
 

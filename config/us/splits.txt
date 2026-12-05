@@ -1910,8 +1910,8 @@ kyoshin/CArtsInfo.cpp:
 	.data        start:0x805369a0 end:0x80536b2c
 	.rodata        start:0x8050b000 end:0x8050b440
 	.sbss        start:0x80664748 end:0x80664768
-	.sdata        start:0x806628b8 end:0x806628c8
-	.sdata2     start:0x80668680 end:0x806686e0
+	.sdata        start:0x806628b8 end:0x806628C0
+	.sdata2     start:0x80668680 end:0x806686D8
 kyoshin/cf/CfNandManager.cpp:
 	extab       start:0x8001608C end:0x800161E0
 	extabindex  start:0x8002F1F4 end:0x8002F35C
@@ -1922,8 +1922,8 @@ kyoshin/cf/CfNandManager.cpp:
 	.data        start:0x80536b2c end:0x80536cf8
 	.rodata        start:0x8050b440 end:0x8050b488
 	.sbss        start:0x80664768 end:0x80664788
-	.sdata        start:0x806628c8 end:0x806628d8
-	.sdata2     start:0x806686e0 end:0x80668708
+	.sdata        start:0x806628C0 end:0x806628d8
+	.sdata2     start:0x806686D8 end:0x80668708
 kyoshin/code_802405F4.cpp:
 	extab       start:0x800161E0 end:0x80016208
 	extabindex  start:0x8002F35C end:0x8002F398

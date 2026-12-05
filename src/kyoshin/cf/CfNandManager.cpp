@@ -223,7 +223,9 @@ extern "C" void setMasterVolume__Fff(f32 a, f32 b);
 extern "C" void MenuSnd_SetSeVolPush_95F4(f32 v);
 extern "C" void MenuSnd_SetMasterAndPush_9510(f32 v);
 
-extern char* lbl_eu_806628C0;
+// Save-file name stem passed to kNandSaveNameFormat (first .sdata object;
+// its literal is the first .sdata2 constant of this TU).
+char* sNandSaveFileStem = "monado";
 extern u8 gmVoiceFlag5D;
 
 #pragma inline_max_size(0x4000)
@@ -973,7 +975,7 @@ void NandDispatchPendingEvent(void* self) {
                 u8* list = (u8*)mgr->mPending.mPayload;
                 ml::FixStr<32> name;
                 if (sub != 0) {
-                    name.format(kNandSaveNameFormat, lbl_eu_806628C0, sub);
+                    name.format(kNandSaveNameFormat, sNandSaveFileStem, sub);
                 } else {
                     name = &kNandSaveNameFormat[7];
                 }
@@ -1113,7 +1115,7 @@ void NandFlushEvts(void* self) {
         if (ev.mFieldE == 0) {
             fileName = &kNandSaveNameFormat[7];
         } else {
-            fileName.format(kNandSaveNameFormat, lbl_eu_806628C0, ev.mFieldE);
+            fileName.format(kNandSaveNameFormat, sNandSaveFileStem, ev.mFieldE);
         }
         u16 type = ev.mFieldC;
         if (type == 1 || type == 8 || type == 2) {

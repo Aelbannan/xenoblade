@@ -123,18 +123,6 @@ struct CArtsItemInfo {
 };
 
 
-// Six-byte item slot-type flags for the arts list loop (CArtsInfo_GetEquipValue): a
-// u32 + u16 loaded from the sdata objects at 0x80668688/0x8066868C, then
-// byte-indexed per loop iteration. The union gives the byte view without
-// pointer arithmetic.
-union CArtsSlotFlags {
-    struct {
-        u32 field_0x0;                  // +0x00
-        u16 field_0x4;                  // +0x04
-    } w;
-    u8 b[6];
-};
-
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // SjisDotToCommaEU is defined in code_80135FDC.cpp (C linkage);
 // CArtsInfo_DotToCommaDE is a same-unit retail symbol (unmangled, C linkage).
@@ -172,51 +160,6 @@ extern "C" int sprintf(char*, const char*, ...);
 // integer in r3.
 extern "C" s32 RoundHalfAway0(float);
 
-// Float constant in the small data area (sda21-accessed via lfs, promoted to
-// double for the arts-info sprintf vararg).
-extern float lbl_eu_806686A0;
-
-// Double constants in the small data area (sda21-accessed via lfd, used as
-// vararg doubles in the arts-info sprintf calls).
-extern double lbl_eu_806686C0;
-extern double lbl_eu_806686C8;
-
-// Double constant in the small data area (sda21-accessed via lfd): the
-// 2^52 + 2^31 bias (4503601774854144.0) subtracted in MWCC's s32->float
-// conversion trick.
-extern const double lbl_eu_80668698;
-
-// Double constant 2^52 (4503599627370496.0) in the small data area
-// (sda21-accessed via lfd): the bias subtracted after the 0x4330 magic for
-// MWCC's u32->float conversion.
-extern double lbl_eu_806686A8;
-
-// Float constant in the small data area (sda21-accessed via lfs) scaling the
-// converted double in CArtsInfo_FmtRow17.
-extern float lbl_eu_806686A4;
-
-// Float constants in the small data area (sda21-accessed via lfs): scaling
-// factors for the arts-level percentage computations in CArtsInfo_CalcDmg52.
-extern float lbl_eu_80668690;
-extern float lbl_eu_80668694;
-
-// Float scale for the arts-level percentage computation in CArtsInfo_FmtRow12
-// (percentage = 806686BC * level + base, sda21-accessed via lfs).
-extern float lbl_eu_806686BC;
-
-// Float constants in the small data area (sda21-accessed via lfs): fixed
-// values for the arts-type switch in CArtsInfo_FmtRow03 (field_0x55 0x68/0x69/0x70
-// overrides the first grid value).
-extern float lbl_eu_806686B0;
-extern float lbl_eu_806686B4;
-extern float lbl_eu_806686B8;
-
-// Item slot-type flags for the CArtsInfo_GetEquipValue list loop (6 bytes: a u32
-// followed by a u16 at 0x8066868C). Loaded as lwz + lhz, byte-indexed via
-// the CArtsSlotFlags union.
-extern u32 lbl_eu_80668688;
-extern u16 lbl_eu_8066868C;
-
 // Arts bdat file pointer used by CArtsInfo_GetEquipValue's final row lookup
 // (BdatGetU16Direct, value passed as the first argument).
 // void* (not u32): shared with kyoshin/cf/CItem.hpp (MWCC 10197).
@@ -224,10 +167,6 @@ extern u16 lbl_eu_8066868C;
 // --- CArtsInfo::OnFileEvent imports (retail C-linkage names) ---
 extern "C" void* Bdat_GetTable_AA34();
 void CArtsInfo_Refresh(CArtsInfo* self);
-
-// Float constant in the small data area (sda21-accessed via lfs): the anchor
-// pane x-translate written by OnFileEvent.
-extern float lbl_eu_806686D0;
 
 // CArtsInfo helpers defined in CArtsInfo.cpp. Retail mangles these names as
 // C++ free functions taking CArtsInfo*, so the declarations live here with

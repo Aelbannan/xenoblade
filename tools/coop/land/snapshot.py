@@ -50,13 +50,14 @@ FN_CACHE = ROOT / "tools" / "coop" / "land" / "state" / "fn_cache.json"
 # Inputs that change any unit's hexdiff verdict besides its own two objects.
 # Per-tree inputs come from *root* (e.g. an isolated landtree); tool scripts
 # always come from the main repo ROOT.
+# symbols.txt and targets.json are NOT whole-file inputs: hexdiff only looks
+# them up by name/address, so each unit keys on the slice that can reach it
+# (see _UnitSlices).  Everything else here is still all-or-nothing.
 _ROOT_GLOBAL_INPUTS = (
-    "config/{r}/symbols.txt",
     "config/{r}/splits.txt",
     "build/{r}/ldscript.lcf",
     "objdiff.json",
     "coop.json",
-    "tools/coop/targets.json",
 )
 _TOOL_GLOBAL_INPUTS = (
     "tools/coop/hexdiff.py",
@@ -92,14 +93,125 @@ def _global_key(region: str, root: Path = ROOT) -> str:
     return h.hexdigest()
 
 
-def _unit_key(project, unit, gkey: str, root: Path = ROOT) -> str | None:
+def _elf_names(path: Path) -> set[str]:
+    """Every string in the object's STRTAB sections (symbol names, defined or
+    referenced).  Over-approximates the names hexdiff can look up for it."""
+    import struct
+    try:
+        data = path.read_bytes()
+    except OSError:
+        return set()
+    if data[:4] != b"\x7fELF" or len(data) < 0x34:
+        return set()
+    end = ">" if data[5] == 2 else "<"
+    shoff, = struct.unpack_from(end + "I", data, 0x20)
+    shentsize, shnum = struct.unpack_from(end + "HH", data, 0x2E)
+    names: set[str] = set()
+    for i in range(shnum):
+        off = shoff + i * shentsize
+        if off + 0x28 > len(data):
+            break
+        _n, typ, _f, _a, sh_off, sh_size = struct.unpack_from(end + "IIIIII", data, off)
+        if typ == 3:  # SHT_STRTAB
+            names.update(x.decode("latin-1") for x in data[sh_off:sh_off + sh_size].split(b"\0") if x)
+    return names
+
+
+class _UnitSlices:
+    """Per-unit digest of the symbols.txt lines and targets.json rows a unit's
+    hexdiff verdict can depend on: entries named in either of its objects,
+    entries whose address falls inside its split ranges, and targets rows
+    owned by the unit.  A rename elsewhere leaves the digest unchanged."""
+
+    def __init__(self, region: str, root: Path = ROOT):
+        import bisect
+        self._bisect = bisect
+        self.sym_by_name: dict[str, list[str]] = {}
+        self.sym_by_addr: list[tuple[int, str]] = []
+        try:
+            for line in (root / "config" / region / "symbols.txt").read_text(encoding="utf-8", errors="replace").splitlines():
+                m = re.match(r"^(\S+)\s*=\s*(\S+?):(0x[0-9A-Fa-f]+)", line)
+                if not m:
+                    continue
+                self.sym_by_name.setdefault(m.group(1), []).append(line)
+                self.sym_by_addr.append((int(m.group(3), 16), line))
+        except OSError:
+            pass
+        self.sym_by_addr.sort()
+        self.sym_addrs = [a for a, _ in self.sym_by_addr]
+        self.rows_by_name: dict[str, list[str]] = {}
+        self.rows_by_unit: dict[str, list[str]] = {}
+        self.rows_by_addr: list[tuple[int, str]] = []
+        try:
+            rows = json.loads((root / "tools" / "coop" / "targets.json").read_text(encoding="utf-8")).get("targets", [])
+        except (OSError, ValueError):
+            rows = []
+        for row in rows:
+            txt = json.dumps(row, sort_keys=True)
+            for k in ("symbol", "function"):
+                v = row.get(k)
+                if isinstance(v, str) and v:
+                    self.rows_by_name.setdefault(v, []).append(txt)
+            u = row.get("unit")
+            if isinstance(u, str) and u:
+                self.rows_by_unit.setdefault(u.removeprefix("main/"), []).append(txt)
+            a = row.get("address")
+            try:
+                a = int(a, 16) if isinstance(a, str) else a
+            except ValueError:
+                a = None
+            if isinstance(a, int):
+                self.rows_by_addr.append((a, txt))
+        self.rows_by_addr.sort()
+        self.row_addrs = [a for a, _ in self.rows_by_addr]
+        self.ranges: dict[str, list[tuple[int, int]]] = {}
+        unit = None
+        try:
+            for line in (root / "config" / region / "splits.txt").read_text(encoding="utf-8").splitlines():
+                m = re.match(r"^(\S.*):\s*$", line)
+                if m:
+                    unit = None if m.group(1) == "Sections" else re.sub(r"\.[^./]+$", "", m.group(1))
+                    continue
+                m = re.match(r"^\s+(\S+)\s+start:(0x[0-9A-Fa-f]+)\s+end:(0x[0-9A-Fa-f]+)", line)
+                if m and unit is not None:
+                    self.ranges.setdefault(unit, []).append((int(m.group(2), 16), int(m.group(3), 16)))
+        except OSError:
+            pass
+
+    def _span(self, addrs, items, lo, hi):
+        i = self._bisect.bisect_left(addrs, lo)
+        j = self._bisect.bisect_left(addrs, hi)
+        return [t for _, t in items[i:j]]
+
+    def digest(self, unit_name: str, names: set[str]) -> str:
+        import hashlib
+        u = unit_name.removeprefix("main/")
+        picked: set[str] = set()
+        for n in names:
+            picked.update(self.sym_by_name.get(n, ()))
+            picked.update(self.rows_by_name.get(n, ()))
+        picked.update(self.rows_by_unit.get(u, ()))
+        for lo, hi in self.ranges.get(u, ()):
+            picked.update(self._span(self.sym_addrs, self.sym_by_addr, lo, hi))
+            picked.update(self._span(self.row_addrs, self.rows_by_addr, lo, hi))
+        h = hashlib.sha1()
+        for t in sorted(picked):
+            h.update(t.encode())
+            h.update(b"\n")
+        return h.hexdigest()
+
+
+def _unit_key(project, unit, gkey: str, root: Path = ROOT, slices: "_UnitSlices | None" = None) -> str | None:
     if unit.base_path is None or unit.target_path is None:
         return None
     b = unit.base_path if Path(unit.base_path).is_absolute() else root / unit.base_path
     t = unit.target_path if Path(unit.target_path).is_absolute() else root / unit.target_path
     if not b.is_file() or not t.is_file():
         return None
-    return f"{gkey}:{_sha(b)}:{_sha(t)}"
+    key = f"{gkey}:{_sha(b)}:{_sha(t)}"
+    if slices is not None:
+        key += ":" + slices.digest(unit.name, _elf_names(b) | _elf_names(t))
+    return key
 
 
 def _load_fn_cache(path: Path = FN_CACHE) -> dict:
@@ -158,8 +270,23 @@ def measure_data(project, cfg, unit_obj, layout, root: Path = ROOT) -> tuple[dic
 def measure_hard(root: Path = ROOT) -> tuple[dict[str, dict[str, int]], dict[str, dict[str, int]]]:
     """Per-unit and per-unpaired-header hard counts: faithful HARD + extra bans."""
     from tools.coop import faithful
-    m = faithful.measure("us", root=root)
-    hdr = faithful.measure_unpaired_headers(m, root=root)
+    memo = _load_text_memo()
+    faithful.SMELL_MEMO = memo.setdefault("smells", {})
+    bans_memo = memo.setdefault("bans", {})
+    try:
+        m = faithful.measure("us", root=root)
+        hdr = faithful.measure_unpaired_headers(m, root=root)
+    finally:
+        faithful.SMELL_MEMO = None
+
+    def ban_count(text: str) -> dict[str, int]:
+        import hashlib
+        key = hashlib.sha1(text.encode("utf-8", "surrogatepass")).hexdigest()
+        hit = bans_memo.get(key)
+        if hit is None:
+            hit = bans_memo[key] = bans.count(text)
+        bans_memo.setdefault("__used__", set()).add(key)
+        return hit
 
     def ban_counts(paths):
         tot: dict[str, int] = {}
@@ -168,7 +295,7 @@ def measure_hard(root: Path = ROOT) -> tuple[dict[str, dict[str, int]], dict[str
                 continue
             f = root / p
             if f.is_file():
-                for k, v in bans.count(f.read_text(encoding="utf-8", errors="replace")).items():
+                for k, v in ban_count(f.read_text(encoding="utf-8", errors="replace")).items():
                     tot["ban:" + k] = tot.get("ban:" + k, 0) + v
         return tot
 
@@ -177,7 +304,38 @@ def measure_hard(root: Path = ROOT) -> tuple[dict[str, dict[str, int]], dict[str
     for name, v in hdr.items():
         src = name.removeprefix(faithful.HEADER_PSEUDO_PREFIX)
         headers[name] = {**dict(v["hard"]), **ban_counts([src])}
+    _save_text_memo(memo)
     return units, headers
+
+
+TEXT_MEMO = ROOT / "tools" / "coop" / "land" / "state" / "text_memo.json"
+# Counter code: a change here drops the whole memo.
+_TEXT_MEMO_TOOLS = ("tools/coop/faithful.py", "tools/coop/land/bans.py")
+
+
+def _text_memo_tools_key() -> str:
+    return ":".join(_sha(ROOT / p) for p in _TEXT_MEMO_TOOLS)
+
+
+def _load_text_memo() -> dict:
+    """Per-text smell/ban counts from earlier runs (content-hash keyed)."""
+    try:
+        d = json.loads(TEXT_MEMO.read_text())
+    except (OSError, json.JSONDecodeError):
+        return {}
+    return d if d.get("tools") == _text_memo_tools_key() else {}
+
+
+def _save_text_memo(memo: dict) -> None:
+    out = {"tools": _text_memo_tools_key()}
+    for k in ("smells", "bans"):
+        d = memo.get(k, {})
+        used = d.pop("__used__", set())
+        out[k] = {h: v for h, v in d.items() if h in used}  # prune texts no longer present
+    TEXT_MEMO.parent.mkdir(parents=True, exist_ok=True)
+    tmp = TEXT_MEMO.with_name(f".{TEXT_MEMO.name}.tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(out))
+    tmp.replace(TEXT_MEMO)
 
 
 def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, root: Path = ROOT) -> dict:
@@ -199,28 +357,50 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
     gkey = _global_key(cfg.region, root=root)
     cache_path = fn_cache_path(root)
     cache = _load_fn_cache(cache_path)
-    keys = {u.name: _unit_key(project, u, gkey, root=root) for u in all_units}
-    todo = [u for u in all_units if not (keys[u.name] and cache.get(u.name, [None])[0] == keys[u.name])]
+    slices = _UnitSlices(cfg.region, root=root)
+    keys = {u.name: _unit_key(project, u, gkey, root=root, slices=slices) for u in all_units}
+    verify = os.environ.get("XB_FN_CACHE_VERIFY") == "1"  # re-diff everything, report cache disagreements
+    todo = [u for u in all_units if verify or not (keys[u.name] and cache.get(u.name, [None])[0] == keys[u.name])]
+    stale_hits = {u.name: cache[u.name][1] for u in todo
+                  if verify and keys[u.name] and cache.get(u.name, [None])[0] == keys[u.name]}
     fn_results = {u.name: (cache[u.name][1], "") for u in all_units if u not in todo}
     with ThreadPoolExecutor(max_workers=jobs) as ex:
         fn_results.update(zip([u.name for u in todo], ex.map(lambda u: measure_functions(u.name, root=root), todo)))
+    for name, cached in stale_hits.items():
+        fresh = fn_results[name][0]
+        if fresh is not None and fresh != cached:
+            print(f"[fn-cache] STALE HIT {name}: cache disagrees with a fresh diff", file=sys.stderr)
     for u in todo:
         fns, err = fn_results[u.name]
         if fns is not None and not err and keys[u.name]:
             cache[u.name] = [keys[u.name], fns]
-    _save_fn_cache(cache, cache_path)
     out["measured"] = len(todo)
     print(f"[time] hexdiff {len(todo)}/{len(all_units)} units {time.monotonic() - t0:.0f}s", file=sys.stderr, flush=True)
     t0 = time.monotonic()
+    # Data/extab results are cached on the same per-unit key (plus run.py,
+    # which owns the linked-view / extab plumbing).
+    dcache = cache.setdefault("__data__", {})
+    run_sha = _sha(ROOT / "tools" / "coop" / "run.py")
     for u in all_units:
         fns, err = fn_results[u.name]
-        try:
-            data, extab = measure_data(project, cfg, u, layout, root=root)
-        except Exception as exc:  # measurement failure is recorded, never treated as a pass
-            data, extab, err = {}, None, (err + f" data:{exc!r}").strip()
+        dkey = f"{keys[u.name]}:{run_sha}" if keys[u.name] else None
+        hit = dcache.get(u.name)
+        if dkey and hit and hit[0] == dkey and not verify:
+            data, extab = hit[1], hit[2]
+        else:
+            try:
+                data, extab = measure_data(project, cfg, u, layout, root=root)
+                if verify and dkey and hit and hit[0] == dkey and [hit[1], hit[2]] != [data, extab]:
+                    print(f"[fn-cache] STALE DATA HIT {u.name}", file=sys.stderr)
+                if dkey:
+                    dcache[u.name] = [dkey, data, extab]
+            except Exception as exc:  # measurement failure is recorded, never treated as a pass
+                data, extab, err = {}, None, (err + f" data:{exc!r}").strip()
+                dcache.pop(u.name, None)
         out["units"][u.name] = {"fns": fns or {}, "data": data, "extab": extab}
         if fns is None or err:
             out["errors"][u.name] = err or "no hexdiff result"
+    _save_fn_cache(cache, cache_path)
     print(f"[time] data/extab {time.monotonic() - t0:.0f}s", file=sys.stderr, flush=True)
     t0 = time.monotonic()
     hard, headers = measure_hard(root=root)

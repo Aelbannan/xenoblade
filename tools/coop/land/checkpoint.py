@@ -45,6 +45,8 @@ STEPS = [
     ("hazards", [PY, "tools/coop/check_script_hazards.py"]),
 ]
 
+SERIAL_STEPS = ("build", "link-gate")
+
 
 @dataclass(frozen=True)
 class _Fn:
@@ -194,22 +196,42 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     LOGS.mkdir(parents=True, exist_ok=True)
     bad = 0
-    for name, cmd in STEPS:
+
+    def run_step(step):
+        name, cmd = step
         log = LOGS / f"{name}.log"
         t0 = time.monotonic()
         with log.open("w") as fh:
             rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT).returncode
         tail = (log.read_text().strip().splitlines() or [""])[-1][:150]
-        tail = f"[{time.monotonic() - t0:.0f}s] {tail}"
+        return name, rc, f"[{time.monotonic() - t0:.0f}s] {tail}", log
+
+    def report(name, rc, tail, log) -> int:
         if rc == 0:
             print(f"PASS  {name:<16} {tail}")
         elif name in KNOWN_FAIL:
             print(f"KNOWN {name:<16} {tail}   [{KNOWN_FAIL[name]}]  log {log}")
         else:
-            bad += 1
             print(f"FAIL  {name:<16} rc={rc} {tail}  log {log}")
+            return 1
+        return 0
+
+    # build and link-gate write build/ and run serially; every later gate only
+    # reads the built tree, so they run concurrently.
+    serial = [s for s in STEPS if s[0] in SERIAL_STEPS]
+    rest = [s for s in STEPS if s[0] not in SERIAL_STEPS]
+    built = True
+    for step in serial:
+        name, rc, tail, log = run_step(step)
+        bad += report(name, rc, tail, log)
         if name == "build" and rc != 0:
+            built = False
             break
+    if built:
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=len(rest)) as ex:
+            for name, rc, tail, log in ex.map(run_step, rest):
+                bad += report(name, rc, tail, log)
     if BASE.is_file() and REPORT.is_file():
         ok, lines = compare(BASE, REPORT)
         bad += not ok

@@ -78,12 +78,19 @@ same `hexdiff.lock`), then a whole-tree snapshot:
 
 - per-function marks from `hexdiff --all --json --no-build --no-baseline` (cached per unit in
   `tools/coop/land/state/fn_cache.json` for the main tree or `<landtree>/build/fn_cache.json` for an
-  isolated landtree, keyed by the decomp/retail object shas plus a global key over the tree's
-  `symbols.txt`/`splits.txt`/`ldscript.lcf`/`objdiff.json`/`coop.json`/`tools/coop/targets.json` and
-  the tool scripts `hexdiff.py`/`postprocess_reloc_names.py`/`tools/coop/lib/*.py`; errored units
-  are never cached);
-- per-section identical data bytes and extab pass/fail;
-- per-unit and per-unpaired-header hard counts: faithful HARD categories plus `bans.py` counters;
+  isolated landtree). The key is the decomp/retail object shas, a global key over the tree's
+  `splits.txt`/`ldscript.lcf`/`objdiff.json`/`coop.json` and the tool scripts
+  `hexdiff.py`/`postprocess_reloc_names.py`/`tools/coop/lib/*.py`, and a per-unit **slice** of
+  `symbols.txt` and `targets.json`: the entries named in either object's string table, the
+  entries inside the unit's split ranges, and the targets rows owned by the unit. A rename
+  therefore re-diffs only the units that can see it (seconds, not the ~4 min of a full re-diff).
+  Errored units are never cached. `XB_FN_CACHE_VERIFY=1` re-diffs everything and prints
+  `STALE HIT` for any unit whose cached marks or data disagree with a fresh measurement;
+- per-section identical data bytes and extab pass/fail (cached on the same per-unit key plus
+  `tools/coop/run.py`);
+- per-unit and per-unpaired-header hard counts: faithful HARD categories plus `bans.py` counters
+  (each file's counts memoized by content hash, and for smells the real-class set, in
+  `tools/coop/land/state/text_memo.json`, dropped whenever `faithful.py` or `bans.py` changes);
 - link result (missing / multiply-defined names).
 
 Snapshots are stamped with the ban-counter set (`ban_keys`), `tree`, `tree_state`, and `root`; a

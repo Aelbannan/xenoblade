@@ -1142,7 +1142,31 @@ def _count_soft(key: str, pat: re.Pattern, code: str) -> int:
     return len(pat.findall(code))
 
 
+# Optional content-hash memo for count_smells, keyed by (text, real-class set).
+# The land gate installs a dict here and persists it between runs; it is None
+# (disabled) for every other caller.
+SMELL_MEMO: dict | None = None
+_REAL_KEY: dict[int, str] = {}
+
+
 def count_smells(text: str, *, structural: bool = True, root: Path | None = None) -> tuple[dict[str, int], dict[str, int]]:
+    if SMELL_MEMO is None:
+        return _count_smells(text, structural=structural, root=root)
+    import hashlib
+    real = real_classes(root=root)
+    rk = _REAL_KEY.get(id(real))
+    if rk is None:
+        rk = _REAL_KEY[id(real)] = hashlib.sha1("\n".join(sorted(real)).encode()).hexdigest()
+    key = hashlib.sha1(f"{int(structural)}\0{rk}\0{text}".encode("utf-8", "surrogatepass")).hexdigest()
+    hit = SMELL_MEMO.get(key)
+    if hit is None:
+        hard, soft = _count_smells(text, structural=structural, root=root)
+        hit = SMELL_MEMO[key] = [hard, soft]
+    SMELL_MEMO.setdefault("__used__", set()).add(key)
+    return dict(hit[0]), dict(hit[1])
+
+
+def _count_smells(text: str, *, structural: bool = True, root: Path | None = None) -> tuple[dict[str, int], dict[str, int]]:
     """Line-regex smells plus (unless disabled) whole-file overlay definitions.
 
     ``structural=False`` is used by the finish-line census, which calls this

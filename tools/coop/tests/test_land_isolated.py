@@ -880,13 +880,35 @@ class IsolatedBaselineAndExtensionlessTests(unittest.TestCase):
             self.assertEqual(snapshot.fn_cache_path(land), land / "build" / "fn_cache.json")
             self.assertNotEqual(snapshot.fn_cache_path(land), snapshot.fn_cache_path(main))
 
-            k_land_1 = snapshot._global_key("us", root=land)
-            # Editing main's targets.json must NOT affect land's global key
+            # targets.json is keyed per unit (sliced), not through the global key.
+            names = {"land_renamed", "main_only"}
+
+            def digest():
+                return snapshot._UnitSlices("us", root=land).digest("main/u", names)
+
+            k_land_1 = digest()
+            # Editing main's targets.json must NOT affect land's unit digests
             _write(main / "tools/coop/targets.json", '{"targets": [{"symbol": "main_only"}]}\n')
-            self.assertEqual(snapshot._global_key("us", root=land), k_land_1)
-            # Editing land's targets.json MUST change land's global key
+            self.assertEqual(digest(), k_land_1)
+            # Editing land's targets.json MUST change the digest of a unit naming it
             _write(land / "tools/coop/targets.json", '{"targets": [{"symbol": "land_renamed"}]}\n')
-            self.assertNotEqual(snapshot._global_key("us", root=land), k_land_1)
+            self.assertNotEqual(digest(), k_land_1)
+
+    def test_unit_slice_ignores_renames_in_other_units(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            _write(root / "config/us/splits.txt",
+                   "kyoshin/A.cpp:\n\t.text       start:0x80000000 end:0x80000100\n"
+                   "kyoshin/B.cpp:\n\t.text       start:0x80000100 end:0x80000200\n")
+            sym = ("fnA = .text:0x80000000; // type:function size:0x100\n"
+                   "fnB = .text:0x80000100; // type:function size:0x100\n")
+            _write(root / "config/us/symbols.txt", sym)
+            _write(root / "tools/coop/targets.json", '{"targets": []}\n')
+            a1 = snapshot._UnitSlices("us", root=root).digest("main/kyoshin/A", {"fnA"})
+            b1 = snapshot._UnitSlices("us", root=root).digest("main/kyoshin/B", {"fnB"})
+            _write(root / "config/us/symbols.txt", sym.replace("fnB =", "fnB_renamed ="))
+            self.assertEqual(snapshot._UnitSlices("us", root=root).digest("main/kyoshin/A", {"fnA"}), a1)
+            self.assertNotEqual(snapshot._UnitSlices("us", root=root).digest("main/kyoshin/B", {"fnB"}), b1)
 
     def test_runner_main_isolated_uses_landtree_cache_not_state_last_snapshot(self):
         with tempfile.TemporaryDirectory() as td:

@@ -19,6 +19,10 @@
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CSuddenCommu.hpp"
 
+// Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
+// name, while the uses below fold to pooled literals.
+const float lbl_eu_80666B08 = 32.2f;
+
 namespace cf {
 // CfObjectPoint: leaf over CfObject so slot 0x70 is CfObject_notifyEventDone
 // (deleted local dummy pad list). novtable - never constructed in this TU.
@@ -122,7 +126,7 @@ int cf::CfObjectPc::CfObject_UnkVirtualFunc2() {
     dispatchItemLoad(self, 0x10000000);
     CfObjectMove_setRegionAttached((u8*)((u32)self + 0x3E9C), 1);
     u8* region = self + 0x44A8;
-    ColiSetMoveVec2(region, 0, lbl_eu_80666B0C, lbl_eu_80666B10);
+    ColiSetMoveVec2(region, 0, 0.6f, 1.8f);
     *(u16*)(region + 0xB2) = 100;
     return 1;
 }
@@ -143,7 +147,7 @@ reinterpret_cast<cf::CActorParam*>(CActorParam_getCopyParam()));
 void cf::CfObjectPc::CfObject_UnkVirtualFunc3() {
     ((CfObjectPcSubFields*)this)->field_0x4568 = 1;
     dispatchItemLoad((u8*)this, 0x00100000);
-    ((CfObjectPcSubFields*)this)->field_0x45C0 = lbl_eu_80666B14;
+    ((CfObjectPcSubFields*)this)->field_0x45C0 = 0.0f;
 }
 
 // vf0x5E4: refresh the arts data for this PC's row and reset the sub-object
@@ -165,9 +169,9 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
     // three calls below, but MWCC value-numbers the identical receiver
     // conversions into one callee-saved temp regardless of spelling (see
     // MWCC_PATTERNS.md 7j negative result). Known unmatchable residual.
-    this->cf::CfObject::CfObject_setMoveValue(lbl_eu_80666B18);
-    this->cf::CfObject::CfObject_setMoveScale(lbl_eu_80666B1C);
-    this->cf::CfObjectMove::CfObjectMove_recordMoveValue(lbl_eu_80666B20);
+    this->cf::CfObject::CfObject_setMoveValue(lbl_eu_80666B08);
+    this->cf::CfObject::CfObject_setMoveScale(5.0f / lbl_eu_80666B08);
+    this->cf::CfObjectMove::CfObjectMove_recordMoveValue(0.5f * lbl_eu_80666B08);
 }
 
 
@@ -402,19 +406,16 @@ void cf::CfObjectPc::CActorParam_resetArtsStatus(void* arts) {
     int n = this->CActorParam_getStatusCount();
     if (n <= 1) {
         int idx = this->CActorParam_getStatusCount();
-        // (float)(s32) builtin cast: MWCC emits the 0x43300000 biased-magic
-        // conversion (single-rounded fsubs) whose pooled constant is the
-        // retail lbl_eu_80666B30 literal.
         float v = (float)scale[idx];
         f->field_0x1824 =
-            f->field_0x1824 * (lbl_eu_80666B24 + v / lbl_eu_80666B28);
+            f->field_0x1824 * (1.0f + v / 100.0f);
     } else {
         int n2 = this->CActorParam_getStatusCount();
         if (n2 >= 3) {
             int idx = this->CActorParam_getStatusCount();
             float v = (float)scale[idx];
             f->field_0x1824 =
-                f->field_0x1824 / (lbl_eu_80666B24 + v / lbl_eu_80666B28);
+                f->field_0x1824 / (1.0f + v / 100.0f);
         }
     }
 }
@@ -586,20 +587,15 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
             float newGauge = Scn_GetFrameDelta(gmScene) * sv +
                 ((CfObjectPcSubFields*)self)->field_0x45C0;
             ((CfObjectPcSubFields*)self)->field_0x45C0 = newGauge;
-            double thr = (double)(int)((vC & 0xFF) * 30);
-            if (newGauge < thr) return 1;
+            if (newGauge < (float)(int)((u8)vC * 30)) return 1;
             u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
-            double base = (double)(int)(vD & 0xFF) - 4503599627370496.0;
-            float dmg = lbl_eu_80666B38 *
-                (base * self->CActorParam_getDamageScale());
+            float dmg = 0.01f * ((float)(u8)vD * self->CActorParam_getDamageScale());
             if (isBattleStatusActive((u8*)self + 8, 0xE9)) {
                 cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(findBattleStatusEntry((u8*)self + 8, 0xE9));
-                double dT = (double)(int)e->unk10;
-                dmg = dmg * (lbl_eu_80666B24 -
-                    ((dT - lbl_eu_80666B30) / lbl_eu_80666B28));
+                dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
             }
             float dv = (float)(int)dmg;
-            if (dv == lbl_eu_80666B14) dv = lbl_eu_80666B24;
+            if (dv == 0.0f) dv = 1.0f;
             u8* moveSub = (u8*)self;
             if (self != NULL) {
                 moveSub += 0x3E9C;
@@ -608,19 +604,19 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
                 float hp = self->CActorParam_getHp();
                 if (hp <= dv) {
                     dv = self->CActorParam_getHp() -
-                        lbl_eu_80666B24;
+                        1.0f;
                 }
             }
-            if (dv != lbl_eu_80666B14) {
+            if (dv != 0.0f) {
                 self->CActorParam_addHp(-dv);
-                cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, lbl_eu_80666B24);
+                cf::CfSoundMan::playActorSound(0, 0x1AE, 0, 0, 1.0f);
             }
-            ((CfObjectPcSubFields*)self)->field_0x45C0 = lbl_eu_80666B14;
+            ((CfObjectPcSubFields*)self)->field_0x45C0 = 0.0f;
             return 1;
         }
     }
 resetGauge:
-    ((CfObjectPcSubFields*)self)->field_0x45C0 = lbl_eu_80666B14;
+    ((CfObjectPcSubFields*)self)->field_0x45C0 = 0.0f;
     return 0;
 }
 
@@ -661,29 +657,4 @@ void cf::CfObjectPc::triggerActionRefreshB() { this->dispatchPlayerBranch(); }
 __attribute__((used, aligned(4)))
 const char lbl_eu_804FC5EC[0x5C] = "tp_atk\0tp_arts\0tp_atkdmg\0tp_artsdmg\0wpn_type\0JUhead\0level_exp\0mat_no\0map\0interval\0dmg";
 
-// .sdata2 pool (retail 0x40) as typed consts in retail declaration order.
-// lbl_eu_80666B08 has no code use in this TU; it is still part of the retail
-// pool. The two doubles are the int/uint-double conversion magic (HI + 2^52).
-__attribute__((used))
-const float lbl_eu_80666B08 = 32.2f;
-__attribute__((used))
-const float lbl_eu_80666B0C = 0.6f;
-__attribute__((used))
-const float lbl_eu_80666B10 = 1.8f;
-__attribute__((used))
-const float lbl_eu_80666B14 = 0.0f;
-__attribute__((used))
-const float lbl_eu_80666B18 = 32.2f;
-__attribute__((used))
-const float lbl_eu_80666B1C = 0.1552795f;
-__attribute__((used))
-const float lbl_eu_80666B20 = 16.1f;
-__attribute__((used))
-const float lbl_eu_80666B24 = 1.0f;
-__attribute__((used))
-const float lbl_eu_80666B28 = 100.0f;
-__attribute__((used))
-const double lbl_eu_80666B30 = 4503601774854144.0;
-__attribute__((used))
-const float lbl_eu_80666B38 = 0.01f;
 

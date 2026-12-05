@@ -72,20 +72,6 @@ extern u32 gmGameFlags;
 extern u16 gmGlobalFlag42;   // mode words checked by CfObject_UnkVirtualFunc26 (== 4 / == 1)
 extern u16 gmGlobalFlag44;
 #include "kyoshin/cf/CfGameManagerData.hpp"  // canonical gmScene owner
-// Movement-speed constants (sdata2, retail unmangled names) used by
-// CfObjectMove_updateSpeedA8 (lbl_eu_80666AA4/AA8/AAC/AB0 + ml::epsilon) and
-// CfObject_setMoveTargetPtr (lbl_eu_80666AD0 scale).
-extern const float lbl_eu_80666AA4;
-extern const float lbl_eu_80666AA8;
-extern const float lbl_eu_80666AAC;
-extern const float lbl_eu_80666AB0;
-extern const float lbl_eu_80666AD0;
-// Movement constants for CfObjectMove_testMoveProximity: lbl_eu_80666A98 is the squared-
-// distance threshold, lbl_eu_80666A9C the fallback distance, lbl_eu_80666AA0
-// the addend applied when the camera/player distance check fails.
-extern const float lbl_eu_80666A98;
-extern const float lbl_eu_80666A9C;
-extern const float lbl_eu_80666AA0;
 // ScnRes_ResolveGroundHeight tail factor used by CfObjectMove_resetMoveTarget.
 extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/10505 on mixed spellings)
 

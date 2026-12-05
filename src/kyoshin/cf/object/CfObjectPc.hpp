@@ -77,9 +77,6 @@ extern "C" void CfResPcImpl_loadPcState(u8* obj);                   // CfResPcIm
 void UIBattleReleaseAll();                          // camera/screen reset
 extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg); // CActorParam.cpp
 extern "C" int UIWin_HasPendingUpdate(int flag);                   // CfObjectImplWalker.cpp
-extern const float lbl_eu_80666B24;   // .sdata2 gauge constants (UnkVirtualFunc4)
-extern const float lbl_eu_80666B28;
-extern const double lbl_eu_80666B30; // 4503601774854144.0 (2^52+2^51): doubles as the int->double biased-magic constant
 extern "C" void BpsStateQueueDamage(u8* obj, int a, int b, int c);
 extern "C" void CtrlObjectParam_BumpArtsCounter(u8* obj, int flag);
 extern "C" int CtrlObjectParam_ReapplyArtsSet(u8* obj);
@@ -88,14 +85,8 @@ extern "C" void fireLvUpCombo(u8* obj, int learned);
 // .rodata literal copied onto the stack by UnkVirtualFunc4 (struct defined
 // below); bdat file ptr.
 
-// sdata2 literals referenced by the CfObjectPc methods.
+// Gravity constant (defined in CfObjectPc.cpp; read by CfResPcImpl).
 extern const float lbl_eu_80666B08;
-extern const float lbl_eu_80666B14;
-extern const float lbl_eu_80666B0C;
-extern const float lbl_eu_80666B10;
-extern const float lbl_eu_80666B18;
-extern const float lbl_eu_80666B1C;
-extern const float lbl_eu_80666B20;
 
 // Pointee of the +0x3F60 resource pointer (+0x4B0 byte / flag word at
 // +0x4EC).
@@ -109,7 +100,6 @@ struct PcResFlagsObj {
 // Imports used by CfObjectPc_refreshGauge.
 extern u16 gmGlobalFlag42;
 extern u16 gmGlobalFlag44;
-extern const float lbl_eu_80666B38;
 extern "C" {
 void* Bdat_GetTable_AA34();
 

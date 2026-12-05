@@ -3627,22 +3627,3 @@ int CItemExt_getSize8_dup(CItemExt*) { return 8; }
 // constructors, so the compiler emits this static initializer for them.
 CItemFour lbl_eu_80573E18;
 CItemFour lbl_eu_80573EEC;
-
-
-// cf::CfBdat file-data statics live in this unit's .sbss slice (retail ownership).
-void* cf::CfBdat::spCurGimListFileData;
-void* cf::CfBdat::spCurElvGmFileData;
-void* cf::CfBdat::spCurWarpGmFileData;
-void* cf::CfBdat::spCurJumpGmFileData;
-void* cf::CfBdat::spCurItemGmFileData;
-void* cf::CfBdat::spCurGimSvOffFileData;
-void* cf::CfBdat::spCurGimEneFileData;
-void* cf::CfBdat::spCurDropNmlListFileData;
-void* cf::CfBdat::spCurDropRarListFileData;
-void* cf::CfBdat::spCurDropSprListFileData;
-void* cf::CfBdat::spBtlPsvSkillFileData;
-void* cf::CfBdat::spBtlPssListFileData;
-void* cf::CfBdat::spBtlCrystalNameListFileData;
-void* cf::CfBdat::spMnuItemFileData;
-void* cf::CfBdat::spMnuEveStartFileData;
-void* cf::CfBdat::spMnuEveTableFileData;

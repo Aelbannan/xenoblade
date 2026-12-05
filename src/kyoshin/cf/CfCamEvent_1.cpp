@@ -1142,7 +1142,7 @@ int CamEvtPickWeightedRow(int unused, int type_, CamEventSrc* src, CamEventTarge
     u8 c0, c1, c2, w, w2;                   // per-row column bytes
 
     Bdat_GetTable_AA34();
-    g = cfCamEventBdatTableA;
+    g = cf::CfBdat::spBtlCamListFileData;
     *outRow = 0;
     *outCol = 0;
     if (type_ == 0x2b) return 0;
@@ -1539,7 +1539,7 @@ void* CamEvtBuildFollowState(
     // f14/f18, signed for the four aim triplets).
     // Retail materialises the bdat pointer and column-name base only here,
     // after the row has been picked.
-    bdat = cfCamEventBdatTableB;
+    bdat = cf::CfBdat::spBtlCamDataListFileData;
     colBase = (const char*)cfCamEventAssertStrings;
     colVal[0] = getBdatStringColumnValue(bdat, colBase + 0x19, row);
     tbl.h00 = colVal[0];

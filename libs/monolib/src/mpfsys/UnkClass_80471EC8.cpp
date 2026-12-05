@@ -1807,13 +1807,8 @@ extern "C" void sinit_80474F7C(void)
 }
 
 
-extern "C" u32 lbl_eu_80523D80;  // .rodata: string
-extern "C" u32 lbl_eu_8056DB90;  // .data: object
-
-// [.sdata] 0x80663848-0x80663868 (0x20 = 32B)
-// Definition order matters: MWCC packs .sdata in first-definition order and
-// retail has the pointer pair at +0x00/+0x04 BEFORE the two floats.
-extern "C" u32 lbl_eu_80663848[2] = { (u32)&lbl_eu_80523D80, (u32)&lbl_eu_8056DB90 };
+// [.sdata] 0x80663850-0x80663868 (0x18 = 24B). The word pair before it
+// (0x80663848) is LOD::LODMemMan's RTTI, owned by LODMemMan.o.
 
 // Float constants shared with initLayerRecords/simulateLayer. Retail bit
 // patterns are 0x3B03126F / 0x3BA3D70A; use decimal literals (which round to

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "kyoshin/cf/CfGimmick.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/CTaskGameImports.hpp"   // CTaskGameCamView
 #include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
@@ -826,8 +827,8 @@ extern "C" int CfGimmick_PostGimmickName(int index) {
     s32 cnt;
     const char* name;
     if (index != 0) {
-        if (gGimmickBdatFile != 0) {
-            bdat = (u8*)gGimmickBdatFile;
+        if (cf::CfBdat::spCurGimMessFileData != 0) {
+            bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
             Bdat_GetTable_AA34();
             // Named cap/cnt like the matched CfGimmick_LookupBdatGimmickName: B41C's result
             // stays callee-saved across the B1EC call.
@@ -872,7 +873,7 @@ extern "C" unsigned int CfGimmick_IsMessageSystemBusy() {
 
 extern "C" void* CfGimmick_LookupBdatGimmickName(int index, int mod) {
     if (index != 0) {
-        u8* bdat = (u8*)gGimmickBdatFile;
+        u8* bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
         if (bdat != 0) {
             Bdat_GetTable_AA34();
             // Sequence the two row-capacity calls so the first (B41C) result is
@@ -927,7 +928,7 @@ extern "C" void CfGimmick_UpdateProximity(CfGimmickReg* self, const ml::CVec3* p
         u8* bdat;
         if (index == 0)
             goto defaultName;
-        bdat = (u8*)gGimmickBdatFile;
+        bdat = (u8*)cf::CfBdat::spCurGimMessFileData;
         if (bdat == 0)
             goto defaultName;
         Bdat_GetTable_AA34();

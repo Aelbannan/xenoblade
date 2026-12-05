@@ -167,6 +167,9 @@ def main(argv=None):
     ap.add_argument("--unit", help="only rows whose US or JP owner is this unit")
     ap.add_argument("--kind", action="append", help="only these kinds (misowned, us_unowned, jp_unowned, jp_unit_missing_in_us)")
     ap.add_argument("--rows", action="store_true", help="print every symbol row")
+    ap.add_argument("--trusted", action="store_true",
+                    help="'offset' pairings whose JP name is a real (map) name; JP splits around "
+                         "generated lbl_ names are themselves guesses and can be off by a TU")
     ap.add_argument("--confident", action="store_true",
                     help="only 'offset' pairings (equal spans between anchors); 'aligned' ones are size-sequence guesses")
     ap.add_argument("--json", help="write rows + runs to this path")
@@ -176,8 +179,10 @@ def main(argv=None):
         rows = [r for r in rows if a.unit in (r["us_unit"], r["jp_unit"])]
     if a.kind:
         rows = [r for r in rows if r["kind"] in a.kind]
-    if a.confident:
+    if a.confident or a.trusted:
         rows = [r for r in rows if r["confidence"] == "offset"]
+    if a.trusted:
+        rows = [r for r in rows if not GENERATED.match(r["jp_name"]) and "_typestr" not in r["jp_name"]]
     rs = runs(rows)
     by = Counter((r["section"], r["kind"], r["confidence"]) for r in rows)
     print(f"data-owner sweep US vs JP: {len(rows)} symbols in {len(rs)} runs, {sum(r['size'] for r in rows):#x} bytes")

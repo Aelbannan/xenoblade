@@ -1312,12 +1312,10 @@ extern "C" void* findObjectById__Fi(int id);
 extern "C" void* func_800BBC0C(void* obj);
 extern "C" f32   lbl_eu_8066641C;
 extern "C" f32   lbl_eu_80666418;
-extern "C" void* cfCamEventBdatTableB;   // event-cam bdat table pointer
 extern "C" const char cfCamEventAssertStrings[0xf4];
 extern "C" u32   Bdat_GetMaxRow_B1EC(void* self);
 extern "C" void* Bdat_GetTable_AA34(void);
 u32   Bdat_GetRowBase_B41C(void* bdat);
-extern void* cfCamEventBdatTableA;      // sbss bdat-table pointer (set by Bdat_GetTable_AA34)
 extern char  cfCamEventSdaFloat[8];   // sdata column-name buffer (digit at +4)
 extern char  lbl_eu_80527638[0xA]; // data column-name buffer (digit at +8)
 using nw4r::math::Atan2FIdx;

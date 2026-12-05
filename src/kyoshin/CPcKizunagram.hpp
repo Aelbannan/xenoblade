@@ -225,8 +225,6 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 
 // Layout animation helpers from code_80135FDC (retail unmangled AnimRewindFrame).
 
-// BDAT table pointer (loaded via sda21 by KizunagramRebuildSlotList / KizunagramStoreChartEntry).
-extern "C" u32 gKizunagramBdatTableId;
 
 // Format-string constants blended into a column-name buffer (KizunagramRebuildSlotList).
 extern "C" u32 lbl_eu_806688A8;

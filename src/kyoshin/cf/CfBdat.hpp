@@ -17,7 +17,6 @@ extern "C" u32 Tok_ParseFile(const char* path);
 
 // Retail sbss bdat file-pointer globals (anonymous lbl_eu_* labels in retail).
 // The CfBdat static members are kept for the file-data assignment functions.
-extern u8* gLockBdatTable;      // lock-gimmick BDAT table (.sbss)
 extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
 extern float lbl_eu_8066418C;   // fld-map cache float
 

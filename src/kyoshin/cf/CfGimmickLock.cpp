@@ -26,7 +26,7 @@ extern "C" void* __ct__cf_CfGimmickLock(cf::CfGimmickLock* self, u16 row) {
     self->typeId = 2;
 
     void* bdat = Bdat_GetTable_AA34();
-    void* holder = gLockBdatTable;
+    void* holder = cf::CfBdat::spCurFieldLockFileData;
     self->rowId = row;
 
     CfGimmick_LoadBdatAreaPos(self, &self->position, bdat, &holder);
@@ -538,9 +538,8 @@ int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target) {
 // typed data sections -- source shape for retail bytes
 // .rodata 0x20: RTTI name string followed by the BDAT column-name string.
 extern "C" {
-extern char lbl_eu_80508668[];
-extern char lbl_eu_805358EC[];
+extern char lbl_eu_80535924[];
 }
 __attribute__((used)) const char lbl_eu_805086D8[0x14] = "cf::CfGimmickLock";
 
-__attribute__((used)) const void* __RTTI__Q22cf12CfGimmickElv[2] = { lbl_eu_80508668, lbl_eu_805358EC };
+__attribute__((used)) const void* __RTTI__Q22cf13CfGimmickLock[2] = { lbl_eu_805086D8, lbl_eu_80535924 };

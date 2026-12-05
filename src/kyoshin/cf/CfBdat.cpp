@@ -14,8 +14,7 @@ __declspec(section ".sdata") __attribute__((used, aligned(8))) char lbl_eu_80662
 // Plain BDAT file-name literals at their real getFP/format use sites.
 extern "C" void Bdat_GetTable_AA34();
 extern "C" u32 getBdatStringColumnValue(void* b, const char* c, s32 i);
-extern "C" void *cfCamEventBdatTableA, *cfCamEventBdatTableB, *gGimmickBdatFile;
-extern "C" u32 gKizunagramBdatTableId; extern void* gpBattleCtrlBdatTable;
+extern void* gpBattleCtrlBdatTable;
 static void* mapName(void*& dst, const char* fmt, int m, int a) { char n[0x40]; snprintf(n, sizeof(n), fmt, m, a); return dst = getFP(n); }
 void cf::CfBdat::loadBdatFileTable() { Bdat_GetTable_AA34();
     ::cf::CfBdat::spBtlPcListFileData = getFP("BTL_pclist");
@@ -25,8 +24,8 @@ void cf::CfBdat::loadBdatFileTable() { Bdat_GetTable_AA34();
     ::cf::CfBdat::spBtlBuffListFileData = getFP("BTL_bufflist");
     ::cf::CfBdat::spFldPointListFileData = getFP("FLD_pointlist");
     ::cf::CfBdat::spFldTboxListFileData = getFP("FLD_tboxlist");
-    ::cfCamEventBdatTableA = getFP("BTL_camlist");
-    ::cfCamEventBdatTableB = getFP("BTL_camdatalist");
+    ::cf::CfBdat::spBtlCamListFileData = getFP("BTL_camlist");
+    ::cf::CfBdat::spBtlCamDataListFileData = getFP("BTL_camdatalist");
     ::cf::CfBdat::spBtlCrystalNameListFileData = getFP("BTL_crystalnamelist");
     ::cf::CfBdat::spMnuItemFileData = getFP("MNU_item");
     ::cf::CfBdat::spFldNpcListFileData = getFP("FLD_npclist");
@@ -50,7 +49,7 @@ void cf::CfBdat::loadBdatFileTable() { Bdat_GetTable_AA34();
     lbl_eu_8066418C = 0.0f;
     ::cf::CfBdat::spItmLeggListFileData = getFP("ITM_legglist");
     ::cf::CfBdat::spBtlPsvSkillFileData = getFP("BTL_PSVskill");
-    ::gKizunagramBdatTableId = (u32)getFP("BTL_PSVlink");
+    ::cf::CfBdat::spBtlPsvLinkFileData = getFP("BTL_PSVlink");
     ::cf::CfBdat::spBtlPssListFileData = getFP("BTL_PSSlist");
 }
 // name-guess: no retail/JP map name for this .data table (us lbl_eu_8052E6F0).
@@ -71,14 +70,14 @@ void cf::CfBdat::loadMapBdatFileDataPointers(int mapId, int areaId) {
     mapName(::cf::CfBdat::spCurMineListFileData, "minelist%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurBtlEneListFileData, "BTL_enelist%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurGimListFileData, "Gimlist%02d%02d", mapId, areaId);
-    mapName((void*&)::gLockBdatTable, "FieldLock%02d%02d", mapId, areaId);
+    mapName(::cf::CfBdat::spCurFieldLockFileData, "FieldLock%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurElvGmFileData, "ElvGm%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurWarpGmFileData, "WarpGm%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurJumpGmFileData, "JumpGm%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurItemGmFileData, "ItemGm%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurGimSvOffFileData, "GimSVoff%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurGimEneFileData, "GimEne%02d%02d", mapId, areaId);
-    mapName(::gGimmickBdatFile, "GimMess%02d%02d", mapId, areaId);
+    mapName(::cf::CfBdat::spCurGimMessFileData, "GimMess%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurDropNmlListFileData, "drop_nmllist%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurDropRarListFileData, "drop_rarlist%02d%02d", mapId, areaId);
     mapName(::cf::CfBdat::spCurDropSprListFileData, "drop_sprlist%02d%02d", mapId, areaId);
@@ -137,6 +136,27 @@ void* cf::CfBdat::spItmBodyListFileData;
 void* cf::CfBdat::spItmArmListFileData;
 void* cf::CfBdat::spItmWaistListFileData;
 void* cf::CfBdat::spItmLeggListFileData;
+void* cf::CfBdat::spCurGimListFileData;
+void* cf::CfBdat::spCurFieldLockFileData;
+void* cf::CfBdat::spCurElvGmFileData;
+void* cf::CfBdat::spCurWarpGmFileData;
+void* cf::CfBdat::spCurJumpGmFileData;
+void* cf::CfBdat::spCurItemGmFileData;
+void* cf::CfBdat::spCurGimSvOffFileData;
+void* cf::CfBdat::spCurGimEneFileData;
+void* cf::CfBdat::spCurGimMessFileData;
+void* cf::CfBdat::spCurDropNmlListFileData;
+void* cf::CfBdat::spCurDropRarListFileData;
+void* cf::CfBdat::spCurDropSprListFileData;
+void* cf::CfBdat::spBtlPsvSkillFileData;
+void* cf::CfBdat::spBtlPsvLinkFileData;
+void* cf::CfBdat::spBtlPssListFileData;
+void* cf::CfBdat::spBtlCamListFileData;
+void* cf::CfBdat::spBtlCamDataListFileData;
+void* cf::CfBdat::spBtlCrystalNameListFileData;
+void* cf::CfBdat::spMnuItemFileData;
+void* cf::CfBdat::spMnuEveStartFileData;
+void* cf::CfBdat::spMnuEveTableFileData;
 
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* bdat);
 u32 Bdat_GetRowBase_B41C(void* bdat);

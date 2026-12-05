@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 8005 |
+| extern "C" (total lines) | 7999 |
 | extern "C" declarations (non-lbl_*, imports) | 3411 |
 | extern "C" definitions (forced names) | 1803 |
 | `self`/register-style params | 9082 |
-| `void*` (params + locals) | 6147 |
+| `void*` (params + locals) | 6151 |
 | raw pointer offset arithmetic | 1991 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4253 | 537960 |
-| accepted but dirty | 3898 | 593404 |
+| **clean** | 4254 | 538032 |
+| accepted but dirty | 3897 | 593332 |
 | accepted, body unlocated | 3360 | 271964 |
 
 - Clean TUs (every target clean): **90** / 667
@@ -59,7 +59,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2461 |
-| void* | 1411 |
+| void* | 1410 |
 | extC-def | 1134 |
 | extC-decl | 293 |
 | goto | 225 |
@@ -81,7 +81,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/plugin/ocUnit.cpp | 62 | 9672 | 4 | 520 |
 | src/kyoshin/CItemBoxGrid.cpp | 37 | 9200 | 58 | 10044 |
 | src/kyoshin/cf/CfRes.cpp | 108 | 9068 | 46 | 3500 |
-| src/kyoshin/cf/CItem.cpp | 46 | 8728 | 30 | 1252 |
+| src/kyoshin/cf/CItem.cpp | 45 | 8656 | 31 | 1324 |
 | libs/monolib/src/scn/CScnItemModelNw4r.cpp | 51 | 8632 | 1 | 4 |
 | src/kyoshin/code_800B06A4.cpp | 90 | 8412 | 14 | 1380 |
 | src/kyoshin/cf/CfCam.cpp | 84 | 8276 | 11 | 1516 |
@@ -453,7 +453,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CCharEffectEne.cpp | 3 | 1 | 8 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 9 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CItem.cpp | 3 | 33 | 87 | 79 | 10 | 7 | 0 | 0 | 29 | 0 | 0 | 0 | 30 | 3 |
+| src/kyoshin/cf/CItem.cpp | 3 | 33 | 87 | 63 | 10 | 7 | 0 | 0 | 29 | 0 | 0 | 0 | 30 | 3 |
 | src/kyoshin/cf/CMcaFile.cpp | 1 | 2 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/CPartsChange.cpp | 18 | 30 | 80 | 59 | 56 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 90 | 8 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 1 |
@@ -464,7 +464,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CTaskREvent.cpp | 1 | 1 | 26 | 6 | 9 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 23 | 8 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 3 | 0 | 40 | 26 | 4 | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 86 | 7 |
 | src/kyoshin/cf/CVision.cpp | 26 | 8 | 21 | 53 | 28 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 30 | 0 |
-| src/kyoshin/cf/CfBdat.cpp | 7 | 4 | 0 | 54 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfBdat.cpp | 7 | 4 | 0 | 74 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCam.cpp | 36 | 103 | 444 | 124 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 35 | 30 |
 | src/kyoshin/cf/CfCamDirectionIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent.cpp | 16 | 1 | 33 | 13 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
@@ -3973,7 +3973,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
   "self_params": 87,
-  "void_ptr": 79
+  "void_ptr": 63
  },
  "src/kyoshin/cf/CMcaFile.cpp": {
   "asm_insn_shim": 0,
@@ -4101,7 +4101,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 4,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "void_ptr": 54
+  "void_ptr": 74
  },
  "src/kyoshin/cf/CfCam.cpp": {
   "asm_insn_shim": 0,

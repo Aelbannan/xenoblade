@@ -125,31 +125,21 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
         "CTaskGame -> CTaskGameCf .sbss 0x80663d38..0x80663d40",
         (
             (
-                "\t.sbss        start:0x80663d18 end:0x80663d40\n"
-                "\t.sdata        start:0x80661910 end:0x80661948\n"
-                "\t.sdata2     start:0x80665d6c end:0x80665d88\n"
+                "\t.sbss        start:0x80663d18 end:0x80663d40\n",
+                "\t.sbss        start:0x80663d18 end:0x80663d38\n",
+            ),
+            (
                 "kyoshin/cf/CTaskGameCf.cpp:\n"
                 "\textab       start:0x80006E78 end:0x80006ED8\n"
                 "\textabindex  start:0x80021C1C end:0x80021CAC\n"
                 "\t.text       start:0x80044704 end:0x80045058\n"
-                "\n"
-                "\t.data        start:0x80525AB8 end:0x80525BE0\n"
-                "\t.rodata        start:0x804fa920 end:0x804fa948\n"
-                "\t.sdata        start:0x80661948 end:0x80661970\n"
-                "\t.sdata2     start:0x80665d88 end:0x80665d90",
-                "\t.sbss        start:0x80663d18 end:0x80663d38\n"
-                "\t.sdata        start:0x80661910 end:0x80661948\n"
-                "\t.sdata2     start:0x80665d6c end:0x80665d88\n"
+                "\n",
                 "kyoshin/cf/CTaskGameCf.cpp:\n"
                 "\textab       start:0x80006E78 end:0x80006ED8\n"
                 "\textabindex  start:0x80021C1C end:0x80021CAC\n"
                 "\t.text       start:0x80044704 end:0x80045058\n"
                 "\t.sbss       start:0x80663D38 end:0x80663D40\n"
-                "\n"
-                "\t.data        start:0x80525AB8 end:0x80525BE0\n"
-                "\t.rodata        start:0x804fa920 end:0x804fa948\n"
-                "\t.sdata        start:0x80661948 end:0x80661970\n"
-                "\t.sdata2     start:0x80665d88 end:0x80665d90",
+                "\n",
             ),
         ),
     ),

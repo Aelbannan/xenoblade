@@ -130,7 +130,7 @@ void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag);
 
 // Small-data constants / globals.
 #include "kyoshin/cf/CfObjectEnumList.hpp"  // owning header for sEneColiProbe
-#include "kyoshin/cf/CfBdat.hpp"  // owning header for gLockBdatTable
+#include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat::spCurFieldLockFileData
 extern const void* sGimmickLockIdColumns[2];      // sda21 pointer table (first word is lock-id column name buffer)
 extern void* gmCurrentView;    // scene/manager global
 extern u32 gGimmickPartyFlags;

@@ -6679,14 +6679,16 @@ monolib/src/scn/CScnItemAnim.cpp:
 monolib/src/scn/CScnItemCamera.cpp:
 	.bss	start:0x80658658 end:0x80658680
 	.ctors	start:0x804FA164 end:0x804FA168
-	.data	start:0x8056ECC0 end:0x8056F014
-	.rodata	start:0x80524258 end:0x80524408
+	.data       start:0x8056ECC0 end:0x8056ECE8
+	.rodata     start:0x80524258 end:0x80524268
 	.text	start:0x804A2A20 end:0x804A3E08
 	.sdata2        start:0x8066ABF0 end:0x8066AC40
 monolib/src/vm/yvm2.c:
+	.rodata     start:0x80524268 end:0x80524408
 	.bss	start:0x80658680 end:0x8065CFA0
-	.data	start:0x8056F014 end:0x8056F1B8
+	.data       start:0x8056ECE8 end:0x8056F1B8
 	.text	start:0x804A3E08 end:0x804AADAC
+	.sdata2     start:0x8066AC40 end:0x8066AE20
 monolib/src/vm/yvm_debug.c:
 	.text       start:0x804AADAC end:0x804AADBC
 

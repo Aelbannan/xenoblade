@@ -170,7 +170,7 @@ struct CScnItemCameraVtbl {
 
 // Retail vtable data (dissolved monolibdata2); DEFINED at the bottom of this
 // TU as one 0x354-byte array. Referenced by the ctor's explicit vtable store.
-extern "C" u32 lbl_eu_8056ECC0[0x354 / 4];
+extern "C" u32 lbl_eu_8056ECC0[0x28 / 4];
 
 // Fake single-inheritance interface used to reach the retail vtable slot 9
 // (offset 0x24) with real virtual dispatch. A manual function-pointer call
@@ -889,109 +889,12 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
 // referenced externs (functions / data labels)
 void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self);
 extern "C" u32 __RTTI__14CScnItemCamera;
-extern "C" u32 lbl_eu_8066AC40;
-extern "C" u32 lbl_eu_8066AC48;
-extern "C" u32 lbl_eu_8066AC50;
-extern "C" u32 lbl_eu_8066AC58;
-extern "C" u32 lbl_eu_8066AC60;
-extern "C" u32 lbl_eu_8066AC68;
-extern "C" u32 lbl_eu_8066AC70;
-extern "C" u32 lbl_eu_8066AC78;
-extern "C" u32 lbl_eu_8066AC7C;
-extern "C" u32 lbl_eu_8066AC80;
-extern "C" u32 lbl_eu_8066AC88;
-extern "C" u32 lbl_eu_8066AC90;
-extern "C" u32 lbl_eu_8066AC98;
-extern "C" u32 lbl_eu_8066ACA0;
-extern "C" u32 lbl_eu_8066ACA8;
-extern "C" u32 lbl_eu_8066ACB0;
-extern "C" u32 lbl_eu_8066ACB8;
-extern "C" u32 lbl_eu_8066ACC0;
-extern "C" u32 lbl_eu_8066ACC8;
-extern "C" u32 lbl_eu_8066ACD0;
-extern "C" u32 lbl_eu_8066ACD8;
-extern "C" u32 lbl_eu_8066ACE0;
-extern "C" u32 lbl_eu_8066ACE8;
-extern "C" u32 lbl_eu_8066ACF0;
-extern "C" u32 lbl_eu_8066ACF8;
-extern "C" u32 lbl_eu_8066AD00;
-extern "C" u32 lbl_eu_8066AD04;
-extern "C" u32 lbl_eu_8066AD0C;
-extern "C" u32 lbl_eu_8066AD10;
-extern "C" u32 lbl_eu_8066AD14;
-extern "C" u32 lbl_eu_8066AD18;
-extern "C" u32 lbl_eu_8066AD1C;
-extern "C" u32 lbl_eu_8066AD20;
-extern "C" u32 lbl_eu_8066AD24;
-extern "C" u32 lbl_eu_8066AD28;
-extern "C" u32 lbl_eu_8066AD30;
-extern "C" u32 lbl_eu_8066AD38;
-extern "C" u32 lbl_eu_8066AD3C;
-extern "C" u32 lbl_eu_8066AD40;
-extern "C" u32 lbl_eu_8066AD44;
-extern "C" u32 lbl_eu_8066AD48;
-extern "C" u32 lbl_eu_8066AD4C;
-extern "C" u32 lbl_eu_8066AD50;
-extern "C" u32 lbl_eu_8066AD58;
-extern "C" u32 lbl_eu_8066AD60;
-extern "C" u32 lbl_eu_8066AD64;
-extern "C" u32 lbl_eu_8066AD68;
-extern "C" u32 lbl_eu_8066AD70;
-extern "C" u32 lbl_eu_8066AD78;
-extern "C" u32 lbl_eu_8066AD7C;
-extern "C" u32 lbl_eu_8066AD84;
-extern "C" u32 lbl_eu_8066AD8C;
-extern "C" u32 lbl_eu_8066AD94;
-extern "C" u32 lbl_eu_8066AD9C;
-extern "C" u32 lbl_eu_8066ADA4;
-extern "C" u32 lbl_eu_8066ADAC;
-extern "C" u32 lbl_eu_8066ADB4;
-extern "C" u32 lbl_eu_8066ADBC;
-extern "C" u32 lbl_eu_8066ADC4;
-extern "C" u32 lbl_eu_8066ADCC;
-extern "C" u32 lbl_eu_8066ADD0;
-extern "C" u32 lbl_eu_8066ADD4;
-extern "C" u32 lbl_eu_8066ADDC;
-extern "C" u32 lbl_eu_8066ADE0;
-extern "C" u32 lbl_eu_8066ADE4;
-extern "C" u32 lbl_eu_8066ADEC;
-extern "C" u32 lbl_eu_8066ADF4;
-extern "C" u32 lbl_eu_8066ADF8;
-extern "C" u32 lbl_eu_8066AE00;
-extern "C" u32 lbl_eu_8066AE08;
-extern "C" u32 lbl_eu_8066AE10;
-extern "C" u32 lbl_eu_8066AE18;
-extern "C" u32 lbl_eu_8066AE1C;
 
-// [.data] 0x8056ECC0-0x8056F014 (0x354B)
-extern "C" u32 lbl_eu_8056ECC0[213] = {
+// [.data] 0x8056ECC0-0x8056ECE8 (0x28B): the vtable; the VM opcode and type-name
+// tables after it belong to yvm2.c.
+extern "C" u32 lbl_eu_8056ECC0[10] = {
     (u32)&__RTTI__14CScnItemCamera, 0x00000000, (u32)&__dt__14CScnItemCameraFv, (u32)&ScnCam_NoopVFunc, (u32)&ScnCamNw4r_EmptyHook48, (u32)&ScnCamViewReg, (u32)&ScnCamNw4r_GetField10Ptr, (u32)&ScnCamNw4r_NullHook40,
-    0x00000000, (u32)&ScnCamRebuild, (u32)&lbl_eu_8066AC40, 0x00000000, (u32)&lbl_eu_8066AC48, 0x00000001, (u32)&lbl_eu_8066AC50, 0x00000001,
-    (u32)&lbl_eu_8066AC58, 0x00000001, (u32)&lbl_eu_8066AC60, 0x00000001, (u32)&lbl_eu_8066AC68, 0x00000001, (u32)&lbl_eu_8066AC70, 0x00010001,
-    (u32)"CONST_I_W", 0x00020001, (u32)"POOL_INT", 0x00010001, (u32)"POOL_INT_W", 0x00020001, (u32)"POOL_FIXED", 0x00010001,
-    (u32)"POOL_FIXED_W", 0x00020001, (u32)"POOL_STR", 0x00010001, (u32)"POOL_STR_W", 0x00020001, (u32)&lbl_eu_8066AC78, 0x00010001,
-    (u32)&lbl_eu_8066AC7C, 0x0001FFFF, (u32)&lbl_eu_8066AC80, 0x00010001, (u32)&lbl_eu_8066AC88, 0x0001FFFF, (u32)"ST_ARG_OMIT", 0x0001FFFF,
-    (u32)&lbl_eu_8066AC90, 0x00000001, (u32)&lbl_eu_8066AC98, 0x00000001, (u32)&lbl_eu_8066ACA0, 0x00000001, (u32)&lbl_eu_8066ACA8, 0x00000001,
-    (u32)&lbl_eu_8066ACB0, 0x0000FFFF, (u32)&lbl_eu_8066ACB8, 0x0000FFFF, (u32)&lbl_eu_8066ACC0, 0x0000FFFF, (u32)&lbl_eu_8066ACC8, 0x0000FFFF,
-    (u32)"LD_ARG_0", 0x00000001, (u32)"LD_ARG_1", 0x00000001, (u32)"LD_ARG_2", 0x00000001, (u32)"LD_ARG_3", 0x00000001,
-    (u32)"ST_ARG_0", 0x0000FFFF, (u32)"ST_ARG_1", 0x0000FFFF, (u32)"ST_ARG_2", 0x0000FFFF, (u32)"ST_ARG_3", 0x0000FFFF,
-    (u32)"LD_STATIC", 0x00010001, (u32)"LD_STATIC_W", 0x00020001, (u32)"ST_STATIC", 0x0001FFFF, (u32)"ST_STATIC_W", 0x0002FFFF,
-    (u32)&lbl_eu_8066ACD0, 0x0000FFFF, (u32)&lbl_eu_8066ACD8, 0x0000FFFD, (u32)&lbl_eu_8066ACE0, 0x00000001, (u32)&lbl_eu_8066ACE8, 0x00000001,
-    (u32)"LD_FALSE", 0x00000001, (u32)&lbl_eu_8066ACF0, 0x00010001, (u32)"LD_FUNC_W", 0x00020001, (u32)"LD_PLUGIN", 0x00010001,
-    (u32)"LD_PLUGIN_W", 0x00020001, (u32)"LD_FUNC_FAR", 0x00010001, (u32)"LD_FUNC_FAR_W", 0x00020001, (u32)&lbl_eu_8066ACF8, 0x00000000,
-    (u32)&lbl_eu_8066AD00, 0x0000FFFF, (u32)&lbl_eu_8066AD04, 0x0000FFFF, (u32)&lbl_eu_8066AD0C, 0x0000FFFF, (u32)&lbl_eu_8066AD10, 0x0000FFFF,
-    (u32)&lbl_eu_8066AD14, 0x0000FFFF, (u32)&lbl_eu_8066AD18, 0x0000FFFF, (u32)&lbl_eu_8066AD1C, 0x0000FFFF, (u32)&lbl_eu_8066AD20, 0x0000FFFF,
-    (u32)&lbl_eu_8066AD24, 0x0000FFFF, (u32)&lbl_eu_8066AD28, 0x0000FFFF, (u32)&lbl_eu_8066AD30, 0x0000FFFF, (u32)&lbl_eu_8066AD38, 0x0000FFFF,
-    (u32)&lbl_eu_8066AD3C, 0x0000FFFF, (u32)&lbl_eu_8066AD40, 0x0000FFFF, (u32)&lbl_eu_8066AD44, 0x0000FFFF, (u32)&lbl_eu_8066AD48, 0x0000FFFF,
-    (u32)&lbl_eu_8066AD4C, 0x0000FFFF, (u32)&lbl_eu_8066AD50, 0x0000FFFF, (u32)&lbl_eu_8066AD58, 0x0000FFFF, (u32)&lbl_eu_8066AD60, 0x00020000,
-    (u32)&lbl_eu_8066AD64, 0x0002FFFF, (u32)&lbl_eu_8066AD68, 0x00010000, (u32)&lbl_eu_8066AD70, 0x00020000, (u32)"CALL_IND", 0x00000000,
-    (u32)&lbl_eu_8066AD78, 0x00000000, (u32)&lbl_eu_8066AD7C, 0x00000000, (u32)&lbl_eu_8066AD84, 0x00010000, (u32)"PLUGIN_W", 0x00020000,
-    (u32)"CALL_FAR", 0x00010000, (u32)"CALL_FAR_W", 0x00020000, (u32)&lbl_eu_8066AD8C, 0x00010000, (u32)"GET_OC_W", 0x00020000,
-    (u32)&lbl_eu_8066AD94, 0x00010000, (u32)"GETTER_W", 0x00020000, (u32)&lbl_eu_8066AD9C, 0x0001FFFF, (u32)"SETTER_W", 0x0002FFFF,
-    (u32)&lbl_eu_8066ADA4, 0x00010000, (u32)&lbl_eu_8066ADAC, 0x00020000, (u32)&lbl_eu_8066ADB4, 0x00000000, (u32)&lbl_eu_8066ADBC, 0x00000000,
-    (u32)&lbl_eu_8066ADC4, 0x00010000, (u32)&lbl_eu_8066ADCC, 0x00000000, (u32)&lbl_eu_8066ADD0, 0x00000000, (u32)&lbl_eu_8066ADD4, 0x00000000,
-    (u32)&lbl_eu_8066ADDC, 0x00000000, (u32)&lbl_eu_8066ADE0, (u32)&lbl_eu_8066ADE4, (u32)&lbl_eu_8066ADEC, (u32)&lbl_eu_8066ADF4, (u32)&lbl_eu_8066ADF8, (u32)&lbl_eu_8066AE00,
-    (u32)&lbl_eu_8066AE08, (u32)"function", (u32)&lbl_eu_8066AE10, (u32)&lbl_eu_8066AE18, (u32)&lbl_eu_8066AE1C,
+    0x00000000, (u32)&ScnCamRebuild,
 };
 
 // (.sdata 0x806638A8-0x80663A90 is not owned by this TU

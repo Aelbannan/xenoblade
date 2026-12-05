@@ -376,18 +376,13 @@ bool CTutorial::OnFileEvent(CEventFile* pEventFile) {
     return false;
 }
 
-// Reset a block of UI flags (0x3340..0x33BE) owned by this tutorial, then set
-// the owner id 0x270 entry to a heap/direct-address classification mask.
+// Set or clear the tutorial-seen flag block (0x3340..0x33BE) and the 0x270
+// entry's 0xFE mask.
 #pragma optimize_for_size off
-void CTutorial::Tutorial_ResetSharedFlags() {
-    s16 i = 0x3340;
-    while (i < 0x33bf) {
-        CtrlRemote_SetSharedBit(i, (u32)this);
-        i++;
+void CTutorial::Tutorial_ResetSharedFlags(bool enable) {
+    for (s16 i = 0x3340; i < 0x33bf; i++) {
+        CtrlRemote_SetSharedBit(i, enable);
     }
-    // (-a | a) >> 31 (arithmetic) is -1 for any nonzero address, 0 for null;
-    // masked to the 0xFE window.
-    s32 addr = (s32)this;
-    CtrlRemote_SetSharedBit(0x270, ((-addr | addr) >> 31) & 0xfe);
+    CtrlRemote_SetSharedBit(0x270, enable ? 0xfe : 0);
 }
 #pragma optimize_for_size reset

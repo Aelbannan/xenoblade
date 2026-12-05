@@ -253,8 +253,8 @@ void CREvtModelMap::loadFiles()
         flags |= 0x11;
         mCallback = static_cast<void (CREvtObj::*)()>(&CREvtModelMap::update);
         mFlags = flags;
-        cf::CfGameManager* mgr = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
-        Tok_FormatStr(mBasePath, mgr->unk70, 1, 0);
+        UnkClass_80083298* mgr = cf::CfGameManager::getGameSubManager();
+        Tok_FormatStr(mBasePath, mgr->field_0x70, 1, 0);
         mBasePath += ".lod";
     } else {
         ml::FixStr<32> baseBuf;

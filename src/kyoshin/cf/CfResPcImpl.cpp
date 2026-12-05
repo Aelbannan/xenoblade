@@ -1238,7 +1238,7 @@ int CfResPcImpl_reloadMapSection(cf::CfResPcHostGM* self, u32 arg2, u32 arg3) {
     cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
     CfRes_cancelPendingRead(entry->field_2C, entry);
     cf::CfGameManager::loadPartyResources(1);
-    syncGameTime__Q22cf13CfGameManagerFv(self->field_408, arg2, (u16)arg3);
+    self->field_408->syncGameTime(arg2, (u16)arg3);
     self->field_408->clearPartyMaskFlag();
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, true);
     if (MenuSnd_IsSlotLive_892C(1) != 0) {

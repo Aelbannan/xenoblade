@@ -128,8 +128,9 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
 - `UNIT data:SECTION N -- reason` — a reviewed drop of up to N identical bytes of SECTION (e.g. `.data`) in UNIT, for a
   net-gain lane patch whose real data reconstruction moves bytes (policy 2026-12-05). Orchestrator use only.
 - `SRC merge:DST 0 -- reason` — a TU merge: SRC's functions are checked in DST and DST's hard
+  baseline is the sum of both. SRC may also be an unpaired-header pseudo-unit (`hdr/src/…hpp`) that
+  the patch deletes by inlining it into its only includer DST; its hard counts then move into DST's baseline.
 - `SRC split:DST 0 -- reason` — a TU split (evidence-backed; one retail split covered several TUs): a function that left SRC may be ✓ in DST, and the hard ratchet compares SRC+DSTs summed as one group. One line per DST.
-  baseline is the sum of both.
 
 Every allowance needs a reason after `--`.
 

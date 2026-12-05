@@ -114,6 +114,22 @@ class CompareTests(unittest.TestCase):
         lost = snap({"main/b": unit({"f": "◇", "g": "✓"}, hard={"label": 3})})
         self.assertEqual([x.kind for x in cmp.compare(b, lost, allowances=[al]).violations], ["lost"])
 
+    def test_header_merge_allowance(self):
+        b = snap({"main/b": unit({"g": "✓"}, hard={"label": 2})})
+        b["headers"] = {"hdr/src/b_helpers.hpp": {"hard": {"label": 5}}}
+        a = snap({"main/b": unit({"g": "✓"}, hard={"label": 7})})
+        a["headers"] = {}
+        self.assertEqual([x.kind for x in cmp.compare(b, a).violations], ["hard"])
+        al = cmp.Allowance.parse("hdr/src/b_helpers.hpp merge:main/b 0 -- header inlined into its only includer")
+        v = cmp.compare(b, a, allowances=[al])
+        self.assertTrue(v.ok, cmp.format_verdict(v))
+        more = snap({"main/b": unit({"g": "✓"}, hard={"label": 8})})
+        more["headers"] = {}
+        self.assertEqual([x.kind for x in cmp.compare(b, more, allowances=[al]).violations], ["hard"])
+        kept = snap({"main/b": unit({"g": "✓"}, hard={"label": 7})})
+        kept["headers"] = dict(b["headers"])  # header not deleted -> no fold
+        self.assertEqual([x.kind for x in cmp.compare(b, kept, allowances=[al]).violations], ["hard"])
+
     def test_gains_reported(self):
         b = snap({"main/a": unit({"f": "✗"})})
         a = snap({"main/a": unit({"f": "✓"})})

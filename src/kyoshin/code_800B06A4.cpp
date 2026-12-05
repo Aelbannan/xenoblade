@@ -1427,7 +1427,7 @@ extern "C" void gatherSpeedEntries(UnkClass_805764CC* self, IB8FC4Player* anchor
                               void* list, SpeedSortBuffer* buf, float f);
 void processSortedBuffer(UnkClass_805764CC* self, SpeedSortBuffer* buf);
 int CfRes_getE24Bit22();
-extern float lbl_eu_80663ED8;
+extern float gmFieldCountdown;
 extern float sReslistGaugeA;
 extern float sFactoryEventBaseReslistSize;
 void tickSpeedPass(UnkClass_805764CC* self, void* arg) {
@@ -1436,12 +1436,12 @@ void tickSpeedPass(UnkClass_805764CC* self, void* arg) {
     if (gflagHasMask(2) == 0) {
     reloadMatchingItems(self, (const F8C0ListSource*)&self->field_0xB48);
     }
-    if (lbl_eu_80663ED8 > lbl_eu_806669D8) {
+    if (gmFieldCountdown > lbl_eu_806669D8) {
         float dt = CfT_PlayRateGet();
-        lbl_eu_80663ED8 -= dt;
-        float updated = lbl_eu_80663ED8;
+        gmFieldCountdown -= dt;
+        float updated = gmFieldCountdown;
         if (updated < lbl_eu_806669D8) {
-            lbl_eu_80663ED8 = lbl_eu_806669D8;
+            gmFieldCountdown = lbl_eu_806669D8;
         }
     }
     int result = 0;
@@ -5347,8 +5347,8 @@ int reslistIsBusy(void* self) {
 }
 
 void* scaleAboveZero() {
-    extern float lbl_eu_80663ED8;
-    return (void*)(lbl_eu_80663ED8 > ml::epsilon);
+    extern float gmFieldCountdown;
+    return (void*)(gmFieldCountdown > ml::epsilon);
 }
 
 // Singleton reslist addressors and first-item helpers.

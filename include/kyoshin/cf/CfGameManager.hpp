@@ -2,6 +2,7 @@
 
 #include "kyoshin/cf/CItemBlockApi.hpp"
 #include <types.h>
+#include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/CBattleManagerApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene / gmGameFlags (defined in this module)
 
@@ -68,7 +69,9 @@ public:
     virtual void vf_70();
     virtual u32 getEffectFlags(); // vtable +0x74
 
-    u8 field_0x4[0xEC];
+    u8 field_0x4[0x70 - 0x4];
+    u32 field_0x70; // packed map token (Tok_Unpack / Tok_FormatStr)
+    u8 field_0x74[0xF0 - 0x74];
     UnkClass_80083298SubF0 field_0xF0;
     // Guest visibility/event flag word at +0x100 (bit 0x4 = guest visible,
     // bit 0x10 = event-idle; set/cleared by CREvtModelMap's setVisible path).
@@ -180,19 +183,10 @@ namespace cf{
         u16 field_0x18;
         u8 field_0x1A[2];
         CfGameManagerData1C field_0x1C;
-        u8 unk28;
-        u8 unk29[0x40 - 0x29];
-        u16* field_0x40;
-        s32 field_0x44;
-        s32 field_0x48;
-        s32 field_0x4C;
-        u8 field_0x50[0x18];
-        u32 unk68;
-        u8 unk6C;
-        u8 unk6D[3];          // 0x6D-0x6F
-        u32 unk70;             // 0x70-0x73
-        u8 unk74[8];           // 0x74-0x7B
-        u32 unk7C;
+        // Script/event name: CfScript_MakeName writes it, func_8007E514 formats it.
+        ml::FixStr<64> mScriptName;
+        // Map name, "%02d%02d"-style (syncGameTime).
+        ml::FixStr<16> mMapName;
         u32 unk80;             // 0x80: nonzero holds the field BGM (func_8007D1A0)
         u8 unk84[2];
         u16 field_0x86;
@@ -255,7 +249,7 @@ public:
     static u32 syncFieldData(u32 value, bool searchEntries);
     CfObject** getField04Ptr();
     void recoverFieldState();
-    void fadeOutGameEffects();
+    static void fadeOutGameEffects();
     void loadPlayerResources();
     static bool initParticleSystem(u32 value);
     void getBdatIndexMapping();
@@ -298,7 +292,7 @@ public:
     void processEventList();
     void func_8007FF6C();
     void func_8008064C();
-    void spawnPartyActor();
+    static CfObjectMove* spawnPartyActor(const ml::CVec3* pos, float yaw);
     // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
     static void func_80080888(u32 id, u32 flag);
     u8 getVoiceFlag5D();
@@ -368,7 +362,7 @@ public:
     void resetFieldState();
     void syncFieldAndBattle();
     void isFieldDataReady();
-    void clearQueuedEvents();
+    static void clearQueuedEvents(u32 value, bool makeCurrent);
     void getResourceFromTable();
     static bool isResourceFlagSet(u32 bit);
     static bool setResourceFlag(u32 bit, bool enable);
@@ -382,9 +376,6 @@ public:
     static u32 getEventValue40(u32 id);
     static void setEventManagerValue(u32 id, u32 value);
     static void queueEventId(u32 id);
-    void getEventQueueCount();
-    u16 popEventQueue();
-    void pushEventQueue();
     static void flushEventQueue();
     void drainEventQueue();
     CfMapEffectManager* getMapEffectManager();
@@ -407,7 +398,7 @@ public:
     s32 getStateTimer532();
     static void getEventHalfwordPair(u16* first, u16* second);
     static void tickGameManager();
-    void syncGameTime();
+    void syncGameTime(u32 mapId, u32 mapSub);
     u32 getGlobalWord64188();
     u32 getGlobalWord64184();
     void setGlobalByte64298(u32 value);
@@ -676,7 +667,6 @@ struct CTaskGameCamView;
 // func_8049603C is declared once in libs/monolib/src/scn/CScn_8049603C.hpp
 // (owner: monolib CScn); include that header where the symbol is used.
 
-extern const float lbl_eu_80666568;
 
 // --- resetBattlePresentation imports ---
 extern "C" void MenuStateInitFlags();
@@ -704,7 +694,7 @@ extern "C" void func_800AC450(void* self, unsigned long a, unsigned long b);
 // Event-done halfword countdown flag (.sbss) cleared by resetBattlePresentation.
 extern u16 gCfNandRestoredEventFlag;
 // Fade/reset float pair written with the shared zero constant.
-extern float lbl_eu_80663ED8;
+extern float gmFieldCountdown;
 extern float lbl_eu_80663EDC;
 
 // --- func_8007C8C8 imports ---
@@ -736,8 +726,6 @@ extern "C" void func_800A21F8(void* data, u32 a, u32 b, u32 c);
 extern "C" void func_800A2974(void* data, u16 value);
 extern "C" void func_8025EE7C(void* block, u32 value);
 extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode);
-extern const double lbl_eu_80666518;
-extern const double lbl_eu_80666520;
 extern u32 gmJoinArtsPointTable[];
 
 // Retail definition in CfGameManager.cpp keeps the Fv mangled name.

@@ -121,12 +121,12 @@ void CTaskCulling::clearOccFrustums(){
 
         clearOccFrustums();
 
-        cf::CfGameManager* gm = (cf::CfGameManager*)cf::CfGameManager::getGameSubManager();
+        UnkClass_80083298* gm = cf::CfGameManager::getGameSubManager();
         u32 outA, outB, outC, outD;
 
-        Tok_Unpack(gm->unk70, &outA, &outB, &outC, &outD);
-        Tok_FormatStr(spInstance->unk98, gm->unk70, 0, 0);
-        Tok_FormatStr(spInstance->unkDC, gm->unk70, 1, 0);
+        Tok_Unpack(gm->field_0x70, &outA, &outB, &outC, &outD);
+        Tok_FormatStr(spInstance->unk98, gm->field_0x70, 0, 0);
+        Tok_FormatStr(spInstance->unkDC, gm->field_0x70, 1, 0);
 
         // Cached after the last external call.
         ml::FixStr<64>* path = &spInstance->unkDC;

@@ -287,12 +287,21 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
                     continue
                 v.violations.append(Violation("hard", name, f"{cat} +{rise}"))
     hb = dict(bu)
+    # A merge SRC may also be an unpaired-header pseudo-unit (``hdr/...``) that the
+    # patch deletes by inlining it into its only includer: its hard baseline then
+    # moves into DST.
+    hdr_before = {_norm(k): x for k, x in before.get("headers", {}).items()}
+    hdr_after = {_norm(k) for k in after.get("headers", {})}
     for src, dst in merges.items():
-        if src in bu and dst in bu:
-            tot = dict(bu[dst].get("hard", {}))
-            for cat, n in bu[src].get("hard", {}).items():
+        srcrec = bu.get(src)
+        if srcrec is None and src in hdr_before and src not in hdr_after:
+            srcrec = hdr_before[src]
+            v.used_allowances += [a for a in merge_al if a.unit == src]
+        if srcrec is not None and dst in bu:
+            tot = dict(hb[dst].get("hard", {}))
+            for cat, n in srcrec.get("hard", {}).items():
                 tot[cat] = tot.get(cat, 0) + n
-            hb[dst] = {**bu[dst], "hard": tot}
+            hb[dst] = {**hb[dst], "hard": tot}
     ha = dict(au)
     # union split groups (a unit may be both a split source and a destination)
     parent: dict[str, str] = {}

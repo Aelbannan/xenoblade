@@ -477,7 +477,6 @@ extern "C" void loadPlayerResources__Q22cf13CfGameManagerFv(u32 first, u32 secon
 
 // C-ABI imports used by CfResPcImpl_reloadMapSection (defined in CfGameManager.cpp / the
 // CfGameManagerUnityHelpers.hpp wrappers / code_80187F14.cpp). The Fv-mangled
-extern "C" void syncGameTime__Q22cf13CfGameManagerFv(cf::CfGameManager* object, u32 first, u32 second);
 extern "C" void CTaskGame_setLoadScreen(int a, int b);
 
 // Game-manager flag words read/written by CfResPcImpl_handleMapChangeEvent / CfResPcImpl_loadFileEventTable /

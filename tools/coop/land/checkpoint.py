@@ -16,6 +16,7 @@ import json
 import shutil
 import os
 import subprocess
+import time
 import sys
 from pathlib import Path
 
@@ -195,9 +196,11 @@ def main(argv: list[str] | None = None) -> int:
     bad = 0
     for name, cmd in STEPS:
         log = LOGS / f"{name}.log"
+        t0 = time.monotonic()
         with log.open("w") as fh:
             rc = subprocess.run(cmd, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT).returncode
         tail = (log.read_text().strip().splitlines() or [""])[-1][:150]
+        tail = f"[{time.monotonic() - t0:.0f}s] {tail}"
         if rc == 0:
             print(f"PASS  {name:<16} {tail}")
         elif name in KNOWN_FAIL:

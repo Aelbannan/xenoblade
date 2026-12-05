@@ -193,7 +193,10 @@ def locked_build(link: bool = False, root: Path = ROOT) -> tuple[subprocess.Comp
 def measure(jobs: int, root: Path = ROOT) -> tuple[dict, dict[str, str]]:
     """Build, hash the gated tree, snapshot.  Hashes are taken before measuring
     so a concurrent edit is never recorded as having passed."""
+    import time
+    t0 = time.monotonic()
     b, link = locked_build(link=True, root=root)
+    print(f"[time] build+link {time.monotonic() - t0:.0f}s", file=sys.stderr, flush=True)
     hashes = ledger.tree_hashes(root=root)
     snap = snapshot.take(jobs=jobs, build_ok=b.returncode == 0, root=root)
     if link is not None:

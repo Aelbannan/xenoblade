@@ -194,6 +194,8 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
     # (weak_dedup's linked view writes a cache, so keep it single-threaded).
     # Function marks are cached per unit by (decomp object, retail object,
     # global inputs) so unchanged units are not re-diffed.
+    import time
+    t0 = time.monotonic()
     gkey = _global_key(cfg.region, root=root)
     cache_path = fn_cache_path(root)
     cache = _load_fn_cache(cache_path)
@@ -208,6 +210,8 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
             cache[u.name] = [keys[u.name], fns]
     _save_fn_cache(cache, cache_path)
     out["measured"] = len(todo)
+    print(f"[time] hexdiff {len(todo)}/{len(all_units)} units {time.monotonic() - t0:.0f}s", file=sys.stderr, flush=True)
+    t0 = time.monotonic()
     for u in all_units:
         fns, err = fn_results[u.name]
         try:
@@ -217,7 +221,10 @@ def take(units: list[str] | None = None, jobs: int = 8, build_ok: bool = True, r
         out["units"][u.name] = {"fns": fns or {}, "data": data, "extab": extab}
         if fns is None or err:
             out["errors"][u.name] = err or "no hexdiff result"
+    print(f"[time] data/extab {time.monotonic() - t0:.0f}s", file=sys.stderr, flush=True)
+    t0 = time.monotonic()
     hard, headers = measure_hard(root=root)
+    print(f"[time] hard/bans {time.monotonic() - t0:.0f}s", file=sys.stderr, flush=True)
     for name, rec in out["units"].items():
         rec["hard"] = hard.get(name, {})
     out["headers"] = {k: {"hard": v} for k, v in headers.items()}

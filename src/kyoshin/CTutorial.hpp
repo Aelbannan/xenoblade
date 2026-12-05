@@ -59,8 +59,8 @@ public:
     void Tutorial_StartRewindAnim();
     // Advance-anim fully finished (retail Tutorial_AdvanceState3To4).
     void Tutorial_AdvanceState3To4();
-    // Reset the 0x3340..0x33BE UI flag block (retail Tutorial_ResetSharedFlags).
-    void Tutorial_ResetSharedFlags();
+    // Set or clear the 0x3340..0x33BE tutorial-seen flag block, plus the 0x270 mask.
+    static void Tutorial_ResetSharedFlags(bool enable);
     // Per-frame tick: drive the state machine's animation step, then animate.
     void Tutorial_Move();
     // Page-counter tick backwards (retail Tutorial_PrevPage).

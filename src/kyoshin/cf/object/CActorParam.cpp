@@ -2485,7 +2485,7 @@ void cf::CActorParam::CActorParam_refreshBattleStatus() {
         cf::CBattleStateEntry* e = this->CBattleState_getEventEntry(i);
         if (e->unk0C != 0) {
             cf::CBattleStateEntry* e2 = this->CBattleState_getEventEntry(i);
-            if (!(e2->unk08 & 0x7000) || this->CBattleState_getEventEntry(i)->unk20 != lbl_eu_806677E4) {
+            if (!(e2->unk08 & 0x7000) || this->CBattleState_getEventEntry(i)->unk20) {
                 this->CBattleState_applyEventEntry(this->CBattleState_getEventEntry(i));
             }
         }
@@ -2494,7 +2494,7 @@ void cf::CActorParam::CActorParam_refreshBattleStatus() {
         cf::CBattleStateEntry* e = this->CBattleState_fetchStatusEntry(i);
         if (e->unk0C != 0) {
             cf::CBattleStateEntry* e2 = this->CBattleState_fetchStatusEntry(i);
-            if (!(e2->unk08 & 0x7000) || this->CBattleState_fetchStatusEntry(i)->unk20 != lbl_eu_806677E4) {
+            if (!(e2->unk08 & 0x7000) || this->CBattleState_fetchStatusEntry(i)->unk20) {
                 this->CBattleState_applyEventEntry(this->CBattleState_fetchStatusEntry(i));
             }
         }
@@ -2503,7 +2503,7 @@ void cf::CActorParam::CActorParam_refreshBattleStatus() {
         cf::CBattleStateEntry* e = this->CBattleState_getStatusEntry(i);
         if (e->unk0C != 0) {
             cf::CBattleStateEntry* e2 = this->CBattleState_getStatusEntry(i);
-            if (!(e2->unk08 & 0x7000) || this->CBattleState_getStatusEntry(i)->unk20 != lbl_eu_806677E4) {
+            if (!(e2->unk08 & 0x7000) || this->CBattleState_getStatusEntry(i)->unk20) {
                 this->CBattleState_applyEventEntry(this->CBattleState_getStatusEntry(i));
             }
         }

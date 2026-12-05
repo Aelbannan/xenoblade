@@ -881,7 +881,7 @@ EMAX:
 
 FSTORE:
     *outFloat = best;
-    return best != 0.0f;
+    return best;
 }
 
 // us-80262bb8 - dual accessor.
@@ -1358,7 +1358,7 @@ GMAX:
 
 FSTORE:
     *outFloat = best;
-    return best != 0.0f;
+    return best;
 }
 
 // us-802638d8 - test bit (index & 0x1F) of bitmap word (index >> 5)

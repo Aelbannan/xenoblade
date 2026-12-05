@@ -122,7 +122,12 @@ def _insn(
 class RegallocExplainTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.cm, cls.ic = rexp._import_sister_tools(rexp.rc_cap.DEFAULT_SISTER_REPO)
+        sister = rexp.rc_cap.DEFAULT_SISTER_REPO
+        if not sister.is_dir():
+            # The coloring model lives in the separate mwcc-wii-1.1 checkout;
+            # machines without it (e.g. cloud runners) cannot run these tests.
+            raise unittest.SkipTest(f"sister repo not found: {sister}")
+        cls.cm, cls.ic = rexp._import_sister_tools(sister)
 
     def test_extract_disasm_webs_splits_call_clobbered_volatiles_and_ignores_comm(self) -> None:
         # Decomp:

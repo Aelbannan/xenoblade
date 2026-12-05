@@ -217,6 +217,24 @@ The most valuable future feature is not a generic chatbot over the file. It is a
 
 > In-progress migration of reusable/cross-target knowledge out of the per-target log. If a pattern is not listed here, search both files via `mwcc_kb.py` — the index covers PATTERNS + CASES.
 
+## Float truthiness (`if (x)`, `return x;` as bool) puts the value first in `fcmpu` (Wii/1.1 -O4,p)
+
+- Symptom:   lone `fcmpu cr0, fK, fV` (decomp: constant first) vs retail `fcmpu cr0, fV, fK` (value first) on a compare against 0.0; everything else identical. Source and operand order do not move it (`x != 0.0f`, `0.0f != x`, named temps all give the constant first).
+- Cause:     an explicit `!= 0.0f` comparison is canonicalized with the literal as the first fcmpu operand. Using the float itself as the condition (implicit float→bool) emits `fcmpu value, 0.0` instead.
+- Fix:       write `return best;` in a `bool` function, or `|| entry->unk20)` / `if (x)`, in place of `!= 0.0f`. Also replaces an `extern const float lbl_...` zero used only for the compare.
+- Result:    FULL_MATCH: code_8025FB10 IdTable_QuerySumFloat, IdTable_QuerySumMaxFloat; CActorParam CActorParam_refreshBattleStatus.
+- Confidence: repo_proven
+- Applies to/a.k.a.: `mfcr; rlwinm 3; xori 1` bool returns, `bc 12,2` skip-on-zero float guards.
+
+## Division by a power of two keeps `x * recip` operand order (Wii/1.1 -O4,p)
+
+- Symptom:   `fmadds fD, fK, fX, fC` (decomp: reciprocal constant first) vs retail `fmadds fD, fX, fK, fC`; swapping `x * 0.00390625f` to `0.00390625f * x` does not move it.
+- Cause:     MWCC rewrites `x / 256.0f` into a multiply by the exact reciprocal and keeps `x` as the first operand; a literal `* (1/256)` is canonicalized with the constant first.
+- Fix:       write the division (`(f32)(frame % 256) / 256.0f`). The pool still holds the reciprocal.
+- Result:    FULL_MATCH: CScnFadeMan update.
+- Confidence: repo_proven
+- Applies to/a.k.a.: 8.8 fixed-point conversions; any `* 0.5f/0.25f/0.0625f/0.00390625f` that sits in a commuted fmuls/fmadds.
+
 ## `*=` double keeps fmul dest=FRC (`fmul f0,f1,f0`) — `x * lbl` commutes (Wii/1.1 -O4)
 
 - Symptom:   `lfs f1, x; lfd f0, 1.5; fmul f0,f0,f1; frsp` vs retail `fmul f0,f1,f0` (same loads)

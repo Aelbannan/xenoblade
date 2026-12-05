@@ -12,11 +12,6 @@
 // `const` so MWCC treats the sdata2 pool load as a constant and hoists it
 // above the frame stores (MWCC_CASES section extern-const-float-hoist); plain
 // `extern float` leaves the lfs after the GPR saves (4-byte shift).
-extern const float lbl_eu_806677E4; // sdata2: default gauge value (CActorParam_resetGaugeBattleEntry)
-extern const float lbl_eu_806677E0; // sdata2: gauge default (CActorParam_resetGaugeEntry/resetAllGaugeEntries)
-extern const float lbl_eu_806677E8; // sdata2: gauge lower clamp (CActorParam_updateHateEntries)
-extern const float lbl_eu_80667864; // sdata2: gauge upper clamp (CActorParam_updateHateEntries)
-extern const float lbl_eu_806677EC; // sdata2: 30.0f gauge divisor (Func140 / CActorParam_updateTick; const so it hoists above the frame stores)
 // ml::pi (pi) is declared in CfObjectEnumList.hpp
 
 namespace cf {
@@ -171,16 +166,16 @@ namespace cf {
             unk48 = 0;
             unk4C = -1;
             unk50 = 0;
-            unk54 = lbl_eu_806677E4;
-            unk58 = lbl_eu_806677E4;
-            unk5C = lbl_eu_806677E4;
-            unk60 = lbl_eu_806677E4;
-            unk64 = lbl_eu_806677E4;
+            unk54 = 0.0f;
+            unk58 = 0.0f;
+            unk5C = 0.0f;
+            unk60 = 0.0f;
+            unk64 = 0.0f;
             unk7C = 0;
             unk80 = 0;
             unkB8 = 0;
-            unk68 = lbl_eu_806677E4;
-            unk6C = lbl_eu_806677E4;
+            unk68 = 0.0f;
+            unk6C = 0.0f;
             unk70 = 0;
             unk72 = 0;
             std::memset(unk84, 0, sizeof(unk84));
@@ -258,7 +253,7 @@ namespace cf {
 
             std::memset(this, 0, sizeof(*this)); //wtf??
 
-            field_5C = lbl_eu_806677E8;
+            field_5C = 1.0f;
             unk38 = 5;
             unk3A = 5;
         }
@@ -332,6 +327,16 @@ namespace cf {
             unk8 = 0;
             unk10 = 0;
         }
+
+        void reset() {
+            unk4 = 0.0f;
+            unk0 = 0.0f;
+            unkC = 0.0f;
+            unk8 = 0.0f;
+            unk10 = sDefaultRate;
+        }
+
+        static const float sDefaultRate; // retail .sdata2 0x806677E0
 
         float unk0;
         float unk4;

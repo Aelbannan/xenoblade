@@ -23,13 +23,12 @@ extern "C" void updateCmd2Color__8CGXCacheFv(CGXCache* self, const ml::CCol4& co
 // ({name, 0}); typeid(Desktop).name() is the view name.
 class Desktop {};
 
-// Retail sbss singletons. CDesktop::spIcon/spInstance/sIconInitialized live in
-// the CDeviceGX retail sbss range (lbl_eu_806656A8/AC/B0, defined there); the
-// anonymous-namespace thread singletons are real class static members defined
-// at the bottom of this TU. Their names in symbols.txt are the MWCC manglings
-// of CDesktopBackGround::spInstance and CDesktopException::spInstance.
-extern "C" u32 lbl_eu_806656A8;   // DesktopIcon* CDesktop::spIcon (CDeviceGX TU)
-extern u8 lbl_eu_806656B0;     // bool CDesktop::sIconInitialized (CDeviceGX TU)
+// Retail sbss singletons, in retail order: CDesktop's three statics here, the
+// anonymous-namespace thread singletons (CDesktopBackGround/CDesktopException
+// ::spInstance) at the bottom of this TU.
+CDesktop::DESKTOP_ICON_DEF* CDesktop::spIcon;
+CDesktop* CDesktop::spInstance;
+bool CDesktop::sIconInitialized;
 
 
 // WorkEvent3 payload (event id at +0x00; 0x15 = camera select).
@@ -40,7 +39,7 @@ struct CWorkEvent3Param {
 CDesktop::CDesktop(const char* pName, CWorkThread* pParent) :
 CProc(pName, pParent, MAX_CHILD),
 mView(nullptr) {
-    lbl_eu_806656AC = this;
+    spInstance = this;
     mType = THREAD_CDESKTOP;
     unk1EC.set(0.5f, 0.5f, 0.5f, 1.0f);
     CView::setDefaultFrameColor(unk1EC);
@@ -49,16 +48,16 @@ mView(nullptr) {
 // Retail saves r30+r31 via stmw (-O4,s unit).
 CDesktop::~CDesktop(){
     // Retail writes the sbss singleton under its linker name.
-    lbl_eu_806656AC = nullptr;
+    spInstance = nullptr;
 }
 
 CDesktop* CDesktop::getInstance(){
-    return lbl_eu_806656AC;
+    return spInstance;
 }
 
 // retail wkStandbyLogin calls getView out-of-line (bl getView__8CDesktopFv).
 CView* CDesktop::getView(){
-    CDesktop* desktop = lbl_eu_806656AC;
+    CDesktop* desktop = spInstance;
     if(desktop == nullptr){
         return nullptr; 
     }
@@ -174,8 +173,8 @@ bool CDesktop::wkStandbyLogin(){
     *reinterpret_cast<u32*>(static_cast<u8*>(exMem) + 0x1E4) = getView()->mWorkID;
 
     //Call the desktop icon's start function if set (CGame::GameMain)
-    if(lbl_eu_806656B0 != 0){
-        reinterpret_cast<DesktopIcon*>(lbl_eu_806656A8)->startFunc();
+    if(sIconInitialized != 0){
+        spIcon->startFunc();
     }
 
     CDeviceVI::setFlag0(false);
@@ -235,8 +234,8 @@ extern "C" CProc* getCurrentProc__8CDesktopFv(){
 }
 
 void CDesktop::entryTable(DesktopIcon* pIcon, bool state){
-    lbl_eu_806656A8 = reinterpret_cast<u32>(pIcon);
-    lbl_eu_806656B0 = state;
+    spIcon = pIcon;
+    sIconInitialized = state;
 }
 
 void CDesktop::setAppException(int enable){
@@ -277,9 +276,7 @@ bool CDesktop::WorkEvent3(void* pThing){
     return false;
 }
 
-// .sbss 0x806656B4..0x806656C0: the anonymous-namespace thread singletons.
-// The Exception slot has an 8-byte retail extent: word 0 = the static member,
-// word 1 = retail tail padding (never read).
+// .sbss 0x806656B4..0x806656BC: the anonymous-namespace thread singletons
+// (the object's .sbss ends here; 0x806656BC is inter-object alignment padding).
 CDesktopBackGround* CDesktopBackGround::spInstance = nullptr;
 CDesktopException* CDesktopException::spInstance = nullptr;
-extern "C" u32 gap_20_806656BC_sbss = 0;

@@ -581,15 +581,10 @@ u32  lbl_eu_80657FBC[3];           // 0xC
 u32  lbl_eu_80657FC8[4];           // 0x10
 }
 
-// [.sbss] 0x806656C0-0x806656E0 (0x20, align 8): small global state.
-// 0x18 is CLibCri::spInstance (defined below; retail .sbss owner is this TU),
-// 0x1C is CLibCri's AX callback pointer (imported by CLibCri.cpp).
+// [.sbss] 0x806656C0-0x806656D0 (0x10, align 8): small global state.
 extern "C" {
 CException* spExceptionInstance;       // 0x0
 u32  sExceptionCount;              // 0x4
 u32  sExceptionState;              // 0x8
 u32  sExceptionDrawCount;          // name-guess: incremented after message conversion (0x8045C218), bit 7 read at 0x8045C7A0
-u64  lbl_eu_806656D0;              // 0x10 (8B)
-u32  lbl_eu_806656DC;              // 0x1C
 }
-CLibCri* CLibCri::spInstance;      // 0x18

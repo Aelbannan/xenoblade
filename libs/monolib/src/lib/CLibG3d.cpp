@@ -127,15 +127,5 @@ extern "C" u32 lbl_eu_806637B8 = (u32)&lbl_eu_80523118;
 extern "C" u32 lbl_eu_806637BC = (u32)&lbl_eu_80523128;
 extern "C" u32 lbl_eu_806637C0[2] = { 0xFFFFFFFF, 0x00000000 };
 
-// [.sbss] 0x806656F0-0x80665700 (0x10 zero-fill; only size/align are compared).
-// CLibG3d::spInstance is the singleton; lbl_eu_806656F8 stores the
-// dissolved monolibdata2 spInstance pointer and lbl_eu_806656FC its
-// HBM-active byte (both referenced from CLibHbm.cpp).
+// [.sbss] 0x806656F0-0x806656F8: the singleton (8-byte retail slot).
 CLibG3d* CLibG3d::spInstance;
-u32 lbl_eu_806656F8;
-// bool + 3B tail pad: the retail .sbss span runs to 0x80665700.
-struct SbssActiveFlag {
-    bool value;
-    u8 pad[3];
-};
-SbssActiveFlag lbl_eu_806656FC;

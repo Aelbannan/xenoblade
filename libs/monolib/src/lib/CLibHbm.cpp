@@ -10,31 +10,20 @@
 #define HOME_BUTTON_PRESSED(channel) (CDeviceRemotePad::getPressedButtonFlags(channel) & PAD_INPUT_FLAG_HOME)
 #define HOME_BUTTON_HELD(channel) (CDeviceRemotePad::getHeldButtonFlags(channel) & PAD_INPUT_FLAG_HOME)
 
-// ===== Dissolved monolibdata2: static-member storage at retail addresses =====
-// spInstance -> lbl_eu_806656F8 and lbl_80667FD4 -> lbl_eu_806656FC live in
-// CLibG3d.o's sbss span; sCurWpadChannel -> lbl_eu_806637C0 lives in
-// CLibG3d.o's sdata; spHbmstopTplData/sHbmStopPending/sHbmStopFlag are this
-// TU's own sbss words (defined below).
-#define spInstance lbl_eu_806656F8
-extern "C" CLibHbm* lbl_eu_806656F8;
+// sCurWpadChannel -> lbl_eu_806637C0 lives in CLibG3d.o's sdata.
 #define sCurWpadChannel lbl_eu_806637C0
 extern "C" int lbl_eu_806637C0;
-#define lbl_80667FD4 lbl_eu_806656FC
-extern "C" bool lbl_eu_806656FC;
-#define spHbmstopTplData lbl_eu_80665700
 #define sTplTexObj lbl_eu_80657F90
 extern "C" GXTexObj lbl_eu_80657F90; // storage defined in CException.cpp's .bss slice
 
-// [.sbss] 0x80665700-0x80665710 zero-fill owned by this TU (size/align are
-// compared, not bytes): lbl_eu_80665700 = spHbmstopTplData,
-// lbl_eu_80665704/05 = sHbmStopPending/sHbmStopFlag, and lbl_eu_80665708 is the
-// CLibHbmControl singleton-pointer storage (its TU declares it extern).
-TPLPalette* lbl_eu_80665700;
+// [.sbss] 0x806656F8-0x80665708, declaration order = retail order.
+CLibHbm* CLibHbm::spInstance;
+bool CLibHbm::lbl_80667FD4;
+TPLPalette* CLibHbm::spHbmstopTplData;
 // name-guess: isHbmStopPending() reads this word; set by the HBM stop release path
 bool sHbmStopPending;
 // name-guess: setHbmStopFlag() writes this word; wkUpdate tests it before starting HBM control
 bool sHbmStopFlag;
-u32 lbl_eu_80665708[2];
 
 // Initialize the derived fields in declaration order; MWCC emits the real
 // derived vptr store followed by these stores.

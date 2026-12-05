@@ -46,10 +46,11 @@ extern "C" {
 // Defined in monolib/src/work/CWorkSystemPack.cpp with C++ linkage.
 int hasPackFile(const char* ext);
 
-// CLibCri::spInstance is defined by CException.cpp
-// the TU that owns 0x806656C0-0x806656E0); only the AX callback pointer is
-// imported here (retail 0x806656DC, same slice).
-extern "C" void (*lbl_eu_806656DC)(void);
+// [.sbss] 0x806656D8-0x806656E0: the singleton, then the AX callback that
+// was registered before CLibCri's (name-guess: unnamed in the JP map).
+CLibCri* CLibCri::spInstance;
+extern "C" void (*sOldAXCallback)(void);
+void (*sOldAXCallback)(void);
 
 // Forwarding stubs to CLibCriStreamingPlay.
 // Retail CLibCri.o still relocates these callers to the pre-recovery
@@ -89,8 +90,8 @@ void handleCriError() {}
 // ============================================================================
 void CLibCri::handleAxCallback() {
     MIXUpdateSettings();
-    if (lbl_eu_806656DC != nullptr) {
-        lbl_eu_806656DC();
+    if (sOldAXCallback != nullptr) {
+        sOldAXCallback();
     }
 }
 
@@ -196,7 +197,7 @@ bool CLibCri::wkStandbyLogin() {
         AIInit(nullptr);
         AXInit();
         MIXInit();
-        lbl_eu_806656DC = AXRegisterCallback((void (*)(void))&CLibCri::handleAxCallback);
+        sOldAXCallback = AXRegisterCallback((void (*)(void))&CLibCri::handleAxCallback);
         ADXT_Init();
 
         // Create CLibCriMoviePlay (0x668 bytes)
@@ -235,7 +236,7 @@ bool CLibCri::wkStandbyLogout() {
     ADXT_Finish();
     ADXM_ShutdownFramework();
 
-    void (*cb)() = lbl_eu_806656DC;
+    void (*cb)() = sOldAXCallback;
     if (cb != nullptr) {
         AXRegisterCallback(cb);
     }

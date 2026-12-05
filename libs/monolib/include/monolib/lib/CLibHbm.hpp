@@ -17,11 +17,6 @@ public:
     virtual void onDeleteHbm();
 };
 
-// Retail storage of CLibHbm::spHbmstopTplData (.sbss word owned by the
-// CLibHbm split). Referenced directly here so the inline setState below
-// compiles against the retail address without aliasing macros.
-extern "C" TPLPalette* lbl_eu_80665700;
-
 //size: 0x268
 class CLibHbm : public CWorkThread {
 public:
@@ -59,7 +54,7 @@ public:
 
     void setState(int state){
         mState = state;
-        if(lbl_eu_80665700 == nullptr){
+        if(spHbmstopTplData == nullptr){
             mState = STATE_NEG1;
         }
     }

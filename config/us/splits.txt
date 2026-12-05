@@ -4567,7 +4567,7 @@ CriWare/src/adx/adxt/adx_bwav.c:
 	.text       start:0x8038B640 end:0x8038C628
 	.rodata     start:0x80517408 end:0x80517428
 
-	.data        start:0x80560050 end:0x805620d8
+	.data       start:0x80560050 end:0x80560058
 CriWare/src/adx/adxt/adx_crs.c:
 	.text       start:0x8038C628 end:0x8038C690
 
@@ -4588,7 +4588,7 @@ CriWare/src/adx/adxt/adx_errs.c:
 CriWare/src/adx/ahx/ahx_ftbl.c:
 	.text       start:0x8038D8EC end:0x8038D918
 
-	.data        start:0x805620d8 end:0x805620e0
+	.data       start:0x80560058 end:0x805620E0
 CriWare/src/adx/ahx/ahx_link.c:
 	.text       start:0x8038D918 end:0x8038DC50
 	.rodata     start:0x805174A0 end:0x80517548
@@ -4604,7 +4604,7 @@ CriWare/src/adx/ahx/ahx_mwin2_c.c:
 CriWare/src/adx/ahx/ahx_sbf2.c:
 	.text       start:0x8038F608 end:0x8038F6CC
 
-	.data        start:0x805620e0 end:0x805629a0
+	.data       start:0x805620E0 end:0x80562120
 CriWare/src/adx/ahx/ahx_sbf.c:
 	.text       start:0x8038F6CC end:0x8038FA00
 	.rodata     start:0x80517560 end:0x80517568
@@ -4618,14 +4618,14 @@ CriWare/src/adx/ahx/ahx_sjd.c:
 CriWare/src/adx/ahx/ahx_wtbl.c:
 	.text       start:0x803901C4 end:0x803901F0
 
-	.data        start:0x805629a0 end:0x80565aa8
+	.data       start:0x80562120 end:0x805629A8
 CriWare/src/adx/ahx/adx_hdr.c:
 	.text       start:0x803901F0 end:0x80390548
 
 CriWare/src/adx/ahx/ahx_atbl.c:
 	.text       start:0x80390548 end:0x803905A0
 
-	.data        start:0x80565aa8 end:0x80565ab8
+	.data       start:0x805629A8 end:0x80565AB8
 CriWare/src/adx/ahx/ahx_bsr.c:
 	.text       start:0x803905A0 end:0x80390C64
 	.rodata     start:0x805175A0 end:0x80517628
@@ -6276,13 +6276,13 @@ monolib/src/device/CDeviceGX.cpp:
 	.sdata2     start:0x8066A430 end:0x8066A450
 	.data	start:0x8056C960 end:0x8056CA48
 	.rodata	start:0x80522ED0 end:0x80522EE0
-	.sbss	start:0x80665698 end:0x806656B4
+	.sbss       start:0x80665698 end:0x806656A8
 	.sdata	start:0x80663750 end:0x80663760
 	.text	start:0x804591D4 end:0x80459ABC
 monolib/src/core/CDesktop.cpp:
 	.data	start:0x8056CA48 end:0x8056CC88
 	.rodata	start:0x80522EE0 end:0x80522F70
-	.sbss	start:0x806656B4 end:0x806656C0
+	.sbss       start:0x806656A8 end:0x806656BC
 	.sdata	start:0x80663760 end:0x80663780
 	.text	start:0x80459ABC end:0x8045A224
 	.sdata2     start:0x8066a450 end:0x8066a468
@@ -6294,7 +6294,7 @@ monolib/src/core/CException.cpp:
 	.bss	start:0x80657B50 end:0x80657FD8
 	.data	start:0x8056CCE0 end:0x8056CDA0
 	.rodata	start:0x80522F70 end:0x80522FD8
-	.sbss	start:0x806656C0 end:0x806656E0
+	.sbss       start:0x806656C0 end:0x806656D0
 	.sdata	start:0x80663780 end:0x80663788
 	.text	start:0x8045BC8C end:0x8045D280
 	.sdata2     start:0x8066a480 end:0x8066a4c8
@@ -6307,11 +6307,13 @@ monolib/src/lib/CLib.cpp:
 	.data	start:0x8056CDA0 end:0x8056CE58
 	.sdata	start:0x80663788 end:0x80663790
 	.text	start:0x8045D3A0 end:0x8045D840
+	.sbss       start:0x806656D0 end:0x806656D4
 monolib/src/lib/CLibCri.cpp:
 	.data	start:0x8056CE58 end:0x8056CF48
 	.rodata	start:0x80522FD8 end:0x80523008
 	.sdata	start:0x80663790 end:0x80663798
 	.text	start:0x8045D840 end:0x8045DCB0
+	.sbss       start:0x806656D8 end:0x806656E0
 	.sdata2	start:0x8066A4D0 end:0x8066A4D8
 monolib/src/lib/CLibCriMoviePlay.cpp:
 	.data	start:0x8056CF48 end:0x8056D028
@@ -6329,13 +6331,13 @@ monolib/src/lib/CLibCriStreamingPlay.cpp:
 	.text	start:0x8045F418 end:0x80461194
 monolib/src/lib/CLibG3d.cpp:
 	.data	start:0x8056D0F0 end:0x8056D1A8
-	.sbss	start:0x806656F0 end:0x80665700
+	.sbss       start:0x806656F0 end:0x806656F4
 	.sdata	start:0x806637B0 end:0x806637C8
 	.text	start:0x80461194 end:0x80461398
 monolib/src/lib/CLibHbm.cpp:
 	.data	start:0x8056D1A8 end:0x8056D260
 	.rodata	start:0x80523138 end:0x80523190
-	.sbss	start:0x80665700 end:0x80665710
+	.sbss       start:0x806656F8 end:0x80665708
 	.sdata	start:0x806637C8 end:0x806637D0
 	.text	start:0x80461398 end:0x80462520
 	.sdata2        start:0x8066A530 end:0x8066A568
@@ -6344,11 +6346,12 @@ monolib/src/lib/CLibHbmControl.cpp:
 	.rodata	start:0x80523190 end:0x805231B0
 	.sdata	start:0x806637D0 end:0x806637D8
 	.text	start:0x80462520 end:0x80462F54
+	.sbss       start:0x80665708 end:0x8066570C
 	.sdata2     start:0x8066a570 end:0x8066a5b0
 monolib/src/lib/CLibLayout.cpp:
 	.data	start:0x8056D350 end:0x8056D408
 	.rodata	start:0x805231B0 end:0x805231D0
-	.sbss	start:0x80665710 end:0x80665720
+	.sbss       start:0x80665710 end:0x80665714
 	.sdata	start:0x806637D8 end:0x806637E0
 	.text	start:0x80462F54 end:0x80463828
 	extab       start:0x8001D90C end:0x8001D9D8
@@ -6364,6 +6367,7 @@ monolib/src/lib/CLibStaticData.cpp:
 	.rodata	start:0x805231D0 end:0x805231F8
 	.sdata	start:0x806637E0 end:0x806637F0
 	.text	start:0x80463900 end:0x804640B0
+	.sbss       start:0x80665718 end:0x80665720
 monolib/src/lib/CLibVM.cpp:
 	.data	start:0x8056D548 end:0x8056D600
 	.sbss	start:0x80665720 end:0x80665730

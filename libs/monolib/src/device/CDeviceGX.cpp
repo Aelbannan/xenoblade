@@ -22,10 +22,6 @@ const char* CDeviceGX::someString = lbl_eu_8066A428;
 extern "C" u32 lbl_eu_8056CA20[];
 // (compiler-emitted RTTI for CDeviceGX supplies the retail RTTI object)
 extern "C" CGXCache* cacheInstance__9CDeviceGX = nullptr;
-extern "C" u32 lbl_eu_806656A8 = 0;
-extern "C" CDesktop* lbl_eu_806656AC = nullptr;
-extern "C" u8 lbl_eu_806656B0 = 0;
-extern u8 gap_10_806656B1_sbss[3];
 // (DECOMP_FORCEACTIVE removed: every anchor below is referenced by real
 // code/data, and the anchor stub's name embeds a line number, which made
 // UNIT_RULES drop matching fragile.)

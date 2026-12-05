@@ -4,8 +4,7 @@
 #include "monolib/core.hpp"
 #include "monolib/work.hpp"
 
-#define spInstance lbl_eu_80665708
-extern "C" CLibHbmControl* lbl_eu_80665708;
+CLibHbmControl* CLibHbmControl::spInstance;
 
 CLibHbmControl::CLibHbmControl(const char* pName, CWorkThread* pParent) : CProc(pName, pParent, MAX_CHILD),
 mHbmPhase(0),

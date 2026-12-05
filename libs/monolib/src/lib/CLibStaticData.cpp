@@ -11,13 +11,8 @@
 
 using namespace mtl;
 
-// Retail sbss singletons live in the dissolved monolibdata2 blob; the
-// definitions are owned by CLibLayout.cpp (lbl_eu_80665718 = spInstance,
-// lbl_eu_8066571C = sStaticArcFileListPtr). Declare them extern so this TU
-// emits no .sbss storage.
-extern CLibStaticData* lbl_eu_80665718;
-#define spInstance lbl_eu_80665718
-extern StaticArcFileData* lbl_eu_8066571C;
+CLibStaticData* CLibStaticData::spInstance;
+StaticArcFileData* CLibStaticData::sStaticArcFileListPtr;
 #include <decomp.h>
 
 CLibStaticData::CLibStaticData(const char* pName, CWorkThread* pParent) :
@@ -42,7 +37,7 @@ CLibStaticData* CLibStaticData::getInstance(){
 // message ring. The member isRunning() is inlined with 'this' bound to the
 // singleton global.
 bool CLibStaticData::isInitialized(){
-    const CLibStaticData* inst = lbl_eu_80665718;
+    const CLibStaticData* inst = spInstance;
 
     bool exception;
     if (inst->mFlags & THREAD_FLAG_EXCEPTION) {
@@ -81,7 +76,7 @@ merged:
 }
 
 void CLibStaticData::saveStaticFileArray(StaticArcFileData* pList){
-    lbl_eu_8066571C = pList;
+    sStaticArcFileListPtr = pList;
 }
 
 bool CLibStaticData::getStaticFileData(const char* pName, StaticDataHandle* pHandle, u32* pLength){
@@ -128,10 +123,10 @@ bool CLibStaticData::wkStandbyLogin(){
             }
 
             //If the static arc file list is valid, create an entry for each file
-            if(lbl_eu_8066571C != nullptr){
-                StaticArcFileData* staticArcFileData = lbl_eu_8066571C;
+            if(sStaticArcFileListPtr != nullptr){
+                StaticArcFileData* staticArcFileData = sStaticArcFileListPtr;
                 
-                for(StaticArcFileData* it = lbl_eu_8066571C; it->mName != nullptr; it++){
+                for(StaticArcFileData* it = sStaticArcFileListPtr; it->mName != nullptr; it++){
                     CItem* item = new (CWorkThreadSystem::getWorkMem()) CItem(it);
                     mItems.push_back(item);
                 }

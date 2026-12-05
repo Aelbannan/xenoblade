@@ -16,11 +16,7 @@ extern IWorkEventVtbl lbl_eu_8056CDA0;
 extern u32 lbl_eu_80663788[2];
 extern u32 lbl_eu_8056CE40[6];
 
-// Retail sbss singleton - DEFINED in core/CException.cpp (.sbss, 8B slot at
-// 0x806656D0); this TU only references it, so declare it extern (retail
-// CLib.o carries no .sbss).
-extern CLib* lbl_eu_806656D0;
-#define spInstance lbl_eu_806656D0
+CLib* CLib::spInstance;
 #include <decomp.h>
 
 CLib::CLib(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, MAX_CHILD) {

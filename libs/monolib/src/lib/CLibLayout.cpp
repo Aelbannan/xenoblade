@@ -12,10 +12,8 @@
 #include <nw4r/lyt/lyt_init.h>
 
 // The retail singleton is CLibLayout's static spInstance (the symbol map
-// names it spInstance__10CLibLayout); the following word of the 8-byte slot
-// has no identified retail occupant and stays as a visible pad residual.
+// names it spInstance__10CLibLayout).
 CLibLayout* CLibLayout::spInstance;
-u32 lbl_eu_80665710_pad; // second word of 8-byte retail slot
 
 #include <decomp.h>
 
@@ -225,9 +223,6 @@ void layoutFreeCallback__10CLibLayoutFv(MEMAllocator* allocator, void* block) {
     }
 }
 
-// Dissolved sbss tails
-u32 lbl_eu_80665718;
-u32 lbl_eu_8066571C;
 // NOTE: no DECOMP_FORCEACTIVE here -- the sbss tails survive -ipa file GC
 // without a stub (verified: .sbss stays 0x10 and data diff MATCHes), and the
 // stub's .text cost would break the exactly-full 0x5E0 split budget.

@@ -220,8 +220,8 @@ static u8 _wpadDevType[WPAD_MAX_CONTROLLERS];
 static u8 _wpadDevMode[WPAD_MAX_CONTROLLERS];
 static u8 _wpadCLCompt[WPAD_MAX_CONTROLLERS];
 static u8 _wpadExtInitRetryCnt[WPAD_MAX_CONTROLLERS];
-static u8 _recv_3e[WPAD_MAX_CONTROLLERS];
 static u8 _recv_3f[WPAD_MAX_CONTROLLERS];
+static u8 _recv_3e[WPAD_MAX_CONTROLLERS];
 
 // Raw extension data and its "invalid" marker
 u8 _wpadExtRawData[21];

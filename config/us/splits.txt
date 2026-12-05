@@ -875,7 +875,7 @@ kyoshin/cf/CfBdat.cpp:
 	.data        start:0x8052e6f0 end:0x8052e7b0
 	.rodata        start:0x80500f98 end:0x80501388
 	.sbss        start:0x80664090 end:0x80664128
-	.sdata        start:0x80662228 end:0x80662230
+	.sdata        start:0x80662228 end:0x80662238
 	.sdata2     start:0x80667368 end:0x806673a0
 kyoshin/menu/CMenuUpdate.cpp:
 	extab       start:0x8000CE84 end:0x8000CF84
@@ -885,7 +885,7 @@ kyoshin/menu/CMenuUpdate.cpp:
 	.data        start:0x8052e7b0 end:0x8052e8b0
 	.rodata        start:0x80501388 end:0x80501710
 	.sbss        start:0x80664198 end:0x806641A0
-	.sdata        start:0x80662230 end:0x80662240
+	.sdata        start:0x80662238 end:0x80662240
 	.sdata2     start:0x806673a0 end:0x806673c8
 kyoshin/menu/CMenuLandTelop.cpp:
 	extab       start:0x8000CF84 end:0x8000D054
@@ -1674,7 +1674,7 @@ kyoshin/CItemBoxGridSubMenu.cpp:
 
 	.data        start:0x80535750 end:0x805357e8
 	.rodata        start:0x805084a8 end:0x80508598
-	.sdata        start:0x80662778 end:0x80662784
+	.sdata        start:0x80662778 end:0x80662780
 	.sdata2     start:0x806682f8 end:0x80668320
 kyoshin/cf/CfGimmick.cpp:
 	extab       start:0x80012FA0 end:0x800130C8
@@ -1686,7 +1686,7 @@ kyoshin/cf/CfGimmick.cpp:
 	.data        start:0x805357e8 end:0x80535868
 	.rodata        start:0x80508598 end:0x80508668
 	.sbss        start:0x806646b0 end:0x806646bc
-	.sdata        start:0x80662784 end:0x80662790
+	.sdata        start:0x80662780 end:0x80662790
 	.sdata2        start:0x80668320 end:0x80668380
 kyoshin/cf/CfGimmickElv.cpp:
 	extab       start:0x800130C8 end:0x80013150
@@ -5914,8 +5914,8 @@ monolib/src/work/CWorkThreadSystem.cpp:
 	extabindex  start:0x80033FF4 end:0x8003400C
 	.text       start:0x80439D24 end:0x80439F54
 	.rodata    start:0x80522460 end:0x80522474
-	.sdata     start:0x80663518 end:0x8066351c
-	.sbss      start:0x80665590 end:0x80665594
+	.sdata     start:0x80663518 end:0x80663520
+	.sbss      start:0x80665590 end:0x806655a0
 
 monolib/src/work/CWorkThread.cpp:
 	extab       start:0x8001C1AC end:0x8001C250
@@ -5923,8 +5923,7 @@ monolib/src/work/CWorkThread.cpp:
 	.text       start:0x80439F54 end:0x8043B488
 	.data      start:0x8056b0e0 end:0x8056b1e0
 	.rodata    start:0x80522474 end:0x805224c0
-	.sdata     start:0x8066351c end:0x80663538
-	.sbss      start:0x80665594 end:0x806655a0
+	.sdata     start:0x80663520 end:0x80663538
 
 monolib/src/work/CWorkUtil.cpp:
 	extab       start:0x8001C250 end:0x8001C260

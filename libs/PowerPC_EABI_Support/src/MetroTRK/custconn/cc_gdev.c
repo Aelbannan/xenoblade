@@ -4,9 +4,9 @@
 
 //receive buffer for the gdev transport
 #define GDEV_RECV_BUFFER_SIZE 0x500
-static ui8 gRecvBuf[GDEV_RECV_BUFFER_SIZE];
-static CircleBuffer gRecvCB;
-static bool gIsInitialized;
+ui8 gRecvBuf[GDEV_RECV_BUFFER_SIZE];
+CircleBuffer gRecvCB;
+bool gIsInitialized;
 
 //not present in the retail binary; kept commented out so the unit
 //stays within its split budget

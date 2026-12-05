@@ -108,9 +108,9 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 u32 spMiniMap2;
 f32 sClockFrameBase;
 extern "C" float sClockFrameStep = 0.2f;
-s32 sMiniMapFrameCounter;          // frame counter (periodic cleanup gate)
 extern "C" u32 lbl_eu_80664184;          // current BDAT row index
 void* spMiniMapBdat;        // current BDAT table pointer
+s32 sMiniMapFrameCounter;          // frame counter (periodic cleanup gate)
 extern "C" void* lbl_eu_80573D18[];      // per-row BDAT entry table
 extern "C" char lbl_eu_804FE1FC[];       // string pool (columns/formats/names)
 

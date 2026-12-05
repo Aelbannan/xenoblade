@@ -4,19 +4,19 @@
 #include <revolution/SC.h>
 
 
-static OSShutdownFunctionInfo ShutdownFuncInfo;
+OSShutdownFunctionInfo ShutdownFuncInfo;
 
-static u32 nwc24TimeCommonResult[8] ALIGN(32);
-static u32 nwc24TimeCommonBuffer[8] ALIGN(32);
+u32 nwc24TimeCommonResult[8] ALIGN(32);
+u32 nwc24TimeCommonBuffer[8] ALIGN(32);
 
-static s32 nwc24ShtRetryRest;
+s32 nwc24ShtRetryRest = 0;
 // Retail .sdata is 4 bytes: nwc24ShtFd is a plain s32 fd.
-static s32 nwc24ShtFd = -1;
-static BOOL NWC24iIsRequestPending;
+s32 nwc24ShtFd = -1;
+BOOL NWC24iIsRequestPending = FALSE;
 
-static BOOL NWC24Shutdown_(BOOL final, u32 event);
-static s32 CallbackAsyncIpc(s32 result, void* arg);
-NWC24Err NWC24iRequestShutdown(u32 param_1, NWC24Err* resultOut);
+BOOL NWC24Shutdown_(BOOL final, u32 event);
+s32 CallbackAsyncIpc(s32 result, void* arg);
+NWC24Err NWC24iRequestShutdown(u32 param_1, s32* resultOut);
 static s32 NWC24iOpenResourceManager_(const char* funcName, const char* path, s32* resultPtr, IPCOpenMode mode);
 static s32 NWC24iIoctlResourceManager_(const char* funcName, s32 fd, s32 type, void* in, s32 inSize, void* out, s32 outSize);
 static s32 NWC24iIoctlResourceManagerAsync_(const char* funcName, s32 fd, s32 type, void* in, s32 inSize, void* out, s32 outSize, void* callbackArg);
@@ -153,10 +153,8 @@ s32 NWC24SuspendScheduler() {
     return result;
 }
 
-#pragma pop
 
-#pragma dont_inline on  // noinline-ok: retail keeps the shutdown request out of its callers; -ipa off drops 4 fns from 100% to <10%
-NWC24Err NWC24iRequestShutdown(u32 param_1, NWC24Err* resultOut) {
+NWC24Err NWC24iRequestShutdown(u32 param_1, s32* resultOut) {
     static s32 shtBuffer[8] ALIGN(32);
     static s32 shtResult[8] ALIGN(32);
 
@@ -179,13 +177,13 @@ NWC24Err NWC24iRequestShutdown(u32 param_1, NWC24Err* resultOut) {
     NWC24iIsRequestPending = TRUE;
     return 0;
 }
-#pragma dont_inline off  // noinline-ok: closes the block above
+#pragma pop
 
 static BOOL NWC24iIsAsyncRequestPending_();
 
-static BOOL NWC24Shutdown_(BOOL final, u32 event){
+BOOL NWC24Shutdown_(BOOL final, u32 event){
     static BOOL shuttingdown = FALSE;
-    static NWC24Err result = NWC24_OK;
+    static s32 result = NWC24_OK;
 
     int iVar1;
     
@@ -287,7 +285,7 @@ static s32 NWC24iCloseResourceManager_(const char* funcName, s32 fd){
     else return 0;
 }
 
-static s32 CallbackAsyncIpc(s32 result, void* arg);
+s32 CallbackAsyncIpc(s32 result, void* arg);
 
 //unused
 static s32 NWC24iCloseResourceManagerAsync_(const char* funcName, s32 fd, void* callbackArg){
@@ -315,7 +313,7 @@ static BOOL NWC24iIsAsyncRequestPending_(){
     return NWC24iIsRequestPending;
 }
 
-static s32 CallbackAsyncIpc(s32 result, void* arg){
+s32 CallbackAsyncIpc(s32 result, void* arg){
     if (arg != NULL) {
         *(s32*)arg = result;
     }

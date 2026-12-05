@@ -1,11 +1,11 @@
 #include "monolib/work.hpp"
 #include "monolib/util.hpp"
 
-// sAllocHandle, sAllocFlags and sWorkThreads are defined in CWorkThread.cpp
-// (the owner of their retail data range); scRegionName and sMemAvailable
-// belong to this TU.
 const char* CWorkThreadSystem::scRegionName = "WorkThreadSystem";
+mtl::ALLOC_HANDLE CWorkThreadSystem::sAllocHandle = 0xFFFFFFFF;
 BOOL CWorkThreadSystem::sMemAvailable;
+u32* CWorkThreadSystem::sAllocFlags;
+CWorkThread** CWorkThreadSystem::sWorkThreads[2];
 
 void CWorkThreadSystem::initialize(){
     sAllocHandle = mtl::MemManager::create(mtl::MemManager::getHandleMEM1(), REGION_SIZE, scRegionName);

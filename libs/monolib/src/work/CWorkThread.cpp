@@ -6,13 +6,8 @@
 #include <cstring>
 
 // sbss data owned by this TU (blob monolibdata1d dissolve):
-// sAllocFlags and sWorkThreads are the CWorkThreadSystem statics whose retail
-// storage lives in this TU's data range (sMemAvailable belongs to the user TU).
-u32* CWorkThreadSystem::sAllocFlags;
-CWorkThread** CWorkThreadSystem::sWorkThreads[2];
-
-// CWorkThreadSystem::sAllocHandle is defined at the bottom of this TU; the
-// flat ctor below is a CWorkThread member, which CWorkThreadSystem befriends.
+// The flat ctor below is a CWorkThread member, which CWorkThreadSystem
+// befriends.
 
 // Read-write mirror of the private CMsgParam<8> tail (see CDevice.cpp): lets
 // wkSetEventChild/wkCheckTimeout/wkStandby hand-expand the self enqueue, which
@@ -784,8 +779,3 @@ CWorkThread* CWorkThread::getWorkThread(const char* name){
 }
 #pragma optimize_for_size off
 #pragma dont_inline off  // noinline-ok: closes the block above
-
-// sAllocHandle (mtl::ALLOC_HANDLE, initialized to INVALID_HANDLE 0xFFFFFFFF)
-// - blob monolibdata1 dissolve. CWorkThreadSystem.cpp is its user; the
-// definition lives here because its retail storage is in this TU's range.
-mtl::ALLOC_HANDLE CWorkThreadSystem::sAllocHandle = 0xFFFFFFFF;

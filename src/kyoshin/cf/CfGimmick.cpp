@@ -29,6 +29,7 @@ struct CfGimmickColliderView {
 // them before its own code-literal pool (else the int->double magics land at
 // the sdata2 head and shift the pool). Order within each section matches retail.
 extern "C" {
+f32 gGimmickDropOffset = 1.0f;
 __attribute__((used)) float gGimmickMoveRateScale = 1.0f;
 }
 // Retail emits its numeric .sdata2 pool from plain source literals, in
@@ -230,7 +231,7 @@ void CfGimmick_UpdatePartyAnchorState(u32 partyId, s32 flagA, s32 flagB) {
     f32 rem = 1.0f - Scn_QueryUnk80State(gmScene)->field_0C;
     if (rem < 1.0f) {
         gGimmickPartyFlags |= 0x8;
-        lbl_eu_80662780 = 1.0f - Scn_QueryUnk80State(gmScene)->field_0C;
+        gGimmickDropOffset = 1.0f - Scn_QueryUnk80State(gmScene)->field_0C;
     }
 
     if (cf::CfGameManager::getPlayer(0) != 0) {

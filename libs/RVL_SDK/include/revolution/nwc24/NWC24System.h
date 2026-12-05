@@ -9,7 +9,7 @@ extern "C" {
 
 NWC24Err NWC24EnableLedNotification(BOOL enable);
 NWC24Err NWC24iPrepareShutdown(void);
-NWC24Err NWC24iRequestShutdown(u32 event, NWC24Err* resultOut);
+NWC24Err NWC24iRequestShutdown(u32 event, s32* resultOut);
 BOOL NWC24Shutdown(BOOL final, u32 event);
 
 #ifdef __cplusplus

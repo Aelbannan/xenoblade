@@ -178,7 +178,7 @@ extern "C" ml::CVec3 gGimmickAnchorPoint;
 
 // Downward drop offset recorded by CfGimmick_UpdatePartyAnchorState when the stage ground is
 // above zero (.sdata).
-extern "C" f32 lbl_eu_80662780;
+extern "C" f32 gGimmickDropOffset;
 
 
 // Bdat table data used by CfGimmick_LookupBdatGimmickName / CfGimmick_LoadBdatAreaPos columns.

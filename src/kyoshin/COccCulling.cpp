@@ -3,10 +3,11 @@
 
 using namespace ml;
 
-// Retail-owned .bss corner-point table: four corners, each initialized from
-// .sdata2 literals. The inlined CVec3 ctors are what emit retail's
-// __sinit_\COccCulling_cpp + .ctors entry (12 stores, no out-of-line ctor calls).
-CVec3 lbl_eu_805757F0[4] = {
+// Retail-owned .bss corner-point table (JP map: COccCulling::sPlaneCoords):
+// four corners, each initialized from .sdata2 literals. The inlined CVec3
+// ctors are what emit retail's __sinit_\COccCulling_cpp + .ctors entry
+// (12 stores, no out-of-line ctor calls).
+CVec3 COccCulling::sPlaneCoords[4] = {
     CVec3(-0.5f, 0.0f, 0.0f),
     CVec3(0.5f, 0.0f, 0.0f),
     CVec3(0.5f, 1.0f, 0.0f),
@@ -92,7 +93,7 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
     pFrustum->unk128 = 0.0f;
 
     // Walk the retail-owned corner table with a persistent cursor.
-    CVec3* coord = lbl_eu_805757F0;
+    CVec3* coord = sPlaneCoords;
     for(int i = 0; i < 4; i++){
         CVec3* unk90i = &pFrustum->unk90[i];
         pFrustum->mMat.mul(*unk90i, *coord);

@@ -93,7 +93,7 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertIn("lbl_80552AFC = .data:0x8054F41C; // type:object size:0x29 scope:local align:4 data:string", us_syms)
             self.assertIn("coefTable__Q44nw4r3snd6detail19BiquadFilterBpf1024 = .rodata:0x8051F4F8; // type:object size:0x3A2", us_syms)
             self.assertIn("lbl_eu_806634E0 = .sdata:0x806634E0; // type:object size:0x1 data:string", us_syms)
-            self.assertIn("\t.sbss        start:0x80663d38 end:0x80663d40", us_splits)
+            self.assertIn("\t.sbss       start:0x80663D38 end:0x80663D40", us_splits)
             self.assertIn("\t.bss        start:0x80575820 end:0x80575858", us_splits)
             self.assertIn("\t.rodata     start:0x804FC0F8 end:0x804FC134", us_splits)
             self.assertIn("\t.data       start:0x8056AAC0 end:0x8056AAE8", us_splits)

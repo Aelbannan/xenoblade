@@ -213,8 +213,8 @@ namespace nw4r
 
         static void WarningAlarmFunc_(OSAlarm* alarm, OSContext* context)
         {
-            if (lbl_eu_8066543C != nullptr) {
-                Console_SetVisible(lbl_eu_8066543C, false);
+            if (sAssertionConsole != nullptr) {
+                Console_SetVisible(sAssertionConsole, false);
             }
         }
     }

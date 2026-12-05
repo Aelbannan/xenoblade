@@ -58,6 +58,7 @@ template<>
 CTTask<cf::CfPadTask>::~CTTask() {}
 
 namespace cf{
+    u32 CfPadTask::sMainPadChannel = -1;
     u8 CfPadTask::sMainPadExtension;
     u8 CfPadTask::sDpadDisableTimer;
     bool CfPadTask::sMainPadIsGCController;

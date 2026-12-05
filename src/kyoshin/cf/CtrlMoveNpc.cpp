@@ -372,13 +372,9 @@ u32 lbl_eu_80532DC0[4] = {
     (u32)&__RTTI__Q22cf12CtrlMoveBase, 0x00000000, 0x00000000, 0x00000000,
 };
 
-// [.bss] 0x805757E0-0x80575918 (312B): movement state storage, five objects
-// in retail order (all starts 16-aligned, so placement is exact).
+// [.bss] 0x805757E0-0x805757F0 (16B). The bss that follows belongs to
+// COccCulling, CTaskCulling, CMenuVision and CSuddenCommu (JP splits).
 u32 sNpcRowUsableBitmap[4];
-f32 lbl_eu_805757F0[12];
-f32 lbl_eu_80575820[14];
-u32 lbl_eu_80575858[6];
-u32 lbl_eu_80575870[42];
 
 // [.rodata] 0x80503D20-0x80503D70 (80B): class-name string (unreferenced pool
 // bytes, kept under the retail label) + the bdat column-name table.

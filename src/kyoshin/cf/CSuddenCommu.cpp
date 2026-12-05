@@ -255,7 +255,7 @@ u8 sSuddenCommuType2Thresholds[8] = { 0, 3, 5, 10, 0, 0, 0, 0 };
 u8 sSuddenCommuType3Thresholds[8] = { 20, 15, 5, 10, 0, 0, 0, 0 };
 u16 sSuddenCommuCompanionVoiceIds[4] = { 10, 0xF32, 0, 0 };
 extern const u8 lbl_eu_805050B0[];
-extern u32 lbl_eu_80575870[];   // .bss: state-handler PMF table (12-byte ptmf stride)
+u32 lbl_eu_80575870[42];         // .bss: state-handler PMF table (12-byte ptmf stride)
 // Battle-actor enum-list helpers are declared by CfObjectImplMove.hpp
 // (owner: code_800B06A4.hpp); this TU picks them up through the include chain.
 // Retail aliases the CfGameManager singleton getter under its raw symbol

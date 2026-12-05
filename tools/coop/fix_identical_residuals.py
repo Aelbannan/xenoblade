@@ -144,10 +144,10 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
                 "\textab       start:0x80006E78 end:0x80006ED8\n"
                 "\textabindex  start:0x80021C1C end:0x80021CAC\n"
                 "\t.text       start:0x80044704 end:0x80045058\n"
+                "\t.sbss       start:0x80663D38 end:0x80663D40\n"
                 "\n"
                 "\t.data        start:0x80525AB8 end:0x80525BE0\n"
                 "\t.rodata        start:0x804fa920 end:0x804fa948\n"
-                "\t.sbss        start:0x80663d38 end:0x80663d40\n"
                 "\t.sdata        start:0x80661948 end:0x80661970\n"
                 "\t.sdata2     start:0x80665d88 end:0x80665d90",
             ),
@@ -285,8 +285,8 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
                 "\textabindex  start:0x8002A73C end:0x8002A7A8\n"
                 "\t.text       start:0x801A1BC0 end:0x801A2F80\n"
                 "\t.ctors      start:0x804FA030 end:0x804FA034\n"
+                "\t.bss        start:0x805757F0 end:0x80575820\n"
                 "\n"
-                "\t.bss        start:0x805757f0 end:0x80575820\n"
                 "\t.sdata2        start:0x80667c88 end:0x80667ca0",
             ),
             (
@@ -302,8 +302,8 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
                 "\textabindex  start:0x8002A814 end:0x8002A88C\n"
                 "\t.text       start:0x801A40EC end:0x801A47F8\n"
                 "\t.ctors      start:0x804FA034 end:0x804FA038\n"
-                "\n"
                 "\t.bss        start:0x80575820 end:0x80575858\n"
+                "\n"
                 "\t.data        start:0x80532fe0 end:0x80533128",
             ),
             (
@@ -319,8 +319,8 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
                 "\textabindex  start:0x8002AB5C end:0x8002ABEC\n"
                 "\t.text       start:0x801AD534 end:0x801B1550\n"
                 "\t.ctors      start:0x804FA038 end:0x804FA03C\n"
-                "\n"
                 "\t.bss        start:0x80575858 end:0x80575870\n"
+                "\n"
                 "\t.data        start:0x805334A0 end:0x80533638",
             ),
             (
@@ -336,8 +336,8 @@ SPLITS_LITERAL_FIXES: tuple[tuple[str, tuple[tuple[str, str], ...]], ...] = (
                 "\textabindex  start:0x8002ADFC end:0x8002AF40\n"
                 "\t.text       start:0x801BBA44 end:0x801BE330\n"
                 "\t.ctors      start:0x804FA040 end:0x804FA044\n"
-                "\n"
                 "\t.bss        start:0x80575870 end:0x80575918\n"
+                "\n"
                 "\t.data        start:0x805339c0 end:0x80533a98",
             ),
         ),

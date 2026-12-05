@@ -104,13 +104,14 @@ kyoshin/CTaskGame.cpp:
 
 	.data        start:0x80525498 end:0x80525AB8
 	.rodata        start:0x804fa7e8 end:0x804fa920
-	.sbss        start:0x80663d18 end:0x80663d40
+	.sbss        start:0x80663d18 end:0x80663d38
 	.sdata        start:0x80661910 end:0x80661948
 	.sdata2     start:0x80665d6c end:0x80665d88
 kyoshin/cf/CTaskGameCf.cpp:
 	extab       start:0x80006E78 end:0x80006ED8
 	extabindex  start:0x80021C1C end:0x80021CAC
 	.text       start:0x80044704 end:0x80045058
+	.sbss       start:0x80663D38 end:0x80663D40
 
 	.data        start:0x80525AB8 end:0x80525BE0
 	.rodata        start:0x804fa920 end:0x804fa948
@@ -1289,7 +1290,7 @@ kyoshin/cf/CtrlMoveNpc.cpp:
 	extabindex  start:0x8002A6AC end:0x8002A6F4
 	.text       start:0x801A0DAC end:0x801A156C
 
-	.bss        start:0x805757e0 end:0x80575918
+	.bss        start:0x805757e0 end:0x805757f0
 	.data        start:0x80532da8 end:0x80532dd0
 	.rodata        start:0x80503d20 end:0x80503d70
 	.sdata        start:0x80662548 end:0x80662550
@@ -1309,6 +1310,7 @@ kyoshin/COccCulling.cpp:
 	extabindex  start:0x8002A73C end:0x8002A7A8
 	.text       start:0x801A1BC0 end:0x801A2F80
 	.ctors      start:0x804FA030 end:0x804FA034
+	.bss        start:0x805757F0 end:0x80575820
 
 	.sdata2        start:0x80667c88 end:0x80667ca0
 	.rodata        start:0x80503DF4 end:0x80503E00
@@ -1329,6 +1331,7 @@ kyoshin/cf/CTaskCulling.cpp:
 	extabindex  start:0x8002A814 end:0x8002A88C
 	.text       start:0x801A40EC end:0x801A47F8
 	.ctors      start:0x804FA034 end:0x804FA038
+	.bss        start:0x80575820 end:0x80575858
 
 	.data        start:0x80532fe0 end:0x80533128
 	.rodata        start:0x80503f28 end:0x80503f60
@@ -1372,6 +1375,7 @@ kyoshin/menu/CMenuVision.cpp:
 	extabindex  start:0x8002AB5C end:0x8002ABEC
 	.text       start:0x801AD534 end:0x801B1550
 	.ctors      start:0x804FA038 end:0x804FA03C
+	.bss        start:0x80575858 end:0x80575870
 
 	.data        start:0x805334A0 end:0x80533638
 	.rodata        start:0x80504170 end:0x805047e8
@@ -1413,6 +1417,7 @@ kyoshin/cf/CSuddenCommu.cpp:
 	extabindex  start:0x8002ADFC end:0x8002AF40
 	.text       start:0x801BBA44 end:0x801BE330
 	.ctors      start:0x804FA040 end:0x804FA044
+	.bss        start:0x80575870 end:0x80575918
 
 	.data        start:0x805339c0 end:0x80533a98
 	.rodata        start:0x805050b0 end:0x805050e4
@@ -6537,7 +6542,7 @@ monolib/src/scn/CScnRootNw4r.cpp:
 monolib/src/scn/CScnTexWorkMan.cpp:
 	.data	start:0x8056E7D0 end:0x8056E868
 	.rodata	start:0x80524010 end:0x80524030
-	.sbss	start:0x806658E8 end:0x80665910
+	.sbss	start:0x806658E8 end:0x80665908
 	.text	start:0x80494130 end:0x80495EE8
 	.sdata2     start:0x8066aa00 end:0x8066aa10
 	.sdata        start:0x806639B8 end:0x806639C0
@@ -6578,6 +6583,7 @@ monolib/src/scn/CScn.cpp:
 	.text       start:0x80499CA0 end:0x8049ABF0
 	.rodata     start:0x80524090 end:0x805240A0
 	.data       start:0x8056E8D0 end:0x8056E9A8
+	.sbss       start:0x80665908 end:0x80665910
 	.sdata2     start:0x8066aab0 end:0x8066aac0
 
 monolib/src/scn/CScn_80496B0C.cpp:

@@ -64,6 +64,8 @@ public:
     bool isOccluded(const ml::CVec3& vec, float distance);
     bool isRayOccluded(const ml::CVec3& rayStartPos, const ml::CVec3& rayEndPos, UNKWORD r6);
 
+    static ml::CVec3 sPlaneCoords[4];
+
     //0x0: vtable
     resvector<CCullFrustum*> mFrustumList1; //0x4
     resvector<CCullFrustum*> mFrustumList2; //0x14

@@ -27,7 +27,7 @@ extern u32 gmPauseFlags;
 extern const f32 lbl_eu_80667DD8;
 extern const f32 lbl_eu_80667DCC;
 extern const f32 lbl_eu_80667DDC;
-extern u32 lbl_eu_80575858[6];
+u32 lbl_eu_80575858[6]; // .bss 0x80575858: this unit's only bss (JP splits)
 extern const f32 lbl_eu_80667DC4; // 1.0f
 // MWCC does not mangle global-scope data names.
 extern char lbl_eu_80504268[];    // string table base

@@ -21,12 +21,12 @@
 extern char lbl_eu_8056E850[];    // assert source file (line 0x2c asserts)
 extern char lbl_eu_8056E834[];    // assert format ("null pointer" family)
 extern char lbl_eu_80663910[8];   // assert va arg 1 (sda string)
-extern char lbl_eu_806639B8[4];   // assert va arg 2 (sda string)
+char lbl_eu_806639B8[4] = "ref";  // assert va arg 2 (this unit's .sdata)
 extern char lbl_eu_8056E820[];    // assert source file (alignment asserts)
 extern char lbl_eu_8056E7F8[];    // assert format ("not aligned" family)
 extern char lbl_eu_8056E194[];    // assert source file (node-null asserts, line 0x2c)
 extern char lbl_eu_8056E178[];    // assert format ("null pointer" family)
-extern char lbl_eu_806639BC[4];   // assert va arg 2 (sda string)
+char lbl_eu_806639BC[4] = "ref";  // assert va arg 2 (this unit's .sdata)
 extern char lbl_eu_8056E1C8[];    // assert source file (node-id asserts, line 0x38)
 extern char lbl_eu_8056E1A8[];    // assert format
 extern char lbl_eu_80529678[];    // assert source file (line 0x53 asserts)
@@ -366,11 +366,11 @@ extern "C" __declspec(align(4)) const char lbl_eu_80524010[0x10] = {
     0x43,0x53,0x63,0x6E,0x54,0x65,0x78,0x57,0x6F,0x72,0x6B,0x4D,0x61,0x6E,0x00,0x00,
 };
 
-// [.sbss] 0x806658E8-0x80665910 (40B) zero-fill. The live-count / region
+// [.sbss] 0x806658E8-0x80665908 (32B) zero-fill. The live-count / region
 // state labels (806658E8..80665900) are defined above; add the missing retail
-// slots to reach the 40B block.
+// slot to reach the 32B block. 0x80665908 is CScn.cpp's current-scene pointer
+// (JP splits give CScn its own 8-byte .sbss).
 u32 lbl_eu_80665904;
-u32 lbl_eu_80665908[2];
 // (retired DECOMP_FORCEACTIVE keep-alives: 80524020 is referenced by
 // MemManager::create above; 80524010 is anchored by CScnItemCamera.cpp's
 // sd table -- section-defined globals survive linking without text refs.)

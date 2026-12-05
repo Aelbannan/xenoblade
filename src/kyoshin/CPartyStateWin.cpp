@@ -1099,7 +1099,7 @@ void PartyStateWin_StateEquipRefresh(CPartyStateWin* self) {
                 CPartyStateWinListSlot* slot = reinterpret_cast<CPartyStateWinListSlot*>(
                     getEntryAt(holder.get(), 0));
                 if (slot->field_0x4 != 0) {
-                    ((CfObjectPcSetupFrameFn)CfObjectPc_setupFrame)(  // DEBT(callcast): name mangles 1 param (...FPQ22cf10CfObjectPc) but retail callers set extra r4
+                    CfObjectPc_setupFrame(
                         reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(slot->field_0x4)),
                         0);
                 }

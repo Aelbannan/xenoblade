@@ -2758,12 +2758,11 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
     func_80084CA4__Q22cf13CfGameManagerFv(first, second, 1, false);
     if (cf::CBattleManager::getInstance() != nullptr) {
         if (((cf::CBattleManager*)nullptr)->CBattleMan_FetchVisionObj() != nullptr) {
-            // Slot owner: cf::CVision owns 0x20 (vt_20(u32)) - CVision.hpp;
             // battle+0x219C is CBattleManager::mVision (CBattleManager.hpp).
             cf::CVision* sub = reinterpret_cast<cf::CVision*>(
                 getDataArray219C__Q22cf13CfGameManagerFv(
                     reinterpret_cast<u8*>(cf::CBattleManager::getInstance())));
-            sub->vt_20(1);
+            sub->teardownVisionFx(1);
             CfRes_getE14();
             Scn_SetTimeScale(reinterpret_cast<CScn*>(CfRes_getE14()), 1.0f);
         }

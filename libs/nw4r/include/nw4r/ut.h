@@ -9,7 +9,7 @@
 #include <nw4r/ut/ut_FileStream.h>
 #include <nw4r/ut/ut_Font.h>
 #include <nw4r/ut/ut_IOStream.h>
-#include <nw4r/ut/ut_LinkList.h>
+#include <nw4r/ut/LinkList.h>
 #include <nw4r/ut/ut_LockedCache.h>
 #include <nw4r/ut/ut_NandFileStream.h>
 #include <nw4r/ut/ut_NonCopyable.h>

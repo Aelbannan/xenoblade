@@ -139,11 +139,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     if ((gmPauseFlags & 0x800) != 0) return;
     int v27 = 0;
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000) != 0) {
-        cf::CfPtmf3 ptmf;
-        ptmf.field_0 = sVisionPairEngagePtmf[0];
-        ptmf.field_4 = sVisionPairEngagePtmf[1];
-        ptmf.field_8 = sVisionPairEngagePtmf[2];
-        if (__ptmf_cmpr((u8*)cf::CBattleManager::getInstance() + 0x28354, &ptmf) == 0) {
+        if (cf::CBattleManager::getInstance()->mVision.isState(&cf::CVision::openVisionPairEngage)) {
             v27 = 1;
         }
     }
@@ -480,15 +476,6 @@ void CfObjectActor::CfObjectMove_setTargetC4Arg(u32 id) {
 }
 
 } // namespace cf
-
-// .data table (retail 0xC) as a typed pointer table. Reloc sites read as
-// zero in the .o (relocs skipped when bytes match), so it stays MATCH.
-// ptmf constant {this-delta 0, non-virtual -1, CVision engage handler}.
-// name-guess: sole member is openVisionPairEngage; mirrors CVision.cpp's
-// named visionCallback* triplets.
-extern "C" void openVisionPairEngage(cf::CVision* self);
-__declspec(section ".data") __attribute__((used))
-const u32 sVisionPairEngagePtmf[3] = { 0, 0xFFFFFFFFu, (u32)openVisionPairEngage };
 
 // Remaining shared .sdata2 constants, as typed consts in retail order.
 __declspec(section ".sdata2") __attribute__((used))

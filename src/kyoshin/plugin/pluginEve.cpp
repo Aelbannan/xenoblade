@@ -6,7 +6,6 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "monolib/math/CCol4.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
-#include "kyoshin/cf/CVisionImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 
 // Event/presentation flag bitfields (.sbss)
 extern u32 gmPauseFlags; // secondary mode bitfield (fade/skip status bits)
@@ -18,7 +17,6 @@ extern "C" void awardQuestFlags();
 
 
 
-extern u32 __RTTI__Q22cf12CfObjectMove; // RTTI typeinfo (src type) for actor dynamic_cast
 
 extern "C" int getFlag(VMThread* pThread) {
     // flags packs a base offset (high 16 bits) and a length (low 16 bits).
@@ -182,10 +180,7 @@ int onTalk(VMThread* pThread) {
     // Report (TRUE=1 / FALSE=2) whether the player actor's embedded move
     // object is currently talking. Query via setStateBitMask0(mask)
     // (same (1|2, 1) shape as ocUnit::onEvent); packed void* 0x1000x was wrong.
-    cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(
-        cf::CfGameManager::getPlayer(0), 0,
-        &__RTTI__Q22cf13CfObjectActor, &__RTTI__Q22cf12CfObjectMove,
-        0);
+    cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     u8 ret;
     if (actor->setStateBitMask0(1, 1) != 0 ||
         actor->setStateBitMask0(2, 1) != 0) {
@@ -200,10 +195,7 @@ int onTalk(VMThread* pThread) {
 int onTalkEnd(VMThread* pThread) {
     // Same talk-mode query
     // (arg2 = 0 in both dispatch calls).
-    cf::CfObjectActor* actor = (cf::CfObjectActor*)__dynamic_cast(
-        cf::CfGameManager::getPlayer(0), 0,
-        &__RTTI__Q22cf13CfObjectActor, &__RTTI__Q22cf12CfObjectMove,
-        0);
+    cf::CfObjectActor* actor = dynamic_cast<cf::CfObjectActor*>(cf::CfGameManager::getPlayer(0));
     u8 ret;
     if (actor->setStateBitMask0(1, 0) != 0 ||
         actor->setStateBitMask0(2, 0) != 0) {
@@ -326,26 +318,6 @@ int isVisionEvent(VMThread* pThread) {
 // Command table for the "eve" plugin.
 extern PluginFuncData sEveCommands[];
 
-// Dynamic-cast dispatch table: each RTTI pointer is paired with the offset
-// of its subobject inside the actor (mostly 0x3E9C, the embedded
-// CfObjectMove), terminated by a null pair.
-extern u32 __RTTI__Q22cf11CActorParam[];
-extern u32 __RTTI__Q22cf11CDebugState[];
-extern u32 __RTTI__Q22cf11CActorState[];
-extern u32 __RTTI__Q22cf12CBattleState[];
-extern u32 __RTTI__Q22cf9CAIAction[];
-extern u32 __RTTI__Q22cf12CObjectParam[];
-extern u32 __RTTI__Q22cf12CObjectState[];
-struct EveTypeRef { const void* type; u32 subobjOff; };
-// name-guess: RTTI/subobject pairs decoded from the retail .data object at 0x80525E98.
-EveTypeRef sEveCastSubobjectTable[12] = {
-    { __RTTI__Q22cf12CObjectState, 0x3E9C }, { __RTTI__Q22cf12CObjectParam, 0x3E9C },
-    { &__RTTI__Q22cf8CfObject, 0x3E9C }, { &__RTTI__Q22cf13CfObjectModel, 0x3E9C },
-    { &__RTTI__Q22cf12CfObjectMove, 0x3E9C }, { __RTTI__Q22cf9CAIAction, 0x3380 },
-    { __RTTI__Q22cf11CDebugState, 0x15DC }, { __RTTI__Q22cf12CBattleState, 0x08 },
-    { __RTTI__Q22cf11CActorState, 0 }, { __RTTI__Q22cf11CActorParam, 0 },
-    { &__RTTI__Q22cf13CfObjectActor, 0 }, { 0, 0 },
-};
 void pluginEveRegist() {
     vmPluginRegist("eve", sEveCommands);
 }

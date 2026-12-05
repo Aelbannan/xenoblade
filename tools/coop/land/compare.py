@@ -41,12 +41,17 @@ def find_stale_rename_refs(
     hits: dict[str, set[str]] = {o: set() for o in olds}
     seen_rels: set[str] = set()
 
+    # ``foo=foo__Q22cf3BarFv`` (unmangled name -> its own mangled member/overload): the bare
+    # identifier legitimately stays in C++ source, so only symbols.txt can hold a stale ref
+    # (a leftover extern "C" foo would still fail the link gate).
+    src_skip = {o for o in olds if active[o].startswith(o + "__")}
+
     def _scan_source(rel: str, text: str) -> None:
         if not quick.search(text):
             return
         masked = bans.mask(text)
         for o, pat in sym_res.items():
-            if pat.search(masked):
+            if o not in src_skip and pat.search(masked):
                 hits[o].add(rel)
 
     def _scan_symbols(rel: str, text: str) -> None:

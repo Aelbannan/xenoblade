@@ -21,6 +21,15 @@ inline TPtr find(TPtr first, TPtr last, const T& value) {
     return first;
 }
 
+template <typename TIter, typename TFunc>
+inline TFunc for_each(TIter first, TIter last, TFunc f) {
+    for (; first != last; ++first) {
+        f(*first);
+    }
+
+    return f;
+}
+
 template <typename TPtr> inline long distance(TPtr first, TPtr last) {
     random_access_iterator_tag tag;
     return __distance(first, last, tag);

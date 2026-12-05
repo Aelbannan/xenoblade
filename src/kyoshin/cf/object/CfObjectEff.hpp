@@ -115,20 +115,6 @@ struct CfObjectEffChild {
 // gating the 0x10/0x11 types, +0x2C is the CResLookup whose vtable slot
 // 0x40 (CResLookup::isInUse) validates the entry.
 
-// Bank vtable prefix for the mFieldB0 object (owner: the CPcEffect07
-// effect bank, lbl_eu_80664398). Retail table lbl_eu_80533744: RTTI at
-// +0x00, 0 at +0x04, cf::CPcEffect07 dtor at +0x08, clearPcEffect at +0x0C.
-// Tiny owner-named iface (same precedent as CfObjectModelSubB0): only the
-// slots this TU dispatches through, with retail arity. The CPcEffect07
-// header cannot be included here (its loose extern "C" imports of this
-// TU's bindPartnerO_/setTargetObj_/setChildB59__ clash with our defs).
-struct CPcEffectBank {
-    virtual ~CPcEffectBank();      // +0x08
-    virtual void release(void* eff); // +0x0C - detach an effect object
-                                     // (clears the caller's +0xB0 slot and
-                                     // wipes its bank entry)
-};
-
 class __declspec(novtable) CfObjectEff : public CfObject {
 public:
     u32 mField70;                // 0x70 - packed type/id (top 5 bits = type, createEffect_)

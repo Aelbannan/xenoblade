@@ -20,6 +20,8 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import os
+import subprocess
+import tempfile
 import struct
 import zlib
 from dataclasses import dataclass, field
@@ -482,6 +484,24 @@ def sync_landtree(
             f"cannot reconstruct ledgered blob {want_sha} for dirty main-tree file {rel}"
         )
 
+    # A gated file the last landed tree had but main_root lacks is an in-flight (unledgered)
+    # deletion by a lane, not a landed one: keep/restore its ledgered bytes in landtree.
+    for rel, want_sha in last_tree.items():
+        if rel in desired or (main_root / rel).exists() or not ledger.is_gated(rel):
+            continue
+        land_p = land_root / rel
+        if land_p.is_file() and not land_p.is_symlink() and ledger.blob_sha(land_p.read_bytes()) == want_sha:
+            desired.add(rel)
+            report.dirty_synced.append(rel)
+            continue
+        data = ledger.load_blob(want_sha, blobs_dir=blobs_dir) or git_store.read_blob(want_sha)
+        if data is None:
+            continue  # cannot reconstruct; fall through to removal as before
+        land_p.parent.mkdir(parents=True, exist_ok=True)
+        _write_if_changed(land_p, data)
+        desired.add(rel)
+        report.dirty_synced.append(rel)
+
     # Remove stale files in landtree that no longer exist in the desired set.
     for rel in _iter_tree_files(land_root):
         if rel not in desired:
@@ -511,8 +531,12 @@ def find_main_conflicts(
     main_root: Path,
     ledger_seen: set[tuple[str, str]],
     pre_hashes: dict[str, str | None] | None = None,
+    mergeable: bool = True,
 ) -> list[str]:
     """Return sorted paths in *files* whose main-tree copy conflicts.
+
+    Line-oriented config files (``is_mergeable``) that an in-flight lane has edited are
+    not conflicts: ``copy_back`` merges the landed change into them three-way.
 
     A file conflicts if:
     * it is gated, exists in *main_root*, and its current content hash is not in
@@ -523,6 +547,8 @@ def find_main_conflicts(
     conflicts: list[str] = []
     for rel in sorted(set(files)):
         cur_sha = file_blob_sha(main_root / rel)
+        if mergeable and is_mergeable(rel) and cur_sha is not None and (rel, cur_sha) not in ledger_seen:
+            continue  # lane-owned config edit: copy_back merges it three-way instead
         if ledger.is_gated(rel) and cur_sha is not None and (rel, cur_sha) not in ledger_seen:
             conflicts.append(rel)
             continue
@@ -530,6 +556,51 @@ def find_main_conflicts(
             conflicts.append(rel)
     return conflicts
 
+
+
+# --------------------------------------------------------------------------- config three-way merge
+# Lanes own config/*/symbols.txt, config/*/splits.txt and configure.py while they work; a landing
+# that also changes them merges three-way (base = ledgered pre-land bytes, ours = the lane's dirty
+# main-tree file, theirs = landed bytes) instead of reporting CONFLICT.  The owning lane's
+# orig/ copy is advanced to the landed bytes so its harvest diff stays only its own edits.
+def is_mergeable(rel: str) -> bool:
+    return rel == "configure.py" or (
+        rel.startswith("config/") and rel.endswith(("/symbols.txt", "/splits.txt"))
+    )
+
+
+def _blob_bytes(sha: str | None, main_root: Path, blobs_dir: Path | None = None) -> bytes | None:
+    if sha is None:
+        return None
+    data = ledger.load_blob(sha) if blobs_dir is None else ledger.load_blob(sha, blobs_dir=blobs_dir)
+    if data is None:
+        data = GitObjectStore(main_root / ".git").read_blob(sha)
+    return data
+
+
+def merge3(ours: bytes, base: bytes, theirs: bytes) -> bytes | None:
+    """``diff3 -m`` merge; None on any conflict."""
+    with tempfile.TemporaryDirectory(prefix="xb_merge3_") as td:
+        t = Path(td)
+        (t / "ours").write_bytes(ours)
+        (t / "base").write_bytes(base)
+        (t / "theirs").write_bytes(theirs)
+        r = subprocess.run(["diff3", "-m", str(t / "ours"), str(t / "base"), str(t / "theirs")],
+                           capture_output=True)
+    return r.stdout if r.returncode == 0 else None
+
+
+def _lane_origs(rel: str, waves_dir: Path | None = None) -> list[Path]:
+    from tools.coop.land import wave
+    base = wave.WAVES if waves_dir is None else waves_dir
+    out: list[Path] = []
+    for w in wave.in_flight_waves(base):
+        for fp in sorted((base / w).glob("*.files")):
+            claims = {l.strip() for l in fp.read_text(encoding="utf-8", errors="replace").splitlines()}
+            o = base / w / fp.stem / "orig" / rel
+            if rel in claims and o.is_file():
+                out.append(o)
+    return out
 
 @contextlib.contextmanager
 def _maybe_symbols_lock(main_root: Path, need_lock: bool):
@@ -553,6 +624,7 @@ def copy_back(
     main_root: Path,
     ledger_seen: set[tuple[str, str]],
     symf: Iterable[str] = (),
+    blobs_dir: Path | None = None,
 ) -> list[str]:
     """Atomically copy passing *files* from *land_root* into *main_root*.
 
@@ -568,10 +640,37 @@ def copy_back(
     )
     with _maybe_symbols_lock(main_root, need_sym_lock):
         conflicts = find_main_conflicts(file_list, main_root, ledger_seen, pre_hashes=pre_hashes)
+        # three-way merges for lane-owned config files (all computed before anything is written)
+        merged: dict[str, bytes] = {}
+        for rel in file_list:
+            src, dst = land_root / rel, main_root / rel
+            cur = file_blob_sha(dst)
+            if not (is_mergeable(rel) and src.is_file() and cur is not None and (rel, cur) not in ledger_seen):
+                continue
+            theirs = src.read_bytes()
+            if ledger.blob_sha(theirs) == pre_hashes.get(rel):
+                continue  # landing does not change it; the lane's edit stays as is
+            base = _blob_bytes(pre_hashes.get(rel), main_root, blobs_dir)
+            m = merge3(dst.read_bytes(), base, theirs) if base is not None else None
+            if m is None:
+                conflicts.append(rel)
+            else:
+                merged[rel] = m
         if conflicts:
-            return conflicts
+            return sorted(set(conflicts))
+
+        real_repo = main_root.resolve() == ledger.ROOT.resolve()
+        for rel, data in merged.items():
+            for o in (_lane_origs(rel) if real_repo else []):
+                o.write_bytes((land_root / rel).read_bytes())
+            dst = main_root / rel
+            tmp = dst.parent / f".{dst.name}.land_tmp.{os.getpid()}"
+            tmp.write_bytes(data)
+            os.replace(tmp, dst)
 
         for rel in file_list:
+            if rel in merged:
+                continue
             src = land_root / rel
             dst = main_root / rel
             if src.is_file():

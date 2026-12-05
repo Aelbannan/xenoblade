@@ -34,11 +34,11 @@ struct CfEnumList {
     u32 count;  // 0x620
 };
 
-// Item returned by getEntryAt; the object pointer for __dynamic_cast sits
-// at +0x4.
+// Item returned by getEntryAt; the enumerated object sits at +0x4.
+namespace cf { class CfObject; }
 struct CfEnumListItem {
     u8 _00[0x4];
-    void* field_04;  // 0x4
+    cf::CfObject* field_04;  // 0x4
 };
 
 // 3-entry u32 table (player-slot effect ids) copied onto the stack by setTrust.
@@ -47,30 +47,18 @@ struct CfSlotTable {
 };
 extern CfSlotTable pluginTrustEffectSlots;
 
-// RTTI typeinfo pair for __dynamic_cast in setTrust.
-// Declared as complete scalar types so MWCC sdata-addresses them
-// (EMB_SDA21 `li rX, sym@sda21`) like retail.
-extern u32 __RTTI__Q22cf12CfObjectMove;
-extern const void* __RTTI__Q22cf8CfObject;
-
 // The int->double conversion magic (lbl_eu_80665DC0) is planted as a TU-local
 
 // pool entry with it (see the comment there).
 
-// Message string tables / buffers used by the mesVision commands.
-extern char lbl_eu_804FABF0[];
 // VM plugin command table (retail .data 0x80525D68, 38 name/function pairs).
 // Defined in pluginUi.cpp as a typed pointer table; vmPluginRegist takes its
 // address (decays identically for any array type, so call code is unchanged).
 extern const void* pluginCommandTable[];
 
-// Player RTTI source type / pointer table entry used by the talk commands.
-// Complete scalar type so MWCC emits EMB_SDA21 addressing (retail `li @sda21`),
-// not lis/addi (incomplete array types are not SDA-eligible).
-extern u32 __RTTI__Q22cf10CfObjectPc;
 
 // Shared BDAT character-name table pointer (.sbss); resolved by
-// BdatGetPtrDirect against lbl_eu_804FABF0 keys.
+// BdatGetPtrDirect against the "name" key.
 
 // Sub-object hanging off the player at +0x3ED4 (real owner:
 // cf::CfObjectImplWalker, whose vf40 at +0x40 is the talk-busy probe used
@@ -107,7 +95,7 @@ void CUICfManager_queueFadeMenu(int r3, int r4, float f1, float f2, float f3);
 void UIWin_CreateTalkWin(u32 obj, const char* str, int mode);
 
 extern "C" void startEnumObjects(void* list, u32 type, u32 value);
-void* getEntryAt(void* list, int index);
+void* getEntryAt(void* list, u32 index);
 void UIWin_CreateMenuUpdate(u32 first, u32 second, s32 third, s32 fourth);
 extern "C" void CtrlRemote_SetSharedBit(u32 index, u32 value);
 // Copies an entry out of a script string table into the given buffer.
@@ -116,15 +104,11 @@ extern "C" void CtrlRemote_SetSharedBit(u32 index, u32 value);
 // Talk-state probe (window manager): nonzero when a talk is active.
 int UIWin_HasPendingUpdate(int v);
 // SE-talk voice busy probe (code80135FDC split unit).
-// Player accessor on the game manager (retail mangled global).
-void* getPlayer__Q22cf13CfGameManagerFi(int index);
 // Start/queue a party-chat line on the battle sub-object.
 int Walker_StepBattleArts(cf::CfObjectImplWalker* sub, u32 id, u32 flag);
 void UIWin_CreateKizunaTalk(int id);
 void UIWin_CreateEveTalkWin(int mode, const char* str);
 // Opens a system window with the given text.
-void* __dynamic_cast(void* src, long offset, const void* src_type,
-                     const void* dst_type, void* src2dst);
 
 int winTalk(VMThread* pThread);
 int winTalkNoName(VMThread* pThread);
@@ -181,7 +165,7 @@ void UIWin_CreateCol6Invite(int a, int b, int c);
 // Record the last-talk NPC ordinal.
 void CtrlObjectParam_SetWorkTailValue(int id);
 // Character-table row count / keyed lookup helpers (setLastTalkNpc).
-int Bdat_GetMaxRow_B1EC(char* tbl);
+u32 Bdat_GetMaxRow_B1EC(void* tbl);
 // Character-table object used by setLastTalkNpc (.sbss pointer).
 
 }

@@ -648,7 +648,6 @@ int CtrlPad_QueryMoveBase(cf::CtrlPc* self, ml::CVec3* dst, u8* flagOut,
 // into f1 and tail-calls cachedMoveReq on the embedded CCtrlMovePC (+0x8C).
 // (Pre-clobber stub family name: delegateTo899C0.)
 extern "C" void cachedMoveReq(void* self, float value);
-extern "C" int moveBaseRoute();
 void CtrlPad_Delegate899C0(cf::CtrlPc* self) {
     float c = 30.0f;
     cachedMoveReq(&self->mSubObj8C, c);
@@ -663,7 +662,8 @@ int CtrlPad_Delegate89B24(cf::CtrlPc* self, void* out) {
 }
 int CtrlPad_Delegate89E88(cf::CtrlPc* self, void* out) {
     typedef int (*Fn)(void*, void*);
-    return ((Fn)moveBaseRoute)(&self->mSubObj8C, out);  // DEBT(callcast): moveBaseRoute__FPQ22cf13CCtrlMoveBasePCQ22ml5CVec3i has 3 params; retail thunk passes only r3/r4
+    typedef int (*RouteFn)(cf::CCtrlMoveBase*, const ml::CVec3*, int);
+    return ((Fn)static_cast<RouteFn>(moveBaseRoute))(&self->mSubObj8C, out);  // DEBT(callcast): moveBaseRoute__FPQ22cf13CCtrlMoveBasePCQ22ml5CVec3i has 3 params; retail thunk passes only r3/r4
 }
 int CtrlPad_Delegate89F68(cf::CtrlPc* self, void* out) {
     return moveBaseScnCmd((cf::CCtrlMoveBase*)&self->mSubObj8C);

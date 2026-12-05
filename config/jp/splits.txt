@@ -6958,16 +6958,37 @@ monolib/src/vm/yvm_debug.c:
 	.text       start:0x804A6C50 end:0x804A6C60
 
 monolib/src/coli/code_804A6C60.cpp:
-	extab       start:0x8001F9D0 end:0x8001FC50
-	extabindex  start:0x800374C0 end:0x80037880
-	.text       start:0x804A6C60 end:0x804B2578
+	extab       start:0x8001F9D0 end:0x8001F9F8
+	extabindex  start:0x800374C0 end:0x800374FC
+	.text       start:0x804A6C60 end:0x804A7878
+	.data       start:0x80572A00 end:0x80572A20
+	.sdata2     start:0x8066D5D0 end:0x8066D5E0
+
+monolib/src/coli/code_804A7878.cpp:
+	extab       start:0x8001F9F8 end:0x8001FBA0
+	extabindex  start:0x800374FC end:0x80037778
+	.text       start:0x804A7878 end:0x804B06FC
+	.data       start:0x80572A20 end:0x80572BC8
+	.bss        start:0x8065F860 end:0x8065F960
+	.sdata      start:0x806663B0 end:0x806663B8
+	.sbss       start:0x806681E8 end:0x80668218
+	.sdata2     start:0x8066D5E0 end:0x8066D630
+
+monolib/src/coli/code_804B06FC.cpp:
+	.text       start:0x804B06FC end:0x804B0924
+	.sdata2     start:0x8066D630 end:0x8066D638
+
+monolib/src/coli/code_804B0924.cpp:
+	extab       start:0x8001FBA0 end:0x8001FC50
+	extabindex  start:0x80037778 end:0x80037880
+	.text       start:0x804B0924 end:0x804B2578
 	.ctors      start:0x804F5AA4 end:0x804F5AA8
 	.rodata     start:0x80527D30 end:0x80527D40
-	.data       start:0x80572A00 end:0x80572BE0
-	.bss        start:0x8065F860 end:0x8065F9A8
-	.sdata      start:0x806663B0 end:0x806663C0
-	.sbss       start:0x806681E8 end:0x80668218
-	.sdata2     start:0x8066D5D0 end:0x8066D658
+	.data       start:0x80572BC8 end:0x80572BE0
+	.bss        start:0x8065F960 end:0x8065F9A8
+	.sdata      start:0x806663B8 end:0x806663C0
+	.sdata2     start:0x8066D638 end:0x8066D658
+
 
 monolib/src/coli/CColiProcBase.cpp:
 	.text	start:0x804B2578 end:0x804B2590

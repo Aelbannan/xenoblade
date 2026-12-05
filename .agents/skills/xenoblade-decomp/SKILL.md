@@ -285,20 +285,13 @@ and the `getBdatStringColumnValue` rule (copy the definition's spelling verbatim
 
 ## Landing changes (land gate)
 
-Every edit to a gated file lands through `tools/coop/land` (orchestrator only, `XB_LAND_OWNER=1`):
-whole-tree build + link + snapshot before/after; rejects lost ✓, data-byte drops, extab/link/build
-regressions and any per-unit rise in hard faithful categories or ban counters (including the
-steering shapes `scalar_ptr_alias`, `cast_addr_alias`, `addr_extern`, `single_use_inline`). The
-pre-commit hook refuses gated files the gate never passed. **Agents never run it** — leave the edit
-in the tree and report `DONE`/`BLOCKED <class>`. Details: `docs/land_gate.md`.
-
-**Opus unit lanes** (policy 2026-12-05, brief `docs/opus_unit_batch_prompt.md`) own a whole unit and
-may edit any file they need — hub headers, other units, `config/*/symbols.txt|splits.txt`,
-`configure.py`, `tools/` — to fix their own blockers instead of reporting them; claim each file first
-(`in_flight_files()` check, orig/ copy, `<TASK>.files`). Temporary ✓ loss is fine; the final patch must
-be a net ✓ gain with every caused loss retried (an unregained loss lands only through an orchestrator
-`lost:` allowance). Ban/faithful counters must not rise. No new follow-up queue rows: do the work or
-name the real blocker in the result line.
+Every edit to a gated file lands through `tools/coop/land check` (run it yourself; single-agent
+workflow in `CLAUDE.md`): whole-tree build + link + snapshot against the last landed baseline; rejects
+lost ✓, data-byte drops, extab/link/build regressions and any per-unit rise in hard faithful categories
+or ban counters (including the steering shapes `scalar_ptr_alias`, `cast_addr_alias`, `addr_extern`,
+`single_use_inline`). The pre-commit hook refuses gated files the gate never passed. Edit any file you
+need (hub headers, other units, `config/*/symbols.txt|splits.txt`, `configure.py`, `tools/`). Temporary
+✓ loss while working is fine; what lands must be a net gain. Details: `docs/land_gate.md`.
 
 ## Policy exceptions
 
@@ -360,7 +353,7 @@ hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB,
 | `tools/coop/reloc_map.py` | Reloc name-drift detection/miner |
 | `tools/coop/extc.py` | `extern "C"` decl classifier, header-drift check, member-conversion plan |
 | `docs/CODE_SMELLS.md` | CI-freshness-checked legacy smell backlog (extern "C"/`void*`/`self` counts — trend to 0); regenerate with `tools/coop/smell_report.py` |
-| `tools/coop/land/` | Land gate: `pack` briefs, `check`/`apply` (orchestrator), ledger + pre-commit `verify-staged` (`docs/land_gate.md`) |
+| `tools/coop/land/` | Land gate: `pack` briefs, `check` (run it yourself), ledger + pre-commit `verify-staged` (`docs/land_gate.md`) |
 | `tools/coop/batch-cycle.py` | Mass-acceptance after matching |
 | `configure.py` | Per-object matching flags / `mw_version` |
 | `docs/MWCC_PATTERNS.md` | General/reusable MWCC knowledge + KB protocol + templates |

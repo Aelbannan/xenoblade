@@ -80,11 +80,11 @@ void PaneSetTexPalette(nw4r::lyt::Pane* pane, TPLPalette* palette);
 // --- material TEV colours (Material::mTevCols, GXColorS10; idx < 3) ---
 // GXColorS10 (8 bytes) is returned in r3:r4. An absent pane/material gives
 // {0, 0, 0, 0}.
-GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u32 idx);
-GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* pane, u32 idx);
+GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx);
+GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* pane, u8 idx);
 void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* color,
-                             u32 idx);
-void PaneMatSetS16Quad(nw4r::lyt::Pane* pane, const GXColorS10* color, u32 idx);
+                             u8 idx);
+void PaneMatSetS16Quad(nw4r::lyt::Pane* pane, const GXColorS10* color, u8 idx);
 // Sets TEV colours 0 and 1 (the black/white interpolation pair).
 void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* c0,
                                const GXColorS10* c1);

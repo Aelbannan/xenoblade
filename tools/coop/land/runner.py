@@ -420,7 +420,8 @@ class Repo:
             copy_files = plan_files | changed_symf
             ledger_seen = ledger.load(self.ledger_path)
             conflicts = isolated.copy_back(
-                copy_files, pre_hashes, self.work_root, self.main_root, ledger_seen, symf=SYMF
+                copy_files, pre_hashes, self.work_root, self.main_root, ledger_seen, symf=SYMF,
+                blobs_dir=self.blobs_dir,
             )
             if conflicts:
                 self.restore(snap)

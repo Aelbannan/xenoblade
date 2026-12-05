@@ -130,7 +130,6 @@ int  ScnRes_EntryFlagThunk_E5A4(int a, int b);
 
 // Additional engine helpers (retail C names).
 int* CtrlObjectParam_GetSlotTableBase();
-int  moveBaseRoute(cf::CCtrlMovePC* self, ml::CVec3* out, int flag);
 void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line, const char* fmt, ...);
 }
 

@@ -4,6 +4,7 @@
 // destructors keep the derived cleanup list in retail order.
 #define IUIWINDOW_INLINE_DTOR
 #define IWORK_EVENT_INLINE_DTOR
+#define CTTASK_INLINE_DTOR
 
 #include <types.h>
 #include "kyoshin/IUIWindow.hpp"
@@ -27,16 +28,24 @@ class DrawInfo;
 }
 }
 
+// name-guess: S10 TEV colour the pane-colour globals are built from. Its
+// (r,g,b,a) ctor stores a,b,g,r - the retail __sinit store order, and the
+// same body as the out-of-line copy CTitleAHelp keeps (setGXColorS10).
+struct CMenuGetItemColor : GXColorS10 {
+    CMenuGetItemColor(s16 _r, s16 _g, s16 _b, s16 _a) {
+        a = _a;
+        b = _b;
+        g = _g;
+        r = _r;
+    }
+    CMenuGetItemColor& operator=(const GXColorS10& rhs) {
+        GXColorS10::operator=(rhs);
+        return *this;
+    }
+};
+
 class CFileHandle;
 class CScn;
-
-struct CMenuGetItemPaneView {
-    u8 _00[0x4c];
-    f32 width;
-    f32 height;
-    u8 _54[0xbb - 0x54];
-    u8 flags;
-};
 
 
 class CEventFile;
@@ -60,14 +69,19 @@ public:
     CScn* mScn;                              // +0x74
     UnkClass_8045F564 mRegion;               // +0x78 real sub-object (implicit ctor/dtor)
     nw4r::lyt::AnimTransform* mAnim;         // +0x88
-    u32 mInitialItems[4];                    // +0x8C
-    u32 mVisibleItemCount;                   // +0x9C
+    // Four separate ids (not an array): the ctor's mem-initializer list
+    // stores them before mItems is built (retail +0xE0..+0xEC).
+    u32 mInitialItem0;                       // +0x8C
+    u32 mInitialItem1;                       // +0x90
+    u32 mInitialItem2;                       // +0x94
+    u32 mInitialItem3;                       // +0x98
+    int mVisibleItemCount;                   // +0x9C
     CItemFour mItems;                        // +0xA0 (count at +0x170)
     CCur18 mCursor;                          // +0x174
     CSysWin mSystemWindow;                   // +0x18C
     u8 mMaxVisibleItems;                     // +0x1C8
     u8 mHasSpecialItem;                      // +0x1C9
-    u8 mPaneVisible[6];                      // +0x1CA
+    bool mPaneVisible[6];                    // +0x1CA
     CItemExt* mVisibleEntries[6]; // +0x1D0
     u16 mVisibleItemIds[6];                  // +0x1E8
     u8 field_1F4;
@@ -102,48 +116,25 @@ extern u32 gpItemMultiSkillBdat;
 // Item-name font pointer (.sbss, read by GetItemMulti_FillEntryRankPane's item-name lookup).
 
 // Pane colour/position defaults (.sbss, written by sinit_801B9FC8).
-extern GXColorS10 gItemMultiPaneColor00;
-extern GXColorS10 gItemMultiPaneColor01;
-extern GXColorS10 gItemMultiPaneColor02;
-extern GXColorS10 gItemMultiPaneColor03;
-extern GXColorS10 gItemMultiPaneColor04;
-extern GXColorS10 gItemMultiPaneColor05;
-extern GXColorS10 gItemMultiPaneColor06;
-extern GXColorS10 gItemMultiPaneColor07;
-extern GXColorS10 gItemMultiPaneColor08;
-extern GXColorS10 gItemMultiPaneColor09;
-extern GXColorS10 gItemMultiPaneColor0A;
-extern GXColorS10 gItemMultiPaneColor0B;
-extern GXColorS10 gItemMultiPaneColor0C;
-extern GXColorS10 gItemMultiPaneColor0D;
+extern CMenuGetItemColor gItemMultiPaneColor00;
+extern CMenuGetItemColor gItemMultiPaneColor01;
+extern CMenuGetItemColor gItemMultiPaneColor02;
+extern CMenuGetItemColor gItemMultiPaneColor03;
+extern CMenuGetItemColor gItemMultiPaneColor04;
+extern CMenuGetItemColor gItemMultiPaneColor05;
+extern CMenuGetItemColor gItemMultiPaneColor06;
+extern CMenuGetItemColor gItemMultiPaneColor07;
+extern CMenuGetItemColor gItemMultiPaneColor08;
+extern CMenuGetItemColor gItemMultiPaneColor09;
+extern CMenuGetItemColor gItemMultiPaneColor0A;
+extern CMenuGetItemColor gItemMultiPaneColor0B;
+extern CMenuGetItemColor gItemMultiPaneColor0C;
+extern CMenuGetItemColor gItemMultiPaneColor0D;
 
 // Global flag word: bit 21 (0x200000) gates the render path (cbRenderBefore)
 // and is cleared by Term.
 extern u32 gmPauseFlags;
 
-// Pane size/position step factor used by GetItemMulti_FitPanes's pane adjustments
-// (.sdata2). Sibling lbl_eu_80667E18 is the int->double conversion magic
-// (0x43300000_80000000) that MWCC emits for the (f32)(s32) casts there.
-// Plain (non-const) extern: a `const f64` reference gets internalized by
-// MWCC into an anonymous literal pool (@12670), breaking the reloc name.
-extern f32 lbl_eu_80667E14;
-extern f64 lbl_eu_80667E18;
-
-// Anim frame target used by Move's open/close states (advanceAnimTransform /
-// AnimRewindFrame argument), plus the rank-window size/position constants
-// GetItemMulti_ShowEquipped scales the item window by.
-extern f32 lbl_eu_80667E10;
-extern f32 lbl_eu_80667E20;
-extern f32 lbl_eu_80667E24;
-extern f32 lbl_eu_80667E28;
-
-// Slot-window page step: GetItemMulti_HandlePad's A-press multiplies the selected
-// slot index by this to derive the page (field_20D), using the sibling
-// int->double magic constant 80667E08 for the (f64) index conversion.
-extern f32 lbl_eu_80667E2C;
-// Non-const: a `const f64` here gets internalized by MWCC into an anonymous
-// literal pool (@12738), breaking the reloc name.
-extern f64 lbl_eu_80667E08;
 
 // Item-window font/table pointers (.sbss) used by the category-4/8 item
 // handlers (GetItemMulti_ShowEquipped / GetItemMulti_ShowEntryDetailPanes) and GetItemMulti_FillRankSlots.

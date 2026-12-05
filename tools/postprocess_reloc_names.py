@@ -231,20 +231,6 @@ UNIT_RULES: dict[str, UnitRules] = {
         # it. Trimming restores the 0x110 retail slice.
         trim_sdata2_size=0x110,
     ),
-    "kyoshin/CEquipItemBox.o": UnitRules(
-        # pool-coupled: MWCC materializes its own s32->f32 conversion magic in
-        # .sdata2 for (f32)(int) casts: 43300000_80000000 = signed correction
-        # (2^52+2^31) and 43300000_00000000 = unsigned (2^52). Retail shares
-        # the module pool at lbl_eu_80668B18 / lbl_eu_80668B10; rename to
-        # those and strip local storage.
-        pool_patterns=(
-            (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80668B18"),
-            (struct.pack(">II", 0x43300000, 0x00000000), "lbl_eu_80668B10"),
-        ),
-        # Data dissolve: the five dispatch jumptables for func_8028345C /
-        # func_8028A374 / func_8028B7CC / func_8028D0EC ship from split1.s
-        # (jumptable exact_renames merged into the tuple above.)
-    ),
     "monolib/src/lib/UnkClass_80460C34.o": UnitRules(
         # retail .data 0x8056D5B8-0x8056D630 = 0x78; MWCC emits 0x74 (4B splitter pad).
         # func_80460F58's switch jumptable: MWCC auto-emits it byte-identical to

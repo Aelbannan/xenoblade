@@ -442,8 +442,7 @@ extern "C" void startEnumObjects(void*, u32, u32);
 extern "C" void* getEntryAt(void*, u32);
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
-typedef void (*CfObjectPcSetupFrameFn)(cf::CfObjectPc*, u32);  // DEBT(callcast): retail passes live r4 to 1-arg CfObjectPc_setupFrame (mangled arity 1; LOSTFIX proof)
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // 0x18-byte cursor-like sub-object embedded at +0x34 of the PartyStateWin_CopyStateBlob58
 // blob. MenuShopSellCopyCursor copies its +0x4..+0x15 region (4 words + 2 bytes); the

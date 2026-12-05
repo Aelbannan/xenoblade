@@ -33,6 +33,14 @@ namespace nw4r
             (void)((exp) || (nw4r::db::Panic(__FILE__, __LINE__, "NW4R:Failed assertion " #exp), 0))
         #endif
 
+        // Pointer assert (retail message "NW4R:Pointer must not be NULL (<p>)").
+        #ifdef NDEBUG
+        #define NW4R_ASSERT_PTR(p) ((void)0)
+        #else
+        #define NW4R_ASSERT_PTR(p) \
+            (void)((p) != NULL || (nw4r::db::Panic(__FILE__, __LINE__, "NW4R:Pointer must not be NULL (" #p ")"), 0))
+        #endif
+
         /* DECL_WEAK */ void VPanic(const char* file, int line, const char* fmt, std::va_list vlist, bool halt);
         /* DECL_WEAK */ void Panic(const char* file, int line, const char* fmt, ...);
         /* DECL_WEAK */ void VWarning(const char* file, int line, const char* fmt, std::va_list vlist);

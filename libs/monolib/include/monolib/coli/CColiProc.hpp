@@ -62,16 +62,12 @@ public:
     u8 field_0x30[0x38 - 0x30];    // +0x30
 };
 
-// Shared 0.0f SDA2 pool entry the retail code refers to (its @sda21 relocs
-// name this symbol rather than an anonymous literal).
-extern const f32 lbl_eu_8066AE88;
-
 class CColiObjCall : public CColiProc {
 public:
     // Retail static instance (lbl_eu_8065D0A0) is built by this inline ctor:
     // base ctor, own vptr, then +0x38/+0x3C/+0x40 cleared and the +0x3C
-    // scalar set to the pooled 0.0f constant.
-    CColiObjCall() : field_0x38(0), field_0x3c(lbl_eu_8066AE88), field_0x40(0) {}
+    // scalar set to 0.0f.
+    CColiObjCall() : field_0x38(0), field_0x3c(0.0f), field_0x40(0) {}
     virtual void Update(); // +0x38 accumulator, +0x3C scale, +0x40 flag
 
     nw4r::math::VEC3* field_0x38;  // +0x38 accumulator vector

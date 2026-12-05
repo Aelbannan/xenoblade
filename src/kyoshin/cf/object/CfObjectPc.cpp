@@ -51,7 +51,9 @@ cf::CfObjectPc::~CfObjectPc() {
 // also resets the screen. For arts row 4, copies four bdat string bytes into
 // +0x1629..+0x162C using the row from CtrlObjectParam_GetCurrentRowKey (the column getter
 // returns a string pointer; only its first byte is consumed).
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj) {
+// Every retail caller loads r4 (0, or walkListByItemId's second argument)
+// before the call, so the function takes a second argument the body never reads.
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg) {
     CfObjectPcSubFields* f = (CfObjectPcSubFields*)obj;
     CfResPcImpl_loadPcState(f->mPtr3F4C);
     obj->resetArtsState();

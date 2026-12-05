@@ -18,7 +18,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/cf/object/CfObject.hpp"
-#include <nw4r/lyt/lyt_material.h>
+#include <nw4r/lyt/material.h>
 
 class CScn;
 
@@ -77,8 +77,6 @@ extern void* getCurrentView__5CViewFv();
 extern void* Scn_HasCamItem(void*, void*);
 extern void SetFont__Q34nw4r3lyt7TextBoxFPCQ34nw4r2ut4Font(nw4r::lyt::TextBox*, const nw4r::ut::Font*);
 
-extern u8 sNw4rMaterialFile[];
-extern u8 sNw4rTexMapAssertMsg[];
 extern const u32 sThresholdLookup[28];
 extern char gTplNameBuffer[];
 extern char gIconNameBuffer[];
@@ -118,12 +116,6 @@ extern const char sFacePaneN02[0x0C];
 extern const char sFacePaneM02[0x0C];
 
 // string/rodata data (Block B)
-extern u8 lbl_eu_8052CB40[];
-extern u8 lbl_eu_8052CB1C[];
-extern u8 sNw4rLinkListFile[];
-extern u8 sNw4rNullPointerAssertMsg[];
-extern u8 sNw4rTevColorAssertFile[];
-extern u8 sNw4rTevColorAssertMsg[];
 extern const char lbl_eu_80526324[]; // const: matches CActParamAnimGame.cpp definition + CfSoundMan.hpp chain
 extern const char lbl_eu_80526300[];  // const char: matches CfSoundMan.hpp chain (u8/char variants broke CMiniMap TU)
 extern const char lbl_eu_805262F0[];

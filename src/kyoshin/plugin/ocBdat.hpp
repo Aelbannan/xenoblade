@@ -5,6 +5,35 @@
 
 void* getFP(const char* pName);
 
+// A bdat cell value as getBdatStringColumnValue returns it (one 32-bit word).
+// Narrow columns are read from its first byte/halfword: retail spills the word
+// (stw r3) and reloads it with lbz/lhz/lha +0, which is this union's .b/.h/.s.
+union BdatValue {
+    u32 w;
+    u16 h;
+    s16 s;
+    u8 b;
+
+    // name-guess: narrow a returned cell word.  CtrlMoveEne_InitMoveList's
+    // retail reads each column through a fresh stack word placed below its
+    // named locals, the shape an inlined helper's local gives.
+    static u8 toU8(u32 word) {
+        BdatValue v;
+        v.w = word;
+        return v.b;
+    }
+    static u16 toU16(u32 word) {
+        BdatValue v;
+        v.w = word;
+        return v.h;
+    }
+    static s16 toS16(u32 word) {
+        BdatValue v;
+        v.w = word;
+        return v.s;
+    }
+};
+
 #pragma pack(push, 1)
 
 // Fixed header at the start of every bdat table.

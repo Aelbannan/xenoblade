@@ -1,0 +1,26 @@
+#ifndef MSL_CPP_FUNCTIONAL_H
+#define MSL_CPP_FUNCTIONAL_H
+
+namespace std {
+
+template <typename TArg, typename TResult> struct unary_function {
+    typedef TArg argument_type;
+    typedef TResult result_type;
+};
+
+template <typename S, typename T> class mem_fun_ref_t : public unary_function<T, S> {
+public:
+    explicit mem_fun_ref_t(S (T::*p)()) : f_(p) {}
+    S operator()(T& p) const { return (p.*f_)(); }
+
+private:
+    S (T::*f_)();
+};
+
+template <typename S, typename T> inline mem_fun_ref_t<S, T> mem_fun_ref(S (T::*f)()) {
+    return mem_fun_ref_t<S, T>(f);
+}
+
+} // namespace std
+
+#endif

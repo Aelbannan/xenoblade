@@ -6,7 +6,11 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/chain/CChainImports.hpp"
-#include "kyoshin/cf/CVisionImports.hpp"
+#include "kyoshin/code_8025FB10.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/CUICfManager.hpp"
+
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"  // canonical extern "C" evalBattleTarget
 // Canonical owner is kyoshin/code_8025FB10.hpp; declared here until its
 // conflicting C++ copies in CfObjectImplPc/Walker are converted (decl debt).
@@ -236,7 +240,6 @@ struct BattleTableEntry {
 
 extern "C" void __dl__FPv(void*);
 extern "C" void __dla__FPv(void*);
-extern "C" const float lbl_eu_80666DDC;
 
 extern u32 sAttackSoundIdTable[];       // attack sound-id table (retail .rodata)
 
@@ -248,7 +251,6 @@ extern "C" void CChain_NotifyStateChange(cf::CChain* chain, cf::CfObjectActor* a
 extern "C" void CChain_ForwardVoiceClear(cf::CChain* chain);
 void setupBattleMove(void* self, void* obj, void* enemy, void* move);
 extern "C" void handleBattleMoveEvent(void* self, void* obj, void* enemy, void* move);
-extern "C" void CBattleMan_HandleMoveType45(void* self, void* obj, void* enemy, void* move);
 extern "C" int CChain_HasMemberEntry(void* chain, void* obj);
 
 // C++-mangled retail import
@@ -275,3 +277,6 @@ struct DB7F8_MoveSub {
     u8 pad_5A[0x84 - 0x5A];
     void** subVt84;                 // 0x84
 };
+
+// Formerly reached through kyoshin/cf/CVisionImports.hpp.
+extern "C" void CtrlObjectParam_RunPartyArtsFlow(void* a, int b, void* c, int d, int e, int f, int g);

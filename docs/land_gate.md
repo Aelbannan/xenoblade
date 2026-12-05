@@ -7,17 +7,17 @@ files like `README`/`NOTICE`/`MODULE_LICENSE_*` — plus `configure.py`). It mea
 before and after a change, rejects any regression, records accepted file states in a ledger, and the
 pre-commit hook refuses to commit a gated file whose staged content the gate never passed.
 
-Only the orchestrator runs it: `check` / `apply` / `adopt` require `XB_LAND_OWNER=1`. Matching agents
-(including Opus unit lanes, which may edit any gated file they have claimed in `<TASK>.files`) leave
-their edit in the working tree and report `DONE` / `PARTIAL` / `BLOCKED`; the orchestrator harvests the
-edit into a plan patch and lands it.
+Single-agent workflow (2026-12-05): the one agent working in the tree runs `land check` itself after
+each change (no `XB_LAND_OWNER`, no harvest). `check` judges every unledgered file, so only one agent
+may edit the main tree at a time. The `apply` queue / `--isolated` landtree / wave sections below are
+kept for reference only.
 
 ## Commands
 
 ```bash
 python -m tools.coop.land pack <unit> <symbol> [--task T]     # context brief for one function (agents read this)
-XB_LAND_OWNER=1 python -m tools.coop.land check [--only F…]   # judge pending tree edits, ledger on PASS
-XB_LAND_OWNER=1 python -m tools.coop.land apply Q.multi --log L [--isolated]  # land a queue of plans, bisecting failures
+python -m tools.coop.land check --task T [--rename o=n …] [--allow A]  # judge pending tree edits, ledger on PASS
+python -m tools.coop.land apply Q.multi --log L [--isolated]  # land a queue of plans, bisecting failures
 python -m tools.coop.land verify-staged                       # pre-commit hook: staged gated files are ledgered
 ```
 
@@ -57,8 +57,19 @@ are actively editing other files in the main tree:
   main tree, ledgered, and the passing snapshot is saved to `<landtree>/build/land_snapshot.json`
   and published to `tools/coop/land/state/last_snapshot.json` so later `land check` runs stay in
   sync with `last_tree.json`.
-- Checkpoints (`tools.coop.land.checkpoint`) still run in the main tree on a quiet tree, rebuilding
-  `build/us/report.json` so the main report and checkpoint baseline stay consistent.
+- **Config files merge instead of conflicting** (2026-12-05). `config/*/symbols.txt`, `config/*/splits.txt`
+  and `configure.py` (`isolated.is_mergeable`) may be dirty in the main tree because a lane owns them.
+  A landing that also changes one of them (patch hunks, renames, flags) is merged three-way with `diff3 -m`:
+  - base = the ledgered pre-land bytes;
+  - ours = the lane's dirty file;
+  - theirs = the landed bytes.
+  The merged result is written to the main tree (it stays unledgered, still the lane's), and every in-flight
+  lane's `orig/` copy of that file is advanced to the landed bytes, so the lane's harvest diff stays only its own edits.
+  Overlapping edits, meaning the same lines, still give `CONFLICT`. Each config file still has a single owner:
+  another lane that needs an edit there lists it in its `.result`, and the orchestrator folds it into the
+  harvest patch.
+- Checkpoints (`tools.coop.land.checkpoint`) rebuild `build/us/report.json`. While lanes are running, run them
+  against the ledgered land tree with `XB_CHECKPOINT_ROOT` (see CLAUDE.md).
 
 ## What one measurement is
 

@@ -225,7 +225,7 @@ extern "C" void startEnumObjects(void*, u32, u32);
 extern "C" void* getEntryAt(void*, u32);
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void* objMove);
 namespace cf { class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // Sub-cursor activate (defined in CCur.cpp).
 

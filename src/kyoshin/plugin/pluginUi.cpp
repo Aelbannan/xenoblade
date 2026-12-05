@@ -6,6 +6,8 @@
 #include "monolib/util.hpp"
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/object/CfObjectPc.hpp"
 
 using namespace ml;
 
@@ -31,10 +33,6 @@ void ui_mesGetArts(VMThread* pThread) {
 extern "C" bool hasAnyFlags(UiFlags* self, u32 mask) {
     return (self->flags & mask) != 0;
 }
-void pluginUiRegist() {
-    vmPluginRegist((const char*)(lbl_eu_804FABF0 + 0x28),
-                   (PluginFuncData*)pluginCommandTable);
-}
 
 // winTalk: open a talk window. Script args: (window id, text). The window id
 // is passed through to the talk-window factory with mode 1.
@@ -51,10 +49,8 @@ int winTalk(VMThread* pThread) {
 int pcTalk(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int id = vmArgIntGet(2, arg);
-    void* player = getPlayer__Q22cf13CfGameManagerFi(0);
     PcBattleTalkObj* obj =
-        (PcBattleTalkObj*)__dynamic_cast(player, 0, &__RTTI__Q22cf10CfObjectPc,
-                                         &__RTTI__Q22cf12CfObjectMove, 0);
+        (PcBattleTalkObj*)dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(0));
     Walker_StepBattleArts(obj->field_3ED4, id, id == 8);
     return 0;
 }
@@ -64,10 +60,8 @@ int winTalkWait(VMThread* pThread) {
     if (UIWin_HasPendingUpdate(1)) {
         vmWaitModeSet(pThread);
     } else {
-        void* player = getPlayer__Q22cf13CfGameManagerFi(0);
         PcBattleTalkObj* obj =
-            (PcBattleTalkObj*)__dynamic_cast(player, 0, &__RTTI__Q22cf10CfObjectPc,
-                                             &__RTTI__Q22cf12CfObjectMove, 0);
+            (PcBattleTalkObj*)dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(0));
         // Probe vf40 (+0x40) on the +0x3ED4 walker sub-object: nonzero while busy.
         if (obj->field_3ED4->vf40(0x8000) != 0) {
             vmWaitModeSet(pThread);
@@ -275,9 +269,7 @@ int setTrust(VMThread* pThread) {
             if (code80135FDC_getByte_64059() == 0) {
                 CfEnumListItem* item =
                     (CfEnumListItem*)getEntryAt(holder.get(), 0);
-                void* cast = __dynamic_cast(item->field_04, 0,
-                                            (const void*)&__RTTI__Q22cf12CfObjectMove,
-                                            (const void*)&__RTTI__Q22cf8CfObject, 0);
+                cf::CfObjectMove* cast = dynamic_cast<cf::CfObjectMove*>(item->field_04);
                 bindIndexedEffect((u32)state, cast);
             }
             done++;
@@ -289,9 +281,7 @@ int setTrust(VMThread* pThread) {
             if (code80135FDC_getByte_64059() == 0) {
                 CfEnumListItem* item =
                     (CfEnumListItem*)getEntryAt(holder.get(), 0);
-                void* cast = __dynamic_cast(item->field_04, 0,
-                                            (const void*)&__RTTI__Q22cf12CfObjectMove,
-                                            (const void*)&__RTTI__Q22cf8CfObject, 0);
+                cf::CfObjectMove* cast = dynamic_cast<cf::CfObjectMove*>(item->field_04);
                 bindIndexedEffect((u32)state, cast);
             }
             done++;
@@ -382,13 +372,34 @@ int getSelectNum(VMThread* pThread) {
     vmRetValSet(pThread, &arg);
     return 1;
 }
+// mesGetArts: build the arts description message. Args: (id, index). The
+// character row is looked up by id; three fixed string-table entries supply
+// the name/caption pieces, and the row is formatted into a 64-byte string
+// shown in a party-talk box whose footer is the index-10 entry.
+int mesGetArts(VMThread* pThread) {
+    VMArg* arg = vmArgPtrGet(pThread, 1);
+    int id = vmArgIntGet(2, arg);
+    arg = vmArgPtrGet(pThread, 2);
+    int idx = vmArgIntGet(3, arg);
+
+    char* row = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", id);
+    char* sIdx = BdatTouchStringCell("pc_arts", "name", idx);
+    char* sName = BdatTouchStringCell("MNU_sysmes", "name", 7);
+    char* sFoot = BdatTouchStringCell("MNU_sysmes", "name", 0xa);
+
+    ml::FixStr<64> str;
+    str.format("%s%s%s", row, sName, sIdx);
+    UIWin_CreateSysWin1((u32)(uintptr_t)str.mString, sFoot, 0, 0);
+    return 0;
+}
+
 // mesAddPT/mesSubPT: resolve the party member name for the script int arg
 // from the shared character table, then show it in a party-talk box whose
 // caption comes from the fixed string-table entry at +0xD (index 11/12).
 static void mesPTSet(int id, int captionIdx) {
-    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, lbl_eu_804FABF0, id);
+    char* name = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name", id);
     UIWin_CreateSysWin1((u32)(uintptr_t)name,
-                  (void*)BdatTouchStringCell(&lbl_eu_804FABF0[0xd], lbl_eu_804FABF0,
+                  (void*)BdatTouchStringCell("MNU_sysmes", "name",
                                 captionIdx),
                   0, 0);
 }
@@ -406,7 +417,7 @@ int mesSubPT(VMThread* pThread) {
 // (entry at offset 13/14) and open a system window with it.
 static int mesVisionSet(int index) {
     // Retail always reads the entry at +0xD; only the table index differs.
-    UIWin_CreateSysWin0(BdatTouchStringCell(&lbl_eu_804FABF0[0xd], lbl_eu_804FABF0, index), 0, 0);
+    UIWin_CreateSysWin0(BdatTouchStringCell("MNU_sysmes", "name", index), 0, 0);
     return 0;
 }
 int mesVisionON() { return mesVisionSet(0xd); }
@@ -414,34 +425,13 @@ int mesVisionOFF() { return mesVisionSet(0xe); }
 // Monado activation/deactivation messages: pull the string table entry into
 // the scratch area at table+0xd, then open it in a system window.
 int mesMonadoON() {
-    UIWin_CreateSysWin0(BdatTouchStringCell(lbl_eu_804FABF0 + 0xd, lbl_eu_804FABF0, 0xf), 0, 0);
+    UIWin_CreateSysWin0(BdatTouchStringCell("MNU_sysmes", "name", 0xf), 0, 0);
     return 0;
 }
 int mesMonadoOFF() {
-    UIWin_CreateSysWin0(BdatTouchStringCell(lbl_eu_804FABF0 + 0xd, lbl_eu_804FABF0, 0x10), 0, 0);
+    UIWin_CreateSysWin0(BdatTouchStringCell("MNU_sysmes", "name", 0x10), 0, 0);
     return 0;
 }
-// mesGetArts: build the arts description message. Args: (id, index). The
-// character row is looked up by id; three fixed string-table entries supply
-// the name/caption pieces, and the row is formatted into a 64-byte string
-// shown in a party-talk box whose footer is the index-10 entry.
-int mesGetArts(VMThread* pThread) {
-    VMArg* arg = vmArgPtrGet(pThread, 1);
-    int id = vmArgIntGet(2, arg);
-    arg = vmArgPtrGet(pThread, 2);
-    int idx = vmArgIntGet(3, arg);
-
-    char* row = BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, lbl_eu_804FABF0, id);
-    char* sIdx = BdatTouchStringCell(&lbl_eu_804FABF0[5], lbl_eu_804FABF0, idx);
-    char* sName = BdatTouchStringCell(&lbl_eu_804FABF0[0xd], lbl_eu_804FABF0, 7);
-    char* sFoot = BdatTouchStringCell(&lbl_eu_804FABF0[0xd], lbl_eu_804FABF0, 0xa);
-
-    ml::FixStr<64> str;
-    str.format(&lbl_eu_804FABF0[0x18], row, sName, sIdx);
-    UIWin_CreateSysWin1((u32)(uintptr_t)str.mString, sFoot, 0, 0);
-    return 0;
-}
-
 // Retail symbol is the .Fb form (bool param) though args pass via r4/r5.
 
 // Retail symbol is the unmangled .Fv-registered name (args pass via r4).
@@ -498,7 +488,7 @@ int setLastTalkNpc(VMThread* pThread) {
     int count = Bdat_GetMaxRow_B1EC(tbl);
     for (int i = 1; i <= count; i++) {
         // Key compare is on the low 16 bits only.
-        if ((u16)BdatGetU16Direct(tbl, &lbl_eu_804FABF0[0x1f], i) == id) {
+        if ((u16)BdatGetU16Direct(tbl, "rlt_meet", i) == id) {
             CtrlObjectParam_SetWorkTailValue(i);
             break;
         }
@@ -523,9 +513,7 @@ int uiClearSETalkVoiceWait(VMThread* pThread) {
     return 0;
 }
 
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_804FABE0[] = "cf::CfObjectPc";
-
-__declspec(section ".rodata") __attribute__((used))
-char lbl_eu_804FABF0[] =
-"name\0pc_arts\0MNU_sysmes\0%s%s%s\0rlt_meet\0ui\0\0\0\0\0";
+void pluginUiRegist() {
+    vmPluginRegist("ui",
+                   (PluginFuncData*)pluginCommandTable);
+}

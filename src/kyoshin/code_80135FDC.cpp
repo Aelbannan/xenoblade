@@ -25,7 +25,7 @@
 #include <nw4r/lyt/lyt_textBox.h>
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
-#include <nw4r/lyt/lyt_material.h>
+#include <nw4r/lyt/material.h>
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceFile.hpp"
@@ -82,36 +82,6 @@ struct CTagProcessorBase : public nw4r::ut::TagProcessorBase<wchar_t> {
 };
 
 
-/* ===== BEGIN typified .data (was absorb_kyoshin_code_80135FDC_cpp_data[0x118]) ===== */
-// Retail order: dispatch jumptable (opaque reloc blob) -> NW4R assert strings.
-// Declared before all code so MWCC emits them ahead of its own switch tables
-// (enables drop_data_tail=((".data", 0x118))); MWCC's alignment gives gaps.
-// RESIDUAL: the 0x38 jumptable of LookupItemTypeTable cannot be expressed in C++
-// (branch-table targets are local .text labels mid-function); it stays a sized
-// static blob. Retail names it jumptable_eu_8052E488 (local); MWCC's own copy
-// of this table plus func_80138574's 21-entry switch table trail the section
-// natively. MWCC emits a switch table at its function's definition point, so
-// defining LookupItemTypeTable before this block with the retail case shape
-// (case 0 -> epilogue, then 13 distinct case bodies) would emit the real table
-// at .data+0. The blob keeps a +0 canary only to stay in .data: all-zero
-// initializers (static/global, const/volatile/used, explicit section) route to
-// .bss under Wii/1.1. The canary is a real 1-byte diff and has no patch_data
-// shim; the raw data gate reports MISMATCH (.data tail tables and the .sdata2
-// pool are further residuals). No aligned(8): that+section combo is suspected
-// of voiding the section.)
-__attribute__((used))
-unsigned char jumptable_eu_8052E488[0x38] = { 1 };
-
-// NW4R assert strings: writable .data, u8[] decls, strlen+1 sizes (retail).
-__attribute__((used)) u8 sNw4rNullPointerAssertMsg[] = "NW4R:Pointer must not be NULL (p)";
-__attribute__((used)) u8 sNw4rLinkListFile[] = "LinkList.h";
-__attribute__((used)) u8 sNw4rTexMapAssertMsg[] = "NW4R:Failed assertion texMapIdx < mGXMemNum.texMap";
-__attribute__((used)) u8 sNw4rMaterialFile[] = "material.h";
-__attribute__((used)) u8 sNw4rTevColorAssertMsg[] = "NW4R:Failed assertion idx < TevColorMax";
-__attribute__((used)) u8 sNw4rTevColorAssertFile[] = "material.h";
-__attribute__((used)) u8 lbl_eu_8052E568[] = "NW4R:Failed assertion idx < TevColorMax";
-__attribute__((used)) u8 lbl_eu_8052E590[] = "material.h";
-/* ===== END typified .data ===== */
 
 // ---------- globals ----------
 extern "C" {
@@ -122,13 +92,6 @@ extern "C" {
 // move into code_80135FDC.hpp would clash in CMCGetItemBox.cpp.
 }
 
-// lbl_eu_8052E568 / lbl_eu_8052E590 stay inline: CItemBoxInfo.hpp declares
-// them as char[] (u8[] here) - a move into code_80135FDC.hpp would clash in
-// CMCGetItemBox.cpp.
-extern "C" {
-extern u8 lbl_eu_8052E568[];
-extern u8 lbl_eu_8052E590[];
-}
 
 // Bdat_GetTable_AA34: code_801862C0.hpp (via harness_catalog.hpp) declares it as
 // void*() - an extern-"C" function cannot be redeclared with a different
@@ -461,21 +424,14 @@ extern "C" void WcsToUpperInPlace(u16* str) {
 
 extern "C" void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font* font) {
     if (node == NULL) return;
-    nw4r::ut::detail::LinkListImpl& children = node->GetChildList();
-    nw4r::ut::detail::LinkListImpl::Iterator cur = children.GetBeginIter();
     char buf[32];
     // tokens is oversized in retail (stack frame reserves 18 entries);
     // SplitStringTrim never fills more than a handful.
     char* tokens[18];
-    while (!(cur == children.GetEndIter())) {
-        if (cur.operator->() == NULL) {
-            nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
-        }
-        nw4r::lyt::Pane* type = nw4r::lyt::PaneList::GetPointerFromNode(cur.operator->());
-        if (type == 0) {
-            nw4r::db::Panic((const char*)sNw4rLinkListFile, 0x193, (const char*)sNw4rNullPointerAssertMsg);
-        }
-        sprintf(buf, lbl_eu_80500664, (u32)type + 0xBC);
+    for (nw4r::lyt::Pane::PaneList::Iterator it = node->GetChildList().GetBeginIter();
+         it != node->GetChildList().GetEndIter(); ++it) {
+        nw4r::lyt::Pane* type = &*it;
+        sprintf(buf, lbl_eu_80500664, type->GetName());
         SplitStringTrim(buf, '_', tokens);
         char* t0 = tokens[0];
         int tl = strlen(t0);
@@ -490,7 +446,6 @@ extern "C" void ApplyFontToTxtPanes(nw4r::lyt::Pane* node, const nw4r::ut::Font*
             }
         }
         ApplyFontToTxtPanes(type, font);
-        ++cur;
     }
 }
 
@@ -1085,10 +1040,7 @@ extern "C" void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPL
     nw4r::lyt::Material* mat = res->GetMaterial();
 
     nw4r::lyt::TexMap texMap(palette, 0);
-    if (mat->GetTextureNum() == 0) {
-        nw4r::db::Panic((const char*)sNw4rMaterialFile, 0x88, (const char*)sNw4rTexMapAssertMsg);
-    }
-    mat->GetTexMapAry()[0] = texMap;
+    mat->SetTexture(0, texMap);
 }
 
 extern "C" void PaneSetTexPalette(nw4r::lyt::Pane* a, TPLPalette* palette) {
@@ -1097,10 +1049,7 @@ extern "C" void PaneSetTexPalette(nw4r::lyt::Pane* a, TPLPalette* palette) {
             nw4r::lyt::Material* mat = ((nw4r::lyt::Pane*)a)->GetMaterial();
 
             nw4r::lyt::TexMap texMap(palette, 0);
-            if (mat->GetTextureNum() == 0) {
-                nw4r::db::Panic((const char*)sNw4rMaterialFile, 0x88, (const char*)sNw4rTexMapAssertMsg);
-            }
-            mat->GetTexMapAry()[0] = texMap;
+            mat->SetTexture(0, texMap);
         }
     }
 }
@@ -1322,92 +1271,7 @@ extern "C" u32 func_80138574(const char* name, u32 id) {
         u16 tick = 0;
         u16 other = 0;
         CfT_PlayClockSnapshot(&tick, &other);
-        switch (tick) {
-        case 0:
-        case 1:
-        case 2: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x113], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        case 3:
-        case 4:
-        case 5: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x10A], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        case 6:
-        case 7:
-        case 8: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x101], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        case 9:
-        case 10:
-        case 11: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xF8], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        case 12:
-        case 13:
-        case 14: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xEE], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        case 15:
-        case 16:
-        case 17: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xE4], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        case 18:
-        case 19:
-        case 20: {
-            u8 v = 0;
-            if (name != NULL) {
-                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
-                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xDA], (const char*)id);
-                v = *(u8*)&result;
-            }
-            if (v == 0) return 0;
-            break;
-        }
-        default: {
+        if (tick >= 21) {
             u8 v = 0;
             if (name != NULL) {
                 Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
@@ -1415,8 +1279,62 @@ extern "C" u32 func_80138574(const char* name, u32 id) {
                 v = *(u8*)&result;
             }
             if (v == 0) return 0;
-            break;
-        }
+        } else if (tick >= 18) {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xDA], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
+        } else if (tick >= 15) {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xE4], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
+        } else if (tick >= 12) {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xEE], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
+        } else if (tick >= 9) {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0xF8], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
+        } else if (tick >= 6) {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x101], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
+        } else if (tick >= 3) {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x10A], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
+        } else {
+            u8 v = 0;
+            if (name != NULL) {
+                Bdat_GetTable_AA34(&lbl_eu_80500664[0]);
+                void* result = getBdatStringColumnValue((void*)name, &lbl_eu_80500664[0x113], (const char*)id);
+                v = *(u8*)&result;
+            }
+            if (v == 0) return 0;
         }
     }
 
@@ -1802,91 +1720,65 @@ extern "C" char* BuildItemNameStr(u32 row) {
     return &gItemNameBuffer[0];
 }
 
-extern "C" GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u32 idx) {
+extern "C" GXColorS10 PaneMatGetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, u8 idx) {
+    GXColorS10 color;
     nw4r::lyt::Pane* owner = layout->GetRootPane();
     nw4r::lyt::Pane* cur = owner->FindPaneByName(name, true);
-    if (cur == 0) {
+    if (cur == NULL) {
         GXColorS10 r;
-        r.r = 0; r.g = 0; r.b = 0; r.a = 0;
+        r.a = 0; r.b = 0; r.g = 0; r.r = 0;
         return r;
     }
-    u8* data = (u8*)cur->GetMaterial();
-    if (data == NULL) {
-        GXColorS10 r;
-        r.r = 0; r.g = 0; r.b = 0; r.a = 0;
-        return r;
+    nw4r::lyt::Material* mat = cur->GetMaterial();
+    if (mat != NULL) {
+        GXColorS10 c = mat->GetTevColor(idx);
+        color.r = c.r;
+        color.g = c.g;
+        color.b = c.b;
+        color.a = c.a;
+        return color;
     }
-    if (idx >= 3) {
-        nw4r::db::Panic((const char*)sNw4rTevColorAssertFile, 0x8C, (const char*)sNw4rTevColorAssertMsg);
-    }
-    u8* p = data + ((u8)idx << 3) + 0x10;
-    GXColorS10 src = *(GXColorS10*)p;
-    GXColorS10 r = { src.r, src.g, src.b, src.a };
+    GXColorS10 r;
+    r.a = 0; r.b = 0; r.g = 0; r.r = 0;
     return r;
 }
 
-extern "C" GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u32 idx) {
-    GXColorS10 r = {0, 0, 0, 0};
-    if (owner == NULL) return r;
-    u8* data = (u8*)owner->GetMaterial();
-    if (data != NULL) {
-        if (idx >= 3) {
-            nw4r::db::Panic((const char*)sNw4rTevColorAssertFile, 0x8C, (const char*)sNw4rTevColorAssertMsg);
-        }
-        u8* p = data + idx * 8 + 0x10;
-        r.r = *(s16*)(p + 0);
-        r.g = *(s16*)(p + 2);
-        r.b = *(s16*)(p + 4);
-        r.a = *(s16*)(p + 6);
+extern "C" GXColorS10 PaneMatGetS16Quad(nw4r::lyt::Pane* owner, u8 idx) {
+    GXColorS10 color;
+    if (owner == NULL) {
+        GXColorS10 r;
+        r.a = 0; r.b = 0; r.g = 0; r.r = 0;
+        return r;
     }
+    nw4r::lyt::Material* mat = owner->GetMaterial();
+    if (mat != NULL) {
+        GXColorS10 c = mat->GetTevColor(idx);
+        color.r = c.r;
+        color.g = c.g;
+        color.b = c.b;
+        color.a = c.a;
+        return color;
+    }
+    GXColorS10 r;
+    r.a = 0; r.b = 0; r.g = 0; r.r = 0;
     return r;
 }
 
-extern "C" void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src, u32 idx) {
+extern "C" void PaneMatSetS16QuadByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src, u8 idx) {
     nw4r::lyt::Pane* owner = layout->GetRootPane();
     nw4r::lyt::Pane* res = owner->FindPaneByName(name, true);
     if (res == 0) return;
     if (res == 0) return;
-    u8* data = (u8*)res->GetMaterial();
-    if (data == NULL) return;
-    if (idx >= 3) {
-        nw4r::db::Panic((const char*)lbl_eu_8052E590, 0x8F, (const char*)lbl_eu_8052E568);
-    }
-    // clrlslwi r0, idx, 24, 3 => the multiply runs on an 8-bit-masked index
-    // ((idx & 0xFF) * 8), same as PaneMatSetS16Quad.
-    u8 i8 = (u8)idx;
-    s16* s = (s16*)src;
-    s16* d = (s16*)(data + i8 * 8 + 0x10);
-    s16 tb = s[1];
-    s16 ta = s[0];
-    d[0] = ta;
-    ta = s[2];
-    d[1] = tb;
-    tb = s[3];
-    d[2] = ta;
-    d[3] = tb;
+    nw4r::lyt::Material* mat = res->GetMaterial();
+    if (mat == NULL) return;
+    mat->SetTevColor(idx, *src);
 }
 
-extern "C" void PaneMatSetS16Quad(nw4r::lyt::Pane* owner, const GXColorS10* src, u32 idx) {
+extern "C" void PaneMatSetS16Quad(nw4r::lyt::Pane* owner, const GXColorS10* src, u8 idx) {
     if (owner == NULL) return;
-    u8* data = (u8*)owner->GetMaterial();
-    if (data == NULL) return;
-    if (idx >= 3) {
-        nw4r::db::Panic((const char*)lbl_eu_8052E590, 0x8F, (const char*)lbl_eu_8052E568);
-    }
-    // clrlslwi r0, idx, 24, 3 => the multiply runs on an 8-bit-masked index
-    // ((idx & 0xFF) * 8).
-    u8 i8 = (u8)idx;
-    s16* s = (s16*)src;
-    s16* d = (s16*)(data + i8 * 8 + 0x10);
-    s16 tb = s[1];
-    s16 ta = s[0];
-    d[0] = ta;
-    ta = s[2];
-    d[1] = tb;
-    tb = s[3];
-    d[2] = ta;
-    d[3] = tb;
+    nw4r::lyt::Material* mat = owner->GetMaterial();
+    if (mat == NULL) return;
+    mat->SetTevColor(idx, *src);
 }
 
 extern "C" void PaneMatSetTevColorsByName(nw4r::lyt::Layout* layout, const char* name, const GXColorS10* src1,
@@ -2757,19 +2649,10 @@ extern "C" nw4r::lyt::AnimationLink* FindAnimLink(nw4r::lyt::Pane* self, const n
         nw4r::lyt::AnimationLink* r = item->FindAnimationLink(*arg);
         if (r != 0) return r;
     }
-    nw4r::ut::detail::LinkListImpl& children = self->GetChildList();
-    nw4r::ut::detail::LinkListImpl::Iterator cur = children.GetBeginIter();
-    while (!(cur == children.GetEndIter())) {
-        if (cur.operator->() == NULL) {
-            nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
-        }
-        nw4r::lyt::Pane* child = nw4r::lyt::PaneList::GetPointerFromNode(cur.operator->());
-        if (child == NULL) {
-            nw4r::db::Panic((const char*)sNw4rLinkListFile, 0x193, (const char*)sNw4rNullPointerAssertMsg);
-        }
-        nw4r::lyt::AnimationLink* r2 = FindAnimLink(child, arg);
+    for (nw4r::lyt::Pane::PaneList::Iterator it = self->GetChildList().GetBeginIter();
+         it != self->GetChildList().GetEndIter(); ++it) {
+        nw4r::lyt::AnimationLink* r2 = FindAnimLink(&*it, arg);
         if (r2 != 0) return r2;
-        ++cur;
     }
     return 0;
 }
@@ -2787,19 +2670,9 @@ extern "C" void SetAnimLinkFrame(nw4r::lyt::Pane* self, const nw4r::lyt::AnimRes
             *(f32*)(*(u32*)((u8*)item + 8) + 0x10) = val;
         }
     }
-    nw4r::ut::detail::LinkListImpl& children = self->GetChildList();
-    nw4r::ut::LinkListNode* listAnchor = children.GetEndIter().operator->();
-    nw4r::ut::LinkListNode* current = children.GetBeginIter().operator->();
-    while (current != listAnchor) {
-        if (current == NULL) {
-            nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
-        }
-        nw4r::lyt::Pane* child = nw4r::lyt::PaneList::GetPointerFromNode(current);
-        if (child == NULL) {
-            nw4r::db::Panic((const char*)sNw4rLinkListFile, 0x193, (const char*)sNw4rNullPointerAssertMsg);
-        }
-        SetAnimLinkFrame(child, arg, val);
-        current = current->GetNext();
+    for (nw4r::lyt::Pane::PaneList::Iterator it = self->GetChildList().GetBeginIter();
+         it != self->GetChildList().GetEndIter(); ++it) {
+        SetAnimLinkFrame(&*it, arg, val);
     }
 }
 

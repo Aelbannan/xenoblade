@@ -7,6 +7,7 @@
 namespace nw4r {
 namespace g3d {
 
+const math::FRUSTUM* gpCullingFrustum = NULL;
 
 // This TU owns its .data since the nw4r_data.s absorb (splits 2026-08-29:
 // .data 0x805695F8-0x805696C0). MWCC emits the switch jumptables and the

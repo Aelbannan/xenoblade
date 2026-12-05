@@ -78,8 +78,10 @@ def main(argv):
         pairs = []
         for a in argv:
             old, sep, new = a.partition('=')
-            if not sep or not old or not new:
-                raise SystemExit(f'invalid rename pair: {a!r} (expected old=new)')
+            if not sep or not old or not new or any(c.isspace() for c in a):
+                # whitespace = several pairs passed as one argument (e.g. an
+                # unsplit zsh "$R"); renaming would write a garbage symbol name
+                raise SystemExit(f'invalid rename pair: {a!r} (expected old=new, one pair per argument)')
             if old != new:
                 pairs.append((old, new))
         for reg in ('us', 'eu', 'jp'):

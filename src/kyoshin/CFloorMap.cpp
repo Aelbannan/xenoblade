@@ -20,9 +20,9 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
-namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 // Retail exports these FloorMap_* helpers with C linkage (plain names, no
 // parameter suffix) like the other FloorMap_* entry points declared in
@@ -53,9 +53,6 @@ GXColorS10 sFoundRowColor1;
 extern u32 lbl_eu_80664184;
 extern const u16 sMapIdToBdatRow[0x1E] = { 0, 0, 1, 23, 46, 72, 83, 104, 126, 155, 0, 177, 188, 215, 227, 232, 251, 277, 294, 309, 0, 337, 0, 363, 386, 410, 425, 0, 431, 0 };
 extern u32 Bdat_GetMaxRow_B1EC(void* bdat);   // matches code_801862C0.hpp canonical decl
-// name-guess: 28-entry .rodata pointer table copied into namebuf for the
-// menu/jp/floor_ma*.arc reads in FloorMap_LoadMapFiles
-extern u32 sFloorMapArchivePaths[];
 
 // Wider-view import for the marker-placement lookups: retail masks the raw
 // results (rlwinm 16) at these call sites, which requires the untruncated
@@ -73,54 +70,283 @@ void* memset(void*, int, unsigned long);
 
 void* FloorMap_CreateMarkerPicture(void* self, const char* name, f32 x, f32 y, void* arg5, const char* paneName);
 
-// name-guess: CFloorMap::GetField40Flag
-int CFloorMap::GetField40Flag() { return field_40; }
 
-
-// Move the map cursor down one row on the current page, wrapping through
-// pages and resetting to the first row once the last visible row is passed.
-// Refresh the 5 visible row panes for the current page: each row's text pane
-// (name built from the page index) gets its string from the merged marker
-// list, and its color dimmed when the marker is flagged or the region flag
-// Row-name lens over the marker list: retail addresses each row 8 bytes before
-// its CFloorMapMarkerEntry start, so the name pointer lands at +0x18 (= entry
-// unk@0x10) and the flag at +0x1C (= entry flag@0x14). Same formation, named derefs.
-struct FloorMapRowNameView { u8 _00[0x18]; char* name; u8 flag; };
 
 // 0x30C-stride floor-entry slots rooted at the cursor/full object itself:
 // entry i starts at slot[i] (field_09/mCursor.field_09 index), viewed at the use
 // site as a CFloorMapFloorNameEntry / CFloorMapMarkerBlock / CFloorMapFloorBlock.
 struct FloorMapEntrySlot { u8 bytes[0x30C]; };
 
-// at 0x3212 is set.
-void FloorMap_RefreshCursorRows(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
-    FloorMapEntrySlot* slots = (FloorMapEntrySlot*)self;
-    u8* base = slots[cur->field_09].bytes;
-    char buf[0x20];
-    u32 color;
-    FloorMapRowNameView* rec;
-    char* tbl = lbl_eu_8050BEA8;
-    u8* markers = base + 0x10;
-    u8 count = base[0x318];
-    u32 i;
-    for (i = 0; i < 5; i++) {
-        sprintf(buf, tbl + 0x14D, (u8)i);
-        s32 row = (s8)cur->field_0B + (u8)i;
-        if (row >= count) {
-            // No marker on this visible row: show the default blank label.
-            LayoutSetTextBoxFmtValue(cur->mData, buf, tbl + 0x1C0, 0);
-        } else {
-            rec = (FloorMapRowNameView*)(markers + row * 0x18);
-            LayoutSetTextBoxFmtValue(cur->mData, buf, rec->name, 0);
-            color = -1;
-            if (rec->flag != 0 || CtrlRemote_TouchBitByArg(0x3212) != 0)
-                color = 0xC85050FF;
-            PaneSetVtxColorByName(cur->mData, buf, color);
-        }
+// name-guess: CFloorMap::GetField40Flag
+
+// Stub for the floor-map cursor refresh (retail 0x802483B8, not a target).
+// Declared in CFloorMap.hpp (extern "C") but deliberately NOT defined here:
+// a same-TU empty definition lets MWCC prove the call is a no-op and elide
+// it, dropping the retail `bl` from every caller. The undefined extern
+// resolves to the retail address via config/<region>/symbols.txt at link
+// time (same mechanism as the buildLayout family).
+
+// operator delete(void*) (retail unmangled C symbol); declared at file scope
+// because MWCC rejects function-local extern "C" declarations.
+
+// Deleting dtors (retail names): free self when mode > 0, return self.
+extern "C" void* __dt__80244724(void* self, int mode) {
+    if (self && mode > 0) {
+        operator delete(self);
     }
+    return self;
 }
 
+// Load the floor layout, bind the font to its root pane, then hide the ten
+// row panes: each pane name is formatted from the shared prefix string at
+// 0x17/0x1F and the row index (0xB..0x14), and LayoutSetTextBoxFmtValue updates the
+// pane addressed by the string at 0x24 + 9*(row-0xB).
+void FloorMap_BuildLayoutBaseArc(CFloorMapLayoutData0* self) {
+    buildLayout(&self->layout, self->accessor, "mf03_map01_win01.brlyt");
+
+    nw4r::lyt::Pane* rootPane = self->layout->GetRootPane();
+    void* fontObj = CDeviceFont::getFontInfo(1, self->layout);
+    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+
+    const char* text = BdatTouchStringCell("MNU_map", "name", 0xB);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic00", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0xC);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic01", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0xD);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic02", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0xE);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic03", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0xF);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic04", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0x10);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic05", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0x11);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic06", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0x12);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic07", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0x13);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic08", text, 0);
+    text = BdatTouchStringCell("MNU_map", "name", 0x14);
+    LayoutSetTextBoxFmtValue(self->layout, "txt_ic09", text, 0);
+}
+
+// Load the map layout + animation transforms, bind the font, hide the four
+// decorative panes, and start the two animation transforms.
+// name-guess: CFloorCur::initLayout (retail-unnamed vtable slot)
+void CFloorCur::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
+
+    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
+    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs01", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs02", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_pcpos", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_arw00", 1)->SetVisible(false);
+
+    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
+    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+    mpLayout->Animate(0);
+}
+// Show the floor name on the floor cursor. Auto-inlined into every caller;
+// the out-of-line copy is dead-stripped from retail. Evidence: retail pools "txt_flr" right after
+// CFloorCur::initLayout's strings.
+// name-guess: CFloorCur::setFloorName
+void CFloorCur::setFloorName(const char* name) {
+    LayoutSetTextBoxFmtValue(mpLayout, "txt_flr", name, 0);
+}
+
+// Load the map layout + animation transforms, bind the font, hide the three
+// decorative panes (0x100 / 0xCE / 0xD9), and start the two animations.
+// name-guess: CFloorMarker::initLayout (retail-unnamed vtable slot)
+void CFloorMarker::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
+
+    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
+    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs00", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs01", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs02", 1)->SetVisible(false);
+
+    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
+    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+    mpLayout->Animate(0);
+}
+// Load the map layout + animation transforms, bind the font, hide the three
+// decorative panes, and start the two animation transforms.
+// name-guess: CLandCur::initLayout (retail-unnamed vtable slot)
+void CLandCur::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
+
+    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
+    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs00", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs02", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_pcpos", 1)->SetVisible(false);
+
+    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
+    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+    mpLayout->Animate(0);
+}
+
+// name-guess: CTargetCur::initLayout (retail-unnamed vtable slot)
+void CTargetCur::initLayout() {
+    buildLayout(&mpLayout, mArcResAcc, "mf00_reg00_curs03.brlyt");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, "mf00_reg00_curs03_roop.brlan");
+    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, "mf00_reg00_curs03_on.brlan");
+
+    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
+    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
+    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs00", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_curs01", 1)->SetVisible(false);
+    mpLayout->GetRootPane()->FindPaneByName("nul_pcpos", 1)->SetVisible(false);
+
+    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
+    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
+    mpLayout->Animate(0);
+}
+
+// Floor-map cursor ctor (retail symbol: the unnamed __ct__80244F50). The
+// empty CFloorMapFloorEntry array ctor leaves no code here.
+CFloorMapCursor::CFloorMapCursor(CScrollBar* scrollBar, nw4r::lyt::ArcResourceAccessor* acc, u8 floor)
+    : mData(NULL), mArcResAcc(acc), field_08(floor), field_09(0), field_0A(-1), field_0B(0),
+      field_0C(true), field_30D0(0), field_3134(scrollBar) {}
+
+// Retail symbol: unnamed __dt__8024503C.
+CFloorMapCursor::~CFloorMapCursor() {}
+
+// Loads the cursor layout, binds its font, fills the row colour tables and
+// re-seats/loads the four row cursors (retail symbol: unnamed __ct__8024507C).
+// name-guess: CFloorMapCursor::Init
+void CFloorMapCursor::Init() {
+    buildLayout(&mData, mArcResAcc, "mf03_map01_win.brlyt");
+
+    // Font bind onto the loaded layout's root pane.
+    nw4r::lyt::Layout* layout = mData;
+    nw4r::lyt::Pane* rootPane = layout->GetRootPane();
+    void* fontObj = CDeviceFont::getFontInfo(1, layout);
+    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
+    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+
+    // Fill the four .sbss colour tables from two layout group queries: table
+    // A0 gets the index-0 colours, A8 the index-1 colours, and both B0/B8
+    // share their last entry with A0's.
+    sFloorRowColor0 = PaneMatGetS16QuadByName(layout, "pic_flr01", 0);
+    sFloorRowColor1 = PaneMatGetS16QuadByName(layout, "pic_flr01", 1);
+    sFoundRowColor0.a = sFloorRowColor0.a;
+    sFoundRowColor1.a = sFloorRowColor0.a;
+
+    // Re-seat each row cursor on the shared accessor and load its layout.
+    mFloorCur = CFloorCur(mArcResAcc);
+    mFloorCur.initLayout();
+    mFloorMarker = CFloorMarker(mArcResAcc);
+    mFloorMarker.initLayout();
+    mLandCur = CLandCur(mArcResAcc);
+    mLandCur.initLayout();
+    mTargetCur = CTargetCur(mArcResAcc);
+    mTargetCur.initLayout();
+
+    // Rebuild the derived views.
+    FloorMap_RefreshFloorRows(this);
+    FloorMap_RebuildMarkers(this);
+}
+
+// Move the floor cursor onto the current floor's pane (scaled by the
+// proportion pane) and show the floor name and the map title. Auto-inlined
+// into FloorMap_RefreshFloorRows and CFloorMap::CursorNextFloor; the
+// out-of-line copy is dead-stripped from retail. Evidence: retail pools
+// "pic_flr%02d", "nul_proportion", "txt_tit" between Init's and
+// FloorMap_CursorUp's strings.
+// name-guess: CFloorMapCursor::UpdateFloorCur
+void CFloorMapCursor::UpdateFloorCur() {
+    char buf[0x20];
+    sprintf(buf, "pic_flr%02d", field_09 + 1);
+    nw4r::lyt::Pane* pane = mData->GetRootPane()->FindPaneByName(buf, 1);
+    nw4r::math::VEC3 pos;
+    AccumPaneWorldPos(&pos, pane);
+    nw4r::lyt::Pane* scalePane = mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
+    pos.x = pos.x * scalePane->GetScale().x;
+    if (mFloorCur.mpLayout)
+        CFloorMapSetSlotPos((CFloorMapLayoutHolder*)mFloorCur.mpLayout, *(nw4r::math::_VEC3*)&pos);
+
+    mFloorCur.setFloorName(mEntries[field_09].mName);
+    LayoutSetTextBoxFmtValue(mData, "txt_tit",
+                  BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
+}
+
+void FloorMap_CursorUp(void* self) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+    u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);
+    // Page up by one row; wrap to the previous page once the row index
+    // underflows, then to the last page/row of the floor.
+    u8 a1 = (u8)(cur->field_0A - 1);
+    cur->field_0A = a1;
+    if ((s8)a1 < 0) {
+        cur->field_0A = 0;
+        u8 b1 = (u8)(cur->field_0B - 1);
+        cur->field_0B = b1;
+        if ((s8)b1 < 0) {
+            if (count >= 5) {
+                cur->field_0A = 4;
+                cur->field_0B = (u8)(count - 5);
+            } else {
+                u8 c1 = (u8)(count - 1);
+                cur->field_0A = c1;
+                cur->field_0B = 0;
+                if ((s8)c1 < 0)
+                    cur->field_0A = 0;
+            }
+        }
+    }
+    FloorMap_RefreshCursorRows(cur);
+
+    // Refresh the cursor position: format the pane name for the current page
+    // index, scale its translate by the zoom pane, and move the target pane.
+    nw4r::math::VEC3 dest;
+    nw4r::math::VEC3 apos;
+    char buf[0x20];
+    sprintf(buf, "txt_land%02d", (s8)cur->field_0A);
+
+    nw4r::lyt::Pane* pane = cur->mData->GetRootPane()->FindPaneByName(buf, 1);
+    AccumPaneWorldPos(&apos, pane);
+
+    nw4r::lyt::Pane* scalePane =
+        cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
+    apos.x = apos.x * scalePane->GetScale().x;
+
+    // Word-wise copy so MWCC keeps the retail integer-register copy instead
+    // of forwarding apos into the inlined SetTranslate (FloorMap_SetCursorState idiom).
+    ((u32*)&dest)[0] = ((u32*)&apos)[0];
+    ((u32*)&dest)[1] = ((u32*)&apos)[1];
+    ((u32*)&dest)[2] = ((u32*)&apos)[2];
+    if (cur->mLandCur.mpLayout) {
+        CFloorMapCursorTarget* target = (CFloorMapCursorTarget*)cur->mLandCur.mpLayout;
+        target->pane->SetTranslate(dest);
+    }
+
+    cur->field_3134->PlaceThumb((u16)cur->field_0B);
+}
+
+// Move the map cursor down one row on the current page, wrapping through
+// pages and resetting to the first row once the last visible row is passed.
 void FloorMap_CursorDown(void* self) {
     CFloorMapCursor* cur = (CFloorMapCursor*)self;
     u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);
@@ -145,18 +371,17 @@ void FloorMap_CursorDown(void* self) {
 
     // Refresh the cursor position: format the pane name for the current page
     // index, scale its translate by the zoom pane, and move the target pane.
-    const char* tbl = lbl_eu_8050BEA8;
     nw4r::math::_VEC3 dest;
     nw4r::math::_VEC3 pos;
     char buf[0x20];
-    sprintf(buf, tbl + 0x14D, (s8)cur->field_0A);
+    sprintf(buf, "txt_land%02d", (s8)cur->field_0A);
 
     nw4r::lyt::Pane* pane =
         cur->mData->GetRootPane()->FindPaneByName(buf, true);
     AccumPaneWorldPos((nw4r::math::VEC3*)&pos, pane);
 
     nw4r::lyt::Pane* scalePane =
-        cur->mData->GetRootPane()->FindPaneByName(tbl + 0x136, true);
+        cur->mData->GetRootPane()->FindPaneByName("nul_proportion", true);
     pos.x = pos.x * scalePane->GetScale().x;
 
     // Word-wise copy so MWCC uses integer registers like retail.
@@ -272,14 +497,13 @@ void FloorMap_SetCursorState(void* self, u16 val) {
             nw4r::math::VEC3 dest;
             nw4r::math::VEC3 pos;
             char buf[0x20];
-            const char* tbl = lbl_eu_8050BEA8;
-            sprintf(buf, &tbl[0x14D], (s8)cur->field_0A);
+            sprintf(buf, "txt_land%02d", (s8)cur->field_0A);
 
             nw4r::lyt::Pane* pane = cur->mData->GetRootPane()->FindPaneByName(buf, 1);
             AccumPaneWorldPos(&pos, pane);
 
             nw4r::lyt::Pane* scalePane =
-                cur->mData->GetRootPane()->FindPaneByName(&tbl[0x136], 1);
+                cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
             pos.x = scalePane->GetScale().x * pos.x;
 
             // Word-wise copy so MWCC keeps the retail integer-register copy
@@ -312,7 +536,6 @@ void FloorMap_RefreshFloorRows(void* self) {
 
     char buf2[0x20];
     char buf3[0x20];
-    char buf4[0x20];
 
     // Fill the floor entries from the table in reverse order.
     // fi is an int walking below -128 for large counts, so the (s8) cast
@@ -377,22 +600,8 @@ void FloorMap_RefreshFloorRows(void* self) {
         }
     }
 
-    // Position the map pane under the current floor.
-    sprintf(buf4, "pic_flr%02d", cur->field_09 + 1);
-    nw4r::lyt::Pane* pane = cur->mData->GetRootPane()->FindPaneByName(buf4, 1);
-    nw4r::math::VEC3 pos;
-    AccumPaneWorldPos(&pos, pane);
-    nw4r::lyt::Pane* scalePane =
-        cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
-    pos.x = pos.x * scalePane->GetScale().x;
-    if (cur->mFloorCur.mpLayout)
-        CFloorMapSetSlotPos((CFloorMapLayoutHolder*)cur->mFloorCur.mpLayout, *(nw4r::math::_VEC3*)&pos);
-
-    CFloorMapFloorNameEntry* eSel =
-        (CFloorMapFloorNameEntry*)((u8*)self + cur->field_09 * 0x30C);
-    LayoutSetTextBoxFmtValue(cur->mFloorCur.mpLayout, "txt_flr", *(char**)&eSel->field_14, 0);
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)::cf::CfBdat::spFldMapListFileData, "txt_tit",
-                  BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, (const char*)"name", sCurrentMapId), 0);
+    // Position the floor cursor and show the floor/map names.
+    cur->UpdateFloorCur();
 
     // Second position target (cursor-position pane) when the current floor
     // flag is set.
@@ -461,7 +670,7 @@ void FloorMap_RebuildMarkers(void* self) {
         e->x = (f32)BdatGetS16Direct((const void*)fp, "posX", i);
         e->y = (f32)BdatGetS16Direct((const void*)fp, "posY", i);
         e->z = (f32)BdatGetS16Direct((const void*)fp, "posZ", i);
-        e->unk = (u32)BdatGetPtrDirect((const void*)fp, (const char*)"name", i);
+        e->name = (char*)BdatGetPtrDirect((const void*)fp, (const char*)"name", i);
 
         // Marker is always shown for entry 0 or when either global gimmick
         // flag is set; otherwise only while the current scroll position lies
@@ -498,7 +707,7 @@ void FloorMap_RebuildMarkers(void* self) {
             rec->x = e->x;
             rec->y = e->y;
             rec->z = e->z;
-            rec->unk = e->unk;
+            rec->name = e->name;
             rec->flag = e->flag;
             break;
         }
@@ -538,26 +747,31 @@ void FloorMap_RebuildMarkers(void* self) {
     cur->field_3134->requestScrollIn();
 }
 
-// Stub for the floor-map cursor refresh (retail 0x802483B8, not a target).
-// Declared in CFloorMap.hpp (extern "C") but deliberately NOT defined here:
-// a same-TU empty definition lets MWCC prove the call is a no-op and elide
-// it, dropping the retail `bl` from every caller. The undefined extern
-// resolves to the retail address via config/<region>/symbols.txt at link
-// time (same mechanism as the buildLayout family).
-
-// operator delete(void*) (retail unmangled C symbol); declared at file scope
-// because MWCC rejects function-local extern "C" declarations.
-
-// Deleting dtors (retail names): free self when mode > 0, return self.
-extern "C" void* __dt__80244724(void* self, int mode) {
-    if (self && mode > 0) {
-        operator delete(self);
+// Refresh the 5 visible row panes for the current page: each row's text pane
+// (name built from the page index) gets its string from the merged marker
+// list, and its color dimmed when the marker is flagged or the region flag
+// at 0x3212 is set.
+void FloorMap_RefreshCursorRows(void* self) {
+    CFloorMapCursor* cur = (CFloorMapCursor*)self;
+    CFloorMapFloorEntry* floor = &cur->mEntries[(s8)cur->field_09];
+    u8 count = floor->mRowCount;
+    char buf[0x20];
+    for (u32 i = 0; i < 5; i++) {
+        sprintf(buf, "txt_land%02d", (u8)i);
+        s32 row = (s8)cur->field_0B + (u8)i;
+        if (row >= count) {
+            // No marker on this visible row: show the default blank label.
+            LayoutSetTextBoxFmtValue(cur->mData, buf, "", 0);
+        } else {
+            CFloorMapMarkerEntry* rec = &floor->mRows[row];
+            LayoutSetTextBoxFmtValue(cur->mData, buf, rec->name, 0);
+            u32 color = -1;
+            if (rec->flag != 0 || CtrlRemote_TouchBitByArg(0x3212) != 0)
+                color = 0xC85050FF;
+            PaneSetVtxColorByName(cur->mData, buf, color);
+        }
     }
-    return self;
 }
-
-// Retail symbol: unnamed __dt__8024503C.
-CFloorMapCursor::~CFloorMapCursor() {}
 
 // Retail symbol: unnamed __dt__802462F0.
 CFloorMapLayoutBlock::~CFloorMapLayoutBlock() {}
@@ -716,188 +930,92 @@ void* __dt__802468C8(void* self, int mode) {
     return self;
 }
 
-// ---------------------------------------------------------------------------
-// FloorMap_ReleaseMarkers - release every marker textbox/picture attached to the map.
-// For each named holder pane under slots->pane (the holder is looked up by
-// name only when the string-table entry is non-NULL), detach and delete the
-// matching marker pane found by child-name under the main layout root;
-// afterwards walk the holder pane's direct children, drop the one extra named
-// pane, and finally release the map layout itself.
-// ---------------------------------------------------------------------------
-#define FLOORMAP_RELEASE_MARKERS(groupPane)                                    \
-    do {                                                                       \
-        CFloorMapHolderChildren* kids;                                         \
-        if ((groupPane) != NULL)                                               \
-            kids = (CFloorMapHolderChildren*)((u8*)(groupPane) + 0x10);        \
-        else                                                                   \
-            kids = (CFloorMapHolderChildren*)((u8*)slots->pane + 0x10);        \
-        CFloorMapChildNode* node = kids->first;                                \
-        CFloorMapChildNode* end = (CFloorMapChildNode*)&kids->first;           \
-        while (node != end) {                                                  \
-            if (node == NULL)                                                  \
-                nw4r::db::Panic("LinkList.h", \
-                                           0x23D, \
-                                           "NW4R:Pointer must not be NULL (p)");      \
-            CFloorMapChildNode* next = node->mpNext;                           \
-            nw4r::lyt::Pane* marker =                                          \
-                ((nw4r::lyt::Layout*)slots->layout)                            \
-                    ->GetRootPane()                                            \
-                    ->FindPaneByName(node->name, 1);                           \
-            if (marker != NULL && marker->GetParent() != NULL) {               \
-                marker->GetParent()->RemoveChild(marker);                      \
-                delete marker;                 \
-                CLibLayout::deleteTextboxOrPicture(marker);               \
-            }                                                                  \
-            node = next;                                                       \
-        }                                                                      \
-    } while (0)
+// Create a visible, named null pane for the marker layout.
+// name-guess: FloorMap_CreateNamedPane
+// Evidence: retail CFloorMap::OnFileEvent materialises each name before the
+// allocation (argument evaluated ahead of the inlined body); out-of-line copy
+// dead-stripped.
+nw4r::lyt::Pane* FloorMap_CreateNamedPane(const char* name) {
+    nw4r::lyt::Pane* pane = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
+    pane->SetName(name);
+    pane->SetVisible(true);
+    return pane;
+}
 
-void FloorMap_ReleaseMarkers(void* self) {
-    CFloorMapLayoutSlots* slots = (CFloorMapLayoutSlots*)self;
+// Build the marker (mask) layout and its "ico_root" pane tree: the root pane
+// hangs off the layout's nul_proportion pane and gets one group pane per
+// marker kind. FloorMap_ReleaseMarkers is its counterpart.
+// name-guess: FloorMap_BuildMarkerLayout
+// Evidence: retail pools "mf03_map01_mask.brlyt", "ico_root" and the eleven
+// group names in this creation order (ico_kizuna before ico_qst2) ahead of
+// FloorMap_ReleaseMarkers' strings, while the code lives inlined in
+// CFloorMap::OnFileEvent; the out-of-line copy is dead-stripped.
+void FloorMap_BuildMarkerLayout(CFloorMapLayoutSlots* slots) {
+    buildLayout(&slots->layout, (nw4r::lyt::ArcResourceAccessor*)slots->_04, "mf03_map01_mask.brlyt");
+    slots->pane = FloorMap_CreateNamedPane("ico_root");
+    slots->layout->GetRootPane()->FindPaneByName("nul_proportion", 1)->AppendChild(slots->pane);
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_land"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_mapjump"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_mine"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_shop"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_elevator"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_kizuna"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_qst2"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_qst1"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_scene"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_cam"));
+    slots->pane->AppendChild(FloorMap_CreateNamedPane("ico_pc"));
+}
 
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_land" != NULL) {
-            group = slots->pane->FindPaneByName("ico_land", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_mapjump" != NULL) {
-            group = slots->pane->FindPaneByName("ico_mapjump", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_mine" != NULL) {
-            group = slots->pane->FindPaneByName("ico_mine", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_shop" != NULL) {
-            group = slots->pane->FindPaneByName("ico_shop", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_elevator" != NULL) {
-            group = slots->pane->FindPaneByName("ico_elevator", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_qst2" != NULL) {
-            group = slots->pane->FindPaneByName("ico_qst2", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_qst1" != NULL) {
-            group = slots->pane->FindPaneByName("ico_qst1", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_kizuna" != NULL) {
-            group = slots->pane->FindPaneByName("ico_kizuna", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_scene" != NULL) {
-            group = slots->pane->FindPaneByName("ico_scene", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_cam" != NULL) {
-            group = slots->pane->FindPaneByName("ico_cam", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    do {
-        nw4r::lyt::Pane* group = NULL;
-        if ("ico_pc" != NULL) {
-            group = slots->pane->FindPaneByName("ico_pc", true);
-            if (group == NULL)
-                break;
-        }
-        FLOORMAP_RELEASE_MARKERS((group != NULL) ? group : slots->pane);
-    } while (0);
-
-    // Direct walk of the holder pane's own children (row-marker panes; no
-    // holder lookup here).
-    {
-        CFloorMapChildNode* node =
-            *(CFloorMapChildNode**)((u8*)slots->pane + 0x14);
-        CFloorMapChildNode* end =
-            (CFloorMapChildNode*)((u8*)slots->pane + 0x14);
-        while (node != end) {
-            if (node == NULL)
-                nw4r::db::Panic("LinkList.h", 0x23D, "NW4R:Pointer must not be NULL (p)");
-            CFloorMapChildNode* next = node->mpNext;
-            nw4r::lyt::Pane* marker =
-                ((nw4r::lyt::Layout*)slots->layout)
-                    ->GetRootPane()
-                    ->FindPaneByName(node->name, 1);
-            if (marker != NULL && marker->GetParent() != NULL) {
-                marker->GetParent()->RemoveChild(marker);
-                delete marker;
-                CLibLayout::deleteTextboxOrPicture(marker);
-            }
-            node = next;
+// Detach and delete every marker pane whose name matches a child of the
+// group pane `name` under the ico_root pane (the root itself when name is
+// NULL). Shared by FloorMap_ReleaseMarkers and FloorMap_ReloadMarkerPanes.
+// name-guess: FloorMap_ReleaseGroup
+// Evidence: retail repeats this body once per group with the name as a
+// constant (`addic.` on the literal = the name != NULL test); out-of-line
+// copy dead-stripped.
+inline void FloorMap_ReleaseGroup(CFloorMapLayoutSlots* slots, const char* name) {
+    nw4r::lyt::Pane* group = NULL;
+    if (name != NULL) {
+        group = slots->pane->FindPaneByName(name, true);
+        if (group == NULL)
+            return;
+    }
+    nw4r::lyt::Pane::PaneList& kids = ((group != NULL) ? group : slots->pane)->GetChildList();
+    for (nw4r::lyt::Pane::PaneList::Iterator it = kids.GetBeginIter(); it != kids.GetEndIter();) {
+        nw4r::lyt::Pane::PaneList::Iterator cur = it++;
+        nw4r::lyt::Pane* marker = slots->layout->GetRootPane()->FindPaneByName(cur->GetName(), 1);
+        if (marker != NULL && marker->GetParent() != NULL) {
+            marker->GetParent()->RemoveChild(marker);
+            delete marker;
+            CLibLayout::deleteTextboxOrPicture(marker);
         }
     }
+}
 
-    // One extra named pane outside the holder groups.
-    nw4r::lyt::Pane* extra =
-        ((nw4r::lyt::Layout*)slots->layout)
-            ->GetRootPane()
-            ->FindPaneByName("ico_root", 1);
-    if (extra != NULL && extra->GetParent() != NULL) {
-        extra->GetParent()->RemoveChild(extra);
-        delete extra;
-        CLibLayout::deleteTextboxOrPicture(extra);
+// Release the marker layout built by FloorMap_BuildMarkerLayout: every group's
+// marker panes, the panes directly under ico_root, the ico_root pane itself,
+// then the layout.
+void FloorMap_ReleaseMarkers(void* self) {
+    CFloorMapLayoutSlots* slots = (CFloorMapLayoutSlots*)self;
+    FloorMap_ReleaseGroup(slots, "ico_land");
+    FloorMap_ReleaseGroup(slots, "ico_mapjump");
+    FloorMap_ReleaseGroup(slots, "ico_mine");
+    FloorMap_ReleaseGroup(slots, "ico_shop");
+    FloorMap_ReleaseGroup(slots, "ico_elevator");
+    FloorMap_ReleaseGroup(slots, "ico_qst2");
+    FloorMap_ReleaseGroup(slots, "ico_qst1");
+    FloorMap_ReleaseGroup(slots, "ico_kizuna");
+    FloorMap_ReleaseGroup(slots, "ico_scene");
+    FloorMap_ReleaseGroup(slots, "ico_cam");
+    FloorMap_ReleaseGroup(slots, "ico_pc");
+    FloorMap_ReleaseGroup(slots, NULL);
+
+    nw4r::lyt::Pane* root = slots->layout->GetRootPane()->FindPaneByName("ico_root", 1);
+    if (root != NULL && root->GetParent() != NULL) {
+        root->GetParent()->RemoveChild(root);
+        delete root;
+        CLibLayout::deleteTextboxOrPicture(root);
     }
 
     // Release the map layout itself (double null check is the retail
@@ -908,74 +1026,27 @@ void FloorMap_ReleaseMarkers(void* self) {
     }
 }
 
-// Per-group marker release (inlined at each call site): resolve the holder
-// pane by name, then detach/delete every marker pane in its child list
-// (link node at pane+0x14).
-#define FLOORMAP_RELEASE_GROUP(slots_, name_, label_)                          \
-    {                                                                          \
-        nw4r::lyt::Pane* group = NULL;                                         \
-        if ((name_) != NULL) {                                                 \
-            group = (slots_)->pane->FindPaneByName((name_), true);             \
-            if (group == NULL)                                                 \
-                goto label_;                                                   \
-        }                                                                      \
-        nw4r::lyt::Pane* holder = (group != NULL) ? group : (slots_)->pane;    \
-        CFloorMapGroupAnchor* anchor =                                         \
-            (CFloorMapGroupAnchor*)((u8*)holder + 0x10);                       \
-        CFloorMapChildNode* node = anchor->kids.mpNext;                        \
-        CFloorMapChildNode* end = (CFloorMapChildNode*)&anchor->kids;                   \
-        while (node != end) {                                                  \
-            if (node == NULL)                                                  \
-                nw4r::db::Panic("LinkList.h", \
-                                           0x23D, \
-                                           "NW4R:Pointer must not be NULL (p)");      \
-            CFloorMapChildNode* next = node->mpNext;                           \
-            nw4r::lyt::Pane* marker =                                          \
-                ((nw4r::lyt::Layout*)(slots_)->layout)                         \
-                    ->GetRootPane()                                            \
-                    ->FindPaneByName(node->name, 1);                           \
-            if (marker != NULL && marker->GetParent() != NULL) {               \
-                marker->GetParent()->RemoveChild(marker);                      \
-                delete marker;                 \
-                CLibLayout::deleteTextboxOrPicture(marker);               \
-            }                                                                  \
-            node = next;                                                       \
-        }                                                                      \
-    }
-
 // Release the row-marker panes attached to each of the 12 marker-holder
-// groups (tbl offsets below), then rebuild every per-marker pane flag: for
-// idx 1..0x240 the pane named tbl+0x2DE gets its visible bit set when the
+// groups, then rebuild every per-marker pane flag: for
+// idx 1..0x240 the pane named "pic_mask%02d" gets its visible bit set when the
 // map-table lookup GetMapItemBitFlag reports a valid (< 0x10000) result, and
 // finally all placement/refresh passes are re-run.
 void FloorMap_ReloadMarkerPanes(void* self, u8 arg2, u32 arg3, f32 arg4) {
     CFloorMapLayoutSlots* slots = (CFloorMapLayoutSlots*)self;
     slots->field_0C = arg2;
 
-    FLOORMAP_RELEASE_GROUP(slots, "ico_land", next01)
-next01:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_mapjump", next02)
-next02:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_mine", next03)
-next03:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_shop", next04)
-next04:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_elevator", next05)
-next05:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_qst2", next06)
-next06:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_qst1", next07)
-next07:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_kizuna", next08)
-next08:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_scene", next09)
-next09:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_rot", next10)
-next10:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_cam", next11)
-next11:
-    FLOORMAP_RELEASE_GROUP(slots, "ico_pc", next12)
-next12:
+    FloorMap_ReleaseGroup(slots, "ico_land");
+    FloorMap_ReleaseGroup(slots, "ico_mapjump");
+    FloorMap_ReleaseGroup(slots, "ico_mine");
+    FloorMap_ReleaseGroup(slots, "ico_shop");
+    FloorMap_ReleaseGroup(slots, "ico_elevator");
+    FloorMap_ReleaseGroup(slots, "ico_qst2");
+    FloorMap_ReleaseGroup(slots, "ico_qst1");
+    FloorMap_ReleaseGroup(slots, "ico_kizuna");
+    FloorMap_ReleaseGroup(slots, "ico_scene");
+    FloorMap_ReleaseGroup(slots, "ico_rot");
+    FloorMap_ReleaseGroup(slots, "ico_cam");
+    FloorMap_ReleaseGroup(slots, "ico_pc");
 
     // Rebuild each marker pane's visible bit from the map table lookup.
     // Retail stores bit0 as bit 4 of cntlzw(result), i.e. result < 0x10000.
@@ -1119,8 +1190,7 @@ done:;
 }
 
 // Find the map row nearest the current map position: walk the row-marker
-// panes (children of the pane found by the 0x26C name, linked through their
-// raw ut::LinkListNode fields), accumulate each marker pane's parent-chain
+// panes (the child list of the "ico_land" pane), accumulate each marker pane's parent-chain
 // translate up to the layout root, and pick the first pane inside the hit
 // radius. The trailing digits of that pane's name are the row id.
 u32 FloorMap_PickMarkerRow(void* self) {
@@ -1138,10 +1208,8 @@ u32 FloorMap_PickMarkerRow(void* self) {
 
     nw4r::lyt::Pane* pane = slots->pane->FindPaneByName("ico_land", 1);
 
-    CFloorMapChildNode* node =
-        (CFloorMapChildNode*)pane->GetChildList().GetBeginIter().operator->();
-    CFloorMapChildNode* end =
-        (CFloorMapChildNode*)pane->GetChildList().GetEndIter().operator->();
+    nw4r::lyt::Pane::PaneList::Iterator it = pane->GetChildList().GetBeginIter();
+    nw4r::lyt::Pane::PaneList::Iterator end = pane->GetChildList().GetEndIter();
 
     // Cached float locals: retail keeps these in f31/f30 across every call
     // in the loop (hence the nonvolatile-float prologue).
@@ -1149,11 +1217,8 @@ u32 FloorMap_PickMarkerRow(void* self) {
     f32 d = 12.0f + 12.0f;
     f32 threshold = d * d;
 
-    while (node != end) {
-        if (node == NULL)
-            nw4r::db::Panic("LinkList.h", 0x23D, "NW4R:Pointer must not be NULL (p)");
-
-        nw4r::lyt::Pane* pane2 = slots->pane->FindPaneByName(node->name, 1);
+    for (; it != end; ++it) {
+        nw4r::lyt::Pane* pane2 = slots->pane->FindPaneByName(it->GetName(), 1);
 
         nw4r::lyt::Pane* target = slots->layout->GetRootPane();
         out.x = zero;
@@ -1215,10 +1280,7 @@ u32 FloorMap_PickMarkerRow(void* self) {
         f32 dx = -out.x;
         f32 dist2 = dy * dy + dx * dx;
         if (dist2 <= threshold) {
-            if (node == NULL)
-                nw4r::db::Panic("LinkList.h", 0x23D, "NW4R:Pointer must not be NULL (p)");
-
-            sprintf(buf2, "%s", node->name);
+            sprintf(buf2, "%s", it->GetName());
 
             // Keep only the digits of the formatted name (max 4) and parse them.
             digits[0] = 0;
@@ -1235,7 +1297,6 @@ u32 FloorMap_PickMarkerRow(void* self) {
             }
             return (u16)atoi(digits);
         }
-        node = node->mpNext;
     }
     return 0;
 }
@@ -1275,8 +1336,8 @@ void* FloorMap_CreateMarkerPicture(void* self, const char* name, f32 x, f32 y, v
 }
 
 // Variant of the marker-placement scan (same shape as FloorMap_PlaceMarkers) for a
-// different map table section: picture panes keyed by tbl+0x382 names are
-// appended under the tbl+0x275 row pane when every eligibility check passes.
+// different map table section: picture panes keyed by "pic_mapjump%d" names are
+// appended under the "ico_mapjump" row pane when every eligibility check passes.
 void FloorMap_PlaceMarkersB(CFloorMapLayoutSlots* slots) {
 
     // Coordinates are widened with plain casts before the map file is
@@ -1671,11 +1732,64 @@ void FloorMap_PlaceMarkers(void* self) {
     }
 }
 
+// NPC member of the marker-placement family (same scan as
+// FloorMap_PlaceMarkersB/C/D and FloorMap_PlaceMarkers): rows of type 2 name
+// an NPC whose "pic_npc%d" pane, when not already placed and the NPC's
+// related landmark ("rlt_lnd" in FLD_npclist) is discovered, gets a
+// "pic_npc_b%d" picture under the "ico_kizuna" row pane.
+// name-guess: FloorMap_PlaceNpcMarkers
+// Evidence: retail @stringBase0 holds "npc_id" (0x3B5), "pic_npc%d" (0x3BC),
+// "FLD_npclist" (0x3C6), "rlt_lnd" (0x3D2) and "pic_npc_b%d" (0x3DA) between
+// the PlaceMarkers family's strings and FloorMap_PlaceTypedMarkers'
+// "marker" (0x3E6); no retail code references "npc_id" or "pic_npc_b%d", so
+// this function was dead-stripped. Only its string order is evidenced; the
+// body follows its siblings.
+void FloorMap_PlaceNpcMarkers(CFloorMapLayoutSlots* slots) {
+    u32 fp = (u32)getFP("MNU_mappoint");
+    int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
+
+    const f32 zero = 0.0f;
+    const f32 regionScale = 0.1f;
+    const f32 projScale = 1.5f;
+
+    for (u16 i = 1; i <= count; i++) {
+        if (BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
+        if (BdatGetU8Direct((const void*)fp, "type", i) != 2) continue;
+
+        u16 npc = BdatGetU16Direct((const void*)fp, "npc_id", i);
+        char buf[0x20];
+        sprintf(buf, "pic_npc%d", npc);
+        if (slots->layout->GetRootPane()->FindPaneByName(buf, 1)) continue;
+
+        u16 land = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", npc);
+        if (CtrlRemote_TouchBitByArg(land + 0x20C8) == 0) continue;
+
+        s16 x = BdatGetS16Direct((const void*)fp, "posX", i);
+        s16 y = BdatGetS16Direct((const void*)fp, "posY", i);
+        s16 z = BdatGetS16Direct((const void*)fp, "posZ", i);
+        nw4r::math::_VEC3 pos = { (f32)x, (f32)y, (f32)z };
+
+        s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
+        s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
+        u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
+        f32 scale = (f32)region * regionScale;
+
+        nw4r::math::_VEC3 result;
+        result.x = (f32)vx + (pos.x / scale) * projScale;
+        result.y = (f32)vy - (pos.z / scale) * projScale;
+        result.z = zero;
+
+        sprintf(buf, "pic_npc_b%d", npc);
+        void* picture = FloorMap_CreateMarkerPicture(slots, (const char*)0x3, result.x, result.y, (void*)-1, buf);
+        slots->pane->FindPaneByName("ico_kizuna", 1)->AppendChild((nw4r::lyt::Pane*)picture);
+    }
+}
+
 // Walk the current map's marker table and place one picture pane per entry
-// whose display type (tbl+0x37D) is 1-6: each type resolves a world position
+// whose display type ("type") is 1-6: each type resolves a world position
 // and marker label differently, then the position is projected onto the map
-// plane for the current region and the picture appended under the tbl+0x2B4
-// row pane. The tbl+0x2BD highlight pane's visible bit is set while placing.
+// plane for the current region and the picture appended under the "ico_qst1"
+// row pane. The "ico_scene" highlight pane's visible bit is set while placing.
 void FloorMap_PlaceTypedMarkers(CFloorMapLayoutSlots* slots) {
     // Frame-slot order matters: MWCC allocates locals by declaration
     // order, and retail places its conversion temporaries at the very
@@ -2460,6 +2574,16 @@ void* __dt__8024B894(void* self, int mode) {
 }
 
 
+// Build the map background layout from its slot's accessor.
+// name-guess: FloorMap_BuildBgLayout
+// Evidence: retail pools "mf03_map01_bg.brlyt" between
+// FloorMap_SetRowTexPalette's and CFloorMap::LoadStageLayout's strings, while
+// the call lives inlined in CFloorMap::OnFileEvent; out-of-line copy
+// dead-stripped.
+void FloorMap_BuildBgLayout(CFloorMapLayoutData0* data) {
+    buildLayout(&data->layout, data->accessor, "mf03_map01_bg.brlyt");
+}
+
 // Complete-object constructor. Order: vtable, the two UnkClass_8045F564
 // memory regions, the scalar/POD block, the four embedded widgets
 // (scrollbar / cursor / 2 syswins), the layout-slot block (zeroed twice - a
@@ -2552,6 +2676,99 @@ void CFloorMap::LoadStageLayout() {
             MakeTplNameSysFile(BdatGetU16Direct((const void*)spFloorDataTable, msgName, lang & 0xFF)));
     this->field_2C = (u32)CDeviceFile::readFile(
         (u32)mtl::MemManager::getHandleMEM2(), path, this, 0, 0);
+}
+
+// name-guess: FloorMap_GetFloorLayoutName
+// Evidence: retail .rodata emits this 28-entry layout-name initializer and its
+// 26 strings (0x8050B7D4..0x8050BB1F) before LoadMapFiles' archive-path
+// initializer, although the only use is in OnFileEvent (the last function in
+// .text). Local initializers are emitted where the owning function is
+// compiled, so the table lives in a helper defined before LoadMapFiles and
+// auto-inlined into OnFileEvent; the out-of-line copy was dead-stripped.
+// Per-map floor layout names, indexed by map id - 1 (map 1 has none; maps
+// 16-1 and 16-2 share flr1601), parallel to the archive table in LoadMapFiles.
+const char* FloorMap_GetFloorLayoutName(u8 mapId) {
+    const char* layouts[28] = {
+        NULL,
+        "mf03_map01_flr0101.brlyt",
+        "mf03_map01_flr0201.brlyt",
+        "mf03_map01_flr0301.brlyt",
+        "mf03_map01_flr0401.brlyt",
+        "mf03_map01_flr0402.brlyt",
+        "mf03_map01_flr0501.brlyt",
+        "mf03_map01_flr0601.brlyt",
+        "mf03_map01_flr0701.brlyt",
+        "mf03_map01_flr0801.brlyt",
+        "mf03_map01_flr0901.brlyt",
+        "mf03_map01_flr1001.brlyt",
+        "mf03_map01_flr1101.brlyt",
+        "mf03_map01_flr1201.brlyt",
+        "mf03_map01_flr1202.brlyt",
+        "mf03_map01_flr1301.brlyt",
+        "mf03_map01_flr1401.brlyt",
+        "mf03_map01_flr1501.brlyt",
+        "mf03_map01_flr1601.brlyt",
+        "mf03_map01_flr1601.brlyt",
+        "mf03_map01_flr1701.brlyt",
+        "mf03_map01_flr1801.brlyt",
+        "mf03_map01_flr1901.brlyt",
+        "mf03_map01_flr2001.brlyt",
+        "mf03_map01_flr2101.brlyt",
+        "mf03_map01_flr2201.brlyt",
+        "mf03_map01_flr2301.brlyt",
+        "mf03_map01_flr2401.brlyt",
+    };
+    return layouts[mapId - 1];
+}
+
+typedef void* (*VFuncPtr)(void*, const char*, u32);
+
+// name-guess: CFloorMap::LoadMapFiles
+void CFloorMap::LoadMapFiles() {
+    u8* p = (u8*)this;
+    u32 handle = (u32)mtl::MemManager::getHandleMEM2();
+    *(void**)(p + 0x24) = CDeviceFile::readFile(handle, "menu/jp/FloorMap.arc", this, 0, 0);
+    u32 handle2 = KyoshinHeap_GetField44();
+    *(void**)(p + 0x30) = CDeviceFile::readCommonArchiveFile(handle2, "/common/jp/bdat_menu_map.bin", reinterpret_cast<IWorkEvent*>(this), 0, 0);
+    // Per-map floor archive paths, indexed by map id - 1 (map 1 has none;
+    // maps 16-1 and 16-2 share floor_ma1601).
+    const char* archives[28] = {
+        NULL,
+        "menu/jp/floor_ma0101.arc",
+        "menu/jp/floor_ma0201.arc",
+        "menu/jp/floor_ma0301.arc",
+        "menu/jp/floor_ma0401.arc",
+        "menu/jp/floor_ma0402.arc",
+        "menu/jp/floor_ma0501.arc",
+        "menu/jp/floor_ma0601.arc",
+        "menu/jp/floor_ma0701.arc",
+        "menu/jp/floor_ma0801.arc",
+        "menu/jp/floor_ma0901.arc",
+        "menu/jp/floor_ma1001.arc",
+        "menu/jp/floor_ma1101.arc",
+        "menu/jp/floor_ma1201.arc",
+        "menu/jp/floor_ma1202.arc",
+        "menu/jp/floor_ma1301.arc",
+        "menu/jp/floor_ma1401.arc",
+        "menu/jp/floor_ma1501.arc",
+        "menu/jp/floor_ma1601.arc",
+        "menu/jp/floor_ma1601.arc",
+        "menu/jp/floor_ma1701.arc",
+        "menu/jp/floor_ma1801.arc",
+        "menu/jp/floor_ma1901.arc",
+        "menu/jp/floor_ma2001.arc",
+        "menu/jp/floor_ma2101.arc",
+        "menu/jp/floor_ma2201.arc",
+        "menu/jp/floor_ma2301.arc",
+        "menu/jp/floor_ma2401.arc",
+    };
+    handle = (u32)mtl::MemManager::getHandleMEM2();
+    u8 idx = sCurrentMapId;
+    *(void**)(p + 0x28) = CDeviceFile::readFile(handle, archives[idx - 1], this, 0, 0);
+    reinterpret_cast<CScrollBar*>(p + 0x60)->loadLayoutArc();
+    // Invoke loadSystemArc (vtable +0x88) on each embedded sys-win subobject.
+    ((CSysWin*)(p + 0xB8))->loadSystemArc();
+    ((CSysWin*)(p + 0xF4))->loadSystemArc();
 }
 
 
@@ -2863,6 +3080,7 @@ int CFloorMap::GetField42Gated() {
     }
     return 0;
 }
+int CFloorMap::GetField40Flag() { return field_40; }
 
 
 // Move the map cursor to the previous floor: decrement the floor index
@@ -2901,7 +3119,7 @@ void CFloorMap::UpdateRowPanePos() {
         CFloorMapSetPanePos(p->mCursor.mFloorCur.mpLayout->GetRootPane(), pos);
     }
 
-    LayoutSetTextBoxFmtValue(p->mCursor.mFloorCur.mpLayout, "txt_flr", FM_FLOOR(p)->name_210, 0);
+    p->mCursor.mFloorCur.setFloorName(FM_FLOOR(p)->name_210);
     LayoutSetTextBoxFmtValue(p->mCursor.mData, "txt_tit", BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
     FloorMap_RefreshCursorRows(&p->mCursor);
 
@@ -2981,42 +3199,12 @@ void CFloorMap::CursorNextFloor() {
     p->mCursor.field_0A = -1;
     p->mCursor.field_0B = 0;
 
-    p->mCursor.field_0A = -1;
-    p->mCursor.field_0B = 0;
-    char buf[0x20];
-    sprintf(buf, "pic_flr%02d", (s8)p->mCursor.field_09 + 1);
-
-    nw4r::lyt::Pane* pane =
-        p->mCursor.mData->GetRootPane()->FindPaneByName(buf, 1);
-    nw4r::math::_VEC3 pos;
-    AccumPaneWorldPos((nw4r::math::VEC3*)&pos, pane);
-
-    nw4r::lyt::Pane* scalePane =
-        p->mCursor.mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
-    // Word-wise move of y/z into the by-value argument slots so MWCC keeps
-    // the retail integer-register copies while x is rescaled.
-    u32 py = ((u32*)&pos)[1];
-    u32 pz = ((u32*)&pos)[2];
-    pos.x = pos.x * scalePane->GetScale().x;
-    nw4r::math::_VEC3 dest;
-    ((u32*)&dest)[1] = py;
-    if (p->mCursor.mFloorCur.mpLayout) {
-        ((u32*)&dest)[0] = ((u32*)&pos)[0];
-        ((u32*)&dest)[2] = pz;
-        CFloorMapSetPanePos(p->mCursor.mFloorCur.mpLayout->GetRootPane(), dest);
-    }
-
-    // The floor block is never cached; retail recomputes this + fi*0x30C
-    // for each field access while keeping only the field_20C byte live.
-    LayoutSetTextBoxFmtValue(p->mCursor.mFloorCur.mpLayout, "txt_flr",
-                  ((CFloorMapFloorBlock*)((u8*)p + (s8)p->mCursor.field_09 * 0x30C))->name_210, 0);
-    LayoutSetTextBoxFmtValue(p->mCursor.mData, "txt_tit",
-                  BdatGetPtrDirect((const void*)::cf::CfBdat::spFldMapListFileData, "name", sCurrentMapId), 0);
+    p->mCursor.UpdateFloorCur();
     FloorMap_RefreshCursorRows(&p->mCursor);
 
     if (p->mCursor.field_3134) {
-        f32 vec[3] = {-120.0f, -50.0f, 0.0f};
-        p->mCursor.field_3134->InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(vec));
+        nw4r::math::VEC3 vec(-120.0f, -50.0f, 0.0f);
+        p->mCursor.field_3134->InitRootPane(&vec);
         p->mCursor.field_3134->UpdateThumb(5, ((CFloorMapFloorBlock*)((u8*)p + (s8)p->mCursor.field_09 * 0x30C))->field_514);
         p->mCursor.field_3134->PlaceThumb(0);
     }
@@ -3854,37 +4042,37 @@ void CFloorMap::SetMapTable(u8 id) {
     (void)this;
     sCurrentMapId = id;
     switch (id) {
-    case 0:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x524]); break;
-    case 1:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x534]); break;
-    case 2:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x544]); break;
-    case 3:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x554]); break;
-    case 4:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x564]); break;
-    case 5:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x574]); break;
-    case 6:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x584]); break;
-    case 7:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x594]); break;
-    case 8:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x5A4]); break;
-    case 9:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x5B4]); break;
-    case 10: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x5C4]); break;
-    case 11: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x5D4]); break;
-    case 12: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x5E4]); break;
-    case 13: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x5F4]); break;
-    case 14: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x604]); break;
-    case 15: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x614]); break;
-    case 16: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x624]); break;
+    case 0:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0101"); break;
+    case 1:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0201"); break;
+    case 2:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0301"); break;
+    case 3:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0401"); break;
+    case 4:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0402"); break;
+    case 5:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0501"); break;
+    case 6:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0601"); break;
+    case 7:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0701"); break;
+    case 8:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0801"); break;
+    case 9:  Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist0901"); break;
+    case 10: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1001"); break;
+    case 11: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1101"); break;
+    case 12: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1201"); break;
+    case 13: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1202"); break;
+    case 14: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1301"); break;
+    case 15: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1401"); break;
+    case 16: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1501"); break;
     // Maps 17 and 18 are written as two clauses sharing one string, so MWCC
     // emits the body twice instead of merging the jump-table entries.
-    case 17: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x634]); break;
-    case 18: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x634]); break;
-    case 19: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x644]); break;
-    case 20: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x654]); break;
-    case 21: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x664]); break;
-    case 22: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x674]); break;
-    case 23: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x684]); break;
-    case 24: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x694]); break;
-    case 25: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x6A4]); break;
+    case 17: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1601"); break;
+    case 18: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1601"); break;
+    case 19: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1701"); break;
+    case 20: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1801"); break;
+    case 21: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist1901"); break;
+    case 22: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist2001"); break;
+    case 23: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist2101"); break;
+    case 24: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist2201"); break;
+    case 25: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist2301"); break;
     case 26:
     case 27:
-    case 28: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP(&lbl_eu_8050BEA8[0x6B4]); break;
+    case 28: Bdat_GetTable_AA34(); spFloorDataTable = (u32)getFP("minimaplist2401"); break;
     default:
         spFloorDataTable = 0;
         break;
@@ -3915,51 +4103,6 @@ void CFloorMap::ConfirmSelect() {
     }
 }
 
-typedef void* (*VFuncPtr)(void*, const char*, u32);
-#include "kyoshin/KyoshinHeap.hpp"
-
-// Size-optimized region: the shared string-table copy below must keep its
-// rolled mtctr/bdnz + lwzu/stwu form (under -O4,p it unrolls).
-#pragma optimize_for_size on
-#pragma use_lmw_stmw off
-// name-guess: CFloorMap::LoadMapFiles
-void CFloorMap::LoadMapFiles() {
-    u8* p = (u8*)this;
-    char* namebuf[28];
-    u32 handle = (u32)mtl::MemManager::getHandleMEM2();
-    *(void**)(p + 0x24) = CDeviceFile::readFile(handle, "menu/jp/FloorMap.arc", this, 0, 0);
-    u32 handle2 = KyoshinHeap_GetField44();
-    *(void**)(p + 0x30) = CDeviceFile::readCommonArchiveFile(handle2, "/common/jp/bdat_menu_map.bin", reinterpret_cast<IWorkEvent*>(this), 0, 0);
-    // Build the local map-file name table from the shared string table
-    // (entries 1..28), copied two pointers at a time.
-    // Counted mtctr/bdnz copy: temp-first declaration order colors the
-    // registers like retail; s/d are biased one element back so the
-    // loads/stores fuse into lwzu/stwu update forms.
-    {
-        u32 v1, v0;
-        u32* s;
-        u32* d = (u32*)(namebuf)-1;
-        u32 n;
-        s = (u32*)sFloorMapArchivePaths - 1;
-        for (n = 14; n != 0; n--) {
-            u32 a = *(s + 1);
-            u32 b = *(s + 2);
-            *(d + 1) = a;
-            *(d + 2) = b;
-            s += 2;
-            d += 2;
-        }
-    }
-    handle = (u32)mtl::MemManager::getHandleMEM2();
-    u8 idx = sCurrentMapId;
-    *(void**)(p + 0x28) = CDeviceFile::readFile(handle, namebuf[idx - 1], this, 0, 0);
-    reinterpret_cast<CScrollBar*>(p + 0x60)->loadLayoutArc();
-    // Invoke loadSystemArc (vtable +0x88) on each embedded sys-win subobject.
-    ((CSysWin*)(p + 0xB8))->loadSystemArc();
-    ((CSysWin*)(p + 0xF4))->loadSystemArc();
-}
-#pragma optimize_for_size off
-
 
 // name-guess: CFloorMap::SetPaneFlag
 void CFloorMap::SetPaneFlag(u32 arg2) {
@@ -3967,7 +4110,7 @@ void CFloorMap::SetPaneFlag(u32 arg2) {
     if (!ptr) return;
     nw4r::lyt::Pane* result =
         ptr->GetRootPane()->FindPaneByName(
-        (char*)&lbl_eu_8050BEA8 + 0xEE, 1);
+        "nul_arw00", 1);
     {
         *(u8*)((u8*)result + 0xBB) = (*(u8*)((u8*)result + 0xBB) & 0xFE) | (u8)arg2;
     }
@@ -4217,80 +4360,13 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
 
         this->layout_130 = 0;
         this->field_134 = this->field_34;
-        buildLayout((nw4r::lyt::Layout**)&this->layout_130,
-                      (nw4r::lyt::ArcResourceAccessor*)this->field_34, "mf03_map01_bg.brlyt");
+        FloorMap_BuildBgLayout((CFloorMapLayoutData0*)&this->layout_130);
 
         this->layout_140 = 0;
         this->field_144 = this->field_34;
         this->field_148 = 0;
         this->field_14C = 0;
-        buildLayout((nw4r::lyt::Layout**)&this->layout_140,
-                      (nw4r::lyt::ArcResourceAccessor*)this->field_34, "mf03_map01_mask.brlyt");
-
-        // Row-marker panes: a base pane appended to the map layout's zoom
-        // pane (0x136), then eleven more panes appended to the base pane.
-        nw4r::lyt::Pane* pane = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        pane->SetName("ico_root");
-        pane->SetVisible(true);
-        this->field_148 = (u32)pane;
-        ((nw4r::lyt::Layout*)this->layout_140)->GetRootPane()
-            ->FindPaneByName("nul_proportion", 1)
-            ->AppendChild((nw4r::lyt::Pane*)this->field_148);
-
-        nw4r::lyt::Pane* child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_land");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_mapjump");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_mine");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_shop");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_elevator");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_kizuna");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_qst2");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_qst1");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_scene");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_cam");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
-
-        child = new (CLibLayout::getAllocHandle()) nw4r::lyt::Pane();
-        child->SetName("ico_pc");
-        child->SetVisible(true);
-        ((nw4r::lyt::Pane*)this->field_148)->AppendChild(child);
+        FloorMap_BuildMarkerLayout((CFloorMapLayoutSlots*)&this->layout_140);
 
         // Per-map layout table: re-seat the block on the map accessor, then
         // load its layouts.
@@ -4354,20 +4430,12 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         this->field_38 = (u32)CLibLayout::createArcResourceAccessor();
         ((nw4r::lyt::ArcResourceAccessor*)this->field_38)->Attach(data, "arc");
 
-        // Copy the per-map layout-name table (28 entries) and load the layout
-        // whose name is selected by the current map id.
-        u32 mapNames[0x1C];
-        const u32* src = lbl_eu_8050BAB0;
-        u32* dst = mapNames;
-        for (int i = 0xE; i > 0; i--) {
-            *dst++ = *src++;
-        }
-
         this->layout_138 = 0;
         this->field_13C = this->field_38;
+
         buildLayout((nw4r::lyt::Layout**)&this->layout_138,
                       (nw4r::lyt::ArcResourceAccessor*)this->field_13C,
-                      (const char*)mapNames[sCurrentMapId - 1]);
+                      FloorMap_GetFloorLayoutName(sCurrentMapId));
 
         // Reposition every map layout under the current map cursor.
         if (this->field_34 != 0 && this->field_38 != 0 && this->field_30 == 0) {
@@ -4479,48 +4547,6 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
     return 0;
 }
 
-// Floor-map cursor ctor (retail symbol: the unnamed __ct__80244F50). The
-// empty CFloorMapFloorEntry array ctor leaves no code here.
-CFloorMapCursor::CFloorMapCursor(CScrollBar* scrollBar, nw4r::lyt::ArcResourceAccessor* acc, u8 floor)
-    : mData(NULL), mArcResAcc(acc), field_08(floor), field_09(0), field_0A(-1), field_0B(0),
-      field_0C(true), field_30D0(0), field_3134(scrollBar) {}
-
-// Loads the cursor layout, binds its font, fills the row colour tables and
-// re-seats/loads the four row cursors (retail symbol: unnamed __ct__8024507C).
-// name-guess: CFloorMapCursor::Init
-void CFloorMapCursor::Init() {
-    buildLayout(&mData, mArcResAcc, "mf03_map01_win.brlyt");
-
-    // Font bind onto the loaded layout's root pane.
-    nw4r::lyt::Layout* layout = mData;
-    nw4r::lyt::Pane* rootPane = layout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, layout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-
-    // Fill the four .sbss colour tables from two layout group queries: table
-    // A0 gets the index-0 colours, A8 the index-1 colours, and both B0/B8
-    // share their last entry with A0's.
-    sFloorRowColor0 = PaneMatGetS16QuadByName(layout, "pic_flr01", 0);
-    sFloorRowColor1 = PaneMatGetS16QuadByName(layout, "pic_flr01", 1);
-    sFoundRowColor0.a = sFloorRowColor0.a;
-    sFoundRowColor1.a = sFloorRowColor0.a;
-
-    // Re-seat each row cursor on the shared accessor and load its layout.
-    mFloorCur = CFloorCur(mArcResAcc);
-    mFloorCur.initLayout();
-    mFloorMarker = CFloorMarker(mArcResAcc);
-    mFloorMarker.initLayout();
-    mLandCur = CLandCur(mArcResAcc);
-    mLandCur.initLayout();
-    mTargetCur = CTargetCur(mArcResAcc);
-    mTargetCur.initLayout();
-
-    // Rebuild the derived views.
-    FloorMap_RefreshFloorRows(this);
-    FloorMap_RebuildMarkers(this);
-}
-
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 void sinit_80250CB4() {
     sFloorRowColor0.a = 0xFF;
@@ -4539,176 +4565,4 @@ void sinit_80250CB4() {
     sFoundRowColor1.b = 0x43;
     sFoundRowColor1.g = 0xC0;
     sFoundRowColor1.r = 0xD9;
-}
-
-// Load the floor layout, bind the font to its root pane, then hide the ten
-// row panes: each pane name is formatted from the shared prefix string at
-// 0x17/0x1F and the row index (0xB..0x14), and LayoutSetTextBoxFmtValue updates the
-// pane addressed by the string at 0x24 + 9*(row-0xB).
-void FloorMap_BuildLayoutBaseArc(CFloorMapLayoutData0* self) {
-    buildLayout(&self->layout, self->accessor, &lbl_eu_8050BEA8[0]);
-
-    nw4r::lyt::Pane* rootPane = self->layout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, self->layout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x24],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0xB), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x2D],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0xC), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x36],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0xD), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x3F],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0xE), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x48],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0xF), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x51],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0x10), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x5A],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0x11), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x63],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0x12), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x6C],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0x13), 0);
-    LayoutSetTextBoxFmtValue(self->layout, &lbl_eu_8050BEA8[0x75],
-                  BdatTouchStringCell(&lbl_eu_8050BEA8[0x17], &lbl_eu_8050BEA8[0x1F], 0x14), 0);
-}
-
-// Load the map layout + animation transforms, bind the font, hide the four
-// decorative panes, and start the two animation transforms.
-// name-guess: CFloorCur::initLayout (retail-unnamed vtable slot)
-void CFloorCur::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, &lbl_eu_8050BEA8[0x7E]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, &lbl_eu_8050BEA8[0x96]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, &lbl_eu_8050BEA8[0xB3]);
-
-    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xCE], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xD9], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xE4], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xEE], 1)->SetVisible(false);
-
-    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpLayout->Animate(0);
-}
-// Load the map layout + animation transforms, bind the font, hide the three
-// decorative panes (0x100 / 0xCE / 0xD9), and start the two animations.
-// name-guess: CFloorMarker::initLayout (retail-unnamed vtable slot)
-void CFloorMarker::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, &lbl_eu_8050BEA8[0x7E]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, &lbl_eu_8050BEA8[0x96]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, &lbl_eu_8050BEA8[0xB3]);
-
-    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0x100], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xCE], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xD9], 1)->SetVisible(false);
-
-    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpLayout->Animate(0);
-}
-// Load the map layout + animation transforms, bind the font, hide the three
-// decorative panes, and start the two animation transforms.
-// name-guess: CLandCur::initLayout (retail-unnamed vtable slot)
-void CLandCur::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, &lbl_eu_8050BEA8[0x7E]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, &lbl_eu_8050BEA8[0x96]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, &lbl_eu_8050BEA8[0xB3]);
-
-    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0x100], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xD9], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xE4], 1)->SetVisible(false);
-
-    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpLayout->Animate(0);
-}
-
-// name-guess: CTargetCur::initLayout (retail-unnamed vtable slot)
-void CTargetCur::initLayout() {
-    buildLayout(&mpLayout, mArcResAcc, &lbl_eu_8050BEA8[0x7E]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans0, mArcResAcc, &lbl_eu_8050BEA8[0x96]);
-    bindLayoutAnimTransform(mpLayout, &mpAnimTrans1, mArcResAcc, &lbl_eu_8050BEA8[0xB3]);
-
-    nw4r::lyt::Pane* rootPane = mpLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mpLayout);
-    u32 fontResult = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
-
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0x100], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xCE], 1)->SetVisible(false);
-    mpLayout->GetRootPane()->FindPaneByName(&lbl_eu_8050BEA8[0xE4], 1)->SetVisible(false);
-
-    mpLayout->SetAnimationEnable(mpAnimTrans1, false);
-    mpLayout->SetAnimationEnable(mpAnimTrans0, true);
-    mpLayout->Animate(0);
-}
-
-void FloorMap_CursorUp(void* self) {
-    CFloorMapCursor* cur = (CFloorMapCursor*)self;
-    u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);
-    // Page up by one row; wrap to the previous page once the row index
-    // underflows, then to the last page/row of the floor.
-    u8 a1 = (u8)(cur->field_0A - 1);
-    cur->field_0A = a1;
-    if ((s8)a1 < 0) {
-        cur->field_0A = 0;
-        u8 b1 = (u8)(cur->field_0B - 1);
-        cur->field_0B = b1;
-        if ((s8)b1 < 0) {
-            if (count >= 5) {
-                cur->field_0A = 4;
-                cur->field_0B = (u8)(count - 5);
-            } else {
-                u8 c1 = (u8)(count - 1);
-                cur->field_0A = c1;
-                cur->field_0B = 0;
-                if ((s8)c1 < 0)
-                    cur->field_0A = 0;
-            }
-        }
-    }
-    FloorMap_RefreshCursorRows(cur);
-
-    // Refresh the cursor position: format the pane name for the current page
-    // index, scale its translate by the zoom pane, and move the target pane.
-    nw4r::math::VEC3 dest;
-    nw4r::math::VEC3 apos;
-    char buf[0x20];
-    sprintf(buf, "txt_land%02d", (s8)cur->field_0A);
-
-    nw4r::lyt::Pane* pane = cur->mData->GetRootPane()->FindPaneByName(buf, 1);
-    AccumPaneWorldPos(&apos, pane);
-
-    nw4r::lyt::Pane* scalePane =
-        cur->mData->GetRootPane()->FindPaneByName("nul_proportion", 1);
-    apos.x = apos.x * scalePane->GetScale().x;
-
-    // Word-wise copy so MWCC keeps the retail integer-register copy instead
-    // of forwarding apos into the inlined SetTranslate (FloorMap_SetCursorState idiom).
-    ((u32*)&dest)[0] = ((u32*)&apos)[0];
-    ((u32*)&dest)[1] = ((u32*)&apos)[1];
-    ((u32*)&dest)[2] = ((u32*)&apos)[2];
-    if (cur->mLandCur.mpLayout) {
-        CFloorMapCursorTarget* target = (CFloorMapCursorTarget*)cur->mLandCur.mpLayout;
-        target->pane->SetTranslate(dest);
-    }
-
-    cur->field_3134->PlaceThumb((u16)cur->field_0B);
 }

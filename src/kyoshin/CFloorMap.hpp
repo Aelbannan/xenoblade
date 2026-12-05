@@ -126,7 +126,7 @@ struct CFloorMapMarkerEntry {
     f32 x;       // +0x04
     f32 y;       // +0x08
     f32 z;       // +0x0C
-    u32 unk;     // +0x10
+    char* name;  // +0x10 row label (Bdat "name" cell)
     u8 flag;     // +0x14
     u8 _15[0x18 - 0x15];
 };
@@ -154,6 +154,7 @@ public:
         : mpLayout(NULL), mArcResAcc(acc), mpAnimTrans0(NULL), mpAnimTrans1(NULL),
           mActive(0), mVisible(1) {}
     virtual void initLayout();
+    void setFloorName(const char* name);
 
     nw4r::lyt::Layout* mpLayout;                 // +0x04
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x08
@@ -191,6 +192,7 @@ public:
     CFloorMapCursor(CScrollBar* scrollBar, nw4r::lyt::ArcResourceAccessor* acc, u8 floor);
     ~CFloorMapCursor();
     void Init();
+    void UpdateFloorCur();
 
     nw4r::lyt::Layout* mData;                    // +0x0000
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // +0x0004
@@ -348,8 +350,6 @@ public:
 
 
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" char lbl_eu_8050BEA8[];
 
 // (Embedded sys-win sub-objects dispatch through CSysWin::loadSystemArc
 // at +0x88; see kyoshin/CSysWin.hpp.)
@@ -367,9 +367,6 @@ extern "C" void FloorMap_ReloadMarkerPanes(void*, u8, u32, f32);
 extern "C" void FloorMap_PlaceFloorMarker(CFloorMapFull* self, u32 idx);
 extern "C" void FloorMap_SetRowTexPalette(CFloorMapRowList*, void*, u32, u32, u32);
 
-// Per-map layout-name table copied by OnFileEvent branch 2 (28 u32 names,
-// .rodata).
-extern const u32 lbl_eu_8050BAB0[];
 
 // ============================================================================
 // Sub-object layouts (from retail field analysis)
@@ -443,38 +440,6 @@ struct CFloorMapFloorBlock {
     char* name_210;           // +0x210
     CFloorMapRow rows[32];    // +0x214, 32 x 0x18 = 0x300 -> ends at +0x514
     u8 field_514;             // +0x514 row count
-};
-
-// Linked-list node view used by FloorMap_PickMarkerRow: the child panes of the map
-// pane are walked through their raw ut::LinkListNode fields (node = Pane+4),
-// so the embedded pane name sits at node+0xB8 (= Pane::mName at 0xBC).
-struct CFloorMapChildNode {
-    CFloorMapChildNode* mpNext; // +0x00
-    u8 _04[0xB8 - 0x04];
-    char name[0x20];           // +0xB8
-};
-
-// View of Pane::mChildList.mNode (Pane+0x14): mpNext at +0x00 is the first
-// child's link node; the end sentinel is the mNode address itself.
-struct CFloorMapChildList {
-    CFloorMapChildNode* mpNext; // +0x00
-    CFloorMapChildNode* mpPrev; // +0x04
-};
-
-// Child-list iterator view anchored at Pane+0x10: the child-list object
-// starts at Pane+0x10 and the first child link sits at +0x14 (doubles as the
-// end sentinel).
-struct CFloorMapHolderChildren {
-    u8 _00[0x10];
-    CFloorMapChildNode* first; // +0x14
-};
-
-// Two-step anchor used by FloorMap_ReloadMarkerPanes (retail forms base+0x10 first, then
-// reads the child-list node at +0x04): keeps MWCC from folding the address
-// into a single pane+0x14 displacement.
-struct CFloorMapGroupAnchor {
-    u8 _00[4];
-    CFloorMapChildList kids; // +0x04
 };
 
 // Translate view of an nw4r::lyt::Pane used by FloorMap_RefreshLayoutBlock's marker

@@ -75,10 +75,7 @@ struct CItemBoxSubRecord {
 union CItemBoxQuadColorView {
     s16 s[4];
     u32 w[2];
-};
-
-struct CItemBoxPagePos {
-    f32 x, y, z;
+    GXColorS10 color;  // set from PaneMatGetS16Quad (pic_pcbs01 TEV colours)
 };
 
 /* The page's 0x80-byte text block at +0x0D9, copied as ONE 0x80-byte block by
@@ -108,9 +105,56 @@ public:
     char* GetItemName(u8 index);
     void Clear();
     void SetValue(u8 index, s16 value);
+    // name-guess: bounds-checked slot getters/setters (inlined in
+    // CMenuGetItemMulti; no out-of-line copies in retail).
+    u16 GetItemId(u8 index) {
+        if (index < 12) {
+            return mItemIds[index];
+        }
+        return 0;
+    }
+    // name-guess: selects the first filled slot (slot 8 wins when it is
+    // filled); false when the page is empty.
+    bool SelectFirstSlot() {
+        for (u8 i = 0; i < 12; i++) {
+            if (mItemIds[i] != 0) {
+                mSelSlot = i;
+                if (mItemIds[8] != 0) {
+                    mSelSlot = 8;
+                }
+                return true;
+            }
+        }
+        return false;
+    }
+    u8 GetKind(u8 index) {
+        if (index < 12) {
+            return mBytesA8[index];
+        }
+        return 0;
+    }
+    nw4r::math::VEC3 GetPos(u8 index) {
+        if (index < 12) {
+            return mPos[index];
+        }
+        return nw4r::math::VEC3();
+    }
+    // The position is taken by value: CMenuGetItemMulti's rank-slot fill
+    // (retail 0x801B933C) copies each ScalePaneWorldPos result into a separate
+    // temporary slot below the named locals before the bounds-checked store.
+    void SetPos(u8 index, nw4r::math::VEC3 pos) {
+        if (index < 12) {
+            mPos[index].x = pos.x;
+            mPos[index].y = pos.y;
+            mPos[index].z = pos.z;
+        }
+    }
 
     u16 mItemIds[12];          // 0x000
-    CItemBoxPagePos mPos[12];  // 0x018
+    // POD element: a VEC3 (user default ctor) would give CItemBoxPage an
+    // implicit ctor that the -O4,s CItemBoxInfo ctors call out of line;
+    // retail calls only Reset there.
+    nw4r::math::_VEC3 mPos[12]; // 0x018
     u8 mBytesA8[12];           // 0x0A8
     u8 mBytesB4[12];           // 0x0B4
     s16 mValues[12];           // 0x0C0

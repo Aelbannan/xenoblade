@@ -88,7 +88,9 @@ private:
         BIT_LOCATION_ADJUST,
     };
 
-    // Need the typedef before the class definition is complete
+public:
+    // Need the typedef before the class definition is complete. Public:
+    // game code walks GetChildList() with PaneList::Iterator.
     typedef ut::LinkList<Pane, offsetof(PaneBase, node)> PaneList;
 
 public:

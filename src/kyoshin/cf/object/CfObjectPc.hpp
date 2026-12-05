@@ -254,5 +254,5 @@ namespace cf {
 }
 
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* dest, s32 itemId);

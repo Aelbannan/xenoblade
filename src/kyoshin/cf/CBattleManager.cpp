@@ -38,6 +38,7 @@
 // names below now resolve via their single owner-header decls; only the
 // other agents' guards (lbl_eu_*) remain.)
 #include "kyoshin/cf/object/CfObjectEne.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
 // single winning decl from CfGameManagerApi.hpp - no pre-include rename.)
 #include "kyoshin/cf/CfSoundMan.hpp"
@@ -134,9 +135,6 @@ extern void handleActKind();
 
 
 
-extern void runVisionResetWindows();
-extern void runVisionTierWindows();
-extern void gateVisionByFusionParam();
 }
 extern void CtrlEnemy_ret0_800888E8();
 extern void CtrlEnemy_ret0_800888E0();
@@ -162,8 +160,8 @@ extern void CtrlEnemy_emptyStub_800888F0();
 // +4 the offset-to-top and +8 the dtor; +0x0C/+0x8C are the pure virtuals
 // named in CtrlAct.hpp. The 16 return-0 stubs at +0x18..+0x54 have only
 // placeholder names in symbols.txt (searched us/eu/jp, RTTI and strings).
-// lbl_eu_8052B110 (0xC) is the default-handler PMF triplet
-// {delta=0, vindex=-1, func} copied wholesale by initBattleActorState.
+// lbl_eu_8052B110 (0xC) is the vision default-state member pointer that
+// initBattleActorState compares against.
 __attribute__((aligned(8))) __attribute__((used)) const void* lbl_eu_8052B080[36] = {
     (const void*)__RTTI__Q22cf7CtrlAct,
     (const void*)0,
@@ -202,11 +200,7 @@ __attribute__((aligned(8))) __attribute__((used)) const void* lbl_eu_8052B080[36
     (const void*)handleActKind,
     (const void*)0
 };
-__attribute__((used)) const void* lbl_eu_8052B110[3] = {
-    (const void*)0,
-    (const void*)-1,
-    (const void*)runVisionResetWindows
-};
+__attribute__((used)) cf::CVision::StateFunc lbl_eu_8052B110 = &cf::CVision::runVisionResetWindows;
 
 
 // ============================================================
@@ -653,19 +647,10 @@ __attribute__((used)) const void* cbm_data_reserve_run1b[0x41] = {
     (const void*)0,
     (const void*)0
 };
-// lbl_eu_8052B784 / lbl_eu_8052B790 (0xC each): confirmation-handler PMF
-// triplets {delta=0, vindex=-1, func}, copied wholesale and compared with
-// __ptmf_cmpr (non-virtual PMF, so dispatch stays a direct call).
-__attribute__((used)) const void* lbl_eu_8052B784[3] = {
-    (const void*)0,
-    (const void*)-1,
-    (const void*)runVisionTierWindows
-};
-__attribute__((used)) const void* lbl_eu_8052B790[3] = {
-    (const void*)0,
-    (const void*)-1,
-    (const void*)gateVisionByFusionParam
-};
+// lbl_eu_8052B784 / lbl_eu_8052B790 (0xC each): the two vision states that
+// accept a battle-event confirmation.
+__attribute__((used)) cf::CVision::StateFunc lbl_eu_8052B784 = &cf::CVision::runVisionTierWindows;
+__attribute__((used)) cf::CVision::StateFunc lbl_eu_8052B790 = &cf::CVision::gateVisionByFusionParam;
 
 extern f32 lbl_80666DD4; // 1.0f
 
@@ -2696,7 +2681,7 @@ namespace cf {
         // Removed-object callback from the factory manager; obj->unk64 holds
         // the object's spawn-kind flags.
         if(obj->unk64 & 0x20){
-            this->CBattleMan_EmitVisionEvent(__dynamic_cast(obj, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0));
+            this->CBattleMan_EmitVisionEvent(dynamic_cast<cf::CfObjectEff*>(obj));
             return;
         }
 
@@ -2880,17 +2865,12 @@ bool CBattleMan_ListHasValue(void* self, unsigned int value) { struct Node { Nod
 extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
     cf::CBattleManager* mgr = (cf::CBattleManager*)self_;
     cf::CfObjectActor* actor = (cf::CfObjectActor*)actor_;
-    extern const void* lbl_eu_8052B110[];
     extern const u32 sBattleEffectParamTable[];
     // int->double conversion temporaries (0x4330 trick), pre-seeded once.
 
     // ptmf gate: process only while the manager's 0x28354 event handler is not
     // the default handler recorded in lbl_eu_8052B110.
-    u32 defaultHandler[3];
-    defaultHandler[0] = (u32)lbl_eu_8052B110[0];
-    defaultHandler[1] = (u32)lbl_eu_8052B110[1];
-    defaultHandler[2] = (u32)lbl_eu_8052B110[2];
-    if (__ptmf_cmpr(&((cf::CBattleManager*)mgr)->mVision.mPtmf, defaultHandler) == 0) {
+    if (mgr->mVision.isState(lbl_eu_8052B110)) {
         return;
     }
 
@@ -5679,7 +5659,7 @@ void evalBattleTarget(void* mgr, void* actor) {
 
     cf::CActorParam* action =
         (cf::CActorParam*)MapFx_ResolveOwner(
-            (void*)(intptr_t)findObjectById__Fi((s32)src->w04));
+            (void*)(intptr_t)findObjectById((s32)src->w04));
 
     // Snapshot the full move block (sp+0xF4..0x1AC); the target pointer
     // (sp+0x1B0) and the action (sp+0x1B4) sit right behind it.
@@ -5761,7 +5741,7 @@ skipScan:
         u32* idp = (u32*)((u8*)&snap + 8);
         for (s32 i = 0; i < 16; i++, idp++) {
             if (*idp == 0) continue;
-            void* pl = MapFx_ResolveOwner((void*)(intptr_t)findObjectById__Fi((s32)*idp));
+            void* pl = MapFx_ResolveOwner((void*)(intptr_t)findObjectById((s32)*idp));
             cf::CfObjectActor* pv = (cf::CfObjectActor*)pl;
             if (pl == nullptr || ((cf::CActorParam*)pl)->CActorParam_isBattleLocked() != 0) {
                 *idp = 0;
@@ -5893,7 +5873,7 @@ skipScan:
     void* vision = &((cf::CBattleManager*)mgr)->mVision;
     if (cf::CBattleManager::spInstance != 0) {
         if (getNonZeroSlot1(vision) != nullptr) {
-            ((cf::CVision*)(vision))->func_801A5444((cf::CVisionObjV*)actor, (cf::CVisionFusionV*)action);
+            ((cf::CVision*)(vision))->matchVisionModelCallback((cf::CVisionBattleObj*)actor, (cf::CVisionBattleObj*)action);
         }
     }
 
@@ -7652,7 +7632,7 @@ extern "C" void previewBattleDamage(void* self, ScMain* actor, cf::CActorParam* 
 
     // r23: selected target sub-object from obj's move slot; r31: its action.
     cf::CAttackParam* subObj = (cf::CAttackParam*)obj->CActorParam_getBattleStats()->unk50;
-    cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner((void*)(intptr_t)findObjectById__Fi(
+    cf::CActorParam* action = (cf::CActorParam*)MapFx_ResolveOwner((void*)(intptr_t)findObjectById(
         *(s32*)((u8*)obj->CActorParam_getBattleStats() + 4)));
 
     *outDamage = 0.0f;
@@ -8017,12 +7997,14 @@ void* CBattleMan_FindNextActorRef(void* self, void* val) {
     notfound:
     return nullptr;
 }
-void cf::CBattleManager::CBattleMan_TickVision() { mVision.func_801A6BCC(); }
-void* cf::CBattleManager::CBattleMan_QueryVision() {
+int cf::CBattleManager::CBattleMan_TickVision(cf::CVisionObjV* obj, cf::CVisionObjV* target) {
+    return mVision.tryEngageVisionCutscene(obj, target);
+}
+int cf::CBattleManager::CBattleMan_QueryVision(void* obj, void* obj2) {
     if (cf::CBattleManager::spInstance != nullptr) {
-        return ((cf::CVision*)&this->mVision)->func_801A70DC();
+        return mVision.setupVisionEngagement(obj, obj2);
     }
-    return nullptr;
+    return 0;
 }
 void* cf::CBattleManager::CBattleMan_FetchVisionObj() {
     return cf::CBattleManager::spInstance ? getNonZeroSlot1(&mVision) : 0;
@@ -8060,7 +8042,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* self, f32 value, int fla
             startEnumObjects(h1.get(), 0x408, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
                 void* o = getObjectAt(h1.get(), i);
-                void* c = __dynamic_cast(o, 0, &__RTTI__Q22cf13CfObjectModel, &__RTTI__Q22cf8CfObject, 0);
+                void* c = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)c)->CfObject_pushRefreshValue((float)value);
             }
         }
@@ -8070,11 +8052,11 @@ extern "C" void refreshBattleActors(cf::CBattleManager* self, f32 value, int fla
             startEnumObjects(h2.get(), 0x80000, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
                 void* o = getObjectAt(h1.get(), i);
-                void* actorObj = __dynamic_cast(o, 0, &__RTTI__Q22cf13CfObjectModel, &__RTTI__Q22cf8CfObject, 0);
+                void* actorObj = dynamic_cast<cf::CfObjectModel*>(static_cast<cf::CfObject*>(o));
                 ((cf::CfObject*)actorObj)->CfObject_pushRefreshValue((float)value);
                 for (u32 j = 0; j < ((cf::CVisionEnumList*)h2.get())->count; j++) {
                     void* o2 = getObjectAt(h2.get(), j);
-                    void* typeObj = __dynamic_cast(o2, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+                    void* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o2));
                     if (((E484_TypeObj*)typeObj)->field_9C == actorObj)
                         ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
                     void* a = MapFx_ResolveOwner(findObjectById((s32)(uintptr_t)actorObj));
@@ -8098,7 +8080,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* self, f32 value, int fla
             startEnumObjects(h1.get(), 0x80000, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
                 void* o = getObjectAt(h1.get(), i);
-                void* typeObj = __dynamic_cast(o, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+                void* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 // int local over the u16 field: retail emits a zero-extending
                 // lhz but signed cmpi chains.
                 int t = ((E484_TypeObj*)typeObj)->type8C;
@@ -8126,7 +8108,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* self, f32 value, int fla
             startEnumObjects(h1.get(), 0x80000, 0);
             for (u32 i = 0; i < ((cf::CVisionEnumList*)h1.get())->count; i++) {
                 void* o = getObjectAt(h1.get(), i);
-                void* typeObj = __dynamic_cast(o, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+                void* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(o));
                 int t = ((E484_TypeObj*)typeObj)->type8C;
                 if ((u32)(t - 0xA1) <= 3 || (u32)(t - 0xC0) <= 2 || t == 0xB8)
                     ((cf::CfObject*)typeObj)->CfObject_pushRefreshValue((float)value);
@@ -8148,7 +8130,7 @@ extern "C" void refreshBattleActors(cf::CBattleManager* self, f32 value, int fla
     ((cf::CfObjectActor*)ownerB)->CfObject_pushRefreshValue((float)value);
                 startEnumObjects(h2.get(), 0x80000, 0);
                 for (u32 i = 0; i < ((cf::CVisionEnumList*)h2.get())->count; i++) {
-                    void* typeObj = __dynamic_cast(getObjectAt(h2.get(), i), 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
+                    void* typeObj = dynamic_cast<cf::CfObjectEff*>(static_cast<cf::CfObject*>(getObjectAt(h2.get(), i)));
                     // Match the cast object's +0x9C pointer against either vision
                     // actor (or its embedded move sub-object at +0x3E9C).
                     if (((E484_TypeObj*)typeObj)->field_9C == static_cast<cf::CfObjectMove*>((cf::CfObjectActor*)ownerA) ||
@@ -8168,7 +8150,9 @@ extern "C" void refreshBattleActors(cf::CBattleManager* self, f32 value, int fla
 
     }
 }
-void cf::CBattleManager::CBattleMan_EmitVisionEvent(void*) { mVision.detachVisionEffect(); }
+void cf::CBattleManager::CBattleMan_EmitVisionEvent(void* arg) {
+    mVision.detachVisionEffect(static_cast<cf::CVisionEffect*>(arg));
+}
 
 void CBattleMan_FireActorEvent918(void* self, BattleObjAccessor* arg4, Func800EA9A8_Arg5* arg5, void* arg6) {
     arg5->field_00 = (u32)arg4->field_3f10;
@@ -8913,21 +8897,11 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
     {
         // (real cf::CfGameManager::getInstance() declaration in its header)
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
-            extern const void* lbl_eu_8052B784[];
-            extern const void* lbl_eu_8052B790[];
             bool rejectsConfirmation = false;
 
             {
-                u32 firstHandler[3];
-                firstHandler[0] = (u32)lbl_eu_8052B784[0];
-                firstHandler[1] = (u32)lbl_eu_8052B784[1];
-                firstHandler[2] = (u32)lbl_eu_8052B784[2];
-                if (__ptmf_cmpr(&((cf::CBattleManager*)self)->mVision.mPtmf, firstHandler)) {
-                    u32 confirmationHandler[3];
-                    confirmationHandler[0] = (u32)lbl_eu_8052B790[0];
-                    confirmationHandler[1] = (u32)lbl_eu_8052B790[1];
-                    confirmationHandler[2] = (u32)lbl_eu_8052B790[2];
-                    if (__ptmf_cmpr(&((cf::CBattleManager*)self)->mVision.mPtmf, confirmationHandler)) {
+                if (!((cf::CBattleManager*)self)->mVision.isState(lbl_eu_8052B784)) {
+                    if (!((cf::CBattleManager*)self)->mVision.isState(lbl_eu_8052B790)) {
                         rejectsConfirmation = true;
                     }
                 }

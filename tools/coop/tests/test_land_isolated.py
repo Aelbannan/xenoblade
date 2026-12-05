@@ -505,6 +505,38 @@ class ConflictAndCopyBackTests(unittest.TestCase):
                 _write(main / "config/us/symbols.txt", dirty_us)
                 return fake_measure(jobs, root=root)
 
+            # A lane-owned config edit that does not overlap the landed rename merges three-way
+            # (policy 2026-12-05: config contention); the lane's edit survives in main.
+            pre_land_us = (land / "config/us/symbols.txt").read_bytes()
+            appended_us = pre_land_us.decode() + "# dirty edit\n"
+
+            def merge_measure(jobs, root=None):
+                _write(main / "config/us/symbols.txt", appended_us)
+                return fake_measure(jobs, root=root)
+
+            with mock.patch.object(runner, "measure", side_effect=merge_measure):
+                ok_m, reason_m = repo.try_group([p3])
+            self.assertTrue(ok_m, reason_m)
+            merged_us = (main / "config/us/symbols.txt").read_text()
+            self.assertIn("b_new__Fv = .text:0x80002000;", merged_us)
+            self.assertIn("# dirty edit", merged_us)
+            self.assertNotIn(("config/us/symbols.txt", ledger.blob_sha(merged_us.encode())), ledger.load(lp))
+
+            # An overlapping lane edit (same line the landing renames) still CONFLICTs atomically.
+            (plans_dir / "R4.patch").write_text(
+                "--- src/b.cpp\n+++ src/b.cpp\n@@ -1 +1 @@\n-int b() { return 33; }\n+int b() { return 44; }\n"
+            )
+            p3 = runner.resolve(runner.parse_queue("R4\t__vt__1B=__vt__1C\t\t\t\n", str(plans_dir))[0])
+            _write(main / "config/us/symbols.txt", (land / "config/us/symbols.txt").read_text())
+            pre_land_us = (land / "config/us/symbols.txt").read_bytes()
+            pre_main_b = (main / "src/b.cpp").read_bytes()
+            dirty_us = pre_land_us.decode().replace("__vt__1B = .data:0x80520100;", "sLaneName = .data:0x80520100;")
+            self.assertNotEqual(dirty_us, pre_land_us.decode())
+
+            def conflict_measure(jobs, root=None):
+                _write(main / "config/us/symbols.txt", dirty_us)
+                return fake_measure(jobs, root=root)
+
             with mock.patch.object(runner, "measure", side_effect=conflict_measure):
                 ok3, reason3 = repo.try_group([p3])
 
@@ -515,7 +547,7 @@ class ConflictAndCopyBackTests(unittest.TestCase):
             self.assertEqual((main / "src/b.cpp").read_bytes(), pre_main_b)
             self.assertEqual((main / "config/us/symbols.txt").read_text(), dirty_us)
             self.assertEqual((land / "config/us/symbols.txt").read_bytes(), pre_land_us)
-            self.assertEqual((land / "src/b.cpp").read_text(), "int b() { return 22; }\n")
+            self.assertEqual((land / "src/b.cpp").read_text(), "int b() { return 33; }\n")
 
     def test_isolated_gate_rejection_reverts_symbols_txt_in_landtree(self):
         with tempfile.TemporaryDirectory() as td:

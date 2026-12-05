@@ -97,13 +97,13 @@ struct CItemInstance {
 
 /* CEquipItemGrid - 8-byte item list used by the equip-box helpers. Header
    fields (count / category / cursor row) sit right after the element array.
-   Out-of-line ctor (retail 0x80281BB8 initEIBGrid); the empty inline dtor is
-   emitted weak (retail __dt__802825D0) for the CEquipItemBox ctor's
-   DESTROYMEMBER action, and is a no-op at the `mGrid = CEquipItemGrid()` temp. */
+   Out-of-line ctor and (empty) dtor: retail places the global
+   __dt__14CEquipItemGridFv right after copyEIBItem, ahead of
+   rebuildEIBGridPage, so it is defined in the unit's source order. */
 class CEquipItemGrid {
 public:
     CEquipItemGrid();
-    ~CEquipItemGrid() {}
+    ~CEquipItemGrid();
 
     double getEIBProgress(CItemInstance* item);
     u32 hasEIBSlotFlag(CItemInstance* item);
@@ -117,12 +117,13 @@ public:
     u8 getEIBByte3(u16 idx);
     u8 getEIBByte4(u16 idx);
     u32 getEIBByte6(u16 idx);
-    u8 getEIBByte7(u32 param);
+    u32 getEIBByte7(u32 param);
     u8 getEIBColCount();
     u8 getEIBByte2(u16 idx);
     char* fmtEIBItemName(u32 param);
     void sortEIBGridByPage();
     u32 calcEIBCountKey(CItemInstance* item);
+    u32 getEIBJewelKey(CItemInstance* item);
     void sortEIBGridByCat(u32 cat);
     void sortEIBByFlags();
     void sortEIBByCount();
@@ -144,7 +145,7 @@ public:
     void rebuildEIBGridPage(u8 v, u8 b, u8 hi);
     u8 countEIBPages();
 
-    CEquipItemData data[0x400];  // 0x0000..0x2000 (8-byte elements)
+    CEquipItemData mItems[0x400];  // 0x0000..0x2000 (8-byte elements)
     u16 count;                   // 0x2000 (index limit)
     u8 cat;                      // 0x2002 (category passed to item lookup)
     u8 _pad2003;                 // 0x2003 (count/range)
@@ -189,7 +190,7 @@ public:
     void stepEIBSysWin2();
     void eibOpenPages(u32 v, void* w, int flag);
     int takeEIBAction();
-    void setEIBBoxInfo(u32 val);
+    void setEIBBoxInfo(CItemBoxInfo* info);
     void eibApplySelect(u32 param, void* item);
     void handleEIBConfirm();
     void handleEIBNamePane();
@@ -205,11 +206,11 @@ public:
     void eibSysWin1Done();
     void closeEIBSortMenu();
     void bindEIBCellTexture(u16 kind, void* itemPtr,
-                                                   u8 i, u8 b7);
+                                                   u8 i, u32 b7);
     void refreshEIBCellText(s8 v,
                                                    CItemInstance* item, u8 i);
     void bindEIBCellIcon(u16 kind, void* item, u8 i);
-    void bindEIBCellMark(u32 mode, int num, int flag, u32 show);
+    void bindEIBCellMark(u8 mode, int num, int flag, u32 show);
     void rebuildEIBPage(int a);
     void updateEIBCursorPos();
     void fillEIBSortMenu();
@@ -255,10 +256,8 @@ public:
     u16 unk_1fa;                              // 0x1FA
     u16 unk_1fc;                              // 0x1FC
     u8 unk_1fe;                               // 0x1FE
-    u32 unk_200;                              // 0x200
-    u32 unk_204;                              // 0x204
-    u32 unk_208;                              // 0x208
-    u32 unk_20c;                              // 0x20C CItemBoxInfo*
+    nw4r::math::VEC3 mPgHolePos;              // 0x200 (pic_pghole10 base translate)
+    CItemBoxInfo* mpItemBoxInfo;              // 0x20C
     CItemBoxPage mPage;                       // 0x210
     u8 unk_36c[6];                            // 0x36C
     u8 unk_372;                               // 0x372
@@ -338,8 +337,6 @@ struct CEquipItemBoxCatTable12 {
 // Forward decls for the grid/array helpers (defined in CEquipItemBox.cpp).
 CEquipItemData* setEIBItem(CEquipItemData* dst, s16 a0, u8 a2, u8 a3, u8 a4, u8 a5, u8 a6, u8 a7);
 void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
-// String pool used by getEIBPageHint (offsets 0x2d / 0x36) and others.
-extern "C" char lbl_eu_8050EFDC[];
 
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 // Item-object validity/type check used by bindEIBCellIcon's texture pick.
@@ -354,9 +351,6 @@ extern "C" void copyVEC3(void*, const void*);
 // Item/bdat table handles: canonical type from the owner header (cf/CItem.hpp).
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 
-// Item-box object type for the unk_20c pointer (forward decl; full layout in
-// CItemBoxInfo.hpp, which is included by TUs that also include this header).
-struct CItemBoxInfo;
 // Item-box state query (retail mangled getItemBoxState__FP12CItemBoxInfo;
 // u32 return avoids the u8 call-site mask; same decl as CItemBoxGrid.hpp).
 // Per-index value store into the embedded CItemBoxInfo at +0x210
@@ -442,7 +436,7 @@ cf::CfObjectPc* getCfObjectPc(cf::CfObjectMove* objMove);
 extern "C" void startEnumObjects(void*, u32, u32);
 extern "C" void* getEntryAt(void*, u32);
 namespace cf { class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 
 // Equipment-slot clear helpers (retail plain names; declared here instead of
 // pulling in the big cf/CtrlObjectParam headers).
@@ -457,11 +451,5 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 extern "C" s32 CItem_slotCnt(u32);   // canonical form from cf/CItem.hpp/CItem.cpp
 
 // Char-data status lookup (code_8025FB10 TU): tests a flag at obj+0x3534.
-
-// .sdata2 float/double constants used by the equip-box helpers (sda21
-// relocs). 80668B2C is the drop-rate scale; 80668B30/34/38 are pane offsets.
-extern const float lbl_eu_80668B30;
-extern const float lbl_eu_80668B34;
-extern const float lbl_eu_80668B38;
 
 extern "C" void CItemBlock_setFlag120EC(u32 id, u32 arg);

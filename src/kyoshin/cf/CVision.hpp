@@ -165,13 +165,10 @@ namespace cf{
         u32 w_B8;           // 0xB8
     };
 
-    // 5-word argument block passed by value to CVisionBattleObj::vf1E8.
-    // Word 4 doubles as an f32 scale in routeVisionSlotFx's player loop.
+    // 5-float argument block passed by value to CVisionBattleObj::vf1E8;
+    // f[4] is also the scale in routeVisionSlotFx's player loop.
     struct CVisionArg5 {
-        union {
-            u32 w[5];
-            f32 f[5];
-        };
+        f32 f[5];
     };
 
     // Typed view of the actor reference held at battle-object +0x50
@@ -252,6 +249,12 @@ namespace cf{
         f32 f_3E8;                  // 0x3E8 current HP
     };
 
+    // Result of CVisionEmbAC's 0xAC vtable slot: a remaining-time f32 at +0x04.
+    struct CVisionAcResult {
+        u8 pad0[4];
+        f32 time;       // +0x04
+    };
+
     // Embedded polymorphic sub-object at CVisionFusionV+0x3E9C; slot 0xAC
     // (declared index 41) returns a pointer whose +4 is an f32.
     class CVisionEmbAC {
@@ -267,7 +270,7 @@ namespace cf{
         virtual void f080(); virtual void f084(); virtual void f088(); virtual void f08C();
         virtual void f090(); virtual void f094(); virtual void f098();
         virtual void f09C(); virtual void f0A0();
-        virtual void* vfAC();       // index 41 -> vtable 0xAC
+        virtual CVisionAcResult* vfAC();  // index 41 -> vtable 0xAC
     };
 
     // Typed view of the MapFx_ResolveOwner fusion object used by func_801A6BCC:
@@ -295,7 +298,9 @@ namespace cf{
         virtual f32 vt128();        // index 72 -> vtable 0x128
         virtual f32 vt12C();        // index 73 -> vtable 0x12C
 
-        u8 unk4[0x3E9C - 0x04];
+        u8 unk4[0x3388 - 0x04];
+        u16 field_3388;             // 0x3388 flags (bit 1 / bit 3)
+        u8 unk338A[0x3E9C - 0x338A];
         CVisionEmbAC emb;           // 0x3E9C
         u8 unk3EA0[0x3F00 - 0x3EA0];
         u32 field_3F00;             // 0x3F00 flags (bit 30)
@@ -507,22 +512,64 @@ namespace cf{
     };
 
     //size: 0x2623C
-    class __declspec(novtable) CVision : public IObjectInfo {
+    class CVision : public IObjectInfo {
     public:
+        // Vision state handler, installed with setState and run every frame
+        // by driveVisionRingFx.
+        typedef void (CVision::*StateFunc)();
+
         CVision();
         virtual ~CVision();
-        virtual void IObjectInfo_UnkVirtualFunc1();
-        virtual void func_801A6BCC();       //0x10 (retail vtable word)
-        virtual void* func_801A70DC(); //0x14 (retail vtable word)
-        virtual void vt_18();       //0x18
-        virtual void vt_1C();       //0x1C (no-arg state refresh)
-        virtual void vt_20(u32 r4); //0x20
-        virtual void detachVisionEffect();       //0x24 (retail vtable word)
-        virtual s32 func_801A5444(CVisionObjV* obj, CVisionFusionV* target); //0x28 (retail vtable word)
-        virtual void vt_2C(u32 r4); //0x2C
-        virtual void vt_30(u32 r4);  //0x30
-        virtual void vt_34();       //0x34
+        virtual void releaseVisionEffect(CVisionEffect* eff);                       //0x0C
+        virtual int tryEngageVisionCutscene(CVisionObjV* obj, CVisionObjV* target); //0x10
+        virtual int setupVisionEngagement(void* obj, void* obj2);                   //0x14
+        virtual void driveVisionFxUpdates();                                        //0x18
+        virtual void checkVisionCallbackState();                                    //0x1C
+        virtual void teardownVisionFx(int releaseFx);                               //0x20
+        virtual void detachVisionEffect(CVisionEffect* eff);                        //0x24
+        virtual void matchVisionModelCallback(CVisionBattleObj* obj, CVisionBattleObj* other); //0x28
+        virtual void createVisionEffect(int index);                                 //0x2C
+        virtual void clearVisionEffect(int index);                                  //0x30
+        virtual void clearAllVisionEffects();                                       //0x34
         void setEffectScale(u32 r4);
+
+        // State handlers (installed through setState).
+        void openVisionPairEngage();
+        void manageVisionPlayerCallbacks();
+        void openVisionForPairs();
+        void runVisionIdleWindows();
+        void resumeVisionFromFader();
+        void checkSecondFusionVision();
+        void func_801A5260();
+        void runVisionTierWindows();
+        void gateVisionByFusionParam();
+        void forwardVisionShowRequests();
+        void runVisionResetWindows();
+        void evalVisionTrigger();
+        void pollVisionSlots();
+        void driveSubVisionFx();
+
+        // name-guess: setState. Switches the state handler and restarts the
+        // state clock from the current time.
+        void setState(StateFunc state) {
+            mState = state;
+            field_2619C = 0.0f;
+            field_261A0 = field_26194;
+            if (state) {
+            }
+        }
+
+        // name-guess: isState.
+        bool isState(StateFunc state) const { return mState == state; }
+
+        // name-guess: isStateTimeReached. True on the frame the time spent in
+        // the current state reaches `time`.
+        bool isStateTimeReached(f32 time) const {
+            if (field_26198 - field_261A0 <= time && time < field_26194 - field_261A0) {
+                return true;
+            }
+            return false;
+        }
 
         //0x0: vtable
         //0x0-4: IObjectInfo
@@ -536,7 +583,7 @@ namespace cf{
         u8 field_261A4; //0x261A4
         u8 unk261A5[3]; //0x261A5
         CVisionEffect* effectArray[4]; //0x261A8 (four pointed-to effect objects)
-        CVisionPtmf mPtmf; //0x261B8 (12 bytes)
+        StateFunc mState; //0x261B8
         UnkClass_801A3728 unk261C4; //0x261C4 (size 0x78, ends 0x2623C)
     };
 

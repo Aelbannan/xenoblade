@@ -205,7 +205,10 @@ struct CItemExt {
 struct CItemFour {
     /* 0x00 */ CItemExt mItems[4];
     /* 0xD0 */ u32 mCount;
-    CItemFour() { mCount = 0; }
+    // mem-initializer form: CMenuGetItemMulti's ctor re-derives &mCount
+    // after the record loop (retail 0x801B2690), which the body-assignment
+    // form does not.
+    CItemFour() : mCount(0) {}
 };
 
 // Shared four-record item block used by CItem_openAreaEventBox / CItem_createBoxContents.

@@ -20,7 +20,7 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
-#include <nw4r/lyt/lyt_material.h>
+#include <nw4r/lyt/material.h>
 #include <nw4r/ut/ut_TagProcessorBase.h>
 #include "monolib/device/CDeviceFont.hpp"
 #include "monolib/device/CDeviceSC.hpp"

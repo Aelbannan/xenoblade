@@ -5292,7 +5292,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
                     cf::CfObjectMove* move = slot->field_04;
                     cf::CfObjectPc* mv = getCfObjectPc(move);
                     if ((u8)pass == move->unk8C_3) {
-                        CfObjectPc_setupFrame(mv);
+                        CfObjectPc_setupFrame(mv, 0);
                         break;
                     }
                 }

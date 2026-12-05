@@ -12,10 +12,6 @@ using nw4r::g3d::ScnObjGather;
 using nw4r::g3d::Camera;
 using nw4r::g3d::Fog;
 
-// The scene-culling frustum pointer (nw4r::g3d::gpCullingFrustum) is defined
-// in this TU (retail sbss 0x80665468); g3d_scnobj.h declares it extern, and
-// g3d_scnobj.cpp reads it during child gathering.
-//
 // MWCC's <algorithm> doesn't declare std::sort (same pattern as g3d_draw.cpp);
 // the retail nw4r build instantiated the full MSL implementation in this TU.
 // The per-instantiation `static int shuffle` pivot-rotation counter is emitted
@@ -211,8 +207,6 @@ template void __sort132<bool (*&)(const nw4r::g3d::ScnObj*,
 
 namespace nw4r {
 namespace g3d {
-
-const math::FRUSTUM* gpCullingFrustum = NULL;
 
 namespace {
 

@@ -34,7 +34,11 @@ decls, current source, diffs.
 - Renames of existing retail symbols: write `old=new` lines to `/tmp/xb/plans/<TASK>.renames`
   (the gate applies them across regions); verify with `hexdiff.py <unit> --all --pair-alias OLD=NEW`.
   Other symbols/splits edits (sizes, new symbols, split boundaries/owners) go straight into
-  `config/*/` with bookkeeping, consistently across us/eu/jp.
+  `config/*/` with bookkeeping, consistently across us/eu/jp. Claim the config file first. Landings
+  merge into your dirty config files three-way and advance your orig/ copy, so you never need to pause.
+  If another lane already owns that config file (claim reports it as owned), don't write it: list your
+  exact before/after lines in your `.result` and the orchestrator folds them in at harvest.
+  `@stringBase0`-style pool labels are `scope:local data:string_table` line edits, never renames.
 - `configure.py` compiler pins: back them with `tools/coop/census_compiler_version.py --units <glob>`
   or the oracle `--compiler`; question existing per-unit pins the same way.
 - Compiler oracle before guessing on regalloc/schedule/frame/inlining residuals:

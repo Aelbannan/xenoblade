@@ -485,7 +485,12 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfGameManager.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlEnemy.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlMoveBase.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp", extra_cflags=["-inline noauto"]),
+            # CtrlMoveEne: game default -inline auto (no "-inline noauto" pin).  Evidence: retail
+            # .data 0x805278F0-0x80527920 holds a second copy of the MoveHeading/Pursuit/
+            # StepMoveList/FleeWander/RunMoveStateMachine ptmf constants, emitted by the
+            # out-of-line copies of small hook-setter helpers that -inline auto inlined into
+            # every caller (dead-stripped by mwld).
+            Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlNpc.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlPc.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlRemote.cpp"),
@@ -2003,6 +2008,9 @@ config.libs = [
             Object(NonMatching, "monolib/src/vm/yvm2.c", extra_cflags=["-lang=c99"]),
             Object(Matching, "monolib/src/vm/yvm_debug.c", extra_cflags=["-lang=c99"]),
             Object(NonMatching, "monolib/src/coli/code_804A6C60.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/coli/code_804A7878.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/coli/code_804B06FC.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/coli/code_804B0924.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/coli/CColiProcBase.cpp"),
             Object(NonMatching, "monolib/src/coli/CColiProc.cpp"),
             Object(NonMatching, "monolib/src/coli/code_804B2FF0.cpp"),

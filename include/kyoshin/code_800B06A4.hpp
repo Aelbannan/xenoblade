@@ -8,8 +8,7 @@
 #include "kyoshin/cf/CfCamSymbols.hpp"
 // Unmangled retail symbols called by code_800B06A4.cpp.
 namespace cf { class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
-typedef void (*CfObjectPcSetupFrameFn)(cf::CfObjectPc* obj, u32 flag);  // DEBT(callcast): retail passes live r4 to 1-arg CfObjectPc_setupFrame (mangled arity 1; LOSTFIX proof)
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* self);
 extern "C" int isBattleStatusActive(void* obj, int id);
 #include "kyoshin/cf/object/CfObject.hpp"

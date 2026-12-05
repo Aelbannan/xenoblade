@@ -526,7 +526,7 @@ int CEquipChange::RunMainFlow() {
         if (((CEquipEnumList*)holder.get())->field_0x620 >= 1) {
             CEquipEnumListSlot* slot = (CEquipEnumListSlot*)getEntryAt(holder.get(), 0);
             if (slot->field_0x4 != 0) {
-                CfObjectPc_setupFrame(reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(slot->field_0x4)));
+                CfObjectPc_setupFrame(reinterpret_cast<cf::CfObjectPc*>(getCfObjectPc__FPQ22cf12CfObjectMove(slot->field_0x4)), 0);
             }
         }
     }
@@ -748,7 +748,7 @@ void CEquipChange::OnAnim40ToSt7() {
     u8 f99 = field_99;
     int cur38 = MapCursorToCat();
     int cur3a = MapCursorToSlot();
-    mEquipItemBox.setEIBBoxInfo((u32)&mItemBoxInfo);
+    mEquipItemBox.setEIBBoxInfo(&mItemBoxInfo);
     void* a8 = ResolveEquipItem();
     u16 packed = (u16)(((cur38 & 0xF) << 4) | (cur3a & 0xF));
     packed = (u16)(packed | ((u32)f99 << 8));

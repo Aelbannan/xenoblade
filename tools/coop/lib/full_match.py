@@ -124,6 +124,51 @@ def compare_unit_functions(project, unit, left, right):
     return compare_functions(left, right, linker_layout=layout, section_bases=bases)
 
 
+# The CodeWarrior linker places each .sdata2 object at its own alignment from
+# the absolute section address, so a pool that starts at 4 (mod 8) gains a
+# 4-byte hole before its first 8-aligned double that the object file does not
+# have (retail CfCam 0x8066629C, CTaskGame 0x80665D6C, code_804BD8E8
+# 0x8066AF24). Re-lay decomp objects that way before comparing addresses.
+# DISABLED (2026-12-05): enabling it costs the current CfCam source 3 ✓
+# (it hand-pads the hole); enable together with the CfCam rework (UL4-00).
+_LINKER_RELAID: tuple[str, ...] = ()
+
+
+@lru_cache(maxsize=256)
+def _linked_object_offsets(path: Path, mtime: int, size: int, section: str, base: int):
+    elf = _Elf(path.read_bytes())
+    index = next((i for i, n in enumerate(elf.names) if n == section), None)
+    if index is None:
+        return {}
+    objects = sorted({(sym[1], sym[2]) for sym in elf.syms
+                      if sym[5] == index and sym[2] > 0 and (sym[3] & 0xF) != 3})
+    spans, address, seen = [], base, set()
+    for value, length in objects:
+        if value in seen:
+            continue
+        seen.add(value)
+        align = 8 if length == 8 and value % 8 == 0 else (4 if value % 4 == 0 else 1)
+        address = (address + align - 1) & ~(align - 1)
+        spans.append((value, length, address - base))
+        address += length
+    return tuple(spans)
+
+
+def _section_address(function, section, offset, bases):
+    """Linked address of object-relative *offset* in this unit's *section*."""
+    if section in _LINKER_RELAID:
+        try:
+            st = function.path.stat()
+            spans = _linked_object_offsets(function.path, st.st_mtime_ns, st.st_size,
+                                           section, bases[section])
+        except (OSError, ValueError, IndexError, struct.error):
+            spans = ()
+        for start, length, linked in spans:
+            if start <= offset < start + length:
+                return bases[section] + linked + offset - start
+    return bases[section] + offset
+
+
 def _target(function, reloc, layout, bases, canonical):
     name = reloc.symbol
     info = None
@@ -153,7 +198,7 @@ def _target(function, reloc, layout, bases, canonical):
         # The same @N spelling can denote different objects on the two sides.
         if section is not None and (binding == 0 or name in ("", "(null)") or name.startswith(("@", "...", "$"))):
             if section in bases:
-                return ("address", (bases[section] + value + addend) & 0xffffffff)
+                return ("address", _section_address(function, section, value + addend, bases) & 0xffffffff)
             return ("local", section, value + addend)
     if canonical and name in canonical:
         name = canonical[name]
@@ -171,7 +216,7 @@ def _target(function, reloc, layout, bases, canonical):
     if info is not None and info[4] is not None:
         section, value = info[4], info[1]
         if section in bases:
-            return ("address", (bases[section] + value + addend) & 0xffffffff)
+            return ("address", _section_address(function, section, value + addend, bases) & 0xffffffff)
         return ("local", section, value + addend)
     if name.startswith(("@", "...", "$")) and not name.startswith("@STRING@"):
         return None

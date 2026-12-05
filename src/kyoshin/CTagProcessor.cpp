@@ -1400,15 +1400,16 @@ const wchar_t* getContextStr(u8* self) { return ((const TagContext*)self)->conte
 
 const wchar_t** getContextStrPtr(u8* self) { return (const wchar_t**)(self + 0x4); }
 
-// Fetch the tag chain head and return the first node's list header (4 bytes
-// before the payload). Retail asserts when the chain is empty.
+// Pane-list iterator dereference: the out-of-line copy of
+// nw4r::lyt::Pane::PaneList::Iterator::operator->() (GetPointerFromNode's
+// LinkList.h:573 assert, node - 4). The callers still hand it a raw iterator.
 void* TagCtxGetNodeHeader(void* self) {
-    extern u8 lbl_eu_8052CB40[], lbl_eu_8052CB1C[];
-    void* node = *(void**)self;
-    if (!node)
-        nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
-    return (u8*)node - 4;
+    return static_cast<nw4r::lyt::Pane::PaneList::Iterator*>(self)->operator->();
 }
+
+
+
+
 
 // Compare the first u32 of two blocks (used as a tag-identity test).
 int TagProcCompareIds(const void* a, const void* b) {

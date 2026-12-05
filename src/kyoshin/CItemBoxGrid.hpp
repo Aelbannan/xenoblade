@@ -405,7 +405,7 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 extern "C" void startEnumObjects(void*, u32, u32);
 extern "C" void* getEntryAt(void*, u32);
 namespace cf { class CfObjectMove; class CfObjectPc; }
-void CfObjectPc_setupFrame(cf::CfObjectPc* obj);
+void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 extern "C" void func_80043E88(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);

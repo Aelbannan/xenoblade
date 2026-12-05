@@ -42,29 +42,12 @@ const char lbl_eu_80668964[4] = "cl1";
 __declspec(section ".sdata2") __attribute__((used))
 const int lbl_eu_80668970 = -1;
 
-// .sdata 0x28: RTTI-ish pointer pairs (reloc sites are zero bytes in .o).
-extern char lbl_eu_8050DBC4[];
-extern char lbl_eu_805379F0[];
-extern char lbl_eu_8050DBD8[];
-extern char lbl_eu_8050DBF0[];
-extern char lbl_eu_8050DC08[];
-__declspec(section ".sdata") __attribute__((used))
-const void* __RTTI__Q22UI13CPassiveSkill[2] = { lbl_eu_8050DBC4, lbl_eu_805379F0 };
-__declspec(section ".sdata") __attribute__((used))
-const void* __RTTI__Q22UI17CPassiveSkillLine[2] = { lbl_eu_8050DBD8, 0 };
-__declspec(section ".sdata") __attribute__((used))
-const void* __RTTI__Q22UI17CPassiveSkillInfo[2] = { lbl_eu_8050DBF0, 0 };
-__declspec(section ".sdata") __attribute__((used))
-const void* __RTTI__Q22UI16CPassiveSkillCur[2] = { lbl_eu_8050DC08, 0 };
 // name-guess: .sdata 0x806629B0 holds the cl1 color-column tag pointer.
 __declspec(section ".sdata") __attribute__((used))
 const void* gGimmickEneColorTable[2] = { lbl_eu_80668964, 0 };
 
-// .data 0x7C: dtor-descriptor triples, dispatch rows, tag-pointer table.
+// .data: dispatch rows and tag-pointer table.
 extern "C" {
-void __dt__Q22UI17CPassiveSkillLineFv();
-void __dt__Q22UI17CPassiveSkillInfoFv();
-void __dt__Q22UI16CPassiveSkillCurFv();
 void gimmickEneGateSetup();
 void gimmickEneArtsSetup();
 void gimmickEneDispatchRow2Handler();
@@ -81,18 +64,6 @@ struct EneDataRow {
 // NOTE: MWCC 8-aligns .data objects whose size is a multiple of 8, so
 // retail's packed layout needs every object sized off the 8-grid: single
 // 12-byte rows (not one 72-byte table) and a 12+4 split for the tags.
-__declspec(section ".data") __attribute__((used))
-const EneDataRow lbl_eu_805379FC = {
-    __RTTI__Q22UI17CPassiveSkillLine, 0, (const void*)__dt__Q22UI17CPassiveSkillLineFv,
-};
-__declspec(section ".data") __attribute__((used))
-const EneDataRow lbl_eu_80537A08 = {
-    __RTTI__Q22UI17CPassiveSkillInfo, 0, (const void*)__dt__Q22UI17CPassiveSkillInfoFv,
-};
-__declspec(section ".data") __attribute__((used))
-const EneDataRow lbl_eu_80537A14 = {
-    __RTTI__Q22UI16CPassiveSkillCur, 0, (const void*)__dt__Q22UI16CPassiveSkillCurFv,
-};
 __declspec(section ".data") __attribute__((used))
 const EneDataRow lbl_eu_80537A20 = { 0, 0xFFFFFFFFu, (const void*)gimmickEneGateSetup };
 __declspec(section ".data") __attribute__((used))

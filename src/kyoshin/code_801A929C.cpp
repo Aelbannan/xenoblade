@@ -13,31 +13,45 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/cf/CTaskREvent.hpp"
+#include <algorithm>
+#include <functional>
 
 // Global runtime-flag word
 
-class CtrlStateWork;
+class CtrlWork;
 
 // Shared ctrl-state singleton pointer (retail .sbss).
-CtrlStateWork* gpBattleCtrlStateWork;
+CtrlWork* gpBattleCtrlWork;
 
 // Camera/scene gate query declared by the owning CfCamEvent_1.hpp.
 
+// One 0x38-byte ctrl-state entry, filled from one bdat row by
+// BattleWork_FillStateWork.
 struct CtrlState {
-    u8 _00[0x1C];
-    f32 m1C; // +0x1C
-    f32 m20; // +0x20
-    u8 pad24[4];
-    f32 m28; // +0x28
-    u16 m2C; // +0x2C, init -1
-    u16 m2E;
-    s16 m30;
+    ml::CVec3 mPos;  // +0x00 posX/posY/posZ
+    u8 _0C[0xC];
+    f32 mRadius;     // +0x18 Radius
+    f32 m1C;         // +0x1C
+    f32 m20;         // +0x20
+    f32 mVolume;     // +0x24 volume
+    f32 m28;         // +0x28
+    u16 m2C;         // +0x2C sound handle, 0xFFFF = stopped
+    u16 m2E;         // +0x2E se_id
+    s16 m30;         // +0x30 bdat row
     u8 m32;
-    u8 pad33[5];
+    u8 mFixed;       // +0x33 fixed
+    u8 mInOut;       // +0x34 in_out
+    u8 mCaster;      // +0x35 caster
+    u8 mLoop;        // +0x36 loop
+    u8 mSeType;      // +0x37 se_TYPE
+
+    void clearHandle();
 };
 
-void BattleWork_MarkSlotFFFF(void* self) {
-    static_cast<CtrlState*>(self)->m2C = 0xFFFF;
+// name-guess: CtrlState::clearHandle. Applied to every entry through a
+// pointer to member by BattleWork_InitStateWork / BattleWork_InitCtrlWork.
+void CtrlState::clearHandle() {
+    m2C = 0xFFFF;
 }
 
 // Retail exports the blend helper under a plain C symbol, so the definition
@@ -77,7 +91,7 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
     s32 useTargetObj = 0;
     ml::CVec3 aim;
     if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46() != 0) {
-        DirTargetInfo* pTarget = (DirTargetInfo*)gpBattleCtrlStateWork;
+        DirTargetInfo* pTarget = (DirTargetInfo*)gpBattleCtrlWork;
         if (pTarget != 0 && pTarget->mFlag18 != 0) {
             useTargetObj = 1;
             aim = pTarget->m00;
@@ -107,13 +121,13 @@ extern "C" void BattleWork_ComputeAim(ml::CVec3* outDir, float* outWeight, DirSr
         // singleton global, matching retail's separate loads around the calls.
         float angSelf;
         {
-            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlStateWork;
+            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlWork;
             ml::CVec3 v1 = t->m0C - t->m00;
             angSelf = 0.024543693f * nw4r::math::Atan2FIdx(v1.x, v1.z);
         }
         float delta;
         {
-            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlStateWork;
+            DirTargetInfo* t = (DirTargetInfo*)gpBattleCtrlWork;
             ml::CVec3 v2 = *targetPos - t->m0C;
             delta = 0.024543693f * nw4r::math::Atan2FIdx(v2.x, v2.z) - angSelf;
         }
@@ -202,7 +216,6 @@ float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
 extern const char lbl_eu_80526324[]; // nw4r::db::Warning source string
 extern const char lbl_eu_80526300[]; // nw4r::db::Warning format string
-extern char lbl_eu_80503FA0[];       // bdat column-name blob
 struct BdatTable;
 extern BdatTable* gpBattleCtrlBdatTable;
 
@@ -225,7 +238,7 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
     // Presentation bit 13 or the camera gate enables the shared-singleton
     // aim override.
     if ((gmGameFlags & 0x40000) != 0 || CamEvtGetFl46() != 0) {
-        DirTargetInfo* tgt = (DirTargetInfo*)gpBattleCtrlStateWork;
+        DirTargetInfo* tgt = (DirTargetInfo*)gpBattleCtrlWork;
         if (tgt != NULL && tgt->mFlag18 != 0) {
             aim = tgt->m00;
         }
@@ -248,15 +261,15 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
             SndConv conv;
             for (s32 i = 1; i <= 10; i++) {
                 ml::CVec3 cur;
-                col.format(&lbl_eu_80503FA0[0], (char)i);
+                col.format("PosX_L%d", (char)i);
                 conv.w[1] = getBdatStringColumnValue(tbl, colStorage, self->m30) ^ 0x8000;
                 cur.x = (f32)(s32)(conv.w[1] ^ 0x80000000) * scale;
 
-                col.format(&lbl_eu_80503FA0[9], (char)i);
+                col.format("PosY_L%d", (char)i);
                 conv.w[1] = getBdatStringColumnValue(tbl, colStorage, self->m30) ^ 0x8000;
                 cur.y = (f32)(s32)(conv.w[1] ^ 0x80000000) * scale;
 
-                col.format(&lbl_eu_80503FA0[0x12], (char)i);
+                col.format("PosZ_L%d", (char)i);
                 conv.w[1] = getBdatStringColumnValue(tbl, colStorage, self->m30);
                 cur.z = (f32)(s32)(conv.w[1] ^ 0x80000000) * scale;
 
@@ -385,9 +398,7 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
 // member-function callback (pointer-to-member-function blob in .data) on all
 // 128 entries and publish the object as the singleton.
 // ----------------------------------------------------------------------------
-extern u32 visionCallbackMarkSlotFFFFFirst[3];
-
-class CtrlStateWork {
+class CtrlWork {
 public:
     f32 m00; // +0x00
     f32 m04; // +0x04
@@ -402,17 +413,15 @@ public:
     u16 m1C; // +0x1C, set to 1
     u8 pad1E[2];
     CtrlState mEntries[128]; // +0x20 .. +0x1C20
+
+    void reset() {
+        m1C = 1;
+        m18 = 0;
+        std::for_each(mEntries, &mEntries[128], std::mem_fun_ref(&CtrlState::clearHandle));
+    }
 };
 
-typedef void (CtrlState::*CtrlStateFn)();
-
-// Word-level view so the three ptmf words load without a memcpy call.
-union CtrlStateFnBits {
-    CtrlStateFn fn;
-    u32 raw[3];
-};
-
-extern "C" CtrlStateWork* BattleWork_InitStateWork(CtrlStateWork* work) {
+extern "C" CtrlWork* BattleWork_InitStateWork(CtrlWork* work) {
     work->m00 = 1.0f;
     work->m04 = 1.0f;
     work->m08 = 1.0f;
@@ -438,25 +447,10 @@ extern "C" CtrlStateWork* BattleWork_InitStateWork(CtrlStateWork* work) {
         cur->m32 = 0;
     }
 
-    work->m1C = 1;
-    work->m18 = 0;
-
-    // Load the shared pointer-to-member-function callback and invoke it on
-    // every entry.
-    CtrlStateFnBits cb;
-    cb.raw[0] = visionCallbackMarkSlotFFFFFirst[0];
-    cb.raw[1] = visionCallbackMarkSlotFFFFFirst[1];
-    cb.raw[2] = visionCallbackMarkSlotFFFFFirst[2];
-    CtrlStateFn fn = cb.fn;
-    CtrlStateFnBits cbCall;
-    cbCall.fn = fn;
-    CtrlState* end = &work->mEntries[128];
-    for (CtrlState* it = work->mEntries; it != end; ++it) {
-        (it->*cbCall.fn)();
-    }
+    work->reset();
 
     // Singleton pointer (declared as raw bytes elsewhere in this TU).
-    gpBattleCtrlStateWork = work;
+    gpBattleCtrlWork = work;
     return work;
 }
 
@@ -464,7 +458,7 @@ extern "C" CtrlStateWork* BattleWork_InitStateWork(CtrlStateWork* work) {
 // extern "C" here trips MWCC error 10197.
 void* __dt__801A9F78(void* self, int dealloc) {
     if (self != nullptr) {
-        gpBattleCtrlStateWork = 0;
+        gpBattleCtrlWork = 0;
         if (dealloc > 0) {
             operator delete(self);
         }
@@ -476,59 +470,16 @@ void* __dt__801A9F78(void* self, int dealloc) {
 // BattleWork_InitCtrlWork - run the shared member-function callback over all 128 work
 // entries and reset the entry-count/flag header fields.
 // ----------------------------------------------------------------------------
-struct CtrlEntry {
-    u8 mRaw[0x38];
-};
-
-class CtrlWork {
-public:
-    u8 _00[0x18];
-    u8 mField18; // +0x18, cleared
-    u8 _19[3];
-    u16 mField1C; // +0x1C, set to 1
-    u16 _1E; // padding so entries start at +0x20
-    CtrlEntry mEntries[128]; // +0x20 .. +0x1C20
-};
-
-typedef void (CtrlEntry::*CtrlEntryFn)();
-
-// 12-byte pointer-to-member-function in .data, invoked on every entry.
-extern u32 visionCallbackMarkSlotFFFFSecond[3];
-
-// Word-level view so the three ptmf words load without a memcpy call.
-union CtrlEntryFnBits {
-    CtrlEntryFn fn;
-    u32 raw[3];
-};
 
 void BattleWork_InitCtrlWork(CtrlWork* work) {
-    work->mField1C = 1;
-    work->mField18 = 0;
-    CtrlEntryFnBits cb;
-    // Single aggregate copy of the 12-byte ptmf from .data.
-    cb = *(CtrlEntryFnBits*)visionCallbackMarkSlotFFFFSecond;
-    // Second ptmf copy: __ptmf_scall consumes a stack temp, matching retail.
-    CtrlEntryFnBits cbCall;
-    cbCall.fn = cb.fn;
-    CtrlEntry* end = &work->mEntries[128];
-    for (CtrlEntry* it = work->mEntries; it != end; ++it) {
-        (it->*cbCall.fn)();
-    }
+    work->reset();
 }
 
 // ----------------------------------------------------------------------------
 // BattleWork_FillStateWork - fill the ctrl-state work entries from the shared bdat table:
-// for every row of the table's row range, read named columns (rodata name blob
-// at lbl_eu_80503FA0) into one 0x38-byte entry slot of the caller's array.
-// Integer columns are converted from their 32-bit payloads with the usual
-// signed/unsigned casts and then scaled by 0.01f.
+// for every row of the table's row range, read the named columns into that
+// row's 0x38-byte entry. Positions and volume are scaled by 0.01f.
 // ----------------------------------------------------------------------------
-
-// Conversion scratch: w[1] holds the integer payload.
-union BdatConv {
-    u32 w[2];
-    f64 d;
-};
 
 // Column-value view: retail spills every narrow-column call result to its own
 // stack word, then re-reads it narrowed (stw/lhz or stw/lbz round-trip).
@@ -538,88 +489,49 @@ union ColVal {
     u8 b[4];
 };
 
-// Two views of the moving 0x38-byte slot: the three leading floats go through
-// the head cursor, everything else through offsets 0x38.. of the base cursor
-// (retail keeps both pointers live across the whole loop).
-struct CtrlRecHead {
-    f32 f00;
-    f32 f04;
-    f32 f08;
-};
-
-struct CtrlRecTail {
-    u8 pad00[0x18];
-    f32 f38;
-    u8 pad3C[8];
-    f32 f44;
-    u16 f4C;
-    u16 f4E;
-    u16 f50;
-    u8 f53;
-    u8 f54;
-    u8 f55;
-    u8 f56;
-    u8 f57;
-};
-
-// Bdat column-name blob (split1 rodata), byte-offset indexed.
-extern char lbl_eu_80503FA0[];
-
 // Bdat table handle owning the ctrl-state row range (import from split1).
 struct BdatTable;
 extern BdatTable* gpBattleCtrlBdatTable;
 
 extern "C" void BattleWork_FillStateWork(void* param) {
+    CtrlWork* work = static_cast<CtrlWork*>(param);
     BdatTable* tbl = gpBattleCtrlBdatTable;
-    BdatConv convA;
-    BdatConv convB;
     s32 i = Bdat_GetRowBase_B41C(tbl);   // first row of the range
     s32 end = i + Bdat_GetMaxRow_B1EC(tbl);
-    const char* cols = lbl_eu_80503FA0;
-
-    CtrlRecHead* rec = (CtrlRecHead*)((u8*)param + i * 0x38);
-    CtrlRecTail* tail = (CtrlRecTail*)((u8*)param + i * 0x38);
 
     for (; i < end; i++) {
-        // Local struct: field stores keep stack homes across the calls
-        // (retail stfs to sp), and the final copy is three lwz/stw moves.
-        CtrlRecHead h;
-        convA.w[1] = getBdatStringColumnValue(tbl, cols + 0x1b, i) ^ 0x8000;
-        h.f00 = (f32)(s32)(convA.w[1] ^ 0x80000000) * 0.01f;
-        convB.w[1] = getBdatStringColumnValue(tbl, cols + 0x20, i) ^ 0x8000;
-        h.f04 = (f32)(s32)(convB.w[1] ^ 0x80000000) * 0.01f;
-        convA.w[1] = getBdatStringColumnValue(tbl, cols + 0x2a, i) ^ 0x8000;
-        h.f08 = (f32)(s32)(convA.w[1] ^ 0x80000000) * 0.01f;
-        *rec = h;
-
-        ColVal t31;
-        t31.v = getBdatStringColumnValue(tbl, cols + 0x31, i);
-        convB.w[1] = t31.h[0];
-        tail->f38 = (f32)(u32)convB.w[1];
-        tail->f50 = (u16)i;
-        ColVal t37;
-        t37.v = getBdatStringColumnValue(tbl, cols + 0x37, i);
-        tail->f4E = t37.h[0];
-        ColVal t3d;
-        t3d.v = getBdatStringColumnValue(tbl, cols + 0x3d, i);
-        tail->f53 = t3d.b[0];
-        ColVal t42;
-        t42.v = getBdatStringColumnValue(tbl, cols + 0x42, i);
-        tail->f56 = t42.b[0];
-        ColVal t49;
-        t49.v = getBdatStringColumnValue(tbl, cols + 0x49, i);
-        convA.w[1] = t49.b[0];
-        tail->f44 = (f32)(u32)convA.w[1] * 0.01f;
-        ColVal t50;
-        t50.v = getBdatStringColumnValue(tbl, cols + 0x50, i);
-        tail->f54 = t50.b[0];
-        ColVal t57;
-        t57.v = getBdatStringColumnValue(tbl, cols + 0x57, i);
-        tail->f55 = t57.b[0];
-        tail->f4C = 0xFFFF;
-
-        rec = (CtrlRecHead*)((char*)rec + 0x38);
-        tail = (CtrlRecTail*)((char*)tail + 0x38);
+        CtrlState& e = work->mEntries[i];
+        ml::CVec3 pos;
+        pos.x = (f32)(s32)getBdatStringColumnValue(tbl, "posX", i) * 0.01f;
+        pos.y = (f32)(s32)getBdatStringColumnValue(tbl, "posY", i) * 0.01f;
+        pos.z = (f32)(s32)getBdatStringColumnValue(tbl, "posZ", i) * 0.01f;
+        e.mPos = pos;
+        ColVal radius;
+        radius.v = getBdatStringColumnValue(tbl, "Radius", i);
+        e.mRadius = (f32)radius.h[0];
+        e.m30 = i;
+        ColVal seId;
+        seId.v = getBdatStringColumnValue(tbl, "se_id", i);
+        e.m2E = seId.h[0];
+        ColVal fixed;
+        fixed.v = getBdatStringColumnValue(tbl, "fixed", i);
+        e.mFixed = fixed.b[0];
+        ColVal loop;
+        loop.v = getBdatStringColumnValue(tbl, "loop", i);
+        e.mLoop = loop.b[0];
+        ColVal volume;
+        volume.v = getBdatStringColumnValue(tbl, "volume", i);
+        e.mVolume = (f32)volume.b[0] * 0.01f;
+        ColVal inOut;
+        inOut.v = getBdatStringColumnValue(tbl, "in_out", i);
+        e.mInOut = inOut.b[0];
+        ColVal caster;
+        caster.v = getBdatStringColumnValue(tbl, "caster", i);
+        e.mCaster = caster.b[0];
+        ColVal seType;
+        seType.v = getBdatStringColumnValue(tbl, "se_TYPE", i);
+        e.mSeType = seType.b[0];
+        e.m2C = 0xFFFF;
     }
 }
 
@@ -688,7 +600,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
     // Key scans: is any entry keyed 0x65 (else 0x66) present in the singleton?
     int keyFlag = 0;
     if (cf::CfGameManager::getEffectFlagState() != 0) {
-        CtrlStateWork* work = gpBattleCtrlStateWork;
+        CtrlWork* work = gpBattleCtrlWork;
         BdatTable* table = gpBattleCtrlBdatTable;
         if (work != NULL && table != NULL) {
             s32 r = Bdat_GetRowBase_B41C(table);
@@ -704,7 +616,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
         }
     }
     if (keyFlag == 0 && cf::CfGameManager::getEffectFlagState() != 0) {
-        CtrlStateWork* work = gpBattleCtrlStateWork;
+        CtrlWork* work = gpBattleCtrlWork;
         BdatTable* table = gpBattleCtrlBdatTable;
         if (work != NULL && table != NULL) {
             s32 r = Bdat_GetRowBase_B41C(table);
@@ -738,23 +650,21 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
         self->mFlag19 = gate14;
     }
 
-    const char* cols = lbl_eu_80503FA0;
-
     // Resolve all column handles once up front (retail spills these to a
     // contiguous stack block, highest slot first).
     u32 colH[12];
-    colH[11] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x5f);
-    colH[10] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x49);
-    colH[9] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x67);
-    colH[8] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x71);
-    colH[7] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x7b);
-    colH[6] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x85);
-    colH[5] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x91);
-    colH[4] = (u32)Bdat_FindColumnEntry(tbl, cols + 0x9e);
-    colH[3] = (u32)Bdat_FindColumnEntry(tbl, cols + 0xab);
-    colH[2] = (u32)Bdat_FindColumnEntry(tbl, cols + 0xb5);
-    colH[1] = (u32)Bdat_FindColumnEntry(tbl, cols + 0xbf);
-    colH[0] = (u32)Bdat_FindColumnEntry(tbl, cols + 0xc9);
+    colH[11] = (u32)Bdat_FindColumnEntry(tbl, "weather");
+    colH[10] = (u32)Bdat_FindColumnEntry(tbl, "in_out");
+    colH[9] = (u32)Bdat_FindColumnEntry(tbl, "playtime1");
+    colH[8] = (u32)Bdat_FindColumnEntry(tbl, "playtime2");
+    colH[7] = (u32)Bdat_FindColumnEntry(tbl, "playtime3");
+    colH[6] = (u32)Bdat_FindColumnEntry(tbl, "pos_questID");
+    colH[5] = (u32)Bdat_FindColumnEntry(tbl, "pos_qst_sflg");
+    colH[4] = (u32)Bdat_FindColumnEntry(tbl, "pos_qst_eflg");
+    colH[3] = (u32)Bdat_FindColumnEntry(tbl, "pos_sflg1");
+    colH[2] = (u32)Bdat_FindColumnEntry(tbl, "pos_eflg1");
+    colH[1] = (u32)Bdat_FindColumnEntry(tbl, "pos_sflg2");
+    colH[0] = (u32)Bdat_FindColumnEntry(tbl, "pos_eflg2");
 
     // Entries visited this frame: full range once the row span exceeds 15,
     // otherwise a third of it.
@@ -777,7 +687,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
 
         // Gate column + clock/phase checks decide whether the entry plays.
         ColVal t5f;
-        t5f.v = Bdat_ReadCell_B434(tbl, cols + 0x5f, colH[11], idx, entry);
+        t5f.v = Bdat_ReadCell_B434(tbl, "weather", colH[11], idx, entry);
         int gate = 0;
         if (t5f.b[0] == 0 || (u32)t5f.b[0] == (u32)secs) {
             gate = 1;
@@ -788,7 +698,7 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
 
         u8 farGate = cf::CfGameManager::getGlobalFlag34();
         ColVal t49;
-        t49.v = Bdat_ReadCell_B434(tbl, cols + 0x49, colH[10], idx, entry);
+        t49.v = Bdat_ReadCell_B434(tbl, "in_out", colH[10], idx, entry);
         int volOk = 1;
         if (t49.b[0] == 1) {
             if (farGate == 0) {
@@ -809,11 +719,11 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
             ColVal t71;
             ColVal t7b;
             u16 modes[3];
-            t67.v = Bdat_ReadCell_B434(tbl, cols + 0x67, colH[9], idx, entry);
+            t67.v = Bdat_ReadCell_B434(tbl, "playtime1", colH[9], idx, entry);
             modes[0] = t67.b[0];
-            t71.v = Bdat_ReadCell_B434(tbl, cols + 0x71, colH[8], idx, entry);
+            t71.v = Bdat_ReadCell_B434(tbl, "playtime2", colH[8], idx, entry);
             modes[1] = t71.b[0];
-            t7b.v = Bdat_ReadCell_B434(tbl, cols + 0x7b, colH[7], idx, entry);
+            t7b.v = Bdat_ReadCell_B434(tbl, "playtime3", colH[7], idx, entry);
             modes[2] = t7b.b[0];
             // When a later slot is zero it is skipped and the previous
             // selector result stays live (retail reuses the register).
@@ -837,11 +747,11 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
             ColVal t85;
             ColVal t91;
             ColVal t9e;
-            t85.v = Bdat_ReadCell_B434(tbl, cols + 0x85, colH[6], idx, entry);
+            t85.v = Bdat_ReadCell_B434(tbl, "pos_questID", colH[6], idx, entry);
             u16 resId = t85.h[0];
-            t91.v = Bdat_ReadCell_B434(tbl, cols + 0x91, colH[5], idx, entry);
+            t91.v = Bdat_ReadCell_B434(tbl, "pos_qst_sflg", colH[5], idx, entry);
             u8 loCnt = t91.b[0];
-            t9e.v = Bdat_ReadCell_B434(tbl, cols + 0x9e, colH[4], idx, entry);
+            t9e.v = Bdat_ReadCell_B434(tbl, "pos_qst_eflg", colH[4], idx, entry);
             u8 hiCnt = t9e.b[0];
             int rangeOk = 1;
             if (resId != 0) {
@@ -856,13 +766,13 @@ extern "C" void BattleWork_TickDriver(UpdWork* self) {
                 ColVal tbb;
                 ColVal tbf;
                 ColVal tc92;
-                tab.v = Bdat_ReadCell_B434(tbl, cols + 0xab, colH[3], idx, entry);
+                tab.v = Bdat_ReadCell_B434(tbl, "pos_sflg1", colH[3], idx, entry);
                 u16 loA = tab.h[0];
-                tbb.v = Bdat_ReadCell_B434(tbl, cols + 0xb5, colH[2], idx, entry);
+                tbb.v = Bdat_ReadCell_B434(tbl, "pos_eflg1", colH[2], idx, entry);
                 u16 hiB = tbb.h[0];
-                tbf.v = Bdat_ReadCell_B434(tbl, cols + 0xbf, colH[1], idx, entry);
+                tbf.v = Bdat_ReadCell_B434(tbl, "pos_sflg2", colH[1], idx, entry);
                 u16 loC = tbf.h[0];
-                tc92.v = Bdat_ReadCell_B434(tbl, cols + 0xc9, colH[0], idx, entry);
+                tc92.v = Bdat_ReadCell_B434(tbl, "pos_eflg2", colH[0], idx, entry);
                 u16 hiD = tc92.h[0];
                 int ok = 0;
                 if ((u16)counter >= loA && (u16)counter <= hiB && hiB != 0) {
@@ -947,13 +857,13 @@ bool BattleWork_CheckEffectTableReady(u32 id) {
         return false;
     }
     BdatTable* table = gpBattleCtrlBdatTable;
-    if (gpBattleCtrlStateWork == nullptr || table == nullptr) {
+    if (gpBattleCtrlWork == nullptr || table == nullptr) {
         return false;
     }
     s32 row = Bdat_GetRowBase_B41C(table);   // first row of the range
     s32 count = Bdat_GetMaxRow_B1EC(table); // number of rows
     // Re-read the singleton: scan its entry table from 'row' for 'count' rows.
-    CtrlStateWork* work2 = gpBattleCtrlStateWork;
+    CtrlWork* work2 = gpBattleCtrlWork;
     s32 endRow = row + count;
     CtrlState* it = &work2->mEntries[row];
     for (; row < endRow; row++) {
@@ -978,7 +888,7 @@ extern "C" void BattleWork_ApplyVolume(u32 id, u32 kind, int store, float scale)
         return;
     }
     BdatTable* table = gpBattleCtrlBdatTable;
-    if (gpBattleCtrlStateWork == nullptr || table == nullptr) {
+    if (gpBattleCtrlWork == nullptr || table == nullptr) {
         return;
     }
     s32 row = Bdat_GetRowBase_B41C(table);   // first row of the range
@@ -987,18 +897,18 @@ extern "C" void BattleWork_ApplyVolume(u32 id, u32 kind, int store, float scale)
         // The singleton global is re-read for every statement (retail never
         // caches it across statements).
         if (id != 0 &&
-            gpBattleCtrlStateWork->mEntries[row].m30 != id) {
+            gpBattleCtrlWork->mEntries[row].m30 != id) {
             continue;
         }
-        if (gpBattleCtrlStateWork->mEntries[row].m2C != -1) {
+        if (gpBattleCtrlWork->mEntries[row].m2C != -1) {
             CfSoundMan_SetSlotVolume(
-                1, gpBattleCtrlStateWork->mEntries[row].m2C,
+                1, gpBattleCtrlWork->mEntries[row].m2C,
                 kind,
-                scale * gpBattleCtrlStateWork->mEntries[row].m1C);
+                scale * gpBattleCtrlWork->mEntries[row].m1C);
         }
         if (store != 0) {
-            gpBattleCtrlStateWork->mEntries[row].m28 = scale;
-            gpBattleCtrlStateWork->mEntries[row].m32 = kind;
+            gpBattleCtrlWork->mEntries[row].m28 = scale;
+            gpBattleCtrlWork->mEntries[row].m32 = kind;
         }
     }
 }
@@ -1009,7 +919,7 @@ extern "C" void BattleWork_ApplyVolumeStore(u32 a, u32 b, float s){ BattleWork_A
 
 extern "C" void func_801AAC78(u8 v) {
     extern const f32 lbl_eu_80667D64; // retail .sdata2 zero literal (0x80667D64)
-    CtrlStateWork* p = gpBattleCtrlStateWork;
+    CtrlWork* p = gpBattleCtrlWork;
     if (p == 0) return;
     p->m1A = v;
     if (v == 0) return;
@@ -1017,12 +927,12 @@ extern "C" void func_801AAC78(u8 v) {
 }
 
 extern "C" void BattleWork_StoreFlagByte1B(unsigned char v) {
-    CtrlStateWork* p = gpBattleCtrlStateWork;
+    CtrlWork* p = gpBattleCtrlWork;
     if (p) p->m1B = v;
 }
 
 extern "C" void BattleWork_CopyPairToWork(unsigned int* pSrcA, unsigned int* pSrcB) {
-    void* p = gpBattleCtrlStateWork;
+    void* p = gpBattleCtrlWork;
     if (!p) return;
     unsigned int *dst = *(unsigned int **)p;
     unsigned int *src1 = pSrcA;
@@ -1037,6 +947,6 @@ extern "C" void BattleWork_CopyPairToWork(unsigned int* pSrcA, unsigned int* pSr
 }
 
 extern "C" void func_801AAD08() {
-    CtrlStateWork* p = gpBattleCtrlStateWork;
+    CtrlWork* p = gpBattleCtrlWork;
     if (p) p->m18 = 0;
 }

@@ -23,9 +23,6 @@ extern "C" int Counter_TestBit(void*, u32);
 extern "C" void LayoutSetTextBoxFmtValue(nw4r::lyt::Layout*, const char*, const char*, u32);
 extern "C" void SplitU32ToS16s(void*, u32);
 
-extern "C" void __as__11_GXColorS10FRC11_GXColorS10(void* dst, const void* src);
-extern "C" char lbl_eu_8052E590[];
-extern "C" char lbl_eu_8052E568[];
 extern "C" void copyVEC3(void*, const void*);
 // C-linkage position-set helper (retail-unmangled ScalePaneWorldPos; same
 // signature as CSysWin.hpp / CMenuPlayAward.hpp).
@@ -1101,20 +1098,9 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
 #pragma push
 #pragma optimize_for_size off
 void setItemBoxVtxColor(void* arr, u32 index, const void* color) {
-    if (index >= 3) {
-        nw4r::db::Panic(lbl_eu_8052E590, 0x8f, lbl_eu_8052E568);
-    }
-    __as__11_GXColorS10FRC11_GXColorS10((u8*)arr + index * 8 + 0x10, color);
+    static_cast<nw4r::lyt::Material*>(arr)->SetTevColor(index, *static_cast<const GXColorS10*>(color));
 }
 #pragma pop
-extern "C" void __as__11_GXColorS10FRC11_GXColorS10(void* dst, const void* src) {
-    s16* d = (s16*)dst;
-    const s16* s = (const s16*)src;
-    d[0] = s[0];
-    d[1] = s[1];
-    d[2] = s[2];
-    d[3] = s[3];
-}
 
 
 
@@ -1981,9 +1967,6 @@ void CItemBoxInfo::StampSlotTex() {
     }
 }
 // Local data shapes used by the ItemBox1 comparison renderer.
-struct D8EQuad {
-    s16 r, g, b, a;
-};
 struct D8ERenderQuad {
     f32 values[8];
 };
@@ -2082,69 +2065,69 @@ struct D8EStatB {
 };
 
 static inline void applyItemBoxDeltaColor(void* valuePane, void* labelPane, s16 delta) {
-    D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-    D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-    D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-    D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+    GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+    GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+    GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+    GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
     if (delta < 0) {
-        __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+        labelTop = itemBoxInfo_labelDownTop;
+        labelBottom = itemBoxInfo_labelDownBottom;
+        valueTop = itemBoxInfo_valueDownTop;
+        valueBottom = itemBoxInfo_valueDownBottom;
     } else if (delta > 0) {
-        __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+        labelTop = itemBoxInfo_labelUpTop;
+        labelBottom = itemBoxInfo_labelUpBottom;
+        valueTop = itemBoxInfo_valueUpTop;
+        valueBottom = itemBoxInfo_valueUpBottom;
     }
-    PaneMatSetTevColors((nw4r::lyt::Pane*)valuePane, (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-    PaneMatSetTevColors((nw4r::lyt::Pane*)labelPane, (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+    PaneMatSetTevColors((nw4r::lyt::Pane*)valuePane, &valueTop, &valueBottom);
+    PaneMatSetTevColors((nw4r::lyt::Pane*)labelPane, &labelTop, &labelBottom);
 }
 
 static inline void applyItemBoxDeltaColorAt(CItemBoxInfo* info, u32 valueIndex,
                                              u32 labelIndex, s16 delta) {
-    D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-    D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-    D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-    D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+    GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+    GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+    GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+    GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
     if (delta < 0) {
-        __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+        labelTop = itemBoxInfo_labelDownTop;
+        labelBottom = itemBoxInfo_labelDownBottom;
+        valueTop = itemBoxInfo_valueDownTop;
+        valueBottom = itemBoxInfo_valueDownBottom;
     } else if (delta > 0) {
-        __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+        labelTop = itemBoxInfo_labelUpTop;
+        labelBottom = itemBoxInfo_labelUpBottom;
+        valueTop = itemBoxInfo_valueUpTop;
+        valueBottom = itemBoxInfo_valueUpBottom;
     }
     nw4r::lyt::Pane** panes = &info->mSlotPane0;
-    PaneMatSetTevColors(panes[valueIndex], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-    PaneMatSetTevColors(panes[labelIndex], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+    PaneMatSetTevColors(panes[valueIndex], &valueTop, &valueBottom);
+    PaneMatSetTevColors(panes[labelIndex], &labelTop, &labelBottom);
 }
 
 static inline void applyItemBoxDeltaColorPair(void* firstValuePane, void* firstLabelPane,
                                                void* secondValuePane, void* secondLabelPane,
                                                s16 delta) {
-    D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-    D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-    D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-    D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+    GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+    GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+    GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+    GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
     if (delta < 0) {
-        __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+        labelTop = itemBoxInfo_labelDownTop;
+        labelBottom = itemBoxInfo_labelDownBottom;
+        valueTop = itemBoxInfo_valueDownTop;
+        valueBottom = itemBoxInfo_valueDownBottom;
     } else if (delta > 0) {
-        __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-        __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+        labelTop = itemBoxInfo_labelUpTop;
+        labelBottom = itemBoxInfo_labelUpBottom;
+        valueTop = itemBoxInfo_valueUpTop;
+        valueBottom = itemBoxInfo_valueUpBottom;
     }
-    PaneMatSetTevColors((nw4r::lyt::Pane*)firstValuePane, (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-    PaneMatSetTevColors((nw4r::lyt::Pane*)firstLabelPane, (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
-    PaneMatSetTevColors((nw4r::lyt::Pane*)secondValuePane, (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-    PaneMatSetTevColors((nw4r::lyt::Pane*)secondLabelPane, (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+    PaneMatSetTevColors((nw4r::lyt::Pane*)firstValuePane, &valueTop, &valueBottom);
+    PaneMatSetTevColors((nw4r::lyt::Pane*)firstLabelPane, &labelTop, &labelBottom);
+    PaneMatSetTevColors((nw4r::lyt::Pane*)secondValuePane, &valueTop, &valueBottom);
+    PaneMatSetTevColors((nw4r::lyt::Pane*)secondLabelPane, &labelTop, &labelBottom);
 }
 
 void CItemBoxInfo::Activate() {
@@ -2325,30 +2308,30 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, (const char*)textBufferB.mString, 0);
 
             // ---- 20x color application ----
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
-            PaneMatSetTevColors(mSlotPane0, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane2, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane3, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane1, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane4, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane5, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane6, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane7, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane8, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane9, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane10, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane11, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane12, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane13, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane14, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane15, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane16, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane17, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane18, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane19, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+            GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+            GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+            GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
+            PaneMatSetTevColors(mSlotPane0, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane2, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane3, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane1, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane4, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane5, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane6, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane7, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane8, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane9, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane10, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane11, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane12, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane13, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane14, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane15, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane16, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane17, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane18, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane19, &q1, &q2);
         }
     }
 
@@ -2366,23 +2349,23 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             s16 nb = (s16)(s32)(0.01f * ((100.0f + (f32)stC->s10 + (f32)e2) * (f32)(stA->s20 + GetEffect(member, 0x21, arg3))));
             s16 d = (s16)(nb - pb);
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, nb);
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+            GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+            GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+            GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (d < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (d > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
-            PaneMatSetTevColors(mSlotPane8, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane9, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+            PaneMatSetTevColors(mSlotPane8, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane9, &q1, &q2);
         }
 
         // row B: 0x1 -> panes 0x50/0x54
@@ -2391,23 +2374,23 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             s16 nb = (s16)(s32)(0.01f * ((100.0f + (f32)stC->s0C + (f32)e2) * (f32)(stA->s1C + GetEffect(member, 0x1, arg3))));
             dB = (s16)(nb - pb);
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, nb);
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+            GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+            GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+            GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (dB < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (dB > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
-            PaneMatSetTevColors(mSlotPane4, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane5, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+            PaneMatSetTevColors(mSlotPane4, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane5, &q1, &q2);
         }
 
         s32 comparisonArtsSum = (s32)SumTypeCounts(member, NULL);
@@ -2427,23 +2410,23 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
                 (f32)(oldAgilityBase + GetEffect(member, 0x41, arg3))));
             s16 dC = (s16)(nb - pb);
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, nb);
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+            GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+            GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+            GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (dC < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (dC > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
-            PaneMatSetTevColors(mSlotPane6, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane7, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+            PaneMatSetTevColors(mSlotPane6, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane7, &q1, &q2);
         }
 
         // row D: 0x11 + RoundHalfAway0 -> panes 0x40/0x48
@@ -2457,25 +2440,25 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
                 LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane0, nb);
             }
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, nb);
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+            GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+            GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+            GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (dD < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (dD > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
-            PaneMatSetTevColors(mSlotPane0, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane2, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane3, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane1, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+            PaneMatSetTevColors(mSlotPane0, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane2, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane3, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane1, &q1, &q2);
         }
         // ---- type switch: slot id + item ----
         s16 slotId = 0;
@@ -2557,99 +2540,99 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, (const char*)textBuffer.mString, 0);
             // delta colors (5 rows)
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (dW < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (dW > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane10, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane11, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane10, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane11, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d1 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d1 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane12, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane13, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane12, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane13, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d2 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d2 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane14, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane15, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane14, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane15, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d4 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d4 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane16, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane17, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane16, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane17, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d3 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d3 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane18, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane19, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane18, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane19, &q1, &q2);
             }
         } else {
             // ---- armor block (0x801E7DA0) ----
@@ -2840,100 +2823,100 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, (s16)b14);
             // delta colors (4 rows)
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (attackDelta < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (attackDelta > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane10, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane11, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane10, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane11, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d2 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d2 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane12, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane13, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane12, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane13, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d1 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d1 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane14, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane15, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane14, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane15, &q1, &q2);
             }
             {
-                D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-                D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-                D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-                D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+                GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+                GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+                GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+                GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (percentDelta < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (percentDelta > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
-                PaneMatSetTevColors(mSlotPane6, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-                PaneMatSetTevColors(mSlotPane7, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+                PaneMatSetTevColors(mSlotPane6, &q3, &q4);
+                PaneMatSetTevColors(mSlotPane7, &q1, &q2);
             }
             {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((agilityDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((agilityDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(8)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(9)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(8)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(9)], &labelTop, &labelBottom);
 }
         }
 
@@ -2950,24 +2933,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         s16 strengthDelta = (s16)(newStrength - oldStrength);
         LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane8, newStrength);
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((strengthDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((strengthDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(8)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(9)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(8)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(9)], &labelTop, &labelBottom);
 }
 
         s16 oldPhysical = (s16)(s32)(0.01f * ((100.0f + (f32)(stC->s0C + currentEquipBonus)) * (f32)((stA->s1C) + (GetEffect(member, 0x01, NULL)))));
@@ -2975,24 +2958,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         s16 physicalDelta = (s16)(newPhysical - oldPhysical);
         LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane4, newPhysical);
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((physicalDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((physicalDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(4)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(5)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(4)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(5)], &labelTop, &labelBottom);
 }
 
         s16 oldHp = (s16)(s32)(stA->f10 + (f32)RoundHalfAway0(
@@ -3009,29 +2992,29 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         }
         LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane2, newHp);
         {
-            D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+            GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+            GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+            GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
             if (hpDelta < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+                labelTop = itemBoxInfo_labelDownTop;
+                labelBottom = itemBoxInfo_labelDownBottom;
+                valueTop = itemBoxInfo_valueDownTop;
+                valueBottom = itemBoxInfo_valueDownBottom;
             } else if (hpDelta > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+                labelTop = itemBoxInfo_labelUpTop;
+                labelBottom = itemBoxInfo_labelUpBottom;
+                valueTop = itemBoxInfo_valueUpTop;
+                valueBottom = itemBoxInfo_valueUpBottom;
             }
             PaneMatSetTevColors(mSlotPane0,
-                          (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
+                          &valueTop, &valueBottom);
             PaneMatSetTevColors(mSlotPane1,
-                          (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+                          &labelTop, &labelBottom);
             PaneMatSetTevColors(mSlotPane2,
-                          (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
+                          &valueTop, &valueBottom);
             PaneMatSetTevColors(mSlotPane3,
-                          (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+                          &labelTop, &labelBottom);
         }
 
         s16 oldEther = (s16)(s32)(0.01f * ((100.0f + (f32)(stC->s1C)) * (f32)((stA->s32) + (GetEffect(member, 0x31, NULL)))));
@@ -3039,24 +3022,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         s16 etherDelta = (s16)(newEther - oldEther);
         LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane12, newEther);
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((etherDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((etherDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(12)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(13)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(12)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(13)], &labelTop, &labelBottom);
 }
 
         s32 oldArtsTotal = (s32)SumTypeCounts(member, NULL);
@@ -3076,24 +3059,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         s16 agilityDelta = (s16)(newAgility - oldAgility);
         LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, newAgility);
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((agilityDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((agilityDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(6)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(7)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(6)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(7)], &labelTop, &labelBottom);
 }
 
         s16 oldDefense = (s16)(s32)(0.01f * ((100.0f + (f32)(stC->s18)) * (f32)((stA->s2E) + (GetEffect(member, 0x51, NULL)))));
@@ -3101,24 +3084,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         s16 defenseDelta = (s16)(newDefense - oldDefense);
         LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, newDefense);
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((defenseDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((defenseDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(14)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(15)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(14)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(15)], &labelTop, &labelBottom);
 }
 
         s16 oldResistance = (s16)(s32)(0.01f * ((100.0f + (f32)(stC->s22)) * (f32)((stA->s38) + (GetEffect(member, 0x54, NULL)))));
@@ -3130,24 +3113,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, (const char*)textBuffer.mString, 0);
         s16 resistanceDelta = (s16)(newResistance - oldResistance);
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((resistanceDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((resistanceDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(16)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(17)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(16)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(17)], &labelTop, &labelBottom);
 }
 
         void* currentWeaponItem = CItem_kindPtr(2, ((CItemBoxCharEntry*)charObj)->slotIds[5]);
@@ -3187,24 +3170,24 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
                           (const char*)textBuffer.mString, 0);
         }
         {
-        D8EQuad labelTop = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-        D8EQuad labelBottom = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-        D8EQuad valueTop = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-        D8EQuad valueBottom = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+        GXColorS10 labelTop = itemBoxInfo_labelNeutralTop;
+        GXColorS10 labelBottom = itemBoxInfo_labelNeutralBottom;
+        GXColorS10 valueTop = itemBoxInfo_valueNeutralTop;
+        GXColorS10 valueBottom = itemBoxInfo_valueNeutralBottom;
         if ((attackDelta) < 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelDownBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueDownTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueDownBottom);
+            labelTop = itemBoxInfo_labelDownTop;
+            labelBottom = itemBoxInfo_labelDownBottom;
+            valueTop = itemBoxInfo_valueDownTop;
+            valueBottom = itemBoxInfo_valueDownBottom;
         } else if ((attackDelta) > 0) {
-            __as__11_GXColorS10FRC11_GXColorS10(&labelTop, &itemBoxInfo_labelUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&labelBottom, &itemBoxInfo_labelUpBottom);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueTop, &itemBoxInfo_valueUpTop);
-            __as__11_GXColorS10FRC11_GXColorS10(&valueBottom, &itemBoxInfo_valueUpBottom);
+            labelTop = itemBoxInfo_labelUpTop;
+            labelBottom = itemBoxInfo_labelUpBottom;
+            valueTop = itemBoxInfo_valueUpTop;
+            valueBottom = itemBoxInfo_valueUpBottom;
         }
         nw4r::lyt::Pane** panes = &mSlotPane0;
-        PaneMatSetTevColors(panes[(10)], (const GXColorS10*)&valueTop, (const GXColorS10*)&valueBottom);
-        PaneMatSetTevColors(panes[(11)], (const GXColorS10*)&labelTop, (const GXColorS10*)&labelBottom);
+        PaneMatSetTevColors(panes[(10)], &valueTop, &valueBottom);
+        PaneMatSetTevColors(panes[(11)], &labelTop, &labelBottom);
 }
         }
 
@@ -3387,65 +3370,65 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane14, c_new.etherDefense);
             LayoutSetTextBoxInt((nw4r::lyt::Layout*)mSlotPane6, (s16)b14);
             // 20x color application (selected palette A8/B0/C8/D0)
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_slotValueTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_slotValueBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_nameValueTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_nameValueBottom;
-            PaneMatSetTevColors(mSlotPane0, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane2, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane3, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane1, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane4, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane5, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane6, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane7, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane8, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane9, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane10, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane11, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane12, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane13, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane14, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane15, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane16, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane17, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColors(mSlotPane18, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-            PaneMatSetTevColors(mSlotPane19, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+            GXColorS10 q1 = itemBoxInfo_slotValueTop;
+            GXColorS10 q2 = itemBoxInfo_slotValueBottom;
+            GXColorS10 q3 = itemBoxInfo_nameValueTop;
+            GXColorS10 q4 = itemBoxInfo_nameValueBottom;
+            PaneMatSetTevColors(mSlotPane0, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane2, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane3, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane1, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane4, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane5, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane6, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane7, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane8, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane9, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane10, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane11, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane12, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane13, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane14, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane15, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane16, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane17, &q1, &q2);
+            PaneMatSetTevColors(mSlotPane18, &q3, &q4);
+            PaneMatSetTevColors(mSlotPane19, &q1, &q2);
 
         }
         // ---- simple path ----
-        D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_slotValueTop;
-        D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_slotValueBottom;
-        D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_nameValueTop;
-        D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_nameValueBottom;
+        GXColorS10 q1 = itemBoxInfo_slotValueTop;
+        GXColorS10 q2 = itemBoxInfo_slotValueBottom;
+        GXColorS10 q3 = itemBoxInfo_nameValueTop;
+        GXColorS10 q4 = itemBoxInfo_nameValueBottom;
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane0, "", 0);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane2, "", 0);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane3, "", 0);
-        PaneMatSetTevColors(mSlotPane1, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane1, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane4, "", 0);
-        PaneMatSetTevColors(mSlotPane4, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane5, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane4, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane5, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane6, "", 0);
-        PaneMatSetTevColors(mSlotPane6, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane7, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane6, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane7, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane8, "", 0);
-        PaneMatSetTevColors(mSlotPane8, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane9, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane8, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane9, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane10, "", 0);
-        PaneMatSetTevColors(mSlotPane10, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane11, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane10, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane11, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane12, "", 0);
-        PaneMatSetTevColors(mSlotPane12, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane13, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane12, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane13, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane14, "", 0);
-        PaneMatSetTevColors(mSlotPane14, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane15, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane14, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane15, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane16, "", 0);
-        PaneMatSetTevColors(mSlotPane16, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane17, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane16, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane17, &q1, &q2);
         SetLayoutSelfText((nw4r::lyt::Layout*)mSlotPane18, "", 0);
-        PaneMatSetTevColors(mSlotPane18, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
-        PaneMatSetTevColors(mSlotPane19, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
+        PaneMatSetTevColors(mSlotPane18, &q3, &q4);
+        PaneMatSetTevColors(mSlotPane19, &q1, &q2);
     }
 
     // ---- common tail: two 8-entry item lists (live in highFrame) ----
@@ -3919,35 +3902,35 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
                 LayoutSetTextBoxFmtValue(mpLayout,
                               buf2, "", 0);
             }
-            D8EQuad q1 = *(D8EQuad*)&itemBoxInfo_labelNeutralTop;
-            D8EQuad q2 = *(D8EQuad*)&itemBoxInfo_labelNeutralBottom;
-            D8EQuad q3 = *(D8EQuad*)&itemBoxInfo_valueNeutralTop;
-            D8EQuad q4 = *(D8EQuad*)&itemBoxInfo_valueNeutralBottom;
+            GXColorS10 q1 = itemBoxInfo_labelNeutralTop;
+            GXColorS10 q2 = itemBoxInfo_labelNeutralBottom;
+            GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
+            GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             u32 cap = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", id);
             if ((u32)val >= cap) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelSpecialTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelSpecialBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueSpecialTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueSpecialBottom);
+                q1 = itemBoxInfo_labelSpecialTop;
+                q2 = itemBoxInfo_labelSpecialBottom;
+                q3 = itemBoxInfo_valueSpecialTop;
+                q4 = itemBoxInfo_valueSpecialBottom;
             } else if (cf == 1) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             } else if (cf == 2) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             }
             if (arg4 == 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_slotValueTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_slotValueBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_nameValueTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_nameValueBottom);
+                q1 = itemBoxInfo_slotValueTop;
+                q2 = itemBoxInfo_slotValueBottom;
+                q3 = itemBoxInfo_nameValueTop;
+                q4 = itemBoxInfo_nameValueBottom;
             }
-            PaneMatSetTevColorsByName(mpLayout, buf1, (const GXColorS10*)&q1, (const GXColorS10*)&q2);
-            PaneMatSetTevColorsByName(mpLayout, buf2, (const GXColorS10*)&q3, (const GXColorS10*)&q4);
+            PaneMatSetTevColorsByName(mpLayout, buf1, &q1, &q2);
+            PaneMatSetTevColorsByName(mpLayout, buf2, &q3, &q4);
         }
     }
 }
@@ -4473,15 +4456,15 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         // alpha halves propagated to the paired globals.
         nw4r::lyt::Pane* hl = root->FindPaneByName("pic_pcbs01", true);
         GXColorS10 c1 = PaneMatGetS16Quad(hl, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&mColorA, &c1);
+        mColorA.color = c1;
         GXColorS10 c2 = PaneMatGetS16Quad(hl, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&mColorB, &c2);
+        mColorB.color = c2;
 
         nw4r::lyt::Pane* p71e = root->FindPaneByName("txt_para700", true);
         GXColorS10 c3 = PaneMatGetS16Quad(p71e, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_labelNeutralTop, &c3);
+        itemBoxInfo_labelNeutralTop = c3;
         GXColorS10 c4 = PaneMatGetS16Quad(p71e, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_labelNeutralBottom, &c4);
+        itemBoxInfo_labelNeutralBottom = c4;
         {
             s16 a0 = *(s16*)((char*)&itemBoxInfo_labelNeutralTop + 6);
             s16 a1 = *(s16*)((char*)&itemBoxInfo_labelNeutralBottom + 6);
@@ -4495,23 +4478,23 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
 
         nw4r::lyt::Pane* p4e3 = root->FindPaneByName("txt_value700", true);
         GXColorS10 c5 = PaneMatGetS16Quad(p4e3, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_valueNeutralTop, &c5);
+        itemBoxInfo_valueNeutralTop = c5;
         GXColorS10 c6 = PaneMatGetS16Quad(p4e3, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_valueNeutralBottom, &c6);
+        itemBoxInfo_valueNeutralBottom = c6;
 
         nw4r::lyt::Pane* p2b6 = root->FindPaneByName("txt_para01", true);
         GXColorS10 c7 = PaneMatGetS16Quad(p2b6, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_slotLabelTop, &c7);
+        itemBoxInfo_slotLabelTop = c7;
         GXColorS10 c8 = PaneMatGetS16Quad(p2b6, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_slotLabelBottom, &c8);
+        itemBoxInfo_slotLabelBottom = c8;
         *(s16*)((char*)&itemBoxInfo_slotValueTop + 6) = *(s16*)((char*)&itemBoxInfo_slotLabelTop + 6);
         *(s16*)((char*)&itemBoxInfo_slotValueBottom + 6) = *(s16*)((char*)&itemBoxInfo_slotLabelBottom + 6);
 
         nw4r::lyt::Pane* p25b = root->FindPaneByName("txt_value02", true);
         GXColorS10 c9 = PaneMatGetS16Quad(p25b, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_nameLabelTop, &c9);
+        itemBoxInfo_nameLabelTop = c9;
         GXColorS10 c10 = PaneMatGetS16Quad(p25b, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_nameLabelBottom, &c10);
+        itemBoxInfo_nameLabelBottom = c10;
         *(s16*)((char*)&itemBoxInfo_nameValueTop + 6) = *(s16*)((char*)&itemBoxInfo_nameLabelTop + 6);
         *(s16*)((char*)&itemBoxInfo_nameValueBottom + 6) = *(s16*)((char*)&itemBoxInfo_nameLabelBottom + 6);
 
@@ -5967,15 +5950,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
             GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (d < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (d > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
             PaneMatSetTevColors(mSlotPane8, &q3, &q4);
             PaneMatSetTevColors(mSlotPane9, &q1, &q2);
@@ -5992,15 +5975,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
             GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (dB < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (dB > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
             PaneMatSetTevColors(mSlotPane4, &q3, &q4);
             PaneMatSetTevColors(mSlotPane5, &q1, &q2);
@@ -6017,15 +6000,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
             GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (dC < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (dC > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
             PaneMatSetTevColors(mSlotPane6, &q3, &q4);
             PaneMatSetTevColors(mSlotPane7, &q1, &q2);
@@ -6047,15 +6030,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
             GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             if (dD < 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             } else if (dD > 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             }
             PaneMatSetTevColors(mSlotPane0, &q3, &q4);
             PaneMatSetTevColors(mSlotPane2, &q3, &q4);
@@ -6144,15 +6127,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (dW < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (dW > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane10, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane11, &q1, &q2);
@@ -6163,15 +6146,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d1 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d1 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane12, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane13, &q1, &q2);
@@ -6182,15 +6165,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d2 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d2 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane14, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane15, &q1, &q2);
@@ -6201,15 +6184,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d4 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d4 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane16, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane17, &q1, &q2);
@@ -6220,15 +6203,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d3 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d3 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane18, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane19, &q1, &q2);
@@ -6361,15 +6344,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (dW < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (dW > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane10, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane11, &q1, &q2);
@@ -6380,15 +6363,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d2 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d2 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane12, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane13, &q1, &q2);
@@ -6399,15 +6382,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (d1 < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (d1 > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane14, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane15, &q1, &q2);
@@ -6418,15 +6401,15 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
                 GXColorS10 q3 = itemBoxInfo_valueNeutralTop;
                 GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
                 if (dW < 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                    q1 = itemBoxInfo_labelDownTop;
+                    q2 = itemBoxInfo_labelDownBottom;
+                    q3 = itemBoxInfo_valueDownTop;
+                    q4 = itemBoxInfo_valueDownBottom;
                 } else if (dW > 0) {
-                    __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                    __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                    q1 = itemBoxInfo_labelUpTop;
+                    q2 = itemBoxInfo_labelUpBottom;
+                    q3 = itemBoxInfo_valueUpTop;
+                    q4 = itemBoxInfo_valueUpBottom;
                 }
                 PaneMatSetTevColors(mSlotPane6, &q3, &q4);
                 PaneMatSetTevColors(mSlotPane7, &q1, &q2);
@@ -6932,26 +6915,26 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
             GXColorS10 q4 = itemBoxInfo_valueNeutralBottom;
             u32 cap = BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, "max", id);
             if ((u32)val >= cap) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelSpecialTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelSpecialBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueSpecialTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueSpecialBottom);
+                q1 = itemBoxInfo_labelSpecialTop;
+                q2 = itemBoxInfo_labelSpecialBottom;
+                q3 = itemBoxInfo_valueSpecialTop;
+                q4 = itemBoxInfo_valueSpecialBottom;
             } else if (cf == 1) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelUpBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueUpTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueUpBottom);
+                q1 = itemBoxInfo_labelUpTop;
+                q2 = itemBoxInfo_labelUpBottom;
+                q3 = itemBoxInfo_valueUpTop;
+                q4 = itemBoxInfo_valueUpBottom;
             } else if (cf == 2) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_labelDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_labelDownBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_valueDownTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_valueDownBottom);
+                q1 = itemBoxInfo_labelDownTop;
+                q2 = itemBoxInfo_labelDownBottom;
+                q3 = itemBoxInfo_valueDownTop;
+                q4 = itemBoxInfo_valueDownBottom;
             }
             if (arg5 == 0) {
-                __as__11_GXColorS10FRC11_GXColorS10(&q1, &itemBoxInfo_slotValueTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q2, &itemBoxInfo_slotValueBottom);
-                __as__11_GXColorS10FRC11_GXColorS10(&q3, &itemBoxInfo_nameValueTop);
-                __as__11_GXColorS10FRC11_GXColorS10(&q4, &itemBoxInfo_nameValueBottom);
+                q1 = itemBoxInfo_slotValueTop;
+                q2 = itemBoxInfo_slotValueBottom;
+                q3 = itemBoxInfo_nameValueTop;
+                q4 = itemBoxInfo_nameValueBottom;
             }
             PaneMatSetTevColors(pane1, &q1, &q2);
             PaneMatSetTevColors(pane2, &q3, &q4);
@@ -7328,15 +7311,15 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
         // halves propagated to the paired globals.
         nw4r::lyt::Pane* hl = root->FindPaneByName("pic_pcbs01", true);
         GXColorS10 c1 = PaneMatGetS16Quad(hl, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&mColorA, &c1);
+        mColorA.color = c1;
         GXColorS10 c2 = PaneMatGetS16Quad(hl, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&mColorB, &c2);
+        mColorB.color = c2;
 
         nw4r::lyt::Pane* p71e = root->FindPaneByName("txt_para700", true);
         GXColorS10 c3 = PaneMatGetS16Quad(p71e, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_labelNeutralTop, &c3);
+        itemBoxInfo_labelNeutralTop = c3;
         GXColorS10 c4 = PaneMatGetS16Quad(p71e, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_labelNeutralBottom, &c4);
+        itemBoxInfo_labelNeutralBottom = c4;
         {
             s16 a0 = *(s16*)((char*)&itemBoxInfo_labelNeutralTop + 6);
             s16 a1 = *(s16*)((char*)&itemBoxInfo_labelNeutralBottom + 6);
@@ -7350,9 +7333,9 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
 
         nw4r::lyt::Pane* p4e3 = root->FindPaneByName("txt_value700", true);
         GXColorS10 c5 = PaneMatGetS16Quad(p4e3, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_valueNeutralTop, &c5);
+        itemBoxInfo_valueNeutralTop = c5;
         GXColorS10 c6 = PaneMatGetS16Quad(p4e3, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_valueNeutralBottom, &c6);
+        itemBoxInfo_valueNeutralBottom = c6;
         {
             s16 a0 = *(s16*)((char*)&itemBoxInfo_valueNeutralTop + 6);
             s16 a1 = *(s16*)((char*)&itemBoxInfo_valueNeutralBottom + 6);
@@ -7366,17 +7349,17 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
 
         nw4r::lyt::Pane* p2b6 = root->FindPaneByName("txt_para01", true);
         GXColorS10 c7 = PaneMatGetS16Quad(p2b6, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_slotLabelTop, &c7);
+        itemBoxInfo_slotLabelTop = c7;
         GXColorS10 c8 = PaneMatGetS16Quad(p2b6, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_slotLabelBottom, &c8);
+        itemBoxInfo_slotLabelBottom = c8;
         *(s16*)((char*)&itemBoxInfo_slotValueTop + 6) = *(s16*)((char*)&itemBoxInfo_slotLabelTop + 6);
         *(s16*)((char*)&itemBoxInfo_slotValueBottom + 6) = *(s16*)((char*)&itemBoxInfo_slotLabelBottom + 6);
 
         nw4r::lyt::Pane* p25b = root->FindPaneByName("txt_value02", true);
         GXColorS10 c9 = PaneMatGetS16Quad(p25b, 0);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_nameLabelTop, &c9);
+        itemBoxInfo_nameLabelTop = c9;
         GXColorS10 c10 = PaneMatGetS16Quad(p25b, 1);
-        __as__11_GXColorS10FRC11_GXColorS10(&itemBoxInfo_nameLabelBottom, &c10);
+        itemBoxInfo_nameLabelBottom = c10;
         *(s16*)((char*)&itemBoxInfo_nameValueTop + 6) = *(s16*)((char*)&itemBoxInfo_nameLabelTop + 6);
         *(s16*)((char*)&itemBoxInfo_nameValueBottom + 6) = *(s16*)((char*)&itemBoxInfo_nameLabelBottom + 6);
 

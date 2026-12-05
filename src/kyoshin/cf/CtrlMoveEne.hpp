@@ -4,6 +4,7 @@
 #include "kyoshin/cf/CtrlMoveBase.hpp"
 #include <nw4r/math/math_triangular.h>
 #include <monolib/math/CVec3.hpp>
+#include "monolib/util/reslist.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectModel.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
@@ -46,7 +47,11 @@ public:
     u16 field_0x58;                    // 0x58 flags / entry count
     u16 field_0x5A;                    // 0x5A gate counter
     u32 field_0x5C;                    // 0x5C dispatch index / wander seed
-    f32 field_0x60;                    // 0x60 timer / current speed
+    union {
+        f32 field_0x60;                 // 0x60 wander radius / battle speed (float states)
+        u32 mStepTimer;                 // 0x60 name-guess: move-list / gimmick-scan step timer
+                                        //      (stw/lwz in StepMoveList; Rate selectors' u32* timer)
+    };
     f32 field_0x64;                    // 0x64 turn target / smoothed speed
     f32 field_0x68;                    // 0x68 turn current / latched arts speed
     f32 field_0x6C;                    // 0x6C turn target / wander timer word
@@ -78,7 +83,7 @@ public:
     s16 field_0x18E;                    // 0x18E (CheckKeepMoving target flag)
     u16 field_0x190;                    // 0x190 (zeroed by CtrlMoveEne_ResetMoveState)
     u16 field_0x192;                    // 0x192 (zeroed by CtrlMoveEne_ResetMoveState)
-    u16 field_0x194;                    // 0x194
+    s16 field_0x194;                    // 0x194 (CheckActorState lha countdown)
     s16 field_0x196;                    // 0x196 (zeroed by CtrlMoveEne_ResetMoveState)
     s16 field_0x198;                    // 0x198 (CtrlMoveEne_TickMoveControl lha's and compares to 90)
     u8 unk_19A[2];                     // 0x19A-0x19B (never touched)
@@ -102,6 +107,31 @@ public:
     void RateRandGate32Slot384(u32* out1, f32* out2);
     void RateSelectDuel50(u32* out1, f32* out2);
     void RateSelectTriple5A3C(u32* out1, f32* out2);
+
+    // Movement rate relative to the move sub-object's rate scale (0 while
+    // the scale is 0).
+    inline f32 getMoveRate();
+
+    // Move-hook switches (inlined into every caller).
+    void markGimmickTarget(int actorId, int flag);
+    void startMoveHeading();
+    void startPursuit();
+    void startMoveList();
+    void startFleeWander();
+    void startStateMachine();
+    int checkGimmickScan();
+
+    // Move-state setup (called from the +0x08 virtual on battle start).
+    void InitMoveHook();
+    void InitMoveList();
+    // Per-frame move hooks installed into mMoveHook (+0x12C).
+    void UpdateMoveHeading();
+    void UpdatePursuit();
+    void UpdateFleeWander();
+    void StepMoveList();
+    void StepMoveEntry();
+    void ScanGimmickTargets();
+    void RunMoveStateMachine();
 };
 
 // View of the battle-object sub at +0x3F60 (CtrlMoveEne_TickMoveControl toggles bit flags
@@ -138,12 +168,17 @@ struct CFunc8008A2C8Sub {
 struct CFunc8008A2C8F60 {
     u8 _pad[0xC];                                       // 0x00-0x0B
     u32 field_C;                                        // 0x0C
-    u8 _pad10[0x4EC - 0x10];                            // 0x10-0x4EB
+    u8 _pad10[0x490 - 0x10];                            // 0x10-0x48F
+    f32 field_490;                                      // 0x490
+    f32 field_494;                                      // 0x494
+    u8 _pad498[0x4EC - 0x498];                          // 0x498-0x4EB
     u32 field_4EC;                                      // 0x4EC
     u8 _pad4F0[0x4F8 - 0x4F0];                          // 0x4F0-0x4F7
     f32 field_4F8;                                      // 0x4F8
     u8 _pad4FC[0x532 - 0x4FC];                          // 0x4FC-0x531
     s16 field_532;                                      // 0x532
+    u8 _pad534[0x536 - 0x534];                          // 0x534-0x535
+    s16 field_536;                                      // 0x536
 };
 
 // View of the enemy battle object passed to CtrlMoveEne_ResetMoveState (CfImplEneBattleObj
@@ -158,7 +193,9 @@ struct CFunc8008B580Obj {
     // never instantiated, so no vtable emitted.
     void* vtable;                       // 0x00
     CObjectState* field_04;             // 0x04 (CtrlMoveEne_UpdateBattleMove reads a word via its +0x30 vtable slot)
-    u8 _pad08[0x3374 - 0x08];           // 0x08-0x3373
+    u8 _pad08[0x15E4 - 0x08];           // 0x08-0x15E3
+    s32 field_15E4;                     // 0x15E4 speed-class index (1..6)
+    u8 _pad15E8[0x3374 - 0x15E8];       // 0x15E8-0x3373
     u32 field_3374;                     // 0x3374 flags
     u8 _pad3378[0x3E9C - 0x3378];       // 0x3378-0x3E9B
     // 0x3E9C embedded sub-object, raw vtable-slot view (CtrlMoveEne_UpdateBattleAI calls
@@ -167,10 +204,15 @@ struct CFunc8008B580Obj {
     CFunc8008A2C8Sub mSub2;             // 0x3E9C embedded sub-object
     u8 _pad3EA0[0x3F60 - 0x3EA0];       // 0x3EA0-0x3F5F
     CfObj3F60View* field_3F60;          // 0x3F60 (CtrlMoveEne_TickMoveControl flag object)
-    u8 _pad3F64[0x4550 - 0x3F64];       // 0x3F64-0x454F
+    u8 _pad3F64[0x44D8 - 0x3F64];       // 0x3F64-0x44D7
+    f32 field_44D8;                     // 0x44D8
+    u8 _pad44DC[0x4550 - 0x44DC];       // 0x44DC-0x454F
     u32 field_4550;                     // 0x4550 flags
-    u8 _pad4554[0x45C0 - 0x4554];       // 0x4554-0x45BF
+    u8 _pad4554[0x455A - 0x4554];       // 0x4554-0x4559
+    u16 field_455A;                     // 0x455A
+    u8 _pad455C[0x45C0 - 0x455C];       // 0x455C-0x45BF
     u16 field_45C0;                     // 0x45C0 (lookupCA0ById id)
+    u16 field_45C2;                     // 0x45C2
     u16 field_45C4;                     // 0x45C4
     u16 field_45C6;                     // 0x45C6
 
@@ -188,33 +230,6 @@ struct CFunc8008D444Obj {
     CfObj3F60View* field_3F60;          // 0x3F60 (CtrlMoveEne_TickMoveControl flag object)
     u8 _pad3F64[0x4550 - 0x3F64];       // 0x3F64-0x454F
     u32 field_4550;                     // 0x4550 flags
-};
-
-
-// +0xC4 data word of the move sub-object (read by CtrlMoveEne_UpdateFleeWander /
-// CtrlMoveEne_ScanGimmickTargets). Former virtual mirror deleted: all calls now go through
-// CtrlMoveEneSub (inherited CfObject virtuals) or CfObject*.
-struct CFunc8008F9ECSub {
-    void* vtable;                       // 0x00
-    u8 _pad04[0xC4 - 0x04];           // 0x04-0xC3
-    void* field_C4;                   // 0xC4 target word (null-checked)
-};
-
-// +0x98 / +0xC4 data words of the move sub-object (read by CtrlMoveEne_UpdateMoveHeading /
-// CtrlMoveEne_RunMoveStateMachine). Former virtual mirror deleted: all calls now go through
-// CtrlMoveEneSub (inherited CfObject virtuals) or CfObject*.
-struct CFunc8008EF04Sub {
-    void* vtable;                       // 0x00
-    u8 _pad04[0x98 - 0x04];           // 0x04-0x97
-    void* field_98;                   // 0x98
-    u8 _pad9C[0xC4 - 0x9C];           // 0x9C-0xC3
-    void* field_C4;                   // 0xC4
-};
-
-// Object behind the move sub's +0x98 word (CtrlMoveEne_UpdateMoveHeading tests +0x7A4).
-struct CFunc8008EF04Sub98 {
-    u8 _pad[0x7A4];                 // 0x00-0x7A3
-    u32 field_7A4;                  // 0x7A4 flags
 };
 
 // Movement sub-object behind CCtrlMoveData::field_0x28 (the same object
@@ -235,6 +250,12 @@ public:
     virtual void CfObjectMove_releaseSlotById(int arg);  //0x1D0
     virtual void CfObjectMove_recordMoveValue(float value);  //0x1D4
     virtual float* CfObjectMove_getMovementRate();  //0x1D8 (movement-rate query)
+
+    // Movement rate over the rate scale (callers check the scale first).
+    f32 getRateRatio() {
+        f32 scale = *(f32*)CfObject_getMoveRateScale();
+        return *CfObjectMove_getMovementRate() / scale;
+    }
 };
 
 
@@ -269,27 +290,6 @@ struct CFunc8008B9C0Target {
     f32 field_0x508;            // 0x508
 };
 
-// Global coli-probe object behind sEneColiProbe (CtrlMoveEne_TrackMoveTarget passes it to
-// ColiWalkSegment).
-struct CFunc8008CDE8Probe {
-    u8 _pad[0x60];              // 0x00-0x5F
-    f32 field_0x60;             // 0x60
-    f32 field_0x64;             // 0x64
-    f32 field_0x68;             // 0x68
-};
-
-// Circular gimmick list returned by getReslistB48 (same layout as
-// CfGimmickList): head node at +0x04 is the sentinel, nodes terminate when
-// they wrap back to it.
-struct CFunc8009156CNode {
-    CFunc8009156CNode* next;        // 0x00
-    u8 _pad04[0x08 - 0x04];         // 0x04-0x07
-    CfObject* object;                 // 0x08
-};
-struct CFunc8009156CList {
-    u8* field_00;                   // 0x00
-    CFunc8009156CNode* head;        // 0x04
-};
 
 // ---------------------------------------------------------------------------
 // CtrlMoveEne_InitBattleMove views
@@ -327,6 +327,7 @@ struct CFunc8008E760Obj {
     f32 field_44D8;                                     // 0x44D8
     u8 _pad44DC[0x45C0 - 0x44DC];                       // 0x44DC-0x45BF
     u16 field_45C0;                                     // 0x45C0
+    u16 field_45C2;                                     // 0x45C2
     u16 field_45C4;                                     // 0x45C4
     u16 field_45C6;                                     // 0x45C6
 };
@@ -335,12 +336,6 @@ struct CFunc8008E760Obj {
 struct CFunc8008E760B89 {
     u8 _pad[0x8C];                                      // 0x00-0x8B
     f32 field_8C;                                       // 0x8C
-};
-
-// CPartsChange_FindPartsElem result: the +0x24 mode byte CtrlMoveEne_InitBattleMove tests.
-struct CFunc8008E760Elem {
-    u8 _pad[0x24];                                      // 0x00-0x23
-    u8 field_24;                                        // 0x24
 };
 
 // Stack block passed to InitRecord / CPartsChange_ProcessPartyInfo (CfPartyInfo layout:
@@ -375,7 +370,7 @@ struct CFunc8008E760Data {
 struct CFunc80090DB4Sub {
     void* vtable;                       // 0x00
     u8 _pad04[0x98 - 0x04];                             // 0x04-0x97
-    void* field_98;                                     // 0x98
+    CfObjectModelSub98* field_98;                       // 0x98 (CfObjectModel::mSubObj98)
     u8 _pad9C[0xC4 - 0x9C];                             // 0x9C-0xC3
     void* field_C4;                                     // 0xC4
     u8 _padC8[0x63C - 0xC8];                            // 0xC8-0x63B
@@ -424,7 +419,7 @@ struct CFunc8008D51CObj {
 struct CFunc8008FE8CSub {
     void* vtable;                       // 0x00
     u8 _pad04[0x98 - 0x04];                             // 0x04-0x97
-    void* field_98;                                     // 0x98
+    CfObjectModelSub98* field_98;                       // 0x98 (CfObjectModel::mSubObj98)
     u8 _pad9C[0xC4 - 0x9C];                             // 0x9C-0xC3
     void* field_C4;                                     // 0xC4
     u8 _padC8[0x63C - 0xC8];                            // 0xC8-0x63B
@@ -457,6 +452,7 @@ struct CFunc80091864Actor {
     f32 field_44D8;                                     // 0x44D8
     u8 _pad44DC[0x45C0 - 0x44DC];                       // 0x44DC-0x45BF
     u16 field_45C0;                                     // 0x45C0 (lookupCA0ById id)
+    u16 field_45C2;                                     // 0x45C2
     u16 field_45C4;                                     // 0x45C4
     u16 field_45C6;                                     // 0x45C6
 };
@@ -483,6 +479,12 @@ extern const f32 lbl_eu_804FB9C8[];
 
 } // namespace cf
 
+inline f32 cf::CtrlMoveEne::getMoveRate() {
+    return *(f32*)mpDataPtr->mPosObj->CfObject_getMoveRateScale()
+               ? ((CtrlMoveEneSub*)mpDataPtr->mPosObj)->getRateRatio()
+               : 0.0f;
+}
+
 // C-linkage imports/exports (retail symbol names - keep linkage/signatures
 // verbatim): __ptmf_test is the compiler-rt PTMF predicate; moveBaseSyncVel is
 // defined in CtrlMoveBase.cpp; CtrlMoveEne_TickMoveControl / CtrlMoveEne_CheckKeepMoving in this TU. The
@@ -501,12 +503,13 @@ extern "C" void moveBaseChase(cf::CtrlMoveEne* self, ml::CVec3* out,
                               const ml::CVec3* src);
 // Circular gimmick-object list accessor (CfGimmick.cpp) and battle-event
 // helper (CfObjectImpl.cpp); testActorStatus queries an actor word (CfAct.cpp).
-cf::CFunc8009156CList* getReslistB48();
+reslist<cf::CfObject*>* getReslistB48();  // CfGameManager +0xB48 gimmick-object list
 // Icon-display helper (CActParamAnim.cpp).
 // bdat row-value reader (CfObjectEne.cpp): (obj, column, row) -> raw word.
 // Move-data approach helper (CtrlMoveBase.cpp) and coli segment probe used by
 // CtrlMoveEne_TrackMoveTarget (retail C-ABI names).
-extern "C" int moveBaseRoute(cf::CtrlMoveEne* self, ml::CVec3* pos, int flag);
+// Downward segment sweep (same declaration as CtrlAct.hpp).
+extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f,
                              void* g);
 // Global coli probe object (retail .sbss pointer) and the probe-block buffer
@@ -584,8 +587,6 @@ extern "C" void unregisterBattleActor(void* self, void* obj);
 // Heading-difference cosine threshold (CtrlMoveEne_UpdateMoveHeading compares against it).
 // CtrlMoveEne_ProbeApproachPoint scan constants: mtRand(201) walk scale, ground-probe depth,
 // height band and the fall-gap thresholds (upper 0.5 / lower 1.5 scales).
-extern const f32 _lbl_eu_80666604;  // 10000 (init best gap)
-extern const f32 _lbl_eu_80666608;  // CtrlMoveEne_InitBattleMove field_0x16C fallback (mode byte != 3)
 // CtrlMoveEne_TrackMoveTarget turn-probe constants: random-walk scale (-1), pi/2 turn bias.
 // CtrlMoveEne_UpdateFleeWander rand-scaled heading constants (angle scale, lerp offsets).
 // CtrlMoveEne_ScanGimmickTargets gimmick-scan distance threshold.
@@ -598,59 +599,7 @@ extern const f32 _lbl_eu_80666608;  // CtrlMoveEne_InitBattleMove field_0x16C fa
 // MWCC int->float conversion doubles (CtrlMoveEne_InitMoveHook): 80666620 is the signed
 // 2^52+2^31 constant, 80666650 the plain 2^52 constant.
 // CtrlMoveEne_CheckKeepMoving bdat-state pointer (retail .sdata word).
-// bdat column-name table CtrlMoveEne_InitMoveHook passes to getEneBdatColumn (+0xA column).
-extern const char lbl_eu_804FB9E8[];
 
-// Ptmf hook constants: the ctor installs a null pointer-to-member (MWCC emits
-// the compiler-runtime null PTMF reference itself) and then the hook at
-// sEneMoveHookDefault; CtrlMoveEne_InitMoveHook installs the hooks at
-// sEneMoveHookTable + 0x118 / 0x124 / 0x130.
-extern void (cf::CtrlMoveEne::*const sEneMoveHookDefault)();
-typedef void (cf::CtrlMoveEne::*CfMoveDispatchPtmf)(void* a, void* b);
-struct CfMoveHookPtmfs {
-    u8 _pad[0x118];                                  // 0x00-0x117
-    void (cf::CtrlMoveEne::*hook118)();             // 0x118
-    void (cf::CtrlMoveEne::*hook124)();             // 0x124
-    void (cf::CtrlMoveEne::*hook130)();             // 0x130
-};
-// Full hook-table view (adds the +0x13C..+0x1B4 records used by
-// CtrlMoveEne_InitMoveList / CtrlMoveEne_InitBattleMove / CtrlMoveEne_StepMoveEntry). Declared as the symbol's
-// extern type so member access emits the retail addi + base-load ptmf copy.
-struct CfMoveHookPtmfsAll {
-    u8 _pad[0x118];                                  // 0x00-0x117
-    void (cf::CtrlMoveEne::*hook118)();             // 0x118
-    void (cf::CtrlMoveEne::*hook124)();             // 0x124
-    void (cf::CtrlMoveEne::*hook130)();             // 0x130
-    void (cf::CtrlMoveEne::*hook13C)();             // 0x13C
-    void (cf::CtrlMoveEne::*hook148)();             // 0x148
-    void (cf::CtrlMoveEne::*hook154)();             // 0x154
-    void (cf::CtrlMoveEne::*hook160)();             // 0x160
-    void (cf::CtrlMoveEne::*hook16C)();             // 0x16C
-    void (cf::CtrlMoveEne::*hook178)();             // 0x178
-    void (cf::CtrlMoveEne::*hook184)();             // 0x184
-    void (cf::CtrlMoveEne::*hook190)();             // 0x190
-    void (cf::CtrlMoveEne::*hook19C)();             // 0x19C
-    void (cf::CtrlMoveEne::*hook1A8)();             // 0x1A8 (CtrlMoveEne_StepMoveEntry)
-    void (cf::CtrlMoveEne::*hook1B4)();             // 0x1B4 (CtrlMoveEne_StepMoveEntry)
-};
-extern const CfMoveHookPtmfsAll sEneMoveHookTable;
-// CtrlMoveEne_InitMoveList's extension of the hook table (+0x13C / +0x148 records).
-struct CfMoveHookPtmfsE2D4 {
-    u8 _pad[0x13C];                                  // 0x00-0x13B
-    void (cf::CtrlMoveEne::*hook13C)();             // 0x13C
-    void (cf::CtrlMoveEne::*hook148)();             // 0x148
-};
-// CtrlMoveEne_InitBattleMove's extension of the hook table (+0x154 / +0x160 / +0x16C
-// records).
-struct CfMoveHookPtmfsE760 {
-    u8 _pad[0x154];                                  // 0x00-0x153
-    void (cf::CtrlMoveEne::*hook154)();             // 0x154
-    void (cf::CtrlMoveEne::*hook160)();             // 0x160
-    void (cf::CtrlMoveEne::*hook16C)();             // 0x16C
-};
-// Ptmf hook constant installed by CtrlMoveEne_ScanGimmickTargets (3-word record at
-// sEneGimmickScanHook).
-extern void (cf::CtrlMoveEne::*const sEneGimmickScanHook)();
 // Secondary vtable installed at +0x48 by the ctor.
 extern const u8 lbl_eu_805279FC[];
 

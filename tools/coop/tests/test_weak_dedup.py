@@ -407,6 +407,15 @@ class KeepAlignmentTest(unittest.TestCase):
         self.assertEqual(ranges[1], [(0xC, 0x14)])
         self.assertEqual(zero[1], [(0x14, 0x18)])
 
+    def test_leading_padding_of_dropped_object_goes_with_it(self):
+        # 0xB-byte kept string, 1 zero pad byte, dropped 8-aligned object at
+        # 0xC..0x18, then a 4-aligned string table: mwld packs the table at 0xC.
+        f = self.fake([4, 8, 4])
+        f.contents[1] = bytes(0x28)
+        ranges, zero = W._keep_alignment(f, {1: [(0xC, 0x18)]})
+        self.assertEqual(ranges[1], [(0xB, 0x17)])
+        self.assertEqual(zero[1], [(0x17, 0x18)])
+
     def test_already_aligned_object_is_untouched(self):
         ranges, zero = W._keep_alignment(self.fake([4, 4, 4]), {1: [(0xC, 0x18)]})
         self.assertEqual(ranges[1], [(0xC, 0x18)])

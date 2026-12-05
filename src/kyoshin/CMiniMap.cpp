@@ -456,15 +456,6 @@ struct MiniMapList {
     void* field_00;                  // 0x00
     MiniMapListNode* head;           // 0x04
 };
-struct MiniMapCleanupNode {
-    MiniMapCleanupNode* next;        // 0x00
-    u8 pad04[0xB8 - 0x04];
-    char name[0x40];                 // 0xB8
-};
-struct MiniMapCleanupList {
-    u8 pad[0x14];
-    MiniMapCleanupNode* first;       // 0x14 (sentinel == &first)
-};
 struct MiniMapCase2Elem {
     f32 x;                           // 0x00
     f32 y;                           // 0x04
@@ -510,34 +501,27 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
     self->mReady = 0;
     closeFileHandle(&self->mFileHandle);
     if (self->mLayout0C != 0) {
-        MiniMapCleanupList* list;
-        MiniMapCleanupNode* node;
-        MiniMapCleanupNode* end;
-        MiniMapCleanupNode* next;
+        nw4r::lyt::Pane::PaneList* list;
+        nw4r::lyt::Pane::PaneList::Iterator it;
         MiniMapLayout* lay;
         nw4r::lyt::Pane* pane;
-        const char* pf;
-        const char* ps;
         // Registered marker lists (per-row pane-name table).
         for (u8 i = 0; sMiniMapCleanupPaneNames[i] != 0; i++) {
-            list = (MiniMapCleanupList*)(
-                (MiniMapLayout*)self->mLayout0C)->mgr->FindPaneByName((const char*)sMiniMapCleanupPaneNames[i], true);
-            node = list->first;
-            end = (MiniMapCleanupNode*)&list->first;
+            list = &((MiniMapLayout*)self->mLayout0C)->mgr->FindPaneByName(
+                (const char*)sMiniMapCleanupPaneNames[i], true)->GetChildList();
+            it = list->GetBeginIter();
             lay = (MiniMapLayout*)self->mLayout0C;
-            while (node != end) {
-                next = node->next;
-                if (!node) {
-                    nw4r::db::Panic((const char*)lbl_eu_8052CB40, 573, (const char*)lbl_eu_8052CB1C);
-                }
-                pane = (nw4r::lyt::Pane*)lay->mgr->FindPaneByName(node->name, true);
+            while (it != list->GetEndIter()) {
+                nw4r::lyt::Pane::PaneList::Iterator next = it;
+                ++next;
+                pane = (nw4r::lyt::Pane*)lay->mgr->FindPaneByName(it->GetName(), true);
                 if (pane && pane->GetParent()) {
                     pane->GetParent()->RemoveChild(
                         pane);
                     pane->~Pane();
                     CLibLayout::deleteTextboxOrPicture(pane);
                 }
-                node = next;
+                it = next;
             }
         }
         // Fixed clock-label textboxes created by OnFileEvent.
@@ -563,26 +547,20 @@ void MiniMapTeardownMarkerPanes(CMiniMap* self) {
             CLibLayout::deleteTextboxOrPicture(pane);
         }
         // 'panemapmark' holder list (layout pointer hoisted like retail).
-        list = (MiniMapCleanupList*)(
-            (MiniMapLayout*)self->mLayout0C)->mgr->FindPaneByName("pic_map", true);
-        node = list->first;
-        end = (MiniMapCleanupNode*)&list->first;
+        list = &((MiniMapLayout*)self->mLayout0C)->mgr->FindPaneByName("pic_map", true)->GetChildList();
+        it = list->GetBeginIter();
         lay = (MiniMapLayout*)self->mLayout0C;
-        pf = (const char*)lbl_eu_8052CB40;
-        ps = (const char*)lbl_eu_8052CB1C;
-        while (node != end) {
-            next = node->next;
-            if (!node) {
-                nw4r::db::Panic(pf, 573, ps);
-            }
-            pane = (nw4r::lyt::Pane*)lay->mgr->FindPaneByName(node->name, true);
+        while (it != list->GetEndIter()) {
+            nw4r::lyt::Pane::PaneList::Iterator next = it;
+            ++next;
+            pane = (nw4r::lyt::Pane*)lay->mgr->FindPaneByName(it->GetName(), true);
             if (pane && pane->GetParent()) {
                 pane->GetParent()->RemoveChild(
                     pane);
                 pane->~Pane();
                 CLibLayout::deleteTextboxOrPicture(pane);
             }
-            node = next;
+            it = next;
         }
 
         // Reset marker-table and gimmick-view working state.
@@ -653,22 +631,19 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
     if (sMiniMapFrameCounter++ > 30) {
         sMiniMapFrameCounter = 0;
         for (u8 i = 0; sMiniMapCleanupPaneNames[i] != 0; i++) {
-            MiniMapCleanupList* clist =
-                (MiniMapCleanupList*)self->m0C->m10->FindPaneByName((const char*)sMiniMapCleanupPaneNames[i], true);
-            MiniMapCleanupNode* node = clist->first;
-            while (node != (MiniMapCleanupNode*)&clist->first) {
-                if (!node) {
-                    nw4r::db::Panic((const char*)lbl_eu_8052CB40, 573, (const char*)lbl_eu_8052CB1C);
-                }
-                MiniMapCleanupNode* next = node->next;
-                nw4r::lyt::Pane* pane = (nw4r::lyt::Pane*)self->m0C->m10->FindPaneByName(node->name, true);
+            nw4r::lyt::Pane::PaneList& clist =
+                self->m0C->m10->FindPaneByName((const char*)sMiniMapCleanupPaneNames[i], true)->GetChildList();
+            for (nw4r::lyt::Pane::PaneList::Iterator it = clist.GetBeginIter(); it != clist.GetEndIter();) {
+                nw4r::lyt::Pane::PaneList::Iterator next = it;
+                ++next;
+                nw4r::lyt::Pane* pane = (nw4r::lyt::Pane*)self->m0C->m10->FindPaneByName(it->GetName(), true);
                 if (pane && pane->GetParent()) {
                     pane->GetParent()->RemoveChild(
                         pane);
                     pane->~Pane();
                     CLibLayout::deleteTextboxOrPicture(pane);
                 }
-                node = next;
+                it = next;
             }
         }
         MiniMapRebuildGimmickPanes(self->m17C);
@@ -1701,13 +1676,9 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
             nw4r::lyt::PaneList& children = p->GetChildList();
             for (nw4r::lyt::PaneList::Iterator it = children.GetBeginIter();
                  it != children.GetEndIter(); ++it) {
-                nw4r::lyt::Pane* child = it.operator->();
                 nw4r::math::VEC3 tmp(0.0f, 0.0f,
                                      0.0f);
-                if (child == NULL) {
-                    nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
-                }
-                child->SetRotate(tmp);
+                it->SetRotate(tmp);
             }
         }
     } else if (cf::CfGameManager::getInstance()->getCameraDataBlock() != NULL) {
@@ -1728,11 +1699,7 @@ void MiniMapUpdateMapView(MiniMapSelf* self) {
             nw4r::lyt::PaneList& children = p->GetChildList();
             for (nw4r::lyt::PaneList::Iterator it = children.GetBeginIter();
                  it != children.GetEndIter(); ++it) {
-                nw4r::lyt::Pane* child = it.operator->();
-                if (child == NULL) {
-                    nw4r::db::Panic((const char*)lbl_eu_8052CB40, 0x23D, (const char*)lbl_eu_8052CB1C);
-                }
-                child->SetRotate(gv);
+                it->SetRotate(gv);
             }
         }
     }

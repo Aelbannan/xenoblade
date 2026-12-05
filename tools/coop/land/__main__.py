@@ -151,11 +151,9 @@ def main(argv=None) -> int:
     sub.add_parser("verify-staged")
     sub.add_parser("install-hook")
     argv = sys.argv[1:] if argv is None else argv
-    if argv and argv[0] in ("check", "apply", "adopt") and os.environ.get("XB_LAND_OWNER") != "1":
-        # These judge and ledger the WHOLE tree; a worker agent running one
-        # mid-wave would bless (or be blamed for) other agents' edits.
-        print(f"land {argv[0]}: orchestrator only (set XB_LAND_OWNER=1)", file=sys.stderr)
-        return 2
+    # Single-agent workflow (2026-12-05): whoever works in the tree gates it.
+    # check/apply/adopt judge and ledger the WHOLE tree, so only one agent may
+    # edit the main tree at a time.
     if argv and argv[0] == "apply":
         return runner.main(argv[1:])
     if argv and argv[0] == "pack":

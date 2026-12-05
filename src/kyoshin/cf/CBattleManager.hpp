@@ -68,8 +68,8 @@ namespace cf{
         virtual void CBattleMan_ClearStateMask(u32 mask); //0x20
         virtual void CBattleMan_ZeroStateMask(); //0x24
         virtual s32 CheckUnk84Flag(u32 mask); //0x28
-        virtual void CBattleMan_TickVision(); //0x2C
-        virtual void* CBattleMan_QueryVision(); //0x30
+        virtual int CBattleMan_TickVision(CVisionObjV* obj, CVisionObjV* target); //0x2C
+        virtual int CBattleMan_QueryVision(void* obj, void* obj2); //0x30
         virtual void CBattleMan_SetTimers(float a, float b, unsigned long c); //0x34
         virtual void CBattleMan_ResetTimer(); //0x38
         virtual void CBattleMan_EmitVisionEvent(void* arg); //0x3C

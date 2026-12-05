@@ -1925,7 +1925,7 @@ extern "C" void walkListByItemId(u32 arg1, u32 arg2) {
         }
         u16 id = getItemId__Q22cf13CfGameManagerFv((void*)(node + 0x3E9C));
         if (arg1 == id) {
-            ((CfObjectPcSetupFrameFn)CfObjectPc_setupFrame)(  // DEBT(callcast): name mangles 1 param (...FPQ22cf10CfObjectPc) but retail callers set extra r4
+            CfObjectPc_setupFrame(
                 reinterpret_cast<cf::CfObjectPc*>(node), arg2);
         }
         linkItemNode__Q22cf13CfGameManagerFv((F8C0IteratorNode*)&dest, &outerIter, 0);

@@ -201,3 +201,32 @@ class FullMatchGateTests(unittest.TestCase):
                     update_target_result(config, "f", status="FULL_MATCH", instruction_match=100.)
                 self.assertEqual(sync_results_from_attempts(config, [{"target_id": "f", "status": "FULL_MATCH", "instruction_match": 100.}]), 0)
             self.assertEqual(json.loads(path.read_text()), original)
+
+
+class Sdata2RelayTest(unittest.TestCase):
+    """The linker 8-aligns each 8-byte .sdata2 object from the absolute base."""
+
+    def _spans(self, syms, base):
+        from tools.coop.lib import full_match
+        fake = mock.Mock(names=["", ".text", ".sdata2"], syms=syms)
+        full_match._linked_object_offsets.cache_clear()
+        with tempfile.NamedTemporaryFile() as f, mock.patch.object(full_match, "_Elf", return_value=fake):
+            return full_match._linked_object_offsets(Path(f.name), 0, 0, ".sdata2", base)
+
+    def test_double_after_float_gains_hole_at_4_mod_8_base(self):
+        # (name, value, size, info, other, shndx): float @0, double @8 (object pads 4).
+        syms = [(0, 0, 4, 1, 0, 2), (0, 8, 8, 1, 0, 2), (0, 0, 0, 3, 0, 2)]
+        self.assertEqual(self._spans(syms, 0x1000), ((0, 4, 0), (8, 8, 8)))
+        # Base 4 (mod 8): float at +0, double 8-aligned at absolute +4 -> +4.
+        self.assertEqual(self._spans(syms, 0x1004), ((0, 4, 0), (8, 8, 4)))
+
+    def test_section_address_maps_addends_inside_objects(self):
+        from tools.coop.lib import full_match
+        spans = ((0, 4, 0), (8, 8, 4))
+        fn = mock.Mock()
+        fn.path.stat.return_value = mock.Mock(st_mtime_ns=0, st_size=0)
+        with mock.patch.object(full_match, "_LINKER_RELAID", (".sdata2",)), \
+             mock.patch.object(full_match, "_linked_object_offsets", return_value=spans):
+            self.assertEqual(full_match._section_address(fn, ".sdata2", 12, {".sdata2": 0x1004}), 0x1004 + 8)
+            self.assertEqual(full_match._section_address(fn, ".sdata2", 2, {".sdata2": 0x1004}), 0x1006)
+            self.assertEqual(full_match._section_address(fn, ".sdata", 12, {".sdata": 0x1004}), 0x1010)

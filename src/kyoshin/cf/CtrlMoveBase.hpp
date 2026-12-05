@@ -103,3 +103,4 @@ void maskMoveChildFlags(maskMoveChildFlags_obj* self);
 void writeMoveSlotFloat(void* obj, f32 value);
 int moveBaseScnCmd(cf::CCtrlMoveBase* self);
 int moveBaseQuery(cf::CCtrlMoveBase* self, ml::CVec3* out);
+int moveBaseRoute(cf::CCtrlMoveBase* self, const ml::CVec3* src, int flag);

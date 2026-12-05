@@ -723,12 +723,32 @@ def _keep_alignment(elf: _Elf, excl: dict[int, list[tuple[int, int]]]):
         if al > 1:
             d = starts.setdefault(sy[5], {})
             d[sy[1]] = max(d.get(sy[1], 1), al)
+    # Object extents (start, start + size) per section: the zero bytes between
+    # a surviving object's end and an excluded object are that excluded
+    # object's *leading* alignment padding (e.g. 4 bytes in front of an
+    # 8-aligned RTTI name string).  mwld drops them with the object and
+    # re-pads for the next surviving object's own alignment (below).
+    extents: dict[int, list[tuple[int, int]]] = {}
+    for sy in elf.syms:
+        if sy[5] >= elf.shnum or (sy[3] & 0xF) in (STT_SECTION, STT_FILE) or not sy[2]:
+            continue
+        extents.setdefault(sy[5], []).append((sy[1], sy[1] + sy[2]))
     out: dict[int, list[tuple[int, int]]] = {}
     zero: dict[int, list[tuple[int, int]]] = {}
     for sec, rs in excl.items():
         if elf.names[sec] == ".text" or sec not in starts:
             out[sec] = rs
             continue
+        nobits = elf.sh[sec][1] == SHT_NOBITS if hasattr(elf, "sh") else False
+        body = elf.contents[sec]
+        grown = []
+        for a, b in _merge(rs):
+            prev = max((e for s, e in extents.get(sec, ()) if s < a), default=None)
+            if prev is not None and prev < a and (
+                    nobits or (len(body) >= a and not any(body[prev:a]))):
+                a = prev
+            grown.append((a, b))
+        rs = grown
         cut, new = 0, []
         for a, b in _merge(rs):
             al = 1 if any(a2 <= b < b2 for a2, b2 in rs) else starts[sec].get(b, 1)
@@ -827,7 +847,7 @@ def rewrite(elf: _Elf, excl: dict[int, list[tuple[int, int]]], weak: set[int]) -
 _VIEW_DIR = Path(tempfile.gettempdir()) / "xeno_weak_dedup"
 # Bump when rewrite() changes what it writes for the same exclusions, or when
 # the exclusion rule changes.
-_REWRITE_VERSION = "4:reloc-aware-retail-evidence"
+_REWRITE_VERSION = "5:drop-leading-align-padding"
 
 
 def linked_view(decomp_object: Path, project_root: Path, region: str, unit_hint: str,

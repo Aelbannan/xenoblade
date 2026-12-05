@@ -15,7 +15,14 @@ struct CItemParam;
 struct CItemExt;
 
 extern "C" void* CtrlObjectParam_GetCharEntry(u32); extern "C" void CtrlObjectParam_WriteEquipSlotValue(void*, unsigned long, void*); extern "C" u32 CtrlObjectParam_FindCharByItemInst(void*); extern "C" void CtrlObjectParam_RecollectArtsRows(void*); // zero-line fix: decls w/o shifting -ipa line numbers
-extern "C" void UIWin_CreateB4790Win(void* box, int flags);
+extern "C" void UIWin_CreateB4790Win(void* box, int flags); char* spItemBlock;
+
+// Data definitions in retail emission order (.sdata column pointers here; the
+// .data name tables and remaining .sdata objects follow CItemRec_packFromBdat,
+// which reads the tables through their extern declarations). Short literals
+// pool into .sdata2, longer ones into .rodata, in definition order.
+const char* sItemNameColumnA = "name";
+const char* sItemNameColumnB = "qst_name";
 
 // Sum the party inventory counts for two item kinds, read six BDAT
 // probability/entry columns, weight-adjust them, then roll a weighted
@@ -186,6 +193,31 @@ void CItemRec_packFromBdat(CItemRec* rec, u32 a, u32 b, u32 c, u32 d) {
     w = __rlwimi(w, t3.b[0], 0, 25, 31);
     rec->field_00 = w;
 }
+
+const char* sItemNameTableA[7] = {"", "lower_E", "lower_D", "lower_C", "lower_B", "lower_A", "lower_S"};
+const char* sItemNameTableB[7] = {"", "upper_E", "upper_D", "upper_C", "upper_B", "upper_A", "upper_S"};
+const char* sItemNameTableC[7] = {"", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S"};
+CItemSlotSizeRange sItemSlotSizeRange[4] = {{20, 30}, {32, 40}, {80, 90}, {92, 99}};
+char* sItemSingleColumn = "jwl_skill1";
+s32 sItemIntroSortDepth = -4;
+s32 sItemIntroSortHalfDepth = -4;
+char sItemSortNamePrefix[3] = "\xC2\xB6"; // UTF-8 pilcrow
+char* sTwoColPickColumnA = "crystal1";
+char* sTwoColPickColumnB = "crystal1Per";
+char* sThreeColColumnA = "wpn1";
+char* sThreeColColumnB = "wpn1Per";
+char* sThreeColColumnC = "wpn1_slot";
+char* sTwoColColumnA = "uni_wpn1";
+char* sTwoColColumnB = "uni_wpn1Per";
+char* sThreeColAltColumnA = "equip1";
+char* sThreeColAltColumnB = "equip1Per";
+char* sThreeColAltColumnC = "equip1_slot";
+char* sTwoColAltColumnA = "uni_equip1";
+char* sTwoColAltColumnB = "uni_equip1Per";
+char* sSubColumnsColumnA = "arts1";
+char* sSubColumnsColumnB = "arts1Per";
+char* sForcedColumnA = "materia1";
+char* sForcedColumnB = "materia1Per";
 
 // Category-driven item-name refresh on an inventory slot (52-byte CItemExt):
 // clear the count, then re-derive it from the BDAT name column when the
@@ -623,8 +655,8 @@ void CItemData_refreshShuffle(u32 unused, CItemData* self) {
     u32 rnd2 = (u16)ml::math::mtRand(1, t6.b[0] + 1);
     u32 idx = (byte1 == 2) ? 2 : 0;
     if (ml::math::mtRand(100) < 25) idx++;
-    u8 min = sItemSlotSizeRange[2 * idx];
-    u8 max = sItemSlotSizeRange[2 * idx + 1];
+    u8 min = sItemSlotSizeRange[idx].min;
+    u8 max = sItemSlotSizeRange[idx].max;
     s32 slot = 0;
     s32 total = 0;
     // if-else-if chain: retail lowers the per-category dispatch as bne-skip
@@ -741,8 +773,8 @@ void CItem_refRow2(u32 unused, CItemData* self) {
     // is live from here to the end of the loop (an indexing loop would keep a
     // scaled index instead).
     u16* hp = halfs;
-    u8 min = sItemSlotSizeRange[2 * n];
-    n = sItemSlotSizeRange[2 * n + 1];
+    u8 min = sItemSlotSizeRange[n].min;
+    n = sItemSlotSizeRange[n].max;
     for (i = 0; i < 4; i++, hp++) {
         // && form: retail lowers this as beq/bge both branching forward to
         // the zero path (an || form flips the branch layout).
@@ -1000,6 +1032,8 @@ extern "C" void CItem_AddBlockCountClamped(u32 value) {
 }
 
 void* CItemBlock_getPtr20E8(void) { return (void*)((CItemBlockCounters*)spItemBlock)->mCountE8; }
+
+u16 sItemFamFlagTable[6] = {3, 5, 6, 7, 8, 0xB};
 
 // Enable/disable the family flag for kind v: set (or clear) bit (1<<v) in
 // the word at block+0x12108 when v matches one of the six u16 entries of

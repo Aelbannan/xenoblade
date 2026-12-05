@@ -78,6 +78,8 @@ CAIAction::CAIAction() {
 
 } // namespace cf
 
+cf::CAIActionTable* gAIActionTable;
+
 // Soft-cap ~96.02941%: MWCC fuses first dest store to stwux; retail is stwx+add
 // (src in r9, 8-then-4). ring.queue.slots[]/dstBytes identical; dual buffer aliases regress.
 // EQUIVALENT blocked by ring-loop bounds / Z3 timeout. No insn_patches/asm void.
@@ -185,7 +187,7 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc2(cf::CAIActionSlot* inA, cf::CAIAct
 }
 
 void clearAIActionTable__Fv() {
-    lbl_eu_806641B0 = 0;
+    gAIActionTable = 0;
 }
 void cf::CAIAction::CAIAction_setOwner(u32 owner) {
     unkB14 = owner;
@@ -530,12 +532,12 @@ void aiActionClearBits0006(void* self) {
     static_cast<cf::CAIAction*>(self)->ring.unk4 &= ~0x0006;
 }
 
-// Loads the AI config table pointer into lbl_eu_806641B0 and walks the
+// Loads the AI config table pointer into gAIActionTable and walks the
 // variable-length entries once (copying each art name to a scratch buffer),
 // so that later lookups can rely on the cached table pointer.
 void initAIActionTable(void* tableArg) {
     cf::CAIActionTable* table = (cf::CAIActionTable*)tableArg;
-    lbl_eu_806641B0 = table;
+    gAIActionTable = table;
     u32 raw = table->count;
     s32 count = (s32)(u16)__rlwimi((raw << 8) & 0xFF00, raw, 24, 24, 31);
     const u8* ep = (const u8*)table->entries;
@@ -2684,7 +2686,7 @@ extern "C" void aiRebootAction(cf::CAIAction* self) {
         ((cf::CObjectParam*)((u8*)self->unkB14 + 0x3E9C))->CObjectParam_signalActionEnd(0);
     }
 }
-// Walks the AI config table (*lbl_eu_806641B0): finds the entry whose id
+// Walks the AI config table (*gAIActionTable): finds the entry whose id
 // matches (0x70/0x65 derived from the party flags when sel == 0, else sel
 // itself) and whose arts id matches (the party's current arts id when
 // sel == 0, else 0). The table's u16 fields are stored byte-swapped
@@ -2695,7 +2697,7 @@ extern "C" void aiRebootAction(cf::CAIAction* self) {
 // sel doubles as the lookup id throughout: retail keeps it in one
 // callee-saved register, re-derived to 0x70/0x65/0x63 as the walk proceeds.
 extern "C" void aiInstallArts(cf::CAIAction* self, u32 sel) {
-    cf::CAIActionTable* table = lbl_eu_806641B0;
+    cf::CAIActionTable* table = gAIActionTable;
     u32 want;
     u32 raw = table->count;
     u16 count = (u16)__rlwimi((raw << 8) & 0xFF00, raw, 24, 24, 31);

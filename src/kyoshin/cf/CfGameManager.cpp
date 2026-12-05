@@ -1245,7 +1245,7 @@ void cf::CfGameManager::stubEmptyD(int flag, int enable) {}
 void cf::CfGameManager::stubEmptyE() {}
 void* cf::CfGameManager::getNullPtrA() { return nullptr; }
 void* cf::CfGameManager::getNullPtrB() { return nullptr; }
-void* cf::CfGameManager::getNullPtrC() { return nullptr; }
+void* cf::CfGameManager::getNullPtrC(u32 mask) { return nullptr; }
 // Slot +0x124 base: retail returns nullptr from the real virtual member.
 void* cf::CfObject::CfObject_getIndexedNodeMatrix(u32) const {
     return nullptr;

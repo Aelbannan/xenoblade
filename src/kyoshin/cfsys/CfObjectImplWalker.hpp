@@ -982,7 +982,6 @@ int IdTable_QuerySumMaxFloat(void* obj, u32 id, u32* outA, u32* outB, f32* outC)
 int IdTable_QuerySumFloat(void* obj, u32 id, u32* outA, f32* outB);
 int IdTable_GetSum(void* obj, u32 id, u32* outA);
 u32 func_80084654__Q22cf13CfGameManagerFv(int flag);
-int getNullPtrC__Q22cf13CfGameManagerFv(u32 mask);
 // NOTE: real decl below returns cf::CfWalkEA444* via overload-free rename.
 
 // Action/art play + system helpers.

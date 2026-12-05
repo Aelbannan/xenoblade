@@ -291,7 +291,8 @@ public:
     // Retail callers pass (0x1000, 0/1); the body is empty.
     static void stubEmptyD(int flag, int enable);
     void stubEmptyE();
-    static void* getNullPtrC();
+    // Debug-flag gate (retail returns 0); callers pass a flag mask (8, 0x800).
+    static void* getNullPtrC(u32 mask);
     void processEffectList();
     void processEventList();
     void func_8007FF6C();
@@ -359,7 +360,7 @@ public:
     static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, u32 fifth);
     static void notifyCameraManager();
     static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
-    bool isCameraReady();
+    static bool isCameraReady();
     static void getCamManagerData(u32 mode);
     static UnkClass_800821F8* getCameraDataBlock();
     CfObject* getActiveCameraObject();

@@ -108,7 +108,7 @@ extern "C" void Walker_OnBattleChange(cf::CfObjectImplWalker* self) {
     // Gate: needs a bound battle object, the 0x800 state clear, and bit 0x80
     // in its flag word.
     if (self->field_18->field_3F60 == 0) goto L2DE0;
-    if (getNullPtrC__Q22cf13CfGameManagerFv(0x800) != 0) goto L2DE0;
+    if (cf::CfGameManager::getNullPtrC(0x800) != 0) goto L2DE0;
     if (!(((cf::CfWalkBfObj*)(uintptr_t)self->field_18->field_3F60)->field_4EC &
           0x80)) {
         goto L2DE0;

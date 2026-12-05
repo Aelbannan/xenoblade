@@ -35,7 +35,7 @@ extern "C" void* Scn_QueryUnk80State();
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "monolib/device/CDeviceFont.hpp"
 
-extern CMenuUpdate* lbl_eu_80664198;
+CMenuUpdate* lbl_eu_80664198;
 // Out-of-line accessor helpers (defined further down; retail calls them via bl)
 extern "C" u32 getField10(u8* self);
 void setField67(u8* self, u8 val);

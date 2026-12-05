@@ -207,7 +207,7 @@ void CfCamEvt_Update(CfCamEvent* self) {
 
     // Paused/cutscene gate: when flagged (or the manager state matches), run
     // the follow dispatch once and bail out.
-    if ((self->unk4 & 0x04000000) != 0 || getNullPtrC__Q22cf13CfGameManagerFv(8) != 0) {
+    if ((self->unk4 & 0x04000000) != 0 || cf::CfGameManager::getNullPtrC(8) != 0) {
         if ((self->unk4 & 0x04000000) != 0) {
             self->virt22();
             cfCam_nopVirtFloat(self);

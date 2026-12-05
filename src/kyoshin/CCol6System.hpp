@@ -49,20 +49,15 @@ public:
     /* 0x94 */ nw4r::lyt::AnimTransform* mField94;  // AnimTransform* (in anim)
     /* 0x98 */ u8 mFlag98;                 // byte flag, init 0
     /* 0x99 */ u8 mState;                  // state machine (0-5), init 0
-    /* 0x9C */ u32 mUnk9C[0x20];           // 32-bit entries (Move state 5 indexes by (s8)s)
-    /* 0x11C */ u32 mField11C;             // init 0
-    /* 0x120 */ u8 mField120;              // init 0
-    /* 0x121 */ u8 mField121;              // init 0
+    /* 0x9C */ s32 mHintIds[0x20];         // hint-list rows shown in the six slots
+    /* 0x11C */ s32 mHintCount;            // init 0
+    /* 0x120 */ s8 mCursorRow;             // init 0
+    /* 0x121 */ s8 mTopRow;                // init 0
     /* 0x122 */ u8 mPad122[2];             // retail pads to 0x124
     /* 0x124 */ CCur18 mCur18;
     /* 0x13C */ CScrollBar mScrollBar;
 };
 
-// cf::CPad view: only the pressed-button flags word this unit reads.
-struct CCol6Pad {
-    u32 mHeldButtonFlags;       // 0x00
-    u32 mPressedButtonFlags;    // 0x04
-};
 
 class CCol6System : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
@@ -72,8 +67,6 @@ public:
     void Move();
     virtual void cbRenderBefore(CScn* scene);
     virtual ~CCol6System();
-    // Cursor/window position sync; MWCC inlines this into every Move() call site.
-    void updateCursorPos();
 
     /* 0x74 */ UnkClass_8045F564 mMemRegion;    // UnkClass_8045F564 scratch region
     /* 0x84 */ CScn* mScn;                      // owning scene (render-CB receiver)
@@ -87,7 +80,7 @@ public:
     /* 0xA1 */ u8 mFlagA1;                      // draw-gate flag (cbRenderBefore)
     /* 0xA2 */ u16 mFieldA2;                    // halfword (retail ctor: sth 0)
     /* 0xA4 */ u8 mFieldA4;                      // byte flag, set 0x22 by Col6_Win2Interact_378C
-    /* 0xA5 */ u8 mPadA5_0;                      // init 0
+    /* 0xA5 */ s8 mCurPlayer;                      // init 0
     /* 0xA6 */ u8 mPadA5_1;                      // init 0
     /* 0xA7 */ u8 mPadA5_2;
     /* 0xA8 */ CCur18 mCur1;
@@ -98,43 +91,15 @@ public:
     /* 0x15C */ ml::CVec3 mCamLookAt;           // camera look-at
     /* 0x168 */ ml::CVec3 mVec168;              // ctor init (f,f,f)
     /* 0x174 */ ml::CVec3 mVec174;              // ctor init (f,f,f)
-    /* 0x180 */ f32 mField180;                  // ctor init lbl_eu_80667564
+    /* 0x180 */ f32 mField180;                  // ctor init 0.0f
     /* 0x184 */ u8 mField184;                   // ctor init 0
     /* 0x188 */ ml::CVec3 mVec188;              // ctor init (f,f,f)
     /* 0x194 */ ml::CVec3 mVec194;              // ctor init (f,f,f)
     /* 0x1A0 */ ml::CVec3 mVec1A0;              // ctor init (f,f,f)
     /* 0x1AC */ ml::CVec3 mVec1AC;              // ctor init (f,f,f)
-    /* 0x1B8 */ f32 mField1B8;                  // ctor init lbl_eu_80667564
+    /* 0x1B8 */ f32 mField1B8;                  // ctor init 0.0f
     /* 0x1BC */ u8 mField1BC;                   // ctor init 0
     /* 0x1C0 */ u8 unk1C0[0x80];                // not touched by this TU; col6SysCreate allocates 0x240
-};
-
-// Data body of the embedded CSysWin (0x3C bytes). CCol6System::Init copies the
-// non-vtable fields only (skips the vptr at +0 and the +0x29..0x2B padding), so
-// MWCC emits the exact lwz/stw + lbz/stb sequence retail shows.
-struct CSysWinData {
-    void* vtable;  // 0x00 (retained from construction, not copied)
-    u32   f_04;    // 0x04
-    u32   f_08;    // 0x08
-    u32   f_0c;    // 0x0c
-    u32   f_10;    // 0x10
-    u32   f_14;    // 0x14
-    u32   f_18;    // 0x18
-    u32   f_1c;    // 0x1c
-    u32   f_20;    // 0x20
-    u32   f_24;    // 0x24 (copied as a word)
-    u8    f_28;    // 0x28 (copied as a byte)
-    u8    f_29;    // 0x29 (not copied)
-    u8    f_2a;    // 0x2a (not copied)
-    u8    f_2b;    // 0x2b (not copied)
-    u32   f_2c;    // 0x2c
-    u32   f_30;    // 0x30
-    u8    f_34;    // 0x34
-    u8    f_35;    // 0x35
-    u8    f_36;    // 0x36
-    u8    f_37;    // 0x37
-    u8    f_38;    // 0x38
-    u8    f_39;    // 0x39
 };
 
 // CMenuFade object (opaque here; getFadeMenu/isFadeActive gate on it).
@@ -149,7 +114,6 @@ extern "C" {
 // CCur.cpp
 
 void CtrlRemote_SetSharedBit(u32 destination, u32 value);                      // CfGameManager.cpp
-CCol6Pad* getCurrentPad__Q22cf13CfGameManagerFv();                   // cf::CfGameManager
 void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);     // CUICfManager.cpp
 
 void CItemBlock_setCount(s32);                                             // CItemBoxInfo.cpp
@@ -163,7 +127,6 @@ void CItemData_initFromFamily(void*, u16, u32);                                 
 int isFadeActive(CCol6Fade* fade);                                    // CMenuFade.cpp (byte result, tested unmasked)
 void CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y, f32 z);                // CUICfManager.cpp
 
-int isCameraReady__Q22cf13CfGameManagerFv();                          // CfGameManager.cpp
 void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
 
 
@@ -175,7 +138,6 @@ void ScnData_FwdB7D9C(void*, u8);                                        // code
 void ScnData_FwdB7DD4(void*, u8);                                        // code_80135FDC.cpp
 void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, u8);                 // code_80135FDC.cpp
 void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, u8);                 // code_80135FDC.cpp
-void __ct__7CSysWinFUc(void* self, int arg);                              // CSysWin ctor for raw stack buffers
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
 IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);                         // CUICfManager.cpp
@@ -184,14 +146,6 @@ u32 GetItemMulti_IsActiveFlag();                                                
 CCol6Fade* getFadeMenu();                                           // CMenuFade.cpp
 s32 CItemBlock_getPtr20E8();                                                 // CItemBoxInfo.cpp
 
-// Layout-build / font helpers whose retail symbols are already mangled
-// (buildLayout__FPPQ34nw4r3lyt6LayoutPQ34nw4r3lyt19ArcResourceAccessorPCc
-// etc.); declare with the full mangled name so the call-site relocs bind
-// verbatim (same convention as CItemBoxGrid.hpp / CTalkWindow.hpp).
-extern "C" {
-IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
-    u32 arg, nw4r::lyt::Layout* layout);
-}
 
 // C++-linkage (mangled retail symbols) anim/layout helpers - MUST stay
 // outside the extern "C" block so MWCC mangles them (retail reloc names
@@ -199,36 +153,12 @@ IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
 // NOTE: AnimRewindFrame is NOT in this group - retail keeps the bare unmangled
 // symbol, so it is declared extern "C" below.
 
-// Split1 .rodata string pool (arc paths / layout region names / format strings).
-extern char lbl_eu_80502050[];
-
 // Data symbols for the check-bat/hint factories (defined in CCol6System.cpp /
 // CCol6Invite.cpp as common symbols; plain global-scope externs emit the same
 // unmangled symbols).
 extern char* sCol6ArcPath;   // .sdata arc-path pointer
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" const u32 lbl_eu_80667540;
-extern "C" const u8 lbl_eu_80667544;
-extern "C" const u32 lbl_eu_80667548;
-extern "C" const u8 lbl_eu_8066754C;
-extern "C" const u32 lbl_eu_80667550;
-extern "C" const u8 lbl_eu_80667554;
-extern "C" const f32 lbl_eu_80667558;
-extern "C" const f32 lbl_eu_8066755C;
-extern "C" const f32 lbl_eu_80667560;
-extern "C" const f32 lbl_eu_80667564;
-extern "C" const f32 lbl_eu_80667578;
-// Two 7-byte count-threshold tables (u32 + u16 + u8, read as byte arrays by
-// col6HintBuild's item-box scan).
-extern "C" const u32 lbl_eu_80667568;
-extern "C" const u16 lbl_eu_8066756C;
-extern "C" const u8 lbl_eu_8066756E;
-extern "C" const u32 lbl_eu_80667570;
-extern "C" const u16 lbl_eu_80667574;
-extern "C" const u8 lbl_eu_80667576;
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void __dt__7CSysWinFv(void*, int);
 
 void Col6_ClearGlobals_D0B8();
 int Col6_ScanItemSlots_D310();

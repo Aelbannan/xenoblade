@@ -81,7 +81,7 @@ extern "C" float* cfCam_makeYRotMtx(float* mtx, float scale);       // CfCam sib
 extern "C" void cfCam_setTransCol(float* mtx, const float* v);    // CfCam sibling (retail 0x800743A4)
 // extern-C-only views of in-TU C++ definitions (differing signature keeps the bl):
 extern "C" void cfCam_multMtxVec(void* dst, const Mtx mtx, const void* src); // in-TU def
-extern "C" void cfCam_invertRigid(void* mtx);                       // in-TU def: (nw4r::math::MTX34*)
+extern "C" void cfCam_invertRigid(nw4r::math::MTX34* mtx);
 extern "C" void cfCam_loadTuneTbl();
 extern "C" void Env_MtxMulVec(void*, void*, void*); // retail 0x80059F10
 extern "C" void nopFunc(void*);                     // retail 0x80059C74 (no-op stub)
@@ -171,7 +171,7 @@ public:
     virtual void cfCam_setFollowTg(void* target) = 0;   // 0x5C (leaf: stash +0x164)
     virtual void* cfCam_loadUnk164() = 0;              // 0x60 (leaf: +0x164 handle)
     virtual void camPluginNoopV64();                   // 0x64 (pluginCam no-op)
-    virtual void propagateFollowParam(int cond);        // 0x68 (follow-param propagation; overridden by CfCamFollow)
+    virtual void propagateFollowParam(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (overridden by CfCamFollow)
     virtual void camPluginNoopV6C();                   // 0x6C (pluginCam no-op)
 
     // Overlay on the implicit vptr at +0 so the ctors can store the retail
@@ -183,34 +183,36 @@ public:
     u32 field_0x04;    // 0x04
     u32 field_0x08;    // 0x08
     void* field_0x0C;  // 0x0C ctor arg
-    float getUnk4FC();
 };
 
 // Derived follow camera; base CfCam occupies +0x00..+0x10, follow extends
 // through ~0x25A.
 struct __declspec(novtable) CfCamFollow : CfCam {
-    u8 unk10[0x1C - 0x10];
-    u8 unk1C[0x28 - 0x1C];
-    f32 field_0x28; // 0x28 camera position x
-    f32 field_0x2C;
-    f32 field_0x30; // 0x30 camera position z
-    f32 field_0x34;
-    u8 unk38[0x40 - 0x38];
-    ml::CVec3 field_0x40; // 0x40 state-block vector
-    u8 unk4C[0x58 - 0x4C];
-    ml::CVec3 field_0x58; // 0x58 state-block vector
-    u32 field_0x64;        // 0x64 raw flag word
-    u8 unk68[0x70 - 0x68]; // 0x68..0x70
+    // Vec3 block, laid out by the ctor (noopAnimVec3 / writeVec3f(0,0,0) per
+    // slot, +0x10..+0x70 and +0x168..+0x1D4).
+    ml::CVec3 field_0x10;
+    ml::CVec3 mTarget; // 0x1C name-guess: point-at target fed to ScnCamPointAt
+    ml::CVec3 mEye;    // 0x28 name-guess: camera (eye) position
+    ml::CVec3 field_0x34;
+    ml::CVec3 field_0x40; // state-block vector
+    ml::CVec3 field_0x4C;
+    ml::CVec3 field_0x58; // state-block vector
+    ml::CVec3 field_0x64;
     u8 unk70[0x9C - 0x70]; // 0x70..0x9C
     CfCamWordBlock48 field_0x9C; // 0x9C..0xCC (real type: cfCam_copyBlock48 block)
     u8 unkCC[0x130 - 0xCC]; // 0xCC..0x130
     u8 unk130[0x160 - 0x130];
     void* unk160; // 0x160 ctor arg2
     CfObject* unk164; // 0x164 follow-target handle (ctor arg1; CfObject vtable slots 0x74/0xAC/0xCC/0x128)
-    u8 unk168[0x180 - 0x168];
-    f32 field_0x180;          // 0x180 snapshot source for unk1F8
-    f32 field_0x184;          // 0x184 blended heading angle
-    u8 unk188[0x1D4 - 0x188];
+    ml::CVec3 mRotA;  // 0x168 name-guess: rotation angles fed to setRotZXY (quat A)
+    ml::CVec3 mRotB;  // 0x174 name-guess: rotation angles fed to setRotZXY (quat B)
+    ml::CVec3 field_0x180; // x: snapshot source for unk1F8, y: blended heading angle
+    ml::CVec3 field_0x18C;
+    ml::CVec3 field_0x198;
+    ml::CVec3 field_0x1A4;
+    ml::CVec3 field_0x1B0;
+    ml::CVec3 field_0x1BC;
+    ml::CVec3 field_0x1C8;
     u32 unk1D4; // 0x1D4
     u16 unk1D8; // 0x1D8
     u8 unk1DA[0x1DC - 0x1DA];
@@ -251,8 +253,6 @@ struct __declspec(novtable) CfCamFollow : CfCam {
     u8 unk25A[0x4EC - 0x25A]; // padding
     u32 field_0x4EC;          // 0x4EC raw flag word
 
-    void clearUnk04Bits(unsigned int mask);
-    unsigned int getBit26_0x4EC();
     virtual ~CfCamFollow(); // retail __dt__Q22cf11CfCamFollowFv (defined outside this TU)
 
     // Retail table lbl_eu_80527260 (cf::CfCamFollow: 28 virtuals through
@@ -275,7 +275,7 @@ struct __declspec(novtable) CfCamFollow : CfCam {
     virtual float cfCam_get1E0Again();                  // 0x58
     virtual void cfCam_setFollowTg(void* target);       // 0x5C
     virtual void* cfCam_loadUnk164();                  // 0x60
-    virtual void propagateFollowParam(int cond);           // 0x68 (base holds camPluginNoopV68 here)
+    virtual void propagateFollowParam(CfObject* src, ml::CVec3* pos, int sel); // 0x68 (base holds camPluginNoopV68 here)
     virtual void* cfCam_getActivePad();                  // 0x70 (new: pad-action source)
     virtual int runCamAction(int id);              // 0x74 (new: pad-action dispatch)
 };
@@ -316,7 +316,9 @@ void cfCam_buildOffset(ml::CVec3* out, cf::CfCamFollow* self, const ml::CVec3* d
 void cfCam_selectDistance(cf::CfCamFollow* self, float* outA, float* outB); // in-TU def, same signature (mixed linkage keeps the unmangled bl); noinline keeps the retail bl instead of inlining the body
 void cfCam_copyBlock16(ml::CCol4* dst, const ml::CCol4* src); // retail 0x8007215C (CCol4 copy)
 void cfCam_applyRelPos(cf::CfCamFollow* self, void* a, void* b, int c, float f1, float f2); // in-TU stub (defined below its first use)
-void cfCam_nop07C0(void* self, void* a, void* b); // in-TU stub, same signature (mixed linkage keeps the unmangled bl)
+void cfCam_nop07C0(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b); // in-TU def (defined below its first use)
+// in-TU def (defined below cfCam_nop07C0); retail callers pass pos/reset in r6/r7, the body ignores them
+int cfCam_correctCamGround(cf::CfCamFollow* self, ml::CVec3* arg2, ml::CVec3* out, ml::CVec3* pos, int reset);
 
 // Scn_QueryUnk80State: declared once in libs/monolib/src/scn/CScn_8049603C.hpp
 // (ellipsis form - this TU calls it with no args).
@@ -324,13 +326,12 @@ void cfCam_nop07C0(void* self, void* a, void* b); // in-TU stub, same signature 
 void cfCam_tuneZoomDist(cf::CfCamFollow* self);           // in-TU def (defined below its first use), same signature (mixed linkage)
 ml::CVec3* copyVec3f(ml::CVec3* out, const ml::CVec3* v); // retail 0x8004BE74 (vec helper)
 void cfCam_setClear1D4(cf::CfCamFollow* self, u32 mask, int flag); // CfCam sibling (retail 0x8006D098)
-int getNullPtrC__Q22cf13CfGameManagerFv(u32);          // CfGameManager state gate (retail 0x8007FE24)
-void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, void* sel); // follow-cam vector prep
+void cfCam_prepFollowVec(void* out, cf::CfCamFollow* self, void* dir, int sel); // follow-cam vector prep
 
 int cfCam_getSignBit04(void* self);                           // CfCam sibling (retail 0x8006D374)
 cf::CfCamFollow* cfCam_getActiveCam();                    // CfCam sibling (retail 0x80072708)
 ml::CVec3* cfCam_getPlus60(cf::CfCamFollow* self);     // CfCam sibling (retail 0x80072710)
-u8* cfCam_getPlus6C(cf::CfCamFollow* self); // CfCam sibling (retail 0x80072718), in-TU body at bottom of CfCam.cpp; noinline keeps the bl at call sites
+f32* cfCam_getPlus6C(cf::CfCamFollow* self); // CfCam sibling (retail 0x80072718), in-TU body at bottom of CfCam.cpp; noinline keeps the bl at call sites
 
 int ScnRes_SegQueryForward_E348(void*, void*, int, int, int);
 int ColiQuerySegment(cf::CfCamFollow* self, ml::CVec3* a, ml::CVec3* b, int filter, int isFirst); // retail 0x804B91E4 (object enum probe; same type as CfObjectEnumList.hpp)
@@ -413,6 +414,10 @@ void cfCam_andcUnk1D4(cf::CfCamFollow* self, u32 mask); // CfCam sibling flag se
 
 void* func_800BBC0C(void* obj);           // talk-source getter (takes an arg here)
 void* cfCam_loadUnkC4(void* obj);           // CfCam sibling
+int cfCam_testBit0530(void* self);            // CfCam sibling: bit 0 of the +0x530 halfword
+int cfCam_testBitsC530(void* self);           // CfCam sibling: bits 0xC of the +0x530 halfword
+int cfCam_testBits30530(void* self);          // CfCam sibling: bits 0x30 of the +0x530 halfword
+void cfCam_mtxGetTrans(float* dst, const float* src); // CfCam sibling: 3x4 matrix translation
 extern "C" unsigned int cfCam_getBit1_4EC(const void* self); // CfCam sibling (in-TU def typed)
 void cfCam_andcUnk04(void* self, int mask); // CfCam sibling flag clear
 int cfCam_getBit12_04(void* self);            // CfCam sibling
@@ -434,7 +439,7 @@ float cfCamTuneScaledVec[3];                 // .bss vec3 (retail 0x80570A2C)
 u8 cfCamStateBackupBuffer[];                     // .bss fallback camera-state buffer
 // In-TU definitions (CfCam.cpp) whose differing signatures keep the bl at
 // call sites (see the extern-C-only-views pattern above).
-extern "C" void cfCam_quatSlerp(void* out, void* a, void* b, float t); // in-TU def: (Quaternion*, const Quaternion*, const Quaternion*, float)
+extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quaternion* b, float t);
 extern "C" Quaternion* cfCam_normQuat(void* q);                       // in-TU def
 extern "C" int cfCam_queryVoxArts(cf::CVoiceRec* self, int flags);     // in-TU def (defined below its first use)
 extern "C" void cfCam_quatToMat33(ml::CMat33* out, const ml::CQuat* q); // in-TU def: quat -> 3x3 rotation matrix (mixed linkage keeps the unmangled bl)
@@ -459,28 +464,3 @@ extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(cf::CfCamFollow* self, void* ar
 // .sdata2 pool code symbols (added postprocess by UnitRules; storage lives
 // in CfCam.cpp as const cam_ objects so values never fold, while these
 // extern-const decls compile code loads with CSE like retail).
-extern const float lbl_eu_8066629C;
-extern const float lbl_eu_806662A0;
-extern const float lbl_eu_806662B0;
-extern const float lbl_eu_806662B4;
-extern const float lbl_eu_806662B8;
-extern const float lbl_eu_806662CC;
-extern const float lbl_eu_806662D0;
-extern const float lbl_eu_806662DC;
-extern const float lbl_eu_806662E4;
-extern const float lbl_eu_806662F0;
-extern const float lbl_eu_806662F8;
-extern const float lbl_eu_80666300;
-extern const float lbl_eu_80666308;
-extern const float lbl_eu_80666318;
-extern const float lbl_eu_8066631C;
-extern const float lbl_eu_80666320;
-extern const float lbl_eu_80666324;
-extern const float lbl_eu_8066632C;
-extern const float lbl_eu_8066635C;
-extern const float lbl_eu_80666368;
-extern const float lbl_eu_8066636C;
-extern const float lbl_eu_80666370;
-extern const float lbl_eu_8066638C;
-extern const float lbl_eu_80666390;
-extern const float lbl_eu_80666374;

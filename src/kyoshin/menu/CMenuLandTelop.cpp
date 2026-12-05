@@ -19,6 +19,8 @@
 #include <nw4r/lyt/lyt_drawInfo.h>
 #include <revolution/gx/GXPixel.h>
 
+CLandTelopGlobal* landTelopInstance;
+
 #include <new>
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)

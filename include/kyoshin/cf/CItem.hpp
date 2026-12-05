@@ -46,9 +46,9 @@ extern "C" int sprintf(char*, const char*, ...);
 extern char* spItemBlock;
 
 // Per-category name tables indexed by (itemWord >> 7) & 7.
-extern const char* sItemNameTableA[8];
-extern const char* sItemNameTableB[8];
-extern const char* sItemNameTableC[8];
+extern const char* sItemNameTableA[7];
+extern const char* sItemNameTableB[7];
+extern const char* sItemNameTableC[7];
 
 // 4-byte .sdata column-name pointer globals (retail reads them with a plain
 // lwz sym@sda21(r0) - d-form r0 is the literal-zero base, not an index).
@@ -58,7 +58,11 @@ extern const char* sItemNameColumnB;
 // u8 min/max pair table indexed by CItem_refRow2's slot-size roll. Fixed
 // size keeps it sdata-eligible (an incomplete array type is not, so MWCC
 // would emit lis/addi instead of the retail li sym@sda21).
-extern u8 sItemSlotSizeRange[8];
+struct CItemSlotSizeRange {
+    u8 min;
+    u8 max;
+};
+extern CItemSlotSizeRange sItemSlotSizeRange[4];
 
 // Introsort depth counters (CItem_introSort / CItem_introSortHalf pivot-sample
 // jitter - each recursive helper keeps its own counter).
@@ -69,8 +73,8 @@ extern s32 sItemIntroSortHalfDepth;
 // concatenation (copied to the prefix buffer, then appended in language-
 // specific order). Fixed size keeps it sdata-eligible (an incomplete array
 // type is not, so MWCC would emit lis/addi instead of the retail li
-// sym@sda21).
-extern char sItemSortNamePrefix[8];
+// sym@sda21). Retail bytes C2 B6 00 (UTF-8 pilcrow).
+extern char sItemSortNamePrefix[3];
 
 // Column-name string pointers mutated by CItem_rollSubColumns: the last character
 // of each pointed-to string is replaced with '1'..'8' per loop iteration.

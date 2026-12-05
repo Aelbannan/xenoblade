@@ -28,7 +28,7 @@
 // cbRenderBefore gate flag (bit 21 skips the draw).
 
 // GetItem singleton instance (retail SDA symbol).
-extern CMenuGetItem* lbl_eu_806641A8;
+CMenuGetItem* lbl_eu_806641A8;
 
 // View of the CProcess remove flag (CProcess keeps mIsRemove private at +0x39
 // with no accessor; the factories read it through this view).

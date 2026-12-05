@@ -62,7 +62,7 @@ struct CAIActionTableEntry {
     CAIActionSubEntry actions[1]; // 0x16 - variable
 };
 
-// AI config table header (*lbl_eu_806641B0).
+// AI config table header (*gAIActionTable).
 struct CAIActionTable {
     u16 count;                     // 0x00
     CAIActionTableEntry entries[1]; // 0x02 - variable
@@ -147,7 +147,7 @@ extern void clearAIActionTable();
 // .sbss object at 0x806641B0 - pointer to the AI action config table
 // (u16 entry count at +0, variable-length entries at +2). Walked by
 // aiInstallArts; cleared by clearAIActionTable.
-extern cf::CAIActionTable* lbl_eu_806641B0;
+extern cf::CAIActionTable* gAIActionTable;
 extern void* findObjectById(int);        // C++ linkage -> findObjectById__Fi
 
 // Forward decl for real state sub-object (owner: CObjectState, slot 0x30).

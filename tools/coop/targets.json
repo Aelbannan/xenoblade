@@ -48679,7 +48679,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CfGameManager::getNullPtrC()",
-      "symbol": "getNullPtrC__Q22cf13CfGameManagerFv",
+      "symbol": "getNullPtrC__Q22cf13CfGameManagerFUl",
       "address": "0x800807C4",
       "size": "0x8",
       "unit": "kyoshin/cf/CfGameManager",

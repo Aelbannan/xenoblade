@@ -129,9 +129,7 @@ def compare_unit_functions(project, unit, left, right):
 # 4-byte hole before its first 8-aligned double that the object file does not
 # have (retail CfCam 0x8066629C, CTaskGame 0x80665D6C, code_804BD8E8
 # 0x8066AF24). Re-lay decomp objects that way before comparing addresses.
-# DISABLED (2026-12-05): enabling it costs the current CfCam source 3 ✓
-# (it hand-pads the hole); enable together with the CfCam rework (UL4-00).
-_LINKER_RELAID: tuple[str, ...] = ()
+_LINKER_RELAID = (".sdata2",)
 
 
 @lru_cache(maxsize=256)

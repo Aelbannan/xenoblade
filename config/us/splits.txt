@@ -882,6 +882,7 @@ kyoshin/menu/CMenuUpdate.cpp:
 
 	.data        start:0x8052e7b0 end:0x8052e8b0
 	.rodata        start:0x80501388 end:0x80501710
+	.sbss        start:0x80664198 end:0x806641A0
 	.sdata        start:0x80662230 end:0x80662240
 	.sdata2     start:0x806673a0 end:0x806673c8
 kyoshin/menu/CMenuLandTelop.cpp:
@@ -891,6 +892,7 @@ kyoshin/menu/CMenuLandTelop.cpp:
 
 	.data        start:0x8052e8b0 end:0x8052e9b0
 	.rodata        start:0x80501710 end:0x805018c0
+	.sbss        start:0x806641A0 end:0x806641A8
 	.sdata        start:0x80662240 end:0x80662248
 	.sdata2        start:0x806673c8 end:0x80667400
 kyoshin/cf/object/CBattleState.cpp:
@@ -908,6 +910,7 @@ kyoshin/menu/CMenuGetItem.cpp:
 
 	.data        start:0x8052EA40 end:0x8052eb40
 	.rodata        start:0x805018c0 end:0x80501978
+	.sbss        start:0x806641A8 end:0x806641B0
 	.sdata        start:0x80662250 end:0x80662258
 	.sdata2     start:0x80667418 end:0x80667428
 kyoshin/cf/object/CAIAction.cpp:
@@ -916,6 +919,7 @@ kyoshin/cf/object/CAIAction.cpp:
 	.text       start:0x8014B270 end:0x80154630
 
 	.data        start:0x8052eb40 end:0x8052f5a8
+	.sbss        start:0x806641B0 end:0x806641B8
 	.sdata2     start:0x80667428 end:0x80667460
 kyoshin/cf/CArtsSet.cpp:
 	extab       start:0x8000D39C end:0x8000D3B4
@@ -938,10 +942,10 @@ kyoshin/cf/CItem.cpp:
 	.ctors      start:0x804FA024 end:0x804FA028
 
 	.bss        start:0x80573e18 end:0x80574090
-	.data        start:0x8052f5a8 end:0x8052fd08
-	.rodata        start:0x80501a38 end:0x80501df8
-	.sbss        start:0x80664128 end:0x80664228
-	.sdata        start:0x80662258 end:0x80662330
+	.data        start:0x8052F628 end:0x8052fd08
+	.rodata        start:0x80501AA0 end:0x80501DA0
+	.sbss        start:0x806641B8 end:0x80664228
+	.sdata        start:0x80662288 end:0x80662330
 	.sdata2        start:0x806674a0 end:0x80667530
 kyoshin/cf/CCharEffect.cpp:
 	extab       start:0x8000D684 end:0x8000D6EC
@@ -957,14 +961,14 @@ kyoshin/cf/CCharEffectEne.cpp:
 	extabindex  start:0x80028BD0 end:0x80028C18
 	.text       start:0x8015DD8C end:0x8015E188
 
-	.rodata        start:0x80501e48 end:0x80501ff0
+	.rodata        start:0x80501e48 end:0x80502008
 kyoshin/CCol6System.cpp:
 	extab       start:0x8000D71C end:0x8000DB08
 	extabindex  start:0x80028C18 end:0x80028E04
 	.text       start:0x8015E188 end:0x80165088
 
 	.data        start:0x8052fdb8 end:0x80530430
-	.rodata        start:0x80501ff0 end:0x80502768
+	.rodata        start:0x80502008 end:0x805024F0
 	.sbss        start:0x80664230 end:0x8066423c
 	.sdata        start:0x80662330 end:0x80662380
 	.sdata2        start:0x80667540 end:0x80667628
@@ -980,7 +984,7 @@ kyoshin/cf/CTaskREvent.cpp:
 	.text       start:0x801652B8 end:0x801678C0
 
 	.data        start:0x80530430 end:0x805309b0
-	.rodata        start:0x80502768 end:0x80503020
+	.rodata        start:0x805024F0 end:0x80503020
 	.sbss        start:0x80664240 end:0x80664250
 	.sdata        start:0x80662380 end:0x80662398
 	.sdata2        start:0x80667628 end:0x80667650

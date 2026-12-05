@@ -4,10 +4,9 @@
 
 // Absorbed from criware_data (retail bytes) - generated
 __attribute__((aligned(8))) unsigned char __bss_fill_0[0xCD8]; // filler gap at 0x0 for .bss
-u32 sMpvWorkArea; // bss off 0xCD8 (scalar, spec 0x12020)
+u32 sfmpv_work; // bss off 0xCD8 (MPV work area, spec 0x12020)
 unsigned char __bss_fill_1[0x1201C]; // filler gap at 0xCDC for .bss
-u32 sMpvInitCounter; // bss off 0x12CF8 (scalar, spec 0x8)
-unsigned char __bss_fill_2[0x94]; // trailing filler for .bss
+u32 sfmpv_discard_wsiz; // bss off 0x12CF8
 
 // ---------------------------------------------------------------------------
 // External declarations
@@ -243,12 +242,12 @@ s32 SFMPV_Init(void) {
     if (MPV_SetErrFunc(0, sfmpv_ErrFn, 0) != 0) {
         return SFLIB_SetErr(0, 0xff000f0b);
     }
-    r = MPV_Init(8, &sMpvWorkArea);
+    r = MPV_Init(8, &sfmpv_work);
     if (r != 0) {
         return fn_803C34F8(0, ((u32)r + 0xfd0000 == 0xff05) ? 0xff000f13 : 0xff000f01);
     }
     SFMPVF_InitPool();
-    sMpvInitCounter = 0;
+    sfmpv_discard_wsiz = 0;
     return 0;
 }
 
@@ -1639,16 +1638,16 @@ void sfmpv_SetMpvHd(SfdHandle* self, s32 bitrate, u32* pic) {
 // size1/size2 are per-frame luma/chroma byte budgets; the search loop finds how
 // many frames of the new budget fit into n old budgets (capped at 16).
 s32 sfmpv_ChkBufSiz(SfdHandle* self, void* para) {
-    s32 a = (self->para.para[2] + 15) / 16;
+    s32 a = (self->para.para.prm[2] + 15) / 16;
     /* frame-object array base, kept live across the whole call */
     SfdFrame* frm = self->frames;
-    s32 b = (self->para.para[3] + 15) / 16;
+    s32 b = (self->para.para.prm[3] + 15) / 16;
     s32 va = a * 16;
     s32 vb = b * 16;
     s32 ta = (a >> 4) & 1;
     s32 tb = (b >> 4) & 1;
     s32 sb = (vb + tb) >> 1;
-    s32 n = self->para.para[7];
+    s32 n = self->para.para.prm[7];
     s32 sa = (va + ta) >> 1;
     SfdMpvSession* shc = self->trn[2].hdr;
     s32 ca = (sa + 31) / 32;
@@ -1679,7 +1678,7 @@ s32 sfmpv_ChkBufSiz(SfdHandle* self, void* para) {
     if (size2 * 2 > size1 * 2) {
         return SFLIB_SetErr(self, 0xff000f17);
     }
-    base = self->para.para[8];
+    base = self->para.para.prm[8];
     if (base == 0) {
         cnt = n;
     } else {
@@ -1695,8 +1694,8 @@ s32 sfmpv_ChkBufSiz(SfdHandle* self, void* para) {
         if (cnt < n) {
             return SFLIB_SetErr(self, 0xff000f17);
         }
-        self->para.stride[0] = self->para.para[4];
-        self->para.stride[1] = self->para.para[4] + size2;
+        self->para.stride[0] = self->para.para.prm[4];
+        self->para.stride[1] = self->para.para.prm[4] + size2;
         if (cnt > 0) {
             u32* q = (u32*)self->para.frameSize;
             for (i = 0; i < cnt; i++) {

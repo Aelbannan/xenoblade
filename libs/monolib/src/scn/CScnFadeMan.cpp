@@ -58,8 +58,8 @@ void CScnFadeMan::update() {
     // The timers are 8.8 fixed-point (1 frame = 0x100), so convert each to a
     // real-valued float (integer part + fraction byte) before dividing.
     f32 prog =
-        ((f32)(mCurrentFrame % 256) * 0.00390625f + (f32)(mCurrentFrame / 256)) /
-        ((f32)(mFrameCount % 256) * 0.00390625f + (f32)(mFrameCount / 256));
+        ((f32)(mCurrentFrame % 256) / 256.0f + (f32)(mCurrentFrame / 256)) /
+        ((f32)(mFrameCount % 256) / 256.0f + (f32)(mFrameCount / 256));
     // Interpolate from mStartColor toward mDestColor, writing mCurrentColor.
     mCurrentColor.r = mStartColor.r * prog + mDestColor.r * (1.0f - prog);
     mCurrentColor.g = mStartColor.g * prog + mDestColor.g * (1.0f - prog);

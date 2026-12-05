@@ -276,27 +276,27 @@ typedef struct SfdMpvSession {
 /* MPV picture parameter table                                               */
 /* ------------------------------------------------------------------------- */
 
-/* Global copy of the parameter table (lbl_eu_80619B20).  It carries the
- * requested user-buffer geometry at its tail, which the per-handle copy does
- * not keep. */
-typedef struct SfdMpvParaGlobal {
-    s32 para[9];           /* 0x00 picture parameter words (0x1c: frame count) */
-    s32 field_0x24;        /* 0x24 */
-    s32 stride[2];         /* 0x28 luma/chroma line strides, 32-byte aligned */
-    s32 frameSize[16];     /* 0x30 per-frame byte budget */
-    u32 usrWidth;          /* 0x70 requested user picture width */
-    u32 usrHeight;         /* 0x74 requested user picture height */
-    u32 usrStride;         /* 0x78 requested user picture line stride */
-} SfdMpvParaGlobal;        /* 0x7c */
+/* MPV picture parameter block given to SFD_SetMpvParaTbl() (sfmpv_para). */
+typedef struct SfdMpvPara {
+    s32 prm[9];            /* 0x00 picture parameter words (0x1c: frame count) */
+} SfdMpvPara;              /* 0x24 */
 
-/* Per-handle copy of the parameter table (SfdHandle::para).  The word at
- * global +0x24 is not mirrored here, so the strides and everything after
- * them sit four bytes lower than in the global copy. */
+/* Per-handle copy of the parameter tables (SfdHandle::para): sfmpv_para,
+ * sfmpv_rfb_adr_tbl and sfmpv_ta_adr_tbl packed back to back. */
 typedef struct SfdMpvParaWork {
-    s32 para[9];           /* 0x00 picture parameter words (0x1c: frame count) */
+    SfdMpvPara para;       /* 0x00 */
     s32 stride[2];         /* 0x24 luma/chroma line strides */
     s32 frameSize[16];     /* 0x2c per-frame byte budget */
 } SfdMpvParaWork;          /* 0x6c */
+
+/* Plane layout filled by SFD_CalcYccPlane() for a 16-aligned picture. */
+typedef struct SfdYccPlane {
+    s32 cb;                /* 0x00 Cb plane address */
+    s32 cr;                /* 0x04 Cr plane address */
+    s32 y;                 /* 0x08 Y plane address */
+    s16 cpitch;            /* 0x0c chroma line pitch, 32-byte aligned */
+    s16 ypitch;            /* 0x0e luma line pitch, 32-byte aligned */
+} SfdYccPlane;             /* 0x10 */
 
 /* ------------------------------------------------------------------------- */
 /* User picture buffer                                                       */

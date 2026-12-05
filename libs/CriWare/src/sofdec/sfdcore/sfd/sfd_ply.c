@@ -94,9 +94,10 @@ extern void fn_803C34DC(void* area);
 extern int sprintf(char* str, const char* fmt, ...);
 
 // Global data
-extern void (*gpSfdFrameCallback)(void*, void*);
-extern u32 sSfdWorkMemSize;
-extern u32 gpSfdEventCallback;
+void (*SFPLY_recordgetfrm)(void*, void*);
+u32 sfply_last_hnctrl_wksiz;
+void (*SFPLY_ResetPtsm)(void*);
+s32 (*SFPLY_SetPtsInfo)(void*, void*);
 extern void* gpSfdCoreTraceCb;
 extern u8 sSfdGlob[];
 extern SfdTrcRec sTraceSfdExecOne;
@@ -128,7 +129,7 @@ static void traceCall(void* traceBlock, int offset) {
 // SFPLY_Init
 // ---------------------------------------------------------------------------
 void SFPLY_Init(void) {
-    gpSfdFrameCallback = NULL;
+    SFPLY_recordgetfrm = NULL;
 }
 
 // ---------------------------------------------------------------------------
@@ -808,8 +809,8 @@ void* sfply_InitHn(SfdCreateCfg* config, void* extra) {
 
     if (work == NULL) return NULL;
     if ((s32)size <= 0 || size > 0x73A0) return NULL;
-    if ((int)sSfdWorkMemSize != 0 && (int)sSfdWorkMemSize != (int)size) return NULL;
-    sSfdWorkMemSize = size;
+    if ((int)sfply_last_hnctrl_wksiz != 0 && (int)sfply_last_hnctrl_wksiz != (int)size) return NULL;
+    sfply_last_hnctrl_wksiz = size;
 
     UTY_MemsetDword(work, 0, words);
 
@@ -1321,14 +1322,14 @@ int sfply_ResetHn(void* self) {
                 FIELD(u32, nu, 0x1368) = cbGrp1[0];
                 FIELD(u32, nu, 0x136C) = cbGrp1[1];
                 FIELD(u32, nu, 0x1370) = cbGrp1[2];
-                void (*fp)(void*) = (void (*)(void*))gpSfdEventCallback;
+                void (*fp)(void*) = SFPLY_ResetPtsm;
                 if (fp != NULL) fp(cbGrp1);
             }
             if (cbGrp2[0] != 0) {
                 FIELD(u32, nu, 0x1374) = cbGrp2[0];
                 FIELD(u32, nu, 0x1378) = cbGrp2[1];
                 FIELD(u32, nu, 0x137C) = cbGrp2[2];
-                void (*fp)(void*) = (void (*)(void*))gpSfdEventCallback;
+                void (*fp)(void*) = SFPLY_ResetPtsm;
                 if (fp != NULL) fp(cbGrp2);
             }
 
@@ -1470,8 +1471,8 @@ int SFD_GetFrm(SfdHandle* self, SfdFrmInfo** outFrm) {
         }
     }
 
-    if (gpSfdFrameCallback != NULL) {
-        gpSfdFrameCallback(self, *outFrm);
+    if (SFPLY_recordgetfrm != NULL) {
+        SFPLY_recordgetfrm(self, *outFrm);
     }
     return result;
 }

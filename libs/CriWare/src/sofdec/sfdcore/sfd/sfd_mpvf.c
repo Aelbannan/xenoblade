@@ -6,73 +6,56 @@ u32 SFSET_GetCond(void* self, u32 idx);
 s32 SFTIM_IsGetFrmTime(void* self, void* frm);
 s32 SFTIM_ExecCyclicFrameOutput(void* self);
 
-extern SfdMpvParaGlobal lbl_eu_80619B20;
+SfdMpvPara sfmpv_para;
+s32 sfmpv_rfb_adr_tbl[2];
+s32 sfmpv_ta_adr_tbl[16];
+u32 sfmpv_picusr_pbuf;
+u32 sfmpv_picusr_bufnum;
+u32 sfmpv_picusr_buf1siz;
+
 void* memset(void* dst, int val, size_t n);
 void* memcpy(void* dst, const void* src, size_t n);
 
 void SFMPVF_InitPool(void) {
-    SfdMpvParaGlobal* tbl = &lbl_eu_80619B20;
-    u8* pool = (u8*)tbl;
-
-    /* clear the 9 parameter words, the two strides and the frame sizes */
-    memset(pool + 0, 0, 0x24);
-    memset(pool + 0x28, 0, 8);
-    memset(pool + 0x30, 0, 0x40);
+    memset(&sfmpv_para, 0, sizeof(sfmpv_para));
+    memset(sfmpv_rfb_adr_tbl, 0, sizeof(sfmpv_rfb_adr_tbl));
+    memset(sfmpv_ta_adr_tbl, 0, sizeof(sfmpv_ta_adr_tbl));
 }
 
-void SFD_SetMpvParaTbl(u32* src, u32* strides, u32* tbl) {
-    SfdMpvParaGlobal* g = &lbl_eu_80619B20;
-    u32* p = (u32*)g->para;
-    u32* stride = (u32*)g->stride;
-    u32* sizes = (u32*)g->frameSize;
-    s32 i = 0;
-    s32 j, k;
+void SFD_SetMpvParaTbl(SfdMpvPara* para, s32* rfb, s32* ta) {
+    s32 i;
 
-    /* the parameter words are copied as four doublewords */
-    *(u64*)&p[0] = *(u64*)&src[0];
-    *(u64*)&p[2] = *(u64*)&src[2];
-    *(u64*)&p[4] = *(u64*)&src[4];
-    *(u64*)&p[6] = *(u64*)&src[6];
-    p[4] = 0;
-    p[8] = 0;
-    stride[0] = (strides[0] + 0x1F) & ~0x1F;
-    stride[1] = (strides[1] + 0x1F) & ~0x1F;
-
-    for (j = 0; j < 4; j++) {
-        for (k = 0; k < 4; k++) {
-            if (i < src[7]) {
-                sizes[j * 4 + k] = (tbl[k] + 0x1F) & ~0x1F;
-            } else {
-                sizes[j * 4 + k] = 0;
-            }
-            i++;
+    sfmpv_para = *para;
+    sfmpv_para.prm[4] = 0;
+    sfmpv_para.prm[8] = 0;
+    sfmpv_rfb_adr_tbl[0] = (rfb[0] + 0x1F) & ~0x1F;
+    sfmpv_rfb_adr_tbl[1] = (rfb[1] + 0x1F) & ~0x1F;
+    for (i = 0; i < 16; i++) {
+        if (i < para->prm[7]) {
+            sfmpv_ta_adr_tbl[i] = (ta[i] + 0x1F) & ~0x1F;
+        } else {
+            sfmpv_ta_adr_tbl[i] = 0;
         }
-        tbl += 4;
     }
 }
 
 s32 sfmpvf_CheckMpvPara(void* self) {
-    s32* para = lbl_eu_80619B20.para;
-    s32* sizes;
-    s32 cnt = para[7];
+    s32 nfrm = sfmpv_para.prm[7];
     s32 i;
 
-    if ((u32)(cnt - 1) > 0xF) {
+    if (nfrm < 1 || nfrm > 16) {
         return -1;
     }
-    if (para[4] == 0 || para[8] == 0) {
-        if (lbl_eu_80619B20.stride[0] == 0) {
-            return -1;
-        }
-        if (lbl_eu_80619B20.stride[1] == 0) {
-            return -1;
-        }
-        sizes = lbl_eu_80619B20.frameSize;
-        for (i = 0; i < cnt; i++) {
-            if (*sizes == 0) {
+    if (sfmpv_para.prm[4] == 0 || sfmpv_para.prm[8] == 0) {
+        for (i = 0; i < 2; i++) {
+            if (sfmpv_rfb_adr_tbl[i] == 0) {
                 return -1;
             }
-            sizes++;
+        }
+        for (i = 0; i < nfrm; i++) {
+            if (sfmpv_ta_adr_tbl[i] == 0) {
+                return -1;
+            }
         }
     }
     return 0;
@@ -85,58 +68,35 @@ extern void SFLIB_UnlockCs(void* cs);
 extern SfdFrame* SFMPVF_HoldFrm(SfdHandle* self);
 
 s32 SFMPVF_ReadGlobalMpvPara(SfdHandle* self) {
-    SfdMpvParaGlobal* tbl = &lbl_eu_80619B20;
-    SfdMpvParaWork* dst = &self->para;
-    u64* dstWords = (u64*)dst->para;
-    u64* srcWords = (u64*)tbl->para;
-
     if (sfmpvf_CheckMpvPara(self) != 0) {
         return SFLIB_SetErr(0, 0xff000f15);
     }
-    /* the parameter words are copied as four doublewords */
-    dstWords[0] = srcWords[0];
-    dstWords[1] = srcWords[1];
-    dstWords[2] = srcWords[2];
-    dstWords[3] = srcWords[3];
-    dst->para[8] = tbl->para[8];
-    memcpy(dst->stride, tbl->stride, sizeof(dst->stride));
-    memcpy(dst->frameSize, tbl->frameSize, sizeof(dst->frameSize));
+    self->para.para = sfmpv_para;
+    memcpy(self->para.stride, sfmpv_rfb_adr_tbl, sizeof(sfmpv_rfb_adr_tbl));
+    memcpy(self->para.frameSize, sfmpv_ta_adr_tbl, sizeof(sfmpv_ta_adr_tbl));
     return 0;
 }
 
 void SFMPVF_WriteGlobalMpvPara(SfdHandle* self) {
-    SfdMpvParaGlobal* tbl = &lbl_eu_80619B20;
-    SfdMpvParaWork* src = &self->para;
-    u64* dstWords = (u64*)tbl->para;
-    u64* srcWords = (u64*)src->para;
-
-    /* the parameter words are copied as four doublewords */
-    dstWords[0] = srcWords[0];
-    dstWords[1] = srcWords[1];
-    dstWords[2] = srcWords[2];
-    dstWords[3] = srcWords[3];
-    tbl->para[8] = src->para[8];
-    memcpy(tbl->stride, src->stride, sizeof(src->stride));
-    memcpy(tbl->frameSize, src->frameSize, sizeof(src->frameSize));
-    tbl->usrWidth = self->picUsr.width;
-    tbl->usrHeight = self->picUsr.height;
-    tbl->usrStride = self->picUsr.stride;
+    sfmpv_para = self->para.para;
+    memcpy(sfmpv_rfb_adr_tbl, self->para.stride, sizeof(sfmpv_rfb_adr_tbl));
+    memcpy(sfmpv_ta_adr_tbl, self->para.frameSize, sizeof(sfmpv_ta_adr_tbl));
+    sfmpv_picusr_pbuf = self->picUsr.width;
+    sfmpv_picusr_bufnum = self->picUsr.height;
+    sfmpv_picusr_buf1siz = self->picUsr.stride;
 }
 
-void SFD_CalcYccPlane(s32 base, s32 w, s32 h, void* out) {
-    s32 wa = (w + 15) / 16;
-    s32 h15 = h + 15;
-    *(s32*)((u8*)out + 8) = base;
-    s32 w16 = wa * 16;
-    s32 w32 = (w16 + 31) / 32;
-    s32 t = (((((wa >> 27) & 1) + w16) >> 1) + 31) / 32;
-    *(s16*)((u8*)out + 14) = (s16)(w32 * 32);
-    s32 ha = h15 / 16;
-    *(s16*)((u8*)out + 12) = (s16)(t * 32);
-    s32 h16 = ha * 16;
-    s32 u = (((ha >> 27) & 1) + h16) >> 1;
-    *(s32*)((u8*)out + 0) = base + h16 * (w32 * 32);
-    *(s32*)((u8*)out + 4) = base + h16 * (w32 * 32) + u * (t * 32);
+void SFD_CalcYccPlane(s32 base, s32 width, s32 height, SfdYccPlane* ycc) {
+    s32 w = (width + 15) / 16 * 16;
+    s32 ypitch = (w + 31) / 32 * 32;
+    s32 cpitch = (w / 2 + 31) / 32 * 32;
+    s32 h = (height + 15) / 16 * 16;
+
+    ycc->y = base;
+    ycc->ypitch = ypitch;
+    ycc->cpitch = cpitch;
+    ycc->cb = base + h * ypitch;
+    ycc->cr = ycc->cb + (h / 2) * cpitch;
 }
 
 s32 sfmpvf_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
@@ -375,15 +335,24 @@ s32 sfmpvf_IsChkFirst(SfdFrame* a, SfdFrame* b) {
 
 typedef void (*SFMPVF_ReadCb)(SfdHandle*, SfdFrame*);
 
+static inline SfdVfrm* sfmpvf_SearchVfrm(SfdHandle* self, SfdFrame* frm) {
+    SfdFrame* p = self->frames;
+    s32 i;
+
+    for (i = 0; i < self->frameCount; i++, p++) {
+        if (p == frm) {
+            return &self->vfrm[i];
+        }
+    }
+    return NULL;
+}
+
 s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb cb) {
     SfdFrame* frm;
     SfdVfrm* vfrm;
-    SfdFrame* p;
-    s32 cnt;
-    s32 i;
     s32 v;
 
-    if (SFSET_GetCond(self, 0xf) == 0 && self->field_0x005c != 1) {
+    if (SFSET_GetCond(self, 0xf) == 0 && self->field_0x005c == 1) {
         *out = NULL;
         return 0;
     }
@@ -395,15 +364,7 @@ s32 SFMPVF_GetRead(SfdHandle* self, SfdFrmInfo** out, u32* outVal, SFMPVF_ReadCb
     }
 
     /* Find the held frame's record index and its video frame slot. */
-    cnt = self->frameCount;
-    p = self->frames;
-    vfrm = NULL;
-    for (i = 0; i < cnt; i++, p++) {
-        if (p == frm) {
-            vfrm = &self->vfrm[i];
-            break;
-        }
-    }
+    vfrm = sfmpvf_SearchVfrm(self, frm);
 
     vfrm->state = 1;
     self->curFrame = frm;
@@ -440,7 +401,6 @@ s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
     SfdVfrm* rel;
     SfdVfrm* vfrm;
     SfdFrame* p;
-    s32 n;
     s32 i;
     s32 ret;
 
@@ -459,14 +419,7 @@ s32 SFMPVF_AddRead(SfdHandle* self, SfdFrmInfo* info, s32* rd) {
         if (frm == NULL) {
             ret = SFLIB_SetErr(self, 0xff000f1f);
         } else {
-            n = self->frameCount;
-            p = self->frames;
-            for (i = 0; i < n; i++, p++) {
-                if (p == frm) {
-                    rel = &self->vfrm[i];
-                    break;
-                }
-            }
+            rel = sfmpvf_SearchVfrm(self, frm);
             ret = 0;
         }
     } else {
@@ -529,9 +482,7 @@ s32 SFD_SetPicUsrBuf(SfdHandle* self, u32 w, u32 h, u32 stride) {
 }
 
 s32 SFMPVF_ResetPicUsrBuf(SfdHandle* self) {
-    SfdMpvParaGlobal* tbl = &lbl_eu_80619B20;
-
-    return sfmpvf_SetPicUsrBuf(self, tbl->usrWidth, tbl->usrHeight, tbl->usrStride);
+    return sfmpvf_SetPicUsrBuf(self, sfmpv_picusr_pbuf, sfmpv_picusr_bufnum, sfmpv_picusr_buf1siz);
 }
 
 void SFMPVF_InitPicUsr(SfdPicUsrBuf* usr) {

@@ -501,7 +501,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/object/CfObjectColl.cpp", extra_cflags=["-RTTI off"]),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEff.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectEne.cpp"),
-            Object(NonMatching, "kyoshin/code_800B06A4.cpp", mw_version="GC/3.0a5.2", extra_cflags=["-inline noauto"]),  # retail: GC/3.0a5.2 (isTypeId1to24 range check keeps two cmpli/bclr blocks; Wii/1.1 folds to (u8)(val-1)<=23). NOTE 2026-08-25 rematch probe: reslist ctor family/__dt__800B0AF4/tickSpeedPass only go byte-clean under Wii/1.x (.scratch/reslist_probe7 + triage b06a4_triage_{GC,W11}.json), but Wii/1.1 regresses accepted FULL_MATCHes teardownGameMgr (0->108), lookupWorkAtAddr (0->20), testObj64bit15 (0->9), isTypeId1to24 (0->4); full sweep .scratch/version_sweep.py shows NO available version satisfies both families - TU split by mw_version is the next angle
+            Object(NonMatching, "kyoshin/code_800B06A4.cpp", extra_cflags=["-inline noauto"]),  # library default Wii/1.1 (census_compiler_version 2026-12-05: Wii/1.x matches 7 more functions than GC/3.0a5.2 - reslist ctors/dtors, buildSingleton, clearAllReslists, fileObjectIntoPools, tickSpeedPass; the 3 GC-only matches were range-check fusion (const-first compares, MWCC_PATTERNS) and a virtual delete). -inline noauto: without it ~75 retail out-of-line helpers get auto-inlined.
             Object(NonMatching, "kyoshin/cf/object/CfObjectMap.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectModel.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectMove.cpp"),
@@ -524,8 +524,6 @@ config.libs = [
             Object(NonMatching, "kyoshin/CMainMenu.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuArtsSelect.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuBattleDamage.cpp"),
-            Object(NonMatching, "kyoshin/menu/CMenuBattlePlayerState_ct.cpp",
-                   extra_cflags=["-O4,s", "-func_align 16"]),
             Object(NonMatching, "kyoshin/menu/CMenuBattlePlayerState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuEnemyState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuFade.cpp"),

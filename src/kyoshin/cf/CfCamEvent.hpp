@@ -157,7 +157,6 @@ extern "C" cf::CfCamFollow* __ct__cf_CfCamFollow(void* self, void* arg1, void* a
 // Camera-event factory imports.
 u32 CfRes_getHeapHandle();
 void* getActiveCameraObject__Q22cf13CfGameManagerFv();       // CfGameManager active-camera lookup
-void cleanupMapEffects__Q22cf13CfGameManagerFv();
 extern const unsigned char lbl_eu_80527048[];                          // CfCamEvent vtable label
 
 // Per-frame update (CfCamEvt_Update) imports.

@@ -1343,12 +1343,8 @@ struct CfCamDynObj {
 };
 
 // CfGameManager cam-event hooks (defined in this TU; retail symbols unmangled).
-extern "C" void notifyBattleSystem__Q22cf13CfGameManagerFv(int a, u8 b, int c, int d, int e);
-extern "C" void isEffectReady__Q22cf13CfGameManagerFv(int idx, void* vecA, void* vecB, int mode, f32 val);
-extern "C" void notifyCameraManager__Q22cf13CfGameManagerFv(void);
 
 // GameManager helpers used by the cam-event advance.
-extern "C" void cleanupMapEffects__Q22cf13CfGameManagerFv();
 extern "C" void MapFxStepAllEntries(u32 state);
 extern "C" void MapFxApplyEntryPositions(u32 state, void* p);
 extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
@@ -1356,7 +1352,6 @@ extern "C" CfCamEventObj* CamEvtCreateSlotObj(u32 first, CfCamEventObj* second,
                                                       CfCamEventObj* fifth,
                                                       CfCamDataTable* sixth,
                                                       CfCamEventObj* seventh);
-extern "C" void  getCamManagerData__Q22cf13CfGameManagerFv(u32 mode);
 extern "C" void* cfCam_newFollowCam(void* self, void* arg2);
 extern "C" void* __ct__8006B310(void* self, void* arg2);
 extern "C" void  cfCam_andcUnk04(void* obj, u32 mask);

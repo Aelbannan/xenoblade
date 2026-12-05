@@ -2,14 +2,28 @@
 
 # Orchestrator playbook (Claude)
 
-You are usually the **orchestrator**: you pick work, launch cheap agents, review their edits, and
-land everything through the land gate (`docs/land_gate.md`). Your own context is the expensive
-part of the pipeline; agents are nearly free. Optimise for **few orchestrator turns per landed ✓**.
+You are usually the **orchestrator**: you pick units, launch Opus unit lanes (and cheap waves), review
+their edits, and land everything through the land gate (`docs/land_gate.md`). Your own context is
+the expensive part of the pipeline. Optimise for **few orchestrator turns per landed ✓**.
 
-## Order of work (cheapest first)
+## Order of work (policy 2026-12-05)
 
-1. **Mechanical fixes (no agents).** Run the censuses, verify each candidate against retail, and
-   land it as a prestep script (`/tmp/xb/orch/presteps/<TASK>.sh` with `# TOUCHES:` / `# SYMS:`
+1. **Opus unit lanes are the default unit of work.** One Opus agent owns one whole unit and finishes
+   it: matching and code quality (faithful counters to 0) together. Brief:
+   `docs/opus_unit_batch_prompt.md`. Lanes may edit any file they need (hub headers, other units,
+   `config/*/symbols.txt|splits.txt`, `configure.py`, `tools/`) and fix their own cross-unit,
+   header and data/split blockers; they run haiku subagents (Agent tool) for mechanical subtasks.
+   Any temporary ✓ loss is fine; the final patch must be a net ✓ gain, with every loss they caused
+   retried. Lanes never use git, never land, never steer.
+   - Run **4–6 lanes concurrently**; land collected waves in batches.
+   - **Register every launched wave in `/tmp/xb/waves/<W>/agents.json`**, or `in_flight_files()`
+     cannot see it and another landing may overwrite the lane's files.
+   - Hand-written `targets.tsv` rows are fine for picked units (`wave select` filters out large and
+     regalloc-only units).
+   - A `BLOCKED`/`PARTIAL` result is re-launched as a new lane, not appended to
+     `docs/followups_queue.md` (that queue is for genuine cross-cutting items and should shrink).
+2. **Mechanical fixes** that no lane owns: run the censuses, verify each candidate against retail,
+   and land it as a prestep script (`/tmp/xb/orch/presteps/<TASK>.sh` with `# TOUCHES:` / `# SYMS:`
    and an evidence comment):
    - `python tools/coop/census_fixes.py splits` — US vs JP split ownership. **Probable
      misassignments** need the same section, the same size and the same real symbol in both ranges
@@ -19,12 +33,11 @@ part of the pipeline; agents are nearly free. Optimise for **few orchestrator tu
    - `python tools/coop/census_fixes.py sigs` — local re-declarations whose arity disagrees with
      the canonical header or with other TUs (W1-00 shape: a callee declared with too few
      parameters). Fixing one needs the real call-site arguments, so verify with hexdiff, or give it
-     to an agent as a `callee-signature` task.
+     to a lane.
    - `python tools/coop/census_unit_rules.py [--write]` — UNIT_RULES entries and fields that are
      byte-identical no-ops. Land `--write` as a prestep, then run
      `tools/check_unit_rules_frozen.py --ratchet`.
-2. **Low-touch agent waves** (below), hy4 only by default.
-3. Opus only for hub/header design decisions; never for matching.
+3. **Cheap DeepSeek waves** (below) only for narrow cleanup / declaration sweeps; never near-miss matching.
 
 ## Wave pipeline (`python -m tools.coop.land wave …`)
 
@@ -58,9 +71,9 @@ XB_LAND_OWNER=1 .venv/bin/python3 -m tools.coop.land apply /tmp/xb/orch/batchN.m
   - reorders against a known original;
   - invented helpers;
   - "missing data" fixed with an extern. That is a split problem; fix the split instead.
-- Models: `pi` + `opencode-go/hy4-flash-free` (free, no rate limit, steered least in wave 1). Use
-  `opencode-go/deepseek-v4.1-flash` only to retry hy4 `BLOCKED` results that are not regalloc, at
-  most 3 concurrent (it returns 429 errors beyond that). Never Codex.
+- Models: hy4-flash-free is dead (410). Cheap waves use `pi` + `opencode-go/deepseek-v4.1-flash`,
+  at most 5 concurrent. Matching and design go to Opus unit lanes (`claude-opus-5-5`), which spawn
+  their own haiku subagents. Never Codex.
 - Workspace `wks_5ac8e57131b986e1`, settings `{"thinkingOptionId":"high"}`, titles ≤ 60 chars.
   Deny permission requests for paths outside the repo or malformed paths.
 
@@ -73,7 +86,8 @@ XB_LAND_OWNER=1 .venv/bin/python3 -m tools.coop.land apply /tmp/xb/orch/batchN.m
   `--accept` after the commit), a commit (the pre-commit hook verifies every staged gated file against the
   ledger), `git push origin <branch>`, then `git fetch . <branch>:main && git push origin main`.
   Push only to origin (Aelbannan/xenoblade); never upstream; never force-push. Agents never use git.
-- Record follow-ups and user questions in `docs/orchestrator_followups.md` (tracked; /tmp/xb is
-  wiped on reboot); report at milestones, not per agent.
+- Record genuine cross-cutting follow-ups and user questions in `docs/orchestrator_followups.md`
+  (tracked; /tmp/xb is wiped on reboot); unit-level blockers become new lanes instead. Report at
+  milestones, not per agent.
 - Cheap-orchestrator mode (DeepSeek drives, Opus plans + batch-reviews): `docs/orchestrator_deepseek.md`;
   role skills `xb-orchestrator`, `xb-wave-planner`, `xb-wave-reviewer` in `.agents/skills/`.

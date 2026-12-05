@@ -163,12 +163,8 @@ void CItemData_initFromFamily(void*, u16, u32);                                 
 int isFadeActive(CCol6Fade* fade);                                    // CMenuFade.cpp (byte result, tested unmasked)
 void CUICfManager_queueFadeMenu(u32 a, u32 b, f32 x, f32 y, f32 z);                // CUICfManager.cpp
 
-void notifyBattleSystem__Q22cf13CfGameManagerFv(u32, u32, u32, u32, u32);  // CfGameManager.cpp
-void notifyCameraManager__Q22cf13CfGameManagerFv();                         // CfGameManager.cpp
 int isCameraReady__Q22cf13CfGameManagerFv();                          // CfGameManager.cpp
-void lookupEffectForResource__Q22cf13CfGameManagerFv(u32, u32, u32);           // CfGameManager.cpp
 void* CfSoundMan_TouchSlotById(u16 handle);                                      // CfSoundMan.cpp
-void isEffectReady__Q22cf13CfGameManagerFv(u32, ml::CVec3*, ml::CVec3*, u32, f32); // CfGameManager.cpp
 
 
 // CScrollBar / CCur18 helpers (retail-unmangled C-linkage names).

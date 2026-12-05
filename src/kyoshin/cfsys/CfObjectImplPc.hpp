@@ -1068,5 +1068,4 @@ int mtRand(int n);                   // mtRand__Q22ml4mathFi
 
 extern "C" void setChild34Sc_(void* obj, const void* src);
 
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);

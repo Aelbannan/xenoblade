@@ -2,15 +2,17 @@
 name: xb-wave-planner
 description: >-
   Plan one Xenoblade matching wave (Opus role): trim /tmp/xb/waves/<W>/targets.tsv to the ~20
-  targets cheap agents can finish faithfully, route each to hy4 or DeepSeek, write per-task hints.
+  targets cheap DeepSeek agents can finish faithfully, write per-task hints.
   Invoke when told "use the xb-wave-planner skill. Wave: W…".
 ---
 
 # Wave planner
 
 You plan matching wave `W` (given in the launch message) for the Xenoblade Wii decomp at
-/Users/ahmed/projects/xenoblade. The workers are cheap models (hy4 flash, DeepSeek flash), and each
-works on one function with a generated brief (a "pack"). Your output decides what they attempt.
+/Users/ahmed/projects/xenoblade. The workers are cheap DeepSeek flash agents (hy4 is dead, 410), and
+each works on one function with a generated brief (a "pack"). Your output decides what they attempt.
+Since 2026-12-05 matching belongs to **Opus unit lanes** (`docs/opus_unit_batch_prompt.md`); cheap waves
+are for narrow cleanup / declaration sweeps.
 
 Read first:
 - `CLAUDE.md`
@@ -53,13 +55,14 @@ Supported compilers: `Wii/1.1`, `Wii/1.0a`, `GC/3.0a5.2` (runs in the hardened
 ## Produce exactly
 1. **The rewritten `/tmp/xb/waves/W/targets.tsv`.**
    - Same 8 columns; keep the best ~20 rows (10–24); leave task names unchanged.
-   - Drop targets whose residual needs one of these, and list them in plan.md instead:
+   - Drop targets whose residual needs one of these, and list them in plan.md as **unit-lane
+     candidates** (a lane fixes its own header/data/split blockers):
      - a hub or header redesign;
      - an SDK or middleware idiom change (nw4r, CRI, BTE, MSL, RVL SDK keep their idioms);
      - data, split or symbol work;
      - anything a worker could only "fix" with a banned shape.
-   - Set column 2 to `hy4` (default) or `ds` when the target needs real reasoning, e.g. control-flow
-     reconstruction or a callee signature. Use at most 6 `ds` rows.
+   - Set column 2 to `ds` (never `hy4`: dead, 410). `wave check-plan` still caps `ds` rows at 6 and
+     wants ≥10 rows; until that tooling is updated, a plan that cannot satisfy both is a stop-and-report.
 2. **Optional `/tmp/xb/waves/W/hints/<task>.md`.**
    - At most 6 lines of concrete advice, only where you can see the cause. Example: "callee
      declared with 1 arg; retail passes r4 = this->mpOwner".
@@ -68,7 +71,8 @@ Supported compilers: `Wii/1.1`, `Wii/1.0a`, `GC/3.0a5.2` (runs in the hardened
    - One line per dropped row with its reason.
    - Then any mechanical prestep candidates you noticed (split owner, callee arity), each with its
      evidence.
-   - Copy any that are real debt into `followups.md`.
+   - Do not add unit-level items to the follow-up docs; the orchestrator launches lanes for them.
+     Only genuine cross-cutting debt goes into `docs/orchestrator_followups.md`.
 
 Validate with `.venv/bin/python3 -m tools.coop.land wave check-plan W` (it must print OK), then end
 your reply with the line `PLAN-OK`. Keep the reply itself short; the files are the output.

@@ -161,7 +161,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
                 }
 
                 cf::CfObjectEff* eff =
-                    (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(type);
+                    (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(type);
                 if (eff != nullptr) {
                     // Nudge the fetched position up by 0.01. ml::CVec3::add is
                     // { temp; VEC3Add(temp, lhs, rhs); out.set(temp); } - the ps
@@ -201,7 +201,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
         if (!((cf::CfGameManager*)self)->isTimerActive()) {
             if (self->field_0x74 == nullptr) {
                 cf::CfObjectEff* eff =
-                    (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(190); // 0xbe
+                    (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
                 if (eff != nullptr) {
                     // Store &self+0x10 into eff at offset 0xB0.
                     // ptr = self; if (ptr) ptr += 16 matches retail mr/beq/addi.
@@ -256,7 +256,7 @@ void tboxState1Tick(UnkCode8027513C* self) {
     }
     
     cf::CfObjectEff* eff =
-        (cf::CfObjectEff*)createNpcActor__Q22cf13CfGameManagerFv(190); // 0xbe
+        (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
     if (eff == nullptr) {
         return;
     }

@@ -88,12 +88,7 @@ extern u32 itemBoxGrid_shopItemTypeTable;
 extern u32 itemBoxGrid_shopSkillTable;
 extern u32 itemBoxGrid_shopItemIdTable;
 
-extern const char itemBoxGridCategoryFilterWords[];
-extern const char itemBoxGridLanguageSlotWords[];
-extern const char itemBoxGridPriceScaleRow[];
-extern const char itemBoxGridSlotWordTable[];
 extern const char lbl_eu_80573D18[];
-extern const char lbl_eu_8050566C[];
 extern u32 itemBoxGridCurrentOwner;
 // 4-byte .sbss pointer (symbols.txt size:0x4). A large u8[] decl forces
 // lis/addi; void* keeps it SDA-eligible (EMB_SDA21 lwz like retail).
@@ -157,10 +152,6 @@ int CItemBoxGrid::GetField61() { return field_61; }
 // type-specific name row (base-name key, or the +0xc8 teach key, or a free
 // ability slot) equals 2 and the paired look-up key is present, in which
 // case PushUniqueItemId pushes the id.
-// Direct global references (no pointer locals): retail keeps two webs for
-// lbl_eu_8050566C - an @ha base copy and a full-pointer copy - which only
-// appears when the pool is referenced directly instead of through a local.
-#define XB_K ((const char*)lbl_eu_8050566C)
 #define XB_TABLES ((const void* const*)lbl_eu_80573D18)
 void CQuestItem::Rebuild() {
     // C89-style declarations: MWCC births virtual registers in declaration
@@ -183,55 +174,55 @@ void CQuestItem::Rebuild() {
             if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B1", (u16)id)) {
                 // Retail pushes the masked lookup value, not the raw item id:
                 // each `clrlwi. r4, r3, 16` result feeds PushUniqueItemId's r4.
-                #define XB_PUSH(tblArg, kOff) \
+                #define XB_PUSH(tblArg, key) \
                 do { \
-                    v = BdatGetU16Direct((const void*)(tblArg), &XB_K[kOff], (u16)id); \
+                    v = BdatGetU16Direct((const void*)(tblArg), key, (u16)id); \
                     if (v) PushUniqueItemId(v); \
                 } while (0)
                 if (tp == 1) {
                     // Both lookups are issued before either result is tested.
                     u8 c1 = BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id);
                     u8 c2 = BdatGetU8Direct((const void*)tbl, "type_succ_B1", (u16)id);
-                    if (c1 == 2) XB_PUSH(tbl, 0x1a);
-                    if (c2 == 2) XB_PUSH(tbl, 0x26);
+                    if (c1 == 2) XB_PUSH(tbl, "cnd_succ_A1");
+                    if (c2 == 2) XB_PUSH(tbl, "cnd_succ_B1");
                 } else if (tp == 0x6f) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, 0x3f);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 } else if (tp == 0x79) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, 0x58);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 } else if (tp == 0x83) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, 0x71);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 } else if (tp == 0x70) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B2", (u16)id) == 2) XB_PUSH(tbl, 0x8a);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_B2");
                 } else if (tp == 0x7a) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B3", (u16)id) == 2) XB_PUSH(tbl, 0xa3);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_B3");
                 } else if (tp == 0x84) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B4", (u16)id) == 2) XB_PUSH(tbl, 0xbc);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_B4");
                 }
             } else if ((u8)BdatGetU8Direct((const void*)tbl, "order_succ_A", (u16)id)) {
                 // Teach-key dispatch (subset of types).
                 if (tp == 1) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id) == 2) XB_PUSH(tbl, 0x1a);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
                 } else if (tp == 0x6f) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, 0x3f);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 } else if (tp == 0x79) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, 0x58);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 } else if (tp == 0x83) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, 0x71);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             } else {
                 // Fallback: no base name and no teach key - check ability slots
                 u32 obj = (u32)UIWin_BuildFlagBuf((u16)id);
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 0)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id) == 2) XB_PUSH(tbl, 0x1a);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
                 }
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 1)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, 0x3f);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 }
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 2)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, 0x58);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 }
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 3)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, 0x71);
+                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             }
         }
@@ -241,7 +232,7 @@ void CQuestItem::Rebuild() {
 // noinline: RegisterLearnedSkills (and the other callers in this TU) must emit `bl`
 // to the retail symbol - the unit builds with -inline and would otherwise
 // fold this body into every call site (tripling RegisterLearnedSkills).
-void CQuestItem::PushUniqueItemId(u32 id) {
+void CQuestItem::PushUniqueItemId(u16 id) {
     if (HasSlotIdMatch(id)) return;
     u32 type = (u16)BdatGetItemType(id);
     if (type == 12) return;
@@ -414,8 +405,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
         field_28A5[j] = 3;
     }
     u32 total = CItemBlock_countKindSlots(cat);
-    // Read 24 bytes from itemBoxGridCategoryFilterWords (6 category filter entries)
-    GridFilter24 filterBuf = *(const GridFilter24*)&itemBoxGridCategoryFilterWords;
+    GridFilter24 filterBuf = {{2, 4, 5, 6, 7, 8}};
     u16 id;
     for (id = 0; (u32)id < total; id++) {
         void* item = CItem_kindPtr(cat, id);
@@ -979,14 +969,14 @@ u32 CItemBoxGridFull::FormatCellName(u32 idx) {
     CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
     const char* name = inst->vf20((CItemData*)obj);
 
-    sprintf((char*)field_2805, (const char*)&lbl_eu_8050566C[0x14c], name);
+    sprintf((char*)field_2805, "%s", name);
 
     if (((CItemBoxGridFull*)p)->field_2802 == 3) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)obj);
         u32 count = inst2->vf08((CItemData*)obj);
         u8 b = (u8)count;
-        u32 r = (u32)BdatTouchStringCell((const char*)&lbl_eu_8050566C[0x14f], &lbl_eu_8050566C[0x158], (u32)(0x1e - (b - 1)));
-        sprintf((char*)field_2805, (const char*)&lbl_eu_8050566C[0x15d], (char*)field_2805, r);
+        u32 r = (u32)BdatTouchStringCell("MNU_item", "name", (u32)(0x1e - (b - 1)));
+        sprintf((char*)field_2805, "%s%s", (char*)field_2805, r);
     }
 
     return (u32)(p + 0x2805);
@@ -997,11 +987,10 @@ fail:
 // Format the name of the item at page*0x1e+idx into the buffer at +0x2825
 // and return it (0 when the cell is empty/invalid). The category-3 path
 // post-processes the name string in place: `$1`/`$2` tags are replaced with
-// per-language slot text (a 7-word table from itemBoxGridLanguageSlotWords is copied to
+// per-rank slot text (the 7-entry percent_* key table is copied to
 // the stack and indexed by the item's vtable+0x08 byte).
 char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
-    // Stack slots follow retail: word table @0x08, tag buffers @0x28/0x48/0x68.
-    u32 wordTbl[7];
+    // Stack slots follow retail: rank-key table @0x08, tag buffers @0x28/0x48/0x68.
     char buf28[32];
     char buf48[32];
     char buf68[32];
@@ -1082,9 +1071,8 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
                     // Retail keeps the 7-word language table copy in the '$2'
                     // arm (lowered to a 3x8-byte loop plus tail word), indexed
                     // by the item's slot byte.
-                    u32 ti;
-                    for (ti = 0; ti < 7; ti++) wordTbl[ti] = ((const u32*)itemBoxGridLanguageSlotWords)[ti];
-                    key = *(u32*)((char*)wordTbl + langIdx);
+                    const char* rankKeys[7] = {NULL, "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S"};
+                    key = *(u32*)((char*)rankKeys + langIdx);
                     nKey = BdatGetU8Direct((const void*)tbl, (const char*)key, (u16)slotStatus);
                     if (langFlag != 0) sprintf(buf28, (const char*)"<col=red>%d %%<col=def2>", (u8)nKey);
                     else sprintf(buf28, (const char*)"<col=red>%d%%<col=def2>", (u8)nKey);
@@ -1548,6 +1536,9 @@ char* CopyEntry9Bytes(char* dst, const char* src) {
     return dst;
 }
 
+// Per-rank price multipliers (rank 0 unused).
+static const CItemPriceScaleRow itemBoxGridPriceScaleRow = {{0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f}};
+
 // Base price of an item, scaled by its kind type:
 // - type 3: price row keyed by the +0x54 slot value, scaled by the
 //   itemBoxGridPriceScaleRow row indexed by the +0x08 slot value.
@@ -1567,13 +1558,11 @@ u32 CItemBoxGridFull::GetItemBasePrice(void* item) {
         u16 key = CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
         u16 slot = (u16)CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item);
         u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", (u16)key);
-        CItemPriceScaleRow row;
-        row = *(const CItemPriceScaleRow*)&itemBoxGridPriceScaleRow;
+        CItemPriceScaleRow row = itemBoxGridPriceScaleRow;
         result = (u32)((float)lookup * row.v[slot & 0x3F]);
     } else if (type == 9) {
         u16 slot = (u16)CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item);
-        CItemPriceScaleRow rowA;
-        rowA = *(const CItemPriceScaleRow*)&itemBoxGridPriceScaleRow;
+        CItemPriceScaleRow rowA = itemBoxGridPriceScaleRow;
         u32 i;
         for (i = 0; i < 4; i++) {
             u16 v = (u16)CItem_initItemImplInstances((CItemData*)item)->vf4C((CItemData*)item, (u8)i);
@@ -1628,10 +1617,8 @@ s32 CItemBoxGridFull::GetShopItemValue(u32 id, void* item) {
             slot = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", shortKind & 0xFFFF);
         }
         u16 lookup = BdatGetU16Direct((void*)::cf::CfBdat::spBtlSkillListFileData, "money", key & 0xFFFF);
-        u32 scale[7];
-        u32 i;
-        for (i = 0; i < 7; i++) scale[i] = ((const u32*)itemBoxGridPriceScaleRow)[i];
-        result = (u32)((float)lookup * ((float*)scale)[slot & 0x3F]);
+        CItemPriceScaleRow scale = itemBoxGridPriceScaleRow;
+        result = (u32)((float)lookup * scale.v[slot & 0x3F]);
     } else if ((u32)(u16)type == 9) {
         // result stays 0
     } else if ((u32)(u16)type >= 2 && (u32)(u16)type <= 8) {
@@ -1796,8 +1783,8 @@ void CItemBoxGridFull::SortByKindNameD() {
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = ((CItemBoxItem*)obj2)->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, (const char*)&lbl_eu_8050566C[0x212], k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, (const char*)&lbl_eu_8050566C[0x212], k2 & 0xFFFF);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k1 & 0xFFFF);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k2 & 0xFFFF);
             if ((u32)c1 <= (u32)c2) continue;
             CopyEntry9Bytes(tmp, (const char*)e1);
             CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
@@ -1970,8 +1957,8 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 v1 = CItem_initItemImplInstances((CItemData*)obj1)->vf54((CItemData*)obj1);
             u32 v2 = CItem_initItemImplInstances((CItemData*)obj2)->vf54((CItemData*)obj2);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, (const char*)&lbl_eu_8050566C[0x217], (u16)v1);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, (const char*)&lbl_eu_8050566C[0x217], (u16)v2);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v1);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)v2);
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
@@ -2001,8 +1988,8 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 v1 = CItem_initItemImplInstances((CItemData*)obj1)->vf54((CItemData*)obj1);
             u32 v2 = CItem_initItemImplInstances((CItemData*)obj2)->vf54((CItemData*)obj2);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, (const char*)&lbl_eu_8050566C[0x220], (u16)v1);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, (const char*)&lbl_eu_8050566C[0x220], (u16)v2);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v1);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)v2);
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
@@ -2236,8 +2223,8 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = ((CItemBoxItem*)obj2)->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)&lbl_eu_8050566C[0x238], k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)&lbl_eu_8050566C[0x238], k2 & 0xFFFF);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k1 & 0xFFFF);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k2 & 0xFFFF);
             if ((u32)c1 >= (u32)c2) continue;
             CopyEntry9Bytes(tmp, (const char*)e1);
             CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
@@ -2266,8 +2253,8 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = ((CItemBoxItem*)obj2)->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)&lbl_eu_8050566C[0x240], k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)&lbl_eu_8050566C[0x240], k2 & 0xFFFF);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k1 & 0xFFFF);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k2 & 0xFFFF);
             if ((u32)c1 >= (u32)c2) continue;
             CopyEntry9Bytes(tmp, (const char*)e1);
             CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
@@ -2280,14 +2267,11 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
 
 // Partition-style bubble pass: move every entry whose kind-name lookup key
 // (kind mapped through BdatGetItemId then looked up in table ::cf::CfBdat::spItmEquipListFileData
-// with the string at lbl_eu_8050566C+0x248) equals `target` toward the front.
+// with the "arm_type" key) equals `target` toward the front.
 // Swap fires when the earlier entry mismatches and the later one matches
 // (retail compares the two "== target" booleans); the whole sort aborts as
 // soon as one full sweep makes no swap.
 void CItemBoxGridFull::GroupByCapKey(u32 target) {
-    // Hoisted string-pool base: retail keeps this pointer live in a
-    // callee-saved register for the whole function.
-    const char* strBase = lbl_eu_8050566C;
     u32 i;
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         u32 swapped = 0;
@@ -2302,8 +2286,8 @@ void CItemBoxGridFull::GroupByCapKey(u32 target) {
             // retail keeps the first lookup result live across the second call.
             u16 k1 = BdatGetItemId(*(u32*)obj1 >> 20);
             u16 k2 = BdatGetItemId(*(u32*)obj2 >> 20);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, strBase + 0x248, k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, strBase + 0x248, k2 & 0xFFFF);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", k1 & 0xFFFF);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", k2 & 0xFFFF);
             // Swap only when entry j+1 matches the target and entry j doesn't:
             // this drives all target-matching entries to the front.
             u32 m2 = (c2 == target);
@@ -2338,8 +2322,8 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
             u16 k1 = BdatGetItemId(w1 >> 20);
             u32 w2 = ((CItemBoxItem*)obj2)->mWord;
             u16 k2 = BdatGetItemId(w2 >> 20);
-            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)&lbl_eu_8050566C[0x251], k1 & 0xFFFF);
-            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, (const char*)&lbl_eu_8050566C[0x251], k2 & 0xFFFF);
+            u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k1 & 0xFFFF);
+            u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k2 & 0xFFFF);
             if ((u32)c1 <= (u32)c2) continue;
             CopyEntry9Bytes(tmp, (const char*)e1);
             CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
@@ -2377,7 +2361,7 @@ void CItemBoxGridFull::SortByItemVf90() {
 }
 
 // Bubble-sort grid entries in DESCENDING order of the kind's message-table
-// lookup key (string at lbl_eu_8050566C+0x115): adjacent pair (j, j+1) is
+// lookup key ("pc_type"): adjacent pair (j, j+1) is
 // swapped when entry j's key byte exceeds entry j+1's. Lookup is inlined
 // (same chain as the 100% sibling GroupByKindName) so the SDA load of
 // ::cf::CfBdat::spItmArtsListFileData and the 39358/361E8 calls stay in this function.
@@ -2388,13 +2372,10 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
         u32 j;
         char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
-            // tbl declared first, assigned after the 57C4C calls so the SDA
-            // load stays at retail +0x70 (early assign moved it and added
-// structural). Residual: e1<->tbl r23/r24.
             u32 tbl;
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, *(s16*)((u8*)this + (u16)j * 10));
+            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 w1 = ((CItemBoxItem*)obj1)->mWord;
             tbl= (u32)::cf::CfBdat::spItmArtsListFileData;
@@ -2429,10 +2410,10 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             u32 w1 = ((CItemBoxItem*)obj1)->mWord;
             u32 tbl= (u32)::cf::CfBdat::spItmArtsListFileData;
-            u8 c1 = BdatGetU8Direct((const void*)tbl, (const char*)&lbl_eu_8050566C[0x109], (u16)BdatGetItemId(w1 >> 20));
+            u8 c1 = BdatGetU8Direct((const void*)tbl, "memory_type", (u16)BdatGetItemId(w1 >> 20));
             u32 w2 = ((CItemBoxItem*)obj2)->mWord;
             u32 tbl2= (u32)::cf::CfBdat::spItmArtsListFileData;
-            u8 c2 = BdatGetU8Direct((const void*)tbl2, (const char*)&lbl_eu_8050566C[0x109], (u16)BdatGetItemId(w2 >> 20));
+            u8 c2 = BdatGetU8Direct((const void*)tbl2, "memory_type", (u16)BdatGetItemId(w2 >> 20));
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
@@ -2487,7 +2468,7 @@ u32 CItemBoxGridFull::FindKindPoolIdx(void* entry) {
     u32 i;
     for (i = 1; i <= 10; i++) {
         char buf[40];
-        sprintf(buf, (const char*)&lbl_eu_8050566C[0x132], (u8)i);
+        sprintf(buf, "equip_pc%d", (u8)i);
         if ((u8)BdatGetU8Direct((const void*)obj, (const char*)buf, (u16)kind)) return i;
     }
     return 0;
@@ -2563,7 +2544,6 @@ CItemBoxGrid::~CItemBoxGrid() {
 // cached in a local (retail keeps it in r31 across every call).
 // -O4,s: retail uses stmw r29/lmw r29 block saves.
 void CItemBoxGrid::LoadItemBoxFiles() {
-    const char* strs;
     mtl::ALLOC_HANDLE allocHandle = mtl::MemManager::getHandleMEM2();
 
     if (MakeCrystalIsCreated()) {
@@ -2572,24 +2552,21 @@ void CItemBoxGrid::LoadItemBoxFiles() {
         }
     }
 
-    // Retail caches the string-table base here (r31), after the MEM1 choice.
-    strs = lbl_eu_8050566C;
-
-    field_28 = CDeviceFile::readFile(allocHandle, strs + 0x266, this, 0, 0);
+    field_28 = CDeviceFile::readFile(allocHandle, "menu/jp/ItemBoxGrid.arc", this, 0, 0);
 
     allocHandle = mtl::MemManager::getHandleMEM2();
-    field_2C = CDeviceFile::readFile(allocHandle, strs + 0x27e, this, 0, 0);
+    field_2C = CDeviceFile::readFile(allocHandle, "menu/jp/tpl/ItemIcon.arc", this, 0, 0);
 
     if (field_543) {
         allocHandle = (u32)KyoshinHeap_GetField44();
-        field_30 = CDeviceFile::readCommonArchiveFile(allocHandle, strs + 0x297, this, 0, 0);
+        field_30 = CDeviceFile::readCommonArchiveFile(allocHandle, "common/jp/bdat_menu_item.bin", this, 0, 0);
 
         allocHandle = mtl::MemManager::getHandleMEM2();
-        field_34 = CDeviceFile::readFile(allocHandle, strs + 0x2b4, this, 0, 0);
+        field_34 = CDeviceFile::readFile(allocHandle, "common/jp/bdat_menu_mes.bin", this, 0, 0);
     } else {
-        itemBoxGrid_shopItemTypeTable = (u32)getFP(strs + 0x2d0);
-        itemBoxGrid_shopSkillTable = (u32)getFP(strs + 0x2df);
-        itemBoxGrid_shopItemIdTable = (u32)getFP(strs + 0x2ee);
+        itemBoxGrid_shopItemTypeTable = (u32)getFP("MNU_item_mes_a");
+        itemBoxGrid_shopSkillTable = (u32)getFP("MNU_item_mes_b");
+        itemBoxGrid_shopItemIdTable = (u32)getFP("MNU_skill");
     }
 
     mSortMenu.Init();
@@ -2841,30 +2818,25 @@ u32 CItemBoxGrid::IsSubWinActive() {
     return reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened();
 }
 
-// Initialize item display state. `item` (GetCellItemPtr result) is declared
-// first so MWCC colors it to r31 (first-declared -> highest saved reg).
+// Initialize item display state.
 void CItemBoxGrid::InitItemDisplay() {
-    u32 item;   // GetCellItemPtr result
-    u8* p = (u8*)this;
-    if (*(u32*)(p + 0x58)) return;
-    *(u32*)(p + 0x58) = 1;
-    p[0x61] = 0;
+    void* item;
+    if (field_58) return;
+    field_58 = 1;
+    field_61 = 0;
     RefreshCategoryTabs();
     func_801D0BD8();
-    ((CItemBoxInfo*)(p + 0x1D8))->Open();
-    ((CItemBoxInfo*)(p + 0x1D8))->HidePanes((p + (s8)p[0x6F])[0x62]);
-    u8 idx0 = p[0x525];
-    u8 idx1 = p[0x524];
-    u32 entry_idx = (idx1 + idx0 * 10) & 0xFF;
-    u8* sub = p + 0x54C;
-    item = (u32)((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)entry_idx);
-    u32 r2 = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry_idx);
-    ((CItemBoxInfo*)(p + 0x1D8))->SetItem(r2 & 0xFFFF, (void*)item, 1);
-    u32 v = ((CItemBoxGridFull*)(sub))->FormatCellName(entry_idx);
-    ((CItemBoxInfo*)((void*)(p + 0x1D8)))->SetNamedText(1, (char*)v);
-    ((CBaseCur*)(p + 0xB8))->SetVisible(0);
-    p[0x549] = 0;
-    if (p[0x527] == 4) ((CItemBoxInfo*)(p + 0x1D8))->SetResultPane(1);
+    mInfo.Open();
+    mInfo.HidePanes(field_62[field_6F]);
+    u8 idx = field_524 + field_525 * 10;
+    CItemBoxGridFull* grid = &mGrid;
+    item = grid->GetCellItemPtr(idx);
+    u32 kind = grid->GetCellKind(idx);
+    mInfo.SetItem(kind, item, 1);
+    mInfo.SetNamedText(1, (char*)grid->FormatCellName(idx));
+    mCur16.SetVisible(0);
+    field_549 = 0;
+    if (field_527 == 4) mInfo.SetResultPane(1);
 }
 
 // Advance item box state.
@@ -3429,13 +3401,12 @@ void CItemBoxGrid::OpenSortMenu() {
         // fetch the layout pane and resolve two tag strings through its
         // vtable+0x3C accessor, then merge them back into the window text.
         nw4r::lyt::Layout* obj = this->field_44;
-        const char* strs = lbl_eu_8050566C;
         nw4r::lyt::Pane* pane = obj->GetRootPane();
         // MWCC evaluates args right-to-left, so listing the 0x301 fetch as
         // the third argument makes it execute first, matching retail.
         nw4r::math::VEC3 basePos;
-        ScalePaneWorldPos(&basePos, pane->FindPaneByName((char*)&lbl_eu_8050566C[0x2f8], 1),
-                      pane->FindPaneByName((char*)&lbl_eu_8050566C[0x301], 1), pane);
+        ScalePaneWorldPos(&basePos, pane->FindPaneByName("nul_sort", 1),
+                      pane->FindPaneByName("nul_proportion", 1), pane);
         ((CSortMenu*)(p + 0xe8))->SetPos(&basePos);
         ((CSortMenu*)(p + 0xe8))->SetSelect((u8)(this->field_547 + this->field_548));
         nw4r::math::VEC3 pos = ((CSortMenu*)(p + 0xe8))->GetCursorPos();
@@ -3951,7 +3922,7 @@ void CItemBoxGrid::func_801CCAF0() {
 // Store value and call helpers.
 void CItemBoxGrid::SetInfoMsgId(u16 val) {
     field_52E = val;
-    mInfo.SetNamedText(0, (char*)BuildItemNameStr((u16)val));
+    mInfo.SetNamedText(0, BuildItemNameStr(field_52E));
     RebuildGridCat();
 }
 
@@ -4106,7 +4077,7 @@ void CItemBoxGrid::FinishOpenAnim() {
         if (p[0x542]) {
             this->field_58 = 0x12;
             {
-                u32 msg = (u32)BdatTouchStringCell((const char*)&lbl_eu_8050566C[0x310], &lbl_eu_8050566C[0x158], 0x27);
+                u32 msg = (u32)BdatTouchStringCell("MNU_shop", "name", 0x27);
                 reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->switchKindPane(0);
                 reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->setKindContent(reinterpret_cast<char*>(msg), 0);
                 reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->applyKind(1);
@@ -4161,7 +4132,7 @@ void CItemBoxGrid::FinishNumSelect() {
             p[0x541] = 0;
             this->field_58 = 0x12;
             {
-                u32 msg = (u32)BdatTouchStringCell((const char*)&lbl_eu_8050566C[0x310], &lbl_eu_8050566C[0x158], 0x10);
+                u32 msg = (u32)BdatTouchStringCell("MNU_shop", "name", 0x10);
                 reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->switchKindPane(0);
                 reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->setKindContent(reinterpret_cast<char*>(msg), 0);
                 reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->applyKind(1);
@@ -4436,7 +4407,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
             msgId = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
             u32 st = inst->vf54((CItemData*)obj);
-            u8 c = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, (const char*)&lbl_eu_8050566C[0x331], (u16)st);
+            u8 c = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)st);
             switch (c) {
             case 4: msgId = (u32)MakeTplNameSysFile(0x144); break;
             case 5: msgId = (u32)MakeTplNameSysFile(0x145); break;
@@ -4450,7 +4421,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
                     0x74696d67, (char*)msgId, 0);
             } else {
                 msgId = (u32)this->field_3C->GetResource(
-                    0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                    0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)obj);
@@ -4476,7 +4447,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
                             0x74696d67, (char*)sub, 0);
                     } else {
                         msgId = (u32)this->field_3C->GetResource(
-                            0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                            0x74696d67, "mf00_com00_dmy.tpl", 0);
                     }
                 }
             } else {
@@ -4496,7 +4467,7 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
                         0x74696d67, (char*)sub2, 0);
                 } else {
                     msgId = (u32)this->field_3C->GetResource(
-                        0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                        0x74696d67, "mf00_com00_dmy.tpl", 0);
                 }
             }
         } else {
@@ -4506,32 +4477,32 @@ void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
 done:
     if (!msgId) {
         if (kind) {
-            u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_8050566C[0x34d], kind);
+            u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon_base", kind);
             msgId = (u32)MakeTplNameSysFile(v);
             msgId = (u32)this->field_40->GetResource(
                 0x74696d67, (char*)msgId, 0);
             if (!msgId) {
                 msgId = (u32)this->field_3C->GetResource(
-                    0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                    0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
         } else {
             msgId = (u32)this->field_3C->GetResource(
-                0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (bt) {
         u8 cat = this->field_62[(s8)this->field_6F];
         if (cat == 3) {
             msgId = (u32)this->field_40->GetResource(
-                0x74696d67, (char*)&lbl_eu_8050566C[0x357], 0);
+                0x74696d67, "mf00_reg10_base21.tpl", 0);
         } else {
             msgId = (u32)this->field_40->GetResource(
-                0x74696d67, (char*)&lbl_eu_8050566C[0x36d], 0);
+                0x74696d67, "mf00_reg10_base20.tpl", 0);
         }
     }
     if (msgId) {
         char buf[32];
-        sprintf(buf, (const char*)&lbl_eu_8050566C[0x383], idx + 1);
+        sprintf(buf, "pic_btnbs%02d", idx + 1);
         PaneSetTexPaletteByName(this->field_44, (const char*)buf, (TPLPalette*)((void*)msgId));
     }
 }
@@ -4564,7 +4535,7 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
                     0x74696d67, (char*)msgId, 0);
             } else {
                 msgId = (u32)this->field_3C->GetResource(
-                    0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                    0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
         } else if (type == 9) {
             void* inst = CItem_initItemImplInstances((CItemData*)obj);
@@ -4594,7 +4565,7 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
                         0x74696d67, (char*)msgId, 0);
                 } else {
                     msgId = (u32)this->field_3C->GetResource(
-                        0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                        0x74696d67, "mf00_com00_dmy.tpl", 0);
                 }
             } else {
                 // origin arts - use the 0x19c..0x198 mapping
@@ -4613,7 +4584,7 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
                         0x74696d67, (char*)msgId, 0);
                 } else {
                     msgId = (u32)this->field_3C->GetResource(
-                        0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                        0x74696d67, "mf00_com00_dmy.tpl", 0);
                 }
             }
         } else {
@@ -4623,22 +4594,22 @@ void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
 done_item:
     if (!msgId) {
         if (kind) {
-            u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_8050566C[0x391], kind);
+            u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "icon", kind);
             msgId = (u32)MakeTplNameSysFile(v);
             msgId = (u32)this->field_40->GetResource(
                 0x74696d67, (char*)msgId, 0);
             if (!msgId) {
                 msgId = (u32)this->field_3C->GetResource(
-                    0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                    0x74696d67, "mf00_com00_dmy.tpl", 0);
             }
         } else {
             msgId = (u32)this->field_3C->GetResource(
-                0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+                0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (msgId) {
         char buf[32];
-        sprintf(buf, (const char*)&lbl_eu_8050566C[0x396], idx + 1);
+        sprintf(buf, "pic_icon%02d", idx + 1);
         PaneSetTexPaletteByName(this->field_44, (const char*)buf, (TPLPalette*)((void*)msgId));
     }
 }
@@ -4659,7 +4630,7 @@ void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
     u8* p = (u8*)this;
     char nameBuf[0x20];
     char msgBuf[0x20];
-    sprintf(nameBuf, (const char*)&lbl_eu_8050566C[0x3a3], idx + 1);
+    sprintf(nameBuf, "txt_num%02d", idx + 1);
 
     // Kind nibble of the item's descriptor word; 0 when there is no item.
     u32 sel;
@@ -4672,15 +4643,15 @@ void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
     if ((u8)sel == 3 || (u8)sel == 9) {
         CItemImpl* inst = CItem_initItemImplInstances((CItemData*)it);
         u32 cnt = (u32)inst->vf08((CItemData*)it);
-        char* msg = BdatTouchStringCell((const char*)&lbl_eu_8050566C[0x14f], (const char*)&lbl_eu_8050566C[0x158],
+        char* msg = BdatTouchStringCell("MNU_item", "name",
                                   (u32)(0x1e - ((cnt & 0xFF) - 1)));
-        sprintf(msgBuf, (const char*)&lbl_eu_8050566C[0x14c], msg);
+        sprintf(msgBuf, "%s", msg);
         PaneMatSetTevColorsByName(this->field_44, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
     } else if (kind > 0) {
-        sprintf(msgBuf, (const char*)&lbl_eu_8050566C[0x162], kind);
+        sprintf(msgBuf, "%d", kind);
         PaneMatSetTevColorsByName(this->field_44, nameBuf, &itemBoxGrid_shopLabelNeutralTop, &itemBoxGrid_shopLabelNeutralBottom);
     } else if (kind == 0) {
-        sprintf(msgBuf, (const char*)&lbl_eu_8050566C[0x3af]);
+        sprintf(msgBuf, "");
     } else if (kind == -2) {
         sprintf(msgBuf, getErrMesText16());
         PaneMatSetTevColorsByName(this->field_44, nameBuf, &itemBoxGrid_shopLabelSelectedTop, &itemBoxGrid_shopLabelSelectedBottom);
@@ -4688,7 +4659,7 @@ void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
         sprintf(msgBuf, getErrMesText15());
         PaneMatSetTevColorsByName(this->field_44, nameBuf, &itemBoxGrid_shopValueSelectedTop, &itemBoxGrid_shopValueSelectedBottom);
     } else {
-        sprintf(msgBuf, (const char*)&lbl_eu_8050566C[0x3af]);
+        sprintf(msgBuf, "");
     }
     LayoutSetTextBoxText(this->field_44, nameBuf, msgBuf, 0);
 }
@@ -4701,26 +4672,26 @@ void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
 void CItemBoxGrid::ShowCellCount(u32 kind, void* flag2, void* flag3, u32 idx) {
     u8* p = (u8*)this;
     char buf[0x20];
-    sprintf(buf, (const char*)&lbl_eu_8050566C[0x3b0], idx + 1);
+    sprintf(buf, "pic_eq%02d", idx + 1);
 
     void* acc;
     void* pane;
     acc = this->field_3C;
-    pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+    pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
     if (kind == 1) {
         acc = this->field_3C;
-        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x3bb], 0);
+        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", 0);
     } else if (kind == 2) {
         acc = this->field_3C;
-        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x3cf], 0);
+        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, "mf00_reg00_eq03.tpl", 0);
     }
     if (flag3) {
         acc = this->field_3C;
-        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x3e3], 0);
+        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, "mf00_reg00_eq04.tpl", 0);
     }
     if (flag2) {
         acc = this->field_3C;
-        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x3f7], 0);
+        pane = ((nw4r::lyt::ArcResourceAccessor*)acc)->GetResource(0x74696d67, "mf00_reg00_eq02.tpl", 0);
     }
 
     if (pane) {
@@ -4745,28 +4716,28 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
     if (cat != 0) {
         switch (cat) {
         case 1: break;
-        case 2: sprintf(buf, (const char*)&lbl_eu_8050566C[0x40b]); break;
-        case 3: sprintf(buf, (const char*)&lbl_eu_8050566C[0x420]); break;
-        case 4: sprintf(buf, (const char*)&lbl_eu_8050566C[0x435]); break;
-        case 5: sprintf(buf, (const char*)&lbl_eu_8050566C[0x44a]); break;
-        case 6: sprintf(buf, (const char*)&lbl_eu_8050566C[0x45f]); break;
-        case 7: sprintf(buf, (const char*)&lbl_eu_8050566C[0x474]); break;
-        case 8: sprintf(buf, (const char*)&lbl_eu_8050566C[0x489]); break;
-        case 9: sprintf(buf, (const char*)&lbl_eu_8050566C[0x49e]); break;
-        case 10: sprintf(buf, (const char*)&lbl_eu_8050566C[0x4b3]); break;
-        case 11: sprintf(buf, (const char*)&lbl_eu_8050566C[0x4c8]); break;
-        case 12: sprintf(buf, (const char*)&lbl_eu_8050566C[0x4dd]); break;
-        case 13: sprintf(buf, (const char*)&lbl_eu_8050566C[0x4f2]); break;
+        case 2: sprintf(buf, "mf00_reg20_cat00.tpl"); break;
+        case 3: sprintf(buf, "mf00_reg20_cat07.tpl"); break;
+        case 4: sprintf(buf, "mf00_reg20_cat01.tpl"); break;
+        case 5: sprintf(buf, "mf00_reg20_cat02.tpl"); break;
+        case 6: sprintf(buf, "mf00_reg20_cat03.tpl"); break;
+        case 7: sprintf(buf, "mf00_reg20_cat04.tpl"); break;
+        case 8: sprintf(buf, "mf00_reg20_cat05.tpl"); break;
+        case 9: sprintf(buf, "mf00_reg20_cat06.tpl"); break;
+        case 10: sprintf(buf, "mf00_reg20_cat09.tpl"); break;
+        case 11: sprintf(buf, "mf00_reg20_cat10.tpl"); break;
+        case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
+        case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
         result = (int)this->field_40->GetResource(0x74696d67, buf, 0);
         if (!result) {
-            result = (int)this->field_3C->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+            result = (int)this->field_3C->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
         }
     } else {
-        result = (int)this->field_3C->GetResource(0x74696d67, (char*)&lbl_eu_8050566C[0x33a], 0);
+        result = (int)this->field_3C->GetResource(0x74696d67, "mf00_com00_dmy.tpl", 0);
     }
     if (result) {
-        sprintf(tmp, (const char*)&lbl_eu_8050566C[0x507], idx + 1);
+        sprintf(tmp, "pic_cat%02d", idx + 1);
         PaneSetTexPaletteByName(this->field_44, (const char*)tmp, (TPLPalette*)((void*)result));
     }
 }
@@ -4775,7 +4746,7 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
 void CItemBoxGrid::SetCellMarkVis(bool val, u32 idx) {
     u8* p = (u8*)this;
     char buf[32];
-    sprintf(buf, (const char*)&lbl_eu_8050566C[0x513], idx + 1);
+    sprintf(buf, "pic_slct%02d", idx + 1);
     nw4r::lyt::Layout* obj = this->field_44;
     nw4r::lyt::Pane* sub = obj->GetRootPane();
     nw4r::lyt::Pane* ret = sub->FindPaneByName(buf, 1);
@@ -4825,14 +4796,14 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         SetTabHeader(cat, (u8)i);
     }
     MoveTabPage(0);
-    if (p[0x527] == 2) {
-        CItemBoxGridFull* subGrid = (CItemBoxGridFull*)(p + 0x54c);
-        p[0x542] = 0;
-        ((CItemBoxGridFull*)(subGrid))->PopulateGridEntries(p[0x62], 0, *(u16*)(p + 0x52e), *(u16*)(p + 0x52a));
-        u16 count1 = subGrid->field_2800;
-        ((CItemBoxGridFull*)(subGrid))->PopulateGridEntries(p[0x63], 0, *(u16*)(p + 0x52e), *(u16*)(p + 0x52a));
-        if (!(count1 | subGrid->field_2800)) {
-            p[0x542] = 1;
+    if (field_527 == 2) {
+        CItemBoxGridFull* grid = &mGrid;
+        field_542 = 0;
+        grid->PopulateGridEntries(field_62[0], 0, field_52E, field_52A);
+        u16 count = grid->field_2800;
+        grid->PopulateGridEntries(field_62[1], 0, field_52E, field_52A);
+        if (count == 0 && grid->field_2800 == 0) {
+            field_542 = 1;
         }
     }
     RebuildGridCat();
@@ -4846,7 +4817,7 @@ void CItemBoxGrid::RebuildGridCat() {
         ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->CompactGridEntries();
     }
     setLayoutTextBoxNumber(this->field_44,
-                  const_cast<char*>(&lbl_eu_8050566C[0x53e]),
+                  "txt_pg01",
                   (u8)((CItemBoxGridFull*)((void*)sub))->CalcGridRowCount());
     RebuildGridUI();
     RefreshSelectedCellText();
@@ -5018,8 +4989,8 @@ void CItemBoxGrid::MoveTabPage(int val) {
     for (u32 i = 0; i < 2; i++) {
         char pane1[32];
         char pane2[32];
-        sprintf(pane1, XB_K + 0x520, (s8)buf[(u8)i] + 1);
-        sprintf(pane2, XB_K + 0x52f, (s8)buf[(u8)i] + 1);
+        sprintf(pane1, "pic_tbbcon%02d", (s8)buf[(u8)i] + 1);
+        sprintf(pane2, "pic_tbbcof%02d", (s8)buf[(u8)i] + 1);
         bool isCurTab = false;
         s32 idx = (s8)buf[(u8)i];
         bool isOtherTab = false;
@@ -5040,31 +5011,31 @@ void CItemBoxGrid::MoveTabPage(int val) {
         if ((u32)(cat - 4) <= 4 || (s32)cat == 2 || (s32)cat == 0xB) {
             // Layout pointer re-derived per call: PaneMatSetTevColorsByName clobbers
             // memory, so MWCC reloads *(p+0x44) before every call.
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5aa, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5b6, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5c2, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5ce, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5da, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5e6, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5f2, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5fe, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x60a, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x616, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x621, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x62c, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco00", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco04", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco05", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco06", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco07", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco08", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
         } else {
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5aa, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5b6, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5c2, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5ce, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5da, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5e6, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5f2, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x5fe, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x60a, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x616, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x621, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), XB_K + 0x62c, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco00", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco04", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco05", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco06", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco07", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco08", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
         }
     }
 }
@@ -5086,9 +5057,9 @@ void CItemBoxGrid::UpdateCursors() {
     }
     s8 idx = (s8)p[0x525];
     if (idx == -2) {
-        nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName((char*)&lbl_eu_8050566C[0x637], 1);
+        nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName("nul_button", 1);
         AccumPaneWorldPos(&posT2, (nw4r::lyt::Pane*)((void*)t1));
-        nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName((char*)&lbl_eu_8050566C[0x301], 1);
+        nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posT2.x = posT2.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
         ((CBaseCur*)(p + 0xb8))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posT2));
         ((CBaseCur*)(p + 0x70))->SetVisible(0);
@@ -5097,10 +5068,10 @@ void CItemBoxGrid::UpdateCursors() {
     }
     if (idx == -1) {
         char str[32];
-        sprintf(str, (const char*)&lbl_eu_8050566C[0x507], (s8)this->field_6F + 1);
+        sprintf(str, "pic_cat%02d", (s8)this->field_6F + 1);
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName(str, 1);
         AccumPaneWorldPos(&posT1, (nw4r::lyt::Pane*)((void*)t1));
-        nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName((char*)&lbl_eu_8050566C[0x301], 1);
+        nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posT1.x = posT1.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
         ((CBaseCur*)(p + 0x70))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posT1));
         ((CBaseCur*)(p + 0x70))->SetVisible(1);
@@ -5109,10 +5080,10 @@ void CItemBoxGrid::UpdateCursors() {
     }
     {
         char str[32];
-        sprintf(str, (const char*)&lbl_eu_8050566C[0x396], (s8)p[0x524] + idx * 10 + 1);
+        sprintf(str, "pic_icon%02d", (s8)p[0x524] + idx * 10 + 1);
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName(str, 1);
         AccumPaneWorldPos(&posDef, (nw4r::lyt::Pane*)((void*)t1));
-        nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName((char*)&lbl_eu_8050566C[0x301], 1);
+        nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posDef.x = posDef.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
         ((CBaseCur*)(p + 0x70))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posDef));
         ((CBaseCur*)(p + 0x70))->SetVisible(1);
@@ -5120,8 +5091,95 @@ void CItemBoxGrid::UpdateCursors() {
     }
 }
 
-__declspec(noinline) void CItemBoxGrid::func_801D0BD8() {
-    void* self = this; }
+// Refresh the sort menu for the current category: pick the category's list
+// of MNU_item sort-name rows (zero-terminated), show the active sort name in
+// txt_soat01 and, once the sort menu is ready, rebuild its entries.
+void CItemBoxGrid::func_801D0BD8() {
+    u8 cat = field_62[field_6F];
+    mSortMenu.CalcSelect(cat, &field_547, &field_548);
+    int sortNames[16];
+    memset(sortNames, 0, sizeof(sortNames));
+    switch (cat) {
+    case 2:
+        sortNames[0] = 68;
+        sortNames[1] = 70;
+        sortNames[2] = 85;
+        sortNames[3] = 86;
+        sortNames[4] = 71;
+        sortNames[5] = 72;
+        sortNames[6] = 69;
+        break;
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+        sortNames[0] = 68;
+        sortNames[1] = 73;
+        sortNames[2] = 74;
+        sortNames[3] = 75;
+        sortNames[4] = 76;
+        sortNames[5] = 77;
+        sortNames[6] = 84;
+        sortNames[7] = 71;
+        sortNames[8] = 79;
+        sortNames[9] = 69;
+        break;
+    case 9:
+        sortNames[0] = 68;
+        sortNames[1] = 89;
+        sortNames[2] = 88;
+        sortNames[3] = 69;
+        break;
+    case 3:
+        sortNames[0] = 68;
+        sortNames[1] = 89;
+        sortNames[2] = 90;
+        sortNames[3] = 91;
+        sortNames[4] = 92;
+        sortNames[5] = 93;
+        sortNames[6] = 94;
+        sortNames[7] = 95;
+        sortNames[8] = 96;
+        sortNames[9] = 97;
+        sortNames[10] = 98;
+        sortNames[11] = 69;
+        break;
+    case 13:
+        sortNames[0] = 68;
+        sortNames[1] = 82;
+        sortNames[2] = 83;
+        sortNames[3] = 69;
+        break;
+    case 10:
+        sortNames[0] = 68;
+        sortNames[1] = 106;
+        sortNames[2] = 80;
+        sortNames[3] = 81;
+        sortNames[4] = 69;
+        break;
+    case 11:
+        sortNames[0] = 68;
+        sortNames[1] = 80;
+        sortNames[2] = 81;
+        sortNames[3] = 69;
+        break;
+    case 12:
+        sortNames[0] = 68;
+        break;
+    }
+    u16 sel = CItemBlock_getFlag120EC(cat);
+    LayoutSetTextBoxFmtValue(field_44, "txt_soat01",
+                             BdatTouchStringCell("MNU_item", "name", sortNames[sel]), 0);
+    if (mSortMenu.IsReady()) {
+        mSortMenu.Clear();
+        for (u8 i = 0; ; i++) {
+            if (sortNames[i] <= 0) break;
+            mSortMenu.Add(BdatTouchStringCell("MNU_item", "name", sortNames[i]));
+        }
+        mSortMenu.SetSelect(field_547 + field_548);
+    }
+}
 
 // Unequip helper: scans the 8 party member slots for a member holding item
 // `id`. Category 3 searches every item of the 6 sub-categories (the scan list
@@ -5220,11 +5278,7 @@ void CItemBoxGrid::UnequipPartyItem(int kind, int id) {
         // Camera pass: filter the scene enum list by this player and detach
         // its move object when the player index matches.
         CtrlObjectParam_SyncParamFromActor((void*)found);
-        u32 names[3];
-        const u32* src = (const u32*)itemBoxGridSlotWordTable;
-        names[0] = *src++;
-        names[1] = *src++;
-        names[2] = *src++;
+        u32 names[3] = {0x10, 0x100000, 0x200000};
         CfEnumListHolder holder;
         u8 i;
         for (i = 0; i < 3; i++) {
@@ -5285,7 +5339,7 @@ u32 CItemBoxGrid::GetCatLabelMsg() {
         case 13: result = 0x3A; break;
     }
     if (result) {
-        return (u32)BdatTouchStringCell(&lbl_eu_8050566C[0x14f], &lbl_eu_8050566C[0x158], result);
+        return (u32)BdatTouchStringCell("MNU_item", "name", result);
     }
     return 0;
 }
@@ -5303,17 +5357,18 @@ u32 CItemBoxGrid::IsItemTeachable(u32 kind) {
     u8 charId = BdatGetU8Direct((const void*)bdat, (const char*)"pc_type", (u16)shortKind);
     u8 unk = BdatGetU8Direct((const void*)bdat, (const char*)"get_arts", (u16)shortKind);
     v = BdatGetU8ByTableKey((const char*)"pc_arts", (const char*)"idx", unk);
-    void* charData = (void*)CtrlObjectParam_GetCharEntry(charId);
-    u8* ptr = (u8*)charData + (CtrlObjectParam_GetCurrentRowKey(charData) & 0xFF) * 0x49 + (v << 1);
+    void* lookup = CtrlObjectParam_GetCharEntry(charId);
+    u8 row = (u8)CtrlObjectParam_GetCurrentRowKey(lookup);
+    CItemBoxArtSlot* entry = &((CItemBoxCharEntry*)lookup)->mArtRows[row].mArts[v];
     switch (flag) {
     case 1:
-        if (ptr[0xe8]) return 0;
+        if (entry->mLevel != 0) return 0;
         break;
     case 2:
-        if (ptr[0xe9] & 0x80) return 0;
+        if ((entry->mFlags >> 7) & 1) return 0;
         break;
     case 3:
-        if (ptr[0xe9] & 0x40) return 0;
+        if ((entry->mFlags >> 6) & 1) return 0;
         break;
     }
     return 1;
@@ -5397,8 +5452,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     LayoutSetTextBoxFmtValue(layout, (char*)"txt_soattit", msgB, 0);
     LayoutSetTextBoxFmtValue(layout, (char*)"txt_soat01", (char*)"", 0);
     // Mode-dependent help texture.
-    const char* modeStr = "fileID_1";
-    if (cf::CfGameManager::isClassicController(-1)) modeStr = "fileID_2";
+    const char* modeStr = cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1";
     u16 msgKey = BdatGetU16ByTableKey("MNU_kyeassign", modeStr, 0x49);
     u32 msgId = (u32)MakeTplNameSysFile(msgKey);
     void* sysWin = CUICfManager_getArcResourceAccessor();
@@ -5493,16 +5547,10 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
             if (!Counter_TestBit(chp, 0x8f) && !Counter_TestBit(chp, 0x93)) continue;
             GXColorS10 cA = PaneMatGetS16QuadByName(layout, "txt_buyvalue02", 0);
             GXColorS10 cB = PaneMatGetS16QuadByName(layout, "txt_buyvalue02", 1);
-            struct FadeRefBlk {
-                void* layout;
-                const char* name;
-            };
             struct ColPairBlk {
                 u32 lo;
                 u32 hi;
             };
-            FadeRefBlk blk1 = { layout, "txt_buyvalue02" };
-            FadeRefBlk blk2 = { layout, "txt_buyvalue02" };
             ColPairBlk cbCol;
             cbCol.lo = 0x0046B400;
             cbCol.hi = (u32)(u16)cB.a << 16;

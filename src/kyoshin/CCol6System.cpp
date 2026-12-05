@@ -1108,20 +1108,20 @@ body:
         mFieldA4 = 0x10;
         CUICfManager_queueFadeMenu(2, 0, lbl_eu_80667578, lbl_eu_80667578,
                       lbl_eu_80667578);
-        notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
+        cf::CfGameManager::isEffectReady(
             0, &mCamPos, &mCamLookAt, 0, lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x10:
         mFieldA4 = 0x11;
-        notifyBattleSystem__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(
             9, 0, (u32)(s32)mField180, mField184, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::isEffectReady(
             (u16)(s32)mField180, &mVec168, &mVec174, mField184,
             lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x11:
@@ -1132,21 +1132,21 @@ body:
     case 0x12:
         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
         mFieldA4 = 0x13;
-        notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
+        cf::CfGameManager::isEffectReady(
             0, &mVec188, &mVec194, 0, lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x13:
         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
         mFieldA4 = 0x14;
-        notifyBattleSystem__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(
             9, 0, (u32)(s32)mField1B8, mField1BC, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::isEffectReady(
             (u16)(s32)mField1B8, &mVec1A0, &mVec1AC, mField1BC,
             lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x14:
@@ -1160,7 +1160,7 @@ body:
         mFieldA4 = 0xe;
         CUICfManager_queueFadeMenu(2, 0, lbl_eu_80667578, lbl_eu_80667578,
                       lbl_eu_80667578);
-        lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
+        cf::CfGameManager::lookupEffectForResource(0, 0, 0);
         break;
 
     case 0x16:
@@ -1169,12 +1169,12 @@ body:
 
     case 0x17:
         mFieldA4 = 0x18;
-        notifyBattleSystem__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(
             9, 0, (u32)(s32)mField180, mField184, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::isEffectReady(
             (u16)(s32)mField180, &mVec168, &mVec174, mField184,
             lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x18:
@@ -1185,21 +1185,21 @@ body:
     case 0x19:
         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
         mFieldA4 = 0x1a;
-        notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
+        cf::CfGameManager::isEffectReady(
             0, &mVec188, &mVec194, 0, lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x1a:
         if (isCameraReady__Q22cf13CfGameManagerFv() != 0) break;
         mFieldA4 = 0x1b;
-        notifyBattleSystem__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::notifyBattleSystem(
             9, 0, (u32)(s32)mField1B8, mField1BC, 0);
-        isEffectReady__Q22cf13CfGameManagerFv(
+        cf::CfGameManager::isEffectReady(
             (u16)(s32)mField1B8, &mVec1A0, &mVec1AC, mField1BC,
             lbl_eu_80667564);
-        notifyCameraManager__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::notifyCameraManager();
         break;
 
     case 0x1b:
@@ -2497,10 +2497,10 @@ void Col6_OpenBox_2DB4(CCol6System* self) {
     self->mFieldA4 = 0x17;
     f32 vol = lbl_eu_80667578;
     CUICfManager_queueFadeMenu(2, 0, vol, vol, vol);
-    notifyBattleSystem__Q22cf13CfGameManagerFv(9, 0, 0, 0, 0);
-    isEffectReady__Q22cf13CfGameManagerFv(
+    cf::CfGameManager::notifyBattleSystem(9, 0, 0, 0, 0);
+    cf::CfGameManager::isEffectReady(
         0, &self->mCamPos, &self->mCamLookAt, 0, lbl_eu_80667564);
-    notifyCameraManager__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::notifyCameraManager();
 
     UnkClass_80083298* gm;
     u8 count = (u8)CtrlRemote_TouchBitByArg(0x802);

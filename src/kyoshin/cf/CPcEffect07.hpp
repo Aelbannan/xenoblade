@@ -397,7 +397,7 @@ extern PcEffectData* gpPcEffectData;   // PcEffect07 state (three effect slots)
 extern u16 lbl_eu_805049F8[];           // wstring table of slot ids (index = id - 0x700)
 
 // Spawn/attach an effect object into a slot (see CPcEffect07.cpp).
-extern "C" s32 spawnPcEffect(u8 type, s32 slotSel);
+extern "C" s32 spawnPcEffect(u16 type, s32 slotSel);
 
 // 0x18-stride mat-slot view: the transform pointer of slot i sits at
 // self + 0x18 + i*0x18 (overlaps PcEffectEntry.mMat).

@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "monolib/math/CCol4.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CVisionImports.hpp"  // TU imports formerly reached via the fat CBattleManager/chain headers
 
@@ -12,10 +13,6 @@ extern u32 gmPauseFlags; // secondary mode bitfield (fade/skip status bits)
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp" // global data/flag memory reader
 
-extern "C" void checkAvailableValue__Q22cf13CfGameManagerFv(int id);
-extern "C" int processBattleQueue__Q22cf13CfGameManagerFv(u32 mode);
-extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 mode, const float* color,
-                                                       u32 param);
 extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 extern "C" void awardQuestFlags();
 
@@ -230,22 +227,22 @@ int fadeIn(VMThread* pThread) {
     } else {
         c = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    checkAvailableValue__Q22cf13CfGameManagerFv(0x10);
-    float color[4];
+    cf::CfGameManager::checkAvailableValue(0x10);
+    ml::CCol4 color;
     if (c == 0) {
-        color[0] = 0.0f;
-        color[1] = 0.0f;
-        color[2] = 0.0f;
-        color[3] = 1.0f;
+        color.r = 0.0f;
+        color.g = 0.0f;
+        color.b = 0.0f;
+        color.a = 1.0f;
     } else {
-        color[0] = 1.0f;
-        color[1] = 1.0f;
-        color[2] = 1.0f;
-        color[3] = 1.0f;
+        color.r = 1.0f;
+        color.g = 1.0f;
+        color.b = 1.0f;
+        color.a = 1.0f;
     }
-    func_8008566C__Q22cf13CfGameManagerFv(0, color, 1);
-    color[3] = 0.0f;
-    func_8008566C__Q22cf13CfGameManagerFv(mode & 0xffff, color, 1);
+    cf::CfGameManager::func_8008566C(0, &color, 1);
+    color.a = 0.0f;
+    cf::CfGameManager::func_8008566C(mode & 0xffff, &color, 1);
     if ((gmGameFlags & 0x80) == 0) {
         gmPauseFlags |= 0x2;
     }
@@ -264,21 +261,21 @@ int fadeOut(VMThread* pThread) {
     } else {
         c = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
     }
-    checkAvailableValue__Q22cf13CfGameManagerFv(0x10);
-    int fadeActive = processBattleQueue__Q22cf13CfGameManagerFv(0x19);
-    float color[4];
+    cf::CfGameManager::checkAvailableValue(0x10);
+    bool fadeActive = cf::CfGameManager::processBattleQueue(0x19);
+    ml::CCol4 color;
     if (c == 0) {
-        color[0] = 0.0f;
-        color[1] = 0.0f;
-        color[2] = 0.0f;
-        color[3] = 1.0f;
+        color.r = 0.0f;
+        color.g = 0.0f;
+        color.b = 0.0f;
+        color.a = 1.0f;
     } else {
-        color[0] = 1.0f;
-        color[1] = 1.0f;
-        color[2] = 1.0f;
-        color[3] = 1.0f;
+        color.r = 1.0f;
+        color.g = 1.0f;
+        color.b = 1.0f;
+        color.a = 1.0f;
     }
-    func_8008566C__Q22cf13CfGameManagerFv(mode & 0xffff, color, 1);
+    cf::CfGameManager::func_8008566C(mode & 0xffff, &color, 1);
     if ((gmGameFlags & 0x80) == 0 || fadeActive) {
         gmPauseFlags |= 0x2;
     }

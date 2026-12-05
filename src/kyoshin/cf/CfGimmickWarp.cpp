@@ -102,7 +102,6 @@ extern "C" void setChildB59__(void*, s8);
 extern "C" int ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e);
 extern "C" void ScnRes_CopyEntryHead(void* out, int a);
 u16 CfGimmick_PlaySoundAtPos(u16, const WarpVec3*);
-void func_8008566C__Q22cf13CfGameManagerFv(int, WarpVec4*, int);
 void InitRecord(WarpVec3*, const WarpVec3*, f32, int, int, f32, f32);
 int CPartsChange_ProcessPartyInfo(WarpVec3*, WarpVec3*);
 void movePcResetAndSetPos(u8*, const WarpVec3*);
@@ -754,12 +753,12 @@ void CfGimmickWarp_DoWarp(WarpData* self) {
     } else {
         self->timer = 20.0f;
         self->flags |= 2;
-        WarpVec4 area;
-        area.x = 0.0f;
-        area.y = 0.0f;
-        area.z = 0.0f;
-        area.w = 1.0f;
-        func_8008566C__Q22cf13CfGameManagerFv(0x14, &area, 1);
+        ml::CCol4 area;
+        area.r = 0.0f;
+        area.g = 0.0f;
+        area.b = 0.0f;
+        area.a = 1.0f;
+        cf::CfGameManager::func_8008566C(0x14, &area, 1);
     }
 }
 
@@ -774,12 +773,12 @@ void CfGimmickWarp_FinishWarp(WarpData* self) {
         if (self->timer <= limit) {
             self->flags = flags | 2;
             self->timer = 35.0f;
-            WarpVec4 area;
-            area.x = limit;
-            area.y = limit;
-            area.z = limit;
-            area.w = limit;
-            func_8008566C__Q22cf13CfGameManagerFv(0x14, &area, 1);
+            ml::CCol4 area;
+            area.r = limit;
+            area.g = limit;
+            area.b = limit;
+            area.a = limit;
+            cf::CfGameManager::func_8008566C(0x14, &area, 1);
         }
         return;
     }

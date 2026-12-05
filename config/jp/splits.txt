@@ -707,28 +707,23 @@ kyoshin/menu/CMenuArtsSelect.cpp:
 	.sdata2     start:0x806697F0 end:0x80669830
 
 kyoshin/menu/CMenuBattleDamage.cpp:
-	extab       start:0x8000B0AC end:0x8000B1A4
-	extabindex  start:0x800268D0 end:0x80026990
-	.text       start:0x80108C58 end:0x8010ADA4
+	extab       start:0x8000B0AC end:0x8000B16C
+	extabindex  start:0x800268D0 end:0x8002693C
+	.text       start:0x80108C58 end:0x8010A694
 	.rodata     start:0x804F8D30 end:0x804F8F28
 	.data       start:0x8052F9D0 end:0x8052FB00
 	.sdata      start:0x80664708 end:0x80664710
 	.sbss       start:0x80666820 end:0x80666828
 	.sdata2     start:0x80669830 end:0x80669858
 
-kyoshin/menu/CMenuBattlePlayerState_ct.cpp:
-	extab       start:0x8000B1A4 end:0x8000B208
-	extabindex  start:0x80026990 end:0x8002699C
-	.text       start:0x8010ADA4 end:0x8010B324
-
 kyoshin/menu/CMenuBattlePlayerState.cpp:
-	extab       start:0x8000B208 end:0x8000B330
-	extabindex  start:0x8002699C end:0x80026A38
-	.text       start:0x8010B324 end:0x8010EA64
+	extab       start:0x8000B16C end:0x8000B330
+	extabindex  start:0x8002693C end:0x80026A38
+	.text       start:0x8010A694 end:0x8010EA64
 	.ctors      start:0x804F5944 end:0x804F5948
 	.rodata     start:0x804F8F28 end:0x804F93B0
 	.data       start:0x8052FB00 end:0x8052FC08
-	.sdata      start:0x80664710 end:0x80664718
+	.sdata      start:0x80664710 end:0x80664720
 	.sbss       start:0x80666828 end:0x80666848
 	.sdata2     start:0x80669858 end:0x806698B0
 
@@ -740,7 +735,7 @@ kyoshin/menu/CMenuEnemyState.cpp:
 	.rodata     start:0x804F93B0 end:0x804F96E0
 	.data       start:0x8052FC08 end:0x8052FD10
 	.bss        start:0x80577258 end:0x80577268
-	.sdata      start:0x80664718 end:0x80664730
+	.sdata      start:0x80664720 end:0x80664730
 	.sbss       start:0x80666848 end:0x80666898
 	.sdata2     start:0x806698B0 end:0x80669920
 

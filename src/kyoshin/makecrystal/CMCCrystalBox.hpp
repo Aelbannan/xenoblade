@@ -383,7 +383,6 @@ public:
 // Returns the destination pointer (retail reuses it as a call argument).
 extern "C" int func_8021A8EC(void*);
 extern "C" char sMakeCrystalStrings[];
-extern const unsigned long sCrystalBoxSortIds[3];
 
 extern unsigned long gpCrystalBoxSkillBdat;
 // Selection-table helpers on the +0x1480 box-head scratch (not CMCCrystalBox).

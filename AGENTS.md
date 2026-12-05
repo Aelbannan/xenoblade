@@ -30,6 +30,12 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
 - **Prefer `hexdiff` over raw `ninja`** — `python3 tools/coop/hexdiff.py <unit> --symbol <sym>` runs
   the build itself and holds the repo-wide lock, so it's safe for concurrent agents. Only use
   `ninja`/`configure.py` when hexdiff can't express the operation.
+- **Use the compiler oracle before guessing** on regalloc / scheduling / stack-frame / inlining residuals:
+  `/Users/ahmed/projects/mwcc-tools` (start with its `README.md` and `docs/oracle.md` — explain a source,
+  views, check many inputs, find the first divergence). For Wii/1.1 units use
+  `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full unit> --out-trace /tmp/xb/traces/<slug>.trace --analyze --function <sym> [--schedule]`
+  (see `wii_detour/README.md`), plus `tools/coop/regalloc_capture.py --backend auto` / `regalloc_explain.py`.
+  Diagnostic only — every result must be verified with hexdiff.
 
 ## Never (full policy: `SKILL.md` / `PLAN.md` §17)
 
@@ -51,9 +57,13 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
 ## Subagents (paseo) and roles
 
 - Launch/steer mechanics: `.agents/skills/paseo-subagents/SKILL.md`.
-- Models: pi `opencode-go/hy4-flash-free` (default worker), pi `opencode-go/deepseek-v4.1-flash` (harder
-  workers + the cheap orchestrator; max 3 concurrent), claude `claude-opus-5-5` (wave planner/reviewer only).
-  Never Codex.
+- Models: claude `claude-opus-5-5` = **Opus unit lanes**, the default unit of work (one agent owns a whole
+  unit, matching + code quality; brief `docs/opus_unit_batch_prompt.md`), plus wave planner/reviewer/curator.
+  Lanes may spawn their own **haiku** subagents (Agent tool) for mechanical subtasks and review their output;
+  haiku never does near-miss matching. pi `opencode-go/deepseek-v4.1-flash` = cheap cleanup workers + the
+  cheap orchestrator, max 5 concurrent. `hy4-flash-free` is dead (410). Never Codex.
+- Unit lanes may edit any file they need (hub headers, other units, `config/*`, `configure.py`, `tools/`),
+  claiming each one first in `<TASK>.files` + orig/; never git, never land, never steer.
 - Wave roles each have a skill — load the one your launch message names, nothing else:
   `xb-orchestrator` (plumbing), `xb-wave-planner`, `xb-wave-reviewer`, `xb-rule-curator`. Matching workers need none: their
   pack (`/tmp/xb/packs/<task>.md`) is the whole brief. Flow: `docs/orchestrator_deepseek.md`.

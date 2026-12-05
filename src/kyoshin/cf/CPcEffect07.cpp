@@ -43,7 +43,7 @@ CPcEffect07::~CPcEffect07() {
 // recorded in the entry and the global maxEffects byte.
 // r3 = effect type (selects the 0x700+n id via the switch AND is recorded as
 // the entry/global id byte); r4 = slot selector (negative = auto-pick).
-extern "C" s32 spawnPcEffect(u8 type, s32 slotSel) {
+extern "C" s32 spawnPcEffect(u16 type, s32 slotSel) {
     PcEffectData* data = gpPcEffectData;
     s32 slot = slotSel;
     if (data == 0)

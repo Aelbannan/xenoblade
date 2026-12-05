@@ -147,11 +147,9 @@ extern "C" __declspec(noinline) void gimmickEneSetupGXState(CfGimmickEneQuad* se
     GXSetChanAmbColor(GX_COLOR0A0, color);
 
     GXBegin(GX_TRIANGLEFAN, GX_VTXFMT0, 4);
-    // Literals keep per-FIFO lfs reloads (100% insn). Named/pointer refs
-    // CSE or reschedule. Residual is @N vs lbl_eu_80668974/78 reloc names.
-    GXPosition3f32(-1.0f, 1.0f, -1.0f);
-    GXPosition3f32(1.0f, 1.0f, -1.0f);
-    GXPosition3f32(1.0f, -1.0f, -1.0f);
-    GXPosition3f32(-1.0f, -1.0f, -1.0f);
+    GXPosition3f32(-100.0f, 100.0f, -100.0f);
+    GXPosition3f32(100.0f, 100.0f, -100.0f);
+    GXPosition3f32(100.0f, -100.0f, -100.0f);
+    GXPosition3f32(-100.0f, -100.0f, -100.0f);
 }
 

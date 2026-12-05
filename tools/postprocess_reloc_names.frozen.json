@@ -337,25 +337,6 @@
    "owner": "category-a",
    "reason": "mixed entry: rename fields stay with the entry's content/layout burn-down (category B/C), not the A-only batch"
   },
-  "CMenuBattlePlayerState_ct.o": {
-   "class": "layout",
-   "fields": {
-    "exact_renames": [
-     [
-      "__vt__14CTask<5IUICf>",
-      "lbl_eu_8052C1C0"
-     ]
-    ],
-    "extern_data_sections": [
-     ".data",
-     ".rodata",
-     ".sdata",
-     ".sdata2"
-    ]
-   },
-   "owner": "category-d",
-   "reason": "EDS code-only-data: FUSED-RENAME-latent; batch 1"
-  },
   "CMenuCollepedia.o": {
    "class": "layout",
    "fields": {

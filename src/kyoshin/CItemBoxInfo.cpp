@@ -263,7 +263,17 @@ CItemBoxInfo::CItemBoxInfo(u8 kind, u16 mode)
     mPage.Reset();
 }
 
-void CItemBoxPage::Reset() {}
+// Retail keeps `bl Reset__12CItemBoxPageFv` in both CItemBoxInfo ctors even
+// though Reset is a bare blr (0x801D5ACC). Under -ipa file the front end drops
+// calls to bodies that are already empty there (tested: {}, return, empty
+// 12-trip loop, unused locals), so the original body had per-slot work that
+// only the back end deleted. A walk over the page's 12 slots whose body was
+// compiled out in retail (debug-only reads) gives exactly that.
+void CItemBoxPage::Reset() {
+    for (int i = 0; i < 12; i++) {
+        (void)mItemIds[i];
+    }
+}
 
 CItemBoxInfo::~CItemBoxInfo() {}
 
@@ -676,7 +686,7 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
     rec.v[0] = (u8)BdatGetU8Direct((const void*)global, "arm_phy", id);
     rec.v[1] = (u8)BdatGetU8Direct((const void*)global, "arm_eth", id);
     rec.v[2] = (u8)BdatGetU8Direct((const void*)global, "eva_rate", id);
-    u32 reqKind = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
+    u8 reqKind = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 slot = GetCollectedFlagByte((u8)i);
         char buf[0x20];
@@ -4441,9 +4451,9 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
             u8 kind = (u8)MapSexFlagGroup(itemId);
             char* s;
             if (kind == 0) {
-                s = BdatTouchStringCell("MNU_item", "name", 0x24);
+                s = BdatTouchStringCell("MNU_relate", "name", 0x24);
             } else {
-                s = BdatTouchStringCell("MNU_item", "name", kind + 0x1F);
+                s = BdatTouchStringCell("MNU_relate", "name", kind + 0x1F);
             }
             LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_npctype", s, 0);
             char* name = ((char* (*)(void*, const char*, u16))&BdatGetPtrDirect)(
@@ -4840,7 +4850,7 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
     rec.v[0] = (u8)BdatGetU8Direct((const void*)global, "arm_phy", id);
     rec.v[1] = (u8)BdatGetU8Direct((const void*)global, "arm_eth", id);
     rec.v[2] = (u8)BdatGetU8Direct((const void*)global, "eva_rate", id);
-    u32 reqKind = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
+    u8 reqKind = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", id);
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 slot = GetCollectedFlagByte((u8)i);
         char buf[0x20];

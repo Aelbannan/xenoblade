@@ -89,7 +89,7 @@ struct CUIBattleInitProcess {
 
 extern "C" {
 void* UIBattleArtsSelectHandle;
-u32 __ptmf_null[3];
+extern u32 __ptmf_null[3];
 u32 gmPauseFlags;
 
 CUIBattleManager* CUIBattleManager::spInstance;

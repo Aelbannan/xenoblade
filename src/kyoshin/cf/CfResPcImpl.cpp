@@ -686,7 +686,7 @@ void CfResPcImpl_reload(cf::CfResPcImpl* self) {
                (gmGameFlags & 0x40000) && inst != 0 && token != 0) {
         u32 sp10 = 0xFFFFFFFF;
         u8* res = 0;
-        if (initParticleSystem__Q22cf13CfGameManagerFv(self->field_00->field_8C) != 0) {
+        if (cf::CfGameManager::initParticleSystem(self->field_00->field_8C) != 0) {
             res = (u8*)CfRes_findMidEntry(inst, (u32)token, &sp10);
         }
         if (res != 0) {

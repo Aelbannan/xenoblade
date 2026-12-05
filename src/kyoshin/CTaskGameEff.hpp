@@ -109,7 +109,6 @@ struct EffHostObj {
 
 extern "C" void setChild34Sc_(void* obj, const void* src);
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
 extern "C" void* __dynamic_cast(void* obj, long offset, const void* src_type,
                                 const void* dst_type, void* src2dst);
 

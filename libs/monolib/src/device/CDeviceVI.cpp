@@ -9,9 +9,6 @@
 
 using namespace ml;
 
-// Suppress extra RTTI emission for reslist templates (retail has no RTTI in this TU's .rodata)
-extern template class reslist<CDeviceVICb*>;
-extern template class _reslist_base<CDeviceVICb*>;
 
 extern "C" {
     // IWorkEvent / CWorkThread virtuals referenced by the compiler-emitted
@@ -30,8 +27,6 @@ extern "C" {
 
     bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread* self, WORK_ID wid);
 
-    extern void __dt__23reslist_P11CDeviceVICbFv();
-    extern void __dt__29_reslist_base_P11CDeviceVICbFv();
 }
 
 // rodata strings with correct align and order (retail 0x80522A08, 0x80522A14, 0x80522A2C)

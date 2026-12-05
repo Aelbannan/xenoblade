@@ -25,7 +25,6 @@ int CfRes_pushRec(CfResBuffer* buffer, unsigned char byte1, unsigned short halfw
 void CfRes_clearField4(u8* self);
 void CfResEntry_clearField8(u8* self);
 int CfRes_incField8(u8* self);
-extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
 void cfResNopValueSink(u32 value);
 
 // Acquire a resource-table entry for a resource id, bumping refcounts.

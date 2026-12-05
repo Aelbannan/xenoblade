@@ -605,7 +605,7 @@ extern "C" void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
     vec.y = 0.01f + t;
     if (self->field_0x1C == nullptr) {
         self->field_0x1C =
-            (CfMoveField1CObj*)createNpcActor__Q22cf13CfGameManagerFv(0x16);
+            (CfMoveField1CObj*)cf::CfGameManager::createNpcActor(0x16);
         if (self->field_0x1C != nullptr)
             self->field_0x1C->field_0xB0 = (u32)&self->field_0x0C;
     }
@@ -645,7 +645,7 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
     type7 = param->field_0xE & 0x7f;   // low 7 bits: effect type
     bit7 = (param->field_0xE >> 7) & 1;  // bit 7: flag passed to vfn194
     if (mode == 0) {
-        obj = (CfMoveEffObj*)createNpcActor__Q22cf13CfGameManagerFv(param->field_0xC);
+        obj = (CfMoveEffObj*)cf::CfGameManager::createNpcActor(param->field_0xC);
     } else if (mode == 2) {
         obj = (CfMoveEffObj*)createBattleActor__Q22cf13CfGameManagerFv(param->field_0xC, 0);
     } else if (mode == 1) {
@@ -1706,7 +1706,7 @@ void MoveImplPresentEffect(CfObjectImplMoveObj* self) {
         sMoveImplEffectCooldown = 0x3c;
     }
     cf::CfObjectEff* mgr =
-        static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(kind));
+        static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
     mgr->CfObject_setMoveTargetVec(&vec);
     CfMoveEvt98* evp = (CfMoveEvt98*)self->mSubObj->field_0x98;
     f32 epos[4] = {evp->field_760, evp->field_764, evp->field_768,
@@ -1788,7 +1788,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
         timer98 = 0.01f +
                   ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4FC;
         cf::CfObjectEff* mgr =
-            static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(0x15));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
         mgr->CfObject_setMoveTargetVec(&world);
         CfMoveEvt98* evt = (CfMoveEvt98*)self->mSubObj->field_0x98;
         f32 epos[4] = {evt->field_760, evt->field_764, evt->field_768,
@@ -1854,7 +1854,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
         // from the move direction (quaternion toward the surface normal),
         // then decompose into the angle triple.
         cf::CfObjectEff* mgr =
-            static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(effId));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(effId));
         timer98 += 0.05f;
         if (state == 5) {
             timer98 += 0.04f;
@@ -2031,7 +2031,7 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
         t = 0.01f +
             ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4FC;
         cf::CfObjectEff* mgr =
-            static_cast<cf::CfObjectEff*>(createNpcActor__Q22cf13CfGameManagerFv(0x2d));
+            static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
         if (mgr == nullptr)
             return;
         mgr->CfObject_setMoveTargetVec(&world);
@@ -2074,7 +2074,7 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
             if (state == 5)
                 t += 0.04f;
             cf::CfObjectEff* mgr = static_cast<cf::CfObjectEff*>(
-                createNpcActor__Q22cf13CfGameManagerFv(effId));
+                cf::CfGameManager::createNpcActor(effId));
             mgr->CfObject_setMoveTargetVec(&world);
             f32 ang = 0.5f *
                       ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_444;

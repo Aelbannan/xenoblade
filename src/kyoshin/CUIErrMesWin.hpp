@@ -27,7 +27,6 @@ extern char lbl_eu_805135E0[];
 // cf::CfGameManager helper. Retail names it with the no-arg Fv suffix, but the
 // call site passes three zero args; declare the retail symbol verbatim under
 // C linkage so calls bind to it (same pattern as isClassicController in CSysWin.hpp).
-extern "C" void lookupEffectForResource__Q22cf13CfGameManagerFv(int, int, int);
 
 // cf::CfGameManager error-message helper (ErrWin_RegEntryS1_48E4 dispatches 0x29/0x24).
 // Retail ships the no-arg-Fv mangled name verbatim; keep it under C linkage so

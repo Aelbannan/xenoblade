@@ -18,6 +18,7 @@ class UnkClass_8007E864;
 class CSysWinBuff;
 class Unk817A8Object;
 class Unk80EE4Data;
+namespace ml { class CVec3; class CCol4; }
 
 namespace cf {
 class CHelpManager;
@@ -218,15 +219,15 @@ namespace cf{
         // sUnkFlags / spScene are exported globals gmGameFlags / gmScene
         // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
 public:
-    void clearBdatTextEntries();
+    static void clearBdatTextEntries();
     // r3 is a mode flag (cmpwi r3,0), not `this`: callers pass 0/1.
     static void resetGameFlags(int mode);
     void enableGameFlag(unsigned long flags);
     void func_8007C198();
     void writeBdatTextEntry();
     void queueBdatTextA();
-    void queueBdatTextB();
-    void func_8007C374();
+    static void queueBdatTextB(u32 first, u32 second, f32 value);
+    static void func_8007C374(u32 first, u32 second, f32 value, u8 enabled);
     void* getSelf();
     ~CfGameManager();
     void resetManagerState();
@@ -255,7 +256,7 @@ public:
     void recoverFieldState();
     void fadeOutGameEffects();
     void loadPlayerResources();
-    void initParticleSystem();
+    static bool initParticleSystem(u32 value);
     void getBdatIndexMapping();
     void func_8007E9CC();
     void loadBdatGroupData();
@@ -269,7 +270,7 @@ public:
     void resetItemSlotA();
     static void* getNullPtrB();
     void syncItemGroups();
-    void func_8007F1FC();
+    static void func_8007F1FC(void* inList, s32 mode);
     void setupBattleCamera();
     u16 getItemId();
     void** getObjectNodePtr();
@@ -283,11 +284,12 @@ public:
     static void func_8007F9C4();
     static void refreshCameraIfCurrentView();
     static void resetCameraIfCurrentView();
-    void queueCameraRequest();
-    void checkAvailableValue();
-    void processBattleQueue();
+    static u32 queueCameraRequest(u32 first, u32 second, u32 third, u32 fourth, u32 fifth);
+    static bool checkAvailableValue(u32 mode);
+    static bool processBattleQueue(u32 mode);
     static void stubEmptyC(int flag);
-    void stubEmptyD();
+    // Retail callers pass (0x1000, 0/1); the body is empty.
+    static void stubEmptyD(int flag, int enable);
     void stubEmptyE();
     static void* getNullPtrC();
     void processEffectList();
@@ -295,7 +297,8 @@ public:
     void func_8007FF6C();
     void func_8008064C();
     void spawnPartyActor();
-    void func_80080888();
+    // Retail callers pass (id & 0xFFFF, flag) in r3/r4.
+    static void func_80080888(u32 id, u32 flag);
     u8 getVoiceFlag5D();
     u8 getVoiceFlag6D();
     void clearObjectMask();
@@ -336,7 +339,8 @@ public:
     bool isManagerFlag82C();
     void createBattleActor();
     void setObjectFlags64();
-    void createNpcActor();
+    // Retail passes the effect index in r3 and uses the r3 result.
+    static void* createNpcActor(u32 index);
     void createEffectForPlayer();
     void setObjectFieldA8();
     void createItemObjectWrapper();
@@ -349,14 +353,14 @@ public:
     void isObjectFlagSet();
     void assignCameraTarget();
     void maybeCreateCameraMember();
-    void lookupEffectForResource();
+    static void lookupEffectForResource(u32 first, u32 second, u32 third);
     void createBattleEffect();
     void updateBattleEffectState();
-    void notifyBattleSystem();
-    void notifyCameraManager();
-    void isEffectReady();
+    static u32 notifyBattleSystem(u32 mode, u32 second, u32 third, u32 fourth, u32 fifth);
+    static void notifyCameraManager();
+    static void isEffectReady(int add, ml::CVec3* pos, ml::CVec3* aim, int mode, f32 value);
     bool isCameraReady();
-    void getCamManagerData();
+    static void getCamManagerData(u32 mode);
     static UnkClass_800821F8* getCameraDataBlock();
     CfObject* getActiveCameraObject();
     void resetFieldState();
@@ -365,7 +369,7 @@ public:
     void clearQueuedEvents();
     void getResourceFromTable();
     static bool isResourceFlagSet(u32 bit);
-    void setResourceFlag();
+    static bool setResourceFlag(u32 bit, bool enable);
     void getTableIndexForPair();
     void getTableValueByPair();
     void clampValueToRange();
@@ -431,7 +435,7 @@ public:
     void func_80084654();
     void handleFieldTransition();
     static void processMapChange(u32 mask);
-    bool isFieldTransitionReady();
+    static bool isFieldTransitionReady();
     bool isFieldBlockedByFlag();
     static int isAnyFieldFlagSet();
     void clearFieldFlagsA();
@@ -441,11 +445,11 @@ public:
     void clearPartyMaskFlag();
     static void loadPartyResources(u32 value);
     void func_800853C8();
-    void func_8008566C();
+    static void func_8008566C(u32 mode, const ml::CCol4* color, u32 third);
     static void* resetCameraManager();
     static int isSceneReadyForInput();
     static bool isSceneActive();
-    void cleanupMapEffects();
+    static void cleanupMapEffects();
     void updatePlayerContainers();
     void func_80085978();  // body lives in the extern "C" Fv-symbol definition below
     void loadFieldPartyState();
@@ -454,14 +458,16 @@ public:
     void handleAreaChange();
     static void clearBattleFlagsAndQueue();
     static bool processEventQueueB();
-    void handleBattleEnd();
-    void finalizeGameState();
+    static void handleBattleEnd();
+    static void finalizeGameState();
     void func_80086778();
-    void getGimmickListHead();
-    void getGimmickList();
+    // Tail-call thunks onto the object-manager list getters (getListB28__Fv /
+    // getReslistB48 / B88 / BE8): static, returning the list pointer in r3.
+    static void* getGimmickListHead();
+    static void* getGimmickList();
     void getFirstGimmick();
-    void spawnGimmickEntity();
-    void clearGimmickFlags();
+    static void* spawnGimmickEntity();
+    static void* clearGimmickFlags();
     static int isGimmickActive(CfObjectMove* obj);
     static u32 getGlobalWord64184Dup();
     static u32 getGlobalPtr6409C();
@@ -483,7 +489,7 @@ public:
     static u32 getCurrentSlotIndex();
     void setInputMaskByAmount();
     bool isFlag010000Set();
-    bool isVisionPackLoaded();
+    static bool isVisionPackLoaded();
     void updateVisionState();
     void dispatchObjectFunc52();
     void dispatchObjectFunc52b();
@@ -685,7 +691,6 @@ extern "C" CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 // getInstance__Q22cf14CBattleManagerFv comes from CBattleManager.hpp (void*);
 // callers cast at the use site.
 extern "C" void func_802959AC(cf::CHelpManager* object);
-extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* buffer, s32 mode);
 extern "C" void queueSceneEventA__Q22cf13CfGameManagerFv(u32 first, u32 second,
                                                          u32 third, u32 fourth,
                                                          float value);

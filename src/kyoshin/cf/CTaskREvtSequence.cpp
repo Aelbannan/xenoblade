@@ -359,7 +359,7 @@ void EvtSeqBootSequence(cf::CTaskREvtSequence* self) {
     if (CfRes_isGridLoadIdle() == 0) {
         return;
     }
-    handleBattleEnd__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::handleBattleEnd();
     cf::CfGameManager::getControllerValues(&self->field_0x116, &self->field_0x118);
     self->field_0x134 = (u16)getReloadParam2();
     u32 w1, w0, w2;
@@ -663,7 +663,7 @@ void EvtSeqSetupObjLists(cf::CTaskREvtSequence* self) {
                 reinterpret_cast<EvtSeqWalkEntry*>(self->field_0xD4)
                         ->field_0x4 *
                     i);
-            if (isVisionPackLoaded__Q22cf13CfGameManagerFv() != 0) {
+            if (cf::CfGameManager::isVisionPackLoaded() != 0) {
                 char* name = reinterpret_cast<char*>(
                     reinterpret_cast<u8*>(entry) + 0x10);
                 if (strcmp(name, &lbl_eu_80503098[0x21]) == 0) {
@@ -960,11 +960,11 @@ void EvtSeqPumpCxStream(cf::CTaskREvtSequence* self) {
     if (flag1 == 0 || flag2 == 0 || isEventPending() != 0) {
         MenuSnd_StopSlot0Clear_9318(0, 0.16666667f);
         MenuSnd_StopSlot1_9424(0.16666667f);
-        clearBdatTextEntries__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::clearBdatTextEntries();
     }
     if (isEventPending() != 0) {
         gmPauseFlags |= 0x800000;
-        stubEmptyD__Q22cf13CfGameManagerFv(0x1000, 1);
+        cf::CfGameManager::stubEmptyD(0x1000, 1);
         func_801AAC78(1);
     }
 }
@@ -1872,7 +1872,7 @@ void EvtSeqStopSequence(void* selfv) {
     self->field_0x115 = 1;
     if (isEventPending() != 0) {
         gmPauseFlags &= ~0x00800000u;
-        stubEmptyD__Q22cf13CfGameManagerFv(0x1000, 0);
+        cf::CfGameManager::stubEmptyD(0x1000, 0);
     }
     cf::CREvtModelMap::enablePoints();
     if (self->field_0x10C != 0) {
@@ -2115,7 +2115,7 @@ void EvtSeqStopSequence(void* selfv) {
         __dt__80261B1C();
     }
     freeEvtMemAll();
-    finalizeGameState__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::finalizeGameState();
     if (cf::CfGameManager::getGameSubManager() != nullptr) {
         if (*(void**)((u8*)cf::CfGameManager::getGameSubManager() + 0x2F3C) !=
             nullptr) {
@@ -2596,7 +2596,7 @@ void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* self) {
         MiniMapSetActiveFlag();
     }
     if (isEventPending() != 0) {
-        stubEmptyD__Q22cf13CfGameManagerFv(0x1000, 1);
+        cf::CfGameManager::stubEmptyD(0x1000, 1);
     }
     if (self->field_0x5C & 0x40) {
         s32 n = CXReadUncompLH(
@@ -2669,7 +2669,7 @@ void EvtSeqUpdateEvtTable(cf::CTaskREvtSequence* self) {
                     }
                 }
             }
-            clearBdatTextEntries__Q22cf13CfGameManagerFv();
+            cf::CfGameManager::clearBdatTextEntries();
             self->field_0x108 = 1;
             break;
         case 3:

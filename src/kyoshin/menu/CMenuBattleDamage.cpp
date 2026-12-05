@@ -442,30 +442,6 @@ void CMenuBattleDamage::thunk_IScnRender_dtor() {
     this->~CMenuBattleDamage();
 }
 
-CPcSelectCursor01::~CPcSelectCursor01() {}
-
-void CPcSelectCursor01::cursorInit() {
-    if (this->mState != 0) {
-        return;
-    }
-    this->mState = 1;
-    this->mAnimFrame = 0;
-}
-
-void cursorMoveRight() {}
-
-void cursorMoveLeft() {}
-
-u8 CPcSelectCursor01::cursorGetAnimFrame() { return this->mAnimFrame; }
-
-void cursorShow() {}
-
-void cursorHide() {}
-
-void cursorAnimate() {}
-
-void cursorFinalize() {}
-
 extern CMenuBattleDamage* spBattleDamageMenu;
 
 void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[1] = val; }
@@ -527,42 +503,6 @@ extern "C" void BtlDmg_FilterNotifyDamage(int actorId, int value, u32 flags) {
     spBattleDamageMenu->BtlDmg_SpawnPopup(actorId, value, flags);
 }
 
-// Cursor state machine: state 2 -> 3 (damage-up animation), enabling the
-// third anim and disabling the first two.
-// Cursor first-activation: when the state word is clear, set it and clear
-// the anim flag (retail bare BtlDmg_CursorActivate).
-void BtlDmg_CursorActivate(CPcSelectCursor01* self) {
-    if (self->field_0x2C != 0) {
-        return;
-    }
-    self->field_0x2C = 1;
-    self->field_0x28 = 0;
-}
-
-void BtlDmg_CursorToState3(CPcSelectCursor01* self) {
-    if (self->field_0x2C != 2) {
-        return;
-    }
-    self->field_0x2C = 3;
-    self->field_0x28 = 0;
-    self->mLayout->SetAnimationEnable(self->field_0x20, false);
-    self->mLayout->SetAnimationEnable(self->field_0x24, false);
-    self->mLayout->SetAnimationEnable(self->mAnim1, true);
-}
-
-// Cursor state machine: state 2 -> 4, enabling the second anim and
-// disabling the others.
-void BtlDmg_CursorToState4(CPcSelectCursor01* self) {
-    if (self->field_0x2C != 2) {
-        return;
-    }
-    self->field_0x2C = 4;
-    self->field_0x28 = 0;
-    self->mLayout->SetAnimationEnable(self->field_0x24, false);
-    self->mLayout->SetAnimationEnable(self->mAnim1, false);
-    self->mLayout->SetAnimationEnable(self->field_0x20, true);
-}
-
 void BtlDmg_ThunkEventDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x58); }
 
 extern "C" void cbRenderBefore__17CMenuBattleDamageFP4CScn(void*);
@@ -570,84 +510,6 @@ void BtlDmg_ThunkRenderBefore(void* self) { ((void(*)(void*))cbRenderBefore__17C
 
 void BtlDmg_ThunkRenderDtor(void* self) { ((void(*)(void*))__dt__17CMenuBattleDamageFv)((char*)self - 0x5c); }
 
-// Damage-number text: store the value, look up the "N_Damage" pane on the
-// layout's root and place it at (-178, 110 - 86*value, 0).
-// Cursor anim-flag getter (retail bare BtlDmg_CursorGetFlag).
-u8 BtlDmg_CursorGetFlag(CPcSelectCursor01* self) {
-    return self->field_0x28;
-}
-
-void BtlDmg_CursorSetFlag(CPcSelectCursor01* self, u8 value) {
-    self->field_0x29 = value;
-    nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(
-        lbl_eu_804FD720 + 0x95, true);
-    // Inline VEC3 args so MWCC matches retail lfs/fnmsubs/stfs order.
-    pane->SetTranslate(nw4r::math::VEC3(
-        -178.0f,
-        110.0f - 86.0f * static_cast<f32>(self->field_0x29),
-        lbl_eu_80666F94));
-}
-
-extern "C" void BtlDmg_CursorReset(CPcSelectCursor01* self) {
-    self->field_0x2C = 0;
-    self->mAnim1->SetFrame(lbl_eu_80666F94);
-    self->mLayout->Animate();
-    self->field_0x28 = 1;
-}
-// Damage-number enqueue: compact the non-empty digit slots of the queue to
-// the front (via a stack buffer), then append the new digit triple and mark
-// the queue filled.
-extern "C" void BtlDmg_QueueEnqueue(CMenuBattleDamageQueue* self, u32 v0, u32 v1, u32 v2) {
-    CMenuBattleDamageSlot stack[0x20];
-    u8 dst = 0;
-    for (u8 i = 0; i < 0x20; i++) {
-        CMenuBattleDamageSlot& s = self->mSlots[i];
-        if (s.mVal0 != 0 || s.mVal1 != 0 || s.mVal2 != 0) {
-            stack[dst] = s;
-            s.mVal0 = 0;
-            s.mVal1 = 0;
-            s.mVal2 = 0;
-            dst++;
-        }
-    }
-    if (dst < 0x20) {
-        // Retail compiles this copy loop into the unrolled 8-slot bulk +
-        // 1-slot tail shape (no memcpy call).
-        for (int j = 0; j < dst; j++) {
-            self->mSlots[j] = stack[j];
-        }
-        self->mSlots[dst].mVal0 = v0;
-        self->mSlots[dst].mVal1 = v1;
-        self->mSlots[dst].mVal2 = v2;
-        if (self->mFlag == 0) {
-            self->mFlag = 2;
-        }
-    }
-}
-// Draw one queued damage number: find the first non-empty digit slot, write
-// its three digits into the layout panes, play the hit sound and clear it.
-// If every slot is empty, mark the queue idle.
-void BtlDmg_QueueDraw(CMenuBattleDamageQueue* self) {
-    for (u8 i = 0; i < 0x20; i++) {
-        CMenuBattleDamageSlot& s = self->mSlots[i];
-        if (s.mVal0 == 0 && s.mVal1 == 0 && s.mVal2 == 0) {
-            continue;
-        }
-        self->mFlag = 1;
-        setLayoutTextBoxNumber(self->mLayout, lbl_eu_804FD720 + 0xe1,
-                                                s.mVal0);
-        setLayoutTextBoxNumber(self->mLayout, lbl_eu_804FD720 + 0xe9,
-                                                s.mVal1);
-        setLayoutTextBoxNumber(self->mLayout, lbl_eu_804FD720 + 0xf0,
-                                                s.mVal2);
-        s.mVal0 = 0;
-        s.mVal1 = 0;
-        s.mVal2 = 0;
-        playUISound(0xad);
-        return;
-    }
-    self->mFlag = 0;
-}
 
 // Spawn a battle-damage popup. Finds a free slot (first 8 only), picks the
 // next z-order, projects the actor's position to screen space, then builds

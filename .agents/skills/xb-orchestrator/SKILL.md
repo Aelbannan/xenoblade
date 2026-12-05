@@ -2,7 +2,7 @@
 name: xb-orchestrator
 description: >-
   Drive one Xenoblade matching wave end to end as the cheap orchestrator (DeepSeek): select,
-  Opus plan, hy4/DeepSeek workers, Opus batch review, land gate, checkpoint. Invoke when told
+  Opus plan, DeepSeek workers, Opus batch review, land gate, checkpoint. Invoke when told
   "orchestrate wave W…". Plumbing only — never judges source shape.
 ---
 
@@ -40,9 +40,11 @@ of these rules; the SKILL.md is the source of truth.
   classifier only allows the literal path, and a variable form will be denied.
 - Workspace: `--workspace wks_5ac8e57131b986e1`. Agent titles must be ≤ 60 chars.
 - Worker models (provider `pi`, `--thinking high`):
-  - `hy4` = `opencode-go/hy4-flash-free` (default, no rate limit).
-  - `ds` = `opencode-go/deepseek-v4.1-flash`. You also run on DeepSeek, and it returns 429 beyond 3
-    concurrent, so run **at most 2 ds workers at once**.
+  - `hy4` (`opencode-go/hy4-flash-free`) is dead (410); never launch it.
+  - `ds` = `opencode-go/deepseek-v4.1-flash`. You also run on DeepSeek, and it allows at most 5
+    concurrent across all DeepSeek agents; keep `wave launch`/`manage` at their default `--ds-max 2`.
+- Cheap waves are for cleanup / declaration sweeps. Matching is done by Opus unit lanes
+  (`docs/opus_unit_batch_prompt.md`), which the supervisor launches, not you.
 - Opus: `--provider claude --model claude-opus-5-5 --mode auto`. **Exactly two Opus runs per
   wave** (plan, review). The only extra Opus messages allowed: one correction `send` each when
   check-plan / check-review fails, and one retry-review `send`.
@@ -96,7 +98,7 @@ end with PLAN-OK."`), then re-run check-plan. If it fails a second time, stop an
 ```
 `prep` automatically adds any non-hub local `#include` header that defines a target function to
 `<task>.files` and `orig/`, and flags tasks whose target is defined in a hub/reserved header
-(`FLAG prep …` / `HUB_DEF:`). `launch` is idempotent. It starts every hy4 task and up to 2 ds tasks,
+(`FLAG prep …` / `HUB_DEF:`). `launch` is idempotent. It starts up to 2 ds tasks (and any legacy hy4 row, which now fails: 410),
 and records agent ids in `/tmp/xb/waves/{W}/agents.json`. Never launch workers by hand.
 
 ## 4. Manage until done

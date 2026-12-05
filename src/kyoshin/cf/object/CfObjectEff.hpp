@@ -156,18 +156,18 @@ public:
     bool initEffState_();
     void cleanupEffct_();
     void notifySubA08_();
-    void setSubObject_();
-    void setEffEnable_();
+    void setSubObject_(u8* arg);
+    void setEffEnable_(bool flag);
     virtual void CfObject_pushRefreshValue(float v);
-    void setEffPosVec_();
-    void callVirt19___();
-    void snapEffTarget();
-    void callVirt25___();
-    void moveEffOfs___();
-    void setEffRotVec_();
+    void setEffPosVec_(const CfObjectEffU32Vec3* src);
+    void callVirt19___(const ml::CVec3* vec);
+    void snapEffTarget(CfObjectEffU32Vec3* src, float scale);
+    void callVirt25___(ml::CVec3* pos, float scale);
+    void moveEffOfs___(float a, float b);
+    void setEffRotVec_(const CfObjectEffU32Vec3* src);
     u8* getEffPosPtr_();
-    void setEffYPos___();
-    void scaleVirt29__();
+    void setEffYPos___(float y);
+    void scaleVirt29__(float value);
     float getScaledVal_();
     void setEffScale__(float value);
     void setEffLockFg_() const;
@@ -193,8 +193,8 @@ public:
     virtual bool detachBoundO_(u8* arg);       // +0x19C - detach bound object
     virtual void setChildFlag_(int flag);      // +0x1A0
     virtual bool testFlagA4___(u16 flags);     // +0x1A4 - flag test
-    void callVirt32___();
-    void callVirtC4___();
+    void callVirt32___(float deg);
+    void callVirtC4___(float value);
     float getEffYPos___();
     float getScaleComp_();
     void thunkTear90__();

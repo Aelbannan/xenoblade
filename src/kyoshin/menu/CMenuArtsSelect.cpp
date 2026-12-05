@@ -199,7 +199,6 @@ void setEffectEnabled__FUl(u32);
 // names (retail reloc targets); no header declares them, so declare locally.
 
 // CMenuArtsSelect_CreateArtsRef arts-ref allocator: CfGameManager creates the ref object.
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
 // CMenuArtsSelect_CheckTalentUse player gate: converts a CfObjectMove to its actor container.
 extern "C" BattleActor* getCfObjectPc__FPQ22cf12CfObjectMove(cf::CfObjectMove* objMove);
 extern "C" bool pushYawToLink(void*);
@@ -1391,7 +1390,7 @@ extern "C" CMenuArtsSelect* CMenuArtsSelect_CreateMenu(CProcess* parent, CScn* s
 void CMenuArtsSelect_CreateArtsRef() {
     if (lbl_eu_80663F20 != NULL && lbl_eu_80663F24 == NULL) {
         UnkArtsSelectRef* ref =
-            (UnkArtsSelectRef*)createNpcActor__Q22cf13CfGameManagerFv(0xb5);
+            (UnkArtsSelectRef*)cf::CfGameManager::createNpcActor(0xb5);
         lbl_eu_80663F24 = ref;
         if (ref != NULL) {
             // Local first: retail re-reads the global after the call and uses

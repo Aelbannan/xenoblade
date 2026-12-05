@@ -29,10 +29,6 @@
 // by updateCrystalBoxSysWin / loadCrystalBoxArchive (the retail .sbss pointer).
 unsigned long gpCrystalBoxSkillBdat;
 
-// name-guess: the three BDAT row ids copied by rebuildCrystalSortMenu
-// (the retail 0x80508870 table); emitted here so MWCC owns the rodata table.
-extern const unsigned long sCrystalBoxSortIds[3] = { 0x44, 0x58, 0 };
-
 // Retail symbols: advanceAnimTransform keeps the mangled C++ name, but AnimRewindFrame
 // is the unmangled C name (per retail relocs).
 
@@ -2297,11 +2293,7 @@ void CMCCrystalBox::updateCrystalBoxRows() {
 // Retail 0x8021A7F4: refresh the sort-menu label from the current crystal id.
 // stmw r28 frame + check-at-top loop are the -O4,s shapes (unit flag).
 void CMCCrystalBox::rebuildCrystalSortMenu() {
-    int arr[3];
-    const unsigned long* src = sCrystalBoxSortIds;
-    arr[0] = *src++;
-    arr[1] = *src++;
-    arr[2] = *src++;
+    int arr[3] = { 0x44, 0x58, 0 };
     unsigned long id = CItemBlock_getFlag120EC(9);
     int idx = (int)id & 0xFFFF;
     char* s1 = (char*)BdatTouchStringCell(sMakeCrystalStrings + 0xf4, sMakeCrystalStrings + 0xfd, arr[idx]);

@@ -1,6 +1,7 @@
 #include "kyoshin/plugin/pluginGame.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include "kyoshin/cf/CfMapEffectManager.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/plugin/pluginCam.hpp"
 #include "monolib/vm/yvm2.h"
 #include "monolib/math.hpp"
@@ -47,15 +48,7 @@ public:
 
 extern "C" {
 UnkCamIntf* getCameraDataBlock__Q22cf13CfGameManagerFv();
-void cleanupMapEffects__Q22cf13CfGameManagerFv();
-void notifyCameraManager__Q22cf13CfGameManagerFv();
 int isCameraReady__Q22cf13CfGameManagerFv();
-void getCamManagerData__Q22cf13CfGameManagerFv(u32 mode);
-void lookupEffectForResource__Q22cf13CfGameManagerFv(u32 third, u32 fourth, u32 seventh);
-u32 notifyBattleSystem__Q22cf13CfGameManagerFv(u32 first, u32 second, u32 third,
-                                          u32 fourth, u32 fifth);
-void isEffectReady__Q22cf13CfGameManagerFv(u32 first, ml::CVec3* pos,
-                                           ml::CVec3* lookat, u32 extra, f32 seventh);
 }
 
 static inline f32 fixedToFloat(s32 fixed) {
@@ -76,7 +69,7 @@ static inline s32 radToDegFixed(f32 rad) {
 
 extern "C" int select(VMThread* pThread) {
     s32 mode = vmArgIntGet(2, vmArgPtrGet(pThread, 1));
-    getCamManagerData__Q22cf13CfGameManagerFv(mode);
+    cf::CfGameManager::getCamManagerData(mode);
     return 0;
 }
 
@@ -105,7 +98,7 @@ int restore(VMThread* pThread) {
     }
 
     // Retinal bool args: neg/or/srwi booleanize of each value (nonzero -> 1).
-    lookupEffectForResource__Q22cf13CfGameManagerFv(
+    cf::CfGameManager::lookupEffectForResource(
         (u32)(-cameraId | cameraId) >> 31,
         (u32)(-transitionTime | transitionTime) >> 31,
         0);
@@ -124,7 +117,7 @@ extern "C" int setPos(VMThread* pThread) {
 
     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
     cam->setPosition(&pos);
-    cleanupMapEffects__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
 
@@ -155,7 +148,7 @@ extern "C" int setDir(VMThread* pThread) {
 
     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
     cam->setDirection(&dir);
-    cleanupMapEffects__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
 
@@ -192,7 +185,7 @@ extern "C" int setTarget(VMThread* pThread) {
 
     UnkCamIntf* cam = getCameraDataBlock__Q22cf13CfGameManagerFv();
     cam->setTarget(oc->field_0x04);
-    cleanupMapEffects__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
 
@@ -334,13 +327,13 @@ int keyBegin(VMThread* pThread) {
         ocId = (u32)ArtsSelect_Lookup(ArtsSelect_GetContainer(), oc->field_0x04);
     }
 
-    notifyBattleSystem__Q22cf13CfGameManagerFv(
+    cf::CfGameManager::notifyBattleSystem(
         first, second, third, (u32)fourth & 0xFFFF, ocId);
     return 0;
 }
 
 int keyEnd(VMThread* pThread) {
-    notifyCameraManager__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::notifyCameraManager();
     return 0;
 }
 
@@ -397,7 +390,7 @@ int keyAdd(VMThread* pThread) {
     cam.lookat.y = (f32)fixed5 / 4096.0f;
     cam.lookat.z = (f32)fixed6 / 4096.0f;
 
-    isEffectReady__Q22cf13CfGameManagerFv(
+    cf::CfGameManager::isEffectReady(
         (u32)first & 0xFFFF, &cam.pos, &cam.lookat, extraArg,
         (f32)seventh / 4096.0f);
     return 0;

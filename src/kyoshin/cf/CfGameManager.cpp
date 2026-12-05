@@ -69,7 +69,6 @@
 #define CItem_getNameIdFromFam cbattleFunc_80158018
 
 #define CtrlObjectParam_FindSlotTypeIndex cbattleFunc_8009E344
-#define lookupEffectForResource__Q22cf13CfGameManagerFv cbattleLookupEffectForResource
 #define __dt__Q22cf16CfObjectImplMoveFv
 #define getPlayer__Q22cf13CfGameManagerFi cbattleGetPlayer
 #define lookupWorkAtAddr cbattleFunc_800B8920
@@ -80,7 +79,6 @@
 #include "kyoshin/cf/CBattleManager.hpp"
 #undef createBattleActor__Q22cf13CfGameManagerFv
 #undef CtrlObjectParam_FindSlotTypeIndex
-#undef lookupEffectForResource__Q22cf13CfGameManagerFv
 #undef __dt__Q22cf16CfObjectImplMoveFv
 #undef getPlayer__Q22cf13CfGameManagerFi
 #undef lookupWorkAtAddr
@@ -292,7 +290,7 @@ struct Unk82FCCData {
 } // namespace
 
 extern "C" {
-u32 gmActivePadChannel;
+u32 gmActivePadChannel = 0xFFFFFFFF;
 cf::CfPadData gmPadData;
 s8 gmInitFlag;
 cf::CfGameManager gmInstance;
@@ -310,9 +308,7 @@ s16 gmTimerCounter;
 u8 gmGameStateFlag5C;
 float gmTimeScale;
 float gmFloat68;
-s16 gmTransitionIndex;
-float lbl_eu_80666498;
-float lbl_eu_8066649C;
+s16 gmTransitionIndex = -1;
 BdatTextEntry gmBdatTextEntries[2];
 BdatTextEntry gmBdatNameEntry;
 
@@ -484,10 +480,10 @@ extern "C" void setPresentationFlag__Q22cf13CfGameManagerFv(bool enable) {
     cf::CfGameManager::getInstance();
     if (enable) {
         enableGameFlag__Q22cf13CfGameManagerFv(0x40000000);
-        Scn_SetTimeScale(gmScene, lbl_eu_80666498);
+        Scn_SetTimeScale(gmScene, 0.0f);
     } else {
         clearGameFlagMask__Q22cf13CfGameManagerFv(0x40000000);
-        Scn_SetTimeScale(gmScene, lbl_eu_8066649C);
+        Scn_SetTimeScale(gmScene, 1.0f);
     }
     CfSoundMan_PauseAllRecords(enable, 10);
 }
@@ -513,11 +509,11 @@ void CfGameManager::resetGameFlags(int mode) {
 
     gmPauseFlags &= ~8;
     gmTimerCounter = 0;
-    gmFloat68 = lbl_eu_80666498;
+    gmFloat68 = 0.0f;
     gmGameStateFlag5C = 0;
-    gmTimeScale = lbl_eu_80666498;
+    gmTimeScale = 0.0f;
     gmTransitionIndex = -1;
-    MenuSnd_StopSlot1_9424(lbl_eu_8066649C);
+    MenuSnd_StopSlot1_9424(1.0f);
 }
 
 void CfGameManager::clearBdatTextEntries() {
@@ -1066,7 +1062,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     }
     CCharVoiceMan_Tick();
     if (gmScene != nullptr &&
-        Scn_GetFrameDelta(gmScene) > lbl_eu_80666498) {
+        Scn_GetFrameDelta(gmScene) > 0.0f) {
         ++gCfTEventFrameCounter;
     }
     if (!(gmPauseFlags & 0x1000000)) {
@@ -1165,9 +1161,9 @@ void cf::CfGameManager::resetCameraIfCurrentView() {
 }
 
 void cf::CfGameManager::fadeOutGameEffects() {
-    setMasterVolume(0.65f, lbl_eu_8066649C);
+    setMasterVolume(0.65f, 1.0f);
     MenuSnd_SetMasterAndPush_9510(0.7f);
-    MenuSnd_SetSeVolPush_95F4(lbl_eu_8066649C);
+    MenuSnd_SetSeVolPush_95F4(1.0f);
 }
 
 void cf::CfGameManager::notifyCameraManager() {
@@ -1245,7 +1241,7 @@ void cf::CfObject::CfObject_createMoveTarget(int) {}
 
 void cf::CfGameManager::stubEmptyB() {}
 void cf::CfGameManager::stubEmptyC(int flag) {}
-void cf::CfGameManager::stubEmptyD() {}
+void cf::CfGameManager::stubEmptyD(int flag, int enable) {}
 void cf::CfGameManager::stubEmptyE() {}
 void* cf::CfGameManager::getNullPtrA() { return nullptr; }
 void* cf::CfGameManager::getNullPtrB() { return nullptr; }
@@ -1303,7 +1299,7 @@ void cf::CfGameManager::func_8007D84C() {
     }
     memset(unk94, 0, sizeof(unk94));
     unk90 = nullptr;
-    float zeroF = lbl_eu_80666498;
+    float zeroF = 0.0f;
     gmGlobalFlag50 = 0;
     field_0x86 = 0;
     gmEventCounterA = 0;
@@ -1378,16 +1374,16 @@ void cf::CfGameManager::resetFieldState() { gmNotifyCA0(this); }
 typedef int (*CounterTestBitNoArg)(void*);  // DEBT(callcast): retail passes only r3 to Counter_TestBit; canonical arity differs (LOSTFIX proof)
 void cf::CfGameManager::cleanupPlayerEffectList() { ((CounterTestBitNoArg)Counter_TestBit)(this); }
 
-void cf::CfGameManager::getGimmickListHead() { getListB28__Fv(); }
+void* cf::CfGameManager::getGimmickListHead() { return getListB28__Fv(); }
 
 void* getReslistB48();
 void cf::CfGameManager::getFirstGimmick() { getReslistB68(); }
-void cf::CfGameManager::getGimmickList() { getReslistB48(); }
+void* cf::CfGameManager::getGimmickList() { return getReslistB48(); }
 
 void* getReslistB48();
-void cf::CfGameManager::spawnGimmickEntity() { getReslistB88(); }
+void* cf::CfGameManager::spawnGimmickEntity() { return getReslistB88(); }
 
-void cf::CfGameManager::clearGimmickFlags() { getReslistBE8(); }
+void* cf::CfGameManager::clearGimmickFlags() { return getReslistBE8(); }
 
 int cf::CfGameManager::isGimmickActive(CfObjectMove* obj) { return lookupWorkAtAddr(obj); }
 
@@ -1495,7 +1491,7 @@ void* cf::CfGameManager::resetCameraManager() { return Scn_GetUnk80Handle(gmScen
 
 // Slot +0x130 base: retail returns the shared float const.
 float cf::CfObject::CfObject_getHeightDiff() const {
-    return lbl_eu_80666498;
+    return 0.0f;
 }
 
 u32 cf::CfGameManager::getObjectFlags() {
@@ -1658,9 +1654,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
 
 // cf::CfGameManager::func_8008566C - screen-tint color update carrying hidden
 // (first, vector, mode) arguments under the retail Fv name.
-extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 first,
-                                                      const ml::CCol4* vec,
-                                                      u32 mode) {
+void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode) {
     if ((gmPauseFlags & 0x1000000) != 0) {
         return;
     }
@@ -1673,7 +1667,7 @@ extern "C" void func_8008566C__Q22cf13CfGameManagerFv(u32 first,
             temp[1] = vec->g;
             temp[2] = vec->b;
             temp[3] = vec->a;
-            temp[3] = lbl_eu_80666498;
+            temp[3] = 0.0f;
             Scn_ReleaseUnk80(gmScene, 0, temp);
         }
     }
@@ -1717,7 +1711,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     gmPauseFlags = gmPauseFlags & ~0x200000;
     gmGameFlags |= 0x10000;
     gmPauseFlags &= ~0x8000;
-    float zero = lbl_eu_80666498;
+    float zero = 0.0f;
     gmBaseTimeScale = zero;
     gmCurrentPad = nullptr;
     self->unk6C = 0;
@@ -1825,7 +1819,7 @@ void cf::CfGameManager::func_8007CF64() {
         return;
     }
     if ((gEventWindowFlags & 1) != 0) {
-        gmFloat68 = lbl_eu_80666498;
+        gmFloat68 = 0.0f;
         return;
     }
     if ((gmPauseFlags & 0x800000) != 0) {
@@ -1845,8 +1839,8 @@ void cf::CfGameManager::func_8007CF64() {
     if ((u32)direction != (u32)gmLastDirection || flag3 != 0) {
         float value = gmFloat68 - CfT_PlayRateGet();
         gmFloat68 = value;
-        if (value <= lbl_eu_80666498) {
-            gmFloat68 = lbl_eu_80666498;
+        if (value <= 0.0f) {
+            gmFloat68 = 0.0f;
             gmLastDirection = static_cast<u8>(direction);
             float fade = getReloadDelay();
             if ((gmGameFlags & 0x40) != 0) {
@@ -1950,7 +1944,7 @@ extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode) {}
 // new rows into the slot object). Afterwards averages the per-row item counts
 // (rows 1..8, skipping 3) into a "leader" seed, then re-creates / re-slots
 // each input row through the item-instance factory.
-extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* inList, s32 mode) {
+void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     cf::CtrlObjectParamSlots* party =
         reinterpret_cast<cf::CtrlObjectParamSlots*>(CtrlObjectParam_GetSlotTableBase());
     CtrlObjectParam_ValidateSlotRange();
@@ -2046,7 +2040,7 @@ extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* inList, s32 mode) {
     }
 
     // Average the item counts of rows 1..8 (skip 3); leader = rounded avg + K.
-    float total = lbl_eu_80666498;
+    float total = 0.0f;
     int count = 0;
     for (int i = 1; i <= 8; ++i) {
         if (i != 3 && cf::CfGameManager::isResourceFlagSet(i)) {
@@ -2061,7 +2055,7 @@ extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* inList, s32 mode) {
         float countF = S16ToF32(static_cast<s16>(count));
         float avg = total / countF;
         double k =
-            (avg > lbl_eu_80666498) ? 0.5 : -0.5;
+            (avg > 0.0f) ? 0.5 : -0.5;
         leader = static_cast<int>(static_cast<double>(
             total / S16ToF32(static_cast<s16>(count))) + k);
     }
@@ -2072,7 +2066,7 @@ extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* inList, s32 mode) {
     for (int i = 0; i < 9; ++i) {
         s16 x = list[i];
         if (x != 0 &&
-            setResourceFlag__Q22cf13CfGameManagerFv(static_cast<u16>(x), 1)) {
+            cf::CfGameManager::setResourceFlag(static_cast<u16>(x), 1)) {
             UnkClass_8009EC9C* obj =
                 reinterpret_cast<UnkClass_8009EC9C*>(
                     CtrlObjectParam_GetCharEntry(static_cast<u16>(x)));
@@ -2127,7 +2121,7 @@ extern "C" void func_8007F1FC__Q22cf13CfGameManagerFv(void* inList, s32 mode) {
     }
 }
 void cf::CfGameManager::func_8007F9C4() {}
-void cf::CfGameManager::func_80080888() {}
+void cf::CfGameManager::func_80080888(u32 id, u32 flag) {}
 void cf::CfGameManager::func_8008413C(u16, u32) {}
 void cf::CfGameManager::func_80084654() {}
 // cf::CfGameManager::resetBattlePresentation - in-battle presentation reset: on the
@@ -2166,8 +2160,8 @@ void cf::CfGameManager::resetBattlePresentation() {
     gmPauseFlags &= ~0x100000;
     gmEventQueue.field_0x48 = 0;
     gmEventQueue.field_0x44 = 0;
-    lbl_eu_80663ED8 = lbl_eu_80666498;
-    lbl_eu_80663EDC = lbl_eu_80666498;
+    lbl_eu_80663ED8 = 0.0f;
+    lbl_eu_80663EDC = 0.0f;
     mineResetAll();
     evtTeardownActive();
     resetHelpManager(cf::CHelpManager::sInstance);
@@ -2200,7 +2194,7 @@ void cf::CfGameManager::resetBattlePresentation() {
                 buffer[0] = 4;
                 buffer[1] = 9;
                 buffer[2] = 10;
-                func_8007F1FC__Q22cf13CfGameManagerFv(buffer, 1);
+                cf::CfGameManager::func_8007F1FC(buffer, 1);
             }
         }
         UnkC1B4Data* video = reinterpret_cast<UnkC1B4Data*>(NandPartySnap());
@@ -2233,19 +2227,19 @@ void cf::CfGameManager::func_800853C8() {
                                      gmStaticRegistration);
             gmInitFlag = 1;
         }
-        MenuSnd_SilenceByName_8986C(0, lbl_eu_80666498);
-        MenuSnd_StopSlot0Clear_9318(1, lbl_eu_80666498);
-        MenuSnd_StopSlot1_9424(lbl_eu_80666498);
+        MenuSnd_SilenceByName_8986C(0, 0.0f);
+        MenuSnd_StopSlot0Clear_9318(1, 0.0f);
+        MenuSnd_StopSlot1_9424(0.0f);
         CfSoundMan_StopMaskedSlots(0x20, 0xf);
         UIWin_SweepQueue(0);
         CfScript_SleepReq2();
         if (gmInstance.field_0x88 != -1) {
             ml::CCol4 value;
-            value.r = lbl_eu_80666498;
-            value.g = lbl_eu_80666498;
-            value.b = lbl_eu_80666498;
-            value.a = lbl_eu_8066649C;
-            func_8008566C__Q22cf13CfGameManagerFv(0xf, &value, 1);
+            value.r = 0.0f;
+            value.g = 0.0f;
+            value.b = 0.0f;
+            value.a = 1.0f;
+            cf::CfGameManager::func_8008566C(0xf, &value, 1);
             gmGameFlags |= 0x100;
         }
         if (!gmInitFlag) {
@@ -2288,7 +2282,7 @@ void cf::CfGameManager::func_800853C8() {
     area->entryB.field_0x20 = 0;
     area->entryB.field_0x24[0] = 0;
     area->entryB.field_0x44 = 0;
-    MenuSnd_SetBalancePush_96A8(1, lbl_eu_8066649C, lbl_eu_80666498);
+    MenuSnd_SetBalancePush_96A8(1, 1.0f, 0.0f);
     ItemListManager* list = getListB28__Fv();
     ItemListNode* node = list->sentinel->next;
     while (node != list->sentinel) {
@@ -2335,7 +2329,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
         }
         cf::CfPadTask::setInputDisableTime(2.0f);
         CPad* pad = gmCurrentPad;
-        float zero = lbl_eu_80666498;
+        float zero = 0.0f;
         if (pad != nullptr) {
             *(u8*)(reinterpret_cast<u8*>(pad) + 0x58) = 0;
             *(float*)(reinterpret_cast<u8*>(pad) + 0x60) = zero;
@@ -2390,7 +2384,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
             MiniMapResetLayoutAnims();
         }
         UIBattleRemoveAll(0);
-        gmBaseTimeScale = lbl_eu_80666498;
+        gmBaseTimeScale = 0.0f;
         if (gateFunc10) {
             CfRes_callFunc_67F10(0);
         }
@@ -2524,7 +2518,7 @@ void cf::CfGameManager::func_80085FB8() {
     }
 
     getInstance__Fv();
-    setTrackedTarget(lbl_eu_80666498, 0, 0);
+    setTrackedTarget(0.0f, 0, 0);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (!lookupWorkAtAddr(this)) {
         player = nullptr;
@@ -2771,7 +2765,7 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
                     reinterpret_cast<u8*>(cf::CBattleManager::getInstance())));
             sub->vt_20(1);
             CfRes_getE14();
-            Scn_SetTimeScale(reinterpret_cast<CScn*>(CfRes_getE14()), lbl_eu_8066649C);
+            Scn_SetTimeScale(reinterpret_cast<CScn*>(CfRes_getE14()), 1.0f);
         }
     }
     cf::CfGameManager::enablePadFlags(0x1FE01EFF, false);
@@ -2780,35 +2774,35 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
         ml::CCol4 bufA;
         CfRes_getE14();
         cfCam_copyBlock16(&bufA, Scn_QueryUnk80State(reinterpret_cast<CScn*>(CfRes_getE14())));
-        ml::CCol4 cand(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+        ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
-            ml::CCol4 hit(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
-            func_8008566C__Q22cf13CfGameManagerFv(0x1e, &hit, 1);
+            ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
+            cf::CfGameManager::func_8008566C(0x1e, &hit, 1);
         } else {
-            ml::CCol4 miss(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
-            func_8008566C__Q22cf13CfGameManagerFv(0, &miss, 1);
+            ml::CCol4 miss(0.0f, 0.0f, 0.0f, 1.0f);
+            cf::CfGameManager::func_8008566C(0, &miss, 1);
         }
         CfSoundMan_StopAllModes(0);
     } else if (mode == 1) {
         ml::CCol4 bufA;
         CfRes_getE14();
         cfCam_copyBlock16(&bufA, Scn_QueryUnk80State(reinterpret_cast<CScn*>(CfRes_getE14())));
-        ml::CCol4 cand(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
+        ml::CCol4 cand(1.0f, 1.0f, 1.0f, 1.0f);
         if (compareFloatVectors__Q22cf13CfGameManagerFv(&bufA, &cand)) {
-            ml::CCol4 hit(lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C, lbl_eu_8066649C);
-            func_8008566C__Q22cf13CfGameManagerFv(0x1e, &hit, 1);
+            ml::CCol4 hit(1.0f, 1.0f, 1.0f, 1.0f);
+            cf::CfGameManager::func_8008566C(0x1e, &hit, 1);
         } else {
-            ml::CCol4 miss(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
-            func_8008566C__Q22cf13CfGameManagerFv(0x1e, &miss, 1);
+            ml::CCol4 miss(0.0f, 0.0f, 0.0f, 1.0f);
+            cf::CfGameManager::func_8008566C(0x1e, &miss, 1);
         }
         CfSoundMan_StopAllModes(0x1c);
-        queueCameraRequest__Q22cf13CfGameManagerFv(0x18, 0, 0, 0, 0);
+        cf::CfGameManager::queueCameraRequest(0x18, 0, 0, 0, 0);
     } else if (mode == 2) {
-        queueCameraRequest__Q22cf13CfGameManagerFv(6, 0x23, 0, 0, 0);
-        queueCameraRequest__Q22cf13CfGameManagerFv(0x21, 0x1c, 0, 0, 0);
-        ml::CCol4 tint(lbl_eu_80666498, lbl_eu_80666498, lbl_eu_80666498, lbl_eu_8066649C);
-        func_8008566C__Q22cf13CfGameManagerFv(0x1e, &tint, 0);
-        queueCameraRequest__Q22cf13CfGameManagerFv(0x18, 0, 0, 0, 0);
+        cf::CfGameManager::queueCameraRequest(6, 0x23, 0, 0, 0);
+        cf::CfGameManager::queueCameraRequest(0x21, 0x1c, 0, 0, 0);
+        ml::CCol4 tint(0.0f, 0.0f, 0.0f, 1.0f);
+        cf::CfGameManager::func_8008566C(0x1e, &tint, 0);
+        cf::CfGameManager::queueCameraRequest(0x18, 0, 0, 0, 0);
     }
 
     cf::CfGameManager::disableFlag20();
@@ -2817,7 +2811,7 @@ extern "C" void func_800838F4__Q22cf13CfGameManagerFv(u32 mode, u32 first,
     CfRes_callFunc_67FE0();
     enableGameFlag__Q22cf13CfGameManagerFv(4);
     disableGameFlag__Q22cf13CfGameManagerFv(0x80);
-    queueCameraRequest__Q22cf13CfGameManagerFv(0xb, first, second, 0, 0);
+    cf::CfGameManager::queueCameraRequest(0xb, first, second, 0, 0);
     copyVec3Words(reinterpret_cast<ml::CVec3*>(&mgr->field_0xC),
                   reinterpret_cast<const ml::CVec3*>(first));
 

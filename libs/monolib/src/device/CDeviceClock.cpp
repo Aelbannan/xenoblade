@@ -6,8 +6,6 @@ class __declspec(novtable) CDeviceBase;
 #include <cstring>
 #include <decomp.h>
 
-extern template class reslist<IDeviceClockFrame*>;
-extern template class _reslist_base<IDeviceClockFrame*>;
 
 /* Won't match because of stupid extab issue (the start pc for the first pc action
 is 0xA0 instead of 0xA4) */

@@ -105,9 +105,4 @@ extern "C" void setChildB59__(void* obj, s8 val);
 
 // setChildV40__/bindPartnerO_/CfSoundMan_PlayLinkedParam: retail-unmangled C-linkage
 // imports already declared by CfObjectImplMove.hpp.
-// Retail calls createNpcActor through the cf::CfGameManager member declaration
-// (mangled createNpcActor__Q22cf13CfGameManagerFv) even though the callee
-// actually takes a type code in r3 and returns a CfObjectEff*. Declare the
-// literal retail symbol with C linkage so the bl reloc name matches.
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
 

@@ -71,8 +71,6 @@ extern "C" {
     void func_8009EB2C(int a, int b, u8* c);
 extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
-    void func_8008566C__Q22cf13CfGameManagerFv(u32 mode, const UnkFloat4* value, u32 third);
-    void cleanupMapEffects__Q22cf13CfGameManagerFv();
     // resetCameraManager is declared as a real static member in CfGameManager.hpp.
     void recoverFieldState__Q22cf13CfGameManagerFv(bool alternate);
 
@@ -449,12 +447,12 @@ int CfCmd_FadeSetup(void* self) {
     // Bit 1 (0x2): colour-fade-active latch.
     if (!(gmPauseFlags & 0x2)) {
         float f = 0.0f;
-        UnkFloat4 v;
-        v.field_0x0 = f;
-        v.field_0x4 = f;
-        v.field_0x8 = f;
-        v.field_0xC = f;
-        func_8008566C__Q22cf13CfGameManagerFv(0x1e, &v, 1);
+        ml::CCol4 v;
+        v.r = f;
+        v.g = f;
+        v.b = f;
+        v.a = f;
+        cf::CfGameManager::func_8008566C(0x1e, &v, 1);
         if (gmGameFlags & 0x80000) {
             CfRes_pushRec((u32)self, 0x1c, 0x28, 0, 0, 0);
         }
@@ -463,7 +461,7 @@ int CfCmd_FadeSetup(void* self) {
         // (MWCC would otherwise CSE it with the test above).
         gmPauseFlags = *(volatile u32*)&gmPauseFlags & ~0x2;
     }
-    cleanupMapEffects__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::cleanupMapEffects();
     return 0;
 }
 
@@ -539,13 +537,13 @@ int CfCmd_Fwd1BIfLocal(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
 int CfCmd_FadeClear() {
     if (!(gmGameFlags & 0x400000)) {
         float f = 0.0f;
-        UnkFloat4 v;
-        v.field_0x0 = f;
-        v.field_0x4 = f;
-        v.field_0x8 = f;
-        v.field_0xC = f;
-        func_8008566C__Q22cf13CfGameManagerFv(0x1e, &v, 0);
-        cleanupMapEffects__Q22cf13CfGameManagerFv();
+        ml::CCol4 v;
+        v.r = f;
+        v.g = f;
+        v.b = f;
+        v.a = f;
+        cf::CfGameManager::func_8008566C(0x1e, &v, 0);
+        cf::CfGameManager::cleanupMapEffects();
     }
     func_801AAC78(0);
     return 0;

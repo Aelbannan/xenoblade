@@ -14,11 +14,14 @@ import argparse
 from dataclasses import dataclass
 import json
 import shutil
+import os
 import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[3]
+# XB_CHECKPOINT_ROOT: run against another checkout (e.g. .scratch/landtree, whose tools/coop/land
+# is a symlink back here) so lanes' in-flight edits in the main tree are not measured.
+ROOT = Path(os.environ.get("XB_CHECKPOINT_ROOT") or Path(__file__).resolve().parents[3]).resolve()
 PY = str(ROOT / ".venv/bin/python3")
 REPORT = ROOT / "build/us/report.json"
 BASE = ROOT / "build/us/checkpoints/report_last.json"

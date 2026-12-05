@@ -79,12 +79,8 @@ extern "C" {
     int* CtrlObjectParam_ResolveEquipItem(int*, int);
     void setTrackedTarget(UnkClass_805764CC*, void*, int, float);    void* getInstance__Fv();
 
-    void queueBdatTextB__Q22cf13CfGameManagerFv(float, int, int);
     void setupBattleCamera__Q22cf13CfGameManagerFv(int, int);
-    void setResourceFlag__Q22cf13CfGameManagerFv(int, int);
     void resetPlayerEffectsA__Q22cf13CfGameManagerFv();
-    bool isFieldTransitionReady__Q22cf13CfGameManagerFv();
-    void func_8008566C__Q22cf13CfGameManagerFv(int, float*, int);
     // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
 
     void CollObjSetupVecPair(void*, float, float, void*, void*);
@@ -96,7 +92,6 @@ extern "C" {
     void resetFieldState__Q22cf13CfGameManagerFv();
     void resetControllerState__Q22cf13CfGameManagerFv();
     void syncFieldAndBattle__Q22cf13CfGameManagerFv();
-    void func_80080888__Q22cf13CfGameManagerFv(int, int);
     void loadFieldPartyState__Q22cf13CfGameManagerFv(int, int);
     void func_80085FB8__Q22cf13CfGameManagerFv(int);
     void gmWalkByType();
@@ -104,10 +99,8 @@ extern "C" {
     void CollObjSetResIdPathName(void*, const char*, const char*);
     void CollObjSetResIdPairName(void*, int, int, const char*);
     void notifyFieldChange__Q22cf13CfGameManagerFv(const char*);
-    bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
 
     bool CtrlObjectParam_FindSlotTypeIndex(void*, int, int*, int*);
-    void func_8007C374__Q22cf13CfGameManagerFv(u32, u32, int, float);
     void CtrlObjectParam_ValidateSlotRange();
     int  CItem_thunkAllocRecord(int, int);
     void CItem_consumeFamilyCnt(int, int);
@@ -274,7 +267,7 @@ int setMapJumpArea(VMThread* pThread) {
     }
 
     // Called unconditionally.
-    queueBdatTextB__Q22cf13CfGameManagerFv(4.0f, optC, optD);
+    cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
     return 0;
 }
 
@@ -397,7 +390,7 @@ int setMapJumpAreaBox(VMThread* pThread) {
     }
 
     // Called unconditionally, even without a manager.
-    queueBdatTextB__Q22cf13CfGameManagerFv(4.0f, opt2, lowV[0]);
+    cf::CfGameManager::queueBdatTextB(opt2, lowV[0], 4.0f);
     return 0;
 }
 
@@ -539,7 +532,7 @@ int setWarpArea(VMThread* pThread) {
         ((CfGameManagerWarpView*)mgr)->warpFade = (float)(s32)fade;
     }
 
-    queueBdatTextB__Q22cf13CfGameManagerFv(4.0f, optC, optD);
+    cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
     return 0;
 }
 
@@ -637,7 +630,7 @@ int mapJump(VMThread* pThread) {
     queueSceneEventA__Q22cf13CfGameManagerFv(areaId & 0xFFFF, subId & 0xFFFF,
                                            (u32)&pt[0], (u32)name,
                                            (float)(s32)rot / 4096.0f);
-    func_8007C374__Q22cf13CfGameManagerFv(flag, frames, 1, 4.0f);
+    cf::CfGameManager::func_8007C374(flag, frames, 4.0f, 1);
     return 0;
 }
 
@@ -872,7 +865,7 @@ int setPopSheet(VMThread* pThread) {
 int changeWalker(VMThread* pThread) {
     VMArg* arg = vmArgPtrGet(pThread, 1);
     int val = vmArgIntGet(2, arg);
-    func_80080888__Q22cf13CfGameManagerFv(val & 0xFFFF, 1);
+    cf::CfGameManager::func_80080888(val & 0xFFFF, 1);
     return 0;
 }
 
@@ -1063,7 +1056,7 @@ int addParty(VMThread* pThread) {
         }
     }
 
-    setResourceFlag__Q22cf13CfGameManagerFv(v31, 1);
+    cf::CfGameManager::setResourceFlag(v31, 1);
     return 0;
 }
 
@@ -1172,15 +1165,15 @@ int makeParty(VMThread* pThread) {
         }
     }
 
-    func_8007F1FC__Q22cf13CfGameManagerFv(party, 1);
+    cf::CfGameManager::func_8007F1FC(party, 1);
 
     if (warpFlag != 0) {
         int* d = CtrlObjectParam_GetSlotTableBase();
-        func_80080888__Q22cf13CfGameManagerFv(d[1] & 0xFFFF, 1);
+        cf::CfGameManager::func_80080888(d[1] & 0xFFFF, 1);
     }
 
     if (cf::CfGameManager::getQueuedFileEventCount() == 1 &&
-        isVisionPackLoaded__Q22cf13CfGameManagerFv()) {
+        cf::CfGameManager::isVisionPackLoaded()) {
         UIBattleReleaseAll();
     }
 
@@ -1559,7 +1552,7 @@ int setWeaponSlot(VMThread* vmThread) {
 int waitEventRes(VMThread* vmThread) {
     int waitMode = 0;
 
-    if (!isFieldTransitionReady__Q22cf13CfGameManagerFv()) {
+    if (!cf::CfGameManager::isFieldTransitionReady()) {
         waitMode = 1;
     }
 
@@ -1591,13 +1584,13 @@ int setFade(VMThread* vmThread) {
         frames = vmArgIntGet(6, vmArgPtrGet(vmThread, 5));
     }
 
-    float color[4];
-    color[0] = (float)(s32)fixedR / 4096.0f;
-    color[1] = (float)(s32)fixedG / 4096.0f;
-    color[2] = (float)(s32)fixedB / 4096.0f;
-    color[3] = (float)(s32)fixedA / 4096.0f;
+    ml::CCol4 color;
+    color.r = (float)(s32)fixedR / 4096.0f;
+    color.g = (float)(s32)fixedG / 4096.0f;
+    color.b = (float)(s32)fixedB / 4096.0f;
+    color.a = (float)(s32)fixedA / 4096.0f;
 
-    func_8008566C__Q22cf13CfGameManagerFv(frames & 0xFFFF, color, 1);
+    cf::CfGameManager::func_8008566C(frames & 0xFFFF, &color, 1);
     return 0;
 }
 
@@ -1621,7 +1614,7 @@ int applyPcPrm(VMThread* vmThread) {
     }
 
     setupBattleCamera__Q22cf13CfGameManagerFv(charId, param);
-    setResourceFlag__Q22cf13CfGameManagerFv(param, 0);
+    cf::CfGameManager::setResourceFlag(param, 0);
     return 0;
 }
 

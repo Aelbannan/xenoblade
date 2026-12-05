@@ -4,9 +4,9 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/lyt/lyt_drawInfo.h>
 extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 index);
 
 #include "kyoshin/menu/CMenuVision.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
@@ -1345,7 +1345,7 @@ void tickVisionExpiry(CMenuVision*, CMenuVisionEntry* entry) {
     if (index < 0) {
         return;
     }
-    u32 eff = (u32)createNpcActor__Q22cf13CfGameManagerFv(kind);
+    u32 eff = (u32)cf::CfGameManager::createNpcActor(kind);
     lbl_eu_80575858[index] = eff;
     entry->field_0x28 = 1;
 }

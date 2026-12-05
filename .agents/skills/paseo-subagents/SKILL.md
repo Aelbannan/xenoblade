@@ -16,7 +16,9 @@ https://paseo.sh/docs/orchestration.md.
 
 ## Required runtime
 
-- **Provider `pi`**, **model `opencode-go/hy4-flash-free`** (OpenCode Go).
+- **Provider `pi`**, **model `opencode-go/deepseek-v4.1-flash`** (OpenCode Go; max 5 concurrent).
+  `hy4-flash-free` is dead (410). Opus unit lanes spawn their own helpers with the Agent tool
+  (`model: "haiku"`), not paseo.
 - **Thinking level = lowest that fits**: `medium` routine, `high` multi-file, `xhigh`
   hard/uncertain. Levels: `minimal|low|medium|high|xhigh`; never `off`.
 - Pass model/thinking explicitly — other paseo providers/models are not approved.
@@ -30,7 +32,7 @@ https://paseo.sh/docs/orchestration.md.
 ## Launch
 
 - Ad-hoc: `paseo_create_agent` with `title`, `provider: "pi"`,
-  `model: "opencode-go/hy4-flash-free"`, `settings: { thinkingOptionId: "<level>" }`,
+  `model: "opencode-go/deepseek-v4.1-flash"`, `settings: { thinkingOptionId: "<level>" }`,
   `workspaceId: <your workspace id>` (same workspace — see above), and a **self-contained**
   `initialPrompt` — subagents do not inherit `AGENTS.md`/context, so include: repo path, exact
   target/unit/symbols, acceptance policy (§Never rules, no git, no size hacks, FULL_MATCH), and the

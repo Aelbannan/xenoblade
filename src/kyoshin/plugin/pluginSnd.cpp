@@ -17,7 +17,6 @@ extern "C" {
     extern void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime); // stop voice by name
     extern void MenuSnd_RestartBGM_88D34(const char* name, bool enable, float value, float fadeTime); // play BGM
     extern void queueBdatTextA__Q22cf13CfGameManagerFv(u32 first, u32 second, bool enabled, float value); // field BGM state
-    extern void func_8007C374__Q22cf13CfGameManagerFv(u32 first, u32 second, float value, u8 enabled); // town BGM state
 }
 
 // Entry returned by CfSoundMan_TouchSlotById (CfSoundMan slot lookup); only the +0x2A
@@ -151,7 +150,7 @@ int setTownBgm(VMThread* pThread) {
     }
     int volInt = (int)vol;
     int enable = vmArgOmitChk(pThread, idx) ? 0 : vmArgBoolGet(idx, vmArgPtrGet(pThread, idx++));
-    func_8007C374__Q22cf13CfGameManagerFv(first, second,
+    cf::CfGameManager::func_8007C374(first, second,
                                           (float)volInt / 4096.0f,
                                           enable != 0);
     return 0;
@@ -184,7 +183,7 @@ int stopTownBgm(VMThread* pThread) {
         vol = converted;
     }
     float fade = (float)(int)vol / 4096.0f;
-    func_8007C374__Q22cf13CfGameManagerFv(0, 0, fade, 1);
+    cf::CfGameManager::func_8007C374(0, 0, fade, 1);
     MenuSnd_StopSlot0Clear_9318(1, fade);
     return 0;
 }

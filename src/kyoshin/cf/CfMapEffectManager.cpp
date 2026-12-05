@@ -191,7 +191,7 @@ void CfMapEffectManager::updateSceneFx() {
                 self->field_0x134 = 0;
             }
             CfMapEffectHandle* h =
-                (CfMapEffectHandle*)createNpcActor__Q22cf13CfGameManagerFv(type);
+                (CfMapEffectHandle*)cf::CfGameManager::createNpcActor(type);
             self->field_0x134 = h;
             h->field_0xB0 = (u32)self;
         }

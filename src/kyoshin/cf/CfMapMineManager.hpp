@@ -48,7 +48,6 @@ extern "C" void setChildB59__(void* obj, s8 val);
 
 extern "C" int UIWin_HasPendingUpdate(int v);
 int CMainMenu_IsOpen();
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
 
 
 // External data (retail linker symbols)

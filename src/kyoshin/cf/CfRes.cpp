@@ -1101,7 +1101,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
         if (idx < 0) {
             switch (uid) {
             case 3:
-                if (initParticleSystem__Q22cf13CfGameManagerFv(8)) {
+                if (cf::CfGameManager::initParticleSystem(8)) {
                     return -1;
                 }
                 idx = CfRes_findResByHandle(8);
@@ -1113,7 +1113,7 @@ int CfRes_acquireSlot(int id, int incRef, int incCount) {
                 }
                 break;
             case 8:
-                if (initParticleSystem__Q22cf13CfGameManagerFv(3)) {
+                if (cf::CfGameManager::initParticleSystem(3)) {
                     return -1;
                 }
                 idx = CfRes_findResByHandle(3);

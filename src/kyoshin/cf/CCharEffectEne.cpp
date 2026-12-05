@@ -26,7 +26,6 @@ extern "C" const u16 lbl_eu_80501EB8[44];
 extern "C" const u16 lbl_eu_80501F28[44];
 extern "C" const u16 lbl_eu_80501F98[44];
 
-extern "C" void* createNpcActor__Q22cf13CfGameManagerFv(u32 value);
 extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
 
 extern "C" void setChild34Sc_(void* obj, const void* src);
@@ -56,7 +55,7 @@ void* ChEff_LoadNpcA_CD04(CCharEffectEne* self, u32 index, s32 mode) {
         u16 entry = sNpcEffectIds[index];
         if (entry != 0) {
             if (entry < 0x200) {
-                result = createNpcActor__Q22cf13CfGameManagerFv(entry);
+                result = cf::CfGameManager::createNpcActor(entry);
             } else {
                 result = self->mManager->CfObjectMove_loadResourceById(entry - 0x200);
             }
@@ -88,7 +87,7 @@ void* ChEff_LoadActorA_CE44(CCharEffectEne* self, u32 index, s32 mode) {
     if (mode < 0) {
         u16 entry = lbl_eu_80501F28[index];
         if (entry != 0) {
-            obj = createNpcActor__Q22cf13CfGameManagerFv(entry);
+            obj = cf::CfGameManager::createNpcActor(entry);
         }
     } else {
         obj = createBattleActor__Q22cf13CfGameManagerFv((u32)mode, 0);
@@ -105,7 +104,7 @@ void* ChEff_LoadNpcBind_CED0(CCharEffectEne* self, u32 index, s32 mode) {
         u16 entry = lbl_eu_80501F98[index];
         if (entry != 0) {
             if (entry < 0x200) {
-                obj = createNpcActor__Q22cf13CfGameManagerFv(entry);
+                obj = cf::CfGameManager::createNpcActor(entry);
                 if (obj != nullptr) {
                     bindPartnerO_((cf::CfObjectEff*)obj, (u8*)self->mManager, (u8*)0);
                 }

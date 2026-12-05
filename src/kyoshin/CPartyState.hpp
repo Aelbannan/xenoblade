@@ -185,7 +185,6 @@ char* CItemBlock_getPtr20E8();
 // cf::CfGameManager helper. US retail keeps the no-arg Fv suffix but the call
 // site passes two arguments; declare the retail symbol verbatim under C
 // linkage (a C++ declaration would re-mangle the suffix into an overload).
-extern "C" void func_80080888__Q22cf13CfGameManagerFv(u32, u32);
 
 // Scene object behind the common-archive alloc handle (virtual at vtable
 // 0x2C of *gmScene; returns an mtl alloc handle).

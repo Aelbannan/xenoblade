@@ -292,6 +292,14 @@ steering shapes `scalar_ptr_alias`, `cast_addr_alias`, `addr_extern`, `single_us
 pre-commit hook refuses gated files the gate never passed. **Agents never run it** — leave the edit
 in the tree and report `DONE`/`BLOCKED <class>`. Details: `docs/land_gate.md`.
 
+**Opus unit lanes** (policy 2026-12-05, brief `docs/opus_unit_batch_prompt.md`) own a whole unit and
+may edit any file they need — hub headers, other units, `config/*/symbols.txt|splits.txt`,
+`configure.py`, `tools/` — to fix their own blockers instead of reporting them; claim each file first
+(`in_flight_files()` check, orig/ copy, `<TASK>.files`). Temporary ✓ loss is fine; the final patch must
+be a net ✓ gain with every caused loss retried (an unregained loss lands only through an orchestrator
+`lost:` allowance). Ban/faithful counters must not rise. No new follow-up queue rows: do the work or
+name the real blocker in the result line.
+
 ## Policy exceptions
 
 The only allowed escapes from high-level C/C++ are listed in **PLAN.md §17.6**: the `DECOMP_PPC_*`

@@ -840,8 +840,6 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 // closeFileHandle__FPP11CFileHandle / releaseArcResourceAccessor__FPQ34nw4r3lyt19ArcResourceAccessor).
 
 // Float thresholds used by SysWinLog_PollBattleEnd's player-range check.
-extern "C" f32 lbl_eu_80668AE0;
-extern "C" f32 lbl_eu_80668AE4;
 
 // Scenario-log unit imports (SysWinLog_ScanDeviceOwners / SysWinLog_CheckOpenGate / SysWinLog_BuildLayout /
 // SysWinLog_OpenContent / SysWinLog_SweepSlotPressure). Retail-unmangled C-ABI symbols.

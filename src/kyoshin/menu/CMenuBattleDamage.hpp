@@ -2,7 +2,6 @@
 
 #include "kyoshin/IUICf.hpp"
 #include "kyoshin/menu/CMenuBattleDamageSymbols.hpp"
-#include "kyoshin/menu/CMenuBattleDamageQueue.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/scn/IScnRender.hpp"
@@ -114,33 +113,8 @@ public:
     void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
 };
 
-/*
- * Battle damage cursor (embedded at CMenuBattlePlayerState+0x7CC).
- *
- * Polymorphic (own vptr at +0x00): the virtual dtor destroys the embedded
- * UnkClass_8045F564 scratch region at +0x04 and frees the object.
- */
-class CPcSelectCursor01 {
-public:
-    virtual ~CPcSelectCursor01();
-
-    void cursorInit();
-    u8 cursorGetAnimFrame();
-
-    UnkClass_8045F564 mMemRegion;         // 0x04 scratch region (0x10 bytes)
-    void* field_0x14;                     // 0x14
-    nw4r::lyt::Layout* mLayout;           // 0x18 layout drawn by cbRenderBefore
-    nw4r::lyt::AnimTransform* mAnim1;     // 0x1C first anim transform
-    nw4r::lyt::AnimTransform* field_0x20; // 0x20
-    nw4r::lyt::AnimTransform* field_0x24; // 0x24
-    u8 field_0x28;                        // 0x28
-    u8 field_0x29;                        // 0x29
-    u8 field_0x2A;                        // 0x2A
-    u8 field_0x2B;                        // 0x2B
-    s32 field_0x2C;                       // 0x2C state/flag word
-    u8 mState;                            // 0x30
-    u8 mAnimFrame;                        // 0x31
-};
+// CPcSelectCursor01 (embedded at CMenuBattlePlayerState+0x7CC) and its
+// helpers live in the CMenuBattlePlayerState TU (CMenuBattlePlayerState.hpp).
 
 // Opaque view of the findObjectById(id) actor object (the real class lives in
 // the retail module that owns it). The two dispatched virtuals sit at +0xac
@@ -263,10 +237,6 @@ struct CMenuBattleDamageFontView {
 
 // Battle-damage singleton instance (retail SDA symbol).
 extern CMenuBattleDamage* spBattleDamageMenu;
-// sdata2 float pool (values from CMenuBattlePlayerState sibling).
-extern const f32 lbl_eu_80666F94; // 0.0f
-// Layout pane names / layout file string table (char array).
-extern char lbl_eu_804FD720[];
 
 // Unmangled retail ctor symbol (retail `__ct__CMenuBattleDamage`, takes the
 // owning scene which is stored at +0x60). Defined as an extern "C" function

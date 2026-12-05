@@ -1559,7 +1559,8 @@ void* getReslistB88();
 void* resetMgrReslist();
 extern "C" void* insertReslistB88(void* obj);
 void gflagNandMask(int mask);
-void factoryEventNopB();
+void factoryEventNopA(UnkClass_805764CC* self);
+void factoryEventNopB(UnkClass_805764CC* self);
 void gmCallInit1120();
 void gmCallNopA();
 void gmCallNopB();
@@ -1967,10 +1968,14 @@ public:
     virtual void vf15(int flag);   // compiled slot 21 (+0x54)
 };
 
-// Object behind field_0xD00: reset dispatch at slot 2 (+0x8).
+// Object behind field_0xD00 (the heap cf::CfHikariItemManager built in
+// buildSingleton). Retail tears it down with a virtual `delete` (deleting dtor
+// at vtable +0x8, r4=1); CfHikariItemManager.hpp still models that vptr by
+// hand, so this TU deletes through this polymorphic base view until the real
+// class grows its virtual dtor.
 class IDispD00 {
 public:
-    virtual void vf02(int flag);   // compiled slot 2 (+0x8)
+    virtual ~IDispD00();
 };
 
 // Embedded sub-object at container+0x3E9C used by func_800B8D5C: status

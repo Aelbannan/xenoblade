@@ -2,7 +2,8 @@
 
 #include "kyoshin/cf/CfBdat.hpp"
 
-#include "kyoshin/IUICf.hpp"
+#include "kyoshin/CUIBattleManager.hpp"
+#include "kyoshin/menu/CMenuBattleDamageQueue.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -55,6 +56,63 @@ struct MenuBpsActorState {
 
 // Per-party slot (stride 0x270). Exception table: member array at 0x74, count 3.
 struct CMenuBattlePlayerStateSlot {
+    // Default ctor (0x8010BE00, emitted weak after the BPS ctor): only the
+    // queue member is constructed.
+    CMenuBattlePlayerStateSlot() {}
+    // Per-index ctor: the BPS ctor assigns one of these temporaries into
+    // each mSlots[i] (retail stages it on the stack, then the implicit
+    // operator= copies it over). The pane pointers +0x44..+0x70 are left
+    // uninitialised, as in retail.
+    CMenuBattlePlayerStateSlot(u8 index) {
+        unk00 = NULL;
+        unk04 = NULL;
+        unk08 = NULL;
+        unk0C = NULL;
+        unk10 = NULL;
+        unk14 = NULL;
+        unk18 = NULL;
+        unk1C = NULL;
+        unk20 = NULL;
+        unk24 = NULL;
+        unk28 = NULL;
+        unk2C = NULL;
+        unk30 = NULL;
+        unk34 = NULL;
+        unk38 = NULL;
+        unk3C = NULL;
+        unk40 = NULL;
+        unk204 = 0;
+        unk208 = 0;
+        unk20C = 0;
+        unk210 = 0;
+        unk214 = 0;
+        unk218 = 0;
+        unk21C = 0;
+        unk220 = 0.0f;
+        unk224 = 0.0f;
+        unk228 = 0.0f;
+        unk22C = -1.0f;
+        unk230 = 0;
+        unk234 = 0;
+        unk238 = 0;
+        unk23C = 0;
+        unk25C = 0;
+        unk240 = 0;
+        unk244 = 0;
+        unk248 = 4;
+        unk24C = 0;
+        unk250 = 6;
+        unk254 = 0xb;
+        unk258 = index;
+        unk260 = 0;
+        unk264 = 0.0f;
+        unk268 = 0;
+        unk26C = 0;
+    }
+    // Empty user dtor: retail __construct_array gets a real element dtor
+    // (0x8010BF20, emitted weak after the default ctor).
+    ~CMenuBattlePlayerStateSlot() {}
+
     nw4r::lyt::Layout* unk00; // +0x00 → this+0x74
     nw4r::lyt::AnimTransform* unk04; // +0x04 → this+0x78
     nw4r::lyt::Layout* unk08; // +0x08 → this+0x7c
@@ -84,17 +142,10 @@ struct CMenuBattlePlayerStateSlot {
     nw4r::lyt::Pane* unk68; // +0x68: "N_Tension_Star"
     nw4r::lyt::Pane* unk6C; // +0x6C: "N_Level_Star"
     nw4r::lyt::Pane* unk70; // +0x70: "N_AutoHeal"
-    void* unk74; // +0x74: saved ArcResourceAccessor* (sub-layout)
-    nw4r::lyt::Layout* unk78; // +0x78 → this+0xec
-    nw4r::lyt::AnimTransform* unk7C; // +0x7c
-    u8 unk80; // +0x80 → this+0xf4: gates the extra unk78 draw in cbRenderBefore
-    u8 pad81[0x84 - 0x81];
-    void* unk84; // +0x84
-    void* unk88; // +0x88
-    void* unk8C; // +0x8c
-    u8 pad90[0x204 - 0x90]; // cleared each ctor pass (retail 0x90..0x204)
+    // +0x74..+0x204: damage-number queue (sub-layout + digit slots); its
+    // inline ctor is the whole body of the implicit slot ctor (0x8010BE00).
+    CMenuBattleDamageQueue mQueue;
     u8 unk204; // +0x204: snapshot of actor+0x3f28 (low byte)
-    u8 pad205[0x208 - 0x205];
     u32 unk208; // +0x208
     u32 unk20C; // +0x20C: previous vt+0x108 value
     u32 unk210; // +0x210: current HP
@@ -110,7 +161,6 @@ struct CMenuBattlePlayerStateSlot {
     u32 unk238; // +0x238
     u32 unk23C; // +0x23C: previous unk238
     u8 unk240; // +0x240: dirty / in-combat gate
-    u8 pad241[0x244 - 0x241];
     u32 unk244; // +0x244 → this+0x2b8: per-slot anim state / active gate
     u32 unk248; // +0x248: ctor default 4
     u32 unk24C; // +0x24C: quantized gauge width / anim scratch
@@ -119,28 +169,43 @@ struct CMenuBattlePlayerStateSlot {
     u32 unk258; // +0x258: slot index
     u32 unk25C; // +0x25C → this+0x2d0: per-layout draw flag bits
     u8 unk260; // +0x260: mode-change jingle gate (from gmGameFlags bit 26)
-    u8 pad261[0x264 - 0x261];
     f32 unk264; // +0x264
     u32 unk268; // +0x268: last matched arts-icon slot cursor
     u32 unk26C; // +0x26C: last matched level-icon cursor
 };
 
-// IUICf/CTTask is 0x54; retail places IWorkEvent at 0x58 (extab), so pad 4.
+// Selection cursor embedded at CMenuBattlePlayerState+0x7CC (vtable
+// 0x8052C42C / RTTI 0x80661E20 are this TU's data). The ctor is inline in the
+// BPS ctor (vptr, mMemRegion, then the field stores); the virtual dtor is the
+// first function of the retail TU (0x8010B170).
+class CPcSelectCursor01 {
+public:
+    CPcSelectCursor01()
+        : field_0x14(NULL), mLayout(NULL), mAnim1(NULL), field_0x20(NULL),
+          field_0x24(NULL), field_0x28(1), field_0x2C(0) {}
+    virtual ~CPcSelectCursor01();
 
+    UnkClass_8045F564 mMemRegion;         // 0x04 scratch region (0x10 bytes)
+    void* field_0x14;                     // 0x14
+    nw4r::lyt::Layout* mLayout;           // 0x18
+    nw4r::lyt::AnimTransform* mAnim1;     // 0x1C first anim transform
+    nw4r::lyt::AnimTransform* field_0x20; // 0x20
+    nw4r::lyt::AnimTransform* field_0x24; // 0x24
+    u8 field_0x28;                        // 0x28 anim-done flag
+    u8 field_0x29;                        // 0x29 selected row
+    s32 field_0x2C;                       // 0x2C state word
+}; // size 0x30
 
-
-
-
-
-
-class CMenuBattlePlayerState : public IUICf,
+class CMenuBattlePlayerState : public IUIBattle,
                                public IWorkEvent,
                                public IScnRender {
 public:
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
+    CMenuBattlePlayerState(CScn* scn);
+    virtual ~CMenuBattlePlayerState();
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
 
     // IWorkEvent @0x58; IScnRender @0x5c (extab)
     CScn* mScn; // 0x60
@@ -149,20 +214,7 @@ public:
     f32 unk7C4; // 0x7c4: full-HP hold timer
     u8 unk7C8; // 0x7c8: once-guard for playUISound(0x9a)
     u8 unk7C9; // 0x7c9: cbRenderBefore early-out gate (skip render when nonzero)
-    u8 pad7CA[0x7CC - 0x7CA];
-    char* unk7CC; // 0x7cc: retail embeds lbl_eu_8052C42C
-    UnkClass_8045F564 unk7D0; // 0x7d0
-    void* unk7E0; // 0x7e0
-    nw4r::lyt::Layout* unk7E4; // 0x7e4
-    nw4r::lyt::AnimTransform* unk7E8; // 0x7e8
-    nw4r::lyt::AnimTransform* unk7EC; // 0x7ec
-    nw4r::lyt::AnimTransform* unk7F0; // 0x7f0
-    u8 unk7F4; // 0x7f4
-    u8 unk7F5; // 0x7f5: feeds pane translate Y scaling
-    u8 pad7F6[0x7F8 - 0x7F6];
-    u32 unk7F8; // 0x7f8: gates the trailing unk7E4 draw / shared anim state
-    CMenuBattlePlayerState(CScn* scn);
-    virtual ~CMenuBattlePlayerState();
+    CPcSelectCursor01 mCursor; // 0x7cc
     void BpsStateUpdateSlotArts(cf::CfObjectActor* actor, CMenuBattlePlayerStateSlot* slot);
     void BpsStateActivateSlot(CMenuBattlePlayerStateSlot* slot, u32 index);
     void BpsStateRefreshSlot(CMenuBattlePlayerStateSlot* slot);

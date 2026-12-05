@@ -39,7 +39,7 @@ int ErrWin_PickOwnerRand_5AC8(CErrMesOwner* a, CErrMesOwner* b, CErrMesOwner* c)
 // MWCC keeps the call out-of-line (retail emits `bl func_802B5148`; placing it
 // after the stub definition would inline the empty stub away).
 void ErrWin_ResetRecord_4B84(CErrMesEntry* self) {
-    lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, 0);
+    cf::CfGameManager::lookupEffectForResource(0, 0, 0);
     self->field_0 = 0;
     self->field_4 = 0;
     self->field_8 = 0;

@@ -512,7 +512,6 @@ int CamEvtAdvanceShake(CfCamShakeState* self, int mode) {
 done:
     return result;
 }
-void lookupEffectForResource__Q22cf13CfGameManagerFv(int a, int b, int c){}
 // Vector-normalize helper; the body is provided by this TU (declared in
 // CfCamEvent_1.hpp). Callers pass raw triplet/element storage, so the
 // call sites region it through the CVec3 parameter type.
@@ -1702,7 +1701,7 @@ void* CamEvtReleaseThenFire(CfCamEventManager* self, u32 idx, u32 param) {
 // the cam-data setup helper when the game manager is alive.
 u32 CamEvtResetManager(CfCamEventManager* self, u32 first, u32 second,
                        u32 third, u32 fourth, u32 fifth) {
-    getCamManagerData__Q22cf13CfGameManagerFv(first);
+    cf::CfGameManager::getCamManagerData(first);
     f32 f1C = lbl_eu_8066641C;
     f32 f18 = lbl_eu_80666418;
     self->field_0x40 = 0;
@@ -2381,7 +2380,7 @@ int CamEvtUpdateFrame(CfCamEventManager* self) {
             }
         }
         if (self->field_0x46 != 0) {
-            lookupEffectForResource__Q22cf13CfGameManagerFv(0, 0, self->field_0x44);
+            cf::CfGameManager::lookupEffectForResource(0, 0, self->field_0x44);
             self->field_0x46 = 0;
         }
         return 0;
@@ -2787,11 +2786,11 @@ void CamEvtProgramEventCam(int idx) {
     }
 
     // Program the event-cam mode from column 0x19 (mode 2 forces the flag).
-    getCamManagerData__Q22cf13CfGameManagerFv(8);
+    cf::CfGameManager::getCamManagerData(8);
     u8 mode = getColB(mgr, colBase + 0x19, idx);
     ((CfCamEventManager*)cfCamEventManagerPtr)->field_0x47 = 0;
     if (mode == 2) ((CfCamEventManager*)cfCamEventManagerPtr)->field_0x47 = 1;
-    notifyBattleSystem__Q22cf13CfGameManagerFv(8, mode, 0, 0, 0);
+    cf::CfGameManager::notifyBattleSystem(8, mode, 0, 0, 0);
 
     // Mirror the dynamic-cast target's "busy" flag byte.
     u8 dynFlag = (getColB(mgr, "collision", idx) != 0);
@@ -2838,10 +2837,10 @@ void CamEvtProgramEventCam(int idx) {
     nm.k.s[0] = 0; nm.k.len = 0;
 
     // The two aim triplets live across iterations in stack memory (retail
-    // keeps them at sp+0x50 / sp+0x44); arrays force memory residency so
+    // keeps them at sp+0x50 / sp+0x44); their addresses go to isEffectReady so
     // MWCC cannot cache them in FP registers across the blend calls.
-    f32 tripA[3];
-    f32 tripB[3];
+    ml::CVec3 tripA;
+    ml::CVec3 tripB;
     f32 lift = 0;
 
     // Walk the six per-frame rows. Loop exits early once row i (>1) has a
@@ -2870,24 +2869,24 @@ void CamEvtProgramEventCam(int idx) {
         if (i > 1 && colA == 0) break;
 
         // Two scaled aim triplets (sdata2 factor x signed halfword column).
-        tripA[0] = 0.01f * (f32)(s16)getColH(mgr, COLN(a).mString, idx);
-        tripA[1] = 0.01f * (f32)(s16)getColH(mgr, COLN(b).mString, idx);
-        tripA[2] = 0.01f * (f32)(s16)getColH(mgr, COLN(c).mString, idx);
-        tripB[0] = 0.01f * (f32)(s16)getColH(mgr, COLN(d).mString, idx);
-        tripB[1] = 0.01f * (f32)(s16)getColH(mgr, COLN(e).mString, idx);
-        tripB[2] = 0.01f * (f32)(s16)getColH(mgr, COLN(f2).mString, idx);
+        tripA.x = 0.01f * (f32)(s16)getColH(mgr, COLN(a).mString, idx);
+        tripA.y = 0.01f * (f32)(s16)getColH(mgr, COLN(b).mString, idx);
+        tripA.z = 0.01f * (f32)(s16)getColH(mgr, COLN(c).mString, idx);
+        tripB.x = 0.01f * (f32)(s16)getColH(mgr, COLN(d).mString, idx);
+        tripB.y = 0.01f * (f32)(s16)getColH(mgr, COLN(e).mString, idx);
+        tripB.z = 0.01f * (f32)(s16)getColH(mgr, COLN(f2).mString, idx);
         u8 colAc = getColB(mgr, COLN(g).mString, idx);
         lift = (f32)colAc;
         int nextMode = (haveNext != 0) ? 4 : 0;
 
         // First frame of mode-1 runs an extra blend at mode 0.
         if (mode == 1 && i == 1) {
-            isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
-                                                  tripA, tripB, 0, lift);
+            cf::CfGameManager::isEffectReady((u32)(u16)angle,
+                                                  &tripA, &tripB, 0, lift);
             angle += 1;
         }
-        isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
-                                              tripA, tripB, nextMode, lift);
+        cf::CfGameManager::isEffectReady((u32)(u16)angle,
+                                              &tripA, &tripB, nextMode, lift);
 
         // Optional per-row cam-table entry (follow column w70 -> index,
         // w5c -> duration).
@@ -2916,8 +2915,8 @@ void CamEvtProgramEventCam(int idx) {
     g->field_0x44 = getColH(mgr, "resetFrame", idx);
     g->field_0x46 = 1;
     if (g->field_0x42 != 0 && g->field_0x44 != 0) {
-        isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
-                                              tripA, tripB, 4, lift);
+        cf::CfGameManager::isEffectReady((u32)(u16)angle,
+                                              &tripA, &tripB, 4, lift);
         CfCamEventManager* m = (CfCamEventManager*)cfCamEventManagerPtr;
         CfCamEventSlot* slot0 = m->slots[0];
         angle += m->field_0x44;
@@ -2928,10 +2927,10 @@ void CamEvtProgramEventCam(int idx) {
             CamEvtDispatchState(m, (u16)angle, 4, (CamEventVecSrc*)&snap, 0);
         }
     } else {
-        isEffectReady__Q22cf13CfGameManagerFv((u32)(u16)angle,
-                                              tripA, tripB, 0, lift);
+        cf::CfGameManager::isEffectReady((u32)(u16)angle,
+                                              &tripA, &tripB, 0, lift);
     }
-    notifyCameraManager__Q22cf13CfGameManagerFv();
+    cf::CfGameManager::notifyCameraManager();
 }
 
 
@@ -3019,7 +3018,7 @@ void CamEvtCheckAimAngles(CfCamEventManager* self) {
     }
 
     if (updateResult != 0) {
-        cleanupMapEffects__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::cleanupMapEffects();
         cf::CfMapEffectManager::pushFlash(1e+01f, 1.0f);
     }
 

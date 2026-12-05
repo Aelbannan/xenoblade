@@ -61,8 +61,9 @@ Write `/tmp/xb/waves/W/review.tsv`: one line per task in `targets.tsv`, as
   forward. Put at most 6 lines of advice in `/tmp/xb/waves/W/hints/<task>.md`. Only in the first
   review; a retry review may only use land, hold or drop.
 
-Add follow-ups (data, splits, headers, questions for the human) to
-`docs/orchestrator_followups.md`.
+Unit-level follow-ups (data, splits, headers for one unit) are not queued: name them in plan/review
+reasons and the orchestrator re-launches them as an Opus unit lane. Only genuine cross-cutting items
+and questions for the human go into `docs/orchestrator_followups.md`.
 
 End your reply with `REVIEW-OK`. You may get one follow-up message asking you to review a retry wave
 (`Wr`) the same way.

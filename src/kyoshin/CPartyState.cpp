@@ -326,7 +326,7 @@ void swapPartyMembers(CPartyState* self) {
     u8 slotA = (u8)GetCollectedFlagByte((u8)self->field_0x4D);
     ((void (*)(int*, u8, u8))CtrlObjectParam_SwapSlotValues)(party, slotA, GetCollectedFlagByte(self->field_0x4C));
     BuildSlotItemLists(0);
-    func_80080888__Q22cf13CfGameManagerFv(GetCollectedFlagByte(0), 0);
+    cf::CfGameManager::func_80080888(GetCollectedFlagByte(0), 0);
     rebuildPartySelect(self);
     self->field_0x4D = -1;
     self->field_0x57 = 1;

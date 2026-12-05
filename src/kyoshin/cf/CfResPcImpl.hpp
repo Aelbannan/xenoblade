@@ -517,7 +517,6 @@ extern "C" void scnImN4StampShadNd(void* obj, u32 bdat, f32 f1, f32 f2);
 int CfRes_tryDelegateLoad0(int a, int b);
 extern "C" cf::CfResPcFindEntry* findResEntry(u8* self, u32 id, u32* outIndex, u32* outValue);
 void* CfRes_findMidEntry(u8* self, u32 id, u32* outIdx);
-extern "C" bool initParticleSystem__Q22cf13CfGameManagerFv(u32 value);
 extern "C" u32 func_8009E120(cf::CfResPcCharData* object, u16 value);
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 extern "C" void CfObjectMove_ensureAnimTargets(void* parent);

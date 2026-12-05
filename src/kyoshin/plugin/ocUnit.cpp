@@ -28,7 +28,6 @@ extern "C" {
     extern u16 gmGlobalFlag42;
     extern u16 gmGlobalFlag44;
     void CfObjectMove_syncRegionToPos(void* obj);
-    void cleanupMapEffects__Q22cf13CfGameManagerFv();
     extern char lbl_eu_804FA74C[];
     extern void* __RTTI__Q22cf12CfObjectMove;
     extern void* __RTTI__Q22cf8CfObject;
@@ -50,7 +49,6 @@ extern "C" {
     void* getOrCreateBdatObj__Q22cf13CfGameManagerFv(const char* name, unsigned short param);
 
     void* createBattleActor__Q22cf13CfGameManagerFv(int index, int mode);
-    void* createNpcActor__Q22cf13CfGameManagerFv(int index);
 }
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
@@ -406,7 +404,7 @@ int applyPos(VMThread* pThread, int handle) {
     }
     if (obj != 0 && obj == (cf::CfObject*)cf::CfGameManager::getPlayer(0) &&
         (gmGameFlags & 0x00400000)) {
-        cleanupMapEffects__Q22cf13CfGameManagerFv();
+        cf::CfGameManager::cleanupMapEffects();
     }
     return 0;
 }
@@ -1643,7 +1641,7 @@ int findBattleActor(VMThread* pThread, int handle, int retType) {
     if (strcmp(name, &lbl_eu_804FA74C[0x85]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x89]) == 0) {
         result = createBattleActor__Q22cf13CfGameManagerFv(index, 0);
     } else if (strcmp(name, &lbl_eu_804FA74C[0x8C]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x93]) == 0) {
-        result = createNpcActor__Q22cf13CfGameManagerFv(index);
+        result = cf::CfGameManager::createNpcActor(index);
     }
     if (!result) {
         vmOCExceptionThrow(pThread);

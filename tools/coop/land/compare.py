@@ -249,7 +249,15 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
                 ((u, bu[u].get("data", {}).get(s, 0) - au.get(u, {}).get("data", {}).get(s, 0)) for u in bu),
                 key=lambda t: -t[1])
             who = ", ".join(f"{u} -{d}" for u, d in drops if d > 0)[:300]
-            v.violations.append(Violation("data", "*", f"{s}: {tb} -> {ta} identical bytes ({who})"))
+            # `UNIT data:SECTION N -- reason`: a reviewed drop of up to N identical bytes in SECTION,
+            # covering the named units' drops (net-gain lane patches, policy 2026-12-05).
+            dal = [a for a in (allowances or []) if a.kind == "data" and a.key == s]
+            covered = {a.unit: a.amount for a in dal}
+            uncovered = [(u, d) for u, d in drops if d > 0 and d > covered.get(u, 0)]
+            if dal and not uncovered:
+                v.used_allowances += dal
+            else:
+                v.violations.append(Violation("data", "*", f"{s}: {tb} -> {ta} identical bytes ({who})"))
         elif ta > tb:
             v.gains.append(f"data {s}: +{ta - tb} identical bytes")
 

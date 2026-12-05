@@ -8,8 +8,9 @@ before and after a change, rejects any regression, records accepted file states 
 pre-commit hook refuses to commit a gated file whose staged content the gate never passed.
 
 Only the orchestrator runs it: `check` / `apply` / `adopt` require `XB_LAND_OWNER=1`. Matching agents
-leave their edit in the working tree and report `DONE` / `BLOCKED`; the orchestrator harvests the edit
-into a plan patch and lands it.
+(including Opus unit lanes, which may edit any gated file they have claimed in `<TASK>.files`) leave
+their edit in the working tree and report `DONE` / `PARTIAL` / `BLOCKED`; the orchestrator harvests the
+edit into a plan patch and lands it.
 
 ## Commands
 
@@ -111,7 +112,10 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
 
 - `unit hard:cat +N -- reason` — a reviewed, documented rise (e.g. an approved regression revert);
 - `UNIT lost:SYMBOL 0 -- reason` — a documented ✓ drop for one named function (design-approved real class/header
-  landing, user policy 2026-11-22/23). Log the regain in `docs/orchestrator_followups.md`. Orchestrator use only.
+  landing, user policy 2026-11-22/23; or an Opus unit-lane patch that is a net ✓ gain after the lane tried to
+  regain the loss, policy 2026-12-05). Log the regain in `docs/orchestrator_followups.md`. Orchestrator use only.
+- `UNIT data:SECTION N -- reason` — a reviewed drop of up to N identical bytes of SECTION (e.g. `.data`) in UNIT, for a
+  net-gain lane patch whose real data reconstruction moves bytes (policy 2026-12-05). Orchestrator use only.
 - `SRC merge:DST 0 -- reason` — a TU merge: SRC's functions are checked in DST and DST's hard
 - `SRC split:DST 0 -- reason` — a TU split (evidence-backed; one retail split covered several TUs): a function that left SRC may be ✓ in DST, and the hard ratchet compares SRC+DSTs summed as one group. One line per DST.
   baseline is the sum of both.

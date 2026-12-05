@@ -29,6 +29,10 @@ struct CUIBattleFileEvt;
 // that CMenuVision's retail vtable and base list prove.
 class IUIBattle : public CTTask<IUIBattle> {
 public:
+    // Retail CMenuVision / CMenuBattlePlayerState ctors both store the two
+    // tail bytes after the CTTask ptmf init and before the derived vptr.
+    IUIBattle() : unk54(0), unk55(0) {}
+
     void SetRemove() { CProcess::SetRemove(); }
 
     u8 unk54; // 0x54 - pending-remove request

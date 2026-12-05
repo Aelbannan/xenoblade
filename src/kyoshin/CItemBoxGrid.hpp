@@ -39,7 +39,7 @@ public:
     virtual void Rebuild();    // +0x0C - retail RegisterTeachableItems
 
     int HasSlotIdMatch(u32 id);
-    void PushUniqueItemId(u32 id);
+    void PushUniqueItemId(u16 id);
 
     CQuestItem& operator=(const CQuestItem& rhs) {
         MenuShopSellCopyData(this, (void*)&rhs);
@@ -345,7 +345,7 @@ public:
     u8 field_61;                          // +0x61
     u8 field_62[0xC];                     // +0x62 list slots
     u8 field_6E;                          // +0x6E
-    u8 field_6F;                          // +0x6F list index
+    s8 field_6F;                          // +0x6F list index (signed: every read is extsb)
     CCur07 mCur07;                        // +0x70
     CCur09 mCur09;                        // +0x88
     CCur18 mCur18;                        // +0xA0

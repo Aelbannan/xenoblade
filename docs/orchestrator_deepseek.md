@@ -1,12 +1,16 @@
 # Cheap orchestrator loop (DeepSeek drives, Opus plans and reviews)
 
-One wave = **plan (Opus) → match (hy4 / DeepSeek workers) → batch review (Opus) → land (gate) → checkpoint**.
+One wave = **plan (Opus) → cleanup (DeepSeek workers) → batch review (Opus) → land (gate) → checkpoint**.
+
+Since 2026-12-05 matching is done by Opus unit lanes (`docs/opus_unit_batch_prompt.md`, `CLAUDE.md`
+"Order of work"); this loop is for cheap cleanup / declaration sweeps. `hy4-flash-free` is dead (410);
+DeepSeek v4.1-flash allows at most 5 concurrent agents.
 
 | role | model | skill |
 |---|---|---|
 | orchestrator | pi `opencode-go/deepseek-v4.1-flash` | `.agents/skills/xb-orchestrator` |
 | planner | claude `claude-opus-5-5`, thinking medium | `.agents/skills/xb-wave-planner` (also `.claude/skills/`) |
-| workers | pi hy4-flash-free / deepseek-v4.1-flash | none: the generated pack + prompt from `wave prep` |
+| workers | pi deepseek-v4.1-flash | none: the generated pack + prompt from `wave prep` |
 | reviewer | claude `claude-opus-5-5`, thinking high | `.agents/skills/xb-wave-reviewer` (also `.claude/skills/`) |
 | rule curator (only when a shape recurs) | claude `claude-opus-5-5`, thinking high | `.agents/skills/xb-rule-curator` (also `.claude/skills/`) |
 
@@ -31,7 +35,7 @@ To run a wave without letting the orchestrator commit, add "Skip step 7" to the 
 
 `.paseo/plugins/playbooks/matching-wave.yaml` runs one wave as a graph, with no manager agent and no
 supervisor polling. Each Opus run is a step of its own, the DeepSeek `wave_orchestrator` role does
-one plumbing phase per step (following the `xb-orchestrator` skill), and the hy4 / DeepSeek workers
+one plumbing phase per step (following the `xb-orchestrator` skill), and the DeepSeek workers
 are still started by `wave launch` / `wave manage`, because they must share one tree.
 
 - Inputs: `wave`, and optionally `targets` (default 30) and `checkpoint` (default 0: the number is

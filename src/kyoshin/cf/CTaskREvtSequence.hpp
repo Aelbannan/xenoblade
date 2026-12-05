@@ -35,7 +35,6 @@ void EvtSeqSetBgmGateFlag(int a);
 // and the sound-system flag arm.
 int UIBattleHasPendingLoads();
 int CfRes_isGridLoadIdle();
-extern "C" void handleBattleEnd__Q22cf13CfGameManagerFv();
 u32 getReloadParam2();
 void gmWalkByMask(void* arg);
 // Event-manager readiness check (defined at global scope in CTaskREvent.cpp,
@@ -126,7 +125,6 @@ extern "C" void EvtMovie_TogglePlayback_4BA4(CREvtMovie* self);
 // (CMenuVision.cpp).
 extern "C" CREvtMovie* __ct__Q22cf10CREvtMovieFP16CREvtMovieScript(
     CREvtMovie* self, CREvtMovieScript* scriptData);
-extern "C" bool isVisionPackLoaded__Q22cf13CfGameManagerFv();
 extern "C" void updatePresentationTick__Q22cf13CfGameManagerFv();
 u32 isVisionMenuActive();
 void activateVisionMenu();
@@ -139,8 +137,6 @@ extern "C" u8* Scn_SetCamIndex(CScn* scene, int flag);
 // Imports for EvtSeqPumpCxStream (fade/arm sequence state): CfGameManager helpers
 // (caller shape - retail symbols are Fv) and the voice/UI-system arm helper
 // (code_801A929C.cpp).
-extern "C" void clearBdatTextEntries__Q22cf13CfGameManagerFv();
-extern "C" void stubEmptyD__Q22cf13CfGameManagerFv(int a, int b);
 extern "C" void func_801AAC78(u8 v);
 // Imports for the ctor: menu/event-system singleton gate + arm
 // (CMenuEnemyState.cpp).
@@ -1059,7 +1055,6 @@ extern "C" void MapModel_EnablePoints();
 void CTaskGame_resetStream();
 // Static shutdown for the shared menu-text state (code_8025FB10.cpp).
 extern "C" void __dt__80261B1C();
-extern "C" void finalizeGameState__Q22cf13CfGameManagerFv();
 extern "C" void CUICfManager_createQueuedMenus();
 extern "C" u32 CUICfManager_queueEventMenu();
 CUIBattleChild* UIBattleCreateVisionMenu(u32 arg);

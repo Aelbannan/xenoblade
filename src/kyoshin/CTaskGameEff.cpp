@@ -296,7 +296,7 @@ extern "C" void* attachEffectById(EffHostObj* target, EffHostObj* host, u32 id, 
     } else if (mode == 2) {
         obj = createBattleActor__Q22cf13CfGameManagerFv(id, 0);
     } else {
-        obj = createNpcActor__Q22cf13CfGameManagerFv(id);
+        obj = cf::CfGameManager::createNpcActor(id);
     }
     if (obj != nullptr) {
         // Retail folds the +0x3E9C container offset into the target variable
@@ -323,7 +323,7 @@ void* bindIndexedEffect(int index, void* manager) {
     if (spGameEffTask == nullptr) {
         return nullptr;
     }
-    void* eff = createNpcActor__Q22cf13CfGameManagerFv(index);
+    void* eff = cf::CfGameManager::createNpcActor(index);
     void* obj = __dynamic_cast(eff, 0, &__RTTI__Q22cf11CfObjectEff, &__RTTI__Q22cf8CfObject, 0);
     if (obj != nullptr && manager != nullptr) {
         bindPartnerO_((cf::CfObjectEff*)obj, (u8*)manager, (u8*)0);

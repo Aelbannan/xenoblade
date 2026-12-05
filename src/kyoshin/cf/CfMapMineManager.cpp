@@ -666,7 +666,7 @@ void minePlayCollectSfx(CfMapMineManager* self, u32 kind, void* pos) {
 
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == 0) return;
-    void* obj = createNpcActor__Q22cf13CfGameManagerFv(sfx);
+    void* obj = cf::CfGameManager::createNpcActor(sfx);
     if (obj == 0) return;
     bindPartnerO_((cf::CfObjectEff*)obj, (u8*)player, (u8*)0);
     ((cf::CfObject*)obj)->CfObject_setMoveTargetVec((const ml::CVec3*)pos);

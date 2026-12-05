@@ -27,12 +27,15 @@ struct CMenuBattleDamageQueue {
     // Scalars are initialised before the slot array (retail 0x8010BE00 stores
     // +0x00..+0x0C first, then constructs mSlots).
     CMenuBattleDamageQueue() : field_00(NULL), mLayout(NULL), field_08(NULL), mFlag(0) {}
+    // BPS Init re-assigns each slot's queue from a temporary bound to the
+    // sub-layout resource accessor.
+    CMenuBattleDamageQueue(void* res) : field_00(res), mLayout(NULL), field_08(NULL), mFlag(0) {}
+    ~CMenuBattleDamageQueue() {}
 
     void* field_00;                      // 0x00 saved ArcResourceAccessor* (BPS Init)
     nw4r::lyt::Layout* mLayout;          // 0x04
     nw4r::lyt::AnimTransform* field_08;  // 0x08
     u8 mFlag;                            // 0x0C: 0 = empty, 1 = drawn, 2 = filled
-    u8 _pad0D[3];                        // 0x0D-0x0F
     CMenuBattleDamageSlot mSlots[0x20];  // 0x10
 };
 

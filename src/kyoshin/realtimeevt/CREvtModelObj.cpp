@@ -145,7 +145,7 @@ void CREvtModelObj::setEventData(void* pData, void* pModelData) {
     }
 
     if ((evtData()->mFlags & 0x80) && mModel != nullptr) {
-        if (isVisionPackLoaded__Q22cf13CfGameManagerFv()) {
+        if (cf::CfGameManager::isVisionPackLoaded()) {
             simSetFlag2OnTree(mModel, 0);
         }
     }

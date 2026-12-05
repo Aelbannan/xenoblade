@@ -1115,8 +1115,8 @@ void init_66BC(){}
 int isTypeId1to24(void* self) {
     u8 val = ((TypeId02View*)self)->typeId;
     int result = 0;
-    if (val >= 1) {
-        if (val <= 24) {
+    if (1 <= val) {
+        if (24 >= val) {
             result = 1;
         }
     }
@@ -1503,7 +1503,7 @@ int lookupWorkAtAddr(void* addr) {
 
     // Check alignment: low 2 bits must be 0, and address must be in [0x80000000, 0x93800000)
     u32 a = (u32)addr;
-    if ((a & 3) != 0 || a < 0x80000000 || a >= 0x93800000) {
+    if ((a & 3) != 0 || 0x80000000 > a || 0x93800000 <= a) {
         return 0;
     }
 
@@ -2616,8 +2616,9 @@ extern "C" void triggerObjsByType(s32 arg) {
         }
     }
 }
-void factoryEventNopA() {}
-void factoryEventNopB() {}
+// Empty manager hooks; retail callers pass the singleton (bl getInstance first).
+void factoryEventNopA(UnkClass_805764CC* self) {}
+void factoryEventNopB(UnkClass_805764CC* self) {}
 // Target us-800b9120: registerFactoryEvent(self, event)
 // Ensure the reslist pool @ field_0xC80 is set up, then look for an existing
 // node whose data pointer equals `event`; if none, claim the first empty
@@ -3107,7 +3108,6 @@ cf::CfValueItemManager::CfValueItemManager() {}
 // slot 6 and destroy the queue itself.
 void teardownGameMgr(UnkClass_805764CC* self) {
     // Local block laid out to mirror retail stack slots.
-    u32 d00;
     F8C0IteratorNode outer;
     FactoryEventIter it;
     F8C0IteratorNode mid;
@@ -3134,13 +3134,8 @@ void teardownGameMgr(UnkClass_805764CC* self) {
         __dt__801F3C08(self->field_0xCFC, 1);
         self->field_0xCFC = 0;
     }
-    // Retail loads field_0xD00 once and keeps a redundant second null
-    // guard around the dispatch.
-    d00 = self->field_0xD00;
-    if (d00 != 0) {
-        if (d00 != 0) {
-            ((IDispD00*)d00)->vf02(1);
-        }
+    if (self->field_0xD00 != 0) {
+        delete (IDispD00*)self->field_0xD00;
         self->field_0xD00 = 0;
     }
 
@@ -5504,8 +5499,8 @@ void refreshCamItems(void* self) {
 
 // us-800b9bd0/us-800b9c5c/us-800b9c80/us-800b9ca4 - one-line manager calls.
 void gmCallInit1120() { buildSingleton(getInstance()); }
-void gmCallNopA() { factoryEventNopA(); }
-void gmCallNopB() { factoryEventNopB(); }
+void gmCallNopA() { factoryEventNopA(getInstance()); }
+void gmCallNopB() { factoryEventNopB(getInstance()); }
 void gmCallInit1954() { clearAllReslists(getInstance()); }
 
 // us-800b9e40 - pack the two ids then spawn the object.

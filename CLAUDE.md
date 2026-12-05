@@ -28,7 +28,7 @@ path; ignore it unless the user asks for it.
 4. **Checkpoint** every few landings, or at a milestone:
    `.venv/bin/python3 -m tools.coop.land.checkpoint` (build, report compare, link/extab/text-order
    gates, registry, faithful ratchet, tests), then commit the ledgered files, then
-   `git push origin <branch>`, then `git fetch . <branch>:main && git push origin main`, then
+   `git push origin main` (work happens directly on `main` since 2026-12-06), then
    `.venv/bin/python3 -m tools.coop.land.checkpoint --accept`. Push only to origin
    (Aelbannan/xenoblade); never upstream; never force-push. The pre-commit hook refuses gated files
    that never passed the gate.

@@ -1,0 +1,18 @@
+# This project's Sidekick: a coordinator agent beside the Playbooks screen.
+# Every field is optional. Without a model it uses the same default as the playbook managers.
+sidekick:
+  # tier: worker  # from this repository/profile defaults/main.yaml; includes ordered fallbacks
+  # provider: claude
+  # model: claude-opus-5-5
+  # mode: default
+  # thinking: medium
+  # Events it is told about, for this project's runs (globs such as "gate.*" work).
+  watch: [gate.escalated, gate.returned, run.failed, run.manager_lost, step.waiting_manager_stuck, manager.question_pending, run.held, run.released]
+  # subagents: { tier: worker }   # use the same repository/profile tiers
+  # subagents: { provider: claude, model: claude-sonnet-5-5, mode: acceptEdits }   # what it creates for jobs; mode defaults to the Sidekick's own
+  # subagents: { archive_workspace: true, archive_after: 10m }   # archive a finished subagent's hidden workspace after this grace period (default: on, 10m)
+  # runs:                          # rules for the runs it starts, kept by its prompt only
+  #   max_concurrent: 5            # at most this many runs of the project active at once (default: unlimited)
+  #   confirm_bulk: true           # ask the human before launching more than one run in a batch (default: false)
+  # session:
+  #   compact_above_tokens: 300000   # compact its conversation (a /compact, when it is idle) when its context grows past this

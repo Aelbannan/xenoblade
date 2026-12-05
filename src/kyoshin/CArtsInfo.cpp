@@ -28,9 +28,7 @@
 extern void* jumptable_eu_805369A0[];
 
 // Float constants in small data area
-extern const float lbl_eu_80668684; // 1.0f (const: retail hoists the pool load)
 
-extern float lbl_eu_80668680; // 0.0f (HEAD-style retail extern)
 
 // Small data objects (.sdata, addressed via @sda21): declared as complete
 // 4-byte objects so MWCC emits EMB_SDA21 relocs like retail (an incomplete
@@ -75,11 +73,6 @@ extern "C" void CArtsInfo_AnimState7(CArtsInfo*);
 extern "C" void CArtsInfo_AnimState8(CArtsInfo*);
 extern "C" void CArtsInfo_AnimState9(CArtsInfo*);
 
-// Definition (value 0x4330000080000000 = 2^52 + 2^31). NOTE: MWCC does NOT
-// pool plain-cast s32->float literals onto this named symbol (still emits
-// TU-private @N labels) - matching retail's sda21 refs here needs the
-// CArtsInfo.o pool_patterns postprocess rule (see CArtsInfo_FmtRow12 note).
-const double lbl_eu_80668698 = 4503601774854144.0;
 
 
 // (Layout/Pane virtual dispatches go through the real SDK classes:
@@ -253,7 +246,7 @@ void CArtsInfo_OpenDetail6(CArtsInfo* self) {
     self->mpLayout1->SetAnimationEnable(self->mpAnimTrans1, true);
 
     // Reset anim transform frame (retail stores 0.0f straight to +0x10)
-    self->mpAnimTrans4->SetFrame(lbl_eu_80668680);
+    self->mpAnimTrans4->SetFrame(0.0f);
 
     self->mpLayout1->Animate(0);
 
@@ -264,7 +257,7 @@ void CArtsInfo_OpenDetail6(CArtsInfo* self) {
     self->mpLayout1->SetAnimationEnable(self->mpAnimTrans3, true);
 
     // Reset anim transform frame
-    self->mpAnimTrans3->SetFrame(lbl_eu_80668680);
+    self->mpAnimTrans3->SetFrame(0.0f);
 
     self->mpLayout1->Animate(0);
 
@@ -273,7 +266,7 @@ void CArtsInfo_OpenDetail6(CArtsInfo* self) {
     self->mpLayout2->SetAnimationEnable(self->mpAnimTrans5, true);
 
     // Reset anim transform frame
-    self->mpAnimTrans5->SetFrame(lbl_eu_80668680);
+    self->mpAnimTrans5->SetFrame(0.0f);
 
     self->mpLayout2->Animate(0);
 
@@ -312,7 +305,7 @@ void CArtsInfo_ToStateA(CArtsInfo* self) {
     self->mpLayout2->SetAnimationEnable(self->mpAnimTrans5, true);
 
     // Set anim transform frame
-    self->mpAnimTrans5->SetFrame(lbl_eu_80668680);
+    self->mpAnimTrans5->SetFrame(0.0f);
 
     self->mpLayout2->Animate(0);
 
@@ -335,7 +328,7 @@ void CArtsInfo_ToStateC(CArtsInfo* self) {
     self->mpLayout2->SetAnimationEnable(self->mpAnimTrans6, true);
 
     // Set anim transform frame
-    self->mpAnimTrans6->SetFrame(lbl_eu_80668680);
+    self->mpAnimTrans6->SetFrame(0.0f);
 
     self->mpLayout2->Animate(0);
 }
@@ -403,7 +396,7 @@ u32 CArtsInfo_IsStateGE6(CArtsInfo* self) {
 // CArtsInfo_AnimState0 - animation state 0
 // .text:0x864, size 0xB4
 void CArtsInfo_AnimState0(CArtsInfo* self) {
-    float f = lbl_eu_80668684;
+    float f = 1.0f;
     if (advanceAnimTransform(self->mpAnimTrans1, f) == 0) return;
 
     // Real member calls so MWCC emits the retail r12 vtable dispatch.
@@ -418,7 +411,7 @@ void CArtsInfo_AnimState0(CArtsInfo* self) {
 // CArtsInfo_AnimState1 - animation state 1
 // .text:0x918, size 0x4C
 void CArtsInfo_AnimState1(CArtsInfo* self) {
-    float f = lbl_eu_80668684;
+    float f = 1.0f;
     if (advanceAnimTransform(self->mpAnimTrans2, f)) {
         self->field_0x44 = 3;
         self->field_0x49 = 1;
@@ -428,7 +421,7 @@ void CArtsInfo_AnimState1(CArtsInfo* self) {
 // CArtsInfo_AnimState2 - animation state 2
 // .text:0x964, size 0xB4
 void CArtsInfo_AnimState2(CArtsInfo* self) {
-    if (AnimRewindFrame(self->mpAnimTrans2, lbl_eu_80668684) == 0) return;
+    if (AnimRewindFrame(self->mpAnimTrans2, 1.0f) == 0) return;
 
     self->mpLayout1->SetAnimationEnable(self->mpAnimTrans2, false);
     self->mpLayout1->SetAnimationEnable(self->mpAnimTrans3, false);
@@ -441,7 +434,7 @@ void CArtsInfo_AnimState2(CArtsInfo* self) {
 // CArtsInfo_AnimState3 - animation state 3
 // .text:0xA18, size 0x4C
 void CArtsInfo_AnimState3(CArtsInfo* self) {
-    if (AnimRewindFrame(self->mpAnimTrans1, lbl_eu_80668684) == 0) return;
+    if (AnimRewindFrame(self->mpAnimTrans1, 1.0f) == 0) return;
 
     self->field_0x49 = 1;
     self->field_0x44 = 0;
@@ -450,7 +443,7 @@ void CArtsInfo_AnimState3(CArtsInfo* self) {
 // CArtsInfo_AnimState4 - animation state 4
 // .text:0xA64, size 0xB4
 void CArtsInfo_AnimState4(CArtsInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans3, lbl_eu_80668684) == 0) return;
+    if (advanceAnimTransform(self->mpAnimTrans3, 1.0f) == 0) return;
 
     self->field_0x44 = 7;
 
@@ -463,7 +456,7 @@ void CArtsInfo_AnimState4(CArtsInfo* self) {
 // CArtsInfo_AnimState5 - animation state 5
 // .text:0xB18, size 0xB4
 void CArtsInfo_AnimState5(CArtsInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans4, lbl_eu_80668684) == 0) return;
+    if (advanceAnimTransform(self->mpAnimTrans4, 1.0f) == 0) return;
 
     self->field_0x44 = 8;
 
@@ -476,7 +469,7 @@ void CArtsInfo_AnimState5(CArtsInfo* self) {
 // CArtsInfo_AnimState6 - animation state 6
 // .text:0xBCC, size 0x60
 void CArtsInfo_AnimState6(CArtsInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans5, lbl_eu_80668684) == 0) return;
+    if (advanceAnimTransform(self->mpAnimTrans5, 1.0f) == 0) return;
 
     self->field_0x44 = 9;
     self->field_0x49 = 1;
@@ -487,8 +480,8 @@ void CArtsInfo_AnimState6(CArtsInfo* self) {
 // CArtsInfo_AnimState7 - animation state 7
 // .text:0xC2C, size 0xD4
 void CArtsInfo_AnimState7(CArtsInfo* self) {
-    u32 done1 = AnimRewindFrame(self->mpAnimTrans4, lbl_eu_80668684);
-    u32 done2 = AnimRewindFrame(self->mpAnimTrans5, lbl_eu_80668684);
+    u32 done1 = AnimRewindFrame(self->mpAnimTrans4, 1.0f);
+    u32 done2 = AnimRewindFrame(self->mpAnimTrans5, 1.0f);
 
     if (done1 == 0) return;
     if (done2 == 0) return;
@@ -506,7 +499,7 @@ void CArtsInfo_AnimState7(CArtsInfo* self) {
 // CArtsInfo_AnimState8 - animation state 8
 // .text:0xD00, size 0x4C
 void CArtsInfo_AnimState8(CArtsInfo* self) {
-    if (AnimRewindFrame(self->mpAnimTrans3, lbl_eu_80668684) == 0) return;
+    if (AnimRewindFrame(self->mpAnimTrans3, 1.0f) == 0) return;
 
     self->field_0x44 = 3;
     self->field_0x49 = 1;
@@ -515,7 +508,7 @@ void CArtsInfo_AnimState8(CArtsInfo* self) {
 // CArtsInfo_AnimState9 - animation state 9
 // .text:0xD4C, size 0xB4
 void CArtsInfo_AnimState9(CArtsInfo* self) {
-    if (advanceAnimTransform(self->mpAnimTrans6, lbl_eu_80668684) == 0) return;
+    if (advanceAnimTransform(self->mpAnimTrans6, 1.0f) == 0) return;
 
     self->field_0x44 = 0xB;
 
@@ -715,27 +708,20 @@ int CArtsInfo_GetStatF10(CArtsInfo* self) {
 
 // CArtsInfo_GetEquipValue - arts equipment/level lookup. Reads the character's six s16
 // slots (weapon + five stat ids at +0x26/+0x1C..+0x24), and for each slot type (a byte
-// of the 0x80668688/0x8066868C flags) fetches the item list entry; if the entry's
+// of the local kinds table) fetches the item list entry; if the entry's
 // slots contain the requested item id, the matching slot's value accumulates into the
 // result. Finally the result is capped at the row value from the 0x1d4 table (signed
 // compare).
 int CArtsInfo_GetEquipValue(CArtsInfo* self, int arg2) {
     CArtsCharData* obj = (CArtsCharData*)CtrlObjectParam_GetCharEntry(self->field_0x54);
-    s16 ids[6];
-    CArtsSlotFlags flags;
-    ids[0] = obj->field_0x26;
-    ids[1] = obj->field_0x1C;
-    ids[2] = obj->field_0x1E;
-    ids[3] = obj->field_0x20;
-    ids[4] = obj->field_0x22;
-    ids[5] = obj->field_0x24;
-    flags.w.field_0x0 = lbl_eu_80668688;
-    flags.w.field_0x4 = lbl_eu_8066868C;
+    s16 ids[6] = {obj->field_0x26, obj->field_0x1C, obj->field_0x1E,
+                  obj->field_0x20, obj->field_0x22, obj->field_0x24};
+    u8 kinds[6] = {2, 4, 5, 6, 7, 8};
     int result = 0;
 
     for (u8 i = 0; i < 6; i++) {
         if (ids[i] == -1) continue;
-        CItemExt* e = CItem_kindPtr(flags.b[i], ids[i]);
+        CItemExt* e = CItem_kindPtr(kinds[i], ids[i]);
         if (e == 0) continue;
         if (e->field_00 == 0) continue;
         // Retail re-fetches the impl object at every dispatch (5 bl's); a
@@ -817,7 +803,7 @@ int CArtsInfo_GetGridB(CArtsInfo* self, u8 arg2, u8 arg3) {
 // flag bit 4 is set, computes a capped HP value = scale1 * (nameRow * base),
 // clamped to 999. The final result is
 // scale2 * ((hp & 0xffff) * (skill + artLevel + 100)) masked to 16 bits.
-// Both int->float conversions use MWCC's s32 magic (xoris + lbl_eu_80668698).
+// Both int->float conversions use MWCC's s32 magic (xoris + pooled 2^52+2^31).
 // Single shared fail label (return 0) at the bottom, matching retail's block
 // layout (all guards jump forward to it).
 int CArtsInfo_CalcDmg52(CArtsInfo* self) {
@@ -846,7 +832,7 @@ fail:
 
 // CArtsInfo_CalcDmg53
 // CArtsInfo_CalcDmg52 but the name-row string offset is 0x205 and the HP
-// scale factor is lbl_eu_806686A0.
+// scale factor is 1.5f.
 int CArtsInfo_CalcDmg53(CArtsInfo* self) {
     CArtsCharData* obj = (CArtsCharData*)CtrlObjectParam_GetCharEntry(self->field_0x54);
     s16 weapon = obj->field_0x26;
@@ -1010,7 +996,7 @@ void CArtsInfo_UpdateArtsRow(CArtsInfo* self, u8 arg2, u8 arg3) {
 // CArtsInfo_GetSkill5C) into buf1, post-processes it (SjisDotToCommaEU +
 // CArtsInfo_DotToCommaDE), then pushes it onto both layouts (layout 2 only when
 // field_0x56 < 0xA). The base is a u8-keyed lookup scaled by
-// lbl_eu_806686A4 when non-zero; the skill values are s32->float converted
+// 0.1f when non-zero; the skill values are s32->float converted
 // with MWCC's xoris magic.
 void CArtsInfo_FmtRow00(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
@@ -1052,12 +1038,8 @@ void CArtsInfo_FmtRow01(CArtsInfo* self, u8 arg2, int arg3) {
     BdatGetU8ByTableKey((char*)"pc_arts", (char*)"idx", self->field_0x55);
     u8 v = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"recast", self->field_0x55);
     u8 w = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"glow_recast", self->field_0x55);
-    // NOTE: retail lfds the 2^52 correction constants from the shared sdata2
-    // labels (lbl_eu_806686A8 unsigned / lbl_eu_80668698 signed); every source
-    // form that references the named doubles rewrites the conversion schedule
-    // (frame/slot allocation diverges), so the plain casts are kept and MWCC
-    // pools value-identical TU-local constants - needs a CArtsInfo.o
-    // pool_patterns postprocess rule (43300000_00000000 / 43300000_80000000).
+    // Plain casts: MWCC pools the 2^52 / 2^52+2^31 correction constants in
+    // this TU's .sdata2 in first-use order, as retail does.
     // fv/fw stay in saved FPRs across the calls (reused in the level-up
     // branch below); retail keeps them in f31/f30.
     float fv = (float)v;
@@ -1108,7 +1090,7 @@ void CArtsInfo_FmtRow02(CArtsInfo* self, u8 arg2, int arg3) {
 
 // CArtsInfo_FmtRow03 - arts info text update. The first grid value (u16-keyed
 // lookup BdatGetU16ByTableKey at 0x26d) is converted to float and scaled by
-// lbl_eu_806686A4 when non-zero, then overridden by the field_0x55
+// 0.1f when non-zero, then overridden by the field_0x55
 // arts-type switch (0x68/0x69/0x70 -> fixed constants); the second grid
 // value (u8-keyed lookup BdatGetU8ByTableKey at 0x275) is scaled the same way.
 // The displayed value is base + second*(level-1), post-processed and pushed
@@ -1124,9 +1106,8 @@ void CArtsInfo_FmtRow03(CArtsInfo* self, u8 arg2, int arg3) {
     float f1 = (float)v1;
     u8 v2 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"grow_st_time", self->field_0x55);
     float f2 = (float)v2;
-    if (f1 != lbl_eu_80668680) {
-        float scaled = f1 * lbl_eu_806686A4;
-        f1 = scaled;
+    if (f1) {
+        f1 *= 0.1f;
     }
     switch (self->field_0x55) {
     case 0x68:
@@ -1141,9 +1122,8 @@ void CArtsInfo_FmtRow03(CArtsInfo* self, u8 arg2, int arg3) {
     default:
         break;
     }
-    if (f2 != lbl_eu_80668680) {
-        float scaled2 = f2 * lbl_eu_806686A4;
-        f2 = scaled2;
+    if (f2) {
+        f2 *= 0.1f;
     }
     float cur = f1 + f2 * (float)(self->field_0x56 - 1);
     sprintf(buf1, (char*)"%s%.1f%s", s1, cur, s2);
@@ -1423,10 +1403,8 @@ void CArtsInfo_FmtRow08(CArtsInfo* self, u8 arg2, int arg3) {
 // Entry param-save-order wall: retail copies arg2 (r4) before self (r3);
 // MWCC invariantly emits the param-1 (r3) copy first (same ABI-boundary
 // artifact as CMenuShopSell MenuShopSellCopyData). Shadows kept for documentation.
-// Int->float conversions: retail lfds the shared sdata2 correction constant
-// lbl_eu_80668698; the plain-cast form reproduces retail's exact schedule
-// but MWCC pools the magic as a TU-local @label - needs a CArtsInfo.o
-// pool_patterns postprocess rule. Ruled out from source: ConvS32ToF64 helper
+// Int->float conversions are plain casts (the pooled s32 magic is this TU's
+// own .sdata2 constant). Ruled out from source: ConvS32ToF64 helper
 // (inlines with per-site temps, +0x20 frame / _savegpr_25 drift), explicit
 // shared union temp (aliasing-based hoist of the mullw/xoris stores,
 // float-reg rotation), volatile union temps (volatile forces both
@@ -1499,10 +1477,8 @@ void CArtsInfo_FmtRow0A(CArtsInfo* self, u8 arg2, int arg3) {
 // are x1*g1 and x1*g2, each halved, formatted into buf1 (sprintf 0x282). On
 // level-up the level+1 grids are recomputed for layout 2 and the colour-pair
 // helper always runs.
-// NOTE: the (float)(int) casts intentionally use MWCC's plain-cast form
-// (retail-identical instruction schedule and compiler-temp slot placement);
-// the cast magic pools as TU-local @8117 instead of lbl_eu_80668698 - see
-// the pool_patterns note at the lbl_eu_80668698 definition.
+// The (float)(int) casts use MWCC's plain-cast form (retail-identical
+// instruction schedule and compiler-temp slot placement).
 // Entry param-save-order wall (same as CArtsInfo_FmtRow09): retail copies arg2
 // (r4) before self (r3); MWCC invariantly emits the param-1 (r3) copy first.
 void CArtsInfo_FmtRow0B(CArtsInfo* self, u8 arg2, int arg3) {
@@ -1650,7 +1626,7 @@ void CArtsInfo_FmtRow0F(CArtsInfo* self, u8 arg2, int arg3) {
 }
 
 // CArtsInfo_FmtRow10 - arts info text update. The two byte lookups are converted
-// to float; when the first is non-zero it is scaled by lbl_eu_806686A4, then
+// to float; when the first is non-zero it is scaled by 0.1f, then
 // the value scale*v2*(level-1) is added and formatted into buf1. On level-up
 // (< 0xA) the level grid is recomputed for layout 2; the colour-pair helper
 // runs when the two values differ.
@@ -1665,29 +1641,24 @@ void CArtsInfo_FmtRow10(CArtsInfo* self, u8 arg2, int arg3) {
     // fb declared (uninitialized) before fa: MWCC colours equal-lifetime FPRs
     // in reverse declaration order, and retail keeps fb in f31 / fa in f30.
     // The conversion statements keep the retail evaluation order.
-    // NOTE: the plain casts reproduce retail's exact conversion schedule
-    // ([0x43300000, v] lfd/fsubs via the shared sdata2 correction constants),
-    // but MWCC pools the magics as TU-local @N labels instead of lfding the
-    // named sdata2 symbols (lbl_eu_806686A8 / lbl_eu_80668698) - every source
-    // form that references the named doubles rewrites the schedule (+frsp,
-    // frame resize).
+    // The plain casts reproduce retail's conversion schedule
+    // ([0x43300000, v] lfd/fsubs via the pooled correction constants).
     float fb;
     u8 v1 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"st_val", self->field_0x55);
     float fa = (float)v1;
     u8 v2 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"grow_st_val", self->field_0x55);
     fb = (float)v2;
-    if (fa != lbl_eu_80668680) {
-        float scaled = fa * lbl_eu_806686A4;
-        fa = scaled;
+    if (fa) {
+        fa *= 0.1f;
     }
-    float cur = fa + lbl_eu_806686A4 * (fb * (float)(self->field_0x56 - 1));
+    float cur = fa + 0.1f * (fb * (float)(self->field_0x56 - 1));
     sprintf(buf1, (char*)"%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     CArtsInfo_DotToCommaDE(self, arg2, buf1);
     sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
     LayoutSetTextBoxText(self->mpLayout1, buf2, buf1, 0);
     if (self->field_0x56 < 0xA) {
-        float nxt = fa + lbl_eu_806686A4 * (fb * (float)(int)self->field_0x56);
+        float nxt = fa + 0.1f * (fb * (float)(int)self->field_0x56);
         sprintf(buf1, (char*)"%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
         CArtsInfo_DotToCommaDE(self, arg2, buf1);
@@ -1704,10 +1675,7 @@ void CArtsInfo_FmtRow10(CArtsInfo* self, u8 arg2, int arg3) {
 // recomputed (level instead of level-1, s32 magic) for layout 2; the
 // colour-pair helper runs when the two values differ.
 // Entry param-save-order wall (see CArtsInfo_FmtRow09).
-// Int->float conversions: retail lfds the shared sdata2 correction constants
-// (lbl_eu_806686A8 unsigned / lbl_eu_80668698 signed); the plain-cast forms
-// reproduce retail's exact schedule but MWCC pools the magics as TU-local
-// labels - needs a CArtsInfo.o pool_patterns postprocess rule.
+// Int->float conversions are plain casts (pooled u32/s32 magics).
 void CArtsInfo_FmtRow21(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
@@ -1717,14 +1685,14 @@ void CArtsInfo_FmtRow21(CArtsInfo* self, u8 arg2, int arg3) {
     float fa = (float)v1;
     u8 v2 = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"grow_st_val", self->field_0x55);
     float fb = (float)v2;
-    float cur = lbl_eu_80668684 + (lbl_eu_806686A4 * fa + fb * (float)(self->field_0x56 - 1));
+    float cur = 1.0f + (0.1f * fa + fb * (float)(self->field_0x56 - 1));
     sprintf(buf1, (char*)"%s%.1f%s", s1, cur, s2);
     SjisDotToCommaEU(buf1);
     CArtsInfo_DotToCommaDE(self, arg2, buf1);
     sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
     LayoutSetTextBoxText(self->mpLayout1, buf2, buf1, 0);
     if (self->field_0x56 < 0xA) {
-        float nxt = lbl_eu_80668684 + (lbl_eu_806686A4 * fa + fb * (float)(int)self->field_0x56);
+        float nxt = 1.0f + (0.1f * fa + fb * (float)(int)self->field_0x56);
         sprintf(buf1, (char*)"%s%.1f%s", s1, nxt, s2);
         SjisDotToCommaEU(buf1);
         CArtsInfo_DotToCommaDE(self, arg2, buf1);
@@ -1757,22 +1725,18 @@ void CArtsInfo_FmtRow11(CArtsInfo* self, u8 arg2, int arg3) {
 // scale * level + base (MWCC u32->float conversions via the 2^52 magic),
 // rounded to unsigned. On level-up the level+1 percentage is formatted on
 // layout 2 and the colour-pair helper runs when the two values differ.
-// NOTE: retail lfds the 2^52 correction constants from the shared sdata2
-// labels (lbl_eu_806686A8 unsigned / lbl_eu_80668698 signed); MWCC pools the
-// plain-cast equivalents as TU-local @N labels - needs a CArtsInfo.o
-// pool_patterns postprocess rule (values 43300000_00000000 / 43300000_80000000).
 void CArtsInfo_FmtRow12(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = CArtsInfo_GetSkill20C(self, arg2);
     char* s2 = CArtsInfo_GetSkillStr(self, arg2);
     u8 r = BdatGetU8ByTableKey((char*)"pc_arts", (char*)"st_val2", self->field_0x55);
-    u32 cur = (u32)(lbl_eu_806686BC * (float)self->field_0x56 + (float)r);
+    u32 cur = (u32)(0.5f * (float)self->field_0x56 + (float)r);
     sprintf(buf1, (char*)"%s%d%s", s1, cur, s2);
     sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
     LayoutSetTextBoxText(self->mpLayout1, buf2, buf1, 0);
     if (self->field_0x56 < 0xA) {
-        u32 nxt = (u32)(lbl_eu_806686BC * (float)(self->field_0x56 + 1) + (float)r);
+        u32 nxt = (u32)(0.5f * (float)(self->field_0x56 + 1) + (float)r);
         sprintf(buf1, (char*)"%s%d%s", s1, nxt, s2);
         LayoutSetTextBoxText(self->mpLayout2, buf2, buf1, 0);
         if (cur != nxt) {
@@ -1850,7 +1814,7 @@ void CArtsInfo_FmtRow16(CArtsInfo* self, u8 arg2, int arg3) {
 }
 
 // CArtsInfo_FmtRow17 - arts info text update. Same shape as CArtsInfo_FmtRow27 but the
-// converted double is scaled by lbl_eu_806686A4 when the s16 lookup is
+// converted double is scaled by 0.1f when the s16 lookup is
 // non-zero (retail: extsh. branch + lfs/fmuls).
 void CArtsInfo_FmtRow17(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
@@ -1861,8 +1825,7 @@ void CArtsInfo_FmtRow17(CArtsInfo* self, u8 arg2, int arg3) {
     // MWCC s32->f32 magic (retail: extsh + 0x4330/xoris/lfd/fsubs, no frsp).
     float d = (float)r;
     if (r != 0) {
-        float scaled_d = d * lbl_eu_806686A4;
-        d = scaled_d;
+        d *= 0.1f;
     }
     sprintf(buf1, (char*)"%s%.1f%s", s1, d, s2);
     SjisDotToCommaEU(buf1);
@@ -1909,7 +1872,7 @@ void CArtsInfo_FmtRow19(CArtsInfo* self, u8 arg2, int arg3) {
     char buf2[32]; // sprintf at +0x8
     char* s1 = CArtsInfo_GetSkill20C(self, arg2);
     char* s2 = CArtsInfo_GetSkillStr(self, arg2);
-    sprintf(buf1, (char*)"%s%.1f%s", s1, lbl_eu_806686C0, s2);
+    sprintf(buf1, (char*)"%s%.1f%s", s1, 5.0, s2);
     SjisDotToCommaEU(buf1);
     CArtsInfo_DotToCommaDE(self, arg2, buf1);
     sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
@@ -1978,13 +1941,13 @@ void CArtsInfo_FmtRow1D(CArtsInfo* self, u8 arg2, int arg3) {
 }
 
 // CArtsInfo_FmtRow1E - arts info text update. Same shape as CArtsInfo_FmtRow19 with
-// a different format offset (0x2bb) and double constant (lbl_eu_806686C8).
+// a different format offset (0x2bb) and double constant (1.25).
 void CArtsInfo_FmtRow1E(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = CArtsInfo_GetSkill20C(self, arg2);
     char* s2 = CArtsInfo_GetSkillStr(self, arg2);
-    sprintf(buf1, (char*)"%s%.2f%s", s1, lbl_eu_806686C8, s2);
+    sprintf(buf1, (char*)"%s%.2f%s", s1, 1.25, s2);
     SjisDotToCommaEU(buf1);
     CArtsInfo_DotToCommaDE(self, arg2, buf1);
     sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
@@ -2099,14 +2062,15 @@ void CArtsInfo_FmtRow24(CArtsInfo* self, u8 arg2, int arg3) {
 }
 
 // CArtsInfo_FmtRow25 - arts info text update. Same shape as CArtsInfo_FmtRow19 but the
-// vararg double constant is loaded from a float (lfs) pool slot
-// (lbl_eu_806686A0).
+// vararg is a float local (1.5f), so the value is loaded with lfs from the
+// float pool slot instead of a pooled double.
 void CArtsInfo_FmtRow25(CArtsInfo* self, u8 arg2, int arg3) {
     char buf1[32]; // sprintf at +0x28
     char buf2[32]; // sprintf at +0x8
     char* s1 = CArtsInfo_GetSkill20C(self, arg2);
     char* s2 = CArtsInfo_GetSkillStr(self, arg2);
-    sprintf(buf1, (char*)"%s%.1f%s", s1, lbl_eu_806686A0, s2);
+    float rate = 1.5f;
+    sprintf(buf1, (char*)"%s%.1f%s", s1, rate, s2);
     SjisDotToCommaEU(buf1);
     CArtsInfo_DotToCommaDE(self, arg2, buf1);
     sprintf(buf2, (char*)"txt_value%02d_02", arg3 + 2);
@@ -2356,7 +2320,7 @@ bool CArtsInfo::OnFileEvent(CEventFile* event) {
         // position, then hide each extra pane.
         nw4r::lyt::Pane* pane = (mpLayout2->GetRootPane())->FindPaneByName((char*)"nul_inf", true);
         nw4r::math::VEC3 trans = pane->GetTranslate();
-        trans.x = lbl_eu_806686D0;
+        trans.x = 476.0f;
         pane->SetTranslate(trans);
         setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName((char*)"pic_bl", true), 0);
         setPaneVisible((mpLayout2->GetRootPane())->FindPaneByName((char*)"nul_arw", true), 0);

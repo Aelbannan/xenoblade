@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 8005 |
-| extern "C" declarations (non-lbl_*, imports) | 3412 |
+| extern "C" (total lines) | 8003 |
+| extern "C" declarations (non-lbl_*, imports) | 3410 |
 | extern "C" definitions (forced names) | 1803 |
 | `self`/register-style params | 9079 |
 | `void*` (params + locals) | 6146 |
-| raw pointer offset arithmetic | 1992 |
+| raw pointer offset arithmetic | 1991 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
 | rN-named params | 25 |
@@ -24,7 +24,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
-| #pragma | 393 |
+| #pragma | 391 |
 
 ## Top offenders (by cleanable severity)
 
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4252 | 537956 |
-| accepted but dirty | 3902 | 593624 |
-| accepted, body unlocated | 3357 | 271748 |
+| accepted but dirty | 3899 | 593408 |
+| accepted, body unlocated | 3360 | 271964 |
 
 - Clean TUs (every target clean): **90** / 667
 
@@ -58,8 +58,8 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2466 |
-| void* | 1412 |
+| self | 2463 |
+| void* | 1411 |
 | extC-def | 1134 |
 | extC-decl | 294 |
 | goto | 225 |
@@ -487,7 +487,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfGimmickWarp.cpp | 25 | 1 | 27 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfHikariItemManager.cpp | 1 | 2 | 21 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapEffectManager.cpp | 3 | 1 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfMapItemManager.cpp | 14 | 3 | 18 | 19 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfMapItemManager.cpp | 13 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfMapMineManager.cpp | 0 | 5 | 18 | 14 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 |
 | src/kyoshin/cf/CfNandManager.cpp | 13 | 4 | 16 | 23 | 30 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 51 | 0 |
 | src/kyoshin/cf/CfObjectEnumList.cpp | 22 | 22 | 26 | 49 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 0 |
@@ -527,7 +527,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/code_80194310.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/code_801C2C14.cpp | 2 | 0 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/object/CAIAction.cpp | 0 | 5 | 33 | 106 | 110 | 24 | 0 | 0 | 20 | 0 | 0 | 0 | 109 | 6 |
-| src/kyoshin/cf/object/CActorParam.cpp | 15 | 1 | 5 | 62 | 37 | 6 | 0 | 0 | 17 | 0 | 0 | 0 | 38 | 10 |
+| src/kyoshin/cf/object/CActorParam.cpp | 14 | 4 | 23 | 65 | 36 | 6 | 0 | 0 | 17 | 0 | 0 | 0 | 38 | 10 |
 | src/kyoshin/cf/object/CBattleState.cpp | 4 | 8 | 16 | 13 | 8 | 0 | 0 | 0 | 637 | 0 | 0 | 0 | 23 | 0 |
 | src/kyoshin/cf/object/CfObjectActor.cpp | 0 | 0 | 1 | 6 | 22 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 23 | 3 |
 | src/kyoshin/cf/object/CfObjectColl.cpp | 2 | 16 | 33 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4317,13 +4317,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfMapItemManager.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 14,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_decl": 13,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 18,
-  "view_total": 2,
-  "void_ptr": 19
+  "view_total": 1,
+  "void_ptr": 16
  },
  "src/kyoshin/cf/CfMapMineManager.cpp": {
   "asm_insn_shim": 0,
@@ -4757,16 +4755,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/object/CActorParam.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 6,
-  "extern_c_nonlbl_decl": 15,
-  "extern_c_nonlbl_def": 1,
+  "extern_c_nonlbl_decl": 14,
+  "extern_c_nonlbl_def": 4,
   "goto_count": 17,
   "init_side_effect": 0,
-  "ptr_arith": 37,
+  "ptr_arith": 36,
   "ptr_sites": 38,
   "ptr_sites_accepted": 10,
   "schedule_pragma": 0,
-  "self_params": 5,
-  "void_ptr": 62
+  "self_params": 23,
+  "view_total": 1,
+  "void_ptr": 65
  },
  "src/kyoshin/cf/object/CBattleState.cpp": {
   "asm_insn_shim": 0,

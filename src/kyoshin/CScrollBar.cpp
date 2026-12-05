@@ -43,20 +43,6 @@ static const char* sThumbPaneNames[6] = {
     "pic_scr03_bar", "pic_scr04_bar", "pic_scr05_bar",
 };
 
-// .sdata2 retail table (splits: 80668138-80668158), declared before any code so
-// the six labels land at their retail offsets. RESIDUAL: MWCC still emits its
-// own code-const pool after them (decomp .sdata2 0x40 vs retail 0x20), which
-// leaves the float-load relocs of the ctor/UpdateThumb/PlaceThumb/StepScroll*
-// on pool symbols (see .scratch/dlabels7/w4 probe notes in git history).
-#pragma section data_type ".sdata2" ".sdata2"
-extern const float lbl_eu_80668138 = 0.0f;
-extern const float lbl_eu_8066813C = 4.0f;
-extern const double lbl_eu_80668140 = 4503599627370496.0;
-extern const double lbl_eu_80668148 = 4503601774854144.0;
-extern const float lbl_eu_80668150 = 1.0f;
-extern const float lbl_eu_80668154 = 5.0f;
-// Restore the default so the compiler RTTI base list stays in .data.
-#pragma section data_type ".data" ".bss"
 
 CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
     mFileHandle = 0;
@@ -67,11 +53,11 @@ CScrollBar::CScrollBar(u8 direction) : mMemRegion() {
     mVisible = 0;
     mState = 0;
     mActive = 1;
-    mAnimOffset = lbl_eu_80668138;
-    mScrollPosY = lbl_eu_80668138;
-    mScrollRatio = lbl_eu_80668138;
-    mThumbHeight = lbl_eu_80668138;
-    mContentHeight = lbl_eu_80668138;
+    mAnimOffset = 0.0f;
+    mScrollPosY = 0.0f;
+    mScrollRatio = 0.0f;
+    mThumbHeight = 0.0f;
+    mContentHeight = 0.0f;
     mDirection = direction;
 }
 
@@ -157,12 +143,12 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         TagCopyVec2f(tmp, pdata->mDrag);
         tmp[1] = mScrollPosY;
         writePanePos(pane, tmp);
-        mScrollRatio = lbl_eu_80668138;
+        mScrollRatio = 0.0f;
         nw4r::math::VEC3 vec;
         CBaseCur::SetPaneTranslate(pane,
                       reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
                           (nw4r::math::VEC3*)&vec.x, mThumbHeight, mContentHeight,
-                          lbl_eu_80668138)));
+                          0.0f)));
         setPaneVisible(pane, 0);
     } else {
         // Map the current scroll position onto the thumb track; the stick
@@ -170,8 +156,8 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         f32 fFrom = (f32)scrollFrom;
         f32 fTo = (f32)scrollTo;
         f32 ratio = mScrollPosY * (fFrom / fTo);
-        if (ratio < lbl_eu_8066813C)
-            ratio = lbl_eu_8066813C;
+        if (ratio < 4.0f)
+            ratio = 4.0f;
         float tmp[2];
         TagCopyVec2f(tmp, pdata->mDrag);
         tmp[1] = ratio;
@@ -181,7 +167,7 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         CBaseCur::SetPaneTranslate(pane,
                       reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
                           (nw4r::math::VEC3*)&vec.x, mThumbHeight, mContentHeight,
-                          lbl_eu_80668138)));
+                          0.0f)));
         setPaneVisible(pane, 1);
     }
 }
@@ -196,15 +182,15 @@ void CScrollBar::PlaceThumb(u16 count) {
                   reinterpret_cast<nw4r::math::VEC3*>(code80135FDC_setVec3(
                       (nw4r::math::VEC3*)&vec.x, mThumbHeight,
                       -mScrollRatio * (f32)count + mContentHeight,
-                      lbl_eu_80668138)));
+                      0.0f)));
 }
 
 /* Entering state: advance the scroll-in animation offset by a frame step; once
 it passes the threshold, finish the animation and become visible/idle. */
 void CScrollBar::StepScrollIn() {
-    float step = lbl_eu_80668150;
+    float step = 1.0f;
     mAnimOffset += step;
-    if (mAnimOffset < lbl_eu_80668154) return;
+    if (mAnimOffset < 5.0f) return;
     if (advanceAnimTransform(mAnimTransform, step)) {
         mState = 2;
         mActive = 1;
@@ -213,11 +199,11 @@ void CScrollBar::StepScrollIn() {
 
 /* Leaving/shutdown: when the scroll-out animation is done, hide the bar. */
 void CScrollBar::StepScrollOut() {
-    float frame = lbl_eu_80668150;
+    float frame = 1.0f;
     if (AnimRewindFrame(mAnimTransform, frame)) {
         mState = 0;
         mActive = 1;
-        mAnimOffset = lbl_eu_80668138;
+        mAnimOffset = 0.0f;
     }
 }
 

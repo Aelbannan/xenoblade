@@ -1075,20 +1075,20 @@ kyoshin/realtimeevt/CREvtModel.cpp:
 	.sdata        start:0x806623F8 end:0x80662420
 	.sdata2     start:0x80667770 end:0x80667780
 kyoshin/cf/CfMapItemManager.cpp:
-	extab       start:0x8000E370 end:0x8000E400
-	extabindex  start:0x80029590 end:0x80029668
-	.text       start:0x801745B0 end:0x80176660
+	extab       start:0x8000E370 end:0x8000E3C0
+	extabindex  start:0x80029590 end:0x80029608
+	.text       start:0x801745B0 end:0x80175A54
 
-	.data        start:0x805316d0 end:0x80531730
+	.data        start:0x805316d0 end:0x80531710
 	.rodata        start:0x80503390 end:0x80503438
 	.sdata        start:0x80662420 end:0x80662440
 	.sdata2        start:0x80667780 end:0x806677E0
 kyoshin/cf/object/CActorParam.cpp:
-	extab       start:0x8000E400 end:0x8000E5C0
-	extabindex  start:0x80029668 end:0x80029824
-	.text       start:0x80176660 end:0x80180190
+	extab       start:0x8000E3C0 end:0x8000E5C0
+	extabindex  start:0x80029608 end:0x80029824
+	.text       start:0x80175A54 end:0x80180190
 
-	.data        start:0x80531730 end:0x80531BDC
+	.data        start:0x80531710 end:0x80531BDC
 	.rodata        start:0x80503438 end:0x80503448
 	.sdata2        start:0x806677E0 end:0x80667870
 kyoshin/menu/CMenuZeal.cpp:

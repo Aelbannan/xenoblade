@@ -6542,15 +6542,16 @@ monolib/src/scn/CScnItemPool.cpp:
 	.text	start:0x8048FE08 end:0x80491098
 	.sdata      start:0x80663938 end:0x80663950
 monolib/src/scn/CScnLightMan.cpp:
-	.data	start:0x8056E568 end:0x8056E598
-	.rodata	start:0x80523F58 end:0x80523F94
+	.data	start:0x8056E568 end:0x8056E578
+	.rodata	start:0x80523F58 end:0x80523F68
 	.text	start:0x80491098 end:0x80491238
+	.sdata	start:0x80663950 end:0x80663958
 monolib/src/scn/CScnMaruShadowNw4r.cpp:
 	.ctors	start:0x804FA15C end:0x804FA160
-	.data	start:0x8056E598 end:0x8056E5B8
+	.data	start:0x8056E578 end:0x8056E5B8
 	.text	start:0x80491238 end:0x80492B1C
 	.sdata2     start:0x8066A940 end:0x8066A9D8
-	.rodata        start:0x80523F94 end:0x80523F98
+	.rodata        start:0x80523F68 end:0x80523F98
 	.sdata        start:0x80663968 end:0x80663978
 monolib/src/scn/CScnMem.cpp:
 	.data	start:0x8056E5B8 end:0x8056E730

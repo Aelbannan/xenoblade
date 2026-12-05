@@ -51,6 +51,13 @@ extern "C" u32 lbl_eu_8056E598[8];  // CScnMaruShadowNw4r vtable (defined below)
 // (58.3%), zero-stores-first (16.7%) - both worse, reverted. Emission order
 // follows declaration order, so A944-first+f1-color is unreachable via decl
 // steering alone; likely needs the true original statement interleaving.
+// name-guess: the texture looked up in the "SHA" static archive; unnamed in
+// the JP map.
+extern __declspec(align(4)) const char MaruShadow_shadowTexName[0xD] = "shadowTex_I4";
+// name-guess: per-limb scale factors for the multi-quad shadow; unnamed in
+// the JP map.
+extern "C" __declspec(align(8)) const f32 MaruShadow_scaleTable[7] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };
+
 extern "C" void __ct__CScnMaruShadowNw4r(CScnMaruShadowNw4r* self) {
     const float b = 0.0f;
     const float a = 1.0f;
@@ -159,6 +166,12 @@ int MaruShadowSetupTexturePipe(void* self) {
     return 0;
 }
 
+
+// name-guess: joint names for the per-limb shadow quads (unnamed in the JP
+// map); the literals land in .sdata2 after the texture-pipe constants.
+static const char* sMaruShadowJointNames[] = {
+    "move", "JUam_L", "JUam_R", "JLlg_L", "JLlg_R", "JLft_L", "JLft_R",
+};
 
 // us-80491574: MaruShadowUpdate (0x658 bytes)
 // Per-frame maru-shadow update/draw driver.
@@ -290,7 +303,7 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     }
 
     nw4r::g3d::ResMdl mdl = ctx->resMdl;
-    const char** names = (const char**)(&lbl_eu_8056E578);
+    const char* const* names = sMaruShadowJointNames;
     if (self->field_0x2a == 2) {
         nw4r::g3d::ResNode node = mdl.GetResNode(names[5]);
         if (node.ptr() == NULL) {
@@ -309,7 +322,7 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
         return;
     }
     if (self->field_0x2a == 1 && (self->field_0x28 & 4) != 0) {
-        MaruShadowDrawBillboard(self, ctx, baseScale * lbl_eu_80523F78[0]);
+        MaruShadowDrawBillboard(self, ctx, baseScale * MaruShadow_scaleTable[0]);
         return;
     }
     int n = (self->field_0x2a == 1) ? 1 : 7;
@@ -319,7 +332,7 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
             nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
         }
         if (node.ptr() != NULL) {
-            MaruShadowDrawQuad(self, ctx, baseScale * lbl_eu_80523F78[i], fscale,
+            MaruShadowDrawQuad(self, ctx, baseScale * MaruShadow_scaleTable[i], fscale,
                           *(u32*)((char*)node.ptr() + 0x10));
         }
     }

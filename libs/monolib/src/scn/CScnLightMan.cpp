@@ -4,7 +4,6 @@
 #include "libs/monolib/src/scn/CScnLightMan.hpp"
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"
 
-extern u32 lbl_eu_8056E568[];   // CScnLightMan vtable
 // Flat retail helpers (C linkage keeps the exact retail symbol names).
 CScnItemLight* constructItemLightNw4r(u8* param, int val);
 extern "C" CScnLightList* CScnItemPool_lookupSubPool(u8* pool, int kind);  // scene-pool list accessor
@@ -13,29 +12,30 @@ extern "C" void uploadLightEnv(u8* ths, int val);
 // Retail references this helper under its unmangled C name.
 extern "C" void ScnEnvLgt_ApplyLightRig(u8* ths);
 
-// Flat retail symbol (no class-size mangling), so it cannot be a regular
-// mangled member ctor; returns ths.
-extern "C" CScnLightMan* __ct__CScnLightMan(CScnLightMan* ths, CScnLightParam* param) {
+// OPEN ITEM: retail also passes `this` in r5 to the light factory (the
+// 8-byte wrapper forwards it untouched), and stores the vptr before the
+// argument set-up; a three-argument call here grows the ctor by one `mr`
+// (vptr store scheduled after `li r4,0`), so the two-argument shape stays
+// until the source form that reproduces retail's scheduling is found.
+CScnLightMan::CScnLightMan(CScnLightParam* param) {
     CScnItemLight* item;
 
-    *(u32**)ths = lbl_eu_8056E568;
-    ths->mParam = param;
+    mParam = param;
     item = constructItemLightNw4r((u8*)param, 0);
-    ths->mLight = item;
+    mLight = item;
 
     // Walk the scene pool's light-item list; keep the last item whose id is
     // zero as the active light (the one that gets armed by setLightEnvEnable).
-    CScnLightList* list = CScnItemPool_lookupSubPool(ths->mParam->mPool, 3);
+    CScnLightList* list = CScnItemPool_lookupSubPool(mParam->mPool, 3);
     CScnLightNode* node = list->sentinel->next;
     while (node != list->sentinel) {
         item = node->item;
         setLightEnvEnable(&item->_14[0], (u32)__cntlzw(item->id10) >> 5);
         if (item->id10 == 0) {
-            ths->mLight = item;
+            mLight = item;
         }
         node = node->next;
     }
-    return ths;
 }
 
 CScnLightMan::~CScnLightMan() {}
@@ -79,39 +79,3 @@ void LightManInvokeLightV3(CScnLightMan* ths) {
     VTarget* obj = (VTarget*)ths->mLight;
     obj->v3();
 }
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x8056E568-0x8056E598 (48B): CScnLightMan vtable. The typeinfo pair
-// __RTTI__12CScnLightMan and the 8 foreign slot targets live in other TUs.
-extern "C" u32 __RTTI__12CScnLightMan;
-extern "C" void __dt__12CScnLightManFv();
-extern "C" u32 lbl_eu_8066A958;
-extern "C" u32 lbl_eu_8066A960;
-extern "C" u32 lbl_eu_8066A968;
-extern "C" u32 lbl_eu_8066A970;
-extern "C" u32 lbl_eu_8066A978;
-extern "C" u32 lbl_eu_8066A980;
-extern "C" u32 lbl_eu_8066A988;
-extern "C" u32 lbl_eu_8056E568[4] = {
-    (u32)&__RTTI__12CScnLightMan, 0x00000000,
-    (u32)&__dt__12CScnLightManFv, 0x00000000,
-};
-// [.data] 0x8056E578-0x8056E598 (32B): foreign slot targets; retail holds
-// this tail under its own label (referenced by CScnMaruShadowNw4r).
-extern "C" u32 lbl_eu_8056E578[8] = {
-    (u32)&lbl_eu_8066A958,
-    (u32)&lbl_eu_8066A960,
-    (u32)&lbl_eu_8066A968,
-    (u32)&lbl_eu_8066A970,
-    (u32)&lbl_eu_8066A978,
-    (u32)&lbl_eu_8066A980,
-    (u32)&lbl_eu_8066A988,
-    0x00000000,
-};
-
-// [.rodata] 0x80523F58-0x80523F98 (64B): RTTI name + texture name + default
-// light colour table + "SHA" tag.
-extern "C" __declspec(align(8)) const char lbl_eu_80523F58[0xD] = { 0x43,0x53,0x63,0x6E,0x4C,0x69,0x67,0x68,0x74,0x4D,0x61,0x6E,0x00 };
-// name-guess: the retail bytes are the single string "shadowTex_I4"; no
-// symbol map name exists at this address and no code references the object.
-extern __declspec(align(4)) const char CScnLightMan_shadowTexName[0xD] = "shadowTex_I4";
-extern "C" __declspec(align(8)) const f32 lbl_eu_80523F78[7] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };

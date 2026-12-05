@@ -512052,7 +512052,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "constructor",
-      "symbol": "__ct__CScnLightMan",
+      "symbol": "__ct__12CScnLightManFP14CScnLightParam",
       "address": "0x80491098",
       "size": "0xC0",
       "unit": "monolib/src/scn/CScnLightMan",

@@ -11,8 +11,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7837 |
-| extern "C" declarations (non-lbl_*, imports) | 3353 |
+| extern "C" (total lines) | 7824 |
+| extern "C" declarations (non-lbl_*, imports) | 3352 |
 | extern "C" definitions (forced names) | 1801 |
 | `self`/register-style params | 9082 |
 | `void*` (params + locals) | 6149 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4254 | 538032 |
-| accepted but dirty | 3897 | 593332 |
+| **clean** | 4255 | 538052 |
+| accepted but dirty | 3896 | 593312 |
 | accepted, body unlocated | 3360 | 271964 |
 
 - Clean TUs (every target clean): **90** / 667
@@ -61,7 +61,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | self | 2461 |
 | void* | 1410 |
 | extC-def | 1134 |
-| extC-decl | 293 |
+| extC-decl | 292 |
 | goto | 225 |
 | ptr-arith | 171 |
 | deref-arith | 45 |
@@ -261,8 +261,8 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnItemModel.cpp | 26 | 54 | 98 | 12 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
 | libs/monolib/src/scn/CScnItemModelNw4r.cpp | 22 | 9 | 192 | 30 | 8 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 23 | 6 |
 | libs/monolib/src/scn/CScnItemPool.cpp | 15 | 7 | 45 | 11 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 7 |
-| libs/monolib/src/scn/CScnLightMan.cpp | 5 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 5 | 7 | 24 | 11 | 14 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 25 | 0 |
+| libs/monolib/src/scn/CScnLightMan.cpp | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 5 | 8 | 24 | 11 | 14 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 25 | 0 |
 | libs/monolib/src/scn/CScnMem.cpp | 5 | 1 | 14 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnRoot.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnRootNw4r.cpp | 0 | 7 | 8 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -1948,8 +1948,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnLightMan.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 5,
-  "extern_c_nonlbl_def": 2,
+  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0
  },
@@ -1957,7 +1957,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 1,
   "extern_c_nonlbl_decl": 5,
-  "extern_c_nonlbl_def": 7,
+  "extern_c_nonlbl_def": 8,
   "goto_count": 1,
   "init_side_effect": 0,
   "ptr_arith": 14,

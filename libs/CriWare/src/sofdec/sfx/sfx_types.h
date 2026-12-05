@@ -140,7 +140,7 @@ typedef struct SFXZmvGlobal {
 } SFXZmvGlobal;
 
 typedef struct SFXHandleState {
-    u32 active;        /* 0x00 */
+    volatile u32 active; /* 0x00: volatile in retail (sfx_InitHn restores LR first) */
     u32 field_0x04;    /* 0x04 */
     u32 field_0x08;    /* 0x08 */
     u32 field_0x0C;    /* 0x0C */

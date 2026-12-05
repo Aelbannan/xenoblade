@@ -6484,3 +6484,17 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
 - Layout rules used to check the result with `powerpc-eabi-nm -n`: `.bss` objects referenced in the TU come in first-reference order (source/function order); unreferenced ones follow in reverse declaration order; arrays and structs of 8 bytes or more get 8-byte alignment, so a `void *` followed by a table leaves a 4-byte gap; `.rodata` objects stay in declaration order.
 - Proven on `mpv_vlc.c` (MPVVLC_Init, mpvvlc_SetDflPtr, mpvvlc_SetVlcRunLevel → ✓; pointers and tables interleave exactly as `mpvvlc_y_dcsiz, mpvvlt_y_dcsiz, …`) and `sfd_mpvf.c` (`sfmpv_para` struct copy plus `sfmpv_rfb_adr_tbl`/`sfmpv_ta_adr_tbl`: SFMPVF_InitPool, SFD_SetMpvParaTbl, sfmpvf_CheckMpvPara, SFMPVF_Read/WriteGlobalMpvPara → ✓). This also explains the old `addi rX,rY,0` vs `mr` soft caps listed for SFMPVF_InitPool, OSReset and kyoshin/main.
 - Small retail loops are often fully unrolled: two adjacent `lwz 0(r3)` / `lwz 4(r3)` checks after one `addi r3,base,40` came from `for (i = 0; i < 2; i++) if (tbl[i] == 0) return -1;`, not from two hand-written ifs.
+
+## `.bss` order: explicitly zero-initialised globals come before tentative ones (Wii/1.1 CriWare, repo_proven)
+
+Within one TU's `.bss`, MWCC lays out globals written with an explicit `= 0`
+first (declaration order), then the tentative definitions in first-reference
+order. So when retail's `.bss` order disagrees with the order the functions
+first touch the globals, check whether the leading globals were `= 0` in the
+original. Witness: `sfx_lib.c` (JP map `sfx_init_cnt`, `sfxcnv_forcesplit`,
+`sfx_dummy`, `sfx_libwork`). `SFX_Init` touches them in the order
+init_cnt, dummy, libwork, forcesplit, which puts forcesplit last; writing
+`s32 sfx_init_cnt = 0; s32 sfxcnv_forcesplit = 0;` gives retail's
+0/4/8/0x10 layout and the `...bss.0`-anchored offsets in `SFX_Init` match.
+An unused `static` function referencing a global does not help: it is still
+emitted.

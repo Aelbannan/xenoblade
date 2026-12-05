@@ -11,8 +11,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7714 |
-| extern "C" declarations (non-lbl_*, imports) | 3198 |
+| extern "C" (total lines) | 7694 |
+| extern "C" declarations (non-lbl_*, imports) | 3199 |
 | extern "C" definitions (forced names) | 1741 |
 | `self`/register-style params | 9062 |
 | `void*` (params + locals) | 6059 |
@@ -468,14 +468,14 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCam.cpp | 36 | 103 | 444 | 124 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 35 | 30 |
 | src/kyoshin/cf/CfCamDirectionIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent.cpp | 16 | 1 | 33 | 13 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
-| src/kyoshin/cf/CfCamEvent_1.cpp | 12 | 1 | 37 | 35 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 10 | 10 |
+| src/kyoshin/cf/CfCamEvent_1.cpp | 12 | 1 | 37 | 34 | 0 | 0 | 0 | 0 | 13 | 0 | 0 | 0 | 10 | 10 |
 | src/kyoshin/cf/CfCamLookatIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamTargetIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollAABBImpl.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCapsuleImpl.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCircleImpl.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCylinderImpl.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 71 | 48 | 22 | 67 | 6 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 21 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 72 | 48 | 22 | 68 | 6 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 21 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 26 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 1 | 5 | 41 | 9 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 1 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4143,7 +4143,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 10,
   "schedule_pragma": 0,
   "self_params": 37,
-  "void_ptr": 35
+  "void_ptr": 34
  },
  "src/kyoshin/cf/CfCamLookatIntf.cpp": {
   "asm_insn_shim": 0,
@@ -4191,7 +4191,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 71,
+  "extern_c_nonlbl_decl": 72,
   "extern_c_nonlbl_def": 48,
   "goto_count": 1,
   "init_side_effect": 0,
@@ -4201,7 +4201,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "schedule_pragma": 0,
   "self_params": 22,
   "view_total": 1,
-  "void_ptr": 67
+  "void_ptr": 68
  },
  "src/kyoshin/cf/CfGimmick.cpp": {
   "asm_insn_shim": 0,

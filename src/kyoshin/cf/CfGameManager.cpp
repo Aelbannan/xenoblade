@@ -320,6 +320,18 @@ void __ct__Q22cf13CfGameManagerFv(cf::CfGameManager* self);
 void* __register_global_object(void* object, void* destructor, void* registration);
 }
 
+// Inlined body of CfGameManager::getInstance(): constructs the singleton on
+// first use (direct ctor call: placement new adds a null check retail lacks).
+inline cf::CfGameManager* gmInstanceInline() {
+    if (!gmInitFlag) {
+        __ct__Q22cf13CfGameManagerFv(&gmInstance);
+        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
+                                 gmStaticRegistration);
+        gmInitFlag = 1;
+    }
+    return &gmInstance;
+}
+
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern void setMasterVolume(float value, float fadeTime);
 extern const float lbl_eu_80666548;
@@ -629,12 +641,7 @@ extern "C" void clearTempTextBuffer__Q22cf13CfGameManagerFv(Unk87588Data* data) 
 }
 
 bool cf::CfGameManager::isManagerInitialized() {
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     return (gmGameFlags & 0x10000) != 0;
 }
 // cf::CfGameManager::teardownGameManager - full teardown of the CfGameManager
@@ -651,12 +658,7 @@ void cf::CfGameManager::teardownGameManager() {
     cf::CBattleManager::getBattleStateB();
     destroyHelpManager();
     CItemBlock_free();
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     cf::CfGameManager* manager = &gmInstance;
     gmFileObject(manager->unk90);
     manager->unk90 = nullptr;
@@ -1097,13 +1099,7 @@ void* cf::CfGameManager::func_8007C8C8() {
                 (gmPauseFlags & 0x1000000) == 0) {
                 goto done;
             }
-            if (!gmInitFlag) {
-                __ct__Q22cf13CfGameManagerFv(&gmInstance);
-                __register_global_object(&gmInstance,
-                                         __dt__Q22cf13CfGameManagerFv,
-                                         gmStaticRegistration);
-                gmInitFlag = 1;
-            }
+            gmInstanceInline();
             cf::CfGameManager* gmn = &gmInstance;
             if (gmn != nullptr) {
                 if (!gmInitFlag) {
@@ -1591,12 +1587,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self,
 // expansions of getInstance() (retail inlines all occurrences).
 cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
                                            u16 arg) {
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     gmScene = reinterpret_cast<CScn*>(scene);
     cf::CfGameManager* mgr = &gmInstance;
     gmCurrentView = view;
@@ -1614,12 +1605,7 @@ cf::CfGameManager* UnkClass_8007DAE0::init(CScnNw4r* scene, CView* view,
     } else {
         CfResPcFileHost_clear(mgr->unkAC);
     }
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     if (!(gmGameFlags & 0x10000)) {
         // First-boot path: tear down the battle manager, build the help manager
         // and the layered CProcess graph, then run the full subsystem reset.
@@ -1684,12 +1670,7 @@ void cf::CfGameManager::func_8008566C(u32 first, const ml::CCol4* vec, u32 mode)
     rgba[1] = (u8)(s32)(scale * vec->g);
     rgba[2] = (u8)(s32)(scale * vec->b);
     rgba[3] = (u8)(s32)(scale * vec->a);
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     cf::CfGameManager* mgr = &gmInstance;
     if (mgr->unkAC != nullptr) {
         CfRes_pushRec(reinterpret_cast<u32>(mgr->unkAC), 0x10, first,
@@ -1731,7 +1712,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
     gmFlagPairs48[1] = 0;
     gmFlagPairs4C[0] = 0;
     gmFlagPairs4C[1] = 0;
-    *reinterpret_cast<u32*>(self->unk80) = 0;
+    self->unk80 = 0;
     gmCommandCounter = 0;
     gmGlobalFlag34 = 0;
     gmEventFlag35 = 0;
@@ -1890,7 +1871,209 @@ void cf::CfGameManager::func_8007CF64() {
         gmGameFlags &= ~8;
     }
 }
-void cf::CfGameManager::func_8007D1A0() {}
+// Battle BGM priority table: a running track whose 3-character stem ranks
+// higher is not interrupted by a lower-ranked battle theme.
+struct BattleBgmRank {
+    const char* name;
+    s32 rank;
+};
+BattleBgmRank gmBattleBgmRankTable[] = {
+    {"b01", 0}, {"b02", 0}, {"b03", 0}, {"b04", 0}, {"b05", 0}, {"b06", 1},
+    {"b07", 2}, {"b08", 0}, {"b08", 0}, {"b09", 0}, {"b10", 0}, {"b11", 0},
+    {"b12", 0}, {"b13", 0}, {"b14", 0}, {"b15", 2}, {"b16", 0}, {"b17", 0},
+    {"b18", 0}, {"b19", 0}, {"b20", 0},
+};
+
+// Field battle theme per area group (0: maps <= 14 and 21, 1: maps 15-20
+// and 23, 2: map 22), chosen by the gmTransitionIndex field-entry flag.
+u16 gmFieldBattleBgmTableA[4] = {1, 3, 12};
+u16 gmFieldBattleBgmTableB[4] = {10, 11, 12};
+
+const char* MenuSnd_GetNameBufB_9C34();
+s32 MenuSnd_IsSlotFree_9BF4(s32 slot);
+extern "C" s32 MenuSnd_SetBGM_89034(const char* name, s32 flag, float f1, float f2);
+bool MapSelectSCIsCreated();
+int ItemEx_HasInstance();
+
+// cf::CfGameManager::func_8007D1A0 - per-frame battle BGM selection: picks
+// the battle theme for the strongest enemy class in the fight (unique
+// monsters get their "e" event themes), falls back to the per-area field
+// battle theme, and switches tracks unless a higher-ranked one is playing.
+// After the fight it holds the battle theme for 45 frames, then restores
+// the field BGM.
+void cf::CfGameManager::func_8007D1A0() {
+    if ((gmGameFlags & 0x4) != 0) {
+        return;
+    }
+    if ((gmGameFlags & 0xAFA40000) != 0) {
+        return;
+    }
+    if ((gmGameFlags & 0x80) == 0) {
+        return;
+    }
+    bool held = gmInstanceInline()->unk80 != 0;
+    int menuOpen = CMainMenu::isAnyMenuOpen();
+    int mapSelect = MapSelectSCIsCreated();
+    int itemEx = ItemEx_HasInstance();
+    bool busy = (held || menuOpen || mapSelect) || itemEx;
+    if (isSceneLoading() && !busy) {
+        return;
+    }
+
+    cf::CBattleManager* battle = cf::CBattleManager::getInstance();
+    if (battle == nullptr) {
+        return;
+    }
+    if ((gEventWindowFlags & 1) != 0) {
+        return;
+    }
+
+    s32 actorCount = battle->mActorList1.size();
+    s32 enemyCount = battle->mActorList3.size();
+    if (enemyCount > 0) {
+        gmGameStateFlag5C = 0;
+        s32 bgm = 1;
+        cf::CfObjectActor* lead = (cf::CfObjectActor*)CBattleMan_NextListItem(battle);
+        if (lead != nullptr && (lead->unk64 & 4) != 0) {
+            bgm = 0;
+        }
+        if (gmTransitionIndex == -1) {
+            gmTransitionIndex = bgm;
+        }
+
+        s32 hasEnemy = 1;
+        if (CBattleMan_FindActorByKind(battle, 2) == 0 &&
+            CBattleMan_FindActorByKind(battle, 3) == 0) {
+            hasEnemy = 0;
+        }
+        s32 kind4 = CBattleMan_FindActorByKind(battle, 4);
+        s32 kind5 = CBattleMan_FindActorByKind(battle, 5);
+        s32 kind6 = CBattleMan_FindActorByKind(battle, 6);
+        s32 kind9 = CBattleMan_FindActorByKind(battle, 9);
+        s32 kind10 = CBattleMan_FindActorByKind(battle, 10);
+        s32 kind11 = CBattleMan_FindActorByKind(battle, 11);
+        s32 kind12 = CBattleMan_FindActorByKind(battle, 12);
+        s32 kind13 = CBattleMan_FindActorByKind(battle, 13);
+
+        u16 map = gmGlobalFlag42;
+        s32 area = 0;
+        if (map <= 14 || map == 21) {
+            area = 0;
+        } else if (map <= 20 || map == 23) {
+            area = 1;
+        } else if (map == 22) {
+            area = 2;
+        }
+
+        s32 unique = 0;
+        s32 checkParty = 1;
+        if (kind9 != 0) {
+            bgm = 15;
+            checkParty = 0;
+        } else if (kind10 != 0) {
+            bgm = 1;
+            checkParty = 1;
+        } else if (kind11 != 0) {
+            bgm = 20;
+            checkParty = 1;
+            unique = 1;
+        } else if (kind12 != 0) {
+            bgm = 34;
+            checkParty = 1;
+            unique = 1;
+        } else if (kind13 != 0) {
+            bgm = 2;
+            checkParty = 1;
+        } else if (kind6 != 0) {
+            bgm = 7;
+            checkParty = 0;
+        } else if (kind5 != 0) {
+            bgm = 6;
+            checkParty = 0;
+        } else if (kind4 != 0) {
+            bgm = 5;
+        } else if (hasEnemy != 0) {
+            bgm = 2;
+        } else if (gmTransitionIndex != 0) {
+            bgm = gmFieldBattleBgmTableA[area];
+        } else {
+            bgm = gmFieldBattleBgmTableB[area];
+        }
+
+        if (checkParty != 0) {
+            for (s32 i = 0; i < 3; i++) {
+                void* member = MapFx_ResolveOwner(getPlayer(i));
+                if (member != nullptr &&
+                    ((cf::CActorParam*)member)->CActorParam_getStatusCount() == 0) {
+                    bgm = 8;
+                    unique = 0;
+                }
+            }
+            if ((gmPauseFlags & 0x8) != 0) {
+                bgm = 9;
+                unique = 0;
+            }
+        }
+
+        ml::FixStr<32> name(true);
+        if (unique != 0) {
+            name.format("e%02d_loop", bgm);
+        } else {
+            name.format("b%02d_loop", bgm);
+        }
+
+        const char* wanted = name.c_str();
+        const char* playing = MenuSnd_GetNameBufB_9C34();
+        s32 wantedRank = 0;
+        for (u32 i = 0; i < 21; i++) {
+            if (strncmp(gmBattleBgmRankTable[i].name, wanted, 3) == 0) {
+                wantedRank = gmBattleBgmRankTable[i].rank;
+                break;
+            }
+        }
+        s32 play = 0;
+        if (MenuSnd_IsSlotFree_9BF4(1) == 0) {
+            s32 playingRank = 0;
+            if (playing != nullptr) {
+                for (u32 i = 0; i < 21; i++) {
+                    if (strncmp(gmBattleBgmRankTable[i].name, playing, 3) == 0) {
+                        playingRank = gmBattleBgmRankTable[i].rank;
+                        break;
+                    }
+                }
+            }
+            if (wantedRank >= playingRank && strcmp(playing, wanted) != 0) {
+                play = 1;
+            }
+        } else {
+            play = 1;
+        }
+        if (play != 0) {
+            MenuSnd_SetBGM_89034(wanted, 1, 0.0f, 1.0f);
+        }
+    } else if (enemyCount == 0 && gmTransitionCounter != 0) {
+        gmGameStateFlag5C = 1;
+        gmFloat68 = 45.0f;
+        gmTransitionIndex = -1;
+        gEventSequenceFlags |= 0x20;
+        gmPauseFlags &= ~0x8;
+    }
+
+    if (gmGameStateFlag5C) {
+        if (isSceneLoading && busy) {
+            gmFloat68 -= 1.0f;
+        } else {
+            gmFloat68 -= CfT_PlayRateGet();
+        }
+        if (gmFloat68 <= 0.0) {
+            gmFloat68 = 0.0f;
+            MenuSnd_RestartBGM_88D34(nullptr, 1, 2.5f, 1.0f);
+            gmGameStateFlag5C = 0;
+        }
+    }
+    gmTimerCounter = actorCount;
+    gmTransitionCounter = enemyCount;
+}
 void cf::CfGameManager::func_8007DCB8() {
     if (!gmBdatTableReady) {
         gmBdatTablePtr = ::cf::CfBdat::spBtlPcListFileData;
@@ -1944,6 +2127,12 @@ extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode) {}
 // new rows into the slot object). Afterwards averages the per-row item counts
 // (rows 1..8, skipping 3) into a "leader" seed, then re-creates / re-slots
 // each input row through the item-instance factory.
+// Arts points granted to a party member when they join, indexed by character
+// id (func_8007F1FC).
+u32 gmJoinArtsPointTable[14] = {
+    0, 0, 0, 0, 0x1F40, 0x7D0, 0x2710, 0x2710, 0x9C40, 0, 0, 0, 0, 0
+};
+
 void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
     cf::CtrlObjectParamSlots* party =
         reinterpret_cast<cf::CtrlObjectParamSlots*>(CtrlObjectParam_GetSlotTableBase());
@@ -1974,12 +2163,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
         cf::CfGameManager::getInstance()->getActiveCameraObject()->CfObject_syncEnableState();
     }
 
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     for (int i = 0; i < 3; ++i) {
         if (gmInstance.unk94[i] != 0) {
             // clearPlayerEffect is an Fv-hidden-arg helper whose `this` is the
@@ -2073,7 +2257,7 @@ void cf::CfGameManager::func_8007F1FC(void* inList, s32 mode) {
             if (leader != 0 && x != 0x0b && CtrlRemote_TouchBitByArg(0x3508) == 0) {
                 CtrlObjectParam_RampEntryArtsLevel(obj, static_cast<u16>(leader));
                 CtrlObjectParam_RefreshCharEntry(obj, 0);
-                CtrlObjectParam_ApplyArtsRankUp(obj, 0, lbl_eu_805276F0[static_cast<u16>(x)], 0);
+                CtrlObjectParam_ApplyArtsRankUp(obj, 0, gmJoinArtsPointTable[static_cast<u16>(x)], 0);
                 if (x >= 3 && x <= 8) {
                     u16 c = static_cast<u16>(CtrlObjectParam_GetArtsDataWord(obj));
                     CtrlObjectParam_WriteArtsCounter(obj,
@@ -2130,21 +2314,11 @@ void cf::CfGameManager::func_80084654() {}
 // bdat event table, then either kicks the event-video UI or re-populates the
 // file-event table through CtrlObjectParam_GetSlotTableBase / CtrlRemote_GetFileEventIds.
 void cf::CfGameManager::resetBattlePresentation() {
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     if ((gmGameFlags & 0x10000) == 0) {
         return;
     }
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     cf::CfGameManager* manager = &gmInstance;
     // Only the last getInstance result is kept in a saved register (live
     // across the memset); the first two are consumed in scratch.
@@ -2167,13 +2341,7 @@ void cf::CfGameManager::resetBattlePresentation() {
     resetHelpManager(cf::CHelpManager::sInstance);
     CCharVoiceMan_ClearFieldFlag();
     if (NandQueueBusy() != 0) {
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         if (gmInstance.unkAC != nullptr) {
             CfRes_pushRec(reinterpret_cast<u32>(gmInstance.unkAC), 0x1E, 0, 0, 0, 0);
         }
@@ -2220,13 +2388,7 @@ void cf::CfGameManager::resetBattlePresentation() {
 void cf::CfGameManager::func_800853C8() {
     UnkArea70CE0* area = reinterpret_cast<UnkArea70CE0*>(gmResetWorkArea);
     if ((gmGameFlags & 0x40000) != 0) {
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         MenuSnd_SilenceByName_8986C(0, 0.0f);
         MenuSnd_StopSlot0Clear_9318(1, 0.0f);
         MenuSnd_StopSlot1_9424(0.0f);
@@ -2242,23 +2404,11 @@ void cf::CfGameManager::func_800853C8() {
             cf::CfGameManager::func_8008566C(0xf, &value, 1);
             gmGameFlags |= 0x100;
         }
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         if (gmInstance.unkAC != nullptr) {
             CfRes_pushRec(reinterpret_cast<u32>(gmInstance.unkAC), 6, 2, 0, 0, 0);
         }
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         if (gmInstance.unkAC != nullptr) {
             CfRes_pushRec(reinterpret_cast<u32>(gmInstance.unkAC), 0x12, 0, 0, 0, 0);
         }
@@ -2308,12 +2458,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
     // Retail reads E24 here for the gate bit only (not kept live across the
     // guard); the update below re-reads it.
     bool gateFunc10 = (gmGameFlags & 0x400000) != 0;
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     // Second E24 read feeds the update; masked form computed unconditionally,
     // overridden on the set path.
     u32 e24Now = gmGameFlags;
@@ -2340,24 +2485,12 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
         }
         UIBattleMarkFlags82();
         if (MiniMapHasGlobalData() == 0) {
-            if (!gmInitFlag) {
-                __ct__Q22cf13CfGameManagerFv(&gmInstance);
-                __register_global_object(&gmInstance,
-                                         __dt__Q22cf13CfGameManagerFv,
-                                         gmStaticRegistration);
-                gmInitFlag = 1;
-            }
+            gmInstanceInline();
             if (gmInstance.unkAC != nullptr) {
                 CfRes_pushRec(reinterpret_cast<u32>(gmInstance.unkAC), 6, 4,
                               0, 0, 0);
             }
-            if (!gmInitFlag) {
-                __ct__Q22cf13CfGameManagerFv(&gmInstance);
-                __register_global_object(&gmInstance,
-                                         __dt__Q22cf13CfGameManagerFv,
-                                         gmStaticRegistration);
-                gmInitFlag = 1;
-            }
+            gmInstanceInline();
             if (gmInstance.unkAC != nullptr) {
                 CfRes_pushRec(reinterpret_cast<u32>(gmInstance.unkAC), 0x20,
                               0, 0, 0, 0);
@@ -2365,13 +2498,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
         }
         bindPadSubobjects(1);
         if ((gmPauseFlags & 0x08000000) != 0) {
-            if (!gmInitFlag) {
-                __ct__Q22cf13CfGameManagerFv(&gmInstance);
-                __register_global_object(&gmInstance,
-                                         __dt__Q22cf13CfGameManagerFv,
-                                         gmStaticRegistration);
-                gmInitFlag = 1;
-            }
+            gmInstanceInline();
             if (gmInstance.unkAC != nullptr) {
                 CfRes_pushRec(reinterpret_cast<u32>(gmInstance.unkAC), 0x1f,
                               0, 0, 0, 0);
@@ -2389,25 +2516,13 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
             CfRes_callFunc_67F10(0);
         }
         bindPadSubobjects(0);
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         if (gmInstance.unkAC != nullptr) {
             CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(
                               gmInstance.unkAC),
                           0x20);
         }
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         if (gmInstance.unkAC != nullptr) {
             CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(
                               gmInstance.unkAC),
@@ -2444,13 +2559,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
     // Shared tail: on E24 bit 0x80000 notify the manager, with different
     // call shapes depending on the mode argument.
     if ((gmGameFlags & 0x80000) != 0) {
-        if (!gmInitFlag) {
-            __ct__Q22cf13CfGameManagerFv(&gmInstance);
-            __register_global_object(&gmInstance,
-                                     __dt__Q22cf13CfGameManagerFv,
-                                     gmStaticRegistration);
-            gmInitFlag = 1;
-        }
+        gmInstanceInline();
         if (param != 0) {
             if (gmInstance.unkAC != nullptr) {
                 CfRes_markKey(reinterpret_cast<UnkClass_80085334*>(
@@ -2470,12 +2579,7 @@ extern "C" void func_80085978__Q22cf13CfGameManagerFv(int param) {
 // managers, refreshes the party slot objects' 0x3E9C containers, then walks
 // the item list refreshing each object before clearing the presentation bits.
 void cf::CfGameManager::func_80085FB8() {
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     cf::CfGameManager* mgr = &gmInstance;
 
     // 0xFFA00000 - 0x231: keep-everything-except mask applied to all pads.
@@ -2499,12 +2603,7 @@ void cf::CfGameManager::func_80085FB8() {
     gSoundSystemInitFlag = 0;
     getInstance__Fv();
     walkReslistByMask(nullptr, 0x10000);
-    if (!gmInitFlag) {
-        __ct__Q22cf13CfGameManagerFv(&gmInstance);
-        __register_global_object(&gmInstance, __dt__Q22cf13CfGameManagerFv,
-                                 gmStaticRegistration);
-        gmInitFlag = 1;
-    }
+    gmInstanceInline();
     gmGameFlags &= 0xFFFB7FFF;
 
     // Retail dispatches vtable slot 0x158 (CfObjectMove::setPointEnabled,

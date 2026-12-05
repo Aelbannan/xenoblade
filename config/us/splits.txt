@@ -347,7 +347,7 @@ kyoshin/cf/CfCamEvent_1.cpp:
 	.ctors      start:0x804F9FE0 end:0x804F9FE4
 
 	.bss        start:0x80570c90 end:0x80570ce0
-	.data        start:0x805273C8 end:0x80527728
+	.data        start:0x805273C8 end:0x80527648
 	.rodata        start:0x804fb5d0 end:0x804fb7b0
 	.sdata        start:0x80661bb8 end:0x80661bc0
 	.sdata2        start:0x80666418 end:0x80666498
@@ -358,17 +358,18 @@ kyoshin/cf/CfGameManager.cpp:
 	.ctors      start:0x804F9FE4 end:0x804F9FE8
 
 	.bss        start:0x80570ce0 end:0x80571810
+	.data        start:0x80527648 end:0x80527738
 	.rodata        start:0x804fb7b0 end:0x804fb958
 	.sbss        start:0x80663df8 end:0x80663e80
-	.sdata        start:0x80661bc0 end:0x80661be0
+	.sdata        start:0x80661bc0 end:0x80661bf8
 	.sdata2     start:0x80666498 end:0x80666570
 kyoshin/cf/CtrlEnemy.cpp:
 	extab       start:0x80008B0C end:0x80008BB4
 	extabindex  start:0x800242D4 end:0x8002434C
 	.text       start:0x80087F80 end:0x800892DC
 	.sdata2     start:0x80666570 end:0x80666598
-	.data       start:0x80527728 end:0x80527808
-	.sdata      start:0x80661BE0 end:0x80661C18
+	.data       start:0x80527738 end:0x80527808
+	.sdata      start:0x80661BF8 end:0x80661C18
 
 kyoshin/cf/CtrlMoveBase.cpp:
 	extab       start:0x80008BB4 end:0x80008C1C

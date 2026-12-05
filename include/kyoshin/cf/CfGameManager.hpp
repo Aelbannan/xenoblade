@@ -193,7 +193,8 @@ namespace cf{
         u32 unk70;             // 0x70-0x73
         u8 unk74[8];           // 0x74-0x7B
         u32 unk7C;
-        u8 unk80[0x86 - 0x80];
+        u32 unk80;             // 0x80: nonzero holds the field BGM (func_8007D1A0)
+        u8 unk84[2];
         u16 field_0x86;
         // Signed halfwords: func_800853C8 reads them with lha (reset-to -1
         // sentinel), loadFieldPartyState writes them through u16 casts.
@@ -737,7 +738,7 @@ extern "C" void func_8025EE7C(void* block, u32 value);
 extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode);
 extern const double lbl_eu_80666518;
 extern const double lbl_eu_80666520;
-extern u32 lbl_eu_805276F0[];
+extern u32 gmJoinArtsPointTable[];
 
 // Retail definition in CfGameManager.cpp keeps the Fv mangled name.
 extern "C" void setPresentationFlag__Q22cf13CfGameManagerFv(bool enable);

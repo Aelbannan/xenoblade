@@ -91,53 +91,8 @@ CamEventTableEntry cfCamEventWeightTable[12] = {
     { {0x40,0x00,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 2.0f, 0.0f, 3.0f, {0x3E,0x99,0x99,0x9A, 0x3E,0x99,0x99,0x9A} },
     { {0x40,0x00,0x00,0x00}, {0,0,0}, {0,0,0}, 0.0f, 1.0f, 0.0f, 4.0f, {0x3F,0x80,0x00,0x00, 0x3D,0x8F,0x5C,0x29} },
 };
-// Typed mid-tail of retail .data: cam_name (0x3D8, 0xA) + pointer table
-// cfCamEventWeightPtrTable (0x3E8, 0xA8 = 21 x {sdata2 float*, int}).
-// Retail pairs: (A8,0),(AC,0),(B0,0),(B4,0),(B8,0),(BC,1),(C0,2),(C4,0),
-// (C4,0),(C8,0),(CC,0),(D0,0),(D4,0),(D8,0),(DC,0),(E0,2),(E4,0),(E8,0),
-// (EC,0),(F0,0),(F4,0). MWCC pads cam_name (0xA) to 8-align the table,
-// reproducing the 6-byte retail gap at 0x3E2.
+// Last .data object of this TU (JP map: CfGameManager owns the next 0xF0).
 __attribute__((used)) char lbl_eu_80527638[0xA] = "cam_name1";
-extern "C" {
-extern const float lbl_eu_806664A8;
-extern const float lbl_eu_806664AC;
-extern const float lbl_eu_806664B0;
-extern const float lbl_eu_806664B4;
-extern const float lbl_eu_806664B8;
-extern const float lbl_eu_806664BC;
-extern const float lbl_eu_806664C0;
-extern const float lbl_eu_806664C4;
-extern const float lbl_eu_806664C8;
-extern const float lbl_eu_806664CC;
-extern const float lbl_eu_806664D0;
-extern const float lbl_eu_806664D4;
-extern const float lbl_eu_806664D8;
-extern const float lbl_eu_806664DC;
-extern const float lbl_eu_806664E0;
-extern const float lbl_eu_806664E4;
-extern const float lbl_eu_806664E8;
-extern const float lbl_eu_806664EC;
-extern const float lbl_eu_806664F0;
-extern const float lbl_eu_806664F4;
-}
-struct CfCamEventDataPtrPair { const void* ptr; int val; };
-// name-guess: 21 {float*, int} pairs alongside cfCamEventWeightTable, cam_name and
-// the BDAT cam-name column reads in CamEvtProgramEventCam; no retail name in symbols.
-__declspec(section ".data") __attribute__((aligned(8))) __attribute__((used)) const CfCamEventDataPtrPair cfCamEventWeightPtrTable[21] = {
-    { &lbl_eu_806664A8, 0 }, { &lbl_eu_806664AC, 0 }, { &lbl_eu_806664B0, 0 },
-    { &lbl_eu_806664B4, 0 }, { &lbl_eu_806664B8, 0 }, { &lbl_eu_806664BC, 1 },
-    { &lbl_eu_806664C0, 2 }, { &lbl_eu_806664C4, 0 }, { &lbl_eu_806664C4, 0 },
-    { &lbl_eu_806664C8, 0 }, { &lbl_eu_806664CC, 0 }, { &lbl_eu_806664D0, 0 },
-    { &lbl_eu_806664D4, 0 }, { &lbl_eu_806664D8, 0 }, { &lbl_eu_806664DC, 0 },
-    { &lbl_eu_806664E0, 2 }, { &lbl_eu_806664E4, 0 }, { &lbl_eu_806664E8, 0 },
-    { &lbl_eu_806664EC, 0 }, { &lbl_eu_806664F0, 0 }, { &lbl_eu_806664F4, 0 },
-};
-DECOMP_FORCEACTIVE(kyoshin_cf_CfCamEvent_1_data_mid, cfCamEventWeightPtrTable);
-// Typed tail of retail .data (0x490..0x4C8): int table lbl_eu_805276F0.
-// Retail words: 4x0, 8000, 2000, 10000, 10000, 40000, 5x0.
-u32 lbl_eu_805276F0[14] = {
-    0, 0, 0, 0, 0x1F40, 0x7D0, 0x2710, 0x2710, 0x9C40, 0, 0, 0, 0, 0
-};
 __declspec(section ".sdata") __attribute__((aligned(8))) __attribute__((used)) char cfCamEventSdaFloat[8] = "rate1";
 extern "C" { CfCamDataTable cfCamEventDataTable; }
 

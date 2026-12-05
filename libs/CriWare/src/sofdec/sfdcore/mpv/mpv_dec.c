@@ -76,17 +76,17 @@ typedef struct MpvDec {
 extern int strcmp(const char* a, const char* b);
 
 /* VLC table pointer variables (filled by mpv_vlc.c init code). */
-extern s16* lbl_eu_80603508;   /* motion code small table */
-extern s16* lbl_eu_80603610;   /* motion code big table */
-extern s16* lbl_eu_80604628;   /* I-pic mb_type small table */
-extern s16* lbl_eu_8060462C;   /* I-pic mb_type big table */
-extern s16* lbl_eu_80604630;   /* P-pic mb_type small table */
-extern s16* lbl_eu_80604634;   /* P-pic mb_type big table */
-extern s16* lbl_eu_80604638;   /* B-pic mb_type small table */
-extern s16* lbl_eu_8060463C;   /* B-pic mb_type big table */
-extern s16* lbl_eu_80604640;   /* dct_type table */
-extern s16* lbl_eu_80603658;   /* P-pic dc_size table */
-extern s16* lbl_eu_806036A0;   /* B-pic dc_size table */
+extern s16* mpvvlc_motion_0;   /* motion code table */
+extern s16* mpvvlc_motion_1;   /* motion code escape table */
+extern s16* mpvvlc_mbai_i_0;   /* I-pic mb_addr_inc table */
+extern s16* mpvvlc_mbai_i_1;   /* I-pic mb_addr_inc long-code table */
+extern s16* mpvvlc_mbai_p_0;   /* P-pic mb_addr_inc table */
+extern s16* mpvvlc_mbai_p_1;   /* P-pic mb_addr_inc long-code table */
+extern s16* mpvvlc_mbai_b_0;   /* B-pic mb_addr_inc table */
+extern s16* mpvvlc_mbai_b_1;   /* B-pic mb_addr_inc long-code table */
+extern s16* mpvvlc_cbp;   /* coded_block_pattern table */
+extern s16* mpvvlc_p_mbtype;   /* P-pic mb_type table */
+extern s16* mpvvlc_b_mbtype;   /* B-pic mb_type table */
 
 extern s32 MPV_GoNextDelimSj(void* sj);
 extern void SJ_SplitChunk(const MpvSjChunk* src, int size, MpvSjChunk* dst1, MpvSjChunk* dst2);
@@ -186,9 +186,9 @@ s32 MPVDEC_DecIpicMb(MpvDec* self, SjObj* sj) {
 
             s16 t;
             if ((mb >> 8) == 0)
-                t = lbl_eu_80604628[mb];
+                t = mpvvlc_mbai_i_0[mb];
             else
-                t = lbl_eu_8060462C[mb >> 6];
+                t = mpvvlc_mbai_i_1[mb >> 6];
 
             u32 len = (u32)t & 0xF;
             bc += len;
@@ -306,9 +306,9 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
 
             s16 t;
             if ((mb >> 7) == 0)
-                t = lbl_eu_80604630[mb];
+                t = mpvvlc_mbai_p_0[mb];
             else
-                t = lbl_eu_80604634[mb >> 6];
+                t = mpvvlc_mbai_p_1[mb >> 6];
 
             u32 len = (u32)t & 0xF;
             bc += len;
@@ -364,7 +364,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             u32 code5 = hi >> 27;
             if (bc > 0x1b)
                 code5 |= lo >> (0x3b - bc);
-            s16 v = lbl_eu_80603658[code5];
+            s16 v = mpvvlc_p_mbtype[code5];
             u32 len = (u32)v & 0xFF;
             bc += len;
             self->ce8 = (u32)v >> 8;
@@ -405,7 +405,7 @@ s32 MPVDEC_DecPpicMb(MpvDec* self, SjObj* sj) {
             u32 code9 = hi >> 23;
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
-            s16 v = lbl_eu_80604640[code9];
+            s16 v = mpvvlc_cbp[code9];
             u32 len = (u32)v & 0xFF;
             bc += len;
             self->cec = ((u32)v >> 4) & 0xFFF;
@@ -501,10 +501,10 @@ s32 mpvdec_MotionSub(MpvDec* self, s32* mv, s32* out1, s32* out2) {
         code |= lo >> (0x35 - bc);
 
     if ((code >> 7) == 0) {
-        tbl = lbl_eu_80603508;
+        tbl = mpvvlc_motion_0;
         v16 = tbl[code];
     } else {
-        tbl = lbl_eu_80603610;
+        tbl = mpvvlc_motion_1;
         v16 = tbl[code >> 6];
     }
 
@@ -605,9 +605,9 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
 
             s16 t;
             if ((mb >> 7) == 0)
-                t = lbl_eu_80604638[mb];
+                t = mpvvlc_mbai_b_0[mb];
             else
-                t = lbl_eu_8060463C[mb >> 6];
+                t = mpvvlc_mbai_b_1[mb >> 6];
 
             u32 len = (u32)t & 0xF;
             bc += len;
@@ -661,7 +661,7 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             u32 code6 = hi >> 26;
             if (bc > 0x1a)
                 code6 |= lo >> (0x3a - bc);
-            s16 v = lbl_eu_806036A0[code6];
+            s16 v = mpvvlc_b_mbtype[code6];
             u32 len = (u32)v & 0xFF;
             bc += len;
             self->ce8 = (u32)v >> 8;
@@ -717,7 +717,7 @@ s32 MPVDEC_DecBpicMb(MpvDec* self, SjObj* sj) {
             u32 code9 = hi >> 23;
             if (bc > 0x17)
                 code9 |= lo >> (0x37 - bc);
-            s16 v = lbl_eu_80604640[code9];
+            s16 v = mpvvlc_cbp[code9];
             u32 len = (u32)v & 0xFF;
             bc += len;
             self->cec = ((u32)v >> 4) & 0xFFF;

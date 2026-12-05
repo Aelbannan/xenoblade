@@ -32,18 +32,18 @@ extern int UTY_MemcpyDword(u32 *, const u32 *, int);
 extern void MPVABDEC_Init(void);
 
 extern u32 lbl_eu_80602A10[];  /* work area */
-extern u32 sVlcTablePtr15[];
-extern u32 sVlcTablePtr13[];
-extern u32 sVlcTablePtr12[];
-extern u32 sVlcTablePtr11[];
-extern u32 sVlcTablePtr10[];
-extern u32 sVlcTablePtr0F[];
+extern u32 mpvvlc_run_level_4[];
+extern u32 mpvvlc_run_level_2[];
+extern u32 mpvvlc_run_level_1[];
+extern u32 mpvvlc_run_level_0a[];
+extern u32 mpvvlc_run_level_0b[];
+extern u32 mpvvlc_run_level_0c[];
 
 extern u32 mpvabdec_funcs_idct[];
-extern u32 lbl_eu_806033F8[];
-extern u32 lbl_eu_80603480[];
-extern u32 lbl_eu_80604644[];
-extern u32 lbl_eu_80604648[];
+extern u32 mpvvlc_y_dcsiz[];
+extern u32 mpvvlc_c_dcsiz[];
+extern u32 mpvvlc2_y_dcsiz[];
+extern u32 mpvvlc2_c_dcsiz[];
 
 /* Initialize MPEG video bitstream decoder.
    Builds the 64-byte permuted block-position table at ctx+0x1120 and the
@@ -94,17 +94,17 @@ void MPVBDEC_Init(MPVBDEC_CTX *ctx) {
     memcpy(ctx->clip_tbl, tbl + 0xa0, 0x20);
 
     /* Decoder parameter pairs: (table pointer loaded from data, table size). */
-    ctx->vlc_param[0] = sVlcTablePtr15[0] - 0x10;
+    ctx->vlc_param[0] = mpvvlc_run_level_4[0] - 0x10;
     ctx->vlc_param[1] = 0x15;
-    ctx->vlc_param[2] = sVlcTablePtr13[0] - 0x20;
+    ctx->vlc_param[2] = mpvvlc_run_level_2[0] - 0x20;
     ctx->vlc_param[3] = 0x13;
-    ctx->vlc_param[4] = sVlcTablePtr12[0] - 0x20;
+    ctx->vlc_param[4] = mpvvlc_run_level_1[0] - 0x20;
     ctx->vlc_param[5] = 0x12;
-    ctx->vlc_param[6] = sVlcTablePtr11[0] - 0x20;
+    ctx->vlc_param[6] = mpvvlc_run_level_0a[0] - 0x20;
     ctx->vlc_param[7] = 0x11;
-    ctx->vlc_param[8] = sVlcTablePtr10[0] - 0x20;
+    ctx->vlc_param[8] = mpvvlc_run_level_0b[0] - 0x20;
     ctx->vlc_param[9] = 0x10;
-    ctx->vlc_param[10] = sVlcTablePtr0F[0] - 0x20;
+    ctx->vlc_param[10] = mpvvlc_run_level_0c[0] - 0x20;
     ctx->vlc_param[11] = 0x0f;
 }
 
@@ -130,10 +130,10 @@ void MPVBDEC_StartFrame(void *handle) {
 
     /* Set decode parameters */
     if (p[0xD38 / 4] == 0) {
-        p[0xD4C / 4] = lbl_eu_806033F8[0];
-        p[0xD50 / 4] = lbl_eu_80603480[0];
+        p[0xD4C / 4] = mpvvlc_y_dcsiz[0];
+        p[0xD50 / 4] = mpvvlc_c_dcsiz[0];
     } else {
-        p[0xD4C / 4] = lbl_eu_80604644[0];
-        p[0xD50 / 4] = lbl_eu_80604648[0];
+        p[0xD4C / 4] = mpvvlc2_y_dcsiz[0];
+        p[0xD50 / 4] = mpvvlc2_c_dcsiz[0];
     }
 }

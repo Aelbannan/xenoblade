@@ -270,13 +270,13 @@ void* MPV_Create(void* pool) {
     return mpvlib_InitHn(h);
 }
 
-extern u32 sVlcTablePtr0F;
-extern u32 sVlcTablePtr10;
-extern u32 sVlcTablePtr11;
-extern u32 sVlcTablePtr12;
-extern u32 sVlcTablePtr13;
-extern u32 sVlcTablePtr15;
-extern u32 sVlcTablePtrExtra;
+extern u32 mpvvlc_run_level_0c;
+extern u32 mpvvlc_run_level_0b;
+extern u32 mpvvlc_run_level_0a;
+extern u32 mpvvlc_run_level_1;
+extern u32 mpvvlc_run_level_2;
+extern u32 mpvvlc_run_level_4;
+extern u32 mpvvlc_run_level_8;
 
 void MEM_Copy(void* d, const void* s, u32 n);
 void MPVERR_InitErrInf(void* self);
@@ -297,16 +297,16 @@ void* mpvlib_InitHn(void* self) {
     u32 blk1100 = base + 0x1100;
     s32 j;
 
-    *(u32*)(b + 0x990) = sVlcTablePtrExtra;
-    *(u32*)(b + 0x994) = sVlcTablePtr15 - 16;
-    *(u32*)(b + 0x998) = sVlcTablePtr13 - 32;
-    *(u32*)(b + 0x99C) = sVlcTablePtr12 - 32;
+    *(u32*)(b + 0x990) = mpvvlc_run_level_8;
+    *(u32*)(b + 0x994) = mpvvlc_run_level_4 - 16;
+    *(u32*)(b + 0x998) = mpvvlc_run_level_2 - 32;
+    *(u32*)(b + 0x99C) = mpvvlc_run_level_1 - 32;
     /* j doubles as the 4654-load temp and later the SetUsrSj loop counter,
      * keeping it to a single live range/register (matches retail). */
-    j = sVlcTablePtr11;
+    j = mpvvlc_run_level_0a;
     *(u32*)(b + 0x9A0) = j;
-    *(u32*)(b + 0x9A4) = sVlcTablePtr10;
-    *(u32*)(b + 0x9A8) = sVlcTablePtr0F;
+    *(u32*)(b + 0x9A4) = mpvvlc_run_level_0b;
+    *(u32*)(b + 0x9A8) = mpvvlc_run_level_0c;
     *(u32*)(b + 0x9B8) = blk11e0;
     *(u32*)(b + 0x9BC) = blk1200;
     *(u32*)(b + 0x9B0) = blk1100;

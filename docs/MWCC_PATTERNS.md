@@ -6475,3 +6475,12 @@ decisions. The width lever above was found this way after nine if/goto/helper sh
 - Confidence: repo_proven (`tools/coop/census_auto_inline.py`, `docs/evidence/decomp/auto_inline_census.json`).
 - Applies to/a.k.a.: `-inline auto`, `-inline noauto`, `-ipa file`, `R_PPC_REL24`, same-TU helpers
   inlined into callers (`CItemBoxInfo`, `CTagProcessor`, `CActParamAnim`, `CSkipTimer`, `CMdlDynamics`).
+
+## `addi rX,base,0` vs `mr` on a `...bss.0` anchor = a hand-made base pointer; name the TU globals instead (Wii/1.1 CriWare, repo_proven)
+
+- Symptom: a function that touches several TU globals differs from retail only in `addi rX,r31,0` (retail) vs `or rX,r31,r31` (decomp), or reloads `lis/addi` where retail reuses one anchor. The decomp source reads one placeholder blob through a hand-made pointer (`u32 *g = (u32 *)tbl; g[N]`, `SfdMpvParaGlobal *tbl = &lbl_eu_X; tbl->field`).
+- Cause: retail defines each object as its own global. MWCC anchors every reference on the section symbol (`...bss.0` / `...rodata.0`) and emits `addi rX,base,off` for each object, `off = 0` included. A typed pointer local is a copy of the base, so MWCC emits `mr`.
+- Fix: split the blob into the real objects, named after the JP map (`config/jp/symbols.txt` carries CRI's own names: `mpvvlt_*`, `mpvvlc_*`, `sfmpv_*`, `SFPLY_*`), and reference them directly. Split the us/eu symbol entry to match, and add the missing `.bss` split where retail gives the TU its own range (JP `splits.txt` usually has it).
+- Layout rules used to check the result with `powerpc-eabi-nm -n`: `.bss` objects referenced in the TU come in first-reference order (source/function order); unreferenced ones follow in reverse declaration order; arrays and structs of 8 bytes or more get 8-byte alignment, so a `void *` followed by a table leaves a 4-byte gap; `.rodata` objects stay in declaration order.
+- Proven on `mpv_vlc.c` (MPVVLC_Init, mpvvlc_SetDflPtr, mpvvlc_SetVlcRunLevel → ✓; pointers and tables interleave exactly as `mpvvlc_y_dcsiz, mpvvlt_y_dcsiz, …`) and `sfd_mpvf.c` (`sfmpv_para` struct copy plus `sfmpv_rfb_adr_tbl`/`sfmpv_ta_adr_tbl`: SFMPVF_InitPool, SFD_SetMpvParaTbl, sfmpvf_CheckMpvPara, SFMPVF_Read/WriteGlobalMpvPara → ✓). This also explains the old `addi rX,rY,0` vs `mr` soft caps listed for SFMPVF_InitPool, OSReset and kyoshin/main.
+- Small retail loops are often fully unrolled: two adjacent `lwz 0(r3)` / `lwz 4(r3)` checks after one `addi r3,base,40` came from `for (i = 0; i < 2; i++) if (tbl[i] == 0) return -1;`, not from two hand-written ifs.

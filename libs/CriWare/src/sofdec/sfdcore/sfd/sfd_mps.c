@@ -38,7 +38,7 @@ extern u32 lbl_eu_80607AF0;
 extern u8 lbl_eu_80607160[];
 typedef int (*SfmpsCopyPketFn)(); /* name-guess */
 extern const SfmpsCopyPketFn sfmps_CopyPketFn[4];
-extern s32 (*lbl_eu_80619BAC)(void*, void*);
+extern s32 (*SFPLY_SetPtsInfo)(void*, void*);
 
 // External function declarations
 s32 SFLIB_CheckHn(void* h);
@@ -890,12 +890,12 @@ int sfmps_CopyDstBuft(SfdHandle* self, s32 stream_kind, s32 buf, s32 size, s64 p
 
     if (stream_kind == 1) {
         s32 pts_data[4];
-        if (lbl_eu_80619BAC != NULL) {
+        if (SFPLY_SetPtsInfo != NULL) {
             s32 data[3] __attribute__((aligned(8)));
             data[1] = (s32)pts;
             data[0] = (s32)(pts >> 32);
             data[2] = size;
-            if (lbl_eu_80619BAC(&self->tim.ptsBlk1, data) == -1)
+            if (SFPLY_SetPtsInfo(&self->tim.ptsBlk1, data) == -1)
                 return 0;
         }
 
@@ -912,12 +912,12 @@ int sfmps_CopyDstBuft(SfdHandle* self, s32 stream_kind, s32 buf, s32 size, s64 p
                 return res;
         }
     } else if (stream_kind == 2) {
-        if (lbl_eu_80619BAC != NULL) {
+        if (SFPLY_SetPtsInfo != NULL) {
             s32 data[3] __attribute__((aligned(8)));
             data[1] = (s32)pts;
             data[0] = (s32)(pts >> 32);
             data[2] = size;
-            if (lbl_eu_80619BAC(&self->tim.ptsBlk0, data) == -1)
+            if (SFPLY_SetPtsInfo(&self->tim.ptsBlk0, data) == -1)
                 return 0;
         }
     }

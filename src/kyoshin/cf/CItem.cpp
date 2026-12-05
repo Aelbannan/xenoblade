@@ -801,10 +801,17 @@ void CItem_noop2() {}
 
 u8 CItemInfo_getByte22_dup1(u32, CItemInfo* obj) { return ((CItemInfoByte22*)obj)->byte22; }
 
+// One of the four u16 slot flag words at CItemData+0x08.
+struct CItemSlotFlags {
+    u16 hi : 12;
+    u16 rank : 3;
+    u16 lo : 1;
+};
+
 // Prepare an item slot for use: force a non-zero family/row id, clear the
 // slot flag word, refresh the per-category impl state (vf0C/vf84), re-derive
 // the item-name byte from BDAT (column +0x6D), pack the id into field_18,
-// then re-rank the four u16 slot flags (each low nibble, plus the
+// then re-rank the four u16 slot flags (clear the 12-bit id, store the
 // CItem_rankVal rank).
 void CItem_rerank4(u32 unused, CItemData* self) {
     u32 word = self->field_00;
@@ -824,19 +831,10 @@ void CItem_rerank4(u32 unused, CItemData* self) {
     u32 f18 = __rlwimi(self->field_18, v, 0, 17, 31);
     self->field_07 = (u8)f7;
     self->field_18 = (u16)f18;
-    u16* slots = (u16*)self->field_08;
+    CItemSlotFlags* slots = (CItemSlotFlags*)self->field_08;
     for (int i = 0; i < 4; i++) {
-        // Mask to the low nibble: __rlwinm forces the exact rlwinm r0,r0,0,28,15
-        // (retail mask 0xF000000F; a plain & 0xF would emit 28,31).
-        u32 sv = slots[i];
-        sv = __rlwinm(sv, 0, 28, 15);
-        slots[i] = (u16)sv;
-        u32 rank = (u32)CItem_rankVal(0);
-        // Volatile re-read after the call: retail reloads the halfword here;
-        // a plain load would fold to the stored register value (callee is pure).
-        u32 h = slots[i];
-        h = __rlwimi(h, rank, 1, 28, 30);
-        slots[i] = (u16)h;
+        slots[i].hi = 0;
+        slots[i].rank = CItem_rankVal(0);
     }
 }
 
@@ -861,14 +859,9 @@ void CItemData_setSlotFamily(u32 unused, CItemData* obj, int index, int value) {
         obj->field_07 = (u8)f7;
     }
 
-    u16* slot = (u16*)&obj->field_08[index * 2];
-    u32 h = slot[0];
-    h = __rlwimi(h, value, 4, 16, 27);
-    slot[0] = (u16)h;
-    int rank = CItem_rankVal(value);
-    h = slot[0];
-    h = __rlwimi(h, rank, 1, 28, 30);
-    slot[0] = (u16)h;
+    CItemSlotFlags* slot = (CItemSlotFlags*)&obj->field_08[index * 2];
+    slot->hi = value;
+    slot->rank = CItem_rankVal(value);
 }
 
 // Refresh the item-slot word of self: re-derive the item-name id from BDAT

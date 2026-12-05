@@ -4957,9 +4957,10 @@ CriWare/src/sofdec/sfdcore/sfd/sfd_mpv.c:
 	.text       start:0x803C570C end:0x803CA4A0
 	.rodata        start:0x8051c940 end:0x8051ca10
 
-	.bss        start:0x80606e20 end:0x80619bb0
+	.bss        start:0x80606e20 end:0x80619b20
 CriWare/src/sofdec/sfdcore/sfd/sfd_mpvf.c:
 	.text       start:0x803CA4A0 end:0x803CB49C
+	.bss        start:0x80619b20 end:0x80619ba0
 
 CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c:
 	.text       start:0x803CB49C end:0x803CB938
@@ -4967,6 +4968,7 @@ CriWare/src/sofdec/sfdcore/sfd/sfd_pl2.c:
 CriWare/src/sofdec/sfdcore/sfd/sfd_ply.c:
 	.text       start:0x803CB938 end:0x803CE16C
 	.rodata        start:0x8051ca10 end:0x8051cbf8
+	.bss        start:0x80619ba0 end:0x80619bb0
 CriWare/src/sofdec/sfdcore/sfd/sfd_pts.c:
 	.text       start:0x803CE16C end:0x803CE5A0
 

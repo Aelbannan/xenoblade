@@ -2199,18 +2199,18 @@ kyoshin/cf/chain/CChain.cpp:
 	extab       start:0x80018758 end:0x800188C4
 	extabindex  start:0x80030FAC end:0x80031120
 	.text       start:0x802790B4 end:0x8027CED4
-
-	.data        start:0x805381c8 end:0x8053826c
-	.sdata        start:0x80662a20 end:0x80662a40
+	.rodata     start:0x8050ED18 end:0x8050ED58
+	.data       start:0x805381c8 end:0x80538290
+	.sdata      start:0x80662a20 end:0x80662a58
 	.sdata2     start:0x80668a18 end:0x80668a68
 kyoshin/cf/chain/CChainActorList.cpp:
 	extab       start:0x800188C4 end:0x80018ABC
 	extabindex  start:0x80031120 end:0x800312DC
 	.text       start:0x8027CED4 end:0x8027F258
 
-	.data        start:0x8053826c end:0x80538358
-	.rodata        start:0x8050ed18 end:0x8050ee10
-	.sdata        start:0x80662a40 end:0x80662a90
+	.data       start:0x80538290 end:0x80538358
+	.rodata     start:0x8050ED58 end:0x8050ee10
+	.sdata      start:0x80662a58 end:0x80662a90
 	.sdata2        start:0x80668A68 end:0x80668A88
 kyoshin/cf/chain/CChainTime.cpp:
 	extab       start:0x80018ABC end:0x80018ADC

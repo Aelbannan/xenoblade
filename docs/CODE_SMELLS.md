@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7824 |
-| extern "C" declarations (non-lbl_*, imports) | 3352 |
+| extern "C" (total lines) | 7821 |
+| extern "C" declarations (non-lbl_*, imports) | 3349 |
 | extern "C" definitions (forced names) | 1801 |
 | `self`/register-style params | 9082 |
-| `void*` (params + locals) | 6149 |
+| `void*` (params + locals) | 6140 |
 | raw pointer offset arithmetic | 1990 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
@@ -514,7 +514,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/IResInfo.cpp | 18 | 20 | 80 | 35 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 6 |
 | src/kyoshin/cf/chain/CChain.cpp | 1 | 15 | 115 | 11 | 2 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/cf/chain/CChainActorEne.cpp | 5 | 0 | 16 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/chain/CChainActorList.cpp | 19 | 3 | 58 | 18 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/chain/CChainActorList.cpp | 16 | 3 | 58 | 9 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/chain/CChainActorPc.cpp | 2 | 0 | 28 | 11 | 12 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 19 | 0 |
 | src/kyoshin/cf/chain/CChainCombo.cpp | 0 | 0 | 2 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/chain/CChainEffect.cpp | 1 | 0 | 10 | 3 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
@@ -4637,13 +4637,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/chain/CChainActorList.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 19,
+  "extern_c_nonlbl_decl": 16,
   "extern_c_nonlbl_def": 3,
   "goto_count": 4,
   "init_side_effect": 0,
   "schedule_pragma": 0,
   "self_params": 58,
-  "void_ptr": 18
+  "void_ptr": 9
  },
  "src/kyoshin/cf/chain/CChainActorPc.cpp": {
   "asm_insn_shim": 0,

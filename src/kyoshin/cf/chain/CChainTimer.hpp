@@ -12,6 +12,9 @@ namespace cf {
         s16 unk0;      // 0x0 - read/written signed by chain code (retail lha/sth)
         u8 unk2[2];
         //0x4: vtable
+        CChainTimer() {
+            unk0 = 0;
+        }
         virtual ~CChainTimer(){}
     };
 

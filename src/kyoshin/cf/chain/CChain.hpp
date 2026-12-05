@@ -9,67 +9,9 @@
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
-// Retail .data vtable mirrors defined in CChainActorList.cpp. The real
-// definition is a three-pointer array (RTTI, 0, destructor) in .data.
-extern void* lbl_eu_80538284[3];
-extern void* lbl_eu_80538278[3];
-extern void* lbl_eu_8053826C[3];
-
 void ChainList_Clear(cf::CChainList* self);
 
 namespace cf {
-    // Inlined-construction mirrors for the CChain tail sub-objects. Retail
-    // initializes each with a tiny inlined ctor that stores its .data vtable
-    // pointer (and zeroes the leading counter), so these are plain structs
-    // with manual vptr fields, not polymorphic classes. The implicit CChain
-    // ctor then emits the retail construction order exactly (member -> two
-    // timers -> chance interleaved between the out-of-line actor-list / time /
-    // combo ctors).
-
-    // 0xEC: opaque body + vtable at +0xE8; ctor also resets the list via
-    // ChainList_Clear.
-    class CChainMemberInit {
-    public:
-        u8 unk0[0xE8];   //0x00
-        void* mVtbl;     //0xE8
-
-        CChainMemberInit() {
-            mVtbl = (void*)lbl_eu_80538284;
-            ChainList_Clear((CChainList*)this);
-        }
-    };
-
-    // 0x8: leading s16 counter + vtable at +0x4.
-    class CChainTimerInit {
-    public:
-        s16 unk0;        //0x0 (read/written signed by chain code)
-        u8 unk2[2];
-        void* mVtbl;     //0x4
-
-        CChainTimerInit() {
-            mVtbl = (void*)lbl_eu_80538278;
-            unk0 = 0;
-        }
-    };
-
-    // 0x18: counter, an embedded timer-vtable pointer at +0x4, and its own
-    // vtable at +0x10.
-    class CChainChanceInit {
-    public:
-        s16 mChainCount;  //0x0
-        u8 unk2[2];
-        void* mTimerVtbl; //0x4
-        u8 unk8[8];
-        void* mVtbl;      //0x10
-        s32 field_14;     //0x14 chain gauge accumulator (signed)
-
-        CChainChanceInit() {
-            mTimerVtbl = (void*)lbl_eu_80538278;
-            mVtbl = (void*)lbl_eu_8053826C;
-            mChainCount = 0;
-        }
-    };
-
     //size: 0x1F0C?
     class CChain {
     public:
@@ -107,11 +49,11 @@ namespace cf {
             CChainHeadFields mHead;  // typed head member used by the chain state machine
         };
         CChainActorList mChainActorList; //0x18
-        CChainMemberInit mChainMember; //0x1DC8
-        CChainTimerInit mChainTimer1; //0x1EB4
-        CChainTimerInit mChainTimer2; //0x1EBC
+        CChainMember mChainMember; //0x1DC8
+        CChainTimer mChainTimer1; //0x1EB4
+        CChainTimer mChainTimer2; //0x1EBC
         CChainTime mChainTime; //0x1EC4
-        CChainChanceInit mChainChance; //0x1EDC
+        CChainChance mChainChance; //0x1EDC
         CChainCombo mChainCombo; //0x1EF4
         u8 unk1F0C[0x14];
         void UpdatePerFrame();

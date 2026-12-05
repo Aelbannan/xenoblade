@@ -769,13 +769,8 @@ UNIT_RULES: dict[str, UnitRules] = {
         ),
     ),
     "kyoshin/cf/chain/CChainTimer.o": UnitRules(
-        # Class data dissolves to split blobs: vtables identified by their
-        # __dt__ slots (80538348 = Flusher<CfObjectActor>, 80538278 =
-        # CChainTimer); RTTI name strings by content (8050EDF0 / 8050ED30);
-        # int->double magic 2^52+2^31 -> lbl_eu_80668AA0.
-        exact_renames=(
-            ("__vt__Q22cf11CChainTimer", "lbl_eu_80538278"),
-        ),
+        # int->double magic 2^52+2^31 -> lbl_eu_80668AA0. (The CChainTimer
+        # vtable rename retired: 0x80538278 is __vt__Q22cf11CChainTimer.)
         pool_patterns=(
             (struct.pack(">II", 0x43300000, 0x80000000), "lbl_eu_80668AA0"),
         ),

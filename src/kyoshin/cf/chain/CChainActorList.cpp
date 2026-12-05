@@ -961,8 +961,9 @@ void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
 extern __declspec(section ".sdata2") float lbl_eu_80668A80[2] = { 0.0f, 0.0f };
 #pragma section data_type ".data" ".data"
 
-// --- hand-built retail tables (splits: .rodata 8050ED18-8050EE10,
-// .sdata 80662A40-80662A90) ---
+// --- hand-built retail tables (splits: .rodata 8050ED58-8050EE10,
+// .sdata 80662A58-80662A90; the CChainChance/Timer/Member typeinfo before
+// them is compiler-emitted by CChain.o) ---
 // Retail keeps RTTI name strings, two tuning tables, ten 8-byte typeinfo
 // pairs ({classname, base-or-0}, cf. CScrollBar's RTTI pair) and one s32
 // counter in this TU. The TU compiles -RTTI off (configure.py), so MWCC
@@ -973,9 +974,6 @@ extern __declspec(section ".sdata2") float lbl_eu_80668A80[2] = { 0.0f, 0.0f };
 // .sdata typeinfo pairs (retail order; E5's second word names the .data
 // triple lbl_eu_80538320, still rule-stripped, so it links UNDEF for now).
 extern u8 lbl_eu_80538320[];
-__declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf12CChainChance[2] = { (void*)&"cf::CChainChance"[0], 0 };
-__declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf11CChainTimer[2] = { (void*)&"cf::CChainTimer"[0], 0 };
-__declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf12CChainMember[2] = { (void*)&"cf::CChainMember"[0], 0 };
 __declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf11CChainActor[2] = { (void*)&"cf::CChainActor"[0], 0 };
 __declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf15CChainActorList[2] = { (void*)&"cf::CChainActorList"[0], 0 };
 __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A68[2] = { (void*)&"reslist<cf::CChainActor *>"[0], lbl_eu_80538320 };
@@ -992,9 +990,9 @@ extern "C" __declspec(section ".rodata") __attribute__((used)) float lbl_eu_8050
 __declspec(section ".rodata") __attribute__((used)) char lbl_eu_8050EDF0[0x20] = "cf::Flusher<cf::CfObjectActor>";
 __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A88[2] = { lbl_eu_8050EDF0, 0 };
 
-// --- hand-built retail .data (splits: .data 8053826C-80538358, 0xEC) ---
-// Retail .data is the CChain* vtable run, all zero bytes + ADDR32 slots:
-//   8053826C/78/84 (0xC) CChainChance/CChainTimer/CChainMember vtables
+// --- hand-built retail .data (splits: .data 80538290-80538358, 0xC8) ---
+// Retail .data is the CChain* vtable run, all zero bytes + ADDR32 slots
+// (the CChainChance/Timer/Member vtables before it are CChain.o's):
 //   80538290 (0x78)      CChainActor vtable (the +0x70 vptr the Pc/Ene ctors
 //                        store by hand)
 //   80538308 (0xC)       CChainActorList vtable
@@ -1003,16 +1001,12 @@ __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A88[2] = { 
 //   8053832C (0xC)       _reslist_base<CChainActor*> vtable
 //   80538338 (0x10)      CChainTemp vtable
 //   80538348 (0x10)      Flusher<CfObjectActor> vtable
-// The first four are typed here (word 0 = the .sdata RTTI pair above, word 1
-// the zero offset-to-top, then the dtor and -- for the actor table -- the 27
-// C-linkage virtual slots, all defined by CChain.o in the link). They occupy
-// exactly retail 0x00-0x9C, so MWCC's own vtable run for this TU (the
+// The actor table is typed here (word 0 = the .sdata RTTI pair above, word 1
+// the zero offset-to-top, then the dtor and the 27 C-linkage virtual slots,
+// all defined by CChain.o in the link). It occupies exactly retail
+// 0x00-0x78, so MWCC's own vtable run for this TU (the
 // CChainActorList/reslist/_reslist_base vtables its ctor/dtor vptr stores
-// need) lands on retail 0x9C/0xA8/0xB4 and the rule renames the first two
-// back onto their retail labels; see below for the 0x2C residual.
-extern "C" void* __dt__Q22cf12CChainChanceFv(void*, int);
-extern "C" void* __dt__Q22cf11CChainTimerFv(void*, int);
-extern "C" void* __dt__Q22cf12CChainMemberFv(void*, int);
+// need) lands on retail 0x78/0x84/0x90; see below for the 0x2C residual.
 extern "C" void* __dt__Q22cf11CChainActorFv(void*, int);
 extern "C" void CChain_setFieldAndClear(void*, int);
 extern "C" int CChainActor_CheckReady(cf::CChainActor* self, int param);
@@ -1038,26 +1032,9 @@ extern "C" void CChainActor_FwdRunKey(u8* self, u32 key);
 extern "C" void CChainActor_NotifyBattleObj(u8* self);
 int CChain_getZero_A9D0();
 
-__declspec(section ".data") __attribute__((used, aligned(4)))
-void* lbl_eu_8053826C[3] = {
-    __RTTI__Q22cf12CChainChance, 0, (void*)__dt__Q22cf12CChainChanceFv,
-};
-__declspec(section ".data") __attribute__((used, aligned(4)))
-void* lbl_eu_80538278[3] = {
-    __RTTI__Q22cf11CChainTimer, 0, (void*)__dt__Q22cf11CChainTimerFv,
-};
-__declspec(section ".data") __attribute__((used, aligned(4)))
-void* lbl_eu_80538284[3] = {
-    __RTTI__Q22cf12CChainMember, 0, (void*)__dt__Q22cf12CChainMemberFv,
-};
 // CChainActor vtable (0x78): header [RTTI, 0] + 28 slots, retail order.
-// MWCC aligns an object whose size is a multiple of 8 to 8 bytes, so a single
-// 0x78 array would land at 0x28 (retail 0x24) and push the compiler's vtable
-// run off retail 0x9C/0xA8. Split 29 words + 1 word (both size%8 == 4) keeps
-// the table at 0x24 with all 29 relocs in retail order; the last word is the
-// same table's slot 29 (see the wave-DL7 report).
 extern "C" __declspec(section ".data") __attribute__((used, aligned(4)))
-u32 lbl_eu_80538290[29] = {
+u32 lbl_eu_80538290[30] = {
     (u32)__RTTI__Q22cf11CChainActor, 0, (u32)&__dt__Q22cf11CChainActorFv,
     (u32)CChain_setFieldAndClear,      // +0x0C  (slot 2)
     (u32)::CChainActor_CleanupVoiceEnd,  // +0x10
@@ -1085,9 +1062,6 @@ u32 lbl_eu_80538290[29] = {
     (u32)CChainActor_FetchRunKey,      // +0x68
     (u32)CChainActor_FwdRunKey,        // +0x6C
     (u32)CChainActor_NotifyBattleObj,  // +0x70
-};
-__declspec(section ".data") __attribute__((used, aligned(4)))
-u32 lbl_eu_80538290_slot29[1] = {
-    (u32)CChain_getZero_A9D0,          // +0x74 (table word 29)
+    (u32)CChain_getZero_A9D0,          // +0x74
 };
 

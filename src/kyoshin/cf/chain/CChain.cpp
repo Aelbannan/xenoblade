@@ -121,7 +121,7 @@ void CChain_AccumGaugeDelta(cf::CChain* self, cf::CChainFlag* flag, float f1) {
                 if (inHigh == 0) flag = 0;
             }
             if (flag == 0) return;
-            cf::CChainChanceInit* tail =
+            cf::CChainChance* tail =
                 &self->mChainChance;
             int sum = tail->field_14 + (int)f1;
             tail->field_14 = sum;

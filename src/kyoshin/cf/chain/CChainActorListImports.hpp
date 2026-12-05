@@ -73,7 +73,7 @@ struct CChainVtblActor {
 struct CChainVtblSub {
     u8 bytes[0x10];
 };
-extern "C" u32 lbl_eu_80538290[29];  // defined in CChainActorList.cpp (retail 0x78 table, 4-aligned form)
+extern "C" u32 lbl_eu_80538290[30];  // defined in CChainActorList.cpp (retail 0x78 table)
 extern CChainVtblActor lbl_eu_805384E0;
 extern CChainVtblActor lbl_eu_80538458;
 extern CChainVtblSub lbl_eu_80538338;

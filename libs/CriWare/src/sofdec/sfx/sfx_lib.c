@@ -11,12 +11,12 @@ extern void* SFXSUD_Create(void);
 extern void SFXZ_Destroy(void* self);
 extern void SFXA_Destroy(void* self);
 // name-guess: retail .rodata 0x8051D178 is the SFX/WII version string that
-// SFX_Init stores in sfxlib_header's default-error-function slot.
+// SFX_Init stores in sfx_dummy.
 const char sCriSfxVersion[] = "\nCRI SFX/WII Ver.2.48 Build:Oct 28 2009 11:38:06\n";
 void sfx_InitHn(SFXHandleState* hn, u32 width, u32 height);
 
 /* ---- SFX library global state ----
- * sfxlib_state is a 0x528-byte structure:
+ * sfx_libwork is a 0x528-byte structure:
  *   +0x00: init_count (number of times SFX_Init called)
  *   +0x04: max_handles
  *   +0x08: error_fn (function pointer)
@@ -48,34 +48,31 @@ typedef struct SFXLibState {
     u8 _518[0x10];        /* 0x518 - pad to 0x528 */
 } SFXLibState;
 
-/* The 0x10-byte header and the 0x528-byte library state are separate retail
- * objects; SFX_Init zeroes/reinits the library part. */
-typedef struct SFXLibHeader {
-    s32 init_count;                      /* 0x00 */
-    s32 field_0x04;                      /* 0x04 */
-    void (*default_error_fn)(u32, const char*); /* 0x08 */
-    u32 field_0x0C;                      /* 0x0C */
-} SFXLibHeader;
-SFXLibHeader sfxlib_header;
-SFXLibState sfxlib_state;
+/* JP map names: sfx_init_cnt, sfxcnv_forcesplit, sfx_dummy, sfx_libwork.
+ * The explicit zero initialisers keep sfx_init_cnt/sfxcnv_forcesplit ahead of
+ * the tentative sfx_dummy/sfx_libwork in .bss, as retail lays them out. */
+s32 sfx_init_cnt = 0;
+s32 sfxcnv_forcesplit = 0;
+s32 sfx_dummy;
+SFXLibState sfx_libwork;
 void SFX_Init(void) {
-    if (sfxlib_header.init_count < 1) {
-        sfxlib_header.default_error_fn = (void (*)(u32, const char*))sCriSfxVersion;
-        memset(&sfxlib_state, 0, sizeof(SFXLibState));
-        sfxlib_state.max_handles = 8;
-        sfxlib_state.ccirFx = 1;
+    if (sfx_init_cnt < 1) {
+        sfx_dummy = (s32)sCriSfxVersion;
+        memset(&sfx_libwork, 0, sizeof(SFXLibState));
+        sfx_libwork.max_handles = 8;
+        sfx_libwork.ccirFx = 1;
         CFT_Init();
         SFXSUD_Init();
         SFXZ_Init();
         SFXA_Init();
-        sfxlib_header.field_0x04 = 0;
-        sfxlib_header.init_count++;
+        sfxcnv_forcesplit = 0;
+        sfx_init_cnt++;
     }
 }
 
 void SFX_SetErrFn(void (*fn)(u32, const char*), u32 arg) {
-    sfxlib_state.error_fn = fn;
-    sfxlib_state.error_arg = arg;
+    sfx_libwork.error_fn = fn;
+    sfx_libwork.error_arg = arg;
 }
 
 /* Walk the handle pool for a free slot; returns the slot pointer or NULL.
@@ -85,8 +82,8 @@ static inline SFXHandlePoolEntry* SFX_FindFreeHandle(void) {
     SFXHandlePoolEntry* p;
     s32 count;
 
-    p = sfxlib_state.handle;
-    count = sfxlib_state.max_handles;
+    p = sfx_libwork.handle;
+    count = sfx_libwork.max_handles;
     while (count > 0) {
         if (p->active == 0) {
             return p;
@@ -109,9 +106,9 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
 
     /* The work buffer size must be at least 0x301F bytes. */
     if ((unsigned long long)(long long)height < 12319ULL) {
-        sfxlib_state.error_count++;
-        if (sfxlib_state.error_fn) {
-            sfxlib_state.error_fn(sfxlib_state.error_arg,
+        sfx_libwork.error_count++;
+        if (sfx_libwork.error_fn) {
+            sfx_libwork.error_fn(sfx_libwork.error_arg,
                                   "E201194: sfx_InitHn: work size is short.");
         }
         return NULL;
@@ -121,9 +118,9 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
 
     zmv = SFXZ_Create();
     if (zmv == NULL) {
-        sfxlib_state.error_count++;
-        if (sfxlib_state.error_fn) {
-            sfxlib_state.error_fn(sfxlib_state.error_arg,
+        sfx_libwork.error_count++;
+        if (sfx_libwork.error_fn) {
+            sfx_libwork.error_fn(sfx_libwork.error_arg,
                                   "E201281: SfxZHn: can't create.");
         }
         if (hn != NULL) {
@@ -132,7 +129,7 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
             hn->active = 0;
             SFXZ_Destroy(z);
             SFXA_Destroy((void*)a);
-            sfxlib_state.init_count--;
+            sfx_libwork.init_count--;
         }
         return NULL;
     }
@@ -142,13 +139,13 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
     alp = SFXA_Create();
     if (alp != NULL) {
         hn->field_0x30 = (u32)alp;
-        sfxlib_state.init_count++;
+        sfx_libwork.init_count++;
         return (SFXHandleState*)hn;
     }
 
-    sfxlib_state.error_count++;
-    if (sfxlib_state.error_fn) {
-        sfxlib_state.error_fn(sfxlib_state.error_arg,
+    sfx_libwork.error_count++;
+    if (sfx_libwork.error_fn) {
+        sfx_libwork.error_fn(sfx_libwork.error_arg,
                               "E202011: SfxAHn: can't create.");
     }
     if (hn != NULL) {
@@ -157,7 +154,7 @@ SFXHandleState* SFX_Create(u32 width, s32 height) {
         hn->active = 0;
         SFXZ_Destroy(z);
         SFXA_Destroy((void*)a);
-        sfxlib_state.init_count--;
+        sfx_libwork.init_count--;
     }
     return NULL;
 }
@@ -190,22 +187,22 @@ void SFX_Destroy(SFXHandleState* hn) {
     hn->active = 0;
     SFXZ_Destroy(zmv);
     SFXA_Destroy((void*)f30);
-    sfxlib_state.init_count--;
+    sfx_libwork.init_count--;
 }
 
 void SFXLIB_Error(void* self, void* stmInf, const char* msg) {
-    void (*fn)(u32, const char*) = sfxlib_state.error_fn;
-    u32 arg = sfxlib_state.error_arg;
-    sfxlib_state.error_count++;
+    void (*fn)(u32, const char*) = sfx_libwork.error_fn;
+    u32 arg = sfx_libwork.error_arg;
+    sfx_libwork.error_count++;
     if (fn) {
         fn(arg, msg);
     }
 }
 
 u32 SFX_SetCcirFx(void) {
-    return sfxlib_state.ccirFx;
+    return sfx_libwork.ccirFx;
 }
 
 u32 SFX_GetForceSplitField(void) {
-    return sfxlib_header.field_0x04;
+    return sfxcnv_forcesplit;
 }

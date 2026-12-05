@@ -180,10 +180,10 @@ void *gcCiGetInterface(void) {
 
     t = gcci_unk0;
     gcci_unk0 = t;
+    memset(gcci_sub_work, 0, GCI_NAME_MAX);
     gcci_errfn = NULL;
     gcci_errarg = NULL;
     memset(&gcci_status, 0, sizeof(GciStatus));
-    memset(gcci_sub_work, 0, GCI_NAME_MAX);
     return (void *)&gcci_iface;
 }
 

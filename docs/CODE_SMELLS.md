@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7786 |
-| extern "C" declarations (non-lbl_*, imports) | 3328 |
-| extern "C" definitions (forced names) | 1789 |
-| `self`/register-style params | 9010 |
-| `void*` (params + locals) | 6128 |
+| extern "C" (total lines) | 7771 |
+| extern "C" declarations (non-lbl_*, imports) | 3326 |
+| extern "C" definitions (forced names) | 1788 |
+| `self`/register-style params | 9009 |
+| `void*` (params + locals) | 6127 |
 | raw pointer offset arithmetic | 1990 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
@@ -237,8 +237,8 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CLight.cpp | 0 | 6 | 9 | 1 | 15 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 14 |
 | libs/monolib/src/scn/CMdlAnmEye.cpp | 1 | 4 | 8 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlAnmUV.cpp | 2 | 3 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CMdlDynamics.cpp | 33 | 2 | 101 | 48 | 33 | 19 | 0 | 0 | 2 | 0 | 0 | 0 | 55 | 35 |
-| libs/monolib/src/scn/CMdlLook.cpp | 3 | 3 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| libs/monolib/src/scn/CMdlDynamics.cpp | 32 | 2 | 100 | 48 | 33 | 19 | 0 | 0 | 2 | 0 | 0 | 0 | 55 | 35 |
+| libs/monolib/src/scn/CMdlLook.cpp | 2 | 2 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/scn/CMdlMaterial.cpp | 5 | 8 | 4 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
 | libs/monolib/src/scn/CMdlMouth.cpp | 1 | 2 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScn.cpp | 1 | 26 | 33 | 12 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 3 | 3 |
@@ -1693,7 +1693,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CMdlDynamics.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 19,
-  "extern_c_nonlbl_decl": 33,
+  "extern_c_nonlbl_decl": 32,
   "extern_c_nonlbl_def": 2,
   "goto_count": 2,
   "init_side_effect": 0,
@@ -1701,20 +1701,20 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 55,
   "ptr_sites_accepted": 35,
   "schedule_pragma": 0,
-  "self_params": 101,
+  "self_params": 100,
   "void_ptr": 48
  },
  "libs/monolib/src/scn/CMdlLook.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "ptr_arith": 1,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
   "self_params": 1,
-  "void_ptr": 2
+  "void_ptr": 1
  },
  "libs/monolib/src/scn/CMdlMaterial.cpp": {
   "asm_insn_shim": 0,

@@ -98,12 +98,20 @@ extern "C" void simSetValue7E8(void* model, s32 flag);
 float scaleByGlobal(float val);
 void zeroFirstWord(void* self);   // zero the u32 at self
 void ScnFilterMan_setFlags(u32* self, u32 flags); // OR flag bits
-// "DCbal"/"DCpla"/"DCcyl" tag-pointer table (defined in CMdlLook.cpp)
-extern "C" u32 sMdlAnchorTagNames[3];
+// Anchor-node tag names scanned by MdlDyn_BuildElem.
+static const char sAnchorTagBalance[6] = "DCbal";
+static const char sAnchorTagPlay[6] = "DCpla";
+static const char sAnchorTagCycle[6] = "DCcyl";
+const char* sMdlAnchorTagNames[3] = { sAnchorTagBalance, sAnchorTagPlay, sAnchorTagCycle };
 extern const char lbl_eu_80524840[]; // "Dwet\0Ddmp\0Dsta\0Dbld\0Dlrx..." tags
 
-extern const char lbl_eu_80570230[]; // panic file name (shape payload checks)
-extern const char lbl_eu_80570208[]; // panic message (shape payload checks)
+// nw4r g3d ResCommon data-pointer check (g3d_rescommon_ac.h line 0x8f).
+// Its literals are emitted after the vtable, at the end of the .data section.
+inline void ResCommonCheckData(const void* mpData) {
+    if (mpData == NULL) {
+        nw4r::db::Panic("g3d_rescommon_ac.h", 0x8f, "NW4R:Pointer must not be NULL (mpData)");
+    }
+}
 
 // Element-array allocator used by MdlDyn_ScanShapes.
 void* scnImN4PoolAlloc(void* heap, u32 size);
@@ -111,15 +119,6 @@ extern "C" s32 scnImN4PoolHasSpc(void* heap, u32 size); // heap space query
 extern "C" u32 Scn_CallUnk8C_V8(void* scene); // scene -> mtl::ALLOC_HANDLE
 extern "C" void simMarkTree100000(CScnItemModel* self, u32 param);
 
-// CMdlDynamics retail vtable (3 entries, 0xC bytes) lives in retail .data.
-struct CMdlDynamicsVtbl {
-    u32 entry0;
-    u32 entry1;
-    u32 entry2;
-};
-extern "C" void __dt__12CMdlDynamicsFv(void* self, int flags);
-extern "C" u32 __RTTI__12CMdlDynamics[2]; // .sdata RTTI locator (defined bottom)
-extern "C" u32 lbl_eu_805701FC[19]; // .data vtable + strings (defined bottom)
 
 // Retail nw4r math kernels (PS-asm bodies in nw4r/src/math/math_types.cpp;
 // math_types.h only declares the inline PSMTXConcat-based MTX34Mult overload).
@@ -162,9 +161,9 @@ CMdlDynBuffer::~CMdlDynBuffer() {
 class CMdlDynamics {
 public:
     CMdlDynamics();
-    ~CMdlDynamics();
+    virtual ~CMdlDynamics();
 
-    CMdlDynamicsVtbl* vtbl; // 0x0
+    // 0x0: vtable
     u32 field_0x4;          // 0x4
     // Two dynamic buffers; destroyed in reverse declaration order.
     CMdlDynBuffer buf08;    // 0x8 (list-pointer array)
@@ -173,7 +172,6 @@ public:
 };
 
 CMdlDynamics::CMdlDynamics() {
-    vtbl = (CMdlDynamicsVtbl*)lbl_eu_805701FC;
     field_0x4 = 0;
     buf08.field_0x0 = 0;
     buf08.field_0x4 = 0;
@@ -345,21 +343,15 @@ void MdlDyn_ScanShapes(CMdlDynamics* self) {
         } else {
             d = NULL;
         }
-        if (d == NULL) {
-            nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-        }
+        ResCommonCheckData(d);
 
         s32 shape = 0;
         if (d->kind >= 5u) {
             // Signature half: "WC", each byte re-validated through the
             // checked accessor (null-checked per read, like retail).
-            if (d == NULL) {
-                nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-            }
+            ResCommonCheckData(d);
             if (d->sig[0] == 'W') {
-                if (d == NULL) {
-                    nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-                }
+                ResCommonCheckData(d);
                 if (d->sig[1] == 'C') {
                     // Second accessor pass over the same node.
                     if (node == NULL) {
@@ -372,68 +364,35 @@ void MdlDyn_ScanShapes(CMdlDynamics* self) {
                     } else {
                         d2 = NULL;
                     }
-                    if (d2 == NULL) {
-                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                        lbl_eu_80570208);
-                    }
+                    ResCommonCheckData(d2);
                     if (d2->kind >= 5u) {
-                        if (d2 == NULL) {
-                            nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                            lbl_eu_80570208);
-                        }
+                        ResCommonCheckData(d2);
                         if (d2->sig[2] == 'B') {
-                            if (d2 == NULL) {
-                                nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                lbl_eu_80570208);
-                            }
+                            ResCommonCheckData(d2);
                             if (d2->sig[3] == 'a') {
-                                if (d2 == NULL) {
-                                    nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                    lbl_eu_80570208);
-                                }
+                                ResCommonCheckData(d2);
                                 if (d2->sig[4] == 'l') {
-                                    if (d2 == NULL) {
-                                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                        lbl_eu_80570208);
-                                    }
+                                    ResCommonCheckData(d2);
                                     shape = 1;
                                 }
                             }
                         }
                         if (d2->sig[2] == 'P') {
-                            if (d2 == NULL) {
-                                nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                lbl_eu_80570208);
-                            }
+                            ResCommonCheckData(d2);
                             if (d2->sig[3] == 'l') {
-                                if (d2 == NULL) {
-                                    nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                    lbl_eu_80570208);
-                                }
+                                ResCommonCheckData(d2);
                                 if (d2->sig[4] == 'a') {
-                                    if (d2 == NULL) {
-                                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                        lbl_eu_80570208);
-                                    }
+                                    ResCommonCheckData(d2);
                                     shape = 2;
                                 }
                             }
                         }
                         if (d2->sig[2] == 'C') {
-                            if (d2 == NULL) {
-                                nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                lbl_eu_80570208);
-                            }
+                            ResCommonCheckData(d2);
                             if (d2->sig[3] == 'y') {
-                                if (d2 == NULL) {
-                                    nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                    lbl_eu_80570208);
-                                }
+                                ResCommonCheckData(d2);
                                 if (d2->sig[4] == 'l') {
-                                    if (d2 == NULL) {
-                                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                        lbl_eu_80570208);
-                                    }
+                                    ResCommonCheckData(d2);
                                     shape = 3;
                                 }
                             }
@@ -479,69 +438,38 @@ void MdlDyn_ScanShapes(CMdlDynamics* self) {
             } else {
                 d = NULL;
             }
-            if (d == NULL) {
-                nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-            }
+            ResCommonCheckData(d);
 
             s32 shape = 0;
             if (d->kind >= 5u) {
                 // Tag dispatch only (no "WC" gate in this pass).
-                if (d == NULL) {
-                    nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-                }
+                ResCommonCheckData(d);
                 if (d->sig[2] == 'B') {
-                    if (d == NULL) {
-                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                        lbl_eu_80570208);
-                    }
+                    ResCommonCheckData(d);
                     if (d->sig[3] == 'a') {
-                        if (d == NULL) {
-                            nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                            lbl_eu_80570208);
-                        }
+                        ResCommonCheckData(d);
                         if (d->sig[4] == 'l') {
-                            if (d == NULL) {
-                                nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                lbl_eu_80570208);
-                            }
+                            ResCommonCheckData(d);
                             shape = 1;
                         }
                     }
                 }
                 if (d->sig[2] == 'P') {
-                    if (d == NULL) {
-                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                        lbl_eu_80570208);
-                    }
+                    ResCommonCheckData(d);
                     if (d->sig[3] == 'l') {
-                        if (d == NULL) {
-                            nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                            lbl_eu_80570208);
-                        }
+                        ResCommonCheckData(d);
                         if (d->sig[4] == 'a') {
-                            if (d == NULL) {
-                                nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                lbl_eu_80570208);
-                            }
+                            ResCommonCheckData(d);
                             shape = 2;
                         }
                     }
                 }
                 if (d->sig[2] == 'C') {
-                    if (d == NULL) {
-                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                        lbl_eu_80570208);
-                    }
+                    ResCommonCheckData(d);
                     if (d->sig[3] == 'y') {
-                        if (d == NULL) {
-                            nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                            lbl_eu_80570208);
-                        }
+                        ResCommonCheckData(d);
                         if (d->sig[4] == 'l') {
-                            if (d == NULL) {
-                                nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                                lbl_eu_80570208);
-                            }
+                            ResCommonCheckData(d);
                             shape = 3;
                         }
                     }
@@ -840,7 +768,7 @@ void MdlDyn_BuildElem(MdlDynObj* model, CMdlDynList* list, u32 index) {
     u32 ids[36];
     u32 matchCount = 0;
     for (u32 j = 0; j < 3; j++) {
-        const char* tagName = (const char*)sMdlAnchorTagNames[j];
+        const char* tagName = sMdlAnchorTagNames[j];
         found = MdlDyn_FindDictEntry(&dictA, tagName);
         MdlDyn_StoreEntryPtr((u8*)&entry, &found);
         if (!MdlDyn_HasDictEntry(&entry)) {
@@ -2450,21 +2378,15 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
         } else {
             d = NULL;
         }
-        if (d == NULL) {
-            nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-        }
+        ResCommonCheckData(d);
 
         // "DJ" dynamics-tag check (each tag byte re-validated through the
         // checked accessor, like retail).
         int shape = 0;
         if (d->kind >= 2u) {
-            if (d == NULL) {
-                nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-            }
+            ResCommonCheckData(d);
             if (d->sig[0] == 'D') {
-                if (d == NULL) {
-                    nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-                }
+                ResCommonCheckData(d);
                 if (d->sig[1] == 'J') {
                     shape = 1;
                 }
@@ -2499,21 +2421,13 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
                 } else {
                     dd = NULL;
                 }
-                if (dd == NULL) {
-                    nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-                }
+                ResCommonCheckData(dd);
 
                 int m = 0;
                 if (dd->kind >= 2u) {
-                    if (dd == NULL) {
-                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                        lbl_eu_80570208);
-                    }
+                    ResCommonCheckData(dd);
                     if (dd->sig[0] == 'D') {
-                        if (dd == NULL) {
-                            nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                            lbl_eu_80570208);
-                        }
+                        ResCommonCheckData(dd);
                         if (dd->sig[1] == 'J') {
                             m = 1;
                         }
@@ -2556,21 +2470,13 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
                         d2 = NULL;
                     }
                 }
-                if (d2 == NULL) {
-                    nw4r::db::Panic(lbl_eu_80570230, 0x8f, lbl_eu_80570208);
-                }
+                ResCommonCheckData(d2);
 
                 int m2 = 0;
                 if (d2->kind >= 2u) {
-                    if (d2 == NULL) {
-                        nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                        lbl_eu_80570208);
-                    }
+                    ResCommonCheckData(d2);
                     if (d2->sig[0] == 'D') {
-                        if (d2 == NULL) {
-                            nw4r::db::Panic(lbl_eu_80570230, 0x8f,
-                                            lbl_eu_80570208);
-                        }
+                        ResCommonCheckData(d2);
                         if (d2->sig[1] == 'J') {
                             m2 = 1;
                         }
@@ -2728,25 +2634,7 @@ u8* MdlDyn_ResolveSubData(CMdlDynHolder* self) {
 
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x805701FC-0x80570248 (76B): CMdlDynamics vtable + assert strings.
-// Defined as one big-endian u32[19] so MWCC emits a single 76-byte .data object
-// with the retail byte-exact layout (no 8-alignment gaps between sub-objects;
-// retail packs the strings at offset 0xC, i.e. 4-aligned).
-extern "C" u32 lbl_eu_805701FC[19] = {
-    // vtable: { RTTI locator, 0, dtor }
-    (u32)&__RTTI__12CMdlDynamics, 0x00000000, (u32)&__dt__12CMdlDynamicsFv,
-    // "NW4R:Pointer must not be NULL (mpData)\0" (39B) + 1B pad, as words
-    0x4E573452, 0x3A506F69, 0x6E746572, 0x206D7573, 0x74206E6F, 0x74206265,
-    0x204E554C, 0x4C20286D, 0x70446174, 0x61290000,
-    // "g3d_rescommon_ac.h\0" (19B) + 5B tail pad, as words
-    0x6733645F, 0x72657363, 0x6F6D6D6F, 0x6E5F6163, 0x2E680000, 0x00000000,
-};
-
-
 // assert format strings.
-extern "C" __declspec(align(4)) const char lbl_eu_80524830[0x10] = {
-    0x43,0x4D,0x64,0x6C,0x44,0x79,0x6E,0x61,0x6D,0x69,0x63,0x73,0x00,0x00,0x00,0x00,
-};  // "CMdlDynamics\0" + 3B pad
 extern "C" __declspec(align(4)) const char lbl_eu_80524840[0x30] = {
     0x44,0x77,0x65,0x74,0x00,0x44,0x64,0x6D,0x70,0x00,0x44,0x73,0x74,0x61,0x00,0x44,
     0x62,0x6C,0x64,0x00,0x44,0x6C,0x72,0x78,0x00,0x44,0x6C,0x72,0x79,0x00,0x44,0x6C,
@@ -2761,7 +2649,6 @@ extern "C" __declspec(align(4)) const char lbl_eu_80524870[0x18] = {
 // The last "ref" slot carries 4 zero pad bytes (retail +0x1C tail); merging
 // them into a non-zero object keeps them in .sdata (a plain zero-init array
 // would land in .sbss).
-extern "C" u32 __RTTI__12CMdlDynamics[2] = { (u32)&lbl_eu_80524830, 0x00000000 };
 extern char lbl_eu_80663CB8[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CBC[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CC0[4] = { 'r','e','f',0 };

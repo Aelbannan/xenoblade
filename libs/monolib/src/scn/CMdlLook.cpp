@@ -15,7 +15,10 @@
 // Model-look controller: keeps a set of vectors/scales synced to a model.
 class CMdlLook {
 public:
-    void* field_0x00;          // vtable (blob-owned)
+    CMdlLook();
+    virtual ~CMdlLook();
+
+    // 0x00: vtable
     u8 field_0x04[0x0c];
     ml::CVec3 field_0x10[2];   // 0x10 per-slot axis vectors
     ml::CVec3 field_0x28;      // 0x28 current facing vector
@@ -28,9 +31,6 @@ public:
     u32 field_0x70;            // 0x70 slot index (-1 = none)
     u8 field_0x74[0x734];
     u32 field_0x7a8;           // 0x7a8 mode flags (bit0 = local-space aim)
-
-    CMdlLook();
-    ~CMdlLook();
 };
 
 // Model-side object queried by aimMdlLook.
@@ -51,8 +51,6 @@ extern const char lbl_eu_805262C8[];
 extern const char lbl_eu_8052ADB0[];
 extern const char lbl_eu_8052AD88[];
 
-extern "C" u32 lbl_eu_805701E0[0x4];
-
 // Stripped retail placeholder symbols need C linkage to emit matching
 // reloc names; noinline keeps MWCC from folding them into syncMdlLookSlots.
 extern "C" void scnImN4AddFrameId(u8* model);
@@ -61,7 +59,6 @@ void aimMdlLook(CMdlLook* look, u8* unk, u32 a, u32 b);
 
 // Model-look controller ctor: vtable + zeroed vectors, cleared slots.
 CMdlLook::CMdlLook() {
-    field_0x00 = &lbl_eu_805701E0;
     field_0x58.set(lbl_eu_8066B370, lbl_eu_8066B370, lbl_eu_8066B370);
     field_0x6c = (u32)-1;
     field_0x70 = (u32)-1;
@@ -325,29 +322,13 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// forward refs (in-block definitions + foreign data labels)
-extern "C" const char lbl_eu_80524810[0x9];
-extern "C" u32 __RTTI__8CMdlLook[0x2];
-// foreign function pointers (namespace-scoped extern "C" so the
-// declarations cannot collide with in-scope class members; the
-// C linkage keeps the emitted reloc names unmangled)
-namespace D2Blob {
-extern "C" void __dt__8CMdlLookFv();
-}
+// The vtable, its RTTI record and the "CMdlLook" type string are emitted by
+// the compiler for the virtual dtor above.
 
-// [.data] 0x805701E0-0x805701FC (28 bytes)
-extern "C" u32 lbl_eu_805701E0[0x4] = { (u32)&__RTTI__8CMdlLook, 0x00000000, (u32)&D2Blob::__dt__8CMdlLookFv, 0x00000000 };
-static const char sAnchorTagBalance[6] = "DCbal";
-static const char sAnchorTagPlay[6] = "DCpla";
-static const char sAnchorTagCycle[6] = "DCcyl";
-extern "C" u32 sMdlAnchorTagNames[0x3] = { (u32)&sAnchorTagBalance, (u32)&sAnchorTagPlay, (u32)&sAnchorTagCycle };
-
-// [.rodata] 0x80524810-0x80524830 (32 bytes)
-extern "C" __declspec(align(4)) const char lbl_eu_80524810[0x9] = "CMdlLook";
+// [.rodata] 0x8052481C-0x80524830 (after the type string)
 extern "C" __declspec(align(4)) const char lbl_eu_8052481C[0x14] = "JUspA\0JUhead\0move";
 
-// [.sdata] 0x80663CA0-0x80663CB0 (16 bytes)
-extern "C" u32 __RTTI__8CMdlLook[0x2] = { (u32)&lbl_eu_80524810, 0x00000000 };
+// [.sdata] 0x80663CA8-0x80663CB0 (after the RTTI record)
 extern "C" u32 lbl_eu_80663CA8[0x1] = { 0x72656600 };
 extern "C" u32 lbl_eu_80663CAC[0x1] = { 0x72656600 };
 

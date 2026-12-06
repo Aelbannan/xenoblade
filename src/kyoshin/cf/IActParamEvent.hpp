@@ -1,6 +1,9 @@
 #pragma once
 
 struct CModelDispParent;
+struct CfMoveParam;
+struct CfMoveReqParam;
+struct CfMoveCd460Arg;
 
 // Retail interface at the +4 base of CModelDispMakeCrystal / CModelDispEquip /
 // CModelDisp, and the primary base of the cf::CfObjectImpl* classes. Its RTTI
@@ -8,7 +11,7 @@ struct CModelDispParent;
 // (__RTTI__14IActParamEvent) in CtrlEnemy.sdata. CModelDisp's base list names
 // it and its DESTROYBASE record names the 0x40 weak destructor emitted in
 // CfGameManager.o. The eight virtuals are listed in retail vtable order; the
-// no-op default bodies (retail actParamNop0..7) are defined in
+// no-op default bodies are defined in
 // CActParamData.cpp and appear unoverridden in the derived vtables
 // (CModelDispMakeCrystal uses all eight).
 //
@@ -23,13 +26,17 @@ public:
     // Slot 0 is overridden by CModelDisp (scan/rebind) and CModelDispEquip
     // (swap party equip), both taking (parent, kind, sub-index).
     virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
-    virtual void actParamNop1();
-    virtual void actParamNop2();
-    virtual void actParamNop3();
-    virtual void actParamNop4();
-    virtual void actParamNop7();
-    virtual void actParamNop5();
+    // Slots 1-7 (name-guess from the cf::CfObjectImplMove overriders). The
+    // first argument is the object that raised the event; the receivers
+    // compare it with the anim target they are bound to (CfObjectMove's +0xC4
+    // mTarget, a void*), so it is kept as void*.
+    virtual void onBattleEntry(void* src);                               // +0x10
+    virtual void driveRequest(void* src, CfMoveParam* param);            // +0x14
+    virtual void dispatchRequest(void* src, CfMoveReqParam* param);      // +0x18
+    virtual void driveMoveSounds();                                      // +0x1C
+    virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);      // +0x20
+    virtual void matchIdSetRegion(void* src, u32 region);                // +0x24
     // Last slot is overridden by CModelDisp (dispatch chain) and
-    // CModelDispEquip (replay slot anims), both taking (parent, anim arg).
-    virtual void actParamNop6(CModelDispParent* parent, void* arg);
+    // CModelDispEquip (replay slot anims) as well.
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
 };

@@ -278,16 +278,16 @@ void validateBlockData(){}
 void processBlockCore(void* self);
 void callBlockAt2E0(void* self) { processBlockCore((u8*)static_cast<CActParamData*>(self)->getResetBlock2E0()); }
 
-void IActParamEvent::actParamNop1() {}
-void IActParamEvent::actParamNop2() {}
-void IActParamEvent::actParamNop3() {}
-void IActParamEvent::actParamNop4() {}
+void IActParamEvent::onBattleEntry(void*) {}
+void IActParamEvent::driveRequest(void*, CfMoveParam*) {}
+void IActParamEvent::dispatchRequest(void*, CfMoveReqParam*) {}
+void IActParamEvent::driveMoveSounds() {}
 
 void processWithFlag24(){}
 
-void IActParamEvent::actParamNop5() {}
-void IActParamEvent::actParamNop6(CModelDispParent*, void*) {}
-void IActParamEvent::actParamNop7() {}
+void IActParamEvent::matchIdSetRegion(void*, u32) {}
+void IActParamEvent::driveTransition(void*, u32, u32, u32, u32) {}
+void IActParamEvent::triggerCamShake(void*, CfMoveCd460Arg*) {}
 
 void checkBlockBitFlag(){}
 void checkType3Data(){}

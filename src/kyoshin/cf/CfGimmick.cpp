@@ -82,9 +82,9 @@ CfGimmick::CfGimmick() {
 
 CfGimmick::~CfGimmick() {}
 
-void CfGimmick::CfGimmick_DetachManager(CfGameManager* other) {
+void CfGimmick::releaseEffect(CfObjectEff* eff) {
     CfGameManager* cur = field_78;
-    if (cur != other) return;
+    if (cur != (CfGameManager*)eff) return;
     cur->unkB0 = 0;
     field_78 = 0;
 }
@@ -1059,7 +1059,7 @@ int CfGimmick_CheckerBoxLocal(CfGimmickCollider* self, const ml::CVec3* point, c
 // (CfObject_pushRefreshValue); the sibling +0x9C (vec) / +0xC4 (float)
 // dispatches on the same object in CfGimmickElv match the CfObject-layout
 // slots too. The object itself is the createBattleActor product (back-pointer
-// at +0xB0, cleared by CfGimmick_DetachManager/CfGimmick_ClearManagerBinding), driven here through the
+// at +0xB0, cleared by releaseEffect/CfGimmick_ClearManagerBinding), driven here through the
 // CfObject view. The dispatch is the function's last statement, so MWCC
 // emits it as a tail call (bctr).
 void CfGimmick_PushRefreshValue(cf::CfGimmick* self, float value) {

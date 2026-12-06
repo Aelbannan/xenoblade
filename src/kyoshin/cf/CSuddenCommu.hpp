@@ -10,12 +10,12 @@ struct CSuddenCommuVoiceCue;
 namespace cf{
     //size: 0x30?
     // Real polymorphic class: MWCC emits __vt__ + RTTI in this TU (key function
-    // is the out-of-line virtual SuddenCommuClearCueSlot).
+    // is the out-of-line virtual releaseEffect).
     class CSuddenCommu : public IObjectInfo {
     public:
         CSuddenCommu();
         virtual ~CSuddenCommu(){}
-        virtual void SuddenCommuClearCueSlot();
+        virtual void releaseEffect(CfObjectEff* eff);
 
         //0x0: vtable
         //0x0-4: IObjectInfo?

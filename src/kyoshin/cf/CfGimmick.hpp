@@ -37,7 +37,7 @@ class CfGimmick : public IObjectInfo {
 public:
     CfGimmick();
     virtual ~CfGimmick();                                        // +0x08
-    virtual void CfGimmick_DetachManager(CfGameManager* other);  // +0x0C
+    virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
     virtual void CfGimmick_Update();                             // +0x10 (per-frame update; base no-op)
     virtual void GimNoopB();                                     // +0x14
     virtual void GimNoopC();                                     // +0x18

@@ -12,8 +12,8 @@
 // Retail .data/.sdata2/.sbss externs for the hand-built tables below.
 // Free-function spellings name the exact retail (link) symbols; the
 // .text of this TU never calls them (10/10 matched), they only feed
-// ADDR32 relocs. CfGimmick_DetachManager__Q22cf9CfGimmickFPQ22cf13CfGameManager is the
-// virtual cf::CfGimmick::CfGimmick_DetachManager (kyoshin/cf/CfGimmick.cpp).
+// ADDR32 relocs. releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff is the
+// virtual cf::CfGimmick::releaseEffect (kyoshin/cf/CfGimmick.cpp).
 extern "C" {
 void __dt__Q22cf12CfObjectTboxFv(void*, int); // ABI deleting dtor
 void __dt__Q22cf15CfGimmickObjectFv(void*, int); // ABI deleting dtor
@@ -35,7 +35,7 @@ void CObjectState_setStateBitMask0__Q22cf12CObjectStateFii(void);
 void CObjectState_setStateBitMask2__Q22cf12CObjectStateFv(void);
 void CObjectState_setStateBitMask3__Q22cf12CObjectStateFv(void);
 void CObjectState_setStateBitMask__Q22cf12CObjectStateFUl(void);
-void CfGimmick_DetachManager__Q22cf9CfGimmickFPQ22cf13CfGameManager(void);
+void releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff(void);
 void CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf(void);
 void CfObjectModel_getModelRate__Q22cf13CfObjectModelFv(void);
 void CfObjectModel_setModelRate__Q22cf13CfObjectModelFf(void);
@@ -291,7 +291,7 @@ void ResTbox_SetCellBit40(unsigned char* base, int idx1, int idx2, int idx3) {
 __declspec(section ".data") __attribute__((used, aligned(8)))
 const void* lbl_eu_80534F70[9] = {
     __RTTI__Q22cf15CfGimmickObject, 0, (const void*)__dt__Q22cf15CfGimmickObjectFv,
-    (const void*)CfGimmick_DetachManager__Q22cf9CfGimmickFPQ22cf13CfGameManager,
+    (const void*)releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff,
     (const void*)GimObjDriveStepMachine, (const void*)GimObjSetBusyBit,
     (const void*)GimObjClearStepBits, (const void*)GimObjFinishStep,
     (const void*)GimObjRebuildColliders,

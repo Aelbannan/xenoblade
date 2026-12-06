@@ -322,7 +322,7 @@ struct CSuddenCommuActorHead {
     u8 head_00[0x3E9C];              // bytes preceding moveSpot
 };
 
-void CSuddenCommu::SuddenCommuClearCueSlot() { field_20 = 0; }
+void CSuddenCommu::releaseEffect(CfObjectEff* eff) { field_20 = 0; }
 
 // Sudden-commu per-frame driver: only runs while the CfGameManager singleton
 // is absent (getInstance() == 0); otherwise just re-arms (SuddenCommuRearmTimer) and

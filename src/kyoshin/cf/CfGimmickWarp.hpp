@@ -18,7 +18,7 @@ class CfGimmickWarp : public CfGimmick {
 public:
     CfGimmickWarp(int row);
     virtual ~CfGimmickWarp();
-    virtual void CfGimmick_DetachManager(CfGameManager* other);  // +0x0C
+    virtual void releaseEffect(CfObjectEff* eff);                // +0x0C
     virtual void CfGimmick_Update();                             // +0x10
     virtual void CfGimmick_UpdateColliderMatrix();               // +0x20
 

@@ -2581,11 +2581,11 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
 
 // ---------------------------------------------------------------------------
 // us-801aa980: Like detachVisionEffect, but also clears the effect's owning
-// back-pointer before nulling the slot (retail releaseVisionEffect).
+// back-pointer before nulling the slot (IObjectInfo::releaseEffect).
 // ---------------------------------------------------------------------------
-void CVision::releaseVisionEffect(CVisionEffect* value) {
+void CVision::releaseEffect(CfObjectEff* eff) {
     for (int i = 0; i < 4; i++) {
-        if (this->effectArray[i] == (CVisionEffect*)value) {
+        if (this->effectArray[i] == (CVisionEffect*)eff) {
             CVisionEffect* e = this->effectArray[i];
             e->field_B0 = 0;
             this->effectArray[i] = 0;

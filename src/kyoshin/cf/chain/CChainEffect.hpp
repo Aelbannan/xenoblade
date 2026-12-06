@@ -8,7 +8,7 @@ namespace cf {
     class CChainEffect : public IObjectInfo {
     public:
         CChainEffect();
-        virtual void IObjectInfo_UnkVirtualFunc1(u32 obj);
+        virtual void releaseEffect(CfObjectEff* eff);
         virtual ~CChainEffect() {}
 
         //0x0: vtable

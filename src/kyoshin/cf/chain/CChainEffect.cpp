@@ -84,8 +84,8 @@ void chainBindEffectLink(cf::CChainEffect* self, int a, int b, int c, int d, int
 }
 
 // Release helper wrappers (targets 4-6).
-void cf::CChainEffect::IObjectInfo_UnkVirtualFunc1(u32 obj) {
-    if (obj != unk4) {
+void cf::CChainEffect::releaseEffect(CfObjectEff* eff) {
+    if ((u32)eff != unk4) {
         return;
     }
     unk4 = 0;

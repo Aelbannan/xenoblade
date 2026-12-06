@@ -171,7 +171,7 @@ void CfGimmickWarp::CfGimmick_Update() {
 }
 
 // An effect is being torn down: drop every effect binding.
-void CfGimmickWarp::CfGimmick_DetachManager(CfGameManager* other) {
+void CfGimmickWarp::releaseEffect(CfObjectEff* eff) {
     mEffect2 = 0;
     mEffect1 = 0;
     field_78 = 0;

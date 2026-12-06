@@ -520,7 +520,7 @@ namespace cf{
 
         CVision();
         virtual ~CVision();
-        virtual void releaseVisionEffect(CVisionEffect* eff);                       //0x0C
+        virtual void releaseEffect(CfObjectEff* eff);                               //0x0C
         virtual int tryEngageVisionCutscene(CVisionObjV* obj, CVisionObjV* target); //0x10
         virtual int setupVisionEngagement(void* obj, void* obj2);                   //0x14
         virtual void driveVisionFxUpdates();                                        //0x18

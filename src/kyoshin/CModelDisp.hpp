@@ -33,7 +33,7 @@ public:
     CModelDisp(u8* initParam);
     virtual ~CModelDisp();
     virtual void actParamNop0(CModelDispParent* parent, int kind, int index);
-    virtual void actParamNop6(CModelDispParent* parent, void* arg);
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
 
     void* mInitParam;            // 0x04 - init parameter
     CModelDispSub mSubs[3];      // 0x08 - three sub-objects

@@ -45,9 +45,6 @@
 //   emitted at that TU's tail. While the creation sites are parked nothing
 //   instantiates the vtable there, so the bodies are out-of-line members
 //   defined at the same place in CfGameManager.cpp.
-// - IObjectInfo's slot 1 (overridden by Move's clearLinkIfMatch thunk at
-//   +0xD0) is not declared in IObjectInfo yet; Move declares its primary-table
-//   stand-in so the later slots keep their retail offsets.
 
 namespace cf {
 
@@ -115,15 +112,13 @@ public:
     CfObjectImplMove() : mField14(0), mField18(0), mField1C(0) {}
     virtual ~CfObjectImplMove() {}
 
-    // Stand-in for the IObjectInfo slot-1 entry at +0xD0 (see header note).
-    virtual void objectInfoSlot1();                 // +0xD0
     virtual void onBattleChange();                  // +0xD4
     virtual void sweepMoveEffects();                // +0xD8
     virtual void noopDC();                          // +0xDC
     virtual void repositionEffect();                // +0xE0
     virtual CCharEffect* getCharEffect() = 0;       // +0xE4
     virtual void runEffectVirtuals();               // +0xE8
-    virtual void clearLinkIfMatch(void* link);      // +0xEC
+    virtual void releaseEffect(CfObjectEff* eff);   // +0xEC (IObjectInfo slot 1)
 
     u32 mField14;      // 0x14
     u32 mField18;      // 0x18

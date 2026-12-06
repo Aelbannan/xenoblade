@@ -38,7 +38,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/code_800B06A4.cpp | 1177 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 991 |
-| src/kyoshin/action/CActParamData.cpp | 975 |
+| src/kyoshin/action/CActParamData.cpp | 976 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
 
 ## Clean tier (accepted + smell-free body)
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4211 | 537900 |
+| **clean** | 4209 | 537792 |
 | accepted but dirty | 3694 | 561312 |
-| accepted, body unlocated | 3606 | 304116 |
+| accepted, body unlocated | 3608 | 304224 |
 
 - Clean TUs (every target clean): **71** / 667
 

@@ -546,18 +546,18 @@ int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
 #pragma optimize_for_size on
 // Scans sub-objects for one whose mpController matches param's field_0x3A0,
 // then dispatches getNextChainObj / setParam calls for active slots.
-void CModelDisp::actParamNop6(CModelDispParent* param, void* chainArg) {
+void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
     for (u8 i = 0; i < 3; i++) {
         CModelDispSub* sub = &this->mSubs[i];
-        if ((u32)sub->mpController == *(u32*)((u8*)param + 0x3A0)) {
+        if ((u32)sub->mpController == *(u32*)((u8*)src + 0x3A0)) {
             if (sub->mSlotPointers[0] != NULL) {
                 sub->mActParams[0].field4B4 = (u32)getAnimChain(&sub->mObj0C);
-                func_8004B9D4(&sub->mActParams[0], (int)(u32)chainArg, 0, -1, 0);
+                func_8004B9D4(&sub->mActParams[0], (int)kind, 0, -1, 0);
             }
 
             if (sub->mSlotPointers[1] != NULL) {
                 sub->mActParams[1].field4B4 = (u32)getAnimChain(&sub->mObj0C);
-                func_8004B9D4(&sub->mActParams[1], (int)(u32)chainArg, 0, -1, 0);
+                func_8004B9D4(&sub->mActParams[1], (int)kind, 0, -1, 0);
             }
 
             break;

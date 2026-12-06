@@ -7026,22 +7026,22 @@ monolib/src/core/ScheduleList.cpp:
 	.text	start:0x804E87D0 end:0x804E98E0
 monolib/src/scn/CMdlMaterial.cpp:
 	.data	start:0x805700D8 end:0x805701B0
-	.rodata	start:0x80524798 end:0x805247B4
+	.rodata	start:0x80524798 end:0x805247A8
 	.sdata	start:0x80663C30 end:0x80663C58
 	.text	start:0x804E98E0 end:0x804EA9E0
 	.sdata2     start:0x8066b2f8 end:0x8066b308
 monolib/src/scn/CMdlMouth.cpp:
-	.sdata2     start:0x8066B310 end:0x8066B340
+	.sdata2     start:0x8066B308 end:0x8066B340
 	.data	start:0x805701B0 end:0x805701C0
-	.rodata	start:0x805247B4 end:0x805247D0
-	.sdata	start:0x80663C58 end:0x80663C74
+	.rodata	start:0x805247A8 end:0x805247D0
+	.sdata	start:0x80663C58 end:0x80663C70
 	.text	start:0x804EA9E0 end:0x804EB0B0
 monolib/src/scn/CMdlAnmUV.cpp:
 	.data	start:0x805701C0 end:0x805701D0
 	.rodata	start:0x805247D0 end:0x805247E8
-	.sdata	start:0x80663C74 end:0x80663C88
+	.sdata	start:0x80663C70 end:0x80663C88
 	.text	start:0x804EB0B0 end:0x804EB9E0
-	.sdata2     start:0x8066b348 end:0x8066b358
+	.sdata2     start:0x8066B340 end:0x8066b358
 monolib/src/scn/CMdlAnmEye.cpp:
 	.data	start:0x805701D0 end:0x805701E0
 	.rodata	start:0x805247E8 end:0x80524810

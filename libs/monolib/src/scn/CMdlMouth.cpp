@@ -13,13 +13,11 @@
 #include <monolib/core/code_804E36DC.hpp>
 #include "libs/monolib/src/scn/CMdlMouth.hpp"
 
-// Retail fragments (see the data block at the bottom): the class ctor/dtor
-// are defined as extern "C" functions so MWCC emits no auto vtable/RTTI.
-extern "C" void* __dt__9CMdlMouthFv(CMdlMouth* ths, int flag);
-extern "C" u32 lbl_eu_805701B0[];
 extern const f32 CMdlMouthSrtOffsets[3];
-extern const char* sMouthNodeName;
-extern const char* sMouthEyeMaterialName;
+// name-guess: node name passed to ResMdl::GetResNode
+const char* sMouthNodeName = "JUjaw";
+// name-guess: eye material-name needle for strstr
+const char* sMouthEyeMaterialName = "mtIris03";
 
 // Minimal typed view of the owner model (a CScnItemModelNw4r) fields used
 // here. 0x146C is the model resource data, 0x147C the g3d scene object.
@@ -34,31 +32,22 @@ struct CMdlOwnerCtx {
 };
 
 
-// Retail ctor fragment: stores the vtable pointer, then mirrors the retail
-// field-init order (field_0x20 is left uninitialized, as in retail).
-extern "C" void __ct__CMdlMouth(CMdlMouth* ths) {
-    // Manual vptr store; typed as u32* to match lbl array.
-    *reinterpret_cast<u32**>(ths) = lbl_eu_805701B0;
-    ths->field_0x04 = 0;
-    ths->field_0x08 = 0;
-    ths->field_0x0C = -1;
+// field_0x20 is left uninitialized, as in retail.
+CMdlMouth::CMdlMouth() {
+    field_0x04 = 0;
+    field_0x08 = 0;
+    field_0x0C = -1;
     f32 z = 0.0f;
-    ths->field_0x10 = z;
-    ths->field_0x14 = z;
-    ths->field_0x18 = z;
-    ths->field_0x1C = z;
-    ths->field_0x24 = -1;
-    ths->field_0x28 = 0;
-    ths->value2C = 1.0f;
+    field_0x10 = z;
+    field_0x14 = z;
+    field_0x18 = z;
+    field_0x1C = z;
+    field_0x24 = -1;
+    field_0x28 = 0;
+    value2C = 1.0f;
 }
 
-// Retail dtor fragment (deleting-dtor form: flag > 0 frees the object).
-extern "C" void* __dt__9CMdlMouthFv(CMdlMouth* ths, int flag) {
-    if (ths != 0 && flag > 0) {
-        operator delete(ths);
-    }
-    return ths;
-}
+CMdlMouth::~CMdlMouth() {}
 
 void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
     // Member field init (mirrors the retail ctor stores).
@@ -245,27 +234,10 @@ void MdlMouthTeardown(CMdlMouth* ths) {
 
 // ===== Dissolved data owned by this TU =====
 // [.rodata] 0x805247B4-0x805247D0 (28B): SRT offset table {0, 0.25f, 0.5f}
-// indexed by the mouth-open stage, then the RTTI class-name string.
+// indexed by the mouth-open stage (the RTTI class-name string follows).
 // name-guess: 3-entry SRT offset table indexed by mouth-open stage
 extern const f32 CMdlMouthSrtOffsets[3] = { 0.0f, 0.25f, 0.5f };
-extern const char lbl_eu_805247C0[0x10] = "CMdlMouth";
-// [.sdata] 0x80663C58-0x80663C74 (28B): name pointers, RTTI locator
-// {name, 0}, two "ref" Panic args, and a pointer into the shared pool.
-extern const char lbl_eu_8066B308[];
-extern const char lbl_eu_805247A8[];
-extern const char lbl_eu_8066B340[];
-// name-guess: .sdata pointer to the "JUjaw" node name at 0x8066B308
-const char* sMouthNodeName = lbl_eu_8066B308;
-// name-guess: .sdata pointer to the "mtIris03" material needle at 0x805247A8
-const char* sMouthEyeMaterialName = lbl_eu_805247A8;
-extern "C" const void* __RTTI__9CMdlMouth[2] = { (const void*)lbl_eu_805247C0, 0 };
-extern "C" __declspec(section ".sdata") const char lbl_eu_80663C68[4] = { 0x72,0x65,0x66,0x00 };
-extern "C" __declspec(section ".sdata") const char lbl_eu_80663C6C[4] = { 0x72,0x65,0x66,0x00 };
-const char* lbl_eu_80663C70 = lbl_eu_8066B340;
-// [.data] 0x805701B0-0x805701C0 (16B): CMdlMouth vtable {RTTI locator
-// __RTTI__9CMdlMouth, 0, dtor, 0}.
-extern "C" u32 lbl_eu_805701B0[4] = {
-    (u32)&__RTTI__9CMdlMouth, 0x00000000,
-    (u32)&__dt__9CMdlMouthFv, 0x00000000,
-};
-
+// g3d ResCommon assertion "ref" strings. MWCC emits __RTTI__9CMdlMouth at the TU
+// end; retail has it right before these (see CMdlAnmEye.cpp).
+char lbl_eu_80663C68[4] = "ref";
+char lbl_eu_80663C6C[4] = "ref";

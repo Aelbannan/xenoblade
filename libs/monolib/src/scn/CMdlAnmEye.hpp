@@ -14,9 +14,9 @@ extern const char* lbl_eu_80663C88;
 // Resource/assert strings referenced by the Panic calls. Fixed sizes so MWCC
 // picks the retail addressing (sda21 for the <=8-byte .sdata strings,
 // absolute lis/addi for the .data file/fmt strings).
-extern const char lbl_eu_80663C98[4]; // Panic arg ("ref", .sdata)
 extern const char lbl_eu_8056E068[0x10]; // Panic file (.data)
 extern const char lbl_eu_8056E04C[0x1A]; // Panic fmt (.data)
+extern const char lbl_eu_80663C98[4]; // Panic arg ("ref", .sdata)
 extern const char lbl_eu_806638E8[7]; // Panic arg (.sdata)
 
 // C-ABI imports (retail symbols are unmangled func_* names; declared here so

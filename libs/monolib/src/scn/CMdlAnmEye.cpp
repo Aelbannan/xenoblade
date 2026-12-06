@@ -38,36 +38,16 @@ struct CMdlAnmEyeModel {
     nw4r::g3d::ScnMdl* field_0x147C;  // 0x147C g3d scene object (the ScnMdl)
 };
 
-// Retail fragments (see the data block at the bottom): the class ctor/dtor
-// are defined as extern "C" functions so MWCC emits no auto vtable/RTTI.
-extern "C" void* __dt__10CMdlAnmEyeFv(CMdlAnmEye* self, int flag);
-extern "C" u32 lbl_eu_805701D0[];
-
-// Retail fragments. NOTE: these must stay free functions with C linkage:
-// the retail symbols are literally `__ct__CMdlAnmEye` (unmangled) and
-// `__dt__10CMdlAnmEyeFv`; defining them as real CMdlAnmEye members would
-// change the emitted mangled names.
-struct CMdlAnmEyeVptrView {
-    u32* vtPrimary; // 0x00
-};
-
-extern "C" CMdlAnmEye* __ct__CMdlAnmEye(CMdlAnmEye* self) {
-    ((CMdlAnmEyeVptrView*)self)->vtPrimary = lbl_eu_805701D0;
-    self->field_04 = 0;
-    self->field_1C = 0;
-    self->field_20 = 0;
-    self->field_24 = 0;
-    self->field_28 = 0.0f;
-    self->value2C = 1;
-    return self;
+CMdlAnmEye::CMdlAnmEye() {
+    field_04 = 0;
+    field_1C = 0;
+    field_20 = 0;
+    field_24 = 0;
+    field_28 = 0.0f;
+    value2C = 1;
 }
 
-extern "C" void* __dt__10CMdlAnmEyeFv(CMdlAnmEye* self, int flag) {
-    if (self != 0 && flag > 0) {
-        operator delete(self);
-    }
-    return self;
-}
+CMdlAnmEye::~CMdlAnmEye() {}
 
 // Register the left- and right-eye materials. Each scan stops at the first
 // material whose name starts with the eye prefix (strstr == name).
@@ -199,24 +179,8 @@ extern "C" void EyeAnm_TickBlink(CMdlAnmEye* self) {
     }
 }
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x805701D0-0x805701E0 (16B): CMdlAnmEye vtable {RTTI locator
-// __RTTI__10CMdlAnmEye, 0, dtor, 0}. The class keeps virtual machinery declared in
-// the hpp but the ctor/dtor are defined as fragments above so MWCC emits no
-// auto vtable/RTTI for the class.
-
-// [.rodata] 0x805247E8-0x80524810 (40B): eye-blink angle tables + RTTI name.
-// Exact retail values (0x3EAC0831 / 0x3F2C0831 / 0xBE000000 / 0xBE800000).
-// [.sdata] 0x80663C88-0x80663CA0 (24B): {name-ptr, 0} pair, RTTI locator
-// {name, 0}, "ref" string. The pointer object is defined at first use;
-// the second word is compiler alignment padding after the 4-byte pointer.
-extern "C" const void* __RTTI__10CMdlAnmEye[2] = { "CMdlAnmEye", 0 };
-extern "C" __declspec(section ".sdata") const char lbl_eu_80663C98[4] = { 0x72,0x65,0x66,0x00 };
-extern __declspec(section ".sdata") const u32 lbl_eu_80663C9C = 0x00000000;
-// [.data] vtable.
-extern "C" u32 lbl_eu_805701D0[4] = {
-    (u32)&__RTTI__10CMdlAnmEye, 0x00000000,
-    (u32)&__dt__10CMdlAnmEyeFv, 0x00000000,
-};
-// Every data symbol above is referenced either by live code or by the
-// vtable/RTTI data defined in this TU.
+// [.sdata] 0x80663C98: the "ref" argument of the inline g3d ResCommon
+// assertions above (open: retail places it after __RTTI__10CMdlAnmEye, which
+// MWCC emits at the end of the TU; the bytes return once the assertions are
+// the real inline helper, as in CMdlDynamics).
+extern __declspec(section ".sdata") const char lbl_eu_80663C98[4] = { 'r', 'e', 'f', 0 };

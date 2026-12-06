@@ -762,9 +762,7 @@ extern "C" CScnItemModel* __ct__CScnItemModel(CScnItemModel* self,
 extern "C" void* __ct__CScnEffectActNw4r(void* self);
 extern "C" void* __ct__CScnMaruShadowNw4r(void* self);
 extern "C" void* __ct__CMdlMaterial(void* self);
-extern "C" void* __ct__CMdlMouth(void* self);
 
-extern "C" void* __ct__CMdlAnmEye(void* self);
 extern "C" void* __ct__CMdlDynamics(void* self);
 extern "C" void* __ct__CMdlLook(void* self);
 

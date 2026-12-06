@@ -11,6 +11,9 @@
 #include <monolib/util/FixStr.hpp>
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+// Node / material name prefixes for UVAnm_RegisterPairs.
+const char* lbl_eu_80663C70 = "JUview";
+const char* lbl_eu_80663C74 = "mtIris";
 
 // Foreign Panic/file/format strings (other TUs' data).
 extern const char lbl_eu_8056E068[];
@@ -21,7 +24,7 @@ extern const char lbl_eu_8056E1A8[];
 extern const char lbl_eu_8056E194[];
 extern const char lbl_eu_8056E178[];
 
-extern "C" u32 lbl_eu_80663C80;  // def below (this TU .sdata, "ref")
+extern "C" char lbl_eu_80663C80[4];  // def below (this TU .sdata, "ref")
 extern "C" nw4r::g3d::ResMdl scnImN4AddFrameId(void* model, int flag);  // CScnItemModel.cpp: model -> ResMdl accessor
 
 
@@ -32,14 +35,7 @@ CMdlAnmUV::CMdlAnmUV() {
     field_3d = 0;
 }
 
-// Retail delete-flag dtor fragment (same recipe as CMdlAnmEye.cpp):
-// cmpi r3,0 / beq end; cmpi r4,0 / ble end; bl operator delete(this); end: return self.
-extern "C" void* __dt__9CMdlAnmUVFv(CMdlAnmUV* self, int flag) {
-    if (self != 0 && flag > 0) {
-        operator delete(self);
-    }
-    return self;
-}
+CMdlAnmUV::~CMdlAnmUV() {}
 
 // Owner-model views for UVAnm_PushPairSRT: the ScnMdl pointer (+0x147C) and the
 // two vtable slots it calls (0x60, 0x68; declared virtual N lands at 8+4*N).
@@ -183,12 +179,12 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
     }
 
     nw4r::g3d::ResMdl mdl(model->field_0x146C);
-    nw4r::g3d::ResNode baseNode = mdl.GetResNode((const char*)lbl_eu_80663C74);
+    nw4r::g3d::ResNode baseNode = mdl.GetResNode(lbl_eu_80663C74);
     if (!baseNode.IsValid()) {
         nw4r::db::Panic(lbl_eu_8056E1C8, 56, lbl_eu_8056E1A8);
     }
     const u16 baseNodeId = baseNode.ref().id;
-    nw4r::g3d::ResMat baseMat = mdl.GetResMat((const char*)lbl_eu_80663C74);
+    nw4r::g3d::ResMat baseMat = mdl.GetResMat(lbl_eu_80663C74);
     if (!baseMat.IsValid()) {
         nw4r::db::Panic(lbl_eu_8056E1C8, 56, lbl_eu_8056E1A8);
     }
@@ -204,7 +200,7 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
 
     const char* prefix = lbl_eu_80663C70;
     const u32 nodeSfxOfs = strlen(prefix) + 2;
-    const char* baseName = (const char*)lbl_eu_80663C74;
+    const char* baseName = lbl_eu_80663C74;
     const u32 matSfxOfs = strlen(baseName) + 2;
 
     nw4r::g3d::ResMdl scanMdl = scnImN4AddFrameId(model, 0);
@@ -258,29 +254,12 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
     }
 }
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-namespace AUBlob { extern "C" void __dt__9CMdlAnmUVFv(); }
-extern "C" u32 lbl_eu_8066B348;    // foreign .sdata2 string
-
-// [.rodata] 0x805247D0-0x805247E8 (24B): class-name string + FixStr format
-extern "C" __declspec(align(4)) const char lbl_eu_805247D0[0xC] = {
-    0x43,0x4D,0x64,0x6C,0x41,0x6E,0x6D,0x55,0x56,0x00,0x00,0x00,
-};
-
-// Header declares lbl_eu_80663C74 as u32; we define it and the following 4 words as separate globals placed contiguously in .sdata
-extern "C" __declspec(section ".sdata") u32 lbl_eu_80663C74 = (u32)&lbl_eu_8066B348;
-extern "C" u32 __RTTI__9CMdlAnmUV = (u32)&lbl_eu_805247D0;
-// zero-init would land in .sbss; const + explicit section keeps it PROGBITS
-// in .sdata (same recipe as CMdlAnmEye.cpp)
-extern "C" __declspec(section ".sdata") const u32 lbl_eu_80663C7C = 0;
-extern "C" u32 lbl_eu_80663C80 = 0x72656600;
-extern "C" u32 lbl_eu_80663C84 = 0x72656600;
+// ===== .sdata owned by this TU =====
+// g3d ResCommon assertion "ref" strings (hand-defined until the assertions are the
+// real inline helper). MWCC emits __RTTI__9CMdlAnmUV at the TU end, after these;
+// retail has it between lbl_eu_80663C74 and them (see CMdlAnmEye.cpp).
+extern "C" char lbl_eu_80663C80[4] = "ref";
+extern "C" char lbl_eu_80663C84[4] = "ref";
 
 // retail: lwz r3, lbl_eu_80663C74; blr
-u32 mdlAnmUVGetGlobal74() { return lbl_eu_80663C74; }
-
-// [.data] 0x805701C0-0x805701D0 (16B): CMdlAnmUV vtable
-extern "C" u32 lbl_eu_805701C0[4] = {
-    (u32)&__RTTI__9CMdlAnmUV, 0x00000000,
-    (u32)&AUBlob::__dt__9CMdlAnmUVFv, 0x00000000,
-};
+const char* mdlAnmUVGetGlobal74() { return lbl_eu_80663C74; }

@@ -554,3 +554,16 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
 - **Deferred families** (each needs every class at once): cf::CtrlBase (CActInput → CtrlBase → CtrlAct/CtrlEnemy/CtrlNpc/CtrlPc; the CtrlBase vtable belongs in CtrlNpc's .data, US split end 0x80527c08 as in JP), and CScnItem (Camera, CameraNw4r, Id, Light, LightNw4r, Model, ModelNw4r, Anim). CScnItem's default virtuals are inline in retail: `__dt__80482054` is `CScnItem::~CScnItem`, ScnCamNw4r_EmptyHook48 (slot 0x10), scnItemIdNoopA (0x14), scnItemIdNoopB (0x0C) and ScnCamNw4r_NullHook40 (0x1C) are its weak copies.
 - **CfGimmick family**: CfGimmickJump is a real virtual class (GIM-JUMP, 7/9 ✓; moveRiders/runLift differ only in register colouring). Its .data is 0x2A long because it now uses the real `nw4r::math::FSqrt`, whose weak `@STRING@FSqrt__Q24nw4r4mathFf[@0]` strings the data gate cannot exclude: in us/eu symbols.txt they are still named `lbl_eu_80526300`/`lbl_eu_80526324` (JP has the real names). About 50 units hand-inline FSqrt as `Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300)` + `x * FrSqrt(x)`. The fix is one pass: rename both labels to the JP names and switch every hand-inlined site to `FSqrt`. Retail's kept copy says `"arithmetic.h"` for `__FILE__`, not `"math_arithmetic.h"`.
 - **CTaskColiManager real classes (VT-COLIMAN, 2026-12-06).** CTaskColiManager and the walk object CColiManCall (was the hand `sColiTargetTable` vtable + `CColiWalkState` view + `gateMoverMove`) are real classes; MWCC now emits the task, walk-object and RTTI tables in retail order, create matches, extab matches, and `CColiManCall::Update` (implicit ctor, inline Update, so it lands after the sinit like retail) moved into this TU (`.text` end 0x804B9BC4, extab/extabindex extended by one entry). Open: `Coli_WalkReport` lost ✓ (85.4%, r7/r8 swap only): the old match came from a derived-to-base conversion out of the fake view, and only a no-op cast restores it; regain it from the real source shape. `Update` is 87.5% (VEC3LenSq work-register coalescing). `src` is still a u32 triple (`CColiSrcVec`) because retail copies it as words; the real type is probably a struct whose copy MWCC moves through GPRs. CCharVoice stays blocked until the CfObjectActor family is converted.
+
+## VT-ANMEYE / VT-ANMUV / VT-MOUTH / MDL-LITERALS (2026-12-06)
+
+- CMdlAnmEye, CMdlAnmUV and CMdlMouth are real virtual classes (compiler vtable/RTTI). Each costs
+  .sdata bytes (24/24/28, allowed): retail emits `__RTTI__` between the TU's initialized pointer
+  globals and the g3d `ResCommon::ref()` "ref" `__FUNCTION__` strings, which are still hand-defined
+  here. Regain: make the g3d ResCommon/ResMat accessor assertions the real inline helpers so the
+  "ref" strings become compiler-emitted (same item as CMdlDynamics).
+- The "JUjaw"/"mtIris03" (CMdlMouth) and "JUview" (CMdlAnmUV) literals were moved back to their
+  owning TUs as pointer initializers, with us splits corrected to match jp; the
+  `CMdlMaterial_mtIris03Name` strlen dead-strip hack is gone.
+- CMdlMaterial still has a hand vtable: its .data holds the vtable before 8 g3d_resmat_ac.h assert
+  strings that are hand bytes; converting it needs those asserts to be real inline accessors too.

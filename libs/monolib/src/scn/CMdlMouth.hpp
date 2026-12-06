@@ -35,11 +35,11 @@ extern const char lbl_eu_8056E1A8[0x20];  // Panic fmt
 extern const char lbl_eu_8056E194[0x11];  // Panic file (node-null assert)
 extern const char lbl_eu_8056E178[0x1A];  // Panic fmt
 extern const char lbl_eu_80663910[0x8];   // Panic arg (.sdata)
-extern const char lbl_eu_80663C6C[0x4];   // Panic arg (.sdata)
+extern char lbl_eu_80663C6C[0x4];   // Panic arg (.sdata)
 extern const char lbl_eu_8056E068[0x10];  // Panic file (material assert)
 extern const char lbl_eu_8056E04C[0x1A];  // Panic fmt
 extern const char lbl_eu_806638E8[0x7];   // Panic arg (.sdata)
-extern const char lbl_eu_80663C68[0x4];   // Panic arg (.sdata)
+extern char lbl_eu_80663C68[0x4];   // Panic arg (.sdata)
 
 // Mouth-anim helpers are C-linkage free functions in retail (unmangled names
 // in config/*/symbols.txt); the defining CMdlMouth.cpp owns these one true

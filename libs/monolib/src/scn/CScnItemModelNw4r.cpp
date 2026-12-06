@@ -2676,9 +2676,9 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
     self->field_0x16C0 = (s16)param;
     self->field_0x16C4 = 0;
     __ct__CMdlMaterial(&self->field_0x16C8);
-    __ct__CMdlMouth(&self->field_0x1700);
+    new (&self->field_0x1700) CMdlMouth;
     new (&self->field_0x1730) CMdlAnmUV;
-    __ct__CMdlAnmEye(&self->field_0x1770);
+    new (&self->field_0x1770) CMdlAnmEye;
     __ct__CMdlDynamics(&self->field_0x17A0);
     self->field_0x17C8 = 0;
     self->field_0x17CC = 0;

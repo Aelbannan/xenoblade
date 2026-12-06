@@ -630,13 +630,6 @@ extern "C" u32 CMdlMaterialVtable[54] = {
 
 extern "C" const char* lbl_sd_02[2] = { "CMdlMaterial", NULL };
 
-// name-guess: the second retail RTTI-adjacent name has no surviving use site.
-// Keeping it in a non-static function makes MWCC pool it after "CMdlMaterial"
-// while mwld dead-strips the function itself.
-u32 CMdlMaterial_mtIris03Name() {
-    return strlen("mtIris03");
-}
-
 // name-guess: __FUNCTION__ of the six distinct inlined ResCommon<T>::ref()
 // accessors (ResMat x2, ResUserData, ResUserDataItem x2, ResDic), named after
 // the class-name string each is paired with at its Panic call sites.

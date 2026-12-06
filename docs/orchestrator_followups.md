@@ -729,3 +729,15 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   array and the raw node pointer); its objdiff score dips (81→70) because the anchor `mulli` still
   lands after `sqrt` (retail computes it before), but the unit's net fuzzy rises. CMdlMaterial's
   context view had `scnMdl` at 0x1470; retail reads 0x147C.
+
+## SUBOBJ-REAL — CMdlMaterial and CScnMaruShadowNw4r are real classes (2026-12-06)
+
+- `CMdlMaterial` has a real ctor and a virtual dtor; its vtable and RTTI are compiler-emitted
+  (`__vt__12CMdlMaterial`). ctor and dtor match. The RTTI now sorts after the TU's `__FUNCTION__`
+  locals in .sdata (the same unreproducible weak-after-locals limitation as NW4R-AC-RESMAT).
+- `IScnPolyShadow` is a novtable interface (six pure slots) in `IScnPolyShadow.hpp`, and
+  `CScnMaruShadowNw4r` derives from it. Its slot functions are members now (`pickScale`,
+  `isEnabled`, `update`, `setOffsetFrom`, `setFlag100`, `setFlag80`) and its vtable sits at the
+  retail .data offset 0x20. CREvtModel uses the same header through its `dynamic_cast`.
+- CScnItemModelNw4r builds both with placement new and still destroys the shadow by name; both
+  become plain members in stage 2b.

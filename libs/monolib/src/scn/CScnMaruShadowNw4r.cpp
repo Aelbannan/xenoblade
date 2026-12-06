@@ -37,10 +37,9 @@ extern const char lbl_eu_80526354[];  // panic site fmt
 extern const char* lbl_eu_80663958;   // texture resource name
 
 
-extern "C" u32 lbl_eu_8056E598[8];  // CScnMaruShadowNw4r vtable (defined below)
 
 
-// us-80491238: __ct__CScnMaruShadowNw4r (constructor, 0x60 bytes)
+// us-80491238: CScnMaruShadowNw4r::CScnMaruShadowNw4r (0x60 bytes)
 // OPEN ITEM (75%, scheduling-only residual): retail order is
 //   [li r5,0][lfs f1,A944][lfs f0,A948][lis vtbl@ha][lfs f2,A940][addi vtbl@lo]
 //   [ori r0,r5,1][li r4,128]
@@ -58,37 +57,29 @@ extern __declspec(align(4)) const char MaruShadow_shadowTexName[0xD] = "shadowTe
 // the JP map.
 extern "C" __declspec(align(8)) const f32 MaruShadow_scaleTable[7] = { 1.0f, 0.7f, 0.7f, 0.5f, 0.5f, 0.7f, 0.7f };
 
-extern "C" void __ct__CScnMaruShadowNw4r(CScnMaruShadowNw4r* self) {
+CScnMaruShadowNw4r::CScnMaruShadowNw4r() {
     const float b = 0.0f;
     const float a = 1.0f;
     const float c = 0.9f;
 
-    self->vtable = (u32)&lbl_eu_8056E598;
-    self->field_0x08 = c;
-    self->field_0x18 = a;
-    self->field_0x1c = b;
-    self->field_0x20 = a;
-    self->field_0x24 = b;
-    self->field_0x2a = 0;
-    self->field_0x2b = 0;
-    self->field_0x4c = 0;
-    self->field_0x50 = 0;
-    self->field_0x06 = 0;
-    self->field_0x05 = 0;
-    self->field_0x04 = 0;
-    self->field_0x07 = 0x80;
-    self->field_0x28 = 1;
+    mRadiusScale = c;
+    field_0x18 = a;
+    field_0x1c = b;
+    field_0x20 = a;
+    field_0x24 = b;
+    mMono = 0;
+    field_0x2b = 0;
+    field_0x4c = 0;
+    field_0x50 = 0;
+    mColorB = 0;
+    mColorG = 0;
+    mColorR = 0;
+    mColorA = 0x80;
+    field_0x28 = 1;
 }
 
-// us-80491298: __dt__4CScnFvMaruShadowNw4r (destructor, 0x40 bytes)
-extern "C" CScn* __dt__4CScnFvMaruShadowNw4r(CScn* self, int flags) {
-    if (self != 0) {
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
+// us-80491298: ~CScnMaruShadowNw4r (0x40 bytes; non-virtual, no vtable slot)
+CScnMaruShadowNw4r::~CScnMaruShadowNw4r() {}
 
 // us-804912d8: MaruShadowSetupTexturePipe (0x29C bytes)
 // Shadow-texture GX pipeline setup: loads the shadow texture from static data,
@@ -175,8 +166,8 @@ static const char* sMaruShadowJointNames[] = {
 
 // us-80491574: MaruShadowUpdate (0x658 bytes)
 // Per-frame maru-shadow update/draw driver.
-void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
-    u16 flags = self->field_0x28;
+void CScnMaruShadowNw4r::update(ShadowCtx* ctx) {
+    u16 flags = field_0x28;
     if ((flags & 1) == 0 || (flags & 0x40) != 0) {
         return;
     }
@@ -199,10 +190,10 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     float fscale = 2.0f * ctx->field_0x2E8;
 
     float anchorY = 0.0f;
-    if ((self->field_0x28 & 0x10) != 0) {
+    if ((field_0x28 & 0x10) != 0) {
         fscale = 1.0f + ctx->field_0x2E8;
-        anchorY = self->field_0x14;
-        self->field_0x28 &= ~0x40;
+        anchorY = field_0x14;
+        field_0x28 &= ~0x40;
     } else {
         u32 cfg2 = ctx->field_0x7a4;
         if ((cfg2 & 0x20) == 0 && (cfg2 & 0x100) == 0) {
@@ -224,43 +215,43 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     }
 
     // Ground offset fades the shadow with height above the anchor plane.
-    self->field_0x20 = 1.0f;
+    field_0x20 = 1.0f;
     float lim = 0.7f * fscale;
     float d = ctx->field_0x2E0 - anchorY;
     if (d > lim) {
         float t = (d - 0.7f * fscale) / (0.3f * fscale);
-        self->field_0x20 = 1.0f - t;
-        if (self->field_0x20 < 0.0f) {
-            self->field_0x20 = 0.0f;
+        field_0x20 = 1.0f - t;
+        if (field_0x20 < 0.0f) {
+            field_0x20 = 0.0f;
         }
     }
 
     // Vertical velocity integration with wrap-around clamps.
-    float vy = self->field_0x1c;
+    float vy = field_0x1c;
     if (vy > 0.0f) {
-        self->field_0x18 += vy;
-        if ((double)self->field_0x18 >= 1.0) {
-            self->field_0x18 = 1.0f;
-            self->field_0x1c = 0.0f;
+        field_0x18 += vy;
+        if ((double)field_0x18 >= 1.0) {
+            field_0x18 = 1.0f;
+            field_0x1c = 0.0f;
         }
     } else if (vy < 0.0f) {
-        self->field_0x18 += vy;
-        if ((double)self->field_0x18 <= 0.0) {
-            self->field_0x18 = 0.0f;
-            self->field_0x1c = 0.0f;
+        field_0x18 += vy;
+        if ((double)field_0x18 <= 0.0) {
+            field_0x18 = 0.0f;
+            field_0x1c = 0.0f;
         }
     }
 
     // Build the ambient/material color with animated alpha.
     u8 rgba[4];
-    rgba[0] = self->field_0x04;
-    rgba[1] = self->field_0x05;
-    rgba[2] = self->field_0x06;
-    rgba[3] = (u8)(s32)((double)self->field_0x07 * (double)self->field_0x18 *
-                        (double)self->field_0x20);
+    rgba[0] = mColorR;
+    rgba[1] = mColorG;
+    rgba[2] = mColorB;
+    rgba[3] = (u8)(s32)((double)mColorA * (double)field_0x18 *
+                        (double)field_0x20);
 
     bool draw = true;
-    if ((self->field_0x28 & 2) != 0) {
+    if ((field_0x28 & 2) != 0) {
         ml::CMat34* rec = static_cast<ml::CMat34*>(Scn_GetCamItem9C(ctx->field_0x04, -1));
         float cx = rec->m[0][3];
         float cy = rec->m[1][3];
@@ -270,10 +261,10 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
         float dy = obj->mPrevPos.y - cy;
         float dz = obj->mPrevPos.z - cz;
         float dist = (float)sqrt((double)(dx * dx + dy * dy + dz * dz));
-        if (dist > self->field_0x0C) {
+        if (dist > field_0x0C) {
             rgba[3] = 0;
-        } else if (dist > self->field_0x10) {
-            float t = (dist - self->field_0x0C) / (self->field_0x10 - self->field_0x0C);
+        } else if (dist > field_0x10) {
+            float t = (dist - field_0x0C) / (field_0x10 - field_0x0C);
             rgba[3] = (u8)(s32)((double)rgba[3] * (1.0 - (double)t));
         }
     }
@@ -289,41 +280,41 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
         return;
     }
 
-    float baseScale = self->field_0x08 * ctx->field_0x304;
-    if ((self->field_0x28 & 0x10) != 0) {
+    float baseScale = mRadiusScale * ctx->field_0x304;
+    if ((field_0x28 & 0x10) != 0) {
         // One quad per entry in the per-node table.
-        u8 n = self->field_0x2b;
-        MaruShadowEntry* e = self->entries;
+        u8 n = field_0x2b;
+        MaruShadowEntry* e = entries;
         for (int j = 0; j < n; j++) {
             double raw = (double)e[j].scaleQ;
             float s = 0.01f * (float)(baseScale * (raw));
-            MaruShadowDrawQuad(self, ctx, s, fscale, e[j].nodeId);
+            MaruShadowDrawQuad(this, ctx, s, fscale, e[j].nodeId);
         }
         return;
     }
 
     nw4r::g3d::ResMdl mdl = ctx->resMdl;
     const char* const* names = sMaruShadowJointNames;
-    if (self->field_0x2a == 2) {
+    if (mMono == 2) {
         nw4r::g3d::ResNode node = mdl.GetResNode(names[5]);
         if (node.IsValid()) {
-            MaruShadowDrawQuad(self, ctx, baseScale, fscale, node.GetMtxID());
+            MaruShadowDrawQuad(this, ctx, baseScale, fscale, node.GetMtxID());
         }
         node = mdl.GetResNode(names[6]);
         if (node.IsValid()) {
-            MaruShadowDrawQuad(self, ctx, baseScale, fscale, node.GetMtxID());
+            MaruShadowDrawQuad(this, ctx, baseScale, fscale, node.GetMtxID());
         }
         return;
     }
-    if (self->field_0x2a == 1 && (self->field_0x28 & 4) != 0) {
-        MaruShadowDrawBillboard(self, ctx, baseScale * MaruShadow_scaleTable[0]);
+    if (mMono == 1 && (field_0x28 & 4) != 0) {
+        MaruShadowDrawBillboard(this, ctx, baseScale * MaruShadow_scaleTable[0]);
         return;
     }
-    int n = (self->field_0x2a == 1) ? 1 : 7;
+    int n = (mMono == 1) ? 1 : 7;
     for (int i = 0; i < n; i++) {
         nw4r::g3d::ResNode node = mdl.GetResNode(names[i]);
         if (node.IsValid()) {
-            MaruShadowDrawQuad(self, ctx, baseScale * MaruShadow_scaleTable[i], fscale, node.GetMtxID());
+            MaruShadowDrawQuad(this, ctx, baseScale * MaruShadow_scaleTable[i], fscale, node.GetMtxID());
         }
     }
 }
@@ -336,9 +327,9 @@ struct MaruShadowFlag40Src {
 };
 
 // us-80491bcc: MaruShadowSetFlag40Store (0x18 bytes)
-extern "C" void MaruShadowSetFlag40Store(u8* self, const void* other) {
-    ((CScnMaruShadowNw4r*)self)->field_0x28 |= 0x40;
-    ((CScnMaruShadowNw4r*)self)->field_0x14 = ((const MaruShadowFlag40Src*)other)->field_0x04;
+void CScnMaruShadowNw4r::setOffsetFrom(const void* other) {
+    field_0x28 |= 0x40;
+    field_0x14 = ((const MaruShadowFlag40Src*)other)->field_0x04;
 }
 
 // us-80491be4: MaruShadowStreamVerts (0x1A8 bytes)
@@ -621,12 +612,12 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
 }
 
 // us-804926f0: MaruShadowPickScale (0x20 bytes)
-void MaruShadowPickScale(CScnMaruShadowNw4r* obj, int condition) {
+void CScnMaruShadowNw4r::pickScale(int condition) {
     if (condition != 0) {
-        obj->field_0x1c = lbl_eu_8066A994;
+        field_0x1c = lbl_eu_8066A994;
         return;
     }
-    obj->field_0x1c = lbl_eu_8066A9CC;
+    field_0x1c = lbl_eu_8066A9CC;
 }
 
 // us-80492710: MaruShadowBuildScaleTable (0x39C bytes)
@@ -745,21 +736,21 @@ float MaruShadowLoadGlobalFloat()
 }
 
 // us-80492abc: MaruShadowSetFlag80Store (0x2C bytes) -- sets/clears flag 0x80 in halfword + stores float
-extern "C" void MaruShadowSetFlag80Store(u8* self, u32 enable, float v) {
+void CScnMaruShadowNw4r::setFlag80(u32 enable, float v) {
     if (enable != 0) {
-        ((CScnMaruShadowNw4r*)self)->field_0x28 |= 0x80;
+        field_0x28 |= 0x80;
     } else {
-        ((CScnMaruShadowNw4r*)self)->field_0x28 &= ~0x80;
+        field_0x28 &= ~0x80;
     }
-    ((CScnMaruShadowNw4r*)self)->field_0x24 = v;
+    field_0x24 = v;
 }
 
 // us-80492ae8: MaruShadowSetFlag100 (0x28 bytes) -- sets/clears flag 0x100 in halfword
-extern "C" void MaruShadowSetFlag100(u8* self, u32 enable) {
+void CScnMaruShadowNw4r::setFlag100(u32 enable) {
     if (enable != 0) {
-        ((CScnMaruShadowNw4r*)self)->field_0x28 |= 0x100;
+        field_0x28 |= 0x100;
     } else {
-        ((CScnMaruShadowNw4r*)self)->field_0x28 &= ~0x100;
+        field_0x28 &= ~0x100;
     }
 }
 
@@ -767,7 +758,6 @@ extern "C" void MaruShadowSetFlag100(u8* self, u32 enable) {
 
 // MaruShadowStubTrue -- capability check stub, always returns true.
 // Retail: li r3, 1; blr  (8 bytes)
-int MaruShadowStubTrue() { return 1; }
 
 // --- hard-symbol stubs (scaffold_hard_symbols) ---
 
@@ -777,23 +767,4 @@ int MaruShadowStubTrue() { return 1; }
 extern "C" void sinit_8048EAA4() {}
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-namespace MSBlob {
-void MaruShadowPickScale(CScnMaruShadowNw4r*, int);
-void MaruShadowStubTrue();
-extern "C" void MaruShadowUpdate();
-extern "C" void MaruShadowSetFlag40Store();
-extern "C" void MaruShadowSetFlag100();
-extern "C" void MaruShadowSetFlag80Store();
-}
-extern "C" u32 __RTTI__18CScnMaruShadowNw4r;   // foreign .sdata
-
-// [.data] 0x8056E598-0x8056E5B8 (32B): CScnMaruShadowNw4r vtable
-extern "C" u32 lbl_eu_8056E598[8] = {
-    (u32)&__RTTI__18CScnMaruShadowNw4r, 0x00000000,
-    (u32)&MSBlob::MaruShadowPickScale,
-    (u32)&MSBlob::MaruShadowStubTrue,
-    (u32)&MSBlob::MaruShadowUpdate,
-    (u32)&MSBlob::MaruShadowSetFlag40Store,
-    (u32)&MSBlob::MaruShadowSetFlag100,
-    (u32)&MSBlob::MaruShadowSetFlag80Store,
-};
+// [.data] 0x8056E598-0x8056E5B8: __vt__18CScnMaruShadowNw4r (compiler).

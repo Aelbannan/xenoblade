@@ -104,36 +104,5 @@ extern const char lbl_eu_80526300[];
 extern const char lbl_eu_80526324[];
 extern "C" const float MaruShadow_scaleTable[7];  // per-instance scale table
 
-// Extra string/data labels referenced by the shadow functions.
-struct MaruShadowEntry {
-    u16 scaleQ; // quantized scale
-    u16 nodeId; // node id/name from the model resource
-};
+#include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 
-class CScnMaruShadowNw4r {
-public:
-    u32 vtable;        // 0x00
-    u8 field_0x04;     // 0x04
-    u8 field_0x05;     // 0x05
-    u8 field_0x06;     // 0x06
-    u8 field_0x07;     // 0x07 -- shadow map size log2? init 0x80
-    float field_0x08;  // 0x08
-    float field_0x0C;  // 0x0c -- shadow inner radius
-    float field_0x10;  // 0x10 -- shadow outer radius
-    float field_0x14;  // 0x14
-    float field_0x18;  // 0x18
-    float field_0x1c;  // 0x1c
-    float field_0x20;  // 0x20
-    float field_0x24;  // 0x24
-    u16 field_0x28;    // 0x28 flags
-    u8 field_0x2a;     // 0x2a
-    u8 field_0x2b;     // 0x2b
-    MaruShadowEntry entries[8]; // 0x2c..0x4b
-    u32 field_0x4c;    // 0x4c
-    u32 field_0x50;    // 0x50
-};
-
-// Retail __dt__4CScnFvMaruShadowNw4r only frees the object when the delete
-// flag is set, so the TU needs CScn as an opaque pointer type only (the
-// canonical class lives in monolib/scn/CScn.hpp).
-class CScn;

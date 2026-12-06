@@ -2,41 +2,62 @@
 
 #include <types.h>
 
+struct ShadowCtx;
+
 // IScnPolyShadow - polymorphic shadow interface held by CScnItemModel
-// (+0x7EC). RTTI "IScnPolyShadow" (no bases).
-//
-// CScnMaruShadowNw4r is the round ("maru") shadow implementation; its vtable
-// (0x8056E598, six slots, no destructor slot) lives in
-// monolib/src/scn/CScnMaruShadowNw4r.cpp. Only the members used through
-// dynamic_cast by cf::CREvtModel::setupShadow are named here.
-//
-// NOTE: monolib/src/scn/CScnMaruShadowNw4r.hpp still carries a flattened
-// (non-polymorphic) view of the same class for its own TU; do not include
-// both headers in one translation unit.
-class IScnPolyShadow {
+// (+0x7EC). RTTI "IScnPolyShadow" (no bases). novtable: no retail
+// IScnPolyShadow vtable exists and the CScnMaruShadowNw4r ctor stores only
+// its own vtable.
+class __declspec(novtable) IScnPolyShadow {
 public:
-    virtual void pickScale() = 0;     // vtable +0x08 (MaruShadowPickScale)
-    virtual bool isEnabled() = 0;     // vtable +0x0C (MaruShadowStubTrue)
-    virtual void update() = 0;        // vtable +0x10 (MaruShadowUpdate)
-    virtual void setFlag40() = 0;     // vtable +0x14 (MaruShadowSetFlag40Store)
-    virtual void setFlag100() = 0;    // vtable +0x18 (MaruShadowSetFlag100)
-    virtual void setFlag80() = 0;     // vtable +0x1C (MaruShadowSetFlag80Store)
+    virtual void pickScale(int condition) = 0;        // 0x08
+    virtual int isEnabled() = 0;                      // 0x0C
+    virtual void update(ShadowCtx* ctx) = 0;          // 0x10
+    virtual void setOffsetFrom(const void* src) = 0;  // 0x14 (sets flag 0x40)
+    virtual void setFlag100(u32 enable) = 0;          // 0x18
+    virtual void setFlag80(u32 enable, float v) = 0;  // 0x1C
 };
 
+// 4-byte joint entry of the per-limb shadow quads.
+struct MaruShadowEntry {
+    u16 scaleQ; // quantized scale
+    u16 nodeId; // node id/name from the model resource
+};
+
+/**
+ * CScnMaruShadowNw4r - round ("maru") shadow (0x54 bytes), embedded in
+ * CScnItemModelNw4r at 0x1650. Compiler vtable (six slots, no destructor
+ * slot) and ctor/dtor in CScnMaruShadowNw4r.cpp; the weak type_info is kept
+ * by cf::CREvtModel's dynamic_cast.
+ */
 class CScnMaruShadowNw4r : public IScnPolyShadow {
 public:
-    virtual void pickScale();
-    virtual bool isEnabled();
-    virtual void update();
-    virtual void setFlag40();
-    virtual void setFlag100();
-    virtual void setFlag80();
+    CScnMaruShadowNw4r();
+    ~CScnMaruShadowNw4r();
+
+    virtual void pickScale(int condition);
+    virtual int isEnabled() { return 1; }
+    virtual void update(ShadowCtx* ctx);
+    virtual void setOffsetFrom(const void* src);
+    virtual void setFlag100(u32 enable);
+    virtual void setFlag80(u32 enable, float v);
 
     /* 0x04 */ u8 mColorR;
     /* 0x05 */ u8 mColorG;
     /* 0x06 */ u8 mColorB;
-    /* 0x07 */ u8 mColorA;
+    /* 0x07 */ u8 mColorA;       // init 0x80
     /* 0x08 */ f32 mRadiusScale;
-    /* 0x0C */ u8 _pad0C[0x2A - 0x0C];
+    /* 0x0C */ f32 field_0x0C;   // shadow inner radius
+    /* 0x10 */ f32 field_0x10;   // shadow outer radius
+    /* 0x14 */ f32 field_0x14;
+    /* 0x18 */ f32 field_0x18;
+    /* 0x1C */ f32 field_0x1c;
+    /* 0x20 */ f32 field_0x20;
+    /* 0x24 */ f32 field_0x24;
+    /* 0x28 */ u16 field_0x28;   // flags
     /* 0x2A */ u8 mMono;
+    /* 0x2B */ u8 field_0x2b;
+    /* 0x2C */ MaruShadowEntry entries[8];
+    /* 0x4C */ u32 field_0x4c;
+    /* 0x50 */ u32 field_0x50;
 };

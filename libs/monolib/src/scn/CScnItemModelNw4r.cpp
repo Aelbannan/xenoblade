@@ -1032,7 +1032,7 @@ extern "C" CScnItemModelNw4r* __dt__17CScnItemModelNw4rFv(CScnItemModelNw4r* sel
         self->field_0x1730.CMdlAnmUV::~CMdlAnmUV();
         self->field_0x1700.CMdlMouth::~CMdlMouth();
         __dt__12CMdlMaterialFv((u8*)&self->field_0x16C8, -1);
-        __dt__4CScnFvMaruShadowNw4r((u8*)&self->field_0x1650, -1);
+        __dt__18CScnMaruShadowNw4rFv((u8*)&self->field_0x1650, -1);
         __dt__17CScnEffectActNw4rFv((u8*)&self->field_0x14C4, -1);
         __dt__13CScnItemModelFv((CScnItemModel*)self, 0);
         if (deleting > 0) {
@@ -2533,11 +2533,11 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
 
     // Sub-objects.
     __ct__CScnEffectActNw4r(&self->field_0x14C4);
-    __ct__CScnMaruShadowNw4r(&self->field_0x1650);
+    new (&self->field_0x1650) CScnMaruShadowNw4r;
     self->field_0x16BC = 0.0f;
     self->field_0x16C0 = (s16)param;
     self->field_0x16C4 = 0;
-    __ct__CMdlMaterial(&self->field_0x16C8);
+    new (&self->field_0x16C8) CMdlMaterial;
     new (&self->field_0x1700) CMdlMouth;
     new (&self->field_0x1730) CMdlAnmUV;
     new (&self->field_0x1770) CMdlAnmEye;

@@ -70,8 +70,6 @@ extern const char lbl_eu_80663928[];
 const char* sMatCullModeKey = "Hide";
 const char* sMatGroupIdKey = "PID";
 
-// Hand-built vtable (defined with the rest of the dissolved .data below).
-extern "C" u32 CMdlMaterialVtable[];
 
 
 // .sdata2 float constant used to scale colours (255.0f).
@@ -168,20 +166,18 @@ static inline ResUserDataItem* ResUserDataItemAt(const void* ud,
 }
 
 // =============================================================================
-// CMdlMaterial constructor (flat retail symbol __ct__CMdlMaterial)
+// CMdlMaterial constructor
 // =============================================================================
-// Stores the hand-built vtable pointer (CMdlMaterialVtable, this TU) and zeroes
-// the owner/buffer/index fields; field_0x14 starts at -1. The u16 table at
-// 0x18 is deliberately left uninitialised (retail stores nothing there).
-extern "C" void __ct__CMdlMaterial(CMdlMaterial* self) {
-    *(void**)self = (void*)CMdlMaterialVtable;
-    self->field_0x04 = 0;
-    self->buffer = 0;
-    self->field_0x0C = 0;
-    self->flag_0x10 = 0;
-    self->field_0x14 = -1;
-    self->field_0x30 = 0;
-    self->field_0x34 = 0;
+// Zeroes the owner/buffer/index fields; field_0x14 starts at -1. The u16 table
+// at 0x18 is left uninitialised (retail stores nothing there).
+CMdlMaterial::CMdlMaterial() {
+    field_0x04 = 0;
+    buffer = 0;
+    field_0x0C = 0;
+    flag_0x10 = 0;
+    field_0x14 = -1;
+    field_0x30 = 0;
+    field_0x34 = 0;
 }
 
 // Buffer-owning teardown (flat retail symbol __dt__804E5DE0): release the
@@ -529,20 +525,8 @@ extern "C" void notifyGroupChain(CMdlMaterial* selfPtr, void* arg, MdlMaterialOw
     }
 }
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x805700D8-0x805700E4 (0xC): vtable (3 words). The g3d_resmat_ac.h
-// assertion strings after it are the compiler's weak inline-accessor strings.
-extern "C" u32 __RTTI__12CMdlMaterial;          // .sdata RTTI locator (defined below)
-
-
-extern "C" void __dt__12CMdlMaterialFv();  // member dtor (this TU, retail reloc)
-
-extern "C" u32 CMdlMaterialVtable[3] = {
-    (u32)&__RTTI__12CMdlMaterial, 0x00000000, (u32)&__dt__12CMdlMaterialFv,
-};
-
-// [.sdata] 0x80663C30-0x80663C58 (0x28): RTTI pairs + "ref" strings.
-
-extern "C" const char* lbl_sd_02[2] = { "CMdlMaterial", NULL };
+// [.sdata] after sMatCullModeKey/sMatGroupIdKey and the weak RTTI: the
+// "ref" Panic args.
 
 // name-guess: __FUNCTION__ of the inlined ResCommon<T>::ref() accessors of
 // ResUserData, ResUserDataItem (x2) and ResDic, named after the class-name

@@ -10,6 +10,8 @@
 #include "libs/monolib/src/scn/CMdlAnmUV.hpp"
 #include "monolib/scn/code_804BF59C.hpp"  // CScnEnvLgtData + ScnEnvLgt_ApplyFalloff
 #include "monolib/scn/CMdlDynamics.hpp"
+#include "monolib/scn/CMdlMaterial.hpp"
+#include "libs/monolib/src/scn/IScnPolyShadow.hpp"
 
 class CScnVirtualLight;  // full definition in CScnVirtualLight.hpp (scnVlUpdate arg)
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScnEnvLgtCtrl.hpp)
@@ -597,7 +599,7 @@ extern "C" void* __dt__12CMdlDynamicsFv(void* self, int deleting);
 // their own headers; the owning .cpp calls them with normal C++ syntax.
 //
 extern "C" void* __dt__12CMdlMaterialFv(void* self, int deleting);
-extern "C" void* __dt__4CScnFvMaruShadowNw4r(void* self, int deleting);
+extern "C" void* __dt__18CScnMaruShadowNw4rFv(void* self, int deleting);
 extern "C" void* __dt__17CScnEffectActNw4rFv(void* self, int deleting);
 extern "C" CScnItemModel* __dt__13CScnItemModelFv(CScnItemModel* self,
                                                   int deleting);
@@ -729,8 +731,6 @@ extern "C" CScnItemModel* __ct__13CScnItemModelFP4CScnUl(CScnItemModel* self,
 // Sub-object constructors (defined in their own TUs; retail names are the
 // bare fragment ctor names).
 extern "C" void* __ct__CScnEffectActNw4r(void* self);
-extern "C" void* __ct__CScnMaruShadowNw4r(void* self);
-extern "C" void* __ct__CMdlMaterial(void* self);
 
 extern "C" void* __ct__CMdlDynamics(void* self);
 extern "C" void* __ct__CMdlLook(void* self);

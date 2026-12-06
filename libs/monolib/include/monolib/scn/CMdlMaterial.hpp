@@ -9,13 +9,13 @@ extern const char* sMatCullModeKey;
 /**
  * CMdlMaterial - model material descriptor.
  *
- * Layout derived from constructor (__ct__CMdlMaterial at 0x804E98E0)
- * and vtable at CMdlMaterialVtable (single virtual: destructor).
- * Size: 0x38 bytes (inferred from spacing before CMdlMouth at 0x1700
- * vs CMdlMaterial at 0x16C8 in CScnItemModelNw4r).
+ * One virtual (the destructor); compiler vtable and RTTI, key function
+ * ~CMdlMaterial in CMdlMaterial.cpp. Size 0x38: embedded in
+ * CScnItemModelNw4r at 0x16C8, ahead of the CMdlMouth at 0x1700.
  */
-class __declspec(novtable) CMdlMaterial {
+class CMdlMaterial {
 public:
+    CMdlMaterial();
     virtual ~CMdlMaterial();
 
     /* 0x04 */ void* field_0x04;    // Pointer to owner/context object (opaque)

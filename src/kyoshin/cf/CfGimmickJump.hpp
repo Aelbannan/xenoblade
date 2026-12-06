@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CfGimmick.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 
 namespace cf {
@@ -8,12 +9,9 @@ namespace cf {
 class CfGimmickJump;
 
 // Work object returned by createBattleActor (CfGameManager's per-gimmick
-// manager object). Retail factory builds it as a CfObject-derived with
-// vtable lbl_eu_80528600 (cf::CfObjectColl) or similar; the only slots
-// used here are +0x9C setPosition (CfObject_setMoveTargetVec) and
-// +0xC4 setHeight (CfObject_setMoveHeadAngle, float). The back-pointer
-// at +0xB0 is the CfObject::mSubObjB0 field (0xB0) reused as the
-// owning gimmick link.
+// manager object). The only slots used here are +0x9C
+// (CfObject_setMoveTargetVec) and +0xC4 (CfObject_setMoveHeadAngle); +0xB0
+// links the object back to the gimmick that spawned it.
 class __declspec(novtable) CfGimmickWork : public CfObject {
 public:
     // CfObject is 0x70; gap to 0xB0 back-pointer
@@ -21,76 +19,48 @@ public:
     CfGimmickJump* field_B0; // +0xB0 back-pointer to owning gimmick
 };
 
-struct CfGimmickJumpVec3 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
-/*
- * Collider snapshot block: destination of CfGimmick_BuildColliderMtx (3x4
- * placement matrix at +0x00, box extents after it, interaction distance and
- * placement kind last) and argument of the shaped overlap checkers.  Retail
- * copies the block whole: MWCC moves float *arrays* as words and only the
- * scalar distance at +0x40 through lfs/stfs, which is why the extents below
- * are one array rather than four scalars.
- */
-struct CfGimmickJumpStateData {
-    /* 0x00 */ f32 matrix[12];  // 3x4 placement matrix
-    /* 0x30 */ f32 extents[4];  // name-guess: radius, vertical low, vertical high, depth
-    /* 0x40 */ f32 distance;    // interaction distance
-    /* 0x44 */ u32 kind;        // placement kind / overlap-checker index
-};
-
-/*
- * The jump gimmick is a flat object in the retail split.  Its common
- * gimmick state occupies the first 0x130 bytes; the fields below are the
- * jump-specific state read by the update callbacks.
- */
-class __declspec(novtable) CfGimmickJump {
+// Jump pad (size 0x170).  When fired it spawns the jump effect actor, raises
+// the players standing in its lift collider to the top height and, when the
+// bdat row gives a landing point, pulls them towards it.  Base fields used:
+// field_04 (area position), field_10 (area rotation), mCollider (trigger
+// area), field_64 (bdat row), field_66 (rectype flags), field_6A (resource
+// id), field_74 (state flags), field_78 (spawned work object), field_7C
+// (proximity object), field_80 (lift sound handle), field_82 (type id 5).
+class CfGimmickJump : public CfGimmick {
 public:
+    CfGimmickJump(int row);
     virtual ~CfGimmickJump();
+    virtual void CfGimmick_Update();                // +0x10
+    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
 
-    /* 0x00 */ CfGimmickJumpVec3 position;
-    /* 0x10 */ CfGimmickJumpVec3 rotation;
-    /* 0x1C */ CfGimmickJumpStateData initialState;
-    /* 0x64 */ u16 bdatRow;
-    /* 0x66 */ u16 flags66;
-    /* 0x68 */ u16 field68;
-    /* 0x6A */ u16 resourceId;
-    /* 0x6C */ u16 field6C;
-    /* 0x6E */ u16 field6E;
-    /* 0x70 */ u8 lod[4];
-    /* 0x74 */ u32 flags;
-    /* 0x78 */ CfGimmickWork* linkedObject;
-    /* 0x7C */ void* effect;
-    /* 0x80 */ u16 soundHandle;
-    /* 0x82 */ u16 gimmickType;
-    /* 0x84 */ u16 duration;
-    /* 0x86 */ u16 effectId;
-    /* 0x88 */ u8 effectFlags;
-    /* 0x89 */ u8 jumpFlags;
-    /* 0x8A */ u16 waitFrames;
-    /* 0x8C */ u16 jumpFrames;
-    /* 0x90 */ f32 speed;
-    /* 0x94 */ f32 height;
-    /* 0x98 */ f32 frameScale;
-    /* 0x9C */ f32 maxFrameScale;
-    /* 0xA0 */ CfGimmickJumpStateData savedState;
-    /* 0xE8 */ CfGimmickJumpVec3 transformedPosition;
-    /* 0xF4 */ u8 gapF4[0x38];
-    /* 0x12C */ u32 state;
-    /* 0x130 */ f32 targetX;
-    /* 0x134 */ f32 targetY;
-    /* 0x138 */ f32 targetZ;
-    /* 0x13C */ f32 targetAngle;
-    /* 0x140 */ f32 timer;
-    /* 0x144 */ f32 playerHeight[3];
-    /* 0x150 */ f32 playerDeltaX[3];
-    /* 0x15C */ f32 playerDeltaZ[3];
-    /* 0x168 */ f32 verticalOffset;
-    /* 0x16C */ u16 motionState;
-    /* 0x16E */ u16 padding16E;
+    void moveRiders();
+
+    // Motion states (dispatched through sStateFuncs by mState).
+    void tryFire();
+    void startLift();
+    void waitLift();
+    void runLift();
+
+    /* 0x84 */ u16 mEventFlag;     // gimID column: event flag that arms the pad
+    /* 0x86 */ u16 mJumpSe;        // jpSE: lift sound id
+    /* 0x88 */ u8 mJumpEffect;     // jpEF: work object spawned at launch
+    /* 0x89 */ u8 mEffectAttr;     // EFATR: 0x10 = place the work object on the pad
+    /* 0x8A */ u16 mJumpS;         // jumpS: extra frames waited before the rise
+    /* 0x8C */ u16 mWait;          // wait: seconds of charge before launch
+    /* 0x90 */ f32 mRiseWait;      // rkWait seconds, in frames
+    /* 0x94 */ f32 mTop;           // top: rise height
+    /* 0x98 */ f32 mRiseSpeed;     // height per frame (mTop / mRiseFrames)
+    /* 0x9C */ f32 mRiseFrames;    // time (seconds, in frames), padded by exTime
+    /* 0xA0 */ CfGimmickCollider mLiftCollider;  // trigger area raised to mTop
+    /* 0xE8 */ CfGimmickCollider mClCollider;    // standing area (Cl columns)
+    /* 0x130 */ ml::CVec3 mLandPos;  // landing point (lnPos)
+    /* 0x13C */ f32 mLandYaw;        // landing facing (lnRotY)
+    /* 0x140 */ f32 mTimer;
+    /* 0x144 */ f32 mRiderY[3];      // per-player lifted height
+    /* 0x150 */ f32 mPullX[3];       // per-player pull direction to mLandPos
+    /* 0x15C */ f32 mPullZ[3];
+    /* 0x168 */ f32 mLiftOffset;     // current rise of the lift collider
+    /* 0x16C */ u16 mState;
 };
 
 } // namespace cf

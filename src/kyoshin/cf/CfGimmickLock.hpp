@@ -28,8 +28,8 @@ struct CfGimmickLockPlayer {
 };
 
 // Lock gimmick (size 0x1FC).  Base fields used: field_04 (area position),
-// field_10 (area rotation), field_1C (collider view; its extents are
-// field_4C..field_58), field_60 (placement kind / state index), field_64
+// field_10 (area rotation), mCollider (area collider; its kind is also the
+// state index), field_64
 // (bdat row), field_66 (config flags), field_6A (resource id), field_6C /
 // field_6E (unlock bounds), field_74 (state flags), field_78 (spawned battle
 // actor), field_82 (gimmick type id = 2).
@@ -66,9 +66,9 @@ typedef void* (*CfGimmickLockGetTargetFn)(void*);
 
 // CfGimmick TU helpers (defined in CfGimmick.cpp).
 extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-extern "C" void CfGimmick_BuildColliderMtx(void* matrix, const f32* basis, const ml::CVec3* point);
+extern "C" void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
 extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmick* out, void* unused, void* holder);
+extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 // 0x804B0xxx region-object library (not decompiled here).

@@ -13,7 +13,7 @@ class UnkClass_8003AA34;
 // Gimmick work-area registration helpers (register three column blocks with
 // the bdat manager returned by Bdat_GetTable_AA34).
 extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmick* out, void* unused, void* holder);
+extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 // State-machine side effects shared with CfGimmickObject.
@@ -34,7 +34,7 @@ extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 namespace cf {
 
 // Save-point gimmick.  Base fields used: field_04 (area position), field_10
-// (area rotation), field_1C (collider view), field_60 (collider kind / checker
+// (area rotation), mCollider (area collider; its kind is the checker
 // index), field_64 (bdat row), field_6C/field_6E (player-count gate bounds),
 // field_82 (gimmick type id = 8).
 class CfGimmickSaveOff : public CfGimmick {

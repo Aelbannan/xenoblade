@@ -7,6 +7,7 @@
 #include "kyoshin/cf/CfGimmickSaveOff.hpp"
 #include "kyoshin/cf/CfGimmickItem.hpp"
 #include "kyoshin/cf/CfGimmickLock.hpp"
+#include "kyoshin/cf/CfGimmickJump.hpp"
 
 // CChainBattleObj / CChainSub4: virtual-dispatch mirrors of the battle objects
 // reached from the gimmick list (-0x3E9C) in GimSetVisionResumeDist. Never instantiated
@@ -99,7 +100,6 @@ extern "C" CGimmickEntry* __ct__cf_CfGimmickWarp(CGimmickEntry* self, int row);
 // and their recovered u16 row signatures are not byte-matched yet), so they
 // are declared with C linkage here to keep the call relocs on the retail
 // names. The row is passed untruncated (32-bit) like the retail call sites.
-extern "C" CGimmickEntry* __ct__cf_CfGimmickJump(CGimmickEntry* obj, int row);
 extern "C" CGimmickEntry* __ct__cf_CfGimmickEne(CGimmickEntry* obj, int row);
 extern "C" CGimmickEntry* __ct__cf_CfGimmickObject(CGimmickEntry* obj, int row,
                                                     CGimmickEntry** arr, int idx,
@@ -329,9 +329,7 @@ bool GimSpawnJumps(CGimmickGlobal* self) {
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
-            (CGimmickEntry*)mtl::MemManager::allocate(0x170, CfRes_getAllocHandle());
-        if (obj)
-            obj = __ct__cf_CfGimmickJump(obj, row);
+            (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickJump(row);
         self->mGimmicks[self->mGimmickCount] = obj;
         self->mGimmickCount++;
         if (self->mGimmickCount >= 0x80)

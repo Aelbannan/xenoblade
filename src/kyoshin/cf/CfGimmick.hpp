@@ -21,6 +21,18 @@ namespace cf {
 
 class CfGameManager;
 
+// Area collider block (0x48): placement matrix built and inverted by
+// CfGimmick_BuildColliderMtx, the bdat area extents, and the placement kind
+// that selects the overlap checker (jumptable_eu_80535830).  The extents are
+// an array: MWCC copies a float array word-wise in a struct copy, while the
+// scalar distance moves through lfs/stfs (retail CfGimmickJump_RefreshMatrices).
+struct CfGimmickCollider {
+    /* 0x00 */ f32 matrix[12];  // 3x4 placement matrix (inverted)
+    /* 0x30 */ f32 extents[4];  // radius / half-width, vertical high, vertical low, depth
+    /* 0x40 */ f32 distance;    // squared interaction distance
+    /* 0x44 */ u32 kind;        // placement kind (0..4)
+};
+
 class CfGimmick : public IObjectInfo {
 public:
     CfGimmick();
@@ -35,23 +47,7 @@ public:
     // vptr at 0x00 (compiler-managed)
     /* 0x04 */ ml::CVec3 field_04;  // bdat area position (CfGimmick_LoadBdatAreaPos)
     /* 0x10 */ ml::CVec3 field_10;  // bdat area rotation (CfGimmick_LoadBdatAreaRotation)
-    // 0x1C: collider sub-object (CfGimmick-typed view: matrix at +0x00,
-    // extents at +0x30.., placement kind at +0x44 = absolute 0x60).
-    /* 0x1C */ u8 field_1C[0x30 - 0x1C];
-    /* 0x30 */ f32 field_30;   // 0x30 - horizontal radius / half-extent
-    /* 0x34 */ f32 field_34;   // 0x34 - vertical extent (low)
-    /* 0x38 */ f32 field_38;   // 0x38 - vertical extent (high)
-    /* 0x3C */ f32 field_3C;   // 0x3C - depth half-extent
-    /* 0x40 */ f32 field_40;   // 0x40 - interaction distance
-    /* 0x44 */ s32 field_44;   // 0x44 - rotation/placement kind (0..4); switch index for jumptable_eu_80535830
-    // 0x48..0x5F: tail of the collider view (its extents at +0x30.. = absolute 0x4C..)
-    /* 0x48 */ f32 field_48;
-    /* 0x4C */ f32 field_4C;   // collider extent (+0x30)
-    /* 0x50 */ f32 field_50;   // collider extent (+0x34)
-    /* 0x54 */ f32 field_54;   // collider extent (+0x38)
-    /* 0x58 */ f32 field_58;   // collider extent (+0x3C)
-    /* 0x5C */ f32 field_5C;   // collider interaction distance (+0x40)
-    /* 0x60 */ u32 field_60;   // collider placement kind (field_44 of the +0x1C view)
+    /* 0x1C */ CfGimmickCollider mCollider;  // area collider (CfGimmick_BuildColliderMtx)
     /* 0x64 */ u16 field_64;
     /* 0x66 */ u16 field_66;
     /* 0x68 */ u16 field_68;
@@ -69,6 +65,8 @@ public:
     /* 0x82 */ u16 field_82;   // gimmick type id (set by the derived ctors)
 
     int CfGimmick_CheckerKind0Always();
+
+    bool testFlag(u32 mask) const { return (field_74 & mask) != 0; }
 };
 
 } // namespace cf
@@ -199,8 +197,8 @@ extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value)
 // u32 spellings (not unsigned int): must match CfObjectImplMove.hpp/UnityHelpers exactly
 void CfGimmick_TriggerSound2CC8(u32 id, u32 value);
 
-// Checker functions dispatched by gimmick->field_44 (jumptable_eu_80535830).
-typedef int (*CfGimmickChecker)(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
+// Checker functions dispatched by the collider's placement kind (jumptable_eu_80535830).
+typedef int (*CfGimmickChecker)(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern "C" CfGimmickChecker jumptable_eu_80535830[];
 CfGimmickList* getReslistB48();
 CfGimmickList* getReslistB68();

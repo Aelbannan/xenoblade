@@ -9,7 +9,7 @@
  * etc.). Fields are populated from BDAT columns at construction.
  *
  * Base fields used: field_04 (placement point), field_10 (rotation),
- * field_1C (collider view), field_60 (checker index), field_7C (spawned
+ * mCollider (area collider), mCollider.kind (checker index), field_7C (spawned
  * object registration), field_82 (type id = 6).
  */
 
@@ -71,7 +71,7 @@ void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point,
 s32 CItem_consumeFamilyCnt(u32 family, s32 count);
 void CItem_thunkAllocRecord(u32 a, u32 b);
 
-int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmick* gimmick, const ml::CVec3* point,
+int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId);
 void CfGimmick_PlaySoundAtPos(u32 id, const ml::CVec3* pos);
 u32 getQueuedFileEventCount__Q22cf13CfGameManagerFv(void);
@@ -79,7 +79,7 @@ u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 a);
 unsigned int CItem_findRecByFamily(unsigned short id);
 void* Bdat_GetTable_AA34(void);
 extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmick* out, void* unused, void* holder);
+extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* unused, void* holder);
 extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 int CfGimmick_CheckStateFlag2CC8(u8* obj);

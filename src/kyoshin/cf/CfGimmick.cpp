@@ -14,18 +14,6 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"   // cf::CfGameManager
 
-// Typed view of the CfGimmick collider block passed to
-// CfGimmick_BuildColliderMtx by CfGimmick_UpdateColliderMatrix: basis floats
-// at +0x04, rotation point at +0x10, target matrix sub-object at +0x1C
-// (BuildColliderMtx treats its self as an MTX34). Matches the CfGimmick
-// prefix layout; never instantiated.
-struct CfGimmickColliderView {
-    u32* vtable;            // 0x00
-    f32 basis04[3];         // 0x04 rotation basis
-    ml::CVec3 point10;  // 0x10 rotation point
-    cf::CfGimmick mtx1c;    // 0x1C target matrix sub-object
-};
-
 // typed retail data (replaces old byte blobs): declared up top so MWCC emits
 // them before its own code-literal pool (else the int->double magics land at
 // the sdata2 head and shift the pool). Order within each section matches retail.
@@ -52,11 +40,11 @@ u32 gGimmickSelectedRow;
 
 
 // which is also the retail .rodata/.sdata2 order (short names in .sdata2).
-extern "C" int CfGimmick_CheckerKind0Always(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerCylinderXZ(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerCylinderLocal(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerBoxExtent(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
-extern "C" int CfGimmick_CheckerBoxLocal(cf::CfGimmick*, const ml::CVec3*, const ml::CVec3*);
+extern "C" int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
+extern "C" int CfGimmick_CheckerCylinderXZ(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
+extern "C" int CfGimmick_CheckerCylinderLocal(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
+extern "C" int CfGimmick_CheckerBoxExtent(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
+extern "C" int CfGimmick_CheckerBoxLocal(cf::CfGimmickCollider*, const ml::CVec3*, const ml::CVec3*);
 extern "C" {
 __attribute__((used, aligned(8)))
 const void* gGimmickBdatColumns[18] = {
@@ -71,7 +59,7 @@ const void* gGimmickBdatColumns[18] = {
 __attribute__((used)) const void* gGimmickFallbackName[2] = { "MESS ERR", nullptr };
 }
 // Builds/inverts the gimmick collider placement matrix (see definition below).
-extern "C" void CfGimmick_BuildColliderMtx(cf::CfGimmick* self, const f32* basis, const ml::CVec3* point);
+extern "C" void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* self, const f32* basis, const ml::CVec3* point);
 
 using namespace cf;
 
@@ -102,50 +90,49 @@ void CfGimmick::CfGimmick_DetachManager(CfGameManager* other) {
 }
 
 void CfGimmick::CfGimmick_UpdateColliderMatrix() {
-    CfGimmickColliderView* view = (CfGimmickColliderView*)this;
-    CfGimmick_BuildColliderMtx(&view->mtx1c, view->basis04, &view->point10);
+    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
 }
 
 int CfGimmick::CfGimmick_CheckerKind0Always() { return 1; }
 
 // Build a rotation/placement matrix for the gimmick's collider box from its
-// axis-extents (field_30/34/38/3C) and the requested point direction, then
-// invert it in place.  field_44 records which placement shape was selected.
+// axis-extents (extents[0..3]) and the requested point direction, then
+// invert it in place.  kind records which placement shape was selected.
 // Retail never CSEs the float-pool constants: every test reloads 0.0f
 // via lfs, so the source references the globals directly (no zero/one locals).
-extern "C" void CfGimmick_BuildColliderMtx(CfGimmick* self, const f32* basis, const ml::CVec3* point) {
-    f32* m = ((nw4r::math::MTX34*)self)->m[0];
+extern "C" void CfGimmick_BuildColliderMtx(CfGimmickCollider* self, const f32* basis, const ml::CVec3* point) {
+    f32* m = ((nw4r::math::MTX34*)self->matrix)->m[0];
 
-    if (self->field_38 > 0.0f)
-        self->field_38 = -self->field_38;
+    if (self->extents[2] > 0.0f)
+        self->extents[2] = -self->extents[2];
 
-    if (0.0f == self->field_30 && 0.0f == self->field_34 &&
-        0.0f == self->field_3C) {
-        self->field_44 = 0;
+    if (0.0f == self->extents[0] && 0.0f == self->extents[1] &&
+        0.0f == self->extents[3]) {
+        self->kind = 0;
         return;
     }
 
-    if (self->field_3C != 0.0f) {
+    if (self->extents[3] != 0.0f) {
         // With depth: full placement.  Extent/clamp/squared-length run before
         // the direction test.
         ml::CVec3 v;
-        v.x = self->field_30;
-        v.y = self->field_34;
-        v.z = self->field_3C;
-        if (v.y < -self->field_38)
-            v.y = -self->field_38;
+        v.x = self->extents[0];
+        v.y = self->extents[1];
+        v.z = self->extents[3];
+        if (v.y < -self->extents[2])
+            v.y = -self->extents[2];
         // PS-paired kernel reproduces retail's psq_l/ps_mul/ps_madd/ps_sum0.
-        self->field_40 = VEC3LenSq((const nw4r::math::VEC3*)&v);
+        self->distance = VEC3LenSq((const nw4r::math::VEC3*)&v);
         if (point->x != 0.0f || point->y != 0.0f ||
             point->z != 0.0f) {
-            self->field_44 = 4;
-            nw4r::math::MTX34RotXYZFIdx((nw4r::math::MTX34*)self, 40.743664f * point->x,
+            self->kind = 4;
+            nw4r::math::MTX34RotXYZFIdx((nw4r::math::MTX34*)self->matrix, 40.743664f * point->x,
                                         40.743664f * point->y, 40.743664f * point->z);
             m[3] = basis[0];
             m[7] = basis[1];
             m[11] = basis[2];
         } else {
-            self->field_44 = 3;
+            self->kind = 3;
             f32 one = 1.0f;
             m[0] = one; m[1] = 0.0f; m[2] = 0.0f; m[3] = basis[0];
             m[4] = 0.0f; m[5] = one; m[6] = 0.0f; m[7] = basis[1];
@@ -156,20 +143,20 @@ extern "C" void CfGimmick_BuildColliderMtx(CfGimmick* self, const f32* basis, co
         // the extent/squared-length math only runs on the rotated path.
         if (point->x != 0.0f || point->z != 0.0f) {
             ml::CVec3 v;
-            v.x = self->field_30;
-            v.y = self->field_34;
-            v.z = self->field_3C;
-            if (v.y < -self->field_38)
-                v.y = -self->field_38;
-            self->field_40 = VEC3LenSq((const nw4r::math::VEC3*)&v);
-            self->field_44 = 2;
-            nw4r::math::MTX34RotXYZFIdx((nw4r::math::MTX34*)self, 40.743664f * point->x,
+            v.x = self->extents[0];
+            v.y = self->extents[1];
+            v.z = self->extents[3];
+            if (v.y < -self->extents[2])
+                v.y = -self->extents[2];
+            self->distance = VEC3LenSq((const nw4r::math::VEC3*)&v);
+            self->kind = 2;
+            nw4r::math::MTX34RotXYZFIdx((nw4r::math::MTX34*)self->matrix, 40.743664f * point->x,
                                         40.743664f * point->y, 40.743664f * point->z);
             m[3] = basis[0];
             m[7] = basis[1];
             m[11] = basis[2];
         } else {
-            self->field_44 = 1;
+            self->kind = 1;
             f32 one = 1.0f;
             m[0] = one; m[1] = 0.0f; m[2] = 0.0f; m[3] = basis[0];
             m[4] = 0.0f; m[5] = one; m[6] = 0.0f; m[7] = basis[1];
@@ -301,35 +288,35 @@ extern "C" void CfGimmick_LoadBdatAreaPos(CfGimmick* self, float* out, void* unu
         *holder, &((const char*)col[2])[2], self->field_64);
 }
 
-extern "C" void CfGimmick_LoadBdatAreaExtents(CfGimmick* self, CfGimmick* out, void* unused, void** holder) {
+extern "C" void CfGimmick_LoadBdatAreaExtents(CfGimmick* self, CfGimmickCollider* out, void* unused, void** holder) {
     const void** col = gGimmickBdatColumns;
     u32 rawA = getBdatStringColumnValue(
         *holder, &((const char*)col[3])[2], self->field_64);
-    out->field_30 = 0.01f * (f32)*(const u16*)&rawA;
+    out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
     u32 rawB = getBdatStringColumnValue(
         *holder, &((const char*)col[4])[2], self->field_64);
-    out->field_34 = 0.01f * (f32)*(const u16*)&rawB;
+    out->extents[1] = 0.01f * (f32)*(const u16*)&rawB;
     u32 rawC = getBdatStringColumnValue(
         *holder, &((const char*)col[5])[2], self->field_64);
-    out->field_38 = 0.01f * (f32)*(const u16*)&rawC;
+    out->extents[2] = 0.01f * (f32)*(const u16*)&rawC;
     u32 rawD = getBdatStringColumnValue(
         *holder, &((const char*)col[6])[2], self->field_64);
-    out->field_3C = 0.01f * (f32)*(const u16*)&rawD;
+    out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
-extern "C" void CfGimmick_LoadBdatClAreaExtents(CfGimmick* self, CfGimmick* out, void* unused, void** holder) {
+extern "C" void CfGimmick_LoadBdatClAreaExtents(CfGimmick* self, CfGimmickCollider* out, void* unused, void** holder) {
     // Retail truncates
     // (stw + lhz, not rlwinm); writing the truncation as a deref of the
     // call result's storage reproduces the memory-load idiom.  The f32 cast
     // then uses MWCC's 2^52 double-trick (lfd + fsubs).
     u32 rawA = getBdatStringColumnValue(*holder, "cl_area_x", self->field_64);
-    out->field_30 = 0.01f * (f32)*(const u16*)&rawA;
+    out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
     u32 rawB = getBdatStringColumnValue(*holder, "cl_area_py", self->field_64);
-    out->field_34 = 0.01f * (f32)*(const u16*)&rawB;
+    out->extents[1] = 0.01f * (f32)*(const u16*)&rawB;
     u32 rawC = getBdatStringColumnValue(*holder, "cl_area_my", self->field_64);
-    out->field_38 = 0.01f * (f32)*(const u16*)&rawC;
+    out->extents[2] = 0.01f * (f32)*(const u16*)&rawC;
     u32 rawD = getBdatStringColumnValue(*holder, "cl_area_z", self->field_64);
-    out->field_3C = 0.01f * (f32)*(const u16*)&rawD;
+    out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
 extern "C" void CfGimmick_LoadBdatAreaRotation(CfGimmick* self, f32* out, void* bdat, void** table) {
@@ -367,7 +354,7 @@ extern "C" void CfGimmick_LoadBdatAreaPosIndexed(CfGimmick* self, f32* out, void
         *holder, (const char*)col[2], self->field_64);
 }
 
-extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* self, CfGimmick* out, void* unused, void** holder, int v) {
+extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* self, CfGimmickCollider* out, void* unused, void** holder, int v) {
     char** col = (char**)gGimmickBdatColumns;
     u8 c = (u8)(v + 0x41);
     col[6][0] = (u8)c;
@@ -375,13 +362,13 @@ extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(CfGimmick* self, CfGimmick*
     col[4][0] = (u8)c;
     col[3][0] = (u8)c;
     u32 rawA = getBdatStringColumnValue(*holder, col[3], self->field_64);
-    out->field_30 = 0.01f * (f32)*(const u16*)&rawA;
+    out->extents[0] = 0.01f * (f32)*(const u16*)&rawA;
     u32 rawB = getBdatStringColumnValue(*holder, col[4], self->field_64);
-    out->field_34 = 0.01f * (f32)*(const u16*)&rawB;
+    out->extents[1] = 0.01f * (f32)*(const u16*)&rawB;
     u32 rawC = getBdatStringColumnValue(*holder, col[5], self->field_64);
-    out->field_38 = 0.01f * (f32)*(const u16*)&rawC;
+    out->extents[2] = 0.01f * (f32)*(const u16*)&rawC;
     u32 rawD = getBdatStringColumnValue(*holder, col[6], self->field_64);
-    out->field_3C = 0.01f * (f32)*(const u16*)&rawD;
+    out->extents[3] = 0.01f * (f32)*(const u16*)&rawD;
 }
 
 extern "C" void CfGimmick_LoadBdatAreaRotationIndexed(CfGimmick* self, f32* out, void* unused, void** holder, int v) {
@@ -423,7 +410,7 @@ void CfGimmick_TriggerSound2CC8(u32 id, u32 value) { CtrlRemote_SetSharedBit(id 
 // then is the per-gimmick jumptable checker invoked (mirrors CfGimmick_QueryTrigger's
 // guarded section).  The scaled angle is recomputed per Sin/Cos call (no
 // local) to match retail's caller-saved FPR budget (f29-f31 only).
-extern "C" int CfGimmick_CheckTriggerGated(u32 mask, CfGimmick* gimmick, const ml::CVec3* point,
+extern "C" int CfGimmick_CheckTriggerGated(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId) {
     // Party-scoped guard.  Retail keeps the (bc&1)==0 return-0 inline (block
     // A) but shares ONE return-0 block for the b4==0 / id-mismatch fails;
@@ -468,7 +455,7 @@ rotation:
             return 0;
     }
 
-    if (jumptable_eu_80535830[gimmick->field_44](gimmick, &gGimmickAnchorPoint, point))
+    if (jumptable_eu_80535830[gimmick->kind](gimmick, &gGimmickAnchorPoint, point))
         return 1;
     return 0;
 }
@@ -480,7 +467,7 @@ rotation:
 // scan, 0x00800000 enable player scan after it, 0x01000000 player 0 only
 // (otherwise all players minus the 0x10<<i presence bits).  When neither the
 // fight-list nor the bc&4 enemy-list path runs, players are scanned alone.
-extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CVec3* point,
+extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, u32 partyId) {
     int partyValid = 0;
     if (mask & 0x21) {
@@ -531,7 +518,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
     }
 
     if (partyValid) {
-        if (jumptable_eu_80535830[gimmick->field_44](gimmick, &gGimmickAnchorPoint, point))
+        if (jumptable_eu_80535830[gimmick->kind](gimmick, &gGimmickAnchorPoint, point))
             return 1;
         return 0;
     }
@@ -542,7 +529,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
         CfGimmickListNode* n = list->head->next;
         while (n != list->head) {
             ml::CVec3* target = ((cf::CfObject*)n->object)->CfObject_getPosVector();
-            if (jumptable_eu_80535830[gimmick->field_44](gimmick, target, point))
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
                 return 1;
             n = n->next;
         }
@@ -564,7 +551,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
                 if (ok == 0)
                     return 0;
                 ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
-                if (jumptable_eu_80535830[gimmick->field_44](gimmick, target, point))
+                if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
                     return 1;
             } else {
                 // All players, skipping present ones.  partyValid is dead by
@@ -590,7 +577,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
                     if (ok == 0)
                         continue;
                     ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
-                    if (jumptable_eu_80535830[gimmick->field_44](gimmick, target, point))
+                    if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
                         return 1;
                 }
             }
@@ -604,7 +591,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
         CfGimmickListNode* n = list->head->next;
         while (n != list->head) {
             ml::CVec3* target = ((cf::CfObject*)n->object)->CfObject_getPosVector();
-            if (jumptable_eu_80535830[gimmick->field_44](gimmick, target, point))
+            if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
                 return 1;
             n = n->next;
         }
@@ -627,7 +614,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
         if (ok == 0)
             return 0;
         ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
-        if (jumptable_eu_80535830[gimmick->field_44](gimmick, target, point))
+        if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
             return 1;
         return 0;
     }
@@ -651,7 +638,7 @@ extern "C" int CfGimmick_QueryTrigger(u32 mask, CfGimmick* gimmick, const ml::CV
         if (ok == 0)
             continue;
         ml::CVec3* target = ((cf::CfObject*)&base->spot)->CfObject_getPosVector();
-        if (jumptable_eu_80535830[gimmick->field_44](gimmick, target, point))
+        if (jumptable_eu_80535830[gimmick->kind](gimmick, target, point))
             return 1;
     }
     return 0;
@@ -995,71 +982,71 @@ extern "C" int CfGimmick_CheckPartyIdLoaded(CfGimmick* self, u32 arg) {
     return 0;
 }
 
-int CfGimmick_CheckerCylinderXZ(CfGimmick* self, const ml::CVec3* point, const ml::CVec3* center) {
+int CfGimmick_CheckerCylinderXZ(CfGimmickCollider* self, const ml::CVec3* point, const ml::CVec3* center) {
     float dz = center->z - point->z;
     float dx = center->x - point->x;
     // MWCC evaluates the right addend first: keep the dz diff declared first
     // and give the x-product as the left addend to force the retail
     // z-load-first schedule.
-    if (dx * dx + dz * dz <= self->field_30 * self->field_30) {
-        if (center->y + self->field_34 >= point->y &&
-            center->y + self->field_38 <= point->y) {
+    if (dx * dx + dz * dz <= self->extents[0] * self->extents[0]) {
+        if (center->y + self->extents[1] >= point->y &&
+            center->y + self->extents[2] <= point->y) {
             return 1;
         }
     }
     return 0;
 }
 
-// Collider hit test: the point must be within field_40 (squared distance) of
+// Collider hit test: the point must be within distance (squared) of
 // the reference vector, and after transforming it into the gimmick's local
-// space it must lie inside the horizontal radius (field_30) and vertical
-// band [field_38, field_34].
-int CfGimmick_CheckerCylinderLocal(CfGimmick* self, const ml::CVec3* point, const ml::CVec3* center) {
+// space it must lie inside the horizontal radius (extents[0]) and vertical
+// band [extents[2], extents[1]].
+int CfGimmick_CheckerCylinderLocal(CfGimmickCollider* self, const ml::CVec3* point, const ml::CVec3* center) {
     // The SDK operator- inline kernel reproduces the retail paired-single
     // subtraction and length-square sequence.
     nw4r::math::VEC3 diff = *(const nw4r::math::VEC3*)center - *(const nw4r::math::VEC3*)point;
-    if (VEC3LenSq(&diff) <= self->field_40) {
+    if (VEC3LenSq(&diff) <= self->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])self, (const Vec*)point, (Vec*)&tmp);
         // Right addend first keeps retail's z-load-first schedule.
-        if (tmp.x * tmp.x + tmp.z * tmp.z <= self->field_30 * self->field_30) {
-            if (self->field_34 >= tmp.y && self->field_38 <= tmp.y)
+        if (tmp.x * tmp.x + tmp.z * tmp.z <= self->extents[0] * self->extents[0]) {
+            if (self->extents[1] >= tmp.y && self->extents[2] <= tmp.y)
                 return 1;
         }
     }
     return 0;
 }
 
-int CfGimmick_CheckerBoxExtent(CfGimmick* self, const ml::CVec3* point, const ml::CVec3* center) {
-    if (center->x + self->field_30 >= point->x &&
-        center->x - self->field_30 <= point->x &&
-        center->z + self->field_3C >= point->z &&
-        center->z - self->field_3C <= point->z &&
-        center->y + self->field_34 >= point->y &&
-        center->y + self->field_38 <= point->y) {
+int CfGimmick_CheckerBoxExtent(CfGimmickCollider* self, const ml::CVec3* point, const ml::CVec3* center) {
+    if (center->x + self->extents[0] >= point->x &&
+        center->x - self->extents[0] <= point->x &&
+        center->z + self->extents[3] >= point->z &&
+        center->z - self->extents[3] <= point->z &&
+        center->y + self->extents[1] >= point->y &&
+        center->y + self->extents[2] <= point->y) {
         return 1;
     }
     return 0;
 }
 
 // PS-optimized collider test: squared distance from the reference vector must
-// be within field_40, and after transforming the point into the gimmick's
+// be within distance, and after transforming the point into the gimmick's
 // local space it must lie inside the horizontal/vertical extent box.  The
 // distance math goes through the nw4r VEC3Sub/VEC3LenSq helpers, whose
 // inlined paired-single kernels reproduce retail's psq_l/ps_sub/ps_mul/
 // ps_madd/ps_sum0 sequence.
-int CfGimmick_CheckerBoxLocal(CfGimmick* self, const ml::CVec3* point, const ml::CVec3* center) {
+int CfGimmick_CheckerBoxLocal(CfGimmickCollider* self, const ml::CVec3* point, const ml::CVec3* center) {
     nw4r::math::VEC3 diff = *(const nw4r::math::VEC3*)center - *(const nw4r::math::VEC3*)point;
     // Success path nested inside the radius test keeps one shared fail-exit
     // like retail (.L_8020C9BC).
-    if (VEC3LenSq(&diff) <= self->field_40) {
+    if (VEC3LenSq(&diff) <= self->distance) {
         Vec tmp;
         PSMTXMultVec((const f32 (*)[4])self, (const Vec*)point, (Vec*)&tmp);
         // Retail tests the local-space extents in z, x, y order, fneg-ing each
         // half-extent for the lower bound.
-        if (self->field_30 >= tmp.z && -self->field_30 <= tmp.z &&
-            self->field_3C >= tmp.x && -self->field_3C <= tmp.x &&
-            self->field_34 >= tmp.y && self->field_38 <= tmp.y)
+        if (self->extents[0] >= tmp.z && -self->extents[0] <= tmp.z &&
+            self->extents[3] >= tmp.x && -self->extents[3] <= tmp.x &&
+            self->extents[1] >= tmp.y && self->extents[2] <= tmp.y)
             return 1;
     }
     return 0;
@@ -1086,7 +1073,7 @@ void CfGimmick_PushRefreshValue(cf::CfGimmick* self, float value) {
 // CfGimmick::CfGimmick_CheckerKind0Always method above is its C++-linkage twin kept for
 // header compat; this C-linkage twin owns the retail jumptable slot
 // (retail .data jumptable_eu_80535830[0] = CfGimmick_CheckerKind0Always).
-extern "C" int CfGimmick_CheckerKind0Always(cf::CfGimmick* self, const ml::CVec3* point, const ml::CVec3* center) {
+extern "C" int CfGimmick_CheckerKind0Always(cf::CfGimmickCollider* self, const ml::CVec3* point, const ml::CVec3* center) {
     (void)self; (void)point; (void)center;
     return 1;
 }

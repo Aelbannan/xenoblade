@@ -40,7 +40,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
 
     // Area position / extents (collider view) / rotation.
     CfGimmick_LoadBdatAreaPos(this, &this->field_04.x, mgr, &bdat);
-    CfGimmick_LoadBdatAreaExtents(this, (cf::CfGimmick*)this->field_1C, mgr, &bdat);
+    CfGimmick_LoadBdatAreaExtents(this, &this->mCollider, mgr, &bdat);
     CfGimmick_LoadBdatAreaRotation(this, &this->field_10.x, mgr, &bdat);
 
     // Column name buffers "A_Item"/"A_Lost" get the slot letter written in
@@ -169,7 +169,7 @@ void GimItem_WorkFrameUpdate(cf::CfGimmickItem* self) {
     }
 
     self->field_74 |= 0x10;
-    if (CfGimmick_CheckTriggerGated((u32)self->field_66, (cf::CfGimmick*)self->field_1C, &self->field_04,
+    if (CfGimmick_CheckTriggerGated((u32)self->field_66, &self->mCollider, &self->field_04,
                       &self->field_10.x, (u32)self->field_7C.field_00) == 0)
         return;
 
@@ -346,8 +346,8 @@ void GimItem_CollectScan(cf::CfGimmickItem* self) {
 
 void GimItem_PlaceDispatch(cf::CfGimmickItem* self) {
     if ((self->field_66 & 1) != 0 ||
-        jumptable_eu_80535830[self->field_60](
-            (cf::CfGimmick*)self->field_1C, &gGimmickAnchorPoint, &self->field_04) == 0) {
+        jumptable_eu_80535830[self->mCollider.kind](
+            &self->mCollider, &gGimmickAnchorPoint, &self->field_04) == 0) {
         self->field_9E = 0;
     }
 }

@@ -14,7 +14,7 @@ cf::CfGimmickSaveOff::CfGimmickSaveOff(s32 row) {
     field_64 = (u16)row;
 
     CfGimmick_LoadBdatAreaPos(this, &field_04.x, mgr, &holder);
-    CfGimmick_LoadBdatAreaExtents(this, (cf::CfGimmick*)field_1C, mgr, &holder);
+    CfGimmick_LoadBdatAreaExtents(this, &mCollider, mgr, &holder);
     CfGimmick_LoadBdatAreaRotation(this, &field_10.x, mgr, &holder);
 
     // Read three bdat string cells (the cells are string pointers); lower
@@ -126,7 +126,7 @@ void cf::CfGimmickSaveOff::CfGimmick_Update() {
     // State dispatch via jumptable_eu_80535830 (5 case handlers); a zero
     // handler result returns early (retail checks the dispatched call's r3).
     int dispatchResult =
-        jumptable_eu_80535830[field_60]((cf::CfGimmick*)field_1C, &gGimmickAnchorPoint, &field_04);
+        jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04);
     if (dispatchResult == 0) {
         return;
     }

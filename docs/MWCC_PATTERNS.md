@@ -6498,3 +6498,15 @@ init_cnt, dummy, libwork, forcesplit, which puts forcesplit last; writing
 0/4/8/0x10 layout and the `...bss.0`-anchored offsets in `SFX_Init` match.
 An unused `static` function referencing a global does not help: it is still
 emitted.
+
+## Unfolded `[1, N]` range test needs the constant on the left (Wii/1.1, probe-proven, 2026-12-06)
+- Symptom:   Retail `li r0,0; cmplwi r3,1; blt L; cmplwi r3,0x18; bgt L; li r0,1; L: cmpwi r0,0` for a u8 chain phase; every `v >= 1 && v <= 0x18` spelling (u8/u32/int locals, nested ifs, enum, inline helper, member method with if-assign) folds to `addi r0,r3,255; clrlwi; cmplwi 23`.
+- Cause:     MWCC's range-fold pattern matches `v >= lo && v <= hi` but not `lo <= v && v <= hi`.
+- Fix:       `bool active = (1 <= phase && phase <= 0x18); return active;` (now `cf::CBattleManager::isChainActive()`); holds through inlining.
+- Result:    CfGimmickWarp armWarp 97.3% -> 100%. Same retail shape appears in CtrlAct, CfObjectPc, CActorParam, CAIAction, CtrlMoveEne, CfObjectEne, CfObjectImplWalker; candidates for `isChainActive()`.
+- Confidence: repo_proven (wibo probe + same-TU application).
+
+## `testFlag()` vs raw `field & mask`: picks which flag tests share a load (CfGimmick, Wii/1.1, 2026-12-06)
+- Symptom:   Retail reloads `field_74` for `field_74 |= 4` after testing bits 4 and 8 from one load (finishWarp), or keeps separate loads for a test and the following RMW (tryFire `first = bit 0x100; field_74 &= ~0x100`). Raw `field_74 & m` tests CSE into the RMW; a `volatile` read was the old workaround.
+- Fix:       Write the tests through the const accessor `testFlag(m)` and the update as a plain `field_74 |= m` / `&= ~m`; the accessor's load is not reused by the store.
+- Result:    CfGimmickWarp finishWarp and tryFire 100% with no volatile.

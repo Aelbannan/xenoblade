@@ -84,6 +84,13 @@ namespace cf{
         static void getBattleStateB();
         void resetBattleState();
 
+        // True while a chain attack is running (chain phase 1..0x18).
+        bool isChainActive() const {
+            u8 phase = mChain.mHead.field_2;
+            bool active = (1 <= phase && phase <= 0x18);
+            return active;
+        }
+
         //0x0: vtable
 
         reslist<CfObjectActor*> mActorList1; //0x4

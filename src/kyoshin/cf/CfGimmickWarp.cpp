@@ -1,674 +1,404 @@
-// High-level reconstruction of cf::CfGimmickWarp.
-// Retail disassembly is used only as a reference for the data layout and
-// control flow; all implementation below is ordinary C/C++.
-
+#include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
-#include "kyoshin/harness_catalog.hpp"
-#include "monolib/scn/CScn.hpp"
-#include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
 #include "kyoshin/cf/object/CObjectState.hpp"
-#include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
-// CObjectState is the owner for *(player+4) slot 0x30 (defined inline to avoid
-// header overload conflicts; matches CfObjectPc.hpp's cf::CObjectState).
+#include "kyoshin/cf/CPartsChange.hpp"
+#include "monolib/scn/CScn.hpp"
 
-struct WarpObject;
-
-/* The game stores a twelve-byte MWCC pointer-to-member-function table. */
-typedef void (cf::CfGimmickWarp::*WarpStateProc)();
-typedef int (*WarpJumpProc)(WarpVec3*, const WarpVec3*, WarpVec3*);
-
-struct WarpColumns {
-    char* c00;
-    char* c04;
-    char* c08;
-    char* c0c;
-    char* c10;
-    char* c14;
-    char* c18;
-    char* c1c;
-    char* c20;
-    char* c24;
-    char* c28;
-    char* c2c;
-    char* c30;
-    char* c34;
-    char* c38;
-    char* c3c;
-    char* c40;
-    char* c44;
-};
-
-struct WarpObject {
-    u8 pad00[0x8c];
-    u8 field_8c[0x90 - 0x8c]; /* sub-record passed to movePcResetAndSetPos */
-    u8 pad90[0xB0 - 0x90];
-    cf::CfGimmickWarp* owner;
-};
-
-typedef cf::CfGimmickWarp WarpData;
-
-// Removed fake iface - now using cf::CObjectState directly.
-
-// Player base is the retail battle-actor object at getPlayer(i)-0x3E9C; its
-// vtable prefix matches cf::CfObject so call sites use that real type
-// directly (no local layout pad).
-
-// Tiny owner-named views for foreign sub-objects.
-// cf::CObjectState is the owner for *(player+4) slot 0x30 (see CfObjectPc.hpp / CHelp_ArtsAttack).
-// CfObject head slots (+0xA8/+0xC8/+0x168) are spelled with the real header
-// names (CfObject_syncMoveTarget / CfObject_setMoveYaw /
-// CfObject_syncModelRate), so no local helper is needed.
-
-// Removed fake iface - now using real classes.
-
+// ---------------------------------------------------------------------------
+// C-linkage imports (retail symbol names).
+// ---------------------------------------------------------------------------
 extern "C" {
-extern WarpColumns gGimmickBdatColumns;
-
-extern WarpStateProc lbl_eu_80535938[];
-extern WarpJumpProc jumptable_eu_80535830[];
-extern WarpVec3 gGimmickAnchorPoint;
-extern u32 gGimmickPartyFlags;
-extern f32 lbl_eu_8066AF20;
-
-void __ct__cf_CfGimmick(WarpData*);
-void CfGimmick_LoadBdatAreaPosIndexed(WarpData*, WarpVec3*, void*, u32*, int);
-void CfGimmick_LoadBdatAreaRotationIndexed(WarpData*, WarpVec3*, void*, u32*, int);
-void CfGimmick_LoadBdatAreaExtentsIndexed(WarpData*, WarpVec3*, void*, u32*, int);
-void CfGimmick_BuildColliderMtx(WarpVec3*, const WarpVec3*, const WarpVec3*);
-void CfGimmick_ClearManagerBinding(WarpData*);
-void CfGimmick_UnregisterSpawnedObject(WarpObject**);
-void CfGimmick_UpdateProximity(WarpObject**, WarpVec3*, u16, f32, int, int);
-int CfGimmick_IsMessageSystemBusy(WarpData*);
-int CfGimmick_CheckPartyIdLoaded(WarpData*, WarpObject*);
-void CfGimmick_PostGimmickName(u16);
-int CfGimmick_CheckStateFlag2CC8(int);
-int CfGimmick_CheckTriggerGated(int, WarpVec3*, WarpVec3*, WarpVec3*, WarpObject*);
+void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
+void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* reg);
+void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
+void CfGimmick_LoadBdatAreaPosIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
+void CfGimmick_LoadBdatAreaRotationIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
+void CfGimmick_LoadBdatAreaExtentsIndexed(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder,
+                                          int index);
+void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point, u16 resourceId, f32 radius, s32 mod, s32 arg);
+void CfGimmick_PostGimmickName(u16 resourceId);
+unsigned int CfGimmick_IsMessageSystemBusy(void);
+int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
+int CfGimmick_CheckStateFlag2CC8(u16 flag);
+int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
+                                const f32* rotation, CfGimmickObject* obj);
+u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
+void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
+void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
-
-
-
-
-void CfGimmick_ApplyPartyMoveSpeedGated(u32 flags);
-extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
-void cfCam_syncFollowD();
-// Retail symbol is unmangled; match the C-linkage canonical declaration
-extern "C" void setChildB59__(void*, s8);
-extern "C" int ScnRes_VertRayForward_E398(void* vec, int a, int b, int c, f32 d, f32 e);
-extern "C" void ScnRes_CopyEntryHead(void* out, int a);
-u16 CfGimmick_PlaySoundAtPos(u16, const WarpVec3*);
-void InitRecord(WarpVec3*, const WarpVec3*, f32, int, int, f32, f32);
-int CPartsChange_ProcessPartyInfo(WarpVec3*, WarpVec3*);
-void movePcResetAndSetPos(u8*, const WarpVec3*);
-// getCameraDataBlock__Q22cf13CfGameManagerFv: declared (UnkClass_800821F8*
-// return) by the shared cf headers; the TU-local WarpObject* decl clashed
-// with it (only use casts to CObjectState* anyway).
-void __dt__Q22cf9CfGimmickFv(WarpData*, int);
+void setChildB59__(void* obj, s8 val);
+int ScnRes_VertRayForward_E398(ml::CVec3 vec, int a, int b, int c, f32 d, f32 e);
+void ScnRes_CopyEntryHead(void* out, int a);
+void InitRecord(cf::CfPartyInfo* out, ml::CVec3 pos, f32 yaw, int a, int index, f32 dist, f32 height);
+int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
+void movePcResetAndSetPos(u8* record, const ml::CVec3* pos);
+void cfCam_syncFollowD(void);
+extern f32 lbl_eu_8066AF20;
 }
 void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlagD0000();
 void CfGimmick_SetGlobalFlag40000();
-void CfGimmick_ApplyPartyMoveSpeed(f32);
+void CfGimmick_ApplyPartyMoveSpeed(f32 value);
 
-static inline cf::CfObject* playerFromRaw(void* raw) {
-    if (raw == 0) return 0;
-    return reinterpret_cast<cf::CfObject*>(reinterpret_cast<u8*>(raw) - 0x3E9C);
+// Motion-state handlers, indexed by mState.
+static void (cf::CfGimmickWarp::*sStateFuncs[])() = {
+    &cf::CfGimmickWarp::tryFire,
+    &cf::CfGimmickWarp::checkTrigger,
+    &cf::CfGimmickWarp::armWarp,
+    &cf::CfGimmickWarp::checkLaunch,
+    &cf::CfGimmickWarp::gatherParty,
+    &cf::CfGimmickWarp::waitEffects,
+    &cf::CfGimmickWarp::doWarp,
+    &cf::CfGimmickWarp::finishWarp,
+    &cf::CfGimmickWarp::checkReady,
+    &cf::CfGimmickWarp::checkReadyBoth,
+};
+
+namespace cf {
+
+// Target object handed back by the player's move sub-object; its +0x8C
+// block is the move-reset record.
+struct WarpMoveTarget {
+    u8 pad00[0x8C];
+    u8 record[4];
+};
+
+static inline CfObjectEff*& warpEffect0(CfGimmickWarp* self) {
+    return reinterpret_cast<CfObjectEff*&>(self->field_78);
 }
 
-static void clearObject(WarpObject*& object) {
-    if (object != 0) {
-        setChildB59__(object, 1);
-        object->owner = 0;
-        object = 0;
+CfGimmickWarp::CfGimmickWarp(int row) {
+    field_82 = 4;
+
+    void* bdat = Bdat_GetTable_AA34();
+    void* holder = CfBdat::spCurWarpGmFileData;
+    field_64 = row;
+
+    u32 gimId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    mEventFlag = *(u16*)&gimId;
+    u32 warpEF = getBdatStringColumnValue(holder, "warpEF", row);
+    mWarpEffect = *(u8*)&warpEF;
+    u32 warpSE = getBdatStringColumnValue(holder, "warpSE", row);
+    mWarpSe = *(u16*)&warpSE;
+    u32 msgId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
+    field_6A = *(u16*)&msgId;
+
+    CfGimmick_LoadBdatAreaPosIndexed(this, &field_04.x, bdat, &holder, 0);
+    CfGimmick_LoadBdatAreaRotationIndexed(this, &field_10.x, bdat, &holder, 0);
+    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mCollider, bdat, &holder, 0);
+    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosB.x, bdat, &holder, 1);
+    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotB.x, bdat, &holder, 1);
+    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderB, bdat, &holder, 1);
+
+    // The rectype column name starts with the side letter.
+    char** columns = (char**)gGimmickBdatColumns;
+    columns[10][0] = 'A';
+    u32 recTypeA = getBdatStringColumnValue(holder, columns[10], row);
+    field_66 = *(u8*)&recTypeA;
+    columns[10][0]++;
+    u32 recTypeB = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeB = *(u8*)&recTypeB;
+    u32 rotYA = getBdatStringColumnValue(holder, "A_roty", row);
+    mRotYA = *(s16*)&rotYA;
+    u32 rotYB = getBdatStringColumnValue(holder, "B_roty", row);
+    mRotYB = *(s16*)&rotYB;
+    u32 itemId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[15], row);
+    mItemId = *(u16*)&itemId;
+    u32 itemCount = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[16], row);
+    mItemCount = *(u16*)&itemCount;
+    u32 countMin = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[13], row);
+    field_6C = *(u16*)&countMin;
+    u32 countMax = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[14], row);
+    field_6E = *(u16*)&countMax;
+
+    if ((field_66 & 8) == 0) {
+        field_74 |= 0x40;
     }
-}
-
-static void clearWarpObjects(WarpData* self) {
-    clearObject(self->object7c);
-    clearObject(self->object100);
-    clearObject(self->object104);
-}
-
-static void updateWarp(WarpData* self) {
-    (self->*lbl_eu_80535938[self->state])();
-}
-
-extern "C" void __ct__cf_CfGimmickWarp(WarpData* self, u16 rowId) {
-    __ct__cf_CfGimmick(self);
-    *(void**)self = (void*)lbl_eu_805359B0;
-    self->typeId = 4;
-
-    void* manager = Bdat_GetTable_AA34();
-    u32 tableValue = (u32)::cf::CfBdat::spCurWarpGmFileData;
-    self->rowId = rowId;
-
-    u32 valueE4 = getBdatStringColumnValue((void*)tableValue, gGimmickBdatColumns.c2c, rowId);
-    self->unkE4 = (u16)valueE4;
-    u32 valueE7 = getBdatStringColumnValue((void*)tableValue, "warpEF", rowId);
-    self->flagE7 = (u8)valueE7;
-    u32 valueE8 = getBdatStringColumnValue((void*)tableValue, "warpSE", rowId);
-    self->unkE8 = (u16)valueE8;
-    u32 value6A = getBdatStringColumnValue((void*)tableValue, gGimmickBdatColumns.c30, rowId);
-
-    CfGimmick_LoadBdatAreaPosIndexed(self, &self->position, manager, &tableValue, 0);
-    CfGimmick_LoadBdatAreaRotationIndexed(self, &self->rotation, manager, &tableValue, 0);
-    CfGimmick_LoadBdatAreaExtentsIndexed(self, &self->scale, manager, &tableValue, 0);
-    CfGimmick_LoadBdatAreaPosIndexed(self, &self->destination, manager, &tableValue, 1);
-    CfGimmick_LoadBdatAreaRotationIndexed(self, &self->destination2, manager, &tableValue, 1);
-    CfGimmick_LoadBdatAreaExtentsIndexed(self, &self->destination3, manager, &tableValue, 1);
-
-    char* changingColumn = gGimmickBdatColumns.c28;
-    *changingColumn = 0x41;
-    u32 value66 = getBdatStringColumnValue((void*)tableValue, changingColumn, rowId);
-    self->configFlags = (u16)value66;
-    *changingColumn = *changingColumn + 1;
-    u32 valueE6 = getBdatStringColumnValue((void*)tableValue, changingColumn, rowId);
-    self->flagE6 = (u8)valueE6;
-    u32 valueEA = getBdatStringColumnValue((void*)tableValue, "A_roty", rowId);
-    self->unkEA = (s16)valueEA;
-    u32 valueEC = getBdatStringColumnValue((void*)tableValue, "B_roty", rowId);
-    self->unkEC = (s16)valueEC;
-    u32 valueEE = getBdatStringColumnValue((void*)tableValue, gGimmickBdatColumns.c3c, rowId);
-    self->unkEE = (u16)valueEE;
-    u32 valueF0 = getBdatStringColumnValue((void*)tableValue, gGimmickBdatColumns.c40, rowId);
-    self->unkF0 = (u16)valueF0;
-    u32 value6c = getBdatStringColumnValue((void*)tableValue, gGimmickBdatColumns.c34, rowId);
-    self->minValue = (u16)value6c;
-    u32 value6e = getBdatStringColumnValue((void*)tableValue, gGimmickBdatColumns.c38, rowId);
-    self->maxValue = (u16)value6e;
-    self->resourceId = (u16)value6A;
-
-    if ((self->configFlags & 8) == 0) {
-        self->flags |= 0x40;
-    }
-    if ((self->flagE6 & 8) == 0) {
-        self->flags |= 0x80;
+    if ((mRectypeB & 8) == 0) {
+        field_74 |= 0x80;
     }
 
-    self->unk_20();
+    CfGimmick_UpdateColliderMatrix();
 
-    self->state = 0;
-    self->phase = 0;
-    self->timer = 0.0f;
-    self->object108 = 0;
-    self->object104 = 0;
-    self->object100 = 0;
-    self->flags |= 0x100;
+    mState = 0;
+    mSide = 0;
+    mTimer = 0.0f;
+    mProximityB.field_00 = 0;
+    mEffect2 = 0;
+    mEffect1 = 0;
+    field_74 |= 0x100;
 }
 
-cf::CfGimmickWarp::~CfGimmickWarp() {
-    *(void**)this = (void*)lbl_eu_805359B0;
+CfGimmickWarp::~CfGimmickWarp() {
     CfGimmick_ClearManagerBinding(this);
-    CfGimmick_UnregisterSpawnedObject(&object7cState);
-    CfGimmick_UnregisterSpawnedObject(&object108);
-    __dt__Q22cf9CfGimmickFv(this, 0);
+    CfGimmick_UnregisterSpawnedObject(&field_7C);
+    CfGimmick_UnregisterSpawnedObject(&mProximityB);
 }
 
-void CfGimmickWarp_UpdateState(WarpData* self) {
-    (self->*lbl_eu_80535938[self->state])();
-    if ((self->flags & 0x10) != 0) {
-        if ((self->configFlags & 1) != 0) {
-            CfGimmick_UpdateProximity(&self->object7cState, &self->position,
-                          self->resourceId, 5.0f, 0, 0);
+void CfGimmickWarp::CfGimmick_Update() {
+    (this->*sStateFuncs[mState])();
+    if ((field_74 & 0x10) != 0) {
+        if ((field_66 & 1) != 0) {
+            CfGimmick_UpdateProximity(&field_7C, &field_04, field_6A, 5.0f, 0, 0);
         }
-        if ((self->flagE6 & 1) != 0) {
-            CfGimmick_UpdateProximity(&self->object108, &self->destination,
-                          self->resourceId, 5.0f, 0, 0);
+        if ((mRectypeB & 1) != 0) {
+            CfGimmick_UpdateProximity(&mProximityB, &mPosB, field_6A, 5.0f, 0, 0);
         }
-        self->flags &= ~0x10u;
+        field_74 &= ~0x10;
     } else {
-        CfGimmick_UnregisterSpawnedObject(&self->object7cState);
-        CfGimmick_UnregisterSpawnedObject(&self->object108);
+        CfGimmick_UnregisterSpawnedObject(&field_7C);
+        CfGimmick_UnregisterSpawnedObject(&mProximityB);
     }
 }
 
-void CfGimmickWarp_ClearState(WarpData* self) {
-    u32 flags = self->flags;
-    self->object104 = 0;
-    self->object100 = 0;
-    self->object7c = 0;
-    self->flags = flags & ~1u;
+// An effect is being torn down: drop every effect binding.
+void CfGimmickWarp::CfGimmick_DetachManager(CfGameManager* other) {
+    mEffect2 = 0;
+    mEffect1 = 0;
+    field_78 = 0;
+    field_74 &= ~1;
 }
 
-void CfGimmickWarp_RefreshMatrices(WarpData* self) {
-    CfGimmick_BuildColliderMtx(&self->scale, &self->position, &self->rotation);
-    CfGimmick_BuildColliderMtx(&self->destination3, &self->destination, &self->destination2);
+void CfGimmickWarp::CfGimmick_UpdateColliderMatrix() {
+    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
+    CfGimmick_BuildColliderMtx(&mColliderB, &mPosB.x, &mRotB);
 }
 
-void CfGimmickWarp_TryFire(WarpData* self) {
+inline void CfGimmickWarp::releaseEffects() {
+    if (warpEffect0(this) != 0) {
+        setChildB59__(warpEffect0(this), 1);
+        warpEffect0(this)->mFieldB0 = 0;
+        warpEffect0(this) = 0;
+    }
+    if (mEffect1 != 0) {
+        setChildB59__(mEffect1, 1);
+        mEffect1->mFieldB0 = 0;
+        mEffect1 = 0;
+    }
+    if (mEffect2 != 0) {
+        setChildB59__(mEffect2, 1);
+        mEffect2->mFieldB0 = 0;
+        mEffect2 = 0;
+    }
+}
+
+// Restart the warp effect on every player, and the warp sound.
+inline void CfGimmickWarp::spawnEffects() {
+    if (mWarpEffect != 0) {
+        releaseEffects();
+        if (field_80 != 0) {
+            CfSoundMan_ApplySlotStop(1, field_80, 0xa);
+            field_80 = 0;
+        }
+        field_74 &= ~1;
+
+        warpEffect0(this) = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mWarpEffect, 0);
+        if (warpEffect0(this) != 0) {
+            bindPartnerO_(warpEffect0(this), (u8*)CfGameManager::getPlayer(0), 0);
+        }
+        mEffect1 = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mWarpEffect, 0);
+        if (mEffect1 != 0) {
+            bindPartnerO_(mEffect1, (u8*)CfGameManager::getPlayer(1), 0);
+        }
+        mEffect2 = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mWarpEffect, 0);
+        if (mEffect2 != 0) {
+            bindPartnerO_(mEffect2, (u8*)CfGameManager::getPlayer(2), 0);
+        }
+
+        if (warpEffect0(this) != 0) {
+            warpEffect0(this)->mFieldB0 = (u8*)this;
+        }
+        if (mEffect1 != 0) {
+            mEffect1->mFieldB0 = (u8*)this;
+        }
+        if (mEffect2 != 0) {
+            mEffect2->mFieldB0 = (u8*)this;
+        }
+        if (mWarpSe != 0) {
+            field_80 = CfGimmick_PlaySoundAtPos(mWarpSe, &gGimmickAnchorPoint);
+        }
+        field_74 |= 1;
+    }
+}
+
+// Start the warp: hold the party while the leader is still busy (state 4),
+// otherwise play the warp effects (state 5).
+inline void CfGimmickWarp::startWarp() {
+    CfGimmick_SetGlobalFlagC0002();
+    CfGimmick_SetGlobalFlagD0000();
+    CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(0));
+    if (actor != 0) {
+        u32 id = *(u32*)reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData();
+        if (testActorStatus(actor, &id, 0x803) != 0) {
+            if (!actor->checkStateFlags(0x200)) {
+                actor->setStateBitMask(0x200);
+            }
+            mState = 4;
+            mTimer = 0.0f;
+            return;
+        }
+    }
+    mState = 5;
+    spawnEffects();
+    CfGimmick_ApplyPartyMoveSpeed(10.0f);
+}
+
+// State 0: wait for the warp to be armed (party flag, message, event counts).
+void CfGimmickWarp::tryFire() {
     if ((gGimmickPartyFlags & 2) == 0) {
         return;
     }
 
-    bool objectReady = (self->flags >> 8) & 1;
-    self->flags = (*(volatile u32*)&self->flags) & ~0x100u;
-    if ((self->flags & 0x20) != 0) {
-        if (CfGimmick_IsMessageSystemBusy(self) != 0) {
+    bool first = testFlag(0x100);
+    field_74 &= ~0x100;
+    if ((field_74 & 0x20) != 0) {
+        if (CfGimmick_IsMessageSystemBusy() != 0) {
             return;
         }
-        self->flags &= ~0x20u;
+        field_74 &= ~0x20;
     } else {
-        int allReady = 0;
-        if ((self->configFlags & 1) != 0) {
-            allReady = (allReady | CfGimmick_CheckPartyIdLoaded(self, self->object7cState)) != 0;
+        int busy = 0;
+        if ((field_66 & 1) != 0) {
+            busy = (busy | CfGimmick_CheckPartyIdLoaded(this, field_7C.field_00)) != 0;
         }
-        if ((self->flagE6 & 1) != 0) {
-            allReady = (allReady | CfGimmick_CheckPartyIdLoaded(self, self->object108)) != 0;
+        if ((mRectypeB & 1) != 0) {
+            busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mProximityB.field_00)) != 0;
         }
-        if (allReady != 0) {
-            CfGimmick_PostGimmickName(self->resourceId);
-            self->flags |= 0x20;
+        if (busy != 0) {
+            CfGimmick_PostGimmickName(field_6A);
+            field_74 |= 0x20;
             return;
         }
     }
 
-    self->flags |= 0x10;
-    if (self->maxValue != 0) {
-        u32 current = cf::CfGameManager::getQueuedFileEventCount();
-        if (self->minValue > current || current > self->maxValue) {
+    field_74 |= 0x10;
+    if (field_6E != 0) {
+        u32 count = CfGameManager::getQueuedFileEventCount();
+        if (field_6C > count || count > field_6E) {
             return;
         }
     }
-    if (self->unkEE != 0 &&
-        getResourceFromTable__Q22cf13CfGameManagerFv(self->unkEE) < self->unkF0) {
+    if (mItemId != 0 && getResourceFromTable__Q22cf13CfGameManagerFv(mItemId) < mItemCount) {
         return;
     }
-    if (self->unkE4 != 0 && CfGimmick_CheckStateFlag2CC8(self->unkE4) == 0) {
+    if (mEventFlag != 0 && CfGimmick_CheckStateFlag2CC8(mEventFlag) == 0) {
         return;
     }
-    if (objectReady != 0) {
-        self->state = 9;
+    if (first) {
+        mState = 9;
     } else {
-        self->state = 1;
+        mState = 1;
     }
 }
 
-void CfGimmickWarp_CheckTrigger(WarpData* self) {
-    self->flags |= 0x10;
-    if ((self->flags & 0x40) != 0 &&
-        CfGimmick_CheckTriggerGated(self->configFlags, &self->scale, &self->position,
-                      &self->rotation, self->object7cState) != 0) {
-        self->phase = 0;
-        if ((self->configFlags & 1) != 0) {
-            CfGimmick_SetGlobalFlagC0002();
-            CfGimmick_SetGlobalFlagD0000();
-            cf::CfObject* player = playerFromRaw(cf::CfGameManager::getPlayer(0));
-            if (player != 0) {
-                cf::CObjectState* sub = *reinterpret_cast<cf::CObjectState**>(reinterpret_cast<u8*>(player) + 4);
-                u32 value = *static_cast<u32*>(sub->getStateData());
-                if (testActorStatus(player, &value, 0x803) != 0) {
-                    cf::CfObjectMove* tail = reinterpret_cast<cf::CfObjectMove*>(reinterpret_cast<u8*>(player) + 0x3E9C);
-                    if (!tail->checkStateFlags(0x200)) {
-                        tail->setStateBitMask(0x200);
-                    }
-                    self->state = 4;
-                    self->timer = 0.0f;
-                    return;
-                }
-            }
-
-            self->state = 5;
-            if (self->flagE7 != 0) {
-                if (self->object7c != 0) {
-                    setChildB59__(self->object7c, 1);
-                    self->object7c->owner = 0;
-                    self->object7c = 0;
-                }
-                if (self->object100 != 0) {
-                    setChildB59__(self->object100, 1);
-                    self->object100->owner = 0;
-                    self->object100 = 0;
-                }
-                if (self->object104 != 0) {
-                    setChildB59__(self->object104, 1);
-                    self->object104->owner = 0;
-                    self->object104 = 0;
-                }
-                if (self->soundHandle != 0) {
-                    CfSoundMan_ApplySlotStop(1, self->soundHandle, 0xa);
-                    self->soundHandle = 0;
-                }
-                self->flags &= ~1u;
-
-                WarpObject* first = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                self->object7c = first;
-                if (first != 0) {
-                    bindPartnerO_((cf::CfObjectEff*)first, (u8*)cf::CfGameManager::getPlayer(0), (u8*)0);
-                }
-                WarpObject* second = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                self->object100 = second;
-                if (second != 0) {
-                    bindPartnerO_((cf::CfObjectEff*)second, (u8*)cf::CfGameManager::getPlayer(1), (u8*)0);
-                }
-                WarpObject* third = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                self->object104 = third;
-                if (third != 0) {
-                    bindPartnerO_((cf::CfObjectEff*)third, (u8*)cf::CfGameManager::getPlayer(2), (u8*)0);
-                }
-
-                if (self->object7c != 0) {
-                    self->object7c->owner = self;
-                }
-                if (self->object100 != 0) {
-                    self->object100->owner = self;
-                }
-                if (self->object104 != 0) {
-                    self->object104->owner = self;
-                }
-                if (self->unkE8 != 0) {
-                    self->soundHandle = CfGimmick_PlaySoundAtPos(self->unkE8, &gGimmickAnchorPoint);
-                }
-                self->flags |= 1;
-            }
-            CfGimmick_ApplyPartyMoveSpeed(10.0f);
+// State 1: wait for the party to step into either end.
+void CfGimmickWarp::checkTrigger() {
+    field_74 |= 0x10;
+    if ((field_74 & 0x40) != 0 &&
+        CfGimmick_CheckTriggerGated(field_66, &mCollider, &field_04, &field_10.x, field_7C.field_00) != 0) {
+        mSide = 0;
+        if ((field_66 & 1) != 0) {
+            startWarp();
         } else {
-            self->state = 2;
-            self->timer = 30.0f;
+            mState = 2;
+            mTimer = 30.0f;
         }
-    } else if ((self->flags & 0x80) != 0 &&
-               CfGimmick_CheckTriggerGated(self->flagE6, &self->destination3, &self->destination,
-                             &self->destination2, self->object108) != 0) {
-        self->phase = 1;
-        if ((self->flagE6 & 1) != 0) {
-            CfGimmick_SetGlobalFlagC0002();
-            CfGimmick_SetGlobalFlagD0000();
-            cf::CfObject* player = playerFromRaw(cf::CfGameManager::getPlayer(0));
-            if (player != 0) {
-                cf::CObjectState* sub = *reinterpret_cast<cf::CObjectState**>(reinterpret_cast<u8*>(player) + 4);
-                u32 value = *static_cast<u32*>(sub->getStateData());
-                if (testActorStatus(player, &value, 0x803) != 0) {
-                    cf::CfObjectMove* tail = reinterpret_cast<cf::CfObjectMove*>(reinterpret_cast<u8*>(player) + 0x3E9C);
-                    if (!tail->checkStateFlags(0x200)) {
-                        tail->setStateBitMask(0x200);
-                    }
-                    self->state = 4;
-                    self->timer = 0.0f;
-                    return;
-                }
-            }
-
-            u8 flagE7 = self->flagE7;
-            self->state = 5;
-            if (self->flagE7 != 0) {
-                if (self->object7c != 0) {
-                    setChildB59__(self->object7c, 1);
-                    self->object7c->owner = 0;
-                    self->object7c = 0;
-                }
-                if (self->object100 != 0) {
-                    setChildB59__(self->object100, 1);
-                    self->object100->owner = 0;
-                    self->object100 = 0;
-                }
-                if (self->object104 != 0) {
-                    setChildB59__(self->object104, 1);
-                    self->object104->owner = 0;
-                    self->object104 = 0;
-                }
-                if (self->soundHandle != 0) {
-                    CfSoundMan_ApplySlotStop(1, self->soundHandle, 0xa);
-                    self->soundHandle = 0;
-                }
-                self->flags &= ~1u;
-
-                WarpObject* first = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                self->object7c = first;
-                if (first != 0) {
-                    bindPartnerO_((cf::CfObjectEff*)first, (u8*)cf::CfGameManager::getPlayer(0), (u8*)0);
-                }
-                WarpObject* second = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                self->object100 = second;
-                if (second != 0) {
-                    bindPartnerO_((cf::CfObjectEff*)second, (u8*)cf::CfGameManager::getPlayer(1), (u8*)0);
-                }
-                WarpObject* third = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                self->object104 = third;
-                if (third != 0) {
-                    bindPartnerO_((cf::CfObjectEff*)third, (u8*)cf::CfGameManager::getPlayer(2), (u8*)0);
-                }
-
-                if (self->object7c != 0) {
-                    self->object7c->owner = self;
-                }
-                if (self->object100 != 0) {
-                    self->object100->owner = self;
-                }
-                if (self->object104 != 0) {
-                    self->object104->owner = self;
-                }
-                if (self->unkE8 != 0) {
-                    self->soundHandle = CfGimmick_PlaySoundAtPos(self->unkE8, &gGimmickAnchorPoint);
-                }
-                self->flags |= 1;
-            }
-            CfGimmick_ApplyPartyMoveSpeed(10.0f);
+    } else if ((field_74 & 0x80) != 0 &&
+               CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mProximityB.field_00) != 0) {
+        mSide = 1;
+        if ((mRectypeB & 1) != 0) {
+            startWarp();
         } else {
-            self->state = 2;
-            self->timer = 30.0f;
+            mState = 2;
+            mTimer = 30.0f;
         }
     }
 }
 
-void CfGimmickWarp_ArmWarp(WarpData* self) {
-    bool valid;
-    cf::CBattleManager* battleManager = cf::CBattleManager::getInstance();
-    u8 phase = battleManager->mChain.mHead.field_2;
-    if (phase >= 1 && phase <= 0x18) {
-        valid = true;
+// State 2: the leader stands on the warp; count down unless a battle runs.
+void CfGimmickWarp::armWarp() {
+    if (CBattleManager::getInstance()->isChainActive() || CBattleManager::getInstance()->unk20C8.unk0 != 0) {
+        mTimer = 30.0f;
+        return;
+    }
+
+    bool inside = false;
+    if (mSide != 0) {
+        if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) != 0) {
+            inside = true;
+        }
+    } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) != 0) {
+        inside = true;
+    }
+    if (inside) {
+        CfGimmick_SetGlobalFlag40000();
+        mTimer -= Scn_GetFrameDelta(gmScene);
+        if (mTimer <= 0.0f) {
+            startWarp();
+        }
     } else {
-        valid = battleManager->unk20C8.unk0 != 0;
+        mState = 1;
     }
-    if (valid) {
-        self->timer = 30.0f;
-        return;
-    }
-
-    bool ready;
-    if (self->phase != 0) {
-        ready = jumptable_eu_80535830[self->dispatchIndex](&self->destination3,
-                                                            &gGimmickAnchorPoint,
-                                                            &self->destination) != 0;
-    } else {
-        ready = jumptable_eu_80535830[self->stateIndex](&self->scale,
-                                                         &gGimmickAnchorPoint,
-                                                         &self->position) != 0;
-    }
-    if (!ready) {
-        self->state = 1;
-        return;
-    }
-
-    CfGimmick_SetGlobalFlag40000();
-    self->timer -= Scn_GetFrameDelta(gmScene);
-    if (self->timer > 0.0f) {
-        return;
-    }
-
-    CfGimmick_SetGlobalFlagC0002();
-    CfGimmick_SetGlobalFlagD0000();
-    cf::CfObject* player = playerFromRaw(cf::CfGameManager::getPlayer(0));
-    if (player != 0) {
-        cf::CObjectState* sub = *reinterpret_cast<cf::CObjectState**>(reinterpret_cast<u8*>(player) + 4);
-        u32 value = *static_cast<u32*>(sub->getStateData());
-        if (testActorStatus(player, &value, 0x803) != 0) {
-            cf::CfObjectMove* tail = reinterpret_cast<cf::CfObjectMove*>(reinterpret_cast<u8*>(player) + 0x3E9C);
-            if (!tail->checkStateFlags(0x200)) {
-                tail->setStateBitMask(0x200);
-            }
-            self->state = 4;
-            self->timer = 0.0f;
-            return;
-        }
-    }
-
-    self->state = 5;
-    if (self->flagE7 != 0) {
-        if (self->object7c != 0) {
-            setChildB59__(self->object7c, 1);
-            self->object7c->owner = 0;
-            self->object7c = 0;
-        }
-        if (self->object100 != 0) {
-            setChildB59__(self->object100, 1);
-            self->object100->owner = 0;
-            self->object100 = 0;
-        }
-        if (self->object104 != 0) {
-            setChildB59__(self->object104, 1);
-            self->object104->owner = 0;
-            self->object104 = 0;
-        }
-        if (self->soundHandle != 0) {
-            CfSoundMan_ApplySlotStop(1, self->soundHandle, 0xa);
-            self->soundHandle = 0;
-        }
-        self->flags &= ~1u;
-
-        WarpObject* first = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-        self->object7c = first;
-        if (first != 0) {
-            bindPartnerO_((cf::CfObjectEff*)first, (u8*)cf::CfGameManager::getPlayer(0), (u8*)0);
-        }
-        WarpObject* second = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-        self->object100 = second;
-        if (second != 0) {
-            bindPartnerO_((cf::CfObjectEff*)second, (u8*)cf::CfGameManager::getPlayer(1), (u8*)0);
-        }
-        WarpObject* third = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-        self->object104 = third;
-        if (third != 0) {
-            bindPartnerO_((cf::CfObjectEff*)third, (u8*)cf::CfGameManager::getPlayer(2), (u8*)0);
-        }
-
-        if (self->object7c != 0) {
-            self->object7c->owner = self;
-        }
-        if (self->object100 != 0) {
-            self->object100->owner = self;
-        }
-        if (self->object104 != 0) {
-            self->object104->owner = self;
-        }
-        if (self->unkE8 != 0) {
-            self->soundHandle = CfGimmick_PlaySoundAtPos(self->unkE8, &gGimmickAnchorPoint);
-        }
-        self->flags |= 1;
-    }
-    CfGimmick_ApplyPartyMoveSpeed(10.0f);
 }
 
-void CfGimmickWarp_CheckLaunch(WarpData* self) {
-    int ready = 0;
-    if (self->phase != 0) {
-        if (jumptable_eu_80535830[self->dispatchIndex](&self->destination3,
-                                                        &gGimmickAnchorPoint,
-                                                        &self->destination) != 0) {
-            ready = 1;
+// State 3: wait for the effects to finish, or for the leader to step off.
+void CfGimmickWarp::checkLaunch() {
+    bool inside = false;
+    if (mSide != 0) {
+        if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) != 0) {
+            inside = true;
         }
-    } else {
-        if (jumptable_eu_80535830[self->stateIndex](&self->scale,
-                                                     &gGimmickAnchorPoint,
-                                                     &self->position) != 0) {
-            ready = 1;
-        }
+    } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) != 0) {
+        inside = true;
     }
-    if (ready) {
-        if ((self->flags & 1) == 0) {
-            self->state = 6;
+    if (inside) {
+        if ((field_74 & 1) == 0) {
+            mState = 6;
         }
         return;
     }
 
-    clearWarpObjects(self);
-    if (self->soundHandle != 0) {
-        CfSoundMan_ApplySlotStop(1, self->soundHandle, 0xa);
-        self->soundHandle = 0;
+    releaseEffects();
+    if (field_80 != 0) {
+        CfSoundMan_ApplySlotStop(1, field_80, 0xa);
+        field_80 = 0;
     }
-    u32 flags = self->flags;
-    self->state = 1;
-    self->flags = flags & ~1u;
+    u32 flags = field_74;
+    mState = 1;
+    field_74 = flags & ~1;
 }
 
-void CfGimmickWarp_GatherParty(WarpData* self) {
-    bool allReady = true;
-    for (int i = 0; i < 3; ++i) {
-        cf::CfObjectMove* player = cf::CfGameManager::getPlayer(i);
-        if (player == 0) {
-            continue;
-        }
-        cf::CfObject* ctl = reinterpret_cast<cf::CfObject*>(reinterpret_cast<char*>(player) - 0x3E9C);
-        cf::CObjectState* sub = *reinterpret_cast<cf::CObjectState**>(reinterpret_cast<u8*>(ctl) + 4);
-        u32 stateA = *static_cast<u32*>(sub->getStateData());
-        if (testActorStatus(ctl, &stateA, 8) == 0) {
-            u32 stateB = *static_cast<u32*>(sub->getStateData());
-            if (testActorStatus(ctl, &stateB, 7) == 0) {
-                continue;
+// State 4: wait for the party to be free (or time out), then start the warp.
+void CfGimmickWarp::gatherParty() {
+    bool ready = true;
+    for (int i = 0; i < 3; i++) {
+        CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
+        if (actor != 0) {
+            u32 idA = *(u32*)reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData();
+            u32 idB;
+            if (testActorStatus(actor, &idA, 8) != 0
+                || (idB = *(u32*)reinterpret_cast<CObjectState*>(actor->CActorState::unk4)->getStateData(),
+                    testActorStatus(actor, &idB, 7) != 0)) {
+                ready = false;
+                break;
             }
         }
-        allReady = false;
-        break;
     }
 
-    self->timer += Scn_GetFrameDelta(gmScene);
-    if (120.0f <= self->timer ||
-        (allReady && 10.0f <= self->timer)) {
+    mTimer += Scn_GetFrameDelta(gmScene);
+    if (mTimer >= 120.0f || (ready && mTimer >= 10.0f)) {
         CfGimmick_SetGlobalFlagC0002();
         CfGimmick_SetGlobalFlagD0000();
-        self->state = 5;
-        if (self->flagE7 != 0) {
-            if (self->object7c != 0) {
-                setChildB59__(self->object7c, 1);
-                self->object7c->owner = 0;
-                self->object7c = 0;
-            }
-            if (self->object100 != 0) {
-                setChildB59__(self->object100, 1);
-                self->object100->owner = 0;
-                self->object100 = 0;
-            }
-            if (self->object104 != 0) {
-                setChildB59__(self->object104, 1);
-                self->object104->owner = 0;
-                self->object104 = 0;
-            }
-            if (self->soundHandle != 0) {
-                CfSoundMan_ApplySlotStop(1, self->soundHandle, 0xa);
-                self->soundHandle = 0;
-            }
-            self->flags &= ~1u;
-
-            self->object7c = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-            if (self->object7c != 0) {
-                bindPartnerO_((cf::CfObjectEff*)self->object7c, (u8*)cf::CfGameManager::getPlayer(0), (u8*)0);
-            }
-            self->object100 = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-            if (self->object100 != 0) {
-                bindPartnerO_((cf::CfObjectEff*)self->object100, (u8*)cf::CfGameManager::getPlayer(1), (u8*)0);
-            }
-            self->object104 = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-            if (self->object104 != 0) {
-                bindPartnerO_((cf::CfObjectEff*)self->object104, (u8*)cf::CfGameManager::getPlayer(2), (u8*)0);
-            }
-
-            if (self->object7c != 0) {
-                self->object7c->owner = self;
-            }
-            if (self->object100 != 0) {
-                self->object100->owner = self;
-            }
-            if (self->object104 != 0) {
-                self->object104->owner = self;
-            }
-            if (self->unkE8 != 0) {
-                self->soundHandle = CfGimmick_PlaySoundAtPos(self->unkE8, &gGimmickAnchorPoint);
-            }
-            self->flags |= 1;
-        }
+        mState = 5;
+        spawnEffects();
         CfGimmick_ApplyPartyMoveSpeed(10.0f);
     } else {
         CfGimmick_SetGlobalFlagC0002();
@@ -676,222 +406,152 @@ void CfGimmickWarp_GatherParty(WarpData* self) {
     }
 }
 
-void CfGimmickWarp_EnterState6(WarpData* self) {
+// State 5: hold the party until the effects have played.
+void CfGimmickWarp::waitEffects() {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
-    if ((self->flags & 1) == 0) {
-        self->state = 6;
+    if ((field_74 & 1) == 0) {
+        mState = 6;
     }
 }
 
-void CfGimmickWarp_DoWarp(WarpData* self) {
+// State 6: fade out, then move the party to the far end.
+void CfGimmickWarp::doWarp() {
     CfGimmick_SetGlobalFlagC0002();
     CfGimmick_SetGlobalFlagD0000();
-    if ((self->flags & 2) != 0) {
-        self->timer -= Scn_GetFrameDelta(gmScene);
-        if (self->timer > 0.0f) {
-            return;
-        }
-        self->flags &= ~2u;
-        cfCam_syncFollowD();
+    if (testFlag(2)) {
+        mTimer -= Scn_GetFrameDelta(gmScene);
+        if (mTimer <= 0.0f) {
+            field_74 &= ~2;
+            cfCam_syncFollowD();
 
-        cf::CfObject* first = playerFromRaw(cf::CfGameManager::getPlayer(0));
-        WarpVec3 centre;
-        f32 distance;
-        if (first != 0) {
-            centre = self->position;
-            distance = (f32)self->unkEA * ml::deg2rad;
-        } else {
-            centre = self->destination;
-            distance = (f32)self->unkEC * ml::deg2rad;
-        }
-
-        WarpVec3 adjusted;
-        adjusted.x = 0.0f;
-        adjusted.y = 2.0f;
-        adjusted.z = 0.0f;
-        WarpVec3 sum;
-        sum.x = centre.x + adjusted.x;
-        sum.y = centre.y + adjusted.y;
-        sum.z = centre.z + adjusted.z;
-        WarpVec3 effectPos = sum;
-        if (ScnRes_VertRayForward_E398(&effectPos, 0, 0, 0, -4.0f, lbl_eu_8066AF20)) {
-            ScnRes_CopyEntryHead(&centre, 0);
-        }
-
-        if (first != 0) {
-            first->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(&centre));
-            first->CfObject_setMoveYaw(distance);
-        }
-
-        for (int i = 1; i < 3; ++i) {
-            cf::CfObject* player = playerFromRaw(cf::CfGameManager::getPlayer(i));
-            if (player == 0) {
-                continue;
-            }
-            WarpVec3 base = centre;
-            WarpVec3 out68;
-            InitRecord(&out68, &base, distance, 6, i,
-                          2.0f, 0.0f);
-            WarpVec3 out4c;
-            if (CPartsChange_ProcessPartyInfo(&out68, &out4c) != 0) {
-                player->CfObject_syncMoveTarget(reinterpret_cast<const ml::CVec3*>(&out4c));
-                player->CfObject_setMoveYaw(distance);
-                WarpObject* object = reinterpret_cast<WarpObject*>(reinterpret_cast<cf::CfObject*>(reinterpret_cast<u8*>(player) + 0x3E9C)->CfObject_getCurrentTarget());
-                if (object != 0) {
-                    movePcResetAndSetPos(object->field_8c, &centre);
-                }
-            }
-        }
-
-        cf::CObjectState* manager = reinterpret_cast<cf::CObjectState*>(cf::CfGameManager::getCameraDataBlock());
-        if (manager != 0) {
-            manager->checkStateFlags(0);
-        }
-        self->state = 7;
-        self->timer = 10.0f;
-    } else {
-        self->timer = 20.0f;
-        self->flags |= 2;
-        ml::CCol4 area;
-        area.r = 0.0f;
-        area.g = 0.0f;
-        area.b = 0.0f;
-        area.a = 1.0f;
-        cf::CfGameManager::func_8008566C(0x14, &area, 1);
-    }
-}
-
-void CfGimmickWarp_FinishWarp(WarpData* self) {
-    CfGimmick_SetGlobalFlagC0002();
-    CfGimmick_SetGlobalFlagD0000();
-
-    u32 flags = self->flags;
-    if ((flags & 2) == 0) {
-        f32 limit = 0.0f;
-        self->timer -= Scn_GetFrameDelta(gmScene);
-        if (self->timer <= limit) {
-            self->flags = flags | 2;
-            self->timer = 35.0f;
-            ml::CCol4 area;
-            area.r = limit;
-            area.g = limit;
-            area.b = limit;
-            area.a = limit;
-            cf::CfGameManager::func_8008566C(0x14, &area, 1);
-        }
-        return;
-    }
-
-    f32 t = self->timer - Scn_GetFrameDelta(gmScene);
-    self->timer = t;
-    if ((flags & 4) == 0) {
-        if (t > 5.0f) {
-            if (t > 30.0f || (flags & 8) != 0) {
+            CfObjectMove* leader = CfGameManager::getPlayer(0);
+            ml::CVec3 pos;
+            f32 yaw;
+            if (mSide != 0) {
+                pos = field_04;
+                yaw = mRotYA * ml::deg2rad;
             } else {
-                if (self->flagE7 != 0) {
-                    clearObject(self->object7c);
-                    clearObject(self->object100);
-                    clearObject(self->object104);
-                    if (self->soundHandle != 0) {
-                        CfSoundMan_ApplySlotStop(1, self->soundHandle, 0xa);
-                        self->soundHandle = 0;
-                    }
-                    self->flags = flags & ~1u;
+                pos = mPosB;
+                yaw = mRotYB * ml::deg2rad;
+            }
 
-                    self->object7c = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                    if (self->object7c != 0) {
-                        bindPartnerO_((cf::CfObjectEff*)self->object7c, (u8*)cf::CfGameManager::getPlayer(0), (u8*)0);
-                    }
-                    self->object100 = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                    if (self->object100 != 0) {
-                        bindPartnerO_((cf::CfObjectEff*)self->object100, (u8*)cf::CfGameManager::getPlayer(1), (u8*)0);
-                    }
-                    self->object104 = (WarpObject*)createBattleActor__Q22cf13CfGameManagerFv(self->flagE7, 0);
-                    if (self->object104 != 0) {
-                        bindPartnerO_((cf::CfObjectEff*)self->object104, (u8*)cf::CfGameManager::getPlayer(2), (u8*)0);
-                    }
+            ml::CVec3 top = pos + ml::CVec3(0.0f, 2.0f, 0.0f);
+            if (ScnRes_VertRayForward_E398(top, 0, 0, 0, -4.0f, lbl_eu_8066AF20)) {
+                ScnRes_CopyEntryHead(&pos, 0);
+            }
+            leader->CfObject_syncMoveTarget(&pos);
+            leader->CfObject_setMoveYaw(yaw);
 
-                    if (self->object7c != 0) {
-                        self->object7c->owner = self;
+            for (int i = 1; i < 3; i++) {
+                CfObjectActor* actor = static_cast<CfObjectActor*>(CfGameManager::getPlayer(i));
+                if (actor != 0) {
+                    CfPartyInfo record;
+                    ml::CVec3 dest;
+                    InitRecord(&record, pos, yaw, 6, i, 2.0f, 0.0f);
+                    if (CPartsChange_ProcessPartyInfo(&record, &dest) != 0) {
+                        actor->CfObject_syncMoveTarget(&dest);
+                        actor->CfObject_setMoveYaw(yaw);
+                        WarpMoveTarget* target = (WarpMoveTarget*)actor->CfObject_getCurrentTarget();
+                        if (target != 0) {
+                            movePcResetAndSetPos(target->record, &pos);
+                        }
                     }
-                    if (self->object100 != 0) {
-                        self->object100->owner = self;
-                    }
-                    if (self->object104 != 0) {
-                        self->object104->owner = self;
-                    }
-                    if (self->unkE8 != 0) {
-                        self->soundHandle = CfGimmick_PlaySoundAtPos(self->unkE8, &gGimmickAnchorPoint);
-                    }
-                    self->flags |= 1;
                 }
-                self->flags |= 8;
             }
-        } else {
-            u32 cur = self->flags;
-            self->flags = cur | 4;
-            CfGimmick_ApplyPartyMoveSpeedGated(cur);
+
+            CObjectState* camera = reinterpret_cast<CObjectState*>(CfGameManager::getCameraDataBlock());
+            if (camera != 0) {
+                camera->checkStateFlags(0);
+            }
+            mState = 7;
+            mTimer = 10.0f;
         }
-        for (int i = 0; i < 3; ++i) {
-            cf::CfObject* player = reinterpret_cast<cf::CfObject*>(cf::CfGameManager::getPlayer(i));
-            if (player != 0) {
-                player->CfObject_syncModelRate(1.0f);
+    } else {
+        mTimer = 20.0f;
+        field_74 |= 2;
+        ml::CCol4 fade(0.0f, 0.0f, 0.0f, 1.0f);
+        CfGameManager::func_8008566C(0x14, &fade, 1);
+    }
+}
+
+// State 7: fade back in, replaying the effects at the far end.
+void CfGimmickWarp::finishWarp() {
+    CfGimmick_SetGlobalFlagC0002();
+    CfGimmick_SetGlobalFlagD0000();
+    if ((field_74 & 2) != 0) {
+        mTimer -= Scn_GetFrameDelta(gmScene);
+        if (!testFlag(4)) {
+            if (mTimer <= 5.0f) {
+                field_74 |= 4;
+                CfGimmick_ApplyPartyMoveSpeedGated(5.0f);
+            } else {
+                if (mTimer <= 30.0f && !testFlag(8)) {
+                    spawnEffects();
+                    field_74 |= 8;
+                }
+                for (int i = 0; i < 3; i++) {
+                    CfObjectMove* player = CfGameManager::getPlayer(i);
+                    if (player != 0) {
+                        player->CfObject_syncModelRate(1.0f);
+                    }
+                }
             }
         }
-    }
-
-    if (self->timer > 0.0f) {
-        return;
-    }
-    self->timer = 0.0f;
-    if ((self->flags & 1) != 0) {
-        return;
-    }
-    self->state = 8;
-    self->flags &= 0x1Fu;
-}
-
-void CfGimmickWarp_CheckReady(WarpData* self) {
-    int ready = 0;
-    if (self->phase != 0) {
-        if ((self->configFlags & 1) != 0) {
-            ready = 1;
-        } else if (jumptable_eu_80535830[self->stateIndex](&self->scale,
-                                                            &gGimmickAnchorPoint,
-                                                            &self->position) == 0) {
-            ready = 1;
+        if (mTimer <= 0.0f) {
+            mTimer = 0.0f;
+            if (!testFlag(1)) {
+                mState = 8;
+                field_74 &= ~0xE;
+            }
         }
-    } else if ((self->flagE6 & 1) != 0) {
-        ready = 1;
-    } else if (jumptable_eu_80535830[self->dispatchIndex](&self->destination3,
-                                                          &gGimmickAnchorPoint,
-                                                          &self->destination) == 0) {
-        ready = 1;
-    }
-    if (ready != 0) {
-        self->state = 1;
+    } else {
+        mTimer -= Scn_GetFrameDelta(gmScene);
+        if (mTimer <= 0.0f) {
+            field_74 |= 2;
+            mTimer = 35.0f;
+            ml::CCol4 fade(0.0f, 0.0f, 0.0f, 0.0f);
+            CfGameManager::func_8008566C(0x14, &fade, 1);
+        }
     }
 }
 
-void CfGimmickWarp_CheckReadyBoth(WarpData* self) {
-    int firstReady = 0;
-    int secondReady = 0;
-    if ((self->configFlags & 1) != 0) {
-        firstReady = 1;
-    } else if (jumptable_eu_80535830[self->stateIndex](&self->scale,
-                                                       &gGimmickAnchorPoint,
-                                                       &self->position) == 0) {
-        firstReady = 1;
+// State 8: wait until the party has left the arrival end.
+void CfGimmickWarp::checkReady() {
+    bool clear = false;
+    if (mSide != 0) {
+        if ((field_66 & 1) != 0) {
+            clear = true;
+        } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) == 0) {
+            clear = true;
+        }
+    } else if ((mRectypeB & 1) != 0) {
+        clear = true;
+    } else if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) == 0) {
+        clear = true;
     }
-    if ((self->flagE6 & 1) != 0) {
-        secondReady = 1;
-    } else if (jumptable_eu_80535830[self->dispatchIndex](&self->destination3,
-                                                          &gGimmickAnchorPoint,
-                                                          &self->destination) == 0) {
-        secondReady = 1;
-    }
-    if (firstReady != 0 && secondReady != 0) {
-        self->state = 1;
+    if (clear) {
+        mState = 1;
     }
 }
+
+// State 9: first frame after load; wait until the party is clear of both ends.
+void CfGimmickWarp::checkReadyBoth() {
+    bool clearA = false;
+    bool clearB = false;
+    if ((field_66 & 1) != 0) {
+        clearA = true;
+    } else if (jumptable_eu_80535830[mCollider.kind](&mCollider, &gGimmickAnchorPoint, &field_04) == 0) {
+        clearA = true;
+    }
+    if ((mRectypeB & 1) != 0) {
+        clearB = true;
+    } else if (jumptable_eu_80535830[mColliderB.kind](&mColliderB, &gGimmickAnchorPoint, &mPosB) == 0) {
+        clearB = true;
+    }
+    if (clearA && clearB) {
+        mState = 1;
+    }
+}
+
+} // namespace cf

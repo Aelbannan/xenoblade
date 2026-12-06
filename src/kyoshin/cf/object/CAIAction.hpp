@@ -216,7 +216,7 @@ int ArtsGateClear(void* param, void* actor, int flags);
 // (getArtsSlotRC / getArtsParamRC2 moved to their single owner decl on
 // kyoshin/cf/chain/CChainActorList.hpp - int/const void* forms matching the
 // CActorParam.cpp definitions; this header's u16/void* copies are gone.)
-extern "C" u16 getArtsSlotByFlatIdx(const void* artsSet, int idx);
+extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
 extern "C" void* getAtkParam(void* artsSet, int idx);
 // BDAT select table + global bdat root (data imports).
 extern u8 lbl_eu_80501968[];

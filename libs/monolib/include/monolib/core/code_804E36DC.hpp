@@ -27,7 +27,7 @@ struct UnkStruct_804E36DC {
 
 // Scene/view helpers (other TUs)
 f32 Scn_GetFrameDelta(void* view);
-extern "C" void* Scn_FindCamItem(void* view, s32 idx);
+extern "C" void* Scn_FindCamItem(void* view, int idx);
 
 // Effect system helpers (monolib/src/core/code_804DEDA8, effect TUs)
 extern "C" void CERotEulerXYZ(void* mtx, const void* params);

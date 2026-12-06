@@ -74,9 +74,7 @@
 #define syncBattleState__Q22cf13CfGameManagerFv cbattleSyncBattleState
 #define getReslistBE8 cbattleFunc_800B6C34
 #define addTableValueWithClamp__Q22cf13CfGameManagerFv cbattleAddTableValueWithClamp
-#define createBattleActor__Q22cf13CfGameManagerFv cbattleCreateBattleActor
 #include "kyoshin/cf/CBattleManager.hpp"
-#undef createBattleActor__Q22cf13CfGameManagerFv
 #undef CtrlObjectParam_FindSlotTypeIndex
 #undef __dt__Q22cf16CfObjectImplMoveFv
 #undef getPlayer__Q22cf13CfGameManagerFi
@@ -842,8 +840,6 @@ public:
     u32 field_0xA8;
 };
 typedef UnkClass_800817BC Unk8187CData;
-extern "C" UnkClass_800817BC* createBattleActor__Q22cf13CfGameManagerFv(u32 value,
-                                                                      u32 index);
 
 extern "C" void CfObjectMove_setMoveSpeed(cf::CfObjectMove* player, float value);
 extern const float lbl_eu_80666564;
@@ -3734,8 +3730,7 @@ bool cf::CfGameManager::isManagerFlag82C() {
     return (*reinterpret_cast<const u32*>(reinterpret_cast<const u8*>(this) + 0x82C) >> 2) & 1;
 }
 
-extern "C" UnkClass_800817BC* createBattleActor__Q22cf13CfGameManagerFv(
-    u32 value, u32 unused) {
+void* cf::CfGameManager::createBattleActor(u32 value, u32 unused) {
     cf::CfGameManager::getInstance();
     Unk817A8Object* object = getManagerObjectA8__Q22cf13CfGameManagerFv();
     UnkClass_800817BC* result = nullptr;
@@ -4914,7 +4909,7 @@ extern "C" void resetPlayerEffectsB__Q22cf13CfGameManagerFv(u32 objectValue,
         if (player != nullptr) {
             if (objectValue != 0) {
                 UnkClass_800817BC* object =
-                    createBattleActor__Q22cf13CfGameManagerFv(objectValue, 0);
+                    (UnkClass_800817BC*)cf::CfGameManager::createBattleActor(objectValue, 0);
                 if (object != nullptr) {
                     bindPartnerO_((cf::CfObjectEff*)object, (u8*)player, (u8*)0);
                 }
@@ -4938,7 +4933,7 @@ extern "C" void triggerPlayerEffects__Q22cf13CfGameManagerFv(u32 objectValue,
         if (player != nullptr) {
             if (objectValue != 0) {
                 UnkClass_800817BC* object =
-                    createBattleActor__Q22cf13CfGameManagerFv(objectValue, 0);
+                    (UnkClass_800817BC*)cf::CfGameManager::createBattleActor(objectValue, 0);
                 if (object != nullptr) {
                     setChildScl__(object, lbl_eu_80666564, 1.0f);
                     bindPartnerO_((cf::CfObjectEff*)object, (u8*)player, (u8*)0);

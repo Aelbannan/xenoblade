@@ -63,6 +63,9 @@ public:
 
     int CfGimmick_CheckerKind0Always();
 
+    // Set or clear global gimmick flag 0x80 and record the value.
+    void setGlobalFlag80AndValue(int flag, u32 value);
+
     bool testFlag(u32 mask) const { return (field_74 & mask) != 0; }
 };
 

@@ -333,7 +333,9 @@ public:
     void createPlayerEffectInstance();
     Unk817A8Object* getManagerObjectA8();
     bool isManagerFlag82C();
-    void createBattleActor();
+    // Creates the area's work/effect object for a gimmick or effect id (r3);
+    // the second argument is always 0 at the call sites.
+    static void* createBattleActor(u32 id, u32 mode);
     void setObjectFlags64();
     // Retail passes the effect index in r3 and uses the r3 result.
     static void* createNpcActor(u32 index);

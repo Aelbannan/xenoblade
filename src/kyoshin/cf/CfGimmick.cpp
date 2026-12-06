@@ -673,7 +673,7 @@ void CfGimmick_SetGlobalFlag200000() {
     getUnk80664658()->mFlags |= 0x200000;
 }
 
-void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value) {
+void cf::CfGimmick::setGlobalFlag80AndValue(int flag, u32 value) {
     CGimmickGlobal* p = getUnk80664658();
     if (flag != 0) {
         p->mFlags |= 0x80;

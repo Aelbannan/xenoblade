@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGimmickItem.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 
 // BDAT column result: the raw call result lives in a word frame slot and is
 // narrowed on use (lbz/lhz); the word union models that storage.
@@ -273,7 +274,7 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* self) {
 
         if (self->field_9B != 0) {
             cf::CfGimmickItemMgr* obj =
-                (cf::CfGimmickItemMgr*)createBattleActor__Q22cf13CfGameManagerFv(self->field_9B, 0);
+                (cf::CfGimmickItemMgr*)cf::CfGameManager::createBattleActor(self->field_9B, 0);
             self->field_78 = (cf::CfGameManager*)obj;
             if (obj != 0) {
                 obj->field_B0 = self;

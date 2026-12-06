@@ -48,7 +48,6 @@ extern "C" {
     void* memset(void* ptr, int val, u32 size);
     void* getOrCreateBdatObj__Q22cf13CfGameManagerFv(const char* name, unsigned short param);
 
-    void* createBattleActor__Q22cf13CfGameManagerFv(int index, int mode);
 }
 void CfObjectMove_setRegionAttached(void* obj, int flag);
 
@@ -1639,7 +1638,7 @@ int findBattleActor(VMThread* pThread, int handle, int retType) {
                                   : (gmGameFlags & ~0x00040000u);
     void* result = NULL;
     if (strcmp(name, &lbl_eu_804FA74C[0x85]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x89]) == 0) {
-        result = createBattleActor__Q22cf13CfGameManagerFv(index, 0);
+        result = cf::CfGameManager::createBattleActor(index, 0);
     } else if (strcmp(name, &lbl_eu_804FA74C[0x8C]) == 0 || strcmp(name, &lbl_eu_804FA74C[0x93]) == 0) {
         result = cf::CfGameManager::createNpcActor(index);
     }

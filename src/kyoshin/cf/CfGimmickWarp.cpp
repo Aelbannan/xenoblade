@@ -32,7 +32,6 @@ int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const
                                 const f32* rotation, CfGimmickObject* obj);
 u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
 void CfGimmick_ApplyPartyMoveSpeedGated(f32 value);
-void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 void setChildB59__(void* obj, s8 val);
 int ScnRes_VertRayForward_E398(ml::CVec3 vec, int a, int b, int c, f32 d, f32 e);
@@ -200,15 +199,15 @@ inline void CfGimmickWarp::spawnEffects() {
         }
         field_74 &= ~1;
 
-        warpEffect0(this) = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mWarpEffect, 0);
+        warpEffect0(this) = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
         if (warpEffect0(this) != 0) {
             bindPartnerO_(warpEffect0(this), (u8*)CfGameManager::getPlayer(0), 0);
         }
-        mEffect1 = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mWarpEffect, 0);
+        mEffect1 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
         if (mEffect1 != 0) {
             bindPartnerO_(mEffect1, (u8*)CfGameManager::getPlayer(1), 0);
         }
-        mEffect2 = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mWarpEffect, 0);
+        mEffect2 = (CfObjectEff*)cf::CfGameManager::createBattleActor(mWarpEffect, 0);
         if (mEffect2 != 0) {
             bindPartnerO_(mEffect2, (u8*)CfGameManager::getPlayer(2), 0);
         }

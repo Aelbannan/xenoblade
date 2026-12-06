@@ -88,7 +88,6 @@ void CamEvtProgramEventCam(int idx);
 void CfGimmick_SetGlobalFlagC0042(void);
 
 // Area manager object factory (void* form matches CTaskGameEff.hpp).
-extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
 
 // Data symbols (global-scope objects, not mangled by MWCC).
 extern f32 lbl_eu_8066844C;            // spawn distance constant (sdata2)

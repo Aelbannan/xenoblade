@@ -9,6 +9,7 @@
 
 namespace cf {
 class CActorParam;
+class CfObjectEne;
 }
 namespace ml {
 struct CVec3;
@@ -56,8 +57,8 @@ void GimDispatch18ByRow(CGimmickGlobal* self, s32 id);
 void GimDispatch1CType1(CGimmickGlobal* self, s32 id);
 void GimToggleElevatorLod(CGimmickGlobal* self, s32 id, int show);
 void GimDeactivateLocks(CGimmickGlobal* self);
-void GimBindEnemyActor(CGimmickGlobal* self, cf::CActorParam* actor);
-void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CActorParam* actor);
+void GimBindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor);
+void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor);
 CGimmickVec3* GimFindPosByRow(const CGimmickGlobal* self, s32 id);
 int GimProbeLockAccept(CGimmickGlobal* self, const ml::CVec3* pos);
 }

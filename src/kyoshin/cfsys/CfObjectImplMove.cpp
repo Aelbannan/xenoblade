@@ -647,7 +647,7 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
     if (mode == 0) {
         obj = (CfMoveEffObj*)cf::CfGameManager::createNpcActor(param->field_0xC);
     } else if (mode == 2) {
-        obj = (CfMoveEffObj*)createBattleActor__Q22cf13CfGameManagerFv(param->field_0xC, 0);
+        obj = (CfMoveEffObj*)cf::CfGameManager::createBattleActor(param->field_0xC, 0);
     } else if (mode == 1) {
         obj = (CfMoveEffObj*)self->mSubObj->vfn220(param->field_0xC);
     }

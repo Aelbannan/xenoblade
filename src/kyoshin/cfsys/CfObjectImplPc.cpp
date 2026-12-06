@@ -876,7 +876,7 @@ void ObjPc_BattleEffectDispatch_70BC(cf::CfObjectImplPc* self, u32 id, CfObjectI
         }
     } else if (mode == 2) {
         cf::CfObjectImplPcEffObj* mgr = (cf::CfObjectImplPcEffObj*)
-            createBattleActor__Q22cf13CfGameManagerFv(param->field_0C, 0);
+            cf::CfGameManager::createBattleActor(param->field_0C, 0);
         if (mgr == 0) {
             return;
         }

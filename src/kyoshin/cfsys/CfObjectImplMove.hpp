@@ -853,7 +853,6 @@ void* findFirstCleanObjectId(void* list);
 void __dt__Q22cf16CfObjectImplMoveFv(void* self);
 int isBattleStatusActive(void* obj, int id);
 void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
-void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 extern "C" void simRemoveWordFromBuf(void* handler, void* source);

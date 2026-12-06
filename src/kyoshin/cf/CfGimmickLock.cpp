@@ -418,9 +418,9 @@ void CfGimmickLock_Refresh(cf::CfGimmickLock* self) {
 void CfGimmickLock_Activate(cf::CfGimmickLock* self) {
     if ((self->field_74 & 2) == 0) {
         if (self->mCollider.kind - 3 <= 1) {
-            self->field_78 = (cf::CfGameManager*)(createBattleActor__Q22cf13CfGameManagerFv(0x4d, 0));
+            self->field_78 = (cf::CfGameManager*)(cf::CfGameManager::createBattleActor(0x4d, 0));
         } else if (self->mCollider.kind - 1 <= 1) {
-            self->field_78 = (cf::CfGameManager*)(createBattleActor__Q22cf13CfGameManagerFv(0x4c, 0));
+            self->field_78 = (cf::CfGameManager*)(cf::CfGameManager::createBattleActor(0x4c, 0));
         } else {
             return;
         }

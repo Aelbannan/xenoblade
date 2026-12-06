@@ -4,6 +4,7 @@
 #include <types.h>
 #include "kyoshin/cf/CCharEffectEne.hpp"
 #include "kyoshin/cf/CCharEffect.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cfsys/CfObjectImplPc.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -26,7 +27,6 @@ extern "C" const u16 lbl_eu_80501EB8[44];
 extern "C" const u16 lbl_eu_80501F28[44];
 extern "C" const u16 lbl_eu_80501F98[44];
 
-extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
 
 extern "C" void setChild34Sc_(void* obj, const void* src);
 // setChildF50G_ / simGetLeafDist7B0 are owned by kyoshin/cf/CCharEffect.hpp
@@ -90,7 +90,7 @@ void* ChEff_LoadActorA_CE44(CCharEffectEne* self, u32 index, s32 mode) {
             obj = cf::CfGameManager::createNpcActor(entry);
         }
     } else {
-        obj = createBattleActor__Q22cf13CfGameManagerFv((u32)mode, 0);
+        obj = cf::CfGameManager::createBattleActor((u32)mode, 0);
     }
     if (obj != nullptr) {
         bindPartnerO_((cf::CfObjectEff*)obj, (u8*)self->mManager, (u8*)0);

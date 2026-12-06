@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/CTaskGameEffAfter.hpp"
 #include "monolib/work/CProcess.hpp"
@@ -294,7 +295,7 @@ extern "C" void* attachEffectById(EffHostObj* target, EffHostObj* host, u32 id, 
     if (mode == 1) {
         obj = host->field_0x3E9C.vfn220(id);
     } else if (mode == 2) {
-        obj = createBattleActor__Q22cf13CfGameManagerFv(id, 0);
+        obj = cf::CfGameManager::createBattleActor(id, 0);
     } else {
         obj = cf::CfGameManager::createNpcActor(id);
     }

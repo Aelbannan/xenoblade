@@ -10,6 +10,7 @@
 #include "kyoshin/cf/CfGimmickJump.hpp"
 #include "kyoshin/cf/CfGimmickWarp.hpp"
 #include "kyoshin/cf/CfGimmickElv.hpp"
+#include "kyoshin/cf/CfGimmickEne.hpp"
 
 // CChainBattleObj / CChainSub4: virtual-dispatch mirrors of the battle objects
 // reached from the gimmick list (-0x3E9C) in GimSetVisionResumeDist. Never instantiated
@@ -65,12 +66,8 @@ extern const f32 lbl_eu_80668158;
 // Cross-TU callees (defined in the cf/ gimmick units; no header declares them).
 namespace cf {
 class CfGimmickLock;
-class CfGimmickEne;
-class CActorParam;
 }
 void gimmickLockClearBinding(cf::CfGimmickLock* self);
-extern "C" void gimmickEneResolveArts(cf::CfGimmickEne* self, cf::CActorParam* actor);
-extern "C" void gimmickEneStopSound(cf::CfGimmickEne* self, cf::CActorParam* actor);
 int gimmickLockDispatchState(cf::CfGimmickLock* self, void* target);
 
 // Teardown / spawn helpers used by the lifecycle functions below.
@@ -94,7 +91,6 @@ u32 CfRes_getAllocHandle();
 // and their recovered u16 row signatures are not byte-matched yet), so they
 // are declared with C linkage here to keep the call relocs on the retail
 // names. The row is passed untruncated (32-bit) like the retail call sites.
-extern "C" CGimmickEntry* __ct__cf_CfGimmickEne(CGimmickEntry* obj, int row);
 extern "C" CGimmickEntry* __ct__cf_CfGimmickObject(CGimmickEntry* obj, int row,
                                                     CGimmickEntry** arr, int idx,
                                                     u8* buf);
@@ -371,9 +367,7 @@ bool GimSpawnEnemies(CGimmickGlobal* self) {
     }
     for (s32 i = 0; i < n; i++) {
         CGimmickEntry* obj =
-            (CGimmickEntry*)mtl::MemManager::allocate(0xc0, CfRes_getAllocHandle());
-        if (obj)
-            obj = __ct__cf_CfGimmickEne(obj, row);
+            (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickEne(row);
         self->mGimmicks[self->mGimmickCount] = obj;
         self->mGimmickCount++;
         if (self->mGimmickCount >= 0x80) {
@@ -507,26 +501,26 @@ void GimDeactivateLocks(CGimmickGlobal* self) {
 
 // Bind an actor to the enemy (type-7) gimmicks in the [0x200, 0x204) range;
 // iteration stops at the first non-enemy gimmick.
-void GimBindEnemyActor(CGimmickGlobal* self, cf::CActorParam* actor) {
+void GimBindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor) {
     if (self->mFlags & 0x4) {
         for (s32 i = self->field_0x200; i < self->field_0x204; i++) {
             CGimmickEntry* g = self->mGimmicks[i];
             if (g->typeId != 7)
                 break;
-            gimmickEneResolveArts((cf::CfGimmickEne*)g, actor);
+            ((cf::CfGimmickEne*)g)->bindActor(actor);
         }
     }
 }
 
 // Unbind the actor from the enemy (type-7) gimmicks starting at field_0x200;
 // iteration stops at the first non-enemy gimmick.
-void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CActorParam* actor) {
+void GimUnbindEnemyActor(CGimmickGlobal* self, cf::CfObjectEne* actor) {
     if (self->mFlags & 0x4) {
         for (s32 i = self->field_0x200; i < self->mGimmickCount; i++) {
             CGimmickEntry* g = self->mGimmicks[i];
             if (g->typeId != 7)
                 break;
-            gimmickEneStopSound((cf::CfGimmickEne*)g, actor);
+            ((cf::CfGimmickEne*)g)->unbindActor(actor);
         }
     }
 }

@@ -276,7 +276,6 @@ extern "C" u16 CfGimmick_PlaySoundAtPosScaled(u16 id, f32* pos, f32 d);
 int CPartsChange_SpawnById(int id);
 
 
-extern "C" void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);  // void* form matches CTaskGameEff.hpp (return-type unity pending repo-wide)
 // cf::CfGameManager::getPlayer(int) / clearPlayerEffect() are declared in
 // include/kyoshin/cf/CfGameManager.hpp; this TU has no call sites.
 
@@ -289,7 +288,6 @@ void CfGimmick_SetGlobalFlagC0002();
 void CfGimmick_SetGlobalFlag400000();
 void CamEvtProgramEventCam(int idx);
 void movePcCondFullReset(void* ctrl, int flag);  // CCtrlMovePC helper (CtrlMoveBase)
-void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);
 
 // ---------------------------------------------------------------------------
 // Small-data globals read by this TU (retail @sda21 accesses; global-scope

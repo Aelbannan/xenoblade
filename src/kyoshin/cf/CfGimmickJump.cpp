@@ -28,7 +28,6 @@ int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const
 u16 CfGimmick_PlaySoundAtPosScaled(u32 id, const ml::CVec3* pos, f32 distance);
 void* CfSoundMan_TouchSlotById(u16 handle);
 void CfSoundMan_WriteSlotParam(u16 handle, const ml::CVec3* pos);
-void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
 void setAnimHeight(CActParamAnim* anim, f32 height);
 }
 void CfGimmick_SetGlobalFlagC0002();
@@ -284,7 +283,7 @@ void CfGimmickJump::startLift() {
 
     if (mTimer >= (f32)(mWait * 30)) {
         mTimer = mWait * 30;
-        field_78 = (CfGameManager*)createBattleActor__Q22cf13CfGameManagerFv(mJumpEffect, 0);
+        field_78 = (CfGameManager*)cf::CfGameManager::createBattleActor(mJumpEffect, 0);
         if (field_78 != 0) {
             jumpWork(this)->field_B0 = this;
             if ((mEffectAttr & 0x10) != 0) {

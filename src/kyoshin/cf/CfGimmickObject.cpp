@@ -4,6 +4,7 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/scn/CScn.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfGimmickObject.hpp"
@@ -450,7 +451,7 @@ void GimObjActivateStepRange(cf::CfGimmickObject* self, int a, int b) {
     if (mgrId != 0) {
         CfGimmick_ClearManagerBinding(self);
         CfGimmickObjectMgr* mgr =
-            (CfGimmickObjectMgr*)createBattleActor__Q22cf13CfGameManagerFv(mgrId, 0);
+            (CfGimmickObjectMgr*)cf::CfGameManager::createBattleActor(mgrId, 0);
         self->field_78 = mgr;
         if (mgr != 0)
             mgr->field_B0 = self;

@@ -1,162 +1,83 @@
 #pragma once
-#include "monolib/scn/CScn.hpp"
 
-/**
- * @file CfGimmickEne.hpp
- * @brief cf::CfGimmickEne -- enemy gimmick entity class.
- *
- * CfGimmickEne extends CfGimmick for enemy-specific gimmick behaviour.
- * Fields are populated from BDAT columns at construction.
- *
- * FULL_MATCH symbols in this TU:
- *   gimmickEneNoopVtable20 -- vtable override CfGimmickEne[+0x20] (empty no-op)
- *   gimmickEneNoopDispatch5 -- dispatch table entry [5]           (empty no-op)
- */
-
-#include "types.h"
+#include <types.h>
 #include "kyoshin/cf/CfGimmick.hpp"
-#include <nw4r/g3d/g3d_scnproc.h>
-#include <revolution/gx/GXTypes.h>
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+
+namespace nw4r { namespace g3d { class ScnProc; } }
 
 namespace cf {
 
-class CArtsSet;
 class CArtsParam;
-class CActorParam;
-class CfGimmickEne;
-struct CfGimmickEneSceneState;
+class CfObjectEne;
 
-// Minimal view of the scene object (CScn-family); +0x8C holds the active
-// scene-state object.
-struct CfGimmickEneScene {
-    u8 pad00[0x8C];
-    CfGimmickEneSceneState* field_8C;   // 0x8C
-};
-
-// Active-scene state object (CScn + 0x8C); byte 0x19 is the active flag.
-struct CfGimmickEneSceneState {
-    u8 pad00[0x19];
-    u8 field_19;                    // 0x19 - scene active flag
-};
-
-// nw4r::g3d::ScnProc callback object; +0xF0 holds the owning CfGimmickEne.
-struct CfGimmickEneScnProc {
-    u8 pad00[0xF0];
-    CfGimmickEne* field_F0;         // 0xF0 - owner gimmick
-};
-
+// Enemy-driven scene change (size 0xC0).  Once the bound enemy uses the arts
+// named by artID (or, with state bit 4, falls to artID percent of its HP),
+// the gimmick runs three timed phases (startF / watiF / endF) over two LOD
+// groups, a and b: each group's aCL column picks the phases it fades in,
+// aType the LOD-object ops it applies once, aSpd the move-rate scale it
+// blends to.  State bit 1 also draws a full-screen colour veil (cl1..cl3)
+// whose alpha follows the first and last phases.  Base fields used:
+// field_04 (area position), field_64 (bdat row), field_74 (state flags),
+// field_78 (effect work object), field_82 (type id 7).
 class CfGimmickEne : public CfGimmick {
 public:
-    ~CfGimmickEne();
+    CfGimmickEne(int row);
+    virtual ~CfGimmickEne();
+    virtual void CfGimmick_Update();                // +0x10
+    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
 
-    /* 0x82 */ u16 typeId;          // = 7 for enemy gimmicks
-    /* 0x84 */ u16 field_84;        // character id, matched against actor->field_3F28
-    /* 0x86 */ u16 field_86;        // arts id, matched against the actor's arts slots
-    /* 0x88 */ u8 field_88[4];
-    /* 0x8C */ u8 field_8C[2];
-    /* 0x8E */ u8 field_8E[2];
-    /* 0x90 */ u8 field_90[2];
-    /* 0x92 */ u16 field_92;        // sound id
-    /* 0x94 */ u16 field_94;        // outro sound id
-    /* 0x96 */ u8 field_96;         // spawn mode
-    /* 0x97 */ u8 colorR;
-    /* 0x98 */ u8 colorG;
-    /* 0x99 */ u8 colorB;
-    /* 0x9A */ u8 field_9A;         // behaviour flags (bit 2: no actor bind)
-    /* 0x9B */ u8 field_9B;
-    /* 0x9C */ u8 field_9C;
-    /* 0x9D */ u8 pad_9D;
-    /* 0x9E */ u16 field_9E;
-    /* 0xA0 */ u16 field_A0;
-    /* 0xA2 */ u16 field_A2;
-    /* 0xA4 */ u16 field_A4;        // active duration
-    /* 0xA6 */ u16 field_A6;
-    /* 0xA8 */ u8 field_A8;         // anim/state index
-    /* 0xA9 */ u8 field_A9;         // alpha
-    /* 0xAA */ u16 dispatchIdx;     // index into the lbl_eu_80537A20 dispatch table
-    /* 0xAC */ f32 field_AC;        // running timer
-    /* 0xB0 */ f32 field_B0;
-    /* 0xB4 */ CActorParam* field_B4;  // bound actor (CActorParam family, retail offset 0x3F28 holds char id)
-    /* 0xB8 */ CArtsParam* field_B8;         // matched arts param
-    /* 0xBC */ nw4r::g3d::ScnProc* field_BC;  // ScnProc marker node
+    void bindActor(CfObjectEne* actor);
+    void unbindActor(CfObjectEne* actor);
+    void start();
+    void draw(bool opa);
+
+    // Trigger modes and phase states (dispatched through sStateFuncs by mMode).
+    void waitArts();
+    void waitHp();
+    void waitDelay();
+    void runPhases();
+    void finish();
+    void idle();
+
+    static void drawProc(nw4r::g3d::ScnProc* proc, bool opa);
+
+    // Start the phases, after the spWF delay when the row has one.
+    void trigger() {
+        if (mDelay != 0) {
+            mPhase = 0;
+            mMode = 2;
+            mTimer = 0.0f;
+        } else {
+            start();
+        }
+    }
+
+    void releaseProc();
+
+    /* 0x84 */ u16 mEneId;            // eneID: enemy row that binds to this gimmick
+    /* 0x86 */ u16 mArtsId;           // artID: arts id (state bit 4: HP percent)
+    /* 0x88 */ u8 mLodB[4];           // bLOD1..4: LOD models of group b
+    /* 0x8C */ u8 mLodOp[2];          // aType / bType: LOD-object ops
+    /* 0x8E */ u8 mLodPhase[2];       // aCL / bCL: fade flags and phase mask
+    /* 0x90 */ u8 mRateTarget[2];     // aSpd / bSpd: move-rate target (tenths)
+    /* 0x92 */ u16 mSe;               // SE: sound played on start
+    /* 0x94 */ u16 mEnvSe;            // envSE: ambient sound started in the last phase
+    /* 0x96 */ u8 mEffect;            // EFF: effect work object spawned on start
+    /* 0x97 */ u8 mColor[3];          // cl1..cl3: veil colour
+    /* 0x9A */ u8 mState;             // state: 1 = veil, 2 = keep, 4 = HP trigger
+    /* 0x9B */ u8 mWeather;           // wet: weather set in the last phase (+1)
+    /* 0x9C */ u8 mHour;              // hour
+    /* 0x9E */ u16 mPhaseFrames[3];   // startF / watiF / endF
+    /* 0xA4 */ u16 mDelay;            // spWF: frames waited before starting
+    /* 0xA6 */ u16 mGimId;            // gimID: gimmick notified when done
+    /* 0xA8 */ u8 mPhase;
+    /* 0xA9 */ u8 mAlpha;             // veil alpha
+    /* 0xAA */ u16 mMode;
+    /* 0xAC */ f32 mTimer;
+    /* 0xB0 */ f32 mRate;             // move-rate scale saved at the phase start
+    /* 0xB4 */ CfObjectEne* mActor;   // bound enemy
+    /* 0xB8 */ CArtsParam* mArts;     // the enemy's arts named by artID
+    /* 0xBC */ nw4r::g3d::ScnProc* mProc;  // veil draw node
 };
 
 } // namespace cf
-
-// Extern "C" exports -- linker names must match retail symbols.
-void gimmickEneNoopVtable20();
-void gimmickEneNoopDispatch5();
-
-// sdata2 constants used by the marker-quad renderer (gimmickEneSetupGXState).
-// The quad corner coordinates (-1.0/1.0) are written as literals so MWCC
-// reloads them per FIFO write exactly like retail (extern refs get CSE'd or
-// reordered); they land in this TU's sdata2 at 0x80668974/0x80668978.
-extern GXColor lbl_eu_80668970;   // fixed material color (white)
-
-// Dispatch table of member-function pointers indexed by CfGimmickEne::dispatchIdx.
-typedef void (cf::CfGimmickEne::*CfGimmickEneDispatch)();
-extern CfGimmickEneDispatch lbl_eu_80537A20[];
-
-// C-linkage imports and same-TU call targets (retail symbol names are
-// unmangled -- keep linkage/signatures verbatim so `bl` relocs match).
-// The variadic same-TU stubs are never inlined by MWCC, so the retail `bl`
-// to them survives while they are not yet decompiled.
-extern "C" {
-
-// CfGimmickEne ctor is an unmangled linker name -- declare C linkage here so
-// the definition in the .cpp emits __ct__cf_CfGimmickEne (see siblings
-// CfGimmickSaveOff / CfGimmickJump).
-extern void* __ct__cf_CfGimmickEne(cf::CfGimmickEne* self, u16 row);
-
-// Base-class ctor (CfGimmick.cpp, unmangled linker name).
-extern void __ct__cf_CfGimmick(void* self);
-
-// Base gimmick bdat/position helper (CfGimmick.cpp).
-extern void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* bdat,
-                          void** holder);
-
-// Bdat holder seed for this gimmick (sda21 pointer global).
-
-// Fixed column-name string block used by the ctor (offsets 0x00..0x3A).
-extern char lbl_eu_8050E6A4[];
-
-// Runtime-patched BDAT tag names: the ctor writes 'a'+row into each name and
-// '1'+i into the color tag to build the per-cell column names.
-// name-guess: roles inferred from the aLOD1/aType/aSpd/cl1 tag strings.
-extern const void* const gGimmickEneColumnNames[3];
-extern const void* gGimmickEneColorTable[2];
-
-// CTaskLOD delegates (monolib lod) and sound helpers used by gimmickEneUpdateLOD.
-extern void ScnData_FwdB7D9C(void* snd, u8 id);
-extern void ScnData_FwdB7DD4(void* snd, u8 id);
-
-// Gimmick-state setter (CfGimmick.cpp) and sound playback (CfSoundMan, the
-// retail symbol returns the started sound id).
-
-// Single shared flat-name form (unmangled retail symbol; see
-// CfObjectImplMove.hpp).
-
-// Scene / frame helpers (monolib scn).
-int Scn_GetCurrentScene();            // current-scene global
-
-
-// Base gimmick deactivation helper (CfGimmick.cpp).
-extern "C" extern void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
-
-// Scene root-group accessor (monolib CScnMem): retail symbol is unmangled
-// (C linkage), takes the shared scene pointer and a child index.
-
-
-
-// CArtsSet helpers (the arts set pointer comes from CActorParam::CActorParam_getArtsSet()).
-extern "C" extern int getArtsSlotByFlatIdx(const void* artsSet, int index);
-
-// Same-TU call targets (scaffold stubs).
-extern void gimmickEneSetupActor(cf::CfGimmickEne* self);
-extern void gimmickEneSetupGXState(cf::CfGimmickEne* self, int arg);
-
-} // extern "C"
-u32 getScnRootPtr(CScn* self);  // -> +0x8C
-nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
-extern void CfGimmick_SetGlobalFlag80AndValue(int arg0, int flag, u32 value);

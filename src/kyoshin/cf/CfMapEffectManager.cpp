@@ -26,7 +26,6 @@ void setChildScl__(cf::CfObject* object, float first, float second);
 u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 a);
 // Retail call shape: pre-mangled member symbol with the object id in r3 and
 // a second (unused) GPR left at 0; no owner header carries this spelling yet.
-void* createBattleActor__Q22cf13CfGameManagerFv(u32 value, u32 unused);
 }
 
 // Retail data symbols (linker-provided)
@@ -306,7 +305,7 @@ void CfMapEffectManager::updateRow(int index, u8* bdat) {
         }
         float flashArg = 1.0f;
         CfObjectEff* newObj =
-            (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv((u16)modelCol, 0);
+            (CfObjectEff*)cf::CfGameManager::createBattleActor((u16)modelCol, 0);
         if (newObj != 0) {
             *slot = newObj;
             if (onceCol != 0) {

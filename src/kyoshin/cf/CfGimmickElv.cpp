@@ -1,5 +1,6 @@
 #include "kyoshin/cf/CfGimmickElv.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
@@ -30,7 +31,6 @@ u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
 u16 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
 CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int kind, const ml::CVec3* pos);
 const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
-void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
 void ScnData_FwdB7D9C(void* scn, u8 lod);
 void ScnData_FwdB7DD4(void* scn, u8 lod);
 u16 ScnData_FwdB80CC(void* scn, u8 lod);
@@ -292,7 +292,7 @@ void CfGimmickElv::waitArmed() {
 inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
     if (mSwitchEffect != 0) {
         CfGimmick_ClearManagerBinding(this);
-        switchEffect() = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mSwitchEffect, 0);
+        switchEffect() = (CfObjectEff*)cf::CfGameManager::createBattleActor(mSwitchEffect, 0);
         if (switchEffect() != 0) {
             switchEffect()->mFieldB0 = (u8*)this;
             switchEffect()->CfObject_setMoveTargetVec(pos);

@@ -16,7 +16,7 @@ class __declspec(novtable) CfGimmickWork : public CfObject {
 public:
     // CfObject is 0x70; gap to 0xB0 back-pointer
     u8 _gap70[0x40];
-    CfGimmickJump* field_B0; // +0xB0 back-pointer to owning gimmick
+    CfGimmick* field_B0; // +0xB0 back-pointer to owning gimmick
 };
 
 // Jump pad (size 0x170).  When fired it spawns the jump effect actor, raises

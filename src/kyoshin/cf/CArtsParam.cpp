@@ -87,7 +87,7 @@ namespace cf {
     }
 }
 
-extern "C" unsigned short getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
+extern "C" int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
     int row = index / 8;
     int col = index % 8;
     const char* p = reinterpret_cast<const char*>(set);

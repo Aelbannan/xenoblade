@@ -1495,18 +1495,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* self) {
     return 1;
 }
 
-// --- CCharVoice vtable + RTTI rows (retail 0x805398B0 / 0x80662CA0) ---
-// Hand rows until cf::CCharVoice is declared polymorphic (CCharVoice.hpp);
-// the "cf::CCharVoice" typestr lives in CCharVoice.cpp.
-extern const char lbl_eu_805106C4[];
-extern "C" const void* __RTTI__Q22cf10CCharVoice[2] = { lbl_eu_805106C4, 0 };
-extern "C" void __dt__Q22cf10CCharVoiceFv();
-void* lbl_eu_805398B0[4] = {
-    (void*)__RTTI__Q22cf10CCharVoice, 0, (void*)__dt__Q22cf10CCharVoiceFv, 0,
-};
-
 // --- .data: the PMF reference entry compared by every node sweep ---
-// (retail 0x805398C0; the CChainEffect vtable before the CCharVoice row is
-// emitted by CChainEffect.cpp).
+// (retail 0x805398C0, right after CCharVoice.cpp's cf::CCharVoice vtable).
 __declspec(section ".data") __attribute__((used, aligned(8)))
 VoiceManPmf voiceNoopPmfEntry = &cf::CCharVoice::voiceNoop;

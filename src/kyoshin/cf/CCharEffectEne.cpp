@@ -32,8 +32,6 @@ extern "C" const u16 lbl_eu_80501F98[44];
 extern "C" void setChild34Sc_(void* obj, const void* src);
 // setChildF50G_ / simGetLeafDist7B0 are owned by kyoshin/cf/CCharEffect.hpp
 // (canonical u8* form); do not redeclare here (MWCC 10197).
-extern "C" u8 lbl_eu_8052FDD8[];
-extern "C" void* __ct__CCharEffect(void* self);
 
 // CCharEffectEne layout (inherits CCharEffect, vptr at 0)
 struct CCharEffectEne {
@@ -43,11 +41,8 @@ struct CCharEffectEne {
     cf::CfObjectMove* mManager; // +0x29C: CfObjectMove sub-object (vtable lbl_eu_80529690); +0x220 = CfObjectMove_loadResourceById
 };
 
-extern "C" CCharEffectEne* __ct__cf_CCharEffectEne(CCharEffectEne* self) {
-    __ct__CCharEffect(self);
-    *(void**)self = lbl_eu_8052FDD8;
-    self->mFlags |= 1;
-    return self;
+cf::CCharEffectEne::CCharEffectEne() {
+    mFlags |= 1;
 }
 
 void* ChEff_LoadNpcA_CD04(CCharEffectEne* self, u32 index, s32 mode) {

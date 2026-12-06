@@ -5,6 +5,9 @@
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CCharEffect.hpp"
+// Retail C-ABI view of hasParamByteVal (byte-list probe on the target's
+// param block); CActParamData.hpp owns the typed declaration.
+extern "C" u32 hasParamByteVal(u8* p, u32 v);
 #include "kyoshin/cf/CCharEffectHelpers.hpp"
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
@@ -24,31 +27,25 @@ static const s8 sCharEffTypeAction[0x30] = {
     2, 2, 1, 1, 1, 0, 1, 1, 2, 2, 2, 1, 0, 0, 0, 0,
 };
 
-// The retail symbol __ct__CCharEffect is a plain (non-member) function, not
-// a mangled member ctor: cf::CCharEffect's real dtor is
-// __dt__Q22cf11CCharEffectFv elsewhere, and CfGameManagerUnityHelpers.hpp
-// calls this ctor as a plain extern "C" function, so it cannot be a C++
-// member ctor. Stores the vtable (lbl_eu_8052FDB8), clears the latch flags
-// and the fixed words, then zeroes both 0xB0-byte slot arrays.
-void* __ct__CCharEffect(CCharEffect* self) {
-    self->mSlots[0] = (void*)lbl_eu_8052FDB8;
-    self->mFlags = 0;
-    self->mManager = NULL;
-    self->mBattleObj = NULL;
-    self->mField2A4 = 0;
-    self->mField2A8 = 0;
-    self->mField2AC = 0;
-    self->mField2B0 = 0;
-    self->mField2B4 = 0;
-    self->mField2B8 = 0;
-    self->mField2BC = 0;
-    self->mField2C0 = 0;
-    self->mField2C4 = 0;
-    self->mField2C8 = 0;
-    self->mField2FC = 0;
-    memset(&self->mSlots[1], 0, 0xb0);
-    memset(self->mSlots2, 0, 0xb0);
-    return self;
+// Clears the latch flags and the fixed words, then zeroes both 0xB0-byte
+// effect-slot arrays (the vptr store comes first, from the compiler).
+cf::CCharEffect::CCharEffect() {
+    mFlags = 0;
+    mManager = NULL;
+    mBattleObj = NULL;
+    mField2A4 = 0;
+    mField2A8 = 0;
+    mField2AC = 0;
+    mField2B0 = 0;
+    mField2B4 = 0;
+    mField2B8 = 0;
+    mField2BC = 0;
+    mField2C0 = 0;
+    mField2C4 = 0;
+    mField2C8 = 0;
+    mField2FC = 0;
+    memset(mEffects, 0, 0xb0);
+    memset(mEffects2, 0, 0xb0);
 }
 
 void CharEffInit(){}

@@ -21,14 +21,8 @@ namespace cf {
  * Retail: __vt__Q22cf10CCharVoice = {RTTI, 0, __dt__Q22cf10CCharVoiceFv, pad}
  * (one virtual, the dtor) and __RTTI__Q22cf10CCharVoice has no base list.
  * The dtor is inline: its only out-of-line copy is the weak one at
- * 0x80080EA0 in CfGameManager's weak-dtor cluster.
- *
- * N.B. The class is not yet declared polymorphic. Its by-value owners
- * (the CfObjectActor family) are still hand constructors that call the
- * C-linkage ctor __ct__CCharVoice directly; a real ctor would be mangled
- * and those callers could not reach it without a premangled declaration.
- * So the vptr at 0x3C is stored by hand until that family becomes real
- * classes (docs/design/hub_batch2.md Q2, deferred part).
+ * 0x80080EA0 in CfGameManager's weak-dtor cluster. The vptr follows the
+ * data members (0x3C), as in retail.
  *
  * Field layout (total size 0x40 = 64 bytes):
  *   0x00  mOwner            parent/owner object (CVoiceOwnerIntf)
@@ -39,7 +33,7 @@ namespace cf {
  *   0x30  mFileNameLen      strlen of mFileName
  *   0x34  mField34          offset into mFileName for digit formatting
  *   0x38  mBattleSndHandle  sound handle for battle-voice path
- *   0x3C  mVtable           vptr (lbl_eu_805398B0), stored by the ctor
+ *   0x3C  vptr              __vt__Q22cf10CCharVoice
  */
 class CCharVoice {
 public:
@@ -52,14 +46,14 @@ public:
     s32   mField34;          // 0x34
     u16   mBattleSndHandle;  // 0x38
     // 2 bytes padding to 0x3C
-    void* mVtable;           // 0x3C
+
+    CCharVoice();
+    virtual ~CCharVoice() {}  // vptr at 0x3C
 
     void voiceNoop();
 };
 
 } // namespace cf
-
-extern "C" cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self);
 
 // 4-byte zero blob at .rodata:0x805106D4 (empty default voice name).
 // Declared as a struct so a struct-pointer local makes MWCC materialize

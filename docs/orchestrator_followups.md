@@ -872,6 +872,49 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
 - About 142 distinct slot functions: ImplMove 31, Walker 23, Pc 19, CfGameManager 18, Ene 17,
   Npc 11, Obj 9, Tbox 9, plus weak copies in CtrlPc/CtrlRemote/pluginUi/CActParamData.
 
+## CfObjectImpl creation sites parked (stage 1, 2026-12-06)
+
+- Landed: real `cf::CCharVoice`, `cf::CCharEffect` (+Ene/Npc/Obj/Pc) and `cf::CPartsChange`
+  classes with their constructors, vtables and RTTI under mangled names; the class family is
+  written up in `src/kyoshin/cfsys/CfObjectImpl.hpp` (not included anywhere yet).
+- Parked: the six creation sites (CfGameManager's func_8007FF6C/createMapObjectInstance/
+  createPlayerEffectInstance/createItemObjectWrapper/func_80081A40 and code_800B06A4's
+  spawnVoiceActor) keep the hand constructor shims, now calling the renamed constructors and
+  vtables through `extern "C"` mangled names (CTaskLOD precedent).
+- Why: retail's creating functions call getInstance, `ml::CVec3()` and the impl constructors out
+  of line, yet inline `operator new`: `bl allocate; cmpwi r3,0; beq; bl __ct__`, with no
+  cleanup pad, so the source form is `new (CfRes_getHeapHandle()) T` (MemManager's handle
+  operator new has no matching delete). With real classes and `new (mem) T` or `new (handle) T` under
+  the no-inline pragma, MWCC calls `__nw__FUlPv` and adds a `__dl__FPvPv`/`__throw` cleanup
+  (func_8007FF6C 0x304 vs 0x2C8). Ruled out on Wii/1.1 (and Wii/1.0, GC/3.0a5.2 for the basic
+  case): `dont_inline` per function or toggled mid-function, `-inline off`, `auto_inline off`
+  (ignored under `-ipa file`; with `-inline auto` getInstance gets inlined into the block),
+  `always_inline`, `inline_depth`/`inline_max_size`/`inline_max_total_size` (no effect under
+  `-ipa file`), class-scope operator new, non-inline getInstance. Without `-ipa file`,
+  `inline_depth(1)` inlines operator new but also the first constructor level. Also ruled out:
+  `-ipa function`/`-ipa off` with `-inline auto` and an `auto_inline off` block (getInstance still
+  inlined), `inline_depth(0)` (same as dont_inline), `optimization_level 0..3`,
+  `optimize_for_size`, `inline_bottom_up`, `defer_codegen off`, `always_inline` or
+  `__declspec(weak)` on the operator new definition, a static operator new. The block is not a
+  separate TU: it shares pooled `.sdata2` floats with the rest of CfGameManager. `ml::CVec3()` is
+  not evidence either way (retail has one global copy, `noopAnimVec3`, called from every TU). The
+  mechanism is still unknown; the same pattern appears in code_800B06A4's spawnVoiceActor
+  (helpers emitted out of line after it, then the Tbox ctor).
+- Likely retail form (tested on func_8007FF6C): `new (CfRes_getHeapHandle()) cf::CfObjectImplWalker`
+  with MemManager's inline handle operator new and an out-of-line constructor. Without the
+  no-inline block that reproduces retail's site exactly (`bl allocate; cmpwi; mr r4,r3; beq;
+  bl __ct__`, no cleanup pad), but getInstance gets inlined (0x2F0). With the block and a
+  `throw()` handle new the site differs only in calling `__nw__FUlUl` (0x2C0; the rest is
+  register choice and the getField18Value call order). MSL-style `throw()` placement new and
+  hiding the constructors change nothing; out-of-line copies of inline functions still inline
+  their callees. So the open question is only why the block's functions call getInstance and the
+  small helpers out of line while still expanding the handle operator new.
+- CfCam's cfCam_newFollowCam has the same `allocate; cmpwi; beq; bl __ct__` site with no
+  getInstance in play, so it should convert to `new (heap) cf::CfCamFollow(...)` once
+  CfCamFollow has a real constructor (not tried yet).
+- Next: an inliner trace for Wii/1.1 (the detour hooks only register allocation/scheduling) or a
+  retail TU elsewhere that shows the pattern with a known source.
+
 ## reslist hand specializations (FQ-084/FQ-020), 2026-12-06
 
 - Decision: `reslist.hpp` keeps its member definitions in the class body. Moving the ctor out of
@@ -937,3 +980,43 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   ctor there, while ours does. Converting needs the flag-word type shared by ~100 TUs that
   declare these as `u32`, and the CVec3/CPad ctor question; deferred as its own item (FQ-091
   sinit) rather than forced with casts.
+
+## CfObjectImpl / CCharVoice family: hierarchy and staged plan (2026-12-06)
+
+Retail RTTI base lists and vtables (dumped from the split objects) give the hierarchy:
+
+- `IActParamEvent` (novtable, inline): slots dtor, `actParamNop0`.
+- `cf::CfObjectImpl : IActParamEvent`: +4 `CfObject*`, +8 flags. Its own slots are 0x10-0xB0.
+  The ones Move does not override are inline (the `dispatchObjectFunc*`, `toggleObjectMask8`, ...
+  functions now misnamed `...__Q22cf13CfGameManagerFv`, forwarding to the +4 object), the rest
+  pure. Its weak vtable and RTTI (`lbl_eu_80661BE8`, base list `lbl_eu_80527728`) come out of
+  CfGameManager.cpp because the owner ctors there use its inline ctor; mwld strips the unreferenced
+  vtable (MWCC drops the overwritten base vptr store: oracle-verified). Its inline virtuals are
+  emitted at the TU tail, each followed by the inline CfObject virtual it calls (also verified).
+- `cf::CfObjectImplMove : CfObjectImpl, private P (+0xC), public IObjectInfo (+0x10)`. P is
+  novtable with an inline virtual dtor and one slot (private, so not in any RTTI list). Move's new
+  virtuals are appended after the two sub-tables (0xD4-0xEC): MWCC appends a derived class's new
+  virtuals at the end of the whole vtable (oracle-verified). Fields +0x14..+0x1C, CCharVoice at
+  +0x28. Vtable `lbl_eu_8052AC98` (CfObjectImplMove.cpp), RTTI weak in CtrlPc.
+- Leaves: CfObjectImplPc (`lbl_eu_8052A7E8`, RTTI `lbl_eu_80661C60`, +4 new slots, CCharEffectPc
+  at +0x68), CfObjectImplWalker : Pc (`lbl_eu_8052A558`), CfObjectImplNpc (`8052AA28`,
+  CCharEffectNpc), CfObjectImplObj (`8052A8E8`, CCharEffect(Obj) + CPartsChange at +0x368),
+  CfObjectImplTbox (`80537FB0`, code_8027513C), and whatever `__ct__80081B80` builds.
+- `cf::IObjectInfo` is not novtable in retail: CfGameManager emits its RTTI, and its vtable is
+  stripped at link like CfObjectImpl's.
+- The out-of-line ctors in CfGameManager's no-inline band (`__ct__80080254` = Walker,
+  `__ct__80080338` = Pc, `__ct__800814BC`, `__ct__800815A4`, `__ct__80081B80`) are the weak copies
+  of the leaves' inline ctors; the dtors after them (`__dt__80080400/440/480`, IObjectInfo,
+  CCharVoice, Move, CCharEffect, CCharEffectPc, Pc) are their EH-cleanup dtors (oracle reproduces
+  the order: IActParamEvent, CfObjectImpl, P, IObjectInfo).
+
+Stages:
+1. Real ctors for the members (CCharVoice per the held recipe, CCharEffect and its Pc/Npc/Obj/Ene
+   subclasses, CPartsChange) together with the hierarchy header and real `new`/inline ctors at
+   the owner sites (CfGameManager, code_800B06A4), since the hand owner ctors cannot call a
+   mangled ctor. Leaf vtables stay hand tables in their TUs, renamed to `__vt__...` (temporary
+   premangled allowance, as SCNITEM stage 2a). CfObjectImpl's inline virtuals get real member
+   names.
+2. Per cfsys TU: turn the `MoveImpl*`/`ObjPc_*`/`Walker_*` free functions into members so MWCC
+   emits each vtable itself (CfObjectImplMove first, then Pc/Walker, Npc/Obj, Ene, Tbox).
+3. CtrlAct / code_8027513C leftovers and the IObjectInfo users (CfGimmick*, CVision, ...).

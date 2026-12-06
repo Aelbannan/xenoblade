@@ -10,8 +10,6 @@
 // variable names, so plain extern declarations emit the retail symbol.
 // ---------------------------------------------------------------------
 extern char*       lbl_eu_80662C98[2]; // voice path template pair (path, null)
-extern void*       lbl_eu_805398B0[4]; // CCharVoice vtable (CCharVoiceMan.cpp)
-extern char        lbl_eu_805106D4[];  // empty default voice name (defined below)
 
 // ---------------------------------------------------------------
 // Imported functions from other TUs.  The retail symbol names are
@@ -34,29 +32,27 @@ extern "C" {
         CVoiceBattleSndMgr*, u32, u32, u32, float);
 }
 
-// __ct__CCharVoice (0x802A3230)
+// cf::CCharVoice::CCharVoice (0x802A3230)
 // NOTE: the name pointer must live in a named `char*` local so MWCC fully
 // materializes it once (`lis r30,@ha; addi r30,r30,@l`, then `or`/mr copies);
-// inline `(const char*)lbl` uses at each call site keep only `lis @ha` in the
-// reg with per-use `addi rX,@l`. The zero likewise needs a named `int` local
-// (used for both mOwner and mField34) so it survives the calls in a saved reg.
-// Decl order zero-first/name-second gives zero->r31, name->r30 per Rule A
+// inline uses at each call site keep only `lis @ha` in the reg with per-use
+// `addi rX,@l`. The zero likewise needs a named `int` local (used for both
+// mOwner and mField34) so it survives the calls in a saved reg. Decl order
+// zero-first/name-second gives zero->r31, name->r30 per Rule A
 // (first-declared -> highest saved reg). The named pointer local also flips
 // the strcpy arg order to retail's src-first (or r4 before addi r3).
-extern "C" cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self)
+cf::CCharVoice::CCharVoice()
 {
     int zero = 0;
-    char* name = (char*)lbl_eu_805106D4;
-    self->mVtable         = lbl_eu_805398B0;
-    self->mOwner          = (CVoiceOwnerIntf*)zero;
-    self->mVoiceId        = -1;
-    self->mPriorityCheck  = -1;
-    self->mSoundHandle    = -1;
-    self->mFileNameLen    = strlen(name);
-    strcpy(self->mFileName, name);
-    self->mField34        = zero;
-    self->mBattleSndHandle = 0xFFFF;
-    return self;
+    char* name = "";
+    mOwner          = (CVoiceOwnerIntf*)zero;
+    mVoiceId        = -1;
+    mPriorityCheck  = -1;
+    mSoundHandle    = -1;
+    mFileNameLen    = strlen(name);
+    strcpy(mFileName, name);
+    mField34        = zero;
+    mBattleSndHandle = 0xFFFF;
 }
 
 // Data-word view over the voice owner's flag/token area (+0x64/+0x70 live in
@@ -348,18 +344,12 @@ void cf::CCharVoice::voiceNoop()
 
 
 // Retail tables owned by this unit.
-// .rodata: the default voice path, the "cf::CCharVoice" typestr, and the
-// empty default voice name lbl_eu_805106D4 (2-aligned).
-// .sdata: the voice path template pair {path, null} (no code reads the
-// second word; retail emits a zero). The CCharVoice vtable and RTTI rows
-// stay in CCharVoiceMan.cpp until the class is declared polymorphic (see
-// CCharVoice.hpp).
+// .rodata: the default voice path, the "cf::CCharVoice" RTTI typestr and the
+// ctor's "" literal (both compiler-emitted).
+// .data/.sdata: the weak cf::CCharVoice vtable and RTTI, then the voice path
+// template pair {path, null} (no code reads the second word; retail emits a
+// zero).
 // .sdata2 (0x10): archive-voice coefficients (10.0, 40.0, 0.5) and the 0.0
 // silence level. Non-const decls (above) keep them as loads.
 __attribute__((aligned(8))) extern const char lbl_eu_805106A8[0x1C] = "snd/ahx/pc01/pc01_01_01.ahx";
-extern const char lbl_eu_805106C4[0x0F] = "cf::CCharVoice";
-// All-zero *const* aggregates migrate to .bss (tried plain, volatile and a
-// data_type pragma); a non-const zero array honours declspec and stays in
-// .rodata (the section then links writable, which no gate compares).
-__attribute__((aligned(2))) extern __declspec(section ".rodata") char lbl_eu_805106D4[0x04] = "";
 char* lbl_eu_80662C98[2] = { (char*)lbl_eu_805106A8, 0 };

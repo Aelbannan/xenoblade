@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7232 |
-| extern "C" declarations (non-lbl_*, imports) | 3089 |
-| extern "C" definitions (forced names) | 1692 |
-| `self`/register-style params | 8316 |
-| `void*` (params + locals) | 6033 |
+| extern "C" (total lines) | 7225 |
+| extern "C" declarations (non-lbl_*, imports) | 3087 |
+| extern "C" definitions (forced names) | 1690 |
+| `self`/register-style params | 8310 |
+| `void*` (params + locals) | 6027 |
 | raw pointer offset arithmetic | 1943 |
 | deref-through-cast arithmetic | 336 |
 | inline asm / `register` | 102 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4221 | 538056 |
-| accepted but dirty | 3704 | 561900 |
-| accepted, body unlocated | 3586 | 303372 |
+| accepted but dirty | 3700 | 561448 |
+| accepted, body unlocated | 3590 | 303824 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2286 |
-| void* | 1344 |
-| extC-def | 1071 |
-| extC-decl | 264 |
+| self | 2282 |
+| void* | 1343 |
+| extC-def | 1069 |
+| extC-decl | 263 |
 | goto | 222 |
 | ptr-arith | 161 |
 | deref-arith | 43 |
@@ -446,14 +446,14 @@ Top TUs by view debt:
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 66 | 15 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 4 | 8 | 13 | 33 | 25 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 31 | 3 |
 | src/kyoshin/cf/CBattleManager.cpp | 81 | 8 | 278 | 306 | 356 | 43 | 0 | 0 | 130 | 0 | 0 | 0 | 363 | 11 |
-| src/kyoshin/cf/CCharEffect.cpp | 0 | 1 | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CCharEffectEne.cpp | 2 | 1 | 8 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/cf/CCharEffect.cpp | 1 | 1 | 13 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CCharEffectEne.cpp | 1 | 0 | 5 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CHelpListHolder.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 5 | 34 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 33 | 87 | 63 | 10 | 7 | 0 | 0 | 29 | 0 | 0 | 0 | 30 | 3 |
 | src/kyoshin/cf/CMcaFile.cpp | 1 | 2 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
-| src/kyoshin/cf/CPartsChange.cpp | 18 | 30 | 80 | 59 | 56 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 90 | 8 |
+| src/kyoshin/cf/CPartsChange.cpp | 18 | 29 | 79 | 58 | 56 | 3 | 0 | 0 | 5 | 0 | 0 | 0 | 90 | 8 |
 | src/kyoshin/cf/CPcEffect07.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 1 |
 | src/kyoshin/cf/CSuddenCommu.cpp | 18 | 1 | 62 | 36 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 15 | 0 |
 | src/kyoshin/cf/CTaskCulling.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -538,8 +538,8 @@ Top TUs by view debt:
 | src/kyoshin/cf/object/CfObjectPc.cpp | 0 | 0 | 16 | 10 | 25 | 1 | 0 | 0 | 3 | 0 | 0 | 0 | 26 | 0 |
 | src/kyoshin/cf/object/CfObjectPoint.cpp | 4 | 1 | 0 | 11 | 1 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/cf/object/CfObjectTbox.cpp | 0 | 1 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/voice/CCharVoice.cpp | 14 | 0 | 9 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
-| src/kyoshin/cf/voice/CCharVoiceMan.cpp | 2 | 23 | 21 | 23 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 6 | 2 |
+| src/kyoshin/cf/voice/CCharVoice.cpp | 13 | 0 | 8 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
+| src/kyoshin/cf/voice/CCharVoiceMan.cpp | 1 | 23 | 21 | 21 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 6 | 2 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp | 2 | 1 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_BEGIN.cpp | 3 | 2 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp | 0 | 0 | 3 | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 2 | 0 |
@@ -3878,22 +3878,22 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CCharEffect.cpp": {
   "asm_insn_shim": 0,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 14,
-  "void_ptr": 2
+  "self_params": 13,
+  "void_ptr": 1
  },
  "src/kyoshin/cf/CCharEffectEne.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 1,
+  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "ptr_sites": 1,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 8,
-  "void_ptr": 14
+  "self_params": 5,
+  "void_ptr": 13
  },
  "src/kyoshin/cf/CHelpListHolder.cpp": {
   "asm_insn_shim": 0,
@@ -3947,16 +3947,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 3,
   "extern_c_nonlbl_decl": 18,
-  "extern_c_nonlbl_def": 30,
+  "extern_c_nonlbl_def": 29,
   "goto_count": 5,
   "init_side_effect": 0,
   "ptr_arith": 56,
   "ptr_sites": 90,
   "ptr_sites_accepted": 8,
   "schedule_pragma": 0,
-  "self_params": 80,
+  "self_params": 79,
   "view_total": 2,
-  "void_ptr": 59
+  "void_ptr": 58
  },
  "src/kyoshin/cf/CPcEffect07.cpp": {
   "asm_insn_shim": 0,
@@ -4844,18 +4844,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/voice/CCharVoice.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 14,
+  "extern_c_nonlbl_decl": 13,
   "init_side_effect": 0,
   "ptr_arith": 4,
   "ptr_sites": 4,
   "ptr_sites_accepted": 4,
   "schedule_pragma": 0,
-  "self_params": 9,
-  "void_ptr": 1
+  "self_params": 8
  },
  "src/kyoshin/cf/voice/CCharVoiceMan.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 23,
   "goto_count": 6,
   "init_side_effect": 0,
@@ -4864,7 +4863,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
   "self_params": 21,
-  "void_ptr": 23
+  "void_ptr": 21
  },
  "src/kyoshin/cf/voice/cvsys/CVS_THREAD.cpp": {
   "asm_insn_shim": 0,

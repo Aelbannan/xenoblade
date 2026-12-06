@@ -1670,7 +1670,7 @@ namespace cf { class CCharVoice; }
 extern "C" {
     extern u8 lbl_eu_8052AC98[];
     extern u8 lbl_eu_80537FB0[];
-    cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self);
+    cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* self);
 }
 
 extern "C" void* __ct__800B970C(void* self) {
@@ -1689,7 +1689,7 @@ extern "C" void* __ct__800B970C(void* self) {
     *(u32*)(s + 0x1C) = 0;
 
     // Construct CCharVoice at offset 0x28
-    __ct__CCharVoice((cf::CCharVoice*)(s + 0x28));
+    __ct__Q22cf10CCharVoiceFv((cf::CCharVoice*)(s + 0x28));
 
     // Switch to final vtable and zero extra fields
     *(u32*)(s + 0x6C) = 0;

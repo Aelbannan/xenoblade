@@ -1013,8 +1013,8 @@ u32 Bdat_GetRowBase_B41C(void* file);
 
 extern "C" u8 lbl_eu_8052AC98[];
 extern "C" u8 lbl_eu_8052ADC0[];
-extern "C" cf::CCharVoice* __ct__CCharVoice(cf::CCharVoice* self);
-extern "C" void __ct__cf_CCharEffectEne(void* effect);
+extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* self);
+extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
 extern "C" void copyItemSourceNode__Q22cf13CfGameManagerFv(
     UnkF8C0Node* destination, const UnkF8C0Source* source);
@@ -1039,12 +1039,12 @@ void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* destination, s32 item
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
 extern "C" u8 lbl_eu_8052A558[];
 extern "C" u8 lbl_eu_8052A7E8[];
-extern "C" u8 lbl_eu_8052FE68[];
-extern "C" void __ct__CCharEffect(void* effect);
+extern "C" u8 __vt__Q22cf13CCharEffectPc[];
+extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 
 extern "C" u8 lbl_eu_8052A8E8[];
-extern "C" u8 lbl_eu_8052FE38[];
-extern "C" void __ct__cf_CPartsChange(void* parts);
+extern "C" u8 __vt__Q22cf14CCharEffectObj[];
+extern "C" void __ct__Q22cf12CPartsChangeFv(void* parts);
 static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* self) {
     self->field_0x4 = 0;
     self->field_0x8 = 0;
@@ -1054,13 +1054,13 @@ static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* self) {
     self->field_0x14 = 0;
     self->field_0x18 = 0;
     self->field_0x1C = 0;
-    __ct__CCharVoice(&self->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
     return self;
 }
 
 extern "C" u8 lbl_eu_8052AA28[];
-extern "C" u8 lbl_eu_8052FE08[];
-extern "C" void __ct__CCharEffect(void* effect);
+extern "C" u8 __vt__Q22cf14CCharEffectNpc[];
+extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
     base->field_0x4 = 0;
     base->field_0x8 = 0;
@@ -1070,7 +1070,7 @@ static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
     base->field_0x14 = 0;
     base->field_0x18 = 0;
     base->field_0x1C = 0;
-    __ct__CCharVoice(&base->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
     return base;
 }
 
@@ -3306,14 +3306,14 @@ extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
     self->field_0x14 = zero;
     self->field_0x18 = zero;
     self->field_0x1C = zero;
-    __ct__CCharVoice(&self->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
     result->vtable_0x0 = lbl_eu_8052A7E8;
     result->vtable_0xC = &lbl_eu_8052A7E8[0xB4];
     result->vtable_0x10 = &lbl_eu_8052A7E8[0xC4];
     UnkCharEffect304* effect = &result->effect_0x68;
-    __ct__CCharEffect(effect);
+    __ct__Q22cf11CCharEffectFv(effect);
     result->field_0x36C = zero;
-    effect->vtable_0x0 = lbl_eu_8052FE68;
+    effect->vtable_0x0 = __vt__Q22cf13CCharEffectPc;
     result->field_0x370 = zero;
     result->field_0x374 = zero;
     *reinterpret_cast<u32*>(reinterpret_cast<u8*>(result) + 0x368) = zero;
@@ -3337,13 +3337,13 @@ extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self) {
     self->field_0x14 = zero;
     self->field_0x18 = zero;
     self->field_0x1C = zero;
-    __ct__CCharVoice(&self->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
     result->vtable_0x0 = lbl_eu_8052A7E8;
     result->vtable_0xC = &lbl_eu_8052A7E8[0xB4];
     result->vtable_0x10 = &lbl_eu_8052A7E8[0xC4];
     UnkCharEffect304* effect = &result->effect_0x68;
-    __ct__CCharEffect(effect);
-    effect->vtable_0x0 = lbl_eu_8052FE68;
+    __ct__Q22cf11CCharEffectFv(effect);
+    effect->vtable_0x0 = __vt__Q22cf13CCharEffectPc;
     result->field_0x36C = zero;
     result->field_0x370 = zero;
     result->field_0x374 = zero;
@@ -3640,13 +3640,13 @@ extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self) {
     base->field_0x14 = 0;
     base->field_0x18 = 0;
     base->field_0x1C = 0;
-    __ct__CCharVoice(&base->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
     result->vtable_0x0 = lbl_eu_8052AA28;
     result->vtable_0xC = &lbl_eu_8052AA28[0xB4];
     result->vtable_0x10 = &lbl_eu_8052AA28[0xC4];
     UnkCharEffect304* effect = &base->effect_0x68;
-    __ct__CCharEffect(effect);
-    effect->vtable_0x0 = lbl_eu_8052FE08;
+    __ct__Q22cf11CCharEffectFv(effect);
+    effect->vtable_0x0 = __vt__Q22cf14CCharEffectNpc;
     return result;
 }
 
@@ -3661,14 +3661,14 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* self) {
     base->field_0x14 = 0;
     base->field_0x18 = 0;
     base->field_0x1C = 0;
-    __ct__CCharVoice(&base->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
     result->vtable_0x0 = lbl_eu_8052A8E8;
     UnkCharEffect300* effect = &result->effect_0x68;
     result->vtable_0xC = &lbl_eu_8052A8E8[0xB4];
     result->vtable_0x10 = &lbl_eu_8052A8E8[0xC4];
-    __ct__CCharEffect(effect);
-    effect->vtable_0x0 = lbl_eu_8052FE38;
-    __ct__cf_CPartsChange(reinterpret_cast<void*>(&result->parts_0x368));
+    __ct__Q22cf11CCharEffectFv(effect);
+    effect->vtable_0x0 = __vt__Q22cf14CCharEffectObj;
+    __ct__Q22cf12CPartsChangeFv(reinterpret_cast<void*>(&result->parts_0x368));
     return result;
 }
 
@@ -3846,12 +3846,12 @@ extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self) {
     self->field_0x14 = 0;
     self->field_0x18 = 0;
     self->field_0x1C = 0;
-    __ct__CCharVoice(&self->voice_0x28);
+    __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
     self->vtable_0x0 = lbl_eu_8052ADC0;
     self->vtable_0xC = &lbl_eu_8052ADC0[0xB4];
     self->vtable_0x10 = &lbl_eu_8052ADC0[0xC4];
     self->vtable_0x68 = &lbl_eu_8052ADC0[0xF0];
-    __ct__cf_CCharEffectEne(&self->effect_0x6C);
+    __ct__Q22cf14CCharEffectEneFv(&self->effect_0x6C);
     self->field_0x36C = 0;
     return self;
 }

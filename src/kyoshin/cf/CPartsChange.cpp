@@ -106,12 +106,10 @@ struct PartsRNode {
     u32 key;
 };
 // ---- retail data labels / runtime helpers ----------------------------------
-// cf::CPartsChange vtable (0x80532AA8).
 extern "C" {
 
 // CfPartyInfo pose-dispatch table (0x80532AF0): 12-byte CodeWarrior member
 // function pointers {delta, vtableIndex=-1, fn}, selected by field_0C.
-extern void* lbl_eu_80532AA8[];
 extern int (cf::CfPartyInfo::*const lbl_eu_80532AF0)(void*);
 void __ptmf_scall();
 
@@ -192,13 +190,11 @@ void CPartsChange_RemoveListNode(u8* self, void** key);
 
 // 0x58: vtable install, three zeroed scalars, then 0x20 bytes of 0xFF at +0xC.
 // (Retail schedules the memset fill byte before the scalar stores.)
-extern "C" cf::CPartsChange* __ct__cf_CPartsChange(cf::CPartsChange* self) {
-    *(void**)self = lbl_eu_80532AA8;
-    self->mField04 = 0;
-    self->mField08 = 0;
-    self->mField2C = 0;
-    memset(self->mData, 0xFF, 0x20);
-    return self;
+cf::CPartsChange::CPartsChange() {
+    mField04 = 0;
+    mField08 = 0;
+    mField2C = 0;
+    memset(mData, 0xFF, 0x20);
 }
 
 // removed destructor to suppress vtable duplication
@@ -206,8 +202,7 @@ extern "C" cf::CPartsChange* __ct__cf_CPartsChange(cf::CPartsChange* self) {
 // 0x40: the D0 destructor body is empty (no member teardown, no vtable reset)
 // -- it only runs the size-gated operator delete and returns self. It is
 // spelled with the raw retail symbol so that defining it does not make MWCC
-// emit a second __vt__Q22cf12CPartsChange in this unit (the retail vtable is
-// the injected lbl_eu_80532AA8 data object).
+// emit __vt__Q22cf12CPartsChange here before the other slots are members.
 extern "C" void* __dt__Q22cf12CPartsChangeFv(void* self, int flags) {
     if (self != 0) {
         if (flags > 0) operator delete(self);

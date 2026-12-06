@@ -6,6 +6,7 @@ namespace cf {
 
 class CPartsChange {
 public:
+    CPartsChange();
     virtual ~CPartsChange();
 
     /* 0x04 */ u8 mField04;

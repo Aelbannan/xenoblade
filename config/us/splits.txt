@@ -2452,15 +2452,16 @@ kyoshin/cf/voice/CCharVoice.cpp:
 	extabindex  start:0x80032908 end:0x8003295C
 	.text       start:0x802A3230 end:0x802A3AF0
 	.rodata     start:0x805106A8 end:0x805106D8
-	.sdata      start:0x80662C98 end:0x80662CA0
+	.data       start:0x805398B0 end:0x805398C0
+	.sdata      start:0x80662C98 end:0x80662CA8
 	.sdata2        start:0x80668c58 end:0x80668c68
 kyoshin/cf/voice/CCharVoiceMan.cpp:
 	extab       start:0x8001A960 end:0x8001AB38
 	extabindex  start:0x8003295C end:0x80032BE4
 	.text       start:0x802A3AF0 end:0x802A61B4
 	.rodata     start:0x805106D8 end:0x805106F0
-	.data       start:0x805398B0 end:0x805398F8
-	.sdata      start:0x80662CA0 end:0x80662CB0
+	.data       start:0x805398C0 end:0x805398F8
+	.sdata      start:0x80662CA8 end:0x80662CB0
 	.sbss        start:0x80664a58 end:0x80664a60
 	.sdata2     start:0x80668c68 end:0x80668c88
 kyoshin/cf/voice/cvsys/CVS_THREAD.cpp:

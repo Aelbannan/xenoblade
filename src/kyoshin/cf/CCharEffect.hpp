@@ -11,7 +11,6 @@ int CharEffAlwaysFalse();
 
 // Retail C-ABI imports used by CharEffApplyToTarget (no shared kyoshin header owns
 // them yet; same pattern as include/kyoshin/cf/CCharEffectEne.hpp).
-extern "C" u32 hasParamByteVal(u8* p, u32 v);
 extern "C" void setChildF50G_(u8* self);
 
 // Retail C-ABI imports used by CharEffInit / CharEffUpdateSlot (retail symbols
@@ -30,11 +29,6 @@ extern u32 lbl_eu_80664228;     // default slot value when NULL is registered
 // Name string compared via strstr by CharEffApplyToTarget.
 extern char lbl_eu_80501E38[];
 
-// CCharEffect's vtable, stored by __ct__CCharEffect. It is later
-// overridden by containing-object ctors (e.g. lbl_eu_8052FE68 for the
-// 80338 object), so CCharEffect instances are dispatched virtually in
-// some contexts. Declared as data: MWCC does not mangle global data names.
-extern u8 lbl_eu_8052FDB8[];
 
 struct CCharEffectSlot;
 struct CCharEffectData;
@@ -55,43 +49,76 @@ struct CCharEffectBattleObj {
 };
 
 // Real class tree for CCharEffect family (retail __vt__ dump from US split1.s):
-// lbl_eu_8052FDB8 (CCharEffect, 0x20): RTTI 80662330, 0, __dt__Q22cf11CCharEffectFv, CharEffRemoveSlot, CharEffUpdateAll, MoveImplNoopC, 0, CharEffApplyToTarget
-// lbl_eu_8052FDD8 (CCharEffectEne, 0x20): same but +0x18 = ChEff_LoadNpcA_CD04
-// lbl_eu_8052FE08 (Npc, 0x20): +0x18 = ChEff_LoadRes_CD9C
-// lbl_eu_8052FE38 (Obj, 0x20): +0x18 = ChEff_LoadActorA_CE44
-// lbl_eu_8052FE68 (Pc, 0x20): +0x18 = ChEff_LoadNpcBind_CED0, +0x1C = ChEff_Dispatch_CF90
-// Hierarchy: CCharEffect is root, others derive directly. CHelp is the proven instance.
-// novtable: do not emit __vt__ from this TU, ctor writes lbl_eu_... label explicitly.
+// __vt__Q22cf11CCharEffect (0x20): RTTI 80662330, 0, __dt__Q22cf11CCharEffectFv, CharEffRemoveSlot, CharEffUpdateAll, MoveImplNoopC, 0, CharEffApplyToTarget
+// __vt__Q22cf14CCharEffectEne (0x20): same but +0x18 = ChEff_LoadNpcA_CD04
+// __vt__Q22cf14CCharEffectNpc (0x20): +0x18 = ChEff_LoadRes_CD9C
+// __vt__Q22cf14CCharEffectObj (0x20): +0x18 = ChEff_LoadActorA_CE44
+// __vt__Q22cf13CCharEffectPc (0x20): +0x18 = ChEff_LoadNpcBind_CED0, +0x1C = ChEff_Dispatch_CF90
+// Hierarchy: CCharEffect is root, others derive directly. The destructors are
+// inline (their only out-of-line copies are CfGameManager's weak ones). The
+// slot functions are still free functions on the ::CCharEffect view below, so
+// no TU defines the key function (CharEffRemoveSlot / getObj) yet and MWCC
+// emits none of these vtables; the retail tables are linked by name.
 
-class __declspec(novtable) CCharEffect {
+class CCharEffect {
 public:
-    virtual ~CCharEffect(); // vtable 0x08
+    CCharEffect();
+    virtual ~CCharEffect() {} // vtable 0x08
     virtual void CharEffRemoveSlot(::CCharEffectSlot* p); // 0x0C
     virtual void CharEffUpdateAll(); // 0x10
     virtual void MoveImplNoopC(); // 0x14
     virtual void* getObj(u32 idx, s32 mode) = 0; // 0x18 pure in base
     virtual void applyEffect(void* target, u32 type, u32 flags); // 0x1C
+
+    // Same layout as the ::CCharEffect view below (which counts the vptr as
+    // mSlots[0]).
+    void* mEffects[44];      // 0x004..0x0B4
+    void* mEffects2[44];     // 0x0B4..0x164
+    s16 mField_164[44];      // 0x164
+    s16 mField_1BC[44];      // 0x1BC
+    u16 mField_214[44];      // 0x214
+    u16 mFlags;              // 0x26C
+    u8 mField_26E[44];       // 0x26E
+    void* mManager;          // 0x29C
+    CCharEffectBattleObj* mBattleObj; // 0x2A0
+    u32 mField2A4;           // 0x2A4
+    u32 mField2A8;           // 0x2A8
+    u32 mField2AC;           // 0x2AC
+    u32 mField2B0;           // 0x2B0
+    u32 mField2B4;           // 0x2B4
+    u32 mField2B8;           // 0x2B8
+    u32 mField2BC;           // 0x2BC
+    u32 mField2C0;           // 0x2C0
+    u32 mField2C4;           // 0x2C4
+    u32 mField2C8;           // 0x2C8
+    void* mSlotList2[8];     // 0x2CC
+    u8 pad_2EC[0x10];        // 0x2EC
+    u32 mField2FC;           // 0x2FC
 };
 
-class __declspec(novtable) CCharEffectEne : public CCharEffect {
+class CCharEffectEne : public CCharEffect {
 public:
-    virtual void* getObj(u32 idx, s32 mode) override; // 0x18
+    CCharEffectEne();
+    virtual void* getObj(u32 idx, s32 mode); // 0x18
 };
 
-class __declspec(novtable) CCharEffectNpc : public CCharEffect {
+class CCharEffectNpc : public CCharEffect {
 public:
-    virtual void* getObj(u32 idx, s32 mode) override;
+    CCharEffectNpc() {}
+    virtual void* getObj(u32 idx, s32 mode);
 };
 
-class __declspec(novtable) CCharEffectObj : public CCharEffect {
+class CCharEffectObj : public CCharEffect {
 public:
-    virtual void* getObj(u32 idx, s32 mode) override;
+    CCharEffectObj() {}
+    virtual void* getObj(u32 idx, s32 mode);
 };
 
-class __declspec(novtable) CCharEffectPc : public CCharEffect {
+class CCharEffectPc : public CCharEffect {
 public:
-    virtual void* getObj(u32 idx, s32 mode) override;
-    virtual void applyEffect(void* target, u32 type, u32 flags) override;
+    CCharEffectPc() {}
+    virtual void* getObj(u32 idx, s32 mode);
+    virtual void applyEffect(void* target, u32 type, u32 flags);
 };
 
 } // namespace cf
@@ -145,7 +172,7 @@ struct CCharEffectMgr {
 };
 
 // Minimal layout view of the CCharEffect object fields touched by this
-// unit's helpers. mSlots[0] is the vtable slot (set by __ct__CCharEffect);
+// unit's helpers. mSlots[0] is the vptr (set by cf::CCharEffect::CCharEffect);
 // the 44 effect slots live at mSlots[1..44] with a twin array at 0xB4.
 struct CCharEffect {
     void* mSlots[45];        // 0x000..0x0B4 (mSlots[0] = vtable slot)

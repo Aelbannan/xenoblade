@@ -61,44 +61,16 @@ namespace cf {
     }
 
 
-    // Retail ctor stores the manual vtables, zeroes the CChainTemp-ish buffer
-    // and its flag byte. The dtor is the plain empty+delete shape (no base or
-    // member dtor calls), matching retail's 0x40-byte body.
-    CChainActorPc::CChainActorPc() {
-        this->mVTable = &lbl_eu_80538290; // +0x70 actor vtable (temp)
-        this->field_68 = &lbl_eu_80538338; // +0x68 sub-object vtable
-        std::memset(this->field_4, 0, 0x60);
-        this->field_64 = 0;
-        this->unk6C = 0;
-        this->unk0 = 0;
-        this->mVTable = &lbl_eu_805384E0; // final vtable
-        // Retail constructs the CChainEffect region at the END of the ctor
-        // body (no dtor is ever emitted for it); call the ctor via its alias.
-        __ct__Q22cf12CChainEffectFv((CChainEffect*)this->field_74);
-    }
-
-
+    // The participant ctors run the inline CChainActor/CChainTemp ctors, store
+    // the final vptr and construct the CChainEffect member last; the dtors are
+    // empty (every base/member dtor is an empty inline).
+    CChainActorPc::CChainActorPc() {}
 
     CChainActorPc::~CChainActorPc() {}
 
-
-    CChainActorEne::CChainActorEne() {
-        this->mVTable = &lbl_eu_80538290; // +0x70 actor vtable (temp)
-        this->field_68 = &lbl_eu_80538338; // +0x68 sub-object vtable
-        std::memset(this->field_4, 0, 0x60);
-        this->field_64 = 0;
-        this->unk6C = 0;
-        this->unk0 = 0;
-        this->mVTable = &lbl_eu_80538458; // final vtable
-        // See CChainActorPc ctor comment: ctor alias call keeps the dtor empty.
-        __ct__Q22cf12CChainEffectFv((CChainEffect*)this->field_74);
-    }
-
-
+    CChainActorEne::CChainActorEne() {}
 
     CChainActorEne::~CChainActorEne() {}
-
-
 
     CChainActorList::~CChainActorList(){
         // Pass 1: destroy every actor through its manual vtable slot 17
@@ -107,7 +79,7 @@ namespace cf {
             mChainActorList.mStartNodePtr->mNext;
         while (node != mChainActorList.mStartNodePtr) {
             cf::CChainActor* actor = node->mItem;
-            actor->CChainActor_ClearTargetRef();
+            actor->detach();
             node = node->mNext;
         }
         // Pass 2: unlink every node, marking its slot free (mNext = 0).
@@ -137,7 +109,7 @@ void Chain_ClearAll(cf::CChainActorList* self){
     _reslist_node<cf::CChainActor*>* node =
         self->mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mStartNodePtr) {
-        node->mItem->CChainActor_ClearTargetRef();
+        node->mItem->detach();
         node = node->mNext;
     }
     // Pass 2: detach every node (marking each slot free via mNext = 0).
@@ -166,7 +138,7 @@ void Chain_SweepDeadActors(cf::CChainActorList* self){
         if (base != 0) base = &obj0->mSub;
         if (lookupWorkAtAddr(base) == 0) {
             cf::CChainActor* actor = node->mItem;
-            actor->CChainActor_ClearTargetRef();
+            actor->detach();
             // Pass the node's own item slot so the inlined remove compares
             // curr->mItem against a re-read r30->mItem (retail shape).
             self->mChainActorList.remove(node->mItem);
@@ -192,13 +164,13 @@ void Chain_RebuildLinks(cf::CChainActorList* self){
     while (node != self->mChainActorList.mStartNodePtr) {
         int chainCount = 0;
         int otherCount = 0;
-        int key = node->mItem->CChainActor_FetchRunKey();
+        int key = node->mItem->getRunKey();
         _reslist_node<cf::CChainActor*>* cur = node;
         while (true) {
             // Both hooks run on the current node; the member is grabbed after
             // the chainable test so no node temp lives across the calls.
-            cur->mItem->CChainActor_CleanupVoiceEnd();
-            if (cur->mItem->CChainActor_CheckReady(key) != 0) {
+            cur->mItem->update();
+            if (cur->mItem->checkReady(key) != 0) {
                 cf::CChainActor* actor = cur->mItem;
                 cur = cur->mNext;
                 chainArr[chainCount++] = actor;
@@ -208,7 +180,7 @@ void Chain_RebuildLinks(cf::CChainActorList* self){
                 otherArr[otherCount++] = actor;
             }
             if (cur == self->mChainActorList.mStartNodePtr) break;
-            if (node->mItem->CChain_getZero_A9F4(cur->mItem) == 0) break;
+            if (node->mItem->isChainableWith(cur->mItem) == 0) break;
         }
 
         // Pass: link chainable and non-chainable actors into a ring.  When
@@ -218,54 +190,54 @@ void Chain_RebuildLinks(cf::CChainActorList* self){
         int chk = 0;
         if (chainCount >= 2) {
             cf::CChainActor* first = chainArr[0];
-            chk = (first != 0) ? first->CChain_getZero_A9EC() : 0;
+            chk = (first != 0) ? first->hasStock() : 0;
         }
         if (chainCount >= 2 && chk != 0) {
             if (chainCount == 1) {
-                chainArr[0]->CChain_noop_AA0C(0, 0, 0);
+                chainArr[0]->bindEffect(0, 0, 0);
             } else if (chainCount == 2) {
-                chainArr[0]->CChain_noop_AA0C(1, chainArr[1], 1);
-                chainArr[1]->CChain_noop_AA0C(0, 0, 0);
+                chainArr[0]->bindEffect(1, chainArr[1], 1);
+                chainArr[1]->bindEffect(0, 0, 0);
             } else if (chainCount >= 3) {
                 for (int i = 0; i < chainCount; i++) {
                     int next = (i + 1 < chainCount) ? i + 1 : 0;
-                    chainArr[i]->CChain_noop_AA0C(1, chainArr[next], 1);
+                    chainArr[i]->bindEffect(1, chainArr[next], 1);
                 }
             }
         } else {
             if (chainCount == 1) {
-                chainArr[0]->CChain_noop_AA0C(0, 0, 0);
+                chainArr[0]->bindEffect(0, 0, 0);
             } else if (chainCount == 2) {
-                chainArr[0]->CChain_noop_AA0C(0, chainArr[1], 1);
-                chainArr[1]->CChain_noop_AA0C(0, 0, 0);
+                chainArr[0]->bindEffect(0, chainArr[1], 1);
+                chainArr[1]->bindEffect(0, 0, 0);
             } else if (chainCount >= 3) {
                 for (int i = 0; i < chainCount; i++) {
                     int next = (i + 1 < chainCount) ? i + 1 : 0;
-                    chainArr[i]->CChain_noop_AA0C(0, chainArr[next], 1);
+                    chainArr[i]->bindEffect(0, chainArr[next], 1);
                 }
             }
             // Retail tail-duplicates the non-chainable linkage in both arms.
             if (otherCount == 1) {
-                otherArr[0]->CChain_noop_AA0C(0, 0, 0);
+                otherArr[0]->bindEffect(0, 0, 0);
             } else if (otherCount == 2) {
-                otherArr[0]->CChain_noop_AA0C(0, otherArr[1], 1);
-                otherArr[1]->CChain_noop_AA0C(0, 0, 0);
+                otherArr[0]->bindEffect(0, otherArr[1], 1);
+                otherArr[1]->bindEffect(0, 0, 0);
             } else if (otherCount >= 3) {
                 for (int i = 0; i < otherCount; i++) {
                     int next = (i + 1 < otherCount) ? i + 1 : 0;
-                    otherArr[i]->CChain_noop_AA0C(0, otherArr[next], 1);
+                    otherArr[i]->bindEffect(0, otherArr[next], 1);
                 }
             }
         }
         if (otherCount == 1) {
-            otherArr[0]->CChain_noop_AA0C(0, 0, 0);
+            otherArr[0]->bindEffect(0, 0, 0);
         } else if (otherCount == 2) {
-            otherArr[0]->CChain_noop_AA0C(0, otherArr[1], 1);
-            otherArr[1]->CChain_noop_AA0C(0, 0, 0);
+            otherArr[0]->bindEffect(0, otherArr[1], 1);
+            otherArr[1]->bindEffect(0, 0, 0);
         } else if (otherCount >= 3) {
             for (int i = 0; i < otherCount; i++) {
                 int next = (i + 1 < otherCount) ? i + 1 : 0;
-                otherArr[i]->CChain_noop_AA0C(0, otherArr[next], 1);
+                otherArr[i]->bindEffect(0, otherArr[next], 1);
             }
         }
 
@@ -283,7 +255,7 @@ extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, u
         cf::CChainActor* newActor = SysWinLog_AllocFreeSlot(self);
         Chain_InsertOrdered(self, newActor);
         if (self->unk1DA8[0]) {
-            newActor->CChainActor_ToggleMoveFlag(1);
+            newActor->setMoveLock(1);
         }
     } else {
         // Returning the found actor here colors the merged search result
@@ -302,7 +274,7 @@ int Chain_RemoveActor(cf::CChainActorList* self, u32 key) {
     while (node != head) {
         cf::CChainActor* actor = node->mItem;
         if (key == (u32)actor->unk0) {
-            actor->CChainActor_ClearTargetRef();
+            actor->detach();
             // Pass the node's own item slot: the inlined remove re-reads
             // node->mItem each iteration (retail keeps the node in r31).
             self->mChainActorList.remove(node->mItem);
@@ -322,15 +294,15 @@ int Chain_RemoveActor(cf::CChainActorList* self, u32 key) {
 // node array, as reslist::insert does. Retail's symbol is the unmangled C-ABI
 // name Chain_InsertOrdered (call sites must reference it unmangled).
 void Chain_InsertOrdered(cf::CChainActorList* self, cf::CChainActor* actor) {
-    int myVal = actor->CChain_getZero_A9E0();
+    int myVal = actor->getSlotType();
     _reslist_node<cf::CChainActor*>* pre =
         self->mChainActorList.mStartNodePtr->mNext;
     while (pre != self->mChainActorList.mStartNodePtr) {
-        if (pre->mItem->CChain_getZero_A9F4(actor)) {
+        if (pre->mItem->isChainableWith(actor)) {
             while (pre != self->mChainActorList.mStartNodePtr &&
-                   pre->mItem->CChain_getZero_A9F4(actor)) {
+                   pre->mItem->isChainableWith(actor)) {
                 if (myVal <
-                    pre->mItem->CChain_getZero_A9E0()) goto place;
+                    pre->mItem->getSlotType()) goto place;
                 pre = pre->mNext;
             }
             goto place;
@@ -354,7 +326,7 @@ void Chain_CollectChainable(cf::CChainActorList* self, cf::CChainList* other,
                    cf::CfObjectActor* target) {
     // 1. Activate the resident actor whose unk0 references @p target.
     cf::CChainActor* found = findActorByTarget((u32)target, self);
-    if (found != 0) found->CChain_noop_A9E8();
+    if (found != 0) found->clearStock();
     ChainList_Clear(other);
     // 2. Sweep every actor; the ones chainable against target move into @p other.
     sweepChainable(self, other, target);
@@ -402,8 +374,8 @@ static void sweepChainable(cf::CChainActorList* self, cf::CChainList* other,
     for (ActorIter it = self->mChainActorList.begin(),
                    end = self->mChainActorList.end();
          it != end; ++it) {
-        if ((*it)->CChain_getZero_A9FC((void*)(int)target) != 0) {
-            if ((*it)->CChainActor_CheckReady(
+        if ((*it)->isChainableWith(reinterpret_cast<cf::CChainBattleObj*>(target)) != 0) {
+            if ((*it)->checkReady(
                     reinterpret_cast<cf::CChainBattleObj*>(target)->mSub.v17()) != 0) {
                 ChainList_PushBack(other, *it);
                 self->mChainActorList.remove(*it);
@@ -422,14 +394,14 @@ int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
     cf::CChainActor* actor = findActorForKey(self, key);
     if (actor == 0) return 0;
     // The candidate must pass its own activation gate (vtable[19]).
-    int gate = (actor != 0) ? actor->CChain_getZero_A9EC() : 0;
+    int gate = (actor != 0) ? actor->hasStock() : 0;
     if (gate == 0) return 0;
     // ... and must be chainable against the key's voice sub-object.
-    if (actor->CChainActor_CheckReady(
+    if (actor->checkReady(
             reinterpret_cast<cf::CChainBattleObj*>(key)->mSub.v17()) == 0)
         return 0;
     // ... and must pass the "already chained" anti-gate (vtable[29]).
-    if (actor->CChain_getZero_A9D0() != 0) return 0;
+    if (actor->isLocked() != 0) return 0;
     // The battle object's probed address must not be in any of three states.
     if (isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8, 0xeb) != 0) return 0;
     if (isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8, 0xcb) != 0) return 0;
@@ -439,7 +411,7 @@ int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
     if (testActorStatus((void*)key, &local, 0x1f) != 0) return 0;
     if (getAnimModelId(reinterpret_cast<cf::CChainBattleObj*>(key)->field_3F60) == 0x31)
         return 0;
-    if (actor->CChainActor_ScanArtsSlots(1) == 0) return 0;
+    if (actor->checkArtsUsable(1) == 0) return 0;
     // Count how many other actors are chainable against the candidate.
     // The end iterator is cached; MWCC keeps the retail sentinel compare.
     int count = 0;
@@ -447,8 +419,8 @@ int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
     for (ActorIter it = self->mChainActorList.begin(),
                    end = self->mChainActorList.end();
          it != end; ++it) {
-        if ((*it)->CChain_getZero_A9FC((void*)(int)key) != 0) {
-            if ((*it)->CChainActor_CheckReady(
+        if ((*it)->isChainableWith(reinterpret_cast<cf::CChainBattleObj*>(key)) != 0) {
+            if ((*it)->checkReady(
                     reinterpret_cast<cf::CChainBattleObj*>(key)->mSub.v17()) != 0) {
                 count++;
             }
@@ -728,7 +700,7 @@ void ChainList_SweepDead(cf::CChainList* self){
         if (base != 0) base = &obj0->mSub;
         if (lookupWorkAtAddr(base) == 0) {
             cf::CChainActor* actor = *p;
-            actor->CChainActor_ClearTargetRef();
+            actor->detach();
             if ((int)self->mCount - i - 1 > 0) {
                 memcpy(p, p + 1, ((int)self->mCount - 1 - i) * 4);
             }
@@ -745,7 +717,7 @@ void ChainList_SweepDead(cf::CChainList* self){
 void ChainList_UpdateAll(cf::CChainList* self) {
     for (int i = 0; i < (int)self->mCount; i++) {
         cf::CChainActor* a = self->mActors[i];
-        a->CChainActor_CleanupVoiceEnd();
+        a->update();
     }
 }
 
@@ -765,7 +737,7 @@ int ChainList_RemoveKey(cf::CChainList* self, u32 key){
         if ((u32)self->mActors[i]->unk0 == key) {
             cf::CChainActor** p = &self->mActors[i];
             cf::CChainActor* actor = self->mActors[i];
-            actor->CChainActor_ClearTargetRef();
+            actor->detach();
             if ((int)self->mCount - i - 1 > 0) {
                 memcpy(p, p + 1, ((int)self->mCount - 1 - i) * 4);
             }
@@ -790,7 +762,7 @@ int ChainList_RemoveKey(cf::CChainList* self, u32 key){
         int next = (((idxVar) + 1 < (int)self->mCount) ? (idxVar) + 1 : 0); \
         cf::CChainActor* nextActor = \
             (next < (int)self->mCount) ? self->mActors[next] : 0; \
-        actor->CChain_noop_AA0C(target, nextActor, 0); \
+        actor->bindEffect(target, nextActor, 0); \
     } while (0)
 
 // Drives the chain-link call for one slot (@p index), or for every slot when
@@ -843,8 +815,8 @@ void Chain_LinkList(cf::CChainList* self, int target, int index){
 // ? i+1 : 0` (the retail min idiom yields 0, not count, when i+1 >= count).
 void ChainList_StepTargets(cf::CChainList* self, int target){
     for (int i = 0; i < (int)self->mCount; i++) {
-        self->mActors[i]->CChainActor_ToggleCancelVoice(target);
-        if (target != 0 && self->mActors[i]->CChain_getZero_A584() != 0) {
+        self->mActors[i]->setChainMode(target);
+        if (target != 0 && self->mActors[i]->isEnabled() != 0) {
             int next = (i + 1 < (int)self->mCount) ? (i + 1) : 0;
             if (i != next) {
                 cf::CChainActor* other = self->mActors[next];
@@ -861,7 +833,7 @@ void ChainList_StepTargets(cf::CChainList* self, int target){
 int ChainList_HasCount(cf::CChainList* self, int key) {
     for (int i = 0; i < (int)self->mCount; i++) {
         cf::CChainActor* actor = self->mActors[i];
-        if (actor->CChain_getChainCount() == key)
+        if (actor->getCharaId() == key)
             return 1;
     }
     return 0;
@@ -961,9 +933,9 @@ void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
 extern __declspec(section ".sdata2") float lbl_eu_80668A80[2] = { 0.0f, 0.0f };
 #pragma section data_type ".data" ".data"
 
-// --- hand-built retail tables (splits: .rodata 8050ED58-8050EE10,
-// .sdata 80662A58-80662A90; the CChainChance/Timer/Member typeinfo before
-// them is compiler-emitted by CChain.o) ---
+// --- hand-built retail tables (splits: .rodata 8050ED68-8050EE10,
+// .sdata 80662A60-80662A90; the CChainChance/Timer/Member/Actor typeinfo
+// before them is compiler-emitted by CChain.o) ---
 // Retail keeps RTTI name strings, two tuning tables, ten 8-byte typeinfo
 // pairs ({classname, base-or-0}, cf. CScrollBar's RTTI pair) and one s32
 // counter in this TU. The TU compiles -RTTI off (configure.py), so MWCC
@@ -974,7 +946,6 @@ extern __declspec(section ".sdata2") float lbl_eu_80668A80[2] = { 0.0f, 0.0f };
 // .sdata typeinfo pairs (retail order; E5's second word names the .data
 // triple lbl_eu_80538320, still rule-stripped, so it links UNDEF for now).
 extern u8 lbl_eu_80538320[];
-__declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf11CChainActor[2] = { (void*)&"cf::CChainActor"[0], 0 };
 __declspec(section ".sdata") __attribute__((used)) void* __RTTI__Q22cf15CChainActorList[2] = { (void*)&"cf::CChainActorList"[0], 0 };
 __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A68[2] = { (void*)&"reslist<cf::CChainActor *>"[0], lbl_eu_80538320 };
 __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A70[2] = { (void*)&"_reslist_base<cf::CChainActor *>"[0], 0 };
@@ -990,78 +961,4 @@ extern "C" __declspec(section ".rodata") __attribute__((used)) float lbl_eu_8050
 __declspec(section ".rodata") __attribute__((used)) char lbl_eu_8050EDF0[0x20] = "cf::Flusher<cf::CfObjectActor>";
 __declspec(section ".sdata") __attribute__((used)) void* lbl_eu_80662A88[2] = { lbl_eu_8050EDF0, 0 };
 
-// --- hand-built retail .data (splits: .data 80538290-80538358, 0xC8) ---
-// Retail .data is the CChain* vtable run, all zero bytes + ADDR32 slots
-// (the CChainChance/Timer/Member vtables before it are CChain.o's):
-//   80538290 (0x78)      CChainActor vtable (the +0x70 vptr the Pc/Ene ctors
-//                        store by hand)
-//   80538308 (0xC)       CChainActorList vtable
-//   80538314 (0xC)       reslist<CChainActor*> vtable
-//   80538320 (0xC)       reslist RTTI base record
-//   8053832C (0xC)       _reslist_base<CChainActor*> vtable
-//   80538338 (0x10)      CChainTemp vtable
-//   80538348 (0x10)      Flusher<CfObjectActor> vtable
-// The actor table is typed here (word 0 = the .sdata RTTI pair above, word 1
-// the zero offset-to-top, then the dtor and the 27 C-linkage virtual slots,
-// all defined by CChain.o in the link). It occupies exactly retail
-// 0x00-0x78, so MWCC's own vtable run for this TU (the
-// CChainActorList/reslist/_reslist_base vtables its ctor/dtor vptr stores
-// need) lands on retail 0x78/0x84/0x90; see below for the 0x2C residual.
-extern "C" void* __dt__Q22cf11CChainActorFv(void*, int);
-extern "C" void CChain_setFieldAndClear(void*, int);
-extern "C" int CChainActor_CheckReady(cf::CChainActor* self, int param);
-extern "C" int CChainActor_ScanArtsSlots(cf::CChainActor* self, int param);
-extern "C" int CChainActor_CheckFacing(cf::CChainActor* self);
-extern "C" int CChainActor_CheckVoice(cf::CChainVoiceHolder* self);
-extern "C" void CChain_noop_AA0C();
-void CChain_noop_795D0();
-extern "C" void CChain_noop_78E00();
-int CChain_getZero_78E04();
-int CChain_getZero_AA04();
-extern "C" int CChain_getZero_A9F4();
-extern "C" int CChain_getZero_A9FC();
-int CChain_getZero_A9EC();
-void CChain_noop_A9E8();
-int CChain_getZero_A9E0();
-extern "C" u16 CChain_getChainCount(u8* self);
-int CChain_getZero_A584();
-int CChain_getZero_A9D8();
-extern "C" void CChain_noop_79768();
-extern "C" void CChainActor_FetchRunKey(u8* self);
-extern "C" void CChainActor_FwdRunKey(u8* self, u32 key);
-extern "C" void CChainActor_NotifyBattleObj(u8* self);
-int CChain_getZero_A9D0();
-
-// CChainActor vtable (0x78): header [RTTI, 0] + 28 slots, retail order.
-extern "C" __declspec(section ".data") __attribute__((used, aligned(4)))
-u32 lbl_eu_80538290[30] = {
-    (u32)__RTTI__Q22cf11CChainActor, 0, (u32)&__dt__Q22cf11CChainActorFv,
-    (u32)CChain_setFieldAndClear,      // +0x0C  (slot 2)
-    (u32)::CChainActor_CleanupVoiceEnd,  // +0x10
-    (u32)::CChainActor_ClearTargetRef,   // +0x14
-    (u32)::CChainActor_ToggleCancelVoice,// +0x18
-    (u32)::CChainActor_ToggleMoveFlag,   // +0x1C
-    (u32)CChainActor_CheckReady,       // +0x20
-    (u32)CChainActor_ScanArtsSlots,    // +0x24
-    (u32)CChainActor_CheckFacing,      // +0x28
-    (u32)CChainActor_CheckVoice,       // +0x2C
-    (u32)CChain_noop_AA0C,             // +0x30
-    (u32)CChain_noop_795D0,            // +0x34
-    (u32)CChain_noop_78E00,            // +0x38
-    (u32)CChain_getZero_78E04,         // +0x3C
-    (u32)CChain_getZero_AA04,          // +0x40
-    (u32)CChain_getZero_A9F4,          // +0x44
-    (u32)CChain_getZero_A9FC,          // +0x48
-    (u32)CChain_getZero_A9EC,          // +0x4C
-    (u32)CChain_noop_A9E8,             // +0x50
-    (u32)CChain_getZero_A9E0,          // +0x54
-    (u32)CChain_getChainCount,         // +0x58
-    (u32)CChain_getZero_A584,          // +0x5C
-    (u32)CChain_getZero_A9D8,          // +0x60
-    (u32)CChain_noop_79768,            // +0x64
-    (u32)CChainActor_FetchRunKey,      // +0x68
-    (u32)CChainActor_FwdRunKey,        // +0x6C
-    (u32)CChainActor_NotifyBattleObj,  // +0x70
-    (u32)CChain_getZero_A9D0,          // +0x74
-};
 

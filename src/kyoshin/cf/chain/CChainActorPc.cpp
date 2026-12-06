@@ -12,16 +12,10 @@ namespace cf { class CBattleManager; class CfObjectMove; class CfGameManager; cl
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/chain/CChainApi.hpp"
 
-// retail: chainBindEffectLink(self+0x74, r4, 0xAA, r5, (arg3!=0) ? 0x5F : 0, self)
-void bindChainEffect(void* self, void* a, void* b, int c, int d) {
-    // retail arg order: r3=effect, r4=a, r5=0xAA, r6=self, r7=b, r8=cond
-    chainBindEffectLink((cf::CChainEffect*)&((cf::CChainActorPc*)self)->mChainEffectRaw, (int)a, 0xAA, (int)self,
-                  (int)b, (c != 0) ? 0x5F : 0);
-}
+// Shared external declarations
+extern "C" void ColiSetMoveEnableFlag(void*, int);
+int findChainBattleActor(cf::CChainActorPc*);
 
-int forwardChainVoiceB3(int arg) {
-    return (int)chainResolveMemberFromSrc(0xb3, (u32*)(u32)arg);
-}
 // View of the party-gauge word inside cf::CBattleManager (+0x194, the
 // UnkClass_8018C5FC sub-object head): getInstance returns void*, so the
 // meter is reached through this TU-local view instead of raw u8 arithmetic.
@@ -30,89 +24,31 @@ struct BattleMeterView {
     int meter;
 };
 
-int translateChainActorState(void* self) {
-    cf::CChainActor* actor = static_cast<cf::CChainActor*>(self);
-    int value = actor->unk0->field_3F28;
-    if (value == 8) return 3;
-    if (value == 9) return 8;
-    if (value == 10) return 9;
-    if (value == 11) return 10;
-    if (value == 12) return 11;
-    if (value == 13) return 12;
-    return value;
-}
-extern "C" bool chainUnlinkOnOwnerMatch(void*);
-bool isChainEffectReady(void* self) { return chainUnlinkOnOwnerMatch(static_cast<cf::CChainActorPc*>(self)->mChainEffectRaw); }
-bool isChainActorEnabled() { return true; }
-// Real class tree: CChainActorPc is novtable, vptr at +0x70 (0x70 pad), ctor writes lbl_eu_805384E0 (JP __vt__Q22cf13CChainActorPc).
-// Slot +0x48 (index 18 overall, vt offset 0x48) is CChain_getZero_A9FC: int(void* p) - owned by cf::CChainActorPc (leaf override of base A9FC).
-// Thunk at +0x44 (forwardChainZeroA9FC) forwards via this->CChain_getZero_A9FC(*(void**)arg).
-namespace cf {
-CChainActorPc::CChainActorPc() { vtbl() = &lbl_eu_805384E0; }
-CChainActorPc::~CChainActorPc() {}
-void CChainActorPc::CChain_setFieldAndClear(int) {}
-void CChainActorPc::CChainActor_CleanupVoiceEnd() {}
-void CChainActorPc::CChainActor_ClearTargetRef() {}
-void CChainActorPc::CChainActor_ToggleCancelVoice(int) {}
-void CChainActorPc::CChainActor_ToggleMoveFlag(int) {}
-int CChainActorPc::CChainActor_CheckReady(int) { return 0; }
-int CChainActorPc::CChainActor_ScanArtsSlots(int) { return 0; }
-int CChainActorPc::CChainActor_CheckFacing() { return 0; }
-int CChainActorPc::CChainActor_CheckVoice() { return 0; }
-void CChainActorPc::CChain_noop_AA0C(int, cf::CChainActor*, int) {}
-void CChainActorPc::CChain_noop_795D0() {}
-void CChainActorPc::CChain_noop_78E00(int, int) {}
-int CChainActorPc::CChain_getZero_78E04() { return 0; }
-int CChainActorPc::CChain_getZero_AA04() { return 0; }
-int CChainActorPc::CChain_getZero_A9F4(void* arg) { return this->CChain_getZero_A9FC(*(void**)arg); }
-int CChainActorPc::CChain_getZero_A9FC(void* p) { return ((static_cast<cf::CChainBattleObj*>(p)->field_3F00 >> 1) & 1); }
-int CChainActorPc::CChain_getZero_A9EC() { return 0; }
-void CChainActorPc::CChain_noop_A9E8() {}
-int CChainActorPc::CChain_getZero_A9E0() { return 0; }
-int CChainActorPc::CChain_getChainCount() { return 0; }
-int CChainActorPc::CChain_getZero_A584() { return 0; }
-int CChainActorPc::CChain_getZero_A9D8() { return 0; }
-void CChainActorPc::CChain_noop_79768(int) {}
-int CChainActorPc::CChainActor_FetchRunKey() { return 0; }
-void CChainActorPc::CChainActor_FwdRunKey(int) {}
-int CChainActorPc::CChainActor_NotifyBattleObj() { return 0; }
-int CChainActorPc::CChain_getZero_A9D0() { return 0; }
-}
-void forwardChainZeroA9FC(cf::CChainActorPc* self, void* arg) {
-    self->CChain_getZero_A9FC(*(void**)arg);
-}
-int testChainActorBit(void*, void* p) {
-    return ((static_cast<cf::CChainBattleObj*>(p)->field_3F00 >> 1) & 1);
-}
-void queryChainVoice() {
-    CChain_QueryVoiceNode();
-}
-// retail: CChain_ReloadVoiceDispatch(a, *(self), b ? *b : 0)
-void reloadChainVoice(void* self, void* a, void* b) {
-    CChain_ReloadVoiceDispatch((u8*)a, (CChainBattleObjTail*)*(void**)self,
-                               (int)(b ? *(void**)b : 0));
+// Fills the party gauge to its 300 cap (the stock hasStock tests and
+// clearStock empties).
+void fillChainStock() {
+    cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter), 0x12c);
 }
 
-// Resets chain state (setFieldAndClear) and clears the chain effect.
-void resetChainActor(cf::CChainActorPc* self, int val) {
-    CChain_setFieldAndClear(self, val);
-    chainClearTwoWords(&self->mChainEffectRaw);
+namespace cf {
+
+// Resets the actor (base attach) and clears the chain effect link.
+void CChainActorPc::attach(int obj) {
+    CChainActor::attach(obj);
+    chainClearTwoWords(&mEffect);
 }
-// Shared external declarations
-extern "C" void ColiSetMoveEnableFlag(void*, int);
-extern u8* findChainBattleActor(cf::CChainActorPc*);
 
 // Main per-frame update for chain actor PC.
 // Uses multi-exit guard pattern to match retail control flow.
-void updateChainActor(cf::CChainActorPc* self) {
-    cf::CChainBattleObj* big = self->unk0;
-    ::CChainActor_CleanupVoiceEnd((cf::CChainActor*)self);
-    if (!(self->unk6C & 1)) goto tail_check;
-    if (((int(*)(u8*))((u8**)self->mVTable())[16])((u8*)self) == 0) goto state5_check;
-    if (((int(*)(u8*))((u8**)self->mVTable())[26])((u8*)self) != 0) goto state5_check;
-    ((void(*)(u8*, u8*))((u8**)self->mVTable())[27])((u8*)self, findChainBattleActor(self));
+void CChainActorPc::update() {
+    CChainBattleObj* big = unk0;
+    CChainActor::update();
+    if (!(unk6C & 1)) goto tail_check;
+    if (isPrimary() == 0) goto state5_check;
+    if (getRunKey() != 0) goto state5_check;
+    setRunKey(findChainBattleActor(this));
 state5_check:
-    if (((int(*)(u8*))((u8**)self->mVTable())[22])((u8*)self) != 5) goto state6_check;
+    if (getCharaId() != 5) goto state6_check;
     if (isBattleStatusActive((u8*)big + 8, 0xf0)) {
         if (isBattleStatusActive((u8*)big + 8, 0xf0)) {
             ((void(*)(u8*, int))(*(u8***)((u8*)big + 8))[8])((u8*)big + 8, 0xf0);
@@ -144,7 +80,7 @@ state5_check:
         }
     }
 state6_check:
-    if (((int(*)(u8*))((u8**)self->mVTable())[22])((u8*)self) != 6) goto store_455a;
+    if (getCharaId() != 6) goto store_455a;
     if (isBattleStatusActive((u8*)big + 8, 0xf8)) {
         if (isBattleStatusActive((u8*)big + 8, 0xf8)) {
             ((void(*)(u8*, int))(*(u8***)((u8*)big + 8))[8])((u8*)big + 8, 0xf8);
@@ -162,8 +98,8 @@ store_455a:
         }
     }
 tail_check:
-    if ((self->unk6C & 1) || (self->unk6C & 2)) {
-        cf::CChainVoiceSub* move = &big->mSub;
+    if ((unk6C & 1) || (unk6C & 2)) {
+        CChainVoiceSub* move = &big->mSub;
         float f1 = move->v35();
         if (f1 > 0.0f) {
             ColiSetMoveEnableFlag(big->mCollision44A8, 1);
@@ -172,26 +108,31 @@ tail_check:
         }
     }
 }
-// Resets the chain effect and calls CChainActor_ClearTargetRef on this actor.
-void clearChainTarget(cf::CChainActorPc* self) {
-    chainTeardownLinkClear((cf::CChainEffect*)&self->mChainEffectRaw);
-    ::CChainActor_ClearTargetRef((cf::CChainActor*)self);
+// Resets the chain effect, then the base detach.
+void CChainActorPc::detach() {
+    chainTeardownLinkClear(&mEffect);
+    CChainActor::detach();
 }
-// External declarations specific to applyChainDamage
+
+}
+
+// External declarations used by setChainMode
 extern void* CtrlObjectParam_GetCharEntry(u32 index);
 extern int CtrlObjectParam_GetCurrentRowKey(void*);
 extern u8* getListB28();
 extern float calcBattleDamage(int, u8*, int);
 
+namespace cf {
+
 // Processes chain actor damage/healing based on arg.
 // Multi-exit guard pattern:
-//   arg == bit  -> skip to end (call CChainActor_ToggleCancelVoice)
+//   arg == bit  -> skip to end (base setChainMode)
 //   arg == 0    -> healing/damage loop over all battle actors
 //   arg != 0    -> check battle-manager flag 0xeb; may trigger chain-end vfunc
-void applyChainDamage(cf::CChainActorPc* self, int arg) {
-    cf::CChainBattleObj* big = self->unk0;
-    u32 bit = self->unk6C & 1;
-    if ((u32)arg == bit) goto done;
+void CChainActorPc::setChainMode(u32 arg) {
+    CChainBattleObj* big = unk0;
+    u32 bit = unk6C & 1;
+    if (arg == bit) goto done;
     if (arg == 0) goto arg0;
     // arg != 0, arg != bit: check flag and vtable state
     {
@@ -200,7 +141,7 @@ void applyChainDamage(cf::CChainActorPc* self, int arg) {
         u8** vt = *(u8***)((u8*)big + 8);
         ((void(*)(u8*, int))vt[8])(obj, 0xeb);
     }
-    int state = ((int(*)(u8*))((u8**)self->mVTable())[22])((u8*)self);
+    int state = getCharaId();
     int cond;
     if (state == 4) goto state4;
     cond = 0;
@@ -247,58 +188,83 @@ arg0:
         }
     }
 done:
-    ::CChainActor_ToggleCancelVoice((cf::CChainActor*)self, (u32)arg);
+    CChainActor::setChainMode(arg);
 }
-// Retail symbol: CChainActor_ToggleMoveFlag
-
 // Sets a chain actor flag and optionally resets chain field via ColiSetMoveEnableFlag
 // when arg is 0 and the current bit state differs.
-void updateChainMoveFlag(cf::CChainActorPc* self, int arg) {
-    // Use u32 compare to force cmpl (unsigned) to match retail
-    u32 bit = (self->unk6C >> 1) & 1;
-    if ((u32)arg != bit && arg == 0) {
-        ColiSetMoveEnableFlag(self->unk0->mCollision44A8, 1);
+void CChainActorPc::setMoveLock(u32 arg) {
+    u32 bit = (unk6C >> 1) & 1;
+    if (arg != bit && arg == 0) {
+        ColiSetMoveEnableFlag(unk0->mCollision44A8, 1);
     }
-    ::CChainActor_ToggleMoveFlag((cf::CChainActor*)self, (u32)arg);
+    CChainActor::setMoveLock(arg);
 }
-// Checks preconditions before calling CChainActor_CheckReady to execute chain logic.
-// Returns 0 if the actor is inactive (vtable check) or if a battle-manager
-// flag 0xf8 is set on the unk0 object; otherwise delegates to CChainActor_CheckReady.
-int checkChainActorReady(cf::CChainActorPc* self, void* arg) {
-    if (self->CChain_getZero_A9D0() != 0) {
+// Returns 0 while the actor is locked or the battle object carries status
+// 0xF8; otherwise defers to the base check.
+int CChainActorPc::checkReady(int target) {
+    if (isLocked() != 0) {
         return 0;
     }
-    // Check battle-manager flag 0xf8 on this->unk0 + 8
-    if (isBattleStatusActive(&self->unk0->mSub8, 0xf8) != 0) return 0;
-    return CChainActor_CheckReady(self, arg);
+    if (isBattleStatusActive(&unk0->mSub8, 0xf8) != 0) return 0;
+    return CChainActor::checkReady(target);
 }
-// Checks if this actor is the player's current actor.
-// Compares getPlayer(0) against unk0 + 0x3e9c (or 0 if unk0 is null).
-int isChainActorPlayer(cf::CChainActor* self) {
-    cf::CChainBattleObj* obj = self->unk0;
+
+void CChainActorPc::bindEffect(int link, CChainActor* next, int arg) {
+    chainBindEffectLink(&mEffect, link, 0xAA, (int)this, (int)next, (arg != 0) ? 0x5F : 0);
+}
+
+void CChainActorPc::makeEffect() {
+    chainResolveMemberFromSrc(0xb3, (u32*)this);
+}
+
+// True when this actor's battle object is the current player
+// (getPlayer(0) compared against the embedded sub-object at +0x3E9C).
+int CChainActorPc::isPrimary() const {
+    CChainBattleObj* obj = unk0;
     void* addr = obj;
     if (addr != 0) addr = &obj->mSub;
-    return addr == cf::CfGameManager::getPlayer(0);
+    return addr == CfGameManager::getPlayer(0);
 }
-// Returns true if CBattleManager+0x194 >= 300.
-int isChainMeterFull() {
+
+// True once the party gauge (CBattleManager+0x194) reaches 300.
+int CChainActorPc::hasStock() const {
     return reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter >= 0x12c;
 }
-void resetChainMeter() {
-    cf::PartyGaugeSetClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter), 0);
+
+void CChainActorPc::clearStock() const {
+    PartyGaugeSetClamped(reinterpret_cast<UnkClass_8018C5FC*>(&reinterpret_cast<BattleMeterView*>(getInstance__Q22cf14CBattleManagerFv())->meter), 0);
 }
+
 // Compares the halfword at this->unk0 + 0x3f28 against the result of
 // CtrlObjectParam_GetSlotTableBase() (a global config struct). Returns 0, 1, or 2 if the
 // value matches fields at offsets 4, 8, or 12 respectively; returns 3
 // otherwise.
-int matchChainActorSlot(cf::CChainActorPc* self) {
+int CChainActorPc::getSlotType() {
     int* config = CtrlObjectParam_GetSlotTableBase();
-    u16 value = self->unk0->field_3F28;
+    u16 value = unk0->field_3F28;
     if (value == config[1]) return 0;
     if (value == config[2]) return 1;
     if (value == config[3]) return 2;
     return 3;
 }
-void notifyChainBattleObj(){}
-void forwardChainRunKey(){}
-void findChainBattleActor(){}
+int CChainActorPc::getCharaId() {
+    int value = unk0->field_3F28;
+    if (value == 8) return 3;
+    if (value == 9) return 8;
+    if (value == 10) return 9;
+    if (value == 11) return 10;
+    if (value == 12) return 11;
+    if (value == 13) return 12;
+    return value;
+}
+
+// TODO: unmatched (retail 0x118 bytes).
+int CChainActorPc::isLocked() { return 0; }
+
+// TODO: unmatched (retail 0x88 bytes).
+void CChainActorPc::setRunKey(int) {}
+
+}
+
+// TODO: unmatched (retail 0xDC bytes).
+int findChainBattleActor(cf::CChainActorPc*) { return 0; }

@@ -1,58 +1,12 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/cf/chain/CChainActor.hpp"
 #include "monolib/util.hpp"
 
 
+#include "kyoshin/cf/chain/UnkClass_8027AD70.hpp"
+
 namespace cf {
-    // Standalone mirror of the chain-actor layout (0x80 bytes, manual vtable at
-    // +0x70, non-standard ABI). Deliberately NOT derived from CChainActor:
-    // retail Pc/Ene dtors are plain empty+delete with no base/member dtor
-    // calls, which requires these classes to have no non-trivial base or
-    // dtor-ful members.
-    class CChainActorPc {
-    public:
-        u32 unk0;          //0x0 battle-object key/pointer
-        u8 field_4[0x60];  //0x4 CChainTemp-ish buffer
-        u8 field_64;       //0x64
-        u8 _pad65[3];
-        void* field_68;    //0x68 sub-object vtable
-        u16 unk6C;         //0x6C
-        u8 _pad6E[2];
-        void* mVTable;     //0x70 manual vtable
-        u8 field_74[0xC];  //0x74 CChainEffect region (no dtor)
-
-        CChainActorPc();
-        ~CChainActorPc();
-    };
-
-    class CChainActorEne {
-    public:
-        u32 unk0;          //0x0 battle-object key/pointer
-        u8 field_4[0x60];  //0x4 CChainTemp-ish buffer
-        u8 field_64;       //0x64
-        u8 _pad65[3];
-        void* field_68;    //0x68 sub-object vtable
-        u16 unk6C;         //0x6C
-        u8 _pad6E[2];
-        void* mVTable;     //0x70 manual vtable
-        u8 field_74[0xC];  //0x74 CChainEffect region (no dtor)
-
-        CChainActorEne();
-        ~CChainActorEne();
-    };
-
-    //size: 0x1d80
-    class UnkClass_8027AD70 {
-    public:
-        CChainActorPc mPlayerActors[3]; //0x0
-        CChainActorEne mEnemyActors[56]; //0x180
-
-        UnkClass_8027AD70(){}
-        ~UnkClass_8027AD70(){}
-    };
-
     //size: 0x1DB0
     class CChainActorList {
     public:

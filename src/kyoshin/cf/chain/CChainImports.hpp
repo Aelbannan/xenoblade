@@ -29,11 +29,11 @@ extern u8 visionSharedStateFlags;
 // gate (bit 22). Same declaration as CBattleManager.hpp's extern "C" row.
 
 // Voice-timing threshold compared against the voice sub-object's slot-0x110
-// result by CChainActor_CheckVoice (.sdata2 float; const lets MWCC schedule the
+// result by CChainActor::checkVoice (.sdata2 float; const lets MWCC schedule the
 // pool load at retail's position, cf. MWCC_CASES SDA-pool hoist).
 extern const f32 lbl_eu_80668A60;
 
-// Chain facing-gate constants used by CChainActor_CheckFacing (.sdata2 floats): the
+// Chain facing-gate constants used by CChainActor::checkFacing (.sdata2 floats): the
 // Atan2FIdx scale, the +/- normalization window around the gauge angle, and
 // the two factors of the facing tolerance product.
 extern const f32 lbl_eu_80668A58;
@@ -208,5 +208,5 @@ void requestAnimReset(CBattleChainMenuState* self);
 void requestArtsRef(CBattleChainMenuState* self);
 void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor);
 void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor);
-void ChainEne_TouchBattle194_18F8();
+void fillChainStock();
 void CChain_DiscardVoiceId(void* self);

@@ -82,7 +82,7 @@ namespace cf {
     };
 
     // Timing-result object returned by the embedded voice sub-object's
-    // vtable slot 0x110 (CChainActor_CheckVoice compares its +0x14 float against
+    // vtable slot 0x110 (CChainActor::checkVoice compares its +0x14 float against
     // lbl_eu_80668A60).
     class CChainVoiceRes {
     public:
@@ -90,7 +90,7 @@ namespace cf {
         f32 field_14;           // 0x14
     };
 
-    // Holder for CChainActor_CheckVoice:
+    // Holder for CChainActor::checkVoice:
     // loads the battle object through this holder before probing slot
     // 0x110 / the move sub-object / +0x3F60).
     class CChainVoiceHolder {

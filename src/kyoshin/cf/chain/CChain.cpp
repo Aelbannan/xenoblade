@@ -70,24 +70,7 @@ namespace cf {
         Chain_FindOrCreateActor(&mChainActorList, key);
     }
 
-    // Retail plain empty+delete dtor: no base/member dtor calls (the actor's
-    // CChainTemp/CChainEffect regions are raw buffers at the retail level).
-    CChainActor::~CChainActor() {}
-
-
-
 }
-
-int CChain_getZero_78E04() { return 0; }
-int CChain_getZero_A584() { return 0; }
-int CChain_getZero_A9D0() { return 0; }
-int CChain_getZero_A9D8() { return 0; }
-int CChain_getZero_A9E0() { return 0; }
-int CChain_getZero_A9EC() { return 0; }
-extern "C" int CChain_getZero_A9F4() { return 0; }
-extern "C" int CChain_getZero_A9FC() { return 0; }
-int CChain_getZero_AA04() { return 0; }
-extern "C" u16 CChain_getChainCount(u8* self) { return ((cf::CChainBattleObj*)*(void**)self)->field_3F28; }
 
 bool CChain_isValidChain(unsigned char* a1, unsigned char* a2, int a3) {
     unsigned char v = a1[2];
@@ -131,31 +114,6 @@ void CChain_AccumGaugeDelta(cf::CChain* self, cf::CChainFlag* flag, float f1) {
 }
 void CChain_DiscardVoiceId(void* self);
 extern "C" void CChain_ForwardVoiceClear(void* self) { CChain_DiscardVoiceId(self); }
-extern "C" void CChain_noop_78E00() {}
-// cf::CChainActor manual-vtable slot +0x6C (base lbl_eu_80538290 and Ene
-// lbl_eu_80538458 store this; Pc lbl_eu_805384E0 overrides with
-// forwardChainRunKey): forward the caller's run key (incoming r4, passed
-// through untouched - retail tail-calls with bctr) to the battle object's
-// embedded voice sub-object (+0x3E9C) slot +0x50.
-extern "C" void CChainActor_FwdRunKey(u8* self, u32 key) {
-    ((cf::CChainBattleObj*)*(void**)self)->mSub.v18(key);
-}
-// cf::CChainActor manual-vtable slot +0x68 (all three retail tables store
-// CChainActor_FetchRunKey here): query the battle object's embedded voice
-// sub-object (+0x3E9C) slot +0x4C - the run-key getter the chain state
-// machine reads back through the v024 dispatches. The CChainVoiceSub
-// mirror declares the slot void (CChainTimer.hpp is not this fork's file
-// to retype), so the result is dropped exactly as before.
-extern "C" void CChainActor_FetchRunKey(u8* self) { ((cf::CChainBattleObj*)*(void**)self)->mSub.v17(); }
-void CChain_noop_795D0() {}
-extern "C" void CChain_noop_79768() {}
-// cf::CChainActor manual-vtable slot +0x70 (base lbl_eu_80538290 and Ene
-// lbl_eu_80538458 store this; Pc lbl_eu_805384E0 overrides with
-// notifyChainBattleObj): notify the battle object itself through its base-vtable
-// slot +0x2BC (cf::CChainBattleObj::v173).
-extern "C" void CChainActor_NotifyBattleObj(u8* self) { ((cf::CChainBattleObj*)*(void**)self)->v173(); }
-void CChain_noop_A9E8() {}
-extern "C" void CChain_noop_AA0C() {}
 
 // Reset the chain-voice manager and clear the global voice id back to the
 // -1 (not loaded) sentinel. noinline: retail CChain_TickChain emits a real bl.
@@ -506,7 +464,7 @@ void CChain_TickChain(cf::CChain* self) {
             } else {
                 actor = 0;
             }
-            if (actor->CChainActor_FetchRunKey() == 0) {
+            if (actor->getRunKey() == 0) {
                 flag = 1;
             } else {
                 flag = ((cf::CChainMemberListMirror*)self)->mChainMember.mFlag;
@@ -519,7 +477,7 @@ void CChain_TickChain(cf::CChain* self) {
         // reslist and the menu / err-mes / combo records before state 0x1a.
         if (self->mHead.field_2 < 3 &&
             self->mHead.field_8 != 0)
-            ChainEne_TouchBattle194_18F8();
+            fillChainStock();
         Chain_LinkList((cf::CChainList*)&self->mChainMember, 0, -1);
         self->mChainTime.mTimer = 1.0f;
         self->mChainTime.mEnabled = 0;
@@ -529,7 +487,7 @@ void CChain_TickChain(cf::CChain* self) {
         _reslist_node<cf::CChainActor*>* node =
             self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
         while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
-            node->mItem->CChainActor_ToggleMoveFlag(0);
+            node->mItem->setMoveLock(0);
             node = node->mNext;
         }
         self->mChainActorList.unk1DA8[0] = 0;
@@ -563,7 +521,7 @@ void CChain_TickChain(cf::CChain* self) {
         } else {
             actor = 0;
         }
-        int runKey = actor->CChainActor_FetchRunKey();
+        int runKey = actor->getRunKey();
         void* src = MapFx_ResolveOwner(findObjectById(runKey));
         if (src != 0) {
             Chain_FindOrCreateActor(&self->mChainActorList, (u32)src);
@@ -575,10 +533,10 @@ void CChain_TickChain(cf::CChain* self) {
         } else {
             actor = 0;
         }
-        int runKey2 = actor->CChainActor_FetchRunKey();
+        int runKey2 = actor->getRunKey();
         for (int i = 0; i < (int)((cf::CChainMemberListMirror*)self)->mChainMember.mCount;
              i++) {
-            ((cf::CChainMemberListMirror*)self)->mChainMember.mActors[i]->CChainActor_FwdRunKey(runKey2);
+            ((cf::CChainMemberListMirror*)self)->mChainMember.mActors[i]->setRunKey(runKey2);
         }
         visionSharedStateFlags |= 1;
         requestArtsRef((CBattleChainMenuState*)&self->unk1F0C[0]);
@@ -602,7 +560,7 @@ void CChain_TickChain(cf::CChain* self) {
                       0, 0, 0);
         ChainChance_Reset((cf::CChainChance*)&self->mChainChance);
         CChain_ResetVoiceMgr();
-        actor0->CChain_noop_78E00(0, 0);
+        actor0->reloadVoice(0, 0);
         cf::CfSoundMan::playActorSound(0, 0x69, 0, 0, 0.6f);
         self->mHead.field_7 = 1;
         self->mHead.field_5 = 0;
@@ -623,7 +581,7 @@ void CChain_TickChain(cf::CChain* self) {
             actor = 0;
         }
         if (isChainMenuBusy((CBattleChainMenuState*)&self->unk1F0C[0]) == 0) break;
-        if (actor->CChain_getZero_78E04() != 0) break;
+        if (actor->queryVoice() != 0) break;
         if (ChainList_CheckCondition((cf::CChainList*)&self->mChainMember, 6, 1) == 0) break;
         if (ChainList_CheckCondition((cf::CChainList*)&self->mChainMember, 0x1f, 0) != 0) break;
         if (Chain_HasValidTarget(&self->mChainActorList) != 0) break;
@@ -668,10 +626,10 @@ void CChain_TickChain(cf::CChain* self) {
         self->mHead.field_4 = 0;
         self->mHead.field_6 = 1;
         int i;
-        int runKey = actor->CChainActor_FetchRunKey();
+        int runKey = actor->getRunKey();
         for (i = 0; i < (int)((cf::CChainMemberListMirror*)self)->mChainMember.mCount;
              i++) {
-            ((cf::CChainMemberListMirror*)self)->mChainMember.mActors[i]->CChainActor_FwdRunKey(runKey);
+            ((cf::CChainMemberListMirror*)self)->mChainMember.mActors[i]->setRunKey(runKey);
         }
         cf::CChainScratch20 scratchB;
         memset(&scratchB.mScratch, 0, 0xe);
@@ -771,7 +729,7 @@ void CChain_TickChain(cf::CChain* self) {
         } else {
             actor = 0;
         }
-        if (actor->CChain_getZero_78E04() != 0) break;
+        if (actor->queryVoice() != 0) break;
         self->mHead.field_2 = 0xd;
         break;
     }
@@ -809,7 +767,7 @@ void CChain_TickChain(cf::CChain* self) {
         } else {
             newActor = 0;
         }
-        if (newActor->CChainActor_ScanArtsSlots(0) == 0) {
+        if (newActor->checkArtsUsable(0) == 0) {
             self->mHead.field_2 = 0x16;
             break;
         }
@@ -860,9 +818,9 @@ void CChain_TickChain(cf::CChain* self) {
         Chain_LinkList((cf::CChainList*)&self->mChainMember, 1,
                       (s8)self->mHead.field_0);
         if (self->mHead.field_7 != 0) {
-            actor->CChain_noop_78E00(1, (int)nextActor);
+            actor->reloadVoice(1, nextActor);
         } else {
-            actor->CChain_noop_78E00(3, 0);
+            actor->reloadVoice(3, 0);
         }
         self->mHead.field_2++;
         break;
@@ -877,7 +835,7 @@ void CChain_TickChain(cf::CChain* self) {
         } else {
             actor = 0;
         }
-        if (actor->CChain_getZero_78E04() != 0) break;
+        if (actor->queryVoice() != 0) break;
         s8 newIdx;
         if (self->mHead.field_5 == 0) {
             newIdx = (s8)(idx + 1);
@@ -1084,7 +1042,7 @@ void CChain_TickChain(cf::CChain* self) {
             } else {
                 actor = 0;
             }
-            actor->CChain_noop_78E00(4, 0);
+            actor->reloadVoice(4, 0);
             s8 idx2 = (s8)self->mHead.field_0;
             s8 newIdx;
             if (self->mHead.field_5 == 0) {
@@ -1111,7 +1069,7 @@ void CChain_TickChain(cf::CChain* self) {
             _reslist_node<cf::CChainActor*>* node =
                 self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
             while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
-                node->mItem->CChainActor_ToggleMoveFlag(0);
+                node->mItem->setMoveLock(0);
                 node = node->mNext;
             }
             self->mChainActorList.unk1DA8[0] = 0;
@@ -1139,7 +1097,7 @@ void CChain_TickChain(cf::CChain* self) {
             } else {
                 actor = 0;
             }
-            if (actor->CChain_getZero_78E04() == 0) {
+            if (actor->queryVoice() == 0) {
                 if ((int)(s8)self->mHead.field_0 <
                     (int)((cf::CChainMemberListMirror*)self)->mChainMember.mCount) {
                     actor = ((cf::CChainMemberListMirror*)self)
@@ -1147,7 +1105,7 @@ void CChain_TickChain(cf::CChain* self) {
                 } else {
                     actor = 0;
                 }
-                actor->CChain_noop_78E00(5, 0);
+                actor->reloadVoice(5, 0);
                 s8 idx = (s8)self->mHead.field_0;
                 s8 newIdx;
                 if (self->mHead.field_5 == 0) {
@@ -1175,7 +1133,7 @@ void CChain_TickChain(cf::CChain* self) {
         _reslist_node<cf::CChainActor*>* node =
             self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
         while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
-            node->mItem->CChainActor_ToggleMoveFlag(0);
+            node->mItem->setMoveLock(0);
             node = node->mNext;
         }
         self->mChainActorList.unk1DA8[0] = 0;
@@ -1202,7 +1160,7 @@ void CChain_TickChain(cf::CChain* self) {
             } else {
                 actor = 0;
             }
-            if (actor->CChain_getZero_78E04() == 0) {
+            if (actor->queryVoice() == 0) {
                 if ((int)(s8)self->mHead.field_0 <
                     (int)((cf::CChainMemberListMirror*)self)->mChainMember.mCount) {
                     actor = ((cf::CChainMemberListMirror*)self)
@@ -1210,7 +1168,7 @@ void CChain_TickChain(cf::CChain* self) {
                 } else {
                     actor = 0;
                 }
-                actor->CChain_noop_78E00(5, 0);
+                actor->reloadVoice(5, 0);
                 s8 idx = (s8)self->mHead.field_0;
                 s8 newIdx;
                 if (self->mHead.field_5 == 0) {
@@ -1236,7 +1194,7 @@ void CChain_TickChain(cf::CChain* self) {
         } else {
             actor = 0;
         }
-        if (actor->CChain_getZero_78E04() != 0) break;
+        if (actor->queryVoice() != 0) break;
         self->mHead.field_2 = 0x1a;
         return;
     }
@@ -1283,11 +1241,11 @@ void CChain_AdvanceChainLink(cf::CChain* self) {
     self->mHead.field_10 = 0;
     *(f32*)&self->mHead.field_14 = ((cf::CChainBattleObj*)actor->unk0)->v363();
     self->mChainTimer1.unk0 = 0x96;
-    runKey = actor->CChainActor_FetchRunKey();
+    runKey = actor->getRunKey();
     for (i = 0, p = (cf::CChainActor**)self; i < (int)v->mChainMember.mCount;
          p++, i++) {
         // mActors sits at CChain+0x1DC8 (0x772 pointer slots from self).
-        p[0x772]->CChainActor_FwdRunKey(runKey);
+        p[0x772]->setRunKey(runKey);
     }
     ((cf::CChainBattleObj*)actor->unk0)->mSub8.s06(0xeb);
     u8* spot = (u8*)actor->unk0;
@@ -1295,7 +1253,7 @@ void CChain_AdvanceChainLink(cf::CChain* self) {
     syncBattleState__Q22cf13CfGameManagerFv(spot);
     if ((s8)self->mHead.field_1 != -1) {
         reinitChainPlayer((CBattleChainMenuState*)&self->unk1F0C[0]);
-        actor->CChain_noop_78E00(2, 0);
+        actor->reloadVoice(2, 0);
         Chain_EmitCountEvents((cf::CChainFlag*)actor->unk0);
     }
     self->mHead.field_2++;
@@ -1327,7 +1285,7 @@ void CChain_TryExtend(cf::CChain* self) {
         f32 gauge = *(f32*)&self->mHead.field_14;
         *(f32*)&self->mHead.field_14 =
             ((cf::CChainBattleObj*)actor->unk0)->v363();
-        if (actor->CChainActor_CheckVoice() != 0) {
+        if (actor->checkVoice() != 0) {
             if (*(f32*)&self->mHead.field_14 == gauge) {
                 goto resetExt;
             }
@@ -1346,7 +1304,7 @@ void CChain_TryExtend(cf::CChain* self) {
     } else {
         // Cancel path: slot-0x24 probe with flag 1; when it reports no active
         // chain and the second timer expired, switch straight to state 0xd.
-        if (actor->CChainActor_ScanArtsSlots(1) == 0) {
+        if (actor->checkArtsUsable(1) == 0) {
             if (self->mChainTimer2.unk0 <= 0) {
                 self->mHead.field_2 = 0xd;
                 self->mHead.field_A = 1;
@@ -1356,7 +1314,7 @@ void CChain_TryExtend(cf::CChain* self) {
     }
     // Shared chain-state step: while the chain is inactive and the first
     // timer has expired, run the A1C chain-time record; otherwise the A18 one.
-    if (actor->CChainActor_CheckVoice() == 0 &&
+    if (actor->checkVoice() == 0 &&
         self->mChainTimer1.unk0 <= 0) {
         self->mChainTime.mTimer = 0.0f;
         self->mChainTime.mEnabled = 1;
@@ -1377,7 +1335,7 @@ void CChain_TryExtend(cf::CChain* self) {
     // was handed to isChainReady).
     if (local != 0) {
         int cond = 0;
-        if (actor->CChain_getChainCount() == 1) {
+        if (actor->getCharaId() == 1) {
             u32 flags = ((cf::CChainBattleObj*)actor->unk0)->field_3374;
             cond = (flags & 0x4000) != 0 || (flags & 0x8000) != 0;
         }
@@ -1389,7 +1347,7 @@ void CChain_TryExtend(cf::CChain* self) {
         }
     }
     if (local != 0) {
-        if (actor->CChain_getChainCount() == 4) {
+        if (actor->getCharaId() == 4) {
             ErrWin_RegEntryS3_4A68((CErrMesEntry*)&self->unk1F0C[8],
                           (CErrMesOwner*)actor->unk0);
             self->mHead.field_2 = 0x14;
@@ -1507,13 +1465,13 @@ int CChain_TryActivateChain(cf::CChain* self, u32 param) {
     for (i = 0, p = (cf::CChainActor**)self; i < (int)v->mChainMember.mCount;
          p++, i++) {
         // mActors sits at CChain+0x1DC8 (0x772 pointer slots from self).
-        p[0x772]->CChainActor_FwdRunKey(moveSub);
+        p[0x772]->setRunKey(moveSub);
     }
     ChainList_StepTargets((cf::CChainList*)&self->mChainMember, 1);
     _reslist_node<cf::CChainActor*>* node =
         self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
-        node->mItem->CChainActor_ToggleMoveFlag(1);
+        node->mItem->setMoveLock(1);
         node = node->mNext;
     }
     self->mChainActorList.unk1DA8[0] = 1;
@@ -1521,7 +1479,7 @@ int CChain_TryActivateChain(cf::CChain* self, u32 param) {
                   (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1));
     Chain_LinkList((cf::CChainList*)&self->mChainMember, 0, -1);
     cf::CChainActor* actor = ChainList_FindKey((cf::CChainList*)&self->mChainMember, param);
-    actor->CChain_noop_795D0();
+    actor->makeEffect();
     self->mHead.field_1 = -1;
     self->mHead.field_0 = 0;
     self->mHead.field_8 = (u8)((((cf::CChainFlag*)param)->field_0x3F00 >> 1) & 1);
@@ -1562,12 +1520,12 @@ extern "C" void CChain_NotifyStateChange(cf::CChain* self, u32 param) {
     _reslist_node<cf::CChainActor*>* node;
     node = self->mChainActorList.mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mChainActorList.mStartNodePtr) {
-        node->mItem->CChain_noop_79768(param);
+        node->mItem->releaseEffect(param);
         node = node->mNext;
     }
     cf::CChainMemberListMirror* v = (cf::CChainMemberListMirror*)self;
     for (i = 0; i < (int)v->mChainMember.mCount; i++) {
-        v->mChainMember.mActors[i]->CChain_noop_79768(param);
+        v->mChainMember.mActors[i]->releaseEffect(param);
     }
     // Retail keeps the second helper's compare as a dead instruction: the
     // original source nested `if (ChainList_RemoveKey(...) == 0) return;` inside
@@ -1644,7 +1602,7 @@ extern "C" int CChain_ValidateTarget(cf::CChain* self, CChainBattleObjTail* targ
         }
     }
     if (ret == 0) {
-        ret = actor->CChainActor_CheckFacing();
+        ret = actor->checkFacing();
     }
     return ret;
 }
@@ -1692,60 +1650,66 @@ bool CChain_HasMemberEntry(cf::CChain* self, CChainBattleObjTail* target) {
     if (valid == 0) return false;
     return ChainList_FindKey((cf::CChainList*)&self->mChainMember, (u32)target) != 0;
 }
+// Binds the actor to battle object @p obj and clears its mode flags.
+void cf::CChainActor::attach(int obj) {
+    unk0 = (cf::CChainBattleObj*)obj;
+    unk6C = 0;
+}
+
 // Chain-end voice cleanup: when the chain-cancel voice path is enabled
 // (unk6C bit 0) silence every registered arts voice id on the battle
 // object's embedded sub-object and clear the +0x3E98 word; when the move
 // flag path is enabled (unk6C bit 1) set the +0x3388 bit-1 flag, drop the
 // 0x4000 move flag (actor-id check), re-arm the voice-act marker, and clear
 // the flag again at the end.
-void CChainActor_CleanupVoiceEnd(cf::CChainActor* self) {
-    if (self->unk6C & 1) {
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0x6) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0x6);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0x9) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0x9);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0xa) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0xa);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0xb) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0xb);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0xc) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0xc);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0xf) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0xf);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0x10) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0x10);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0xcb) != 0)
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0xcb);
-        if (((cf::CChainBattleObj*)self->unk0)->field_0x3E98 != 0)
-            ((cf::CChainBattleObj*)self->unk0)->field_0x3E98 = 0;
+void cf::CChainActor::update() {
+    if (unk6C & 1) {
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x6) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x6);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x9) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x9);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xa) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xa);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xb) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xb);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xc) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xc);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xf) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xf);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x10) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x10);
+        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xcb) != 0)
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xcb);
+        if (((cf::CChainBattleObj*)unk0)->field_0x3E98 != 0)
+            ((cf::CChainBattleObj*)unk0)->field_0x3E98 = 0;
     }
-    if (self->unk6C & 2) {
+    if (unk6C & 2) {
         // volatile RMW keeps the retail reload of the flag word (the test
         // load and the or/store load are two separate lhz in the retail).
-        if ((((cf::CChainBattleObj*)self->unk0)->field_0x3388 & 2) == 0) {
-            *(volatile u16*)&((cf::CChainBattleObj*)self->unk0)->field_0x3388 |= 2;
+        if ((((cf::CChainBattleObj*)unk0)->field_0x3388 & 2) == 0) {
+            *(volatile u16*)&((cf::CChainBattleObj*)unk0)->field_0x3388 |= 2;
         }
-        cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+        cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
         int local = *(int*)battleObj->field_04->f30();
         if (testActorStatus(battleObj, &local, 0x4000) == 0) {
-            dispatchItemLoad((cf::CChainBattleObj*)self->unk0, 0x4000);
+            dispatchItemLoad((cf::CChainBattleObj*)unk0, 0x4000);
         }
     }
-    if (self->unk6C & 1) {
-        if ((*(u16*)((u8*)&((cf::CChainBattleObj*)self->unk0)->mField3380 + 8) & 4) == 0) {
-            aiRebootAction(&((cf::CChainBattleObj*)self->unk0)->mField3380);
+    if (unk6C & 1) {
+        if ((*(u16*)((u8*)&((cf::CChainBattleObj*)unk0)->mField3380 + 8) & 4) == 0) {
+            aiRebootAction(&((cf::CChainBattleObj*)unk0)->mField3380);
         }
     }
-    if (self->unk6C & 2) {
-        if ((((cf::CChainBattleObj*)self->unk0)->field_0x3388 & 2) == 0)
-            *(volatile u16*)&((cf::CChainBattleObj*)self->unk0)->field_0x3388 |= 2;
+    if (unk6C & 2) {
+        if ((((cf::CChainBattleObj*)unk0)->field_0x3388 & 2) == 0)
+            *(volatile u16*)&((cf::CChainBattleObj*)unk0)->field_0x3388 |= 2;
     }
 }
 // Chain-end cleanup: run the actor's begin/end hooks (vtable slots 6/7) on
 // the target's embedded sub-object when a target is set, then clear the
 // target pointer and its flag word.
-void CChainActor_ClearTargetRef(cf::CChainActor* self) {
-    CChainBattleObjTail* p = (CChainBattleObjTail*)self->unk0;
+void cf::CChainActor::detach() {
+    CChainBattleObjTail* p = (CChainBattleObjTail*)unk0;
     if (p != NULL) {
         // Dead second null-check keeps the retail duplicated-branch shape
         // around the +0x3e9c re-bias.
@@ -1753,38 +1717,38 @@ void CChainActor_ClearTargetRef(cf::CChainActor* self) {
             p = (CChainBattleObjTail*)&p->field_0x3E9C;
         }
         if (lookupWorkAtAddr(p) != 0) {
-            self->CChainActor_ToggleCancelVoice(0);
-            self->CChainActor_ToggleMoveFlag(0);
+            setChainMode(0);
+            setMoveLock(0);
         }
     }
-    self->unk0 = 0;
-    self->unk6C = 0;
+    unk0 = 0;
+    unk6C = 0;
 }
 // Toggles the chain-cancel/voice enable flag on the chain actor: the enabled
 // side re-registers the music table and voice-act sub-object and starts the
 // voice (vtable slots 0x14/0x20 on the +0x8 sub-object); the disabled side
 // clears the voice-act sub-object. Skips when the requested state already
 // matches unk6C bit 1.
-void CChainActor_ToggleCancelVoice(cf::CChainActor* self, u32 param) {
-    if (param != (self->unk6C & 1)) {
+void cf::CChainActor::setChainMode(u32 param) {
+    if (param != (unk6C & 1)) {
         if (param != 0) {
-            ChainMusic_SaveSlots((cf::CChainMusic*)&self->mChainTemp, (cf::CChainBattleObj*)self->unk0);
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s03(0x2e);
-            if (isBattleStatusActive(&((cf::CChainBattleObj*)self->unk0)->mSub8, 0x11) != 0) {
-                ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0x11);
+            ChainMusic_SaveSlots((cf::CChainMusic*)&mChainTemp, (cf::CChainBattleObj*)unk0);
+            ((cf::CChainBattleObj*)unk0)->mSub8.s03(0x2e);
+            if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x11) != 0) {
+                ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x11);
             }
-            aiRebootAction(&((cf::CChainBattleObj*)self->unk0)->mField3380);
-            ((cf::CChainBattleObj*)self->unk0)->v042();
+            aiRebootAction(&((cf::CChainBattleObj*)unk0)->mField3380);
+            ((cf::CChainBattleObj*)unk0)->v042();
         } else {
-            ChainMusic_RestoreSlots((cf::CChainMusic*)&self->mChainTemp, (cf::CChainBattleObj*)self->unk0);
-            aiRingCompact(&((cf::CChainBattleObj*)self->unk0)->mField3380);
-            aiActionClearBits0006(&((cf::CChainBattleObj*)self->unk0)->mField3380);
-            ((cf::CChainBattleObj*)self->unk0)->mSub8.s06(0x2e);
+            ChainMusic_RestoreSlots((cf::CChainMusic*)&mChainTemp, (cf::CChainBattleObj*)unk0);
+            aiRingCompact(&((cf::CChainBattleObj*)unk0)->mField3380);
+            aiActionClearBits0006(&((cf::CChainBattleObj*)unk0)->mField3380);
+            ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x2e);
         }
         if (param != 0) {
-            self->unk6C |= 1;
+            unk6C |= 1;
         } else {
-            self->unk6C &= ~1;
+            unk6C &= ~1;
         }
     }
 }
@@ -1792,19 +1756,19 @@ void CChainActor_ToggleCancelVoice(cf::CChainActor* self, u32 param) {
 // enabled side ORs bit 2 into the +0x3388 flag word and disables the voice
 // manager; the disabled side resets the voice-act sub-object and its move
 // flag. Skips when the requested state already matches unk6C bit 1.
-void CChainActor_ToggleMoveFlag(cf::CChainActor* self, u32 param) {
-    if (param != ((self->unk6C >> 1) & 1)) {
+void cf::CChainActor::setMoveLock(u32 param) {
+    if (param != ((unk6C >> 1) & 1)) {
         if (param != 0) {
-            ((cf::CChainBattleObj*)self->unk0)->field_0x3388 |= 2;
-            dispatchItemLoad((void*)self->unk0, 0x4000);
+            ((cf::CChainBattleObj*)unk0)->field_0x3388 |= 2;
+            dispatchItemLoad((void*)unk0, 0x4000);
         } else {
-            aiActionClearBits0006(&((cf::CChainBattleObj*)self->unk0)->mField3380);
-            ((cf::CChainBattleObj*)self->unk0)->field_04->f06(0x4000);
+            aiActionClearBits0006(&((cf::CChainBattleObj*)unk0)->mField3380);
+            ((cf::CChainBattleObj*)unk0)->field_04->f06(0x4000);
         }
         if (param != 0) {
-            self->unk6C |= 2;
+            unk6C |= 2;
         } else {
-            self->unk6C &= ~2;
+            unk6C &= ~2;
         }
     }
 }
@@ -1812,41 +1776,41 @@ void CChainActor_ToggleMoveFlag(cf::CChainActor* self, u32 param) {
 // chain (each failed guard assigns ret=0 and jumps to the shared epilogue;
 // each passed guard branches forward to the next clause), so the source
 // mirrors that nesting instead of using early returns.
-int CChainActor_CheckReady(cf::CChainActor* self, int param) {
+int cf::CChainActor::checkReady(int param) {
     int ret;
     // Materialized bool temp reproduces retail's cntlzw/srwi. booleanize.
     bool gated = !CtrlRemote_TouchBitByArg((u32)0x3357);
     if (gated) {
         ret = 0;
-    } else if (self->CChainActor_NotifyBattleObj() != 0) {
+    } else if (isBusy() != 0) {
         ret = 0;
     } else {
-        cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+        cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
         int local = *(int*)battleObj->field_04->f30();
-        // Retail reloads self->unk0 before every voice sub-id check.
+        // Retail reloads unk0 before every voice sub-id check.
         if (testActorStatus(battleObj, &local, 0x1a) != 0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0x9) != 0) {
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0x9) != 0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0xa) != 0) {
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xa) != 0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0xb) != 0) {
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xb) != 0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0xc) != 0) {
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xc) != 0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0xf) != 0) {
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xf) != 0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0x10) !=
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0x10) !=
                    0) {
             ret = 0;
         } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)self->unk0)->mSub8, 0xcb) !=
+                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xcb) !=
                    0) {
             ret = 0;
         } else {
@@ -1860,7 +1824,7 @@ int CChainActor_CheckReady(cf::CChainActor* self, int param) {
                     nw4r::math::VEC3* targetPos =
                         ((cf::CChainBattleObj*)src)->mSub.v41();
                     nw4r::math::VEC3* selfPos =
-                        ((cf::CChainBattleObj*)self->unk0)->mSub.v41();
+                        ((cf::CChainBattleObj*)unk0)->mSub.v41();
                     nw4r::math::VEC3 delta;
                     nw4r::math::VEC3 scratch;
                     nw4r::math::VEC3Sub(&delta, selfPos, targetPos);
@@ -1873,7 +1837,7 @@ int CChainActor_CheckReady(cf::CChainActor* self, int param) {
                     int distOk;
                     // Retail duplicates the whole paired-single length-sq
                     // computation inside each threshold branch.
-                    if ((self->unk6C & 1) == 0) {
+                    if ((unk6C & 1) == 0) {
                         distOk =
                             (nw4r::math::VEC3LenSq(&scratch) <= 1225.0f);
                     } else {
@@ -1885,7 +1849,7 @@ int CChainActor_CheckReady(cf::CChainActor* self, int param) {
             if (distOk == 0) {
                 ret = 0;
             } else {
-                cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+                cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
                 cf::CChainField3F60* f = battleObj->field_3F60;
                 int flag = 1;
                 if (f != 0 && (f->field_4EC & 0x10000) != 0) {
@@ -1906,29 +1870,29 @@ int CChainActor_CheckReady(cf::CChainActor* self, int param) {
 // arts param fails its usage check (checkArtsFull), the chain cannot start.
 // The per-slot flag differs by path: menu-gated = 0, no-menu = 0x20,
 // chain-cancel-voice path = -0x21 (0xFFFFFFDF).
-int CChainActor_ScanArtsSlots(cf::CChainActor* self, int param) {
-    if (self->unk6C & 1) {
+int cf::CChainActor::checkArtsUsable(int param) {
+    if (unk6C & 1) {
         if (param != 0) {
             // Menu-gated path: the slot must pass the chainable probe and the
             // arts-select menu's own slot check, else the arts param test.
             CMenuArtsSelect* menu = CMenuArtsSelect_getInstance();
             if (menu == 0) return 1;
             for (int i = 0; i <= 8; i++) {
-                if (self->CChain_getZero_A584() != 0 &&
+                if (isEnabled() != 0 &&
                     checkSlotUsable(menu, i) != 0)
                     continue;
                 int res;
                 if (i < 8) {
-                    cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+                    cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
                     res = checkArtsFull(getArtsParamAtCnt(battleObj->v157(), i),
                                         battleObj, 0);
                 } else if (i == 8) {
                     // Named local for arg1 only; arg2 stays a separate
-                    // reload of self->unk0 (retail does not pin it).
-                    cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)self->unk0;
+                    // reload of unk0 (retail does not pin it).
+                    cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)unk0;
                     res = checkArtsFull(
                         getArtsParamRC(obj8->v157(), 2, 0),
-                        (cf::CChainBattleObj*)self->unk0, 0);
+                        (cf::CChainBattleObj*)unk0, 0);
                 } else {
                     res = 0;
                 }
@@ -1939,12 +1903,12 @@ int CChainActor_ScanArtsSlots(cf::CChainActor* self, int param) {
         for (int i = 0; i <= 8; i++) {
             int res;
             if (i == 8) {
-                cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)self->unk0;
+                cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)unk0;
                 res = checkArtsFull(
                     getArtsParamRC(obj8->v157(), 2, 0),
-                    (cf::CChainBattleObj*)self->unk0, 0x20);
+                    (cf::CChainBattleObj*)unk0, 0x20);
             } else {
-                cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+                cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
                 res = checkArtsFull(getArtsParamAtCnt(battleObj->v157(), i),
                                     battleObj, 0x20);
             }
@@ -1955,12 +1919,12 @@ int CChainActor_ScanArtsSlots(cf::CChainActor* self, int param) {
     for (int i = 0; i <= 8; i++) {
         int res;
         if (i == 8) {
-            cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)self->unk0;
+            cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)unk0;
             res = checkArtsFull(
                 getArtsParamRC(obj8->v157(), 2, 0),
-                (cf::CChainBattleObj*)self->unk0, -0x21);
+                (cf::CChainBattleObj*)unk0, -0x21);
         } else {
-            cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+            cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
             res = checkArtsFull(getArtsParamAtCnt(battleObj->v157(), i),
                                 battleObj, -0x21);
         }
@@ -1974,13 +1938,13 @@ int CChainActor_ScanArtsSlots(cf::CChainActor* self, int param) {
 // product), then walk the 9 arts slots (0..8): each usable slot must fail
 // both usage checks (checkArtsFull flags -2 and -0x21), else the chain is
 // unavailable. Slot 8 uses the RC arts param and an extra menu-up check.
-int CChainActor_CheckFacing(cf::CChainActor* self) {
-    int runKey = self->CChainActor_FetchRunKey();
+int cf::CChainActor::checkFacing() {
+    int runKey = getRunKey();
     void* src = MapFx_ResolveOwner(findObjectById(runKey));
     if (src != 0) {
-        f32 gauge = ((cf::CChainBattleObj*)self->unk0)->v363();
+        f32 gauge = ((cf::CChainBattleObj*)unk0)->v363();
         nw4r::math::VEC3* minePos =
-            ((cf::CChainBattleObj*)self->unk0)->mSub.v41();
+            ((cf::CChainBattleObj*)unk0)->mSub.v41();
         nw4r::math::VEC3* srcPos =
             ((cf::CChainBattleObj*)src)->mSub.v41();
         // Componentwise paired-single delta (source - self), then the FIdx
@@ -2002,15 +1966,15 @@ int CChainActor_CheckFacing(cf::CChainActor* self) {
         // param kind 2 (u16 at +0x5e).
         int skip = 0;
         if (i >= 0 && i < 8) {
-            cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)self->unk0;
+            cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
             void* arts = getArtsParamAtCnt(battleObj->v157(), i);
             if (checkArtsFull(arts, battleObj, -2) == 0)
                 skip = (((cf::CAttackParam*)arts)->unk5E == 2);
         }
         if (skip == 0) {
             int cond = 0;
-            if (self->CChain_getZero_A584() != 0) {
-                if (self->CChain_getChainCount() == 7) {
+            if (isEnabled() != 0) {
+                if (getCharaId() == 7) {
                     if (i == 8) cond = (hasAnyActiveSlot() == 0);
                 }
             }
@@ -2018,27 +1982,27 @@ int CChainActor_CheckFacing(cf::CChainActor* self) {
             int res;
             if (i < 8) {
                 cf::CChainBattleObj* battleObj =
-                    (cf::CChainBattleObj*)self->unk0;
+                    (cf::CChainBattleObj*)unk0;
                 res = checkArtsFull(getArtsParamAtCnt(battleObj->v157(), i),
                                     battleObj, -2);
             } else {
                 res = checkArtsFull(
                     getArtsParamRC(
-                        ((cf::CChainBattleObj*)self->unk0)->v157(), 2, 0),
-                    (cf::CChainBattleObj*)self->unk0, -2);
+                        ((cf::CChainBattleObj*)unk0)->v157(), 2, 0),
+                    (cf::CChainBattleObj*)unk0, -2);
             }
             if (res != 0) continue;
             int res2;
             if (i < 8) {
                 cf::CChainBattleObj* battleObj =
-                    (cf::CChainBattleObj*)self->unk0;
+                    (cf::CChainBattleObj*)unk0;
                 res2 = checkArtsFull(getArtsParamAtCnt(battleObj->v157(), i),
                                      battleObj, -0x21);
             } else {
                 res2 = checkArtsFull(
                     getArtsParamRC(
-                        ((cf::CChainBattleObj*)self->unk0)->v157(), 2, 0),
-                    (cf::CChainBattleObj*)self->unk0, -0x21);
+                        ((cf::CChainBattleObj*)unk0)->v157(), 2, 0),
+                    (cf::CChainBattleObj*)unk0, -0x21);
             }
             if (res2 != 0) return 0;
         }
@@ -2049,23 +2013,18 @@ int CChainActor_CheckFacing(cf::CChainActor* self) {
 // (vtable slot 0x110) against the 0.0f threshold, then validates
 // the battle object's actor ids (testActorStatus with 0x1000 / 0x6 masks) and
 // rejects the special 0x31 battle-object id.
-int CChainActor_CheckVoice(cf::CChainVoiceHolder* self) {
-    f32 t = self->field_0->mSub.v066()->field_14;
+int cf::CChainActor::checkVoice() {
+    f32 t = unk0->mSub.v066()->field_14;
     if (0.0f < t) return 0;
-    cf::CChainBattleObj* battleObj = self->field_0;
+    cf::CChainBattleObj* battleObj = unk0;
     int local1 = *(int*)battleObj->field_04->f30();
     if (testActorStatus(battleObj, &local1, 0x1000) != 0) return 0;
-    cf::CChainField3F60* f = self->field_0->field_3F60;
+    cf::CChainField3F60* f = unk0->field_3F60;
     if (f != 0 && getAnimModelId(f) == 0x31) return 0;
-    cf::CChainBattleObj* battleObj2 = self->field_0;
+    cf::CChainBattleObj* battleObj2 = unk0;
     int local2 = *(int*)battleObj2->field_04->f30();
     if (testActorStatus(battleObj2, &local2, 0x6) == 0) return 0;
     return 1;
-}
-
-extern "C" void CChain_setFieldAndClear(void* self, int val) {
-    ((cf::CChainActorData*)self)->unk0 = (cf::CChainBattleObj*)val;
-    ((cf::CChainActorData*)self)->unk6C = 0;
 }
 
 // Retail C wrapper (size 0x8): this-adjust +0x18 into the embedded actor list.

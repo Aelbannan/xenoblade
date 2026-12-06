@@ -63,27 +63,8 @@ public:
 // +0x30 is cf::CChainSub4::f30(), +0x4C is cf::CChainVoiceSub::v17()
 // in CChainTimer.hpp. Call sites in CChainActorList.cpp now use those.)
 
-// Manual vtable objects stored by the Pc/Ene constructors (retail .data).
-// Declared at their full retail sizes (0x78 / 0x10) so MWCC emits the
-// lis/addi HA-LO address form; a small (<8B) extern type would otherwise
-// use sda21 addressing and break the reloc match (MWCC_CASES sec 833).
-struct CChainVtblActor {
-    u8 bytes[0x78];
-};
-struct CChainVtblSub {
-    u8 bytes[0x10];
-};
-extern "C" u32 lbl_eu_80538290[30];  // defined in CChainActorList.cpp (retail 0x78 table)
-extern CChainVtblActor lbl_eu_805384E0;
-extern CChainVtblActor lbl_eu_80538458;
-extern CChainVtblSub lbl_eu_80538338;
 
 // _reslist_base<CChainActor*> base vtable (retail .data), restored into the
 // mChainActorList member's vptr slot by its inlined base destructor.
 extern u8 lbl_eu_8053832C[];
 
-// Explicit call target for the CChainEffect ctor: retail calls it at the END
-// of the CChainActorPc/Ene ctor bodies, and MWCC rejects explicit ctor-call
-// syntax (10409), so the call is made through this free-function alias. The
-// extern "C" keeps the reloc name unmangled (hexdiff reloc-drift fix).
-extern "C" void __ct__Q22cf12CChainEffectFv(cf::CChainEffect* p);

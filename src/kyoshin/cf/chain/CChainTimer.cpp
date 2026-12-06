@@ -23,7 +23,7 @@
 #include "kyoshin/menu/CMenuArtsSelect.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CfGameManager.hpp" // cf::CfGameManager::isSceneLoading
-#include "kyoshin/cf/chain/CChainActorList.hpp" // lbl_eu_80538338
+#include "kyoshin/cf/chain/CChainActorList.hpp"
 #include <math.h>
 #include "kyoshin/cf/chain/CChainImports.hpp"
 #include "kyoshin/cf/CVision.hpp"
@@ -52,13 +52,11 @@ struct CBattleManagerChainGate {
 // (memberized: ChainTmr_ScanUsable_E200 -> CChainState::Tmr_ScanUsable; declaration moved into class CChainState)
 
 // The member sub-objects construct implicitly before this body (flusher
-// vptr/zero, chain-temp memset, chain-time ctor call, chain-timer vptr).
-// The body assigns the chain-temp manual vtable, then runs the inlined
-// chain reset (ChainTmr_Reset_D1A4 semantics): unk0 is still uninitialized at
-// that point, so the runtime branch against it survives like retail.
+// vptr/zero, chain-temp vptr/memset, chain-time ctor call, chain-timer vptr).
+// The body runs the inlined chain reset (ChainTmr_Reset_D1A4 semantics): unk0
+// is still uninitialized at that point, so the runtime branch against it
+// survives like retail.
 cf::UnkClass_800D8DBC::UnkClass_800D8DBC() {
-    mChainTemp.mVTable = (u32)&lbl_eu_80538338;
-
     cf::CChainState* self = (cf::CChainState*)this;
     if (self->field_0 != 0) {
         visionSharedStateFlags &= 0xFE;

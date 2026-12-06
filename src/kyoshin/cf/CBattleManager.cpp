@@ -2541,11 +2541,9 @@ namespace cf {
     // CChainCombo's dtor is inline in CChainCombo.hpp: retail only keeps the
     // weak copy at 0x800D9704 and the vtable in CChainCombo.o's .data run.
 
-    // CChainMember/CChainChance dtors are inline too (CChain.o owns their
-    // vtables); their weak copies land here like CChainCombo's.
-
-    CChainEffect::~CChainEffect() {
-    }
+    // CChainMember/CChainChance/CChainEffect dtors are inline too (their
+    // vtables live in CChain.o / CChainEffect.o); their weak copies land here
+    // like CChainCombo's.
 
     CChainTime::~CChainTime() {
         // MWCC emits the +0x14 vptr store for the virtual destructor

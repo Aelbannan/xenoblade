@@ -7,17 +7,12 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CTaskGameEff.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
-// Reverted: this slot is a C-linkage tail-call target (callers pass only r3).
-extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj);
 
 namespace cf {}
 
 cf::CChainEffect::CChainEffect() : unk4(0), unk8(0) {}
-// NOTE: no out-of-line ~CChainEffect here. CBattleManager owns the
-// link-winning definition (and the vtable/RTTI this split does not keep);
-// defining it here would duplicate both and add .text retail does not have.
-// This TU never destroys CChainEffect out-of-line, so no local copy is
-// needed (the header declaration covers the implicit uses).
+// ~CChainEffect is inline (CChainEffect.hpp); the link-winning weak copy
+// is CBattleManager.o's.
 
 // Look up an effect linkage object by (class-id, member pointer). The member
 // pointer stores the object offset as a run-time pointer; when non-null it is

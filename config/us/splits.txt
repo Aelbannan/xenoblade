@@ -2199,18 +2199,18 @@ kyoshin/cf/chain/CChain.cpp:
 	extab       start:0x80018758 end:0x800188C4
 	extabindex  start:0x80030FAC end:0x80031120
 	.text       start:0x802790B4 end:0x8027CED4
-	.rodata     start:0x8050ED18 end:0x8050ED58
-	.data       start:0x805381c8 end:0x80538290
-	.sdata      start:0x80662a20 end:0x80662a58
+	.rodata     start:0x8050ED18 end:0x8050ED68
+	.data       start:0x805381c8 end:0x80538308
+	.sdata      start:0x80662a20 end:0x80662a60
 	.sdata2     start:0x80668a18 end:0x80668a68
 kyoshin/cf/chain/CChainActorList.cpp:
 	extab       start:0x800188C4 end:0x80018ABC
 	extabindex  start:0x80031120 end:0x800312DC
 	.text       start:0x8027CED4 end:0x8027F258
 
-	.data       start:0x80538290 end:0x80538358
-	.rodata     start:0x8050ED58 end:0x8050ee10
-	.sdata      start:0x80662a58 end:0x80662a90
+	.data       start:0x80538308 end:0x80538358
+	.rodata     start:0x8050ED68 end:0x8050ee10
+	.sdata      start:0x80662a60 end:0x80662a90
 	.sdata2        start:0x80668A68 end:0x80668A88
 kyoshin/cf/chain/CChainTime.cpp:
 	extab       start:0x80018ABC end:0x80018ADC
@@ -2242,17 +2242,17 @@ kyoshin/code_8028130C.cpp:
 	.sbss        start:0x80664910 end:0x80664920
 	.sdata2        start:0x80668ae0 end:0x80668ae8
 kyoshin/cf/chain/CChainActorEne.cpp:
-	extab       start:0x80018CF8 end:0x80018D40
-	extabindex  start:0x80031504 end:0x80031570
-	.text       start:0x8028378C end:0x80283DA8
+	extab       start:0x80018CF8 end:0x80018D38
+	extabindex  start:0x80031504 end:0x80031564
+	.text       start:0x8028378C end:0x80283D7C
 	.rodata        start:0x8050ef20 end:0x8050ef38
 	.data        start:0x80538458 end:0x805384e0
 	.sdata        start:0x80662a98 end:0x80662aa0
 
 kyoshin/cf/chain/CChainActorPc.cpp:
-	extab       start:0x80018D40 end:0x80018DC0
-	extabindex  start:0x80031570 end:0x8003160C
-	.text       start:0x80283DA8 end:0x80284938
+	extab       start:0x80018D38 end:0x80018DC0
+	extabindex  start:0x80031564 end:0x8003160C
+	.text       start:0x80283D7C end:0x80284938
 
 	.rodata        start:0x8050ef38 end:0x8050ef50
 	.data        start:0x805384e0 end:0x80538568

@@ -9,7 +9,7 @@ namespace cf {
     public:
         CChainEffect();
         virtual void IObjectInfo_UnkVirtualFunc1(u32 obj);
-        virtual ~CChainEffect();
+        virtual ~CChainEffect() {}
 
         //0x0: vtable
         //0x0-4: IObjectInfo
@@ -28,6 +28,8 @@ void* chainResolveMemberFromSrc(u32 cls, u32* src);
 int chainUnbindMatchingObjects(s32 id, u32 p2);
 void chainClearTwoWords(void* self);
 void chainTeardownLinkClear(cf::CChainEffect* self);
+// Unbinds the effect when its owner is @p obj (retail C-linkage symbol).
+extern "C" void chainUnlinkOnOwnerMatch(cf::CChainEffect* self, u32 obj);
 
 
 // ---------------------------------------------------------------------------

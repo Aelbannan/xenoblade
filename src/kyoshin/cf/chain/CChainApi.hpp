@@ -15,7 +15,3 @@ int CChain_TryActivateChain(cf::CChain* self, u32 param);
 int CChain_CheckActivateReady(cf::CChain* self, u32 param);
 int CChain_ProbeActorReady(cf::CChain* self, CChainBattleObjTail* target);
 bool CChain_HasMemberEntry(cf::CChain* self, CChainBattleObjTail* target);
-void CChainActor_CleanupVoiceEnd(cf::CChainActor* self);
-void CChainActor_ClearTargetRef(cf::CChainActor* self);
-void CChainActor_ToggleCancelVoice(cf::CChainActor* self, u32 param);
-void CChainActor_ToggleMoveFlag(cf::CChainActor* self, u32 param);

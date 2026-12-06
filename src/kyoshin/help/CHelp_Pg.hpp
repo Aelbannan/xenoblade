@@ -4,9 +4,13 @@
 #include "kyoshin/help/CHelp.hpp"
 
 namespace cf {
-class __declspec(novtable) CHelp_Pg : public CHelp {
+class CHelp_Pg : public CHelp {
 public:
-    bool isThresholdMet();
+    CHelp_Pg(u32 owner, u32 param, f32 threshold) : CHelp(owner, param) {
+        mThreshold = threshold;
+    }
+
+    virtual UNKWORD isTriggered();
 
     f32 mThreshold; // 0xC
 };

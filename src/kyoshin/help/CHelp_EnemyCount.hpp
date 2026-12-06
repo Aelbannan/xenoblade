@@ -16,10 +16,14 @@ struct CHelp_EnemyList {
     CHelp_EnemyListNode* mHead; // 0x4
 };
 
-class __declspec(novtable) CHelp_EnemyCount : public CHelp {
+class CHelp_EnemyCount : public CHelp {
 public:
-    void resetEnemyCount();
-    bool checkEnemyCountDone();
+    CHelp_EnemyCount(u32 owner, u32 param) : CHelp(owner, param) {
+        unkC = 0;
+    }
+
+    virtual void reset();
+    virtual UNKWORD isTriggered();
 
     s32 unkC; // 0xC
     u32 unk10; // 0x10

@@ -5,9 +5,13 @@
 
 namespace cf {
 // size: 0x10
-class __declspec(novtable) CHelp_Target : public CHelp {
+class CHelp_Target : public CHelp {
 public:
-    bool CHelp_UnkVirtualFunc3();
+    CHelp_Target(u32 owner, u32 param, s32 type) : CHelp(owner, param) {
+        unkC = type;
+    }
+
+    virtual UNKWORD isTriggered();
 
     s32 unkC; // 0xC
 };

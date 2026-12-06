@@ -4,10 +4,11 @@
 #include "kyoshin/help/CHelp.hpp"
 
 namespace cf {
-class __declspec(novtable) CHelp_ClosePartyMenu : public CHelpSwitch {
+class CHelp_ClosePartyMenu : public CHelpSwitch {
 public:
-    void checkHelpCondition();
-    bool isPartyMenuReady();
+    CHelp_ClosePartyMenu(u32 owner, u32 param) : CHelpSwitch(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf
 

@@ -3,11 +3,11 @@
 
 
 namespace cf {
-void CHelp_EnemyCount::resetEnemyCount() {
+void CHelp_EnemyCount::reset() {
     unkC = 0;
 }
 
-bool CHelp_EnemyCount::checkEnemyCountDone() {
+UNKWORD CHelp_EnemyCount::isTriggered() {
     if (unkC <= 0) {
         // Count active enemy entries in the circular list from getReslistC08.
         CHelp_EnemyList* list = getReslistC08();

@@ -4,7 +4,7 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-bool CHelp_GameOver::isAvailable() {
+UNKWORD CHelp_GameOver::isTriggered() {
     if (isHelpPopupReady(cf::CHelpManager::sInstance) == 0) {
         return false;
     }

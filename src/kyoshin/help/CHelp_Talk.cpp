@@ -11,8 +11,8 @@ void* findObjectById(int id);
 namespace cf {
 
 // Reset the talk help: enable the switch flag and clear the state byte.
-void CHelp_Talk::resetTalkHelp() {
-    CHelpSwitch::func_802B7CB0();
+void CHelp_Talk::reset() {
+    CHelpSwitch::reset();
     field_0x16 = false;
 }
 
@@ -25,7 +25,7 @@ void CHelp_Talk::resetTalkHelp() {
 // reproduces retail exactly.  Same cross-version scheduler split documented
 // for CtrlAct.cpp / CfCamEvent_1.cpp / code_800B06A4.cpp, which only match
 // under mw_version="GC/3.0a5.2".
-bool CHelp_Talk::isTalkHelpReady() {
+UNKWORD CHelp_Talk::isTriggered() {
     // Get the current voice action for player 0.
     CVoiceRec* voice = static_cast<CVoiceRec*>(MapFx_ResolveOwner(CfGameManager::getPlayer(0)));
     bool voiceActive = false;
@@ -39,8 +39,8 @@ bool CHelp_Talk::isTalkHelpReady() {
         }
     }
 
-    // Slot 0x20 is CHelpSwitch::func_802B7CE4 (not a Talk-only vf20).
-    if (!this->func_802B7CE4(voiceActive)) {
+    // Slot 0x20 is CHelpSwitch::changeSwitch (not a Talk-only vf20).
+    if (!changeSwitch(voiceActive)) {
         goto retFalse;
     }
 

@@ -5,9 +5,11 @@
 
 namespace cf {
 // size: 0xC (no extra members beyond CHelp).
-class __declspec(novtable) CHelp_EnemyEnable : public CHelp {
+class CHelp_EnemyEnable : public CHelp {
 public:
-    bool areAllEnemiesEnabled();
+    CHelp_EnemyEnable(u32 owner, u32 param) : CHelp(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 
 // Virtual-dispatch shim: the object returned by getEffOwner has a sub-object

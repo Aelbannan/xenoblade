@@ -1,17 +1,16 @@
 #include "kyoshin/help/CHelp.hpp"
 
-cf::CHelp::CHelp(u32 owner, u32 param) {
-    this->mOwner = owner;
-    this->vtbl() = &lbl_eu_8053B3A0;
-    this->mParam = param;
-}
-
 namespace cf {
 
+CHelp::CHelp(u32 owner, u32 param) {
+    mOwner = owner;
+    mParam = param;
+}
+
 void CHelp::dispatchHelp() {
-    UNKWORD a = this->CHelp_UnkVirtualFunc5();
-    UNKWORD b = this->CHelp_UnkVirtualFunc4();
-    CUICfManager_queueTutorialMenu(static_cast<u8>(mParam), b, a);
+    UNKWORD flag = getMenuFlag();
+    UNKWORD arg = getMenuArg();
+    CUICfManager_queueTutorialMenu(static_cast<u8>(mParam), arg, flag);
     CtrlRemote_SetSharedBit(mOwner, 1);
 }
 
@@ -25,21 +24,23 @@ void CHelp_ForwardPartyNotice() {
     MenuTutorialIsCreated();
 }
 
+namespace cf {
+
 // Close/refresh the party menu: UIWin_CreateMenuUpdate(mode 3) on this instance's
 // parameter, then re-arms the interface via CtrlRemote_SetSharedBit.
-void cf::CHelp::refreshPartyMenu() {
-    UIWin_CreateMenuUpdate(3, this->mParam, 0, 0);
-    CtrlRemote_SetSharedBit(this->mOwner, 1);
+void CHelp::refreshPartyMenu() {
+    UIWin_CreateMenuUpdate(3, mParam, 0, 0);
+    CtrlRemote_SetSharedBit(mOwner, 1);
 }
 
-void cf::CHelpSwitch::func_802B7CB0() {
+void CHelpSwitch::reset() {
     mFlag = 1;
 }
 
-u32 cf::CHelpSwitch::func_802B7CBC(u32 flag) {
+u32 CHelpSwitch::setSwitch(u32 flag) {
     u32 result = 0;
-    u32 prev = this->mFlag;
-    this->mFlag = static_cast<u8>(flag);
+    u32 prev = mFlag;
+    mFlag = static_cast<u8>(flag);
     if (prev == 0) {
         if (flag != 0) {
             result = 1;
@@ -48,9 +49,10 @@ u32 cf::CHelpSwitch::func_802B7CBC(u32 flag) {
     return result;
 }
 
-u32 cf::CHelpSwitch::func_802B7CE4(u8 flag) {
-    u8 prev = this->mFlag;
-    this->mFlag = flag;
+u32 CHelpSwitch::changeSwitch(u8 flag) {
+    u8 prev = mFlag;
+    mFlag = flag;
     return prev != flag;
 }
 
+} // namespace cf

@@ -16,8 +16,8 @@ public:
     CHelp_LandMark(u32 owner, u32 param, s32 landmarkId);
     virtual ~CHelp_LandMark();
 
-    virtual void CHelp_UnkVirtualFunc1();
-    virtual UNKWORD f10();
+    virtual void reset();
+    virtual UNKWORD isTriggered();
     virtual void FlagEvent1(int eventId, int arg2, int arg3);
 
     s32 mLandmarkId; // +0x10 name-guess: offset of the landmark flag event id from 0x20C8

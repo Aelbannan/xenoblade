@@ -96,15 +96,33 @@ struct CVoiceRec {
 };
 
 // CHelp_Talk inherits CHelpSwitch (mFlag at +0xC). Extra fields at +0x10..+0x16.
-class __declspec(novtable) CHelp_Talk : public CHelpSwitch {
+class CHelp_Talk : public CHelpSwitch {
 public:
-    void resetTalkHelp();
-    bool isTalkHelpReady();
+    CHelp_Talk(u32 owner, u32 param, s32 count, u8 flag14, u8 flag15) : CHelpSwitch(owner, param) {
+        field_0x10 = count;
+        field_0x14 = flag14;
+        field_0x15 = flag15;
+        field_0x16 = false;
+    }
+
+    virtual void reset();
+    virtual UNKWORD isTriggered();
 
     s32 field_0x10;  // 0x10 - compared (signed cmp) against a u16 from another object
     u8 field_0x14;   // 0x14 - flag checked before CtrlRemote_TouchBitByArg call
     u8 field_0x15;   // 0x15 - flag checked before final block
     bool field_0x16; // 0x16 - main state/result byte, read and written throughout
+};
+
+// TIPS variant: same trigger, but dispatchHelp refreshes the party menu instead of queueing the
+// tutorial popup. All virtuals are inline, so the vtable is emitted (weak) by
+// CHelpManager.o, the TU that constructs it.
+class CHelp_TalkTIPS : public CHelp_Talk {
+public:
+    CHelp_TalkTIPS(u32 owner, u32 param, s32 count, u8 flag14, u8 flag15)
+        : CHelp_Talk(owner, param, count, flag14, flag15) {}
+
+    virtual void dispatchHelp() { refreshPartyMenu(); }
 };
 
 } // namespace cf

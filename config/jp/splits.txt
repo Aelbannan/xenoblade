@@ -2352,15 +2352,20 @@ kyoshin/CTaskGameEvt.cpp:
 	.sdata      start:0x80665428 end:0x80665438
 
 kyoshin/cf/CHelpManager.cpp:
-	extab       start:0x80019BA8 end:0x80019C08
-	extabindex  start:0x80031E08 end:0x80031E98
-	.text       start:0x80295888 end:0x80296A04
+	extab       start:0x80019BA8 end:0x80019BF8
+	extabindex  start:0x80031E08 end:0x80031E80
+	.text       start:0x80295888 end:0x802968A8
 	.ctors      start:0x804F59CC end:0x804F59D0
 	.rodata     start:0x8050B438 end:0x8050B550
 	.data       start:0x8053C4E0 end:0x8053C8E0
 	.bss        start:0x8057A408 end:0x8057A9C8
 	.sdata      start:0x80665438 end:0x80665538
 	.sdata2     start:0x8066B470 end:0x8066B478
+
+kyoshin/cf/CHelpListHolder.cpp:
+	extab       start:0x80019BF8 end:0x80019C08
+	extabindex  start:0x80031E80 end:0x80031E98
+	.text       start:0x802968A8 end:0x80296A04
 
 kyoshin/code_80296898.cpp:
 	extab       start:0x80019C08 end:0x80019C20
@@ -2742,9 +2747,9 @@ kyoshin/menu/CMenuTitle.cpp:
 	.sdata2     start:0x8066B7D0 end:0x8066B7E0
 
 kyoshin/CTitle.cpp:
-	extab       start:0x8001BB54 end:0x8001BD48
-	extabindex  start:0x80033680 end:0x800338B4
-	.text       start:0x802B632C end:0x802B7BD4
+	extab       start:0x8001BB54 end:0x8001BD40
+	extabindex  start:0x80033680 end:0x800338A8
+	.text       start:0x802B632C end:0x802B7A90
 	.rodata     start:0x8050CA38 end:0x8050CBA0
 	.data       start:0x8053E908 end:0x8053EA90
 	.sdata      start:0x80665788 end:0x806657A0
@@ -2848,10 +2853,7 @@ kyoshin/help/CHelp_CloseQuestMenu.cpp:
 	.text       start:0x802B8604 end:0x802B864C
 
 kyoshin/help/CHelp_ShopBuy.cpp:
-	.text       start:0x802B864C end:0x802B8650
-
-kyoshin/help/CHelp_ShopSel.cpp:
-	.text       start:0x802B8650 end:0x802B8654
+	.text       start:0x802B864C end:0x802B8654
 
 kyoshin/help/CHelp_Sp.cpp:
 	extab       start:0x8001BE18 end:0x8001BE20
@@ -2870,6 +2872,11 @@ kyoshin/help/CHelp_Target.cpp:
 	.rodata     start:0x8050CD80 end:0x8050CD98
 	.data       start:0x8053EED8 end:0x8053EF00
 	.sdata      start:0x80665840 end:0x80665848
+
+kyoshin/help/CHelp_ToAttack.cpp:
+	extab       start:0x8001BD40 end:0x8001BD48
+	extabindex  start:0x800338A8 end:0x800338B4
+	.text       start:0x802B7A90 end:0x802B7BD4
 
 kyoshin/code_802B8A3C.cpp:
 	extab       start:0x8001BE38 end:0x8001BE84

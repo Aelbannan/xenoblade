@@ -6,7 +6,7 @@ extern char gmBdatNameText[0x24];
 
 namespace cf {
 
-void CHelp_EndEvent::checkEndEventState() {
+UNKWORD CHelp_EndEvent::isTriggered() {
     u32 v;
 
     if (unk10 != NULL) {
@@ -21,7 +21,7 @@ void CHelp_EndEvent::checkEndEventState() {
         v = (gmGameFlags >> 22) & 1;
     }
 
-    this->func_802B7CBC(v == 0);
+    return setSwitch(v == 0);
 }
 
 } // namespace cf

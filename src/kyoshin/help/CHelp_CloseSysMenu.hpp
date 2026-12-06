@@ -5,9 +5,11 @@
 #include "kyoshin/help/CHelp.hpp"
 
 namespace cf {
-class __declspec(novtable) CHelp_CloseSysMenu : public CHelpSwitch {
+class CHelp_CloseSysMenu : public CHelpSwitch {
 public:
-    void updateCloseSysHelp();
+    CHelp_CloseSysMenu(u32 owner, u32 param) : CHelpSwitch(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf
 

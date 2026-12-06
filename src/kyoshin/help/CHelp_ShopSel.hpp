@@ -6,11 +6,13 @@
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-void MenuShopSellIsCreated();
+int MenuShopSellIsCreated();
 
 namespace cf {
-class __declspec(novtable) CHelp_ShopSel : public CHelp {
+class CHelp_ShopSel : public CHelp {
 public:
-    void checkShopSel();
+    CHelp_ShopSel(u32 owner, u32 param) : CHelp(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf

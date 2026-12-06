@@ -635,7 +635,7 @@ void KyoshinHeap_Shutdown();
 // --- UnkClass_8007DAE0::init / func_8008566C imports (retail C-linkage names)
 extern "C" void __ct__8009D604();
 extern "C" void __dt__801570F0();
-extern "C" void* __ct__Q22cf12CHelpManagerFv(void*);
+extern "C" void __ct__Q22cf12CHelpManagerFv(void*);
 void CCharVoiceMan_CreateSingleton();
 extern "C" CProcess* create__Q22cf9CfPadTaskFP8CProcess(CProcess* parent,
                                                           void* scene);

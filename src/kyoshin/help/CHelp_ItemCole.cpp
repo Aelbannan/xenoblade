@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-u8 CHelp_ItemCole::getItemCole() {
+UNKWORD CHelp_ItemCole::isTriggered() {
     return cf::CHelpManager::sInstance->mField14;
 }
 } // namespace cf

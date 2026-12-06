@@ -5,9 +5,11 @@
 
 namespace cf {
 
-class __declspec(novtable) CHelp_ArtsAttack : public CHelpSwitch {
+class CHelp_ArtsAttack : public CHelpSwitch {
 public:
-    u32 checkHelpCondition();
+    CHelp_ArtsAttack(u32 owner, u32 param) : CHelpSwitch(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 
 } // namespace cf

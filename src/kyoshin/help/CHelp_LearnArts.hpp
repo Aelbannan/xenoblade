@@ -5,10 +5,14 @@
 
 namespace cf {
 // size: 0xF
-class __declspec(novtable) CHelp_LearnArts : public CHelp {
+class CHelp_LearnArts : public CHelp {
 public:
-    bool isLearnArtsReady();
-    void isHelpAvailable();
+    CHelp_LearnArts(u32 owner, u32 param, s16 wpnTypeCount) : CHelp(owner, param) {
+        mWpnTypeCount = wpnTypeCount;
+    }
+
+    virtual void reset();
+    virtual UNKWORD isTriggered();
 
     s16 mWpnTypeCount; // 0xC
     u8 mLearnArtsFlag; // 0xE
@@ -25,5 +29,3 @@ u32 GetItemMulti_IsActiveFlag();
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
 bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j);
 
-// "wpn_type" BDAT column-name string (retail .rodata label, owning TU or extern).
-extern u8 lbl_eu_805138AC[];

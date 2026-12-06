@@ -2,7 +2,7 @@
 #include "kyoshin/makecrystal/CMenuMakeCrystal.hpp"
 
 namespace cf {
-bool CHelp_EtherMake::isEtherReady() {
+UNKWORD CHelp_EtherMake::isTriggered() {
     u32 result = 0;
     if (MakeCrystalIsCreated() != 0) {
         if (MakeCrystalGetWinData() != 0) {
@@ -12,7 +12,7 @@ bool CHelp_EtherMake::isEtherReady() {
     return result != 0;
 }
 
-void CHelp_EtherMake::notifyEther() {
-    MakeCrystalGetWinData();
+UNKWORD CHelp_EtherMake::getMenuArg() {
+    return (UNKWORD)MakeCrystalGetWinData();
 }
 } // namespace cf

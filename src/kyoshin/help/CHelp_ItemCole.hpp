@@ -5,8 +5,10 @@
 
 
 namespace cf {
-class __declspec(novtable) CHelp_ItemCole : public CHelp {
+class CHelp_ItemCole : public CHelp {
 public:
-    u8 getItemCole();
+    CHelp_ItemCole(u32 owner, u32 param) : CHelp(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf

@@ -4,9 +4,11 @@
 #include "kyoshin/help/CHelp.hpp"
 
 namespace cf {
-class __declspec(novtable) CHelp_CkKizuna : public CHelpSwitch {
+class CHelp_CkKizuna : public CHelpSwitch {
 public:
-    void checkKizunaTalkClosed(); // was func_802B7DEC (retail 0x802BA85C)
+    CHelp_CkKizuna(u32 owner, u32 param) : CHelpSwitch(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf
 

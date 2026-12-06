@@ -9,8 +9,10 @@
 bool ItemEx_HasInstance();
 
 namespace cf {
-class __declspec(novtable) CHelp_Exchange : public CHelp {
+class CHelp_Exchange : public CHelp {
 public:
-    void checkExchangeState();
+    CHelp_Exchange(u32 owner, u32 param) : CHelp(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf

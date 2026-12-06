@@ -6,7 +6,7 @@
 
 
 namespace cf {
-bool CHelp_Sp::isSpThresholdMet() {
+UNKWORD CHelp_Sp::isTriggered() {
     CfObjectPc* objPc = getCfObjectPc(CfGameManager::getPlayer(0));
     if (objPc != nullptr) {
         // Retail CfObjectPc vtable +0x160 is CActorParam_UnkVirtualFunc51

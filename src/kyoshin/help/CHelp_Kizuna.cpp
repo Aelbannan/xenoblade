@@ -3,7 +3,7 @@
 #include "kyoshin/cf/CHelpManager.hpp"
 
 namespace cf {
-u8 CHelp_Kizuna::isKizunaFlag() {
+UNKWORD CHelp_Kizuna::isTriggered() {
     return cf::CHelpManager::sInstance->mField15;
 }
 } // namespace cf

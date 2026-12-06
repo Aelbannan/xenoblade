@@ -8,7 +8,7 @@
 
 namespace cf {
 
-u32 CHelp_ArtsAttack::checkHelpCondition() {
+UNKWORD CHelp_ArtsAttack::isTriggered() {
     CfObjectPc* objPc = getCfObjectPc(CfGameManager::getPlayer(0));
 
     if (objPc != nullptr) {
@@ -19,7 +19,7 @@ u32 CHelp_ArtsAttack::checkHelpCondition() {
         u32 funcResult = testActorStatus(objPc, &localVal, 0xA);
         u32 boolVal = funcResult == 0;
 
-        return this->func_802B7CBC(boolVal);
+        return setSwitch(boolVal);
     }
 
     return false;

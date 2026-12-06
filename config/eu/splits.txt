@@ -1352,10 +1352,15 @@ kyoshin/CTaskGameEvt.cpp:
 	.text       start:0x80297B60 end:0x80297E84
 
 kyoshin/cf/CHelpManager.cpp:
-	extab       start:0x80019C50 end:0x80019CB0
-	extabindex  start:0x800320A4 end:0x80032134
-	.text       start:0x80297E84 end:0x80299000
+	extab       start:0x80019C50 end:0x80019CA0
+	extabindex  start:0x800320A4 end:0x8003211C
+	.text       start:0x80297E84 end:0x80298EA4
 	.ctors      start:0x804FA08C end:0x804FA090
+
+kyoshin/cf/CHelpListHolder.cpp:
+	extab       start:0x80019CA0 end:0x80019CB0
+	extabindex  start:0x8003211C end:0x80032134
+	.text       start:0x80298EA4 end:0x80299000
 
 kyoshin/code_80296898.cpp:
 	extab       start:0x80019CB0 end:0x80019CC8
@@ -1579,9 +1584,9 @@ kyoshin/menu/CMenuTitle.cpp:
 	.text       start:0x802B885C end:0x802B8D9C
 
 kyoshin/CTitle.cpp:
-	extab       start:0x8001BC00 end:0x8001BDF4
-	extabindex  start:0x80033940 end:0x80033B74
-	.text       start:0x802B8D9C end:0x802BA644
+	extab       start:0x8001BC00 end:0x8001BDEC
+	extabindex  start:0x80033940 end:0x80033B68
+	.text       start:0x802B8D9C end:0x802BA500
 
 kyoshin/help/CHelp.cpp:
 	extab       start:0x8001BDF4 end:0x8001BE04
@@ -1676,10 +1681,7 @@ kyoshin/help/CHelp_CloseQuestMenu.cpp:
 	.text       start:0x802BB074 end:0x802BB0BC
 
 kyoshin/help/CHelp_ShopBuy.cpp:
-	.text       start:0x802BB0BC end:0x802BB0C0
-
-kyoshin/help/CHelp_ShopSel.cpp:
-	.text       start:0x802BB0C0 end:0x802BB0C4
+	.text       start:0x802BB0BC end:0x802BB0C4
 
 kyoshin/help/CHelp_Sp.cpp:
 	extab       start:0x8001BEC4 end:0x8001BECC
@@ -1695,6 +1697,11 @@ kyoshin/help/CHelp_Target.cpp:
 	extab       start:0x8001BEDC end:0x8001BEE4
 	extabindex  start:0x80033C94 end:0x80033CA0
 	.text       start:0x802BB338 end:0x802BB4AC
+
+kyoshin/help/CHelp_ToAttack.cpp:
+	extab       start:0x8001BDEC end:0x8001BDF4
+	extabindex  start:0x80033B68 end:0x80033B74
+	.text       start:0x802BA500 end:0x802BA644
 
 kyoshin/code_802B8A3C.cpp:
 	extab       start:0x8001BEE4 end:0x8001BF30

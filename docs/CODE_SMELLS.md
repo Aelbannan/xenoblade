@@ -7,15 +7,15 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 695 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 696 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
 | extern "C" (total lines) | 7792 |
 | extern "C" declarations (non-lbl_*, imports) | 3330 |
 | extern "C" definitions (forced names) | 1791 |
-| `self`/register-style params | 9013 |
-| `void*` (params + locals) | 6125 |
+| `self`/register-style params | 9011 |
+| `void*` (params + locals) | 6158 |
 | raw pointer offset arithmetic | 1990 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
@@ -48,17 +48,17 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4247 | 537876 |
-| accepted but dirty | 3867 | 590408 |
-| accepted, body unlocated | 3397 | 275044 |
+| **clean** | 4216 | 535748 |
+| accepted but dirty | 3866 | 590392 |
+| accepted, body unlocated | 3429 | 277188 |
 
-- Clean TUs (every target clean): **90** / 667
+- Clean TUs (every target clean): **70** / 668
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2435 |
+| self | 2434 |
 | void* | 1395 |
 | extC-def | 1129 |
 | extC-decl | 289 |
@@ -93,14 +93,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3482  |  inside accepted functions: **579**  |  unmatched: 2903
+- expression sites: 3482  |  inside accepted functions: **578**  |  unmatched: 2904
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1521 | 285 |
 | `ptr_offset_deref` | 777 | 92 |
 | `cast_byte_offset_deref` | 512 | 88 |
-| `reinterpret_arith` | 336 | 66 |
+| `reinterpret_arith` | 336 | 65 |
 | `subscript_on_cast` | 315 | 38 |
 | `cast_int_arith` | 21 | 10 |
 
@@ -450,7 +450,8 @@ Top TUs by view debt:
 | src/kyoshin/cf/CBattleManager.cpp | 88 | 8 | 278 | 307 | 356 | 43 | 0 | 0 | 130 | 0 | 0 | 0 | 363 | 11 |
 | src/kyoshin/cf/CCharEffect.cpp | 0 | 1 | 14 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CCharEffectEne.cpp | 3 | 1 | 8 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 9 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CHelpListHolder.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 5 | 34 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 33 | 87 | 63 | 10 | 7 | 0 | 0 | 29 | 0 | 0 | 0 | 30 | 3 |
 | src/kyoshin/cf/CMcaFile.cpp | 1 | 2 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
@@ -580,7 +581,7 @@ Top TUs by view debt:
 | src/kyoshin/code_80296E20.cpp | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/code_802B9064.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/help/CHelp_ArtsAttack.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/help/CHelp_ArtsAttack.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/help/CHelp_EnemyEnable.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/help/CHelp_Talk.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/help/CHelp_Target.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3937,14 +3938,20 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_params": 8,
   "void_ptr": 15
  },
+ "src/kyoshin/cf/CHelpListHolder.cpp": {
+  "asm_insn_shim": 0,
+  "init_side_effect": 0,
+  "schedule_pragma": 0,
+  "self_params": 2
+ },
  "src/kyoshin/cf/CHelpManager.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_def": 3,
   "goto_count": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 9,
-  "void_ptr": 1
+  "self_params": 5,
+  "void_ptr": 34
  },
  "src/kyoshin/cf/CInfoCf.cpp": {
   "asm_insn_shim": 0,
@@ -5321,7 +5328,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "init_side_effect": 0,
   "ptr_sites": 1,
-  "ptr_sites_accepted": 1,
   "schedule_pragma": 0
  },
  "src/kyoshin/help/CHelp_ArtsSet.cpp": {
@@ -5421,11 +5427,6 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "schedule_pragma": 0
  },
- "src/kyoshin/help/CHelp_ShopSel.cpp": {
-  "asm_insn_shim": 0,
-  "init_side_effect": 0,
-  "schedule_pragma": 0
- },
  "src/kyoshin/help/CHelp_Sp.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
@@ -5443,6 +5444,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "schedule_pragma": 0,
   "void_ptr": 1
+ },
+ "src/kyoshin/help/CHelp_ToAttack.cpp": {
+  "asm_insn_shim": 0,
+  "init_side_effect": 0,
+  "schedule_pragma": 0
  },
  "src/kyoshin/main.cpp": {
   "asm_insn_shim": 0,

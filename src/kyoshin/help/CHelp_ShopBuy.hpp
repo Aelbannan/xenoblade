@@ -6,11 +6,13 @@
 // ---------------------------------------------------------------------------
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
-void ShopBuy_HasInstance();
+int ShopBuy_HasInstance();
 
 namespace cf {
-class __declspec(novtable) CHelp_ShopBuy : public CHelp {
+class CHelp_ShopBuy : public CHelp {
 public:
-    void checkHelpCondition();
+    CHelp_ShopBuy(u32 owner, u32 param) : CHelp(owner, param) {}
+
+    virtual UNKWORD isTriggered();
 };
 } // namespace cf

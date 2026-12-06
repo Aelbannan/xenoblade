@@ -8,14 +8,13 @@
 
 namespace cf {
 
-// Trivial flag reset; kept before isLearnArtsReady to mirror retail TU order.
-void CHelp_LearnArts::isHelpAvailable() {
+// Trivial flag reset; kept before isTriggered to mirror retail TU order.
+void CHelp_LearnArts::reset() {
     mLearnArtsFlag = 0;
 }
 
-bool CHelp_LearnArts::isLearnArtsReady() {
+UNKWORD CHelp_LearnArts::isTriggered() {
     int bound;
-    const char* colName;
     s16 threshold;
     u8* artsBase;
     u8 byteVal;
@@ -50,10 +49,9 @@ bool CHelp_LearnArts::isLearnArtsReady() {
     cf::CHelpManager::sInstance->mLearnArtsFlag = 0;
     threshold = mWpnTypeCount;
     for (int character = 1; character <= 13; ++character) {
-        colName = (const char*)lbl_eu_805138AC;
         cf::CtrlObjectParamArtsSlotOwner* charData = (cf::CtrlObjectParamArtsSlotOwner*)CtrlObjectParam_GetCharEntry((u16)character);
         artsBase = charData->rows;
-        col.v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, colName, charData->field_0C);
+        col.v = getBdatStringColumnValue(::cf::CfBdat::spItmWpnListFileData, "wpn_type", charData->field_0C);
         byteVal = col.b[0];
         bound = ((s16)character == 1) ? 8 : 16;
         counter = 0;

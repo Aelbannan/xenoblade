@@ -14,7 +14,7 @@ CHelp_LandMark::~CHelp_LandMark() {
     CtrlRemote_ResetSlotArrayByIndex((u32)static_cast<IFlagEvent*>(this));
 }
 
-void CHelp_LandMark::CHelp_UnkVirtualFunc1() {
+void CHelp_LandMark::reset() {
     mTimer = 0;
     mSavedFlags = 0;
 }
@@ -31,7 +31,7 @@ void CHelp_LandMark::FlagEvent1(int eventId, int arg2, int arg3) {
     mTimer = 75;
 }
 
-UNKWORD CHelp_LandMark::f10() {
+UNKWORD CHelp_LandMark::isTriggered() {
     if (mTimer <= 0) {
         return 0;
     }

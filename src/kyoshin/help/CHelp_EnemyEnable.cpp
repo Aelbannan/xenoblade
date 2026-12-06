@@ -15,7 +15,7 @@ namespace cf {
 // Active-state gate used by the Help subsystem: returns true only when every
 // currently-spawned object reports its "enable" flag (the sub-object's vtable
 // slot 0x74) as set. Walks the circular CfGimmickList sentinel-headed list.
-bool CHelp_EnemyEnable::areAllEnemiesEnabled() {
+UNKWORD CHelp_EnemyEnable::isTriggered() {
     CfGimmickList* list = getReslistB48();
     CfGimmickListNode* cur = list->head->next;
 

@@ -2348,9 +2348,9 @@ kyoshin/CTaskGameEvt.cpp:
 	.rodata        start:0x8050fdd8 end:0x8050fe00
 	.sdata        start:0x80662b30 end:0x80662b40
 kyoshin/cf/CHelpManager.cpp:
-	extab       start:0x80019C50 end:0x80019CB0
-	extabindex  start:0x800320A4 end:0x80032134
-	.text       start:0x80297E84 end:0x80299000
+	extab       start:0x80019C50 end:0x80019CA0
+	extabindex  start:0x800320A4 end:0x8003211C
+	.text       start:0x80297E84 end:0x80298EA4
 	.ctors      start:0x804FA08C end:0x804FA090
 
 	.bss        start:0x80576d08 end:0x805772c8
@@ -2359,6 +2359,11 @@ kyoshin/cf/CHelpManager.cpp:
 	.sdata        start:0x80662B40 end:0x80662C40
 	.sbss        start:0x80664a10 end:0x80664a18
 	.sdata2        start:0x80668bc8 end:0x80668bd0
+kyoshin/cf/CHelpListHolder.cpp:
+	extab       start:0x80019CA0 end:0x80019CB0
+	extabindex  start:0x8003211C end:0x80032134
+	.text       start:0x80298EA4 end:0x80299000
+
 kyoshin/code_80296898.cpp:
 	extab       start:0x80019CB0 end:0x80019CC8
 	extabindex  start:0x80032134 end:0x80032158
@@ -2729,130 +2734,196 @@ kyoshin/menu/CMenuTitle.cpp:
 	.sdata2        start:0x80668fd0 end:0x80668fe0
 	.sbss        start:0x80664c30 end:0x80664c38
 kyoshin/CTitle.cpp:
-	extab       start:0x8001BC00 end:0x8001BDF4
-	extabindex  start:0x80033940 end:0x80033B74
-	.text       start:0x802B8D9C end:0x802BA644
+	extab       start:0x8001BC00 end:0x8001BDEC
+	extabindex  start:0x80033940 end:0x80033B68
+	.text       start:0x802B8D9C end:0x802BA500
 
-	.data        start:0x8053b1f0 end:0x8053b378
+	.data        start:0x8053b1f0 end:0x8053B378
 	.rodata        start:0x80513610 end:0x80513778
 	.sbss        start:0x80664c38 end:0x80664c40
-	.sdata        start:0x80662e60 end:0x80662e78
+	.sdata        start:0x80662e60 end:0x80662E78
 	.sdata2        start:0x80668fe0 end:0x80669000
+
+kyoshin/help/CHelp_ToAttack.cpp:
+	extab       start:0x8001BDEC end:0x8001BDF4
+	extabindex  start:0x80033B68 end:0x80033B74
+	.text       start:0x802BA500 end:0x802BA644
+	.data       start:0x8053B378 end:0x8053B3A0
+	.sdata      start:0x80662E78 end:0x80662E80
+	.rodata     start:0x80513778 end:0x80513790
+
 kyoshin/help/CHelp.cpp:
 	extab       start:0x8001BDF4 end:0x8001BE04
 	extabindex  start:0x80033B74 end:0x80033B8C
 	.text       start:0x802BA644 end:0x802BA770
+	.data       start:0x8053B3A0 end:0x8053B3C0
 
 kyoshin/help/CHelp_ArtsAttack.cpp:
 	extab       start:0x8001BE04 end:0x8001BE0C
 	extabindex  start:0x80033B8C end:0x80033B98
 	.text       start:0x802BA770 end:0x802BA80C
+	.data       start:0x8053B3C0 end:0x8053B3F8
+	.sdata      start:0x80662E80 end:0x80662E88
+	.rodata     start:0x80513790 end:0x805137A8
 
 kyoshin/help/CHelp_ArtsSet.cpp:
 	extab       start:0x8001BE0C end:0x8001BE14
 	extabindex  start:0x80033B98 end:0x80033BA4
 	.text       start:0x802BA80C end:0x802BA85C
+	.data       start:0x8053B3F8 end:0x8053B420
+	.sdata      start:0x80662E88 end:0x80662E90
+	.rodata     start:0x805137A8 end:0x805137C0
 
 kyoshin/help/CHelp_CkKizuna.cpp:
 	extab       start:0x8001BE14 end:0x8001BE1C
 	extabindex  start:0x80033BA4 end:0x80033BB0
 	.text       start:0x802BA85C end:0x802BA8A4
+	.data       start:0x8053B420 end:0x8053B458
+	.sdata      start:0x80662E90 end:0x80662E98
+	.rodata     start:0x805137C0 end:0x805137D8
 
 kyoshin/help/CHelp_CloseItemMenu.cpp:
 	extab       start:0x8001BE1C end:0x8001BE24
 	extabindex  start:0x80033BB0 end:0x80033BBC
 	.text       start:0x802BA8A4 end:0x802BA8EC
+	.data       start:0x8053B458 end:0x8053B490
+	.sdata      start:0x80662E98 end:0x80662EA0
+	.rodata     start:0x805137D8 end:0x805137F0
 
 kyoshin/help/CHelp_CloseSysMenu.cpp:
 	extab       start:0x8001BE24 end:0x8001BE2C
 	extabindex  start:0x80033BBC end:0x80033BC8
 	.text       start:0x802BA8EC end:0x802BA934
+	.data       start:0x8053B490 end:0x8053B4C8
+	.sdata      start:0x80662EA0 end:0x80662EA8
+	.rodata     start:0x805137F0 end:0x80513808
 
 kyoshin/help/CHelp_EndEvent.cpp:
 	extab       start:0x8001BE2C end:0x8001BE34
 	extabindex  start:0x80033BC8 end:0x80033BD4
 	.text       start:0x802BA934 end:0x802BA9C4
+	.data       start:0x8053B4C8 end:0x8053B4F0
 
 kyoshin/help/CHelp_EnemyCount.cpp:
 	extab       start:0x8001BE34 end:0x8001BE3C
 	extabindex  start:0x80033BD4 end:0x80033BE0
 	.text       start:0x802BA9C4 end:0x802BAA98
+	.data       start:0x8053B4F0 end:0x8053B518
+	.sdata      start:0x80662EA8 end:0x80662EB0
+	.rodata     start:0x80513808 end:0x80513820
 
 kyoshin/help/CHelp_EnemyEnable.cpp:
 	extab       start:0x8001BE3C end:0x8001BE44
 	extabindex  start:0x80033BE0 end:0x80033BEC
 	.text       start:0x802BAA98 end:0x802BAB14
+	.data       start:0x8053B518 end:0x8053B540
+	.sdata      start:0x80662EB0 end:0x80662EB8
+	.rodata     start:0x80513820 end:0x80513838
 
 kyoshin/help/CHelp_EtherMake.cpp:
 	extab       start:0x8001BE44 end:0x8001BE4C
 	extabindex  start:0x80033BEC end:0x80033BF8
 	.text       start:0x802BAB14 end:0x802BAB60
+	.data       start:0x8053B540 end:0x8053B560
 
 kyoshin/help/CHelp_Exchange.cpp:
 	.text       start:0x802BAB60 end:0x802BAB64
+	.data       start:0x8053B560 end:0x8053B588
+	.sdata      start:0x80662EB8 end:0x80662EC0
+	.rodata     start:0x80513838 end:0x80513850
 
 kyoshin/help/CHelp_GameOver.cpp:
 	extab       start:0x8001BE4C end:0x8001BE54
 	extabindex  start:0x80033BF8 end:0x80033C04
 	.text       start:0x802BAB64 end:0x802BABF0
+	.data       start:0x8053B588 end:0x8053B5B0
+	.sdata      start:0x80662EC0 end:0x80662EC8
+	.rodata     start:0x80513850 end:0x80513868
 
 kyoshin/help/CHelp_ItemCole.cpp:
 	.text       start:0x802BABF0 end:0x802BABFC
+	.data       start:0x8053B5B0 end:0x8053B5D8
+	.sdata      start:0x80662EC8 end:0x80662ED0
+	.rodata     start:0x80513868 end:0x80513880
 
 kyoshin/help/CHelp_Kizuna.cpp:
 	.text       start:0x802BABFC end:0x802BAC08
+	.data       start:0x8053B5D8 end:0x8053B5F8
 
 kyoshin/help/CHelp_LandMark.cpp:
 	extab       start:0x8001BE54 end:0x8001BE9C
 	extabindex  start:0x80033C04 end:0x80033C34
 	.text       start:0x802BAC08 end:0x802BAE08
-	.data       start:0x8053B378 end:0x8053B7E8
-	.sdata      start:0x80662E78 end:0x80662F20
+	.data       start:0x8053B5F8 end:0x8053B638
+	.sdata      start:0x80662ED0 end:0x80662ED8
+	.rodata     start:0x80513880 end:0x80513898
 
 kyoshin/help/CHelp_LearnArts.cpp:
 	extab       start:0x8001BE9C end:0x8001BEA4
 	extabindex  start:0x80033C34 end:0x80033C40
 	.text       start:0x802BAE08 end:0x802BAF5C
+	.data       start:0x8053B638 end:0x8053B660
+	.sdata      start:0x80662ED8 end:0x80662EE0
+	.rodata     start:0x80513898 end:0x805138B8
 
 kyoshin/help/CHelp_ClosePartyMenu.cpp:
 	extab       start:0x8001BEA4 end:0x8001BEB4
 	extabindex  start:0x80033C40 end:0x80033C58
 	.text       start:0x802BAF5C end:0x802BB00C
+	.data       start:0x8053B660 end:0x8053B698
+	.sdata      start:0x80662EE0 end:0x80662EE8
+	.rodata     start:0x805138B8 end:0x805138D8
 
 kyoshin/help/CHelp_OpenPartyMenu.cpp:
 	.text       start:0x802BB00C end:0x802BB014
+	.data       start:0x8053B698 end:0x8053B6C0
+	.sdata      start:0x80662EE8 end:0x80662EF0
+	.rodata     start:0x805138D8 end:0x805138F0
 
 kyoshin/help/CHelp_Pg.cpp:
 	extab       start:0x8001BEB4 end:0x8001BEBC
 	extabindex  start:0x80033C58 end:0x80033C64
 	.text       start:0x802BB014 end:0x802BB074
+	.data       start:0x8053B6C0 end:0x8053B6E8
+	.sdata      start:0x80662EF0 end:0x80662EF8
+	.rodata     start:0x805138F0 end:0x80513900
 
 	.sdata2        start:0x80669000 end:0x80669008
 kyoshin/help/CHelp_CloseQuestMenu.cpp:
 	extab       start:0x8001BEBC end:0x8001BEC4
 	extabindex  start:0x80033C64 end:0x80033C70
 	.text       start:0x802BB074 end:0x802BB0BC
+	.data       start:0x8053B6E8 end:0x8053B720
+	.sdata      start:0x80662EF8 end:0x80662F00
+	.rodata     start:0x80513900 end:0x80513920
 
 kyoshin/help/CHelp_ShopBuy.cpp:
-	.text       start:0x802BB0BC end:0x802BB0C0
-
-kyoshin/help/CHelp_ShopSel.cpp:
-	.text       start:0x802BB0C0 end:0x802BB0C4
+	.text       start:0x802BB0BC end:0x802BB0C4
+	.data       start:0x8053B720 end:0x8053B770
+	.sdata      start:0x80662F00 end:0x80662F10
+	.rodata     start:0x80513920 end:0x80513948
 
 kyoshin/help/CHelp_Sp.cpp:
 	extab       start:0x8001BEC4 end:0x8001BECC
 	extabindex  start:0x80033C70 end:0x80033C7C
 	.text       start:0x802BB0C4 end:0x802BB12C
+	.data       start:0x8053B770 end:0x8053B798
+	.sdata      start:0x80662F10 end:0x80662F18
+	.rodata     start:0x80513948 end:0x80513958
 
 kyoshin/help/CHelp_Talk.cpp:
 	extab       start:0x8001BECC end:0x8001BEDC
 	extabindex  start:0x80033C7C end:0x80033C94
 	.text       start:0x802BB12C end:0x802BB338
+	.data       start:0x8053B798 end:0x8053B7C0
 
 kyoshin/help/CHelp_Target.cpp:
 	extab       start:0x8001BEDC end:0x8001BEE4
 	extabindex  start:0x80033C94 end:0x80033CA0
 	.text       start:0x802BB338 end:0x802BB4AC
+	.data       start:0x8053B7C0 end:0x8053B7E8
+	.sdata      start:0x80662F18 end:0x80662F20
+	.rodata     start:0x80513958 end:0x80513970
 
 kyoshin/code_802B8A3C.cpp:
 	extab       start:0x8001BEE4 end:0x8001BF30
@@ -2860,7 +2931,7 @@ kyoshin/code_802B8A3C.cpp:
 	.text       start:0x802BB4AC end:0x802BB9E0
 
 	.data        start:0x8053B7E8 end:0x8053B880
-	.rodata        start:0x80513778 end:0x80513988
+	.rodata        start:0x80513970 end:0x80513988
 	.sdata        start:0x80662F20 end:0x80662F28
 kyoshin/plugin/pluginVoice.cpp:
 	extab       start:0x8001BF30 end:0x8001BF38

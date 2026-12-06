@@ -41,6 +41,3 @@ struct CScnGroupTailLayout {
 void* RootNw4r_AllocBuf(MEMAllocator* alloc, u32 size);
 void RootNw4r_FreeBuf(MEMAllocator* alloc, void* block);
 
-// Second-stage bloom constructor (defined in CScnBloom.cpp).
-#include "libs/monolib/src/scn/CScnBloom.hpp"
-CScnBloom* CScnBloom_InitWithView(CScnBloom* self, CView* view);

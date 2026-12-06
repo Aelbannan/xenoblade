@@ -12,13 +12,10 @@
 #include "monolib/scn/CScn.hpp"
 #include <revolution/MEM.h>
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void* __dt__8049A0D0(void* self, int flag);
-
 class CScnRootNw4r;  // fwd (imports below reference it)
 
 // Opaque resource owned at CScnRootNw4r::field_0x14 (torn down by the
-// retail deleting-dtor helper __dt__8049A0D0).
+// CScnBloomView deleting dtor).
 struct CScnRootNw4rRes;
 
 /*
@@ -112,12 +109,8 @@ extern "C" void resetGXStateA__8CGXCacheFv(CGXCache* cache);
 extern const char lbl_eu_8056E720[];
 extern const char lbl_eu_8056E6F8[];
 
-// Bloom post-effect owned at CScnRootNw4r::field_0x14 (defined in
-// libs/monolib/src/scn/CScnBloom.cpp).
-class CScnBloom;
-void CScnBloom_RenderFullRes(CScnBloom* bloom);
-void CScnBloom_RenderCached(CScnBloom* bloom);
-void CScnBloom_RenderHalfRes(CScnBloom* bloom);
+// Bloom post-effect owned at CScnRootNw4r::field_0x14.
+class CScnBloomView;
 
 // Scene-item model pool item drawn through the kind-1 draw list.
 class CScnItemModel;
@@ -178,13 +171,13 @@ public:
     virtual u32 getGroupHandle();
     virtual u32 getBaseHandle() { return mGroup[0].mHandle; }
     virtual u32 getAllocHandle();
-    virtual CScnBloom* getBloom();
+    virtual CScnBloomView* getBloom();
     virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
                                          nw4r::g3d::ScnObj* obj, u32 param,
                                          void* info);
 
     nw4r::g3d::ScnRoot* mScnRoot;     // +0x10 (nw4r scene root)
-    CScnBloom* mBloom;                // +0x14 (bloom post-effect)
+    CScnBloomView* mBloom;            // +0x14 (bloom post-effect)
     u8 mFrameDone;                    // +0x18 (frame-updated flag)
     u8 mInBloomPass;                  // +0x19 (draw-in-progress flag)
     u8 mRedrawReq;                    // +0x1A (redraw-request latch)

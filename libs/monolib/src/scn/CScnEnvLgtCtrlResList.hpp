@@ -38,7 +38,7 @@ struct CScnItemModelNw4rOwner;  // full definition in CScnItemModelNw4r.hpp
 // Forward decls for the blend/bloom objects owned by the reslist (full
 // definitions in CScnEnvLgtCtrl.hpp; __dt__804C0E48 releases them through these).
 struct CScnEnvLgtBlend;
-struct CScnEnvLgtBloom;
+class CScnBloom;
 
 struct CScnEnvLgtCtrlLgtParamCtl;
 
@@ -61,7 +61,7 @@ struct CScnEnvLgtCtrlResList {
     CScnItemModelNw4rOwner* mOwner;    // +0x04 scene owner (Scn_CallUnk8C_V8 arg)
     CScnEnvLgtCtrlIScnResBase base;    // +0x08 _reslist_base<IScnEnvCtl>
     CScnEnvLgtBlend* field_0x28;       // +0x28 blend object (released via vtable slot 2)
-    CScnEnvLgtBloom* field_0x2C;       // +0x2C bloom object (main vtable at +0x80, slot 7)
+    CScnBloom* field_0x2C;             // +0x2C bloom filter
     CScnEnvLgtCtrlLgtParamCtl* field_0x30;  // +0x30 light-param control (Scn_CallUnk8C_V11)
     f32 field_0x34;                    // +0x34 slot-blend weight (scnLgtPushSlotBlend)
     f32 field_0x38;                    // +0x38 slot-blend direction (scnLgtPushSlotBlend)

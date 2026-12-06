@@ -31,7 +31,7 @@
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"
 #include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"  // getScnRootSlot10 / Scn_GetFrameDelta queries
 #include "libs/monolib/src/scn/CScnFogMan.hpp"
-#include "libs/monolib/src/scn/CScnBloom.hpp"  // real CScnBloom::mView blend slot
+#include "monolib/scn/CScnBloom.hpp"
 #include "monolib/math/CVec4.hpp"       // ml::CVec4 (scnLgtDispatchEnv slot/walk vecs)
 // The catalog header declares the post-update hook ScnEnvLgt_noopF940 as (void),
 // which conflicts with the real signature declared in CScnEnvLgtCtrl.hpp
@@ -617,7 +617,7 @@ void scnLgtUpdateSceneLights(CScnEnvLgtCtrlResList* self) {
     ((CScnFogMan*)(self->mOwner)->field_0x78)
         ->field_0x24 = timeout;
     if (hitB == 0) {
-        self->field_0x2C->field_0x50 &= ~2;
+        self->field_0x2C->mFlags &= ~2;
     }
     if (hitA == 0 && (self->flags & 0x80)) {
         scnLgtPushSlotBlend(self, flag);
@@ -2042,9 +2042,7 @@ void* __dt__804C0E48(CScnEnvLgtCtrlResList* self, int deleting) {
                 self->field_0x28 = 0;
             }
             if (self->field_0x2C != 0) {
-                if (self->field_0x2C != 0) {
-                    self->field_0x2C->release(1);
-                }
+                delete self->field_0x2C;
                 self->field_0x2C = 0;
             }
         }
@@ -3885,30 +3883,21 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
             CScnEnvLgtBlend* blend =
                 (CScnEnvLgtBlend*)new (Scn_CallUnk8C_V8(self->mOwner)) CScnBlend;
             self->field_0x28 = blend;
-            CScnEnvLgtBloom* bloom = (CScnEnvLgtBloom*)mtl::MemManager::allocate(
-                0x84, Scn_CallUnk8C_V8(self->mOwner));
-            if (bloom != 0) {
-                bloom = __ct__CScnBloom(bloom);
-            }
-            self->field_0x2C = bloom;
+            self->field_0x2C = new (Scn_CallUnk8C_V8(self->mOwner)) CScnBloom;
             self->field_0x30 = Scn_CallUnk8C_V11(self->mOwner);
             // Reload everything from self (retail keeps only r31 alive).
             ScnFilterMan_appendFilter(((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
                           self->field_0x28);
-            // Conditional rebase of a local (no explicit else) keeps
-            // retail's `beq` over the addi - no materialized null store.
-            CScnEnvLgtBlend* filter = (CScnEnvLgtBlend*)self->field_0x2C;
-            if (filter != 0) {
-                filter = (CScnEnvLgtBlend*)&((CScnBloom*)filter)->mView;
-            }
+            // The bloom registers through its CScnFilter sub-object (+0x48).
+            CScnFilter* filter = self->field_0x2C;
             ScnFilterMan_appendFilter(
                 ((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
-                filter);
+                (CScnEnvLgtBlend*)filter);
             self->flags |= 0x8;
             scnLgtResetLightState(self);
             ((CScnEnvLgtCtrlLgtParamCtlTail*)self->field_0x30)->field_0x64 &= ~1;
             self->field_0x28->mFlags &= ~2;
-            self->field_0x2C->field_0x50 &= ~2;
+            self->field_0x2C->mFlags &= ~2;
         }
     } else {
         if (self->flags & 0x8) {
@@ -3916,14 +3905,10 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
             ScnFilterMan_toggleFilter(
                 ((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
                 self->field_0x28);
-            // Same conditional-rebase form as the init pass.
-            CScnEnvLgtBlend* filter = (CScnEnvLgtBlend*)self->field_0x2C;
-            if (filter != 0) {
-                filter = (CScnEnvLgtBlend*)&((CScnBloom*)filter)->mView;
-            }
+            CScnFilter* filter = self->field_0x2C;
             ScnFilterMan_toggleFilter(
                 ((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,
-                filter);
+                (CScnEnvLgtBlend*)filter);
             if (self->field_0x28 != 0) {
                 if (self->field_0x28 != 0) {
                     self->field_0x28->release(1);
@@ -3931,9 +3916,7 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
                 self->field_0x28 = 0;
             }
             if (self->field_0x2C != 0) {
-                if (self->field_0x2C != 0) {
-                    self->field_0x2C->release(1);
-                }
+                delete self->field_0x2C;
                 self->field_0x2C = 0;
             }
             self->field_0x30 = 0;

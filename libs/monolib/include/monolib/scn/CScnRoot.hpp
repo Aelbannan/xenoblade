@@ -3,7 +3,7 @@
 #include <types.h>
 
 class CScn;
-class CScnBloom;
+class CScnBloomView;
 struct CScnCamLayout;
 
 // Scene-root base (size 0xC). Polymorphic: __vt__8CScnRoot (CScnRoot.cpp
@@ -27,7 +27,7 @@ public:
     virtual u32 getGroupHandle();                       // +0x28
     virtual u32 getBaseHandle();                        // +0x2C
     virtual u32 getAllocHandle();                       // +0x30
-    virtual CScnBloom* getBloom() = 0;                  // +0x34
+    virtual CScnBloomView* getBloom() = 0;                  // +0x34
 
     CScn* mpScn;        // 0x04 owning scene
     u32 mAttachCount;   // 0x08 camera children attached to the scn groups

@@ -9,7 +9,7 @@
 #include "libs/monolib/src/scn/CScnRootNw4r.hpp"  // CScnRootNw4r class + fields
 #include "libs/monolib/src/scn/CScnCameraMan.hpp"  // refreshCurrentCamera
 #include "monolib/util/MemManager.hpp"            // mtl::MemManager
-#include "libs/monolib/src/scn/CScnBloom.hpp"
+#include "monolib/scn/CScnBloomView.hpp"
 #include "libs/monolib/src/scn/CScnRoot.hpp"     // ctor param/region views, sdata2 constants
 #include <stdlib.h>                                // labs
 
@@ -146,11 +146,7 @@ CScnRootNw4r::CScnRootNw4r(CScn* scn, void* param) : CScnRoot(scn) {
                                                 vpHeight, 0x20, 4);
 
     // Bloom object (handled by the scene-root allocator).
-    void* mem = mtl::MemManager::allocate(0x94, getGroupHandle());
-    if (mem != NULL) {
-        mem = CScnBloom_InitWithView((CScnBloom*)mem, (CView*)scn);
-    }
-    mBloom = (CScnBloom*)mem;
+    mBloom = new (getGroupHandle()) CScnBloomView((CView*)scn);
 
     // Ten scn groups, each sized from the viewport rect and attached to the
     // scene root; the object itself registers as the group callback target.
@@ -207,10 +203,10 @@ CScnRootNw4r::~CScnRootNw4r() {
     }
     mScnRoot->Destroy();
 
-    CScnBloom* bloom = mBloom;
+    CScnBloomView* bloom = mBloom;
     mScnRoot = NULL;
     if (bloom != NULL) {
-        __dt__8049A0D0(bloom, 1);
+        delete bloom;
         mBloom = NULL;
     }
 
@@ -462,13 +458,13 @@ void RootNw4r_DrawDispatch(CScnRootNw4r* self, int flag) {
 
         if (pending != 0) {
             // Full redraw: re-render the bloom source and both passes.
-            CScnBloom_RenderFullRes(self->mBloom);
+            self->mBloom->renderFullRes();
             nw4r::g3d::G3dReset();
             self->mScnRoot->DrawOpa();
             self->mScnRoot->DrawXlu();
-            CScnBloom_RenderCached(self->mBloom);
+            self->mBloom->renderCached();
         } else if (self->mBloom->mFlags & 4) {
-            CScnBloom_RenderHalfRes(self->mBloom);
+            self->mBloom->renderHalfRes();
         }
 
         // Clear the per-item request flags.
@@ -604,7 +600,7 @@ void CScnRootNw4r::RemovePair(u32 a, s32 b) {
     }
 }
 
-CScnBloom* CScnRootNw4r::getBloom() { return mBloom; }
+CScnBloomView* CScnRootNw4r::getBloom() { return mBloom; }
 
 // us-804940b4: return the +0x4B8 alloc handle, creating it lazily through
 // getBaseHandle (vtable+0x2C) when it is still invalid (-1).

@@ -4936,9 +4936,19 @@ monolib/src/scn/CScnBlend.cpp:
 	.text       start:0x8049CD50 end:0x8049D2BC
 
 monolib/src/scn/CScnBloom.cpp:
-	extab       start:0x8001F440 end:0x8001F4D0
-	extabindex  start:0x80037078 end:0x80037114
-	.text       start:0x8049D2BC end:0x8049EDA0
+	extab       start:0x8001F440 end:0x8001F480
+	extabindex  start:0x80037078 end:0x8003709C
+	.text       start:0x8049D2BC end:0x8049D7CC
+
+monolib/src/scn/CScnBloomBase.cpp:
+	extab       start:0x8001F480 end:0x8001F4A0
+	extabindex  start:0x8003709C end:0x800370CC
+	.text       start:0x8049D7CC end:0x8049E0B4
+
+monolib/src/scn/CScnBloomView.cpp:
+	extab       start:0x8001F4A0 end:0x8001F4D0
+	extabindex  start:0x800370CC end:0x80037114
+	.text       start:0x8049E0B4 end:0x8049EDA0
 
 monolib/src/scn/CScnCameraMan.cpp:
 	extab       start:0x8001F4D0 end:0x8001F588

@@ -1,0 +1,197 @@
+// CScnBloomBase - bloom parameters and the bright-pass extraction shared by
+// CScnBloom (scene filter) and CScnBloomView (scene-root bloom).
+
+#include "monolib/scn/CScnBloomBase.hpp"
+#include "monolib/device/CDeviceGX.hpp"
+#include <new>
+
+extern "C" {
+void updateCmd1Words__8CGXCacheFv(CGXCache* cache, u32 a, u32 b, u32 c, u32 d, u32 e);
+}
+
+CScnBloomBase::CScnBloomBase() {
+    initParams();
+}
+
+// ============================================================================
+// initParams (0x8049D7FC) - default bloom parameters.
+// Fills the color (1.0, 1.0, 1.0, 0.5), blend/filter modes, pass count, blur
+// samples and viewport divisors at 0x00-0x47.
+// ============================================================================
+void CScnBloomBase::initParams() {
+    ml::CCol4 color(1.0f, 1.0f, 1.0f, 0.5f);
+    mColor = color;
+    mBlendMode = 0x10;
+    mFilterType = 0xeb;
+    mTexFormat = 6;
+    mUnk18 = 1;
+    mUnk1C = 1;
+    mEnabled = 1;
+    mRenderMode = 3;
+    mThreshold = 1.5f;
+    mBlurSamples = 4;
+    mUnk2C = 1;
+    mUnk30 = 1;
+    mUnk34 = 1;
+    mUnk38 = 4;
+    mUnk3C = 1;
+    mUnk40 = 0;
+    mUnk44 = 8;
+}
+
+CScnBloomBase::~CScnBloomBase() {}
+
+// ============================================================================
+// extractBright (0x8049D8F4) - bright-pass extraction over halving tiles.
+// Renders the screen texture into successively halved tiles, capturing up to
+// 'maxBufs' bright-pass textures. Each tile is sampled with per-axis step
+// sizes mThreshold / (size - 0.5); when mEnabled is set, four diagonal taps
+// are drawn per tile instead of a single offset tap. Returns the count.
+// ============================================================================
+int CScnBloomBase::extractBright(CTexWorkObj* work, GXTexObj** bufs, int maxBufs,
+                                 ml::CRect* rect, u32 flag) {
+    ml::CRect rc;
+    s16 x = rect->mPos.x;
+    s16 y = rect->mPos.y;
+    s16 w = rect->mSize.x;
+    s16 h = rect->mSize.y;
+    rc.mPos.y = y;
+    rc.mPos.x = x;
+    rc.mSize.x = w;
+    rc.mSize.y = h;
+
+    GXTexObj* tex = TexMan_AllocBuffer_0208(work, (u16)w, (u16)h, 1);
+    if (work == NULL)
+        return 0;
+
+    GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
+    TexObj_BlitRect(tex, &rc, 0, 0);
+
+    if (flag == 0) {
+        GXSetNumTevStages(1);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        setupLightTevColor(0, 1, 0);
+    } else {
+        // Two constant TEV colors built from the blend/filter mode params.
+        GXColorS10 blendCol = {0, 0, 0, 0};
+        GXColorS10 filterCol = {0, 0, 0, 0};
+        blendCol.r = blendCol.g = blendCol.b = mBlendMode;
+        filterCol.r = filterCol.g = filterCol.b = mFilterType;
+        GXSetNumTevStages(3);
+        GXSetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GXSetTevOrder(GX_TEVSTAGE1, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GXSetTevOrder(GX_TEVSTAGE2, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GXSetTevColorOp((GXTevStageID)0, (GXTevOp)0xe, (GXTevBias)0,
+                        (GXTevScale)0, GX_TRUE, (GXTevRegID)1);
+        GXSetTevColorIn((GXTevStageID)0, (GXTevColorArg)8, (GXTevColorArg)4,
+                        (GXTevColorArg)8, (GXTevColorArg)0xf);
+        GXSetTevColorS10((GXTevRegID)2, blendCol);
+        GXSetTevColorOp((GXTevStageID)1, (GXTevOp)0xe, (GXTevBias)0,
+                        (GXTevScale)0, GX_TRUE, (GXTevRegID)1);
+        GXSetTevColorIn((GXTevStageID)1, (GXTevColorArg)6, (GXTevColorArg)2,
+                        (GXTevColorArg)2, (GXTevColorArg)0xf);
+        GXSetTevColorS10((GXTevRegID)3, filterCol);
+        GXSetTevColorOp((GXTevStageID)2, (GXTevOp)0xe, (GXTevBias)0,
+                        (GXTevScale)0, GX_TRUE, (GXTevRegID)0);
+        GXSetTevColorIn((GXTevStageID)2, (GXTevColorArg)2, (GXTevColorArg)0xf,
+                        (GXTevColorArg)0xc, (GXTevColorArg)0xf);
+    }
+
+    updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 0, 2, 0, 0);
+    GXInitTexObjFilter(tex, (GXTexFilter)1, (GXTexFilter)1);
+    GXLoadTexObj(tex, GX_TEXMAP0);
+
+    ml::CCol4 colA(0.0f, 0.0f, 1.0f, 1.0f);
+    ml::CCol4 colB(1.0f, 1.0f, 1.0f, 1.0f);
+    drawTexturedQuad(&rc, &colA, &colB);
+
+    setupLightVtxFormat(0, 1);
+    GXSetNumTevStages(1);
+    setupLightTevColor(0, 2, 0);
+    setupLightTevAlpha(0, 0, 0);
+
+    f32 scale = mEnabled ? 0.2f : 0.5;
+    GXTexObj** pBuf = bufs;
+    int count = 0;
+    while (count < mRenderMode && count < maxBufs) {
+        s16 tw = rc.mSize.x;
+        s16 th = rc.mSize.y;
+        if (tw < 1 || th < 1)
+            break;
+        // Per-axis blur step in texture space.
+        f32 sx = mThreshold / tw;
+        f32 sy = mThreshold / th;
+
+        *pBuf = TexMan_AllocBuffer_0208(work, (u16)tw, (u16)th, mBlurSamples);
+        if (*pBuf == NULL)
+            break;
+
+        if (count == 0) {
+            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 0, 4, 5,
+                                       0, 0);
+            GXInitTexObjFilter(*pBuf, (GXTexFilter)mUnk2C,
+                               (GXTexFilter)mUnk30);
+            GXLoadTexObj(*pBuf, GX_TEXMAP0);
+            drawTexturedQuad(&rc, &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f),
+                          &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
+            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+        } else {
+            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 0, 4, 5,
+                                       0, 0);
+            // Draw the previous capture back over the tile before sampling.
+            GXInitTexObjFilter(pBuf[-1], (GXTexFilter)mUnk2C,
+                               (GXTexFilter)mUnk30);
+            GXLoadTexObj(pBuf[-1], GX_TEXMAP0);
+            drawTexturedQuad(&rc, &ml::CCol4(0.0f, 0.0f, 1.0f, 1.0f),
+                          &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
+        }
+
+        updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1, 0, 0);
+        GXInitTexObjFilter(*pBuf, (GXTexFilter)mUnk2C,
+                           (GXTexFilter)mUnk30);
+        GXLoadTexObj(*pBuf, GX_TEXMAP0);
+        if (mEnabled == 0) {
+            drawTexturedQuad(&rc, &ml::CCol4(sx, sy, 1.0f - sx, 1.0f - sy),
+                          &ml::CCol4(1.0f, 1.0f, 1.0f, scale));
+            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+        } else {
+            // Center tap plus four diagonal taps around it.
+            ml::CCol4 cb2(1.0f, 1.0f, 1.0f, scale);
+            drawTexturedQuad(&rc, &ml::CCol4(-sx, -sy, 1.0f - sx, 1.0f - sy), &cb2);
+            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+
+            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1,
+                                       0, 0);
+            ml::CCol4 c1(sx, -sy, 1.0f + sx, 1.0f - sy);
+            drawTexturedQuad(&rc, &c1, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+
+            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1,
+                                       0, 0);
+            ml::CCol4 c2(-sx, sy, 1.0f - sx, 1.0f + sy);
+            drawTexturedQuad(&rc, &c2, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+
+            updateCmd1Words__8CGXCacheFv(CDeviceGX::getCacheInstance(), 1, 4, 1,
+                                       0, 0);
+            ml::CCol4 c3(sx, sy, 1.0f + sx, 1.0f + sy);
+            drawTexturedQuad(&rc, &c3, &cb2);            TexObj_BlitRect(*pBuf, &rc, 0, 0);
+        }
+
+        // Halve the tile size each pass, rounding up to keep sizes even.
+        s16 nw = rc.mSize.x;
+        s16 nh = rc.mSize.y;
+        s16 hw = nw / 2;
+        s16 hh = nh / 2;
+        if (nw % 2 != 0)
+            hw += 1;
+        if (nh % 2 != 0)
+            hh += 1;
+        rc.mSize.x = hw;
+        rc.mSize.y = hh;
+        ++pBuf;
+        count++;
+    }
+
+    TexMan_ReleaseArg_02D8(work, tex);
+    return count;
+}

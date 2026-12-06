@@ -356,31 +356,6 @@ struct CScnEnvLgtBlend {
     u32 mFlags;    // +0x08 /* 0x08 */
 };
 
-// Minimal CScnBloom view for scnLgtSetBlendBloom. In retail the object's main
-// vtable pointer sits at +0x80 (the derived class's own vtable, placed after
-// the non-polymorphic CScnBloomBase and the CScnFilter subobject); the
-// deleting-dtor thunk lives at vtable slot 7 (0x1C).
-struct CScnEnvLgtBloomBase {   // +0x00 non-polymorphic prefix
-    u8 _00[0x50];
-    u32 field_0x50;   // +0x50
-    u8 _54[0x10];     // +0x54 .. +0x64
-    u8 field_0x64;    // +0x64
-    u8 _65[0x1B];     // pad to 0x80
-};
-// CScnBloom object viewed by this TU: a 0x80-byte non-polymorphic prefix
-// (CScnEnvLgtBloomBase) followed by the object's own vtable pointer at
-// +0x80. Single inheritance puts the derived vptr right after the base, so
-// the deleting-dtor dispatch (`lwz r12, 0x80(r3); lwz r12, 0x1c(r12)`) is a
-// plain member load with no pointer adjustment (cf. the dtor).
-struct CScnEnvLgtBloom : public CScnEnvLgtBloomBase {
-    virtual void f0() = 0;      // vtable slot 2 (0x08)
-    virtual void f1() = 0;      // vtable slot 3 (0x0C)
-    virtual void f2() = 0;      // vtable slot 4 (0x10)
-    virtual void f3() = 0;      // vtable slot 5 (0x14)
-    virtual void f4() = 0;      // vtable slot 6 (0x18)
-    virtual void release(int flag) = 0;  // vtable slot 7 (0x1C) - deleting-dtor dispatch
-};
-
 // View of the +0x30 light-param control's tail used by scnLgtSetBlendBloom's init
 // (clears a u8 at +0x64).
 struct CScnEnvLgtCtrlLgtParamCtlTail {
@@ -1371,9 +1346,6 @@ CScnEnvLgtCtrl* scnLgtFactoryCreate(u32 handle,
 // from folding into the call sites.
 void scnLgtResetLightState(CScnEnvLgtCtrlResList* self);
 
-// The bloom ctor is owned by its own TU (CScnBloom.cpp); the blend object is
-// constructed here through its real class ctor from CScnBlend.hpp.
-extern "C" CScnEnvLgtBloom* __ct__CScnBloom(CScnEnvLgtBloom* self);
 
 // Cross-TU helpers (definitions live in CScn.cpp / CScnFilterMan.cpp).
 extern "C" CScnEnvLgtCtrlLgtParamCtl* Scn_CallUnk8C_V11(CScnItemModelNw4rOwner* owner);

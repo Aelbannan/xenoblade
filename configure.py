@@ -1995,6 +1995,8 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/CScn_80496B0C.cpp"),
             Object(Matching, "monolib/src/scn/CScnBlend.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnBloom.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/scn/CScnBloomBase.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "monolib/src/scn/CScnBloomView.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "monolib/src/scn/CScnCameraMan.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnEffectActNw4r.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnFadeMan.cpp"),

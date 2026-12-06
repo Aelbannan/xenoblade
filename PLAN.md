@@ -197,6 +197,8 @@ python3 tools/coop/run.py size --all
 
 **Source language:** matched functions must be expressed as **high-level C or C++** in `src/**` and `libs/**`, except where the isolated Gekko paired-single backend exception in §17.6 applies. Express recovered semantics — fields, locals, control flow, and normal function calls — rather than register-level or stack-level implementation detail. Use asm/disassembly only to recover semantics for readable C++ outside that exception.
 
+**Single-use helpers (owner decision 2026-12-06):** a single-use helper function or inline is fine when it reads as a plausible original function: named for what it does or resolves, or mirroring an existing helper (e.g. a second resolver beside the first). A wrapper or inline that exists only to steer codegen (shuffle registers, reorder scheduling, force a spill) is still a matching hack and stays banned. The `single_use_inline` counter still flags new ones, so a plausible helper lands with a documented `UNIT hard:ban:single_use_inline 1 -- <what it does>` allowance.
+
 See **§17.6** for narrow, logged exceptions when C++ and decomp.me cannot close the last instruction(s).
 
 ### 17.6 Policy exceptions (closing the gap to FULL_MATCH or EQUIVALENT_MATCH)

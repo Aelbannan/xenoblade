@@ -66,61 +66,6 @@ extern const char lbl_eu_80524714[];
 
 
 
-// _reslist_base<CPackItem*>::clearList() - unlink every node (retail func_804DDADC).
- void func_804DDADC(PackItemListBase* list) {
-    PackItemListNode* walk = list->mStartNodePtr->mNext;
-    while (walk != list->mStartNodePtr) {
-        PackItemListNode* node = walk;
-        walk = walk->mNext;
-        node->mNext = 0;
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-}
-
-// _reslist_base<CArcItem*>::clearList() (retail clearArcItemList).
- void clearArcItemList(ArcItemListBase* list) {
-    ArcItemListNode* walk = list->mStartNodePtr->mNext;
-    while (walk != list->mStartNodePtr) {
-        ArcItemListNode* node = walk;
-        walk = walk->mNext;
-        node->mNext = 0;
-    }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
-}
-
-
-
-
-// The real reslist specializations emit the retail vtable/RTTI objects.
-template <>
-_reslist_base<CPackItem*>::~_reslist_base() {
-    func_804DDADC(this);
-    if (unk1C == false && mList != 0) {
-        delete[] mList;
-        mList = 0;
-    }
-}
-
-// reslist<CPackItem*>::~reslist()
-template <>
-reslist<CPackItem*>::~reslist() {
-}
-
-// _reslist_base<CArcItem*>::~_reslist_base(int deleting)
-template <>
-_reslist_base<CArcItem*>::~_reslist_base() {
-    clearArcItemList(this);
-    if (unk1C == false && mList != 0) {
-        delete[] mList;
-        mList = 0;
-    }
-}
-
-// reslist<CArcItem*>::~reslist()
-template <>
-reslist<CArcItem*>::~reslist() {
-}
-
 extern "C" {
 
 // Register one static arc filename: normalize the path through DevFile_SubstLangPath,
@@ -400,19 +345,8 @@ bool CWorkSystemPack::wkStandbyLogout() {
         anode = anode->mNext;
     }
 
-    clearArcItemList(&mArcList);
-    if (mArcList.unk1C == 0 && mArcList.mList != 0) {
-        delete[] mArcList.mList;
-        mArcList.mList = 0;
-    }
-    mArcList.mCapacity = 0;
-
-    func_804DDADC(&mPackList);
-    if (mPackList.unk1C == 0 && mPackList.mList != 0) {
-        delete[] mPackList.mList;
-        mPackList.mList = 0;
-    }
-    mPackList.mCapacity = 0;
+    mArcList.destroyList();
+    mPackList.destroyList();
 
     mtl::MemManager::erase(lbl_eu_80663BC8[0]);
     return ((CWorkThread*)this)->CWorkThread::wkStandbyLogout();

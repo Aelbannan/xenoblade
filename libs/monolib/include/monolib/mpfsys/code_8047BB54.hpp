@@ -1,9 +1,21 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/math/CVec3.hpp"
+#include "monolib/mpfsys/UnkClass_80471EC8.hpp"
+#include <nw4r/g3d/res/g3d_resfile.h>
 
 struct UnkSceneDataObj;
+struct UnkDesc8047BB54;
 
+namespace nw4r {
+namespace g3d {
+class G3dObj;
+}
+} // namespace nw4r
+
+// Map-layer owner embedded at +0xF0 of the field map object (size 0x2E3C).
+// Layout recovered from the retail destructor/accessor bodies.
 class UnkClass_8047BB54 {
 public:
     static UnkSceneDataObj* spInstance; // retail .sbss symbol spInstance__17UnkClass_8047BB54
@@ -16,19 +28,20 @@ public:
     void mpfDrawLayerOpa();
     void mpfDrawLayerXlu();
 
-    // TODO: add fields
-    void setMpfFloatParam();
-    void forwardMpfCallA();
-    void forwardMpfCallB();
-    void forwardMpfCallC();
+    void setMpfFloatParam(float value);
+    void forwardMpfCallA(int mode);
+    void forwardMpfCallB(int index);
+    void forwardMpfCallC(int index);
     void flushMpfBuffer();
     static void destroyMpfInstance(); // name-guess (us-8047ffcc)
+
+    /* 0x00 */ ml::CVec3 mPos;                    // position
+    /* 0x0C */ UnkDesc8047BB54* field_0xC;        // map descriptor
+    /* 0x10 */ u32 field_0x10;                    // flags (bit0: ResFile live)
+    /* 0x14 */ UnkSceneDataObj* field_0x14;       // scratch buffer
+    /* 0x18 */ u8* field_0x18;                    // buffer + sizeA
+    /* 0x1C */ u8* field_0x1C;                    // buffer + (sizeA - headerSize)
+    /* 0x20 */ nw4r::g3d::ResFile mResFile;
+    /* 0x24 */ mpfsys::UnkClass_80471EC8 mSub;    // embedded map-layer state
+    /* 0x2E38 */ nw4r::g3d::G3dObj* field_0x2E38;
 };
-
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-// ---------------------------------------------------------------------------
-
-// mpfsys::UnkClass_80471EC8 methods (defined in monolib/src/mpfsys)
-
-

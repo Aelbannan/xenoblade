@@ -590,8 +590,7 @@ void evtTeardownActive() {
     gEventMgr->field_0x6C &= ~1;
     if (cf::CfGameManager::getGameSubManager() != 0) {
         if (&cf::CfGameManager::getGameSubManager()->field_0xF0 != 0) {
-            flushMpfBuffer__17UnkClass_8047BB54Fv(
-                &cf::CfGameManager::getGameSubManager()->field_0xF0);
+            cf::CfGameManager::getGameSubManager()->field_0xF0.flushMpfBuffer();
         }
     }
     if (gEventMgr->field_0x1BC != 0) {
@@ -714,8 +713,7 @@ void cf::CTaskREvent::Term() {
             gEventMgr->field_0x6C &= ~1;
             if (cf::CfGameManager::getGameSubManager() != 0) {
                 if (&cf::CfGameManager::getGameSubManager()->field_0xF0 != 0) {
-                    flushMpfBuffer__17UnkClass_8047BB54Fv(
-                        &cf::CfGameManager::getGameSubManager()->field_0xF0);
+                    cf::CfGameManager::getGameSubManager()->field_0xF0.flushMpfBuffer();
                 }
             }
             if (gEventMgr->field_0x1BC != 0) {
@@ -943,8 +941,7 @@ void cf::CTaskREvent::Move() {
         if (this->field_0x1B8 == 0) {
             if (cf::CfGameManager::getGameSubManager() != 0) {
                 if (&cf::CfGameManager::getGameSubManager()->field_0xF0 != 0) {
-                    flushMpfBuffer__17UnkClass_8047BB54Fv(
-                        &cf::CfGameManager::getGameSubManager()->field_0xF0);
+                    cf::CfGameManager::getGameSubManager()->field_0xF0.flushMpfBuffer();
                 }
             }
         }

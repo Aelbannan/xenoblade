@@ -36,28 +36,6 @@ struct ScheduleList : IScheduleContainer {
 
 typedef _reslist_node<CSchedule*> SLNode;
 
-template<> _reslist_base<CSchedule*>::~_reslist_base() {
-    SLNode* cur;
-    SLNode* node;
-    node = mStartNodePtr->mNext;
-    while (node != mStartNodePtr) {
-        cur = node;
-        node = node->mNext;
-        cur->mNext = 0;
-    }
-    mStartNodePtr->mNext = mStartNodePtr;
-    mStartNodePtr->mPrev = mStartNodePtr;
-    if (unk1C == 0) {
-        if (mList != 0) {
-            operator delete[](mList);
-            mList = 0;
-        }
-    }
-}
-
-// ~reslist<CSchedule*> inlines the base destructor body exactly as retail.
-template<> reslist<CSchedule*>::~reslist() {}
-
 typedef ScheduleList SLList;
 
 // ============================================================================

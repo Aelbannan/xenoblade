@@ -4241,10 +4241,10 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             map->field_0xE4 = (void*)zero;
             map->field_0xE8 = (void*)zero;
             map->field_0xEC = (void*)zero;
-            map->field_0xF0.flags_0x10 = zero;
-            map->field_0xF0.field_0x14 = zero;
-            map->field_0xF0.field_0x20 = zero;
-            map->field_0xF0.field_0x2E38 = zero;
+            map->field_0xF0.field_0x10 = zero;
+            map->field_0xF0.field_0x14 = (UnkSceneDataObj*)zero;
+            map->field_0xF0.mResFile = nw4r::g3d::ResFile((void*)zero);
+            map->field_0xF0.field_0x2E38 = (nw4r::g3d::G3dObj*)zero;
             __dt__8047BDA8(&map->field_0xF0);
             map->field_0x2F38 = zero;
             float fDCm = lbl_eu_806669DC;

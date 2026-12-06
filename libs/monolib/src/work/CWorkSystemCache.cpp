@@ -9,16 +9,20 @@
 #include "monolib/work/CWorkSystemCache.hpp"
 CWorkSystemCache* sCacheInstance; // name-guess: singleton at retail 0x806659C8; no recovered name in symbols.txt
 
-
-// _reslist_base<CCacheItem>::clearList() - walk nodes clearing only mNext.
- void SysCacheClearListLinks(_reslist_base<CCacheItem*>* list) {
-    CacheListNode* walk = list->mStartNodePtr->mNext;
-    while (walk != list->mStartNodePtr) {
-        CacheListNode* node = walk;
-        walk = walk->mNext;
-        node->mNext = 0;
+CWorkSystemCache::CWorkSystemCache(const char* pName, CWorkThread* pParent)
+    : CWorkThread(pName, pParent, 0) {
+    sCacheInstance = this;
+    mType = THREAD_CWORKSYSTEMCACHE;
+    mCache.mList = (CacheListNode*)mtl::MemManager::allocate_array(
+        0x180, CWorkThreadSystem::getWorkMem());
+    for (int i = 0; i < 32; i++) {
+        mCache.mList[i].mNext = 0;
     }
-    list->mStartNodePtr->mNext = list->mStartNodePtr;
+    mCache.mCapacity = 32;
+}
+
+CWorkSystemCache::~CWorkSystemCache() {
+    sCacheInstance = NULL;
 }
 
 // Count the nodes currently in the singleton cache list.
@@ -65,42 +69,6 @@ CacheListIter SysCacheUnlinkFront(CacheList* list, CacheListIter it) {
     return CacheListIter(next);
 }
 
-// Login-wait helper.
- bool SysCacheItemWaitReady(CCacheItem* ths) {
-    if (ths->field_0x3c == 0 && ths->field_0x4c == 0) {
-        return true;
-    }
-    return ths->field_0x44 <= 0;
-}
-
-// Copy ml::CMat34::identity into out.
-void SysCacheStoreIdentityMat(ml::CMat34* out) {
-    *out = ml::CMat34::identity;
-}
-
-
-
-// _reslist_base<CCacheItem*>::~_reslist_base(): the real template destructor
-// emits the retail FD3C vptr store, ring clear, array free and deleting path.
-#pragma optimize_for_size on
-template <> _reslist_base<CCacheItem*>::~_reslist_base() {
-    SysCacheClearListLinks(this);
-    if (unk1C == false && mList != 0) {
-        delete[] mList;
-        mList = 0;
-    }
-}
-#pragma optimize_for_size off
-
-bool CWorkSystemCache::wkStandbyLogin() {
-    return CWorkThread::wkStandbyLogin();
-}
-
-#pragma optimize_for_size on
-CWorkSystemCache::~CWorkSystemCache() {
-    sCacheInstance = NULL;
-}
-
 void CWorkSystemCache::wkUpdate() {
     // Walk the singleton's resource list; logged-in items get released and
     // unlinked. The unlink helper takes &node and advances past the removed
@@ -120,7 +88,10 @@ void CWorkSystemCache::wkUpdate() {
     }
 }
 
-#pragma optimize_for_size on
+bool CWorkSystemCache::wkStandbyLogin() {
+    return CWorkThread::wkStandbyLogin();
+}
+
 bool CWorkSystemCache::wkStandbyLogout() {
     CacheListNode* node = mCache.mStartNodePtr->mNext;
     while (node != mCache.mStartNodePtr) {
@@ -130,25 +101,8 @@ bool CWorkSystemCache::wkStandbyLogout() {
         }
         node = node->mNext;
     }
-    SysCacheClearListLinks(&mCache);
-    if (mCache.unk1C == 0 && mCache.mList != NULL) {
-        delete[] mCache.mList;
-        mCache.mList = NULL;
-    }
-    mCache.mCapacity = 0;
+    mCache.destroyList();
     return CWorkThread::wkStandbyLogout();
-}
-
-CWorkSystemCache::CWorkSystemCache(const char* pName, CWorkThread* pParent)
-    : CWorkThread(pName, pParent, 0) {
-    sCacheInstance = this;
-    mType = THREAD_CWORKSYSTEMCACHE;
-    mCache.mList = (CacheListNode*)mtl::MemManager::allocate_array(
-        0x180, CWorkThreadSystem::getWorkMem());
-    for (int i = 0; i < 32; i++) {
-        mCache.mList[i].mNext = 0;
-    }
-    mCache.mCapacity = 32;
 }
 
 void SysCacheDecLoginRef(CCacheItem* ths) {
@@ -156,6 +110,24 @@ void SysCacheDecLoginRef(CCacheItem* ths) {
         ths->field_0x44 -= 1;
     }
 }
+
+// Login-wait helper.
+ bool SysCacheItemWaitReady(CCacheItem* ths) {
+    if (ths->field_0x3c == 0 && ths->field_0x4c == 0) {
+        return true;
+    }
+    return ths->field_0x44 <= 0;
+}
+
+// Retail copies the matrix as an unrolled word copy: this one function is
+// built for speed (the rest of the TU is size-optimized).
+#pragma optimize_for_size off
+// Copy ml::CMat34::identity into out.
+void SysCacheStoreIdentityMat(ml::CMat34* out) {
+    *out = ml::CMat34::identity;
+}
+#pragma optimize_for_size reset
+
 // Compiler-emitted data owns the vtables, base lists, RTTI locators and
 // RTTI name strings for CWorkSystemCache, reslist<CCacheItem*> and
 // _reslist_base<CCacheItem*>.

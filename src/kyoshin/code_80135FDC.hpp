@@ -141,8 +141,6 @@ extern "C" int CtrlObjectParam_GetItemBitFlag(u32 idx);
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
 extern "C" void ScnData_FwdB7D9C(void*, s8);
 extern "C" void ScnData_FwdB7DD4(void*, u8);
-extern "C" void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, s8);
-extern "C" void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, u8);
 extern "C" void Warning__Q24nw4r2dbFPCciPCce(const char*, int, const char*, ...);
 
 // standalone BDAT helpers

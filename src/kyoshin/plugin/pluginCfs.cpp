@@ -107,8 +107,6 @@ extern "C" {
     int  CItem_sumFamilyByte6(int);
     void ScnData_FwdB7D9C(void*, int);
     void ScnData_FwdB7DD4(void*, int);
-    void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, int);
-    void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, int);
 }
 void gmWalkByName(const char*);
 void CTaskGame_callCGameInit();
@@ -959,11 +957,11 @@ int setMapDispID(VMThread* pThread) {
         if (v27) {
             if (v28) CTaskLOD::activateLOD(v26);
             if (v29) { ScnData_FwdB7D9C(getScnHandle(), v26); }
-            if (v30) forwardMpfCallB__17UnkClass_8047BB54Fv(&gm->field_0xF0, v26);
+            if (v30) gm->field_0xF0.forwardMpfCallB(v26);
         } else {
             if (v28) CTaskLOD::deactivateLOD(v26);
             if (v29) { ScnData_FwdB7DD4(getScnHandle(), v26); }
-            if (v30) forwardMpfCallC__17UnkClass_8047BB54Fv(&gm->field_0xF0, v26);
+            if (v30) gm->field_0xF0.forwardMpfCallC(v26);
         }
     }
     return 0;

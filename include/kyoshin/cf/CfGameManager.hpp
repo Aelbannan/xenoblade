@@ -5,6 +5,7 @@
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/CBattleManagerApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene / gmGameFlags (defined in this module)
+#include "monolib/mpfsys/code_8047BB54.hpp"
 
 class CPad;
 class CScn;
@@ -32,10 +33,6 @@ struct CtrlObjectParamSlots;
 
 struct CfGameManagerData1C {
     u8 field_0x0[0xC];
-};
-
-struct UnkClass_80083298SubF0 {
-    u8 field_0x0;
 };
 
 class UnkClass_80083298 {
@@ -72,12 +69,10 @@ public:
     u8 field_0x4[0x70 - 0x4];
     u32 field_0x70; // packed map token (Tok_Unpack / Tok_FormatStr)
     u8 field_0x74[0xF0 - 0x74];
-    UnkClass_80083298SubF0 field_0xF0;
-    // Guest visibility/event flag word at +0x100 (bit 0x4 = guest visible,
-    // bit 0x10 = event-idle; set/cleared by CREvtModelMap's setVisible path).
+    // Map-layer owner; its flag word (+0x100 overall) carries bit 0x4 = guest
+    // visible and bit 0x10 = event-idle (CREvtModelMap's setVisible path).
     // The object extends past +0x2F3C (pool at +0x2F2C, light ctrl at +0x2F3C).
-    u8 _padF1[0x100 - 0xF1];
-    u32 field_0x100;
+    UnkClass_8047BB54 field_0xF0;
 };
 
 struct Unk65958Object {
@@ -541,7 +536,6 @@ void gmResetSubMgrs();
 void gmCallNopA();
 void gmCallNopB();
 void gmCallInit1120();
-extern "C" void flushMpfBuffer__17UnkClass_8047BB54Fv(UnkClass_80083298SubF0* subobject);
 extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv();
 bool Scn_IsDefaultScale(CScn* scene);
 bool Scn_IsScaleAtLeastOne(CScn* scene);

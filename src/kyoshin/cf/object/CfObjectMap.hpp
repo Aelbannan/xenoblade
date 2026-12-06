@@ -7,6 +7,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/util/FixStr.hpp"  // ml::FixStr<64> for Tok_FormatStr (matches IResInfo.hpp)
+#include "monolib/mpfsys/code_8047BB54.hpp"
 class CResLookup;
 class CScnEnvLgtCtrlListItem;
 
@@ -27,18 +28,6 @@ struct UnkRes866A0 {
     u32 field_0x24;        // 0x24
     u32 field_0x28;        // 0x28
     CResLookup* field_0x2C; // 0x2C
-};
-
-// Big embedded sub-object at +0xF0 (UnkClass_8047BB54 in retail).  Only the
-// flag word at 0x10 is touched directly; the rest pads up to +0x2F2C.
-struct UnkMapSubF0 {
-    u8 field_0x0[0x10];
-    u32 flags_0x10;                  // 0x100 (bit 0x8 toggled by func_800BA66C)
-    u32 field_0x14;                  // 0x104
-    u8 unk18[0x20 - 0x18];           // 0x108-0x10F
-    u32 field_0x20;                  // 0x110
-    u8 unk24[0x2E38 - 0x24];         // 0x114-0x2F27
-    u32 field_0x2E38;                // 0x2F28
 };
 
 // Node-pool manager embedded at +0x2F2C (UnkClass_8047CD0C in retail).
@@ -66,8 +55,6 @@ extern "C" {
 
     // ---- embedded UnkClass_8047BB54 subobject (at +0xF0) ----
     void* initMpfSystem__17UnkClass_8047BB54Fv(void* self, void* r4, void* r5, void* r6);
-    void setMpfFloatParam__17UnkClass_8047BB54Fv(void* self, float value);
-    void forwardMpfCallA__17UnkClass_8047BB54Fv(void* self, u32 value);
     void resetMpfInstance__17UnkClass_8047BB54Fv(void* self);
 
     // ---- embedded UnkClass_8047CD0C node-pool manager (at +0x2F2C) ----
@@ -159,7 +146,7 @@ namespace cf {
         void* field_0xE4;                  // 0xE4
         void* field_0xE8;                  // 0xE8
         void* field_0xEC;                  // 0xEC
-        UnkMapSubF0 field_0xF0;            // 0xF0-0x2F2B (UnkClass_8047BB54)
+        UnkClass_8047BB54 field_0xF0;      // 0xF0-0x2F2B
         UnkMapPool2F2C field_0x2F2C;       // 0x2F2C-0x2F37 (UnkClass_8047CD0C)
         u32 field_0x2F38;                  // 0x2F38 packed map id
         CScnEnvLgtCtrlListItem* field_0x2F3C; // 0x2F3C map effect object

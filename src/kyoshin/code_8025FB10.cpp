@@ -1,16 +1,18 @@
 // Auto-scaffolded catalog TU for kyoshin/code_8025FB10
 // Replace stubs with high-level C/C++ during decomp.
 
-#include "kyoshin/harness_catalog.hpp"
-#include "kyoshin/code_8025FB10.hpp"
-
-#include "monolib/device/CDeviceVI.hpp"
-
+// Must come before any header that pulls in nw4r/ut (the hub headers do).
 #define private public
 #define protected public
 #include <nw4r/ut/ut_TextWriterBase.h>
 #undef private
 #undef protected
+
+#include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/code_8025FB10.hpp"
+
+#include "monolib/device/CDeviceVI.hpp"
+
 #include "monolib/lib/CLibLayout.hpp"
 #include <revolution/GX.h>
 #include <revolution/MTX.h>

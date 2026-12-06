@@ -330,7 +330,7 @@ void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
         value = 0.0f;
     }
     if (&self->field_0xF0 != 0) {
-        setMpfFloatParam__17UnkClass_8047BB54Fv(&self->field_0xF0, value);
+        self->field_0xF0.setMpfFloatParam(value);
     }
     CTaskLOD::updateLODFrame(value);
     u32 v = getReloadParam2();
@@ -354,7 +354,7 @@ void CfObjectMap_updateFrame(cf::CfObjectMap* self) {
     }
     syncLODTask__8CTaskLODFv(v);
     if (&self->field_0xF0 != 0) {
-        forwardMpfCallA__17UnkClass_8047BB54Fv(&self->field_0xF0, v);
+        self->field_0xF0.forwardMpfCallA(v);
     }
     CScnEnvLgtCtrlListItem* fx = self->field_0x2F3C;
     if (fx != 0) {
@@ -401,12 +401,12 @@ extern "C" void setMapEffectFlag__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, vo
         model->CfObject_snapMoveTarget(
             reinterpret_cast<ml::CVec3*>(&model->mPos3C), lbl_eu_80666A84);
     }
-    UnkMapSubF0* sub = &self->field_0xF0;
+    UnkClass_8047BB54* sub = &self->field_0xF0;
     if (sub != 0) {
         if (task != 0) {
-            sub->flags_0x10 |= 8;
+            sub->field_0x10 |= 8;
         } else {
-            sub->flags_0x10 &= ~8;
+            sub->field_0x10 &= ~8;
         }
     }
     CTaskLOD::setLODFilterFlag(task);

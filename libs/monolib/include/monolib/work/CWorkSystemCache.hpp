@@ -30,8 +30,6 @@ struct CacheListIter {
 
 typedef _reslist_node<CCacheItem*> CacheListNode;
 
-template <> _reslist_base<CCacheItem*>::~_reslist_base();
-
 typedef reslist<CCacheItem*> CacheList;
 
 // size: 0x1E8
@@ -58,7 +56,6 @@ extern CWorkSystemCache* lbl_eu_806659C8;
 // Retail-unmangled cache helpers (C linkage; defined in CWorkSystemCache.cpp).
 
 void SysCacheDecLoginRef(CCacheItem* item);
-void SysCacheClearListLinks(_reslist_base<CCacheItem*>* list);
 u32 SysCacheCountListNodes(void);
 bool SysCacheFetchIndexedEntry(int index, u32* outField3C, u8** outField4Addr, u32* outField40);
 // _reslist_base<CCacheItem*>::erase(iterator): unlink it, return the next node.

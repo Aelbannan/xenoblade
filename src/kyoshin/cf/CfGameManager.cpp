@@ -119,7 +119,7 @@ struct CTaskGameCamView {
 extern void clearReloadGlobals();
 extern "C" s32 MiniMapHasGlobalData();
 extern "C" void gmFileObject(void* object);
-extern "C" void MenuSnd_RestartBGM_88D34(const char* name, u8 flag, float f1, float f2);
+extern "C" s32 MenuSnd_RestartBGM_88D34(const char* name, s32 flag, float f1, float f2);
 extern "C" void Scn_SetPalFixFlag(u8* scene, unsigned char value);
 
 
@@ -5255,7 +5255,7 @@ bool cf::CfGameManager::isSceneActive() {
 
 void cf::CfGameManager::cleanupMapEffects() {
     if (getGameSubManager() != nullptr && &getGameSubManager()->field_0xF0 != nullptr) {
-        flushMpfBuffer__17UnkClass_8047BB54Fv(&getGameSubManager()->field_0xF0);
+        getGameSubManager()->field_0xF0.flushMpfBuffer();
     }
 }
 
@@ -5478,8 +5478,7 @@ void cf::CfGameManager::func_80085FB8() {
     UnkClass_80083298* unk90 = cf::CfGameManager::getGameSubManager();
     if (unk90 != nullptr) {
         if (cf::CfGameManager::getGameSubManager() != nullptr) {
-            flushMpfBuffer__17UnkClass_8047BB54Fv(
-                &cf::CfGameManager::getGameSubManager()->field_0xF0);
+            cf::CfGameManager::getGameSubManager()->field_0xF0.flushMpfBuffer();
         }
     }
     loadLayoutScales();

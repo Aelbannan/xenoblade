@@ -1093,55 +1093,6 @@ void CBattleMan_RefreshChainEnum(cf::CBattleManager* mgr);
 void CBattleMan_OnActorsEmpty(cf::CBattleManager* mgr);
 
 
-// ============================================================
-// Explicit template specializations: _reslist_base / reslist
-// destructors for CfObjectActor* and IBattleEvent*
-// Must appear before any ODR-use of these templates so they
-// override the inline definitions in reslist.hpp.
-// ============================================================
-
-// _reslist_base<CfObjectActor*>::~_reslist_base()
-// Clears the intrusive linked list, frees the backing buffer if not owned.
-// Uses the retail MWCC pattern: old = cur; cur = cur->next; old->next = 0
-template <>
-_reslist_base<cf::CfObjectActor*>::~_reslist_base() {
-    // The virtual destructor itself installs the base-class vtable.
-    _reslist_node<cf::CfObjectActor*>* old;
-    _reslist_node<cf::CfObjectActor*>* cur = mStartNodePtr->mNext;
-    while (cur != mStartNodePtr) {
-        old = cur;
-        cur = cur->mNext;
-        old->mNext = nullptr;
-    }
-    mStartNodePtr->mNext = mStartNodePtr;
-    mStartNodePtr->mPrev = mStartNodePtr;
-
-    if (!unk1C && mList != nullptr) {
-        __dla__FPv(mList);
-        mList = nullptr;
-    }
-}
-
-// _reslist_base<IBattleEvent*>::~_reslist_base()
-template <>
-_reslist_base<cf::IBattleEvent*>::~_reslist_base() {
-    // The virtual destructor itself installs the base-class vtable.
-    _reslist_node<cf::IBattleEvent*>* old;
-    _reslist_node<cf::IBattleEvent*>* cur = mStartNodePtr->mNext;
-    while (cur != mStartNodePtr) {
-        old = cur;
-        cur = cur->mNext;
-        old->mNext = nullptr;
-    }
-    mStartNodePtr->mNext = mStartNodePtr;
-    mStartNodePtr->mPrev = mStartNodePtr;
-
-    if (!unk1C && mList != nullptr) {
-        __dla__FPv(mList);
-        mList = nullptr;
-    }
-}
-
 // Re-arm every enumerated kind-0x20 object (battle-capable actors) once the
 // battle lists empty: re-run setup, refresh the battle status and reset the
 // status counter. Shared tail of FactoryEvent2 / unregisterBattleActor.

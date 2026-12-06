@@ -116,7 +116,7 @@ and the steering shapes found in wave-1 review:
 | `scalar_ptr_alias` | `const u32* p = &self->flags;` — re-reading one scalar through a local pointer |
 | `cast_addr_alias` | `Vec* p = (Vec*)&tmp;` — a local seen through another type via a pointer |
 | `addr_extern` | `extern T Name_8066B550;` — data under an address-suffixed name (`lbl_` is faithful `label`) |
-| `single_use_inline` | new file-local `static inline` helper with exactly one call site |
+| `single_use_inline` | new file-local `static inline` helper with exactly one call site (a plausible original helper, named for what it does or mirroring an existing one, may land with an allowance: PLAN.md §17 "Single-use helpers", owner decision 2026-12-06) |
 | `premangled_c_decl` | `extern "C" void __ct__13CPcKizunagramFv(T*);` — a hand-mangled C++ name given C linkage (one-line or inside an `extern "C" {}` block; counted with only comments masked) |
 | `callcast_view` | `((void (*)(T*))fn)(this);` — a named function called through a cast to another function-pointer type (also `reinterpret_cast<R (*)(…)>(fn)(…)`) |
 | `open_coded_inline` | an existing helper hand-expanded at a call site, in one of three compiler-shaped forms: the EH rethrow wrapper `try { *ptr = v; } catch (...) { throw; }` (reslist `push_back` etc. open-coded), a null-guarded *cast* pointer adjust `if (b != nullptr) s = ((T*)b) + 1; else s = nullptr;` (uncast SDK `if (h) t = h->next; else t = NULL;` is not counted), and an XOR of two comparisons `(a >= 0.0f) ^ (b >= 0.0f)` (`CPlane::isDifferentSide` open-coded) |

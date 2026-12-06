@@ -23,9 +23,7 @@
 #include "monolib/core/CView.hpp"
 
 // ---------------------------------------------------------------------------
-// Layout overlay + imports. The class in code_8047BB54.hpp carries no fields
-// yet, so field accesses go through this overlay (identical single-inheritance
-// layout to the retail object).
+// Imports and TU-local views used by the map-layer owner.
 // ---------------------------------------------------------------------------
 
 // Scene object base (declared in monolib/src/scn/CScnMem.hpp).
@@ -184,18 +182,6 @@ extern void* sMpfsysDrawState;
 extern f32 lbl_eu_80658410[3];
 extern f32 lbl_eu_8065841C[3];
 
-// Object layout recovered from the retail destructor/accessor bodies.
-struct UnkClass_8047BB54Layout {
-    /* 0x00 */ ml::CVec3 mPos;                    // position
-    /* 0x0C */ UnkDesc8047BB54* field_0xC;        // map descriptor
-    /* 0x10 */ u32 field_0x10;                    // flags (bit0: ResFile live)
-    /* 0x14 */ UnkSceneDataObj* field_0x14;       // scratch buffer
-    /* 0x18 */ u8* field_0x18;                    // buffer + sizeA
-    /* 0x1C */ u8* field_0x1C;                    // buffer + (sizeA - headerSize)
-    /* 0x20 */ nw4r::g3d::ResFile mResFile;
-    /* 0x24 */ mpfsys::UnkClass_80471EC8 mSub;    // embedded map-layer state
-    /* 0x2E38 */ nw4r::g3d::G3dObj* field_0x2E38;
-};
 
 // Scene-root child lookup defined in monolib/src/scn/CScnMem.cpp; retail kept
 // the unmangled name getScnGroupChild, so C linkage is required for the reloc.
@@ -204,31 +190,27 @@ nw4r::g3d::ScnObj* getScnGroupChild(CScn* self, u32 idx);
 // MWCC's operator-delete runtime symbol; C linkage keeps the unmangled name
 // (same pattern as CNBanner.cpp).
 
-extern "C" void forwardMpfCallA__17UnkClass_8047BB54Fv(
-    UnkClass_8047BB54Layout* self, int mode) {
-    self->mSub.setColorMode(mode);
+void UnkClass_8047BB54::setMpfFloatParam(float value) {
+    mSub.mLod1[1] = value;
 }
 
-extern "C" void setMpfFloatParam__17UnkClass_8047BB54Fv(u8* self, float val) {
-    *(float*)((u8*)self + 0x2e14) = val;
+void UnkClass_8047BB54::forwardMpfCallA(int mode) {
+    mSub.setColorMode(mode);
 }
 
-extern "C" void forwardMpfCallB__17UnkClass_8047BB54Fv(
-    UnkClass_8047BB54Layout* self, int index) {
-    self->mSub.clearFlag(index);
+void UnkClass_8047BB54::forwardMpfCallB(int index) {
+    mSub.clearFlag(index);
 }
 
-extern "C" void forwardMpfCallC__17UnkClass_8047BB54Fv(
-    UnkClass_8047BB54Layout* self, int index) {
-    self->mSub.setFlag(index);
+void UnkClass_8047BB54::forwardMpfCallC(int index) {
+    mSub.setFlag(index);
 }
 
 extern "C" void __dt__8047BDA8(UnkClass_8047BB54* obj);
 void UnkClass_8047BB54::resetMpfInstance(void) { __dt__8047BDA8(this); }
 
-extern "C" void flushMpfBuffer__17UnkClass_8047BB54Fv(
-    UnkClass_8047BB54Layout* self) {
-    self->mSub.markDirty();
+void UnkClass_8047BB54::flushMpfBuffer() {
+    mSub.markDirty();
 }
 
 // --- Target 2: us-8047ffcc ---------------------------------------------------
@@ -261,7 +243,7 @@ void __dt__8047BFA8() {
 // when its flag is set, free the scratch buffer unless the global scene is
 // present, then detach + destroy the G3D object held at +0x2E38.
 extern "C" void __dt__8047BDA8(UnkClass_8047BB54* obj) {
-    UnkClass_8047BB54Layout* self = (UnkClass_8047BB54Layout*)obj;
+    UnkClass_8047BB54* self = (UnkClass_8047BB54*)obj;
     self->mPos = ml::CVec3::zero;
     self->field_0xC = 0;
     if (self->field_0x10 & 1) {
@@ -334,7 +316,7 @@ extern const char lbl_eu_80526300[];
 extern "C" int initMpfSystem__17UnkClass_8047BB54Fv(UnkClass_8047BB54* self,
                                          UnkDesc8047BB54* desc,
                                          CScn* cscn, u32 a6) {
-    UnkClass_8047BB54Layout* layout = (UnkClass_8047BB54Layout*)self;
+    UnkClass_8047BB54* layout = (UnkClass_8047BB54*)self;
     __dt__8047BDA8(self);
     if (layout->mSub.tryAttach(
             desc, (MpfsysResFileHandle*)&layout->mResFile, cscn, a6) != 0) {
@@ -494,7 +476,7 @@ extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
 // when present, otherwise allocate a fresh sizeA+sizeB block and lay out the
 // header. A failed allocation falls back to the full destructor.
 extern "C" void __dt__8047BC74(UnkClass_8047BB54* self, u32 sizeA, u32 sizeB) {
-    UnkClass_8047BB54Layout* layout = (UnkClass_8047BB54Layout*)self;
+    UnkClass_8047BB54* layout = (UnkClass_8047BB54*)self;
     if (UnkClass_8047BB54::spInstance) {
         layout->field_0x14 = UnkClass_8047BB54::spInstance;
     } else {
@@ -531,8 +513,8 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
     nw4r::g3d::ScnProc* proc, bool opa) {
     CView* view;
     void* vf;
-    UnkClass_8047BB54Layout* self =
-        (UnkClass_8047BB54Layout*)proc->GetUserData();
+    UnkClass_8047BB54* self =
+        (UnkClass_8047BB54*)proc->GetUserData();
     if ((self->field_0x10 & 1) == 0) return;
     if ((self->field_0x10 & 4) == 0) return;
     if (getScnRootPtr(self->mSub.mCamera)->mInBloomPass != 0) return;
@@ -670,7 +652,7 @@ u32 lbl_eu_806658B8pad;  // second word of the 8-byte retail slot; no identified
 // Gate on two flag bits; when both are set, forward into the embedded
 // subobject at +0x24 (tail call).
 void UnkClass_8047BB54::checkMpfFlags() {
-    UnkClass_8047BB54Layout* self = (UnkClass_8047BB54Layout*)this;
+    UnkClass_8047BB54* self = (UnkClass_8047BB54*)this;
     u32 flags = self->field_0x10;
     if ((flags & 1) == 0) return;
     if ((flags & 4) == 0) return;

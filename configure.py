@@ -2034,7 +2034,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/effect/CETrail.cpp"),
             Object(NonMatching, "monolib/src/effect/CETrailLight.cpp"),
             Object(NonMatching, "monolib/src/effect/code_804D854C.cpp"),
-            Object(Matching, "monolib/src/work/CWorkSystemCache.cpp"),
+            Object(Matching, "monolib/src/work/CWorkSystemCache.cpp", extra_cflags=["-O4,s"]),
             Object(NonMatching, "monolib/src/effect/code_804D9274.cpp"),
             Object(Matching, "monolib/src/nand/CNand.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/nand/CNReqtask.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

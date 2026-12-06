@@ -837,3 +837,51 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   once CfObjectMove.cpp included CtrlPc.hpp.
 - US splits: CtrlPc.cpp owns `.rodata 0x804fbbc8..0x804fbc20` (its float constants), CtrlRemote.cpp
   keeps `0x804fbc20..0x804fbc28` (JP already split this way).
+
+## CfObjectImpl family map (2026-12-06, from retail vtables/RTTI; plan for the conversion)
+
+- Classes and retail tables (US):
+  - `cf::CfObjectImpl : IActParamEvent` (primary, vptr +0). RTTI strong in CfGameManager.cpp
+    (typestr "cf::CfObjectImpl", hierarchy `lbl_eu_80527728` = [IActParamEvent,0]); no vtable
+    survives (dead-stripped), so it has a key function there.
+  - `cf::CfObjectImplMove : CfObjectImpl, <private X @+0xC>, IObjectInfo @+0x10`. Vtable
+    `lbl_eu_8052AC98` (0xF0, CfObjectImplMove.cpp). X is not in any hierarchy, so it is a private
+    (or protected) base, like CScnItemModelNw4r's nw4r callbacks. X = {dtor, one virtual};
+    IObjectInfo = {dtor, one virtual}.
+  - Derived: CfObjectImplObj `lbl_eu_8052A8E8`, CfObjectImplNpc `lbl_eu_8052AA28` (both in the Npc
+    split), CfObjectImplEne `lbl_eu_8052ADC0` (sits in CtrlAct's split; Ene adds a 4th base at
+    +0x68, CScheduleChild per the ctor), CfObjectImplTbox `lbl_eu_80537FB0` (code_8027513C),
+    CfObjectImplPc `lbl_eu_8052A7E8` (RTTI `lbl_eu_80661C60`, emitted weak in CtrlPc.cpp via
+    FindSyncSource's dynamic_cast), CfObjectImplWalker `lbl_eu_8052A558` : CfObjectImplPc (its
+    table is hand-written in CfObjectImplPc.cpp today, but retail puts it in Walker's split).
+- Vtable layout (MWCC): slots 0-1 RTTI/offset, 2 dtor, 3-10 IActParamEvent (3 = actParamNop0
+  unoverridden; 4-10 overridden by MoveImplOnBattleEntry/DriveRequest/DispatchRequest/
+  DriveMoveSounds/TriggerCamShake/MatchIdSetRegion/DriveTransition, i.e. IActParamEvent's slot
+  signatures in IActParamEvent.hpp are guesses and need the overriders' parameters), 11-44
+  CfObjectImpl's own virtuals (12-27 and 39 are the `dispatchObjectFunc*/toggleObjectMask8/...
+  __Q22cf13CfGameManagerFv` bodies at 0x80087D08..E20, emitted in reverse slot order, so they are
+  CfObjectImpl members misnamed as CfGameManager's), 45-48 X secondary, 49-52 IObjectInfo
+  secondary, 53-59 CfObjectImplMove's entries (57 is pure; 58 overrides X's virtual, 59
+  IObjectInfo's), 60+ per derived class (Pc: 60-63; Walker 64-65; Ene's +0x68 base at 60-63, new
+  entries 64-65).
+- Derived ctors are the hand `__ct__80080254` (Walker), `__ct__80080338` (Pc), `__ct__800814BC`
+  (Npc), `__ct__800815A4` (Obj), `__ct__80081B80` (Ene) in CfGameManager.cpp, `__ct__800B970C`
+  (Tbox) in code_800B06A4.cpp. They inline the CfObjectImplMove ctor (CCharVoice member at
+  +0x28) and build CCharEffect subclasses at +0x68 (vtables 8052FE68/FE38/FE08) and CPartsChange
+  (Obj +0x368) by hand, so CCharEffect/CPartsChange need real classes in the same pass.
+- About 142 distinct slot functions: ImplMove 31, Walker 23, Pc 19, CfGameManager 18, Ene 17,
+  Npc 11, Obj 9, Tbox 9, plus weak copies in CtrlPc/CtrlRemote/pluginUi/CActParamData.
+
+## reslist hand specializations (FQ-084/FQ-020), 2026-12-06
+
+- Decision: `reslist.hpp` keeps its member definitions in the class body. Moving the ctor out of
+  class reorders the weak dtor emission (reslist dtor before base dtor) and breaks CProc's retail
+  text order, so it is not the original shape.
+- The per-TU differences in retail (inlined vs out-of-line clearList, dtor sizes) are explained by
+  each TU's optimization flags and by whether clearList is used more than once (destroyList), so
+  the hand specializations were matching hacks and are removed where the flags/usage reproduce
+  retail (ScheduleList, CBattleManager, CWorkSystemPack, CWorkSystemCache).
+- CWorkSystemCache: the TU is size-optimized (-O4,s); SysCacheStoreIdentityMat alone is built for
+  speed (unrolled matrix copy), expressed with `#pragma optimize_for_size off`/`reset` around it.
+- Remaining TUs need class restructures, not header changes: CfObjEnumList family, code_800B06A4,
+  CScnItemPool (see the FQ-084 row).

@@ -136,8 +136,6 @@ void* Bdat_GetTable_AA34();                                               // bda
 // CTaskLOD/audio helpers: u8 params (values are passed unmasked by callers).
 void ScnData_FwdB7D9C(void*, u8);                                        // code_80135FDC.cpp
 void ScnData_FwdB7DD4(void*, u8);                                        // code_80135FDC.cpp
-void forwardMpfCallB__17UnkClass_8047BB54Fv(void*, u8);                 // code_80135FDC.cpp
-void forwardMpfCallC__17UnkClass_8047BB54Fv(void*, u8);                 // code_80135FDC.cpp
 int sprintf(char*, const char*, ...);                                // stdio (CRT)
 }
 IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);                         // CUICfManager.cpp

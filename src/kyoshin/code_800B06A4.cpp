@@ -1661,7 +1661,7 @@ void UnkClass_805764CC::set_u16_738(u16 val){field_0x20.field_0x718 = val;}
 void init_96E8(){}
 void UnkClass_805764CC::set_float_730(float val){field_0x20.field_0x710 = val;}
 // us-800ba028 - __ct__800B970C
-// Constructor for a class with base vtable __vt__Q22cf16CfObjectImplMove, final vtable lbl_eu_80537FB0,
+// Constructor for a class with base vtable __vt__Q22cf16CfObjectImplMove, final vtable __vt__Q22cf16CfObjectImplTbox,
 // CCharVoice at offset 0x28, and fields at 0x6C/0x70.
 // Size: 0x7C (allocated via allocate(0x7c, ...)).
 
@@ -1669,14 +1669,14 @@ void UnkClass_805764CC::set_float_730(float val){field_0x20.field_0x710 = val;}
 namespace cf { class CCharVoice; }
 extern "C" {
     extern u8 __vt__Q22cf16CfObjectImplMove[];
-    extern u8 lbl_eu_80537FB0[];
+    extern u8 __vt__Q22cf16CfObjectImplTbox[];
     cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* self);
 }
 
 extern "C" void* __ct__800B970C(void* self) {
     u8* s = (u8*)self;
     u8* baseVtab = __vt__Q22cf16CfObjectImplMove;
-    u8* finalVtab = lbl_eu_80537FB0;
+    u8* finalVtab = __vt__Q22cf16CfObjectImplTbox;
 
     // Set base vtable and zero fields
     *(u32*)(s + 0x4) = 0;

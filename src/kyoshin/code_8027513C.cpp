@@ -18,6 +18,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/object/CfObjectEff.hpp"
 #include "kyoshin/cf/object/CfObjectEffSymbols.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 
 // CfGameManager gate query (retail 0x8007F91C): use the canonical static
 // member declaration from the owning header, not a TU-local free spelling.
@@ -35,8 +36,6 @@ class CScn;
 // (No vtable helper structs: the position slots are real CfObject virtuals
 // with retail arity - UVF23 at +0xAC returns the position vector, UVF19 at
 // +0x9C takes it by const pointer - so both sites call this->method(...).)
-
-int CfObjectImplTbox_noop59A8(void* self) { return 0; }
 
 // ---------------------------------------------------------------------------
 // Camera-control registration helpers: fetch the shared camera-control
@@ -128,10 +127,31 @@ int camPadLngHld11(void* self) { return static_cast<cf::ICamControl*>(initCamCon
 
 
 
+// The bound driver seen as a CfObjectMove. Retail has one driver class
+// behind mDriver; the views are not unified yet, so each use casts.
+static inline cf::CfObjectMove* tboxDriver(cf::CfObjectImplMove* impl) {
+    return (cf::CfObjectMove*)impl->mDriver;
+}
+
+cf::CfObjectImplTbox::StateFn cf::CfObjectImplTbox::sStateFuncs[2] = {
+    &cf::CfObjectImplTbox::tickState0,
+    &cf::CfObjectImplTbox::tickState1,
+};
+
+// Forward a new state to the attached child effect when it changed.
+void cf::CfObjectImplTbox::syncChildState(s16 state) {
+    if (mChild != nullptr) {
+        if (mChildState != state) {
+            setChildB59__(mChild, (s8)state);
+            mChildState = state;
+        }
+    }
+}
+
 // State 0 handler: checks target data flags and either spawns a positional
 // effect + sound, or creates a CfObjectEff attached to this controller.
-void tboxState0Tick(UnkCode8027513C* self) {
-    cf::CfObjectMove* obj = self->field_0x14;
+void cf::CfObjectImplTbox::tickState0() {
+    cf::CfObjectMove* obj = tboxDriver(this);
     if (obj->mTarget[0] == nullptr) {
         return;
     }
@@ -139,7 +159,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
 
     // Branch 1: field_0x4EC has bit 1 (0x2) set
     if (target->field_0x4EC & 2) {
-        self->field_0x6C++;
+        mState++;
 
         // Only proceed if field_0x3C4 is below the threshold
         if (target->field_0x3C4 < 0.001f) {
@@ -148,7 +168,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
             // (CfObjectModel/CfObjectMove declare a non-virtual homonym).
             ml::CVec3* pos = static_cast<cf::CfObject*>(obj)->CfObject_getPosVector();
 
-            obj = self->field_0x14;
+            obj = tboxDriver(this);
             if (obj != nullptr) {
                 UnkTargetData* rtarget = (UnkTargetData*)obj->mTarget[0];
                 int type = 46;   // 0x2e
@@ -174,7 +194,7 @@ void tboxState0Tick(UnkCode8027513C* self) {
 
                     // Load position from obj->field_0x90[8] (offset 0x98)
                     UnkPosContainer* posContainer =
-                        *(UnkPosContainer**)(&self->field_0x14->field_0x90[8]);
+                        *(UnkPosContainer**)(&tboxDriver(this)->field_0x90[8]);
                     float posVec[4];
                     posVec[0] = posContainer->posX;
                     posVec[1] = posContainer->posY;
@@ -190,41 +210,35 @@ void tboxState0Tick(UnkCode8027513C* self) {
             }
         }
 
-        cf::CfObjectMove* obj = self->field_0x14;
+        cf::CfObjectMove* obj = tboxDriver(this);
         if (*(u32*)(&obj->field_0x90[0]) != 0) {
             target->field_0x504 = 0.1f; // 0.1
             target->field_0x50C = 0.4f; // 0.4
         }
     } else if (target->field_0xC & 2) {
         // Branch 2: field_0x4EC bit 1 not set, check field_0xC bit 1.
-        // isTimerActive ignores its 'this' pointer, so casting self works.
-        if (!((cf::CfGameManager*)self)->isTimerActive()) {
-            if (self->field_0x74 == nullptr) {
+        if (!cf::CfGameManager::isTimerActive()) {
+            if (mChild == nullptr) {
                 cf::CfObjectEff* eff =
                     (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
                 if (eff != nullptr) {
-                    // Store &self+0x10 into eff at offset 0xB0.
-                    // ptr = self; if (ptr) ptr += 16 matches retail mr/beq/addi.
-                    u8* ptr = (u8*)self;
-                    if (ptr != nullptr) {
-                        ptr += 0x10;
-                    }
-                    eff->mFieldB0 = ptr;
+                    // The effect's owner is this impl's IObjectInfo base.
+                    eff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
 
-                    self->field_0x74 = eff;
-                    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)self->field_0x14, (u8*)0);
+                    mChild = eff;
+                    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)tboxDriver(this), (u8*)0);
 
                     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
-                    eff->CfObject_setObjScale(self->field_0x14->CfObject_getObjScale());
+                    eff->CfObject_setObjScale(tboxDriver(this)->CfObject_getObjScale());
 
-                    if (self->field_0x74 != nullptr && self->field_0x78 != 2) {
-                        setChildB59__(self->field_0x74, 2);
-                        self->field_0x78 = 2;
+                    if (mChild != nullptr && mChildState != 2) {
+                        setChildB59__(mChild, 2);
+                        mChildState = 2;
                     }
 
                     // Load position from obj->field_0x90[8] (offset 0x98)
                     UnkPosContainer* posContainer =
-                        *(UnkPosContainer**)(&self->field_0x14->field_0x90[8]);
+                        *(UnkPosContainer**)(&tboxDriver(this)->field_0x90[8]);
                     float posVec[4];
                     posVec[0] = posContainer->posX;
                     posVec[1] = posContainer->posY;
@@ -237,52 +251,44 @@ void tboxState0Tick(UnkCode8027513C* self) {
     }
 }
 
-// Create and initialize a CfObjectEff attached to this controller.
-// Called as state 1 in the dispatch (field_0x6C == 1).
-// Guards: requires mTargetC4, game manager check, and no existing effect.
-void tboxState1Tick(UnkCode8027513C* self) {
-    cf::CfObjectMove* obj = self->field_0x14;
+// State 1 handler: create and attach a CfObjectEff child when none exists.
+void cf::CfObjectImplTbox::tickState1() {
+    cf::CfObjectMove* obj = tboxDriver(this);
     if (obj->mTarget[0] == nullptr) {
         return;
     }
-    
-    // isTimerActive ignores its 'this' pointer, so casting self works
-    if (((cf::CfGameManager*)self)->isTimerActive()) {
+
+    if (cf::CfGameManager::isTimerActive()) {
         return;
     }
-    
-    if (self->field_0x74 != nullptr) {
+
+    if (mChild != nullptr) {
         return;
     }
-    
+
     cf::CfObjectEff* eff =
         (cf::CfObjectEff*)cf::CfGameManager::createNpcActor(190); // 0xbe
     if (eff == nullptr) {
         return;
     }
-    
-    // Store &self+0x10 into eff at offset 0xB0 (address of CfObjectImplTbox subobject).
-    // Use ptr = self; if (ptr) ptr += 16 to match retail mr/beq/addi pattern.
-    u8* ptr = (u8*)self;
-    if (ptr != nullptr) {
-        ptr += 0x10;
-    }
-    eff->mFieldB0 = ptr;
-    
-    self->field_0x74 = eff;
-    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)self->field_0x14, (u8*)0);
-    
-    obj = self->field_0x14;
+
+    // The effect's owner is this impl's IObjectInfo base.
+    eff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
+
+    mChild = eff;
+    bindPartnerO_((cf::CfObjectEff*)eff, (u8*)tboxDriver(this), (u8*)0);
+
+    obj = tboxDriver(this);
     // +0xE0 getter returns +0x60 in f1; +0xDC setter stores it into eff+0x60.
     eff->CfObject_setObjScale(obj->CfObject_getObjScale());
-    
-    if (self->field_0x74 != nullptr && self->field_0x78 != 2) {
-        setChildB59__(self->field_0x74, 2);
-        self->field_0x78 = 2;
+
+    if (mChild != nullptr && mChildState != 2) {
+        setChildB59__(mChild, 2);
+        mChildState = 2;
     }
-    
+
     // Load position from obj->field_0x90[8] (offset 0x98)
-    obj = self->field_0x14;
+    obj = tboxDriver(this);
     UnkPosContainer* posContainer = *(UnkPosContainer**)(&obj->field_0x90[8]);
     float posVec[4];
     posVec[0] = posContainer->posX;
@@ -292,46 +298,46 @@ void tboxState1Tick(UnkCode8027513C* self) {
     setChildV40__(eff, posVec);
 }
 
-void CfObjectImplTbox_Reset(UnkCode8027513C* ptr) {
-    ptr->field_0x20 = -1;
-    ptr->field_0x1C = 0;
-    ptr->field_0x74 = nullptr;
-    ptr->field_0x78 = 0;
+void cf::CfObjectImplTbox::initFields() {
+    mField20 = -1;
+    mLinkEff = nullptr;
+    mChild = nullptr;
+    mChildState = 0;
 }
 
-void func_80275824(UnkCode8027513C* self) {
-    if (self->field_0x74 == 0) return;
-    self->field_0x74->mFieldB0 = 0;
-    self->field_0x74->mFlags68 |= 0x40;
-    self->field_0x74 = 0;
+// Detach the child effect (clear its owner, flag it for removal).
+void cf::CfObjectImplTbox::resetFull() {
+    if (mChild == 0) return;
+    mChild->mFieldB0 = 0;
+    mChild->mFlags68 |= 0x40;
+    mChild = 0;
 }
 
-// State machine: dispatch based on field_0x6C, then sync flag bit 11 between
-// CfObjectMove->mFlags68 and CfObjectEff->mFlags68,
-// and update child effect state via CfGameManager query.
-void tboxUpdateAll(UnkCode8027513C* self) {
-    // Dispatch through the state ptmf table (state 0->tboxState0Tick,
-    // 1->tboxState1Tick); states >= 2 are ignored.
-    if (self->field_0x6C < 2) {
-        (self->*lbl_eu_80537F98[self->field_0x6C])();
+// Run the current state's tick, then sync flag bit 20 from the driver to the
+// child effect and push the timer-dependent child state.
+void cf::CfObjectImplTbox::updateState() {
+    // Dispatch through the state ptmf table (state 0->tickState0,
+    // 1->tickState1); states >= 2 are ignored.
+    if (mState < 2) {
+        (this->*sStateFuncs[mState])();
     }
-    
-    cf::CfObjectMove* obj = self->field_0x14;
+
+    cf::CfObjectMove* obj = tboxDriver(this);
     if (obj == nullptr) {
         return;
     }
-    
+
     u32 moveFlags = obj->mFlags68;
     // Bit 25 set means effect already cleaned up - skip
     if (moveFlags & 0x40) {
         return;
     }
-    
-    cf::CfObjectEff* eff = self->field_0x74;
+
+    cf::CfObjectEff* eff = mChild;
     if (eff == nullptr) {
         return;
     }
-    
+
     // Synchronize bit 20 (0x00100000) from move flags to effect flags.
     // The extracted-bit form keeps the bit value in r3 for the re-test
     // below (retail: extrwi. + cmpwi r3,0).
@@ -341,53 +347,33 @@ void tboxUpdateAll(UnkCode8027513C* self) {
     } else {
         eff->mFlags68 &= ~0x00100000;
     }
-    
+
     // If bit 20 was set, query game manager and update child effect state
     if (bit != 0) {
         // The static member leaves r3 (the extracted bit) live across the
         // call, as retail does.
         if (cf::CfGameManager::isTimerActive()) {
-            if (self->field_0x74 != nullptr && self->field_0x78 != 1) {
-                setChildB59__(self->field_0x74, 1);
-                self->field_0x78 = 1;
+            if (mChild != nullptr && mChildState != 1) {
+                setChildB59__(mChild, 1);
+                mChildState = 1;
             }
         } else {
-            if (self->field_0x74 != nullptr && self->field_0x78 != 2) {
-                setChildB59__(self->field_0x74, 2);
-                self->field_0x78 = 2;
+            if (mChild != nullptr && mChildState != 2) {
+                setChildB59__(mChild, 2);
+                mChildState = 2;
             }
         }
     }
 }
 
-// retail: if (self->ptr74 == other) { other->b0 = 0; self->ptr74 = 0; } then tail-call releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff
-extern "C" void releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff();
-void CfObjectImplTbox_ReleaseLink(void* self, void* other) {
-    if (other == ((UnkCode8027513C*)self)->field_0x74) {
-        ((cf::CfObjectEff*)other)->mFieldB0 = 0;
-        ((UnkCode8027513C*)self)->field_0x74 = 0;
+// Drop the child link when the released effect is ours, then let Move
+// release its own link.
+void cf::CfObjectImplTbox::releaseEffect(cf::CfObjectEff* eff) {
+    if (eff == mChild) {
+        eff->mFieldB0 = 0;
+        mChild = 0;
     }
-    releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff();
-}
-
-// If field_0x74 is set and field_0x78 differs from arg, notify the child
-// effect via setChildB59__ and cache the new value
-void tboxSyncChild(UnkCode8027513C* self, s16 arg) {
-    if (self->field_0x74 != nullptr) {
-        if (self->field_0x78 != arg) {
-            setChildB59__(self->field_0x74, (s8)arg);
-            self->field_0x78 = arg;
-        }
-    }
+    CfObjectImplMove::releaseEffect(eff);
 }
 
 cf::CfObjectImplTbox::~CfObjectImplTbox() {}
-
-
-extern "C" void __dt__Q22cf16CfObjectImplTboxFv(void*, int);
-
-void CfObjectImplTboxDtorThunkC(void* self) { ((void(*)(void*))__dt__Q22cf16CfObjectImplTboxFv)((u8*)self - 0xc); }
-
-void CfObjectImplTboxUnlinkThunk10(void* self) { ((void(*)(void*))CfObjectImplTbox_ReleaseLink)((u8*)self - 0x10); }
-
-void CfObjectImplTboxDtorThunk10(void* self) { ((void(*)(void*))__dt__Q22cf16CfObjectImplTboxFv)((u8*)self - 0x10); }

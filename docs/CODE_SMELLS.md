@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7128 |
-| extern "C" declarations (non-lbl_*, imports) | 3021 |
+| extern "C" (total lines) | 7126 |
+| extern "C" declarations (non-lbl_*, imports) | 3019 |
 | extern "C" definitions (forced names) | 1663 |
-| `self`/register-style params | 8130 |
-| `void*` (params + locals) | 6005 |
+| `self`/register-style params | 8116 |
+| `void*` (params + locals) | 6000 |
 | raw pointer offset arithmetic | 1942 |
 | deref-through-cast arithmetic | 336 |
 | inline asm / `register` | 102 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4244 | 544316 |
-| accepted but dirty | 3653 | 554744 |
+| **clean** | 4250 | 545076 |
+| accepted but dirty | 3647 | 553984 |
 | accepted, body unlocated | 3614 | 304268 |
 
 - Clean TUs (every target clean): **71** / 667
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2221 |
-| void* | 1336 |
+| self | 2215 |
+| void* | 1334 |
 | extC-def | 1053 |
-| extC-decl | 252 |
+| extC-decl | 250 |
 | goto | 222 |
 | ptr-arith | 161 |
 | deref-arith | 43 |
@@ -93,11 +93,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3365  |  inside accepted functions: **545**  |  unmatched: 2820
+- expression sites: 3362  |  inside accepted functions: **542**  |  unmatched: 2820
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1475 | 255 |
+| `cast_byte_ptr_arith` | 1472 | 252 |
 | `ptr_offset_deref` | 752 | 92 |
 | `cast_byte_offset_deref` | 498 | 86 |
 | `subscript_on_cast` | 312 | 38 |
@@ -573,7 +573,7 @@ Top TUs by view debt:
 | src/kyoshin/code_801F3BE0.cpp | 1 | 0 | 32 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/code_802405F4.cpp | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/code_8025FB10.cpp | 5 | 4 | 0 | 4 | 1 | 0 | 0 | 0 | 339 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/code_8027513C.cpp | 2 | 0 | 22 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/code_8027513C.cpp | 0 | 0 | 8 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_8028130C.cpp | 0 | 6 | 35 | 5 | 5 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/code_80296E20.cpp | 0 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_802B8A3C.cpp | 0 | 0 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -5194,13 +5194,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/code_8027513C.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
   "init_side_effect": 0,
-  "ptr_sites": 3,
-  "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
-  "self_params": 22,
-  "void_ptr": 18
+  "self_params": 8,
+  "void_ptr": 13
  },
  "src/kyoshin/code_8028130C.cpp": {
   "asm_insn_shim": 0,

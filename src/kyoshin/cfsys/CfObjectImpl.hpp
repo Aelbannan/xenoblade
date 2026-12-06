@@ -328,18 +328,36 @@ public:
     CSchedule* mArrowEffect;  // 0x36C (direction-arrow effect, name-guess)
 };
 
+// Treasure-box impl (code_8027513C). Adds no slots; the destructor is the key
+// function, so the vtable is emitted in code_8027513C.cpp. Member names past
+// the base overrides are name-guesses.
 class CfObjectImplTbox : public CfObjectImplMove {
 public:
-    CfObjectImplTbox() : mField6C(0) { mField70 = 0; }
+    typedef void (CfObjectImplTbox::*StateFn)();
+
+    CfObjectImplTbox() : mState(0) { mField70 = 0; }
     virtual ~CfObjectImplTbox();
 
-    virtual CCharEffect* getCharEffect();
+    // Overrides in retail definition order.
+    virtual void initFields();
+    virtual void resetFull();
+    virtual void updateState();
+    virtual void releaseEffect(CfObjectEff* eff);
+    // No effect set: retail's weak copy returns null.
+    virtual CCharEffect* getCharEffect() { return 0; }
 
-    u32 mField68; // 0x68
-    u32 mField6C; // 0x6C
-    u32 mField70; // 0x70
-    u32 mField74; // 0x74
-    u32 mField78; // 0x78
+    void syncChildState(s16 state);
+    void tickState0();
+    void tickState1();
+
+    // Per-state tick handlers, indexed by mState.
+    static StateFn sStateFuncs[2];
+
+    u32 mField68;          // 0x68
+    u32 mState;            // 0x6C
+    u32 mField70;          // 0x70
+    CfObjectEff* mChild;   // 0x74 (attached child effect)
+    s16 mChildState;       // 0x78 (last state sent to mChild)
 };
 
 } // namespace cf

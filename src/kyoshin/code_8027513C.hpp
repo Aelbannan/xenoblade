@@ -8,7 +8,6 @@
 // ---------------------------------------------------------------------------
 
 class CScn;
-class UnkCode8027513C;
 
 // Camera-control dispatch helpers
 // (C++ linkage; retail emits their mangled names).
@@ -21,18 +20,10 @@ int camPadIsHeld3(void* self);
 int camPadIsHeld0(void* self);
 int camPadIsHeld1(void* self);
 int camPadLngHld11(void* self);
-void tboxSyncChild(UnkCode8027513C* self, s16 arg);
 
 extern "C" float lbl_eu_806689E8; // 1.0
 
 namespace cf {
-
-class CfObjectImplTbox {
-public:
-    virtual ~CfObjectImplTbox();
-
-    // TODO: add fields
-};
 
 class CfObjectMove;
 class CfObjectEff;
@@ -78,27 +69,6 @@ struct CfObjectEffB0 {
     u8 _00[0xB0];
     u8* field_0xB0;
 };
-
-// TODO: identify real class name; contains embedded cf::CfObjectImplTbox subobjects
-class UnkCode8027513C {
-public:
-    u8 _00[0x14];
-    cf::CfObjectMove* field_0x14;   // pointer to CfObjectMove-derived instance
-    u8 _18[0x1C - 0x18];
-    int field_0x1C;
-    int field_0x20;
-    u8 _24[0x6C - 0x24];
-    u32 field_0x6C;                 // state counter for dispatch logic
-    u8 _70[0x74 - 0x70];
-    cf::CfObjectEff* field_0x74;
-    s16 field_0x78;
-};
-
-// State-dispatch ptmf table (.data: lbl_eu_80537F98), indexed by field_0x6C.
-// Entries: state 0 -> tboxState0Tick, state 1 -> tboxState1Tick. MWCC lowers
-// (self->*table[idx])() to mulli/lis/addi + `bl __ptmf_scall`.
-typedef void (UnkCode8027513C::*UnkCode8027513CStateFn)();
-extern UnkCode8027513CStateFn lbl_eu_80537F98[2];
 
 // Child-effect state notifier (retail symbol is unmangled C-linkage).
 extern "C" void setChildB59__(void* obj, s8 val);

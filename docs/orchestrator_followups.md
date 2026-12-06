@@ -1100,3 +1100,19 @@ WalkerApi.hpp are gone. Pc 10/22, Walker 18/28 (gains: gateEventCmd, getField380
   `__dynamic_cast` names it (hand_vtable +3 allowed until stage 3 makes it `dynamic_cast<>`).
   CfGameManager's parked Pc/Walker creation shims name the real vtables (hand_vtable +11 allowed,
   same as Ene).
+
+Tbox (CFI-TBOX, 2026-12-06): CfObjectImplTbox (code_8027513C) is a real class; the
+`UnkCode8027513C` view, the free `tbox*`/`CfObjectImplTbox_*` functions, the hand thunks and the
+second fake `cf::CfObjectImplTbox` in code_8027513C.hpp are gone. Overrides from the retail
+vtable: initFields, resetFull, updateState, releaseEffect, getCharEffect (inline, returns null;
+weak copy at the TU tail). Name-guessed helpers: `syncChildState(s16)` and the two ptmf state
+ticks `tickState0/1`, dispatched through the class static `sStateFuncs[2]` (jp lists that table
+as a global; precedent `sStateFuncs__10CMenuTitle`). Fields: `mState` +0x6C, `mChild` +0x74,
+`mChildState` +0x78. 20/21 as before (tickState0 keeps its old register swaps); extab now
+matches.
+- The effect's owner pointer is written as `static_cast<IObjectInfo*>(this)`: that is retail's
+  mr/beq/addi null-checked base adjustment, which the old code spelled out by hand.
+- Open (camera, not Tbox): jp shows this TU also owns the ICamControl* type strings (.rodata),
+  their RTTI (.sdata), the singleton guards/objects (.sbss) and the pad-type table, so
+  initCamControlInstances is built from function-local static camera objects. us splits give
+  those pieces to ICamControlRemote.cpp. Left for a camera pass.

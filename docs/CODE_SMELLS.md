@@ -11,13 +11,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7561 |
-| extern "C" declarations (non-lbl_*, imports) | 3258 |
-| extern "C" definitions (forced names) | 1762 |
-| `self`/register-style params | 8863 |
-| `void*` (params + locals) | 6084 |
-| raw pointer offset arithmetic | 1985 |
-| deref-through-cast arithmetic | 341 |
+| extern "C" (total lines) | 7433 |
+| extern "C" declarations (non-lbl_*, imports) | 3169 |
+| extern "C" definitions (forced names) | 1756 |
+| `self`/register-style params | 8814 |
+| `void*` (params + locals) | 6079 |
+| raw pointer offset arithmetic | 1960 |
+| deref-through-cast arithmetic | 337 |
 | inline asm / `register` | 102 |
 | rN-named params | 25 |
 | goto | 3267 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4225 | 537728 |
-| accepted but dirty | 3837 | 585616 |
-| accepted, body unlocated | 3449 | 279984 |
+| **clean** | 4224 | 537936 |
+| accepted but dirty | 3832 | 585112 |
+| accepted, body unlocated | 3455 | 280280 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,12 +58,12 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2412 |
-| void* | 1383 |
-| extC-def | 1116 |
+| self | 2409 |
+| void* | 1381 |
+| extC-def | 1113 |
 | extC-decl | 284 |
 | goto | 225 |
-| ptr-arith | 169 |
+| ptr-arith | 166 |
 | deref-arith | 44 |
 | asm | 26 |
 | rN | 17 |
@@ -93,15 +93,15 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3462  |  inside accepted functions: **577**  |  unmatched: 2885
+- expression sites: 3410  |  inside accepted functions: **567**  |  unmatched: 2843
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1520 | 285 |
-| `ptr_offset_deref` | 775 | 92 |
-| `cast_byte_offset_deref` | 511 | 88 |
-| `reinterpret_arith` | 323 | 64 |
+| `cast_byte_ptr_arith` | 1507 | 277 |
+| `ptr_offset_deref` | 756 | 92 |
+| `cast_byte_offset_deref` | 505 | 86 |
 | `subscript_on_cast` | 312 | 38 |
+| `reinterpret_arith` | 309 | 64 |
 | `cast_int_arith` | 21 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -128,7 +128,7 @@ Top TUs by raw offsets inside accepted functions:
 
 A `struct XView` declared in a `.cpp` that types a raw offset into an object is an **interim** idiom, not an end state: it duplicates layout knowledge outside the owning class. `tools/coop/view_audit.py` resolves what each view wraps and classifies it - **opaque** (`u8*`/`void*`/temp buffer/call result), **vendored** (header under `nw4r/`, `revolution/`, `RVL_SDK/`, `CriWare/` - cannot be edited), **debt** (wraps a project class whose header declares no member at that offset), **duplicate** (the class ALREADY declares a member there - the view contradicts the header), **unconfirmed** (owner header has no offset comments), **reverted** (an attempt log records that the view was tested and kept - a view that cannot become a member without declaring a false one). Migrate a debt view with a **line-neutral in-place padding replacement** (`u8 pad_74[4];` -> `CFileHandle* mFileHandle;`): same line count, same offset, so no includer `-ipa` re-baseline is needed. Counts are informational (heuristic classification).
 
-- views: 80  |  debt+duplicate: **7**  |  duplicate (hack): 1
+- views: 78  |  debt+duplicate: **7**  |  duplicate (hack): 1
 
 Top TUs by view debt:
 
@@ -176,7 +176,7 @@ Top TUs by view debt:
 | libs/monolib/src/device/CDevice.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceClock.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFile.cpp | 4 | 5 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 16 | 0 |
-| libs/monolib/src/device/CDeviceFileCri.cpp | 41 | 4 | 5 | 4 | 4 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 10 | 9 |
+| libs/monolib/src/device/CDeviceFileCri.cpp | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 2 | 1 |
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 0 | 0 | 0 | 12 | 10 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 12 |
 | libs/monolib/src/device/CDeviceFont.cpp | 6 | 5 | 1 | 1 | 0 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/device/CDeviceFontInfoExt.cpp | 3 | 2 | 5 | 5 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 2 |
@@ -195,9 +195,9 @@ Top TUs by view debt:
 | libs/monolib/src/effect/code_804D854C.cpp | 9 | 4 | 4 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804D9274.cpp | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/effect/code_804DB938.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCri.cpp | 36 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 4 | 5 | 2 | 0 | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 1 | 0 |
-| libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 63 | 13 | 46 | 15 | 20 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 44 | 2 |
+| libs/monolib/src/lib/CLibCri.cpp | 34 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCriMoviePlay.cpp | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/lib/CLibCriStreamingPlay.cpp | 19 | 11 | 1 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/lib/CLibG3d.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibHbm.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lib/CLibHbmControl.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 0 |
@@ -1021,16 +1021,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/device/CDeviceFileCri.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 41,
-  "extern_c_nonlbl_def": 4,
+  "extern_c_nonlbl_def": 1,
   "goto_count": 2,
   "init_side_effect": 0,
-  "ptr_arith": 4,
-  "ptr_sites": 10,
-  "ptr_sites_accepted": 9,
+  "ptr_sites": 2,
+  "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 5,
-  "void_ptr": 4
+  "self_params": 3
  },
  "libs/monolib/src/device/CDeviceFileDvd.cpp": {
   "asm_insn_shim": 0,
@@ -1232,7 +1229,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/lib/CLibCri.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 36,
+  "extern_c_nonlbl_decl": 34,
   "extern_c_nonlbl_def": 1,
   "goto_count": 3,
   "init_side_effect": 0,
@@ -1241,29 +1238,21 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/lib/CLibCriMoviePlay.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
-  "extern_c_nonlbl_def": 5,
+  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_def": 4,
   "goto_count": 5,
   "init_side_effect": 0,
-  "ptr_arith": 1,
-  "ptr_sites": 1,
-  "schedule_pragma": 0,
-  "self_params": 2,
-  "view_total": 1
+  "schedule_pragma": 0
  },
  "libs/monolib/src/lib/CLibCriStreamingPlay.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 4,
-  "extern_c_nonlbl_decl": 63,
-  "extern_c_nonlbl_def": 13,
+  "extern_c_nonlbl_decl": 19,
+  "extern_c_nonlbl_def": 11,
   "init_side_effect": 0,
-  "ptr_arith": 20,
-  "ptr_sites": 44,
-  "ptr_sites_accepted": 2,
+  "ptr_sites": 1,
   "schedule_pragma": 0,
-  "self_params": 46,
-  "view_total": 1,
-  "void_ptr": 15
+  "self_params": 1,
+  "void_ptr": 14
  },
  "libs/monolib/src/lib/CLibG3d.cpp": {
   "asm_insn_shim": 0,

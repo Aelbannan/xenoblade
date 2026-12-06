@@ -1696,16 +1696,9 @@ UNIT_RULES: dict[str, UnitRules] = {
     # strip the .data, and re-pack the .text at 4 to drop the 8-byte pad the
     # GC'd weak CWorkThread virtual stubs left behind.
     "monolib/src/device/CDeviceFileCri.o": UnitRules(
-        # The compiler emits the extab DESTROYBASE dtor of the second base
-        # (inline-empty ~UnkStruct_8044F65C) as __dt__18UnkStruct_8044F65CFv;
-        # retail names that exact 0x40 body __dt__FP10IExceptionFv (defined
-        # only here, US .text:0x804522FC). The hand-written copy was removed
-        # (byte-identical duplicate); rename the compiler body instead so the
-        # extab/extabindex relocs resolve to the retail name.
         # wkUpdate jumptable addends: code residual where case labels sit deeper in retail
         addend_patches=((".data", 4, 36), (".data", 8, -104), (".data", 12, -88), (".data", 16, -84), (".data", 20, 36), (".data", 24, 128), (".data", 28, -128), (".data", 32, -116),),
         exact_renames=(
-            ("__dt__18UnkStruct_8044F65CFv", "__dt__FP10IExceptionFv"),
             # Retail exports the ctor under the friendly map name
             # __ct__CDeviceFileCri (.text 0x80452260, 0x9C) — also the name
             # CDeviceFile.cpp imports.

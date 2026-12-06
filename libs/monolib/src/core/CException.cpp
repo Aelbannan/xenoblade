@@ -518,7 +518,7 @@ void CException::logExceptionMessage(const wchar_t* message) {
     int index = 0;
     while (index < (int)sExceptionCount) {
         IException* exception = sRegisteredExceptions[index];
-        exception->render();
+        exception->onException();
         index++;
     }
     // Retail tests only the first byte of the wide string.
@@ -537,7 +537,7 @@ void CException::logExceptionMessage(const wchar_t* message) {
 
 // Add to global array
 void CException::AddToGlobalArray(IException* pException) {
-    sRegisteredExceptions[sExceptionCount++] = reinterpret_cast<IException*>(this);
+    sRegisteredExceptions[sExceptionCount++] = pException;
 }
 
 // Remove from global array

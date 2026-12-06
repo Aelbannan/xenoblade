@@ -8,12 +8,14 @@ class CWorkThread;
 
 // Registered exception objects are referenced through this interface by
 // CException::AddToGlobalArray/RemoveFromGlobalArray and logExceptionMessage.
-// Retail vtable slot +0xC is a no-arg virtual; the method name is a guess.
-class IException {
+// novtable with an inline dtor: retail never emits IException's own vtable or
+// typeinfo; implementers inherit it privately, so their RTTI base lists skip it.
+// The +0xC slot is called on every registered object before the fatal-error
+// screen (its name is a guess).
+class __declspec(novtable) IException {
 public:
-    virtual ~IException();
-    // name-guess: no-arg virtual at vtable +0xC (retail logExceptionMessage)
-    virtual void render() = 0;
+    virtual ~IException() {}
+    virtual void onException() = 0;
 };
 
 class IGameException {
@@ -34,7 +36,7 @@ public:
     virtual void wkRender();
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
-    void AddToGlobalArray(IException* pException);
+    static void AddToGlobalArray(IException* pException);
     static void RemoveFromGlobalArray(IException* pException);
     void setGlobalMessage();
     // Renders every registered exception, then shows `message` forever

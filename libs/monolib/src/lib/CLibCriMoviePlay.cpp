@@ -1,9 +1,7 @@
 // CLibCriMoviePlay - CRI movie playback manager
 // Inherits from CWorkThread (0x1C4) + CDeviceVICb (0x4)
 
-// Same-directory header (retail-verified layout); the include-dir copy under
-// libs/monolib/include/ is a stale reconstruction and must not be used here.
-#include "libs/monolib/src/lib/CLibCriMoviePlay.hpp"
+#include "monolib/lib/CLibCriMoviePlay.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkControl.hpp"
 #include "monolib/device/CDeviceGX.hpp"
@@ -24,7 +22,6 @@ using namespace ml;
 #define sInstance lbl_eu_806656E0
 CLibCriMoviePlay* lbl_eu_806656E0 = nullptr;
 
-extern u32 __vt__16CLibCriMoviePlay[]; // emitted by MWCC from the class
 
 // External globals from sdata2
 extern "C" {
@@ -53,66 +50,20 @@ extern "C" {
 }
 
 
-// Vptr layout view over the CLibCriMoviePlay MI object: primary
-// (CWorkThread) vptr at 0x000 plus the CDeviceVICb sub-vptr at 0x1C4.
-// Matches CLibCriVptrView shape used by CLibCri.cpp.
-struct CLibCriMoviePlayVptrView {
-    u32* vtPrimary;  //0x000 CWorkThread primary vptr
-    u32* pad[112];   //0x004 .. 0x1C3
-    u32* vtViCb;     //0x1C4 CDeviceVICb sub-vptr
-};
-
 // ============================================================================
 // Constructor (us-8045dcb0)
-// CLibCriMoviePlay::CLibCriMoviePlay(const char*, CWorkThread*)
-// Both bases are __declspec(novtable), so the hand-spelled retail vtable
-// (lbl_eu_8056CF48) is installed explicitly into both base slots.
 // ============================================================================
-// Retail-evidence shadows: __ct__CLibCriMoviePlay bls the two base ctors
-// directly (retail relocs at +0x1c/+0x24), so the TU calls them by their
-// retail mangled names (placement new would emit null-guard branches).
-extern "C" void __ct__11CWorkThreadFPCcP11CWorkThreadi(CWorkThread* self, const char* name, CWorkThread* parent, int arg);
-extern "C" void __ct__11CDeviceVICbFv(CDeviceVICb* self);
-extern "C" CLibCriMoviePlay* __ct__CLibCriMoviePlay(CLibCriMoviePlay* mem, const char* pName, CWorkThread* pParent) {
-    __ct__11CWorkThreadFPCcP11CWorkThreadi(mem, pName, pParent, 0);
-    __ct__11CDeviceVICbFv((CDeviceVICb*)((char*)mem + 0x1C4));
-    // The constructor installs the compiler-emitted primary vtable and the
-    // CDeviceVICb sub-vtable (base + 0xA0, at object offset 0x1C4).
-    CLibCriMoviePlayVptrView* vp = (CLibCriMoviePlayVptrView*)mem;
-    vp->vtPrimary = __vt__16CLibCriMoviePlay;
-    vp->vtViCb = __vt__16CLibCriMoviePlay + 0x28;
+CLibCriMoviePlay::CLibCriMoviePlay(const char* pName, CWorkThread* pParent)
+    : CWorkThread(pName, pParent, 0), mStreamIdCounter(0), mPlaybackState(false), mPauseCounter(0) {
+    sInstance = this;
+    mType = CWorkThread::THREAD_CLIBCRIMOVIEPLAY;
 
-    // Entry 0 explicitly, then walk entries 1..3 (retail keeps these stores
-    // even though memset below overwrites them).
-    mem->mEntries[0].mFilename[0] = '\0';
-    mem->mEntries[0].mFilenameLen = 0;
-
-    MovieEntry* entry = &mem->mEntries[1];
-    while (entry < &mem->mEntries[4]) {
-        entry->mFilename[0] = '\0';
-        entry->mFilenameLen = 0;
-        entry++;
-    }
-
-    mem->mStreamIdCounter = 0;
-    mem->mPlaybackState = false;
-    mem->mPauseCounter = 0;
-
-    // Register singleton
-    sInstance = mem;
-
-    // Thread type: THREAD_CLIBCRIMOVIEPLAY
-    mem->mType = (CWorkThread::ThreadType)0x10;
-
-    // Clear all movie entries
-    memset(&mem->mEntries[0], 0, 0x490); // 4 * sizeof(MovieEntry)
-
-    // Initialize entry flags
-    mem->mEntries[0].mFlags = 0;
-    mem->mEntries[1].mFlags = 1;
-    mem->mEntries[2].mFlags = 2;
-    mem->mEntries[3].mFlags = 3;
-    return mem;
+    // Clear every slot, then give each its index.
+    memset(mEntries, 0, sizeof(mEntries));
+    mEntries[0].mFlags = 0;
+    mEntries[1].mFlags = 1;
+    mEntries[2].mFlags = 2;
+    mEntries[3].mFlags = 3;
 }
 
 // ============================================================================

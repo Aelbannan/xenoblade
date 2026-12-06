@@ -4623,10 +4623,6 @@
     ],
     "exact_renames": [
      [
-      "__dt__18UnkStruct_8044F65CFv",
-      "__dt__FP10IExceptionFv"
-     ],
-     [
       "__ct__14CDeviceFileCriFPCcP11CWorkThreadi",
       "__ct__CDeviceFileCri"
      ]

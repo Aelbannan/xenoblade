@@ -8,8 +8,6 @@
 // resolves to the same address; referencing this name directly keeps the reloc
 // byte-identical to retail. Defined in the blob section below.
 extern CDeviceFileCri* sInstance;
-// Shared rodata string pool: the ".adx" extension marker begins at +6.
-extern const char lbl_eu_80522CA0[];
 
 // Layout view of CFileHandle exposing the u32 at 0x38 (which sits inside the
 // unk18 padding in CFileHandle.hpp) and the flags word at 0x58 - used to read
@@ -42,42 +40,8 @@ extern "C" void sinit_80450B2C() {
     ((u32*)sFileCriState)[0x20] = 0;
 }
 
-void CDeviceFileCri::teardownAdxf(unsigned long) {
-    // retail names the singleton pointer sInstance here (same storage as
-    // the static member); reference the C-linkage label to avoid name drift.
-    if (sInstance != nullptr && sInstance->mADXFHandle != nullptr) {
-        ADXF_Stop(sInstance->mADXFHandle);
-        ADXF_GetNumReqSct(sInstance->mADXFHandle);
-        ADXF_Close(sInstance->mADXFHandle);
-        sInstance->mADXFHandle = nullptr;
-    }
-}
-
-extern "C" void FileCriCheckDriveStatusThunk(void* self, u32 arg) {
-    // This-adjust + tail into teardownAdxf (retail subi/b shape).
-    ((CDeviceFileCri*)((char*)self - 0x1C4))->teardownAdxf(arg);
-}
-
-
-// The deleting-destructor body (retail __dt__FP10IExceptionFv: free self
-// when mode > 0, return self) is NOT hand-written here: the compiler already
-// emits the identical 0x40 body as the extab DESTROYBASE dtor of the second
-// base (__dt__18UnkStruct_8044F65CFv); postprocess exact_renames renames it
-// to the retail symbol. A second hand-written copy would duplicate it and
-// blow the split budget by 0x40.
-
-namespace CDeviceFileCriBlob { extern "C" void* __dt__14CDeviceFileCriFv(); }
-
-extern "C" void FileCriDeleteDtorThunk(void* self) {
-    // Direct tail call to the complete-dtor symbol (no deleting flag), like retail.
-    ((void (*)(void*)) CDeviceFileCriBlob::__dt__14CDeviceFileCriFv)((char*)self - 0x1C4);
-}
-
 CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent, int capacity)
     : CWorkThread(pName, pParent, 0x100) {
-    *(u32**)this = (u32*)lbl_eu_8056C354;
-    *(u32**)((char*)this + 0x1C4) = (u32*)((char*)lbl_eu_8056C354 + 0xA0);
-
     mState = 0;
     mActiveWorkID = (WORK_ID)-1;
     unk1D0 = 0;
@@ -92,30 +56,14 @@ CDeviceFileCri::CDeviceFileCri(const char* pName, CWorkThread* pParent, int capa
     mtl::ALLOC_HANDLE handle = CDevice::getDevSys2Handle();
     mBuffer = mtl::MemManager::allocate_head(handle, 0x800, 0x20);
 
-    // Retail guards the subobject offset with a null check on `this`; the
-    // pException argument is never initialized (retail leaves stale r4).
-    IException* pExceptionArg;
-    CException* pSelf = (CException*)this;
-    if (pSelf != nullptr) {
-        pSelf = (CException*)((u8*)this + 0x1C4);
-    }
-    pSelf->AddToGlobalArray(pExceptionArg);
+    CException::AddToGlobalArray(this);
 }
 
 // Member destructor: the compiler restores both vptrs up front, runs the
 // body (second-base teardown via RemoveFromGlobalArray, singleton clear, buffer free),
 // then the CWorkThread base dtor and the deleting-dtor `delete this` tail.
 CDeviceFileCri::~CDeviceFileCri() {
-    // novtable: restore both retail vptrs by hand (primary + second base).
-    IException* pException = (IException*)this;
-    *(u32**)this = (u32*)lbl_eu_8056C354;
-    *(u32**)((char*)this + 0x1C4) = (u32*)((char*)lbl_eu_8056C354 + 0xA0);
-
-    // Retail guards the second-base teardown with a null check on `this`.
-    if (pException != nullptr) {
-        pException = (IException*)((u8*)pException + 0x1C4);
-    }
-    CException::RemoveFromGlobalArray(pException);
+    CException::RemoveFromGlobalArray(this);
     sInstance = nullptr;
     if (mBuffer != nullptr) {
         mtl::MemManager::deallocate(mBuffer);
@@ -157,7 +105,7 @@ bool CDeviceFileCri::checkDriveStatus() {
     if (status == -1) {
         // Fatal DVD error: raise the global exception handler, then fall
         // through to the shared "keep running" tail below.
-        CException::logExceptionMessage(reinterpret_cast<const wchar_t*>(lbl_eu_80522CA0));
+        CException::logExceptionMessage(reinterpret_cast<const wchar_t*>("FATAL"));
     } else if (status == 6) {
         // Recoverable DVD errors: only surface the message when an exception
         // is not already pending (flag or queued EVT_EXCEPTION), then stay
@@ -231,11 +179,10 @@ int CDeviceFileCri::getFileSize(const char* pPath, int arg1) {
         strcpy(name.nameBuf, pPath);
     }
 
-    // ".adx" extension marker lives at lbl_eu_80522CA0 + 6.
     // Declaration order drives MWCC's register assignment here: ext->r31,
     // i->r30, extLen->r29, then the scan pointer ->r28 and cached length
     // ->r27, matching retail.
-    const char* ext = lbl_eu_80522CA0 + 6;
+    const char* ext = "/";
     int i = 0;
     int extLen = strlen(ext);
     char* pName = name.nameBuf;
@@ -838,121 +785,22 @@ bool CDeviceFileCri::wkStandbyExceptionRetry(u32 wid) {
     return true;
 }
 
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.rodata] 0x80522C90-0x80522CA8 (0x18 = 24B): class name + "FATAL" strings.
-extern "C" __declspec(align(8)) const char lbl_eu_80522C90[0x18] = {
-    0x43,0x44,0x65,0x76,0x69,0x63,0x65,0x46,0x69,0x6C,0x65,0x43,0x72,0x69,0x00,0x00,
-    0x46,0x41,0x54,0x41,0x4C,0x00,0x2F,0x00,
-};
-#define lbl_eu_80522CA0 (lbl_eu_80522C90 + 0x10)
+// IException hook: the fatal-error path stops and closes the ADXF stream.
+// Retail reads the singleton rather than this.
+void CDeviceFileCri::onException() {
+    if (sInstance != nullptr && sInstance->mADXFHandle != nullptr) {
+        ADXF_Stop(sInstance->mADXFHandle);
+        ADXF_GetNumReqSct(sInstance->mADXFHandle);
+        ADXF_Close(sInstance->mADXFHandle);
+        sInstance->mADXFHandle = nullptr;
+    }
+}
 
-// [.sdata] 0x806636C8-0x806636E0 (0x18 = 24B): singleton-string pointers +
-// RTTI locator.
-extern "C" u32 lbl_eu_806636D8[2];
-extern "C" u32 lbl_eu_8056C408[6];  // RTTI base list (defined below)
+// ===== Data owned by this TU =====
+// [.sdata] 0x806636C8-0x806636D8: the fatal-message string pointers.
 extern "C" const wchar_t* sCriFilePathA = L"";
 extern "C" const wchar_t* sCriFilePathB = L"";
 extern "C" const wchar_t* sCriFilePathC[2] = { L"", NULL };
-extern "C" u32 lbl_eu_806636D8[2] = { (u32)&lbl_eu_80522C90, (u32)&lbl_eu_8056C408 };
-
-// [.data] 0x8056C330-0x8056C420 (0xF0 = 240B): wkUpdate jumptable (emitted
-// by MWCC itself as the switch's anon table, landing at .data 0x0 =
-// 0x8056C330) + vtable + RTTI base list.
-namespace CDeviceFileCriBlob {
-extern "C" void* __dt__14CDeviceFileCriFv();
-extern "C" void wkUpdate__14CDeviceFileCriFv();
-extern "C" void wkStandbyLogin__14CDeviceFileCriFv();
-extern "C" void wkStandbyLogout__14CDeviceFileCriFv();
-extern "C" void wkStandbyExceptionRetry__14CDeviceFileCriFUl();
-extern "C" void teardownAdxf__14CDeviceFileCriFUl();
-extern "C" void FileCriDeleteDtorThunk();
-extern "C" void FileCriCheckDriveStatusThunk();
-extern "C" void WorkEvent1__10IWorkEventFPvPCc();
-extern "C" void OnFileEvent__10IWorkEventFP10CEventFile();
-extern "C" void WorkEvent3__10IWorkEventFPv();
-extern "C" void WorkEvent4__10IWorkEventFv();
-extern "C" void OnPauseTrigger__10IWorkEventFb();
-extern "C" void WorkEvent6__10IWorkEventFv();
-extern "C" void WorkEvent7__10IWorkEventFv();
-extern "C" void WorkEvent8__10IWorkEventFv();
-extern "C" void WorkEvent9__10IWorkEventFv();
-extern "C" void WorkEvent10__10IWorkEventFv();
-extern "C" void WorkEvent11__10IWorkEventFv();
-extern "C" void WorkEvent12__10IWorkEventFv();
-extern "C" void WorkEvent13__10IWorkEventFv();
-extern "C" void WorkEvent14__10IWorkEventFv();
-extern "C" void WorkEvent15__10IWorkEventFv();
-extern "C" void WorkEvent16__10IWorkEventFv();
-extern "C" void WorkEvent17__10IWorkEventFv();
-extern "C" void WorkEvent18__10IWorkEventFv();
-extern "C" void WorkEvent19__10IWorkEventFv();
-extern "C" void WorkEvent20__10IWorkEventFv();
-extern "C" void WorkEvent21__10IWorkEventFv();
-extern "C" void WorkEvent22__10IWorkEventFv();
-extern "C" void WorkEvent23__10IWorkEventFv();
-extern "C" void WorkEvent24__10IWorkEventFv();
-extern "C" void WorkEvent25__10IWorkEventFv();
-extern "C" void WorkEvent26__10IWorkEventFv();
-extern "C" void WorkEvent27__10IWorkEventFv();
-extern "C" void WorkEvent28__10IWorkEventFv();
-extern "C" void WorkEvent29__10IWorkEventFv();
-extern "C" void WorkEvent30__10IWorkEventFv();
-extern "C" void WorkEvent31__10IWorkEventFv();
-extern "C" void wkRender__11CWorkThreadFv();
-extern "C" void wkRenderAfter__11CWorkThreadFv();
-extern "C" u32 __RTTI__10IWorkEvent;
-extern "C" u32 __RTTI__11CWorkThread;
-}
-extern "C" u32 lbl_eu_8056C354[45] = {
-    (u32)&lbl_eu_806636D8, 0x00000000,
-    (u32)&CDeviceFileCriBlob::__dt__14CDeviceFileCriFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent1__10IWorkEventFPvPCc,
-    (u32)&CDeviceFileCriBlob::OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&CDeviceFileCriBlob::WorkEvent3__10IWorkEventFPv,
-    (u32)&CDeviceFileCriBlob::WorkEvent4__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::OnPauseTrigger__10IWorkEventFb,
-    (u32)&CDeviceFileCriBlob::WorkEvent6__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent7__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent8__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent9__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent10__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent11__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent12__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent13__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent14__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent15__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent16__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent17__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent18__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent19__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent20__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent21__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent22__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent23__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent24__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent25__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent26__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent27__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent28__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent29__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent30__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::WorkEvent31__10IWorkEventFv,
-    (u32)&CDeviceFileCriBlob::wkUpdate__14CDeviceFileCriFv,
-    (u32)&CDeviceFileCriBlob::wkRender__11CWorkThreadFv,
-    (u32)&CDeviceFileCriBlob::wkRenderAfter__11CWorkThreadFv,
-    (u32)&CDeviceFileCriBlob::wkStandbyLogin__14CDeviceFileCriFv,
-    (u32)&CDeviceFileCriBlob::wkStandbyLogout__14CDeviceFileCriFv,
-    (u32)&CDeviceFileCriBlob::wkStandbyExceptionRetry__14CDeviceFileCriFUl,
-    (u32)&lbl_eu_806636D8, 0xFFFFFE3C,
-    (u32)&CDeviceFileCriBlob::FileCriDeleteDtorThunk,
-    (u32)&CDeviceFileCriBlob::FileCriCheckDriveStatusThunk,
-    (u32)&CDeviceFileCriBlob::teardownAdxf__14CDeviceFileCriFUl,
-};
-extern "C" u32 lbl_eu_8056C408[6] = {
-    (u32)&CDeviceFileCriBlob::__RTTI__10IWorkEvent, 0x00000000,
-    (u32)&CDeviceFileCriBlob::__RTTI__11CWorkThread, 0x00000000,
-    0x00000000, 0x00000000,
-};
 
 // [.bss] 0x806576C8-0x80657B50 (0x488 = 1160B): file-cri state block.
 u8 sFileCriState[136];

@@ -592,3 +592,32 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   CWorkControl (unused flow names) and the family blocks (CScnItem, cf::Ctrl*, CfObjectActor/CCharVoice,
   CfRes/CfScript/ocUnit). The MI cases need one oracle experiment first: what source shape makes
   MWCC drop the secondary base from the RTTI base list.
+
+## VT-FILECRI / VT-STREAMPLAY / VT-MOVIEPLAY (2026-12-06)
+
+- Oracle findings (MWCC Wii 1.1, `-RTTI on`):
+  - A *private* base is left out of the RTTI base list; public and protected bases are listed.
+    Retail's lists for CDeviceFileCri and CLibCriStreamingPlay name only IWorkEvent and CWorkThread,
+    so their `IException` base is private (`class X : public CWorkThread, IException`). CLibCri
+    already used the same shape for `IErrorWii`.
+  - Virtuals a class introduces or overrides from a secondary base are appended after the secondary
+    group, which is why retail's secondary vtables read `[thunk dtor, thunk fn, ..., dtor, fn]`.
+  - Thunks are named `@<offset>@<mangled>` and are always emitted at the very end of the TU, after
+    weak inlines. A retail unit whose thunks sit in the middle of .text is really several TUs.
+  - When the first base is not polymorphic, the class gets its own vptr at the point of its first
+    virtual declaration (after the members declared before it), plus an empty primary vtable group.
+- `IException` is `__declspec(novtable)` with an inline empty virtual dtor (retail's
+  `__dt__10IExceptionFv` is that inline, weak in CDeviceFileCri).
+- CDeviceFileCri, CLibCriStreamingPlay and CLibCriMoviePlay have real ctors, dtors, compiler vtables
+  and thunks; the hand vtable/RTTI/base-list blobs and `UnkStruct_8044F65C` are gone. Both CLibCri
+  children are built with `CREATE_WORKTHREAD`. The CLibCriStreamingPlay ADX status strings are
+  literals again (they are the TU's string pool, after the RTTI name). CLibCriMoviePlay now has one
+  header (the stale include-dir copy was replaced by the retail-verified layout; size is 0x668).
+- Data dip (54.04% to 54.00% objdiff matched data): objdiff counts the weak RTTI/typeinfo copies a
+  real class emits in every TU that sees it, which mwld discards at link time. The weak-dedup view
+  (`run.py data diff <unit>`) shows MATCH for every converted unit and the link gate passes, so the
+  dip is a reporting artifact, not lost bytes.
+- CScnBloom is three TUs in retail, not one: its thunks sit mid-.text (CScnBloom ends at
+  0x8049D7CC), and the sdata2 pool repeats 1.0f/0.0f three times (pools dedupe within a TU). TU1 is
+  CScnBloom (filter: ctor, dtor, drawFilter, thunks), TU2 is CScnBloomBase (ctor, params, dtor,
+  bright-pass), TU3 is the 0x94-byte CScnRootNw4r bloom object (InitWithView ... RenderHalfRes).

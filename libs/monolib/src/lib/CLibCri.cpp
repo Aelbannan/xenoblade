@@ -18,11 +18,6 @@
 
 // CRI middleware extern declarations
 extern "C" {
-    // Retail exports these ctors under aliased short names (the defining
-    // units emit the full mangled symbols); declared here per the approved
-    // reloc-name fix so the bl targets carry the retail reloc names.
-    CLibCriMoviePlay* __ct__CLibCriMoviePlay(CLibCriMoviePlay* mem, const char* name, CWorkThread* parent);
-    CLibCriStreamingPlay* __ct__CLibCriStreamingPlay(CLibCriStreamingPlay* mem, const char* name, CWorkThread* parent);
     void MIXUpdateSettings(void);
     void MIXInit(void);
     void MIXQuit(void);
@@ -200,23 +195,8 @@ bool CLibCri::wkStandbyLogin() {
         sOldAXCallback = AXRegisterCallback((void (*)(void))&CLibCri::handleAxCallback);
         ADXT_Init();
 
-        // Create CLibCriMoviePlay (0x668 bytes)
-        const char* movieName = "CLibCriMoviePlay";
-        u32 workMem = CWorkThreadSystem::getWorkMem();
-        CLibCriMoviePlay* movie = (CLibCriMoviePlay*)mtl::MemManager::allocate(0x668, workMem);
-        if (movie != nullptr) {
-            movie = __ct__CLibCriMoviePlay(movie, movieName, this);
-        }
-        CWorkUtil::entryWork(movie, this, false);
-
-        // Create CLibCriStreamingPlay (0x4B8 bytes)
-        const char* streamName = "CLibCriStreamingPlay";
-        workMem = CWorkThreadSystem::getWorkMem();
-        CLibCriStreamingPlay* stream = (CLibCriStreamingPlay*)mtl::MemManager::allocate(0x4B8, workMem);
-        if (stream != nullptr) {
-            stream = __ct__CLibCriStreamingPlay(stream, streamName, this);
-        }
-        CWorkUtil::entryWork(stream, this, false);
+        CREATE_WORKTHREAD(CLibCriMoviePlay, this);
+        CREATE_WORKTHREAD(CLibCriStreamingPlay, this);
 
         result = CWorkThread::wkStandbyLogin();
     } else {

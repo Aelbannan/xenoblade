@@ -1,13 +1,7 @@
 #pragma once
 
 #include "monolib/work/CWorkThread.hpp"
-
-struct __declspec(novtable) UnkStruct_8044F65C {
-    ~UnkStruct_8044F65C(){}
-    virtual void UnkStruct_8044F65C_UnkVirtualFunc1() = 0;
-    virtual void UnkStruct_8044F65C_UnkVirtualFunc2() = 0;
-    virtual void UnkStruct_8044F65C_UnkVirtualFunc3() = 0;
-};
+#include "monolib/core/CException.hpp"
 
 class CDeviceFileJobReadDvd;
 class CFileHandle;
@@ -15,13 +9,13 @@ class CDeviceFileJob;
 class CException;
 class IException;
 
-// novtable: the retail vtable/typeinfo for CDeviceFileCri are hand-built in
-// CDeviceFileCri.cpp (lbl_eu_8056C354/lbl_eu_806636D8); without novtable MWCC
-// emits an implicit __vt__/__RTTI__ chain in the key-function TU.
-class __declspec(novtable) CDeviceFileCri : public CWorkThread, public UnkStruct_8044F65C {
+// The IException interface is a private base: MWCC leaves non-public bases
+// out of the RTTI base list, which is why retail's list names only
+// IWorkEvent and CWorkThread.
+class CDeviceFileCri : public CWorkThread, IException {
 public:
     CDeviceFileCri(const char* pName, CWorkThread* pParent, int capacity = 0x100);
-    ~CDeviceFileCri();
+    virtual ~CDeviceFileCri();
     static CDeviceFileCri* getInstance();
 
     DECL_WORKTHREAD_CREATE(CDeviceFileCri);
@@ -31,9 +25,10 @@ public:
     virtual bool wkStandbyLogout();
     virtual bool wkStandbyExceptionRetry(u32 wid);
 
-    virtual void UnkStruct_8044F65C_UnkVirtualFunc1();
-    virtual void UnkStruct_8044F65C_UnkVirtualFunc2();
-    virtual void UnkStruct_8044F65C_UnkVirtualFunc3();
+    // IException: stops and closes the ADXF stream before the fatal-error
+    // screen takes over. MWCC appends it after the IException group, so the
+    // vtable carries the this-adjust thunk and then the function itself.
+    virtual void onException();
 
     bool checkDriveStatus();
     static void closeAdxfHandle();
@@ -49,8 +44,6 @@ public:
     static void setCriFilePathA(const wchar_t*);
     static void setCriFilePathB(const wchar_t*);
     static void setCriFilePathC(const wchar_t*);
-    // Instance method (retail thunk passes adjusted this); body uses singleton.
-    void teardownAdxf(unsigned long);
 
 private:
     CDeviceFileJobReadDvd* getFirstCDeviceFileJobReadDvd();
@@ -76,7 +69,6 @@ extern "C" {
     extern const wchar_t* sCriFilePathA;
     extern const wchar_t* sCriFilePathB;
     extern const wchar_t* sCriFilePathC[2];
-    extern u32 lbl_eu_8056C354[];
     extern u8 sFileCriState[];
 }
 int DevFile_GetByteA9();

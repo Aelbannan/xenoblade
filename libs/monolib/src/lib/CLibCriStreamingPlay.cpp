@@ -1,56 +1,12 @@
 // CLibCriStreamingPlay - CRI streaming audio playback manager
 
-// Suppress MWCC auto-vtable/typeinfo emissions: all class data ships from the
-// dissolved retail blocks at the bottom of this TU (retail .rodata 0x80523050,
-// .data 0x8056D028, .sdata 0x806637A0, .sbss 0x806656E8).
-class __declspec(novtable) CLibCriStreamingPlay;
-
 #include "monolib/lib/CLibCriStreamingPlay.hpp"
 #include "monolib/core/CException.hpp"
+#include "monolib/device/CDeviceFile.hpp"
+#include "monolib/device/CDeviceSC.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkControl.hpp"
 #include <cstring>
-
-// 0x94-byte streaming slot; 5 slots live at instance+0x1C8 (stride 0x94).
-// TU-local reconstruction (retail-verified offsets from CLibCriStreamingPlay.s).
-struct StreamEntry {
-    u32 slotId;      // 0x00 (0..4)
-    s32  id;         // 0x04 (-1 = unused)
-    u8*  adxt;       // 0x08
-    u32 field_0x0C;
-    u32 field_0x10;
-    u32 bufSize;     // 0x14
-    u8*  buffer;     // 0x18
-    char name[0x40]; // 0x1C (64-char filename)
-    u32 field_0x5C;
-    u32 field_0x60;
-    f32 field_0x64;  // current volume
-    f32 field_0x68;  // target volume
-    f32 field_0x6C;  // fade start volume
-    f32 field_0x70;  // fade target
-    f32 field_0x74;  // fade timer
-    f32 field_0x78;  // volume multiplier
-    f32 field_0x7C;  // volume multiplier 2
-    s32 field_0x80;  // fade-end action
-    u32 field_0x84;  // playback position
-    u32 field_0x88;  // AFS file id
-    u32 field_0x8C;  // AFS subfile id
-    u32 flags;       // 0x90
-}; // 0x94
-
-// Streaming region tail: the 5 slots plus the instance-level counters.
-struct CLibCriStreamingPlayData {
-    StreamEntry entries[5]; // 0x1C8..0x4AC
-    u32 streamCounter;      // 0x4AC
-    s32 pauseCount;         // 0x4B0
-}; // 0x4B4
-
-// Full-instance view: the stream slots live at +0x1C8 (the base
-// CLibCriStreamingPlay layout is otherwise unmodeled here).
-struct CLibCriStreamingPlayView {
-    u8 _00[0x1C8];
-    StreamEntry entries[5];  // 0x1C8
-};
 
 extern "C" {
     // ADXT streaming functions
@@ -68,12 +24,6 @@ extern "C" {
     void ADXT_DetachAhx(void* adxt);
     void ADXM_ExecMain(void);
     
-    // Device functions
-    // CDeviceFile::getFileSize; the header's CDeviceBase RTTI clashes with the
-    // hand-built __RTTI__11CWorkThread below (MWCC 10322) until this TU is rtti-real.
-    int getFileSize__11CDeviceFileFPCci(const char* filename, int param);
-    bool isSoundModeMono__9CDeviceSCFv(void);
-    
     // Pan calculation: (float a, float b, float* out1, float* out2, in1, in2)
     void CamMan_ComputeViewFalloff(float a, float b, float* out1, float* out2, const u8* in1, const u8* in2);
     
@@ -84,62 +34,9 @@ extern "C" {
     // Global state
     // name-guess: ADX output-volume lookup table used by the volume helpers
     extern const u32 sVolumeDbTable[20];
-    extern const u32 lbl_eu_805230B8[24];
 
     // Shared ".ahx" literal (monolibdata2 .sdata2 pool)
     extern const char lbl_eu_8066A500[];
-    // RTTI base objects (strong copies live in other TUs)
-    extern u32 __RTTI__10IWorkEvent[];
-    extern u32 __RTTI__11CWorkThread[];
-
-    // Dissolved retail class data (definitions at the bottom of this TU)
-    extern u32 lbl_eu_8056D028[45];
-    extern u32 lbl_eu_8056D0DC[5];
-    extern u32 __RTTI__20CLibCriStreamingPlay[2];
-
-
-    // Vtable slot targets: IWorkEvent/CWorkThread defaults
-    bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent* self, UNKTYPE*, const char*);
-    bool OnFileEvent__10IWorkEventFP10CEventFile(IWorkEvent* self, CEventFile*);
-    bool WorkEvent3__10IWorkEventFPv(IWorkEvent* self, UNKTYPE*);
-    bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
-    bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
-    void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
-    void wkRender__11CWorkThreadFv(CWorkThread* self);
-    void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
-    bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread* self, WORK_ID wid);
-    // Overridden virtuals defined in this TU (mangled spellings for the table)
-    void OnPauseTrigger__20CLibCriStreamingPlayFb(CLibCriStreamingPlay* self, bool paused);
-    void wkUpdate__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
-    bool wkStandbyLogin__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
-    bool wkStandbyLogout__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
-    void clearAllStreams__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
-    void onViBeginFrame__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
-    void onViDestroy__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self);
 }
 
 // name-guess: singleton set by the ctor, cleared by the dtor, read by every stream API
@@ -157,7 +54,7 @@ extern u32 sStreamSampleRate;
 static inline void applyPause(StreamEntry* entry) {
     u32 flags = entry->flags;
     ADXT_Pause(entry->adxt, CWorkControl::hasFlow() |
-                            ((*(s32*)((u8*)spStreamingPlay + 0x4B0) != 0) |
+                            ((spStreamingPlay->mPauseCount != 0) |
                              (flags & 1) | ((flags >> 1) & 1)));
 }
 
@@ -180,12 +77,12 @@ static int lookupVolume(int volDb) {
 
 // Find a stream slot by id (inlined by MWCC; returns the slot pointer or NULL).
 static StreamEntry* findStreamSlot(u32 id) {
-    u8* entry = reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8;
+    StreamEntry* entry = spStreamingPlay->mEntries;
     for (int i = 0; i < 5; i++) {
-        if (*(u32*)(entry + 4) == id) {
-            return reinterpret_cast<StreamEntry*>(entry);
+        if ((u32)entry->id == id) {
+            return entry;
         }
-        entry += 0x94;
+        entry++;
     }
     return NULL;
 }
@@ -194,100 +91,44 @@ static void releaseSlot(StreamEntry* entry);
 
 // Find a free (unused) stream slot; NULL if all five are in use.
 static StreamEntry* findFreeSlot() {
-    u8* entry = reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8;
+    StreamEntry* entry = spStreamingPlay->mEntries;
     for (int i = 0; i < 5; i++) {
-        if (*(u32*)(entry + 4) + 0x10000 == 0xFFFF) {
-            return reinterpret_cast<StreamEntry*>(entry);
+        if ((u32)entry->id + 0x10000 == 0xFFFF) {
+            return entry;
         }
-        entry += 0x94;
+        entry++;
     }
     return NULL;
 }
 
-// Constructor - initializes streaming audio manager
-// Retail-evidence shadow: the ctor bls the CLibCri base ctor directly
-// (retail reloc), so the TU calls it by its retail mangled name.
-extern "C" void __ct__7CLibCriFPCcP11CWorkThread(CLibCri* self, const char* name, CWorkThread* parent);
-extern "C" CLibCriStreamingPlay* __ct__CLibCriStreamingPlay(CLibCriStreamingPlay* mem, const char* pName, CWorkThread* pParent) {
-    __ct__7CLibCriFPCcP11CWorkThread(mem, pName, pParent);
-    u8* base = (u8*)mem;
-    // novtable: install retail vtables by hand (primary at +0x0,
-    // CDeviceVICb secondary at +0x1C4)
-    *(void**)base = (void*)&lbl_eu_8056D028;
-    *(void**)(base + 0x1C4) = (void*)((u8*)&lbl_eu_8056D028 + 0xA0);
+CLibCriStreamingPlay::CLibCriStreamingPlay(const char* pName, CWorkThread* pParent)
+    : CWorkThread(pName, pParent, 0), mStreamCounter(0), mPauseCount(0) {
+    spStreamingPlay = this;
+    mType = CWorkThread::THREAD_CLIBCRISTREAMINGPLAY;
 
-    // Initialize stream entry flags to 0
-    for (int i = 0; i < 5; i++) {
-        *(u32*)(base + 0x25C + i * 0x94 + 0x90) = 0;
-    }
-    
-    // Initialize counters
-    *(u32*)(base + 0x4AC) = 0;
-    *(u32*)(base + 0x4B0) = 0;
-    
-    // Store global instance
-    spStreamingPlay = mem;
-    
-    // Set work type
-    *(u32*)(base + 0x50) = 0x11;
-    
-    // Clear stream data area
-    memset(base + 0x1C8, 0, 0x2E4);
-    
-    // Initialize 5 stream slots: set slot IDs 0-4 and mark unused (-1)
-    *(u32*)(base + 0x1C8) = 0;  *(u32*)(base + 0x1CC) = -1;
-    *(u32*)(base + 0x25C) = 1;  *(u32*)(base + 0x260) = -1;
-    *(u32*)(base + 0x2F0) = 2;  *(u32*)(base + 0x2F4) = -1;
-    *(u32*)(base + 0x384) = 3;  *(u32*)(base + 0x388) = -1;
-    *(u32*)(base + 0x418) = 4;  *(u32*)(base + 0x41C) = -1;
-    
-    // Allocate MEM2 audio buffer (~64KB)
-    u32 mem2 = mtl::MemManager::getHandleMEM2();
-    spStreamBuffer = mtl::MemManager::allocate_head(mem2, 0xA000, 4);
-    
-    // Initialize exception handler
-    ((CException*)(base + 0x1C4))->AddToGlobalArray(nullptr);
-    return mem;
+    // Clear every slot, then give each its index and mark it unused (-1).
+    memset(mEntries, 0, sizeof(mEntries));
+    mEntries[0].slotId = 0; mEntries[0].id = -1;
+    mEntries[1].slotId = 1; mEntries[1].id = -1;
+    mEntries[2].slotId = 2; mEntries[2].id = -1;
+    mEntries[3].slotId = 3; mEntries[3].id = -1;
+    mEntries[4].slotId = 4; mEntries[4].id = -1;
+
+    // MEM2 decode buffer shared by the streams (40 KB).
+    spStreamBuffer = mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM2(), 0xA000, 4);
+
+    CException::AddToGlobalArray(this);
 }
 
-// Destructor (retail deleting-dtor form: null-this guard, flag > 0 frees).
-// Defined as an extern "C" retail-symbol function so no implicit ~CLibCri()
-// chain is emitted - retail's class has no CLibCri layer and destroys
-// CWorkThread directly.
-extern "C" void __dt__11CWorkThreadFv(void* self, int flag);
+CLibCriStreamingPlay::~CLibCriStreamingPlay() {
+    CException::RemoveFromGlobalArray(this);
 
-extern "C" CLibCriStreamingPlay* __dt__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* self, int flag) {
-    u8* base = (u8*)self;
-    u8* exc;
-
-    if (self != nullptr) {
-        // novtable: restore retail vtables (primary + CDeviceVICb secondary)
-        *(void**)base = (void*)&lbl_eu_8056D028;
-        *(void**)(base + 0x1C4) = (void*)((u8*)&lbl_eu_8056D028 + 0xA0);
-
-        // Clean up exception handler (retail guards the subobject on this)
-        exc = base;
-        if (base != nullptr) {
-            exc = base + 0x1C4;
-        }
-        CException::RemoveFromGlobalArray((IException*)exc);
-
-        // Free audio buffer
-        if (spStreamBuffer) {
-            mtl::MemManager::deallocate(spStreamBuffer);
-            spStreamBuffer = nullptr;
-        }
-
-        // Clear instance
-        spStreamingPlay = nullptr;
-
-        // Base destructor, then free when invoked as deleting dtor
-        __dt__11CWorkThreadFv(self, 0);
-        if (flag > 0) {
-            operator delete(self);
-        }
+    if (spStreamBuffer) {
+        mtl::MemManager::deallocate(spStreamBuffer);
+        spStreamBuffer = nullptr;
     }
-    return self;
+
+    spStreamingPlay = nullptr;
 }
 
 // func_8045B5AC - Start streaming playback.
@@ -307,7 +148,7 @@ extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int p
     int found;
     bool ahx = forceAhx;
 
-    if (getFileSize__11CDeviceFileFPCci(file, 0) < 0) {
+    if (CDeviceFile::getFileSize(file, 0) < 0) {
         return -1;
     }
 
@@ -317,7 +158,7 @@ extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int p
     }
 
     slot->flags = 0;
-    if (isSoundModeMono__9CDeviceSCFv()) {
+    if (CDeviceSC::isSoundModeMono()) {
         slot->flags |= 0x40;
     } else {
         slot->flags &= ~0x40;
@@ -372,11 +213,10 @@ extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int p
     }
 
     // Generate a unique stream id: (slotIdx+1 & 0xFF) | (counter & 0xFF) << 8.
-    u32* counterPtr = reinterpret_cast<u32*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x4AC);
-    u32 counter = *counterPtr;
+    CLibCriStreamingPlay* play = spStreamingPlay;
+    u32 counter = play->mStreamCounter;
     slot->id = ((slot->slotId + 1) & 0xFF) | ((counter & 0xFF) << 8);
-    *counterPtr = counter + 1;
+    play->mStreamCounter = counter + 1;
 
     // Initialise playback state.
     slot->field_0x5C = 0;
@@ -446,11 +286,10 @@ extern "C" int startStream__20CLibCriStreamingPlayFv(const char* filename, int p
 // Unrolled-by-MWCC 5-slot scan: id == -1 (id+0x10000 wraps to 0xFFFF)
 // matches any slot that is itself not unused (-1).
 extern "C" bool isStreamActive__20CLibCriStreamingPlayFv(u32 id) {
-    CLibCriStreamingPlayData* data = reinterpret_cast<CLibCriStreamingPlayData*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entries = spStreamingPlay->mEntries;
 
     for (int i = 0; i < 5; i++) {
-        u32 v = (u32)data->entries[i].id;
+        u32 v = (u32)entries[i].id;
         if (v == id && v + 0x10000 != 0xFFFF) return true;
         if (v + 0x10000 != 0xFFFF && id + 0x10000 == 0xFFFF) return true;
     }
@@ -462,8 +301,7 @@ extern "C" bool isStreamActive__20CLibCriStreamingPlayFv(u32 id) {
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
 extern "C" void stopStream__20CLibCriStreamingPlayFv(int id) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
         (u32)entry->id == (u32)id ? entry :
@@ -483,8 +321,7 @@ extern "C" void stopStream__20CLibCriStreamingPlayFv(int id) {
 
 // stopAllStreams - Stop all streams
 void CLibCriStreamingPlay::stopAllStreams() {
-    StreamEntry* entry = reinterpret_cast<CLibCriStreamingPlayView*>(
-        spStreamingPlay)->entries;
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     for (u32 i = 0; i < 5; i++, entry++) {
         // Defensive per-entry null guard (retail keeps the check in-loop).
@@ -514,8 +351,7 @@ void CLibCriStreamingPlay::stopAllStreams() {
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
 extern "C" void setStreamPause__20CLibCriStreamingPlayFv(int id, bool pause) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
         (u32)entry->id == (u32)id ? entry :
@@ -537,7 +373,7 @@ extern "C" void setStreamPause__20CLibCriStreamingPlayFv(int id, bool pause) {
         u32 flags = entry->flags;
         int flow = CWorkControl::hasFlow();
         int pauseArg = (flags & 1) |
-                       (*(s32*)((u8*)spStreamingPlay + 0x4B0) != 0) |
+                       (spStreamingPlay->mPauseCount != 0) |
                        ((flags >> 1) & 1) | flow;
         ADXT_Pause(entry->adxt, pauseArg);
 
@@ -557,8 +393,7 @@ extern "C" void setStreamPause__20CLibCriStreamingPlayFv(int id, bool pause) {
 // fuse the match exit into a single branch, while this shape reproduces
 // retail's per-stage "bne next / b done" pair and chained pointer advance.
 extern "C" int getStreamPosition__20CLibCriStreamingPlayFv(int id) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
         (u32)entry->id == (u32)id ? entry :
@@ -608,9 +443,7 @@ static void releaseSlot(StreamEntry* entry) {
 
 // wkUpdate - Main update loop for all streams
 void CLibCriStreamingPlay::wkUpdate() {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(this) + 0x1C8);
-    const char* statusBase = reinterpret_cast<const char*>(lbl_eu_805230B8);
+    StreamEntry* entry = mEntries;
 
     for (u32 i = 0; i < 5; i++, entry++) {
         if (entry->adxt == nullptr) continue;
@@ -618,7 +451,7 @@ void CLibCriStreamingPlay::wkUpdate() {
         // Fade processing runs only while a fade is pending, nothing is globally
         // paused, and the stream is not individually paused.
         if (!(entry->field_0x70 == 0.0f ||
-              *(s32*)((u8*)this + 0x4B0) != 0 || (entry->flags & 1))) {
+              this->mPauseCount != 0 || (entry->flags & 1))) {
             entry->field_0x74 += (1.0f / 30.0f);
 
             if (entry->field_0x70 <= entry->field_0x74) {
@@ -686,31 +519,31 @@ void CLibCriStreamingPlay::wkUpdate() {
             sn.len = 0;
 
             if (stat == 0) {
-                const char* msg = statusBase;
+                const char* msg = "停止中";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             } else if (stat == 1) {
-                const char* msg = statusBase + 7;
+                const char* msg = "ADX のヘッダ情報取得中";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             } else if (stat == 2) {
-                const char* msg = statusBase + 30;
+                const char* msg = "再生準備中";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             } else if (stat == 3) {
-                const char* msg = statusBase + 41;
+                const char* msg = "デコード＆再生中";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             } else if (stat == 4) {
-                const char* msg = statusBase + 58;
+                const char* msg = "デコード終了";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             } else if (stat == 5) {
-                const char* msg = statusBase + 71;
+                const char* msg = "再生終了";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             } else if (stat == 6) {
-                const char* msg = statusBase + 80;
+                const char* msg = "エラー発生";
                 sn.len = strlen(msg);
                 strcpy(sn.name, msg);
             }
@@ -732,8 +565,7 @@ bool CLibCriStreamingPlay::wkStandbyLogout() {
     // Work queue must be empty (self-referencing list head) before logout.
     if (mChildren.mStartNodePtr->mNext == mChildren.mStartNodePtr) {
         u32 i = 0;
-        StreamEntry* entry = reinterpret_cast<CLibCriStreamingPlayView*>(
-            spStreamingPlay)->entries;
+        StreamEntry* entry = spStreamingPlay->mEntries;
 
         for (; i < 5; i++, entry++) {
             // Defensive per-entry null guard (retail keeps the check in-loop).
@@ -767,17 +599,16 @@ bool CLibCriStreamingPlay::wkStandbyLogout() {
 // state and output volume. The pause counter is read back through the global
 // singleton inside the loop, and the dB-volume table lookup is inlined here.
 void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
-    s32* pauseCounter = (s32*)((u8*)this + 0x4B0);
 
     if (paused) {
-        (*pauseCounter)++;
+        mPauseCount++;
     } else {
         // Clamp at zero so unmatched unpause requests can't go negative.
-        (*pauseCounter)--;
-        if (*pauseCounter < 0) *pauseCounter = 0;
+        mPauseCount--;
+        if (mPauseCount < 0) mPauseCount = 0;
     }
 
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>((u8*)this + 0x1C8);
+    StreamEntry* entry = mEntries;
     for (u32 i = 0; i < 5; i++, entry++) {
         if ((u32)(entry->id + 0x10000) == 0xFFFF) continue; // unused slot
 
@@ -786,7 +617,7 @@ void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
         u32 flags = entry->flags;
         int flow = CWorkControl::hasFlow();
         int bit0 = (int)(flags & 1);
-        s32 count = *(s32*)((u8*)spStreamingPlay + 0x4B0);
+        s32 count = spStreamingPlay->mPauseCount;
         int bit1 = (int)((flags >> 1) & 1);
         int pauseArg = (bit0 | (count != 0)) | bit1 | flow;
         ADXT_Pause(entry->adxt, pauseArg);
@@ -806,8 +637,7 @@ void CLibCriStreamingPlay::OnPauseTrigger(bool paused) {
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
 extern "C" float getStreamVolume__20CLibCriStreamingPlayFv(int id) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
         (u32)entry->id == (u32)id ? entry :
@@ -824,8 +654,7 @@ extern "C" float getStreamVolume__20CLibCriStreamingPlayFv(int id) {
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
 extern "C" void setStreamVolume__20CLibCriStreamingPlayFv(int id, float volume) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
         (u32)entry->id == (u32)id ? entry :
@@ -859,8 +688,7 @@ extern "C" void setStreamVolume__20CLibCriStreamingPlayFv(int id, float volume) 
 // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
 // per-stage "bne next / b done" pairs and chained pointer advance.
 extern "C" void setStreamVolumeScale__20CLibCriStreamingPlayFv(int id, float volume) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     entry =
         (u32)entry->id == (u32)id ? entry :
@@ -887,8 +715,7 @@ extern "C" void setStreamVolumeScale__20CLibCriStreamingPlayFv(int id, float vol
 
 // Unrolled-by-MWCC 5-slot scan by id; MWCC inlines this at each use site.
 static StreamEntry* findSlotById(u32 id) {
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     return
         (u32)entry->id == (u32)id ? entry :
@@ -952,8 +779,7 @@ extern "C" void setStreamPanVolume__20CLibCriStreamingPlayFv(int id, const u8* i
                    float a, float b, float c) {
     // Unrolled match chain (same shape as getStreamPosition): reproduces retail's
     // per-stage "bne next / b done" pairs and chained pointer advance.
-    StreamEntry* slot = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(spStreamingPlay) + 0x1C8);
+    StreamEntry* slot = spStreamingPlay->mEntries;
 
     slot =
         (u32)slot->id == (u32)id ? slot :
@@ -1004,11 +830,10 @@ extern "C" void setStreamPanVolume__20CLibCriStreamingPlayFv(int id, const u8* i
     }
 }
 
-// clearAllStreams - Stop all streams (alternate entry)
-void CLibCriStreamingPlay::clearAllStreams() {
+// IException hook: stop every stream before the fatal-error screen.
+void CLibCriStreamingPlay::onException() {
     u32 i = 0;
-    StreamEntry* entry = reinterpret_cast<CLibCriStreamingPlayView*>(
-        spStreamingPlay)->entries;
+    StreamEntry* entry = spStreamingPlay->mEntries;
 
     for (; i < 5; i++, entry++) {
         // Defensive per-entry null guard (retail keeps the check in-loop).
@@ -1054,8 +879,7 @@ extern "C" bool isStreamPaused__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* s
     CLibCriStreamingPlay* inst = spStreamingPlay;
     if (inst == NULL) return false;
 
-    StreamEntry* entry = reinterpret_cast<StreamEntry*>(
-        reinterpret_cast<u8*>(inst) + 0x1C8);
+    StreamEntry* entry = inst->mEntries;
 
     entry =
         (u32)entry->id == (u32)self ? entry :
@@ -1073,28 +897,15 @@ extern "C" bool isStreamPaused__20CLibCriStreamingPlayFv(CLibCriStreamingPlay* s
     u32 bit0 = entry->flags & 1;
     u32 bit1 = (entry->flags >> 1) & 1;
     int flow = CWorkControl::hasFlow();
-    s32 pauseCount = *(s32*)(reinterpret_cast<u8*>(inst) + 0x4B0);
+    s32 pauseCount = inst->mPauseCount;
     u32 paused = (u32)(pauseCount != 0);
     u32 bits = paused | bit0;
     return (flow | (bits | bit1)) != 0;
 }
 
-// onViBeginFrame - CDeviceVICb thunk: adjust this and call clearAllStreams
-void CLibCriStreamingPlay::onViBeginFrame() {
-    CLibCriStreamingPlay* base = (CLibCriStreamingPlay*)((u8*)this - 0x1C4);
-    base->clearAllStreams();
-}
-
-// onViDestroy - CDeviceVICb thunk: adjust this and tail-branch to destructor
-// (virtual ~ call would dispatch via vtable; retail tail-branches to __dt__ directly)
-void CLibCriStreamingPlay::onViDestroy() {
-    ((void(*)(void*))__dt__20CLibCriStreamingPlayFv)((char*)this - 0x1C4);
-}
-
-// --- Dissolved retail data (novtable + explicit retail-layout arrays) ---
-// .rodata 0x80523050 (0xE8), .data 0x8056D028 (0xC8), .sdata 0x806637A0 (0x10),
-// .sbss 0x806656E8 (0x8). Byte/reloc source: build/us/asm/monolib/src/lib/
-// CLibCriStreamingPlay.s.
+// --- Unit data ---
+// The vtable, RTTI and status strings are compiler-emitted; what is left are the
+// tables and singletons the code reads.
 
 // dB volume lookup table (.rodata 0x80523050, read by lookupVolume)
 extern "C" __attribute__((aligned(8))) const u32 sVolumeDbTable[20] = {
@@ -1105,65 +916,12 @@ extern "C" __attribute__((aligned(8))) const u32 sVolumeDbTable[20] = {
     0x00000000, 0xFFFFFC40, 0xFFFFFFFF, 0xFFFFFFFF
 };
 
-// monolib RTTI name string (.rodata 0x805230A0)
-extern "C" const char lbl_eu_805230A0[21] = "CLibCriStreamingPlay";
-
-// ADX status message strings, SJIS (.rodata 0x805230B8; wkUpdate slices it)
-extern "C" const u32 lbl_eu_805230B8[24] = {
-    0x92E28E7E, 0x92860041, 0x44582082, 0xCC837783,
-    0x62835F8F, 0xEE95F18E, 0xE693BE92, 0x86008DC4,
-    0x90B68F80, 0x94F59286, 0x00836683, 0x52815B83,
-    0x6881958D, 0xC490B692, 0x86008366, 0x8352815B,
-    0x83688F49, 0x97B9008D, 0xC490B68F, 0x4997B900,
-    0x83478389, 0x815B94AD, 0x90B60000, 0x00000000
-};
-
-
-// vtable (.data 0x8056D028): primary {typeinfo, 0, slots...} + CDeviceVICb
-// secondary at +0xA0 {typeinfo, -0x1C4, thunk dtor, thunk cb, stop-all}
-extern "C" u32 lbl_eu_8056D028[45] __attribute__((aligned(8))) = {
-    (u32)&__RTTI__20CLibCriStreamingPlay, 0,
-    (u32)&__dt__20CLibCriStreamingPlayFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__20CLibCriStreamingPlayFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    (u32)&wkUpdate__20CLibCriStreamingPlayFv, (u32)&wkRender__11CWorkThreadFv,
-    (u32)&wkRenderAfter__11CWorkThreadFv, (u32)&wkStandbyLogin__20CLibCriStreamingPlayFv,
-    (u32)&wkStandbyLogout__20CLibCriStreamingPlayFv,
-    (u32)&wkStandbyExceptionRetry__11CWorkThreadFUl,
-    (u32)&__RTTI__20CLibCriStreamingPlay, 0xFFFFFE3C,
-    (u32)&onViDestroy__20CLibCriStreamingPlayFv, (u32)&onViBeginFrame__20CLibCriStreamingPlayFv,
-    (u32)&clearAllStreams__20CLibCriStreamingPlayFv
-};
-
-// RTTI base list (.data 0x8056D0DC)
-extern "C" u32 lbl_eu_8056D0DC[5] = {
-    (u32)&__RTTI__10IWorkEvent, 0, (u32)&__RTTI__11CWorkThread, 0, 0
-};
 
 // Sample-rate constant, 48000 Hz (.sdata 0x806637A0)
 extern "C" __attribute__((aligned(8))) u32 sStreamSampleRate = 48000;
 
 // ".ahx" extension selector pointer (.sdata 0x806637A4)
 extern "C" const char* sAhxExtension = (const char*)lbl_eu_8066A500;
-
-// monolib type descriptor {name, base list} (.sdata 0x806637A8)
-extern "C" u32 __RTTI__20CLibCriStreamingPlay[2] = {
-    (u32)&lbl_eu_805230A0, (u32)&lbl_eu_8056D0DC
-};
 
 // Streaming singletons (.sbss 0x806656E8)
 CLibCriStreamingPlay* spStreamingPlay __attribute__((aligned(8)));

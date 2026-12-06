@@ -5,16 +5,21 @@
 #include "monolib/util/MemManager.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "monolib/work/CWorkThreadSystem.hpp"
+#include <new>
 
 CMenuFade* spFadeMenu; // name-guess: only this TU owns the fade-menu pointer at 0x80663FA0
 
-extern "C" {
-extern char lbl_eu_804FDEA8[];  // String table: +0xa layout, +0x18 anim, +0x26 pane name
-}
 
-CMenuFade::CMenuFade(){
-
-}
+// Fade parameters: fadeIn / fadeOut are frames for the full animation (turned
+// into per-tick steps in Init; negative means one step of 1.0), wait is the
+// hold time in ticks (negative means 25). state 1 holds and then fades out;
+// any other state stays at full cover until createFadeMenu asks for the
+// fade-out. dir picks the pane colour (0 = 0xff, 1 = all bits).
+CMenuFade::CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut)
+    : mScn(scn), mAnimDefault(NULL), field_0x7c(0.0f), field_0x80(fadeIn), field_0x84(wait),
+      field_0x88(fadeOut), mMoveState(0), field_0x90(state), field_0x94(1), field_0x98(dir) {}
 
 // Members and bases are destroyed by the compiler; the empty IWorkEvent /
 // IScnRender / CTTask<IUICf> dtors are elided, leaving the retail double-beq
@@ -26,7 +31,7 @@ CMenuFade::~CMenuFade() {}
  *
  * Allocates a 0x4000-byte MEM2 region via mLayoutMem, then builds the
  * primary layout (mLayout) and default animation (mAnimDefault) from the
- * shared ARC resource at string offsets 0xa and 0x18 respectively. Enables
+ * shared ARC resource (fadeout.brlyt / fadeout.brlan). Enables
  * mAnimDefault, computes per-frame durations from the animation frame size,
  * and sets the initial frame based on field_0x90. Configures pane alpha via
  * PaneSetVtxColorByName based on field_0x98. Registers this object as an IScnRender
@@ -34,46 +39,34 @@ CMenuFade::~CMenuFade() {}
  */
 void CMenuFade::Init() {
     mtl::ALLOC_HANDLE handle = mtl::MemManager::getHandleMEM2();
-    mLayoutMem.createRegion(handle, 0x4000, lbl_eu_804FDEA8, 0);
+    mLayoutMem.createRegion(handle, 0x4000, "CMenuFade", 0);
     // Scoped region guard - destructor releases the region when Init finishes
     Class_8045F858 regionGuard(&mLayoutMem);
 
     nw4r::lyt::ArcResourceAccessor* accessor = CUICfManager_getArcResourceAccessor();
-    buildLayout(&mLayout, accessor, lbl_eu_804FDEA8 + 0xa);
+    buildLayout(&mLayout, accessor, "fadeout.brlyt");
 
     accessor = CUICfManager_getArcResourceAccessor();
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, lbl_eu_804FDEA8 + 0x18);
+    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "fadeout.brlan");
 
     mLayout->SetAnimationEnable(mAnimDefault, true);
 
-    // Convert animation frame size to float (int-to-float via type-pun).
-    // The float result is used in both the field_0x80 and field_0x88
-    // computations below.
-    float frameSizeF = (float)mAnimDefault->GetFrameSize();
+    // Fade steps: frames for the whole animation become a per-tick step
+    // (a negative length means a step of 1.0); a negative hold becomes 25.
+    float frameSize = (float)mAnimDefault->GetFrameSize();
+    field_0x80 = (field_0x80 < 0.0f) ? 1.0f : frameSize / field_0x80;
 
-    // Compute per-frame durations: if the divisor is negative, use a
-    // fallback constant instead of dividing.
-    if (field_0x80 >= 0.0f) {
-        field_0x80 = frameSizeF / field_0x80;
-    } else {
-        field_0x80 = 1.0f;
-    }
-
-    // field_0x84: if negative, clamp to fallback value 25.0
     if (field_0x84 < 0.0f) {
         field_0x84 = 25.0f;
     }
 
-    if (field_0x88 >= 0.0f) {
-        field_0x88 = frameSizeF / field_0x88;
-    } else {
-        field_0x88 = 1.0f;
-    }
+    field_0x88 = (field_0x88 < 0.0f) ? 1.0f : frameSize / field_0x88;
 
-    // Set initial animation frame based on state (field_0x90)
-    // States 0/1 start at frame 0; state 2 starts at the last frame.
+    // Initial frame: states 0/1 start fully clear, state 2 fully covered.
     switch (field_0x90) {
     case 0:
+        field_0x7c = 0.0f;
+        break;
     case 1:
         field_0x7c = 0.0f;
         break;
@@ -82,13 +75,13 @@ void CMenuFade::Init() {
         break;
     }
 
-    // Configure pane alpha via string offset 0x26
+    // Configure the win_black pane's vertex colour
     switch (field_0x98) {
     case 0:
-        PaneSetVtxColorByName(mLayout, lbl_eu_804FDEA8 + 0x26, 0xff);
+        PaneSetVtxColorByName(mLayout, "win_black", 0xff);
         break;
     case 1:
-        PaneSetVtxColorByName(mLayout, lbl_eu_804FDEA8 + 0x26, (u32)-1);
+        PaneSetVtxColorByName(mLayout, "win_black", (u32)-1);
         break;
     }
 
@@ -99,6 +92,43 @@ void CMenuFade::Init() {
     // Register as IScnRender callback at priority 0xd on the owning scene
     mScn->addRenderCB(this, 0xd, 0);
     mLayoutMem.validateHeap();
+}
+
+void CMenuFade::Move() {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    switch (mMoveState) {
+    case 0:
+        field_0x7c += field_0x80;
+        if (field_0x7c >= (f32)mAnimDefault->GetFrameSize()) {
+            field_0x7c = (f32)(mAnimDefault->GetFrameSize() - 1);
+            mMoveState = 1;
+        }
+        mAnimDefault->SetFrame(field_0x7c);
+        mLayout->Animate(0);
+        break;
+    case 1:
+        if (field_0x90 == 1) {
+            field_0x7c += 1.0f;
+            if (field_0x7c >= field_0x84) {
+                field_0x7c = (f32)(mAnimDefault->GetFrameSize() - 1);
+                mMoveState = 2;
+            }
+        } else {
+            field_0x94 = 0;
+        }
+        break;
+    case 2:
+        field_0x7c -= field_0x88;
+        if (field_0x7c <= 0.0f) {
+            field_0x7c = 0.0f;
+            mField54 = 1;
+        }
+        mAnimDefault->SetFrame(field_0x7c);
+        mLayout->Animate(0);
+        break;
+    }
 }
 
 void CMenuFade::Draw() {
@@ -114,6 +144,42 @@ void CMenuFade::Term() {
     }
     mLayoutMem.deleteRegion();
     spFadeMenu = 0;
+}
+
+void CMenuFade::cbRenderBefore(CScn*) {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    drawLayout(mLayout, &drawInfo, 0, 1);
+}
+
+// Factory: build and register the single fade menu under `parent`. When one is
+// already running, retarget it to fade out (recomputing the fade-out step) and
+// return NULL.
+extern "C" CMenuFade* createFadeMenu(CProcess* parent, CScn* scn, s32 state, s32 dir, f32 fadeIn,
+                                     f32 wait, f32 fadeOut) {
+    if (spFadeMenu != NULL) {
+        f32 frameSize = (f32)spFadeMenu->mAnimDefault->GetFrameSize();
+        spFadeMenu->field_0x88 = (fadeOut < 0.0f) ? 1.0f : frameSize / fadeOut;
+        spFadeMenu->mMoveState = 2;
+        spFadeMenu->field_0x94 = 1;
+        spFadeMenu->field_0x98 = dir;
+        switch (spFadeMenu->field_0x98) {
+        case 0:
+            PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", 0xff);
+            break;
+        case 1:
+            PaneSetVtxColorByName(spFadeMenu->mLayout, "win_black", (u32)-1);
+            break;
+        }
+        return NULL;
+    }
+    spFadeMenu = new (CWorkThreadSystem::getWorkMem()) CMenuFade(scn, state, dir, fadeIn, wait, fadeOut);
+    spFadeMenu->Regist(parent, false);
+    return spFadeMenu;
 }
 
 CMenuFade* getFadeMenu() {
@@ -135,4 +201,3 @@ void fwdFadeDtor5C(void* arg0) {
     ((void(*)(CMenuFade*))__dt__9CMenuFadeFv)((struct CMenuFade*)((char*)arg0 - 0x5C));
 }
 
-extern "C" void createFadeMenu(){}

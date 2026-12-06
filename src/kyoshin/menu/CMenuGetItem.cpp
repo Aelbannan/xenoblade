@@ -47,6 +47,7 @@ extern "C" u8 isLandTelopActive();
 __declspec(noinline) void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg);
 __declspec(noinline) void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg);
 __declspec(noinline) void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1);
+void CMenuGetItem_TickDisplay(CMenuGetItem* self);
 
 // ---------------------------------------------------------------------------
 // Constructors: retail keeps each as a separate out-of-line function (the
@@ -173,7 +174,62 @@ void CMenuGetItem::Term() {
     }
 }
 
-void CMenuGetItem::Move() {}
+void CMenuGetItem::Move() {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21))) {
+        return;
+    }
+    if (!IsMenuState621F0()) {
+        return;
+    }
+    if (gmGameFlags & 0xbfe40000u) {
+        return;
+    }
+    if (cf::CfGameManager::isSceneLoading()) {
+        return;
+    }
+
+    switch (mField_88) {
+    case 0:
+        // Wait for the land telop to clear, then play the cue for the
+        // entry kind and start the open animation.
+        if (mField_90 != 0) {
+            mField_90 = isLandTelopActive();
+            if (mField_90 != 0) {
+                break;
+            }
+        }
+        switch (mField_2AF) {
+        case 1:
+            playUISound(0x2c);
+            break;
+        case 2:
+            playUISound(0x2c);
+            break;
+        case 3:
+            playUISound(0x98);
+            break;
+        }
+        mField_88 = 1;
+        break;
+    case 1:
+        if (advanceAnimTransform(mField_78, 1.0f)) {
+            mField_88 = 2;
+        }
+        break;
+    case 2:
+        // Hold the entry on screen for 90 frames.
+        mField_8C += 1.0f;
+        if (mField_8C >= 90.0f) {
+            mField_88 = 3;
+        }
+        break;
+    case 3:
+        CMenuGetItem_TickDisplay(this);
+        break;
+    }
+    mLayout->Animate();
+}
 
 void CMenuGetItem::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
@@ -278,9 +334,68 @@ void CMenuGetItem_SetField54() {
     }
 }
 
-void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg) {}
+void CMenuGetItem_RefreshSingle(CMenuGetItem* self, u32 arg) {
+    // Compact the pending entries, then append an item entry (kind 1) named
+    // after item row `arg`. Dropped when the queue is full.
+    GetItemEntry buf[8];
+    u8 count = 0;
+    for (u8 i = 0; i < self->mField_2AE; i++) {
+        GetItemEntry* item = &self->mItems[i];
+        if (item->type != 0) {
+            GetItemEntry* dst = &buf[count];
+            dst->type = item->type;
+            count++;
+            sprintf(dst->name, "%s", item->name);
+            dst->field_0x41 = item->field_0x41;
+        }
+    }
 
-void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg) {}
+    if (count < 8) {
+        self->mField_2AE = count;
+        for (u8 i = 0; i < count; i++) {
+            GetItemEntry* item = &self->mItems[i];
+            item->type = buf[i].type;
+            sprintf(item->name, "%s", buf[i].name);
+            item->field_0x41 = buf[i].field_0x41;
+        }
+
+        GetItemEntry* item = &self->mItems[self->mField_2AE++];
+        item->type = 1;
+        sprintf(item->name, "%s", BuildItemNameStr(arg));
+        item->field_0x41 = 0;
+    }
+}
+
+void CMenuGetItem_RefreshVariant(CMenuGetItem* self, u32 arg) {
+    // Same as CMenuGetItem_RefreshSingle, but `arg` is the entry text itself.
+    GetItemEntry buf[8];
+    u8 count = 0;
+    for (u8 i = 0; i < self->mField_2AE; i++) {
+        GetItemEntry* item = &self->mItems[i];
+        if (item->type != 0) {
+            GetItemEntry* dst = &buf[count];
+            dst->type = item->type;
+            count++;
+            sprintf(dst->name, "%s", item->name);
+            dst->field_0x41 = item->field_0x41;
+        }
+    }
+
+    if (count < 8) {
+        self->mField_2AE = count;
+        for (u8 i = 0; i < count; i++) {
+            GetItemEntry* item = &self->mItems[i];
+            item->type = buf[i].type;
+            sprintf(item->name, "%s", buf[i].name);
+            item->field_0x41 = buf[i].field_0x41;
+        }
+
+        GetItemEntry* item = &self->mItems[self->mField_2AE++];
+        item->type = 1;
+        sprintf(item->name, "%s", (const char*)arg);
+        item->field_0x41 = 0;
+    }
+}
 
 void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
     // Stage the non-empty entries into a local buffer, then write them back
@@ -332,7 +447,41 @@ void CMenuGetItem_AppendEntry(CMenuGetItem* self, int arg0, int arg1) {
     }
 }
 
-void CMenuGetItem_TickDisplay(){}
+void CMenuGetItem_TickDisplay(CMenuGetItem* self) {
+    // Once the close animation has rewound, show the next pending entry:
+    // pick its title pane, set its text and restart the open sequence. With
+    // nothing pending, flag the screen for removal.
+    if (AnimRewindFrame(self->mField_78, 1.0f) == 0) {
+        return;
+    }
+    for (u8 i = 0; i < self->mField_2AE; i++) {
+        GetItemEntry* item = &self->mItems[i];
+        if (item->type != 0) {
+            u8 kind = item->type - 1;
+            if (self->mField_7C != NULL) {
+                self->mField_7C->SetVisible(kind == 0);
+            }
+            if (self->mField_80 != NULL) {
+                self->mField_80->SetVisible(kind == 1);
+            }
+            if (self->mField_84 != NULL) {
+                self->mField_84->SetVisible(kind == 2);
+            }
+            LayoutSetTextBoxText(self->mLayout, "txt_item", item->name, 0);
+            self->mField_88 = 0;
+            self->mField_2B0 = 0;
+            if (item->type == 3) {
+                self->mField_2B0 = BdatGetU16ByTableKey("JNL_playaward", "exp",
+                                                        item->field_0x41);
+            }
+            self->mField_2AF = item->type;
+            item->type = 0;
+            self->mField_8C = 0.0f;
+            return;
+        }
+    }
+    self->mField54 = 1;
+}
 
 
 

@@ -216,6 +216,85 @@ CSysWinSelect::CSysWinSelect(void* a2, void* a3, void* a4, void* a5)
     }
 }
 
+void CSysWinSelect::Init() {
+    IScnRender* render = this;
+    mScene->addRenderCB(render, 0xd, 0);
+    mSysWin.loadSystemArc();
+
+    // Rebuild the cursor against the UI archive, then build its layout.
+    mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
+    mCur18.initLayout();
+}
+
+void CSysWinSelect::Term() {
+    CDeviceVI::waitForDrawDone();
+
+    IScnRender* render = this;
+    mScene->removeRenderCB(render);
+
+    mSysWin.termLayout();
+    mCur18.cleanup();
+    spSysWinSelect = 0;
+}
+
+void CSysWinSelect::Move() {
+    // Bail out if the task is busy or the global render flag is set.
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0) return;
+
+    switch (mState) {
+    case 0:
+        // Window just became ready: fill in the question and both choices,
+        // then start the open animation.
+        if (mSysWin.isReady()) {
+            mState = 1;
+            mSysWin.switchKindPane(2);
+            mSysWin.setKindContent(mStrA, NULL);
+            mSysWin.setTwoTextValues(mStrB, mStrC);
+            mSysWin.applyKind(0);
+            mSysWin.openPhase1();
+        }
+        break;
+    case 1:
+        // Window open: put the cursor on the current choice and show it.
+        if (mSysWin.isActive()) {
+            mState = 2;
+            nw4r::math::VEC3 pos;
+            CSysWin::getPaneScreenPos(&pos, &mSysWin, mCursorSel);
+            mCur18.setRootPaneTranslate(&pos);
+            mCur18.SetVisible(1);
+        }
+        break;
+    case 2:
+        SysWinSelectHandleInput(this);
+        break;
+    case 3:
+        // Closing transition finished - hand control back to the UI.
+        if (mSysWin.isActive()) {
+            mField67 = 0;
+            mField64 = 1;
+        }
+        break;
+    }
+
+    mSysWin.dispatchPhase();
+    mCur18.Update();
+}
+
+void CSysWinSelect::cbRenderBefore(CScn*) {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0)
+        return;
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    mSysWin.drawLayout(&drawInfo);
+    mCur18.DrawLayout(&drawInfo);
+}
+
 // SysWinSelectCreate (us-80125b4c)
 // Allocate the CSysWinSelect singleton (0x250 bytes) from work memory, run its
 // constructor, store it in the .sbss global, and register it as a CProcess

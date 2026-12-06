@@ -43,12 +43,10 @@ class CSysWinSelect : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
     CSysWinSelect(void* a2, void* a3, void* a4, void* a5);
     virtual ~CSysWinSelect();
-    // Bodies not recovered yet; the vtable slots still have to carry the
-    // class's own symbols, so keep them as empty definitions.
-    virtual void Init() {}
-    virtual void Term() {}
-    virtual void Move() {}
-    virtual void cbRenderBefore(CScn*) {}
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
 
     CScn* mScene;      // 0x74 owning scene
     CSysWin mSysWin;   // 0x78 CSysWin storage (0x3C)

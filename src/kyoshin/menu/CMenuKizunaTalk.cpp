@@ -9,6 +9,7 @@
 // CTTask<IUIWindow>'s dtor stays out of line, as in CQuestWindow.cpp.
 
 #include "kyoshin/menu/CMenuKizunaTalk.hpp"
+#include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -101,9 +102,60 @@ void CMenuKizunaTalk::Term() {
     CMenuKizunaTalk::sInstance = 0;
 }
 
-void CMenuKizunaTalk::Move() {}
+void CMenuKizunaTalk::Move() {
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0)
+        return;
 
-void CMenuKizunaTalk::cbRenderBefore(CScn*) {}
+    switch (mFieldA0) {
+    case 0:
+        kickoffKizunaWindow(this);
+        break;
+    case 1:
+        updateKizunaTalkWindow(this);
+        break;
+    case 2:
+        advanceKizunaWindow(this);
+        break;
+    case 3:
+        driveKizunaTalkPad(this);
+        break;
+    case 4:
+        pollKizunaTalkReady(this);
+        break;
+    }
+
+    if (mFieldA0 == 1)
+        return;
+    // The talk layout animates itself once built; until then the system
+    // window (and its cursor on the choice page) runs instead.
+    if (mLayout != NULL) {
+        mLayout->Animate();
+    } else {
+        mSysWin.dispatchPhase();
+        if (mFieldA4 == 2)
+            mCur.Update();
+    }
+}
+
+void CMenuKizunaTalk::cbRenderBefore(CScn*) {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0)
+        return;
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    if (mLayout != NULL) {
+        drawLayout(mLayout, &drawInfo, 0, 1);
+    } else {
+        mSysWin.drawLayout(&drawInfo);
+        if (mFieldA4 == 2 && mField9C >= 0)
+            mCur.DrawLayout(&drawInfo);
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Factory: lazily allocate + construct the single kizuna talk instance from

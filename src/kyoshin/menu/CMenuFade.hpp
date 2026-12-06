@@ -15,7 +15,7 @@
 // emits __vt__9CMenuFade and the CMenuFade hierarchy itself.
 class CMenuFade : public IUICf, public IWorkEvent, public IScnRender {
 public:
-    CMenuFade();
+    CMenuFade(CScn* scn, s32 state, s32 dir, f32 fadeIn, f32 wait, f32 fadeOut);
     virtual ~CMenuFade();
 
     virtual void Init();
@@ -32,9 +32,12 @@ public:
     float field_0x80;                           // 0x80 - fade-in duration (frame_size / field_0x80 if >= 0, else 1.0)
     float field_0x84;                           // 0x84 - fade-out duration (clamped to 30.0 if negative)
     float field_0x88;                           // 0x88 - third speed param (frame_size / field_0x88 if >= 0, else 1.0)
-    u8 pad8C[4];                                // 0x8c
+    s32 mMoveState;                             // 0x8c - Move phase: 0 fade in, 1 hold, 2 fade out
     s32 field_0x90;                             // 0x90 - initial frame state (0/1 = start at frame 0; 2 = start at frame_size-1)
     u8 field_0x94;                              // 0x94 - fade flag (read by isFadeActive)
     u8 pad95[3];                                // 0x95-0x97
     s32 field_0x98;                             // 0x98 - fade direction (0 = one-shot 0xff, 1 = -1)
 };
+
+extern u32 gmPauseFlags; // .sbss pause bitfield (bit 21 holds menus)
+

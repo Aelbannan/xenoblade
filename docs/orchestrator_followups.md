@@ -1150,3 +1150,14 @@ What stage 3 leaves, and why:
   string base r30); the decomp colors player r30. Declaration-order and variable-reuse variants
   did not move it (actor2-first only swaps player/actor2). Needs the regalloc oracle (Docker was
   not running in this session).
+
+## CMenuFade (FADE-MOVE / FADE-POOL, 2026-12-06)
+
+- The ctor takes the fade parameters (scene, state, colour, fade-in, hold, fade-out); the
+  retail symbol was a `Fv` guess, renamed to `__ct__9CMenuFadeFP4CScnllfff`.
+- The 0x30-byte `.rodata` object at 0x804FDEA8 is the TU's pooled string literals
+  ("CMenuFade", "fadeout.brlyt", "fadeout.brlan", "win_black"), so the source now uses the
+  literals and the us/eu symbol is `@stringBase0` (scope:local, string_table), the same form
+  as the neighbouring units. JP's layout differs and was left alone.
+- `CUICfManager_queueFadeMenu` declares `createFadeMenu` with two floats; retail passes the
+  caller's f3 through untouched as the fade-out length. Left for the CUICfManager pass.

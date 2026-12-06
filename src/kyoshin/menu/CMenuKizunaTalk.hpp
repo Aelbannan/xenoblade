@@ -87,12 +87,21 @@ public:
     nw4r::lyt::AnimTransform* mAnim;     // 0x94
     u32 mCharId;                         // 0x98
     s8 mField9C;                         // 0x9C
-    u32 mFieldA0;                        // 0xA0
+    s32 mFieldA0;                        // 0xA0 Move state (0..4)
     u8 mFieldA4;                         // 0xA4
     u8 _padA5[3];                        // 0xA5 - padding before mCur
     CCur18 mCur;                         // 0xA8
     CSysWin mSysWin;                     // 0xC0 - CSysWin panel storage
 };
+
+// Move's per-state handlers (mFieldA0 = 0..4), defined after Move in the TU.
+void kickoffKizunaWindow(CMenuKizunaTalk* self);
+void updateKizunaTalkWindow(CMenuKizunaTalk* self);
+void advanceKizunaWindow(CMenuKizunaTalk* self);
+void driveKizunaTalkPad(CMenuKizunaTalk* self);
+void pollKizunaTalkReady(CMenuKizunaTalk* self);
+
+extern u32 gmPauseFlags;  // .sbss pause bitfield (bit 21 holds menus)
 
 
 // Member imports now come from their real headers: CSysWin's ctor/dtor

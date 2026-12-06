@@ -885,3 +885,28 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   speed (unrolled matrix copy), expressed with `#pragma optimize_for_size off`/`reset` around it.
 - Remaining TUs need class restructures, not header changes: CfObjEnumList family, code_800B06A4,
   CScnItemPool (see the FQ-084 row).
+
+## CfGameManager::getInstance (FQ-002/FQ-091 part 1), 2026-12-06
+
+- `getInstance` is an inline member with a function-local static (`static CfGameManager instance`),
+  defined in CfGameManager.cpp. The ~46 hand-expanded guards (`gmInstanceInline()` + `&gmInstance`,
+  explicit `if (!gmInitFlag)` blocks) are now plain `getInstance()` calls. Symbols renamed:
+  `gmInstance` -> `@LOCAL@getInstance__Q22cf13CfGameManagerFv@instance`, `gmInitFlag` ->
+  `@GUARD@...@instance`, `gmStaticRegistration` -> anonymous `@21558` (scope:local).
+- Decision: `#pragma dont_inline on`/`reset` around 0x80080BD4-0x80084AF8 (landed with a
+  documented `ban:pragma`/`noinline +2` allowance). Retail calls getInstance out of line 36 times,
+  plus queueCameraRequest, the CCol4 ctor and copyVec3Words, only inside that block; the code on
+  both sides expands the same inlines. That is a no-inline region in the original, not steering.
+- `queueCameraRequest` and `checkAvailableValue` are inline wrappers (their out-of-line copies are
+  emitted for the no-inline block); `processBattleQueue` stays an ordinary function.
+- TU `.bss` is now defined in retail order (gmResetWorkArea, gmEventQueue, gmPadTable, gmPadData,
+  gmBdatNameText as a 0x24 `BdatText`, gmAimPoint, gmBdatTextEntries, gmBdatNameEntry, then the
+  local static's registration/storage), so the registration lands at retail +0xA68.
+- Tooling: `full_match._target` resolves weak/global `@LOCAL@`/`@GUARD@` relocations by name, like
+  `@STRING@` (mwld links them by name; their spelling carries the owning function). Landed alone
+  first (TOOL-LOCALSTATIC, snapshot refreshed).
+- Still open (FQ-091): `sizeof(CfGameManager)` is 0x4F0 vs retail 0xB8 (`isField4ECFlag16/07` read
+  +0x4EC of the +0xC4 state object, not the manager; they and their siblings need the real owner
+  class); the ~35 `.sbss` objects (guard at retail +0x78), `.sdata`/`.sdata2` pools and the hand
+  `sinit_80087470` (really `__sinit_CfGameManager_cpp`: gmEventQueue dtor registration, pad
+  array construction).

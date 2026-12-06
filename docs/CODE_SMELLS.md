@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7214 |
+| extern "C" (total lines) | 7213 |
 | extern "C" declarations (non-lbl_*, imports) | 3094 |
 | extern "C" definitions (forced names) | 1694 |
 | `self`/register-style params | 8315 |
@@ -24,7 +24,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
-| #pragma | 389 |
+| #pragma | 391 |
 
 ## Top offenders (by cleanable severity)
 
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4224 | 538080 |
-| accepted but dirty | 3705 | 561920 |
+| **clean** | 4223 | 538080 |
+| accepted but dirty | 3706 | 561920 |
 | accepted, body unlocated | 3582 | 303328 |
 
 - Clean TUs (every target clean): **71** / 667
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2285 |
-| void* | 1342 |
+| self | 2286 |
+| void* | 1343 |
 | extC-def | 1073 |
-| extC-decl | 263 |
+| extC-decl | 264 |
 | goto | 222 |
 | ptr-arith | 161 |
 | deref-arith | 43 |
@@ -75,7 +75,7 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/menu/code_80231950.cpp | 79 | 14688 | 1 | 120 |
 | src/kyoshin/CPassiveSkill.cpp | 83 | 14292 | 1 | 348 |
-| src/kyoshin/cf/CfGameManager.cpp | 114 | 12456 | 104 | 6508 |
+| src/kyoshin/cf/CfGameManager.cpp | 115 | 12456 | 103 | 6508 |
 | src/kyoshin/cf/CBattleManager.cpp | 25 | 9928 | 11 | 788 |
 | src/kyoshin/plugin/ocUnit.cpp | 62 | 9672 | 4 | 520 |
 | src/kyoshin/CItemBoxGrid.cpp | 37 | 9200 | 58 | 10044 |

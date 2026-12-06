@@ -79,9 +79,15 @@ def _symbol_aliases(root, region, mtime):
     return aliases
 
 
+# MWCC's named compiler symbols: string pools and the storage/guard of an
+# inline function's local static.  Their spelling carries the owning function,
+# so the same name denotes the same object on both sides (unlike @N labels).
+_NAMED_COMPILER_PREFIXES = ("@STRING@", "@LOCAL@", "@GUARD@")
+
+
 def _named_address(name, layout):
     if layout is None or not name or (name.startswith(("@", "...", "$"))
-                                      and not name.startswith("@STRING@")):
+                                      and not name.startswith(_NAMED_COMPILER_PREFIXES)):
         return None
     _, address = layout.resolve_name(name)
     if address is not None:
@@ -192,6 +198,14 @@ def _target(function, reloc, layout, bases, canonical):
             address = _named_address(name, layout)
             if address is not None:
                 return ("address", (address + addend) & 0xffffffff)
+        # A weak/global @LOCAL@/@GUARD@ (an inline function's local static)
+        # links by name like any other non-local symbol: resolve it through
+        # the layout so its address does not hinge on this object's offsets.
+        if (binding != 0 and section is not None
+                and name.startswith(("@LOCAL@", "@GUARD@"))):
+            address = _named_address(name, layout)
+            if address is not None:
+                return ("address", (address + addend) & 0xffffffff)
         # Local/section labels belong to this object, not a global name map.
         # The same @N spelling can denote different objects on the two sides.
         if section is not None and (binding == 0 or name in ("", "(null)") or name.startswith(("@", "...", "$"))):
@@ -206,7 +220,7 @@ def _target(function, reloc, layout, bases, canonical):
     # TU-local @N/.../$ labels, they are listed in symbols.txt and must resolve
     # through the linker layout (including when weak dedup turned a copy into
     # an UNDEF reference to the surviving retail copy).
-    named = not name.startswith(("@", "...", "$")) or name.startswith("@STRING@")
+    named = not name.startswith(("@", "...", "$")) or name.startswith(_NAMED_COMPILER_PREFIXES)
     if layout is not None and named:
         address = _named_address(name, layout)
         if address is not None:
@@ -216,7 +230,7 @@ def _target(function, reloc, layout, bases, canonical):
         if section in bases:
             return ("address", _section_address(function, section, value + addend, bases) & 0xffffffff)
         return ("local", section, value + addend)
-    if name.startswith(("@", "...", "$")) and not name.startswith("@STRING@"):
+    if name.startswith(("@", "...", "$")) and not name.startswith(_NAMED_COMPILER_PREFIXES):
         return None
     return ("symbol", name, addend)
 

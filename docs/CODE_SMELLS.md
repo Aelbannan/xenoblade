@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7198 |
-| extern "C" declarations (non-lbl_*, imports) | 3079 |
+| extern "C" (total lines) | 7192 |
+| extern "C" declarations (non-lbl_*, imports) | 3073 |
 | extern "C" definitions (forced names) | 1672 |
-| `self`/register-style params | 8246 |
-| `void*` (params + locals) | 6026 |
+| `self`/register-style params | 8215 |
+| `void*` (params + locals) | 6013 |
 | raw pointer offset arithmetic | 1943 |
 | deref-through-cast arithmetic | 336 |
 | inline asm / `register` | 102 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4229 | 541424 |
-| accepted but dirty | 3672 | 557664 |
-| accepted, body unlocated | 3610 | 304240 |
+| **clean** | 4234 | 542340 |
+| accepted but dirty | 3666 | 556740 |
+| accepted, body unlocated | 3611 | 304248 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2249 |
-| void* | 1340 |
+| self | 2241 |
+| void* | 1337 |
 | extC-def | 1055 |
-| extC-decl | 254 |
+| extC-decl | 253 |
 | goto | 222 |
 | ptr-arith | 161 |
 | deref-arith | 43 |
@@ -93,11 +93,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3373  |  inside accepted functions: **553**  |  unmatched: 2820
+- expression sites: 3368  |  inside accepted functions: **548**  |  unmatched: 2820
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1483 | 263 |
+| `cast_byte_ptr_arith` | 1478 | 258 |
 | `ptr_offset_deref` | 752 | 92 |
 | `cast_byte_offset_deref` | 498 | 86 |
 | `subscript_on_cast` | 312 | 38 |
@@ -558,7 +558,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_TENSION_UP.cpp | 1 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp | 3 | 0 | 3 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplEne.cpp | 6 | 0 | 31 | 20 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 5 | 5 |
+| src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplMove.cpp | 1 | 0 | 0 | 23 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 53 | 0 | 49 | 22 | 13 | 0 | 0 | 0 | 59 | 0 | 0 | 0 | 21 | 3 |
@@ -5034,14 +5034,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cfsys/CfObjectImplEne.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 6,
   "goto_count": 7,
   "init_side_effect": 0,
-  "ptr_sites": 5,
-  "ptr_sites_accepted": 5,
   "schedule_pragma": 0,
-  "self_params": 31,
-  "void_ptr": 20
+  "void_ptr": 7
  },
  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
   "asm_insn_shim": 0,

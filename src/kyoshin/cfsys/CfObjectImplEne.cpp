@@ -1,5 +1,4 @@
-// Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplEne
-// Replace stubs with high-level C/C++ during decomp.
+// cf::CfObjectImplEne: enemy move impl (CfObjectImplMove + private CScheduleChild).
 
 #include "kyoshin/cfsys/CfObjectImplEne.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
@@ -15,117 +14,104 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 
-extern "C" void __dt__Q22cf15CfObjectImplEneFv();
-
-extern "C" int MoveImplEne_SyncTargetArrow(cf::CfObjectImplEneObj* self, int flag);
-extern "C" int MoveImplEne_RunSharedUpdate0(void* self);
-extern "C" void MoveImplEne_MatchTokenRelease(cf::CfObjectImplEneObj* self, u32 arg);
-
 // The retail .sdata pointer owns this string; define it here so the emitted
 // small-data address matches the object that strstr reads in the original.
 // name-guess: sole .sdata pointer defined in this TU, read only by the token-name strstr.
 const char* sEneTokenName = "en0153";
 
-// Runs the per-frame update: prepares via initFields__Q22cf16CfObjectImplMoveFv, dispatches vtable
-// slot 0xe4, feeds the result + sub-fields into CharEffInit, pushes the
-// +0x28 sub-object into attachOwner, and finally triggers vtable slot 0x30
-// when the +0x14 object's +0x70 token formats to the token name.
-void MoveImplEne_InitFieldsToken(cf::CfObjectImplEneObj* self) {
-    initFields__Q22cf16CfObjectImplMoveFv(self);
-    CharEffInit(self->vfE4(), self->field_14, self->field_18);
-    attachOwner(self->field_28, self->field_14);
+// Runs the base initFields, binds the char effect and the voice to the driver,
+// and sets object mask 0x400 when the driver's resource token names the
+// token-name model.
+void cf::CfObjectImplEne::initFields() {
+    CfObjectImplMove::initFields();
+    CharEffInit(getCharEffect(), mDriver, mActor);
+    attachOwner(&mVoice, mDriver);
 
-    cf::CfObjectImplEne14* p = static_cast<cf::CfObjectImplEne14*>(self->field_14);
-    if (p != 0) {
+    if (mDriver != 0) {
         ml::FixStr<64> buf(true);
-        if (Tok_FormatStr(buf, p->field_70, 0, 0) != 0) {
+        if (Tok_FormatStr(buf, mDriver->field_0x70, 0, 0) != 0) {
             if (strstr(buf.mString, sEneTokenName) != 0) {
-                self->vf30(0x400, 1);
+                toggleObjectMask8(0x400, true);
             }
         }
     }
 }
 
-void* MoveImplEne_GetField6CPtr(void* self) {
-    return &static_cast<cf::CfObjectImplEneObj*>(self)->field_6C;
-}
+cf::CCharEffect* cf::CfObjectImplEne::getCharEffect() { return &mEffect; }
 
 // Releases the effect token at +0x36C (if set) and clears it, then forwards
-// to resetFull__Q22cf16CfObjectImplMoveFv.
-void MoveImplEne_ReleaseTokenReset(cf::CfObjectImplEneObj* self) {
-    u32 v = self->field_36C;
+// to CfObjectImplMove::resetFull.
+void cf::CfObjectImplEne::resetFull() {
+    CSchedule* v = mArrowEffect;
     if (v != 0) {
-        schedClearFlag15Update((void*)v);
-        self->field_36C = 0;
+        schedClearFlag15Update(v);
+        mArrowEffect = 0;
     }
-    resetFull__Q22cf16CfObjectImplMoveFv(self);
+    CfObjectImplMove::resetFull();
 }
 
 // Per-frame AI update: checks the battle-actor flag at +0x45CA (bit 1), then
 // walks a 4-step guard chain (actor id / enemy state / sub-object / battle
-// flag) into a "sync" flag passed to syncEffectState__Q22cf16CfObjectImplMoveFb. Manages the effect token
+// flag) into a "sync" flag passed to syncEffectState. Manages the effect token
 // at +0x36C, mirrors the enemy angle into field_C4->+0x50C, dispatches the
-// self vtable slots 0xe4/0x40, and finally runs the shared MoveImplEne_SyncTargetArrow
+// getCharEffect/hasAnyFlags, and finally runs the shared syncTargetArrow
 // update with the player-controlled flag set.
-void MoveImplEne_TickBattleAI(cf::CfObjectImplEneObj* self) {
-    updateState__Q22cf16CfObjectImplMoveFv(self);
-    if (self->field_14 == 0) return;
+void cf::CfObjectImplEne::updateState() {
+    CfObjectImplMove::updateState();
+    if (mDriver == 0) return;
 
     cf::CfImplEneBattleObj* battleObj;
-    int syncOk = 0;
+    bool syncOk = false;
     int subOk = 0;
     int stateOk = 0;
     int actorOk = 0;
-    cf::CfObjectImplEneFlag* flags = (cf::CfObjectImplEneFlag*)getEffOwner____FPv(self->field_14);
+    cf::CfObjectImplEneFlag* flags = (cf::CfObjectImplEneFlag*)getEffOwner____FPv(mDriver);
     if ((flags->field_45CA & 2) == 0) {
-        battleObj = (cf::CfImplEneBattleObj*)self->field_18;
+        battleObj = (cf::CfImplEneBattleObj*)mActor;
         int id = *(int*)battleObj->field_04->bf30();
         if (testActorStatus(battleObj, &id, 0x803) == 0) actorOk = 1;
     }
     if (actorOk != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
+        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
         if (battleObj->bhBC() == 0) stateOk = 1;
     }
     if (stateOk != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
+        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
         if (battleObj->mSub.sf4C() == 0) subOk = 1;
     }
     if (subOk != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
-        if (!(battleObj->field_3374 & 0x08000000)) syncOk = 1;
+        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
+        if (!(battleObj->field_3374 & 0x08000000)) syncOk = true;
     }
 
-    syncEffectState__Q22cf16CfObjectImplMoveFb(self, syncOk);
-    if (syncOk != 0 || ((cf::CfObjectImplEne14*)self->field_14)->field_C4 == 0) {
-        if (self->field_36C != 0) {
-            schedClearFlag15Update((void*)self->field_36C);
-            self->field_36C = 0;
+    syncEffectState(syncOk);
+    if (syncOk != 0 || mDriver->mSomeId == 0) {
+        if (mArrowEffect != 0) {
+            schedClearFlag15Update(mArrowEffect);
+            mArrowEffect = 0;
         }
     }
-    if (((cf::CfObjectImplEne14*)self->field_14)->field_C4 != 0) {
-        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
-        ((cf::CfObjectImplEneC4*)((cf::CfObjectImplEne14*)self->field_14)->field_C4)->field_50C =
-            battleObj->bfD8();
+    if (mDriver->mSomeId != 0) {
+        cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
+        ((cf::CfObjectImplEneC4*)mDriver->mSomeId)->field_50C = battleObj->bfD8();
     }
-    cf::CfObjectImplEneE4* e4 = (cf::CfObjectImplEneE4*)self->vfE4();
-    e4->e10();
-    updatePosition(self->field_28);
-    if (((cf::CfObjectImplEne14*)self->field_14)->field_90 != 0) {
-        if (self->vf40(0x400) != 0) {
-            ((cf::CfObjectImplEne98*)((cf::CfObjectImplEne14*)self->field_14)->field_98)->n5C(
-                0.02f);
+    getCharEffect()->CharEffUpdateAll();
+    updatePosition(&mVoice);
+    if (mDriver->field_0x90 != 0) {
+        if (hasAnyFlags(0x400)) {
+            ((CfMoveEventObj*)mDriver->field_0x98)->setTalkLevel(0.02f);
         }
     }
-    MoveImplEne_SyncTargetArrow(self, 1);
+    syncTargetArrow(1);
 }
 
 // Battle-actor per-frame logic: reacts to the actor's own state id (vtable
 // 0x30 of the +0x4 sub-object) via testActorStatus flag queries, issues battle-
 // cmd removals (dispatchItemLoad) and action triggers, and performs the 0x968
 // death handling by iterating the enum list and refreshing every unit.
-void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
-    onBattleChange__Q22cf16CfObjectImplMoveFv(self);
-    cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
+void cf::CfObjectImplEne::onBattleChange() {
+    CfObjectImplMove::onBattleChange();
+    cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
 
     int doReset = 0;
     int resetOk = 0;
@@ -225,7 +211,7 @@ void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
     if (!(cf::CfGameManager::isGlobalCamFlagSet(0x04000000) != 0 && tgt != 0 &&
           (tgt->field_04 == battleObj->field_3F10 || tgt->field_00 == battleObj->field_3F10))) {
         CfObjectMove_setRegionAttached(&battleObj->mSub, 0);
-        self->vf100();
+        scanTimelineCount();
         CBattleMan_BumpUnk94Key(cf::CBattleManager::getInstance(), battleObj->field_3F28);
         spreadChainArtsHits(cf::CBattleManager::getInstance(), battleObj, 0, 0);
         unregisterBattleActor(cf::CBattleManager::getInstance(), battleObj);
@@ -245,14 +231,12 @@ void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
     }
 }
 
-int MoveImplEne_RunSharedUpdate0(void* self) { return MoveImplEne_SyncTargetArrow((cf::CfObjectImplEneObj*)self, 0); }
+void cf::CfObjectImplEne::runEffectVirtuals() { syncTargetArrow(0); }
 
 // Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
-// Extra params p4/p5/p6 are live-in from the virtual call site; driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl
-// forwards them (all still in their argument registers).
-void MoveImplEne_PlayKindSound(cf::CfObjectImplEneObj* self, u32 id, u32 kind, u32 p4, u32 p5, u32 p6) {
-    if (id != ((cf::CfImplEneBattleObj*)self->field_18)->field_3F60) return;
-    driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(self, id, kind, p4, p5, p6);
+void cf::CfObjectImplEne::driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra) {
+    if (src != (void*)((cf::CfImplEneBattleObj*)mActor)->field_3F60) return;
+    CfObjectImplMove::driveTransition(src, kind, arg2, chainId, extra);
     switch (kind) {
     case 7:
     case 0xb:
@@ -267,29 +251,28 @@ void MoveImplEne_PlayKindSound(cf::CfObjectImplEneObj* self, u32 id, u32 kind, u
     }
 }
 
-extern "C" void sweepReposition__Q22cf16CfObjectImplMoveFv(void* self);
-extern "C" void syncBattleRoster__Q22cf16CfObjectImplMoveFPv(void* self);
-void MoveImplEne_SweepReposition(void* self) { sweepReposition__Q22cf16CfObjectImplMoveFv(self); }
-void MoveImplEne_SyncBattleRoster(void* self) { syncBattleRoster__Q22cf16CfObjectImplMoveFPv(self); }
+void cf::CfObjectImplEne::sweepReposition() { CfObjectImplMove::sweepReposition(); }
+
+void cf::CfObjectImplEne::syncBattleRoster(void* handler) { CfObjectImplMove::syncBattleRoster(handler); }
 
 // Scans the battle actor's up-to-16 timeline entries; for each entry not
 // already tracked by the battle manager, applies the shared action from
 // vtable[0x4C] of the own sub-object and counts it.
-int MoveImplEne_ScanTimelineCount(cf::CfObjectImplEneObj* self) {
-    void* base = self->field_18;
+int cf::CfObjectImplEne::scanTimelineCount() {
+    void* base = mActor;
     if (base != 0) base = &static_cast<cf::CfImplEneBattleObj*>(base)->mSub;
     void* obj = getEffOwner____FPv(base);
 
     cf::CfObjectImplEneActor* actor = (cf::CfObjectImplEneActor*)lookupCA0By45C0(obj);
     int count = 0;
     if (actor != 0 && (actor->field_A0 & 1) != 0) {
-        void* v = ((cf::CfImplEneBattleObj*)self->field_18)->mSub.sf4C();
+        void* v = ((cf::CfImplEneBattleObj*)mActor)->mSub.sf4C();
         void* src = MapFx_ResolveOwner(findObjectById((int)v));
         for (int i = 0; i < 0x10; i++) {
             cf::CfImplEneBattleObj* p =
                 (cf::CfImplEneBattleObj*)getEffOwner____FPv((void*)findObjectById((int)CPartsChange_GetSlotEntryAt(actor, i)));
             if (p == 0) continue;
-            if (p == (cf::CfImplEneBattleObj*)self->field_18) continue;
+            if (p == (cf::CfImplEneBattleObj*)mActor) continue;
             if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)(void*)p) != 0) continue;
             if (p->field_3F34 == 0) continue;
             if (p->field_3F60 == 0) continue;
@@ -301,14 +284,14 @@ int MoveImplEne_ScanTimelineCount(cf::CfObjectImplEneObj* self) {
     return count;
 }
 
-// Shared battle-object update driven by MoveImplEne_TickBattleAI: guards on the battle
+// Shared battle-object update driven by updateState: guards on the battle
 // manager state and the enemy sub-object, builds a horizontal direction
 // toward the current target, and spawns/updates an arrow effect token at
 // +0x36C. Returns 1 while engaged, 0 when the guard chain fails.
-int MoveImplEne_SyncTargetArrow(cf::CfObjectImplEneObj* self, int flag) {
+int cf::CfObjectImplEne::syncTargetArrow(int flag) {
     if (Scn_GetFrameDelta(gmScene) == 0.0f) return 0;
 
-    cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
+    cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)mActor;
     if (battleObj->bhBC() != 0) goto fail;
     if (battleObj->field_3374 & 0x800) goto fail;
     if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)(void*)battleObj) == 0) goto fail;
@@ -317,11 +300,10 @@ int MoveImplEne_SyncTargetArrow(cf::CfObjectImplEneObj* self, int flag) {
         findObjectById((int)battleObj->mSub.sf4C()));
     if (enemy == 0) goto fail;
     if (enemy->field_3F34 == 0) goto fail;
-    cf::CfObjectImplEne14* self14 = (cf::CfObjectImplEne14*)self->field_14;
-    if (self14->field_98 == 0) goto fail;
+    if (mDriver->field_0x98 == 0) goto fail;
 
     cf::CfImplEnePos* t1 = (cf::CfImplEnePos*)enemy->mSub.sg28();
-    cf::CfImplEnePos* t2 = (cf::CfImplEnePos*)self14->v128();
+    cf::CfImplEnePos* t2 = (cf::CfImplEnePos*)mDriver->vfn128();
     if (t1 == 0 || t2 == 0) goto fail;
 
     // Positions of both targets, then the horizontal direction t2 -> t1.
@@ -356,21 +338,19 @@ int MoveImplEne_SyncTargetArrow(cf::CfObjectImplEneObj* self, int flag) {
     f32 angle = 0.024543693f * nw4r::math::Atan2FIdx(dir.x, dir.z);
 
     // Create the direction-arrow effect once per engagement.
-    if (self->field_36C == 0 && flag != 0 && self14->field_C4 != 0) {
-        void* effect = EffRoot_AddSchedReq(lbl_eu_8065FC18,
+    if (mArrowEffect == 0 && flag != 0 && mDriver->mSomeId != 0) {
+        CSchedule* effect = (CSchedule*)EffRoot_AddSchedReq(lbl_eu_8065FC18,
                                      CfRes_findEntryById(CfRes_getInstPtr224(), 0x70100000),
                                      gmScene, 0xa5, 0, 0);
-        self->field_36C = (u32)effect;
+        mArrowEffect = effect;
         if (effect != 0) {
-            void* parent = self;
-            if (self != 0) parent = &self->field_68;
-            schedAttachChildSlot(effect, parent);
+            schedAttachChildSlot(effect, static_cast<CScheduleChild*>(this));
         }
     }
 
     // While engaged, keep the arrow's rotation and mode in sync.
-    if (self->field_36C != 0 && flag == 0) {
-        CEffectInst* effect = (CEffectInst*)self->field_36C;
+    if (mArrowEffect != 0 && flag == 0) {
+        CEffectInst* effect = (CEffectInst*)mArrowEffect;
         f32 rotScaled[3] = {0.0f, angle, 0.0f};
         effect->mMode =
             (s32)((((cf::CfImplEneField3F34*)(u32)battleObj->field_3F34)->field_7A4 >> 27) & 1);
@@ -382,36 +362,23 @@ int MoveImplEne_SyncTargetArrow(cf::CfObjectImplEneObj* self, int flag) {
         effect->mRotScaled[2] = *(s32*)&rotScaled[2];
         f32 dt = simGetLeafDist7B0((CScnItemModel*)battleObj->field_3F34);
         ((CSchedule*)effect)->Update(dt);
-        schedReleaseAllItems(effect);
+        schedReleaseAllItems((CSchedule*)effect);
     }
     return 1;
 
 fail:
-    if (self->field_36C != 0) {
-        schedClearFlag15Update((void*)self->field_36C);
-        self->field_36C = 0;
+    if (mArrowEffect != 0) {
+        schedClearFlag15Update(mArrowEffect);
+        mArrowEffect = 0;
     }
     return 0;
 }
 
-void MoveImplEne_MatchTokenRelease(cf::CfObjectImplEneObj* self, u32 arg) {
-    u32 v = self->field_36C;
-    if (v == arg) {
-        void* p = (u8*)self;
-        if (self != 0) p = &static_cast<cf::CfObjectImplEneObj*>(self)->field_68;
-        schedDetachChildSlot((void*)v, p);
-        self->field_36C = 0;
+void cf::CfObjectImplEne::OnScheduleDelete(CSchedule* pSchedule) {
+    if (mArrowEffect == pSchedule) {
+        schedDetachChildSlot(mArrowEffect, static_cast<CScheduleChild*>(this));
+        mArrowEffect = 0;
     }
 }
 
 cf::CfObjectImplEne::~CfObjectImplEne() {}
-
-void MoveImplEne_Thunk0A58mC(void* self) { ((void(*)(void*))MoveImplEne_RunSharedUpdate0)((char*)self - 0xc); }
-
-void MoveImplEne_ThunkDtormC(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplEneFv)((char*)self - 0xc); }
-
-void MoveImplEne_ThunkDtorm10(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplEneFv)((char*)self - 0x10); }
-
-void MoveImplEne_Thunk1020m68(void* self) { ((void(*)(void*))MoveImplEne_MatchTokenRelease)((char*)self - 0x68); }
-
-void MoveImplEne_ThunkDtorm68(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplEneFv)((char*)self - 0x68); }

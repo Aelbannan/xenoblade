@@ -631,14 +631,15 @@ kyoshin/cfsys/CfObjectImplMove.cpp:
 	extabindex  start:0x800260B0 end:0x800261E8
 	.text       start:0x800CB37C end:0x800D0AB4
 
-	.data        start:0x8052AB40 end:0x8052AD88
+	.data        start:0x8052AB40 end:0x8052ADC0
 	.sdata      start:0x80661D40 end:0x80661D48
 	.sdata2        start:0x80666c58 end:0x80666cd8
 kyoshin/cfsys/CfObjectImplEne.cpp:
 	extab       start:0x8000A50C end:0x8000A564
 	extabindex  start:0x800261E8 end:0x80026254
 	.text       start:0x800D0AB4 end:0x800D1BC4
-
+	.rodata     start:0x804FC7F8 end:0x804FC810
+	.data       start:0x8052ADC0 end:0x8052AEF0
 	.sdata      start:0x80661D48 end:0x80661D58
 	.sdata2        start:0x80666cd8 end:0x80666cf8
 kyoshin/cf/CtrlAct.cpp:
@@ -648,8 +649,8 @@ kyoshin/cf/CtrlAct.cpp:
 	.ctors      start:0x804F9FFC end:0x804FA000
 
 	.bss        start:0x80573a20 end:0x80573a30
-	.data        start:0x8052ad88 end:0x8052b110
-	.rodata        start:0x804fc7f8 end:0x804fc828
+	.data        start:0x8052aef0 end:0x8052b110
+	.rodata        start:0x804fc810 end:0x804fc828
 	.sbss        start:0x80663ef8 end:0x80663f00
 	.sdata2        start:0x80666cf8 end:0x80666dd0
 kyoshin/cf/CBattleManager.cpp:

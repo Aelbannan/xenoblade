@@ -8,240 +8,26 @@
 // this TU only needs cf::CfSoundMan::playActorSound from it.)
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
+#include "kyoshin/cfsys/CfObjectImplMove.hpp"
+
+// cf::CfObjectImplEne itself is declared in kyoshin/cfsys/CfObjectImpl.hpp.
 
 namespace cf {
 
-class CfObjectImplEne {
-public:
-    virtual ~CfObjectImplEne();
-
-    // TODO: add fields
-};
-
 class CfImplEneBattleObj;  // forward decl for the typed member below
-class CfObjectImplEne14;   // forward decl for the typed field_14 member below
-
-// ---------------------------------------------------------------------------
-// vtable dispatch views (never instantiated; no vtables emitted).
-// With -RTTI on, MWCC reserves two leading vtable slots (offset-to-top +
-// typeinfo), so the virtual at declared index N sits at vtable offset (N+2)*4.
-// ---------------------------------------------------------------------------
-
-// Self object of MoveImplEne_InitFieldsToken / MoveImplEne_ReleaseTokenReset / MoveImplEne_MatchTokenRelease /
-// MoveImplEne_PlayKindSound / MoveImplEne_ScanTimelineCount: vtable slots 0x30 and 0xe4 are called;
-// fields at +0x14 (ptr), +0x18 (ptr), +0x28 (opaque buffer), +0x36C (u32).
-class CfObjectImplEneObj {
-public:
-    virtual void vf00() = 0;                 // index 0
-    virtual void vf04() = 0;                 // index 1
-    virtual void vf08() = 0;                 // index 2
-    virtual void vf0C() = 0;                 // index 3
-    virtual void vf10() = 0;                 // index 4
-    virtual void vf14() = 0;                 // index 5
-    virtual void vf18() = 0;                 // index 6
-    virtual void vf1C() = 0;                 // index 7
-    virtual void vf20() = 0;                 // index 8
-    virtual void vf24() = 0;                 // index 9
-    virtual void vf30(u32 a, u32 b) = 0;     // index 10 -> vtable offset 0x30
-    virtual void vf34() = 0;                 // index 11
-    virtual void vf38() = 0;                 // index 12
-    virtual void vf3C() = 0;                 // index 13
-    virtual int vf40(u32 a) = 0;             // index 14 -> vtable offset 0x40
-    virtual void vf44() = 0;                 // index 15
-    virtual void vf48() = 0;                 // index 16
-    virtual void vf4C() = 0;                 // index 17
-    virtual void vf50() = 0;                 // index 18
-    virtual void vf54() = 0;                 // index 19
-    virtual void vf58() = 0;                 // index 20
-    virtual void vf5C() = 0;                 // index 21
-    virtual void vf60() = 0;                 // index 22
-    virtual void vf64() = 0;                 // index 23
-    virtual void vf68() = 0;                 // index 24
-    virtual void vf6C() = 0;                 // index 25
-    virtual void vf70() = 0;                 // index 26
-    virtual void vf74() = 0;                 // index 27
-    virtual void vf78() = 0;                 // index 28
-    virtual void vf7C() = 0;                 // index 29
-    virtual void vf80() = 0;                 // index 30
-    virtual void vf84() = 0;                 // index 31
-    virtual void vf88() = 0;                 // index 32
-    virtual void vf8C() = 0;                 // index 33
-    virtual void vf90() = 0;                 // index 34
-    virtual void vf94() = 0;                 // index 35
-    virtual void vf98() = 0;                 // index 36
-    virtual void vf9C() = 0;                 // index 37
-    virtual void vfA0() = 0;                 // index 38
-    virtual void vfA4() = 0;                 // index 39
-    virtual void vfA8() = 0;                 // index 40
-    virtual void vfAC() = 0;                 // index 41
-    virtual void vfB0() = 0;                 // index 42
-    virtual void vfB4() = 0;                 // index 43
-    virtual void vfB8() = 0;                 // index 44
-    virtual void vfBC() = 0;                 // index 45
-    virtual void vfC0() = 0;                 // index 46
-    virtual void vfC4() = 0;                 // index 47
-    virtual void vfC8() = 0;                 // index 48
-    virtual void vfCC() = 0;                 // index 49
-    virtual void vfD0() = 0;                 // index 50
-    virtual void vfD4() = 0;                 // index 51
-    virtual void vfD8() = 0;                 // index 52
-    virtual void vfDC() = 0;                 // index 53
-    virtual void vfE0() = 0;                 // index 54
-    virtual void* vfE4() = 0;                // index 55 -> vtable offset 0xe4
-    virtual void vfE8() = 0;                 // index 56
-    virtual void vfEC() = 0;                 // index 57
-    virtual void vfF0() = 0;                 // index 58
-    virtual void vfF4() = 0;                 // index 59
-    virtual void vfF8() = 0;                 // index 60
-    virtual void vfFC() = 0;                 // index 61
-    virtual void vf100() = 0;                // index 62 -> vtable offset 0x100
-
-    u8 _pad04[0x10];                         // 0x04-0x13
-    void* field_14;                          // 0x14
-    void* field_18;                          // 0x18 (battle object base)
-    u8 _pad1C[0x0C];                         // 0x1C-0x27
-    u8 field_28[0x40];                       // 0x28-0x67
-    u8 field_68;                             // 0x68 - child-slot anchor
-    u8 field_69[0x03];                       // 0x69-0x6B
-    u8 field_6C;                             // 0x6C - field anchor
-    u8 field_6D[0x2FF];                      // 0x6D-0x36B
-    u32 field_36C;                           // 0x36C
-};
 
 // Battle-actor result of lookupCA0By45C0: u16 flag word at +0xA0 (bit 0 tested
-// by MoveImplEne_ScanTimelineCount).
+// by CfObjectImplEne::scanTimelineCount).
 struct CfObjectImplEneActor {
     u8 _pad00[0xA0];                         // 0x00-0x9F
     u16 field_A0;                            // 0xA0
-};
-
-// Result of self->vfE4(): its vtable slot 0x10 is invoked by MoveImplEne_TickBattleAI.
-class CfObjectImplEneE4 {
-public:
-    virtual void e00() = 0;                  // index 0
-    virtual void e04() = 0;                  // index 1
-    virtual void e10() = 0;                  // index 2 -> vtable offset 0x10
-};
-
-// Object at field_14->field_98: vtable slot 0x5c takes a float.
-class CfObjectImplEne98 {
-public:
-    virtual void n00() = 0;                  // index 0
-    virtual void n04() = 0;                  // index 1
-    virtual void n08() = 0;                  // index 2
-    virtual void n0C() = 0;                  // index 3
-    virtual void n10() = 0;                  // index 4
-    virtual void n14() = 0;                  // index 5
-    virtual void n18() = 0;                  // index 6
-    virtual void n1C() = 0;                  // index 7
-    virtual void n20() = 0;                  // index 8
-    virtual void n24() = 0;                  // index 9
-    virtual void n28() = 0;                  // index 10
-    virtual void n2C() = 0;                  // index 11
-    virtual void n30() = 0;                  // index 12
-    virtual void n34() = 0;                  // index 13
-    virtual void n38() = 0;                  // index 14
-    virtual void n3C() = 0;                  // index 15
-    virtual void n40() = 0;                  // index 16
-    virtual void n44() = 0;                  // index 17
-    virtual void n48() = 0;                  // index 18
-    virtual void n4C() = 0;                  // index 19
-    virtual void n50() = 0;                  // index 20
-    virtual void n5C(float v) = 0;           // index 21 -> vtable offset 0x5c
 };
 
 // Object at field_14->field_C4: float written at +0x50C.
 struct CfObjectImplEneC4 {
     u8 _pad00[0x50C];                        // 0x00-0x50B
     float field_50C;                         // 0x50C
-};
-
-// self->field_14 target object: vtable slot 0x128 (returns a position object);
-// words at +0x90 / +0x98 / +0xC4.
-class CfObjectImplEne14 {
-public:
-    virtual void v00() = 0;                  // index 0
-    virtual void v04() = 0;                  // index 1
-    virtual void v08() = 0;                  // index 2
-    virtual void v0C() = 0;                  // index 3
-    virtual void v10() = 0;                  // index 4
-    virtual void v14() = 0;                  // index 5
-    virtual void v18() = 0;                  // index 6
-    virtual void v1C() = 0;                  // index 7
-    virtual void v20() = 0;                  // index 8
-    virtual void v24() = 0;                  // index 9
-    virtual void v28() = 0;                  // index 10
-    virtual void v2C() = 0;                  // index 11
-    virtual void v30() = 0;                  // index 12
-    virtual void v34() = 0;                  // index 13
-    virtual void v38() = 0;                  // index 14
-    virtual void v3C() = 0;                  // index 15
-    virtual void v40() = 0;                  // index 16
-    virtual void v44() = 0;                  // index 17
-    virtual void v48() = 0;                  // index 18
-    virtual void v4C() = 0;                  // index 19
-    virtual void v50() = 0;                  // index 20
-    virtual void v54() = 0;                  // index 21
-    virtual void v58() = 0;                  // index 22
-    virtual void v5C() = 0;                  // index 23
-    virtual void v60() = 0;                  // index 24
-    virtual void v64() = 0;                  // index 25
-    virtual void v68() = 0;                  // index 26
-    virtual void v6C() = 0;                  // index 27
-    virtual void v70() = 0;                  // index 28
-    virtual void v74() = 0;                  // index 29
-    virtual void v78() = 0;                  // index 30
-    virtual void v7C() = 0;                  // index 31
-    virtual void v80() = 0;                  // index 32
-    virtual void v84() = 0;                  // index 33
-    virtual void v88() = 0;                  // index 34
-    virtual void v8C() = 0;                  // index 35
-    virtual void v90() = 0;                  // index 36
-    virtual void v94() = 0;                  // index 37
-    virtual void v98() = 0;                  // index 38
-    virtual void v9C() = 0;                  // index 39
-    virtual void vA0() = 0;                  // index 40
-    virtual void vA4() = 0;                  // index 41
-    virtual void vA8() = 0;                  // index 42
-    virtual void vAC() = 0;                  // index 43
-    virtual void vB0() = 0;                  // index 44
-    virtual void vB4() = 0;                  // index 45
-    virtual void vB8() = 0;                  // index 46
-    virtual void vBC() = 0;                  // index 47
-    virtual void vC0() = 0;                  // index 48
-    virtual void vC4() = 0;                  // index 49
-    virtual void vC8() = 0;                  // index 50
-    virtual void vCC() = 0;                  // index 51
-    virtual void vD0() = 0;                  // index 52
-    virtual void vD4() = 0;                  // index 53
-    virtual void vD8() = 0;                  // index 54
-    virtual void vDC() = 0;                  // index 55
-    virtual void vE0() = 0;                  // index 56
-    virtual void vE4() = 0;                  // index 57
-    virtual void vE8() = 0;                  // index 58
-    virtual void vEC() = 0;                  // index 59
-    virtual void vF0() = 0;                  // index 60
-    virtual void vF4() = 0;                  // index 61
-    virtual void vF8() = 0;                  // index 62
-    virtual void vFC() = 0;                  // index 63
-    virtual void w00() = 0;                  // index 64
-    virtual void w04() = 0;                  // index 65
-    virtual void w08() = 0;                  // index 66
-    virtual void w0C() = 0;                  // index 67
-    virtual void w10() = 0;                  // index 68
-    virtual void w14() = 0;                  // index 69
-    virtual void w18() = 0;                  // index 70
-    virtual void w1C() = 0;                  // index 71
-    virtual void* v128() = 0;                // index 72 -> vtable offset 0x128
-
-    u8 _pad04[0x70 - 0x04];                  // 0x04-0x6F
-    u32 field_70;                            // 0x70
-    u8 _pad74[0x90 - 0x74];                  // 0x74-0x8F
-    u32 field_90;                            // 0x90
-    u8 _pad94[0x98 - 0x94];                  // 0x94-0x97
-    void* field_98;                          // 0x98 (CfObjectImplEne98*)
-    u8 _pad9C[0xC4 - 0x9C];                  // 0x9C-0xC3
-    void* field_C4;                          // 0xC4 (CfObjectImplEneC4*)
 };
 
 // Result of getEffOwner(self->field_14): u16 flag word at +0x45CA.
@@ -260,7 +46,7 @@ struct CfImplEnePos {
     float field_2C;                          // 0x2C (z)
 };
 
-// battleObj->field_3F34 target: word at +0x7A4 (bit 27 read by MoveImplEne_SyncTargetArrow).
+// battleObj->field_3F34 target: word at +0x7A4 (bit 27 read by CfObjectImplEne::syncTargetArrow).
 struct CfImplEneField3F34 {
     u8 _pad00[0x7A4];                        // 0x00-0x7A3
     u32 field_7A4;                           // 0x7A4
@@ -336,7 +122,7 @@ public:
 };
 
 // Sub-object rooted at +0x3E9C of the battle object: its own vtable, slot
-// 0x4C called by MoveImplEne_ScanTimelineCount. Declared as a member of CfImplEneBattleObj,
+// 0x4C called by CfObjectImplEne::scanTimelineCount. Declared as a member of CfImplEneBattleObj,
 // so the virtuals are non-pure (like CHelp_EnemyEnableSub) - the class is
 // never instantiated, so no out-of-line definitions or vtable are emitted.
 class CfImplEneSub {
@@ -474,7 +260,7 @@ public:
     virtual int sh10(u32 a);                 // index 130 -> vtable offset 0x210
 };
 
-// Battle object (target of self->field_18 / MoveImplEne_ScanTimelineCount loop): vtable slot
+// Battle object (target of mActor / CfObjectImplEne::scanTimelineCount loop): vtable slot
 // 0x2C4 called with (int, float, float, float); sub-object at +0x3E9C;
 // u32 flags at +0x3F34 and +0x3F60.
 class CfImplEneBattleObj {
@@ -711,27 +497,20 @@ public:
 // C-ABI imports (retail symbols are unmangled).
 // ---------------------------------------------------------------------------
 extern "C" {
-void initFields__Q22cf16CfObjectImplMoveFv(void* self);
-void resetFull__Q22cf16CfObjectImplMoveFv(void* self);
-void driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(void* self, u32 id, u32 kind, u32 x, u32 y, u32 z);
 void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 void* lookupCA0By45C0(void* self);
 void* MapFx_ResolveOwner(void* src);
 void registerBattleActor(void* mgr, void* obj);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
-void schedClearFlag15Update(void* effect);
-void schedAttachChildSlot(void* effect, void* parent);
-void schedDetachChildSlot(void* effect, void* parent);
-void updateState__Q22cf16CfObjectImplMoveFv(void* self);
-void onBattleChange__Q22cf16CfObjectImplMoveFv(void* self);
-void syncEffectState__Q22cf16CfObjectImplMoveFb(void* self, int flag);
-void updatePosition(void* self);
+void schedClearFlag15Update(CSchedule* self);
+void schedAttachChildSlot(CSchedule* self, CScheduleChild* child);
+void schedDetachChildSlot(CSchedule* self, CScheduleChild* child);
 
 void* CfRes_findEntryById(void* self, u32 id);
 extern u32 lbl_eu_8065FC18[];
 extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
-void schedReleaseAllItems(void* effect);
+void schedReleaseAllItems(CSchedule* self);
 
 // TU-local view of CREvtEffect.hpp's CEffectInst (only fields touched here).
 // Copied verbatim for layout; CREvtEffect.hpp itself is not includable here

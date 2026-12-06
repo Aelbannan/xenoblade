@@ -1013,7 +1013,7 @@ extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 
 extern "C" u8 __vt__Q22cf16CfObjectImplMove[];
-extern "C" u8 lbl_eu_8052ADC0[];
+extern "C" u8 __vt__Q22cf15CfObjectImplEne[];
 extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* self);
 extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
 
@@ -3848,10 +3848,10 @@ extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self) {
     self->field_0x18 = 0;
     self->field_0x1C = 0;
     __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
-    self->vtable_0x0 = lbl_eu_8052ADC0;
-    self->vtable_0xC = &lbl_eu_8052ADC0[0xB4];
-    self->vtable_0x10 = &lbl_eu_8052ADC0[0xC4];
-    self->vtable_0x68 = &lbl_eu_8052ADC0[0xF0];
+    self->vtable_0x0 = __vt__Q22cf15CfObjectImplEne;
+    self->vtable_0xC = &__vt__Q22cf15CfObjectImplEne[0xB4];
+    self->vtable_0x10 = &__vt__Q22cf15CfObjectImplEne[0xC4];
+    self->vtable_0x68 = &__vt__Q22cf15CfObjectImplEne[0xF0];
     __ct__Q22cf14CCharEffectEneFv(&self->effect_0x6C);
     self->field_0x36C = 0;
     return self;

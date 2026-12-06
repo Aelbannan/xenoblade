@@ -240,17 +240,29 @@ public:
 
 class CfObjectImplEne : public CfObjectImplMove, private CScheduleChild {
 public:
-    CfObjectImplEne() : mField36C(0) {}
+    CfObjectImplEne() : mArrowEffect(0) {}
     virtual ~CfObjectImplEne();
 
-    virtual CCharEffect* getCharEffect();
-    // CScheduleChild override; its primary entry is +0x100 (retail body
-    // MoveImplEne_ScanTimelineCount, thunk at +0xFC).
-    virtual void OnScheduleDelete(CSchedule* pSchedule);
-    virtual void matchTokenRelease();       // +0x104
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void sweepReposition();                 // +0x78
+    virtual void syncBattleRoster(void* handler);   // +0x84
+    virtual void initFields();                      // +0xA0
+    virtual void updateState();                     // +0xA4
+    virtual void resetFull();                       // +0xAC
+    virtual void onBattleChange();                  // +0xD4
+    virtual CCharEffect* getCharEffect();           // +0xE4
+    virtual void runEffectVirtuals();               // +0xE8
+    // New primary slots, in declaration order: scanTimelineCount (name-guess)
+    // at +0x100, then the direct entry of the CScheduleChild override at
+    // +0x104 (its thunk sits in the +0x68 table at +0xFC).
+    virtual int scanTimelineCount();                // +0x100
+    virtual void OnScheduleDelete(CSchedule* pSchedule); // +0x104
 
-    CCharEffectEne mEffect; // 0x6C
-    u32 mField36C;          // 0x36C
+    // name-guess: non-virtual helper shared by updateState and runEffectVirtuals.
+    int syncTargetArrow(int flag);
+
+    CCharEffectEne mEffect;   // 0x6C
+    CSchedule* mArrowEffect;  // 0x36C (direction-arrow effect, name-guess)
 };
 
 class CfObjectImplTbox : public CfObjectImplMove {

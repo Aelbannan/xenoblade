@@ -1058,3 +1058,19 @@ initFields, updateState, noopA8, resetFull, pushEventId, noopDC, getCharEffect; 
   Npc/Ene. us splits fixed; Move.cpp now defines it as `sMoveNeckJoint` (was the misnamed
   `gMoveImplEventGate`, jp `lbl_80664638`). presentEffect keeps retail's dead reload of it via a
   bare volatile read (pre-existing shape, retyped).
+
+Stage 2e (CFI-2E, 2026-12-06): CfObjectImplEne is a real class (overrides driveTransition,
+sweepReposition, syncBattleRoster, initFields, updateState, resetFull, onBattleChange,
+getCharEffect, runEffectVirtuals; new slots `scanTimelineCount` (+0x100, name-guess) and the
+CScheduleChild override `OnScheduleDelete(CSchedule*)` (+0x104, thunk `@104@` at +0xFC); helper
+`syncTargetArrow(int)` (name-guess); `CSchedule* mArrowEffect` at +0x36C). The retail vtable
+showed the earlier header comment had the two new slots the wrong way round: the +0x68 thunk
+forwards to the old `MatchTokenRelease` body, which is the `OnScheduleDelete` override.
+- us splits gave Ene's vtable, hierarchy list and RTTI name to CtrlAct, and the two nw4r AsinRad
+  warning strings (jp `@STRING@AsinRad__Q24nw4r4mathFf[@0]`) to CtrlAct instead of Move. us now
+  matches jp: Move .data ends at 0x8052ADC0, Ene owns .data 0x8052ADC0-0x8052AEF0 and .rodata
+  0x804FC7F8-0x804FC810. `lbl_eu_8052ADC0` is `__vt__Q22cf15CfObjectImplEne`.
+- `updateState` keeps its "sync" flag as a `bool`: retail passes it to `syncEffectState(bool)`
+  without normalisation.
+- Still 16/18: onBattleChange and syncTargetArrow were already non-matching; Ene stays
+  NonMatching until they are fixed.

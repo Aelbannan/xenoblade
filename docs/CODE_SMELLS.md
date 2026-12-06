@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7407 |
-| extern "C" declarations (non-lbl_*, imports) | 3170 |
-| extern "C" definitions (forced names) | 1741 |
-| `self`/register-style params | 8770 |
-| `void*` (params + locals) | 6070 |
+| extern "C" (total lines) | 7355 |
+| extern "C" declarations (non-lbl_*, imports) | 3154 |
+| extern "C" definitions (forced names) | 1735 |
+| `self`/register-style params | 8730 |
+| `void*` (params + locals) | 6055 |
 | raw pointer offset arithmetic | 1958 |
 | deref-through-cast arithmetic | 337 |
 | inline asm / `register` | 102 |
@@ -36,7 +36,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/menu/code_80231950.cpp | 1237 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
 | src/kyoshin/code_800B06A4.cpp | 1176 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 1123 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 1124 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1046 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 996 |
 | src/kyoshin/action/CActParamData.cpp | 975 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4225 | 538040 |
-| accepted but dirty | 3821 | 583232 |
-| accepted, body unlocated | 3465 | 282056 |
+| **clean** | 4224 | 538124 |
+| accepted but dirty | 3804 | 582052 |
+| accepted, body unlocated | 3483 | 283152 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2398 |
-| void* | 1377 |
-| extC-def | 1109 |
-| extC-decl | 283 |
+| self | 2384 |
+| void* | 1368 |
+| extC-def | 1103 |
+| extC-decl | 278 |
 | goto | 225 |
 | ptr-arith | 165 |
 | deref-arith | 44 |
@@ -251,14 +251,14 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnFilterMan.cpp | 18 | 11 | 81 | 22 | 3 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 2 |
 | libs/monolib/src/scn/CScnFogMan.cpp | 1 | 0 | 8 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnIdMan.cpp | 5 | 1 | 3 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemAnim.cpp | 4 | 3 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemCamera.cpp | 6 | 3 | 25 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/scn/CScnItemCameraNw4r.cpp | 3 | 1 | 13 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemId.cpp | 2 | 1 | 7 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemLight.cpp | 8 | 0 | 8 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemAnim.cpp | 0 | 2 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemCamera.cpp | 3 | 2 | 14 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
+| libs/monolib/src/scn/CScnItemCameraNw4r.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemId.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnItemLight.cpp | 3 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnItemLightNw4r.cpp | 4 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnItemModel.cpp | 26 | 54 | 98 | 12 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
-| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 22 | 9 | 192 | 30 | 8 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 23 | 6 |
+| libs/monolib/src/scn/CScnItemModel.cpp | 28 | 54 | 98 | 12 | 3 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
+| libs/monolib/src/scn/CScnItemModelNw4r.cpp | 23 | 9 | 192 | 30 | 8 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 23 | 6 |
 | libs/monolib/src/scn/CScnItemPool.cpp | 15 | 7 | 45 | 11 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 8 | 7 |
 | libs/monolib/src/scn/CScnLightMan.cpp | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnMaruShadowNw4r.cpp | 5 | 8 | 24 | 11 | 14 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 25 | 0 |
@@ -269,9 +269,9 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnVirtualLight.cpp | 4 | 11 | 107 | 40 | 11 | 5 | 0 | 0 | 20 | 0 | 0 | 0 | 12 | 9 |
 | libs/monolib/src/scn/CScn_80496B0C.cpp | 2 | 3 | 42 | 8 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 3 |
 | libs/monolib/src/scn/CVirtualLightDir.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 10 | 14 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CVirtualLightObj.cpp | 1 | 8 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/UnkClass_8047CD0C.cpp | 5 | 2 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| libs/monolib/src/scn/UnkClass_8047E110.cpp | 17 | 5 | 19 | 2 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 4 | 0 |
+| libs/monolib/src/scn/UnkClass_8047E110.cpp | 15 | 5 | 18 | 1 | 0 | 0 | 0 | 0 | 27 | 0 | 0 | 0 | 4 | 0 |
 | libs/monolib/src/scn/code_8047D2AC.cpp | 13 | 4 | 20 | 19 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | libs/monolib/src/scn/code_8049431C.cpp | 5 | 3 | 10 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/code_804BC9EC.cpp | 8 | 2 | 3 | 15 | 26 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 44 | 0 |
@@ -1838,47 +1838,40 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnItemAnim.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 5
+  "self_params": 4
  },
  "libs/monolib/src/scn/CScnItemCamera.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 6,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_decl": 3,
+  "extern_c_nonlbl_def": 2,
   "init_side_effect": 0,
   "ptr_sites": 2,
   "schedule_pragma": 0,
-  "self_params": 25,
-  "void_ptr": 6
+  "self_params": 14,
+  "void_ptr": 1
  },
  "libs/monolib/src/scn/CScnItemCameraNw4r.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 13,
-  "void_ptr": 4
+  "void_ptr": 1
  },
  "libs/monolib/src/scn/CScnItemId.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 7,
-  "void_ptr": 2
+  "self_params": 4
  },
  "libs/monolib/src/scn/CScnItemLight.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 8,
+  "extern_c_nonlbl_decl": 3,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 8,
-  "void_ptr": 6
+  "self_params": 2,
+  "void_ptr": 3
  },
  "libs/monolib/src/scn/CScnItemLightNw4r.cpp": {
   "asm_insn_shim": 0,
@@ -1890,7 +1883,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CScnItemModel.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 26,
+  "extern_c_nonlbl_decl": 28,
   "extern_c_nonlbl_def": 54,
   "init_side_effect": 0,
   "ptr_arith": 3,
@@ -1902,7 +1895,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnItemModelNw4r.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 22,
+  "extern_c_nonlbl_decl": 23,
   "extern_c_nonlbl_def": 9,
   "goto_count": 7,
   "init_side_effect": 0,
@@ -2019,11 +2012,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/scn/CVirtualLightObj.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
-  "extern_c_nonlbl_def": 10,
+  "extern_c_nonlbl_def": 8,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 14,
-  "void_ptr": 1
+  "self_params": 9
  },
  "libs/monolib/src/scn/UnkClass_8047CD0C.cpp": {
   "asm_insn_shim": 0,
@@ -2037,14 +2029,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/UnkClass_8047E110.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 17,
+  "extern_c_nonlbl_decl": 15,
   "extern_c_nonlbl_def": 5,
   "goto_count": 27,
   "init_side_effect": 0,
   "ptr_sites": 4,
   "schedule_pragma": 0,
-  "self_params": 19,
-  "void_ptr": 2
+  "self_params": 18,
+  "void_ptr": 1
  },
  "libs/monolib/src/scn/code_8047D2AC.cpp": {
   "asm_insn_shim": 0,

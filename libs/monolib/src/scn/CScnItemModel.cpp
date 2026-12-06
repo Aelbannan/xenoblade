@@ -2603,13 +2603,16 @@ void simToggleWordBits(u8* self, u32 flags, u32 enable) {
 // Defined in kyoshin/CModelDisp.cpp (C++ linkage).
 int simVtableFalse3(void* self);
 int simVtableFalse4(void* self);
+// Weak CScnItem defaults (CScnItem.hpp), named here for the hand table.
+extern "C" void calcView__8CScnItemFv();
+extern "C" void apply__8CScnItemFv();
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 extern "C" u32 lbl_eu_806624D0;   // foreign .sdata
 namespace SIMBlob {
 extern "C" void __dt__13CScnItemModelFv();
 extern "C" void simRefreshActDist();
-extern "C" void scnItemIdNoopA(); extern "C" void simGetValue7E4();
+extern "C" void simGetValue7E4();
 extern "C" void simNotifyVfunc28(CScnItemModel* self, u32 a, u32 b); extern "C" int simProbeVfunc2C(CScnItemModel* self, u32 param);
 extern "C" void simNotifyVfunc30(CScnItemModel* self, u32 a, u32 b); extern "C" int simProbeVfunc34(CScnItemModel* self, u32 param);
 extern "C" void simSetAndPropRate(CScnItemModel* self, float param); extern "C" void simGetRate858();
@@ -2630,7 +2633,7 @@ extern "C" void simSetFlag100Link();
 // [.data] 0x8056DD70-0x8056DE80 (272B): CScnItemModel vtable + float constants
 extern "C" u32 lbl_eu_8056DD70[68] = {
     (u32)&lbl_eu_806624D0, 0x00000000, (u32)&SIMBlob::__dt__13CScnItemModelFv,
-    (u32)&SIMBlob::simRefreshActDist, (u32)&ScnCamNw4r_EmptyHook48, (u32)&SIMBlob::scnItemIdNoopA,
+    (u32)&SIMBlob::simRefreshActDist, (u32)&calcView__8CScnItemFv, (u32)&apply__8CScnItemFv,
     0x00000000, (u32)&SIMBlob::simGetValue7E4, 0x00000000, 0x00000000,
     (u32)&SIMBlob::simNotifyVfunc28, (u32)&SIMBlob::simProbeVfunc2C, (u32)&SIMBlob::simNotifyVfunc30,
     (u32)&SIMBlob::simProbeVfunc34, 0x00000000, 0x00000000, 0x00000000, 0x00000000,

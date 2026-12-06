@@ -1822,19 +1822,13 @@ extern "C" s32 stepWalker__17UnkClass_8047E110Fv(UnkClass_8047E110* self,
 }
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x8056DC68-0x8056DCD8 (112B): three 12-byte reference blocks, the
-// CScnItemCameraNw4r vtable, and two RTTI base-lists.
+// [.data] 0x8056DC68-0x8056DC90 (40B): three 12-byte reference blocks (the
+// CScnItemCameraNw4r vtable and base lists after them are compiler-emitted in
+// CScnItemCameraNw4r.cpp).
 // The own-member symbols probeWalkerContact/804812D8/804813E8 are the stub member
 // functions defined above (retail Fv mangling); the remaining slots are
 // foreign functions/locators.
 // isNodeInWalkBox/isNodeAtPosition are defined above; the remaining slots are foreign.
-extern "C" void __dt__18CScnItemCameraNw4rFv();
-void ScnCam_NoopVFunc();
-void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self);
-extern "C" void ScnCamNw4r_TestSphereHit();
-extern "C" u32 __RTTI__18CScnItemCameraNw4r;   // .sdata RTTI locator (foreign unit)
-extern "C" u32 lbl_eu_806624D8;   // .sdata RTTI locator (foreign unit)
-extern "C" u32 __RTTI__14CScnItemCamera;   // .sdata RTTI locator (foreign unit)
 
 extern "C" u32 sDefaultProbeCallbackRef[3] = {
     0x00000000, 0xFFFFFFFF, (u32)&probeWalkerContact__17UnkClass_8047E110Fv,
@@ -1848,15 +1842,3 @@ extern "C" u32 sDefaultPositionCallbackBlock[4] = {
     0x00000000, 0xFFFFFFFF, (u32)&isNodeAtPosition__17UnkClass_8047E110Fv,
     0x00000000,
 };
-extern "C" u32 lbl_eu_8056DC90[10] = {
-    (u32)&__RTTI__18CScnItemCameraNw4r, 0x00000000,
-    (u32)&__dt__18CScnItemCameraNw4rFv, (u32)&ScnCam_NoopVFunc,
-    (u32)&ScnCamNw4r_EmptyHook48, (u32)&ScnCamNw4r_RefreshFrustumB,
-    (u32)&ScnCamNw4r_GetField10Ptr, (u32)&ScnCamNw4r_NullHook40,
-    (u32)&ScnCamNw4r_TestSphereHit, (u32)&ScnCamNw4r_RefreshFrustumA,
-};
-extern "C" u32 lbl_eu_8056DCB8[5] = {
-    (u32)&lbl_eu_806624D8, 0x00000000, (u32)&__RTTI__14CScnItemCamera, 0x00000000,
-    0x00000000,
-};
-extern "C" u32 lbl_eu_8056DCCC[3] = { (u32)&lbl_eu_806624D8, 0x00000000, 0x00000000 };

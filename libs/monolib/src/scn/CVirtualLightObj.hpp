@@ -45,22 +45,29 @@ void SetLightObj(const LightObj& rLightObj, int idx);
 
 
 // Light environment owned by CScnItemLight (+0x14): 32 nw4r GX light objects
-// (0x44 each), four CLight[8] banks, and per-slot bookkeeping. Constructed by
-// constructLightEnv, destroyed by the catalog destructor __dt__80495200.
+// (0x44 each), four CLight[8] banks, and per-slot bookkeeping.
 class CLightEnv {
 public:
+    CLightEnv(u32 param);
+    ~CLightEnv();
+
     nw4r::g3d::LightObj mGxLights[0x20];          // +0x000..0x880
     nw4r::g3d::AmbLightObj mAmbLight[0x20];       // +0x880..0x900
     nw4r::g3d::LightSetData mLightSetData[0x4];   // +0x900..0x930
     nw4r::g3d::LightSetting mLightSetting;        // +0x930..0x940
-    CLight mSlotLights[4][8];                     // +0x940..0x1140
+    // Four separate banks: retail constructs and destroys each with its own
+    // __construct_array / __destroy_arr call.
+    CLight mSlotLights0[8];                       // +0x940
+    CLight mSlotLights1[8];                       // +0xB40
+    CLight mSlotLights2[8];                       // +0xD40
+    CLight mSlotLights3[8];                       // +0xF40..0x1140
     CLight* mSlotPtrs[4];                         // +0x1140
     u32 mSlotCounts[4];                           // +0x1150
     u32 mSlotFields[4];                           // +0x1160
     s32 mField1170;                               // +0x1170
     u8 mByte1174;                                 // +0x1174
     u8 mPad1175[3];                               // +0x1175
-    u32 mField1178;                               // +0x1178 (nw4r scene handle, set by constructLightEnv)
+    u32 mField1178;                               // +0x1178 (nw4r scene handle, set by the ctor)
     u32 mField117C;                               // +0x117C
     u32 mField1180;                               // +0x1180
     struct SLightColor { f32 x, y, z, w; } mSlotColors[4];  // +0x1184

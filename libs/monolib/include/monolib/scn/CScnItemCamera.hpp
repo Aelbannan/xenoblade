@@ -2,15 +2,17 @@
 
 #include <types.h>
 #include <monolib/math.hpp>
+#include <monolib/scn/CScnItem.hpp>
 
 /**
- * Subobject stored in arrays at mSubObjArray1 and mSubObjArray2.
- * Element size: 0x10 (16 bytes).
- * Has a non-trivial destructor (__dt__8049EA9C) but trivial constructor.
- * The trivial constructor is the no-op function ScnCam_NullCtor (just blr).
+ * Frustum-plane slot stored in the two camera arrays (0x10 bytes).
+ * Its empty ctor and dtor are the inline functions MWCC hands to
+ * __construct_array / __destroy_arr (emitted right after the camera ctor).
  */
 struct CScnItemCameraSubObj {
-    // TODO: Decompile subobject layout (0x10 bytes)
+    CScnItemCameraSubObj() {}
+    ~CScnItemCameraSubObj() {}
+
     u8 data[0x10];
 };
 
@@ -18,26 +20,22 @@ struct CScnItemCameraSubObj {
  * CScnItemCamera - Scene item camera (size: 0x2B8)
  *
  * Camera item within the scene graph. Manages camera parameters,
- * viewport settings, and two arrays of subobjects.
+ * viewport settings, and two arrays of frustum-plane slots.
  *
- * Vtable: lbl_eu_8056ECC0 (0x28 bytes, 10 entries)
- * Base class destructor: __dt__80482054
+ * Vtable: __vt__14CScnItemCamera (emitted here; ~CScnItemCamera is the key function).
+ * testSphere (0x20) is pure: retail leaves the slot 0.
  */
-class CScnItemCamera {
+class CScnItemCamera : public CScnItem {
 public:
-    CScnItemCamera();
+    CScnItemCamera(CScn* pParent, const char* name);
     virtual ~CScnItemCamera();
 
-    /**
-     * Virtual function at vtable+0x0C.
-     * No-op in this class (ScnCam_NoopVFunc - just blr).
-     * Overridden by base class default.
-     */
-    virtual void vfunc_0C();
+    virtual void update();                          // 0x0C (empty)
+    virtual void apply();                           // 0x14 (retail ScnCamViewReg)
+    virtual const char* getName() { return mName; } // 0x18
+    virtual bool testSphere(const void* sphere) = 0; // 0x20
+    virtual void rebuild();                         // 0x24 (retail ScnCamRebuild)
 
-    // vtable at 0x00 (lbl_eu_8056ECC0)
-    u32 mParent;                                 // 0x04 - parent/owner pointer (type unknown)
-    u16 mType;                                   // 0x08 = 4
     s32 mIndex;                                  // 0x0C = -1
     char mName[0x40];                            // 0x10 - string name
     u32 mNameLen;                                // 0x50 - strlen of mName
@@ -55,7 +53,6 @@ public:
     f32 mDepthFar;                               // 0x150
 
     // Projection matrices written by CGXCache::makePerspProj (0x154-0x1D4)
-    // 0x80 bytes = 2x 4x4 f32 matrices (retail ScnCamRebuild stw 340 + ScnCamViewReg addi 404)
     f32 mProjMtx[4][4];                          // 0x154 - depth-split projection matrix
     f32 mProjMtx2[4][4];                         // 0x194 - projection matrix (MTX44)
 
@@ -68,7 +65,6 @@ public:
 
     u8 pad_1DD[3];                               // alignment
 
-    // Additional camera parameters (retail ScnCamRebuild stfs 480/484/488)
     f32 mFovY;                                   // 0x1E0 - vertical FOV
     f32 mUnk1E4;                                 // 0x1E4 - E / tan(half FOV)
     f32 mAspectRatio;                            // 0x1E8 - computed aspect ratio
@@ -76,11 +72,8 @@ public:
     f32 mFarZ;                                   // 0x1F0
     f32 mUnk1F4;                                 // 0x1F4
 
-    // Subobject arrays - each is 6 elements of 0x10 bytes
-    // Constructed with no-op constructor (ScnCam_NullCtor) and
-    // __dt__8049EA9C destructor
-    CScnItemCameraSubObj mSubObjArray1[6];       // 0x1F8 (6 * 0x10 = 0x60 bytes)
-    CScnItemCameraSubObj mSubObjArray2[6];       // 0x258 (6 * 0x10 = 0x60 bytes)
+    CScnItemCameraSubObj mSubObjArray1[6];       // 0x1F8
+    CScnItemCameraSubObj mSubObjArray2[6];       // 0x258
     // end: 0x2B8
 };
 

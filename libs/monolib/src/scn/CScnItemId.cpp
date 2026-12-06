@@ -1,59 +1,21 @@
-// Auto-scaffolded catalog TU for monolib/src/scn/CScnItemId
-#include <harness_catalog.h>
-#include "monolib/scn/CScnItemPool.hpp"
-#include <cstring>
+// Translation unit: monolib/src/scn/CScnItemId
+// CScnItemId - scene id item. Its vtable makes this the first TU (in link
+// order) to emit the weak CScnItem::update/apply copies.
+
 #include "libs/monolib/src/scn/CScnItemId.hpp"
+#include "monolib/scn/CScnItemPool.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/scn/code_804BC9EC.hpp"
-#include <monolib/scn/CScnItemCameraNw4r.hpp>
 
-// Foreign data labels referenced by the CScnItemId vtable/param block.
-extern "C" u32 __RTTI__10CScnItemId;
-extern "C" u32 lbl_eu_806624D8;
-// Foreign function referenced by the dispatch table.
-// Retail destructor mangled name (CScnItemId::~CScnItemId) for the vtable reloc.
-extern "C" void __dt__10CScnItemIdFv();
-// Forward declarations for in-TU extern "C" functions referenced by the vtable.
-void scnItemIdNoopB();
-extern "C" void scnItemIdNoopA();
-void* scnItemIdSelfPlusC(u8* self);
-u32 scnItemIdGetValue(u8* self);
-
-// === .rodata size=0x10 align=8 ===
-extern "C" __declspec(align(8)) const char lbl_eu_80523E98[16] = {
-    0x43,0x53,0x63,0x6E,0x49,0x74,0x65,0x6D,0x49,0x64,0x00, 0x00,0x00,0x00,0x00,0x00,
-};
-
-// === .data size=0x30 align=8 ===
-// CScnItemId vtable (32B).
-extern "C" u32 lbl_eu_8056DCD8[8] = {
-    (u32)&__RTTI__10CScnItemId, 0x00000000, (u32)&__dt__10CScnItemIdFv, (u32)&scnItemIdNoopB,
-    (u32)&ScnCamNw4r_EmptyHook48, (u32)&scnItemIdNoopA, (u32)&scnItemIdSelfPlusC, (u32)&scnItemIdGetValue,
-};
-// CScnItemId param block (16B).
-extern "C" u32 lbl_eu_8056DCF8[4] = {
-    (u32)&lbl_eu_806624D8, 0x00000000, 0x00000000, 0x00000000,
-};
-
-// ===========================================================================
-// CScnItemId::~CScnItemId - unloads the active scene resource and frees the
-// item when the delete flag is positive. MWCC emits the this!=0 guard, the
-// vtable re-point and the flag>0 delete logic automatically for member dtors;
-// the vptr is re-pointed manually (novtable) to the retail vtable label.
-// ===========================================================================
 CScnItemId::~CScnItemId() {
-    *(void**)this = (void*)lbl_eu_8056DCD8;
     resetScnData(getScnHandle());
 }
 
-// ===========================================================================
-// __ct__804820F8 - scene-id item factory (retail placeholder "constructor(8)").
-// Allocates a CScnItemId (kind 5) from the host's item pool, seeds it from
-// (value, name), loads the scene resource data for `value`, and registers the
-// item back into the pool. Returns the item, or null when the pool is full or
-// the id list is already occupied.
-// ===========================================================================
+// __ct__804820F8 - scene-id item factory (retail placeholder name). Creates a
+// CScnItemId (kind 5) from the host's item pool, named after `name` without
+// its path or extension, and registers it back into the pool. Returns the
+// item, or null when the pool is full or the id list is already occupied.
 CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name) {
     CScnItemId* item = NULL;
     if (CScnItemPool_hasFreeSlot((u8*)self->mPool, 5) == 0) {
@@ -77,43 +39,16 @@ CScnItemId* __ct__804820F8(CScnItemIdHost* self, u32 value, const char* name) {
     }
 
     if (name != NULL) {
-        CScnItemId* newItem = (CScnItemId*)mtl::MemManager::allocate(0x54, Scn_CallUnk8C_V8(self));
-        if (newItem != NULL) {
-            // Retail does not default-construct the FixStr before
-            // getNoPathExtName fills it (no ctor call in the retail body); the
-            // pointer is declared AFTER the call so the buffer address reuses
-            // `name`'s saved register instead of extending liveness backward.
-            u8 nameBuf[0x44];
+        // Retail does not default-construct the FixStr before getNoPathExtName
+        // fills it (no ctor call in the retail body).
+        u8 nameBuf[0x44];
         ml::CPathUtil::getNoPathExtName(*(ml::FixStr<64>*)nameBuf, name);
-            const char* str = ((ml::FixStr<64>*)nameBuf)->mString;
-
-            newItem->mParent = self;
-            newItem->mType = 5;
-            *(void**)newItem = (void*)lbl_eu_8056DCD8;
-            newItem->mNameLen = std::strlen(str);
-            std::strcpy(newItem->mName, str);
-            newItem->mValue = value;
-            Coli_ParseChunks(getScnHandle(), value);
-        }
-        item = newItem;
+        item = new ((mtl::ALLOC_HANDLE)Scn_CallUnk8C_V8(self))
+            CScnItemId((CScn*)self, ((ml::FixStr<64>*)nameBuf)->mString, value);
     } else {
-        item = (CScnItemId*)mtl::MemManager::allocate(0x54, Scn_CallUnk8C_V8(self));
-        if (item != NULL) {
-            item->mParent = self;
-            item->mType = 5;
-            *(void**)item = (void*)lbl_eu_8056DCD8;
-            item->mNameLen = std::strlen(NULL);
-            std::strcpy(item->mName, NULL);
-            item->mValue = value;
-            Coli_ParseChunks(getScnHandle(), value);
-        }
+        item = new ((mtl::ALLOC_HANDLE)Scn_CallUnk8C_V8(self)) CScnItemId((CScn*)self, name, value);
     }
 
     ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mPool, item, value);
     return item;
 }
-
-extern "C" void scnItemIdNoopA(void) {}
-void scnItemIdNoopB(void) {}
-void* scnItemIdSelfPlusC(u8* self) { return self + 0xC; }
-u32 scnItemIdGetValue(u8* self) { return ((CScnItemId*)self)->mValue; }

@@ -1,7 +1,10 @@
 #pragma once
 
 #include <types.h>
+#include <monolib/scn/CScnItem.hpp>
+#include <monolib/util/FixStr.hpp>
 #include "libs/monolib/src/scn/CScnItemLightNw4r.hpp"
+#include "libs/monolib/src/scn/CVirtualLightObj.hpp"
 
 namespace nw4r {
 namespace g3d {
@@ -9,51 +12,41 @@ class ScnRoot;
 }
 } // namespace nw4r
 
-class CScnItemLightNw4r;
-
-// A scene light item. Holds a reference to the owning CScnItemLightNw4r
-// object (+0x04), a small opaque "light env" sub-object (+0x14) constructed
-// by constructLightEnv/destroyed by __dt__80495200, an nw4r g3d LightSetting
-// (+0x944) used to push lighting into a scene root, and a display name.
-class CScnItemLight {
+/**
+ * CScnItemLight - scene light item (kind 3, 0x1220 bytes): a named light
+ * environment the scene pushes into its virtual-light frame on update.
+ */
+class CScnItemLight : public CScnItem {
 public:
-    CScnItemLight(CScnItemLightNw4r* pNw4r, char* name, int a2, void* a3);
-    ~CScnItemLight();
+    CScnItemLight(CScn* pParent, const char* name, int index, void* pUserData);
+    virtual ~CScnItemLight();
 
-    void* field_0x0;           // +0x00: manually-managed vtable pointer
-    CScnItemLightNw4r* mpNw4r; // +0x04
-    u16 field_0x8;             // +0x08
-    u8 _A[2];                  // +0x0A
-    void* field_0xc;           // +0x0C
-    u16 field_0x10;            // +0x10
-    u8 _12[2];                 // +0x12
-    u8 mEnv[0x48];             // +0x14 -> 0x5C
-    void* field_0x5c;          // +0x5C
-    u8 _60[0x944 - 0x60];      // +0x60 -> 0x944
-    u8 mLightSetting[0x10];    // +0x944 (nw4r g3d LightSetting)
-    u8 _954[0x11d8 - 0x954];   // +0x954 -> 0x11D8
-    char mName[0x40];          // +0x11D8
-    u32 field_0x1218;          // +0x1218
-    u8 field_0x121c;           // +0x121C
-    u8 _121d[0x1220 - 0x121d]; // +0x121D -> 0x1220
-};
+    virtual void update();          // 0x0C
+    virtual const char* getName(); // 0x18
 
-// CScnItemLightNw4r vtable (manually stored, see CScnItemLight::field_0x0).
-extern "C" u32 lbl_eu_8056DD38[];
+    void* mUserData;       // 0x0C
+    u16 mIndex;            // 0x10
+    CLightEnv mEnv;        // 0x14
+    ml::FixStr<64> mName;  // 0x11D8
+    u8 mDirty;             // 0x121C
+}; // 0x1220
 
+/**
+ * CScnItemLightNw4r - light item that imports its light setting into the
+ * nw4r scene root on apply (0x1224 bytes).
+ */
 class CScnItemLightNw4r : public CScnItemLight {
 public:
-    CScnItemLightNw4r(CScnLightItemHost* pHost, char* name, int a2, void* a3)
-        : CScnItemLight(reinterpret_cast<CScnItemLightNw4r*>(pHost), name, a2, a3) {
-        field_0x0 = (void*)lbl_eu_8056DD38;
+    CScnItemLightNw4r(CScnLightItemHost* pHost, const char* name, int index, void* pUserData)
+        : CScnItemLight((CScn*)pHost, name, index, pUserData) {
         mpScnRoot = pHost->mRoot->mScnRoot;
     }
-    ~CScnItemLightNw4r();
+    virtual ~CScnItemLightNw4r();
 
-    nw4r::g3d::ScnRoot* mpScnRoot; // +0x1220
-    // total size 0x1224
-};
+    virtual void apply(); // 0x14
 
-// free functions (retail symbols)
-void forwardItemLightEnv(CScnItemLight* self);
-void importItemLightSetting(CScnItemLightNw4r* self);
+    nw4r::g3d::ScnRoot* mpScnRoot; // 0x1220
+}; // 0x1224
+
+// Light factory wrapper (retail-catalog name).
+CScnItemLight* constructItemLightNw4r(u8* self, int val);

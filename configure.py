@@ -1975,7 +1975,7 @@ config.libs = [
             Object(NonMatching, "monolib/src/scn/UnkClass_8047E110.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnItemCameraNw4r.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnItemId.cpp"),
-            Object(NonMatching, "monolib/src/scn/CScnItemLight.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B: -ipa off 7/7, default 6/7
+            Object(NonMatching, "monolib/src/scn/CScnItemLight.cpp", extra_cflags=["-ipa off", "-inline noauto"]),
             Object(Matching, "monolib/src/scn/CScnItemLightNw4r.cpp"),
             Object(NonMatching, "monolib/src/scn/CScnItemModel.cpp", extra_cflags=["-ipa off"]),  # wave-i forced A/B after twin removal: -ipa off 64/69, default 62/69
             Object(NonMatching, "monolib/src/scn/CScnItemModelNw4r.cpp"),

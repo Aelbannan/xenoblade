@@ -1,8 +1,6 @@
 // Translation unit: monolib/src/scn/CScnItemCamera
 // Scene item camera class implementation.
 //
-// Status: Only ScnCam_NullCtor and ScnCam_NoopVFunc are FULL_MATCH.
-//         Remaining functions are NOT_STARTED stubs.
 
 #include <monolib/scn/CScnItemCamera.hpp>
 #include "monolib/scn/CScnItemPool.hpp"
@@ -14,7 +12,7 @@
 #include <nw4r/db/db_assert.h>
 #include <math.h>
 #include <string.h>
-#include "PowerPC_EABI_Support/Runtime/MWCPlusLib.h"
+#include <new>
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 
 // Shared .sdata2 float constants referenced by this TU (retail pool names).
@@ -53,20 +51,6 @@ extern f32 sCamDefaultFloats[7];
 // ============================================================
 // FULL_MATCH functions
 // ============================================================
-
-// Trivial no-op constructor for CScnItemCameraSubObj arrays.
-// Used by __construct_array when initializing mSubObjArray1
-// and mSubObjArray2 at offsets 0x1F8 and 0x258.
-// Equivalent to: CScnItemCameraSubObj::CScnItemCameraSubObj() {}
-// extern "C": the retail reloc name is the unmangled short form
-// ScnCam_NullCtor (a C++ definition would mangle to ScnCam_NullCtor__Fv
-// and drift at every __construct_array ctor-arg site).
-void ScnCam_NullCtor() {}
-
-// Trivial no-op virtual function override at vtable+0x0C.
-// Base class default is overridden with a no-op in this class.
-// Equivalent to: void CScnItemCamera::vfunc_0C() {}
-void ScnCam_NoopVFunc() {}
 
 // Camera fields the draft header does not lay out correctly. This
 // overlay re-describes the retail object with the true offsets: the
@@ -111,83 +95,11 @@ struct CScnItemCameraLayout {
 };
 
 // ============================================================
-// Destructor for the 0x10-byte sub-objects stored in the two
-// member arrays (retail __dt__8049EA9C, a fragment-anchored
-// symbol). Standard MWCC deleting-dtor shape: free the object
-// only when the deletion flag is positive, return the object.
-// extern "C" keeps the raw fragment name so that the dtor's
-// __destroy_arr address argument relocates to __dt__8049EA9C.
+// CScnItemCamera::~CScnItemCamera() - MWCC destroys the two plane arrays
+// (mSubObjArray2 first) through __destroy_arr. An empty dtor body stores
+// no vptr.
 // ============================================================
-extern "C" CScnItemCameraSubObj* __dt__8049EA9C(CScnItemCameraSubObj* obj,
-                                                int deleting) {
-    if (obj != nullptr && deleting > 0) {
-        operator delete(obj);
-    }
-    return obj;
-}
-
-// ============================================================
-// CScnItemCamera::~CScnItemCamera() (retail __dt__14CScnItemCameraFv)
-// Destroys the two 6-element sub-object arrays in reverse
-// declaration order (mSubObjArray2 at 0x258 first, then
-// mSubObjArray1 at 0x1F8) via the MWCC runtime helper
-// __destroy_arr, then frees the object when the deletion flag
-// is positive. Written as a fragment function (not a member
-// dtor): the class's +0x00 entry is a manual data table, not a
-// compiler vtable, so retail has no vtable store here  -  a
-// member dtor of the virtual-declaring header would emit one.
-// ============================================================
-extern "C" CScnItemCamera* __dt__14CScnItemCameraFv(CScnItemCamera* obj, int deleting) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)obj;
-    if (obj != nullptr) {
-        __destroy_arr(&cam->mSubObjArray2[0],
-                      reinterpret_cast<ConstructorDestructor*>(&__dt__8049EA9C),
-                      0x10, 6);
-        __destroy_arr(&cam->mSubObjArray1[0],
-                      reinterpret_cast<ConstructorDestructor*>(&__dt__8049EA9C),
-                      0x10, 6);
-        if (deleting > 0) {
-            operator delete(obj);
-        }
-    }
-    return obj;
-}
-
-// vtable layout for CScnItemCamera (lbl_eu_8056ECC0, 10 entries).
-// Only slot 9 (offset 0x24) is used from this TU.
-struct CScnItemCameraVtbl {
-    void (*slot0)(CScnItemCamera*);
-    void (*slot1)(CScnItemCamera*);
-    void (*slot2)(CScnItemCamera*);
-    void (*slot3)(CScnItemCamera*);
-    void (*slot4)(CScnItemCamera*);
-    void (*slot5)(CScnItemCamera*);
-    void (*slot6)(CScnItemCamera*);
-    void (*slot7)(CScnItemCamera*);
-    void (*slot8)(CScnItemCamera*);
-    void (*slot9)(CScnItemCamera*);
-};
-
-// Retail vtable data (dissolved monolibdata2); DEFINED at the bottom of this
-// TU as one 0x354-byte array. Referenced by the ctor's explicit vtable store.
-extern "C" u32 lbl_eu_8056ECC0[0x28 / 4];
-
-// Fake single-inheritance interface used to reach the retail vtable slot 9
-// (offset 0x24) with real virtual dispatch. A manual function-pointer call
-// colors the vptr r4 (MWCC_CASES: manual vtable cast vs real virtual
-// dispatch); a virtual call emits the retail lwz r12,0 / lwz r12,0x24 / bctrl
-// shape. With -RTTI on MWCC reserves slots 0-1 for typeinfo, so the 8th
-// declared virtual lands at slot 9 (0x24).
-struct CScnItemCameraRefreshIf {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void refresh();
-};
+CScnItemCamera::~CScnItemCamera() {}
 
 // Viewport rect returned by CGXCache::getViewRectGX (four s16 fields).
 struct CGXCacheViewportRect {
@@ -211,14 +123,6 @@ struct CScnCameraItemHost;
 
 u8* CScnItemPool_allocBigSlot(u8* self);
 
-// Runtime throw helper (NMWException.h is not included: it drags in
-// __ppc_eabi_linker.h which conflicts with __ppc_eabi_init.h's _stack_addr).
-// noreturn: MWCC elides the __end__catch epilogue of a catch handler that
-// ends in a terminal call (retail catch-all handlers end with `bl __throw`).
-extern "C" __declspec(noreturn) void __throw(char* throwtype, void* location,
-                                             void* dtor);
-// CScnItemCameraNw4r's constructor (defined in the Nw4r TU; short-form name).
-extern "C" void* __ct__CScnItemCameraNw4r(CScnItemCamera* self, void* parent, const char* name);
 
 // Host object for ScnCamFactory: a scene-item pool at +0x60.
 struct CScnCameraItemHost {
@@ -226,13 +130,6 @@ struct CScnCameraItemHost {
     u8* mPool;                   // 0x60 - scene-item pool
 };
 
-struct CScnItemSceneVtbl {
-    void (*slot0)(void*);
-    void (*slot1)(void*);
-    void (*slot2)(void*);
-    void (*slot3)(void*);
-    void (*slot4)(void* self, CScnItemCamera* cam);
-};
 
 
 // ============================================================
@@ -285,7 +182,7 @@ extern "C" void ScnCamShiftBy(CScnItemCamera* self, ml::CVec3* v) {
     cam->mPosY = *(u32*)&tmp.y;
     cam->mPosZ = *(u32*)&tmp.z;
 
-    ((CScnItemCameraRefreshIf*)self)->refresh();
+    self->rebuild();
 }
 
 // ============================================================
@@ -346,7 +243,7 @@ void ScnCamPlaceAt(CScnItemCamera* self, const ml::CVec3* v) {
     dir.z = vwork.z;
     self->mUnk1F4 = PSVECMag((const Vec*)&dir);
 
-    ((CScnItemCameraRefreshIf*)self)->refresh();
+    self->rebuild();
 }
 
 // ============================================================
@@ -359,7 +256,7 @@ void ScnCamLoadMtx(CScnItemCamera* self, const ml::CMat34* mtx) {
     self->mTransform.mFlags |= ml::CAttrTransform::FLAG_0;
 
     // Interface-cast virtual dispatch (same shape as the ctor/F8E4 calls).
-    ((CScnItemCameraRefreshIf*)self)->refresh();
+    self->rebuild();
 }
 
 // ============================================================
@@ -405,7 +302,7 @@ void ScnCamSetDist(CScnItemCamera* self, f32 f1) {
 }
 
 // ============================================================
-// ScnCamViewReg - update viewport + aspect ratio from the GX cache
+// CScnItemCamera::apply (retail ScnCamViewReg) - update viewport + aspect ratio from the GX cache
 // viewport, rebuild the projection matrix via CGXCache::makePerspProj
 // (fovY/near/far into 0x194), then register the camera on the
 // parent's scene object (vtable slot 4).
@@ -419,8 +316,8 @@ struct CScnItemSceneRegIf {
     virtual void registerCamera(CScnItemCamera* cam);
 };
 
-void ScnCamViewReg(CScnItemCamera* self) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
+void CScnItemCamera::apply() {
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
 
     CGXCacheViewportRect* vp =
         getViewRectGX__8CGXCacheFv(CDeviceGX::getCacheInstance());
@@ -446,8 +343,10 @@ void ScnCamViewReg(CScnItemCamera* self) {
                                fovY, nearZ, farZ);
 
     CScn* parent = (CScn*)cam->mParent;
-    ((CScnItemSceneRegIf*)parent->mUnk8C)->registerCamera(self);
+    ((CScnItemSceneRegIf*)parent->mUnk8C)->registerCamera(this);
 }
+
+void CScnItemCamera::update() {}
 
 // ============================================================
 // ScnCamPointAt - point the camera at a target: copy the target
@@ -508,17 +407,14 @@ extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
     self->mTransform.mRot.x =
         0.024543693f * nw4r::math::Atan2FIdx(arg.y, lenXZ);
 
-    ((CScnItemCameraRefreshIf*)self)->refresh();
+    self->rebuild();
 }
 
-CScnItemCamera* __ct__CScnItemCamera(CScnItemCamera* obj, CScnItemCamera* parent,
-                                    const char* name) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)obj;
+CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
+    : CScnItem(pParent, 4) {
+    CScnItemCamera* obj = this;
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
 
-    cam->mParent = parent;
-    obj->mType = 4;
-    // Retail vtable data lives in another TU; install the label explicitly.
-    *(CScnItemCameraVtbl**)obj = (CScnItemCameraVtbl*)&lbl_eu_8056ECC0;
     obj->mIndex = -1;
     obj->mNameLen = strlen(name);
     strcpy(obj->mName, name);
@@ -536,13 +432,6 @@ CScnItemCamera* __ct__CScnItemCamera(CScnItemCamera* obj, CScnItemCamera* parent
     cam->mNearZ = 0.1f;
     cam->mFarZ = 85000.0f;
     cam->mUnk1F4 = 4.0f;
-
-    __construct_array(&cam->mSubObjArray1[0],
-                      (ConstructorDestructor)&ScnCam_NullCtor,
-                      (ConstructorDestructor)&__dt__8049EA9C, 0x10, 6);
-    __construct_array(&cam->mSubObjArray2[0],
-                      (ConstructorDestructor)&ScnCam_NullCtor,
-                      (ConstructorDestructor)&__dt__8049EA9C, 0x10, 6);
 
     // Plain builtin casts: MWCC's u16->f32 conversion emits the retail
     // stw/stw/lfd/lfd/fsubs 2^52 idiom directly (manual union helpers add an
@@ -562,25 +451,24 @@ CScnItemCamera* __ct__CScnItemCamera(CScnItemCamera* obj, CScnItemCamera* parent
     cam->mViewportHeight = (u16)heightS;
 
     // vtable slot 9: rebuild the camera (real virtual dispatch -> r12).
-    ((CScnItemCameraRefreshIf*)obj)->refresh();
+    rebuild();
 
     f32 farZ = cam->mFarZ;
     f32 nearZ = cam->mNearZ;
     f32 fovY = cam->mFovY;
     makePerspProj__8CGXCacheFv(CDeviceGX::getCacheInstance(), cam->mProj,
                                fovY, nearZ, farZ);
-    return obj;
 }
 
 // ============================================================
-// ScnCamRebuild - rebuild the camera's depth-split projection and the six
+// CScnItemCamera::rebuild (retail ScnCamRebuild) - rebuild the camera's depth-split projection and the six
 // frustum plane normals: recompute the depth-range parameters (same math as
 // ScnCamDepthUp), refresh the embedded transform, build the depth-split
 // projection matrix at 0x154, then transform each of the six local frustum
 // planes by mLocalMat and store the world-space planes into mSubObjArray2.
 // ============================================================
-void ScnCamRebuild(CScnItemCamera* self) {
-    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)self;
+void CScnItemCamera::rebuild() {
+    CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
 
     // Rebuild the depth-range parameters (same computation as ScnCamDepthUp).
     f32 tanHalf = (f32)tan(0.5f * cam->mFovY * ml::deg2rad *
@@ -593,7 +481,7 @@ void ScnCamRebuild(CScnItemCamera* self) {
     cam->mDepthFarNear = near * cam->mAspectRatio;
     cam->mDepthFar = -near * cam->mAspectRatio;
 
-    self->mTransform.update();
+    mTransform.update();
 
     f32 nearZ = cam->mNearZ;
     f32 farZ = cam->mFarZ;
@@ -682,13 +570,13 @@ void ScnCamRebuild(CScnItemCamera* self) {
         nw4r::math::VEC3 out1;
         nw4r::math::VEC3TransformNormal(
             (nw4r::math::VEC3*)&out1,
-            (const nw4r::math::MTX34*)&self->mTransform.mLocalMat,
+            (const nw4r::math::MTX34*)&mTransform.mLocalMat,
             (const nw4r::math::VEC3*)&cam->mSubObjArray1[i]);
 
         f32 w = ((f32*)&cam->mSubObjArray1[i])[3];
         nw4r::math::VEC3 axis(0.0f, 0.0f, fabsf(w));
         nw4r::math::VEC3 out2;
-        PSMTXMultVec(self->mTransform.mLocalMat.mtx, (const Vec*)&axis,
+        PSMTXMultVec(mTransform.mLocalMat.mtx, (const Vec*)&axis,
                      (Vec*)&out2);
 
         *((nw4r::math::VEC3*)&cam->mSubObjArray2[i]) = out1;
@@ -784,7 +672,7 @@ extern "C" void ScnCamTurnAim(CScnItemCamera* self, const ml::CVec3* delta) {
     cam->mCamParam1 = *(const u32*)&aim.y;
     cam->mCamParam2 = *(const u32*)&aim.z;
 
-    ((CScnItemCameraRefreshIf*)self)->refresh();
+    self->rebuild();
 }
 
 // ============================================================
@@ -811,11 +699,7 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
         // extab around the constructor call; the handler rethrows via the
         // runtime __throw(0, 0, 0) (retail `li r3,0; li r4,0; li r5,0; bl
         // __throw`).
-        try {
-            __ct__CScnItemCameraNw4r(cam, self, (const char*)&str);
-        } catch (...) {
-            __throw(0, 0, 0);
-        }
+        new (alloc) CScnItemCameraNw4r((CScn*)self, (const char*)&str);
     }
 
     CScnItemCameraLayout* lay = (CScnItemCameraLayout*)cam;
@@ -865,7 +749,7 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
         0.024543693f * nw4r::math::Atan2FIdx(arg.y, lenXZ);
 
     // vtable slot 9: rebuild the camera.
-    ((CScnItemCameraRefreshIf*)cam)->refresh();
+    cam->rebuild();
 
     // Rebuild the frustum parameters (fov 1.0, near/far from the camera).
     // Each depth/fov field is read back through the struct after being
@@ -884,18 +768,6 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
     ((u32 (*)(u8*, void*, u32))CScnItemPool_registerOtherList)((u8*)self->mPool, alloc, 0);
     return cam;
 }
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// referenced externs (functions / data labels)
-void* ScnCamNw4r_NullHook40(CScnItemCameraNw4r* self);
-extern "C" u32 __RTTI__14CScnItemCamera;
-
-// [.data] 0x8056ECC0-0x8056ECE8 (0x28B): the vtable; the VM opcode and type-name
-// tables after it belong to yvm2.c.
-extern "C" u32 lbl_eu_8056ECC0[10] = {
-    (u32)&__RTTI__14CScnItemCamera, 0x00000000, (u32)&__dt__14CScnItemCameraFv, (u32)&ScnCam_NoopVFunc, (u32)&ScnCamNw4r_EmptyHook48, (u32)&ScnCamViewReg, (u32)&ScnCamNw4r_GetField10Ptr, (u32)&ScnCamNw4r_NullHook40,
-    0x00000000, (u32)&ScnCamRebuild,
-};
 
 // (.sdata 0x806638A8-0x80663A90 is not owned by this TU
 // records of the preceding scn TUs; retail splits leave it to its owners.)

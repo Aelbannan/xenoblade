@@ -110,7 +110,7 @@ extern "C" void blendSlotAmbient(CLightEnv* self, const f32 color[3]) {
 }
 
 // Post-construction light-environment setup (retail 0x190-byte function, not
-// yet matched; kept out-of-line so constructLightEnv emits the retail call).
+// yet matched; kept out-of-line so the CLightEnv ctor emits the retail call).
 // ---------------------------------------------------------------------------
 // initLightEnv: post-construction light-environment setup.
 // Initializes the four slot colors (white rgb, 0.5 alpha), wires the slot
@@ -127,10 +127,10 @@ void initLightEnv(CLightEnv* self) {
         self->mSlotColors[i].z = 0.0f;
         self->mSlotColors[i].w = 1.0f;
     }
-    self->mSlotPtrs[0] = self->mSlotLights[0];
-    self->mSlotPtrs[1] = self->mSlotLights[1];
-    self->mSlotPtrs[2] = self->mSlotLights[2];
-    self->mSlotPtrs[3] = self->mSlotLights[3];
+    self->mSlotPtrs[0] = self->mSlotLights0;
+    self->mSlotPtrs[1] = self->mSlotLights1;
+    self->mSlotPtrs[2] = self->mSlotLights2;
+    self->mSlotPtrs[3] = self->mSlotLights3;
     self->mSlotCounts[0] = 8;
     self->mSlotCounts[1] = 8;
     self->mSlotCounts[2] = 8;
@@ -454,90 +454,18 @@ extern "C" void drawTexturedQuad(const ml::CRect16* rect, const ml::CCol4* color
     GXTexCoord2f32(uv[6], uv[7]);
 }
 // ---------------------------------------------------------------------------
-// constructLightEnv: light-environment constructor.
-// In-place construction of the 0x20 LightObj array (0x44 each), the
-// LightSetting over the ambient/light-set-data arrays, and the four CLight[8]
-// banks, then per-slot bookkeeping and initLightEnv post-init.
+// CLightEnv: light-environment constructor. Constructs the 0x20 LightObj
+// array, the LightSetting over the ambient/light-set-data arrays and the four
+// CLight[8] banks, then the per-slot bookkeeping and initLightEnv post-init.
 // ---------------------------------------------------------------------------
-extern "C" CLightEnv* constructLightEnv(CLightEnv* self, u32 param) {
-    extern void __ct__Q34nw4r3g3d8LightObjFv(void*, int);
-    extern void __dt__Q34nw4r3g3d8LightObjFv(void*, int);
-    extern void __ct__6CLightFv(void*, int);
-    extern void __dt__6CLightFv(void*, int);
-    extern void __ct__Q34nw4r3g3d12LightSettingFPQ34nw4r3g3d8LightObjPQ34nw4r3g3d11AmbLightObjUlPQ34nw4r3g3d12LightSetDataUl(void*, void*, void*, u32, void*, u32);
-
-    __construct_array(self,
-                      reinterpret_cast<ConstructorDestructor>(&__ct__Q34nw4r3g3d8LightObjFv),
-                      reinterpret_cast<ConstructorDestructor>(&__dt__Q34nw4r3g3d8LightObjFv),
-                      0x44, 0x20);
-    // In-place LightSetting over the light / ambient / light-set data arrays
-    // (called via the mangled name: placement new would emit a null check).
-    __ct__Q34nw4r3g3d12LightSettingFPQ34nw4r3g3d8LightObjPQ34nw4r3g3d11AmbLightObjUlPQ34nw4r3g3d12LightSetDataUl(
-        &self->mLightSetting, self->mGxLights, self->mAmbLight, 0x20,
-        self->mLightSetData, 0x4);
-    __construct_array(&self->mSlotLights[0][0],
-                      reinterpret_cast<ConstructorDestructor>(&__ct__6CLightFv),
-                      reinterpret_cast<ConstructorDestructor>(&__dt__6CLightFv),
-                      0x40, 8);
-    __construct_array(&self->mSlotLights[1][0],
-                      reinterpret_cast<ConstructorDestructor>(&__ct__6CLightFv),
-                      reinterpret_cast<ConstructorDestructor>(&__dt__6CLightFv),
-                      0x40, 8);
-    __construct_array(&self->mSlotLights[2][0],
-                      reinterpret_cast<ConstructorDestructor>(&__ct__6CLightFv),
-                      reinterpret_cast<ConstructorDestructor>(&__dt__6CLightFv),
-                      0x40, 8);
-    __construct_array(&self->mSlotLights[3][0],
-                      reinterpret_cast<ConstructorDestructor>(&__ct__6CLightFv),
-                      reinterpret_cast<ConstructorDestructor>(&__dt__6CLightFv),
-                      0x40, 8);
-    self->mField1170 = -1;
-    self->mByte1174 = 0;
-    self->mField1178 = param;
-    self->mField117C = -1;
-    self->mField1180 = 0;
-    initLightEnv(self);
-    return self;
+CLightEnv::CLightEnv(u32 param)
+    : mLightSetting(mGxLights, mAmbLight, 0x20, mLightSetData, 0x4) {
+    mField1170 = -1;
+    mByte1174 = 0;
+    mField1178 = param;
+    mField117C = -1;
+    mField1180 = 0;
+    initLightEnv(this);
 }
 
-// ---------------------------------------------------------------------------
-// CLightEnv deleting destructor. Destroys the four CLight[8] banks in reverse
-// declaration order (highest address first) followed by the 0x20 nw4r
-// LightObj array at +0x0, then frees the object when the deleting flag is
-// positive. Emitted as a stand-alone function because the retail symbol is
-// fragment-anchored to 0x80495200 (no recoverable class name).
-// ---------------------------------------------------------------------------
-extern "C" void* __dt__80495200(CLightEnv* self, int deleting) {
-    if (self != nullptr) {
-        // MWCC runtime helpers: __destroy_arr walks the array calling the
-        // given destructor in reverse order.
-        extern void __dt__Q34nw4r3g3d8LightObjFv(void*, int);
-        extern void __dt__6CLightFv(void*, int);
-        __destroy_arr(self->mSlotLights[3],
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__6CLightFv))),
-                      0x40, 8);
-        __destroy_arr(self->mSlotLights[2],
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__6CLightFv))),
-                      0x40, 8);
-        __destroy_arr(self->mSlotLights[1],
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__6CLightFv))),
-                      0x40, 8);
-        __destroy_arr(self->mSlotLights[0],
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__6CLightFv))),
-                      0x40, 8);
-        __destroy_arr(self->mGxLights,
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__Q34nw4r3g3d8LightObjFv))),
-                      0x44, 0x20);
-
-        // When the deleting flag is positive, free the object via operator delete.
-        if (deleting > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
+CLightEnv::~CLightEnv() {}

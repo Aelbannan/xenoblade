@@ -2,11 +2,9 @@
 
 #include <types.h>
 #include <nw4r/g3d/res/g3d_resfile.h>
-
-// Retail vtable for CScnItemAnim (unmapped .data label). Declared as an array
-// so MWCC emits the full lis/addi pair with the exact retail reloc name; the
-// object vptr is stored manually (novtable).
-extern u32 lbl_eu_8056EC90[];
+#include <nw4r/db/db_assert.h>
+#include <monolib/scn/CScnItem.hpp>
+#include <monolib/util/FixStr.hpp>
 
 // Panic file/format strings used by the alignment and chr-anm asserts (retail
 // linker names; global-scope names are not mangled by MWCC). The sdata2 arg
@@ -17,7 +15,6 @@ extern char lbl_eu_80526354[];          // fmt
 extern const char lbl_eu_8056E9D0[];    // file (chr-anm data assert, line 0x27)
 extern const char lbl_eu_8056E9B4[];    // fmt
 extern const char lbl_eu_8056E9A8[];    // arg
-extern const char lbl_eu_80663A88[4];   // arg (sda2 string)
 
 // Host scene object for the item-anim factory ctor (retail placeholder symbol
 // __ct__8049E710): scene-item pool at +0x60.
@@ -26,29 +23,45 @@ struct CScnItemAnimHost {
     void* mPool;            // +0x60
 };
 
-/**
- * CScnItemAnim - Scene animation item (size: 0x58)
- *
- * Manages a character animation resource within the scene graph.
- * Stores an nw4r::g3d::ResFile reference and the name of the first
- * animation track found in that resource.
- *
- * Vtable: lbl_eu_8056EC90 (0x20 bytes, 8 entries)
- */
-class __declspec(novtable) CScnItemAnim {
+// nw4r::g3d::ResFile as game code saw it through g3d_resfile_ac.h: the
+// constructor asserts 32-byte alignment (line 60), which the repo's release
+// nw4r header leaves out.
+class ResFileAC : public nw4r::g3d::ResFile {
 public:
+    explicit ResFileAC(void* p) : nw4r::g3d::ResFile(p) {
+        (void)(!((u32)p & 0x1f) || (nw4r::db::Panic(lbl_eu_8052637C, 0x3C, lbl_eu_80526354), 0));
+    }
+};
+
+// ResAnmChr::ref() of g3d_resanmchr_ac.h with its validity assert (line 39),
+// then the embedded name.
+inline const char* ResAnmChrName(nw4r::g3d::ResAnmChr chr) {
+    if (chr.ptr() == 0) {
+        nw4r::db::Panic(lbl_eu_8056E9D0, 0x27, lbl_eu_8056E9B4, lbl_eu_8056E9A8, "ref");
+    }
+    return chr.ofs_to_ptr<char>(chr.ref().name);
+}
+
+/**
+ * CScnItemAnim - scene animation item (kind 2, 0x58 bytes): binds an nw4r
+ * ResFile holding character animations and is named after its first chr-anm
+ * entry.
+ */
+class CScnItemAnim : public CScnItem {
+public:
+    CScnItemAnim(CScnItemAnimHost* pHost, nw4r::g3d::ResFileData* data)
+        : CScnItem((CScn*)pHost, 2), mResFile(data), mName(true), mResFileCopy(data) {
+        mName = ResAnmChrName(mResFile.GetResAnmChr(0));
+    }
     virtual ~CScnItemAnim();
 
-    // 0x00: vtable pointer (lbl_eu_8056EC90, stored manually)
-    CScnItemAnimHost* mParent;          // 0x04 - parent/owner host
-    u16 mType;                          // 0x08 = 2
-    u8 pad_0A[2];                       // 0x0A - padding
+    virtual const char* getName() { return mName.c_str(); }   // 0x18
+    virtual void* getResData() { return mResFileCopy.ptr(); } // 0x1C
 
-    nw4r::g3d::ResFile mResFile;        // 0x0C - embedded ResFile handle (4 bytes)
-    char mName[0x40];                   // 0x10 - animation name buffer
-    u32 mNameLen;                       // 0x50 - strlen of mName
-    nw4r::g3d::ResFile mResFileCopy;    // 0x54 - copy of the ResFile handle
-}; // size: 0x58
+    ResFileAC mResFile;              // 0x0C
+    ml::FixStr<64> mName;            // 0x10
+    nw4r::g3d::ResFile mResFileCopy; // 0x54
+}; // 0x58
 
 // Scene-item pool helpers (retail reloc names are unmangled short forms, so
 // C-linkage declarations reproduce them; the retail map resolves the symbols).

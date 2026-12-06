@@ -3312,8 +3312,9 @@ extern "C" void CfObjectMove_getStatusBit1678();
 extern "C" void simGetRate858();
 extern "C" void simVtableTrue();
 extern "C" void simGetValue7E4();
+extern "C" void calcView__8CScnItemFv(); // weak CScnItem default (CScnItem.hpp)
 extern "C" u32 lbl_eu_8056DE80[386] = {
-    (u32)&lbl_eu_806624C0, 0x00000000, (u32)&__dt__17CScnItemModelNw4rFv, (u32)&scnImN4UpdateVis, (u32)&ScnCamNw4r_EmptyHook48, (u32)&scnImN4UpdateXform,
+    (u32)&lbl_eu_806624C0, 0x00000000, (u32)&__dt__17CScnItemModelNw4rFv, (u32)&scnImN4UpdateVis, (u32)&calcView__8CScnItemFv, (u32)&scnImN4UpdateXform,
     (u32)&scnImN4GetResName, (u32)&simGetValue7E4, (u32)&scnImN4GetTblCnt, (u32)&scnImN4GetNodeName, (u32)&scnImN4SetNodeHid, (u32)&scnImN4GetHidByNm,
     (u32)&scnImN4SetNodeVis, (u32)&scnImN4GetHidByIx, (u32)&scnImN4FindNodeByName, (u32)&scnImN4MtxByName, (u32)&scnImN4MtxByIdx, (u32)&scnImN4NodeIdByNm,
     (u32)&scnImN4UpdateMatFade, (u32)&simGetRate858, (u32)&scnImN4SetMaruPtr, (u32)&CfObjectMove_getStatusBit1678, (u32)&scnImN4MouthFnA, (u32)&scnImN4MouthFnB,

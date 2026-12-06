@@ -622,3 +622,35 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   CScnBloom (filter: ctor, dtor, drawFilter, thunks), TU2 is CScnBloomBase (ctor, params, dtor,
   bright-pass), TU3 is the 0x94-byte CScnRootNw4r bloom object (InitWithView ... RenderHalfRes).
 - **VT-SCNBLOOM (landed).** The three retail TUs are now real: `CScnBloom.cpp` (filter: `class CScnBloom : public CScnBloomBase, public CScnFilter`, ctor/dtor/drawFilter plus the `@72@` thunks), `CScnBloomBase.cpp` (parameters, `initParams`, bright-pass `extractBright`) and `CScnBloomView.cpp` (the 0x94-byte scene-root bloom, `CScnBloomView(CView*)` ... `renderHalfRes`; class name is a guess). us/eu/jp splits follow the thunk and pool boundaries; extab/extabindex split by entry count (3/4/6). CScnEnvLgtCtrl builds the filter with `new (...) CScnBloom` and `delete`, and CScnRootNw4r owns a `CScnBloomView*`. The blur-step conversions are plain `int` divisions now, so each TU's `.sdata2` pool matches retail exactly (the old `(f64)(u32)` forms and the extern `lbl_eu_8066AB20` were what forced the CGXCache-pool reloc rule). `tools/postprocess_reloc_names.py`'s `CScnBloom.o` pool rule is now inert; drop it with the next measurement-tool landing. Open: drawFilter (82.6%), extractBright (88.6%), renderCached (87%) and renderHalfRes (97%, 4 struct diffs).
+
+## SCNITEM-VT — CScnItem family, stage 1 (2026-12-06)
+
+- `monolib/scn/CScnItem.hpp` is the canonical base: `__declspec(novtable)`, every default virtual
+  inline (weak copies kept by link order: CScnItemCameraNw4r for calcView/getResData, CScnItemId for
+  update/apply), `getName` pure. CScnItemCamera/CameraNw4r, CScnItemId, CScnItemLight/LightNw4r and
+  CScnItemAnim are real subclasses with compiler vtables, RTTI and ctors/dtors.
+- CScnItemLight.cpp uses `-ipa off -inline noauto`: `-ipa off` puts the two vtables in retail order,
+  `-inline noauto` keeps ~CScnItemLight out of the LightNw4r dtor (retail calls it).
+- Accepted with allowances (reasons in the land log):
+  - CScnItemCameraNw4r loses the weak `__dt__8CScnItemFv` copy retail keeps there; nothing in that
+    TU references ~CScnItem in the rebuilt source. Regain idea: find which retail reference forced
+    the copy (a deleting-dtor path or an array new/delete of a CScnItem view).
+  - CScnItemLight `.rodata`: the item RTTI names pool as LightNw4r, Light (retail: Light,
+    LightNw4r). Moving the class into the .cpp did not change it. The nw4r IScnObjCallback /
+    ICalcWorldCallback RTTI names (0x80523ED8..F18) now sit in CScnItemModelNw4r's split, their
+    owner once that class is real.
+  - CScnItemModel/CScnItemModelNw4r hand vtables name the weak CScnItem::calcView/apply by their
+    mangled names (premangled +). Temporary: stage 2 turns both into real CScnItem subclasses
+    (CScnItemModelNw4r : CScnItemModel, ICalcWorldCallback, IScnObjCallback) and drops the tables.
+- CScnItemAnim: the ResFile alignment asserts come from game code seeing `g3d_resfile_ac.h`
+  (`NW4R_ASSERT(!((u32)p & 0x1f))`, line 60); modelled as `ResFileAC`. The "ref" vararg of the
+  `g3d_resanmchr_ac.h` ResAnmChr::ref() assert is a pooled literal (`ResAnmChrName`). Unit is 6/6
+  with data and extab matching.
+- CLightEnv owns four separate CLight[8] banks (retail constructs and destroys each with its own
+  __construct_array/__destroy_arr call); ctor and dtor match again.
+- Stage 2 notes: CScnItemModel's slots 0x78 (nop), 0xC4/0xC8 (return 0) point at copies retail
+  keeps in kyoshin TUs (`stepNone__Q22cf13CREvtModelObjFv`, `simVtableFalse3/4__FPv` in
+  CModelDisp), and CScnItemModelNw4r slot 0x54 at `CfObjectMove_getStatusBit1678`: weak inline
+  virtuals whose first kept copy is in an earlier-linked kyoshin TU. The trailing tiny functions
+  0x8048A0B8..D4 (simVtableFalse/True/NopVoid/False2/GetValue7E4) are CScnItemModel's own weak
+  inlines, emitted in reverse slot order.

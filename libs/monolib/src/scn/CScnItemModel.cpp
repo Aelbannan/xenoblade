@@ -27,8 +27,6 @@ void simToggleWordBits(u8* self, u32 flags, u32 enable);
 // Same-TU chain-walk helpers (defined below in this TU); forward-declared
 // so simCoupleModel can inline their walk shapes with the depth-5/4 handle
 // calling the helper (the retail keeps those as real calls).
-extern "C" float simGetLeafDist7B0(void* self);
-extern "C" void simSetLeafDist7B0(CScnItemModel* self, float value);
 extern "C" void simSetLeafFlag4000(CScnItemModel* self, u32 param);
 void simMarkTree80000(CScnItemModel* self, u32 param);
 extern "C" u32 simQueryLeafAnim(CScnItemModel* node);
@@ -197,9 +195,8 @@ void CScnItemModel::vfuncCC() {
 // retail: cnt=*(self+0x820); *(u32*)(self+cnt*4+0x7F0)=r4; *(self+0x820)=cnt+1
 // Single-expression postfix form fixes the Chaitin colors (MWCC_CASES
 // array-push-with-counter, pushWordToBuf).
-extern "C" void simPushWordToBuf(void* self, u32 val) {
-    CScnItemModel* m = (CScnItemModel*)self;
-    m->field_0x7F0[m->count820++] = val;
+extern "C" void simPushWordToBuf(CScnItemModel* self, u32 val) {
+    self->field_0x7F0[self->count820++] = val;
 }
 
 // simGetLeafActData: walk the field_0x7C4 chain to its last node and return the
@@ -1465,9 +1462,8 @@ extern "C" void simSetLeafDist7B0(CScnItemModel* self, float value) {
 // 0x7B0 value. Same hand-unrolled 5-level self tail-call shape as
 // simSetLeafDist7B0 (MWCC does not auto-unroll pointer-chasing loops; retail is
 // this shape). extern "C" keeps the self tail-call reloc name verbatim.
-extern "C" float simGetLeafDist7B0(void* self) {
-    CScnItemModel* s = (CScnItemModel*)self;
-    CScnItemModel* n1 = s->field_0x7C4;
+extern "C" float simGetLeafDist7B0(CScnItemModel* self) {
+    CScnItemModel* n1 = self->field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
@@ -1487,7 +1483,7 @@ extern "C" float simGetLeafDist7B0(void* self) {
         }
         return n1->value7B0;
     }
-    return s->value7B0;
+    return self->value7B0;
 }
 
 // simGetLeafAnimDist: walk the field_0x7C4 chain to its last node and tail-call

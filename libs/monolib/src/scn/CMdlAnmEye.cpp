@@ -12,6 +12,7 @@
 #include <nw4r/g3d/g3d_scnmdl.h>
 #include <nw4r/db/db_assert.h>
 #include "libs/monolib/src/scn/CMdlAnmEye.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 static const f32 sLeftEyeBlinkAngles[3] = { 0.0f, 0.335999995470047f, 0.671999990940094f }; // name-guess: CMdlAnmEye.hpp calls the first table the left-eye angles
 static const f32 sRightEyeBlinkAngles[3] = { 0.0f, -0.125f, -0.25f }; // name-guess: CMdlAnmEye.hpp calls the second table the negated right-eye angles
@@ -99,7 +100,7 @@ void EyeAnm_SetState(CMdlAnmEye* self, u32 val) {
 extern "C" void EyeAnm_TickBlink(CMdlAnmEye* self) {
     if (self->value2C == 4) return;
     if (self->field_1C == 0) return;
-    f32 scale = simGetLeafDist7B0(self->field_04);
+    f32 scale = simGetLeafDist7B0((CScnItemModel*)self->field_04);
     if (self->field_04->field_0x7A8 & 4) {
         scale = 1.0f;
     }

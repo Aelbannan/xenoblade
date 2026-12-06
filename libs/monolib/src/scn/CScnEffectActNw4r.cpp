@@ -13,6 +13,13 @@
 #include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"  // canonical simGetLeafActData
 
+// Plain-name monolib imports taking the owning model (CScnItemModelNw4r) as an
+// opaque manager view; kept local so the Nw4r TU can declare the real ones.
+extern "C" void scnImN4PushXform(CScnEffectActMgr* mgr);
+// Import from monolib/src/scn/CScnTexWorkMan.cpp (target us-80494b68).
+// extern "C": the retail call-site reloc name is the plain TexMan_FindNode_0AF4.
+extern "C" int TexMan_FindNode_0AF4(CScnEffectActMgr* mgr, u32 idx);
+
 // This TU's .data vtable (defined at the bottom of this file); the constructor
 // installs it. Global-scope data names are not mangled by MWCC.
 
@@ -32,11 +39,11 @@ CScnEffectActNw4r::~CScnEffectActNw4r() {}
 
 // Most slots are one-line forwarders: load mpMgr and tail-call into the
 // manager's implementation.
-void CScnEffectActNw4r::EffectActNw4rProbeAnimActive() { Scn_IsAnimActiveOrNull(this->mpMgr); }
+void CScnEffectActNw4r::EffectActNw4rProbeAnimActive() { Scn_IsAnimActiveOrNull((CScnItemModel*)this->mpMgr); }
 
-void CScnEffectActNw4r::EffectActNw4rSetLeafDist() { simSetLeafDist7B0(this->mpMgr); }
+void CScnEffectActNw4r::EffectActNw4rSetLeafDist(f32 dist) { simSetLeafDist7B0((CScnItemModel*)this->mpMgr, dist); }
 
-void CScnEffectActNw4r::EffectActNw4rSetTreeFlag2() { simSetFlag2OnTree(this->mpMgr); }
+void CScnEffectActNw4r::EffectActNw4rSetTreeFlag2(u32 enable) { simSetFlag2OnTree((CScnItemModel*)this->mpMgr, enable); }
 
 u8* CScnEffectActNw4r::EffectActNw4rGetLeafActData() { return (u8*)simGetLeafActData(this->mpMgr); }
 
@@ -177,10 +184,10 @@ void CScnEffectActNw4r::EffectActNw4rGetActPosOut(const CScnEffectActNw4r* self,
     out->z = ml::CVec3::zero.z;
 }
 
-void CScnEffectActNw4r::EffectActNw4rPushWordBuf() { simPushWordToBuf(this->mpMgr); }
+void CScnEffectActNw4r::EffectActNw4rPushWordBuf(u32 word) { simPushWordToBuf((CScnItemModel*)this->mpMgr, word); }
 
-void CScnEffectActNw4r::EffectActNw4rRemoveWordBuf() {
-    simRemoveWordFromBuf(this->mpMgr);
+void CScnEffectActNw4r::EffectActNw4rRemoveWordBuf(u32 word) {
+    simRemoveWordFromBuf((CScnItemModel*)this->mpMgr, word);
 }
 
 void CScnEffectActNw4r::EffectActNw4rPushXform() {

@@ -17,6 +17,7 @@
 #include <monolib/math/CVec3.hpp>
 #include <monolib/core/code_804E36DC.hpp> // Scn_GetFrameDelta frame-delta query (C ABI)
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "monolib/scn/CMdlDynamics.hpp"
 
 // --- Cross-TU retail data imports (global scope: plain extern, no extern "C") ---
 extern const char lbl_eu_80530D54[]; // panic file name
@@ -119,18 +120,6 @@ MTX34* MTX34Mult(MTX34* pOut, const MTX34* pIn, f32 factor);
 // operator delete (retail symbol __dl__FPv) is invoked via ::operator delete
 // below so MWCC emits the correct already-mangled name.
 
-// Buffer-holder object torn down by the address-named destructors below
-// (retail symbols carry no class name). field_0xC == 0xFFFFFFFF marks an
-// unallocated buffer; otherwise field_0x0 is released via MemManager.
-struct CMdlDynBuffer {
-    u8* field_0x0; // 0x0 heap buffer
-    u32 field_0x4; // 0x4
-    u32 field_0x8; // 0x8
-    u32 field_0xC; // 0xC allocation sentinel
-
-    ~CMdlDynBuffer();
-};
-
 // Releases the heap buffer when allocated (sentinel 0xFFFFFFFF = unallocated).
 CMdlDynBuffer::~CMdlDynBuffer() {
     field_0x4 = 0;
@@ -145,18 +134,6 @@ CMdlDynBuffer::~CMdlDynBuffer() {
     field_0xC = 0xFFFFFFFFu;
 }
 
-class CMdlDynamics {
-public:
-    CMdlDynamics();
-    virtual ~CMdlDynamics();
-
-    // 0x0: vtable
-    u32 field_0x4;          // 0x4
-    // Two dynamic buffers; destroyed in reverse declaration order.
-    CMdlDynBuffer buf08;    // 0x8 (list-pointer array)
-    CMdlDynBuffer buf18;    // 0x18 (element-kind array)
-    void Dyn_SolveContacts(nw4r::math::MTX34* matrices);
-};
 
 CMdlDynamics::CMdlDynamics() {
     field_0x4 = 0;
@@ -1213,7 +1190,6 @@ extern const float lbl_eu_8066B3D4;
 // Chain-tail distance query (retail C-ABI, defined in CScnItemModel.cpp).
 // Local declaration only - CScnItemModel.hpp is outside this session's
 // writable scope; move it there when headers become writable.
-extern "C" float simGetLeafDist7B0(CScnItemModel* self);
 
 // us-804effa4: anim-speed update. Reads the chain-tail distance (scale) of
 // the referenced model, forces scale to 1 when either model flag bit

@@ -330,7 +330,6 @@ extern "C" CScnItemModel* Scn_SetupAnim(u32 global, u32 id, int a, int b);
 // Loader helper defined in CScn.cpp; callers consume the model in r3.
 extern "C" void* Scn_InitGlobalA(u32 global, void* data, void* buf);
 
-extern "C" bool Scn_IsAnimActiveOrNull(void* obj);
 extern "C" int CfObjectMove_getSubB0FieldA(cf::CfObjectMove* move); // int return: callers store
 // into an s16 local, forcing the extsh into the home register at assignment.
 extern "C" CModelDispParamSlot* CfRes_getPcGridEntry(s16 id, int a);

@@ -12,6 +12,11 @@
 #include "monolib/scn/CMdlDynamics.hpp"
 #include "monolib/scn/CMdlMaterial.hpp"
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"
+#include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
+#include <monolib/scn/CScn.hpp>
+#include <nw4r/g3d/g3d_calcworld.h>
+#include <nw4r/g3d/g3d_scnobj.h>
+#include <nw4r/g3d/g3d_scnmdlsmpl.h>
 
 class CScnVirtualLight;  // full definition in CScnVirtualLight.hpp (scnVlUpdate arg)
 struct CScnEnvLgtCtrlResList;  // env-controller list owner (CScnEnvLgtCtrl.hpp)
@@ -362,104 +367,133 @@ struct CScnItemModelNw4rShadowNode {
     u16 field_0x1E;     // +0x1E (cleared when set)
 };
 
-class CScnItemModelNw4r {
+// Frame-id table at CScnItemModelNw4r+0x17CC: same buffer-holder shape as
+// CScnItemModel824 (owned u32 array, count, capacity, ownership sentinel).
+// Its non-inline dtor sits right after the model ctor (retail 0x804871B0)
+// and is auto-inlined into ~CScnItemModelNw4r.
+struct CScnItemModelNw4rFrameTbl {
+    CScnItemModelNw4rFrameTbl() : data(0), count(0), id(-1) {}
+    ~CScnItemModelNw4rFrameTbl();
+
+    u32* data;   // 0x00 frame ids (carved from the +0x864 pool)
+    u32 count;   // 0x04
+    u32 cap;     // 0x08
+    u32 id;      // 0x0C ownership sentinel (0xFFFFFFFF = not owned)
+};
+
+// The g3d callback interfaces are private bases: retail's RTTI base list
+// (after the vtable) names only CScnItemModel and CScnItem.
+class CScnItemModelNw4r : public CScnItemModel,
+                          nw4r::g3d::ICalcWorldCallback,
+                          nw4r::g3d::IScnObjCallback {
 public:
-    CScnItemModelNw4r();
+    CScnItemModelNw4r(CScn* pParent, nw4r::g3d::ResMdl mdl, void* resFileData,
+                      u32 param, u32 flags);
     virtual ~CScnItemModelNw4r();
 
-    // Layout recovered from retail accessors in this TU. The 0x04..0x864
-    // prefix mirrors CScnItemModel's member offsets.
-    /* 0x04 */ CScnItemModelNw4rOwner* field_04;     // owner (same slot as CScnItemModel::field_04)
-    /* 0x08 */ u8 _pad_0x08[0x4];                    // to 0x0C
-    /* 0x0C */ u8 field_0xC[0x54];                   // CScn80496B0C anim sub-object prefix (owner ptr at +0x0)
-    /* 0x60 */ u8* field_0x60;                       // scene-item pool (CScnItemPool_hasFreeSlot/8C630 arg, scnImN4CreateModel)
-    /* 0x64 */ u8 field_0x64[0x194];                 // rest of the anim sub-object (to 0x1F8)
-    /* 0x1F8 */ u8 _pad_0x1F8[0x48];                 // to 0x240
-    /* 0x240 */ nw4r::math::MTX34 field_0x240;       // matrix pushed to the g3d scene object (SetMtx)
-    /* 0x270 */ u8 _pad_0x270[0x6C];                 // to 0x2DC
-    /* 0x2DC */ f32 field_0x2DC[3];                  // transform output vec (PSMTXMultVec dst, scnImN4UpdateXform)
-    /* 0x2E8 */ f32 field_0x2E8;                     // distance/radius scaled by max scale (scnImN4UpdateXform)
-    /* 0x2EC */ f32 field_0x2EC[6];                  // two 3-float groups summed by scnImN4UpdateXform
-    /* 0x304 */ f32 field_0x304;                     // scale triple copied into the ScnObj
-    /* 0x308 */ f32 field_0x308;
-    /* 0x30C */ f32 field_0x30C;
-    /* 0x310 */ f32 field_0x310;                     // scale/pos triple (bit-copied from mPrevPos)
-    /* 0x314 */ f32 field_0x314;
-    /* 0x318 */ f32 field_0x318;
-    /* 0x31C */ CScnItemModelNw4rEnvLight field_0x31C;  // env-light sub-object (0x420 bytes)
-    /* 0x73C */ u8 _pad_0x73C[0x30];                 // to 0x76C
-    /* 0x76C */ u32 field_0x76C;                     // 12-byte block copied by scnImN4CopyBlk76C
-    /* 0x770 */ u32 field_0x770;
-    /* 0x774 */ u32 field_0x774;
-    /* 0x778 */ u8 _pad_0x778[0x14];                 // to 0x78C
-    /* 0x78C */ f32 field_0x78C;                     // color quadruple (scnImN4SyncMatCol table copy)
-    /* 0x790 */ f32 field_0x790;
-    /* 0x794 */ f32 field_0x794;
-    /* 0x798 */ f32 field_0x798;
-    /* 0x79C */ u8 _pad_0x79C[0x4];                  // to 0x7A0
-    /* 0x7A0 */ u32 field_0x7A0;                     // flag word (bits 0x8/0x10 set by scnImN4SyncMatCol)
-    /* 0x7A4 */ u32 field_0x7A4;                     // flag word (bit 27 = 0x08000000 via scnImN4SetBit27)
-    /* 0x7A8 */ u32 field_0x7A8;                     // flag word (bit 8 synced by scnImN4SyncCamFlg)
-    /* 0x7AC */ f32 field_0x7AC;                     // radius scaled by max scale (scnImN4UpdateXform)
-    /* 0x7B0 */ u8 _pad_0x7B0[0x4];                  // to 0x7B4
-    /* 0x7B4 */ CScnItemModelNw4r* slots7B4[4];      // reference list (same slot as CScnItemModel::slots7B4)
-    /* 0x7C4 */ CScnItemModel* field_0x7C4;          // chain link (same slot as CScnItemModel::field_0x7C4)
-    /* 0x7C8 */ void* field_0x7C8;                   // secondary attached model (scnImN4SyncShadow)
-    /* 0x7CC */ nw4r::math::VEC3 vec7CC;             // translate VEC3 - scnImN4PoseHook
-    /* 0x7D8 */ nw4r::math::VEC3 vec7D8;             // second translate VEC3 (scnImN4PoseHook)
-    /* 0x7E4 */ u8 _pad_0x7E4[0x8];                  // to 0x7EC
-    /* 0x7EC */ void* field_0x7EC;                   // maru-shadow sub-object ptr (scnImN4SetMaruPtr)
-    /* 0x7F0 */ u32 field_0x7F0[0xC];                // per-frame hook table (12 entries; iterated by scnImN4UpdateBounds)
-    /* 0x820 */ int field_0x820;                     // hook-table count (signed: retail cmpw)
-    /* 0x824 */ CScnItemModel824 member824;          // 0x824..0x834 buffer holder (dtor __dt__804871B0)
-    /* 0x834 */ CScnItemModelNw4r* slots834[4];     // second reference list (same slot as CScnItemModel::slots834)
-    /* 0x844 */ u32 field_844[4];                    // per-slot link ids (same slot as CScnItemModel::field_844..850)
-    /* 0x854 */ u32 field_854;                       // link id (same slot as CScnItemModel::field_854)
-    /* 0x858 */ f32 field_0x858;                     // fade value compared by scnImN4UpdateMatFade
-    /* 0x85C */ u32 field_0x85C;                     // buffer flag word (bit 2/3 = node table carved from the static pool)
-    /* 0x860 */ u32 field_0x860;                     // buffer used-bytes counter (0xC00 pool, see scnImN4PoolHasSpc)
-    /* 0x864 */ u8 _pad_0x864[0xC08];                // to 0x146C
+    // CScnItem / CScnItemModel slots (retail vtable order).
+    virtual void update();                                          // 0x0C
+    virtual void apply();                                           // 0x14
+    virtual const char* getName();                                  // 0x18
+    virtual u32 vfunc20();                                          // 0x20
+    virtual const char* vfunc24(u32 index);                         // 0x24
+    virtual void vfunc28(const char* name, u32 flag);               // 0x28
+    virtual int vfunc2C(const char* name);                          // 0x2C
+    virtual void vfunc30(u32 index, u32 value);                     // 0x30
+    virtual int vfunc34(u32 index);                                 // 0x34
+    virtual int vfunc38(const char* name);                          // 0x38
+    virtual nw4r::math::MTX34* vfunc3C(const char* name);           // 0x3C
+    virtual nw4r::math::MTX34* vfunc40(u32 index);                  // 0x40
+    virtual int vfunc44(const char* name) const;                    // 0x44
+    virtual void vfunc48(float f);                                  // 0x48
+    virtual void vfunc50(u32 mode);                                 // 0x50
+    virtual int vfunc54();                                          // 0x54
+    virtual void vfunc58();                                         // 0x58
+    virtual void vfunc5C();                                         // 0x5C
+    virtual u32 vfunc60();                                          // 0x60
+    virtual void vfunc64(u32 param);                                // 0x64
+    virtual void* vfunc68();                                        // 0x68
+    virtual void vfunc6C(u32 param);                                // 0x6C
+    virtual void vfunc70();                                         // 0x70
+    virtual u32 vfunc74();                                          // 0x74
+    virtual void vfunc78(CScnItemModel* parent);                    // 0x78
+    virtual void vfunc7C();                                         // 0x7C
+    virtual void vfunc80(u32 enable);                               // 0x80
+    virtual void vfunc84(u32 enable);                               // 0x84
+    virtual void vfunc88(int enable);                               // 0x88
+    virtual void vfunc8C(u32 param);                                // 0x8C
+    virtual int vfunc90(const void* vec, u32 flags);                // 0x90
+    virtual void vfunc94(const CScnItemModelBlock76C* src);         // 0x94
+    virtual void vfunc98();                                         // 0x98
+    virtual void vfunc9C(u32 mode, u32 arg);                        // 0x9C
+    virtual void vfuncA0();                                         // 0xA0
+    virtual void vfuncA4(u32 param);                                // 0xA4
+    virtual u32 vfuncA8();                                          // 0xA8
+    virtual int vfuncAC(CScnItemModel* node);                       // 0xAC
+    virtual int vfuncB0(CScnItemModel* node);                       // 0xB0
+    virtual void vfuncB4(u32 enable);                               // 0xB4
+    virtual void vfuncB8();                                         // 0xB8
+    virtual int vfuncC0(CScnItemModel* other, u32 priority, const ml::CMat34* mtx);   // 0xC0
+    virtual int vfuncC4(CScnItemModel* other, const char* name, const ml::CMat34* mtx); // 0xC4
+    virtual int vfuncC8(CScnItemModel* other);                      // 0xC8
+    virtual void vfuncCC();                                         // 0xCC
+    virtual void vfuncD0();                                         // 0xD0
+    virtual void vfuncD4(CScnItemModel* parent);                    // 0xD4
+    virtual void vfuncD8(CScnItemModel* node);                      // 0xD8
+
+    // nw4r::g3d::ICalcWorldCallback (chr pose, look feed, world-mtx sync).
+    virtual void ExecCallbackA(nw4r::g3d::ChrAnmResult* pResult, nw4r::g3d::ResMdl mdl,
+                               nw4r::g3d::FuncObjCalcWorld* pFuncObj);
+    virtual void ExecCallbackB(nw4r::g3d::WorldMtxManip* pManip, nw4r::g3d::ResMdl mdl,
+                               nw4r::g3d::FuncObjCalcWorld* pFuncObj);
+    virtual void ExecCallbackC(nw4r::math::MTX34* pMtxArray, nw4r::g3d::ResMdl mdl,
+                               nw4r::g3d::FuncObjCalcWorld* pFuncObj);
+    // nw4r::g3d::IScnObjCallback (bounds refresh, light-env hooks).
+    virtual void ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing timing,
+                                         nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_DRAW_OPA(nw4r::g3d::ScnObj::Timing timing,
+                                       nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo);
+    virtual void ExecCallback_DRAW_XLU(nw4r::g3d::ScnObj::Timing timing,
+                                       nw4r::g3d::ScnObj* pObj, u32 param, void* pInfo);
+
+    // 0x1464 ICalcWorldCallback vptr, 0x1468 IScnObjCallback vptr.
     /* 0x146C */ nw4r::g3d::ResMdlData* field_0x146C; // model resource data (name at +0x48)
-    /* 0x1470 */ nw4r::g3d::ScnGroup* field_0x1470;  // parent scene group (Remove children by scnImN4Teardown)
+    /* 0x1470 */ nw4r::g3d::ScnGroup* field_0x1470;  // parent scene group (Remove children by vfuncCC)
     /* 0x1474 */ nw4r::g3d::ScnGroup* field_0x1474;  // scene group receiving inserted scene objects (Insert)
-    /* 0x1478 */ nw4r::g3d::ScnGroup* field_0x1478;  // second scene group (Insert at Size by scnImN4LinkGrpB)
+    /* 0x1478 */ nw4r::g3d::ScnGroup* field_0x1478;  // second scene group (Insert at Size by vfuncB0)
     /* 0x147C */ nw4r::g3d::ScnObj* field_0x147C;    // g3d scene object (SetMtx + scale slot)
-    /* 0x1480 */ nw4r::g3d::ScnGroup* field_0x1480;  // scene group (Remove by scnImN4UnlinkOth)
+    /* 0x1480 */ nw4r::g3d::ScnGroup* field_0x1480;  // scene group (Remove by vfuncC8)
     /* 0x1484 */ void* field_0x1484;                 // G3dObj (anm scene; released via ScnRoot::RemoveAnmScn)
     /* 0x1488 */ void* field_0x1488;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
     /* 0x148C */ void* field_0x148C;                 // G3dObj (anm obj; removed from ScnMdl + Destroy)
-    /* 0x1490 */ void* field_0x1490;                 // G3dObj (Destroy by scnImN4Teardown)
+    /* 0x1490 */ void* field_0x1490;                 // G3dObj (Destroy by vfuncCC)
     /* 0x1494 */ void* field_0x1494;                 // node table buffer (static pool or heap)
     /* 0x1498 */ void* field_0x1498;                 // second node table buffer (static pool or heap)
     /* 0x149C */ u16 field_0x149C;                    // cleared by the ctor
-    /* 0x149E */ u16 field_0x149E;                    // u16 flag cleared by scnImN4UnlinkChain
-    /* 0x14A0 */ u32 field_0x14A0;                    // node index compared by scnImN4PoseHook
+    /* 0x149E */ u16 field_0x149E;                    // u16 flag cleared by vfuncB8
+    /* 0x14A0 */ u32 field_0x14A0;                    // node index compared by ExecCallbackA
     /* 0x14A4 */ u8 _pad_0x14A4[0x4];                 // to 0x14A8
-    /* 0x14A8 */ u32 field_0x14A8;                    // link id (-1 = unlinked, scnImN4UnlinkOth)
+    /* 0x14A8 */ u32 field_0x14A8;                    // link id (-1 = unlinked, vfuncC8)
     /* 0x14AC */ CScnItemModelNw4r14AC* field_0x14AC; // scale-source object (floats at +0xC/+0x1C/+0x2C)
-    /* 0x14B0 */ u32 field_0x14B0;                   // link id written by scnImN4LinkList2
-    /* 0x14B4 */ nw4r::math::VEC3 field_0x14B4;      // translate result (GetTranslate by scnImN4PoseHook)
-    /* 0x14C0 */ u32 field_0x14C0;                  // self-pointer to the +0x14C4 effect sub-object (ctor)
-    /* 0x14C4 */ u8 field_0x14C4[0x18C];             // CScnEffectActNw4r sub-object
-    /* 0x1650 */ u8 field_0x1650[0x54];              // CScn::FvMaruShadowNw4r sub-object (to 0x16A4)
+    /* 0x14B0 */ u32 field_0x14B0;                   // link id written by vfuncC0
+    /* 0x14B4 */ nw4r::math::VEC3 field_0x14B4;      // translate result (GetTranslate by ExecCallbackA)
+    /* 0x14C0 */ u32 field_0x14C0;                  // pointer to mEffectAct (set after model build)
+    /* 0x14C4 */ CScnEffectActNw4r mEffectAct;       // effect-act sub-object
+    /* 0x1650 */ CScnMaruShadowNw4r mMaruShadow;     // round-shadow sub-object
     /* 0x16A4 */ void* field_0x16A4;                 // allocator alloc fn (scnImN4AllocFromBuf, ctor)
     /* 0x16A8 */ void* field_0x16A8;                 // allocator free fn (scnImN4AllocFree, ctor)
     /* 0x16AC */ MEMAllocator allocator;             // nw4r MEMAllocator (funcs=&field_0x16A4, heap=0, heapParam1=this)
-    /* 0x16BC */ f32 field_0x16BC;                   // fade latch (scnImN4UpdateVis state machine)
+    /* 0x16BC */ f32 field_0x16BC;                   // fade latch (update state machine)
     /* 0x16C0 */ s16 field_0x16C0;                   // param u16 (ctor; -1 default -> 7)
-    /* 0x16C2 */ u16 field_0x16C2;                   // u16 flag cleared by scnImN4UpdateXform
-    /* 0x16C4 */ u16 field_0x16C4;                   // frame counter (u16, advanced by scnImN4FeedLook)
-    /* 0x16C6 */ u8 _pad_0x16C6[0x2];                // to 0x16C8
-    /* 0x16C8 */ CScnItemModelNw4rSub16C8 field_0x16C8;  // CMdlMaterial sub-object (0x38 bytes)
+    /* 0x16C2 */ u16 field_0x16C2;                   // u16 flag cleared by apply
+    /* 0x16C4 */ u16 field_0x16C4;                   // frame counter (u16, advanced by ExecCallbackB)
+    /* 0x16C8 */ CMdlMaterial mMaterial;             // material sub-object (0x38 bytes)
     /* 0x1700 */ CMdlMouth field_0x1700;             // mouth-animation sub-object
     /* 0x1730 */ CMdlAnmUV field_0x1730;             // UV-animation sub-object
     /* 0x1770 */ CMdlAnmEye field_0x1770;            // eye-anim state machine (0x30 bytes)
-    /* 0x17A0 */ u8 field_0x17A0[0x28];              // CMdlDynamics sub-object
-    /* 0x17C8 */ s32 field_0x17C8;                   // handle null-checked by scnImN4LookBind / scnImN4LookRel
-    /* 0x17CC */ u32* field_0x17CC;                  // frame table buffer (released by the dtor)
-    /* 0x17D0 */ u32 field_0x17D0;                   // frame table count
-    /* 0x17D4 */ u32 field_0x17D4;
-    /* 0x17D8 */ u32 field_0x17D8;                   // frame-table id (-1 = none; dtor sentinel)
+    /* 0x17A0 */ CMdlDynamics mDynamics;             // dynamics sub-object
+    /* 0x17C8 */ s32 field_0x17C8;                   // CMdlLook handle (vfunc6C / vfunc70)
+    /* 0x17CC */ CScnItemModelNw4rFrameTbl mFrameTbl; // frame-id table (released by the dtor)
     /* 0x17DC */ CScnItemModelNw4rShadowNode shadowNodes[2];  // 0x17DC..0x181C (shadow nodes, scnImN4SetShadowNd)
 };
 
@@ -469,21 +503,20 @@ namespace ml { class CVec3; }
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 void setMdlLookTarget(CMdlLook* look, const ml::CVec3* target);
 extern "C" void setMdlLookAngles(s32 v);
-extern "C" int applyAmbientArray(CScnItemModelNw4rSub16C8* sub);
-extern "C" int applyAmbientAll(CScnItemModelNw4rSub16C8* sub);
+extern "C" int applyAmbientArray(CMdlMaterial* sub);
+extern "C" int applyAmbientAll(CMdlMaterial* sub);
 
 // scnImN4CheckMat / scnImN4LinkGrpA cross-TU imports (defined in CMdlMaterial.cpp
 // / CScnItemModel.cpp). extern "C" keeps the retail func_* names verbatim
 // (MWCC mangles class-typed params). scnImN4SyncMatCol passes a zero-color vec
 // and a mode flag as the trailing args; scnImN4CheckMat forwards its own
 // (vec, flags) pair unchanged (retail emits no argument setup at that call).
-extern "C" int applyAmbientByLight(CScnItemModelNw4rSub16C8* sub, ml::CVec3* vec,
+extern "C" int applyAmbientByLight(CMdlMaterial* sub, ml::CVec3* vec,
                              u32 param);
 // Model-link registration (defined in CScnItemModel.cpp; rejects an
 // already-linked node). extern "C" keeps the retail func_* name verbatim.
 // Chain-wide 1-arg query (defined in CScnItemModel.cpp; vtable-0x34 on the
 // reference-list models).
-extern "C" void simSetFlag1Tree(CScnItemModel* self, u32 param);
 // CMdlLook handle feed (defined in CMdlLook.cpp): (handle, model, frame,
 // param).
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
@@ -493,8 +526,7 @@ extern "C" void simSetFlag1MTree(CScnItemModelNw4r* self, u32 param);
 // Cross-TU imports used by scnImN4UnlinkChain / scnImN4SetNodeVis / scnImN4NotifyMat:
 // model release (defined in CScn.cpp), chain-wide 2-arg notify (defined in
 // CScnItemModel.cpp), material sub-object notify (defined in CMdlMaterial.cpp).
-extern "C" bool Scn_IsAnimActiveOrNull(void* self);
-extern "C" void notifyGroupChain(CScnItemModelNw4rSub16C8* sub, u32 param,
+extern "C" void notifyGroupChain(CMdlMaterial* sub, u32 param,
                               CScnItemModelNw4r* obj);
 
 // Act-data base getter (walks the chain-last node, returns node+0x1F8;
@@ -515,12 +547,6 @@ void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 void scnLgtDeactLightMan(CScnEnvLgtCtrlResList* self, CScnItemModelNw4rEnvLight* lgt);
 extern "C" void scnLgtRefreshLightMan(CScnEnvLgtCtrlResList* self);
 
-// Retail destructor symbol is the unmangled member name; written as a
-// fragment function (like __dt__13CScnItemModelFv) so the vtable label is
-// installed explicitly and no compiler-generated __vt__ reloc appears.
-extern "C" CScnItemModelNw4r* __dt__17CScnItemModelNw4rFv(CScnItemModelNw4r* self,
-                                                           int deleting);
-
 // Cross-TU sub-object hooks (defined in CMdlDynamics.cpp; retail names are
 // unmangled func_* symbols).
 extern "C" void MdlDyn_AddVecAll(u8* self);
@@ -537,10 +563,6 @@ extern "C" void MdlDyn_Update(void* self, nw4r::math::MTX34* mtxs);
 void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtxBase);
 extern "C" void* getScnRootSlot10(void* self);
 extern "C" void* __dt__804E5DE0(void* self);
-
-// Retail vtable data for CScnItemModelNw4r (.data at 0x8056DE80, 0x608B).
-// Defined in this TU; callers cast to u8* explicitly.
-extern "C" u32 lbl_eu_8056DE80[];
 
 // .sbss byte: one-shot allocator-path switch read/cleared by the ctor (the
 // first constructed model uses the getScnRoot49C path, later ones
@@ -581,7 +603,6 @@ extern "C" int UVAnm_PushPairSRT(void* self, u32 arg2, void* res);
 // CMdlMouth.cpp): eye-anim / mouth-anim refresh.
 extern "C" void EyeAnm_TickBlink(void* self);
 
-extern "C" float simGetLeafDist7B0(void* self);
 // Fade refresh (defined in CScnItemModel.cpp).
 // Handled-state queries (defined in CScnItemModel.cpp).
 extern "C" int simGetLeafFlagBit9(CScnItemModelNw4r* self);
@@ -655,10 +676,9 @@ extern const char* spScnImN4UserDataItemName;
 // Node-buffer setup / owner-memory helpers (defined in CScnItemModel.cpp /
 // CScn.cpp): set the model's working param, resolve the owner's memory
 // handle.
-extern "C" u32 Scn_CallUnk8C_V8(CScnItemModelNw4rOwner* owner);
+extern "C" u32 Scn_CallUnk8C_V8(CScn* owner);
 // Flag-bit setter for the ctor's effect-act registration (defined in
 // CScnItemModel.cpp): syncs the +0x7A4 bit-30 flag to `param`.
-extern "C" void simSetFlag2OnTree(CScnItemModel* self, u32 param);
 // Node lookup by name (defined in CScnTexWorkMan.cpp; returns the model
 // resource's ResNode).
 extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name);
@@ -672,15 +692,6 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name)
 // shared g3d_scnmdl.h).
 extern "C" bool PushBack__Q34nw4r3g3d12ScnMdlExpandFPQ34nw4r3g3d6ScnObjUl(
     nw4r::g3d::ScnMdlExpand* group, nw4r::g3d::ScnObj* obj, u32 nodeID);
-
-// Fragment-anchored constructor (retail symbol __ct__CScnItemModelNw4r is a
-// bare fragment name, unlike the mangled dtor; extern "C" keeps it verbatim).
-// The ResFile travels as a raw data pointer (the retail callee receives the
-// value in a register - a by-value ResFile class would force MWCC's
-// hidden-reference ABI and shift the call-site codegen).
-extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
-    void* pMem, CScnItemModelNw4r* pSrc, nw4r::g3d::ResMdl* pResMdl,
-    void* resFileData, u32 param, u32 flags);
 
 // scnImN4SyncMatCol's .sdata2 constant (the mode/color table is defined in
 // CScnItemModelNw4r.cpp, first in its .data).
@@ -716,23 +727,11 @@ extern char lbl_eu_8052637C[];
 extern char lbl_eu_80526354[];
 
 // ===========================================================================
-// Constructor (__ct__CScnItemModelNw4r) cross-TU callees. All retail symbols
-// here are unmangled fragment names; extern "C" keeps the call-site reloc
-// names verbatim.
+// Constructor cross-TU callees. extern "C" keeps the call-site reloc names
+// verbatim.
 // ===========================================================================
 
-// CScnItemModel::CScnItemModel(CScn*, u32), called by name until
-// CScnItemModelNw4r derives from CScnItemModel (stage 2 of the CScnItem
-// family conversion, docs/orchestrator_followups.md).
-extern "C" CScnItemModel* __ct__13CScnItemModelFP4CScnUl(CScnItemModel* self,
-                                                        CScn* pParent,
-                                                        u32 resData);
-
-// Sub-object constructors (defined in their own TUs; retail names are the
-// bare fragment ctor names).
-extern "C" void* __ct__CScnEffectActNw4r(void* self);
-
-extern "C" void* __ct__CMdlDynamics(void* self);
+// CMdlLook constructor (the class is still private to CMdlLook.cpp).
 extern "C" void* __ct__CMdlLook(void* self);
 
 // CScn allocator/root getters (defined in CScnMem.cpp): resolve the owner's

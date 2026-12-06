@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 #include "kyoshin/CfEnumListHolder.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 extern "C" void __dt__Q22cf15CfObjectImplEneFv();
 
@@ -379,7 +380,7 @@ int MoveImplEne_SyncTargetArrow(cf::CfObjectImplEneObj* self, int flag) {
         effect->mRotScaled[0] = *(s32*)&rotScaled[0];
         effect->mRotScaled[1] = *(s32*)&rotScaled[1];
         effect->mRotScaled[2] = *(s32*)&rotScaled[2];
-        f32 dt = simGetLeafDist7B0((void*)battleObj->field_3F34);
+        f32 dt = simGetLeafDist7B0((CScnItemModel*)battleObj->field_3F34);
         ((CSchedule*)effect)->Update(dt);
         schedReleaseAllItems(effect);
     }

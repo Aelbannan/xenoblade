@@ -10,6 +10,7 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 // Forward decls: state-dispatch callees defined later in this TU.
 void ModelDispEquip_BuildDisplay(CModelDispEquip*);
 extern "C" void ModelDispEquip_StepFadeOut(CModelDispEquip*);
@@ -339,21 +340,21 @@ void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holde
             reinterpret_cast<CActParamAnim*>(&holder->actParams[i])->initAnimState();
         }
     }
-    Scn_IsAnimActiveOrNull(holder->unk_55C);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->unk_55C);
     holder->unk_55C = 0;
     for (u8 i = 0; i < 2; i++) {
         CModelDispObj* m = reinterpret_cast<CModelDispObj*>(holder->animModelPtrs[i]);
         if (m != 0) {
-            Scn_IsAnimActiveOrNull(m);
+            Scn_IsAnimActiveOrNull((CScnItemModel*)m);
             holder->animModelPtrs[i] = 0;
         }
     }
     releaseAnimObj(&holder->actParam, holder->field_0x04);
     releaseAnimObj(&holder->actParam, holder->field_0x08);
     reinterpret_cast<CActParamAnim*>(&holder->actParam)->initAnimState();
-    Scn_IsAnimActiveOrNull(holder->field_0x04);
-    Scn_IsAnimActiveOrNull(holder->field_0x08);
-    Scn_IsAnimActiveOrNull(reinterpret_cast<CModelDispObj*>(holder->field_0x00));
+    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->field_0x04);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->field_0x08);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)holder->field_0x00);
     holder->field_0x00 = 0;
     // Direct member indexing: MWCC CSEs the &fileSlots[i] temp into the same
     // scratch color the earlier anim-slot walks used (retail r28).

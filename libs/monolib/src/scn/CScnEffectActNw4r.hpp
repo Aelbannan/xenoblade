@@ -1,5 +1,6 @@
 #pragma once
 
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include <types.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
@@ -156,12 +157,6 @@ struct CScnEffectActMgr {
 
 // Cross-TU imports behind the CScnEffectActNw4r vtable thunks and update
 // hooks (unrecovered retail plain-name symbols).
-extern "C" bool Scn_IsAnimActiveOrNull(void* mgr);
-extern "C" void simSetLeafDist7B0(CScnEffectActMgr* mgr);
-extern "C" void simSetFlag2OnTree(CScnEffectActMgr* mgr);
-extern "C" void simPushWordToBuf(CScnEffectActMgr* mgr);
-extern "C" void simRemoveWordFromBuf(CScnEffectActMgr* mgr);
-extern "C" void scnImN4PushXform(CScnEffectActMgr* mgr);
 
 class CScnEffectActNw4r : public IEffectAct {
 public:
@@ -171,8 +166,8 @@ public:
     // Retail vtable order (0x8056EAD8), one virtual per slot.
     virtual void EffectActNw4rProbeAnimActive();
     virtual void EffectActNw4rMgrCallV04();
-    virtual void EffectActNw4rSetLeafDist();
-    virtual void EffectActNw4rSetTreeFlag2();
+    virtual void EffectActNw4rSetLeafDist(f32 dist);
+    virtual void EffectActNw4rSetTreeFlag2(u32 enable);
     virtual void EffectActNw4rCallMgrV43();
     virtual void EffectActNw4rCallMgrV16();
     virtual u8* EffectActNw4rGetLeafActData();
@@ -188,8 +183,8 @@ public:
     virtual u32 EffectActNw4rGetActPosById(u32 idx, ml::CVec3* out) const;
     virtual u32 EffectActNw4rGetActCount();
     virtual CScnEffectAct* EffectActNw4rFindActIndexed(u32 idx) const;
-    virtual void EffectActNw4rPushWordBuf();
-    virtual void EffectActNw4rRemoveWordBuf();
+    virtual void EffectActNw4rPushWordBuf(u32 word);
+    virtual void EffectActNw4rRemoveWordBuf(u32 word);
     virtual void EffectActNw4rPushXform();
     virtual u32 EffectActNw4rCheckRange();
     virtual u32 EffectActNw4rHasDirectAct();
@@ -201,7 +196,3 @@ public:
     /* 0x188 */ u32 mCount;
 };
 
-// Import from monolib/src/scn/CScnTexWorkMan.cpp (target us-80494b68).
-// Returns nonzero when the manager has a ready act for the given id.
-// extern "C": the retail call-site reloc name is the plain TexMan_FindNode_0AF4.
-extern "C" int TexMan_FindNode_0AF4(CScnEffectActMgr* mgr, u32 idx);

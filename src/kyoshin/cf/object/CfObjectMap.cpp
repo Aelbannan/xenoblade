@@ -14,6 +14,7 @@
 #include "kyoshin/cf/IResInfo.hpp"  // real CResLookup owner (getResourceBase/isInUse/cmpField4Eq)
 #include "libs/monolib/src/scn/CScnEnvLgtCtrl.hpp"  // real CScnEnvLgtCtrlListItem owner (v25/v31/v32/v33/v35)
 #include "kyoshin/cf/CTaskCulling.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 // (Local CResLookup deleted: uses real owner in kyoshin/cf/IResInfo.hpp.)
 // (Local CScnEnvLgtCtrlListItem deleted: uses real owner in
@@ -48,7 +49,7 @@ void* cf::CfObjectMap::checkTarget() {
 void cf::CfObjectMap::cleanupMap() {
     this->CfObjectModel_releaseModelSub();
     if (this->field_0xEC != 0) {
-        Scn_IsAnimActiveOrNull(this->field_0xEC);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)this->field_0xEC);
         this->field_0xEC = 0;
     }
     resetPoolState__17UnkClass_8047CD0CFv(&this->field_0x2F2C);
@@ -85,7 +86,7 @@ extern "C" void setMapVisibility__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, u3
     };
     V* v = reinterpret_cast<V*>(self);
     if (v->mSub98) {
-        simSetFlag2OnTree((cf::CfObjectModelSub98*)v->mSub98, arg);
+        simSetFlag2OnTree((CScnItemModel*)v->mSub98, arg);
         if (v->field_6C & 0x8000) {
             if (arg) {
                 v->field_100 |= 4;
@@ -119,7 +120,7 @@ void noopMapStub() {}
 int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
     self->CfObjectModel_releaseModelSub();
     if (self->field_0xEC != 0) {
-        Scn_IsAnimActiveOrNull(self->field_0xEC);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)self->field_0xEC);
         self->field_0xEC = 0;
     }
     void* handle = CfRes_tryResolveLink(a, b, 3);
@@ -390,7 +391,7 @@ void cf::CfObjectMap::CfObject_pushRefreshValue(float f) {
     void* unk = this->mSubObj98;
     this->field_0x2F48 = f;
     if (unk != 0) {
-        simSetLeafDist7B0(unk, f);
+        simSetLeafDist7B0((CScnItemModel*)unk, f);
     }
 }
 

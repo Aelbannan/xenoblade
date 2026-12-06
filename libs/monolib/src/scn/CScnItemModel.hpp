@@ -227,6 +227,19 @@ CScnItemModel* Scn_SetupAnimDefault(u32 owner, void* param);
 
 void* simGetLeafActData(void* object);
 
+// CScnItemModel helpers still known only by their retail placeholder names
+// (plain C symbols; defined in CScnItemModel.cpp, Scn_IsAnimActiveOrNull in
+// CScn.cpp). One declaration for every caller.
+extern "C" {
+void simSetFlag1Tree(CScnItemModel* self, u32 enable);
+void simPushWordToBuf(CScnItemModel* self, u32 value);
+void simRemoveWordFromBuf(CScnItemModel* self, u32 value);
+void simSetFlag2OnTree(CScnItemModel* self, u32 enable);
+void simSetLeafDist7B0(CScnItemModel* self, f32 value);
+f32 simGetLeafDist7B0(CScnItemModel* self);
+bool Scn_IsAnimActiveOrNull(CScnItemModel* self);
+}
+
 // View of the act-data region at CScnItemModel+0x1F8 (0x5AC bytes) as the
 // CScnItemModelNw4r overlay still sees it (until it derives from
 // CScnItemModel). Only cast into, never constructed.

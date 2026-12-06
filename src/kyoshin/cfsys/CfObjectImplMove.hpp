@@ -836,7 +836,6 @@ extern void* findObjectById(int id);
 // C-linkage imports (retail symbol names are unmangled - keep verbatim).
 extern "C" {
 void* MapFx_ResolveOwner(void* source);
-void simPushWordToBuf(u32 id, void* source);
 
 void updatePosition(void* self);
 
@@ -855,7 +854,6 @@ int isBattleStatusActive(void* obj, int id);
 void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
-extern "C" void simRemoveWordFromBuf(void* handler, void* source);
 void CharEffDetachAllSlots(void* effect);
 extern "C" void stopVoiceA(void* self);
 void* Scn_FindCamItem(void* scene, int index);  // scene pose lookup (MoveImplTriggerCamShake)

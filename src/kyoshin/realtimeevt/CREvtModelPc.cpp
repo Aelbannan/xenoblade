@@ -2,6 +2,7 @@
 // Class: cf::CREvtModelPc (public cf::CREvtModel, private IWorkEvent)
 
 #define IWORK_EVENT_INLINE_DTOR
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
@@ -36,7 +37,6 @@ extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
 
     // Model helpers
     extern void* Scn_SetupAnim(void* a, void* b, int c, int d);
-    extern void simSetLeafDist7B0(void* model, f32 val);
     extern void simSetFlag2000Chain(void* model, int flag);
     void simSetLeafFlag4000(CScnItemModel* self, u32 param);
     u32 simAttachModel(CScnItemModel* self, void* nameParam);

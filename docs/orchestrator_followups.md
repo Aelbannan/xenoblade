@@ -750,3 +750,49 @@ The base `CScnItemModel` slot declarations now carry the signatures the retail
 real subclass overriding them. `pool[0xC00]` (0x864..0x1464) completes the 0x1464-byte base,
 and the bogus slot 0xDC was removed (the retail base vtable ends at 0xD8). Callers in kyoshin
 were updated to cast to the real parameter types; renames are in symbols.txt/targets.json.
+
+## SCNITEM-VT2B — CScnItemModelNw4r is a real MI subclass (2026-12-06)
+
+- `CScnItemModelNw4r` derives from `CScnItemModel` plus the private interface bases
+  `nw4r::g3d::IScnObjCallback` and `nw4r::g3d::ICalcWorldCallback`. Retail's RTTI base list
+  names only CScnItemModel and CScnItem, which is what MWCC emits for private bases. Its vtable
+  (`__vt__17CScnItemModelNw4r`, 0x12C) and the `@5220@`/`@5224@` this-adjust thunks are now
+  compiler-emitted; the scnImN4* slot helpers became the `vfuncXX`/`update`/`apply`/`getName`/
+  `ExecCallback*` members (65 renames in symbols.txt/targets.json).
+- `ICalcWorldCallback`'s dtor is inline in g3d_calcworld.h; `ExecCallbackA/B/C` are plain
+  (non-pure) virtuals defined out of line in g3d_calcworld.cpp. Retail places them right after
+  `CalcWorld`, mid-TU, which is where strong source-order definitions land (weak inline copies
+  would trail the TU), and `CScnItemModelNw4r` overrides all three, so nothing needed them
+  pure. CALCWORLD-CB restored them (+3) after VT2B had briefly inlined them. The interface
+  vtables are weak symbols `__vt__Q34nw4r3g3d15IScnObjCallback` and
+  `__vt__Q34nw4r3g3d18ICalcWorldCallback`.
+- The g3d SetMtx calls pass `*(const MTX34*)&mTransform.mLocalMat`: retail binds the reference
+  overload, while `ml::CMat34` converts to the pointer one.
+- `scnImN4BuildByIdx`/`scnImN4CreateModel` call `resFile.Bind()` (the inline `Bind(*this)`): the
+  copy temporary then belongs to the inlined body and lands below the ctor-argument temporaries,
+  which is the retail stack layout.
+- Interim items: `CfObjectMove.cpp` still defines `vfunc54__17CScnItemModelNw4rFv` by its mangled
+  name (it cannot include the Nw4r header until CfObjectModel.hpp's monolib mirrors go, part of the
+  CfObjectActor family pass). `CMdlLook`'s ctor is still called by name because the class lives in
+  CMdlLook.cpp. A few virtual calls still go through the hand-written `CScnItemModelNw4rVtbl` view
+  (v04/v14/v16/v17/v27/v40/v44); they are legal and can become real member calls later.
+- The ctor is still the big residual (75.7%, retail 0x1110 vs ours 0x10C8; retail's extab names
+  `__dt__25CScnItemModelNw4rFrameTblFv` twice).
+
+## CFOBJ-NW4R-HDR — one declaration for the CScnItemModel placeholder helpers (2026-12-06)
+
+- `simSetFlag1Tree`, `simSetFlag2OnTree`, `simPushWordToBuf`, `simRemoveWordFromBuf`,
+  `simSetLeafDist7B0`, `simGetLeafDist7B0` and `Scn_IsAnimActiveOrNull` are declared once, in
+  CScnItemModel.hpp, with the parameter types of their definitions (`CScnItemModel* self`, plus
+  the u32/f32 value). The scattered per-header copies with other arities and view types are gone;
+  callers include the owner header in the .cpp and cast their model views at the call.
+  CScnItemPool.cpp keeps its local declaration because it still has its own `CScnItem` mirror.
+- CScnEffectActNw4r's forwarders now take the value they pass through (`SetLeafDist(f32)`,
+  `SetTreeFlag2(u32)`, `PushWordBuf(u32)`, `RemoveWordBuf(u32)`); retail keeps r4/f1 live into the
+  tail call, which is what those signatures produce. Renamed in symbols.txt/targets.json.
+- CfObjectModel.hpp includes the real `CScnEffectActNw4r.hpp` instead of its mirror, and
+  CfObjectMove.cpp includes `CScnItemModelNw4r.hpp` and defines `CScnItemModelNw4r::vfunc54` as a
+  member. This removes SCNITEM-VT2B's interim mangled name (and its hard-counter allowance).
+- Kept the owner include out of widely-included kyoshin headers: including CScnItemModel.hpp from
+  CfObjectImplMove.hpp made code_8025FB10.cpp fail with "illegal jump past declaration" (not
+  investigated further; the include now lives in the .cpp files that call the helpers).

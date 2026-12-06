@@ -11,6 +11,7 @@
 #include <math.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 // Model-look controller: keeps a set of vectors/scales synced to a model.
 class CMdlLook {
@@ -131,7 +132,7 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
     }
 
     f32 delta = Scn_GetFrameDelta(unk->field_0x04);
-    f32 fade = simGetLeafDist7B0(unk) * delta;
+    f32 fade = simGetLeafDist7B0((CScnItemModel*)unk) * delta;
     if (fade == 0.0f) {
         // Faded out: only guard against a fully-degenerate facing vector.
         if (!(unk->field_0x7a8 & 1)) {

@@ -336,7 +336,7 @@ extern "C" void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* self, const u3
     reslist<CScnEnvLgtCtrlListItem*>* list =
         (reslist<CScnEnvLgtCtrlListItem*>*)&self->base;
     CScnEnvLgtCtrlListItem* obj = (CScnEnvLgtCtrlListItem*)scnLgtFactoryCreate(
-        Scn_CallUnk8C_V8(self->mOwner), data, arg);
+        Scn_CallUnk8C_V8((CScn*)self->mOwner), data, arg);
     if (obj != NULL) {
         list->push_back(obj);
         self->flags |= 2;
@@ -1912,7 +1912,7 @@ extern "C" void* __ct__reslist_IScnEnvCtl(CScnEnvLgtCtrlResList* self,
     self->field_0x3C = 0;
     self->field_0x40 = 0;
     self->base.mList = (CScnEnvLgtCtrlListNode*)mtl::MemManager::allocate_array(
-        0x60, Scn_CallUnk8C_V8(self->mOwner));
+        0x60, Scn_CallUnk8C_V8((CScn*)self->mOwner));
     for (int i = 0; i < 8; i++) {
         self->base.mList[i].mNext = 0;
     }
@@ -3881,9 +3881,9 @@ void scnLgtSetBlendBloom(CScnEnvLgtCtrlResList* self, int init) {
     if (init != 0) {
         if (!(self->flags & 0x8)) {
             CScnEnvLgtBlend* blend =
-                (CScnEnvLgtBlend*)new (Scn_CallUnk8C_V8(self->mOwner)) CScnBlend;
+                (CScnEnvLgtBlend*)new (Scn_CallUnk8C_V8((CScn*)self->mOwner)) CScnBlend;
             self->field_0x28 = blend;
-            self->field_0x2C = new (Scn_CallUnk8C_V8(self->mOwner)) CScnBloom;
+            self->field_0x2C = new (Scn_CallUnk8C_V8((CScn*)self->mOwner)) CScnBloom;
             self->field_0x30 = Scn_CallUnk8C_V11(self->mOwner);
             // Reload everything from self (retail keeps only r31 alive).
             ScnFilterMan_appendFilter(((CScnEnvLgtOwnerLgt*)self->mOwner)->field_0x70,

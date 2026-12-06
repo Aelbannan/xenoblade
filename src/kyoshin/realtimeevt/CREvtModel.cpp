@@ -8,7 +8,6 @@
 // vfunc_24 are defined in CTaskREvtSequence.cpp (retail text order).
 
 #include "kyoshin/realtimeevt/CREvtModel.hpp"
-extern "C" void simSetFlag2OnTree(void* model, int flag);
 #include "kyoshin/realtimeevt/CREvtModelMap.hpp"
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
@@ -23,7 +22,6 @@ extern "C" void simSetFlag2OnTree(void* model, int flag);
 namespace nw4r { namespace db { void Panic(const char* file, int line, const char* fmt, ...); } }
 
 extern "C" {
-extern bool Scn_IsAnimActiveOrNull(void* ptr);
 extern void* Scn_InitGlobalA(void* global, void* data, int param);
 
 
@@ -76,7 +74,7 @@ int CREvtModel::reset() {
     }
     vfunc_08();
     if (mData != nullptr) {
-        Scn_IsAnimActiveOrNull(mData);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mData);
         mData = nullptr;
     }
     if (mModel != nullptr) {
@@ -90,7 +88,7 @@ int CREvtModel::reset() {
 void CREvtModel::releaseAnims() {
     vfunc_08();
     if (mData != nullptr) {
-        Scn_IsAnimActiveOrNull(mData);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mData);
         mData = nullptr;
     }
     if (mModel != nullptr) {
@@ -144,7 +142,7 @@ void CREvtModel::vfunc_04() {
 
 void CREvtModel::vfunc_08() {
     if (mPtr28 != nullptr) {
-        Scn_IsAnimActiveOrNull(mPtr28);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mPtr28);
         mPtr28 = nullptr;
     }
 }

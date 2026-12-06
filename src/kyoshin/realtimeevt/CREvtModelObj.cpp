@@ -43,7 +43,6 @@ extern u32 getScnCounter__Fv(void);
 
 extern CScnItemModel* Scn_SetupAnim(CScn* scn, void* data, int priority, int);
 extern void simRefreshFlag8(CScnItemModel* model, float frame);
-void simSetFlag2OnTree(CScnItemModel* self, u32 param);
 
 extern int labs(int);
 

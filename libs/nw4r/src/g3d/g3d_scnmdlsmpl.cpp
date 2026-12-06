@@ -571,8 +571,6 @@ void ScnMdlSimple::G3dProc(u32 task, u32 param, void* pInfo) {
     }
 }
 
-ICalcWorldCallback::~ICalcWorldCallback() {}
-
 } // namespace g3d
 } // namespace nw4r
 

@@ -23,6 +23,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp" // canonical nw4r warning-string decls
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the MoveImplGroundProbeA /
@@ -71,7 +72,7 @@ extern "C" void MoveImplResetFull(CfObjectImplMoveObj* self) {
         if (self != 0) {
             src = &self->field_0x0C;
         }
-        simRemoveWordFromBuf(actor->sub.field_98, src);
+        simRemoveWordFromBuf((CScnItemModel*)actor->sub.field_98, (u32)src);
     }
     if (self->vfE4() != 0) {
         CharEffDetachAllSlots(self->vfE4());
@@ -94,7 +95,7 @@ extern "C" void MoveImplPushEventId(CfObjectImplMoveObj* self) {
     if (self != 0) {
         src = &self->field_0x0C;
     }
-    simPushWordToBuf(id, src);
+    simPushWordToBuf((CScnItemModel*)id, (u32)src);
 }
 
 extern "C" void MoveImplNoopA(void) {}

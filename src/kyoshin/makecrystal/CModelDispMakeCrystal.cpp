@@ -139,7 +139,6 @@ void CrySupDrawLayout(void*, void*);
 void tickAnimFrame(void*);
 void MakeCrystal_DispatchState(CModelDispMakeCrystal*);
 void releaseAnimObj(void*, void*);
-bool Scn_IsAnimActiveOrNull(void*);
 void* Scn_SetupAnim(void*, int, int, ...);
 void simSetLeafFlag4000(void*, int);
 extern "C" void simAttachModel(void*, void*);
@@ -2182,8 +2181,8 @@ void MakeCrystal_ReleaseAnimObj(CModelDispMakeCrystal* self, u8* obj)
     if (*reinterpret_cast<u32*>(obj) == 0) return;
     releaseAnimObj(obj + 0x8, *reinterpret_cast<void**>(obj + 0x4));
     reinterpret_cast<CActParamAnim*>(obj + 0x8)->initAnimState();
-    Scn_IsAnimActiveOrNull(*reinterpret_cast<void**>(obj + 0x4));
-    Scn_IsAnimActiveOrNull(reinterpret_cast<void*>(*reinterpret_cast<u32*>(obj + 0x0)));
+    Scn_IsAnimActiveOrNull((CScnItemModel*)(*reinterpret_cast<void**>(obj + 0x4)));
+    Scn_IsAnimActiveOrNull((CScnItemModel*)(*reinterpret_cast<u32*>(obj + 0x0)));
     u8 i = 0;
     *reinterpret_cast<u32*>(obj + 0x0) = 0;
     // Release the 6 sub-buffers (stride 0xC stores pointer+flag pairs).
@@ -2581,7 +2580,7 @@ void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self)
             base[0x1c] = 0;
         }
         if (*reinterpret_cast<u32*>(base + 0x20) != 0) {
-            Scn_IsAnimActiveOrNull(*reinterpret_cast<void**>(base + 0x20));
+            Scn_IsAnimActiveOrNull((CScnItemModel*)(*reinterpret_cast<void**>(base + 0x20)));
             base[0x20] = 0;
         }
         if (*reinterpret_cast<u32*>(base + 0x28) != 0) {

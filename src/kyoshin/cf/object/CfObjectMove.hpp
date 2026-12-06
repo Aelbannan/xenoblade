@@ -160,7 +160,6 @@ extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e,
 // Region position sync + model sub-object helpers used by CfObjectMove_refreshPosition /
 // CfObjectMove_resetMoveTarget (ColiSetAxisBlockInverse) and CfObjectMove_initAnimTarget (simSetLeafDist7B0).
 extern "C" void ColiSetAxisBlockInverse(void* region, const float* vec);
-extern "C" void simSetLeafDist7B0(void* self, f32 value);
 // nw4r math sweep functions come from <nw4r/math.h>; the real C++ declarations
 // emit the retail mangled symbols.
 // Enemy-state query (mangled global C++ symbol func_800AD860__FPv; defined
@@ -260,7 +259,6 @@ extern "C" void __ct__8005A3FC(void* self, void* parent);
 // Model sub-object helper used by CfObjectMove_ensureAnimTargets's tail (defined in the
 // monolib scene library, same family as simSetFlag2OnTree in
 // CfObjectModel.hpp).
-extern "C" void simSetFlag1Tree(cf::CfObjectModelSub98* model, int flag);
 // CModelDisp release helper (defined in kyoshin/makecrystal/
 // CModelDispMakeCrystal.cpp, retail unmangled name). Called by
 // CfObjectMove_detachModelList for each +0xC8/+0xCC target while the

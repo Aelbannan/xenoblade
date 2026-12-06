@@ -176,7 +176,6 @@ extern "C" void blendAnimHeading(CActParamAnim* self);
 extern "C" void updateLeafDist(CActParamAnim* self);
 extern "C" void pushParamNode(void* data);
 extern "C" void* Scn_FindCamItem(void* obj, int index);
-extern "C" void simSetLeafDist7B0(void* self, f32 value);
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
 extern "C" void ScnRes_CopyEntryHead(void* out, int a);
 extern "C" void ScnRes_CopyEntryMid(void* out, int a);
@@ -443,7 +442,6 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam);
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 void* simGetLeafActData(void* object);
 extern "C" u32 GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(u8* resFile);
-extern "C" void simSetLeafDist7B0(void* self, f32 value);
 extern "C" void simRefreshFlag8(void* obj, f32 value);
 extern "C" void simBindChrAnimChain(void* obj, u32 resId, u32 animIdx, u16 frame, s16 half);
 extern "C" void simBindChrAnim(void* obj, u32 resId, u32 animIdx, u16 frame, u32 gateBit, u32 flag,
@@ -513,7 +511,6 @@ extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
 extern "C" void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
 extern "C" Quaternion* mulQuatSelf(Quaternion* self, const Quaternion* param);
 extern "C" void storeAnimQuat(void* self, void* src);
-extern "C" f32 simGetLeafDist7B0(u8* obj);
 // Global-scope C++ declaration: mangles to the retail symbol getScnHandle__Fv.
 void* getScnHandle();
 int ScnData_FwdBC9A0();

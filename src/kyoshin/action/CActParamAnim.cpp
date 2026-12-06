@@ -27,6 +27,7 @@
 #include <nw4r/math.h>
 #include <revolution/mtx/quat.h>
 #include <revolution/mtx/vec.h>
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 CActParamAnim::CActParamAnim() : field0C(0) {}
 
@@ -376,7 +377,7 @@ void CActParamAnim::callObjUpdate() {
 
 float CActParamAnim::getAttachedAnimScale() {
     void* obj = this->object3A0;
-    if (obj != 0) return simGetLeafDist7B0((u8*)obj);
+    if (obj != 0) return simGetLeafDist7B0((CScnItemModel*)obj);
     return 0.0f;
 }
 
@@ -555,9 +556,9 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
         // Rewind the previous anim's playback offset before switching.
         f32 v49c = view->field49C;
         if ((view->mData.mA260 & 0x1000) != 0)
-            simSetLeafDist7B0(view->object3A0, -v49c);
+            simSetLeafDist7B0((CScnItemModel*)view->object3A0, -v49c);
         else
-            simSetLeafDist7B0(view->object3A0, v49c);
+            simSetLeafDist7B0((CScnItemModel*)view->object3A0, v49c);
         view->field0C &= ~1u;
     }
 
@@ -668,7 +669,7 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
     }
     f32 speedVal = (speed27 * view->field388) * view->field38C;
     if ((view->mData.mA260 & 0x1000) != 0) speedVal = -speedVal;
-    simSetLeafDist7B0(view->object3A0, speedVal);
+    simSetLeafDist7B0((CScnItemModel*)view->object3A0, speedVal);
 
     if (((view->mData.mA264 & 0x10) != 0 || (view->mData.mA264 & 0x8) != 0) &&
         (view->mData.mA260 & 0x10) == 0 && (view->mData.mA260 & 0x8) == 0 &&
@@ -693,7 +694,7 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
             spd2 = (view->field448 / f2) / spdBase;
         }
         if ((view->mData.mA260 & 0x1000) != 0) spd2 = -spd2;
-        simSetLeafDist7B0(view->object3A0, (spd2 * view->field388) * view->field38C);
+        simSetLeafDist7B0((CScnItemModel*)view->object3A0, (spd2 * view->field388) * view->field38C);
     }
 
     if ((view->mData.mA260 & 0x80) != 0) {
@@ -1009,7 +1010,7 @@ extern "C" void updateLeafDist(CActParamAnim* self) {
     if (obj != 0) {
         if ((view->mData.mA260 & 0x4) != 0) {
             if (view->field390 == 0.0f) {
-                simSetLeafDist7B0(obj, 0.0f);
+                simSetLeafDist7B0((CScnItemModel*)obj, 0.0f);
             } else {
                 f32 divisor;
                 if ((view->field0C & 0x10000) != 0) {
@@ -1032,13 +1033,13 @@ extern "C" void updateLeafDist(CActParamAnim* self) {
                 if ((view->mData.mA260 & 0x1000) != 0) {
                     value = -value;
                 }
-                simSetLeafDist7B0(obj, value);
+                simSetLeafDist7B0((CScnItemModel*)obj, value);
             }
         } else {
             if ((view->mData.mA260 & 0x1000) != 0) {
-                simSetLeafDist7B0(obj, -(view->field388 * view->field38C));
+                simSetLeafDist7B0((CScnItemModel*)obj, -(view->field388 * view->field38C));
             } else {
-                simSetLeafDist7B0(obj, view->field388 * view->field38C);
+                simSetLeafDist7B0((CScnItemModel*)obj, view->field388 * view->field38C);
             }
         }
     }
@@ -3672,7 +3673,7 @@ extern "C" void steerAnimHead(CActParamAnim* self) {
 
     // Tail: decay the snap timer and swap in the stored snap value.
     if (testAnimBit13(getAnimChild(self)) == 0 && s->field4D0 > 0.0f) {
-        f32 dec = simGetLeafDist7B0(s->object3A0);
+        f32 dec = simGetLeafDist7B0((CScnItemModel*)s->object3A0);
         f32 rem = s->field4D0 - dec;
         s->field4D0 = rem;
         if (rem <= 0.0f) {

@@ -20,47 +20,10 @@ class ScnMdlSimple; // owner of the world-matrix array at +0xEC
 // monolib/math/CVec3.hpp, already included transitively).
 extern ml::CVec3 zero__Q22ml5CVec3;
 
-// Effect-act owner for the +0xA8/+0x44 chain (CfObject_getPosSample):
-// +0xA8 on the Nw4r scene model returns the embedded effect-act object,
-// whose +0x44 slot is the id-table lookup. Mirror of
-// libs/monolib/src/scn/CScnEffectActNw4r (same name, layout, and slot
-// order; kept in sync by hand). The monolib header cannot be included
-// here: its extern "C" free decls (Scn_IsAnimActiveOrNull,
-// simGetLeafActData, simSetFlag2OnTree) pin narrower arities that collide
-// with this TU's retail-accurate decls (2-arg simSetFlag2OnTree and the
-// void*-shaped simGetLeafActData). Slot map: retail vtable lbl_eu_8056EAD8
-// (build/us/asm/monolib/src/scn/CScnEffectActNw4r.s). The class is novtable
-// (ctor/dtor install the table manually), so this mirror emits nothing;
-// PROMOTE: move onto the monolib class once the arity conflict is resolved.
-struct CScnEffectAct;  // defined in the monolib header; pointer use only
-class __declspec(novtable) CScnEffectActNw4r {
-public:
-    CScnEffectActNw4r();
-    virtual ~CScnEffectActNw4r();
-    virtual void EffectActNw4rProbeAnimActive();                        // +0x0C release manager
-    virtual void EffectActNw4rMgrCallV04();                        // +0x10 manager v4 notify
-    virtual void EffectActNw4rSetLeafDist();                        // +0x14 manager detach
-    virtual void EffectActNw4rSetTreeFlag2();                        // +0x18 manager visibility
-    virtual void EffectActNw4rCallMgrV43();                        // +0x1C manager v43 notify
-    virtual void EffectActNw4rCallMgrV16();                        // +0x20 manager v16 query
-    virtual u8* EffectActNw4rGetLeafActData();                         // +0x24 manager act-data base
-    virtual void EffectActNw4rStoreMgrScalePos(const void* other);       // +0x28 copy position triplet
-    virtual u8* EffectActNw4rGetAct48() const;                   // +0x2C act slot +0x48
-    virtual u8* EffectActNw4rGetAct78() const;                   // +0x30 act slot +0x78
-    virtual u8* EffectActNw4rGetActB8() const;                   // +0x34 act slot +0xb8
-    virtual u8* EffectActNw4rGetActC4() const;                   // +0x38 act slot +0xc4
-    virtual CScnEffectAct* EffectActNw4rFindActGated(u32 idx) const; // +0x3C act lookup (flag-gated)
-    // +0x40 pin: the slot holds free-function EffectActNw4rGetActPosOut whose retail
-    // convention is (out, self, idx), not thiscall; this shape only
-    // reserves the position (nothing dispatches +0x40 via it).
-    virtual void EffectActNw4rGetActPosOut(ml::CVec3* out, u32 idx) const; // +0x40 act position triplet
-    virtual CScnEffectAct* EffectActNw4rFindActById(u32 idx) const; // +0x44 id-table act lookup
-
-    /* 0x04 */ void* mpMgr;
-    /* 0x08 */ CScnEffectAct* mActs[64];
-    /* 0x108 */ u16 mIds[64];
-    /* 0x188 */ u32 mCount;
-};
+// Effect-act owner for the +0xA8/+0x44 chain (CfObject_getPosSample): +0xA8 on
+// the Nw4r scene model returns its embedded CScnEffectActNw4r, whose +0x44 slot is
+// the id-table lookup.
+#include "libs/monolib/src/scn/CScnEffectActNw4r.hpp"
 
 namespace cf {
     // Sub-object at CfObjectModel+0x98: flag words read by CfModel_GetFlag7A8
@@ -92,7 +55,7 @@ namespace cf {
     // delete (CfResTboxImpl*)mSubObjB0 (cf. CfObjectTbox ctor, MWCC_PATTERNS
     // "Foreign sub-object dtor slot"), so no view is needed here.
     // (The +0xA8/+0x44 effect-act chain likewise goes through the real
-    // owner ::CScnEffectActNw4r, mirrored at global scope above.)
+    // owner ::CScnEffectActNw4r.)
 
     //min size: 0xbe
     class CfObjectModel : public CfObject {
@@ -243,7 +206,6 @@ struct CfObjectModelVec3 {
 // Imports (retail uses unmangled names; extern "C" so the linkage matches
 // the CfObjectMap.hpp declarations of the same helpers).
 // Releases a sub-object (used by CfObjectModel_UnkVirtualFunc1).
-extern "C" bool Scn_IsAnimActiveOrNull(void* ptr);
 // Fills the two output vectors for the model sub-object (used by
 // CfObject_UnkVirtualFunc56).
 extern "C" void TexMan_GetDefaultXf_0A44(cf::CfObjectModelSub98* obj, CfObjectModelVec3* outA, CfObjectModelVec3* outB);
@@ -254,7 +216,6 @@ extern "C" void lookupExwpTag();
 
 // C-linkage import from libs/monolib/src/scn/CScnItemModel.cpp (retail uses
 // the unmangled name); tail-called by CfModel_SyncVisFlag with the model sub-object.
-extern "C" void simSetFlag2OnTree(cf::CfObjectModelSub98* model, int flag);
 
 // operator delete (retail symbol __dl__FPv is the unmangled C name; declare
 // extern "C" so the bl reloc references exactly __dl__FPv).

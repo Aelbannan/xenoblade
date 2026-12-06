@@ -142,12 +142,10 @@ extern "C" void schedDetachChildSlot(void* effect, void* parent);
 // Model / animation
 extern "C" nw4r::g3d::ChrAnmResult* scnImN4AnimFn(void* model, const char* animName, f32 time);
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int, int, int, int);
-extern "C" void simSetLeafDist7B0(void* self, f32 value);
 extern "C" void simSetFlag2000Chain(void* model, int val);
 extern "C" void simBindChrAnim(void* model, void* animData, int, int, int, int, int);
 
 // Memory
-extern "C" bool Scn_IsAnimActiveOrNull(void* ptr);
 extern "C" void* Scn_InitGlobalA(void* global, void* bdat, int val);
 
 // Random

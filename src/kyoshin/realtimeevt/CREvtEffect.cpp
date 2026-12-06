@@ -11,6 +11,7 @@
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 static const char* effTgt = "effTgt";
 static const char* effAtr = "effAtr";
@@ -86,11 +87,11 @@ cf::CREvtEffect::~CREvtEffect() {
         EffSched_LookupB(&lbl_eu_8065FC18, mBdatData);
     }
     if (mMaterial != 0) {
-        Scn_IsAnimActiveOrNull(mMaterial);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mMaterial);
         mMaterial = 0;
     }
     if (mModel != 0) {
-        Scn_IsAnimActiveOrNull(mModel);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mModel);
         mModel = 0;
     }
 }
@@ -101,7 +102,7 @@ cf::CREvtEffect::~CREvtEffect() {
 // ============================================================================
 void cf::CREvtEffect::vfunc_08() {
     if (mAnim28 != 0) {
-        Scn_IsAnimActiveOrNull(mAnim28);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mAnim28);
         mAnim28 = 0;
     }
 }
@@ -372,7 +373,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
 
         // Free the old model when no new source is provided.
         if (src == 0 && mModel != 0) {
-            Scn_IsAnimActiveOrNull(mModel);
+            Scn_IsAnimActiveOrNull((CScnItemModel*)mModel);
             mModel = 0;
         }
     }
@@ -385,7 +386,7 @@ void cf::CREvtEffect::initModel(void* src, void* bdatEntry) {
                 &lbl_eu_80503800[0], &handle, 0);
 
         mModel = scnImN4BuildByIdx((u8*)gmScene, (u8*)handle, 1, 1, 0, 0x50);
-            simSetLeafDist7B0(mModel, 1.0f);
+            simSetLeafDist7B0((CScnItemModel*)mModel, 1.0f);
             ((CLibLayoutModel*)mModel)->mFlags |= 4;
 
             // Bind the three anim nodes by name.

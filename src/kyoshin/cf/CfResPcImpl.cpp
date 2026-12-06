@@ -1065,7 +1065,7 @@ u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[1]);
         if (!(self->field_00->field_68 & 0x100000)) {
             for (int i = 0; i < 2; i++) {
                 if (self->field_00->field_6F8[i] != 0) {
-                    simSetFlag2OnTree((cf::CfObjectModelSub98*)self->field_00->field_6F8[i], 0);
+                    simSetFlag2OnTree((CScnItemModel*)self->field_00->field_6F8[i], 0);
                 }
             }
         }

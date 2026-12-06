@@ -753,7 +753,6 @@ struct CEffectInst {
     /* 0x5A */ u8 mPad5A[0x2];
     /* 0x5C */ s32 mMode;
 };
-float simGetLeafDist7B0(void* obj);
 void CfObjectMove_setMoveSpeed(void* player, float value);
 
 void spreadChainArtsHits(void* self, void* target, void* attacker, void* move);

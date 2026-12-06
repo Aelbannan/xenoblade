@@ -14,7 +14,6 @@ extern const char* lbl_eu_80663C88;
 // C-ABI imports (retail symbols are unmangled func_* names; declared here so
 // the call relocs keep the C names verbatim).
 const char* mdlAnmUVGetGlobal74();   // second-eye material-name prefix (CMdlAnmUV.cpp)
-extern "C" f32 simGetLeafDist7B0(void* model); // owner-model scale query (CScnItemModel.cpp)
 
 // Minimal owner-model view (defined in CMdlAnmEye.cpp).
 struct CMdlAnmEyeModel;

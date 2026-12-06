@@ -16,6 +16,7 @@
 #undef getPlayer__Q22cf13CfGameManagerFi
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 void ModelDispUpdateSlots(CModelDisp* self);
 __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self);
@@ -102,20 +103,20 @@ void ModelDispTeardownSlot(void* self, CActParamHolder* h) {
             reinterpret_cast<CActParamAnim*>(&h->actParams[i])->initAnimState();
         }
     }
-    Scn_IsAnimActiveOrNull(h->unk_55C);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)h->unk_55C);
     h->unk_55C = NULL;
     for (u8 i = 0; i < 2; i++) {
         if (h->animModelPtrs[i] != NULL) {
-            Scn_IsAnimActiveOrNull((CModelDispObj*)h->animModelPtrs[i]);
+            Scn_IsAnimActiveOrNull((CScnItemModel*)h->animModelPtrs[i]);
             h->animModelPtrs[i] = NULL;
         }
     }
     releaseAnimObj(&h->actParam, h->field_0x04);
     releaseAnimObj(&h->actParam, h->field_0x08);
     reinterpret_cast<CActParamAnim*>(&h->actParam)->initAnimState();
-    Scn_IsAnimActiveOrNull(h->field_0x04);
-    Scn_IsAnimActiveOrNull(h->field_0x08);
-    Scn_IsAnimActiveOrNull((CModelDispObj*)h->field_0x00);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)h->field_0x04);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)h->field_0x08);
+    Scn_IsAnimActiveOrNull((CScnItemModel*)h->field_0x00);
     h->field_0x00 = NULL;
 }
 #pragma pop

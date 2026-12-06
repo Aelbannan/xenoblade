@@ -250,7 +250,7 @@ void cf::CfObjectModel::CfObjectModel_teardownModel() {
 // at that slot is releaseModelSub (novtable; dispatch is positional).
 void cf::CfObjectModel::CfObjectModel_UnkVirtualFunc1() {
     if (mSubObj98 != 0) {
-        Scn_IsAnimActiveOrNull(mSubObj98);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mSubObj98);
         mSubObj98 = 0;
     }
 }
@@ -700,7 +700,7 @@ void* cf::CfObjectModel::CfObjectModel_getModelName() {
 void CfModel_SyncVisFlag(cf::CfObjectModel* self, u32 flag) {
     cf::CfObjectModelSub98* sub = self->mSubObj98;
     if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
-        simSetFlag2OnTree(sub, flag);
+        simSetFlag2OnTree((CScnItemModel*)sub, flag);
     }
 }
 
@@ -715,7 +715,7 @@ void cf::CfObjectModel::CfObject_UnkVirtualFunc66(int flag) {
     }
     cf::CfObjectModelSub98* sub = this->mSubObj98;
     if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != flag) {
-        simSetFlag2OnTree(sub, flag);
+        simSetFlag2OnTree((CScnItemModel*)sub, flag);
     }
 }
 
@@ -734,7 +734,7 @@ void cf::CfObjectModel::CfObject_setVisibleFlag(int flag) {
     int bit20 = (this->mFlags68 >> 20) & 1;
     cf::CfObjectModelSub98* sub = this->mSubObj98;
     if (sub != 0 && ((sub->field_7A4 >> 1) & 1) != ((flag != 0) && (bit20 != 0))) {
-        simSetFlag2OnTree(sub, (flag != 0) && (bit20 != 0));
+        simSetFlag2OnTree((CScnItemModel*)sub, (flag != 0) && (bit20 != 0));
     }
 }
 

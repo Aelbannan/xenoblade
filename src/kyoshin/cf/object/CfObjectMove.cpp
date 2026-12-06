@@ -30,6 +30,8 @@
 #include "monolib/util/MemManager.hpp"
 #include <nw4r/math.h>
 #include <math.h>
+#include "libs/monolib/src/scn/CScnItemModelNw4r.hpp"
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 
 // Novtable dispatch view of cf::CfCam through slot +0x60 (cfCam_loadUnk164).
 // Full CfCam.hpp cannot be included in this TU: its extern "C" imports clash
@@ -525,14 +527,14 @@ void cf::CfObjectMove::CfObjectModel_releaseModelList() {
         if (this->mTarget[0] != 0) {
             releaseAnimObj(this->mTarget[0], reinterpret_cast<void*>(list9C));
         }
-        Scn_IsAnimActiveOrNull(reinterpret_cast<void*>(list9C));
+        Scn_IsAnimActiveOrNull((CScnItemModel*)list9C);
         list9C = 0;
     }
     if (this->mField6D4 != 0) {
         if (this->mTarget[0] != 0) {
             releaseAnimObj(this->mTarget[0], this->mField6D4);
         }
-        Scn_IsAnimActiveOrNull(this->mField6D4);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)this->mField6D4);
         this->mField6D4 = 0;
     }
     // Base +0x17C: retail reloc spells UnkVirtualFunc2 (Model's empty stub);
@@ -559,7 +561,7 @@ void cf::CfObjectMove::CfObjectMove_detachModelList() {
                 releaseAnimObj(t, mField6D8);
             }
         }
-        Scn_IsAnimActiveOrNull(mField6D8);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mField6D8);
         mField6D8 = 0;
         mField704 = 0;
     }
@@ -606,7 +608,7 @@ extern "C" void CfObjectMove_attachMoveRegion(cf::CfObjectMove* self) {
     u32 flags = self->mFlags68;
     self->mFlags68 = (flags & ~0x4000u) | 0x00102000u;
     if (self->mSubObj98 != 0) {
-        simSetFlag2OnTree(self->mSubObj98, 1);
+        simSetFlag2OnTree((CScnItemModel*)self->mSubObj98, 1);
     }
     if (sEneColiProbe != 0) {
         ColiListAppend(sEneColiProbe, self->_60C_region);
@@ -1105,7 +1107,7 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     if ((self->mFlags68 & 0x2000000) != 0) {
         ((cf::CfObject*)self)->CfObject_setMoveReadyFlag(1);
     }
-    simSetLeafDist7B0(self->mSubObj98, 1.0f);
+    simSetLeafDist7B0((CScnItemModel*)self->mSubObj98, 1.0f);
     // Real spelling for slot 0x168 (inline alias in CfObject.hpp;
     // identical virtual dispatch to CfObject_syncModelRate).
     self->CfObject_syncModelRate(self->field_A0);
@@ -1181,8 +1183,12 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     }
 }
 
-// retail: lhz r0,0x1678(r3); extrwi r3,r0,1,28 = ((u16 at +0x1678)>>3)&1
-extern "C" u32 CfObjectMove_getStatusBit1678(void* self) { return (*(const u16*)((const char*)self + 0x1678) >> 3) & 1; }
+// CScnItemModelNw4r::vfunc54 (vtable slot 0x54): the maru shadow's flag bit 3
+// (u16 at +0x1678 = mMaruShadow + 0x28). Retail keeps this member's copy here
+// (link order), like CScnItemModel's 0x78/0xC4/0xC8 in kyoshin TUs.
+int CScnItemModelNw4r::vfunc54() {
+    return (*(const u16*)((const char*)this + 0x1678) >> 3) & 1;
+}
 
 // Walk the two +0x6F8 animation slots; when the matching +0xC8/+0xCC
 // target is missing, allocate and construct it (field_378 = slot index,
@@ -1235,7 +1241,7 @@ extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
         }
     }
     if (self->mSubObj98 != 0) {
-        simSetFlag1Tree(self->mSubObj98, 1);
+        simSetFlag1Tree((CScnItemModel*)self->mSubObj98, 1);
     }
 }
 
@@ -1963,7 +1969,7 @@ void CfObjectMove_setModelListLock(cf::CfObjectMove* self, int flag) {
             if (self->mTarget[0] != 0) {
                 releaseAnimObj(self->mTarget[0], self->mField6D4);
             }
-            Scn_IsAnimActiveOrNull(self->mField6D4);
+            Scn_IsAnimActiveOrNull((CScnItemModel*)self->mField6D4);
             self->mField6D4 = 0;
         }
         self->field_0x6C &= ~0x10000;
@@ -2327,7 +2333,7 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
                     CharEffDetachBySubId((CCharEffect*)q, (CScnItemModel*)self->mField6F8[index]);
                 }
             }
-            Scn_IsAnimActiveOrNull(self->mField6F8[index]);
+            Scn_IsAnimActiveOrNull((CScnItemModel*)self->mField6F8[index]);
             self->mField6F8[index] = 0;
         }
         if (index == 1) {
@@ -2376,7 +2382,7 @@ void cf::CfObjectMove::CfObjectModel_setModelVisible(int flag) {
     for (int i = 0; i < 2; i++) {
         cf::CfObjectModelSub98* s = (cf::CfObjectModelSub98*)this->mField6F8[i];
         if (s != 0 && (((s->field_7A4 >> 1) & 1) != flag)) {
-            simSetFlag2OnTree(s, flag);
+            simSetFlag2OnTree((CScnItemModel*)s, flag);
         }
     }
 }

@@ -1,6 +1,7 @@
 // Auto-scaffolded catalog TU for kyoshin/realtimeevt/CREvtCamera
 // High-level C/C++ reconstruction.
 
+#include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "kyoshin/realtimeevt/CREvtCamera.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "monolib/math/CVec4.hpp"
@@ -13,7 +14,6 @@
 extern "C" {
     void cfCam_setClear04(void* mgr, u32 mask, int flag);
     CScnItemModel* Scn_SetupAnim(u32 global, u8* handle, int flag, int flag2);
-    bool Scn_IsAnimActiveOrNull(void* ptr);
     void* Scn_InitGlobalA(void* mgr, void* param, int flag);
     void ScnCamLoadMtx(CREvtCamObj* camObj, const f32 mtx[3][4]);
     CREvtCamObj* Scn_FindCamItem(u32 mgr, int a);
@@ -109,11 +109,11 @@ cf::CREvtCamera::~CREvtCamera() {
     vfunc_08();
 
     if (mField20) {
-        if (gmScene) Scn_IsAnimActiveOrNull((void*)mField20);
+        if (gmScene) Scn_IsAnimActiveOrNull((CScnItemModel*)mField20);
         mField20 = 0;
     }
     if (mField1C) {
-        if (gmScene) Scn_IsAnimActiveOrNull((void*)mField1C);
+        if (gmScene) Scn_IsAnimActiveOrNull((CScnItemModel*)mField1C);
         mField1C = 0;
     }
 }
@@ -251,7 +251,7 @@ ScnCamLoadMtx((CREvtCamObj*)camObj, (const f32 (*)[4])mMatrix58);
 // ============================================================================
 void cf::CREvtCamera::vfunc_08() {
     if (mField24) {
-        Scn_IsAnimActiveOrNull((void*)mField24);
+        Scn_IsAnimActiveOrNull((CScnItemModel*)mField24);
         mField24 = 0;
     }
 }

@@ -87,14 +87,12 @@ extern "C" {
 
 
     // ---- scene / resource helpers ----
-    bool Scn_IsAnimActiveOrNull(void* ptr);
     void* scnLgtCreateEnvController(CScnEnvLgtCtrlResList* mgr, const void* name, int flag);
     void scnLgtRemoveLgtItem(CScnEnvLgtCtrlResList* mgr, void* resource);
     void scnLgtPushLgtValue(CScnEnvLgtCtrlResList* mgr, u16 value, float amount);
     void* Scn_InitGlobalB(void* r3, void* r4, void* r5);
     void* scnImN4BuildByIdx(void* r3, void* r4, u32 r5, u32 r6, u32 r7, u32 r8);
     void CfModel_InstallSub(void* r3, void* r4);
-    void simSetLeafDist7B0(void* self, f32 value);
     void* getHandleMEM1__Q23mtl10MemManagerFv();
 
     // ---- CfRes helpers ----

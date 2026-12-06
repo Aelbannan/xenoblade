@@ -13,149 +13,16 @@
 #include "monolib/util/MemManager.hpp"
 #include "decomp.h"
 
-// NOTE: this TU cannot include monolib/data_vtables.hpp -- its 0-arg
-// `extern "C" void __dt__9CViewRootFv();` declaration collides under C
-// linkage with the freestanding destructor definition below (MWCC 10197,
-// same class of conflict as the __dt__11CWorkThreadFv note in that header).
-// The symbols this TU needs are therefore declared here directly.
-extern "C" {
-extern void* __RTTI__10IWorkEvent;
-extern void* __RTTI__11CWorkThread;
-bool WorkEvent1__10IWorkEventFPvPCc(IWorkEvent*, UNKTYPE*, const char*);
-bool OnFileEvent__10IWorkEventFP10CEventFile(IWorkEvent*, CEventFile*);
-bool WorkEvent3__10IWorkEventFPv(IWorkEvent*, UNKTYPE*);
-bool WorkEvent4__10IWorkEventFv(IWorkEvent* self);
-void OnPauseTrigger__10IWorkEventFb(IWorkEvent*, bool);
-bool WorkEvent6__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent7__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent8__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent9__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent10__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent11__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent12__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent13__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent14__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent15__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent16__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent17__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent18__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent19__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent20__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent21__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent22__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent23__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent24__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent25__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent26__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent27__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent28__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent29__10IWorkEventFv(IWorkEvent* self);
-bool WorkEvent30__10IWorkEventFv(IWorkEvent* self);
-void WorkEvent31__10IWorkEventFv(IWorkEvent* self);
-void wkUpdate__11CWorkThreadFv(CWorkThread* self);
-void wkRender__11CWorkThreadFv(CWorkThread* self);
-void wkRenderAfter__11CWorkThreadFv(CWorkThread* self);
-bool wkStandbyExceptionRetry__11CWorkThreadFUl(CWorkThread*, WORK_ID wid);
-bool wkStandbyLogin__9CViewRootFv(CViewRoot* self);
-bool wkStandbyLogout__9CViewRootFv(CViewRoot* self);
-extern void __dt__11CWorkThreadFv(void*, int);
-extern void* __dt__9CViewRootFv(void*, int);
-}
-
-// === Blob monolibdata1/1d dissolve: CViewRoot.cpp owns .rodata 0x80522660-
-// 0x80522678, .sdata 0x806635A8-0x806635B0, .data 0x8056B710-0x8056B7C8,
-// .sbss 0x806655D0-0x806655D8. ===
-// RTTI name strings (.rodata): two 12-byte "CViewRoot" objects at 0x80522660 /
-// 0x8052266C (lbl_eu_8052266C is the create() view name). Declared with
-// __declspec(align(4)) so MWCC packs them 4-aligned (a plain char[12] would
-// get 16-byte 8-aligned slots and overshoot the retail 0x18 range).
-__declspec(align(4)) const char lbl_eu_80522660[12] = {0x43,0x56,0x69,0x65,0x77,0x52,0x6F,0x6F,0x74,0x00,0x00,0x00};  /* "CViewRoot\0\0\0" */
-__declspec(align(4)) const char lbl_eu_8052266C[12] = {0x43,0x56,0x69,0x65,0x77,0x52,0x6F,0x6F,0x74,0x00,0x00,0x00};  /* "CViewRoot\0\0\0" */
-extern u32 lbl_eu_8056B7B0[6];  // class-info, defined below
-// RTTI locator (.sdata, 8): { name, class-info }.
-extern "C" u32 lbl_eu_806635A8[2] = { (u32)&lbl_eu_80522660, (u32)&lbl_eu_8056B7B0 };
-// CViewRoot vtable (.data, 0xA0). Defined BEFORE the class-info so the .data
-// emission order matches retail (vtable @0x8056B710, class-info @0x8056B7B0).
-u32 lbl_eu_8056B710[0xA0 / 4] = {
-    (u32)&lbl_eu_806635A8, 0, (u32)&__dt__9CViewRootFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__10IWorkEventFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    (u32)&wkUpdate__11CWorkThreadFv, (u32)&wkRender__11CWorkThreadFv,
-    (u32)&wkRenderAfter__11CWorkThreadFv, (u32)&wkStandbyLogin__9CViewRootFv,
-    (u32)&wkStandbyLogout__9CViewRootFv, (u32)&wkStandbyExceptionRetry__11CWorkThreadFUl,
-};
-// CViewRoot class-info (.data, 0x18): [RTTI(IWorkEvent), 0, RTTI(CWorkThread),
-// 0, 0, 0].
-u32 lbl_eu_8056B7B0[6] = {
-    (u32)&__RTTI__10IWorkEvent, 0, (u32)&__RTTI__11CWorkThread, 0, 0, 0,
-};
-
 // sbss data owned by this TU: the root pointer and the render-disable flag.
 // The remaining three bytes of the retail 8-byte slot are linker tail padding.
 CViewRoot* CViewRoot::spInstance;
 u8 CViewRoot::sRenderViewDisabled;
 
-// NOTE: no CViewRoot ctor is defined here -- the retail split has no
-// __ct__9CViewRoot symbol (create() constructs the object manually and the
-// member-init list never runs the reslist<WORK_ID> default ctor, which would
-// pull the reslist<_reslist_base<Ul>> vtables/RTTI into this TU's data
-// sections; the retail linker GC'd those weak emissions).
-//
-// The destructor follows the freestanding-D1 recipe (MWCC_CASES:
-// CMenuBattleDamage / CDeviceFontLoader): writing it as a C++ member dtor
-// makes MWCC append the implicit reslist<WORK_ID> member destruction AFTER
-// the user body (duplicate block + wrong order vs retail's member-first
-// layout). The freestanding form emits each sub-object cleanup exactly once,
-// in retail order: history reslist, then pools pool2/pool1/pool0, then the
-// CWorkThread base dtor.
-extern "C" void* __dt__9CViewRootFv(void* selfPtr, int flag) {
-    CViewRoot* self = (CViewRoot*)selfPtr;
-    if (self != nullptr) {
-        CViewRoot::spInstance = nullptr;
-
-        // The history member is a real reslist<WORK_ID>; a qualified call to
-        // the base virtual destructor emits the base vptr store and the ring
-        // teardown itself. The outer self-guard plus the destructor's own
-        // this-guard reproduce retail's double-beq D2-into-D1 shape.
-        reslist<WORK_ID>* hist = &self->mViewHistory;
-        if (hist != nullptr) {
-            hist->_reslist_base<WORK_ID>::~_reslist_base();
-        }
-
-        // Reset the three render pools (retail order: pool2, pool1, pool0).
-        if (&self->mPool2 != nullptr) {
-            self->mPool2.mUsed = 0;
-            self->mPool2.mList = nullptr;
-        }
-        if (&self->mPool1 != nullptr) {
-            self->mPool1.mUsed = 0;
-            self->mPool1.mList = nullptr;
-        }
-        if (&self->mPool0 != nullptr) {
-            self->mPool0.mUsed = 0;
-            self->mPool0.mList = nullptr;
-        }
-
-        __dt__11CWorkThreadFv(self, 0);
-        if (flag > 0) {
-            ::operator delete(self);
-        }
-    }
-    return self;
+// Members are torn down in reverse order after the body: the history
+// reslist, then the three render pools (pool2, pool1, pool0), then the
+// CWorkThread base.
+CViewRoot::~CViewRoot() {
+    spInstance = nullptr;
 }
 
 CViewRoot* CViewRoot::getInstance() {
@@ -926,17 +793,9 @@ CViewRootPool::CViewRootPool(u32 capacity) {
     mList = NULL;
 }
 
-static inline void* initViewRootVptr(CViewRoot* root) {
-    *(void**)root = lbl_eu_8056B710;
-    return root;
-}
-
 CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
     : CWorkThread(pName, pParent, 0x80),
-      mPool0((initViewRootVptr(this), 0x20)), mPool1(0x20), mPool2(0x20) {
-    u32 historyIndex;
-    u32 historyNode;
-
+      mPool0(0x20), mPool1(0x20), mPool2(0x20) {
     mCurrentView = NULL;
     mAttachedProc0 = NULL;
     mAttachedProc1 = NULL;
@@ -944,21 +803,12 @@ CViewRoot::CViewRoot(const char* pName, CWorkThread* pParent)
     spInstance = this;
     mType = THREAD_CVIEWROOT;
 
-    // Inlined reslist<WORK_ID>::reserve: array-new the node pool, clear every
-    // node's mNext link, then publish the capacity.
-    mViewHistory.mList =
-        (_reslist_node<WORK_ID>*)mtl::MemManager::allocate_array(0x600, mAllocHandle);
-    for (historyIndex = 0; historyIndex < 8; historyIndex++) {
-        for (historyNode = 0; historyNode < 16; historyNode++) {
-            mViewHistory.mList[historyIndex * 16 + historyNode].mNext = NULL;
-        }
-    }
-    mViewHistory.mCapacity = 0x80;
+    mViewHistory.reserve(mAllocHandle, 0x80);
     sRenderViewDisabled = 0;
 }
 
 CViewRoot* CViewRoot::create(CWorkThread* pParent) {
-    const char* name = lbl_eu_8052266C;
+    const char* name = "CViewRoot";
     CViewRoot* root = (CViewRoot*)mtl::MemManager::allocate(
         0x520, CWorkThreadSystem::getWorkMem());
 

@@ -97,10 +97,6 @@ CROSS_TU_KEYS: dict[str, tuple[str, str]] = {
         "D_shared_pool_hub",
         "Owns shared monolib .sdata2/.rodata/.sdata hub labels (add_symbols) plus switch addend_patches.",
     ),
-    "CLib.o": (
-        "D_cross_tu_data_owner",
-        "Shared @stringBase0 -> lbl_eu_80522F88 owned by CException.cpp plus -RTTI off.",
-    ),
     "CBattleManager.o": (
         "D_cross_tu_data_owner",
         "Shared @stringBase0 -> lbl_eu_804FCC78 (CfObjectEnumList.cpp), add_symbols, and oversized .data/.rodata/.sdata2.",

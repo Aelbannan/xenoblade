@@ -1,28 +1,11 @@
 #include "monolib/lib.hpp"
 #include "monolib/device.hpp"
 #include "monolib/work.hpp"
-#include "monolib/data_vtables.hpp"
-
-// RTTI descriptor pair for the CLib typeinfo object (defined in the CGXCache
-// .sdata2 pool, lbl_eu_8066A4C8).
-extern u32 lbl_eu_8066A4C8[2];
-
-// CLib vtable, defined explicitly at the bottom of this TU (novtable class).
-struct IWorkEventVtbl;
-extern IWorkEventVtbl lbl_eu_8056CDA0;
-
-// Forward decls: the vtable's typeinfo word points at the .sdata pair, which
-// points at the RTTI base-list array (both defined at the bottom of this TU).
-extern u32 lbl_eu_80663788[2];
-extern u32 lbl_eu_8056CE40[6];
 
 CLib* CLib::spInstance;
 #include <decomp.h>
 
 CLib::CLib(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, MAX_CHILD) {
-    // novtable: assign the retail vtable label explicitly (CToken/CWorkThread
-    // recipe) so the inlined/out-of-line ctor stores stay byte-identical.
-    *(IWorkEventVtbl**)this = &lbl_eu_8056CDA0;
     spInstance = this;
     mType = THREAD_CLIB;
 }
@@ -115,57 +98,3 @@ CLib* CLib::create(){
     CLib* lib = CREATE_WORKTHREAD(CLib, CWorkControl::getInstance());
     return lib;
 }
-
-// Data owned by this TU (blob monolibdata2 dissolve).
-//
-// .data 0x8056CDA0: CLib vtable (0xA0), defined explicitly because the class
-// is __declspec(novtable). Word 0 is the typeinfo pointer to the .sdata pair
-// lbl_eu_8056CDA0 -> lbl_eu_80663788 below (-RTTI off suppresses it in the
-// auto-emitted form).
-//
-// .data 0x8056CE40: lbl_eu_8056CE40 RTTI base-list array (0x18)
-// { &__RTTI__10IWorkEvent, 0, &__RTTI__11CWorkThread, 0, 0, 0 }.
-//
-// .sdata 0x80663788: lbl_eu_80663788 CLib typeinfo pair (0x8)
-// { &lbl_eu_8066A4C8 (CGXCache .sdata2 pool), &lbl_eu_8056CE40 }.
-//
-// The string literals MWCC pools into local .rodata ship from the shared
-// CException.cpp pool lbl_eu_80522F88: renamed + stripped by the UNIT_RULES
-// entry in tools/postprocess_reloc_names.py.
-extern "C" void __dt__4CLibFv(CLib* ths, int);
-extern "C" bool wkStandbyLogin__4CLibFv(CLib* self);
-extern "C" bool wkStandbyLogout__4CLibFv(CLib* self);
-
-IWorkEventVtbl lbl_eu_8056CDA0 = {
-    (u32)&lbl_eu_80663788[0], 0, (u32)&__dt__4CLibFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__10IWorkEventFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    (u32)&wkUpdate__11CWorkThreadFv, (u32)&wkRender__11CWorkThreadFv,
-    (u32)&wkRenderAfter__11CWorkThreadFv, (u32)&wkStandbyLogin__4CLibFv,
-    (u32)&wkStandbyLogout__4CLibFv, (u32)&wkStandbyExceptionRetry__11CWorkThreadFUl,
-};
-
-u32 lbl_eu_8056CE40[6] = {
-    (u32)&__RTTI__10IWorkEvent, 0,
-    (u32)&__RTTI__11CWorkThread, 0,
-    0, 0,
-};
-
-u32 lbl_eu_80663788[2] = {
-    (u32)lbl_eu_8066A4C8,
-    (u32)lbl_eu_8056CE40,
-};

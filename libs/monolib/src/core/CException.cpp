@@ -155,7 +155,7 @@ CException* CException::createException(CWorkThread* pThread, const wchar_t* mes
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
         result = (CException*)mtl::MemManager::allocate(0x218, handle);
         if (result != nullptr) {
-            new (result) CException("CException\0\0CLibHbm\0CLibG3d\0CLibLayout\0CLibVM\0CLibStaticData\0\203\215\203\117\203\101\203\105\203\147\202\311\216\270\224\163\202\265\202\334\202\265\202\275\0CLib\0", parent);
+            new (result) CException("CException", parent);
         }
         CWorkUtil::entryWork(result, parent, false);
         result->unk1E4 = view->mWorkID;
@@ -165,7 +165,7 @@ CException* CException::createException(CWorkThread* pThread, const wchar_t* mes
         mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
         result = (CException*)mtl::MemManager::allocate(0x218, handle);
         if (result != nullptr) {
-            new (result) CException("CException\0\0CLibHbm\0CLibG3d\0CLibLayout\0CLibVM\0CLibStaticData\0\203\215\203\117\203\101\203\105\203\147\202\311\216\270\224\163\202\265\202\334\202\265\202\275\0CLib\0", parent);
+            new (result) CException("CException", parent);
         }
         CWorkUtil::entryWork(result, parent, false);
         exception = result->validateExceptionType();

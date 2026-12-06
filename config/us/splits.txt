@@ -6365,7 +6365,7 @@ monolib/src/core/CDrawGX.cpp:
 monolib/src/core/CException.cpp:
 	.bss	start:0x80657B50 end:0x80657FD8
 	.data	start:0x8056CCE0 end:0x8056CDA0
-	.rodata	start:0x80522F70 end:0x80522FD8
+	.rodata	start:0x80522F70 end:0x80522F88
 	.sbss       start:0x806656C0 end:0x806656D0
 	.sdata	start:0x80663780 end:0x80663788
 	.text	start:0x8045BC8C end:0x8045D280
@@ -6377,9 +6377,11 @@ monolib/src/core/CViewRectDataCore.cpp:
 
 monolib/src/lib/CLib.cpp:
 	.data	start:0x8056CDA0 end:0x8056CE58
+	.rodata	start:0x80522F88 end:0x80522FD8
 	.sdata	start:0x80663788 end:0x80663790
 	.text	start:0x8045D3A0 end:0x8045D840
 	.sbss       start:0x806656D0 end:0x806656D4
+	.sdata2     start:0x8066A4C8 end:0x8066A4D0
 monolib/src/lib/CLibCri.cpp:
 	.data	start:0x8056CE58 end:0x8056CF48
 	.rodata	start:0x80522FD8 end:0x80523008
@@ -6397,20 +6399,21 @@ monolib/src/lib/CLibCriMoviePlay.cpp:
 monolib/src/lib/CLibCriStreamingPlay.cpp:
 	.sdata2     start:0x8066A508 end:0x8066A528
 	.data	start:0x8056D028 end:0x8056D0F0
-	.rodata	start:0x80523050 end:0x80523138
+	.rodata	start:0x80523050 end:0x80523118
 	.sbss	start:0x806656E8 end:0x806656F0
 	.sdata	start:0x806637A0 end:0x806637B0
 	.text	start:0x8045F418 end:0x80461194
 monolib/src/lib/CLibG3d.cpp:
 	.data	start:0x8056D0F0 end:0x8056D1A8
 	.sbss       start:0x806656F0 end:0x806656F4
-	.sdata	start:0x806637B0 end:0x806637C8
+	.sdata	start:0x806637B0 end:0x806637B8
 	.text	start:0x80461194 end:0x80461398
+	.sdata2     start:0x8066A528 end:0x8066A530
 monolib/src/lib/CLibHbm.cpp:
 	.data	start:0x8056D1A8 end:0x8056D260
-	.rodata	start:0x80523138 end:0x80523190
+	.rodata	start:0x80523118 end:0x80523190
 	.sbss       start:0x806656F8 end:0x80665708
-	.sdata	start:0x806637C8 end:0x806637D0
+	.sdata	start:0x806637B8 end:0x806637D0
 	.text	start:0x80461398 end:0x80462520
 	.sdata2        start:0x8066A530 end:0x8066A568
 monolib/src/lib/CLibHbmControl.cpp:

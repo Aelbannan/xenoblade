@@ -567,3 +567,15 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   `CMdlMaterial_mtIris03Name` strlen dead-strip hack is gone.
 - CMdlMaterial still has a hand vtable: its .data holds the vtable before 8 g3d_resmat_ac.h assert
   strings that are hand bytes; converting it needs those asserts to be real inline accessors too.
+
+## VT-CLIB / VT-VIEWROOT / VT-LIBG3D (2026-12-06)
+
+- CLib, CViewRoot and CLibG3d are real CWorkThread subclasses (novtable, hand vptr store and hand
+  vtable/RTTI removed; `-RTTI off` and the CLib reloc-name/retire rules dropped). CLib gains 3 ✓,
+  CViewRoot's dtor is ✓, CLibG3d is fully ✓. The `CException("CException\0\0CLibHbm…")` literal
+  hack is gone; CLib owns its own name pool (us splits follow jp).
+- CLibHbm owns its "hbm/jp|nd/hbm.arc" pointer globals and `sCurWpadChannel` again (they had been
+  parked in CLibCriStreamingPlay / a #define).
+- CViewRoot::create is still ✗ (0x1f0 vs 0x21c, the ctor inline differs).
+- CWorkControl deferred: its literal pool holds flow names (CWorkFlowTvMode etc.) with no class
+  anywhere in the tree, so the real RTTI/name order cannot be reproduced until those classes exist.

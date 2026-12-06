@@ -1287,16 +1287,6 @@ UNIT_RULES: dict[str, UnitRules] = {
         # duplicate _reslist_base string tail, drop the sbss pad.)
         set_data_align=((".rodata", 4), (".sdata", 4), (".sbss", 4)),
     ),
-    "monolib/src/lib/CLib.o": UnitRules(
-        # monolibdata2 dissolve: the TU defines the retail vtable
-        # (lbl_eu_8056CDA0, class is __declspec(novtable)), the RTTI base-list
-        # array (lbl_eu_8056CE40) and the .sdata typeinfo pair (lbl_eu_80663788)
-        # in source. The string literals MWCC pools into local .rodata ship
-        # from the CException.cpp pool lbl_eu_80522F88 — rename then strip so
-        # the relocs resolve to the shared pool at link.
-        exact_renames=(("@stringBase0", "lbl_eu_80522F88"),),
-        extern_data_sections=(".rodata",),
-    ),
     "kyoshin/cf/object/CAIAction.o": UnitRules(
         # Float pools live in CMenuGetItem's sdata2 blob (retail CAIAction.o
         # has empty sdata2); content-keyed dissolves so MWCC locals bind the

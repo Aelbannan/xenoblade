@@ -10,9 +10,11 @@
 #define HOME_BUTTON_PRESSED(channel) (CDeviceRemotePad::getPressedButtonFlags(channel) & PAD_INPUT_FLAG_HOME)
 #define HOME_BUTTON_HELD(channel) (CDeviceRemotePad::getHeldButtonFlags(channel) & PAD_INPUT_FLAG_HOME)
 
-// sCurWpadChannel -> lbl_eu_806637C0 lives in CLibG3d.o's sdata.
-#define sCurWpadChannel lbl_eu_806637C0
-extern "C" int lbl_eu_806637C0;
+// HOME Menu archive paths (.sdata pointers; the default and the alternate
+// picked by console language in loadHbmArcFile).
+const char* lbl_eu_806637B8 = "hbm/jp/hbm.arc";
+const char* lbl_eu_806637BC = "hbm/nd/hbm.arc";
+int CLibHbm::sCurWpadChannel = -1;
 #define sTplTexObj lbl_eu_80657F90
 extern "C" GXTexObj lbl_eu_80657F90; // storage defined in CException.cpp's .bss slice
 
@@ -146,10 +148,6 @@ bool CLibHbm::checkFlag6(){
 }
 
 void CLibHbm::loadHbmArcFile(){
-    // Filename globals owned by CLibG3d.cpp (.sdata pointers to "hbm.arc" strings).
-    extern const char* lbl_eu_806637B8;
-    extern const char* lbl_eu_806637BC;
-
     spInstance->mFlags &= ~0x40;
 
     CDeviceVI::waitForDrawDone();

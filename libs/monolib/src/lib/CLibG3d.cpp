@@ -1,25 +1,12 @@
 #include "CLibG3d.hpp"
-#include "monolib/data_vtables.hpp"
 #include <nw4r/g3d/g3d_init.h>
 #include <nw4r/g3d/g3d_state.h>
 #include "monolib/core/CProcRoot.hpp"
 
-// The device headers pull in classes with inline virtual dtors that, combined
-// with this TU's sbss globals, trip MWCC 10322 once the manual vtable declares
-// extern __RTTI__. Those statics are all out-of-line, so forward-declare them
-// instead of including the headers.
-class CDeviceVI;
-extern "C" int isInitialized__9CDeviceGXFv();
-extern "C" GXRenderModeObj* getRenderModeObj__9CDeviceVIFv();
-
-// Forward decls for the data block at the bottom (CLib.cpp pattern).
-extern "C" u32 __vt__7CLibG3d[];   // retail vtable symbol (symbols.txt .data:0x8056D0F0)
-extern "C" void __dt__7CLibG3dFv();
-extern "C" bool wkStandbyLogin__7CLibG3dFv(CLibG3d* self);
-extern "C" bool wkStandbyLogout__7CLibG3dFv(CLibG3d* self);
+#include "monolib/device/CDeviceGX.hpp"
+#include "monolib/device/CDeviceVI.hpp"
 
 CLibG3d::CLibG3d(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, 4) {
-    *reinterpret_cast<u32**>(this) = __vt__7CLibG3d;
     spInstance = this;
     mType = THREAD_CLIBG3D;
 }
@@ -63,9 +50,9 @@ bool CLibG3d::isInitialized() {
 }
 
 bool CLibG3d::wkStandbyLogin() {
-    if (isInitialized__9CDeviceGXFv()) {
+    if (CDeviceGX::isInitialized()) {
         nw4r::g3d::G3dInit(true);
-        nw4r::g3d::G3DState::SetRenderModeObj(*getRenderModeObj__9CDeviceVIFv());
+        nw4r::g3d::G3DState::SetRenderModeObj(*CDeviceVI::getRenderModeObj());
         return CWorkThread::wkStandbyLogin();
     }
     return false;
@@ -80,52 +67,6 @@ bool CLibG3d::wkStandbyLogout() {
     }
     return false;
 }
-
-// ===== Dissolved monolibdata2 data owned by this TU =====
-// RTTI class-name / typeinfo references (foreign): the CLibG3d name string
-// (.sdata2 lbl_eu_8066A528) and the two .rodata name strings live in other
-// units' retail ranges; extern them rather than re-defining.
-extern "C" u32 lbl_eu_8066A528;      // .sdata2 "CLibG3d" name string (foreign)
-extern "C" u32 lbl_eu_80523118;      // .rodata RTTI name (foreign)
-extern "C" u32 lbl_eu_80523128;      // .rodata RTTI name (foreign)
-extern "C" u32 lbl_eu_806637B0[2];   // own .sdata RTTI locator
-extern "C" u32 lbl_eu_8056D190[6];   // own .data base-list
-
-// [.data] 0x8056D0F0-0x8056D19x (0xA0): __vt__7CLibG3d.
-// Base class CWorkThread is novtable, so CLibG3d's vtable/RTTI are manual.
-extern "C" u32 __vt__7CLibG3d[40] = {
-    (u32)&lbl_eu_806637B0, 0x00000000, (u32)&__dt__7CLibG3dFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__10IWorkEventFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    (u32)&wkUpdate__11CWorkThreadFv, (u32)&wkRender__11CWorkThreadFv,
-    (u32)&wkRenderAfter__11CWorkThreadFv, (u32)&wkStandbyLogin__7CLibG3dFv,
-    (u32)&wkStandbyLogout__7CLibG3dFv, (u32)&wkStandbyExceptionRetry__11CWorkThreadFUl,
-};
-// RTTI base list [IWorkEvent,0, CWorkThread,0, 0,0] (0x18).
-extern "C" u32 lbl_eu_8056D190[6] = {
-    (u32)&__RTTI__10IWorkEvent, 0x00000000, (u32)&__RTTI__11CWorkThread,
-    0x00000000, 0x00000000, 0x00000000,
-};
-
-// [.sdata] 0x806637B0-0x806637C8 (0x18): RTTI locator block.
-extern "C" u32 lbl_eu_806637B0[2] = { (u32)&lbl_eu_8066A528, (u32)&lbl_eu_8056D190 };
-extern "C" u32 lbl_eu_806637B8 = (u32)&lbl_eu_80523118;
-extern "C" u32 lbl_eu_806637BC = (u32)&lbl_eu_80523128;
-extern "C" u32 lbl_eu_806637C0[2] = { 0xFFFFFFFF, 0x00000000 };
 
 // [.sbss] 0x806656F0-0x806656F8: the singleton (8-byte retail slot).
 CLibG3d* CLibG3d::spInstance;

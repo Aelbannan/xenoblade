@@ -1118,9 +1118,6 @@ extern "C" const u32 lbl_eu_805230B8[24] = {
     0x83478389, 0x815B94AD, 0x90B60000, 0x00000000
 };
 
-// AFS archive paths (.rodata 0x80523118 / 0x80523128)
-extern "C" const char lbl_eu_80523118[15] = "hbm/jp/hbm.arc";
-extern "C" __attribute__((aligned(8))) const char lbl_eu_80523128[16] = "hbm/nd/hbm.arc";
 
 // vtable (.data 0x8056D028): primary {typeinfo, 0, slots...} + CDeviceVICb
 // secondary at +0xA0 {typeinfo, -0x1C4, thunk dtor, thunk cb, stop-all}

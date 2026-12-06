@@ -29,7 +29,7 @@ struct CViewRootPool {
     s32 mCapacity;
 };
 
-class __declspec(novtable) CViewRoot : public CWorkThread {
+class CViewRoot : public CWorkThread {
 public:
     inline CViewRoot(const char* pName, CWorkThread* pParent);
     virtual ~CViewRoot();
@@ -69,7 +69,6 @@ public:
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
 
-extern u32 lbl_eu_8056B710[0xA0 / 4];
 // The base reslist vtable now uses its compiler name; only the derived label remains.
 extern char lbl_eu_8056B280[];
 

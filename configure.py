@@ -1933,7 +1933,7 @@ config.libs = [
             Object(Matching, "monolib/src/core/CDrawGX.cpp"),
             Object(NonMatching, "monolib/src/core/CException.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "monolib/src/core/CViewRectDataCore.cpp"),
-            Object(MatchingCodeOnly, "monolib/src/lib/CLib.cpp", extra_cflags=["-RTTI off"]),
+            Object(MatchingCodeOnly, "monolib/src/lib/CLib.cpp"),
             Object(Matching, "monolib/src/lib/CLibCri.cpp"),
             Object(Matching, "monolib/src/lib/CLibCriMoviePlay.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "monolib/src/lib/CLibCriStreamingPlay.cpp"),

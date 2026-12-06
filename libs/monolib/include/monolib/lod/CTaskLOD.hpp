@@ -55,7 +55,7 @@ public:
     static void attachLODObject(int id, int flag);
     static void detachLODObject(int id, int flag);
     static void setLODObject(int id, u16 value);
-    static u8 getLODObject(int id);
+    static u16 getLODObject(int id);
     static void updateLODObject(int id, f32 value);
     static f32 getLODLevel(int id);
     static void getLODOrSelf(int id);

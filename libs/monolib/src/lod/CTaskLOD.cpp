@@ -304,7 +304,7 @@ void CTaskLOD::setLODObject(int id, u16 a) {
         spInstance->mpActiveLOD->linkTaskElements(id, a);
     }
 }
-u8 CTaskLOD::getLODObject(int id) {
+u16 CTaskLOD::getLODObject(int id) {
     if (spInstance) {
         return spInstance->mpActiveLOD->getElementState(id);
     }

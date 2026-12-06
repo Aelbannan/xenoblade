@@ -9,6 +9,7 @@
 #include "kyoshin/cf/CfGimmickLock.hpp"
 #include "kyoshin/cf/CfGimmickJump.hpp"
 #include "kyoshin/cf/CfGimmickWarp.hpp"
+#include "kyoshin/cf/CfGimmickElv.hpp"
 
 // CChainBattleObj / CChainSub4: virtual-dispatch mirrors of the battle objects
 // reached from the gimmick list (-0x3E9C) in GimSetVisionResumeDist. Never instantiated
@@ -28,7 +29,7 @@
 
 // Common layout of the gimmick objects stored in the container's mGimmicks
 // array (shared base of cf::CfGimmick; concrete types are CfGimmickLock,
-// CfGimmickElvData, CfGimmickEne, CfGimmickObject, ...).
+// CfGimmickElv, CfGimmickEne, CfGimmickObject, ...).
 struct CGimmickEntry {
     void** vtable;            // 0x00
     CGimmickVec3 pos;         // 0x04 - base position
@@ -62,17 +63,11 @@ CGimmickGlobal* spGimmickGlobal; // name-guess: TU-private singleton returned by
 extern const f32 lbl_eu_80668158;
 
 // Cross-TU callees (defined in the cf/ gimmick units; no header declares them).
-// Declared with C linkage so the call relocs keep the retail names
-// (GimmickElv_SetLodVisible's own definition is extern "C").
-struct CfGimmickElvData {
-    void SetLodVisible(int show);
-};
 namespace cf {
 class CfGimmickLock;
 class CfGimmickEne;
 class CActorParam;
 }
-// (memberized: GimmickElv_SetLodVisible -> CfGimmickElvData::SetLodVisible; declaration moved into class CfGimmickElvData)
 void gimmickLockClearBinding(cf::CfGimmickLock* self);
 extern "C" void gimmickEneResolveArts(cf::CfGimmickEne* self, cf::CActorParam* actor);
 extern "C" void gimmickEneStopSound(cf::CfGimmickEne* self, cf::CActorParam* actor);
@@ -89,7 +84,6 @@ u32 Bdat_GetRowBase_B41C(void* bdat);
 u32 CfRes_getAllocHandle();
 // Concrete gimmick constructors (cf/ units). The stored object is a
 // CGimmickEntry (shared CfGimmick base); the ctor fills the derived fields.
-extern "C" CGimmickEntry* __ct__cf_CfGimmickElv(CGimmickEntry* self, int row);
 // Bdat table pointers for the lock / elevator / warp tables (sda21 globals).
 #include "kyoshin/cf/CfBdat.hpp"  // cf::CfBdat file-data pointers
 // Bdat table pointers for the object / jump / item / enemy tables (sda21
@@ -282,9 +276,8 @@ bool GimSpawnElevators(CGimmickGlobal* self) {
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
-        CGimmickEntry* obj = (CGimmickEntry*)mtl::MemManager::allocate(0x1d8, CfRes_getAllocHandle());
-        if (obj)
-            obj = __ct__cf_CfGimmickElv(obj, row);
+        CGimmickEntry* obj =
+            (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickElv(row);
         self->mGimmicks[self->mGimmickCount] = obj;
         self->mGimmickCount++;
         if (self->mGimmickCount >= 0x80)
@@ -491,14 +484,14 @@ void GimDispatch1CType1(CGimmickGlobal* self, s32 id) {
 void cf::CfGimmick::GimNoopD() {}
 
 // Look up the type-3 (elevator) gimmick with the given bdat row id and toggle
-// its LOD visibility (tail-call into GimmickElv_SetLodVisible).
+// its LOD visibility (tail-call into CfGimmickElv::setLodVisible).
 void GimToggleElevatorLod(CGimmickGlobal* self, s32 id, int show) {
     CGimmickEntry* g;
     s32 i;
     for (i = 0; i < self->mGimmickCount; i++) {
         g = self->mGimmicks[i];
         if (g->typeId == 3 && id == g->bdatRowId) {
-            return ((CfGimmickElvData*)self->mGimmicks[i])->SetLodVisible(show);
+            return ((cf::CfGimmickElv*)self->mGimmicks[i])->setLodVisible(show);
         }
     }
 }

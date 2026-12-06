@@ -54,10 +54,7 @@ public:
     /* 0x6A */ u16 field_6A;
     /* 0x6C */ u16 field_6C;
     /* 0x6E */ u16 field_6E;
-    /* 0x70 */ u8 field_70;
-    /* 0x71 */ u8 field_71;
-    /* 0x72 */ u8 field_72;
-    /* 0x73 */ u8 field_73;
+    /* 0x70 */ u8 mLod[4];  // LOD model ids (meaning per gimmick type)
     /* 0x74 */ u32 field_74;
     /* 0x78 */ CfGameManager* field_78;
     /* 0x7C */ CfGimmickReg field_7C;  // spawned gimmick-object registration slot

@@ -1684,7 +1684,7 @@ void LOD::UnkClass_8046D144::linkTaskElements(int task, int value) {
 // getElementState:
 // first element matching `task`, or 0.
 // ---------------------------------------------------------------------------
-u8 LOD::UnkClass_8046D144::getElementState(int task) {
+u16 LOD::UnkClass_8046D144::getElementState(int task) {
     LOD::UnkClass_8046D144* self = this;
     if (field_0x6C & 1) {
         LODElem48* p48 = field_0x90;

@@ -1,668 +1,647 @@
-// CfGimmickElv - elevator gimmick (cf namespace)
-// Decompiled from retail ASM at build/us/asm/kyoshin/cf/CfGimmickElv.s
-
-#include "kyoshin/cf/CfBdat.hpp"
-#include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CfGimmickElv.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
+#include "kyoshin/cf/CfSoundMan.hpp"
+#include "kyoshin/cf/object/CfObjectEff.hpp"
+#include "monolib/lod/CTaskLOD.hpp"
+#include "monolib/math/CMat34.hpp"
 #include "monolib/scn/CScn.hpp"
-#include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
-#include "monolib/scn/code_804BC9EC.hpp"
+#include "nw4r/math/math_types.h"
 
-// retail data -- typed source shape (replaces absorb blobs)
+// ---------------------------------------------------------------------------
+// C-linkage imports (retail symbol names).
+// ---------------------------------------------------------------------------
 extern "C" {
-// (The cf::CfGimmick vtable formerly mirrored here as member `a` is now
-// compiler-emitted by CfGimmick.cpp; the split moved with it.)
-struct __data_CfGimmickElv {
-    unsigned char b[0x60];
-};
-static __attribute__((used, aligned(4))) __data_CfGimmickElv __data_blob_CfGimmickElv = {
-    {0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0xFF,0xFF,0xFF,0xFF,0x00,0x00,0x00,0x00}
-};
-
-__attribute__((used)) const char lbl_eu_80508668[0x14] = "cf::CfGimmickElv";
-__attribute__((used)) const char lbl_eu_8050867C[0x5C] = {
-    'm','a','p','O','b','j','\0',
-    'L','I','F','T','L','O','D','\0',
-    's','h','t','A','L','O','D','\0',
-    's','h','t','B','L','O','D','\0',
-    's','w','t','L','O','D','\0',
-    's','w','i','t','c','h','E','F','\0',
-    's','w','i','t','c','h','S','E','\0',
-    's','h','t','S','E','\0',
-    'L','S','S','E','\0',
-    'L','L','S','E','\0',
-    'L','E','S','E','\0',
-    'L','O','D','S','T','O','P','\0',
-    '\0','\0','\0','\0','\0','\0','\0'
-};
-
-struct Sdata2_Elv {
-    float f0;
-    float f1;
-    double d;
-    float f2;
-    float f3;
-    float f4;
-    float f5;
-    float f6[2];
-};
-__declspec(section ".sdata2") __attribute__((used, aligned(8))) const Sdata2_Elv sdata2_Elv = {0.0f, 1.0f, 4503599627370496.0, 5.0f, 30.0f, 4.0f, 200.0f, {900.0f, 0.0f}};
-#define lbl_eu_80668380 sdata2_Elv.f0
-#define lbl_eu_80668384 sdata2_Elv.f1
-#define lbl_eu_80668388 sdata2_Elv.d
-#define lbl_eu_80668390 sdata2_Elv.f2
-#define lbl_eu_80668394 sdata2_Elv.f3
-#define lbl_eu_80668398 sdata2_Elv.f4
-#define lbl_eu_8066839C sdata2_Elv.f5
-#define lbl_eu_806683A0 sdata2_Elv.f6
-
-} // extern "C"
-
-extern "C" {
-extern char lbl_eu_805358C8[];   // CfGimmickElv vtable (actually next TU, keep extern)
-extern char gGimmickBdatColumns[];   // bdat column pointer table
-extern char gGimmickPartyFlags[];    // global flag
-typedef void (CfGimmickElvData::*CfGimmickElvStateFunc)();
-extern char gGimmickPartySlotState[];  // bit array
-extern char gGimmickAnchorPoint[];  // vec3 constant (player-relative check center)
-extern u32 jumptable_eu_80535830[]; // jump table
+void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
+void CfGimmick_UnregisterSpawnedObject(CfGimmickReg* reg);
+void CfGimmick_BuildColliderMtx(cf::CfGimmickCollider* collider, const f32* basis, const ml::CVec3* point);
+void CfGimmick_LoadBdatAreaPosIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
+void CfGimmick_LoadBdatAreaRotationIndexed(cf::CfGimmick* self, f32* out, void* bdat, void* holder, int index);
+void CfGimmick_LoadBdatAreaExtentsIndexed(cf::CfGimmick* self, cf::CfGimmickCollider* out, void* bdat, void* holder,
+                                          int index);
+void CfGimmick_UpdateProximity(CfGimmickReg* reg, const ml::CVec3* point, u16 resourceId, f32 radius, s32 mod, s32 arg);
+void CfGimmick_PostGimmickName(u16 resourceId);
+unsigned int CfGimmick_IsMessageSystemBusy(void);
+int CfGimmick_CheckPartyIdLoaded(cf::CfGimmick* self, CfGimmickObject* obj);
+int CfGimmick_CheckStateFlag2CC8(u16 flag);
+int CfGimmick_CheckTriggerGated(u32 mask, cf::CfGimmickCollider* collider, const ml::CVec3* point,
+                                const f32* rotation, CfGimmickObject* obj);
+u16 CfGimmick_PlaySoundAtPos(u16 id, const ml::CVec3* pos);
+u16 CfGimmick_PlaySoundAtPosScaled(u16 id, const ml::CVec3* pos, f32 distance);
+CfGimmickObject* CfGimmick_SpawnNamedObject(const char* name, int kind, const ml::CVec3* pos);
+const char* CfGimmick_LookupBdatGimmickName(int index, int mod);
+void* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
+void ScnData_FwdB7D9C(void* scn, u8 lod);
+void ScnData_FwdB7DD4(void* scn, u8 lod);
+u16 ScnData_FwdB80CC(void* scn, u8 lod);
+void CfSoundMan_WriteSlotParam(u32 handle, const ml::CVec3* pos);
 }
+void* getScnHandle();
+const ml::CMat34* ScnData_FwdB80A4(void* scn, int source);
+void CfGimmick_SetGlobalFlagC0002();
 
-// Helper: get bdat column value (returns u16/u8 depending on column type)
-static inline u16 getCol16(void* table, void* col, int row) {
-    return (u16)getBdatStringColumnValue(table, (const char*)col, row);
-}
-static inline u8 getCol8(void* table, void* col, int row) {
-    return (u8)getBdatStringColumnValue(table, (const char*)col, row);
-}
+// Motion-state handlers, indexed by mState.
+static void (cf::CfGimmickElv::*sStateFuncs[])() = {
+    &cf::CfGimmickElv::waitArmed,
+    &cf::CfGimmickElv::waitCall,
+    &cf::CfGimmickElv::setDestA,
+    &cf::CfGimmickElv::setDestB,
+    &cf::CfGimmickElv::openShutter,
+    &cf::CfGimmickElv::closeShutters,
+    &cf::CfGimmickElv::moveLift,
+    &cf::CfGimmickElv::waitLeave,
+};
 
-// ============================================================
-// Constructor: __ct__cf_CfGimmickElv (0x600 bytes)
-// ============================================================
-extern "C" void __ct__cf_CfGimmickElv(CfGimmickElvData* self, u16 rowId) {
-    __ct__cf_CfGimmick(self);
-    self->vtable = (void*)lbl_eu_805358C8;
-    self->typeId = 3;
+namespace cf {
 
-    void* mgr = Bdat_GetTable_AA34();
-    void* table = *(void**)((u8*)mgr + (u32)&::cf::CfBdat::spCurElvGmFileData);
-    u8* colBase = (u8*)gGimmickBdatColumns;
+CfGimmickElv::CfGimmickElv(int row) {
+    field_82 = 3;
 
-    self->bdatRowId = rowId;
+    void* bdat = Bdat_GetTable_AA34();
+    void* holder = CfBdat::spCurElvGmFileData;
+    field_64 = row;
 
-    // Read bdat columns
-    self->val1B4 = getCol16(table, colBase + 0x2C, rowId);
-    self->unk6A = getCol16(table, colBase + 0x30, rowId);
+    u32 gimId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    mEventFlag = *(u16*)&gimId;
+    u32 msgId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
+    field_6A = *(u16*)&msgId;
 
-    // Column at offset 0x28 - read twice with increment
-    u8* col28 = colBase + 0x28;
-    *col28 = 0x41;
-    self->unk66 = getCol8(table, col28, rowId);
-    *col28 = *col28 + 1;
-    self->flag1B0 = getCol8(table, col28, rowId);
-    *col28 = *col28 + 1;
-    self->flag1B1 = getCol8(table, col28, rowId);
-    *col28 = *col28 + 1;
-    self->flag1B2 = getCol8(table, col28, rowId);
+    // The rectype column name starts with the area letter.
+    char** columns = (char**)gGimmickBdatColumns;
+    columns[10][0] = 'A';
+    u32 recTypeA = getBdatStringColumnValue(holder, columns[10], row);
+    field_66 = *(u8*)&recTypeA;
+    columns[10][0]++;
+    u32 recTypeB = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeB = *(u8*)&recTypeB;
+    columns[10][0]++;
+    u32 recTypeC = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeC = *(u8*)&recTypeC;
+    columns[10][0]++;
+    u32 recTypeD = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeD = *(u8*)&recTypeD;
 
-    // Initialize sub-objects (4 groups x 3 types)
-    u32 stackVar = (u32)table;
-    CfGimmick_LoadBdatAreaPosIndexed(self, &self->vec0, (void*)gGimmickBdatColumns, &stackVar, 0);
-    CfGimmick_LoadBdatAreaRotationIndexed(self, &self->vec1, (void*)gGimmickBdatColumns, &stackVar, 0);
-    CfGimmick_LoadBdatAreaExtentsIndexed(self, &self->vec2, (void*)gGimmickBdatColumns, &stackVar, 0);
-    CfGimmick_LoadBdatAreaPosIndexed(self, &self->elvVec0, (void*)gGimmickBdatColumns, &stackVar, 1);
-    CfGimmick_LoadBdatAreaRotationIndexed(self, &self->elvVec3, (void*)gGimmickBdatColumns, &stackVar, 1);
-    CfGimmick_LoadBdatAreaExtentsIndexed(self, &self->elvVec6, (void*)gGimmickBdatColumns, &stackVar, 1);
-    CfGimmick_LoadBdatAreaPosIndexed(self, &self->elvVec1, (void*)gGimmickBdatColumns, &stackVar, 2);
-    CfGimmick_LoadBdatAreaRotationIndexed(self, &self->elvVec4, (void*)gGimmickBdatColumns, &stackVar, 2);
-    CfGimmick_LoadBdatAreaExtentsIndexed(self, &self->elvVec7, (void*)gGimmickBdatColumns, &stackVar, 2);
-    CfGimmick_LoadBdatAreaPosIndexed(self, &self->elvVec2, (void*)gGimmickBdatColumns, &stackVar, 3);
-    CfGimmick_LoadBdatAreaRotationIndexed(self, &self->elvVec5, (void*)gGimmickBdatColumns, &stackVar, 3);
-    CfGimmick_LoadBdatAreaExtentsIndexed(self, &self->elvVec8, (void*)gGimmickBdatColumns, &stackVar, 3);
+    CfGimmick_LoadBdatAreaPosIndexed(this, &field_04.x, bdat, &holder, 0);
+    CfGimmick_LoadBdatAreaRotationIndexed(this, &field_10.x, bdat, &holder, 0);
+    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mCollider, bdat, &holder, 0);
+    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosB.x, bdat, &holder, 1);
+    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotB.x, bdat, &holder, 1);
+    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderB, bdat, &holder, 1);
+    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosC.x, bdat, &holder, 2);
+    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotC.x, bdat, &holder, 2);
+    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderC, bdat, &holder, 2);
+    CfGimmick_LoadBdatAreaPosIndexed(this, &mPosD.x, bdat, &holder, 3);
+    CfGimmick_LoadBdatAreaRotationIndexed(this, &mRotD.x, bdat, &holder, 3);
+    CfGimmick_LoadBdatAreaExtentsIndexed(this, &mColliderD, bdat, &holder, 3);
 
-    // Virtual call: vtable[8] (offset 0x20)
-    void (*vfunc)(CfGimmickElvData*) = *(void(**)(CfGimmickElvData*))(*(u32*)self + 0x20);
-    vfunc(self);
+    CfGimmick_UpdateColliderMatrix();
 
-    // More bdat columns
-    u8* nameBase = (u8*)lbl_eu_8050867C;
-    self->unk68 = getCol16(table, nameBase + 0x07, rowId);
-    self->lod0 = getCol8(table, nameBase + 0x0F, rowId);
-    self->lod1 = getCol8(table, nameBase + 0x17, rowId);
-    self->lod2 = getCol8(table, nameBase + 0x1F, rowId);
-    self->lod3 = getCol8(table, nameBase + 0x26, rowId);
-
-    // Bit manipulation on global array
-    if (self->lod0 != 0) {
-        u32 idx = self->lod0;
-        u32 word = idx >> 3;  // rlwinm r6, r3, 29, 27, 29
-        u32 bit = idx & 0x1F; // clrlwi r0, r3, 27
-        gGimmickPartySlotState[word] &= ~(1u << bit);
+    u32 mapObj = getBdatStringColumnValue(holder, "mapObj", row);
+    field_68 = *(u16*)&mapObj;
+    u32 liftLod = getBdatStringColumnValue(holder, "LIFTLOD", row);
+    mLod[0] = *(u8*)&liftLod;
+    u32 shutterALod = getBdatStringColumnValue(holder, "shtALOD", row);
+    mLod[1] = *(u8*)&shutterALod;
+    u32 shutterBLod = getBdatStringColumnValue(holder, "shtBLOD", row);
+    mLod[2] = *(u8*)&shutterBLod;
+    u32 switchLod = getBdatStringColumnValue(holder, "swtLOD", row);
+    mLod[3] = *(u8*)&switchLod;
+    if (mLod[0] != 0) {
+        gGimmickPartySlotState[mLod[0] >> 5] &= ~(1 << (mLod[0] & 31));
     }
 
-    self->flag1B3 = getCol8(table, nameBase + 0x2F, rowId);
-    self->val1B6 = getCol16(table, nameBase + 0x38, rowId);
-    self->val1B8 = getCol16(table, nameBase + 0x3E, rowId);
-    self->val1BA = getCol16(table, nameBase + 0x43, rowId);
-    self->val1BC = getCol16(table, nameBase + 0x48, rowId);
-    self->val1BE = getCol16(table, nameBase + 0x4D, rowId);
-
-    // LOD setup
-    u16 lastVal = getCol16(table, nameBase + 0x4D, rowId);
-    // Actually re-read: the last getBdatStringColumnValue result
-    // is used for the LOD check below
-
-    // LOD timer setup
-    if (lastVal != 0 && self->lod0 != 0) {
-        f32 fval = (f32)(u32)lastVal;
-        CTaskLOD::updateLODObject(self->lod0, fval);
+    u32 switchEf = getBdatStringColumnValue(holder, "switchEF", row);
+    mSwitchEffect = *(u8*)&switchEf;
+    u32 switchSe = getBdatStringColumnValue(holder, "switchSE", row);
+    mSwitchSe = *(u16*)&switchSe;
+    u32 shutterSe = getBdatStringColumnValue(holder, "shtSE", row);
+    mShutterSe = *(u16*)&shutterSe;
+    u32 startSe = getBdatStringColumnValue(holder, "LSSE", row);
+    mLiftStartSe = *(u16*)&startSe;
+    u32 loopSe = getBdatStringColumnValue(holder, "LLSE", row);
+    mLiftLoopSe = *(u16*)&loopSe;
+    u32 endSe = getBdatStringColumnValue(holder, "LESE", row);
+    mLiftEndSe = *(u16*)&endSe;
+    u32 lodStop = getBdatStringColumnValue(holder, "LODSTOP", row);
+    u16 stop = *(u16*)&lodStop;
+    if (stop != 0 && mLod[0] != 0) {
+        CTaskLOD::updateLODObject(mLod[0], stop);
     }
 
-    // LOD init loop for lod0..lod2
-    int i;
-    for (i = 0; i < 3; i++) {
-        u8 lod = ((u8*)self)[0x70 + i];
-        if (lod != 0) {
+    for (int i = 0; i < 3; i++) {
+        if (mLod[i] != 0) {
+            CTaskLOD::removeLODEntry(mLod[i], 0.0f);
         }
     }
-
-    if (self->lod0 != 0) {
-        CTaskLOD::attachLODObject(self->lod0, 0);
-        CTaskLOD::addLODEntry(self->lod0, 0);
+    if (mLod[0] != 0) {
+        CTaskLOD::attachLODObject(mLod[0], 0);
+        CTaskLOD::addLODEntry(mLod[0], 0);
     }
 
-    // LOD1 setup
-    if (self->lod1 != 0) {
-        int mode = 0;
-        if (self->flag1B1 & 0x10) {
-            mode = 1;
-            void* snd = getScnHandle();
-            ScnData_FwdB7D9C(snd, self->lod1);
-            CTaskLOD::activateLOD(self->lod1);
+    // Shutters start closed unless their rectype opens them.
+    u8 shutterA = mLod[1];
+    if (shutterA != 0) {
+        int open = 0;
+        if (mRectypeC & 0x10) {
+            open = 1;
+            ScnData_FwdB7D9C(getScnHandle(), shutterA);
+            CTaskLOD::refreshLOD(mLod[1], 1.0f);
+            CTaskLOD::activateLOD(mLod[1]);
         }
-        CTaskLOD::attachLODObject(self->lod1, mode);
-        CTaskLOD::addLODEntry(self->lod1, mode);
+        CTaskLOD::attachLODObject(mLod[1], open);
+        CTaskLOD::addLODEntry(mLod[1], open);
+    }
+    u8 shutterB = mLod[2];
+    if (shutterB != 0) {
+        int open = 0;
+        if (mRectypeD & 0x10) {
+            open = 1;
+            ScnData_FwdB7D9C(getScnHandle(), shutterB);
+            CTaskLOD::refreshLOD(mLod[2], 1.0f);
+            CTaskLOD::activateLOD(mLod[2]);
+        }
+        CTaskLOD::attachLODObject(mLod[2], open);
+        CTaskLOD::addLODEntry(mLod[2], open);
     }
 
-    // LOD2 setup
-    if (self->lod2 != 0) {
-        int mode = 0;
-        if (self->flag1B2 & 0x10) {
-            mode = 1;
-            void* snd = getScnHandle();
-            ScnData_FwdB7D9C(snd, self->lod2);
-            CTaskLOD::activateLOD(self->lod2);
+    if (field_66 & 8) {
+        if (mLod[0] != 0) {
+            CTaskLOD::clearLODEntry(mLod[0]);
         }
-        CTaskLOD::attachLODObject(self->lod2, mode);
-        CTaskLOD::addLODEntry(self->lod2, mode);
-    }
-
-    // Flag setup based on unk66 bits
-    if (self->unk66 & 0x08) {  // rlwinm. r0, r0, 0, 28, 28 = bit 3
-        if (self->lod0 != 0) {
-            CTaskLOD::clearLODEntry(self->lod0);
-        }
-        self->flags |= 0x40;
+        field_74 |= 0x40;
     } else {
-        self->flags |= 0x20;
+        field_74 |= 0x20;
+    }
+    if (field_66 & 0x80) {
+        field_74 |= 0x2000;
+    }
+    if (field_66 & 0x40) {
+        field_74 |= 0x4000;
+    }
+    if (mLod[1] == 0) {
+        field_74 |= 2;
+    }
+    if (mLod[2] == 0) {
+        field_74 |= 4;
     }
 
-    if (self->unk66 & 0x80) {  // rlwinm. r0, r0, 0, 24, 24 = bit 7
-        self->flags |= 0x2000;
-    }
-
-    if (self->unk66 & 0x40) {  // rlwinm. r0, r0, 0, 25, 25 = bit 6
-        self->flags |= 0x4000;
-    }
-
-    if (self->lod1 == 0) {
-        self->flags |= 0x02;
-    }
-
-    if (self->lod2 == 0) {
-        self->flags |= 0x04;
-    }
-
-    // Final init
-    self->state = 0;
-    self->unk1AC = 0;
-    self->unk1A8 = 0;
-    self->unk1A4 = 0;
-    self->val1D6 = 0;
+    mState = 0;
+    mTimer = 0.0f;
+    mMarkerD.field_00 = 0;
+    mMarkerC.field_00 = 0;
+    mMarkerB.field_00 = 0;
+    mSwitchLod = 0;
 }
 
-// ============================================================
-// Destructor: __dt__Q22cf12CfGimmickElvFv (0x8C bytes)
-// ============================================================
-extern "C" void* __dt__Q22cf12CfGimmickElvFv(CfGimmickElvData* self, int mode) {
-    if (self != NULL) {
-        self->vtable = (void*)lbl_eu_805358C8;
-        CfGimmick_ClearManagerBinding(self);
-        CfGimmick_UnregisterSpawnedObject((void*)&self->unk7C);
-        CfGimmick_UnregisterSpawnedObject((void*)&self->unk1A4);
-        CfGimmick_UnregisterSpawnedObject((void*)&self->unk1A8);
-        CfGimmick_UnregisterSpawnedObject((void*)&self->unk1AC);
-        __dt__Q22cf9CfGimmickFv(self, 0);
-        if (mode > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
+CfGimmickElv::~CfGimmickElv() {
+    CfGimmick_ClearManagerBinding(this);
+    CfGimmick_UnregisterSpawnedObject(&field_7C);
+    CfGimmick_UnregisterSpawnedObject(&mMarkerB);
+    CfGimmick_UnregisterSpawnedObject(&mMarkerC);
+    CfGimmick_UnregisterSpawnedObject(&mMarkerD);
 }
 
-// ============================================================
-// GimmickElv_Update (0x58 bytes) - state dispatch + update
-// ============================================================
-void GimmickElv_Update(CfGimmickElvData* self) {
-    if (*(u32*)gGimmickPartyFlags & 2) {
-        // PTMF call through state table
-        typedef void (CfGimmickElvData::*PMF)(); PMF* tbl = (PMF*)&__data_blob_CfGimmickElv.b; (self->*tbl[self->state])();
-        GimmickElv_InitSubObjects(self);
+void CfGimmickElv::CfGimmick_Update() {
+    if (gGimmickPartyFlags & 2) {
+        (this->*sStateFuncs[mState])();
+        updateMarkers();
     }
 }
 
-// ============================================================
-// GimmickElv_SetLodVisible (0x80 bytes) - LOD visibility toggle
-// ============================================================
-void CfGimmickElvData::SetLodVisible(int show) {
-    u8 lod = this->lod0;
+// Show (lift at call point B) or hide the lift model.
+void CfGimmickElv::setLodVisible(int show) {
+    u8 lod = mLod[0];
     if (lod != 0) {
-        // Clear visibility/mode bits once, then set the appropriate one
-        u32 f = this->flags & ~0x1000E0u;
-        this->flags = f;
+        field_74 &= ~0x1000E0;
         if (show != 0) {
-            this->flags = f | 0x40;
+            field_74 |= 0x40;
             CTaskLOD::clearLODEntry(lod);
         } else {
-            this->flags = f | 0x20;
+            field_74 |= 0x20;
+            CTaskLOD::removeLODEntry(lod, 0.0f);
         }
-        CTaskLOD::getLODOrSelf(this->lod0);
+        CTaskLOD::getLODOrSelf(mLod[0]);
     }
 }
-// ============================================================
-// GimmickElv_CopyVectors (0x68 bytes) - copy sub-objects
-// ============================================================
-void GimmickElv_CopyVectors(CfGimmickElvData* self) {
-    CfGimmick_BuildColliderMtx(&self->vec2, &self->vec0, &self->vec1);
-    CfGimmick_BuildColliderMtx(&self->elvVec6, &self->elvVec0, &self->elvVec3);
-    CfGimmick_BuildColliderMtx(&self->elvVec7, &self->elvVec1, &self->elvVec4);
-    CfGimmick_BuildColliderMtx(&self->elvVec8, &self->elvVec2, &self->elvVec5);
+
+void CfGimmickElv::CfGimmick_UpdateColliderMatrix() {
+    CfGimmick_BuildColliderMtx(&mCollider, &field_04.x, &field_10);
+    CfGimmick_BuildColliderMtx(&mColliderB, &mPosB.x, &mRotB);
+    CfGimmick_BuildColliderMtx(&mColliderC, &mPosC.x, &mRotC);
+    CfGimmick_BuildColliderMtx(&mColliderD, &mPosD.x, &mRotD);
 }
 
-// ============================================================
-// GimmickElv_InitSubObjects (0x128 bytes) - init sub-objects on demand
-// ============================================================
-void GimmickElv_InitSubObjects(CfGimmickElvData* self) {
-    // Init unk7C if needed
-    if ((self->unk66 & 1) && self->unk7C == 0) {
-        self->unk7C = (u32)CfGimmick_SpawnNamedObject((void*)CfGimmick_LookupBdatGimmickName(self->unk6A, 0), 0xF, &self->vec0);
+// Keep the call-point markers spawned, and the shutter markers while the
+// lift is waiting for a call.
+void CfGimmickElv::updateMarkers() {
+    if ((field_66 & 1) && field_7C.field_00 == 0) {
+        field_7C.field_00 = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(field_6A, 0), 0xF, &field_04);
     }
-
-    // Init unk1A4 if needed
-    if ((self->flag1B0 & 1) && self->unk1A4 == 0) {
-        self->unk1A4 = (u32)CfGimmick_SpawnNamedObject((void*)CfGimmick_LookupBdatGimmickName(self->unk6A, 0), 0xF, &self->elvVec0);
+    if ((mRectypeB & 1) && mMarkerB.field_00 == 0) {
+        mMarkerB.field_00 = CfGimmick_SpawnNamedObject(CfGimmick_LookupBdatGimmickName(field_6A, 0), 0xF, &mPosB);
     }
-
-    // Check flags bit 8 (0x100)
-    if (self->flags & 0x100) {
-        // LOD1 effect (bit 23)
-        if ((self->flag1B1 & 1) && (self->flags & 0x00800000)) {
+    if (field_74 & 0x100) {
+        if ((mRectypeC & 1) && (field_74 & 0x800000)) {
+            CfGimmick_UpdateProximity(&mMarkerC, &mPosC, field_6A, 5.0f, 1, 0);
         }
-        // LOD2 effect (bit 24)
-        if ((self->flag1B2 & 1) && (self->flags & 0x01000000)) {
+        if ((mRectypeD & 1) && (field_74 & 0x1000000)) {
+            CfGimmick_UpdateProximity(&mMarkerD, &mPosD, field_6A, 5.0f, 1, 0);
         }
     } else {
-        CfGimmick_UnregisterSpawnedObject((void*)&self->unk1A8);
-        CfGimmick_UnregisterSpawnedObject((void*)&self->unk1AC);
+        CfGimmick_UnregisterSpawnedObject(&mMarkerC);
+        CfGimmick_UnregisterSpawnedObject(&mMarkerD);
     }
-
-    // Clear transient flags
-    self->flags &= 0xFE1FFEFF;
+    field_74 &= ~0x1E00100;
 }
 
-// ============================================================
-// GimmickElv_CheckActivate (0x150 bytes) - activation check
-// ============================================================
-void GimmickElv_CheckActivate(CfGimmickElvData* self) {
-    if ((self->flags & 0x2000) == 0) {
-        // Latch the "starting" flag group (proximity + travel request bits)
-        self->flags |= 0x1E00100;
-        if (self->flags & 0x200) {
-            // Proximity gate active: if the player is NOT near, abort quietly;
-            // otherwise drop the gate bit and fall through to sub-object checks
-            if (CfGimmick_IsMessageSystemBusy(self) != 0) {
+// State 0: wait for the lift to be armed (message, markers, event flag).
+void CfGimmickElv::waitArmed() {
+    if (!testFlag(0x2000)) {
+        field_74 |= 0x1E00100;
+        if (field_74 & 0x200) {
+            if (CfGimmick_IsMessageSystemBusy() != 0) {
                 return;
             }
-            self->flags &= ~0x200u;
+            field_74 &= ~0x200;
         } else {
-            // All configured effects must report ready
-            bool ready = false;
-            if (self->unk66 & 1) {
-                ready = CfGimmick_CheckPartyIdLoaded(self, self->unk7C);
+            int busy = 0;
+            if (field_66 & 1) {
+                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, field_7C.field_00)) != 0;
             }
-            if (self->flag1B0 & 1) {
-                ready = ready | CfGimmick_CheckPartyIdLoaded(self, self->unk1A4);
+            if (mRectypeB & 1) {
+                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mMarkerB.field_00)) != 0;
             }
-            if (self->flag1B1 & 1) {
-                ready = ready | CfGimmick_CheckPartyIdLoaded(self, self->unk1A8);
+            if (mRectypeC & 1) {
+                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mMarkerC.field_00)) != 0;
             }
-            if (self->flag1B2 & 1) {
-                ready = ready | CfGimmick_CheckPartyIdLoaded(self, self->unk1AC);
+            if (mRectypeD & 1) {
+                busy = (busy | CfGimmick_CheckPartyIdLoaded(this, mMarkerD.field_00)) != 0;
             }
-
-            if (ready) {
-                CfGimmick_PostGimmickName(self->unk6A);
-                self->flags |= 0x200;
+            if (busy != 0) {
+                CfGimmick_PostGimmickName(field_6A);
+                field_74 |= 0x200;
                 return;
             }
         }
     }
-
-    // Start moving when no wait is configured or the wait event finished
-    if (self->val1B4 == 0 || CfGimmick_CheckStateFlag2CC8(self->val1B4)) {
-        self->state = 1;
+    if (mEventFlag == 0 || CfGimmick_CheckStateFlag2CC8(mEventFlag) != 0) {
+        mState = 1;
     }
 }
 
-// ============================================================
-// GimmickElv_UpdateMove (0x280 bytes) - main update (movement)
-// ============================================================
-void GimmickElv_UpdateMove(CfGimmickElvData* self) {
-    u32 f = self->flags | 0x100;
-    self->flags = f;
-
-    if (f & 2) {
-        // Axis 1
-        if (f & 0x20) {
-            // Upward travel
-            self->flags = f | 0x800000;
-            if (CfGimmick_CheckTriggerGated(self->flag1B1, &self->elvVec7, &self->elvVec1,
-                             &self->elvVec4, self->unk1A8)) {
-                self->state = 3;
-                self->flags &= ~0x1000u;
-                if (self->val1B6 != 0) {
-                    CfGimmick_PlaySoundAtPos(self->val1B6, &self->elvVec1);
-                }
-            }
-        }
-    } else {
-        // Downward travel
-        self->flags = f | 0x200000;
-        if (CfGimmick_CheckTriggerGated(self->unk66, &self->vec2, &self->vec0,
-                         &self->vec1, self->unk7C)) {
-            self->state = 2;
-            self->flags &= ~0x1000u;
-            if (self->val1B6 != 0) {
-                CfGimmick_PlaySoundAtPos(self->val1B6, &self->vec0);
-            }
-
-            // Post-move: notify game manager when flag1B3 set.
-            // The Y height is loaded before the side effects and kept in a float
-            // live across both virtual calls.
-            if (self->flag1B3 != 0) {
-                f32 height = self->vec1.y;
-                CfGimmick_ClearManagerBinding(self);
-                self->unk78 = (u32)createBattleActor__Q22cf13CfGameManagerFv(self->flag1B3, 0);
-                if (self->unk78 != 0) {
-                    *(CfGimmickElvData**)(self->unk78 + 0xB0) = self;
-                    // Virtual call: gm vtable slot at 0x9C takes the base vec
-                    void (*vfn)(void*, void*) = *(void (**)(void*, void*))(*(u32*)self->unk78 + 0x9C);
-                    vfn((void*)self->unk78, &self->vec0);
-                    // Virtual call: gm vtable slot at 0xC4 takes the saved height
-                    void (*vfn2)(void*, f32) = *(void (**)(void*, f32))(*(u32*)self->unk78 + 0xC4);
-                    vfn2((void*)self->unk78, height);
-                }
-            }
-        }
-    }
-
-    // Second axis (independent of the first)
-    u32 g = self->flags;
-    if (g & 4) {
-        if (g & 0x40) {
-            self->flags |= 0x1000000;
-            if (CfGimmick_CheckTriggerGated(self->flag1B2, &self->elvVec8, &self->elvVec2,
-                             &self->elvVec5, self->unk1AC)) {
-                self->state = 2;
-                self->flags &= ~0x1000u;
-                if (self->val1B6 != 0) {
-                    CfGimmick_PlaySoundAtPos(self->val1B6, &self->elvVec2);
-                }
-            }
-        }
-    } else {
-        self->flags |= 0x400000;
-        if (CfGimmick_CheckTriggerGated(self->flag1B0, &self->elvVec6, &self->elvVec0,
-                         &self->elvVec3, self->unk1A4)) {
-            self->state = 3;
-            self->flags |= 0x1000;
-            if (self->val1B6 != 0) {
-                CfGimmick_PlaySoundAtPos(self->val1B6, &self->elvVec0);
-            }
-
-            if (self->flag1B3 != 0) {
-                f32 height = self->elvVec3.y;
-                CfGimmick_ClearManagerBinding(self);
-                self->unk78 = (u32)createBattleActor__Q22cf13CfGameManagerFv(self->flag1B3, 0);
-                if (self->unk78 != 0) {
-                    *(CfGimmickElvData**)(self->unk78 + 0xB0) = self;
-                    void (*vfn)(void*, void*) = *(void (**)(void*, void*))(*(u32*)self->unk78 + 0x9C);
-                    vfn((void*)self->unk78, &self->elvVec0);
-                    void (*vfn2)(void*, f32) = *(void (**)(void*, f32))(*(u32*)self->unk78 + 0xC4);
-                    vfn2((void*)self->unk78, height);
-                }
-            }
+inline void CfGimmickElv::spawnSwitchEffect(const ml::CVec3* pos, f32 angle) {
+    if (mSwitchEffect != 0) {
+        CfGimmick_ClearManagerBinding(this);
+        switchEffect() = (CfObjectEff*)createBattleActor__Q22cf13CfGameManagerFv(mSwitchEffect, 0);
+        if (switchEffect() != 0) {
+            switchEffect()->mFieldB0 = (u8*)this;
+            switchEffect()->CfObject_setMoveTargetVec(pos);
+            switchEffect()->CfObject_setMoveHeadAngle(angle);
         }
     }
 }
 
-// ============================================================
-// GimmickElv_SetDir0 (0x2C bytes) - set direction 0
-// ============================================================
-void GimmickElv_SetDir0(CfGimmickElvData* self) {
-    self->direction = 0;
-    if (self->flags & 0x20) {
-        self->state = 4;
-    } else {
-        self->state = 5;
-    }
-}
-
-// ============================================================
-// GimmickElv_SetDir1 (0x2C bytes) - set direction 1
-// ============================================================
-void GimmickElv_SetDir1(CfGimmickElvData* self) {
-    self->direction = 1;
-    if (self->flags & 0x40) {
-        self->state = 4;
-    } else {
-        self->state = 5;
-    }
-}
-
-// ============================================================
-// GimmickElv_FadeSingleAxis (0x1FC bytes) - LOD fade update (single axis)
-// ============================================================
-void GimmickElv_FadeSingleAxis(CfGimmickElvData* self) {
-    f32 dt = Scn_GetFrameDelta(gmScene);
-    self->val1C8 += dt;
-
-    u16 dir = self->direction;
-    u32 dirBit = 2 << dir;
-
-    if (self->flags & dirBit) {
-        return;
-    }
-
-    u8 lod = ((u8*)self)[0x71 + dir];
-    if (lod == 0) {
-        self->flags &= ~dirBit;
-        self->state = 7;
-        return;
-    }
-
-    int done = 0;
-    u8 flag = (dir == 0) ? self->flag1B1 : self->flag1B2;
-    u32 lodBit = 8 << dir;
-
-    if (self->flags & lodBit) {
-        // Fading in
-        if (flag & 0x10) {
-                // Complete
-                CTaskLOD::deactivateLOD(lod);
-                void* snd = getScnHandle();
-                ScnData_FwdB7DD4(snd, lod);
-                u32 d = self->direction;
-                u32 lb = 8 << d;
-                u32 db = 2 << d;
-                self->flags = (self->flags & ~lb) | db;
-        } else {
-            f32 cur = CTaskLOD::getLODDistance(lod);
-            if (cur >= self->val1C0) {
-                CTaskLOD::attachLODObject(lod, 0);
-                u32 d = self->direction;
-                u32 lb = 8 << d;
-                u32 db = 2 << d;
-                self->flags = (self->flags & ~lb) | db;
+// State 1: wait for someone to call the lift at a call point or a shutter.
+void CfGimmickElv::waitCall() {
+    field_74 |= 0x100;
+    if (field_74 & 2) {
+        if (field_74 & 0x20) {
+            field_74 |= 0x800000;
+            if (CfGimmick_CheckTriggerGated(mRectypeC, &mColliderC, &mPosC, &mRotC.x, mMarkerC.field_00) != 0) {
+                mState = 3;
+                field_74 &= ~0x1000;
+                if (mSwitchSe != 0) {
+                    CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosC);
+                }
             }
         }
     } else {
-        // Not yet fading
-        if (flag & 0x10) {
-        } else {
-            CTaskLOD::attachLODObject(lod, 1);
-            CTaskLOD::detachLODObject(lod, 0);
-        }
-
-        f32 cur = CTaskLOD::getLODLevel(lod);
-        self->val1C0 = cur;
-        self->flags |= lodBit;
-
-        if (self->val1B8 != 0) {
-            CfGimmick_PlaySoundAtPos(self->val1B8, (dir != 0) ? (void*)&self->elvVec0 : (void*)&self->vec0);
+        field_74 |= 0x200000;
+        if (CfGimmick_CheckTriggerGated(field_66, &mCollider, &field_04, &field_10.x, field_7C.field_00) != 0) {
+            mState = 2;
+            field_74 |= 0x1000;
+            if (mSwitchSe != 0) {
+                CfGimmick_PlaySoundAtPos(mSwitchSe, &field_04);
+            }
+            spawnSwitchEffect(&field_04, field_10.y);
         }
     }
 
-    if (done) {
-        self->state = 7;
+    if (testFlag(4)) {
+        if (testFlag(0x40)) {
+            field_74 |= 0x1000000;
+            if (CfGimmick_CheckTriggerGated(mRectypeD, &mColliderD, &mPosD, &mRotD.x, mMarkerD.field_00) != 0) {
+                mState = 2;
+                field_74 &= ~0x1000;
+                if (mSwitchSe != 0) {
+                    CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosD);
+                }
+            }
+        }
+    } else {
+        field_74 |= 0x400000;
+        if (CfGimmick_CheckTriggerGated(mRectypeB, &mColliderB, &mPosB, &mRotB.x, mMarkerB.field_00) != 0) {
+            mState = 3;
+            field_74 |= 0x1000;
+            if (mSwitchSe != 0) {
+                CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);
+            }
+            spawnSwitchEffect(&mPosB, mRotB.y);
+        }
     }
 }
 
-// ============================================================
-// GimmickElv_FadeBothAxes (0x210 bytes) - LOD fade update (both axes loop)
-// ============================================================
-void GimmickElv_FadeBothAxes(CfGimmickElvData* self) {
-    self->val1C8 += Scn_GetFrameDelta(gmScene);
+// State 2: send the lift to call point A.
+void CfGimmickElv::setDestA() {
+    mDest = 0;
+    if (field_74 & 0x20) {
+        mState = 4;
+    } else {
+        mState = 5;
+    }
+}
 
-    // Per-axis LOD fade driver (direction bits 0x20/0x40, latch bits 0x100/0x200)
-    int allDone = 1;
-    int i;
+// State 3: send the lift to call point B.
+void CfGimmickElv::setDestB() {
+    mDest = 1;
+    if (field_74 & 0x40) {
+        mState = 4;
+    } else {
+        mState = 5;
+    }
+}
 
-    for (i = 0; i < 2; i++) {
-        u32 dirBit = 2 << i;
-        u32 flg = self->flags;
-        if (flg & dirBit) {
-            continue;
-        }
-
-        allDone = 0;
-        u8 lod = ((u8*)self)[0x71 + i];
-        if (lod == 0) {
-            self->flags &= ~dirBit;
-            continue;
-        }
-
-        u8 flag = (i != 0) ? self->flag1B2 : self->flag1B1;
-        u32 lodBit = 8 << i;
-
-        if (self->flags & lodBit) {
-            // Fade already running
-            if (flag & 0x10) {
-                if (self->val1C8 >= lbl_eu_80668384) {
-                    void* snd = getScnHandle();
-                    ScnData_FwdB7D9C(snd, lod);
-                    self->flags = self->flags & ~lodBit & ~dirBit;
-                } else {
-                    CTaskLOD::refreshLOD(lod, self->val1C8 / lbl_eu_80668384);
-                }
-            } else {
-                f32 cur = CTaskLOD::getLODDistance(lod);
-                if (cur <= lbl_eu_80668380) {
-                    self->flags = self->flags & ~lodBit & ~dirBit;
+// State 4: open the shutter at the lift's current call point.
+void CfGimmickElv::openShutter() {
+    mTimer += Scn_GetFrameDelta(gmScene);
+    bool done = true;
+    u32 closed = 2 << mDest;
+    if (!testFlag(closed)) {
+        u8 lod = mLod[mDest + 1];
+        if (lod != 0) {
+            done = false;
+            u8 rectype = mDest != 0 ? mRectypeD : mRectypeC;
+            if (testFlag(8 << mDest)) {
+                if (rectype & 0x10) {
+                    if (mTimer >= 30.0f) {
+                        CTaskLOD::deactivateLOD(lod);
+                        ScnData_FwdB7DD4(getScnHandle(), lod);
+                        field_74 &= ~(8 << mDest);
+                        field_74 |= 2 << mDest;
+                    } else {
+                        CTaskLOD::refreshLOD(lod, 1.0f - mTimer / 30.0f);
+                    }
+                } else if (CTaskLOD::getLODDistance(lod) >= mTopLevel) {
                     CTaskLOD::attachLODObject(lod, 0);
+                    field_74 &= ~(8 << mDest);
+                    field_74 |= 2 << mDest;
+                }
+            } else {
+                if (rectype & 0x10) {
+                    CTaskLOD::refreshLOD(lod, 1.0f);
+                } else {
+                    CTaskLOD::attachLODObject(lod, 1);
+                    CTaskLOD::detachLODObject(lod, 0);
+                }
+                mTopLevel = CTaskLOD::getLODLevel(lod);
+                field_74 |= 8 << mDest;
+                mTimer = 0.0f;
+                if (mShutterSe != 0) {
+                    CfGimmick_PlaySoundAtPos(mShutterSe, mDest != 0 ? &mPosB : &field_04);
                 }
             }
         } else {
-            // Start the fade
-            if (flag & 0x10) {
-                CTaskLOD::activateLOD(lod);
-                CTaskLOD::refreshLOD(lod, lbl_eu_80668380);
-            } else {
-                CTaskLOD::attachLODObject(lod, 1);
-                CTaskLOD::detachLODObject(lod, 1);
-            }
-
-            self->flags |= lodBit;
-            if (self->val1B8 != 0) {
-                CfGimmick_PlaySoundAtPos(self->val1B8, (i != 0) ? (void*)&self->elvVec0 : (void*)&self->vec0);
-            }
-            self->val1C8 = lbl_eu_80668380;
+            field_74 &= ~closed;
         }
     }
+    if (done) {
+        mState = 7;
+    }
+}
 
-    if (!(self->flags & 0x1000)) {
+// State 5: close both shutters before the lift moves.
+void CfGimmickElv::closeShutters() {
+    mTimer += Scn_GetFrameDelta(gmScene);
+    bool done = true;
+    for (int i = 0; i < 2; i++) {
+        u32 closed = 2 << i;
+        u32 fading;
+        if (testFlag(closed)) {
+            done = false;
+            u8 lod = mLod[i + 1];
+            if (lod != 0) {
+                u8 rectype = i != 0 ? mRectypeD : mRectypeC;
+                fading = 8 << i;
+                if (testFlag(fading)) {
+                    if (rectype & 0x10) {
+                        if (mTimer >= 30.0f) {
+                            ScnData_FwdB7D9C(getScnHandle(), lod);
+                            CTaskLOD::refreshLOD(lod, 1.0f);
+                            field_74 &= ~fading;
+                        field_74 &= ~closed;
+                        } else {
+                            CTaskLOD::refreshLOD(lod, mTimer / 30.0f);
+                        }
+                    } else if (CTaskLOD::getLODDistance(lod) <= 0.0f) {
+                        field_74 &= ~fading;
+                        field_74 &= ~closed;
+                        CTaskLOD::attachLODObject(lod, 0);
+                    }
+                } else {
+                    if (rectype & 0x10) {
+                        CTaskLOD::activateLOD(lod);
+                        CTaskLOD::refreshLOD(lod, 0.0f);
+                    } else {
+                        CTaskLOD::attachLODObject(lod, 1);
+                        CTaskLOD::detachLODObject(lod, 1);
+                    }
+                    field_74 |= fading;
+                    if (mShutterSe != 0) {
+                        CfGimmick_PlaySoundAtPos(mShutterSe, i != 0 ? &mPosB : &field_04);
+                    }
+                    mTimer = 0.0f;
+                }
+            } else {
+                field_74 &= ~closed;
+            }
+        }
+    }
+    if (!testFlag(0x1000)) {
         CfGimmick_SetGlobalFlagC0002();
     }
-
-    if (allDone) {
-        self->state = 6;
-        if (!(self->flags & 0x1000)) {
-            self->val1C8 = lbl_eu_80668384;
+    if (done) {
+        mState = 6;
+        if (!testFlag(0x1000)) {
+            mTimer = 30.0f;
         } else {
-            self->val1C8 = lbl_eu_80668380;
+            mTimer = 0.0f;
         }
     }
 }
 
-// ============================================================
-// GimmickElv_UpdateState (0x5CC bytes) - main elevator state update
-// Handles: fade-in timer, LOD travel toward target, arrival, sound
-// playback/positioning, and per-axis auto-return distance check.
-// ============================================================
-void GimmickElv_UpdateState(CfGimmickElvData* self) {
-    return;
-}
+// State 6: move the lift to mDest, with its sounds and the switch model.
+void CfGimmickElv::moveLift() {
+    bool done = true;
+    if ((field_74 & (0x20 << mDest)) == 0) {
+        mTimer -= Scn_GetFrameDelta(gmScene);
+        if (mTimer > 0.0f) {
+            CfGimmick_SetGlobalFlagC0002();
+        } else {
+            mTimer = 0.0f;
+        }
 
-#if 0
-// finish: stubbed
-    // if (done) {
-        self->state = 4;
-    }
-}
+        u8 lod = mLod[0];
+        if (lod != 0) {
+            done = false;
+            if (field_74 & 0x80) {
+                bool arrived = false;
+                f32 level = CTaskLOD::getLODDistance(lod);
+                if (mDest != 0) {
+                    if (level >= mTopLevel) {
+                        arrived = true;
+                    }
+                    if (field_74 & 0x2000000) {
+                        f32 next;
+                        if (field_74 & 0x4000) {
+                            next = level + 4.0f * Scn_GetFrameDelta(gmScene);
+                        } else {
+                            next = level + Scn_GetFrameDelta(gmScene);
+                        }
+                        if (next > mTopLevel) {
+                            next = mTopLevel;
+                        }
+                        CTaskLOD::removeLODEntry(lod, next);
+                    }
+                } else {
+                    if (level <= 0.0f) {
+                        arrived = true;
+                    }
+                    if (field_74 & 0x2000000) {
+                        f32 next;
+                        if (field_74 & 0x4000) {
+                            next = level - 4.0f * Scn_GetFrameDelta(gmScene);
+                        } else {
+                            next = level - Scn_GetFrameDelta(gmScene);
+                        }
+                        if (next < 0.0f) {
+                            next = 0.0f;
+                        }
+                        CTaskLOD::removeLODEntry(lod, next);
+                    }
+                }
 
-// ============================================================
-// GimmickElv_CheckComplete (0xC0 bytes) - completion check
-#endif
-
-// ============================================================
-extern "C" void GimmickElv_CheckComplete(CfGimmickElvData* self) {
-    if (self->flags & 0x20) {
-        if (!(self->flag1B1 & 5)) {
-            u32 idx = self->unk158;
-            // Jump table call
-            int (*fn)(void*, void*, void*) = (int(*)(void*, void*, void*))jumptable_eu_80535830[idx];
-            if (fn(&self->elvVec7, gGimmickAnchorPoint, &self->elvVec1) != 0) {
-                return;
+                if (arrived) {
+                    if (field_74 & 0x400) {
+                        CTaskLOD::setLODObject(mLod[3], mSwitchLod);
+                    }
+                    field_74 = (field_74 & ~0x2100CE0) | (0x20 << mDest);
+                    CTaskLOD::attachLODObject(lod, 0);
+                    if (mLiftEndSe != 0) {
+                        CfGimmick_PlaySoundAtPos(mLiftEndSe, mDest != 0 ? &mPosB : &field_04);
+                    }
+                    if (field_80 != 0) {
+                        CfSoundMan_ApplySlotStop(1, field_80, 10);
+                        field_80 = 0;
+                    }
+                } else {
+                    if ((field_74 & 0x100000) && CfSoundMan_IsRecordActive(1) != 0) {
+                        field_74 &= ~0x100000;
+                        const ml::CMat34* mtx = ScnData_FwdB80A4(getScnHandle(), mSoundSource);
+                        if (mtx != 0) {
+                            ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
+                            field_80 = CfGimmick_PlaySoundAtPosScaled(mLiftLoopSe, &pos, 200.0f);
+                            if (field_80 != 0) {
+                                CfSoundMan_WriteSlotGain(1, field_80, 0x10);
+                            }
+                        } else {
+                            field_80 = CfSoundMan::playActorSound(1, mLiftLoopSe, 0, 0, 1.0f);
+                            mSoundSource = 0xFFFF;
+                        }
+                    }
+                    if (field_80 != 0 && mSoundSource != -1) {
+                        const ml::CMat34* mtx = ScnData_FwdB80A4(getScnHandle(), mSoundSource);
+                        if (mtx != 0) {
+                            ml::CVec3 pos(mtx->m[0][3], mtx->m[1][3], mtx->m[2][3]);
+                            CfSoundMan_WriteSlotParam(field_80, &pos);
+                        }
+                    }
+                    if (field_74 & 0x400) {
+                        mSwitchTimer += Scn_GetFrameDelta(gmScene);
+                        if (mSwitchTimer >= 30.0f) {
+                            mSwitchTimer = 0.0f;
+                            if (field_74 & 0x800) {
+                                CTaskLOD::setLODObject(mLod[3], mSwitchLod);
+                                field_74 &= ~0x800;
+                                if (mSwitchSe != 0) {
+                                    ml::CVec3 toA = gGimmickAnchorPoint - field_04;
+                                    ml::CVec3 toB = gGimmickAnchorPoint - mPosB;
+                                    f32 distA = nw4r::math::VEC3LenSq(toA);
+                                    f32 distB = nw4r::math::VEC3LenSq(toB);
+                                    if (distA >= distB) {
+                                        if (distB <= 900.0f) {
+                                            CfGimmick_PlaySoundAtPos(mSwitchSe, &mPosB);
+                                        }
+                                    } else if (distA <= 900.0f) {
+                                        CfGimmick_PlaySoundAtPos(mSwitchSe, &field_04);
+                                    }
+                                }
+                            } else {
+                                CTaskLOD::setLODObject(mLod[3], 5);
+                                field_74 |= 0x800;
+                            }
+                        }
+                    }
+                }
+            } else {
+                CTaskLOD::attachLODObject(lod, 1);
+                if (mDest != 0) {
+                    CTaskLOD::detachLODObject(lod, 0);
+                    mTopLevel = CTaskLOD::getLODLevel(lod);
+                } else {
+                    CTaskLOD::detachLODObject(lod, 1);
+                }
+                field_74 |= 0x80;
+                if (mLiftStartSe != 0) {
+                    CfGimmick_PlaySoundAtPos(mLiftStartSe, mDest == 0 ? &mPosB : &field_04);
+                }
+                if (mLiftLoopSe != 0) {
+                    if (field_80 != 0) {
+                        CfSoundMan_ApplySlotStop(1, field_80, 10);
+                        field_80 = 0;
+                    }
+                    mSoundSource = ScnData_FwdB80CC(getScnHandle(), lod);
+                    field_74 |= 0x100000;
+                }
+                if (field_74 & 0x1000) {
+                    if (mLod[3] != 0) {
+                        mSwitchLod = CTaskLOD::getLODObject(mLod[3]);
+                        mSwitchTimer = 30.0f;
+                        field_74 |= 0x400;
+                    }
+                    field_74 = (field_74 & ~0x1000) | 0x2000000;
+                }
             }
-        }
-    } else {
-        if (!(self->flag1B2 & 5)) {
-            u32 idx = self->unk1A0;
-            int (*fn)(void*, void*, void*) = (int(*)(void*, void*, void*))jumptable_eu_80535830[idx];
-            if (fn(&self->elvVec8, gGimmickAnchorPoint, &self->elvVec2) != 0) {
-                return;
-            }
+        } else {
+            field_74 &= ~(0x20 << mDest);
         }
     }
-    self->state = 1;
+    if (done) {
+        mTimer = 0.0f;
+        mState = 4;
+    }
 }
+
+// State 7: wait for the party to leave the arrival shutter area.
+void CfGimmickElv::waitLeave() {
+    if (field_74 & 0x20) {
+        if (!(mRectypeC & 5) && jumptable_eu_80535830[mColliderC.kind](&mColliderC, &gGimmickAnchorPoint, &mPosC) != 0) {
+            return;
+        }
+    } else if (!(mRectypeD & 5) &&
+               jumptable_eu_80535830[mColliderD.kind](&mColliderD, &gGimmickAnchorPoint, &mPosD) != 0) {
+        return;
+    }
+    mState = 1;
+}
+
+} // namespace cf

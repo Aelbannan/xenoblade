@@ -146,7 +146,7 @@ public:
     void updateElementVisibility(int task, int flag);
     void setElementFlag80(int task, int flag);
     void linkTaskElements(int task, int value);
-    u8 getElementState(int task);
+    u16 getElementState(int task);
     void setElementCachedValue(int task, f32 value);
     f32 getElementCachedValue(int task);
     void updateSingleElement(int id);

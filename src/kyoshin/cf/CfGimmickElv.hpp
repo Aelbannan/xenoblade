@@ -1,114 +1,74 @@
 #pragma once
 
 #include <types.h>
-#include "kyoshin/plugin/ocBdat.hpp"
-#include "kyoshin/cf/CfSoundMan.hpp"
-#include "monolib/math/CVec3.hpp"
+#include "kyoshin/cf/CfGimmick.hpp"
 
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-struct CfGimmickElvData;
-class UnkClass_800817BC;
+namespace cf {
 
-// Forward declarations for external functions used by CfGimmickElv
-extern "C" {
-void __ct__cf_CfGimmick(void* self);
-void __dt__Q22cf9CfGimmickFv(void* self, int mode);
-void* Bdat_GetTable_AA34();
-extern "C" void CfGimmick_LoadBdatAreaPosIndexed(void* self, void* subobj, void* bdat, void* stack, int idx);
-extern "C" void CfGimmick_LoadBdatAreaRotationIndexed(void* self, void* subobj, void* bdat, void* stack, int idx);
-extern "C" void CfGimmick_LoadBdatAreaExtentsIndexed(void* self, void* subobj, void* bdat, void* stack, int idx);
-void CfGimmick_BuildColliderMtx(void* dst, void* src1, void* src2);
-// CfGimmick_PlaySoundAtPos plays a sound id at a position (first arg comes from a u16 field)
-void CfGimmick_PlaySoundAtPos(int id, void* pos);
-// bdat-driven SFX lookup: (id, position)
-void CfGimmick_PlaySoundAtPosScaled(u32 id, const ml::CVec3* pos, float second);
-void CfGimmick_ClearManagerBinding(void* self);
-int CfGimmick_CheckStateFlag2CC8(u16 id);
-extern "C" int CfGimmick_CheckTriggerGated(u8 flag, void* a, void* b, void* c, u32 d);
-// Retail evidence: called with no visible argument setup (r3 left as-is)
+class CfObjectEff;
 
-extern "C" void* CfGimmick_SpawnNamedObject(void* self, int a, void* b);
-void CfGimmick_UnregisterSpawnedObject(void* ptr);
-void CfGimmick_PostGimmickName(u16 id);
-int CfGimmick_IsMessageSystemBusy(void* self);
-extern "C" int CfGimmick_LookupBdatGimmickName(u16 id, int mode);
-extern "C" void CfGimmick_UpdateProximity(void* a, void* b, u16 c, f32 d, int e, int g);
-int CfGimmick_CheckPartyIdLoaded(void* self, u32 ptr);
-void ScnData_FwdB7D9C(void* ptr, u8 id);
-void ScnData_FwdB7DD4(void* ptr, u8 id);
+// Lift with two call points and up to two shutters (size 0x1D8).  The four
+// bdat areas are: A (base field_04 / field_10 / mCollider / field_66 /
+// field_7C) and B, the lift's two call points; C and D, the shutters in
+// front of them.  mLod[0] is the lift model, mLod[1] / mLod[2] the shutters
+// at C / D, mLod[3] the switch model.  Base fields used: field_64 (bdat row),
+// field_66 (rectype A), field_68 (map object), field_6A (resource id),
+// field_74 (state flags), field_78 (switch effect), field_80 (lift sound
+// handle), field_82 (type id 3).
+class CfGimmickElv : public CfGimmick {
+public:
+    CfGimmickElv(int row);
+    virtual ~CfGimmickElv();
+    virtual void CfGimmick_Update();                // +0x10
+    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20
 
-void ScnData_FwdB80CC();
-UnkClass_800817BC* createBattleActor__Q22cf13CfGameManagerFv(u32 id, u32 mode);
-void CfSoundMan_WriteSlotParam(u32 id, const cf::CfSoundSlotParam* param);
-void __ptmf_scall(void* obj, void* ptmf);
+    void setLodVisible(int show);
+    void updateMarkers();
 
-}
-void ScnData_FwdB80A4(void* unused, int a);
-void GimmickElv_InitSubObjects(CfGimmickElvData* self);
-void CfGimmick_SetGlobalFlagC0002(void);
+    // Motion states (dispatched through sStateFuncs by mState).
+    void waitArmed();
+    void waitCall();
+    void setDestA();
+    void setDestB();
+    void openShutter();
+    void closeShutters();
+    void moveLift();
+    void waitLeave();
 
-// CfGimmickElv field layout (derived from retail ASM analysis)
-// Total size: ~0x1D8 bytes
-struct CfVec3 {
-    f32 x, y, z;
+    // Spawn the switch effect at a call point, facing the given angle.
+    void spawnSwitchEffect(const ml::CVec3* pos, f32 angle);
+    CfObjectEff*& switchEffect() { return reinterpret_cast<CfObjectEff*&>(field_78); }
+
+    /* 0x084 */ ml::CVec3 mPosB;
+    /* 0x090 */ ml::CVec3 mPosC;
+    /* 0x09C */ ml::CVec3 mPosD;
+    /* 0x0A8 */ ml::CVec3 mRotB;
+    /* 0x0B4 */ ml::CVec3 mRotC;
+    /* 0x0C0 */ ml::CVec3 mRotD;
+    /* 0x0CC */ CfGimmickCollider mColliderB;
+    /* 0x114 */ CfGimmickCollider mColliderC;
+    /* 0x15C */ CfGimmickCollider mColliderD;
+    /* 0x1A4 */ CfGimmickReg mMarkerB;
+    /* 0x1A8 */ CfGimmickReg mMarkerC;
+    /* 0x1AC */ CfGimmickReg mMarkerD;
+    /* 0x1B0 */ u8 mRectypeB;
+    /* 0x1B1 */ u8 mRectypeC;
+    /* 0x1B2 */ u8 mRectypeD;
+    /* 0x1B3 */ u8 mSwitchEffect;  // switchEF
+    /* 0x1B4 */ u16 mEventFlag;    // gimID column: event flag that arms the lift
+    /* 0x1B6 */ u16 mSwitchSe;     // switchSE
+    /* 0x1B8 */ u16 mShutterSe;    // shtSE
+    /* 0x1BA */ u16 mLiftStartSe;  // LSSE
+    /* 0x1BC */ u16 mLiftLoopSe;   // LLSE
+    /* 0x1BE */ u16 mLiftEndSe;    // LESE
+    /* 0x1C0 */ f32 mTopLevel;     // lift LOD level at call point B
+    /* 0x1C4 */ u8 _pad1C4[4];
+    /* 0x1C8 */ f32 mTimer;
+    /* 0x1CC */ f32 mSwitchTimer;
+    /* 0x1D0 */ u16 mState;
+    /* 0x1D2 */ u16 mDest;         // call point the lift travels to (0 = A, 1 = B)
+    /* 0x1D4 */ u16 mSoundSource;  // lift model's sound source (0xFFFF: none)
+    /* 0x1D6 */ u16 mSwitchLod;    // switch model state saved while the lift moves
 };
 
-struct CfGimmickElvData {
-    /* 0x00 */ void* vtable;
-    /* 0x04 */ CfVec3 vec0;    // base position
-    /* 0x10 */ CfVec3 vec1;    // base rotation
-    /* 0x1C */ CfVec3 vec2;    // base scale
-    /* 0x28 */ u8 gap28[0x38];
-    /* 0x60 */ u32 unk60;
-    /* 0x64 */ u16 bdatRowId;
-    /* 0x66 */ u16 unk66;
-    /* 0x68 */ u16 unk68;
-    /* 0x6A */ u16 unk6A;
-    /* 0x6C */ u8 gap6C[4];
-    /* 0x70 */ u8 lod0;
-    /* 0x71 */ u8 lod1;
-    /* 0x72 */ u8 lod2;
-    /* 0x73 */ u8 lod3;
-    /* 0x74 */ u32 flags;
-    /* 0x78 */ u32 unk78;
-    /* 0x7C */ u32 unk7C;
-    /* 0x80 */ u16 unk80;
-    /* 0x82 */ u16 typeId;
-    // --- derived class fields ---
-    /* 0x84 */ CfVec3 elvVec0;  // A-type vec index 1
-    /* 0x90 */ CfVec3 elvVec1;  // A-type vec index 2
-    /* 0x9C */ CfVec3 elvVec2;  // A-type vec index 3
-    /* 0xA8 */ CfVec3 elvVec3;  // B-type vec index 1
-    /* 0xB4 */ CfVec3 elvVec4;  // B-type vec index 2
-    /* 0xC0 */ CfVec3 elvVec5;  // B-type vec index 3
-    /* 0xCC */ CfVec3 elvVec6;  // C-type vec index 1
-    /* 0xD8 */ u8 gapD8[0x3C];
-    /* 0x114 */ CfVec3 elvVec7; // C-type vec index 2
-    /* 0x120 */ u8 gap120[0x38];
-    /* 0x158 */ u32 unk158;
-    /* 0x15C */ CfVec3 elvVec8; // C-type vec index 3
-    /* 0x168 */ u8 gap168[0x38];
-    /* 0x1A0 */ u32 unk1A0;
-    /* 0x1A4 */ u32 unk1A4;
-    /* 0x1A8 */ u32 unk1A8;
-    /* 0x1AC */ u32 unk1AC;
-    /* 0x1B0 */ u8 flag1B0;
-    /* 0x1B1 */ u8 flag1B1;
-    /* 0x1B2 */ u8 flag1B2;
-    /* 0x1B3 */ u8 flag1B3;
-    /* 0x1B4 */ u16 val1B4;
-    /* 0x1B6 */ u16 val1B6;
-    /* 0x1B8 */ u16 val1B8;
-    /* 0x1BA */ u16 val1BA;
-    /* 0x1BC */ u16 val1BC;
-    /* 0x1BE */ u16 val1BE;
-    /* 0x1C0 */ f32 val1C0;
-    /* 0x1C4 */ f32 val1C4;
-    /* 0x1C8 */ f32 val1C8;
-    /* 0x1CC */ f32 val1CC;
-    /* 0x1D0 */ u16 state;
-    /* 0x1D2 */ u16 direction;
-    /* 0x1D4 */ u16 val1D4;
-    /* 0x1D6 */ u16 val1D6;
-    void SetLodVisible(int show);
-};
+} // namespace cf

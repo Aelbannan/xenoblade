@@ -73,10 +73,10 @@ CfGimmick::CfGimmick() {
     field_6E = 0;
     field_78 = 0;
     field_7C.field_00 = 0;
-    field_73 = 0;
-    field_72 = 0;
-    field_71 = 0;
-    field_70 = 0;
+    mLod[3] = 0;
+    mLod[2] = 0;
+    mLod[1] = 0;
+    mLod[0] = 0;
     field_74 = 0;
 }
 

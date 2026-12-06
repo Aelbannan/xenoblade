@@ -78,7 +78,7 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
     this->field_98 = c98.b;
     BdatCol c70;
     c70.w = getBdatStringColumnValue((void*)bdat, "LODObj", rowId);
-    this->field_70 = c70.b;
+    this->mLod[0] = c70.b;
     BdatCol c99;
     c99.w = getBdatStringColumnValue((void*)bdat, "LODSub", rowId);
     this->field_99 = c99.b;
@@ -120,9 +120,9 @@ cf::CfGimmickItem::CfGimmickItem(int rowId) {
 
     this->field_9E = 0;
     this->field_A0 = 0;
-    if (this->field_70 != 0) {
-        CTaskLOD::attachLODObject(this->field_70, 0);
-        CTaskLOD::removeLODEntry(this->field_70, lbl_eu_80668448);
+    if (this->mLod[0] != 0) {
+        CTaskLOD::attachLODObject(this->mLod[0], 0);
+        CTaskLOD::removeLODEntry(this->mLod[0], lbl_eu_80668448);
     }
 
     if (CfGimmick_CheckStateFlag2CC8((u8*)(u32)this->field_64) != 0 && this->field_9C == 3) {
@@ -241,7 +241,7 @@ void GimItem_LodFxUpdate(cf::CfGimmickItem* self) {
     if ((self->field_74 & 8) == 0) {
         u8 fc;
         u8 lod;
-        if ((lod = self->field_70) != 0 && (fc = self->field_9C) != 0) {
+        if ((lod = self->mLod[0]) != 0 && (fc = self->field_9C) != 0) {
             // Mode bits 0..3 select the CTaskLOD filter calls (same shape as
             // the CfGimmickEne per-LOD filter block).
             if ((fc & 4) != 0) {

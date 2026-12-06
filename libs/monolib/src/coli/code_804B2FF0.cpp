@@ -16,8 +16,7 @@
 #include <nw4r/g3d/res/g3d_resnode.h>
 #include <nw4r/db/db_assert.h>
 
-// sColiWalkState / sColiTargetTable are declared with their full types in
-// code_804B2FF0.hpp and defined in the dissolved-data block at the TU tail.
+// sColiWalkState (CColiManCall) is defined in CTaskColiManager.cpp.
 // C-linkage retail import (declared at global scope so MWCC emits the name
 // unmangled; the definition lives in the sibling coli unit).
 extern "C" void ColiTranslatePoints(void* self);

@@ -1,16 +1,11 @@
 // CTaskColiManager: the collision task manager TU (retail text
-// 0x804B8C7C..0x804B9B24, split off code_804B2FF0). Retail evidence for the
+// 0x804B8C7C..0x804B9BC4, split off code_804B2FF0). Retail evidence for the
 // TU boundary: its .sdata2 pool (0x8066AEC0: 0, 1, 1e6) duplicates values of
 // the code_804B2FF0 pool, which MWCC's TU-wide literal dedup rules out inside
 // one TU; its extabindex run starts at __dt__26CTTask<16CTaskColiManager>Fv;
 // it alone references the .bss walk state, the task vtables/RTTI (.data
 // 0x8056F468.., .sdata 0x80663AB0.., .rodata type names) and sEneColiProbe.
 // See docs/design/float_pool.md §4.3.
-
-// Suppress MWCC auto-vtable/typeinfo emissions: retail ships no standard RTTI
-// for this class (monolib type descriptors are hand-built below, CDesktop
-// novtable pattern).
-class __declspec(novtable) CTaskColiManager;
 
 #include <types.h>
 #include "monolib/coli/CTaskColiManager.hpp"
@@ -28,9 +23,6 @@ extern "C" int ColiQueryNodePoint(const void*, const void*, const void*);
 extern "C" void ColiInitPointRadius(void*, const Vec*, void*, f32);
 extern "C" void ColiMakeAabbRadius(void*, const Vec*, f32);
 extern "C" int ColiProcessSegmentPair(const CColiQueryNode*, const void*, int);
-// CProcess is abstract (pure virtuals), so the base ctor is invoked via its
-// pre-mangled retail symbol like the sibling sinit helpers do.
-extern "C" void __ct__8CProcessFv(CProcess* self);
 
 // Shared per-sector query structures used by the walk funcs below.
 // Node in a spatially-split list: an x-sweep bound pair at +0xC/+0x18, a
@@ -52,12 +44,69 @@ struct CColiQueryNode {
     u16 level;             //0xB2
 };
 
+// 3-word raw snapshot (u32 members force lwz/stw word copies like retail).
+struct CColiSrcVec {
+    u32 x, y, z;
+};
+
+struct CColiBoxW { f32 v[6]; };
+
+// The task manager's shared walk object (retail .bss 0x8065D138, vtable
+// {__RTTI__12CColiManCall, 0, Update}). The segment walkers seed the box and
+// the query source; Update records the mover's box only once it has moved at
+// least the stored distance. The ctor is implicit and Update inline, so MWCC
+// emits the vtable with the static initializer and Update after it (retail
+// 0x804B9B24, the last function of this TU).
+class CColiManCall : public CColiProc {
+public:
+    // Movement gate: when the squared distance between the query source and
+    // the mover position is at least the stored value, record it and save
+    // the mover box (pos, field_0x18). The first call always records. The
+    // paired-single lowering comes from the inlined nw4r VEC3Sub/VEC3LenSq.
+    virtual void Update() {
+        nw4r::math::VEC3 delta = *(const nw4r::math::VEC3*)&src - pos;
+        f32 dist2 = nw4r::math::VEC3LenSq(&delta);
+        if (flag != 0) {
+            if (dist2 >= f5c) {
+                return;
+            }
+        } else {
+            flag = 1;
+        }
+            f5c = dist2;
+            *(CColiBoxW*)bbMin = *(const CColiBoxW*)&pos;
+    }
+
+    f32 bbMin[3];                  // +0x38 box saved from pos
+    f32 bbMax[3];                  // +0x44 box saved from field_0x18
+    CColiSrcVec src;               // +0x50 query source position (copied as words)
+    f32 f5c;                       // +0x5C squared distance at the last record
+    u8 flag;                       // +0x60 set once the first box is recorded
+};
+
+CColiManCall sColiWalkState;
+
 // CRTP task base -- canonical monolib template (declared-only members so the
 // explicit out-of-line specializations below emit the retail Move/Draw/dtor
 // symbols). The full class definition lives here (single-TU scope) because
 // CTaskColiManager's full layout is only needed in this TU.
 class CTaskColiManager : public CTTask<CTaskColiManager> {
 public:
+    // Inlined into create(): the scene/model arguments, an empty node list and
+    // AABB, the MEM1 heap handle, then the shared probe pointer.
+    CTaskColiManager(void* scene, void* model)
+        : mpScene(scene), mpModel(model), mHead(0), mFlags(0),
+          mHeap(mtl::MemManager::getHandleMEM1()) {
+        f32 z = 0.0f;
+        mAabbMin[0] = z;
+        mAabbMin[1] = z;
+        mAabbMin[2] = z;
+        mAabbMax[0] = z;
+        mAabbMax[1] = z;
+        mAabbMax[2] = z;
+        sEneColiProbe = (ColiProbeObj*)this;
+    }
+
     // Overrides from CProcess (pure virtual)
     void Init() override;
     void Term() override;
@@ -74,38 +123,15 @@ public:
     f32 mAabbMin[3];            //0x60
     f32 mAabbMax[3];            //0x6C
     u32 mFlags;                 //0x78
+    u32 mHeap;                  //0x7C MEM1 heap handle
 };
 
-
-// Shared walk state (sColiWalkState): accumulated AABB (bbMin +0x38,
-// bbMax +0x44), the queried source segment (+0x50), a scalar at +0x5C and
-// a flag at +0x60.
-// 3-word raw snapshot (u32 members force lwz/stw word copies like retail).
-struct CColiSrcVec {
-    u32 x, y, z;
-};
 
 // Pair+trailing-word snapshot: same 12 bytes, but the leading u32[2] makes
 // MWCC use its pipelined two-word copy expansion.
 struct CColiPairCopy {
     u32 xy[2];
     u32 z;
-};
-
-struct CColiWalkState {
-    char pad0[0x38];
-    f32 bbMin[3];  //0x38
-    f32 bbMax[3];  //0x44
-    CColiSrcVec src; //0x50
-    f32 f5c;       //0x5C
-    u8 flag;       //0x60
-};
-
-// Retail .bss object sColiWalkState spans 0x68 bytes: the walk state plus a
-// 4-byte retail tail pad. Defined (zero-initialised) in the dissolved block
-// at the bottom of this TU so the object owns its retail .bss slice.
-struct CColiWalkStateObj : CColiWalkState {
-    u8 tail[4]; //0x64..0x67 retail padding
 };
 
 // Query scratch filled by ColiMakeAabbMinMax/ColiMakeAabbRadius: component-wise min x
@@ -251,14 +277,14 @@ extern "C" int Coli_WalkQuery(CTaskColiManager* self, CColiQueryNode* owner, con
 
     // Walk state arg: retail reuses the incoming isFirst register for the
     // pointer, so a non-first call passes the raw isFirst value through.
-    CColiWalkState* st = (CColiWalkState*)(u32)isFirst;
+    CColiManCall* st = (CColiManCall*)(u32)isFirst;
     int init = 0;
     if (isFirst == 0) {
         // All walk-state accesses are volatile so MWCC keeps the whole
         // sequence in retail order: 1.0f seed load, flag clear, init mark,
         // 1e6 seed, x/y snapshot with y stored first, the zero literal
         // load wedged between the snapshot stores, then z.
-        volatile CColiWalkState* vs = &sColiWalkState;
+        volatile CColiManCall* vs = &sColiWalkState;
         st = &sColiWalkState;
         f32 v5c;
         f32 v4c = 1.0f;
@@ -359,7 +385,7 @@ extern "C" int ColiQuerySegment(CTaskColiManager* self, const Vec* a, const Vec*
 
     // Walk state arg: retail reuses the incoming isFirst register (r7) for
     // the pointer, so a non-first call passes the raw isFirst value through.
-    CColiWalkState* st = (CColiWalkState*)(u32)isFirst;
+    CColiManCall* st = (CColiManCall*)(u32)isFirst;
     int init = 0;
     if (isFirst == 0) {
         st = &sColiWalkState;
@@ -447,14 +473,14 @@ extern "C" int ColiWalkSegment(CTaskColiManager* self, CColiQueryNode* owner, co
 
     // Walk state arg: retail reuses the incoming isFirst register for the
     // pointer, so a non-first call passes the raw isFirst value through.
-    CColiWalkState* st = (CColiWalkState*)(u32)isFirst;
+    CColiManCall* st = (CColiManCall*)(u32)isFirst;
     int init = 0;
     if (isFirst == 0) {
         st = &sColiWalkState;
         // All walk-state accesses are volatile so MWCC keeps the whole
         // sequence in retail order (seed load, flag clear, init mark, f5c
         // seed, x/y snapshot with y stored first, z, zero-fill seed).
-        volatile CColiWalkState* vs = &sColiWalkState;
+        volatile CColiManCall* vs = &sColiWalkState;
         f32 v76 = 1.0f;
         vs->flag = 0;
         init = 1;
@@ -624,7 +650,7 @@ extern "C" int Coli_WalkReport(CTaskColiManager* self, Vec* out1, Vec* out2,
     f32 big;
     f32 zero;
     u32 sx;
-    CColiWalkState* st = &sColiWalkState;
+    CColiManCall* st = &sColiWalkState;
         st->flag = 0;
         zero = 0.0f;
         big = 1.0f;
@@ -671,73 +697,11 @@ extern "C" int Coli_WalkReport(CTaskColiManager* self, Vec* out1, Vec* out2,
 // extern "C" with the pre-mangled name (MWCC_CASES §1g Fv-with-hidden-
 // params; the `bl` reloc name stays correct and the extra args pass normally).
 // ---------------------------------------------------------------------------
-// Raw first-0x80 mirror of the object the retail create() initialises: the
-// vtable slot at 0x10, two null member-function-pointer slots (0x3C..0x50)
-// filled from __ptmf_null, the caller args at 0x54/0x58, and the remaining
-// state fields. The real class has compiler-managed virtuals, so the init
-// stores go through this POD.
-struct CTaskColiManagerInit {
-    char pad0[0x10];
-    u32 vtable;      //0x10
-    char pad1[0x28]; //0x14
-    u32 ptmf[6];     //0x3C
-    u32 field_0x54;  //0x54
-    u32 field_0x58;  //0x58
-    u32 field_0x5C;  //0x5C
-    f32 f_0x60[6];   //0x60
-    u32 field_0x78;  //0x78
-    u32 field_0x7C;  //0x7C
-}; //0x80
-
-extern u8 __ptmf_null[12];
-extern u32 lbl_eu_8056F4B0[9];
-extern u32 lbl_eu_8056F468[9];
-
 extern "C" CTaskColiManager* create__16CTaskColiManagerFv(CProcess* parent,
                                                           void* a, void* b) {
-    void* mem =
-        mtl::MemManager::allocate(0x80, CWorkThreadSystem::getWorkMem());
-    CTaskColiManager* obj = (CTaskColiManager*)mem;
-    if (mem != 0) {
-        __ct__8CProcessFv((CProcess*)mem);
-        CTaskColiManagerInit* init = (CTaskColiManagerInit*)mem;
-        // CTTask ctor body (inlined):
-        // then the CTaskColiManager vtable. Each null-ptmf member is filled
-        // by a 3-word copy from __ptmf_null; retail keeps one materialised
-        // base pointer across both copies.
-        init->vtable = (u32)lbl_eu_8056F4B0;
-        {
-            // Shared base pointer: retail materialises __ptmf_null once and
-            // keeps it live across both member-func copies.
-            const u32* src = (const u32*)__ptmf_null;
-            u32 tmp[2];
-            tmp[0] = src[0];
-            tmp[1] = src[1];
-            init->ptmf[0] = tmp[0];
-            init->ptmf[1] = tmp[1];
-            init->ptmf[2] = src[2];
-            tmp[0] = src[0];
-            tmp[1] = src[1];
-            init->ptmf[3] = tmp[0];
-            init->ptmf[4] = tmp[1];
-            init->ptmf[5] = src[2];
-        }
-        init->vtable = (u32)lbl_eu_8056F468;
-        init->field_0x54 = (u32)a;
-        init->field_0x58 = (u32)b;
-        init->field_0x5C = 0;
-        init->field_0x78 = 0;
-        init->field_0x7C = (u32)mtl::MemManager::getHandleMEM1();
-        f32 z = 0.0f;
-        init->f_0x60[0] = z;
-        init->f_0x60[1] = z;
-        init->f_0x60[2] = z;
-        init->f_0x60[3] = z;
-        init->f_0x60[4] = z;
-        init->f_0x60[5] = z;
-        sEneColiProbe = (ColiProbeObj*)mem;
-    }
-    ((CProcess*)obj)->Regist(parent, false);
+    CTaskColiManager* obj =
+        new (CWorkThreadSystem::getWorkMem()) CTaskColiManager(a, b);
+    obj->Regist(parent, false);
     return obj;
 }
 
@@ -753,104 +717,11 @@ template<> void CTTask<CTaskColiManager>::Draw() {
     }
 }
 
-// Static initializer (.ctors) for the shared collision walk object at
-// sColiWalkState: run the CColiProc base constructor, then point its default
-// target data at the alternate table sColiTargetTable.
-struct CColiProcLocal {
-    void* field_0x0; //0x0
-    u32 field_0x4;   //0x4
-};
-
-extern "C" void sinit_804B598C() {
-    // Placement-construct CColiProc over the walk-state object's storage,
-    // then point its default target data at the alternate table. The address
-    // is taken twice, so MWCC keeps only the HA half in r31 and folds the LO
-    // half into each use (call arg / store displacement) like retail.
-    __ct__9CColiProcFv((CColiProcLocal*)&sColiWalkState);
-    ((CColiProcLocal*)&sColiWalkState)->field_0x0 = &sColiTargetTable;
-}
-
-// ===== Dissolved retail data (novtable TU) =====
-// .rodata 0x80524428 size 0x40 (type-name strings), .data 0x8056F468 size
-// 0xA0, .sdata 0x80663AB0 size 0x18, .bss 0x8065D138 size 0x68, .sbss
-// 0x80665958 size 0x8. Emitted as extern "C"-named arrays with per-object
-// alignment (CDesktop pattern).
-
-// Forward decls for the dissolved blocks (definitions below, retail order).
-extern u32 __RTTI__16CTaskColiManager[2];
-extern u32 lbl_eu_80663AB8[2];
-extern u32 __RTTI__12CColiManCall[2];
-extern u32 lbl_eu_8056F48C[9];
-extern u32 lbl_eu_8056F4D4[7];
-extern u32 lbl_eu_8056F4FC[3];
-// Own task vtable slots (defined in this TU under their retail mangled
-// member spellings).
-extern "C" void __dt__16CTaskColiManagerFv();
-extern "C" void Init__16CTaskColiManagerFv();
-extern "C" void Term__16CTaskColiManagerFv();
-extern "C" void Move__16CTaskColiManagerFv();
-extern "C" void Draw__16CTaskColiManagerFv();
-extern "C" void Reset__14CChildListNodeFv(CChildListNode* self);
-extern "C" void Tail__8CProcessFv(CProcess* self);
-extern "C" void gateMoverMove();
-// The retail CTask<CTaskColiManager> vtable slots spell the template
-// specialization members with <> in the mangled names - not legal C++
-// identifiers. Legal stand-ins; the §17.6 UNIT_RULES retarget those three
-// slots (tools/postprocess_reloc_names.py "code_804B2FF0.o").
-extern "C" void cttask_ctm_dtor();
-extern "C" void cttask_ctm_move();
-extern "C" void cttask_ctm_draw();
-// Shared monolib RTTI hierarchy objects (other TUs / monolibdata splits).
-extern u8 __RTTI__15CDoubleListNode[];
-extern u8 __RTTI__14CChildListNode[];
-extern u8 __RTTI__8CProcess[];
-extern u8 __RTTI__9CColiProc[];
-
-// .sdata 0x80663AB0..0x80663AC8: monolib type descriptors
-// {name string, hierarchy table}.
-extern __attribute__((aligned(8))) u32 __RTTI__16CTaskColiManager[2] = {
-    (u32)&"CTaskColiManager"[0], (u32)&lbl_eu_8056F48C,
-};
-extern __attribute__((aligned(8))) u32 lbl_eu_80663AB8[2] = {
-    (u32)&"CTTask<CTaskColiManager>"[0], (u32)&lbl_eu_8056F4D4,
-};
-extern __attribute__((aligned(8))) u32 __RTTI__12CColiManCall[2] = {
-    (u32)&"CColiManCall\0\0\0"[0], (u32)&lbl_eu_8056F4FC,
-};
-
-// .data 0x8056F468..0x8056F508: task vtables and monolib RTTI hierarchy
-// tables.
-u32 lbl_eu_8056F468[9] = {
-    (u32)&__RTTI__16CTaskColiManager, 0,
-    (u32)&__dt__16CTaskColiManagerFv, (u32)&Reset__14CChildListNodeFv,
-    (u32)&Init__16CTaskColiManagerFv, (u32)&Term__16CTaskColiManagerFv,
-    (u32)&Move__16CTaskColiManagerFv, (u32)&Draw__16CTaskColiManagerFv,
-    (u32)&Tail__8CProcessFv,
-};
-u32 lbl_eu_8056F48C[9] = {
-    (u32)&__RTTI__15CDoubleListNode, 0, (u32)&__RTTI__14CChildListNode, 0,
-    (u32)&__RTTI__8CProcess, 0, (u32)&lbl_eu_80663AB8, 0, 0,
-};
-u32 lbl_eu_8056F4B0[9] = {
-    (u32)&lbl_eu_80663AB8, 0,
-    (u32)&cttask_ctm_dtor, (u32)&Reset__14CChildListNodeFv,
-    0, 0,
-    (u32)&cttask_ctm_move, (u32)&cttask_ctm_draw,
-    (u32)&Tail__8CProcessFv,
-};
-u32 lbl_eu_8056F4D4[7] = {
-    (u32)&__RTTI__15CDoubleListNode, 0, (u32)&__RTTI__14CChildListNode, 0,
-    (u32)&__RTTI__8CProcess, 0, 0,
-};
-u32 sColiTargetTable[3] = {
-    (u32)&__RTTI__12CColiManCall, 0, (u32)&gateMoverMove,
-};
-u32 lbl_eu_8056F4FC[3] = {
-    (u32)&__RTTI__9CColiProc, 0, 0,
-};
-
-// .bss 0x8065D138..0x8065D1A0: shared collision walk state (+ tail pad).
-CColiWalkStateObj sColiWalkState;
+// The shared collision walk object. Its static initializer
+// (__sinit_\CTaskColiManager_cpp) runs the inline CColiManCall ctor: the
+// CColiProc base ctor, then the own vptr. The task, walk-object and RTTI
+// tables (.data 0x8056F468.., .sdata 0x80663AB0.., .rodata type names) are
+// compiler-emitted from the two classes.
 
 // .sbss 0x80665958..0x80665960: task singleton; the _pad object reproduces
 // the retail 8-byte slot.

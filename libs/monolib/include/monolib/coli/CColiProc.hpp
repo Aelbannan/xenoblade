@@ -57,7 +57,7 @@ public:
     u32 field_0x4;                 // +0x04 zeroed by the ctor
     u32 field_0x8;                 // +0x08
     nw4r::math::VEC3 pos;          // +0x0C mover position
-    u8 field_0x18[0x24 - 0x18];    // +0x18
+    nw4r::math::VEC3 field_0x18;   // +0x18 second point (kept with pos)
     nw4r::math::VEC3 off;          // +0x24 mover offset
     u8 field_0x30[0x38 - 0x30];    // +0x30
 };

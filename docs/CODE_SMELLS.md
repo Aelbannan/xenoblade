@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7679 |
-| extern "C" declarations (non-lbl_*, imports) | 3324 |
-| extern "C" definitions (forced names) | 1773 |
-| `self`/register-style params | 8919 |
-| `void*` (params + locals) | 6104 |
+| extern "C" (total lines) | 7665 |
+| extern "C" declarations (non-lbl_*, imports) | 3312 |
+| extern "C" definitions (forced names) | 1771 |
+| `self`/register-style params | 8915 |
+| `void*` (params + locals) | 6103 |
 | raw pointer offset arithmetic | 1985 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4218 | 536452 |
-| accepted but dirty | 3849 | 587264 |
-| accepted, body unlocated | 3444 | 279612 |
+| accepted but dirty | 3848 | 587204 |
+| accepted, body unlocated | 3445 | 279672 |
 
 - Clean TUs (every target clean): **70** / 667
 
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2420 |
+| self | 2419 |
 | void* | 1391 |
-| extC-def | 1125 |
-| extC-decl | 288 |
+| extC-def | 1124 |
+| extC-decl | 287 |
 | goto | 225 |
 | ptr-arith | 169 |
 | deref-arith | 44 |
@@ -146,13 +146,13 @@ Top TUs by view debt:
 | TU | extC-decl | extC-def | self | void* | ptr-arith | deref-arith | asm | rN | goto | asm-shim | schedule-pragma | init-side-effect | ptr-sites | ptr-acc |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | libs/monolib/src/coli/CColiProc.cpp | 12 | 2 | 4 | 6 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 17 | 1 |
-| libs/monolib/src/coli/CTaskColiManager.cpp | 24 | 3 | 10 | 6 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/coli/CTaskColiManager.cpp | 12 | 2 | 7 | 5 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804A6C60.cpp | 0 | 2 | 10 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804A7878.cpp | 4 | 6 | 159 | 0 | 7 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 56 | 0 |
 | libs/monolib/src/coli/code_804B06FC.cpp | 0 | 4 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/coli/code_804B0924.cpp | 11 | 20 | 43 | 8 | 2 | 0 | 0 | 0 | 15 | 0 | 0 | 0 | 2 | 0 |
 | libs/monolib/src/coli/code_804B2FF0.cpp | 26 | 2 | 13 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/coli/code_804B59C8.cpp | 28 | 15 | 68 | 14 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 |
+| libs/monolib/src/coli/code_804B59C8.cpp | 28 | 14 | 67 | 14 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 0 |
 | libs/monolib/src/coli/code_804BAE10.cpp | 4 | 6 | 74 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | libs/monolib/src/core/CDesktop.cpp | 2 | 1 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CException.cpp | 13 | 3 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
@@ -708,13 +708,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/coli/CTaskColiManager.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 24,
-  "extern_c_nonlbl_def": 3,
+  "extern_c_nonlbl_decl": 12,
+  "extern_c_nonlbl_def": 2,
   "goto_count": 6,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 10,
-  "void_ptr": 6
+  "self_params": 7,
+  "void_ptr": 5
  },
  "libs/monolib/src/coli/code_804A6C60.cpp": {
   "asm_insn_shim": 0,
@@ -773,12 +773,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/coli/code_804B59C8.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 28,
-  "extern_c_nonlbl_def": 15,
+  "extern_c_nonlbl_def": 14,
   "init_side_effect": 0,
   "ptr_arith": 8,
   "ptr_sites": 15,
   "schedule_pragma": 0,
-  "self_params": 68,
+  "self_params": 67,
   "void_ptr": 14
  },
  "libs/monolib/src/coli/code_804BAE10.cpp": {

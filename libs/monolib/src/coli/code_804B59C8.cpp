@@ -337,30 +337,6 @@ void ColiQueryBoxBvh(CColiScan* self, const Vec* a, const Vec* b);
 bool Coli_PointInSlab(const Vec3* a, const Vec3* b);
 bool Coli_PointInBox(const Vec3* a, const Vec3* b);
 
-// Movement-tracked mover: previous position +0x0C, saved copy +0x38,
-// current position +0x50, distance-squared threshold +0x5C, flag +0x60.
-struct CTrackedMover {
-    u8 field_0x00[0x0C];         // 0x00
-    f32 field_0x0C;              // 0x0C
-    f32 field_0x10;              // 0x10
-    f32 field_0x14;              // 0x14
-    f32 field_0x18;              // 0x18
-    f32 field_0x1C;              // 0x1C
-    f32 field_0x20;              // 0x20
-    u8 field_0x24[0x38 - 0x24];  // 0x24
-    f32 field_0x38;              // 0x38
-    f32 field_0x3C;              // 0x3C
-    f32 field_0x40;              // 0x40
-    f32 field_0x44;              // 0x44
-    f32 field_0x48;              // 0x48
-    f32 field_0x4C;              // 0x4C
-    f32 field_0x50;              // 0x50
-    f32 field_0x54;              // 0x54
-    f32 field_0x58;              // 0x58
-    f32 field_0x5C;              // 0x5C
-    u8 field_0x60;               // 0x60
-};
-
 // Collision-register callbacks (retail symbols in this TU).
 void resolveHitFwd(CColiSrc* a, CColiMover* b);
 void resolveHitBwd(CColiSrc* a, CColiMover* b);
@@ -402,32 +378,6 @@ u32 Coli_IsUnderCeiling_7074(u8* self, float f);
 extern "C" void regSeenListCb(CColiRegObj* self, u16* list, int count);
 extern "C" void regSeenListC2(CColiRegObj* self, u16* list, int count);
 extern "C" void Coli_Noop_7AC8(void);
-
-// gateMoverMove - track mover movement. When the squared distance between
-// the current position (0x50) and the previous position (0x0C) is at least
-// the stored threshold (0x5C), refresh the threshold and save the previous
-// position block (0x0C..0x20) to 0x38..0x4C. First move always registers.
-// Paired-single lowering comes from the inlined nw4r VEC3Sub/VEC3LenSq.
-// Movement gate: first call always records; afterwards only record when the
-// mover moved at least the stored threshold distance.
-extern "C" void gateMoverMove(CTrackedMover* self) {
-    nw4r::math::VEC3 delta;
-    nw4r::math::VEC3Sub(&delta, (const nw4r::math::VEC3*)&self->field_0x50,
-                        (const nw4r::math::VEC3*)&self->field_0x0C);
-    f32 dist2 = nw4r::math::VEC3LenSq(&delta);
-    if (self->field_0x60 == 0) {
-        self->field_0x60 = 1;
-    } else if (!(dist2 >= self->field_0x5C)) {
-        return;
-    }
-    self->field_0x38 = self->field_0x0C;
-    self->field_0x3C = self->field_0x10;
-    self->field_0x40 = self->field_0x14;
-    self->field_0x44 = self->field_0x18;
-    self->field_0x48 = self->field_0x1C;
-    self->field_0x4C = self->field_0x20;
-    self->field_0x5C = dist2;
-}
 
 extern "C" u32 Coli_GetBitTable_5A68(void) {
     extern u32 spColiSeenBits;

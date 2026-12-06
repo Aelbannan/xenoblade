@@ -6811,9 +6811,9 @@ monolib/src/coli/code_804B2FF0.cpp:
 	.sdata2     start:0x8066AEB0 end:0x8066AEC0
 
 monolib/src/coli/CTaskColiManager.cpp:
-	extab       start:0x8001FE64 end:0x8001FEE8
-	extabindex  start:0x80037CA8 end:0x80037D50
-	.text       start:0x804B8C7C end:0x804B9B24
+	extab       start:0x8001FE64 end:0x8001FEF0
+	extabindex  start:0x80037CA8 end:0x80037D5C
+	.text       start:0x804B8C7C end:0x804B9BC4
 	.ctors      start:0x804FA170 end:0x804FA174
 	.rodata     start:0x80524428 end:0x80524468
 	.data       start:0x8056F468 end:0x8056F508
@@ -6826,7 +6826,7 @@ monolib/src/coli/code_804B59C8.cpp:
 	.ctors	start:0x804FA174 end:0x804FA178
 	.data	start:0x8056F508 end:0x8056F8F0
 	.sdata	start:0x80663AC8 end:0x80663AD8
-	.text	start:0x804B9B24 end:0x804BEF6C
+	.text	start:0x804B9BC4 end:0x804BEF6C
 	.sdata2     start:0x8066aed0 end:0x8066aef0
 monolib/src/coli/code_804BAE10.cpp:
 	.ctors	start:0x804FA178 end:0x804FA17C

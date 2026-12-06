@@ -267,7 +267,7 @@ draw:
         u32 id = *actor2->mSub04->getActorId();
         if (testActorStatus(actor2, &id, 0x803) != 0) {
             CBattleCommuBattleObj* battle = reinterpret_cast<CBattleCommuBattleObj*>(
-                __dynamic_cast(player->mSub38, 0, &lbl_eu_80661C60,
+                __dynamic_cast(player->mSub38, 0, &__RTTI__Q22cf14CfObjectImplPc,
                                &__RTTI__Q22cf12CfObjectImpl, 0));
             if (battle->mState36C == 0) {
                 return;
@@ -574,7 +574,7 @@ void battleCommuAdvanceAnim80(CMenuBattleCommu* self) {
         if (testActorStatus(actor2, &id, 0x803) != 0) {
             int isSpecial = 0;
             CBattleCommuBattleObj* battle = reinterpret_cast<CBattleCommuBattleObj*>(
-                __dynamic_cast(player->mSub38, 0, &lbl_eu_80661C60,
+                __dynamic_cast(player->mSub38, 0, &__RTTI__Q22cf14CfObjectImplPc,
                                &__RTTI__Q22cf12CfObjectImpl, 0));
             s32 state = battle->mState36C;
             switch (state) {

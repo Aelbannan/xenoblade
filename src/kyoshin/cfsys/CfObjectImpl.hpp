@@ -56,6 +56,7 @@ namespace cf {
 
 class CfObject;
 struct CfObjectSub54;
+class CfObjectImplPcSub;
 
 // name-guess: slot names follow the retail symbols of the bodies that fill
 // them in the CfObjectImplMove vtable (+0x2C..+0xB0).
@@ -107,11 +108,13 @@ public:
 };
 
 // name-guess (private base: no RTTI name recorded). Slot 1 is overridden by
-// CfObjectImplMove::runEffectVirtuals.
+// CfObjectImplMove::runEffectVirtuals. It takes one argument: Pc's override
+// keeps r4 alive across its own call and hands it to the Move body (the arg's
+// type is a guess; Move and Ene ignore it).
 class __declspec(novtable) CfObjectImplEffectIntf {
 public:
     virtual ~CfObjectImplEffectIntf() {}
-    virtual void runEffectVirtuals() = 0;
+    virtual void runEffectVirtuals(u32 arg) = 0;
 };
 
 class CfObjectImplMove : public CfObjectImpl,
@@ -152,7 +155,7 @@ public:
     virtual void noopDC();                          // +0xDC
     virtual void repositionEffect();                // +0xE0
     virtual CCharEffect* getCharEffect() = 0;       // +0xE4
-    virtual void runEffectVirtuals();               // +0xE8
+    virtual void runEffectVirtuals(u32 arg);        // +0xE8
     virtual void releaseEffect(CfObjectEff* eff);   // +0xEC (IObjectInfo slot 1)
 
     // name-guess: non-virtual helpers.
@@ -178,31 +181,91 @@ public:
     }
     virtual ~CfObjectImplPc() {}
 
-    virtual CCharEffect* getCharEffect();
-    virtual void nopF0();                   // +0xF0
-    virtual void nopF4();                   // +0xF4
-    virtual void setField380(u32 value);    // +0xF8
-    virtual u32 getField380();              // +0xFC
+    // Overrides, in retail definition order (CfObjectImplPc.cpp). The
+    // destructor is inline, so initFields is the key function and the vtable
+    // is emitted with it.
+    virtual void initFields();                       // +0xA0
+    virtual void resetFull();                        // +0xAC
+    virtual void onBattleChange();                   // +0xD4
+    virtual void sweepMoveEffects();                 // +0xD8
+    virtual void runEffectVirtuals(u32 arg);         // +0xE8
+    virtual void actParamNop0(CModelDispParent* parent, int kind, int index); // +0x0C
+    virtual void driveRequest(void* src, CfMoveParam* param);       // +0x14
+    virtual void dispatchRequest(void* src, CfMoveReqParam* param); // +0x18
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void sweepReposition();                  // +0x78
+    virtual void resetStateDriver();                 // +0x7C
+    virtual void dispatchStart(CfMoveEvtParam* param); // +0x88
+    virtual void dispatchEvent(CfMoveEvtParam* param); // +0x8C
+    virtual void gatePresent(u32 id);                // +0x98
+    virtual void gateEventCmd(u32 id);               // +0x94
+    virtual void syncBattleRoster(void* handler);    // +0x84
+    virtual void startDispatch();                    // +0x74
+    // Defined in CfObjectImplWalker.cpp in retail (its copy sits between
+    // Walker's updateState and onBattleChange there).
+    virtual CCharEffect* getCharEffect();            // +0xE4
 
-    CCharEffectPc mEffect; // 0x68
-    u32 mField368;         // 0x368
-    u32 mField36C;         // 0x36C
-    u32 mField370;         // 0x370
-    u32 mField374;         // 0x374
-    u32 mField378;         // 0x378
-    u32 mField37C;         // 0x37C
-    u32 mField380;         // 0x380
+    // New slots (name-guess). In retail nopF4 and nopF0 are defined in
+    // CtrlRemote.cpp and setField380 in CtrlPc.cpp (their copies sit mid-TU
+    // there); getField380 is inline, its weak copy survives in Walker.
+    virtual void nopF0(u32 arg);                     // +0xF0
+    virtual void nopF4();                            // +0xF4
+    virtual void setField380(u32 value);             // +0xF8
+    virtual u32 getField380() { return mField380; }  // +0xFC
+
+    // name-guess: non-virtual helpers.
+    void battleStartEffects();
+    int battleActorRecount();
+    void forwardVf0C(u32 a, u32 b, u32 c, u32 d, u32 e);
+
+    CCharEffectPc mEffect;         // 0x68
+    u32 mField368;                 // 0x368
+    u32 mField36C;                 // 0x36C
+    u32 mField370;                 // 0x370
+    u32 mField374;                 // 0x374
+    CfObjectImplPcSub* mField378;  // 0x378 (CPcEffect07's +4 interface, set for entry 7)
+    u32 mField37C;                 // 0x37C (battle-actor count)
+    u32 mField380;                 // 0x380
 };
 
 class CfObjectImplWalker : public CfObjectImplPc {
 public:
     CfObjectImplWalker() {}
+
+    // Overrides, in retail definition order (CfObjectImplWalker.cpp).
+    virtual void initFields();                       // +0xA0
+    virtual void updateState();                      // +0xA4
+    virtual void onBattleChange();                   // +0xD4
+    virtual void sweepMoveEffects();                 // +0xD8
+    virtual void noopDC();                           // +0xDC
+    virtual void onBattleEntry(void* src);           // +0x10
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra); // +0x28
+    virtual void sweepReposition();                  // +0x78
+    virtual void resetStateDriver();                 // +0x7C
+    virtual void dispatchObjectFunc52();             // +0x9C
+    // New slots (name-guess), in declaration order.
+    virtual void tryStartBattle();                   // +0x100
+    virtual void rebindHandler(void* handler);       // +0x70
+    virtual void bindBattleObj();                    // +0x104
+    virtual void nopF0(u32 arg);                     // +0xF0
+    virtual void nopF4();                            // +0xF4
     virtual ~CfObjectImplWalker();
 
-    virtual void tryStartBattle();          // +0x100
-    virtual void bindBattleObj();           // +0x104
+    // name-guess: non-virtual helpers.
+    void dispatchBattleSub();
+    void toggleTargetSel();
+    int stepBattleArts(u32 battleId, u32 slot);
+    int advanceBattleStep(u32 a, u32 b);
+    void finishLeave();
 
-    u8 mWalkerData[0x20]; // 0x384..0x3A4
+    u32 mField384;  // 0x384
+    u32 mField388;  // 0x388 (battle-arts step state)
+    u32 mField38C;  // 0x38C
+    u32 mField390;  // 0x390
+    u32 mField394;  // 0x394
+    u32 mField398;  // 0x398
+    u8 mField39C;   // 0x39C
+    f32 mField3A0;  // 0x3A0
 };
 
 class CfObjectImplNpc : public CfObjectImplMove {
@@ -251,7 +314,7 @@ public:
     virtual void resetFull();                       // +0xAC
     virtual void onBattleChange();                  // +0xD4
     virtual CCharEffect* getCharEffect();           // +0xE4
-    virtual void runEffectVirtuals();               // +0xE8
+    virtual void runEffectVirtuals(u32 arg);        // +0xE8
     // New primary slots, in declaration order: scanTimelineCount (name-guess)
     // at +0x100, then the direct entry of the CScheduleChild override at
     // +0x104 (its thunk sits in the +0x68 table at +0xFC).

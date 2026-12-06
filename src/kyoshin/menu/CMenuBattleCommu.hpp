@@ -184,7 +184,7 @@ extern u32 __ptmf_null[3];                  // null pointer-to-member-function
 extern char lbl_eu_8052C1C0[];              // temp CProcess vtable
 extern char lbl_eu_80533638[];              // CMenuBattleCommu composite vtable
 extern u32 gmPauseFlags;                 // global state flags (bit 21 = event busy)
-extern const void* lbl_eu_80661C60;         // RTTI typeinfo (actor source type)
+extern const void* __RTTI__Q22cf14CfObjectImplPc;         // RTTI typeinfo (actor source type)
 extern const void* __RTTI__Q22cf12CfObjectImpl;         // RTTI typeinfo (actor dest type)
 
 // UI sound effect cue (mangles to playUISound__FUl).

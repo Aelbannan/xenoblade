@@ -1038,8 +1038,8 @@ extern "C" ItemListManager* getListB28__Fv();
 namespace cf { class CfObjectPc; }
 void CfObjectPc_applyArtsEntry(cf::CfObjectPc* self, void* destination, s32 itemId);
 void CtrlObjectParam_CopyCharRow(u32 rowA, u32 rowB);
-extern "C" u8 lbl_eu_8052A558[];
-extern "C" u8 lbl_eu_8052A7E8[];
+extern "C" u8 __vt__Q22cf18CfObjectImplWalker[];
+extern "C" u8 __vt__Q22cf14CfObjectImplPc[];
 extern "C" u8 __vt__Q22cf13CCharEffectPc[];
 extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 
@@ -3308,9 +3308,9 @@ extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
     self->field_0x18 = zero;
     self->field_0x1C = zero;
     __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
-    result->vtable_0x0 = lbl_eu_8052A7E8;
-    result->vtable_0xC = &lbl_eu_8052A7E8[0xB4];
-    result->vtable_0x10 = &lbl_eu_8052A7E8[0xC4];
+    result->vtable_0x0 = __vt__Q22cf14CfObjectImplPc;
+    result->vtable_0xC = &__vt__Q22cf14CfObjectImplPc[0xB4];
+    result->vtable_0x10 = &__vt__Q22cf14CfObjectImplPc[0xC4];
     UnkCharEffect304* effect = &result->effect_0x68;
     __ct__Q22cf11CCharEffectFv(effect);
     result->field_0x36C = zero;
@@ -3320,9 +3320,9 @@ extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
     *reinterpret_cast<u32*>(reinterpret_cast<u8*>(result) + 0x368) = zero;
     result->field_0x378 = zero;
     result->field_0x37C = zero;
-    result->vtable_0x0 = lbl_eu_8052A558;
-    result->vtable_0xC = &lbl_eu_8052A558[0xB4];
-    result->vtable_0x10 = &lbl_eu_8052A558[0xC4];
+    result->vtable_0x0 = __vt__Q22cf18CfObjectImplWalker;
+    result->vtable_0xC = &__vt__Q22cf18CfObjectImplWalker[0xB4];
+    result->vtable_0x10 = &__vt__Q22cf18CfObjectImplWalker[0xC4];
     return result;
 }
 
@@ -3339,9 +3339,9 @@ extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self) {
     self->field_0x18 = zero;
     self->field_0x1C = zero;
     __ct__Q22cf10CCharVoiceFv(&self->voice_0x28);
-    result->vtable_0x0 = lbl_eu_8052A7E8;
-    result->vtable_0xC = &lbl_eu_8052A7E8[0xB4];
-    result->vtable_0x10 = &lbl_eu_8052A7E8[0xC4];
+    result->vtable_0x0 = __vt__Q22cf14CfObjectImplPc;
+    result->vtable_0xC = &__vt__Q22cf14CfObjectImplPc[0xB4];
+    result->vtable_0x10 = &__vt__Q22cf14CfObjectImplPc[0xC4];
     UnkCharEffect304* effect = &result->effect_0x68;
     __ct__Q22cf11CCharEffectFv(effect);
     effect->vtable_0x0 = __vt__Q22cf13CCharEffectPc;

@@ -231,7 +231,7 @@ void cf::CfObjectImplEne::onBattleChange() {
     }
 }
 
-void cf::CfObjectImplEne::runEffectVirtuals() { syncTargetArrow(0); }
+void cf::CfObjectImplEne::runEffectVirtuals(u32 arg) { syncTargetArrow(0); }
 
 // Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
 void cf::CfObjectImplEne::driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra) {

@@ -11,6 +11,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 #include "kyoshin/cfsys/CfWalkerCore.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
 namespace cf {
@@ -887,18 +888,8 @@ extern void* findObjectById(int id);
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-namespace cf { class CfObjectImplPc; }
-// Defined in CfObjectImplPc.cpp with C++ linkage (retail ObjPc_InitLink_5998__FPQ22cf14CfObjectImplPc).
-void ObjPc_InitLink_5998(cf::CfObjectImplPc* self);
 
 extern "C" {
-void ObjPc_NotifyVf10_6EC0(void* self);
-void releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff(void* self);
-void ObjPc_BattleStartReset_969C(void* self);
-void Walker_DispatchBattleSub(cf::CfObjectImplWalker* self);
-void Walker_FinishLeave(cf::CfObjectImplWalker* self);
-void repositionEffect__Q22cf16CfObjectImplMoveFv(void* self);
-void ObjPc_BattleChangeDriver_5B00(void);
 extern "C" void updatePosition(void* self);
 void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 bool QstCnt_HasInstance_6B94(void);
@@ -931,8 +922,6 @@ void* MapFx_ResolveOwner(void* src);
 void CfObjectTbox_ForwardToImpl(void* obj, int flag);
 void UIWin_ControlWindowLists(u32 a, u32 b);
 void Selector_ReissueRequest();
-void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id, u32 a3, u32 a4, u32 a5, u32 a6); // CfObjectImplPc.cpp
-void ObjPc_BattleActorScan_86E8(void* self);
 void registerBattleActor(void* mgr, void* obj);
 void cfCam_setClear04(void* obj, u32 mask, int flag);
 
@@ -994,10 +983,6 @@ void UIWin_ClearTimer(void);
 void* __ct__800FB044(void* list, f32 a, void* obj, int b);
 void* __ct__800FA9B4(void* list, void* obj, int b);
 
-// Intra-unit callbacks (C linkage so the reloc names match retail).
-void Walker_ToggleTargetSel(cf::CfObjectImplWalker* self);
-int Walker_StepBattleArts(cf::CfObjectImplWalker* self, u32 battleId, u32 arg);
-int Walker_AdvanceBattleStep(cf::CfObjectImplWalker* self, u32 a, u32 b);
 }
 bool Scn_IsDefaultScale(class CScn* scene);
 

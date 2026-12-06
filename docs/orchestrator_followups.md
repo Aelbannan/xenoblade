@@ -1074,3 +1074,29 @@ forwards to the old `MatchTokenRelease` body, which is the `OnScheduleDelete` ov
   without normalisation.
 - Still 16/18: onBattleChange and syncTargetArrow were already non-matching; Ene stays
   NonMatching until they are fixed.
+
+Stage 2f (CFI-2F, 2026-12-06): CfObjectImplPc and CfObjectImplWalker are real classes; the
+`ObjPc_*` / `Walker_*` free functions, the hand Walker vtable in Pc.cpp, the hand thunks and
+WalkerApi.hpp are gone. Pc 10/22, Walker 18/28 (gains: gateEventCmd, getField380,
+@16@releaseEffect; .data +912, .rodata +64, .sdata +8).
+- The per-TU actor/driver views (CfObjectImplPc14/Pc18, CfWalkBattleObj) are not unified with
+  CfObjectImplMove's members yet. Each TU reads them through a static inline cast accessor
+  (`pcActor(this)`, `pcDriver(this)`, `walkActor(this)`) that reloads per use, the Ene
+  "cast at use" precedent. One exception: in Walker `updateState` an inline call in the object
+  expression is evaluated before the argument, while retail reloads mActor after the nested
+  `m138()` call, so that statement spells the cast out.
+- Retail emits some Pc members out of line in other TUs, so they are defined there (the
+  hasAnyFlags precedent): `getCharEffect` in Walker.cpp, `nopF4`/`nopF0` in CtrlRemote.cpp (were
+  `CtrlRemote_NopStubAlpha/Beta`), `setField380` in CtrlPc.cpp (was `Walker_SetField380`).
+  `getField380` is inline; its weak copy survives in Walker.
+- `runEffectVirtuals` takes one argument (`u32`, type guessed) throughout the hierarchy: Pc's
+  override keeps r4 alive across its call and hands it to the Move body. Mangled names moved from
+  `Fv` to `FUl` for Move, Pc, Ene and their `@12@` thunks. The old code called the `Fv` symbol
+  with an extra argument through a premangled declaration.
+- us .rodata split: Walker owns 0x804FC658-0x804FC718 and Pc 0x804FC718-0x804FC798 (matches jp's
+  0xC0/0x80). Pc's two local-array initializers (`ids[6]`, `tbl[9]`) and the battle-command
+  strings are now plain literals; the hand `lbl_eu_804FC758` table is `@stringBase0`.
+- `lbl_eu_80661C60` is `__RTTI__Q22cf14CfObjectImplPc` (jp name); CMenuBattleCommu's manual
+  `__dynamic_cast` names it (hand_vtable +3 allowed until stage 3 makes it `dynamic_cast<>`).
+  CfGameManager's parked Pc/Walker creation shims name the real vtables (hand_vtable +11 allowed,
+  same as Ene).

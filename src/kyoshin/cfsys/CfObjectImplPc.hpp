@@ -872,86 +872,8 @@ struct CfObjectImplPc14 {
     u32 field_C4;                    // 0xC4 token id (ObjPc_BattleEventCmdDispatch_75D4 gate)
 };
 
-// Player-character implementation object. Fields at +0x14 / +0x18 / +0x28 /
-// +0x378 / +0x37C; vtable slots 0x48 / 0x80 / 0x94 / 0xE4 invoked by this TU.
-class CfObjectImplPc {
-public:
-    virtual ~CfObjectImplPc();                       // index 0 -> vtable offset 0x08
-    virtual void vf04() = 0;                         // index 1
-    virtual void vf08() = 0;                         // index 2
-    virtual void vf0C() = 0;                         // index 3
-    virtual void vf10() = 0;                         // index 4
-    virtual void vf14() = 0;                         // index 5
-    virtual void vf18() = 0;                         // index 6
-    virtual void vf1C() = 0;                         // index 7
-    virtual void vf20() = 0;                         // index 8
-    virtual void vf24() = 0;                         // index 9
-    virtual void vf28() = 0;                         // index 10
-    virtual void vf2C() = 0;                         // index 11
-    virtual void vf30() = 0;                         // index 12
-    virtual void vf34() = 0;                         // index 13
-    virtual void vf38() = 0;                         // index 14
-    virtual void vf3C() = 0;                         // index 15
-    virtual u32 vf40() = 0;                          // index 16 -> vtable offset 0x48
-    virtual void vf44() = 0;                         // index 17
-    virtual void vf48() = 0;                         // index 18
-    virtual void vf4C() = 0;                         // index 19
-    virtual void vf50() = 0;                         // index 20
-    virtual void vf54() = 0;                         // index 21
-    virtual void vf58() = 0;                         // index 22
-    virtual void vf5C() = 0;                         // index 23
-    virtual void vf60() = 0;                         // index 24
-    virtual void vf64() = 0;                         // index 25
-    virtual void vf68(u32 a) = 0;                    // index 26 -> vtable offset 0x70
-    virtual void vf6C() = 0;                         // index 27
-    virtual void vf70(u32 a) = 0;                    // index 28
-    virtual void vf74() = 0;                         // index 29
-    virtual void vf78() = 0;                         // index 30
-    virtual void vf7C() = 0;                         // index 31
-    virtual void vf80() = 0;                         // index 32
-    virtual void vf84() = 0;                         // index 33
-    virtual void vf88() = 0;                         // index 34
-    virtual void vf94(u32 a) = 0;                    // index 35 -> vtable offset 0x94
-    virtual void vf98(u16 a) = 0;                    // index 36 -> 0x98
-    virtual void vf9C() = 0;                         // index 37
-    virtual void vfA0() = 0;                         // index 38
-    virtual void vfA4() = 0;                         // index 39
-    virtual void vfA8() = 0;                         // index 40
-    virtual void vfAC() = 0;                         // index 41
-    virtual void vfB0() = 0;                         // index 42
-    virtual void vfB4() = 0;                         // index 43
-    virtual void vfB8() = 0;                         // index 44
-    virtual void vfBC() = 0;                         // index 45
-    virtual void vfC0() = 0;                         // index 46
-    virtual void vfC4() = 0;                         // index 47
-    virtual void vfC8() = 0;                         // index 48
-    virtual void vfCC() = 0;                         // index 49
-    virtual void vfD0() = 0;                         // index 50
-    virtual void vfD4() = 0;                         // index 51
-    virtual void vfD8() = 0;                         // index 52
-    virtual void vfDC() = 0;                         // index 53
-    virtual void vfE0() = 0;                         // index 54
-    virtual u8* vfE4() = 0;                          // index 55 -> vtable offset 0xE4
-
-    u8 _pad04[0x10];                                 // 0x04-0x13
-    CfObjectImplPc14* field_14;                      // 0x14
-    CfObjectImplPc18* field_18;                      // 0x18
-    u8 _pad1C[0x0C];                                 // 0x1C-0x27
-    u8 field_28[0x340];                              // 0x28-0x367
-    u32 field_368;                                   // 0x368
-    u32 field_36C;                                   // 0x36C
-    u32 field_370;                                   // 0x370
-    u32 field_374;                                   // 0x374
-    CfObjectImplPcSub* field_378;                    // 0x378
-    u32 field_37C;                                   // 0x37C
-};
-
 } // namespace cf
 
-// Free functions defined in CfObjectImplPc.cpp (real C++ linkage).
-void ObjPc_InitLink_5998(cf::CfObjectImplPc* self);
-void ObjPc_ForwardVf0C_A42C(cf::CfObjectImplPc* self, u32 a, u32 b, u32 c,
-                            u32 d, u32 e);
 
 // Event record passed as arg2 to ObjPc_EventDispatch_9A20 / dispatchStart__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam:
 // u16 event id at +0x0C, u16 gate at +0x2E, flag word at +0x30 (bit 1).
@@ -977,13 +899,9 @@ struct CfObjectImplPcEvt {
 // C-ABI imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 extern "C" {
-void resetFull__Q22cf16CfObjectImplMoveFv(void* self);
-void runEffectVirtuals__Q22cf16CfObjectImplMoveFv(void* self, u32 param);
-void startDispatch__Q22cf16CfObjectImplMoveFv(void* self);
 int isBattleStatusActive(void* obj, int id);
-void initFields__Q22cf16CfObjectImplMoveFv(u8* self);
-void CharEffInit(u8* a, u8* b, u8* c);
-extern "C" void attachOwner(u8* self, u8* owner);
+void CharEffInit(void* a, void* b, void* c);
+void attachOwner(void* self, void* owner);
 
 void* MapFx_ResolveOwner(void* src); // canonical void* form (CAIAction/CtrlPc owners)
 // Enum-list helper family: single canonical extern "C" void* forms
@@ -994,7 +912,6 @@ void sortEntriesByDistance(void* list, void* value);
 void* findFirstCleanObjectId(void* list);
 void startEnumObjects(void* list, u32 type, u32 filter);
 
-void gateEventCmd__Q22cf16CfObjectImplMoveFUl(void* self, u32 param); // canonical void* form (shared with CfObjectImplMove.hpp)
 u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
 
 
@@ -1007,16 +924,12 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // distinct overload here (MWCC 10197), and only this TU uses it.
 void setAnimCount(void* obj, u32 val); // canonical u32 form (CActParamAnimGame.hpp/ImplMove.hpp)
 
-void dispatchEvent__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
 void dropPendingFx(int value);
-void dispatchStart__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
 // (func_800F3970: single shared import lives on CBattleManager.hpp.)
-void driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(void* self, u32 a, u32 b, u32 c, u32 d, u32 e);
 int getAnimChain(void* obj);
 // func_8004B9D4 is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 
-void dispatchRequest__Q22cf16CfObjectImplMoveFPvP14CfMoveReqParam(void);
 void CtrlPc_DispatchPadAction(void* a, int b);
 unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
                                                     unsigned int b,
@@ -1042,18 +955,12 @@ cf::CfObjectImplPc18* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectP
 
 // Handler-entry table copied to the stack by ObjPc_BattleEventCmdDispatch_75D4 (indexed by the
 // battle id at +0x3F28) and the two typeinfo operands of its __dynamic_cast.
-extern u32 sBattleEffectSlotIndices[9];
-extern u32 sBattleEffectHandlerIds[6];
-extern void* lbl_eu_80661C60;
-extern void* __RTTI__Q22cf12CfObjectImpl;
 
 // String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" void __dt__Q22cf14CfObjectImplPcFv(void* self);
 extern "C" void func_800EC918(void* mgr, void* obj, void* obj2, void* arg,
                                u32 flag);
-extern "C" void onBattleChange__Q22cf16CfObjectImplMoveFv(void* self);
 extern "C" void aiRingPrepend(void* blk, void* rec);
 extern "C" void spreadChainArtsHits(void* mgr, void* obj, u32 a, u32 b);
 extern "C" void unregisterBattleActor(void* mgr, void* obj);

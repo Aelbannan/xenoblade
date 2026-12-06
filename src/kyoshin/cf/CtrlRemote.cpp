@@ -13,6 +13,7 @@
 // CtrlMoveBase.hpp (via CtrlPc.hpp). Nothing in this TU needs it.
 
 #include "kyoshin/cf/CtrlRemote.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/code_8028130C.hpp"
@@ -1471,9 +1472,11 @@ void cf::CtrlRemote::artsWindowDispatch()
     battleCommuDisableAnims();
 }
 
-void CtrlRemote_NopStubAlpha() {}
+// CfObjectImplPc's two empty slots (vtable +0xF4, +0xF0); retail emits
+// their out-of-line definitions here.
+void cf::CfObjectImplPc::nopF4() {}
 
-void CtrlRemote_NopStubBeta() {}
+void cf::CfObjectImplPc::nopF0(u32 arg) {}
 
 // Target us-8009d094. Menu/voice state gate: when the global demo flag and
 // the 0x04000000 game-manager flag are clear, mirror three probe results into

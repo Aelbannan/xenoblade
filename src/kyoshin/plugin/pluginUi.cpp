@@ -52,7 +52,7 @@ int pcTalk(VMThread* pThread) {
     int id = vmArgIntGet(2, arg);
     PcBattleTalkObj* obj =
         (PcBattleTalkObj*)dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(0));
-    Walker_StepBattleArts(obj->field_3ED4, id, id == 8);
+    obj->field_3ED4->stepBattleArts(id, id == 8);
     return 0;
 }
 

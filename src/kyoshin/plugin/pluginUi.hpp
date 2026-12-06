@@ -52,7 +52,7 @@ extern const void* pluginCommandTable[];
 
 // Sub-object hanging off the player at +0x3ED4 (real owner:
 // cf::CfObjectImplWalker, whose vf40 at +0x40 is the talk-busy probe used
-// by winTalkWait); handed to Walker_StepBattleArts (pcTalk).
+// by winTalkWait); handed to CfObjectImplWalker::stepBattleArts (pcTalk).
 namespace cf { class CfObjectImplWalker; }
 struct PcBattleTalkObj {
     u8 _00[0x3ED4];
@@ -94,8 +94,6 @@ extern "C" void CtrlRemote_SetSharedBit(u32 index, u32 value);
 // Talk-state probe (window manager): nonzero when a talk is active.
 int UIWin_HasPendingUpdate(int v);
 // SE-talk voice busy probe (code80135FDC split unit).
-// Start/queue a party-chat line on the battle sub-object.
-int Walker_StepBattleArts(cf::CfObjectImplWalker* sub, u32 id, u32 flag);
 void UIWin_CreateKizunaTalk(int id);
 void UIWin_CreateEveTalkWin(int mode, const char* str);
 // Opens a system window with the given text.

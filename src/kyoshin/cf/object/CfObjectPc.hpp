@@ -49,9 +49,6 @@ struct UnkStruct_8009D7E4_Ret {
 extern "C" void __ct__8009F8B8(u8* obj);   // CtrlObjectParam.cpp (arts/param ctor)
 extern "C" void CtrlObjectParam_InitArtsSlotSet(u8* obj);    // CtrlObjectParam.cpp
 extern "C" int CtrlObjectParam_LearnArtsSlots(u8* obj);    // CtrlObjectParam.cpp
-namespace cf { class CfObjectImplPc; }
-void ObjPc_ForwardVf0C_A42C(cf::CfObjectImplPc* self, u32 a, u32 b, u32 c,
-                            u32 d, u32 e);    // CfObjectImplPc.cpp
 extern "C" void CtrlObjectParam_ClaimArtsSlotRow(u8* obj, int value);      // CtrlObjectParam.cpp
 void aiResetTables(void* self);                  // CAIAction.cpp
 extern "C" void aiInstallArts(u8* obj, u32 a, u32 b);    // CAIAction.cpp

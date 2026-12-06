@@ -597,7 +597,7 @@ kyoshin/cfsys/CfObjectImplWalker.cpp:
 	extabindex  start:0x80025E88 end:0x80025F78
 	.text       start:0x800C298C end:0x800C63CC
 
-	.rodata        start:0x804fc658 end:0x804fc758
+	.rodata        start:0x804fc658 end:0x804fc718
 	.sdata      start:0x80661D28 end:0x80661D30
 	.sdata2        start:0x80666b80 end:0x80666bc8
 	.data       start:0x8052A558 end:0x8052A690
@@ -607,7 +607,7 @@ kyoshin/cfsys/CfObjectImplPc.cpp:
 	.text       start:0x800C63CC end:0x800CAF20
 
 	.data        start:0x8052A690 end:0x8052A8E8
-	.rodata        start:0x804fc758 end:0x804fc798
+	.rodata        start:0x804fc718 end:0x804fc798
 	.sdata2        start:0x80666bc8 end:0x80666c08
 kyoshin/cfsys/CfObjectImplObj.cpp:
 	extab       start:0x8000A3DC end:0x8000A3FC

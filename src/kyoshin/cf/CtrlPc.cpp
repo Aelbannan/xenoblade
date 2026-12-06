@@ -18,7 +18,7 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
-#include "kyoshin/cfsys/CfWalkerCore.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "monolib/core/CPadManager.hpp"
 
@@ -627,10 +627,10 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     }
 }
 
-// Walker field-0x380 setter (retail Walker_SetField380, `stw r4,0x380(r3)`):
-// a CfObjectImplPc/CfObjectImplNpc vtable slot.
-extern "C" void Walker_SetField380(cf::CfObjectImplWalker* self, u32 value) {
-    self->field_380 = value;
+// CfObjectImplPc's field-0x380 setter (vtable +0xF8). Retail emits this
+// out-of-line definition here, between the CtrlPc bodies.
+void cf::CfObjectImplPc::setField380(u32 value) {
+    mField380 = value;
 }
 
 // REBUILD-STUB: original draft lost; restore from history.

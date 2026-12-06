@@ -2,114 +2,18 @@
 
 #include <types.h>
 
-// Walker object + move-sub view, split out of CfObjectImplWalker.hpp so
-// TUs that only need the classes (pluginUi/pluginBtl) do not inherit
-// that header's C++-linkage function decls (they clash with the
+// Move-sub view of the walker's battle object, split out of
+// CfObjectImplWalker.hpp so TUs that only need the class (pluginBtl) do not
+// inherit that header's C++-linkage function decls (they clash with the
 // canonical extern "C" decls). Single definition: CfObjectImplWalker.hpp
-// includes this file.
+// includes this file. (The walker itself is cf::CfObjectImplWalker in
+// kyoshin/cfsys/CfObjectImpl.hpp.)
 
 namespace cf {
 
-class CfWalkField04;
-class CfWalkField14;
 class CfWalkBattleObj;
-class CfWalkFieldE4;
 struct CfWalkMovePos;
 
-// Walker interface object.
-// are declared; with -RTTI on MWCC reserves two leading vtable slots
-// (offset-to-top + typeinfo), so declared index N sits at vtable offset
-// (N+2)*4. The class is never instantiated here, so no vtable is emitted.
-class CfObjectImplWalker {
-public:
-    virtual ~CfObjectImplWalker();              // index 0 -> vtable 0x8
-
-    virtual void vf0C();                        // index 1
-    virtual void vf10();                        // index 2
-    virtual void vf14();                        // index 3
-    virtual void vf18();                        // index 4
-    virtual void vf1C();                        // index 5
-    virtual void vf20();                        // index 6
-    virtual void vf24();                        // index 7
-    virtual void vf28();                        // index 8
-    virtual void vf2C();                        // index 9
-    virtual void vf30(u32 a, u32 b);            // index 10 -> vtable 0x30
-    virtual void vf34(u32 a);                    // index 11 -> vtable 0x34
-    virtual void vf38();                        // index 12
-    virtual void vf3C();                        // index 13
-    virtual u32 vf40(u32 a);                    // index 14 -> vtable 0x40
-    virtual void vf44();                        // index 15
-    virtual void* vf48();                       // index 16 -> vtable 0x48
-    virtual void vf4C();                        // index 17
-    virtual void vf50();                        // index 18
-    virtual void vf54();                        // index 19
-    virtual void vf58();                        // index 20
-    virtual void vf5C();                        // index 21
-    virtual void vf60();                        // index 22
-    virtual void vf64();                        // index 23 -> vtable 0x64
-    virtual void vf68();                        // index 24
-    virtual void vf6C();                        // index 25
-    virtual void vf70(u32 a);                    // index 26
-    virtual void vf74();                        // index 27
-    virtual void vf78();                        // index 28
-    virtual void vf7C();                        // index 29
-    virtual void vf80();                        // index 30
-    virtual void vf84(u32 arg);                 // index 31 -> vtable 0x84
-    virtual void vf88();                        // index 32
-    virtual void vf8C();                        // index 33
-    virtual void vf90();                        // index 34
-    virtual void vf94();                        // index 35
-    virtual void vf98();                        // index 36
-    virtual u32 vf9C();                        // index 37 -> vtable 0x9C
-    virtual void vfA0();                        // index 38
-    virtual void vfA4();                        // index 39
-    virtual void vfA8();                        // index 40
-    virtual void vfAC();                        // index 41
-    virtual void vfB0();                        // index 42
-    virtual void vfB4();                        // index 43
-    virtual void vfB8();                        // index 44
-    virtual void vfBC();                        // index 45
-    virtual void vfC0();                        // index 46
-    virtual void vfC4();                        // index 47
-    virtual void vfC8();                        // index 48
-    virtual void vfCC();                        // index 49
-    virtual void vfD0();                        // index 50
-    virtual void vfD4();                        // index 51 -> vtable 0xD4
-    virtual void vfD8();                        // index 52 -> vtable 0xD8
-    virtual void vfDC();                        // index 53 -> vtable 0xDC
-    virtual void vfE0();                        // index 54
-    virtual class CfWalkFieldE4* vfE4();       // index 55 -> vtable 0xE4
-    virtual void vfE8();                        // index 56
-    virtual void vfEC();                        // index 57
-    virtual void vfF0();                        // index 58
-    virtual void vfF4();                        // index 59
-    virtual void vfF8();                        // index 60
-    virtual void vfFC();                        // index 61
-    virtual void vf100();                       // index 62 -> vtable 0x100
-    virtual void vf104();                       // index 63 -> vtable 0x104
-
-    void* Walker_InnerPtr68();
-    u32 Walker_GetField380();
-
-    // Layout fields (vptr implicit at 0x00 from the virtuals above)
-    class CfWalkField04* field_04;             // 0x04
-    u8 _pad08[0x14 - 0x08];                    // 0x08-0x13
-    class CfWalkField14* field_14;             // 0x14
-    class CfWalkBattleObj* field_18;           // 0x18 (battle object base)
-    u8 _pad1C[0x28 - 0x1C];                    // 0x1C-0x27
-    u8 field_28[0x344];                        // 0x28-0x36B (opaque; address taken)
-    u8 _pad36C[0x380 - 0x36C];                 // 0x36C-0x37F
-    u32 field_380;                             // 0x380
-    u32 field_384;                             // 0x384
-    u32 field_388;                             // 0x388
-    u32 field_38C;                             // 0x38C
-    u32 field_390;                             // 0x390
-    u32 field_394;                             // 0x394
-    u32 field_398;                             // 0x398
-    u8  field_39C;                             // 0x39C
-    u8  _pad39D[0x3A0 - 0x39D];                // 0x39D-0x39F
-    f32 field_3A0;                             // 0x3A0
-};
 
 // Move sub-object embedded at +0x3E9C of the battle object (secondary vtable).
 class CfWalkMoveSub {

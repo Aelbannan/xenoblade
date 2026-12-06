@@ -6,6 +6,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 // (getCameraDataBlock__Q22cf13CfGameManagerFv: CfSoundMan.hpp now carries the
 // single winning decl from CfGameManagerApi.hpp; only playActorSound is
 // needed from it.)
@@ -181,7 +182,7 @@ void cf::CfObjectPc::CObjectParam_UnkVirtualFunc4() {
 // CfObjectMove sub-object, and the vtable caller supplies a second int in r4
 // even though the retail mangled name is arg-less. Small args delegate to the
 // base CfObjectMove implementation; larger ones forward a sub-object pointer
-// to ObjPc_ForwardVf0C_A42C.
+// to cf::CfObjectImplPc::forwardVf0C.
 void cf::CfObjectPc::CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u32 e) {
     if ((int)a < 0x2c) {
         // CfObjectMove sub-object at this+0x3E9C. Forward all five args so
@@ -190,7 +191,7 @@ void cf::CfObjectPc::CfObjectMove_attachEffectSlot(u32 a, u32 b, u32 c, u32 d, u
     } else {
         u8* obj = ((CfObjectPcSubFields*)this)->mPtr3ED4;
         if (obj != NULL) {
-            ObjPc_ForwardVf0C_A42C(reinterpret_cast<cf::CfObjectImplPc*>(obj), a, b, c, d, e);
+            reinterpret_cast<cf::CfObjectImplPc*>(obj)->forwardVf0C(a, b, c, d, e);
         }
     }
 }

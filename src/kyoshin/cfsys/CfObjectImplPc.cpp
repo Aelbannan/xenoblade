@@ -46,15 +46,15 @@ extern void ObjPc_ArtsCmdFeedback_6F30(cf::CfObjectImplPc* self, int arg2, int a
 extern void ObjPc_BattleEffectDispatch_70BC(cf::CfObjectImplPc* self, u32 id, CfObjectImplPcEvt* param);
 extern void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token, cf::CfObjectImplPcEvtCmd* evt);
 
-extern void MoveImplTriggerCamShake();
-extern void MoveImplMatchIdSetRegion();
+extern void triggerCamShake__Q22cf16CfObjectImplMoveFPvP14CfMoveCd460Arg();
+extern void matchIdSetRegion__Q22cf16CfObjectImplMoveFPvUl();
 extern void Walker_DispatchBattleCmd();
-extern void MoveImplBindDriver();
+extern void bindDriver__Q22cf16CfObjectImplMoveFPQ22cf8CfObject();
 extern void toggleObjectMask8__Q22cf12CfObjectImplFUlb();
 extern void clearObjectMask8__Q22cf12CfObjectImplFUl();
 extern void clearObjectFlagsAll__Q22cf12CfObjectImplFv();
 extern void getObjectFlags__Q22cf12CfObjectImplFv();
-extern void hasAnyFlags();
+extern void hasAnyFlags__Q22cf12CfObjectImplFUl();
 extern void dispatchObjectFunc19__Q22cf12CfObjectImplFPCQ22ml5CVec3();
 extern void dispatchObjectFunc23__Q22cf12CfObjectImplFv();
 extern void dispatchObjectFuncC4__Q22cf12CfObjectImplFf();
@@ -67,29 +67,29 @@ extern void dispatchObjectFunc48__Q22cf12CfObjectImplFv();
 extern void dispatchObjectFunc52b__Q22cf12CfObjectImplFPCc();
 extern void dispatchObjectFunc53__Q22cf12CfObjectImplFUl();
 extern void ObjPc_TickPlayer_A458(cf::CfObjectImplPc* self);
-extern void MoveImplResolveActorRef();
+extern void resolveActorRef__Q22cf16CfObjectImplMoveFv();
 extern void ObjPc_StoreSubVal_A274(void* self, int value);
 extern void ObjPc_EventDispatch_9A20(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
 extern void ObjPc_ArtsCmdEventDispatch_9CEC(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
-// (MoveImplDispatch204 reuses src/kyoshin/cfsys/CfObjectImplMove.hpp's C-linkage decl)
+extern void dispatch204__Q22cf16CfObjectImplMoveFUl();
 extern void ObjPc_DispatchArtsTable_A104(cf::CfObjectImplPc* self, u32 param);
 extern void ObjPc_DispatchArtsCmd_A084(cf::CfObjectImplPc* self, u32 param);
 extern void Walker_ExitBattleSweep();
 extern void Walker_SyncBattleFrame();
 extern void ObjPc_ClearSub_5AA0(cf::CfObjectImplPc* self);
-extern void MoveImplPushEventId();
+extern void pushEventId__Q22cf16CfObjectImplMoveFv();
 extern void Walker_OnBattleChange();
 extern void Walker_DispatchTalkSrc();
 extern void Walker_SweepBattleActors();
-extern void MoveImplRepositionEffect();
+extern void repositionEffect__Q22cf16CfObjectImplMoveFv();
 extern void ObjPc_NotifyVf10_6EC0(cf::CfObjectImplPc* self, u32 param);
-extern void CfObjectImplMoveClearLinkIfMatch();
+extern void releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff();
+extern void driveMoveSounds__Q22cf16CfObjectImplMoveFv();
 extern void Walker_SetField380();
 extern void Walker_GetField380();
 extern void Walker_TryStartBattle();
 extern void Walker_BindBattleObj();
 } // extern "C"
-extern void MoveImplDriveMoveSounds();
 extern void* __RTTI__Q22cf18CfObjectImplWalker;
 extern void* __RTTI__Q22cf11IObjectInfo;
 extern void* __RTTI__14IActParamEvent;
@@ -101,17 +101,17 @@ extern void* __RTTI__Q22cf16CfObjectImplMove;
 __declspec(section ".data") __attribute__((used))
 const void* lbl_eu_8052A558[66] = {
 (void*)ObjPc_ArtsCmdFeedback_6F30,
-    (void*)Walker_ForwardBattleEntry, (void*)ObjPc_BattleEffectDispatch_70BC, (void*)ObjPc_BattleEventCmdDispatch_75D4, (void*)MoveImplDriveMoveSounds, // +0x10
-    (void*)MoveImplTriggerCamShake, (void*)MoveImplMatchIdSetRegion, (void*)Walker_DispatchBattleCmd, (void*)MoveImplBindDriver, // +0x20
+    (void*)Walker_ForwardBattleEntry, (void*)ObjPc_BattleEffectDispatch_70BC, (void*)ObjPc_BattleEventCmdDispatch_75D4, (void*)driveMoveSounds__Q22cf16CfObjectImplMoveFv, // +0x10
+    (void*)triggerCamShake__Q22cf16CfObjectImplMoveFPvP14CfMoveCd460Arg, (void*)matchIdSetRegion__Q22cf16CfObjectImplMoveFPvUl, (void*)Walker_DispatchBattleCmd, (void*)bindDriver__Q22cf16CfObjectImplMoveFPQ22cf8CfObject, // +0x20
     (void*)toggleObjectMask8__Q22cf12CfObjectImplFUlb, (void*)clearObjectMask8__Q22cf12CfObjectImplFUl, (void*)clearObjectFlagsAll__Q22cf12CfObjectImplFv, (void*)getObjectFlags__Q22cf12CfObjectImplFv, // +0x30
-    (void*)hasAnyFlags, (void*)dispatchObjectFunc19__Q22cf12CfObjectImplFPCQ22ml5CVec3, (void*)dispatchObjectFunc23__Q22cf12CfObjectImplFv, (void*)dispatchObjectFuncC4__Q22cf12CfObjectImplFf, // +0x40
+    (void*)hasAnyFlags__Q22cf12CfObjectImplFUl, (void*)dispatchObjectFunc19__Q22cf12CfObjectImplFPCQ22ml5CVec3, (void*)dispatchObjectFunc23__Q22cf12CfObjectImplFv, (void*)dispatchObjectFuncC4__Q22cf12CfObjectImplFf, // +0x40
     (void*)dispatchObjectFunc31__Q22cf12CfObjectImplFv, (void*)getObjectSub54Ptr__Q22cf12CfObjectImplFv, (void*)dispatchObjectFunc58__Q22cf12CfObjectImplFv, (void*)dispatchObjectFunc56__Q22cf12CfObjectImplFv, // +0x50
     (void*)dispatchObjectFunc46__Q22cf12CfObjectImplFPv, (void*)dispatchObjectFunc48__Q22cf12CfObjectImplFv, (void*)dispatchObjectFunc52b__Q22cf12CfObjectImplFPCc, (void*)dispatchObjectFunc53__Q22cf12CfObjectImplFUl, // +0x60
 (void*)ObjPc_TickPlayer_A458,
-    (void*)MoveImplResolveActorRef, (void*)ObjPc_StoreSubVal_A274, (void*)ObjPc_EventDispatch_9A20, (void*)ObjPc_ArtsCmdEventDispatch_9CEC, // +0x80
-    (void*)MoveImplDispatch204, (void*)ObjPc_DispatchArtsTable_A104, (void*)ObjPc_DispatchArtsCmd_A084, (void*)Walker_ExitBattleSweep, // +0x90
+    (void*)resolveActorRef__Q22cf16CfObjectImplMoveFv, (void*)ObjPc_StoreSubVal_A274, (void*)ObjPc_EventDispatch_9A20, (void*)ObjPc_ArtsCmdEventDispatch_9CEC, // +0x80
+    (void*)dispatch204__Q22cf16CfObjectImplMoveFUl, (void*)ObjPc_DispatchArtsTable_A104, (void*)ObjPc_DispatchArtsCmd_A084, (void*)Walker_ExitBattleSweep, // +0x90
 (void*)ObjPc_ClearSub_5AA0,
-    (void*)MoveImplPushEventId, (void*)&__RTTI__Q22cf18CfObjectImplWalker, (void*)0xFFFFFFF4, (void*)Walker_Adjust0C_Dtor, // +0xB0
+    (void*)pushEventId__Q22cf16CfObjectImplMoveFv, (void*)&__RTTI__Q22cf18CfObjectImplWalker, (void*)0xFFFFFFF4, (void*)Walker_Adjust0C_Dtor, // +0xB0
     (void*)Walker_Adjust0C_6EC0, (void*)&__RTTI__Q22cf18CfObjectImplWalker, (void*)0xFFFFFFF0, (void*)Walker_Adjust10_Dtor, // +0xC0
     (void*)Walker_Adjust10_FFA0, (void*)Walker_OnBattleChange, (void*)Walker_DispatchTalkSrc, (void*)Walker_SweepBattleActors, // +0xD0
 (void*)ObjPc_NotifyVf10_6EC0,
@@ -123,7 +123,7 @@ const void* lbl_eu_8052A558[66] = {
 __declspec(section ".data") __attribute__((used))
 const void* lbl_eu_8052A660[12] = {
     (void*)&__RTTI__Q22cf11IObjectInfo, (void*)0x00000010, (void*)&__RTTI__14IActParamEvent, 0, // +0x108
-    (void*)&lbl_eu_80661BE8, 0, (void*)&__RTTI__Q22cf16CfObjectImplMove, 0, // +0x118
+    (void*)&__RTTI__Q22cf12CfObjectImpl, 0, (void*)&__RTTI__Q22cf16CfObjectImplMove, 0, // +0x118
     (void*)&lbl_eu_80661C60, 0, 0, 0, // +0x128
 };
 // .rodata 0x40: NUL-led battle-command string table (retail lbl_eu_804FC758).
@@ -164,7 +164,7 @@ __declspec(section ".sdata2") __attribute__((aligned(8))) __attribute__((used)) 
 // 0x20C) when the battle id at +0x3F28 is 1.
 void ObjPc_InitLink_5998(cf::CfObjectImplPc* self)
 {
-    MoveImplInitFields((u8*)self);
+    initFields__Q22cf16CfObjectImplMoveFv((u8*)self);
     CharEffInit(self->vfE4(), (u8*)self->field_14, (u8*)self->field_18);
     u8* owner = (u8*)self->field_18;
     if (owner != 0) {
@@ -205,7 +205,7 @@ void ObjPc_ClearSub_5AA0(cf::CfObjectImplPc* self)
         }
         self->field_378 = 0;
     }
-    MoveImplResetFull(self);
+    resetFull__Q22cf16CfObjectImplMoveFv(self);
 }
 
 // Second-call-site hack removed: __declspec(noinline) on ObjPc_BattleStartEffects_891C
@@ -244,7 +244,7 @@ int ObjPc_BattleActorRecount_A294(cf::CfObjectImplPc* self);
 // raise paths, and finally recounts via ObjPc_BattleActorRecount_A294.
 extern "C" void ObjPc_BattleChangeDriver_5B00(cf::CfObjectImplPc* self)
 {
-    MoveImplNoopA(self);
+    onBattleChange__Q22cf16CfObjectImplMoveFv(self);
     // Retail reads the battle id once and dispatches with an unsigned
     // equality chain (cmplwi), not a jump table.
     u16 mode = self->field_18->field_3F28;
@@ -775,13 +775,13 @@ void ObjPc_NotifyVf10_6EC0(cf::CfObjectImplPc* self, u32 param)
     if (self->field_378 != 0 && self->field_18->field_3F2C != 0) {
         self->field_378->vf10();
     }
-    MoveImplRunEffectVirtuals(self, param);
+    runEffectVirtuals__Q22cf16CfObjectImplMoveFv(self, param);
 }
 
 // Arts-command feedback: when the battle-id gate passes and the 0x400000
 // battle flag is clear, dispatch the command id (0xEA..0xF2 -> action ids)
 // to the battle object's +0x3E9C sub-object (vtable 0x20C), then forward the
-// original args to MoveImplGateEventCmd.
+// original args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
 void ObjPc_ArtsCmdFeedback_6F30(cf::CfObjectImplPc* self, int arg2, int arg3, int arg4)
 {
     if (arg2 != 0 && (u32)arg2 != (u32)self->field_18->field_3F60) {
@@ -993,7 +993,7 @@ void ObjPc_BattleEffectDispatch_70BC(cf::CfObjectImplPc* self, u32 id, CfObjectI
 void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token,
                    cf::CfObjectImplPcEvtCmd* evt)
 {
-    MoveImplDispatchRequest();
+    dispatchRequest__Q22cf16CfObjectImplMoveFPvP14CfMoveReqParam();
     if (token != self->field_14->field_C4) {
         return;
     }
@@ -1237,7 +1237,7 @@ void ObjPc_BattleEventCmdDispatch_75D4(cf::CfObjectImplPc* self, u32 token,
             // indexed by the current battle id.
             void* dc = __dynamic_cast((void*)self->field_18->field_3ED4, 0,
                                       (const void*)&lbl_eu_80661C60,
-                                      (const void*)&lbl_eu_80661BE8,
+                                      (const void*)&__RTTI__Q22cf12CfObjectImpl,
                                       (void*)0);
             if (dc == 0) {
                 break;
@@ -1317,7 +1317,7 @@ L_tail:
 // Player battle-event dispatcher: gates on the sender id matching the
 // object's own battle id (+0x3F60), special-cases command 0x2F (arts
 // confirm -> 0x1B state push), syncs the field_3F64/field_3F68 battle-id
-// objects, forwards the event to MoveImplDriveTransition, then dispatches on the
+// objects, forwards the event to driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl, then dispatches on the
 // command byte (jump table over 0x00-0x31, mostly no-ops).
 extern "C" void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id, u32 a3, u32 a4, u32 a5,
                    u32 a6)
@@ -1392,7 +1392,7 @@ extern "C" void ObjPc_BattleEventDispatch_819C(cf::CfObjectImplPc* self, u32 id,
         }
     }
 
-    MoveImplDriveTransition(self, id, a3, a4, a5, a6);
+    driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(self, id, a3, a4, a5, a6);
     // Jump table spans 0x00-0x31; unmapped commands fall through to return.
     if (a5 > 0x31) {
         return;
@@ -1827,7 +1827,7 @@ extern "C" void ObjPc_BattleStartReset_969C(cf::CfObjectImplPc* self)
         // Target vanished while the retry flag is set: re-dispatch its id.
         if (self->field_18->v2A8() == 0) {
             cf::CfObjectImplPc2A4Res* res = self->field_18->v29C(0);
-            MoveImplGateEventCmd((u8*)self, res->field_50->field_48);
+            gateEventCmd__Q22cf16CfObjectImplMoveFUl((u8*)self, res->field_50->field_48);
         }
     }
     self->field_18->mArts.vf20(0xf);
@@ -1938,13 +1938,13 @@ L_chainEnd:
         isBattleEventKind3(evt->field_0C)) {
         cf::PartyGaugeAddClamped(reinterpret_cast<cf::UnkClass_8018C5FC*>(&cf::CBattleManager::getInstance()->unk194), gauge);
     }
-    MoveImplDispatchStart(self, evt);
+    dispatchStart__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam(self, evt);
 }
 
 // Arts-command event dispatch (called with the battle object's +0x3F60 gate
 // live): forwards the command id to vtable 0x94, runs per-id handling on the
 // battle object / its +0x3E9C sub-object, then refreshes the 0x66 entry for
-// ids 0xEA/0xF0/0x10A and chains to MoveImplDispatchEvent.
+// ids 0xEA/0xF0/0x10A and chains to dispatchEvent__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam.
 void ObjPc_ArtsCmdEventDispatch_9CEC(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt)
 {
     if (self->field_18->field_3F60 == 0) {
@@ -2087,7 +2087,7 @@ L_refresh66_b:
 L_refresh66_c:
     CfObjectMove_relaySubB0Slot58(&self->field_18->mSub, 0x66, 0);
 L_chain:
-    MoveImplDispatchEvent(self, evt);
+    dispatchEvent__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam(self, evt);
 }
 
 // Arts command dispatch: promotes id 0xCF to 0xD0 while the battle object's
@@ -2105,7 +2105,7 @@ void ObjPc_DispatchArtsCmd_A084(cf::CfObjectImplPc* self, u32 param)
 
 // Arts command dispatch (jump table): when the 0x400000 battle flag is clear,
 // map the command id 0xEA..0xF2 onto action ids sent to the battle object's
-// +0x3E9C sub-object (vtable 0x20C), then forward the args to MoveImplGateEventCmd.
+// +0x3E9C sub-object (vtable 0x20C), then forward the args to gateEventCmd__Q22cf16CfObjectImplMoveFUl.
 void ObjPc_DispatchArtsTable_A104(cf::CfObjectImplPc* self, u32 param)
 {
     // Retail loads lis r3, 0x400 -> the flag word passed is 0x04000000.
@@ -2145,10 +2145,10 @@ void ObjPc_DispatchArtsTable_A104(cf::CfObjectImplPc* self, u32 param)
         self->field_18->mSub.sf20C(0x27);
         break;
     }
-    MoveImplGateEventCmd((u8*)self, param);
+    gateEventCmd__Q22cf16CfObjectImplMoveFUl((u8*)self, param);
 }
 
-extern "C" void MoveImplSyncBattleRoster(void*);
+extern "C" void syncBattleRoster__Q22cf16CfObjectImplMoveFPv(void*);
 
 void ObjPc_StoreSubVal_A274(void* self, int value)
 {
@@ -2156,7 +2156,7 @@ void ObjPc_StoreSubVal_A274(void* self, int value)
     if (sub->mSomeValue != 0 && value != 0) {
         sub->mSomeValue = value;
     }
-    MoveImplSyncBattleRoster(self);
+    syncBattleRoster__Q22cf16CfObjectImplMoveFPv(self);
 }
 
 // Battle-actor recount: clears the +0x37C count, recounts actors whose
@@ -2202,12 +2202,12 @@ void ObjPc_ForwardVf0C_A42C(cf::CfObjectImplPc* self, u32 a, u32 b, u32 c, u32 d
     }
 }
 
-// Per-frame player update: runs MoveImplStartDispatch, raises the battle object's
+// Per-frame player update: runs startDispatch__Q22cf16CfObjectImplMoveFv, raises the battle object's
 // +0x3F60 flag bit 0x400000, and while the +0x14 object is in state 8 past
 // scenario 0x167, notifies the +0x98 sub-object with the string at +0x3B.
 void ObjPc_TickPlayer_A458(cf::CfObjectImplPc* self)
 {
-    MoveImplStartDispatch(self);
+    startDispatch__Q22cf16CfObjectImplMoveFv(self);
     self->field_18->field_3F60->field_0C |= 0x400000;
     if (self->field_14->field_8C == 8) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {

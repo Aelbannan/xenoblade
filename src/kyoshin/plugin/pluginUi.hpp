@@ -11,16 +11,6 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager.hpp"
 
-// Flag context block passed to some plugin callbacks; flags at offset 8.
-struct UiFlags {
-    u32 _00; // 0x0
-    u32 _04; // 0x4
-    u32 flags; // 0x8
-};
-
-// Retail symbol is plain `hasAnyFlags`; CFuncRefTable entries in
-// CfObjectImplPc.cpp take its address by that unmangled name.
-extern "C" bool hasAnyFlags(UiFlags* self, u32 mask);
 
 // ---------------------------------------------------------------------------
 // Imports (retail symbol names, C linkage via the extern "C" block below;

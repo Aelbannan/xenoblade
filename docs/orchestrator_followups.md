@@ -1023,3 +1023,27 @@ Stages:
 2. Per cfsys TU: turn the `MoveImpl*`/`ObjPc_*`/`Walker_*` free functions into members so MWCC
    emits each vtable itself (CfObjectImplMove first, then Pc/Walker, Npc/Obj, Ene, Tbox).
 3. CtrlAct / code_8027513C leftovers and the IObjectInfo users (CfGimmick*, CVision, ...).
+
+Stage 2c (CFI-2C, 2026-12-06): CfObjectImplMove.cpp is now real `cf::CfObjectImplMove` members in
+retail order, and MWCC emits `__vt__Q22cf16CfObjectImplMove` itself (formerly `lbl_eu_8052AC98`).
+- Retail keeps the first weak copy in link order, so two thunks Move emits live elsewhere:
+  `@16@releaseEffect` in Walker (was `Walker_Adjust10_FFA0`) and `@12@runEffectVirtuals` in Obj
+  (was `ObjImplEffectThunkC`). Obj is a Matching unit linked from the decomp, so the final link
+  needed Obj to define its thunk: CfObjectImplObj was converted in the same landing (real
+  overrides of dispatchRequest/initFields/pushEventId/onBattleChange/getCharEffect, real
+  members, compiler-emitted vtable, RTTI and thunks; 10/10 and extab match). Its vtable,
+  hierarchy list, RTTI name and RTTI object had been split into Npc's ranges; us/jp splits now
+  give them to Obj (eu has no data splits for these TUs). Walker's `@16@releaseEffect` keeps
+  its hand thunk (Pc's hand table uses it) and loses ✓ until Walker is converted (allowed).
+- `noopA8` is an inline `CfObjectImpl` slot whose surviving weak copy is in Walker; until Walker
+  is converted it is defined there under its mangled name. `hasAnyFlags` is the out-of-line
+  `CfObjectImpl::hasAnyFlags(u32)` defined mid-pluginUi, so pluginUi now includes the real
+  CfObjectImpl header instead of the CfWalkerCore view.
+- `syncEffectState` takes `bool`: retail forwards its argument to `toggleObjectMask8(u32, bool)`
+  with no 0/1 normalisation.
+- The weak dtors in CfGameManager's band got their real names (`__dt__14IActParamEventFv`,
+  `__dt__Q22cf12CfObjectImplFv`, `__dt__Q22cf22CfObjectImplEffectIntfFv`), and
+  `lbl_eu_80661BE8` is `__RTTI__Q22cf12CfObjectImpl`.
+- Unconverted users (Pc, Walker, Obj, Npc, Ene, code_8027513C) keep their `extern "C"` decls
+  spelled with the new mangled names, so their codegen is unchanged; the premangled counter rise
+  is transitional and goes away as each TU becomes members.

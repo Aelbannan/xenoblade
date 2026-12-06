@@ -966,9 +966,9 @@ extern "C" UnkDestructible* name(UnkDestructible* object, s32 deleteFlag) { \
     if (object != nullptr && deleteFlag > 0) operator delete(object); \
     return result; \
 }
-DEFINE_POD_DTOR(__dt__80080400)
-DEFINE_POD_DTOR(__dt__80080440)
-DEFINE_POD_DTOR(__dt__80080480)
+DEFINE_POD_DTOR(__dt__14IActParamEventFv)
+DEFINE_POD_DTOR(__dt__Q22cf12CfObjectImplFv)
+DEFINE_POD_DTOR(__dt__Q22cf22CfObjectImplEffectIntfFv)
 DEFINE_POD_DTOR(__dt__Q22cf11IObjectInfoFv)
 DEFINE_POD_DTOR(__dt__Q22cf10CCharVoiceFv)
 DEFINE_POD_DTOR(__dt__Q22cf16CfObjectImplMoveFv)
@@ -1012,7 +1012,7 @@ extern "C" void* Bdat_GetTable_AA34();
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* file);
 u32 Bdat_GetRowBase_B41C(void* file);
 
-extern "C" u8 lbl_eu_8052AC98[];
+extern "C" u8 __vt__Q22cf16CfObjectImplMove[];
 extern "C" u8 lbl_eu_8052ADC0[];
 extern "C" cf::CCharVoice* __ct__Q22cf10CCharVoiceFv(cf::CCharVoice* self);
 extern "C" void __ct__Q22cf14CCharEffectEneFv(void* effect);
@@ -1043,15 +1043,15 @@ extern "C" u8 lbl_eu_8052A7E8[];
 extern "C" u8 __vt__Q22cf13CCharEffectPc[];
 extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 
-extern "C" u8 lbl_eu_8052A8E8[];
+extern "C" u8 __vt__Q22cf15CfObjectImplObj[];
 extern "C" u8 __vt__Q22cf14CCharEffectObj[];
 extern "C" void __ct__Q22cf12CPartsChangeFv(void* parts);
 static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* self) {
     self->field_0x4 = 0;
     self->field_0x8 = 0;
-    self->vtable_0x0 = lbl_eu_8052AC98;
-    self->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    self->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     self->field_0x14 = 0;
     self->field_0x18 = 0;
     self->field_0x1C = 0;
@@ -1065,9 +1065,9 @@ extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
     base->field_0x4 = 0;
     base->field_0x8 = 0;
-    base->vtable_0x0 = lbl_eu_8052AC98;
-    base->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    base->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    base->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    base->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    base->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     base->field_0x14 = 0;
     base->field_0x18 = 0;
     base->field_0x1C = 0;
@@ -3301,9 +3301,9 @@ extern "C" Unk80338Object* __ct__80080254(Unk80338Object* self) {
     u32 zero = 0;
     self->field_0x4 = zero;
     self->field_0x8 = zero;
-    self->vtable_0x0 = lbl_eu_8052AC98;
-    self->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    self->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     self->field_0x14 = zero;
     self->field_0x18 = zero;
     self->field_0x1C = zero;
@@ -3332,9 +3332,9 @@ extern "C" Unk80338Object* __ct__80080338(Unk80338Object* self) {
     u32 zero = 0;
     self->field_0x4 = zero;
     self->field_0x8 = zero;
-    self->vtable_0x0 = lbl_eu_8052AC98;
-    self->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    self->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     self->field_0x14 = zero;
     self->field_0x18 = zero;
     self->field_0x1C = zero;
@@ -3635,9 +3635,9 @@ extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self) {
     Unk814BCObject* base = result;
     base->field_0x4 = 0;
     base->field_0x8 = 0;
-    base->vtable_0x0 = lbl_eu_8052AC98;
-    base->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    base->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    base->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    base->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    base->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     base->field_0x14 = 0;
     base->field_0x18 = 0;
     base->field_0x1C = 0;
@@ -3656,17 +3656,17 @@ extern "C" Unk815A4Object* __ct__800815A4(Unk815A4Object* self) {
     Unk815A4Object* base = result;
     base->field_0x4 = 0;
     base->field_0x8 = 0;
-    base->vtable_0x0 = lbl_eu_8052AC98;
-    base->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    base->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    base->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    base->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    base->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     base->field_0x14 = 0;
     base->field_0x18 = 0;
     base->field_0x1C = 0;
     __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
-    result->vtable_0x0 = lbl_eu_8052A8E8;
+    result->vtable_0x0 = __vt__Q22cf15CfObjectImplObj;
     UnkCharEffect300* effect = &result->effect_0x68;
-    result->vtable_0xC = &lbl_eu_8052A8E8[0xB4];
-    result->vtable_0x10 = &lbl_eu_8052A8E8[0xC4];
+    result->vtable_0xC = &__vt__Q22cf15CfObjectImplObj[0xB4];
+    result->vtable_0x10 = &__vt__Q22cf15CfObjectImplObj[0xC4];
     __ct__Q22cf11CCharEffectFv(effect);
     effect->vtable_0x0 = __vt__Q22cf14CCharEffectObj;
     __ct__Q22cf12CPartsChangeFv(reinterpret_cast<void*>(&result->parts_0x368));
@@ -3841,9 +3841,9 @@ extern "C" Unk80EE4Data* func_80081A40__Q22cf13CfGameManagerFv(
 extern "C" Unk81B80Object* __ct__80081B80(Unk81B80Object* self) {
     self->field_0x4 = 0;
     self->field_0x8 = 0;
-    self->vtable_0x0 = lbl_eu_8052AC98;
-    self->vtable_0xC = &lbl_eu_8052AC98[0xB4];
-    self->vtable_0x10 = &lbl_eu_8052AC98[0xC4];
+    self->vtable_0x0 = __vt__Q22cf16CfObjectImplMove;
+    self->vtable_0xC = &__vt__Q22cf16CfObjectImplMove[0xB4];
+    self->vtable_0x10 = &__vt__Q22cf16CfObjectImplMove[0xC4];
     self->field_0x14 = 0;
     self->field_0x18 = 0;
     self->field_0x1C = 0;
@@ -5973,8 +5973,8 @@ void cf::CfObjectImpl::dispatchObjectFuncC4(float value) {
 }
 
 
-void cf::CfObjectImpl::dispatchObjectFunc23() {
-    mObject->CfObject_getPosVector();
+ml::CVec3* cf::CfObjectImpl::dispatchObjectFunc23() {
+    return mObject->CfObject_getPosVector();
 }
 
 

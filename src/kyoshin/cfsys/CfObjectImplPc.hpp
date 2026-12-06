@@ -953,7 +953,7 @@ void ObjPc_InitLink_5998(cf::CfObjectImplPc* self);
 void ObjPc_ForwardVf0C_A42C(cf::CfObjectImplPc* self, u32 a, u32 b, u32 c,
                             u32 d, u32 e);
 
-// Event record passed as arg2 to ObjPc_EventDispatch_9A20 / MoveImplDispatchStart:
+// Event record passed as arg2 to ObjPc_EventDispatch_9A20 / dispatchStart__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam:
 // u16 event id at +0x0C, u16 gate at +0x2E, flag word at +0x30 (bit 1).
 struct CfObjectImplPcEvt {
     u8 _pad00[0x0A];
@@ -977,11 +977,11 @@ struct CfObjectImplPcEvt {
 // C-ABI imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 extern "C" {
-void MoveImplResetFull(void* self);
-void MoveImplRunEffectVirtuals(void* self, u32 param);
-void MoveImplStartDispatch(void* self);
+void resetFull__Q22cf16CfObjectImplMoveFv(void* self);
+void runEffectVirtuals__Q22cf16CfObjectImplMoveFv(void* self, u32 param);
+void startDispatch__Q22cf16CfObjectImplMoveFv(void* self);
 int isBattleStatusActive(void* obj, int id);
-void MoveImplInitFields(u8* self);
+void initFields__Q22cf16CfObjectImplMoveFv(u8* self);
 void CharEffInit(u8* a, u8* b, u8* c);
 extern "C" void attachOwner(u8* self, u8* owner);
 
@@ -994,7 +994,7 @@ void sortEntriesByDistance(void* list, void* value);
 void* findFirstCleanObjectId(void* list);
 void startEnumObjects(void* list, u32 type, u32 filter);
 
-void MoveImplGateEventCmd(void* self, u32 param); // canonical void* form (shared with CfObjectImplMove.hpp)
+void gateEventCmd__Q22cf16CfObjectImplMoveFUl(void* self, u32 param); // canonical void* form (shared with CfObjectImplMove.hpp)
 u8* __ct__cf_CPcEffect07(u8* obj, u8* actor);
 
 
@@ -1007,16 +1007,16 @@ void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b);
 // distinct overload here (MWCC 10197), and only this TU uses it.
 void setAnimCount(void* obj, u32 val); // canonical u32 form (CActParamAnimGame.hpp/ImplMove.hpp)
 
-void MoveImplDispatchEvent(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
+void dispatchEvent__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
 void dropPendingFx(int value);
-void MoveImplDispatchStart(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
+void dispatchStart__Q22cf16CfObjectImplMoveFP14CfMoveEvtParam(cf::CfObjectImplPc* self, CfObjectImplPcEvt* evt);
 // (func_800F3970: single shared import lives on CBattleManager.hpp.)
-void MoveImplDriveTransition(void* self, u32 a, u32 b, u32 c, u32 d, u32 e);
+void driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(void* self, u32 a, u32 b, u32 c, u32 d, u32 e);
 int getAnimChain(void* obj);
 // func_8004B9D4 is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 
-void MoveImplDispatchRequest(void);
+void dispatchRequest__Q22cf16CfObjectImplMoveFPvP14CfMoveReqParam(void);
 void CtrlPc_DispatchPadAction(void* a, int b);
 unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
                                                     unsigned int b,
@@ -1045,7 +1045,7 @@ cf::CfObjectImplPc18* getCfObjectPc(cf::CfObjectMove* objMove);  // getCfObjectP
 extern u32 sBattleEffectSlotIndices[9];
 extern u32 sBattleEffectHandlerIds[6];
 extern void* lbl_eu_80661C60;
-extern void* lbl_eu_80661BE8;
+extern void* __RTTI__Q22cf12CfObjectImpl;
 
 // String table (rodata) referenced by ObjPc_TickPlayer_A458 (substring at +0x3B).
 
@@ -1053,7 +1053,7 @@ extern void* lbl_eu_80661BE8;
 extern "C" void __dt__Q22cf14CfObjectImplPcFv(void* self);
 extern "C" void func_800EC918(void* mgr, void* obj, void* obj2, void* arg,
                                u32 flag);
-extern "C" void MoveImplNoopA(void* self);
+extern "C" void onBattleChange__Q22cf16CfObjectImplMoveFv(void* self);
 extern "C" void aiRingPrepend(void* blk, void* rec);
 extern "C" void spreadChainArtsHits(void* mgr, void* obj, u32 a, u32 b);
 extern "C" void unregisterBattleActor(void* mgr, void* obj);

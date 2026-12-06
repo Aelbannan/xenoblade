@@ -1,81 +1,55 @@
-// Auto-scaffolded catalog TU for kyoshin/cfsys/CfObjectImplObj
-// Replace stubs with high-level C/C++ during decomp.
-
 #include <stdlib.h> // atoi
 
 #include "kyoshin/cfsys/CfObjectImplObj.hpp"
 
-extern "C" void MoveImplRunEffectVirtuals(void* self);
+// Object-kind move implementation: a CfObjectImplMove with the Obj effect
+// table at +0x68 and a CPartsChange at +0x368.
 
-// us-800caf20: per-frame prep - init via MoveImplInitFields, dispatch the
-// vtable 0xE4 query and feed its result + the +0x14/+0x18 sub-objects
-// into CharEffInit.
-void ObjImplPrepFrame(cf::CfObjectImplObj* self) {
-    MoveImplInitFields(self);
-    CharEffInit(self->vfE4(), self->field_14, self->field_18);
+void cf::CfObjectImplObj::initFields() {
+    CfObjectImplMove::initFields();
+    CharEffInit(getCharEffect(), mDriver, mActor);
 }
 
-void* ObjImplGetUnk68(void* self) {
-    return &static_cast<cf::CfObjectImplObj*>(self)->slot68;
+cf::CCharEffect* cf::CfObjectImplObj::getCharEffect() {
+    return &mEffect;
 }
 
-// us-800caf74: dispatch the embedded event id via MoveImplPushEventId, then point
-// the +0x368 CPartsChange at the driver sub-object's +0x98 event id.
-void ObjImplPushEventResolve(cf::CfObjectImplObj* self) {
-    MoveImplPushEventId((CfObjectImplMoveObj*)self);
-    CPartsChange_ResolveSlotNames(reinterpret_cast<cf::CPartsChange*>(self->mPartsChange), 0,
-                  (PartsChangeIf*)self->field_14->field_0x98);
+// After the base pushes the event id, point the parts-change table at the
+// driver's +0x98 event object.
+void cf::CfObjectImplObj::pushEventId() {
+    CfObjectImplMove::pushEventId();
+    CPartsChange_ResolveSlotNames(&mPartsChange, 0, (PartsChangeIf*)mDriver->field_0x98);
 }
 
 extern "C" void CPartsChange_SyncSlotState(void* a, void* b, int c);
 extern "C" void ObjImplSyncSlotState(void* self, void* b) {
-    CPartsChange_SyncSlotState(static_cast<cf::CfObjectImplObj*>(self)->mPartsChange, b, 1);
+    CPartsChange_SyncSlotState(&static_cast<cf::CfObjectImplObj*>(self)->mPartsChange, b, 1);
 }
 
-void ObjImplNoop(void) {}
+void cf::CfObjectImplObj::onBattleChange() {}
 
-// us-800cafc4: command dispatch - when the driver's +0xC4 id matches, parse
-// the param's digit char (modes 0x10/0x11; atoi when '0'-'9') and issue the
-// driver's vtable 0x204 command (0x23, 0, parsed-value, 0, 0).
-void ObjImplDispatchCmd(cf::CfObjectImplObj* self, u32 id, cf::CfObjCmdParam* param) {
-    if (id != self->field_14->field_0xC4) {
+// Requests addressed to this driver with mode 0x10 or 0x11 carry a digit
+// ('0'-'9', else -1) that is forwarded as driver command 0x23.
+void cf::CfObjectImplObj::dispatchRequest(void* src, CfMoveReqParam* param) {
+    if (src != mDriver->mSomeId) {
         return;
     }
-    u8 mode = param->field_0xA;
+    u8 mode = param->field_A;
     if (mode == 0x10) {
-        u8 c = param->field_0x1C;
+        u8 c = param->field_1C[0];
         int val = -1;
-        if ((u8)(c - 0x30) <= 9) {
-            val = atoi((const char*)&param->field_0x1C);
+        if ((u8)(c - '0') <= 9) {
+            val = atoi(param->field_1C);
         }
-        self->field_14->vfn204(0x23, 0, val, 0, 0);
+        mDriver->vfn204(0x23, 0, val, 0, 0);
     } else if (mode == 0x11) {
-        u8 c = param->field_0x1C;
+        u8 c = param->field_1C[0];
         int val = -1;
-        if ((u8)(c - 0x30) <= 9) {
-            val = atoi((const char*)&param->field_0x1C);
+        if ((u8)(c - '0') <= 9) {
+            val = atoi(param->field_1C);
         }
-        self->field_14->vfn204(0x23, 0, val, 0, 0);
+        mDriver->vfn204(0x23, 0, val, 0, 0);
     }
 }
 
-// us-800cb0a4: deleting destructor - release the embedded CPartsChange
-// (MWCC auto-emits the null-check, the -1 member-dtor flag and the
-// delete-flag tail). The member dtor is called DIRECTLY (retail reloc is
-// __dt__Q22cf12CPartsChangeFv, no vtable dispatch, no vptr re-store); the
-// C++ virtual member-dtor syntax would emit a vtable dispatch + vptr store.
-// __declspec(novtable) on the class suppresses the dtor's implicit vptr
-// re-store (class is never instantiated; retail dtor has no store).
-extern "C" void __dt__Q22cf12CPartsChangeFv(cf::CPartsChange* self, int flags);
-cf::CfObjectImplObj::~CfObjectImplObj() {
-    __dt__Q22cf12CPartsChangeFv(reinterpret_cast<cf::CPartsChange*>(mPartsChange), -1);
-}
-
-void ObjImplEffectThunkC(void* self) { ((void(*)(void*))MoveImplRunEffectVirtuals)((char*)self - 0xc); }
-
-// Adjusted-this destructor thunks (retail: addi + tail-call the dtor).
-extern "C" void __dt__Q22cf15CfObjectImplObjFv(cf::CfObjectImplObj* self);
-
-void ObjImplDtorThunkC(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplObjFv)((char*)self - 0xc); }
-
-void ObjImplDtorThunk10(void* self) { ((void(*)(void*))__dt__Q22cf15CfObjectImplObjFv)((char*)self - 0x10); }
+cf::CfObjectImplObj::~CfObjectImplObj() {}

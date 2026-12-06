@@ -11,6 +11,7 @@
 #include "libs/monolib/src/scn/CScn_8049603C.hpp" // Scn_QueryUnk80State (single owner decl)
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // cf::CfGameManager::getInstance (owner)
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cfsys/CfObjectImplMove.hpp"
 #include "kyoshin/cf/CfCamEventApi.hpp"
 #include <nw4r/math.h>
@@ -31,74 +32,65 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 extern "C" void* CfCode_GetSubObject();
 typedef int (*BE398PtrF32)(void*, u32, u32, u32, void*, f32);
 
-void MoveImplPresentEffect(CfObjectImplMoveObj* self);
-void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param);
-void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param);
 
-extern "C" void MoveImplInitFields(CfObjectImplMoveObj* self) {
+void cf::CfObjectImplMove::initFields() {
     // Init helper: -1 at 0x20, 0 at 0x1c, shared float constant at 0x24.
-    self->field_0x20 = 0xFFFFFFFF;
-    self->field_0x1C = 0;
-    self->field_0x24 = 0.0f;
+    mField20 = 0xFFFFFFFF;
+    mLinkEff = 0;
+    mField24 = 0.0f;
 }
 
 // Move-state update: when an actor is bound, run the four dispatch virtuals
 // (0xd4-0xe0); then, if the driver's flag word (bit 0x2 or bit 0x80) is set,
 // chain vfE4 -> slot 0x10; finally run updatePosition on the embedded buffer
 // when the status word and flag bit 0x2 are both live.
-extern "C" void MoveImplUpdateState(CfObjectImplMoveObj* self) {
-    if (self->field_0x18 != nullptr) {
-        self->vfD4();
-        self->vfD8();
-        self->vfDC();
-        self->vfE0();
+void cf::CfObjectImplMove::updateState() {
+    if (mActor != nullptr) {
+        onBattleChange();
+        sweepMoveEffects();
+        noopDC();
+        repositionEffect();
     }
-    u32 flags = self->mSubObj->field_0x64;
+    u32 flags = mDriver->field_0x64;
     if ((flags & 2) != 0 || (flags & 0x80) != 0) {
-        self->vfE4()->e10();
+        getCharEffect()->CharEffUpdateAll();
     }
-    if (self->mSubObj->field_0x90 != 0 && (self->mSubObj->field_0x64 & 2) != 0) {
-        updatePosition(self->field_0x28);
+    if (mDriver->field_0x90 != 0 && (mDriver->field_0x64 & 2) != 0) {
+        updatePosition(&mVoice);
     }
 }
 
 // Full reset: unregister this object's callback source on the bound actor,
 // tear down effects, run the buffer cleanup, and clear the attached
 // flag-word object (+0xb0 word zeroed, bit 0x40 set, pointer released).
-extern "C" void MoveImplResetFull(CfObjectImplMoveObj* self) {
-    CfActorObj* actor = self->field_0x18;
+void cf::CfObjectImplMove::resetFull() {
+    CfActorObj* actor = mActor;
     if (actor != 0 && actor->sub.field_98 != 0) {
-        void* src = self;
-        if (self != 0) {
-            src = &self->field_0x0C;
-        }
+        void* src = static_cast<CfObjectImplEffectIntf*>(this);
         simRemoveWordFromBuf((CScnItemModel*)actor->sub.field_98, (u32)src);
     }
-    if (self->vfE4() != 0) {
-        CharEffDetachAllSlots(self->vfE4());
+    if (getCharEffect() != 0) {
+        CharEffDetachAllSlots(getCharEffect());
     }
-    stopVoiceA(&self->field_0x28[0]);
-    if (self->field_0x1C != 0) {
-        self->field_0x1C->field_0xB0 = 0;
-        self->field_0x1C->field_0x68 |= 0x40;
-        self->field_0x1C = 0;
+    stopVoiceA(&mVoice);
+    if (mLinkEff != 0) {
+        mLinkEff->mFieldB0 = 0;
+        mLinkEff->mFlags68 |= 0x40;
+        mLinkEff = 0;
     }
 }
 
-extern "C" void MoveImplPushEventId(CfObjectImplMoveObj* self) {
+void cf::CfObjectImplMove::pushEventId() {
     // Dispatch the sub-object's event id to the callback source (this+0xc).
-    unsigned int id = self->mSubObj->field_0x98;
+    unsigned int id = mDriver->field_0x98;
     if (id == 0) {
         return;
     }
-    void* src = self;
-    if (self != 0) {
-        src = &self->field_0x0C;
-    }
+    void* src = static_cast<CfObjectImplEffectIntf*>(this);
     simPushWordToBuf((CScnItemModel*)id, (u32)src);
 }
 
-extern "C" void MoveImplNoopA(void) {}
+void cf::CfObjectImplMove::onBattleChange() {}
 
 // Move-start dispatcher: plays the entry sound for ids 0x111/0x112, then
 // runs the per-id jump-table body (embedded-handler teardown, driver state
@@ -106,9 +98,9 @@ extern "C" void MoveImplNoopA(void) {}
 // the presentation gate. Case bodies are laid out in retail's emission order
 // (0x10, 0xf, 9/0xb, 0xa/0xc-0xe) so MWCC's jump table and body placement
 // match.
-extern "C" void MoveImplDispatchStart(CfObjectImplMoveObj* self, CfMoveEvtParam* param) {
+void cf::CfObjectImplMove::dispatchStart(CfMoveEvtParam* param) {
     u16 id = param->field_C;
-    MoveImplDispatch204(self, id);
+    CfObjectImplMove::dispatch204(id);
     if (id == 0x111) {
         cf::CfSoundMan::playActorSound(0, 0x1c8, 0, 0, 1.0f);
     }
@@ -119,78 +111,78 @@ extern "C" void MoveImplDispatchStart(CfObjectImplMoveObj* self, CfMoveEvtParam*
     case 0x10:
         // Release embedded handler objects 0xef/0xf0/0xf1, then request
         // move state 0xb.
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xef) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xef);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf0) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf0);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf1) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf1);
-        CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0xb, 0, -1, 1);
+        if (isBattleStatusActive(mActor->field_08, 0xef) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
+        if (isBattleStatusActive(mActor->field_08, 0xf0) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
+        if (isBattleStatusActive(mActor->field_08, 0xf1) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
+        CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xb, 0, -1, 1);
         break;
     case 6:
         // Retail body for id 6 sits between the case-0xf tail and the exit
         // gate; reconstructed as a registration-probe body.
         {
-            CfActorObj* a6 = self->field_0x18;
+            CfActorObj* a6 = mActor;
             u32 v6 = a6->field_04->b30()->field_0;
             if (testActorStatus(a6, &v6, 0x805) == 0)
-                CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0xb, 0, -1, 1);
+                CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xb, 0, -1, 1);
         }
         break;
     case 0xf:
         cf::CfSoundMan::playActorSound(0, 0x194, 0, 0, 1.0f);
         // Reset driver state and re-init the move buffer (retail reloads
-        // self->field_0x18 for each of these stores).
-        self->field_0x18->mst.field_214 = 0;
-        self->field_0x18->mst.field_210 = 0;
-        aiRingCompact(self->field_0x18->mst.buf);
-        self->field_0x18->field_3E98 = 0;
-        self->field_0x18->mst.field_8 &= ~0x10;
+        // mActor for each of these stores).
+        mActor->mst.field_214 = 0;
+        mActor->mst.field_210 = 0;
+        aiRingCompact(mActor->mst.buf);
+        mActor->field_3E98 = 0;
+        mActor->mst.field_8 &= ~0x10;
         // Retail caches the actor in r29 for exactly this probe pair.
         {
-            CfActorObj* actor = self->field_0x18;
+            CfActorObj* actor = mActor;
             u32 v805 = actor->field_04->b30()->field_0;
             if (testActorStatus(actor, &v805, 0x805) == 0) {
                 // Re-request the base move state unless the c4 object
                 // reports 5.
-                if (((CfMoveC4Obj*)self->field_0x18->sub.field_C4)->field_374 != 5) {
-                    CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0xc, 0, -1, 1);
-                    if (((CfMoveC4Obj*)self->field_0x18->sub.field_C4)->field_374 != 5)
-                        CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0x31, 0, -1, 1);
+                if (((CfMoveC4Obj*)mActor->sub.field_C4)->field_374 != 5) {
+                    CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xc, 0, -1, 1);
+                    if (((CfMoveC4Obj*)mActor->sub.field_C4)->field_374 != 5)
+                        CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
                 }
             } else {
-                aiActionClearBlockADC(self->field_0x18->mst.buf);
+                aiActionClearBlockADC(mActor->mst.buf);
             }
         }
         // Release handlers 0xee..0x112.
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xee) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xee);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf4) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf4);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xef) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xef);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf0) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf0);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf1) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf1);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0x111) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0x111);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0x112) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0x112);
+        if (isBattleStatusActive(mActor->field_08, 0xee) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xee);
+        if (isBattleStatusActive(mActor->field_08, 0xf4) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf4);
+        if (isBattleStatusActive(mActor->field_08, 0xef) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
+        if (isBattleStatusActive(mActor->field_08, 0xf0) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
+        if (isBattleStatusActive(mActor->field_08, 0xf1) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
+        if (isBattleStatusActive(mActor->field_08, 0x111) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0x111);
+        if (isBattleStatusActive(mActor->field_08, 0x112) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0x112);
         // Gate word at +0x1528 feeds both the test and the dispatch argument.
-        if (((CfMoveHandlerWide*)self->field_0x18->field_08)->field_0x1528 != 0)
-            ((CfMoveHandlerWide*)self->field_0x18->field_08)->w20(
-                ((CfMoveHandlerWide*)self->field_0x18->field_08)->field_0x1528);
+        if (((CfMoveHandlerWide*)mActor->field_08)->field_0x1528 != 0)
+            ((CfMoveHandlerWide*)mActor->field_08)->w20(
+                ((CfMoveHandlerWide*)mActor->field_08)->field_0x1528);
         break;
     case 9:
     case 0xb:
         // Registration probe 0x802: on success push command 0x100 into the
         // embedded sub-object (retail caches the actor for the probe pair).
         {
-            CfActorObj* a9 = self->field_0x18;
+            CfActorObj* a9 = mActor;
             u32 v802 = a9->field_04->b30()->field_0;
             if (testActorStatus(a9, &v802, 0x802) != 0)
-                self->field_0x18->sub.vfn00(0x100);
+                mActor->sub.vfn00(0x100);
         }
         break;
     case 0xa:
@@ -199,90 +191,90 @@ extern "C" void MoveImplDispatchStart(CfObjectImplMoveObj* self, CfMoveEvtParam*
     case 0xe:
         // Clear the request word and presentation bit, tear down the buffer,
         // then run the sub-object teardown entry point.
-        self->field_0x18->field_3E98 = 0;
-        self->field_0x18->mst.field_8 &= ~0x10;
-        aiActionClearBlockADC(self->field_0x18->mst.buf);
-        self->field_0x18->sub.f03();
+        mActor->field_3E98 = 0;
+        mActor->mst.field_8 &= ~0x10;
+        aiActionClearBlockADC(mActor->mst.buf);
+        mActor->sub.f03();
         if (id == 0xc) {
             // Bit 1 of the +0x3f00 flag word selects which registration
             // probe (both id 0xa) gates the 0x31 request; retail emits both
             // arms as separate bodies.
-            CfActorObj* ac = self->field_0x18;
+            CfActorObj* ac = mActor;
             if ((ac->sub.field_64 & 2) != 0) {
                 u32 vA = ac->field_04->b30()->field_0;
                 if (testActorStatus(ac, &vA, 0xa) == 0)
-                    CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0x31, 0, -1, 1);
+                    CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
             } else {
                 u32 vB = ac->field_04->b30()->field_0;
                 if (testActorStatus(ac, &vB, 0xa) == 0)
-                    CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0x31, 0, -1, 1);
+                    CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
             }
         } else {
-            CfActorObj* ae = self->field_0x18;
+            CfActorObj* ae = mActor;
             u32 v805b = ae->field_04->b30()->field_0;
             if (testActorStatus(ae, &v805b, 0x805) == 0)
-                CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0x31, 0, -1, 1);
+                CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
         }
         // Release handlers 0xee..0xf8.
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xee) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xee);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf4) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf4);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xef) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xef);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf0) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf0);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf1) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf1);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xeb) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xeb);
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xf8) != 0)
-            ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf8);
+        if (isBattleStatusActive(mActor->field_08, 0xee) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xee);
+        if (isBattleStatusActive(mActor->field_08, 0xf4) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf4);
+        if (isBattleStatusActive(mActor->field_08, 0xef) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
+        if (isBattleStatusActive(mActor->field_08, 0xf0) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
+        if (isBattleStatusActive(mActor->field_08, 0xf1) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
+        if (isBattleStatusActive(mActor->field_08, 0xeb) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xeb);
+        if (isBattleStatusActive(mActor->field_08, 0xf8) != 0)
+            ((CfMoveHandler8*)mActor->field_08)->h20(0xf8);
         break;
     }
     // Presentation tail: forward the param unless both gate bits are set.
     if (param->field_2E == 0 || (param->field_30 & 2) == 0) {
-        releaseVisionSlot(self->field_0x18, (int)param);
+        releaseVisionSlot(mActor, (int)param);
     }
 }
 
-void MoveImplDispatch204(CfObjectImplMoveObj* self, u32 id) {
+void cf::CfObjectImplMove::dispatch204(u32 id) {
     // Tail-call dispatch: each case issues an embedded sub-object virtual call
     // (vtable 0x204) and returns; retail compiles each case to a bctr tail call.
     // Case order is retail's body emission order (MWCC emits in source order).
     switch (id) {
     case 9:
-        self->field_0x18->sub.vfn204(0x1f, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x1f, 0, -1, 0, 0);
         break;
     case 6:
-        self->field_0x18->sub.vfn204(0x28, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x28, 0, -1, 0, 0);
         break;
     case 12:
-        self->field_0x18->sub.vfn204(0x29, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x29, 0, -1, 0, 0);
         break;
     case 11:
-        self->field_0x18->sub.vfn204(0x2a, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x2a, 0, -1, 0, 0);
         break;
     case 0xce:
-        self->field_0x18->sub.vfn204(0x1c, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x1c, 0, -1, 0, 0);
         break;
     case 0xcf:
-        self->field_0x18->sub.vfn204(0x1e, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x1e, 0, -1, 0, 0);
         break;
     case 0xd0:
-        self->field_0x18->sub.vfn204(0x1e, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x1e, 0, -1, 0, 0);
         break;
     case 0xd1:
-        self->field_0x18->sub.vfn204(0x1d, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x1d, 0, -1, 0, 0);
         break;
     case 15:
-        self->field_0x18->sub.vfn204(0x1, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x1, 0, -1, 0, 0);
         break;
     case 0x111:
-        self->field_0x18->sub.vfn204(0x20, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x20, 0, -1, 0, 0);
         break;
     case 0x112:
-        self->field_0x18->sub.vfn204(0x21, 0, -1, 0, 0);
+        mActor->sub.vfn204(0x21, 0, -1, 0, 0);
         break;
     }
 }
@@ -294,26 +286,26 @@ void MoveImplDispatch204(CfObjectImplMoveObj* self, u32 id) {
 // conditional 0x31 move-state request behind three handler probes; case 0x10
 // re-registers handlers behind a 0x30 request; ids 0x33/0xf7 discard eight
 // vf29C results while clearing flag-bit groups of the actor's +0x74 word.
-extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam* param) {
+void cf::CfObjectImplMove::dispatchEvent(CfMoveEvtParam* param) {
     // Retail reloads the id halfword from the parameter block for every
     // comparison (param stays cached in r31), so no local copy is kept.
-    MoveImplGateEventCmd(self, param->field_C);
+    CfObjectImplMove::gateEventCmd(param->field_C);
     switch (param->field_C) {
     case 0xa:
-        self->field_0x18->f43();
+        mActor->f43();
         break;
     case 0xb:
-        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(self->field_0x18), 0x40);
+        requestItemLoad(reinterpret_cast<CfMapItemLoader*>(mActor), 0x40);
         // fallthrough
     case 9:
     case 0xc: {
-        self->field_0x18->f43();
+        mActor->f43();
         if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000))
             break;
         CfMoveBMId* bmId =
             (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
         if (bmId == nullptr ||
-            self->field_0x18->sub.field_74 != bmId->field_0)
+            mActor->sub.field_74 != bmId->field_0)
             break;
         void* src = CfCode_GetSubObject();
         CfMoveAcReq req;
@@ -332,22 +324,22 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
             req.at4.body.field_10 = 0;
             req.at4.body.field_6 = 6;
         }
-        aiRingPrepend(self->field_0x18->mst.buf, &req);
+        aiRingPrepend(mActor->mst.buf, &req);
         break;
     }
     case 0x10: {
         // Handler re-registration: all three probes must come back empty;
         // then request state 0x30 unless the driver flag (or its +0x4ec
         // mirror on the +0xc4 object) blocks it.
-        u32 v1a = self->field_0x18->field_04->b30()->field_0;
-        if (testActorStatus(self->field_0x18, &v1a, 0x1a) != 0)
+        u32 v1a = mActor->field_04->b30()->field_0;
+        if (testActorStatus(mActor, &v1a, 0x1a) != 0)
             break;
-        u32 v19 = self->field_0x18->field_04->b30()->field_0;
-        if (testActorStatus(self->field_0x18, &v19, 0x19) != 0)
+        u32 v19 = mActor->field_04->b30()->field_0;
+        if (testActorStatus(mActor, &v19, 0x19) != 0)
             break;
-        if (self->field_0x18->f173() != 0)
+        if (mActor->f173() != 0)
             break;
-        CfEmbeddedSubObj_3E9C* sub = &self->field_0x18->sub;
+        CfEmbeddedSubObj_3E9C* sub = &mActor->sub;
         if ((sub->field_64 & 2) == 0) {
             CfObjectMove_setAnimModeArgs((u8*)sub, 0x30, 0, -1, 1);
         } else if ((((CfMoveC4Obj*)sub->field_C4)->field_4EC & 2) == 0) {
@@ -356,12 +348,12 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
         break;
     }
     case 0xf: {
-        self->field_0x18->f43();
+        mActor->f43();
         CfSoundMan_StopSlotByMode(0, 0x194, 0);
         if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
             CfMoveBMId* bmId = (CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
             if (bmId != nullptr &&
-                self->field_0x18->sub.field_74 == bmId->field_0) {
+                mActor->sub.field_74 == bmId->field_0) {
                 void* src = CfCode_GetSubObject();
                 CfMoveAcReq req;
                 memset(&req.at4.raw, 0, 0xe);
@@ -379,23 +371,23 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
                     req.at4.body.field_10 = 0;
                     req.at4.body.field_6 = 6;
                 }
-                aiRingPrepend(self->field_0x18->mst.buf, &req);
+                aiRingPrepend(mActor->mst.buf, &req);
             }
         }
         // Handler probes (ids 0x805/0x1a/0x19), then a conditional 0x31
         // move-state request gated on the driver flag word.
-        u32 v805 = self->field_0x18->field_04->b30()->field_0;
-        if (testActorStatus(self->field_0x18, &v805, 0x805) != 0)
+        u32 v805 = mActor->field_04->b30()->field_0;
+        if (testActorStatus(mActor, &v805, 0x805) != 0)
             break;
-        u32 v1a = self->field_0x18->field_04->b30()->field_0;
-        if (testActorStatus(self->field_0x18, &v1a, 0x1a) != 0)
+        u32 v1a = mActor->field_04->b30()->field_0;
+        if (testActorStatus(mActor, &v1a, 0x1a) != 0)
             break;
-        u32 v19 = self->field_0x18->field_04->b30()->field_0;
-        if (testActorStatus(self->field_0x18, &v19, 0x19) != 0)
+        u32 v19 = mActor->field_04->b30()->field_0;
+        if (testActorStatus(mActor, &v19, 0x19) != 0)
             break;
-        if (self->field_0x18->f173() != 0)
+        if (mActor->f173() != 0)
             break;
-        CfEmbeddedSubObj_3E9C* subF = &self->field_0x18->sub;
+        CfEmbeddedSubObj_3E9C* subF = &mActor->sub;
         if ((subF->field_64 & 2) != 0)
             CfObjectMove_setAnimModeArgs((u8*)subF, 0x31, 0, -1, 1);
         break;
@@ -404,33 +396,32 @@ extern "C" void MoveImplDispatchEvent(CfObjectImplMoveObj* self, CfMoveEvtParam*
         // Eight vf29C dispatches whose results are discarded; each pass
         // clears bit mask 0x8000 of the actor's own +0x74 word.
         for (int i = 0; i < 8; i++) {
-            self->field_0x18->vf29C(i);
-            self->field_0x18->field_74 &= 0xFFFF7FFF;
+            mActor->vf29C(i);
+            mActor->field_74 &= 0xFFFF7FFF;
         }
         break;
     case 0xf7:
         // Same sweep clearing bit mask 0x00c0 instead.
         for (int i = 0; i < 8; i++) {
-            self->field_0x18->vf29C(i);
-            self->field_0x18->field_74 &= 0xFFFFFF3F;
+            mActor->vf29C(i);
+            mActor->field_74 &= 0xFFFFFF3F;
         }
     }
     // Presentation tail: forward the param unless both gate bits are set.
     if (param->field_2E == 0 || (param->field_30 & 2) != 0) {
-        releaseVisionSlot(self->field_0x18, (int)param);
+        releaseVisionSlot(mActor, (int)param);
     }
 }
 
 // Presentation event gate: the embedded handler at actor +0x08 must accept
 // the id before the vf8C presentation virtual is dispatched.
-void MoveImplGatePresent(CfObjectImplMoveObj* self, u32 id) {
-    if (isBattleStatusActive(self->field_0x18->field_08, id) == 0) {
-        self->vf94(id);
+void cf::CfObjectImplMove::gatePresent(u32 id) {
+    if (isBattleStatusActive(mActor->field_08, id) == 0) {
+        gateEventCmd(id);
     }
 }
 
-void MoveImplGateEventCmd(void* selfV, u32 id) {
-    CfObjectImplMoveObj* self = (CfObjectImplMoveObj*)selfV;
+void cf::CfObjectImplMove::gateEventCmd(u32 id) {
     // Presentation/event gate: when the 0x04000000 event flag is set, skip all
     // move dispatch. Otherwise map the incoming id to an embedded sub-object
     // command (vtable 0x20c). Case order is retail's body emission order.
@@ -439,47 +430,47 @@ void MoveImplGateEventCmd(void* selfV, u32 id) {
     }
     switch (id) {
     case 9:
-        self->field_0x18->sub.vfn20C(0x1f);
+        mActor->sub.vfn20C(0x1f);
         break;
     case 6:
-        self->field_0x18->sub.vfn20C(0x28);
+        mActor->sub.vfn20C(0x28);
         break;
     case 12:
-        self->field_0x18->sub.vfn20C(0x29);
+        mActor->sub.vfn20C(0x29);
         break;
     case 11:
-        self->field_0x18->sub.vfn20C(0x2a);
+        mActor->sub.vfn20C(0x2a);
         break;
     case 0xce:
         // Event 0xce is gated on the +0x8 sub-object's handler accepting it;
         // only then issue command 0x1c.
-        if (isBattleStatusActive(self->field_0x18->field_08, 0xce) == 0) {
-            self->field_0x18->sub.vfn20C(0x1c);
+        if (isBattleStatusActive(mActor->field_08, 0xce) == 0) {
+            mActor->sub.vfn20C(0x1c);
         }
         break;
     case 0xcf:
-        self->field_0x18->sub.vfn20C(0x1e);
+        mActor->sub.vfn20C(0x1e);
         break;
     case 0xd0:
-        self->field_0x18->sub.vfn20C(0x1e);
+        mActor->sub.vfn20C(0x1e);
         break;
     case 0xd1:
-        self->field_0x18->sub.vfn20C(0x1d);
+        mActor->sub.vfn20C(0x1d);
         break;
     case 15:
-        self->field_0x18->sub.vfn20C(0x1);
+        mActor->sub.vfn20C(0x1);
         break;
     case 0x111:
-        self->field_0x18->sub.vfn20C(0x20);
+        mActor->sub.vfn20C(0x20);
         break;
     case 0x112:
-        self->field_0x18->sub.vfn20C(0x21);
+        mActor->sub.vfn20C(0x21);
         break;
     case 0x113:
     case 0x114:
     case 0x115:
     case 0x116:
-        self->field_0x18->sub.vfn20C(0x26);
+        mActor->sub.vfn20C(0x26);
         break;
     }
 }
@@ -489,26 +480,26 @@ void MoveImplGateEventCmd(void* selfV, u32 id) {
 // the found actor accepts event 0xf8), or runs the filtered enum sweep that
 // repositions / clears move effects, and finally fires the 0x200 request when
 // actor id 5 is registered and its float counter exceeds the threshold.
-void MoveImplSweepMoveEffects(CfObjectImplMoveObj* self) {
+void cf::CfObjectImplMove::sweepMoveEffects() {
     if (!cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400) && Scn_GetFrameDelta(gmScene) != 0.0f) {
-        void* src = (void*)self->field_0x18->sub.vfn13();
+        void* src = (void*)mActor->sub.vfn13();
         if (src == nullptr) {
             // No source bound: only reset when the probe stays empty.
-            if (self->field_0x18->sub.vfn13() == 0) {
-                dispatchItemLoad(self->field_0x18, 0x80000);
+            if (mActor->sub.vfn13() == 0) {
+                dispatchItemLoad(mActor, 0x80000);
             }
         } else {
             CfActorObj* found = (CfActorObj*)MapFx_ResolveOwner(
-                findObjectById((int)self->field_0x18->sub.vfn13()));
+                findObjectById((int)mActor->sub.vfn13()));
             if (found == nullptr || found->f173() != 0 ||
                 isBattleStatusActive(found->field_08, 0xf8) != 0) {
-                self->vf70(nullptr);
-                dispatchItemLoad(self->field_0x18, 0x80000);
+                rebindHandler(nullptr);
+                dispatchItemLoad(mActor, 0x80000);
             }
         }
     }
     // Main sweep block. Retail reloads field_0x18 for every check group.
-    CfActorObj* actor = self->field_0x18;
+    CfActorObj* actor = mActor;
     u32 v6 = actor->field_04->b30()->field_0;
     bool any = testActorStatus(actor, &v6, 6) != 0;
     if (!any) {
@@ -526,23 +517,23 @@ void MoveImplSweepMoveEffects(CfObjectImplMoveObj* self) {
         CfEnumListHolder holder;
         holder.get();
         startEnumObjects(holder.get(), 0x20, 0x800);
-        int handle = self->vf48();
-        sortEntriesByDistance(holder.get(), (void*)handle);
+        ml::CVec3* pos = dispatchObjectFunc23();
+        sortEntriesByDistance(holder.get(), pos);
         if (((CfMoveEnumList*)holder.get())->field_620 != 0) {
             // Effects exist: clear the driver state and re-register the sub-object.
-            self->field_0x18->mst.field_214 = 0;
-            self->field_0x18->mst.field_210 = 0;
-            aiActionClearBlockADC(self->field_0x18->mst.buf);
-            CfObjectMove_setAnimModeArgs((u8*)&self->field_0x18->sub, 0x31, 0, -1, 1);
+            mActor->mst.field_214 = 0;
+            mActor->mst.field_210 = 0;
+            aiActionClearBlockADC(mActor->mst.buf);
+            CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
         } else {
-            self->vf70(findFirstCleanObjectId(holder.get()));
+            rebindHandler(findFirstCleanObjectId(holder.get()));
             void* entry = getObjectAt(holder.get(), 0);
             void* arg = entry;
             if (entry != nullptr)
                 arg = (u8*)entry - 0x3e9c;
-            self->field_0x18->vf2C4(arg, 0.0f, 0.0f,
+            mActor->vf2C4(arg, 0.0f, 0.0f,
                 0.0f);
-            CfActorObj* act = self->field_0x18;
+            CfActorObj* act = mActor;
             u32 vD = act->field_04->b30()->field_0;
             if (testActorStatus(act, &vD, 0x806) != 0) {
                 aiActionClearBlockADC(act->mst.buf);
@@ -557,16 +548,16 @@ void MoveImplSweepMoveEffects(CfObjectImplMoveObj* self) {
             }
         }
     }
-    actor = self->field_0x18;
+    actor = mActor;
     u32 vE = actor->field_04->b30()->field_0;
     if (testActorStatus(actor, &vE, 5) != 0) {
         if (actor->f139()->field_0 > 0.0f) {
-            self->field_0x18->sub.vfn00(0x200);
+            mActor->sub.vfn00(0x200);
         }
     }
 }
 
-void MoveImplNoopB(void) {}
+void cf::CfObjectImplMove::noopDC() {}
 
 // Move-effect update driver. Gates on the bound event object (+0x3F60), the
 // presentation probe, elapsed-time thresholds and global mode bits, then
@@ -574,8 +565,8 @@ void MoveImplNoopB(void) {}
 // NOTE: a middle block of the retail routine was not available during this
 // pass; the reconstructed flow covers the gate chain, handler resolution and
 // the visible tail.
-extern "C" void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
-    CfActorObj* actor = self->field_0x18;
+void cf::CfObjectImplMove::repositionEffect() {
+    CfActorObj* actor = mActor;
     CfMoveEvt60* evt = (CfMoveEvt60*)actor->sub.field_C4;      // actor +0x3F60
     if (evt == nullptr)
         return;
@@ -585,7 +576,7 @@ extern "C" void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
     f32 t = evt->field_4F8;
     if (!(t > 0.0f) || evt->field_4AC == 8)
         return;
-    self->vfD8();
+    sweepMoveEffects();
     if ((actor->sub.field_64 & 2) == 0)
         return;
     u32 mode = gmGameFlags;
@@ -604,38 +595,38 @@ extern "C" void MoveImplRepositionEffect(CfObjectImplMoveObj* self) {
     // routine was elided from this pass's reference; the gate chain above is
     // complete, the effect dispatch below follows the visible tail.
     vec.y = 0.01f + t;
-    if (self->field_0x1C == nullptr) {
-        self->field_0x1C =
-            (CfMoveField1CObj*)cf::CfGameManager::createNpcActor(0x16);
-        if (self->field_0x1C != nullptr)
-            self->field_0x1C->field_0xB0 = (u32)&self->field_0x0C;
+    if (mLinkEff == nullptr) {
+        mLinkEff =
+            (CfObjectEff*)cf::CfGameManager::createNpcActor(0x16);
+        if (mLinkEff != nullptr)
+            mLinkEff->mFieldB0 = (u8*)static_cast<IObjectInfo*>(this);
     }
-    if (self->field_0x1C != nullptr) {
-        ((CfMoveEffObj*)self->field_0x18)->vfn9C(&vec);
+    if (mLinkEff != nullptr) {
+        ((CfMoveEffObj*)mActor)->vfn9C(&vec);
     }
 }
 
 // Battle-entry hook: when the incoming id matches the bound actor's battle
 // id (+0x3F60), fire the vf64 entry virtual and hand the actor to the battle
 // manager's party-chain helper.
-void MoveImplOnBattleEntry(CfObjectImplMoveObj* self, u32 battleId) {
-    CfActorObj* actor = self->field_0x18;
-    if (actor != 0 && battleId == actor->sub.field_C4) {
-        self->vf64();
-        evalBattleTarget(cf::CBattleManager::getInstance(), self->field_0x18);
+void cf::CfObjectImplMove::onBattleEntry(void* src) {
+    CfActorObj* actor = mActor;
+    if (actor != 0 && src == actor->sub.field_C4) {
+        dispatchObjectFunc48();
+        evalBattleTarget(cf::CBattleManager::getInstance(), mActor);
     }
 }
 
-void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param) {
+void cf::CfObjectImplMove::driveRequest(void* src, CfMoveParam* param) {
     // Move-request driver: gate on the driver's id, then resolve the move
     // object from the request mode, reposition it for the 0x65/0x66 event
     // pair, and finally attach partner objects / fire the count effect.
     // The driver/mode are re-read from memory at each use (retail reloads
     // 0x14(r28) / 0xa(r29)), so no locals are cached across calls.
-    if (id != self->mSubObj->mSomeId) {
+    if (src != mDriver->mSomeId) {
         return;
     }
-    CfMoveEventObj* evt = (CfMoveEventObj*)self->mSubObj->field_0x98;
+    CfMoveEventObj* evt = (CfMoveEventObj*)mDriver->field_0x98;
     if (evt != nullptr && evt->f17() > 0.9f) {
         return;
     }
@@ -650,7 +641,7 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
     } else if (mode == 2) {
         obj = (CfMoveEffObj*)cf::CfGameManager::createBattleActor(param->field_0xC, 0);
     } else if (mode == 1) {
-        obj = (CfMoveEffObj*)self->mSubObj->vfn220(param->field_0xC);
+        obj = (CfMoveEffObj*)mDriver->vfn220(param->field_0xC);
     }
     if (obj == nullptr) {
         return;
@@ -659,8 +650,8 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
         // Reposition: pull the driver's position objects and hand the merged
         // vector to the move object's slot 0x9C. The posObj fields are copied
         // as words (float -> u32 bit-cast), matching retail stfs/lwz/stw.
-        CfMovePosObj* posObj = (CfMovePosObj*)self->mSubObj->vfn128();
-        CfMoveVec3f* acVec = (CfMoveVec3f*)self->mSubObj->vfnAC();
+        CfMovePosObj* posObj = (CfMovePosObj*)mDriver->vfn128();
+        CfMoveVec3f* acVec = (CfMoveVec3f*)mDriver->vfnAC();
         CfMoveVec3f pos = *acVec;
         if (posObj != nullptr) {
             CfMoveFloatBits b0, b1, b2;
@@ -676,10 +667,10 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
     }
     // Common path: attach to the driver, pass the flag, then dispatch by
     // effect type (bitmask {1,4,5,6} or {0x85,0x86} reaches the actor id).
-    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)self->mSubObj, (u8*)0);
+    bindPartnerO_((cf::CfObjectEff*)obj, (u8*)mDriver, (u8*)0);
     obj->vfn194(bit7);
-    if (self->mSubObj->field_0x98 != 0) {
-        setChild34Sc_(obj, (u8*)self->mSubObj->field_0x98 + 0x304);
+    if (mDriver->field_0x98 != 0) {
+        setChild34Sc_(obj, (u8*)mDriver->field_0x98 + 0x304);
     }
     u32 t = type7 + 0xff;
     int cond = 0;
@@ -691,15 +682,15 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
         keep = 0;
     }
     if (keep != 0) {
-        setTargetObj_((cf::CfObjectEff*)obj, (u8*)findObjectById((int)self->field_0x18->vf298()->field_0x4));
+        setTargetObj_((cf::CfObjectEff*)obj, (u8*)findObjectById((int)mActor->vf298()->field_0x4));
     }
     if (type7 == 2 || type7 == 5 || type7 == 0x85) {
-        if (self->mSubObj->field_0x6F8 != 0) {
-            bindPartnerO_((cf::CfObjectEff*)obj, (u8*)nullptr, (u8*)(u32)((CfMoveDriverSubObj*)self->mSubObj->field_0x6F8)->vfnA8());
+        if (mDriver->field_0x6F8 != 0) {
+            bindPartnerO_((cf::CfObjectEff*)obj, (u8*)nullptr, (u8*)(u32)((CfMoveDriverSubObj*)mDriver->field_0x6F8)->vfnA8());
         }
     } else if (type7 == 3 || type7 == 6 || type7 == 0x86) {
-        if (self->mSubObj->field_0x6FC != 0) {
-            bindPartnerO_((cf::CfObjectEff*)obj, (u8*)nullptr, (u8*)(u32)((CfMoveDriverSubObj*)self->mSubObj->field_0x6FC)->vfnA8());
+        if (mDriver->field_0x6FC != 0) {
+            bindPartnerO_((cf::CfObjectEff*)obj, (u8*)nullptr, (u8*)(u32)((CfMoveDriverSubObj*)mDriver->field_0x6FC)->vfnA8());
         }
     }
     if (param->field_0xF != 0 && obj != 0 && obj->field_0x94 != 0) {
@@ -713,34 +704,25 @@ void MoveImplDriveRequest(CfObjectImplMoveObj* self, u32 id, CfMoveParam* param)
 // most modes drive the pair of partner objects at driver +0x6f8 / +0x6fc via
 // embedded-sub-object commands, two entries forward the raw block to the
 // contact handlers.
-// NOTE: the parameter-block view below mirrors the raw retail layout: mode
+// CfMoveReqParam (CfObjectImplMove.hpp) mirrors the raw retail layout: mode
 // byte +0xa, flag byte +0xb, float +0xc (loaded with lfs) and an ASCII digit
 // string at +0x1c fed to atoi.
-struct CfMoveReqParam {
-    u8 _00_09[0xa];
-    u8 field_A;
-    u8 field_B;
-    f32 field_C_f;                // 0x0c (float-loaded)
-    u8 _10_1B[0xc];
-    char field_1C[8];             // 0x1c (ASCII digit)
-};
-
-extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMoveReqParam* param) {
-    if (id != ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_C4) {
+void cf::CfObjectImplMove::dispatchRequest(void* src, CfMoveReqParam* param) {
+    if (src != ((CfEmbeddedSubObj_3E9C*)mDriver)->field_C4) {
         return;
     }
     // Case order follows the retail jump-table body emission order (one body
-    // per case; retail re-reads self->mSubObj around every dispatch).
+    // per case; retail re-reads mDriver around every dispatch).
     switch (param->field_A) {
     case 0:
-        MoveImplGroundProbeA(self, (CfMoveContact*)param);
+        groundProbeA((CfMoveContact*)param);
         break;
     case 1:
-        MoveImplGroundProbeB(self, (CfMoveContact*)param);
+        groundProbeB((CfMoveContact*)param);
         break;
     case 2: {
         // Only the first player's own driver plays the jingle.
-        if (cf::CfGameManager::getPlayer(0) != (void*)self->mSubObj) {
+        if (cf::CfGameManager::getPlayer(0) != (void*)mDriver) {
             return;
         }
         int snd = 0xd0;
@@ -750,7 +732,7 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if (sMoveImplEffectCooldown != 0) {
             return;
         }
-        u32 handle = ((CfObjectImplMoveSubObj*)self->mSubObj)->field_0x74;
+        u32 handle = ((CfObjectImplMoveSubObj*)mDriver)->field_0x74;
         f32 vol = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
         CfSoundMan_PlayActorParam(0, snd, (u8*)(uintptr_t)handle,
             1.0f - vol, 30.0f);
@@ -761,13 +743,13 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6F8 != 0 &&
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn210(0xa) == 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xa, 0, digit, 0, 0);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0 &&
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn210(0xa) == 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xa, 0, digit, 0, 0);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6FC != 0 &&
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn210(0xb) == 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xb, 0, digit, 0, 0);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0 &&
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn210(0xb) == 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xb, 0, digit, 0, 0);
         }
         break;
     }
@@ -775,20 +757,20 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xa);
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xc);
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xe);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xa);
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xc);
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xe);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xb);
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xd);
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xf);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xb);
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xd);
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xf);
         }
         // When the actor's 0x3f28 state halfword is 1, raise command 0x27 too.
-        CfActorObj* actor = self->field_0x18;
+        CfActorObj* actor = mActor;
         if (actor->sub.field_0x8C == 1) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0x27);
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0x27);
         }
         break;
     }
@@ -797,11 +779,11 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xc, 0, digit, 0, 0);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xc, 0, digit, 0, 0);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xd, 0, digit, 0, 0);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xd, 0, digit, 0, 0);
         }
         break;
     }
@@ -809,11 +791,11 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             atoi(&param->field_1C[0]);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6F8 != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xc);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xc);
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xd);
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xd);
         }
         break;
     }
@@ -823,20 +805,20 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
             digit = atoi(&param->field_1C[0]);
         }
         f32 val = param->field_C_f;
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6F8 != 0) {
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6F8 != 0) {
             if (val != 0.0f) {
-                ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xe, 0, digit, 0, 0);
+                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xe, 0, digit, 0, 0);
             }
             if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xa);
+                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xa);
             }
         }
-        if (((CfEmbeddedSubObj_3E9C*)self->mSubObj)->field_6FC != 0) {
+        if (((CfEmbeddedSubObj_3E9C*)mDriver)->field_6FC != 0) {
             if (val != 0.0f) {
-                ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xf, 0, digit, 0, 0);
+                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xf, 0, digit, 0, 0);
             }
             if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xb);
+                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xb);
             }
         }
         break;
@@ -844,18 +826,18 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
     case 8: {
         // Like case 7 but the non-default volume probe drives the partner
         // object's own 0x20c slot, and the digit argument is fixed at -1.
-        CfEmbeddedSubObj_3E9C* drv = (CfEmbeddedSubObj_3E9C*)self->mSubObj;
+        CfEmbeddedSubObj_3E9C* drv = (CfEmbeddedSubObj_3E9C*)mDriver;
         f32 val = param->field_C_f;
         if (drv->field_6F8 != 0) {
             ((CfEmbeddedSubObj_3E9C*)drv->field_6F8)->vfn20C(0xe);
             if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xa, 0, -1, 0, 0);
+                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xa, 0, -1, 0, 0);
             }
         }
         if (drv->field_6FC != 0) {
-            ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn20C(0xf);
+            ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn20C(0xf);
             if (val == 2.0f) {
-                ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0xb, 0, -1, 0, 0);
+                ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0xb, 0, -1, 0, 0);
             }
         }
         break;
@@ -863,12 +845,12 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
     case 9: {
         // Actor-id request: resolve the actor through the vf298 block first,
         // then parse the digit argument.
-        u32 aid = (u32)findObjectById((int)self->field_0x18->vf298()->field_0x4);
+        u32 aid = (u32)findObjectById((int)mActor->vf298()->field_0x4);
         int digit = -1;
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x15, aid, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x15, aid, digit, 0,
             param->field_B);
         break;
     }
@@ -877,7 +859,7 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x16, 0, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x16, 0, digit, 0,
             param->field_B);
         break;
     }
@@ -886,17 +868,17 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x17, 0, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x17, 0, digit, 0,
             param->field_B);
         break;
     }
     case 0xc: {
-        u32 aid = (u32)findObjectById((int)self->field_0x18->vf298()->field_0x4);
+        u32 aid = (u32)findObjectById((int)mActor->vf298()->field_0x4);
         int digit = -1;
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x18, aid, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x18, aid, digit, 0,
             param->field_B);
         break;
     }
@@ -905,13 +887,13 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x19, 0, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x19, 0, digit, 0,
             param->field_B);
         break;
     }
     case 0xe: {
         // Partner objects receive the raw 0x208 slot dispatch with 0x19.
-        CfEmbeddedSubObj_3E9C* drv = (CfEmbeddedSubObj_3E9C*)self->mSubObj;
+        CfEmbeddedSubObj_3E9C* drv = (CfEmbeddedSubObj_3E9C*)mDriver;
         if (drv->field_6F8 != 0) {
             ((CfEmbeddedSubObj_3E9C*)drv->field_6F8)->f128(0x19);
         }
@@ -925,7 +907,7 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x1a, 0, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x1a, 0, digit, 0,
             param->field_B);
         break;
     }
@@ -941,7 +923,7 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x27, 0, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x27, 0, digit, 0,
             param->field_B);
         break;
     }
@@ -951,7 +933,7 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
         if ((u32)((u8)param->field_1C[0] - 0x30) <= 9) {
             digit = atoi(&param->field_1C[0]);
         }
-        ((CfEmbeddedSubObj_3E9C*)self->mSubObj)->vfn204(0x2b, 0, digit, 0,
+        ((CfEmbeddedSubObj_3E9C*)mDriver)->vfn204(0x2b, 0, digit, 0,
             param->field_B);
         break;
     }
@@ -960,16 +942,15 @@ extern "C" void MoveImplDispatchRequest(CfObjectImplMoveObj* self, u32 id, CfMov
     }
 }
 
-void MoveImplDriveMoveSounds(){}
+void cf::CfObjectImplMove::driveMoveSounds() {}
 
 // Camera-shake trigger: when the bound move event object exists, measure the
 // distance between the actor's target position and the scene pose position;
 // if it is within the threshold (param override, or base constant x event
 // scale), fade a shake scale from 1 down to 0 across the threshold band and
 // fire the camera shake with the parameter block's vectors scaled by it.
-extern "C" void MoveImplTriggerCamShake(CfObjectImplMoveObj* self, CfMoveCd460Target* target,
-                   CfMoveCd460Arg* param) {
-    CfMoveEvt60* evt = (CfMoveEvt60*)self->field_0x18->sub.field_98;
+void cf::CfObjectImplMove::triggerCamShake(void* src, CfMoveCd460Arg* param) {
+    CfMoveEvt60* evt = (CfMoveEvt60*)mActor->sub.field_98;
     if (evt == nullptr) {
         return;
     }
@@ -983,14 +964,14 @@ extern "C" void MoveImplTriggerCamShake(CfObjectImplMoveObj* self, CfMoveCd460Ta
     CfMoveVec3f diff;
     Vec* pMag = (Vec*)&magIn;
     nw4r::math::VEC3Sub((nw4r::math::VEC3*)&diff,
-                        (nw4r::math::VEC3*)&target->pos,
+                        (nw4r::math::VEC3*)&((CfMoveCd460Target*)src)->pos,
                         (nw4r::math::VEC3*)&pose->pos);
     pMag->x = diff.x; pMag->y = diff.y; pMag->z = diff.z;
     f32 dist = PSVECMag(pMag);
 
     f32 thresh = param->field_40;
     if (lbl_eu_80666C60 == thresh) {
-        CfMoveEvt60* cur = (CfMoveEvt60*)self->field_0x18->sub.field_98;
+        CfMoveEvt60* cur = (CfMoveEvt60*)mActor->sub.field_98;
         thresh = lbl_eu_80666C68 * cur->field_2E8;
     }
     if (dist > thresh) {
@@ -1019,10 +1000,10 @@ extern "C" void MoveImplTriggerCamShake(CfObjectImplMoveObj* self, CfMoveCd460Ta
 
 void CfObjectMove_setRegionAttached(void*, int);
 
-extern "C" void MoveImplMatchIdSetRegion(CfObjectImplMoveData* self, unsigned int a, unsigned int b) {
-    CfObjectImplMoveSubObj* inner = (CfObjectImplMoveSubObj*)self->mSubObj;
-    if (a == inner->mSomeId) {
-        CfObjectMove_setRegionAttached(inner, b);
+void cf::CfObjectImplMove::matchIdSetRegion(void* src, u32 region) {
+    CfObjectImplMoveSubObj* inner = mDriver;
+    if (src == inner->mSomeId) {
+        CfObjectMove_setRegionAttached(inner, region);
     }
 }
 
@@ -1030,23 +1011,22 @@ extern "C" void MoveImplMatchIdSetRegion(CfObjectImplMoveData* self, unsigned in
 // toggles the 0x1000 state bits on the driver sub-object, runs the
 // chainId==2 vf29C presentation chain, executes the per-kind body, then
 // forwards the transition to the partner actor linked at sub.field_71C.
-extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 kind, u32,
-                   u32 chainId, u32 extraParam) {
-    if (id != self->mSubObj->mSomeId) {
+void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId, u32 extraParam) {
+    if (src != mDriver->mSomeId) {
         return;
     }
-    if (self->mSubObj->f07(0x1000) != 0 && kind != 3) {
-        self->mSubObj->f06(0x1000);
-        if (self->mSubObj->f01(1) != 0) {
-            self->mSubObj->f02(1);
-            self->mSubObj->f04(1);
+    if (mDriver->f07(0x1000) != 0 && kind != 3) {
+        mDriver->f06(0x1000);
+        if (mDriver->f01(1) != 0) {
+            mDriver->f02(1);
+            mDriver->f04(1);
         }
     }
     if (kind == 3) {
-        self->mSubObj->f04(0x1000);
-        self->mSubObj->f02(4);
+        mDriver->f04(0x1000);
+        mDriver->f02(4);
     }
-    CfActorObj* actor = self->field_0x18;
+    CfActorObj* actor = mActor;
     if (actor == nullptr) {
         return;
     }
@@ -1055,15 +1035,13 @@ extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 k
         // item carries a live state halfword, raise it on this object.
         if (actor->vf29C(0)->field_0x50 != nullptr) {
             if (((CfMoveVf29CItem*)actor->vf29C(0)->field_0x50)->field_0x48 != 0) {
-                self->vf98(
+                gatePresent(
                     ((CfMoveVf29CItem*)actor->vf29C(0)->field_0x50)->field_0x48);
             }
         }
         if ((actor->vf29C(0)->field_0x78 & 0x400) != 0) {
             if (actor->vf2A8() == nullptr) {
-                MoveImplGateEventCmd(
-                    self,
-                    (u32)((CfMoveVf29CItem*)actor->vf29C(0)->field_0x50)->field_0x48);
+                CfObjectImplMove::gateEventCmd((u32)((CfMoveVf29CItem*)actor->vf29C(0)->field_0x50)->field_0x48);
             }
         }
         actor->sub.vfn90(1.0f);
@@ -1123,8 +1101,8 @@ extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 k
     case 0x30: {
         // Shared interrupt/cancel body: battle-gated vision refresh, then a
         // sweep over the bound event object's state word.
-        self->field_0x18->sub.vfn204(0, 0, -1, 0, 0);
-        CfActorObj* ac1 = self->field_0x18;
+        mActor->sub.vfn204(0, 0, -1, 0, 0);
+        CfActorObj* ac1 = mActor;
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr &&
             ((CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj())
                     ->field_0 == ac1->sub.field_74 &&
@@ -1137,7 +1115,7 @@ extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 k
                 0x800) == 0) {
             ScMain_Reset((ScMain*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj());
         }
-        CfActorObj* ac2 = self->field_0x18;
+        CfActorObj* ac2 = mActor;
         CfMoveC4Obj* evt = (CfMoveC4Obj*)ac2->sub.field_C4;
         u32 t = (evt != nullptr) ? evt->field_374 : 0;
         if (t >= 0xb) {
@@ -1150,232 +1128,232 @@ extern "C" void MoveImplDriveTransition(CfObjectImplMoveObj* self, u32 id, u32 k
                     goto tail;
                 }
                 if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)ac2) == 0) {
-                    CfActorObj* ac3 = self->field_0x18;
+                    CfActorObj* ac3 = mActor;
                     if ((ac3->field_3374 & 8) == 0) {
                         u32 v1d = ac3->field_04->b30()->field_0;
                         if (testActorStatus(ac3, &v1d, 0x1d) == 0) {
-                            CfActorObj* ac4 = self->field_0x18;
+                            CfActorObj* ac4 = mActor;
                             u32 v8 = ac4->field_04->b30()->field_0;
                             if (testActorStatus(ac4, &v8, 8) == 0) {
-                                CfActorObj* ac5 = self->field_0x18;
+                                CfActorObj* ac5 = mActor;
                                 ac5->sub.vfn00(0x200);
                                 registerBattleActor(cf::CBattleManager::getInstance(),
-                                    self->field_0x18);
+                                    mActor);
                             }
                         }
                     }
                 }
-                self->field_0x18->sub.vfn20C(0x100);
-                dispatchItemLoad(self->field_0x18, 6);
+                mActor->sub.vfn20C(0x100);
+                dispatchItemLoad(mActor, 6);
                 goto tail;
             }
         }
         t = (evt != nullptr) ? evt->field_374 : 0;
         if (t == 4) {
-            dispatchItemLoad(self->field_0x18, 0x17);
+            dispatchItemLoad(mActor, 0x17);
             goto tail;
         }
         t = (evt != nullptr) ? evt->field_374 : 0;
         if (t == 5) {
-            dispatchItemLoad(self->field_0x18, 0x15);
+            dispatchItemLoad(mActor, 0x15);
             goto tail;
         }
         t = (evt != nullptr) ? evt->field_374 : 0;
         if (t == 1) {
-            dispatchItemLoad(self->field_0x18, 0x11);
+            dispatchItemLoad(mActor, 0x11);
             goto tail;
         }
         t = (evt != nullptr) ? evt->field_374 : 0;
         if (t == 0xa) {
-            dispatchItemLoad(self->field_0x18, 0x10);
+            dispatchItemLoad(mActor, 0x10);
             goto tail;
         }
         {
-            CfActorObj* ac6 = self->field_0x18;
+            CfActorObj* ac6 = mActor;
             u32 v1 = ac6->field_04->b30()->field_0;
             if (testActorStatus(ac6, &v1, 1) != 0) {
                 goto tail;
             }
-            CfActorObj* ac7 = self->field_0x18;
+            CfActorObj* ac7 = mActor;
             u32 v2 = ac7->field_04->b30()->field_0;
             if (testActorStatus(ac7, &v2, 2) != 0) {
                 goto tail;
             }
-            self->field_0x18->sub.vfn20C(0x200);
-            dispatchItemLoad(self->field_0x18, 3);
+            mActor->sub.vfn20C(0x200);
+            dispatchItemLoad(mActor, 3);
         }
         break;
     }
     case 7:
-        dispatchItemLoad(self->field_0x18, 7);
-        self->field_0x18->sub.vfn20C(0x100);
-        self->field_0x18->sub.vfn20C(0x200);
-        self->field_0x18->sub.vfn00(4);
-        registerBattleActor(cf::CBattleManager::getInstance(), self->field_0x18);
+        dispatchItemLoad(mActor, 7);
+        mActor->sub.vfn20C(0x100);
+        mActor->sub.vfn20C(0x200);
+        mActor->sub.vfn00(4);
+        registerBattleActor(cf::CBattleManager::getInstance(), mActor);
         break;
     case 0x1f:
-        dispatchItemLoad(self->field_0x18, 0x1f);
+        dispatchItemLoad(mActor, 0x1f);
         break;
     case 8: {
         // Full teardown: clear counters, reset the move buffer state and hand
         // the actor back to the battle/voice managers.
-        dispatchItemLoad(self->field_0x18, 8);
-        self->field_0x18->sub.vfn204(0, 0, -1, 0, 0);
-        self->field_0x18->sub.vfn204(2, 0, -1, 0, 0);
-        self->field_0x18->sub.vfn20C(0x200);
-        self->field_0x18->sub.vfn20C(0x100);
-        CfActorObj* a4 = self->field_0x18;
+        dispatchItemLoad(mActor, 8);
+        mActor->sub.vfn204(0, 0, -1, 0, 0);
+        mActor->sub.vfn204(2, 0, -1, 0, 0);
+        mActor->sub.vfn20C(0x200);
+        mActor->sub.vfn20C(0x100);
+        CfActorObj* a4 = mActor;
         a4->mst.field_214 = 0;
         a4->mst.field_210 = 0;
-        self->vf70();
-        unregisterBattleActor(cf::CBattleManager::getInstance(), self->field_0x18);
-        CCharVoiceMan_FlushPendingActorVoice(self->field_0x18);
+        rebindHandler(nullptr);
+        unregisterBattleActor(cf::CBattleManager::getInstance(), mActor);
+        CCharVoiceMan_FlushPendingActorVoice(mActor);
         break;
     }
     case 0x10:
-        dispatchItemLoad(self->field_0x18, 0x10);
-        self->field_0x18->sub.vfn204(0, 0, -1, 0, 0);
+        dispatchItemLoad(mActor, 0x10);
+        mActor->sub.vfn204(0, 0, -1, 0, 0);
         break;
     case 0x16:
-        self->field_0x18->sub.f03();
-        self->field_0x18->sub.vfn204(0, 0, -1, 0, 0);
-        self->field_0x18->sub.vfn204(2, 0, -1, 0, 0);
-        dispatchItemLoad(self->field_0x18, 0x16);
+        mActor->sub.f03();
+        mActor->sub.vfn204(0, 0, -1, 0, 0);
+        mActor->sub.vfn204(2, 0, -1, 0, 0);
+        dispatchItemLoad(mActor, 0x16);
         break;
     case 0x15:
-        self->field_0x18->sub.f03();
-        dispatchItemLoad(self->field_0x18, 0x15);
+        mActor->sub.f03();
+        dispatchItemLoad(mActor, 0x15);
         break;
     case 0x18:
-        dispatchItemLoad(self->field_0x18, 0x18);
+        dispatchItemLoad(mActor, 0x18);
         break;
     case 0x19: {
         // Release the presentation handler set unless either flag-word bit 30
         // pair is live, in which case refresh vision first.
-        self->field_0x18->sub.f03();
-        CfActorObj* a9 = self->field_0x18;
+        mActor->sub.f03();
+        CfActorObj* a9 = mActor;
         CfMoveC4Obj* e9 = (CfMoveC4Obj*)a9->sub.field_C4;
         if ((a9->sub.field_64 & 2) == 0 || (e9->field_4EC & 2) == 0) {
             setAnimCount(e9, 0xb);
-            dispatchItemLoad(self->field_0x18, 0x19);
+            dispatchItemLoad(mActor, 0x19);
         }
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0x10);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xef);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf0);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf1);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0x10);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
         break;
     }
     case 0x1a: {
-        self->field_0x18->sub.f03();
-        CfActorObj* aa = self->field_0x18;
+        mActor->sub.f03();
+        CfActorObj* aa = mActor;
         CfMoveC4Obj* ea = (CfMoveC4Obj*)aa->sub.field_C4;
         if ((aa->sub.field_64 & 2) == 0 || (ea->field_4EC & 2) == 0) {
             setAnimCount(ea, 0xb);
-            dispatchItemLoad(self->field_0x18, 0x1a);
+            dispatchItemLoad(mActor, 0x1a);
         }
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0x10);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xef);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf0);
-        ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf1);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0x10);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xf);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
+        ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
         break;
     }
     case 0x1c:
     case 0x31: {
         // Reset body: clear both request words and the embedded handlers,
         // then re-arm the move buffer bookkeeping.
-        setAnimCount((CfMoveC4Obj*)((CfActorObj*)self->field_0x18)->sub.field_C4,
+        setAnimCount((CfMoveC4Obj*)((CfActorObj*)mActor)->sub.field_C4,
             0xb);
-        self->field_0x18->sub.vfn204(0, 0, -1, 0, 0);
-        self->field_0x18->sub.vfn204(1, 0, -1, 0, 0);
-        self->field_0x18->sub.vfn204(2, 0, -1, 0, 0);
-        self->field_0x18->sub.f03();
-        CfActorObj* ab = self->field_0x18;
+        mActor->sub.vfn204(0, 0, -1, 0, 0);
+        mActor->sub.vfn204(1, 0, -1, 0, 0);
+        mActor->sub.vfn204(2, 0, -1, 0, 0);
+        mActor->sub.f03();
+        CfActorObj* ab = mActor;
         ab->mst.field_214 = 0;
         ab->mst.field_210 = 0;
-        dispatchItemLoad(self->field_0x18, 0x1c);
-        self->field_0x18->field_3E98 = 0;
-        self->field_0x18->mst.field_8 &= ~0x10;
+        dispatchItemLoad(mActor, 0x1c);
+        mActor->field_3E98 = 0;
+        mActor->mst.field_8 &= ~0x10;
         break;
     }
     case 0x1d:
-        self->field_0x18->field_04->b20(0x200000);
-        self->field_0x18->field_04->b20(0x400000);
-        dispatchItemLoad(self->field_0x18, 0x1d);
+        mActor->field_04->b20(0x200000);
+        mActor->field_04->b20(0x400000);
+        dispatchItemLoad(mActor, 0x1d);
         break;
     case 9:
     case 0xa:
     case 0xb: {
         // Knockback-strength scaling: the registered probe gates the float
         // dance driven by the slot-0x218 signed halfword.
-        self->field_0x18->sub.vfn204(0, 0, -1, 0, 0);
-        initBattleActorState(cf::CBattleManager::getInstance(), self->field_0x18,
+        mActor->sub.vfn204(0, 0, -1, 0, 0);
+        initBattleActorState(cf::CBattleManager::getInstance(), mActor,
             extraParam);
-        if (self->field_0x18->vf298()->field_48 >= 0x10) {
-            dispatchItemLoad(self->field_0x18, 0xa);
-        } else if (self->field_0x18->vf298()->field_48 >= 7) {
-            dispatchItemLoad(self->field_0x18, 0xb);
+        if (mActor->vf298()->field_48 >= 0x10) {
+            dispatchItemLoad(mActor, 0xa);
+        } else if (mActor->vf298()->field_48 >= 7) {
+            dispatchItemLoad(mActor, 0xb);
         } else {
-            dispatchItemLoad(self->field_0x18, 9);
+            dispatchItemLoad(mActor, 9);
         }
-        CfActorObj* aT = self->field_0x18;
+        CfActorObj* aT = mActor;
         u32 v9 = aT->field_04->b30()->field_0;
         if (testActorStatus(aT, &v9, 9) == 0) {
-            f32 val = ((CfVf218Result*)self->field_0x18->vf218())->field_28;
+            f32 val = ((CfVf218Result*)mActor->vf218())->field_28;
             if (val > 0.0f) {
-                self->field_0x18->sub.vfn90(1.0f + val / 100.0f);
+                mActor->sub.vfn90(1.0f + val / 100.0f);
             } else {
-                self->field_0x18->sub.vfn90(1.0f /
+                mActor->sub.vfn90(1.0f /
                     (1.0f + (-val / 100.0f)));
             }
-            if (self->field_0x18->sub.vfn94() == 0.0f) {
-                self->field_0x18->sub.vfn90(1.0f);
+            if (mActor->sub.vfn94() == 0.0f) {
+                mActor->sub.vfn90(1.0f);
             }
         }
         break;
     }
     case 0xd:
     case 0xe: {
-        CfActorObj* ad = self->field_0x18;
+        CfActorObj* ad = mActor;
         u32 v802 = ad->field_04->b30()->field_0;
         if (testActorStatus(ad, &v802, 0x802) != 0) {
-            dispatchItemLoad(self->field_0x18, 0xe);
-            self->field_0x18->sub.vfn00(0x100);
+            dispatchItemLoad(mActor, 0xe);
+            mActor->sub.vfn00(0x100);
             goto tail;
         }
-        CfActorObj* ae = self->field_0x18;
+        CfActorObj* ae = mActor;
         u32 v805 = ae->field_04->b30()->field_0;
         if (testActorStatus(ae, &v805, 0x805) != 0) {
-            self->field_0x18->sub.vfn00(0x100);
+            mActor->sub.vfn00(0x100);
         }
-        dispatchItemLoad(self->field_0x18, 0xd);
+        dispatchItemLoad(mActor, 0xd);
         break;
     }
     case 0x12: {
-        CfActorObj* af = self->field_0x18;
+        CfActorObj* af = mActor;
         u32 v802 = af->field_04->b30()->field_0;
         if (testActorStatus(af, &v802, 0x802) != 0) {
-            self->field_0x18->sub.vfn00(0x100);
+            mActor->sub.vfn00(0x100);
         }
-        dispatchItemLoad(self->field_0x18, 0x12);
+        dispatchItemLoad(mActor, 0x12);
         break;
     }
     case 0x13: {
-        CfActorObj* ag = self->field_0x18;
+        CfActorObj* ag = mActor;
         u32 v802 = ag->field_04->b30()->field_0;
         if (testActorStatus(ag, &v802, 0x802) != 0) {
-            self->field_0x18->sub.vfn00(0x100);
+            mActor->sub.vfn00(0x100);
         }
-        dispatchItemLoad(self->field_0x18, 0x13);
+        dispatchItemLoad(mActor, 0x13);
         break;
     }
     case 0x14: {
-        CfActorObj* ah = self->field_0x18;
+        CfActorObj* ah = mActor;
         u32 v802 = ah->field_04->b30()->field_0;
         if (testActorStatus(ah, &v802, 0x802) != 0) {
-            self->field_0x18->sub.vfn00(0x100);
+            mActor->sub.vfn00(0x100);
         }
-        dispatchItemLoad(self->field_0x18, 0x14);
+        dispatchItemLoad(mActor, 0x14);
         break;
     }
     default:
@@ -1386,7 +1364,7 @@ tail:
     // the bound move objects through slot 0x110 and replay the transition on
     // the partner actor; otherwise clear the link.
     {
-        CfActorObj* aT2 = self->field_0x18;
+        CfActorObj* aT2 = mActor;
         if (aT2->sub.field_71C != 0) {
             CfActorObj* other =
                 (CfActorObj*)MapFx_ResolveOwner(findObjectById((int)aT2->sub.field_71C));
@@ -1411,25 +1389,25 @@ tail:
 // list (type 0x20) bound to this object's vf48 handle, then re-position each
 // listed effect at the shared constant vector and hand the list head to
 // vf70 before tearing the holder down.
-void CfObjectImplMoveObj::SweepReposition() {
-    this->field_0x18->field_04->b20(0x400000);
-    this->field_0x18->field_04->b20(0x800000);
+void cf::CfObjectImplMove::sweepReposition() {
+    mActor->field_04->b20(0x400000);
+    mActor->field_04->b20(0x800000);
     CfEnumListHolder holder;
     startEnumObjects(holder.get(), 0x20, 0);
-    u32 handle = this->vf48();
-    sortEntriesByDistance(holder.get(), (void*)handle);
+    ml::CVec3* pos = dispatchObjectFunc23();
+    sortEntriesByDistance(holder.get(), pos);
     // The count is re-read through get__16CfEnumListHolderFv on every use (retail makes
     // a fresh call each time).
     if (((CfMoveEnumList*)holder.get())->field_620 != 0) {
         for (u32 i = 0; i < ((CfMoveEnumList*)holder.get())->field_620; i++) {
             void* entry =
                 MapFx_ResolveOwner(getObjectAt(holder.get(), i));
-            this->field_0x18->vf2C4(entry, 0.0f, 0.0f,
+            mActor->vf2C4(entry, 0.0f, 0.0f,
                 0.0f);
         }
     }
-    this->vf70(findFirstCleanObjectId(holder.get()));
-    this->vf80();
+    rebindHandler(findFirstCleanObjectId(holder.get()));
+    resolveActorRef();
 }
 
 // Move-state reset driver: probes the actor's vf29C item chain (up to three
@@ -1437,66 +1415,65 @@ void CfObjectImplMoveObj::SweepReposition() {
 // raise the presentation virtual or the MoveImplGateEventCmd event dispatch, then
 // releases the embedded handlers (0xf via slot 0x20, 0x100 via slot 0x30),
 // clears the move state bits and resets the driver bookkeeping fields.
-void MoveImplResetStateDriver(CfObjectImplMoveObj* self) {
-    CfMoveVf29CItem* item = self->field_0x18->vf29C(0);
+void cf::CfObjectImplMove::resetStateDriver() {
+    CfMoveVf29CItem* item = mActor->vf29C(0);
     if (item->field_0x50 != nullptr) {
-        CfMoveVf29CItem* item2 = self->field_0x18->vf29C(0);
+        CfMoveVf29CItem* item2 = mActor->vf29C(0);
         if (((CfMoveVf29CItem*)item2->field_0x50)->field_0x48 != 0) {
             // Chained item's state halfword is live: forward it as an event id.
-            CfMoveVf29CItem* item3 = self->field_0x18->vf29C(0);
-            self->vf98(((CfMoveVf29CItem*)item3->field_0x50)->field_0x48);
+            CfMoveVf29CItem* item3 = mActor->vf29C(0);
+            gatePresent(((CfMoveVf29CItem*)item3->field_0x50)->field_0x48);
         }
     }
-    item = self->field_0x18->vf29C(0);
+    item = mActor->vf29C(0);
     if ((item->field_0x78 & 0x400) != 0) {
         // Only when the actor's 0x2a8 probe is empty, re-raise the event.
-        if (self->field_0x18->vf2A8() == nullptr) {
-            CfMoveVf29CItem* item4 = self->field_0x18->vf29C(0);
-            MoveImplGateEventCmd(self,
-                ((CfMoveVf29CItem*)item4->field_0x50)->field_0x48);
+        if (mActor->vf2A8() == nullptr) {
+            CfMoveVf29CItem* item4 = mActor->vf29C(0);
+            CfObjectImplMove::gateEventCmd(((CfMoveVf29CItem*)item4->field_0x50)->field_0x48);
         }
     }
     // Release the embedded handler for ids 0xf (slot 0x20) and 0x100
     // (slot 0x30); retail uses lwzu onto actor+8 for each dispatch.
-    ((CfMoveHandler8*)self->field_0x18->field_08)->h20(0xf);
-    ((CfMoveHandler8*)self->field_0x18->field_08)->h30(0x100);
-    self->field_0x18->field_04->b20(0x00400000);
-    self->field_0x18->field_04->b20(0x00800000);
-    self->field_0x18->sub.vfn14(nullptr);
-    dispatchItemLoad(self->field_0x18, 0x08000000);
-    dispatchItemLoad(self->field_0x18, 0x10000000);
-    self->field_0x18->field_3E98 = 0;
-    self->field_0x18->mst.field_8 &= ~0x10;
-    CfActorMstBlock* mst = &self->field_0x18->mst;
+    ((CfMoveHandler8*)mActor->field_08)->h20(0xf);
+    ((CfMoveHandler8*)mActor->field_08)->h30(0x100);
+    mActor->field_04->b20(0x00400000);
+    mActor->field_04->b20(0x00800000);
+    mActor->sub.vfn14(nullptr);
+    dispatchItemLoad(mActor, 0x08000000);
+    dispatchItemLoad(mActor, 0x10000000);
+    mActor->field_3E98 = 0;
+    mActor->mst.field_8 &= ~0x10;
+    CfActorMstBlock* mst = &mActor->mst;
     mst->field_afc = 1;
     mst->field_4 = 1;
     aiActionClearBlockADC(mst->buf);
-    CfActorObj* actor = self->field_0x18;
+    CfActorObj* actor = mActor;
     actor->mst.field_214 = 0;
     actor->mst.field_210 = 0;
-    self->field_0x18->vf2B0();
+    mActor->vf2B0();
 }
 
-extern "C" void MoveImplResolveActorRef(CfObjectImplMoveObj* self) {
+void cf::CfObjectImplMove::resolveActorRef() {
     // Virtual dispatch on the sub-object embedded at +0x3e9c of the actor
     // object (vtable slot 0x4c), then chain the result through
     // findObjectById (actor id lookup) into MapFx_ResolveOwner.
     MapFx_ResolveOwner(findObjectById(
-        (int)self->field_0x18->sub.vfn13()));
+        (int)mActor->sub.vfn13()));
 }
 
 // Handler rebind: validate the actor against two registered handlers (ids
 // 0xa/0xb), bail under the game manager presentation mask, then - unless the
 // embedded handler already resolves to param - rebind it via CCharVoiceMan_EnqueueRebindVoice,
 // refresh the handler slots, and forward the parameter to vf84.
-void MoveImplRebindHandler(CfObjectImplMoveObj* self, void* param) {
-    // Retail reloads self->field_0x18 (actor) from memory before every use.
-    CfActorObj* actor = self->field_0x18;
+void cf::CfObjectImplMove::rebindHandler(void* param) {
+    // Retail reloads mActor (actor) from memory before every use.
+    CfActorObj* actor = mActor;
     u32 valA = actor->field_04->b30()->field_0;
     if (testActorStatus(actor, &valA, 0xa) != 0) {
         return;
     }
-    actor = self->field_0x18;
+    actor = mActor;
     u32 valB = actor->field_04->b30()->field_0;
     if (testActorStatus(actor, &valB, 0xb) != 0) {
         return;
@@ -1504,25 +1481,25 @@ void MoveImplRebindHandler(CfObjectImplMoveObj* self, void* param) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x04000000)) {
         return;
     }
-    if ((void*)self->field_0x18->sub.vfn13() == param) {
+    if ((void*)mActor->sub.vfn13() == param) {
         return;
     }
-    CCharVoiceMan_EnqueueRebindVoice(self->field_0x18, (void*)self->field_0x18->sub.vfn13(), param);
-    self->field_0x18->sub.vfn14(param);
+    CCharVoiceMan_EnqueueRebindVoice(mActor, (void*)mActor->sub.vfn13(), param);
+    mActor->sub.vfn14(param);
     if (param != nullptr) {
-        self->field_0x18->sub.vfn00(4);
+        mActor->sub.vfn00(4);
     }
-    self->vf84(param);
+    syncBattleRoster(param);
 }
 
 // Battle roster sync: wake both field_04 sub-object channels (0x40/0x80),
 // resolve this object's actor via the id lookup chain, then copy the battle
 // state's per-slot handles into the actor's vf29C item list.
-extern "C" void MoveImplSyncBattleRoster(CfObjectImplMoveObj* self) {
-    self->field_0x18->field_04->b20(0x400000);
-    self->field_0x18->field_04->b20(0x800000);
+void cf::CfObjectImplMove::syncBattleRoster(void*) {
+    mActor->field_04->b20(0x400000);
+    mActor->field_04->b20(0x800000);
     // The embedded handler probe result feeds straight into the actor-id lookup.
-    if (findObjectById((int)self->field_0x18->sub.vfn13()) == 0) {
+    if (findObjectById((int)mActor->sub.vfn13()) == 0) {
         return;
     }
     void* bmRes = cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj();
@@ -1530,7 +1507,7 @@ extern "C" void MoveImplSyncBattleRoster(CfObjectImplMoveObj* self) {
         return;
     }
     void* found = MapFx_ResolveOwner(findObjectById((int)((CfMoveBMId*)bmRes)->field_0));
-    if (found != (void*)self->field_0x18) {
+    if (found != (void*)mActor) {
         return;
     }
     int count = 0;
@@ -1548,24 +1525,25 @@ extern "C" void MoveImplSyncBattleRoster(CfObjectImplMoveObj* self) {
     }
     for (int i = 0; i < count; i++) {
         CfMoveVf29CItem* item = ((CfActorObj*)found)->vf29C(i);
-        item->field_0x4 = (void*)((CfActorObj*)self->field_0x18)->sub.vfn13();
+        item->field_0x4 = (void*)((CfActorObj*)mActor)->sub.vfn13();
     }
 }
 
 // Rebind the driver sub-object: store the request word at +0x04, resolve the
 // source object via func_800BBC0C into +0x14, then derive the actor pointer
 // back from it (source - 0x3e9c) when its slot-0x200 probe succeeds.
-extern "C" void MoveImplBindDriver(CfObjectImplMoveObj* self, u8* param) {
-    self->field_0x04 = param;
+void cf::CfObjectImplMove::bindDriver(CfObject* obj) {
+    u8* param = (u8*)obj;
+    mObject = obj;
     CfObjectImplMoveSubObj* src = (CfObjectImplMoveSubObj*)func_800BBC0C(param);
-    self->mSubObj = src;
+    mDriver = src;
     if (src->vfn200() != 0) {
         if (param != 0) {
             param -= 0x3e9c;
         }
-        self->field_0x18 = (CfActorObj*)param;
+        mActor = (CfActorObj*)param;
     } else {
-        self->field_0x18 = 0;
+        mActor = 0;
     }
 }
 
@@ -1573,26 +1551,26 @@ extern "C" void MoveImplBindDriver(CfObjectImplMoveObj* self, u8* param) {
 // global presentation word has bit 0x40000 set, start with enable=0 instead of
 // 1; then, if an event object is bound, push the resulting active state into
 // its slot-0x88 callback.
-extern "C" void MoveImplStartDispatch(CfObjectImplMoveObj* self) {
-    if ((self->mSubObj->field_0x64 & 4) != 0 && (gmGameFlags & 0x40000) == 0) {
-        self->vf30(0x100, 1);
-        if (self->mSubObj->field_0x98 == 0) {
+void cf::CfObjectImplMove::startDispatch() {
+    if ((mDriver->field_0x64 & 4) != 0 && (gmGameFlags & 0x40000) == 0) {
+        toggleObjectMask8(0x100, 1);
+        if (mDriver->field_0x98 == 0) {
             return;
         }
-        if (self->vf40(0x200) != 0) {
-            ((CfMoveEventObj*)self->mSubObj->field_0x98)->vfn88(1);
+        if (hasAnyFlags(0x200) != 0) {
+            ((CfMoveEventObj*)mDriver->field_0x98)->vfn88(1);
         } else {
-            ((CfMoveEventObj*)self->mSubObj->field_0x98)->vfn88(self->vf40(0x100));
+            ((CfMoveEventObj*)mDriver->field_0x98)->vfn88(hasAnyFlags(0x100));
         }
     } else {
-        self->vf30(0x100, 0);
-        if (self->mSubObj->field_0x98 == 0) {
+        toggleObjectMask8(0x100, 0);
+        if (mDriver->field_0x98 == 0) {
             return;
         }
-        if (self->vf40(0x200) != 0) {
-            ((CfMoveEventObj*)self->mSubObj->field_0x98)->vfn88(1);
+        if (hasAnyFlags(0x200) != 0) {
+            ((CfMoveEventObj*)mDriver->field_0x98)->vfn88(1);
         } else {
-            ((CfMoveEventObj*)self->mSubObj->field_0x98)->vfn88(self->vf40(0x100));
+            ((CfMoveEventObj*)mDriver->field_0x98)->vfn88(hasAnyFlags(0x100));
         }
     }
 }
@@ -1601,31 +1579,31 @@ extern "C" void MoveImplStartDispatch(CfObjectImplMoveObj* self) {
 // object is bound, then forward the resolved state to the event object's
 // slot 0x88 - a literal 1 when vf40(0x200) reports active, otherwise the
 // result of the fallback query vf40(0x100).
-extern "C" void MoveImplSyncEffectState(CfObjectImplMoveObj* self, u32 param) {
-    self->vf30(0x100, param);
-    if (self->mSubObj->field_0x98 == 0) {
+void cf::CfObjectImplMove::syncEffectState(bool param) {
+    toggleObjectMask8(0x100, param);
+    if (mDriver->field_0x98 == 0) {
         return;
     }
-    if (self->vf40(0x200) != 0) {
-        ((CfMoveEventObj*)self->mSubObj->field_0x98)->vfn88(1);
+    if (hasAnyFlags(0x200) != 0) {
+        ((CfMoveEventObj*)mDriver->field_0x98)->vfn88(1);
     } else {
-        u32 state = self->vf40(0x100);
-        ((CfMoveEventObj*)self->mSubObj->field_0x98)->vfn88(state);
+        u32 state = hasAnyFlags(0x100);
+        ((CfMoveEventObj*)mDriver->field_0x98)->vfn88(state);
     }
 }
 
 // When the +0x18 actor and its +0x3F2C flag are present, run the vfE4 and
 // vf14 virtuals (retail dispatches 0xE4 first, then 0x14).
-extern "C" void MoveImplRunEffectVirtuals(CfObjectImplMoveObj* self) {
-    if (self->field_0x18 == 0)
+void cf::CfObjectImplMove::runEffectVirtuals() {
+    if (mActor == 0)
         return;
     struct Actor3F2CView {
         u8 _pad00[0x3F2C];
         u32 field_3F2C;  // 0x3F2C
     };
-    if (reinterpret_cast<Actor3F2CView*>(self->field_0x18)->field_3F2C == 0)
+    if (reinterpret_cast<Actor3F2CView*>(mActor)->field_3F2C == 0)
         return;
-    self->vfE4()->e14();
+    getCharEffect()->MoveImplNoopC();
 }
 
 void MoveImplNoopC(void) {}
@@ -1636,36 +1614,36 @@ void MoveImplNoopC(void) {}
 // +0x14ac object, builds the presentation vector, picks effect/sound ids from
 // the move timers, then drives the effect manager, the attach helper and the
 // positional sound.
-void MoveImplPresentEffect(CfObjectImplMoveObj* self) {
-    if (self->mSubObj->field_0x98 == nullptr) {
+void cf::CfObjectImplMove::presentEffect() {
+    if (mDriver->field_0x98 == nullptr) {
         return;
     }
     // Retail performs this dead global reload; keep it (volatile in header).
     u32 evtGate = gMoveImplEventGate;
     (void)evtGate;
     CfMoveEvt98* evt =
-        (CfMoveEvt98*)((CfActorObj*)self->field_0x18)->sub.field_98;
+        (CfMoveEvt98*)((CfActorObj*)mActor)->sub.field_98;
     u32 res;
     if (evt == nullptr) {
         res = 0;
     } else if ((evt->field_0x7A4 & 0x40000000) == 0) {
         res = 0;
     } else {
-        if (self->field_0x20 == 0xFFFFFFFF) {
+        if (mField20 == 0xFFFFFFFF) {
             // Refresh the cached effect handle through the event object.
-            self->field_0x20 = evt->vf44();
+            mField20 = evt->vf44();
         }
-        if (self->field_0x20 == 0xFFFFFFFF) {
+        if (mField20 == 0xFFFFFFFF) {
             res = 0;
         } else {
             // Retail reloads the registration slot before the query.
-            res = (u32)((CfMoveEvt98*)((CfActorObj*)self->field_0x18)
+            res = (u32)((CfMoveEvt98*)((CfActorObj*)mActor)
                             ->sub.field_98)->vf40();
         }
     }
     // No live effect: fall back to the event's stored result object.
     if (res == 0) {
-        CfMoveEvt98* fb = (CfMoveEvt98*)self->mSubObj->field_0x98;
+        CfMoveEvt98* fb = (CfMoveEvt98*)mDriver->field_0x98;
         if ((fb->field_0x7A4 & 0x40000000) != 0) {
             res = fb->field_0x14AC;
         }
@@ -1688,10 +1666,10 @@ void MoveImplPresentEffect(CfObjectImplMoveObj* self) {
     vec.y = vy;
     vec.z = vz;
     vec.y = 0.01f +
-            ((CfMoveEvt60*)((CfActorObj*)self->field_0x18)->sub.field_C4)
+            ((CfMoveEvt60*)((CfActorObj*)mActor)->sub.field_C4)
                 ->field_4FC;
 
-    CfObjectImplMoveSubObj* sub = self->mSubObj;
+    CfObjectImplMoveSubObj* sub = mDriver;
     CfMoveEvt60* e60 =
         (CfMoveEvt60*)((CfEmbeddedSubObj_3E9C*)sub)->field_C4;
     if (e60->field_3C4 > -4.0f ||
@@ -1709,7 +1687,7 @@ void MoveImplPresentEffect(CfObjectImplMoveObj* self) {
     cf::CfObjectEff* mgr =
         static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(kind));
     mgr->CfObject_setMoveTargetVec(&vec);
-    CfMoveEvt98* evp = (CfMoveEvt98*)self->mSubObj->field_0x98;
+    CfMoveEvt98* evp = (CfMoveEvt98*)mDriver->field_0x98;
     f32 epos[4] = {evp->field_760, evp->field_764, evp->field_768,
         lbl_eu_80666C64};
     setChildV40__(mgr, epos);
@@ -1718,7 +1696,7 @@ void MoveImplPresentEffect(CfObjectImplMoveObj* self) {
         CfSoundMan_PlayLinkedParam(0, sndId, (u32)(uintptr_t)&vec, 1.0f - vol,
             30.0f);
     }
-    self->field_0x24 = 14.0f;
+    mField24 = 14.0f;
 }
 
 // Contact/move-start driver: transforms the contact point into world space,
@@ -1726,14 +1704,14 @@ void MoveImplPresentEffect(CfObjectImplMoveObj* self) {
 // chain or selects tiered move/sound ids from the move state (+0x4ac) and
 // drives the effect-manager orientation update (quaternion decomposition of
 // the surface-relative direction into the slot-0xbc angle triple).
-void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
-    if (self->mSubObj->field_0x98 == 0) {
+void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
+    if (mDriver->field_0x98 == 0) {
         return;
     }
-    if (self->mSubObj->mSomeId == 0) {
+    if (mDriver->mSomeId == 0) {
         return;
     }
-    if ((((CfMoveEvt60*)self->mSubObj->mSomeId)->field_0xC & 2) == 0) {
+    if ((((CfMoveEvt60*)mDriver->mSomeId)->field_0xC & 2) == 0) {
         return;
     }
 
@@ -1741,9 +1719,9 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
     // the shared presentation matrix + 0x48).
     void* mtx;
     if ((s8)param->field_1C == 0) {
-        mtx = (u8*)simGetLeafActData((void*)self->mSubObj->field_0x98) + 0x48;
+        mtx = (u8*)simGetLeafActData((void*)mDriver->field_0x98) + 0x48;
     } else {
-        mtx = ((CfDriverSlot120*)self->mSubObj)->vfn120(&param->field_1C);
+        mtx = ((CfDriverSlot120*)mDriver)->vfn120(&param->field_1C);
     }
     if (mtx == nullptr) {
         return;
@@ -1772,26 +1750,26 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
     // Only assigned on the early path; the orientation block below reads the
     // stack slot stale on the tier-selection path (matches retail).
     f32 timer98;
-    if (((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4F8 > 0.0f) {
-        if (((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4AC == 8) {
+    if (((CfMoveEvt60*)mDriver->mSomeId)->field_4F8 > 0.0f) {
+        if (((CfMoveEvt60*)mDriver->mSomeId)->field_4AC == 8) {
             return;
         }
         if (param->field_0xA == 0x13 &&
-            ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4F8 >= 0.1f) {
-            MoveImplPresentEffect(self);
+            ((CfMoveEvt60*)mDriver->mSomeId)->field_4F8 >= 0.1f) {
+            presentEffect();
             return;
         }
-        if (!(((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4F8 <= 0.6f)) {
+        if (!(((CfMoveEvt60*)mDriver->mSomeId)->field_4F8 <= 0.6f)) {
             return;
         }
         // Early presentation path: attach effect 0x15 at the contact point
         // and fire the fixed 0xce sound chain.
         timer98 = 0.01f +
-                  ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4FC;
+                  ((CfMoveEvt60*)mDriver->mSomeId)->field_4FC;
         cf::CfObjectEff* mgr =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x15));
         mgr->CfObject_setMoveTargetVec(&world);
-        CfMoveEvt98* evt = (CfMoveEvt98*)self->mSubObj->field_0x98;
+        CfMoveEvt98* evt = (CfMoveEvt98*)mDriver->field_0x98;
         f32 epos[4] = {evt->field_760, evt->field_764, evt->field_768,
             lbl_eu_80666C64};
         setChildV40__(mgr, epos);
@@ -1799,7 +1777,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
             return;
         }
         f32 vol = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
-        u32 handle = self->mSubObj->field_0x74;
+        u32 handle = mDriver->field_0x74;
         CfSoundMan_PlayActorParam(0, 0xce, (u8*)(uintptr_t)handle,
             0.3f * (1.0f - vol), 30.0f);
         return;
@@ -1809,7 +1787,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
     // (effId, -1 = skip) and a sound id (sndId, -1 = none).
     int effId = -1;
     u32 sndId = (u32)-1;
-    u32 state = ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4AC;
+    u32 state = ((CfMoveEvt60*)mDriver->mSomeId)->field_4AC;
     u8 sel = param->field_0xA;
     if (sel == 0) {
         if (state == 4) {
@@ -1818,8 +1796,8 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
         } else if (state == 5) {
             sndId = 0xcf;
             effId = 0x18;
-            if ((self->mSubObj->field_0x64 & 2) != 0 &&
-            self->mSubObj->field_0x8C == 6) {
+            if ((mDriver->field_0x64 & 2) != 0 &&
+            mDriver->field_0x8C == 6) {
                 effId = 0x1a;
             }
         } else if (state == 6) {
@@ -1838,7 +1816,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
             effId = 0x32;
             sndId = 0xda;
         }
-        if (((CfMoveEvt60*)self->mSubObj->mSomeId)->field_39C < -6.0f) {
+        if (((CfMoveEvt60*)mDriver->mSomeId)->field_39C < -6.0f) {
             effId += 1;
         }
         if (state == 6) {
@@ -1850,7 +1828,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
     }
 
     if (effId >= 0 && state != 1 && state != 2 &&
-        (((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4EC & 0x01000000) == 0) {
+        (((CfMoveEvt60*)mDriver->mSomeId)->field_4EC & 0x01000000) == 0) {
         // Orientation update: spawn the tiered effect, rebuild its rotation
         // from the move direction (quaternion toward the surface normal),
         // then decompose into the angle triple.
@@ -1861,7 +1839,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
             timer98 += 0.04f;
         }
         mgr->CfObject_setMoveTargetVec(&world);
-        CfMoveEvt60* mv = (CfMoveEvt60*)self->mSubObj->mSomeId;
+        CfMoveEvt60* mv = (CfMoveEvt60*)mDriver->mSomeId;
         f32 ang = 0.5f * mv->field_444;
         f32 k = 40.743664f * ang;
         (void)nw4r::math::SinFIdx(ang);
@@ -1956,7 +1934,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
                           1.0f - (axd + azd));
         }
         mgr->CfObject_setRotVec(angs);
-        CfMoveEvt98* evt2 = (CfMoveEvt98*)self->mSubObj->field_0x98;
+        CfMoveEvt98* evt2 = (CfMoveEvt98*)mDriver->field_0x98;
         f32 epos2[4] = {evt2->field_760, evt2->field_764, evt2->field_768,
             lbl_eu_80666C64};
         setChildV40__(mgr, epos2);
@@ -1965,7 +1943,7 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
     // Tail: tiered impact sound.
     if ((int)sndId >= 0 && sMoveImplEffectCooldown == 0) {
         f32 vol = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
-        u32 handle = self->mSubObj->field_0x74;
+        u32 handle = mDriver->field_0x74;
         CfSoundMan_PlayActorParam(0, sndId, (u8*)(uintptr_t)handle,
             0.3f * (1.0f - vol), 30.0f);
     }
@@ -1976,8 +1954,8 @@ void MoveImplGroundProbeA(CfObjectImplMoveObj* self, CfMoveContact* param) {
 // effect (short-timer path) or rebuilds the effect orientation from the move
 // direction (quaternion decomposition into the slot-0xbc angle triple) before
 // the tiered impact sound.
-void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
-    CfObjectImplMoveSubObj* drv = self->mSubObj;
+void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
+    CfObjectImplMoveSubObj* drv = mDriver;
     if (drv->field_0x98 == 0)
         return;
     if (drv->mSomeId == 0)
@@ -2020,8 +1998,8 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
     ScnRes_CopyEntryMid(&nrm, 0);
 
     f32 scale =
-        ((CfMoveEvt60*)self->mSubObj->field_0x98)->field_2E8;   // f26
-    f32 timer = ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4F8;
+        ((CfMoveEvt60*)mDriver->field_0x98)->field_2E8;   // f26
+    f32 timer = ((CfMoveEvt60*)mDriver->mSomeId)->field_4F8;
     // NOTE: retail only initializes t on the short-timer path; the long path
     // reads the stack slot stale and adds its offsets to garbage.
     f32 t;
@@ -2030,19 +2008,19 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
         if (timer > 0.6f)
             return;
         t = 0.01f +
-            ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4FC;
+            ((CfMoveEvt60*)mDriver->mSomeId)->field_4FC;
         cf::CfObjectEff* mgr =
             static_cast<cf::CfObjectEff*>(cf::CfGameManager::createNpcActor(0x2d));
         if (mgr == nullptr)
             return;
         mgr->CfObject_setMoveTargetVec(&world);
         f32 epos[4];
-        epos[0] = ((CfMoveEvt98*)self->mSubObj->field_0x98)->field_760;
-        epos[1] = ((CfMoveEvt98*)self->mSubObj->field_0x98)->field_764;
-        epos[2] = ((CfMoveEvt98*)self->mSubObj->field_0x98)->field_768;
+        epos[0] = ((CfMoveEvt98*)mDriver->field_0x98)->field_760;
+        epos[1] = ((CfMoveEvt98*)mDriver->field_0x98)->field_764;
+        epos[2] = ((CfMoveEvt98*)mDriver->field_0x98)->field_768;
         epos[3] = 1.0f;
         setChildV40__(mgr, epos);
-        if ((self->mSubObj->field_0x64 & 0x10) != 0) {
+        if ((mDriver->field_0x64 & 0x10) != 0) {
             CfMoveVec3f sv;
             sv.x = 0.6f * scale;
             sv.y = sv.x;
@@ -2057,7 +2035,7 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
         else if (scale > 2.0f)
             sndId = 0x19b;
     } else {
-        u32 state = ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4AC;
+        u32 state = ((CfMoveEvt60*)mDriver->mSomeId)->field_4AC;
         int effId = 0x2b;
         if (state == 4)
             effId = 0x29;
@@ -2067,7 +2045,7 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
             effId = 0x18;
         effId++;
         if (effId >= 0 && state != 1 &&
-            (((CfMoveEvt60*)self->mSubObj->mSomeId)->field_4EC &
+            (((CfMoveEvt60*)mDriver->mSomeId)->field_4EC &
              0x01000000) == 0) {
             // Orientation update: rebuild the effect rotation from the move
             // direction. dirQuat is unitY scaled by k with w = k.
@@ -2078,7 +2056,7 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
                 cf::CfGameManager::createNpcActor(effId));
             mgr->CfObject_setMoveTargetVec(&world);
             f32 ang = 0.5f *
-                      ((CfMoveEvt60*)self->mSubObj->mSomeId)->field_444;
+                      ((CfMoveEvt60*)mDriver->mSomeId)->field_444;
             f32 k = 40.743664f * ang;
             f32 sy = nw4r::math::SinFIdx(k);
             Quaternion dirq;
@@ -2172,12 +2150,12 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
             }
             mgr->CfObject_setRotVec(angs);
             f32 epos[4];
-            epos[0] = ((CfMoveEvt98*)self->mSubObj->field_0x98)->field_760;
-            epos[1] = ((CfMoveEvt98*)self->mSubObj->field_0x98)->field_764;
-            epos[2] = ((CfMoveEvt98*)self->mSubObj->field_0x98)->field_768;
+            epos[0] = ((CfMoveEvt98*)mDriver->field_0x98)->field_760;
+            epos[1] = ((CfMoveEvt98*)mDriver->field_0x98)->field_764;
+            epos[2] = ((CfMoveEvt98*)mDriver->field_0x98)->field_768;
             epos[3] = 1.0f;
             setChildV40__(mgr, epos);
-            if ((self->mSubObj->field_0x64 & 0x10) != 0) {
+            if ((mDriver->field_0x64 & 0x10) != 0) {
                 CfMoveVec3f sv;
                 sv.x = 0.6f * scale;
                 sv.y = sv.x;
@@ -2196,30 +2174,16 @@ void MoveImplGroundProbeB(CfObjectImplMoveObj* self, CfMoveContact* param) {
     // Shared tail: tiered impact sound at the scene volume.
     if (sMoveImplEffectCooldown != 0)
         return;
-    u32 handle = self->mSubObj->field_0x74;
+    u32 handle = mDriver->field_0x74;
     f32 vol = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
     CfSoundMan_PlayActorParam(0, sndId, (u8*)(uintptr_t)handle,
                   0.3f * (1.0f - vol),
                   30.0f);
 }
 
-extern "C" void CfObjectImplMoveClearLinkIfMatch(unsigned int* self, unsigned int* param) {
-    if (param == (unsigned int*)self[7]) {
-        param[44] = 0;
-        self[7] = 0;
+void cf::CfObjectImplMove::releaseEffect(CfObjectEff* eff) {
+    if (eff == mLinkEff) {
+        eff->mFieldB0 = 0;
+        mLinkEff = 0;
     }
-}
-
-void cf::CfObjectImplMove::CfObjectImplMoveDtorThunkC() {
-    // Adjusted-this destructor thunk: CfObjectImplMove sits at +0xc inside
-    // its containing object; retail adjusts this by -0xc and tail-calls the
-    // destructor (1-arg form, no delete flag).
-    __dt__Q22cf16CfObjectImplMoveFv(reinterpret_cast<u8*>(this) - 0xc);
-}
-
-void cf::CfObjectImplMove::CfObjectImplMoveDtorThunk10() {
-    // Adjusted-this destructor thunk: CfObjectImplMove sits at +0x10 inside
-    // its containing object; retail adjusts this by -0x10 and tail-calls the
-    // destructor (1-arg form, no delete flag).
-    __dt__Q22cf16CfObjectImplMoveFv(reinterpret_cast<u8*>(this) - 0x10);
 }

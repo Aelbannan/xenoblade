@@ -711,9 +711,9 @@ public:
 // C-ABI imports (retail symbols are unmangled).
 // ---------------------------------------------------------------------------
 extern "C" {
-void MoveImplInitFields(void* self);
-void MoveImplResetFull(void* self);
-void MoveImplDriveTransition(void* self, u32 id, u32 kind, u32 x, u32 y, u32 z);
+void initFields__Q22cf16CfObjectImplMoveFv(void* self);
+void resetFull__Q22cf16CfObjectImplMoveFv(void* self);
+void driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(void* self, u32 id, u32 kind, u32 x, u32 y, u32 z);
 void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 void* lookupCA0By45C0(void* self);
@@ -723,9 +723,9 @@ int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFla
 void schedClearFlag15Update(void* effect);
 void schedAttachChildSlot(void* effect, void* parent);
 void schedDetachChildSlot(void* effect, void* parent);
-void MoveImplUpdateState(void* self);
-void MoveImplNoopA(void* self);
-void MoveImplSyncEffectState(void* self, int flag);
+void updateState__Q22cf16CfObjectImplMoveFv(void* self);
+void onBattleChange__Q22cf16CfObjectImplMoveFv(void* self);
+void syncEffectState__Q22cf16CfObjectImplMoveFb(void* self, int flag);
 void updatePosition(void* self);
 
 void* CfRes_findEntryById(void* self, u32 id);

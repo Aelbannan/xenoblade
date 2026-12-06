@@ -127,12 +127,12 @@ public:
 // C-ABI imports (retail symbols are unmangled - keep linkage/signatures
 // verbatim; same scheme as CfObjectImplPc.hpp / CfObjectImplEne.hpp).
 extern "C" {
-void MoveImplInitFields(void* self);
+void initFields__Q22cf16CfObjectImplMoveFv(void* self);
 void attachOwner(void* self, void* owner);
 void updatePosition(void* self);
 
 char* Tok_FormatRes(void* handle);
-void MoveImplStartDispatch(void* self);
+void startDispatch__Q22cf16CfObjectImplMoveFv(void* self);
 }
 
 // All data referenced by this unit is now defined in the owning TU.

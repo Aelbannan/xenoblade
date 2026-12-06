@@ -26,12 +26,12 @@ extern "C" void MoveImplEne_MatchTokenRelease(cf::CfObjectImplEneObj* self, u32 
 // name-guess: sole .sdata pointer defined in this TU, read only by the token-name strstr.
 const char* sEneTokenName = "en0153";
 
-// Runs the per-frame update: prepares via MoveImplInitFields, dispatches vtable
+// Runs the per-frame update: prepares via initFields__Q22cf16CfObjectImplMoveFv, dispatches vtable
 // slot 0xe4, feeds the result + sub-fields into CharEffInit, pushes the
 // +0x28 sub-object into attachOwner, and finally triggers vtable slot 0x30
 // when the +0x14 object's +0x70 token formats to the token name.
 void MoveImplEne_InitFieldsToken(cf::CfObjectImplEneObj* self) {
-    MoveImplInitFields(self);
+    initFields__Q22cf16CfObjectImplMoveFv(self);
     CharEffInit(self->vfE4(), self->field_14, self->field_18);
     attachOwner(self->field_28, self->field_14);
 
@@ -51,24 +51,24 @@ void* MoveImplEne_GetField6CPtr(void* self) {
 }
 
 // Releases the effect token at +0x36C (if set) and clears it, then forwards
-// to MoveImplResetFull.
+// to resetFull__Q22cf16CfObjectImplMoveFv.
 void MoveImplEne_ReleaseTokenReset(cf::CfObjectImplEneObj* self) {
     u32 v = self->field_36C;
     if (v != 0) {
         schedClearFlag15Update((void*)v);
         self->field_36C = 0;
     }
-    MoveImplResetFull(self);
+    resetFull__Q22cf16CfObjectImplMoveFv(self);
 }
 
 // Per-frame AI update: checks the battle-actor flag at +0x45CA (bit 1), then
 // walks a 4-step guard chain (actor id / enemy state / sub-object / battle
-// flag) into a "sync" flag passed to MoveImplSyncEffectState. Manages the effect token
+// flag) into a "sync" flag passed to syncEffectState__Q22cf16CfObjectImplMoveFb. Manages the effect token
 // at +0x36C, mirrors the enemy angle into field_C4->+0x50C, dispatches the
 // self vtable slots 0xe4/0x40, and finally runs the shared MoveImplEne_SyncTargetArrow
 // update with the player-controlled flag set.
 void MoveImplEne_TickBattleAI(cf::CfObjectImplEneObj* self) {
-    MoveImplUpdateState(self);
+    updateState__Q22cf16CfObjectImplMoveFv(self);
     if (self->field_14 == 0) return;
 
     cf::CfImplEneBattleObj* battleObj;
@@ -95,7 +95,7 @@ void MoveImplEne_TickBattleAI(cf::CfObjectImplEneObj* self) {
         if (!(battleObj->field_3374 & 0x08000000)) syncOk = 1;
     }
 
-    MoveImplSyncEffectState(self, syncOk);
+    syncEffectState__Q22cf16CfObjectImplMoveFb(self, syncOk);
     if (syncOk != 0 || ((cf::CfObjectImplEne14*)self->field_14)->field_C4 == 0) {
         if (self->field_36C != 0) {
             schedClearFlag15Update((void*)self->field_36C);
@@ -124,7 +124,7 @@ void MoveImplEne_TickBattleAI(cf::CfObjectImplEneObj* self) {
 // cmd removals (dispatchItemLoad) and action triggers, and performs the 0x968
 // death handling by iterating the enum list and refreshing every unit.
 void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
-    MoveImplNoopA(self);
+    onBattleChange__Q22cf16CfObjectImplMoveFv(self);
     cf::CfImplEneBattleObj* battleObj = (cf::CfImplEneBattleObj*)self->field_18;
 
     int doReset = 0;
@@ -248,11 +248,11 @@ void MoveImplEne_TickBattleState(cf::CfObjectImplEneObj* self) {
 int MoveImplEne_RunSharedUpdate0(void* self) { return MoveImplEne_SyncTargetArrow((cf::CfObjectImplEneObj*)self, 0); }
 
 // Plays a sound based on `kind` when the battle object's +0x3F60 id matches.
-// Extra params p4/p5/p6 are live-in from the virtual call site; MoveImplDriveTransition
+// Extra params p4/p5/p6 are live-in from the virtual call site; driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl
 // forwards them (all still in their argument registers).
 void MoveImplEne_PlayKindSound(cf::CfObjectImplEneObj* self, u32 id, u32 kind, u32 p4, u32 p5, u32 p6) {
     if (id != ((cf::CfImplEneBattleObj*)self->field_18)->field_3F60) return;
-    MoveImplDriveTransition(self, id, kind, p4, p5, p6);
+    driveTransition__Q22cf16CfObjectImplMoveFPvUlUlUlUl(self, id, kind, p4, p5, p6);
     switch (kind) {
     case 7:
     case 0xb:
@@ -267,10 +267,10 @@ void MoveImplEne_PlayKindSound(cf::CfObjectImplEneObj* self, u32 id, u32 kind, u
     }
 }
 
-// (memberized: MoveImplSweepReposition -> CfObjectImplMoveObj::SweepReposition; declaration moved into class CfObjectImplMoveObj)
-extern "C" void MoveImplSyncBattleRoster(void* self);
-void MoveImplEne_SweepReposition(void* self) { ((CfObjectImplMoveObj*)self)->SweepReposition(); }
-void MoveImplEne_SyncBattleRoster(void* self) { MoveImplSyncBattleRoster(self); }
+extern "C" void sweepReposition__Q22cf16CfObjectImplMoveFv(void* self);
+extern "C" void syncBattleRoster__Q22cf16CfObjectImplMoveFPv(void* self);
+void MoveImplEne_SweepReposition(void* self) { sweepReposition__Q22cf16CfObjectImplMoveFv(self); }
+void MoveImplEne_SyncBattleRoster(void* self) { syncBattleRoster__Q22cf16CfObjectImplMoveFPv(self); }
 
 // Scans the battle actor's up-to-16 timeline entries; for each entry not
 // already tracked by the battle manager, applies the shared action from

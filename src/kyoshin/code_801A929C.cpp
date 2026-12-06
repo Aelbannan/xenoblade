@@ -190,7 +190,7 @@ struct GmRoot {
 
 // Map object returned by ArtsSelect_GetEntry (catalog decl): the +0xB0 slot returns
 // the object's current position triplet. Real owner is MapProxy (vtable
-// lbl_eu_8052AC98); MapProxy::unkB0 is that slot (CfObject view: UVF24).
+// __vt__Q22cf16CfObjectImplMove); MapProxy::unkB0 is that slot (CfObject view: UVF24).
 
 // Scene pose block carrying a D80-flagged volume object pointer.
 struct D80VolObj {

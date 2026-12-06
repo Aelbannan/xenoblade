@@ -610,6 +610,7 @@ kyoshin/cfsys/CfObjectImplObj.cpp:
 	.text       start:0x800CA4EC end:0x800CA6E4
 	.rodata     start:0x804F7FB8 end:0x804F7FD0
 	.data       start:0x8052E0B8 end:0x8052E1D0
+	.sdata      start:0x80664628 end:0x80664630
 
 kyoshin/cfsys/CfObjectImplNpc.cpp:
 	extab       start:0x8000A394 end:0x8000A3B4
@@ -617,7 +618,7 @@ kyoshin/cfsys/CfObjectImplNpc.cpp:
 	.text       start:0x800CA6E4 end:0x800CA948
 	.rodata     start:0x804F7FD0 end:0x804F8018
 	.data       start:0x8052E1D0 end:0x8052E310
-	.sdata      start:0x80664628 end:0x80664638
+	.sdata      start:0x80664630 end:0x80664638
 	.sdata2     start:0x806694D0 end:0x80669520
 
 kyoshin/cfsys/CfObjectImplMove.cpp:

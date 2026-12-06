@@ -46,6 +46,12 @@
 //   instantiates the vtable there, so the bodies are out-of-line members
 //   defined at the same place in CfGameManager.cpp.
 
+// Views of the objects the move impl drives (kyoshin/cfsys/CfObjectImplMove.hpp).
+class CfObjectImplMoveSubObj;
+class CfActorObj;
+struct CfMoveEvtParam;
+struct CfMoveContact;
+
 namespace cf {
 
 class CfObject;
@@ -58,14 +64,15 @@ public:
     CfObjectImpl() : mObject(0), mFlags(0) {}
     virtual ~CfObjectImpl() {}
 
-    virtual void bindDriver();                  // +0x2C
+    virtual void bindDriver(CfObject* obj);     // +0x2C
     virtual void toggleObjectMask8(u32 mask, bool enable); // +0x30
     virtual void clearObjectMask8(u32 mask);    // +0x34
     virtual void clearObjectFlagsAll();         // +0x38
     virtual u32 getObjectFlags();               // +0x3C
-    virtual bool hasAnyFlags();                 // +0x40
+    // Defined in pluginUi.cpp in retail (its copy sits mid-TU there).
+    virtual bool hasAnyFlags(u32 mask);         // +0x40
     virtual void dispatchObjectFunc19(const ml::CVec3* vec); // +0x44
-    virtual void dispatchObjectFunc23();        // +0x48
+    virtual ml::CVec3* dispatchObjectFunc23();  // +0x48
     virtual void dispatchObjectFuncC4(float value); // +0x4C
     virtual void dispatchObjectFunc31();        // +0x50
     virtual CfObjectSub54* getObjectSub54Ptr(); // +0x54
@@ -80,16 +87,18 @@ public:
     virtual void sweepReposition();             // +0x78
     virtual void resetStateDriver();            // +0x7C
     virtual void resolveActorRef();             // +0x80
-    virtual void syncBattleRoster();            // +0x84
-    virtual void dispatchStart();               // +0x88
-    virtual void dispatchEvent();               // +0x8C
-    virtual void dispatch204();                 // +0x90
-    virtual void gateEventCmd();                // +0x94
-    virtual void gatePresent(u32 arg);          // +0x98
+    virtual void syncBattleRoster(void* handler); // +0x84
+    virtual void dispatchStart(CfMoveEvtParam* param); // +0x88
+    virtual void dispatchEvent(CfMoveEvtParam* param); // +0x8C
+    virtual void dispatch204(u32 id);           // +0x90
+    virtual void gateEventCmd(u32 id);          // +0x94
+    virtual void gatePresent(u32 id);           // +0x98
     virtual void dispatchObjectFunc52();        // +0x9C
     virtual void initFields();                  // +0xA0
     virtual void updateState();                 // +0xA4
-    virtual void noopA8();                      // +0xA8
+    // Inline: its weak copy survives in CfObjectImplWalker (first in link
+    // order), after that TU's destructor.
+    virtual void noopA8() {}                    // +0xA8
     virtual void resetFull();                   // +0xAC
     virtual void pushEventId();                 // +0xB0
 
@@ -98,7 +107,7 @@ public:
 };
 
 // name-guess (private base: no RTTI name recorded). Slot 1 is overridden by
-// CfObjectImplMove::runEffectVirtuals (retail thunk ObjImplEffectThunkC).
+// CfObjectImplMove::runEffectVirtuals.
 class __declspec(novtable) CfObjectImplEffectIntf {
 public:
     virtual ~CfObjectImplEffectIntf() {}
@@ -109,8 +118,34 @@ class CfObjectImplMove : public CfObjectImpl,
                          private CfObjectImplEffectIntf,
                          public IObjectInfo {
 public:
-    CfObjectImplMove() : mField14(0), mField18(0), mField1C(0) {}
+    CfObjectImplMove() : mDriver(0), mActor(0), mLinkEff(0) {}
     virtual ~CfObjectImplMove() {}
+
+    // IActParamEvent overrides (+0x10..+0x28).
+    virtual void onBattleEntry(void* src);
+    virtual void driveRequest(void* src, CfMoveParam* param);
+    virtual void dispatchRequest(void* src, CfMoveReqParam* param);
+    virtual void driveMoveSounds();
+    virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);
+    virtual void matchIdSetRegion(void* src, u32 region);
+    virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);
+    // CfObjectImpl overrides.
+    virtual void bindDriver(CfObject* obj);
+    virtual void rebindHandler(void* handler);
+    virtual void startDispatch();
+    virtual void sweepReposition();
+    virtual void resetStateDriver();
+    virtual void resolveActorRef();
+    virtual void syncBattleRoster(void* handler);
+    virtual void dispatchStart(CfMoveEvtParam* param);
+    virtual void dispatchEvent(CfMoveEvtParam* param);
+    virtual void dispatch204(u32 id);
+    virtual void gateEventCmd(u32 id);
+    virtual void gatePresent(u32 id);
+    virtual void initFields();
+    virtual void updateState();
+    virtual void resetFull();
+    virtual void pushEventId();
 
     virtual void onBattleChange();                  // +0xD4
     virtual void sweepMoveEffects();                // +0xD8
@@ -120,12 +155,18 @@ public:
     virtual void runEffectVirtuals();               // +0xE8
     virtual void releaseEffect(CfObjectEff* eff);   // +0xEC (IObjectInfo slot 1)
 
-    u32 mField14;      // 0x14
-    u32 mField18;      // 0x18
-    u32 mField1C;      // 0x1C
-    u32 mField20;      // 0x20
-    u32 mField24;      // 0x24
-    CCharVoice mVoice; // 0x28
+    // name-guess: non-virtual helpers.
+    void syncEffectState(bool enable);
+    void presentEffect();
+    void groundProbeA(CfMoveContact* contact);
+    void groundProbeB(CfMoveContact* contact);
+
+    CfObjectImplMoveSubObj* mDriver; // 0x14 (resolved from the bound object)
+    CfActorObj* mActor;              // 0x18 (owning actor, when the driver has one)
+    CfObjectEff* mLinkEff;           // 0x1C (attached effect; releaseEffect drops it)
+    u32 mField20;                    // 0x20
+    f32 mField24;                    // 0x24
+    CCharVoice mVoice;               // 0x28
 };
 
 class CfObjectImplPc : public CfObjectImplMove {
@@ -180,7 +221,11 @@ public:
     CfObjectImplObj() {}
     virtual ~CfObjectImplObj();
 
-    virtual CCharEffect* getCharEffect();
+    virtual void dispatchRequest(void* src, CfMoveReqParam* param); // +0x18
+    virtual void initFields();                                      // +0xA0
+    virtual void pushEventId();                                     // +0xB0
+    virtual void onBattleChange();                                  // +0xD4
+    virtual CCharEffect* getCharEffect();                           // +0xE4
 
     CCharEffectObj mEffect;     // 0x68
     CPartsChange mPartsChange;  // 0x368

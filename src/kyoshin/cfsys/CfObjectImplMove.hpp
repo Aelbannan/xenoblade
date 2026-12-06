@@ -5,20 +5,9 @@
 // CfSoundMan is included by the .cpp; keeping it out of this widely-included
 // header avoids pulling real nw4r/ut headers into TU-local ut:: color views.
 
-namespace cf {
-
-class CfObjectImplMove {
-public:
-    virtual ~CfObjectImplMove();
-
-    void CfObjectImplMoveDtorThunkC();
-    void CfObjectImplMoveDtorThunk10();
-};
-
-} // namespace cf
 
 // Internal driver struct for CfObjectImplMove.
-// Function MoveImplMatchIdSetRegion accesses a sub-object at +0x14 and reads a uint at +0xc4.
+// Function CfObjectImplMove::matchIdSetRegion accesses a sub-object at +0x14 and reads a uint at +0xc4.
 struct CfObjectImplMoveSubObj;
 struct CfObjectImplMoveData {
     u8 _00_13[0x14];              // 0x00-0x13
@@ -76,7 +65,8 @@ public:
     virtual void* f121(); virtual void* f122(); virtual void* f123(); virtual void* f124();
     virtual void* f125();
     virtual void* vfn200();           // index 126 -> vtable 0x200
-    virtual void* f127(); virtual void* f128();
+    virtual void vfn204(u32 cmd, int a, int b, int c, int d); // index 127 -> vtable 0x204
+    virtual void* f128();
     virtual void* f129(); virtual void* f130(); virtual void* f131(); virtual void* f132();
     virtual void* f133();
     virtual void* vfn220(u16 id);     // index 134 -> vtable 0x220
@@ -93,9 +83,9 @@ public:
     u8 _8E_8F[2];                 // 0x8e-0x8f
     u32 field_0x90;               // 0x90 (status word)
     u8 _94_97[0x98 - 0x94];       // 0x94-0x97
-    unsigned int field_0x98;      // 0x98 (event / handle id; also an object ptr in MoveImplSyncEffectState)
+    unsigned int field_0x98;      // 0x98 (event / handle id; also an object ptr in CfObjectImplMove::syncEffectState)
     u8 _9C_C3[0x28];              // 0x9c-0xc3
-    unsigned int mSomeId;         // 0xc4
+    void* mSomeId;                // 0xc4 (anim target the events are matched against)
     u8 _C8_6F7[0x6f8 - 0xc8];     // 0xc8-0x6f7
     void* field_0x6F8;            // 0x6f8 (partner object, vtable slot 0xa8)
     void* field_0x6FC;            // 0x6fc (partner object, vtable slot 0xa8)
@@ -156,9 +146,9 @@ public:
     void* field_0x94;              // 0x94 (child effect)
 };
 
-// Event object reached via CfObjectImplMoveSubObj::field_0x98 (MoveImplSyncEffectState):
+// Event object reached via CfObjectImplMoveSubObj::field_0x98 (CfObjectImplMove::syncEffectState):
 // vtable slot 0x88 is dispatched with a u32 argument; slot 0x4c (f17) returns
-// a float compared against lbl_eu_80666C88 by MoveImplDriveRequest.
+// a float compared against lbl_eu_80666C88 by CfObjectImplMove::driveRequest.
 class CfMoveEventObj {
 public:
     virtual void* f00();   virtual void* f01();   virtual void* f02();   virtual void* f03();
@@ -176,9 +166,9 @@ public:
 // Embedded sub-object (own vtable) at +0x3e9c of CfActorObj. With -RTTI on,
 // declared index N sits at vtable offset (N+2)*4, so index 17 is 0x4c and
 // index 18 is 0x50. vfn00 (index 0, 0x08) is called with a u32 from
-// MoveImplRebindHandler; vfn13 (index 17) returns the sub-result used by MoveImplResolveActorRef
-// / MoveImplSyncBattleRoster / MoveImplRebindHandler (retail lwzu r12/lwz r12,0x4c shape);
-// vfn14 (index 18) is dispatched with a pointer argument from MoveImplRebindHandler.
+// CfObjectImplMove::rebindHandler; vfn13 (index 17) returns the sub-result used by CfObjectImplMove::resolveActorRef
+// / CfObjectImplMove::syncBattleRoster / CfObjectImplMove::rebindHandler (retail lwzu r12/lwz r12,0x4c shape);
+// vfn14 (index 18) is dispatched with a pointer argument from CfObjectImplMove::rebindHandler.
 struct CfEmbeddedSubObj_3E9C {
     virtual void* vfn00(u32 a);   // index 0  -> vtable 0x08
     virtual u32 f01(u32 a);       // index 1  -> vtable 0x0c
@@ -250,7 +240,7 @@ struct CfEmbeddedSubObj_3E9C {
     u8 _8E_97[0x98 - 0x8e];       // 0x8e-0x97
     void* field_98;               // +0x98 (actor 0x3F34, simRemoveWordFromBuf target)
     u8 _9C_C3[0x28];              // 0x9c-0xc3
-    u32 field_C4;                 // +0xc4 (actor 0x3F60, battle id)
+    void* field_C4;               // +0xc4 (actor 0x3F60: anim target / battle event object)
     u8 _C8_6F7[0x6f8 - 0xc8];     // 0xc8-0x6f7
     void* field_6F8;              // +0x6f8 (partner object)
     void* field_6FC;              // +0x6fc (partner object)
@@ -259,13 +249,13 @@ struct CfEmbeddedSubObj_3E9C {
 };
 
 // Result of CfActorObj::vf298() (vtable 0x298): +0x4 feeds findObjectById's
-// actor-id lookup (MoveImplDriveRequest); +0x50 is a battle-state block pointer
-// (MoveImplSyncBattleRoster reads its kind/count bytes at +0x43/+0x44).
+// actor-id lookup (CfObjectImplMove::driveRequest); +0x50 is a battle-state block pointer
+// (CfObjectImplMove::syncBattleRoster reads its kind/count bytes at +0x43/+0x44).
 struct CfMoveVf298Result {
     u8 _00_03[0x4];               // 0x00-0x03
     u32 field_0x4;                // 0x04 (actor id)
     u8 _08_47[0x48 - 0x08];       // 0x08-0x47
-    u32 field_48;                 // 0x48 (knockback strength, MoveImplDriveTransition)
+    u32 field_48;                 // 0x48 (knockback strength, CfObjectImplMove::driveTransition)
     u8 _4C_4F[0x50 - 0x4c];       // 0x4c-0x4f
     void* field_0x50;             // 0x50
 };
@@ -279,7 +269,7 @@ struct CfMoveBattleState {
 };
 
 // Item returned by CfActorObj::vf29C() (vtable 0x29c): word written at +0x4
-// by MoveImplSyncBattleRoster's loop.
+// by CfObjectImplMove::syncBattleRoster's loop.
 struct CfMoveVf29CItem {
     u8 _00_03[0x4];               // 0x00-0x03
     void* field_0x4;              // 0x4
@@ -292,7 +282,7 @@ struct CfMoveVf29CItem {
 };
 
 // Object at CfActorObj::field_04: vtable slot 0x20 (index 6) called with a
-// u32 mask, slot 0x30 (index 10) returns a word block (MoveImplRebindHandler).
+// u32 mask, slot 0x30 (index 10) returns a word block (CfObjectImplMove::rebindHandler).
 struct CfMoveB30Result {
     u32 field_0;                  // 0x00
 };
@@ -313,7 +303,7 @@ public:
 };
 
 // Result of CfActorObj::vfE4() (vtable 0xe4): vtable slot 0x10 (index 2)
-// called with no args (MoveImplUpdateState).
+// called with no args (CfObjectImplMove::updateState).
 class CfMoveFieldE4 {
 public:
     virtual void e00();           // index 0
@@ -322,7 +312,7 @@ public:
     virtual void e14();           // index 3 -> vtable 0x14
 };
 
-// Request parameter consumed by MoveImplDriveRequest: mode byte at +0xA, move id at
+// Request parameter consumed by CfObjectImplMove::driveRequest: mode byte at +0xA, move id at
 // +0xC, flag/type byte at +0xE (bit 7 = flag, low 7 bits = effect type), and
 // a count byte at +0xF.
 struct CfMoveParam {
@@ -353,7 +343,7 @@ union CfMoveF64Conv {
     f64 d;
 };
 
-// Position object returned by driver vtable slot 0x128 (MoveImplDriveRequest reads
+// Position object returned by driver vtable slot 0x128 (CfObjectImplMove::driveRequest reads
 // float fields at +0xC, +0x1C, +0x2C).
 struct CfMovePosObj {
     u8 _00_0B[0xc];               // 0x00-0x0b
@@ -364,7 +354,7 @@ struct CfMovePosObj {
     f32 field_0x2C;               // 0x2c
 };
 
-// Object attached at CfObjectImplMoveObj::field_0x1C (MoveImplResetFull clears a
+// Object attached at CfObjectImplMove::mLinkEff (CfObjectImplMove::resetFull clears a
 // flag word at +0xb0 and sets bit 0x40 of the word at +0x68).
 struct CfMoveField1CObj {
     u8 _00_67[0x68];              // 0x00-0x67
@@ -374,7 +364,7 @@ struct CfMoveField1CObj {
 };
 
 // Event/effect state block bound at actor +0x3F60 (embedded sub-object's
-// +0xc4 pointer). Fields read by MoveImplRepositionEffect / MoveImplGroundProbeB.
+// +0xc4 pointer). Fields read by CfObjectImplMove::repositionEffect / CfObjectImplMove::groundProbeB.
 struct CfMoveEvt60 {
     u8 _00_0B[0xc];               // 0x00-0x0b
     u32 field_0xC;                // 0xc (flag word; bit 30 probed)
@@ -425,7 +415,7 @@ struct CfMoveF139Result {
 };
 
 // Object referenced by the embedded sub-object's +0xc4 pointer
-// (MoveImplDispatchEvent probes bit 0x2 of its +0x4ec word).
+// (CfObjectImplMove::dispatchEvent probes bit 0x2 of its +0x4ec word).
 struct CfMoveC4Obj {
     u8 _00_73[0x374];
     u32 field_374;                // 0x374 (compared against 5)
@@ -434,7 +424,7 @@ struct CfMoveC4Obj {
 };
 
 // Event object behind the embedded sub-object's +0x98 registration slot
-// (actor +0x3f34), as dispatched by MoveImplPresentEffect: slots 0x40/0x44 manage the
+// (actor +0x3f34), as dispatched by CfObjectImplMove::presentEffect: slots 0x40/0x44 manage the
 // cached effect handle, the +0x7a4 flag word gates the query, +0x14ac is a
 // fallback result object, and +0x760..0x768 is a presentation position triple.
 class CfMoveEvt98 {
@@ -456,7 +446,7 @@ public:
     u32 field_0x14AC;                 // 0x14ac (fallback result object)
 };
 
-// Contact parameter block handed to MoveImplGroundProbeB.
+// Contact parameter block handed to CfObjectImplMove::groundProbeB.
 struct CfMoveContact {
     u8 _00_09[0xa];
     u8 field_0xA;                 // 0xa (request mode byte)
@@ -491,7 +481,7 @@ public:
 };
 
 // Wide view of the handler object embedded at actor +0x08 (used by
-// MoveImplDispatchStart case bodies): flag word at +0x1528 gates a slot-0x20
+// CfObjectImplMove::dispatchStart case bodies): flag word at +0x1528 gates a slot-0x20
 // dispatch whose argument is that same word.
 class CfMoveHandlerWide {
 public:
@@ -524,7 +514,7 @@ public:
     virtual void* h30(u32 id);   // index 10 -> vtable 0x30
 };
 
-// Event parameter block handed to MoveImplDispatchEvent / MoveImplDispatchStart:
+// Event parameter block handed to CfObjectImplMove::dispatchEvent / CfObjectImplMove::dispatchStart:
 // event id halfword at +0xc, presentation halfword at +0x2e, flag word +0x30.
 struct CfMoveEvtParam {
     u8 _00_0C[0xc];
@@ -535,7 +525,7 @@ struct CfMoveEvtParam {
     u32 field_30;
 };
 
-// 0x20-byte request buffer built on the stack by MoveImplDispatchEvent and handed to
+// 0x20-byte request buffer built on the stack by CfObjectImplMove::dispatchEvent and handed to
 // aiRingPrepend. Bytes 0x04-0x11 are cleared by one memset, then individual
 // fields are stored.
 struct CfMoveAcReqBody {
@@ -557,7 +547,7 @@ struct CfMoveAcReq {
     u8 _18_1F[8];
 };
 
-// Wide view of the vf29C() item (MoveImplDispatchEvent clears bit groups of +0x74).
+// Wide view of the vf29C() item (CfObjectImplMove::dispatchEvent clears bit groups of +0x74).
 struct CfMoveVf29CX74 {
     u8 _00_73[0x74];
     u32 field_74;
@@ -575,10 +565,10 @@ struct CfActorMstBlock {
     u32 field_afc;                // 0x3E7C
 };
 
-// Actor object reached via CfObjectImplMoveObj::field_0x18; carries the
+// Actor object reached via CfObjectImplMove::mActor; carries the
 // field_04 sub-object (b20/b30) and the embedded move sub-object at +0x3e9c.
 // vtable slots 0x298 (index 164) / 0x29c (index 165) / 0x2c4 (index 175) are
-// dispatched from MoveImplSyncBattleRoster / MoveImplSweepReposition. Never instantiated, so no
+// dispatched from CfObjectImplMove::syncBattleRoster / CfObjectImplMove::sweepReposition. Never instantiated, so no
 // vtable is emitted.
 class CfActorObj {
 public:
@@ -633,7 +623,7 @@ public:
     virtual void* f171(); virtual void* f172(); virtual void* f173();
     virtual void f174();
     virtual void vf2C4(void* a, f32 x, f32 y, f32 z);  // index 175 -> vtable 0x2c4
-    // Fillers up to the slots dispatched by MoveImplDriveTransition's partner tail.
+    // Fillers up to the slots dispatched by CfObjectImplMove::driveTransition's partner tail.
     virtual void* f176(); virtual void* f177(); virtual void* f178(); virtual void* f179();
     virtual void* f180(); virtual void* f181(); virtual void* f182(); virtual void* f183();
     virtual void* f184(); virtual void* f185(); virtual void* f186(); virtual void* f187();
@@ -700,101 +690,24 @@ public:
     CfEmbeddedSubObj_3E9C sub;             // 0x3E9C (embedded move sub-object)
 };
 
-// Main object manipulated by this TU's func_* helpers: vtable at 0x00
-// (implicit), embedded callback source at 0x0c, driver sub-object at 0x14,
-// actor object at 0x18, init fields at 0x1c-0x24, opaque buffer at 0x28
-// (address taken by MoveImplUpdateState). Never instantiated, so no vtable is
-// emitted. With -RTTI on, declared index N -> vtable offset (N+2)*4.
-class CfObjectImplMoveObj {
-public:
-    virtual ~CfObjectImplMoveObj();         // index 0  -> vtable 0x08
-    virtual void vf0C();                    // index 1
-    virtual void vf10();                    // index 2
-    virtual void vf14();                    // index 3
-    virtual void vf18();                    // index 4
-    virtual void vf1C();                    // index 5
-    virtual void vf20();                    // index 6
-    virtual void vf24();                    // index 7
-    virtual void vf28();                    // index 8
-    virtual void vf2C();                    // index 9
-    virtual void vf30(u32 a, u32 b);        // index 10 -> vtable 0x30
-    virtual void vf34();                    // index 11
-    virtual void vf38();                    // index 12
-    virtual void vf3C();                    // index 13
-    virtual u32 vf40(u32 a);                // index 14 -> vtable 0x40
-    virtual void vf44();                    // index 15
-    virtual int vf48();                     // index 16 -> vtable 0x48
-    virtual void vf4C();                    // index 17
-    virtual void vf50();                    // index 18
-    virtual void vf54();                    // index 19
-    virtual void vf58();                    // index 20
-    virtual void vf5C();                    // index 21
-    virtual void vf60();                    // index 22
-    virtual void vf64();                    // index 23
-    virtual void vf68();                    // index 24
-    virtual void vf6C();                    // index 25
-    virtual void vf70(void* a = 0);         // index 26 -> vtable 0x70
-    virtual void vf74();                    // index 27
-    virtual void vf78();                    // index 28
-    virtual void vf7C();                    // index 29
-    virtual void vf80();                    // index 30 -> vtable 0x80
-    virtual void vf84(void* a);             // index 31 -> vtable 0x84
-    virtual void vf88();                    // index 32
-    virtual void vf8C();                    // index 33
-    virtual void vf90();                    // index 34
-    virtual void vf94(u32 a);               // index 35 -> vtable 0x94
-    virtual void vf98(u32 a);               // index 36 -> vtable 0x98
-    virtual void vf9C();                    // index 37
-    virtual void vfA0();                    // index 38
-    virtual void vfA4();                    // index 39
-    virtual void vfA8();                    // index 40
-    virtual void vfAC();                    // index 41
-    virtual void vfB0();                    // index 42
-    virtual void vfB4();                    // index 43
-    virtual void vfB8();                    // index 44
-    virtual void vfBC();                    // index 45
-    virtual void vfC0();                    // index 46
-    virtual void vfC4();                    // index 47
-    virtual void vfC8();                    // index 48
-    virtual void vfCC();                    // index 49
-    virtual void vfD0();                    // index 50
-    virtual void vfD4();                    // index 51 -> vtable 0xd4
-    virtual void vfD8();                    // index 52 -> vtable 0xd8
-    virtual void vfDC();                    // index 53 -> vtable 0xdc
-    virtual void vfE0();                    // index 54 -> vtable 0xe0
-    virtual CfMoveFieldE4* vfE4();          // index 55 -> vtable 0xe4
-
-    // Layout fields (vptr implicit at 0x00 from the virtuals above)
-    void* field_0x04;             // 0x04 (request word stored by MoveImplBindDriver)
-    u8 _08_0B[4];                 // 0x08-0x0b
-    u8 field_0x0C[0x8];           // 0x0c-0x13 embedded callback source
-    CfObjectImplMoveSubObj* mSubObj;  // 0x14
-    CfActorObj* field_0x18;       // 0x18
-    CfMoveField1CObj* field_0x1C; // 0x1c (attached flag-word object)
-    u32 field_0x20;               // 0x20
-    f32 field_0x24;               // 0x24
-    u8 field_0x28[0x10];          // 0x28 (opaque; address taken)
-    void SweepReposition();
-};
-
 struct CfMoveEnumList {
     u8 _pad00[0x620];                          // 0x00-0x61F
     u32 field_620;                             // 0x620
 };
 
-// First word of the CBattleManager::CBattleMan_FetchVisionObj result (MoveImplSyncBattleRoster).
+// First word of the CBattleManager::CBattleMan_FetchVisionObj result (CfObjectImplMove::syncBattleRoster).
 struct CfMoveBMId {
     u32 field_0;                               // 0x00
 };
 
 // CBattleManager::CBattleMan_FetchVisionObj result view reading the flag word at +0x824
-// (MoveImplDriveTransition probes bit 11).
+// (CfObjectImplMove::driveTransition probes bit 11).
 struct CfMoveBM824 {
     u8 _00_823[0x824];                         // 0x00-0x823
     u32 field_824;                             // 0x824 (flag word; bit 11)
 };
 
-// Result of the embedded sub-object's slot 0x218 (MoveImplDriveTransition knockback
+// Result of the embedded sub-object's slot 0x218 (CfObjectImplMove::driveTransition knockback
 // scaling): signed halfword at +0x28.
 struct CfVf218Result {
     u8 _00_27[0x28];                           // 0x00-0x27
@@ -808,13 +721,13 @@ struct CfVf2A048Result {
 };
 
 // Object returned by the embedded sub-object's slot 0x110: its +0x18 is the
-// bound move-driver object swapped by MoveImplDriveTransition's partner tail.
+// bound move-driver object swapped by CfObjectImplMove::driveTransition's partner tail.
 struct CfBoundObj {
     u8 _00_17[0x18];                           // 0x00-0x17
     void* field_0x18;                          // 0x18 (bound move object)
 };
 
-// Battle-manager gate view for MoveImplDispatchRequest: battle-intro counter halfword
+// Battle-manager gate view for CfObjectImplMove::dispatchRequest: battle-intro counter halfword
 // at +0x20c8 suppresses the 0x27 request while non-zero.
 struct CBattleManagerCcGate {
     u8 _00_20C7[0x20c8];
@@ -845,41 +758,30 @@ void sortEntriesByDistance(void* list, void* value); // canonical (void*,void*) 
 void* getObjectAt(void* list, u32 idx);
 void* findFirstCleanObjectId(void* list);
 
-// The CfObjectImplMove destructor, called directly by the CfObjectImplMoveDtorThunkC /
-// CfObjectImplMoveDtorThunk10 adjusting thunks. The C++ member form would emit the 2-arg
-// dtor ABI (li r4, delete-flag) plus __FPv mangling; the retail thunks are
-// 1-arg tail calls to the unmangled symbol, so keep C linkage here.
-void __dt__Q22cf16CfObjectImplMoveFv(void* self);
 int isBattleStatusActive(void* obj, int id);
 void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
 void CharEffDetachAllSlots(void* effect);
 extern "C" void stopVoiceA(void* self);
-void* Scn_FindCamItem(void* scene, int index);  // scene pose lookup (MoveImplTriggerCamShake)
+void* Scn_FindCamItem(void* scene, int index);  // scene pose lookup (CfObjectImplMove::triggerCamShake)
 }
 void CCharVoiceMan_EnqueueRebindVoice(void* a, void* b, void* c);
 
-// Talk-source getter (cf::CfObjectModel.cpp) and battle-entry helper.
-// Retail symbol is unmangled - keep C linkage.
-extern "C" void MoveImplDispatch204(CfObjectImplMoveObj* self, u32 id);
 
-// Battle-manager helpers dispatched by MoveImplDriveTransition (retail symbols are
+// Battle-manager helpers dispatched by CfObjectImplMove::driveTransition (retail symbols are
 // unmangled; owners: CfObjectImplEne.cpp / CBattleManager.cpp).
 extern "C" void registerBattleActor(void* mgr, void* obj);
 extern "C" void unregisterBattleActor(void* mgr, void* target);
 extern "C" void initBattleActorState(void* mgr, void* actor, u32 param);
-// Voice-manager hook fired at the end of MoveImplDriveTransition's case 8 body.
+// Voice-manager hook fired at the end of CfObjectImplMove::driveTransition's case 8 body.
 void CCharVoiceMan_FlushPendingActorVoice(void* actor);
-// Vision-system refresh (code_800F42AC.cpp), called by MoveImplDriveTransition.
+// Vision-system refresh (code_800F42AC.cpp), called by CfObjectImplMove::driveTransition.
 struct ScMain;
 void ScMain_Reset(ScMain* obj);
-// Battle-status add helper (CActParamAnimGame.cpp), used by MoveImplDriveTransition.
+// Battle-status add helper (CActParamAnimGame.cpp), used by CfObjectImplMove::driveTransition.
 extern "C" void setAnimCount(void* obj, u32 param);
 
-// Event dispatcher defined below in this TU; retail symbol is unmangled, so
-// declare it with C linkage here (the definition below inherits it).
-extern "C" void MoveImplGateEventCmd(void* self, u32 id); // canonical void* form (shared with CfObjectImplPc.hpp)
 // (CBattleManager.cpp): retail symbols are unmangled, so keep C linkage
 // (same pattern as the other imports above).
 extern "C" void* func_800BBC0C(void* objParam);
@@ -897,7 +799,7 @@ struct CfMoveCd460Shake {
     u8 _1C_34[0x34 - 0x1c];
 };
 
-// Parameter block for MoveImplTriggerCamShake: embedded shake data plus a distance
+// Parameter block for CfObjectImplMove::triggerCamShake: embedded shake data plus a distance
 // threshold (0 means derive it from the event object's effect scale).
 struct CfMoveCd460Arg {
     u8 _00_0B[0xc];
@@ -918,7 +820,7 @@ struct CfMoveCd460Pose {
 };
 
 
-// Retail float constants (sdata2 pool) used by MoveImplDriveRequest.
+// Retail float constants (sdata2 pool) used by CfObjectImplMove::driveRequest.
 extern const f32 lbl_eu_80666C88;   // event-object f17() comparison threshold
 extern const f32 lbl_eu_80666C68;   // move-distance base threshold
 extern const f32 lbl_eu_80666C64;   // schedSetStepIntervals second argument
@@ -940,7 +842,7 @@ void Warning(const char* file, int line, const char* fmt, ...);
 // re-mangling the pre-mangled retail name (CPartsChange.hpp convention).
 extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 
-// Volatile here: MoveImplPresentEffect performs a dead reload of this word (retail
+// Volatile here: CfObjectImplMove::presentEffect performs a dead reload of this word (retail
 // keeps the load), so the compiler must not elide it.
 extern volatile u32 gMoveImplEventGate;
 
@@ -958,7 +860,7 @@ extern "C" void aiRingPrepend(void* buf, void* req); // canonical void* form (CV
 extern "C" int CfSoundMan_PlayActorParam(int a, int b, u8* c, float f1, float f2);
 extern "C" void setChildV40__(void* a, void* b);
 void* simGetLeafActData(void* object);
-// MoveImplGroundProbeB shape: ground/screen probe writing the adjusted position and
+// CfObjectImplMove::groundProbeB shape: ground/screen probe writing the adjusted position and
 // taking the source vector plus a float constant. The canonical BE398 declaration
 // lives in CtrlMoveBase.hpp (included here); its int parameters match the other
 // matched callers. Variant call ABIs cast through local fn-pointer typedefs
@@ -967,3 +869,14 @@ void* simGetLeafActData(void* object);
 extern "C" void ScnRes_CopyEntryHead(void* a, int b);
 extern "C" void ScnRes_CopyEntryMid(void* a, int b);
 // (remaining helpers are declared by their owning headers)
+
+// Request parameter handed to the +0x18 slot (CfObjectImplMove::dispatchRequest and
+// the leaf overrides): mode byte at +0xA, an ASCII digit at +0x1C.
+struct CfMoveReqParam {
+    u8 _00_09[0xa];
+    u8 field_A;
+    u8 field_B;
+    f32 field_C_f;                // 0x0c (float-loaded)
+    u8 _10_1B[0xc];
+    char field_1C[8];             // 0x1c (ASCII digit)
+};

@@ -19,14 +19,14 @@ static const f32 sNpcTalkValues[10] = {
 };
 
 // us-800cb118: NPC init - reset the talk index to -1, prepare via
-// MoveImplInitFields, bind the +0x28 voice sub-object to the +0x14 driver, then
+// initFields__Q22cf16CfObjectImplMoveFv, bind the +0x28 voice sub-object to the +0x14 driver, then
 // scan the driver's resource-name string for one of the 10 names in
 // NpcResNames; on a hit dispatch the vtable 0x30 command and record the
 // name index in field_368.
 void NpcImplInit(cf::CfObjectImplNpc* self)
 {
     self->field_368 = -1;
-    MoveImplInitFields(self);
+    initFields__Q22cf16CfObjectImplMoveFv(self);
     if ((self->field_14->field_64 & 0x80000000) != 0) {
         attachOwner(&self->field_28, self->field_14);
     }
@@ -64,12 +64,12 @@ void NpcImplUpdate(cf::CfObjectImplNpc* self)
 
 void NpcImplNoopA(void) {}
 
-// us-800cb288: NPC per-frame update - runs MoveImplStartDispatch, and when the +0x70
+// us-800cb288: NPC per-frame update - runs startDispatch__Q22cf16CfObjectImplMoveFv, and when the +0x70
 // token formats to entry id 2 / param 8 past scenario 0x167, notifies the
 // +0x98 sub-object with the "core" string.
 void NpcImplNotifyEvent(cf::CfObjectImplNpc* self)
 {
-    MoveImplStartDispatch(self);
+    startDispatch__Q22cf16CfObjectImplMoveFv(self);
     u32 out14;
     u32 out10;
     u32 outC;

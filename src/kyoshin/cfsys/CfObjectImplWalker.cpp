@@ -87,7 +87,7 @@ void Walker_SyncBattleFrame(cf::CfObjectImplWalker* self) {
                 if (cast->vfunc54() != 0) self->vf104();
                 if (gmGameFlags & 0x200000) Walker_FinishLeave(self);
             }
-            MoveImplRepositionEffect(self);
+            repositionEffect__Q22cf16CfObjectImplMoveFv(self);
         }
         if (self->field_14->field_90 != 0) {
             self->vfE4()->e10();
@@ -1548,12 +1548,13 @@ extern "C" void* __dt__Q22cf18CfObjectImplWalkerFv(
     return self;
 }
 
-void Walker_VtNoopA0(void) {}
+// cf::CfObjectImpl::noopA8 (inline +0xA8 slot); retail keeps its weak copy here.
+extern "C" void noopA8__Q22cf12CfObjectImplFv(void) {}
 
 void Walker_Adjust0C_6EC0(char* self) { ((void(*)(void*))ObjPc_NotifyVf10_6EC0)(self - 0xc); }
 
 void Walker_Adjust0C_Dtor(char* self) { ((void(*)(void*))__dt__Q22cf18CfObjectImplWalkerFv)(self - 0xc); }
 
-void Walker_Adjust10_FFA0(char* self) { ((void(*)(void*))CfObjectImplMoveClearLinkIfMatch)(self - 0x10); }
+void Walker_Adjust10_FFA0(char* self) { ((void(*)(void*))releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff)(self - 0x10); }
 
 void Walker_Adjust10_Dtor(char* self) { ((void(*)(void*))__dt__Q22cf18CfObjectImplWalkerFv)(self - 0x10); }

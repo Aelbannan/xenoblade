@@ -360,14 +360,14 @@ void tboxUpdateAll(UnkCode8027513C* self) {
     }
 }
 
-// retail: if (self->ptr74 == other) { other->b0 = 0; self->ptr74 = 0; } then tail-call CfObjectImplMoveClearLinkIfMatch
-extern "C" void CfObjectImplMoveClearLinkIfMatch();
+// retail: if (self->ptr74 == other) { other->b0 = 0; self->ptr74 = 0; } then tail-call releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff
+extern "C" void releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff();
 void CfObjectImplTbox_ReleaseLink(void* self, void* other) {
     if (other == ((UnkCode8027513C*)self)->field_0x74) {
         ((cf::CfObjectEff*)other)->mFieldB0 = 0;
         ((UnkCode8027513C*)self)->field_0x74 = 0;
     }
-    CfObjectImplMoveClearLinkIfMatch();
+    releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff();
 }
 
 // If field_0x74 is set and field_0x78 differs from arg, notify the child

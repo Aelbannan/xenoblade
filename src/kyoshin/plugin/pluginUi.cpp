@@ -2,7 +2,7 @@
 #include "kyoshin/plugin/pluginUi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
 #include "kyoshin/CfEnumListHolder.hpp"
-#include "kyoshin/cfsys/CfWalkerCore.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "monolib/util.hpp"
 #include "monolib/vm/yvm2.h"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -30,8 +30,9 @@ void ui_mesGetArts(VMThread* pThread) {
     int num2 = vmArgIntGet(3, vmArgPtrGet(pThread, 2));
 }
 
-extern "C" bool hasAnyFlags(UiFlags* self, u32 mask) {
-    return (self->flags & mask) != 0;
+// cf::CfObjectImpl's +0x40 slot (the move impls' vtables point here).
+bool cf::CfObjectImpl::hasAnyFlags(u32 mask) {
+    return (mFlags & mask) != 0;
 }
 
 // winTalk: open a talk window. Script args: (window id, text). The window id
@@ -62,8 +63,8 @@ int winTalkWait(VMThread* pThread) {
     } else {
         PcBattleTalkObj* obj =
             (PcBattleTalkObj*)dynamic_cast<cf::CfObjectPc*>(cf::CfGameManager::getPlayer(0));
-        // Probe vf40 (+0x40) on the +0x3ED4 walker sub-object: nonzero while busy.
-        if (obj->field_3ED4->vf40(0x8000) != 0) {
+        // The +0x3ED4 walker is busy while its 0x8000 flag is up.
+        if (obj->field_3ED4->hasAnyFlags(0x8000)) {
             vmWaitModeSet(pThread);
         }
     }

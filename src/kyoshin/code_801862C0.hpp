@@ -89,7 +89,7 @@ struct Vec3f {
 
 #include "monolib/math/CVec3.hpp"
 
-// Map object proxy: real vtable at lbl_eu_8052AC98 (size 0xF0+). Slots at
+// Map object proxy: real vtable at __vt__Q22cf16CfObjectImplMove (size 0xF0+). Slots at
 // 0xA8/0xAC/0xB8/0xBC/0xDC/0x150/0x154 are the map helpers used by
 // ArtsSelect_SpawnRow. Dummy slots are named unkXX to avoid pad pattern
 // but the layout matches retail exactly (84 virtuals through 0x154).

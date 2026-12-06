@@ -893,11 +893,11 @@ void ObjPc_InitLink_5998(cf::CfObjectImplPc* self);
 
 extern "C" {
 void ObjPc_NotifyVf10_6EC0(void* self);
-void CfObjectImplMoveClearLinkIfMatch(void* self);
+void releaseEffect__Q22cf16CfObjectImplMoveFPQ22cf11CfObjectEff(void* self);
 void ObjPc_BattleStartReset_969C(void* self);
 void Walker_DispatchBattleSub(cf::CfObjectImplWalker* self);
 void Walker_FinishLeave(cf::CfObjectImplWalker* self);
-void MoveImplRepositionEffect(void* self);
+void repositionEffect__Q22cf16CfObjectImplMoveFv(void* self);
 void ObjPc_BattleChangeDriver_5B00(void);
 extern "C" void updatePosition(void* self);
 void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);

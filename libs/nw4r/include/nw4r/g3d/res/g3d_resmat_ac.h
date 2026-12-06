@@ -1,0 +1,705 @@
+#ifndef NW4R_G3D_RES_RES_MAT_AC_H
+#define NW4R_G3D_RES_RES_MAT_AC_H
+// ResMat accessors (debug "_ac" header). Included at the end of
+// g3d_resmat.h. Game code builds without NDEBUG, so the assertions below are
+// live there and report this file name and their line. Retail lines: the
+// ResGenMode resource macro 175 (0xAF) and its GXGetCullMode check 223 (0xDF),
+// ResMatMisc's macro 243 (0xF3) and ResMat's macro 621 (0x26D). Retail also
+// keeps the other material classes (ResMatChan, ResMatPix, ResTexPlttInfo, ...)
+// here between them; they still live in g3d_resmat.h without their checks.
+
+namespace nw4r {
+namespace g3d {
+
+class ResGenMode : public ResCommon<ResGenModeData> {
+public:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    NW4R_G3D_RESOURCE_FUNC_DEF_AC(ResGenMode, 0x3);
+
+    ResGenMode CopyTo(void* pDst) const;
+
+    void GXSetNumTexGens(u8 num);
+    void GXSetNumChans(u8 num);
+    void GXSetNumTevStages(u8 num);
+    void GXSetNumIndStages(u8 num);
+    void GXSetCullMode(GXCullMode mode);
+
+    u8 GXGetNumTexGens() const {
+        return IsValid() ? ptr()->nTexGens : 0;
+    }
+
+    u8 GXGetNumChans() const {
+        return IsValid() ? ptr()->nChans : 0;
+    }
+
+    u8 GXGetNumTevStages() const {
+        return IsValid() ? ptr()->nTevs : 0;
+    }
+
+    u8 GXGetNumIndStages() const {
+        return IsValid() ? ptr()->nInds : 0;
+    }
+
+    GXCullMode GXGetCullMode() const {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        NW4R_ASSERT(IsValid());
+        return IsValid() ? ptr()->cullMode : GX_CULL_ALL;
+    }
+
+    void EndEdit() {}
+};
+
+class ResMatMisc : public ResCommon<ResMatMiscData> {
+public:
+
+
+
+
+
+
+
+
+
+
+
+    NW4R_G3D_RESOURCE_FUNC_DEF_AC(ResMatMisc, 0x3);
+
+    ResMatMisc CopyTo(void* pDst) const;
+
+    GXBool GXGetZCompLoc() const;
+    int GetLightSetIdx() const;
+    int GetFogIdx() const;
+
+    void GetIndirectTexMtxCalcMethod(GXIndTexMtxID id,
+                                     ResMatMiscData::IndirectMethod* pMethod,
+                                     s8* pLightRef);
+
+    void EndEdit() {}
+};
+
+class ResMat : public ResCommon<ResMatData> {
+public:
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    NW4R_G3D_RESOURCE_FUNC_DEF_AC(ResMat, 0x3);
+
+    void Init();
+
+    bool Bind(const ResFile file);
+    void Release();
+
+    ResMdl GetParent();
+
+    u32 GetID() const {
+        return ref().id;
+    }
+
+    ResGenMode GetResGenMode() {
+        return ResGenMode(&ref().genMode);
+    }
+
+    ResMatMisc GetResMatMisc() {
+        return ResMatMisc(&ref().misc);
+    }
+
+    ResTev GetResTev();
+    ResTev GetResTev() const;
+
+    u32 GetNumResTexPlttInfo() const {
+        return ref().numResTexPlttInfo;
+    }
+
+    ResTexPlttInfo GetResTexPlttInfo(u32 id) {
+        ResTexPlttInfoData* pData =
+            ofs_to_ptr<ResTexPlttInfoData>(ref().toResTexPlttInfo);
+
+        return ResTexPlttInfo(&pData[id]);
+    }
+
+    ResMatDLData* GetResMatDLData() {
+        return ofs_to_ptr<ResMatDLData>(ref().toResMatDLData);
+    }
+    const ResMatDLData* GetResMatDLData() const {
+        return ofs_to_ptr<ResMatDLData>(ref().toResMatDLData);
+    }
+
+    ResMatPix GetResMatPix() {
+        return ResMatPix(&GetResMatDLData()->dlPix);
+    }
+    const ResMatPix GetResMatPix() const {
+        return ResMatPix(const_cast<ResPixDL*>(&GetResMatDLData()->dlPix));
+    }
+
+    ResMatTevColor GetResMatTevColor() {
+        return ResMatTevColor(&GetResMatDLData()->dlTevColor);
+    }
+
+    ResMatIndMtxAndScale GetResMatIndMtxAndScale() {
+        return ResMatIndMtxAndScale(&GetResMatDLData()->dlIndMtxAndScale);
+    }
+
+    ResMatTexCoordGen GetResMatTexCoordGen() {
+        return ResMatTexCoordGen(&GetResMatDLData()->dlTexCoordGen);
+    }
+
+    ResTlutObj GetResTlutObj() {
+        return ResTlutObj(&ref().tlutObjData);
+    }
+
+    ResTexObj GetResTexObj() {
+        return ResTexObj(&ref().texObjData);
+    }
+
+    ResTexSrt GetResTexSrt() {
+        return ResTexSrt(&ref().texSrtData);
+    }
+
+    ResMatChan GetResMatChan() {
+        return ResMatChan(&ref().chan);
+    }
+
+    ResMatFur GetResMatFur();
+    void* GetResUserData();
+};
+
+} // namespace g3d
+} // namespace nw4r
+
+#endif

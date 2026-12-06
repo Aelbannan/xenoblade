@@ -27,19 +27,6 @@ extern const f32 lbl_eu_805247B4[];
 // .sdata pointers to the node/material-name strings (loaded via r13, SDA21).
 extern const char* lbl_eu_80663C58; // node name passed to ResMdl::GetResNode
 extern const char* lbl_eu_80663C5C; // material-name needle for strstr
-// Resource/assert strings referenced by MdlMouthBindModel. Sized so MWCC picks the
-// retail addressing: sda21 for the <=8-byte .sdata args, absolute lis/addi for
-// the .data file/fmt strings.
-extern const char lbl_eu_8056E1C8[0x1D0]; // Panic file (GetResNode assert)
-extern const char lbl_eu_8056E1A8[0x20];  // Panic fmt
-extern const char lbl_eu_8056E194[0x11];  // Panic file (node-null assert)
-extern const char lbl_eu_8056E178[0x1A];  // Panic fmt
-extern const char lbl_eu_80663910[0x8];   // Panic arg (.sdata)
-extern char lbl_eu_80663C6C[0x4];   // Panic arg (.sdata)
-extern const char lbl_eu_8056E068[0x10];  // Panic file (material assert)
-extern const char lbl_eu_8056E04C[0x1A];  // Panic fmt
-extern const char lbl_eu_806638E8[0x7];   // Panic arg (.sdata)
-extern char lbl_eu_80663C68[0x4];   // Panic arg (.sdata)
 
 // Mouth-anim helpers are C-linkage free functions in retail (unmangled names
 // in config/*/symbols.txt); the defining CMdlMouth.cpp owns these one true

@@ -3,6 +3,7 @@
 #include <nw4r/types_nw4r.h>
 
 #include <revolution/GX.h>
+#include <nw4r/db/db_assert.h>
 
 /******************************************************************************
  *
@@ -41,6 +42,56 @@
     }                                                                          \
                                                                                \
     const TDATA& ref() const {                                                 \
+        return *ptr();                                                         \
+    }                                                                          \
+                                                                               \
+    bool operator==(const TCLS& rOther) const {                                \
+        return ptr() == rOther.ptr();                                          \
+    }                                                                          \
+                                                                               \
+    bool operator!=(const TCLS& rOther) const {                                \
+        return ptr() != rOther.ptr();                                          \
+    }
+
+/**
+ * Common functions for resource classes declared in the debug accessor
+ * ("_ac") headers. Game code builds without NDEBUG, so these checks are live
+ * there: the constructor asserts the data alignment and ref() panics with
+ * "%s::%s: Object not valid." when the object is empty. Both report the
+ * "_ac" header and the line the macro is used on. Every ref() of a class
+ * shares one class-name literal (retail links a single copy per class, used by
+ * the const and non-const ref() of every TU), so the name comes from one
+ * inline function rather than a literal in each ref().
+ */
+#ifdef NDEBUG
+#define NW4R_G3D_ASSERT_VALID_OBJ(TCLS) ((void)0)
+#else
+#define NW4R_G3D_ASSERT_VALID_OBJ(TCLS)                                        \
+    if (!IsValid())                                                            \
+    nw4r::db::Panic(__FILE__, __LINE__, "%s::%s: Object not valid.",            \
+                    ResClassName(), __FUNCTION__)
+#endif
+
+#define NW4R_G3D_RESOURCE_FUNC_DEF_AC(TCLS, ALIGN)                             \
+    NW4R_G3D_RESOURCE_FUNC_DEF_AC_IMPL(TCLS, TCLS##Data, ALIGN)
+
+#define NW4R_G3D_RESOURCE_FUNC_DEF_AC_IMPL(TCLS, TDATA, ALIGN)                 \
+    static const char* ResClassName() { return #TCLS; }                        \
+                                                                               \
+    explicit TCLS(void* p = NULL) : nw4r::g3d::ResCommon<TDATA>(p) {          \
+        NW4R_ASSERT(!((u32)p & ALIGN));                                        \
+    }                                                                          \
+                                                                               \
+    /* MWCC parses deferred inline bodies last-declared first, so declaring */ \
+    /* the const overload first puts the non-const __FUNCTION__ ("ref") */     \
+    /* ahead of the const one in .sdata, as in retail. */                      \
+    const TDATA& ref() const {                                                 \
+        NW4R_G3D_ASSERT_VALID_OBJ(TCLS);                                       \
+        return *ptr();                                                         \
+    }                                                                          \
+                                                                               \
+    TDATA& ref() {                                                             \
+        NW4R_G3D_ASSERT_VALID_OBJ(TCLS);                                       \
         return *ptr();                                                         \
     }                                                                          \
                                                                                \

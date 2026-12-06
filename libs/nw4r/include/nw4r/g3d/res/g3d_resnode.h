@@ -78,105 +78,11 @@ struct ResNodeData : ResNodeDataTypedef {
     math::_MTX34 invModelMtx; // at 0xA0
 };
 
-class ResNode : public ResCommon<ResNodeData>, public ResNodeDataTypedef {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResNode);
-
-    void PatchChrAnmResult(ChrAnmResult* pResult) const;
-    void CalcChrAnmResult(ChrAnmResult* pResult) const;
-
-    ResName GetResName() const {
-        const ResNodeData& r = ref();
-
-        if (r.name != 0) {
-            return NW4R_G3D_OFS_TO_RESNAME(&r, r.name);
-        }
-
-        return ResName(NULL);
-    }
-
-    u32 GetID() const {
-        if (IsValid()) {
-            return ptr()->id;
-        }
-
-        return 0;
-    }
-
-    u32 GetMtxID() const {
-        if (IsValid()) {
-            return ptr()->mtxID;
-        }
-
-        return 0;
-    }
-
-    bool IsVisible() const {
-        if (IsValid()) {
-            return ptr()->flags & ResNodeData::FLAG_VISIBLE;
-        }
-
-        return false;
-    }
-
-    void SetVisibility(bool visible) {
-        if (!IsValid()) {
-            return;
-        }
-
-        if (visible) {
-            ptr()->flags |= ResNodeData::FLAG_VISIBLE;
-        } else {
-            ptr()->flags &= ~ResNodeData::FLAG_VISIBLE;
-        }
-    }
-
-    Billboard GetBillboardMode() const {
-        if (IsValid()) {
-            return ptr()->bbmode;
-        }
-
-        return BILLBOARD_OFF;
-    }
-
-    const math::VEC3& GetTranslate() const {
-        return ref().translate;
-    }
-
-    ResNode GetParentNode() {
-        return ofs_to_obj<ResNode>(ref().toParentNode);
-    }
-    ResNode GetParentNode() const {
-        return ofs_to_obj<ResNode>(ref().toParentNode);
-    }
-
-    ResNode GetChildNode() {
-        return ofs_to_obj<ResNode>(ref().toChildNode);
-    }
-    ResNode GetChildNode() const {
-        return ofs_to_obj<ResNode>(ref().toChildNode);
-    }
-
-    ResNode GetNextSibling() {
-        return ofs_to_obj<ResNode>(ref().toNextSibling);
-    }
-    ResNode GetNextSibling() const {
-        return ofs_to_obj<ResNode>(ref().toNextSibling);
-    }
-
-    ResNode GetPrevSibling() {
-        return ofs_to_obj<ResNode>(ref().toPrevSibling);
-    }
-    ResNode GetPrevSibling() const {
-        return ofs_to_obj<ResNode>(ref().toPrevSibling);
-    }
-
-    void* GetResUserData();
-
-    void EndEdit() {}
-};
-
 } // namespace g3d
 } // namespace nw4r
+
+// The ResNode class itself (with its debug accessor checks) lives in the
+// "_ac" header, as in retail.
+#include <nw4r/g3d/res/g3d_resnode_ac.h>
 
 #endif

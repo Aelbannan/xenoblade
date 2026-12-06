@@ -1090,35 +1090,18 @@ void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mtxs) {
             for (u32 i = 0; i < count; i++) {
                 nw4r::g3d::ResNode node =
                     nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(i);
-                if (node.ptr() == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E194, 0x2C, lbl_eu_8056E178,
-                                    &lbl_eu_80663910, &lbl_eu_80663918);
-                }
-                const char* name;
-                if (node.ptr()->name != 0) {
-                    name = node.GetResName().GetName();
-                } else {
-                    name = NULL;
-                }
-                nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(name);
-                if (srcNode.ptr() == NULL) continue;
-                nw4r::g3d::ResNode found = srcNode;
-                if (found.ptr() == NULL) {
-                    nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-                }
-                u32 mtxID = found.ptr() ? found.ptr()->mtxID : 0;
+                nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(node.GetName());
+                if (!srcNode.IsValid()) continue;
                 // Even slot: source model's live world matrix; odd slot:
                 // caller's output matrix at the same mtxID. The counter is
                 // re-read between the two stores (retail dataflow).
                 u16 n = self->field_0x149E;
                 ((nw4r::math::MTX34**)self->field_0x1498)[n] =
-                    &srcArray[mtxID];
+                    &srcArray[srcNode.GetMtxID()];
                 self->field_0x149E = n + 1;
-                if (node.ptr() == NULL) {
-                    nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-                }
+
                 n = self->field_0x149E;
-                ((nw4r::math::MTX34**)self->field_0x1498)[n] = &mtxs[mtxID];
+                ((nw4r::math::MTX34**)self->field_0x1498)[n] = &mtxs[node.GetMtxID()];
                 self->field_0x149E = n + 1;
             }
         }
@@ -1143,36 +1126,16 @@ void scnImN4SyncShadow(CScnItemModelNw4r* self, nw4r::math::MTX34* mtxs) {
                 for (u32 i = 0; i < count; i++) {
                     nw4r::g3d::ResNode node =
                         nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(i);
-                    if (node.ptr() == NULL) {
-                        nw4r::db::Panic(lbl_eu_8056E194, 0x2C,
-                                        lbl_eu_8056E178, &lbl_eu_80663910,
-                                        &lbl_eu_80663918);
-                    }
-                    const char* name;
-                    if (node.ptr()->name != 0) {
-                        name = node.GetResName().GetName();
-                    } else {
-                        name = NULL;
-                    }
-                    nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(name);
-                    if (srcNode.ptr() == NULL) continue;
-                    nw4r::g3d::ResNode found = srcNode;
-                    if (found.ptr() == NULL) {
-                        nw4r::db::Panic(lbl_eu_80529678, 0x53,
-                                        lbl_eu_80529658);
-                    }
-                    u32 mtxID = found.ptr() ? found.ptr()->mtxID : 0;
+                    nw4r::g3d::ResNode srcNode = srcMdl.GetResNode(node.GetName());
+                    if (!srcNode.IsValid()) continue;
                     u16 n = self->field_0x149C;
                     ((nw4r::math::MTX34**)self->field_0x1494)[n] =
-                        &srcArray[mtxID];
+                        &srcArray[srcNode.GetMtxID()];
                     self->field_0x149C = n + 1;
-                    if (node.ptr() == NULL) {
-                        nw4r::db::Panic(lbl_eu_80529678, 0x53,
-                                        lbl_eu_80529658);
-                    }
+
                     n = self->field_0x149C;
                     ((nw4r::math::MTX34**)self->field_0x1494)[n] =
-                        &mtxs[mtxID];
+                        &mtxs[node.GetMtxID()];
                     self->field_0x149C = n + 1;
                 }
             }
@@ -1582,8 +1545,7 @@ bool  scnImN4LinkList2(CScnItemModelNw4r* self, CScnItemModelNw4r* other,
 // scnImN4FwdByName: resolve `name` in the model resource and forward the
 // node's +0xC value to the owner vtable-0xC0 slot (param, nodeVal, arg6);
 // 0 when the owner's +0x3E4 busy flag is set or the node is absent. The
-// second null test is retail's redundant validity assert reusing the first
-// compare's CR flags.
+// second null test is ResNode::GetID's own validity assert.
 u32  scnImN4FwdByName(CScnItemModelNw4r* self, u32 param,
                    const char* name, u32 arg6) {
     if (self->field_04->field_0x3E4 != 0) {
@@ -1593,9 +1555,6 @@ u32  scnImN4FwdByName(CScnItemModelNw4r* self, u32 param,
         nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(name);
     if (node.ptr() == 0) {
         return 0;
-    }
-    if (node.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
     }
     return ((CScnItemModelNw4rVtbl*)self)->v46(
         param, node.GetID(), arg6);
@@ -1805,7 +1764,7 @@ void  scnImN4UpdateMatFade(CScnItemModelNw4r* self, f32 param) {
             for (u32 i = 0; i < numMats; i++) {
                 nw4r::g3d::ScnMdl::CopiedMatAccess access(
                     (nw4r::g3d::ScnMdl*)self->field_0x147C, i);
-                nw4r::g3d::ResMat mat =
+                const nw4r::g3d::ResMat mat =
                     nw4r::g3d::ResMdl(self->field_0x146C).GetResMat(i);
                 nw4r::g3d::ResTev tev =
                     nw4r::g3d::ResMdl(self->field_0x146C).GetResTev(i);
@@ -1817,19 +1776,9 @@ void  scnImN4UpdateMatFade(CScnItemModelNw4r* self, f32 param) {
                 genMode.GXSetNumTevStages(tev.GetNumTevStages());
                 nw4r::g3d::ResMatPix pix =
                     access.GetResMatIndMtxAndScaleEx();
-                if (mat.ptr() == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E068, 0x26D, lbl_eu_8056E04C,
-                                    &lbl_eu_806638E8, &lbl_eu_806638F0);
-                }
-                nw4r::g3d::ResMatPix resPix =
-                    (mat.ptr()->toResMatDLData != 0)
-                        ? nw4r::g3d::ResMatPix(
-                              &((nw4r::g3d::ResMatDLData*)((u8*)mat.ptr() +
-                                                           mat.ptr()->toResMatDLData))
-                                    ->dlPix)
-                        : nw4r::g3d::ResMatPix(0);
+                nw4r::g3d::ResMatPix resPix = mat.GetResMatPix();
                 if (((u32)resPix.ptr() & 0x1F) != 0) {
-                    nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, lbl_eu_8056E078);
+                    nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, (const char*)lbl_eu_8056E078);
                 }
                 GXBlendMode blendMode;
                 GXBlendFactor srcFactor, dstFactor;
@@ -1862,25 +1811,14 @@ void  scnImN4UpdateMatFade(CScnItemModelNw4r* self, f32 param) {
         for (u32 i = 0; i < numMats; i++) {
             nw4r::g3d::ScnMdl::CopiedMatAccess access(
                 (nw4r::g3d::ScnMdl*)self->field_0x147C, i);
-            nw4r::g3d::ResMat mat =
+            const nw4r::g3d::ResMat mat =
                 nw4r::g3d::ResMdl(self->field_0x146C).GetResMat(i);
             nw4r::g3d::ResTev tev =
                 nw4r::g3d::ResMdl(self->field_0x146C).GetResTev(i);
-            if (mat.ptr() == NULL) {
-                nw4r::db::Panic(lbl_eu_8056E068, 0x26D, lbl_eu_8056E04C,
-                                &lbl_eu_806638E8, &lbl_eu_806638F0);
-            }
-            // Live DL pix block (ofs_to_ptr fold: NULL offset yields a null
-            // resource); retail asserts 32-byte alignment.
-            nw4r::g3d::ResMatPix pix =
-                (mat.ptr()->toResMatDLData != 0)
-                    ? nw4r::g3d::ResMatPix(
-                          &((nw4r::g3d::ResMatDLData*)((u8*)mat.ptr() +
-                                                       mat.ptr()->toResMatDLData))
-                                ->dlPix)
-                    : nw4r::g3d::ResMatPix(0);
+            // Live DL pix block; retail asserts its 32-byte alignment.
+            nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
             if (((u32)pix.ptr() & 0x1F) != 0) {
-                nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, lbl_eu_8056E078);
+                nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, (const char*)lbl_eu_8056E078);
             }
             // Read the material's current blend state back.
             GXBlendMode blendMode;
@@ -1985,11 +1923,7 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
         }
         nw4r::g3d::ResNode rnode =
             nw4r::g3d::ResMdl(self->field_0x146C).GetResNode((u32)node->id);
-        if (rnode.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-        }
-        nw4r::math::MTX34* worldMtx =
-            worldMtxBase + (rnode.ptr() != NULL ? rnode.GetMtxID() : 0);
+        nw4r::math::MTX34* worldMtx = worldMtxBase + rnode.GetMtxID();
         if (node->field_0x1E & 1) {
             node->vecB = ml::CVec3::zero;
             node->vecA.x = worldMtx->m[0][3];
@@ -2167,25 +2101,6 @@ CScnItemModel824* __dt__804871B0(CScnItemModel824* self, int deleting) {
 
 // simProbeVfunc2C: reference-chain busy query (defined in CScnItemModel.cpp).
 
-// Object-returning node-name select: mirrors nw4r GetResName()'s
-// early-return-over-an-object shape, which resists MWCC's
-// default-init + conditional-assign fold (pointer-returning forms fold).
-namespace {
-struct StrPtr8048B3F0 {
-    const char* p;
-};
-} // namespace
-static inline StrPtr8048B3F0 NodeStrOf(nw4r::g3d::ResNodeData* data) {
-    if (data->name != 0) {
-        StrPtr8048B3F0 s;
-        s.p = (const char*)data + data->name;
-        return s;
-    }
-    StrPtr8048B3F0 z;
-    z.p = 0;
-    return z;
-}
-
 // scnImN4GetHidByNm: scan the +0x824 entry table for the entry whose resource
 // node (by id) has the string at node+8 matching `name`; return the entry's
 // hidden flag (flags bit 3). Reports "handled" (1) when the reference chain
@@ -2201,14 +2116,7 @@ int  scnImN4GetHidByNm(CScnItemModelNw4r* self, const char* name) {
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(it->field_0);
         if (node.ptr() != 0) {
-            if (node.ptr() == 0) {
-                nw4r::db::Panic(lbl_eu_8056E194, 0x2C, lbl_eu_8056E178,
-                                &lbl_eu_80663910, &lbl_eu_80663918);
-            }
-            // Struct-return select: forces MWCC's two-branch lowering
-            // (test / add / branch-over / li) instead of the default-init
-            // form (li before the test).
-            const char* nodeName = NodeStrOf(node.ptr()).p;
+            const char* nodeName = node.GetName();
             if (strcmp(nodeName, name) == 0) {
                 return (it->flags >> 3) & 1;
             }
@@ -2218,16 +2126,9 @@ int  scnImN4GetHidByNm(CScnItemModelNw4r* self, const char* name) {
     return 1;
 }
 
-// Dead-assert call for scnImN4FindNodeByName's node-table scan (inline helper).
-static inline void Panic8048B3F0() {
-    nw4r::db::Panic(lbl_eu_8056E194, 0x2C, lbl_eu_8056E178,
-                    &lbl_eu_80663910, &lbl_eu_80663918);
-}
-
 // scnImN4FindNodeByName: scan the +0x824 node table (count at +0x828) for an entry
-// whose resolved node name matches `name`. Always returns 1. The redundant
-// null assert after the null-continue is retail's dead second check reusing
-// the first compare's CR flags (see scnImN4MtxByName).
+// whose resolved node name matches `name`. Always returns 1. The null assert
+// after the null-continue is ResNode::GetName's ref() check.
 int  scnImN4FindNodeByName(CScnItemModelNw4r* self, const char* name) {
     // End recomputed each iteration (retail reloads both fields).
     for (CScnItemModel824Entry* entry =
@@ -2240,10 +2141,7 @@ int  scnImN4FindNodeByName(CScnItemModelNw4r* self, const char* name) {
         if (node.ptr() == 0) {
             continue;
         }
-        if (node.ptr() == 0) {
-            Panic8048B3F0();
-        }
-        if (strcmp(NodeStrOf(node.ptr()).p, name) == 0) {
+        if (strcmp(node.GetName(), name) == 0) {
             return 1;
         }
     }
@@ -2259,17 +2157,7 @@ const char*  scnImN4GetNodeName(CScnItemModelNw4r* self, u32 index) {
     CScnItemModel824Entry* entries = (CScnItemModel824Entry*)self->member824.field_0;
     CScnItemModel824Entry* sel = entries + index;
     nw4r::g3d::ResMdl mdl(self->field_0x146C);
-    nw4r::g3d::ResNode node = mdl.GetResNode(sel->field_0);
-    if (node.ptr() == NULL) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2C, lbl_eu_8056E178,
-                        &lbl_eu_80663910, &lbl_eu_80663918);
-    }
-    nw4r::g3d::ResNodeData* data = node.ptr();
-    s32 name = data->name;
-    if (name != 0) {
-        return (const char*)data + name;
-    }
-    return NULL;
+    return mdl.GetResNode(sel->field_0).GetName();
 }
 
 // scnImN4SetNodeVis: set the visibility bit (entry flags bit 3) for the node at
@@ -2319,8 +2207,7 @@ u32  scnImN4GetHidByIx(CScnItemModelNw4r* self, u32 index) {
 
 // scnImN4MtxByName: like scnImN4MtxByIdx, but the node is resolved by name via
 // TexMan_FindNode_0AF4 (the model resource's ResMdl handle). Null name or absent
-// node -> 0; the second null check is retail's redundant assert reusing
-// the first compare's CR flags.
+// node -> 0; the second null check is ResNode::GetMtxID's own assert.
 nw4r::math::MTX34*  scnImN4MtxByName(CScnItemModelNw4r* self, const char* name) {
     if (name == 0) {
         return 0;
@@ -2329,31 +2216,23 @@ nw4r::math::MTX34*  scnImN4MtxByName(CScnItemModelNw4r* self, const char* name) 
     if (node.ptr() == 0) {
         return 0;
     }
-    if (node.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-    }
-    nw4r::math::MTX34* base =
-        ((nw4r::g3d::ScnMdlSimple*)self->field_0x147C)->GetWldMtxArray();
-    return base + node.GetMtxID();
+    u32 mtxID = node.GetMtxID();
+    return ((nw4r::g3d::ScnMdlSimple*)self->field_0x147C)->GetWldMtxArray() + mtxID;
 }
 
 // scnImN4MtxByIdx: resolve the node at `index` in the model resource and
 // return a pointer to its world-matrix slot in the scene object's
 // per-node world-matrix array (indexed by the node's mtxID, 0x30 bytes
-// each). Absent node -> 0; the second null check is retail's redundant
-// assert reusing the first compare's CR flags.
+// each). Absent node -> 0; the second null check is ResNode::GetMtxID's
+// own assert.
 nw4r::math::MTX34*  scnImN4MtxByIdx(CScnItemModelNw4r* self, u32 index) {
     nw4r::g3d::ResNode node =
         nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(index);
     if (node.ptr() == 0) {
         return 0;
     }
-    if (node.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-    }
-    nw4r::math::MTX34* base =
-        ((nw4r::g3d::ScnMdlSimple*)self->field_0x147C)->GetWldMtxArray();
-    return base + node.GetMtxID();
+    u32 mtxID = node.GetMtxID();
+    return ((nw4r::g3d::ScnMdlSimple*)self->field_0x147C)->GetWldMtxArray() + mtxID;
 }
 
 // Node/shadow assert + warning strings (.data).
@@ -2443,15 +2322,11 @@ void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
 }
 
 // scnImN4NodeIdByNm: resolve a named node in the model resource and return its
-// id. Absent node -> -1; then a redundant validity assert (retail keeps the
-// second check, reusing the first compare's CR flags) before GetID.
+// id. Absent node -> -1; ResNode::GetID then repeats its own validity assert.
 int  scnImN4NodeIdByNm(const CScnItemModelNw4r* self, const char* name) {
     nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(self->field_0x146C).GetResNode(name);
     if (node.ptr() == 0) {
         return -1;
-    }
-    if (node.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
     }
     return node.GetID();
 }
@@ -2551,26 +2426,11 @@ void  scnImN4SyncCamFlg(CScnItemModelNw4r* self, u32 param) {
     }
 }
 
-// Helper: resolve the node name string (ResNodeData self-relative +8 name
-// offset), or null when the offset is absent. Returns a 4-byte name handle
-// (mirrors the nw4r ResName wrapper) so MWCC materialises the retail's
-// branchy select (cmpwi/beq/add/b/li 0) instead of if-converting to a
-// preloaded default.
-static inline CScnItemModelNw4rName resolveNodeName(
-    nw4r::g3d::ResNodeData* data) {
-    if (data->name != 0) {
-        CScnItemModelNw4rName n = {(const char*)data + data->name};
-        return n;
-    }
-    CScnItemModelNw4rName n = {0};
-    return n;
-}
-
 // scnImN4SetNodeHid: set/clear the per-node "hidden" flag (entry flags bit 3)
 // for the node whose name matches `name` in the +0x824 table. Notifies the
 // reference chain (simNotifyVfunc28) first, then scans the table resolving each
-// entry's node (the redundant null assert after the null-continue is retail's
-// dead second check reusing the first compare's CR flags); on a name match,
+// entry's node (the null assert after the null-continue is ResNode::GetName's
+// ref() check); on a name match,
 // syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
 void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
     ((CScnItemModel*)self)->CScnItemModel::vfunc28((u32)name, flag);
@@ -2581,12 +2441,7 @@ void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
         nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(self->field_0x146C)
                                       .GetResNode(entry->field_0);
         if (node.ptr() != 0) {
-            if (node.ptr() == 0) {
-                nw4r::db::Panic(lbl_eu_8056E194, 0x2C, lbl_eu_8056E178,
-                                &lbl_eu_80663910, &lbl_eu_80663918);
-            }
-            nw4r::g3d::ResNodeData* data = node.ptr();
-            if (strcmp(resolveNodeName(data).p, name) == 0) {
+            if (strcmp(node.GetName(), name) == 0) {
                 volatile u16* flags = &entry->flags;
                 if (flag ^ ((*flags >> 3) & 1)) {
                     if (flag != 0) {
@@ -2991,14 +2846,8 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
         nw4r::g3d::ResMdl resMdl(self->field_0x146C);
         nw4r::g3d::ResNode node = resMdl.GetResNode(spScnImN4NodeName);
         if (node.ptr() != 0) {
-            if (node.ptr() == 0) {
-                nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
-            }
             self->field_0x14A0 = node.GetID();
             scnImN4AddFrameId(self, self->field_0x14A0);
-            if (node.ptr() == 0) {
-                nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-            }
             nw4r::math::MTX34* worldMtx =
                 ((nw4r::g3d::ScnMdlSimple*)self->field_0x147C)->GetWldMtxArray() +
                 node.GetMtxID();
@@ -3052,16 +2901,12 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
         for (u32 i = 0; i < numMats; i++) {
             nw4r::g3d::ScnMdl::CopiedMatAccess access(
                 (nw4r::g3d::ScnMdl*)self->field_0x147C, i);
-            nw4r::g3d::ResMat mat = resMdl.GetResMat(i);
+            const nw4r::g3d::ResMat mat = resMdl.GetResMat(i);
             nw4r::g3d::ResTev tev = resMdl.GetResTev(i);
             bool kColorPath = true;
-            if (mat.ptr() == 0) {
-                nw4r::db::Panic(lbl_eu_8056E068, 0x26D, lbl_eu_8056E04C,
-                                &lbl_eu_806638E8, &lbl_eu_806638F0);
-            }
             nw4r::g3d::ResMatPix pix = mat.GetResMatPix();
             if (((u32)pix.ptr() & 0x1F) != 0) {
-                nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, lbl_eu_8056E078);
+                nw4r::db::Panic(lbl_eu_8056E0A0, 0x154, (const char*)lbl_eu_8056E078);
             }
             _GXBlendMode blendMode;
             _GXBlendFactor srcFac, dstFac;
@@ -3196,9 +3041,6 @@ extern "C" void scnImN4SetShadowNd(CScnItemModelNw4r* self, const char* name, u3
     if (node.ptr() == 0) {
         return;
     }
-    if (node.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
-    }
     s32 nodeId = node.GetID();
     if (enable != 0) {
         for (u32 i = 0; i < 2; i++) {
@@ -3252,9 +3094,6 @@ extern "C" void scnImN4StampShadNd(CScnItemModelNw4r* self, const char* name,
     nw4r::g3d::ResNode node = mdl.GetResNode(name);
     if (node.ptr() == 0) {
         return;
-    }
-    if (node.ptr() == 0) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
     }
     s32 nodeId = node.GetID();
     for (int i = 0; i < 2; i++) {
@@ -3322,7 +3161,7 @@ extern "C" void vfunc4C__13CScnItemModelFv();
 extern "C" void vfuncBC__13CScnItemModelFv();
 extern "C" void getResData__13CScnItemModelFv();
 extern "C" void calcView__8CScnItemFv(); // weak CScnItem default (CScnItem.hpp)
-extern "C" u32 lbl_eu_8056DE80[386] = {
+extern "C" u32 lbl_eu_8056DE80[115] = {
     (u32)&lbl_eu_806624C0, 0x00000000, (u32)&__dt__17CScnItemModelNw4rFv, (u32)&scnImN4UpdateVis, (u32)&calcView__8CScnItemFv, (u32)&scnImN4UpdateXform,
     (u32)&scnImN4GetResName, (u32)&getResData__13CScnItemModelFv, (u32)&scnImN4GetTblCnt, (u32)&scnImN4GetNodeName, (u32)&scnImN4SetNodeHid, (u32)&scnImN4GetHidByNm,
     (u32)&scnImN4SetNodeVis, (u32)&scnImN4GetHidByIx, (u32)&scnImN4FindNodeByName, (u32)&scnImN4MtxByName, (u32)&scnImN4MtxByIdx, (u32)&scnImN4NodeIdByNm,
@@ -3342,8 +3181,14 @@ extern "C" u32 lbl_eu_8056DE80[386] = {
     (u32)&ExecCallbackB__Q34nw4r3g3d18ICalcWorldCallbackFPQ34nw4r3g3d13WorldMtxManipQ34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld, (u32)&ExecCallbackC__Q34nw4r3g3d18ICalcWorldCallbackFPQ34nw4r4math5MTX34Q34nw4r3g3d6ResMdlPQ34nw4r3g3d16FuncObjCalcWorld, 0x4E573452, 0x3A506F69, 0x6E746572, 0x20457272,
     0x6F720A66, 0x756E6328, 0x3D257029, 0x20697320, 0x6E6F7420, 0x76616C69,
     0x6420706F, 0x696E7465, 0x722E0000, 0x6733645F, 0x616E6D6F, 0x626A2E68,
-    0x00000000, 0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E, 0x6F742076,
-    0x616C6964, 0x2E000000, 0x6733645F, 0x7265736D, 0x61745F61, 0x632E6800,
+    0x00000000,
+};
+
+// 0x8056E04C-0x8056E078 and 0x8056E178-0x8056E1E0 are the ResMat/ResNode
+// accessor assertion strings, emitted by the compiler from g3d_resmat_ac.h /
+// g3d_resnode_ac.h (weak, so they land at the end of this .data until the
+// other g3d accessor checks below are real inline code too).
+extern "C" u32 lbl_eu_8056E078[64] = {
     0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E202128,
     0x28753332, 0x29702026, 0x20307831, 0x66290000, 0x6733645F, 0x7265736D,
     0x61745F61, 0x632E6800, 0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E,
@@ -3354,11 +3199,10 @@ extern "C" u32 lbl_eu_8056DE80[386] = {
     0x6F742076, 0x616C6964, 0x2E000000, 0x00000000, 0x6733645F, 0x7265736D,
     0x646C5F61, 0x632E6800, 0x4E573452, 0x3A466169, 0x6C656420, 0x61737365,
     0x7274696F, 0x6E202128, 0x28753332, 0x29702026, 0x20307833, 0x29000000,
-    0x6733645F, 0x7265736D, 0x646C5F61, 0x632E6800, 0x25733A3A, 0x25733A20,
-    0x4F626A65, 0x6374206E, 0x6F742076, 0x616C6964, 0x2E000000, 0x6733645F,
-    0x7265736E, 0x6F64655F, 0x61632E68, 0x00000000, 0x4E573452, 0x3A466169,
-    0x6C656420, 0x61737365, 0x7274696F, 0x6E204973, 0x56616C69, 0x64282900,
-    0x6733645F, 0x7265736E, 0x6F64655F, 0x61632E68, 0x00000000, 0x00000000,
+    0x6733645F, 0x7265736D, 0x646C5F61, 0x632E6800,
+};
+
+extern "C" u32 lbl_eu_8056E1E0[170] = {
     0x4E573452, 0x3A466169, 0x6C656420, 0x61737365, 0x7274696F, 0x6E204973,
     0x56616C69, 0x64282900, 0x6733645F, 0x7265736E, 0x6F64655F, 0x61632E68,
     0x00000000, 0x52657355, 0x73657244, 0x61746100, 0x25733A3A, 0x25733A20,

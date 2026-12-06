@@ -59,20 +59,12 @@ extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CMdlAnmEyeModel* model) {
     u32 flag;
     u32 i;
     for (i = 0; i < num; i++) {
-        nw4r::g3d::ResMat mat =
+        const nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(model->field_0x146C)
                 .GetResMat(i);
-        if (!mat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, lbl_eu_80663C98);
-        }
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, sLeftEyeMaterialPrefix)) {
-            if (!mat.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                                lbl_eu_806638E8, lbl_eu_80663C98);
-            }
-            self->field_08[self->field_1C] = mat.ref().id;
+            self->field_08[self->field_1C] = mat.GetID();
             s32 n = self->field_1C + 1;
             self->field_18[self->field_1C] = 0;
             self->field_1C = n;
@@ -81,20 +73,12 @@ extern "C" void EyeAnm_RegisterMats(CMdlAnmEye* self, CMdlAnmEyeModel* model) {
     }
     flag = 1;
     for (j = 0; j < num; j++) {
-        nw4r::g3d::ResMat mat =
+        const nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(model->field_0x146C)
                 .GetResMat(j);
-        if (!mat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, lbl_eu_80663C98);
-        }
         const char* nm = mat.ofs_to_ptr<char>(mat.ref().name);
         if (nm == strstr(nm, mdlAnmUVGetGlobal74())) {
-            if (!mat.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                                lbl_eu_806638E8, lbl_eu_80663C98);
-            }
-            self->field_08[self->field_1C] = mat.ref().id;
+            self->field_08[self->field_1C] = mat.GetID();
             s32 n = self->field_1C + 1;
             self->field_18[self->field_1C] = flag;
             self->field_1C = n;
@@ -178,9 +162,3 @@ extern "C" void EyeAnm_TickBlink(CMdlAnmEye* self) {
         texSrt.SetEffectMtx(2, &mtx);
     }
 }
-
-// [.sdata] 0x80663C98: the "ref" argument of the inline g3d ResCommon
-// assertions above (open: retail places it after __RTTI__10CMdlAnmEye, which
-// MWCC emits at the end of the TU; the bytes return once the assertions are
-// the real inline helper, as in CMdlDynamics).
-extern __declspec(section ".sdata") const char lbl_eu_80663C98[4] = { 'r', 'e', 'f', 0 };

@@ -220,9 +220,6 @@ UNIT_RULES: dict[str, UnitRules] = {
         # Retail split packs .data at align 4 and the NOBITS slices at 8/4;
         # MWCC derives section alignment from the widest member.
         set_data_align=((".data", 4), (".sbss", 4)),
-        # The .sdata "ref" needle is defined under a stand-in spelling (the
-        # retail const char[4] type conflicts with the char[8] va-arg decl).
-        exact_renames=(("sdata_ref_needle", "lbl_eu_80663AA8"),),
     ),
 
     "PowerPC_EABI_Support/src/MSL_C/MSL_Common_Embedded/Math/Double_precision/e_pow.o": UnitRules(

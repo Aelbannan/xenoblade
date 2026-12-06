@@ -15,16 +15,6 @@
 const char* lbl_eu_80663C70 = "JUview";
 const char* lbl_eu_80663C74 = "mtIris";
 
-// Foreign Panic/file/format strings (other TUs' data).
-extern const char lbl_eu_8056E068[];
-extern const char lbl_eu_8056E04C[];
-extern const char lbl_eu_806638E8[];
-extern const char lbl_eu_8056E1C8[];
-extern const char lbl_eu_8056E1A8[];
-extern const char lbl_eu_8056E194[];
-extern const char lbl_eu_8056E178[];
-
-extern "C" char lbl_eu_80663C80[4];  // def below (this TU .sdata, "ref")
 extern "C" nw4r::g3d::ResMdl scnImN4AddFrameId(void* model, int flag);  // CScnItemModel.cpp: model -> ResMdl accessor
 
 
@@ -148,8 +138,6 @@ struct CMdlAnmUVRegVt {
     virtual void v01() = 0;
     virtual void v02() = 0;
     virtual void v03() = 0;
-    virtual void v04() = 0;
-    virtual void v05() = 0;
     virtual const char* v06() = 0;   // vtable 0x18: model name query
 };
 
@@ -160,90 +148,89 @@ struct CMdlAnmUVResModel {
 
 extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
     self->field_04 = model;
-    const char* modelName = ((CMdlAnmUVRegVt*)model)->v06();
-    u32 len = strlen(modelName);
-    if (len == 8) {
-        if (modelName[0] == 'p' && modelName[1] == 'c' && modelName[2] == '0' &&
-            modelName[3] == '6') {
+    // Two model families animate UVs by name: "pc06xxxx" and "np705011".
+    CMdlAnmUVRegVt* vt = (CMdlAnmUVRegVt*)model;
+    if (strlen(vt->v06()) == 8) {
+        if (vt->v06()[0] == 'p' && vt->v06()[1] == 'c' && vt->v06()[2] == '0' &&
+            vt->v06()[3] == '6') {
             self->field_3d = 1;
-            return;
+        } else if (vt->v06()[0] == 'n' && vt->v06()[1] == 'p' && vt->v06()[2] == '7' &&
+                   vt->v06()[3] == '5' && vt->v06()[4] == '0' && vt->v06()[5] == '1' &&
+                   vt->v06()[6] == '0' && vt->v06()[7] == '1') {
+            self->field_3d = 1;
         }
-        if (!(modelName[0] == 'n' && modelName[1] == 'p' && modelName[2] == '7' &&
-              modelName[3] == '5' && modelName[4] == '0' && modelName[5] == '1' &&
-              modelName[6] == '0' && modelName[7] == '1')) {
-            return;
+    }
+
+    // Base pair, stage -1: the prefix node and the base material.
+    nw4r::g3d::ResNode baseNode =
+        nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(lbl_eu_80663C70);
+    if (baseNode.IsValid()) {
+        nw4r::g3d::ResMat baseMat =
+            nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(lbl_eu_80663C74);
+        if (baseMat.IsValid()) {
+            self->field_08[self->field_38] = baseNode.GetID();
+            self->field_18[self->field_38] = baseMat.GetID();
+            self->field_28[self->field_38] = -1;
+            self->field_3c = 1;
+            self->field_38++;
+            scnImN4AddFrameId(model, baseNode.GetID());
         }
-        self->field_3d = 1;
-    } else {
-        return;
     }
 
-    nw4r::g3d::ResMdl mdl(model->field_0x146C);
-    nw4r::g3d::ResNode baseNode = mdl.GetResNode(lbl_eu_80663C74);
-    if (!baseNode.IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 56, lbl_eu_8056E1A8);
-    }
-    const u16 baseNodeId = baseNode.ref().id;
-    nw4r::g3d::ResMat baseMat = mdl.GetResMat(lbl_eu_80663C74);
-    if (!baseMat.IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 56, lbl_eu_8056E1A8);
-    }
-    const u16 baseMatId = baseMat.ref().id;
-
-    // Base pair, stage -1.
-    u32 n = self->field_38;
-    self->field_08[n] = baseNodeId;
-    self->field_18[n] = baseMatId;
-    self->field_28[n] = 0xFFFF;
-    self->field_38 = n + 1;
-    self->field_3c = 1;
-
-    const char* prefix = lbl_eu_80663C70;
-    const u32 nodeSfxOfs = strlen(prefix) + 2;
-    const char* baseName = lbl_eu_80663C74;
-    const u32 matSfxOfs = strlen(baseName) + 2;
-
-    nw4r::g3d::ResMdl scanMdl = scnImN4AddFrameId(model, 0);
-    const u32 nNodes = scanMdl.GetResNodeNumEntries();
+    // Every node "<prefix>NN" pairs with the material "<base>NN" (same two
+    // trailing digits); NN becomes the stage.
+    const u32 sfxOfs = strlen(lbl_eu_80663C70) + 2;
+    const u32 matLen = strlen(lbl_eu_80663C74) + 2;
+    ml::FixStr<16> expect;
+    const u32 nNodes = nw4r::g3d::ResMdl(model->field_0x146C).GetResNodeNumEntries();
     for (u32 i = 0; i < nNodes; i++) {
-        nw4r::g3d::ResNode node = scanMdl.GetResNode(i);
-        if (!node.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E194, 44, lbl_eu_8056E178);
+        nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(i);
+        const char* nodeName = node.GetName();
+        if (nodeName != strstr(nodeName, lbl_eu_80663C70)) {
+            continue;
         }
-        const char* nodeName = node.ofs_to_ptr<char>(node.ref().name);
-        ml::FixStr<16> expect;
-        expect.format("%s%d%d", nodeName);
-            const u32 nMats = scanMdl.GetResMatNumEntries();
-            for (u32 j = 0; j < nMats; j++) {
-                nw4r::g3d::ResMat mat = scanMdl.GetResMat(j);
-            if (!mat.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E068, 0x26D, lbl_eu_8056E04C,
-                                lbl_eu_806638E8, lbl_eu_80663C80);
-            }
+        if (strlen(nodeName) < sfxOfs) {
+            continue;
+        }
+        const char* np = nodeName + sfxOfs;
+        u8 hi = np[-2] - '0';
+        if (hi > 9) {
+            continue;
+        }
+        u8 lo = np[-1] - '0';
+        if (lo > 9) {
+            continue;
+        }
+        expect.format("%s%d%d", lbl_eu_80663C74, np[-2] - '0', np[-1] - '0');
+
+        const u32 nMats = nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
+        for (u32 j = 0; j < nMats; j++) {
+            const nw4r::g3d::ResMat mat = nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(j);
             const char* matName = mat.ofs_to_ptr<char>(mat.ref().name);
-            if (strstr(matName, prefix) != matName) {
+            if (matName != strstr(matName, lbl_eu_80663C74)) {
                 continue;
             }
-            if (strlen(matName) != matSfxOfs) {
+            if (strlen(matName) < matLen) {
                 continue;
             }
-            const char* mp = matName + matSfxOfs;
-            if ((u32)(mp[-2] - '0') > 9 || (u32)(mp[-1] - '0') > 9) {
+            // Retail indexes the material name with the node suffix offset.
+            const char* mp = matName + sfxOfs;
+            u8 mhi = mp[-2] - '0';
+            if (mhi > 9) {
                 continue;
             }
-            const char* np = nodeName + nodeSfxOfs;
-            if ((u32)(np[-2] - '0') > 9 || (u32)(np[-1] - '0') > 9) {
+            u8 mlo = mp[-1] - '0';
+            if (mlo > 9) {
                 continue;
             }
             if (np[-2] != mp[-2] || np[-1] != mp[-1]) {
                 continue;
             }
-            n = self->field_38;
-            self->field_08[n] = node.ref().id;
-            self->field_18[n] = mat.ref().id;
-            self->field_28[n] = (np[-2] - '0') * 10 + (np[-1] - '0');
-            self->field_38 = n + 1;
-            self->field_3c = 1;
+            self->field_08[self->field_38] = node.GetID();
+            self->field_18[self->field_38] = mat.GetID();
+            self->field_28[self->field_38] = (np[-2] - '0') * 10 + (np[-1] - '0');
+            self->field_38++;
+            scnImN4AddFrameId(model, node.GetID());
         }
     }
 
@@ -253,13 +240,6 @@ extern "C" void UVAnm_RegisterPairs(CMdlAnmUV* self, CMdlAnmUVResModel* model) {
         self->field_18[1] = tmp;
     }
 }
-
-// ===== .sdata owned by this TU =====
-// g3d ResCommon assertion "ref" strings (hand-defined until the assertions are the
-// real inline helper). MWCC emits __RTTI__9CMdlAnmUV at the TU end, after these;
-// retail has it between lbl_eu_80663C74 and them (see CMdlAnmEye.cpp).
-extern "C" char lbl_eu_80663C80[4] = "ref";
-extern "C" char lbl_eu_80663C84[4] = "ref";
 
 // retail: lwz r3, lbl_eu_80663C74; blr
 const char* mdlAnmUVGetGlobal74() { return lbl_eu_80663C74; }

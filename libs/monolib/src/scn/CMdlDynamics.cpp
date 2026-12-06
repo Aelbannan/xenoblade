@@ -26,23 +26,10 @@ extern const char lbl_eu_80530D2C[];
 // --- panic strings for the getters below (retail names) ---
 // Fixed-size externs for the .sdata strings: MWCC addresses small (<=8B)
 // extern arrays via sda21 (`li rN, sym@sda21`); incomplete arrays get lis/addi.
-extern const char lbl_eu_8056E194[];  // panic file name (MdlDyn_GetShapeOffset)
-extern const char lbl_eu_8056E178[];  // panic message
-extern const char lbl_eu_80663910[8]; // panic format arg (.sdata, sda21)
-extern char lbl_eu_80663CBC[4]; // panic format arg (.sdata, sda21)
 extern const char lbl_eu_80530DC4[];  // panic file name (MdlDyn_GetEntryCount)
 extern const char lbl_eu_80530DA8[];  // panic message
 extern const char lbl_eu_80530D68[];  // panic format arg
 extern char lbl_eu_80663CC8[4]; // panic format arg (.sdata, sda21)
-extern const char lbl_eu_8056E1C8[];  // panic file name (MdlDyn_GetShapeKind)
-extern const char lbl_eu_8056E1A8[];  // panic message
-extern const char lbl_eu_80529678[];  // panic file name (MdlDyn_GetMatrixIndex)
-extern const char lbl_eu_80529658[];  // panic message
-extern const char lbl_eu_8056E850[];  // panic file name (MdlDyn_ResolveSubData)
-extern const char lbl_eu_8056E834[];  // panic message (MdlDyn_ResolveSubData)
-extern char lbl_eu_80663CB8[4]; // panic format arg (.sdata, sda21, MdlDyn_ResolveSubData)
-extern const char lbl_eu_8056E820[];  // panic file name (MdlDyn_ResolveSubData)
-extern const char lbl_eu_8056E7F8[];  // panic message (MdlDyn_ResolveSubData)
 extern const char lbl_eu_80530D18[];  // panic file name (MdlDyn_FindDictEntry)
 extern const char lbl_eu_80530CFC[];  // panic message (MdlDyn_FindDictEntry)
 extern const char lbl_eu_80530CF0[];  // panic message (MdlDyn_FindDictEntry)
@@ -326,16 +313,10 @@ void MdlDyn_ScanShapes(CMdlDynamics* self) {
             (void*)(unsigned long)((MdlResRoot*)(unsigned long)
                                        self->field_0x4)
                 ->field_0x146C);
-        DynShapeNode* node = (DynShapeNode*)&mdl.GetResNode(i).ref();
-        if (node == NULL) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663CBC);
-        }
+        const nw4r::g3d::ResNode resNode = mdl.GetResNode(i);
+        DynShapeNode* node = (DynShapeNode*)&resNode.ref();
         // Retail asserts the node twice before touching the payload.
-        if (node == NULL) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663CBC);
-        }
+        resNode.ref();
 
         DynShapeData* d;
         if (node->dataOff != 0) {
@@ -354,10 +335,7 @@ void MdlDyn_ScanShapes(CMdlDynamics* self) {
                 ResCommonCheckData(d);
                 if (d->sig[1] == 'C') {
                     // Second accessor pass over the same node.
-                    if (node == NULL) {
-                        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                        lbl_eu_80663910, lbl_eu_80663CBC);
-                    }
+                    resNode.ref();
                     DynShapeData* d2;
                     if (node->dataOff != 0) {
                         d2 = (DynShapeData*)((u8*)node + node->dataOff - 4);
@@ -424,13 +402,9 @@ void MdlDyn_ScanShapes(CMdlDynamics* self) {
                 (void*)(unsigned long)((MdlResRoot*)(unsigned long)
                                            self->field_0x4)
                     ->field_0x146C);
-            nw4r::g3d::ResNode resNode = mdl.GetResNode(idIt[k]);
+            const nw4r::g3d::ResNode resNode = mdl.GetResNode(idIt[k]);
             DynShapeNode* node = (DynShapeNode*)&resNode.ref();
             u32 nodeVal = (u32)node;
-            if (node == NULL) {
-                nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                lbl_eu_80663910, lbl_eu_80663CBC);
-            }
 
             DynShapeData* d;
             if (node->dataOff != 0) {
@@ -1575,12 +1549,9 @@ u32 MdlDyn_IsEnabled(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 3) 
 
 u32 MdlDyn_IsSuspended(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 19) & 1; }
 
+// Out-of-line copy of nw4r::g3d::ResNode::GetMtxID.
 u32 MdlDyn_GetMatrixIndex(const CMdlDynHolder* self) {
-    CMdlDynSub* sub = self->field_0x0;
-    if (sub == 0) {
-        nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-    }
-    return self->field_0x0 != 0 ? self->field_0x0->field_0x10 : 0;
+    return reinterpret_cast<const nw4r::g3d::ResNode*>(self)->GetMtxID();
 }
 
 u32 MdlDyn_IsAnimHeldA(u8* self) { return (((CScnItemModel*)self)->flags7A4 >> 20) & 1; }
@@ -1614,15 +1585,9 @@ void MdlDyn_CopyVec3(u8* self, const void* src) {
     *(float*)((u8*)self + 8) = *(float*)((u8*)src + 8);
 }
 
+// Out-of-line copy of nw4r::g3d::ResNode::GetTranslate.
 u8* MdlDyn_GetShapeOffset(const CMdlDynHolder* self) {
-    // Load the pointer before the assert so the check uses the pre-call value;
-    // the result re-reads the field like retail.
-    CMdlDynSub* sub = self->field_0x0;
-    if (sub == 0) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178, lbl_eu_80663910,
-                        lbl_eu_80663CBC);
-    }
-    return (u8*)self->field_0x0 + 0x38;
+    return (u8*)&reinterpret_cast<const nw4r::g3d::ResNode*>(self)->GetTranslate();
 }
 
 void MdlDyn_QuatToMatrix(Mtx a, const Quaternion* b) {
@@ -1811,24 +1776,15 @@ s32 MdlDyn_PushSphere(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* o
     u32 idx = *idxPtr;
     MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
     nw4r::g3d::ResMdl mdl((void*)(unsigned long)root->field_0x146C);
-    MdlResNodeRaw* node =
-        (MdlResNodeRaw*)&mdl.GetResNode(idx).ref();
-    if (node == 0) {
-        nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-    }
-    u32 n = (node != 0) ? node->field_0x10 : 0;
+    const nw4r::g3d::ResNode node = mdl.GetResNode(idx);
+    u32 n = node.GetMtxID();
 
     // Translation column of the n-th matrix in the array.
     ml::CVec3 center(matrices[n].m[0][3], matrices[n].m[1][3],
                      matrices[n].m[2][3]);
     ml::CVec3 diff = *(ml::CVec3*)pos - center;
 
-    if (node == 0) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                        lbl_eu_80663910, lbl_eu_80663CBC);
-    }
-
-    f32 radius = node->field_0x20;
+    f32 radius = node.ref().scale.x;
     f32 lenSq = nw4r::math::VEC3LenSq((nw4r::math::VEC3*)&diff);
     // Inverted select: `<` with the hit body first lowers to fcmpo+bge
     // (naive `>=` gives fcmpo+cror+bne).
@@ -1915,37 +1871,20 @@ s32 MdlDyn_PushPole(MdlDynObj* obj, nw4r::math::VEC3* pos, nw4r::math::VEC3* out
             // Resolve the element's res node (offset at 0x5C, 4-aligned).
             MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
             nw4r::g3d::ResMdl mdl((void*)(unsigned long)root->field_0x146C);
-            unsigned long raw = (unsigned long)mdl.GetResNode((u32)elem->field_0x0).ptr();
-            u8* node = (u8*)raw;
-            if (node == 0) {
-                nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834,
-                                lbl_eu_80663910, lbl_eu_80663CB8);
-            }
-            u32 off = *(u32*)(node + 0x5C);
-            if (off != 0) {
-                node += off;
-                if ((((u32)node) & 3) != 0) {
-                    nw4r::db::Panic(lbl_eu_8056E820, 0x2c, lbl_eu_8056E7F8);
-                }
-            } else {
-                raw = 0;
-            }
-            if (raw == 0) {
-                nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-            }
-            u32 n = (node != 0) ? *(u32*)(node + 0x10) : 0;
+            nw4r::math::MTX34* anchor =
+                &matrices[mdl.GetResNode((u32)elem->field_0x0).GetParentNode().GetMtxID()];
 
             // Project the XZ point onto the unit circle.
             f32 len = sqrt(radSq);
             f32 inv = 1.0f / len;
-            world.x = world.x * inv * 1.0f;
-            world.z = world.z * inv * 1.0f;
+            world.x = world.x * inv * one;
+            world.z = world.z * inv * one;
 
             // Push the position back out through the matrix chain.
             ml::CVec3 orig = *(ml::CVec3*)pos;
-            PSMTXMultVec(matrices[n].mtx, (const Vec*)(nw4r::math::VEC3*)world, (Vec*)&ret3);
+            PSMTXMultVec(elem->field_0x34.mtx, (const Vec*)(nw4r::math::VEC3*)world, (Vec*)&ret3);
             world = ml::CVec3(*(ml::CVec3*)&ret3);
-            PSMTXMultVec((f32 (*)[4])node, (const Vec*)(nw4r::math::VEC3*)world, (Vec*)&ret4);
+            PSMTXMultVec(anchor->mtx, (const Vec*)(nw4r::math::VEC3*)world, (Vec*)&ret4);
 
             s32 ret = 1;
             *(ml::CVec3*)pos = ml::CVec3(*(ml::CVec3*)&ret4);
@@ -1994,26 +1933,7 @@ void MdlDyn_SolveElem(MdlDynObj* obj, CMdlDynTarget* tgt, nw4r::math::MTX34* mat
                 // Resolve the element's res node (offset at 0x5C, 4-aligned).
                 MdlResRoot* root = (MdlResRoot*)obj->field_0x4;
                 nw4r::g3d::ResMdl mdl((void*)root->field_0x146C);
-                unsigned long raw =
-                    (unsigned long)mdl.GetResNode((u32)e->field_0x0).ptr();
-                u8* node = (u8*)raw;
-                if (node == 0) {
-                    nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834,
-                                    lbl_eu_80663910, lbl_eu_80663CB8);
-                }
-                u32 off = *(u32*)(node + 0x5C);
-                if (off != 0) {
-                    node += off;
-                    if ((((u32)node) & 3) != 0) {
-                        nw4r::db::Panic(lbl_eu_8056E820, 0x2c, lbl_eu_8056E7F8);
-                    }
-                } else {
-                    raw = 0;
-                }
-                if (raw == 0) {
-                    nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-                }
-                u32 n = (raw != 0) ? *(u32*)(node + 0x10) : 0;
+                u32 n = mdl.GetResNode((u32)e->field_0x0).GetParentNode().GetMtxID();
 
                 // Project onto the anchor plane: flatten view-space y, push
                 // back through the element world matrix then the anchor matrix.
@@ -2122,11 +2042,7 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                                               sizeof(CMdlDynEntry))) {
                 MdlResRoot* root = (MdlResRoot*)this->field_0x4;
                 nw4r::g3d::ResMdl mdl((void*)root->field_0x146C);
-                unsigned long raw = (unsigned long)mdl.GetResNode((u32)ent->id).ptr();
-                if (raw == 0) {
-                    nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-                }
-                u32 n = (raw != 0) ? ((MdlResNodeRaw*)raw)->field_0x10 : 0;
+                u32 n = mdl.GetResNode((u32)ent->id).GetMtxID();
                 nw4r::math::MTX34* anchorMtx = matrices + n;
 
                 // Translation column of the anchor matrix.
@@ -2201,27 +2117,9 @@ void CMdlDynamics::Dyn_SolveContacts(nw4r::math::MTX34* matrices) {
                     if (vFlat.y > clipY) {
                         MdlResRoot* root = (MdlResRoot*)this->field_0x4;
                         nw4r::g3d::ResMdl mdl((void*)root->field_0x146C);
-                        nw4r::g3d::ResNode node =
-                            mdl.GetResNode((u32)e->field_0x0);
-                        if (!node.IsValid()) {
-                            nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834,
-                                            lbl_eu_80663910, lbl_eu_80663CB8);
-                        }
-                        nw4r::g3d::ResNodeData* rec = 0;
-                        if (node.ptr()->toParentNode != 0) {
-                            rec = node
-                                      .ofs_to_ptr_raw<nw4r::g3d::ResNodeData>(
-                                          node.ptr()->toParentNode);
-                            if ((((u32)rec) & 3) != 0) {
-                                nw4r::db::Panic(lbl_eu_8056E820, 0x2c,
-                                                lbl_eu_8056E7F8);
-                            }
-                        }
-                        if (rec == 0) {
-                            nw4r::db::Panic(lbl_eu_80529678, 0x53,
-                                            lbl_eu_80529658);
-                        }
-                        u32 n = rec->mtxID;
+                        u32 n = mdl.GetResNode((u32)e->field_0x0)
+                                    .GetParentNode()
+                                    .GetMtxID();
 
                         // Flatten view-space y, push through the world matrix
                         // and the anchor matrix; the penetration vector is
@@ -2367,11 +2265,8 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
     while (i < nw4r::g3d::ResMdl((void*)(unsigned long)root->field_0x146C)
                       .GetResNodeNumEntries()) {
         nw4r::g3d::ResMdl mdl((void*)(unsigned long)root->field_0x146C);
-        DynShapeNode* node = (DynShapeNode*)&mdl.GetResNode(i).ref();
-        if (node == NULL) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663CBC);
-        }
+        const nw4r::g3d::ResNode resNode = mdl.GetResNode(i);
+        DynShapeNode* node = (DynShapeNode*)&resNode.ref();
         DynShapeData* d;
         if (node->dataOff != 0) {
             d = (DynShapeData*)((u8*)node + node->dataOff - 4);
@@ -2410,11 +2305,8 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
                        .GetResNodeNumEntries()) {
                 nw4r::g3d::ResMdl mdl2(
                     (void*)(unsigned long)root->field_0x146C);
-                DynShapeNode* nd = (DynShapeNode*)&mdl2.GetResNode(j).ref();
-                if (nd == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                    lbl_eu_80663910, lbl_eu_80663CBC);
-                }
+                nw4r::g3d::ResNode subNode = mdl2.GetResNode(j);
+                DynShapeNode* nd = (DynShapeNode*)&((const nw4r::g3d::ResNode&)subNode).ref();
                 DynShapeData* dd;
                 if (nd->dataOff != 0) {
                     dd = (DynShapeData*)((u8*)nd + nd->dataOff - 4);
@@ -2439,27 +2331,8 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
 
                 // Resolve the sub-node's embedded data pointer through the
                 // asserted offset accessor (inlined MdlDyn_ResolveSubData shape).
-                if (nd == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834,
-                                    lbl_eu_80663910, lbl_eu_80663CB8);
-                }
-                u8* q;
-                {
-                    u32 off = ((CMdlDynSub*)nd)->field_0x5C;
-                    if (off != 0) {
-                        q = (u8*)nd + off;
-                        if (((u32)q & 3) != 0) {
-                            nw4r::db::Panic(lbl_eu_8056E820, 0x2c,
-                                            lbl_eu_8056E7F8);
-                        }
-                    } else {
-                        q = NULL;
-                    }
-                }
-                if (q == NULL) {
-                    nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                    lbl_eu_80663910, lbl_eu_80663CBC);
-                }
+                const nw4r::g3d::ResNode parent = subNode.GetParentNode();
+                u8* q = (u8*)&parent.ref();
 
                 DynShapeData* d2;
                 {
@@ -2604,33 +2477,16 @@ extern "C" void MdlDyn_BuildLists(CMdlDynamics* self,
         }
     }
 }
+// Out-of-line copy of nw4r::g3d::ResNode::GetID.
 u32 MdlDyn_GetShapeKind(const CMdlDynHolder* self) {
-    CMdlDynSub* sub = self->field_0x0;
-    if (sub == NULL) {
-        nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
-    }
-    return self->field_0x0 ? self->field_0x0->field_0xC : 0;
+    return reinterpret_cast<const nw4r::g3d::ResNode*>(self)->GetID();
 }
-// Returns the sub-object's embedded data pointer: reads an offset at 0x5C on
-// the sub-object and resolves it against the base (asserted 4-aligned).
+
+// Out-of-line copy of nw4r::g3d::ResNode::GetParentNode.
 u8* MdlDyn_ResolveSubData(CMdlDynHolder* self) {
-    if (self->field_0x0 == 0) {
-        nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834, lbl_eu_80663910,
-                        lbl_eu_80663CB8);
-    }
-    CMdlDynSub* sub = self->field_0x0;
-    u32 off = sub->field_0x5C;
-    u8* ret;
-    if (off != 0) {
-        ret = (u8*)sub + off;
-        if (((u32)ret & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_8056E820, 0x2c, lbl_eu_8056E7F8);
-        }
-    } else {
-        ret = 0;
-    }
-    return ret;
+    return (u8*)reinterpret_cast<nw4r::g3d::ResNode*>(self)->GetParentNode().ptr();
 }
+
 
 
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
@@ -2646,11 +2502,8 @@ extern "C" __declspec(align(4)) const char lbl_eu_80524870[0x18] = {
 };  // " in \"%s\" on line %d.\n\0" + 2B pad
 
 // [.sdata] 0x80663CB0-0x80663CD0 (32B): RTTI locator + "ref" param strings.
-// The last "ref" slot carries 4 zero pad bytes (retail +0x1C tail); merging
-// them into a non-zero object keeps them in .sdata (a plain zero-init array
-// would land in .sbss).
-extern char lbl_eu_80663CB8[4] = { 'r','e','f',0 };
-extern char lbl_eu_80663CBC[4] = { 'r','e','f',0 };
+// The first two "ref" strings are ResNode::ref()'s __FUNCTION__ (emitted by
+// the compiler); the rest are still hand-placed.
 extern char lbl_eu_80663CC0[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CC4[4] = { 'r','e','f',0 };
 extern char lbl_eu_80663CC8[4] = { 'r','e','f',0 };

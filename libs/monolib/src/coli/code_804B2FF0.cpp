@@ -31,14 +31,6 @@ extern "C" int ColiProcessSegmentPair(const CColiQueryNode*, const void*, int);
 // pre-mangled retail symbol like the sibling sinit helpers do.
 extern "C" void __ct__8CProcessFv(CProcess* self);
 
-// node-lookup helpers below
-// arrays get 32-bit lis/addi addressing, the small ones sda21).
-extern char lbl_eu_8056E194[];   // Panic file (node-null assert, line 0x2c)
-extern char lbl_eu_8056E178[];   // Panic fmt
-extern char lbl_eu_80529678[];   // Panic file (line 0x53 asserts)
-extern char lbl_eu_80529658[];   // Panic fmt
-extern char lbl_eu_80663910[8];  // assert va arg 1 (sda string)
-extern char lbl_eu_80663AA8[8];  // assert va arg 2 (sda string)
 
 // Model resource holder: nw4r ResMdl handle at +0x146C (node-table source).
 struct CModelRes {
@@ -98,28 +90,14 @@ void ColiFindNodePair(CColiCapsuleNode* self, const char* name,
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(model->resMdl).GetResNode(i);
         if (!(flags & 1)) {
-            if (!node.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                lbl_eu_80663910, lbl_eu_80663AA8);
-            }
-            if (strcmp(name, node.ofs_to_ptr<char>(node.ref().name)) == 0) {
-                if (!node.IsValid()) {
-                    nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-                }
+            if (strcmp(name, node.GetName()) == 0) {
                 self->hd.index = (s16)node.GetMtxID();
                 flags |= 1;
                 if (flags == 3) return;
             }
         }
         if (!(flags & 2)) {
-            if (!node.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                lbl_eu_80663910, lbl_eu_80663AA8);
-            }
-            if (strcmp(name2, node.ofs_to_ptr<char>(node.ref().name)) == 0) {
-                if (!node.IsValid()) {
-                    nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-                }
+            if (strcmp(name2, node.GetName()) == 0) {
                 self->index2 = (s16)node.GetMtxID();
                 flags |= 2;
                 if (flags == 3) return;
@@ -400,14 +378,7 @@ void Coli_FindNodeByName(CColiHead* self, const char* name, const CModelRes* mod
     for (int i = 0; i < num; i++) {
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(model->resMdl).GetResNode(i);
-        if (!node.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663AA8);
-        }
-        if (strcmp(name, node.ofs_to_ptr<char>(node.ref().name)) == 0) {
-            if (!node.IsValid()) {
-                nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-            }
+        if (strcmp(name, node.GetName()) == 0) {
             self->index = (s16)node.GetMtxID();
             return;
         }
@@ -571,14 +542,7 @@ void Coli_FindNodeRecord(CColiHead* self, const char* name, const CModelRes* mod
     for (int i = 0; i < num; i++) {
         nw4r::g3d::ResNode node =
             nw4r::g3d::ResMdl(model->resMdl).GetResNode(i);
-        if (!node.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663AA8);
-        }
-        if (strcmp(name, node.ofs_to_ptr<char>(node.ref().name)) == 0) {
-            if (!node.IsValid()) {
-                nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-            }
+        if (strcmp(name, node.GetName()) == 0) {
             g_coliNodeIndex = (s16)node.GetMtxID();
             g_coliHalfExtent->ax = v->v.x;
             g_coliHalfExtent->ay = v->v.y - v->v.z;
@@ -1084,12 +1048,6 @@ extern "C" void Coli_CopyBoneMtx(CColiHead* hd, CColiMtxOut* dst, CColiMgr* mgr)
 }
 
 // ===== Dissolved retail data =====
-// .sdata 0x80663AA8..0x80663AB0: assert needle.
-// "ref" needle: defined under a legal stand-in spelling (the retail-sized
-// const char[4] type conflicts with the char[8] va-arg decl above); renamed
-// to lbl_eu_80663AA8 by UNIT_RULES exact_renames.
-enum { sdata_ref_needle_size = 4 };
-extern __declspec(section ".sdata") __attribute__((aligned(8))) const char sdata_ref_needle[sdata_ref_needle_size] = "ref";
 // .data 0x8056F3C0..0x8056F3FC: per-type spec walk tables (step size, payload
 // size, dispatch class), indexed by entry type by the CColiProc unit.
 s16 ColiSpecEntryStep[10] = { 4, 0x10, 0xC, 0x18, 0x30, 8, 0x3C, 0x14, 0x18, 0 };

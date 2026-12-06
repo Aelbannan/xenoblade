@@ -80,8 +80,6 @@ extern const char* lbl_eu_80663960; // user-data dictionary key B
 extern const char lbl_eu_80663968[];
 extern const char lbl_eu_8066396C[];
 extern const char lbl_eu_80663970[];
-extern const char lbl_eu_80529658[];
-extern const char lbl_eu_80529678[];
 extern const char lbl_eu_80530CF0[];
 extern const char lbl_eu_80530CFC[];
 extern const char lbl_eu_80530D18[];

@@ -32,41 +32,6 @@ struct ResGenModeData {
     GXCullMode cullMode; // at 0x4
 };
 
-class ResGenMode : public ResCommon<ResGenModeData> {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResGenMode);
-
-    ResGenMode CopyTo(void* pDst) const;
-
-    void GXSetNumTexGens(u8 num);
-    void GXSetNumChans(u8 num);
-    void GXSetNumTevStages(u8 num);
-    void GXSetNumIndStages(u8 num);
-    void GXSetCullMode(GXCullMode mode);
-
-    u8 GXGetNumTexGens() const {
-        return IsValid() ? ptr()->nTexGens : 0;
-    }
-
-    u8 GXGetNumChans() const {
-        return IsValid() ? ptr()->nChans : 0;
-    }
-
-    u8 GXGetNumTevStages() const {
-        return IsValid() ? ptr()->nTevs : 0;
-    }
-
-    u8 GXGetNumIndStages() const {
-        return IsValid() ? ptr()->nInds : 0;
-    }
-
-    GXCullMode GXGetCullMode() const {
-        return IsValid() ? ptr()->cullMode : GX_CULL_ALL;
-    }
-
-    void EndEdit() {}
-};
-
 /******************************************************************************
  *
  * ResMatMisc
@@ -94,23 +59,6 @@ struct ResMatMiscData {
     u8 PADDING_0x3;                        // at 0x3
     u8 indirect_method[GX_ITM_2 + 1];      // at 0x4
     s8 normal_map_ref_light[GX_ITM_2 + 1]; // at 0x8
-};
-
-class ResMatMisc : public ResCommon<ResMatMiscData> {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResMatMisc);
-
-    ResMatMisc CopyTo(void* pDst) const;
-
-    GXBool GXGetZCompLoc() const;
-    int GetLightSetIdx() const;
-    int GetFogIdx() const;
-
-    void GetIndirectTexMtxCalcMethod(GXIndTexMtxID id,
-                                     ResMatMiscData::IndirectMethod* pMethod,
-                                     s8* pLightRef);
-
-    void EndEdit() {}
 };
 
 /******************************************************************************
@@ -553,84 +501,11 @@ public:
     f32 GetLyrRate(u32 layer) const;
 };
 
-class ResMat : public ResCommon<ResMatData> {
-public:
-    NW4R_G3D_RESOURCE_FUNC_DEF(ResMat);
-
-    void Init();
-
-    bool Bind(const ResFile file);
-    void Release();
-
-    ResMdl GetParent();
-
-    u32 GetID() const {
-        return ref().id;
-    }
-
-    ResGenMode GetResGenMode() {
-        return ResGenMode(&ref().genMode);
-    }
-
-    ResMatMisc GetResMatMisc() {
-        return ResMatMisc(&ref().misc);
-    }
-
-    ResTev GetResTev();
-    ResTev GetResTev() const;
-
-    u32 GetNumResTexPlttInfo() const {
-        return ref().numResTexPlttInfo;
-    }
-
-    ResTexPlttInfo GetResTexPlttInfo(u32 id) {
-        ResTexPlttInfoData* pData =
-            ofs_to_ptr<ResTexPlttInfoData>(ref().toResTexPlttInfo);
-
-        return ResTexPlttInfo(&pData[id]);
-    }
-
-    ResMatDLData* GetResMatDLData() {
-        return ofs_to_ptr<ResMatDLData>(ref().toResMatDLData);
-    }
-
-    ResMatPix GetResMatPix() {
-        return ResMatPix(&GetResMatDLData()->dlPix);
-    }
-
-    ResMatTevColor GetResMatTevColor() {
-        return ResMatTevColor(&GetResMatDLData()->dlTevColor);
-    }
-
-    ResMatIndMtxAndScale GetResMatIndMtxAndScale() {
-        return ResMatIndMtxAndScale(&GetResMatDLData()->dlIndMtxAndScale);
-    }
-
-    ResMatTexCoordGen GetResMatTexCoordGen() {
-        return ResMatTexCoordGen(&GetResMatDLData()->dlTexCoordGen);
-    }
-
-    ResTlutObj GetResTlutObj() {
-        return ResTlutObj(&ref().tlutObjData);
-    }
-
-    ResTexObj GetResTexObj() {
-        return ResTexObj(&ref().texObjData);
-    }
-
-    ResTexSrt GetResTexSrt() {
-        return ResTexSrt(&ref().texSrtData);
-    }
-
-    ResMatChan GetResMatChan() {
-        return ResMatChan(&ref().chan);
-    }
-
-    ResMatFur GetResMatFur();
-    void* GetResUserData();
-};
-
 } // namespace g3d
 } // namespace nw4r
+
+// The ResMat class itself (with its debug accessor checks) lives in the
+// "_ac" header, as in retail.
+#include <nw4r/g3d/res/g3d_resmat_ac.h>
 
 #endif

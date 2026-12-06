@@ -8,8 +8,6 @@
 extern u8 lbl_eu_804FC548[];   // CfObjectModel_getModelName null placeholder (rodata, 8 bytes)
 extern u8 lbl_eu_80529318[];   // cf::CfObject vtable (retail .data, stored by the model dtor)
 extern u8 __vt__Q22cf8CfObject[];   // cf::CfObjectModel vtable (retail .data)
-extern const char lbl_eu_80529678[];   // Panic file (node-lookup assert, line 0x53)
-extern const char lbl_eu_80529658[];   // Panic fmt (CfObject_findNodeMatrix/53)
 
 namespace nw4r {
 namespace g3d {

@@ -684,3 +684,48 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   TU's .data. The us split now ends CScnItemModel .data at 0x8056DE50, as jp already did.
   CScnItemModel.o still carries a 0xC RTTI base list after the vtable; retail's linker stripped it
   because the kept `__RTTI__13CScnItemModel` copy is CfResPcImpl's.
+
+## NW4R-AC-RESMAT — real g3d ResNode/ResMat accessor checks (2026-12-06)
+
+- ResNode and ResMat (with ResGenMode and ResMatMisc) live in their retail "_ac" headers
+  (`g3d_resnode_ac.h`, `g3d_resmat_ac.h`) and use `NW4R_G3D_RESOURCE_FUNC_DEF_AC`: an aligned ctor
+  assert, `ref()`/`ref() const` that panic with "%s::%s: Object not valid." plus `__FUNCTION__`,
+  and one `ResClassName()` per class (retail links one class-name copy per class). Lines are the
+  retail `__LINE__` immediates (ResGenMode 175, GXGetCullMode check 223, ResMatMisc 243, ResMat 621).
+  The const ref overload is declared first: MWCC parses deferred inline bodies last-declared first,
+  which gives retail's non-const-then-const `__FUNCTION__` order.
+- The hand Panic copies and hand "ref" strings are gone from CMdlMouth, CMdlAnmEye, CMdlAnmUV,
+  CMdlDynamics, CMdlMaterial, CScnItemModelNw4r, CScnTexWorkMan, CScnEffectActNw4r, CScn_80496B0C,
+  code_804B2FF0, CScnMaruShadowNw4r and CfObjectModel. Retail labels were renamed to the compiler
+  names (`@STRING@<accessor>[@0]`, `__FUNCTION__$N`); the `$N` numbers are this tree's and move
+  whenever an earlier header gains or loses a `__FUNCTION__` user, so re-derive them (scratch
+  tool: pair each TU's `__FUNCTION__$N` with its `@STRING@` partner by accessor) after header edits.
+- Open, unreproducible so far: retail puts each TU's `__FUNCTION__` "ref" strings after the TU's
+  weak `__RTTI__`; MWCC (Wii 1.0/1.0a/1.1, GC 3.0a5.2; `-inline` auto/deferred/off, `-ipa`
+  file/off/function, out-of-class inline, templates, `__func__`, `__PRETTY_FUNCTION__`) always
+  emits non-weak objects (locals included) before weak ones. Hexdiff resolves a local by its real
+  object offset, so 12 functions whose code is byte-identical (objdiff 100%) show ◇ instead of ✓
+  (allowed as `lost:`, with this reason). The old hand strings were globals and resolved by name,
+  which hid the same misplacement. Regain: find the source/option that makes these locals sort
+  after weak objects.
+- CScnItemLight's `-ipa off` (a stand-in for its vtable order) makes MWCC emit every parsed
+  inline `__FUNCTION__`, used or not (6 dead "ref" strings, .sdata allowance). Under `-ipa file`
+  unused ones are dropped, as in retail.
+- CScnItemModelNw4r keeps the rest of its g3d assertion strings as hand data
+  (`lbl_eu_8056DE80` vtable + anmobj, `lbl_eu_8056E078` resmat/restev/resmdl, `lbl_eu_8056E1E0`
+  resnode/resuser/resfile/resdict/arithmetic). The ResMat/ResNode ones in between are compiler
+  weak strings now and land at the .data end, so the unit's .data is reordered (allowance). It
+  matches again once ResMdl, ResTev, ResUserData, ResFile, ResDic, AnmObj and math FSqrt checks
+  are real inline code too; that is a tree-wide header change (every TU that hand-codes those
+  checks must drop them in the same landing), the same shape as this one.
+- CMdlMaterial keeps its hand vtable/RTTI: CScnItemModelNw4r embeds it at 0x16C8 through a view
+  struct and calls `__ct__CMdlMaterial`/`__dt__12CMdlMaterialFv` by name, so the real class goes in
+  with CScnItemModelNw4r stage 2b (`__ct__CMdlMaterial` becomes `__ct__12CMdlMaterialFv`,
+  `CMdlMaterialVtable` becomes `__vt__12CMdlMaterial`, `lbl_sd_02` the compiler RTTI).
+- Follow-up fixes in the same pass: CMdlDynamics keeps `MdlDyn_GetShapeKind`/`MdlDyn_ResolveSubData`
+  after `MdlDyn_BuildLists` (defining them earlier let `-inline auto` inline them into
+  `MdlDyn_Update`/`MdlDyn_BuildElem`, which retail calls out of line). `MdlDyn_PushPole` now pushes
+  through `elem+0x34` then the parent node's matrix, as retail does (the old code used the matrix
+  array and the raw node pointer); its objdiff score dips (81→70) because the anchor `mulli` still
+  lands after `sqrt` (retail computes it before), but the unit's net fuzzy rises. CMdlMaterial's
+  context view had `scnMdl` at 0x1470; retail reads 0x147C.

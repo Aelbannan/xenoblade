@@ -234,41 +234,22 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* self, nw4r::g3d::ResNode* nod
     if (node->ptr() == NULL) {
         return;
     }
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                        lbl_eu_80663910, lbl_eu_80663A34);
-    }
-    const char* n1 = node->ofs_to_ptr<char>(node->ref().name);
+    const char* n1 = node->GetName();
     if (strlen(n1) < 5) {
         goto end;
     }
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                        lbl_eu_80663910, lbl_eu_80663A34);
-    }
-    const char* n2 = node->ofs_to_ptr<char>(node->ref().name);
-    // Link pointer for the tail recursion; declared before the gotos so its
-    // live range spans the end: merge like retail.
-    u8* lp;
+    const char* n2 = node->GetName();
     if (memcmp(n2, lbl_eu_80663A18, strlen(lbl_eu_80663A18)) != 0) {
         goto end;
     }
     u32 flag = 1;
     for (u32 i = 2; i < 5; i++) {
-        if (!node->IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663A34);
-        }
-        if (node->ofs_to_ptr<char>(node->ref().name)[i] < '0') {
+        if (node->GetName()[i] < '0') {
             goto fail;
-        }
-        if (!node->IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663A34);
         }
         // Both digit checks share one fail tail: `<= '9'` continues, anything
         // else falls into the shared flag-clear block (retail merges them).
-        if (node->ofs_to_ptr<char>(node->ref().name)[i] <= '9') {
+        if (node->GetName()[i] <= '9') {
             continue;
         }
     fail:
@@ -278,59 +259,18 @@ void EffectActNw4rRegisterNodes(CScnEffectActNw4r* self, nw4r::g3d::ResNode* nod
     if (flag == 0) {
         goto end;
     }
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-    }
     u32 mtxId = node->GetMtxID();
     self->mActs[self->mCount] = (CScnEffectAct*)(self->mpMgr->field_0x147c->field_0xec + mtxId * 0x30);
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                        lbl_eu_80663910, lbl_eu_80663A34);
-    }
-    const char* p = node->ofs_to_ptr<char>(node->ref().name);
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                        lbl_eu_80663910, lbl_eu_80663A34);
-    }
-    const char* q = node->ofs_to_ptr<char>(node->ref().name);
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                        lbl_eu_80663910, lbl_eu_80663A34);
-    }
-    u16 v = (q[2] - '0') * 100 + (node->ofs_to_ptr<char>(node->ref().name)[3] - '0') * 10 + (p[4] - '0');
+    const char* p = node->GetName();
+    const char* q = node->GetName();
+    u16 v = (q[2] - '0') * 100 + (node->GetName()[3] - '0') * 10 + (p[4] - '0');
     self->mIds[self->mCount] = v;
     self->mCount++;
 end:
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834,
-                        lbl_eu_80663910, lbl_eu_80663A30);
-    }
-    // NOTE: retail reads the 0x64 link first, then 0x60 - the reverse of the
-    // header's toChildNode/toNextSibling field order. On a misaligned link the
-    // retail build asserts but recurses with the pointer as-is (no reset).
-    if (node->ptr()->toNextSibling != 0) {
-        lp = (u8*)node->ptr() + node->ptr()->toNextSibling;
-        if (((u32)lp & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_8056E820, 0x2c, lbl_eu_8056E7F8);
-        }
-    } else {
-        lp = NULL;
-    }
-    nw4r::g3d::ResNode child(lp);
-    EffectActNw4rRegisterNodes(self, &child);
-    if (!node->IsValid()) {
-        nw4r::db::Panic(lbl_eu_8056E850, 0x2c, lbl_eu_8056E834,
-                        lbl_eu_80663910, lbl_eu_80663A30);
-    }
-    if (node->ptr()->toChildNode != 0) {
-        lp = (u8*)node->ptr() + node->ptr()->toChildNode;
-        if (((u32)lp & 3) != 0) {
-            nw4r::db::Panic(lbl_eu_8056E820, 0x2c, lbl_eu_8056E7F8);
-        }
-    } else {
-        lp = NULL;
-    }
-    nw4r::g3d::ResNode next(lp);
+    // Retail walks the next sibling first, then the child.
+    nw4r::g3d::ResNode sibling = node->GetNextSibling();
+    EffectActNw4rRegisterNodes(self, &sibling);
+    nw4r::g3d::ResNode next = node->GetChildNode();
     EffectActNw4rRegisterNodes(self, &next);
 }
 

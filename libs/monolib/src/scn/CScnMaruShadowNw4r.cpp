@@ -306,18 +306,12 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     const char* const* names = sMaruShadowJointNames;
     if (self->field_0x2a == 2) {
         nw4r::g3d::ResNode node = mdl.GetResNode(names[5]);
-        if (node.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-        }
-        if (node.ptr() != NULL) {
-            MaruShadowDrawQuad(self, ctx, baseScale, fscale, *(u32*)((char*)node.ptr() + 0x10));
+        if (node.IsValid()) {
+            MaruShadowDrawQuad(self, ctx, baseScale, fscale, node.GetMtxID());
         }
         node = mdl.GetResNode(names[6]);
-        if (node.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-        }
-        if (node.ptr() != NULL) {
-            MaruShadowDrawQuad(self, ctx, baseScale, fscale, *(u32*)((char*)node.ptr() + 0x10));
+        if (node.IsValid()) {
+            MaruShadowDrawQuad(self, ctx, baseScale, fscale, node.GetMtxID());
         }
         return;
     }
@@ -328,12 +322,8 @@ void MaruShadowUpdate(CScnMaruShadowNw4r* self, ShadowCtx* ctx) {
     int n = (self->field_0x2a == 1) ? 1 : 7;
     for (int i = 0; i < n; i++) {
         nw4r::g3d::ResNode node = mdl.GetResNode(names[i]);
-        if (node.ptr() == NULL) {
-            nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-        }
-        if (node.ptr() != NULL) {
-            MaruShadowDrawQuad(self, ctx, baseScale * MaruShadow_scaleTable[i], fscale,
-                          *(u32*)((char*)node.ptr() + 0x10));
+        if (node.IsValid()) {
+            MaruShadowDrawQuad(self, ctx, baseScale * MaruShadow_scaleTable[i], fscale, node.GetMtxID());
         }
     }
 }
@@ -683,10 +673,7 @@ extern "C" void MaruShadowBuildScaleTable(CScnMaruShadowNw4r* shadow, u32* flagA
             nw4r::db::Panic(dicFile, 0x26, dicFmt);
         }
         if (entry != NULL) {
-            if (node.ptr() == NULL) {
-                nw4r::db::Panic(lbl_eu_80529678, 0x53, lbl_eu_80529658);
-            }
-            cur->nodeId = node.ptr() != NULL ? *(u16*)((char*)node.ptr() + 0x10) : 0;
+            cur->nodeId = node.GetMtxID();
             if (entry == NULL) {
                 nw4r::db::Panic(lbl_eu_80530DC4, 0x26, lbl_eu_80530DA8, assertFmt, lbl_eu_80663970);
             }

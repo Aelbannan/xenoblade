@@ -18,20 +18,6 @@ struct ResMdlData;
 // .sdata, retail linker name).
 extern const char* lbl_eu_80663A18;
 
-// Panic strings referenced by EffectActNw4rRegisterNodes's nw4r DB asserts (retail names;
-// global-scope names are not mangled by MWCC).
-extern const char lbl_eu_8056E194[]; // file (node-name assert, line 0x2c)
-extern const char lbl_eu_8056E178[]; // fmt
-extern const char lbl_eu_80663910[8]; // arg (sda2 string; sized so MWCC emits sda21)
-extern const char lbl_eu_80663A34[8]; // arg (sda2 string; sized so MWCC emits sda21)
-extern const char lbl_eu_80529678[]; // file (mtx-id assert, line 0x53)
-extern const char lbl_eu_80529658[]; // fmt
-extern const char lbl_eu_8056E850[]; // file (recursion-entry assert, line 0x2c)
-extern const char lbl_eu_8056E834[]; // fmt
-extern const char lbl_eu_80663A30[8]; // arg (sda2 string; sized so MWCC emits sda21)
-extern const char lbl_eu_8056E820[]; // file (node alignment assert, line 0x2c)
-extern const char lbl_eu_8056E7F8[]; // fmt
-
 // Object reached through the manager at +0x147c: its +0xec field is the base
 // of the per-act table (0x30-byte entries indexed by the node's mtx id).
 struct CScnEffectActMgrActTable {

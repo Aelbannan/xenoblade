@@ -38,8 +38,6 @@ public:
 // locator, to keep the retail .sdata order). Retail: __FUNCTION__ statics of
 // the inlined asserting nw4r ResCommon<T>::ref() accessors; they become
 // compiler-emitted once the nw4r g3d headers carry their asserts.
-extern char sResMatRefFn[4];
-extern char sResMatRefFn2[4];
 extern char sResUserDataRefFn[4];
 extern char sResUserDataItemRefFn2[4];
 extern char sResUserDataItemRefFn[4];
@@ -66,24 +64,11 @@ extern const char lbl_eu_8056E43C[];
 extern const char lbl_eu_8056E420[];
 extern const char lbl_eu_8056E3D0[];
 extern const char lbl_eu_8056E398[];
-extern const char lbl_eu_8056E068[];
-extern const char lbl_eu_8056E04C[];
-extern const char lbl_eu_806638E8[7];   // .sdata Panic arg
 extern const char lbl_eu_80663928[];
 
 // Node user-data keys owned by this TU (.sdata pointers to short literals).
 const char* sMatCullModeKey = "Hide";
 const char* sMatGroupIdKey = "PID";
-
-// g3d_resmat_ac.h assertion strings (inlined accessor asserts).
-extern const char lbl_eu_80570100[];
-extern const char lbl_eu_805700E4[];
-extern const char lbl_eu_80570138[];
-extern const char lbl_eu_80570110[];
-extern const char lbl_eu_80570170[];
-extern const char lbl_eu_80570148[];
-extern const char lbl_eu_805701A0[];
-extern const char lbl_eu_80570180[];
 
 // Hand-built vtable (defined with the rest of the dissolved .data below).
 extern "C" u32 CMdlMaterialVtable[];
@@ -104,6 +89,7 @@ extern "C" void scnImN4MatFn(void* owner, void* arg, s32 subIdx);
 struct MdlMatContext {
     /* 0x0000 */ u8 pad_0x00[0x146C];
     /* 0x146C */ nw4r::g3d::ResMdlData* mdlData;
+    /* 0x1470 */ u8 pad_0x1470[0xC];
     /* 0x147C */ nw4r::g3d::ScnMdl* scnMdl;
 };
 
@@ -248,15 +234,9 @@ extern "C" void setupFromModel(CMdlMaterial* self, void* arg) {
 
     for (u32 matIdx = 0; matIdx < resMdl.GetResMatNumEntries(); matIdx++) {
         nw4r::g3d::ResMat resMat = resMdl.GetResMat(matIdx);
-
-        if (!resMat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, sResMatRefFn2);
-        }
-
         nw4r::g3d::ScnMdl::CopiedMatAccess access(
             *reinterpret_cast<nw4r::g3d::ScnMdl**>(reinterpret_cast<u8*>(arg) + 0x147C),
-            resMat.ref().id);
+            resMat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         // Four ambient channels per material; post-increment writes the next
@@ -429,40 +409,11 @@ extern "C" void applyCullByGroup(CMdlMaterial* selfPtr, u32 val, bool useMatCull
 
         nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(ctx->mdlData).GetResMat((int)(entry / 10));
-        nw4r::g3d::ResMatData* matData = mat.ptr();
-
-        nw4r::g3d::ScnMdl::CopiedMatAccess access(ctx->scnMdl, matData->id);
+        nw4r::g3d::ScnMdl::CopiedMatAccess access(ctx->scnMdl, mat.GetID());
         nw4r::g3d::ResGenMode genMode = access.GetResGenMode(false);
-
-        GXCullMode cull = GX_CULL_ALL;
-        if (useMatCull) {
-            // Inlined null assert before reading the copied GenMode data.
-            if (genMode.ptr() == NULL) {
-                nw4r::db::Panic(lbl_eu_805701A0, 0xdf, lbl_eu_80570180,
-                                lbl_eu_806638E8, sResMatRefFn);
-            }
-            cull = genMode.GXGetCullMode();
-        }
-
-        if (matData == NULL) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, sResMatRefFn);
-        }
-
-        // Redundant re-check: compiler folds the branch but keeps the
-        // assertion-string address setup alive in the prologue.
-        if (matData == NULL) {
-            nw4r::db::Panic(lbl_eu_80570100, 0x26d, lbl_eu_805700E4,
-                            lbl_eu_806638E8, sResMatRefFn);
-        }
-
-        // Inlined NW4R_G3D_ASSERT_ALIGNMENT on the GenMode data.
-        if (reinterpret_cast<u32>(genMode.ptr()) & 3) {
-            nw4r::db::Panic(lbl_eu_80570170, 0xaf, lbl_eu_80570148,
-                            lbl_eu_806638E8, sResMatRefFn);
-        }
-
-        genMode.GXSetCullMode(cull);
+        nw4r::g3d::ResGenMode matGenMode = mat.GetResGenMode();
+        genMode.GXSetCullMode(useMatCull ? matGenMode.GXGetCullMode()
+                                         : GX_CULL_ALL);
     }
 }
 
@@ -483,14 +434,8 @@ extern "C" bool applyAmbientAll(MdlMatApplier* ap, const f32* rgb) {
          i < nw4r::g3d::ResMdl(ap->ctx->mdlData).GetResMatNumEntries(); i++) {
         nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(ap->ctx->mdlData).GetResMat(i);
-
-        if (!mat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, sResMatRefFn2);
-        }
-
         nw4r::g3d::ScnMdl::CopiedMatAccess access(ap->ctx->scnMdl,
-                                                  mat.ref().id);
+                                                  mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         chan.GXSetChanAmbColor((GXChannelID)0, color);
@@ -524,29 +469,12 @@ extern "C" bool applyAmbientByLight(MdlMatApplier* ap, const f32* rgb, s32 light
             nw4r::g3d::ResMdl(ap->ctx->mdlData).GetResMat(i);
 
         if (lightSet != -1) {
-            // Inlined ResMatMisc accessor asserts from g3d_resmat_ac.h.
-            if (mat.ptr() == NULL) {
-                nw4r::db::Panic(lbl_eu_80570100, 0x26d, lbl_eu_805700E4,
-                                lbl_eu_806638E8, sResMatRefFn);
-            }
-            nw4r::g3d::ResMatMisc misc(&mat.ref().misc);
-            if (reinterpret_cast<u32>(misc.ptr()) & 3) {
-                nw4r::db::Panic(lbl_eu_80570138, 0xf3, lbl_eu_80570110,
-                                lbl_eu_806638E8, sResMatRefFn);
-            }
-
-            if (misc.GetLightSetIdx() != lightSet) {
+            if (mat.GetResMatMisc().GetLightSetIdx() != lightSet) {
                 continue;
             }
         }
-
-        if (!mat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, sResMatRefFn2);
-        }
-
         nw4r::g3d::ScnMdl::CopiedMatAccess access(ap->ctx->scnMdl,
-                                                  mat.ref().id);
+                                                  mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         chan.GXSetChanAmbColor((GXChannelID)0, color);
@@ -573,14 +501,8 @@ extern "C" bool applyAmbientArray(MdlMatApplier* ap) {
          i < nw4r::g3d::ResMdl(ap->ctx->mdlData).GetResMatNumEntries(); i++) {
         nw4r::g3d::ResMat mat =
             nw4r::g3d::ResMdl(ap->ctx->mdlData).GetResMat(i);
-
-        if (!mat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, sResMatRefFn2);
-        }
-
         nw4r::g3d::ScnMdl::CopiedMatAccess access(ap->ctx->scnMdl,
-                                                  mat.ref().id);
+                                                  mat.GetID());
         nw4r::g3d::ResMatChan chan = access.GetResMatChan(false);
 
         chan.GXSetChanAmbColor((GXChannelID)0, *colors++);
@@ -607,34 +529,25 @@ extern "C" void notifyGroupChain(CMdlMaterial* selfPtr, void* arg, MdlMaterialOw
     }
 }
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-// [.data] 0x805700D8-0x805701B0 (0xD8): vtable (3 words) + 8 embedded
-// nw4r assertion strings ("%s::%s: Object not valid." etc., retail bytes).
+// [.data] 0x805700D8-0x805700E4 (0xC): vtable (3 words). The g3d_resmat_ac.h
+// assertion strings after it are the compiler's weak inline-accessor strings.
 extern "C" u32 __RTTI__12CMdlMaterial;          // .sdata RTTI locator (defined below)
 
 
 extern "C" void __dt__12CMdlMaterialFv();  // member dtor (this TU, retail reloc)
 
-extern "C" u32 CMdlMaterialVtable[54] = {
+extern "C" u32 CMdlMaterialVtable[3] = {
     (u32)&__RTTI__12CMdlMaterial, 0x00000000, (u32)&__dt__12CMdlMaterialFv,
-    0x25733A3A, 0x25733A20, 0x4F626A65, 0x6374206E, 0x6F742076, 0x616C6964, 0x2E000000,
-    0x6733645F, 0x7265736D, 0x61745F61, 0x632E6800, 0x4E573452, 0x3A466169, 0x6C656420,
-    0x61737365, 0x7274696F, 0x6E202128, 0x28753332, 0x29702026, 0x20307833, 0x29000000,
-    0x6733645F, 0x7265736D, 0x61745F61, 0x632E6800, 0x4E573452, 0x3A466169, 0x6C656420,
-    0x61737365, 0x7274696F, 0x6E202128, 0x28753332, 0x29702026, 0x20307833, 0x29000000,
-    0x6733645F, 0x7265736D, 0x61745F61, 0x632E6800, 0x4E573452, 0x3A466169, 0x6C656420,
-    0x61737365, 0x7274696F, 0x6E204973, 0x56616C69, 0x64282900, 0x6733645F, 0x7265736D,
-    0x61745F61, 0x632E6800,
 };
 
 // [.sdata] 0x80663C30-0x80663C58 (0x28): RTTI pairs + "ref" strings.
 
 extern "C" const char* lbl_sd_02[2] = { "CMdlMaterial", NULL };
 
-// name-guess: __FUNCTION__ of the six distinct inlined ResCommon<T>::ref()
-// accessors (ResMat x2, ResUserData, ResUserDataItem x2, ResDic), named after
-// the class-name string each is paired with at its Panic call sites.
-char sResMatRefFn[4] = "ref";
-char sResMatRefFn2[4] = "ref";
+// name-guess: __FUNCTION__ of the inlined ResCommon<T>::ref() accessors of
+// ResUserData, ResUserDataItem (x2) and ResDic, named after the class-name
+// string each is paired with at its Panic call sites. ResMat's two come first
+// and are compiler-emitted (g3d_resmat_ac.h).
 char sResUserDataRefFn[4] = "ref";
 char sResUserDataItemRefFn2[4] = "ref";
 char sResUserDataItemRefFn[4] = "ref";

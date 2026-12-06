@@ -68,15 +68,8 @@ void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
     nw4r::g3d::ResNode node =
         nw4r::g3d::ResMdl(model->field_0x146C).GetResNode(sMouthNodeName);
     if (node.IsValid()) {
-        if (!node.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
-        }
         ths->field_0x0C = node.GetID();
-        if (!node.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                            lbl_eu_80663910, lbl_eu_80663C6C);
-        }
-        ths->field_0x20 = node.ref().rot.z;
+        ths->field_0x20 = node.GetRotate().z;
         // The model object is really a CScnItemModelNw4r; the view struct
         // above only exposes the fields this TU reads.
         scnImN4AddFrameId((CScnItemModelNw4r*)model, ths->field_0x0C);
@@ -87,19 +80,11 @@ void MdlMouthBindModel(CMdlMouth* ths, CMdlOwnerCtx* model) {
     u32 num =
         nw4r::g3d::ResMdl(model->field_0x146C).GetResMatNumEntries();
     for (u32 i = 0; i < num; i++) {
-        nw4r::g3d::ResMat resMat =
+        const nw4r::g3d::ResMat resMat =
             nw4r::g3d::ResMdl(model->field_0x146C).GetResMat(i);
-        if (!resMat.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                            lbl_eu_806638E8, lbl_eu_80663C68);
-        }
         const char* nm = resMat.ofs_to_ptr<char>(resMat.ref().name);
         if (strstr(nm, sMouthEyeMaterialName) != NULL) {
-            if (!resMat.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E068, 0x26d, lbl_eu_8056E04C,
-                                lbl_eu_806638E8, lbl_eu_80663C68);
-            }
-            ths->field_0x24 = resMat.ref().id;
+            ths->field_0x24 = resMat.GetID();
             break;
         }
     }
@@ -237,7 +222,3 @@ void MdlMouthTeardown(CMdlMouth* ths) {
 // indexed by the mouth-open stage (the RTTI class-name string follows).
 // name-guess: 3-entry SRT offset table indexed by mouth-open stage
 extern const f32 CMdlMouthSrtOffsets[3] = { 0.0f, 0.25f, 0.5f };
-// g3d ResCommon assertion "ref" strings. MWCC emits __RTTI__9CMdlMouth at the TU
-// end; retail has it right before these (see CMdlAnmEye.cpp).
-char lbl_eu_80663C68[4] = "ref";
-char lbl_eu_80663C6C[4] = "ref";

@@ -26,17 +26,9 @@ struct CScnItemAnim {
 
 // The accessor helpers return 0.0f when the target object chain is missing.
 
-// Panic file/format strings used by the ResMdl node-binding assert.
-extern const char lbl_eu_8056E1C8[];
-extern const char lbl_eu_8056E1A8[];
-
-// Panic strings for the node-name / anm-resource asserts (retail linker
-// names; global-scope names are not mangled by MWCC). The sdata2 ones are
+// Panic strings for the anm-resource asserts (retail linker names;
+// global-scope names are not mangled by MWCC). The sdata2 ones are
 // sized so MWCC emits sda21 addressing, matching the retail call sites.
-extern const char lbl_eu_8056E194[];   // file (node-name assert, line 0x2c)
-extern const char lbl_eu_8056E178[];   // fmt
-extern const char lbl_eu_80663910[8];  // arg (sda2 string)
-extern "C" char sScnRefNode8049[4] = "ref"; // name-guess: "ref" Panic vararg at the ResNode validity assert
 extern "C" char sScnRefAnm80496[4] = "ref"; // name-guess: adjacent "ref" Panic vararg at the chr-anm asserts
 extern const char lbl_eu_80530F08[];   // file (ResDic alignment assert, line 0x54)
 extern const char lbl_eu_80530EE0[];   // fmt
@@ -277,18 +269,9 @@ void scn80496RefreshTRS(CScn80496B0C* self, ml::CVec3* outA, ml::CVec3* outB,
     if (childRef->field_0x84[0] == 0) {
         nw4r::g3d::ResNode node = self->field_0x1D0.GetResNode(nodeIdx);
         if (node.IsValid()) {
-            // The inner check mirrors the retail DB_ASSERT on the same validity
-            // test: MWCC reuses the outer compare and leaves the Panic block as
-            // unreachable fall-through.
-            if (!node.IsValid()) {
-                nw4r::db::Panic(lbl_eu_8056E194, 0x2c, lbl_eu_8056E178,
-                                lbl_eu_80663910, sScnRefNode8049);
-            }
-            const nw4r::math::VEC3& gv = node.GetTranslate();
-            // Direct CVec3 view of the resource vector: MWCC buffers the
-            // float source through a single stack temp and word-copies it
-            // to the destination (retail's exact shape).
-            *outC = *(ml::CVec3*)&gv;
+            // Member-wise float copy into a VEC3 temp, then a word copy out.
+            nw4r::math::VEC3 t(node.GetTranslate());
+            *outC = *(ml::CVec3*)&t;
         } else {
             outC->set(0.0f, 0.0f, 0.0f);
         }
@@ -1142,9 +1125,6 @@ CScnChild80496B0C::CScnChild80496B0C() {
 void scn80496SetNodeIdByName(CScn80496B0C* self, const char* name) {
     if (name != 0) {
         nw4r::g3d::ResNode node = self->field_0x1D0.GetResNode(name);
-        if (!node.IsValid()) {
-            nw4r::db::Panic(lbl_eu_8056E1C8, 0x38, lbl_eu_8056E1A8);
-        }
         self->field_0x1D8 = node.GetID();
     } else {
         self->field_0x1D8 = -1;

@@ -606,32 +606,20 @@ extern "C" CScnItemModel* __dt__13CScnItemModelFv(CScnItemModel* self,
 // the 255.0f alpha constant (.sdata2).
 extern char lbl_eu_8056E0D0[];   // tev null assert file
  extern char lbl_eu_8056E0B0[];
- extern const char lbl_eu_8056E068[0x10];  // mat null assert file
- extern const char lbl_eu_8056E04C[0x1A];
  extern char lbl_eu_8056E0A0[];  // pix misaligned assert file
- extern char lbl_eu_8056E078[];
+ extern "C" u32 lbl_eu_8056E078[];
 extern char lbl_eu_806638F4;     // tev null vararg (.sdata)
  extern char lbl_eu_806638FC;
- extern const char lbl_eu_806638E8[7];
- extern char lbl_eu_806638F0;
 extern const float lbl_eu_8066A8E4;   // 255.0f (scnImN4UpdateMatFade alpha scale)
 // scnImN4UpdateVis fade clamp minimum (.sdata2).
 extern const float lbl_eu_8066A900;
 extern char lbl_eu_8056E130[];   // panic file path (.data)
 extern char lbl_eu_8056E110[];   // panic format string (.data)
-extern const char lbl_eu_8056E1C8[0x1D0];  // node-id assert file path (.data)
-extern const char lbl_eu_8056E1A8[0x20];   // node-id assert format string (.data)
 extern char lbl_eu_80663900;     // panic vararg string (.sdata, @sda21)
 extern char lbl_eu_80663908;     // panic vararg string (.sdata, @sda21)
 
 extern char lbl_eu_8066390C;     // panic vararg string (.sdata, @sda21)
-extern const char lbl_eu_8056E194[0x11];  // node-resolve panic file path (.data)
-extern const char lbl_eu_8056E178[0x1A];  // node-resolve panic format string (.data)
-extern const char lbl_eu_80663910[0x8];   // node-resolve panic vararg string (.sdata, @sda21)
-extern char lbl_eu_80663918;     // node-resolve panic vararg string (.sdata, @sda21)
 
-extern char lbl_eu_80529678[];   // node-buffer panic file path (.data)
-extern char lbl_eu_80529658[];   // node-buffer panic format string (.data)
 
 // scnImN4ScanUserData nw4r ResUserData accessor assert strings (.data) + varargs
 // (.sdata, @sda21) + the searched name pointer (.sdata).

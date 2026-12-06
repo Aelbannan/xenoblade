@@ -518,7 +518,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplWalker.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplPc.cpp"),
             Object(Matching, "kyoshin/cfsys/CfObjectImplObj.cpp"),
-            Object(NonMatching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
+            Object(Matching, "kyoshin/cfsys/CfObjectImplNpc.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplMove.cpp"),
             Object(NonMatching, "kyoshin/cfsys/CfObjectImplEne.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlAct.cpp", mw_version="Wii/1.1"),  # VERIFIED 2026-08: Wii/1.1 emits retail early-stw-before-args for address-taken gate locals (GC/3.0a5.2 sinks them) - net 9->12 FULL_MATCH, ctrlActDispatchEntry 98.5%/stepActMotion 91.5%/testHeightGap 94.8% now pure reg-swap; split PASS 0x2C4 spare

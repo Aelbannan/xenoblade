@@ -76,7 +76,7 @@ public:
     u32 field_0x64;               // 0x64 (flags: bit 1 = 0x2, bit 7 = 0x80)
     u8 _68_6B[0x6c - 0x68];       // 0x68-0x6b
     u32 mPresentFlags;            // 0x6c (presentation flag word)
-    u8 _70_73[0x74 - 0x70];       // 0x70-0x73
+    u32 field_0x70;               // 0x70 (packed resource token)
     u32 field_0x74;               // 0x74 (sound-arg handle word)
     u8 _78_8B[0x8c - 0x78];       // 0x78-0x8b
     u16 field_0x8C;               // 0x8c (halfword compared against 6)
@@ -153,10 +153,12 @@ class CfMoveEventObj {
 public:
     virtual void* f00();   virtual void* f01();   virtual void* f02();   virtual void* f03();
     virtual void* f04();   virtual void* f05();   virtual void* f06();   virtual void* f07();
-    virtual void* f08();   virtual void* f09();   virtual void* f10();   virtual void* f11();
+    virtual void notify(const char* msg, int flag); // index 8 -> vtable 0x28
+    virtual void* f09();   virtual void* f10();   virtual void* f11();
     virtual void* f12();   virtual void* f13();   virtual void* f14();   virtual void* f15();
     virtual void* f16();   virtual f32 f17();    // index 17 -> vtable 0x4c (returns float)
-    virtual void* f18();   virtual void* f19();   virtual void* f20();   virtual void* f21();
+    virtual void* f18();   virtual void* f19();   virtual void* f20();
+    virtual void setTalkLevel(f32 level); // index 21 -> vtable 0x5c
     virtual void* f22();   virtual void* f23();   virtual void* f24();   virtual void* f25();
     virtual void* f26();   virtual void* f27();   virtual void* f28();   virtual void* f29();
     virtual void* f30();   virtual void* f31();
@@ -842,9 +844,9 @@ void Warning(const char* file, int line, const char* fmt, ...);
 // re-mangling the pre-mangled retail name (CPartsChange.hpp convention).
 extern "C" void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 
-// Volatile here: CfObjectImplMove::presentEffect performs a dead reload of this word (retail
-// keeps the load), so the compiler must not elide it.
-extern volatile u32 gMoveImplEventGate;
+// Volatile here: CfObjectImplMove::presentEffect performs a dead reload of this pointer
+// (retail keeps the load), so the compiler must not elide it.
+extern const char* volatile sMoveNeckJoint;
 
 // Presentation / sound / effect helpers used by the move-event dispatchers.
 extern "C" void releaseVisionSlot(void* actor, int param); // canonical (void*,int) form (CfObjectActor.hpp)

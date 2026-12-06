@@ -1059,7 +1059,7 @@ static inline Unk815A4Object* initUnk815A4Base(Unk815A4Object* self) {
     return self;
 }
 
-extern "C" u8 lbl_eu_8052AA28[];
+extern "C" u8 __vt__Q22cf15CfObjectImplNpc[];
 extern "C" u8 __vt__Q22cf14CCharEffectNpc[];
 extern "C" void __ct__Q22cf11CCharEffectFv(void* effect);
 static inline Unk814BCObject* initializeUnk814Base(Unk814BCObject* base) {
@@ -3642,9 +3642,9 @@ extern "C" Unk814BCObject* __ct__800814BC(Unk814BCObject* self) {
     base->field_0x18 = 0;
     base->field_0x1C = 0;
     __ct__Q22cf10CCharVoiceFv(&base->voice_0x28);
-    result->vtable_0x0 = lbl_eu_8052AA28;
-    result->vtable_0xC = &lbl_eu_8052AA28[0xB4];
-    result->vtable_0x10 = &lbl_eu_8052AA28[0xC4];
+    result->vtable_0x0 = __vt__Q22cf15CfObjectImplNpc;
+    result->vtable_0xC = &__vt__Q22cf15CfObjectImplNpc[0xB4];
+    result->vtable_0x10 = &__vt__Q22cf15CfObjectImplNpc[0xC4];
     UnkCharEffect304* effect = &base->effect_0x68;
     __ct__Q22cf11CCharEffectFv(effect);
     effect->vtable_0x0 = __vt__Q22cf14CCharEffectNpc;

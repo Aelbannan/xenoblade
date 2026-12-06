@@ -1047,3 +1047,14 @@ retail order, and MWCC emits `__vt__Q22cf16CfObjectImplMove` itself (formerly `l
 - Unconverted users (Pc, Walker, Obj, Npc, Ene, code_8027513C) keep their `extern "C"` decls
   spelled with the new mangled names, so their codegen is unchanged; the premangled counter rise
   is transitional and goes away as each TU becomes members.
+
+Stage 2d (CFI-2D, 2026-12-06): CfObjectImplNpc is a real class (overrides startDispatch,
+initFields, updateState, noopA8, resetFull, pushEventId, noopDC, getCharEffect; s16 talk index at
++0x368), 11/11 with extab and all its data, so configure.py marks it Matching.
+- The driver views gained the slots Npc calls: CfObjectImplMoveSubObj +0x70 token and 0x204
+  command, CfMoveEventObj 0x28 `notify` and 0x5C `setTalkLevel` (name-guesses).
+- Linking Npc from the decomp exposed another split error: the "JUneck" string at us
+  0x80666C58 and the pointer to it at 0x80661D40 belong to Move (jp already had them there), not
+  Npc/Ene. us splits fixed; Move.cpp now defines it as `sMoveNeckJoint` (was the misnamed
+  `gMoveImplEventGate`, jp `lbl_80664638`). presentEffect keeps retail's dead reload of it via a
+  bare volatile read (pre-existing shape, retyped).

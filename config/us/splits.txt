@@ -625,20 +625,21 @@ kyoshin/cfsys/CfObjectImplNpc.cpp:
 	.data        start:0x8052AA00 end:0x8052AB40
 	.rodata        start:0x804fc7b0 end:0x804fc7f8
 	.sdata      start:0x80661D38 end:0x80661D40
-	.sdata2        start:0x80666c08 end:0x80666c60
+	.sdata2        start:0x80666c08 end:0x80666c58
 kyoshin/cfsys/CfObjectImplMove.cpp:
 	extab       start:0x8000A41C end:0x8000A50C
 	extabindex  start:0x800260B0 end:0x800261E8
 	.text       start:0x800CB37C end:0x800D0AB4
 
 	.data        start:0x8052AB40 end:0x8052AD88
-	.sdata2        start:0x80666c60 end:0x80666cd8
+	.sdata      start:0x80661D40 end:0x80661D48
+	.sdata2        start:0x80666c58 end:0x80666cd8
 kyoshin/cfsys/CfObjectImplEne.cpp:
 	extab       start:0x8000A50C end:0x8000A564
 	extabindex  start:0x800261E8 end:0x80026254
 	.text       start:0x800D0AB4 end:0x800D1BC4
 
-	.sdata      start:0x80661D40 end:0x80661D58
+	.sdata      start:0x80661D48 end:0x80661D58
 	.sdata2        start:0x80666cd8 end:0x80666cf8
 kyoshin/cf/CtrlAct.cpp:
 	extab       start:0x8000A564 end:0x8000A664

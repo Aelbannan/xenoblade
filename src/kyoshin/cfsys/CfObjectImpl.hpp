@@ -210,10 +210,17 @@ public:
     CfObjectImplNpc() {}
     virtual ~CfObjectImplNpc();
 
-    virtual CCharEffect* getCharEffect();
+    virtual void startDispatch();           // +0x74
+    virtual void initFields();              // +0xA0
+    virtual void updateState();             // +0xA4
+    virtual void noopA8();                  // +0xA8
+    virtual void resetFull();               // +0xAC
+    virtual void pushEventId();             // +0xB0
+    virtual void noopDC();                  // +0xDC
+    virtual CCharEffect* getCharEffect();   // +0xE4
 
     CCharEffectNpc mEffect; // 0x68
-    u32 mField368;          // 0x368
+    s16 mTalkIndex;         // 0x368 (NpcResNames index, -1 when none)
 };
 
 class CfObjectImplObj : public CfObjectImplMove {

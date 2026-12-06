@@ -27,10 +27,13 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
-// Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the MoveImplGroundProbeA /
-// MoveImplGroundProbeB ground probes; TU-local no-arg view of CfCode_GetSubObject below.
+// Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the groundProbeA /
+// groundProbeB ground probes; TU-local no-arg view of CfCode_GetSubObject below.
 extern "C" void* CfCode_GetSubObject();
 typedef int (*BE398PtrF32)(void*, u32, u32, u32, void*, f32);
+
+// name-guess: the neck joint name (retail .sdata pointer to an .sdata2 string).
+const char* volatile sMoveNeckJoint = "JUneck";
 
 
 void cf::CfObjectImplMove::initFields() {
@@ -1619,8 +1622,7 @@ void cf::CfObjectImplMove::presentEffect() {
         return;
     }
     // Retail performs this dead global reload; keep it (volatile in header).
-    u32 evtGate = gMoveImplEventGate;
-    (void)evtGate;
+    (void)sMoveNeckJoint;
     CfMoveEvt98* evt =
         (CfMoveEvt98*)((CfActorObj*)mActor)->sub.field_98;
     u32 res;

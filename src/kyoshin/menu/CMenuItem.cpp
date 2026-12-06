@@ -70,6 +70,13 @@ extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
 // Members and bases are destroyed by the compiler.
 CMenuItem::~CMenuItem() {}
 
+// CItemBoxGrid modes this menu opens with: the single-player item list, or
+// the variant used when mField4AC5 is set.
+enum {
+    ITEM_GRID_SINGLE = 0,
+    ITEM_GRID_MULTI = 3,
+};
+
 void CMenuItem::Init() {
     // Gate the game-manager handoff until the menu flag is clear (retail
     // reads mField4AC5 before any widget setup).
@@ -90,7 +97,7 @@ void CMenuItem::Init() {
     mTitleAHelp.CTitleAHelp_load();
 
     // --- Re-initialise the embedded CItemBoxGrid via a temporary ---
-    mItemBoxGrid = CItemBoxGrid(mField4AC5 ? 3 : 0, 0, (u32)mScene, mField4AC6);
+    mItemBoxGrid = CItemBoxGrid(mField4AC5 == 0 ? ITEM_GRID_SINGLE : ITEM_GRID_MULTI, 0, (u32)mScene, mField4AC6);
 
     mItemBoxGrid.ClearListSlots();
 

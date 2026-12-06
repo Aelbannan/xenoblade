@@ -83,13 +83,13 @@ void CMenuBattleEnd::Init() {
     switch (mMode) {
     case 1:
         mAnim90 = mAnim88;
-        setLayoutTextBoxNumber(mLayout, "txt_num_b00", (u8)mParam);
-        setLayoutTextBoxNumber(mLayout, "txt_num_b01", (u8)mParam);
+        setLayoutTextBoxNumber(mLayout, "txt_num_b00", mParam);
+        setLayoutTextBoxNumber(mLayout, "txt_num_b01", mParam);
         break;
     case 2:
         mAnim90 = mAnim8C;
-        setLayoutTextBoxNumber(mLayout, "txt_num_r00", (u8)mParam);
-        setLayoutTextBoxNumber(mLayout, "txt_num_r01", (u8)mParam);
+        setLayoutTextBoxNumber(mLayout, "txt_num_r00", mParam);
+        setLayoutTextBoxNumber(mLayout, "txt_num_r01", mParam);
         break;
     default:
         break;
@@ -102,6 +102,7 @@ void CMenuBattleEnd::Init() {
         playUISound(0x2c);
     }
 
+    mField67 = 0;
     mScene->addRenderCB(this, 0xa, 0);
 
     mMemRegion.validateHeap();

@@ -46,8 +46,9 @@ namespace ml{
         }
 
         void operator=(const FixStr<N>& str){
-            mLength = std::strlen(str.mString);
-            std::strcpy(mString, str.mString);
+            const char* s = str.c_str();
+            mLength = std::strlen(s);
+            std::strcpy(mString, s);
         }
 
         void operator=(const char* str){

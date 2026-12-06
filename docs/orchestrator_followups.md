@@ -1197,3 +1197,23 @@ What stage 3 leaves, and why:
 - Free helpers memberized: Advance/HandleInput/Rewind -> moveOpen/moveWait/moveClose, BuildLayout -> OnFileEvent, thunks renamed to `@108@`/`@112@`.
 - `recoverFieldState` takes a `bool` (retail passes 1 from Term); the old `Fv` extern was a guess.
 - `isPartyMenuLocked()` is a file-static inline bool helper over `CtrlRemote_TouchBitByArg(0x334b) == 0`, used by moveWait and OnFileEvent (plausible-helper policy, FQ-060).
+
+## 2026-12-06 Menu Init / input wave (ShopSell, ShopBuy, Item, Save, Zeal, BattleEnd)
+
+- `MenuShopSellCopyData` was the implicit `CQuestItem::operator=`: inlined in -O4,p TUs, emitted
+  as the weak `__as__10CQuestItemFRC10CQuestItem` in the -O4,s CMenuShopSell TU. Renamed and the
+  hand-written operator= removed. The CArtsInfo.cpp comments that cite the same "ABI-boundary
+  artifact" should be revisited with this in mind.
+- Pad-input handlers: retail assigns bool locals in both controller branches and then runs one
+  shared if/else-if dispatch; turbo tests are `(turbo & MASK) != 0` with combined masks
+  (0x10008, not 0x10000 || 8). Declaration order drives register coloring.
+- Branchy `li; cmpwi; bne; li` ternaries come from enum constants, not plain ints; file-local
+  enums added in CMenuItem / CMenuSave.
+- `FixStr::operator=(const FixStr&)` caches `str.c_str()` in a local (retail r30 source pointer).
+- Explicit pad members in CItemBoxLine removed so the implicit copy skips natural padding.
+- String-pool rodata labels renamed to `@stringBase0 ... data:string_table` (us/eu) to stop
+  reloc-name drift.
+- CMenuZeal Init: glow texture goes to mLayout3 (was a mLayout2 bug); a nested region-guard scope
+  makes the guard dtor run before addRenderCB.
+- Open residuals: CMenuBattleEnd queueBattleEndEntry shares one `li r6,0` between the first compare
+  and the zero stores (+4 bytes); CMenuZeal GetZealResult FP regalloc.

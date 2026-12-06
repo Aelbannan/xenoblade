@@ -47,5 +47,4 @@ public:
     u8 mState;                       // 0x4AC4
 };
 
-extern "C" void MenuShopSellCopyData(void*, void*);
 bool MenuShopSellIsCreated();

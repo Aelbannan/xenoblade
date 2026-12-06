@@ -211,7 +211,7 @@ void ShopBuy_HandleInput(CMenuShopBuy* self) {
             }
         } else if (pad->mTurboPressButtonFlags & 0x8004) {
             self->mItemBoxLine.CursorPageBack();
-        } else if ((pad->mTurboPressButtonFlags & 0x10000) != 0 || (pad->mTurboPressButtonFlags & 0x8) != 0) {
+        } else if (pad->mTurboPressButtonFlags & 0x10008) {
             self->mItemBoxLine.CursorPageDown();
         } else if (pad->mTurboPressButtonFlags & 0x2001) {
             self->mItemBoxLine.CursorPageUp();
@@ -249,7 +249,7 @@ void ShopBuy_HandleInput(CMenuShopBuy* self) {
             }
         } else if (pad->mTurboPressButtonFlags & 0x8004) {
             self->mItemBoxLine.CursorPageBack();
-        } else if ((pad->mTurboPressButtonFlags & 0x10000) != 0 || (pad->mTurboPressButtonFlags & 0x8) != 0) {
+        } else if (pad->mTurboPressButtonFlags & 0x10008) {
             self->mItemBoxLine.CursorPageDown();
         } else if (pad->mTurboPressButtonFlags & 0x2001) {
             self->mItemBoxLine.CursorPageUp();

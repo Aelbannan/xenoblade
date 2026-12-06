@@ -131,7 +131,6 @@ public:
     nw4r::lyt::AnimTransform* field44;  // +0x44: animation transform 1
     nw4r::lyt::AnimTransform* field48;  // +0x48: animation transform 2
     u8 field4C;                         // +0x4C
-    u8 pad_4D[0x50 - 0x4D];             // 0x4D..0x4F
     int field50;                        // +0x50: navigation state machine
     nw4r::ut::WideTagProcessor* field54; // +0x54: owned tag processor (ctored by __ct__CTagProcessor)
     u8 field58;                 // +0x58
@@ -140,7 +139,6 @@ public:
     u8 tabCount;                // +0x63: count
     u8 unk64[9];                // 0x64..0x6C: per-slot occupancy bytes (ItemBoxLine_TabNext/DB80 scan)
     u8 field6D;                 // +0x6D
-    u8 pad_6E[0x70 - 0x6E];             // 0x6E..0x6F
     CCur18 mCur70;                      // +0x70
     CCur18 mCur88;                      // +0x88
     CIBLTabCur mCurA0;                      // +0xA0: embedded cursor (retail ctor __ct__CIBLTabCur; see CIBLTabCur note)
@@ -152,7 +150,6 @@ public:
     s16 unk38C;                 // +0x38C: read by ItemBoxLine_TouchTabEntryItem
     s16 unk38E;                 // +0x38E: read by ItemBoxLine_TouchTabEntryItem
     u8 field390;                // +0x390: read by ItemBoxLine_CompactTabList (== 2 arms unk3A4.field93)
-    u8 pad_391;                 // +0x391
     s16 field392;               // +0x392: tab page counter (written by ItemBoxLine_CommitOverlayState)
     u16 field394;               // +0x394: page id read by ItemBoxLine_RefreshLineState
     GXColorS10 field396;        // +0x396..0x39D: nameplate colour (set by OnFileEvent)

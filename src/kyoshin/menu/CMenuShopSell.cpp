@@ -22,29 +22,6 @@
 
 // isIdle returns raw int so callers use cmpwi (CMenuCollepedia pattern).
 
-/* 8-byte copy unit used by the sell-screen data blob. MenuShopSellCopyData copies
- * the 256-item array as one struct assignment, which MWCC lowers to the
- * retail `mtctr` + `lwzu/stwu` counted loop (same shape as CMenuShopBuy's
- * ShopBuyDataItem blob copies). */
-struct ShopSellDataItem {
-    u32 lo;  // +0x0
-    u32 hi;  // +0x4
-};
-
-/* 0x800-byte array wrapper (whole-struct assignment emits the counted copy
- * loop; C arrays are not assignable directly). */
-struct ShopSellDataItems {
-    ShopSellDataItem v[256];  // 0x800 bytes
-};
-
-/* 0x806-byte sell data blob: the item array lives at +0x4 (offset +0x0 is
- * skipped by MenuShopSellCopyData) with a trailing u16 at +0x804. */
-struct ShopSellData {
-    u32 mCount;                   // +0x0 (not copied)
-    ShopSellDataItems mItems;     // +0x4..+0x803
-    u16 mField804;                // +0x804
-};
-
 // HandlePhase2 pad/flag callees (retail unmangled names). IsItemBoxActive is
 // declared int so the caller compares with cmpwi directly; GetPromptState is
 // declared int so the (u8) cast at the tail emits the retail clrlwi.
@@ -76,26 +53,34 @@ CMenuShopSell::CMenuShopSell(CScn* scene)
 /* Destructor: members and bases are destroyed by the compiler. */
 CMenuShopSell::~CMenuShopSell() {}
 
-void CMenuShopSell::Init() {}
+/* Set the screen up: rebuild the background, title/help bar and item grid in
+ * place from fresh temporaries, fill the grid's category list and hook the
+ * render callback into the owning scene. */
+void CMenuShopSell::Init() {
+    cf::CfGameManager::setPresentationFlag(true);
 
-// Retail emits the weak implicit CBaseCur::operator= (__as__8CBaseCurFRC8CBaseCur)
-// here, right after its first use in Init. Init is not decompiled yet (empty
-// stub), so this TU does not emit it until Init's cursor assignments exist.
+    mBgTex = CBgTex(0);
+    BgTex_Acquire_3C14(&mBgTex);
 
-// Copies the 0x806-byte sell data blob: the 256 x 8-byte item array at +0x4
-// (the mItems struct assignment lowers to the retail mtctr/lwzu/stwu counted
-// loop) followed by the trailing u16 at +0x804.
-// Open item: struct-copy loop (mItems 0x800 + mField804). Retail saves the
-// src pointer first (or r6,r4,r4 before or r7,r3,r3); MWCC invariantly saves
-// dst first across ~30 source shapes, 14 MWCC versions, -O4,s/-O4,p/-O3,
-// -ipa/-func_align variants (same ABI-boundary class as reslistCount;
-// witness rejects: r6/r7 and r3/r4 both swap, no consistent bijection).
-// The loop body and tail are otherwise byte-identical.
-void MenuShopSellCopyData(void* dst, void* src) {
-    ShopSellData* d = static_cast<ShopSellData*>(dst);
-    const ShopSellData* s = static_cast<const ShopSellData*>(src);
-    d->mItems = s->mItems;
-    d->mField804 = s->mField804;
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 3), 7);
+    mTitleAHelp.CTitleAHelp_load();
+
+    mItemBoxGrid = CItemBoxGrid(1, 0, 0, 1);
+    mItemBoxGrid.ClearListSlots();
+    mItemBoxGrid.PushToList(2);
+    mItemBoxGrid.PushToList(4);
+    mItemBoxGrid.PushToList(5);
+    mItemBoxGrid.PushToList(6);
+    mItemBoxGrid.PushToList(7);
+    mItemBoxGrid.PushToList(8);
+    mItemBoxGrid.PushToList(11);
+    mItemBoxGrid.PushToList(13);
+    mItemBoxGrid.PushToList(3);
+    mItemBoxGrid.PushToList(9);
+    mItemBoxGrid.PushToList(10);
+    mItemBoxGrid.LoadItemBoxFiles();
+
+    mScene->addRenderCB(this, 13, 0);
 }
 
 /* Tear the shop-sell screen down: wait for the draw callback to finish,
@@ -212,90 +197,72 @@ void CMenuShopSell::HandlePhase1() {
 void CMenuShopSell::HandlePhase2() {
     if (MenuTutorialIsCreated() != 0) return;
 
+    // Read the frame's inputs for the current controller layout, then act on
+    // the first one set (confirm, cancel, cursor, sort, detail, category).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    u32 select;
+    u32 cancel;
+    u32 left;
+    u32 right;
+    u32 down;
+    u32 up;
+    u32 sort;
+    u32 detail;
+    u32 category;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        // Pointer input enabled: materialise the 0/1 flag bools first (retail
-        // andi/rlwinm+rlwimi then subic/subfe normalisation, pressed bits via
-        // extrwi), then dispatch through cmpwi/beq in this order.
-        u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPad.mPressedButtonFlags;
-        u32 t8004 = (turbo & 0x8004) != 0;
-        u32 t10008 = ((turbo & 0x10000) != 0) || ((turbo & 0x8) != 0);
-        u32 t2001 = (turbo & 0x2001) != 0;
-        u32 t4002 = (turbo & 0x4002) != 0;
-        u32 p200000 = (pressed & 0x200000) != 0;
-        u32 p400000 = (pressed & 0x400000) != 0;
-        u32 p1000000 = (pressed & 0x1000000) != 0;
-        u32 p200 = (pressed & 0x200) != 0;
-        u32 p400 = (pressed & 0x400) != 0;
 
-        if (p200000) {
-            mItemBoxGrid.func_801CCAF0();
-        } else if (p400000) {
-            if (mItemBoxGrid.IsItemBoxActive() != 0) {
-                mItemBoxGrid.HandleCancelBtn(0);
-            } else {
-                mTitleAHelp.beginClose();
-                mItemBoxGrid.AdvanceBoxState();
-                mState = 3;
-            }
-        } else if (t8004) {
-            mItemBoxGrid.GridMoveCursorLeft();
-        } else if (t10008) {
-            mItemBoxGrid.GridMoveCursorRight();
-        } else if (t2001) {
-            mItemBoxGrid.GridMoveCursorDown();
-        } else if (t4002) {
-            mItemBoxGrid.GridMoveCursorUp();
-        } else if (p1000000) {
-            mItemBoxGrid.OpenSortMenu();
-        } else if (p200) {
-            mItemBoxGrid.TickItemBoxGrid();
-        } else if (p400) {
-            mItemBoxGrid.SelectCatRow();
-        }
+
+        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        category = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     } else {
-        // Pointer input disabled: plain pad bits drive the flow.
-        u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPad.mPressedButtonFlags;
-        u32 t8004 = (turbo & 0x8004) != 0;
-        u32 t10008 = ((turbo & 0x10000) != 0) || ((turbo & 0x8) != 0);
-        u32 t2001 = (turbo & 0x2001) != 0;
-        u32 t4002 = (turbo & 0x4002) != 0;
-        u32 p10 = (pressed & 0x10) != 0;
-        u32 p20 = (pressed & 0x20) != 0;
-        u32 p800 = (pressed & 0x800) != 0;
-        u32 p200 = (pressed & 0x200) != 0;
-        u32 p40 = (pressed & 0x40) != 0;
 
-        if (p10) {
-            mItemBoxGrid.func_801CCAF0();
-        } else if (p20) {
-            if (mItemBoxGrid.IsItemBoxActive() != 0) {
-                mItemBoxGrid.HandleCancelBtn(0);
-            } else {
-                mTitleAHelp.beginClose();
-                mItemBoxGrid.AdvanceBoxState();
-                mState = 3;
-            }
-        } else if (t8004) {
-            mItemBoxGrid.GridMoveCursorLeft();
-        } else if (t10008) {
-            mItemBoxGrid.GridMoveCursorRight();
-        } else if (t2001) {
-            mItemBoxGrid.GridMoveCursorDown();
-        } else if (t4002) {
-            mItemBoxGrid.GridMoveCursorUp();
-        } else if (p800) {
-            mItemBoxGrid.OpenSortMenu();
-        } else if (p200) {
-            mItemBoxGrid.TickItemBoxGrid();
-        } else if (p40) {
-            mItemBoxGrid.SelectCatRow();
-        }
+
+        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        category = (pad->mPad.mPressedButtonFlags >> 6) & 1;
     }
 
-    mTitleAHelp.func_801C41E8((u8)mItemBoxGrid.GetPromptState());
+    if (select) {
+        mItemBoxGrid.func_801CCAF0();
+    } else if (cancel) {
+        if (mItemBoxGrid.IsItemBoxActive() != 0) {
+            mItemBoxGrid.HandleCancelBtn(0);
+        } else {
+            mTitleAHelp.beginClose();
+            mItemBoxGrid.AdvanceBoxState();
+            mState = 3;
+        }
+    } else if (left) {
+        mItemBoxGrid.GridMoveCursorLeft();
+    } else if (right) {
+        mItemBoxGrid.GridMoveCursorRight();
+    } else if (down) {
+        mItemBoxGrid.GridMoveCursorDown();
+    } else if (up) {
+        mItemBoxGrid.GridMoveCursorUp();
+    } else if (sort) {
+        mItemBoxGrid.OpenSortMenu();
+    } else if (detail) {
+        mItemBoxGrid.TickItemBoxGrid();
+    } else if (category) {
+        mItemBoxGrid.SelectCatRow();
+    }
+
+    u8 prompt = mItemBoxGrid.GetPromptState();
+    mTitleAHelp.func_801C41E8(prompt);
 }
 
 // Phase transition: once the title bar is idle and the item grid is ready,

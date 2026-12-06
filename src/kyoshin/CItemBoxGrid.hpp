@@ -29,9 +29,8 @@ class AnimTransform; class Layout; class ArcResourceAccessor; class DrawInfo;
 // CArtsBookItem list __RTTI__10CQuestItem as their base). Each holds up to
 // 0x400 u16 item ids and a count; Rebuild() refills the pool (retail
 // RegisterTeachableItems / PushGatedTypeIds / RegisterLearnedSkills).
-// The copy assignment is the out-of-line retail MenuShopSellCopyData
-// (defined in the CMenuShopSell TU); the inline wrapper folds to that bl.
-extern "C" void MenuShopSellCopyData(void*, void*);
+// The copy assignment is implicit: -O4,p TUs inline it, while the -O4,s
+// CMenuShopSell TU emits the weak __as__10CQuestItemFRC10CQuestItem copy.
 class CQuestItem {
 public:
     CQuestItem() { mCount = 0; }
@@ -40,11 +39,6 @@ public:
 
     int HasSlotIdMatch(u32 id);
     void PushUniqueItemId(u16 id);
-
-    CQuestItem& operator=(const CQuestItem& rhs) {
-        MenuShopSellCopyData(this, (void*)&rhs);
-        return *this;
-    }
 
     u16 mIds[0x400]; // +0x004
     u16 mCount;      // +0x804
@@ -442,7 +436,6 @@ extern "C" void __ct__CPresentWin(void*);
 extern "C" CBaseCur* __ct__CCur09(void*, void*);
 extern "C" CBaseCur* __ct__CCur16(void*, void*);
 extern "C" CBaseCur* __ct__CCur11(void*, void*);
-extern "C" void MenuShopSellCopyData(void*, void*);
 extern "C" void initPresentWin(void*, void*);
 
 // ---- UnequipPartyItem imports/helpers ----

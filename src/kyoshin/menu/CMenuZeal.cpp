@@ -56,64 +56,75 @@ CMenuZeal::~CMenuZeal() {}
 
 void CMenuZeal::Init() {
     mLayoutMem.createRegion(mtl::MemManager::getHandleMEM2(), 0x2000, "CMenuZeal", 0);
-    Class_8045F858 regionGuard(&mLayoutMem);
+    // Layout loading runs with the MEM2 region as the current heap.
+    {
+        Class_8045F858 regionGuard(&mLayoutMem);
 
-    buildLayout(&mLayout1, CUICfManager_getArcResourceAccessor(),
-                "mf71_battle90_chance_gage.brlyt");
-    bindLayoutAnimTransform(mLayout1, &mAnim1, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle90_chance_gage_in.brlan");
-    bindLayoutAnimTransform(mLayout1, &mAnim2, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle90_chance_gage_go.brlan");
-    bindLayoutAnimTransform(mLayout1, &mAnim3, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle90_chance_gage_verrygood.brlan");
-    bindLayoutAnimTransform(mLayout1, &mAnim4, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle90_chance_gage_out.brlan");
-    mLayout1->SetAnimationEnable(mAnim2, false);
-    mLayout1->SetAnimationEnable(mAnim3, false);
-    mLayout1->SetAnimationEnable(mAnim4, false);
-    mLayout1->SetAnimationEnable(mAnim1, true);
+        buildLayout(&mLayout1, CUICfManager_getArcResourceAccessor(),
+                    "mf71_battle90_chance_gage.brlyt");
+        bindLayoutAnimTransform(mLayout1, &mAnim1, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle90_chance_gage_in.brlan");
+        bindLayoutAnimTransform(mLayout1, &mAnim2, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle90_chance_gage_go.brlan");
+        bindLayoutAnimTransform(mLayout1, &mAnim3, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle90_chance_gage_verrygood.brlan");
+        bindLayoutAnimTransform(mLayout1, &mAnim4, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle90_chance_gage_out.brlan");
+        mLayout1->SetAnimationEnable(mAnim2, false);
+        mLayout1->SetAnimationEnable(mAnim3, false);
+        mLayout1->SetAnimationEnable(mAnim4, false);
+        mLayout1->SetAnimationEnable(mAnim1, true);
+        mAnim1->SetFrame(0.0f);
+        mLayout1->Animate(0);
 
-    buildLayout(&mLayout2, CUICfManager_getArcResourceAccessor(),
-                "mf71_battle92_chance_pointer.brlyt");
-    bindLayoutAnimTransform(mLayout2, &mAnim5, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle92_chance_pointer_in.brlan");
-    bindLayoutAnimTransform(mLayout2, &mAnim6, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle92_chance_pointer_go.brlan");
-    bindLayoutAnimTransform(mLayout2, &mAnim7, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle92_chance_pointer_verrygood.brlan");
-    bindLayoutAnimTransform(mLayout2, &mAnim8, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle92_chance_pointer_out.brlan");
-    mLayout2->SetAnimationEnable(mAnim6, false);
-    mLayout2->SetAnimationEnable(mAnim7, false);
-    mLayout2->SetAnimationEnable(mAnim8, false);
-    mLayout2->SetAnimationEnable(mAnim5, true);
+        buildLayout(&mLayout2, CUICfManager_getArcResourceAccessor(),
+                    "mf71_battle92_chance_pointer.brlyt");
+        bindLayoutAnimTransform(mLayout2, &mAnim5, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle92_chance_pointer_in.brlan");
+        bindLayoutAnimTransform(mLayout2, &mAnim6, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle92_chance_pointer_go.brlan");
+        bindLayoutAnimTransform(mLayout2, &mAnim7, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle92_chance_pointer_verrygood.brlan");
+        bindLayoutAnimTransform(mLayout2, &mAnim8, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle92_chance_pointer_out.brlan");
+        mLayout2->SetAnimationEnable(mAnim6, false);
+        mLayout2->SetAnimationEnable(mAnim7, false);
+        mLayout2->SetAnimationEnable(mAnim8, false);
+        mLayout2->SetAnimationEnable(mAnim5, true);
+        mAnim5->SetFrame(0.0f);
+        mLayout2->Animate(0);
 
-    buildLayout(&mLayout3, CUICfManager_getArcResourceAccessor(),
-                "mf71_battle91_chance_hit.brlyt");
-    bindLayoutAnimTransform(mLayout3, &mAnim9, CUICfManager_getArcResourceAccessor(),
-                            "mf71_battle91_chance_hit_glow_in.brlan");
-    mLayout3->SetAnimationEnable(mAnim9, true);
+        buildLayout(&mLayout3, CUICfManager_getArcResourceAccessor(),
+                    "mf71_battle91_chance_hit.brlyt");
+        bindLayoutAnimTransform(mLayout3, &mAnim9, CUICfManager_getArcResourceAccessor(),
+                                "mf71_battle91_chance_hit_glow_in.brlan");
+        mLayout3->SetAnimationEnable(mAnim9, true);
+        mAnim9->SetFrame(0.0f);
+        mLayout3->Animate(0);
+        mLayoutMem.validateHeap();
 
-    const char* buttonName = cf::CfGameManager::isClassicController(-1)
-                                 ? "mf71_btl90_chn_btn_c01.tpl"
-                                 : "mf71_btl90_chn_btn_r01.tpl";
-    void* buttonTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0);
-    if (buttonTex != 0) {
-        PaneSetTexPaletteByName(mLayout1, "pic_button_r", static_cast<TPLPalette*>(buttonTex));
-    }
+        const char* buttonName = cf::CfGameManager::isClassicController(-1)
+                                     ? "mf71_btl90_chn_btn_c01.tpl"
+                                     : "mf71_btl90_chn_btn_r01.tpl";
+        void* buttonTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, buttonName, 0);
+        if (buttonTex != 0) {
+            PaneSetTexPaletteByName(mLayout1, "pic_button_r", static_cast<TPLPalette*>(buttonTex));
+        }
 
-    const char* glowName = cf::CfGameManager::isClassicController(-1)
-                               ? "mf71_btl90_chn_btngl_c00.tpl"
-                               : "mf71_btl90_chn_btngl_r00.tpl";
-    void* glowTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, glowName, 0);
-    if (glowTex != 0) {
-        PaneSetTexPaletteByName(mLayout2, "pic_line_r00", static_cast<TPLPalette*>(glowTex));
-        PaneSetTexPaletteByName(mLayout2, "pic_line_r01", static_cast<TPLPalette*>(glowTex));
+        const char* glowName = cf::CfGameManager::isClassicController(-1)
+                                   ? "mf71_btl90_chn_btngl_c00.tpl"
+                                   : "mf71_btl90_chn_btngl_r00.tpl";
+        void* glowTex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, glowName, 0);
+        if (glowTex != 0) {
+            TPLPalette* pal = static_cast<TPLPalette*>(glowTex);
+            PaneSetTexPaletteByName(mLayout3, "pic_line_r00", pal);
+            PaneSetTexPaletteByName(mLayout3, "pic_line_r01", pal);
+        }
     }
 
     mScn->addRenderCB(static_cast<IScnRender*>(this), 0xA, 0);
     playUISound(0xa8);
-    mLayoutMem.validateHeap();
+    mField_98 = 0.0f;
 }
 
 // ---------------------------------------------------------------------------

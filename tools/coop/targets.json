@@ -151839,7 +151839,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "MenuShopSellCopyData",
-      "symbol": "MenuShopSellCopyData",
+      "symbol": "__as__10CQuestItemFRC10CQuestItem",
       "address": "0x8018C6E4",
       "size": "0x30",
       "unit": "kyoshin/menu/CMenuShopSell",

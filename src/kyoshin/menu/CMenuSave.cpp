@@ -78,6 +78,15 @@ CMenuSave::~CMenuSave() {}
  * CTitleAHelp / CSaveLoad) by assignment from a temporary, then registers the render callback on the
  * parent scene (see CMenuKizunaTalkList::Init for the same pattern).
  */
+// MNU_sysmes title row and title-bar help id for the save (mField208 == 0)
+// and load variants of this screen.
+enum {
+    SAVE_MENU_TITLE = 0x48,
+    LOAD_MENU_TITLE = 0x49,
+    SAVE_MENU_HELP = 0x69,
+    LOAD_MENU_HELP = 0x6b,
+};
+
 void CMenuSave::Init() {
     if (mField20A != 0) {
         cf::CfGameManager::setPresentationFlag(1);
@@ -89,9 +98,8 @@ void CMenuSave::Init() {
     mBgTex = CBgTex(0);
     BgTex_Acquire_3C14(&mBgTex);
 
-    char* name = BdatTouchStringCell("MNU_sysmes", "name",
-                                mField208 != 0 ? 0x49 : 0x48);
-    mTitleAHelp = CTitleAHelp(name, mField208 != 0 ? 0x6b : 0x69);
+    char* name = BdatTouchStringCell("MNU_sysmes", "name", mField208 == 0 ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
+    mTitleAHelp = CTitleAHelp(name, mField208 == 0 ? SAVE_MENU_HELP : LOAD_MENU_HELP);
     mTitleAHelp.CTitleAHelp_load();
 
     mSaveLoad = CSaveLoad(mField208, mField209);
@@ -234,80 +242,70 @@ void handleSaveMenuInput(CMenuSave* self) {
         self->mField54 = 1;
     }
 
+    // Read the frame's inputs for the current controller layout, then act on
+    // the first one set (confirm, cancel, delete, cursor, finish).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    u32 erase;
+    u32 confirm;
+    u32 cancel;
+    u32 up;
+    u32 down;
+    u32 pageUp;
+    u32 pageDown;
+    u32 finish;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        // Co-op layout: Classic-controller style bits.
-        u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPad.mPressedButtonFlags;
-        if ((pressed >> 21) & 1) {
-            self->mSaveLoad.confirm();
-        } else if ((pressed >> 22) & 1) {
-            if (self->mSaveLoad.isBusy() == 0) {
-                self->mTitleAHelp.beginClose();
-                self->mSaveLoad.close();
-                self->mState = 3;
-            } else {
-                self->mSaveLoad.cancel();
-            }
-        } else if ((pressed >> 28) & 1) {
-            self->mSaveLoad.openDel();
-        } else if ((turbo & 0x8004) == 0) {
-            self->mSaveLoad.curUp();
-        } else if ((((turbo >> 16) & 1) | (turbo & 8)) == 0) {
-            self->mSaveLoad.curDown();
-        } else if ((turbo & 0x2001) == 0) {
-            self->mSaveLoad.pageUp();
-        } else if ((turbo & 0x4002) == 0) {
-            self->mSaveLoad.pageDown();
-        } else if ((pressed >> 23) & 1) {
-            if (self->mField209 == 0 &&
-                self->mSaveLoad.isBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
-                }
-                playUISound(6);
-                self->mState = 4;
-                self->mField54 = 1;
-            }
-        }
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        erase = (pad->mPad.mPressedButtonFlags >> 28) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        finish = (pad->mPad.mPressedButtonFlags >> 23) & 1;
     } else {
-        // Single-player layout: Wiimote-style bits.
-        u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPad.mPressedButtonFlags;
-        if ((pressed >> 4) & 1) {
-            self->mSaveLoad.confirm();
-        } else if ((pressed >> 5) & 1) {
-            if (self->mSaveLoad.isBusy() == 0) {
-                self->mTitleAHelp.beginClose();
-                self->mSaveLoad.close();
-                self->mState = 3;
-            } else {
-                self->mSaveLoad.cancel();
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        erase = (pad->mPad.mPressedButtonFlags >> 7) & 1;
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        finish = (pad->mPad.mPressedButtonFlags >> 10) & 1;
+    }
+
+    if (confirm) {
+        self->mSaveLoad.confirm();
+    } else if (cancel) {
+        if (self->mSaveLoad.isBusy() != 0) {
+            self->mSaveLoad.cancel();
+        } else {
+            self->mTitleAHelp.beginClose();
+            self->mSaveLoad.close();
+            self->mState = 3;
+        }
+    } else if (erase) {
+        self->mSaveLoad.openDel();
+    } else if (up) {
+        self->mSaveLoad.curUp();
+    } else if (down) {
+        self->mSaveLoad.curDown();
+    } else if (pageUp) {
+        self->mSaveLoad.pageUp();
+    } else if (pageDown) {
+        self->mSaveLoad.pageDown();
+    } else if (finish) {
+        if (self->mField209 == 0 && self->mSaveLoad.isBusy() == 0) {
+            if (CMainMenu_GetInstancePtr() != 0) {
+                ArtsInfo_SetReadyFlag();
             }
-        } else if ((pressed >> 7) & 1) {
-            self->mSaveLoad.openDel();
-        } else if ((turbo & 0x8004) == 0) {
-            self->mSaveLoad.curUp();
-        } else if ((((turbo >> 16) & 1) | (turbo & 8)) == 0) {
-            self->mSaveLoad.curDown();
-        } else if ((turbo & 0x2001) == 0) {
-            self->mSaveLoad.pageUp();
-        } else if ((turbo & 0x4002) == 0) {
-            self->mSaveLoad.pageDown();
-        } else if ((pressed >> 10) & 1) {
-            if (self->mField209 == 0 &&
-                self->mSaveLoad.isBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
-                }
-                playUISound(6);
-                self->mState = 4;
-                self->mField54 = 1;
-            }
+            playUISound(6);
+            self->mState = 4;
+            self->mField54 = 1;
         }
     }
 
-    self->mTitleAHelp.func_801C41E8(self->mSaveLoad.getHelpKind());
+    u8 helpKind = self->mSaveLoad.getHelpKind();
+    self->mTitleAHelp.func_801C41E8(helpKind);
 }
 
 /* Same idle+advance check as advanceSaveMenuPhase, but advances the phase flag at

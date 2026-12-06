@@ -2556,7 +2556,7 @@ cf::CfObject** cf::CfGameManager::getField04Ptr() {
 }
 
 
-extern "C" void recoverFieldState__Q22cf13CfGameManagerFv(bool alternate) {
+void cf::CfGameManager::recoverFieldState(bool alternate) {
     UnkClass_8009ECB0* data = (UnkClass_8009ECB0*)CtrlObjectParam_GetSlotTableBase();
     s32* entry = &data->entries_0x4[0];
     s32 start = 0;

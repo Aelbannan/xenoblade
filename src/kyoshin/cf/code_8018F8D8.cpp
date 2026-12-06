@@ -72,7 +72,7 @@ extern "C" {
 extern "C" int  CfRes_tryResolveSlot1E4(u16 a, u16 b, int c);
     bool CfRes_markKey(UnkClass_80085334* obj, u32 mode);
     // resetCameraManager is declared as a real static member in CfGameManager.hpp.
-    void recoverFieldState__Q22cf13CfGameManagerFv(bool alternate);
+    // recoverFieldState: real static member in CfGameManager.hpp.
 
 
     // getAnimModelId: canonical u32(void*) decl comes from CfObjectMove.hpp.
@@ -103,7 +103,7 @@ int CfCmd_Gate8000Fwd(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
 int CfCmd_RecoverFwd24(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4) {
     if (scanBattleObjects() != 0) {
         gmPauseFlags &= ~0x20;
-        recoverFieldState__Q22cf13CfGameManagerFv(true);
+        cf::CfGameManager::recoverFieldState(true);
     } else {
         pushBackwards(p0, 0x24, p1, p2, p3, p4);
     }

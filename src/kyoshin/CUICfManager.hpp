@@ -392,6 +392,7 @@ u32 CUICfManager_queueFactoryMenu(u32 param, f32 value);
 u32 CUICfManager_queueShopBuyMenu(u32 param);
 u32 CUICfManager_queueShopSellMenu();
 u32 CUICfManager_queuePTStateMenu();
+extern "C" void CUICfManager_setTimeout30();
 u32 CUICfManager_queueMakeCrystalMenu();
 u32 CUICfManager_queueArtsSetMenu();
 u32 CUICfManager_queueMapSelectMenu();

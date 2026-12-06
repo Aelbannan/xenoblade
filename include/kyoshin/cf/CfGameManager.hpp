@@ -241,7 +241,7 @@ public:
     u16 getField18Value();
     static u32 syncFieldData(u32 value, bool searchEntries);
     CfObject** getField04Ptr();
-    void recoverFieldState();
+    static void recoverFieldState(bool alternate);
     static void fadeOutGameEffects();
     void loadPlayerResources();
     static bool initParticleSystem(u32 value);

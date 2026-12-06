@@ -1190,3 +1190,10 @@ What stage 3 leaves, and why:
   assigns each from a temporary). The members are raw byte storage today and the CLoad /
   CKizunagram ctors carry flat guessed names (`__ct__CLoad`, `__ct__CKizunagram`); converting
   them is a class-landing task across CLoad, CKizunagram, CTaskGame and CMakeCrystalWin.
+
+## 2026-12-06 CMenuPTChangeNotice rebuilt as a real class
+
+- Scaffold structs replaced by `IUIWindow + IWorkEvent + IScnRender` (CMenuQstCnt pattern); all 16 functions match.
+- Free helpers memberized: Advance/HandleInput/Rewind -> moveOpen/moveWait/moveClose, BuildLayout -> OnFileEvent, thunks renamed to `@108@`/`@112@`.
+- `recoverFieldState` takes a `bool` (retail passes 1 from Term); the old `Fv` extern was a guess.
+- `isPartyMenuLocked()` is a file-static inline bool helper over `CtrlRemote_TouchBitByArg(0x334b) == 0`, used by moveWait and OnFileEvent (plausible-helper policy, FQ-060).

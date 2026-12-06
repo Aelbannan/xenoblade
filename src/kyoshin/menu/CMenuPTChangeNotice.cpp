@@ -1,6 +1,13 @@
-// Catalog TU for kyoshin/menu/CMenuPTChangeNotice
-// Party-member change notice screen task reconstruction.
+// kyoshin/menu/CMenuPTChangeNotice - party-member change notice screen.
+//
+// Real MI class (IUIWindow + IWorkEvent + IScnRender, see the header): the
+// composite vtable __vt__19CMenuPTChangeNotice, its base list, the weak RTTI
+// record and the "CMenuPTChangeNotice" type-name string are compiler output.
 
+// The IWorkEvent / IScnRender destructors are inline-empty here; the IUIWindow
+// base destructor is called out of line (retail `bl __dt__9IUIWindowFv`, the
+// CMenuQstCnt shape).
+#define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/harness_catalog.hpp"
@@ -11,333 +18,298 @@
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/scn/IScnRender.hpp"
+#include "monolib/core/CPadManager.hpp"
 
 #include <cstdio>
+#include <new>
 #include <nw4r/lyt/lyt_layout.h>
 #include <nw4r/lyt/lyt_pane.h>
+#include <nw4r/lyt/lyt_drawInfo.h>
 #include <nw4r/lyt/lyt_arcResourceAccessor.h>
+#include <revolution/GX.h>
+#include <revolution/TPL.h>
 
 #include "kyoshin/menu/CMenuPTChangeNotice.hpp"
 #include "kyoshin/cf/CfPadTask.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/CUICfManager.hpp"
 
-// forward declaration for scaffold thunk reference (retail calls it by its
-// flat name, so C linkage keeps the thunk's reloc unmangled like retail).
-extern "C" void cbRenderBefore__19CMenuPTChangeNoticeFP4CScn(void*);
+// Arc holding the notice layout and its in animation.
+const char* lbl_eu_80662AF8 = "menu/jp/PtChangeNotice.arc";
 
-// ---------------------------------------------------------------------------
-// Constructor (unmangled retail symbol). Not yet matched (us-8029573c) -
-// placeholder body keeps the ctor out-of-line so the factory below emits the
-// real call instead of inlining an empty stub.
-// ---------------------------------------------------------------------------
-extern "C" CMenuPTChangeNotice* __ct__CMenuPTChangeNotice(CMenuPTChangeNotice* self,
-                                                          void* arg) {
-    self->mVtab = (u32)lbl_eu_80538888;
-    self->mWorkEventVt = (u32)lbl_eu_80538888 + 0x24;
-    self->mScnRenderVt = (u32)lbl_eu_80538888 + 0xac;
-    __ct__17UnkClass_8045F564Fv(&self->mMemRegion);
-    return self;
+CMenuPTChangeNotice* CMenuPTChangeNotice::sInstance;
+
+// The party menu unlocks with flag 0x334b.
+static inline bool isPartyMenuLocked() { return CtrlRemote_TouchBitByArg(0x334b) == 0; }
+
+/*
+ * CProcess base, then the inlined CTTask<IUIWindow> / IUIWindow base
+ * constructors (base vptr, null Move/Draw ptmf hooks, layout/state fields),
+ * the composite and sub-vptrs, the embedded MEM2 region and the tail fields.
+ */
+CMenuPTChangeNotice::CMenuPTChangeNotice(CScn* scene)
+    : mMemRegion(), mScene(scene), mFileHandle(0), mAccessor(0), mLayout90(0),
+      mAnim94(0), mState(0), mOpenPTMenu(0) {}
+
+// Leaving the notice keeps the pad quiet for a moment so the closing press
+// does not leak into the field.
+CMenuPTChangeNotice::~CMenuPTChangeNotice() {
+    cf::CfPadTask::setInputDisableTime(4.0f);
 }
 
-// ---------------------------------------------------------------------------
-// Destructor. Stores the class + dispatch vtables by hand, disables pad input,
-// destroys the embedded MEM2 region and the IUIWindow base, then the
-// deleting-flag path calls operator delete.
-// ---------------------------------------------------------------------------
-extern "C" CMenuPTChangeNotice* __dt__19CMenuPTChangeNoticeFv(CMenuPTChangeNotice* self,
-                                                              int flags) {
-    if (self != 0) {
-        self->mVtab = (u32)&lbl_eu_80538888[0];
-        self->mWorkEventVt = (u32)&lbl_eu_80538888[0x24 / 4];
-        self->mScnRenderVt = (u32)&lbl_eu_80538888[0xac / 4];
-        cf::CfPadTask::setInputDisableTime(4.0f);
-        self->mMemRegion.~UnkClass_8045F564();
-        __dt__9IUIWindowFv(self, 0);
-        if (flags > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
+// Start loading the notice arc; OnFileEvent builds the layout once it lands.
 void CMenuPTChangeNotice::Init() {
     cf::CfGameManager::setPresentationFlag(true);
-
-    // Pass the IWorkEvent subobject to the async file loader; retail keeps the
-    // null-checked compare/branch pair around the +0x6c adjustment.
-    IWorkEvent* evt = reinterpret_cast<IWorkEvent*>(this);
-    if (this != 0) {
-        evt = reinterpret_cast<IWorkEvent*>(&mWorkEventVt);
-    }
-    mFileHandle = (u32)CDeviceFile::readFile(
-        mtl::MemManager::getHandleMEM2(), lbl_eu_80662AF8, evt, 0, 0);
+    mFileHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(), lbl_eu_80662AF8, this, 0, 0);
 }
 
-void CMenuPTChangeNotice::Term() {}
+void CMenuPTChangeNotice::Term() {
+    CDeviceVI::waitForDrawDone();
+    closeFileHandle(&mFileHandle);
+    mScene->removeRenderCB(this);
+    if (mLayout90 != 0) {
+        delete mLayout90;
+        mLayout90 = 0;
+    }
+    releaseArcResourceAccessor(mAccessor);
+    mAccessor = 0;
+    mMemRegion.deleteRegion();
+    sInstance = 0;
+    // Unless the notice handed over to the party menu, give the field back.
+    if (!mOpenPTMenu && !hasQuestWindow()) {
+        cf::CfGameManager::setPresentationFlag(false);
+        CUICfManager_setTimeout30();
+    }
+    cf::CfGameManager::recoverFieldState(true);
+}
 
-void CMenuPTChangeNotice::Move() {}
+void CMenuPTChangeNotice::Move() {
+    if (IsMenuState621F0() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
+        switch (mState) {
+        case 0:
+            mState = 1;
+            playUISound(13);
+            break;
+        case 1:
+            moveOpen();
+            break;
+        case 2:
+            moveWait();
+            break;
+        case 3:
+            moveClose();
+            break;
+        }
+        mLayout90->Animate(0);
+    }
+}
 
-// ---------------------------------------------------------------------------
-// PTNotice_BuildLayout_348C - async file-load completion: build the notice layout from the
-// freshly loaded arc. Returns 1 on success.
-// ---------------------------------------------------------------------------
-int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* self, CEventFile* evt) {
-    // Build the notice layout from the freshly loaded arc when the event's
-    // handle matches the load we issued.
-    if (self->mFileHandle == (u32)evt->mFileHandle) {
-        // Scoped MEM2 region guard, then build the layout + animations.
-    self->mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000,
-                                  "CMenuPTChangeNotice", 0);
-    char buf[0x20];
-    float srcA[2];
-    float srcB[2];
-    Class_8045F858 regionGuard(&self->mMemRegion);
+/*
+ * Async arc load completion: when the loaded file is ours, build the notice
+ * layout in the MEM2 region, fill the texts and button / member icons, then
+ * register the IScnRender subobject with the scene.
+ */
+bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
+    if (mFileHandle == evt->mFileHandle) {
+        mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CMenuPTChangeNotice", 0);
+        Class_8045F858 regionGuard(&mMemRegion);
+        f32 btn00Size[2];
+        f32 btn01Size[2];
+        char paneName[0x20];
 
-    // Take the archive buffer out of the file handle and hand it to the
-    // resource accessor.
-    CFileHandle* fh = (CFileHandle*)self->mFileHandle;
-    u8* data = fh->mData;
-    fh->mData = NULL;
-    mtl::MemManager::setMemInitFlag(false);
-    self->mAccessor = CLibLayout::createArcResourceAccessor();
-    self->mAccessor->Attach(data, "arc");
+        // Take the arc buffer over from the file handle.
+        u8* data = mFileHandle->mData;
+        mFileHandle->mData = NULL;
+        mtl::MemManager::setMemInitFlag(false);
+        mAccessor = CLibLayout::createArcResourceAccessor();
+        mAccessor->Attach(data, "arc");
 
-    buildLayout(&self->mLayout90, self->mAccessor, "mf70_cf60_syswin15.brlyt");
-    bindLayoutAnimTransform(self->mLayout90, &self->mAnim94, self->mAccessor,
-                  "mf70_cf60_syswin15_in.brlan");
+        buildLayout(&mLayout90, mAccessor, "mf70_cf60_syswin15.brlyt");
+        bindLayoutAnimTransform(mLayout90, &mAnim94, mAccessor, "mf70_cf60_syswin15_in.brlan");
+        nw4r::lyt::Pane* rootPane = mLayout90->GetRootPane();
+        ApplyFontToTxtPanes(rootPane, static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout90))->getFont());
 
-    // Bind the font and hand the loaded font object over to the root pane.
-    nw4r::lyt::Pane* rootPane = self->mLayout90->GetRootPane();
-    void** fontObj = (void**)CDeviceFont::getFontInfo(
-        1, self->mLayout90);
-    u32 fontResult = ((u32 (*)(void*))fontObj[0x24 / 4])(fontObj);
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+        mLayout90->SetAnimationEnable(mAnim94, true);
+        mAnim94->SetFrame(0.0f);
+        mLayout90->Animate(0);
 
-    self->mLayout90->SetAnimationEnable(self->mAnim94, true);
-    self->mAnim94->SetFrame(0.0f);
-    self->mLayout90->Animate(0);
+        char* text = BdatTouchStringCell("MNU_party", "name", 11);
+        LayoutSetTextBoxFmtValue(mLayout90, "txt_sysmes01", text, 0);
+        text = BdatTouchStringCell("MNU_party", "name", 10);
+        LayoutSetTextBoxFmtValue(mLayout90, "txt_titlemes", text, 0);
+        text = BdatTouchStringCell("MNU_kyeassign", "help", 47);
+        LayoutSetTextBoxFmtValue(mLayout90, "txt_close00", text, 0);
 
-    // Default-0 text fields.
-    const char* bdatTableName = "MNU_party";
-    const char* bdatColumnName = "name";
-    LayoutSetTextBoxFmtValue(self->mLayout90, "txt_sysmes01",
-                  BdatTouchStringCell(bdatTableName, bdatColumnName,
-                                0xb),
-                  0);
-    LayoutSetTextBoxFmtValue(self->mLayout90, "txt_titlemes",
-                  BdatTouchStringCell(bdatTableName, bdatColumnName,
-                                0xa),
-                  0);
-    char* closeText = BdatTouchStringCell("MNU_kyeassign", "help",
-                                0x2f);
-    LayoutSetTextBoxFmtValue(self->mLayout90, "txt_close00",
-                  closeText,
-                  0);
-
-    // Party-member icon texture: pick the message name by pad type, load the
-    // "timg" texture, bind it and set its pixel size on the pane.
-    {
-        const char* msgName = cf::CfGameManager::isClassicController(-1)
-                                  ? "fileID_2"
-                                  : "fileID_1";
-        u16 msg = BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x2f);
-        char* handle = MakeTplNameSysFile(msg);
-        nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
-        void* tex = mgr->GetResource(0x74696D67 /* 'timg' */, handle, NULL);
-        if (tex != NULL) {
-            PaneSetTexPaletteByName(self->mLayout90, "pic_btn00", (TPLPalette*)tex);
-            // Texture sub-resource carries a 2D dimension header (u16 w,h).
-            CMenuPTChangeNotice::CTextureDims* dims = ((CMenuPTChangeNotice::CTextureObj*)tex)->mChain->mDims;
-            u16 h = dims->mH;
-            u16 w = dims->mW;
-            nw4r::lyt::Pane* pane = self->mLayout90->GetRootPane();
-            void* res = ((void* (*)(void*, const char*, u32, void*))(
-                (*(void***)pane))[0x3c / 4])(pane, "pic_btn00", 1,
-                                             dims);
-            if (res != NULL) {
-                srcA[0] = (float)(u32)h;
-                srcA[1] = (float)(u32)w;
-                writePanePos((nw4r::lyt::Pane*)res, srcA);
+        // Close button icon (row 47 of the key-assign table), sized to its texture.
+        {
+            u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
+                                            cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 47);
+            char* texName = MakeTplNameSysFile(file);
+            TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, NULL);
+            if (tex != NULL) {
+                PaneSetTexPaletteByName(mLayout90, "pic_btn00", tex);
+                TPLHeader* header = tex->descriptorArray->textureHeader;
+                u16 width = header->width;
+                u16 height = header->height;
+                nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName("pic_btn00", true);
+                if (pane != NULL) {
+                    btn00Size[0] = width;
+                    btn00Size[1] = height;
+                    writePanePos(pane, btn00Size);
+                }
             }
         }
-    }
 
-    if (!CtrlRemote_TouchBitByArg(0x334b)) {
-        // Party icons unavailable: hide the two member panes.
-        nw4r::lyt::Pane* pane = self->mLayout90->GetRootPane()
-                                     ->FindPaneByName("txt_pt",
-                                                      true);
-        if (pane != NULL) {
-            setPaneVisible(pane, 0);
-        }
-        pane = self->mLayout90->GetRootPane()
-                   ->FindPaneByName("pic_btn01", true);
-        if (pane != NULL) {
-            setPaneVisible(pane, 0);
-        }
-    } else {
-        LayoutSetTextBoxFmtValue(self->mLayout90, "txt_pt",
-                      BdatTouchStringCell("MNU_kyeassign",
-                                    "help", 0x2e),
-                      0);
-        const char* msgName = cf::CfGameManager::isClassicController(-1)
-                                  ? "fileID_2"
-                                  : "fileID_1";
-        u16 msg = BdatGetU16ByTableKey("MNU_kyeassign", msgName, 0x2e);
-        char* handle = MakeTplNameSysFile(msg);
-        nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
-        void* tex = mgr->GetResource(0x74696D67 /* 'timg' */, handle, NULL);
-        if (tex != NULL) {
-            PaneSetTexPaletteByName(self->mLayout90, "pic_btn01", (TPLPalette*)tex);
-            CMenuPTChangeNotice::CTextureDims* dims = ((CMenuPTChangeNotice::CTextureObj*)tex)->mChain->mDims;
-            u16 h = dims->mH;
-            u16 w = dims->mW;
-            nw4r::lyt::Pane* pane = self->mLayout90->GetRootPane();
-            void* res = ((void* (*)(void*, const char*, u32, void*))(
-                (*(void***)pane))[0x3c / 4])(pane, "pic_btn01", 1,
-                                             dims);
-            if (res != NULL) {
-                srcB[0] = (float)(u32)h;
-                srcB[1] = (float)(u32)w;
-                writePanePos((nw4r::lyt::Pane*)res, srcB);
+        // Party-menu button: only once the party menu is unlocked.
+        if (isPartyMenuLocked()) {
+            setPaneVisible(mLayout90->GetRootPane()->FindPaneByName("txt_pt", true), false);
+            setPaneVisible(mLayout90->GetRootPane()->FindPaneByName("pic_btn01", true), false);
+        } else {
+            text = BdatTouchStringCell("MNU_kyeassign", "help", 46);
+            LayoutSetTextBoxFmtValue(mLayout90, "txt_pt", text, 0);
+            u16 file = BdatGetU16ByTableKey("MNU_kyeassign",
+                                            cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 46);
+            char* texName = MakeTplNameSysFile(file);
+            TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', texName, NULL);
+            if (tex != NULL) {
+                PaneSetTexPaletteByName(mLayout90, "pic_btn01", tex);
+                TPLHeader* header = tex->descriptorArray->textureHeader;
+                u16 width = header->width;
+                u16 height = header->height;
+                nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName("pic_btn01", true);
+                if (pane != NULL) {
+                    btn01Size[0] = width;
+                    btn01Size[1] = height;
+                    writePanePos(pane, btn01Size);
+                }
             }
         }
-    }
 
-    // Slot panes: active slots (< count) get the member icon texture bound,
-    // inactive slots are hidden (pane cleared).
-    {
+        // Battle (bm) and reserve (rs) member slots: filled slots show the
+        // member's icon, empty ones are hidden.
         BuildSlotItemLists(0);
-        const char* inactiveBmFmt = "pic_bm%02d_bs";
-        const char* inactiveRsFmt = "pic_rs%02d_bs";
-        const char* activeBmFmt = "pic_bm%02d_fc";
-        const char* activeRsFmt = "pic_rs%02d_fc";
-        const char* iconTypeColumn = "icon_type2";
         u8 count = code80135FDC_getByte_64077();
-        for (u32 i = 0; i < 7; i++) {
-            u8 idx = (u8)i;
-            if (idx < count) {
-                u8 val = GetCollectedFlagByte(idx);
-                if (idx < 3) {
-                    sprintf(buf, activeBmFmt, idx + 1);
+        for (u8 i = 0; i < 7; i++) {
+            if (i >= count) {
+                if (i < 3) {
+                    sprintf(paneName, "pic_bm%02d_bs", i + 1);
                 } else {
-                    sprintf(buf, activeRsFmt, idx - 2);
+                    sprintf(paneName, "pic_rs%02d_bs", i - 2);
                 }
-                u16 msg = BdatGetU16Direct(::cf::CfBdat::spBtlPcListFileData,
-                                        iconTypeColumn, val);
-                char* str = MakeTplNameSysFile(msg);
-                void* tex = self->mAccessor->GetResource(0x74696D67, str, NULL);
-                if (tex != NULL) {
-                    PaneSetTexPaletteByName(self->mLayout90, (const char*)buf, (TPLPalette*)tex);
+                nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName(paneName, true);
+                if (pane != NULL) {
+                    setPaneVisible(pane, false);
                 }
             } else {
-                if (idx < 3) {
-                    sprintf(buf, inactiveBmFmt, idx + 1);
+                u8 pc = GetCollectedFlagByte(i);
+                if (i < 3) {
+                    sprintf(paneName, "pic_bm%02d_fc", i + 1);
                 } else {
-                    sprintf(buf, inactiveRsFmt, idx - 2);
+                    sprintf(paneName, "pic_rs%02d_fc", i - 2);
                 }
-                nw4r::lyt::Pane* pane =
-                    self->mLayout90->GetRootPane()->FindPaneByName(buf, true);
-                if (pane != NULL) {
-                    setPaneVisible(pane, 0);
+                u16 file = BdatGetU16Direct(cf::CfBdat::spBtlPcListFileData, "icon_type2", pc);
+                TPLPalette* tex = (TPLPalette*)mAccessor->GetResource('timg', MakeTplNameSysFile(file), NULL);
+                if (tex != NULL) {
+                    PaneSetTexPaletteByName(mLayout90, paneName, tex);
                 }
             }
         }
-    }
 
-    // Affinity panes: same pattern over the three affinity slots.
-    {
-        const char* inactiveAffinityFmt = "pic_gs%02d_bs";
-        const char* activeAffinityFmt = "pic_gs%02d_fc";
-        u8 count = code80135FDC_getByte_6407E();
-        for (u32 i = 0; i < 3; i++) {
-            u8 idx = (u8)i;
-            if (idx < count) {
-                u8 val = GetCollectedFlagWord8(idx);
-                sprintf(buf, activeAffinityFmt, idx + 1);
-                u16 msg = BdatGetU16Direct(::cf::CfBdat::spFldNpcListFileData,
-                                        "rlt_texture", val);
-                char* str = MakeTplNameSysFile(msg);
-                nw4r::lyt::ArcResourceAccessor* mgr = CUICfManager_getArcResourceAccessor();
-                void* tex = mgr->GetResource(0x74696D67, str, NULL);
-                if (tex != NULL) {
-                    PaneSetTexPaletteByName(self->mLayout90, (const char*)buf, (TPLPalette*)tex);
+        // Affinity (gs) slots: same pattern with the NPC relation textures.
+        u8 affinityCount = code80135FDC_getByte_6407E();
+        for (u8 i = 0; i < 3; i++) {
+            if (i >= affinityCount) {
+                sprintf(paneName, "pic_gs%02d_bs", i + 1);
+                nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName(paneName, true);
+                if (pane != NULL) {
+                    setPaneVisible(pane, false);
                 }
             } else {
-                sprintf(buf, inactiveAffinityFmt, idx + 1);
-                nw4r::lyt::Pane* pane =
-                    self->mLayout90->GetRootPane()->FindPaneByName(buf, true);
-                if (pane != NULL) {
-                    setPaneVisible(pane, 0);
+                u8 npc = GetCollectedFlagWord8(i);
+                sprintf(paneName, "pic_gs%02d_fc", i + 1);
+                u16 file = BdatGetU16Direct(cf::CfBdat::spFldNpcListFileData, "rlt_texture", npc);
+                TPLPalette* tex = (TPLPalette*)CUICfManager_getArcResourceAccessor()->GetResource('timg', MakeTplNameSysFile(file), NULL);
+                if (tex != NULL) {
+                    PaneSetTexPaletteByName(mLayout90, paneName, tex);
                 }
             }
         }
-    }
 
-    // Register as a scene render callback; IScnRender subobject lives at +0x70.
-    IScnRender* cb = reinterpret_cast<IScnRender*>(self);
-    if (self != 0) {
-        cb = reinterpret_cast<IScnRender*>(&self->mScnRenderVt);
+        mScene->addRenderCB(this, 10, 0);
+        mFileHandle = NULL;
+        mMemRegion.validateHeap();
+        return true;
     }
-    self->mScene->addRenderCB(cb, 0xa, 0);
-
-        self->mFileHandle = 0;
-        self->mMemRegion.validateHeap();
-        return 1;
-    }
-    return 0;
+    return false;
 }
 
-void CMenuPTChangeNotice::cbRenderBefore(CScn*) {}
+void CMenuPTChangeNotice::cbRenderBefore(CScn*) {
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000)) {
+        return;
+    }
+    if (IsMenuState621F0() && mLayout90 != 0 && !(gmGameFlags & 0xAFA40000)) {
+        GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+        nw4r::lyt::DrawInfo drawInfo;
+        SetWideLocAdjust(&drawInfo);
+        drawLayout(mLayout90, &drawInfo, 0, 1);
+    }
+}
 
-// ---------------------------------------------------------------------------
-// PTNotice_Create_3B9C - task entry: if the notice singleton already exists return 0,
-// otherwise allocate 0x9c bytes from work memory, construct the notice, store
-// it in the .sbss global and register it as a CProcess child of `parent`.
-// ---------------------------------------------------------------------------
-extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, void* arg) {
-    if (lbl_eu_80664A00 != 0) {
+// Factory: only one notice at a time. Registers the new notice under
+// `parent` and returns it (0 when one is already up).
+extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene) {
+    if (CMenuPTChangeNotice::sInstance != 0) {
         return 0;
     }
-    CMenuPTChangeNotice* obj = (CMenuPTChangeNotice*)mtl::MemManager::allocate(
-        0x9c, CWorkThreadSystem::getWorkMem());
-    if (obj != 0) {
-        obj = __ct__CMenuPTChangeNotice(obj, arg);
-    }
-    lbl_eu_80664A00 = (u32)obj;
-    ((CProcess*)obj)->Regist(parent, 0);
-    return (CMenuPTChangeNotice*)lbl_eu_80664A00;
+    CMenuPTChangeNotice::sInstance = new (CWorkThreadSystem::getWorkMem()) CMenuPTChangeNotice(scene);
+    CMenuPTChangeNotice::sInstance->Regist(parent, false);
+    return CMenuPTChangeNotice::sInstance;
 }
 
-void stub_us_8029620c() {}
+u32 PTNotice_IsActive_3C10() { return CMenuPTChangeNotice::sInstance != 0; }
 
-// ---------------------------------------------------------------------------
-// PTNotice_Advance_3C20 - advance the notice animation; once it reaches its target
-// frame, switch the notice state to 2 (party-change applied).
-// ---------------------------------------------------------------------------
-void PTNotice_Advance_3C20(CMenuPTChangeNotice* self) {
-    if (advanceAnimTransform(self->mAnim94, 1.0f) != 0) {
-        self->mField98 = 2;
+// Play the in animation; once it has run, wait for input.
+void CMenuPTChangeNotice::moveOpen() {
+    if (advanceAnimTransform(mAnim94, 1.0f) != 0) {
+        mState = 2;
     }
 }
 
-void PTNotice_HandleInput_3C64(){}
-
-// ---------------------------------------------------------------------------
-// PTNotice_Rewind_3D2C - advance the notice animation; once it reaches its target
-// frame, raise the party-change trigger flag at +0x64.
-// ---------------------------------------------------------------------------
-void PTNotice_Rewind_3D2C(CMenuPTChangeNotice* self) {
-    if (AnimRewindFrame(self->mAnim94, 1.0f) != 0) {
-        self->mField64 = 1;
+// Wait for input: confirm just closes the notice; the second button closes
+// it and opens the party menu, when the party menu is available.
+void CMenuPTChangeNotice::moveWait() {
+    if (MenuTutorialIsCreated() != 0) {
+        return;
+    }
+    CPad* pad = cf::CfGameManager::getCurrentPad();
+    u32 close;
+    u32 openPT;
+    if (cf::CfGameManager::isClassicController(-1)) {
+        close = (pad->mPressedButtonFlags >> 22) & 1;
+        openPT = (pad->mPressedButtonFlags >> 23) & 1;
+    } else {
+        close = (pad->mPressedButtonFlags >> 5) & 1;
+        openPT = (pad->mPressedButtonFlags >> 10) & 1;
+    }
+    if (close) {
+        mState = 3;
+        playUISound(3);
+        playUISound(14);
+    } else if (openPT) {
+        if (!isPartyMenuLocked()) {
+            mState = 3;
+            playUISound(14);
+            mOpenPTMenu = 1;
+            mField64 = 1;
+            CUICfManager_queuePTStateMenu();
+        }
     }
 }
 
-void CMenuPTChangeNotice::OnFileEvent(CEventFile* pEvent) { ((void(*)(void*))PTNotice_BuildLayout_348C)((char*)this - 0x6c); }
-
-void PTNotice_DtorThunkA_3D78(void* self) { ((void(*)(void*))__dt__19CMenuPTChangeNoticeFv)((char*)self - 0x6c); }
-
-void PTNotice_RenderThunk_3D80(void* self) { ((void(*)(void*))cbRenderBefore__19CMenuPTChangeNoticeFP4CScn)((char*)self - 0x70); }
-
-void PTNotice_DtorThunkB_3D88(void* self) { ((void(*)(void*))__dt__19CMenuPTChangeNoticeFv)((char*)self - 0x70); }
-
-unsigned long PTNotice_IsActive_3C10(void) { return lbl_eu_80664A00 != 0; }
+// Play the in animation backwards; once it is back at the start, ask the
+// window manager to close the notice.
+void CMenuPTChangeNotice::moveClose() {
+    if (AnimRewindFrame(mAnim94, 1.0f) != 0) {
+        mField64 = 1;
+    }
+}

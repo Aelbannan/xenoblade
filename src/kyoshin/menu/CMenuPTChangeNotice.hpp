@@ -3,7 +3,11 @@
 #include <types.h>
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 
+#include "monolib/work/CProcess.hpp"
+#include "monolib/work/IWorkEvent.hpp"
+#include "monolib/scn/IScnRender.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
+#include "kyoshin/IUIWindow.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/CQuestWindow_Pane.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -16,119 +20,66 @@ class AnimTransform;
 class ArcResourceAccessor;
 }
 }
-class CProcess;
 class CEventFile;
 class CScn;
-class IWorkEvent;
 
 /*
- * Party-member change notice screen task.
+ * Party-member change notice screen (size 0x9C).
  *
- * IUIWindow-derived region at +0x00 with the vtable stored manually at +0x10
- * (CProcess-style layout), the IWorkEvent / IScnRender dispatch vtables at
- * +0x6c/+0x70, an embedded MEM2 memory region at +0x74 and the async
- * file-handle / active-animation pair at +0x88/+0x94.
+ * Real MI class, from the retail composite vtable __vt__19CMenuPTChangeNotice
+ * (0x80538888): IUIWindow at +0x00, IWorkEvent at +0x6C and IScnRender at
+ * +0x70. The +0x24 / +0xAC sub-vtables, the 0x3C base list, the weak RTTI
+ * record and the "CMenuPTChangeNotice" type-name string are compiler output,
+ * as are the +0x6C / +0x70 adjusting thunks. OnFileEvent is the only class in
+ * this family that overrides an IWorkEvent slot, which is why its vtable is
+ * one word longer (0xC4) than its siblings'.
  *
- *   0x00 IUIWindow region (link nodes + runtime state)
- *   0x10 u32 mVtab          (CMenuPTChangeNotice vtable)
- *   0x54 nw4r::lyt::Layout* mLayout
- *   0x64 u8  mField64       (party-change trigger flag)
- *   0x6C u32 mWorkEventVt   (IWorkEvent dispatch vtable ptr)
- *   0x70 u32 mScnRenderVt   (IScnRender dispatch vtable ptr)
- *   0x74 UnkClass_8045F564 mMemRegion
- *   0x84 CScn* mScene       (render-callback target)
- *   0x88 u32 mFileHandle    (CDeviceFile::readFile result, CFileHandle*)
- *   0x8C nw4r::lyt::ArcResourceAccessor* mAccessor
- *   0x90 nw4r::lyt::Layout* mLayout90
- *   0x94 nw4r::lyt::AnimTransform* mAnim94
- *   0x98 u8  mField98       (notice state)
+ *   0x00  IUIWindow base (CProcess header, Move/Draw ptmf hooks, layout/state
+ *         fields at +0x54..+0x68; mField64 is the close request)
+ *   0x6C  IWorkEvent base (async arc load completion)
+ *   0x70  IScnRender base (render callback registered with the scene)
+ *   0x74  mMemRegion  - MEM2 region the layout is built in
+ *   0x84  mScene      - owning scene (addRenderCB target, ctor arg)
+ *   0x88  mFileHandle - CDeviceFile::readFile result
+ *   0x8C  mAccessor   - arc resource accessor for the loaded arc
+ *   0x90  mLayout90   - notice layout built from the arc
+ *   0x94  mAnim94     - in animation
+ *   0x98  mState      - 0 start, 1 opening, 2 waiting for input, 3 closing
+ *   0x99  mOpenPTMenu - closed by "open party menu": skip the field restore
  */
-class CMenuPTChangeNotice {
+class CMenuPTChangeNotice : public IUIWindow, public IWorkEvent, public IScnRender {
 public:
-    u8  mPad0[0x10];                     // 0x00 link-list nodes
-    u32 mVtab;                           // 0x10 vtable ptr
-    u8  mPad14[0x54 - 0x14];             // 0x14 rest of IUIWindow region
-    nw4r::lyt::Layout* mLayout;          // 0x54
-    u32 mField58;                        // 0x58
-    u32 mField5C;                        // 0x5C
-    s32 mField60;                        // 0x60 (-1)
-    u8  mField64;                        // 0x64
-    u8  mField65;                        // 0x65
-    u8  mField66;                        // 0x66
-    u8  mField67;                        // 0x67
-    u32 mField68;                        // 0x68
-    u32 mWorkEventVt;                    // 0x6C IWorkEvent dispatch vtable ptr
-    u32 mScnRenderVt;                    // 0x70 IScnRender dispatch vtable ptr
-    UnkClass_8045F564 mMemRegion;        // 0x74 (0x10 bytes)
-    CScn* mScene;                        // 0x84 render-callback target
-    u32 mFileHandle;                     // 0x88 readFile result (CFileHandle*)
-    nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x8C layout arc accessor
-    nw4r::lyt::Layout* mLayout90;        // 0x90 layout built from the arc
-    nw4r::lyt::AnimTransform* mAnim94;   // 0x94 active animation
-    u8  mField98;                        // 0x98
+    CMenuPTChangeNotice(CScn* scene);
+    virtual ~CMenuPTChangeNotice();
 
-    /*
-     * "timg" texture object returned by the resource accessor. The dims
-     * pointer is reached through a two-level chain: obj->mChain (at +8)
-     * points to a struct whose first field is the dimension header.
-     */
-    struct CTextureDims {
-        u16 mW;                          // 0x00
-        u16 mH;                          // 0x02
-    };
-    struct CTextureChain {
-        CTextureDims* mDims;             // 0x00
-    };
-    struct CTextureObj {
-        u8 _00[8];
-        CTextureChain* mChain;           // 0x08
-    };
+    virtual void Init();
+    virtual void Term();
+    virtual void Move();
+    virtual void cbRenderBefore(CScn* scene);
+    virtual bool OnFileEvent(CEventFile* pEvent);
 
-    void Init();
-    void Term();
-    void Move();
-    void cbRenderBefore(CScn* scene);
-    void OnFileEvent(CEventFile* pEvent);
-};
+    void moveOpen();
+    void moveWait();
+    void moveClose();
 
-// The retail symbols for this class's own lifecycle functions are the
-// unmangled C-linkage names below (the ctor/dtor take an explicit receiver;
-// the dtor carries the complete-object/delete flag). Definitions live in
-// CMenuPTChangeNotice.cpp.
+    static CMenuPTChangeNotice* sInstance;
+
+    UnkClass_8045F564 mMemRegion;               // 0x74
+    CScn* mScene;                               // 0x84
+    CFileHandle* mFileHandle;                   // 0x88
+    nw4r::lyt::ArcResourceAccessor* mAccessor;  // 0x8C
+    nw4r::lyt::Layout* mLayout90;               // 0x90
+    nw4r::lyt::AnimTransform* mAnim94;          // 0x94
+    u8 mState;                                  // 0x98
+    u8 mOpenPTMenu;                             // 0x99
+}; // size: 0x9C
+
+extern "C" CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, CScn* scene);
+u32 PTNotice_IsActive_3C10();
+
+// Arc path of the notice layout (.sdata pointer to the .rodata literal).
+extern const char* lbl_eu_80662AF8;
+
 extern "C" {
-CMenuPTChangeNotice* __ct__CMenuPTChangeNotice(CMenuPTChangeNotice* obj, void* arg);
-CMenuPTChangeNotice* __dt__19CMenuPTChangeNoticeFv(CMenuPTChangeNotice* obj, int flags);
-CMenuPTChangeNotice* PTNotice_Create_3B9C(CProcess* parent, void* arg);
-
-
-
-}
-void PTNotice_Advance_3C20(CMenuPTChangeNotice* obj);
-void PTNotice_Rewind_3D2C(CMenuPTChangeNotice* obj);
-int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* obj, CEventFile* evt);
-
-// C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
-extern "C" {
-extern u32 lbl_eu_80538888[];        // CMenuPTChangeNotice primary vtable
-extern const char* lbl_eu_80662AF8;  // file path for the notice layout
-// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-// readFile: real static member in monolib/device/CDeviceFile.hpp.
-// (Called directly from CMenuPTChangeNotice::Init.)
-// Regist: real member in monolib/work/CProcess.hpp.
-// (Called directly from PTNotice_Create_3B9C.)
-
-void __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-// Real ~UnkClass_8045F564 is used; ctor/base-dtor keep the retail ABI here.
-void __dt__9IUIWindowFv(void* self, int flags);
-// Unmangled in retail (unlike advanceAnimTransform's mangled form).
-// Layout/message/input helpers used by the file-load completion handler.
 void writePanePos(nw4r::lyt::Pane*, float*);
-
-// getFontInfo: real static member in monolib/device/CDeviceFont.hpp.
 }
-
-// C++-linkage helpers (retail symbols are their MWCC-mangled forms).
-
-// .sbss globals shared with the retail binary (global-scope plain externs keep
-// the unmangled symbol; no extern "C" needed outside a namespace).
-extern u32 lbl_eu_80664A00;  // CMenuPTChangeNotice singleton pointer

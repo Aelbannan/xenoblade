@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 3128 |
 | extern "C" definitions (forced names) | 1701 |
 | `self`/register-style params | 8647 |
-| `void*` (params + locals) | 6053 |
+| `void*` (params + locals) | 6050 |
 | raw pointer offset arithmetic | 1946 |
 | deref-through-cast arithmetic | 337 |
 | inline asm / `register` | 102 |
@@ -404,7 +404,7 @@ Top TUs by view debt:
 | src/kyoshin/CMainMenu.cpp | 9 | 1 | 93 | 1 | 10 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 11 | 2 |
 | src/kyoshin/CMapSel.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CMiniMap.cpp | 11 | 1 | 14 | 58 | 16 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 18 | 0 |
-| src/kyoshin/CModelDisp.cpp | 0 | 0 | 30 | 15 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 |
+| src/kyoshin/CModelDisp.cpp | 0 | 0 | 30 | 13 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/CNumSelect.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/COption.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CPartyState.cpp | 0 | 1 | 51 | 2 | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 4 |
@@ -664,7 +664,7 @@ Top TUs by view debt:
 | src/kyoshin/realtimeevt/CREvtMem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/realtimeevt/CREvtModel.cpp | 8 | 0 | 3 | 20 | 4 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelMap.cpp | 13 | 0 | 0 | 31 | 5 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 5 | 0 |
-| src/kyoshin/realtimeevt/CREvtModelObj.cpp | 12 | 0 | 3 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/realtimeevt/CREvtModelObj.cpp | 12 | 0 | 3 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtModelPc.cpp | 12 | 0 | 3 | 16 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/realtimeevt/CREvtMovie.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/realtimeevt/CREvtObj.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3451,7 +3451,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
   "self_params": 30,
-  "void_ptr": 15
+  "void_ptr": 13
  },
  "src/kyoshin/CNandData.cpp": {
   "asm_insn_shim": 0,
@@ -6221,7 +6221,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "schedule_pragma": 0,
   "self_params": 3,
-  "void_ptr": 11
+  "void_ptr": 10
  },
  "src/kyoshin/realtimeevt/CREvtModelPc.cpp": {
   "asm_insn_shim": 0,

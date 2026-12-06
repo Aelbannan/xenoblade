@@ -344,7 +344,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (h->animModelPtrs[0] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[0],
-                        reinterpret_cast<u32>(CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 0)), 0);
+                        reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 0)), 0);
                 }
             }
             if (actor->field_3F08 & 0x2000) {
@@ -353,7 +353,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                 if (h->animModelPtrs[1] != NULL) {
                     ((CScnItemModel*)h->field_0x00)->vfuncC4(
                         (CScnItemModel*)h->animModelPtrs[1],
-                        reinterpret_cast<u32>(CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 1)), 0);
+                        reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7((cf::CfObjectMove*)&actor->move[0], 1)), 0);
                 }
             }
             if (actor->field_3F08 & 0x20000 &&
@@ -379,7 +379,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             // Weapon-id-8 gate: announce via the actor's battle sub-object.
             if (actor->field_3F28 == 8 &&
                 cf::CfGameManager::getQueuedFileEventCount() >= 0x168) {
-                reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28(reinterpret_cast<u32>("core"), 0);
+                reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28("core", 0);
             }
             h->timer = 150;
             ((CScnItemModel*)h->field_0x00)->vfunc48(self->field_2FDC);
@@ -416,7 +416,7 @@ void ModelDispInitPoseSlots(CModelDisp* self) {
 
 // CScnItemModel slot 0xC4 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
-int CScnItemModel::vfuncC4(void* res, u32 bdat, u32 arg) { return 0; }
+int CScnItemModel::vfuncC4(CScnItemModel* other, const char* name, const ml::CMat34* mtx) { return 0; }
 
 // Retail 0x801FCAC8: for each active slot, restart its chain buffer once
 // (guarded by the signed countdown at +0x550), then flush it via
@@ -531,7 +531,7 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
         CModelDispSub* sub = &self->mSubs[idx];
         if (sub->mSlotPointers[slotIdx] != NULL) {
             ((CScnItemModel*)sub->mpController)->vfuncC8((CScnItemModel*)sub->mSlotPointers[slotIdx]);
-            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)sub->mSlotPointers[slotIdx], reinterpret_cast<u32>((CModelDispNameParam*)arg), 0);
+            ((CScnItemModel*)sub->mpController)->vfuncC4((CScnItemModel*)sub->mSlotPointers[slotIdx], reinterpret_cast<const char*>((CModelDispNameParam*)arg), 0);
         }
     }
 }
@@ -539,7 +539,7 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
 
 // CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
-int CScnItemModel::vfuncC8(void* arg) { return 0; }
+int CScnItemModel::vfuncC8(CScnItemModel* other) { return 0; }
 
 #pragma push
 #pragma optimize_for_size on

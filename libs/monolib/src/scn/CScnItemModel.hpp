@@ -57,6 +57,13 @@ struct CScnItemModel824 {
 
 // 4-byte buffer element owned by CScnItemModel824; simSyncBuf824Flags toggles
 // the u16 flag at offset 2.
+// 12-byte block at CScnItemModel+0x76C (inside mEnvLight): an 8-byte value
+// pair plus a 4-byte tail, copied by the 0x94 slot (u64-pair + u32-tail).
+struct CScnItemModelBlock76C {
+    u64 pair;   // 0x76C..0x774
+    u32 tail;   // 0x774..0x778
+};
+
 struct CScnItemModel824Entry {
     u16 field_0;  // 0x00
     u16 flags;    // 0x02
@@ -64,14 +71,14 @@ struct CScnItemModel824Entry {
 
 /**
  * CScnItemModel - scene model item (kind 1): the common base of the nw4r
- * model items. Vtable __vt__13CScnItemModel (0xE0 bytes, emitted in
+ * model items. Vtable __vt__13CScnItemModel (0xDC bytes, emitted in
  * CScnItemModel.cpp: ~CScnItemModel is the key function).
  *
  * Slot map (retail order; names are still slot placeholders where no
  * behaviour name is known):
  *  - 0x08 dtor, 0x0C update (act-distance refresh), 0x10/0x14 CScnItem
  *    defaults, 0x18 getName (pure), 0x1C getResData (value7E4).
- *  - Pure: 0x20, 0x24, 0x38-0x44, 0x58-0x74, 0xA0-0xA8, 0xB8, 0xDC.
+ *  - Pure: 0x20, 0x24, 0x38-0x44, 0x58-0x74, 0xA0-0xA8, 0xB8.
  *  - Inline (weak copies emitted at the end of this TU, in reverse slot
  *    order): 0x1C, 0x54, 0x7C, 0xBC, 0xC0.
  *  - 0x78, 0xC4 and 0xC8 are trivial bodies whose retail copies live in
@@ -85,36 +92,36 @@ public:
 
     virtual void update();                                       // 0x0C
     virtual void* getResData() { return (void*)value7E4; }       // 0x1C
-    virtual void vfunc20() = 0;
-    virtual void vfunc24() = 0;
-    virtual void vfunc28(u32 a, u32 b);  // 0x28 (2-arg notify, propagated down the chain)
-    virtual int vfunc2C(u32 param);      // 0x2C (1-arg probe; Nw4r: scnImN4GetHidByNm)
+    virtual u32 vfunc20() = 0;                 // 0x20 Nw4r: node-table count
+    virtual const char* vfunc24(u32 index) = 0; // 0x24 Nw4r: node name by index
+    virtual void vfunc28(const char* name, u32 flag);  // 0x28 set node hidden by name, propagated down the chain
+    virtual int vfunc2C(const char* name); // 0x2C hidden-by-name probe, propagated (Nw4r: scnImN4GetHidByNm)
     virtual void vfunc30(u32 a, u32 b);  // 0x30 (2-arg notify, propagated down the chain)
     virtual int vfunc34(u32 param);      // 0x34 (1-arg probe, non-zero = handled)
-    virtual void vfunc38() = 0;
-    virtual void* vfunc3C(const char* name) = 0;  // 0x3C Nw4r: scnImN4MtxByName (named node mtx)
-    virtual void vfunc40() = 0;
-    virtual void vfunc44() = 0;
+    virtual int vfunc38(const char* name) = 0;    // 0x38 Nw4r: node id by name
+    virtual nw4r::math::MTX34* vfunc3C(const char* name) = 0;  // 0x3C Nw4r: scnImN4MtxByName (named node mtx)
+    virtual nw4r::math::MTX34* vfunc40(u32 index) = 0;  // 0x40 Nw4r: node mtx by index
+    virtual int vfunc44(const char* name) const = 0;    // 0x44 Nw4r: node id by name (const)
     virtual void vfunc48(float f);       // 0x48 store rate 0x858 and propagate
     virtual float vfunc4C();             // 0x4C rate 0x858
     virtual void vfunc50(u32 a);         // 0x50 no-op default
     virtual int vfunc54() { return 0; }  // 0x54
     virtual void vfunc58() = 0;
     virtual void vfunc5C() = 0;
-    virtual void vfunc60() = 0;
+    virtual u32 vfunc60() = 0;           // 0x60 Nw4r: mouth state word
     virtual void vfunc64(u32 a) = 0;     // 0x64 (1-arg notify, see simAttachModel)
-    virtual void vfunc68() = 0;
+    virtual void* vfunc68() = 0;         // 0x68 Nw4r: anim chain handle
     virtual void vfunc6C(u32 param) = 0; // 0x6C Nw4r: scnImN4LookBind
     virtual void vfunc70() = 0;
-    virtual void vfunc74() = 0;
-    virtual void vfunc78(void* arg);     // 0x78 no-op default (CfRes model sync)
+    virtual u32 vfunc74() = 0;           // 0x74 Nw4r: has attached model
+    virtual void vfunc78(CScnItemModel* parent);  // 0x78 bind parent model; no-op default (CfRes model sync)
     virtual void vfunc7C() {}            // 0x7C
     virtual void vfunc80(u32 enable);    // 0x80 flag 0x100 at 0x7A8
     virtual void vfunc84(u32 enable);    // 0x84 flag 0x200000 at 0x7A4
     virtual void vfunc88(int enable);    // 0x88 flag 0x8000000 at 0x7A4
     virtual void vfunc8C(u32 a);         // 0x8C (1-arg notify, propagated down the chain)
     virtual int vfunc90(const void* vec, u32 flags);  // 0x90 (probe, propagated; Nw4r: scnImN4CheckMat)
-    virtual void vfunc94(u32 a);         // 0x94 (1-arg notify, propagated down the chain)
+    virtual void vfunc94(const CScnItemModelBlock76C* src);  // 0x94 copy the env-light block, propagated down the chain
     virtual void vfunc98();              // 0x98 ready notify, propagated (Nw4r: scnImN4OnMatAct)
     virtual void vfunc9C(u32 a, u32 b);  // 0x9C (2-arg notify, propagated down the chain)
     virtual void vfuncA0() = 0;          // 0xA0 Nw4r: scnImN4ResetAnims (post-attach notify)
@@ -125,20 +132,21 @@ public:
     virtual void vfuncB4(u32 a);         // 0xB4 (1-arg notify, propagated down the chain)
     virtual void vfuncB8() = 0;
     virtual int vfuncBC() { return 1; }  // 0xBC
-    virtual int vfuncC0() { return 0; }  // 0xC0
-    virtual int vfuncC4(void* res, u32 bdat, u32 arg);  // 0xC4 (returns 0)
-    virtual int vfuncC8(void* arg);      // 0xC8 (returns 0)
+    // 0xC0 link a model into the second slot list at a priority (Nw4r: scnImN4LinkList2)
+    virtual int vfuncC0(CScnItemModel* other, u32 priority, const ml::CMat34* mtx) { return 0; }
+    // 0xC4 link a model at a named node (Nw4r: scnImN4FwdByName); returns 0
+    virtual int vfuncC4(CScnItemModel* other, const char* name, const ml::CMat34* mtx);
+    virtual int vfuncC8(CScnItemModel* other);  // 0xC8 unlink a model (returns 0)
     virtual void vfuncCC();              // 0xCC remove self from the parent pool's references
     virtual void vfuncD0();              // 0xD0 fade-chain refresh
     virtual void vfuncD4(CScnItemModel* parent);  // 0xD4 slot-list link notify (called on the node)
     virtual void vfuncD8(CScnItemModel* node);    // 0xD8 model-link notify
-    virtual void vfuncDC() = 0;
 
     // Same-arity caller aliases (non-virtual inline): MWCC inlines into the
     // identical virtual dispatch. Used by CfObjectModel.cpp so call sites
     // spell behavior / retail func ids, not vfunc pads.
     const char* getModelNameStr() { return getName(); }          // +0x18
-    int attachModelParent(u32 param) { return vfunc2C(param); } // +0x2C
+    int attachModelParent(u32 param) { return vfunc2C((const char*)param); } // +0x2C
     void* getNamedNodeMtx(const char* name) { return vfunc3C(name); } // +0x3C
     void setModelFloatRate(float f) { vfunc48(f); }             // +0x48
     void setModelFlag6C(u32 param) { vfunc6C(param); }          // +0x6C
@@ -190,7 +198,8 @@ public:
     u32 field_854;                 // 0x854
     f32 value858;                  // 0x858
     u32 field_85C;                 // 0x85C
-    u32 field_860;                 // 0x860
+    u32 field_860;                 // 0x860 bytes carved from pool
+    u8 pool[0xC00];                // 0x864..0x1464 node-table pool (Nw4r carves node tables from it)
 };
 
 // Opaque light-environment sub-object at CScnItemModel+0x31C (inside the

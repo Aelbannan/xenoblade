@@ -248,12 +248,12 @@ void CREvtModel::applyHideParts(void* pAnim, CScnItemModel* pModel, int flag) {
         void* dataPtr = 0;
         if (item->dataOffset != 0) { dataPtr = static_cast<char*>(result) + item->dataOffset; }
         if (dataPtr != 0) {
-            pModel->vfunc28((u32)dataPtr, flag);
+            pModel->vfunc28((const char*)dataPtr, flag);
         }
     }
     if (flag == 0) {
         if (static_cast<CREvtModelData*>(mPtr1C)->mFlags & 0x100) {
-            pModel->vfunc28((u32)"core", 0);
+            pModel->vfunc28("core", 0);
         }
     }
 }

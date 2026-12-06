@@ -741,3 +741,12 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   retail .data offset 0x20. CREvtModel uses the same header through its `dynamic_cast`.
 - CScnItemModelNw4r builds both with placement new and still destroys the shadow by name; both
   become plain members in stage 2b.
+
+## SCNITEM-SIG — CScnItemModel base slot signatures harmonized (2026-12-06)
+
+The base `CScnItemModel` slot declarations now carry the signatures the retail
+`CScnItemModelNw4r` overriders use (const char* node names, `CScnItemModel*` peers,
+`ml::CMat34*` transforms, `CScnItemModelBlock76C*` copy source), so the Nw4r class can become a
+real subclass overriding them. `pool[0xC00]` (0x864..0x1464) completes the 0x1464-byte base,
+and the bogus slot 0xDC was removed (the retail base vtable ends at 0xD8). Callers in kyoshin
+were updated to cast to the real parameter types; renames are in symbols.txt/targets.json.

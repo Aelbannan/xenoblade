@@ -2318,7 +2318,7 @@ void cf::CfObjectMove::CfObjectMove_releaseSlotById(int index) {
     if (index < 2) {
         if (self->mField6F8[index] != 0) {
             if (self->mSubObj98 != 0) {
-                reinterpret_cast<CScnItemModel*>(self->mSubObj98)->vfuncC8(self->mField6F8[index]);
+                reinterpret_cast<CScnItemModel*>(self->mSubObj98)->vfuncC8((CScnItemModel*)self->mField6F8[index]);
             }
             cf::CfObject* sub38 = (cf::CfObject*)self->mSubObj38;
             if (sub38 != 0) {
@@ -2580,9 +2580,9 @@ void cf::CfObjectMove::CfObject_rearmAnimSlot(u32 value, u32 index) {
     if (result > 0) {
         if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
             if (this->mSubObj98 != 0 && this->mField6F8[index] != 0) {
-                reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfuncC8(this->mField6F8[index]);
+                reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfuncC8((CScnItemModel*)this->mField6F8[index]);
             }
-            reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfuncC4(this->mField6F8[index], value, 0);
+            reinterpret_cast<CScnItemModel*>(this->mSubObj98)->vfuncC4((CScnItemModel*)this->mField6F8[index], (const char*)value, 0);
         }
     }
     this->field_70C[index] = (u16)result;

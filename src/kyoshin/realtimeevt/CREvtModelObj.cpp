@@ -538,7 +538,7 @@ void CREvtModelObj::stepSetup() {
                 if (mModel->flags7A4 & 0x800000) {
                     if (CfGameManager::getGameSubManager() != nullptr &&
                         reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4] != nullptr) {
-                        mModel->vfunc78(reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4]);
+                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getGameSubManager())[0x98 / 4]);
                     }
                 }
                 if (mAllocData2 != nullptr) {
@@ -608,7 +608,7 @@ void CREvtModelObj::stepSetup() {
                 if (mModel->flags7A4 & 0x800000) {
                     if (CfGameManager::getGameSubManager() != nullptr &&
                         reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4] != nullptr) {
-                        mModel->vfunc78(reinterpret_cast<void**>(CfGameManager::getGameSubManager())[0x98 / 4]);
+                        mModel->vfunc78(reinterpret_cast<CScnItemModel**>(CfGameManager::getGameSubManager())[0x98 / 4]);
                     }
                 }
                 if (mAllocData2 != nullptr) {
@@ -647,7 +647,7 @@ void CREvtModelObj::stepSetup() {
 
 // CScnItemModel slot 0x78 default: retail keeps this TU's copy (see
 // CScnItemModel.hpp).
-void CScnItemModel::vfunc78(void* arg) {}
+void CScnItemModel::vfunc78(CScnItemModel* parent) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {

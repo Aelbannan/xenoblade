@@ -470,7 +470,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     if (holder->animModelPtrs[0] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
-                            reinterpret_cast<u32>(CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), 0)), 0);
+                            reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), 0)), 0);
                     }
                 }
                 if ((actor->field_3F08 & 0x2000) != 0) {
@@ -479,7 +479,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                     if (holder->animModelPtrs[1] != 0) {
                         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
-                            reinterpret_cast<u32>(CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), 1)), 0);
+                            reinterpret_cast<const char*>(CfObjectMove_getBdatNameCol7(reinterpret_cast<cf::CfObjectMove*>(&actor->move), 1)), 0);
                     }
                 }
                 // Retail nests the actParam walk inside both 0x20000 and
@@ -504,7 +504,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                 }
                 if (actor->field_3F28 == 8) {
                     if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-                        reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28(reinterpret_cast<u32>(&lbl_eu_80507FF8[0xC]), 0);
+                        reinterpret_cast<CScnItemModel*>(actor->field_3F34)->vfunc28(&lbl_eu_80507FF8[0xC], 0);
                     }
                 }
                 holder->timer = 0x96;
@@ -707,7 +707,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
         if (sub != 0) {
             reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                 reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[0]),
-                reinterpret_cast<u32>(CfModel_GetBdatString(sub)), 0);
+                reinterpret_cast<const char*>(CfModel_GetBdatString(sub)), 0);
         }
     }
     if (holder->animModelPtrs[1] != 0) {
@@ -715,7 +715,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
         if (sub != 0) {
             reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
                 reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[1]),
-                reinterpret_cast<u32>(CfModel_GetBdatString(sub)), 0);
+                reinterpret_cast<const char*>(CfModel_GetBdatString(sub)), 0);
         }
     }
 
@@ -764,7 +764,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
     // Character 8 gets a special greeting at high progress.
     if (charId == 8) {
         if ((u32)cf::CfGameManager::getQueuedFileEventCount() >= 0x167) {
-            reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc28(reinterpret_cast<u32>(&lbl_eu_80507FF8[0xC]), 0);
+            reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfunc28(&lbl_eu_80507FF8[0xC], 0);
         }
     }
 
@@ -894,7 +894,7 @@ void ModelDispEquip_RearmAnimSlot(CModelDispEquip* self, void* arg, int index) {
             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[index]));
         reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
             reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[index]),
-            reinterpret_cast<u32>(arg), 0);
+            reinterpret_cast<const char*>(arg), 0);
     }
 }
 
@@ -909,7 +909,7 @@ void ModelDispEquip_RearmAnimSlotChecked(CModelDispEquip* self, void* move, void
         reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[index]));
     reinterpret_cast<CScnItemModel*>(holder->field_0x00)->vfuncC4(
         reinterpret_cast<CScnItemModel*>(holder->animModelPtrs[index]),
-        reinterpret_cast<u32>(arg), 0);
+        reinterpret_cast<const char*>(arg), 0);
 }
 
 // ============================================================

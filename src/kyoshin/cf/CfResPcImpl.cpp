@@ -1013,7 +1013,7 @@ void CfResPcImpl_open(cf::CfResPcImpl* self) {
                         // would pool a TU-local sdata2 entry.
                         reinterpret_cast<CScnItemModel*>(self->field_00->field_6F8[0])->vfunc48(lbl_eu_80667A60);
                     }
-                    if ((obj98)->vfuncC4((u8*)self->field_00->field_6F8[0], (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[0]), 0) == 0) {
+                    if ((obj98)->vfuncC4((CScnItemModel*)self->field_00->field_6F8[0], (const char*)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[0]), 0) == 0) {
                         reinterpret_cast<cf::CfObjectMove*>(self->field_00)->CfObjectMove_releaseSlotById(0);
                     } else {
 u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[0]);
@@ -1040,7 +1040,7 @@ u32 bdat = (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[0]);
                         reinterpret_cast<cf::CfObject*>(self->field_00)->CfObject_getProgressLow();
                         reinterpret_cast<CScnItemModel*>(self->field_00->field_6F8[1])->vfunc48(lbl_eu_80667A60);
                     }
-                    if ((obj98)->vfuncC4((u8*)self->field_00->field_6F8[1], (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[1]), 0) == 0) {
+                    if ((obj98)->vfuncC4((CScnItemModel*)self->field_00->field_6F8[1], (const char*)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[1]), 0) == 0) {
                         reinterpret_cast<cf::CfObjectMove*>(self->field_00)->CfObjectMove_releaseSlotById(1);
                     } else {
 u32 bdat2 = (u32)cf::CfBdat::getBdatStringEntry(self->field_00->field_70C[1]);

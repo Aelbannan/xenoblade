@@ -1350,7 +1350,7 @@ int CScnItemModel::vfunc90(const void* vec, u32 flags) {
 
 // simNotifyVfunc94: same triple-list traversal as simNotifyVfuncB4, calling the
 // 1-arg virtual at vtable 0x94.
-void CScnItemModel::vfunc94(u32 param) {
+void CScnItemModel::vfunc94(const CScnItemModelBlock76C* param) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = slots7B4[i];
         if (item != 0) {
@@ -2034,7 +2034,7 @@ extern "C" void simClearNodeRefs(CScnItemModel* self, CScnItemModel* node) {
 
 // simNotifyVfunc28: call the 2-arg virtual (vtable 0x28) on every live model in
 // the 4-slot reference list (0x7B4), then on the linked model at 0x7C4.
-void CScnItemModel::vfunc28(u32 a, u32 b) {
+void CScnItemModel::vfunc28(const char* a, u32 b) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = slots7B4[i];
         if (item != 0) {
@@ -2049,7 +2049,7 @@ void CScnItemModel::vfunc28(u32 a, u32 b) {
 // simProbeVfunc2C: call the 1-arg virtual (vtable 0x2C) on every live model in
 // the 4-slot reference list (0x7B4), then on the linked model at 0x7C4,
 // returning 1 as soon as any call reports handled (non-zero).
-int CScnItemModel::vfunc2C(u32 param) {
+int CScnItemModel::vfunc2C(const char* param) {
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = slots7B4[i];
         if (item != 0) {

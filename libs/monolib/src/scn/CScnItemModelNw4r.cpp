@@ -857,7 +857,7 @@ void  scnImN4CopyBlk76C(CScnItemModelNw4r* self, const CScnItemModelNw4rBlock76C
     self->field_0x770 = w1;
     self->field_0x76C = w0;
     self->field_0x774 = words[2];
-    ((CScnItemModel*)self)->CScnItemModel::vfunc94((u32)src);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc94((const CScnItemModelBlock76C*)src);
 }
 #pragma pop
 
@@ -2106,7 +2106,7 @@ CScnItemModel824* __dt__804871B0(CScnItemModel824* self, int deleting) {
 // hidden flag (flags bit 3). Reports "handled" (1) when the reference chain
 // answers the query first or no entry matches.
 int  scnImN4GetHidByNm(CScnItemModelNw4r* self, const char* name) {
-    if (((CScnItemModel*)self)->CScnItemModel::vfunc2C((u32)name) != 0) {
+    if (((CScnItemModel*)self)->CScnItemModel::vfunc2C(name) != 0) {
         return 1;
     }
     CScnItemModel824Entry* it = (CScnItemModel824Entry*)self->member824.field_0;
@@ -2433,7 +2433,7 @@ void  scnImN4SyncCamFlg(CScnItemModelNw4r* self, u32 param) {
 // ref() check); on a name match,
 // syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
 void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
-    ((CScnItemModel*)self)->CScnItemModel::vfunc28((u32)name, flag);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc28(name, flag);
     CScnItemModel824Entry* entry =
         (CScnItemModel824Entry*)self->member824.field_0;
     while (entry != (CScnItemModel824Entry*)self->member824.field_0 +

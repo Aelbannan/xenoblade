@@ -492,7 +492,7 @@ config.libs = [
             # every caller (dead-stripped by mwld).
             Object(NonMatching, "kyoshin/cf/CtrlMoveEne.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlNpc.cpp"),
-            Object(NonMatching, "kyoshin/cf/CtrlPc.cpp"),
+            Object(NonMatching, "kyoshin/cf/CtrlPc.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/cf/CtrlRemote.cpp"),
             Object(NonMatching, "kyoshin/cf/CtrlObjectParam.cpp", extra_cflags=["-inline noauto"]),
             Object(NonMatching, "kyoshin/code_800A3B24.cpp"),

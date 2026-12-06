@@ -1,5 +1,6 @@
-// Auto-scaffolded catalog TU for kyoshin/cf/CtrlPc
-// Replace stubs with high-level C/C++ during decomp.
+// kyoshin/cf/CtrlPc: the pad controllers cf::CtrlPc, cf::CtrlRemote and
+// cf::CtrlPad (CtrlPc.hpp). This TU emits the CtrlPad and CtrlPc vtables and
+// the pad-bit queries CtrlRemote's vtable shares with CtrlPad.
 //
 // NOTE: this file was rebuilt from session transcripts after an accidental
 // clobber. Functions marked REBUILD-STUB are compilable placeholders whose
@@ -14,46 +15,40 @@
 
 #include "kyoshin/cf/CtrlPc.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
+#include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/CArtsSet.hpp"
+#include "kyoshin/cfsys/CfWalkerCore.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "monolib/core/CPadManager.hpp"
 
 // Imports from code_800F42AC.cpp (TU-local, as in the other callers).
-extern "C" int findObjectById__Fi(int id);
+void* findObjectById(int id);
 extern "C" int isBattleStatusActive(void* self, int id);
 
+// Default pad-config masks CtrlPad's ctor copies into sPadMasks (US .data
+// 0x80527C08).
+static u32 sPadMaskDefaults[30] = {
+    0x0, 0x0, 0x10, 0x20, 0x10, 0x8,
+    0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
+    0x1, 0x2, 0x20, 0x8, 0x800, 0x0,
+    0x800, 0x800, 0x80, 0x600, 0x0, 0x0,
+    0x0, 0x0, 0x0, 0x0, 0x0, 0x0,
+};
 
-// Retail __ct__cf_CtrlPad (0x80097274): base-constructs CtrlRemote (passing
-// posObj through, arg5 = 0), stores the CtrlPad vtable manually (novtable),
-// caches the current pad, then copies the 30-entry pad config table via
-// setPadConfigEntry.
-cf::CtrlPad* __ct__cf_CtrlPad(cf::CtrlPad* obj, void* posObj) {
-    // CtrlPad's retail layout is CtrlRemote's (retail ctor chain
-    // __ct__cf_CtrlPad -> __ct__CtrlRemote -> __ct__cf_CtrlPc).
-    __ct__CtrlRemote(reinterpret_cast<void*>(obj), posObj, 0);
-    *(void**)obj = (void*)lbl_eu_80527C80;
-    reinterpret_cast<cf::CtrlPc*>(obj)->mField1D4 =
-        (u32)cf::CfGameManager::getCurrentPad();
-    u32* tbl;
-    int i;
-    for (tbl = lbl_eu_80527C08, i = 0; i < 0x1E; i++, tbl++) {
-        setPadConfigEntry(i, *tbl);
+// Retail 0x80097274. The CtrlRemote base is built with arg 0 (CtrlPad's own
+// arg is unused), then the pad is cached and the default masks installed.
+cf::CtrlPad::CtrlPad(void* owner, int arg) : CtrlRemote(owner, 0) {
+    mPad = CfGameManager::getCurrentPad();
+    for (int i = 0; i < 30; i++) {
+        setPadConfigEntry(i, sPadMaskDefaults[i]);
     }
-    return obj;
 }
 
-cf::CtrlRemote::~CtrlRemote() {
-    // Destroy the CtrlPc sub-object with a direct call (retail: li r4,0;
-    // bl __dt__Q22cf6CtrlPcFv). Extern "C" name prevents MWCC inlining the
-    // in-TU ~CtrlPc stub body.
-    __dt__Q22cf6CtrlPcFv(reinterpret_cast<cf::CtrlPc*>(this), 0);
-}
-
-// Retail CtrlPc_UpdateLockOnAim (0x8009734C): player auto-pad/aiming handler.
+// Retail 0x8009734C (CtrlPc_UpdateLockOnAim): player auto-pad/aiming handler.
 // Routes the pad state through the sub-objects, applies target-lock flags,
 // and computes the facing angle toward the locked target.
-void CtrlPc_UpdateLockOnAim(cf::CtrlPc* self) {
+void cf::CtrlPad::updateAim() {
     u32 v1, v2, v3, v4;
     u32 mask;
     int lock;
@@ -67,13 +62,13 @@ void CtrlPc_UpdateLockOnAim(cf::CtrlPc* self) {
     cf::CfGameManager::getInstance();
     gmSub = (UnkClass_800821F8View*)cf::CfGameManager::getCameraDataBlock();
     CfObj90E4* g = (CfObj90E4*)Selector_GetInstance();
-    vh = (CtrlVoiceHandle*)(void*)findObjectById__Fi((int)g->mField90E4);
-    p = self->mField5C;
+    vh = (CtrlVoiceHandle*)findObjectById((int)g->mField90E4);
+    p = player();
     v1 = *p->mField4->vf30();
     if (testActorStatus(p, &v1, 1) != 0) {
         return;
     }
-    p = self->mField5C;
+    p = player();
     v2 = *p->mField4->vf30();
     if (testActorStatus(p, &v2, 2) != 0) {
         return;
@@ -82,35 +77,35 @@ void CtrlPc_UpdateLockOnAim(cf::CtrlPc* self) {
     flag28 = 0;
     flag27 = 0;
     flag26 = 0;
-    self->mField5C->mSub3ED4->vf10(0x400, 1);
+    player()->mSub3ED4->vf10(0x400, 1);
     mask = getPadConfigEntry(0x12);
-    if ((self->vf37()->mField0 & mask) != 0) {
+    if ((getActivePad()->mHeldButtonFlags & mask) != 0) {
         if (vh == 0) {
             flag28 = 1;
-        } else if ((self->vf37()->mField0 & 3) == 0) {
+        } else if ((getActivePad()->mHeldButtonFlags & 3) == 0) {
             flag28 = 1;
-        } else if ((self->vf37()->mField14 & getPadConfigEntry(0x12)) != 0) {
+        } else if ((getActivePad()->mLongHoldButtonFlags & getPadConfigEntry(0x12)) != 0) {
             lock = 1;
         }
     } else if ((gmSub->mField4 & 0x10) != 0) {
         flag28 = 1;
     }
     // Clear the lock-on request when its mask bit is not set.
-    if ((self->vf37()->mField0 & getPadConfigEntry(0x10)) == 0) {
-        self->mField5C->mSub3ED4->vf11(0x2000);
+    if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(0x10)) == 0) {
+        player()->mSub3ED4->vf11(0x2000);
     }
     if (flag28 != 0) {
-        self->mField5C->mSub3ED4->vf10(0x2000, 1);
+        player()->mSub3ED4->vf10(0x2000, 1);
         if ((gmSub->mField4 & 0x10) != 0) {
             cfCam_andcUnk04(gmSub, 0x10);
-            if (self->mField5C->mSub3ED4->vf14(0x400) == 0) {
+            if (player()->mSub3ED4->vf14(0x400) == 0) {
                 flag26 = 1;
             }
         }
     }
     if (lock != 0) {
         if ((gmSub->mField4 & 0x10) == 0) {
-            if (self->mField5C->mSub3ED4->vf14(0x2000) == 0) {
+            if (player()->mSub3ED4->vf14(0x2000) == 0) {
                 cfCam_setClear04(gmSub, 0x10, 1);
                 flag27 = 1;
             }
@@ -119,12 +114,12 @@ void CtrlPc_UpdateLockOnAim(cf::CtrlPc* self) {
     if ((gmSub->mField4 & 0x10) != 0) {
         gmSub->vf09(vh->vf41());
     }
-    if ((self->vf37()->mField10 & getPadConfigEntry(0x13)) != 0) {
+    if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(0x13)) != 0) {
         cfCam_setClear04(gmSub, 0x20, 1);
     }
-    cfCam_setClear04(gmSub, 3, self->mField5C->mSub3ED4->vf14(0x400) == 0);
-    if ((self->vf37()->mField4 & getPadConfigEntry(0x14)) != 0) {
-        v4 = self->mField5C->mSub3ED4->vf14(0x1000);
+    cfCam_setClear04(gmSub, 3, player()->mSub3ED4->vf14(0x400) == 0);
+    if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(0x14)) != 0) {
+        v4 = player()->mSub3ED4->vf14(0x1000);
         if (v4 != 0) {
             flag26 = 1;
         }
@@ -133,57 +128,93 @@ void CtrlPc_UpdateLockOnAim(cf::CtrlPc* self) {
         }
     }
     // Facing-angle sync: aim the player at the active voice/talk source.
-    if (self->mField5C->mSub3ED4->vf14(0x1000) != 0) {
+    if (player()->mSub3ED4->vf14(0x1000) != 0) {
         if (vh != 0) {
-            CVoicePos* p1 = self->mField5C->mSub3E9C.getPosition();
+            CVoicePos* p1 = player()->mSub3E9C.getPosition();
             CVoicePos* p2 = (CVoicePos*)vh->vf41();
             ml::CVec3 diff;
             diff.x = p2->f[0] - p1->f[0];
             diff.y = p2->f[1] - p1->f[1];
             diff.z = p2->f[2] - p1->f[2];
             ml::CVec3 d = diff;
-            self->mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
+            mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
             flag26 = 1;
         }
     }
-    p = self->mField5C;
+    p = player();
     v3 = *p->mField4->vf30();
     if (testActorStatus(p, &v3, 3) != 0) {
         flag26 = 1;
         flag27 = 0;
     }
     if (flag27 != 0) {
-        if (self->mField5C->mSub3ED4->vf14(0x1000) == 0) {
-            self->mField5C->mSub3ED4->vf10(0x1000, 1);
+        if (player()->mSub3ED4->vf14(0x1000) == 0) {
+            player()->mSub3ED4->vf10(0x1000, 1);
         }
     }
     if (flag26 != 0) {
-        if (self->mField5C->mSub3ED4->vf14(0x1000) != 0) {
-            self->mField5C->mSub3ED4->vf11(0x1000);
+        if (player()->mSub3ED4->vf14(0x1000) != 0) {
+            player()->mSub3ED4->vf11(0x1000);
         }
     }
+}
+
+// Pad-flag bit queries over mField2C (retail 0x800978C0..0x80097974,
+// `extrwi r3,r0,1,N` for N = 8..23), defined in bit order.
+int cf::CtrlRemote::vfunc54() { return (mField2C >> 23) & 1; }
+int cf::CtrlRemote::vfunc50() { return (mField2C >> 22) & 1; }
+int cf::CtrlRemote::vfunc4C() { return (mField2C >> 21) & 1; }
+int cf::CtrlRemote::vfunc48() { return (mField2C >> 20) & 1; }
+int cf::CtrlRemote::vfunc44() { return (mField2C >> 19) & 1; }
+int cf::CtrlRemote::vfunc40() { return (mField2C >> 18) & 1; }
+int cf::CtrlRemote::vfuncBC() { return (mField2C >> 17) & 1; }
+int cf::CtrlRemote::vfunc38() { return (mField2C >> 16) & 1; }
+int cf::CtrlRemote::vfunc34() { return (mField2C >> 15) & 1; }
+int cf::CtrlRemote::vfunc30() { return (mField2C >> 14) & 1; }
+int cf::CtrlRemote::vfunc2C() { return (mField2C >> 13) & 1; }
+int cf::CtrlRemote::vfunc28() { return (mField2C >> 12) & 1; }
+int cf::CtrlRemote::vfunc24() { return (mField2C >> 11) & 1; }
+int cf::CtrlRemote::vfunc20() { return (mField2C >> 10) & 1; }
+int cf::CtrlRemote::vfunc1C() { return (mField2C >> 9) & 1; }
+int cf::CtrlRemote::vfunc18() { return (mField2C >> 8) & 1; }
+
+cf::CtrlPad::~CtrlPad() {}
+
+// Retail 0x800979DC.
+cf::CtrlPc::CtrlPc(void* owner, int arg)
+    : CtrlAct(owner), mMovePc(this, owner), mPad(0), mField1D8(arg) {
+    mPad = CfGameManager::getCurrentPad();
+    if (owner != 0) {
+        mPos7C = *static_cast<CfObject*>(owner)->CfObject_getPosVector();
+    } else {
+        mPos7C = ml::CVec3::zero;
+    }
+}
+
+cf::CtrlPc::~CtrlPc() {
+    movePcReleaseTaskReset(&mMovePc);
 }
 
 // Retail CtrlPc_UpdatePadState (0x80097B0C): per-frame player pad-state maintenance.
 // Probes actor-id flags via testActorStatus, feeds the battle manager, syncs
 // the voice-owner interface and the target's flag word. Each probe result
 // gets its own stack word (retail offsets 0x24 down to 0x08).
-void CtrlPc_UpdatePadState(cf::CtrlPc* self) {
+void cf::CtrlPc::updateInput() {
     CtrlPlayerObj* obj;
     int ok4;
     CtrlPlayerObj* pl;
     u32 v2, v1, v3, v4, v5, v6, v7, v8, v9;
     int dispatched;
 
-    self->mField4 = 0;
+    mField4 = 0;
     obj = (CtrlPlayerObj*)getCfObjectPc(cf::CfGameManager::getPlayer(0));
     // Global gate: either cutscene-ish bit set -> skip everything but the tail.
     if (((gmGameFlags & 0x02000000) | (gmGameFlags & 0x400)) != 0) {
         return;
     }
     dispatched = 0;
-    pl = self->mField5C;
+    pl = player();
     if (pl == 0) {
         goto probe100;
     }
@@ -191,16 +222,16 @@ void CtrlPc_UpdatePadState(cf::CtrlPc* self) {
     // result stays live across the second fetch).
     v1 = *pl->mField4->vf30();
     ok4 = testActorStatus(pl, &v1, 4);
-    pl = self->mField5C;
+    pl = player();
     v2 = *pl->mField4->vf30();
     if ((ok4 | testActorStatus(pl, &v2, 3)) == 0) {
         goto probe100;
     }
-    pl = self->mField5C;
+    pl = player();
     v3 = *pl->mField4->vf30();
     if (testActorStatus(pl, &v3, 0x4000) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 6) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 0xCD) != 0) {
+        isBattleStatusActive(&player()->mField8, 6) != 0 ||
+        isBattleStatusActive(&player()->mField8, 0xCD) != 0) {
         goto probe100;
     }
     v4 = *obj->mField4->vf30();
@@ -214,20 +245,20 @@ void CtrlPc_UpdatePadState(cf::CtrlPc* self) {
     if (CBattleMan_ListHasValue(cf::CBattleManager::getInstance(), (unsigned int)obj) == 0) {
         goto probe100;
     }
-    self->mField5C->mSub3E9C.v00(0x100);
+    player()->mSub3E9C.v00(0x100);
 
 probe100:
-    if (self->mField5C->mSub3E9C.v01(0x100) != 0) {
+    if (player()->mSub3E9C.v01(0x100) != 0) {
         v6 = *obj->mField4->vf30();
         if (testActorStatus(obj, &v6, 0x803) != 0) {
             v7 = *obj->mField4->vf30();
             if (testActorStatus(obj, &v7, 0x1F) == 0 && obj->vf173() == 0) {
-                self->mField4 |= 4;
+                mField4 |= 4;
             }
         }
     }
 
-    pl = self->mField5C;
+    pl = player();
     if (pl->mField3F60 != 0) {
         v8 = *pl->mField4->vf30();
         if (testActorStatus(pl, &v8, 0x1A) != 0) {
@@ -253,29 +284,29 @@ probe100:
         }
     }
 
-    pl = self->mField5C;
+    pl = player();
     if (pl != 0) {
         v9 = *pl->mField4->vf30();
         if (testActorStatus(pl, &v9, 0x803) != 0) {
-            self->vf33();
-            self->vf20();
-            self->vf34();
-            self->vf21();
+            decideAction();
+            parseActEntry();
+            handleMenuSelect();
+            aimVoiceOwner();
             dispatched = 1;
             goto tail;
         }
     }
-    movePcTopTickDispatch((cf::CCtrlMovePC*)(void*)self->mSubObj8C);
-    self->mField10 = self->mFieldC;
-    if (isBattleStatusActive(&self->mField5C->mField8, 6) != 0 ||
+    movePcTopTickDispatch(&mMovePc);
+    mField10 = mFieldC;
+    if (isBattleStatusActive(&player()->mField8, 6) != 0 ||
         (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400000) != 0)) {
-        self->mField14 = lbl_eu_80666720;
+        mField14 = lbl_eu_80666720;
     }
 tail:
-    self->vf35();
-    self->vf36();
+    updateBattleState();
+    emptyHook();
     if (dispatched != 0) {
-        func_8019A9C4((cf::CCtrlMovePC*)(void*)self->mSubObj8C);
+        func_8019A9C4(&mMovePc);
     }
 }
 
@@ -283,7 +314,7 @@ tail:
 // Validates the pad-state, installs AI actions, and syncs the voice owner.
 // Each actor-id probe result gets its own stack word (retail offsets
 // 0x30 down to 0x08), so the temporaries are declared at function scope.
-void dispatchCtrlPcActions(cf::CtrlPc* self) {
+void cf::CtrlPc::decideAction() {
     u32 v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11;
     CtrlPlayerObj* p;
     CtrlPlayerObj* obj;
@@ -291,74 +322,74 @@ void dispatchCtrlPcActions(cf::CtrlPc* self) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) {
         goto fail;
     }
-    p = self->mField5C;
+    p = player();
     v1 = *p->mField4->vf30();
     if (testActorStatus(p, &v1, 1) != 0) goto fail;
-    p = self->mField5C;
+    p = player();
     v2 = *p->mField4->vf30();
     if (testActorStatus(p, &v2, 8) != 0) goto fail;
-    p = self->mField5C;
+    p = player();
     v3 = *p->mField4->vf30();
     if (testActorStatus(p, &v3, 0x4000) != 0) goto fail;
-    p = self->mField5C;
+    p = player();
     v4 = *p->mField4->vf30();
     if (testActorStatus(p, &v4, 0x1D) != 0) goto fail;
-    if (isBattleStatusActive(&self->mField5C->mField8, 0xF) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 9) != 0) {
+    if (isBattleStatusActive(&player()->mField8, 0xF) != 0 ||
+        isBattleStatusActive(&player()->mField8, 9) != 0) {
     fail:
-        self->mField14 = lbl_eu_80666720;
+        mField14 = lbl_eu_80666720;
         return;
     }
 
     obj = (CtrlPlayerObj*)getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    if (self->mField5C->mSub3E9C.v01(0x200) != 0) {
-        self->mField4 |= 8;
-    } else if (self->mField5C->mSub3E9C.v01(0x100) != 0 &&
-               self->mField5C->vf173() == 0) {
-        self->mField4 |= 4;
+    if (player()->mSub3E9C.v01(0x200) != 0) {
+        mField4 |= 8;
+    } else if (player()->mSub3E9C.v01(0x100) != 0 &&
+               player()->vf173() == 0) {
+        mField4 |= 4;
     }
-    if (self->mField5C->mSub3E9C.v17() == 0) {
-        void* src = CtrlPc_FindSyncSource(self);
+    if (player()->mSub3E9C.v17() == 0) {
+        void* src = CtrlPc_FindSyncSource(this);
         if (src != 0) {
-            self->mField5C->mSub3E9C.v18(src);
+            player()->mSub3E9C.v18(src);
         }
     }
-    if (self->vf32() != 0) {
+    if (handleActKind() != 0) {
         return;
     }
-    p = self->mField5C;
+    p = player();
     v5 = *p->mField4->vf30();
     if (testActorStatus(p, &v5, 5) != 0) {
-        self->mField14 = lbl_eu_80666720;
+        mField14 = lbl_eu_80666720;
     } else {
-        p = self->mField5C;
+        p = player();
         v6 = *p->mField4->vf30();
         if (testActorStatus(p, &v6, 0x800) == 0) {
             CtrlPlayerObj* p3 = obj;
             v7 = *p3->mField4->vf30();
             if (testActorStatus(p3, &v7, 0x802) != 0) {
-                self->mField5C->mSub3E9C.v00(0x200);
+                player()->mSub3E9C.v00(0x200);
                 return;
             }
-            self->vf22();
+            updateActMain();
         }
     }
-    p = self->mField5C;
+    p = player();
     v8 = *p->mField4->vf30();
     if (testActorStatus(p, &v8, 0x4000) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 6) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 0xCD) != 0) {
-        self->mField14 = lbl_eu_80666720;
+        isBattleStatusActive(&player()->mField8, 6) != 0 ||
+        isBattleStatusActive(&player()->mField8, 0xCD) != 0) {
+        mField14 = lbl_eu_80666720;
     }
     {
         // Any of the three actor-id probes set routes into the voice sync.
-        p = self->mField5C;
+        p = player();
         v9 = *p->mField4->vf30();
         if (testActorStatus(p, &v9, 3) == 0) {
-            p = self->mField5C;
+            p = player();
             v10 = *p->mField4->vf30();
             if (testActorStatus(p, &v10, 6) == 0) {
-                p = self->mField5C;
+                p = player();
                 v11 = *p->mField4->vf30();
                 if (testActorStatus(p, &v11, 0x806) == 0) {
                     return;
@@ -366,50 +397,50 @@ void dispatchCtrlPcActions(cf::CtrlPc* self) {
             }
         }
     }
-    if (self->mField5C->mSub3E9C.v01(4) == 0) {
+    if (player()->mSub3E9C.v01(4) == 0) {
         return;
     }
-    self->mField14 = lbl_eu_80666720;
-    self->mField5C->mSub3E9C.v47(self->mFieldC);
-    CfObjectMove_setAnimModeArgs((u8*)&self->mField5C->mSub3E9C, 3, 0, -1, 1);
-    self->mField5C->mSub3E9C.v02(4);
+    mField14 = lbl_eu_80666720;
+    player()->mSub3E9C.v47(mFieldC);
+    CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 3, 0, -1, 1);
+    player()->mSub3E9C.v02(4);
 }
 
 // Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
 // CtrlPc_IsPadIdle; routes menu-select state into CtrlPc_InstallArtsAction/CtrlPc_DispatchPadAction.
-void CtrlPc_HandleMenuSelect(cf::CtrlPc* self) {
+void cf::CtrlPc::handleMenuSelect() {
     u32 mask;
     ArtsSelStateViewPc* sel;
-    if (CtrlPc_IsPadIdle(self) == 0) {
+    if (isPadIdle() == 0) {
         return;
     }
     Fd44State* h = reinterpret_cast<Fd44State*>(GetZealObjPtr());
     if (h != 0 && h->mFieldB8 == 4) {
         // Battle-menu open: gate the action on the pad bit mask.
         mask = getPadConfigEntry(0x16);
-        if ((self->vf38()->mField4 & mask) == 0) {
+        if ((getPad()->mPressedButtonFlags & mask) == 0) {
             return;
         }
         int sw = GetZealResult(h);
         // Retail duplicates the whole attach sequence in each arm.
         if (sw == 2) {
-            self->mField5C->vf2F8(0x19);
-            CtrlPc_DispatchPadAction(self, 5);
-            void* hand = self->mField5C->mSub3E9C.v134(0x5f);
+            player()->vf2F8(0x19);
+            CtrlPc_DispatchPadAction(this, 5);
+            void* hand = player()->mSub3E9C.v134(0x5f);
             if (hand != 0) {
-                CVoiceOwnerIntfPc* tgt = (CVoiceOwnerIntfPc*)self->mField5C;
-                if (self->mField5C != 0) {
-                    tgt = &self->mField5C->mSub3E9C;
+                CVoiceOwnerIntfPc* tgt = (CVoiceOwnerIntfPc*)player();
+                if (player() != 0) {
+                    tgt = &player()->mSub3E9C;
                 }
                 bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
             }
         } else if (sw == 1) {
-            CtrlPc_DispatchPadAction(self, 5);
-            void* hand = self->mField5C->mSub3E9C.v134(0x5f);
+            CtrlPc_DispatchPadAction(this, 5);
+            void* hand = player()->mSub3E9C.v134(0x5f);
             if (hand != 0) {
-                CVoiceOwnerIntfPc* tgt = (CVoiceOwnerIntfPc*)self->mField5C;
-                if (self->mField5C != 0) {
-                    tgt = &self->mField5C->mSub3E9C;
+                CVoiceOwnerIntfPc* tgt = (CVoiceOwnerIntfPc*)player();
+                if (player() != 0) {
+                    tgt = &player()->mSub3E9C;
                 }
                 bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
             }
@@ -426,7 +457,7 @@ void CtrlPc_HandleMenuSelect(cf::CtrlPc* self) {
     }
     s8 b0 = sel->byte0;
     if (b0 == 1) {
-        CtrlPc_InstallArtsAction(self, b1, sel->byte2);
+        CtrlPc_InstallArtsAction(this, b1, sel->byte2);
         return;
     }
     if (b0 != 0) {
@@ -435,86 +466,86 @@ void CtrlPc_HandleMenuSelect(cf::CtrlPc* self) {
     // Combo-window guard: while the pad id is 4 and the combo counter is in
     // [7,10], the dispatch below is suppressed. Each probe re-issues the
     // slot-0x298 virtual (retail calls it three times).
-    if (self->mField5C->mField3F28 == 4) {
-        if (self->mField5C->vf164()->mField48 != 0) {
-            if (self->mField5C->vf164()->mField48 >= 7) {
-                if (self->mField5C->vf164()->mField48 <= 0xA) {
+    if (player()->mField3F28 == 4) {
+        if (player()->vf164()->mField48 != 0) {
+            if (player()->vf164()->mField48 >= 7) {
+                if (player()->vf164()->mField48 <= 0xA) {
                     return;
                 }
             }
         }
     }
-    CtrlPc_DispatchPadAction(self, b1);
+    CtrlPc_DispatchPadAction(this, b1);
 }
 
 // Retail CtrlPc_UpdateBattleState (0x8009864C): battle-state maintenance. Sets/clears
 // bits of the player's target word (mField4EC) based on the battle-manager
 // state, then sets/clears another bit depending on the actor-id / art queries
 // via testActorStatus.
-void CtrlPc_UpdateBattleState(cf::CtrlPc* self) {
+void cf::CtrlPc::updateBattleState() {
     CtrlPlayerObj* p;
     CtrlPlayerObj* obj;
     u32 v6, v7, v8, v9, v10, v11;
-    if (self->mField5C->mField3F60 != 0) {
+    if (player()->mField3F60 != 0) {
         u8 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
         // Commuted second compare keeps retail's two cmplwi branches (avoids
         // subi/cmpli range-check fusion).
         int inBattle = (bs >= 1u && 0x18u >= bs) ? 1 : 0;
         if (inBattle != 0 ||
             cf::CBattleManager::getInstance()->unk20C8.unk0 != 0) {
-            self->mField5C->mField3F60->mField4EC |= 4;
+            player()->mField3F60->mField4EC |= 4;
         } else {
             // rlwinm keep-range with wraparound == clearing a single bit.
-            self->mField5C->mField3F60->mField4EC &= ~4;
+            player()->mField3F60->mField4EC &= ~4;
         }
     }
     obj = (CtrlPlayerObj*)getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    p = self->mField5C;
+    p = player();
     v6 = *p->mField4->vf30();
     if (testActorStatus(p, &v6, 0x800) == 0) {
         v7 = *obj->mField4->vf30();
         if (testActorStatus(obj, &v7, 0x802) != 0) {
-            self->mField5C->mSub3E9C.v00(0x200);
+            player()->mSub3E9C.v00(0x200);
             return;
         }
-        self->vf22();
+        updateActMain();
     }
-    p = self->mField5C;
+    p = player();
     v8 = *p->mField4->vf30();
     if (testActorStatus(p, &v8, 0x4000) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 6) != 0 ||
-        isBattleStatusActive(&self->mField5C->mField8, 0xCD) != 0) {
-        self->mField14 = lbl_eu_80666720;
+        isBattleStatusActive(&player()->mField8, 6) != 0 ||
+        isBattleStatusActive(&player()->mField8, 0xCD) != 0) {
+        mField14 = lbl_eu_80666720;
     }
     // Any of the three actor-id probes set routes into the voice sync.
-    p = self->mField5C;
+    p = player();
     v9 = *p->mField4->vf30();
     if (testActorStatus(p, &v9, 3) == 0) {
-        p = self->mField5C;
+        p = player();
         v10 = *p->mField4->vf30();
         if (testActorStatus(p, &v10, 6) == 0) {
-            p = self->mField5C;
+            p = player();
             v11 = *p->mField4->vf30();
             if (testActorStatus(p, &v11, 0x806) == 0) {
                 return;
             }
         }
     }
-    if (self->mField5C->mSub3E9C.v01(4) == 0) {
+    if (player()->mSub3E9C.v01(4) == 0) {
         return;
     }
-    self->mField14 = lbl_eu_80666720;
-    self->mField5C->mSub3E9C.v47(self->mFieldC);
-    CfObjectMove_setAnimModeArgs((u8*)&self->mField5C->mSub3E9C, 3, 0, -1, 1);
-    self->mField5C->mSub3E9C.v02(4);
+    mField14 = lbl_eu_80666720;
+    player()->mSub3E9C.v47(mFieldC);
+    CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 3, 0, -1, 1);
+    player()->mSub3E9C.v02(4);
 }
 
-// Retail emptyCtrlPcHook (0x800987D4): 4-byte trivial function.
-void emptyCtrlPcHook() {}
+// Retail 0x800987D4: 4-byte trivial hook.
+void cf::CtrlPc::emptyHook() {}
 
 // Retail CtrlPc_IsPadIdle (0x800987D8): idle/busy probe for the player pad
 // handler. Returns 1 when the player is in a usable (non-busy) state, else 0.
-int CtrlPc_IsPadIdle(cf::CtrlPc* self) {
+int cf::CtrlPc::isPadIdle() {
     CtrlPlayerObj* pl;
     u32 battleState = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
     u32 chainActive;
@@ -526,9 +557,9 @@ int CtrlPc_IsPadIdle(cf::CtrlPc* self) {
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return 0;
     }
-    CVoiceOwnerIntfPc* owner = (CVoiceOwnerIntfPc*)self->mField5C;
-    if (self->mField5C != 0) {
-        owner = &self->mField5C->mSub3E9C;
+    CVoiceOwnerIntfPc* owner = (CVoiceOwnerIntfPc*)player();
+    if (player() != 0) {
+        owner = &player()->mSub3E9C;
     }
     if ((void*)owner != (void*)cf::CfGameManager::getPlayer(0)) {
         return 0;
@@ -536,32 +567,28 @@ int CtrlPc_IsPadIdle(cf::CtrlPc* self) {
     if (CMainMenu_GetInstancePtr() != 0) {
         return 0;
     }
-    if (self->mField5C->mSub3ED4->vf14(0x400) != 0 && inBattle == 0 &&
+    if (player()->mSub3ED4->vf14(0x400) != 0 && inBattle == 0 &&
         chainActive == 0) {
         return 0;
     }
-    if (self->mField5C->mSub3ED4->vf14(0x40000) != 0) {
+    if (player()->mSub3ED4->vf14(0x40000) != 0) {
         return 0;
     }
 
     // All actor-id flags must be clear for the player to be idle; each probe
     // uses its own stack word (retail keeps them at distinct offsets).
-    pl = self->mField5C;
+    pl = player();
     { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 3) != 0) goto busy; }
-    pl = self->mField5C;
+    pl = player();
     { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xA) != 0) goto busy; }
-    pl = self->mField5C;
+    pl = player();
     { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xB) != 0) goto busy; }
-    pl = self->mField5C;
+    pl = player();
     { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x806) != 0) goto busy; }
     return 1;
 busy:
     return 0;
 }
-
-// REBUILD-STUB: original draft lost; restore from history.
-extern "C" void* CtrlPc_FindSyncSource(cf::CtrlPc* self);
-__declspec(noinline) void* CtrlPc_FindSyncSource(cf::CtrlPc* self) { return 0; }
 
 // Retail CtrlPc_InstallArtsAction (0x80098B6C): install an AI-action slot built from the
 // player's arts-set slot and the enum-list selection, then sync the voice
@@ -576,7 +603,7 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
 
     // Arts slot index: base halfword from the CArtsSet holder (slot 0x27C),
     // scaled by 8, offset by the selected entry + 0x11.
-    u16 artsBase = *(u16*)self->mField5C->vf157();
+    u16 artsBase = *(u16*)self->player()->vf157();
     int scaled8 = ((int)(s16)artsBase << 3) + 0x11;
     int slotIdx = arg1 + scaled8;
 
@@ -590,126 +617,103 @@ void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     slot.b_0E = 0x64;
     slot.h_10 = (u16)mask;
     slot.f_14 = lbl_eu_80666720;
-    aiRingPrepend(self->mField5C, &slot);
-    void* hand = self->mField5C->mSub3E9C.v17();
+    aiRingPrepend(self->player(), &slot);
+    void* hand = self->player()->mSub3E9C.v17();
     if (hand == 0) {
         void* src = CtrlPc_FindSyncSource(self);
         if (src != 0) {
-            self->mField5C->mSub3E9C.v18(src);
+            self->player()->mSub3E9C.v18(src);
         }
     }
 }
 
-// ---- H5W6 name recovery: pad-flag bit testers (retail 80096EE8..80096F9C).
-// Each isolates one bit of the +0x2C pad-flags word: retail
-// `extrwi r3,r0,1,N` for N=8..23, i.e. LSB (31-N). CtrlPad vtable slots;
-// named after the CtrlRemote_* siblings in the same table
-// (CtrlRemote_TestFlag800, CtrlRemote_Check800Cleared1000, ...).
-// Proven shape pre-clobber (attempts.jsonl): bit extract (x>>K)&1 from +0x2C.
-u32 CtrlPad_TestBit08(cf::CtrlPc* self) { return (self->mPadFlags >> 23) & 1; }
-u32 CtrlPad_TestBit09(cf::CtrlPc* self) { return (self->mPadFlags >> 22) & 1; }
-u32 CtrlPad_TestBit10(cf::CtrlPc* self) { return (self->mPadFlags >> 21) & 1; }
-u32 CtrlPad_TestBit11(cf::CtrlPc* self) { return (self->mPadFlags >> 20) & 1; }
-u32 CtrlPad_TestBit12(cf::CtrlPc* self) { return (self->mPadFlags >> 19) & 1; }
-u32 CtrlPad_TestBit13(cf::CtrlPc* self) { return (self->mPadFlags >> 18) & 1; }
-u32 CtrlPad_TestBit14(cf::CtrlPc* self) { return (self->mPadFlags >> 17) & 1; }
-u32 CtrlPad_TestBit15(cf::CtrlPc* self) { return (self->mPadFlags >> 16) & 1; }
-u32 CtrlPad_TestBit16(cf::CtrlPc* self) { return (self->mPadFlags >> 15) & 1; }
-u32 CtrlPad_TestBit17(cf::CtrlPc* self) { return (self->mPadFlags >> 14) & 1; }
-u32 CtrlPad_TestBit18(cf::CtrlPc* self) { return (self->mPadFlags >> 13) & 1; }
-u32 CtrlPad_TestBit19(cf::CtrlPc* self) { return (self->mPadFlags >> 12) & 1; }
-u32 CtrlPad_TestBit20(cf::CtrlPc* self) { return (self->mPadFlags >> 11) & 1; }
-u32 CtrlPad_TestBit21(cf::CtrlPc* self) { return (self->mPadFlags >> 10) & 1; }
-u32 CtrlPad_TestBit22(cf::CtrlPc* self) { return (self->mPadFlags >> 9) & 1; }
-u32 CtrlPad_TestBit23(cf::CtrlPc* self) { return (self->mPadFlags >> 8) & 1; }
-
-// Walker field-0x380 setter (retail Walker_SetField380): `stw r4,0x380(r3)`.
-// CfObjectImplPc/CfObjectImplNpc vtable slot next to Walker_GetField380
-// (same +0x380 word); byte-offset idiom mirrors that getter.
-extern "C" void Walker_SetField380(void* self, u32 value) {
-    static_cast<cf::CtrlPc*>(self)->mField380 = value;
+// Walker field-0x380 setter (retail Walker_SetField380, `stw r4,0x380(r3)`):
+// a CfObjectImplPc/CfObjectImplNpc vtable slot.
+extern "C" void Walker_SetField380(cf::CfObjectImplWalker* self, u32 value) {
+    self->field_380 = value;
 }
 
-// Move-base query dispatcher (retail CtrlPad_QueryMoveBase): with the flag word set,
-// clear the caller's flag byte and run aimMoveTarget on the embedded
-// CCtrlMovePC (+0x8C) reporting success; otherwise tail the moveBaseSeekTo
-// query through on the same subobject and return its result.
-int CtrlPad_QueryMoveBase(cf::CtrlPc* self, ml::CVec3* dst, u8* flagOut,
-                                       const ml::CVec3* src, int flag, int usePrimary) {
-    if (usePrimary != 0) {
-        *flagOut = 0;
-        aimMoveTarget((cf::CCtrlMoveBase*)&self->mSubObj8C, dst, src, flag);
+// REBUILD-STUB: original draft lost; restore from history.
+__declspec(noinline) void* CtrlPc_FindSyncSource(cf::CtrlPc* self) { return 0; }
+
+// Retail 0x80099178 (CtrlPad_QueryMoveBase): with the gate set, clear the
+// caller's flag byte and aim the embedded CCtrlMovePC at the target;
+// otherwise run its seek query.
+int cf::CtrlPc::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
+                              int flag, int gate) {
+    if (gate != 0) {
+        *outFlag = 0;
+        aimMoveTarget(&mMovePc, out, src, flag);
         return 1;
     }
-    return moveBaseSeekTo((cf::CCtrlMoveBase*)&self->mSubObj8C, dst, flagOut, src, flag);
+    return moveBaseSeekTo(&mMovePc, out, outFlag, src, flag);
 }
 
-// Float-fed move delegate (retail CtrlPad_Delegate899C0): loads the sdata2 constant
-// into f1 and tail-calls cachedMoveReq on the embedded CCtrlMovePC (+0x8C).
-// (Pre-clobber stub family name: delegateTo899C0.)
-extern "C" void cachedMoveReq(void* self, float value);
-void CtrlPad_Delegate899C0(cf::CtrlPc* self) {
-    float c = 30.0f;
-    cachedMoveReq(&self->mSubObj8C, c);
+// Move-base delegates on the embedded CCtrlMovePC (retail 0x800991C4..0x800991E0).
+int cf::CtrlPc::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
+    return cachedMoveReq(&mMovePc, out, (void*)pos, 30.0f);
+}
+int cf::CtrlPc::faceTargetVec(ml::CVec3* out) {
+    return moveBaseSway(&mMovePc, out);
+}
+int cf::CtrlPc::probeTargetReset(ml::CVec3* out, int flag) {
+    return moveBaseRoute(&mMovePc, out, flag);
+}
+int cf::CtrlPc::checkBlockedProbe(ml::CVec3* out) {
+    return moveBaseScnCmd(&mMovePc);
 }
 
-// Move-base tail-call delegates (retail CtrlPad_Delegate89B24 / CtrlPad_Delegate89E88 /
-// CtrlPad_Delegate89F68): re-base `this` onto the embedded CCtrlMovePC (+0x8C) and
-// tail-jump to the matching handler, passing the incoming registers through.
-// (Pre-clobber stub family names: delegateTo89E88 / delegateTo89F68.)
-int CtrlPad_Delegate89B24(cf::CtrlPc* self, void* out) {
-    return moveBaseSway((cf::CCtrlMoveBase*)&self->mSubObj8C, (ml::CVec3*)out);
-}
-int CtrlPad_Delegate89E88(cf::CtrlPc* self, void* out) {
-    typedef int (*Fn)(void*, void*);
-    typedef int (*RouteFn)(cf::CCtrlMoveBase*, const ml::CVec3*, int);
-    return ((Fn)static_cast<RouteFn>(moveBaseRoute))(&self->mSubObj8C, out);  // DEBT(callcast): moveBaseRoute__FPQ22cf13CCtrlMoveBasePCQ22ml5CVec3i has 3 params; retail thunk passes only r3/r4
-}
-int CtrlPad_Delegate89F68(cf::CtrlPc* self, void* out) {
-    return moveBaseScnCmd((cf::CCtrlMoveBase*)&self->mSubObj8C);
-}
-
-// Cached-pad-handle getter (retail CtrlPad_GetField1D4): the +0x1D4 word
-// (__ct__cf_CtrlPad caches CfGameManager::getCurrentPad() there).
-u32 CtrlPad_GetField1D4(cf::CtrlPc* self) { return self->mField1D4; }
-
-// Constant-1 vtable slot (retail CtrlPad_ReturnTrue): `li r3,1; blr`.
-// (Pre-clobber stub guess: returnTrue.)
-int CtrlPad_ReturnTrue() { return 1; }
+void cf::CAttackParam::setArtsFlagByte(u8 val) { unk2A = val; }
+int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
 
 // Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1) into
 // mField24.
 // REBUILD-STUB: body lost in the accidental clobber; re-derive from retail
 // ASM (uses isGlobalCamFlagSet__Fi(0x10000000) gate).
-void CtrlPc_UpdatePadTriState(cf::CtrlPc* self) {
+void cf::CtrlPc::vfunc84() {
     if (cf::CfGameManager::isGlobalCamFlagSet(0x10000000) != 0) {
-        self->mField24 = -1;
+        mField24 = -1;
         return;
     }
-    self->mField24 = 0;
+    mField24 = 0;
 }
 
-// Pad-config mask-table lookup (retail getPadConfigEntry): select the
-// classic-controller table (lbl_eu_80527F10) when a classic controller is
-// attached, else the standard table (lbl_eu_80527E98), and return entry
-// `index`. All pad-handler mask queries in this TU go through here.
+// Retail 0x8009953C: the pad cached by the ctor.
+CPad* cf::CtrlPc::getPad() { return mPad; }
+
+// Retail 0x80099544.
+int cf::CtrlPc::vfunc10() { return 1; }
+
+// Pad-config mask tables (US .data 0x80527E98 standard, 0x80527F10 classic
+// controller), indexed by pad action.
+u32 sPadMasks[30] = {
+    0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
+    0x8, 0x1000, 0x1, 0x2, 0x0, 0x4,
+    0x1, 0x2, 0x20, 0x8, 0x800, 0x0,
+    0x800, 0x800, 0x80, 0x400, 0x20, 0x80,
+    0x1000, 0x10, 0x20, 0x8, 0xF, 0x0,
+};
+u32 sPadMasksClassic[30] = {
+    0x0, 0x20, 0x20, 0x20, 0x10, 0x0,
+    0x8, 0x6000000, 0x2000000, 0x4000000, 0x0, 0x4,
+    0x1, 0x2, 0x20, 0x8, 0x81E0000, 0x0,
+    0x8000000, 0x8000000, 0x800000, 0x800000, 0x400000, 0x1000000,
+    0x10000000, 0x4, 0x2, 0x8, 0x0, 0x1E0000,
+};
+
+// Retail getPadConfigEntry: the classic-controller table when one is
+// attached, else the standard table. Index stays in a saved register across
+// the controller probe (retail keeps it in r31).
 u32 getPadConfigEntry(int index) {
-    // Index stays in a saved register across the controller probe (retail
-    // keeps it in r31); each arm returns straight off its own table base
-    // (retail beq-first: non-classic reads lbl_eu_80527E98).
     u32 idx = (u32)index;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        return lbl_eu_80527F10[idx];
+        return sPadMasksClassic[idx];
     }
-    return lbl_eu_80527E98[idx];
+    return sPadMasks[idx];
 }
 
-// Pad-config table writer (retail setPadConfigEntry): store `value` at entry
-// `index` of the standard table. Used by __ct__cf_CtrlPad to copy the 30
-// pad-config entries into place.
+// Retail setPadConfigEntry: store into the standard table (CtrlPad's ctor
+// installs its defaults through here).
 void setPadConfigEntry(int index, u32 value) {
-    lbl_eu_80527E98[index] = value;
+    sPadMasks[index] = value;
 }
-
-void cf::CAttackParam::setArtsFlagByte(u8 val) { unk2A = val; }
-int cf::CAttackParam::getArtsFlagByte() { return unk2A; }

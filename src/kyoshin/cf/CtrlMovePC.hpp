@@ -135,20 +135,6 @@ void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line, const char* fmt, .
 
 namespace cf { struct CfPartyInfo; }
 
-// C-linkage imports for the move-state helpers (retail names).
-extern "C" {
-int  InitRecord(void* out, void* src, int a, f32 b, f32 c, f32 d, int e);
-int  CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* a, void* b);
-int  ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
-void ScnRes_CopyEntryHead(void* out, int a);
-void ScnRes_CopyEntryMid(void* out, int a);
-int  ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
-int  Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
-void* findObjectById__Fi(int id);
-void* setAnimPosVec(void* out, const ml::CVec3* src); // matches CfGameManager.hpp decl
-void CfObjectMove_setMoveSpeedGated(void* a, f32 b);
-// cf::CfGameManager::getPlayer(int) is declared in kyoshin/cf/CfGameManager.hpp.
-}
 
 
 

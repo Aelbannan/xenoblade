@@ -57,7 +57,7 @@
 #define appendObjectById ctrlPcFunc_800F6D50
 
 #define GetZealResult ctrlPcFunc_8017FD4C
-#include "kyoshin/cf/CtrlPc.hpp"
+#include "kyoshin/cf/CtrlPlayerObj.hpp"
 #undef cfCam_setClear04
 #undef appendObjectById
 

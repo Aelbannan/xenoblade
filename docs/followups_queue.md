@@ -261,3 +261,11 @@ Group these into batched Opus hub-header passes so shared headers are edited onc
   - NEON11-01 (FQ-077) blocked: it needs the whole kyoshin/CPassiveSkill.cpp TU converted first (4 real classes); plan in docs/evidence/decomp/notes/FQ-077_plan_NEON11.md.
   - Tooling asks (Neon): weak_dedup orphan-vtable dead-strip should skip retail placeholder names for anonymous @N locals; weak_dedup _dead_strip falsely fails while renames are pending; __dt__80102300 is really __dt__9IUIBattleFv (fix via a real IUIBattle class in CMenuArtsSelect).
   - WCLEAN10 is held until HUB6-00 lands (CfGameManager caller overlap).
+
+## Decisions (2026-12-06, Ahmed)
+- FQ-062: confirmed (already DONE 2026-12-01: libmwsfdwii on Wii/1.1 after a zero-regression sweep, with per-object GC pins).
+- FQ-061: no Wii/1.0a for mps_dec.c unless the Wii/1.1 lib switch can't match it. mps_dec stays pinned to GC/3.0a5.2 for now; re-test it under Wii/1.1 when its other functions are worked.
+- FQ-059: yes, MPV_Finish and the other mpv_lib.c sites use the real `dcbi`/`dcbz_l` instructions (the current `__dcbz` is semantically wrong). Use an RVL SDK cache wrapper if one emits them; otherwise a documented §17.6 inline-asm macro.
+- FQ-064: no interleaved-local steering for AXFXReverbStdExpGetMemSize/Dpl2; they stay non-matching until a plain SDK expression form matches.
+- FQ-063: cleanup may rewrite already-matched functions that use banned shapes (e.g. CDeviceFontLayer::setFontId), as long as they still match afterwards.
+- FQ-060 (requestOrderConfigVoice second single-use resolver inline): still open with Ahmed; leave it held.

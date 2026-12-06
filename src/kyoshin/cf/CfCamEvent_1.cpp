@@ -16,7 +16,7 @@
 #include "kyoshin/cf/CfCamEvent_1.hpp"
 #include "kyoshin/code_800A3B24.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
-#include "kyoshin/cf/CtrlPc.hpp"  // CfObj90E4: real selector object type
+#include "kyoshin/cf/CtrlPlayerObj.hpp"  // CfObj90E4: real selector object type
 using nw4r::math::SinFIdx;
 using nw4r::math::CosFIdx;
 #include "monolib/math/FloatUtils.hpp"

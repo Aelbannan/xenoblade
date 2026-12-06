@@ -817,3 +817,23 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   name should restore the credit.
 - Splits: CtrlEnemy owns the four RTTI typestrings (.rodata 0x804fb958..0x804fb990); CtrlNpc's
   .data now ends at 0x80527c08 (its vtable, hierarchy and the CtrlBase vtable).
+
+## VT-CTRLPC — cf::CtrlPc / CtrlRemote / CtrlPad as real classes (2026-12-06)
+
+- `CtrlPc.hpp` declares the three classes (CtrlPc : CtrlAct, CtrlRemote : CtrlPc, CtrlPad :
+  CtrlRemote). The vtable slots became members (vfN at 8+4N); slots with no surviving retail name
+  keep the inherited `vfuncXX` placeholder because an override must reuse the base name.
+  CfObjectMove builds them with `new (heap) cf::CtrlPc/CtrlRemote/CtrlPad(this, arg)`; the
+  `CtrlRemoteLayout`/`CtrlPcVf37State`/`CtrlPcVf38*`/`CtrlPcSub37*` views and the address-named
+  ctors are gone.
+- `CtrlPc.cpp` builds with `-inline noauto`. Under the default `-inline auto`, MWCC inlines the
+  later-defined `~CtrlPc` into `~CtrlRemote`/`~CtrlPad` and `setPadConfigEntry` into the CtrlPad
+  ctor; retail calls both out of line. This is a unit-level flag, not a per-function hack: retail
+  behaves as if auto-inlining was off for the file.
+- The pad mask tables (`sPadMasks`, `sPadMasksClassic`) are globals declared in CtrlPc.hpp because
+  CtrlRemote.cpp indexes them directly; `sPadMaskDefaults` stays file-static in CtrlPc.cpp.
+- CtrlMovePC.hpp's C-linkage import block moved into CtrlMovePC.cpp: its
+  `CfObjectMove_setMoveSpeedGated` declaration conflicted with CfObjectMove.cpp's C++ definition
+  once CfObjectMove.cpp included CtrlPc.hpp.
+- US splits: CtrlPc.cpp owns `.rodata 0x804fbbc8..0x804fbc20` (its float constants), CtrlRemote.cpp
+  keeps `0x804fbc20..0x804fbc28` (JP already split this way).

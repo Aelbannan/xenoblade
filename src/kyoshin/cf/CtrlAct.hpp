@@ -10,7 +10,7 @@
 #include "monolib/math/CMat33.hpp"
 #include "monolib/math/Random.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-#include "kyoshin/cf/CtrlPc.hpp"
+#include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
 
@@ -578,7 +578,7 @@ extern "C" int CChain_ValidateTarget(void* a, void* b);
 // monolib coli segment probes (retail C-ABI names).
 extern "C" int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 extern "C" int Coli_WalkQuery(void* a, void* b, void* c, int d, int e, int f);
-extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, int g);
+extern "C" int ColiWalkSegment(void* a, void* b, void* c, void* d, int e, int f, void* g);
 extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in

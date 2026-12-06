@@ -26,6 +26,7 @@
 #include "kyoshin/cf/CActParamAnimGame.hpp"
 #include "kyoshin/cf/CtrlEnemy.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
+#include "kyoshin/cf/CtrlPc.hpp"
 
 #include "monolib/math.hpp"
 #include "monolib/util/MemManager.hpp"
@@ -1320,22 +1321,13 @@ void cf::CfObjectMove::CfObject_createMoveTarget(int arg) {
     } else if (arg == 9) {
         obj = new (CfRes_getAllocHandle()) cf::CtrlNpc(this);
     } else if (arg == 10) {
-        obj = mtl::MemManager::allocate(0x1DC, CfRes_getHeapHandle());
-        if (obj != 0) {
-            __ct__cf_CtrlPc(obj, this, 0);
-        }
+        obj = new (CfRes_getHeapHandle()) cf::CtrlPc(this, 0);
     } else {
         float f = this->CfObject_getMoveHeadAngle();
         if (arg >= 0 && arg <= 3) {
-            obj = mtl::MemManager::allocate(0x264, heap);
-            if (obj != 0) {
-                __ct__CtrlRemote(obj, this, arg);
-            }
+            obj = new (heap) cf::CtrlRemote(this, arg);
         } else if (arg >= 4 && arg <= 7) {
-            obj = mtl::MemManager::allocate(0x264, heap);
-            if (obj != 0) {
-                __ct__cf_CtrlPad(obj, this, arg);
-            }
+            obj = new (heap) cf::CtrlPad(this, arg);
         }
         if (this->mTarget6C0 != 0) {
             *(float*)((char*)this->mTarget6C0 + 0xC) = f;

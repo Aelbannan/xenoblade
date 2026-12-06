@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7212 |
-| extern "C" declarations (non-lbl_*, imports) | 3093 |
+| extern "C" (total lines) | 7221 |
+| extern "C" declarations (non-lbl_*, imports) | 3100 |
 | extern "C" definitions (forced names) | 1695 |
-| `self`/register-style params | 8423 |
-| `void*` (params + locals) | 6025 |
+| `self`/register-style params | 8320 |
+| `void*` (params + locals) | 6031 |
 | raw pointer offset arithmetic | 1944 |
 | deref-through-cast arithmetic | 337 |
 | inline asm / `register` | 102 |
@@ -36,7 +36,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/menu/code_80231950.cpp | 1237 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
 | src/kyoshin/code_800B06A4.cpp | 1176 |
-| src/kyoshin/cf/CtrlMovePC.cpp | 1046 |
+| src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 991 |
 | src/kyoshin/action/CActParamData.cpp | 975 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4222 | 538140 |
-| accepted but dirty | 3723 | 569296 |
-| accepted, body unlocated | 3566 | 295892 |
+| **clean** | 4220 | 538048 |
+| accepted but dirty | 3709 | 561952 |
+| accepted, body unlocated | 3582 | 303328 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,11 +58,11 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2304 |
-| void* | 1349 |
+| self | 2290 |
+| void* | 1342 |
 | extC-def | 1074 |
-| extC-decl | 267 |
-| goto | 223 |
+| extC-decl | 266 |
+| goto | 222 |
 | ptr-arith | 162 |
 | deref-arith | 44 |
 | asm | 26 |
@@ -504,11 +504,11 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlMoveBase.cpp | 4 | 6 | 36 | 12 | 9 | 0 | 0 | 0 | 45 | 0 | 0 | 0 | 9 | 5 |
 | src/kyoshin/cf/CtrlMoveEne.cpp | 1 | 8 | 45 | 18 | 15 | 7 | 0 | 0 | 9 | 0 | 0 | 0 | 18 | 2 |
 | src/kyoshin/cf/CtrlMoveNpc.cpp | 10 | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlMovePC.cpp | 6 | 7 | 57 | 33 | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 71 | 1 |
+| src/kyoshin/cf/CtrlMovePC.cpp | 16 | 7 | 57 | 43 | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 71 | 1 |
 | src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 27 | 8 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 15 | 35 | 66 | 102 | 3 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 33 | 2 |
-| src/kyoshin/cf/CtrlPc.cpp | 4 | 1 | 43 | 14 | 1 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 78 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
+| src/kyoshin/cf/CtrlPc.cpp | 1 | 1 | 5 | 10 | 1 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 18 | 20 | 80 | 35 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 6 |
 | src/kyoshin/cf/chain/CChain.cpp | 1 | 5 | 99 | 10 | 2 | 0 | 1 | 0 | 5 | 0 | 0 | 0 | 4 | 4 |
@@ -4475,7 +4475,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CtrlMovePC.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 6,
+  "extern_c_nonlbl_decl": 16,
   "extern_c_nonlbl_def": 7,
   "init_side_effect": 0,
   "ptr_arith": 68,
@@ -4483,7 +4483,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
   "self_params": 57,
-  "void_ptr": 33
+  "void_ptr": 43
  },
  "src/kyoshin/cf/CtrlNpc.cpp": {
   "asm_insn_shim": 0,
@@ -4510,15 +4510,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CtrlPc.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
   "goto_count": 16,
   "init_side_effect": 0,
   "ptr_arith": 1,
   "ptr_sites": 1,
   "schedule_pragma": 0,
-  "self_params": 43,
-  "void_ptr": 14
+  "self_params": 5,
+  "void_ptr": 10
  },
  "src/kyoshin/cf/CtrlRemote.cpp": {
   "asm_insn_shim": 0,
@@ -4530,7 +4530,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 4,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 78,
+  "self_params": 13,
   "void_ptr": 9
  },
  "src/kyoshin/cf/ICamControlClassic.cpp": {

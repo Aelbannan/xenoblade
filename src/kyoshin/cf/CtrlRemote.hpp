@@ -25,25 +25,8 @@ class CtrlRemote;
 class CtrlPc;
 }
 
-// Full retail layout view of cf::CtrlRemote (the CtrlPc.hpp declaration only
-// exposes the implicit vptr; __ct__CtrlRemote initializes the fields below).
-// The ctor stores the retail vtable manually, so this view carries the
-// vptr slot for the manual store but relies on the caller's novtable class.
-struct CtrlRemoteLayout {
-    void* vtbl;                  // 0x00
-    u8 _pad_04[0x1DC - 0x04];    // 0x04-0x1DB (CtrlPc-compatible base region)
-    f32 mFloats1DC[32];          // 0x1DC-0x25B
-    u32 mField25C;               // 0x25C
-    u32 mField260;               // 0x260
-};
 
-// Retail CtrlPc sub-ctor called by __ct__CtrlRemote (defined in CtrlPc.cpp).
-extern "C" void __ct__cf_CtrlPc(cf::CtrlPc* obj, void* posObj, void* arg5);
 
-// Retail CtrlRemote ctor (0x800995BC). Returns `this` in r3; the CtrlPc.hpp
-// scaffold declares it `void` (its caller discards the result), so this TU
-// declares the real signature here and hides the scaffold decl via #define.
-cf::CtrlRemote* __ct__CtrlRemote(cf::CtrlRemote* obj, void* posObj, int arg5);
 
 // Serialized control-data buffer parsed by CtrlRemote_DispatchBufOp:
 // [0x00 u32 kind][0x04 u32 payload size][0x08 payload bytes].
@@ -115,16 +98,11 @@ extern "C" int cleanupState__17UnkClass_80460C34Fv(void* self);
 // Data pointer passed as the second arg of isStateReady (retail .data).
 extern u8 lbl_eu_804FBC20[];
 
-// Retail CtrlRemote vtable data (.data at 0x80527F88). Stored manually by
-// __ct__CtrlRemote because the class is __declspec(novtable).
-extern u8 lbl_eu_80527F88[];
 
 // ---------------------------------------------------------------------------
 // Imports / view types used by the CtrlRemote_MenuComboSweep pad-handler sweep.
 // ---------------------------------------------------------------------------
 
-// Forward decls (full layouts live in CtrlPc.hpp, included after this header).
-class CtrlPcSub37;
 class CtrlPlayerObj;
 struct CfMoveEnumList;
 
@@ -146,37 +124,6 @@ void CCharVoiceMan_FlagPendingVoice();
 void CCharVoiceMan_EnqueueOrderVoice0();
 void CCharVoiceMan_EnqueueOrderVoice2();
 
-// CtrlPc view exposing vf38 (vtable slot 0xA0) for CtrlRemote_MenuComboSweep's menu-state
-// word reads (CtrlPc.hpp stops at vf37 = 0x9C). The Nth declared virtual sits
-// at (N+2)*4, so vf38 lands at 0xA0; layout is CtrlPc-compatible.
-class CtrlPcVf38 {
-public:
-    virtual ~CtrlPcVf38();  // vtable slot 0x08 (CtrlPc's leading dtor slot)
-    virtual void vf01();  virtual void vf02();  virtual void vf03();
-    virtual void vf04();  virtual void vf05();  virtual void vf06();
-    virtual void vf07();  virtual void vf08();  virtual void vf09();
-    virtual void vf10();  virtual void vf11();  virtual void vf12();
-    virtual void vf13();  virtual void vf14();  virtual void vf15();
-    virtual void vf16();  virtual void vf17();  virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();  virtual void vf21();  virtual void vf22();  // 0x60
-    virtual void vf23();  virtual void vf24();
-    virtual int vf25(float* out);  // 0x6C (writes a 3-float vector)
-    virtual void vf26();  virtual void vf27();  virtual void vf28();
-    virtual void vf29();  virtual void vf30();  virtual void vf31();
-    virtual void vf32();  virtual void vf33();  virtual void vf34();
-    virtual void vf35();  virtual void vf36();
-    virtual CtrlPcSub37* vf37();  // 0x9C
-    virtual CtrlPcSub37* vf38();  // 0xA0
-
-    u32 mField4;                 // 0x04 (pad/battle flags)
-    f32 mField8;                 // 0x08
-    f32 mFieldC;                 // 0x0C (target angle/position state)
-    f32 mField10;                // 0x10 (computed facing angle)
-    f32 mField14;                // 0x14 (aim/fx state flag value)
-    char _pad_18[0x5C - 0x18];   // 0x18-0x5B
-    CtrlPlayerObj* mField5C;     // 0x5C
-};
 
 // findObjectById result view for CtrlRemote_MenuComboSweep: combo/target id at +0x74.
 struct CtrlVoiceSweepView {
@@ -184,28 +131,7 @@ struct CtrlVoiceSweepView {
     u32 mField74;               // 0x74
 };
 
-// Result view of self->vf38() (vtable slot 0xA0) for CtrlRemote_SweepAimVoiceFlags: flag
-// words at 0x00 / 0x0C / 0x10 (the CtrlPcSub37 view in CtrlPc.hpp does not
-// expose the 0x0C word this sweep reads).
-struct CtrlRemoteSubA0 {
-    u32 mField0;                // 0x00
-    u8 _04[0x0C - 0x04];
-    u32 mFieldC;                // 0x0C
-    u32 mField10;               // 0x10
-};
 
-// Extended vf37() (vtable slot 0x9C) result view for func_80098EF8: signed
-// stick bytes at 0x58-0x5B and a state byte at 0xED (CtrlPcSub37 in
-// CtrlPc.hpp stops at 0x18).
-struct CtrlPcSub37Ext {
-    u8 _00[0x58];
-    s8 mField58;                // 0x58
-    s8 mField59;                // 0x59
-    s8 mField5A;                // 0x5A
-    s8 mField5B;                // 0x5B
-    u8 _5C[0xED - 0x5C];
-    u8 mFieldED;                // 0xED
-};
 
 // Result of player->vf164() (vtable slot 0x298): actor id word at +0x04.
 struct CtrlPlayerSub298Vf4 {
@@ -336,127 +262,13 @@ struct CfObjAe80 {
 
 // Selector-system helpers (retail C-ABI names; CfObjectSelectorObj.cpp).
 
-// vf37() (vtable slot 0x9C) result view for CtrlRemote_MenuBattleSweep: menu-state flag
-// words at 0x00 / 0x04 / 0x08 / 0x10 / 0x14.
-struct CtrlPcSub37Ae80 {
-    u32 mField0;                 // 0x00
-    u32 mField4;                 // 0x04
-    u32 mField8;                 // 0x08
-    u8 _0C[0x10 - 0x0C];
-    u32 mField10;                // 0x10
-    u32 mField14;                // 0x14
-};
 
-// CtrlPc-compatible view exposing the +0x2C state word and vf37 (slot 0x9C)
-// for CtrlRemote_MenuBattleSweep.
-class CtrlPcVf37State {
-public:
-    virtual ~CtrlPcVf37State();  // vtable slot 0x00 (leading dtor slot)
-    virtual void vf01();  virtual void vf02();  virtual void vf03();
-    virtual void vf04();  virtual void vf05();  virtual void vf06();
-    virtual void vf07();  virtual void vf08();  virtual void vf09();
-    virtual void vf10();  virtual void vf11();  virtual void vf12();
-    virtual void vf13();  virtual void vf14();  virtual void vf15();
-    virtual void vf16();  virtual void vf17();  virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();  virtual void vf21();  virtual void vf22();
-    virtual void vf23();  virtual void vf24();  virtual void vf25();
-    virtual void vf26();  virtual void vf27();  virtual void vf28();
-    virtual void vf29();  virtual void vf30();  virtual void vf31();
-    virtual void vf32();  virtual void vf33();  virtual void vf34();
-    virtual void vf35();  virtual void vf36();
-    virtual CtrlPcSub37Ae80* vf37();  // 0x9C
 
-    u32 mField4;                     // 0x04
-    f32 mField8;                     // 0x08
-    f32 mFieldC;                     // 0x0C
-    f32 mField10;                    // 0x10
-    f32 mField14;                    // 0x14
-    char _pad_18[0x2C - 0x18];       // 0x18-0x2B
-    u32 mField2C;                    // 0x2C (aim/menu mirror word)
-    char _pad_30[0x5C - 0x30];       // 0x30-0x5B
-    CtrlPlayerObj* mField5C;         // 0x5C
-};
-
-// CtrlPc-compatible view exposing both vf37/vf38 (slots 0x9C/0xA0) and the
-// +0x2C state word for CtrlRemote_MirrorMenuVoiceBits.
-class CtrlPcVf38State {
-public:
-    virtual ~CtrlPcVf38State();  // vtable slot 0x08
-    virtual void vf01();  virtual void vf02();  virtual void vf03();
-    virtual void vf04();  virtual void vf05();  virtual void vf06();
-    virtual void vf07();  virtual void vf08();  virtual void vf09();
-    virtual void vf10();  virtual void vf11();  virtual void vf12();
-    virtual void vf13();  virtual void vf14();  virtual void vf15();
-    virtual void vf16();  virtual void vf17();  virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();  virtual void vf21();  virtual void vf22();
-    virtual void vf23();  virtual void vf24();  virtual void vf25();
-    virtual void vf26();  virtual void vf27();  virtual void vf28();
-    virtual void vf29();  virtual void vf30();  virtual void vf31();
-    virtual void vf32();  virtual void vf33();  virtual void vf34();
-    virtual void vf35();  virtual void vf36();
-    virtual CtrlPcSub37* vf37();  // 0x9C
-    virtual CtrlPcSub37* vf38();  // 0xA0
-
-    u32 mField4;                     // 0x04
-    f32 mField8;                     // 0x08
-    f32 mFieldC;                     // 0x0C
-    f32 mField10;                    // 0x10
-    f32 mField14;                    // 0x14
-    char _pad_18[0x2C - 0x18];       // 0x18-0x2B
-    u32 mField2C;                    // 0x2C (aim/menu mirror word)
-    char _pad_30[0x5C - 0x30];       // 0x30-0x5B
-    CtrlPlayerObj* mField5C;         // 0x5C
-};
 
 // Second global flag word probed by func_80098EF8 (retail sda21 access).
 extern u32 gmPauseFlags;
 
-// CtrlPc-compatible view exposing the virtuals CtrlRemote_FrameUpdate pokes (up to
-// slot 0xB8), the +0x2C state word, the 32-float ring buffer at 0x1DC, and
-// the ring index at 0x25C.
-class CtrlPcVf44 {
-public:
-    virtual ~CtrlPcVf44();      // vtable slot 0x08
-    virtual void vf01();  virtual void vf02();  virtual void vf03();
-    virtual void vf04();  virtual void vf05();  virtual void vf06();
-    virtual void vf07();  virtual void vf08();  virtual void vf09();
-    virtual void vf10();  virtual void vf11();  virtual void vf12();
-    virtual void vf13();  virtual void vf14();  virtual void vf15();
-    virtual void vf16();  virtual void vf17();  virtual void vf18();
-    virtual void vf19();
-    virtual void vf20();  virtual void vf21();  virtual void vf22();
-    virtual void vf23();  virtual void vf24();  virtual void vf25();
-    virtual void vf26();  virtual void vf27();  virtual void vf28();
-    virtual void vf29();  virtual void vf30();  virtual void vf31();
-    virtual void vf32();  virtual void vf33();  virtual void vf34();
-    virtual void vf35();  virtual void vf36();
-    virtual CtrlPcSub37Ae80* vf37();  // 0x9C
-    virtual void vf38();
-    virtual void vf39();  // 0xA4
-    virtual void vf40();  // 0xA8
-    virtual void vf41();  // 0xAC
-    virtual void vf42();  // 0xB0
-    virtual void vf43();  // 0xB4
-    virtual void vf44();  // 0xB8
 
-    u32 mField4;                     // 0x04
-    f32 mField8;                     // 0x08
-    f32 mFieldC;                     // 0x0C
-    f32 mField10;                    // 0x10
-    f32 mField14;                    // 0x14
-    char _pad_18[0x2C - 0x18];       // 0x18-0x2B
-    u32 mField2C;                    // 0x2C
-    char _pad_30[0x5C - 0x30];       // 0x30-0x5B
-    CtrlPlayerObj* mField5C;         // 0x5C
-    char _pad_60[0x1DC - 0x60];      // 0x60-0x1DB
-    f32 mFloats1DC[32];              // 0x1DC ring buffer
-    u32 mField25C;                   // 0x25C ring index
-};
-
-// Per-frame remote-control update (target us-80099690).
-void CtrlRemote_FrameUpdate(CtrlPcVf44* self);
 
 // Menu base teardown/recreate (menu/CMenuArtsSelect.cpp; retail exports the
 // unmangled C-ABI name).

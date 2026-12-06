@@ -12,7 +12,7 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
-#include "kyoshin/cf/CtrlPc.hpp"
+#include "kyoshin/cf/CtrlPlayerObj.hpp"
 
 // .sdata2 pool plant: MWCC's implicit int->double conversion magic
 // (2^52 + 2^31). With this planted under its retail name AND the other

@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfRes.hpp"  // CfRes_getD80Flag (owner)
 #include "kyoshin/cf/object/CfObject.hpp"
-#include "kyoshin/cf/CtrlPc.hpp"
+#include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfHikariItemManager.hpp"
 

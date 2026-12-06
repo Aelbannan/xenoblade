@@ -18,8 +18,6 @@ class CtrlRemote;
 
 struct CtrlRemoteBuf;
 
-u32 CtrlRemote_TestFlag800(cf::CtrlRemote* self);
-u32 CtrlRemote_Check800Cleared1000(cf::CtrlRemote* self);
 u32 CtrlRemote_DispatchBufOp(cf::CtrlRemote* self, CtrlRemoteBuf* src, s32 type, u32 arg);
 u32* CtrlRemote_GetSharedBufPtr();
 int CtrlRemote_GetFixedSize1214(void* self);

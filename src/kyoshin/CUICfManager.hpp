@@ -403,6 +403,7 @@ u32 CUICfManager_queuePassiveSkillMenu();
 u32 CUICfManager_queuePlayAwardMenu();
 u32 CUICfManager_queueKizunaTalkMenu();
 u32 CUICfManager_queueSaveMenu(u32 arg0, u32 arg1);
+u32 CUICfManager_queueGCItemMenu(u32 arg);
 u32 CUICfManager_queueOptionMenu(u32 arg);
 u32 CUICfManager_queueTutorialListMenu(u32 arg);
 u32 CUICfManager_queueGameClearMenu();

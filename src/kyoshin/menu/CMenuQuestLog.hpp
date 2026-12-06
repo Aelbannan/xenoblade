@@ -108,7 +108,7 @@ extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
 void QstLogInfo_StepStateMachine(CQstLogInfo* self);
 
 // CfGameManager helpers (retail pre-mangled names).
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Save/skip system busy queries (retail unmangled).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();

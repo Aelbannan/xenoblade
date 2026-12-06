@@ -45,6 +45,10 @@ extern "C" int sprintf(char*, const char*, ...);
 // Global item block base pointer (allocated once; freed by CItemBlock_free).
 extern char* spItemBlock;
 
+// Rebuild the item-box tables / clear the per-slot counts (CItem.cpp).
+s32 CItem_rebuildBoxTables();
+void CItemBlock_clearSlotCnt();
+
 // Per-category name tables indexed by (itemWord >> 7) & 7.
 extern const char* sItemNameTableA[7];
 extern const char* sItemNameTableB[7];

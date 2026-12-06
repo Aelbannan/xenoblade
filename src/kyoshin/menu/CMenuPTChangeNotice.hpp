@@ -111,7 +111,7 @@ int PTNotice_BuildLayout_348C(CMenuPTChangeNotice* obj, CEventFile* evt);
 extern "C" {
 extern u32 lbl_eu_80538888[];        // CMenuPTChangeNotice primary vtable
 extern const char* lbl_eu_80662AF8;  // file path for the notice layout
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // readFile: real static member in monolib/device/CDeviceFile.hpp.
 // (Called directly from CMenuPTChangeNotice::Init.)
 // Regist: real member in monolib/work/CProcess.hpp.

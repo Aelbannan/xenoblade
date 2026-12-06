@@ -24,7 +24,8 @@ class CScn;
  *   0x71  s8 mField71 (cursor row, wraps 0..1)
  *   0x74  CSysWin storage (0x3C)
  *   0xB0  CCur18 mCursor (0x18)
- *   0xC8  uninitialised region
+ *   0xC8  item-block snapshot (0x12120)
+ *   0x121E8  per-character entry headers (14 x 0x18)
  *   0x12338  cf::CtrlObjectParamInit mParams[14] (14 x 0xCC)
  *   size 0x12E60
  */
@@ -49,6 +50,11 @@ public:
     /* 0x72 */ u8 _72[0x74 - 0x72];
     /* 0x74 */ CSysWin mSysWin;
     /* 0xB0 */ CCur18 mCursor;
-    /* 0xC8 */ u8 _C8[0x12338 - 0xC8];
+    /* 0xC8 */ u8 mItemBlock[0x12120];       // copy of the item block (spItemBlock)
+    /* 0x121E8 */ u8 mCharHeads[14][0x18];    // per-character entry header (+0x02)
     /* 0x12338 */ cf::CtrlObjectParamInit mParams[14];
 }; // size: 0x12E60
+
+// Cursor input handlers for the two confirm windows (states 3 and 7).
+void ClearMenu_ConfirmInput(CMenuGameClear* self);
+void ClearMenu_CancelInput(CMenuGameClear* self);

@@ -44,7 +44,7 @@ CMenuPlayAward::~CMenuPlayAward() {}
 // (CBgTex / CTitleAHelp / CPlayAwardList) from a temporary, then register this
 // screen as a render callback on the owning scene (same pattern as CMenuSkipTimer).
 void CMenuPlayAward::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
     BgTex_Acquire_3C14(&mBgTex);
@@ -69,7 +69,7 @@ void CMenuPlayAward::Term() {
     PlayAward_ReleaseList(&mPlayAwardList);
 
     sInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 void CMenuPlayAward::Move() {

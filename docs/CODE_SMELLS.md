@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7124 |
-| extern "C" declarations (non-lbl_*, imports) | 3020 |
-| extern "C" definitions (forced names) | 1662 |
-| `self`/register-style params | 8118 |
-| `void*` (params + locals) | 6000 |
+| extern "C" (total lines) | 7125 |
+| extern "C" declarations (non-lbl_*, imports) | 3022 |
+| extern "C" definitions (forced names) | 1661 |
+| `self`/register-style params | 8119 |
+| `void*` (params + locals) | 6003 |
 | raw pointer offset arithmetic | 1942 |
 | deref-through-cast arithmetic | 336 |
 | inline asm / `register` | 102 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4250 | 545076 |
-| accepted but dirty | 3647 | 553984 |
+| **clean** | 4251 | 545184 |
+| accepted but dirty | 3646 | 553876 |
 | accepted, body unlocated | 3614 | 304268 |
 
 - Clean TUs (every target clean): **71** / 667
@@ -60,7 +60,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | self | 2215 |
 | void* | 1334 |
-| extC-def | 1053 |
+| extC-def | 1052 |
 | extC-decl | 250 |
 | goto | 222 |
 | ptr-arith | 161 |
@@ -75,7 +75,7 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/menu/code_80231950.cpp | 79 | 14688 | 1 | 120 |
 | src/kyoshin/CPassiveSkill.cpp | 83 | 14292 | 1 | 348 |
-| src/kyoshin/cf/CfGameManager.cpp | 107 | 12300 | 91 | 6328 |
+| src/kyoshin/cf/CfGameManager.cpp | 106 | 12192 | 92 | 6436 |
 | src/kyoshin/cf/CBattleManager.cpp | 25 | 9928 | 11 | 788 |
 | src/kyoshin/plugin/ocUnit.cpp | 62 | 9672 | 4 | 520 |
 | src/kyoshin/CItemBoxGrid.cpp | 37 | 9200 | 58 | 10044 |
@@ -473,7 +473,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCollCapsuleImpl.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCircleImpl.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCylinderImpl.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 273 | 107 | 36 | 157 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 273 | 106 | 36 | 157 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 23 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 20 | 0 | 5 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 0 | 5 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -600,11 +600,11 @@ Top TUs by view debt:
 | src/kyoshin/menu/CMenuBattleEnd.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuBattleMode.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuBattlePlayerState.cpp | 1 | 6 | 13 | 9 | 1 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 4 | 3 |
-| src/kyoshin/menu/CMenuCollepedia.cpp | 2 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuCollepedia.cpp | 2 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuEnemyState.cpp | 10 | 2 | 16 | 43 | 0 | 0 | 0 | 1 | 16 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/menu/CMenuFade.cpp | 3 | 2 | 3 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/menu/CMenuGCItem.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/menu/CMenuGameClear.cpp | 0 | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuGameClear.cpp | 2 | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuGetItem.cpp | 2 | 2 | 8 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/menu/CMenuGetItemMulti.cpp | 15 | 0 | 43 | 17 | 0 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuItem.cpp | 9 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -636,7 +636,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/CMenuTutorialList.cpp | 9 | 1 | 16 | 0 | 0 | 0 | 1 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuUpdate.cpp | 2 | 10 | 36 | 19 | 3 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/menu/CMenuVision.cpp | 3 | 1 | 7 | 27 | 8 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 4 | 3 |
-| src/kyoshin/menu/CMenuZeal.cpp | 0 | 2 | 2 | 3 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/menu/CMenuZeal.cpp | 0 | 2 | 2 | 4 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/code_80187F14.cpp | 5 | 5 | 0 | 1 | 0 | 0 | 0 | 0 | 8 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/menu/code_8018C5FC.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/code_80231950.cpp | 1 | 1 | 204 | 11 | 37 | 1 | 0 | 0 | 6 | 0 | 0 | 0 | 39 | 3 |
@@ -4148,7 +4148,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 2,
   "extern_c_nonlbl_decl": 273,
-  "extern_c_nonlbl_def": 107,
+  "extern_c_nonlbl_def": 106,
   "goto_count": 13,
   "init_side_effect": 0,
   "ptr_arith": 7,
@@ -5562,7 +5562,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 4
+  "self_params": 5
  },
  "src/kyoshin/menu/CMenuEnemyState.cpp": {
   "asm_insn_shim": 0,
@@ -5596,11 +5596,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/menu/CMenuGameClear.cpp": {
   "asm_insn_shim": 0,
+  "extern_c_nonlbl_decl": 2,
   "goto_count": 2,
   "init_side_effect": 0,
   "schedule_pragma": 0,
   "self_params": 2,
-  "void_ptr": 1
+  "void_ptr": 3
  },
  "src/kyoshin/menu/CMenuGetItem.cpp": {
   "asm_code": 1,
@@ -5902,7 +5903,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "schedule_pragma": 0,
   "self_params": 2,
-  "void_ptr": 3
+  "void_ptr": 4
  },
  "src/kyoshin/menu/code_80187F14.cpp": {
   "asm_insn_shim": 0,

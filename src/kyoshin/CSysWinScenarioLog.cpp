@@ -48,7 +48,7 @@ void* sSysWinScenarioLogBdat;
 CSysWinScenarioLog::CSysWinScenarioLog(CScn* scene)
     : mFileHandle74(NULL), mFileHandle78(NULL), mMemRegion(), mScene(scene), mState(0),
       mpTagProcessor(NULL), mpAccessor(NULL), mpLayout(NULL), mpAnim(NULL) {
-    setPresentationFlag__Q22cf13CfGameManagerFv(true);
+    cf::CfGameManager::setPresentationFlag(true);
     code80135FDC_postIncByte_64080();
 }
 
@@ -123,7 +123,7 @@ void CSysWinScenarioLog::Term() {
 
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(false);
+        cf::CfGameManager::setPresentationFlag(false);
     }
 }
 

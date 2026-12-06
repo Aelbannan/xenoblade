@@ -60,7 +60,7 @@ extern "C" CMenuPTChangeNotice* __dt__19CMenuPTChangeNoticeFv(CMenuPTChangeNotic
 }
 
 void CMenuPTChangeNotice::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(true);
+    cf::CfGameManager::setPresentationFlag(true);
 
     // Pass the IWorkEvent subobject to the async file loader; retail keeps the
     // null-checked compare/branch pair around the +0x6c adjustment.

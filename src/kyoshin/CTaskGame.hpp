@@ -156,6 +156,9 @@ protected:
     void Draw();
 };
 
+// Drop the game task's pending load (CTaskGame.cpp).
+void CTaskGame_deleteLoad();
+
 // Flat retail-name CRI streaming helper defined in CTaskGame.cpp. Callers in
 // other TUs (e.g. CCollepedia) use this one canonical declaration.
 extern "C" void CTaskGame_openStream(u32 a1, const char* path, u32 a3, u32 a4,

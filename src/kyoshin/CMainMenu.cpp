@@ -82,7 +82,7 @@ class CSysWinBuff;
 extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv();
 // Window focus gates (CUICfManager.cpp).
 // Pad-enable/disable and mode gates (cf::CfGameManager).
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 #include "kyoshin/cf/CfGameManager.hpp"
 
 
@@ -1087,7 +1087,7 @@ void CMainMenu_HandleSubInput(CMainMenu* self) {
             // Retail biases the returned pointer back to the player base
             // before the null check and dispatches slot 0x9C with the address
             // of the sub-object's 0x3B4 region.
-            setPresentationFlag__Q22cf13CfGameManagerFv(true);
+            cf::CfGameManager::setPresentationFlag(true);
             CMainMenuPlayer* player =
                 (CMainMenuPlayer*)cf::CfGameManager::getPlayer(0);
             if (player != 0) {

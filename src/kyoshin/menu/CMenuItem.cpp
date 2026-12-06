@@ -29,7 +29,7 @@
 // C++ mangling inside the identifier). Declared extern "C" so MWCC emits the
 // retail reloc names verbatim (same scheme as CfTFile.hpp / code_800A75FC.hpp).
 extern "C" {
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 void BgTex_Release_3D9C(CBgTex* self);
 void CfRes_getInstPtrBC();
 
@@ -74,7 +74,7 @@ void CMenuItem::Init() {
     // Gate the game-manager handoff until the menu flag is clear (retail
     // reads mField4AC5 before any widget setup).
     if (mField4AC5 == 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(1);
+        cf::CfGameManager::setPresentationFlag(1);
     }
 
     // --- Re-initialise the embedded CBgTex via a temporary ---
@@ -131,7 +131,7 @@ void CMenuItem::Term() {
 
     sInstance = nullptr;
     if (mField4AC5 == 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(0);
+        cf::CfGameManager::setPresentationFlag(0);
     }
 }
 

@@ -1233,7 +1233,7 @@ extern "C" void BgTex_Release_3D9C(CBgTex* self);
 extern "C" void BgTex_Tick_3D54(CBgTex* self);
 extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
 extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
 void artsMenuInput(CMenuArtsSet* self);
 void artsStepState(CArtsList* self);

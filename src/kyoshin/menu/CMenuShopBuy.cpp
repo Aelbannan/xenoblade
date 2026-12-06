@@ -41,7 +41,7 @@ CMenuShopBuy::~CMenuShopBuy() {
 }
 
 void CMenuShopBuy::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     // Build a temporary CBgTex (retail unmangled ctor) and copy its data
     // fields into the member, then destroy the temp (CMenuMapSelect pattern).
@@ -86,7 +86,7 @@ void CMenuShopBuy::Term() {
     mItemBoxLine.UnloadFiles();
 
     CMenuShopBuy::sInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 void CMenuShopBuy::Move() {

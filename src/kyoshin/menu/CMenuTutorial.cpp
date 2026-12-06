@@ -33,7 +33,7 @@ extern "C" {
 
 
     void CUICfManager_setTimeout30();
-    // setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+    // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
     // CfGameManager controller-type query: retail loads r3=-1 into the symbol
     // (the no-arg member wrapper drops it), so call through the C name directly.
 
@@ -73,7 +73,7 @@ CMenuTutorial::CMenuTutorial(CProcess* parent, u32 arg2)
     u32 openBit = (gmGameFlags >> 30) & 1;
     mSomething = openBit;
     if (openBit == 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(1);
+        cf::CfGameManager::setPresentationFlag(1);
     }
 
     code80135FDC_postIncByte_64080();
@@ -127,7 +127,7 @@ void CMenuTutorial::Term() {
     DecMenuCounter64080();
     if (mSomething == 0) {
         if (code80135FDC_getByte_64080() == 0) {
-            setPresentationFlag__Q22cf13CfGameManagerFv(0);
+            cf::CfGameManager::setPresentationFlag(0);
         }
         CUICfManager_setTimeout30();
     }

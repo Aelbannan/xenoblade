@@ -4,6 +4,8 @@
 #include "kyoshin/menu/CMenuGCItem.hpp"
 
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScn.hpp"
@@ -64,7 +66,38 @@ CMenuGCItem* CMenuGCItem::create(CProcess* registParent, CProcess* parent, u32 a
 /* Destructor: members and bases are destroyed by the compiler. */
 CMenuGCItem::~CMenuGCItem() {}
 
-void CMenuGCItem::Init() {}
+/* Build the GC-item screen: reset the bg texture, title/help bar and item
+ * grid from temporaries, fill the grid's category list (the full list, or the
+ * single category passed at creation) and hook the render callback. */
+void CMenuGCItem::Init() {
+    mBgTex = CBgTex(0);
+    BgTex_Acquire_3C14(&mBgTex);
+
+    mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
+    mTitleAHelp.CTitleAHelp_load();
+
+    mItemBoxGrid = CItemBoxGrid(4, 0, (u32)mParentRef, 1);
+    mItemBoxGrid.ClearListSlots();
+    if (mArg == 0) {
+        mItemBoxGrid.PushToList(2);
+        mItemBoxGrid.PushToList(4);
+        mItemBoxGrid.PushToList(5);
+        mItemBoxGrid.PushToList(6);
+        mItemBoxGrid.PushToList(7);
+        mItemBoxGrid.PushToList(8);
+        mItemBoxGrid.PushToList(11);
+        mItemBoxGrid.PushToList(13);
+        mItemBoxGrid.PushToList(12);
+        mItemBoxGrid.PushToList(3);
+        mItemBoxGrid.PushToList(9);
+        mItemBoxGrid.PushToList(10);
+    } else {
+        mItemBoxGrid.PushToList(mArg);
+    }
+    mItemBoxGrid.LoadItemBoxFiles();
+
+    reinterpret_cast<CScn*>(mParentRef)->addRenderCB(this, 13, 0);
+}
 
 /* Tear the GC-item screen down: wait for the draw callback to finish, remove
  * the render callback from the parent scene, release each embedded widget and
@@ -143,4 +176,56 @@ int CMenuGCItem_IsActive() {
     return CMenuGCItem::sInstance != nullptr;
 }
 
-void CMenuGCItem::HandlePhase2() {}
+/*
+ * Phase-2 input: decode the pad (confirm / cancel / sort / tick bits move with
+ * the controller type), run one grid action, then let the help bar follow the
+ * grid's prompt state. Confirming the hand-over closes the menu (state 3).
+ */
+void CMenuGCItem::HandlePhase2() {
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    int confirm, cancel, left, right, down, up, sort, tick;
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        confirm = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        right = ((pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
+        tick = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+    } else {
+        confirm = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        right = ((pad->mTurboPressButtonFlags & 0x10000) | (pad->mTurboPressButtonFlags & 0x8)) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
+        tick = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+    }
+
+    if (confirm != 0) {
+        mItemBoxGrid.func_801CCAF0();
+        if (mItemBoxGrid.GetField549() != 0) {
+            mTitleAHelp.beginClose();
+            mItemBoxGrid.AdvanceBoxState();
+            mState = 3;
+        }
+    } else if (cancel != 0) {
+        mItemBoxGrid.HandleCancelBtn(0);
+    } else if (left != 0) {
+        mItemBoxGrid.GridMoveCursorLeft();
+    } else if (right != 0) {
+        mItemBoxGrid.GridMoveCursorRight();
+    } else if (down != 0) {
+        mItemBoxGrid.GridMoveCursorDown();
+    } else if (up != 0) {
+        mItemBoxGrid.GridMoveCursorUp();
+    } else if (sort != 0) {
+        mItemBoxGrid.OpenSortMenu();
+    } else if (tick != 0) {
+        mItemBoxGrid.TickItemBoxGrid();
+    }
+
+    mTitleAHelp.func_801C41E8(mItemBoxGrid.GetPromptState());
+}

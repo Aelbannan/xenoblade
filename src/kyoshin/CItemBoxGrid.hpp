@@ -260,7 +260,7 @@ public:
     virtual bool OnFileEvent(CEventFile* pEventFile);
 
     int GetField61();
-    u8 GetField549();
+    int GetField549();
     int GetField52D();
     void PushToList(unsigned char val);
     void LoadItemBoxFiles();
@@ -370,7 +370,7 @@ public:
     u8 field_52D;                         // +0x52D
     u16 field_52E;                        // +0x52E
     u8 field_530;                         // +0x530
-    u8 _531[0x540 - 0x531];
+    nw4r::math::VEC3 mPageHoleBasePos;    // +0x534 'pic_pghole10' initial translate
     s8 field_540;                         // +0x540
     u8 field_541;                         // +0x541
     u8 field_542;                         // +0x542

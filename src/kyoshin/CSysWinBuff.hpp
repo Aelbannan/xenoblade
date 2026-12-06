@@ -35,7 +35,7 @@ void __ct__7CSysWinFUc(void* syswin, int arg);
 void __dt__7CSysWinFv(void* syswin, int flags);
 void* Bdat_GetTable_AA34();
 
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 }
 #include "kyoshin/KyoshinHeap.hpp"
 s32 MenuTutorialIsCreated();
@@ -73,7 +73,7 @@ public:
     // the create() factory, so the body lives here.
     CSysWinBuff(CScn* scene, u16 arg)
         : mFileHandle(NULL), mScene(scene), mSysWin(0), mFlagB8(0), mArgBA(arg) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(true);
+        cf::CfGameManager::setPresentationFlag(true);
         code80135FDC_postIncByte_64080();
     }
     virtual ~CSysWinBuff();

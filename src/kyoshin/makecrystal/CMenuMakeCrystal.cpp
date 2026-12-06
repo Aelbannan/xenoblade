@@ -43,7 +43,7 @@ void ArtsInfo_SetReadyFlag();
 void Scn_SetPauseFlag(void*, int);
 void BgTex_Release_3D9C(void*);
 void mkCrystalTeardown(void*);
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Retail symbol keeps its Fv mangling even though it takes the pad index.
 // Unmangled local helper (bound literally).
 
@@ -142,7 +142,7 @@ void CMenuMakeCrystal::Init() {
     CCharVoiceMan_FlushAll();
     MenuSnd_StopAllSlots_89C88();
     CTaskGame_stopVision();
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     // Build a temporary CBgTex, clone its UnkClass sub-object into this+0x64
     // plus its scalar fields into this+0x74..+0x7E, then destroy the temp.
@@ -271,7 +271,7 @@ void CMenuMakeCrystal::Term() {
     BgTex_Release_3D9C(&mBgTex);
     mkCrystalTeardown(&mCrystalWin);
     sInstance = nullptr;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 // State byte at +0x43E4 plus its "ready" flag at +0x43E5.

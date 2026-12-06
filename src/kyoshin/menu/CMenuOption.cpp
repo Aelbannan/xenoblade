@@ -54,7 +54,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
 // isIdle/COptionGetLiveFlag are declared int (not u8) so callers compare with
 // cmpwi directly (no byte mask), matching retail.
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // CBgTex / CTitleAHelp helpers (retail unmangles these member helpers).
 
 
@@ -95,7 +95,7 @@ CMenuOption::~CMenuOption() {}
 /* Re-initialise each embedded widget by assigning a fresh temporary, start
  * its load, then register the menu as a render callback on the parent scene. */
 void CMenuOption::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
     BgTex_Acquire_3C14(&mBgTex);
@@ -121,7 +121,7 @@ void CMenuOption::Term() {
     mOption.teardown();
 
     gOptionMenuPtr[0] = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 void CMenuOption::Move() {

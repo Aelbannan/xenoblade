@@ -24,7 +24,7 @@
 CMenuQuestLog::CMenuQuestLog(CProcess* parent, u32 arg2)
     : mScene(parent), mBgTex(0), mTitleAHelp(0, 0), mQstLogList(0),
       field_2280(arg2), mState(0) {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
     code80135FDC_postIncByte_64080();
 }
 
@@ -70,7 +70,7 @@ void CMenuQuestLog::Term() {
     spQuestLogMenuInstance[0] = 0;
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0)
-        setPresentationFlag__Q22cf13CfGameManagerFv(false);
+        cf::CfGameManager::setPresentationFlag(false);
     CUICfManager_setTimeout30();
 }
 

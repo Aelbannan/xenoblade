@@ -108,7 +108,9 @@ public:
     CMenuBattleDamageEntry mEntries[0x20]; // 0x74..0x773 damage entries
     u8 mDamageType;               // 0x774 (BtlDmg_SetDamageType setter)
     u8 mDamageDir;                // 0x775 (BtlDmg_SetDamageDir setter)
-    u8 _pad776[0x779 - 0x776];    // 0x776..0x778
+    u8 mActiveCount;              // 0x776 live popup count
+    u8 mByte777;                  // 0x777 (BtlDmg_SetByte777 setter)
+    u8 mByte778;                  // 0x778 (BtlDmg_SetByte778 setter)
     u8 field_0x779;               // 0x779 (BtlDmg_SetField779 setter)
     void BtlDmg_SpawnPopup(int actorId, int value, u32 flags);
 };

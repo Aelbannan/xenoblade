@@ -23,6 +23,10 @@ public:
 
     static CMenuZeal* create(CProcess* parent, CScn* scene, int a3, float f1);
 
+    // Per-tick step for the gauge, the button blink and the go/verrygood/out
+    // animations (5x the creation speed).
+    f32 getAnimSpeed() const { return mField_B4; }
+
     static CMenuZeal* sInstance;
 
     /* 0x60 */ CScn* mScn;                       // owning scene

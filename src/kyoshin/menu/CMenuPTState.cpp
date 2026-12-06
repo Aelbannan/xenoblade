@@ -408,7 +408,7 @@ extern "C" void BgTex_Release_3D9C(u8* obj);
 
 extern "C" void processEventList__Q22cf13CfGameManagerFv();
 extern "C" void processEffectList__Q22cf13CfGameManagerFv();
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // System-window open query + sound helpers (Move, state 3).
 // Declared by kyoshin/CMainMenu.hpp.
@@ -440,7 +440,7 @@ CMenuPTState::~CMenuPTState() {}
 // persistent fields (region layout per CMenuPTWinCopyView), then register
 // the IScnRender sub-object as a render callback at priority 0xd.
 void CMenuPTState::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(true);
+    cf::CfGameManager::setPresentationFlag(true);
     processEffectList__Q22cf13CfGameManagerFv();
     {
         // Retail copies the scalar members of a fresh CBgTex field-by-field
@@ -1046,7 +1046,7 @@ void CMenuPTState::Term() {
     PartyStateWin_TeardownWindow(&mPartyStateWin);
     sInstance = 0;
     processEventList__Q22cf13CfGameManagerFv();
-    setPresentationFlag__Q22cf13CfGameManagerFv(false);
+    cf::CfGameManager::setPresentationFlag(false);
     CUICfManager_setTimeout30();
 }
 

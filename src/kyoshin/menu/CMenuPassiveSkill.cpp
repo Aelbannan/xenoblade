@@ -35,7 +35,7 @@ CMenuPassiveSkill::~CMenuPassiveSkill() {}
 // on the owning scene (CMenuCollepedia::Init pattern).
 // ---------------------------------------------------------------------------
 void CMenuPassiveSkill::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     // --- Re-initialise the background CBgTex via a temporary ---
     // No cached temp/sub pointers: every access folds to a sp/r31-relative
@@ -102,7 +102,7 @@ void CMenuPassiveSkill::Term() {
     CPassiveSkill_teardown(&mPassiveSkill);
 
     sInstance = nullptr;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 // ---------------------------------------------------------------------------

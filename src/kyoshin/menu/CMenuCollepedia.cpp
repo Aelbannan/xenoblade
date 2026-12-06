@@ -1,6 +1,8 @@
 // Catalog TU for kyoshin/menu/CMenuCollepedia
 // FULL_MATCH: ctor, dtor, Colle_ThunkRender/Colle_ThunkDtor (now compiler-emitted thunks)
 
+#include <nw4r/lyt/lyt_drawInfo.h>
+#include <revolution/GX.h>
 #include "kyoshin/menu/CMenuCollepedia.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 
@@ -10,6 +12,11 @@
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CBgTexApi.hpp"
+#include "kyoshin/CTaskGame.hpp"
+#include "monolib/work/CWorkThreadSystem.hpp"
+#include <new>
+
+extern u32 gmPauseFlags; // render-gate mode bitfield (.sbss; bit 21 = busy)
 
 // name-guess: retail CollepediaCreateSingleton allocates a CMenuCollepedia and
 // stores it here; Colle_HasInstance reads it and Term clears it.
@@ -37,7 +44,7 @@ CMenuCollepedia::~CMenuCollepedia() {}
 // copying its body into the embedded storage, then register this screen as a
 // render callback on the owning scene (same pattern as CMenuSave::Init).
 void CMenuCollepedia::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
@@ -73,7 +80,7 @@ void CMenuCollepedia::Term() {
     clpFreeAllRes(&mCollepedia);
 
     spCollepediaInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 void CMenuCollepedia::Move() {
@@ -98,13 +105,55 @@ void CMenuCollepedia::Move() {
     clpDoFrameUpd(&mCollepedia);
 }
 
-void CMenuCollepedia::cbRenderBefore(CScn*) {}
+// Draw the collepedia screen through a stack DrawInfo: gate on the task/busy
+// flags and the scene-active check, then draw bg, title/help bar and the
+// collepedia window in that order.
+void CMenuCollepedia::cbRenderBefore(CScn*) {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0) return;
 
-extern "C" void CollepediaCreateSingleton(){}
+    GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
+    nw4r::lyt::DrawInfo drawInfo;
+    SetWideLocAdjust(&drawInfo);
+    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mTitleAHelp.drawHelp(&drawInfo);
+    clpDrawWindow(&mCollepedia, &drawInfo);
+}
 
-void stub_us_80254f10() {}
+// Factory: refuse if an instance already exists, otherwise construct it in the
+// work memory, record it as the singleton, register it under `registParent`
+// and return the stored instance.
+extern "C" CMenuCollepedia* CollepediaCreateSingleton(CProcess* registParent, CScn* scene) {
+    if (spCollepediaInstance != nullptr) {
+        return nullptr;
+    }
+    CMenuCollepedia* menu = new (CWorkThreadSystem::getWorkMem()) CMenuCollepedia(scene);
+    spCollepediaInstance = menu;
+    menu->Regist(registParent, false);
+    return spCollepediaInstance;
+}
 
-void Colle_BeginOpen(){}
+int Colle_HasInstance(void) { return spCollepediaInstance != 0; }
+
+// Once the bg texture, title bar and collepedia window are all ready, pick
+// the help prompt (claimable or not), start the panel intro, open the
+// window, enter state 1 and play the open cue (sound 0x6d).
+void Colle_BeginOpen(CMenuCollepedia* self) {
+    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 && self->mTitleAHelp.isInitialized() != 0 &&
+        clpWinIsReady(&self->mCollepedia) != 0) {
+        if (clpCanClaim(&self->mCollepedia) != 0) {
+            self->mTitleAHelp.func_801C41E8(0x50);
+        } else {
+            self->mTitleAHelp.func_801C41E8(0x51);
+        }
+        self->mTitleAHelp.func_801C412C();
+        clpBeginOpenS((u8*)&self->mCollepedia);
+        self->mState = 1;
+        playUISound(0x6d);
+    }
+}
 
 // Advance the collepedia menu: once the title bar is idle and the collepedia
 // core is ready, open the menu (state 2).
@@ -271,4 +320,3 @@ void CMenuCollepedia::Colle_NavigateBack() {
     }
 }
 
-int Colle_HasInstance(void) { return spCollepediaInstance != 0; }

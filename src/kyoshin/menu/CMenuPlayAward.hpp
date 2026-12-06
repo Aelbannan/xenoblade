@@ -292,7 +292,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 
 // CfGameManager controller-type query (retail pre-mangled name; declared
 // under C linkage so calls bind the literal identifier).
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // Cursor draw import (retail-unmangled name).
 

@@ -98,7 +98,7 @@ void CSysWinBuff::Term() {
     mScene->removeRenderCB(render);
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0)
-        setPresentationFlag__Q22cf13CfGameManagerFv(false);
+        cf::CfGameManager::setPresentationFlag(false);
 }
 
 // ---------------------------------------------------------------------------

@@ -54,6 +54,9 @@ public:
 
     virtual ~CHelpManager();
 
+    // One-time "arts learned" tutorial popup (called on the game-clear screen).
+    void fireArtsLearnedHint();
+
     // name-guess: retail .sbss singleton (US/EU lbl_eu_80664A10; JP unnamed),
     // set by the creator and cleared by destroyHelpManager.
     static CHelpManager* sInstance;

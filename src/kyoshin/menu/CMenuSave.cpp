@@ -31,7 +31,7 @@ extern u32 gmPauseFlags;
 
 
 void NandTeardown();
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // Additional C-ABI imports used by the Move/cbRenderBefore/Init handlers
 // (retail symbols are unmangled / non-namespace, so C linkage is required).
@@ -62,7 +62,7 @@ CMenuSave::CMenuSave(CProcess* parent, u32 arg208, u32 arg209, u32 arg20A)
     mField20A = arg20A;
     mState = 0;
     if ((u8)arg20A != 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(1);
+        cf::CfGameManager::setPresentationFlag(1);
     }
 }
 
@@ -80,7 +80,7 @@ CMenuSave::~CMenuSave() {}
  */
 void CMenuSave::Init() {
     if (mField20A != 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(1);
+        cf::CfGameManager::setPresentationFlag(1);
     }
     if (mField208 == 0) {
         NandAllocBufs();
@@ -116,7 +116,7 @@ void CMenuSave::Term() {
         NandTeardown();
     }
     if (mField20A != 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(0);
+        cf::CfGameManager::setPresentationFlag(0);
     }
 }
 

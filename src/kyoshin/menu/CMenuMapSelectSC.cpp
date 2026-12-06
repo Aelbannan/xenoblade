@@ -48,7 +48,7 @@ void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
 // (memberized: CFade_Unload -> CFade::Unload; declaration moved into class CFade)
 // UI/sound + scene-active helpers.
 extern "C" void UIWin_ControlWindowLists(u32 a, u32 b);
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Ctor/re-init helpers for the embedded widgets (retail-unmangled).
 extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
 extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void* src);
@@ -80,7 +80,7 @@ CMenuMapSelectSC::CMenuMapSelectSC(CProcess* parent)
 CMenuMapSelectSC::~CMenuMapSelectSC() {}
 
 void CMenuMapSelectSC::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     // --- Re-initialise the embedded CTitleAHelp via a temporary ---
     char* name = BdatTouchStringCell("MNU_map", "name", 1);
@@ -140,7 +140,7 @@ void CMenuMapSelectSC::Term() {
     mFloorMap.Teardown();
 
     sInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 void CMenuMapSelectSC::Move() {

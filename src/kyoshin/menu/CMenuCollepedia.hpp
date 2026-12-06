@@ -52,7 +52,7 @@ public:
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim).
 
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
 extern "C" void BgTex_Release_3D9C(CBgTex* self);

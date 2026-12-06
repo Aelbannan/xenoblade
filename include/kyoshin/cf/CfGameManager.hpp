@@ -427,6 +427,7 @@ public:
     void clearFieldFlagsA();
     void func_80084CA4();
     static void resetBattlePresentation();
+    static void setPresentationFlag(bool enable);
 
     void clearPartyMaskFlag();
     static void loadPartyResources(u32 value);
@@ -702,8 +703,6 @@ extern "C" void func_8025EE7C(void* block, u32 value);
 extern "C" void func_8007E9CC__Q22cf13CfGameManagerFv(u16 value, u32 mode);
 extern u32 gmJoinArtsPointTable[];
 
-// Retail definition in CfGameManager.cpp keeps the Fv mangled name.
-extern "C" void setPresentationFlag__Q22cf13CfGameManagerFv(bool enable);
 // --- imports for func_80084654 / func_80085978 / func_8007E9CC / func_8008413C ---
 namespace ml { class CVec3; }
 // Mangled global C++ function (retail func_800AD860__FPv) - NOT extern "C";

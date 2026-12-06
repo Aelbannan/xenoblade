@@ -103,7 +103,7 @@ extern "C" void CPassiveSkill_draw(UI::CPassiveSkill* self, nw4r::lyt::DrawInfo*
 // Both are real virtual members of their classes.
 
 // cf pad enable/disable (retail pre-mangled name), sound-op helper.
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // Scene-active gate + TaskGame queries used by cbRenderBefore.
 

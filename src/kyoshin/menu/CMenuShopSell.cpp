@@ -54,7 +54,7 @@ int MenuTutorialIsCreated();
 // func_ helpers; GetField61 keeps its bare name too). int returns keep the
 // caller's `!= 0` as a plain cmpwi (no u8 mask), like retail.
 
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 
 
@@ -111,7 +111,7 @@ void CMenuShopSell::Term() {
     mItemBoxGrid.UnloadItemBox();
 
     sInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 /* Per-frame update of the shop-sell screen. Gate on the task/busy flags, then

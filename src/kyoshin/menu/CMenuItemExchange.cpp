@@ -57,7 +57,7 @@ CMenuItemExchange::~CMenuItemExchange() {}
 // Init), then register the OC render callback on the owning scene.
 // ---------------------------------------------------------------------------
 void CMenuItemExchange::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
     BgTex_Acquire_3C14(&mBgTex);
@@ -105,7 +105,7 @@ void CMenuItemExchange::Term() {
     mItemBoxLine.UnloadFiles();
     mItemBoxGrid.UnloadItemBox();
     sItemExInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 // Phase handlers used by Move()'s state dispatch (retail jump table

@@ -57,7 +57,7 @@ extern "C" {
 CMenuPause::~CMenuPause() {}
 
 void CMenuPause::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(true);
+    cf::CfGameManager::setPresentationFlag(true);
     MenuSnd_SetSlotsPause_8890(1);
 
     // Scoped MEM2 region guard, then build the layout + animations.
@@ -168,7 +168,7 @@ void CMenuPause::Term() {
 
     sInstance = nullptr;
     MenuSnd_SetSlotsPause_8890(0);
-    setPresentationFlag__Q22cf13CfGameManagerFv(false);
+    cf::CfGameManager::setPresentationFlag(false);
 }
 
 void CMenuPause::Move() {

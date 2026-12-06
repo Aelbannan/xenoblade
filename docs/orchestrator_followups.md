@@ -1161,3 +1161,32 @@ What stage 3 leaves, and why:
   as the neighbouring units. JP's layout differs and was left alone.
 - `CUICfManager_queueFadeMenu` declares `createFadeMenu` with two floats; retail passes the
   caller's f3 through untouched as the fade-out length. Left for the CUICfManager pass.
+
+## UI menu stubs (GC-MOVE / GCI-INIT / COLLE-RENDER, 2026-12-06)
+
+- `setPresentationFlag` is a real `static void cf::CfGameManager::setPresentationFlag(bool)`.
+  The old symbol was a `Fv` guess on a function that takes the flag in r3; renamed to
+  `setPresentationFlag__Q22cf13CfGameManagerFb` (eu carried it as `func_8008294C…Fv`). Every
+  caller now uses the member, which removed the premangled hits in ~40 menu/window TUs and
+  unblocked CMenuGameClear Init.
+- `fireArtsLearnedHint` is a `cf::CHelpManager` member (CMenuGameClear Move calls it on
+  `sInstance`).
+- CItemBoxGrid +0x534 is a `nw4r::math::VEC3 mPageHoleBasePos` ('pic_pghole10' initial
+  translate, copied as one struct by RebuildGridUI and by the implicit operator=). That made
+  `CItemBoxGrid::operator=` and CMenuGCItem Init match. The raw `p + 0x534` reads in
+  CItemBoxGrid.cpp (RebuildGridUI, the layout setup) can now use the member.
+- CMenuGCItem / CMenuGameClear `.rodata` pools are `@stringBase0` in us/eu symbols (the
+  "CMenuGCItem" RTTI name at 0x805134F0 stays a separate object).
+- The menu units built `-O4,s` (Collepedia, Kizunagram, PassiveSkill, PlayAward, …) do not
+  auto-inline their ctor, so their `create` calls it out of line. Test those units with their
+  configure flags; plain `-O4,p` scratch builds inline the ctor and look wrong.
+- Collepedia's factory stays the flat `CollepediaCreateSingleton` for now. The faithful form is
+  `CMenuCollepedia::create(CProcess*, CScn*)`, but CUICfManager.cpp cannot include
+  CMenuCollepedia.hpp yet: BgTex_Acquire_3C14 is declared void (PassiveSkill/PlayAward headers)
+  vs bool (Collepedia/ShopBuy/ItemExchange/QuestLog), and CCollepedia.hpp's
+  UIWin_CreateItemMulti / CItemData_initFromFamily decls disagree with CUICfManager.hpp /
+  CCol6System.hpp. Unify those decls, then convert the factory.
+- CMenuKizunagram Init needs real CFade / CLoad / CKizunagram / CPcKizunagram members (retail
+  assigns each from a temporary). The members are raw byte storage today and the CLoad /
+  CKizunagram ctors carry flat guessed names (`__ct__CLoad`, `__ct__CKizunagram`); converting
+  them is a class-landing task across CLoad, CKizunagram, CTaskGame and CMakeCrystalWin.

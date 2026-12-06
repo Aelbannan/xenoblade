@@ -119,7 +119,7 @@ extern "C" CMenuShopBuy* ShopBuy_CreateMenu(CProcess* parent, CScn* scene, u32 a
 // Other retail-named helpers.
 // unsigned int (not u32 = unsigned long): must match CItemBoxLine.hpp's
 // declaration so the two extern "C" redeclarations merge.
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // CScn.hpp pulls broken monolib umbrella headers (kyoshin headers already
 // define an opaque CScn), so the render-callback removal is called through
 // its retail C name (same scheme as CMenuBattleEnd / CMenuCollepedia).

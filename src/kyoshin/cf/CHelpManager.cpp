@@ -300,7 +300,7 @@ done:
     }
 }
 
-void fireArtsLearnedHint() {
+void cf::CHelpManager::fireArtsLearnedHint() {
     // One-time "arts learned" hint: fire the popup and mark it seen.
     if (CtrlRemote_TouchBitByArg((u32)0x3395) == 0) {
         CUICfManager_queueTutorialMenu(0x56, 0, 0);

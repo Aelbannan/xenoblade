@@ -48,7 +48,7 @@ extern "C" void CMenuTutorialList_PhaseIntroDone(CMenuTutorialList* self);
 
 
 
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol (the
 // no-arg member wrapper drops it), so call through the C name directly.
 // UI sound playback (retail unmangled C symbol; id + param).
@@ -69,7 +69,7 @@ CMenuTutorialList::CMenuTutorialList(CScn* scene, u16 choice)
 CMenuTutorialList::~CMenuTutorialList() {}
 
 void CMenuTutorialList::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
     code80135FDC_postIncByte_64080();
 
     // Re-initialise the embedded widgets: assignment from a temporary (the
@@ -104,7 +104,7 @@ void CMenuTutorialList::Term() {
 
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(0);
+        cf::CfGameManager::setPresentationFlag(0);
     }
 }
 

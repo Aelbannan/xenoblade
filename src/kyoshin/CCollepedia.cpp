@@ -918,7 +918,7 @@ void clpFreeAllRes(CCollepedia* this_) {
     this_->mCur18.cleanup();
 }
 
-u8 clpWinIsReady(CCollepedia* self) {
+int clpWinIsReady(CCollepedia* self) {
     if (self->mSysWin.isReady()) {
         return self->field_50;
     }

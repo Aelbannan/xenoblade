@@ -159,7 +159,7 @@ extern "C" CTitleAHelp* ItemEx_CopyTitle(CTitleAHelp* dest, CTitleAHelp* src);
 
 extern "C" {
 extern char lbl_eu_8050B498[];
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 void Scn_SetPauseFlag(void* p, unsigned char v);
 
@@ -229,7 +229,7 @@ CMenuMapSelect::~CMenuMapSelect() {}
 #pragma push
 #pragma dont_inline on
 void CMenuMapSelect::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     {
         CBgTex bgTex(0);
@@ -373,7 +373,7 @@ void CMenuMapSelect::Term() {
     mFloorMap.Teardown();
 
     sInstance = nullptr;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 // CMenuMapSelect state machine. States: 0 waits for bg/help/map resources,

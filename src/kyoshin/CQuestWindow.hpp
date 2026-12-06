@@ -217,7 +217,7 @@ extern "C" {
 // cursor per-frame update (CCur)
 // cursor draw
 
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // ~UnkClass_8045F564 is a real C++ dtor; MWCC emits its call from the owner.
 // ~IUIWindow is declared in kyoshin/IUIWindow.hpp and defined in this TU.
 

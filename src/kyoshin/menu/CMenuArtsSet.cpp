@@ -50,7 +50,7 @@ void CMenuArtsSet::Term() {
     mTitleAHelp.teardown();
     CMenuArtsSet_teardown(&mList);
     sInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 void CMenuArtsSet::Move() {

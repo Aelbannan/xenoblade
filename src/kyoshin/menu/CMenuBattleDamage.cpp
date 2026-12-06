@@ -98,9 +98,9 @@ extern "C" CMenuBattleDamage* __ct__CMenuBattleDamage(
     } while (e != obj->mEntries + 0x20);
     obj->mDamageType = (u8)z;
     obj->mDamageDir = (u8)z;
-    obj->_pad776[0] = (u8)z;
-    obj->_pad776[1] = (u8)z;
-    obj->_pad776[2] = (u8)z;
+    obj->mActiveCount = (u8)z;
+    obj->mByte777 = (u8)z;
+    obj->mByte778 = (u8)z;
     obj->field_0x779 = (u8)z;
 
     // Pass 2: retail assigns an explicit stack local, then copies it into
@@ -238,7 +238,7 @@ void CMenuBattleDamage::Move() {
         (gmPauseFlags & 0x200000))
         return;
     if (!IsMenuState621F0()) return;
-    if (_pad776[0] == 0) return;
+    if (mActiveCount == 0) return;
 
     // Constant pool values cached in callee-saved FPRs (retail f29..f31,
     // f26..f28 load order).
@@ -323,7 +323,7 @@ void CMenuBattleDamage::Move() {
             layout->GetRootPane()->SetVisible(true);
             if (advanceAnimTransform(anim, 1.0f) != 0) {
                 e.mActive = 0;
-                _pad776[0] -= 1;
+                mActiveCount -= 1;
             }
         }
         layout->Animate(0);
@@ -350,7 +350,7 @@ body:
     if (!IsMenuState621F0()) {
         goto done;
     }
-    if (_pad776[0] == 0) {
+    if (mActiveCount == 0) {
         goto done;
     }
 
@@ -404,32 +404,6 @@ body:
     }
 }
 
-void createBattleDamage() {}
-
-void addBattleDamage() {}
-
-void setDamageType(unsigned char val) {
-    extern CMenuBattleDamage* spBattleDamageMenu;
-    CMenuBattleDamage* p = spBattleDamageMenu;
-    if (p != 0) p->mDamageType = val;
-}
-
-void setDamageDir(unsigned char val) {
-    extern CMenuBattleDamage* spBattleDamageMenu;
-    CMenuBattleDamage* p = spBattleDamageMenu;
-    if (p != 0) p->mDamageDir = val;
-}
-
-void addBattleDamageEx() {}
-
-void setDamageStyle() {}
-
-void setDamageFlag1() {}
-
-void setDamageFlag2() {}
-
-void addDamageSlot() {}
-
 void CMenuBattleDamage::thunk_IWorkEvent_dtor() {
     this->~CMenuBattleDamage();
 }
@@ -444,8 +418,8 @@ void CMenuBattleDamage::thunk_IScnRender_dtor() {
 
 extern CMenuBattleDamage* spBattleDamageMenu;
 
-void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[1] = val; }
-void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->_pad776[2] = val; }
+void BtlDmg_SetByte777(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte777 = val; }
+void BtlDmg_SetByte778(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->mByte778 = val; }
 void BtlDmg_SetField779(u8 val) { CMenuBattleDamage* g = spBattleDamageMenu; if (g) g->field_0x779 = val; }
 
 // Battle-damage singleton factory. Returns null when one already exists;
@@ -715,7 +689,7 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
             ->SetVisible(true);
         LayoutSetTextBoxFmtValue(e.mLayout0, animName, buf.c_str(), 0);
 
-        if (this->_pad776[1] != 0) {
+        if (this->mByte777 != 0) {
             e.mLayout0->GetRootPane()
                 ->FindPaneByName("pic_efct", true)
                 ->SetVisible(true);
@@ -861,5 +835,5 @@ void CMenuBattleDamage::BtlDmg_SpawnPopup(int actorId, int value, u32 flags) {
         }
     }
 
-    this->_pad776[0] += 1;
+    this->mActiveCount += 1;
 }

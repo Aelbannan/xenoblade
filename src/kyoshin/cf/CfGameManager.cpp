@@ -4211,7 +4211,7 @@ u32 cf::CfGameManager::getEffectFlagState() {
 extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(void*, void* first, void* second) { bdatSetResRow(first, second); }
 
 
-extern "C" void setPresentationFlag__Q22cf13CfGameManagerFv(bool enable) {
+void cf::CfGameManager::setPresentationFlag(bool enable) {
     cf::CfGameManager::getInstance();
     if (enable) {
         enableGameFlag__Q22cf13CfGameManagerFv(0x40000000);
@@ -5738,7 +5738,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         gmDispatchPair(cf::CfGameManager::getPlayer(0), 1);
     }
     gmPauseFlags &= ~0x04000000;
-    setPresentationFlag__Q22cf13CfGameManagerFv(false);
+    cf::CfGameManager::setPresentationFlag(false);
 }
 
 

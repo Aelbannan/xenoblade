@@ -36,3 +36,6 @@ public:
     /* 0x20A */ u8 mField20A;
     /* 0x20B */ u8 mState;
 }; // size: 0x20C
+
+// True while the save menu singleton exists (CMenuSave.cpp).
+unsigned long isSaveMenuActive();

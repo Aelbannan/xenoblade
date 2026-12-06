@@ -48,7 +48,7 @@ void CSystemWindow::Init() {
     u32 w = gmGameFlags;
     mFlag2B6 = (w >> 30) & 1;
     if (mFlag2B6 == 0)
-        setPresentationFlag__Q22cf13CfGameManagerFv(true);
+        cf::CfGameManager::setPresentationFlag(true);
 
     IScnRender* render = this;
     mScene->addRenderCB(render, 0xd, 0);
@@ -95,7 +95,7 @@ void CSystemWindow::Term() {
     mScene->removeRenderCB(render);
 
     if (mFlag2B6 == 0)
-        setPresentationFlag__Q22cf13CfGameManagerFv(false);
+        cf::CfGameManager::setPresentationFlag(false);
 }
 
 void CSystemWindow::Move() {

@@ -65,7 +65,7 @@ extern "C" void __dt__11CKizunagramFv(UnkKizunaMenuSub98* _this, int flags);
 
 
 extern "C" void Scn_SetPauseFlag(void* p, unsigned char v);
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 // code_80135FDC helpers (retail-unmangled).
 extern "C" void CUICfManager_createQueuedMenus();
@@ -186,7 +186,7 @@ void CMenuKizunagram::Term() {
     sKizunaInstance = 0;
     DecMenuCounter64080();
     if (code80135FDC_getByte_64080() == 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(0);
+        cf::CfGameManager::setPresentationFlag(0);
     }
     CUICfManager_createQueuedMenus();
 }

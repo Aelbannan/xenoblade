@@ -4,6 +4,7 @@
 #include "kyoshin/menu/CMenuZeal.hpp"
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
 // (pluginUi.hpp not included: its extern "C" BdatTouchStringCell declaration
 // clashes with code_80135FDC.hpp's; only bindIndexedEffect was needed.)
 #include "monolib/device/CDeviceVI.hpp"
@@ -143,7 +144,177 @@ void CMenuZeal::Term() {
     }
 }
 
-void CMenuZeal::Move() {}
+// ---------------------------------------------------------------------------
+// Move: tick the hit timer (0x9C, sound 0x96 when it runs out) and the gauge.
+// Once the menu is closing (0xBE) it waits for the timer and then closes.
+// Otherwise the gauge (0x98) fills by the step (0xB4), the button prompt
+// switches texture once its blink timer (0x94) reaches 45, and the state
+// machine (0xC4) runs the in -> go -> verrygood -> out animations on both
+// layouts (the pointer layout only while 0xBC is set). State 6 waits six
+// ticks after a result before playing the out animation.
+// ---------------------------------------------------------------------------
+void CMenuZeal::Move() {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
+        return;
+    if (IsMenuState621F0() == 0)
+        return;
+    if (cf::CfGameManager::isSceneLoading())
+        return;
+
+    if (mField_9C) {
+        mField_9C -= Scn_GetFrameDelta(gmScene);
+        if (mField_9C <= 0.0f) {
+            mField_9C = 0.0f;
+            playUISound(0x96);
+        }
+    }
+
+    if (mField_BE != 0) {
+        if (mField_9C == 0.0f) {
+            mField54 = 1;
+        }
+        mField_BD = 0;
+        return;
+    }
+
+    mField_98 += getAnimSpeed();
+    if (mField_94 < 100.0f && mField_94 < 50.0f) {
+        mField_94 += getAnimSpeed();
+        if (mField_94 >= 45.0f) {
+            const char* texName = cf::CfGameManager::isClassicController(-1)
+                                      ? "mf71_btl90_chn_btn_c01.tpl"
+                                      : "mf71_btl90_chn_btn_r01.tpl";
+            void* tex = CUICfManager_getArcResourceAccessor()->GetResource(0x74696D67, texName, 0);
+            if (tex != 0) {
+                PaneSetTexPaletteByName(mLayout1, "pic_button_r", static_cast<TPLPalette*>(tex));
+            }
+            mField_94 = 50.0f;
+        }
+    }
+
+    switch (mField_C4) {
+    case 1: {
+        u32 gaugeDone = advanceAnimTransform(mAnim1, 1.0f);
+        u32 pointerDone;
+        if (mField_BC != 0) {
+            pointerDone = advanceAnimTransform(mAnim5, 1.0f);
+        } else {
+            pointerDone = 1;
+        }
+        if (gaugeDone != 0 && pointerDone != 0) {
+            mLayout1->SetAnimationEnable(mAnim3, false);
+            mLayout1->SetAnimationEnable(mAnim4, false);
+            mLayout1->SetAnimationEnable(mAnim1, false);
+            mLayout1->SetAnimationEnable(mAnim2, true);
+            if (mField_BC != 0) {
+                mLayout2->SetAnimationEnable(mAnim7, false);
+                mLayout2->SetAnimationEnable(mAnim8, false);
+                mLayout2->SetAnimationEnable(mAnim5, false);
+                mLayout2->SetAnimationEnable(mAnim6, true);
+            }
+            mField_C4 = 2;
+        }
+        break;
+    }
+    case 2: {
+        u32 gaugeDone = advanceAnimTransform(mAnim2, getAnimSpeed());
+        u32 pointerDone;
+        if (mField_BC != 0) {
+            pointerDone = advanceAnimTransform(mAnim6, getAnimSpeed());
+        } else {
+            pointerDone = 1;
+        }
+        if (gaugeDone != 0 && pointerDone != 0) {
+            mLayout1->SetAnimationEnable(mAnim4, false);
+            mLayout1->SetAnimationEnable(mAnim1, false);
+            mLayout1->SetAnimationEnable(mAnim2, false);
+            mLayout1->SetAnimationEnable(mAnim3, true);
+            if (mField_BC != 0) {
+                mLayout2->SetAnimationEnable(mAnim8, false);
+                mLayout2->SetAnimationEnable(mAnim5, false);
+                mLayout2->SetAnimationEnable(mAnim6, false);
+                mLayout2->SetAnimationEnable(mAnim7, true);
+            }
+            mField_C4 = 3;
+        }
+        break;
+    }
+    case 3: {
+        u32 gaugeDone = advanceAnimTransform(mAnim3, getAnimSpeed());
+        u32 pointerDone;
+        if (mField_BC != 0) {
+            pointerDone = advanceAnimTransform(mAnim7, getAnimSpeed());
+        } else {
+            pointerDone = 1;
+        }
+        if (gaugeDone != 0 && pointerDone != 0) {
+            mLayout1->SetAnimationEnable(mAnim1, false);
+            mLayout1->SetAnimationEnable(mAnim2, false);
+            mLayout1->SetAnimationEnable(mAnim3, false);
+            mLayout1->SetAnimationEnable(mAnim4, true);
+            if (mField_BC != 0) {
+                mLayout2->SetAnimationEnable(mAnim5, false);
+                mLayout2->SetAnimationEnable(mAnim6, false);
+                mLayout2->SetAnimationEnable(mAnim7, false);
+                mLayout2->SetAnimationEnable(mAnim8, true);
+            }
+            mField_C4 = 4;
+        }
+        break;
+    }
+    case 4: {
+        u32 gaugeDone = advanceAnimTransform(mAnim4, getAnimSpeed());
+        u32 pointerDone;
+        if (mField_BC != 0) {
+            pointerDone = advanceAnimTransform(mAnim8, getAnimSpeed());
+        } else {
+            pointerDone = 1;
+        }
+        if (mField_BC == 0) {
+            nw4r::lyt::Pane* root = mLayout2->GetRootPane();
+            int alpha = root->GetAlpha() - 43;
+            if ((s16)alpha < 0) {
+                alpha = 0;
+            }
+            root->SetAlpha(alpha);
+        }
+        if (gaugeDone != 0 && pointerDone != 0) {
+            if (mField_9C) {
+                mField_BE = 1;
+            } else {
+                mField54 = 1;
+            }
+        }
+        break;
+    }
+    case 6:
+        mField_C0 += 1.0f;
+        if (mField_C0 >= 6.0f) {
+            mLayout1->SetAnimationEnable(mAnim1, false);
+            mLayout1->SetAnimationEnable(mAnim2, false);
+            mLayout1->SetAnimationEnable(mAnim3, false);
+            mLayout1->SetAnimationEnable(mAnim4, true);
+            if (mField_BC != 0) {
+                mLayout2->SetAnimationEnable(mAnim5, false);
+                mLayout2->SetAnimationEnable(mAnim6, false);
+                mLayout2->SetAnimationEnable(mAnim7, false);
+                mLayout2->SetAnimationEnable(mAnim8, true);
+            }
+            mField_C4 = 4;
+        }
+        break;
+    }
+
+    mLayout1->Animate(0);
+    mLayout2->Animate(0);
+    if (mField_A0 != 0) {
+        if (advanceAnimTransform(mAnim9, 1.0f) != 0) {
+            mField_A0 = 0;
+        }
+    }
+    mLayout3->Animate(0);
+}
 
 // ---------------------------------------------------------------------------
 // cbRenderBefore: gate prefix (task busy / global bit 21 / scene active /

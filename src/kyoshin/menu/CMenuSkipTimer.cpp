@@ -27,7 +27,7 @@ CMenuSkipTimer::CMenuSkipTimer(CProcess* parent)
 CMenuSkipTimer::~CMenuSkipTimer() {}
 
 void CMenuSkipTimer::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
     BgTex_Acquire_3C14(&mBgTex);
@@ -53,7 +53,7 @@ void CMenuSkipTimer::Term() {
     CSkipTimerTeardown(&mTimerData);
 
     sInstance = 0;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 /* Per-frame update of the skip-timer widget.

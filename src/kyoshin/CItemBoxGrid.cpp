@@ -2808,7 +2808,7 @@ int CItemBoxGrid::GetIdleFlag542() {
     return this->field_542;
 }
 
-u8 CItemBoxGrid::GetField549() { return field_549; }
+int CItemBoxGrid::GetField549() { return field_549; }
 
 // Check if any sub-system is active.
 u32 CItemBoxGrid::IsSubWinActive() {

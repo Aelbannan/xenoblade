@@ -251,7 +251,7 @@ void CMenuGetItemMulti::Init() {
     u32 initialItems[4];
 
     if (mItems.mCount != 0 || field_1F6 != 0) {
-        setPresentationFlag__Q22cf13CfGameManagerFv(1);
+        cf::CfGameManager::setPresentationFlag(1);
         code80135FDC_postIncByte_64080();
     }
 
@@ -761,7 +761,7 @@ void CMenuGetItemMulti::Term() {
     if (mItems.mCount != 0 || field_1F6 != 0) {
         DecMenuCounter64080();
         if (code80135FDC_getByte_64080() == 0) {
-            setPresentationFlag__Q22cf13CfGameManagerFv(0);
+            cf::CfGameManager::setPresentationFlag(0);
         }
         // Nested: when both outer conditions fail MWCC jumps the
         // field_1F6 test straight to the epilogue (retail beq .L_801B5980).

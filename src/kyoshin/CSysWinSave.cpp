@@ -105,7 +105,7 @@ void CSysWinSave::HandleInput() {
 // their non-vtable fields into the embedded storage.
 // ---------------------------------------------------------------------------
 void CSysWinSave::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(true);
+    cf::CfGameManager::setPresentationFlag(true);
 
     IScnRender* render = this;
     mScene->addRenderCB(render, 0xd, 0);
@@ -230,7 +230,7 @@ void CSysWinSave::Term() {
     mScene->removeRenderCB(render);
 
     if (mFlagDD != 0)
-        setPresentationFlag__Q22cf13CfGameManagerFv(false);
+        cf::CfGameManager::setPresentationFlag(false);
 }
 
 // ---------------------------------------------------------------------------

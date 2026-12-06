@@ -85,7 +85,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // (retail loads r3=-1 even though the no-arg function ignores it).
 
 // CfGameManager one-arg init flag (retail loads r3=1 into the no-arg symbol).
-// setPresentationFlag: canonical setPresentationFlag__Q22cf13CfGameManagerFv(bool).
+// setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 
 
 CMenuKizunaTalkList::CMenuKizunaTalkList(CProcess* parent)
@@ -104,7 +104,7 @@ void KizunaList_Phase3Flag(CMenuKizunaTalkList* self);
 // class and under the per-function inline budget), then registers this
 // screen as a render callback on its parent scene.
 void CMenuKizunaTalkList::Init() {
-    setPresentationFlag__Q22cf13CfGameManagerFv(1);
+    cf::CfGameManager::setPresentationFlag(1);
 
     // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
@@ -136,7 +136,7 @@ void CMenuKizunaTalkList::Term() {
     (&mKizunaTalkList)->teardownTalkList();
 
     sInstance = nullptr;
-    setPresentationFlag__Q22cf13CfGameManagerFv(0);
+    cf::CfGameManager::setPresentationFlag(0);
 }
 
 // Per-frame update of the kizuna talk-list screen. Gate on the task/busy

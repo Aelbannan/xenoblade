@@ -70,7 +70,7 @@ void updateWindow(QuestWinObj* self) {
     if (IsMenuState621F0() == 0) return;
     switch (self->field_0xBC) {
     case 0:
-        setPresentationFlag__Q22cf13CfGameManagerFv(true);
+        cf::CfGameManager::setPresentationFlag(true);
         self->field_0xBC = 1;
         self->mCursor.SetVisible(0);
         placeQuestCursor(self);
@@ -239,7 +239,7 @@ CQuestWindow::CQuestWindow(CScn* scn, u32 id, u32 flag)
     field_0xDA = 0;
 
     gQuestWindowRefCount = gQuestWindowRefCount + 1;
-    setPresentationFlag__Q22cf13CfGameManagerFv(true);
+    cf::CfGameManager::setPresentationFlag(true);
     code80135FDC_postIncByte_64080();
     field_0xE8 = cf::CfGameManager::getEnabledInputFlags();
 
@@ -935,7 +935,7 @@ void CQuestWindow::Term() {
     DecMenuCounter64080();
     if (GetItemMulti_IsActiveFlag() == 0) {
         if (code80135FDC_getByte_64080() == 0) {
-            setPresentationFlag__Q22cf13CfGameManagerFv(false);
+            cf::CfGameManager::setPresentationFlag(false);
         }
         CUICfManager_setTimeout30();
     }

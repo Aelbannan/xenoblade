@@ -732,7 +732,6 @@ public:
 // C-linkage base/sub ctors (retail short-form names; extern "C" keeps call
 // relocs matching the retail symbols).
 extern "C" void __ct__CtrlRemote(void* obj, void* posObj, int arg5);
-extern "C" void __ct__800D10DC(void* obj, void* posObj, void* arg5);
 // Pad-config writer used by the __ct__cf_CtrlPad loop (retail 0x800995A8).
 extern "C" void setPadConfigEntry(int index, u32 value);
 

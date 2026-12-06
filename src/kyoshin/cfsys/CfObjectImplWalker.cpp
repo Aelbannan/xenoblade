@@ -11,6 +11,7 @@
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/cfsys/CfObjectImplWalker.hpp"
+#include "kyoshin/cf/CtrlBase.hpp"
 #include "kyoshin/cf/object/CfObjectSelectorObj.hpp"
 #include "kyoshin/cf/object/CfObjectMoveApi.hpp" // CfObjectMove_setAnimModeArgs (owner decl)
 #include <monolib/device/CDeviceVI.hpp>
@@ -78,14 +79,12 @@ void Walker_SyncBattleFrame(cf::CfObjectImplWalker* self) {
             self->vfD4();
             Walker_DispatchBattleSub(self);
             self->vfD8();
-            cf::CfWalkBattleSub* cast = (cf::CfWalkBattleSub*)__dynamic_cast(
-                self->field_18->mSub.m110(), 0,
-                (const void*)&lbl_eu_80661C08,
-                (const void*)&lbl_eu_80661C10, 0);
+            cf::CtrlBase* cast =
+                dynamic_cast<cf::CtrlBase*>((CActInput*)self->field_18->mSub.m110());
             if (cast != 0) {
-                if (cast->vf4C() != 0) self->vf9C();
-                if (cast->vf50() != 0) self->vf100();
-                if (cast->vf54() != 0) self->vf104();
+                if (cast->vfunc4C() != 0) self->vf9C();
+                if (cast->vfunc50() != 0) self->vf100();
+                if (cast->vfunc54() != 0) self->vf104();
                 if (gmGameFlags & 0x200000) Walker_FinishLeave(self);
             }
             MoveImplRepositionEffect(self);
@@ -373,34 +372,32 @@ end:
 // to the selector global, plus the walker's own state hook.
 void Walker_DispatchBattleSub(cf::CfObjectImplWalker* self) {
     cf::CfWalkBattleObj* battleObj = self->field_18;
-    void* cast = __dynamic_cast(battleObj->mSub.m110(), 0,
-                                (const void*)&lbl_eu_80661C08,
-                                (const void*)&lbl_eu_80661C10, 0);
+    cf::CtrlBase* cast = dynamic_cast<cf::CtrlBase*>((CActInput*)battleObj->mSub.m110());
     if (Scn_GetFrameDelta(gmScene) != lbl_eu_80666B84 && cast != 0) {
-        cf::CfWalkBattleSub* sub = (cf::CfWalkBattleSub*)cast;
-        if (sub->vf44() != 0) {
+        cf::CtrlBase* sub = cast;
+        if (sub->vfunc44() != 0) {
             ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setTargetFlag04();
         }
-        if (sub->vf48() != 0) {
+        if (sub->vfunc48() != 0) {
             ((cf::CfObjectSelectorObj*)Selector_GetInstance())->setTargetFlag08();
         }
-        if (sub->vf20() != 0) {
+        if (sub->vfunc20() != 0) {
             Selector_FetchResult((cf::CfObjectSelectorObj*)Selector_GetInstance());
             self->vf70(0);
         }
-        if (sub->vf18() != 0) {
+        if (sub->vfunc18() != 0) {
             Selector_GetInstance();
             Selector_ReissueRequest();
         }
-        if (sub->vf1C() != 0) {
+        if (sub->vfunc1C() != 0) {
             Selector_GetInstance();
             Selector_ReissueRequest();
         }
-        sub->vf30();
-        sub->vf34();
-        sub->vf38();
-        sub->vf3C();
-        sub->vf40();
+        sub->vfunc30();
+        sub->vfunc34();
+        sub->vfunc38();
+        sub->vfunc3C();
+        sub->vfunc40();
     }
 }
 

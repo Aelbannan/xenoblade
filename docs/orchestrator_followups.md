@@ -796,3 +796,24 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
 - Kept the owner include out of widely-included kyoshin headers: including CScnItemModel.hpp from
   CfObjectImplMove.hpp made code_8025FB10.cpp fail with "illegal jump past declaration" (not
   investigated further; the include now lives in the .cpp files that call the helpers).
+
+## VT-CTRLBASE — CActInput / cf::CtrlBase / CtrlAct / CtrlEnemy / CtrlNpc as real classes (2026-12-06)
+
+- New headers: `kyoshin/action/CActInput.hpp` (abstract interface, all-inline return-0 slots
+  0x18..0x54) and `kyoshin/cf/CtrlBase.hpp`. CtrlBase owns the out-of-line `vfunc10` (key
+  function, CtrlNpc.cpp, so its vtable lands at 0x80527BB0 as retail) and `vfunc14`
+  (CActParamAnim.cpp; defining it on CActInput instead made CActParamAnim emit CActInput's vtable
+  and RTTI ahead of its own and shift matched .sdata).
+- CtrlEnemy/CtrlNpc ctors are real ctors; CfObjectMove builds them with `new (handle) T(this)`.
+  The hand copy of CtrlAct's vtable in CBattleManager.cpp (outside its own split) is gone.
+- CfObjectImplWalker now uses `dynamic_cast<cf::CtrlBase*>(CActInput*)` instead of a hand
+  `__dynamic_cast` on address-named RTTI labels. MWCC also emits weak copies of the called inline
+  slots and the RTTI there; the linked view drops them (retail keeps CtrlEnemy's copies).
+- Allowance: CtrlNpc `.data` 240. The inline CtrlBase ctor makes MWCC emit an unreferenced weak
+  `__vt__9CActInput` past retail's slice end; mwld dead-strips it. With it removed the whole
+  0x1C0 slice is identical (448 bytes, checked by building without it). weak_dedup can't drop it
+  yet because CtrlNpc.cpp still spells the virtual `cf::CObjectState::applyStateFlags` as
+  `CObjectState_applyStateFlags`, which turns off its dead-strip rule for the unit. Fixing that
+  name should restore the credit.
+- Splits: CtrlEnemy owns the four RTTI typestrings (.rodata 0x804fb958..0x804fb990); CtrlNpc's
+  .data now ends at 0x80527c08 (its vtable, hierarchy and the CtrlBase vtable).

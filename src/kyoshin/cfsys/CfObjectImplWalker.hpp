@@ -409,25 +409,6 @@ public:
     u16 field_738;                         // 0x738 step
 };
 
-// __dynamic_cast target (typeinfo lbl_eu_80661C10): battle-flag query slots.
-class CfWalkBattleSub {
-public:
-    virtual void f0();   virtual void f1();  virtual void f2();  virtual void f3();
-    virtual u32 vf18();                      // index 4 -> vtable 0x18
-    virtual u32 vf1C();                      // index 5 -> vtable 0x1C
-    virtual u32 vf20();                      // index 6 -> vtable 0x20
-    virtual void f7();   virtual void f8();  virtual void f9();
-    virtual u32 vf30();                      // index 10 -> vtable 0x30
-    virtual u32 vf34();                      // index 11 -> vtable 0x34
-    virtual u32 vf38();                      // index 12 -> vtable 0x38
-    virtual u32 vf3C();                      // index 13 -> vtable 0x3C
-    virtual u32 vf40();                      // index 14 -> vtable 0x40
-    virtual u32 vf44();                      // index 15 -> vtable 0x44
-    virtual u32 vf48();                      // index 16 -> vtable 0x48
-    virtual u32 vf4C();                      // index 17 -> vtable 0x4C
-    virtual u32 vf50();                      // index 18 -> vtable 0x50
-    virtual u32 vf54();                      // index 19 -> vtable 0x54
-};
 
 // Phantom vtable for actor sub-objects: slot 0x88 called with a flag.
 class CfWalkSub88 {
@@ -1034,8 +1015,6 @@ extern const f32 lbl_eu_80666B88;  // sdata2 constant (0.5f)
 extern char lbl_eu_804FC694[];  // .rodata string/buffer
 // RTTI typeinfo labels for the move sub-object dynamic_cast. Declared as
 // 4-byte pointers so MWCC treats them as sdata2 (emits li @sda21, not lis/addi).
-extern const void* lbl_eu_80661C08;
-extern const void* lbl_eu_80661C10;
 extern const void* lbl_eu_80661CB0;
 extern const void* __RTTI__Q22cf8CfObject;
 extern char lbl_eu_80573E18;  // .data string/buffer

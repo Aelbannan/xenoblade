@@ -7,6 +7,7 @@
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 #include "kyoshin/cf/CtrlNpcApi.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"
+#include "kyoshin/cf/CtrlBase.hpp"
 
 struct CfMoveC4Obj;  // real +0x4EC owner (kyoshin/cfsys/CfObjectImplMove.hpp)
 
@@ -21,14 +22,14 @@ struct CtrlNpcVec3W {
 };
 
 // Name-index search helper reached through CCtrlNpcChar::field_98 (vtable
-// +0x44 query consumed by CtrlNpcUpdateTalk; returns -1 when the name is not
+// +0x44 query consumed by CtrlNpc::updateTalk; returns -1 when the name is not
 // found). Never instantiated here, so no vtable is emitted.
 class CCtrlNpcSearch {
 public:
     virtual int findNameIndex(const char* name);   // +0x44 retail slot
 
     u8 _pad00[0x7A0];
-    u32 field_7A4;   // flags word (bit 0x00010000 tested by CtrlNpcUpdateAction)
+    u32 field_7A4;   // flags word (bit 0x00010000 tested by CtrlNpc::updateAction)
 };
 
 // Character-model object reached through CtrlNpc::field_28 (CfObjectMove
@@ -54,27 +55,20 @@ struct CCtrlNpcChar {
 // View of CfObject at field_28 for field access (overlay, not inheritance)
 inline CCtrlNpcChar* NpcCharView(void* obj) { return reinterpret_cast<CCtrlNpcChar*>(obj); }
 
-// CtrlNpc's retail ctor (__ct__CtrlNpc) is a plain free function that stores
-// the vtable pointers manually (MWCC_CASES §4193 pattern: short-form ctor
-// + real C++ virtual dtor + novtable so no vtable/RTTI data is emitted here).
-class __declspec(novtable) CtrlNpc {
+// NPC controller: drives a talkable NPC's action/talk state through the
+// embedded NPC move controller (CCtrlMoveNpc at +0x30). Size 0x180.
+class CtrlNpc : public CtrlBase {
 public:
+    CtrlNpc(void* owner);
     virtual ~CtrlNpc();
+    virtual void updateInput();         // 0x0C
+    virtual int vfunc10();              // 0x10
+    virtual void updateAction();        // 0x58
+    virtual void updateTalk();          // 0x5C
 
-    // Controller field layout (recovered from the unit's retail assembly).
     // The 0x30 region holds a CCtrlMoveNpc movement sub-object (see
-    // CtrlMoveNpc.cpp); only the fields the CtrlNpc unit touches are named.
-    u32 field_04;                  // 0x04
-    f32 field_08;                  // 0x08
-    f32 field_0C;                  // 0x0C
-    f32 field_10;                  // 0x10
-    f32 field_14;                  // 0x14
-    u32 field_18;                  // 0x18
-    u32 field_1C;                  // 0x1C
-    u8 _pad20[0x24 - 0x20];        // 0x20..0x23
-    u32 field_24;                  // 0x24
-    cf::CfObjectMove* field_28;        // 0x28 character object (CfObjectMove family)
-    u32 field_2C;                  // 0x2C
+    // CtrlMoveNpc.cpp; that family is still novtable, so the ctor builds it
+    // by an explicit call); only the fields the CtrlNpc unit touches are named.
     u8 _sub30[0xAC - 0x30];        // 0x30..0xAB (CCtrlMoveNpc sub-object at 0x30)
     // Raw-word / float views of the movement-target words (ctor stores floats,
     // func_80094E44 / CtrlNpcArmMoveTarget5 copy the position getter's raw words).
@@ -164,7 +158,7 @@ union CtrlNpcCvtDbl {
 
 #include "kyoshin/plugin/ocBdat.hpp"  // getBdatStringColumnValue (owner)
 
-// Talk/page controller update helpers (CtrlNpcUpdateTalk).
+// Talk/page controller update helpers (CtrlNpc::updateTalk).
 extern "C" int UIWin_PackHiLo(unsigned int arg0, int arg1);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void* Bdat_GetTable_AA34();
@@ -174,7 +168,7 @@ extern "C" void UIWin_ShowTalkWindow(void* self);
 // action source object; the result has a position getter at vtable +0xac).
 void* findObjectById(int id);
 
-// Addressable raw-column holder for CtrlNpcUpdateTalk: full-word store of the
+// Addressable raw-column holder for CtrlNpc::updateTalk: full-word store of the
 // getBdatStringColumnValue result, punned u8/u16 read on reload (retail's
 // stw-then-lbz/lhz pairs around the column calls; same convention as
 // CfEneColNarrow in CfObjectEne.hpp).
@@ -184,7 +178,7 @@ union NpcColNarrow {
     u8 b;
 };
 
-// bdat tables / strings used by CtrlNpcUpdateTalk.
+// bdat tables / strings used by CtrlNpc::updateTalk.
 // The page-hint halfwords sprintf'd into the bdat file name.
 extern u16 gmGlobalFlag42;
 extern u32 gmPauseFlags;   // global flags word (sbss)
@@ -200,10 +194,8 @@ extern const char* gNpcTimeColumnNamesAlt[];     // per-row column names (index 
 // declarations coexist when those headers are visible; call sites cast.
 extern "C" void* func_800BBC0C(void* obj);
 // CCtrlMoveNpc::CCtrlMoveNpc(void* owner) (kyoshin/cf/CtrlMoveNpc.hpp). The
-// owning __ct__CtrlNpc is still a free function (the CtrlBase/CtrlAct ctor
-// chain is not real C++ yet), so it cannot construct the +0x30 member through
-// a member-init; the real mangled ctor is named here until that family is
-// converted.
+// move-controller family is still novtable, so CtrlNpc builds its +0x30
+// sub-object with an explicit call to the real mangled ctor.
 extern "C" void __ct__Q22cf12CCtrlMoveNpcFPv(cf::CCtrlMoveNpc* self, void* owner);
 // Talk/page helper: takes the character object's field_C4 word, returns a
 // page id (unsigned compare at the call site).
@@ -240,11 +232,8 @@ extern const char lbl_eu_80526324[];
 extern const char lbl_eu_80526300[];
 // Global flags word (sbss) read by CtrlNpcCanAdvanceAction.
 extern u32 gmPauseFlags;
-// Retail vtables stored by the free-function ctor (data lives in another TU).
-extern const u32 lbl_eu_80527BB0[];
-extern const u32 lbl_eu_80527B38[];
 
-// Per-action state-handler dispatch tables used by CtrlNpcUpdateAction. Entries
+// Per-action state-handler dispatch tables used by CtrlNpc::updateAction. Entries
 // are {0, -1, handler} triples (MWCC __ptmf_scall layout), stored as raw words
 // and invoked as (void(*)(CtrlNpc*))tbl[i*3+2] -- see the definitions in
 // CtrlNpc.cpp.

@@ -24,6 +24,7 @@
 // Canonical declarations live with their owning headers only.
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CActParamAnimGame.hpp"
+#include "kyoshin/cf/CtrlEnemy.hpp"
 #include "kyoshin/cf/CtrlNpc.hpp"
 
 #include "monolib/math.hpp"
@@ -871,11 +872,11 @@ void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
     origPos.y = pos->y;
     origPos.z = pos->z;
     cf::CtrlNpc* tgt = (cf::CtrlNpc*)self->mTarget6C0;
-    tgt->field_14 = 0.0f;
+    tgt->mField14 = 0.0f;
     ((cf::CtrlMoveTarget*)tgt)->resetMoveTarget();
     // Declared angle-first so MWCC colours rate into f30 (retail order).
-    f32 angle = tgt->field_0C;
-    f32 rate = tgt->field_14;
+    f32 angle = tgt->mFieldC;
+    f32 rate = tgt->mField14;
     if (cf::CfGameManager::getPlayer(0) == (void*)self && self->CfObject_isMoveActiveNow() == 0) {
         rate = 0.0f;
         ColiSetAxisBlockInverse(self->_60C_region, &self->mPos3C);
@@ -998,7 +999,7 @@ done_flags:
             self->mSubObj54.mPos.x = delta.x;
             self->mSubObj54.mPos.y = delta.y;
             self->mSubObj54.mPos.z = delta.z;
-            self->mField4C = ((cf::CtrlNpc*)self->mTarget6C0)->field_0C;
+            self->mField4C = ((cf::CtrlNpc*)self->mTarget6C0)->mFieldC;
         } else {
             // Zero the +0x54 area and reattach the position region.
             self->mSubObj54.mPos.x = 0.0f;
@@ -1315,15 +1316,9 @@ void cf::CfObjectMove::CfObject_createMoveTarget(int arg) {
     if (arg == 8) {
         // Single target variable: retail assigns the allocation result
         // straight into the tracked slot (no intermediate temporary).
-        obj = mtl::MemManager::allocate(0x224, CfRes_getAllocHandle());
-        if (obj != 0) {
-            __ct__cf_CtrlEnemy(obj, this);
-        }
+        obj = new (CfRes_getAllocHandle()) cf::CtrlEnemy(this);
     } else if (arg == 9) {
-        obj = mtl::MemManager::allocate(0x180, CfRes_getAllocHandle());
-        if (obj != 0) {
-            __ct__CtrlNpc(obj, this);
-        }
+        obj = new (CfRes_getAllocHandle()) cf::CtrlNpc(this);
     } else if (arg == 10) {
         obj = mtl::MemManager::allocate(0x1DC, CfRes_getHeapHandle());
         if (obj != 0) {
@@ -1600,7 +1595,7 @@ void cf::CfObjectMove::CfObject_setMoveHeadAngle(float value) {
     }
     target = self->mTarget6C0;
     if (target != 0) {
-        ((cf::CtrlNpc*)target)->field_0C = value;
+        ((cf::CtrlNpc*)target)->mFieldC = value;
     }
 }
 } // namespace cf
@@ -1623,7 +1618,7 @@ void cf::CfObjectMove::CfObject_setMoveYaw(float value) {
     }
     target = self->mTarget6C0;
     if (target != 0) {
-        ((cf::CtrlNpc*)target)->field_0C = value;
+        ((cf::CtrlNpc*)target)->mFieldC = value;
     }
 }
 } // namespace cf

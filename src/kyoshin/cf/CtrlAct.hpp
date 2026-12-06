@@ -3,6 +3,7 @@
 #include <types.h>
 #include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/CtrlActApi.hpp"
+#include "kyoshin/cf/CtrlBase.hpp"
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
 #include "monolib/math/CMat34.hpp"
@@ -179,7 +180,7 @@ public:
 };
 
 // player->vf167() (vtable slot 0x2A4) result view: the action/attack state
-// block cleared and refilled by ctrlActDispatchEntry.
+// block cleared and refilled by CtrlAct::dispatchEntry.
 struct CtrlActSub2A4 {
     u32 mField0;             // 0x00
     u32 mField4;             // 0x04
@@ -221,7 +222,7 @@ struct CtrlActSub2A4 {
     u32 mFieldB8;
 };
 
-// Real player/source dispatch for ctrlActDispatchEntry. In the retail tables
+// Real player/source dispatch for CtrlAct::dispatchEntry. In the retail tables
 // the words after CActorState's first slot (+0x00C RTTI, +0x010 offset-to-top)
 // are the header of CActorParam's CBattleState base group, not virtual
 // functions. Inheriting the real CActorParam makes MWCC emit that group and
@@ -231,7 +232,7 @@ class CtrlActPlayerReal : public cf::CActorParam {
 
 
 // Action-source view (MapFx_ResolveOwner result): only the 0x2BC gate is
-// dispatched through here in ctrlActDispatchEntry.
+// dispatched through here in CtrlAct::dispatchEntry.
 class CtrlActSrcReal : public cf::CActorParam {
 };
 
@@ -339,7 +340,7 @@ struct CtrlActAtkParam {
     u8 _43[0x48 - 0x43];
     u16 mField48;              // 0x48 (arts id, runArtsAttack)
     u8 _4A[0x76 - 0x4A];
-    u8 mField76;               // 0x76 (count; +1 written by ctrlActDispatchEntry)
+    u8 mField76;               // 0x76 (count; +1 written by CtrlAct::dispatchEntry)
     u8 _77;
     u32 mField78;              // 0x78 (flag word read by parseActEntry)
 };
@@ -358,74 +359,39 @@ struct CtrlActBattleSubView {
     u8 mField219C;             // 0x219C (fed to installVisionStateCallback)
 };
 
-// Argument view shared by ctrlActDispatchEntry / runArtsAttack: actor id + kind
+// Argument view shared by CtrlAct::dispatchEntry / runArtsAttack: actor id + kind
 // byte + attack index.
-struct CtrlActAtkArg {
-    u32 mField0;               // 0x00 actor id
-    u8 _4[0xD - 0x4];
-    u8 mFieldD;                // 0x0D kind byte (2/3/0x54/0x55)
-    u8 _E[0x12 - 0xE];
-    s16 mField12;              // 0x12 attack index (signed)
-    u8 _14[0x18 - 0x14];
-    u32 mField18;              // 0x18
-};
+struct CtrlActActionEntry;
 
-// Real cf::CtrlAct layout (cf::CtrlPc-family action controller). With -RTTI
-// on, MWCC emits two leading vtable entries, so the Nth declared virtual sits
-// at vtable offset (N+2)*4.
+
+// cf::CtrlAct: the action controller shared by CtrlEnemy/CtrlPc/CtrlRemote.
+// Abstract (slots 0x0C and 0x8C are pure). Its vtable is emitted here
+// (US .data 0x8052B080); the inline 0x80/0x84 bodies' weak copies land in
+// CtrlEnemy, the first TU that emits a vtable using them.
 namespace cf {
-class __declspec(novtable) CtrlAct {
+class CtrlAct : public CtrlBase {
 public:
-    // Retail vtable lbl_eu_8052B080 (36 words, see CBattleManager.cpp):
-    // declared virtual N occupies word (N+2)/4. Names and signatures are
-    // those of the functions in the retail slots.
-    virtual ~CtrlAct();  // 0x08 __dt__Q22cf7CtrlActFv
-    virtual void CtrlPc_UpdatePadState() = 0;  // 0x0C pure; retail slot is 0, overridden in CtrlPc/CtrlEnemy/CtrlRemote vtables
-    virtual int CtrlNpcAlwaysFalse();  // 0x10
-    virtual unsigned long ctrlActIsFlagBit15Clear();  // 0x14
-    virtual int ret0_800888E8();  // name-guess: no retail member name; return-0 stub at 0x800892C0, slot 0x18
-    virtual int ret0_800888E0();  // name-guess: no retail member name; return-0 stub at 0x800892B8, slot 0x1C
-    virtual int ret0_800888D8();  // name-guess: no retail member name; return-0 stub at 0x800892B0, slot 0x20
-    virtual int ret0_800888D0();  // name-guess: no retail member name; return-0 stub at 0x800892A8, slot 0x24
-    virtual int ret0_800888C8();  // name-guess: no retail member name; return-0 stub at 0x800892A0, slot 0x28
-    virtual int ret0_800888C0();  // name-guess: no retail member name; return-0 stub at 0x80089298, slot 0x2C
-    virtual int ret0_800888B8();  // name-guess: no retail member name; return-0 stub at 0x80089290, slot 0x30
-    virtual int ret0_800888B0();  // name-guess: no retail member name; return-0 stub at 0x80089288, slot 0x34
-    virtual int ret0_800888A8();  // name-guess: no retail member name; return-0 stub at 0x80089280, slot 0x38
-    virtual int ret0_800888A0();  // name-guess: no retail member name; return-0 stub at 0x80089278, slot 0x3C
-    virtual int ret0_80088898();  // name-guess: no retail member name; return-0 stub at 0x80089270, slot 0x40
-    virtual int ret0_80088890();  // name-guess: no retail member name; return-0 stub at 0x80089268, slot 0x44
-    virtual int ret0_80088888();  // name-guess: no retail member name; return-0 stub at 0x80089260, slot 0x48
-    virtual int ret0_80088880();  // name-guess: no retail member name; return-0 stub at 0x80089258, slot 0x4C
-    virtual int ret0_80088878();  // name-guess: no retail member name; return-0 stub at 0x80089250, slot 0x50
-    virtual int ret0_80088870();  // name-guess: no retail member name; return-0 stub at 0x80089248, slot 0x54
-    virtual void parseActEntry();  // 0x58
-    virtual void aimVoiceOwner();  // 0x5C
-    virtual void updateActMain();  // 0x60
-    virtual int ctrlActComputeAimVec(ml::CVec3* a, f32* b, ml::CVec3* c, int d, int e); // 0x64
-    virtual int ctrlActAimAtTarget(ml::CVec3* out, const CVoicePos* pos);             // 0x68
-    virtual int ctrlActFaceTargetVec(ml::CVec3* out);                                   // 0x6C
-    virtual int ctrlActProbeTargetReset(ml::CVec3* out, int flag);                         // 0x70
-    virtual int ctrlActCheckBlockedProbe(ml::CVec3* out);                                   // 0x74
-    virtual int ctrlActDispatchEntry(void* entry);  // 0x78 (arts entry)
-    virtual int runArtsAttack(void* entry);  // 0x7C (arts entry)
-    virtual int ret1_800888F4();  // name-guess: no retail member name; return-1 stub at 0x800892CC, slot 0x80
-    virtual void CtrlEnemy_emptyStub_800888F0();  // name-guess: no retail member name; empty void stub at 0x800892C8, slot 0x84
-    virtual int handleActKind();  // 0x88
-    virtual void dispatchCtrlPcActions() = 0;  // name-guess: overrides are func_80098EF8/CtrlEnemy_UnkFunc_800877A8 (no real member name); slot 0x8C pure
-    // NOTE: the retail table ends at +0x8C; there are no further slots.
+    CtrlAct(void* owner);
+    virtual ~CtrlAct() {}
 
-    u32 mField4;               // 0x04 (flag word, bit 1 set by ctrlActDispatchEntry)
-    f32 mField8;               // 0x08
-    f32 mFieldC;               // 0x0C target angle
-    f32 mField10;              // 0x10 computed facing
-    f32 mField14;              // 0x14 aim/fx state value
-    u32 mField18;              // 0x18 (attack counter written by ctrlActDispatchEntry)
-    u32 mField1C;              // 0x1C (ctor sets 2)
-    u32 mField20;              // 0x20
-    u32 mField24;              // 0x24 (ctor sets -1)
-    CtrlActViewSub28* mField28; // 0x28 (vtable slot 0x138 float source)
-    u32 mField2C;              // 0x2C
+    // 0x14 (CActInput::vfunc14): no action latched.
+    virtual u32 vfunc14();
+    virtual void parseActEntry();                                          // 0x58
+    virtual void aimVoiceOwner();                                          // 0x5C
+    virtual void updateActMain();                                          // 0x60
+    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
+                              int flag, int gate);                         // 0x64
+    virtual int aimAtTarget(ml::CVec3* out, const CVoicePos* pos);         // 0x68
+    virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
+    virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
+    virtual int checkBlockedProbe(ml::CVec3* out);                         // 0x74
+    virtual int dispatchEntry(CtrlActActionEntry* entry);                  // 0x78
+    virtual int runArtsAttack(CtrlActActionEntry* entry);                  // 0x7C
+    virtual int vfunc80() { return 1; }                                    // 0x80
+    virtual void vfunc84() {}                                              // 0x84
+    virtual int handleActKind();                                           // 0x88
+    virtual void decideAction() = 0;                                       // 0x8C
+
     ml::CVec3 mPos30;          // 0x30 (start of the 0x2C-byte block cleared in the handlers)
     f32 mField3C;              // 0x3C
     f32 mField40;              // 0x40
@@ -552,7 +518,7 @@ struct CtrlActActionEntry {
     u16 mFlags10;            // 0x10 flags (bit 0x20 phase, bit 0x400 follow)
     s16 mArtsIdx;            // 0x12 signed arts index
     u8 _14[0x18 - 0x14];
-    void* mPtr18;            // 0x18 entry object (floats at +0x2C/+0x7C)
+    u32 mPtr18;              // 0x18 entry object (floats at +0x2C/+0x7C)
     u32 mState;              // 0x1C state value
 };
 
@@ -603,7 +569,7 @@ struct CtrlActChainObj {
 // ---------------------------------------------------------------------------
 long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches CfMapItemManager.hpp
 
-extern "C" int getAnimModelId(void* battleObj);  // battle-state page id
+extern "C" u32 getAnimModelId(void* battleObj);  // battle-state page id
 extern "C" int isBattleStatusActive(void* obj, int id);
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
 f32 CfCmd_GetThreshold();                    // battle-list fallback height
@@ -654,7 +620,6 @@ void* findObjectById(int id);
 
 // In-TU action-handler entry points: C linkage so the call relocs carry the
 // retail plain names (testFacingGap convention).
-extern "C" int handleActKind(cf::CtrlAct* self);
 void setupActTimer(cf::CtrlAct* self);
 void progressPhase(cf::CtrlAct* self);
 void rotateActPose(cf::CtrlAct* self);
@@ -672,9 +637,6 @@ int testHeightGap(cf::CtrlAct* self, int flag);
 // Scene object pointer fed to Scn_GetFrameDelta (.sbss).
 class CScn;
 
-// Retail vtables stored manually by the novtable ctors (.data).
-extern const u32 lbl_eu_80527BB0[];
-extern const u32 lbl_eu_8052B080[];
 
 // Sub-object / player resolvers used by the cf::CtrlAct ctor.
 typedef void CtrlActorObj;
@@ -698,5 +660,4 @@ extern const char lbl_eu_80526300[];
 
 // In-TU action entry points matched to retail (C linkage keeps the plain
 // call reloc names).
-extern "C" void updateActMain(cf::CtrlAct* self);
 void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos, CtrlActSrc* src, int flag);

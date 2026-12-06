@@ -370,6 +370,7 @@ kyoshin/cf/CtrlEnemy.cpp:
 	.text       start:0x80087F80 end:0x800892DC
 	.sdata2     start:0x80666570 end:0x80666598
 	.data       start:0x80527738 end:0x80527808
+	.rodata     start:0x804fb958 end:0x804fb990
 	.sdata      start:0x80661BF8 end:0x80661C18
 
 kyoshin/cf/CtrlMoveBase.cpp:
@@ -380,7 +381,7 @@ kyoshin/cf/CtrlMoveBase.cpp:
 
 	.bss        start:0x80571810 end:0x80571848
 	.data        start:0x80527808 end:0x80527830
-	.rodata        start:0x804fb958 end:0x804fb9d8
+	.rodata        start:0x804fb990 end:0x804fb9d8
 	.sdata        start:0x80661C18 end:0x80661C30
 	.sdata2     start:0x80666598 end:0x806665c0
 kyoshin/cf/CtrlMoveEne.cpp:
@@ -397,7 +398,7 @@ kyoshin/cf/CtrlNpc.cpp:
 	extabindex  start:0x80024574 end:0x80024688
 	.text       start:0x80094070 end:0x80097274
 
-	.data        start:0x80527a48 end:0x80527b38
+	.data        start:0x80527a48 end:0x80527c08
 	.rodata        start:0x804fba58 end:0x804fbbc8
 	.sdata      start:0x80661C40 end:0x80661C48
 	.sdata2        start:0x80666698 end:0x80666718
@@ -406,7 +407,7 @@ kyoshin/cf/CtrlPc.cpp:
 	extabindex  start:0x80024688 end:0x8002476C
 	.text       start:0x80097274 end:0x800995BC
 
-	.data        start:0x80527b38 end:0x80527f88
+	.data        start:0x80527c08 end:0x80527f88
 	.sdata      start:0x80661C48 end:0x80661C70
 	.sdata2        start:0x80666718 end:0x80666730
 kyoshin/cf/CtrlRemote.cpp:

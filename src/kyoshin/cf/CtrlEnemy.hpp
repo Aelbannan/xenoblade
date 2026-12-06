@@ -5,13 +5,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/object/CfObjectMove.hpp"
 
-// Root of the cf::CtrlBase hierarchy: RTTI name string "CActInput" is the
-// first base of cf::CtrlBase in the retail CtrlEnemy RTTI tables, and the
-// DESTROYBASE records in CtrlAct/CtrlNpc ctors name this 0x40 empty dtor.
-class CActInput {
-public:
-    virtual ~CActInput() {}
-};
+#include "kyoshin/cf/CtrlAct.hpp"
 
 namespace ml {
 struct CVec3;
@@ -20,20 +14,6 @@ struct CVec3;
 namespace cf {
 
 class CCtrlMoveBase;
-
-class CtrlBase : public ::CActInput {
-public:
-    virtual ~CtrlBase();
-};
-
-// Minimal CtrlAct declaration for this TU's dtor. The full CtrlAct.hpp header
-// pulls in CtrlPc.hpp, whose two-arg extern "C" decl of moveBaseSway
-// conflicts with the one-arg delegate decls below (illegal overloading), so
-// only the class is declared here.
-class CtrlAct {
-public:
-    virtual ~CtrlAct();
-};
 
 // ---------------------------------------------------------------------------
 // vtable-dispatch views. kyoshin builds with -RTTI on, so the virtual at
@@ -311,88 +291,32 @@ struct CtrlEnemySubFlag {
     u16 field_530;                   // 0x530
 };
 
-class __declspec(novtable) CtrlEnemy {
+// Enemy action controller: the CtrlAct whose aim/probe slots forward to the
+// embedded enemy move controller (CtrlMoveEne at +0x84). Size 0x204.
+class CtrlEnemy : public CtrlAct {
 public:
-    virtual ~CtrlEnemy();            // index 0  -> vtable 0x08
-    virtual void v008() = 0;         // index 1
-    virtual void v00C() = 0;         // index 2
-    virtual void v010() = 0;         // index 3
-    virtual void v014() = 0;         // index 4
-    virtual void v018() = 0;         // index 5
-    virtual void v01C() = 0;         // index 6
-    virtual void v020() = 0;         // index 7
-    virtual void v024() = 0;         // index 8
-    virtual void v028() = 0;         // index 9
-    virtual void v02C() = 0;         // index 10
-    virtual void v030() = 0;         // index 11
-    virtual void v034() = 0;         // index 12
-    virtual void v038() = 0;         // index 13
-    virtual void v03C() = 0;         // index 14
-    virtual void v040() = 0;         // index 15
-    virtual void v044() = 0;         // index 16
-    virtual void v048() = 0;         // index 17
-    virtual void v04C() = 0;         // index 18
-    virtual void v050() = 0;         // index 19
-    virtual int v058() = 0;          // index 20 -> vtable 0x58
-    virtual void v05C() = 0;         // index 21
-    virtual void v060() = 0;         // index 22 -> vtable 0x60
-    virtual void v064() = 0;         // index 23
-    virtual void v068() = 0;         // index 24
-    virtual void v06C() = 0;         // index 25
-    virtual void v070() = 0;         // index 26
-    virtual void v074() = 0;         // index 27
-    virtual void v078() = 0;         // index 28
-    virtual void v07C() = 0;         // index 29
-    virtual void v080() = 0;         // index 30
-    virtual void v084() = 0;         // index 31
-    virtual int v088() = 0;          // index 32 -> vtable 0x88
-    virtual void v08C() = 0;         // index 33 -> vtable 0x8c
+    CtrlEnemy(void* parent);
+    virtual ~CtrlEnemy();
+    virtual void updateInput();                                            // 0x0C
+    virtual int vfunc10() { return 1; }                                    // 0x10
+    virtual int computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src,
+                              int flag, int gate);                         // 0x64
+    virtual int aimAtTarget(ml::CVec3* out, const CVoicePos* pos);         // 0x68
+    virtual int faceTargetVec(ml::CVec3* out);                             // 0x6C
+    virtual int probeTargetReset(ml::CVec3* out, int flag);                // 0x70
+    virtual int checkBlockedProbe(ml::CVec3* out);                         // 0x74
+    virtual void decideAction();                                           // 0x8C
 
-    // delegate helpers
-    void delegateTo80089B24();
-    void delegateTo80089E88();
-    void delegateTo80089F68();
-
-    // return-0 stubs
-    int ret0_80088870();
-    int ret0_80088878();
-    int ret0_80088880();
-    int ret0_80088888();
-    int ret0_80088890();
-    int ret0_80088898();
-    int ret0_800888A0();
-    int ret0_800888A8();
-    int ret0_800888B0();
-    int ret0_800888B8();
-    int ret0_800888C0();
-    int ret0_800888C8();
-    int ret0_800888D0();
-    int ret0_800888D8();
-    int ret0_800888E0();
-    int ret0_800888E8();
-
-    // return-1 stubs
-    int ret1_800888F4();
-    int ret1_800888FC();
-
-    // +0x00: implicit vptr (novtable: stored manually as lbl_eu_80527738)
-    u32 field_0x04;                  // 0x04 (flags; ORed by the tick paths)
-    u8 _pad08[0x0C - 0x08];          // 0x08-0x0B
-    f32 field_0x0C;                  // 0x0C
-    u8 _pad10[0x14 - 0x10];          // 0x10-0x13
-    f32 field_0x14;                  // 0x14 (cooldown/counter, reset to 0.0)
-    u8 _pad18[0x80 - 0x18];          // 0x18-0x7F
+    u8 _pad7C[0x80 - 0x7C];          // 0x7C-0x7F
     CtrlEnemyActor* field_0x80;      // 0x80 (MapFx_ResolveOwner result, set by ctor)
-    u8 mSub84[0x1E0 - 0x84];         // 0x84 move-controller sub-object
+    u8 mSub84[0x1E0 - 0x84];         // 0x84 move-controller sub-object (CtrlMoveEne)
     void* field_0x1E0;               // 0x1E0
     u8 _pad1E4[0x200 - 0x1E4];       // 0x1E4-0x1FF
     u32 field_0x200;                 // 0x200 (flags)
+    u8 _pad204[0x224 - 0x204];       // 0x204-0x223 (CfObjectMove allocates 0x224)
 };
 
 } // namespace cf
-
-// cf::CtrlEnemy retail vtable (.data).
-extern u8 lbl_eu_80527738[];
 
 // C++-linkage imports (mangle to the retail __Fi forms).
 void* findObjectById(int id);       // findObjectById__Fi
@@ -400,12 +324,10 @@ void* findObjectById(int id);       // findObjectById__Fi
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" {
-void moveBaseSway(void* self);  // one-arg delegate form
-void moveBaseRoute(void* self);  // one-arg delegate form
-void __ct__800D10DC(void* self, void* parent);  // CtrlEnemy base ctor
 void __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(void* self, cf::CtrlEnemy* parent);  // +0x84 sub-object ctor (CtrlMoveEne::CtrlMoveEne(CtrlEnemy*); free-function owner ctor cannot member-init it yet)
 void* MapFx_ResolveOwner(void* source);              // voice/battle-list resolve
 void CtrlMoveEne_ForwardBaseRefresh(void* self);                 // +0x84 sub-object dtor (blr)
+int cachedMoveReq(cf::CCtrlMoveBase* self, ml::CVec3* out, void* arg, f32 val);
 void aimMoveTarget(cf::CCtrlMoveBase* self, ml::CVec3* dst,
                    const ml::CVec3* src, int flag);
 int moveBaseSeekTo(cf::CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,

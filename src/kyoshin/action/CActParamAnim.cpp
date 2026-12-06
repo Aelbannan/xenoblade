@@ -12,6 +12,7 @@
 // definition below does not collide with it as an illegal overload.
 
 #include "kyoshin/action/CActParamAnim.hpp"
+#include "kyoshin/cf/CtrlBase.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
@@ -1468,7 +1469,7 @@ extern "C" CActParamAnimOwner* getAnimOwner(CActParamAnim* self) {
     return self->owner08;
 }
 
-extern "C" u32 animAlwaysTrue() {
+u32 cf::CtrlBase::vfunc14() {
     return 1;
 }
 

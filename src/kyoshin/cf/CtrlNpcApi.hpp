@@ -15,7 +15,6 @@ namespace ml {
 struct CVec3;
 }
 
-void CtrlNpcCharInitState(cf::CCtrlNpcChar* self);
 void CtrlNpcInitMoveWindow(cf::CtrlNpc* self, u32 a, u32 b, int count,
                            const ml::CVec3* src, f32 f);
 void func_80094E44(cf::CtrlNpc* self, u32 val);

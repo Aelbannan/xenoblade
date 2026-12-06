@@ -168,11 +168,9 @@ void* getEffOwner(void* obj);
 // vtable +0x14C flag-word bit queries (defined in CfObjectModel.cpp as plain
 // global C++ functions) used by CfObjectMove_initAnimTarget's dispatch tail. extern "C":
 // the retail symbols are the unmangled names.
-// CtrlEnemy/CtrlNpc/CtrlPc/CtrlRemote/CtrlPad retail constructors (plain
+// CtrlPc/CtrlRemote/CtrlPad retail constructors (plain
 // free functions in their own TUs; the symbol map links the unmangled names).
 // Declared here because the owning headers are not included in this TU.
-extern "C" void __ct__cf_CtrlEnemy(void* self, void* parent);
-extern "C" void __ct__CtrlNpc(void* self, void* parent);
 extern "C" void __ct__cf_CtrlPc(void* self, void* parent, u32 arg);
 extern "C" void __ct__CtrlRemote(void* self, void* parent, int arg);
 extern "C" void __ct__cf_CtrlPad(void* self, void* parent, int arg);

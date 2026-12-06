@@ -23,39 +23,28 @@ class CActorParam;
 void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* self);
 void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self);
 
-// Retail __ct__cf_CtrlEnemy (0x80087F80): runs the base ctor (passing the
-// parent through), installs the retail vtable, constructs the +0x84 enemy
-// move-controller sub-object (passing the owner as its parent), then stores
-// the MapFx_ResolveOwner(parent) result at +0x80. Returns self.
-void* __ct__cf_CtrlEnemy(cf::CtrlEnemy* self, void* parent) {
-    __ct__800D10DC(self, parent);
-    *(void**)self = (void*)lbl_eu_80527738;
-    __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(&self->mSub84, self);
-    self->field_0x80 = (cf::CtrlEnemyActor*)MapFx_ResolveOwner(parent);
-    return self;
+// Retail 0x80087F80: build the CtrlAct base, construct the +0x84 enemy
+// move controller (owned by this controller), then cache the battle actor
+// resolved from the parent object.
+cf::CtrlEnemy::CtrlEnemy(void* parent) : CtrlAct(parent) {
+    __ct__Q22cf11CtrlMoveEneFPQ22cf9CtrlEnemy(&mSub84, this);
+    field_0x80 = (cf::CtrlEnemyActor*)MapFx_ResolveOwner(parent);
 }
 
-cf::CtrlAct::~CtrlAct() {}
-
-cf::CtrlBase::~CtrlBase() {}
-
 cf::CtrlEnemy::~CtrlEnemy() {
-    // novtable class: restore the retail vtable manually (MWCC would emit
-    // its own __vt__Q22cf9CtrlEnemy otherwise -> reloc name drift).
-    *(void**)this = (void*)lbl_eu_80527738;
     // Destroy the +0x84 enemy move-controller sub-object (retail
-    // CtrlMoveEne_ForwardBaseRefresh, a 4-byte blr stub).
+    // CtrlMoveEne_ForwardBaseRefresh, the base unlink trampoline).
     CtrlMoveEne_ForwardBaseRefresh(&mSub84);
 }
 
 // Retail CtrlEnemy_UnkFunc_8008772C (0x80088104): reset the +0x04 flag word,
 // then, while the battle actor's embedded move sub-object reports a positive
 // +0x8C gauge, run the self vtable slots 0x8C then 0x58.
-void CtrlEnemy_UnkFunc_8008772C(cf::CtrlEnemy* self) {
-    self->field_0x04 = 0;
-    if (self->field_0x80->mSub.s08C() > 0.0f) {
-        self->v08C();
-        self->v058();
+void cf::CtrlEnemy::updateInput() {
+    this->mField4 = 0;
+    if (this->field_0x80->mSub.s08C() > 0.0f) {
+        this->decideAction();
+        this->parseActEntry();
     }
 }
 
@@ -65,7 +54,7 @@ void CtrlEnemy_UnkFunc_8008772C(cf::CtrlEnemy* self) {
 // move sub-object and battle-cmd flags drive the follow-up work: swapping
 // the drive target, re-selecting an action (sub slot 0x4C / the UnkFunc
 // helpers / v2E8), then the final arts-category + distance wall checks.
-void CtrlEnemy_UnkFunc_800877A8(cf::CtrlEnemy* self) {
+void cf::CtrlEnemy::decideAction() {
     // One distinct slot per testActorStatus probe, declared in retail first-use
     // order (they land at +0x34, +0x30, ... , +0x08).
     u32 w34;
@@ -85,146 +74,146 @@ void CtrlEnemy_UnkFunc_800877A8(cf::CtrlEnemy* self) {
     int kept;
 
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x1000000) != 0) goto fail;
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w34 = *actor->field_04->b030();
     if (testActorStatus(actor, &w34, 0x1) != 0) goto fail;
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w30 = *actor->field_04->b030();
     if (testActorStatus(actor, &w30, 0x8) != 0) goto fail;
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w2C = *actor->field_04->b030();
     if (testActorStatus(actor, &w2C, 0x18) != 0) goto fail;
-    if (isBattleStatusActive((u8*)self->field_0x80 + 0x8, 0xf) != 0) goto fail;
-    if (isBattleStatusActive((u8*)self->field_0x80 + 0x8, 0x10) != 0) goto fail;
-    if (isBattleStatusActive((u8*)self->field_0x80 + 0x8, 0x9) != 0) goto fail;
-    actor = self->field_0x80;
+    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0xf) != 0) goto fail;
+    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0x10) != 0) goto fail;
+    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0x9) != 0) goto fail;
+    actor = this->field_0x80;
     if (actor->field_3374 & 0x2000) goto fail;
 fail:
-    CtrlMoveEne_UpdateBattleMove(&self->mSub84);
-    self->field_0x14 = 0.0f;
+    CtrlMoveEne_UpdateBattleMove(&this->mSub84);
+    this->mField14 = 0.0f;
     goto end;
 gateOk:
     // Attack-gauge reset when the actor's flag word shows it; then drive the
     // embedded move sub-object by battle-cmd state. (actor survives the fail
     // block in r3 - retail reuses the pre-fail load for the +0x45CA read.)
-    if (actor->field_45CA & 0x6) self->field_0x14 = 0.0f;
-    if (self->field_0x80->mSub.s00C(0x200) == 0) goto L_8839C;
-    if (self->field_0x80->field_3F60 == 0) {
-        if (self->field_0x80->field_3374 & 0x08000000) {
+    if (actor->field_45CA & 0x6) this->mField14 = 0.0f;
+    if (this->field_0x80->mSub.s00C(0x200) == 0) goto L_8839C;
+    if (this->field_0x80->field_3F60 == 0) {
+        if (this->field_0x80->field_3374 & 0x08000000) {
             unregisterBattleActor(cf::CBattleManager::getInstance(),
-                          self->field_0x80);
+                          this->field_0x80);
         }
-        self->field_0x80->mSub.s050(0);
-        self->field_0x80->mSub.s010(0x200);
-        self->field_0x80->field_3374 &= ~0x08000000;
-        if (self->field_0x80->v2BC() == 0) {
-            dispatchItemLoad(self->field_0x80, 0x3);
+        this->field_0x80->mSub.s050(0);
+        this->field_0x80->mSub.s010(0x200);
+        this->field_0x80->field_3374 &= ~0x08000000;
+        if (this->field_0x80->v2BC() == 0) {
+            dispatchItemLoad(this->field_0x80, 0x3);
         }
     } else {
-        self->field_0x04 |= 0x8;
+        this->mField4 |= 0x8;
     }
     goto L_88408;
 L_8839C:
-    if (self->field_0x80->mSub.s00C(0x100) != 0) {
-        if (self->field_0x80->field_3374 & 0x08000000) {
-            self->field_0x80->mSub.s010(0x100);
-        } else if (self->field_0x80->v2BC() == 0) {
-            self->field_0x04 |= 0x4;
+    if (this->field_0x80->mSub.s00C(0x100) != 0) {
+        if (this->field_0x80->field_3374 & 0x08000000) {
+            this->field_0x80->mSub.s010(0x100);
+        } else if (this->field_0x80->v2BC() == 0) {
+            this->mField4 |= 0x4;
         }
     }
 L_88408:
-    if (self->v088() == 0) goto L_88468;
-    actor = self->field_0x80;
+    if (this->handleActKind() == 0) goto L_88468;
+    actor = this->field_0x80;
     w28 = *actor->field_04->b030();
     if (testActorStatus(actor, &w28, 0x3) != 0) goto end;
-    CtrlMoveEne_UpdateBattleAI(&self->mSub84);
+    CtrlMoveEne_UpdateBattleAI(&this->mSub84);
     goto end;
 L_88468:
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w24 = *actor->field_04->b030();
     if (testActorStatus(actor, &w24, 0x3) == 0) goto L_88600;
     // Action re-selection: keep the current target while a new one resolves.
     kept = 0;
-    if (CtrlMoveEne_ConsumeTargetResolve(&self->mSub84) != 0) {
-        enemy = self->field_0x1E0;
+    if (CtrlMoveEne_ConsumeTargetResolve(&this->mSub84) != 0) {
+        enemy = this->field_0x1E0;
         kept = 1;
         goto L_8854C;
     }
-    if (self->field_0x200 & 0x9000) goto L_8854C;
-    enemy = self->field_0x80->mSub.s04C();
+    if (this->field_0x200 & 0x9000) goto L_8854C;
+    enemy = this->field_0x80->mSub.s04C();
     if (enemy != 0) goto L_8852C;
-    enemy = CtrlEnemy_UnkFunc_80087EEC(self);
+    enemy = CtrlEnemy_UnkFunc_80087EEC(this);
     if (enemy != 0) goto L_88518;
-    enemy = self->field_0x80->v2E8();
+    enemy = this->field_0x80->v2E8();
 L_88518:
     if (enemy != 0) goto L_8852C;
-    enemy = CtrlEnemy_UnkFunc_80088620(self);
+    enemy = CtrlEnemy_UnkFunc_80088620(this);
 L_8852C:
     if (enemy == 0) goto L_8854C;
-    if (CtrlMoveEne_TryLatchTargetActor(&self->mSub84, enemy) != 0) kept = 1;
+    if (CtrlMoveEne_TryLatchTargetActor(&this->mSub84, enemy) != 0) kept = 1;
 L_8854C:
         if (gmGameFlags & 0x2000) {
             if (cf::CfGameManager::isSceneReadyForInput() == 0) kept = 0;
         }
         if (kept != 0) {
-            self->field_0x80->mSub.s050((u32)enemy);
-            if (self->field_0x80->mSub.s00C(0x100) == 0) {
-                self->field_0x80->mSub.s008(0x100);
+            this->field_0x80->mSub.s050((u32)enemy);
+            if (this->field_0x80->mSub.s00C(0x100) == 0) {
+                this->field_0x80->mSub.s008(0x100);
                 void* obj = MapFx_ResolveOwner(findObjectById((int)enemy));
-                self->field_0x80->v2C4(obj, 10.0f, 0.0f,
+                this->field_0x80->v2C4(obj, 10.0f, 0.0f,
                                        0.0f);
             }
             goto L_886DC;
         }
-        CtrlMoveEne_DispatchMoveHook(&self->mSub84);
+        CtrlMoveEne_DispatchMoveHook(&this->mSub84);
         goto L_886DC;
 L_88600:
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w20 = *actor->field_04->b030();
     if (testActorStatus(actor, &w20, 0x5) != 0) {
-        self->field_0x14 = 0.0f;
+        this->mField14 = 0.0f;
         goto L_886D4;
     }
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w1C = *actor->field_04->b030();
     if (testActorStatus(actor, &w1C, 0x19) != 0) {
-        self->field_0x14 = 4.0f;
+        this->mField14 = 4.0f;
         goto L_886D4;
     }
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w18 = *actor->field_04->b030();
     if (testActorStatus(actor, &w18, 0x800) != 0) goto L_886D4;
-    self->v060();
+    this->updateActMain();
 L_886D4:
-    CtrlMoveEne_UpdateBattleAI(&self->mSub84);
+    CtrlMoveEne_UpdateBattleAI(&this->mSub84);
 L_886DC:
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w14 = *actor->field_04->b030();
     if (testActorStatus(actor, &w14, 0x4000) != 0) goto L_88744;
-    if (isBattleStatusActive((u8*)self->field_0x80 + 0x8, 0x6) != 0) goto L_88744;
-    if (isBattleStatusActive((u8*)self->field_0x80 + 0x8, 0xcd) == 0) goto L_8874C;
+    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0x6) != 0) goto L_88744;
+    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0xcd) == 0) goto L_8874C;
 L_88744:
-    self->field_0x14 = 0.0f;
+    this->mField14 = 0.0f;
 L_8874C:
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w10 = *actor->field_04->b030();
     if (testActorStatus(actor, &w10, 0x3) != 0) goto L_887F4;
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w0C = *actor->field_04->b030();
     if (testActorStatus(actor, &w0C, 0x6) != 0) goto L_887F4;
-    actor = self->field_0x80;
+    actor = this->field_0x80;
     w08 = *actor->field_04->b030();
     if (testActorStatus(actor, &w08, 0x806) == 0) goto end;
 L_887F4:
-    if (self->field_0x80->mSub.s00C(0x4) == 0) goto end;
-    if (self->field_0x80->mSub.s140() == 0.0f) {
-        self->field_0x80->mSub.s010(0x4);
+    if (this->field_0x80->mSub.s00C(0x4) == 0) goto end;
+    if (this->field_0x80->mSub.s140() == 0.0f) {
+        this->field_0x80->mSub.s010(0x4);
         goto end;
     }
-    self->field_0x14 = 0.0f;
-    self->field_0x80->mSub.s0C4(self->field_0x0C);
-    CfObjectMove_setAnimModeArgs((u8*)&self->field_0x80->mSub, 0x3, 0, -0x1, 0x1);
-    self->field_0x80->mSub.s010(0x4);
+    this->mField14 = 0.0f;
+    this->field_0x80->mSub.s0C4(this->mFieldC);
+    CfObjectMove_setAnimModeArgs((u8*)&this->field_0x80->mSub, 0x3, 0, -0x1, 0x1);
+    this->field_0x80->mSub.s010(0x4);
 end:
     return;
 }
@@ -441,70 +430,30 @@ void* CtrlEnemy_UnkFunc_80088620(cf::CtrlEnemy* self) {
 // byte is zeroed, the horizontal direction is computed via aimMoveTarget
 // (which receives the flag arg) and 1 is returned; otherwise moveBaseSeekTo
 // fills the out vector and returns its status.
-int CtrlEnemy_UnkFunc_80088800(cf::CtrlEnemy* self, ml::CVec3* out, u8* outFlag,
-                               const ml::CVec3* src, int flag, int gate) {
+int cf::CtrlEnemy::computeAimVec(ml::CVec3* out, u8* outFlag, const ml::CVec3* src, int flag, int gate) {
     if (gate != 0) {
         *outFlag = 0;
-        aimMoveTarget((cf::CCtrlMoveBase*)&self->mSub84, out, src, flag);
+        aimMoveTarget((cf::CCtrlMoveBase*)&this->mSub84, out, src, flag);
         return 1;
     }
-    return moveBaseSeekTo((cf::CCtrlMoveBase*)&self->mSub84, out, outFlag, src, flag);
+    return moveBaseSeekTo((cf::CCtrlMoveBase*)&this->mSub84, out, outFlag, src, flag);
 }
 
-extern "C" void cachedMoveReq(void* a, float f);
-void CtrlEnemy_UnkFunc_8008884C(void* self) { cachedMoveReq(((cf::CtrlEnemy*)self)->mSub84, 30.0f); }
+int cf::CtrlEnemy::aimAtTarget(ml::CVec3* out, const CVoicePos* pos) {
+    return cachedMoveReq((cf::CCtrlMoveBase*)mSub84, out, (void*)pos, 30.0f);
+}
 
-void cf::CtrlEnemy::delegateTo80089B24() { moveBaseSway(this->mSub84); }
+int cf::CtrlEnemy::faceTargetVec(ml::CVec3* out) {
+    return moveBaseSway((cf::CCtrlMoveBase*)mSub84, out);
+}
 
-void cf::CtrlEnemy::delegateTo80089E88() { moveBaseRoute(this->mSub84); }
+int cf::CtrlEnemy::probeTargetReset(ml::CVec3* out, int flag) {
+    return moveBaseRoute((cf::CCtrlMoveBase*)mSub84, out, flag);
+}
 
-void cf::CtrlEnemy::delegateTo80089F68() { moveBaseScnCmd((cf::CCtrlMoveBase*)(this->mSub84)); }
-
-int cf::CtrlEnemy::ret0_80088870() { return 0; }
-int cf::CtrlEnemy::ret0_80088878() { return 0; }
-int cf::CtrlEnemy::ret0_80088880() { return 0; }
-int cf::CtrlEnemy::ret0_80088888() { return 0; }
-int cf::CtrlEnemy::ret0_80088890() { return 0; }
-int cf::CtrlEnemy::ret0_80088898() { return 0; }
-int cf::CtrlEnemy::ret0_800888A0() { return 0; }
-int cf::CtrlEnemy::ret0_800888A8() { return 0; }
-int cf::CtrlEnemy::ret0_800888B0() { return 0; }
-int cf::CtrlEnemy::ret0_800888B8() { return 0; }
-int cf::CtrlEnemy::ret0_800888C0() { return 0; }
-int cf::CtrlEnemy::ret0_800888C8() { return 0; }
-int cf::CtrlEnemy::ret0_800888D0() { return 0; }
-int cf::CtrlEnemy::ret0_800888D8() { return 0; }
-int cf::CtrlEnemy::ret0_800888E0() { return 0; }
-int cf::CtrlEnemy::ret0_800888E8() { return 0; }
-
-void CtrlEnemy_emptyStub_800888F0() {}
-
-int cf::CtrlEnemy::ret1_800888F4() { return 1; }
-int cf::CtrlEnemy::ret1_800888FC() { return 1; }
-
-// Free-function aliases (C linkage) at 0x800892xx
-int CtrlEnemy_ret0_80088870() { return 0; }
-int CtrlEnemy_ret0_80088878() { return 0; }
-int CtrlEnemy_ret0_80088880() { return 0; }
-int CtrlEnemy_ret0_80088888() { return 0; }
-int CtrlEnemy_ret0_80088890() { return 0; }
-int CtrlEnemy_ret0_80088898() { return 0; }
-int CtrlEnemy_ret0_800888A0() { return 0; }
-int CtrlEnemy_ret0_800888A8() { return 0; }
-int CtrlEnemy_ret0_800888B0() { return 0; }
-int CtrlEnemy_ret0_800888B8() { return 0; }
-int CtrlEnemy_ret0_800888C0() { return 0; }
-int CtrlEnemy_ret0_800888C8() { return 0; }
-int CtrlEnemy_ret0_800888D0() { return 0; }
-int CtrlEnemy_ret0_800888D8() { return 0; }
-int CtrlEnemy_ret0_800888E0() { return 0; }
-int CtrlEnemy_ret0_800888E8() { return 0; }
-int CtrlEnemy_ret1_800888F4() { return 1; }
-int CtrlEnemy_ret1_800888FC() { return 1; }
-
-void CtrlEnemy_delegateTo80089B24(u8* self) { moveBaseSway(((cf::CtrlEnemy*)self)->mSub84); }
-void CtrlEnemy_delegateTo80089E88(u8* self) { moveBaseRoute(((cf::CtrlEnemy*)self)->mSub84); }
-void CtrlEnemy_delegateTo80089F68(u8* self) { moveBaseScnCmd((cf::CCtrlMoveBase*)((cf::CtrlEnemy*)self)->mSub84); }
+int cf::CtrlEnemy::checkBlockedProbe(ml::CVec3* out) {
+    return moveBaseScnCmd((cf::CCtrlMoveBase*)mSub84);
+}
 
 int CBattleManager_CheckUnk84Flag(cf::CBattleManager* self, u32 mask) {
     return (self->unk84 & mask) != 0;

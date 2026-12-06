@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7771 |
-| extern "C" declarations (non-lbl_*, imports) | 3326 |
-| extern "C" definitions (forced names) | 1788 |
-| `self`/register-style params | 9009 |
-| `void*` (params + locals) | 6127 |
+| extern "C" (total lines) | 7767 |
+| extern "C" declarations (non-lbl_*, imports) | 3325 |
+| extern "C" definitions (forced names) | 1787 |
+| `self`/register-style params | 8993 |
+| `void*` (params + locals) | 6125 |
 | raw pointer offset arithmetic | 1990 |
 | deref-through-cast arithmetic | 341 |
 | inline asm / `register` | 102 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4219 | 536432 |
-| accepted but dirty | 3863 | 589920 |
-| accepted, body unlocated | 3429 | 276976 |
+| accepted but dirty | 3862 | 589372 |
+| accepted, body unlocated | 3430 | 277524 |
 
 - Clean TUs (every target clean): **70** / 667
 
@@ -58,13 +58,13 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2434 |
-| void* | 1392 |
-| extC-def | 1128 |
+| self | 2433 |
+| void* | 1391 |
+| extC-def | 1127 |
 | extC-decl | 289 |
 | goto | 225 |
-| ptr-arith | 170 |
-| deref-arith | 45 |
+| ptr-arith | 169 |
+| deref-arith | 44 |
 | asm | 26 |
 | rN | 17 |
 | init-side-effect | 1 |
@@ -480,7 +480,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 1 | 1 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickItem.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 1 | 0 | 6 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/cf/CfGimmickJump.cpp | 23 | 7 | 24 | 31 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
-| src/kyoshin/cf/CfGimmickLock.cpp | 0 | 1 | 21 | 9 | 4 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
+| src/kyoshin/cf/CfGimmickLock.cpp | 0 | 0 | 6 | 7 | 4 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 5 | 0 |
 | src/kyoshin/cf/CfGimmickObject.cpp | 1 | 3 | 46 | 5 | 0 | 0 | 4 | 0 | 7 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CfGimmickSaveOff.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickWarp.cpp | 25 | 1 | 27 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
@@ -572,7 +572,7 @@ Top TUs by view debt:
 | src/kyoshin/code_80135FDC.cpp | 9 | 99 | 12 | 126 | 4 | 3 | 0 | 0 | 38 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/code_801862C0.cpp | 0 | 2 | 15 | 21 | 3 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 9 | 2 |
 | src/kyoshin/code_801A929C.cpp | 5 | 10 | 7 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
-| src/kyoshin/code_801F3BE0.cpp | 8 | 0 | 37 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
+| src/kyoshin/code_801F3BE0.cpp | 7 | 0 | 36 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/code_802405F4.cpp | 0 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/code_8025FB10.cpp | 5 | 4 | 0 | 4 | 1 | 0 | 0 | 0 | 339 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/code_8027513C.cpp | 2 | 0 | 22 | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
@@ -4249,14 +4249,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfGimmickLock.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 1,
-  "extern_c_nonlbl_def": 1,
   "goto_count": 1,
   "init_side_effect": 0,
   "ptr_arith": 4,
   "ptr_sites": 5,
   "schedule_pragma": 0,
-  "self_params": 21,
-  "void_ptr": 9
+  "self_params": 6,
+  "void_ptr": 7
  },
  "src/kyoshin/cf/CfGimmickObject.cpp": {
   "asm_code": 4,
@@ -5231,12 +5230,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/code_801F3BE0.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 8,
+  "extern_c_nonlbl_decl": 7,
   "init_side_effect": 0,
   "ptr_sites": 2,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
-  "self_params": 37,
+  "self_params": 36,
   "void_ptr": 4
  },
  "src/kyoshin/code_802405F4.cpp": {

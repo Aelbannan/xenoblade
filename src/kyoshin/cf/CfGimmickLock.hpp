@@ -27,46 +27,27 @@ struct CfGimmickLockPlayer {
     u16 id456C;                 // 0x456C - lock id (>> 4 compared to lockId[])
 };
 
-// Lock gimmick.  Flattened layout (CfGimmick base fields inlined) so the
-// region sub-objects land at their retail offsets 0x8C and 0x140.
-class __declspec(novtable) CfGimmickLock {
+// Lock gimmick (size 0x1FC).  Base fields used: field_04 (area position),
+// field_10 (area rotation), field_1C (collider view; its extents are
+// field_4C..field_58), field_60 (placement kind / state index), field_64
+// (bdat row), field_66 (config flags), field_6A (resource id), field_6C /
+// field_6E (unlock bounds), field_74 (state flags), field_78 (spawned battle
+// actor), field_82 (gimmick type id = 2).
+class CfGimmickLock : public CfGimmick {
 public:
-    virtual ~CfGimmickLock();   // vtable slot 0
-    virtual void virt01();      // slot 1
-    virtual void virt02();      // slot 2
-    virtual void virt03();      // slot 3
-    virtual void virt04();      // slot 4
-    virtual void virt05();      // slot 5
-    virtual void vinit();       // declared slot 6, dispatched at offset 0x20
+    CfGimmickLock(int row);
+    virtual ~CfGimmickLock();
+    virtual void CfGimmick_Update();                // +0x10
+    virtual void CfGimmick_UpdateColliderMatrix();  // +0x20 (geometry rebuild)
 
-    // vptr at 0x00 (implicit; written directly by the ctor/dtor).
-    /* 0x04 */ ml::CVec3 position;
-    /* 0x10 */ ml::CVec3 rotation;
-    /* 0x1C */ ml::CVec3 scale;
-    /* 0x28 */ u8 pad_28[0x24];
-    /* 0x4C */ f32 extent0;
-    /* 0x50 */ f32 extent1;
-    /* 0x54 */ f32 extent2;
-    /* 0x58 */ f32 extent3;
-    /* 0x5C */ u32 pad_5C;
-    /* 0x60 */ u32 stateIndex;
-    /* 0x64 */ u16 rowId;
-    /* 0x66 */ u16 configFlags;
-    /* 0x68 */ u16 field_68;
-    /* 0x6A */ u16 resourceId;
-    /* 0x6C */ u16 minVal;
-    /* 0x6E */ u16 maxVal;
-    /* 0x70 */ u8 lod[4];
-    /* 0x74 */ u32 flags;
-    /* 0x78 */ cf::CfObjectMove* field_78;
-    /* 0x7C */ u32 field_7C;
-    /* 0x80 */ u16 field_80;
-    /* 0x82 */ u16 typeId;
+    // Spawned battle actor (base field_78 is the shared manager-object slot).
+    cf::CfObjectMove* actor() const { return (cf::CfObjectMove*)field_78; }
+
     /* 0x84 */ u16 lockId[4];
     /* 0x8C */ CfGimmickLockSub subA;
     /* 0x140 */ CfGimmickLockSub subB;
     /* 0x1F4 */ f32 field_1F4;
-    /* 0x1F8 */ s16 field_1F8;   // unlock timer (signed - read with lha in CfGimmickLock_Update)
+    /* 0x1F8 */ s16 field_1F8;   // unlock timer (signed - read with lha in CfGimmick_Update)
 };
 
 // Function-pointer types for the vtable slots the lock invokes on the
@@ -83,17 +64,12 @@ typedef void* (*CfGimmickLockGetTargetFn)(void*);
 // MWCC emits unmangled reloc names (repo norm, cf. CfGimmickElv.hpp).
 // ---------------------------------------------------------------------------
 
-// Lock vtable (data TU).
-extern u8 lbl_eu_80535900[];
-
-// CfGimmick base ctor/dtor + TU helpers (defined in CfGimmick.cpp).
-extern "C" void __ct__cf_CfGimmick(void* self);
-extern "C" void __dt__Q22cf9CfGimmickFv(void* self, int flag);
-extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmickLock* self);
+// CfGimmick TU helpers (defined in CfGimmick.cpp).
+extern "C" void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 extern "C" void CfGimmick_BuildColliderMtx(void* matrix, const f32* basis, const ml::CVec3* point);
-extern "C" void CfGimmick_LoadBdatAreaPos(void* self, void* out, void* bdat, void** holder);
-extern "C" void CfGimmick_LoadBdatAreaExtents(void* self, void* out, void* bdat, void** holder);
-extern "C" void CfGimmick_LoadBdatAreaRotation(void* self, void* out, void* bdat, void** holder);
+extern "C" void CfGimmick_LoadBdatAreaPos(cf::CfGimmick* self, float* out, void* unused, void* holder);
+extern "C" void CfGimmick_LoadBdatAreaExtents(cf::CfGimmick* self, cf::CfGimmick* out, void* unused, void* holder);
+extern "C" void CfGimmick_LoadBdatAreaRotation(cf::CfGimmick* self, f32* out, void* bdat, void* table);
 
 // 0x804B0xxx region-object library (not decompiled here).
 extern "C" void ColiNodeInit(void* region);
@@ -119,11 +95,9 @@ void CfGimmick_SetGlobalFlag8008();
 // Scene / frame-time helpers.
 extern "C" void* Scn_HasCamItem(void* a, void* b);
 extern "C" void setChild34Sc_(void* obj, const void* src);
-extern "C" void CtrlMoveEne_MarkActiveSteady(void* target);
+extern "C" void CtrlMoveEne_MarkActiveSteady(u8* target);
 
 // Same-TU functions (C-linkage names, defined in CfGimmickLock.cpp).
-extern "C" void* __ct__cf_CfGimmickLock(cf::CfGimmickLock* self, u16 row);
-void CfGimmickLock_Update(cf::CfGimmickLock* self);
 void CfGimmickLock_Refresh(cf::CfGimmickLock* self);
 void CfGimmickLock_Activate(cf::CfGimmickLock* self);
 void CfGimmickLock_MarkSlots(cf::CfGimmickLock* self, int flag);

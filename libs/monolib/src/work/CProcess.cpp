@@ -1,28 +1,11 @@
 #include "monolib/work.hpp"
-#include "monolib/data_vtables.hpp"
 
-// Local overlay: CProcess inherits CChildListNode; primary vptr lives at +0x10
-// (novtable installs the retail label by hand). Typed slot replaces void** /
-// byte-offset vptr stores in ctor/dtor.
-struct CProcessVptrSlot {
-    u8 _00[0x10];
-    u32* vtable;  // +0x10
-};
-
-// data 0x8056BB60 (0x24): CProcess vtable {rtti, 0, dtor, Reset, 0,0,0,0, Tail}.
-u32 lbl_eu_8056BB60[9] = {
-    (u32)&__RTTI__8CProcess, 0, (u32)&__dt__8CProcessFv,
-    (u32)&Reset__14CChildListNodeFv, 0, 0, 0, 0, (u32)&Tail__8CProcessFv,
-};
 bool CProcessMan::sIsInitialized;
 
 TChildListHeader<CProcess> CProcessMan::sFreeProcessList;
 TChildListHeader<CProcess> CProcessMan::sRootProcessList;
 
 CProcess::CProcess() {
-    // novtable: write the retail vptr (0x8056BB60, +0x10) first so the stores
-    // land in retail order (vptr, then the member flags, then InsertEnd).
-    ((CProcessVptrSlot*)this)->vtable = lbl_eu_8056BB60;
     mIsRegist = false;
     mIsRemove = false;
     mIsDisableMove = false;
@@ -32,9 +15,6 @@ CProcess::CProcess() {
 }
 
 CProcess::~CProcess() {
-    // novtable: re-store the retail vptr (0x8056BB60, +0x10) like the ctor.
-    ((CProcessVptrSlot*)this)->vtable = lbl_eu_8056BB60;
-
     //Delete child processes (next fetched before the destructive delete)
     CProcess* iter;
     CProcess* next;

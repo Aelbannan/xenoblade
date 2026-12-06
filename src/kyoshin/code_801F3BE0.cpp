@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/cf/CfGimmickSaveOff.hpp"
 #include "kyoshin/cf/CfGimmickItem.hpp"
+#include "kyoshin/cf/CfGimmickLock.hpp"
 
 // CChainBattleObj / CChainSub4: virtual-dispatch mirrors of the battle objects
 // reached from the gimmick list (-0x3E9C) in GimSetVisionResumeDist. Never instantiated
@@ -86,7 +87,6 @@ u32 Bdat_GetRowBase_B41C(void* bdat);
 u32 CfRes_getAllocHandle();
 // Concrete gimmick constructors (cf/ units). The stored object is a
 // CGimmickEntry (shared CfGimmick base); the ctor fills the derived fields.
-extern "C" CGimmickEntry* __ct__cf_CfGimmickLock(CGimmickEntry* self, int row);
 extern "C" CGimmickEntry* __ct__cf_CfGimmickElv(CGimmickEntry* self, int row);
 extern "C" CGimmickEntry* __ct__cf_CfGimmickWarp(CGimmickEntry* self, int row);
 // Bdat table pointers for the lock / elevator / warp tables (sda21 globals).
@@ -260,9 +260,8 @@ bool GimSpawnLocks(CGimmickGlobal* self) {
     u32 row = Bdat_GetRowBase_B41C(bdat);
     s32 n = (s32)Bdat_GetMaxRow_B1EC(bdat);
     for (s32 i = 0; i < n; i++) {
-        CGimmickEntry* obj = (CGimmickEntry*)mtl::MemManager::allocate(0x1fc, CfRes_getAllocHandle());
-        if (obj)
-            obj = __ct__cf_CfGimmickLock(obj, row);
+        CGimmickEntry* obj =
+            (CGimmickEntry*)new (CfRes_getAllocHandle()) cf::CfGimmickLock(row);
         self->mGimmicks[self->mGimmickCount] = obj;
         self->mGimmickCount++;
         if (self->mGimmickCount >= 0x80)

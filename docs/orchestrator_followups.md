@@ -579,3 +579,16 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
 - CViewRoot::create is still ✗ (0x1f0 vs 0x21c, the ctor inline differs).
 - CWorkControl deferred: its literal pool holds flow names (CWorkFlowTvMode etc.) with no class
   anywhere in the tree, so the real RTTI/name order cannot be reproduced until those classes exist.
+- VT-RSRCDATA: CRsrcData is a real CWorkThread subclass with a real ctor; `build` uses the shared
+  `DECL_WORKTHREAD_CREATE`/`CREATE_WORKTHREAD` helper (the inlined create explains retail's early
+  "CRsrcData" literal in a callee-saved register). 10/10 ✓.
+- VT-FONTLAYER: CFontLayer has a real ctor/dtor and compiler vtable; its RTTI stays in CView (weak,
+  as retail), and the CView `__ct__CFontLayer` retarget rule is gone. CDeviceFont allocates it with
+  `new (MEM1) CFontLayer`.
+- Remaining hand-vtable units after this pass are not single-inheritance quick wins:
+  multiple inheritance with a second base at +0x1C4 whose RTTI base list omits that base
+  (CDeviceFileCri, CLibCriStreamingPlay, CLibCriMoviePlay; CScnBloom/CScnFilter at +0x48), byte-blob
+  catalog TUs (CGXCache owns a 4.5 KB shared .sdata2 pool and "DeviceSystem1/2" RTTI names),
+  CWorkControl (unused flow names) and the family blocks (CScnItem, cf::Ctrl*, CfObjectActor/CCharVoice,
+  CfRes/CfScript/ocUnit). The MI cases need one oracle experiment first: what source shape makes
+  MWCC drop the secondary base from the RTTI base list.

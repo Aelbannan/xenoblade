@@ -264,11 +264,6 @@ extern "C" CDeviceFontLayer* __ct__CDeviceFontLayer(CDeviceFontLayer* self,
                                                     const char* name,
                                                     CDeviceFont* parent);
 
-// The retail CFontLayer ctor is emitted under an unmangled (C-linkage) name,
-// so it cannot be expressed as a C++ member ctor; declare it extern "C" and
-// call it directly after the raw 4-byte allocation (placement-new style).
-extern "C" CFontLayer* __ct__CFontLayer(CFontLayer* self);
-
 // Same lookup as dispatchLayerBB4, dispatching to the layer's queueLineMode.
 void dispatchLayer4508__11CDeviceFontFv(u32 fontId, u32 a1) {
     if (spDeviceFont == 0) return;
@@ -917,11 +912,7 @@ bool CDeviceFont::wkStandbyLogin() {
 
         // Allocate the 4-byte font layer and register it as the exception
         // layer.
-        CFontLayer* layer = (CFontLayer*)mtl::MemManager::allocate(
-            4, mtl::MemManager::getHandleMEM1());
-        if (layer != 0) {
-            layer = __ct__CFontLayer(layer);
-        }
+        CFontLayer* layer = new (mtl::MemManager::getHandleMEM1()) CFontLayer;
         mFontId = (u32)layer;
         CWorkRoot::setException((CException*)this);
         return CWorkThread::wkStandbyLogin();

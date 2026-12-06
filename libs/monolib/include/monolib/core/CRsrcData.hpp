@@ -4,9 +4,12 @@
 #include "monolib/util/MemManager.hpp"
 
 // size: 0x4E8
-class __declspec(novtable) CRsrcData : public CWorkThread {
+class CRsrcData : public CWorkThread {
 public:
+    CRsrcData(const char* pName, CWorkThread* pParent);
     virtual ~CRsrcData();
+
+    DECL_WORKTHREAD_CREATE(CRsrcData);
 
     virtual void wkUpdate();
     virtual bool wkStandbyLogin();

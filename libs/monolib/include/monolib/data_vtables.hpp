@@ -23,7 +23,6 @@ extern "C" u32 lbl_eu_80663578[2];   // RTTI CView
 extern "C" u32 lbl_eu_80663580[2];   // RTTI CMsgParam<10>
 extern "C" u32 lbl_eu_80663588[2];   // RTTI reslist<IWorkEvent*>
 extern "C" u32 lbl_eu_80663590[2];   // RTTI _reslist_base<IWorkEvent*>
-extern "C" u32 lbl_eu_80663598[2];   // RTTI CFontLayer
 extern "C" u32 lbl_eu_806635A0[2];   // RTTI CViewFrame
 extern "C" u32 lbl_eu_806635B0[2];   // RTTI CWorkControl
 extern "C" u32 lbl_eu_806635B8[2];   // RTTI CWorkFlowSetup

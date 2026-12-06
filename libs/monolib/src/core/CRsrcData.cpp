@@ -6,89 +6,30 @@
 #include "monolib/util/CPathUtil.hpp"
 #include "monolib/work/CWorkUtil.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
-#include "monolib/data_vtables.hpp"
 
-extern "C" {
-// Retail's (unmangled) inlined-ctor entry point, defined below.
-CRsrcData* __ct__CRsrcData(CRsrcData* ths, const char* name, CWorkThread* parent);
-// Base ctor called on raw storage by __ct__CRsrcData.
-CWorkThread* __ct__11CWorkThreadFPCcP11CWorkThreadi(CWorkThread* ths, const char* name,
-                                                    CWorkThread* parent, int capacity);
-}
-
-// --- Blob monolibdata1.s dissolve: this TU owns .data 0x8056B360-0x8056B418,
-// .rodata 0x80522528-0x80522540, .sdata 0x80663550-0x80663558. ---
-
-// RTTI name strings (.rodata).
-extern const char lbl_eu_80522528[];
-// RTTI locator (.sdata, 8 bytes): { name, base-list }.
-extern void* __RTTI__9CRsrcData[2];
-
-const char lbl_eu_80522528[12] = {0x43,0x52,0x73,0x72,0x63,0x44,0x61,0x74,0x61,0x00,0x00,0x00};  /* "CRsrcData" + pad */
-
-// CRsrcData vtable (.data, 0xA0): [rtti, 0, dtor, IWorkEvent 1-31, wkUpdate
-// (CRsrcData), wkRender/wkRenderAfter (CWorkThread slots), wkStandbyLogin/Logout
-// (CRsrcData), wkStandbyExceptionRetry].
-u32 lbl_eu_8056B360[0xA0 / 4] = {
-    (u32)&__RTTI__9CRsrcData, 0, (u32)&__dt__9CRsrcDataFv,
-    (u32)&WorkEvent1__10IWorkEventFPvPCc, (u32)&OnFileEvent__10IWorkEventFP10CEventFile,
-    (u32)&WorkEvent3__10IWorkEventFPv, (u32)&WorkEvent4__10IWorkEventFv,
-    (u32)&OnPauseTrigger__10IWorkEventFb,
-    (u32)&WorkEvent6__10IWorkEventFv, (u32)&WorkEvent7__10IWorkEventFv,
-    (u32)&WorkEvent8__10IWorkEventFv, (u32)&WorkEvent9__10IWorkEventFv,
-    (u32)&WorkEvent10__10IWorkEventFv, (u32)&WorkEvent11__10IWorkEventFv,
-    (u32)&WorkEvent12__10IWorkEventFv, (u32)&WorkEvent13__10IWorkEventFv,
-    (u32)&WorkEvent14__10IWorkEventFv, (u32)&WorkEvent15__10IWorkEventFv,
-    (u32)&WorkEvent16__10IWorkEventFv, (u32)&WorkEvent17__10IWorkEventFv,
-    (u32)&WorkEvent18__10IWorkEventFv, (u32)&WorkEvent19__10IWorkEventFv,
-    (u32)&WorkEvent20__10IWorkEventFv, (u32)&WorkEvent21__10IWorkEventFv,
-    (u32)&WorkEvent22__10IWorkEventFv, (u32)&WorkEvent23__10IWorkEventFv,
-    (u32)&WorkEvent24__10IWorkEventFv, (u32)&WorkEvent25__10IWorkEventFv,
-    (u32)&WorkEvent26__10IWorkEventFv, (u32)&WorkEvent27__10IWorkEventFv,
-    (u32)&WorkEvent28__10IWorkEventFv, (u32)&WorkEvent29__10IWorkEventFv,
-    (u32)&WorkEvent30__10IWorkEventFv, (u32)&WorkEvent31__10IWorkEventFv,
-    (u32)&wkUpdate__9CRsrcDataFv, (u32)&wkRender__11CWorkThreadFv,
-    (u32)&wkRenderAfter__11CWorkThreadFv, (u32)&wkStandbyLogin__9CRsrcDataFv,
-    (u32)&wkStandbyLogout__9CRsrcDataFv, (u32)&wkStandbyExceptionRetry__11CWorkThreadFUl,
-};
-
-// RTTI base list (.data, 0x18): [IWorkEvent, 0, CWorkThread, 0, 0, 0].
-u32 lbl_eu_8056B400[6] = {
-    (u32)&__RTTI__10IWorkEvent, 0, (u32)&__RTTI__11CWorkThread, 0, 0, 0,
-};
-
-void* __RTTI__9CRsrcData[2] = { (void*)lbl_eu_80522528, (void*)lbl_eu_8056B400 };
-
-extern "C" CRsrcData* __ct__CRsrcData(CRsrcData* ths, const char* pName,
-                                          CWorkThread* pParent) {
-    __ct__11CWorkThreadFPCcP11CWorkThreadi(ths, pName, pParent, 0);
-    *(u32**)ths = lbl_eu_8056B360; // novtable class: vptr of the hand-laid vtable
-    ths->mName[0] = 0;
-    ths->mNameLength = 0;
-    ths->mAltPath[0] = 0;
-    ths->mAltPathLength = 0;
-    ths->mPath[0] = 0;
-    ths->mPathLength = 0;
-    ths->mCacheData = nullptr;
-    ths->mCacheLength = 0;
-    ths->mRefCount = 0;
-    ths->mFlags4DC = 0;
-    ths->unk4E0 = 0;
-    ths->unk4E2 = 0;
-    ths->unk4E4 = 0;
-    ths->mType = CWorkThread::THREAD_CRSRCDATA;
-    return ths;
+CRsrcData::CRsrcData(const char* pName, CWorkThread* pParent) : CWorkThread(pName, pParent, 0) {
+    mName[0] = 0;
+    mNameLength = 0;
+    mAltPath[0] = 0;
+    mAltPathLength = 0;
+    mPath[0] = 0;
+    mPathLength = 0;
+    mCacheData = nullptr;
+    mCacheLength = 0;
+    mRefCount = 0;
+    mFlags4DC = 0;
+    unk4E0 = 0;
+    unk4E2 = 0;
+    unk4E4 = 0;
+    mType = CWorkThread::THREAD_CRSRCDATA;
 }
 
 // Load-bearing: without optimize_for_size MWCC grows the dtor by 8 bytes (retail size 0x7C).
 #pragma optimize_for_size on
 CRsrcData::~CRsrcData() {
     // MWCC virtual dtors already null-check `this`; an extra guard adds a dead beq.
-    void* cache = mCacheData;
-    *(u32**)this = lbl_eu_8056B360;
-
-    if (cache != nullptr) {
-        mtl::MemManager::deallocate(cache);
+    if (mCacheData != nullptr) {
+        mtl::MemManager::deallocate(mCacheData);
         mCacheData = nullptr;
     }
 }
@@ -148,15 +89,7 @@ void CRsrcData::setRsrcFile(const char* name, void* path, void* data, u32 length
 }
 
 void CRsrcData::build(void* pParent, const char* name, void* path, void* data, u32 length, bool flag) {
-    const char* threadName = "CRsrcData";
-    mtl::ALLOC_HANDLE handle = CWorkThreadSystem::getWorkMem();
-    CRsrcData* rsrc = static_cast<CRsrcData*>(mtl::MemManager::allocate(sizeof(CRsrcData), handle));
-
-    if (rsrc != nullptr) {
-        rsrc = __ct__CRsrcData(rsrc, threadName, static_cast<CWorkThread*>(pParent));
-    }
-
-    CWorkUtil::entryWork(rsrc, static_cast<CWorkThread*>(pParent), false);
+    CRsrcData* rsrc = CREATE_WORKTHREAD(CRsrcData, static_cast<CWorkThread*>(pParent));
     rsrc->setRsrcFile(name, path, data, length, flag);
 }
 

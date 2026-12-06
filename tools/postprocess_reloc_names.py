@@ -1213,7 +1213,6 @@ UNIT_RULES: dict[str, UnitRules] = {
             ("__vt__13CMsgParam<10>", "lbl_eu_8056B6CC"),
             ("__vt__22reslist<P10IWorkEvent>", "lbl_eu_8056B6D8"),
             ("__vt__28_reslist_base<P10IWorkEvent>", "lbl_eu_8056B6F0"),
-            ("__ct__10CFontLayerFv", "__ct__CFontLayer"),
         ),
         # updateMsg switch jumptable (addend relocs into updateMsg): retail
         # keeps that table in the blob (see .text retargets above).

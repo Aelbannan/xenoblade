@@ -20,8 +20,6 @@ extern "C" void* __dt__10CViewFrameFv(void* self, int flags) {
 
 void CViewFrame_ComputeContentRect(ml::CRect16* rect, const CViewFrame* frame);
 
-// CFontLayer.o, which is NonMatching so no C++ declaration exists anywhere).
-extern "C" void* __ct__CFontLayer(CFontLayer* self);
 void setViewFrameMode__10CViewFrameFUl(CViewFrame* frame, u32 owner);
 u32 getWhiteColor__8CGXCacheFv();
 void* allocate_array__Q23mtl10MemManagerFUlUl(u32 size, mtl::ALLOC_HANDLE handle);

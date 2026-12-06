@@ -67,7 +67,7 @@ CROSS_TU_KEYS: dict[str, tuple[str, str]] = {
     ),
     "CView.o": (
         "D_cross_tu_symbol_api",
-        "Placeholder __ct__CFontLayer and RTTI labels are referenced across CFontLayer/CDeviceFont/data_vtables.hpp.",
+        "Template RTTI/vtable labels (CMsgParam<10>, reslist<IWorkEvent*>) are referenced by retail-label names in CView ctor/dtor.",
     ),
     "db_assert.o": (
         "D_cross_tu_symbol_api",

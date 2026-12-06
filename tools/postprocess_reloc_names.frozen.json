@@ -1,5 +1,5 @@
 {
- "baseline_count": 155,
+ "baseline_count": 153,
  "entries": {
   "CChainActorList.o": {
    "class": "layout",
@@ -3637,12 +3637,6 @@
   "kyoshin/cf/chain/CChainTimer.o": {
    "class": "layout",
    "fields": {
-    "exact_renames": [
-     [
-      "__vt__Q22cf11CChainTimer",
-      "lbl_eu_80538278"
-     ]
-    ],
     "pool_patterns": [
      [
       "hex:4330000080000000",
@@ -4546,10 +4540,6 @@
      [
       "__vt__28_reslist_base<P10IWorkEvent>",
       "lbl_eu_8056B6F0"
-     ],
-     [
-      "__ct__10CFontLayerFv",
-      "__ct__CFontLayer"
      ]
     ]
    },

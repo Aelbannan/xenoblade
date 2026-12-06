@@ -2019,14 +2019,15 @@ void CItemBoxGridFull::SortGridByValue() {
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             float v1 = ((CItemBoxGridFull*)(this))->GetItemValueFloat(obj1);
             float v2 = ((CItemBoxGridFull*)(this))->GetItemValueFloat(obj2);
-            if (v1 >= v2) continue;
-            char tmp[36];
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyEntry9Bytes(tmp + 12, (const char*)e2);
-            CopyGridEntry9(e1, tmp + 12);
-            CopyEntry9Bytes(tmp + 24, (const char*)tmp);
-            CopyGridEntry9(e2, tmp + 24);
-            swapped = 1;
+            if (v1 < v2) {
+                char t3[9];
+                char t2[9];
+                char t1[9];
+                CopyEntry9Bytes(t1, (const char*)e1);
+                CopyGridEntry9(e1, CopyEntry9Bytes(t2, (const char*)e2));
+                CopyGridEntry9(e2, CopyEntry9Bytes(t3, (const char*)t1));
+                swapped = 1;
+            }
         }
         if (!swapped) break;
     }
@@ -2116,21 +2117,24 @@ void CItemBoxGridFull::SortByEquipDesc() {
 void CItemBoxGridFull::SortGridBySlotStatus() {
     u16 i;
     for (i = 0; i < this->field_2800 - 1; i++) {
-        u16 j;
         int swapped = 0;
+        u16 j;
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u8 v1 = (u8)((CItemBoxGridFull*)(this))->FindKindPoolIdx(obj1);
-            u8 v2 = (u8)((CItemBoxGridFull*)(this))->FindKindPoolIdx(obj2);
-            if (v1 <= v2) continue;
-            char tmp[36];
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
-            swapped = 1;
+            u8 v1 = FindKindPoolIdx(obj1);
+            u8 v2 = FindKindPoolIdx(obj2);
+            if (v1 > v2) {
+                char t3[9];
+                char t2[9];
+                char t1[9];
+                CopyEntry9Bytes(t1, (const char*)e1);
+                CopyGridEntry9(e1, CopyEntry9Bytes(t2, (const char*)e2));
+                CopyGridEntry9(e2, CopyEntry9Bytes(t3, (const char*)t1));
+                swapped = 1;
+            }
         }
         if (!swapped) break;
     }
@@ -2437,15 +2441,14 @@ float CItemBoxGridFull::GetItemValueFloat(void* entry) {
     u32 word = *(u32*)entry;
     u32 tbl = (u32)(size_t)::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(word >> 20);
-    u32 idx = BdatGetU16Direct((void*)tbl, (const char*)"dmg_hi", (u16)kind);
+    u16 val = BdatGetU16Direct((void*)tbl, "dmg_hi", kind);
     // Bit 2 of the kind flag entry gates a party-bonus multiplier.
-    if ((BdatGetU8Direct((const void*)tbl, (const char*)"flag", (u16)kind) & 4)) {
-        void* charData = CtrlObjectParam_GetCharEntry(1);
-        u32 prod = (idx & 0xFFFF) * (u16)CtrlObjectParam_GetArtsDataWord(charData);
-        idx = (u32)(u16)(s32)((float)(s32)prod * 1.5f);
+    if (BdatGetU8Direct((const void*)tbl, "flag", kind) & 4) {
+        int mul = val * (u16)CtrlObjectParam_GetArtsDataWord(CtrlObjectParam_GetCharEntry(1));
+        val = 1.5f * mul;
     }
-    if ((u32)(u16)idx > 999) idx = 999;
-    return (float)(u16)idx;
+    if (val >= 999) val = 999;
+    return val;
 }
 
 u32 CItemBoxGridFull::HasEquippedSlot(void* item) {
@@ -2461,15 +2464,15 @@ u32 CItemBoxGridFull::HasEquippedSlot(void* item) {
 }
 
 // Check if entry kind exists in pool.
-u32 CItemBoxGridFull::FindKindPoolIdx(void* entry) {
+u8 CItemBoxGridFull::FindKindPoolIdx(void* entry) {
     u32 val = *(u32*)entry;
     u32 obj = (u32)::cf::CfBdat::spItmWpnListFileData;
     u16 kind = BdatGetItemId(val >> 20);
-    u32 i;
+    u8 i;
     for (i = 1; i <= 10; i++) {
         char buf[40];
-        sprintf(buf, "equip_pc%d", (u8)i);
-        if ((u8)BdatGetU8Direct((const void*)obj, (const char*)buf, (u16)kind)) return i;
+        sprintf(buf, "equip_pc%d", i);
+        if (BdatGetU8Direct((const void*)obj, (const char*)buf, (u16)kind)) return i;
     }
     return 0;
 }
@@ -4800,9 +4803,10 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         CItemBoxGridFull* grid = &mGrid;
         field_542 = 0;
         grid->PopulateGridEntries(field_62[0], 0, field_52E, field_52A);
-        u16 count = grid->field_2800;
+        int count = grid->field_2800;
         grid->PopulateGridEntries(field_62[1], 0, field_52E, field_52A);
-        if (count == 0 && grid->field_2800 == 0) {
+        int count2 = grid->field_2800;
+        if (count == 0 && count2 == 0) {
             field_542 = 1;
         }
     }

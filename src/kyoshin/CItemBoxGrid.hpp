@@ -221,7 +221,7 @@ public:
     void GroupByKindName(u32 target);
     float GetItemValueFloat(void* entry);
     u32 HasEquippedSlot(void* item);
-    u32 FindKindPoolIdx(void* entry);
+    u8 FindKindPoolIdx(void* entry);
     void SortByItemU16();
     void SortByPriceDesc();
     void SortByKindNameD();

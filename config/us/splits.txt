@@ -876,6 +876,7 @@ kyoshin/cf/CfBdat.cpp:
 	.text       start:0x80141E90 end:0x80142F60
 	.ctors      start:0x804FA01C end:0x804FA020
 
+	.bss        start:0x80573d18 end:0x80573d88
 	.data        start:0x8052e6f0 end:0x8052e7b0
 	.rodata        start:0x80500f98 end:0x80501388
 	.sbss        start:0x80664090 end:0x8066417C
@@ -927,21 +928,16 @@ kyoshin/cf/object/CAIAction.cpp:
 	.data        start:0x8052eb40 end:0x8052f5a8
 	.sbss        start:0x806641B0 end:0x806641B8
 	.sdata2     start:0x80667428 end:0x80667460
-kyoshin/cf/CArtsSet.cpp:
-	extab       start:0x8000D39C end:0x8000D3B4
-	extabindex  start:0x80028708 end:0x8002872C
-	.text       start:0x80154630 end:0x80154944
-
-	.bss        start:0x80573d18 end:0x80573e18
 kyoshin/cf/CArtsParam.cpp:
-	extab       start:0x8000D3B4 end:0x8000D41C
-	extabindex  start:0x8002872C end:0x80028798
-	.text       start:0x80154944 end:0x8015612C
+	extab       start:0x8000D39C end:0x8000D41C
+	extabindex  start:0x80028708 end:0x80028798
+	.text       start:0x80154630 end:0x8015612C
 	.ctors      start:0x804FA020 end:0x804FA024
 
-	.rodata        start:0x80501978 end:0x80501a38
-	.data       start:0x8052F5E8 end:0x8052F628
-	.sdata      start:0x80662278 end:0x80662288
+	.bss        start:0x80573d88 end:0x80573e18
+	.rodata        start:0x80501978 end:0x80501aa0
+	.data       start:0x8052F5A8 end:0x8052F628
+	.sdata      start:0x80662258 end:0x80662288
 	.sdata2        start:0x80667460 end:0x806674a0
 kyoshin/cf/CItem.cpp:
 	extab       start:0x8000D41C end:0x8000D684

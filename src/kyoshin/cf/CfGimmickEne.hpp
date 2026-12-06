@@ -150,7 +150,6 @@ extern "C" extern void CfGimmick_ClearManagerBinding(cf::CfGimmick* self);
 
 
 // CArtsSet helpers (the arts set pointer comes from CActorParam::CActorParam_getArtsSet()).
-void* getArtsParamByIdx(void* base, int index);
 extern "C" extern int getArtsSlotByFlatIdx(const void* artsSet, int index);
 
 // Same-TU call targets (scaffold stubs).

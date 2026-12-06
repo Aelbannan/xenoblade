@@ -556,7 +556,6 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/object/CBattleState.cpp"),
             Object(NonMatching, "kyoshin/menu/CMenuGetItem.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CAIAction.cpp"),
-            Object(Matching, "kyoshin/cf/CArtsSet.cpp"),
             Object(NonMatching, "kyoshin/cf/CArtsParam.cpp"),
             Object(NonMatching, "kyoshin/cf/CItem.cpp"),
             Object(NonMatching, "kyoshin/cf/CCharEffect.cpp"),

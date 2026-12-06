@@ -52,6 +52,11 @@ void cf::CfBdat::loadBdatFileTable() { Bdat_GetTable_AA34();
     ::cf::CfBdat::spBtlPsvLinkFileData = getFP("BTL_PSVlink");
     ::cf::CfBdat::spBtlPssListFileData = getFP("BTL_PSSlist");
 }
+// [.bss] 0x80573D18 (0x70): the 28 per-quest BDAT table pointers filled by
+// this TU (JP map: a CfBdat static, lbl_80577510__Q22cf6CfBdat). Kept under
+// its US label; CFloorMap.hpp and the quest/menu views declare it.
+void* lbl_eu_80573D18[0x1C];
+
 // name-guess: no retail/JP map name for this .data table (us lbl_eu_8052E6F0).
 const char* sBdatExwpTags[10] = {
     "", "EXwp_L", "EXwp_R", "EXwp_R", "EXwp_S", "EXwp_H",

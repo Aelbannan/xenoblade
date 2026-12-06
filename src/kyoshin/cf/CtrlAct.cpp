@@ -29,7 +29,7 @@ f32 gCtrlActFacingAngles[4];
 // sinit_800D79B4 and selected by action kinds 5/6 as facing angles.
 f32 gCtrlActFacingAnglePair[2];
 
-// Retail CAttackParam_getArtsGaugeMax__Q22cf12CAttackParamFv lives in this
+// Retail getArtsGaugeMax__Q22cf12CAttackParamFv lives in this
 // TU's absorbed split (CtrlAct.s @ 800D34CC), so its out-of-line definition
 // stays here and dispatches through the real base virtuals.
 
@@ -770,10 +770,10 @@ void parseActEntry(cf::CtrlAct* self) {
         break;
     }
     case 22: {
-        void* base = self->mPlayer->table->method27C(self->mPlayer);
+        cf::CArtsSet* base = self->mPlayer->table->method27C(self->mPlayer);
         cf::CAttackParam* p =
-            (cf::CAttackParam*)getArtsParamByIdx(base, entry.mArtsIdx);
-        p->unk80 = p->CAttackParam_getArtsGaugeMax();
+            (cf::CAttackParam*)base->getArtsParamByIdx(entry.mArtsIdx);
+        p->unk80 = p->getArtsGaugeMax();
         break;
     }
     case 23: {
@@ -806,8 +806,8 @@ void parseActEntry(cf::CtrlAct* self) {
 // rate. Calls the +0x0C virtual on itself (retail r12 ABI dispatch). The
 // (f32)(int) product conversion emits MWCC's 2^52 trick
 // (lis 0x4330 / xoris / lfd / fsubs) for the signed int -> float cast.
-float cf::CAttackParam::CAttackParam_getArtsGaugeMax() {
-    int prod = unk6C[4] * (CAttackParam_getArtsFlagByte() - 1);
+float cf::CAttackParam::getArtsGaugeMax() {
+    int prod = unk6C[4] * (getArtsFlagByte() - 1);
     float fprod = (float)prod;
     return unk30 * (1.0f - (fprod / 100.0f));
 }
@@ -944,8 +944,7 @@ extern "C" int runArtsAttack(cf::CtrlAct* self, CtrlActAtkArg* arg) {
     CtrlActAtkParam* atk;
     {
         CtrlActPlayerView* p2 = self->mPlayer;
-        atk = (CtrlActAtkParam*)getArtsParamByIdx(
-            p2->table->method27C(p2), atkIndex);
+        atk = (CtrlActAtkParam*)p2->table->method27C(p2)->getArtsParamByIdx(atkIndex);
     }
     if (arts == 0 || src == 0) {
         return 0;

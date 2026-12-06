@@ -1891,7 +1891,7 @@ int cf::CChainActor::checkArtsUsable(int param) {
                     // reload of unk0 (retail does not pin it).
                     cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)unk0;
                     res = checkArtsFull(
-                        getArtsParamRC(obj8->v157(), 2, 0),
+                        obj8->v157()->getArtsParamRC(2, 0),
                         (cf::CChainBattleObj*)unk0, 0);
                 } else {
                     res = 0;
@@ -1905,7 +1905,7 @@ int cf::CChainActor::checkArtsUsable(int param) {
             if (i == 8) {
                 cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)unk0;
                 res = checkArtsFull(
-                    getArtsParamRC(obj8->v157(), 2, 0),
+                    obj8->v157()->getArtsParamRC(2, 0),
                     (cf::CChainBattleObj*)unk0, 0x20);
             } else {
                 cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
@@ -1921,7 +1921,7 @@ int cf::CChainActor::checkArtsUsable(int param) {
         if (i == 8) {
             cf::CChainBattleObj* obj8 = (cf::CChainBattleObj*)unk0;
             res = checkArtsFull(
-                getArtsParamRC(obj8->v157(), 2, 0),
+                obj8->v157()->getArtsParamRC(2, 0),
                 (cf::CChainBattleObj*)unk0, -0x21);
         } else {
             cf::CChainBattleObj* battleObj = (cf::CChainBattleObj*)unk0;
@@ -1987,8 +1987,7 @@ int cf::CChainActor::checkFacing() {
                                     battleObj, -2);
             } else {
                 res = checkArtsFull(
-                    getArtsParamRC(
-                        ((cf::CChainBattleObj*)unk0)->v157(), 2, 0),
+                    ((cf::CChainBattleObj*)unk0)->v157()->getArtsParamRC(2, 0),
                     (cf::CChainBattleObj*)unk0, -2);
             }
             if (res != 0) continue;
@@ -2000,8 +1999,7 @@ int cf::CChainActor::checkFacing() {
                                      battleObj, -0x21);
             } else {
                 res2 = checkArtsFull(
-                    getArtsParamRC(
-                        ((cf::CChainBattleObj*)unk0)->v157(), 2, 0),
+                    ((cf::CChainBattleObj*)unk0)->v157()->getArtsParamRC(2, 0),
                     (cf::CChainBattleObj*)unk0, -0x21);
             }
             if (res2 != 0) return 0;

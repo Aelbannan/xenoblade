@@ -711,4 +711,5 @@ void setPadConfigEntry(int index, u32 value) {
     lbl_eu_80527E98[index] = value;
 }
 
-void cf::CAttackParam::CAttackParam_UnkVirtualFunc3(u8 val) { unk2A = val; }
+void cf::CAttackParam::setArtsFlagByte(u8 val) { unk2A = val; }
+int cf::CAttackParam::getArtsFlagByte() { return unk2A; }

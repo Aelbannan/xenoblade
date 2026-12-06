@@ -5,13 +5,12 @@
 
 namespace cf {
 
-    // 0x84 bytes of non-polymorphic record data. The C++ vptr follows at
-    // +0x84 (MWCC lays the derived vptr after a non-polymorphic prefix base;
-    // same scheme as CHelp/CHelpPrefix with vptr at +8). Retail stores the
-    // record tables there (CAttackParam: lbl_eu_8052F610, CArtsParam:
-    // lbl_eu_8052F5E8) and dispatches slot +0x08 through them:
-    //   lwz r12, 0x84(rX) / lwz r12, 0x8(r12) / bctrl
-    struct CAttackParamPrefix {
+    // Arts record (size 0x88). The vptr follows the 0x84 bytes of members
+    // (MWCC places it where the first virtual is declared), so call sites
+    // dispatch as lwz r12, 0x84(rX) / lwz r12, 0x8(r12) / bctrl.
+    // clearArtsRecord is the key function: CArtsParam.o emits the vtable.
+    class CAttackParam {
+    public:
         u8 unk0;
         u8 unk4[0x20 - 0x4];
         u32 unk20;
@@ -56,60 +55,28 @@ namespace cf {
         u32 unk78;
         float unk7C;
         float unk80;
-    };
-
-    //size: 0x88 (0x84 data + vptr at +0x84)
-    // Retail vtable lbl_eu_8052F610 (RTTI lbl_eu_80662280): four virtuals.
-    // novtable: the tables live in the shared data split, so this TU never
-    // emits __vt__; the ctor installs the retail label through vtbl().
-    class __declspec(novtable) CAttackParam : public CAttackParamPrefix {
-    public:
-        virtual void CAttackParam_clearArtsRecord();      // +0x08
-        // +0x0C returns full-word: both retail callers use the bctrl result
-        // with no rlwinm extend (CtrlAct.s getArtsGaugeMax subi/mullw direct;
-        // CActorParam.s xoris direct), so the decl is int, not u8.
-        // Same slot the CArtsParam override names getArtsFlagByte
-        // (retail lbz 0x2A base impl here).
-        virtual int CAttackParam_getArtsFlagByte();       // +0x0C
-        virtual void CAttackParam_UnkVirtualFunc3(u8 r4); // +0x10
-        virtual float CAttackParam_getArtsGaugeMax();     // +0x14
+        // 0x84: vtable
 
         CAttackParam();
 
-        // Overlay on the vptr at +0x84 so the ctor can install the retail
-        // table (same pattern as CHelp::vtbl at +8).
-        void*& vtbl() {
-            return *reinterpret_cast<void**>(reinterpret_cast<u8*>(this) + 0x84);
-        }
+        virtual void clearArtsRecord();      // +0x08
+        // +0x0C returns full-word: both retail callers use the bctrl result
+        // with no rlwinm extend (CtrlAct.s getArtsGaugeMax subi/mullw direct;
+        // CActorParam.s xoris direct).
+        virtual int getArtsFlagByte();       // +0x0C
+        virtual void setArtsFlagByte(u8 val); // +0x10
+        virtual float getArtsGaugeMax();     // +0x14
     };
 
-    struct _sAttackSet {
-    };
-
-    //size: 0x334
-    class CAttackSet : public _sAttackSet {
-    public:
-        CAttackSet(){}
-        virtual void resetAttackSetArts();
-        
-        //0x0: vtable
-        CAttackParam mAttackParams[6]; //0x4
-    };
-
-    //size: 0x8C
-    // Retail vtable lbl_eu_8052F5E8: overrides slots +0x08/+0x0C/+0x10,
-    // inherits +0x14. The overrides are declared non-virtual under the
-    // novtable convention (same as CHelpSwitch::func_802B7CB0): making them
-    // virtual emits a compiler __vt__ the retail TU never had, so the ctor
-    // installs the retail label through vtbl() instead.
+    // size: 0x8C. Overrides +0x08/+0x0C/+0x10 and inherits +0x14.
     class CArtsParam : public CAttackParam {
     public:
-        UNKTYPE* unk88;
+        UNKTYPE* unk88; // 0x88
 
         CArtsParam();
-        void CArtsParam_clearArtsRecord();   // +0x08 override (base clear + unk88 = 0)
-        u8 CArtsParam_getArtsFlagByte();     // +0x0C override (*unk88 byte, else unk2A)
-        void vtableFunc3(u8 val);            // +0x10 override (*unk88 byte = val)
+        virtual void clearArtsRecord();       // +0x08 base clear + unk88 = 0
+        virtual int getArtsFlagByte();        // +0x0C *unk88 byte, else unk2A
+        virtual void setArtsFlagByte(u8 val); // +0x10 *unk88 byte = val
     };
 
     //size: 0x38
@@ -123,26 +90,44 @@ namespace cf {
             u16 mArtsSlotData[24];
         };
 
+        // 0x34: vtable
+
         _sArtsSet();
-        virtual void _sArtsSet_UnkVirtualFunc1();
+        virtual void reset(); // +0x08
     };
 
     //size: 0xD58
     class CArtsSet : public _sArtsSet {
     public:
         CArtsSet(){}
-        virtual void CArtsSet_UnkVirtualFunc1();
+        virtual void reset(); // +0x08 (also clears every arts record)
 
         void setArtsSlotRC(unsigned short value, unsigned short row, unsigned short index);
-        unsigned short getArtsSlotRC(int index, int subindex);
+        int getArtsSlotRC(short index, short subindex);
         unsigned short getArtsSlotAtCnt(unsigned int index);
         void setArtsSlotByIdx(unsigned short value, int index);
         CArtsParam* getArtsParamRC(int index460, int index8c);
         CArtsParam* getArtsParamRC2(int index1, int index2);
         CArtsParam* getArtsParamByIdx(int index);
 
-        //0x0: vtable
-        //0x0-38: _sArtsSet
+        //0x0-0x38: _sArtsSet (vptr at 0x34)
         CArtsParam mArtsParams[24]; //0x38
+    };
+
+    // 0xC-byte header of CAttackSet (cleared by resetAttackSetArts).
+    struct _sAttackSet {
+        u32 unk0;
+        u32 unk4;
+        u32 unk8;
+    };
+
+    // size: 0x340. The virtual is declared before the records, so the vptr
+    // sits at 0xC (after the base) and the records start at 0x10.
+    class CAttackSet : public _sAttackSet {
+    public:
+        CAttackSet(){}
+        virtual void resetAttackSetArts(); // +0x08
+
+        CAttackParam mAttackParams[6]; // 0x10
     };
 };

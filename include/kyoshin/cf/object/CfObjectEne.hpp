@@ -459,7 +459,7 @@ struct CActorParamUnk1928Block {
     };
 
     // Record init dispatches through the owning-class virtual
-    // cf::CAttackParam::CAttackParam_clearArtsRecord (vtable slot +0x08,
+    // cf::CAttackParam::clearArtsRecord (vtable slot +0x08,
     // vptr at +0x84; proven CArtsSet.cpp attack-record pattern). No TU-local
     // record iface remains.
 
@@ -625,8 +625,6 @@ extern "C" unsigned long func_801BA2C8(void* self);
 extern "C" void* getAtkParam(void* base, int index);                  // attack-param record lookup
 // arts slot value at row*0x10 + col*0x2 + 4 (unsigned short result)
 extern "C" unsigned short func_80153CAC(const void* base, int index);
-extern "C" void* getArtsParamByIdx(void* base, int index);           // arts-param record lookup
-extern "C" void setArtsSlotByIdx(void* base, unsigned short value, int index); // arts slot write
 
 
 // applyEnemyReward drop-channel tables (.sbss):

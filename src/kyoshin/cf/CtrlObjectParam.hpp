@@ -72,8 +72,6 @@ extern "C" void CActorParam_updateTick(void* actor, f32 value, u32 arg);        
 extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);  // code_800AA008.cpp (token formatter)
 
 
-extern "C" void* getArtsParamRC2(const void* base, int row, int slot);              // CAttackSet.cpp (arts-slot record)
-extern "C" void setArtsSlotRC(void* base, int artsId, int row, int slot);     // CAttackSet.cpp (arts-slot write)
 
 u16 CItem_getNameIdFromFam(u16 value);                                        // CItem.cpp (arts level lookup)
 

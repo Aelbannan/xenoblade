@@ -1023,7 +1023,7 @@ void CMenuArtsSelect::Move() {
                             }
                         }
                         typedef void* (*GetPtrFn)(void*);
-                        void* skill =
+                        cf::CArtsSet* skill =
                             reinterpret_cast<cf::CActorParam*>(skillSrc)->CActorParam_getArtsSetBlock();
                         ArtsParamInfo* infoRaw = reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(skill, i));
                         if (ready == 0) {
@@ -1790,7 +1790,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
     }
     if (b31) {
         // prev-art scan
-        void* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         s8 idx = (s8)(self->unk324 - 1);
         while ((s8)idx != self->unk324) {
             if (idx < 0) idx = 8;
@@ -1843,7 +1843,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
             void* adj = pl;
             if (pl != NULL) adj = (char*)pl - 0x3e9c;
             if (adj != NULL) {
-                void* arts2 = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getArtsSetBlock();
+                cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getArtsSetBlock();
                 s32 q = self->unk324;
                 if (q > 4) q--;
                 ArtsParamInfo* p =
@@ -1864,7 +1864,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
     }
     if (b0) {
         // next-art scan
-        void* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         s8 idx = (s8)(self->unk324 + 1);
         while ((s8)idx != self->unk324) {
             if (idx > 8) idx = 0;
@@ -1917,7 +1917,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
             void* adj = pl;
             if (pl != NULL) adj = (char*)pl - 0x3e9c;
             if (adj != NULL) {
-                void* arts2 = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getArtsSetBlock();
+                cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(adj)->CActorParam_getArtsSetBlock();
                 s32 q = self->unk324;
                 if (q > 4) q--;
                 ArtsParamInfo* p =
@@ -1970,7 +1970,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         }
         if (CMenuArtsSelect_CheckTalentUse(self) != 0) goto useFail;
 
-        void* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         s32 q3 = self->unk324;
         if (q3 > 4) q3--;
         ArtsParamInfo* p =
@@ -2103,8 +2103,7 @@ void CMenuArtsSelect::updatePageMode() {
                             a2 = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(pl) - 0x3e9c);
                         }
                         if (a2 != NULL) {
-                            u8* arts2 = static_cast<u8*>(
-                                reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock());
+                            cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
                             s32 q = unk324;
                             if (q > 4) q--;
                             ArtsParamInfo* p2 = reinterpret_cast<ArtsParamInfo*>(
@@ -2327,7 +2326,7 @@ extern "C" void handleConfirm(CMenuArtsSelect* self) {
 
     bool hasGauge = false;
     if (listIdx < 8) {
-        void* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         ArtsParamInfo* p =
             reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, listIdx));
         if (hasArtsGauge(reinterpret_cast<u8*>(p)) != 0) hasGauge = true;
@@ -2447,7 +2446,7 @@ void CMenuArtsSelect::advanceConfirmState() {
                         BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
                         if (pl != NULL) a2 = (BattleActor*)((char*)pl - 0x3e9c);
                         if (a2 != NULL) {
-                            void* arts = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
+                            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
                             s32 q = unk324;
                             if (q > 4) q--;
                             ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(
@@ -2516,10 +2515,7 @@ void CMenuArtsSelect::driveArtsGauge() {
         // Talent-art readiness latch: the RC art param's gauge flag, the
         // sub-state flag bit 8 and the talent gate (art id 7) clear it.
         s32 flag = 0;
-        ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(getArtsParamRC(
-            static_cast<u8*>(
-                reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock()),
-            2, 0));
+        ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock()->getArtsParamRC(2, 0));
         if (rc->mCheckFlag != 0) {
             if (checkArtsFull(rc, actor, 0) & 0x80) flag = 1;
             if (actor->mField3F28 == 7 && flag != 0 && CMenuArtsSelect_CheckTalentUse(this) == 0) {
@@ -2598,9 +2594,8 @@ void CMenuArtsSelect::driveTalentGauge() {
                           (const GXColorS10*)(reinterpret_cast<s16*>(&box)), 1);
         } else {
             s32 flag = 0;
-            u8* arts = static_cast<u8*>(
-                reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock());
-            ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(getArtsParamRC(arts, 2, 0));
+            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+            ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
             if (rc->mCheckFlag != 0) {
                 if (checkArtsFull(rc, actor, 0) & 0x80) flag = 1;
                 if (actor->mField3F28 == 7 && flag != 0 && CMenuArtsSelect_CheckTalentUse(this) == 0) {
@@ -2651,12 +2646,12 @@ void CMenuArtsSelect::updateSlotGauge(s32 index) {
     BattleActor* actor = reinterpret_cast<BattleActor*>(move);
     if (move != NULL) actor = (BattleActor*)((char*)move - 0x3e9c);
     if (actor != NULL) {
-        void* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         ArtsParamLocal* info =
             reinterpret_cast<ArtsParamLocal*>(getArtsParamAtCnt(arts, index));
         if (info->mCheckFlag != 0) {
             // getMax is a real virtual at the +0x84 vptr's slot 0x14 (retail
-            // CAttackParam_getArtsGaugeMax) - a real virtual call reproduces
+            // getArtsGaugeMax) - a real virtual call reproduces
             // the retail r12 ABI dispatch (lwz r12,0x84(r3); lwz r12,0x14(r12);
             // mtctr; bcctrl) that a manual fn-ptr fetch cannot.
             f32 max = info->mFn14();
@@ -2716,7 +2711,7 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
         actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(move) - 0x3e9c);
     }
     if (actor == NULL) return;
-    void* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+    cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
 
     s32 flag = 0;
     if (index < 8) {
@@ -2724,7 +2719,7 @@ void CMenuArtsSelect::updateSlotHighlight(s32 index) {
         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
         if (pl != NULL) {
             void* other = MapFx_ResolveOwner(pl);
-            void* arts2 = reinterpret_cast<cf::CActorParam*>(other)->CActorParam_getArtsSetBlock();
+            cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(other)->CActorParam_getArtsSetBlock();
             ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(
                 getArtsParamAtCnt(arts2, index));
             if (p->mCheckFlag != 0) {
@@ -3060,8 +3055,7 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
             int localVal = pVal[0];
             return testActorStatus(actor, &localVal, 0x803);
         }
-        u8* arts = static_cast<u8*>(
-            reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock());
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, index));
         if (p->mCheckFlag == 0) return 0;
         if ((checkArtsFull(p, actor, 0) & 0x20) == 0) return 0;
@@ -3099,9 +3093,8 @@ int CMenuArtsSelect::isSlotAvailable(s32 index) {
     if (unk328 == 4) {
         void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
         if (mv == NULL) return 0;
-        u8* arts = static_cast<u8*>(
-            reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock());
-        ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(getArtsParamRC(arts, 2, 0));
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+        ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
         if (rc->mCheckFlag == 0) return 0;
         if ((checkArtsFull(rc, actor, 0) & 0x20) == 0) {
             if (actor->mField3F28 == 7 && CMenuArtsSelect_CheckTalentUse(this) == 0) return 1;
@@ -3125,8 +3118,7 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
             actor = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(actor) - 0x3e9c);
         }
         if (actor == NULL) return 0;
-        u8* arts = static_cast<u8*>(
-            reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock());
+        cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
         p = reinterpret_cast<ArtsParamInfo*>(getArtsParamAtCnt(arts, index));
         if (p->mCheckFlag == 0) return 1;
         if (checkArtsFull(p, actor, 0) & 0xd0) return 1;
@@ -3169,9 +3161,8 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
     }
     if (actor != NULL) {
         if (unk328 == 4) {
-            u8* arts = static_cast<u8*>(
-                reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock());
-            ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(getArtsParamRC(arts, 2, 0));
+            cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
+            ArtsParamInfo* rc = reinterpret_cast<ArtsParamInfo*>(arts->getArtsParamRC(2, 0));
             if (rc->mCheckFlag == 0) return 1;
             if (checkArtsFull(rc, actor, 0) & 0xc0) return 1;
         }
@@ -3246,7 +3237,7 @@ void CMenuArtsSelect::updateSlotStates() {
 
     BattleActor* actor = reinterpret_cast<BattleActor*>(
         MapFx_ResolveOwner(cf::CfGameManager::getPlayer(0)));
-    u8* arts = static_cast<u8*>(reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock());
+    cf::CArtsSet* arts = reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock();
 
     f32 zeroF = 0.0f;
     const s16* posX = artsSelectTutorialLayout.posX;
@@ -3282,8 +3273,7 @@ void CMenuArtsSelect::updateSlotStates() {
                             a2 = reinterpret_cast<BattleActor*>(reinterpret_cast<char*>(pl) - 0x3e9c);
                         }
                         if (a2 != NULL) {
-                            u8* arts2 = static_cast<u8*>(
-                                reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock());
+                            cf::CArtsSet* arts2 = reinterpret_cast<cf::CActorParam*>(a2)->CActorParam_getArtsSetBlock();
                             s32 q = unk324;
                             if (q > 4) q--;
                             ArtsParamInfo* p2 = reinterpret_cast<ArtsParamInfo*>(

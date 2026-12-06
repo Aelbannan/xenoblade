@@ -31,8 +31,6 @@ namespace cf { class CChainBattleObj; }
 extern "C" s32 getTableValueByPair__Q22cf13CfGameManagerFv(s32 firstId, s32 secondId);
 
 extern "C" int GetZealResult(int);
-extern "C" int getArtsSlotRC(const void* arts, short index, short subindex);
-extern "C" void* getArtsParamRC2(const void* arts, int index, int subindex);
 extern "C" void SysWinLog_QueueEvent(u32 self);
 extern "C" u32 SysWinLog_BumpEventValue(u32 self, u32 arg);
 // Chain-activation dice roll (defined in this TU). Retail callers emit a

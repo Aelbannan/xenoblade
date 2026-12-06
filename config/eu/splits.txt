@@ -565,15 +565,10 @@ kyoshin/cf/object/CAIAction.cpp:
 	extabindex  start:0x80028654 end:0x80028708
 	.text       start:0x8014B270 end:0x80154630
 
-kyoshin/cf/CArtsSet.cpp:
-	extab       start:0x8000D39C end:0x8000D3B4
-	extabindex  start:0x80028708 end:0x8002872C
-	.text       start:0x80154630 end:0x80154944
-
 kyoshin/cf/CArtsParam.cpp:
-	extab       start:0x8000D3B4 end:0x8000D41C
-	extabindex  start:0x8002872C end:0x80028798
-	.text       start:0x80154944 end:0x8015612C
+	extab       start:0x8000D39C end:0x8000D41C
+	extabindex  start:0x80028708 end:0x80028798
+	.text       start:0x80154630 end:0x8015612C
 	.ctors      start:0x804FA020 end:0x804FA024
 
 kyoshin/cf/CItem.cpp:

@@ -1144,7 +1144,7 @@ extern "C" void __ct__8009F8B8(cf::CtrlObjectParamArtsSlotOwner* self){}
 extern "C" void CtrlObjectParam_InitArtsSlotSet(cf::CtrlObjectParamEntry* self) {
     u16 artsKey = self->field_00[6];
     void* v125 = self->mParam.CActorParam_getArtsSlotIds();
-    reinterpret_cast<cf::CAttackSet*>(reinterpret_cast<u8*>(v125) + 0xC)->resetAttackSetArts();
+    static_cast<cf::CAttackSet*>(v125)->resetAttackSetArts();
     if (artsKey == 0) {
         void* bdat = reinterpret_cast<void*>(::cf::CfBdat::spBtlPcListFileData);
         const char* strBase = lbl_eu_804FBCB0;
@@ -1201,7 +1201,7 @@ extern "C" void CtrlObjectParam_InitArtsSlotSet(cf::CtrlObjectParamEntry* self) 
             cf::CtrlObjectParamAtkView* atk = reinterpret_cast<cf::CtrlObjectParamAtkView*>(
                 getAtkParam(data2, i));
             if (slot == 0) {
-                reinterpret_cast<cf::CAttackSet*>(reinterpret_cast<u8*>(atk) + 0x84)->resetAttackSetArts();
+                reinterpret_cast<cf::CAttackParam*>(atk)->clearArtsRecord();
             } else {
                 char* name = reinterpret_cast<char*>(
                     getBdatStringColumnValue(fp, &strBase[0x86], slot));
@@ -1247,7 +1247,7 @@ extern "C" void CtrlObjectParam_InitArtsSlotSet(cf::CtrlObjectParamEntry* self) 
 }
 
 void* cf::CActorParam::CActorParam_getArtsSlotIds() {
-    return this->unk2740;
+    return &this->mAttackSet;
 }
 
 void* cf::CActorParam::CActorParam_getMoveRate() {
@@ -1645,12 +1645,12 @@ extern "C" u8 CtrlObjectParam_LearnArtsSlots(cf::CtrlObjectParamEntry* self) {
                 if (*slot == 0) {
                     *slot = artsId;
                     rows[0x30] = 1;
-                    void* artsSet = self->mParam.CActorParam_getArtsSet();
+                    cf::CArtsSet* artsSet = self->mParam.CActorParam_getArtsSet();
                     cf::CtrlObjectParamArtsRecRC2* rec = reinterpret_cast<cf::CtrlObjectParamArtsRecRC2*>(
-                        getArtsParamRC2(artsSet, sel, off));
+                        artsSet->getArtsParamRC2(sel, off));
                     rec->field_88 = reinterpret_cast<u32>(slotRow);
                     artsSet = self->mParam.CActorParam_getArtsSet();
-                    setArtsSlotRC(artsSet, (u16)artsId, (u16)sel, (u16)off);
+                    artsSet->setArtsSlotRC((u16)artsId, (u16)sel, (u16)off);
                     break;
                 }
             }

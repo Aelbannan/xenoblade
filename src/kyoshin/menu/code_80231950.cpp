@@ -498,7 +498,7 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
     SArts308B0Block panes = sArtsPaneNamePtrs;
     SArts308B0Block names = sArtsIconNamePtrs;
 
-    void* recv = ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(v))->mObj17C.v157();
+    cf::CArtsSet* recv = ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(v))->mObj17C.v157();
     char* base = lbl_eu_8050AC70;
 
     u32 msg;
@@ -511,7 +511,7 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
         }
         int sel = (flag == 0);
         u32 id =
-            BdatGetU16ByTableKey(base + 0x1C8, base + 0x1D0, getArtsSlotRC(recv, sel, i));
+            BdatGetU16ByTableKey(base + 0x1C8, base + 0x1D0, recv->getArtsSlotRC(sel, i));
         if ((u16)id != 0) {
             char* name = MakeTplNameSysFile((u16)id);
             void* res =
@@ -526,7 +526,7 @@ void artsSyncSlots(SArtsSub8022FA58* self, u8 v) {
                 // Second label (level/counter text): re-queries the slot
                 // record and binds over the same pane.
                 u32 id2 = BdatGetU16ByTableKey(base + 0x1C8, base + 0x1D5,
-                                        getArtsSlotRC(recv, sel, i));
+                                        recv->getArtsSlotRC(sel, i));
                 if ((u16)id2 != 0) {
                     char* name2 = MakeTplNameSysFile((u16)id2);
                     void* res2 = ((SArtsFindObj*)self->field_0x04)
@@ -1708,12 +1708,12 @@ void artsRenderRow(SArts327B0* selfRaw) {
 
         // Find which of the 8 slots currently holds this row's art; when
         // found, re-show the slot pane fetched above.
-        void* recv =
+        cf::CArtsSet* recv =
             ((SArtsManagerRoot*)CtrlObjectParam_GetCharEntry(self->field_0x26))->mObj17C.v157();
         for (int j = 0; j < 8; j++) {
             int flag = (sArtsDemoModeFlag[0] != 0 || self->field_0x26 != 1);
             int sel = (flag == 0);
-            if (row->field_0x00 == getArtsSlotRC(recv, sel, j)) {
+            if (row->field_0x00 == recv->getArtsSlotRC(sel, j)) {
                 if (pane2 != NULL) {
                     setPaneVisible(pane2, 1);
                 }

@@ -77,12 +77,6 @@ void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 extern "C" void* getAtkParam(void* base, int index);
 int getArtsTier(int x);
 
-// CArtsSet arts-slot helpers (retail: unmangled global symbols defined in
-// CArtsSet.cpp; CChainActorList.hpp declares the same pair but cannot be
-// included here because CChainEffect.hpp re-declares removeManagedObject with a
-// different signature than CfGimmick.hpp).
-extern "C" int getArtsSlotRC(const void* arts, short index, short subindex);
-extern "C" void* getArtsParamRC2(const void* arts, int index, int subindex);
 
 // CCharVoiceMan voice-event push (retail: unmangled global symbol; the
 // CCharVoiceMan.cpp definition is `void CCharVoiceMan_EnqueueGaugePairVoice()`). The retail
@@ -505,7 +499,7 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
     F175_PAIR(0x19FC, 0x1A00); F175_PAIR(0x1A04, 0x1A08);
     F175_PAIR(0x1A0C, 0x1A10); F175_PAIR(0x1A14, 0x1A18);
     { // elem A
-        F175ElemA* ee = (F175ElemA*)dst->unk2740;
+        F175ElemA* ee = (F175ElemA*)&dst->mAttackSet;
         F175ElemA* de = reinterpret_cast<F175ElemA*>(dst->mArtsSet.mArtsParams);
         F175ElemA* se = reinterpret_cast<F175ElemA*>(src->mArtsSet.mArtsParams);
         do {
@@ -628,8 +622,8 @@ void CActorParam_copyAll(cf::CActorParam* dst, cf::CActorParam* src) {
 // CfObject.hpp), called directly without a local helper.
 
 // Secondary arts-row object at sub (owner: cf::CAttackParam arts family,
-// vptr at +0x84 via the CAttackParamPrefix base, cf. CArtsSet.hpp).
-// Slot 0xC is CAttackParam_getArtsFlagByte (u8 count); call sites dispatch
+// vptr at +0x84 after its members, cf. CArtsSet.hpp).
+// Slot 0xC is getArtsFlagByte (u8 count); call sites dispatch
 // through the real base virtual directly, so MWCC emits the retail shape
 // (lwz r12, 0x84(rX) / lwz r12, 0xC(r12) / bctrl) with no manual dispatch.
 
@@ -2349,10 +2343,10 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
     float f26 = 0.0f;
     for (int artsRow = 0; artsRow < 3; artsRow++) {
         for (int artsCol = 0; artsCol < 8; artsCol++) {
-            void* arts = this->CActorParam_getArtsSet();
-            if (!getArtsSlotRC(arts, artsRow, artsCol)) continue;
-            void* arts2 = this->CActorParam_getArtsSet();
-            cf::CAttackParam* p = (cf::CAttackParam*)getArtsParamRC2(arts2, artsRow, artsCol);
+            cf::CArtsSet* arts = this->CActorParam_getArtsSet();
+            if (!arts->getArtsSlotRC(artsRow, artsCol)) continue;
+            cf::CArtsSet* arts2 = this->CActorParam_getArtsSet();
+            cf::CAttackParam* p = arts2->getArtsParamRC2(artsRow, artsCol);
             u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F;
             if (t == 0x16 || t == 0x17 || t == 0xF) {
                 // no unk7C decay for these actor states
@@ -2436,7 +2430,7 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
             this->CActorParam_addArtsGauge((float)this->unk162A * cur + max);
         }
         if (tgt->field_0x78 & 0x20) {
-            this->CActorParam_addArtsGauge((float)(u32)((cf::CAttackParam*)tgt)->CAttackParam_getArtsFlagByte());
+            this->CActorParam_addArtsGauge((float)(u32)((cf::CAttackParam*)tgt)->getArtsFlagByte());
         }
     } else {
         this->CActorParam_addArtsGauge((float)this->unk1629 * cur + max);
@@ -2881,10 +2875,10 @@ void cf::CActorParam::CActorParam_setupActorState() {
     float def = 0.0f;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
-            void* arts = this->CActorParam_getArtsSet();
-            if (getArtsSlotRC(arts, i, j) != 0) {
-                void* p = getArtsParamRC2(this->CActorParam_getArtsSet(), i, j);
-                ((cf::CAttackParam*)p)->unk80 = def;
+            cf::CArtsSet* arts = this->CActorParam_getArtsSet();
+            if (arts->getArtsSlotRC(i, j) != 0) {
+                cf::CAttackParam* p = this->CActorParam_getArtsSet()->getArtsParamRC2(i, j);
+                p->unk80 = def;
             }
         }
     }
@@ -2896,10 +2890,10 @@ void cf::CActorParam::CActorParam_resetArtsMatrix() {
     float def = 0.0f;
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
-            void* arts = this->CActorParam_getArtsSet();
-            if (getArtsSlotRC(arts, i, j) != 0) {
-                void* p = getArtsParamRC2(this->CActorParam_getArtsSet(), i, j);
-                ((cf::CAttackParam*)p)->unk7C = def;
+            cf::CArtsSet* arts = this->CActorParam_getArtsSet();
+            if (arts->getArtsSlotRC(i, j) != 0) {
+                cf::CAttackParam* p = this->CActorParam_getArtsSet()->getArtsParamRC2(i, j);
+                p->unk7C = def;
             }
         }
     }

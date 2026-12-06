@@ -853,8 +853,8 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         u32 buf[8];
         u32 count = 0;
         for (u32 j = 0; j < 8; j++) {
-            void* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
-            if (getArtsSlotAtCnt(set, j)) {
+            cf::CArtsSet* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
+            if (set->getArtsSlotAtCnt(j)) {
                 buf[count] = j;
                 count++;
             }
@@ -866,9 +866,9 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         int idx = (int)(rand() % (count * 100) / 100);
         out->unk12 = (s16)buf[idx];
         if (out->unk18 == 0) {
-            void* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
-            if (getArtsSlotAtCnt(set, idx)) {
-                out->unk18 = (u32)(uintptr_t)getArtsParamByIdx(((cf::CActorParam*)party)->CActorParam_getArtsSet(), idx);
+            cf::CArtsSet* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
+            if (set->getArtsSlotAtCnt(idx)) {
+                out->unk18 = (u32)(uintptr_t)((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamByIdx(idx);
             }
         }
 
@@ -897,10 +897,10 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         if (isBattleStatusActive((u8*)party + 8, 0xCC) != 0)
             return 0;
         int idx = d - 5; // always 0 here
-        void* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
-        if (getArtsSlotRC(set, 2, idx) == 0)
+        cf::CArtsSet* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
+        if (set->getArtsSlotRC(2, idx) == 0)
             return 0;
-        getArtsParamRC2(((cf::CActorParam*)party)->CActorParam_getArtsSet(), idx, 2);
+        ((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamRC2(idx, 2);
         return 1;
     }
 
@@ -922,9 +922,9 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         int want = d - 0x11;
         int sel = -1;
         for (int j = 0; j < 0x10; j++) {
-            void* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
+            cf::CArtsSet* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
             if (getArtsSlotByFlatIdx(set, j)) {
-                cf::CArtsParam* p = (cf::CArtsParam*)getArtsParamByIdx(((cf::CActorParam*)party)->CActorParam_getArtsSet(), j);
+                cf::CArtsParam* p = ((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamByIdx(j);
                 if (p->unk77 == want) {
                     out->unk12 = (s16)j;
                     sel = j;
@@ -937,7 +937,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
 
         if (!getArtsSlotByFlatIdx(((cf::CActorParam*)party)->CActorParam_getArtsSet(), sel))
             return 0;
-        cf::CArtsParam* param = (cf::CArtsParam*)getArtsParamByIdx(((cf::CActorParam*)party)->CActorParam_getArtsSet(), sel);
+        cf::CArtsParam* param = ((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamByIdx(sel);
         if (isBattleStatusActive((u8*)party + 8, 0x117) != 0 && isBattleEventKind3(param->unk48) != 0)
             return 0;
         if (ArtsGateClear(param, party, 0x200) == 0)

@@ -62,8 +62,7 @@ extern "C" {
 int isBattleStatusActive(void*, int);
 void* MapFx_ResolveOwner(void* source);
 void CfModel_GetSpeedRate(void* obj, f32* vec);
-void* getArtsParamAtCnt(void* self, unsigned int index);
-void* getArtsParamRC(const void* arts, int index, int subindex);
+cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
 int checkArtsFull(void* param, void* actor, int flags);
 void resetBattleGauge__Q22cf13CfGameManagerFv();
 extern "C" void syncBattleState__Q22cf13CfGameManagerFv(void* object);

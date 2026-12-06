@@ -57,13 +57,11 @@
 #define appendObjectById ctrlPcFunc_800F6D50
 
 #define GetZealResult ctrlPcFunc_8017FD4C
-#define getArtsParamRC2 ctrlPcGetArtsParamRC2
 #include "kyoshin/cf/CtrlPc.hpp"
 #undef cfCam_setClear04
 #undef appendObjectById
 
 #undef GetZealResult
-#undef getArtsParamRC2
 // Full battle-manager class for resetBattlePresentation's real slot-0x1C call
 // (setPartyMaskFlag) and +0x94/+0x194 member access. Include-only: the class
 // and its TU are owned elsewhere; nothing here is redeclared.

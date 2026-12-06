@@ -41,18 +41,198 @@ extern const float lbl_eu_80667464;
 extern const float lbl_eu_80667468;
 extern const float lbl_eu_8066746C;
 
+// Retail TU layout: this file also holds the CArtsSet/CAttackSet code (its
+// text comes first). The retail sinit is __sinit_\CArtsParam_cpp, the
+// float tables above precede every typestr in .rodata, and the vtables run
+// CAttackSet, CArtsSet, _sArtsSet, CArtsParam, CAttackParam (reverse
+// declaration order of one TU).
+
 namespace cf {
-    // Retail record tables installed at +0x84 by the ctors (CAttackParam:
-    // lbl_eu_8052F610, CArtsParam: lbl_eu_8052F5E8). The init call is the
-    // real base virtual (slot +0x08), so MWCC emits the retail r12 dispatch.
-    extern "C" void* lbl_eu_8052F610[];
-    extern "C" void* lbl_eu_8052F5E8[];
+
+    _sArtsSet::_sArtsSet() {
+        reset();
+    }
+
+    void _sArtsSet::reset() {
+        unk0 = 0;
+        std::memset(unk4, 0, 0x30);
+    }
+
+    // Retrieve a 16-bit arts-slot entry at row*0x10 + col*0x2 bytes in.
+    // `this`(r3) accumulates both strides, matching the retail rlwinm/mr pair.
+    // Accumulate the row*0x10 and col*0x2 strides into a running byte pointer
+    // (mirrors getArtsSlotByFlatIdx), so MWCC keeps `this`(r3) as the accumulator and
+    // reuses each source register for its own shift.
+    void CArtsSet::setArtsSlotRC(unsigned short value, unsigned short row, unsigned short index) {
+        // Match-pinned (u8*)this strides (row*0x10 + col*2 + 4).
+        u8* p = (u8*)this;
+        p += row * 0x10;
+        p += index * 0x2;
+        *(u16*)(p + 0x4) = value;
+    }
+
+    int CArtsSet::getArtsSlotRC(short index, short subindex) {
+        u8* p = (u8*)this;
+        p += index * 0x10;
+        p += subindex * 0x2;
+        return *(u16*)(p + 0x4);
+    }
+
+    // Decompose the flat index into row/col and store into the slot entry.
+    void CArtsSet::setArtsSlotByIdx(unsigned short value, int index) {
+        u8* p = (u8*)this;
+        p += (index / 8) * 0x10;
+        p += (index % 8) * 0x2;
+        *(u16*)(p + 0x4) = value;
+    }
+}
+
+extern "C" unsigned short getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
+    int row = index / 8;
+    int col = index % 8;
+    const char* p = reinterpret_cast<const char*>(set);
+    p += row * 0x10;
+    p += col * 2;
+    return *reinterpret_cast<const unsigned short*>(p + 4);
+}
+
+namespace cf {
+    // Slot lookup keyed by the current slot count stored in the first word
+    // (mArtsSlotData[0]): the requested slot sits at byte +4 (2 u16 entries
+    // past the count word) on the row*0x10 + index*2 grid - the same strides
+    // as getArtsSlotRC. Out-of-range index reads past the declared grid,
+    // which is intentional (retail performs the same raw memory access).
+    unsigned short CArtsSet::getArtsSlotAtCnt(unsigned int index) {
+        unsigned short count = mArtsSlotData[0];
+        // Match-pinned: count*0x10 + index*2 at +4 (same grid as getArtsSlotRC).
+        u8* p = (u8*)this;
+        p += count * 0x10;
+        p += index * 0x2;
+        return *(u16*)(p + 0x4);
+    }
+
+    void CArtsSet::reset() {
+        // Public _sArtsSet base: same typed clears as _sArtsSet_UnkVirtualFunc1.
+        unk0 = 0;
+        std::memset(unk4, 0, 0x30);
+
+        // Function-scope rowBase/p/row declaration order drives the Chaitin
+        // homes to r31/r30/r29, matching the retail init loop.
+        CArtsParam* rowBase;
+        CArtsParam* p;
+        int row;
+
+        rowBase = &mArtsParams[0];
+        for (row = 0; row < 3; row++) {
+            p = rowBase;
+            for (int col = 0; col < 8; col++) {
+                p->clearArtsRecord();
+                p++;
+            }
+            rowBase += 8;  // 8 * 0x8c = 0x460 bytes per row
+        }
+    }
+
+    CArtsParam* CArtsSet::getArtsParamRC(int index460, int index8c) {
+        // Explicit strides: `&mArtsParams[index460 * 8 + index8c]` folds the
+        // x8 into the 0x8c mulli (rlwinm + mulli); the explicit 0x460/0x8c
+        // strides emit the retail pair of mullis.
+        u8* p = (u8*)this;
+        p += index460 * 0x460;
+        p += index8c * 0x8c;
+        return reinterpret_cast<CArtsParam*>(p + 0x38);
+    }
+}
+
+// C-ABI accessor (retail symbol is unmangled): returns the arts-param record
+// at the row stamped in the first word (count*0x460) plus the given index
+// stride (index*0x8c), 0x38 bytes past the CArtsSet base.
+extern "C" cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index) {
+    unsigned short count = set->mArtsSlotData[0];
+    return reinterpret_cast<cf::CArtsParam*>(
+        reinterpret_cast<unsigned char*>(set) + 0x38 + count * 0x460 + index * 0x8c);
+}
+
+// name-guess: retail lbl_eu_80573D88 (.bss, constructed by this TU's
+// __sinit): the record lookupArtsParamById returns when no id matches.
+cf::CArtsParam lbl_eu_80573D88;
+
+extern "C" cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* self, int id) {
+    unsigned char* outer = reinterpret_cast<unsigned char*>(self);
+    unsigned char* inner;
+    int row = 0;
+    do {
+        inner = outer;
+        for (int col = 0; col < 8; col++) {
+            // The CArtsParam record starts 0x38 bytes in; unk77/unk20 land
+            // on the retail 0xaf/0x58 loads after offset folding.
+            cf::CArtsParam* rec = reinterpret_cast<cf::CArtsParam*>(inner + 0x38);
+            if (id == rec->unk77 &&
+                rec->unk20 != 0) {
+                unsigned char* rp = reinterpret_cast<unsigned char*>(self);
+                rp += row * 0x460;
+                rp += col * 0x8c;
+                return reinterpret_cast<cf::CArtsParam*>(rp + 0x38);
+            }
+            inner += 0x8c;
+        }
+        row++;
+        outer += 0x460;
+    } while (row < 3);
+    return &lbl_eu_80573D88;
+}
+
+namespace cf {
+    // Return the CArtsParam at row*0x460 + col*0x8c bytes into mArtsParams
+    // (0x38 from the CArtsSet base); array indexing keeps the two mulli
+    // strides separate and reuses the source registers like the retail build.
+    // Accumulate the index1*0x460 and index2*0x8c strides into this(r3), so the
+    // two mullis land in the source registers (r4/r0) like the retail build.
+    CArtsParam* CArtsSet::getArtsParamRC2(int index1, int index2) {
+        u8* p = (u8*)this;
+        p += index1 * 0x460;
+        p += index2 * 0x8c;
+        return reinterpret_cast<CArtsParam*>(p + 0x38);
+    }
+
+    // Decompose the flat index into row/col and return the CArtsParam entry.
+    CArtsParam* CArtsSet::getArtsParamByIdx(int index) {
+        u8* p = (u8*)this;
+        p += (index / 8) * 0x460;
+        p += (index % 8) * 0x8c;
+        return reinterpret_cast<CArtsParam*>(p + 0x38);
+    }
+}
+
+void cf::CAttackSet::resetAttackSetArts() {
+    std::memset(this, 0, 0xc);
+    cf::CAttackParam* arr = mAttackParams;
+    for (int i = 0; i < 6; i++) {
+        arr[i].clearArtsRecord();
+    }
+}
+
+// C-ABI accessor (retail symbol is unmangled): returns the attack-param
+// record at base + index*0x88 + 0x10.
+extern "C" cf::CAttackParam* getAtkParam(cf::CAttackSet* set, int index) {
+    return reinterpret_cast<cf::CAttackParam*>(
+        reinterpret_cast<char*>(set) + index * 0x88 + 0x10);
+}
+
+
+namespace cf {
+    CAttackParam::CAttackParam(){
+        unk0 = 0;
+        unk20 = 0;
+        unk78 = 0;
+        clearArtsRecord();
+    }
 
     // Out-of-line (retail keeps this a standalone 0xE8 function that callers
     // reach with a direct bl; the in-class inline body made MWCC auto-inline
-    // it into CArtsParam::CArtsParam_clearArtsRecord instead).
+    // it into CArtsParam::clearArtsRecord instead).
     #pragma auto_inline off
-void CAttackParam::CAttackParam_clearArtsRecord(){
+void CAttackParam::clearArtsRecord(){
         unk0 = 0;
         unk20 = 0;
         unk24 = 0;
@@ -95,35 +275,8 @@ void CAttackParam::CAttackParam_clearArtsRecord(){
         std::memset(unk6C, 0, sizeof(unk6C));
     }
     #pragma auto_inline on
-
-    extern CArtsParam lbl_80577580;
-
-    CAttackParam::CAttackParam(){
-        vtbl() = lbl_eu_8052F610;
-        unk0 = 0;
-        unk20 = 0;
-        unk78 = 0;
-        CAttackParam_clearArtsRecord();
-    }
-
-    CArtsParam::CArtsParam(){
-        vtbl() = lbl_eu_8052F5E8;
-        CAttackParam_clearArtsRecord();
-    }
-
-    void CArtsParam::CArtsParam_clearArtsRecord(){
-        CAttackParam::CAttackParam_clearArtsRecord();
-        unk88 = 0;
-    }
-
-u8 cf::CArtsParam::CArtsParam_getArtsFlagByte(){
-    // Retail returns *(u8*)unk88 when the slot is installed, else unk2A.
-    if (unk88 != nullptr) {
-        return *(u8*)unk88;
-    }
-    return unk2A;
 }
-}
+
 
 int getArtsTier(int x) {
     // Returns 2 when (unsigned)(x-4) <= 5, else 1.
@@ -139,19 +292,18 @@ int getArtsTier(int x) {
     }
     return ret;
 }
-extern "C" float getArtsFacing(const u8* this_) { unsigned short raw = reinterpret_cast<const cf::CAttackParamPrefix*>(this_)->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
-void getArtsClampedRate(){}
-extern "C" float getArtsGaugeRate(const u8* self) {
-    int index = reinterpret_cast<const cf::CAttackParamPrefix*>(self)->unk5A;
-    if (index < 0)
-        index = 0;
-    else if (index > 5)
-        index = 5;
-    return sArtsGaugeRates[index];
-}
-int isArtsSpecialKind(const u8* self) { const unsigned short value = reinterpret_cast<const cf::CAttackParamPrefix*>(self)->unk5C; return value == 3 || value == 4 || value == 11; }
-bool hasArtsGauge(u8* self) {
-    return reinterpret_cast<cf::CAttackParamPrefix*>(self)->unk5C == 11;
+extern "C" float getArtsFacing(const u8* this_) { unsigned short raw = reinterpret_cast<const cf::CAttackParam*>(this_)->unk5A; int value = raw; if (value < 0) value = 0; else if (value > 4) value = 4; return sArtsFacingRates[value]; }
+
+// getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
+// signed <0 test: lhz + cmpi/bge), then index the arts table.
+extern "C" float getArtsClampedRate(const u8* self) {
+    int value = *(const u16*)(self + 0x5a);
+    if (value < 0) {
+        value = 0;
+    } else if (value > 5) {
+        value = 5;
+    }
+    return sArtsClampedRates[value];
 }
 
 // getArtsScaledSpeed: per-frame-scaled entry of the arts-speed table @0x805019A8.
@@ -170,17 +322,19 @@ float getArtsScaledSpeed(const u8* self) {
     return sArtsScaledSpeeds[idx] * scale;
 }
 
-// getArtsClampedRate: clamp the u16 at +0x5a to [0,5] (retail keeps the dead
-// signed <0 test: lhz + cmpi/bge), then index the arts table.
-extern "C" float getArtsClampedRate(const u8* self) {
-    int value = *(const u16*)(self + 0x5a);
-    if (value < 0) {
-        value = 0;
-    } else if (value > 5) {
-        value = 5;
-    }
-    return sArtsClampedRates[value];
+extern "C" float getArtsGaugeRate(const u8* self) {
+    int index = reinterpret_cast<const cf::CAttackParam*>(self)->unk5A;
+    if (index < 0)
+        index = 0;
+    else if (index > 5)
+        index = 5;
+    return sArtsGaugeRates[index];
 }
+int isArtsSpecialKind(const u8* self) { const unsigned short value = reinterpret_cast<const cf::CAttackParam*>(self)->unk5C; return value == 3 || value == 4 || value == 11; }
+bool hasArtsGauge(u8* self) {
+    return reinterpret_cast<cf::CAttackParam*>(self)->unk5C == 11;
+}
+
 
 // ---------------------------------------------------------------------------
 // canAIUseArts - arts usability gate.
@@ -197,13 +351,6 @@ extern "C" int canAIUseArts(void* param, void* actor, int flags) {
     if (!(flags & 0x8) && (result & 0x8)) return 0;
     if (!(flags & 0x10) && (result & 0x10)) return 0;
     return 1;
-}
-
-// ArtsGateClear - inverted-flags arts gate: mask to 0xFFF bits, invert, run
-// the full arts check, and return 1 only when the check returned 0.
-int ArtsGateClear(void* param, void* actor, int flags) {
-    int result = checkArtsFull(param, actor, ~(flags & 0xFFF));
-    return result == 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -653,7 +800,34 @@ int checkArtsFull(void* param, void* actor, int flags) {
 // cf::CActorParam base virtual (retail: li r3,0; blr)
 void* cf::CActorParam::CBattleState_callOwnerObject() { return 0; }
 
-void cf::CArtsParam::vtableFunc3(u8 val) {
-    u8* o = (u8*)this->unk88;
-    if (o) *o = val;
+// ArtsGateClear - inverted-flags arts gate: mask to 0xFFF bits, invert, run
+// the full arts check, and return 1 only when the check returned 0.
+int ArtsGateClear(void* param, void* actor, int flags) {
+    int result = checkArtsFull(param, actor, ~(flags & 0xFFF));
+    return result == 0;
+}
+
+
+namespace cf {
+    CArtsParam::CArtsParam(){
+        clearArtsRecord();
+    }
+
+    void CArtsParam::clearArtsRecord(){
+        CAttackParam::clearArtsRecord();
+        unk88 = 0;
+    }
+
+    void CArtsParam::setArtsFlagByte(u8 val) {
+        u8* o = (u8*)this->unk88;
+        if (o) *o = val;
+    }
+
+    int CArtsParam::getArtsFlagByte(){
+        // Retail returns *(u8*)unk88 when the slot is installed, else unk2A.
+        if (unk88 != nullptr) {
+            return *(u8*)unk88;
+        }
+        return unk2A;
+    }
 }

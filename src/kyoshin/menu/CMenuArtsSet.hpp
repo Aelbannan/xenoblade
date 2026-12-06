@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/CScrollBar.hpp"
@@ -636,7 +637,7 @@ public:
     virtual void vFillB();
     // Returns the arts-slot query receiver consumed by getArtsSlotRC
     // (artsSyncSlots); ArtsSlot_isWindowEmpty ignores the result.
-    virtual void* v157();  // declared index 157 -> vtable +0x27C
+    virtual cf::CArtsSet* v157();  // declared index 157 -> vtable +0x27C
 };
 
 // Arc-resource-accessor view reached through the sub-object's +0x04 pointer:
@@ -703,7 +704,6 @@ public:
 
 // Arts-slot record lookup on the receiver returned by SArtsManager::v157
 // (plain-C retail symbol; sel is the demo/character gate complement).
-extern "C" u16 getArtsSlotRC(void* recv, short sel, u8 idx);
 
 // Root returned by CtrlObjectParam_GetCharEntry; the manager object sits at offset 0x17C and
 // an array of 0x49-byte arts elements starts at offset 0xE8 (ArtsSlot_isWindowEmpty).

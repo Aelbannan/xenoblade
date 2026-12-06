@@ -554,7 +554,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
                     (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), i), obj, f);
             } else if (i == 8) {
                 res = checkArtsFull(
-                    (cf::CAttackParam*)getArtsParamRC(obj->v157(), 2, 0), obj, f);
+                    (cf::CAttackParam*)obj->v157()->getArtsParamRC(2, 0), obj, f);
             } else {
                 res = 0;
             }
@@ -584,7 +584,7 @@ int cf::CChainState::Tmr_ScanUsable(cf::CChainBattleObj* obj, int flag) {
                 (cf::CAttackParam*)getArtsParamAtCnt(obj->v157(), i), obj, f);
         } else if (i == 8) {
             res = checkArtsFull(
-                (cf::CAttackParam*)getArtsParamRC(obj->v157(), 2, 0), obj, f);
+                (cf::CAttackParam*)obj->v157()->getArtsParamRC(2, 0), obj, f);
         } else {
             res = 0;
         }

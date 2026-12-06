@@ -932,22 +932,15 @@ kyoshin/cf/object/CAIAction.cpp:
 	.sbss       start:0x80666AA0 end:0x80666AA8
 	.sdata2     start:0x80669CE8 end:0x80669D20
 
-kyoshin/cf/CArtsSet.cpp:
-	extab       start:0x8000D32C end:0x8000D344
-	extabindex  start:0x800284C0 end:0x800284E4
-	.text       start:0x80153BEC end:0x80153F00
-	.rodata     start:0x804FD1A8 end:0x804FD2D0
-	.data       start:0x80532D78 end:0x80532DB8
-	.sdata      start:0x80664B50 end:0x80664B70
-
 kyoshin/cf/CArtsParam.cpp:
-	extab       start:0x8000D344 end:0x8000D3AC
-	extabindex  start:0x800284E4 end:0x80028550
-	.text       start:0x80153F00 end:0x80155660
+	extab       start:0x8000D32C end:0x8000D3AC
+	extabindex  start:0x800284C0 end:0x80028550
+	.text       start:0x80153BEC end:0x80155660
 	.ctors      start:0x804F5960 end:0x804F5964
-	.data       start:0x80532DB8 end:0x80532DF8
+	.rodata     start:0x804FD1A8 end:0x804FD2D0
+	.data       start:0x80532D78 end:0x80532DF8
 	.bss        start:0x80577580 end:0x80577610
-	.sdata      start:0x80664B70 end:0x80664B80
+	.sdata      start:0x80664B50 end:0x80664B80
 	.sdata2     start:0x80669D20 end:0x80669D60
 
 kyoshin/cf/CItem.cpp:

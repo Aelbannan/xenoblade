@@ -17,6 +17,8 @@ namespace cf {
     // 0x110 (index 66, timing result) are used by the chain code. Never
     // instantiated, so no vtable emits and the declared (non-pure)
     // virtuals need no bodies.
+    class CArtsSet;
+    class CArtsParam;
     class CChainVoiceRes;
     class CChainVoiceSub {
     public:
@@ -158,7 +160,7 @@ namespace cf {
         virtual void v146() = 0; virtual void v147() = 0; virtual void v148() = 0; virtual void v149() = 0;
         virtual void v150() = 0; virtual void v151() = 0; virtual void v152() = 0; virtual void v153() = 0;
         virtual void v154() = 0; virtual void v155() = 0; virtual void v156() = 0;
-        virtual void* v157() = 0; // index 157 -> vtable offset 0x27c (arts set)
+        virtual CArtsSet* v157() = 0; // index 157 -> vtable offset 0x27c (arts set)
         virtual void v158() = 0; virtual void v159() = 0; virtual int v160() = 0; virtual void v161() = 0;
         virtual int v162() = 0; // index 162 -> vtable offset 0x290 (delta gate)
         virtual void v163() = 0;

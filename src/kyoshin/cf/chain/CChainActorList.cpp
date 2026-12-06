@@ -893,12 +893,12 @@ void ChainCounter_Drain(cf::CChainCounter* self) {
 // Copies the owner's arts-param tuning values into the 3x8 slot table and
 // marks it enabled.
 void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
-    cf::CArtsSet* arts = (cf::CArtsSet*)(cf::CArtsSet*)reinterpret_cast<cf::CChainBattleObj*>(owner)->v157();
+    cf::CArtsSet* arts = reinterpret_cast<cf::CChainBattleObj*>(owner)->v157();
     float fallback = lbl_eu_80668A80[0];
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
-            if (getArtsSlotRC(arts, (short)i, (short)j) != 0) {
-                self->mSlots[i][j] = ((cf::CAttackParam*)getArtsParamRC2(arts, i, j))->unk80;
+            if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
+                self->mSlots[i][j] = ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80;
             } else {
                 self->mSlots[i][j] = fallback;
             }
@@ -912,11 +912,11 @@ void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
 // and clears the enable flag.
 void ChainMusic_RestoreSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner){
     if (self->mEnabled == 0) return;
-    cf::CArtsSet* arts = (cf::CArtsSet*)(cf::CArtsSet*)reinterpret_cast<cf::CChainBattleObj*>(owner)->v157();
+    cf::CArtsSet* arts = reinterpret_cast<cf::CChainBattleObj*>(owner)->v157();
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 8; j++) {
-            if (getArtsSlotRC(arts, (short)i, (short)j) != 0) {
-                ((cf::CAttackParam*)getArtsParamRC2(arts, i, j))->unk80 = self->mSlots[i][j];
+            if (arts->getArtsSlotRC((short)i, (short)j) != 0) {
+                ((cf::CAttackParam*)arts->getArtsParamRC2(i, j))->unk80 = self->mSlots[i][j];
             }
         }
     }

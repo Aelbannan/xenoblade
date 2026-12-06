@@ -1,6 +1,7 @@
 #pragma once
 #include "kyoshin/cf/CfCamSymbols.hpp"
 #include <types.h>
+#include "kyoshin/cf/CArtsSet.hpp"
 #include "kyoshin/cf/CtrlActApi.hpp"
 #include <nw4r/math/math_types.h>
 #include "monolib/math/CVec3.hpp"
@@ -252,7 +253,7 @@ struct PlayerTable {
     void* r1D4[(0x23C - 0x1D4) / 4];
     f32 (*method23C)(void* self);              // 0x23C (returns a scalar scale factor)
     void* r240[(0x27C - 0x240) / 4];
-    void* (*method27C)(void* self);            // 0x27C (arts set base, runArtsAttack)
+    cf::CArtsSet* (*method27C)(void* self);    // 0x27C (arts set base, runArtsAttack)
     void* r280[(0x288 - 0x280) / 4];
     void* (*method288)(void* self);            // 0x288
     void* r28C[(0x2A4 - 0x28C) / 4];
@@ -576,7 +577,7 @@ struct CtrlActFxReq {
 };
 
 // (case 22 dispatches through the real cf::CAttackParam virtual
-// CAttackParam_getArtsGaugeMax, CArtsSet.hpp; no local pad.)
+// getArtsGaugeMax, CArtsSet.hpp; no local pad.)
 
 // Battle-manager view for the virtual slot 0x2C dispatch (parseActEntry).
 struct Bm2Table {
@@ -617,7 +618,6 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)
 extern "C" void* getArtsSlotByFlatIdx(void* base, int index);
-extern "C" void* getArtsParamByIdx(void* base, int index);
 extern "C" int installVisionStateCallback(void* a, void* b);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect

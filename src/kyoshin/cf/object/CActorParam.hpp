@@ -471,8 +471,8 @@ namespace cf {
     };
 
     // Object reachable through CActorParam10Arg::field_0x50. The embedded
-    // cf::CAttackParam arts-row object (vptr at +0x84 via the
-    // CAttackParamPrefix base, slot 0xC is CAttackParam_getArtsFlagByte) is
+    // cf::CAttackParam arts-row object (vptr at +0x84 after its
+    // members, slot 0xC is getArtsFlagByte) is
     // dispatched via the real base virtual at the call site, so no member
     // is declared for the tail past +0x78.
     struct CActorParam10Target {
@@ -614,8 +614,8 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         virtual void CActorParam_setGauge1624(float val); //0x26C (was UnkVirtualFunc118)
         virtual float* CActorParam_UnkVirtualFunc119(); //0x270
         virtual void CActorParam_copyArtsSetBlock(const CfEneArtsData* src); //0x274 (was UnkVirtualFunc120)
-        virtual void* CActorParam_getArtsSetBlock(); //0x278 (was UnkVirtualFunc121; +0x19e8 block)
-        virtual void* CActorParam_getArtsSet(); //0x27C
+        virtual CArtsSet* CActorParam_getArtsSetBlock(); //0x278 (was UnkVirtualFunc121; +0x19e8 block)
+        virtual CArtsSet* CActorParam_getArtsSet(); //0x27C
         virtual void CActorParam_copyAtkSetBlock(const CfEneAttackData* src); //0x280 (was UnkVirtualFunc123)
         virtual void* CActorParam_getAtkSetBlock(); //0x284 (was UnkVirtualFunc124; +0x2740 block)
         virtual void* CActorParam_getArtsSlotIds(); //0x288
@@ -700,7 +700,7 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
     // Wave-64: Unk primary flipped for 0x274/0x278/0x280/0x284; Unk aliases
     // keep CREvtModel Fv spellings. getArtsSetBlock call sites (CMenuArtsSelect)
     // now hit the real virtual.
-    void* CActorParam_UnkVirtualFunc121() { return CActorParam_getArtsSetBlock(); } //0x278
+    CArtsSet* CActorParam_UnkVirtualFunc121() { return CActorParam_getArtsSetBlock(); } //0x278
     void* CActorParam_UnkVirtualFunc124() { return CActorParam_getAtkSetBlock(); } //0x284
     float CActorParam_getHitRate() { return CActorParam_UnkVirtualFunc39(); } //0x130: ratio at +0x17E8/+0x17F4, hit-chance gate
     float CActorParam_getHitRange() { return CActorParam_UnkVirtualFunc171(); } //0x340: range at +0x1630, position tolerance
@@ -801,9 +801,8 @@ virtual void* CActorParam_getBonusStats(); //0x22C (retail impl returns the +0x1
         u8 unk1926[2]; //filler?
         CActorParam_UnkStruct5 unk1928[8];
         CArtsSet mArtsSet; //0x19E8
-        u8 unk2740[0xC];
-        CAttackSet mAttackSet; //0x274C
-        u32 unk2A80; // 0x2A80: real field (mAttackSet is 0x334, ends here)
+        CAttackSet mAttackSet; //0x2740 (vptr at 0x274C)
+        u32 unk2A80; // 0x2A80: real field (mAttackSet is 0x340, ends here)
         CActorParam_UnkStruct1 unk2A84[10];
         CActorParam_UnkStruct1 unk31DC;
         CActorParam_UnkStruct1 unk3298;
@@ -834,7 +833,7 @@ inline u32* cf::CActorParam::CActorParam_UnkVirtualFunc113() { return &unk161C; 
 inline bool cf::CActorParam::CActorParam_UnkVirtualFunc115() { return !!unk1628; }
 inline float* cf::CActorParam::CActorParam_UnkVirtualFunc117() { return &unk1620; }
 inline float* cf::CActorParam::CActorParam_UnkVirtualFunc119() { return &unk1624; }
-inline void* cf::CActorParam::CActorParam_getArtsSet() { return &mArtsSet; }
+inline cf::CArtsSet* cf::CActorParam::CActorParam_getArtsSet() { return &mArtsSet; }
 }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)

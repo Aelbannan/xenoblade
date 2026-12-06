@@ -736,4 +736,3 @@ extern "C" void __ct__800D10DC(void* obj, void* posObj, void* arg5);
 // Pad-config writer used by the __ct__cf_CtrlPad loop (retail 0x800995A8).
 extern "C" void setPadConfigEntry(int index, u32 value);
 
-extern "C" void* getArtsParamRC2(const void* artsSet, int row, int col);

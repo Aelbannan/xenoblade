@@ -463,21 +463,21 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
     void* bdat = getFP(this->mObjectName);
     u16 row = this->unk8C_3;
     u32 a0 = getBdatStringColumnValue(bdat, "arts1", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a0, 0);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a0, 0);
     u32 a1 = getBdatStringColumnValue(bdat, "arts2", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a1, 1);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a1, 1);
     u32 a2 = getBdatStringColumnValue(bdat, "arts3", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a2, 2);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a2, 2);
     u32 a3 = getBdatStringColumnValue(bdat, "arts4", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a3, 3);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a3, 3);
     u32 a4 = getBdatStringColumnValue(bdat, "arts5", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a4, 4);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a4, 4);
     u32 a5 = getBdatStringColumnValue(bdat, "arts6", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a5, 5);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a5, 5);
     u32 a6 = getBdatStringColumnValue(bdat, "arts7", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a6, 6);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a6, 6);
     u32 a7 = getBdatStringColumnValue(bdat, "arts8", row);
-    setArtsSlotByIdx(this->CActorParam_getArtsSet(), a7, 7);
+    this->CActorParam_getArtsSet()->setArtsSlotByIdx(a7, 7);
 
     Bdat_GetTable_AA34();
     void* bdat2 = getFP("ene_arts");
@@ -486,7 +486,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
     for (i = 0; i < 8; i++) {
         u16 slot = getArtsSlotByFlatIdx(this->CActorParam_getArtsSet(), (s16)i);
         if (slot == 0) continue;
-        cf::CArtsParam* arts = (cf::CArtsParam*)getArtsParamByIdx(this->CActorParam_getArtsSet(), i);
+        cf::CArtsParam* arts = this->CActorParam_getArtsSet()->getArtsParamByIdx(i);
         char* nm = (char*)getBdatStringColumnValue(bdat2, "name", slot);
         arts->unk20 = strlen(nm);
         strcpy(reinterpret_cast<char*>(arts), nm);
@@ -515,7 +515,7 @@ void cf::CfObjectEne::CActorParam_UnkVirtualFunc166() {
         // simple attack classes (field_0x3C in {0,1}) without the 0x44 flag are
         // initialized through the record vtable and skipped
         if ((u16)(arts->unk3C - 1) <= 1 && arts->unk44 == 0) {
-            ((cf::CAttackParam*)arts)->CAttackParam_clearArtsRecord();
+            ((cf::CAttackParam*)arts)->clearArtsRecord();
             continue;
         }
         arts->unk58 = (u16)(u8)getBdatStringColumnValue(bdat2, "kb_type", slot);
@@ -900,7 +900,7 @@ cf::CActorParamStatusTable* cf::CActorParam::CActorParam_UnkVirtualFunc128() { r
 
 
 
-void* cf::CActorParam::CActorParam_getAtkSetBlock() { return &this->unk2740; }
+void* cf::CActorParam::CActorParam_getAtkSetBlock() { return &this->mAttackSet; }
 
 
 
@@ -974,7 +974,7 @@ void cf::CActorParam::CActorParam_copyAtkSetBlock(const cf::CfEneAttackData* src
 
 
 
-void* cf::CActorParam::CActorParam_getArtsSetBlock() { return &this->mArtsSet; }
+cf::CArtsSet* cf::CActorParam::CActorParam_getArtsSetBlock() { return &this->mArtsSet; }
 
 
 

@@ -908,7 +908,10 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   register choice and the getField18Value call order). MSL-style `throw()` placement new and
   hiding the constructors change nothing; out-of-line copies of inline functions still inline
   their callees. So the open question is only why the block's functions call getInstance and the
-  small helpers out of line while still expanding the handle operator new.
+  small helpers out of line while still expanding the handle operator new. A separate non-inline
+  accessor doesn't fit: the block's calls go to `getInstance__Q22cf13CfGameManagerFv` itself, and
+  the expansions elsewhere use that function's own local static (`@LOCAL@getInstance…@instance`),
+  so both sides are the same function.
 - CfCam's cfCam_newFollowCam has the same `allocate; cmpwi; beq; bl __ct__` site with no
   getInstance in play, so it should convert to `new (heap) cf::CfCamFollow(...)` once
   CfCamFollow has a real constructor (not tried yet).

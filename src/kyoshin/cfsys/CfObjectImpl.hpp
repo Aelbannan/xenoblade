@@ -7,6 +7,7 @@
 #include "kyoshin/cf/CCharEffect.hpp"
 #include "kyoshin/cf/CPartsChange.hpp"
 #include "monolib/core/CSchedule.hpp"
+#include "monolib/math/CVec3.hpp"
 
 // The cf::CfObjectImpl family: the "impl" object a CfObject delegates its
 // action-parameter events to (CfObject::attachEffect). Hierarchy and layout
@@ -32,16 +33,18 @@
 // of everything up to CfObjectImplPc (their weak copies follow the ctors in
 // CfGameManager). Walker/Npc/Obj/Ene/Tbox destructors live in their own TUs.
 //
-// Not included by any TU yet: CfGameManager and code_800B06A4 still build
-// these objects through the retail-named constructor shims, because retail's
-// creating functions inline operator new while calling everything else out of
-// line, and no compiler setting found so far reproduces that (followups,
-// "CfObjectImpl creation sites parked").
+// CfGameManager and code_800B06A4 still build these objects through the
+// retail-named constructor shims, because retail's creating functions inline
+// operator new while calling everything else out of line, and no compiler
+// setting found so far reproduces that (followups, "CfObjectImpl creation
+// sites parked").
 //
 // Stage-1 deviations (docs/orchestrator_followups.md, CfObjectImpl family):
 // - Retail CfObjectImpl's own virtuals are inline/pure, so it has no key
-//   function and its RTTI is emitted in CfGameManager. Here they are plain
-//   declarations until the CfGameManager-named bodies become members (1b).
+//   function and its RTTI is emitted in CfGameManager, with the inline bodies
+//   emitted at that TU's tail. While the creation sites are parked nothing
+//   instantiates the vtable there, so the bodies are out-of-line members
+//   defined at the same place in CfGameManager.cpp.
 // - IObjectInfo's slot 1 (overridden by Move's clearLinkIfMatch thunk at
 //   +0xD0) is not declared in IObjectInfo yet; Move declares its primary-table
 //   stand-in so the later slots keep their retail offsets.
@@ -49,6 +52,7 @@
 namespace cf {
 
 class CfObject;
+struct CfObjectSub54;
 
 // name-guess: slot names follow the retail symbols of the bodies that fill
 // them in the CfObjectImplMove vtable (+0x2C..+0xB0).
@@ -58,21 +62,21 @@ public:
     virtual ~CfObjectImpl() {}
 
     virtual void bindDriver();                  // +0x2C
-    virtual void toggleObjectMask8();           // +0x30
-    virtual void clearObjectMask8();            // +0x34
+    virtual void toggleObjectMask8(u32 mask, bool enable); // +0x30
+    virtual void clearObjectMask8(u32 mask);    // +0x34
     virtual void clearObjectFlagsAll();         // +0x38
     virtual u32 getObjectFlags();               // +0x3C
     virtual bool hasAnyFlags();                 // +0x40
-    virtual void dispatchObjectFunc19();        // +0x44
+    virtual void dispatchObjectFunc19(const ml::CVec3* vec); // +0x44
     virtual void dispatchObjectFunc23();        // +0x48
-    virtual void dispatchObjectFuncC4();        // +0x4C
+    virtual void dispatchObjectFuncC4(float value); // +0x4C
     virtual void dispatchObjectFunc31();        // +0x50
-    virtual void* getObjectSub54Ptr();          // +0x54
+    virtual CfObjectSub54* getObjectSub54Ptr(); // +0x54
     virtual void dispatchObjectFunc58();        // +0x58
     virtual void dispatchObjectFunc56();        // +0x5C
-    virtual void dispatchObjectFunc46();        // +0x60
+    virtual void dispatchObjectFunc46(void* arg); // +0x60
     virtual void dispatchObjectFunc48();        // +0x64
-    virtual void dispatchObjectFunc52b();       // +0x68
+    virtual void* dispatchObjectFunc52b(const char* name); // +0x68
     virtual void dispatchObjectFunc53(u32 arg); // +0x6C
     virtual void rebindHandler(void* handler);  // +0x70
     virtual void startDispatch();               // +0x74

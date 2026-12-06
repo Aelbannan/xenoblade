@@ -50,22 +50,22 @@ extern void MoveImplTriggerCamShake();
 extern void MoveImplMatchIdSetRegion();
 extern void Walker_DispatchBattleCmd();
 extern void MoveImplBindDriver();
-extern void toggleObjectMask8__Q22cf13CfGameManagerFv();
-extern void clearObjectMask8__Q22cf13CfGameManagerFv();
-extern void clearObjectFlagsAll__Q22cf13CfGameManagerFv();
-extern void getObjectFlags__Q22cf13CfGameManagerFv();
+extern void toggleObjectMask8__Q22cf12CfObjectImplFUlb();
+extern void clearObjectMask8__Q22cf12CfObjectImplFUl();
+extern void clearObjectFlagsAll__Q22cf12CfObjectImplFv();
+extern void getObjectFlags__Q22cf12CfObjectImplFv();
 extern void hasAnyFlags();
-extern void dispatchObjectFunc19__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc23__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFuncC4__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc31__Q22cf13CfGameManagerFv();
-extern void getObjectSub54Ptr__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc58__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc56__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc46__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc48__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc52b__Q22cf13CfGameManagerFv();
-extern void dispatchObjectFunc53__Q22cf13CfGameManagerFUl();
+extern void dispatchObjectFunc19__Q22cf12CfObjectImplFPCQ22ml5CVec3();
+extern void dispatchObjectFunc23__Q22cf12CfObjectImplFv();
+extern void dispatchObjectFuncC4__Q22cf12CfObjectImplFf();
+extern void dispatchObjectFunc31__Q22cf12CfObjectImplFv();
+extern void getObjectSub54Ptr__Q22cf12CfObjectImplFv();
+extern void dispatchObjectFunc58__Q22cf12CfObjectImplFv();
+extern void dispatchObjectFunc56__Q22cf12CfObjectImplFv();
+extern void dispatchObjectFunc46__Q22cf12CfObjectImplFPv();
+extern void dispatchObjectFunc48__Q22cf12CfObjectImplFv();
+extern void dispatchObjectFunc52b__Q22cf12CfObjectImplFPCc();
+extern void dispatchObjectFunc53__Q22cf12CfObjectImplFUl();
 extern void ObjPc_TickPlayer_A458(cf::CfObjectImplPc* self);
 extern void MoveImplResolveActorRef();
 extern void ObjPc_StoreSubVal_A274(void* self, int value);
@@ -103,10 +103,10 @@ const void* lbl_eu_8052A558[66] = {
 (void*)ObjPc_ArtsCmdFeedback_6F30,
     (void*)Walker_ForwardBattleEntry, (void*)ObjPc_BattleEffectDispatch_70BC, (void*)ObjPc_BattleEventCmdDispatch_75D4, (void*)MoveImplDriveMoveSounds, // +0x10
     (void*)MoveImplTriggerCamShake, (void*)MoveImplMatchIdSetRegion, (void*)Walker_DispatchBattleCmd, (void*)MoveImplBindDriver, // +0x20
-    (void*)toggleObjectMask8__Q22cf13CfGameManagerFv, (void*)clearObjectMask8__Q22cf13CfGameManagerFv, (void*)clearObjectFlagsAll__Q22cf13CfGameManagerFv, (void*)getObjectFlags__Q22cf13CfGameManagerFv, // +0x30
-    (void*)hasAnyFlags, (void*)dispatchObjectFunc19__Q22cf13CfGameManagerFv, (void*)dispatchObjectFunc23__Q22cf13CfGameManagerFv, (void*)dispatchObjectFuncC4__Q22cf13CfGameManagerFv, // +0x40
-    (void*)dispatchObjectFunc31__Q22cf13CfGameManagerFv, (void*)getObjectSub54Ptr__Q22cf13CfGameManagerFv, (void*)dispatchObjectFunc58__Q22cf13CfGameManagerFv, (void*)dispatchObjectFunc56__Q22cf13CfGameManagerFv, // +0x50
-    (void*)dispatchObjectFunc46__Q22cf13CfGameManagerFv, (void*)dispatchObjectFunc48__Q22cf13CfGameManagerFv, (void*)dispatchObjectFunc52b__Q22cf13CfGameManagerFv, (void*)dispatchObjectFunc53__Q22cf13CfGameManagerFUl, // +0x60
+    (void*)toggleObjectMask8__Q22cf12CfObjectImplFUlb, (void*)clearObjectMask8__Q22cf12CfObjectImplFUl, (void*)clearObjectFlagsAll__Q22cf12CfObjectImplFv, (void*)getObjectFlags__Q22cf12CfObjectImplFv, // +0x30
+    (void*)hasAnyFlags, (void*)dispatchObjectFunc19__Q22cf12CfObjectImplFPCQ22ml5CVec3, (void*)dispatchObjectFunc23__Q22cf12CfObjectImplFv, (void*)dispatchObjectFuncC4__Q22cf12CfObjectImplFf, // +0x40
+    (void*)dispatchObjectFunc31__Q22cf12CfObjectImplFv, (void*)getObjectSub54Ptr__Q22cf12CfObjectImplFv, (void*)dispatchObjectFunc58__Q22cf12CfObjectImplFv, (void*)dispatchObjectFunc56__Q22cf12CfObjectImplFv, // +0x50
+    (void*)dispatchObjectFunc46__Q22cf12CfObjectImplFPv, (void*)dispatchObjectFunc48__Q22cf12CfObjectImplFv, (void*)dispatchObjectFunc52b__Q22cf12CfObjectImplFPCc, (void*)dispatchObjectFunc53__Q22cf12CfObjectImplFUl, // +0x60
 (void*)ObjPc_TickPlayer_A458,
     (void*)MoveImplResolveActorRef, (void*)ObjPc_StoreSubVal_A274, (void*)ObjPc_EventDispatch_9A20, (void*)ObjPc_ArtsCmdEventDispatch_9CEC, // +0x80
     (void*)MoveImplDispatch204, (void*)ObjPc_DispatchArtsTable_A104, (void*)ObjPc_DispatchArtsCmd_A084, (void*)Walker_ExitBattleSweep, // +0x90

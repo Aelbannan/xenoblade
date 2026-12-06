@@ -477,22 +477,6 @@ public:
     bool isFlag010000Set();
     static bool isVisionPackLoaded();
     void updateVisionState();
-    void dispatchObjectFunc52();
-    void dispatchObjectFunc52b();
-    void dispatchObjectFunc53(u32 idx);
-    void dispatchObjectFunc48();
-    void dispatchObjectFunc46();
-    void dispatchObjectFunc56();
-    void dispatchObjectFunc58();
-    CfObjectSub54* getObjectSub54Ptr();
-    void dispatchObjectFunc31();
-    void dispatchObjectFuncC4();
-    void dispatchObjectFunc23();
-    void dispatchObjectFunc19();
-    u32 getObjectFlags();
-    void clearObjectMask8();
-    void clearObjectFlagsAll();
-    void toggleObjectMask8();
     bool isItemEnabled();
     }; //size = 0xB8
 } // namespace cf

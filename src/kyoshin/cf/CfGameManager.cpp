@@ -50,6 +50,7 @@
 #include "kyoshin/cf/object/CfObjectMap.hpp"
 #undef Tok_FormatStr
 #include "kyoshin/cf/voice/CCharVoice.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/code_801862C0.hpp"
 #include "kyoshin/cf/CfCamSymbols.hpp"
 // slot-0x40 virtual CtrlPlayerSub3ED4::vf14, int(int), same 0x400-probe
@@ -5907,21 +5908,16 @@ extern "C" void updateVisionState__Q22cf13CfGameManagerFv(cf::CfGameManager* man
     }
 }
 
-void cf::CfGameManager::dispatchObjectFunc52() {}
+void cf::CfObjectImpl::dispatchObjectFunc52() {}
 
 
-// Retail Fv symbol: callers leave r4 = name for slot 0x120; forced-name form
-// keeps the Fv linker name while forwarding the live argument onto the real
-// CfObject slot (findNodeMatrix alias, same arity, returns void* for the
-// tail-call). CfObjectImplPc's vtable serves this entry at +0x68.
-extern "C" void* dispatchObjectFunc52b__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* self, const char* name) {
-    return self->field_0x4->CfObject_findNodeMatrix(name);
+void* cf::CfObjectImpl::dispatchObjectFunc52b(const char* name) {
+    return mObject->CfObject_findNodeMatrix(name);
 }
 
 
-void cf::CfGameManager::dispatchObjectFunc53(u32 idx) {
-    field_0x4->CfObject_getIndexedNodeMatrix(idx);
+void cf::CfObjectImpl::dispatchObjectFunc53(u32 idx) {
+    mObject->CfObject_getIndexedNodeMatrix(idx);
 }
 
 // Slot +0x124 base: retail returns nullptr from the real virtual member.
@@ -5930,25 +5926,20 @@ void* cf::CfObject::CfObject_getIndexedNodeMatrix(u32) const {
 }
 
 
-void cf::CfGameManager::dispatchObjectFunc48() {
-    field_0x4->CfObject_getCurrentTarget();
+void cf::CfObjectImpl::dispatchObjectFunc48() {
+    mObject->CfObject_getCurrentTarget();
 }
 
 
-// Retail Fv symbol: callers leave r4 = arg for slot 0x108; forced-name form
-// keeps the Fv linker name while forwarding the live argument onto the real
-// CfObject::setMoveTargetPtr slot. CfObjectImplPc's vtable serves this entry
-// at +0x60.
-extern "C" void dispatchObjectFunc46__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* self, void* arg) {
-    self->field_0x4->CfObject_setMoveTargetPtr(arg);
+void cf::CfObjectImpl::dispatchObjectFunc46(void* arg) {
+    mObject->CfObject_setMoveTargetPtr(arg);
 }
 
 void cf::CfObject::CfObject_setMoveTargetPtr(void*) {}
 
 
-void cf::CfGameManager::dispatchObjectFunc56() {
-    field_0x4->CfObject_getHeightDiff();
+void cf::CfObjectImpl::dispatchObjectFunc56() {
+    mObject->CfObject_getHeightDiff();
 }
 
 
@@ -5958,8 +5949,8 @@ float cf::CfObject::CfObject_getHeightDiff() const {
 }
 
 
-void cf::CfGameManager::dispatchObjectFunc58() {
-    field_0x4->CfObject_getMoveRateScale();
+void cf::CfObjectImpl::dispatchObjectFunc58() {
+    mObject->CfObject_getMoveRateScale();
 }
 
 u32* cf::CfObject::CfObject_getMoveRateScale() {
@@ -5967,58 +5958,49 @@ u32* cf::CfObject::CfObject_getMoveRateScale() {
 }
 
 
-cf::CfObjectSub54* cf::CfGameManager::getObjectSub54Ptr() {
-    return &field_0x4->mSubObj54;
+cf::CfObjectSub54* cf::CfObjectImpl::getObjectSub54Ptr() {
+    return &mObject->mSubObj54;
 }
 
 
-void cf::CfGameManager::dispatchObjectFunc31() {
-    field_0x4->CfObject_getMoveHeadAngle();
+void cf::CfObjectImpl::dispatchObjectFunc31() {
+    mObject->CfObject_getMoveHeadAngle();
 }
 
 
-// Retail Fv symbol: callers leave f1 = value for slot 0xC4; forced-name form
-// keeps the Fv linker name while forwarding the live argument onto the real
-// CfObject::setMoveHeadAngle slot. CfObjectImplPc's vtable serves this entry
-// at +0x4C.
-extern "C" void dispatchObjectFuncC4__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* self, float value) {
-    self->field_0x4->CfObject_setMoveHeadAngle(value);
+void cf::CfObjectImpl::dispatchObjectFuncC4(float value) {
+    mObject->CfObject_setMoveHeadAngle(value);
 }
 
 
-void cf::CfGameManager::dispatchObjectFunc23() {
-    field_0x4->CfObject_getPosVector();
+void cf::CfObjectImpl::dispatchObjectFunc23() {
+    mObject->CfObject_getPosVector();
 }
 
 
-// Retail Fv symbol: callers leave r4 = vec for UVF19; forced-name form keeps
-// the Fv linker name while forwarding the live argument.
-extern "C" void dispatchObjectFunc19__Q22cf13CfGameManagerFv(
-    cf::CfGameManager* self, const ml::CVec3* vec) {
-    self->field_0x4->CfObject_setMoveTargetVec(vec);
+void cf::CfObjectImpl::dispatchObjectFunc19(const ml::CVec3* vec) {
+    mObject->CfObject_setMoveTargetVec(vec);
 }
 
 
-u32 cf::CfGameManager::getObjectFlags() {
-    return mObjectFlags;
+u32 cf::CfObjectImpl::getObjectFlags() {
+    return mFlags;
 }
 
 
-extern "C" void clearObjectMask8__Q22cf13CfGameManagerFv(UnkFlags8Data* data, u32 mask) {
-    data->flags_0x8 &= ~mask;
+void cf::CfObjectImpl::clearObjectMask8(u32 mask) {
+    mFlags &= ~mask;
 }
 
 
-void cf::CfGameManager::clearObjectFlagsAll() {
-    mObjectFlags = 0;
+void cf::CfObjectImpl::clearObjectFlagsAll() {
+    mFlags = 0;
 }
 
 
-extern "C" void toggleObjectMask8__Q22cf13CfGameManagerFv(UnkFlags8Data* data, u32 mask,
-                                                        bool enable) {
-    if (enable) data->flags_0x8 |= mask;
-    else data->flags_0x8 &= ~mask;
+void cf::CfObjectImpl::toggleObjectMask8(u32 mask, bool enable) {
+    if (enable) mFlags |= mask;
+    else mFlags &= ~mask;
 }
 
 extern "C" void sinit_80087470() {

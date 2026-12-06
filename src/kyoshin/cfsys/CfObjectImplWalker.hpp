@@ -352,23 +352,21 @@ public:
     virtual void f148(); virtual void f149(); virtual void f150(); virtual void f151();
     virtual void f152(); virtual void f153(); virtual void f154(); virtual void f155();
     virtual void f156(); virtual void f157(); virtual void f158(); virtual void f159();
-    virtual void f160(); virtual void f161(); virtual u32 f162(); virtual void f163();
+    virtual void f160(); virtual void f161(); virtual u32 CActorParam_getStatusTable(); /* 0x290 */ virtual void f163();
     virtual void f164(); virtual void f165(); virtual void f166(); virtual void f167();
     virtual void f168(); virtual void f169(); virtual void f170(); virtual void f171();
     virtual void f172();
-    virtual void f173();
+    virtual bool CActorParam_isBattleLocked(); // 0x2BC
     virtual void f174();
     virtual void f175(); virtual void f176(); virtual void f177();
     virtual void f178();
     virtual void f179(); virtual void f180(); virtual void f181();
     virtual void f182(); virtual void f183(); virtual void f184(); virtual void f185();
-    virtual void f186(); virtual void f187(); virtual void f188(u32 a); virtual void f189();
+    virtual void f186(); virtual void f187(); virtual void CActorParam_accumulateTension(u32 a); /* 0x2F8 */
+    virtual void f189();
     virtual void f190();
-    virtual u32 f191(u32 a);                 // index 191 -> vtable 0x304
-    virtual u32 f192();                      // index 192 -> vtable 0x308
-    virtual u32 vf80q(u32 a);                // index 30 -> vtable 0x80
-    virtual void vf2F8(u32 a);               // index 188 -> vtable 0x2f8
-    virtual u32 vf2BC();                     // index 173 -> vtable 0x2BC (battle-active)
+    virtual u32 CActorParam_resetTensionState(u32 a); // 0x304
+    virtual u32 CActorParam_getStatusCount();   // 0x308
 
     u8 _pad04[0x3E9C - 0x04];                // 0x04-0x3E9B
     CfWalkMoveSub mSub;                      // 0x3E9C (embedded move sub-object)

@@ -1295,8 +1295,8 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
         for (u32 i = 0; i < ((cf::CfWalkEnumList*)holderA.get())->field_620; i++) {
             cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
                 getObjectAt(holderA.get(), (int)i));
-            if (rec->f192() == 0) {
-                rec->f191(1);
+            if (rec->CActorParam_getStatusCount() == 0) {
+                rec->CActorParam_resetTensionState(1);
             }
         }
     }
@@ -1322,15 +1322,15 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
     for (u32 i = 0; i < (u32)((cf::CfWalkEnumList*)holder.get())->field_620; i++) {
         cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
             getObjectAt(holder.get(), (int)i));
-        if (rec->f162() == 0) continue;
+        if (rec->CActorParam_getStatusTable() == 0) continue;
 
         u32 val10;
         u32 valC;
         f32 val8;
         cf::CfWalkSpawnRec spawn;
-        // The query helpers take the object returned by f162(), not the
-        // record itself; retail re-calls f162() before every query.
-        u32 sub = rec->f162();
+        // The query helpers take the object returned by getStatusTable(), not the
+        // record itself; retail re-calls getStatusTable() before every query.
+        u32 sub = rec->CActorParam_getStatusTable();
         // Three gated effect broadcasts: two random-chance (0x20/0x21) and
         // one unconditional-query (0x33), then a forced command (0x36).
         // Each broadcast re-sweeps the whole party list (query id passed as
@@ -1349,7 +1349,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
                               (Func800EA9A8_Arg5*)&spawn, (void*)0x20);
             }
         }
-        sub = rec->f162();
+        sub = rec->CActorParam_getStatusTable();
         if (IdTable_QuerySumMaxFloat((void*)(uintptr_t)sub, 0x21, &val10, &valC, &val8) !=
                 0 &&
             (s32)ml::math::mtRand(100) < (s32)valC) {
@@ -1364,7 +1364,7 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
                               (Func800EA9A8_Arg5*)&spawn, (void*)0x21);
             }
         }
-        sub = rec->f162();
+        sub = rec->CActorParam_getStatusTable();
         if (IdTable_QuerySumFloat((void*)(uintptr_t)sub, 0x33, &val10, &val8) != 0) {
             memset(&spawn, 0, sizeof(cf::CfWalkSpawnRec));
             spawn.field_C = effC;
@@ -1377,12 +1377,12 @@ void cf::CfObjectImplWalker::nopF0(u32 flag) {
                               (Func800EA9A8_Arg5*)&spawn, (void*)0x33);
             }
         }
-        sub = rec->f162();
+        sub = rec->CActorParam_getStatusTable();
         if (IdTable_GetSum((void*)(uintptr_t)sub, 0x36, &val10) != 0) {
             for (u32 j = 0; j < (u32)((cf::CfWalkEnumList*)holder.get())->field_620; j++) {
                 cf::CfWalkPlayerRec* item = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(
                     getObjectAt(holder.get(), (int)j));
-                item->f188(val10);
+                item->CActorParam_accumulateTension(val10);
             }
         }
     }
@@ -1442,7 +1442,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
             ((cf::CfWalkBattleFlags*)rec->field_3F60)->field_4EC & 0x140000) {
             return;
         }
-        if (rec->vf2BC() != 0) return;
+        if (rec->CActorParam_isBattleLocked() != 0) return;
         if (gmGameFlags & 0x400000) return;
     }
     actor =
@@ -1481,7 +1481,7 @@ void cf::CfObjectImplWalker::finishLeave() {
         cf::CfGameManager::getPlayer(0));
     if (rec == nullptr) {
         ok = 0;
-    } else if (rec->vf2BC() != 0) {
+    } else if (rec->CActorParam_isBattleLocked() != 0) {
         ok = 0;
     } else if (obj == nullptr) {
         ok = 0;

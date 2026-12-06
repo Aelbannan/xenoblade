@@ -1137,3 +1137,16 @@ What stage 3 leaves, and why:
   until the nw4r header-name question is settled for all ~50 FSqrt sites at once.
 - CtrlAct holds no CfObjectImpl pieces any more (Ene's vtable/RTTI and the AsinRad strings
   moved out in 2e).
+
+## CMenuBattleCommu::Move (BCOMMU-MOVE, 2026-12-06)
+
+- Move was an empty stub; it is now written out (0x9A8, 99.7%). Its help-text block is the same
+  switch as showBattleCommu's, written out again rather than through a shared inline helper.
+  Reason: retail keeps showBattleCommu out of line, and lays out the per-case `char buf[0x40]`
+  slots the same way (case 1 highest) in both functions. A shared inline helper puts case 1 at
+  the lowest slot, and a thin showBattleCommu that calls it gets auto-inlined into Move, so the
+  original evidently had the block twice.
+- Open residual, shared with showBattleCommu (99.1%): retail keeps `player` in r28 (actor2 r29,
+  string base r30); the decomp colors player r30. Declaration-order and variable-reuse variants
+  did not move it (actor2-first only swaps player/actor2). Needs the regalloc oracle (Docker was
+  not running in this session).

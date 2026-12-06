@@ -196,3 +196,5 @@ class CScn;
 CMenuBattleCommu* battleCommuCreateRegister(CProcess* parent, CScn* scene);
 void battleCommuDisableAnims();
 bool battleCommuIsActive();
+void showBattleCommu(CMenuBattleCommu* self);
+void battleCommuAdvanceAnim80(CMenuBattleCommu* self);

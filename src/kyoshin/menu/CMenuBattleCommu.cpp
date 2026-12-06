@@ -236,7 +236,254 @@ void CMenuBattleCommu::Term() {
     spMenuBattleCommuInstance = 0;
 }
 
-void CMenuBattleCommu::Move() {}
+void CMenuBattleCommu::Move() {
+    CTaskGame::getInstance();
+    if (CTaskGame::isFlag01Set() != 0 ||
+        (gmPauseFlags & 0x200000) != 0) {
+        return;
+    }
+    if (IsMenuState621F0() == 0) {
+        return;
+    }
+    if (gmGameFlags & 0xafa40000) {
+        return;
+    }
+
+    CBattleCommuPlayer* player =
+        reinterpret_cast<CBattleCommuPlayer*>(cf::CfGameManager::getPlayer(0));
+    CBattleCommuActor2* actor2 = (CBattleCommuActor2*)MapFx_ResolveOwner(player);
+    if (actor2 != 0) {
+        u32 id = *actor2->mSub04->getActorId();
+        if (testActorStatus(actor2, &id, 0x803) != 0) {
+            CBattleCommuBattleObj* battle =
+                reinterpret_cast<CBattleCommuBattleObj*>(player->mSub38);
+            s32 count = battle->mCount370;
+            s32 state = battle->mState36C;
+            if (count > 1) {
+                count = 1;
+            }
+            switch (state) {
+            case 1: {
+                char buf[0x40];
+                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                           count + 0x1b);
+                sprintf(buf, "%s", name);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_l", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_r", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_o", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_u", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess", buf, 0);
+                break;
+            }
+            case 2: {
+                char buf[0x40];
+                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                           count + 0x1c);
+                sprintf(buf, "%s", name);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_l", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_r", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_o", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_u", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess", buf, 0);
+                break;
+            }
+            case 3: {
+                char buf[0x40];
+                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                           count + 0x1d);
+                sprintf(buf, "%s", name);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_l", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_r", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_o", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_u", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess", buf, 0);
+                break;
+            }
+            case 4: {
+                CBattleCommuSub374* sub =
+                    battle->mSub374;
+                if (count == 1) {
+                    char buf[0x40];
+                    u8 value = (u8)sub->mId3F28;
+                    char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                               0x1f);
+                    if (value != 0) {
+                        u8 lang = CDeviceSC::getLanguage();
+                        int jp = 0;
+                        if (lang == 2 || lang == 0) {
+                            jp = 1;
+                        }
+                        if (jp != 0) {
+                            sprintf(buf, "%s %s",
+                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
+                                                  value),
+                                    name);
+                        } else {
+                            sprintf(buf, "%s %s", name,
+                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
+                                                  value));
+                        }
+                    } else {
+                        sprintf(buf, "%s", name);
+                    }
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_l", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_r", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_o", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_u", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess", buf, 0);
+                } else {
+                    char buf[0x40];
+                    u8 value = (u8)sub->mId3F28;
+                    char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                               0x20);
+                    if (value != 0) {
+                        u8 lang = CDeviceSC::getLanguage();
+                        int jp = 0;
+                        if (lang == 2 || lang == 0) {
+                            jp = 1;
+                        }
+                        if (jp != 0) {
+                            sprintf(buf, "%s %s",
+                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
+                                                  value),
+                                    name);
+                        } else {
+                            sprintf(buf, "%s %s", name,
+                                    BdatGetPtrDirect(::cf::CfBdat::spBtlPcListFileData, "name",
+                                                  value));
+                        }
+                    } else {
+                        sprintf(buf, "%s", name);
+                    }
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_l", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_r", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_o", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess_u", buf, 0);
+                    LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                                  "txt_mess", buf, 0);
+                }
+                break;
+            }
+            case 7: {
+                char buf[0x40];
+                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                           count + 0x25);
+                sprintf(buf, "%s", name);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_l", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_r", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_o", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_u", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess", buf, 0);
+                break;
+            }
+            case 8: {
+                char buf[0x40];
+                char* name = BdatTouchStringCell("MNU_kyeassign", "help",
+                                           count + 0x26);
+                sprintf(buf, "%s", name);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_l", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_r", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_o", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess_u", buf, 0);
+                LayoutSetTextBoxText(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
+                              "txt_mess", buf, 0);
+                break;
+            }
+            default:
+                break;
+            }
+        }
+    }
+
+    switch (mField90) {
+    case 0:
+        showBattleCommu(this);
+        break;
+    case 1:
+        if (advanceAnimTransform(mField78, 1.0f)) {
+            mField74->SetAnimationEnable(mField80, false);
+            mField74->SetAnimationEnable(mField84, false);
+            mField74->SetAnimationEnable(mField88, false);
+            mField74->SetAnimationEnable(mField8C, false);
+            mField74->SetAnimationEnable(mField78, false);
+            mField74->SetAnimationEnable(mField7C, true);
+            mField7C->SetFrame(0.0f);
+            mField90 = 2;
+        }
+        break;
+    case 2:
+        if (advanceAnimTransform(mField7C, 1.0f)) {
+            mField74->SetAnimationEnable(mField84, false);
+            mField74->SetAnimationEnable(mField88, false);
+            mField74->SetAnimationEnable(mField8C, false);
+            mField74->SetAnimationEnable(mField78, false);
+            mField74->SetAnimationEnable(mField7C, false);
+            mField74->SetAnimationEnable(mField80, true);
+            mField80->SetFrame(0.0f);
+            mField90 = 3;
+        }
+        break;
+    case 3:
+        battleCommuAdvanceAnim80(this);
+        break;
+    case 4:
+        if (advanceAnimTransform(mField84, 1.0f)) {
+            mField74->SetAnimationEnable(mField8C, false);
+            mField74->SetAnimationEnable(mField78, false);
+            mField74->SetAnimationEnable(mField7C, false);
+            mField74->SetAnimationEnable(mField80, false);
+            mField74->SetAnimationEnable(mField84, false);
+            mField74->SetAnimationEnable(mField88, true);
+            mField88->SetFrame(0.0f);
+            mField90 = 5;
+        }
+        break;
+    case 5:
+        if (advanceAnimTransform(mField88, 1.0f)) {
+            mField90 = 0;
+        }
+        break;
+    case 6:
+        if (advanceAnimTransform(mField8C, 1.0f)) {
+            mField90 = 0;
+        }
+        break;
+    }
+    mField74->Animate();
+}
 
 // ---------------------------------------------------------------------------
 // Draw callback: guard against task/event/busy states, verify the player is

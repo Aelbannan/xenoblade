@@ -910,3 +910,30 @@ were updated to cast to the real parameter types; renames are in symbols.txt/tar
   class); the ~35 `.sbss` objects (guard at retail +0x78), `.sdata`/`.sdata2` pools and the hand
   `sinit_80087470` (really `__sinit_CfGameManager_cpp`: gmEventQueue dtor registration, pad
   array construction).
+
+## CfGameManager data and static init (FQ-091 part 2), 2026-12-06
+
+- `sizeof(CfGameManager)` is now 0xB8. The +0x4EC readers were `cf::CActParamAnimGame` members
+  (the +0xC4 state object returned by `cfCam_loadUnkC4`): renamed to `hasFlag10000`, `hasFlag80`,
+  `hasFlag100000`, `getField532`, defined inline on that class. `copyVec3Words` unified as
+  `extern "C" void* copyVec3Words(void*, const void*)` (returns dst; still matches).
+- `gmBdatTablePtr`/`gmBdatTableReady` were the local static of `func_8007DCB8`
+  (`static void* table = CfBdat::spBtlPcListFileData;`), renamed to its `@LOCAL@`/`@GUARD@` pair.
+- `.bss`, `.sbss` and `.data` are defined in retail order (data diff: ok, ok, order ok). Sizes
+  left: `.data` 0xE0 vs 0xF0 and `.sdata` 0x20 vs 0x38 (RTTI entries for IObjectInfo /
+  IActParamEvent that come with the CfObjectImpl stage), `.sdata2` 0xB0 vs 0xD8 (constants of the
+  stubbed big functions).
+- `gObjectMoveRateScale` is a zero word in retail `.sdata`. MWCC only puts an explicit zero in
+  `.sdata` under `#pragma explicit_zero_data on`; a pragma for one variable is not plausible, so it
+  stays undefined here (the owner TU is unclear). Revisit if a neighbouring TU turns out to use
+  that pragma.
+- Static initializer: the hand `sinit_80087470` is the TU's `__sinit`. Retail shows inline ctors
+  (CfEventQueue: capacity, self pointer, `clear()`; BdatText; `gmAimPoint(0,0,0)`; BdatTextEntry
+  via `__construct_array` + its out-of-line ctor `clearTextBufferExtra`), plus dynamic stores of
+  -1 to `gmEnabledPadFlags` and 0 to `gmGameFlags`/`gmPauseFlags`/`gmPresentationFlag2C`. Plain
+  `u32` globals with constant initializers are static, so those four are almost certainly a
+  4-byte flag-word class with an inline ctor (the code uses `|= 0xFFFFFFFF`-style helpers). Also,
+  retail does not construct `gmPadTable`, so its `CPad` (and `ml::CVec3`) has no user default
+  ctor there, while ours does. Converting needs the flag-word type shared by ~100 TUs that
+  declare these as `u32`, and the CVec3/CPad ctor question; deferred as its own item (FQ-091
+  sinit) rather than forced with casts.

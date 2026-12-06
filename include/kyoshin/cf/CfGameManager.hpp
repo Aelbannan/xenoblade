@@ -203,8 +203,6 @@ namespace cf{
         UnkClass_80085334* unkAC;
         UnkClass_800821F8* unkB0;
         CfCamEventManager* unkB4;
-        u8 field_0xB8[0x4EC - 0xB8];
-        u32 field_0x4EC;
 
         // sUnkFlags / spScene are exported globals gmGameFlags / gmScene
         // (declared in CfGameManagerData.hpp, defined in CfGameManager.cpp).
@@ -388,8 +386,6 @@ public:
     void isEffectListEmpty();
     void isPlayerReadyForEvent();
     void isPlayerInEventRange();
-    u32 isField4ECFlag16();
-    u32 isField4ECFlag07();
     void func_80083118();
     u32 isStateFlag20Set();
     s32 getStateTimer532();
@@ -561,8 +557,6 @@ extern "C" void func_8009DBF4(void* a, unsigned long b, void* c);
 extern "C" void func_8009EF9C(void* data, u32 value);
 extern "C" void CItem_findOrCreateRec(u32 value, void* result, s32 mode, void* other);
 // func_8007DCB8 bdat-table scratch globals (.sbss /.data).
-extern s8 gmBdatTableReady;
-extern void* gmBdatTablePtr;
 
 // ---------------------------------------------------------------------------
 // teardownGameManager / resetBattlePresentation / func_8007E514 teardown imports (retail

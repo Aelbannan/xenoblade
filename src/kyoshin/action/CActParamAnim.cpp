@@ -180,7 +180,7 @@ void CActParamAnim_copyTranslation(void* dst, const void* src) {
     *(int*)((char*)dst + 8) = *(int*)((char*)src + 8);
 }
 
-extern "C" void copyVec3Words(f32* dst, const f32* src) {
+extern "C" void* copyVec3Words(void* dst, const void* src) {
     const u32* s = reinterpret_cast<const u32*>(src);
     u32* d = reinterpret_cast<u32*>(dst);
     u32 a = s[0];
@@ -189,6 +189,7 @@ extern "C" void copyVec3Words(f32* dst, const f32* src) {
     d[1] = b;
     u32 c = s[2];
     d[2] = c;
+    return dst;
 }
 
 bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value) {

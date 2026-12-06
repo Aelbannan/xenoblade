@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7213 |
-| extern "C" declarations (non-lbl_*, imports) | 3094 |
-| extern "C" definitions (forced names) | 1694 |
-| `self`/register-style params | 8315 |
-| `void*` (params + locals) | 6031 |
+| extern "C" (total lines) | 7232 |
+| extern "C" declarations (non-lbl_*, imports) | 3089 |
+| extern "C" definitions (forced names) | 1692 |
+| `self`/register-style params | 8316 |
+| `void*` (params + locals) | 6033 |
 | raw pointer offset arithmetic | 1943 |
 | deref-through-cast arithmetic | 336 |
 | inline asm / `register` | 102 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4223 | 538080 |
-| accepted but dirty | 3706 | 561920 |
-| accepted, body unlocated | 3582 | 303328 |
+| **clean** | 4221 | 538056 |
+| accepted but dirty | 3704 | 561900 |
+| accepted, body unlocated | 3586 | 303372 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -59,8 +59,8 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2286 |
-| void* | 1343 |
-| extC-def | 1073 |
+| void* | 1344 |
+| extC-def | 1071 |
 | extC-decl | 264 |
 | goto | 222 |
 | ptr-arith | 161 |
@@ -75,7 +75,7 @@ Top TUs by accepted-but-dirty bytes:
 |---|---|---|---|---|
 | src/kyoshin/menu/code_80231950.cpp | 79 | 14688 | 1 | 120 |
 | src/kyoshin/CPassiveSkill.cpp | 83 | 14292 | 1 | 348 |
-| src/kyoshin/cf/CfGameManager.cpp | 115 | 12456 | 103 | 6508 |
+| src/kyoshin/cf/CfGameManager.cpp | 113 | 12436 | 101 | 6484 |
 | src/kyoshin/cf/CBattleManager.cpp | 25 | 9928 | 11 | 788 |
 | src/kyoshin/plugin/ocUnit.cpp | 62 | 9672 | 4 | 520 |
 | src/kyoshin/CItemBoxGrid.cpp | 37 | 9200 | 58 | 10044 |
@@ -441,7 +441,7 @@ Top TUs by view debt:
 | src/kyoshin/CUICfManager.cpp | 27 | 32 | 11 | 26 | 13 | 0 | 0 | 0 | 203 | 0 | 0 | 0 | 56 | 26 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 16 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 13 | 23 | 21 | 19 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 37 | 27 |
-| src/kyoshin/action/CActParamAnim.cpp | 2 | 73 | 89 | 35 | 21 | 22 | 0 | 0 | 17 | 0 | 0 | 0 | 33 | 1 |
+| src/kyoshin/action/CActParamAnim.cpp | 2 | 73 | 89 | 36 | 21 | 22 | 0 | 0 | 17 | 0 | 0 | 0 | 33 | 1 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 237 | 7 | 7 | 0 | 0 | 61 | 0 | 0 | 0 | 21 | 11 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 66 | 15 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 4 | 8 | 13 | 33 | 25 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 31 | 3 |
@@ -473,7 +473,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCollCapsuleImpl.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCircleImpl.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCylinderImpl.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 283 | 110 | 39 | 156 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 278 | 108 | 40 | 157 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 23 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 20 | 0 | 5 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 0 | 5 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3820,7 +3820,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
   "self_params": 89,
-  "void_ptr": 35
+  "void_ptr": 36
  },
  "src/kyoshin/action/CActParamData.cpp": {
   "asm_insn_shim": 0,
@@ -4148,17 +4148,17 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 283,
-  "extern_c_nonlbl_def": 110,
+  "extern_c_nonlbl_decl": 278,
+  "extern_c_nonlbl_def": 108,
   "goto_count": 13,
   "init_side_effect": 0,
   "ptr_arith": 7,
   "ptr_sites": 28,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
-  "self_params": 39,
+  "self_params": 40,
   "view_total": 4,
-  "void_ptr": 156
+  "void_ptr": 157
  },
  "src/kyoshin/cf/CfGimmick.cpp": {
   "asm_insn_shim": 0,

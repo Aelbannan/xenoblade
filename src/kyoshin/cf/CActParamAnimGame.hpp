@@ -53,6 +53,10 @@ public:
     bool fireStateGate(u32 type, u32 state);
     bool isFiringAllowed() const { return (field530 & 0x200) == 0; }
     bool hasFlag80000() const { return (field4EC & 0x80000) != 0; }
+    bool hasFlag10000() const { return (field4EC & 0x10000) != 0; }
+    bool hasFlag100000() const { return (field4EC & 0x100000) != 0; }
+    bool hasFlag80() const { return (field4EC & 0x80) != 0; }
+    int getField532() const { return static_cast<s16>(field532); }
     u32 getFlags4EC() const { return field4EC; }
     bool tryGroundStep(u32 type, u32 state);
     bool dashStartGate(u32 type);

@@ -33,7 +33,7 @@ extern "C" int cfCam_testUnk04M(int controllerId, int unk); // CfCam sibling pad
 // Copies a 12-byte vector (dst, src); returns dst (retail: copyVec3Words leaves
 // its first arg in r3). C linkage so call relocs keep the unmangled retail
 // symbol name (MWCC mangles plain C++ global declarations).
-extern "C" void* copyVec3Words(void*, void*);
+extern "C" void* copyVec3Words(void* dst, const void* src);
 extern "C" int cfCam_bit1At0x64(void* arg);           // CfCam sibling (FULL_MATCH us-8006cc08)
 extern "C" void cfCam_reloadDefaults(int arg1, int arg2); // CfCam sibling (us-8006c178)
 extern "C" float cfCamTuneRatesC[];

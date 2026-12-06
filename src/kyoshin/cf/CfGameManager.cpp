@@ -36,6 +36,7 @@
 #define createEffectForPlayer__Q22cf13CfGameManagerFv cfObjectMoveFunc_80081900
 #define getPlayer__Q22cf13CfGameManagerFi cfObjectMoveGetPlayer
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/CActParamAnimGame.hpp"
 #undef createEffectForPlayer__Q22cf13CfGameManagerFv
 #undef getPlayer__Q22cf13CfGameManagerFi
 // CfObjectMap.hpp's import block declares Tok_FormatStr as int(char*,...)
@@ -290,30 +291,56 @@ struct BdatText {
     u32 textLength;
 };
 
-// .bss below is defined in retail order (the singleton's registration and
-// storage follow as getInstance's local static).
+// .bss and .sbss below are defined in retail order (the singleton's
+// registration/storage and its guard follow as getInstance's local static).
 extern "C" {
+s32 gmDeferredFileEventId = -1;
 u32 gmActivePadChannel = 0xFFFFFFFF;
 u8 gmResetWorkArea[0x10];
 CfEventQueue gmEventQueue;
+u32 gmEnabledPadFlags;
+u8 gmLastDirection;
+s32 gmCommandCounter;
+u32 gmCommandBufferState;
+float gmBaseTimeScale;
 CPad* gmCurrentPad;
+CView* gmCurrentView;
+CScn* gmScene;
+CProcess* gmResManager;
+CProcess* gmTaskMain;
+CProcess* gmPadTask;
+u32 gmGameFlags;
+u32 gmPauseFlags;
+u32 gmPresentationFlag2C;
+u32 gmQueuedEventCount;
+u8 gmGlobalFlag34;
+u8 gmEventFlag35;
+u16 gmCounter36;
+u16 gmCounter38;
+u16 gmEventCounterA;
+s16 gmTimerCounter;
+s16 gmTransitionCounter;
+u16 gmInitArg;
+u16 gmGlobalFlag42;
+u16 gmGlobalFlag44;
+u16 gmGlobalFlag46;
+u16 gmFlagPairs48[2];
+u16 gmFlagPairs4C[2];
+u32 gmGlobalFlag50;
+float gmNandFloat54;
+float gmTimeScale;
+u8 gmGameStateFlag5C;
+u8 gmVoiceFlag5D;
+u32 gmSubManager60;
+u32 gmSubManager64;
+float gmFloat68;
+u32 gmFrameCounter;
 CPad gmPadTable[8];
 cf::CfPadData gmPadData;
 BdatText gmBdatNameText;
 }
 ml::CVec3 gmAimPoint;
 extern "C" {
-CScn* gmScene;
-CView* gmCurrentView;
-u32 gmSubManager60;
-u32 gmSubManager64;
-u32 gmGameFlags;
-u32 gmPauseFlags;
-u32 gmEnabledPadFlags;
-s16 gmTimerCounter;
-u8 gmGameStateFlag5C;
-float gmTimeScale;
-float gmFloat68;
 s16 gmTransitionIndex = -1;
 BdatTextEntry gmBdatTextEntries[2];
 BdatTextEntry gmBdatNameEntry;
@@ -663,14 +690,11 @@ extern "C" cf::CfObjectMove* getPlayerContainerForCam__Q22cf13CfGameManagerFv();
 
 extern "C" bool CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(
     cf::CfObjectMove* player);
-extern "C" u32 cfCam_loadUnkC4(cf::CfObjectMove* player);
-extern "C" bool isField4ECFlag16__Q22cf13CfGameManagerFv(u32 state);
-extern "C" bool isField4ECFlag07__Q22cf13CfGameManagerFv(u32 state);
-extern "C" bool testAnimMoveBit(u32 state);
+// The +0xC4 move target (a cf::CActParamAnimGame).
+extern "C" void* cfCam_loadUnkC4(cf::CfObjectMove* player);
+extern "C" u32 testAnimMoveBit(const CActParamAnim* self);
 // Canonical signature from CfCam.hpp; the +0xC4 word is an object pointer.
 extern "C" unsigned int cfCam_getBit1_4EC(const void* self);
-extern "C" u32 isStateFlag20Set__Q22cf13CfGameManagerFv(const u8* state);
-extern "C" s32 getStateTimer532__Q22cf13CfGameManagerFv(const u8* state);
 
 extern "C" ItemListManager* getListB28__Fv();
 void loadLayoutScales();
@@ -1144,8 +1168,6 @@ class CfPlayerComposite : public cf::CActorParam,
 extern "C" u32 cleanupPlayerEffectList__Q22cf13CfGameManagerFv(
     cf::UnkClass_CActorParam15E0* data, u32 value);
 
-extern "C" u32 cfCam_loadUnkC4(cf::CfObjectMove* player);
-
 // Dispatch-only shim for the active camera object at this call site: slot
 // +0x5C (index 21) receives the player-container argument. The CfObject Fv
 // alias is the no-arg cross-TU spelling of the same slot.
@@ -1379,11 +1401,6 @@ int ItemEx_HasInstance();
 // new rows into the slot object). Afterwards averages the per-row item counts
 // (rows 1..8, skipping 3) into a "leader" seed, then re-creates / re-slots
 // each input row through the item-instance factory.
-// Arts points granted to a party member when they join, indexed by character
-// id (func_8007F1FC).
-u32 gmJoinArtsPointTable[14] = {
-    0, 0, 0, 0, 0x1F40, 0x7D0, 0x2710, 0x2710, 0x9C40, 0, 0, 0, 0, 0
-};
 
 // Forward declarations of free functions defined below in retail order.
 extern "C" u32 getItemSlotCount__Q22cf13CfGameManagerFv(const UnkF044Data* data, u32 index);
@@ -2060,6 +2077,12 @@ BattleBgmRank gmBattleBgmRankTable[] = {
     {"b18", 0}, {"b19", 0}, {"b20", 0},
 };
 
+// Arts points granted to a party member when they join, indexed by character
+// id (func_8007F1FC).
+u32 gmJoinArtsPointTable[14] = {
+    0, 0, 0, 0, 0x1F40, 0x7D0, 0x2710, 0x2710, 0x9C40, 0, 0, 0, 0, 0
+};
+
 // cf::CfGameManager::func_8007D1A0 - per-frame battle BGM selection: picks
 // the battle theme for the strongest enemy class in the fight (unique
 // monsters get their "e" event themes), falls back to the per-area field
@@ -2422,11 +2445,7 @@ unsigned int packResourceId(unsigned int first, unsigned int second) {
 }
 
 void cf::CfGameManager::func_8007DCB8() {
-    if (!gmBdatTableReady) {
-        gmBdatTablePtr = ::cf::CfBdat::spBtlPcListFileData;
-        gmBdatTableReady = 1;
-    }
-    void* table = gmBdatTablePtr;
+    static void* table = ::cf::CfBdat::spBtlPcListFileData;
     char* base = lbl_eu_804FB824;
     for (s32 dataId = 1; dataId <= 13; ++dataId) {
         UnkClass_8009EC9C* data = static_cast<UnkClass_8009EC9C*>(CtrlObjectParam_GetCharEntry(static_cast<u16>(dataId)));
@@ -4405,15 +4424,15 @@ extern "C" bool isPlayerInEventRange__Q22cf13CfGameManagerFv() {
     if (actor != nullptr &&
         CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(&static_cast<cf::CfObjectMove&>(*actor)) &&
         isObjectFlagMaskSet__Q22cf13CfGameManagerFv(&static_cast<cf::CfObjectMove&>(*actor), 0x100000)) {
-        u32 state = cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor));
-        if (state != 0) {
-            if (isField4ECFlag16__Q22cf13CfGameManagerFv(state)) {
+        cf::CActParamAnimGame* state = static_cast<cf::CActParamAnimGame*>(
+            cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor)));
+        if (state != nullptr) {
+            if (state->hasFlag10000()) {
                 result = false;
             } else if (actor->CActorParam_getHp() <= 0.0f) {
                 result = false;
-            } else if (testAnimMoveBit(state) ||
-                       cfCam_getBit1_4EC(reinterpret_cast<const void*>(state))) {
-                if (!isField4ECFlag07__Q22cf13CfGameManagerFv(state)) {
+            } else if (testAnimMoveBit(state) || cfCam_getBit1_4EC(state)) {
+                if (!state->hasFlag80()) {
                     result = true;
                 }
             }
@@ -4423,14 +4442,6 @@ extern "C" bool isPlayerInEventRange__Q22cf13CfGameManagerFv() {
 }
 
 
-u32 cf::CfGameManager::isField4ECFlag16() {
-    return (field_0x4EC >> 16) & 1;
-}
-
-
-u32 cf::CfGameManager::isField4ECFlag07() {
-    return (field_0x4EC >> 7) & 1;
-}
 
 extern "C" bool func_80083118__Q22cf13CfGameManagerFv(int playerIndex) {
     bool result = false;
@@ -4439,21 +4450,19 @@ extern "C" bool func_80083118__Q22cf13CfGameManagerFv(int playerIndex) {
     if (actor != nullptr &&
         CfObject_isMoveActiveNow__Q22cf12CfObjectMoveFv(&static_cast<cf::CfObjectMove&>(*actor)) &&
         isObjectFlagMaskSet__Q22cf13CfGameManagerFv(&static_cast<cf::CfObjectMove&>(*actor), 0x100000)) {
-        u32 state = cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor));
-        if (state != 0) {
-            if (isField4ECFlag16__Q22cf13CfGameManagerFv(state) ||
-                isStateFlag20Set__Q22cf13CfGameManagerFv(reinterpret_cast<const u8*>(state))) {
+        cf::CActParamAnimGame* state = static_cast<cf::CActParamAnimGame*>(
+            cfCam_loadUnkC4(&static_cast<cf::CfObjectMove&>(*actor)));
+        if (state != nullptr) {
+            if (state->hasFlag10000() || state->hasFlag100000()) {
                 float duration = actor->CActorParam_getDamageScale() *
-                                 static_cast<float>(getStateTimer532__Q22cf13CfGameManagerFv(
-                                     reinterpret_cast<const u8*>(state))) /
-                                 100.0f;
+                                 static_cast<float>(state->getField532()) / 100.0f;
                 if (actor->CActorParam_getHp() - duration <= 0.0f) {
                     return false;
                 }
             } else if (actor->CActorParam_getHp() <= 0.0f) {
                 result = false;
             } else {
-                result = !isField4ECFlag07__Q22cf13CfGameManagerFv(state);
+                result = !state->hasFlag80();
             }
         }
     }
@@ -4461,15 +4470,6 @@ extern "C" bool func_80083118__Q22cf13CfGameManagerFv(int playerIndex) {
 }
 
 
-extern "C" u32 isStateFlag20Set__Q22cf13CfGameManagerFv(const u8* data) {
-    return (*reinterpret_cast<const u32*>(data + 0x4EC) >> 20) & 1;
-}
-
-
-
-extern "C" s32 getStateTimer532__Q22cf13CfGameManagerFv(const u8* data) {
-    return *reinterpret_cast<const s16*>(data + 0x532);
-}
 
 
 UnkClass_80083298* cf::CfGameManager::getGameSubManager() {

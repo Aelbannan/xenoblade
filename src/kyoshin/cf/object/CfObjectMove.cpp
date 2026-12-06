@@ -1173,7 +1173,7 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
             self->mSubObj98->field_7A0 &= ~0x10000000;
         }
         if ((b & 0x8) != 0) {
-            ScnEnvLgt_EnableFlag100(&self->mSubObj98->field_31C, 1);
+            ScnEnvLgt_EnableFlag100((CScnEnvLgtData*)&self->mSubObj98->field_31C, 1);
         }
     }
     if (self->mSubObj38 != 0) {

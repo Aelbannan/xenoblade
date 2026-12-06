@@ -154,9 +154,9 @@ extern "C" void ColiResolveNodeMove(void* region, void* out, const void* vec, vo
 // retail unmangled name): 6 int-ish args + 5 float args.
 extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
                               f32 g, f32 h, f32 i, f32 j, f32 k);
-// Model sub-object flag setter (defined in realtimeevt/CREvtModel.cpp) used
-// by CfObjectMove_initAnimTarget's bdat-flag tail.
-extern "C" void ScnEnvLgt_EnableFlag100(void* self, int flag);
+// CfObjectMove_initAnimTarget's bdat-flag tail calls ScnEnvLgt_EnableFlag100
+// (monolib/scn/code_804BF59C.hpp, via CScnItemModel.hpp) on the model's
+// env-light block.
 // Region position sync + model sub-object helpers used by CfObjectMove_refreshPosition /
 // CfObjectMove_resetMoveTarget (ColiSetAxisBlockInverse) and CfObjectMove_initAnimTarget (simSetLeafDist7B0).
 extern "C" void ColiSetAxisBlockInverse(void* region, const float* vec);

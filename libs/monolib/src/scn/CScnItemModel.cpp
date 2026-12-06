@@ -5,6 +5,7 @@
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/code_804BF59C.hpp"
+#include "monolib/scn/CScn.hpp"
 #include "monolib/util/MemManager.hpp"
 #include <monolib/scn/CScnItemCameraNw4r.hpp>
 
@@ -32,86 +33,49 @@ extern "C" void simSetLeafFlag4000(CScnItemModel* self, u32 param);
 void simMarkTree80000(CScnItemModel* self, u32 param);
 extern "C" u32 simQueryLeafAnim(CScnItemModel* node);
 
-// __ct__CScnItemModel: CScnItemModel constructor (retail symbol
-// __ct__CScnItemModel). Fragment-function form like __dt__13CScnItemModelFv:
-// the vtable label is installed explicitly (a real member ctor would emit a
-// reloc to the compiler-generated __vt__ symbol, drifting the reloc name),
-// and the field_04 / 0x8 stores precede the vtable store (retail order).
-// Initialises the anim sub-object at 0xC, the act-data floats at 0x2D8..0x318,
-// the embedded light env at 0x31C, the model fields, clears the embedded
-// transform, then zeroes both reference lists.
-CScnItemModel* __ct__CScnItemModel(CScnItemModel* self, CScnItemModelOwner* owner,
-                                   u32 param) {
-    self->field_04 = owner;
-    self->value08 = 1;
-    *(void**)self = (void*)lbl_eu_8056DD70;
-    __ct__80496B0C(&self->field_0xC);
-    // act-data accesses fold to self+offset (retail uses r28 directly; a
-    // materialised `act` local would take an extra callee-saved register and
-    // switch MWCC to the _savegpr_27 helper). Declared reverse-order: MWCC
-    // assigns the first-declared temp the LOWEST FPR here, so zero must be
-    // declared first to land one in f1 (retail).
-    f32 zero = 1.0f;
-    f32 one = 0.0f;
-    ((CScnItemModelActData*)self->field_0x1F8)->transform.mFlags = 0;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2DC[0] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2DC[1] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2DC[2] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->value2E8 = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2EC[0] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2EC[1] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2EC[2] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2EC[3] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2EC[4] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f2EC[5] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->value304 = zero;
-    ((CScnItemModelActData*)self->field_0x1F8)->f308[0] = zero;
-    ((CScnItemModelActData*)self->field_0x1F8)->f308[1] = zero;
-    ((CScnItemModelActData*)self->field_0x1F8)->f308[2] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f308[3] = one;
-    ((CScnItemModelActData*)self->field_0x1F8)->f308[4] = one;
-    __ct__804BF5A0((CScnEnvLgtData*)&((CScnItemModelActData*)self->field_0x1F8)->envLight);
-    // const globals: MWCC CSEs the repeated C0 references into one load
-    // (non-const would reload per store), and allocates the loads like retail
-    // (one2->f2, zero2->f1, c8->f0).
-    self->flags7A4 = 0;
-    self->flags7A8 = 0;
-    self->value7AC = 0.0f;
-    self->value7B0 = 1.0f;
-    self->field_0x7C4 = 0;
-    self->field_0x7C8 = 0;
-    self->value7CC = 0.0f;
-    self->value7D0 = 0.0f;
-    self->value7D4 = 0.0f;
-    self->value7D8 = 0.0f;
-    self->value7DC = 0.0f;
-    self->value7E0 = 0.0f;
-    self->value7E4 = param;
-    self->value7E8 = 1;
-    self->field_7EC = 0;
-    self->count820 = 0;
-    self->member824.field_0 = 0;
-    self->member824.field_4 = 0;
-    self->member824.field_C = -1;
-    self->field_854 = 0;
-    self->value858 = -1.0f;
-    self->field_85C = 0;
-    self->field_860 = 0;
-    ((CScnItemModelActData*)self->field_0x1F8)->transform.clear();
-    self->slots7B4[0] = 0;
-    self->slots7B4[1] = 0;
-    self->slots7B4[2] = 0;
-    self->slots7B4[3] = 0;
-    self->slots834[0] = 0;
-    self->field_844 = 0;
-    self->slots834[1] = 0;
-    self->field_848 = 0;
-    self->slots834[2] = 0;
-    self->field_84C = 0;
-    self->slots834[3] = 0;
-    self->field_850 = 0;
-    return self;
+// CScnItemModel::CScnItemModel: kind-1 scene item. Initialises the anim
+// sub-object at 0xC, the act-data floats at 0x2D8..0x318, the embedded light
+// env at 0x31C, the model fields, clears the embedded transform, then zeroes
+// both reference lists.
+CScnItemModel::CScnItemModel(CScn* pParent, u32 resData)
+    : CScnItem(pParent, 1), value2DC(0.0f), value2E0(0.0f), value2E4(0.0f),
+      value2E8(0.0f), value2EC(0.0f), value2F0(0.0f), value2F4(0.0f),
+      value2F8(0.0f), value2FC(0.0f), value300(0.0f), value304(1.0f),
+      value308(1.0f), value30C(1.0f), value310(0.0f), value314(0.0f),
+      value318(0.0f), flags7A4(0), flags7A8(0), value7AC(0.0f), value7B0(1.0f),
+      field_0x7C4(0), field_0x7C8(0), value7CC(0.0f), value7D0(0.0f),
+      value7D4(0.0f), value7D8(0.0f), value7DC(0.0f), value7E0(0.0f),
+      value7E4(resData), value7E8(1), field_7EC(0), count820(0), field_854(0),
+      value858(-1.0f), field_85C(0), field_860(0) {
+    mTransform.clear();
+    for (int i = 0; i < 4; i++) {
+        slots7B4[i] = 0;
+    }
+    for (int i = 0; i < 4; i++) {
+        slots834[i] = 0;
+        field_844[i] = 0;
+    }
 }
+
+// CScnItemModel824::~CScnItemModel824 (retail 0x8048268C): releases the owned
+// buffer (field_C != 0xFFFFFFFF) and resets the fields. Defined right after
+// the model ctor, so MWCC inlines it into ~CScnItemModel and keeps this copy.
+CScnItemModel824::~CScnItemModel824() {
+    field_4 = 0;
+    if (field_C != 0xFFFFFFFF) {
+        if (field_0 != nullptr) {
+            mtl::MemManager::deallocate(field_0);
+            field_0 = nullptr;
+        }
+    }
+    field_0 = nullptr;
+    field_8 = nullptr;
+    field_C = -1;
+}
+
+// CScnItemModel::~CScnItemModel: the members destroy themselves (member824,
+// mEnvLight, mChrAnim).
+CScnItemModel::~CScnItemModel() {}
 
 extern "C" void simResetAnimAtC(u8* self, const char* name) { scn80496SetNodeIdByName((CScn80496B0C*)((char*)self + 0xc), name); }
 
@@ -225,9 +189,9 @@ extern "C" void simMarkTree100000(CScnItemModel* self, u32 param) {
 }
 
 // simRemoveFromPool: remove `self` from every item in the pool owned by the
-// scene object at self->field_04. Tail-calls the pool iterator.
-void simRemoveFromPool(CScnItemModel* self) {
-    CScnItemPool_forEachClearNodeRefs(self->field_04->pool, self);
+// parent scene (mParent). Tail-calls the pool iterator.
+void CScnItemModel::vfuncCC() {
+    CScnItemPool_forEachClearNodeRefs(mParent->mItemPool, this);
 }
 
 // retail: cnt=*(self+0x820); *(u32*)(self+cnt*4+0x7F0)=r4; *(self+0x820)=cnt+1
@@ -257,15 +221,15 @@ void* simGetLeafActData(void* object) {
                     if (n5 != 0) {
                         return simGetLeafActData(n5);
                     }
-                    return (u8*)n4->field_0x1F8;
+                    return (u8*)&n4->mTransform;
                 }
-                return (u8*)n3->field_0x1F8;
+                return (u8*)&n3->mTransform;
             }
-            return (u8*)n2->field_0x1F8;
+            return (u8*)&n2->mTransform;
         }
-        return (u8*)n1->field_0x1F8;
+        return (u8*)&n1->mTransform;
     }
-    return (u8*)self->field_0x1F8;
+    return (u8*)&self->mTransform;
 }
 
 // simAttachModel: when self has no linked model, fetch the model owned by
@@ -275,7 +239,7 @@ void* simGetLeafActData(void* object) {
 // self->flags7A4 onto the model (set 0x40 / clear 0x400000), notify via
 // vtable 0x64 and return 1. extern "C" keeps the call reloc names verbatim.
 extern "C" u32 simAttachModel(CScnItemModel* self, void* nameParam) {
-    CScnItemModel* model = Scn_SetupAnimDefault((u32)self->field_04, nameParam);
+    CScnItemModel* model = Scn_SetupAnimDefault((u32)self->mParent, nameParam);
     if (model == 0) {
         return 0;
     }
@@ -375,7 +339,7 @@ u32 simCoupleModel(CScnItemModel* self, void* nameParam) {
     if (self->field_0x7C4 != 0) {
         return 1;
     }
-    CScnItemModel* model = Scn_SetupAnimDefault((u32)self->field_04, nameParam);
+    CScnItemModel* model = Scn_SetupAnimDefault((u32)self->mParent, nameParam);
     if (model == 0) {
         return 0;
     }
@@ -640,7 +604,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                         result = simBindChrAnim(n3, resFile, index, c, f, g, h);
                     } else {
                         u32 leaf = simQueryLeafAnim(n2);
-                        result = scn80496BindChrAnmPack((CScn80496B0C*)n2->field_0xC, (CScnItemAnim*)resFile, index, c, f, g, h);
+                        result = scn80496BindChrAnmPack(&n2->mChrAnim, (CScnItemAnim*)resFile, index, c, f, g, h);
                         if (leaf == 0 && simQueryLeafAnim(n2) != 0) {
                             n2->flags7A4 |= 0x200;
                         } else {
@@ -651,7 +615,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                 }
             } else {
                 u32 leaf = simQueryLeafAnim(n1);
-                result = scn80496BindChrAnmPack((CScn80496B0C*)n1->field_0xC, (CScnItemAnim*)resFile, index, c, f, g, h);
+                result = scn80496BindChrAnmPack(&n1->mChrAnim, (CScnItemAnim*)resFile, index, c, f, g, h);
                 if (leaf == 0 && simQueryLeafAnim(n1) != 0) {
                     n1->flags7A4 |= 0x200;
                 } else {
@@ -677,7 +641,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                     } else if (e2->field_0x7C8 != 0) {
                         leafAnim = simQueryLeafAnim(e2->field_0x7C8);
                     } else {
-                        leafAnim = scn80496HasChild1Node(e2->field_0xC);
+                        leafAnim = scn80496HasChild1Node((u8*)&e2->mChrAnim);
                     }
                 } else {
                     CScnItemModel* m1 = e1->field_0x7C8;
@@ -688,10 +652,10 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                         } else if (m1->field_0x7C8 != 0) {
                             leafAnim = simQueryLeafAnim(m1->field_0x7C8);
                         } else {
-                            leafAnim = scn80496HasChild1Node(m1->field_0xC);
+                            leafAnim = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                         }
                     } else {
-                        leafAnim = scn80496HasChild1Node(e1->field_0xC);
+                        leafAnim = scn80496HasChild1Node((u8*)&e1->mChrAnim);
                     }
                 }
             } else {
@@ -705,7 +669,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                         } else if (d1->field_0x7C8 != 0) {
                             leafAnim = simQueryLeafAnim(d1->field_0x7C8);
                         } else {
-                            leafAnim = scn80496HasChild1Node(d1->field_0xC);
+                            leafAnim = scn80496HasChild1Node((u8*)&d1->mChrAnim);
                         }
                     } else {
                         CScnItemModel* m2 = m1->field_0x7C8;
@@ -716,14 +680,14 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                             } else if (m2->field_0x7C8 != 0) {
                                 leafAnim = simQueryLeafAnim(m2->field_0x7C8);
                             } else {
-                                leafAnim = scn80496HasChild1Node(m2->field_0xC);
+                                leafAnim = scn80496HasChild1Node((u8*)&m2->mChrAnim);
                             }
                         } else {
-                            leafAnim = scn80496HasChild1Node(m1->field_0xC);
+                            leafAnim = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                         }
                     }
                 } else {
-                    leafAnim = scn80496HasChild1Node(base->field_0xC);
+                    leafAnim = scn80496HasChild1Node((u8*)&base->mChrAnim);
                 }
             }
         } else {
@@ -739,7 +703,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                         } else if (e2->field_0x7C8 != 0) {
                             leafAnim = simQueryLeafAnim(e2->field_0x7C8);
                         } else {
-                            leafAnim = scn80496HasChild1Node(e2->field_0xC);
+                            leafAnim = scn80496HasChild1Node((u8*)&e2->mChrAnim);
                         }
                     } else {
                         CScnItemModel* m1 = e1->field_0x7C8;
@@ -750,10 +714,10 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                             } else if (m1->field_0x7C8 != 0) {
                                 leafAnim = simQueryLeafAnim(m1->field_0x7C8);
                             } else {
-                                leafAnim = scn80496HasChild1Node(m1->field_0xC);
+                                leafAnim = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                             }
                         } else {
-                            leafAnim = scn80496HasChild1Node(e1->field_0xC);
+                            leafAnim = scn80496HasChild1Node((u8*)&e1->mChrAnim);
                         }
                     }
                 } else {
@@ -767,7 +731,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                             } else if (d1->field_0x7C8 != 0) {
                                 leafAnim = simQueryLeafAnim(d1->field_0x7C8);
                             } else {
-                                leafAnim = scn80496HasChild1Node(d1->field_0xC);
+                                leafAnim = scn80496HasChild1Node((u8*)&d1->mChrAnim);
                             }
                         } else {
                             CScnItemModel* m2 = m1->field_0x7C8;
@@ -778,21 +742,21 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                                 } else if (m2->field_0x7C8 != 0) {
                                     leafAnim = simQueryLeafAnim(m2->field_0x7C8);
                                 } else {
-                                    leafAnim = scn80496HasChild1Node(m2->field_0xC);
+                                    leafAnim = scn80496HasChild1Node((u8*)&m2->mChrAnim);
                                 }
                             } else {
-                                leafAnim = scn80496HasChild1Node(m1->field_0xC);
+                                leafAnim = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                             }
                         }
                     } else {
-                        leafAnim = scn80496HasChild1Node(base2->field_0xC);
+                        leafAnim = scn80496HasChild1Node((u8*)&base2->mChrAnim);
                     }
                 }
             } else {
-                leafAnim = scn80496HasChild1Node(self->field_0xC);
+                leafAnim = scn80496HasChild1Node((u8*)&self->mChrAnim);
             }
         }
-        result = scn80496BindChrAnmPack((CScn80496B0C*)self->field_0xC, (CScnItemAnim*)resFile, index, c, f, g, h);
+        result = scn80496BindChrAnmPack(&self->mChrAnim, (CScnItemAnim*)resFile, index, c, f, g, h);
         if (leafAnim == 0) {
             // deep walk #2: re-walk when the first leaf was null.
             u32 w2;
@@ -808,7 +772,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                         } else if (e2->field_0x7C8 != 0) {
                             w2 = simQueryLeafAnim(e2->field_0x7C8);
                         } else {
-                            w2 = scn80496HasChild1Node(e2->field_0xC);
+                            w2 = scn80496HasChild1Node((u8*)&e2->mChrAnim);
                         }
                     } else {
                         CScnItemModel* m1 = e1->field_0x7C8;
@@ -819,10 +783,10 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                             } else if (m1->field_0x7C8 != 0) {
                                 w2 = simQueryLeafAnim(m1->field_0x7C8);
                             } else {
-                                w2 = scn80496HasChild1Node(m1->field_0xC);
+                                w2 = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                             }
                         } else {
-                            w2 = scn80496HasChild1Node(e1->field_0xC);
+                            w2 = scn80496HasChild1Node((u8*)&e1->mChrAnim);
                         }
                     }
                 } else {
@@ -836,7 +800,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                             } else if (d1->field_0x7C8 != 0) {
                                 w2 = simQueryLeafAnim(d1->field_0x7C8);
                             } else {
-                                w2 = scn80496HasChild1Node(d1->field_0xC);
+                                w2 = scn80496HasChild1Node((u8*)&d1->mChrAnim);
                             }
                         } else {
                             CScnItemModel* m2 = m1->field_0x7C8;
@@ -847,14 +811,14 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                                 } else if (m2->field_0x7C8 != 0) {
                                     w2 = simQueryLeafAnim(m2->field_0x7C8);
                                 } else {
-                                    w2 = scn80496HasChild1Node(m2->field_0xC);
+                                    w2 = scn80496HasChild1Node((u8*)&m2->mChrAnim);
                                 }
                             } else {
-                                w2 = scn80496HasChild1Node(m1->field_0xC);
+                                w2 = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                             }
                         }
                     } else {
-                        w2 = scn80496HasChild1Node(base->field_0xC);
+                        w2 = scn80496HasChild1Node((u8*)&base->mChrAnim);
                     }
                 }
             } else {
@@ -870,7 +834,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                             } else if (e2->field_0x7C8 != 0) {
                                 w2 = simQueryLeafAnim(e2->field_0x7C8);
                             } else {
-                                w2 = scn80496HasChild1Node(e2->field_0xC);
+                                w2 = scn80496HasChild1Node((u8*)&e2->mChrAnim);
                             }
                         } else {
                             CScnItemModel* m1 = e1->field_0x7C8;
@@ -881,10 +845,10 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                                 } else if (m1->field_0x7C8 != 0) {
                                     w2 = simQueryLeafAnim(m1->field_0x7C8);
                                 } else {
-                                    w2 = scn80496HasChild1Node(m1->field_0xC);
+                                    w2 = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                                 }
                             } else {
-                                w2 = scn80496HasChild1Node(e1->field_0xC);
+                                w2 = scn80496HasChild1Node((u8*)&e1->mChrAnim);
                             }
                         }
                     } else {
@@ -898,7 +862,7 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                                 } else if (d1->field_0x7C8 != 0) {
                                     w2 = simQueryLeafAnim(d1->field_0x7C8);
                                 } else {
-                                    w2 = scn80496HasChild1Node(d1->field_0xC);
+                                    w2 = scn80496HasChild1Node((u8*)&d1->mChrAnim);
                                 }
                             } else {
                                 CScnItemModel* m2 = m1->field_0x7C8;
@@ -909,18 +873,18 @@ extern "C" u32 simBindChrAnim(CScnItemModel* self, CScnItemAnimResFile* resFile,
                                     } else if (m2->field_0x7C8 != 0) {
                                         w2 = simQueryLeafAnim(m2->field_0x7C8);
                                     } else {
-                                        w2 = scn80496HasChild1Node(m2->field_0xC);
+                                        w2 = scn80496HasChild1Node((u8*)&m2->mChrAnim);
                                     }
                                 } else {
-                                    w2 = scn80496HasChild1Node(m1->field_0xC);
+                                    w2 = scn80496HasChild1Node((u8*)&m1->mChrAnim);
                                 }
                             }
                         } else {
-                            w2 = scn80496HasChild1Node(base2->field_0xC);
+                            w2 = scn80496HasChild1Node((u8*)&base2->mChrAnim);
                         }
                     }
                 } else {
-                    w2 = scn80496HasChild1Node(self->field_0xC);
+                    w2 = scn80496HasChild1Node((u8*)&self->mChrAnim);
                 }
             }
             if (w2 != 0) {
@@ -967,13 +931,13 @@ extern "C" u32 simBindChrAnimChain(CScnItemModel* self, CScnItemAnimResFile* res
                 if (n4 != 0) {
                     return simBindChrAnimChain(n4, resFile, index, c, f);
                 }
-                return scn80496CrossfadeStep(n3->field_0xC, resFile, index, c, f);
+                return scn80496CrossfadeStep((u8*)&n3->mChrAnim, resFile, index, c, f);
             }
-            return scn80496CrossfadeStep(n2->field_0xC, resFile, index, c, f);
+            return scn80496CrossfadeStep((u8*)&n2->mChrAnim, resFile, index, c, f);
         }
-        return scn80496CrossfadeStep(n1->field_0xC, resFile, index, c, f);
+        return scn80496CrossfadeStep((u8*)&n1->mChrAnim, resFile, index, c, f);
     }
-    return scn80496CrossfadeStep(self->field_0xC, resFile, index, c, f);
+    return scn80496CrossfadeStep((u8*)&self->mChrAnim, resFile, index, c, f);
 }
 
 // simQueryLeafAnim: depth-first walk of the field_0x7C4 / field_0x7C8 tree,
@@ -1000,7 +964,7 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (n3->field_0x7C8 != 0) {
                     return simQueryLeafAnim(n3->field_0x7C8);
                 }
-                return scn80496HasChild1Node(n3->field_0xC);
+                return scn80496HasChild1Node((u8*)&n3->mChrAnim);
             }
             // H(n2, 1)
             CScnItemModel* m1 = n2->field_0x7C8;
@@ -1013,9 +977,9 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (m1->field_0x7C8 != 0) {
                     return simQueryLeafAnim(m1->field_0x7C8);
                 }
-                return scn80496HasChild1Node(m1->field_0xC);
+                return scn80496HasChild1Node((u8*)&m1->mChrAnim);
             }
-            return scn80496HasChild1Node(n2->field_0xC);
+            return scn80496HasChild1Node((u8*)&n2->mChrAnim);
         }
         // H(n1, 2)
         CScnItemModel* m1 = n1->field_0x7C8;
@@ -1030,7 +994,7 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (d1->field_0x7C8 != 0) {
                     return simQueryLeafAnim(d1->field_0x7C8);
                 }
-                return scn80496HasChild1Node(d1->field_0xC);
+                return scn80496HasChild1Node((u8*)&d1->mChrAnim);
             }
             // H(m1, 1)
             CScnItemModel* m2 = m1->field_0x7C8;
@@ -1043,11 +1007,11 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (m2->field_0x7C8 != 0) {
                     return simQueryLeafAnim(m2->field_0x7C8);
                 }
-                return scn80496HasChild1Node(m2->field_0xC);
+                return scn80496HasChild1Node((u8*)&m2->mChrAnim);
             }
-            return scn80496HasChild1Node(m1->field_0xC);
+            return scn80496HasChild1Node((u8*)&m1->mChrAnim);
         }
-        return scn80496HasChild1Node(n1->field_0xC);
+        return scn80496HasChild1Node((u8*)&n1->mChrAnim);
     }
     // H(node, 3)
     CScnItemModel* m1 = node->field_0x7C8;
@@ -1064,7 +1028,7 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (d2->field_0x7C8 != 0) {
                     return simQueryLeafAnim(d2->field_0x7C8);
                 }
-                return scn80496HasChild1Node(d2->field_0xC);
+                return scn80496HasChild1Node((u8*)&d2->mChrAnim);
             }
             // H(d1, 1)
             CScnItemModel* m2 = d1->field_0x7C8;
@@ -1077,9 +1041,9 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (m2->field_0x7C8 != 0) {
                     return simQueryLeafAnim(m2->field_0x7C8);
                 }
-                return scn80496HasChild1Node(m2->field_0xC);
+                return scn80496HasChild1Node((u8*)&m2->mChrAnim);
             }
-            return scn80496HasChild1Node(d1->field_0xC);
+            return scn80496HasChild1Node((u8*)&d1->mChrAnim);
         }
         // H(m1, 2)
         CScnItemModel* m2 = m1->field_0x7C8;
@@ -1094,7 +1058,7 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (e1->field_0x7C8 != 0) {
                     return simQueryLeafAnim(e1->field_0x7C8);
                 }
-                return scn80496HasChild1Node(e1->field_0xC);
+                return scn80496HasChild1Node((u8*)&e1->mChrAnim);
             }
             // H(m2, 1)
             CScnItemModel* m3 = m2->field_0x7C8;
@@ -1107,13 +1071,13 @@ extern "C" u32 simQueryLeafAnim(CScnItemModel* node) {
                 if (m3->field_0x7C8 != 0) {
                     return simQueryLeafAnim(m3->field_0x7C8);
                 }
-                return scn80496HasChild1Node(m3->field_0xC);
+                return scn80496HasChild1Node((u8*)&m3->mChrAnim);
             }
-            return scn80496HasChild1Node(m2->field_0xC);
+            return scn80496HasChild1Node((u8*)&m2->mChrAnim);
         }
-        return scn80496HasChild1Node(m1->field_0xC);
+        return scn80496HasChild1Node((u8*)&m1->mChrAnim);
     }
-    return scn80496HasChild1Node(node->field_0xC);
+    return scn80496HasChild1Node((u8*)&node->mChrAnim);
 }
 
 // simGetLeafFlagBit9: walk the field_0x7C4 / field_0x7C8 tree preferring the
@@ -1300,39 +1264,39 @@ int simSyncBuf824Flags(CScnItemModel* self, u32 param) {
 // 1-arg float virtual (vtable 0x48) to every live model in the 4-slot
 // reference list (0x7B4), the linked model at 0x7C4, then the second
 // 4-slot list (0x834).
-extern "C" void simSetAndPropRate(CScnItemModel* self, float param) {
-    self->value858 = param;
+void CScnItemModel::vfunc48(float param) {
+    value858 = param;
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc48(param);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc48(param);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc48(param);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
             item->vfunc48(param);
         }
     }
 }
 
-extern "C" float simGetRate858(u8* self) { return ((CScnItemModel*)self)->value858; }
+float CScnItemModel::vfunc4C() { return value858; }
 
-extern "C" void simNotifyVfuncB4(CScnItemModel* self, u32 param) {
+void CScnItemModel::vfuncB4(u32 param) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfuncB4(param);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfuncB4(param);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfuncB4(param);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
             item->vfuncB4(param);
         }
@@ -1341,18 +1305,18 @@ extern "C" void simNotifyVfuncB4(CScnItemModel* self, u32 param) {
 
 // simNotifyVfunc8C: same triple-list traversal as simNotifyVfuncB4, calling the
 // 1-arg virtual at vtable 0x8C.
-extern "C" void simNotifyVfunc8C(CScnItemModel* self, u32 param) {
+void CScnItemModel::vfunc8C(u32 param) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc8C(param);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc8C(param);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc8C(param);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
             item->vfunc8C(param);
         }
@@ -1364,21 +1328,21 @@ extern "C" void simNotifyVfunc8C(CScnItemModel* self, u32 param) {
 // then the second 4-slot list (0x834). Returns whether ANY call reported
 // handled - the accumulator is re-bool-ized after each call (retail shape:
 // `or` first, then the neg/or/srwi setnz).
-extern "C" int simProbeModelVec(CScnItemModel* self, u32 a, u32 b) {
+int CScnItemModel::vfunc90(const void* vec, u32 flags) {
     int result = 0;
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
-            result = (result | item->vfunc90((const void*)a, b)) != 0;
+            result = (result | item->vfunc90(vec, flags)) != 0;
         }
     }
-    if (self->field_0x7C4 != 0) {
-        result = (result | self->field_0x7C4->vfunc90((const void*)a, b)) != 0;
+    if (field_0x7C4 != 0) {
+        result = (result | field_0x7C4->vfunc90(vec, flags)) != 0;
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
-            result = (result | item->vfunc90((const void*)a, b)) != 0;
+            result = (result | item->vfunc90(vec, flags)) != 0;
         }
     }
     return result;
@@ -1386,18 +1350,18 @@ extern "C" int simProbeModelVec(CScnItemModel* self, u32 a, u32 b) {
 
 // simNotifyVfunc94: same triple-list traversal as simNotifyVfuncB4, calling the
 // 1-arg virtual at vtable 0x94.
-extern "C" void simNotifyVfunc94(CScnItemModel* self, u32 param) {
+void CScnItemModel::vfunc94(u32 param) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc94(param);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc94(param);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc94(param);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
             item->vfunc94(param);
         }
@@ -1407,80 +1371,39 @@ extern "C" void simNotifyVfunc94(CScnItemModel* self, u32 param) {
 // simNotifyReadyTree: invoke the no-arg virtual (vtable 0x98) on every live model
 // in the 4-slot reference list (0x7B4), on the linked model at 0x7C4, then
 // on every live model in the second 4-slot list (0x834).
-extern "C" void simNotifyReadyTree(CScnItemModel* self) {
+void CScnItemModel::vfunc98() {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc98();
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc98();
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc98();
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
             item->vfunc98();
         }
     }
-}
-
-// __dt__8048268C: destructor of the 0x10-byte buffer-holder sub-object at
-// CScnItemModel+0x824. Releases the owned buffer (field_C != 0xFFFFFFFF)
-// via mtl::MemManager::deallocate, resets the fields, and frees the object
-// when the deletion flag is positive. Fragment-function form: the class
-// name is an address fragment and MWCC emits `__dt__` names verbatim.
-CScnItemModel824* __dt__8048268C(CScnItemModel824* self, int deleting) {
-    if (self != nullptr) {
-        self->field_4 = 0;
-        if (self->field_C != 0xFFFFFFFF) {
-            if (self->field_0 != nullptr) {
-                mtl::MemManager::deallocate(self->field_0);
-                self->field_0 = nullptr;
-            }
-        }
-        self->field_0 = nullptr;
-        self->field_8 = nullptr;
-        self->field_C = -1;
-        if (deleting > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
-}
-
-// __dt__13CScnItemModelFv: CScnItemModel destructor, fragment-function form
-// (mirrors CScnItemCamera's __dt__14CScnItemCameraFv so no vtable store is
-// emitted). Destroys the 0x824 buffer holder (inlined by MWCC), the
-// light-environment sub-object at 0x31C, the anim sub-object at 0xC, then
-// frees the object when the deletion flag is positive.
-CScnItemModel* __dt__13CScnItemModelFv(CScnItemModel* self, int deleting) {
-    if (self != nullptr) {
-        __dt__8048268C(&self->member824, 0);
-        __dt__804BF6F4(&((CScnItemModelActData*)self->field_0x1F8)->envLight, -1);
-        __dt__80496BB4(self->field_0xC, -1);
-        if (deleting > 0) {
-            operator delete(self);
-        }
-    }
-    return self;
 }
 
 // simNotifyVfunc9C: call the 2-arg virtual (vtable 0x9C) on every live model in
 // the 4-slot reference list (0x7B4), on the linked model at 0x7C4, then on
 // every live model in the second 4-slot list (0x834).
-extern "C" void simNotifyVfunc9C(CScnItemModel* self, u32 a, u32 b) {
+void CScnItemModel::vfunc9C(u32 a, u32 b) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc9C(a, b);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc9C(a, b);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc9C(a, b);
     }
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots834[i];
+        CScnItemModel* item = slots834[i];
         if (item != 0) {
             item->vfunc9C(a, b);
         }
@@ -1489,7 +1412,7 @@ extern "C" void simNotifyVfunc9C(CScnItemModel* self, u32 a, u32 b) {
 
 extern "C" void simSetValue7E8(u8* self, u32 val) { ((CScnItemModel*)self)->value7E8 = val; }
 
-extern "C" void simNopVfuncSlot(CScnItemModel* self, u32 param) { (void)self; (void)param; }
+void CScnItemModel::vfunc50(u32 param) {}
 
 extern "C" void simSetFlags7A8_12(u8* self, u32 a, u32 b) {
     u32* f = &((CScnItemModel*)self)->flags7A8;
@@ -1584,15 +1507,15 @@ extern "C" float simGetLeafAnimDist(CScnItemModel* self) {
                     if (n5 != 0) {
                         return simGetLeafAnimDist(n5);
                     }
-                    return scn80496GetChild1V6((CScn80496B0C*)n4->field_0xC);
+                    return scn80496GetChild1V6(&n4->mChrAnim);
                 }
-                return scn80496GetChild1V6((CScn80496B0C*)n3->field_0xC);
+                return scn80496GetChild1V6(&n3->mChrAnim);
             }
-            return scn80496GetChild1V6((CScn80496B0C*)n2->field_0xC);
+            return scn80496GetChild1V6(&n2->mChrAnim);
         }
-        return scn80496GetChild1V6((CScn80496B0C*)n1->field_0xC);
+        return scn80496GetChild1V6(&n1->mChrAnim);
     }
-    return scn80496GetChild1V6((CScn80496B0C*)self->field_0xC);
+    return scn80496GetChild1V6(&self->mChrAnim);
 }
 
 // simRefreshFlag8: refresh the 0x8 flag at 0x7A8 on self and every model in
@@ -1601,38 +1524,38 @@ extern "C" float simGetLeafAnimDist(CScnItemModel* self) {
 // tail calls scn80496CallChild1V5 on the last node's 0xC sub-object, and chains
 // longer than 4 recurse. Hand-unrolled like the other chain walks.
 extern "C" void simRefreshFlag8(CScnItemModel* self, float value) {
-    if (scn80496GetChild1V6((CScn80496B0C*)self->field_0xC) != value) {
+    if (scn80496GetChild1V6(&self->mChrAnim) != value) {
         self->flags7A8 |= 0x8;
     }
     CScnItemModel* n1 = self->field_0x7C4;
     if (n1 != 0) {
-        if (scn80496GetChild1V6((CScn80496B0C*)n1->field_0xC) != value) {
+        if (scn80496GetChild1V6(&n1->mChrAnim) != value) {
             n1->flags7A8 |= 0x8;
         }
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
-            if (scn80496GetChild1V6((CScn80496B0C*)n2->field_0xC) != value) {
+            if (scn80496GetChild1V6(&n2->mChrAnim) != value) {
                 n2->flags7A8 |= 0x8;
             }
             CScnItemModel* n3 = n2->field_0x7C4;
             if (n3 != 0) {
-                if (scn80496GetChild1V6((CScn80496B0C*)n3->field_0xC) != value) {
+                if (scn80496GetChild1V6(&n3->mChrAnim) != value) {
                     n3->flags7A8 |= 0x8;
                 }
                 CScnItemModel* n4 = n3->field_0x7C4;
                 if (n4 != 0) {
                     simRefreshFlag8(n4, value);
                 } else {
-                    scn80496CallChild1V5(n3->field_0xC, value);
+                    scn80496CallChild1V5((u8*)&n3->mChrAnim, value);
                 }
             } else {
-                scn80496CallChild1V5(n2->field_0xC, value);
+                scn80496CallChild1V5((u8*)&n2->mChrAnim, value);
             }
         } else {
-            scn80496CallChild1V5(n1->field_0xC, value);
+            scn80496CallChild1V5((u8*)&n1->mChrAnim, value);
         }
     } else {
-        scn80496CallChild1V5(self->field_0xC, value);
+        scn80496CallChild1V5((u8*)&self->mChrAnim, value);
     }
 }
 
@@ -1651,15 +1574,15 @@ extern "C" float simGetLeafAnimDist2(CScnItemModel* self) {
                     if (n5 != 0) {
                         return simGetLeafAnimDist2(n5);
                     }
-                    return scn80496GetChild1Float(n4->field_0xC);
+                    return scn80496GetChild1Float((u8*)&n4->mChrAnim);
                 }
-                return scn80496GetChild1Float(n3->field_0xC);
+                return scn80496GetChild1Float((u8*)&n3->mChrAnim);
             }
-            return scn80496GetChild1Float(n2->field_0xC);
+            return scn80496GetChild1Float((u8*)&n2->mChrAnim);
         }
-        return scn80496GetChild1Float(n1->field_0xC);
+        return scn80496GetChild1Float((u8*)&n1->mChrAnim);
     }
-    return scn80496GetChild1Float(self->field_0xC);
+    return scn80496GetChild1Float((u8*)&self->mChrAnim);
 }
 
 // simGetLeafAnimDist3: walk the field_0x7C4 chain to its last node and tail-call
@@ -1679,15 +1602,15 @@ float simGetLeafAnimDist3(CScnItemModel* self) {
                     if (n5 != 0) {
                         return simGetLeafAnimDist3(n5);
                     }
-                    return scn80496GetChild2Float(n4->field_0xC);
+                    return scn80496GetChild2Float((u8*)&n4->mChrAnim);
                 }
-                return scn80496GetChild2Float(n3->field_0xC);
+                return scn80496GetChild2Float((u8*)&n3->mChrAnim);
             }
-            return scn80496GetChild2Float(n2->field_0xC);
+            return scn80496GetChild2Float((u8*)&n2->mChrAnim);
         }
-        return scn80496GetChild2Float(n1->field_0xC);
+        return scn80496GetChild2Float((u8*)&n1->mChrAnim);
     }
-    return scn80496GetChild2Float(self->field_0xC);
+    return scn80496GetChild2Float((u8*)&self->mChrAnim);
 }
 
 // simGetLeafAnimDist4: same 5-level chain walk as simGetLeafAnimDist3, tail-calling
@@ -1705,15 +1628,15 @@ extern "C" f32 simGetLeafAnimDist4(CScnItemModel* self) {
                     if (n5 != 0) {
                         return simGetLeafAnimDist4(n5);
                     }
-                    return scn80496GetChild2V6((CScn80496B0C*)n4->field_0xC);
+                    return scn80496GetChild2V6(&n4->mChrAnim);
                 }
-                return scn80496GetChild2V6((CScn80496B0C*)n3->field_0xC);
+                return scn80496GetChild2V6(&n3->mChrAnim);
             }
-            return scn80496GetChild2V6((CScn80496B0C*)n2->field_0xC);
+            return scn80496GetChild2V6(&n2->mChrAnim);
         }
-        return scn80496GetChild2V6((CScn80496B0C*)n1->field_0xC);
+        return scn80496GetChild2V6(&n1->mChrAnim);
     }
-    return scn80496GetChild2V6((CScn80496B0C*)self->field_0xC);
+    return scn80496GetChild2V6(&self->mChrAnim);
 }
 
 // simGetLeafAnimStatus: same 5-level chain walk as simGetLeafAnimDist3, tail-calling
@@ -1731,15 +1654,15 @@ u32 simGetLeafAnimStatus(CScnItemModel* self) {
                     if (n5 != 0) {
                         return simGetLeafAnimStatus(n5);
                     }
-                    return scn80496IsNodeFlagBit((CScn80496B0C*)n4->field_0xC);
+                    return scn80496IsNodeFlagBit(&n4->mChrAnim);
                 }
-                return scn80496IsNodeFlagBit((CScn80496B0C*)n3->field_0xC);
+                return scn80496IsNodeFlagBit(&n3->mChrAnim);
             }
-            return scn80496IsNodeFlagBit((CScn80496B0C*)n2->field_0xC);
+            return scn80496IsNodeFlagBit(&n2->mChrAnim);
         }
-        return scn80496IsNodeFlagBit((CScn80496B0C*)n1->field_0xC);
+        return scn80496IsNodeFlagBit(&n1->mChrAnim);
     }
-    return scn80496IsNodeFlagBit((CScn80496B0C*)self->field_0xC);
+    return scn80496IsNodeFlagBit(&self->mChrAnim);
 }
 
 // simRefreshFadeDist: when value7B0 reaches 1.0, re-seed the fade distances from
@@ -1769,11 +1692,11 @@ extern "C" bool simRefreshFadeDist(CScnItemModel* self) {
                                ? ((n4 = n3->field_0x7C4) != 0
                                       ? ((n5 = n4->field_0x7C4) != 0
                                              ? simGetLeafAnimDist2(n5)
-                                             : scn80496GetChild1Float(n4->field_0xC))
-                                      : scn80496GetChild1Float(n3->field_0xC))
-                               : scn80496GetChild1Float(n2->field_0xC))
-                        : scn80496GetChild1Float(n1->field_0xC))
-                 : scn80496GetChild1Float(self->field_0xC);
+                                             : scn80496GetChild1Float((u8*)&n4->mChrAnim))
+                                      : scn80496GetChild1Float((u8*)&n3->mChrAnim))
+                               : scn80496GetChild1Float((u8*)&n2->mChrAnim))
+                        : scn80496GetChild1Float((u8*)&n1->mChrAnim))
+                 : scn80496GetChild1Float((u8*)&self->mChrAnim);
         // walk 2: last node's distance (scn80496GetChild1V6 leaves)
         CScnItemModel* m1 = self->field_0x7C4;
         if (m1 != 0) {
@@ -1787,19 +1710,19 @@ extern "C" bool simRefreshFadeDist(CScnItemModel* self) {
                         if (m5 != 0) {
                             d2 = simGetLeafAnimDist(m5);
                         } else {
-                            d2 = scn80496GetChild1V6((CScn80496B0C*)m4->field_0xC);
+                            d2 = scn80496GetChild1V6(&m4->mChrAnim);
                         }
                     } else {
-                        d2 = scn80496GetChild1V6((CScn80496B0C*)m3->field_0xC);
+                        d2 = scn80496GetChild1V6(&m3->mChrAnim);
                     }
                 } else {
-                    d2 = scn80496GetChild1V6((CScn80496B0C*)m2->field_0xC);
+                    d2 = scn80496GetChild1V6(&m2->mChrAnim);
                 }
             } else {
-                d2 = scn80496GetChild1V6((CScn80496B0C*)m1->field_0xC);
+                d2 = scn80496GetChild1V6(&m1->mChrAnim);
             }
         } else {
-            d2 = scn80496GetChild1V6((CScn80496B0C*)self->field_0xC);
+            d2 = scn80496GetChild1V6(&self->mChrAnim);
         }
         b = (d1 - f31) <= d2;
     }
@@ -1822,19 +1745,19 @@ extern "C" bool simRefreshFadeDist(CScnItemModel* self) {
                             if (p5 != 0) {
                                 d3 = simGetLeafAnimDist(p5);
                             } else {
-                                d3 = scn80496GetChild1V6((CScn80496B0C*)p4->field_0xC);
+                                d3 = scn80496GetChild1V6(&p4->mChrAnim);
                             }
                         } else {
-                            d3 = scn80496GetChild1V6((CScn80496B0C*)p3->field_0xC);
+                            d3 = scn80496GetChild1V6(&p3->mChrAnim);
                         }
                     } else {
-                        d3 = scn80496GetChild1V6((CScn80496B0C*)p2->field_0xC);
+                        d3 = scn80496GetChild1V6(&p2->mChrAnim);
                     }
                 } else {
-                    d3 = scn80496GetChild1V6((CScn80496B0C*)p1->field_0xC);
+                    d3 = scn80496GetChild1V6(&p1->mChrAnim);
                 }
             } else {
-                d3 = scn80496GetChild1V6((CScn80496B0C*)self->field_0xC);
+                d3 = scn80496GetChild1V6(&self->mChrAnim);
             }
             return lbl_eu_8066A8C0 >= d3;
         }
@@ -1863,11 +1786,11 @@ extern "C" bool simRefreshFadeDist2(CScnItemModel* self) {
                                ? ((n4 = n3->field_0x7C4) != 0
                                       ? ((n5 = n4->field_0x7C4) != 0
                                              ? simGetLeafAnimDist3(n5)
-                                             : scn80496GetChild2Float(n4->field_0xC))
-                                      : scn80496GetChild2Float(n3->field_0xC))
-                               : scn80496GetChild2Float(n2->field_0xC))
-                        : scn80496GetChild2Float(n1->field_0xC))
-                 : scn80496GetChild2Float(self->field_0xC);
+                                             : scn80496GetChild2Float((u8*)&n4->mChrAnim))
+                                      : scn80496GetChild2Float((u8*)&n3->mChrAnim))
+                               : scn80496GetChild2Float((u8*)&n2->mChrAnim))
+                        : scn80496GetChild2Float((u8*)&n1->mChrAnim))
+                 : scn80496GetChild2Float((u8*)&self->mChrAnim);
         f32 d2;
         CScnItemModel* m1 = self->field_0x7C4;
         if (m1 != 0) {
@@ -1881,19 +1804,19 @@ extern "C" bool simRefreshFadeDist2(CScnItemModel* self) {
                         if (m5 != 0) {
                             d2 = simGetLeafAnimDist4(m5);
                         } else {
-                            d2 = scn80496GetChild2V6((CScn80496B0C*)m4->field_0xC);
+                            d2 = scn80496GetChild2V6(&m4->mChrAnim);
                         }
                     } else {
-                        d2 = scn80496GetChild2V6((CScn80496B0C*)m3->field_0xC);
+                        d2 = scn80496GetChild2V6(&m3->mChrAnim);
                     }
                 } else {
-                    d2 = scn80496GetChild2V6((CScn80496B0C*)m2->field_0xC);
+                    d2 = scn80496GetChild2V6(&m2->mChrAnim);
                 }
             } else {
-                d2 = scn80496GetChild2V6((CScn80496B0C*)m1->field_0xC);
+                d2 = scn80496GetChild2V6(&m1->mChrAnim);
             }
         } else {
-            d2 = scn80496GetChild2V6((CScn80496B0C*)self->field_0xC);
+            d2 = scn80496GetChild2V6(&self->mChrAnim);
         }
         b = (d1 - f31) <= d2;
     }
@@ -1913,19 +1836,19 @@ extern "C" bool simRefreshFadeDist2(CScnItemModel* self) {
                             if (p5 != 0) {
                                 d3 = simGetLeafAnimDist4(p5);
                             } else {
-                                d3 = scn80496GetChild2V6((CScn80496B0C*)p4->field_0xC);
+                                d3 = scn80496GetChild2V6(&p4->mChrAnim);
                             }
                         } else {
-                            d3 = scn80496GetChild2V6((CScn80496B0C*)p3->field_0xC);
+                            d3 = scn80496GetChild2V6(&p3->mChrAnim);
                         }
                     } else {
-                        d3 = scn80496GetChild2V6((CScn80496B0C*)p2->field_0xC);
+                        d3 = scn80496GetChild2V6(&p2->mChrAnim);
                     }
                 } else {
-                    d3 = scn80496GetChild2V6((CScn80496B0C*)p1->field_0xC);
+                    d3 = scn80496GetChild2V6(&p1->mChrAnim);
                 }
             } else {
-                d3 = scn80496GetChild2V6((CScn80496B0C*)self->field_0xC);
+                d3 = scn80496GetChild2V6(&self->mChrAnim);
             }
             return lbl_eu_8066A8C0 >= d3;
         }
@@ -2002,30 +1925,30 @@ extern "C" void simSetLeafAnimTag(CScnItemModel* self, u32 tag) {
                     if (n5 != 0) {
                         simSetLeafAnimTag(n5, tag);
                     } else {
-                        scn80496RefreshBlendTag((CScn80496B0C*)n4->field_0xC, tag);
+                        scn80496RefreshBlendTag(&n4->mChrAnim, tag);
                     }
                 } else {
-                    scn80496RefreshBlendTag((CScn80496B0C*)n3->field_0xC, tag);
+                    scn80496RefreshBlendTag(&n3->mChrAnim, tag);
                 }
             } else {
-                scn80496RefreshBlendTag((CScn80496B0C*)n2->field_0xC, tag);
+                scn80496RefreshBlendTag(&n2->mChrAnim, tag);
             }
         } else {
-            scn80496RefreshBlendTag((CScn80496B0C*)n1->field_0xC, tag);
+            scn80496RefreshBlendTag(&n1->mChrAnim, tag);
         }
     } else {
-        scn80496RefreshBlendTag((CScn80496B0C*)self->field_0xC, tag);
+        scn80496RefreshBlendTag(&self->mChrAnim, tag);
     }
 }
 
-extern "C" void simSetFlag20Link(u8* self, u32 param) {
-    ((CScnItemModel*)self)->flags7A4 |= 0x20;
-    ((CScnItemModel*)self)->field_0x7C8 = (CScnItemModel*)param;
+void CScnItemModel::vfuncD4(CScnItemModel* parent) {
+    flags7A4 |= 0x20;
+    field_0x7C8 = parent;
 }
 
-extern "C" void simSetFlag100Link(u8* self, u32 param) {
-    ((CScnItemModel*)self)->flags7A4 |= 0x100;
-    ((CScnItemModel*)self)->field_0x7C8 = (CScnItemModel*)param;
+void CScnItemModel::vfuncD8(CScnItemModel* node) {
+    flags7A4 |= 0x100;
+    field_0x7C8 = node;
 }
 
 // simPropagateEnvLgt: propagate a light-environment to every live model in both
@@ -2037,9 +1960,9 @@ extern "C" void simSetFlag100Link(u8* self, u32 param) {
 // gate, same as simSetLeafDist7B0).
 void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param) {
     if (param != 0) {
-        ScnEnvLgt_Propagate((CScnEnvLgtData*)&((CScnItemModelActData*)self->field_0x1F8)->envLight, param);
+        ScnEnvLgt_Propagate((CScnEnvLgtData*)&((CScnItemModelActData*)&self->mTransform)->envLight, param);
     } else {
-        param = (CScnEnvLgtData*)&((CScnItemModelActData*)self->field_0x1F8)->envLight;
+        param = (CScnEnvLgtData*)&((CScnItemModelActData*)&self->mTransform)->envLight;
     }
     for (u32 i = 0; i < 4; i++) {
         CScnItemModel* item = self->slots7B4[i];
@@ -2068,14 +1991,14 @@ void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param) {
 // the last two (same unroll shape as simClearNodeRefs), and strength-reduces
 // the fill loop into a walked self+0x7B4 pointer while keeping the store
 // address as self + i*4.
-extern "C" int simLinkSlot7B4(CScnItemModel* self, CScnItemModel* node) {
+int CScnItemModel::vfuncAC(CScnItemModel* node) {
     for (u32 i = 0; i < 4; i++) {
-        if (self->slots7B4[i] == node) return 0;
+        if (slots7B4[i] == node) return 0;
     }
     for (u32 i = 0; i < 4; i++) {
-        if (self->slots7B4[i] == 0) {
-            self->slots7B4[i] = node;
-            node->vfuncD4(self);
+        if (slots7B4[i] == 0) {
+            slots7B4[i] = node;
+            node->vfuncD4(this);
             return 1;
         }
     }
@@ -2085,13 +2008,13 @@ extern "C" int simLinkSlot7B4(CScnItemModel* self, CScnItemModel* node) {
 // simLinkModel7C4: link `node` into self's field_0x7C4 slot (rejecting an
 // already-linked node), mark node's 0x800 flag, then notify via the vtable
 // method at 0xD8.
-extern "C" int simLinkModel7C4(CScnItemModel* self, CScnItemModel* node) {
-    if (self->field_0x7C4 == node) {
+int CScnItemModel::vfuncB0(CScnItemModel* node) {
+    if (field_0x7C4 == node) {
         return 0;
     }
-    self->field_0x7C4 = node;
+    field_0x7C4 = node;
     node->flags7A8 |= 0x800;
-    self->vfuncD8(node);
+    vfuncD8(node);
     return 1;
 }
 
@@ -2111,32 +2034,32 @@ extern "C" void simClearNodeRefs(CScnItemModel* self, CScnItemModel* node) {
 
 // simNotifyVfunc28: call the 2-arg virtual (vtable 0x28) on every live model in
 // the 4-slot reference list (0x7B4), then on the linked model at 0x7C4.
-extern "C" void simNotifyVfunc28(CScnItemModel* self, u32 a, u32 b) {
+void CScnItemModel::vfunc28(u32 a, u32 b) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc28(a, b);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc28(a, b);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc28(a, b);
     }
 }
 
 // simProbeVfunc2C: call the 1-arg virtual (vtable 0x2C) on every live model in
 // the 4-slot reference list (0x7B4), then on the linked model at 0x7C4,
 // returning 1 as soon as any call reports handled (non-zero).
-extern "C" int simProbeVfunc2C(CScnItemModel* self, u32 param) {
+int CScnItemModel::vfunc2C(u32 param) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             if (item->vfunc2C(param)) {
                 return 1;
             }
         }
     }
-    if (self->field_0x7C4 != 0) {
-        if (self->field_0x7C4->vfunc2C(param)) {
+    if (field_0x7C4 != 0) {
+        if (field_0x7C4->vfunc2C(param)) {
             return 1;
         }
     }
@@ -2145,32 +2068,32 @@ extern "C" int simProbeVfunc2C(CScnItemModel* self, u32 param) {
 
 // simNotifyVfunc30: call the 2-arg virtual (vtable 0x30) on every live model in
 // the 4-slot reference list (0x7B4), then on the linked model at 0x7C4.
-extern "C" void simNotifyVfunc30(CScnItemModel* self, u32 a, u32 b) {
+void CScnItemModel::vfunc30(u32 a, u32 b) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             item->vfunc30(a, b);
         }
     }
-    if (self->field_0x7C4 != 0) {
-        self->field_0x7C4->vfunc30(a, b);
+    if (field_0x7C4 != 0) {
+        field_0x7C4->vfunc30(a, b);
     }
 }
 
 // simProbeVfunc34: call the 1-arg virtual (vtable 0x34) on every live model in
 // the 4-slot reference list (0x7B4), then on the linked model at 0x7C4,
 // returning 1 as soon as any call reports handled (non-zero).
-extern "C" int simProbeVfunc34(CScnItemModel* self, u32 param) {
+int CScnItemModel::vfunc34(u32 param) {
     for (u32 i = 0; i < 4; i++) {
-        CScnItemModel* item = self->slots7B4[i];
+        CScnItemModel* item = slots7B4[i];
         if (item != 0) {
             if (item->vfunc34(param)) {
                 return 1;
             }
         }
     }
-    if (self->field_0x7C4 != 0) {
-        if (self->field_0x7C4->vfunc34(param)) {
+    if (field_0x7C4 != 0) {
+        if (field_0x7C4->vfunc34(param)) {
             return 1;
         }
     }
@@ -2181,17 +2104,17 @@ extern "C" int simProbeVfunc34(CScnItemModel* self, u32 param) {
 // transform scale, seeding the sub-object with the TV-format constant (flag
 // bit 0 set) or the stored value7B0, then refresh the sub-object and the
 // embedded CAttrTransform at 0x1F8.
-extern "C" void simRefreshActDist(CScnItemModel* self) {
-    if (self->flags7A4 & 0x80000000) {
-        scn80496SetFloat178(self->field_0xC, lbl_eu_8066A8C0);
-        self->flags7A4 &= ~0x80000000u;
+void CScnItemModel::update() {
+    if (flags7A4 & 0x80000000) {
+        scn80496SetFloat178((u8*)&mChrAnim, lbl_eu_8066A8C0);
+        flags7A4 &= ~0x80000000u;
     } else {
-        scn80496SetFloat178(self->field_0xC, self->value7B0);
+        scn80496SetFloat178((u8*)&mChrAnim, value7B0);
     }
-    ((CScnItemModelActData*)self->field_0x1F8)->value2E8 =
-        self->value7AC * ((CScnItemModelActData*)self->field_0x1F8)->value304;
-    scn80496UpdateCrossfade(self->field_0xC);
-    ((CScnItemModelActData*)self->field_0x1F8)->transform.update();
+    ((CScnItemModelActData*)&mTransform)->value2E8 =
+        value7AC * ((CScnItemModelActData*)&mTransform)->value304;
+    scn80496UpdateCrossfade((u8*)&mChrAnim);
+    ((CScnItemModelActData*)&mTransform)->transform.update();
 }
 
 // simRefreshFadeChain: fade-distance refresh. Three 5-level chain walks run inline
@@ -2207,10 +2130,10 @@ extern "C" void simRefreshActDist(CScnItemModel* self) {
 // first 4 chain nodes (scn80496GetChild1V6 distance mismatch) with the walk
 // tail-calling simRefreshFlag8 / scn80496CallChild1V5. extern "C" keeps the call
 // reloc names verbatim (reloc-site gate).
-extern "C" void simRefreshFadeChain(CScnItemModel* self) {
+void CScnItemModel::vfuncD0() {
     // walk 1: last node's status (simGetLeafAnimStatus / scn80496IsNodeFlagBit leaves).
     u32 result;
-    CScnItemModel* n1 = self->field_0x7C4;
+    CScnItemModel* n1 = field_0x7C4;
     if (n1 != 0) {
         CScnItemModel* n2 = n1->field_0x7C4;
         if (n2 != 0) {
@@ -2222,26 +2145,26 @@ extern "C" void simRefreshFadeChain(CScnItemModel* self) {
                     if (n5 != 0) {
                         result = simGetLeafAnimStatus(n5);
                     } else {
-                        result = scn80496IsNodeFlagBit((CScn80496B0C*)n4->field_0xC);
+                        result = scn80496IsNodeFlagBit(&n4->mChrAnim);
                     }
                 } else {
-                    result = scn80496IsNodeFlagBit((CScn80496B0C*)n3->field_0xC);
+                    result = scn80496IsNodeFlagBit(&n3->mChrAnim);
                 }
             } else {
-                result = scn80496IsNodeFlagBit((CScn80496B0C*)n2->field_0xC);
+                result = scn80496IsNodeFlagBit(&n2->mChrAnim);
             }
         } else {
-            result = scn80496IsNodeFlagBit((CScn80496B0C*)n1->field_0xC);
+            result = scn80496IsNodeFlagBit(&n1->mChrAnim);
         }
     } else {
-        result = scn80496IsNodeFlagBit((CScn80496B0C*)self->field_0xC);
+        result = scn80496IsNodeFlagBit(&mChrAnim);
     }
     if (result != 0) {
         return;
     }
     // walk 2: last node's distance (simGetLeafAnimDist2 / scn80496GetChild1Float leaves),
     // nested-ternary single assignment (saved into f31 for the later checks).
-    CScnItemModel* m1 = self->field_0x7C4;
+    CScnItemModel* m1 = field_0x7C4;
     CScnItemModel* m2 = 0;
     CScnItemModel* m3 = 0;
     CScnItemModel* m4 = 0;
@@ -2252,18 +2175,18 @@ extern "C" void simRefreshFadeChain(CScnItemModel* self) {
                                 ? ((m4 = m3->field_0x7C4) != 0
                                        ? ((m5 = m4->field_0x7C4) != 0
                                               ? simGetLeafAnimDist2(m5)
-                                              : scn80496GetChild1Float(m4->field_0xC))
-                                       : scn80496GetChild1Float(m3->field_0xC))
-                                : scn80496GetChild1Float(m2->field_0xC))
-                         : scn80496GetChild1Float(m1->field_0xC))
-                  : scn80496GetChild1Float(self->field_0xC);
+                                              : scn80496GetChild1Float((u8*)&m4->mChrAnim))
+                                       : scn80496GetChild1Float((u8*)&m3->mChrAnim))
+                                : scn80496GetChild1Float((u8*)&m2->mChrAnim))
+                         : scn80496GetChild1Float((u8*)&m1->mChrAnim))
+                  : scn80496GetChild1Float((u8*)&mChrAnim);
     // The float guards are written as >= (not <) so MWCC emits the retail
     // `fcmpo; cror eq,gt,eq; bne` idiom (a < guard would lower to blt).
     if (f31 >= lbl_eu_8066A8C4) {
         // walk 3: last node's distance (simGetLeafAnimDist / scn80496GetChild1V6
         // leaves), if/else form (used immediately by the guard below).
         f32 d;
-        CScnItemModel* p1 = self->field_0x7C4;
+        CScnItemModel* p1 = field_0x7C4;
         if (p1 != 0) {
             CScnItemModel* p2 = p1->field_0x7C4;
             if (p2 != 0) {
@@ -2275,56 +2198,56 @@ extern "C" void simRefreshFadeChain(CScnItemModel* self) {
                         if (p5 != 0) {
                             d = simGetLeafAnimDist(p5);
                         } else {
-                            d = scn80496GetChild1V6((CScn80496B0C*)p4->field_0xC);
+                            d = scn80496GetChild1V6(&p4->mChrAnim);
                         }
                     } else {
-                        d = scn80496GetChild1V6((CScn80496B0C*)p3->field_0xC);
+                        d = scn80496GetChild1V6(&p3->mChrAnim);
                     }
                 } else {
-                    d = scn80496GetChild1V6((CScn80496B0C*)p2->field_0xC);
+                    d = scn80496GetChild1V6(&p2->mChrAnim);
                 }
             } else {
-                d = scn80496GetChild1V6((CScn80496B0C*)p1->field_0xC);
+                d = scn80496GetChild1V6(&p1->mChrAnim);
             }
         } else {
-            d = scn80496GetChild1V6((CScn80496B0C*)self->field_0xC);
+            d = scn80496GetChild1V6(&mChrAnim);
         }
         if (d >= f31 - lbl_eu_8066A8C4) {
             // refresh the 0x8 flag: first 4 chain nodes inline, the tail
             // handled by simRefreshFlag8 (chain deeper than 4) or
             // scn80496CallChild1V5 (leaf).
-            if (scn80496GetChild1V6((CScn80496B0C*)self->field_0xC) != f31 - lbl_eu_8066A8C4) {
-                self->flags7A8 |= 0x8;
+            if (scn80496GetChild1V6(&mChrAnim) != f31 - lbl_eu_8066A8C4) {
+                flags7A8 |= 0x8;
             }
-            CScnItemModel* q1 = self->field_0x7C4;
+            CScnItemModel* q1 = field_0x7C4;
             if (q1 != 0) {
-                if (scn80496GetChild1V6((CScn80496B0C*)q1->field_0xC) != f31 - lbl_eu_8066A8C4) {
+                if (scn80496GetChild1V6(&q1->mChrAnim) != f31 - lbl_eu_8066A8C4) {
                     q1->flags7A8 |= 0x8;
                 }
                 CScnItemModel* q2 = q1->field_0x7C4;
                 if (q2 != 0) {
-                    if (scn80496GetChild1V6((CScn80496B0C*)q2->field_0xC) != f31 - lbl_eu_8066A8C4) {
+                    if (scn80496GetChild1V6(&q2->mChrAnim) != f31 - lbl_eu_8066A8C4) {
                         q2->flags7A8 |= 0x8;
                     }
                     CScnItemModel* q3 = q2->field_0x7C4;
                     if (q3 != 0) {
-                        if (scn80496GetChild1V6((CScn80496B0C*)q3->field_0xC) != f31 - lbl_eu_8066A8C4) {
+                        if (scn80496GetChild1V6(&q3->mChrAnim) != f31 - lbl_eu_8066A8C4) {
                             q3->flags7A8 |= 0x8;
                         }
                         CScnItemModel* q4 = q3->field_0x7C4;
                         if (q4 != 0) {
                             simRefreshFlag8(q4, f31 - lbl_eu_8066A8C4);
                         } else {
-                            scn80496CallChild1V5(q3->field_0xC, f31 - lbl_eu_8066A8C4);
+                            scn80496CallChild1V5((u8*)&q3->mChrAnim, f31 - lbl_eu_8066A8C4);
                         }
                     } else {
-                        scn80496CallChild1V5(q2->field_0xC, f31 - lbl_eu_8066A8C4);
+                        scn80496CallChild1V5((u8*)&q2->mChrAnim, f31 - lbl_eu_8066A8C4);
                     }
                 } else {
-                    scn80496CallChild1V5(q1->field_0xC, f31 - lbl_eu_8066A8C4);
+                    scn80496CallChild1V5((u8*)&q1->mChrAnim, f31 - lbl_eu_8066A8C4);
                 }
             } else {
-                scn80496CallChild1V5(self->field_0xC, f31 - lbl_eu_8066A8C4);
+                scn80496CallChild1V5((u8*)&mChrAnim, f31 - lbl_eu_8066A8C4);
             }
         }
     }
@@ -2341,37 +2264,27 @@ float simGetTvFadeConst() {
     return CDeviceVI::isTvFormatPal() ? 1.5f : lbl_eu_8066A8C4;
 }
 
-extern "C" int simVtableFalse(u8* self) { return 0; }
-
-extern "C" int simVtableTrue(u8* self) { return 1; }
-
-extern "C" void simVtableNopVoid(void) {}
-
-extern "C" int simVtableFalse2(u8* self) { return 0; }
-
-extern "C" u32 simGetValue7E4(u8* self) { return ((CScnItemModel*)self)->value7E4; }
-
-extern "C" void simSetFlag200000(u8* self, u32 enable) {
+void CScnItemModel::vfunc84(u32 enable) {
     if (enable != 0) {
-        ((CScnItemModel*)self)->flags7A4 |= 0x200000;
+        flags7A4 |= 0x200000;
     } else {
-        ((CScnItemModel*)self)->flags7A4 &= ~0x200000;
+        flags7A4 &= ~0x200000;
     }
 }
 
-extern "C" void simSetFlag7A8_100(u8* self, u32 enable) {
+void CScnItemModel::vfunc80(u32 enable) {
     if (enable != 0) {
-        ((CScnItemModel*)self)->flags7A8 |= 0x100;
+        flags7A8 |= 0x100;
     } else {
-        ((CScnItemModel*)self)->flags7A8 &= ~0x100;
+        flags7A8 &= ~0x100;
     }
 }
 
-extern "C" void simSetFlag8000000(u8* self, u32 enable) {
+void CScnItemModel::vfunc88(int enable) {
     if (enable != 0) {
-        ((CScnItemModel*)self)->flags7A4 |= 0x08000000;
+        flags7A4 |= 0x08000000;
     } else {
-        ((CScnItemModel*)self)->flags7A4 &= ~0x08000000;
+        flags7A4 &= ~0x08000000;
     }
 }
 
@@ -2599,56 +2512,3 @@ void simToggleWordBits(u8* self, u32 flags, u32 enable) {
     }
 }
 
-
-// Defined in kyoshin/CModelDisp.cpp (C++ linkage).
-int simVtableFalse3(void* self);
-int simVtableFalse4(void* self);
-// Weak CScnItem defaults (CScnItem.hpp), named here for the hand table.
-extern "C" void calcView__8CScnItemFv();
-extern "C" void apply__8CScnItemFv();
-
-// ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
-extern "C" u32 lbl_eu_806624D0;   // foreign .sdata
-namespace SIMBlob {
-extern "C" void __dt__13CScnItemModelFv();
-extern "C" void simRefreshActDist();
-extern "C" void simGetValue7E4();
-extern "C" void simNotifyVfunc28(CScnItemModel* self, u32 a, u32 b); extern "C" int simProbeVfunc2C(CScnItemModel* self, u32 param);
-extern "C" void simNotifyVfunc30(CScnItemModel* self, u32 a, u32 b); extern "C" int simProbeVfunc34(CScnItemModel* self, u32 param);
-extern "C" void simSetAndPropRate(CScnItemModel* self, float param); extern "C" void simGetRate858();
-extern "C" void simNopVfuncSlot(); extern "C" void simVtableFalse2();
-extern "C" void func_80183264(); extern "C" void simVtableNopVoid();
-extern "C" void simSetFlag7A8_100(); extern "C" void simSetFlag200000();
-extern "C" void simSetFlag8000000(); extern "C" void simNotifyVfunc8C(CScnItemModel* self, u32 param);
-extern "C" int simProbeModelVec(CScnItemModel* self, u32 a, u32 b); extern "C" void simNotifyVfunc94(CScnItemModel* self, u32 param);
-extern "C" void simNotifyReadyTree(CScnItemModel* self); extern "C" void simNotifyVfunc9C(CScnItemModel* self, u32 a, u32 b);
-extern "C" int simLinkSlot7B4(CScnItemModel* self, CScnItemModel* node); extern "C" int simLinkModel7C4(CScnItemModel* self, CScnItemModel* node);
-extern "C" void simNotifyVfuncB4(CScnItemModel* self, u32 param); extern "C" void simVtableTrue();
-extern "C" void simVtableFalse();
-void simRemoveFromPool(CScnItemModel* self);
-extern "C" void simRefreshFadeChain(); extern "C" void simSetFlag20Link();
-extern "C" void simSetFlag100Link();
-}
-
-// [.data] 0x8056DD70-0x8056DE80 (272B): CScnItemModel vtable + float constants
-extern "C" u32 lbl_eu_8056DD70[68] = {
-    (u32)&lbl_eu_806624D0, 0x00000000, (u32)&SIMBlob::__dt__13CScnItemModelFv,
-    (u32)&SIMBlob::simRefreshActDist, (u32)&calcView__8CScnItemFv, (u32)&apply__8CScnItemFv,
-    0x00000000, (u32)&SIMBlob::simGetValue7E4, 0x00000000, 0x00000000,
-    (u32)&SIMBlob::simNotifyVfunc28, (u32)&SIMBlob::simProbeVfunc2C, (u32)&SIMBlob::simNotifyVfunc30,
-    (u32)&SIMBlob::simProbeVfunc34, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    (u32)&SIMBlob::simSetAndPropRate, (u32)&SIMBlob::simGetRate858, (u32)&SIMBlob::simNopVfuncSlot,
-    (u32)&SIMBlob::simVtableFalse2, 0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    0x00000000, 0x00000000, 0x00000000, 0x00000000,
-    (u32)&SIMBlob::func_80183264, (u32)&SIMBlob::simVtableNopVoid, (u32)&SIMBlob::simSetFlag7A8_100,
-    (u32)&SIMBlob::simSetFlag200000, (u32)&SIMBlob::simSetFlag8000000, (u32)&SIMBlob::simNotifyVfunc8C,
-    (u32)&SIMBlob::simProbeModelVec, (u32)&SIMBlob::simNotifyVfunc94, (u32)&SIMBlob::simNotifyReadyTree,
-    (u32)&SIMBlob::simNotifyVfunc9C, 0x00000000, 0x00000000, 0x00000000,
-    (u32)&SIMBlob::simLinkSlot7B4, (u32)&SIMBlob::simLinkModel7C4, (u32)&SIMBlob::simNotifyVfuncB4,
-    0x00000000, (u32)&SIMBlob::simVtableTrue, (u32)&SIMBlob::simVtableFalse,
-    (u32)&simVtableFalse3, (u32)&simVtableFalse4, (u32)&SIMBlob::simRemoveFromPool,
-    (u32)&SIMBlob::simRefreshFadeChain, (u32)&SIMBlob::simSetFlag20Link, (u32)&SIMBlob::simSetFlag100Link,
-    0x00000000,
-    0x3F333333, 0x3F000000, 0x3F000000, 0x3F400000, 0x3F800000, 0x3F800000,
-    0x3F333333, 0x3E99999A, 0x3E99999A, 0x3E99999A, 0x3F333333, 0x3F333333,
-};

@@ -654,3 +654,33 @@ same time. If /tmp has been wiped, the recipe is: declare the data members (0x00
   virtuals whose first kept copy is in an earlier-linked kyoshin TU. The trailing tiny functions
   0x8048A0B8..D4 (simVtableFalse/True/NopVoid/False2/GetValue7E4) are CScnItemModel's own weak
   inlines, emitted in reverse slot order.
+
+## SCNITEM-VT — stage 2a: CScnItemModel is a real CScnItem subclass (2026-12-06)
+
+- `CScnItemModel : CScnItem` with a compiler vtable (`__vt__13CScnItemModel`, key function the
+  dtor). Its 33 slot functions are members now (renames in the land log). Slots 0x78/0xC4/0xC8 are
+  out-of-line members defined at their retail spots in kyoshin TUs (CREvtModelObj.cpp,
+  CModelDisp.cpp); 0x1C/0x54/0x7C/0xBC/0xC0 are inline, so MWCC emits the weak copies at the TU end.
+- The members are real objects, which is what makes ctor, dtor and the ctor/dtor extab records
+  match: `CScn80496B0C mChrAnim` (0x0C), `ml::CAttrTransform mTransform` (0x1F8), sixteen floats,
+  `CScnEnvLgtData mEnvLight` (0x31C) and `CScnItemModel824 member824` (0x824, inline ctor; its
+  non-inline dtor sits right after the model ctor and is auto-inlined into `~CScnItemModel() {}`).
+- `ml::CAttrTransform()` only sets `mFlags = 0`: both retail owners (CScnItemCamera, CScnItemModel)
+  store just the flags at the member and call `clear()` later in their ctor bodies. With that and
+  `ml::FixStr<64> mName`, `CScnItemCamera`'s ctor became a mem-init list and matches.
+- `CScn80496B0C` / `CScnChild80496B0C` / `CScnEnvLgtData` got member ctors/dtors (were address-named
+  fragments). `~CScnChild80496B0C` is `inline` and defined in the .cpp: retail inlines it into
+  `~CScn80496B0C() {}` and keeps an out-of-line copy for the ctor's EH cleanup. Open: the parent
+  dtor still differs in addressing (retail walks `this+0x144` / indexes the second child), and
+  retail's parent ctor has an EH action for `field_0x10` that ours lacks (MWCC treats the child
+  ctor as nothrow here; retail did not). `CScnEnvLgtData()` is a regalloc swap away (i/offset
+  counters r31/r30/r29 vs ours r29/r30/r31).
+- CScnItemModelNw4r still duplicates the base layout with a hand table and three temporary
+  mangled `extern "C"` names (ctor, vfunc4C, vfuncBC, getResData): stage 2b derives it from
+  CScnItemModel (plus ICalcWorldCallback at 0x1464, IScnObjCallback at 0x1468).
+- Landed as SCNITEM-VT2A. The 12-float material colour table (`sMatColorTable`, used only by
+  scnImN4SyncMatCol) is defined in CScnItemModelNw4r.cpp now: MWCC emits a TU's vtables after its
+  defined data, so retail's `[__vt__13CScnItemModel][table]` order means the table starts the next
+  TU's .data. The us split now ends CScnItemModel .data at 0x8056DE50, as jp already did.
+  CScnItemModel.o still carries a 0xC RTTI base list after the vtable; retail's linker stripped it
+  because the kept `__RTTI__13CScnItemModel` copy is CfResPcImpl's.

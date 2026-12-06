@@ -21,47 +21,49 @@
 // ---------------------------------------------------------------------------
 void ScnEnvLgt_noopF59C(void) {}
 
-void __ct__804BF5A0(){}
-
-// ---------------------------------------------------------------------------
-// CScnEnvLgtData deleting destructor (destructor(4)).
-//
-// Takes the object pointer in r3 and the deletion flag in r4. If the object
-// pointer is non-null, destroys the two member arrays in reverse declaration
-// order (mLightObjs at this+0x200, mLights at this+0x0). When the deletion
-// flag is positive, frees the object via operator delete (MWCC's __dl__FPv).
-// Returns the object pointer in r3.
-//
-// The mangled symbol is fragment-anchored to 0x804BF6F4 (the class type-info
-// address), so it is emitted as a stand-alone function rather than via a
-// C++ class destructor definition. __destroy_arr is the MWCC runtime helper
-// that walks an array invoking the supplied destructor in reverse order.
-// ---------------------------------------------------------------------------
-extern "C" void* __dt__804BF6F4(void* self, int deleting) {
-    if (self != nullptr) {
-        // Destroy the 8 nw4r::g3d::LightObj subobjects at this+0x200 (size 0x44 each).
-        // The MWCC runtime helper __destroy_arr takes a pointer to a function
-        // pointer; we declare local temporaries holding the destructor's address.
-        extern void __dt__Q34nw4r3g3d8LightObjFv(void*, int);
-        extern void __dt__6CLightFv(void*, int);
-        __destroy_arr(static_cast<char*>(self) + 0x200,
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__Q34nw4r3g3d8LightObjFv))),
-                      0x44, 8);
-
-        // Destroy the 8 CLight subobjects at this+0x0 (size 0x40 each).
-        __destroy_arr(self,
-                      reinterpret_cast<ConstructorDestructor*>(
-                          const_cast<void*>(reinterpret_cast<const void*>(&__dt__6CLightFv))),
-                      0x40, 8);
-
-        // When the deleting flag is positive, free the object via operator delete.
-        if (deleting > 0) {
-            operator delete(self);
-        }
+// CScnEnvLgtData::CScnEnvLgtData: the light arrays are built by
+// __construct_array, the defaults follow in member order, then every LightObj
+// is cleared and disabled and handed to its CLight.
+CScnEnvLgtData::CScnEnvLgtData() {
+    mDirColorBase2[0] = 0.0f;
+    mDirColorBase2[1] = 0.0f;
+    mDirColorBase2[2] = 0.0f;
+    mDirColorMul[0] = 0.5f;
+    mDirColorMul[1] = 0.5f;
+    mDirColorMul[2] = 0.5f;
+    mAmbColorBase[0] = 0.5f;
+    mAmbColorBase[1] = 0.5f;
+    mAmbColorBase[2] = 0.5f;
+    mAmbMul[0] = 0.5f;
+    mAmbMul[1] = 0.5f;
+    mAmbMul[2] = 0.5f;
+    mLerpT = 0.0f;
+    mLerpSpeed = 0.0f;
+    mDirColor[0] = 1.0f;
+    mDirColor[1] = 1.0f;
+    mDirColor[2] = 1.0f;
+    mDirColorA = 1.0f;
+    mFlags = 0;
+    for (u32 i = 0; i < 8; i++) {
+        mLightObjs[i].Clear();
+        mLightObjs[i].Disable();
+        LightCtlSetObj(&mLights[i], reinterpret_cast<int>(&mLightObjs[i]));
     }
-    return self;
+    mAmbColor[0] = 0.0f;
+    mAmbColor[1] = 0.0f;
+    mAmbColor[2] = 0.0f;
+    mAmbColorBase[0] = 0.0f;
+    mAmbColorBase[1] = 0.0f;
+    mAmbColorBase[2] = 0.0f;
+    mDirColorBase[0] = 0.0f;
+    mDirColorBase[1] = 0.0f;
+    mDirColorBase[2] = 0.0f;
+    mActiveLightCount = 0;
 }
+
+// CScnEnvLgtData::~CScnEnvLgtData: the compiler destroys mLightObjs, then
+// mLights (__destroy_arr), and frees the object for a deleting call.
+CScnEnvLgtData::~CScnEnvLgtData() {}
 
 void ScnEnvLgt_Propagate(){}
 

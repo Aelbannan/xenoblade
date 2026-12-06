@@ -76,5 +76,3 @@ struct CDispHolderWordView {
 
 // C++-linkage helpers owned by kyoshin/CModelDisp.
 int ModelDispGetDoneFlag(void* self);
-int simVtableFalse3(void* self);
-int simVtableFalse4(void* self);

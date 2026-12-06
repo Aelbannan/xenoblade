@@ -28,7 +28,6 @@ extern void* Scn_InitGlobalA(void* global, void* data, int param);
 
 
 extern u32  REvtCam_IsField98Set(void);
-extern void ScnEnvLgt_EnableFlag100(void* ptr, int flag);
 
 extern void simMarkTree100000(void* model, int flag);
 
@@ -119,7 +118,7 @@ void CREvtModel::vfunc_1C() {
         }
     }
     if (mModel != nullptr) {
-        ScnEnvLgt_EnableFlag100((char*)mModel + 0x31C, (mFlags >> 10) & 1);
+        ScnEnvLgt_EnableFlag100(&mModel->mEnvLight, (mFlags >> 10) & 1);
         if (REvtCam_IsField98Set() == 0) {
             setVisible(mField2C == 1);
         } else {

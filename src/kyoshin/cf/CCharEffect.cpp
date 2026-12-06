@@ -317,7 +317,7 @@ void CharEffApplyToTarget(CCharEffect* self, cf::CfObjectEff* eff, u32 type, u32
     p += 0x10;
     u32 x = ((flags >> 7) & 1) | hasParamByteVal(p, type & 0xFF);
     bool bitFlag = (x != 0);
-    const char* name = ((CScnItemModel*)((CCharEffectMgr*)self->mManager)->field_98)->vfunc18();
+    const char* name = ((CScnItemModel*)((CCharEffectMgr*)self->mManager)->field_98)->getName();
     if (strstr(name, lbl_eu_80501E38) != NULL && type == 3) {
         bitFlag = 1;
     }

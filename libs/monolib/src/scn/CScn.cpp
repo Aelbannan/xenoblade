@@ -202,7 +202,7 @@ extern "C" bool Scn_IsAnimActiveOrNull(CScnItemModel* self) {
     if (self == 0) {
         return 1;
     }
-    return CScnItemPool_unlinkAndReleaseItem(self->field_04->pool, self);
+    return CScnItemPool_unlinkAndReleaseItem(self->mParent->mItemPool, self);
 }
 extern "C" bool Scn_HasWorkItem(CScnItemModelOwner* self) {
     return ((bool (*)(void*))CScnItemPool_releaseItemByKey)(self->pool); // DEBT(callcast)

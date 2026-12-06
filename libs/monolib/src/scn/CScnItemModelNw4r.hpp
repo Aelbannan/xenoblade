@@ -467,10 +467,6 @@ namespace ml { class CVec3; }
 // Defined in monolib/src/scn/CMdlLook.cpp with C++ linkage.
 void setMdlLookTarget(CMdlLook* look, const ml::CVec3* target);
 extern "C" void setMdlLookAngles(s32 v);
-extern "C" void simSetFlag8000000(CScnItemModelNw4r* self, u32 enable);
-extern "C" void simNotifyReadyTree(CScnItemModelNw4r* self);
-extern "C" void simNotifyVfunc8C(CScnItemModelNw4r* self, u32 param);
-extern "C" void simNotifyVfunc94(CScnItemModelNw4r* self);
 extern "C" int applyAmbientArray(CScnItemModelNw4rSub16C8* sub);
 extern "C" int applyAmbientAll(CScnItemModelNw4rSub16C8* sub);
 
@@ -481,14 +477,10 @@ extern "C" int applyAmbientAll(CScnItemModelNw4rSub16C8* sub);
 // (vec, flags) pair unchanged (retail emits no argument setup at that call).
 extern "C" int applyAmbientByLight(CScnItemModelNw4rSub16C8* sub, ml::CVec3* vec,
                              u32 param);
-extern "C" int simProbeModelVec(CScnItemModelNw4r* self, u32 a, u32 b);
-extern "C" int simLinkSlot7B4(CScnItemModelNw4r* self, CScnItemModelNw4r* node);
 // Model-link registration (defined in CScnItemModel.cpp; rejects an
 // already-linked node). extern "C" keeps the retail func_* name verbatim.
-extern "C" int simLinkModel7C4(CScnItemModelNw4r* self, CScnItemModelNw4r* node);
 // Chain-wide 1-arg query (defined in CScnItemModel.cpp; vtable-0x34 on the
 // reference-list models).
-extern "C" int simProbeVfunc34(CScnItemModelNw4r* self, u32 param);
 extern "C" void simSetFlag1Tree(CScnItemModel* self, u32 param);
 // CMdlLook handle feed (defined in CMdlLook.cpp): (handle, model, frame,
 // param).
@@ -500,7 +492,6 @@ extern "C" void simSetFlag1MTree(CScnItemModelNw4r* self, u32 param);
 // model release (defined in CScn.cpp), chain-wide 2-arg notify (defined in
 // CScnItemModel.cpp), material sub-object notify (defined in CMdlMaterial.cpp).
 extern "C" bool Scn_IsAnimActiveOrNull(void* self);
-extern "C" void simNotifyVfunc30(CScnItemModel* self, u32 a, u32 b);
 extern "C" void notifyGroupChain(CScnItemModelNw4rSub16C8* sub, u32 param,
                               CScnItemModelNw4r* obj);
 
@@ -516,7 +507,6 @@ void simPropagateEnvLgt(CScnItemModel* self, CScnEnvLgtData* param);
 void scnVlUpdate(CScnVirtualLight* self, CScnEnvLgtData* data,
                               const ml::CVec3* vec, int mode, f32 f1);
 // Fade-distance refresh (defined in CScnItemModel.cpp).
-extern "C" void simRefreshFadeChain(CScnItemModelNw4r* self);
 // Eye-anim state setter (defined in CMdlAnmEye.cpp).
 void EyeAnm_SetState(CMdlAnmEye* self, u32 val);
 // Light-env init / clear (defined in CScnEnvLgtCtrl.cpp).
@@ -537,7 +527,6 @@ extern "C" void MdlDyn_AddVecAll(u8* self);
 // CScn_80496B0C.cpp), pool deregistration (CScnItemModel.cpp), CMdlDynamics
 // release (CMdlDynamics.cpp), the scene root anm-scene removal (g3d_scnroot)
 // and the +0x16C8 sub-object destructor fragment.
-void simRemoveFromPool(CScnItemModel* self);
 
 // CMdlDynamics world-matrix sync (defined in CMdlDynamics.cpp), called by
 // scnImN4SyncShadow after the shadow-matrix copy pass.
@@ -575,14 +564,11 @@ extern const char* spScnImN4NodeName;
 // Cross-TU callees used by the flag-sync functions (scnImN4SyncVisFlg /
 // scnImN4SyncCamFlg): bit-21/bit-8 flag setters (CScnItemModel.cpp) and the
 // camera-hookup helpers (CScnRootNw4r.cpp).
-extern "C" void simSetFlag200000(CScnItemModelNw4r* self, u32 enable);
-extern "C" void simSetFlag7A8_100(CScnItemModelNw4r* self, u32 enable);
 bool RootNw4r_DetachCamChild(CScnRootNw4r* self, CScnCamLayout* cam);
 s32 RootNw4r_AttachCamOne(CScnRootNw4r* self, CScnCamLayout* cam);
 
 // Reference-list notify (defined in CScnItemModel.cpp): vtable-0x28 on every
 // live model in the 4-slot list and the +0x7C4 link.
-extern "C" void simNotifyVfunc28(CScnItemModel* self, u32 a, u32 b);
 
 // Anim sub-object helpers used by scnImN4PoseHook (defined in
 // CScn_80496B0C.cpp / CMdlAnmUV.cpp / CMdlMouth.cpp).
@@ -595,14 +581,12 @@ extern "C" void EyeAnm_TickBlink(void* self);
 
 extern "C" float simGetLeafDist7B0(void* self);
 // Fade refresh (defined in CScnItemModel.cpp).
-extern "C" void simRefreshActDist(CScnItemModelNw4r* self);
 // Handled-state queries (defined in CScnItemModel.cpp).
 extern "C" int simGetLeafFlagBit9(CScnItemModelNw4r* self);
 extern "C" int simQueryLeafAnim(CScnItemModelNw4r* self);
 // Flag-bit setter for scnImN4UpdateVis (defined in CScnItemModel.cpp).
 extern "C" void simSetFlag2000000(CScnItemModelNw4r* self, u32 enable);
 // Material fade apply (defined in CScnItemModel.cpp), scnImN4UpdateMatFade tail.
-extern "C" void simSetAndPropRate(CScnItemModelNw4r* self, f32 param);
 // CMdlDynamics per-frame refresh (defined in CMdlDynamics.cpp), scnImN4UpdateVis
 // +0x17A0 hook.
 
@@ -681,8 +665,6 @@ extern const char* spScnImN4UserDataItemName;
 // Node-buffer setup / owner-memory helpers (defined in CScnItemModel.cpp /
 // CScn.cpp): set the model's working param, resolve the owner's memory
 // handle.
-extern "C" void simSetFlag20Link(CScnItemModelNw4r* self, u32 param);
-extern "C" void simSetFlag100Link(CScnItemModelNw4r* self, u32 param);
 extern "C" u32 Scn_CallUnk8C_V8(CScnItemModelNw4rOwner* owner);
 // Flag-bit setter for the ctor's effect-act registration (defined in
 // CScnItemModel.cpp): syncs the +0x7A4 bit-30 flag to `param`.
@@ -693,8 +675,6 @@ extern "C" nw4r::g3d::ResNode TexMan_FindNode_0AF4(void* self, const char* name)
 
 // scnImN4LinkList2 / scnImN4SyncMatCol / scnImN4SetTevSwap / scnImN4CreateModel cross-TU
 // imports (defined in CScnItemModel.cpp / CScn.cpp / CScnItemPool.cpp).
-extern "C" void simNotifyVfunc9C(CScnItemModelNw4r* self, u32 a, u32 b);
-extern "C" void simNotifyVfuncB4(CScnItemModel* self, u32 param);
 
 
 
@@ -712,9 +692,8 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
     void* pMem, CScnItemModelNw4r* pSrc, nw4r::g3d::ResMdl* pResMdl,
     void* resFileData, u32 param, u32 flags);
 
-// scnImN4SyncMatCol mode/color data: 12-float .data table (4 groups of 3) and
-// the .sdata2 zero-color constant the query vector is inited with.
-extern const float sMatColorTable[12];
+// scnImN4SyncMatCol's .sdata2 constant (the mode/color table is defined in
+// CScnItemModelNw4r.cpp, first in its .data).
 extern const float lbl_eu_8066A8FC;   // 1.0f (scnImN4UpdateBounds scale denominator)
 
 // scnImN4UpdateXform half-scale constant (.sdata2, 0.5f) used to halve the summed
@@ -752,10 +731,12 @@ extern char lbl_eu_80526354[];
 // names verbatim.
 // ===========================================================================
 
-// Base CScnItemModel constructor fragment (defined in CScnItemModel.cpp).
-extern "C" CScnItemModel* __ct__CScnItemModel(CScnItemModel* self,
-                                              CScnItemModelOwner* owner,
-                                              u32 param);
+// CScnItemModel::CScnItemModel(CScn*, u32), called by name until
+// CScnItemModelNw4r derives from CScnItemModel (stage 2 of the CScnItem
+// family conversion, docs/orchestrator_followups.md).
+extern "C" CScnItemModel* __ct__13CScnItemModelFP4CScnUl(CScnItemModel* self,
+                                                        CScn* pParent,
+                                                        u32 resData);
 
 // Sub-object constructors (defined in their own TUs; retail names are the
 // bare fragment ctor names).

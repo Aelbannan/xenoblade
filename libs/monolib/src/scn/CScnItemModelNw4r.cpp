@@ -173,7 +173,7 @@ void  scnImN4SetTevSwap(CScnItemModelNw4r* self, u32 enable) {
                                       (GXTevColorChan)c3);
         }
     }
-    simNotifyVfuncB4((CScnItemModel*)self, enable);
+    ((CScnItemModel*)self)->CScnItemModel::vfuncB4(enable);
 }
 
 // Called through the vtable with r4/r5 live: the retail tail-branch passes
@@ -296,7 +296,7 @@ void scnImN4UpdateVis(CScnItemModelNw4r* self) {
             (u16)*self->field_0x17CC;
     }
     self->field_0x16C4 = 0;
-    simRefreshActDist(self);
+    ((CScnItemModel*)self)->CScnItemModel::update();
     if (self->field_0x7A4 & 0x1000) {
         EyeAnm_TickBlink(&self->field_0x1770);
         MdlMouthTeardown(&self->field_0x1700);
@@ -410,7 +410,7 @@ void scnImN4UpdateVis(CScnItemModelNw4r* self) {
 // bit-copy the act-data transform's previous position (mPrevPos x/y/z) into
 // the +0x310/+0x314/+0x318 slots.
 void  scnImN4SyncScale(CScnItemModelNw4r* self) {
-    simRefreshFadeChain(self);
+    ((CScnItemModel*)self)->CScnItemModel::vfuncD0();
     CScnItemModelNw4r14AC* src = self->field_0x14AC;
     if (src != 0) {
         self->field_0x310 = src->f0xC;
@@ -551,7 +551,7 @@ void scnImN4NotifyMat(CScnItemModelNw4r* self, u32 param, CScnItemModelNw4r* oth
 // (Insert at mNumScnObj), then forward to scnImN4NotifyMat. The forward call
 // goes through a cast pointer so the empty stub is not auto-inlined away.
 u32  scnImN4LinkGrpA(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
-    if (simLinkSlot7B4(self, other)) {
+    if (((CScnItemModel*)self)->CScnItemModel::vfuncAC((CScnItemModel*)other)) {
         nw4r::g3d::ScnGroup* group = self->field_0x1474;
         u32 r = group->Insert(group->Size(), other->field_0x147C);
         ((void (*)(CScnItemModelNw4r*, u32, CScnItemModelNw4r*))scnImN4NotifyMat)(
@@ -601,7 +601,7 @@ success:
 // allocate from the owner's heap. The +0x860 reads are volatile (retail
 // reloads the counter for the check and for the carve).
 void  scnImN4BuildNodeA(CScnItemModelNw4r* self, u32 param) {
-    simSetFlag20Link(self, param);
+    ((CScnItemModel*)self)->CScnItemModel::vfuncD4((CScnItemModel*)param);
     u32 size = nw4r::g3d::ResMdl(self->field_0x146C).GetResNodeNumEntries() * 8;
     CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)self;
     // Exact-fit leaves the table NULL but still raises the pool flag; the
@@ -635,7 +635,7 @@ alloc_path:
 u32  scnImN4LinkGrpB(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
     // Retail shape: body inside the taken branch, zero-return falls through
     // to the epilogue path.
-    if (simLinkModel7C4(self, other) != 0) {
+    if (((CScnItemModel*)self)->CScnItemModel::vfuncB0((CScnItemModel*)other) != 0) {
         nw4r::g3d::ScnGroup* group = self->field_0x1478;
         u32 r = group->Insert(group->Size(), other->field_0x147C);
         ((void (*)(CScnItemModelNw4r*, u32, CScnItemModelNw4r*))scnImN4NotifyMat)(
@@ -650,7 +650,7 @@ u32  scnImN4LinkGrpB(CScnItemModelNw4r* self, CScnItemModelNw4r* other) {
 // (retail keeps the unreachable exact-fit NULL case); the +0x860 counter is
 // re-read inside the carve (retail reloads it).
 void  scnImN4BuildNodeB(CScnItemModelNw4r* self, u32 param) {
-    simSetFlag100Link(self, param);
+    ((CScnItemModel*)self)->CScnItemModel::vfuncD8((CScnItemModel*)param);
     u32 size = nw4r::g3d::ResMdl(self->field_0x146C).GetResNodeNumEntries() * 8;
     CScnItemModelNw4rAlloc* pool = (CScnItemModelNw4rAlloc*)self;
     void* p;
@@ -706,7 +706,7 @@ void  scnImN4UnlinkChain(CScnItemModelNw4r* self) {
 // scnImN4Teardown: teardown of a CScnItemModelNw4r (see retail flow).
 void  scnImN4Teardown(CScnItemModelNw4r* self) {
     scn80496ReleaseChildren((CScn80496B0C*)&self->field_0xC);
-    simRemoveFromPool((CScnItemModel*)self);
+    ((CScnItemModel*)self)->CScnItemModel::vfuncCC();
 
     self->member824.field_4 = 0;
     if (self->member824.field_C != 0xFFFFFFFF) {
@@ -828,7 +828,7 @@ extern "C" void scnImN4MatFn(u8* self) { ((void(*)(void*))applyCullByGroup)((u8*
 // scnImN4OnMatArg: like scnImN4OnMatAct, but the chain notify carries an argument.
 void  scnImN4OnMatArg(CScnItemModelNw4r* self, u32 param) {
     if (applyAmbientAll(&self->field_0x16C8)) {
-        simNotifyVfunc8C(self, param);
+        ((CScnItemModel*)self)->CScnItemModel::vfunc8C(param);
     }
 }
 
@@ -838,7 +838,7 @@ void  scnImN4OnMatArg(CScnItemModelNw4r* self, u32 param) {
 int  scnImN4CheckMat(CScnItemModelNw4r* self, u32 a, u32 b) {
     int v = applyAmbientByLight(&self->field_0x16C8, (ml::CVec3*)a, b);
     if (v != 0) {
-        v = (v | simProbeModelVec(self, a, b)) != 0;
+        v = (v | ((CScnItemModel*)self)->CScnItemModel::vfunc90((const void*)a, b)) != 0;
     }
     return v;
 }
@@ -857,7 +857,7 @@ void  scnImN4CopyBlk76C(CScnItemModelNw4r* self, const CScnItemModelNw4rBlock76C
     self->field_0x770 = w1;
     self->field_0x76C = w0;
     self->field_0x774 = words[2];
-    simNotifyVfunc94(self);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc94((u32)src);
 }
 #pragma pop
 
@@ -866,9 +866,19 @@ void  scnImN4CopyBlk76C(CScnItemModelNw4r* self, const CScnItemModelNw4rBlock76C
 // reference lists calling the vtable-0x98 virtual).
 void  scnImN4OnMatAct(CScnItemModelNw4r* self) {
     if (applyAmbientArray(&self->field_0x16C8)) {
-        simNotifyReadyTree(self);
+        ((CScnItemModel*)self)->CScnItemModel::vfunc98();
     }
 }
+
+// Material colour rows (4 groups of r,g,b) selected by scnImN4SyncMatCol from
+// the +0x7A8 mode. Retail .data starts with it, right before the vtable (the
+// jp split already puts it in this TU).
+float sMatColorTable[12] = {
+    0.7f, 0.5f, 0.5f,
+    0.75f, 1.0f, 1.0f,
+    0.7f, 0.3f, 0.3f,
+    0.3f, 0.7f, 0.7f,
+};
 
 // scnImN4SyncMatCol: when the material sub-object reports activity
 // (applyAmbientByLight with a zero color vector), reset the anim helpers and
@@ -921,7 +931,7 @@ void  scnImN4SyncMatCol(CScnItemModelNw4r* self, u32 arg2, u32 arg3) {
             break;
         }
     }
-    simNotifyVfunc9C(self, mode, 1);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc9C(mode, 1);
 }
 
 // scnImN4ResetAnims: reset both material/anim helpers to 0, then invoke the
@@ -1548,13 +1558,11 @@ bool  scnImN4LinkList2(CScnItemModelNw4r* self, CScnItemModelNw4r* other,
         (nw4r::g3d::ScnMdlExpand*)self->field_0x1480, scnObj, priority);
     if (pushed) {
         if (mtx != 0) {
-            CScnItemModelActData* act =
-                (CScnItemModelActData*)((CScnItemModel*)other)->field_0x1F8;
-            act->transform.mMtx1 = *mtx;
-            act->transform.mFlags |= ml::CAttrTransform::FLAG_0;
+            ml::CAttrTransform* act = &((CScnItemModel*)other)->mTransform;
+            act->mMtx1 = *mtx;
+            act->mFlags |= ml::CAttrTransform::FLAG_0;
         } else {
-            ((CScnItemModelActData*)((CScnItemModel*)other)->field_0x1F8)
-                ->transform.clear();
+            ((CScnItemModel*)other)->mTransform.clear();
         }
         for (u32 i = 0; i < 4; i++) {
             if (self->slots834[i] == 0) {
@@ -1926,7 +1934,7 @@ void  scnImN4UpdateMatFade(CScnItemModelNw4r* self, f32 param) {
         self->field_0x7A4 = (self->field_0x7A4 | 0xC00) & ~0x10000u;
         ((CScnItemModel*)self)->vfuncA4(1);
     }
-    simSetAndPropRate(self, param);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc48(param);
 }
 
 // +0x7EC maru-shadow pointer slot viewed by scnImN4SetMaruPtr (the header
@@ -2158,7 +2166,6 @@ CScnItemModel824* __dt__804871B0(CScnItemModel824* self, int deleting) {
 }
 
 // simProbeVfunc2C: reference-chain busy query (defined in CScnItemModel.cpp).
-extern "C" u32 simProbeVfunc2C(CScnItemModelNw4r* self);
 
 // Object-returning node-name select: mirrors nw4r GetResName()'s
 // early-return-over-an-object shape, which resists MWCC's
@@ -2184,7 +2191,7 @@ static inline StrPtr8048B3F0 NodeStrOf(nw4r::g3d::ResNodeData* data) {
 // hidden flag (flags bit 3). Reports "handled" (1) when the reference chain
 // answers the query first or no entry matches.
 int  scnImN4GetHidByNm(CScnItemModelNw4r* self, const char* name) {
-    if (simProbeVfunc2C(self) != 0) {
+    if (((CScnItemModel*)self)->CScnItemModel::vfunc2C((u32)name) != 0) {
         return 1;
     }
     CScnItemModel824Entry* it = (CScnItemModel824Entry*)self->member824.field_0;
@@ -2270,7 +2277,7 @@ const char*  scnImN4GetNodeName(CScnItemModelNw4r* self, u32 index) {
 // when the new value differs from the current flag (xor test), rewrite the
 // flag and notify via the vtable-0xA4 virtual.
 void  scnImN4SetNodeVis(CScnItemModelNw4r* self, u32 index, u32 value) {
-    simNotifyVfunc30((CScnItemModel*)self, index, value);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc30(index, value);
     CScnItemModel824Entry* entries =
         (CScnItemModel824Entry*)self->member824.field_0;
     nw4r::g3d::ResNode node = nw4r::g3d::ResMdl(self->field_0x146C)
@@ -2295,7 +2302,7 @@ void  scnImN4SetNodeVis(CScnItemModelNw4r* self, u32 index, u32 value) {
 // named by the +0x824 entry table and return its hidden flag (entry flags
 // bit 3); 0 when the node is absent.
 u32  scnImN4GetHidByIx(CScnItemModelNw4r* self, u32 index) {
-    if (simProbeVfunc34(self, index) != 0) {
+    if (((CScnItemModel*)self)->CScnItemModel::vfunc34(index) != 0) {
         return 1;
     }
     CScnItemModel824Entry* entry =
@@ -2463,7 +2470,7 @@ void  scnImN4SyncVisFlg(CScnItemModelNw4r* self, u32 param) {
     if (param == bit21) {
         return;
     }
-    simSetFlag200000(self, param);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc84(param);
     volatile u32* f7a4 = (volatile u32*)&self->field_0x7A4;
     u32 flags = *f7a4;
     u32 flags8 = self->field_0x7A8;
@@ -2507,7 +2514,7 @@ void  scnImN4SyncCamFlg(CScnItemModelNw4r* self, u32 param) {
     if (param == bit8) {
         return;
     }
-    simSetFlag7A8_100(self, param);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc80(param);
     volatile u32* f7a4 = (volatile u32*)&self->field_0x7A4;
     u32 flags = *f7a4;
     u32 flags8 = self->field_0x7A8;
@@ -2566,7 +2573,7 @@ static inline CScnItemModelNw4rName resolveNodeName(
 // dead second check reusing the first compare's CR flags); on a name match,
 // syncs flag bit 3 to `flag` and notifies via the vtable-0xA4 virtual.
 void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
-    simNotifyVfunc28((CScnItemModel*)self, (u32)name, flag);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc28((u32)name, flag);
     CScnItemModel824Entry* entry =
         (CScnItemModel824Entry*)self->member824.field_0;
     while (entry != (CScnItemModel824Entry*)self->member824.field_0 +
@@ -2599,7 +2606,7 @@ void  scnImN4SetNodeHid(CScnItemModelNw4r* self, const char* name, u32 flag) {
 void  scnImN4SetBit27(CScnItemModelNw4r* self, u32 enable) {
     u32 v = (self->field_0x7A4 >> 27) & 1;
     if (enable == v) return;
-    simSetFlag8000000(self, enable);
+    ((CScnItemModel*)self)->CScnItemModel::vfunc88(enable);
 }
 
 void* scnImN4AllocFromBuf(u8* self, unsigned int size) {
@@ -2636,8 +2643,8 @@ extern "C" CScnItemModelNw4r* __ct__CScnItemModelNw4r(
     cvtA.hi = 0x43300000u;
     cvtB.hi = 0x43300000u;
 
-    __ct__CScnItemModel((CScnItemModel*)self, (CScnItemModelOwner*)pSrc,
-                        (u32)resFileData);
+    __ct__13CScnItemModelFP4CScnUl((CScnItemModel*)self, (CScn*)pSrc,
+                                   (u32)resFileData);
 
     // Vtable anchors + model resource pointer.
     u8* vt = (u8*)lbl_eu_8056DE80;
@@ -3309,19 +3316,21 @@ extern "C" void ExecCallback_DRAW_XLU__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6
 extern "C" void __dt__Q34nw4r3g3d15IScnObjCallbackFv();
 extern "C" void __dt__Q34nw4r3g3d18ICalcWorldCallbackFv();
 extern "C" void CfObjectMove_getStatusBit1678();
-extern "C" void simGetRate858();
-extern "C" void simVtableTrue();
-extern "C" void simGetValue7E4();
+// Inherited CScnItemModel slots, named until the stage 2 conversion makes
+// this a real vtable (docs/orchestrator_followups.md, SCNITEM-VT).
+extern "C" void vfunc4C__13CScnItemModelFv();
+extern "C" void vfuncBC__13CScnItemModelFv();
+extern "C" void getResData__13CScnItemModelFv();
 extern "C" void calcView__8CScnItemFv(); // weak CScnItem default (CScnItem.hpp)
 extern "C" u32 lbl_eu_8056DE80[386] = {
     (u32)&lbl_eu_806624C0, 0x00000000, (u32)&__dt__17CScnItemModelNw4rFv, (u32)&scnImN4UpdateVis, (u32)&calcView__8CScnItemFv, (u32)&scnImN4UpdateXform,
-    (u32)&scnImN4GetResName, (u32)&simGetValue7E4, (u32)&scnImN4GetTblCnt, (u32)&scnImN4GetNodeName, (u32)&scnImN4SetNodeHid, (u32)&scnImN4GetHidByNm,
+    (u32)&scnImN4GetResName, (u32)&getResData__13CScnItemModelFv, (u32)&scnImN4GetTblCnt, (u32)&scnImN4GetNodeName, (u32)&scnImN4SetNodeHid, (u32)&scnImN4GetHidByNm,
     (u32)&scnImN4SetNodeVis, (u32)&scnImN4GetHidByIx, (u32)&scnImN4FindNodeByName, (u32)&scnImN4MtxByName, (u32)&scnImN4MtxByIdx, (u32)&scnImN4NodeIdByNm,
-    (u32)&scnImN4UpdateMatFade, (u32)&simGetRate858, (u32)&scnImN4SetMaruPtr, (u32)&CfObjectMove_getStatusBit1678, (u32)&scnImN4MouthFnA, (u32)&scnImN4MouthFnB,
+    (u32)&scnImN4UpdateMatFade, (u32)&vfunc4C__13CScnItemModelFv, (u32)&scnImN4SetMaruPtr, (u32)&CfObjectMove_getStatusBit1678, (u32)&scnImN4MouthFnA, (u32)&scnImN4MouthFnB,
     (u32)&scnImN4GetMouth08, (u32)&scnImN4FwdEyeAnim, (u32)&scnImN4GetChainV24, (u32)&scnImN4LookBind, (u32)&scnImN4LookRel, (u32)&scnImN4HasAttach,
     (u32)&scnImN4BindParent, (u32)&scnImN4RebindRes, (u32)&scnImN4SyncCamFlg, (u32)&scnImN4SyncVisFlg, (u32)&scnImN4SetBit27, (u32)&scnImN4OnMatArg,
     (u32)&scnImN4CheckMat, (u32)&scnImN4CopyBlk76C, (u32)&scnImN4OnMatAct, (u32)&scnImN4SyncMatCol, (u32)&scnImN4ResetAnims, (u32)&scnImN4RefreshVis,
-    (u32)&scnImN4GetEffAct, (u32)&scnImN4LinkGrpA, (u32)&scnImN4LinkGrpB, (u32)&scnImN4SetTevSwap, (u32)&scnImN4UnlinkChain, (u32)&simVtableTrue,
+    (u32)&scnImN4GetEffAct, (u32)&scnImN4LinkGrpA, (u32)&scnImN4LinkGrpB, (u32)&scnImN4SetTevSwap, (u32)&scnImN4UnlinkChain, (u32)&vfuncBC__13CScnItemModelFv,
     (u32)&scnImN4LinkList2, (u32)&scnImN4FwdByName, (u32)&scnImN4UnlinkOth, (u32)&scnImN4Teardown, (u32)&scnImN4SyncScale, (u32)&scnImN4BuildNodeA,
     (u32)&scnImN4BuildNodeB, (u32)&lbl_eu_806624C0, 0xFFFFEB9C, (u32)&scnImN4CbDtorA, (u32)&scnImN4CbPose, (u32)&scnImN4CbFeedLook,
     (u32)&scnImN4CbWorldMtx, (u32)&lbl_eu_806624C0, 0xFFFFEB98, (u32)&scnImN4CbDtorB, (u32)&scnImN4CbXform, (u32)&ExecCallback_CALC_MAT__Q34nw4r3g3d15IScnObjCallbackFQ44nw4r3g3d6ScnObj6TimingPQ34nw4r3g3d6ScnObjUlPv,

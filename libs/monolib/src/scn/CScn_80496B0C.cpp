@@ -3,6 +3,7 @@
 
 #include <harness_catalog.h>
 #include "monolib/scn/CScn.hpp"
+#include "libs/monolib/src/scn/CScn_80496B0C.hpp"
 #include <string.h>
 
 #include "nw4r/g3d/res/g3d_resmdl.h"
@@ -132,59 +133,6 @@ struct CScnModel80496B0C {
     nw4r::g3d::ResMdlData* field_0x146C;   // +0x146C
     char field_0x1470[0x147C - 0x1470];    // +0x1470
     CScnAnmChr80496B0C* field_0x147C;      // +0x147C
-};
-
-// Leaf node reached via child->field_0x84: one chr-animation binding record.
-struct CScnNode80496B0C {
-    s16 field_0x0;                        // +0x00 bind index
-    u16 field_0x2;                        // +0x02 flags
-    f32 field_0x4;                        // +0x04
-    f32 field_0x8;                        // +0x08
-    f32 field_0xC;                        // +0x0C normalized weight
-    VTarget* field_0x10;                  // +0x10 animation object
-    u32 field_0x14;                       // +0x14 id
-    CScnItemAnim* field_0x18;             // +0x18 owning item anim
-    f32 field_0x1C;                       // +0x1C
-    f32 field_0x20;                       // +0x20 anm scale factor
-    f32 field_0x24;                       // +0x24
-    u16 field_0x28;                       // +0x28 counter stamp
-};
-
-// Child object: node pointers at +0x84 / +0x88 / +0x8C plus anim/scale state.
-struct CScnChild80496B0C {
-    CScnNode80496B0C elems[3];            // +0x00 binding records
-    CScnNode80496B0C* field_0x84[3];      // +0x84 (node-binding slots)
-    s16 field_0x90;                       // +0x90
-    s16 field_0x92;                       // +0x92
-    s16 field_0x94;                       // +0x94
-    s16 field_0x96;                       // +0x96
-    nw4r::g3d::AnmObjChrBlend* field_0x98; // +0x98
-    ml::CVec3 field_0x9C;                 // +0x9C
-    nw4r::g3d::ResMdlData* field_0xA8;    // +0xA8
-    CScn80496B0C* field_0xAC;             // +0xAC
-};
-
-
-// Root object: two embedded child objects at +0x10/+0xC0 whose addresses are
-// cached in field_0x8/field_0xC, plus the ResMdl / animation handles.
-struct CScn80496B0C {
-    CScn* field_0x0;                      // +0x00
-    CScnModel80496B0C* field_0x4;         // +0x04
-    CScnChild80496B0C* field_0x8;         // +0x08
-    CScnChild80496B0C* field_0xC;         // +0x0C
-    CScnChild80496B0C field_0x10;         // +0x10
-    CScnChild80496B0C field_0xC0;         // +0xC0
-    f32 field_0x170;                      // +0x170
-    f32 field_0x174;                      // +0x174
-    f32 field_0x178;                      // +0x178
-    u16 field_0x17C;                      // +0x17C
-    u16 field_0x17E;                      // +0x17E
-    char field_0x180[0x1CC - 0x180];      // +0x180
-    nw4r::g3d::AnmObjChrBlend* field_0x1CC; // +0x1CC
-    nw4r::g3d::ResMdl field_0x1D0;        // +0x1D0
-    CScnAnmChr80496B0C* field_0x1D4;      // +0x1D4
-    s32 field_0x1D8;                      // +0x1D8
-    VTarget* field_0x1DC[4];              // +0x1DC model listener slots
 };
 
 // In-unit helpers (bodies recovered later; noinline keeps the call sites as
@@ -511,69 +459,32 @@ extern "C" void scn80496UpdateCrossfade(CScn80496B0C* self) {
     scn80496StepBlendWeight(fade, 1.0f - weight);
 }
 
-// Child-object initializer: zeroes the three node-binding slots and the
-// anim/scale state, then stamps the per-slot ids 0/1/2. C linkage keeps the
-// retail reloc name verbatim (the ctor call sites use the unmangled name).
-CScnChild80496B0C* scn80496ResetChildElems(CScnChild80496B0C* self) {
-    // Pointer-walk do-while with the increment inside the condition: the
-    // SDK loop shape MWCC emits without unrolling (MWCC_CASES).
-    CScnNode80496B0C* it = self->elems;
-    do {
-        it->field_0x2 = 0;
-        it->field_0x14 = 0;
-    } while (++it < &self->elems[3]);
-
-    self->field_0x90 = 0;
-    self->field_0x92 = 0;
-    self->field_0x94 = 0;
-    self->field_0x96 = 0;
-    self->field_0x98 = 0;
-    self->field_0x9C.x = 0.0f;
-    self->field_0x9C.y = 0.0f;
-    self->field_0x9C.z = 0.0f;
-    self->field_0xA8 = 0;
-    self->field_0xAC = 0;
-    memset((void*)self, 0, 0x84);
-    memset((void*)&self->field_0x84, 0, 0xC);
-    self->elems[0].field_0x0 = 0;
-    self->elems[1].field_0x0 = 1;
-    self->elems[2].field_0x0 = 2;
-    return self;
-}
-
 // Child-object destructor: detaches the three bound nodes from the chr-blend,
 // releases their animation objects, and zeroes the anim state; frees the
 // object itself when the MWCC delete flag is set (`flags > 0`).
-CScnChild80496B0C* __dt__80497FEC(CScnChild80496B0C* self, int flags) {
+inline CScnChild80496B0C::~CScnChild80496B0C() {
     u32 i;
     CScnChild80496B0C* it;
     CScnNode80496B0C* node;
-    if (self != 0) {
-        it = self;
-        i = 0;
-        do {
-            node = it->field_0x84[0];
-            if (node != 0) {
-                if (node->field_0x10 != 0) {
-                    self->field_0x98->Detach(self->field_0x90 * 3 +
-                                             node->field_0x0);
-                    self->field_0x92--;
-                    node->field_0x10->v11();
-                    ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
-                    node->field_0x10 = 0;
-                }
-                node->field_0x18 = 0;
-                it->field_0x84[0] = 0;
-                self->field_0x9C = ml::CVec3::zero;
+    it = this;
+    i = 0;
+    do {
+        node = it->field_0x84[0];
+        if (node != 0) {
+            if (node->field_0x10 != 0) {
+                field_0x98->Detach(field_0x90 * 3 + node->field_0x0);
+                field_0x92--;
+                node->field_0x10->v11();
+                ((nw4r::g3d::G3dObj*)node->field_0x10)->Destroy();
+                node->field_0x10 = 0;
             }
-            i++;
-            it = (CScnChild80496B0C*)((u8*)it + 4);
-        } while (i < 3);
-        if (flags > 0) {
-            ::operator delete(self);
+            node->field_0x18 = 0;
+            it->field_0x84[0] = 0;
+            field_0x9C = ml::CVec3::zero;
         }
-    }
-    return self;
+        i++;
+        it = (CScnChild80496B0C*)((u8*)it + 4);
+    } while (i < 3);
 }
 
 // Removes the binding whose item-anim tag matches (or, when tag is 0, the
@@ -985,39 +896,7 @@ inline void ScnReleaseChild(CScnChild80496B0C* self, CScnChild80496B0C* walk,
 // Root-object destructor: tears down both embedded children's node bindings
 // (the +0xC0 child first, the +0x10 child second) and frees the object
 // itself when flags > 0.
-CScn80496B0C* __dt__80496BB4(CScn80496B0C* self, int flags) {
-    // Locals declared so MWCC allocates node/walk/counter like retail.
-    CScnNode80496B0C* node;
-    CScn80496B0C* walk;
-    u32 i;
-    if (self != 0) {
-        // MWCC keeps the embedded-child address checks (addic.) from the
-        // inlined release helper's defensive null test.
-        if ((&self->field_0xC0) != 0) {
-            for (i = 0, walk = self; i < 3;
-                 i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
-                node = walk->field_0xC0.field_0x84[0];
-                if (node != 0) {
-                    ScnReleaseChild(&self->field_0xC0, &walk->field_0xC0, node);
-                }
-            }
-        }
-        if ((&self->field_0x10) != 0) {
-            for (i = 0, walk = self; i < 3;
-                 i++, walk = (CScn80496B0C*)((u8*)walk + 4)) {
-                node = walk->field_0x10.field_0x84[0];
-                if (node != 0) {
-                    ScnReleaseChild(&self->field_0x10, &walk->field_0x10, node);
-                }
-            }
-        }
-        if (flags > 0) {
-            ::operator delete(self);
-        }
-    }
-    return self;
-}
-
+CScn80496B0C::~CScn80496B0C() {}
 
 // Tears down both children's node bindings (same release sequence as the child
 // destructor, inlined for the two embedded children) and destroys the shared
@@ -1217,28 +1096,45 @@ u32 scn80496BindChrAnmPack(CScn80496B0C* self, CScnItemAnim* anim, int index, u3
 // Root-object constructor: zeroes the header, initializes both embedded
 // child objects, fills the anim/scale state, then caches the child
 // addresses in field_0x8/field_0xC.
-CScn80496B0C* __ct__80496B0C(CScn80496B0C* obj) {
-    obj->field_0x0 = 0;
-    obj->field_0x4 = 0;
-    obj->field_0x8 = 0;
-    obj->field_0xC = 0;
-    scn80496ResetChildElems(&obj->field_0x10);
-    scn80496ResetChildElems(&obj->field_0xC0);
-    obj->field_0x170 = 0.0f;
-    obj->field_0x174 = 0.0f;
-    obj->field_0x178 = 1.0f;
-    obj->field_0x17C = 0;
-    obj->field_0x17E = 0;
-    obj->field_0x1CC = 0;
-    obj->field_0x1D0 = nw4r::g3d::ResMdl(NULL);
-    obj->field_0x1D4 = 0;
-    obj->field_0x1D8 = -1;
+CScn80496B0C::CScn80496B0C()
+    : field_0x0(0), field_0x4(0), field_0x8(0), field_0xC(0),
+      field_0x170(0.0f), field_0x174(0.0f), field_0x178(1.0f),
+      field_0x17C(0), field_0x17E(0), field_0x1CC(0), field_0x1D4(0),
+      field_0x1D8(-1) {
     for (int i = 0; i < 4; i++) {
-        obj->field_0x1DC[i] = 0;
+        field_0x1DC[i] = 0;
     }
-    obj->field_0x8 = &obj->field_0x10;
-    obj->field_0xC = &obj->field_0xC0;
-    return obj;
+    field_0x8 = &field_0x10;
+    field_0xC = &field_0xC0;
+}
+
+// Child-object initializer: zeroes the three node-binding slots and the
+// anim/scale state, then stamps the per-slot ids 0/1/2. C linkage keeps the
+// retail reloc name verbatim (the ctor call sites use the unmangled name).
+CScnChild80496B0C::CScnChild80496B0C() {
+    // Pointer-walk do-while with the increment inside the condition: the
+    // SDK loop shape MWCC emits without unrolling (MWCC_CASES).
+    CScnNode80496B0C* it = elems;
+    do {
+        it->field_0x2 = 0;
+        it->field_0x14 = 0;
+    } while (++it < &elems[3]);
+
+    field_0x90 = 0;
+    field_0x92 = 0;
+    field_0x94 = 0;
+    field_0x96 = 0;
+    field_0x98 = 0;
+    field_0x9C.x = 0.0f;
+    field_0x9C.y = 0.0f;
+    field_0x9C.z = 0.0f;
+    field_0xA8 = 0;
+    field_0xAC = 0;
+    memset(elems, 0, sizeof(elems));
+    memset(field_0x84, 0, sizeof(field_0x84));
+    elems[0].field_0x0 = 0;
+    elems[1].field_0x0 = 1;
+    elems[2].field_0x0 = 2;
 }
 
 // Binds the model's named ResNode id into the root (or -1 when the name is

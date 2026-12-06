@@ -50,7 +50,6 @@ public:
     void stepProbe();
     void stepLoad();
     void stepSetup();
-    void stepNone();
     void stepUpdate();
     void scanPlayers();
 

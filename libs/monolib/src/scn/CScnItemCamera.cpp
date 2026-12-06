@@ -411,27 +411,13 @@ extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
 }
 
 CScnItemCamera::CScnItemCamera(CScn* pParent, const char* name)
-    : CScnItem(pParent, 4) {
+    : CScnItem(pParent, 4), mIndex(-1), mName(name),
+      mCamParam0(sCamDefaultFloats[0]), mCamParam1(sCamDefaultFloats[1]),
+      mCamParam2(sCamDefaultFloats[2]), mDepthNear(0.0f), mDepthMid(0.0f),
+      mDepthFarNear(0.0f), mDepthFar(0.0f), mUnk1DC(0), mFovY(30.0f),
+      mNearZ(0.1f), mFarZ(85000.0f), mUnk1F4(4.0f) {
     CScnItemCamera* obj = this;
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
-
-    obj->mIndex = -1;
-    obj->mNameLen = strlen(name);
-    strcpy(obj->mName, name);
-
-    obj->mTransform.mFlags = 0;
-    obj->mCamParam0 = sCamDefaultFloats[0];
-    obj->mCamParam1 = sCamDefaultFloats[1];
-    obj->mCamParam2 = sCamDefaultFloats[2];
-    obj->mDepthNear = 0.0f;
-    obj->mDepthMid = 0.0f;
-    obj->mDepthFarNear = 0.0f;
-    obj->mDepthFar = 0.0f;
-    cam->mUnk1DC = 0;
-    cam->mFovY = 30.0f;
-    cam->mNearZ = 0.1f;
-    cam->mFarZ = 85000.0f;
-    cam->mUnk1F4 = 4.0f;
 
     // Plain builtin casts: MWCC's u16->f32 conversion emits the retail
     // stw/stw/lfd/lfd/fsubs 2^52 idiom directly (manual union helpers add an

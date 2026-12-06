@@ -14,9 +14,10 @@ namespace ml{
             FLAG_USE_ZXY = 1 << 3
         };
 
-        CAttrTransform(){
-            clear();
-        }
+        // Retail owners (CScnItemCamera, CScnItemModel) store only mFlags = 0
+        // at the member's place in their ctors and call clear() later in
+        // the ctor body, so the inline ctor sets just the flags.
+        CAttrTransform() : mFlags(0) {}
 
         void clear();
         void update();

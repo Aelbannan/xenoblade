@@ -6598,11 +6598,11 @@ monolib/src/scn/CScnItemLightNw4r.cpp:
 	.rodata     start:0x80523ECC end:0x80523ED8
 
 monolib/src/scn/CScnItemModel.cpp:
-	.data	start:0x8056DD70 end:0x8056DE80
+	.data	start:0x8056DD70 end:0x8056DE50
 	.text	start:0x804864F8 end:0x8048A0DC
 	.sdata2     start:0x8066a8c0 end:0x8066a8d0
 monolib/src/scn/CScnItemModelNw4r.cpp:
-	.data	start:0x8056DE80 end:0x8056E488
+	.data	start:0x8056DE50 end:0x8056E488
 	.sbss	start:0x806658D8 end:0x806658E8
 	.text	start:0x8048A0DC end:0x8048FE08
 	.sdata2     start:0x8066a8e0 end:0x8066a930

@@ -1255,7 +1255,7 @@ void MdlDyn_UpdateAnimSpeed(CMdlDynModelRef* self) {
         scale = lbl_eu_8066B3D4;
     }
     s32 flag = 0;
-    f32 t = scale * Scn_GetFrameDelta(self->field_0x4->field_04);
+    f32 t = scale * Scn_GetFrameDelta(self->field_0x4->mParent);
     // retail compares the counter as signed (cmpi) here
     if (t == lbl_eu_8066B3D0 && (s32)self->field_0x4->value7E8 == 1) {
         flag = 1;

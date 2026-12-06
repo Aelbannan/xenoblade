@@ -27,6 +27,9 @@
 // Used as a base or member by CScnEnvLgtCtrl and CVirtualLightObj.
 class CScnEnvLgtData {
 public:
+    CScnEnvLgtData();
+    ~CScnEnvLgtData();
+
     // 8 CLight objects (0x40 bytes each).
     CLight mLights[8];
     // 8 nw4r::g3d::LightObj objects (0x44 bytes each).
@@ -58,17 +61,10 @@ public:
     void ClearLights();
 };
 
-// CScnEnvLgtData constructor.
-//
-// Constructs 8 CLight and 8 nw4r::g3d::LightObj sub-objects in place,
-// initializes all float fields to 0/1 defaults, clears FLAG_ENABLE_LIGHT
-// on every LightObj, and wires each CLight.mpLightObj to its paired
-// LightObj. Resets mActiveLightCount to 0.
-//
-// Marked extern "C" so the compiler emits the address-anchored
-// __ct__804BF5A0 symbol (the class has no vtable/RTTI to anchor a
-// normal C++ mangled name).
-extern "C" void __ct__804BF5A0(CScnEnvLgtData* self);
+// CScnEnvLgtData() constructs the 8 CLight and 8 LightObj sub-objects,
+// sets the float defaults, disables every LightObj and wires each CLight to
+// its LightObj. ~CScnEnvLgtData() destroys the two arrays. Both are defined
+// in code_804BF59C.cpp; CScnItemModel embeds one at +0x31C.
 
 // ---------------------------------------------------------------------------
 // No-op constructor for trivial sub-object initialization via __construct_array.

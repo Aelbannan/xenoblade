@@ -1,12 +1,78 @@
 #pragma once
 
 #include <types.h>
+#include "monolib/math/CVec3.hpp"
+#include "nw4r/g3d/res/g3d_resmdl.h"
 
 class CScn;
 class CScnItemAnim;
 struct CScn80496B0C;
 struct CScnModel80496B0C;
-namespace ml { struct CVec3; }
+struct CScnChild80496B0C;
+struct CScnNode80496B0C;
+struct CScnAnmChr80496B0C;
+struct VTarget;
+namespace nw4r { namespace g3d { class AnmObjChrBlend; } }
+
+// Leaf node reached via child->field_0x84: one chr-animation binding record.
+struct CScnNode80496B0C {
+    s16 field_0x0;                        // +0x00 bind index
+    u16 field_0x2;                        // +0x02 flags
+    f32 field_0x4;                        // +0x04
+    f32 field_0x8;                        // +0x08
+    f32 field_0xC;                        // +0x0C normalized weight
+    VTarget* field_0x10;                  // +0x10 animation object
+    u32 field_0x14;                       // +0x14 id
+    CScnItemAnim* field_0x18;             // +0x18 owning item anim
+    f32 field_0x1C;                       // +0x1C
+    f32 field_0x20;                       // +0x20 anm scale factor
+    f32 field_0x24;                       // +0x24
+    u16 field_0x28;                       // +0x28 counter stamp
+};
+
+// Child object: node pointers at +0x84 / +0x88 / +0x8C plus anim/scale state.
+struct CScnChild80496B0C {
+    CScnChild80496B0C();  // retail body walks elems itself (no node ctor)
+    ~CScnChild80496B0C(); // releases the bound nodes (inlined into ~CScn80496B0C)
+
+    CScnNode80496B0C elems[3];            // +0x00 binding records
+    CScnNode80496B0C* field_0x84[3];      // +0x84 (node-binding slots)
+    s16 field_0x90;                       // +0x90
+    s16 field_0x92;                       // +0x92
+    s16 field_0x94;                       // +0x94
+    s16 field_0x96;                       // +0x96
+    nw4r::g3d::AnmObjChrBlend* field_0x98; // +0x98
+    ml::CVec3 field_0x9C;                 // +0x9C
+    nw4r::g3d::ResMdlData* field_0xA8;    // +0xA8
+    CScn80496B0C* field_0xAC;             // +0xAC
+};
+
+
+// Root object: two embedded child objects at +0x10/+0xC0 whose addresses are
+// cached in field_0x8/field_0xC, plus the ResMdl / animation handles.
+struct CScn80496B0C {
+    CScn80496B0C();
+    ~CScn80496B0C();
+
+    CScn* field_0x0;                      // +0x00
+    CScnModel80496B0C* field_0x4;         // +0x04
+    CScnChild80496B0C* field_0x8;         // +0x08
+    CScnChild80496B0C* field_0xC;         // +0x0C
+    CScnChild80496B0C field_0x10;         // +0x10
+    CScnChild80496B0C field_0xC0;         // +0xC0
+    f32 field_0x170;                      // +0x170
+    f32 field_0x174;                      // +0x174
+    f32 field_0x178;                      // +0x178
+    u16 field_0x17C;                      // +0x17C
+    u16 field_0x17E;                      // +0x17E
+    char field_0x180[0x1CC - 0x180];      // +0x180
+    nw4r::g3d::AnmObjChrBlend* field_0x1CC; // +0x1CC
+    nw4r::g3d::ResMdl field_0x1D0;        // +0x1D0
+    CScnAnmChr80496B0C* field_0x1D4;      // +0x1D4
+    s32 field_0x1D8;                      // +0x1D8
+    VTarget* field_0x1DC[4];              // +0x1DC model listener slots
+};
+
 
 // Canonical declarations for the free helpers defined by
 // libs/monolib/src/scn/CScn_80496B0C.cpp. MWCC gives these C++ linkage names;

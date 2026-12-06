@@ -414,7 +414,9 @@ void ModelDispInitPoseSlots(CModelDisp* self) {
 }
 #pragma pop
 
-int simVtableFalse3(void* self) { return 0; }
+// CScnItemModel slot 0xC4 default: retail keeps this TU's copy (see
+// CScnItemModel.hpp).
+int CScnItemModel::vfuncC4(void* res, u32 bdat, u32 arg) { return 0; }
 
 // Retail 0x801FCAC8: for each active slot, restart its chain buffer once
 // (guarded by the signed countdown at +0x550), then flush it via
@@ -535,7 +537,9 @@ __declspec(noinline) void ModelDispRebindSlot(CModelDisp* self, s32 enable, s32 
 }
 #pragma pop
 
-int simVtableFalse4(void* self) { return 0; }
+// CScnItemModel slot 0xC8 default: retail keeps this TU's copy (see
+// CScnItemModel.hpp).
+int CScnItemModel::vfuncC8(void* arg) { return 0; }
 
 #pragma push
 #pragma optimize_for_size on

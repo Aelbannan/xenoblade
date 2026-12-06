@@ -3,6 +3,7 @@
 #include <types.h>
 #include <monolib/math.hpp>
 #include <monolib/scn/CScnItem.hpp>
+#include <monolib/util/FixStr.hpp>
 
 /**
  * Frustum-plane slot stored in the two camera arrays (0x10 bytes).
@@ -32,13 +33,12 @@ public:
 
     virtual void update();                          // 0x0C (empty)
     virtual void apply();                           // 0x14 (retail ScnCamViewReg)
-    virtual const char* getName() { return mName; } // 0x18
+    virtual const char* getName() { return mName.c_str(); } // 0x18
     virtual bool testSphere(const void* sphere) = 0; // 0x20
     virtual void rebuild();                         // 0x24 (retail ScnCamRebuild)
 
     s32 mIndex;                                  // 0x0C = -1
-    char mName[0x40];                            // 0x10 - string name
-    u32 mNameLen;                                // 0x50 - strlen of mName
+    ml::FixStr<64> mName;                        // 0x10 - name (length at 0x50)
 
     ml::CAttrTransform mTransform;               // 0x54 - embedded transform (0xE0 bytes)
     // mTransform.mFlags at 0x134: init 0, then ORed with FLAG_USE_ZXY (0x8)

@@ -645,7 +645,9 @@ void CREvtModelObj::stepSetup() {
     mCallback = static_cast<EvtStep>(&CREvtModelObj::stepUpdate);
 }
 
-void CREvtModelObj::stepNone() {}
+// CScnItemModel slot 0x78 default: retail keeps this TU's copy (see
+// CScnItemModel.hpp).
+void CScnItemModel::vfunc78(void* arg) {}
 
 void CREvtModelObj::stepUpdate() {
     if (mModel != nullptr) {

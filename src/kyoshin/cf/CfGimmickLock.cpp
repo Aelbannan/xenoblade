@@ -5,6 +5,7 @@
 #include "monolib/coli/code_804B2FF0.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/cf/CfGimmickLock.hpp"
+#include "kyoshin/cf/CfBdat.hpp"
 #include <nw4r/math.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/cf/CfGameManager.hpp"  // real static manager accessors
@@ -36,12 +37,15 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
     // Byte offsets into the pointer table (cast through char* -- the label is
     // typed void*[], so bare +0x34 would scale by 4 -> lwz 0xD0).
     u8* colTab = (u8*)gGimmickBdatColumns;
-    u32 vMin = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x34), row);
-    field_6C = *(u16*)&vMin;
-    u32 vMax = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x38), row);
-    field_6E = *(u16*)&vMax;
-    u32 vRes = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x30), row);
-    field_6A = *(u16*)&vRes;
+    BdatValue vMin;
+    vMin.w = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x34), row);
+    field_6C = vMin.h;
+    BdatValue vMax;
+    vMax.w = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x38), row);
+    field_6E = vMax.h;
+    BdatValue vRes;
+    vRes.w = getBdatStringColumnValue(holder, *(const char**)(colTab + 0x30), row);
+    field_6A = vRes.h;
 
     // Four lock-id columns; the shared column-name buffer is patched in place
     // with the per-slot character (index + 0x31).
@@ -54,8 +58,9 @@ cf::CfGimmickLock::CfGimmickLock(int row) {
         *(u16*)((u8*)this + (u32)i * 2 + 0x84) = (u8)(*(u16*)&v);
     }
 
-    u32 vCfg = getBdatStringColumnValue(holder, "rockTYPE", row);
-    field_66 = *(u8*)&vCfg;
+    BdatValue vCfg;
+    vCfg.w = getBdatStringColumnValue(holder, "rockTYPE", row);
+    field_66 = vCfg.b;
 
     CfGimmick_UpdateColliderMatrix();
 

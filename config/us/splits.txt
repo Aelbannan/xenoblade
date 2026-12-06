@@ -1095,7 +1095,7 @@ kyoshin/cf/object/CActorParam.cpp:
 	extabindex  start:0x80029608 end:0x80029824
 	.text       start:0x80175A54 end:0x80180190
 
-	.data        start:0x80531710 end:0x80531BDC
+	.data        start:0x80531710 end:0x80531BE8
 	.rodata        start:0x80503438 end:0x80503448
 	.sdata2        start:0x806677E0 end:0x80667870
 kyoshin/menu/CMenuZeal.cpp:
@@ -1103,7 +1103,7 @@ kyoshin/menu/CMenuZeal.cpp:
 	extabindex  start:0x80029824 end:0x80029890
 	.text       start:0x80180190 end:0x80181374
 
-	.data        start:0x80531BDC end:0x80531ce8
+	.data        start:0x80531BE8 end:0x80531ce8
 	.rodata        start:0x80503448 end:0x805036c8
 	.sbss        start:0x80664298 end:0x806642a8
 	.sdata        start:0x80662440 end:0x80662448

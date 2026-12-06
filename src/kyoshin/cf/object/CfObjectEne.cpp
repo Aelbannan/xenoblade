@@ -723,11 +723,6 @@ bmCheck:
 
 
 
-// CActorState setObjStateBit3: unk4 is the Move subobject (this+0x3E9C); slot
-// +0x38 = CObjectState::setStateBitMask3.
-void cf::CActorState::CActorState_setObjStateBit3() {
-    reinterpret_cast<cf::CObjectState*>(this->unk4)->setStateBitMask3();
-}
 
 
 

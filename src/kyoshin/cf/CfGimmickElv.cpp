@@ -61,25 +61,31 @@ CfGimmickElv::CfGimmickElv(int row) {
     void* holder = CfBdat::spCurElvGmFileData;
     field_64 = row;
 
-    u32 gimId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
-    mEventFlag = *(u16*)&gimId;
-    u32 msgId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
-    field_6A = *(u16*)&msgId;
+    BdatValue gimId;
+    gimId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    mEventFlag = gimId.h;
+    BdatValue msgId;
+    msgId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[12], row);
+    field_6A = msgId.h;
 
     // The rectype column name starts with the area letter.
     char** columns = (char**)gGimmickBdatColumns;
     columns[10][0] = 'A';
-    u32 recTypeA = getBdatStringColumnValue(holder, columns[10], row);
-    field_66 = *(u8*)&recTypeA;
+    BdatValue recTypeA;
+    recTypeA.w = getBdatStringColumnValue(holder, columns[10], row);
+    field_66 = recTypeA.b;
     columns[10][0]++;
-    u32 recTypeB = getBdatStringColumnValue(holder, columns[10], row);
-    mRectypeB = *(u8*)&recTypeB;
+    BdatValue recTypeB;
+    recTypeB.w = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeB = recTypeB.b;
     columns[10][0]++;
-    u32 recTypeC = getBdatStringColumnValue(holder, columns[10], row);
-    mRectypeC = *(u8*)&recTypeC;
+    BdatValue recTypeC;
+    recTypeC.w = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeC = recTypeC.b;
     columns[10][0]++;
-    u32 recTypeD = getBdatStringColumnValue(holder, columns[10], row);
-    mRectypeD = *(u8*)&recTypeD;
+    BdatValue recTypeD;
+    recTypeD.w = getBdatStringColumnValue(holder, columns[10], row);
+    mRectypeD = recTypeD.b;
 
     CfGimmick_LoadBdatAreaPosIndexed(this, &field_04.x, bdat, &holder, 0);
     CfGimmick_LoadBdatAreaRotationIndexed(this, &field_10.x, bdat, &holder, 0);
@@ -96,34 +102,46 @@ CfGimmickElv::CfGimmickElv(int row) {
 
     CfGimmick_UpdateColliderMatrix();
 
-    u32 mapObj = getBdatStringColumnValue(holder, "mapObj", row);
-    field_68 = *(u16*)&mapObj;
-    u32 liftLod = getBdatStringColumnValue(holder, "LIFTLOD", row);
-    mLod[0] = *(u8*)&liftLod;
-    u32 shutterALod = getBdatStringColumnValue(holder, "shtALOD", row);
-    mLod[1] = *(u8*)&shutterALod;
-    u32 shutterBLod = getBdatStringColumnValue(holder, "shtBLOD", row);
-    mLod[2] = *(u8*)&shutterBLod;
-    u32 switchLod = getBdatStringColumnValue(holder, "swtLOD", row);
-    mLod[3] = *(u8*)&switchLod;
+    BdatValue mapObj;
+    mapObj.w = getBdatStringColumnValue(holder, "mapObj", row);
+    field_68 = mapObj.h;
+    BdatValue liftLod;
+    liftLod.w = getBdatStringColumnValue(holder, "LIFTLOD", row);
+    mLod[0] = liftLod.b;
+    BdatValue shutterALod;
+    shutterALod.w = getBdatStringColumnValue(holder, "shtALOD", row);
+    mLod[1] = shutterALod.b;
+    BdatValue shutterBLod;
+    shutterBLod.w = getBdatStringColumnValue(holder, "shtBLOD", row);
+    mLod[2] = shutterBLod.b;
+    BdatValue switchLod;
+    switchLod.w = getBdatStringColumnValue(holder, "swtLOD", row);
+    mLod[3] = switchLod.b;
     if (mLod[0] != 0) {
         gGimmickPartySlotState[mLod[0] >> 5] &= ~(1 << (mLod[0] & 31));
     }
 
-    u32 switchEf = getBdatStringColumnValue(holder, "switchEF", row);
-    mSwitchEffect = *(u8*)&switchEf;
-    u32 switchSe = getBdatStringColumnValue(holder, "switchSE", row);
-    mSwitchSe = *(u16*)&switchSe;
-    u32 shutterSe = getBdatStringColumnValue(holder, "shtSE", row);
-    mShutterSe = *(u16*)&shutterSe;
-    u32 startSe = getBdatStringColumnValue(holder, "LSSE", row);
-    mLiftStartSe = *(u16*)&startSe;
-    u32 loopSe = getBdatStringColumnValue(holder, "LLSE", row);
-    mLiftLoopSe = *(u16*)&loopSe;
-    u32 endSe = getBdatStringColumnValue(holder, "LESE", row);
-    mLiftEndSe = *(u16*)&endSe;
-    u32 lodStop = getBdatStringColumnValue(holder, "LODSTOP", row);
-    u16 stop = *(u16*)&lodStop;
+    BdatValue switchEf;
+    switchEf.w = getBdatStringColumnValue(holder, "switchEF", row);
+    mSwitchEffect = switchEf.b;
+    BdatValue switchSe;
+    switchSe.w = getBdatStringColumnValue(holder, "switchSE", row);
+    mSwitchSe = switchSe.h;
+    BdatValue shutterSe;
+    shutterSe.w = getBdatStringColumnValue(holder, "shtSE", row);
+    mShutterSe = shutterSe.h;
+    BdatValue startSe;
+    startSe.w = getBdatStringColumnValue(holder, "LSSE", row);
+    mLiftStartSe = startSe.h;
+    BdatValue loopSe;
+    loopSe.w = getBdatStringColumnValue(holder, "LLSE", row);
+    mLiftLoopSe = loopSe.h;
+    BdatValue endSe;
+    endSe.w = getBdatStringColumnValue(holder, "LESE", row);
+    mLiftEndSe = endSe.h;
+    BdatValue lodStop;
+    lodStop.w = getBdatStringColumnValue(holder, "LODSTOP", row);
+    u16 stop = lodStop.h;
     if (stop != 0 && mLod[0] != 0) {
         CTaskLOD::updateLODObject(mLod[0], stop);
     }

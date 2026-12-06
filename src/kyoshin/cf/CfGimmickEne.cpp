@@ -55,12 +55,15 @@ CfGimmickEne::CfGimmickEne(int row) {
     field_64 = row;
     CfGimmick_LoadBdatAreaPos(this, &field_04.x, bdat, &holder);
 
-    u32 eneId = getBdatStringColumnValue(holder, "eneID", row);
-    mEneId = *(u16*)&eneId;
-    u32 artsId = getBdatStringColumnValue(holder, "artID", row);
-    mArtsId = *(u16*)&artsId;
-    u32 state = getBdatStringColumnValue(holder, "state", row);
-    mState = *(u8*)&state;
+    BdatValue eneId;
+    eneId.w = getBdatStringColumnValue(holder, "eneID", row);
+    mEneId = eneId.h;
+    BdatValue artsId;
+    artsId.w = getBdatStringColumnValue(holder, "artID", row);
+    mArtsId = artsId.h;
+    BdatValue state;
+    state.w = getBdatStringColumnValue(holder, "state", row);
+    mState = state.b;
 
     for (int i = 0; i < 2; i++) {
         u8* lods = i == 0 ? mLod : mLodB;
@@ -72,44 +75,59 @@ CfGimmickEne::CfGimmickEne(int row) {
         for (int j = 0; j < 4; j++) {
             char* name = sGroupColumns[0];
             name[4] = '1' + j;
-            u32 lod = getBdatStringColumnValue(holder, name, row);
-            lods[j] = *(u8*)&lod;
+            BdatValue lod;
+            lod.w = getBdatStringColumnValue(holder, name, row);
+            lods[j] = lod.b;
         }
-        u32 op = getBdatStringColumnValue(holder, sGroupColumns[1], row);
-        mLodOp[i] = *(u8*)&op;
-        u32 rate = getBdatStringColumnValue(holder, sGroupColumns[2], row);
-        mRateTarget[i] = *(u8*)&rate;
-        u32 phase = getBdatStringColumnValue(holder, sGroupColumns[3], row);
-        mLodPhase[i] = *(u8*)&phase;
+        BdatValue op;
+        op.w = getBdatStringColumnValue(holder, sGroupColumns[1], row);
+        mLodOp[i] = op.b;
+        BdatValue rate;
+        rate.w = getBdatStringColumnValue(holder, sGroupColumns[2], row);
+        mRateTarget[i] = rate.b;
+        BdatValue phase;
+        phase.w = getBdatStringColumnValue(holder, sGroupColumns[3], row);
+        mLodPhase[i] = phase.b;
     }
 
-    u32 effect = getBdatStringColumnValue(holder, "EFF", row);
-    mEffect = *(u8*)&effect;
-    u32 se = getBdatStringColumnValue(holder, "SE", row);
-    mSe = *(u16*)&se;
-    u32 envSe = getBdatStringColumnValue(holder, "envSE", row);
-    mEnvSe = *(u16*)&envSe;
-    u32 gimId = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
-    mGimId = *(u16*)&gimId;
+    BdatValue effect;
+    effect.w = getBdatStringColumnValue(holder, "EFF", row);
+    mEffect = effect.b;
+    BdatValue se;
+    se.w = getBdatStringColumnValue(holder, "SE", row);
+    mSe = se.h;
+    BdatValue envSe;
+    envSe.w = getBdatStringColumnValue(holder, "envSE", row);
+    mEnvSe = envSe.h;
+    BdatValue gimId;
+    gimId.w = getBdatStringColumnValue(holder, (const char*)gGimmickBdatColumns[11], row);
+    mGimId = gimId.h;
 
     for (int i = 0; i < 3; i++) {
         sColorColumn[2] = '1' + i;
-        u32 color = getBdatStringColumnValue(holder, sColorColumn, row);
-        mColor[i] = *(u8*)&color;
+        BdatValue color;
+        color.w = getBdatStringColumnValue(holder, sColorColumn, row);
+        mColor[i] = color.b;
     }
 
-    u32 weather = getBdatStringColumnValue(holder, "wet", row);
-    mWeather = *(u8*)&weather;
-    u32 hour = getBdatStringColumnValue(holder, "hour", row);
-    mHour = *(u8*)&hour;
-    u32 delay = getBdatStringColumnValue(holder, "spWF", row);
-    mDelay = *(u16*)&delay;
-    u32 startFrames = getBdatStringColumnValue(holder, "startF", row);
-    mPhaseFrames[0] = *(u16*)&startFrames;
-    u32 waitFrames = getBdatStringColumnValue(holder, "watiF", row);
-    mPhaseFrames[1] = *(u16*)&waitFrames;
-    u32 endFrames = getBdatStringColumnValue(holder, "endF", row);
-    mPhaseFrames[2] = *(u16*)&endFrames;
+    BdatValue weather;
+    weather.w = getBdatStringColumnValue(holder, "wet", row);
+    mWeather = weather.b;
+    BdatValue hour;
+    hour.w = getBdatStringColumnValue(holder, "hour", row);
+    mHour = hour.b;
+    BdatValue delay;
+    delay.w = getBdatStringColumnValue(holder, "spWF", row);
+    mDelay = delay.h;
+    BdatValue startFrames;
+    startFrames.w = getBdatStringColumnValue(holder, "startF", row);
+    mPhaseFrames[0] = startFrames.h;
+    BdatValue waitFrames;
+    waitFrames.w = getBdatStringColumnValue(holder, "watiF", row);
+    mPhaseFrames[1] = waitFrames.h;
+    BdatValue endFrames;
+    endFrames.w = getBdatStringColumnValue(holder, "endF", row);
+    mPhaseFrames[2] = endFrames.h;
 
     if (mState & 4) {
         mMode = 1;

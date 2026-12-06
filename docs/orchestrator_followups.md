@@ -1116,3 +1116,24 @@ matches.
   their RTTI (.sdata), the singleton guards/objects (.sbss) and the pad-type table, so
   initCamControlInstances is built from function-local static camera objects. us splits give
   those pieces to ICamControlRemote.cpp. Left for a camera pass.
+
+Stage 3 (CFI-3, 2026-12-06): CMenuBattleCommu's two manual `__dynamic_cast` calls are
+`dynamic_cast<cf::CfObjectImplPc*>` on the player's +0x38 sub-object, now typed `cf::CfObjectImpl*`
+in the TU's player view (MWCC emits the same direct `__dynamic_cast(p, 0, Pc, CfObjectImpl, 0)`
+call). The extern RTTI declarations are gone (hand_vtable -3). Function results unchanged
+(Init/Move/showBattleCommu were already non-matching for other reasons).
+What stage 3 leaves, and why:
+- IObjectInfo users (CfGimmick, CVision, CChainEffect, CSuddenCommu, cfsys) all share
+  `object/IObjectInfo.hpp`; nothing left to unify there. CfResTboxImpl's hand tables
+  (`lbl_eu_80534F70..`) are the CfGimmickObject / CfObjectTbox vtables and RTTI base lists, part
+  of the CfObject/CfGimmick family, not CfObjectImpl. CMenuArtsSelect hand-builds all four of its
+  base vtables (CTTask<IUIBattle>, IWorkEvent, IScnRender, IObjectInfo at +0x60); converting it is
+  a whole-unit job for general matching.
+- CfGameManager's `DEFINE_POD_DTOR` band (IObjectInfo, CfObjectImpl, Move, Pc, CCharEffect*...)
+  are the EH-cleanup dtor copies of the parked creation sites; they go when those are unparked.
+- Move's open-coded AsinRad warning (`lbl_eu_8052AD88/ADB0`): `ml::math::asin` emits the right
+  weak `@STRING@AsinRad__Q24nw4r4mathFf[@0]` pair, but `__FILE__` comes out "math_triangular.h"
+  where retail says "triangular.h" (same as the FSqrt/"arithmetic.h" note above). Kept open-coded
+  until the nw4r header-name question is settled for all ~50 FSqrt sites at once.
+- CtrlAct holds no CfObjectImpl pieces any more (Ene's vtable/RTTI and the AsinRad strings
+  moved out in 2e).

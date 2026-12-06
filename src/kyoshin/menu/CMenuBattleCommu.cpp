@@ -6,6 +6,7 @@
 #include "kyoshin/cf/CfMapItemManager.hpp"
 #include "kyoshin/CTaskGame.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/device/CDeviceSC.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -266,10 +267,8 @@ draw:
     if (actor2 != 0) {
         u32 id = *actor2->mSub04->getActorId();
         if (testActorStatus(actor2, &id, 0x803) != 0) {
-            CBattleCommuBattleObj* battle = reinterpret_cast<CBattleCommuBattleObj*>(
-                __dynamic_cast(player->mSub38, 0, &__RTTI__Q22cf14CfObjectImplPc,
-                               &__RTTI__Q22cf12CfObjectImpl, 0));
-            if (battle->mState36C == 0) {
+            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSub38);
+            if (battle->mField36C == 0) {
                 return;
             }
         }
@@ -573,10 +572,8 @@ void battleCommuAdvanceAnim80(CMenuBattleCommu* self) {
         u32 id = *actor2->mSub04->getActorId();
         if (testActorStatus(actor2, &id, 0x803) != 0) {
             int isSpecial = 0;
-            CBattleCommuBattleObj* battle = reinterpret_cast<CBattleCommuBattleObj*>(
-                __dynamic_cast(player->mSub38, 0, &__RTTI__Q22cf14CfObjectImplPc,
-                               &__RTTI__Q22cf12CfObjectImpl, 0));
-            s32 state = battle->mState36C;
+            cf::CfObjectImplPc* battle = dynamic_cast<cf::CfObjectImplPc*>(player->mSub38);
+            s32 state = battle->mField36C;
             switch (state) {
             case 1: isSpecial = 1; break;
             case 2: isSpecial = 1; break;

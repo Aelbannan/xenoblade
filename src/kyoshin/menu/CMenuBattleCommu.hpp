@@ -96,9 +96,11 @@ struct CBattleCommuSub374 {
 
 // Minimal view of cf::CfObjectMove for this TU: only the battle sub-object
 // pointer at +0x38 is read.
+namespace cf { class CfObjectImpl; }
+
 struct CBattleCommuPlayer {
     u8 _00[0x38];
-    CBattleCommuBattleObj* mSub38;    // +0x38
+    cf::CfObjectImpl* mSub38;         // +0x38 (CfObject::mSubObj38)
 };
 
 /*
@@ -184,8 +186,6 @@ extern u32 __ptmf_null[3];                  // null pointer-to-member-function
 extern char lbl_eu_8052C1C0[];              // temp CProcess vtable
 extern char lbl_eu_80533638[];              // CMenuBattleCommu composite vtable
 extern u32 gmPauseFlags;                 // global state flags (bit 21 = event busy)
-extern const void* __RTTI__Q22cf14CfObjectImplPc;         // RTTI typeinfo (actor source type)
-extern const void* __RTTI__Q22cf12CfObjectImpl;         // RTTI typeinfo (actor dest type)
 
 // UI sound effect cue (mangles to playUISound__FUl).
 

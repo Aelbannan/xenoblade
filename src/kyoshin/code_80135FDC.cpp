@@ -1653,7 +1653,7 @@ extern "C" u32 LookupItemTypeTable(u32 row) {
         v = *(u16*)&result;
     }
     switch (v) {
-    case 0: v = (u32)lbl_eu_806640F0; break;
+    case 0: v = (u32)::cf::CfBdat::spItmNullListFileData; break;
     case 1: v = (u32)::cf::CfBdat::spItmWpnListFileData; break;
     case 2: v = (u32)::cf::CfBdat::spBtlSkillListFileData; break;
     case 3:

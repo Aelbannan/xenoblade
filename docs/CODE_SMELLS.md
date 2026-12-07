@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 3015 |
 | extern "C" definitions (forced names) | 1666 |
 | `self`/register-style params | 8106 |
-| `void*` (params + locals) | 5994 |
+| `void*` (params + locals) | 5995 |
 | raw pointer offset arithmetic | 1939 |
 | deref-through-cast arithmetic | 335 |
 | inline asm / `register` | 103 |
@@ -462,7 +462,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CTaskREvent.cpp | 1 | 1 | 26 | 6 | 9 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 23 | 8 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 3 | 0 | 40 | 26 | 4 | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 86 | 7 |
 | src/kyoshin/cf/CVision.cpp | 26 | 8 | 21 | 53 | 28 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 30 | 0 |
-| src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 79 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CfBdat.cpp | 7 | 10 | 0 | 80 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCam.cpp | 36 | 103 | 444 | 124 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 35 | 30 |
 | src/kyoshin/cf/CfCamDirectionIntf.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCamEvent.cpp | 16 | 1 | 33 | 13 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
@@ -4056,7 +4056,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 10,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "void_ptr": 79
+  "void_ptr": 80
  },
  "src/kyoshin/cf/CfCam.cpp": {
   "asm_insn_shim": 0,

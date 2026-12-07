@@ -30,7 +30,6 @@ extern void* gpBattleCtrlBdatTable;
 extern u32 gCurFldMapRow;
 extern void* gEveBdatData;
 extern void* gpBdatFetchCache;
-extern void* lbl_eu_806640F0;
 extern void* gQuestBdatTables[0x1C];
 
 // The 28 quest-journal BDAT table names (gQuestTableNameList). The split assigns
@@ -93,9 +92,9 @@ void cf::CfBdat::loadBdatFileTable() {
     }
     if (gEveBdatData != NULL) {
         CBdat::getEntry(3);
-    }
-    if (gEveBdatData != NULL) {
-        mtl::MemManager::deallocate(gEveBdatData);
+        if (gEveBdatData != NULL) {
+            mtl::MemManager::deallocate(gEveBdatData);
+        }
     }
     gEveBdatData = NULL;
     spEveBdatHandle = NULL;
@@ -212,7 +211,7 @@ void* cf::CfBdat::spBtlBuffListFileData;
 void* cf::CfBdat::spFldPointListFileData;
 void* cf::CfBdat::spFldTboxListFileData;
 void* cf::CfBdat::spItmItemListFileData;
-void* lbl_eu_806640F0;
+void* cf::CfBdat::spItmNullListFileData;
 void* cf::CfBdat::spItmWpnListFileData;
 void* cf::CfBdat::spItmEquipListFileData;
 void* cf::CfBdat::spItmCrystalListFileData;
@@ -247,6 +246,15 @@ void* cf::CfBdat::spBtlCrystalNameListFileData;
 void* cf::CfBdat::spMnuItemFileData;
 void* cf::CfBdat::spMnuEveStartFileData;
 void* cf::CfBdat::spMnuEveTableFileData;
+CFileHandle* cf::CfBdat::spEveBdatHandle;
+void* gEveBdatData;
+u32 gCurFldMapRow;
+u32 gCachedFldMapRow;
+float gFldMapRowTimer;
+cf::CfBdat* cf::CfBdat::spInstance;
+// The singleton the event BDAT read reports to. Built by the static
+// initializer: the inline ctor records it in spInstance (no registered dtor).
+cf::CfBdat cf::CfBdat::sInstance;
 
 // us-80142524: drop the cached route table, then fetch name's file pointer.
 extern "C" void bdatFetchCache(const char* name) {
@@ -416,12 +424,37 @@ extern "C" u8 bdatMountValue(int row, int which) {
     return result;
 }
 
+// Name column of an item-family table row. Every caller inlines it, so mwld
+// dead-strips the out-of-line copy; its "name" literal stays in the pool.
+const char* bdatNameColumn(void* table, int row) {
+    return (const char*)getBdatStringColumnValue(table, "name", row);
+}
+
 const char* bdatGetItemName(u16 index) {
-    void* items = ::cf::CfBdat::spItmItemListFileData;
-    getBdatStringColumnValue(items, "name", index);
-    getBdatStringColumnValue(items, "itemType", index);
-    getBdatStringColumnValue(items, "itemID", index);
-    return "\x96\xA2\x92\xE8\x8B\x60\x83\x41\x83\x43\x83\x65\x83\x80";
+    u32 vtype = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemType", index);
+    u32 type = *(u16*)&vtype;
+    u32 vid = getBdatStringColumnValue(::cf::CfBdat::spItmItemListFileData, "itemID", index);
+    u16 id = *(u16*)&vid;
+    if (index == 0) {
+        return "\x96\xA2\x92\xE8\x8B\x60\x83\x41\x83\x43\x83\x65\x83\x80";
+    }
+    void* tables[14] = {
+        NULL,
+        ::cf::CfBdat::spItmNullListFileData,
+        ::cf::CfBdat::spItmWpnListFileData,
+        ::cf::CfBdat::spBtlSkillListFileData,
+        ::cf::CfBdat::spItmEquipListFileData,
+        ::cf::CfBdat::spItmEquipListFileData,
+        ::cf::CfBdat::spItmEquipListFileData,
+        ::cf::CfBdat::spItmEquipListFileData,
+        ::cf::CfBdat::spItmEquipListFileData,
+        ::cf::CfBdat::spItmCrystalListFileData,
+        ::cf::CfBdat::spItmCollectListFileData,
+        ::cf::CfBdat::spItmMaterialListFileData,
+        ::cf::CfBdat::spItmValuableListFileData,
+        ::cf::CfBdat::spItmArtsListFileData,
+    };
+    return bdatNameColumn(tables[type], id);
 }
 // Weapon-id translator: ids with top-5-bit tag 5 pass through; other
 // nonzero ids index the ITM_wpnlist table via its name column.
@@ -477,9 +510,24 @@ const char* cf::CfBdat::getBdatStringEntry(u16 index) {
     return sBdatExwpTags[index];
 }
 
-bool cf::CfBdat::OnFileEvent(CEventFile*) {
-    ::cf::CfBdat::spMnuEveStartFileData = getFP("common/jp/bdat_eve.bin");
-    ::cf::CfBdat::spMnuEveStartFileData = getFP("MNU_eve_start");
-    ::cf::CfBdat::spMnuEveTableFileData = getFP("MNU_eve_table");
-    return false;
+// Queues the async read of the event BDAT; OnFileEvent registers the loaded
+// table as entry 3. Nothing in the shipped link calls it, so mwld dead-strips
+// the body and only its path literal remains in the pool.
+void cf::CfBdat::requestEventBdat() {
+    spEveBdatHandle = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
+        "common/jp/bdat_eve.bin", &sInstance, 0, 0);
+}
+
+bool cf::CfBdat::OnFileEvent(CEventFile* pEventFile) {
+    bool handled = false;
+    if (spEveBdatHandle == pEventFile->mFileHandle) {
+        if (pEventFile->unk0 == 1 && pEventFile->field_14 != 0) {
+            CBdat::setBdatEntry(3, gEveBdatData);
+            spMnuEveStartFileData = getFP("MNU_eve_start");
+            spMnuEveTableFileData = getFP("MNU_eve_table");
+        }
+        spEveBdatHandle = NULL;
+        handled = true;
+    }
+    return handled;
 }

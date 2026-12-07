@@ -886,7 +886,7 @@ kyoshin/cf/CfBdat.cpp:
 	.bss        start:0x80573d18 end:0x80573d88
 	.data        start:0x8052e6f0 end:0x8052e7b0
 	.rodata        start:0x80500f98 end:0x80501388
-	.sbss        start:0x80664090 end:0x8066417C
+	.sbss        start:0x80664090 end:0x80664198
 	.sdata        start:0x80662228 end:0x80662238
 	.sdata2     start:0x80667368 end:0x806673a0
 kyoshin/menu/CMenuUpdate.cpp:

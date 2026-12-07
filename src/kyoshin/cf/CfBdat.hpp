@@ -24,11 +24,12 @@ namespace cf{
 
     class CfBdat : public IWorkEvent {
     public:
-        CfBdat();
+        CfBdat() { spInstance = this; }
         virtual ~CfBdat();
         virtual bool OnFileEvent(CEventFile* pEventFile);
 
         static void loadBdatFileTable();
+        static void requestEventBdat();
         static void resetMapBdatFileDataPointers();
         static void loadMapBdatFileDataPointers(int mapId, int areaId);
         static void* bdatFetchCache(const char* pName);
@@ -63,7 +64,7 @@ namespace cf{
         static void* spFldPointListFileData;
         static void* spFldTboxListFileData;
         static void* spItmItemListFileData;
-        static void* lbl_806669E0;
+        static void* spItmNullListFileData;
 
         //Item bdat files
         static void* spItmWpnListFileData;
@@ -105,11 +106,8 @@ namespace cf{
         static void* spMnuEveTableFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
 
         static CFileHandle* spEveBdatHandle;
-        static void* lbl_80666A70;
-        static u32 lbl_80666A74;
-        static void* lbl_80666A78;
-        static float lbl_80666A7C;
-        static void* lbl_80666A84;
+        static CfBdat* spInstance;
+        static CfBdat sInstance;
 
         static void* lbl_80577510[];
         static const char* lbl_80531EC0[];

@@ -1259,3 +1259,12 @@ What stage 3 leaves, and why:
   on the s8 cursor members, same as MakeCrystal's tune cursor. Teardown frees the map buffer
   with DELETE_OBJ under the outer null check (retail double beq); a register swap in the layout
   slot loop (index r30 vs address r29) remains. FloorMap_FindFloorRow returns u8.
+- CfBdat (2026-12-07): the retail `__sinit_` builds the `cf::CfBdat::sInstance` singleton (inline
+  ctor `spInstance = this`, empty virtual dtor, so no `__register_global_object`); the CfBdat .sbss
+  split now runs to 0x80664198 and the old gap unit `auto_10_8066417C_sbss` lands as a merge into
+  CfBdat. `requestEventBdat` (reads bdat_eve.bin, reports to sInstance) and `bdatNameColumn`
+  (the "name" column read behind bdatGetItemName) are link-dead in retail: they are real
+  out-of-line functions that keep their string-pool slots and are dead-stripped (PLAN §17.8,
+  same precedent as isDeviceFileJobName). The type-0 item slot between ItmItemList and
+  ItmWpnList is never loaded, named `spItmNullListFileData`. Open: bdatLookupRes (stb/lwz
+  schedule), bdatSetResRow (stfs/lwz order), bdatPcPartsRes (gBdatPcColumn size 8 vs 4).

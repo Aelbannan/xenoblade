@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 7119 |
 | extern "C" declarations (non-lbl_*, imports) | 3016 |
 | extern "C" definitions (forced names) | 1660 |
-| `self`/register-style params | 8108 |
+| `self`/register-style params | 8106 |
 | `void*` (params + locals) | 5991 |
 | raw pointer offset arithmetic | 1942 |
 | deref-through-cast arithmetic | 336 |
@@ -93,7 +93,7 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3358  |  inside accepted functions: **538**  |  unmatched: 2820
+- expression sites: 3354  |  inside accepted functions: **538**  |  unmatched: 2816
 
 | expression shape | sites | accepted |
 |---|---|---|
@@ -101,7 +101,7 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 | `ptr_offset_deref` | 752 | 92 |
 | `cast_byte_offset_deref` | 498 | 86 |
 | `subscript_on_cast` | 312 | 38 |
-| `reinterpret_arith` | 307 | 64 |
+| `reinterpret_arith` | 303 | 64 |
 | `cast_int_arith` | 21 | 10 |
 
 Top TUs by raw offsets inside accepted functions:
@@ -591,7 +591,7 @@ Top TUs by view debt:
 | src/kyoshin/makecrystal/CMCGetItemBox.cpp | 1 | 4 | 64 | 23 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 10 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 5 | 16 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 17 | 0 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 13 |
-| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 164 | 1 | 215 | 61 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 127 | 3 |
+| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 164 | 1 | 213 | 61 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 123 | 3 |
 | src/kyoshin/menu/CMenuArtsSelect.cpp | 31 | 7 | 36 | 68 | 9 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 50 | 6 |
 | src/kyoshin/menu/CMenuArtsSet.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuBattleChain.cpp | 0 | 1 | 2 | 0 | 0 | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
@@ -5471,10 +5471,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "ptr_arith": 56,
-  "ptr_sites": 127,
+  "ptr_sites": 123,
   "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
-  "self_params": 215,
+  "self_params": 213,
   "void_ptr": 61
  },
  "src/kyoshin/menu/CMenuArtsSelect.cpp": {

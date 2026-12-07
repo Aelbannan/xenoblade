@@ -1235,3 +1235,16 @@ What stage 3 leaves, and why:
 - Tried and reverted: making CItemBoxPage::mPos a VEC3 array gives retail's word copies in
   GetItemMulti_HandlePad but breaks the CItemBoxInfo ctors (array ctor loop). HandlePad also
   wants mMaxVisibleItems as s8; one li-register residual remains.
+
+## 2026-12-07 SysWinSave / MakeCrystal / QuestWindow input
+
+- CSysWinSave::HandleInput, MakeCrystal_ReadResultInput, MakeCrystal_DispatchTuneInput and
+  handleQuestInput use the shape (a) pad decode with real cf::CfPadData; the cursor position
+  buffers are `nw4r::math::VEC3` locals, not byte arrays.
+- MakeCrystal_DispatchTuneInput had wrong trigger bits (>>10/>>9/>>22 and a 0x10000000|0x8000
+  mask); retail reads back >>21/>>4, select >>22/>>5, detail >>9 and turbo 0x10008.
+- CModelDispMakeCrystal gains typed members `mRow` (0x2DC1), `mPage` (0x2DC2) and `mResultSel`
+  (0x2DD1), all s8. Only the two input handlers use them so far; the other ~50 raw
+  `base[0x2dc1]`-style accesses in that unit are a cleanup follow-up.
+- handleQuestInput: retail tests `field_0xC4 == 0` (two-choice window) before the single-choice
+  branch, and the wraps are `< 0 -> 1` / `> 1 -> 0` (two-choice) and `< 0 -> 0` / `> 0 -> 0`.

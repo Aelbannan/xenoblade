@@ -293,71 +293,36 @@ void completeWindowOpen(QuestWinObj* self) {
 // ---------------------------------------------------------------------------
 void handleQuestInput(QuestWinObj* self) {
     if (self->field_0xC8 != 0) {
+        // Report-only window: the back button closes it.
         const CPad* pad = cf::CfGameManager::getCurrentPad();
-        int classic = cf::CfGameManager::isClassicController(-1) != 0;
-        u32 confirm = (classic != 0) ? ((pad->mPressedButtonFlags >> 21) & 1)
-                                     : ((pad->mPressedButtonFlags >> 4) & 1);
-        if (confirm != 0) {
+        u32 back;
+        if (cf::CfGameManager::isClassicController(-1) != 0) {
+            back = (pad->mPressedButtonFlags >> 21) & 1;
+        } else {
+            back = (pad->mPressedButtonFlags >> 4) & 1;
+        }
+        if (back) {
             enableAnimA(self);
             playUISound(3);
             self->field_0xBC = 3;
             self->mCursor.SetVisible(0);
         }
-    } else if (self->field_0xC4 != 0) {
+    } else if (self->field_0xC4 == 0) {
+        // Two-choice window: the cursor wraps between rows 0 and 1.
         const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-        int classic = cf::CfGameManager::isClassicController(-1) != 0;
-        u32 dLeft, dRight, confirm;
-        if (classic != 0) {
-            u32 turbo = pad->mTurboPressButtonFlags;
-            u32 pressed = pad->mPad.mPressedButtonFlags;
-            dLeft = (turbo & 0x8004) != 0;
-            dRight = (((turbo >> 15) & 1) | ((turbo >> 28) & 1)) != 0;
-            confirm = (pressed >> 21) & 1;
+        u32 back;
+        u32 up;
+        u32 down;
+        if (cf::CfGameManager::isClassicController(-1) != 0) {
+            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
         } else {
-            u32 turbo = pad->mTurboPressButtonFlags;
-            u32 pressed = pad->mPad.mPressedButtonFlags;
-            dLeft = (turbo & 0x8004) != 0;
-            dRight = (((turbo >> 15) & 1) | ((turbo >> 28) & 1)) != 0;
-            confirm = (pressed >> 4) & 1;
+            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
         }
-        if (confirm != 0) {
-            if (self->field_0xC0 >= 0) {
-                self->field_0xC0 = 0;
-                self->field_0x60 = 1;
-                playUISound(3);
-                self->field_0xBC = 3;
-                self->mCursor.SetVisible(0);
-                enableAnimA(self);
-            }
-        } else if (dLeft != 0) {
-            self->field_0xC0 = self->field_0xC0 - 1;
-            if (self->field_0xC0 < 0) self->field_0xC0 = 0;
-            placeQuestCursor(self);
-            playUISound(1);
-        } else if (dRight != 0) {
-            self->field_0xC0 = self->field_0xC0 + 1;
-            if (self->field_0xC0 > 0) self->field_0xC0 = 0;
-            placeQuestCursor(self);
-            playUISound(1);
-        }
-    } else {
-        const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-        int classic = cf::CfGameManager::isClassicController(-1) != 0;
-        u32 dLeft, dRight, confirm;
-        if (classic != 0) {
-            u32 turbo = pad->mTurboPressButtonFlags;
-            u32 pressed = pad->mPad.mPressedButtonFlags;
-            dLeft = (turbo & 0x8004) != 0;
-            dRight = (((turbo >> 15) & 1) | ((turbo >> 28) & 1)) != 0;
-            confirm = (pressed >> 21) & 1;
-        } else {
-            u32 turbo = pad->mTurboPressButtonFlags;
-            u32 pressed = pad->mPad.mPressedButtonFlags;
-            dLeft = (turbo & 0x8004) != 0;
-            dRight = (((turbo >> 15) & 1) | ((turbo >> 28) & 1)) != 0;
-            confirm = (pressed >> 4) & 1;
-        }
-        if (confirm != 0) {
+        if (back) {
             if (self->field_0xC0 >= 0) {
                 self->field_0x60 = self->field_0xC0 + 1;
                 if (self->field_0xC0 != 0) {
@@ -368,14 +333,57 @@ void handleQuestInput(QuestWinObj* self) {
                 self->mCursor.SetVisible(0);
                 enableAnimA(self);
             }
-        } else if (dLeft != 0) {
-            self->field_0xC0 = self->field_0xC0 - 1;
-            if (self->field_0xC0 < 1) self->field_0xC0 = 1;
+        } else if (up) {
+            self->field_0xC0--;
+            if (self->field_0xC0 < 0) {
+                self->field_0xC0 = 1;
+            }
             placeQuestCursor(self);
             playUISound(1);
-        } else if (dRight != 0) {
-            self->field_0xC0 = self->field_0xC0 + 1;
-            if (self->field_0xC0 > 1) self->field_0xC0 = 0;
+        } else if (down) {
+            self->field_0xC0++;
+            if (self->field_0xC0 > 1) {
+                self->field_0xC0 = 0;
+            }
+            placeQuestCursor(self);
+            playUISound(1);
+        }
+    } else {
+        // Single-choice window: the cursor stays on row 0.
+        const cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+        u32 back;
+        u32 up;
+        u32 down;
+        if (cf::CfGameManager::isClassicController(-1) != 0) {
+            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        } else {
+            up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+            down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+            back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        }
+        if (back) {
+            if (self->field_0xC0 >= 0) {
+                self->field_0xC0 = 0;
+                self->field_0x60 = 1;
+                playUISound(3);
+                self->field_0xBC = 3;
+                self->mCursor.SetVisible(0);
+                enableAnimA(self);
+            }
+        } else if (up) {
+            self->field_0xC0--;
+            if (self->field_0xC0 < 0) {
+                self->field_0xC0 = 0;
+            }
+            placeQuestCursor(self);
+            playUISound(1);
+        } else if (down) {
+            self->field_0xC0++;
+            if (self->field_0xC0 > 0) {
+                self->field_0xC0 = 0;
+            }
             placeQuestCursor(self);
             playUISound(1);
         }

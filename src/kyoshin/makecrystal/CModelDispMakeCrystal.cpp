@@ -1336,188 +1336,174 @@ void MakeCrystal_NopDF84(CModelDispMakeCrystal* self)
 // (MWCC_CASES §16/§13 static cap).
 void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)
 {
-    u8* base = reinterpret_cast<u8*>(self);
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    // Button masks are kept as raw mask words and converted to bools right
-    // after decode; trigger bits are extracted as 0/1 ints (retail extrwi).
-    u32 cancel, dir, confirm, menu;
-    int trigger1, trigger2, trigger3;
+    u32 up;
+    u32 down;
+    u32 detail;
+    u32 cancel;
+    u32 select;
+    u32 pageDown;
+    u32 pageUp;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        u32 f = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(pad) + 0x104);
-        u32 p = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(pad) + 4);
-        cancel = f & 0x8004;
-        dir = (f & 0x10000000) | (f & 0x8000);
-        confirm = f & 0x2001;
-        menu = f & 0x4002;
-        trigger1 = (p >> 10) & 1;
-        trigger2 = (p >> 9) & 1;
-        trigger3 = (p >> 22) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
     } else {
-        u32 f = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(pad) + 0x104);
-        u32 p = *reinterpret_cast<u32*>(reinterpret_cast<u8*>(pad) + 4);
-        cancel = f & 0x8004;
-        dir = (f & 0x10000000) | (f & 0x8000);
-        confirm = f & 0x2001;
-        menu = f & 0x4002;
-        trigger1 = (p >> 27) & 1;
-        trigger2 = (p >> 26) & 1;
-        trigger3 = (p >> 22) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        detail = (pad->mPad.mPressedButtonFlags >> 9) & 1;
+        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
     }
-    bool bCancel = cancel != 0;
-    bool bDir = dir != 0;
-    bool bConfirm = confirm != 0;
-    bool bMenu = menu != 0;
 
-    if (trigger1) {
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() != 0) {
-            if (reinterpret_cast<CSysWin*>(base + 0xe78)->isActive()) {
-                reinterpret_cast<CSysWin*>(base + 0xe78)->advancePhase3();
-                ((CBaseCur*)(base + 0xe20))->SetVisible(1);
+    if (cancel) {
+        if (self->mSysWin.isOpened() != 0) {
+            if (self->mSysWin.isActive()) {
+                self->mSysWin.advancePhase3();
+                self->mCurE20.SetVisible(1);
             }
         } else {
-            base[0xbdd] = 0x13;
-            reinterpret_cast<CMCEffCylinder*>(base + 0xdfc)->startChange();
+            self->field_BDD = 0x13;
+            self->mEffCylinder.startChange();
             playUISound(3);
         }
-    } else if (trigger2) {
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() != 0) {
-            if (reinterpret_cast<CSysWin*>(base + 0xe78)->isActive()) {
-                reinterpret_cast<CSysWin*>(base + 0xe78)->advancePhase3();
-                ((CBaseCur*)(base + 0xe20))->SetVisible(1);
+    } else if (select) {
+        if (self->mSysWin.isOpened() != 0) {
+            if (self->mSysWin.isActive()) {
+                self->mSysWin.advancePhase3();
+                self->mCurE20.SetVisible(1);
             }
         }
-    } else if (bCancel) {
-        // Cursor back: decrement the row cursor with page wrap-around.
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() == 0) {
-            u8 c1 = (u8)(base[0x2dc1] - 1);
-            u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
-            u8 entryCount = entries[0];
-            base[0x2dc1] = c1;
-            if ((s8)c1 < 0) {
-                u8 c2 = (u8)(base[0x2dc2] - 1);
-                base[0x2dc1] = 0;
-                base[0x2dc2] = c2;
-                if ((s8)c2 < 0) {
-                    if (entryCount >= 8) {
-                        base[0x2dc1] = 7;
-                        base[0x2dc2] = (u8)(entryCount - 8);
+    } else if (up) {
+        // Cursor back: move up one row, paging back and wrapping to the end.
+        if (self->mSysWin.isOpened() == 0) {
+            u8 count = self->mEntries[0];
+            self->mRow--;
+            if (self->mRow < 0) {
+                self->mRow = 0;
+                self->mPage--;
+                if (self->mPage < 0) {
+                    if (count >= 8) {
+                        self->mRow = 7;
+                        self->mPage = count - 8;
                     } else {
-                        u8 nc1 = (u8)(entryCount - 1);
-                        base[0x2dc1] = nc1;
-                        base[0x2dc2] = 0;
-                        if ((s8)nc1 < 0) base[0x2dc1] = 0;
+                        self->mRow = count - 1;
+                        self->mPage = 0;
+                        if (self->mRow < 0) {
+                            self->mRow = 0;
+                        }
                     }
                 }
             }
-            char local[0xc];
-            crystalListAlignSlot(local, base + 0xc18, base[0x2dc1]);
-            reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(local));
+            nw4r::math::VEC3 pos;
+            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
-            reinterpret_cast<CScrollBar*>(base + 0xe38)->PlaceThumb((u16)(s8)base[0x2dc2]);
+            self->mScrollBar.PlaceThumb(self->mPage);
             playUISound(1);
         }
-    } else if (bDir) {
-        // Cursor forward: increment the row cursor with page wrap-around.
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() == 0) {
-            u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
-            u8 entryCount = entries[0];
-            if (entryCount >= 8) {
-                u8 c1 = (u8)(base[0x2dc1] + 1);
-                base[0x2dc1] = c1;
-                if ((s8)c1 >= 8) {
-                    u8 c2 = (u8)(base[0x2dc2] + 1);
-                    base[0x2dc1] = 7;
-                    base[0x2dc2] = c2;
-                    if ((s8)c2 > (s32)(entryCount - 8)) {
-                        base[0x2dc1] = 0;
-                        base[0x2dc2] = 0;
+    } else if (down) {
+        // Cursor forward: move down one row, paging forward and wrapping to the top.
+        if (self->mSysWin.isOpened() == 0) {
+            u8 count = self->mEntries[0];
+            if (count >= 8) {
+                self->mRow++;
+                if (self->mRow >= 8) {
+                    self->mRow = 7;
+                    self->mPage++;
+                    if (self->mPage > count - 8) {
+                        self->mRow = 0;
+                        self->mPage = 0;
                     }
                 }
             } else {
-                u8 c1 = (u8)(base[0x2dc1] + 1);
-                base[0x2dc1] = c1;
-                if ((s8)c1 >= (s8)entryCount) {
-                    base[0x2dc1] = 0;
-                    base[0x2dc2] = 0;
+                self->mRow++;
+                if (self->mRow >= count) {
+                    self->mRow = 0;
+                    self->mPage = 0;
                 }
             }
-            char local[0xc];
-            crystalListAlignSlot(local, base + 0xc18, base[0x2dc1]);
-            reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(local));
+            nw4r::math::VEC3 pos;
+            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
-            reinterpret_cast<CScrollBar*>(base + 0xe38)->PlaceThumb((u16)(s8)base[0x2dc2]);
+            self->mScrollBar.PlaceThumb(self->mPage);
             playUISound(1);
         }
-    } else if (bConfirm) {
+    } else if (pageUp) {
         // Page back by 8 rows.
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() == 0) {
-            u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
-            u8 entryCount = entries[0];
-            if (entryCount >= 8) {
-                u8 nc2 = (u8)(base[0x2dc2] - 8);
-                base[0x2dc2] = nc2;
-                if ((s8)nc2 < 0) {
-                    u8 nc1 = (u8)(nc2 + 7);
-                    base[0x2dc1] = nc1;
-                    base[0x2dc2] = 0;
-                    if ((s8)nc1 < 0) base[0x2dc1] = 0;
+        if (self->mSysWin.isOpened() == 0) {
+            u8 count = self->mEntries[0];
+            if (count >= 8) {
+                self->mPage -= 8;
+                if (self->mPage < 0) {
+                    self->mRow = self->mPage + 7;
+                    self->mPage = 0;
+                    if (self->mRow < 0) {
+                        self->mRow = 0;
+                    }
                 }
             } else {
-                base[0x2dc1] = 0;
-                base[0x2dc2] = 0;
+                self->mRow = 0;
+                self->mPage = 0;
             }
-            char local[0xc];
-            crystalListAlignSlot(local, base + 0xc18, base[0x2dc1]);
-            reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(local));
+            nw4r::math::VEC3 pos;
+            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
-            reinterpret_cast<CScrollBar*>(base + 0xe38)->PlaceThumb((u16)(s8)base[0x2dc2]);
+            self->mScrollBar.PlaceThumb(self->mPage);
             playUISound(1);
         }
-    } else if (bMenu) {
+    } else if (pageDown) {
         // Page forward by 8 rows.
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() == 0) {
-            u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
-            u8 entryCount = entries[0];
-            if (entryCount >= 8) {
-                u8 nc2 = (u8)(base[0x2dc2] + 8);
-                base[0x2dc2] = nc2;
-                if ((s8)nc2 > (s32)(entryCount - 8)) {
-                    u8 nc1 = (u8)(nc2 - (entryCount - 8));
-                    base[0x2dc1] = nc1;
-                    base[0x2dc2] = (u8)(entryCount - 8);
-                    if ((s8)nc1 >= 8) base[0x2dc1] = 7;
+        if (self->mSysWin.isOpened() == 0) {
+            u8 count = self->mEntries[0];
+            if (count >= 8) {
+                self->mPage += 8;
+                if (self->mPage > count - 8) {
+                    self->mRow = self->mPage - (count - 8);
+                    self->mPage = count - 8;
+                    if (self->mRow >= 8) {
+                        self->mRow = 7;
+                    }
                 }
             } else {
-                u8 nc1 = (u8)(entryCount - 1);
-                base[0x2dc1] = nc1;
-                base[0x2dc2] = 0;
-                if ((s8)nc1 < 0) base[0x2dc1] = 0;
+                self->mRow = count - 1;
+                self->mPage = 0;
+                if (self->mRow < 0) {
+                    self->mRow = 0;
+                }
             }
-            char local[0xc];
-            crystalListAlignSlot(local, base + 0xc18, base[0x2dc1]);
-            reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(local));
+            nw4r::math::VEC3 pos;
+            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
-            reinterpret_cast<CScrollBar*>(base + 0xe38)->PlaceThumb((u16)(s8)base[0x2dc2]);
+            self->mScrollBar.PlaceThumb(self->mPage);
             playUISound(1);
         }
-    } else if (trigger3) {
-        if (reinterpret_cast<CSysWin*>(base + 0xe78)->isOpened() != 0) {
-            if (reinterpret_cast<CSysWin*>(base + 0xe78)->isActive()) {
-                reinterpret_cast<CSysWin*>(base + 0xe78)->advancePhase3();
-                ((CBaseCur*)(base + 0xe20))->SetVisible(1);
+    } else if (detail) {
+        if (self->mSysWin.isOpened() != 0) {
+            if (self->mSysWin.isActive()) {
+                self->mSysWin.advancePhase3();
+                self->mCurE20.SetVisible(1);
             }
         } else {
-            // Selection key: resolve the cursor-sum index to an entry's
-            // u16 param and set the dialog text.
-            s32 idx = (s8)base[0x2dc1] + (s8)base[0x2dc2];
-            u8* entries = reinterpret_cast<CModelDispMakeCrystal*>(base)->mEntries;
-            u16 ev = *(u16*)(entries + ((u32)((u16)idx << 3)) + 2);
+            // Selection key: open the dialog with the help text of the entry
+            // under the cursor.
+            s32 idx = self->mRow + self->mPage;
+            u16 ev = *(u16*)(self->mEntries + ((u32)((u16)idx << 3)) + 2);
             char* s = BdatTouchStringCell(&lbl_eu_805090FC[0x38], &lbl_eu_805090FC[0x42], ev);
-            reinterpret_cast<CSysWin*>(base + 0xe78)->switchKindPane(0);
-            reinterpret_cast<CSysWin*>(base + 0xe78)->setKindContent(reinterpret_cast<char*>(s), 0);
-            reinterpret_cast<CSysWin*>(base + 0xe78)->applyKind(1);
-            reinterpret_cast<CSysWin*>(base + 0xe78)->openPhase1();
-            ((CBaseCur*)(base + 0xe20))->SetVisible(0);
+            self->mSysWin.switchKindPane(0);
+            self->mSysWin.setKindContent(s, 0);
+            self->mSysWin.applyKind(1);
+            self->mSysWin.openPhase1();
+            self->mCurE20.SetVisible(0);
         }
     }
 }
@@ -2109,53 +2095,51 @@ void MakeCrystal_StateResultPrompt(CModelDispMakeCrystal* self) {
 
 void MakeCrystal_ReadResultInput(CModelDispMakeCrystal* self)
 {
-    u8* base = reinterpret_cast<u8*>(self);
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    u32 trigger1, trigger2, cancel, dir;
+    u32 cancel;
+    u32 select;
+    u32 up;
+    u32 down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        u32 f = pad->mTurboPressButtonFlags;
-        u32 p = pad->mPad.mPressedButtonFlags;
-        cancel = (f & 0x8004) != 0;
-        dir = (f & 0x10008) != 0;
-        trigger1 = (p >> 21) & 1;
-        trigger2 = (p >> 22) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
     } else {
-        u32 f = pad->mTurboPressButtonFlags;
-        u32 p = pad->mPad.mPressedButtonFlags;
-        cancel = (f & 0x8004) != 0;
-        dir = (f & 0x10008) != 0;
-        trigger1 = (p >> 4) & 1;
-        trigger2 = (p >> 5) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
     }
 
-    if (trigger1) {
-        base[0xbdd] = 0x28;
-        ((CBaseCur*)(base + 0xeb4))->SetVisible(0);
-        reinterpret_cast<CSysWin*>(base + 0xe78)->advancePhase3();
+    if (cancel) {
+        self->field_BDD = 0x28;
+        self->mCurEB4.SetVisible(0);
+        self->mSysWin.advancePhase3();
         playUISound(3);
-    } else if (trigger2) {
-        base[0xbdd] = 0x28;
-        base[0x2dd1] = 1;
-        ((CBaseCur*)(base + 0xeb4))->SetVisible(0);
-        reinterpret_cast<CSysWin*>(base + 0xe78)->advancePhase3();
+    } else if (select) {
+        self->field_BDD = 0x28;
+        self->mResultSel = 1;
+        self->mCurEB4.SetVisible(0);
+        self->mSysWin.advancePhase3();
         playUISound(6);
-    } else if (cancel) {
-        u8 v = base[0x2dd1] - 1;
-        base[0x2dd1] = v;
-        if ((s8)v < 0) base[0x2dd1] = 1;
-        u8 param = base[0x2dd1];
-        u8 buf[16];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(buf), reinterpret_cast<CSysWin*>(base + 0xe78), param);
-        reinterpret_cast<CBaseCur*>(base + 0xeb4)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf));
+    } else if (up) {
+        self->mResultSel--;
+        if (self->mResultSel < 0) {
+            self->mResultSel = 1;
+        }
+        nw4r::math::VEC3 pos;
+        CSysWin::getPaneScreenPos(&pos, &self->mSysWin, self->mResultSel);
+        self->mCurEB4.setRootPaneTranslate(&pos);
         playUISound(1);
-    } else if (dir) {
-        u8 v = base[0x2dd1] + 1;
-        base[0x2dd1] = v;
-        if ((s8)v > 1) base[0x2dd1] = 0;
-        u8 param = base[0x2dd1];
-        u8 buf[16];
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(buf), reinterpret_cast<CSysWin*>(base + 0xe78), param);
-        reinterpret_cast<CBaseCur*>(base + 0xeb4)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf));
+    } else if (down) {
+        self->mResultSel++;
+        if (self->mResultSel > 1) {
+            self->mResultSel = 0;
+        }
+        nw4r::math::VEC3 pos;
+        CSysWin::getPaneScreenPos(&pos, &self->mSysWin, self->mResultSel);
+        self->mCurEB4.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }

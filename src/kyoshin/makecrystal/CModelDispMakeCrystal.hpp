@@ -215,9 +215,14 @@ public:
     u8 mCrystalIds[7];            // 0x13B8
     u8 mCrystalNum;               // 0x13BF
     u8 mStepTable[0x80 * 0x34];   // 0x13C0 (128 step entries, stride 0x34)
-    u8 mCursorState[0x0C];        // 0x2DC0
+    u8 field_2DC0;                // 0x2DC0
+    s8 mRow;                      // 0x2DC1 tune-list cursor row within the page (0..7)
+    s8 mPage;                     // 0x2DC2 tune-list first visible entry
+    u8 mCursorState[0x09];        // 0x2DC3
     f32 field_2DCC;               // 0x2DCC
-    u8 mCursorState2[0x06];       // 0x2DD0
+    u8 field_2DD0;                // 0x2DD0
+    s8 mResultSel;                // 0x2DD1 result dialog cursor (0/1)
+    u8 mCursorState2[0x04];       // 0x2DD2
 };
 
 // Canonical C++ declarations for the free helpers defined by this unit.

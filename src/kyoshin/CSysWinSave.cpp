@@ -4,6 +4,7 @@
 #define CTTASK_INLINE_DTOR
 #define IUIWINDOW_INLINE_DTOR
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CSysWinSave.hpp"
 #include "kyoshin/CSysWin.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -47,53 +48,55 @@ unsigned long SysWinSaveIsCreated() {
 // (memberized: SysWinSaveHandleInput -> CSysWinSave::HandleInput; declaration moved into class CSysWinSave)
 
 void CSysWinSave::HandleInput() {
-    CSysPadData* pad = (CSysPadData*)getCfPadData__Q22cf13CfGameManagerFv();
-    int in1, in2;
-    int sels, confirm;
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    u32 cancel;
+    u32 select;
+    u32 up;
+    u32 down;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        in1     = (pad->field_04 >> 21) & 1;
-        in2     = (pad->field_04 >> 22) & 1;
-        sels    = (pad->field_104 & 0x8004) != 0;
-        confirm = (pad->field_104 >> 16) & 1;
-        confirm |= (pad->field_104 >> 3) & 1;
-        confirm = confirm != 0;
+        cancel = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        select = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
     } else {
-        in1     = (pad->field_04 >> 4) & 1;
-        in2     = (pad->field_04 >> 5) & 1;
-        sels    = (pad->field_104 & 0x8004) != 0;
-        confirm = (pad->field_104 >> 16) & 1;
-        confirm |= (pad->field_104 >> 3) & 1;
-        confirm = confirm != 0;
+        cancel = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        select = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
     }
 
-    if (in1) {
+    if (cancel) {
         // Close the dialog without advancing the save slot.
-        this->mFlagDC = 3;
-        this->mSysWin.advancePhase3();
-        this->mCur18.SetVisible(0);
+        mFlagDC = 3;
+        mSysWin.advancePhase3();
+        mCur18.SetVisible(0);
         playUISound(3);
-    } else if (in2) {
+    } else if (select) {
         // Close the dialog, marking the save slot as re-selected.
-        this->mFlagDC = 3;
-        this->mSysWin.advancePhase3();
-        this->mCur18.SetVisible(0);
-        this->mFlagDD = 1;
+        mFlagDC = 3;
+        mSysWin.advancePhase3();
+        mCur18.SetVisible(0);
+        mFlagDD = 1;
         playUISound(6);
-    } else if (sels) {
+    } else if (up) {
         // Cursor up: decrement the slot index, wrapping to 1 when below 0.
-        this->mFlagDD = this->mFlagDD - 1;
-        if (this->mFlagDD < 0) this->mFlagDD = 1;
-        u8 tmp[0x18]; // retail frame keeps a 0x18-byte position buffer
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &this->mSysWin, this->mFlagDD);
-        this->mCur18.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(tmp));
+        mFlagDD = mFlagDD - 1;
+        if (mFlagDD < 0) {
+            mFlagDD = 1;
+        }
+        nw4r::math::VEC3 pos;
+        CSysWin::getPaneScreenPos(&pos, &mSysWin, mFlagDD);
+        mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
-    } else if (confirm) {
+    } else if (down) {
         // Cursor down: increment the slot index, wrapping over 1 to 0.
-        this->mFlagDD = this->mFlagDD + 1;
-        if (this->mFlagDD > 1) this->mFlagDD = 0;
-        u8 tmp[0x18]; // retail frame keeps a 0x18-byte position buffer
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(tmp), &this->mSysWin, this->mFlagDD);
-        this->mCur18.setRootPaneTranslate(reinterpret_cast<nw4r::math::VEC3*>(tmp));
+        mFlagDD = mFlagDD + 1;
+        if (mFlagDD > 1) {
+            mFlagDD = 0;
+        }
+        nw4r::math::VEC3 pos;
+        CSysWin::getPaneScreenPos(&pos, &mSysWin, mFlagDD);
+        mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
     }
 }

@@ -230,6 +230,7 @@ public:
 // flat extern "C" copies.
 void MakeCrystal_InitFiles(CModelDispMakeCrystal* self);
 void MakeCrystal_CleanupFiles(CModelDispMakeCrystal* self);
+void MakeCrystal_TickAll(CModelDispMakeCrystal* self);
 void MakeCrystal_DrawAll(CModelDispMakeCrystal* self, nw4r::lyt::DrawInfo* drawInfo);
 int MakeCrystal_CheckReady(CModelDispMakeCrystal* self);
 int MakeCrystal_GetPromptState(CModelDispMakeCrystal* self);

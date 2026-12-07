@@ -1280,3 +1280,23 @@ What stage 3 leaves, and why:
   needs CLoad/CFade as real members with an empty body; that needs a real `CLoad::CLoad(u8)`
   (CTaskGame `new (handle) CLoad(0)`) and a real CMakeCrystalWin ctor, which still calls
   `__ct__CLoad` by hand.
+- CMakeCrystalWin (2026-12-07): the retail TU is -O4,s (configure.py extra_cflags), which keeps the
+  state handlers out of line under mkCrystalTick's switch; the per-function optimize_for_size
+  pragmas are gone. mkCrystalToState3Box/6Box take the window (renamed `__FP15CMakeCrystalWin`).
+  Open, blocked on a real class: mkCrystalBuildWin is `mTitleAHelp = CTitleAHelp(...)`,
+  `mCrystalBox = CMCCrystalBox(0)`, `mModelDisp = CModelDispMakeCrystal(mScene)`, `mLoad = CLoad(1)`
+  (implicit operator=; the CMenuMakeCrystal copies MakeCrystalCopyDispArea/CopyBox/CopyStateRecord
+  are those operators, weak, kept from CMenuMakeCrystal by link order) and CMenuMakeCrystal::Init is
+  `mCrystalWin = CMakeCrystalWin(this, mScene)`. CMakeCrystalWin is IWorkEvent + IScnRender. The
+  blocker is CModelDispMakeCrystal's +8 base: its vtable holds `@8@` thunk -> ClearAnimSlot AND
+  ClearAnimSlot directly, and ClearAnimSlot reads base+0x08/+0x10/+0x14, so mScene..mField1C
+  likely belong to that base. Until it is modelled the class is abstract and cannot be a member.
+- COption (2026-12-07): rebuilt to 48/48 with extab matching. Retail `updateConfig` takes
+  `(u8*, bool)` (the bool is unused; mangled `updateConfig__FPUcb`), and CfNandManager now calls it
+  through the header instead of a premangled extern. Class_80296898 has an out-of-line ctor
+  (`__ct__14Class_80296898Fv` calls init()), which is why COption's __sinit tail-calls it. The four
+  CfGameManager reslist wrappers are `firstObjB48/B68` and `nextObjB48/B68` taking `cf::CfObject*`.
+  `readConfigCell`/`readCurrentConfigCell` return u16 and `getCellMax` returns int (the caller masks
+  follow from those). `applyConfig` was really `configDecrement`. Rows 10-13 step the other way in
+  both configIncrement and configDecrement, which is what retail does. The option tables are five
+  file-static arrays pooled off one base (`sOptionCatMsg` .. `sOptionBclnVisible`).

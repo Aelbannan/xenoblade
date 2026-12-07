@@ -5619,25 +5619,14 @@ void cf::CfGameManager::func_80086778() {
     }
 }
 
-void triggerVoiceDown(){ firstReslistB48(); }
+// Iteration helpers over the two gimmick-object lists (+0xB48 / +0xB68).
+cf::CfObject* firstObjB48() { return (cf::CfObject*)firstReslistB48(); }
 
+cf::CfObject* firstObjB68() { return (cf::CfObject*)firstReslistB68(); }
 
-void getVoiceSourcePtr()
-{
-    firstReslistB68();
-}
+cf::CfObject* nextObjB48(cf::CfObject* obj) { return nextReslistB48(obj); }
 
-
-void resetVoiceSystem(void){
-    typedef cf::CfObject* (*NextReslistB48NoArg)();  // DEBT(callcast): retail calls nextReslistB48 with no r3 setup but owner decl takes an arg (LOSTFIX proof)
-    ((NextReslistB48NoArg)nextReslistB48)();
-}
-
-
-VoiceSource* getVoiceSourceForSystem(VoiceSource* source)
-{
-    return (VoiceSource*)insertReslistB68((cf::CfObject*)source);
-}
+cf::CfObject* nextObjB68(cf::CfObject* obj) { return insertReslistB68(obj); }
 
 
 void* cf::CfGameManager::getGimmickListHead() { return getListB28__Fv(); }

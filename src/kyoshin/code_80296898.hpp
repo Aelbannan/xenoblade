@@ -14,16 +14,13 @@ public:
     // 0x10-0x3F: additional configuration values
     u8 mConfigData[0x40 - 0x10];
 
-    Class_80296898(){
-        init();
-    }
+    Class_80296898();
 
     void init();
     static Class_80296898* getInstance();
 };
 
-Class_80296898* initInstance(Class_80296898* obj);
-void updateConfig(u8* src);
+void updateConfig(u8* src, bool notify);
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // External function referenced by both init() and updateConfig.

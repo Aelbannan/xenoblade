@@ -521,7 +521,7 @@ int CMCCrystalBox::isCrystalBoxReady() {
 
 int CMCCrystalBox::getCrystalBoxActive() { return this->unk69; }
 
-u8 CMCCrystalBox::isCrystalBoxBusy() {
+int CMCCrystalBox::isCrystalBoxBusy() {
     if (this->unk2D1 != 0) return 1;
     if (this->unk1500 != 0) return 1;
     return this->unk2CE;

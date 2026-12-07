@@ -60,12 +60,12 @@ public:
     void advanceState10To3();
     void syncConfigAndRefresh();
     void refreshRows();
-    u8 readConfigCell(u8 row);
-    u8 readCurrentConfigCell();
+    u16 readConfigCell(u8 row);
+    u16 readCurrentConfigCell();
     void writeConfigCell(u8 value);
-    u8 getCellMax();
+    int getCellMax();
     void configIncrement();
-    void applyConfig();
+    void configDecrement();
     void setupSubAnim20();
     void setupSubAnim24();
     void refreshCursorPanes();
@@ -86,7 +86,7 @@ public:
     u8 field_0x2E;                                 // 0x2E
     u8 field_0x2F;                                 // 0x2F
     u8 mConfirmGate;                               // 0x30
-    u8 field_0x31;                                 // 0x31
+    s8 field_0x31;                                 // 0x31 - dialog choice (0/1)
     u8 mSecondConfirm;                             // 0x32
     u8 field_0x33;                                 // 0x33
     u8 mKind;                                      // 0x34 - window kind (ctor arg)

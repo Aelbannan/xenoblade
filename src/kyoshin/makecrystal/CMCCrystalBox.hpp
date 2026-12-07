@@ -106,7 +106,7 @@ public:
     void teardownCrystalBox();
     int isCrystalBoxReady();
     int getCrystalBoxActive();
-    u8 isCrystalBoxBusy();
+    int isCrystalBoxBusy();
     int getCrystalBoxSysWin();
     void openCrystalBox();
     void enterCrystalBoxState4();
@@ -427,3 +427,4 @@ extern "C" u32 CItemBlock_countKindSlots(u8);
 // initCrystalBoxResources (ctor-style copy-init) imports.
 #include "kyoshin/KyoshinHeap.hpp"
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
+void handleCrystalBoxConfirm(CMCCrystalBox* self); // crystal box confirm stroke (CMCCrystalBox.cpp)

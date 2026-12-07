@@ -675,7 +675,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/CfGimmickJump.cpp"),
             Object(Matching, "kyoshin/cf/CfGimmickItem.cpp"),
             Object(NonMatching, "kyoshin/makecrystal/CMenuMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/makecrystal/CMakeCrystalWin.cpp"),
+            Object(NonMatching, "kyoshin/makecrystal/CMakeCrystalWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s: the state handlers stay out of line under the tick switch
             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalBox.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/makecrystal/CModelDispMakeCrystal.cpp", extra_cflags=["-O4,s", "-func_align 4"]),

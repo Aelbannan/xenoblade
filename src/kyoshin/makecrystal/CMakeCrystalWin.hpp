@@ -87,3 +87,15 @@ extern u32 gmPauseFlags;      // render-gate mode bitfield (.sbss; bit 21 = busy
 // Free functions defined in this TU (real C++ linkage, retail-mangled names).
 u32 mkCrystalGetFlag4361(void* self);
 u32 mkCrystalGetWord10(void* self);
+void mkCrystalDismissToState1(CMakeCrystalWin* self);
+void mkCrystalToState2Idle(CMakeCrystalWin* self);
+void mkCrystalToState3Box(CMakeCrystalWin* self);
+void mkCrystalSetFlag4361(CMakeCrystalWin* self);
+void mkCrystalToState5Banner(CMakeCrystalWin* self);
+void mkCrystalToState6Box(CMakeCrystalWin* self);
+void mkCrystalToState2Banner(CMakeCrystalWin* self);
+void mkCrystalToState8Box(CMakeCrystalWin* self);
+void mkCrystalToState9Ready(CMakeCrystalWin* self);
+void mkCrystalToStateAReady(CMakeCrystalWin* self);
+void mkCrystalToStateBCharge(CMakeCrystalWin* self);
+void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self);

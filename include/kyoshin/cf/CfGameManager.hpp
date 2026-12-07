@@ -526,6 +526,14 @@ void* firstReslistB48();
 void* firstReslistB68();
 extern "C" cf::CfObject* nextReslistB48(cf::CfObject* obj);
 extern "C" cf::CfObject* insertReslistB68(cf::CfObject* obj);
+extern u32 gmPauseFlags;
+cf::CfObject* firstObjB48();
+cf::CfObject* firstObjB68();
+cf::CfObject* nextObjB48(cf::CfObject* obj);
+cf::CfObject* nextObjB68(cf::CfObject* obj);
+namespace cf {
+extern "C" void CfObjectMove_relaySubB0Slot2C(void* self);
+}
 extern "C" u32 lbl_eu_8065FC18[];
 void* getReslistB88();
 extern "C" void func_80141B54();

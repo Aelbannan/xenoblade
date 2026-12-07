@@ -217,7 +217,7 @@ extern "C" void loadReloadInfo(void* p);
 void mineLoadFromSave(u8* rec);
 extern "C" void rebuildTboxPool();
 CfNandNameRoot* getReslistC48();
-extern "C" void updateConfig__FPUc(u8* src, int mode);
+#include "kyoshin/code_80296898.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void setMasterVolume__Fff(f32 a, f32 b);
 extern "C" void MenuSnd_SetSeVolPush_95F4(f32 v);
@@ -438,7 +438,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
         mineLoadFromSave(image->mineRegion);
         restoreNameTable(&image->names);
         if (valid != 0) {
-            updateConfig__FPUc(image->optdBlob, 1);
+            updateConfig(image->optdBlob, true);
         }
         u32 cnt = CtrlRemote_TouchBitByArg(0x3F);
         if ((cnt & 0xFFFF) == 0) {
@@ -557,7 +557,7 @@ int NandApplySave(CfNandSaveImage_Local* img) {
     mineLoadFromSave(v1->mineRegion);
     restoreNameTable(&v1->names);
     if (ok != 0) {
-        updateConfig__FPUc(v1->optdBlob, 1);
+        updateConfig(v1->optdBlob, true);
     }
     return ok;
 }

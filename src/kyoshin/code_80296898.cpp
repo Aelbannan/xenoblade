@@ -7,9 +7,8 @@
 // init() on this object before main() runs.
 Class_80296898 gGameConfig; // name-guess: singleton returned by getInstance()
 
-Class_80296898* initInstance(Class_80296898* obj){
-    obj->init();
-    return obj;
+Class_80296898::Class_80296898() {
+    init();
 }
 
 
@@ -59,7 +58,7 @@ Class_80296898* Class_80296898::getInstance(void) {
 
 // Overwrite the full configuration from external source.
 // Resets mFrameCount to 10 if the incoming data had it at 0.
-void updateConfig(u8* src){
+void updateConfig(u8* src, bool notify){
     std::memcpy(gGameConfig.mSlotFlags, src, 0x40);
 
     if(gGameConfig.mFrameCount == 0){

@@ -81,3 +81,6 @@ void crystalListState3To4(CMCCrystalList* self);
 void crystalListState3To6(CMCCrystalList* self);
 void crystalListState3To7(CMCCrystalList* self);
 void crystalListState3To8(CMCCrystalList* self);
+
+// Slot idx's world position, returned by value (hidden result pointer in r3).
+extern "C" nw4r::math::VEC3 crystalListAlignSlot(CMCCrystalList* self, u8 idx);

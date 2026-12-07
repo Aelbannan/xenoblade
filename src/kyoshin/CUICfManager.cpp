@@ -322,7 +322,7 @@ struct CTaskGameCamView {
 // (retail passes the just-loaded singleton through r3). noinline keeps
 // the retail bl (MWCC would fold the trivial body otherwise).
 int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
-    u8 mode = (u8)lbl_eu_80664184;
+    u8 mode = (u8)gCurFldMapRow;
     if (mode == 0x1a || mode == 0x1c) {
         return 1;
     }
@@ -374,7 +374,7 @@ void* CtrlObjectParam_GetCharEntry(u32);
 // (defining TU: cf/CtrlObjectParam.cpp); declared here because including
 // CfGameManager.hpp pulls conflicting flat decls into this TU.
 void CtrlObjectParam_ApplyArtsRankUp(void*, u32, u32, u32);
-void* lbl_eu_80573D18[];
+void* gQuestBdatTables[];
 u8 lbl_eu_805000A8[];
 u16 lbl_eu_804FFFDC[];
 }
@@ -443,7 +443,7 @@ range_221_607: {
     }
 
     int idx = SearchThresholdIdx(off);
-    void* tableVal = lbl_eu_80573D18[idx];
+    void* tableVal = gQuestBdatTables[idx];
     u8 res = (u8)BdatGetU8Direct((const void*)tableVal, (char*)lbl_eu_805000A8 + 0x43, lbl_eu_80664050);
     if (res == 2) {
         goto end;
@@ -2410,7 +2410,7 @@ extern "C" u32 CUICfManager_createQueuedMenus(CUICfManager* self) {
     // (one lwz, clrlwi per check, shared return-0 block). Every source lever
     // tried (%0x100, &0xFF, shift-pair, intrinsic, distinct locals, switch)
     // gets CSE-folded into one mask - MWCC-internal, uncontrollable.
-    if ((u8)lbl_eu_80664184 <= 1 || (u8)lbl_eu_80664184 == 0x1d) {
+    if ((u8)gCurFldMapRow <= 1 || (u8)gCurFldMapRow == 0x1d) {
         return 0;
     }
     inst = (CUICfManager*)CUICfManager::spInstance;

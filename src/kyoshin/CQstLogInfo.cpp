@@ -251,11 +251,11 @@ void QstLogInfo_RefreshQuestDisplay(CQstLogInfo* self) {
     QstLogInfo_ClearAllLogPanes(self);
     u8 v = (u8)CtrlRemote_TouchBitByArg(self->mField3A + 0x220);
     u32 idx = SearchThresholdIdx(self->mField3A);
-    QstLogInfo_UpdateNameIconPane(self, (const char*)lbl_eu_80573D18[idx], self->mField3A, v);
-    QstLogInfo_UpdateClearReasonPane(self, (const char*)lbl_eu_80573D18[idx], self->mField3A);
+    QstLogInfo_UpdateNameIconPane(self, (const char*)gQuestBdatTables[idx], self->mField3A, v);
+    QstLogInfo_UpdateClearReasonPane(self, (const char*)gQuestBdatTables[idx], self->mField3A);
     QstLogInfo_UpdateExpRewardPane(self, (const char*)self->field_0x3C, self->mField3A);
-    QstLogInfo_UpdateBandObjectives(self, (const char*)lbl_eu_80573D18[idx], self->mField3A, v);
-    QstLogInfo_UpdateTypeObjectives(self, (const char*)lbl_eu_80573D18[idx], self->mField3A, v);
+    QstLogInfo_UpdateBandObjectives(self, (const char*)gQuestBdatTables[idx], self->mField3A, v);
+    QstLogInfo_UpdateTypeObjectives(self, (const char*)gQuestBdatTables[idx], self->mField3A, v);
 }
 
 // Name-pane + icon update for one quest entry: BDAT text lookup into the

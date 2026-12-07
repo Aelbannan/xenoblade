@@ -9,7 +9,7 @@
 #include <nw4r/lyt.h>
 
 // SDA globals (retail names; defined in common/sbss splits).
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 extern s32 lbl_eu_80664460;
 extern nw4r::lyt::ArcResourceAccessor* lbl_eu_80664464;
 

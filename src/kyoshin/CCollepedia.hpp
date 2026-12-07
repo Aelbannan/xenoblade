@@ -212,7 +212,7 @@ extern "C" void copyVEC3(void*, const void*);
 // Imports used by OnFileEvent / clpBuildPages
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);                     // bdat row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"                       // unlock-flag lookup
-extern "C" u32 lbl_eu_80664184;                          // default category id
+extern "C" u32 gCurFldMapRow;                          // default category id
 extern "C" void* Bdat_GetTable_AA34();                        // BDAT table unload
 
 // import must keep C++ linkage (MWCC appends __Fv).

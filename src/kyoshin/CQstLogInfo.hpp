@@ -31,7 +31,7 @@ class CQstLogInfo;
 void QstLogInfo_LoadArcHandle(CQstLogInfo* self);
 void QstLogInfo_LoadCommonArchive(CQstLogInfo* self);
 void QstLogInfo_DrawLayoutTail(CQstLogInfo* self, nw4r::lyt::DrawInfo* drawInfo);
-extern u32 lbl_eu_80573D18[];  // quest-name table (split1 .rodata)
+extern u32 gQuestBdatTables[];  // quest-name table (split1 .rodata)
 // Pane helpers (retail unmangled).
 
 // BDAT text / name helpers (retail unmangled).

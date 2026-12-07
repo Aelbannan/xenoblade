@@ -88,7 +88,7 @@ extern u32 itemBoxGrid_shopItemTypeTable;
 extern u32 itemBoxGrid_shopSkillTable;
 extern u32 itemBoxGrid_shopItemIdTable;
 
-extern const char lbl_eu_80573D18[];
+extern const char gQuestBdatTables[];
 extern u32 itemBoxGridCurrentOwner;
 // 4-byte .sbss pointer (symbols.txt size:0x4). A large u8[] decl forces
 // lis/addi; void* keeps it SDA-eligible (EMB_SDA21 lwz like retail).
@@ -152,7 +152,7 @@ int CItemBoxGrid::GetField61() { return field_61; }
 // type-specific name row (base-name key, or the +0xc8 teach key, or a free
 // ability slot) equals 2 and the paired look-up key is present, in which
 // case PushUniqueItemId pushes the id.
-#define XB_TABLES ((const void* const*)lbl_eu_80573D18)
+#define XB_TABLES ((const void* const*)gQuestBdatTables)
 void CQuestItem::Rebuild() {
     // C89-style declarations: MWCC births virtual registers in declaration
     // order when locals are hoisted, which is the shape retail claims.

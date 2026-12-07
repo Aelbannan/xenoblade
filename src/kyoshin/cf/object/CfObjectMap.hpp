@@ -133,7 +133,7 @@ void Scn_SetTimeScale(CScn* scene, float value);
 // ---- data symbols
 extern CView* gmCurrentView;     // global scene object (secondary)
 extern u32 gmPauseFlags;        // global flag word
-extern u32 lbl_eu_80664184;        // bdat row index
+extern u32 gCurFldMapRow;        // bdat row index
 
 namespace cf {
     //size: 0x2F50

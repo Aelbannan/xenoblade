@@ -223,7 +223,7 @@ void buildKizLineLayout(UnkKizunaLineBuild* self) {
 
     // Region-dependent line color overrides.
     void* lytv = self->layout;
-    u8 lang = (u8)lbl_eu_80664184;
+    u8 lang = (u8)gCurFldMapRow;
     if (lang == 0x19) {
         PaneMatSetTevColorsByName((nw4r::lyt::Layout*)lytv, "pic_bg", &kizLineTevColorRegion19First, &kizLineTevColorRegion19Second);
         PaneSetVtxColorPairsByName((nw4r::lyt::Layout*)lytv, "pic_bg", (int)0xF9FFF2FF, 0x94AA8CFF);

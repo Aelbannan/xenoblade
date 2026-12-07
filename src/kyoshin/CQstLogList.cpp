@@ -427,7 +427,7 @@ void CQstLogList::RefreshRows() {
         questId = entry->mId;
         u32 idx = SearchThresholdIdx(questId);
         u8 res = (u8)CtrlRemote_TouchBitByArg(questId + 0x220);
-        DrawRow((const char*)lbl_eu_80573D18[idx], questId,
+        DrawRow((const char*)gQuestBdatTables[idx], questId,
                       (u8)(i + 1), res, entry->mShow, entry->mState);
         if (i == field_0x17D) {
             sSelectedQuestId = questId;

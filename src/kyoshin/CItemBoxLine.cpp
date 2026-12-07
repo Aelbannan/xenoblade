@@ -54,7 +54,7 @@ CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, 
 // Retail data labels owned by this TU / sibling merged units.
 extern const float lbl_eu_80668114;
 extern const float lbl_eu_806680F8;
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 
 // Plain C-ABI helpers used by this TU.
 extern "C" void* Bdat_GetTable_AA34();
@@ -251,7 +251,7 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 arg2, u16 arg3, u8 arg4) {
         // Name-table path: copy the name list, resolve the file via the name
         // index byte, then walk the two kind-owner pairs.
         const char* const* names = sItemBoxLineTabNames;
-        u8 n = (u8)lbl_eu_80664184;
+        u8 n = (u8)gCurFldMapRow;
         Bdat_GetTable_AA34();
         void* fp = getFP(names[n - 1]);
         u8 v = (u8)MapValueToRank6(n);

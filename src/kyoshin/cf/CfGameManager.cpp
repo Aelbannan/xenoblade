@@ -1210,7 +1210,7 @@ extern "C" u32 gEventSequenceFlags;
 extern "C" u32 gmGlobalFlag50;
 extern "C" u32 gmCommandBufferState;
 extern u32 gCachedFldMapRow;
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 extern u8 gFixedMapItemFlag;
 
 
@@ -1323,8 +1323,8 @@ void MiniMapResetLayoutAnims();
 extern u32 gObjectMoveRateScale;
 // lwz getters - return global vars
 extern u32 gCachedFldMapRow;
-extern u32 lbl_eu_80664184;
-extern u32 lbl_eu_8066409C;
+extern u32 gCurFldMapRow;
+extern u32 gpBdatFetchCache;
 extern u8 gmGlobalFlag34;
 extern u8 gmVoiceFlag5D;
 extern u8 gNandTeardownByte;
@@ -4526,10 +4526,10 @@ u32 cf::CfGameManager::getGlobalWord64188() { return gCachedFldMapRow; }
 
 
 extern "C" u32 getGlobalWord64184__Q22cf13CfGameManagerFv() {
-    return lbl_eu_80664184;
+    return gCurFldMapRow;
 }
 
-u32 cf::CfGameManager::getGlobalWord64184() { return lbl_eu_80664184; }
+u32 cf::CfGameManager::getGlobalWord64184() { return gCurFldMapRow; }
 
 
 extern "C" void setGlobalByte64298__Q22cf13CfGameManagerFv(u32 value) {
@@ -5534,7 +5534,7 @@ void cf::CfGameManager::finalizeGameState() {
 // cf::CfGameManager::func_80086778 - one-time bdat table scan (guarded by the
 // E35 flag). Loads the current bdat table (::cf::CfBdat::spLandmarkListFileData), walks a row range,
 // tallies rows by the FD column byte, and for rows whose B3-column byte matches
-// lbl_eu_80664184 spawns collision objects via createBdatCollisionObj and positions them
+// gCurFldMapRow spawns collision objects via createBdatCollisionObj and positions them
 // with the func_800AC1xx collision helpers.
 void cf::CfGameManager::func_80086778() {
     if (gmEventFlag35 != 0) {
@@ -5548,7 +5548,7 @@ void cf::CfGameManager::func_80086778() {
     gmCounter36 = 0;
     gmCounter38 = 0;
     const char* base = lbl_eu_804FB824;
-    u16 targetCode = (u16)lbl_eu_80664184;
+    u16 targetCode = (u16)gCurFldMapRow;
     const float threshold = ml::epsilon;
     const float scale = ml::deg2rad;
 
@@ -5654,9 +5654,9 @@ void* cf::CfGameManager::clearGimmickFlags() { return getReslistBE8(); }
 
 int cf::CfGameManager::isGimmickActive(CfObjectMove* obj) { return lookupWorkAtAddr(obj); }
 
-u32 cf::CfGameManager::getGlobalWord64184Dup() { return lbl_eu_80664184; }
+u32 cf::CfGameManager::getGlobalWord64184Dup() { return gCurFldMapRow; }
 
-u32 cf::CfGameManager::getGlobalPtr6409C() { return lbl_eu_8066409C; }
+u32 cf::CfGameManager::getGlobalPtr6409C() { return gpBdatFetchCache; }
 
 u32 cf::CfGameManager::getGlobalPtr640A8() { return (u32)::cf::CfBdat::spFldMapListFileData; }
 

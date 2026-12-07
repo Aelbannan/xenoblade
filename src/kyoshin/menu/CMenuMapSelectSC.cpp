@@ -59,7 +59,7 @@ extern "C" void __dt__11CTitleAHelpFv(CTitleAHelp* _this, int flags);
 // playUISound__FUl / SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo.
 
 // Data imports (MWCC does not mangle global-scope data names).
-extern u32 lbl_eu_80664184;   // current map id (bdat row) -> floor map select
+extern u32 gCurFldMapRow;   // current map id (bdat row) -> floor map select
 extern u32 gmPauseFlags;   // global mode bitfield (bit 0x400 = world-map gate)
 extern u32 __ptmf_null[3];    // null pointer-to-member-function constant
 
@@ -247,7 +247,7 @@ void MapSelectSCBeginFadeIn(CMenuMapSelectSC* self) {
 void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self) {
     if (CFade_IsVisible(&self->mFade) != 0) {
         Scn_SetPauseFlag(reinterpret_cast<CScn*>(self->mParentRef), 0);
-        (&self->mFloorMap)->SetMapTable((u8)lbl_eu_80664184);
+        (&self->mFloorMap)->SetMapTable((u8)gCurFldMapRow);
         self->mFloorMap.LoadMapFiles();
         self->mState = 2;
         UIWin_ControlWindowLists(1, 0);

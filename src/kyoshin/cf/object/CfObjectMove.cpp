@@ -1171,7 +1171,7 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
         ((CScnItemModel*)self->mSubObj98)->vfunc9C(1, 0);
     } else if (CfObj_KindBit7(self) != 0) {
         ((CScnItemModel*)self->mSubObj98)->vfunc9C(2, 0);
-        const u8* s = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, lbl_eu_80664184);
+        const u8* s = (const u8*)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_804FC550, gCurFldMapRow);
         u8 b = *s;
         if ((b & 0x2) != 0) {
             self->mSubObj98->field_7A0 &= ~0x10000000;

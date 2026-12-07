@@ -163,7 +163,6 @@ void schedDetachChildSlot(void*, void*);
 // func_8004B9D4: canonical CActParamAnim.hpp declaration.
 
 void openMCGetItemBox(void*, int, void*, u8);
-void crystalListAlignSlot(void*, void*, u8);
 void crystalListResetAnim3(void*);
 
 void moveMCGetItemBoxLeft(void*);
@@ -664,7 +663,6 @@ void MakeCrystal_StartCharge(CModelDispMakeCrystal* self)
 
 void MakeCrystal_TickCharge(CModelDispMakeCrystal* self)
 {
-    nw4r::math::VEC3 v;
     u8* base = reinterpret_cast<u8*>(self);
     f32* fbe4 = reinterpret_cast<f32*>(base + 0xbe4);
     f32* fbe0 = reinterpret_cast<f32*>(base + 0xbe0);
@@ -677,8 +675,7 @@ void MakeCrystal_TickCharge(CModelDispMakeCrystal* self)
             base[0xbdc] = 2;
             base[0xbe8] = 1;
             for (u8 i = 0; i < 8; i++) {
-                crystalListAlignSlot(&v, base + 0xc18, i);
-                reinterpret_cast<CMCEffUpPrm*>(base + 0xcec)->setTranslate(i, v);
+                reinterpret_cast<CMCEffUpPrm*>(base + 0xcec)->setTranslate(i, crystalListAlignSlot(&self->mCrystalList, i));
             }
             playUISound(0x3d);
         }
@@ -1318,9 +1315,8 @@ void MakeCrystal_NopDF84(CModelDispMakeCrystal* self)
     if (reinterpret_cast<CMCCylinderGauge*>(base + 0xbec)->isReady() != 0) {
         base[0xbdd] = 0x12;
         ((CBaseCur*)(base + 0xe20))->SetVisible(1);
-        u8 buf[16];
-        crystalListAlignSlot(buf, base + 0xc18, base[0x2dc1]);
-        reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf));
+        nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
+        reinterpret_cast<CBaseCur*>(base + 0xe20)->setRootPaneTranslate(&pos);
         crystalListResetAnim3(base + 0xc18);
     } else {
         return;
@@ -1401,8 +1397,7 @@ void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)
                     }
                 }
             }
-            nw4r::math::VEC3 pos;
-            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
             self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
             self->mScrollBar.PlaceThumb(self->mPage);
@@ -1429,8 +1424,7 @@ void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)
                     self->mPage = 0;
                 }
             }
-            nw4r::math::VEC3 pos;
-            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
             self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
             self->mScrollBar.PlaceThumb(self->mPage);
@@ -1453,8 +1447,7 @@ void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)
                 self->mRow = 0;
                 self->mPage = 0;
             }
-            nw4r::math::VEC3 pos;
-            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
             self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
             self->mScrollBar.PlaceThumb(self->mPage);
@@ -1480,8 +1473,7 @@ void MakeCrystal_DispatchTuneInput(CModelDispMakeCrystal* self)
                     self->mRow = 0;
                 }
             }
-            nw4r::math::VEC3 pos;
-            crystalListAlignSlot(&pos, &self->mCrystalList, self->mRow);
+            nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, self->mRow);
             self->mCurE20.setRootPaneTranslate(&pos);
             MakeCrystal_ResetSlotList(self, 1);
             self->mScrollBar.PlaceThumb(self->mPage);
@@ -1556,9 +1548,8 @@ void MakeCrystal_FinalizeCylCount(CModelDispMakeCrystal* self)
     reinterpret_cast<CMCCrystalParamTable*>(entries)->refreshCount();
     ((u8*)self)[0x2dc1] = 0;
     ((u8*)self)[0x2dc2] = 0;
-    u8 buf[0xc];
-    crystalListAlignSlot(buf, &self->mCrystalList, 0);
-    self->mCurE20.setRootPaneTranslate(reinterpret_cast<const nw4r::math::VEC3*>(buf));
+    nw4r::math::VEC3 pos = crystalListAlignSlot(&self->mCrystalList, 0);
+    self->mCurE20.setRootPaneTranslate(&pos);
     MakeCrystal_ResetSlotList(self, 1);
     self->mScrollBar.UpdateThumb(8, entries[0]);
     self->mScrollBar.PlaceThumb((u16)(s8)((u8*)self)[0x2dc2]);

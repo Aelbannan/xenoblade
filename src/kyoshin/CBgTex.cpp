@@ -36,7 +36,7 @@ void CBgTex::BgTex_SetupRegion_3A24() {
     Class_8045F858 unusedVar(&mMemRegion);
     mtl::MemManager::setMemInitFlag(false);
 
-    u8 regionId = static_cast<u8>(lbl_eu_80664184);
+    u8 regionId = static_cast<u8>(gCurFldMapRow);
     if (regionId == 0x19) {
         buildLayout(&mLayout, lbl_eu_80664464, "mf00_reg_bg06.brlyt");
     } else if (regionId == 0x1A) {
@@ -84,7 +84,7 @@ bool CBgTex::BgTex_Acquire_3C14() {
     }
 
     char* file = nullptr;
-    u8 regionId = static_cast<u8>(lbl_eu_80664184);
+    u8 regionId = static_cast<u8>(gCurFldMapRow);
     if (regionId == 0x19) {
         file = "menu/jp/BgTex06.arc";
     } else if (regionId == 0x1A) {

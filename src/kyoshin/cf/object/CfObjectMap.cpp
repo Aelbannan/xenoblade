@@ -301,7 +301,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                 ml::CVec3 scale2(0.5f, 0.5f, 0.5f);
                 fx->v32(1, 1, &dir2, &scale2);
 
-                u32 bdat = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", lbl_eu_80664184);
+                u32 bdat = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, "mapATR", gCurFldMapRow);
                 if ((bdat & 1) == 0) {
                     fx->v31(1, 0);
                     ml::CVec3 dir3(0.15f, 46.0f, 0.15f);

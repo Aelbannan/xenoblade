@@ -108,10 +108,10 @@ namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 u32 spMiniMap2;
 f32 sClockFrameBase;
 extern "C" float sClockFrameStep = 0.2f;
-extern "C" u32 lbl_eu_80664184;          // current BDAT row index
+extern "C" u32 gCurFldMapRow;          // current BDAT row index
 void* spMiniMapBdat;        // current BDAT table pointer
 s32 sMiniMapFrameCounter;          // frame counter (periodic cleanup gate)
-extern "C" void* lbl_eu_80573D18[];      // per-row BDAT entry table
+extern "C" void* gQuestBdatTables[];      // per-row BDAT entry table
 extern "C" char lbl_eu_804FE1FC[];       // string pool (columns/formats/names)
 
 
@@ -172,12 +172,12 @@ CMiniMap::CMiniMap()
     // u32->f32 via the shared 0x4330 double-magic idiom (textual reference
     // keeps MWCC's pool on the retail lbl_eu name instead of an @N label).
     char* bdat = (char*)::cf::CfBdat::spFldMapListFileData;
-    u32 row = (u8)lbl_eu_80664184;
+    u32 row = (u8)gCurFldMapRow;
     self->field_0x1C = BdatGetS16Direct(bdat, "minimap_x", row);
     self->field_0x1E = BdatGetS16Direct(bdat, "minimap_y", row);
     self->mField20 = (f32)BdatGetU8Direct((const void*)bdat, "minimap_rate", row) * 0.1f;
     self->mField24 = (char*)getFP("scmarkerlist");
-    self->mField28 = (u32)getFP(sMiniMapLayoutNames[(u32)lbl_eu_80664184 - 1u]);
+    self->mField28 = (u32)getFP(sMiniMapLayoutNames[(u32)gCurFldMapRow - 1u]);
 }
 
 // m834 then m824 destroyed in reverse construction order by their real members.
@@ -186,7 +186,7 @@ CMiniMap::~CMiniMap() {}
 inline CMMTableBlock::CMMTableBlock(const char* fmt) {
     spMiniMapBdat = 0;
     char buf[0x20];
-    sprintf(buf, fmt, sMiniMapRowIds[(u32)lbl_eu_80664184 - 1u]);
+    sprintf(buf, fmt, sMiniMapRowIds[(u32)gCurFldMapRow - 1u]);
     spMiniMapBdat = getFP(buf);
     MiniMapInitTable3x5((MiniMapTable*)this);
 }
@@ -248,7 +248,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
         mAccessor->Attach(data, "arc");
 
         // Resolve the per-row layout/animation names from the row table.
-        s32 rowIdx = (s32)lbl_eu_80664184 - 1;
+        s32 rowIdx = (s32)gCurFldMapRow - 1;
         u16 row = sMiniMapRowIds[rowIdx];
         char buf[0x40];
         sprintf(buf, "mf75_minimap00_ma%04d_f01.brlyt", row);
@@ -655,7 +655,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             u16 row = (u16)CtrlRemote_TouchBitByArg(32);
             if (row != 0) {
                 if ((u8)BdatGetU8Direct((const void*)self->m24, "map", row) ==
-                    (u8)lbl_eu_80664184) {
+                    (u8)gCurFldMapRow) {
                     clamp = 60.0f * self->m20;
                     zero = 0.0f;
                     type = BdatGetU8Direct((const void*)self->m24, "type", row);
@@ -1112,9 +1112,9 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
 
         // ---- row-table section ----
         {
-            u8 rowB = (u8)lbl_eu_80664184;
+            u8 rowB = (u8)gCurFldMapRow;
             void* bdat2 = (void*)GetU16PairEntry(rowB);
-            void* bdatEntry = lbl_eu_80573D18[rowB - 1];
+            void* bdatEntry = gQuestBdatTables[rowB - 1];
             u16 rowCount = (u16)Bdat_GetMaxRow_B1EC(bdatEntry);
             if (gimmickView != 0) {
                 for (u32 i = 0;
@@ -1561,7 +1561,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
             }
         }
 
-        MiniMapPlaceMarkers(&self->m3C, lbl_eu_80664184);
+        MiniMapPlaceMarkers(&self->m3C, gCurFldMapRow);
     }
 }
 }
@@ -1792,7 +1792,7 @@ void CMenuMiniMap2::Init() {
         mMiniMap.m834.createRegion(
             handle, -0x8000, "MiniMap2_ObjM", 0);
 
-        sprintf(nameBuf, "menu/jp/mm%04d.arc", sMiniMapRowIds[(u32)lbl_eu_80664184 - 1u]);
+        sprintf(nameBuf, "menu/jp/mm%04d.arc", sMiniMapRowIds[(u32)gCurFldMapRow - 1u]);
         mMiniMap.mFileHandle = CDeviceFile::readFile(
             mtl::MemManager::getHandleMEM2(), nameBuf,
             (IWorkEvent*)&mMiniMap, 0, 0);
@@ -1805,7 +1805,7 @@ void CMenuMiniMap2::Init() {
         sub.mRow = 0;
         sub.mMode = 0;
         spMiniMapBdat = NULL;
-        sprintf(rowBuf, "minimaplist%04d", sMiniMapRowIds[(u32)lbl_eu_80664184 - 1u]);
+        sprintf(rowBuf, "minimaplist%04d", sMiniMapRowIds[(u32)gCurFldMapRow - 1u]);
         spMiniMapBdat = getFP(rowBuf);
         mMiniMap.mSub.mFileHandle = sub.mFileHandle;
         mMiniMap.mSub.mData = sub.mData;
@@ -2274,7 +2274,7 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
     f32 zero = 0.0f;
     u8 n = 0;
     for (u16 i = 1; i <= count; i++) {
-        if ((int)lbl_eu_80664184 != (int)(u8)BdatGetU8Direct((const void*)this->field_04,
+        if ((int)gCurFldMapRow != (int)(u8)BdatGetU8Direct((const void*)this->field_04,
                                    "mapID", i))
             continue;
         if ((u8)BdatGetU8Direct((const void*)this->field_04,
@@ -2410,7 +2410,7 @@ void CMiniMapGimmickData::InitGimmickTables(u32 table, void* layout, f32 scale) 
                                                 "marker", i + 1);
             u16 id = BdatGetU16Direct((void*)this->field_0x00,
                                    "quest_no", i + 1);
-            void* entry = lbl_eu_80573D18[SearchThresholdIdx(id)];
+            void* entry = gQuestBdatTables[SearchThresholdIdx(id)];
             u8 valid = (BdatGetU8Direct((const void*)entry, "qst_genre", id) != 0);
             this->field_0x270[i] = valid;
             if (!valid) {

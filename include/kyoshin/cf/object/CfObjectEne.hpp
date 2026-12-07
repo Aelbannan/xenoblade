@@ -638,6 +638,6 @@ extern u16 gmGlobalFlag44;
 // CfObjectModel.hpp (in the CfObjectActor.hpp chain) - reuse those.
 
 // .sbss bdat table pointers used by CObjectParam_UnkVirtualFunc4.
-extern u8* lbl_eu_8066409C;
+extern u8* gpBdatFetchCache;
 
 #endif

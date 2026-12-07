@@ -524,7 +524,7 @@ void UIWin_OpenWindow(u32 arg0, int id, int arg2, int arg3) {
             return;
         }
         if (BdatGetU8Direct(
-                (const void*)lbl_eu_80573D18[SearchThresholdIdx(id - 0x220)],
+                (const void*)gQuestBdatTables[SearchThresholdIdx(id - 0x220)],
                 (const char*)sQuestWindowText, id - 0x220) == 2) {
             return;
         }
@@ -1325,7 +1325,7 @@ extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third,
     }
     if (first == 1) {
         int idx = (int)SearchThresholdIdx(second);
-        if ((u8)BdatGetU8Direct((const void*)lbl_eu_80573D18[idx], (const char*)sQuestWindowText,
+        if ((u8)BdatGetU8Direct((const void*)gQuestBdatTables[idx], (const char*)sQuestWindowText,
                               second) == 2) {
             return NULL;
         }
@@ -2986,7 +2986,7 @@ u8* UIWin_BuildFlagBufBySlot(u32 target) {
     sWindowFlagBuffer[0] |= 1;
     Bdat_GetTable_AA34();
 
-    table = lbl_eu_80573D18;
+    table = gQuestBdatTables;
     off = tmp.v;
     i = 0;
     work = *(const CFlagOffsets*)lbl_804FC1D0;
@@ -3052,7 +3052,7 @@ extern "C" u8* UIWin_BuildFlagBufCanShow(u32 target) {
     }
 
     for (int i = 0; i < 28; i++) {
-        u8* entry = (u8*)lbl_eu_80573D18[i];
+        u8* entry = (u8*)gQuestBdatTables[i];
         int count = (int)Bdat_GetMaxRow_B1EC(entry);
         for (int j = 0; j < count; j++) {
             u32 tmp[28];
@@ -3109,7 +3109,7 @@ extern "C" u8* UIWin_BuildFlagBuf(u32 target) {
     sWindowFlagBuffer[0] |= 1;
     Bdat_GetTable_AA34();
 
-    table = lbl_eu_80573D18;
+    table = gQuestBdatTables;
     off = tmp.v;
     i = 0;
     work = *(const CFlagOffsets*)lbl_804FC1D0;

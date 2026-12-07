@@ -141,4 +141,4 @@ extern u32 sSelectedQuestId;      // current quest id (.sbss)
 extern u32 sSelectedQuestIndex;      // current quest index (.sbss)
 extern u32 sSelectedQuestResource;      // current quest resource (.sbss)
 extern u32 sQuestLogPaneColor;   // quest pane vertex colour
-extern u32 lbl_eu_80573D18[];    // quest name table (split1 .rodata)
+extern u32 gQuestBdatTables[];    // quest name table (split1 .rodata)

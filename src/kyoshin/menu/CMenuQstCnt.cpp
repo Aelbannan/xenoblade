@@ -364,7 +364,7 @@ void CMenuQstCnt::RefreshDisplay() {
         this->mSelEntry.f4 = this->mSelEntry.f5;
     }
     u32 v = SearchThresholdIdx(this->mSelEntry.f0);
-    char* s = BdatGetPtrDirect((void*)lbl_eu_80573D18[v], "title", this->mSelEntry.f0);
+    char* s = BdatGetPtrDirect((void*)gQuestBdatTables[v], "title", this->mSelEntry.f0);
     LayoutSetTextBoxFmtValue(this->mLayout, "txt_questtitle", s, 0);
     if (this->mSelEntry.f6 == 0) {
         s = BdatGetPtrDirect(::cf::CfBdat::spBtlEneListFileData, "name", this->mSelEntry.f2);

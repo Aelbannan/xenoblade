@@ -48,7 +48,7 @@ CMapSel::CMapSel()
     void* mapTable = ::cf::CfBdat::spLandmarkListFileData;    // BDAT table for map ids
     void* orderTable = ::cf::CfBdat::spFldMapListFileData;  // BDAT table for sort keys
     s32 mapCount = (s32)Bdat_GetMaxRow_B1EC(mapTable);
-    u8 curMap = (u8)lbl_eu_80664184;     // current map id -> initial selection
+    u8 curMap = (u8)gCurFldMapRow;     // current map id -> initial selection
 
     // For each map id 2..28 (types 10/20/22/26/28 excluded), append the map
     // to the grid when it is a valid map of that type. mapId stays an s32

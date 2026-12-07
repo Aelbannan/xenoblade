@@ -103,7 +103,7 @@ extern "C" int sprintf(char*, const char*, ...);
 extern "C" char lbl_eu_8050B4A8[];
 // BDAT map-table pointers (.sbss, sda21-relative).
 // Current map id (.sbss) - initial grid selection target.
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 // Canonical AnimRewindFrame (nw4r::lyt::AnimTransform*, float) is declared in
 // code_80135FDC.hpp. CMapSel.cpp includes that header and passes proper
 // AnimTransform* pointers; the guard below stays for TUs that include both

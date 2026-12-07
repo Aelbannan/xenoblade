@@ -858,7 +858,7 @@ const char* CfResReloadImpl_debugTypeName() { return "NONE"; }
 // §7i residual.
 int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)lbl_eu_80664184;
+    u16 row = (u16)gCurFldMapRow;
     f32 vals[3];
     f32 radius;
     // Distinct named locals per column: retail keeps four descending stack
@@ -911,7 +911,7 @@ int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3) {
 // mask (4 for type 1, 0x10 otherwise). Returns 2 on out-of-range.
 int isReloadReady(u32 type) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)lbl_eu_80664184;
+    u16 row = (u16)gCurFldMapRow;
     u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
     u16 a;
     u16 b;
@@ -942,7 +942,7 @@ int isReloadReady(u32 type) {
     return (v & mask) == 0 ? 1 : 0;
 }
 
-// Reads a BDAT column (table ::cf::CfBdat::spFldMapListFileData, row (u16)lbl_eu_80664184) and
+// Reads a BDAT column (table ::cf::CfBdat::spFldMapListFileData, row (u16)gCurFldMapRow) and
 // returns whether the low byte's bit pattern matches the given sub-type:
 // bit 0 -> 1, bit pair 1-2 -> sub 1, 3-4 -> sub 2, 5-6 -> sub 3, 7-8 -> sub 4.
 // The column name depends on the type field (2 picks a different column).
@@ -953,7 +953,7 @@ int testReloadSub(u32 type, int sub) {
     } else {
         col = "wa_time";
     }
-    u16 v = (u16)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, col, (u16)lbl_eu_80664184);
+    u16 v = (u16)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, col, (u16)gCurFldMapRow);
     if (v & 1) {
         return 1;
     }
@@ -984,7 +984,7 @@ int testReloadSub(u32 type, int sub) {
 // *out1/*out2 pointer stores may alias it, so MWCC cannot cache it.
 int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)lbl_eu_80664184;
+    u16 row = (u16)gCurFldMapRow;
     char* c1;
     if (type == 2) {
         c1 = "wb_pop_rate";
@@ -1186,7 +1186,7 @@ void runReloadMain(cf::CfResReloadImpl* self) {
     int typeRet = isReloadReady(sReloadType);
     if (typeRet == 1) {
         u16 p = sReloadType;
-        u16 row = (u16)lbl_eu_80664184;
+        u16 row = (u16)gCurFldMapRow;
         void* bdat = ::cf::CfBdat::spFldMapListFileData;
         char* col = "wa_type";
         if (p == 2) {
@@ -1261,7 +1261,7 @@ void runReloadMain(cf::CfResReloadImpl* self) {
 // 2 -> +0xE4 string). Then forwards the object to runReloadMain.
 extern "C" void updateReloadP1(cf::CfResReloadImpl* self) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)lbl_eu_80664184;
+    u16 row = (u16)gCurFldMapRow;
     if (bdat != 0) {
         u16 p = sReloadType;
         // Each branch owns its own result local: retail spills the three

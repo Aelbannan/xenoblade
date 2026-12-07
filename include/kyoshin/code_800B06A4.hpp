@@ -1436,7 +1436,7 @@ extern float sFactoryEventBaseReslistSize;
 extern float sTboxReslistSize;
 
 // BDAT table/row globals used by func_800B06C8 (see CfBdat.cpp).
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 extern const double lbl_eu_806669D0;
 // getBdatStringColumnValue comes from kyoshin/plugin/ocBdat.hpp via the
 // include chain (canonical u32(void*, const char*, s32) decl).

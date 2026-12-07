@@ -102,7 +102,7 @@ extern u8 gMenuDepth[8];
 // Defined as pointer globals in cf/CfBdat.cpp; keep the shared void* spelling
 // so callers that also include the owning bdat/item headers do not redeclare them.
 extern void* lbl_eu_806640F0;
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 #ifndef CODE_80135FDC_CPP
 #endif
 extern u32 gSjisTablePtr;

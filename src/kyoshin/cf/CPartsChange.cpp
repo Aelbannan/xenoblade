@@ -757,7 +757,7 @@ void CPartsChange_CheckPlayerReload(){}
 
 int CfRes_getD80Flag();
 f32 Scn_GetFrameDelta(void* view);
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 
 // 0xA0: re-seed one party-change element: clear flag 0x4, read the BDAT row
 // (0 means 1), set the 0x14 delay to 1800 and the 0x10 timer to 60 * 30 *
@@ -765,7 +765,7 @@ extern u32 lbl_eu_80664184;
 void CPartsChange_ReseedElemTimer(CfPartsElem4C* self) {
     self->field_1E &= (u16)~0x4u;
     u32 val = getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, lbl_eu_80503C48,
-                                       (s32)lbl_eu_80664184);
+                                       (s32)gCurFldMapRow);
     u8 row = *(u8*)&val;
     if (row == 0) row = 1;
     f32 v = 60.0f * (30.0f * (f32)row);

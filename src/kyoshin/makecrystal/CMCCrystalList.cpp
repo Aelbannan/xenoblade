@@ -298,19 +298,20 @@ extern "C" void crystalListClearSlots(CMCCrystalList* self, u32 arg) {
 
 // Retail 0x80224DA4: format the pane name for slot idx+1, look up two panes
 // through the layout root (a fixed label pane and the formatted slot pane),
-// then write the resulting world position bind into pPos via
-// ScalePaneWorldPos. pPos is the caller's vector (callers pass the vec that
-// then receives the translate), self the crystal list, idx the slot index.
-extern "C" void crystalListAlignSlot(nw4r::math::VEC3* pPos, CMCCrystalList* self, u8 idx)
+// then return the resulting world position (ScalePaneWorldPos fills it; the
+// by-value VEC3 result uses the caller's hidden r3 pointer).
+extern "C" nw4r::math::VEC3 crystalListAlignSlot(CMCCrystalList* self, u8 idx)
 {
+    nw4r::math::VEC3 pos;
     char buf[0x28];
     sprintf(buf, "nul_list%02d", idx + 1);
     nw4r::lyt::Pane* rootPane = self->mLayout->GetRootPane();
     ScalePaneWorldPos(
-        pPos,
+        &pos,
         rootPane->FindPaneByName(buf, true),
         rootPane->FindPaneByName("nul_proportion", true),
         rootPane);
+    return pos;
 }
 
 // Retail 0x80223004: resolve the three text/icon panes for slot idx+1, then

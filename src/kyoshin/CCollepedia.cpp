@@ -418,7 +418,7 @@ void clpBuildPages(CLPCatalog* self_) {
     }
 
     // Select the page matching the default category.
-    u32 defCat = lbl_eu_80664184;
+    u32 defCat = gCurFldMapRow;
     for (u8 k = 0; k < self_->mCount; k++) {
         if ((u32)self_->mPageTable.mPages[k].mCategory == defCat) {
             self_->mCurrentPage = k;

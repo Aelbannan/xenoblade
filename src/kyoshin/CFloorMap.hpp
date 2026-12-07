@@ -593,7 +593,7 @@ extern GXColorS10 sFloorRowColor0;
 extern GXColorS10 sFloorRowColor1;
 extern GXColorS10 sFoundRowColor0;
 extern GXColorS10 sFoundRowColor1;
-extern u32 lbl_eu_80664184;   // current world/map id (full word)
+extern u32 gCurFldMapRow;   // current world/map id (full word)
 
 // Pane flag-byte view (Pane::mFlag is protected; retail reads/writes it
 // directly at pane+0xBB).
@@ -667,7 +667,7 @@ public:
 
 // Per-table BDAT entry pointers + flat-name helpers used by FloorMap_PlaceTypedMarkers
 // (retail symbols are unmangled).
-extern void* lbl_eu_80573D18[0x1C];
+extern void* gQuestBdatTables[0x1C];
 // GimFindPosByRow is declared TU-locally in CFloorMap.cpp (the shared owner
 // code_801F3BE0.hpp uses a different C++-linkage signature).
 

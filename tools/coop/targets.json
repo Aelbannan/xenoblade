@@ -123079,7 +123079,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "bdatUnpackRes",
-      "symbol": "bdatUnpackRes__FPvi",
+      "symbol": "bdatUnpackRes__FPUsPUsi",
       "address": "0x8014274C",
       "size": "0x7C",
       "unit": "kyoshin/cf/CfBdat",

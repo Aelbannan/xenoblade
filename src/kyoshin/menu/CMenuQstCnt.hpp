@@ -105,5 +105,5 @@ u32 PTNotice_IsActive_3C10();
 
 extern "C" int isQuestLogMenuActive();
 extern "C" u32 gmPauseFlags;
-extern "C" u32 lbl_eu_80573D18[];
+extern "C" u32 gQuestBdatTables[];
 extern "C" char lbl_eu_80509AB4[];

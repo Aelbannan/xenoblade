@@ -50,7 +50,7 @@ GXColorS10 sFloorRowColor0;
 GXColorS10 sFloorRowColor1;
 GXColorS10 sFoundRowColor0;
 GXColorS10 sFoundRowColor1;
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 extern const u16 sMapIdToBdatRow[0x1E] = { 0, 0, 1, 23, 46, 72, 83, 104, 126, 155, 0, 177, 188, 215, 227, 232, 251, 277, 294, 309, 0, 337, 0, 363, 386, 410, 425, 0, 431, 0 };
 extern u32 Bdat_GetMaxRow_B1EC(void* bdat);   // matches code_801862C0.hpp canonical decl
 
@@ -616,7 +616,7 @@ void FloorMap_RefreshFloorRows(void* self) {
             CFloorMapSetSlotPos((CFloorMapLayoutHolder*)cur->mFloorMarker.mpLayout, *(nw4r::math::_VEC3*)&pos2);
     }
 
-    if (sCurrentMapId != lbl_eu_80664184)
+    if (sCurrentMapId != gCurFldMapRow)
         cur->mFloorMarker.mVisible = 0;
 
     // Flag the panes when the current map is one of the special tutorial-map
@@ -1137,7 +1137,7 @@ void FloorMap_ResolveMapPos(void* self, void* arg2) {
     if (*slotFlag == 0)
         goto done;
 
-    if ((lbl_eu_80664184 & 0xFF) == sCurrentMapId) {
+    if ((gCurFldMapRow & 0xFF) == sCurrentMapId) {
         // Current world: take the live player position.
         void* player = cf::CfGameManager::getPlayer(0);
         if (player == NULL)
@@ -1794,7 +1794,7 @@ void FloorMap_PlaceTypedMarkers(CFloorMapLayoutSlots* slots) {
     // top of the local block (0x70/0x78), i.e. last.
     char buf[0x20];
 
-    if ((lbl_eu_80664184 & 0xFF) != sCurrentMapId) return;
+    if ((gCurFldMapRow & 0xFF) != sCurrentMapId) return;
 
 
     // Light the map highlight pane while markers are being placed.
@@ -1803,7 +1803,7 @@ void FloorMap_PlaceTypedMarkers(CFloorMapLayoutSlots* slots) {
 
     // Current world id, read fresh after the pane lookup and kept live across
     // the whole marker walk.
-    const u8 world = lbl_eu_80664184;
+    const u8 world = gCurFldMapRow;
     Bdat_GetTable_AA34();
     u32 fp = (u32)getFP("landmarklist");
     u32 count = Bdat_GetMaxRow_B1EC((void*)fp);
@@ -1989,7 +1989,7 @@ void FloorMap_PlaceTypedMarkers(CFloorMapLayoutSlots* slots) {
         // Pick the picture kind from the selected row's BDAT entry: kind 1
         // directly, otherwise re-check when the "relate_no" column is nonzero.
         u16 sel = BdatGetU16Direct((const void*)fp, "quest_no", i + 1);
-        u32 entry = (u32)lbl_eu_80573D18[SearchThresholdIdx(sel)];
+        u32 entry = (u32)gQuestBdatTables[SearchThresholdIdx(sel)];
         u8 ok = BdatGetU8Direct((const void*)entry, "qst_genre", sel) == 1;
         if (!ok) {
             u16 v440 = BdatGetU16Direct((const void*)fp, "relate_no", i + 1);
@@ -2018,7 +2018,7 @@ void FloorMap_PlaceLandmarks(void* self) {
     // and world-id checks.
 
     if (!CtrlRemote_TouchBitByArg(0x3354)) return;
-    if ((lbl_eu_80664184 & 0xFF) != sCurrentMapId) return;
+    if ((gCurFldMapRow & 0xFF) != sCurrentMapId) return;
 
     CFloorMapObjList* glist = (CFloorMapObjList*)getReslistBC8();
 
@@ -2090,7 +2090,7 @@ void FloorMap_PlaceWorldMarker(void* self) {
 
     // Coordinates are widened with plain casts around the world-id
     // check, before any call.
-    u32 worldId = lbl_eu_80664184 & 0xFF;
+    u32 worldId = gCurFldMapRow & 0xFF;
     if (worldId != sCurrentMapId) return;
 
     u32 rnd = CtrlRemote_TouchBitByArg(0x20);
@@ -2181,7 +2181,7 @@ void FloorMap_PlaceWorldMarker(void* self) {
                 u32 fp = (u32)getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", (u16)type);
                 u8 w = BdatGetU8Direct((const void*)fp, "mapID", (u16)id2);
-                if (w != lbl_eu_80664184) break;
+                if (w != gCurFldMapRow) break;
                 if (CtrlRemote_TouchBitByArg((u16)id2 + 0x20C8) == 0) break;
 
                 u32 ok;
@@ -2229,7 +2229,7 @@ void FloorMap_PlaceWorldMarker(void* self) {
                 u32 fp = (u32)getFP("landmarklist");
                 u16 id2 = BdatGetU16ByTableKey("FLD_npclist", "rlt_lnd", (u16)type);
                 u8 w = BdatGetU8Direct((const void*)fp, "mapID", (u16)id2);
-                if (w != lbl_eu_80664184) break;
+                if (w != gCurFldMapRow) break;
                 if (CtrlRemote_TouchBitByArg((u16)id2 + 0x20C8) == 0) break;
 
                 u32 ok;
@@ -2308,7 +2308,7 @@ void FloorMap_PlacePlayerMarker(void* self) {
     // The height-loop count and index stay in nonvolatile registers
     // (retail r30/r28).
 
-    if ((u8)lbl_eu_80664184 != sCurrentMapId) return;
+    if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
@@ -2408,7 +2408,7 @@ void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull* self) {
     nw4r::math::_VEC3 tmp;
     // Coordinates are widened with plain casts before the world-id check.
 
-    if ((u8)lbl_eu_80664184 != sCurrentMapId) return;
+    if ((u8)gCurFldMapRow != sCurrentMapId) return;
 
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
@@ -4292,7 +4292,7 @@ u8 FloorMap_FindFloorRow(void*) {
     u8 curMap = sCurrentMapId;
     u8 result = 0;
     // The floor height is widened with a plain s16 cast.
-    if ((lbl_eu_80664184 & 0xFF) == curMap) {
+    if ((gCurFldMapRow & 0xFF) == curMap) {
         if (spFloorDataTable != 0) {
             void* player = cf::CfGameManager::getPlayer(0);
             if (player != NULL) {

@@ -158,7 +158,7 @@ extern u32 gQuestWindowRefCount;
 
 // Quest-name table indexed by SearchThresholdIdx(field_B8) then passed to
 // BdatGetU8Direct (closeQuestWindow).
-extern u32 lbl_eu_80573D18[];
+extern u32 gQuestBdatTables[];
 
 // Quest-name table indexed by SearchThresholdIdx(field_B8) then passed to getFP
 // (onQuestFileEvent stores the file pointer at +0xD0).

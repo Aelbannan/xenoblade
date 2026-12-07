@@ -80,7 +80,7 @@ extern f32 lbl_eu_8066AF20; // f32 form: must match CtrlMoveBase.hpp (10197/1050
 // call-site reloc at the unmangled retail name (docs/MWCC_CASES.md sec 2).
 f32 Scn_GetFrameDelta(void* scene);
 // Retail sbss bdat globals used by CfObjectMove_initAnimTarget.
-extern u32 lbl_eu_80664184;     // cached fld-map row index
+extern u32 gCurFldMapRow;     // cached fld-map row index
 // One-arg call form of the CActParamAnim translation helper (defined 2-arg
 // in kyoshin/action/CActParamAnim.cpp). Retail CfObject_setMoveTargetVec
 // calls it with only r3 set. C linkage keeps the retail unmangled name.

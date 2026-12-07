@@ -239,7 +239,7 @@ struct EntryInputPos {
 };
 
 // Current map/area id global (read by SymMark_Store's state gate).
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 
 // Pointer-to-member-function triple (copied as a struct so MWCC lowers the
 // assignment with its load-ahead schedule).

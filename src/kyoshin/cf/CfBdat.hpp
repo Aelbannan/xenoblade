@@ -18,7 +18,7 @@ extern "C" u32 Tok_ParseFile(const char* path);
 // Retail sbss bdat file-pointer globals (anonymous lbl_eu_* labels in retail).
 // The CfBdat static members are kept for the file-data assignment functions.
 extern u32 gCachedFldMapRow;     // cached fld-map row (mirror of 80664184)
-extern float lbl_eu_8066418C;   // fld-map cache float
+extern float gFldMapRowTimer;   // fld-map cache float
 
 namespace cf{
 
@@ -104,7 +104,7 @@ namespace cf{
         static void* spMnuEveStartFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
         static void* spMnuEveTableFileData;  // name-guess: file-data pointer loaded from the matching BDAT table name
 
-        static CFileHandle* lbl_80666A6C;
+        static CFileHandle* spEveBdatHandle;
         static void* lbl_80666A70;
         static u32 lbl_80666A74;
         static void* lbl_80666A78;

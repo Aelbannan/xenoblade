@@ -108,7 +108,7 @@ void init_0A90(void){}
 // squared) - the same state sinit_800B9A40 seeds.
 void loadLayoutScales() {
     void* tbl = ::cf::CfBdat::spFldMapListFileData;
-    u32 row = lbl_eu_80664184;
+    u32 row = gCurFldMapRow;
     // Two conversion scratch buffers: retail alternates between stack slots
     // sp+0x18 / sp+0x20 across the four conversions.
     B6C8F64Conv convA, convB;

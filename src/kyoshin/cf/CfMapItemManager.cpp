@@ -76,7 +76,7 @@ extern u32 gmGameFlags;
 
 // External data (retail linker symbols)
 extern u8 gFixedMapItemFlag;
-extern u32 lbl_eu_80664184;
+extern u32 gCurFldMapRow;
 
 // Buffer filled by the +0x10 virtual (rollItemLottery / placeValueItem).
 // Layout is identical to CfMapItem - callers copy it record-wise.
@@ -392,7 +392,7 @@ void CfValueItemManager::collectItems() {
 
     while (row < end) {
         u8 type = (u8)getBdatStringColumnValue(table, "mapID", row);
-        if (type == lbl_eu_80664184 && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
+        if (type == gCurFldMapRow && CtrlRemote_TouchBitByArg((u32)(row + 0x2b9c)) == 0) {
             u8 count = (u8)getBdatStringColumnValue(table, "popNum", row);
             MapItemBuffer buf;
             buf.field_10 = one;
@@ -726,7 +726,7 @@ void CfMapItemManager::tryPickupMapItem() {
     } else {
         // Event-driven respawn: read the timer column and arm the record.
         CUICfManager_queueGetItemMenuNarrowed(kind);
-        u8 secs = (u8)getBdatStringColumnValue((void*)::cf::CfBdat::spFldMapListFileData, "e_repoptime", lbl_eu_80664184);
+        u8 secs = (u8)getBdatStringColumnValue((void*)::cf::CfBdat::spFldMapListFileData, "e_repoptime", gCurFldMapRow);
         if (secs != 0) {
             rec->field_14 = 0;
             rec->handle = 0;

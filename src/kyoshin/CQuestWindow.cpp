@@ -437,7 +437,7 @@ void closeQuestWindow(QuestWinObj* self) {
         UIWin_CreateItemMulti(self->field_0xD4, self->field_0xD6, self->field_0xD8,
                       0, 1, 1, 0, 1, 0);
     }
-    u8 r = BdatGetU8Direct((const void*)lbl_eu_80573D18[SearchThresholdIdx(self->field_B8)],
+    u8 r = BdatGetU8Direct((const void*)gQuestBdatTables[SearchThresholdIdx(self->field_B8)],
                          &lbl_eu_804FEC84[0xa2], self->field_B8);
     if (r == 0 || r == 3) {
         incrementEventCounter(0xb4);
@@ -473,7 +473,7 @@ void closeQuestWindow(QuestWinObj* self) {
 
 // ---------------------------------------------------------------------------
 // refreshQuestContent (us-80123ca0): quest-window content refresh. Reads the quest
-// row (lbl_eu_80573D18) for the pane values, toggles pane visibility from the
+// row (gQuestBdatTables) for the pane values, toggles pane visibility from the
 // quest-type byte, binds the shared 'timg' resource to the cursor panes, runs
 // the per-slot name loops (C8==0 / C8!=0 variants with jump-table switches on
 // the slot type) and finally re-registers the render callback.
@@ -486,7 +486,7 @@ void closeQuestWindow(QuestWinObj* self) {
 void refreshQuestContent(CQuestWindow* self) {
     if (self->field_0x94 == 0 || self->field_0xD0 == 0) return;
     u32 questId = self->field_B8;
-    u32 questRow = lbl_eu_80573D18[SearchThresholdIdx(questId)];
+    u32 questRow = gQuestBdatTables[SearchThresholdIdx(questId)];
 
     self->field_0xDC =
         (BdatGetU16Direct((const void*)questRow, &base[0xb5], questId) & 0xFFFF) * 10;

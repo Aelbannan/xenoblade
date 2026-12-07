@@ -2359,7 +2359,7 @@ extern "C" void RevealMinimapArea() {
 
     void* player = cf::CfGameManager::getPlayer(0);
     if (player == NULL) return;
-    u8 flag = (u8)lbl_eu_80664184;
+    u8 flag = (u8)gCurFldMapRow;
     if (flag == 0) return;
 
     void* bdat = ::cf::CfBdat::spFldMapListFileData;

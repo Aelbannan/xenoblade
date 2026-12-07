@@ -38,7 +38,7 @@
 void* findObjectById(int id);
 extern u32 sSymbolMarkStrings[];
 extern u32 lbl_eu_8052CCA8[];
-extern u32 lbl_eu_80573D18[];
+extern u32 gQuestBdatTables[];
 
 
 
@@ -68,7 +68,7 @@ int SymMark_IsNew(u32 regionBase) {
     // Both table bases are hoisted into nonvolatile address registers by MWCC.
     // Both table bases are hoisted into nonvolatile address registers by MWCC.
     const char* str = (const char*)&sSymbolMarkStrings[0];
-    u32* tbl = lbl_eu_80573D18;
+    u32* tbl = gQuestBdatTables;
     for (u32 rank = 1; rank < 0x1b; rank++) {
         u32 start = GetU16PairEntry((u16)rank);
         if ((u16)start == 0) {
@@ -161,7 +161,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         slot = clearEntry;
     }
     // Archive/table setup only when the current map id owns a menu-table row.
-    u32 mapId = lbl_eu_80664184;
+    u32 mapId = gCurFldMapRow;
     u32 mapIdx = mapId - 1;
     if (lbl_eu_8052CCA8[mapIdx] != 0) {
         Bdat_GetTable_AA34();
@@ -170,7 +170,7 @@ CMenuSymbolMark::CMenuSymbolMark(CScn* scn) : mScn(scn) {
         mSomeFP = (u8*)getFP(S + 0x46);
         mSomeValue2 = Bdat_GetMaxRow_B1EC(mArchiveFP);
         mSomeValue3 = GetU16PairEntry((u16)mapId);
-        mSomeValue = lbl_eu_80573D18[mapIdx];
+        mSomeValue = gQuestBdatTables[mapIdx];
         mSomeValue4 = Bdat_GetMaxRow_B1EC((u8*)mSomeValue) + mSomeValue3;
     }
     memset(mBuffer, 0, 0x200);
@@ -513,7 +513,7 @@ void CMenuSymbolMark::SymMark_Store(u32 id, Vec* pos, void* argC, u32 argD, u32 
             }
             // State gate reads a separate global; the tracked layout pointer
             // (item->state70) feeds both tail calls directly.
-            if (lbl_eu_80664184 == 0x1a) {
+            if (gCurFldMapRow == 0x1a) {
                 LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)item->state70, (char*)S + 0x14,
                               (char*)S + 0x1b, 0);
                 return;
@@ -854,7 +854,7 @@ void CMenuSymbolMark::SymMark_AddTouchMark() {
         return;
     }
     // Only when the current map id matches the archive row for this kind.
-    u8 curMap = (u8)lbl_eu_80664184;
+    u8 curMap = (u8)gCurFldMapRow;
     if ((u8)BdatGetU8Direct((const void*)this->mSomeFP, S + 0x9B, kind) != curMap) {
         return;
     }
@@ -1203,7 +1203,7 @@ void CMenuSymbolMark::SymMark_SyncBufMarks() {
         u8 key = BdatGetU8Direct((const void*)archive, S + 0x96, id);
         u16 meas = BdatGetU16Direct(archive, S + 0x9f, id);
         u16 measB = BdatGetU16Direct(archive, S + 0xad, id);
-        void* row = (void*)lbl_eu_80573D18[SearchThresholdIdx((u16)measB)];
+        void* row = (void*)gQuestBdatTables[SearchThresholdIdx((u16)measB)];
         u32 kind = (u8)BdatGetU8Direct((const void*)row, S + 0x2f, (u16)measB);
         bool kindNonzero = kind != 0;
         bool kindOk = false;

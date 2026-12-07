@@ -1268,3 +1268,15 @@ What stage 3 leaves, and why:
   same precedent as isDeviceFileJobName). The type-0 item slot between ItmItemList and
   ItmWpnList is never loaded, named `spItmNullListFileData`. Open: bdatLookupRes (stb/lwz
   schedule), bdatSetResRow (stfs/lwz order), bdatPcPartsRes (gBdatPcColumn size 8 vs 4).
+- Kizunagram (2026-12-07): CKizunaRadar/Cur/Line/Info and CKizunagram (IWorkEvent) are real
+  polymorphic classes. Pattern: out-of-line `X::X(...)` immediately followed by `X::~X() {}`
+  early in the TU; MWCC auto-inlines the empty dtor later, so `mInfo = CKizunaInfo(acc);` and the
+  owner's dtor emit no dtor calls (retail). An inline-in-class dtor emits weak copies in the wrong
+  place instead. Implicit operator= block copies need array/struct members (`f32 mField14[2]`,
+  `UnkKizunaVec3 field18`). The TU defines IWORK_EVENT_INLINE_DTOR. CPcKizunagram followed the
+  same shape (real CPcKizunaCur member); CMenuKizunagram now holds both as real members and its
+  ctor matches. Open: CPcKizunagram::OnFileEvent this/zero callee-saved rotation (this r28 vs
+  retail r31; named local, block scope, ptr/ref, accessor local tried). CMenuKizunagram dtor
+  needs CLoad/CFade as real members with an empty body; that needs a real `CLoad::CLoad(u8)`
+  (CTaskGame `new (handle) CLoad(0)`) and a real CMakeCrystalWin ctor, which still calls
+  `__ct__CLoad` by hand.

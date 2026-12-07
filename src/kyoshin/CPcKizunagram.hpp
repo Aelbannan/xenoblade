@@ -7,6 +7,7 @@
 #include "monolib/lib/UnkClass_8045F564.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/work/CEventFile.hpp"
+#include "monolib/work/IWorkEvent.hpp"
 
 #include <nw4r/lyt.h>
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -15,23 +16,32 @@
 #include "kyoshin/code_80135FDC_State.hpp"
 #include "kyoshin/CUICfManager_Res.hpp"
 
-// Vtable symbol for CPcKizunagram (stored by CPcKizunagramVtblBase).
-extern "C" void* lbl_eu_80537618[];
+// ---------------------------------------------------------------------------
+// CPcKizunaCur - the per-character cursor sub-object (0x18 bytes) embedded at
+// offset 0x2C of CPcKizunagram (3-word vtable: only the virtual dtor).
+// ---------------------------------------------------------------------------
+class CPcKizunaCur {
+public:
+    CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
+    virtual ~CPcKizunaCur();
 
-// PC Kizunagram (affinity chart) per-character window.
-// Layout-compatible with IWorkEvent (vptr @0) for CDeviceFile::readFile.
-
-// Base that stores the manual vtable pointer before member construction.
-// Retail __ct__CPcKizunagram writes lbl_eu_80537618 into +0x00 *before* the
-// embedded UnkClass_8045F564 at +0x04 is constructed; inheriting this base
-// (whose inline ctor sets mVtbl) preserves that ordering under MWCC.
-struct CPcKizunagramVtblBase {
-    void* mVtbl; // 0x00 - lbl_eu_80537618
-    CPcKizunagramVtblBase() { mVtbl = lbl_eu_80537618; }
+    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
+    nw4r::lyt::Layout* mpLayout;              // 0x08
+    nw4r::lyt::AnimTransform* mpAnim0;        // 0x0C
+    nw4r::lyt::AnimTransform* mpAnim1;        // 0x10
+    u8 mField14;                              // 0x14
+    u8 mField15;                              // 0x15
+    u8 mField16;                              // 0x16
 };
 
-class CPcKizunagram : public CPcKizunagramVtblBase {
+// PC Kizunagram (affinity chart) per-character window; receives its archive
+// through IWorkEvent::OnFileEvent.
+class CPcKizunagram : public IWorkEvent {
 public:
+    CPcKizunagram();
+    virtual ~CPcKizunagram();
+    virtual bool OnFileEvent(CEventFile* event);
+
     UnkClass_8045F564 mMemRegion;             // 0x04
     CFileHandle* mFileHandle;                 // 0x14
     nw4r::lyt::ArcResourceAccessor* mArcRes;  // 0x18
@@ -42,49 +52,18 @@ public:
     u8 mIsHidden;                             // 0x26 - set externally to hide/show
     u8 mIsOpen;                               // 0x27 - 1 when in stable visible state (state 2)
     u8 mField28;                              // 0x28
-    u8 _pad29[3];                             // 0x29
-    u8 mKizunaCur[0x18];                      // 0x2C - CPcKizunaCur sub-object
+    CPcKizunaCur mKizunaCur;                  // 0x2C
     u8 mByte44;                               // 0x44
-    u8 _pad45[3];                             // 0x45
     f32 mFloat48;                             // 0x48
-    CPcKizunagram();
-    ~CPcKizunagram();
-    int OnFileEvent(CEventFile* event);
 };
 
 // C-linkage accessors matching retail unmangled symbols.
-extern "C" u8 KizunagramIsHidden(CPcKizunagram* pKizunagram);
+// int: the screen tests the result with a full-word compare.
+extern "C" int KizunagramIsHidden(CPcKizunagram* pKizunagram);
+extern "C" void KizunagramUpdateMainState(CPcKizunagram* self);
+extern "C" void KizunagramTerm(CPcKizunagram* self);
 extern "C" int KizunagramIsOpen(CPcKizunagram* pKizunagram);
 
-// ---------------------------------------------------------------------------
-// CPcKizunaCur - the per-character cursor sub-object (0x18 bytes) embedded at
-// offset 0x2C of CPcKizunagram. Layout-compatible with CBaseCur; the vtable
-// pointer is stored explicitly (lbl_eu_805376AC) by the constructor.
-// ---------------------------------------------------------------------------
-
-// Vtable symbol for CPcKizunaCur.
-extern "C" void* lbl_eu_805376AC[];
-
-class CPcKizunaCur {
-public:
-    void* mVtable;                            // 0x00
-    nw4r::lyt::ArcResourceAccessor* mAccessor; // 0x04
-    nw4r::lyt::Layout* mpLayout;              // 0x08
-    nw4r::lyt::AnimTransform* mpAnim0;        // 0x0C
-    nw4r::lyt::AnimTransform* mpAnim1;        // 0x10
-    u8 mField14;                              // 0x14
-    u8 mField15;                              // 0x15
-    u8 mField16;                              // 0x16
-
-    ~CPcKizunaCur();
-};
-
-// Retail ctor symbol __ct__CPcKizunaCur is UNMANGLED (no class-length prefix),
-// so it cannot be expressed as a real member ctor (MWCC would mangle the
-// call-site reloc to __ct__12CPcKizunaCurFP...). The C-linkage form below
-// reproduces the retail name and keeps the call site a direct bl.
-extern "C" void __ct__CPcKizunaCur(CPcKizunaCur* self,
-                                   nw4r::lyt::ArcResourceAccessor* accessor);
 
 // ---------------------------------------------------------------------------
 // Support types for the free functions in this TU (not part of CPcKizunagram).

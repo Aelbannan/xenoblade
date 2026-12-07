@@ -13,29 +13,40 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 #include "kyoshin/TagProcCompareIds.hpp"
 #include "monolib/device/CDeviceFile.hpp"
+#include "monolib/work/IWorkEvent.hpp"
 
 struct CFileHandle;  // monolib/device/CFileHandle.hpp
 class CEventFile;    // monolib/work/CEventFile.hpp
 struct UnkKizunaDisp;
 
+// 3-float vector; POD struct assignment compiles to word copies.
+struct UnkKizunaVec3 {
+    f32 x;
+    f32 y;
+    f32 z;
+};
+
+// The four display sub-objects of the chart. Each is a small polymorphic class
+// with only a virtual destructor (3-word vtables: RTTI, offset, dtor). Each
+// ctor/dtor pair is defined early in CKizunagram.cpp, so the chart's own dtor and
+// the build temporaries in OnFileEvent get the empty dtors auto-inlined.
 class CKizunaRadar {
 public:
+    CKizunaRadar(void* arg);
     virtual ~CKizunaRadar();
 
-    // +0x00: implicit vptr (retail __ct__CKizunaRadar stores lbl_eu_80537608)
     void* mArg;      // 0x04
     u32 mField08;    // 0x08
     u32 mField0C;    // 0x0C
     u32 mField10;    // 0x10
-    f32 mField14;    // 0x14
-    f32 mField18;    // 0x18
+    f32 mField14[2]; // 0x14
 };
 
 class CKizunaCur {
 public:
-    ~CKizunaCur();  // non-virtual: retail stores the manual lbl_eu_805375FC vtable label at +0 (no compiler vptr)
+    CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor);
+    virtual ~CKizunaCur();
 
-    void* mVtable;                               // 0x00
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
     u32 mField08;                                 // 0x08
     u32 mField0C;                                 // 0x0C
@@ -46,13 +57,9 @@ public:
 
 class CKizunaLine {
 public:
-    // retail constructs via the free __ct__CKizunaLine
-    CKizunaLine() {}
-    // non-virtual: retail stores the manual lbl_eu_805375F0 vtable label at +0
-    // (no compiler-emitted implicit vptr init)
-    ~CKizunaLine();
+    CKizunaLine(u32 arg4, u32 arg8, u8 arg3D);
+    virtual ~CKizunaLine();
 
-    void* mVtable;      // 0x00
     u32 field4;         // 0x04
     u32 field8;         // 0x08
     u32 field0C;        // 0x0C
@@ -61,30 +68,25 @@ public:
     u8 field15;         // 0x15
     u8 field16;         // 0x16
     u8 field17;         // 0x17
-    u32 field18;        // 0x18 (pad word; rebuildKizLine copies it as a color word)
-    u32 field1C;        // 0x1C
-    u32 field20;        // 0x20
+    UnkKizunaVec3 field18;  // 0x18 (left unset by the ctor; the line's scaled position)
     u8 field24;         // 0x24
-    u8 _25[0x26-0x25];
     u16 field26;        // 0x26
     f32 field28;        // 0x28
     f32 field2C;        // 0x2C
     f32 field30;        // 0x30
     u8 field34;         // 0x34
-    u8 _35[0x36-0x35];
     u16 field36;        // 0x36
     f32 field38;        // 0x38
     u8 field3C;         // 0x3C
     u8 field3D;         // 0x3D
-    u8 _3E[0x40-0x3E];
     f32 field40;        // 0x40
 };
 
 class CKizunaInfo {
 public:
-    ~CKizunaInfo();
+    CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor);
+    virtual ~CKizunaInfo();
 
-    void* mVtable;                               // 0x00
     nw4r::lyt::ArcResourceAccessor* mArcResAcc;  // 0x04
     u32 mField08;                                 // 0x08
     u32 mField0C;                                 // 0x0C
@@ -95,13 +97,13 @@ public:
     u16 mField18;                                 // 0x18
 };
 
-class CKizunagram {
+class CKizunagram : public IWorkEvent {
 public:
-    CKizunagram();
+    CKizunagram(int arg);
     virtual ~CKizunagram();
-    bool OnFileEvent(CEventFile* pEventFile);
+    virtual bool OnFileEvent(CEventFile* pEventFile);
 
-    u8 _04[0x04];                      // 0x04 (implicit vptr at 0x00)
+    u32 mField04;                      // 0x04
     UnkClass_8045F564 mMemRegionA;      // 0x08
     UnkClass_8045F564 mMemRegionB;      // 0x18
     u32 field28;                       // 0x28
@@ -113,7 +115,6 @@ public:
     u8 field3A;                        // 0x3A
     u8 field3B;                        // 0x3B
     u8 field3C;                        // 0x3C
-    u8 _3D[0x40 - 0x3D];
     f32 field40;                       // 0x40
     f32 field44;                       // 0x44
     f32 field48;                       // 0x48
@@ -126,31 +127,7 @@ public:
     u8 fieldDE;                        // 0xDE
 };
 
-// ---------------------------------------------------------------------------
-// C-linkage imports (retail names unmangled).
-// ---------------------------------------------------------------------------
 
-// Retail-unmangled constructor/destructor symbols (see CMenuKizunagram.hpp /
-// CPcKizunagram.cpp conventions).
-extern "C" CKizunagram* __ct__CKizunagram(CKizunagram* self, int arg);
-extern "C" UnkClass_8045F564* __ct__17UnkClass_8045F564Fv(UnkClass_8045F564* self);
-extern "C" void __ct__CKizunaInfo(CKizunaInfo* self,
-                                  nw4r::lyt::ArcResourceAccessor* accessor);
-extern "C" void __ct__CKizunaLine(CKizunaLine* self, u32 arg4, u32 arg8, u8 arg3D);
-extern "C" void __ct__CKizunaCur(CKizunaCur* self,
-                                 nw4r::lyt::ArcResourceAccessor* accessor);
-extern "C" void __ct__CKizunaRadar(CKizunaRadar* self, void* arg);
-
-// Vtables stored manually by the constructors above.
-extern "C" void* lbl_eu_80537550[];
-extern "C" void* lbl_eu_80537608[];
-
-// 3-float vector; POD struct assignment compiles to word copies.
-struct UnkKizunaVec3 {
-    f32 x;
-    f32 y;
-    f32 z;
-};
 
 // ---------------------------------------------------------------------------
 // getLinePanePair support types.
@@ -715,11 +692,6 @@ struct UnkKizunaSelf9820;
 void refreshKizEntryPanes(UnkKizunaSelf9820* self);
 
 
-// Vtable symbols
-// (relocated from top of header: same order, now grouped with the other imports)
-extern "C" void* lbl_eu_805375FC[];
-extern "C" void* lbl_eu_805375E4[];
-extern "C" void* lbl_eu_805375F0[];
 extern "C" void TagCopyVec2f(float* dst, const float* src); // copy 2 floats
 
 // Position constants used by layoutKizLinePanes (sda2 floats).

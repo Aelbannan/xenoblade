@@ -1,3 +1,4 @@
+#define IWORK_EVENT_INLINE_DTOR
 // Auto-scaffolded catalog TU for kyoshin/CKizunagram
 // Replace stubs with high-level C/C++ during decomp.
 
@@ -112,50 +113,42 @@ void setCurPanePhase(UnkKizunaSelf57D90* self, u32 a) {
     }
 }
 
-// ctor: retail __ct__CKizunaRadar (unmangled). Stores the manual vtable
-// label, the r4 arg, then zero/float fields.
-// CKizunagram::OnFileEvent (retail calls them out-of-line).
-extern "C" void __ct__CKizunaRadar(CKizunaRadar* self, void* arg) {
-    f32 idle = lbl_eu_80668828;
-    *(void**)self = (void*)lbl_eu_80537608;
-    self->mArg = arg;
-    self->mField08 = 0;
-    self->mField0C = 0;
-    self->mField10 = 0;
-    self->mField14 = idle;
-    self->mField18 = idle;
+CKizunaRadar::CKizunaRadar(void* arg) {
+    mArg = arg;
+    mField08 = 0;
+    mField0C = 0;
+    mField10 = 0;
+    mField14[0] = lbl_eu_80668828;
+    mField14[1] = lbl_eu_80668828;
 }
 
 CKizunaRadar::~CKizunaRadar() {}
 
-CKizunaCur::~CKizunaCur() {}
 
-// (rebuildKizLine calls it out-of-line in retail).
-extern "C" void __ct__CKizunaLine(CKizunaLine* self, u32 arg4, u32 arg8, u8 arg3D) {
-    f32 idle = lbl_eu_80668828;
-    self->mVtable = lbl_eu_805375F0;
-    self->field4 = arg4;
-    self->field8 = arg8;
-    self->field0C = 0;
-    self->field10 = 0;
-    self->field14 = 0;
-    self->field15 = 1;
-    self->field16 = 0;
-    self->field17 = 0;
-    self->field24 = 0;
-    self->field26 = 0;
-    self->field28 = idle;
-    self->field2C = idle;
-    self->field30 = idle;
-    self->field34 = 0;
-    self->field36 = 0;
-    self->field38 = idle;
-    self->field3C = 0;
-    self->field3D = arg3D;
-    self->field40 = idle;
+CKizunaLine::CKizunaLine(u32 arg4, u32 arg8, u8 arg3D) {
+    field4 = arg4;
+    field8 = arg8;
+    field0C = 0;
+    field10 = 0;
+    field14 = 0;
+    field15 = 1;
+    field16 = 0;
+    field17 = 0;
+    field24 = 0;
+    field26 = 0;
+    field28 = lbl_eu_80668828;
+    field2C = lbl_eu_80668828;
+    field30 = lbl_eu_80668828;
+    field34 = 0;
+    field36 = 0;
+    field38 = lbl_eu_80668828;
+    field3C = 0;
+    field3D = arg3D;
+    field40 = lbl_eu_80668828;
 }
 
 CKizunaLine::~CKizunaLine() {}
+
 
 // Release/null a +0x08 child object: if non-null, finalize it (vtable slot 2) with a 1
 // flag, then clear the pointer.
@@ -1045,16 +1038,17 @@ void tickCurAnim(UnkKizunaSelf57EE0* self) {
     }
 }
 
-extern "C" void __ct__CKizunaCur(CKizunaCur* self,
-                                 nw4r::lyt::ArcResourceAccessor* accessor) {
-    self->mVtable = lbl_eu_805375FC;
-    self->mArcResAcc = accessor;
-    self->mField08 = 0;
-    self->mField0C = 0;
-    self->mField10 = 0;
-    self->mField11 = 1;
-    self->mField12 = 0;
+CKizunaCur::CKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
+    mArcResAcc = accessor;
+    mField08 = 0;
+    mField0C = 0;
+    mField10 = 0;
+    mField11 = 1;
+    mField12 = 0;
 }
+
+CKizunaCur::~CKizunaCur() {}
+
 
 // Selects the kizuna entry matching the given context-item name (the item's
 // +0xBC string): walk all BDAT rows, compare each row's name against it, and
@@ -1267,20 +1261,19 @@ void copyKizTag3(unsigned char* dst, const unsigned char* src) {
     dst[3] = 0;
 }
 
-extern "C" void __ct__CKizunaInfo(CKizunaInfo* self,
-                                  nw4r::lyt::ArcResourceAccessor* accessor) {
-    self->mArcResAcc = accessor;
-    self->mVtable = lbl_eu_805375E4;
-    self->mField08 = 0;
-    self->mField0C = 0;
-    self->mField10 = 0;
-    self->mField14 = 0;
-    self->mField15 = 1;
-    self->mField16 = 1;
-    self->mField18 = 0;
+CKizunaInfo::CKizunaInfo(nw4r::lyt::ArcResourceAccessor* accessor) {
+    mArcResAcc = accessor;
+    mField08 = 0;
+    mField0C = 0;
+    mField10 = 0;
+    mField14 = 0;
+    mField15 = 1;
+    mField16 = 1;
+    mField18 = 0;
 }
 
 CKizunaInfo::~CKizunaInfo() {}
+
 
 // us-8025d8ac (0x8025B670): build the kizuna line layout + two anim transforms, bind
 // the font to the root pane, publish the 4 font-format values and 6 localized labels,
@@ -1587,34 +1580,16 @@ void infoAnimToMode0(UnkKizunaSelfC21C* self) {
     }
 }
 
-// Retail __ct__CKizunagram (unmangled): manual vtable label, both memory
-// regions, the scalar state block, then the four embedded sub-objects and the
-// trailing flag bytes (the ctor argument lands at +0xDE).
-extern "C" CKizunagram* __ct__CKizunagram(CKizunagram* self, int arg) {
-    *(void**)self = (void*)lbl_eu_80537550;
-    __ct__17UnkClass_8045F564Fv(&self->mMemRegionA);
-    __ct__17UnkClass_8045F564Fv(&self->mMemRegionB);
-    f32 idle = lbl_eu_80668828;
-    self->field28 = 0;
-    self->field2C = 0;
-    self->field30 = 0;
-    self->field34 = 0;
-    self->field38 = 0;
-    self->field39 = 0;
-    self->field3A = 0;
-    self->field3B = 0;
-    self->field3C = 1;
-    self->field40 = idle;
-    self->field44 = idle;
-    self->field48 = idle;
-    __ct__CKizunaInfo(&self->mInfo, 0);
-    __ct__CKizunaLine(&self->mLine, 0, 0, 0);
-    __ct__CKizunaCur(&self->mCur, 0);
-    __ct__CKizunaRadar(&self->mRadar, 0);
-    self->fieldDC = 0;
-    self->fieldDD = 1;
-    self->fieldDE = (u8)arg;
-    return self;
+// The chart: the two scratch memory regions, the scalar state block, then
+// the four display sub-objects; the ctor argument lands at +0xDE.
+CKizunagram::CKizunagram(int arg)
+    : field28(0), field2C(0), field30(0), field34(0),
+      field38(0), field39(0), field3A(0), field3B(0), field3C(1),
+      field40(lbl_eu_80668828), field44(lbl_eu_80668828), field48(lbl_eu_80668828),
+      mInfo(0), mLine(0, 0, 0), mCur(0), mRadar(0) {
+    fieldDC = 0;
+    fieldDD = 1;
+    fieldDE = arg;
 }
 
 CKizunagram::~CKizunagram() {}
@@ -1952,32 +1927,7 @@ void rebuildKizLine(UnkKizunaSelfCF40* self) {
     if (self->field30 == 0 || self->field34 == 0)
         return;
     self->field3B = 1;
-        CKizunaLine line;
-        __ct__CKizunaLine(&line, self->field30, self->field34, self->fieldDE);
-        self->lineState.field4 = line.field4;
-        self->lineState.field8 = line.field8;
-        self->lineState.field0C = line.field0C;
-        self->lineState.field10 = line.field10;
-        self->lineState.field14 = line.field14;
-        self->lineState.field15 = line.field15;
-        self->lineState.field16 = line.field16;
-        self->lineState.field17 = line.field17;
-        // retail loads both pad words before storing them in reverse
-        { u32 t18 = line.field18; u32 t1C = line.field1C;
-        self->lineState.field1C = t1C;
-        self->lineState.field18 = t18; }
-        self->lineState.field20 = line.field20;
-        self->lineState.field24 = line.field24;
-        self->lineState.field26 = line.field26;
-        self->lineState.field28 = line.field28;
-        self->lineState.field2C = line.field2C;
-        self->lineState.field30 = line.field30;
-        self->lineState.field34 = line.field34;
-        self->lineState.field36 = line.field36;
-        self->lineState.field38 = line.field38;
-        self->lineState.field3C = line.field3C;
-        self->lineState.field3D = line.field3D;
-        self->lineState.field40 = line.field40;
+        *(CKizunaLine*)&self->lineState = CKizunaLine(self->field30, self->field34, self->fieldDE);
         buildKizLineLayout((UnkKizunaLineBuild*)&self->lineState);
         self->fieldCC =
             (u32)((UnkKizunaMid59344*)self->lineState.field0C)->field10->target(
@@ -1994,26 +1944,8 @@ void rebuildKizLine(UnkKizunaSelfCF40* self) {
 // Sub-objects are constructed into stack temps and copied member-wise into place (the
 // manual vtable word is not part of the copy).
 
-// Word-wise view of the radar build temp: retail moves the float members as
-// integer bits (lwz/stw), so the copy aliases them through u32 fields.
-struct KizunaRadarWords {
-    u8 _00[0x04];
-    u32 w04; // mArg
-    u32 w08;
-    u32 w0C;
-    u32 w10;
-    u32 w14; // mField14 bits
-    u32 w18; // mField18 bits
-};
-
 bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
-    // Sub-object build temps live on raw buffers: the classes are polymorphic,
-    // so a typed local would make MWCC emit a vtable store + dtor call that
-    // retail (built via free __ct__ functions) does not have.
     if (field28 == (u32)pEventFile->mFileHandle) {
-        u8 infoBuf[0x1C];
-        u8 curBuf[0x14];
-        u8 radarBuf[0x1C];
         mMemRegionA.createRegion((int)mtl::MemManager::getHandleMEM2(), 0x40000,
                                  lbl_eu_8050CB20 + 0xd07, 0);
         Class_8045F858 host(&mMemRegionA);
@@ -2025,44 +1957,12 @@ bool CKizunagram::OnFileEvent(CEventFile* pEventFile) {
         ((nw4r::lyt::ArcResourceAccessor*)field30)->Attach(fileData,
                                                            lbl_eu_8050CB20 + 0xd13);
 
-        // Info display: build temp, copy body (manual vtable word excluded),
-        // then build its layout.
-        __ct__CKizunaInfo((CKizunaInfo*)infoBuf,
-                          (nw4r::lyt::ArcResourceAccessor*)field30);
-        mInfo.mArcResAcc = ((CKizunaInfo*)infoBuf)->mArcResAcc;
-        mInfo.mField08 = ((CKizunaInfo*)infoBuf)->mField08;
-        mInfo.mField0C = ((CKizunaInfo*)infoBuf)->mField0C;
-        mInfo.mField10 = ((CKizunaInfo*)infoBuf)->mField10;
-        mInfo.mField14 = ((CKizunaInfo*)infoBuf)->mField14;
-        mInfo.mField15 = ((CKizunaInfo*)infoBuf)->mField15;
-        mInfo.mField16 = ((CKizunaInfo*)infoBuf)->mField16;
-        mInfo.mField18 = ((CKizunaInfo*)infoBuf)->mField18;
+        mInfo = CKizunaInfo((nw4r::lyt::ArcResourceAccessor*)field30);
         buildInfoLayout((UnkKizunaSelfB670*)&mInfo);
-
-        // Current-kizuna cursor: build temp, copy body, then init + publish.
-        __ct__CKizunaCur((CKizunaCur*)curBuf,
-                         (nw4r::lyt::ArcResourceAccessor*)field30);
-        mCur.mArcResAcc = ((CKizunaCur*)curBuf)->mArcResAcc;
-        mCur.mField08 = ((CKizunaCur*)curBuf)->mField08;
-        mCur.mField0C = ((CKizunaCur*)curBuf)->mField0C;
-        mCur.mField10 = ((CKizunaCur*)curBuf)->mField10;
-        mCur.mField11 = ((CKizunaCur*)curBuf)->mField11;
-        mCur.mField12 = ((CKizunaCur*)curBuf)->mField12;
+        mCur = CKizunaCur((nw4r::lyt::ArcResourceAccessor*)field30);
         buildCurLayout((UnkKizunaSelf57E58*)&mCur);
         setCurPanePhase((UnkKizunaSelf57D90*)&mCur, 0xFF);
-
-        // Radar: both sides aliased as words - retail moves the float fields
-        // as integer bits and stores the last two words in reverse order.
-        __ct__CKizunaRadar((CKizunaRadar*)radarBuf,
-                           (nw4r::lyt::ArcResourceAccessor*)field30);
-        KizunaRadarWords* rw = (KizunaRadarWords*)&mRadar;
-        const KizunaRadarWords* rt = (const KizunaRadarWords*)radarBuf;
-        rw->w04 = rt->w04;
-        rw->w08 = rt->w08;
-        rw->w0C = rt->w0C;
-        rw->w10 = rt->w10;
-        { u32 t14 = rt->w14; u32 t18 = rt->w18;
-        rw->w18 = t18; rw->w14 = t14; }
+        mRadar = CKizunaRadar((nw4r::lyt::ArcResourceAccessor*)field30);
         buildRadarLayout((UnkKizunaSelfAFC*)&mRadar);
 
         if (CtrlObjectParam_GetWorkTailValue() == 0 || fieldDE != 0) {

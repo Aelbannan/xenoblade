@@ -1,3 +1,4 @@
+#define IWORK_EVENT_INLINE_DTOR
 // TU for kyoshin/CPcKizunagram - PC affinity chart window.
 // KizunagramIsHidden / KizunagramIsOpen: FULL_MATCH (byte-identical).
 
@@ -32,7 +33,7 @@ extern char lbl_eu_8050DB18[];
 
 // Layout / file helpers with C++ (mangled) retail names.
 
-u8 KizunagramIsHidden(CPcKizunagram* pKizunagram) { return pKizunagram->mIsHidden; }
+int KizunagramIsHidden(CPcKizunagram* pKizunagram) { return pKizunagram->mIsHidden; }
 
 
 
@@ -81,7 +82,7 @@ extern "C" void KizunagramUpdateMainState(CPcKizunagram* self) {
         break;
     }
     self->mLayout->Animate(0);
-    KizunaCurUpdate((CPcKizunaCur*)self->mKizunaCur);
+    KizunaCurUpdate(&self->mKizunaCur);
 }
 
 // Destroy the cursor's layout: delete it through its vtable (deleting dtor,
@@ -99,7 +100,7 @@ void KizunagramDraw(CPcKizunagram* self, nw4r::lyt::DrawInfo* drawInfo) {
     if (self->mStateByte1 == 0) return;
     if (self->mStateByte2 == 0) return;
     drawLayout(self->mLayout, drawInfo, 0, 1);
-    nw4r::lyt::Layout* cursorLayout = ((CPcKizunaCur*)self->mKizunaCur)->mpLayout;
+    nw4r::lyt::Layout* cursorLayout = self->mKizunaCur.mpLayout;
     if (cursorLayout != 0) {
         drawLayout(cursorLayout, drawInfo, 0, 1);
     }
@@ -108,7 +109,7 @@ void KizunagramDraw(CPcKizunagram* self, nw4r::lyt::DrawInfo* drawInfo) {
 extern "C" void KizunagramTerm(CPcKizunagram* self) {
     closeFileHandle(&self->mFileHandle);
     self->mStateByte1 = 0;
-    KizunaCurDestroyLayout((CPcKizunaCur*)self->mKizunaCur);
+    KizunaCurDestroyLayout(&self->mKizunaCur);
     if (self->mLayout != 0) {
         delete self->mLayout;
         self->mLayout = 0;
@@ -120,20 +121,16 @@ extern "C" void KizunagramTerm(CPcKizunagram* self) {
 
 int KizunagramIsOpen(CPcKizunagram* pKizunagram) { return pKizunagram->mIsOpen; }
 
-// CPcKizunaCur constructor: paint the fixed layout with the vtable and the
-// embedded accessor, then zero the following fields (visible flag = 1).
-// C-linkage (retail symbol __ct__CPcKizunaCur is unmangled), so retail's
-// __ct__CPcKizunagram call stays a direct bl.
-extern "C" void __ct__CPcKizunaCur(CPcKizunaCur* self,
-                                   nw4r::lyt::ArcResourceAccessor* accessor) {
-    self->mVtable = lbl_eu_805376AC;
-    self->mAccessor = accessor;
-    self->mpLayout = 0;
-    self->mpAnim0 = 0;
-    self->mpAnim1 = 0;
-    self->mField14 = 0;
-    self->mField15 = 1;
-    self->mField16 = 0;
+// CPcKizunaCur constructor: the embedded accessor, then the cleared layout
+// state (visible flag = 1).
+CPcKizunaCur::CPcKizunaCur(nw4r::lyt::ArcResourceAccessor* accessor) {
+    mAccessor = accessor;
+    mpLayout = 0;
+    mpAnim0 = 0;
+    mpAnim1 = 0;
+    mField14 = 0;
+    mField15 = 1;
+    mField16 = 0;
 }
 
 CPcKizunaCur::~CPcKizunaCur() {}
@@ -144,20 +141,12 @@ CPcKizunaCur::~CPcKizunaCur() {}
 // complete-object destructor.
 CPcKizunagram::~CPcKizunagram() {}
 
-// CPcKizunagram constructor. Base class stores the manual vtable pointer,
-// then the embedded UnkClass_8045F564 is default-constructed, then the
-// remaining fields and the placeholder-constructed cursor are initialised.
-CPcKizunagram::CPcKizunagram() {
-    mFileHandle = 0;
-    mArcRes = 0;
-    mLayout = 0;
-    mAnimTransform = 0;
-    mStateByte1 = 0;
-    mStateByte2 = 0;
-    mIsHidden = 0;
-    mIsOpen = 1;
-    mField28 = 0;
-    __ct__CPcKizunaCur(reinterpret_cast<CPcKizunaCur*>(mKizunaCur), 0);
+// CPcKizunagram constructor: the scratch region, the cleared state block, the
+// cursor (no accessor yet), then the pulse state.
+CPcKizunagram::CPcKizunagram()
+    : mFileHandle(0), mArcRes(0), mLayout(0), mAnimTransform(0),
+      mStateByte1(0), mStateByte2(0), mIsHidden(0), mIsOpen(1), mField28(0),
+      mKizunaCur(0) {
     mByte44 = 0;
     mFloat48 = 0.0f;
 }
@@ -182,7 +171,7 @@ void KizunagramClose(CPcKizunagram* self) {
     if (self->mStateByte2 != 2) return;
     self->mStateByte2 = 3;
     self->mIsOpen = 0;
-    setPaneVisible(((CPcKizunaCur*)self->mKizunaCur)->mpLayout->GetRootPane()
+    setPaneVisible(self->mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName(lbl_eu_8050D868 + 0x50, true),
                   0);
     playUISound(6);
@@ -221,7 +210,7 @@ void KizunagramFinishOpening(CPcKizunagram* self) {
     self->mStateByte2 = 2;
     self->mIsOpen = 1;
     KizunagramPlaceCursor(self);
-    setPaneVisible(((CPcKizunaCur*)self->mKizunaCur)->mpLayout->GetRootPane()
+    setPaneVisible(self->mKizunaCur.mpLayout->GetRootPane()
                       ->FindPaneByName(lbl_eu_8050D868 + 0x50, true),
                   1);
 }
@@ -477,7 +466,7 @@ void KizunagramPlaceCursor(CPcKizunagram* self) {
     tmp[0] = *(u32*)&pos.x;
     tmp[1] = *(u32*)&pos.y;
     tmp[2] = *(u32*)&pos.z;
-    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)self->mKizunaCur, (CPcKizunaVec3*)tmp);
+    KizunaTreeSetLeafPos((CPcKizunaTreeRoot*)&self->mKizunaCur, (CPcKizunaVec3*)tmp);
 }
 
 void KizunagramPulseRise(CPcKizunagram* self) {
@@ -615,15 +604,14 @@ int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id) 
 // File-load completion callback: build the affinity-chart layout from the
 // freshly-loaded arc, bind the font, construct the embedded cursor, and mark
 // the window ready for use.
-int CPcKizunagram::OnFileEvent(CEventFile* event) {
+bool CPcKizunagram::OnFileEvent(CEventFile* event) {
     if (mFileHandle == event->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x12000,
                                 "CPcKizunagram", 0);
-        void* fileData;
         // RAII scratch-region guard; typed local so MWCC scopes the dtor like
         // retail (CLoad/CTitle idiom).
         Class_8045F858 regionGuard(&mMemRegion);
-        fileData = mFileHandle->getData();
+        void* fileData = mFileHandle->getData();
         mtl::MemManager::setMemInitFlag(false);
         mArcRes = CLibLayout::createArcResourceAccessor();
         mArcRes->Attach(fileData, "arc");
@@ -640,29 +628,17 @@ int CPcKizunagram::OnFileEvent(CEventFile* event) {
         mLayout->SetAnimationEnable(mAnimTransform, true);
         mLayout->Animate(0);
 
-        // Build the cursor on the stack, copy its body into the member
-        // region (skipping the +0x00 vtable pointer), then initialise it.
-        u8 tmpCur[0x18];
-        __ct__CPcKizunaCur((CPcKizunaCur*)tmpCur, mArcRes);
-        CPcKizunaCur* curDst = (CPcKizunaCur*)mKizunaCur;
-        CPcKizunaCur* curSrc = (CPcKizunaCur*)tmpCur;
-        curDst->mAccessor = curSrc->mAccessor;
-        curDst->mpLayout = curSrc->mpLayout;
-        curDst->mpAnim0 = curSrc->mpAnim0;
-        curDst->mpAnim1 = curSrc->mpAnim1;
-        curDst->mField14 = curSrc->mField14;
-        curDst->mField15 = curSrc->mField15;
-        curDst->mField16 = curSrc->mField16;
-        KizunaCurInitLayout(curDst);
+        mKizunaCur = CPcKizunaCur(mArcRes);
+        KizunaCurInitLayout(&mKizunaCur);
 
         mIsHidden = 1;
         mStateByte1 = 1;
         KizunagramRefreshRows(this);
         mFileHandle = 0;
         mMemRegion.validateHeap();
-        return 1;
+        return true;
     }
-    return 0;
+    return false;
 }
 
 // Compress an 11-slot CPcKizunagramBig into the compact CPcKizunaCompact:

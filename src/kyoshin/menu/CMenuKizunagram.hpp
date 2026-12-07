@@ -5,20 +5,10 @@
 #include "kyoshin/IUICf.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
+#include "kyoshin/CKizunagram.hpp"
+#include "kyoshin/CPcKizunagram.hpp"
 
 class CProcess;
-
-// Opaque kizuna-chart sub-object at +0x98 (spans 0x98..0x178). Raw storage:
-// its constructor/destructor are called by hand from the .cpp.
-struct UnkKizunaMenuSub98 {
-    u8 data[0xE0];
-};
-
-// Opaque slot for the CPcKizunagram sub-object at +0x178 (sizeof 0x4C). Raw
-// storage, constructed and destroyed by hand (see the .cpp).
-struct UnkKizunaMenuPcSub {
-    u8 data[0x4C];
-};
 
 // Kizuna gram (affinity chart) screen shown on the World Map.
 // IUICf task + IScnRender render-callback subobject at offset +0x58.
@@ -28,8 +18,8 @@ struct UnkKizunaMenuPcSub {
 //   0x58: IScnRender (render-callback subobject, vptr)
 //   0x5C: CProcess* parent reference
 //   0x60: CTitleAHelp
-//   0x98: kizuna chart sub-object (opaque, CKizunagram 0xE0)
-//  0x178: CPcKizunagram (opaque, 0x4C)
+//   0x98: CKizunagram (the chart)
+//  0x178: CPcKizunagram
 //  0x1C4: CLoad (raw storage, 0x30)
 //  0x1F4: CFade (raw storage, 0x28)
 //  0x21C: u8 state
@@ -45,8 +35,8 @@ public:
 
     /* 0x5C */ CProcess* mParentRef;
     /* 0x60 */ CTitleAHelp mTitleAHelp;
-    /* 0x98 */ UnkKizunaMenuSub98 mSub98;
-    /* 0x178 */ UnkKizunaMenuPcSub mPcKizunagram;
+    /* 0x98 */ CKizunagram mKizunagram;
+    /* 0x178 */ CPcKizunagram mPcKizunagram;
     /* 0x1C4 */ u8 mLoad[0x30];
     /* 0x1F4 */ u8 mFade[0x28];
     /* 0x21C */ u8 field_0x21C;

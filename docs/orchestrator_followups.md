@@ -1217,3 +1217,21 @@ What stage 3 leaves, and why:
   makes the guard dtor run before addRenderCB.
 - Open residuals: CMenuBattleEnd queueBattleEndEntry shares one `li r6,0` between the first compare
   and the zero stores (+4 bytes); CMenuZeal GetZealResult FP regalloc.
+
+## 2026-12-07 Menu input handlers (MapSelect, Collepedia, ArtsSet, ItemExchange)
+
+- Two retail input shapes: (a) bool locals computed in both controller branches then one shared
+  dispatch (world map, ItemExchange Phase6Input); (b) a direct `pad->...` if/else-if chain per
+  branch with no flag locals (floor map, Collepedia, ArtsSet, ItemExchange Phase2Idle). The
+  CfPadDataView / MenuCollepediaPadData flat views were replaced by the real cf::CfPadData.
+- Several handlers had wrong masks that only matched by accident or not at all (ArtsSet classic
+  cursor tests read pressed instead of turbo; Phase6Input used 0x10010000; floor map 0x80000000
+  instead of 0x1). Masks now follow retail rlwinm/andi. operands.
+- CMenuMapSelect Init: the guessed ItemEx_CopyBgTex/ItemEx_CopyTitle externs were the weak
+  `__as__6CBgTex` / `__as__11CTitleAHelp`; plain member assignments now. The dont_inline band
+  there stays until CFloorMap is a real class (FloorMapCopy is its implicit operator=).
+- CMenuItemExchange: the ctor/Phase4Fade read `lbl_eu_80667E78/7C` as externs; literals restore
+  retail's sdata2 order (0.0f, 1.0f, 10.0f). Phase2Idle decompiled; the noinline stub is gone.
+- Tried and reverted: making CItemBoxPage::mPos a VEC3 array gives retail's word copies in
+  GetItemMulti_HandlePad but breaks the CItemBoxInfo ctors (array ctor loop). HandlePad also
+  wants mMaxVisibleItems as s8; one li-register residual remains.

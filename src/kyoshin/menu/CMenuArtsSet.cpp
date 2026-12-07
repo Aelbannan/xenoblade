@@ -137,38 +137,29 @@ void artsMenuInput(CMenuArtsSet* self) {
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
 
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        // -- classic-controller chain --
-        int special = 0;
+        // Classic controller: the shoulder buttons switch character while
+        // the list is idle and more than one character is in the party.
+        int switchChar = 0;
         if (CMenuArtsSet_isBusy(&self->mList) == 0 &&
             code80135FDC_getByte_64077() > 1) {
-            special = 1;
+            switchChar = 1;
         }
         self->mList.CMenuArtsSet_setArmedFlag(0);
-        // turbo stays live across the two turbo tests (retail keeps it in
-        // r3); pressed is loaded lazily at its first test.
-        u32 turbo = pad->mTurboPressButtonFlags;
-        if ((turbo & 0x02000000) != 0 && special != 0) {
+        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && switchChar != 0) {
             if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                 CMenuArtsSet_armSysWin(&self->mList);
             } else {
                 CMenuArtsSet_selectPrevChar(&self->mList);
             }
-            goto tail;
-        }
-        if ((turbo & 0x04000000) != 0 && special != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && switchChar != 0) {
             if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                 CMenuArtsSet_armSysWin(&self->mList);
             } else {
                 artsStepAhead(&self->mList);
             }
-            goto tail;
-        }
-        u32 pressed = pad->mPad.mPressedButtonFlags;
-        if ((pressed & 0x00200000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             artsDriveMenu(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x00400000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
             if (CMenuArtsSet_isBusy(&self->mList) != 0) {
                 CMenuArtsSet_advanceIdle(&self->mList);
             } else if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
@@ -178,39 +169,25 @@ void artsMenuInput(CMenuArtsSet* self) {
                 CMenuArtsSet_beginClose(&self->mList);
                 self->mState = 3;
             }
-            goto tail;
-        }
-        if ((pressed & 0x00008004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
             CMenuArtsSet_cursorUp(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x00010008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
             CMenuArtsSet_cursorDown(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x00002001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
             CMenuArtsSet_slotCursorUp(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x00004002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
             CMenuArtsSet_slotCursorDown(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x01000000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x01000000) != 0) {
             if (self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
                 CMenuArtsSet_confirmSelect(&self->mList);
             }
-            goto tail;
-        }
-        if ((pressed & 0x10000000) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x10000000) != 0) {
             if (self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
                 CMenuArtsSet_resetSubList(&self->mList);
             }
-            goto tail;
-        }
-        if ((pressed & 0x00800000) != 0 &&
-            self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
-            // Confirm: re-arm the window or close the menu with the exit sound.
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0 &&
+                   self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
+            // Finish: re-arm the window or close the menu with the exit sound.
             if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                 CMenuArtsSet_armSysWin(&self->mList);
             } else if (CMenuArtsSet_isWindowBusy(&self->mList) == 0) {
@@ -222,44 +199,33 @@ void artsMenuInput(CMenuArtsSet* self) {
                 self->mField54 = 1;
             }
         }
-        goto tail;
     } else {
-        // -- Wii remote / nunchuk chain --
+        // Wii Remote: holding the trigger switches character with the d-pad.
         self->mList.CMenuArtsSet_setArmedFlag(0);
         if ((pad->mPad.mHeldButtonFlags & 0x00001000) != 0 &&
             CMenuArtsSet_isBusy(&self->mList) == 0 &&
             code80135FDC_getByte_64077() > 1) {
-            // First C-down press: play a cue when the timer had ramped, then
-            // reset it and re-arm the list for pointer-style input.
             if (self->mTimer > 1.0f) {
                 playUISound(2);
             }
             self->mTimer = 0.0f;
             self->mList.CMenuArtsSet_setArmedFlag(1);
-            u32 turbo = pad->mTurboPressButtonFlags;
-            if ((turbo & 0x00002001) != 0) {
+            if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
                 if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                     CMenuArtsSet_armSysWin(&self->mList);
                 } else {
                     CMenuArtsSet_selectPrevChar(&self->mList);
                 }
-                goto tail;
-            }
-            if ((turbo & 0x00004002) != 0) {
+            } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
                 if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                     CMenuArtsSet_armSysWin(&self->mList);
                 } else {
                     artsStepAhead(&self->mList);
                 }
             }
-            goto tail;
-        }
-        u32 pressed = pad->mPad.mPressedButtonFlags;
-        if ((pressed & 0x00000010) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00000010) != 0) {
             artsDriveMenu(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x00000020) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00000020) != 0) {
             if (CMenuArtsSet_isBusy(&self->mList) != 0) {
                 CMenuArtsSet_advanceIdle(&self->mList);
             } else if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
@@ -269,39 +235,24 @@ void artsMenuInput(CMenuArtsSet* self) {
                 CMenuArtsSet_beginClose(&self->mList);
                 self->mState = 3;
             }
-            goto tail;
-        }
-        u32 turbo = pad->mTurboPressButtonFlags;
-        if ((turbo & 0x00008004) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00008004) != 0) {
             CMenuArtsSet_cursorUp(&self->mList);
-            goto tail;
-        }
-        if ((turbo & 0x00010008) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00010008) != 0) {
             CMenuArtsSet_cursorDown(&self->mList);
-            goto tail;
-        }
-        if ((turbo & 0x00002001) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00002001) != 0) {
             CMenuArtsSet_slotCursorUp(&self->mList);
-            goto tail;
-        }
-        if ((turbo & 0x00004002) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x00004002) != 0) {
             CMenuArtsSet_slotCursorDown(&self->mList);
-            goto tail;
-        }
-        if ((pressed & 0x00000800) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00000800) != 0) {
             if (self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
                 CMenuArtsSet_confirmSelect(&self->mList);
             }
-            goto tail;
-        }
-        if ((pressed & 0x00000080) != 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00000080) != 0) {
             if (self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
                 CMenuArtsSet_resetSubList(&self->mList);
             }
-            goto tail;
-        }
-        if ((pressed & 0x00000400) != 0 &&
-            self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00000400) != 0 &&
+                   self->mList.CMenuArtsSet_isArtsInfoActive() == 0) {
             if (self->mList.CMenuArtsSet_isSlotWindowEmpty() != 0) {
                 CMenuArtsSet_armSysWin(&self->mList);
             } else if (CMenuArtsSet_isWindowBusy(&self->mList) == 0) {
@@ -314,7 +265,6 @@ void artsMenuInput(CMenuArtsSet* self) {
             }
         }
     }
-tail:
     u32 helpMode = CMenuArtsSet_getHelpMode(&self->mList);
     self->mTitleAHelp.func_801C41E8((u8)helpMode);
 }

@@ -8,6 +8,7 @@
 #include <monolib/util/MemManager.hpp>
 #include <monolib/core/CPadManager.hpp>
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/CTitleAHelp.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
 #include <monolib/scn/CScn.hpp>
@@ -152,11 +153,6 @@ struct CFloorMapCopyView {
 };
 
 
-// Out-of-line CBgTex / CTitleAHelp copy assignment (retail global symbols in
-// CMenuItemExchange; not yet spelled as __as__ there).
-extern "C" CBgTex* ItemEx_CopyBgTex(CBgTex* dest, CBgTex* src);
-extern "C" CTitleAHelp* ItemEx_CopyTitle(CTitleAHelp* dest, CTitleAHelp* src);
-
 extern "C" {
 extern char lbl_eu_8050B498[];
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
@@ -178,15 +174,6 @@ int CMainMenu_IsOpen();
 void CFade_Update(CFade* self);
 void CFade_FadeOut(CFade* self);
 void CFade_Draw(CFade* self, nw4r::lyt::DrawInfo* drawInfo);
-
-// View of cf::CfPadData (incomplete in CfGameManager.hpp): embedded CPad at
-// +0x00 and the turbo-press flag copy at +0x104.
-struct CfPadDataView {
-    u8 _00[0x4];
-    u32 mPadPressedFlags;       // 0x04 - CPad::mPressedButtonFlags copy
-    u8 _08[0x104 - 0x8];
-    u32 mTurboPressButtonFlags; // 0x104
-};
 
 extern "C" {
 
@@ -231,17 +218,10 @@ CMenuMapSelect::~CMenuMapSelect() {}
 void CMenuMapSelect::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
-    {
-        CBgTex bgTex(0);
-        ItemEx_CopyBgTex(&mBgTex, &bgTex);
-    }
-    mBgTex.BgTex_Acquire_3C14();
+    mBgTex = CBgTex(0);
+    BgTex_Acquire_3C14(&mBgTex);
 
-    char* helpStr = (char*)BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 1);
-    {
-        CTitleAHelp titleHelp(helpStr, 0x4a);
-        ItemEx_CopyTitle(&mTitleAHelp, &titleHelp);
-    }
+    mTitleAHelp = CTitleAHelp((char*)BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 1), 0x4a);
     mTitleAHelp.CTitleAHelp_load();
 
     mMapSel = CMapSel();
@@ -534,75 +514,58 @@ u32 isMapSelectActive() {
 // then dispatches cursor movement / cancel / help / confirm actions.
 // ---------------------------------------------------------------------------
 void CMenuMapSelect::handleWorldMapInput() {
-    CfPadDataView* padData = (CfPadDataView*)cf::CfGameManager::getCfPadData();
-
-    // Trigger bits and masked-button booleans are extracted identically for
-    // both layouts except for the three pressed-flag bit positions:
-    // Classic controller uses bits 21-23, Wiimote/Nunchuk bits 4/5/10.
-    u32 triggerBit1, triggerBit2, triggerBit3;
-    u32 cancel, confirm, stickDir, menu;
-    u32 turboFlags, pressedFlags, cancelVal, confirmVal, menuVal, stickVal;
-    int classic = cf::CfGameManager::isClassicController(-1);
-    if (classic != 0) {
-        turboFlags = padData->mTurboPressButtonFlags;
-        pressedFlags = padData->mPadPressedFlags;
-
-        u32 cancelVal = turboFlags & 0x8004;
-        u32 confirmVal = turboFlags & 0x2001;
-        u32 menuVal = turboFlags & 0x4002;
-        u32 stickVal = (turboFlags & 0x10000) | (turboFlags & 0x8);
-
-        triggerBit1 = (pressedFlags >> 21) & 1;
-        // (x | -x) >> 31 normalizes any non-zero mask to 1.
-        cancel = (cancelVal | -(s32)cancelVal) >> 31;
-        confirm = (confirmVal | -(s32)confirmVal) >> 31;
-        menu = (menuVal | -(s32)menuVal) >> 31;
-        stickDir = (stickVal | -(s32)stickVal) >> 31;
-        triggerBit2 = (pressedFlags >> 22) & 1;
-        triggerBit3 = (pressedFlags >> 23) & 1;
+    // Read the frame's inputs for the current controller layout, then act on
+    // the first one set (back, close, cursor, confirm).
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    u32 back;
+    u32 close;
+    u32 up;
+    u32 down;
+    u32 pageUp;
+    u32 pageDown;
+    u32 select;
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        back = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        close = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 23) & 1;
     } else {
-        turboFlags = padData->mTurboPressButtonFlags;
-        pressedFlags = padData->mPadPressedFlags;
-
-        u32 cancelVal = turboFlags & 0x8004;
-        u32 confirmVal = turboFlags & 0x2001;
-        u32 menuVal = turboFlags & 0x4002;
-        u32 stickVal = (turboFlags & 0x10000) | (turboFlags & 0x8);
-
-        triggerBit1 = (pressedFlags >> 4) & 1;
-        cancel = (cancelVal | -(s32)cancelVal) >> 31;
-        confirm = (confirmVal | -(s32)confirmVal) >> 31;
-        menu = (menuVal | -(s32)menuVal) >> 31;
-        stickDir = (stickVal | -(s32)stickVal) >> 31;
-        triggerBit2 = (pressedFlags >> 5) & 1;
-        triggerBit3 = (pressedFlags >> 10) & 1;
+        back = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        close = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        up = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        pageUp = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        pageDown = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     }
 
-    if (triggerBit1 != 0) {
-        // Cancel/back: fade out and leave the world map.
-        (&this->mFade)->In();
-        this->mState = 4;
+    if (back) {
+        // Back: fade out and leave the world map.
+        mFade.In();
+        mState = 4;
         playUISound(3);
-    } else if (triggerBit2 != 0) {
-        // Show help overlay.
-        this->mTitleAHelp.beginClose();
+    } else if (close) {
+        mTitleAHelp.beginClose();
         mMapSel.beginClose();
-        this->mState = 3;
-    } else if (cancel != 0) {
+        mState = 3;
+    } else if (up) {
         mMapSel.moveUp();
-    } else if (stickDir != 0) {
+    } else if (down) {
         mMapSel.moveDown();
-    } else if (confirm != 0) {
+    } else if (pageUp) {
         mMapSel.movePageUp();
-    } else if (menu != 0) {
+    } else if (pageDown) {
         mMapSel.movePageDown();
-    } else if (triggerBit3 != 0) {
+    } else if (select) {
         // Confirm selection.
         if (CMainMenu_GetInstancePtr() != 0) {
             ArtsInfo_SetReadyFlag();
             playUISound(6);
         }
-        this->mState = 11;
+        mState = 11;
     }
 }
 
@@ -697,7 +660,7 @@ void handleFloorMapInput(CMenuMapSelect* self) {
             self->mFloorMap.UpdateCursorMove();
         } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
             self->mFloorMap.UpdateWorldMap();
-        } else if ((pad->mTurboPressButtonFlags & 0x80000000) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
             self->mFloorMap.HandleMapDown();
         } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
             self->mFloorMap.NormalizeMapPos();
@@ -712,8 +675,29 @@ void handleFloorMapInput(CMenuMapSelect* self) {
                     playUISound(6);
                 }
                 self->mState = 11;
-            } else {
-                self->mFloorMap.OpenRowWindow();
+            }
+        } else {
+            // No button pressed: scroll with the held d-pad, or snap the
+            // cursor back onto the current row when nothing is held.
+            u32 idle = 1;
+            if ((pad->mHeldButtonFlags & 0x8000) != 0) {
+                self->mFloorMap.ScrollDown();
+                idle = 0;
+            }
+            if ((pad->mHeldButtonFlags & 0x10000) != 0) {
+                self->mFloorMap.ScrollUp();
+                idle = 0;
+            }
+            if ((pad->mHeldButtonFlags & 0x2000) != 0) {
+                self->mFloorMap.ScrollRight();
+                idle = 0;
+            }
+            if ((pad->mHeldButtonFlags & 0x4000) != 0) {
+                self->mFloorMap.ScrollLeft();
+                idle = 0;
+            }
+            if (idle != 0) {
+                self->mFloorMap.MoveToCursorRow();
             }
         }
     } else {
@@ -732,37 +716,12 @@ void handleFloorMapInput(CMenuMapSelect* self) {
             }
         }
 
-        u32 zooming = 0;
-        u32 zoomReady = 0;
-        if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Gated() != 0) {
-            zooming = 1;
-        }
-        if (zooming != 0 && self->mFloorMap.IsSysWinBusy() == 0) {
-            zoomReady = 1;
-        }
-
         self->mFloorMap.SetPaneFlag(0);
 
         CPad* pad = cf::CfGameManager::getCurrentPad();
-        u32 pressed = pad->mPressedButtonFlags;
-        if ((pressed & 0x10) != 0) {
-            self->mFloorMap.OpenRowWindow();
-            if (self->mFloorMap.GetU16Field5A() != 0) {
-                (&self->mFade)->In();
-                self->mState = 10;
-            }
-        } else if ((pressed & 0x20) != 0) {
-            if (self->mFloorMap.GetActiveFlag58() != 0) {
-                self->mFloorMap.ConfirmSelect();
-            } else if (self->mFloorMap.IsSysWinBusy() == 0) {
-                (&self->mFade)->In();
-                self->mState = 8;
-                playUISound(6);
-            } else {
-                self->mFloorMap.OpenRowWindow();
-            }
-        } else if ((pad->mHeldButtonFlags & 0x1000) != 0 && zooming != 0 &&
-                   self->mFloorMap.IsSysWinBusy() == 0) {
+        if ((pad->mHeldButtonFlags & 0x1000) != 0 && self->mFloorMap.GetBdatMaxRow() > 1 &&
+            self->mFloorMap.GetField208Gated() != 0 && self->mFloorMap.IsSysWinBusy() == 0) {
+            // Zoom: hold the trigger and use the d-pad to change rows/floors.
             self->mTitleAHelp.func_801C41E8(0x4f);
             if (self->mTimer > 1.0f) {
                 playUISound(2);
@@ -774,13 +733,22 @@ void handleFloorMapInput(CMenuMapSelect* self) {
             } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
                 self->mFloorMap.CursorNextFloor();
             }
-        } else if ((pressed & 0x400) != 0) {
-            if (self->mFloorMap.IsSysWinBusy() == 0) {
-                if (CMainMenu_GetInstancePtr() != 0) {
-                    ArtsInfo_SetReadyFlag();
-                    playUISound(6);
-                }
-                self->mState = 11;
+            return;
+        }
+
+        if ((pad->mPressedButtonFlags & 0x10) != 0) {
+            self->mFloorMap.OpenRowWindow();
+            if (self->mFloorMap.GetU16Field5A() != 0) {
+                (&self->mFade)->In();
+                self->mState = 10;
+            }
+        } else if ((pad->mPressedButtonFlags & 0x20) != 0) {
+            if (self->mFloorMap.GetActiveFlag58() != 0) {
+                self->mFloorMap.ConfirmSelect();
+            } else if (self->mFloorMap.IsSysWinBusy() == 0) {
+                (&self->mFade)->In();
+                self->mState = 8;
+                playUISound(6);
             } else {
                 self->mFloorMap.OpenRowWindow();
             }
@@ -788,35 +756,43 @@ void handleFloorMapInput(CMenuMapSelect* self) {
             self->mFloorMap.UpdateCursorMove();
         } else if ((pad->mTurboPressButtonFlags & 0x8) != 0) {
             self->mFloorMap.UpdateWorldMap();
-        } else if ((pad->mTurboPressButtonFlags & 0x80000000) != 0) {
+        } else if ((pad->mTurboPressButtonFlags & 0x1) != 0) {
             self->mFloorMap.HandleMapDown();
         } else if ((pad->mTurboPressButtonFlags & 0x2) != 0) {
             self->mFloorMap.NormalizeMapPos();
-        } else if ((pressed & 0x800) != 0) {
+        } else if ((pad->mPressedButtonFlags & 0x800) != 0) {
             self->mFloorMap.Log2Field208();
-        } else if ((pressed & 0x200) != 0) {
+        } else if ((pad->mPressedButtonFlags & 0x200) != 0) {
             self->mFloorMap.Log2Field333C();
+        } else if ((pad->mPressedButtonFlags & 0x400) != 0) {
+            if (self->mFloorMap.IsSysWinBusy() == 0) {
+                if (CMainMenu_GetInstancePtr() != 0) {
+                    ArtsInfo_SetReadyFlag();
+                    playUISound(6);
+                }
+                self->mState = 11;
+            }
         } else {
-            // D-pad held: each direction moves the cursor once per press
-            // transition; when no direction is held, confirm the selection.
-            u32 flag = 1;
+            // No button pressed: scroll with the held d-pad, or snap the
+            // cursor back onto the current row when nothing is held.
+            u32 idle = 1;
             if ((pad->mHeldButtonFlags & 0x8000) != 0) {
                 self->mFloorMap.ScrollDown();
-                flag = 0;
+                idle = 0;
             }
             if ((pad->mHeldButtonFlags & 0x10000) != 0) {
                 self->mFloorMap.ScrollUp();
-                flag = 0;
+                idle = 0;
             }
             if ((pad->mHeldButtonFlags & 0x2000) != 0) {
                 self->mFloorMap.ScrollRight();
-                flag = 0;
+                idle = 0;
             }
             if ((pad->mHeldButtonFlags & 0x4000) != 0) {
                 self->mFloorMap.ScrollLeft();
-                flag = 0;
+                idle = 0;
             }
-            if (flag != 0) {
+            if (idle != 0) {
                 self->mFloorMap.MoveToCursorRow();
             }
         }

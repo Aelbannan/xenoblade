@@ -77,16 +77,6 @@ void clpOnConfirm(CCollepedia* self);
 // CfGameManager controller-type query: retail loads r3=-1 into the symbol
 // (the no-arg member wrapper drops it), so call through the C name directly.
 
-// Flat pad-data view exposing only the flag words Colle_HandleInput reads:
-// CPad::mPressedButtonFlags at +0x4 and CfPadData::mTurboPressButtonFlags at
-// +0x104 (see kyoshin/cf/CfPadData.hpp for the full layout).
-struct MenuCollepediaPadData {
-    u32 mPadHeldFlags;          // 0x00 - CPad::mHeldButtonFlags
-    u32 mPadPressedFlags;       // 0x04 - CPad::mPressedButtonFlags
-    u8 _pad[0xFC];              // 0x08-0x103 - rest of the pad data
-    u32 mTurboPressButtonFlags; // 0x104
-};
-
 // One 8-byte element of the CCollepedia sub-array copied by Init's loop
 // (0x500 entries at CCollepedia+0xE8, stride 8).
 struct CollepediaSubEntry {

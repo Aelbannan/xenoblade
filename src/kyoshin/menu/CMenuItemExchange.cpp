@@ -35,9 +35,8 @@ u8 sItemExTabMode = 0;
 CMenuItemExchange::CMenuItemExchange(CScn* scene, u32 arg)
     : mScene(scene), mField74(arg), mBgTex(0), mTitleAHelp(NULL, 0), mItemBoxLine(0, 0),
       mItemBoxGrid(0, 0, 0, 1) {
-    const f32 initTimer = lbl_eu_80667E78;
-    mFloat511C = initTimer;
-    mFloat5120 = initTimer;
+    mFloat511C = 0.0f;
+    mFloat5120 = 0.0f;
     field_5118 = 0;
     sItemExTabMode = 0;
 }
@@ -110,8 +109,6 @@ void CMenuItemExchange::Term() {
 
 // Phase handlers used by Move()'s state dispatch (retail jump table
 // jumptable_eu_80533B98, 9 entries, states 0..8) are members defined below.
-// Phase2Idle is still an empty stub of the undecompiled 0x3A4-byte retail
-// body; noinline keeps the stub from being folded into Move.
 
 /*
  * Per-frame update: skip while the task system is busy or the exchange screen
@@ -217,7 +214,106 @@ void CMenuItemExchange::GateFrom1() {
     }
 }
 
-__declspec(noinline) void CMenuItemExchange::Phase2Idle() {}
+// Item-line input while the exchange menu idles in phase 2: confirm, cancel,
+// cursor paging, detail window and tab switching on the item line. Holding
+// the Wii Remote trigger (or the classic shoulder buttons) switches the
+// character shown in the info window.
+void CMenuItemExchange::Phase2Idle() {
+    if (MenuTutorialIsCreated() != 0) {
+        return;
+    }
+
+    mFloat511C += 1.0f;
+    if (mFloat511C > 10.0f) {
+        mFloat511C = 10.0f;
+    }
+
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
+    if (cf::CfGameManager::isClassicController(-1) != 0) {
+        mItemBoxLine.ResetCursorB8(false);
+        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
+            code80135FDC_getByte_64077() > 1) {
+            mItemBoxLine.Info2SelectPrev();
+        } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0 && mItemBoxLine.IsBusy() == 0 &&
+                   code80135FDC_getByte_64077() > 1) {
+            mItemBoxLine.Info2SelectNext();
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
+            mItemBoxLine.ResolveEntry();
+            if (mItemBoxLine.GetArmedFlag() != 0) {
+                mTitleAHelp.markReplayClose();
+                mItemBoxLine.LeaveState3();
+                mFloat5120 = 0.0f;
+                field_5118 = 4;
+            }
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
+            if (mItemBoxLine.IsBusy() != 0) {
+                mItemBoxLine.ConfirmOverlayOrHint();
+            } else {
+                mTitleAHelp.beginClose();
+                mItemBoxLine.LeaveState3();
+                field_5118 = 3;
+            }
+        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
+            mItemBoxLine.CursorPageBack();
+        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
+            mItemBoxLine.CursorPageDown();
+        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+            mItemBoxLine.CursorPageUp();
+        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+            mItemBoxLine.CursorPageDownRow();
+        } else if ((pad->mPad.mPressedButtonFlags & 0x200) != 0) {
+            mItemBoxLine.ShowDetailWin();
+        } else if ((pad->mPad.mPressedButtonFlags & 0x400) != 0) {
+            mItemBoxLine.RefreshTabSelect();
+        }
+    } else {
+        mItemBoxLine.ResetCursorB8(false);
+        if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && mItemBoxLine.IsBusy() == 0 &&
+            code80135FDC_getByte_64077() > 1) {
+            if (mFloat511C > 1.0f) {
+                playUISound(2);
+            }
+            mFloat511C = 0.0f;
+            mItemBoxLine.ResetCursorB8(true);
+            if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+                mItemBoxLine.Info2SelectPrev();
+            } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+                mItemBoxLine.Info2SelectNext();
+            }
+        } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
+            mItemBoxLine.ResolveEntry();
+            if (mItemBoxLine.GetArmedFlag() != 0) {
+                mTitleAHelp.markReplayClose();
+                mItemBoxLine.LeaveState3();
+                mFloat5120 = 0.0f;
+                field_5118 = 4;
+            }
+        } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
+            if (mItemBoxLine.IsBusy() != 0) {
+                mItemBoxLine.ConfirmOverlayOrHint();
+            } else {
+                mTitleAHelp.beginClose();
+                mItemBoxLine.LeaveState3();
+                field_5118 = 3;
+            }
+        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
+            mItemBoxLine.CursorPageBack();
+        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
+            mItemBoxLine.CursorPageDown();
+        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
+            mItemBoxLine.CursorPageUp();
+        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
+            mItemBoxLine.CursorPageDownRow();
+        } else if ((pad->mPad.mPressedButtonFlags & 0x200) != 0) {
+            mItemBoxLine.ShowDetailWin();
+        } else if ((pad->mPad.mPressedButtonFlags & 0x40) != 0) {
+            mItemBoxLine.RefreshTabSelect();
+        }
+    }
+
+    u8 focus = mItemBoxLine.ResolveFocusId();
+    mTitleAHelp.func_801C41E8(focus);
+}
 
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
  * advances the menu to phase 1 (field_5118). */
@@ -236,9 +332,10 @@ void CMenuItemExchange::Phase4Fade() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxLine.IsReadyFlag() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
-        mFloat5120 = mFloat5120 + lbl_eu_80667E7C;
-        if (!(mFloat5120 <= lbl_eu_80667E7C)) {
-            mFloat5120 = lbl_eu_80667E78;
+        mFloat5120 += 1.0f;
+        // Written as a negated <= in the original (retail cror eq,lt,eq).
+        if (!(mFloat5120 <= 1.0f)) {
+            mFloat5120 = 0.0f;
             mTitleAHelp.func_801C41E8(mItemBoxGrid.GetPromptState());
             mItemBoxGrid.SetInfoMsgId(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();
@@ -262,27 +359,40 @@ void CMenuItemExchange::GateFrom5() {
  * bit positions depend on the game-manager mode), dispatch one cursor/grid
  * action, then run the help-bar sync and the two phase transitions. */
 void CMenuItemExchange::Phase6Input() {
+    // Read the frame's inputs for the current controller layout, then act on
+    // the first one set (select, cancel, cursor, sort, category).
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
-    int turboCancel = (pad->mTurboPressButtonFlags & 0x8004) != 0;
-    int pageTurn = (pad->mTurboPressButtonFlags & 0x10010000) != 0;
-    int cancel = (pad->mTurboPressButtonFlags & 0x2001) != 0;
-    int decide = (pad->mTurboPressButtonFlags & 0x4002) != 0;
-    int up, down, leftTrigger, yHeld;
+    u32 select;
+    u32 cancel;
+    u32 left;
+    u32 right;
+    u32 down;
+    u32 up;
+    u32 sort;
+    u32 category;
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        up = (pad->mPad.mPressedButtonFlags & 0x00400000) != 0;
-        down = (pad->mPad.mPressedButtonFlags & 0x00800000) != 0;
-        leftTrigger = (pad->mPad.mPressedButtonFlags & 0x01000000) != 0;
-        yHeld = (pad->mPad.mPressedButtonFlags & 0x00000400) != 0;
+        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 21) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 22) & 1;
+        sort = (pad->mPad.mPressedButtonFlags >> 24) & 1;
+        category = (pad->mPad.mPressedButtonFlags >> 10) & 1;
     } else {
-        up = (pad->mPad.mPressedButtonFlags & 0x00000010) != 0;
-        down = (pad->mPad.mPressedButtonFlags & 0x00000020) != 0;
-        leftTrigger = (pad->mPad.mPressedButtonFlags & 0x00000800) != 0;
-        yHeld = (pad->mPad.mPressedButtonFlags & 0x00000040) != 0;
+        left = (pad->mTurboPressButtonFlags & 0x8004) != 0;
+        right = (pad->mTurboPressButtonFlags & 0x10008) != 0;
+        down = (pad->mTurboPressButtonFlags & 0x2001) != 0;
+        up = (pad->mTurboPressButtonFlags & 0x4002) != 0;
+        select = (pad->mPad.mPressedButtonFlags >> 4) & 1;
+        cancel = (pad->mPad.mPressedButtonFlags >> 5) & 1;
+        sort = (pad->mPad.mPressedButtonFlags >> 11) & 1;
+        category = (pad->mPad.mPressedButtonFlags >> 6) & 1;
     }
 
-    if (up != 0) {
+    if (select != 0) {
         mItemBoxGrid.func_801CCAF0();
-    } else if (down != 0) {
+    } else if (cancel != 0) {
         if (mItemBoxGrid.IsItemBoxActive() != 0) {
             mItemBoxGrid.HandleCancelBtn(0);
         } else if (mItemBoxGrid.GetExchFlag52C() == 0 &&
@@ -291,17 +401,17 @@ void CMenuItemExchange::Phase6Input() {
             mItemBoxGrid.AdvanceBoxState();
             field_5118 = 7;
         }
-    } else if (turboCancel != 0) {
+    } else if (left != 0) {
         mItemBoxGrid.GridMoveCursorLeft();
-    } else if (pageTurn != 0) {
+    } else if (right != 0) {
         mItemBoxGrid.GridMoveCursorRight();
-    } else if (cancel != 0) {
+    } else if (down != 0) {
         mItemBoxGrid.GridMoveCursorDown();
-    } else if (decide != 0) {
+    } else if (up != 0) {
         mItemBoxGrid.GridMoveCursorUp();
-    } else if (leftTrigger != 0) {
+    } else if (sort != 0) {
         mItemBoxGrid.OpenSortMenu();
-    } else if (yHeld != 0) {
+    } else if (category != 0) {
         mItemBoxGrid.SelectCatRow();
     }
 

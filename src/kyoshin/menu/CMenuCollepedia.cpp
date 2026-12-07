@@ -7,6 +7,7 @@
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
 
 #include "kyoshin/cf/CfGameManager.hpp"
+#include "kyoshin/cf/CfPadData.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "monolib/scn/CScn.hpp"
 #include "kyoshin/CTitleAHelpImports.hpp"
@@ -178,106 +179,65 @@ void CMenuCollepedia::Colle_HandleInput() {
         this->mTimer = 10.0f;
     }
 
-    MenuCollepediaPadData* pad =
-        (MenuCollepediaPadData*)cf::CfGameManager::getCfPadData();
+    cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     if (cf::CfGameManager::isClassicController(-1) != 0) {
-        // Classic-controller (co-op) layout.
+        // Classic controller layout.
         if (clpCanClaim(&this->mCollepedia) != 0) {
             this->mTitleAHelp.func_801C41E8(0x50);
         } else {
             this->mTitleAHelp.func_801C41E8(0x51);
         }
-        u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
-        if ((turbo >> 6) & 1) {
+        if ((pad->mTurboPressButtonFlags & 0x02000000) != 0) {
             clpPrevCatPg(&this->mCollepedia);
-            return;
-        }
-        if ((turbo >> 5) & 1) {
+        } else if ((pad->mTurboPressButtonFlags & 0x04000000) != 0) {
             clpNextCatPg(&this->mCollepedia);
-            return;
-        }
-        if ((pressed >> 10) & 1) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00200000) != 0) {
             clpOnConfirm(&this->mCollepedia);
-            return;
-        }
-        if ((pressed >> 9) & 1) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00400000) != 0) {
             this->Colle_NavigateBack();
-            return;
-        }
-        if (turbo & 0x8004) {
+        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             clpCursorLeft(&this->mCollepedia);
-            return;
-        }
-        if (((turbo >> 15) & 1) | ((turbo >> 28) & 1)) {
+        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
             clpCursorRght(&this->mCollepedia);
-            return;
-        }
-        if (turbo & 0x2001) {
+        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
             clpCursorUp(&this->mCollepedia);
-            return;
-        }
-        if (turbo & 0x4002) {
+        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
             clpCursorDown(&this->mCollepedia);
-            return;
-        }
-        if ((pressed >> 8) & 1) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x00800000) != 0) {
             this->Colle_CloseMenu();
-            return;
         }
     } else {
-        // Single-player Wiimote-style layout.
+        // Wiimote/Nunchuk layout.
         if (clpCanClaim(&this->mCollepedia) != 0) {
             this->mTitleAHelp.func_801C41E8(0x50);
         } else {
             this->mTitleAHelp.func_801C41E8(0x51);
         }
-        u32 turbo = pad->mTurboPressButtonFlags;
-        u32 pressed = pad->mPadPressedFlags;
-        // Holding the confirm button (bit 19) with the core idle plays the
-        // open sound once and restarts the timer, then feeds the pad through.
-        if (((pad->mPadHeldFlags >> 19) & 1) &&
-            clpIsBusy(&this->mCollepedia) == 0) {
+        if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && clpIsBusy(&this->mCollepedia) == 0) {
+            // Holding the trigger pages through categories with the d-pad.
             this->mTitleAHelp.func_801C41E8(0x52);
             if (this->mTimer > 1.0f) {
                 playUISound(2);
             }
             this->mTimer = 0.0f;
-            if (turbo & 0x2001) {
+            if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
                 clpPrevCatPg(&this->mCollepedia);
-                return;
-            }
-            if (turbo & 0x4002) {
+            } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
                 clpNextCatPg(&this->mCollepedia);
-                return;
             }
-            return;
-        }
-        if ((pressed >> 27) & 1) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x10) != 0) {
             clpOnConfirm(&this->mCollepedia);
-            return;
-        }
-        if ((pressed >> 26) & 1) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x20) != 0) {
             this->Colle_NavigateBack();
-            return;
-        }
-        if (turbo & 0x8004) {
+        } else if ((pad->mTurboPressButtonFlags & 0x8004) != 0) {
             clpCursorLeft(&this->mCollepedia);
-            return;
-        }
-        if (((turbo >> 15) & 1) | ((turbo >> 28) & 1)) {
+        } else if ((pad->mTurboPressButtonFlags & 0x10008) != 0) {
             clpCursorRght(&this->mCollepedia);
-            return;
-        }
-        if (turbo & 0x2001) {
+        } else if ((pad->mTurboPressButtonFlags & 0x2001) != 0) {
             clpCursorUp(&this->mCollepedia);
-            return;
-        }
-        if (turbo & 0x4002) {
+        } else if ((pad->mTurboPressButtonFlags & 0x4002) != 0) {
             clpCursorDown(&this->mCollepedia);
-            return;
-        }
-        if ((pressed >> 21) & 1) {
+        } else if ((pad->mPad.mPressedButtonFlags & 0x400) != 0) {
             this->Colle_CloseMenu();
         }
     }

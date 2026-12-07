@@ -93,10 +93,7 @@ void CMenuGetItem::Init() {
         bindLayoutAnimTransform(mLayout, &mField_78, CUICfManager_getArcResourceAccessor(), (char*)"mf70_cf50_sideinfo_in.brlan");
 
         // Bind the font: push the font object's pane back onto the root pane.
-        nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-        void* fontObj = CDeviceFont::getFontInfo(1, mLayout);
-        u32 fontResult = ((u32 (*)(void*))(((void**)fontObj)[0x24 / 4]))(fontObj);
-        ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+        ApplyFontToTxtPanes(mLayout->GetRootPane(), (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mLayout))->getFont());
 
         mLayout->SetAnimationEnable(mField_78, true);
         mField_78->SetFrame(0.0f);
@@ -135,17 +132,17 @@ void CMenuGetItem::Init() {
         break;
     }
 
-    // Hide the variant panes that do not match the active variant
+    // Show only the title pane of the active variant.
 
     u8 v = mField_2AF - 1;
     if (mField_7C != NULL) {
-        mField_7C->SetVisible(v > 0);
+        mField_7C->SetVisible(v == 0);
     }
     if (mField_80 != NULL) {
-        mField_80->SetVisible(v > 1);
+        mField_80->SetVisible(v == 1);
     }
     if (mField_84 != NULL) {
-        mField_84->SetVisible(v > 2);
+        mField_84->SetVisible(v == 2);
     }
 
     LayoutSetTextBoxFmtValue(mLayout, (char*)"txt_item", (char*)title, 0);

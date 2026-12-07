@@ -294,25 +294,23 @@ void CFloorMapCursor::UpdateFloorCur() {
 
 void FloorMap_CursorUp(void* self) {
     CFloorMapCursor* cur = (CFloorMapCursor*)self;
-    u8 count = *(u8*)((u8*)self + cur->field_09 * 0x30C + 0x318);
+    u8 count = cur->mEntries[cur->field_09].mRowCount;
     // Page up by one row; wrap to the previous page once the row index
     // underflows, then to the last page/row of the floor.
-    u8 a1 = (u8)(cur->field_0A - 1);
-    cur->field_0A = a1;
-    if ((s8)a1 < 0) {
+    cur->field_0A--;
+    if (cur->field_0A < 0) {
         cur->field_0A = 0;
-        u8 b1 = (u8)(cur->field_0B - 1);
-        cur->field_0B = b1;
-        if ((s8)b1 < 0) {
+        cur->field_0B--;
+        if (cur->field_0B < 0) {
             if (count >= 5) {
                 cur->field_0A = 4;
-                cur->field_0B = (u8)(count - 5);
+                cur->field_0B = count - 5;
             } else {
-                u8 c1 = (u8)(count - 1);
-                cur->field_0A = c1;
+                cur->field_0A = count - 1;
                 cur->field_0B = 0;
-                if ((s8)c1 < 0)
+                if (cur->field_0A < 0) {
                     cur->field_0A = 0;
+                }
             }
         }
     }
@@ -3006,8 +3004,7 @@ void CFloorMap::Teardown() {
 
         // Free the marker-name buffer and the layout arc buffer.
         if (mBufTimer.mpBuf != NULL) {
-            mtl::MemManager::deallocate(mBufTimer.mpBuf);
-            mBufTimer.mpBuf = NULL;
+            DELETE_OBJ(mBufTimer.mpBuf);
         }
         if (allocated_buf_3C != 0) {
             mtl::MemManager::deallocate((void*)allocated_buf_3C);
@@ -3017,8 +3014,8 @@ void CFloorMap::Teardown() {
         // Release both arc resource accessors and the two scratch regions.
         releaseArcResourceAccessor(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(field_34));
         releaseArcResourceAccessor(reinterpret_cast<nw4r::lyt::ArcResourceAccessor*>(field_38));
-        reinterpret_cast<UnkClass_8045F564*>((u8*)this + 0x04)->deleteRegion();
-        reinterpret_cast<UnkClass_8045F564*>((u8*)this + 0x14)->deleteRegion();
+        mMemRegion04.deleteRegion();
+        mMemRegion14.deleteRegion();
 
         mScrollBar.Teardown();
         mCursorA0.cleanup();
@@ -3038,11 +3035,10 @@ void CFloorMap::Teardown() {
 
         FloorMap_ReleaseMarkers(&layout_140);
 
-        for (u32 i = 0; i < 0x14; i++) {
-            nw4r::lyt::Layout** slot = &mLayoutBlock.slots[i].layout;
-            if (*slot != 0) {
-                delete *slot;
-                *slot = 0;
+        for (u8 i = 0; i < 0x14; i++) {
+            if (mLayoutBlock.slots[i].layout != 0) {
+                delete mLayoutBlock.slots[i].layout;
+                mLayoutBlock.slots[i].layout = 0;
             }
         }
 
@@ -4292,7 +4288,7 @@ divides:
 // the floor table against the player's y position; otherwise use the saved
 // landmark position. Returns the 1-based floor row whose height is above the
 // reference point, or 0.
-u32 FloorMap_FindFloorRow(void*) {
+u8 FloorMap_FindFloorRow(void*) {
     u8 curMap = sCurrentMapId;
     u8 result = 0;
     // The floor height is widened with a plain s16 cast.
@@ -4388,7 +4384,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
 
         // Reposition every map layout under the current map cursor.
         if (this->field_34 != 0 && this->field_38 != 0 && this->field_30 == 0) {
-            if ((u8)FloorMap_FindFloorRow(this)) {
+            if (FloorMap_FindFloorRow(this)) {
                 nw4r::math::_VEC3 cur;
                 FloorMap_ResolveMapPos(&cur, &this->layout_140);
                 this->pos_x_44 -= cur.x;
@@ -4439,7 +4435,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
 
         // Reposition every map layout under the current map cursor.
         if (this->field_34 != 0 && this->field_38 != 0 && this->field_30 == 0) {
-            if ((u8)FloorMap_FindFloorRow(this)) {
+            if (FloorMap_FindFloorRow(this)) {
                 nw4r::math::_VEC3 cur;
                 FloorMap_ResolveMapPos(&cur, &this->layout_140);
                 this->pos_x_44 -= cur.x;
@@ -4520,7 +4516,7 @@ bool CFloorMap::OnFileEvent(CEventFile* event) {
         this->field_30 = zero;
 
         if (this->field_34 != 0 && this->field_38 != 0 && zero == 0) {
-            if ((u8)FloorMap_FindFloorRow(this)) {
+            if (FloorMap_FindFloorRow(this)) {
                 nw4r::math::_VEC3 cur;
                 FloorMap_ResolveMapPos(&cur, &this->layout_140);
                 this->pos_x_44 -= cur.x;

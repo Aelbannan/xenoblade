@@ -224754,7 +224754,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "FloorMapCopy",
-      "symbol": "FloorMapCopy__FP9CFloorMapRC9CFloorMap",
+      "symbol": "__as__9CFloorMapFRC9CFloorMap",
       "address": "0x80243AD8",
       "size": "0x494",
       "unit": "kyoshin/code_802405F4",

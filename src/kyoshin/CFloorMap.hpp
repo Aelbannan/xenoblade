@@ -361,7 +361,7 @@ struct CFloorMapLayoutData0;
 struct CFloorMapRowList;
 extern "C" void FloorMap_BuildLayoutBaseArc(CFloorMapLayoutData0*);
 extern "C" void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock*);
-extern "C" u32 FloorMap_FindFloorRow(void*);
+extern "C" u8 FloorMap_FindFloorRow(void*);
 extern "C" void FloorMap_ResolveMapPos(void*, void*);
 extern "C" void FloorMap_ReloadMarkerPanes(void*, u8, u32, f32);
 extern "C" void FloorMap_PlaceFloorMarker(CFloorMapFull* self, u32 idx);

@@ -21,136 +21,9 @@
 extern u32 gmPauseFlags; // .sbss global busy-flag word (bit 21)
 extern void CFade_StartLoad(CFade* fade);
 
-void FloorMapCopy(CFloorMap* dest, const CFloorMap& src);
 void setupFloorMapPhase(CMenuMapSelect* self);
 void handleFloorMapInput(CMenuMapSelect* self);
 
-/* Field-exact view of CFloorMap for the retail memberwise copy helper
-   FloorMapCopy. Widths mirror the retail copy: words for data blocks, bytes
-   for flags, floats for scalar state, and two pair-array loops (20 x 8 bytes
-   at +0x150, 0x618 x 8 bytes at +0x20C). The vtable word (+0x00), the small
-   inter-block gaps and the trailing word pair (+0x3340/+0x3344, stored in
-   reverse order) are handled explicitly. */
-struct CFloorMapCopyPair {
-    u32 a;
-    u32 b;
-};
-
-/* Retail lowers the 0xB4..0x207 and 0x208..0x32CB stretches as single
-   struct assignments. Skipped gaps are unnamed storage (anonymous byte
-   bitfields), so only named members expand to copies; the pair arrays
-   become ctr loops whose walkers start at the substruct base - 4
-   (displacement folds the array offset). */
-struct CFloorMapCopyBlock1 {
-    u8 fB4 : 8;
-    u8 fB5 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;                 // +0xB6..0xBB skipped
-    u32 fBC[9];             // +0xBC..0xDC
-    u8 fE0 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u32 fE4[2];             // +0xE4..0xE8
-    u8 fEC0 : 8;            // +0xEC..0xF1
-    u8 fEC1 : 8;
-    u8 fEC2 : 8;
-    u8 fEC3 : 8;
-    u8 fEC4 : 8;
-    u8 fEC5 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;                 // +0xF2..0xF7 skipped
-    u32 fF8[9];             // +0xF8..0x118
-    u8 f11C : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u32 f120[2];            // +0x120..0x124
-    u8 f128_0 : 8;          // +0x128..0x12D
-    u8 f128_1 : 8;
-    u8 f128_2 : 8;
-    u8 f128_3 : 8;
-    u8 f128_4 : 8;
-    u8 f128_5 : 8;
-    u8 : 8;
-    u8 : 8;
-    u32 f130[7];            // +0x130..0x148
-    u8 f14C : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    CFloorMapCopyPair loop1[20]; // +0x150..0x1EF
-    u8 f1F0 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u32 f1F4;               // +0x1F4
-    u8 f1F8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    u32 f1FC;               // +0x1FC
-    u32 f200;               // +0x200
-    u8 f204 : 8;
-    u8 f205 : 8;
-    u8 f206 : 8;
-    u8 f207 : 8;
-};
-
-struct CFloorMapCopyBlock2 {
-    u8 f208 : 8;            // +0x208
-    u8 : 8;
-    u8 : 8;
-    u8 : 8;
-    CFloorMapCopyPair loop2[0x618]; // +0x20C..0x32CB
-};
-
-struct CFloorMapCopyView {
-    u8 _00[4];              // +0x00 vptr (skipped)
-    u32 f04[15];            // +0x04..0x3C
-    u8 f40, f41, f42, f43;
-    float f44[5];           // +0x44..0x54
-    u8 f58;
-    u8 _59;
-    u16 f5A;
-    u8 f5C, f5D;
-    u8 _5E[6];              // +0x5E..0x63 (skipped)
-    u32 f64[8];             // +0x64..0x80
-    u8 f84, f85, f86, f87;
-    float f88[5];           // +0x88..0x94
-    u8 f9C;
-    u8 _9D[3];
-    u8 _A0[4];              // +0xA0..0xA3 (skipped)
-    u32 fA4[3];             // +0xA4..0xAC
-    u32 fB0;                // +0xB0
-    CFloorMapCopyBlock1 block1;
-    CFloorMapCopyBlock2 block2;
-    u8 f32CC;
-    u8 _32CD[3];
-    u32 f32D4[4];           // +0x32D4..0x32E0
-    u8 f32E4, f32E5;
-    u8 _32E6[6];
-    u32 f32EC[4];           // +0x32EC..0x32F8
-    u8 f32FC, f32FD;
-    u8 _32FE[6];
-    u32 f3304[4];           // +0x3304..0x3310
-    u8 f3314, f3315;
-    u8 _3316[6];
-    u32 f331C[4];           // +0x331C..0x3328
-    u8 f332C, f332D;
-    u8 _332E[2];
-    u32 f3330[3];           // +0x3330..0x3338
-    u8 f333C;
-    u8 _333D[3];
-    u32 f3340;
-    u32 f3344;
-};
 
 
 extern "C" {
@@ -206,15 +79,9 @@ inline CMenuMapSelect::CMenuMapSelect(CProcess* parentRef)
 
 CMenuMapSelect::~CMenuMapSelect() {}
 
-// Real cause of the out-of-line copies (MWCC_CASES "two rules", rule B):
-// retail's mFloorMap = CFloorMap() assignment is a 0x494-byte implicit
-// CFloorMap::operator= (FloorMapCopy, weak __as__9CFloorMapFRC9CFloorMap),
-// which puts Init over the inlining budget, so every assignment in Init is
-// called out of line. CFloorMap is not a real class yet (byte-array layout,
-// hand-written FloorMapCopy), so the budget cannot be reproduced and
-// dont_inline stands in for it. Remove once CFloorMap has its real members.
-#pragma push
-#pragma dont_inline on
+// retail's mFloorMap = CFloorMap() assignment is the 0x494-byte implicit
+// CFloorMap::operator=, which puts Init over the inlining budget, so every
+// assignment in Init is called out of line.
 void CMenuMapSelect::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
@@ -230,115 +97,12 @@ void CMenuMapSelect::Init() {
     mFade = CFade();
     CFade_StartLoad(&mFade);
 
-    FloorMapCopy(&mFloorMap, CFloorMap());
+    mFloorMap = CFloorMap();
 
     static_cast<CScn*>(mParent)->addRenderCB(this, 0xd, 1);
 }
-#pragma pop
 
 
-// Memberwise copy of a fully constructed CFloorMap into the process member
-// (retail copy helper used by Init). Field widths follow the retail copy; the
-// two large pair arrays use loop copies and the trailing word pair at
-// +0x3340/+0x3344 is stored in reverse order.
-void FloorMapCopy(CFloorMap* dest, const CFloorMap& src) {
-    CFloorMapCopyView& d = *reinterpret_cast<CFloorMapCopyView*>(dest);
-    const CFloorMapCopyView& s = *reinterpret_cast<const CFloorMapCopyView*>(&src);
-
-    d.f04[0] = s.f04[0];
-    d.f04[1] = s.f04[1];
-    d.f04[2] = s.f04[2];
-    d.f04[3] = s.f04[3];
-    d.f04[4] = s.f04[4];
-    d.f04[5] = s.f04[5];
-    d.f04[6] = s.f04[6];
-    d.f04[7] = s.f04[7];
-    d.f04[8] = s.f04[8];
-    d.f04[9] = s.f04[9];
-    d.f04[10] = s.f04[10];
-    d.f04[11] = s.f04[11];
-    d.f04[12] = s.f04[12];
-    d.f04[13] = s.f04[13];
-    d.f04[14] = s.f04[14];
-    d.f40 = s.f40;
-    d.f41 = s.f41;
-    d.f42 = s.f42;
-    d.f43 = s.f43;
-    d.f44[0] = s.f44[0];
-    d.f44[1] = s.f44[1];
-    d.f44[2] = s.f44[2];
-    d.f44[3] = s.f44[3];
-    d.f44[4] = s.f44[4];
-    d.f58 = s.f58;
-    d.f5A = s.f5A;
-    d.f5C = s.f5C;
-    d.f5D = s.f5D;
-    d.f64[0] = s.f64[0];
-    d.f64[1] = s.f64[1];
-    d.f64[2] = s.f64[2];
-    d.f64[3] = s.f64[3];
-    d.f64[4] = s.f64[4];
-    d.f64[5] = s.f64[5];
-    d.f64[6] = s.f64[6];
-    d.f64[7] = s.f64[7];
-    d.f84 = s.f84;
-    d.f85 = s.f85;
-    d.f86 = s.f86;
-    d.f87 = s.f87;
-    d.f88[0] = s.f88[0];
-    d.f88[1] = s.f88[1];
-    d.f88[2] = s.f88[2];
-    d.f88[3] = s.f88[3];
-    d.f88[4] = s.f88[4];
-    d.f9C = s.f9C;
-    d.fA4[0] = s.fA4[0];
-    d.fA4[1] = s.fA4[1];
-    d.fA4[2] = s.fA4[2];
-    d.fB0 = s.fB0;
-
-    // Retail lowers these stretches as single struct assignments: named
-    // members expand to per-field copies, unnamed storage is skipped, and
-    // the pair arrays become ctr loops whose walkers start at the substruct
-    // base (first displacement carries the array offset).
-    d.block1 = s.block1;
-    d.block2 = s.block2;
-
-    d.f32CC = s.f32CC;
-    d.f32D4[0] = s.f32D4[0];
-    d.f32D4[1] = s.f32D4[1];
-    d.f32D4[2] = s.f32D4[2];
-    d.f32D4[3] = s.f32D4[3];
-    d.f32E4 = s.f32E4;
-    d.f32E5 = s.f32E5;
-    d.f32EC[0] = s.f32EC[0];
-    d.f32EC[1] = s.f32EC[1];
-    d.f32EC[2] = s.f32EC[2];
-    d.f32EC[3] = s.f32EC[3];
-    d.f32FC = s.f32FC;
-    d.f32FD = s.f32FD;
-    d.f3304[0] = s.f3304[0];
-    d.f3304[1] = s.f3304[1];
-    d.f3304[2] = s.f3304[2];
-    d.f3304[3] = s.f3304[3];
-    d.f3314 = s.f3314;
-    d.f3315 = s.f3315;
-    d.f331C[0] = s.f331C[0];
-    d.f331C[1] = s.f331C[1];
-    d.f331C[2] = s.f331C[2];
-    d.f331C[3] = s.f331C[3];
-    d.f332C = s.f332C;
-    d.f332D = s.f332D;
-    d.f3330[0] = s.f3330[0];
-    d.f3330[1] = s.f3330[1];
-    d.f3330[2] = s.f3330[2];
-    d.f333C = s.f333C;
-
-    // Retail stores +0x3344 before +0x3340.
-    u32 v3344 = s.f3344;
-    u32 v3340 = s.f3340;
-    d.f3344 = v3344;
-    d.f3340 = v3340;
-}
 
 void CMenuMapSelect::Term() {
     CDeviceVI::waitForDrawDone();

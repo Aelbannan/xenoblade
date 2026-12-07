@@ -1248,3 +1248,14 @@ What stage 3 leaves, and why:
   `base[0x2dc1]`-style accesses in that unit are a cleanup follow-up.
 - handleQuestInput: retail tests `field_0xC4 == 0` (two-choice window) before the single-choice
   branch, and the wraps are `< 0 -> 1` / `> 1 -> 0` (two-choice) and `< 0 -> 0` / `> 0 -> 0`.
+- CMenuMapSelect: FloorMapCopy was the implicit `CFloorMap::operator=` all along; with the real
+  CFloorMap members `mFloorMap = CFloorMap();` emits a byte-identical weak
+  `__as__9CFloorMapFRC9CFloorMap`, so the hand-written copy view and the dont_inline band in Init
+  are gone (the 0x494-byte copy alone pushes Init over the inlining budget). Whole unit matches.
+- CMenuGetItem Init: the title panes show only for the active variant (`v == n`, retail cntlzw),
+  and the font is set through `IDeviceFontInfo::getFont()` instead of a hand-indexed vtable call.
+  A callee-saved rotation (self r31 vs r30) remains.
+- CFloorMap: FloorMap_CursorUp uses the field-decrement shape (`field_0A--; if (field_0A < 0)`)
+  on the s8 cursor members, same as MakeCrystal's tune cursor. Teardown frees the map buffer
+  with DELETE_OBJ under the outer null check (retail double beq); a register swap in the layout
+  slot loop (index r30 vs address r29) remains. FloorMap_FindFloorRow returns u8.

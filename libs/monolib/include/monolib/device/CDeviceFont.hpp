@@ -7,6 +7,9 @@
 
 #include <nw4r/lyt/lyt_layout.h>
 
+class CFontLayer;
+namespace ml { struct CCol4; }
+
 // IDeviceFontInfo - font-info provider interface (impls CDeviceFontInfoRom /
 // CDeviceFontInfoExt live in the CDeviceFont unit). Retail vtable: RTTI @0x0,
 // 0 @0x4, dtor @0x8, then user virtuals in declaration order. Slot +0x24
@@ -50,16 +53,28 @@ public:
     virtual bool wkStandbyLogin();
     virtual bool wkStandbyLogout();
 
-    u32 getFontId();
-    u32 func_804525F0();
+    static CFontLayer* getFontLayer();
+
+    // Per-owner font layers: each CFontLayer owns one CDeviceFontLayer child
+    // thread, looked up by owner (null selects the device's own layer).
+    static u32 createLayer(CFontLayer* owner);
+    static void queueText(CFontLayer* owner, s16 x, s16 y, const char* str);
+    static u32 getScaledTextHeight(CFontLayer* owner);
+    static void setBackgroundColor(CFontLayer* owner, const ml::CCol4* col);
+    static void setFontScale(CFontLayer* owner, f32 scaleX, f32 scaleY);
+    static void setFontId(CFontLayer* owner, u32 id);
+    static void queueLineMode(CFontLayer* owner, u32 mode);
+    static void replayQueue(CFontLayer* owner, int flush);
+    static u32 destroyLayer(CFontLayer* owner);
+    static void* getFontSlotData(CFontLayer* owner, u32 index);
+
     static void* getFontInfo(u32 fontId, nw4r::lyt::Layout* layout);
-    void dispatchLayer4B70();
     IDeviceFontInfo* findFontByDevice();
     u32 createFontInfo();
 
     //0x0: vtable
     //0x0-1c8: CDeviceBase
     reslist<IDeviceFontInfo*> mInfoList; //0x1C8
-    u32 mFontId;                         //0x1E8
+    CFontLayer* mFontLayer;              //0x1E8 device-owned (exception) layer
     s32 field_0x1EC;                     //0x1EC
 };

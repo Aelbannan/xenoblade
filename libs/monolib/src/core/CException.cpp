@@ -42,7 +42,6 @@ extern "C" {
     extern char lbl_eu_8052DC3C[];
 
     // Imports whose retail prototype still needs an out-of-scope fix.
-    void getFontId__11CDeviceFontFv();
     nw4r::ut::TextWriterBase<wchar_t>* findFontByDevice__11CDeviceFontFv(u32 index);
     // CDrawGX's ctor/dtor are declared by CDrawGX.hpp.
     // The stack object uses the real declarations.
@@ -251,7 +250,7 @@ void CException::wkRender() {
     mode = CDeviceVI::getRenderModeObj();
     height = mode->efbHeight;
     if (view == nullptr) {
-        getFontId__11CDeviceFontFv();
+        CDeviceFont::getFontLayer();
         CDeviceVI::setFlag0(false);
         CDeviceVI::setFlag4(false);
     } else {

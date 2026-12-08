@@ -28,15 +28,6 @@ void updateViewRect__5CViewFPQ22ml7CRect16(CView* view, ml::CRect16* rect);
 CView* checkSplitActive__5CViewFv(CView* view);
 void applyRectToView__5CViewFRQ22ml5CRectP5CView(ml::CRect* rect, CView* view);
 void popScissorRects__9CViewRootFv();
-// CFontLayer method imports (retail Fv names; the args flow through the
-// tail-call stubs into CDeviceFont).
-void printFormatted__10CFontLayerFv(CFontLayer* layer, int posX, int posY, void* text, ...);
-int resetCursor__10CFontLayerFv(CFontLayer* layer);
-void clearBuffer__10CFontLayerFv(CFontLayer* layer, void* buf);
-void updateLayout__10CFontLayerFv(CFontLayer* layer, float f1, float f2);
-void drawText__10CFontLayerFv(CFontLayer* layer, u32 flags);
-void flushBuffer__10CFontLayerFv(CFontLayer* layer, u32 flags);
-void fontFlush__10CFontLayerFi(CFontLayer* layer, int mode);
 
 // Retail sdata2 constants used by the frame drawing (imports; the definitions
 // live in the monolib shared data blob, not this TU).
@@ -475,15 +466,14 @@ extern "C" void drawSplitBorder__10CViewFrameFPv(CViewFrame* self, void* draw) {
     }
     d->end();
 
-    drawText__10CFontLayerFv(self->mOwner, 0);
-    flushBuffer__10CFontLayerFv(self->mOwner, 0);
-    clearBuffer__10CFontLayerFv(self->mOwner, &self->mColor18);
-    updateLayout__10CFontLayerFv(self->mOwner, 0.7f, 1.0f);
+    self->mOwner->setFontId(0);
+    self->mOwner->queueLineMode(0);
+    self->mOwner->setBackgroundColor(&self->mColor18);
+    self->mOwner->setFontScale(0.7f, 1.0f);
     s16 border2 = self->mBorder;
-    int n = resetCursor__10CFontLayerFv(self->mOwner);
-    printFormatted__10CFontLayerFv(self->mOwner, border2, border2 + 0xb - (n >> 1),
-                                  &self->mOwner->mName);
-    fontFlush__10CFontLayerFi(self->mOwner, 1);
+    int n = self->mOwner->getScaledTextHeight();
+    self->mOwner->print(border2, border2 + 0xb - (n >> 1), self->mOwner->mName.c_str());
+    self->mOwner->replayQueue(1);
 
     ml::CRect16 rect;
     rect.mPos.x = 0;

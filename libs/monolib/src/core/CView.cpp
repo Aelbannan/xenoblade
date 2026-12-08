@@ -1472,7 +1472,7 @@ renderView_attach_wk_check:
     sCurrentView = nullptr;
     resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
     CViewRoot::updateViewRoot();
-    (static_cast<CFontLayer*>(this))->fontFlush(1);
+    (static_cast<CFontLayer*>(this))->replayQueue(1);
 
 renderView_children:
     childNode = reinterpret_cast<_reslist_node<CWorkThread*>*>(mChildren.mStartNodePtr);
@@ -1518,7 +1518,7 @@ renderView_attach_after_check:
     sCurrentView = nullptr;
     resetGXStateA__8CGXCacheFv(CDeviceGX::getCacheInstance());
     CViewRoot::updateViewRoot();
-    (static_cast<CFontLayer*>(this))->fontFlush(1);
+    (static_cast<CFontLayer*>(this))->replayQueue(1);
 
     if (crossRootFlag == 0) {
         popScissorRects__9CViewRootFv();

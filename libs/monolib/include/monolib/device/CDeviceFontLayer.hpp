@@ -6,6 +6,8 @@
 #include "monolib/core/CDrawGX.hpp"
 #include "monolib/math.hpp"
 
+class CFontLayer;
+
 // Font layer work thread: queues text draw commands (LAYER_QUE records carved
 // from a shared scratch buffer) and replays them into an embedded CDrawGX.
 // Retail RTTI: CDeviceFontLayer -> CWorkThread -> IWorkEvent.
@@ -29,10 +31,18 @@ public:
     virtual void wkUpdate();
     virtual bool wkStandbyLogout();
 
+    void queueText(s16 x, s16 y, const char* str);
+    static u32 measureTextWidth(const char* str, u32 fontId, f32 scale);
+    u32 getScaledTextHeight();
     void setBackgroundColor(const ml::CCol4* col);
     void setFontScale(f32 scaleX, f32 scaleY);
     void setFontId(u32 id);
-    u32 getScaledTextHeight();
+    void queueLineMode(u32 mode);
+    void* getFontSlotData(u32 index);
+    static void drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
+                             s16 x, s16 y, f32 scaleX, f32 scaleY,
+                             const ml::CCol4* col, u8 flag);
+    void replayQueue(int flush);
 
     static void allocFontHeap();
     static void freeFontHeap();
@@ -46,7 +56,7 @@ public:
     f32 mScaleX;                                // 0x1EC
     f32 mScaleY;                                // 0x1F0
     u32 mFontId;                                // 0x1F4
-    u32 field_0x1F8;                            // 0x1F8
+    CFontLayer* mOwner;                         // 0x1F8 owning CFontLayer
     u8 mFlag1FC;                                // 0x1FC
     ml::CCol4 mColor;                           // 0x200
     ml::CCol4 mBgColor;                         // 0x210

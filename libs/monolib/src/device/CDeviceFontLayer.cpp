@@ -5,11 +5,8 @@
 // of a string; drawTextGrid renders a string as a glyph grid; replayQueue
 // replays the queued commands.
 //
-// NOTE: the retail symbol-map entries for the three functions below have
-// decompiler-guessed parameter fragments (Fv / FP7CDrawGX) that do not match
-// the real C++ mangling of their signatures, so they are defined as extern
-// "C" with the exact retail names. Same for the getFontInfo import, which
-// retail callers invoke with a single argument (the callee never reads the
+// NOTE: the getFontInfo import is declared with its exact symbol name because
+// retail callers invoke it with a single argument (the callee never reads the
 // second).
 
 #include <harness_catalog.h>
@@ -124,7 +121,7 @@ extern "C" IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
 CDeviceFontLayer::CDeviceFontLayer(const char* pName, CWorkThread* pParent,
                                    int unk)
     : CWorkThread(pName, pParent, 0), mScaleX(1.0f), mScaleY(1.0f),
-      mFontId(0), field_0x1F8(0), mFlag1FC(1) {
+      mFontId(0), mOwner(0), mFlag1FC(1) {
     mFlag2F0 = 0;
     mType = THREAD_CDEVICEFONTLAYER;
     mScaleY = mScaleX = 1.0f;
@@ -153,8 +150,7 @@ CDeviceFontLayer::~CDeviceFontLayer() {}
 // retail 0x43300000/xoris magic-double sequence with its own frame-top
 // temporaries and the shared .sdata2 bias constant.
 // ---------------------------------------------------------------------------
-extern "C" u32 measureTextWidth__16CDeviceFontLayerFv(const char* str,
-                                                   u32 fontId, f32 scale) {
+u32 CDeviceFontLayer::measureTextWidth(const char* str, u32 fontId, f32 scale) {
     char buf[0x400];
     u32 maxWidth = 0;
     u32 count = 0;
@@ -214,10 +210,9 @@ extern "C" u32 measureTextWidth__16CDeviceFontLayerFv(const char* str,
 
 // Queue a text-draw command (cmd 0) with an inline string payload.
 // No return value (retail leaves r3 untouched at the blr).
-void queueText__16CDeviceFontLayerFv(CDeviceFontLayer* self, s16 x, s16 y,
-                                         const char* str) {
-    if (self->mQueList.mCapacity == 0)
-        self->mQueList.reserve(self->mAllocHandle, 0x180);
+void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
+    if (this->mQueList.mCapacity == 0)
+        this->mQueList.reserve(this->mAllocHandle, 0x180);
 
     // Carve the record out of the shared scratch buffer: TextQue is exactly
     // 8 bytes, so end-1 addresses the record header (the retail shape keeps
@@ -249,13 +244,13 @@ void queueText__16CDeviceFontLayerFv(CDeviceFontLayer* self, s16 x, s16 y,
     int i;
     int capacity;
     LayerQueNode* startNode;
-    startNode = self->mQueList.mStartNodePtr;
-    capacity = self->mQueList.mCapacity;
+    startNode = this->mQueList.mStartNodePtr;
+    capacity = this->mQueList.mCapacity;
     for (i = 0; i < capacity; i++) {
-        if (self->mQueList.mList[i].mNext == NULL)
+        if (this->mQueList.mList[i].mNext == NULL)
             break;
     }
-    LayerQueNode* temp = self->mQueList.mList + i;
+    LayerQueNode* temp = this->mQueList.mList + i;
     const LAYER_QUE** ptr = &temp->mItem;
     if (ptr != NULL) {
         try {
@@ -429,10 +424,9 @@ void CDeviceFontLayer::setFontId(u32 arg) {
 // shared scratch buffer), then appends an {cmd=6, size=8, arg} record to the
 // scratch cursor and links a queue node pointing at it (push_back).
 // ---------------------------------------------------------------------------
-extern "C" void queueLineMode__16CDeviceFontLayerFv(CDeviceFontLayer* self,
-                                                    u32 arg) {
+void CDeviceFontLayer::queueLineMode(u32 arg) {
     // Lazily allocate the slot array via the shared reserve() helper.
-    FONT_LAYER_RESERVE_SLOTS(self);
+    FONT_LAYER_RESERVE_SLOTS(this);
 
     // Append the command record at the scratch-buffer write cursor. The
     // record is addressed via the end-of-record pointer, one 8-byte header
@@ -444,15 +438,13 @@ extern "C" void queueLineMode__16CDeviceFontLayerFv(CDeviceFontLayer* self,
     cmd->mSize = 8;
     cmd->mArg[0] = arg;
 
-    self->mQueList.push_back(cmd);
+    this->mQueList.push_back(cmd);
 }
 
 
 
-// Font-info lookup + slot-9 dispatch. The retail symbol carries the
-// decompiler-guessed Fv suffix; the body passes r4 (a font index) through to
-// getFontInfo, so the real signature takes a u32.
-extern "C" void* getFontSlotData__16CDeviceFontLayerFv(void* self, u32 index) {
+// Font-info lookup + slot-9 dispatch for the given font index.
+void* CDeviceFontLayer::getFontSlotData(u32 index) {
     IDeviceFontInfo* info = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(
         index);
     if (info == 0)
@@ -468,9 +460,9 @@ extern "C" void* getFontSlotData__16CDeviceFontLayerFv(void* self, u32 index) {
 // is rendered one line at a time (1 or 2 lines depending on `flag`), each
 // glyph as a textured quad via the font-info provider.
 // ---------------------------------------------------------------------------
-extern "C" void drawTextGrid__16CDeviceFontLayerFP7CDrawGX(
-    CDrawGX* draw, u32 fontId, const char* str, s16 x, s16 y, f32 scaleX,
-    f32 scaleY, const ml::CCol4* col, u8 flag) {
+void CDeviceFontLayer::drawTextGrid(CDrawGX* draw, u32 fontId, const char* str,
+                                    s16 x, s16 y, f32 scaleX, f32 scaleY,
+                                    const ml::CCol4* col, u8 flag) {
     IDeviceFontInfo* info =
         getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(fontId);
     if (info == 0) {
@@ -485,7 +477,7 @@ extern "C" void drawTextGrid__16CDeviceFontLayerFP7CDrawGX(
         if (1.0f != col->a) {
             // Semi-transparent text: draw a background rect sized by the
             // measured text width and the scaled line height.
-            u32 w = measureTextWidth__16CDeviceFontLayerFv(str, fontId, scaleX);
+            u32 w = measureTextWidth(str, fontId, scaleX);
             IDeviceFontInfo* info2 =
                 getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(fontId);
             u32 h;
@@ -576,87 +568,83 @@ extern "C" void drawTextGrid__16CDeviceFontLayerFP7CDrawGX(
 // command into the draw GX. When `flag` is nonzero the command list is
 // cleared and the state reset afterward.
 // ---------------------------------------------------------------------------
-extern "C" void replayQueue__16CDeviceFontLayerFv(CDeviceFontLayer* self,
-                                                    u32 flag) {
-    if (self->mQueList.mCapacity == 0) {
+void CDeviceFontLayer::replayQueue(int flag) {
+    if (this->mQueList.mCapacity == 0) {
         return;
     }
 
-    self->mDrawGX.setZCompare(0);
-    self->mDrawGX.setZWriteEnable(0);
+    this->mDrawGX.setZCompare(0);
+    this->mDrawGX.setZWriteEnable(0);
 
     CDeviceFontLayerCmdNode* node =
-        (CDeviceFontLayerCmdNode*)self->mQueList.mStartNodePtr->mNext;
-    if (self->mDirty) {
-        node = (CDeviceFontLayerCmdNode*)self->mCurNode->mNext;
-        self->mCurNode = (LayerQueNode*)node;
+        (CDeviceFontLayerCmdNode*)this->mQueList.mStartNodePtr->mNext;
+    if (this->mDirty) {
+        node = (CDeviceFontLayerCmdNode*)this->mCurNode->mNext;
+        this->mCurNode = (LayerQueNode*)node;
     }
-    while (node != (CDeviceFontLayerCmdNode*)self->mQueList.mStartNodePtr) {
+    while (node != (CDeviceFontLayerCmdNode*)this->mQueList.mStartNodePtr) {
         switch (node->mData->mCmd) {
         case 3: {
             CDeviceFontLayerCmdData* d = node->mData;
-            self->mScaleX = *(f32*)&d->mArg0;
-            self->mScaleY = *(f32*)&d->mArg1;
+            this->mScaleX = *(f32*)&d->mArg0;
+            this->mScaleY = *(f32*)&d->mArg1;
             break;
         }
         case 4:
-            self->mDrawGX.setGXCacheId(node->mData->mArg0);
+            this->mDrawGX.setGXCacheId(node->mData->mArg0);
             break;
         case 1:
-            self->mDrawGX.setCol(*(ml::CCol4*)&node->mData->mArg0);
+            this->mDrawGX.setCol(*(ml::CCol4*)&node->mData->mArg0);
             break;
         case 2:
-            self->mColor = *(ml::CCol4*)&node->mData->mArg0;
+            this->mColor = *(ml::CCol4*)&node->mData->mArg0;
             break;
         case 0: {
             CDeviceFontLayerCmdData* d = node->mData;
-            drawTextGrid__16CDeviceFontLayerFP7CDrawGX(
-                &self->mDrawGX, self->mFontId,
+            drawTextGrid(
+                &this->mDrawGX, this->mFontId,
                 (const char*)&d->mArg1,
                 ((TextQue*)d)->mX,
-                ((TextQue*)d)->mY, self->mScaleX,
-                self->mScaleY, &self->mColor, self->mFlag1FC);
+                ((TextQue*)d)->mY, this->mScaleX,
+                this->mScaleY, &this->mColor, this->mFlag1FC);
             break;
         }
         case 5:
-            self->mFontId = node->mData->mArg0;
+            this->mFontId = node->mData->mArg0;
             break;
         case 6:
-            self->mFlag1FC = node->mData->mArg0 != 0;
+            this->mFlag1FC = node->mData->mArg0 != 0;
             break;
         }
-        self->mCurNode = (LayerQueNode*)node;
+        this->mCurNode = (LayerQueNode*)node;
         node = node->mNext;
     }
 
-    self->mDirty = 1;
+    this->mDirty = 1;
     if (flag != 0) {
-        // Color reset uses opaque white and a -1.0f background; both
-        // loads are hoisted above their store groups (retail shape), with
-
-        f32 bg = -1.0f, col = 1.0f;
-        self->mColor.set(col, col, col, col);
-        self->mBgColor.set(bg, bg, bg, bg);
+        // Reset the text color to opaque white and clear the background.
+        this->mColor.set(1.0f, 1.0f, 1.0f, 1.0f);
+        this->mBgColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
         // Unlink every queued node and reset the list ring to empty.
-        LayerQueNode* n = self->mQueList.mStartNodePtr->mNext;
-        while (n != self->mQueList.mStartNodePtr) {
+        LayerQueNode* n = this->mQueList.mStartNodePtr->mNext;
+        while (n != this->mQueList.mStartNodePtr) {
             LayerQueNode* done = n;
             n = n->mNext;
             done->mNext = NULL;
         }
-        self->mQueList.mStartNodePtr->mNext = self->mQueList.mStartNodePtr;
-        self->mQueList.mStartNodePtr->mPrev = self->mQueList.mStartNodePtr;
-        self->mDrawGX.clear();
+        this->mQueList.mStartNodePtr->mNext = this->mQueList.mStartNodePtr;
+        this->mQueList.mStartNodePtr->mPrev = this->mQueList.mStartNodePtr;
+        this->mDrawGX.clear();
         // Read-modify-write split so the flags load is scheduled before the
         // mDirty store (retail shape).
-        CDrawGXColorLayout* gxLayout = (CDrawGXColorLayout*)&self->mDrawGX;
+        CDrawGXColorLayout* gxLayout = (CDrawGXColorLayout*)&this->mDrawGX;
         u32 gxFlags = gxLayout->mFlags;
-        self->mDirty = 0;
+        this->mDirty = 0;
         gxLayout->mFlags = gxFlags | 0x10;
     }
 
-    self->mDrawGX.setZCompare(1);
-    self->mDrawGX.setZWriteEnable(1);
+    this->mDrawGX.setZCompare(1);
+    this->mDrawGX.setZWriteEnable(1);
 }
 
 void CDeviceFontLayer::wkUpdate() {

@@ -335,13 +335,11 @@ struct MPFDrawCmd {
     u8* field_0x18;           // +0x18 destination buffer
 };
 
-// Source buffers for setupDrawCmds (self+0x28 / self+0x2c).  Kept as u32 so
-// the offset arithmetic is plain integer adds (byte-identical to the retail
-// pointer math without pointer-add canonicalization).
+// Source buffers for setupDrawCmds (self+0x28 / self+0x2c).
 struct MPFDrawSrcLayout {
     u8 gap00[0x28];           // +0x00
-    u32 field_0x28;           // +0x28 arena address
-    u32 field_0x2c;           // +0x2c arena address
+    u8* field_0x28;           // +0x28 source arena (0x300-byte slots)
+    u8* field_0x2c;           // +0x2c destination arena (0x600-byte slots)
 };
 
 // Full recovered layout of MPFDrawDisplayList (offsets from the retail
@@ -1019,15 +1017,14 @@ void mpfsys::MPFDrawDisplayList::setupDrawCmds(MPFDrawCmd* arg) {
         u16 idx = arg->field_0x0;
         u32 sz = 0x300;
         u32 prod = idx * sz;
-        u8* src = (u8*)s->field_0x28;
+        u8* src = s->field_0x28;
         arg->field_0xc = sz;
         arg->field_0x18 = src + prod;
     } else {
         if (arg->field_0x2 & 2) {
-            u8* dst = (u8*)s->field_0x2c + arg->field_0x0 * 0x600;
-            arg->field_0x18 = dst + 0x300;
+            arg->field_0x18 = &s->field_0x2c[arg->field_0x0 * 0x600 + 0x300];
         } else {
-            arg->field_0x18 = (u8*)(s->field_0x2c + arg->field_0x0 * 0x600);
+            arg->field_0x18 = &s->field_0x2c[arg->field_0x0 * 0x600];
         }
         s32 n = (arg->field_0x4 + 1) * 3;
         if (n & 0x1f) {
@@ -1035,7 +1032,7 @@ void mpfsys::MPFDrawDisplayList::setupDrawCmds(MPFDrawCmd* arg) {
         } else {
             arg->field_0xc = n;
         }
-        memcpy(arg->field_0x18, (const void*)(s->field_0x28 + arg->field_0x0 * 0x300), arg->field_0xc);
+        memcpy(arg->field_0x18, &s->field_0x28[arg->field_0x0 * 0x300], arg->field_0xc);
         while (n < arg->field_0xc) {
             arg->field_0x18[n] = 0;
             n++;

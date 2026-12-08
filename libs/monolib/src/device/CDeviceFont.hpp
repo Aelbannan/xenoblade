@@ -7,6 +7,7 @@
 
 class CDeviceFontLayer;
 class CException;
+class CFontLayer;
 
 namespace ml {
 struct CCol4;
@@ -64,7 +65,7 @@ class CDeviceFontLoader;
 
 // Minimal view of a child font-layer work thread (CDeviceFontLayer). This TU
 // only searches the children list for a layer and tail-calls one of its
-// methods, so only mType (0x50), the font-id field (0x1F8) and the called
+// methods, so only mType (0x50), the owner key (0x1F8) and the called
 // methods are declared here; the full layout lives in the layer's own unit.
 class CDeviceFontLayer {
 public:
@@ -74,17 +75,18 @@ public:
     u8 field_0x0[0x50];           // 0x0 (vtable + name/state/id)
     s32 mType;                    // 0x50 (CWorkThread::ThreadType)
     u8 field_0x54[0x1F8 - 0x54];  // 0x54
-    u32 field_0x1F8;              // 0x1F8 (bound key: font id or device)
+    CFontLayer* mOwner;           // 0x1F8 owning CFontLayer (lookup key)
     u8 field_0x1FC[0x2F0 - 0x1FC]; // 0x1FC
-    u8 mFlag2F0;                  // 0x2F0 (set by notifyLayerDestroy)
+    u8 mFlag2F0;                  // 0x2F0 (set by destroyLayer)
 
-    // The retail symbol-map entries carry decompiler-guessed Fv suffixes even
-    // though the bodies consume arguments; the wrappers in CDeviceFont.cpp
-    // reference them under the literal retail names.
-    void queueText();
+    void queueText(s16 x, s16 y, const char* str);
+    u32 getScaledTextHeight();
     void setBackgroundColor(const ml::CCol4* col);
     void setFontScale(f32 scaleX, f32 scaleY);
     void setFontId(u32 id);
+    void queueLineMode(u32 mode);
+    void* getFontSlotData(u32 index);
+    void replayQueue(int flush);
 
     static void allocFontHeap();  // font-layer unit helper (standby login)
     static void freeFontHeap();  // font-layer unit helper (standby logout)

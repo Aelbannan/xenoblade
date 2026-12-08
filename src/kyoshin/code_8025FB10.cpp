@@ -12,6 +12,7 @@
 #include "kyoshin/code_8025FB10.hpp"
 
 #include "monolib/device/CDeviceVI.hpp"
+#include "monolib/core/CFontLayer.hpp"
 
 #include "monolib/lib/CLibLayout.hpp"
 #include <revolution/GX.h>
@@ -95,7 +96,6 @@ s16* getSubRectPtr__8CGXCacheFv(void*);
 
 // textStateFontLayer / textStateTagProcessor are defined in this TU near
 // TextState_Init; they are not imported from another translation unit.
-const nw4r::ut::Font* setupDraw__10CFontLayerFv(void*, int);
 
 extern char lbl_eu_805377CC[];
 extern char lbl_eu_80537798[];
@@ -1669,8 +1669,12 @@ void TextState_DrawTextOrtho(const wchar_t* text, f32 x, f32 y) {
     setScaleChecked(&writer, writerRegion, 1.0f, 1.2658228f);
     setCharSpaceChecked(&writer, writerRegion, 0.0f);
 
-    const nw4r::ut::Font* font = setupDraw__10CFontLayerFv(
-        static_cast<u8*>(textStateFontLayer) + 0x1c4, 1);
+    // The text-state owner is a view; its CFontLayer base sits at +0x1C4
+    // (retail adds the offset without CView's null-checked base cast).
+    CFontLayer* fontLayer =
+        reinterpret_cast<CFontLayer*>(static_cast<u8*>(textStateFontLayer) + 0x1c4);
+    const nw4r::ut::Font* font =
+        static_cast<const nw4r::ut::Font*>(fontLayer->getFontSlotData(1));
     setFontChecked(&writer, writerRegion, font);
     {
         // Color(valid,…) shares li r6,0; assign valid=(OR) so the false web

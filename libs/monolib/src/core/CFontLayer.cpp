@@ -1,13 +1,9 @@
 // Translation unit: monolib/src/core/CFontLayer
-// Contains CFontLayer constructor, destructor, and thin forwarding functions
-// that delegate to CDeviceFont.
+// CFontLayer constructor, destructor, and thin forwarders to CDeviceFont.
 //
-// NOTE: CFontLayer and CDeviceFont share the same object address by layout, so
-// every forward below passes the `this`/`self` pointer through unchanged.
-// The CDeviceFont member functions referenced here are not declared by the
-// locked include header, so they are imported as extern "C" declarations using
-// their exact retail mangled names (extern "C" preserves the literal symbol
-// while still allowing MWCC to set up the argument registers).
+// A CFontLayer owns one CDeviceFontLayer child thread of the font device;
+// the device looks it up by owner, so every forwarder passes `this` as the
+// owner key followed by its own arguments.
 
 #include <types.h>
 #include <stdio.h>
@@ -15,64 +11,48 @@
 #include "monolib/core/CFontLayer.hpp"
 #include "monolib/device/CDeviceFont.hpp"
 
-extern "C" {
-
-void notifyLayerDestroy__11CDeviceFontFv(CDeviceFont* self);
-void dispatchLayerBB4__11CDeviceFontFv(
-    CDeviceFont* self, const char* a, const char* b, const char* str);
-void getLayerStatus__11CDeviceFontFv(CDeviceFont* self);
-void dispatchLayer3FF0__11CDeviceFontFv(CDeviceFont* self);
-void dispatchLayer41F8__11CDeviceFontFv(CDeviceFont* self);
-void dispatchLayer438C__11CDeviceFontFv(CDeviceFont* self);
-void dispatchLayer4508__11CDeviceFontFv(CDeviceFont* self);
-void getLayerData__11CDeviceFontFv(CDeviceFont* self);
-void dispatchLayer4B70__11CDeviceFontFv(CDeviceFont* self);
-}
-
 CFontLayer::CFontLayer() {
-    ((CDeviceFont*)this)->func_804525F0();
+    CDeviceFont::createLayer(this);
 }
 
 CFontLayer::~CFontLayer() {
-    notifyLayerDestroy__11CDeviceFontFv((CDeviceFont*)this);
+    CDeviceFont::destroyLayer(this);
 }
 
-// Thin variadic forwarding: build a formatted string on the stack and push it
-// to the device font layer along with the first two arguments.
-extern "C" void printFormatted__10CFontLayerFv(
-    CFontLayer* self, const char* a, const char* b, const char* fmt, ...) {
+// Format the text into a stack buffer and queue it at (x, y).
+void CFontLayer::print(s16 x, s16 y, const char* fmt, ...) {
     char buffer[0x200];
     va_list args;
     va_start(args, fmt);
     vsnprintf(buffer, sizeof(buffer), fmt, args);
     va_end(args);
-    dispatchLayerBB4__11CDeviceFontFv((CDeviceFont*)self, a, b, buffer);
+    CDeviceFont::queueText(this, x, y, buffer);
 }
 
-void CFontLayer::resetCursor() {
-    getLayerStatus__11CDeviceFontFv((CDeviceFont*)this);
+u32 CFontLayer::getScaledTextHeight() {
+    return CDeviceFont::getScaledTextHeight(this);
 }
 
-void CFontLayer::clearBuffer() {
-    dispatchLayer3FF0__11CDeviceFontFv((CDeviceFont*)this);
+void CFontLayer::setBackgroundColor(const ml::CCol4* col) {
+    CDeviceFont::setBackgroundColor(this, col);
 }
 
-void CFontLayer::updateLayout() {
-    dispatchLayer41F8__11CDeviceFontFv((CDeviceFont*)this);
+void CFontLayer::setFontScale(f32 scaleX, f32 scaleY) {
+    CDeviceFont::setFontScale(this, scaleX, scaleY);
 }
 
-void CFontLayer::drawText() {
-    dispatchLayer438C__11CDeviceFontFv((CDeviceFont*)this);
+void CFontLayer::setFontId(u32 id) {
+    CDeviceFont::setFontId(this, id);
 }
 
-void CFontLayer::flushBuffer() {
-    dispatchLayer4508__11CDeviceFontFv((CDeviceFont*)this);
+void CFontLayer::queueLineMode(u32 mode) {
+    CDeviceFont::queueLineMode(this, mode);
 }
 
-void CFontLayer::fontFlush(int channel) {
-    reinterpret_cast<CDeviceFont*>(this)->dispatchLayer4B70();
+void CFontLayer::replayQueue(int flush) {
+    CDeviceFont::replayQueue(this, flush);
 }
 
-void CFontLayer::setupDraw() {
-    getLayerData__11CDeviceFontFv((CDeviceFont*)this);
+void* CFontLayer::getFontSlotData(u32 index) {
+    return CDeviceFont::getFontSlotData(this, index);
 }

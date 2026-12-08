@@ -67,7 +67,7 @@ namespace cf {
     }
 
     void CChain::chkActorList(u32 key) {
-        Chain_FindOrCreateActor(&mChainActorList, key);
+        Chain_FindOrCreateActor(&mChainActorList, (CChainBattleObj*)key);
     }
 
 }
@@ -524,7 +524,7 @@ void CChain_TickChain(cf::CChain* self) {
         int runKey = actor->getRunKey();
         void* src = MapFx_ResolveOwner(findObjectById(runKey));
         if (src != 0) {
-            Chain_FindOrCreateActor(&self->mChainActorList, (u32)src);
+            Chain_FindOrCreateActor(&self->mChainActorList, (cf::CChainBattleObj*)src);
         }
         if ((int)(s8)self->mHead.field_0 <
             (int)((cf::CChainMemberListMirror*)self)->mChainMember.mCount) {
@@ -1651,8 +1651,8 @@ bool CChain_HasMemberEntry(cf::CChain* self, CChainBattleObjTail* target) {
     return ChainList_FindKey((cf::CChainList*)&self->mChainMember, (u32)target) != 0;
 }
 // Binds the actor to battle object @p obj and clears its mode flags.
-void cf::CChainActor::attach(int obj) {
-    unk0 = (cf::CChainBattleObj*)obj;
+void cf::CChainActor::attach(cf::CChainBattleObj* obj) {
+    unk0 = obj;
     unk6C = 0;
 }
 

@@ -243,33 +243,6 @@ public:
     virtual void* mAt2BC() = 0;             // index 173 -> vtable 0x2bc
 };
 
-// SysWinLog_AllocFreeSlot slot-table view: a 0x80-byte entry carries a used flag at +0x0
-// and its vtable pointer at +0x70; table A holds 3 entries at +0x00, table B
-// holds 0x38 entries at +0x180, and the two round-robin indexes live at
-// +0x1D80 / +0x1D84.
-struct CSysWinSlotEntry {
-    u32 mUsed;                 // +0x0 (non-zero = slot taken)
-    u8 _4[0x70 - 0x4];
-    void* mpVtable;            // +0x70
-    u8 _74[0x80 - 0x74];
-};
-struct CSysWinSlotTable {
-    CSysWinSlotEntry mEntriesA[3];      // +0x00
-    CSysWinSlotEntry mEntriesB[0x38];   // +0x180
-    int mIdxA;                          // +0x1D80 (cap 3)
-    int mIdxB;                          // +0x1D84 (cap 0x38)
-};
-
-// SysWinLog_AllocFreeSlot helper: call the found slot entry's virtual at vtable offset
-// 0xc (slot 3). Raw dispatch - retail has no null guard at this call site.
-// Written as a single expression so MWCC chains both loads through r12 like
-// retail (a named vtable local spills it to a second register).
-inline void csysWinSlotCall3(CSysWinSlotEntry* entry) {
-    typedef void (*Fn)(CSysWinSlotEntry*);
-    ((Fn)((u32*)entry->mpVtable)[3])(entry);  // DEBT(callcast): manual vtable dispatch cast instead of a real virtual member (r12 ABI)
-}
-
-
 // Minimal intrusive singly-linked list node used by the battle-list scans
 // in this unit (next pointer at +0x00).
 struct CSysWinListNode {

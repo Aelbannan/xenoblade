@@ -56,7 +56,7 @@ namespace cf {
         // Detach every node of the freshly reserved list through the real
         // reslist API (reslist::clear -> _reslist_base::clearList).
         mChainActorList.clear();
-        ScnLog_ClearStateWords(this);
+        unk0.resetIndices();
         unk1DA8[0] = 0;
     }
 
@@ -93,7 +93,7 @@ namespace cf {
             node->mPrev = prev;
             cur->mNext = 0;
         }
-        ScnLog_ClearStateWords(this);
+        unk0.resetIndices();
         unk1DA8[0] = 0;
         // Retail clears the ring once more before releasing the node array.
         mChainActorList.clear();
@@ -123,7 +123,7 @@ void Chain_ClearAll(cf::CChainActorList* self){
         node->mPrev = prev;
         cur->mNext = 0;
     }
-    ScnLog_ClearStateWords(self);
+    self->unk0.resetIndices();
     self->unk1DA8[0] = 0;
 }
 
@@ -246,13 +246,13 @@ void Chain_RebuildLinks(cf::CChainActorList* self){
 }
 
 
-extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, u32 key){
+extern "C" cf::CChainActor* Chain_FindOrCreateActor(cf::CChainActorList* self, cf::CChainBattleObj* obj){
     // Inlined search: testing the call result directly keeps the value in
     // the return register r3 at the merge, matching retail.
     cf::CChainActor* found =
-        searchActorByHead(self->mChainActorList.mStartNodePtr, key);
+        searchActorByHead(self->mChainActorList.mStartNodePtr, (u32)obj);
     if (found == 0) {
-        cf::CChainActor* newActor = SysWinLog_AllocFreeSlot(self);
+        cf::CChainActor* newActor = self->unk0.allocActor(obj);
         Chain_InsertOrdered(self, newActor);
         if (self->unk1DA8[0]) {
             newActor->setMoveLock(1);

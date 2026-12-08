@@ -21,6 +21,7 @@
 
 #include "kyoshin/CSysWinScenarioLog.hpp"
 #include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/cf/chain/UnkClass_8027AD70.hpp"
 #include "monolib/util/MemManager.hpp"
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "monolib/device/CFileHandle.hpp"
@@ -1129,49 +1130,35 @@ void SysWinLog_SweepSlotPressure() {
 }
 
 
-extern "C" void ScnLog_ClearStateWords(u8* self){
-    reinterpret_cast<CSysWinSlotTable*>(self)->mIdxA = 0;
-    reinterpret_cast<CSysWinSlotTable*>(self)->mIdxB = 0;
+void cf::UnkClass_8027AD70::resetIndices() {
+    mPlayerIndex = 0;
+    mEnemyIndex = 0;
 }
 
 
-// ---------------------------------------------------------------------------
-// SysWinLog_AllocFreeSlot (us-80283690)
-// Find a free slot in one of the two round-robin slot tables (selected by the
-// owner's flag word: bit 1 -> table A at +0x00, bit 2 -> table B at +0x180),
-// bump the table's index (wrapping at 3 / 0x38), call the free slot's vtable
-// slot-3 method, and return the slot pointer. Returns null when neither bit is
-// set.
-// ---------------------------------------------------------------------------
-extern "C" void* SysWinLog_AllocFreeSlot(CSysWinSlotTable* self, CScenarioLogOwner* arg0) {
-    void* result;
-    u32 flags = arg0->field_0x3F00;
-    if ((flags & 0x2) != 0) {
-        int idx = 0;
-        while (self->mEntriesA[self->mIdxA].mUsed != 0) {
-            self->mIdxA += 1;
-            if (self->mIdxA >= 3) {
-                self->mIdxA = idx;
+// Hands out the next free pool slot for @p obj: party members (flag bit 1)
+// come from the 3 player slots, enemies (bit 2) from the 56 enemy slots. The
+// cursor skips slots still bound to a battle object, wrapping at the end.
+cf::CChainActor* cf::UnkClass_8027AD70::allocActor(CChainBattleObj* obj) {
+    if (obj->field_3F00 & 2) {
+        while (mPlayerActors[mPlayerIndex].unk0 != 0) {
+            if (++mPlayerIndex >= 3) {
+                mPlayerIndex = 0;
             }
         }
-        csysWinSlotCall3(&self->mEntriesA[self->mIdxA]);
-        result = &self->mEntriesA[self->mIdxA];
-        return result;
+        mPlayerActors[mPlayerIndex].attach(obj);
+        return &mPlayerActors[mPlayerIndex];
     }
-    if ((flags & 0x4) != 0) {
-        int idx = 0;
-        while (self->mEntriesB[self->mIdxB].mUsed != 0) {
-            self->mIdxB += 1;
-            if (self->mIdxB >= 0x38) {
-                self->mIdxB = idx;
+    if (obj->field_3F00 & 4) {
+        while (mEnemyActors[mEnemyIndex].unk0 != 0) {
+            if (++mEnemyIndex >= 0x38) {
+                mEnemyIndex = 0;
             }
         }
-        csysWinSlotCall3(&self->mEntriesB[self->mIdxB]);
-        result = &self->mEntriesB[self->mIdxB];
-        return result;
+        mEnemyActors[mEnemyIndex].attach(obj);
+        return &mEnemyActors[mEnemyIndex];
     }
-    result = 0;
-    return result;
+    return 0;
 }
 
 

@@ -13,7 +13,7 @@ namespace cf {
     class CChainActorEne : public CChainActor {
     public:
         CChainActorEne();
-        virtual void attach(int obj);
+        virtual void attach(CChainBattleObj* obj);
         virtual void detach();
         virtual int checkReady(int target);
         virtual void bindEffect(int link, CChainActor* next, int arg);

@@ -456,13 +456,13 @@ void CtrlObjectParam_WriteU16RowEntry(cf::CtrlObjectParamU16RowTable* table, u16
 
 extern "C" u32 func_8009E120(cf::CtrlObjectParamRowView* p, u32 value) {
     // Arts/row lookup: read the u16 table at +0x02 at index (u16)value; a
-    // 0xFFFF table entry means "empty" and is folded to 0 before dispatch.
-    // bdatResolveItem takes a u16 item id (the caller narrows it with clrlwi).
-    u16 v = p->field_02[(u16)value];
-    if (v == 0xFFFF) v = 0;
-    if (v != 0)
-        return bdatResolveItem(p->field_00, v, 0);
-    return bdatPcPartsRes(p->field_00, (s16)v, (u16)(value + 1), 0);
+    // 0xFFFF entry marks an empty slot and resolves as item 0.
+    u16 entry = p->field_02[(u16)value];
+    u32 itemId = entry;
+    if (entry == 0xFFFF) itemId = 0;
+    if (itemId != 0)
+        return bdatResolveItem(p->field_00, itemId, 0);
+    return bdatPcPartsRes(p->field_00, (s16)itemId, (u16)(value + 1), 0);
 }
 
 // Locate the (type, index) pair for value a and for value b in the swap

@@ -12,7 +12,7 @@ namespace cf {
 class CChainActorPc : public CChainActor {
 public:
     CChainActorPc();
-    virtual void attach(int obj);
+    virtual void attach(CChainBattleObj* obj);
     virtual void update();
     virtual void detach();
     virtual void setChainMode(u32 enable);

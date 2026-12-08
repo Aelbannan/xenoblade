@@ -1466,13 +1466,10 @@ extern "C" void setTrackedTarget(UnkClass_805764CC* self, void* arg, int flag, f
         self->field_0xCF4 = (u32)((UnkClass_805764CC*)arg)->get_u32_74();
         self->field_0xCF8 = value;
     } else {
-        self->field_0xCF8 = lbl_eu_806669D8;
         self->field_0xCF4 = 0;
+        self->field_0xCF8 = lbl_eu_806669D8;
         applyProximitySpeed(self, 0, (void*)&self->field_0xB48, flag, lbl_eu_806669D8);
         applyProximitySpeed(self, 0, (void*)&self->field_0xB68, flag, lbl_eu_806669D8);
-        // OPEN ITEM: best 46.5%/19 structural; residual lfs/stfs f0-vs-f1 PS-float juggling
-        // (retail: single lfs f1 hoisted to top, stfs f1; decomp: lfs f0 for stfs + lfs f1
-        // per call). 7 source shapes tried; next: PS-float angle / expression order.
     }
     gflagSetOrClear(4, (void*)flag);
 }

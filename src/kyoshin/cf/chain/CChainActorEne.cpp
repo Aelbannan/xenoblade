@@ -63,7 +63,7 @@ struct EneOwnerObj {
 
 
 // Resets chain state and clears the chain effect.
-void cf::CChainActorEne::attach(int obj) {
+void cf::CChainActorEne::attach(cf::CChainBattleObj* obj) {
     CChainActor::attach(obj);
     chainClearTwoWords(&mEffect);
 }

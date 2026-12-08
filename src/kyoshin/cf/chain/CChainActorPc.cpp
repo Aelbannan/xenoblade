@@ -33,7 +33,7 @@ void fillChainStock() {
 namespace cf {
 
 // Resets the actor (base attach) and clears the chain effect link.
-void CChainActorPc::attach(int obj) {
+void CChainActorPc::attach(CChainBattleObj* obj) {
     CChainActor::attach(obj);
     chainClearTwoWords(&mEffect);
 }

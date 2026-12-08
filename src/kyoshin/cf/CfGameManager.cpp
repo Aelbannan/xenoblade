@@ -194,7 +194,8 @@ extern "C" void func_801AAD08();
 extern u8 gSoundSystemInitFlag;
 extern "C" void cfCam_setClear04(void* manager, u32 mask, s32 flag);
 void loadLayoutScales();
-extern "C" void setTrackedTarget(float value, u32 a, u32 b);
+class UnkClass_805764CC;
+extern "C" void setTrackedTarget(UnkClass_805764CC* self, void* target, int flag, float value);
 extern "C" void cfCam_copyBlock16(void* dst, void* src);
 extern "C" void cfCam_syncFollowD();
 extern "C" void CfScript_MakeName(char* dest, const char* src1, const char* src2,
@@ -5371,8 +5372,7 @@ void cf::CfGameManager::func_80085FB8() {
         slotObj->setPointEnabled(1);
     }
 
-    getInstance__Fv();
-    setTrackedTarget(0.0f, 0, 0);
+    setTrackedTarget((UnkClass_805764CC*)getInstance__Fv(), 0, 0, 0.0f);
     cf::CfObjectMove* player = cf::CfGameManager::getPlayer(0);
     if (!lookupWorkAtAddr(this)) {
         player = nullptr;

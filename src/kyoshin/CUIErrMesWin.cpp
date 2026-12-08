@@ -233,7 +233,6 @@ void CErrMesSub::Win_ClearAllLists() {
 // and allocates a 0xA0 voice handle before playing through the attacker's
 // embedded +0x3E9C sub-object. Always returns 0.
 extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int actorB) {
-    // Retail keeps hA in r31, hB in r30; computed hA first (retail order).
     CErrMesVoiceHandle* hA = reinterpret_cast<CErrMesVoiceHandle*>(
         MapFx_ResolveOwner(findObjectById(actorA)));
     CErrMesVoiceHandle* hB = reinterpret_cast<CErrMesVoiceHandle*>(
@@ -250,9 +249,10 @@ extern "C" int ErrWin_PlayBattleVoice_5970(CErrMesOwner* owner, int actorA, int 
     if (testActorStatus(hA, &val, 0x803) == 0) return 0;
     if (CCharVoiceMan_DispatchById(0xa0, 1) == 0) return 0;
 
-    cf::CCharVoice* voice = reinterpret_cast<cf::CCharVoice*>(hA);
-    if (hA != 0) voice = reinterpret_cast<cf::CCharVoice*>(&hA->sub);
-    RequestVoicePlayback(voice, voiceId, 0xa0);
+    // Retail upcasts the actor to its +0x3E9C voice base in place (null stays
+    // null); the view struct models that base as the `sub` member.
+    if (hA != 0) hA = reinterpret_cast<CErrMesVoiceHandle*>(&hA->sub);
+    RequestVoicePlayback(reinterpret_cast<cf::CCharVoice*>(hA), voiceId, 0xa0);
     return 0;
 }
 

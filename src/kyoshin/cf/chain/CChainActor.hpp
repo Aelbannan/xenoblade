@@ -28,7 +28,7 @@ namespace cf {
         }
         virtual ~CChainActor() {}
 
-        virtual void attach(int obj);                   // +0x0C
+        virtual void attach(CChainBattleObj* obj);                   // +0x0C
         virtual void update();                          // +0x10
         virtual void detach();                          // +0x14
         virtual void setChainMode(u32 enable);          // +0x18

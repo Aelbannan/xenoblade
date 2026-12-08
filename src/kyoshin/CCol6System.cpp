@@ -491,8 +491,8 @@ void col6HintBuild(CCol6Hint* self) {
     Bdat_GetMaxRow_B1EC(fp);
 
     // Per-bucket hint-row ranges: scan from hi[i] down to lo[i].
-    u8 lo[7] = {1, 10, 16, 22, 28, 34, 40};
     u8 hi[7] = {9, 15, 21, 27, 33, 39, 45};
+    u8 lo[7] = {1, 10, 16, 22, 28, 34, 40};
 
     self->mHintCount = 0;
 
@@ -500,15 +500,16 @@ void col6HintBuild(CCol6Hint* self) {
     // count fits the bucket, storing it into the entry table.
     for (u32 j = 0; j < 7; j++) {
         u32 rid = (u8)j + 0x7fc;
-        u8 val2 = lo[(u8)j];
-        u8 val1 = hi[(u8)j];
-        while (val1 >= val2) {
-            u8 c = BdatGetU8Direct(fp, "flag", val1);
+        u8 lowest;
+        u8 row = hi[(u8)j];
+        lowest = lo[(u8)j];
+        while (row >= lowest) {
+            u8 c = BdatGetU8Direct(fp, "flag", row);
             if (c <= CtrlRemote_TouchBitByArg(rid)) {
-                self->mHintIds[self->mHintCount++] = val1;
+                self->mHintIds[self->mHintCount++] = row;
                 break;
             }
-            val1--;
+            row--;
         }
     }
 

@@ -241,16 +241,19 @@ void CDeviceFontLayer::queueText(s16 x, s16 y, const char* str) {
 
     // Hand-inlined reslist<const LAYER_QUE*> append (retail walks the slot
     // array with a count + byte-offset pair, then links the node).
+    reslist<const LAYER_QUE*>* list = &this->mQueList;
     int i;
+    int byteOff;
     int capacity;
     LayerQueNode* startNode;
-    startNode = this->mQueList.mStartNodePtr;
-    capacity = this->mQueList.mCapacity;
-    for (i = 0; i < capacity; i++) {
-        if (this->mQueList.mList[i].mNext == NULL)
+    startNode = list->mStartNodePtr;
+    capacity = list->mCapacity;
+    for (i = 0, byteOff = 0; i < capacity; i++) {
+        if (*(void**)((u8*)list->mList + byteOff) == NULL)
             break;
+        byteOff += sizeof(LayerQueNode);
     }
-    LayerQueNode* temp = this->mQueList.mList + i;
+    LayerQueNode* temp = &list->mList[i];
     const LAYER_QUE** ptr = &temp->mItem;
     if (ptr != NULL) {
         try {

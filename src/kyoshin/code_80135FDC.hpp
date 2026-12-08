@@ -134,7 +134,7 @@ extern ml::CVec3 zero__Q22ml5CVec3;
 // (Bdat_GetMaxRow_B1EC / CtrlObjectParam_GetSlotTableBase / CtrlRemote_SetSharedBit stay inline in
 //  code_80135FDC.cpp - functions.hpp / CChainActorPc.hpp / CKizunaTalkList.hpp
 //  declare them with different signatures and are co-included by callers)
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" int CtrlObjectParam_GetItemBitFlag(u32 idx);
 
 extern "C" void CItemBlock_setFlag120EC(u8, u32);

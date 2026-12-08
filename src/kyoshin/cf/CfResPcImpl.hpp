@@ -434,7 +434,7 @@ extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool clea
 extern "C" ::CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 extern "C" void func_8009EB2C(int a, int b, u8* c);
 void CtrlObjectParam_ActivateCharRow(void* object);
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);  // canonical owner-form (void*) shared by all TUs; callers cast to cf::CfResPcCharData*
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CfScript_LoadSlot0(u8* name);
 extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(u8* manager, u32 first, u32 second);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);

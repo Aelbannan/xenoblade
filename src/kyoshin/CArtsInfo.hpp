@@ -78,17 +78,6 @@ public:
 extern "C" void ArtsInfo_SetReadyFlag();
 
 
-
-
-
-
-
-
-
-
-// +0x17C: vptr of the embedded stats object (real owner: cf::CActorParam;
-// +0x200 is CActorParam_UnkVirtualFunc91, +0x224 UnkVirtualFunc100).
-
 // Stat block returned by the vtable[0x224] dispatch.
 struct CArtsStatBlock {
     u8 _00[0x10];
@@ -99,18 +88,6 @@ struct CArtsStatBlock {
     s16 field_0x20;                     // +0x20
 };
 
-// Character-data object returned by CtrlObjectParam_GetCharEntry (see CPartyCharData).
-struct CArtsCharData {
-    u8 _00[0x1C];
-    s16 field_0x1C;                     // +0x1C
-    s16 field_0x1E;                     // +0x1E
-    s16 field_0x20;                     // +0x20
-    s16 field_0x22;                     // +0x22
-    s16 field_0x24;                     // +0x24
-    s16 field_0x26;                     // +0x26 (weapon id; -1 = none)
-    u8 _28[0x17C - 0x28];               // 0x28..0x17B
-    u8 stats[4];                        // +0x17C (vptr; see note above)
-};
 
 // (List entries come from CItem_kindPtr as CItemExt*; see kyoshin/cf/CItem.hpp.)
 
@@ -135,7 +112,7 @@ extern "C" void CArtsInfo_DotToCommaDE(CArtsInfo*, u32, char*);
 // to 8 bits at the call site, so the param is u8.
 extern "C" void SplitU32ToS16s(void*, u32);
 // setGXColorS10 is declared once with C++ linkage in kyoshin/CTitle.hpp.
-extern "C" void* CtrlObjectParam_GetCharEntry(u32);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*); // character-data category
 // Shared retail declaration (same signature as CItemBoxGrid.hpp - MWCC
 // rejects differing extern "C" redeclarations as illegal overloading).

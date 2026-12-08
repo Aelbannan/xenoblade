@@ -290,6 +290,7 @@ namespace cf {
     };
     struct CtrlObjectParamArtsGroup {
         u16 field_00;           // +0x00
+        u8  unk_02[2];          // +0x02
         u16 flag_04;            // +0x04 (rebuild trigger checked after the scan)
         u8  unk_06[0x1A];
         CtrlObjectParamArtsGroupSlot slots[5];   // +0x20..0xBF

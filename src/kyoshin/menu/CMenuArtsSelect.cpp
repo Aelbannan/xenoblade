@@ -265,7 +265,7 @@ extern const s16 artsSelectModeTable[6];
 extern "C" void BtlDmg_CursorSetFlag(void*, u8);
 
 void PTGaugeTickSP();
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
 extern "C" u32 lbl_eu_80666F48;  // 4-byte talent table header
 extern "C" u8 lbl_eu_80666F4C;   // 5th byte of talent table

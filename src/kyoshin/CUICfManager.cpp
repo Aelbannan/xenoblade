@@ -369,7 +369,7 @@ int CUICfManager_isWorldMapBusy(CUICfManager* singleton) {
 // Additional menu factories (CMenuGCItem / CMenuGetItem / CMenuSave TUs).
 u32 CMenuGetItem_CreateSingle(CProcess*, u32, u16);
 void UIWin_CreateQuestWin(int, int, int);
-void* CtrlObjectParam_GetCharEntry(u32);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Same caller-shape as the decl in include/kyoshin/cf/CfGameManager.hpp
 // (defining TU: cf/CtrlObjectParam.cpp); declared here because including
 // CfGameManager.hpp pulls conflicting flat decls into this TU.

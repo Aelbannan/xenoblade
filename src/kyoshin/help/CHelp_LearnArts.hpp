@@ -26,6 +26,6 @@ public:
 // kyoshin/cf/CHelpManager.hpp; see that header.
 UNKWORD hasQuestWindow();
 u32 GetItemMulti_IsActiveFlag();
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 bool ResTbox_IsCellBitSet(unsigned char* p, int i, int j);
 

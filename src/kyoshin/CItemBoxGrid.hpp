@@ -386,7 +386,6 @@ extern "C" u32 GridSubMenu_GetOptionCount(void*);  // not yet decompiled (CItemB
 extern "C" void CItemData_initFromFamily(void*, u32);
 void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 
-extern "C" int* CtrlObjectParam_GetSlotTableBase(void);
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
 void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(int);
@@ -405,7 +404,7 @@ extern "C" void CtrlObjectParam_SetEquipSlot5(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot0(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot1(void*, int);
 extern "C" void CtrlObjectParam_SetEquipSlot4(void*, int);
-extern "C" void* CtrlObjectParam_GetCharEntry(u32);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 char* getErrMesText16(void);

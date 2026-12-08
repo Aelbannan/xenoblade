@@ -54,57 +54,10 @@ public:
     u8 field_0x57;                              // 0x57
 };
 
-// Vtable view of the party-slot stats sub-object embedded at +0x17C of the
-// CtrlObjectParam_GetCharEntry result. Only the dispatch slots used by this TU are reached
-// (0x26/0x42/0x4A/0x4B/0x7A/0x7C); the table is fn-pointer indexed so the
-// call sites reproduce the retail two-step vtable dispatch.
-struct CPartySlotStats;
-typedef int (*CPartySlotFn)(CPartySlotStats*);
-typedef float (*CPartySlotFnF)(CPartySlotStats*);
-struct CPartySlotStatsVtbl {
-    CPartySlotFn fn[0x7D];
-};
-struct CPartySlotStats {
-    CPartySlotStatsVtbl* mVtbl;   // 0x00
-};
-
-// 0x20-byte slot entry; scalePartySlotPane probes word at +i*0x20 for i = 1..5.
-struct CPartySlotEntry {
-    u32 word;                    // 0x00
-    u8 _pad04[0x20 - 0x04];
-};
-
 // 5-float position table copy used by positionPartyPane (matches the retail's
 // mtctr-2 + tail copy loop).
 struct CPartyStateFiveFloats {
     float f[5];
-};
-
-// 0xC4-byte slot record: 6 entries (0x00..0xC0) + pad.
-struct CPartySlotRecord {
-    CPartySlotEntry entries[6];  // 0x00
-    u8 _padC0[0xC4 - 0xC0];
-};
-
-// Slot-record blob at +0x3534 of the char data: 7 records, then a
-// slot-indexed u32 array at +0x888, then the level word at +0x89C.
-struct CPartySlotArea {
-    CPartySlotRecord records[7];  // 0x00
-    u8 _pad55C[0x888 - 7 * 0xC4]; // 0x55C..0x887
-    u32 arr2[5];                  // 0x888 (slot-indexed u32 array, 0x888..0x89C)
-    u32 field_0x3DD0;             // 0x89C (absolute 0x3DD0: level word)
-};
-
-// Character/party-slot object returned by CtrlObjectParam_GetCharEntry. +0x176C holds a
-// state word that is 1 when the slot's character is busy (cannot be swapped);
-// +0x17C embeds the stats sub-object; +0x3534 the slot-record blob.
-struct CPartyCharData {
-    u8 _pad[0x17C];
-    CPartySlotStats stats;               // 0x17C
-    u8 _pad180[0x176C - 0x180];
-    s32 field_0x176C;                    // 0x176C busy flag
-    u8 _pad1770[0x3534 - 0x1770];
-    CPartySlotArea slotArea;             // 0x3534
 };
 
 // Abstract view of the object returned by CDeviceFont::getFontInfo; the
@@ -162,7 +115,6 @@ public:
 // (CBaseCur.hpp); BuildSlotItemLists is declared in CEquipItemBox.hpp.
 
 // Party-select helpers (unmangled retail symbols).
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -217,7 +169,7 @@ extern "C" int sprintf(char*, const char*, ...);
 // this TU).
 
 // Character-data lookup (retail unmangled).
-extern "C" void* CtrlObjectParam_GetCharEntry(u32);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // Cursor pane-position/show helpers (CCur unit, retail unmangled).
 

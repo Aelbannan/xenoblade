@@ -341,7 +341,7 @@ void copyEIBItem(CEquipItemData* dst, const CEquipItemData* src);
 // Texture-name lookup (retail C-ABI; u16 arg, returns the resource name).
 // Item-object validity/type check used by bindEIBCellIcon's texture pick.
 int IsSkillItem(void*);
-extern "C" void* CtrlObjectParam_GetCharEntry(u32);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 // Item randomizer: reads the low 16 bits of the first word of the object
 // returned by CtrlObjectParam_GetCharEntry (cf/CtrlObjectParam TU; callers pass that obj).
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);

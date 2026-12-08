@@ -37,7 +37,7 @@ namespace cf{
                 cf::CActorParam* actor = static_cast<cf::CActorParam*>(
                     getEffOwner__(findObjectById(objPc->CObjectParam_getSelfObjectId())));
                 if(actor == nullptr) return false;
-                if((s32)actor->unk15F0 == 2) break;
+                if(actor->unk15F0 == 2) break;
                 else return false;
             }
             break;

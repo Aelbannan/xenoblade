@@ -361,7 +361,7 @@ void CEquipChange::ConfirmSelect() {
     }
     // gate closed branch (.L_80204A8C)
     cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
-    if ((s32)data->mParam.unk15F0 == 1) {
+    if (data->mParam.unk15F0 == 1) {
         if ((u8)MapCursorToCat() == 3)
             return;
         playUISound(5);
@@ -396,7 +396,7 @@ void CEquipChange::ConfirmSelect() {
 // paths. Retail frame saves 4 regs via stmw (opt-space prologue).
 int CEquipChange::RunMainFlow() {
     cf::CtrlObjectParamEntry* obj = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry((u8)GetCollectedFlagByte(field_99));
-    if ((s32)obj->mParam.unk15F0 == 1) {
+    if (obj->mParam.unk15F0 == 1) {
         s8 cur = field_98;
         if (cur == 0 || cur == 4 || cur == 6 || cur == 8 || cur == 10 || cur == 12)
             return 0;

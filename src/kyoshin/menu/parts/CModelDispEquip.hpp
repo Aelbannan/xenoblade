@@ -318,7 +318,7 @@ extern "C" void schedDetachChildSlot(CSchedule* effect, CScheduleChild* parent);
 extern "C" CModelDispNameParam* CfModel_GetBdatString(u8 value);
 extern "C" u32 bdatBitFromCol(u32 param1, const char* column, u32 param3);
 extern "C" int sprintf(char* str, const char* fmt, ...);
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 bdatPcPartsRes(u32 param1, s16 param2, u32 param3, u32 param4);
 extern "C" u32 bdatResByIndex(int index);
 int CfRes_isGridLoadIdle();

@@ -37,8 +37,7 @@ extern "C" void* ArtsSelect_GetEntry(int id);
 extern "C" void CItemData_enableFamFlag(void* item);
 extern "C" void CItemData_callVf0C(void* item, u16 v);
 extern "C" void CItem_resolveFamilyBdat(u16 v, void* outA, void* outB);
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" void* CItemData_lookupOrAlloc(void* item, int v);
 extern "C" void* getInstance__Fv();

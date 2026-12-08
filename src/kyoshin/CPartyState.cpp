@@ -5,6 +5,7 @@
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CPartyState.hpp"
+#include "kyoshin/cf/CtrlObjectParam.hpp"
 #include "kyoshin/cf/CfTFile.hpp"
 #include "kyoshin/CEquipItemBox.hpp"
 
@@ -120,14 +121,14 @@ void cancelPartySelect(CPartyState* self) {
         goto same;
     }
     if ((s8)cur == 0) {
-        CPartyCharData* data = (CPartyCharData*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
-        if (data->field_0x176C == 1) {
+        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+        if (data->mParam.unk15F0 == 1) {
             playUISound(5);
             return;
         }
     } else if ((s8)highlight == 0) {
-        CPartyCharData* data = (CPartyCharData*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
-        if (data->field_0x176C == 1) {
+        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+        if (data->mParam.unk15F0 == 1) {
             playUISound(5);
             return;
         }
@@ -181,14 +182,14 @@ void confirmPartySelect(CPartyState* self) {
         goto same;
     }
     if ((s8)cur == 0) {
-        CPartyCharData* data = (CPartyCharData*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
-        if (data->field_0x176C == 1) {
+        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(highlight));
+        if (data->mParam.unk15F0 == 1) {
             playUISound(5);
             return;
         }
     } else if ((s8)highlight == 0) {
-        CPartyCharData* data = (CPartyCharData*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
-        if (data->field_0x176C == 1) {
+        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(GetCollectedFlagByte(cur));
+        if (data->mParam.unk15F0 == 1) {
             playUISound(5);
             return;
         }
@@ -388,14 +389,14 @@ void rebuildPartySelect(CPartyState* self) {
             continue;
         }
         u8 member = GetCollectedFlagByte(i);
-        CPartyCharData* data = (CPartyCharData*)CtrlObjectParam_GetCharEntry(member);
-        CPartySlotStats* s = &data->stats;
-        s32 v0 = s->mVtbl->fn[0x42](s);
-        s32 v1 = (int)((CPartySlotFnF)s->mVtbl->fn[0x4A])(s);  // DEBT(callcast): vtable slot is Fv in the header but the override reads f1; typed cast forces float return
-        s32 v2 = (int)((CPartySlotFnF)s->mVtbl->fn[0x4B])(s);  // DEBT(callcast): vtable slot is Fv in the header but the override reads f1; typed cast forces float return
-        u32 v3 = s->mVtbl->fn[0x7A](s);
-        u32 v4 = s->mVtbl->fn[0x7C](s);
-        char* v5 = (char*)s->mVtbl->fn[0x26](s);
+        cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(member);
+        cf::CActorParam* s = &data->mParam;
+        s32 v0 = s->CActorParam_getActorLevel();
+        s32 v1 = (int)s->CActorParam_getHp();
+        s32 v2 = (int)s->CActorParam_getDamageScale();
+        u32 v3 = s->CActorParam_getSpentCurrency();
+        u32 v4 = s->CActorParam_getLevelExp();
+        char* v5 = (char*)s->CObjectParam_getParamPtr();
 
         sprintf(buf58, "%02d", v0);
         if (v0 >= 0x63) {
@@ -427,15 +428,15 @@ void rebuildPartySelect(CPartyState* self) {
                 PaneSetTexPaletteByName(self->mLayout, (const char*)buf78, (TPLPalette*)tex);
             }
         } else {
-            CPartyCharData* data2 = (CPartyCharData*)CtrlObjectParam_GetCharEntry(member);
+            cf::CtrlObjectParamEntry* data2 = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(member);
             u32 next = i + 1;
             sprintf(buf78, "nul_sklcat%02d", next);
             nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(buf78, true);
-            if (data2->field_0x176C == 1 || CtrlRemote_TouchBitByArg(0x3356) == 0) {
+            if (data2->mParam.unk15F0 == 1 || CtrlRemote_TouchBitByArg(0x3356) == 0) {
                 setPaneVisible(pane, 0);
             } else {
                 setPaneVisible(pane, 1);
-                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->slotArea.field_0x3DD0 + 1);
+                sprintf(buf78, "mf20_skl01_pc%02dcat%02d.tpl", member, data2->field_3DD0 + 1);
                 u32 tex = (u32)self->mArcResAcc->GetResource(0x74696D67, buf78, 0);
                 if (tex != 0) {
                     sprintf(buf78, "pic_sklcat%02d", next);
@@ -492,12 +493,12 @@ void refreshPartyHeader(CPartyState* self) {
 // value to the current party member's progress. The ratio is clamped to
 // [0, 1] and applied to the pane X translate.
 void scalePartySlotPane(CPartyState* self, u32 memberIdx, const char* paneName) {
-    CPartyCharData* data = (CPartyCharData*)CtrlObjectParam_GetCharEntry(memberIdx);
-    u8 slot = (u8)data->slotArea.field_0x3DD0;
-    s32 cur = ((u32*)data->slotArea.records)[0x222 + slot];
+    cf::CtrlObjectParamEntry* data = (cf::CtrlObjectParamEntry*)CtrlObjectParam_GetCharEntry(memberIdx);
+    u8 slot = (u8)data->field_3DD0;
+    s32 cur = data->artsCostCaps[slot];
     u32 found = 0;
     for (u8 i = 1; i <= 5; i++) {
-        if (data->slotArea.records[slot].entries[i].word == 0) {
+        if (data->artsGroups[slot].slots[i - 1].tag == 0) {
             found = BdatGetU8ByTableKey("BTL_PSVskill", "point_PP",
                                   (u8)(i + slot * 5 + (memberIdx - 1) * 0x19)) * 100;
             break;

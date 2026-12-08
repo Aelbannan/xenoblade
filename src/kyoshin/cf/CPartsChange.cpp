@@ -131,7 +131,7 @@ extern const char* lbl_eu_806624E8;
 extern u32 gmGameFlags;
 void awardCollectCount(void* self);
 int isCollepediaId(void* self);
-void* CtrlObjectParam_GetCharEntry(u16 id);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void CtrlObjectParam_BumpArtsCounter(void* p, int flag);
 void* getPlayer__Q22cf13CfGameManagerFi(int idx);
 void fireLvUpMode2(void* p);

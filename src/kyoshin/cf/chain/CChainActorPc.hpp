@@ -43,4 +43,4 @@ public:
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 extern "C" int isBattleStatusActive(void*, int);
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"

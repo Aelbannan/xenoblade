@@ -938,7 +938,7 @@ int IdTable_QuerySumFloat(void* obj, int id, u32* outW, f32* outF);
 void calcBattleDamage(int a, void* obj, int c);
 
 void* findBattleStatusEntry(void* obj, int id);
-void* CtrlObjectParam_GetCharEntry(u32 index); // canonical owner-form (void*, u32): CtrlObjectParam.cpp / CfObjectPc.hpp; matches CVS_THREAD.hpp (MWCC 10197)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 }
 u32 CfRes_getHeapHandle();
 void CCharVoiceMan_EnqueuePcStateVoice(void* obj);

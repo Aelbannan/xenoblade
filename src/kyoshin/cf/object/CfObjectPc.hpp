@@ -68,7 +68,7 @@ void aiActionStoreIndexedBytes(u8* self, int index, int a2, int a3, int a4,
 // getInstance__Q22cf14CBattleManagerFv is declared by kyoshin/cf/CBattleManager.hpp
 // (pulled in via CAIAction.hpp).
 extern "C" void CtrlObjectParam_RaiseArtsLevelBy(u8* obj, int flag);         // CtrlObjectParam.cpp
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);   // CtrlObjectParam.cpp (character-data lookup; owner canonical u32 form)
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CtrlObjectParam_SyncParamFromActorEx(u8* obj, int flag);         // CtrlObjectParam.cpp
 extern "C" void CfResPcImpl_loadPcState(u8* obj);                   // CfResPcImpl.cpp
 void UIBattleReleaseAll();                          // camera/screen reset

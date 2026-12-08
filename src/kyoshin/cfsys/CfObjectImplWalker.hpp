@@ -898,8 +898,7 @@ int isQuestLogMenuActive(void);
 int KizunagramIsCreated(void);
 int CMenuTutorialList_IsActive(void);
 void MenuUpdate_SignalGlobalField64(void);
-int* CtrlObjectParam_GetSlotTableBase(void);
-u32 CtrlObjectParam_GetCharEntry(u32 id);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void BtlDmg_FilterNotifyDamage(u32 a, u32 b, u32 c);
 void evalBattleTarget(void* mgr, void* battleObj);
 #include "kyoshin/cf/CBattleManager.hpp"

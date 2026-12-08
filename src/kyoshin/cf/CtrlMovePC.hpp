@@ -129,7 +129,7 @@ void moveBaseLerp(cf::CCtrlMovePC* self, ml::CVec3* v);
 int  ScnRes_EntryFlagThunk_E5A4(int a, int b);
 
 // Additional engine helpers (retail C names).
-int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line, const char* fmt, ...);
 }
 

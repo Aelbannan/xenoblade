@@ -125,5 +125,5 @@ int CCharVoiceMan_DispatchById(int priority, int mode);
 extern "C" u8* CCharVoiceMan_AllocVoiceArena(int size);
 
 // Equipment-category table lookup + category check used by CheckEquipVoiceTarget.
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* mgr);

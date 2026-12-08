@@ -144,7 +144,7 @@ extern "C" void aiRingPrepend(void* a, void* b);
 extern "C" int aiFetchAction(void* a, void* b);
 extern "C" bool CtrlObjectParam_FindSlotTypeIndex(int* a, u32 b, int* outA, int* outB);
 extern "C" u8 CtrlObjectParam_GetRowColumnByte(void* row);
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CtrlObjectParam_RunPartyArtsFlow(void* a, int b, void* c, int d, int e, int f, int g);
 extern "C" void CtrlRemote_SetSharedBit(u32 a, u32 b);
 extern "C" void cfCam_copySavedState(int id);

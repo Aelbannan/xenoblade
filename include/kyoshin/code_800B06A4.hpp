@@ -1651,7 +1651,7 @@ void unlinkMatchingNode(void* list, void* obj);
 
 // --- imports for func_800B83AC (us-800b8cc8) ---
 
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void* func_8009EC9C(u32 index);
 // func_80174C98 is owned by kyoshin/cf/CfMapItemManager.hpp.
 extern "C" int func_80148778(void* obj, int arg);

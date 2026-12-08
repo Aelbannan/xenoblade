@@ -883,7 +883,7 @@ extern "C" float lbl_eu_8066653C;
 extern "C" u16 gmFlagPairs48[2];
 extern "C" u16 gmFlagPairs4C[2];
 
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 func_8009E120(UnkClass_8009EC9C* object, u16 value);
 
 extern "C" u16 gmGlobalFlag42;
@@ -1022,7 +1022,6 @@ extern "C" ItemListSubobject** getObjectNodePtr__Q22cf13CfGameManagerFv(
     UnkF8C0Node* iterator);
 extern "C" u16 getItemId__Q22cf13CfGameManagerFv(ItemListSubobject* object);
 extern "C" u16 gmInitArg;
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
 extern "C" s32* getField04Ptr__Q22cf13CfGameManagerFv(
     UnkClass_8009ECB0* data);
 
@@ -1089,7 +1088,6 @@ extern "C" void loadMapBdatFileDataPointers__Q22cf6CfBdatFii(u32 first, u32 seco
 cf::CfGameManager* CfRes_stub_63ACC(ml::FixStr<64>* text);
 extern "C" void BattleWork_FillStateWork(void* param);
 
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
 int CfRes_acquireSlot(int id, int incRef, int incCount);
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 extern "C" u32 resolveWpnTok__Q22cf6CfBdatFUl(u32 textId);

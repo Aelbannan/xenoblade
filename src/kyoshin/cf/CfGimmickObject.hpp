@@ -243,7 +243,7 @@ int GimObjProbePartySlots(cf::CfGimmickObject* self);
 void GimObjRefreshLodTimer(cf::CfGimmickObject* self, u8 lod, int mode);
 // Cross-TU imports (retail names - C linkage keeps the raw names unmangled;
 // MWCC would otherwise append __F<argtypes> to global functions).
-int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 int CtrlObjectParam_HasSlotValue(int* data, int id);
 
 

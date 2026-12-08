@@ -178,7 +178,7 @@ void* CfRes_getPcGridEntry(short, int);
 
 extern "C" void* CfRes_tryResolveToken(u32, void*);
 short CfObjectMove_getSubB0FieldA(void*);
-void CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 u32 bdatPcPartsRes(u32, s16, u32, u32);
 
 int Bdat_GetMaxRow_B1EC(void*);

@@ -76,7 +76,7 @@ namespace cf { class CChainMusic; }
 
 int isArtsUsable(int val, int flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
-int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 }
 void CMenuArtsSelect_ResetSlotAnims();
 void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);

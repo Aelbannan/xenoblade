@@ -355,7 +355,7 @@ extern "C" void attachEffectById(void*, void*, u32, u32);
 extern "C" void SuddenCommuDispatchAttacker(void*, void*, void*, void*);
 extern "C" int IdTable_GetSumMax(void*, int, u32*, u32*);
 extern "C" int IdTable_QuerySumMaxFloat(void*, int, u32*, u32*, u32*);
-extern "C" int* CtrlObjectParam_GetSlotTableBase();
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 void broadcastBattleDamage(void*, void*, s32, s32, s32, s32, void*);
 s32 CBattleMan_ApplyHitStop9(void*, BattleObjAccessor*, void*, void*);
 s32 CBattleMan_ApplyHitStop10(void*, BattleObjAccessor*, void*, void*);
@@ -11575,7 +11575,7 @@ s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 arg1) {
     _reslist_node<cf::CfObjectActor*>* end = mgr->mActorList3.mStartNodePtr;
     _reslist_node<cf::CfObjectActor*>* cur = end->mNext;
     while (cur != end) {
-        if ((s32)cur->mItem->unk15F0 == arg1)
+        if (cur->mItem->unk15F0 == arg1)
             return 1;
         cur = cur->mNext;
     }
@@ -11602,7 +11602,7 @@ s32 CBattleMan_FindActorByKind(cf::CBattleManager* mgr, s32 arg1) {
                 cf::CfObjectActor* found =
                     (cf::CfObjectActor*)MapFx_ResolveOwner(findObjectById(vresult));
                 if (found != nullptr && (found->unk64 & 4) &&
-                    (s32)found->unk15F0 == arg1) {
+                    found->unk15F0 == arg1) {
                     return 1;
                 }
             }

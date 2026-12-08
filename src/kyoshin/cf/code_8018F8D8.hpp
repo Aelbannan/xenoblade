@@ -144,6 +144,6 @@ extern MenuCmdHandler lbl_eu_80532838[];
 struct CfResBuffer;
 
 // Party-slot character-data lookups used by CfCmd_PartyRebuild.
-extern "C" void* CtrlObjectParam_GetCharEntry(u32 index);  // matches CAIAction.hpp declaration
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" void CtrlObjectParam_RecollectArtsRows(void* data);
 void CtrlObjectParam_SyncParamFromActor(void* data);

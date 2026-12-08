@@ -63,7 +63,7 @@ void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(s32);
 #include "kyoshin/KyoshinHeap.hpp"
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
-extern "C" void* CtrlObjectParam_GetCharEntry(u32);
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 extern "C" u32 CItemBlock_countEmpty(u8);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);

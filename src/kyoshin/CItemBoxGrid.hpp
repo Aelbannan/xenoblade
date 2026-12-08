@@ -182,7 +182,7 @@ public:
     void DecGridPageIndex();
     s16 GetCellItemId(u16 idx);
     u32 GetCellSellPrice(u16 idx);
-    u32 GetScaledItemValue(u32 id, void* item, int reserved);
+    u32 GetScaledItemValue(u16 id, void* item, int reserved);
     u32 GetCellKind(u16 idx);
     void* GetCellItemPtr(u16 idx);
     s32 CheckCellState(u16 idx);

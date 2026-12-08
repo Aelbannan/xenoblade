@@ -172858,7 +172858,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "GetScaledItemValue",
-      "symbol": "GetScaledItemValue__16CItemBoxGridFullFUlPvi",
+      "symbol": "GetScaledItemValue__16CItemBoxGridFullFUsPvi",
       "address": "0x801C7B50",
       "size": "0x120",
       "unit": "kyoshin/CItemBoxGrid",

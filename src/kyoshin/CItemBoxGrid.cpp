@@ -88,7 +88,7 @@ extern u32 itemBoxGrid_shopItemTypeTable;
 extern u32 itemBoxGrid_shopSkillTable;
 extern u32 itemBoxGrid_shopItemIdTable;
 
-extern const char gQuestBdatTables[];
+extern void* gQuestBdatTables[0x1C];
 extern u32 itemBoxGridCurrentOwner;
 // 4-byte .sbss pointer (symbols.txt size:0x4). A large u8[] decl forces
 // lis/addi; void* keeps it SDA-eligible (EMB_SDA21 lwz like retail).
@@ -152,77 +152,74 @@ int CItemBoxGrid::GetField61() { return field_61; }
 // type-specific name row (base-name key, or the +0xc8 teach key, or a free
 // ability slot) equals 2 and the paired look-up key is present, in which
 // case PushUniqueItemId pushes the id.
-#define XB_TABLES ((const void* const*)gQuestBdatTables)
 void CQuestItem::Rebuild() {
-    // C89-style declarations: MWCC births virtual registers in declaration
-    // order when locals are hoisted, which is the shape retail claims.
     void* tbl;
     u32 cat;
-    u32 id;
+    u16 id;
     u16 end;
     u8 tp;
     u16 v;
     mCount = 0;
     for (cat = 1; cat < 0x1b; cat++) {
-        u32 start = GetU16PairEntry((u16)cat);
-        if ((u16)start == 0) continue;
+        id = GetU16PairEntry((u16)cat);
+        if (id == 0) continue;
         end = GetU16PairEntry((u16)(cat + 1));
-        for (id = start; (u16)id < end; id++) {
-            tp = CtrlRemote_TouchBitByArg((u16)id + 0x220);
+        for (; id < end; id++) {
+            tp = CtrlRemote_TouchBitByArg(id + 0x220);
             if (tp >= 0xFE || tp == 0 || tp == 0xC8) continue;
-            tbl = (void*)XB_TABLES[SearchThresholdIdx((u16)id)];
-            if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B1", (u16)id)) {
+            tbl = gQuestBdatTables[SearchThresholdIdx(id)];
+            if (BdatGetU8Direct(tbl, "type_succ_B1", id)) {
                 // Retail pushes the masked lookup value, not the raw item id:
                 // each `clrlwi. r4, r3, 16` result feeds PushUniqueItemId's r4.
                 #define XB_PUSH(tblArg, key) \
                 do { \
-                    v = BdatGetU16Direct((const void*)(tblArg), key, (u16)id); \
+                    v = BdatGetU16Direct((tblArg), key, id); \
                     if (v) PushUniqueItemId(v); \
                 } while (0)
                 if (tp == 1) {
                     // Both lookups are issued before either result is tested.
-                    u8 c1 = BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id);
-                    u8 c2 = BdatGetU8Direct((const void*)tbl, "type_succ_B1", (u16)id);
+                    u8 c1 = BdatGetU8Direct(tbl, "type_succ_A1", id);
+                    u8 c2 = BdatGetU8Direct(tbl, "type_succ_B1", id);
                     if (c1 == 2) XB_PUSH(tbl, "cnd_succ_A1");
                     if (c2 == 2) XB_PUSH(tbl, "cnd_succ_B1");
                 } else if (tp == 0x6f) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
+                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 } else if (tp == 0x79) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
+                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 } else if (tp == 0x83) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
+                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 } else if (tp == 0x70) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_B2");
+                    if (BdatGetU8Direct(tbl, "type_succ_B2", id) == 2) XB_PUSH(tbl, "cnd_succ_B2");
                 } else if (tp == 0x7a) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_B3");
+                    if (BdatGetU8Direct(tbl, "type_succ_B3", id) == 2) XB_PUSH(tbl, "cnd_succ_B3");
                 } else if (tp == 0x84) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_B4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_B4");
+                    if (BdatGetU8Direct(tbl, "type_succ_B4", id) == 2) XB_PUSH(tbl, "cnd_succ_B4");
                 }
-            } else if ((u8)BdatGetU8Direct((const void*)tbl, "order_succ_A", (u16)id)) {
+            } else if (BdatGetU8Direct(tbl, "order_succ_A", id)) {
                 // Teach-key dispatch (subset of types).
                 if (tp == 1) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
+                    if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
                 } else if (tp == 0x6f) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
+                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 } else if (tp == 0x79) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
+                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 } else if (tp == 0x83) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
+                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             } else {
                 // Fallback: no base name and no teach key - check ability slots
-                u32 obj = (u32)UIWin_BuildFlagBuf((u16)id);
+                u32 obj = (u32)UIWin_BuildFlagBuf(id);
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 0)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A1", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
+                    if (BdatGetU8Direct(tbl, "type_succ_A1", id) == 2) XB_PUSH(tbl, "cnd_succ_A1");
                 }
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 1)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A2", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
+                    if (BdatGetU8Direct(tbl, "type_succ_A2", id) == 2) XB_PUSH(tbl, "cnd_succ_A2");
                 }
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 2)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A3", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
+                    if (BdatGetU8Direct(tbl, "type_succ_A3", id) == 2) XB_PUSH(tbl, "cnd_succ_A3");
                 }
                 if (!UIWin_QueryItemAvail((CItemQuery*)obj, 0, 3)) {
-                    if ((u8)BdatGetU8Direct((const void*)tbl, "type_succ_A4", (u16)id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
+                    if (BdatGetU8Direct(tbl, "type_succ_A4", id) == 2) XB_PUSH(tbl, "cnd_succ_A4");
                 }
             }
         }
@@ -267,22 +264,22 @@ void CVisionItem::Rebuild() {
     for (i = 1; i <= count; i++) {
         if (!CtrlRemote_TouchBitByArg((u32)(i + 0x2596))) continue;
 
-        u32 flag1 = BdatGetU16Direct(bdat, (const char*)"questID", (u32)i);
-        if (flag1 & 0xFFFF) {
-            u8 val = (u8)CtrlRemote_TouchBitByArg((flag1 & 0xFFFF) + 0x220);
+        u16 quest = BdatGetU16Direct(bdat, "questID", i);
+        if (quest) {
+            u8 val = CtrlRemote_TouchBitByArg(quest + 0x220);
             if (val >= 0xFE) continue;
-            if (val > (u8)BdatGetU8Direct((const void*)bdat, (const char*)"questval", (u32)i)) continue;
+            if (val > BdatGetU8Direct(bdat, "questval", i)) continue;
         } else {
-            u32 hasVal = BdatGetU8Direct((const void*)bdat, (const char*)"col6ID", (u32)i);
-            if (hasVal & 0xFF) {
-                if ((u8)BdatGetU8Direct((const void*)bdat, (const char*)"col6val", (u32)i)
-                    <= (u8)CtrlRemote_TouchBitByArg((hasVal & 0xFF) + 0x7fc)) continue;
+            u8 col6 = BdatGetU8Direct(bdat, "col6ID", i);
+            if (col6) {
+                u8 need = BdatGetU8Direct(bdat, "col6val", i);
+                if (need <= CtrlRemote_TouchBitByArg(col6 + 0x7fc)) continue;
             }
         }
 
-        u32 type = BdatGetU16Direct(bdat, (const char*)"itemID", (u32)i);
-        if (type & 0xFFFF) {
-            PushUniqueItemId(type & 0xFFFF);
+        u16 item = BdatGetU16Direct(bdat, "itemID", i);
+        if (item) {
+            PushUniqueItemId(item);
         }
     }
 }
@@ -299,34 +296,32 @@ CArtsBookItem::~CArtsBookItem() {
 }
 
 void CArtsBookItem::Rebuild() {
-    u32 bdat= (u32)::cf::CfBdat::spItmArtsListFileData;
-    s32 count = (s32)Bdat_GetMaxRow_B1EC((void*)bdat);
-    u8 i;
-    for (i = 1; i <= count; i++) {
-        u32 flag = BdatGetU8Direct((const void*)bdat, (const char*)"memory_type", (u32)i);
-        u32 charId = BdatGetU8Direct((const void*)bdat, (const char*)"pc_type", (u32)i);
-        u32 unk = BdatGetU8Direct((const void*)bdat, (const char*)"get_arts", (u32)i);
-        u32 sub = BdatGetU8ByTableKey((const char*)"pc_arts", (const char*)"idx",
-                            (u8)unk);
-        // Reuse the charId slot for the character-data pointer (retail
-        // recycles its register); then add the party stride and sub offset.
-        charId = (u32)CtrlObjectParam_GetCharEntry((u8)charId);
-        u8* cell = (u8*)charId + (u8)CtrlObjectParam_GetCurrentRowKey((void*)charId) * 0x49;
-        cell = cell + (u8)sub * 2;
-        switch ((u8)flag) {
+    void* bdat = ::cf::CfBdat::spItmArtsListFileData;
+    s32 count = Bdat_GetMaxRow_B1EC(bdat);
+    for (u8 i = 1; i <= count; i++) {
+        u8 memoryType = BdatGetU8Direct(bdat, "memory_type", i);
+        u8 pc = BdatGetU8Direct(bdat, "pc_type", i);
+        u8 arts = BdatGetU8Direct(bdat, "get_arts", i);
+        u8 slot = BdatGetU8ByTableKey("pc_arts", "idx", arts);
+        // Arts-learn bits: one 0x49-byte block per character row, two bytes
+        // per arts slot.
+        u8* charData = (u8*)CtrlObjectParam_GetCharEntry(pc);
+        u8* rowData = charData + (u8)CtrlObjectParam_GetCurrentRowKey(charData) * 0x49;
+        u8* cell = rowData + slot * 2;
+        switch (memoryType) {
         case 1:
             if (cell[0xE8] != 0) {
-                PushUniqueItemId((u32)i);
+                PushUniqueItemId(i);
             }
             break;
         case 2:
             if ((cell[0xE9] >> 7) & 1) {
-                PushUniqueItemId((u32)i);
+                PushUniqueItemId(i);
             }
             break;
         case 3:
             if ((cell[0xE9] >> 6) & 1) {
-                PushUniqueItemId((u32)i);
+                PushUniqueItemId(i);
             }
             break;
         }
@@ -689,29 +684,31 @@ extern "C" long RoundHalfAway0(double f) {
 // equipment-skill bonus when a concrete item (not a bare kind) is passed.
 // The category is a conditional dereference: retail keeps `obj = item ?
 // item : 0` and re-tests item for the load, so both branches stay separate.
-u32 CItemBoxGridFull::GetScaledItemValue(u32 id, void* item, int reserved) {
+u32 CItemBoxGridFull::GetScaledItemValue(u16 id, void* item, int reserved) {
     void* obj = item ? item : 0;
-    u32 cat;
+    u16 cat;
     if (item) {
         cat = *(u32*)obj >> 20;
     } else {
         cat = id;
     }
-    LookupItemTypeTable(cat & 0xFFFF);
-    BdatGetItemType(cat & 0xFFFF);
-    BdatGetItemId(cat & 0xFFFF);
-    u32 result = this->GetShopItemValue(cat & 0xFFFF, item);
+    LookupItemTypeTable(cat);
+    BdatGetItemType(cat);
+    BdatGetItemId(cat);
+    CUnkObj8025FB10* counters;
+    u32 result = GetShopItemValue(cat, item);
 
     if (item) {
         u32 base = 0x64;
         u8 partyCount = code80135FDC_getByte_64077();
         u8 i;
         for (i = 0; i < partyCount; i++) {
-            u8 member = (u8)GetCollectedFlagByte(i);
-            void* charData = (void*)CtrlObjectParam_GetCharEntry(member);
-            void* ptr = (void*)(((CItemBoxCharEntry*)charData)->counterArea);
-            if (Counter_TestBit(ptr, 0x8f)) {
-                base += IdTable_SumValues((CUnkObj8025FB10*)ptr, 0x8f);
+            u8 member = GetCollectedFlagByte(i);
+            CItemBoxCharEntry* charData = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(member);
+            counters = (CUnkObj8025FB10*)charData->counterArea;
+            // Members with counter 0x8F add its summed values to the percentage.
+            if (Counter_TestBit(counters, 0x8f)) {
+                base += IdTable_SumValues(counters, 0x8f);
             }
         }
         result = (u32)RoundHalfAway0((float)(result * base) * 0.01f);

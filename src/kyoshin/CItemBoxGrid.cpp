@@ -394,11 +394,11 @@ CItemBoxGridFull::~CItemBoxGridFull() {
 void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, int valueMode) {
     u8* p = (u8*)this;
     u32 i;
-    ((CItemBoxGridFull*)p)->field_2800 = 0;
+    field_2800 = 0;
     // Reset the three sub-objects through their vtables (+0x0C method).
-    ((CVisionItem*)(p + 0x34b0))->Rebuild();
-    ((CQuestItem*)(p + 0x2ca8))->Rebuild();
-    ((CArtsBookItem*)(p + 0x3cb8))->Rebuild();
+    mVisionItems.Rebuild();
+    mQuestItems.Rebuild();
+    mArtsBookItems.Rebuild();
     // Clear all 0x400 cells to blank entries and stamp the hidden-flag row.
     for (u16 j = 0; j < 0x400; j++) {
         CopyGridEntry9(&entries[j], (void*)&(const CItemBoxGridEntry&)CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0));
@@ -417,9 +417,9 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
             u32 v2 = ((CItemBoxGridFull*)((CItemBoxGridFull*)this))->GetScaledItemValue(kind, item, (int)valueMode);
             if (v1 > v2) continue;
         }
-        u16 count = ((CItemBoxGridFull*)p)->field_2800;
+        u16 count = field_2800;
         u32 off = count * 10;
-        ((CItemBoxGridFull*)p)->field_2800 = count + 1;
+        field_2800 = count + 1;
         *(s16*)(p + off) = id;
         u8* entry = p + off;
         if (cat == 3) {
@@ -488,8 +488,8 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
                 sprintf(nameBuf, fmt, ownerIdx);
                 if (!BdatGetU8Direct((const void*)ownerTbl, (const char*)nameBuf, shortKind & 0xFFFF)) {
                     *(s16*)entry = -1;
-                    count = ((CItemBoxGridFull*)p)->field_2800;
-                    ((CItemBoxGridFull*)p)->field_2800 = count - 1;
+                    count = field_2800;
+                    field_2800 = count - 1;
                     goto check_next;
                 }
             }
@@ -534,9 +534,9 @@ entry_done:
 check_next:;
     }
     // Update grid metadata
-    if (((CItemBoxGridFull*)p)->field_2802 != cat) {
-        u32 cnt = ((CItemBoxGridFull*)p)->field_2800;
-        ((CItemBoxGridFull*)p)->field_2802 = cat;
+    if (field_2802 != cat) {
+        u32 cnt = field_2800;
+        field_2802 = cat;
         // Compute row count: cnt / 30, rounded up with tie-breaking
         float fcnt = (float)(s32)cnt;
         float f30 = 30.0f;
@@ -545,10 +545,10 @@ check_next:;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
         if (!(u8)rows) rows = 1;
-        ((CItemBoxGridFull*)p)->field_2803 = (u8)rows;
-        ((CItemBoxGridFull*)p)->field_2804 = 0;
+        field_2803 = (u8)rows;
+        field_2804 = 0;
     } else {
-        u32 cnt = ((CItemBoxGridFull*)p)->field_2800;
+        u32 cnt = field_2800;
         float fcnt = (float)(s32)cnt;
         float f30 = 30.0f;
         float fdiv = fcnt / f30;
@@ -556,9 +556,9 @@ check_next:;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
         if (!(u8)rows) rows = 1;
-        ((CItemBoxGridFull*)p)->field_2803 = (u8)rows;
-        if ((s8)((CItemBoxGridFull*)p)->field_2804 >= (s8)((CItemBoxGridFull*)p)->field_2803) {
-            ((CItemBoxGridFull*)p)->field_2804 = ((CItemBoxGridFull*)p)->field_2803 - 1;
+        field_2803 = (u8)rows;
+        if ((s8)field_2804 >= (s8)field_2803) {
+            field_2804 = field_2803 - 1;
         }
     }
     // For equipment/armor categories (2-8) or category 11: set overlay byte
@@ -571,7 +571,7 @@ check_next:;
         s32 k;
         if (last >= diff) {
             for (k = last; k >= diff; k--) {
-                ((CItemBoxGridFull*)p)->entries[k].flags[5] = 1;
+                entries[k].flags[5] = 1;
             }
         }
         // Compute some threshold
@@ -582,7 +582,7 @@ check_next:;
         for (;;) {
             int diff2 = threshold - (j + 1) * 3;
             if (diff2 < 0) {
-                ((CItemBoxGridFull*)p)->field_28A5[j] = (u8)(diff2 + 3);
+                field_28A5[j] = (u8)(diff2 + 3);
                 break;
             }
             j++;
@@ -595,8 +595,7 @@ check_next:;
 // Convert category to timing value - complex float math
 // Compute grid row count.
 u32 CItemBoxGridFull::CalcGridRowCount() {
-    u8* p = (u8*)this;
-    u32 val = CItemBlock_countKindSlots(p[0x2802]);
+    u32 val = CItemBlock_countKindSlots(field_2802);
     float f = (float)(s32)val;
     if (f >= 200.0f) return 10;
     float div = f / 30.0f;
@@ -656,7 +655,7 @@ u32 CItemBoxGridFull::GetCellSellPrice(u16 idx) {
     LookupItemTypeTable(kind);
     u16 type = BdatGetItemType(kind);
     BdatGetItemId(kind);
-    u32 price = ((CItemBoxGridFull*)(this))->GetItemBasePrice(obj);
+    u32 price = this->GetItemBasePrice(obj);
 
     if ((u32)(u16)type == 0xB) {
         // kind 0xB sells at the base price unchanged
@@ -701,7 +700,7 @@ u32 CItemBoxGridFull::GetScaledItemValue(u32 id, void* item, int reserved) {
     LookupItemTypeTable(cat & 0xFFFF);
     BdatGetItemType(cat & 0xFFFF);
     BdatGetItemId(cat & 0xFFFF);
-    u32 result = ((CItemBoxGridFull*)(this))->GetShopItemValue(cat & 0xFFFF, item);
+    u32 result = this->GetShopItemValue(cat & 0xFFFF, item);
 
     if (item) {
         u32 base = 0x64;
@@ -893,8 +892,8 @@ void CItemBoxGridFull::ToggleCellMark(u16 idx) {
     u8 cap;
     CItemBoxGridEntry* entry = &this->entries[offset];
     if (entry->mMarked == 0) {
-        cap = (u8)((CItemBoxGridFull*)(this))->GetCategoryCap();
-        if (((CItemBoxGridFull*)(this))->CountMarkedCells() >= cap) return;
+        cap = (u8)this->GetCategoryCap();
+        if (this->CountMarkedCells() >= cap) return;
     }
     entry->mMarked ^= 1;
 }
@@ -956,13 +955,12 @@ void CItemBoxGridFull::InitGridItems() {
 // merges the r29-r31 saves into retail's stmw prologue; the shared fail
 // block reproduces retail's single return-0 fall-through into the epilogue.
 u32 CItemBoxGridFull::FormatCellName(u32 idx) {
-    u8* p = (u8*)this;
-    s8 base = (s8)((CItemBoxGridFull*)p)->field_2804;
+    s8 base = (s8)field_2804;
     u16 offset = (u16)(base * 0x1e + idx);
-    if (offset >= ((CItemBoxGridFull*)p)->field_2800) goto fail;
+    if (offset >= field_2800) goto fail;
 
-    u8 cat = ((CItemBoxGridFull*)p)->field_2802;
-    s16 val = ((CItemBoxGridFull*)p)->entries[offset].id;
+    u8 cat = field_2802;
+    s16 val = entries[offset].id;
     void* obj = CItem_kindPtr(cat, val);
     if (!obj || !*(u32*)obj) goto fail;
 
@@ -971,7 +969,7 @@ u32 CItemBoxGridFull::FormatCellName(u32 idx) {
 
     sprintf((char*)field_2805, "%s", name);
 
-    if (((CItemBoxGridFull*)p)->field_2802 == 3) {
+    if (field_2802 == 3) {
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)obj);
         u32 count = inst2->vf08((CItemData*)obj);
         u8 b = (u8)count;
@@ -979,7 +977,7 @@ u32 CItemBoxGridFull::FormatCellName(u32 idx) {
         sprintf((char*)field_2805, "%s%s", (char*)field_2805, r);
     }
 
-    return (u32)(p + 0x2805);
+    return (u32)field_2805;
 fail:
     return 0;
 }
@@ -995,13 +993,13 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     char buf48[32];
     char buf68[32];
     u8* p = (u8*)this;
-    s8 base = (s8)p[0x2804];
+    s8 base = (s8)field_2804;
     u16 offset = (u16)(base * 0x1e + idx);
     void* item;
 
-    if (offset >= ((CItemBoxGridFull*)p)->field_2800) goto fail;
+    if (offset >= field_2800) goto fail;
 
-    item = CItem_kindPtr(p[0x2802], *(s16*)(p + offset * 0xa));
+    item = CItem_kindPtr(field_2802, *(s16*)(p + offset * 0xa));
     if (!item) goto fail;
     if (!*(u32*)item) goto fail;
 
@@ -1015,7 +1013,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
     } else if (((*(u32*)item >> 12) & 0xF) == 9 && ((((u8*)item)[7] & 3) == 3)) {
         char* msg = BdatTouchStringCell((const char*)"MNU_item", (const char*)"name", 0x9c);
         sprintf((char*)field_2825, (const char*)"%s", msg);
-    } else if (p[0x2802] == 3) {
+    } else if (field_2802 == 3) {
         u32 tbl= (u32)::cf::CfBdat::spBtlSkillListFileData;
         CItemImpl* inst1 = CItem_initItemImplInstances((CItemData*)item);
         u16 slotStatus = CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
@@ -1105,7 +1103,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         // retail loads 0C first, then overrides with 08 when the category is
         // in range or exactly 2.
         u32 table = itemBoxGrid_shopSkillTable;
-        if ((((u32)p[0x2802] + 0xFC) & 0xFF) <= 5 || p[0x2802] == 2) table = itemBoxGrid_shopItemTypeTable;
+        if ((((u32)field_2802 + 0xFC) & 0xFF) <= 5 || field_2802 == 2) table = itemBoxGrid_shopItemTypeTable;
         u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment",
                               (*(u32*)item) >> 20);
         char* s = BdatGetPtrDirect((const void*)table, "comment", v);
@@ -1164,7 +1162,7 @@ int IsSkillItem(void* obj) {
 // table (decomp places case-1 subcase-8/9 body where retail puts the
 // jumptable_eu_80534598 setup).
 void CItemBoxGridFull::ResortGridEntries(u16 idx) {
-    ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
+    this->SortGridEntries(this->field_2802);
     u8 v = (u8)CItemBlock_getFlag120EC(this->field_2802);
     switch (this->field_2802) {
     case 0:
@@ -1173,34 +1171,34 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
         case 1:
             this->SortByEquipAsc();
             this->SortByItemVf30();
-            ((CItemBoxGridFull*)(this))->SortGridByValue();
-            ((CItemBoxGridFull*)(this))->SortGridBySlotStatus();
+            this->SortGridByValue();
+            this->SortGridBySlotStatus();
             break;
         case 2:
             this->SortByEquipAsc();
             this->SortByItemVf30();
-            ((CItemBoxGridFull*)(this))->SortGridByValue();
-            ((CItemBoxGridFull*)(this))->SortGridByKindName();
-            ((CItemBoxGridFull*)(this))->SortGridBySlotStatus();
+            this->SortGridByValue();
+            this->SortGridByAttLev();
+            this->SortGridBySlotStatus();
             break;
         case 3:
             this->SortByEquipAsc();
             this->SortByItemVf30();
-            ((CItemBoxGridFull*)(this))->SortGridByValue();
-            ((CItemBoxGridFull*)(this))->SortGridByKindNameAlt();
-            ((CItemBoxGridFull*)(this))->SortGridBySlotStatus();
+            this->SortGridByValue();
+            this->SortGridByGrdRate();
+            this->SortGridBySlotStatus();
             break;
         case 4:
-            ((CItemBoxGridFull*)(this))->SortGridByValue();
+            this->SortGridByValue();
             this->SortByItemVf30();
             this->SortByEquipDesc();
-            ((CItemBoxGridFull*)(this))->SortGridBySlotStatus();
+            this->SortGridBySlotStatus();
             break;
         case 5:
-            ((CItemBoxGridFull*)(this))->SortGridByValue();
+            this->SortGridByValue();
             this->SortByItemVf30();
             this->SortByEquipAsc();
-            ((CItemBoxGridFull*)(this))->SortGridBySlotStatus();
+            this->SortGridBySlotStatus();
             break;
         case 6:
             this->SortByPriceDesc();
@@ -1211,17 +1209,17 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
         this->SortByItemU16();
         switch (v) {
         case 0:
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(3);
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
             break;
         case 1:
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(3);
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKey2Asc();
@@ -1230,47 +1228,47 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
+            this->GroupByCapKey(3);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(1);
             break;
         case 3:
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
+            this->GroupByCapKey(3);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(2);
             break;
         case 4:
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyAsc();
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(3);
             break;
         case 5:
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(3);
             this->SortByCapKeyAsc();
             this->SortByEquipAsc();
             this->SortByItemVf30();
             this->SortByCapKeyDesc();
             break;
         case 6:
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(3);
             this->SortByCapKeyAsc();
             this->SortByItemVf30();
             this->SortByEquipDesc();
             break;
         case 7:
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(1);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(2);
-            ((CItemBoxGridFull*)(this))->GroupByCapKey(3);
+            this->GroupByCapKey(1);
+            this->GroupByCapKey(2);
+            this->GroupByCapKey(3);
             this->SortByCapKeyAsc();
             this->SortByItemVf30();
             this->SortByEquipAsc();
@@ -1291,86 +1289,86 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         case 1:
             this->SortByItemVf90();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
+            this->SortGridEntries(this->field_2802);
             this->SortByItemVf08();
             break;
         case 2:
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
+            this->SortGridEntries(this->field_2802);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(1);
             break;
         case 3:
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
+            this->SortGridEntries(this->field_2802);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
             break;
         case 4:
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
+            this->SortGridEntries(this->field_2802);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             break;
         case 5:
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
-            ((CItemBoxGridFull*)(this))->GroupBySlotStat(1);
+            this->SortGridEntries(this->field_2802);
+            this->GroupBySlotStat(1);
             break;
         case 6:
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
-            ((CItemBoxGridFull*)(this))->GroupBySlotStat(2);
+            this->SortGridEntries(this->field_2802);
+            this->GroupBySlotStat(2);
             break;
         case 7:
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
-            ((CItemBoxGridFull*)(this))->GroupBySlotStat(3);
+            this->SortGridEntries(this->field_2802);
+            this->GroupBySlotStat(3);
             break;
         case 8:
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
-            ((CItemBoxGridFull*)(this))->GroupBySlotStat(4);
+            this->SortGridEntries(this->field_2802);
+            this->GroupBySlotStat(4);
             break;
         case 9:
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
-            ((CItemBoxGridFull*)(this))->GroupBySlotStat(5);
+            this->SortGridEntries(this->field_2802);
+            this->GroupBySlotStat(5);
             break;
         case 10:
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(2);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(1);
-            ((CItemBoxGridFull*)(this))->GroupBySlotAlt(0);
+            this->GroupBySlotAlt(2);
+            this->GroupBySlotAlt(1);
+            this->GroupBySlotAlt(0);
             this->SortByItemVf90();
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
-            ((CItemBoxGridFull*)(this))->GroupBySlotStat(6);
+            this->SortGridEntries(this->field_2802);
+            this->GroupBySlotStat(6);
             break;
         case 11:
             this->SortByPriceDesc();
@@ -1388,7 +1386,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         case 2:
             this->SortByItemVf08();
-            ((CItemBoxGridFull*)(this))->SortGridEntries(this->field_2802);
+            this->SortGridEntries(this->field_2802);
             break;
         case 3:
             this->SortByItemU16();
@@ -1438,17 +1436,17 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByItemU16();
             break;
         case 1:
-            ((CItemBoxGridFull*)(this))->GroupByKindName(3);
-            ((CItemBoxGridFull*)(this))->GroupByKindName(2);
-            ((CItemBoxGridFull*)(this))->GroupByKindName(1);
-            ((CItemBoxGridFull*)(this))->SortGridByMsgKeyDesc();
+            this->GroupByKindName(3);
+            this->GroupByKindName(2);
+            this->GroupByKindName(1);
+            this->SortGridByMsgKeyDesc();
             this->SortByFlag6Desc();
             break;
         case 2:
-            ((CItemBoxGridFull*)(this))->GroupByKindName(3);
-            ((CItemBoxGridFull*)(this))->GroupByKindName(2);
-            ((CItemBoxGridFull*)(this))->GroupByKindName(1);
-            ((CItemBoxGridFull*)(this))->SortGridByMsgKeyDesc();
+            this->GroupByKindName(3);
+            this->GroupByKindName(2);
+            this->GroupByKindName(1);
+            this->SortGridByMsgKeyDesc();
             this->SortByFlag6Asc();
             break;
         case 3:
@@ -2017,8 +2015,8 @@ void CItemBoxGridFull::SortGridByValue() {
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            float v1 = ((CItemBoxGridFull*)(this))->GetItemValueFloat(obj1);
-            float v2 = ((CItemBoxGridFull*)(this))->GetItemValueFloat(obj2);
+            float v1 = this->GetItemValueFloat(obj1);
+            float v2 = this->GetItemValueFloat(obj2);
             if (v1 < v2) {
                 char t3[9];
                 char t2[9];
@@ -2140,71 +2138,60 @@ void CItemBoxGridFull::SortGridBySlotStatus() {
     }
 }
 
-// Bubble-sort grid entries ascending by the byte value of each item's kind
-// name lookup: the item's kind (word>>20) is mapped through BdatGetItemId to
-// a short id, which is looked up in the owner table (::cf::CfBdat::spItmWpnListFileData) with
-// the sort-key string; swap when item j's key byte is strictly lower. Same
-// 3-slot temp shuffle shape as SortByItemU16.
-void CItemBoxGridFull::SortGridByKindName() {
-    u16 i;
-    for (i = 0; i < this->field_2800 - 1; i++) {
+// Bubble-sort the weapons descending by their ITM_wpnlist "att_lev" (a cell
+// moves up when the next one's level is higher).
+void CItemBoxGridFull::SortGridByAttLev() {
+    void* wpn;
+    for (u16 i = 0; i < field_2800 - 1; i++) {
         int swapped = 0;
-        u16 j;
-        char tmp[36];
-        for (j = 0; j < this->field_2800 - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
-            u32 t1 = (u32)(size_t)::cf::CfBdat::spItmWpnListFileData;
-            u32 k1 = BdatGetItemId(w1 >> 20);
-            u8 c1 = BdatGetU8Direct((const void*)t1, (const char*)"att_lev", k1 & 0xFFFF);
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
-            u32 t2 = (u32)(size_t)::cf::CfBdat::spItmWpnListFileData;
-            u32 k2 = BdatGetItemId(w2 >> 20);
-            u8 c2 = BdatGetU8Direct((const void*)t2, (const char*)"att_lev", k2 & 0xFFFF);
-            if ((u32)c1 >= (u32)c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
-            swapped = 1;
+        for (u16 j = 0; j < field_2800 - 1 - i; j++) {
+            CItemBoxGridEntry* a = &entries[j];
+            CItemBoxGridEntry* b = &entries[j + 1];
+            CItemBoxItem* objA = (CItemBoxItem*)CItem_kindPtr(field_2802, a->id);
+            CItemBoxItem* objB = (CItemBoxItem*)CItem_kindPtr(field_2802, b->id);
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 levA = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objA->mWord >> 20));
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 levB = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objB->mWord >> 20));
+            if (levA < levB) {
+                char tC[12];
+                char tB[12];
+                char tA[12];
+                CopyEntry9Bytes(tA, (const char*)a);
+                CopyGridEntry9(a, CopyEntry9Bytes(tB, (const char*)b));
+                CopyGridEntry9(b, CopyEntry9Bytes(tC, tA));
+                swapped = 1;
+            }
         }
-        if (!swapped) break;
+        if (swapped == 0) break;
     }
 }
 
-// Bubble-sort grid entries ascending by the byte value of each item's kind
-// name lookup, using the alternate owner table key string (offset 0x22f).
-// Same per-item kind->lookup interleave and temp shuffle as SortGridByKindName.
-void CItemBoxGridFull::SortGridByKindNameAlt() {
-    u16 i;
-    for (i = 0; i < this->field_2800 - 1; i++) {
+// Same sort keyed on the weapon's ITM_wpnlist "grd_rate".
+void CItemBoxGridFull::SortGridByGrdRate() {
+    void* wpn;
+    for (u16 i = 0; i < field_2800 - 1; i++) {
         int swapped = 0;
-        u16 j;
-        char tmp[36];
-        for (j = 0; j < this->field_2800 - 1 - i; j++) {
-            CItemBoxGridEntry* e1 = &this->entries[j];
-            CItemBoxGridEntry* e2 = &this->entries[j + 1];
-            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
-            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
-            // Owner-table row is selected by the raw item word used as a
-            // byte offset into the table data.
-            u32 w1 = ((CItemBoxItem*)obj1)->mWord;
-            u8 c1 = BdatGetU8Direct((const void*)(*(u32*)((u8*)::cf::CfBdat::spItmWpnListFileData + w1)),
-                                   (const char*)"grd_rate",
-                                   BdatGetItemId(w1 >> 20));
-            u32 w2 = ((CItemBoxItem*)obj2)->mWord;
-            u8 c2 = BdatGetU8Direct((const void*)(*(u32*)((u8*)::cf::CfBdat::spItmWpnListFileData + w2)),
-                                   (const char*)"grd_rate",
-                                   BdatGetItemId(w2 >> 20));
-            if (c1 >= c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
-            swapped = 1;
+        for (u16 j = 0; j < field_2800 - 1 - i; j++) {
+            CItemBoxGridEntry* a = &entries[j];
+            CItemBoxGridEntry* b = &entries[j + 1];
+            CItemBoxItem* objA = (CItemBoxItem*)CItem_kindPtr(field_2802, a->id);
+            CItemBoxItem* objB = (CItemBoxItem*)CItem_kindPtr(field_2802, b->id);
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 rateA = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objA->mWord >> 20));
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 rateB = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objB->mWord >> 20));
+            if (rateA < rateB) {
+                char tC[12];
+                char tB[12];
+                char tA[12];
+                CopyEntry9Bytes(tA, (const char*)a);
+                CopyGridEntry9(a, CopyEntry9Bytes(tB, (const char*)b));
+                CopyGridEntry9(b, CopyEntry9Bytes(tC, tA));
+                swapped = 1;
+            }
         }
-        if (!swapped) break;
+        if (swapped == 0) break;
     }
 }
 
@@ -2439,15 +2426,16 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
 // prologue, which only size-opt emits on this unit.
 float CItemBoxGridFull::GetItemValueFloat(void* entry) {
     u32 word = *(u32*)entry;
-    u32 tbl = (u32)(size_t)::cf::CfBdat::spItmWpnListFileData;
-    u16 kind = BdatGetItemId(word >> 20);
-    u16 val = BdatGetU16Direct((void*)tbl, "dmg_hi", kind);
-    // Bit 2 of the kind flag entry gates a party-bonus multiplier.
-    if (BdatGetU8Direct((const void*)tbl, "flag", kind) & 4) {
+    void* wpn = ::cf::CfBdat::spItmWpnListFileData;
+    u16 id = BdatGetItemId(word >> 20);
+    u16 val = BdatGetU16Direct(wpn, "dmg_hi", id);
+    // Bit 2 of the weapon flags scales the damage by character 1's arts data
+    // word (x1.5), capped at 999.
+    if (BdatGetU8Direct(wpn, "flag", id) & 4) {
         int mul = val * (u16)CtrlObjectParam_GetArtsDataWord(CtrlObjectParam_GetCharEntry(1));
         val = 1.5f * mul;
+        if (val >= 999) val = 999;
     }
-    if (val >= 999) val = 999;
     return val;
 }
 
@@ -2588,7 +2576,6 @@ void CItemBoxGrid::LoadItemBoxFiles() {
 // byte at +0x54 and the state word at +0x58, dispatch through MWCC's
 // computed-jump switch, then run the common per-frame update tail.
 void CItemBoxGrid::UpdateItemBox() {
-    u8* p = (u8*)this;
     if (!this->field_54) return;
     u32 state = this->field_58;
     if (!state) return;
@@ -2613,7 +2600,7 @@ void CItemBoxGrid::UpdateItemBox() {
             FinishCloseAnim();
             break;
         case 6:
-            if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) {
+            if (mNumSelect.IsIdle()) {
                 this->field_58 = 0x19;
             }
             break;
@@ -2627,12 +2614,12 @@ void CItemBoxGrid::UpdateItemBox() {
             DispatchSubmenuConfirm();
             break;
         case 12:
-            if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) {
+            if (mNumSelect.IsIdle()) {
                 this->field_58 = 0xA;
             }
             break;
         case 14:
-            if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) {
+            if (mNumSelect.IsIdle()) {
                 this->field_58 = 0x3;
             }
             break;
@@ -2655,7 +2642,7 @@ void CItemBoxGrid::UpdateItemBox() {
             HandleSysWinOK();
             break;
         case 24:
-            if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isActive()) {
+            if (mSysWin4E8.isActive()) {
                 this->field_58 = 0x13;
             }
             break;
@@ -2669,49 +2656,48 @@ void CItemBoxGrid::UpdateItemBox() {
     nw4r::lyt::Layout* layout = this->field_44;
     layout->Animate(0);
 
-    ((CBaseCur*)(p + 0x70))->Update();
-    ((CBaseCur*)(p + 0x88))->Update();
-    ((CBaseCur*)(p + 0xa0))->Update();
-    ((CBaseCur*)(p + 0xb8))->Update();
-    ((CBaseCur*)(p + 0xd0))->Update();
-    ((CSortMenu*)(p + 0xe8))->Move();
-    ((CItemBoxInfo*)(p + 0x1d8))->UpdateAnims();
-    reinterpret_cast<CNumSelect*>(p + 0x3e4)->UpdateStates();
-    ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_Move();
-    ((CExchangeWin*)(p + 0x440))->ExWin_TickUpdate();
-    updatePresentWin(reinterpret_cast<CPresentWin*>(p + 0x468));
-    reinterpret_cast<CSysWin*>(p + 0x4ac)->dispatchPhase();
-    reinterpret_cast<CSysWin*>(p + 0x4e8)->dispatchPhase();
+    mCur07.Update();
+    mCur09.Update();
+    mCur18.Update();
+    mCur16.Update();
+    mCur11.Update();
+    mSortMenu.Move();
+    mInfo.UpdateAnims();
+    mNumSelect.UpdateStates();
+    mSubMenu.GridSubMenu_Move();
+    mExchangeWin.ExWin_TickUpdate();
+    updatePresentWin(&mPresentWin);
+    mSysWin4AC.dispatchPhase();
+    mSysWin4E8.dispatchPhase();
 }
 
 // Draw callback: update the exchange/num-select widgets, then draw the
 // layout and all sub-panels. -O4,s merges the r30/r31 saves
 // into retail's stmw prologue.
 void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
-    u8* p = (u8*)this;
-    if (!p[0x54]) return;
+    if (!field_54) return;
     if (!this->field_58) return;
 
-    ((CItemBoxInfo*)(p + 0x1d8))->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+    mInfo.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
     drawLayout(this->field_44, (nw4r::lyt::DrawInfo*)drawInfo, 0, 1);
 
-    u8 r = p[0x2d4f];
+    u8 r = mGrid.field_2803;
     u8 v = (r != 0) ? r : 1;
     if ((u32)v > 1) {
-        ((CBaseCur*)(p + 0x88))->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+        mCur09.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
     }
 
-    ((CSortMenu*)(p + 0xe8))->Draw((nw4r::lyt::DrawInfo*)drawInfo);
-    ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_DrawLayoutGated(drawInfo);
-    ((CExchangeWin*)(p + 0x440))->ExWin_DrawLayout(drawInfo);
-    reinterpret_cast<CSysWin*>(p + 0x4ac)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>((void*)drawInfo));
-    reinterpret_cast<CSysWin*>(p + 0x4e8)->drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>((void*)drawInfo));
-    drawPresentWin(reinterpret_cast<CPresentWin*>(p + 0x468), drawInfo);
-    ((CBaseCur*)(p + 0xd0))->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
-    ((CBaseCur*)(p + 0x70))->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
-    ((CBaseCur*)(p + 0xa0))->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
-    ((CBaseCur*)(p + 0xb8))->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
-    reinterpret_cast<CNumSelect*>(p + 0x3e4)->DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+    mSortMenu.Draw((nw4r::lyt::DrawInfo*)drawInfo);
+    mSubMenu.GridSubMenu_DrawLayoutGated(drawInfo);
+    mExchangeWin.ExWin_DrawLayout(drawInfo);
+    mSysWin4AC.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>((void*)drawInfo));
+    mSysWin4E8.drawLayout(reinterpret_cast<nw4r::lyt::DrawInfo*>((void*)drawInfo));
+    drawPresentWin(&mPresentWin, drawInfo);
+    mCur11.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+    mCur07.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+    mCur18.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+    mCur16.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
+    mNumSelect.DrawLayout((nw4r::lyt::DrawInfo*)drawInfo);
 }
 
 // Teardown: release the CBdat banners, file handles, heap block, layout
@@ -2719,7 +2705,6 @@ void CItemBoxGrid::DrawItemBoxGrid(nw4r::lyt::DrawInfo* drawInfo) {
 // merges the r30/r31 saves into retail's stmw prologue, and the delete-style
 // releases reproduce the double null test (if + delete's own guard).
 void CItemBoxGrid::UnloadItemBox() {
-    u8* p = (u8*)this;
 
     if (this->field_543) {
         CBdat::getEntry(2);
@@ -2761,43 +2746,41 @@ void CItemBoxGrid::UnloadItemBox() {
     mRegion08.deleteRegion();
     mRegion18.deleteRegion();
 
-    ((CBaseCur*)(p + 0x70))->cleanup();
-    ((CBaseCur*)(p + 0x88))->cleanup();
-    ((CBaseCur*)(p + 0xa0))->cleanup();
-    ((CBaseCur*)(p + 0xb8))->cleanup();
-    ((CBaseCur*)(p + 0xd0))->cleanup();
+    mCur07.cleanup();
+    mCur09.cleanup();
+    mCur18.cleanup();
+    mCur16.cleanup();
+    mCur11.cleanup();
 
-    ((CSortMenu*)(p + 0xe8))->Term();
-    ((CItemBoxInfo*)(p + 0x1d8))->UnloadFiles();
-    reinterpret_cast<CNumSelect*>(p + 0x3e4)->UnloadFiles();
-    ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_TermLayout();
-    ((CExchangeWin*)(p + 0x440))->ExWin_Teardown();
-    termPresentWin(p + 0x468);
-    reinterpret_cast<CSysWin*>(p + 0x4ac)->termLayout();
-    reinterpret_cast<CSysWin*>(p + 0x4e8)->termLayout();
+    mSortMenu.Term();
+    mInfo.UnloadFiles();
+    mNumSelect.UnloadFiles();
+    mSubMenu.GridSubMenu_TermLayout();
+    mExchangeWin.ExWin_Teardown();
+    termPresentWin(&mPresentWin);
+    mSysWin4AC.termLayout();
+    mSysWin4E8.termLayout();
 }
 
 // Check if item grid is fully ready.
 u32 CItemBoxGrid::IsItemBoxReady() {
-    u8* p = (u8*)this;
-    if (!((CSortMenu*)(p + 0xe8))->IsReady()) return 0;
-    if (!((CItemBoxInfo*)(p + 0x1d8))->GetState()) return 0;
-    if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsLoaded()) return 0;
-    if (!((CExchangeWin*)(p + 0x440))->getField25()) return 0;
-    if (!reinterpret_cast<CSysWin*>(p + 0x4ac)->isReady()) return 0;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isReady()) return p[0x60];
+    if (!mSortMenu.IsReady()) return 0;
+    if (!mInfo.GetState()) return 0;
+    if (!mNumSelect.IsLoaded()) return 0;
+    if (!mExchangeWin.getField25()) return 0;
+    if (!mSysWin4AC.isReady()) return 0;
+    if (mSysWin4E8.isReady()) return field_60;
     return 0;
 }
 
 
 // Check if item grid is active.
 u32 CItemBoxGrid::IsItemBoxActive() {
-    u8* p = (u8*)this;
-    if (p[0x528]) return 1;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return 1;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return 1;
-    if (p[0x544]) return 1;
-    return ((CSortMenu*)(p + 0xe8))->IsOpen();
+    if (field_528) return 1;
+    if (mSysWin4AC.isOpened()) return 1;
+    if (mSysWin4E8.isOpened()) return 1;
+    if (field_544) return 1;
+    return mSortMenu.IsOpen();
 }
 
 // Get field depending on window state.
@@ -2812,13 +2795,12 @@ int CItemBoxGrid::GetField549() { return field_549; }
 
 // Check if any sub-system is active.
 u32 CItemBoxGrid::IsSubWinActive() {
-    u8* p = (u8*)this;
-    if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsOpen()) return 1;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return 1;
-    if (((CExchangeWin*)(p + 0x440))->getField24()) return 1;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return 1;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return 1;
-    return reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened();
+    if (mNumSelect.IsOpen()) return 1;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return 1;
+    if (mExchangeWin.getField24()) return 1;
+    if (isPresentActive(&mPresentWin)) return 1;
+    if (mSysWin4AC.isOpened()) return 1;
+    return mSysWin4E8.isOpened();
 }
 
 // Initialize item display state.
@@ -2844,28 +2826,26 @@ void CItemBoxGrid::InitItemDisplay() {
 
 // Advance item box state.
 void CItemBoxGrid::AdvanceBoxState() {
-    u8* p = (u8*)this;
     if ((s32)this->field_58 != 3) return;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
+    if (mSortMenu.IsOpen()) return;
     this->field_58 = 4;
     this->field_44->SetAnimationEnable(this->field_50, 0);
     this->field_44->SetAnimationEnable(this->field_48, 0);
     this->field_44->SetAnimationEnable(this->field_4C, 1);
     this->field_61 = 0;
-    ((CBaseCur*)(p + 0x70))->SetVisible(0);
-    ((CBaseCur*)(p + 0x88))->SetVisible(0);
-    ((CBaseCur*)(p + 0xd0))->SetVisible(0);
-    ((CBaseCur*)(p + 0xb8))->SetVisible(0);
-    ((CItemBoxInfo*)(p + 0x1d8))->Close();
+    mCur07.SetVisible(0);
+    mCur09.SetVisible(0);
+    mCur11.SetVisible(0);
+    mCur16.SetVisible(0);
+    mInfo.Close();
     if (!this->field_52C) playUISound(6);
 }
 
 // Clear a 14-byte region (list/array init). Retail uses memset for the
 // 12-byte block at +0x62, then two byte clears.
 void CItemBoxGrid::ClearListSlots() {
-    u8* p = (u8*)this;
-    memset(p + 0x62, 0, 12);
-    p[0x6e] = 0;
+    memset(field_62, 0, 12);
+    field_6E = 0;
     this->field_6F = 0;
 }
 
@@ -2881,12 +2861,11 @@ void CItemBoxGrid::PushToList(unsigned char val) {
 
 // Increment list counter with wrap.
 void CItemBoxGrid::IncListIndex() {
-    u8* p = (u8*)this;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
-    if (p[0x528]) return;
+    if (mSortMenu.IsOpen()) return;
+    if (field_528) return;
     u8 idx = this->field_6F + 1;
     this->field_6F = idx;
-    if ((s8)idx >= p[0x6e]) {
+    if ((s8)idx >= field_6E) {
         this->field_6F = 0;
     }
     MoveTabPage(0);
@@ -2896,13 +2875,12 @@ void CItemBoxGrid::IncListIndex() {
 
 // Decrement a list counter with wrap.
 void CItemBoxGrid::DecListIndex() {
-    u8* p = (u8*)this;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
-    if (p[0x528]) return;
+    if (mSortMenu.IsOpen()) return;
+    if (field_528) return;
     u8 idx = this->field_6F - 1;
     this->field_6F = idx;
     if ((s8)idx < 0) {
-        this->field_6F = p[0x6e] - 1;
+        this->field_6F = field_6E - 1;
     }
     MoveTabPage(1);
     RebuildGridCat();
@@ -2914,107 +2892,107 @@ void CItemBoxGrid::DecListIndex() {
 // cast class so MWCC emits lwz r12,0x10(r12); mtctr; bctrl.
 void CItemBoxGrid::GridMoveCursorLeft() {
     u8* p = (u8*)this;
-    if (p[0x542]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) {
-        if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isActive()) {
-            p[0x540] -= 1;
-            if ((s8)p[0x540] < 0) p[0x540] = 1;
+    if (field_542) return;
+    if (mSysWin4AC.isOpened()) {
+        if (mSysWin4AC.isActive()) {
+            field_540 -= 1;
+            if (field_540 < 0) field_540 = 1;
             UpdateCursors();
             playUISound(1);
         }
         return;
     }
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) {
-        if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) {
-            ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_MoveSelectionPrev();
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
+        if (mSubMenu.GridSubMenu_IsOpenedFlag()) {
+            mSubMenu.GridSubMenu_MoveSelectionPrev();
             u8 temp[12];
-            GridSubMenu_GetCursorPos(temp, (CItemBoxGridSubMenu*)(p + 0x418));
-            ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+            GridSubMenu_GetCursorPos(temp, &mSubMenu);
+            mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
             playUISound(1);
         }
         return;
     }
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
+    if (isPresentActive(&mPresentWin)) return;
     // Negated so the p544/p528/p527 chain nests in the false arm (retail
     // branches forward past the D3328 block instead of jumping to a shared end).
-    if (!((CSortMenu*)(p + 0xe8))->IsOpen()) {
-    if (p[0x544]) {
+    if (!mSortMenu.IsOpen()) {
+    if (field_544) {
         void* arr = p + 0x288;
         // Retail scans candidate indices downward from p546-1 (wrapping to 3)
         // until one matches the starting value; the array index is
         // (s8)p545 * 4 + candidate for both probes and the final copy.
-        s8 idx = (s8)p[0x546] - 1;
-        while (idx != (s8)p[0x546]) {
+        s8 idx = (s8)field_546 - 1;
+        while (idx != (s8)field_546) {
             if (idx < 0) idx = 3;
-            if (ArrayGet12((const unsigned short*)arr, (u8)((s8)p[0x545] * 4 + idx))) {
-                p[0x546] = (u8)idx;
+            if (ArrayGet12((const unsigned short*)arr, (u8)((s8)field_545 * 4 + idx))) {
+                field_546 = (u8)idx;
                 break;
             }
             idx--;
         }
         u32 tmp[3];
-        CopyTabSlotVec(tmp, arr, (u8)((s8)p[0x545] * 4 + (u8)p[0x546]));
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
+        CopyTabSlotVec(tmp, arr, (u8)((s8)field_545 * 4 + (u8)field_546));
+        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(tmp));
         goto sound_and_return;
     }
-    if (p[0x528]) {
-        if (p[0x527] == 1) {
-            if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) {
+    if (field_528) {
+        if (field_527 == 1) {
+            if (mNumSelect.IsIdle()) {
                 u8* sub = p + 0x54c;
-                u8 entry = (u8)(p[0x525] * 10 + p[0x524]);
+                u8 entry = (u8)(field_525 * 10 + field_524);
                 u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
                 BdatGetItemType(kind & 0xFFFF);
                 s32 count = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->CheckCellState(entry);
                 if ((s8)count > 0) {
-                    p[0x529] += 1;
-                    if ((s8)p[0x529] > (s8)count) p[0x529] = 1;
+                    field_529 += 1;
+                    if ((s8)field_529 > (s8)count) field_529 = 1;
                 }
-                reinterpret_cast<CNumSelect*>(p + 0x3e4)->CountUp();
-                reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetCount((u32)p[0x529]);
+                mNumSelect.CountUp();
+                mNumSelect.SetCount((u32)field_529);
                 u32 cost = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellSellPrice(entry);
-                u32 total = (s8)p[0x529] * cost;
-                reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetTotal(total);
+                u32 total = (s8)field_529 * cost;
+                mNumSelect.SetTotal(total);
                 goto sound_and_return;
             }
             return;
-        } else if (p[0x527] == 2) {
-            if (((CExchangeWin*)(p + 0x440))->getField27()) {
-                p[0x529] -= 1;
-                if ((s8)p[0x529] < 0) p[0x529] = 1;
+        } else if (field_527 == 2) {
+            if (mExchangeWin.getField27()) {
+                field_529 -= 1;
+                if ((s8)field_529 < 0) field_529 = 1;
                 u8 temp[12];
-                ExWin_CopyPanePair(temp, &mExchangeWin, p[0x529]);
-                ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+                ExWin_CopyPanePair(temp, &mExchangeWin, field_529);
+                mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
                 goto sound_and_return;
             }
             return;
         }
         goto sound_and_return;
     }
-    if (p[0x527] == 4) {
-        p[0x525] -= 1;
-        if ((s8)p[0x525] < -2) {
-            p[0x525] = (u8)(((CItemBoxGridFull*)((char*)this))->LookupIndexedByte() - 1);
-        } else if ((s8)p[0x525] < 0) {
-            *(s8*)&p[0x525] = -2;
+    if (field_527 == 4) {
+        field_525 -= 1;
+        if (field_525 < -2) {
+            field_525 = (u8)(((CItemBoxGridFull*)((char*)this))->LookupIndexedByte() - 1);
+        } else if (field_525 < 0) {
+            field_525 = -2;
         }
         UpdateCursors();
         RefreshSelectedCellText();
         goto sound_and_return;
     }
     {
-        p[0x525] -= 1;
-        if ((s8)p[0x525] < -1) {
-            p[0x525] = (u8)(((CItemBoxGridFull*)((char*)this))->LookupIndexedByte() - 1);
+        field_525 -= 1;
+        if (field_525 < -1) {
+            field_525 = (u8)(((CItemBoxGridFull*)((char*)this))->LookupIndexedByte() - 1);
         }
         UpdateCursors();
         RefreshSelectedCellText();
     }
     } else {
-        if (((CSortMenu*)(p + 0xe8))->IsIdle()) {
-            ((CSortMenu*)(p + 0xe8))->CursorUp();
-            nw4r::math::VEC3 pos = ((CSortMenu*)(p + 0xe8))->GetCursorPos();
-            ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate(&pos);
+        if (mSortMenu.IsIdle()) {
+            mSortMenu.CursorUp();
+            nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
+            mCur18.setRootPaneTranslate(&pos);
             goto sound_and_return;
         }
         return;
@@ -3060,103 +3038,103 @@ void CItemBoxGrid::GridMoveCursorRight() {
     u8* sub;
     u32 entry;
     u8* p = (u8*)this;
-    if (p[0x542]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) {
-        if (!reinterpret_cast<CSysWin*>(p + 0x4ac)->isActive()) return;
+    if (field_542) return;
+    if (mSysWin4AC.isOpened()) {
+        if (!mSysWin4AC.isActive()) return;
         // blink counter wraps to 0 after reaching 1
-        u8 val = p[0x540] + 1;
-        p[0x540] = val;
-        if ((s8)val > 1) p[0x540] = 0;
+        u8 val = field_540 + 1;
+        field_540 = val;
+        if ((s8)val > 1) field_540 = 0;
         UpdateCursors();
         playUISound(1);
         return;
     }
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) {
-        if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) {
-            ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_MoveSelectionNext();
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
+        if (mSubMenu.GridSubMenu_IsOpenedFlag()) {
+            mSubMenu.GridSubMenu_MoveSelectionNext();
             u32 buf2c[3];
-            GridSubMenu_GetCursorPos(buf2c, (CItemBoxGridSubMenu*)(p + 0x418));
-            ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(buf2c));
+            GridSubMenu_GetCursorPos(buf2c, &mSubMenu);
+            mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf2c));
             playUISound(1);
         }
         return;
     }
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) {
-        if (((CSortMenu*)(p + 0xe8))->IsIdle()) {
-            ((CSortMenu*)(p + 0xe8))->CursorDown();
-            nw4r::math::VEC3 pos = ((CSortMenu*)(p + 0xe8))->GetCursorPos();
-            ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate(&pos);
+    if (isPresentActive(&mPresentWin)) return;
+    if (mSortMenu.IsOpen()) {
+        if (mSortMenu.IsIdle()) {
+            mSortMenu.CursorDown();
+            nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
+            mCur18.setRootPaneTranslate(&pos);
             goto sound_and_return2;
         }
         return;
     }
-    if (p[0x544]) {
+    if (field_544) {
             // Tab scan: walk right from the current column, wrapping every
             // 4, until a non-empty slot is found or we come back to start.
             // idx assigned before sub so MWCC colors idx=r29, sub=r30.
-            s8 idx = p[0x546] + 1;
+            s8 idx = field_546 + 1;
             u8* sub = p + 0x288;
             do {
                 if (idx >= 4) idx = 0;
-                if (ArrayGet12((const unsigned short*)sub, (u8)(idx + (s8)p[0x545] * 4))) {
-                    p[0x546] = (u8)idx;
+                if (ArrayGet12((const unsigned short*)sub, (u8)(idx + (s8)field_545 * 4))) {
+                    field_546 = (u8)idx;
                     break;
                 }
                 idx++;
-            } while (idx != (s8)p[0x546]);
+            } while (idx != (s8)field_546);
             u32 buf14[3];
-            CopyTabSlotVec(buf14, sub, (u32)(u8)((s8)p[0x545] * 4 + p[0x546]));
-            ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(buf14));
+            CopyTabSlotVec(buf14, sub, (u32)(u8)((s8)field_545 * 4 + field_546));
+            mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf14));
             goto sound_and_return2;
         }
-        if (p[0x528]) {
-            if (p[0x527] == 1) {
-                if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) return;
+        if (field_528) {
+            if (field_527 == 1) {
+                if (!mNumSelect.IsIdle()) return;
                 sub = p + 0x54c;
-                entry = (u8)(p[0x525] * 10 + p[0x524]);
+                entry = (u8)(field_525 * 10 + field_524);
                 BdatGetItemType(((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry) & 0xFFFF);
                 s32 count = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->CheckCellState((u16)entry);
                 if ((s8)count > 0) {
-                    u8 val = p[0x529] - 1;
-                    p[0x529] = val;
-                    if ((s8)val < 1) p[0x529] = (u8)count;
+                    u8 val = field_529 - 1;
+                    field_529 = val;
+                    if ((s8)val < 1) field_529 = (u8)count;
                 }
-                reinterpret_cast<CNumSelect*>(p + 0x3e4)->CountDown();
-                reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetCount(p[0x529]);
-                reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetTotal(((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellSellPrice((u16)entry) * (s8)p[0x529]);
+                mNumSelect.CountDown();
+                mNumSelect.SetCount(field_529);
+                mNumSelect.SetTotal(((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellSellPrice((u16)entry) * (s8)field_529);
                 goto sound_and_return2;
-            } else if (p[0x527] == 2) {
-                if (!((CExchangeWin*)(p + 0x440))->getField27()) return;
-                u8 val = p[0x529] + 1;
-                p[0x529] = val;
-                if ((s8)val > 1) p[0x529] = 0;
+            } else if (field_527 == 2) {
+                if (!mExchangeWin.getField27()) return;
+                u8 val = field_529 + 1;
+                field_529 = val;
+                if ((s8)val > 1) field_529 = 0;
                 u32 buf08[3];
-                ExWin_CopyPanePair(buf08, &mExchangeWin, p[0x529]);
-                ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(buf08));
+                ExWin_CopyPanePair(buf08, &mExchangeWin, field_529);
+                mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf08));
                 goto sound_and_return2;
             }
             goto sound_and_return2;
         }
-        if (p[0x527] == 4) {
+        if (field_527 == 4) {
             // Cursor left with wraparound through the -2 sentinel
-            u8 val = p[0x525] + 1;
-            p[0x525] = val;
+            u8 val = field_525 + 1;
+            field_525 = val;
             if ((s8)val == -1) {
-                p[0x525] = 0;
+                field_525 = 0;
             } else {
                 u8 max = (u8)mGrid.LookupIndexedByte();
-                if ((s8)p[0x525] >= max) *(s8*)&p[0x525] = -2;
+                if (field_525 >= max) field_525 = -2;
             }
             UpdateCursors();
             RefreshSelectedCellText();
             goto sound_and_return2;
         }
         {
-            p[0x525] = p[0x525] + 1;
+            field_525 = field_525 + 1;
             u8 max = (u8)mGrid.LookupIndexedByte();
-            if ((s8)p[0x525] >= max) *(s8*)&p[0x525] = -1;
+            if (field_525 >= max) field_525 = -1;
             UpdateCursors();
             RefreshSelectedCellText();
         }
@@ -3173,78 +3151,78 @@ void CItemBoxGrid::GridMoveCursorDown() {
     u32 entry;
     u8* sub;
     u8* p = (u8*)this;
-    if (p[0x542]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-        if (!isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-        if (isPresentBusy(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-        dispatchCounterStepBack(reinterpret_cast<CPresentWin*>(p + 0x468));
+    if (field_542) return;
+    if (mSysWin4AC.isOpened()) return;
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (isPresentActive(&mPresentWin)) {
+        if (!isPresentSettled(&mPresentWin)) return;
+        if (isPresentBusy(&mPresentWin)) return;
+        dispatchCounterStepBack(&mPresentWin);
         playUISound(1);
         return;
     }
-    if (p[0x528]) {
-        if (p[0x527] != 1) return;
-        if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) return;
+    if (field_528) {
+        if (field_527 != 1) return;
+        if (!mNumSelect.IsIdle()) return;
         sub = p + 0x54c;
-        entry = (u8)(p[0x524] + p[0x525] * 10);
+        entry = (u8)(field_524 + field_525 * 10);
         BdatGetItemType(((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry) & 0xFFFF);
         s32 chk = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->CheckCellState(entry);
         if ((s8)chk > 0) {
             // stack-count step of 10, clamped to a minimum of 1
-            u8 cur = p[0x529];
+            u8 cur = field_529;
             int cnt = cur - 10;
-            p[0x529] = (u8)cnt;
-            if ((s8)(u8)cnt < 1) p[0x529] = 1;
+            field_529 = (u8)cnt;
+            if ((s8)(u8)cnt < 1) field_529 = 1;
         }
-        reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetCount(p[0x529]);
+        mNumSelect.SetCount(field_529);
         u32 v = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellSellPrice(entry);
-        s32 total = (s8)p[0x529] * v;
-        reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetTotal(total);
+        s32 total = (s8)field_529 * v;
+        mNumSelect.SetTotal(total);
         playUISound(1);
         return;
     }
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) {
-        if (!((CSortMenu*)(p + 0xe8))->IsIdle()) return;
-        ((CSortMenu*)(p + 0xe8))->PageUp();
-        nw4r::math::VEC3 pos = ((CSortMenu*)(p + 0xe8))->GetCursorPos();
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate(&pos);
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle()) return;
+        mSortMenu.PageUp();
+        nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
+        mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
         return;
     }
-    if (p[0x544]) {
+    if (field_544) {
         s8 idx;
         sub = p + 0x288;
         // scan backwards for a non-empty tab slot, wrapping at 2
-        for (idx = p[0x545] - 1; idx != p[0x545]; idx--) {
+        for (idx = field_545 - 1; idx != field_545; idx--) {
             if (idx < 0) idx = 2;
-            if (ArrayGet12((const u16*)sub, (u8)(p[0x546] + idx * 4))) {
-                p[0x545] = (u8)idx;
+            if (ArrayGet12((const u16*)sub, (u8)(field_546 + idx * 4))) {
+                field_545 = (u8)idx;
                 break;
             }
         }
         u32 sbuf[3];
-        CopyTabSlotVec(sbuf, sub, (u8)(p[0x546] + (s8)p[0x545] * 4));
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(sbuf));
+        CopyTabSlotVec(sbuf, sub, (u8)(field_546 + (s8)field_545 * 4));
+        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(sbuf));
         playUISound(1);
         return;
     }
-    s8 row = (s8)p[0x525];
+    s8 row = field_525;
     if (row == -2) return;
     if (row == -1) {
         DecListIndex();
         UpdateCursors();
         return;
     }
-    if ((s8)p[0x524] == 0) {
-        p[0x524] = 9;
+    if ((s8)field_524 == 0) {
+        field_524 = 9;
         PrevGridPage();
         UpdateCursors();
     } else {
-        s8 col = (s8)p[0x524] - 1;
-        p[0x524] = (u8)col;
-        if ((s8)p[0x524] < 0) p[0x524] = 9;
+        s8 col = (s8)field_524 - 1;
+        field_524 = (u8)col;
+        if ((s8)field_524 < 0) field_524 = 9;
         UpdateCursors();
         RefreshSelectedCellText();
     }
@@ -3258,76 +3236,76 @@ void CItemBoxGrid::GridMoveCursorUp() {
     u32 entry;
     u8* sub;
     u8* p = (u8*)this;
-    if (p[0x542]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-        if (!isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-        if (isPresentBusy(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-        stepPresentCounter(reinterpret_cast<CPresentWin*>(p + 0x468));
+    if (field_542) return;
+    if (mSysWin4AC.isOpened()) return;
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (isPresentActive(&mPresentWin)) {
+        if (!isPresentSettled(&mPresentWin)) return;
+        if (isPresentBusy(&mPresentWin)) return;
+        stepPresentCounter(&mPresentWin);
         playUISound(1);
         return;
     }
-    if (p[0x528]) {
-        if (p[0x527] != 1u) return;
-        if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) return;
-        entry = (u8)(p[0x524] + p[0x525] * 10);
+    if (field_528) {
+        if (field_527 != 1u) return;
+        if (!mNumSelect.IsIdle()) return;
+        entry = (u8)(field_524 + field_525 * 10);
         sub = p + 0x54c;
         BdatGetItemType(((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry) & 0xFFFF);
         s32 chk = (s8)((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->CheckCellState(entry);
         if (chk > 0) {
             // stack-count step of 10, clamped to the item's max stack
-            u8 cur = p[0x529];
+            u8 cur = field_529;
             int cnt = cur + 10;
-            p[0x529] = (u8)cnt;
-            if ((s8)(u8)cnt > chk) p[0x529] = (u8)chk;
+            field_529 = (u8)cnt;
+            if ((s8)(u8)cnt > chk) field_529 = (u8)chk;
         }
-        reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetCount(p[0x529]);
-        s32 total = (s8)p[0x529] * ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellSellPrice(entry);
-        reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetTotal(total);
+        mNumSelect.SetCount(field_529);
+        s32 total = (s8)field_529 * ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellSellPrice(entry);
+        mNumSelect.SetTotal(total);
         playUISound(1);
         return;
     }
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) {
-        if (!((CSortMenu*)(p + 0xe8))->IsIdle()) return;
-        ((CSortMenu*)(p + 0xe8))->PageDown();
-        nw4r::math::VEC3 pos = ((CSortMenu*)(p + 0xe8))->GetCursorPos();
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate(&pos);
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle()) return;
+        mSortMenu.PageDown();
+        nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
+        mCur18.setRootPaneTranslate(&pos);
         playUISound(1);
         return;
     }
-    if (p[0x544]) {
+    if (field_544) {
         // idx born before sub so MWCC colors them like retail (idx=r30, sub=r29)
-        s8 idx = (s8)p[0x545] + 1;
+        s8 idx = (s8)field_545 + 1;
         sub = p + 0x288;
         // scan forwards for a non-empty tab slot, wrapping at 3; retail
-        // reloads p[0x545] for the wrap bound every iteration
-        for (; idx != (s8)p[0x545]; idx++) {
+        // reloads field_545 for the wrap bound every iteration
+        for (; idx != (s8)field_545; idx++) {
             if (idx >= 3) idx = 0;
-            u16 val = ArrayGet12((const u16*)sub, (u8)(p[0x546] + (u8)idx * 4));
-            if (val) { p[0x545] = (u8)idx; break; }
+            u16 val = ArrayGet12((const u16*)sub, (u8)(field_546 + (u8)idx * 4));
+            if (val) { field_545 = (u8)idx; break; }
         }
         u32 buf[3];
-        CopyTabSlotVec(buf, sub, (u8)(p[0x546] + (u8)p[0x545] * 4));
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)buf);
+        CopyTabSlotVec(buf, sub, (u8)(field_546 + (u8)field_545 * 4));
+        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)buf);
         playUISound(1);
         return;
     }
-    s8 row = (s8)p[0x525];
+    s8 row = field_525;
     if (row == -2) return;
     if (row == -1) {
         IncListIndex();
         UpdateCursors();
         return;
     }
-    if ((s8)p[0x524] == 9) {
-        p[0x524] = 0;
+    if ((s8)field_524 == 9) {
+        field_524 = 0;
         NextGridPage();
         UpdateCursors();
     } else {
-        p[0x524]++;
-        if ((s8)p[0x524] >= 10) p[0x524] = 0;
+        field_524++;
+        if ((s8)field_524 >= 10) field_524 = 0;
         UpdateCursors();
         RefreshSelectedCellText();
     }
@@ -3341,19 +3319,19 @@ void CItemBoxGrid::GridMoveCursorUp() {
 void CItemBoxGrid::NextGridPage() {
     u8* sub;
     u8* p = (u8*)this;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
-    if (p[0x528]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
+    if (mSortMenu.IsOpen()) return;
+    if (field_528) return;
+    if (mSysWin4AC.isOpened()) return;
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (isPresentActive(&mPresentWin)) return;
     sub = p + 0x54c;
     ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->IncGridPageIndex();
     // Retail calls LookupIndexedByte twice: once for the compare, once for
     // the store (subi from the fresh call result).
     // retail branches over the store when a < b (bc 12,0), so negate
-    if (!((s8)p[0x525] < (u8)((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte()))
-        p[0x525] = (u8)(((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte() - 1);
+    if (!(field_525 < (u8)((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte()))
+        field_525 = (u8)(((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte() - 1);
     RebuildGridUI();
     RefreshSelectedCellText();
     u8 rows = sub[0x2803];
@@ -3365,17 +3343,17 @@ void CItemBoxGrid::NextGridPage() {
 void CItemBoxGrid::PrevGridPage() {
     u8* sub;
     u8* p = (u8*)this;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
-    if (p[0x528]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
+    if (mSortMenu.IsOpen()) return;
+    if (field_528) return;
+    if (mSysWin4AC.isOpened()) return;
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (isPresentActive(&mPresentWin)) return;
     sub = p + 0x54c;
     ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->DecGridPageIndex();
     // retail branches over the store when a < b (bc 12,0), so negate
-    if (!((s8)p[0x525] < (u8)((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte()))
-        p[0x525] = (u8)(((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte() - 1);
+    if (!(field_525 < (u8)((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte()))
+        field_525 = (u8)(((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte() - 1);
     RebuildGridUI();
     RefreshSelectedCellText();
     u8 rows = sub[0x2803];
@@ -3386,21 +3364,20 @@ void CItemBoxGrid::PrevGridPage() {
 // Guard chain shares a single exit label in retail (every check branches to
 // the epilogue), so express the checks as one && chain.
 void CItemBoxGrid::OpenSortMenu() {
-    u8* p = (u8*)this;
-    if (!this->field_542 && !this->field_528 && !reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened() &&
-        !reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened() && !((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag() &&
-        !isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468)) && !this->field_544) {
-        if (((CSortMenu*)(p + 0xe8))->IsOpen()) {
-            if (!((CSortMenu*)(p + 0xe8))->IsIdle()) return;
+    if (!this->field_542 && !this->field_528 && !mSysWin4AC.isOpened() &&
+        !mSysWin4E8.isOpened() && !mSubMenu.GridSubMenu_IsVisibleFlag() &&
+        !isPresentActive(&mPresentWin) && !this->field_544) {
+        if (mSortMenu.IsOpen()) {
+            if (!mSortMenu.IsIdle()) return;
             UpdateCursors();
-            ((CBaseCur*)(p + 0xa0))->SetVisible(0);
-            ((CSortMenu*)(p + 0xe8))->Close();
+            mCur18.SetVisible(0);
+            mSortMenu.Close();
             playUISound(6);
             return;
         }
         // state word is compared signed (retail cmpwi)
         if ((s32)this->field_58 != 3) return;
-        if (!((CSortMenu*)(p + 0xe8))->IsIdle()) return;
+        if (!mSortMenu.IsIdle()) return;
         // fetch the layout pane and resolve two tag strings through its
         // vtable+0x3C accessor, then merge them back into the window text.
         nw4r::lyt::Layout* obj = this->field_44;
@@ -3410,14 +3387,14 @@ void CItemBoxGrid::OpenSortMenu() {
         nw4r::math::VEC3 basePos;
         ScalePaneWorldPos(&basePos, pane->FindPaneByName("nul_sort", 1),
                       pane->FindPaneByName("nul_proportion", 1), pane);
-        ((CSortMenu*)(p + 0xe8))->SetPos(&basePos);
-        ((CSortMenu*)(p + 0xe8))->SetSelect((u8)(this->field_547 + this->field_548));
-        nw4r::math::VEC3 pos = ((CSortMenu*)(p + 0xe8))->GetCursorPos();
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate(&pos);
-        ((CBaseCur*)(p + 0xa0))->SetVisible(1);
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
-        ((CBaseCur*)(p + 0xb8))->SetVisible(0);
-        ((CSortMenu*)(p + 0xe8))->Open();
+        mSortMenu.SetPos(&basePos);
+        mSortMenu.SetSelect((u8)(this->field_547 + this->field_548));
+        nw4r::math::VEC3 pos = mSortMenu.GetCursorPos();
+        mCur18.setRootPaneTranslate(&pos);
+        mCur18.SetVisible(1);
+        mCur07.SetVisible(0);
+        mCur16.SetVisible(0);
+        mSortMenu.Open();
         this->field_526 = 0;
         playUISound(2);
     }
@@ -3428,54 +3405,53 @@ void CItemBoxGrid::OpenSortMenu() {
 // handled arms fall into the single shared r4-check tail (keeps MWCC from
 // duplicating the tail per return path).
 void CItemBoxGrid::HandleCancelBtn(int confirmed) {
-    u8* p = (u8*)this;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) {
-        if (!reinterpret_cast<CSysWin*>(p + 0x4ac)->isActive()) goto exit;
-        reinterpret_cast<CSysWin*>(p + 0x4ac)->advancePhase3();
-        ((CBaseCur*)(p + 0xa0))->SetVisible(0);
+    if (mSysWin4AC.isOpened()) {
+        if (!mSysWin4AC.isActive()) goto exit;
+        mSysWin4AC.advancePhase3();
+        mCur18.SetVisible(0);
         this->field_540 = 1;
         this->field_58 = 0x17;
         goto exit;
     }
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) {
-        if (!reinterpret_cast<CSysWin*>(p + 0x4e8)->isActive()) goto exit;
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->advancePhase3();
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
+    if (mSysWin4E8.isOpened()) {
+        if (!mSysWin4E8.isActive()) goto exit;
+        mSysWin4E8.advancePhase3();
+        mCur07.SetVisible(0);
         this->field_58 = 0x14;
         goto exit;
     }
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) {
-        if (!((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) goto exit;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
+        if (!mSubMenu.GridSubMenu_IsOpenedFlag()) goto exit;
         UpdateCursors();
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
-        ((CBaseCur*)(p + 0xa0))->SetVisible(0);
-        ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_ClearSelection();
-        ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_AdvanceState2To3();
+        mCur07.SetVisible(1);
+        mCur18.SetVisible(0);
+        mSubMenu.GridSubMenu_ClearSelection();
+        mSubMenu.GridSubMenu_AdvanceState2To3();
         this->field_58 = 8;
         this->field_528 = 0;
         // retail inlines the r4-check tail here (copy 1 of 3)
         if (!confirmed) playUISound(6);
         goto exit;
     }
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-        if (!isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) goto exit;
-        if (isPresentBusy(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-            advancePresentState(reinterpret_cast<CPresentWin*>(p + 0x468));
+    if (isPresentActive(&mPresentWin)) {
+        if (!isPresentSettled(&mPresentWin)) goto exit;
+        if (isPresentBusy(&mPresentWin)) {
+            advancePresentState(&mPresentWin);
             this->field_58 = 0x11;
             UpdateCursors();
-            ((CBaseCur*)(p + 0x70))->SetVisible(1);
-            ((CBaseCur*)(p + 0xd0))->SetVisible(0);
-        } else if (getPresentPath(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-            togglePresentPath(reinterpret_cast<CPresentWin*>(p + 0x468));
+            mCur07.SetVisible(1);
+            mCur11.SetVisible(0);
+        } else if (getPresentPath(&mPresentWin)) {
+            togglePresentPath(&mPresentWin);
             u32 buf[4];
-            getPresentPaneWorldPos((nw4r::math::VEC3*)buf, reinterpret_cast<CPresentWin*>(p + 0x468));
-            ((CBaseCur*)(p + 0xd0))->setRootPaneTranslate((const nw4r::math::VEC3*)(buf));
+            getPresentPaneWorldPos((nw4r::math::VEC3*)buf, &mPresentWin);
+            mCur11.setRootPaneTranslate((const nw4r::math::VEC3*)(buf));
         } else {
-            advancePresentState(reinterpret_cast<CPresentWin*>(p + 0x468));
+            advancePresentState(&mPresentWin);
             this->field_58 = 0x11;
             UpdateCursors();
-            ((CBaseCur*)(p + 0x70))->SetVisible(1);
-            ((CBaseCur*)(p + 0xd0))->SetVisible(0);
+            mCur07.SetVisible(1);
+            mCur11.SetVisible(0);
         }
         // tail copy 2
         if (!confirmed) playUISound(6);
@@ -3483,37 +3459,37 @@ void CItemBoxGrid::HandleCancelBtn(int confirmed) {
     }
     if (this->field_528) {
         if (this->field_527 == 1) {
-            if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) goto exit;
+            if (!mNumSelect.IsIdle()) goto exit;
             if ((s32)this->field_58 != 0x19) goto exit;
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->Close();
+            mNumSelect.Close();
             this->field_58 = 0x1a;
         } else if (this->field_527 == 2) {
-            if (!((CExchangeWin*)(p + 0x440))->getField27()) goto exit;
-            ((CExchangeWin*)(p + 0x440))->ExWin_RequestClose();
+            if (!mExchangeWin.getField27()) goto exit;
+            mExchangeWin.ExWin_RequestClose();
             this->field_58 = 0x0e;
-            ((CBaseCur*)(p + 0x70))->SetVisible(1);
-            ((CBaseCur*)(p + 0xa0))->SetVisible(0);
+            mCur07.SetVisible(1);
+            mCur18.SetVisible(0);
             UpdateCursors();
         }
         goto check_tail;
     }
     if (this->field_544) {
         this->field_544 = 0;
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
-        ((CBaseCur*)(p + 0xa0))->SetVisible(0);
+        mCur07.SetVisible(1);
+        mCur18.SetVisible(0);
         goto check_tail;
     }
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) {
-        if (!((CSortMenu*)(p + 0xe8))->IsIdle()) goto exit;
+    if (mSortMenu.IsOpen()) {
+        if (!mSortMenu.IsIdle()) goto exit;
         UpdateCursors();
-        ((CBaseCur*)(p + 0xa0))->SetVisible(0);
-        ((CSortMenu*)(p + 0xe8))->Close();
+        mCur18.SetVisible(0);
+        mSortMenu.Close();
     } else if (this->field_527 == 4) {
         this->field_525 = -2;
         UpdateCursors();
     }
 check_tail:
-    // tail copy 3 (shared by the p[0x528]/p[0x544]/final arms)
+    // tail copy 3 (shared by the field_528/field_544/final arms)
     if (!confirmed) playUISound(6);
 exit:;
 }
@@ -3527,34 +3503,34 @@ void CItemBoxGrid::func_801CCAF0() {
     CItemBoxGridFull* sub;
     u8 entry;
     u8* p = (u8*)this;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) {
-        if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isActive()) {
-            reinterpret_cast<CSysWin*>(p + 0x4ac)->advancePhase3();
-            ((CBaseCur*)(p + 0xa0))->SetVisible(0);
-            *(u32*)(p + 0x58) = 0x17;
+    if (mSysWin4AC.isOpened()) {
+        if (mSysWin4AC.isActive()) {
+            mSysWin4AC.advancePhase3();
+            mCur18.SetVisible(0);
+            field_58 = 0x17;
         }
         return;
     }
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) {
-        if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isActive()) {
-            reinterpret_cast<CSysWin*>(p + 0x4e8)->advancePhase3();
-            ((CBaseCur*)(p + 0x70))->SetVisible(0);
-            *(u32*)(p + 0x58) = 0x14;
+    if (mSysWin4E8.isOpened()) {
+        if (mSysWin4E8.isActive()) {
+            mSysWin4E8.advancePhase3();
+            mCur07.SetVisible(0);
+            field_58 = 0x14;
         }
         return;
     }
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) {
-        if (!((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) return;
-        if ((GridSubMenu_GetOptionCount(p + 0x418) & 0xFF) == 1) {
-            sub = (CItemBoxGridFull*)(p + 0x54c);
-            entry = (u8)(p[0x524] + p[0x525] * 10);
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) {
+        if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+        if ((GridSubMenu_GetOptionCount(&mSubMenu) & 0xFF) == 1) {
+            sub = &mGrid;
+            entry = (u8)(field_524 + field_525 * 10);
             item = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)entry);
             u32 type = (*(u32*)item >> 16) & 0xF;
             if (type == 2 || (u8)(type + 0xfc) <= 4) {
                 u8 nslots = (u8)CItem_initItemImplInstances((CItemData*)item)->vf30((CItemData*)item);
                 for (u8 j = 0; j < nslots; j++) {
                     if ((s16)CItem_initItemImplInstances((CItemData*)item)->vf40((CItemData*)item, j) != -1) {
-                        p[0x541] = 1;
+                        field_541 = 1;
                         break;
                     }
                 }
@@ -3590,30 +3566,30 @@ void CItemBoxGrid::func_801CCAF0() {
             }
             playUISound(3);
         }
-        ((CBaseCur*)(p + 0xa0))->SetVisible(0);
-        ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_AdvanceState2To3();
-        *(u32*)(p + 0x58) = 8;
+        mCur18.SetVisible(0);
+        mSubMenu.GridSubMenu_AdvanceState2To3();
+        field_58 = 8;
         return;
     }
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-        if (!isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-        if (getPresentPath(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-            if (isPresentBusy(reinterpret_cast<CPresentWin*>(p + 0x468))) {
-                advancePresentState(reinterpret_cast<CPresentWin*>(p + 0x468));
-                *(u32*)(p + 0x58) = 0x11;
+    if (isPresentActive(&mPresentWin)) {
+        if (!isPresentSettled(&mPresentWin)) return;
+        if (getPresentPath(&mPresentWin)) {
+            if (isPresentBusy(&mPresentWin)) {
+                advancePresentState(&mPresentWin);
+                field_58 = 0x11;
                 UpdateCursors();
-                ((CBaseCur*)(p + 0x70))->SetVisible(1);
-                ((CBaseCur*)(p + 0xd0))->SetVisible(0);
+                mCur07.SetVisible(1);
+                mCur11.SetVisible(0);
             } else {
-                sub = (CItemBoxGridFull*)(p + 0x54c);
-                entry = (u8)(p[0x524] + p[0x525] * 10);
+                sub = &mGrid;
+                entry = (u8)(field_524 + field_525 * 10);
                 item = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)entry);
                 u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
                 s32 count = ((CItemBoxGridFull*)(sub))->CheckCellState(entry);
-                showPresentRank(p + 0x468);
-                ((CBaseCur*)(p + 0xd0))->SetVisible(0);
-                u32 teachType = getPresentRankA(p + 0x468);
-                u32 teachState = getPresentRankB(p + 0x468);
+                showPresentRank(&mPresentWin);
+                mCur11.SetVisible(0);
+                u32 teachType = getPresentRankA(&mPresentWin);
+                u32 teachState = getPresentRankB(&mPresentWin);
                 if ((u8)teachState == 1) {
                     u32 table= (u32)::cf::CfBdat::spItmCollectListFileData;
                     if ((BdatGetU8Direct((const void*)table, (const char*)"type",
@@ -3647,43 +3623,43 @@ void CItemBoxGrid::func_801CCAF0() {
                 RebuildGridCat();
             }
         } else {
-            togglePresentPath(reinterpret_cast<CPresentWin*>(p + 0x468));
+            togglePresentPath(&mPresentWin);
             u8 temp[16];
-            getPresentPaneWorldPos((nw4r::math::VEC3*)temp, reinterpret_cast<CPresentWin*>(p + 0x468));
-            ((CBaseCur*)(p + 0xd0))->setRootPaneTranslate((const nw4r::math::VEC3*)temp);
+            getPresentPaneWorldPos((nw4r::math::VEC3*)temp, &mPresentWin);
+            mCur11.setRootPaneTranslate((const nw4r::math::VEC3*)temp);
         }
         playUISound(3);
         return;
     }
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) {
-        if (((CSortMenu*)(p + 0xe8))->IsIdle()) {
-            u32 val = ((CSortMenu*)(p + 0xe8))->GetSelect();
+    if (mSortMenu.IsOpen()) {
+        if (mSortMenu.IsIdle()) {
+            u32 val = mSortMenu.GetSelect();
             CItemBlock_setFlag120EC((p + (s8)this->field_6F)[0x62], val & 0xFF);
-            p[0x547] = (u8)((CSortMenu*)(p + 0xe8))->GetCursor();
-            p[0x548] = (u8)((CSortMenu*)(p + 0xe8))->GetTop();
+            field_547 = (u8)mSortMenu.GetCursor();
+            field_548 = (u8)mSortMenu.GetTop();
             ((CItemBoxGrid*)p)->HandleCancelBtn(1);
-            p[0x524] = 0;
-            if ((s8)p[0x525] > 0) p[0x525] = 0;
+            field_524 = 0;
+            if (field_525 > 0) field_525 = 0;
             UpdateCursors();
-            p[0x2d50] = 0;
+            mGrid.field_2804 = 0;
             RebuildGridCat();
             playUISound(3);
         }
         return;
     }
-    if (p[0x544]) return;
-    s8 cursor = (s8)p[0x525];
+    if (field_544) return;
+    s8 cursor = field_525;
     if (cursor == -1) return;
-    u8 mode = p[0x527];
+    u8 mode = field_527;
     if (mode == 4) {
         if (cursor == -2) {
-            p[0x549] = 1;
-            ((CItemBoxGridFull*)((CItemBoxGridFull*)(p + 0x54c)))->InitGridItems();
+            field_549 = 1;
+            ((CItemBoxGridFull*)&mGrid)->InitGridItems();
             playUISound(4);
             return;
         }
-        sub = (CItemBoxGridFull*)(p + 0x54c);
-        entry = (u8)(p[0x524] + cursor * 10);
+        sub = &mGrid;
+        entry = (u8)(field_524 + cursor * 10);
         u32 cap = ((CItemBoxGridFull*)(sub))->GetCategoryCap() & 0xFF;
         if ((((CItemBoxGridFull*)(sub))->CountMarkedCells() & 0xFF) >= cap) {
             if (sub->GetCellByte8(entry)) {
@@ -3695,13 +3671,13 @@ void CItemBoxGrid::func_801CCAF0() {
                 return;
             }
             if (!(((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry) & 0xFFFF)) return;
-            *(u32*)(p + 0x58) = 0x12;
+            field_58 = 0x12;
             u32 msg = (u32)BdatTouchStringCell((const char*)"MNU_item", "name", 0xa1);
-            reinterpret_cast<CSysWin*>(p + 0x4e8)->switchKindPane(0);
-            reinterpret_cast<CSysWin*>(p + 0x4e8)->setKindContent(reinterpret_cast<char*>(msg), 0);
-            reinterpret_cast<CSysWin*>(p + 0x4e8)->applyKind(1);
-            reinterpret_cast<CSysWin*>(p + 0x4e8)->openPhase1();
-            ((CBaseCur*)(p + 0x70))->SetVisible(0);
+            mSysWin4E8.switchKindPane(0);
+            mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
+            mSysWin4E8.applyKind(1);
+            mSysWin4E8.openPhase1();
+            mCur07.SetVisible(0);
             playUISound(5);
             return;
         }
@@ -3719,11 +3695,11 @@ void CItemBoxGrid::func_801CCAF0() {
         return;
     }
     if (mode == 1) {
-        if (p[0x528]) {
-            if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) return;
-            if (*(s32*)(p + 0x58) != 0x19) return;
-            sub = (CItemBoxGridFull*)(p + 0x54c);
-            entry = (u8)(p[0x524] + p[0x525] * 10);
+        if (field_528) {
+            if (!mNumSelect.IsIdle()) return;
+            if (field_58 != 0x19) return;
+            sub = &mGrid;
+            entry = (u8)(field_524 + field_525 * 10);
             item = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)entry);
             ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
             s32 count = ((CItemBoxGridFull*)(sub))->CheckCellState(entry);
@@ -3736,76 +3712,76 @@ void CItemBoxGrid::func_801CCAF0() {
                 u8 numSlots = (u8)CItem_initItemImplInstances((CItemData*)item)->vf30((CItemData*)item);
                 for (u8 j = 0; j < numSlots; j++) {
                     if ((s16)CItem_initItemImplInstances((CItemData*)item)->vf40((CItemData*)item, j) != -1) {
-                        p[0x541] = 1;
+                        field_541 = 1;
                         break;
                     }
                 }
             }
-            s32 add = (s8)p[0x529] * (s32)((CItemBoxGridFull*)(sub))->GetCellSellPrice(entry);
+            s32 add = (s8)field_529 * (s32)((CItemBoxGridFull*)(sub))->GetCellSellPrice(entry);
             CItemBlock_setCount((s32)((u32)CItemBlock_getPtr20E8() + add));
-            DispatchItemEvt(item, (s8)count - (s8)p[0x529]);
+            DispatchItemEvt(item, (s8)count - (s8)field_529);
             RebuildGridCat();
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->Close();
-            *(u32*)(p + 0x58) = 0x1a;
+            mNumSelect.Close();
+            field_58 = 0x1a;
             playUISound(0x2f);
             return;
         }
-        if (!reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) return;
-        if (*(s32*)(p + 0x58) != 3) return;
+        if (!mNumSelect.IsIdle()) return;
+        if (field_58 != 3) return;
         {
-            sub = (CItemBoxGridFull*)(p + 0x54c);
-            entry = (u8)((s8)p[0x524] + (s8)p[0x525] * 10);
+            sub = &mGrid;
+            entry = (u8)((s8)field_524 + field_525 * 10);
             u32 kindSell = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
             if (!(kindSell & 0xFFFF)) return;
-            p[0x529] = 1;
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetItemName((char*)((CItemBoxGridFull*)(sub))->FormatCellName(entry));
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetCount(p[0x529]);
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetTotal((s8)p[0x529] * ((CItemBoxGridFull*)(sub))->GetCellSellPrice(entry));
+            field_529 = 1;
+            mNumSelect.SetItemName((char*)((CItemBoxGridFull*)(sub))->FormatCellName(entry));
+            mNumSelect.SetCount(field_529);
+            mNumSelect.SetTotal((s8)field_529 * ((CItemBoxGridFull*)(sub))->GetCellSellPrice(entry));
             if (sub->GetCellFlag1(entry)) {
-                *(u32*)(p + 0x58) = 0x12;
+                field_58 = 0x12;
                 u32 msg2 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x17);
-                reinterpret_cast<CSysWin*>(p + 0x4e8)->switchKindPane(0);
-                reinterpret_cast<CSysWin*>(p + 0x4e8)->setKindContent(reinterpret_cast<char*>(msg2), 0);
-                reinterpret_cast<CSysWin*>(p + 0x4e8)->applyKind(1);
-                reinterpret_cast<CSysWin*>(p + 0x4e8)->openPhase1();
-                ((CBaseCur*)(p + 0x70))->SetVisible(0);
+                mSysWin4E8.switchKindPane(0);
+                mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg2), 0);
+                mSysWin4E8.applyKind(1);
+                mSysWin4E8.openPhase1();
+                mCur07.SetVisible(0);
             } else if ((u8)((CItemBoxGridFull*)(sub))->GetCellFlag0(entry)) {
                 void* item2 = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)entry);
                 if (((*(u32*)item2 >> 16) & 0xF) == 2) {
-                    *(u32*)(p + 0x58) = 0x12;
+                    field_58 = 0x12;
                     u32 msg3 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x16);
-                    reinterpret_cast<CSysWin*>(p + 0x4e8)->switchKindPane(0);
-                    reinterpret_cast<CSysWin*>(p + 0x4e8)->setKindContent(reinterpret_cast<char*>(msg3), 0);
-                    reinterpret_cast<CSysWin*>(p + 0x4e8)->applyKind(1);
-                    reinterpret_cast<CSysWin*>(p + 0x4e8)->openPhase1();
-                    ((CBaseCur*)(p + 0x70))->SetVisible(0);
+                    mSysWin4E8.switchKindPane(0);
+                    mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg3), 0);
+                    mSysWin4E8.applyKind(1);
+                    mSysWin4E8.openPhase1();
+                    mCur07.SetVisible(0);
                 } else {
-                    *(u32*)(p + 0x58) = 0x15;
+                    field_58 = 0x15;
                     u32 msg4 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x13);
                     u32 msg5 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x14);
                     u32 msg6 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x15);
-                    reinterpret_cast<CSysWin*>(p + 0x4ac)->setKindContent(reinterpret_cast<char*>(msg4), 0);
-                    reinterpret_cast<CSysWin*>(p + 0x4ac)->setTwoTextValues(reinterpret_cast<char*>(msg5), reinterpret_cast<char*>(msg6));
-                    reinterpret_cast<CSysWin*>(p + 0x4ac)->applyKind(0);
-                    reinterpret_cast<CSysWin*>(p + 0x4ac)->openPhase1();
-                    ((CBaseCur*)(p + 0x70))->SetVisible(0);
-                    p[0x540] = 1;
+                    mSysWin4AC.setKindContent(reinterpret_cast<char*>(msg4), 0);
+                    mSysWin4AC.setTwoTextValues(reinterpret_cast<char*>(msg5), reinterpret_cast<char*>(msg6));
+                    mSysWin4AC.applyKind(0);
+                    mSysWin4AC.openPhase1();
+                    mCur07.SetVisible(0);
+                    field_540 = 1;
                 }
             } else {
-                u8 listVal2 = p[0x62 + (s8)this->field_6F];
+                u8 listVal2 = field_62[(s8)this->field_6F];
                 if (listVal2 == 0xd) {
                     u32 k12 = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
                     if (IsItemTeachable(k12 & 0xFFFF)) {
-                        *(u32*)(p + 0x58) = 0x15;
+                        field_58 = 0x15;
                         u32 msg7 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x19);
                         u32 msg8 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x14);
                         u32 msg9 = (u32)BdatTouchStringCell((const char*)"MNU_shop", "name", 0x15);
-                        reinterpret_cast<CSysWin*>(p + 0x4ac)->setKindContent(reinterpret_cast<char*>(msg7), 0);
-                        reinterpret_cast<CSysWin*>(p + 0x4ac)->setTwoTextValues(reinterpret_cast<char*>(msg8), reinterpret_cast<char*>(msg9));
-                        reinterpret_cast<CSysWin*>(p + 0x4ac)->applyKind(0);
-                        reinterpret_cast<CSysWin*>(p + 0x4ac)->openPhase1();
-                        ((CBaseCur*)(p + 0x70))->SetVisible(0);
-                        p[0x540] = 1;
+                        mSysWin4AC.setKindContent(reinterpret_cast<char*>(msg7), 0);
+                        mSysWin4AC.setTwoTextValues(reinterpret_cast<char*>(msg8), reinterpret_cast<char*>(msg9));
+                        mSysWin4AC.applyKind(0);
+                        mSysWin4AC.openPhase1();
+                        mCur07.SetVisible(0);
+                        field_540 = 1;
                     } else {
                         goto sell_qty;
                     }
@@ -3813,14 +3789,14 @@ void CItemBoxGrid::func_801CCAF0() {
                 sell_qty:
                     u32 lv = (p + (s8)this->field_6F)[0x62];
                     if (lv - 2 <= 7) {
-                        reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetArrowVisible(0);
+                        mNumSelect.SetArrowVisible(0);
                     } else {
-                        reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetArrowVisible(1);
+                        mNumSelect.SetArrowVisible(1);
                     }
-                    reinterpret_cast<CNumSelect*>(p + 0x3e4)->Open();
-                    *(u32*)(p + 0x58) = 0x18;
-                    p[0x528] = 1;
-                    ((CBaseCur*)(p + 0x70))->SetVisible(0);
+                    mNumSelect.Open();
+                    field_58 = 0x18;
+                    field_528 = 1;
+                    mCur07.SetVisible(0);
                     playUISound(3);
                     return;
                 }
@@ -3828,72 +3804,72 @@ void CItemBoxGrid::func_801CCAF0() {
         }
     }
     if (mode == 2) {
-        if (p[0x542]) return;
-        if (p[0x52c]) return;
-        if (p[0x528]) {
-            if (!((CExchangeWin*)(p + 0x440))->getField27()) return;
-            if (*(s32*)(p + 0x58) != 0xd) return;
-            if ((s8)p[0x529] == 0) {
-                sub = (CItemBoxGridFull*)(p + 0x54c);
-                entry = (u8)(p[0x524] + p[0x525] * 10);
+        if (field_542) return;
+        if (field_52C) return;
+        if (field_528) {
+            if (!mExchangeWin.getField27()) return;
+            if (field_58 != 0xd) return;
+            if ((s8)field_529 == 0) {
+                sub = &mGrid;
+                entry = (u8)(field_524 + field_525 * 10);
                 item = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)entry);
                 u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
                 s32 count = ((CItemBoxGridFull*)(sub))->CheckCellState(entry);
                 if (!(kind & 0xFFFF)) return;
-                u32 v1 = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(*(u16*)(p + 0x52e), 0, *(u16*)(p + 0x52a));
-                u32 v2 = ((CItemBoxGridFull*)(sub))->GetScaledItemValue((u16)kind, item, *(u16*)(p + 0x52a));
+                u32 v1 = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(field_52E, 0, field_52A);
+                u32 v2 = ((CItemBoxGridFull*)(sub))->GetScaledItemValue((u16)kind, item, field_52A);
                 if (v1 > v2) return;
-                u16 nVal = BdatGetU16Direct((void*)::cf::CfBdat::spFldNpcListFileData, (const char*)"present", *(u16*)(p + 0x52a));
+                u16 nVal = BdatGetU16Direct((void*)::cf::CfBdat::spFldNpcListFileData, (const char*)"present", field_52A);
                 u32 test = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(nVal, 0, 0);
                 s8 leftover = (s8)count;
                 s32 neg = -((s32)(v2 - v1) < (s32)test);
-                p[0x52d] = (u8)neg;
+                field_52D = (u8)neg;
                 DispatchItemEvt(item, leftover - 1);
-                p[0x52c] = 1;
-                LookupItemTypeTable(*(u16*)(p + 0x52e));
-                BdatGetItemType(*(u16*)(p + 0x52e));
-                BdatGetItemId(*(u16*)(p + 0x52e));
-                CItem_thunkAllocRecord(*(u16*)(p + 0x52e), 1);
-                UIWin_BuildFlagBufRec(2, *(u16*)(p + 0x52e), 0);
+                field_52C = 1;
+                LookupItemTypeTable(field_52E);
+                BdatGetItemType(field_52E);
+                BdatGetItemId(field_52E);
+                CItem_thunkAllocRecord(field_52E, 1);
+                UIWin_BuildFlagBufRec(2, field_52E, 0);
                 incrementEventCounter(0xbb);
                 incrementEventCounter(0xbc);
                 incrementEventCounter(0xbd);
-                switch ((s32)*(u16*)(p + 0x52e)) {
+                switch ((s32)field_52E) {
                 }
             }
-            ((CExchangeWin*)(p + 0x440))->ExWin_RequestClose();
-            *(u32*)(p + 0x58) = 0xe;
-            ((CBaseCur*)(p + 0x70))->SetVisible(1);
-            ((CBaseCur*)(p + 0xa0))->SetVisible(0);
+            mExchangeWin.ExWin_RequestClose();
+            field_58 = 0xe;
+            mCur07.SetVisible(1);
+            mCur18.SetVisible(0);
             UpdateCursors();
-            if ((s8)p[0x529] == 0) playUISound(0x31);
+            if ((s8)field_529 == 0) playUISound(0x31);
             else playUISound(3);
             return;
         }
-        if (!((CExchangeWin*)(p + 0x440))->getField27()) return;
-        if (*(s32*)(p + 0x58) != 3) return;
+        if (!mExchangeWin.getField27()) return;
+        if (field_58 != 3) return;
         {
-            sub = (CItemBoxGridFull*)(p + 0x54c);
-            u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)(u8)(p[0x524] + p[0x525] * 10));
+            sub = &mGrid;
+            u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)(u8)(field_524 + field_525 * 10));
             if (!(kind & 0xFFFF)) return;
             char fmtBuf[0x28];
-            sprintf(fmtBuf, (const char*)"%s", BuildItemNameStr(*(u16*)(p + 0x52e)));
-            ((CExchangeWin*)(p + 0x440))->ExWin_SetTwoTexts(fmtBuf, (char*)BuildItemNameStr(kind & 0xFFFF));
-            ((CExchangeWin*)(p + 0x440))->ExWin_RequestOpen();
-            p[0x528] = 1;
-            *(u32*)(p + 0x58) = 0xc;
-            p[0x529] = 1;
-            ((CBaseCur*)(p + 0x70))->SetVisible(0);
+            sprintf(fmtBuf, (const char*)"%s", BuildItemNameStr(field_52E));
+            mExchangeWin.ExWin_SetTwoTexts(fmtBuf, (char*)BuildItemNameStr(kind & 0xFFFF));
+            mExchangeWin.ExWin_RequestOpen();
+            field_528 = 1;
+            field_58 = 0xc;
+            field_529 = 1;
+            mCur07.SetVisible(0);
             playUISound(3);
             return;
         }
     }
-    if (p[0x528]) return;
-    if (!((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) return;
-    if (!isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
+    if (field_528) return;
+    if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    if (!isPresentSettled(&mPresentWin)) return;
     {
-        sub = (CItemBoxGridFull*)(p + 0x54c);
-        entry = (u8)((s8)p[0x524] + (s8)p[0x525] * 10);
+        sub = &mGrid;
+        entry = (u8)((s8)field_524 + field_525 * 10);
         if ((u8)((CItemBoxGridFull*)(sub))->GetCellFlag1(entry)) {
             playUISound(5);
             return;
@@ -3906,18 +3882,18 @@ void CItemBoxGrid::func_801CCAF0() {
             playUISound(5);
             return;
         }
-        u8 listVal3 = p[0x62 + (s8)this->field_6F];
+        u8 listVal3 = field_62[(s8)this->field_6F];
         if (listVal3 == 0xc) {
             playUISound(5);
             return;
         }
         u32 sendVal = 0xFF;
-        if (p[0x527] != 3) sendVal = listVal3;
-        ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_SetupOptions(sendVal & 0xFF);
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
-        ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_BeginOpenAnim();
-        *(u32*)(p + 0x58) = 6;
-        p[0x528] = 1;
+        if (field_527 != 3) sendVal = listVal3;
+        mSubMenu.GridSubMenu_SetupOptions(sendVal & 0xFF);
+        mCur07.SetVisible(0);
+        mSubMenu.GridSubMenu_BeginOpenAnim();
+        field_58 = 6;
+        field_528 = 1;
         playUISound(3);
     }
 }
@@ -3945,65 +3921,53 @@ int CItemBoxGrid::GetField52D() { return field_52D; }
 // and page to it. -O4,s merges the r29-r31 saves into retail's
 // _savegpr_29 prologue.
 void CItemBoxGrid::TickItemBoxGrid() {
-    u8* p = (u8*)this;
-    if (p[0x528]) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
-    if (p[0x544]) {
-        if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) {
-            if (!reinterpret_cast<CSysWin*>(p + 0x4e8)->isActive()) return;
-            reinterpret_cast<CSysWin*>(p + 0x4e8)->advancePhase3();
-            ((CBaseCur*)(p + 0x70))->SetVisible(0);
-            *(u32*)(p + 0x58) = 0x14;
+    if (field_528) return;
+    if (mSysWin4AC.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (isPresentActive(&mPresentWin)) return;
+    if (mSortMenu.IsOpen()) return;
+    if (field_544) {
+        if (mSysWin4E8.isOpened()) {
+            if (!mSysWin4E8.isActive()) return;
+            mSysWin4E8.advancePhase3();
+            mCur07.SetVisible(0);
+            field_58 = 0x14;
             return;
         }
-        u16* list = (u16*)(p + 0x288);
-        u8 idx = (u8)(p[0x546] + (s8)p[0x545] * 4);
-        u16 val = ArrayGet12(list, idx);
+        CItemBoxPage* page = &mInfo.mPage;
+        u8 idx = (u8)(field_546 + (s8)field_545 * 4);
+        u16 val = ArrayGet12(page->mItemIds, idx);
         if (!val) return;
-        *(u32*)(p + 0x58) = 0x12;
-        u8 bt = (idx < 12) ? p[0x288 + idx + 0xa8] : 0;
+        field_58 = 0x12;
         void* obj;
-        if (bt == 3) {
-            obj = (void*)((CItemBoxPage*)(list))->GetItemName(idx);
+        if (page->GetKind(idx) == 3) {
+            obj = (void*)page->GetItemName(idx);
         } else {
-            obj = (void*)BdatGetPtrDirect((const void*)*(u32*)(itemBoxGrid_shopItemIdTable), "help", val & 0xFFFF);
+            obj = (void*)BdatGetPtrDirect((const void*)itemBoxGrid_shopItemIdTable, "help", val);
         }
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->switchKindPane(0);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->setKindContent(reinterpret_cast<char*>((u32)obj), 0);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->applyKind(1);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->openPhase1();
-        ((CBaseCur*)(p + 0xa0))->SetVisible(0);
+        mSysWin4E8.switchKindPane(0);
+        mSysWin4E8.setKindContent(reinterpret_cast<char*>((u32)obj), 0);
+        mSysWin4E8.applyKind(1);
+        mSysWin4E8.openPhase1();
+        mCur18.SetVisible(0);
         return;
     }
-    if (*(u32*)(p + 0x58) != 3) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    u16* list = (u16*)(p + 0x288);
-    int i;
-    u8 found = 0;
-    for (i = 0; i < 12; i++) {
-        if (list[i] != 0) {
-            p[0x288 + 0xd8] = (u8)i;
-            if (list[8] != 0) p[0x288 + 0xd8] = 8;
-            found = 1;
-            break;
-        }
-    }
-    if (found) {
-        u8 v = p[0x288 + 0xd8];
-        p[0x544] = 1;
-        // Page = v / 4 rounded to nearest via the 0x67F74 scale; the
-        // remainder selects the cell within the page (both stored as bytes).
-        int n = (int)(0.25f * (float)v);
-        p[0x545] = (u8)n;
-        p[0x546] = (u8)(v - (s8)(u8)n * 4);
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
-        ((CBaseCur*)(p + 0xa0))->SetVisible(1);
+    if (field_58 != 3) return;
+    if (mSysWin4E8.isOpened()) return;
+    u8 v;
+    CItemBoxPage* page = &mInfo.mPage;
+    if (page->SelectFirstSlot()) {
+        v = page->mSelSlot;
+        // Row = slot / 4, column = slot % 4.
+        f32 row = 0.25f * v;
+        field_544 = 1;
+        field_545 = row;
+        field_546 = v - (s8)field_545 * 4;
+        mCur07.SetVisible(0);
+        mCur18.SetVisible(1);
         u32 buf[3];
-        CopyTabSlotVec(buf, list, (u32)v);
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(buf));
+        CopyTabSlotVec(buf, page->mItemIds, (u32)v);
+        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(buf));
         playUISound(2);
     } else {
         playUISound(5);
@@ -4012,15 +3976,14 @@ void CItemBoxGrid::TickItemBoxGrid() {
 
 // Check conditions and update state.
 void CItemBoxGrid::SelectCatRow() {
-    u8* p = (u8*)this;
     if ((s32)this->field_58 != 3) return;
     if (this->field_528) return;
     if (this->field_525 == -1) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return;
+    if (mSysWin4AC.isOpened()) return;
+    if (mSysWin4E8.isOpened()) return;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return;
+    if (isPresentActive(&mPresentWin)) return;
+    if (mSortMenu.IsOpen()) return;
     if (this->field_544) return;
     this->field_525 = -1;
     UpdateCursors();
@@ -4033,21 +3996,20 @@ void CItemBoxGrid::SelectCatRow() {
 // confirm prompt is up, otherwise derive from the selected category byte
 // (0x527) and the pending-selection byte (0x525).
 u8 CItemBoxGrid::GetPromptState() {
-    u8* p = (u8*)this;
     if ((s32)this->field_58 != 3) return 0;
-    if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsOpen()) return 0;
-    if (((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsVisibleFlag()) return 0;
-    if (((CExchangeWin*)(p + 0x440))->getField24()) return 0;
-    if (isPresentActive(reinterpret_cast<CPresentWin*>(p + 0x468))) return 0;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) return 0;
-    if (reinterpret_cast<CSysWin*>(p + 0x4e8)->isOpened()) return 0;
-    if (((CSortMenu*)(p + 0xe8))->IsOpen()) return 2;
-    if (p[0x544]) return 5;
-    u32 cat = p[0x527];
+    if (mNumSelect.IsOpen()) return 0;
+    if (mSubMenu.GridSubMenu_IsVisibleFlag()) return 0;
+    if (mExchangeWin.getField24()) return 0;
+    if (isPresentActive(&mPresentWin)) return 0;
+    if (mSysWin4AC.isOpened()) return 0;
+    if (mSysWin4E8.isOpened()) return 0;
+    if (mSortMenu.IsOpen()) return 2;
+    if (field_544) return 5;
+    u32 cat = field_527;
     if (cat == 4) return 0x76;
-    if ((s8)p[0x525] == -1) {
+    if (field_525 == -1) {
         u32 r = 4;
-        if ((u32)p[0x6e] > 1) r = 3;
+        if ((u32)field_6E > 1) r = 3;
         return r;
     }
     if (cat == 1) return 7;
@@ -4057,7 +4019,6 @@ u8 CItemBoxGrid::GetPromptState() {
 
 // Animate grid panels (alt variant).
 void CItemBoxGrid::AdvanceOpenAnim() {
-    u8* p = (u8*)this;
     if (!advanceAnimTransform(this->field_48, 1.0f)) return;
     this->field_44->SetAnimationEnable(this->field_50, 0);
     this->field_44->SetAnimationEnable(this->field_48, 0);
@@ -4066,26 +4027,25 @@ void CItemBoxGrid::AdvanceOpenAnim() {
 }
 
 void CItemBoxGrid::FinishOpenAnim() {
-    u8* p = (u8*)this;
     if (advanceAnimTransform(this->field_4C, 1.0f)) {
         this->field_58 = 3;
         this->field_44->SetAnimationEnable(this->field_48, 0);
         this->field_44->SetAnimationEnable(this->field_4C, 0);
         this->field_44->SetAnimationEnable(this->field_50, 1);
-        p[0x61] = 1;
+        field_61 = 1;
         RefreshSelectedCellText();
-        ((CBaseCur*)((p + 0x70)))->SetVisible(1);
-        ((CBaseCur*)((p + 0x88)))->SetVisible(1);
+        mCur07.SetVisible(1);
+        mCur09.SetVisible(1);
         UpdateCursors();
-        if (p[0x542]) {
+        if (field_542) {
             this->field_58 = 0x12;
             {
                 u32 msg = (u32)BdatTouchStringCell("MNU_shop", "name", 0x27);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->switchKindPane(0);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->setKindContent(reinterpret_cast<char*>(msg), 0);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->applyKind(1);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->openPhase1();
-                ((CBaseCur*)((p + 0x70)))->SetVisible(0);
+                mSysWin4E8.switchKindPane(0);
+                mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
+                mSysWin4E8.applyKind(1);
+                mSysWin4E8.openPhase1();
+                mCur07.SetVisible(0);
             }
         }
     }
@@ -4105,7 +4065,6 @@ void CItemBoxGrid::CheckState4_Animate() {
 
 // Animate grid panels.
 void CItemBoxGrid::AdvanceCloseAnim() {
-    u8* p = (u8*)this;
     if (!AnimRewindFrame(this->field_4C, 1.0f)) return;
     this->field_44->SetAnimationEnable(this->field_4C, 0);
     this->field_44->SetAnimationEnable(this->field_50, 0);
@@ -4116,70 +4075,67 @@ void CItemBoxGrid::AdvanceCloseAnim() {
 void CItemBoxGrid::FinishCloseAnim() {
     void* self = this; // noinline: dispatch table calls keep `bl`
     float f = 1.0f;
-    u8* p = (u8*)self;
     nw4r::lyt::AnimTransform* obj = this->field_48;
     if (AnimRewindFrame(obj, f)) {
-        p[0x61] = 1;
+        field_61 = 1;
         this->field_58 = 0;
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
+        mCur07.SetVisible(0);
     }
 }
 void CItemBoxGrid::FinishNumSelect() {
-    u8* p = (u8*)this;
-    if (reinterpret_cast<CNumSelect*>(p + 0x3e4)->IsIdle()) {
+    if (mNumSelect.IsIdle()) {
         this->field_58 = 3;
-        p[0x528] = 0;
-        ((CBaseCur*)((p + 0x70)))->SetVisible(1);
+        field_528 = 0;
+        mCur07.SetVisible(1);
         UpdateCursors();
-        if (p[0x541]) {
-            p[0x541] = 0;
+        if (field_541) {
+            field_541 = 0;
             this->field_58 = 0x12;
             {
                 u32 msg = (u32)BdatTouchStringCell("MNU_shop", "name", 0x10);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->switchKindPane(0);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->setKindContent(reinterpret_cast<char*>(msg), 0);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->applyKind(1);
-                reinterpret_cast<CSysWin*>((void*)(p + 0x4e8))->openPhase1();
-                ((CBaseCur*)((p + 0x70)))->SetVisible(0);
+                mSysWin4E8.switchKindPane(0);
+                mSysWin4E8.setKindContent(reinterpret_cast<char*>(msg), 0);
+                mSysWin4E8.applyKind(1);
+                mSysWin4E8.openPhase1();
+                mCur07.SetVisible(0);
             }
         }
     }
 }
 // Handle sub-object activation.
 void CItemBoxGrid::ShowSubMenuCur() {
-    u8* p = (u8*)this;
-    if (!((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) return;
+    if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
     this->field_58 = 7;
     u8 temp[16];
-    GridSubMenu_GetCursorPos(temp, (CItemBoxGridSubMenu*)(p + 0x418));
-    ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
-    ((CBaseCur*)(p + 0xa0))->SetVisible(1);
+    GridSubMenu_GetCursorPos(temp, &mSubMenu);
+    mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+    mCur18.SetVisible(1);
 }
 
 
 void CItemBoxGrid::DispatchSubmenuConfirm() {
     void* self = this; // noinline: dispatch table calls keep `bl`
     u8* p = (u8*)self;
-    if (!((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_IsOpenedFlag()) return;
-    *(u32*)(p + 0x58) = 3;
-    if ((GridSubMenu_GetOptionCount(p + 0x418) & 0xFF) == 2) {
+    if (!mSubMenu.GridSubMenu_IsOpenedFlag()) return;
+    field_58 = 3;
+    if ((GridSubMenu_GetOptionCount(&mSubMenu) & 0xFF) == 2) {
         // Confirmed: dispatch on the selected cell's category byte.
         s32 val = (s8)this->field_6F;
-        if (p[val + 0x62] == 0xa) {
+        if (field_62[val] == 0xa) {
         // Category 0xa cell: feed the picked item kind into the exchange view.
         u8* sub = p + 0x54c;
-        u8 entry = p[0x525] * 10 + p[0x524];
+        u8 entry = field_525 * 10 + field_524;
         u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
         setPresentAnimText(p + 0x468, kind & 0xFFFF);
-        openPresentWin(p + 0x468);
-        *(u32*)(p + 0x58) = 0xf;
-        p[0x528] = 1;
+        openPresentWin(&mPresentWin);
+        field_58 = 0xf;
+        field_528 = 1;
         return;
     }
-    if (p[val + 0x62] == 0xd) {
+    if (field_62[val] == 0xd) {
         // Category 0xd cell: collect-per-character confirmation dialog.
         u8* sub = p + 0x54c;
-        u8 entry = p[0x525] * 10 + p[0x524];
+        u8 entry = field_525 * 10 + field_524;
         u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)entry);
         BdatGetItemType(kind & 0xFFFF);
         u32 kindShort = BdatGetItemId(kind & 0xFFFF);
@@ -4255,122 +4211,115 @@ void CItemBoxGrid::DispatchSubmenuConfirm() {
             msg = (char*)BdatTouchStringCell("MNU_battle", "name", 0x42);
         }
 
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->switchKindPane(showDetail);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->setKindContent(reinterpret_cast<char*>((u32)msg), reinterpret_cast<char*>((u32)subMsg));
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->applyKind(1);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->openPhase1();
-        *(u32*)(p + 0x58) = 0x12;
-        p[0x528] = 0;
+        mSysWin4E8.switchKindPane(showDetail);
+        mSysWin4E8.setKindContent(reinterpret_cast<char*>((u32)msg), reinterpret_cast<char*>((u32)subMsg));
+        mSysWin4E8.applyKind(1);
+        mSysWin4E8.openPhase1();
+        field_58 = 0x12;
+        field_528 = 0;
         return;
         }
         // Other categories: nothing to confirm.
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
-        p[0x528] = 0;
+        mCur07.SetVisible(1);
+        field_528 = 0;
         return;
     }
     // Confirmation pending/not given: pop the notice dialog once.
-    if (p[0x541]) {
-        p[0x541] = 0;
-        *(u32*)(p + 0x58) = 0x12;
+    if (field_541) {
+        field_541 = 0;
+        field_58 = 0x12;
         void* msg = BdatTouchStringCell("MNU_shop", "name", 0x10);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->switchKindPane(0);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->setKindContent(reinterpret_cast<char*>((u32)msg), 0);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->applyKind(1);
-        reinterpret_cast<CSysWin*>(p + 0x4e8)->openPhase1();
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
+        mSysWin4E8.switchKindPane(0);
+        mSysWin4E8.setKindContent(reinterpret_cast<char*>((u32)msg), 0);
+        mSysWin4E8.applyKind(1);
+        mSysWin4E8.openPhase1();
+        mCur07.SetVisible(0);
     } else {
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
+        mCur07.SetVisible(1);
     }
-    p[0x528] = 0;
+    field_528 = 0;
 }
 
 // Handle sub-object activation with copy.
 void CItemBoxGrid::ShowExchangeCur() {
-    u8* p = (u8*)this;
-    if (!((CExchangeWin*)(p + 0x440))->getField27()) return;
+    if (!mExchangeWin.getField27()) return;
     this->field_58 = 0xd;
-    ((CBaseCur*)(p + 0xa0))->SetVisible(1);
+    mCur18.SetVisible(1);
     u8 temp[16];
-    u8 val529 = p[0x529];
+    u8 val529 = field_529;
     ExWin_CopyPanePair(temp, &mExchangeWin, val529);
-    reinterpret_cast<CBaseCur*>(p + 0xa0)->setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+    mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
 }
 
 // Check if sub-obj is active; set state to 3 and clear flag.
 void CItemBoxGrid::FinishExchange() {
-    u8* p = (u8*)this;
-    if (((CExchangeWin*)(p + 0x440))->getField27()) {
+    if (mExchangeWin.getField27()) {
         this->field_58 = 3;
-        p[0x528] = 0;
+        field_528 = 0;
     }
 }
 
 // Handle sub-object activation (variant).
 void CItemBoxGrid::ShowPresentCur() {
-    u8* p = (u8*)this;
-    if (!isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) return;
+    if (!isPresentSettled(&mPresentWin)) return;
     this->field_58 = 0x10;
     u8 temp[16];
-    getPresentPaneWorldPos((nw4r::math::VEC3*)temp, reinterpret_cast<CPresentWin*>(p + 0x468));
-    ((CBaseCur*)(p + 0xd0))->setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
-    ((CBaseCur*)(p + 0xd0))->SetVisible(1);
+    getPresentPaneWorldPos((nw4r::math::VEC3*)temp, &mPresentWin);
+    mCur11.setRootPaneTranslate((const nw4r::math::VEC3*)(temp));
+    mCur11.SetVisible(1);
 }
 
 // Check if sub-obj is active; set state to 3 and clear flag.
 void CItemBoxGrid::FinishPresent() {
-    u8* p = (u8*)this;
-    if (isPresentSettled(reinterpret_cast<CPresentWin*>(p + 0x468))) {
+    if (isPresentSettled(&mPresentWin)) {
         this->field_58 = 3;
-        p[0x528] = 0;
+        field_528 = 0;
     }
 }
 
 // Check system window; if active, set state and call helpers.
 void CItemBoxGrid::OnSysWinOpen() {
-    u8* p = (u8*)this;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isActive()) {
+    if (mSysWin4AC.isActive()) {
         this->field_58 = 0x16;
-        ((CBaseCur*)(p + 0xa0))->SetVisible(1);
+        mCur18.SetVisible(1);
         UpdateCursors();
     }
 }
 
 // Handle system window state change.
 void CItemBoxGrid::HandleSysWinOK() {
-    u8* p = (u8*)this;
-    if (!reinterpret_cast<CSysWin*>(p + 0x4ac)->isActive()) return;
+    if (!mSysWin4AC.isActive()) return;
     if (!this->field_540) {
         u8 idx = this->field_6F;
         u8 cat = this->field_62[(s8)idx];
         u32 diff = cat - 2;
         if (diff <= 7) {
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetArrowVisible(0);
+            mNumSelect.SetArrowVisible(0);
         } else {
-            reinterpret_cast<CNumSelect*>(p + 0x3e4)->SetArrowVisible(1);
+            mNumSelect.SetArrowVisible(1);
         }
-        reinterpret_cast<CNumSelect*>(p + 0x3e4)->Open();
+        mNumSelect.Open();
         this->field_58 = 0x18;
         this->field_528 = 1;
     } else {
         this->field_58 = 3;
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
+        mCur07.SetVisible(1);
         UpdateCursors();
     }
 }
 
 // Handle system window activation.
 void CItemBoxGrid::FinishSysWin() {
-    u8* p = (u8*)this;
-    if (!reinterpret_cast<CSysWin*>(p + 0x4e8)->isActive()) return;
+    if (!mSysWin4E8.isActive()) return;
     this->field_58 = 3;
-    if (!p[0x542] && !p[0x544]) {
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
+    if (!field_542 && !field_544) {
+        mCur07.SetVisible(1);
     }
-    if (!p[0x544]) {
+    if (!field_544) {
         UpdateCursors();
     }
-    if (p[0x544]) {
-        ((CBaseCur*)(p + 0xa0))->SetVisible(1);
+    if (field_544) {
+        mCur18.SetVisible(1);
     }
 }
 
@@ -4401,7 +4350,6 @@ store:
 // override when bt is set, and finally the shared sprintf + PaneSetTexPaletteByName
 // show.
 void CItemBoxGrid::ShowCellIcon(u32 kind, void* item, u16 idx, u32 bt) {
-    u8* p = (u8*)this;
     void* obj = item ? item : 0;
     u32 msgId = 0;
     if (obj) {
@@ -4516,7 +4464,6 @@ done:
 // +0x3C accessor's default label when the lookup yields nothing, then a kind
 // name-table fallback, and finally the shared sprintf + PaneSetTexPaletteByName show.
 void CItemBoxGrid::ShowCellBadge(u32 kind, void* item, u16 idx) {
-    u8* p = (u8*)this;
     void* obj = item ? item : 0;
     u32 msgId = 0;
     if (obj) {
@@ -4630,7 +4577,6 @@ done_item:
 // -O4,s: retail keeps a stmw r29 block save.
 void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
     void* it = (item != 0) ? item : 0;
-    u8* p = (u8*)this;
     char nameBuf[0x20];
     char msgBuf[0x20];
     sprintf(nameBuf, "txt_num%02d", idx + 1);
@@ -4673,7 +4619,6 @@ void CItemBoxGrid::SetCellCaption(s8 kind, void* item, u16 idx) {
 // flag-driven overlay labels), then hand the buffer to the layout via
 // PaneSetTexPaletteByName.
 void CItemBoxGrid::ShowCellCount(u32 kind, void* flag2, void* flag3, u32 idx) {
-    u8* p = (u8*)this;
     char buf[0x20];
     sprintf(buf, "pic_eq%02d", idx + 1);
 
@@ -4712,7 +4657,6 @@ void CItemBoxGrid::ShowCellCount(u32 kind, void* flag2, void* flag3, u32 idx) {
 // the exit (cases 0 and 1 skip the label lookup buffer), slots 2..13 map to
 // the twelve label formats 0x40b..0x4f2.
 void CItemBoxGrid::SetTabHeader(int cat, int idx) {
-    u8* p = (u8*)this;
     char buf[32];
     char tmp[32];
     int result;
@@ -4747,7 +4691,6 @@ void CItemBoxGrid::SetTabHeader(int cat, int idx) {
 
 // Format text and set on layout pane.
 void CItemBoxGrid::SetCellMarkVis(bool val, u32 idx) {
-    u8* p = (u8*)this;
     char buf[32];
     sprintf(buf, "pic_slct%02d", idx + 1);
     nw4r::lyt::Layout* obj = this->field_44;
@@ -4763,7 +4706,6 @@ void CItemBoxGrid::SetCellMarkVis(bool val, u32 idx) {
 // plain -O4 shape, so keep exactly six long-lived values (cat, isOtherTab,
 // i, isCurTab, string base, self).
 void CItemBoxGrid::RefreshCategoryTabs() {
-    u8* p = (u8*)this;
     bool isCurTab;
     u32 i;
     for (i = 0; i < 12; i++) {
@@ -4774,7 +4716,7 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         sprintf(buf2, (const char*)"pic_tbbcof%02d", tabNum);
         isCurTab = false;
         bool isOtherTab = false;
-        u8 cat = p[(u8)i + 0x62];        if (cat != 0) {
+        u8 cat = field_62[(u8)i];        if (cat != 0) {
             if ((u8)i == (s8)this->field_6F) {
                 isCurTab = true;
                 isOtherTab = false;
@@ -4783,17 +4725,17 @@ void CItemBoxGrid::RefreshCategoryTabs() {
                 isOtherTab = true;
             }
             if ((u32)(cat - 4) <= 4 || (s32)cat == 2 || (s32)cat == 0xb) {
-                PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(void**)(p + 0x44)), buf1, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-                PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(void**)(p + 0x44)), buf2, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+                PaneMatSetTevColorsByName(field_44, buf1, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+                PaneMatSetTevColorsByName(field_44, buf2, &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
             } else {
-                PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(void**)(p + 0x44)), buf1, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-                PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(void**)(p + 0x44)), buf2, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+                PaneMatSetTevColorsByName(field_44, buf1, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+                PaneMatSetTevColorsByName(field_44, buf2, &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
             }
         }
-        void* pane = *(void**)(*(u32*)(p + 0x44) + 0x10);
+        void* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* t1 = ((nw4r::lyt::Pane*)pane)->FindPaneByName(buf1, 1);
         setPaneVisible(t1, isCurTab);
-        pane = *(void**)(*(u32*)(p + 0x44) + 0x10);
+        pane = field_44->GetRootPane();
         nw4r::lyt::Pane* t2 = ((nw4r::lyt::Pane*)pane)->FindPaneByName(buf2, 1);
         setPaneVisible(t2, isOtherTab);
         SetTabHeader(cat, (u8)i);
@@ -4826,8 +4768,8 @@ void CItemBoxGrid::RebuildGridCat() {
     RebuildGridUI();
     RefreshSelectedCellText();
     func_801D0BD8();
-    if (((CItemBoxInfo*)(p + 0x1d8))->GetState() != 0) {
-        ((CItemBoxInfo*)(p + 0x1d8))->HidePanes(this->field_62[(s8)this->field_6F]);
+    if (mInfo.GetState() != 0) {
+        mInfo.HidePanes(this->field_62[(s8)this->field_6F]);
     }
 }
 
@@ -4840,11 +4782,10 @@ void CItemBoxGrid::RebuildGridUI() {
     // (rows gets the highest register, sub/this the middle ones).
     u32 rows;
     CItemBoxGridFull* sub;
-    u8* p = (u8*)this;
-    sub = (CItemBoxGridFull*)(p + 0x54c);
+    sub = &mGrid;
     rows = ((CItemBoxGridFull*)(sub))->CalcGridRowCount();
     if ((u8)rows > 1) {
-        void* pane = *(void**)(*(u32**)(p + 0x44) + 4);
+        void* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName((char*)"nul_pg", 1);
         setPaneVisible(ret, 1);
         u32 visRows = rows & 0xFF;
@@ -4852,19 +4793,19 @@ void CItemBoxGrid::RebuildGridUI() {
         for (i = 0; i < 10; i++) {
             char buf[32];
             sprintf(buf, (char*)"pic_pghole%02d", i + 1);
-            void* pane2 = *(void**)(*(u32**)(p + 0x44) + 4);
+            void* pane2 = field_44->GetRootPane();
             nw4r::lyt::Pane* ret2 = ((nw4r::lyt::Pane*)pane2)->FindPaneByName(buf, 1);
             // visible while i < visRows (borrow trick)
             setPaneVisible(ret2, ((u32)i - visRows) >> 31);
         }
         u8 pageDisp = (u8)(sub->field_2804 + 1);
-        setLayoutTextBoxNumber(*(nw4r::lyt::Layout**)(p + 0x44), (char*)"txt_pg00", pageDisp);
-        void* pane3 = *(void**)(*(u32**)(p + 0x44) + 4);
+        setLayoutTextBoxNumber(field_44, (char*)"txt_pg00", pageDisp);
+        void* pane3 = field_44->GetRootPane();
         void* ret3 = ((nw4r::lyt::Pane*)pane3)->FindPaneByName((char*)"pic_pghole_on", 1);
         float v[3];
-        v[0] = *(float*)(p + 0x534);
-        v[1] = *(float*)(p + 0x538);
-        v[2] = *(float*)(p + 0x53c);
+        v[0] = mPageHoleBasePos.x;
+        v[1] = mPageHoleBasePos.y;
+        v[2] = mPageHoleBasePos.z;
         float step = 16.0f;
         // Hand-built 0x43300000 conversions (signed page term via xoris,
         // unsigned row deficit direct) so the only pool refs are retail's
@@ -4884,7 +4825,7 @@ void CItemBoxGrid::RebuildGridUI() {
         v[0] += offset;
         copyVEC3((u8*)&((nw4r::lyt::Pane*)ret3)->GetTranslate(), v);
     } else {
-        void* pane = *(void**)(*(u32**)(p + 0x44) + 4);
+        void* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName((char*)"nul_pg", 1);
         setPaneVisible(ret, 0);
     }
@@ -4892,7 +4833,7 @@ void CItemBoxGrid::RebuildGridUI() {
     for (i = 0; i < 3; i++) {
         char buf[32];
         sprintf(buf, (char*)"pic_hole%02d", i + 1);
-        void* pane = *(void**)(*(u32**)(p + 0x44) + 4);
+        void* pane = field_44->GetRootPane();
         nw4r::lyt::Pane* ret = ((nw4r::lyt::Pane*)pane)->FindPaneByName(buf, 1);
         if (ret) {
             u8 max = (u8)((CItemBoxGridFull*)((char*)sub))->LookupIndexedByte();
@@ -4922,57 +4863,57 @@ void CItemBoxGrid::RebuildGridUI() {
 // "no selection" rows (-1/-2).
 void CItemBoxGrid::RefreshSelectedCellText() {
     u8* p = (u8*)this;
-    CItemBoxGridFull* sub = (CItemBoxGridFull*)(p + 0x54c);
-    s8 row = (s8)p[0x525];
-    s8 idx = (s8)(p[0x524] + p[0x525] * 10);
+    CItemBoxGridFull* sub = &mGrid;
+    s8 row = field_525;
+    s8 idx = (s8)(field_524 + field_525 * 10);
     if (row == -1) {
         char* val = (char*)GetCatLabelMsg();
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_name", val, 0);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_comment", (char*)"", 0);
+        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_name", val, 0);
+        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_comment", (char*)"", 0);
     } else if (row == -2) {
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_name", (char*)"", 0);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_comment", (char*)"", 0);
+        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_name", (char*)"", 0);
+        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_comment", (char*)"", 0);
     } else {
         char* name = (char*)((CItemBoxGridFull*)(sub))->FormatCellName((u16)(u8)idx);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_name", name, 0);
+        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_name", name, 0);
         char* str = ((CItemBoxGridFull*)(sub))->FormatCellItemName((u16)(u8)idx);
-        LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_comment", str, *(u32*)(p + 0x5c));
+        LayoutSetTextBoxFmtValue(field_44, (char*)"txt_comment", str, *(u32*)(p + 0x5c));
     }
     u32 qty;
-    if (p[0x527] == 2) {
+    if (field_527 == 2) {
         void* obj = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)(u8)idx);
         u32 kind = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)(u8)idx);
         ((CItemBoxGridFull*)(sub))->CheckCellState((u16)(u8)idx);  // result unused in retail
-        if ((s8)p[0x525] > -1)
-            qty = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(kind & 0xFFFF, (void*)obj, *(u16*)(p + 0x52a));
+        if (field_525 > -1)
+            qty = ((CItemBoxGridFull*)(sub))->GetScaledItemValue(kind & 0xFFFF, (void*)obj, field_52A);
         else
             qty = 0;
     } else {
-        if ((s8)p[0x525] > -1)
+        if (field_525 > -1)
             qty = ((CItemBoxGridFull*)(sub))->GetCellSellPrice((u16)(u8)idx);
         else
             qty = 0;
     }
     char buf[0x30];
     sprintf(buf, (const char*)"%d%s", qty, (char*)BdatTouchStringCell("MNU_item", "name", 3));
-    LayoutSetTextBoxText((nw4r::lyt::Layout*)*(u32**)(p + 0x44), (char*)"txt_buyvalue02", buf, 0);
-    if (((CItemBoxInfo*)(p + 0x1d8))->GetState()) {
+    LayoutSetTextBoxText(field_44, (char*)"txt_buyvalue02", buf, 0);
+    if (mInfo.GetState()) {
         u32 kind2;
-        if ((s8)p[0x525] > -1) {
+        if (field_525 > -1) {
             void* obj2 = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellItemPtr((u16)(u8)idx);
             kind2 = ((CItemBoxGridFull*)((CItemBoxGridFull*)sub))->GetCellKind((u16)(u8)idx) & 0xFFFF;
-            ((CItemBoxInfo*)((void*)(p + 0x1d8)))->SetItem(kind2, obj2, 1);
+            mInfo.SetItem(kind2, obj2, 1);
         } else {
-            ((CItemBoxInfo*)((void*)(p + 0x1d8)))->SetItem(0, 0, 1);
+            mInfo.SetItem(0, 0, 1);
         }
         u32 val2;
-        if ((s8)p[0x525] > -1)
+        if (field_525 > -1)
             val2 = ((CItemBoxGridFull*)(sub))->FormatCellName((u16)(u8)idx);
         else
             val2 = 0;
-        ((CItemBoxInfo*)(p + 0x1d8))->SetNamedText(1, (char*)val2);
+        mInfo.SetNamedText(1, (char*)val2);
         // Right-to-left evaluation: retail calls C6840 first.
-        ((CItemBoxInfo*)(p + 0x1d8))->SetCounts(((CItemBoxGridFull*)(sub))->CountMarkedCells() & 0xFF, ((CItemBoxGridFull*)(sub))->GetCategoryCap() & 0xFF);
+        mInfo.SetCounts(((CItemBoxGridFull*)(sub))->CountMarkedCells() & 0xFF, ((CItemBoxGridFull*)(sub))->GetCategoryCap() & 0xFF);
     }
 }
 
@@ -4980,14 +4921,13 @@ void CItemBoxGrid::RefreshSelectedCellText() {
 // (wrapping around the page count at +0x6e) and refreshes the 12 overlay
 // panes with the colour pair matching the current category.
 void CItemBoxGrid::MoveTabPage(int val) {
-    u8* p = (u8*)this;
     u8 buf[2];
     buf[0] = this->field_6F;
     s8 v = (s8)this->field_6F;
     buf[1] = (u8)((val != 0) ? v + 1 : v - 1);
     if ((s8)buf[1] < 0) {
-        buf[1] = p[0x6e] - 1;
-    } else if ((s8)buf[1] >= p[0x6e]) {
+        buf[1] = field_6E - 1;
+    } else if ((s8)buf[1] >= field_6E) {
         buf[1] = 0;
     }
     for (u32 i = 0; i < 2; i++) {
@@ -4998,7 +4938,7 @@ void CItemBoxGrid::MoveTabPage(int val) {
         bool isCurTab = false;
         s32 idx = (s8)buf[(u8)i];
         bool isOtherTab = false;
-        if (p[0x62 + idx] != 0) {
+        if (field_62[idx] != 0) {
             if (idx == (s8)this->field_6F) {
                 isCurTab = true;
                 isOtherTab = false;
@@ -5007,39 +4947,39 @@ void CItemBoxGrid::MoveTabPage(int val) {
                 isOtherTab = true;
             }
         }
-        setPaneVisible(((nw4r::lyt::Pane*)*(void**)(*(u32*)(p + 0x44) + 0x10))->FindPaneByName(pane1, 1), isCurTab);
-        setPaneVisible(((nw4r::lyt::Pane*)*(void**)(*(u32*)(p + 0x44) + 0x10))->FindPaneByName(pane2, 1), isOtherTab);
+        setPaneVisible(field_44->GetRootPane()->FindPaneByName(pane1, 1), isCurTab);
+        setPaneVisible(field_44->GetRootPane()->FindPaneByName(pane2, 1), isOtherTab);
     }
     {
         u8 cat = this->field_62[(s8)this->field_6F];
         if ((u32)(cat - 4) <= 4 || (s32)cat == 2 || (s32)cat == 0xB) {
             // Layout pointer re-derived per call: PaneMatSetTevColorsByName clobbers
             // memory, so MWCC reloads *(p+0x44) before every call.
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco00", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco04", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco05", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco06", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco07", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco08", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco00", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco04", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco05", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco06", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco07", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco08", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_hole01", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_hole02", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_hole03", &itemBoxGrid_slotLabelDownTop, &itemBoxGrid_slotLabelDownBottom);
         } else {
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco00", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco04", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco05", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco06", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco07", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_bxbco08", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
-            PaneMatSetTevColorsByName((nw4r::lyt::Layout*)(*(u32*)(p + 0x44)), "pic_hole03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco00", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco04", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco05", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco06", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco07", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_bxbco08", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_hole01", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_hole02", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
+            PaneMatSetTevColorsByName(field_44, "pic_hole03", &itemBoxGrid_slotLabelUpTop, &itemBoxGrid_slotLabelUpBottom);
         }
     }
 }
@@ -5049,25 +4989,24 @@ void CItemBoxGrid::MoveTabPage(int val) {
 // cell's pane position (AccumPaneWorldPos), scale its x by the label pane's
 // +0x44 factor, and drive the +0x70/+0xb8 cursors with it.
 void CItemBoxGrid::UpdateCursors() {
-    u8* p = (u8*)this;
     nw4r::math::VEC3 posT2;
     nw4r::math::VEC3 posT1;
     nw4r::math::VEC3 posDef;
     nw4r::math::VEC3 posWin;
-    if (reinterpret_cast<CSysWin*>(p + 0x4ac)->isOpened()) {
-        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&posWin), reinterpret_cast<CSysWin*>((void*)(p + 0x4ac)), p[0x540]);
-        ((CBaseCur*)(p + 0xa0))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posWin));
+    if (mSysWin4AC.isOpened()) {
+        CSysWin::getPaneScreenPos(reinterpret_cast<nw4r::math::VEC3*>(&posWin), &mSysWin4AC, field_540);
+        mCur18.setRootPaneTranslate((const nw4r::math::VEC3*)(&posWin));
         return;
     }
-    s8 idx = (s8)p[0x525];
+    s8 idx = field_525;
     if (idx == -2) {
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName("nul_button", 1);
         AccumPaneWorldPos(&posT2, (nw4r::lyt::Pane*)((void*)t1));
         nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posT2.x = posT2.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
-        ((CBaseCur*)(p + 0xb8))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posT2));
-        ((CBaseCur*)(p + 0x70))->SetVisible(0);
-        ((CBaseCur*)(p + 0xb8))->SetVisible(1);
+        mCur16.setRootPaneTranslate((const nw4r::math::VEC3*)(&posT2));
+        mCur07.SetVisible(0);
+        mCur16.SetVisible(1);
         return;
     }
     if (idx == -1) {
@@ -5077,21 +5016,21 @@ void CItemBoxGrid::UpdateCursors() {
         AccumPaneWorldPos(&posT1, (nw4r::lyt::Pane*)((void*)t1));
         nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posT1.x = posT1.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
-        ((CBaseCur*)(p + 0x70))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posT1));
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
-        ((CBaseCur*)(p + 0xb8))->SetVisible(0);
+        mCur07.setRootPaneTranslate((const nw4r::math::VEC3*)(&posT1));
+        mCur07.SetVisible(1);
+        mCur16.SetVisible(0);
         return;
     }
     {
         char str[32];
-        sprintf(str, "pic_icon%02d", (s8)p[0x524] + idx * 10 + 1);
+        sprintf(str, "pic_icon%02d", (s8)field_524 + idx * 10 + 1);
         nw4r::lyt::Pane* t1 = this->field_44->GetRootPane()->FindPaneByName(str, 1);
         AccumPaneWorldPos(&posDef, (nw4r::lyt::Pane*)((void*)t1));
         nw4r::lyt::Pane* t2 = this->field_44->GetRootPane()->FindPaneByName("nul_proportion", 1);
         posDef.x = posDef.x * ((const nw4r::lyt::Pane*)t2)->GetScale().x;
-        ((CBaseCur*)(p + 0x70))->setRootPaneTranslate((const nw4r::math::VEC3*)(&posDef));
-        ((CBaseCur*)(p + 0x70))->SetVisible(1);
-        ((CBaseCur*)(p + 0xb8))->SetVisible(0);
+        mCur07.setRootPaneTranslate((const nw4r::math::VEC3*)(&posDef));
+        mCur07.SetVisible(1);
+        mCur16.SetVisible(0);
     }
 }
 
@@ -5415,15 +5354,15 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     mtl::ALLOC_HANDLE allocHandle = CLibLayout::getAllocHandle();
     void* tpMem = mtl::MemManager::allocate(0x858, allocHandle);
     if (tpMem != NULL) __ct__CTagProcessor(tpMem);
-    *(void**)(p + 0x5c) = tpMem;
+    field_5C = tpMem;
     nw4r::lyt::ArcResourceAccessor* arcRes = CLibLayout::createArcResourceAccessor();
-    *(nw4r::lyt::ArcResourceAccessor**)(p + 0x3c) = arcRes;
+    field_3C = arcRes;
     arcRes->Attach(fileBuf, "arc");
-    buildLayout((nw4r::lyt::Layout**)(p + 0x44), arcRes, "mf02_box01_box.brlyt");
-    nw4r::lyt::Layout* layout = *(nw4r::lyt::Layout**)(p + 0x44);
-    bindLayoutAnimTransform(layout, (nw4r::lyt::AnimTransform**)(p + 0x48), arcRes, (char*)"mf02_box01_box_in.brlan");
-    bindLayoutAnimTransform(layout, (nw4r::lyt::AnimTransform**)(p + 0x4c), arcRes, (char*)"mf02_box01_box_in_info.brlan");
-    bindLayoutAnimTransform(layout, (nw4r::lyt::AnimTransform**)(p + 0x50), arcRes, (char*)"mf02_box01_box_slct.brlan");
+    buildLayout(&field_44, arcRes, "mf02_box01_box.brlyt");
+    nw4r::lyt::Layout* layout = field_44;
+    bindLayoutAnimTransform(layout, &field_48, arcRes, (char*)"mf02_box01_box_in.brlan");
+    bindLayoutAnimTransform(layout, &field_4C, arcRes, (char*)"mf02_box01_box_in_info.brlan");
+    bindLayoutAnimTransform(layout, &field_50, arcRes, (char*)"mf02_box01_box_slct.brlan");
     // Pane lookups go through the layout's root pane.
     nw4r::lyt::Pane* paneHost = layout->GetRootPane();
     void* font = CDeviceFont::getFontInfo(1, layout);
@@ -5441,9 +5380,9 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     }
     setLayoutTextBoxFont(layout, (char*)"txt_buyvalue02", screenH);
     // Initial animation visibility: only the 0x48 transform starts shown.
-    (layout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)*(void**)(p + 0x4c), 0);
-    (layout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)*(void**)(p + 0x50), 0);
-    (layout)->SetAnimationEnable((nw4r::lyt::AnimTransform*)*(void**)(p + 0x48), 1);
+    (layout)->SetAnimationEnable(field_4C, 0);
+    (layout)->SetAnimationEnable(field_50, 0);
+    (layout)->SetAnimationEnable(field_48, 1);
     layout->Animate(0);
     BuildSlotItemLists(0);
     // Bind the tag processor to the message pane.
@@ -5473,17 +5412,17 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         }
     }
     // Hide the icons that do not apply to this box mode.
-    if (p[0x527] != 1) {
+    if (field_527 != 1) {
         nw4r::lyt::Pane* iconPane = paneHost->FindPaneByName((char*)"txt_buyvalue01", 1);
         setPaneVisible(iconPane, 0);
-        if (p[0x527] != 2) {
+        if (field_527 != 2) {
             nw4r::lyt::Pane* iconPane2 = paneHost->FindPaneByName((char*)"txt_buyvalue02", 1);
             setPaneVisible(iconPane2, 0);
         }
     }
     // Snapshot the cursor pane's initial translation.
     void* posPane = paneHost->FindPaneByName((char*)"pic_pghole10", 1);
-    copyVEC3(p + 0x534, (u8*)&((nw4r::lyt::Pane*)posPane)->GetTranslate());
+    copyVEC3(&mPageHoleBasePos, (u8*)&((nw4r::lyt::Pane*)posPane)->GetTranslate());
     // Snapshot both cursor colour states into the global colour tables.
     GXColorS10 colA = PaneMatGetS16QuadByName(layout, "pic_tbbcof01", 0);
     CopyVec4s(&itemBoxGrid_slotLabelNeutralTop, &colA);
@@ -5501,25 +5440,25 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     itemBoxGrid_slotValueUpTop.a = colAW;
     itemBoxGrid_slotValueUpBottom.a = colBW;
     // Build each cursor from a stack temporary handed to the attach helper.
-    *reinterpret_cast<CCur07*>(p + 0x70) = CCur07((nw4r::lyt::ArcResourceAccessor*)*(void**)(p + 0x3c));
-    ((CBaseCur*)(p + 0x70))->initLayout();
-    *reinterpret_cast<CCur09*>(p + 0x88) = CCur09((nw4r::lyt::ArcResourceAccessor*)*(void**)(p + 0x3c));
-    ((CBaseCur*)(p + 0x88))->initLayout();
+    *&mCur07 = CCur07(field_3C);
+    mCur07.initLayout();
+    *&mCur09 = CCur09(field_3C);
+    mCur09.initLayout();
     // Cursor-09 move bounds.
     CibgVec3 vecMin;
     code80135FDC_setVec3((nw4r::math::VEC3*)((float*)&vecMin), -56.0f, -68.0f, 0.0f);
     CibgVec3 vecMax;
     code80135FDC_setVec3((nw4r::math::VEC3*)((float*)&vecMax), lbl_eu_80667F98, -68.0f, 0.0f);
-    ((CCur09*)(p + 0x88))->SetTwoPanes(reinterpret_cast<const nw4r::math::VEC3*>(&vecMax),
+    mCur09.SetTwoPanes(reinterpret_cast<const nw4r::math::VEC3*>(&vecMax),
                                        reinterpret_cast<const nw4r::math::VEC3*>(&vecMin));
-    *reinterpret_cast<CCur18*>(p + 0xa0) = CCur18(CUICfManager_getArcResourceAccessor());
-    ((CBaseCur*)(p + 0xa0))->initLayout();
-    *reinterpret_cast<CCur16*>(p + 0xb8) = CCur16((nw4r::lyt::ArcResourceAccessor*)*(void**)(p + 0x3c));
-    ((CBaseCur*)(p + 0xb8))->initLayout();
-    *reinterpret_cast<CCur11*>(p + 0xd0) = CCur11((nw4r::lyt::ArcResourceAccessor*)*(void**)(p + 0x3c));
-    ((CBaseCur*)(p + 0xd0))->initLayout();
+    *&mCur18 = CCur18(CUICfManager_getArcResourceAccessor());
+    mCur18.initLayout();
+    *&mCur16 = CCur16(field_3C);
+    mCur16.initLayout();
+    *&mCur11 = CCur11(field_3C);
+    mCur11.initLayout();
     initPresentWin(p + 0x468, *(void**)(p + 0x3c));
-    ((CItemBoxGridSubMenu*)(p + 0x418))->GridSubMenu_InitLayout(*(nw4r::lyt::ArcResourceAccessor**)(p + 0x3c));
+    mSubMenu.GridSubMenu_InitLayout(field_3C);
     // Group colour snapshot for the grid cells.
     void* grpPane = paneHost->FindPaneByName((char*)"txt_num01", 1);
     if (grpPane != NULL) {
@@ -5536,14 +5475,14 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
     }
     char* msgD = BdatTouchStringCell("MNU_item", "name", 7);
     LayoutSetTextBoxFmtValue(layout, (char*)"txt_button00", msgD, 0);
-    if (p[0x527] != 4) {
+    if (field_527 != 4) {
         nw4r::lyt::Pane* iconPane3 = paneHost->FindPaneByName((char*)"nul_button", 1);
         setPaneVisible(iconPane3, 0);
         LayoutSetTextBoxFmtValue(layout, (char*)"txt_button00", (char*)"", 0);
     }
     // Mode 2 (party members): the first member with the relevant skill gets
     // a highlight fade-in driven by PaneMatSetTevColorsByName with inline colour blocks.
-    if (p[0x527] == 2) {
+    if (field_527 == 2) {
         u8 cnt = code80135FDC_getByte_64077();
         u8 j;
         for (j = 0; j < cnt; j++) {
@@ -5579,7 +5518,7 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         fileData[1] = 0;
         mtl::MemManager::setMemInitFlag(false);
         nw4r::lyt::ArcResourceAccessor* arcRes = CLibLayout::createArcResourceAccessor();
-        *(nw4r::lyt::ArcResourceAccessor**)(p + 0x40) = arcRes;
+        field_40 = arcRes;
         arcRes->Attach(fileBuf, "arc");
         *(u32*)(p + 0x2c) = 0;
         mRegion18.validateHeap();
@@ -5603,10 +5542,10 @@ bool CItemBoxGrid::OnFileEvent(CEventFile* pEventFile) {
         u32* fileData = *(u32**)(p + 0x34);
         void* data = (void*)fileData[1];
         fileData[1] = 0;
-        *(void**)(p + 0x38) = data;
+        field_38 = data;
         Bdat_GetTable_AA34();
         if (getFP("MNU_skill") == NULL)
-            CBdat::setBdatEntry(5, *(void**)(p + 0x38));
+            CBdat::setBdatEntry(5, field_38);
         itemBoxGrid_shopItemIdTable = (u32)getFP("MNU_skill");
         *(u32*)(p + 0x34) = 0;
         return 1;

@@ -1319,3 +1319,13 @@ What stage 3 leaves, and why:
   and the weak `~CScnItem` copy in CScnItemCameraNw4r (CScnItem stage 1). Accepted with this
   checkpoint; both stay on the regain list. land's last_snapshot was also stale; this landing used a
   HEAD-tree snapshot via `--baseline`.
+- CItemBoxGrid (2026-12-09): the ITM_wpnlist sorts are `SortGridByAttLev`/`SortGridByGrdRate` (same
+  reloaded `void* wpn` shape as CEquipItemBox). Most of the `u8* p = (u8*)this` raw offsets are now
+  members (byte-identical per function, checked with a per-symbol .o compare); `field_58` is s32.
+  TickItemBoxGrid matched once it used `mInfo.mPage`'s inline GetKind/SelectFirstSlot, and its
+  `BdatGetPtrDirect(*(u32*)tbl, ...)` double dereference was a real bug (retail passes the pointer).
+  Open: the GridMoveCursor* functions and the CItemBoxGridSubMenu/CItemBoxPage helpers share one
+  `u8* sub` for the grid and the page as a colouring hack. `ArrayGet12`/`CopyTabSlotVec` (global,
+  used by CItemBoxLine/CEquipItemBox too) have CItemBoxPage::GetItemId/GetPos bodies; check whether
+  they are out-of-line inline members before renaming. The unit's .text is still 0x104 short, so
+  matching functions read ◇.

@@ -208,8 +208,8 @@ public:
     void GroupBySlotAlt(u32 target);
     void SortGridByValue();
     void SortGridBySlotStatus();
-    void SortGridByKindName();
-    void SortGridByKindNameAlt();
+    void SortGridByAttLev();
+    void SortGridByGrdRate();
     void GroupByCapKey(u32 target);
     void SortGridByMsgKeyDesc();
     void GroupByKindName(u32 target);
@@ -333,7 +333,7 @@ public:
     nw4r::lyt::AnimTransform* field_4C;   // +0x4C
     nw4r::lyt::AnimTransform* field_50;   // +0x50
     u8 field_54;                          // +0x54 ready byte
-    u32 field_58;                         // +0x58 state word
+    s32 field_58;                         // +0x58 state word
     void* field_5C;                       // +0x5C tag processor
     u8 field_60;                          // +0x60
     u8 field_61;                          // +0x61

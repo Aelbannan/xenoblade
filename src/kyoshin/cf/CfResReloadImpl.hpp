@@ -281,5 +281,5 @@ extern u16 sReloadSubId;
 extern u16 sReloadParam1;
 extern u16 sReloadType;
 extern float sReloadTimer;
-extern u16 sReloadLocationChanged;
+extern volatile u16 sReloadLocationChanged;
 extern float lbl_eu_806676C8;

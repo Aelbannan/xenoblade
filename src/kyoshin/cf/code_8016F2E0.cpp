@@ -29,7 +29,7 @@ u16 sReloadSubId;
 u16 sReloadParam1;
 u16 sReloadType;
 float sReloadTimer;
-u16 sReloadLocationChanged;
+volatile u16 sReloadLocationChanged;  // volatile: getReloadCand re-reads it for the bit-0 clear
 
 u16 getReloadParam0() { return sReloadCount; }
 
@@ -39,29 +39,15 @@ extern "C" void updateReloadFloat(short param_1)
     sReloadTimer = 120.0f * gCfTFrameRate;
 }
 
-// Refreshes the reload timer globals for a given type: stores the type,
-// seeds the reload counter (either a fixed 1 with a constant timer, or a
-// BDAT-derived value via calcReloadPrm), then picks the delay float by the
-// same flag/selector logic as getReloadDelay and drives the two sound slots.
-extern "C" void seedReloadTmr(u32 type) {
-    sReloadType = (u16)type;
-    if ((type & 0xFFFF) == 0) {
-        sReloadCount = 1;
-        sReloadTimer = 120.0f * gCfTFrameRate;
-    } else {
-        u16 v;
-        // Cast through the stub so the -ipa inliner cannot fold the call.
-        ((u16(*)(u16, u16, u16, u16*, u16*))calcReloadPrm)(
-            sReloadType, 0x64, (u16)CfT_DispatchFrameCounts(), &v, &sReloadCount);
-        // u16 -> float via the 2^52 double-magic trick.
-        sReloadTimer = (f32)v * gCfTFrameRate;
-    }
+// Sound-slot fade delay for the current reload type: 1.0 while an event,
+// menu or pause flag is up, 0.7 when the type's battle effect table is ready.
+// The first flag read is volatile: retail issues two separate gmGameFlags
+// loads (bit 22, then the bits 25/10 mask).
+static inline float reloadDelay() {
     float delay;
-    if (gmGameFlags & 0x00400000) {
-        goto defdelay;
-    }
-    if ((gmGameFlags & 0x02000000) || (gmGameFlags & 0x400)) {
-    defdelay:
+    u32 chkA = *(volatile u32*)&gmGameFlags;
+    u32 chkB = gmGameFlags;
+    if ((chkA & 0x00400000) || (chkB & (0x02000000 | 0x400))) {
         delay = 1.0f;
     } else {
         int sel = 0;
@@ -83,6 +69,27 @@ extern "C" void seedReloadTmr(u32 type) {
             delay = 1.0f;
         }
     }
+    return delay;
+}
+
+// Refreshes the reload timer globals for a given type: stores the type,
+// seeds the reload counter (either a fixed 1 with a constant timer, or a
+// BDAT-derived value via calcReloadPrm), then picks the delay float by the
+// same flag/selector logic as getReloadDelay and drives the two sound slots.
+extern "C" void seedReloadTmr(u32 type) {
+    sReloadType = (u16)type;
+    if ((type & 0xFFFF) == 0) {
+        sReloadCount = 1;
+        sReloadTimer = 120.0f * gCfTFrameRate;
+    } else {
+        u16 v;
+        // Cast through the stub so the -ipa inliner cannot fold the call.
+        ((u16(*)(u16, u16, u16, u16*, u16*))calcReloadPrm)(
+            sReloadType, 0x64, (u16)CfT_DispatchFrameCounts(), &v, &sReloadCount);
+        // u16 -> float via the 2^52 double-magic trick.
+        sReloadTimer = (f32)v * gCfTFrameRate;
+    }
+    float delay = reloadDelay();
     MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
     MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
 }
@@ -109,7 +116,7 @@ void initReloadInfoStruct(void* self) {
 // register colors toward retail's descending r7..r3.
 extern "C" void loadReloadInfo(cf::ReloadInfo* p) {
     f32 v0;
-    u16 v5, v4, v3, v2, v1;
+    u16 v1, v2, v3, v4, v5;
     v0 = p->field_00;
     v1 = p->field_04;
     v2 = p->field_06;
@@ -138,9 +145,6 @@ void clearReloadGlobals() {
 }
 
 extern "C" void updateReloadTypeState(u16 areaId, u16 subId) {
-    extern u16 sReloadAreaId;
-    extern u16 sReloadSubId;
-    extern u16 sReloadLocationChanged;
     if (sReloadAreaId == areaId && sReloadSubId == subId) {
         sReloadLocationChanged &= 0xFFFE;
     } else {
@@ -399,12 +403,8 @@ u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
     u16 initial = *counter;
     if (::cf::CfBdat::spFldMapListFileData != 0) {
         u16 rnd = (u16)CfT_DispatchFrameCounts();
-        // Two separate reads: retail keeps both SDA loads back to back
-        // (first feeds the odd-bit test, second the even-mask clear).
-        u16 f0raw = sReloadLocationChanged;
-        f0 = f0raw & 1;
-        u16 masked = sReloadLocationChanged & 0xFFFE;
-        sReloadLocationChanged = masked;
+        f0 = sReloadLocationChanged & 1;
+        sReloadLocationChanged &= 0xFFFE;
         u16 mrand = (u16)ml::math::mtRand(0x64);
         *counter = 2;
         while (*counter >= 1) {
@@ -463,40 +463,7 @@ u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
 // Returns a delay/timer float: two flag checks against gmGameFlags
 // short-circuit to the default; otherwise the value depends on
 // sReloadType (1 -> 0x65, 2 -> 0x66) passing through BattleWork_CheckEffectTableReady.
-float getReloadDelay() {
-    // Both true-paths share one 'delay = B4' block. Retail issues a separate
-    // SDA load of gmGameFlags for the bit-25/10 merge, so the first test
-    // reads its own copy.
-    float delay;
-    // Two hoisted reads (first volatile so they cannot be merged); retail
-    // issues both SDA loads up front, testing bit 22 from the first.
-    u32 chkA = *(volatile u32*)&gmGameFlags;
-    u32 chkB = gmGameFlags;
-    if ((chkA & 0x00400000) ||
-        ((chkB & 0x02000000) | (chkB & 0x400))) {
-        delay = 1.0f;
-    } else {
-        int sel = 0;
-        u16 p = sReloadType;
-        if (p == 1) {
-            sel = 0x65;
-        } else if (p == 2) {
-            sel = 0x66;
-        }
-        int ok = 0;
-        if (sel != 0) {
-            if (BattleWork_CheckEffectTableReady(sel) != 0) {
-                ok = 1;
-            }
-        }
-        if (ok != 0) {
-            delay = 0.7f;
-        } else {
-            delay = 1.0f;
-        }
-    }
-    return delay;
-}
+float getReloadDelay() { return reloadDelay(); }
 
 // Main reload driver: when the type check (isReloadReady) reports 1, refresh
 // the reload-count global from the BDAT column for the current type; otherwise
@@ -512,11 +479,7 @@ void runReloadMain(cf::CfResReloadImpl* self) {
         if (p == 2) {
             col = "wb_type";
         }
-        // Full-word store of the call result to the stack, then byte reload:
-        // retail emits stw/lbz instead of folding the mask.
-        u8 bytes[4];
-        *(u32*)bytes = getBdatStringColumnValue(bdat, col, row);
-        sReloadCount = bytes[0];
+        sReloadCount = BdatValue::toU8(getBdatStringColumnValue(bdat, col, row));
         return;
     }
     // Compound -=: ties the subtract to the store so the stfs lands ahead
@@ -540,35 +503,9 @@ void runReloadMain(cf::CfResReloadImpl* self) {
             u16 o3;
             u16 o2;
             u16 ret = getReloadCand(self, &o1, &sReloadType, &o2, &o3);
-            // Two SDA loads of gmGameFlags stay unmerged around the count
-            // store.
-            u32 chkA = gmGameFlags;
             sReloadCount = ret;
-            u32 chkB = gmGameFlags;
             sReloadTimer = (f32)o1 * gCfTFrameRate;
-            float delay;
-            if ((chkA & 0x00400000) || ((chkB & 0x02000000) | (chkB & 0x400))) {
-                delay = 1.0f;
-            } else {
-                int sel = 0;
-                u16 p2 = sReloadType;
-                if (p2 == 1) {
-                    sel = 0x65;
-                } else if (p2 == 2) {
-                    sel = 0x66;
-                }
-                int ok = 0;
-                if (sel != 0) {
-                    if (BattleWork_CheckEffectTableReady(sel) != 0) {
-                        ok = 1;
-                    }
-                }
-                if (ok != 0) {
-                    delay = 0.7f;
-                } else {
-                    delay = 1.0f;
-                }
-            }
+            float delay = reloadDelay();
             MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
             MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
         }
@@ -579,42 +516,31 @@ void runReloadMain(cf::CfResReloadImpl* self) {
 // the frame-count dispatch slot (the short literals land in .sdata2).
 const char* lbl_eu_80531068[] = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL};
 
-// Refreshes the reload param 1 global (sReloadParam1) from the BDAT table
-// when a table is loaded: the column is selected by sReloadType
-// (0 -> table lbl_eu_80531068 indexed by CfT_DispatchFrameCounts, 1 -> +0xDC string,
-// 2 -> +0xE4 string). Then forwards the object to runReloadMain.
-extern "C" void updateReloadP1(cf::CfResReloadImpl* self) {
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)gCurFldMapRow;
+// Refreshes the reload param 1 global (sReloadParam1) from the field map list
+// BDAT when it is loaded; the column is selected by sReloadType (0 -> weather
+// column for the current frame-count dispatch slot, 1 -> "wind_WA",
+// 2 -> "wind_WB").
+static inline void readReloadParam1(void* bdat, u16 row) {
     if (bdat != 0) {
         u16 p = sReloadType;
-        // Each branch owns its own result local: retail spills the three
-        // call results to separate stack slots (0x8/0xc/0x10). The u32 ->
-        // bytes[0] spill/reload forces the retail `stw r3,N(r1); lbz`
-        // shape instead of a folded rlwinm.
         if (p == 0) {
-            u32 v = getBdatStringColumnValue(
-                bdat, lbl_eu_80531068[(u16)CfT_DispatchFrameCounts()], row);
-            u8 bytes[4];
-            *(u32*)bytes = v;
-            sReloadParam1 = bytes[0];
+            sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(
+                bdat, lbl_eu_80531068[(u16)CfT_DispatchFrameCounts()], row));
         } else if (p == 1) {
-            u32 v = getBdatStringColumnValue(bdat, "wind_WA", row);
-            u8 bytes[4];
-            *(u32*)bytes = v;
-            sReloadParam1 = bytes[0];
+            sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(bdat, "wind_WA", row));
         } else if (p == 2) {
-            u32 v = getBdatStringColumnValue(bdat, "wind_WB", row);
-            u8 bytes[4];
-            *(u32*)bytes = v;
-            sReloadParam1 = bytes[0];
+            sReloadParam1 = BdatValue::toU8(getBdatStringColumnValue(bdat, "wind_WB", row));
         }
     }
+}
+
+// Refreshes sReloadParam1, then forwards the object to runReloadMain.
+extern "C" void updateReloadP1(cf::CfResReloadImpl* self) {
+    readReloadParam1(::cf::CfBdat::spFldMapListFileData, gCurFldMapRow);
     runReloadMain(self);
 }
 
-// --- hard-symbol stubs (scaffold_hard_symbols) ---
+// Static initializer for the reload-state flags (.ctors entry).
 extern "C" void sinit_8016ED44() {
-    extern unsigned short sReloadLocationChanged;
     sReloadLocationChanged = 0;
 }

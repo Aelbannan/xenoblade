@@ -1363,5 +1363,12 @@ What stage 3 leaves, and why:
   before `updateReloadP1`, so its short literals follow the floats in .sdata2. The old
   `const double ... = 0x4330000000000000ll` definitions had wrong values (an integer converted to a
   double); they are gone.
-- Open: `code_8016F2E0` keeps `mw_version="GC/3.0a5.2"` (loadReloadInfo store order). Check whether the
-  class TU still needs it now that the TUs are separate.
+- `code_8016F2E0` uses the default Wii/1.1 compiler. Under it, getReloadDelay and seedReloadTmr (one
+  shared `reloadDelay()` inline) and updateReloadTypeState match fully, and calcReloadPrm,
+  getReloadCand and runReloadMain improve. Under GC/3.0a5.2 none of these match. All Wii versions
+  (1.0, 1.0a, 1.3, 0x4201_127) compile the same, so the retail TU is Wii. The cost:
+  loadReloadInfo (✓ under GC) is 86%. Wii schedules the last-loaded store (`sth r3`,
+  sReloadSubId) ahead of `stfs f0`, and no source shape we tried avoids it. Tried: locals in all
+  declaration and store orders, a direct field copy, a struct copy, int/u32 locals and an inline
+  setter. Landed as `lost:loadReloadInfo` (net +1: seedReloadTmr and updateReloadTypeState gained). Open residual.
+- The class TU (CfResReloadImpl.cpp) still needs GC/3.0a5.2: under Wii, getReloadAttrId stops matching.

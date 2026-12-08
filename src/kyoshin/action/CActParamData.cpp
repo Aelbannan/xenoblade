@@ -63,7 +63,7 @@ void actAnimVt28(void* self, u32 a);
 void actAnimVt2C(void* self, u32 a);
 void actAnimVt5C(void* self, u32 a, s32 b);
 void actAnimVt60(void* self, u32 a, s32 b);
-void actAnimVt64(void* self);
+void actAnimVt64(void* self, u32 a);
 void actAnimVt68(void* self, u32 a);
 void actAnimVt6C(void* self, u32 a);
 void actAnimVt70(void* self, u32 a);
@@ -125,7 +125,7 @@ void actAnimVt28(void* self, u32 a) { ((CActParamAnim*)self)->startFlag0400Anim(
 void actAnimVt2C(void* self, u32 a) { ((CActParamAnim*)self)->startFlag1000Anim(a); }
 void actAnimVt5C(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireCountGate(a, b); }
 void actAnimVt60(void* self, u32 a, s32 b) { ((CActParamAnim*)self)->fireWord378Gt(a, b); }
-void actAnimVt64(void* self) { ((CActParamAnim*)self)->func_8004F884(); }
+void actAnimVt64(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendFwd(a); }
 void actAnimVt68(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendDflt(a); }
 void actAnimVt6C(void* self, u32 a) { ((CActParamAnim*)self)->fireParamGate(a); }
 void actAnimVt70(void* self, u32 a) { ((CActParamAnim*)self)->fireBlendCust(a); }

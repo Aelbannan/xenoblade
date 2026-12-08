@@ -6,6 +6,7 @@
 #include "kyoshin/action/CActParamData.hpp"
 
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 for alignAnimQuat (same-TU helper)
+#include "monolib/math/CQuat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
 class CActParamAnim; // real retail class; owning declaration for global-scope users
@@ -240,8 +241,8 @@ public:
     virtual int stepAnimState(u32 param);
     virtual int fireCountGate(u32 param, s32 val);
     virtual int fireWord378Gt(u32 param, s32 val);
-    virtual void func_8004F884();
-    virtual void fireBlendDflt(u32 param);
+    virtual int fireBlendFwd(u32 param);
+    virtual int fireBlendDflt(u32 param);
     virtual int fireParamGate(u32 param);
     virtual int fireBlendCust(u32 param);
     virtual int startIfActive(u32 param);
@@ -432,6 +433,8 @@ public:
     ml::CVec3& vec3D8()  { return *reinterpret_cast<ml::CVec3*>(&field3D8); }
     ml::CVec3& vec3E4()  { return *reinterpret_cast<ml::CVec3*>(&field3E4); }
     ml::CVec3& vec3F0()  { return *reinterpret_cast<ml::CVec3*>(&field3F0); }
+    ml::CQuat& quat414() { return *reinterpret_cast<ml::CQuat*>(&field414); }
+    ml::CVec3& vec424()  { return *reinterpret_cast<ml::CVec3*>(&field424); }
 
 };
 

@@ -28,6 +28,24 @@ namespace ml {
             m[2][2] = m22;
         }
 
+        void setRotY(float y){
+            float sinY = math::sin(y);
+            float cosY = math::cos(y);
+
+            set(
+            cosY,  0, sinY,
+            0,     1, 0,
+            -sinY, 0, cosY
+            );
+        }
+
+        CVec3 operator*(const CVec3& vec) const {
+            return CVec3(
+                vec.x*m[0][0] + vec.y*m[0][1] + vec.z*m[0][2],
+                vec.x*m[1][0] + vec.y*m[1][1] + vec.z*m[1][2],
+                vec.x*m[2][0] + vec.y*m[2][1] + vec.z*m[2][2]);
+        }
+
         void setRotXYZ(const CVec3& angle){
             float sinX = math::sin(angle.x);
             float cosX = math::cos(angle.x);

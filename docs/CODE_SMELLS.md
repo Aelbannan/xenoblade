@@ -14,13 +14,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 7001 |
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
 | extern "C" definitions (forced names) | 1655 |
-| `self`/register-style params | 8076 |
+| `self`/register-style params | 8084 |
 | `void*` (params + locals) | 6017 |
 | raw pointer offset arithmetic | 1850 |
 | deref-through-cast arithmetic | 330 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
-| goto | 3232 |
+| goto | 3220 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -441,7 +441,7 @@ Top TUs by view debt:
 | src/kyoshin/CUICfManager.cpp | 27 | 32 | 11 | 25 | 13 | 0 | 0 | 0 | 203 | 0 | 0 | 0 | 56 | 26 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 16 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 13 | 23 | 21 | 19 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 37 | 27 |
-| src/kyoshin/action/CActParamAnim.cpp | 2 | 73 | 89 | 36 | 21 | 22 | 0 | 0 | 17 | 0 | 0 | 0 | 33 | 1 |
+| src/kyoshin/action/CActParamAnim.cpp | 2 | 73 | 97 | 36 | 21 | 22 | 0 | 0 | 5 | 0 | 0 | 0 | 33 | 1 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 237 | 7 | 7 | 0 | 0 | 61 | 0 | 0 | 0 | 21 | 11 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 66 | 15 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 4 | 8 | 13 | 33 | 25 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 31 | 3 |
@@ -3809,13 +3809,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "deref_arith": 22,
   "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 73,
-  "goto_count": 17,
+  "goto_count": 5,
   "init_side_effect": 0,
   "ptr_arith": 21,
   "ptr_sites": 33,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 89,
+  "self_params": 97,
   "void_ptr": 36
  },
  "src/kyoshin/action/CActParamData.cpp": {

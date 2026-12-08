@@ -22,6 +22,7 @@
 #include "kyoshin/action/CActParamData.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include <math.h>
+#include <monolib/math/CMat33.hpp>
 #include <monolib/math/CQuat.hpp>
 #include <monolib/math/CVec3.hpp>
 #include <monolib/math/Random.hpp>
@@ -39,111 +40,110 @@ extern "C" void noopAnimQuat(void*) {}
 CActParamAnim::~CActParamAnim() {}
 
 void CActParamAnim::initAnimState() {
-    CActParamAnim* view = this;
-    view->field04 = 0;
-    view->owner08 = 0;
-    view->field0C = 0;
+    field04 = 0;
+    owner08 = 0;
+    field0C = 0;
     initActParamData(&mData,
                   0, 0, 0, 0);
-    view->field370 = -1;
-    view->field374 = 0;
-    view->field378 = 0;
-    view->field37C = -1;
-    view->field380 = 9.8f;
-    view->field384 = 1.0f;
-    view->field388 = 1.0f;
-    view->field38C = 1.0f;
-    view->field390 = 1.0f;
-    view->field394 = 1.0f;
-    view->field398 = 1.0f;
-    view->field39C = 0.0f;
-    view->object3A0 = 0;
-    view->state3A4 = 0;
-    view->field3A8 = 0.0f;
-    view->field3AC = 0.0f;
-    view->field3B0 = 0.0f;
-    view->field3B4 = 0.0f;
-    view->field3B8 = 0.0f;
-    view->field3BC = 0.0f;
-    view->field3C0 = 0.0f;
-    view->field3C4 = 0.0f;
-    view->field3C8 = 0.0f;
-    view->field3CC = 0.0f;
-    view->field3D0 = 0.0f;
-    view->field3D4 = 0.0f;
-    view->field3D8 = 0.0f;
-    view->field3DC = 1.0f;
-    view->field3E0 = 0.0f;
-    view->field3E4 = 0.0f;
-    view->field3E8 = 0.0f;
-    view->field3EC = 0.0f;
-    view->field3F0 = 0.0f;
-    view->field3F4 = 0.0f;
-    view->field3F8 = 0.0f;
-    view->field3FC = 0.0f;
-    view->field400 = 0.0f;
-    view->field404 = 0.0f;
-    view->field408 = 0.0f;
-    view->field40C = 1.0f;
-    view->field410 = 0.0f;
-    view->field414 = 0.0f;
-    view->field418 = 0.0f;
-    view->field41C = 0.0f;
-    view->field420 = 1.0f;
-    view->field424 = ml::CVec3::unitZ.x;
-    view->field428 = ml::CVec3::unitZ.y;
-    view->field42C = ml::CVec3::unitZ.z;
-    view->field430 = 35.0f;
-    view->field434 = 14.0f;
-    view->field438 = 1.0f;
-    view->field43C = 35.0f;
-    view->field440 = 0.0f;
-    view->field444 = 0.0f;
-    view->field448 = 0.0f;
-    view->field44C = 0.0f;
-    view->field450 = 0.0f;
-    view->field454 = 0.0f;
-    view->field458 = 0.0f;
-    view->field45C = 0.0f;
-    view->field460 = 1.0f;
-    view->field464 = 0.0f;
-    view->field468 = 6.5f;
-    view->field46C = 0.0f;
-    view->field470 = 4.0f;
-    view->field474 = 4.0f;
-    view->field478 = 0.0f;
-    view->field47C = 0.0f;
-    view->field480 = 0.0f;
-    view->field484 = 0.0f;
-    view->field488 = 0.0f;
-    view->field48C = 0.0f;
-    view->field490 = 2.0f;
-    view->field494 = 0.699999988079071f;
-    view->field498 = 0;
-    view->field49C = 0.0f;
+    field370 = -1;
+    field374 = 0;
+    field378 = 0;
+    field37C = -1;
+    field380 = 9.8f;
+    field384 = 1.0f;
+    field388 = 1.0f;
+    field38C = 1.0f;
+    field390 = 1.0f;
+    field394 = 1.0f;
+    field398 = 1.0f;
+    field39C = 0.0f;
+    object3A0 = 0;
+    state3A4 = 0;
+    field3A8 = 0.0f;
+    field3AC = 0.0f;
+    field3B0 = 0.0f;
+    field3B4 = 0.0f;
+    field3B8 = 0.0f;
+    field3BC = 0.0f;
+    field3C0 = 0.0f;
+    field3C4 = 0.0f;
+    field3C8 = 0.0f;
+    field3CC = 0.0f;
+    field3D0 = 0.0f;
+    field3D4 = 0.0f;
+    field3D8 = 0.0f;
+    field3DC = 1.0f;
+    field3E0 = 0.0f;
+    field3E4 = 0.0f;
+    field3E8 = 0.0f;
+    field3EC = 0.0f;
+    field3F0 = 0.0f;
+    field3F4 = 0.0f;
+    field3F8 = 0.0f;
+    field3FC = 0.0f;
+    field400 = 0.0f;
+    field404 = 0.0f;
+    field408 = 0.0f;
+    field40C = 1.0f;
+    field410 = 0.0f;
+    field414 = 0.0f;
+    field418 = 0.0f;
+    field41C = 0.0f;
+    field420 = 1.0f;
+    field424 = ml::CVec3::unitZ.x;
+    field428 = ml::CVec3::unitZ.y;
+    field42C = ml::CVec3::unitZ.z;
+    field430 = 35.0f;
+    field434 = 14.0f;
+    field438 = 1.0f;
+    field43C = 35.0f;
+    field440 = 0.0f;
+    field444 = 0.0f;
+    field448 = 0.0f;
+    field44C = 0.0f;
+    field450 = 0.0f;
+    field454 = 0.0f;
+    field458 = 0.0f;
+    field45C = 0.0f;
+    field460 = 1.0f;
+    field464 = 0.0f;
+    field468 = 6.5f;
+    field46C = 0.0f;
+    field470 = 4.0f;
+    field474 = 4.0f;
+    field478 = 0.0f;
+    field47C = 0.0f;
+    field480 = 0.0f;
+    field484 = 0.0f;
+    field488 = 0.0f;
+    field48C = 0.0f;
+    field490 = 2.0f;
+    field494 = 0.699999988079071f;
+    field498 = 0;
+    field49C = 0.0f;
     f32 kScale = 17.0f * ml::deg2rad;
-    view->field4A0 = kScale;
-    view->field4A4 = kScale;
-    view->field4A8 = 0x00040000;
-    view->field4AC = 0;
-    view->field4B0 = 0;
-    view->field4B4 = 0;
-    view->field4B8 = 2;
-    view->field4BC = 0;
-    view->field4BD = 0;
-    view->field4BE = 0;
-    view->field4BF = 0;
-    view->field4C0 = 0;
-    view->field4C8 = -1;
-    view->field4CC = 0.0f;
-    view->field4D0 = 0.0f;
-    view->field4D4 = 0;
-    view->field4D6 = 0;
-    view->field4D8 = 0;
-    view->field4DA = 0;
-    view->field4DC = 0;
-    view->field4E4 = 0;
-    view->field4C4 = 0;
+    field4A0 = kScale;
+    field4A4 = kScale;
+    field4A8 = 0x00040000;
+    field4AC = 0;
+    field4B0 = 0;
+    field4B4 = 0;
+    field4B8 = 2;
+    field4BC = 0;
+    field4BD = 0;
+    field4BE = 0;
+    field4BF = 0;
+    field4C0 = 0;
+    field4C8 = -1;
+    field4CC = 0.0f;
+    field4D0 = 0.0f;
+    field4D4 = 0;
+    field4D6 = 0;
+    field4D8 = 0;
+    field4DA = 0;
+    field4DC = 0;
+    field4E4 = 0;
+    field4C4 = 0;
 }
 
 void* CActParamAnim::getChild() { return &mData; }
@@ -153,15 +153,14 @@ float CActParamAnim::getBlendWeight() {
 }
 
 bool setAnimSubPos(CActParamAnim* self, const CActParamAnimData3* value) {
-    CActParamAnim* view = (CActParamAnim*)self;
     CActParamAnimData3* destination;
-    if (view->object3A0 == nullptr) goto ret_false;
-    if ((view->field0C & 0x100) != 0) goto ret_false;
+    if (self->object3A0 == nullptr) goto ret_false;
+    if ((self->field0C & 0x100) != 0) goto ret_false;
     // Commit the new position to the cached state and the attached sub-object.
-    reinterpret_cast<u32&>(view->field3A8) = value->x;
-    reinterpret_cast<u32&>(view->field3AC) = value->y;
-    reinterpret_cast<u32&>(view->field3B0) = value->z;
-    destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(view->object3A0));
+    reinterpret_cast<u32&>(self->field3A8) = value->x;
+    reinterpret_cast<u32&>(self->field3AC) = value->y;
+    reinterpret_cast<u32&>(self->field3B0) = value->z;
+    destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(self->object3A0));
     destination->x = value->x;
     destination->y = value->y;
     destination->z = value->z;
@@ -193,19 +192,18 @@ extern "C" void* copyVec3Words(void* dst, const void* src) {
 }
 
 bool setAnimLastPos(CActParamAnim* self, const CActParamAnimData3* value) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    view->field488 = *reinterpret_cast<const f32*>(&value->y);
-    u32 flags = view->field0C | 0x10;
-    view->field0C = flags;
+    self->field488 = *reinterpret_cast<const f32*>(&value->y);
+    u32 flags = self->field0C | 0x10;
+    self->field0C = flags;
     bool result;
     CActParamAnimData3* destination;
-    if (view->object3A0 == nullptr) goto ret_zero;
+    if (self->object3A0 == nullptr) goto ret_zero;
     if ((flags & 0x100) != 0) goto ret_zero;
     // Commit the new position to the cached state and the attached sub-object.
-    reinterpret_cast<u32&>(view->field3A8) = value->x;
-    reinterpret_cast<u32&>(view->field3AC) = value->y;
-    reinterpret_cast<u32&>(view->field3B0) = value->z;
-    destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(view->object3A0));
+    reinterpret_cast<u32&>(self->field3A8) = value->x;
+    reinterpret_cast<u32&>(self->field3AC) = value->y;
+    reinterpret_cast<u32&>(self->field3B0) = value->z;
+    destination = reinterpret_cast<CActParamAnimData3*>(simGetLeafActData(self->object3A0));
     destination->x = value->x;
     destination->y = value->y;
     destination->z = value->z;
@@ -222,9 +220,8 @@ extern "C" bool setTurnAngle(CActParamAnim* self, f32 value) {
     if (owner != NULL && owner->v3() == 0) {
         return true;
     }
-    CActParamAnim* view = (CActParamAnim*)self;
-    if ((view->field0C & 0x20) == 0) {
-        view->field440 = value;
+    if ((self->field0C & 0x20) == 0) {
+        self->field440 = value;
     }
     return true;
 }
@@ -236,16 +233,15 @@ void* CActParamAnim::getOwner() {
 bool CActParamAnim_isEnabled() { return true; }
 
 bool setTurnScale(CActParamAnim* self, f32 value) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = self->owner08;
     if (owner == 0 || owner->v3() != 0) {
-        if ((view->field0C & 0x20) == 0) {
-            view->field440 = value;
+        if ((self->field0C & 0x20) == 0) {
+            self->field440 = value;
         }
     }
-    if ((view->field0C & 0x20) == 0) {
-        u8* obj = view->object3A0;
-        view->field444 = value;
+    if ((self->field0C & 0x20) == 0) {
+        u8* obj = self->object3A0;
+        self->field444 = value;
         if (obj != 0) {
             f32 tmp[3];
             tmp[1] = (f32)(f64)value;
@@ -275,11 +271,10 @@ extern "C" f32 getTurnTarget(CActParamAnim* self) {
 
 extern "C" void attachAnimObj(CActParamAnim* self, void* object, void* state,
                               u32 param) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    view->object3A0 = reinterpret_cast<u8*>(object);
-    view->state3A4 = reinterpret_cast<u32>(state);
-    view->field0C |= 8;
-    initActParamData(&view->mData, self, self, state,
+    self->object3A0 = reinterpret_cast<u8*>(object);
+    self->state3A4 = reinterpret_cast<u32>(state);
+    self->field0C |= 8;
+    initActParamData(&self->mData, self, self, state,
                   reinterpret_cast<void*>(param));
     func_8004B9D4(self, 1, 0, -1, 0);
 }
@@ -500,52 +495,51 @@ extern "C" void startAnimDual(CActParamAnim* self, u32 param) {
 // frame count to the 0.0f default.
 void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
                    u32 useDefaultScale) {
-    CActParamAnim* view = (CActParamAnim*)self;
     if ((s32)param < 0) return;
     // Retail reuses the resource-id argument itself when falling back to the
     // sub-object's cached state word.
-    if (resId == 0) resId = view->state3A4;
+    if (resId == 0) resId = self->state3A4;
     if (resId == 0) return;
     if ((s32)param >= (s32)GetResAnmChrNumEntries__Q34nw4r3g3d7ResFileCFv(
                           reinterpret_cast<u8*>(resId) + 0xC))
         return;
 
-    f32 prevBlend = reinterpret_cast<CActParamAnimVt0C*>(view)->f01();
-    f32 blendTime = reinterpret_cast<CActParamAnimVt14*>(view)->f03();
+    f32 prevBlend = reinterpret_cast<CActParamAnimVt0C*>(self)->f01();
+    f32 blendTime = reinterpret_cast<CActParamAnimVt14*>(self)->f03();
 
-    if ((view->field0C & 1) != 0) {
+    if ((self->field0C & 1) != 0) {
         // Rewind the previous anim's playback offset before switching.
-        f32 v49c = view->field49C;
-        if ((view->mData.mA260 & 0x1000) != 0)
-            simSetLeafDist7B0((CScnItemModel*)view->object3A0, -v49c);
+        f32 v49c = self->field49C;
+        if ((self->mData.mA260 & 0x1000) != 0)
+            simSetLeafDist7B0((CScnItemModel*)self->object3A0, -v49c);
         else
-            simSetLeafDist7B0((CScnItemModel*)view->object3A0, v49c);
-        view->field0C &= ~1u;
+            simSetLeafDist7B0((CScnItemModel*)self->object3A0, v49c);
+        self->field0C &= ~1u;
     }
 
-    view->field37C = -1;
+    self->field37C = -1;
     f32 blendFrames =
-        getParamFloatByName(&view->mData, sel);
+        getParamFloatByName(&self->mData, sel);
     if (useDefaultScale != 0) blendFrames = 0.0f;
 
-    f32 startAngle = (sel != 0) ? view->mData.mFloat324 : view->mData.mA2A4;
+    f32 startAngle = (sel != 0) ? self->mData.mFloat324 : self->mData.mA2A4;
     if (startAngle != 0.0f) {
         // Blend the stored heading toward the target, wrapped into (-pi, pi].
         // Each wrap branch duplicates the owner-gate store + sub-object mirror
         // tail (retail layout).
-        f32 angle = startAngle + view->field444;
+        f32 angle = startAngle + self->field444;
         blendFrames = 0.0f;
         const f32 pi = ml::pi;
         const f32 twoPi = ml::tau;
         if (angle > pi) {
             angle -= twoPi;
             int ownerGate = 0;
-            if (view->owner08 != NULL) ownerGate = view->owner08->v3();
-            if (ownerGate == 0 && (view->field0C & 0x20) == 0)
-                view->field440 = angle;
-            if ((view->field0C & 0x20) == 0) {
-                view->field444 = angle;
-                u8* obj = view->object3A0;
+            if (self->owner08 != NULL) ownerGate = self->owner08->v3();
+            if (ownerGate == 0 && (self->field0C & 0x20) == 0)
+                self->field440 = angle;
+            if ((self->field0C & 0x20) == 0) {
+                self->field444 = angle;
+                u8* obj = self->object3A0;
                 if (obj != NULL) {
                     // Mirror the blended heading onto the sub-object position.
                     CActParamAnimData3 pos;
@@ -558,12 +552,12 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
         } else if (angle < -pi) {
             angle += twoPi;
             int ownerGate = 0;
-            if (view->owner08 != NULL) ownerGate = view->owner08->v3();
-            if (ownerGate == 0 && (view->field0C & 0x20) == 0)
-                view->field440 = angle;
-            if ((view->field0C & 0x20) == 0) {
-                view->field444 = angle;
-                u8* obj = view->object3A0;
+            if (self->owner08 != NULL) ownerGate = self->owner08->v3();
+            if (ownerGate == 0 && (self->field0C & 0x20) == 0)
+                self->field440 = angle;
+            if ((self->field0C & 0x20) == 0) {
+                self->field444 = angle;
+                u8* obj = self->object3A0;
                 if (obj != NULL) {
                     CActParamAnimData3 pos;
                     pos.x = 0;
@@ -574,12 +568,12 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
             }
         } else {
             int ownerGate = 0;
-            if (view->owner08 != NULL) ownerGate = view->owner08->v3();
-            if (ownerGate == 0 && (view->field0C & 0x20) == 0)
-                view->field440 = angle;
-            if ((view->field0C & 0x20) == 0) {
-                view->field444 = angle;
-                u8* obj = view->object3A0;
+            if (self->owner08 != NULL) ownerGate = self->owner08->v3();
+            if (ownerGate == 0 && (self->field0C & 0x20) == 0)
+                self->field440 = angle;
+            if ((self->field0C & 0x20) == 0) {
+                self->field444 = angle;
+                u8* obj = self->object3A0;
                 if (obj != NULL) {
                     CActParamAnimData3 pos;
                     pos.x = 0;
@@ -591,138 +585,138 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
         }
     }
 
-    reinterpret_cast<CActParamAnimVt18F0*>(view)->dispatchF0();
+    reinterpret_cast<CActParamAnimVt18F0*>(self)->dispatchF0();
 
     if (sel != 0) {
         s32 frameS = static_cast<s32>(blendFrames);
-        simBindChrAnimChain(view->object3A0, resId, param, static_cast<u16>(frameS),
-                      view->mData.mShort35C);
+        simBindChrAnimChain(self->object3A0, resId, param, static_cast<u16>(frameS),
+                      self->mData.mShort35C);
     } else {
-        if (getSubObjPlus14(&view->mData) == NULL) view->field4BD = 1;
-        if (view->field4BD != 0 || (view->mData.mA260 & 0x800) == 0) {
-            if (hasParamSubObjB(&view->mData) != 0) {
+        if (getSubObjPlus14(&self->mData) == NULL) self->field4BD = 1;
+        if (self->field4BD != 0 || (self->mData.mA260 & 0x800) == 0) {
+            if (hasParamSubObjB(&self->mData) != 0) {
                 // Reset the child data blocks before the fresh anim start.
-                walkParamBlkB(&view->mData);
-                view->mData.resetParamSubB();
+                walkParamBlkB(&self->mData);
+                self->mData.resetParamSubB();
             }
         }
         s32 frameS = static_cast<s32>(blendFrames);
-        simBindChrAnim(view->object3A0, resId, param,
+        simBindChrAnim(self->object3A0, resId, param,
                       static_cast<u16>(frameS),
-                      (view->mData.mA260 >> 6) & 1,
-                      ((view->field4BD != 0) || ((view->mData.mA260 & 0x800) == 0)) ? 1 : 0,
-                      (sel != 0) ? view->mData.mShort35C : view->mData.mShort2DC);
+                      (self->mData.mA260 >> 6) & 1,
+                      ((self->field4BD != 0) || ((self->mData.mA260 & 0x800) == 0)) ? 1 : 0,
+                      (sel != 0) ? self->mData.mShort35C : self->mData.mShort2DC);
     }
 
-    view->field370 = param;
+    self->field370 = param;
     f32 speed27 = 1.0f;
-    if ((view->mData.mA260 & 0x4) != 0) {
-        if ((view->field0C & 0x10000) == 0)
-            speed27 = reinterpret_cast<CActParamAnimSubObjView*>(view->object3A0)->field304;
-        f32 sp390 = view->field390;
-        f32 scale24 = view->mData.mFloat14;
+    if ((self->mData.mA260 & 0x4) != 0) {
+        if ((self->field0C & 0x10000) == 0)
+            speed27 = reinterpret_cast<CActParamAnimSubObjView*>(self->object3A0)->field304;
+        f32 sp390 = self->field390;
+        f32 scale24 = self->mData.mFloat14;
         f32 spf = CDeviceVI::getSecPerFrame();
         f32 f3 = sp390 * spf;
         f32 f1 = 3600.0f;
         f32 f2 = (1000.0f * scale24) / f1;
         f2 *= f3;
-        speed27 = (view->field448 / f2) / speed27;
+        speed27 = (self->field448 / f2) / speed27;
     }
-    f32 speedVal = (speed27 * view->field388) * view->field38C;
-    if ((view->mData.mA260 & 0x1000) != 0) speedVal = -speedVal;
-    simSetLeafDist7B0((CScnItemModel*)view->object3A0, speedVal);
+    f32 speedVal = (speed27 * self->field388) * self->field38C;
+    if ((self->mData.mA260 & 0x1000) != 0) speedVal = -speedVal;
+    simSetLeafDist7B0((CScnItemModel*)self->object3A0, speedVal);
 
-    if (((view->mData.mA264 & 0x10) != 0 || (view->mData.mA264 & 0x8) != 0) &&
-        (view->mData.mA260 & 0x10) == 0 && (view->mData.mA260 & 0x8) == 0 &&
+    if (((self->mData.mA264 & 0x10) != 0 || (self->mData.mA264 & 0x8) != 0) &&
+        (self->mData.mA260 & 0x10) == 0 && (self->mData.mA260 & 0x8) == 0 &&
         blendTime > 0.0f) {
-        f32 t = reinterpret_cast<CActParamAnimVt14*>(view)->f03();
-        simRefreshFlag8(view->object3A0, prevBlend * t / blendTime);
+        f32 t = reinterpret_cast<CActParamAnimVt14*>(self)->f03();
+        simRefreshFlag8(self->object3A0, prevBlend * t / blendTime);
     }
 
-    if (view->field370 == (s32)param) {
+    if (self->field370 == (s32)param) {
         f32 spdBase = 1.0f;
-        if ((view->field0C & 0x10000) == 0)
-            spdBase = reinterpret_cast<CActParamAnimSubObjView*>(view->object3A0)->field304;
+        if ((self->field0C & 0x10000) == 0)
+            spdBase = reinterpret_cast<CActParamAnimSubObjView*>(self->object3A0)->field304;
         f32 spd2 = 1.0f;
-        if ((view->mData.mA260 & 0x4) != 0) {
-            f32 sp390 = view->field390;
-            f32 scale24 = view->mData.mFloat14;
+        if ((self->mData.mA260 & 0x4) != 0) {
+            f32 sp390 = self->field390;
+            f32 scale24 = self->mData.mFloat14;
             f32 spf = CDeviceVI::getSecPerFrame();
             f32 f3 = sp390 * spf;
             f32 f1 = 3600.0f;
             f32 f2 = (1000.0f * scale24) / f1;
             f2 *= f3;
-            spd2 = (view->field448 / f2) / spdBase;
+            spd2 = (self->field448 / f2) / spdBase;
         }
-        if ((view->mData.mA260 & 0x1000) != 0) spd2 = -spd2;
-        simSetLeafDist7B0((CScnItemModel*)view->object3A0, (spd2 * view->field388) * view->field38C);
+        if ((self->mData.mA260 & 0x1000) != 0) spd2 = -spd2;
+        simSetLeafDist7B0((CScnItemModel*)self->object3A0, (spd2 * self->field388) * self->field38C);
     }
 
-    if ((view->mData.mA260 & 0x80) != 0) {
+    if ((self->mData.mA260 & 0x80) != 0) {
         // Wrap the anim ratio difference into [-pi, pi] and derive the
         // normalized progress from the object's own scale virtual.
-        f32 diff = view->field440 - view->field444;
+        f32 diff = self->field440 - self->field444;
         while (!(ml::pi > diff)) diff -= ml::tau;
         while (diff < -ml::pi) diff += ml::tau;
         f32 absDiff = __fabs(diff);
-        f32 len = reinterpret_cast<CActParamAnimVt14*>(view)->f03();
-        view->field4A0 = absDiff / len;
-        view->field4D0 = reinterpret_cast<CActParamAnimVt14*>(view)->f03();
-    } else if (0.0f == view->field4D0) {
-        view->field4A0 = view->field4A4;
+        f32 len = reinterpret_cast<CActParamAnimVt14*>(self)->f03();
+        self->field4A0 = absDiff / len;
+        self->field4D0 = reinterpret_cast<CActParamAnimVt14*>(self)->f03();
+    } else if (0.0f == self->field4D0) {
+        self->field4A0 = self->field4A4;
     }
 
-    if (((view->mData.mA264 & 0x100000) != 0) && ((view->mData.mA260 & 0x200000) == 0))
-        reinterpret_cast<CActParamAnimVt18F0*>(view)->dispatch18();
+    if (((self->mData.mA264 & 0x100000) != 0) && ((self->mData.mA260 & 0x200000) == 0))
+        reinterpret_cast<CActParamAnimVt18F0*>(self)->dispatch18();
 
-    if ((view->field0C & 0x2000000) != 0) {
-        if (view->mData.mField25C == NULL) {
-            if (view->object3A0 != NULL)
-                reinterpret_cast<CActParamAnimObjVt6468*>(view->object3A0)->dispatch64(
-                    view->field4E4);
-            view->field0C &= ~0x40u;
+    if ((self->field0C & 0x2000000) != 0) {
+        if (self->mData.mField25C == NULL) {
+            if (self->object3A0 != NULL)
+                reinterpret_cast<CActParamAnimObjVt6468*>(self->object3A0)->dispatch64(
+                    self->field4E4);
+            self->field0C &= ~0x40u;
         } else {
-            view->field0C |= 0x2000000;
-            if (view->object3A0 != NULL) {
-                view->field4E4 =
-                    reinterpret_cast<CActParamAnimObjVt6468*>(view->object3A0)->dispatch68();
-                reinterpret_cast<CActParamAnimObjVt6468*>(view->object3A0)->dispatch64(
-                    view->mData.mField25C[8]);
+            self->field0C |= 0x2000000;
+            if (self->object3A0 != NULL) {
+                self->field4E4 =
+                    reinterpret_cast<CActParamAnimObjVt6468*>(self->object3A0)->dispatch68();
+                reinterpret_cast<CActParamAnimObjVt6468*>(self->object3A0)->dispatch64(
+                    self->mData.mField25C[8]);
             }
         }
-    } else if (view->mData.mField25C != NULL) {
-        view->field0C |= 0x2000000;
-        if (view->object3A0 != NULL) {
-            view->field4E4 =
-                reinterpret_cast<CActParamAnimObjVt6468*>(view->object3A0)->dispatch68();
-            reinterpret_cast<CActParamAnimObjVt6468*>(view->object3A0)->dispatch64(
-                view->mData.mField25C[8]);
+    } else if (self->mData.mField25C != NULL) {
+        self->field0C |= 0x2000000;
+        if (self->object3A0 != NULL) {
+            self->field4E4 =
+                reinterpret_cast<CActParamAnimObjVt6468*>(self->object3A0)->dispatch68();
+            reinterpret_cast<CActParamAnimObjVt6468*>(self->object3A0)->dispatch64(
+                self->mData.mField25C[8]);
         }
     }
 
-    if (view->mData.mField1C >= 0) view->field374 = view->mData.mField1C;
+    if (self->mData.mField1C >= 0) self->field374 = self->mData.mField1C;
 
-    if (((view->mData.mA264 & 0x20) != 0 || (view->mData.mA260 & 0x20) != 0) &&
-        (view->field0C & 0x4000000) == 0) {
-        view->field45C = view->field44C;
-        view->field0C &= ~0x1000u;
-        view->field464 = reinterpret_cast<const f32&>(view->field3AC);
+    if (((self->mData.mA264 & 0x20) != 0 || (self->mData.mA260 & 0x20) != 0) &&
+        (self->field0C & 0x4000000) == 0) {
+        self->field45C = self->field44C;
+        self->field0C &= ~0x1000u;
+        self->field464 = reinterpret_cast<const f32&>(self->field3AC);
     }
 
-    walkParamType9(reinterpret_cast<ActParamWalkHost*>(&view->mData));
-    view->field4BD = 0;
-    view->field4D6 = 0;
-    view->field4BE = 0;
-    view->field4BF = 0;
-    view->field4C0 = 0;
+    walkParamType9(reinterpret_cast<ActParamWalkHost*>(&self->mData));
+    self->field4BD = 0;
+    self->field4D6 = 0;
+    self->field4BE = 0;
+    self->field4BF = 0;
+    self->field4C0 = 0;
     if (sel == 0) {
-        if (scn80496ChildIdsDiffer((CScn80496B0C*)(view->object3A0 + 0xC)) == 0)
-            flushParamPair(&view->mData, 0);
+        if (scn80496ChildIdsDiffer((CScn80496B0C*)(self->object3A0 + 0xC)) == 0)
+            flushParamPair(&self->mData, 0);
     } else {
-        if (scn80496IsComplete(view->object3A0 + 0xC) == 0)
-            flushParamPair(&view->mData, 1);
+        if (scn80496IsComplete(self->object3A0 + 0xC) == 0)
+            flushParamPair(&self->mData, 1);
     }
-    view->field4C4 = 0;
+    self->field4C4 = 0;
 }
 
 void CActParamAnim::clearAnimState() {}
@@ -767,36 +761,35 @@ struct CActParamAnimDeltaSrcB {
 // - Next experiments: reorder the two finished-gate copies to share one
 //   code shape; try word-copy (u32) assignment of res into field3CC/3D0/3D4.
 extern "C" void blendAnimHeading(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    view->field3CC = ml::CVec3::zero.x;
+    self->field3CC = ml::CVec3::zero.x;
     nw4r::math::VEC3 res;
     res.x = ml::CVec3::zero.x;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = self->owner08;
     bool noOwner = owner == NULL;
-    view->field3D0 = ml::CVec3::zero.y;
+    self->field3D0 = ml::CVec3::zero.y;
     res.y = ml::CVec3::zero.y;
     res.z = ml::CVec3::zero.z;
-    view->field3D4 = ml::CVec3::zero.z;
+    self->field3D4 = ml::CVec3::zero.z;
     if (noOwner) return;
     owner->v1();
     // The 0x274 flag suppresses the whole update unless the 0x270 override
     // bit is also set.
-    if ((view->mData.mA264 & 0x100000) != 0 && (view->mData.mA260 & 0x200000) == 0) return;
+    if ((self->mData.mA264 & 0x100000) != 0 && (self->mData.mA260 & 0x200000) == 0) return;
 
     // Heading offset saved before the dispatch below.
     f32 saved = owner->field0C;
     if (owner->v2() != 0) {
         // "Anim finished" gate: skip when the scaled remaining time is spent.
-        owner = view->owner08;
+        owner = self->owner08;
         bool finished;
-        if (owner == NULL || view->field394 == 0.0f) {
+        if (owner == NULL || self->field394 == 0.0f) {
             finished = true;
         } else {
-            finished = (owner->field14 * view->field430) < 0.10000000149011612f;
+            finished = (owner->field14 * self->field430) < 0.10000000149011612f;
         }
         if (!finished) {
             // Derive the heading from the sub-object's frame-to-frame move.
-            u8* obj = view->object3A0;
+            u8* obj = self->object3A0;
             void* objA = Scn_FindCamItem(*(void**)(obj + 4), -1);
             void* objB = Scn_FindCamItem(*(void**)(obj + 4), -1);
             nw4r::math::VEC3 diff;
@@ -820,84 +813,84 @@ extern "C" void blendAnimHeading(CActParamAnim* self) {
                 } else {
                     PSVECNormalize(dir, dir);
                 }
-                view->field440 =
+                self->field440 =
                     0.02454369328916073f * nw4r::math::Atan2FIdx(dir.x, dir.z) - saved;
             }
         }
     } else {
         // Same finished gate; when not finished the owner's saved heading is
         // adopted directly, otherwise fall back to field444 under the flag.
-        owner = view->owner08;
+        owner = self->owner08;
         bool finished;
-        if (owner == NULL || view->field394 == 0.0f) {
+        if (owner == NULL || self->field394 == 0.0f) {
             finished = true;
         } else {
-            finished = (owner->field14 * view->field430) < 0.10000000149011612f;
+            finished = (owner->field14 * self->field430) < 0.10000000149011612f;
         }
         if (!finished) {
-            view->field440 = saved;
+            self->field440 = saved;
         } else {
-            if ((view->field0C & 0x400) != 0) {
-                view->field440 = view->field444;
+            if ((self->field0C & 0x400) != 0) {
+                self->field440 = self->field444;
             }
         }
     }
 
     // Clear the one-shot heading-hold flag.
-    if ((view->field0C & 0x400) != 0) {
-        view->field0C &= ~0x400;
+    if ((self->field0C & 0x400) != 0) {
+        self->field0C &= ~0x400;
     }
     // Wrap the blended heading into [-pi, pi].
-    if (view->field440 > ml::pi) view->field440 -= ml::tau;
-    if (view->field440 < -ml::pi) view->field440 += ml::tau;
+    if (self->field440 > ml::pi) self->field440 -= ml::tau;
+    if (self->field440 < -ml::pi) self->field440 += ml::tau;
     // Distance from the stored target angle, wrapped to [-pi, pi].
-    f32 d = view->field440 - view->field444;
+    f32 d = self->field440 - self->field444;
     while (ml::pi <= d) d -= ml::tau;
     while (d < -ml::pi) d += ml::tau;
     f32 m = (f32)__fabs((f64)(d * ml::rad2deg));
     if (m > 180.0f) m -= 180.0f;
     if (m <= 1.0f) {
         // Close enough to the target: count the guard down.
-        s16 g = view->field4D4;
-        if (g > 0) view->field4D4 = g - 1;
+        s16 g = self->field4D4;
+        if (g > 0) self->field4D4 = g - 1;
     } else {
-        view->field4D4 = 3;
+        self->field4D4 = 3;
     }
-    owner = view->owner08;
+    owner = self->owner08;
     f32 speed = 0.0f;
-    f32 prod = owner->field14 * view->field430;
-    if (prod < 0.10000000149011612f) speed = owner->field14 * view->field394;
-    f32 sx = 40.7436637878418f * view->field440;
+    f32 prod = owner->field14 * self->field430;
+    if (prod < 0.10000000149011612f) speed = owner->field14 * self->field394;
+    f32 sx = 40.7436637878418f * self->field440;
     f32 spf1 = CDeviceVI::getSecPerFrame();
     f32 sinv = nw4r::math::SinFIdx(sx);
-    res.x = speed * sinv * (1000.0f * view->field43C / 3600.0f) *
-            (view->field390 * spf1);
+    res.x = speed * sinv * (1000.0f * self->field43C / 3600.0f) *
+            (self->field390 * spf1);
     f32 cosv = nw4r::math::CosFIdx(sx);
     f32 spf2 = CDeviceVI::getSecPerFrame();
-    res.z = speed * cosv * (1000.0f * view->field43C / 3600.0f) *
-            (view->field390 * spf2);
+    res.z = speed * cosv * (1000.0f * self->field43C / 3600.0f) *
+            (self->field390 * spf2);
 
-    if ((view->mData.mA260 & 0x100) == 0) return;
-    if ((view->field0C & 0x2) != 0) {
-        view->field3CC = res.x;
-        view->field3D0 = res.y;
-        view->field3D4 = res.z;
+    if ((self->mData.mA260 & 0x100) == 0) return;
+    if ((self->field0C & 0x2) != 0) {
+        self->field3CC = res.x;
+        self->field3D0 = res.y;
+        self->field3D4 = res.z;
         return;
     }
-    if ((view->mData.mA260 & 0x20) == 0) {
-        view->field3CC = res.x;
-        view->field3D0 = res.y;
-        view->field3D4 = res.z;
+    if ((self->mData.mA260 & 0x20) == 0) {
+        self->field3CC = res.x;
+        self->field3D0 = res.y;
+        self->field3D4 = res.z;
         return;
     }
     // Curved-turn branch: offsets swing around the turn radius.
-    f32 amp2 = speed * (1000.0f * view->field43C / 3600.0f);
-    view->field3CC = view->field398 * (amp2 * nw4r::math::SinFIdx(40.7436637878418f * view->field440));
-    view->field3D4 = view->field398 * (amp2 * nw4r::math::CosFIdx(40.7436637878418f * view->field440));
-    f32 sc = view->field390 * CDeviceVI::getSecPerFrame();
-    view->field3CC *= sc;
-    view->field3D4 *= sc;
-    view->field440 = view->field444;
+    f32 amp2 = speed * (1000.0f * self->field43C / 3600.0f);
+    self->field3CC = self->field398 * (amp2 * nw4r::math::SinFIdx(40.7436637878418f * self->field440));
+    self->field3D4 = self->field398 * (amp2 * nw4r::math::CosFIdx(40.7436637878418f * self->field440));
+    f32 sc = self->field390 * CDeviceVI::getSecPerFrame();
+    self->field3CC *= sc;
+    self->field3D4 *= sc;
+    self->field440 = self->field444;
 }
 
 extern "C" void subVec3f(f32* out, const f32* a, const f32* b){
@@ -939,68 +932,67 @@ extern "C" f32 cosAnimFIdx(f32 angle) {
 extern "C" int testAnimBit5(CActParamData* data) { return ((data->mA260 >> 5) & 1); }
 
 extern "C" void updateLeafDist(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    if ((view->mData.mA260 & 0x8) != 0) {
-        f32 v = view->field450 + view->field390;
-        view->field44C = 0.0f;
-        view->field450 = v;
-        view->field454 = v;
+    if ((self->mData.mA260 & 0x8) != 0) {
+        f32 v = self->field450 + self->field390;
+        self->field44C = 0.0f;
+        self->field450 = v;
+        self->field454 = v;
     } else {
-        f32 v = view->field44C + view->field390;
-        view->field450 = 0.0f;
-        view->field44C = v;
+        f32 v = self->field44C + self->field390;
+        self->field450 = 0.0f;
+        self->field44C = v;
         if (!(v < 5.0f)) {
-            view->field454 = 0.0f;
+            self->field454 = 0.0f;
         }
     }
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = self->owner08;
     int t;
     if (owner == 0) {
         t = 1;
-    } else if (view->field394 == 0.0f) {
+    } else if (self->field394 == 0.0f) {
         t = 1;
     } else {
-        t = (owner->field14 * view->field430) < 0.10000000149011612f;
+        t = (owner->field14 * self->field430) < 0.10000000149011612f;
     }
     if (t != 0) {
-        view->field458 = view->field390 + view->field458;
+        self->field458 = self->field390 + self->field458;
     } else {
-        view->field458 = 0.0f;
+        self->field458 = 0.0f;
     }
-    u8* obj = view->object3A0;
+    u8* obj = self->object3A0;
     if (obj != 0) {
-        if ((view->mData.mA260 & 0x4) != 0) {
-            if (view->field390 == 0.0f) {
+        if ((self->mData.mA260 & 0x4) != 0) {
+            if (self->field390 == 0.0f) {
                 simSetLeafDist7B0((CScnItemModel*)obj, 0.0f);
             } else {
                 f32 divisor;
-                if ((view->field0C & 0x10000) != 0) {
+                if ((self->field0C & 0x10000) != 0) {
                     divisor = 1.0f;
                 } else {
                     divisor = reinterpret_cast<CActParamAnimSubObjView*>(obj)->field304;
                 }
-                f32 animSpeed = view->field390;
-                f32 field24 = view->mData.mFloat14;
-                f32 field388 = view->field388;
-                f32 field38C = view->field38C;
+                f32 animSpeed = self->field390;
+                f32 field24 = self->mData.mFloat14;
+                f32 field388 = self->field388;
+                f32 field38C = self->field38C;
                 f32 frameSec = CDeviceVI::getSecPerFrame();
                 f32 frameScale = animSpeed * frameSec;
                 f32 scaled = 1000.0f * field24;
                 f32 denom = (scaled / 3600.0f) * frameScale;
-                f32 value = view->field448 / denom;
+                f32 value = self->field448 / denom;
                 value = field388 * value;
                 value = field38C * value;
                 value = value / divisor;
-                if ((view->mData.mA260 & 0x1000) != 0) {
+                if ((self->mData.mA260 & 0x1000) != 0) {
                     value = -value;
                 }
                 simSetLeafDist7B0((CScnItemModel*)obj, value);
             }
         } else {
-            if ((view->mData.mA260 & 0x1000) != 0) {
-                simSetLeafDist7B0((CScnItemModel*)obj, -(view->field388 * view->field38C));
+            if ((self->mData.mA260 & 0x1000) != 0) {
+                simSetLeafDist7B0((CScnItemModel*)obj, -(self->field388 * self->field38C));
             } else {
-                simSetLeafDist7B0((CScnItemModel*)obj, view->field388 * view->field38C);
+                simSetLeafDist7B0((CScnItemModel*)obj, self->field388 * self->field38C);
             }
         }
     }
@@ -1011,50 +1003,47 @@ void CActParamAnim::setAnimCounter(int value) {
 }
 
 extern "C" void tickAnimFrame(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    if ((view->field0C & 0x800) != 0) return;
-    if (view->object3A0 != 0) {
+    if ((self->field0C & 0x800) != 0) return;
+    if (self->object3A0 != 0) {
         // The sub-object's current position is read as ints and re-floated
         // (retail: fctiwz + int-to-float conversion) before the state sync call.
-        f32 v1 = (f32)(s32)simGetLeafAnimDist4(view->object3A0);
-        f32 v2 = (f32)(s32)simGetLeafAnimDist(view->object3A0);
-        updateParamFloats(&view->mData, v2, v1);
-        f32 rate = view->field388;
-        f32 t = Scn_GetFrameDelta(reinterpret_cast<void**>(view->object3A0)[1]);
-        view->field390 = t * rate;
-        view->field4B0 = 0;
-        if (Scn_GetFrameDelta(reinterpret_cast<void**>(view->object3A0)[1]) > 0.0f && view->field4D8 < 10) {
-            view->field4D8++;
+        f32 v1 = (f32)(s32)simGetLeafAnimDist4(self->object3A0);
+        f32 v2 = (f32)(s32)simGetLeafAnimDist(self->object3A0);
+        updateParamFloats(&self->mData, v2, v1);
+        f32 rate = self->field388;
+        f32 t = Scn_GetFrameDelta(reinterpret_cast<void**>(self->object3A0)[1]);
+        self->field390 = t * rate;
+        self->field4B0 = 0;
+        if (Scn_GetFrameDelta(reinterpret_cast<void**>(self->object3A0)[1]) > 0.0f && self->field4D8 < 10) {
+            self->field4D8++;
         }
     }
     blendAnimHeading(self);
-    saveParamShadow(&view->mData);
-    checkParamBlks(&view->mData);
-    clearParamShadow(&view->mData);
+    saveParamShadow(&self->mData);
+    checkParamBlks(&self->mData);
+    clearParamShadow(&self->mData);
     updateLeafDist(self);
     reinterpret_cast<CActParamAnimVtE4*>(self)->dispatchE4();
-    if ((view->field0C & 0x80000) != 0 && (view->mData.mA260 & 0x20) == 0) {
+    if ((self->field0C & 0x80000) != 0 && (self->mData.mA260 & 0x20) == 0) {
         // Retail reloads the flag word for the clear (lwz/stw pair) -- a volatile
         // access keeps MWCC from reusing the value loaded by the test.
-        *(volatile u32*)&view->field0C &= ~0x80000;
+        *(volatile u32*)&self->field0C &= ~0x80000;
     }
-    view->field4D6++;
+    self->field4D6++;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // Compares the sub-object's progress float against an int threshold widened
 // to double (retail xoris/0x4330 magic conversion).
 int CActParamAnim::calcAnimBlendWeight(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
     if (param != 0) {
         int result = 1;
-        if (simRefreshFadeDist2(view->object3A0, param) == 0) {
+        if (simRefreshFadeDist2(object3A0, param) == 0) {
             s32 v;
             if (param != 0)
-                v = view->mData.mField32C;
+                v = mData.mField32C;
             else
-                v = view->mData.mA2AC;
-            float progress = simGetLeafAnimDist4(view->object3A0);
+                v = mData.mA2AC;
+            float progress = simGetLeafAnimDist4(object3A0);
             // Int threshold widened via the 0x4330 magic cast (retail
             // xoris/lis/fsubs template); the pool cookie it synthesizes maps
             // to the compiler's signed int-to-float conversion sequence.
@@ -1063,78 +1052,64 @@ int CActParamAnim::calcAnimBlendWeight(u32 param) {
         return result;
     }
     int result = 1;
-    if (simRefreshFadeDist(view->object3A0) == 0) {
+    if (simRefreshFadeDist(object3A0) == 0) {
         s32 v;
         if (param != 0)
-            v = view->mData.mField32C;
+            v = mData.mField32C;
         else
-            v = view->mData.mA2AC;
-        float progress = simGetLeafAnimDist(view->object3A0);
+            v = mData.mA2AC;
+        float progress = simGetLeafAnimDist(object3A0);
         if (!(progress >= (f32)v)) result = 0;
     }
     return result;
 }
 
-// Member taking r4/r5 (anim id + dispatch arg); true mangle (was an Fv
-// forced-name free function).
 int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    u32 localBig;
     u32 localSmall;
+    u32 localBig;
     // Dispatch through the vtable slot at +0x80 (retail: lwz r12, 0x80(r12));
     // proceed unless BOTH the virtual call and the child reset return 0.
     if (reinterpret_cast<CActParamAnimVt80*>(this)->dispatch80(arg2) != 0 ||
-        getParamByteSel(&view->mData, 0) != 0) {
-        if (view->mData.mField20 >= 0) {
-            view->field374 = view->mData.mField20;
+        getParamByteSel(&mData, 0) != 0) {
+        if (mData.mField20 >= 0) {
+            field374 = mData.mField20;
         }
         if (param < 0x68) {
-            // The 0x40000 guard flag skips the anim start while the requested
-            // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-            if ((view->field0C & 0x40000) == 0 || param != 0x12) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 1;
+            if (!((field0C & 0x40000) != 0 && param == 0x12)) {
+                if (field4BD == 0) {
+                    field4BD = 1;
                 }
-                u32 model = view->mData.mField2EC;
-                CActParamData* data = &view->mData;
-                u8 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
+                field0C &= ~0x200;
+                u32 ret = evalParamBySlot(&mData, &localSmall, param, field4BD,
+                                          mData.getModelId() == 1 && (mData.mA260 & 0x10) == 0 &&
+                                              (mData.mA260 & 0x8) == 0);
+                switchSubAnim(this, localSmall, ret, mData.mA294, 0);
+                field0C &= ~0x200;
             }
         } else {
-            u32 ret = evalParamChain(&view->mData, &localBig, param, 1, 0);
-            switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+            u32 ret = evalParamChain(&mData, &localBig, param, 1, 0);
+            switchSubAnim(this, localBig, ret, mData.mA294, (field0C >> 9) & 1);
         }
         return 1;
     }
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // Gate: proceed only when the anim is NOT finished, i.e. owner
 // is null, or anim speed (+0x394) is zero, or the scaled remaining time
 // (+0x430 * owner +0x14) is still below 0.10000000149011612f.
 int CActParamAnim::startUnfinishedAnim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
 
     // Bit 23 of field270 must be set before anything else happens.
-    if ((view->mData.mA260 & 0x100) == 0) return 0;
+    if ((mData.mA260 & 0x100) == 0) return 0;
 
     int ok;
     if (owner != 0) {
-        if (0.0f == view->field394) {
+        if (0.0f == field394) {
             ok = 1;
         } else {
-            ok = (owner->field14 * view->field430) < 0.10000000149011612f;
+            ok = (owner->field14 * field430) < 0.10000000149011612f;
         }
     } else {
         ok = 1;
@@ -1148,7 +1123,6 @@ int CActParamAnim::startUnfinishedAnim(u32 param) {
     return 1;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // Gate: proceed only when the anim IS finished (owner non-null,
 // speed non-zero, and scaled remaining time below 0.10000000149011612f).
 // Open-item packet (best 85 mismatch / 75 structural / 10 reg-swap, decomp
@@ -1168,8 +1142,7 @@ int CActParamAnim::startUnfinishedAnim(u32 param) {
 // - Next experiments: none found within high-level C++; likely the shared
 //   MWCC float-compare canonicalization + scheduler tie-break walls.
 int CActParamAnim::startFinishedAnim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
 
     // "Anim finished" gate: pass when owner is null, speed is zero, or the
     // scaled remaining time is below the threshold.
@@ -1177,24 +1150,22 @@ int CActParamAnim::startFinishedAnim(u32 param) {
     if (owner == 0) {
         ok = 1;
     } else {
-        if (view->field394 == 0.0f) {
+        if (field394 == 0.0f) {
             ok = 1;
         } else {
-            ok = (owner->field14 * view->field430) < 0.10000000149011612f;
+            ok = (owner->field14 * field430) < 0.10000000149011612f;
         }
     }
     if (!ok) return 0;
     // Retail reloads the owner pointer here (second lwz from +0x8).
-    if ((view->owner08->field04 & 0x2) != 0) return 0;
+    if ((owner08->field04 & 0x2) != 0) return 0;
 
     startAnimDual(this, param);
     return 1;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireAnimParam(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner != 0) {
         ok = owner->field04 & 1;
@@ -1202,25 +1173,20 @@ int CActParamAnim::fireAnimParam(u32 param) {
         ok = 0;
     }
     if (ok) {
-        // Proceed unless the anim is busy: either the 0x80000 anim flag is
-        // clear (bit 5 of mData.mA260) with the 0x2 active flag set, or the anim
-        // counter is in the "2" state (retail: bne to the field374 test on bit
-        // 5, bne to the body on the 0x2 flag, beq to the body on counter == 2).
-        if (((view->mData.mA260 & 0x20) == 0 && (view->field0C & 0x2) != 0) ||
-            view->field374 == 2) {
-            startAnimDual(this, param);
-            view->field0C &= ~0x80000;
-            return 1;
+        // Busy unless the 0x20 data flag is clear with the 0x2 active flag
+        // set, or the anim counter is in state 2.
+        if (!(((mData.mA260 & 0x20) == 0 && (field0C & 0x2) != 0) || field374 == 2)) {
+            return 0;
         }
-        return 0;
+        startAnimDual(this, param);
+        field0C &= ~0x80000;
+        return 1;
     }
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::startOwnerFlag8Anim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     if (owner == 0) return 0;
     if ((owner->field04 & 8) != 0) {
         startAnimDual(this, param);
@@ -1229,7 +1195,6 @@ int CActParamAnim::startOwnerFlag8Anim(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // The 1/2 owner-flag gate only skips the anim start; `field4C8 = -1; return 1;`
 // is shared by both the `param == 0` and the ran-anim exits (retail beq at +0x40
 // lands on the -1/return-1 block), so it sits outside `if (param != 0)`.
@@ -1240,13 +1205,12 @@ int CActParamAnim::startOwnerFlag8Anim(u32 param) {
 // The two out-slots land in reverse declaration order (big at sp+8 range,
 // small at sp+12), hence localBig is declared first.
 int CActParamAnim::startOwnerFlag2Anim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     if (owner == 0) return 0;
     if ((owner->field04 & 2) != 0) {
-        view->field4C8 = owner->field24;
+        field4C8 = owner->field24;
         startAnimDual(this, param);
-        view->field4C8 = -1;
+        field4C8 = -1;
         return 1;
     }
     return 0;
@@ -1332,10 +1296,8 @@ extern "C" void* getAnimChain(CActParamAnim* self) {
 
 int CActParamAnim::func_8004DAE0() { return 0; }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::startFlag2000Anim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner == 0) {
         ok = 0;
@@ -1343,10 +1305,10 @@ int CActParamAnim::startFlag2000Anim(u32 param) {
         int t;
         if (owner == 0) {
             t = 1;
-        } else if (view->field394 == 0.0f) {
+        } else if (field394 == 0.0f) {
             t = 1;
         } else {
-            t = (owner->field14 * view->field430) < 0.10000000149011612f;
+            t = (owner->field14 * field430) < 0.10000000149011612f;
         }
         ok = 0;
         if (t == 0 && (owner->field04 & 0x2000) != 0) {
@@ -1354,7 +1316,7 @@ int CActParamAnim::startFlag2000Anim(u32 param) {
         }
     }
     if (ok != 0) {
-        if ((view->owner08->field04 & 2) == 0) {
+        if ((owner08->field04 & 2) == 0) {
             startAnimDual(this, param);
             return 1;
         }
@@ -1362,11 +1324,10 @@ int CActParamAnim::startFlag2000Anim(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function). Mirror of
+// Mirror of
 // startFlag2000Anim with the owner flag mask 0x800.
 int CActParamAnim::startFlag0800Anim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner == 0) {
         ok = 0;
@@ -1374,10 +1335,10 @@ int CActParamAnim::startFlag0800Anim(u32 param) {
         int t;
         if (owner == 0) {
             t = 1;
-        } else if (view->field394 == 0.0f) {
+        } else if (field394 == 0.0f) {
             t = 1;
         } else {
-            t = (owner->field14 * view->field430) < 0.10000000149011612f;
+            t = (owner->field14 * field430) < 0.10000000149011612f;
         }
         ok = 0;
         if (t == 0 && (owner->field04 & 0x800) != 0) {
@@ -1385,7 +1346,7 @@ int CActParamAnim::startFlag0800Anim(u32 param) {
         }
     }
     if (ok != 0) {
-        owner = view->owner08;
+        owner = owner08;
         if ((owner->field04 & 2) == 0) {
             startAnimDual(this, param);
             return 1;
@@ -1394,11 +1355,10 @@ int CActParamAnim::startFlag0800Anim(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function). Mirror of
+// Mirror of
 // startFlag2000Anim with the owner flag mask 0x400.
 int CActParamAnim::startFlag0400Anim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner == 0) {
         ok = 0;
@@ -1406,10 +1366,10 @@ int CActParamAnim::startFlag0400Anim(u32 param) {
         int t;
         if (owner == 0) {
             t = 1;
-        } else if (view->field394 == 0.0f) {
+        } else if (field394 == 0.0f) {
             t = 1;
         } else {
-            t = (owner->field14 * view->field430) < 0.10000000149011612f;
+            t = (owner->field14 * field430) < 0.10000000149011612f;
         }
         ok = 0;
         if (t == 0 && (owner->field04 & 0x400) != 0) {
@@ -1417,7 +1377,7 @@ int CActParamAnim::startFlag0400Anim(u32 param) {
         }
     }
     if (ok != 0) {
-        owner = view->owner08;
+        owner = owner08;
         if ((owner->field04 & 2) == 0) {
             startAnimDual(this, param);
             return 1;
@@ -1426,11 +1386,10 @@ int CActParamAnim::startFlag0400Anim(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function). Mirror of
+// Mirror of
 // startFlag2000Anim with the owner flag mask 0x1000.
 int CActParamAnim::startFlag1000Anim(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner == 0) {
         ok = 0;
@@ -1438,10 +1397,10 @@ int CActParamAnim::startFlag1000Anim(u32 param) {
         int t;
         if (owner == 0) {
             t = 1;
-        } else if (view->field394 == 0.0f) {
+        } else if (field394 == 0.0f) {
             t = 1;
         } else {
-            t = (owner->field14 * view->field430) < 0.10000000149011612f;
+            t = (owner->field14 * field430) < 0.10000000149011612f;
         }
         ok = 0;
         if (t == 0 && (owner->field04 & 0x1000) != 0) {
@@ -1449,7 +1408,7 @@ int CActParamAnim::startFlag1000Anim(u32 param) {
         }
     }
     if (ok != 0) {
-        owner = view->owner08;
+        owner = owner08;
         if ((owner->field04 & 2) == 0) {
             startAnimDual(this, param);
             return 1;
@@ -1458,31 +1417,20 @@ int CActParamAnim::startFlag1000Anim(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
-// Plateau packet (best 35 mismatch / 28 structural / 7 reg-swap, size PASS
-// 404B=404B, no reloc drift): residual is the small-path arg-
-// materialization scheduler wall from the fireParamGate packet - retail
-// parks the param copy (or r5,r4) and model temp in r5..r8 ahead of the
-// flags clear-store; every build instead keeps self in r3 through the model
-// chain, reuses r5 for field2FC/27C/270, and defers li r7/addi r3 until
-// after the branches. Newly ruled out here: if-form model select without
-// ternary (65/58), hoisted u8* child local (62/51, +4 size), explicit
-// p = param copy local (coalesces at every tried position - function top,
-// branch top, after model load - identical output), ternary moved before
-// the field4BD load / flags clear (identical 35/28).
+// Start anim `param` unless the anim is finished (owner attached, non-zero
+// speed, owner +0x14 scaled by +0x430 above the +0x434 bound).
 int CActParamAnim::fireSpeedGate(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner == 0) {
         ok = 0;
     } else {
-        f32 animSpeed = view->field394;
+        f32 animSpeed = field394;
         if (0.0f == animSpeed) {
             ok = 0;
         } else {
             // Gate: fail when the scaled owner value exceeds the anim upper bound.
-            ok = owner->field14 * view->field430 > view->field434;
+            ok = owner->field14 * field430 > field434;
         }
     }
     if (!ok) {
@@ -1492,19 +1440,17 @@ int CActParamAnim::fireSpeedGate(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireSpeedOkGt(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = owner08;
     int ok;
     if (owner == 0) {
         ok = 0;
     } else {
-        f32 animSpeed = view->field394;
+        f32 animSpeed = field394;
         if (0.0f == animSpeed) {
             ok = 0;
         } else {
-            ok = owner->field14 * view->field430 > view->field434;
+            ok = owner->field14 * field430 > field434;
         }
     }
     if (ok) {
@@ -1514,22 +1460,33 @@ int CActParamAnim::fireSpeedOkGt(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // Gate chain: blend accumulator (+0x44C) below the threshold,
 // +0x454 above 10.0f, owner present, speed non-zero, and scaled
 // remaining time above +0x434.
 int CActParamAnim::fireBlendGate(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    CActParamAnimOwner* owner = view->owner08;
-
-    if (!(view->field44C < 5.0f)) return 0;
-    if (!(view->field454 > 10.0f)) return 0;
-    if (owner == 0) return 0;
-    if (view->field394 == 0.0f) return 0;
-    if (!((owner->field14 * view->field430) > view->field434)) return 0;
-
-    startAnimDual(this, param);
-    return 1;
+    int blendLow = field44C < 5.0f;
+    if (blendLow) {
+        int blendHigh = field454 > 10.0f;
+        if (blendHigh) {
+            int ok;
+            CActParamAnimOwner* owner = owner08;
+            if (owner == 0) {
+                ok = 0;
+            } else {
+                f32 animSpeed = field394;
+                if (0.0f == animSpeed) {
+                    ok = 0;
+                } else {
+                    ok = owner->field14 * field430 > field434;
+                }
+            }
+            if (ok) {
+                startAnimDual(this, param);
+                return 1;
+            }
+        }
+    }
+    return 0;
 }
 
 void CActParamAnim::func_8004E9EC() {
@@ -1550,12 +1507,11 @@ extern "C" f32 safeFSqrt(f32 value) {
 }
 
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function). Per-frame
+// Per-frame
 // anim update: gates on the active/playing flags, starts the requested anim
 // (param) through the data dispatcher, then advances the anim axis state and
 // writes the per-frame delta to +0x48C.
 int CActParamAnim::stepAnimState(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnim* sview = (CActParamAnim*)this;
     u32 flags = sview->field0C;
     if ((flags & 0x40) != 0) return 0;
@@ -1564,12 +1520,12 @@ int CActParamAnim::stepAnimState(u32 param) {
 
     // Movement gate: horizontal anim delta above threshold, or the stopped
     // fallback (direction below gate, clamped Y, and last value outside band).
-    f32 v1 = view->field3AC - view->field47C;
+    f32 v1 = field3AC - field47C;
     int gate = v1 >= 1.2000000476837158f;
-    f32 v2 = view->field488 - view->field3AC;
+    f32 v2 = field488 - field3AC;
     int stop = 0;
     int cond = 0;
-    if (view->field3DC < lbl_eu_80663D48 && view->field3C4 <= -3.0f) {
+    if (field3DC < lbl_eu_80663D48 && field3C4 <= -3.0f) {
         cond = 1;
     }
     if (cond != 0) {
@@ -1590,15 +1546,15 @@ int CActParamAnim::stepAnimState(u32 param) {
     // offset +0x3F0..+0x3F8, then clamp the resulting length.
     ml::CVec3 v = ml::CVec3::zero;
     f32 f31 = 0.0020000000949949026f;
-    if (view->field3C4 < -0.009999999776482582f) {
-        f31 = view->field3C4;
+    if (field3C4 < -0.009999999776482582f) {
+        f31 = field3C4;
     }
-    if (view->field45C < 10.0f) {
-        v.z = (10.0f - view->field45C) *
-              (1000.0f * view->field43C / 3600.0f) /
+    if (field45C < 10.0f) {
+        v.z = (10.0f - field45C) *
+              (1000.0f * field43C / 3600.0f) /
               10.0f;
     }
-    f32 ang = view->field444;
+    f32 ang = field444;
     f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
     f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
     f32 m[3][3] = {
@@ -1610,16 +1566,16 @@ int CActParamAnim::stepAnimState(u32 param) {
     r.x = m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z;
     r.y = m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z;
     r.z = m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z;
-    f32 scale = view->field390 * CDeviceVI::getSecPerFrame();
+    f32 scale = field390 * CDeviceVI::getSecPerFrame();
     ml::CVec3 d = r * scale;
-    view->field3C0 += d.x;
-    view->field3C4 += d.y;
-    view->field3C8 += d.z;
-    view->field3C4 = f31;
-    view->field3C0 += view->field3F0;
-    view->field3C4 += view->field3F4;
-    view->field3C8 += view->field3F8;
-    f32 lenSq = view->field3C0 * view->field3C0 + view->field3C8 * view->field3C8;
+    field3C0 += d.x;
+    field3C4 += d.y;
+    field3C8 += d.z;
+    field3C4 = f31;
+    field3C0 += field3F0;
+    field3C4 += field3F4;
+    field3C8 += field3F8;
+    f32 lenSq = field3C0 * field3C0 + field3C8 * field3C8;
     if (!(lenSq >= 0.0f)) {
         nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
                           (const char*)lbl_eu_80526300);
@@ -1629,124 +1585,100 @@ int CActParamAnim::stepAnimState(u32 param) {
         len = lenSq * nw4r::math::FrSqrt(lenSq);
     }
     f32 limit = 0.45000001788139343f *
-                (1000.0f * view->field43C / 3600.0f);
+                (1000.0f * field43C / 3600.0f);
     if (len < limit) {
         len = limit;
     }
-    view->field48C = len * (view->field390 * CDeviceVI::getSecPerFrame());
-    view->field498 = (len <= 1.100000023841858f *
-                              (1000.0f * view->field43C /
+    field48C = len * (field390 * CDeviceVI::getSecPerFrame());
+    field498 = (len <= 1.100000023841858f *
+                              (1000.0f * field43C /
                                3600.0f));
-    view->field0C |= 0x80000;
-    *reinterpret_cast<ml::CVec3*>(&view->field3F0) = ml::CVec3::zero;
+    field0C |= 0x80000;
+    *reinterpret_cast<ml::CVec3*>(&field3F0) = ml::CVec3::zero;
     return 1;
 }
 
-// Member taking r4/r5 (two extra args) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireCountGate(u32 param, s32 val) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    if (view->field374 != val) {
-        return 0;
+    if (field374 == val) {
+        startAnimDual(this, param);
+        return 1;
     }
-    startAnimDual(this, param);
-    return 1;
+    return 0;
 }
 
-// Member taking r4/r5 (two extra args) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireWord378Gt(u32 param, s32 val) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    if (view->field378 == val) {
+    if (field378 == val) {
         startAnimDual(this, param);
         return 1;
     }
     return 0;
 }
 
-// Member taking r4/r5 (two extra args) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireTwinCount(u32 param, s32 val) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    s32 f37C = view->field37C;
-    if (f37C < 0 && view->field4C8 < 0) return 0;
-    if (f37C == val || view->field4C8 == val) {
+    s32 f37C = field37C;
+    if (f37C < 0 && field4C8 < 0) return 0;
+    if (f37C == val || field4C8 == val) {
         startAnimDual(this, param);
         return 1;
     }
     return 0;
 }
 
-// Member taking r4/r5 (animId, id); true mangle (was an Fv forced-name
-// free function). Guards the anim start behind an id match against the
+// Guards the anim start behind an id match against the
 // owner interface (or the cached +0x4B8 state word when unowned), then runs
 // the same small/big anim-start split as startAnimDual. Returns 1 when the
 // request was consumed (including the 0x40000/0x12 guard skip), 0 when the
 // id did not match.
 int CActParamAnim::fireOwnerIdGt(u32 animId, u32 id) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    if (view->owner08 == NULL) {
-        if ((s32)view->field4B8 != (s32)id) {
-            goto fail;
+    if (owner08 == NULL) {
+        if ((s32)field4B8 == (s32)id) {
+            startAnimDual(this, animId);
+            return 1;
         }
+        return 0;
+    }
+    if ((s32)id == (s32)owner08->field1C) {
         startAnimDual(this, animId);
         return 1;
     }
-    if ((s32)view->owner08->field1C != (s32)id) {
-        goto fail;
-    }
-    startAnimDual(this, animId);
-        return 1;
-
-fail:
     return 0;
 }
-void CActParamAnim::func_8004F884() {}
-
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
-void CActParamAnim::fireBlendDflt(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    view->field384 = 1.0f;
+// Start anim `param` at full rate, then turn the forward anim axis
+// (0, 0, +0x468) by the +0x46C heading into +0x3C0.
+int CActParamAnim::fireBlendFwd(u32 param) {
+    field384 = 1.0f;
     startAnimDual(this, param);
-    // Y-rotation of the anim axis: build the rotation matrix, transform the
-    // (0, field474, field470) vector, and store the result as words.
-    ml::CVec3 v = ml::CVec3::zero;
-    v.y = view->field474;
-    v.z = view->field470;
-    f32 ang = view->field478;
-    f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
-    f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
-    f32 m[3][3] = {
-        {c, 0.0f, s},
-        {0.0f, 1.0f, 0.0f},
-        {-s, 0.0f, c},
-    };
-    ml::CVec3 r;
-    r.x = m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z;
-    r.y = m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z;
-    r.z = m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z;
-    reinterpret_cast<u32&>(this->field3C0) = *reinterpret_cast<u32*>(&r.x);
-    reinterpret_cast<u32&>(this->field3C4) = *reinterpret_cast<u32*>(&r.y);
-    reinterpret_cast<u32&>(this->field3C8) = *reinterpret_cast<u32*>(&r.z);
+    ml::CVec3 v;
+    v.x = ml::CVec3::zero.x;
+    v.y = ml::CVec3::zero.y;
+    v.z = field468;
+    ml::CMat33 m;
+    m.setRotY(field46C);
+    vec3C0() = m * v;
+    return 1;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
-// Plateau packet (best 51 mismatch / 29 structural / 22 reg-swap, size PASS
-// 376=376, no reloc drift): residual is the same small-path arg-
-// materialization scheduler wall as startAnimDual/51448/51584 -- retail parks
-// self in r31/param in r30 and interleaves the arg setup (or r5,r30 / addi
-// r3,r31,0x10 / lbz r6 / addi r4 / li r7) around the model==1 branch; every
-// build swaps the r30/r31 assignment and defers data/&local until after the
-// branches. Newly ruled out here: s32 param (flips cmplwi 0x68 to cmpi,
-// 76/59), if-form model chain without ternary (372B, -4 size), varargs
-// (.../va_list -- full FP save area + __va_arg reloc, 118/106), dead animId
-// copy-local (coalesces, identical), moving localSmall/localBig into their
-// branches (identical), flag clears (canonicalized, identical),
-// reference view alias instead of pointer (identical), nested-call form
-// (evalParamBySlot inlined into the BDCC arg list, canonicalized, identical).
+// Start anim `param` at full rate, then turn the (0, +0x474, +0x470) anim
+// axis by the +0x478 heading into +0x3C0.
+int CActParamAnim::fireBlendDflt(u32 param) {
+    field384 = 1.0f;
+    startAnimDual(this, param);
+    ml::CVec3 v = ml::CVec3::zero;
+    v.y = field474;
+    v.z = field470;
+    ml::CMat33 m;
+    m.setRotY(field478);
+    vec3C0() = m * v;
+    return 1;
+}
+
+// Start anim `param` while playing (+0x0C bit 1) once the vtable +0x0C query
+// exceeds 10.
 int CActParamAnim::fireParamGate(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
     // Both gates share the out-of-line return-0 block (retail: beq/ble to
     // .L_80050474).
-    if ((view->field0C & 2) != 0) {
-        if (reinterpret_cast<CActParamAnimVt0C*>(view)->f01() > 10.0f) {
+    if ((field0C & 2) != 0) {
+        if (reinterpret_cast<CActParamAnimVt0C*>(this)->f01() > 10.0f) {
             startAnimDual(this, param);
             return 1;
         }
@@ -1754,27 +1686,24 @@ int CActParamAnim::fireParamGate(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireBlendCust(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    view->field384 = 10.0f;
+    field384 = 10.0f;
     startAnimDual(this, param);
-    if ((view->field0C & 0x4000000) == 0) {
+    if ((field0C & 0x4000000) == 0) {
         reinterpret_cast<CActParamAnimVtEC*>(this)->dispatchEC();
     }
     return 1;
 }
 
-// Real member (no params; was a forced-name free function). Per-frame anim-axis update: builds the
+// Per-frame anim-axis update: builds the
 // Y-rotation matrix from the anim angle, optionally aligns the anim quaternion
 // (+0x414) through alignAnimQuat and pulls the running value toward +0x460,
 // then computes the frame delta (+0x48C) from the rotated axis and the speed.
 void CActParamAnim::solveHeadRate() {
-    CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnim* sview = (CActParamAnim*)this;
 
-    f32 f29 = view->field440;
-    f32 f31 = view->field460;
+    f32 f29 = field440;
+    f32 f31 = field460;
     ml::CVec3 v0 = ml::CVec3::zero;
     f32 s = nw4r::math::SinFIdx(40.7436637878418f * f29);
     f32 c = nw4r::math::CosFIdx(40.7436637878418f * f29);
@@ -1786,15 +1715,15 @@ void CActParamAnim::solveHeadRate() {
 
     if ((sview->field0C & 0x400000) != 0) {
         if (alignAnimQuat(this,
-                          reinterpret_cast<ml::CVec3*>(&view->field3D8)) != 0) {
+                          reinterpret_cast<ml::CVec3*>(&field3D8)) != 0) {
             CActParamAnimOwner* owner = sview->owner08;
             int r0;
             if (owner == 0) {
                 r0 = 0;
-            } else if (view->field394 == 0.0f) {
+            } else if (field394 == 0.0f) {
                 r0 = 0;
             } else {
-                r0 = owner->field14 * view->field430 > view->field434;
+                r0 = owner->field14 * field430 > field434;
             }
             if (r0 != 0) {
                 ml::CVec3 r;
@@ -1805,25 +1734,25 @@ void CActParamAnim::solveHeadRate() {
                 r.z = m[2][0] * ml::CVec3::unitZ.x + m[2][1] * ml::CVec3::unitZ.y +
                       m[2][2] * ml::CVec3::unitZ.z;
                 f32 dot = ml::CVec3::dot(
-                    *reinterpret_cast<ml::CVec3*>(&view->field424), r);
+                    *reinterpret_cast<ml::CVec3*>(&field424), r);
                 if (dot < 0.0f) {
                     f32 t = 1.0f -
-                            (30.0f - view->field4CC) /
+                            (30.0f - field4CC) /
                                 45.0f;
                     if (t < 0.0f) {
                         t = 0.0f;
                     } else if (t > 1.0f) {
                         t = 1.0f;
                     }
-                    f31 = view->field460 +
-                          0.30000001192092896f * (view->field460 * dot * t);
+                    f31 = field460 +
+                          0.30000001192092896f * (field460 * dot * t);
                 }
             }
         }
     }
 
     if ((sview->field0C & 0x8) != 0) {
-        f32 len = f31 * (2.0f * view->field380);
+        f32 len = f31 * (2.0f * field380);
         if (!(len >= 0.0f)) {
             nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
                               (const char*)lbl_eu_80526300);
@@ -1834,29 +1763,29 @@ void CActParamAnim::solveHeadRate() {
             v0.y = 0.0f;
         }
     } else {
-        f31 = view->field380 * reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+        f31 = field380 * reinterpret_cast<CActParamAnimVt14*>(this)->f03();
         v0.y = f31 * CDeviceVI::getSecPerFrame() * 0.5f;
     }
 
-    if (view->field45C < 10.0f) {
+    if (field45C < 10.0f) {
         if ((sview->field0C & 0x2) != 0) {
             CActParamAnimOwner* owner = sview->owner08;
             int r0;
             if (owner == 0) {
                 r0 = 0;
-            } else if (view->field394 == 0.0f) {
+            } else if (field394 == 0.0f) {
                 r0 = 0;
             } else {
-                r0 = owner->field14 * view->field430 > view->field434;
+                r0 = owner->field14 * field430 > field434;
             }
             if (r0 != 0) {
-                v0.z = 1000.0f * view->field43C / 3600.0f;
+                v0.z = 1000.0f * field43C / 3600.0f;
             } else {
-                v0.z = (10.0f - view->field45C) *
-                       (1000.0f * view->field43C / 3600.0f) /
+                v0.z = (10.0f - field45C) *
+                       (1000.0f * field43C / 3600.0f) /
                        10.0f;
             }
-            v0.z *= view->field394;
+            v0.z *= field394;
         }
     }
 
@@ -1864,13 +1793,13 @@ void CActParamAnim::solveHeadRate() {
     r.x = m[0][0] * v0.x + m[0][1] * v0.y + m[0][2] * v0.z;
     r.y = m[1][0] * v0.x + m[1][1] * v0.y + m[1][2] * v0.z;
     r.z = m[2][0] * v0.x + m[2][1] * v0.y + m[2][2] * v0.z;
-    *reinterpret_cast<ml::CVec3*>(&view->field3C0) = r;
-    view->field3C0 += view->field3F0;
-    view->field3C4 += view->field3F4;
-    view->field3C8 += view->field3F8;
-    *reinterpret_cast<ml::CVec3*>(&view->field3F0) = ml::CVec3::zero;
-    f32 lenSq = view->field3C0 * view->field3C0 +
-                view->field3C8 * view->field3C8;
+    *reinterpret_cast<ml::CVec3*>(&field3C0) = r;
+    field3C0 += field3F0;
+    field3C4 += field3F4;
+    field3C8 += field3F8;
+    *reinterpret_cast<ml::CVec3*>(&field3F0) = ml::CVec3::zero;
+    f32 lenSq = field3C0 * field3C0 +
+                field3C8 * field3C8;
     if (!(lenSq >= 0.0f)) {
         nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
                           (const char*)lbl_eu_80526300);
@@ -1880,13 +1809,13 @@ void CActParamAnim::solveHeadRate() {
         len = lenSq * nw4r::math::FrSqrt(lenSq);
     }
     f32 limit = 0.45000001788139343f *
-                (1000.0f * view->field43C / 3600.0f);
+                (1000.0f * field43C / 3600.0f);
     if (len < limit) {
         len = limit;
     }
-    view->field48C = len * (view->field390 * CDeviceVI::getSecPerFrame());
-    view->field498 = (len <= 1.100000023841858f *
-                              (1000.0f * view->field43C /
+    field48C = len * (field390 * CDeviceVI::getSecPerFrame());
+    field498 = (len <= 1.100000023841858f *
+                              (1000.0f * field43C /
                                3600.0f));
 }
 
@@ -1896,7 +1825,72 @@ extern "C" f32 dotVec3f(const f32* a, const f32* b){
         reinterpret_cast<const nw4r::math::VEC3*>(b));
 }
 
-void func_800504DC(CActParamAnim* self) {}
+// Random-walk the +0x3C4 rate toward the +0x480/+0x3AC gap: a random step
+// (0.002 * mtRand(40)) is signed to close the gap (each arm keeps or flips
+// it), then the rate is clamped. Flag 0x20000 selects the fine mode (+-4 far
+// from the target, damped past +-1); otherwise a 16x step, zeroed near the
+// target and clamped to +-16.
+void func_800504DC(CActParamAnim* self) {
+    f32 diff = self->field480 - self->field3AC;
+    f32 step = 0.002f * ml::math::mtRand(40);
+    if ((self->field0C & 0x20000) != 0) {
+        if (diff < 0.0f) {
+            if (self->field3C4 <= 0.0f) {
+                step = -step;
+            } else if (diff < -0.25f) {
+                step = -step;
+            } else {
+                step = step;
+            }
+        } else {
+            if (self->field3C4 >= 0.0f) {
+                step = step;
+            } else if (diff > 0.25f) {
+                step = step;
+            } else {
+                step = -step;
+            }
+        }
+        self->field3C4 += step;
+        if (diff >= 3.0f || diff <= -3.0f) {
+            if (self->field3C4 > 4.0f) {
+                self->field3C4 = 4.0f;
+            } else if (self->field3C4 < -4.0f) {
+                self->field3C4 = -4.0f;
+            }
+        } else {
+            if (self->field3C4 > 1.2f) {
+                self->field3C4 *= 0.9f;
+            } else if (self->field3C4 > 1.0f) {
+                self->field3C4 = 1.0f;
+            }
+            if (self->field3C4 < -1.2f) {
+                self->field3C4 *= 0.9f;
+            } else if (self->field3C4 < -1.0f) {
+                self->field3C4 = -1.0f;
+            }
+        }
+    } else {
+        if (diff < 0.0f) {
+            step = 16.0f * -step;
+        } else {
+            step = 16.0f * step;
+        }
+        self->field3C4 += step;
+        if (diff <= 0.1f && diff >= -0.1f) {
+            self->field3C4 = 0.0f;
+        } else if (diff <= 2.0f && diff >= -2.0f) {
+            if (self->field3C4 >= 2.0f || self->field3C4 <= -2.0f) {
+                self->field3C4 *= 0.95f;
+            }
+        }
+        if (self->field3C4 > 16.0f) {
+            self->field3C4 = 16.0f;
+        } else if (self->field3C4 < -16.0f) {
+            self->field3C4 = -16.0f;
+        }
+    }
+}
 
 int CActParamAnim::startIfActive(u32 param) {
     if ((field0C & 2) != 0) {
@@ -1906,124 +1900,32 @@ int CActParamAnim::startIfActive(u32 param) {
     return 0;
 }
 
-// Anim-start request dispatcher variant (forced-name free function): compares
-// val against our own eff timer (+0x4C0) when armed, else against the owner
-// object's +0x18 timer (or fallback timer +0x4B4 when no owner). On a match
-// latches val into +0x4C4 (only on the +0x4C0 half), then runs the same
-// small (<0x68, evalParamBySlot) / big (evalParamChain) split as fireOwnerIdGt.
-// Each half shares one pass/fail exit pair placed between halves (as retail
-// emits them), hence the gotos.
-#define ACT_PARAM_ANIM_START_SMALL(outLocal, passLabel)                         \
-    do {                                                                        \
-        if ((view->field0C & 0x40000) != 0 && param == 0x12) {                  \
-            goto passLabel;                                                     \
-        }                                                                       \
-        if (view->field4BD == 0) {                                              \
-            view->field4BD = 0;                                                 \
-        }                                                                       \
-        flag = 0;                                                               \
-        model = view->mData.mField2EC;                                                 \
-        b = view->field4BD;                                                     \
-        view->field0C &= ~0x200u;                                               \
-        model = (model != 0) ? model : view->mData.mA26C;                          \
-        if (model == 1) {                                                       \
-            u32 m = view->mData.mA260;                                             \
-            if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;                    \
-        }                                                                       \
-        u32 startRet =                                                          \
-            evalParamBySlot(&view->mData, &outLocal, param, b, flag);        \
-        switchSubAnim(this, outLocal, startRet, view->mData.mA294, 0);              \
-        view->field0C &= ~0x200u;                                               \
-    } while (0)
-
-#define ACT_PARAM_ANIM_START_BIG(outLocal)                                      \
-    do {                                                                        \
-        flag = 0;                                                               \
-        if (view->mData.mA268 == 1) {                                              \
-            u32 m = view->mData.mA260;                                             \
-            if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;                    \
-        }                                                                       \
-        u32 ret = evalParamChain(&view->mData, &outLocal, param, flag, 0); \
-        switchSubAnim(this, outLocal, ret, view->mData.mA294,                      \
-                      (view->field0C >> 9) & 1);                                \
-    } while (0)
-
+// fireTimerGate: start anim `param` when `val` matches the active timer id:
+// the anim's own eff timer (+0x4C0, latched into +0x4C4), else the owner's
+// +0x18 timer, else the fallback id (+0x4B4) when no owner is attached.
 int CActParamAnim::fireTimerGate(u32 param, s32 val) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    // Shared scratch across the three halves.
-    u32 model;
-    u8 b;
-    u32 flag;
-    if (view->field4C0 != 0) {
-        if (static_cast<s32>(view->field4C0) != val) {
-            goto failSelf;
+    if (field4C0 != 0) {
+        if ((s32)field4C0 == val) {
+            field4C4 = val;
+            startAnimDual(this, param);
+            return 1;
         }
-        view->field4C4 = val;
-        if (param == 0) {
-            goto passSelf;
-        }
-        if (param < 0x68) {
-            // The 0x40000 guard flag skips the anim start while the requested
-            // anim is 0x12 (same guard as the sibling helpers).
-            u32 localSmall;
-            ACT_PARAM_ANIM_START_SMALL(localSmall, passSelf);
-        } else {
-            u32 localBig;
-            ACT_PARAM_ANIM_START_BIG(localBig);
-        }
-        goto passSelf;
-passSelf:
-    return 1;
-failSelf:
-    return 0;
+        return 0;
     }
-    if (view->owner08 == 0) {
-        // No owner attached: match against the eff-timer fallback.
-        if (static_cast<s32>(view->field4B4) != val) {
-            goto failFallback;
+    if (owner08 == 0) {
+        if ((s32)field4B4 == val) {
+            startAnimDual(this, param);
+            return 1;
         }
-        if (param == 0) {
-            goto passFallback;
-        }
-        if (param < 0x68) {
-            u32 localSmall;
-            ACT_PARAM_ANIM_START_SMALL(localSmall, passFallback);
-        } else {
-            u32 localBig;
-            ACT_PARAM_ANIM_START_BIG(localBig);
-        }
-        goto passFallback;
-passFallback:
-    return 1;
-failFallback:
-    return 0;
-    } else {
-        // Owner object attached: match against its +0x18 timer.
-        // (Operand order reversed vs the other halves - retail emits cmpw r5, r0.)
-        if (val != static_cast<s32>(view->owner08->field18)) {
-            goto failOwner;
-        }
-        if (param == 0) {
-            goto passOwner;
-        }
-        if (param < 0x68) {
-            u32 localSmall;
-            ACT_PARAM_ANIM_START_SMALL(localSmall, passOwner);
-        } else {
-            u32 localBig;
-            ACT_PARAM_ANIM_START_BIG(localBig);
-        }
-        goto passOwner;
+        return 0;
     }
-passOwner:
-    return 1;
-failOwner:
+    if (val == (s32)owner08->field18) {
+        startAnimDual(this, param);
+        return 1;
+    }
     return 0;
-#undef ACT_PARAM_ANIM_START_SMALL
-#undef ACT_PARAM_ANIM_START_BIG
 }
 
-// Member taking r4/r5 (anim id + rng arg) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::startRandAnim(u32 param, int rngArg) {
     if (ml::math::mtRand(rngArg) == 0) {
         startAnimDual(this, param);
@@ -2032,66 +1934,26 @@ int CActParamAnim::startRandAnim(u32 param, int rngArg) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // Gate: wrap the anim angle delta into [-pi, pi), scale it,
 // and proceed only when -90.0f < scaled <= -20.0f.
 int CActParamAnim::fireAngleGate(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-
-    f32 value = view->field440 - view->field444;
+    f32 v444 = field444;
+    f32 value = field440 - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
-    if (!(scaled <= -20.0f)) return 0;
-    if (!(scaled > -90.0f)) return 0;
-
-    startAnimDual(this, param);
-    return 1;
+    if (scaled <= -20.0f && scaled > -90.0f) {
+        startAnimDual(this, param);
+        return 1;
+    }
+    return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
-//
-// Plateau packet (best 41 mismatch / 31 structural / 10 reg-swap, size PASS
-// 416B=416B, reloc drift: one A1FC presence pair):
-// - Residual clusters: (1) retail hoists the loop1 2*pi lfs to +0x08 before
-//   the spill stores; our build places it at +0x1c after the field reads
-//   (register assignment identical otherwise). (2) small-path head arg
-//   materialization: retail emits `or r5,r4` (param copy) + `addi r4,sp,8`
-//   (&local) early and holds model in r8; our build keeps param in r4,
-//   computes &local late, uses r5 for the model chain, and `li r7,0` sits
-//   before cmpi instead of after stw. Same TU-wide scheduler wall as
-//   startAnimDual/startOwnerFlag2Anim/fireSpeedGate.
-// - Found this session: writing the model fallback as a TERNARY placed AFTER
-//   the flags-clear store (`model = (model != 0) ? model : view->mData.mA26C;`)
-//   makes MWCC emit retail's non-inverted beq/b pair around the field27C
-//   load and restores exact size parity (was -4B with if-statement form).
-// - Ruled out: hoisted `f32 twoPi` local (CSEs back to one load, identical
-//   output); calling wrapAnglePi directly (inlines to identical body);
-//   dropping the v444 temp (flips field440/444 load order, worse); clearing
-//   flags via CActParamAnimFlagView cast aliasing barrier (sees through it,
-//   identical); explicit `u32* out = &localSmall` pointer var (hoists param
-//   copy to instruction 3, reshuffles whole prefix, 89/82 - much worse);
-//   ternary placed BEFORE the b-load/clear (keeps fallback load before the
-//   store, 41/31 same count but different layout); hoisting BOTH pi and 2pi
-//   into locals (98/80, loses the fneg/reload loop2 shape, -8B); moving the
-//   small-path `flag = 0` init after the clear store (identical output);
-//   disjunction guard form `(field0C & 0x40000) == 0 || param != 0x12`
-//   instead of the negated conjunction (identical output).
-// - reg_mapping hints for the next pass: one li site colored r6 in retail vs
-//   r7 here (big-path flag alloc), model chain in retail r8 vs our r5, and
-//   the field27C/270 fallback loads use base r31 in retail vs r3 here
-//   (because retail's addi r3,r3,0x10 destroys self earlier).
-// - Next: find a lever for the early A1FC lfs hoist and the early param/
-//   &local materialization (possibly tied to how `param` reaches the call).
+// Start anim `param` when the wrapped anim angle delta (+0x440 - +0x444, in
+// [-pi, pi)) is at most -90 degrees.
 int CActParamAnim::fireAngleLoGt(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    // Wrap the anim angle delta into [-pi, pi) (same wrap as wrapAnglePi),
-    // then gate: fail when the scaled wrapped angle exceeds the upper bound.
-    // Residual known diff: retail hoists the loop1 ml::tau load to
-    // +0x08 (before the spills); every source shape tried keeps it after the
-    // field reads.
-    f32 v444 = view->field444;
-    f32 value = view->field440 - v444;
+    f32 v444 = field444;
+    f32 value = field440 - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg <= -90.0f) {
@@ -2101,51 +1963,24 @@ int CActParamAnim::fireAngleLoGt(u32 param) {
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 // Gate: wrap the anim angle delta into [-pi, pi), scale it,
 // and proceed only when 20.0f <= scaled < 90.0f.
 int CActParamAnim::fireAngleBand(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-
-    f32 value = view->field440 - view->field444;
+    f32 v444 = field444;
+    f32 value = field440 - v444;
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     f32 scaled = value * ml::rad2deg;
-    if (!(scaled >= 20.0f)) return 0;
-    if (!(scaled < 90.0f)) return 0;
-
-    startAnimDual(this, param);
-    return 1;
+    if (scaled >= 20.0f && scaled < 90.0f) {
+        startAnimDual(this, param);
+        return 1;
+    }
+    return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
-// Packet (wave W6-16): 30 -> 28 mismatch / 24 structural / 4 reg-swap, size
-// PASS 0x1a0. Two fixes over the banked body: the
-// `view = (CActParamAnim*)this` alias is gone (pure spelling, no codegen
-// effect), and the two out-param locals are declared big-first, which lands
-// retail's stack slots exactly (localSmall sp+8, localBig sp+12; the old
-// small-first order put them the other way round and cost 2 instructions).
-// Load-bearing, do not "clean up": the `if (field4BD == 0) field4BD = 0;`
-// store is retail's own shape (lbz/cmpwi/bne/li/stb at 0x94..0xa4), and the
-// child-data temp has to be first-assigned before the model/b loads (that is
-// what fixes the r8 model allocation).
-// Residual is only the evalParamBySlot arg materialization: retail hoists all
-// four arg setups above the 0x27C fallback / 0x270 bit tests and colours the
-// &mData temp into r3, which parks `this` in r31 (lwz 0x27C(r31), 0x270(r31));
-// every build from this source colours it into r5 instead, keeps `this` in r3
-// and leaves the arg copies at the call site.
-// Ruled out this wave: writing the model fallback as `?:` -- it DOES
-// reproduce retail's beq/b diamond at +0xd0 and is very likely the original
-// spelling, but while the temp is coloured r5 it costs one extra `mr r3,r5`
-// (size 0x1a4), so the two-branch `if` form is kept; data temp at function
-// scope / before model / between clear and flag init / after the ternary /
-// after flag init (all canonicalize or regress); arg1 inlined as `&mData`
-// (loses the r8 model allocation, 33+ mismatch); block-scoping both out-param
-// locals (back to 30).
+// Start anim `param` when the wrapped anim angle delta is at least 90
+// degrees.
 int CActParamAnim::fireAngleHiGt(u32 param) {
-    // Wrap the anim angle delta into [-pi, pi) (same wrap as wrapAnglePi;
-    // for-loop form canonicalizes identically), then gate: fail when the
-    // scaled wrapped angle falls below the lower bound.
     f32 v444 = field444;
     f32 value = field440 - v444;
     while (ml::pi <= value) value -= ml::tau;
@@ -2157,70 +1992,33 @@ int CActParamAnim::fireAngleHiGt(u32 param) {
     return 0;
 }
 
-// fireAngleHiGt plateau packet (best 36 mismatch / 27 structural / 9 reg-swap,
-// size PASS 416B=416B, reloc drift 2 sites on the prologue twoPi load):
-// Newly ruled out here: named twoPi local hoisted to fn top (97/82 - merging
-// both loop constants into one f1 live range breaks float alloc), for-loop
-// wrap form (canonicalizes identically to while), declare-first /
-// late-assigned child-data temp (drops the temp, regresses to 71/61),
-// b-load-before-clear reorder (neutral). Load-bearing shape: child-data temp
-// FIRST-assigned before model/b loads (fixes r8 model alloc, 71 -> 36),
-// matching the startOwnerFlag2Anim finding. Also ruled out: explicit
-// `u32* out = &localSmall` pointer local (hoists param copy into prologue,
-// 87/80 - same regression as D950 packet); moving the data assignment between
-// the flags clear and flag init (canonicalizes identically - assignment
-// position inside the guard block is not a lever); removing the v444 temp
-// (37/27, flips the 440/444 load order). Next experiments: none found within
-// high-level C++; scheduler tie-break wall family (startAnimDual packet).
-// Semantics fully reconstructed; residual is confined to the
-// call-arg materialization region. Retail hoists all four arg setups of the
-// evalParamBySlot call (`or r5,r4,r4` param copy, `addi r4,sp+8` &out,
-// `li r7,0` flag init, `addi r3,0x10` child-data) ABOVE the conditional
-// field27C fallback / field270 bit tests, which also forces member reloads
-// onto r31. Every MWCC build defers arg setup to the call site, keeping the
-// view pointer live in r3 (lwz ra=r3) plus two tail `or` copies.
-// Ruled out here: per-branch vs function-scope out-param local (function scope
-// is required - it fixes the sp+8 slot), named child-data temp in 3 positions
-// (first-assigned temp is load-bearing for r8 model allocation; inline or
-// late-assigned regresses to 62/57), single `cleared` temp splitting the flag
-// load/store, early model==0 fallback before the clear, dead alias copies of
-// param (coalesced, no effect). Same wall as startAnimDual's packet and
-// MWCC_CASES rfc_send_test: MWCC scheduler tie-break on hoisting side-effect-
-// free arg computations above branches. Byte-identical sibling
-// fireOpenGate2 carries the identical residual.
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireOpenGate1(u32 param) {
     startAnimDual(this, param);
     return 1;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireOpenGate2(u32 param) {
     startAnimDual(this, param);
     return 1;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireOpenGate3(u32 param) {
     startAnimDual(this, param);
     return 1;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireFlag4D4Gt(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    if (view->field4D4 != 0) {
+    if (field4D4 != 0) {
         startAnimDual(this, param);
         return 1;
     }
     return 0;
 }
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function). Mirror of
+// Mirror of
 // fireFlag4D4Gt with the 0x4D4 guard inverted.
 int CActParamAnim::fire4D4ZeroGt(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    if (view->field4D4 == 0) {
+    if (field4D4 == 0) {
         startAnimDual(this, param);
         return 1;
     }
@@ -2238,14 +2036,13 @@ void CActParamAnim::setActiveFlag(s32 param) {
 }
 
 extern "C" int isSpeedInRange(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
     CActParamAnimOwner* owner = self->owner08;
     if (owner == NULL) return 0;
-    f32 animSpeed = view->field394;
+    f32 animSpeed = self->field394;
     if (lbl_eu_80665EA0 == animSpeed) return 0;
-    f32 val = owner->field14 * view->field430;
+    f32 val = owner->field14 * self->field430;
     int result = 0;
-    if (val <= view->field434 && val >= lbl_eu_80665ECC) {
+    if (val <= self->field434 && val >= lbl_eu_80665ECC) {
         result = 1;
     }
     return result;
@@ -2287,26 +2084,24 @@ void CActParamAnim::startAnimC() {
 }
 
 extern "C" int isSpeedBelow(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    CActParamAnimOwner* owner = view->owner08;
+    CActParamAnimOwner* owner = self->owner08;
     if (owner == NULL) return 1;
-    f32 animSpeed = view->field394;
+    f32 animSpeed = self->field394;
     if (lbl_eu_80665EA0 == animSpeed) return 1;
-    f32 val = owner->field14 * view->field430;
+    f32 val = owner->field14 * self->field430;
     // 1 while val is below the lower bound (mirror of isSpeedInRange's second condition).
     return val < lbl_eu_80665ECC ? 1 : 0;
 }
 
 extern "C" void shiftAnimPos(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
     // Copy 0x3A8..0x3B0 to 0x3B4..0x3BC, then flag juggling. The flag word is
     // shared state (retail re-loads it after each store), so access it through
     // a volatile pointer to keep MWCC from caching it in a register.
     volatile u32* flagp = reinterpret_cast<volatile u32*>(&self->field0C);
     u32 flags = *flagp;
-    reinterpret_cast<u32&>(view->field3B4) = reinterpret_cast<u32&>(view->field3A8);
-    reinterpret_cast<u32&>(view->field3B8) = reinterpret_cast<u32&>(view->field3AC);
-    reinterpret_cast<u32&>(view->field3BC) = reinterpret_cast<u32&>(view->field3B0);
+    reinterpret_cast<u32&>(self->field3B4) = reinterpret_cast<u32&>(self->field3A8);
+    reinterpret_cast<u32&>(self->field3B8) = reinterpret_cast<u32&>(self->field3AC);
+    reinterpret_cast<u32&>(self->field3BC) = reinterpret_cast<u32&>(self->field3B0);
     if ((flags & 2) != 0) {
         *flagp |= 4;
     } else {
@@ -2315,7 +2110,7 @@ extern "C" void shiftAnimPos(CActParamAnim* self) {
     if ((*flagp & 0x40) != 0) {
         return;
     }
-    if (view->field3C4 > 0.0f) {
+    if (self->field3C4 > 0.0f) {
         *flagp &= ~2;
     }
 }
@@ -2655,13 +2450,12 @@ extern "C" void* crossVec3(void* self, const void* a, const void* b) {
 // limit speed*secPerFrame*scale: when it exceeds the limit it is renormalized,
 // negated and added back; when it is below, the whole triple is reset to 0.
 extern "C" void clampAnimMove(CActParamAnim* self) {
-    CActParamAnim* view = (CActParamAnim*)self;
-    f32 animSpeed = view->field390;
-    f32 field380 = view->field380;
+    f32 animSpeed = self->field390;
+    f32 field380 = self->field380;
     f32 frameScale = animSpeed * CDeviceVI::getSecPerFrame();
-    f32 x = view->field3C0;
-    f32 z = view->field3C8;
-    f32 field384 = view->field384;
+    f32 x = self->field3C0;
+    f32 z = self->field3C8;
+    f32 field384 = self->field384;
     Vec v;
     f32 limit = frameScale * (field384 * field380);
     v.x = x;
@@ -2673,7 +2467,7 @@ extern "C" void clampAnimMove(CActParamAnim* self) {
         } else {
             PSVECNormalize(&v, &v);
         }
-        Vec* pos = reinterpret_cast<Vec*>(&view->field3C0);
+        Vec* pos = reinterpret_cast<Vec*>(&self->field3C0);
         // Retail negates/scales v in place, then adds it back onto the position.
         nw4r::math::VEC3Scale(reinterpret_cast<nw4r::math::VEC3*>(&v),
                               reinterpret_cast<nw4r::math::VEC3*>(&v), -limit);
@@ -2682,8 +2476,8 @@ extern "C" void clampAnimMove(CActParamAnim* self) {
                             reinterpret_cast<nw4r::math::VEC3*>(&v));
     } else {
         if (PSVECMag(&v) < limit) {
-            view->field3C0 = 0.0f;
-            view->field3C8 = 0.0f;
+            self->field3C0 = 0.0f;
+            self->field3C8 = 0.0f;
         }
     }
 }
@@ -3011,7 +2805,49 @@ int CActParamAnim::initAnimBlendVectors(const ml::CVec3* a, const ml::CVec3* b) 
                   lbl_eu_80665F70, lbl_eu_80665EA0);
 }
 
-void func_80053198(CActParamAnim* self, const ml::CVec3* v) {}
+// Turn the frame move `v` toward the anim heading quaternion (+0x414) while
+// the turn mode (+0x270 bit 0x20) is on: the blend weight ramps from 0 at the
+// minimum move (10/9 * speed * frame time) to 1 at the +0x43C turn speed
+// (km/h -> m/s), scaled by how far the +0x424 turn axis faces the flat move
+// direction; the result keeps the rotated move's length.
+void func_80053198(CActParamAnim* self, ml::CVec3* v) {
+    if ((self->mData.mA260 & 0x20) == 0) return;
+    if (v->x == 0.0f && v->y == 0.0f && v->z == 0.0f) return;
+    alignAnimQuat(self, NULL);
+    f32 len = nw4r::math::FSqrt(v->x * v->x + v->z * v->z);
+    f32 speed = self->field390;
+    f32 minLen = 1.1111112f * (speed * CDeviceVI::getSecPerFrame());
+    if (len < minLen) return;
+    speed = self->field390;
+    f32 kmh = self->field43C;
+    f32 maxLen = 1000.0f * kmh / 3600.0f * (speed * CDeviceVI::getSecPerFrame());
+    f32 t;
+    if (len < minLen) {
+        t = 0.0f;
+    } else if (len >= minLen && len <= maxLen) {
+        t = 1.0f - (maxLen - len) / (maxLen - minLen);
+    } else {
+        t = 1.0f;
+    }
+    ml::CVec3 dir;
+    dir.set(*v);
+    dir.y = 0.0f;
+    dir.normalizeSub();
+    f32 dot = ml::CVec3::dot(self->vec424(), dir);
+    t *= (f32)__fabs(dot);
+    ml::CVec3 rot;
+    ml::CVec3 src;
+    src.set(*v);
+    Mtx m;
+    PSMTXQuat(m, self->quat414());
+    PSMTXMultVec(m, src, rot);
+    f32 s = 1.0f - t;
+    v->x = v->x * s + rot.x * t;
+    v->y = v->y * s + rot.y * t;
+    v->z = v->z * s + rot.z * t;
+    v->normalizeSub();
+    nw4r::math::VEC3Scale(*v, *v, PSVECMag(rot));
+}
 
 // alignAnimQuat: align the anim quaternion at +0x414 to the Y axis.
 // Open-item packet (banked rank 4, best 296 mismatch / 232 structural / 64
@@ -3039,16 +2875,16 @@ void func_80053198(CActParamAnim* self, const ml::CVec3* v) {}
 // toward the result; when non-null the caller-provided direction is used and
 // the quaternion is written directly. Returns 0 when the direction is (nearly)
 // parallel to Y, in which case +0x424 is left as the cross-product axis.
-extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {    CActParamAnim* view = (CActParamAnim*)self;
+extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {
     const ml::CVec3* dir;
     if (dirParam == 0) {
         ml::CVec3 off;
         off.x = 0.0f;
         off.y = 0.30000001192092896f;
         off.z = 0.0f;
-        ml::CVec3 sum = *reinterpret_cast<ml::CVec3*>(&view->field3A8) + off;
+        ml::CVec3 sum = *reinterpret_cast<ml::CVec3*>(&self->field3A8) + off;
         ml::CVec3 v = sum;
-        if (ScnRes_VertRayForward_E398(&v, view->field4A8, 0, 0, -2.0f,
+        if (ScnRes_VertRayForward_E398(&v, self->field4A8, 0, 0, -2.0f,
                           0.0f) != 0) {
             ml::CVec3 a;
             ml::CVec3 b;
@@ -3059,10 +2895,10 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {  
             dir = &ml::CVec3::unitY;
         }
     } else {
-        view->field414 = 0.0f;
-        view->field418 = 0.0f;
-        view->field41C = 0.0f;
-        view->field420 = 1.0f;
+        self->field414 = 0.0f;
+        self->field418 = 0.0f;
+        self->field41C = 0.0f;
+        self->field420 = 1.0f;
         dir = dirParam;
     }
 
@@ -3084,27 +2920,27 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {  
     if (ang > 45.0f) return 0;
     if (dirParam != 0 && ang < 0.5f) return 0;
 
-    view->field4CC = ang;
+    self->field4CC = ang;
     ml::CVec3 tmp;
     PSVECCrossProduct(ml::CVec3::unitY, *dir, tmp);
     PSVECCrossProduct(tmp, ml::CVec3::unitY,
-                      *reinterpret_cast<ml::CVec3*>(&view->field424));
-    if (view->field424 * view->field424 + view->field428 * view->field428 +
-            view->field42C * view->field42C ==
+                      *reinterpret_cast<ml::CVec3*>(&self->field424));
+    if (self->field424 * self->field424 + self->field428 * self->field428 +
+            self->field42C * self->field42C ==
         0.0f) {
-        *reinterpret_cast<ml::CVec3*>(&view->field424) = ml::CVec3::zero;
+        *reinterpret_cast<ml::CVec3*>(&self->field424) = ml::CVec3::zero;
     } else {
-        PSVECNormalize(*reinterpret_cast<ml::CVec3*>(&view->field424),
-                       *reinterpret_cast<ml::CVec3*>(&view->field424));
+        PSVECNormalize(*reinterpret_cast<ml::CVec3*>(&self->field424),
+                       *reinterpret_cast<ml::CVec3*>(&self->field424));
     }
 
     if (dirParam != 0) {
         f32 d = ml::CVec3::dot(*dir, ml::CVec3::unitY);
         if (d < -0.9998999834060669f) {
-            view->field414 = 0.0f;
-            view->field418 = 1.0f;
-            view->field41C = 0.0f;
-            view->field420 = 0.0f;
+            self->field414 = 0.0f;
+            self->field418 = 1.0f;
+            self->field41C = 0.0f;
+            self->field420 = 0.0f;
         } else {
             ml::CVec3 c;
             PSVECCrossProduct(ml::CVec3::unitY, *dir, c);
@@ -3122,10 +2958,10 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {  
                                 nw4r::math::FrSqrt(2.0f *
                                                     (1.0f + d));
             f32 inv = 1.0f / len;
-            view->field414 = c.x * inv;
-            view->field418 = c.y * inv;
-            view->field41C = c.z * inv;
-            view->field420 = 0.5f * len;
+            self->field414 = c.x * inv;
+            self->field418 = c.y * inv;
+            self->field41C = c.z * inv;
+            self->field420 = 0.5f * len;
         }
     } else {
         ml::CQuat q;
@@ -3155,9 +2991,9 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {  
         }
         ml::CQuat out;
         ml::CQuat::slerp(out,
-                         *reinterpret_cast<ml::CQuat*>(&view->field414), q,
+                         *reinterpret_cast<ml::CQuat*>(&self->field414), q,
                          0.30000001192092896f);
-        *reinterpret_cast<ml::CQuat*>(&view->field414) = out;
+        *reinterpret_cast<ml::CQuat*>(&self->field414) = out;
     }
     return 1;
 }
@@ -3179,14 +3015,13 @@ void clrAnimHeight(CActParamAnim* self) {
 
 // Null-check guards: early return on null, otherwise dispatch into view pipeline
 extern "C" void setBlendGate(CActParamAnim* self, s32 param) {
-    CActParamAnim* view = (CActParamAnim*)self;
     if (param != 0) {
-        u32 flags = view->field0C;
-        view->field4DA = 30;
-        view->field0C = flags | 0x04000000u;
+        u32 flags = self->field0C;
+        self->field4DA = 30;
+        self->field0C = flags | 0x04000000u;
         return;
     }
-    view->field0C &= ~0x04000000u;
+    self->field0C &= ~0x04000000u;
 }
 
 extern "C" void* getAnimModelId(void* self) {

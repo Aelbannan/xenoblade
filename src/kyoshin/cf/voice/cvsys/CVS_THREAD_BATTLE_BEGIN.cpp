@@ -114,11 +114,10 @@ namespace cf {
 // ready), computes a phase count from the handle/data sizes (0, 1 or 2),
 // then allocates and initialises a new CVS_THREAD_BATTLE_BEGIN object.
 CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, CVoiceHandle* A) {
-    CVoiceHandle* h = handle;
     // Bias the handle to its embedded character voice (or keep NULL).
-    CCharVoice* biased = (CCharVoice*)h;
-    if (h != NULL) {
-        biased = &h->voice;
+    CCharVoice* biased = (CCharVoice*)handle;
+    if (handle != NULL) {
+        biased = &handle->voice;
     }
     if (biased != (CCharVoice*)cf::CfGameManager::getPlayer(0)) {
         return NULL;
@@ -133,10 +132,10 @@ CVS_THREAD_BATTLE_BEGIN* CVS_THREAD_BATTLE_BEGIN::create(CVoiceHandle* handle, C
     // is written as the right operand to land its +/-6 boundary between the
     // two virtual calls.
     int count;
-    if (((CVoiceHandleSizeView*)A)->getSize() <= ((CVoiceHandleSizeView*)h)->getSize() - 6)
+    if (((CVoiceHandleSizeView*)A)->getSize() <= ((CVoiceHandleSizeView*)handle)->getSize() - 6)
         count = 0;
     else
-        count = (int)(((CVoiceHandleSizeView*)A)->getSize() < ((CVoiceHandleSizeView*)h)->getSize() + 6 ? 1 : 2);
+        count = (int)(((CVoiceHandleSizeView*)A)->getSize() < ((CVoiceHandleSizeView*)handle)->getSize() + 6 ? 1 : 2);
 
     // Reserve the priority slot, then placement-construct the object in the
     // voice arena and install the first voice-event handler.

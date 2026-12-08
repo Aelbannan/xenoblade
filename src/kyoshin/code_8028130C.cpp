@@ -322,10 +322,11 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* self) {
             if (p == 0) {
                 result = 0;
             } else {
-                // Switch lowering keeps both compares intact (retail emits
-                // cmpi 7 / blt + cmpi 0xe / ble without range fusion).
                 s32 val = (s32)p->field_0x8->field_0x18;
                 switch (val) {
+                default:
+                    result = 0;
+                    break;
                 case 7:
                 case 8:
                 case 9:
@@ -335,9 +336,6 @@ extern "C" void SysWinLog_AdvanceOwnerLadder(CScenarioLogOwner* self) {
                 case 13:
                 case 14:
                     result = 1;
-                    break;
-                default:
-                    result = 0;
                     break;
                 }
             }

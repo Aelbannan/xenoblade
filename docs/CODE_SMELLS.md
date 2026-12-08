@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2996 |
 | extern "C" definitions (forced names) | 1662 |
 | `self`/register-style params | 8110 |
-| `void*` (params + locals) | 5991 |
+| `void*` (params + locals) | 5990 |
 | raw pointer offset arithmetic | 1853 |
 | deref-through-cast arithmetic | 330 |
 | inline asm / `register` | 103 |
@@ -499,7 +499,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfScript.cpp | 15 | 19 | 2 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfSoundMan.cpp | 13 | 8 | 3 | 8 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 26 | 31 | 9 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 13 | 0 |
+| src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 26 | 30 | 9 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 13 | 0 |
 | src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 5 | 10 | 7 | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/cf/CtrlMoveBase.cpp | 4 | 6 | 36 | 12 | 9 | 0 | 0 | 0 | 45 | 0 | 0 | 0 | 9 | 5 |
 | src/kyoshin/cf/CtrlMoveEne.cpp | 1 | 8 | 45 | 18 | 15 | 7 | 0 | 0 | 9 | 0 | 0 | 0 | 18 | 2 |
@@ -4422,7 +4422,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 13,
   "schedule_pragma": 0,
   "self_params": 26,
-  "void_ptr": 31
+  "void_ptr": 30
  },
  "src/kyoshin/cf/CtrlEnemy.cpp": {
   "asm_insn_shim": 0,

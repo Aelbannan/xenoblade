@@ -7550,7 +7550,6 @@ extern "C" void previewBattleDamage(void* self, ScMain* actor, cf::CActorParam* 
 
     // Per-party-member preview loop: run the ai dispatcher, snapshot the
     // stat block / per-member move data, accumulate the rounded damage.
-    f32 zero2 = 0.0f;
     s32 idx = 0;
     while (idx < *outFlag) {
         E2A9C_BattleMoveData* slot = (E2A9C_BattleMoveData*)obj->CActorParam_getBattleStats();   // r29
@@ -7585,7 +7584,7 @@ extern "C" void previewBattleDamage(void* self, ScMain* actor, cf::CActorParam* 
         accumulateMoveDamage(*outDamage, slot);
         obj->CActorParam_pushBattleStats();
 
-        if (slot->field_6C < zero2) break;
+        if (slot->field_6C < 0.0f) break;
         idx++;
     }
 

@@ -4312,9 +4312,10 @@ u8 FloorMap_FindFloorRow(void*) {
         if (spFloorDataTable != 0) {
             u16 rowId = ((u16*)&sMapIdToBdatRow)[curMap];
             if (rowId != 0) {
-                f32 tmp[3];
-                bdatGetPosXYZ(tmp, rowId);
-                nw4r::math::VEC3 pos = *(nw4r::math::VEC3*)tmp;
+                ml::CVec3 pos;
+                ml::CVec3 tmp;
+                bdatGetPosXYZ(&tmp.x, rowId);
+                pos = tmp;
                 int count = Bdat_GetMaxRow_B1EC((void*)spFloorDataTable);
                 for (u8 i = 1; i <= count; i++) {
                     s16 val = BdatGetS16Direct((const void*)spFloorDataTable, "height", i);

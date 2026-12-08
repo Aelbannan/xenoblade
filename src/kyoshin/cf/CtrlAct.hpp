@@ -237,34 +237,15 @@ class CtrlActSrcReal : public cf::CActorParam {
 };
 
 
-// Player actor view (CtrlPc+0x5C) covering the fields/vtable slots this TU
-// touches: slot 0x288 (getAtkParam base), slot 0x2A4 (action-state block) and
-// slot 0x1C0 (height/radius probe returning a float vector).
+// Player actor view (CtrlPc+0x5C). Most virtual calls go through the real
+// cf::CfObjectActor; slots 0x70 and 0x1C0 stay here because their CActorParam
+// declarations (CBattleState_getStatusBlock(), UnkVirtualFunc75(int)) do not
+// match how this TU calls them yet.
 struct PlayerTable {
-    void* p00[0x30 / 4];
-    u32* (*method30)(void* self);              // mField4 sub-object slot 0x30
-    void* r34[(0x70 - 0x34) / 4];
+    void* p00[0x70 / 4];
     void (*method70)(void* self, void* arg);   // 0x70 (parseActEntry L_3460)
-    void* r74[(0xF0 - 0x74) / 4];
-    f32 (*methodF0)(void* self);               // 0xF0 (returns a height scalar)
-    void* rF4[(0x1C0 - 0xF4) / 4];
+    void* r74[(0x1C0 - 0x74) / 4];
     float* (*method1C0)(void* self);           // 0x1C0 (returns float vector, [0] = height)
-    void* r1C4[(0x1D0 - 0x1C4) / 4];
-    float* (*method1D0)(void* self);           // 0x1D0 (returns float vector, [0] = height)
-    void* r1D4[(0x23C - 0x1D4) / 4];
-    f32 (*method23C)(void* self);              // 0x23C (returns a scalar scale factor)
-    void* r240[(0x27C - 0x240) / 4];
-    cf::CArtsSet* (*method27C)(void* self);    // 0x27C (arts set base, runArtsAttack)
-    void* r280[(0x288 - 0x280) / 4];
-    void* (*method288)(void* self);            // 0x288
-    void* r28C[(0x2A4 - 0x28C) / 4];
-    CtrlActSub2A4* (*method2A4)(void* self);   // 0x2A4
-    void* r2A8[(0x2BC - 0x2A8) / 4];
-    int (*method2BC)(void* self);              // 0x2BC (usable gate, updateActMain)
-    void* r2C0[(0x5B4 - 0x2C0) / 4];
-    f32 (*method5B4)(void* self);              // 0x5B4 (base facing angle, tickTargetAct)
-    void* r5B8[(0x5C8 - 0x5B8) / 4];
-    void (*method5C8)(void* self, int flag);   // 0x5C8 (parseActEntry)
 };
 
 // 32-byte battle-list entry (player +0x358C array, indexed modulo 0x3598).
@@ -312,16 +293,10 @@ struct CtrlActPlayerView {
     f32 mField44D8;              // 0x44D8 (proximity radius, scanPlayerTgt)
 };
 
-// Action-source object (MapFx_ResolveOwner result): vtable slots 0x2BC (usable
-// gate) and 0x5B4 (base facing), +0x04 sub-object, +0x3E9C voice-owner.
-struct SrcTable {
-    void* p00[0x2BC / 4];
-    int (*method2BC)(void* self);              // 0x2BC
-    void* r2C0[(0x5B4 - 0x2C0) / 4];
-    f32 (*method5B4)(void* self);              // 0x5B4
-};
+// Action-source object (MapFx_ResolveOwner result): a cf::CfObjectActor
+// (virtual calls cast to it); +0x04 sub-object, +0x3E9C voice-owner.
 struct CtrlActSrc {
-    SrcTable* table;        // 0x00
+    void* mVtbl;                 // 0x00 (cf::CfObjectActor vtable)
     CtrlPlayerSub4* mField4;     // 0x04
     u8 _08[0x3388 - 0x08];
     u16 mField3388;              // 0x3388 (bit 3 latch, parseActEntry case)
@@ -583,7 +558,7 @@ extern "C" int Coli_SweepSegNodes(void* a, void* b, void* c, int d, int e);
 // runArtsAttack imports: arts-param lookups, battle-manager sub-views and the
 // arts-id predicate. (getInstance__Q22cf14CBattleManagerFv is declared in
 // kyoshin/cf/CBattleManager.hpp.)
-extern "C" void* getArtsSlotByFlatIdx(void* base, int index);
+extern "C" int getArtsSlotByFlatIdx(const void* artsSet, int idx);
 extern "C" int installVisionStateCallback(void* a, void* b);
 int isBattleEventKind3(int val);
 // parseActEntry imports: status-block timers, battle-entry fetch, effect
@@ -593,8 +568,8 @@ void CCharVoiceMan_EnqueueCtrlActVoiceA(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceB(void* a, void* b);
 void CCharVoiceMan_EnqueueCtrlActVoiceC(void* a, void* b);
 // getEffOwner is declared (mangled C++) in CfGameManager.hpp.
-extern "C" void* CPartsChange_GetActorTable(void* p);
-extern "C" void* CPartsChange_FindActorById(void* p, u16 arg);
+extern "C" void* CPartsChange_GetActorTable(void);
+extern "C" void* CPartsChange_FindActorById(void* table, u32 id);
 // In-TU kind setter used by the parseActEntry switch arms.
 void ctrlActSetupActionKind(cf::CtrlAct* self, u32 kind, int param);
 // Collision-query API: ScnRes_VertRayForward_E398 is declared in CtrlMoveBase.hpp

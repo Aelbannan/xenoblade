@@ -4703,6 +4703,7 @@ void CItemBoxGrid::SetCellMarkVis(bool val, u32 idx) {
 // plain -O4 shape, so keep exactly six long-lived values (cat, isOtherTab,
 // i, isCurTab, string base, self).
 void CItemBoxGrid::RefreshCategoryTabs() {
+    int count;
     bool isCurTab;
     u32 i;
     for (i = 0; i < 12; i++) {
@@ -4713,7 +4714,8 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         sprintf(buf2, (const char*)"pic_tbbcof%02d", tabNum);
         isCurTab = false;
         bool isOtherTab = false;
-        u8 cat = field_62[(u8)i];        if (cat != 0) {
+        u8 cat = field_62[(u8)i];
+        if (cat != 0) {
             if ((u8)i == (s8)this->field_6F) {
                 isCurTab = true;
                 isOtherTab = false;
@@ -4742,7 +4744,7 @@ void CItemBoxGrid::RefreshCategoryTabs() {
         CItemBoxGridFull* grid = &mGrid;
         field_542 = 0;
         grid->PopulateGridEntries(field_62[0], 0, field_52E, field_52A);
-        int count = grid->field_2800;
+        count = grid->field_2800;
         grid->PopulateGridEntries(field_62[1], 0, field_52E, field_52A);
         int count2 = grid->field_2800;
         if (count == 0 && count2 == 0) {

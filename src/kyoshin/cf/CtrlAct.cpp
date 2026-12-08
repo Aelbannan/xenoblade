@@ -15,6 +15,7 @@
 
 #include "kyoshin/cf/CtrlAct.hpp"
 #include "kyoshin/cf/object/CfObjectMove.hpp"
+#include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
@@ -125,7 +126,7 @@ void cf::CtrlAct::updateActMain() {
             }
         }
     }
-    if (this->mPlayer->table->method2BC(this->mPlayer) == 0
+    if (((cf::CfObjectActor*)this->mPlayer)->CActorParam_isBattleLocked() == 0
         && ((CVoiceOwnerIntfPc*)&this->mPlayer->mSub3E9C)->v78() !=
                0.0f) {
         // Height picker: scan the battle list for the lowest probe height,
@@ -171,17 +172,17 @@ void cf::CtrlAct::updateActMain() {
                     }
                 }
             } else {
-                float* v = this->mPlayer->table->method1D0(this->mPlayer);
+                float* v = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79();
                 if (v[0] != 0.0f) {
-                    f30 = this->mPlayer->table->method1D0(this->mPlayer)[0];
+                    f30 = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79()[0];
                 } else {
                     f30 = this->mPlayer->table->method1C0(this->mPlayer)[0];
                 }
             }
             if (f30 == 999.0f) {
-                float* v = this->mPlayer->table->method1D0(this->mPlayer);
+                float* v = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79();
                 if (v[0] != 0.0f) {
-                    f30 = this->mPlayer->table->method1D0(this->mPlayer)[0];
+                    f30 = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc79()[0];
                 } else {
                     f30 = this->mPlayer->table->method1C0(this->mPlayer)[0];
                 }
@@ -302,7 +303,7 @@ void cf::CtrlAct::updateActMain() {
                         // height probe by the voice-owner 0x138 height and
                         // clamp, or blend the facing value into mField70.
                         if (this->mFlags58.mBit14) {
-                            pf = this->mPlayer->table->methodF0(this->mPlayer);
+                            pf = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getScale();
                             float* hv =
                                 ((CVoiceOwnerIntfPc*)&this->mPlayer->mSub3E9C)->v76();
                             f32 f1;
@@ -319,7 +320,7 @@ void cf::CtrlAct::updateActMain() {
                         } else {
                             // .L_800D2480: playerF0 is held in pf (f29)
                             // across the method138 call (retail fmr f29, f1).
-                            pf = this->mPlayer->table->methodF0(this->mPlayer);
+                            pf = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getScale();
                             float* hv2 =
                                 ((CVoiceOwnerIntfPc*)&this->mPlayer->mSub3E9C)->v76();
                             f32 f1 = hv2[0] * pf;
@@ -330,7 +331,7 @@ void cf::CtrlAct::updateActMain() {
                                 f32 sum = 10.0f + f30 + f31;
                                 if (f28 < sum) {
                                     f30 =
-                                        this->mPlayer->table->methodF0(this->mPlayer);
+                                        ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getScale();
                                     float* hv3 =
                                         ((CVoiceOwnerIntfPc*)&this->mPlayer->mSub3E9C)->v76();
                                     f32 f1b = 34.0f / hv3[0] * f30;
@@ -399,7 +400,7 @@ void cf::CtrlAct::updateActMain() {
     // r29 "stuck" flag zeroes it, otherwise the 0x3F00 bit 2 path re-probes.
     {
         f32 cur = this->mField14;
-        f32 scaled = cur * this->mPlayer->table->method23C(this->mPlayer);
+        f32 scaled = cur * ((cf::CfObjectActor*)this->mPlayer)->CActorParam_UnkVirtualFunc106();
         this->mField14 = scaled;
         if (stuckFlag != 0) {
             this->mField14 = 0.0f;
@@ -631,7 +632,7 @@ void cf::CtrlAct::parseActEntry() {
             }
         }
         if (ap->mField78 & 0x8000) {
-            this->mPlayer->table->method5C8(this->mPlayer, 1);
+            ((cf::CfObjectActor*)this->mPlayer)->CfObjectMove_setTargetC4Arg(1);
         }
         u32 g806 = *this->mPlayer->mField4->vf30();
         if (testActorStatus(this->mPlayer, &g806, 0x806) == 0) {
@@ -752,7 +753,7 @@ void cf::CtrlAct::parseActEntry() {
         break;
     }
     case 22: {
-        cf::CArtsSet* base = this->mPlayer->table->method27C(this->mPlayer);
+        cf::CArtsSet* base = ((cf::CfObjectActor*)this->mPlayer)->CActorParam_getArtsSet();
         cf::CAttackParam* p =
             (cf::CAttackParam*)base->getArtsParamByIdx(entry.mArtsIdx);
         p->unk80 = p->getArtsGaugeMax();
@@ -765,7 +766,7 @@ void cf::CtrlAct::parseActEntry() {
         void* arg =
             (this->mPlayer != NULL) ? (void*)&this->mPlayer->mSub3E9C : NULL;
         CtrlActChainObj* obj = (CtrlActChainObj*)getEffOwner(arg);
-        void* o2 = CPartsChange_GetActorTable(obj);
+        void* o2 = CPartsChange_GetActorTable();
         if (CPartsChange_FindActorById(o2, obj->mField45C0) != NULL) {
             ((CtrlActChainObj*)o2)->mFieldA0 |= 2;
         }
@@ -918,15 +919,15 @@ int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
     // Each arts-set lookup reloads this->mPlayer fresh (scoped locals):
     // retail issues two separate lwz 0x5c(r29) + slot-0x27C dispatches here,
     // so the player load must not be CSE'd across the two statements.
-    void* arts;
+    int arts;
     {
         CtrlActPlayerView* p = this->mPlayer;
-        arts = getArtsSlotByFlatIdx(p->table->method27C(p), atkIndex);
+        arts = getArtsSlotByFlatIdx(((cf::CfObjectActor*)p)->CActorParam_getArtsSet(), atkIndex);
     }
     CtrlActAtkParam* atk;
     {
         CtrlActPlayerView* p2 = this->mPlayer;
-        atk = (CtrlActAtkParam*)p2->table->method27C(p2)->getArtsParamByIdx(atkIndex);
+        atk = (CtrlActAtkParam*)((cf::CfObjectActor*)p2)->CActorParam_getArtsSet()->getArtsParamByIdx(atkIndex);
     }
     if (arts == 0 || src == 0) {
         return 0;
@@ -945,7 +946,7 @@ int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
             return 0;
         }
     }
-    CtrlActSub2A4* sub = this->mPlayer->table->method2A4(this->mPlayer);
+    CtrlActSub2A4* sub = (CtrlActSub2A4*)((cf::CfObjectActor*)this->mPlayer)->CActorParam_getMoveRecord();
     bm = cf::CBattleManager::getInstance();
     if (((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj() != 0
         && ((cf::CVisionSub*)((cf::CBattleManager*)bm)->CBattleMan_FetchVisionObj())->field_00
@@ -1307,7 +1308,7 @@ void setupActTimer(cf::CtrlAct* self) {
             (50.0f + 50.0f * t2 / 100.0f) * ml::deg2rad;
         CVoicePos* pos = src->mOwner3E9C.getPosition();
         s->mPos30 = *(ml::CVec3*)pos;
-        s->mField48 = src->table->method5B4(src);
+        s->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
         s->mField54 = f30;
         s->mField50 = f31;
         CVoicePos* ppos = s->mPlayer->mSub3E9C.getPosition();
@@ -1405,7 +1406,7 @@ void progressPhase(cf::CtrlAct* self) {
         f32 timer = (f32)(u32)self->mFlags58.mParam / denom;
         CVoicePos* pos = src->mOwner3E9C.getPosition();
         self->mPos30 = *(ml::CVec3*)pos;
-        self->mField48 = src->table->method5B4(src);
+        self->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
         self->mField54 = timer;
         self->mField50 = zero8;
         CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
@@ -1704,7 +1705,7 @@ void testAimWobble(cf::CtrlAct* self) {
             f31 = 10.0f;
             CVoicePos* pos = src->mOwner3E9C.getPosition();
             self->mPos30 = *(ml::CVec3*)pos;
-            self->mField48 = src->table->method5B4(src);
+            self->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
             self->mField54 = f31;
             self->mField50 = f30;
             CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
@@ -1838,7 +1839,7 @@ void stepActMotion(cf::CtrlAct* self) {
             f31 = 10.0f;
             CVoicePos* pos = src->mOwner3E9C.getPosition();
             self->mPos30 = *(ml::CVec3*)pos;
-            self->mField48 = src->table->method5B4(src);
+            self->mField48 = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
             self->mField54 = f31;
             self->mField50 = f30;
             CVoicePos* ppos = self->mPlayer->mSub3E9C.getPosition();
@@ -1927,7 +1928,7 @@ void loadActionSrc(cf::CtrlAct* self) {
     // probe below. The probe offset (0,0,D68) is materialized before the trig
     // calls, then rotated around Y by the facing and scaled so the ground
     // probe point tracks the terrain height at the source.
-    f32 angle = src->table->method5B4(src);
+    f32 angle = ((cf::CfObjectActor*)src)->CfObject_getMoveHeadAngle();
     ml::CVec3 v;
     v.x = 0.0f;
     v.y = 0.0f;
@@ -2569,7 +2570,7 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
         // position plus the facing offset and walk it with vf26.
         u16 save455A = src->mField455A;
         src->mField455A = 1;
-        f32 facing = self->mPlayer->table->method5B4(self->mPlayer);
+        f32 facing = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getMoveHeadAngle();
         f32 cosv = nw4r::math::CosFIdx(40.743664f * facing);
         f32 sinv = nw4r::math::SinFIdx(40.743664f * facing);
         ml::CVec3 dirVec(sinv, 0.0f, cosv);
@@ -2610,7 +2611,7 @@ void tickTargetAct(cf::CtrlAct* self, ml::CVec3* pos,
             self->mField7B++;
             if ((u8)self->mField7B >= 0x1e) {
                 self->mField7B = 0;
-                f32 facing2 = self->mPlayer->table->method5B4(self->mPlayer);
+                f32 facing2 = ((cf::CfObjectActor*)self->mPlayer)->CfObject_getMoveHeadAngle();
                 self->mField6C = facing2;
                 f32 ang = facing2 + ml::pi;
                 f32 cosv2 = nw4r::math::CosFIdx(40.743664f * ang);

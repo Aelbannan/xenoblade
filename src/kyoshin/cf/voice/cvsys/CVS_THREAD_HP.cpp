@@ -370,7 +370,7 @@ CVoiceHandle* HpVoice_PickIdleVoice(CVoiceHandle* exclude) {
     CVoiceManager* mgr = getListB28();
     int count = 0;
     CVoiceHandle* handle;
-    CVoiceHandle* out[3];
+    CVoiceHandle* out[3];  // one slot per active party member
     CVoiceListNode* node = mgr->field_4->field_0;
     while (node != mgr->field_4) {
         // field_8 points at the embedded CCharVoice; bias it back to the
@@ -400,7 +400,7 @@ CVoiceHandle* HpVoice_FindBySubState(int match) {
     CVoiceManager* mgr = getListB28();
     int count = 0;
     CVoiceHandle* handle;
-    CVoiceHandle* out[7];
+    CVoiceHandle* out[3];  // one slot per active party member
     CVoiceListNode* node = mgr->field_4->field_0;
     while (node != mgr->field_4) {
         // field_8 points at the embedded CCharVoice; bias it back to the

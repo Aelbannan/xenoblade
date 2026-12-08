@@ -308,7 +308,7 @@ void CMenuTutorialList_PhaseConfirm(CMenuTutorialList* self) {
 
     // Refresh the help bar for the current menu state.
     int state = self->mTutorialList.TutorialList_GetMenuStateCode();
-    self->mTitleAHelp.func_801C41E8(state);
+    self->mTitleAHelp.layoutHelpRow(state);
 }
 
 // Close: same idle+ready guard as CMenuTutorialList_PhaseAdvance, but marks the closing state
@@ -345,16 +345,16 @@ void CMenuTutorialList_PhaseTurnPage(CMenuTutorialList* self) {
         default:
             break;
         case 0:
-            self->mTitleAHelp.func_801C41E8(0x6f);
+            self->mTitleAHelp.layoutHelpRow(0x6f);
             break;
         case 1:
-            self->mTitleAHelp.func_801C41E8(0x70);
+            self->mTitleAHelp.layoutHelpRow(0x70);
             break;
         case 2:
-            self->mTitleAHelp.func_801C41E8(0x71);
+            self->mTitleAHelp.layoutHelpRow(0x71);
             break;
         case 3:
-            self->mTitleAHelp.func_801C41E8(0x72);
+            self->mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
         CtrlRemote_SetSharedBit(0x33bf + self->mTutorialList.TutorialList_GetSelectedEntryId(), 1);
@@ -391,16 +391,16 @@ void CMenuTutorialList_PhaseHandleInput(CMenuTutorialList* self) {
         default:
             break;
         case 0:
-            self->mTitleAHelp.func_801C41E8(0x6f);
+            self->mTitleAHelp.layoutHelpRow(0x6f);
             break;
         case 1:
-            self->mTitleAHelp.func_801C41E8(0x70);
+            self->mTitleAHelp.layoutHelpRow(0x70);
             break;
         case 2:
-            self->mTitleAHelp.func_801C41E8(0x71);
+            self->mTitleAHelp.layoutHelpRow(0x71);
             break;
         case 3:
-            self->mTitleAHelp.func_801C41E8(0x72);
+            self->mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
     }
@@ -415,6 +415,6 @@ void CMenuTutorialList_PhaseIntroDone(CMenuTutorialList* self) {
         self->mTitleAHelp.applyPaneTevColors();
         self->mTitleAHelp.setNameText(BdatTouchStringCell("MNU_main", "name", 0x23));
         self->mTutorial.Tutorial_TeardownTutorial();
-        self->mTitleAHelp.func_801C41E8(0x73);
+        self->mTitleAHelp.layoutHelpRow(0x73);
     }
 }

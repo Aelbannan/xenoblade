@@ -246,7 +246,7 @@ void PlayAward_Phase2_HandleInput(CMenuPlayAward* self) {
         PlayAward_FlipPage(&self->mPlayAwardList);
     }
     s32 page = PlayAward_GetPageCue(&self->mPlayAwardList);
-    self->mTitleAHelp.func_801C41E8((u8)page);
+    self->mTitleAHelp.layoutHelpRow((u8)page);
 }
 
 // Help-bar hide: when the title/help bar is idle and the award list is in its

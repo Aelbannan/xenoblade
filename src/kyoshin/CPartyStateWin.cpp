@@ -658,7 +658,7 @@ void PartyStateWin_StateRefresh(CPartyStateWin* self) {
         char* name =
             BdatTouchStringCell(&lbl_eu_80507C94[0x2d], &lbl_eu_80507C94[0x28], 0x6b);
         (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).setNameText(name);
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8(0x15);
+        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x15);
         ModelDispEquip_SetEquipSlot(&self->mModelDispEquip,
                       (u8)reinterpret_cast<CPartyState*>(&self->_pad3038)->getPartySelectIndex());
         // The slot value goes through a local so the mask lands after the
@@ -1008,13 +1008,13 @@ void PartyStateWin_StateEquipInput(CPartyStateWin* self) {
     }
 tail:
     if (reinterpret_cast<CSysWin*>(&self->_pad6BA8)->isOpened() != 0) {
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8(0);
+        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0);
     } else {
         // The equip-change result goes through a u32 local so the mask lands after
         // the receiver setup (retail: mr r0,r3 / addi r3 / clrlwi r4,r0,24 -
         // same shape as PartyStateWin_StateRefresh / PartyStateWin_StateEquipNext).
         u32 v = reinterpret_cast<CEquipChange*>(&self->_pad4150)->GetMenuId();
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8((u8)v);
+        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow((u8)v);
     }
 }
 
@@ -1178,7 +1178,7 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         } else if (aCond) {
             goto armBlock;
         }
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8(0x2f);
+        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x2f);
         return;
     }
     {
@@ -1199,7 +1199,7 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         left = c2;
         right = c3;
         if (wUp) {
-            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8(0x2d);
+            (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x2d);
             if (down) {
                 ModelDispEquip_ResetColorWhite(reinterpret_cast<CModelDispEquip*>(&self->mModelDispEquip));
             } else if (left) {
@@ -1222,7 +1222,7 @@ void PartyStateWin_StateEquipDisplay(CPartyStateWin* self) {
         } else if (aCond) {
             goto armBlock;
         }
-        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8(0x2c);
+        (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(0x2c);
         return;
     }
 helpBlock:
@@ -1266,7 +1266,7 @@ void PartyStateWin_RefreshTitleHelp(CPartyStateWin* self) {
             val = 3;
         }
     }
-    (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).func_801C41E8(local.bytes[val]);
+    (*reinterpret_cast<CTitleAHelp*>(&self->_pad18)).layoutHelpRow(local.bytes[val]);
 }
 
 // us-801faf94 | ctor (retail symbol __ct__14CPartyStateWinFUlUl)

@@ -260,12 +260,12 @@ void handleQuestLogInput(CMenuQuestLog* self) {
             self->mQstLogList.EndSortMode(0);
             self->mState = 4;
         } else {
-            self->mTitleAHelp.func_801C41E8(0x3c);
+            self->mTitleAHelp.layoutHelpRow(0x3c);
         }
     } else if (trigger2) {
         if (self->mQstLogList.IsSortDescending()) {
             self->mQstLogList.ConfirmSort(0);
-            self->mTitleAHelp.func_801C41E8(0x3c);
+            self->mTitleAHelp.layoutHelpRow(0x3c);
         } else {
             self->mTitleAHelp.beginClose();
             self->mQstLogList.EndSortMode(1);
@@ -281,7 +281,7 @@ void handleQuestLogInput(CMenuQuestLog* self) {
         self->mQstLogList.PageDown();
     } else if (trigger3) {
         self->mQstLogList.ToggleSort();
-        self->mTitleAHelp.func_801C41E8(self->mQstLogList.IsSortDescending() ? 0x3e : 0x3c);
+        self->mTitleAHelp.layoutHelpRow(self->mQstLogList.IsSortDescending() ? 0x3e : 0x3c);
     }
 }
 
@@ -309,7 +309,7 @@ void selectQuestLogEntry(CMenuQuestLog* self)
 // ---------------------------------------------------------------------------
 void startQuestLogInfo(CMenuQuestLog* self) {
     if (self->mQstLogInfo.QstLogInfo_GetLoadedMark()) {
-        self->mTitleAHelp.func_801C41E8(0x3d);
+        self->mTitleAHelp.layoutHelpRow(0x3d);
         self->mTitleAHelp.reopenFromClose();
         QstLogInfo_Start(&self->mQstLogInfo);
         self->mState = 6;
@@ -357,7 +357,7 @@ void closeQuestLogMenu(CMenuQuestLog* self) {
 // ---------------------------------------------------------------------------
 void resortQuestLogList(CMenuQuestLog* self) {
     if (self->mTitleAHelp.func_801C4124() && self->mQstLogInfo.QstLogInfo_GetReadyMark()) {
-        self->mTitleAHelp.func_801C41E8(0x3c);
+        self->mTitleAHelp.layoutHelpRow(0x3c);
         self->mTitleAHelp.reopenFromClose();
         self->mQstLogList.BeginSortOpen();
         self->mState = 9;

@@ -166,12 +166,12 @@ void CMenuMapSelect::Move() {
 
     case 5:
         if (mFloorMap.GetField42Gated() == 0) break;
-        mTitleAHelp.func_801C4654(0);
+        mTitleAHelp.setTitleVisible(false);
         mTitleAHelp.setInfoText(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 3));
         if (CtrlRemote_TouchBitByArg((u32)0x3212) != 0) {
-            mTitleAHelp.func_801C46DC(1);
+            mTitleAHelp.setCautionVisible(true);
         }
-        mTitleAHelp.func_801C41E8(0);
+        mTitleAHelp.layoutHelpRow(0);
         mFloorMap.LoadStageLayout();
         playUISound(0x6d);
         CFade_FadeOut(&mFade);
@@ -190,10 +190,10 @@ void CMenuMapSelect::Move() {
     case 8:
         if (CFade_IsVisible(&mFade) == 0) break;
         mFloorMap.Teardown();
-        mTitleAHelp.func_801C4654(1);
+        mTitleAHelp.setTitleVisible(true);
         mTitleAHelp.setInfoText(BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 3));
-        mTitleAHelp.func_801C46DC(0);
-        mTitleAHelp.func_801C41E8(0x4a);
+        mTitleAHelp.setCautionVisible(false);
+        mTitleAHelp.layoutHelpRow(0x4a);
         CFade_FadeOut(&mFade);
         mState = 9;
         break;
@@ -369,15 +369,15 @@ void handleFloorMapInput(CMenuMapSelect* self) {
         // Classic controller layout.
         if (self->mFloorMap.CheckRowVisited() != 0) {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4b);
+                self->mTitleAHelp.layoutHelpRow(0x4b);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4c);
+                self->mTitleAHelp.layoutHelpRow(0x4c);
             }
         } else {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4d);
+                self->mTitleAHelp.layoutHelpRow(0x4d);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4e);
+                self->mTitleAHelp.layoutHelpRow(0x4e);
             }
         }
 
@@ -468,15 +468,15 @@ void handleFloorMapInput(CMenuMapSelect* self) {
         // Wiimote/Nunchuk layout.
         if (self->mFloorMap.CheckRowVisited() != 0) {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4b);
+                self->mTitleAHelp.layoutHelpRow(0x4b);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4c);
+                self->mTitleAHelp.layoutHelpRow(0x4c);
             }
         } else {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4d);
+                self->mTitleAHelp.layoutHelpRow(0x4d);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4e);
+                self->mTitleAHelp.layoutHelpRow(0x4e);
             }
         }
 
@@ -486,7 +486,7 @@ void handleFloorMapInput(CMenuMapSelect* self) {
         if ((pad->mHeldButtonFlags & 0x1000) != 0 && self->mFloorMap.GetBdatMaxRow() > 1 &&
             self->mFloorMap.GetField208Gated() != 0 && self->mFloorMap.IsSysWinBusy() == 0) {
             // Zoom: hold the trigger and use the d-pad to change rows/floors.
-            self->mTitleAHelp.func_801C41E8(0x4f);
+            self->mTitleAHelp.layoutHelpRow(0x4f);
             if (self->mTimer > 1.0f) {
                 playUISound(2);
             }

@@ -656,12 +656,14 @@ extern "C" void CCharVoiceMan_LatchPendingVoiceId(cf::CfObjectImplPc18* self) {
         spCharVoiceMan->mPendingActionId = self->field_3F10;
     }
 }
-// Enqueue a break-freq node [chainVoiceLifetimeHandler(a,c)] and a party-gauge node
-// [BmVoice_Play12C(a,b,c)] onto the listener list (unless paused).
-extern "C" void CCharVoiceMan_EnqueueBreakAndGaugeVoice(void* a, void* b, void* c) {
+// Enqueue a break-freq node [chainVoiceLifetimeHandler(target,flag)] and a
+// party-gauge node [BmVoice_Play12C(target,attacker,flag)] onto the listener
+// list (unless paused).
+extern "C" void CCharVoiceMan_EnqueueBreakAndGaugeVoice(CVoiceHandle* target, CVoiceHandle* attacker,
+                                                        int flag) {
     if (gmGameFlags & 0x00400000)
         return;
-    cf::CVS_THREAD* node = chainVoiceLifetimeHandler(a, c);
+    cf::CVS_THREAD* node = chainVoiceLifetimeHandler(target, flag);
     cf::CCharVoiceMan* m = spCharVoiceMan;
     if (node != 0) {
         cf::CVS_THREAD* tail = m->mNodeTail;
@@ -673,7 +675,7 @@ extern "C" void CCharVoiceMan_EnqueueBreakAndGaugeVoice(void* a, void* b, void* 
         }
         m->mNodeTail = node;
     }
-    node = (cf::CVS_THREAD*)BmVoice_Play12C((CVoiceHandle*)a);
+    node = (cf::CVS_THREAD*)BmVoice_Play12C(target, attacker, flag);
     cf::CCharVoiceMan* m2 = spCharVoiceMan;
     if (node != 0) {
         cf::CVS_THREAD* tail = m2->mNodeTail;

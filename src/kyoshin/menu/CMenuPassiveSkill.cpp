@@ -206,7 +206,7 @@ void pollPassiveSkillReady(CMenuPassiveSkill* self) {
         playUISound(0x6d);
 
         u8 curState = CPassiveSkill_pickOpenState(&self->mPassiveSkill);
-        self->mTitleAHelp.func_801C41E8(curState);
+        self->mTitleAHelp.layoutHelpRow(curState);
     }
 }
 
@@ -340,7 +340,7 @@ __declspec(noinline) void dispatchPassiveSkillInput(CMenuPassiveSkill* self) {
     }
 
     u8 curState = CPassiveSkill_pickOpenState(&self->mPassiveSkill);
-    self->mTitleAHelp.func_801C41E8(curState);
+    self->mTitleAHelp.layoutHelpRow(curState);
 }
 
 // Same shape as updatePassiveSkillMenu but writes the +0x54 state flag instead.

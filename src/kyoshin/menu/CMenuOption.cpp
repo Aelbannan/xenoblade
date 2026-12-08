@@ -255,7 +255,7 @@ void handleOptionInput(CMenuOption* self) {
     }
 
     int navCode = self->mOption.getNavCode();
-    self->mTitleAHelp.func_801C41E8((u8)navCode);
+    self->mTitleAHelp.layoutHelpRow((u8)navCode);
 
     if (self->mOption.getConfirmGate() != 0) {
         if (self->mOption.getSecondConfirm() != 0) {

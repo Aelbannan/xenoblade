@@ -263,7 +263,7 @@ void mkCrystalToState3Box(CMakeCrystalWin* self) {
             self->mCrystalBox.deselectCrystalBoxItem();
         }
         int action = self->mCrystalBox.getCrystalBoxAction();
-        self->mTitleAHelp.func_801C41E8((u8)action);
+        self->mTitleAHelp.layoutHelpRow((u8)action);
     }
 }
 
@@ -281,7 +281,7 @@ void mkCrystalSetFlag4361(CMakeCrystalWin* self) {
 // banner to mode 0x37 and set the window state to 5.
 void mkCrystalToState5Banner(CMakeCrystalWin* self) {
     if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-        self->mTitleAHelp.func_801C41E8(0x37);
+        self->mTitleAHelp.layoutHelpRow(0x37);
         self->field_4360 = 5;
     }
 }
@@ -320,7 +320,7 @@ void mkCrystalToState6Box(CMakeCrystalWin* self) {
     if (confirm != 0) {
         handleCrystalBoxConfirm(&self->mCrystalBox);
         if (self->mCrystalBox.getCrystalBoxActive() == 0) {
-            self->mTitleAHelp.func_801C41E8(0);
+            self->mTitleAHelp.layoutHelpRow(0);
             self->mCrystalBox.enterCrystalBoxState6();
             self->field_4360 = 7;
         }
@@ -345,7 +345,7 @@ void mkCrystalToState6Box(CMakeCrystalWin* self) {
 // and window state 2.
 void mkCrystalToState2Banner(CMakeCrystalWin* self) {
     if (self->mCrystalBox.getCrystalBoxActive() != 0) {
-        self->mTitleAHelp.func_801C41E8(0x34);
+        self->mTitleAHelp.layoutHelpRow(0x34);
         self->field_4360 = 2;
     }
 }
@@ -401,7 +401,7 @@ void mkCrystalToStateBCharge(CMakeCrystalWin* self) {
         self->mTitleAHelp.beginClose();
     }
     int mode = MakeCrystal_GetPromptState(reinterpret_cast<CModelDispMakeCrystal*>(&self->mModelDispArea));
-    self->mTitleAHelp.func_801C41E8((u8)mode);
+    self->mTitleAHelp.layoutHelpRow((u8)mode);
 }
 
 // Retail 0x80215158: when the title-help banner is idle and the crystal
@@ -430,7 +430,7 @@ void mkCrystalRebuildOnChargeC(CMakeCrystalWin* self) {
             MakeCrystalCopyDispArea(&self->mModelDispArea[0], &dispTemp[0]);
             reinterpret_cast<CModelDispMakeCrystal*>(dispTemp)->CModelDispMakeCrystal::~CModelDispMakeCrystal();
             MakeCrystal_InitFiles(reinterpret_cast<CModelDispMakeCrystal*>(self->mModelDispArea));
-            self->mTitleAHelp.func_801C41E8(0x30);
+            self->mTitleAHelp.layoutHelpRow(0x30);
         } else {
             self->field_4361 = 1;
         }

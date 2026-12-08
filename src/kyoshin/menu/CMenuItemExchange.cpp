@@ -312,7 +312,7 @@ void CMenuItemExchange::Phase2Idle() {
     }
 
     u8 focus = mItemBoxLine.ResolveFocusId();
-    mTitleAHelp.func_801C41E8(focus);
+    mTitleAHelp.layoutHelpRow(focus);
 }
 
 /* Exchange-menu phase gate: idle title/help bar plus ready item-box grid
@@ -336,7 +336,7 @@ void CMenuItemExchange::Phase4Fade() {
         // Written as a negated <= in the original (retail cror eq,lt,eq).
         if (!(mFloat5120 <= 1.0f)) {
             mFloat5120 = 0.0f;
-            mTitleAHelp.func_801C41E8(mItemBoxGrid.GetPromptState());
+            mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
             mItemBoxGrid.SetInfoMsgId(mItemBoxLine.TouchTabEntryItem());
             mTitleAHelp.reopenFromClose();
             mItemBoxGrid.InitItemDisplay();
@@ -416,7 +416,7 @@ void CMenuItemExchange::Phase6Input() {
     }
 
     // Help bar follows the grid's current mode.
-    mTitleAHelp.func_801C41E8(mItemBoxGrid.GetPromptState());
+    mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
     if (mItemBoxGrid.GetExchFlag52C() != 0) {
         sItemExTabMode = mItemBoxGrid.GetField52D();
         mTitleAHelp.beginClose();
@@ -436,7 +436,7 @@ void CMenuItemExchange::Phase6Input() {
 void CMenuItemExchange::Phase7Entry() {
     if (mTitleAHelp.func_801C4124() != 0 &&
         mItemBoxGrid.GetField61() != 0) {
-        mTitleAHelp.func_801C41E8(0);
+        mTitleAHelp.layoutHelpRow(0);
         mTitleAHelp.reopenFromClose();
         mItemBoxLine.OpenLine();
         field_5118 = 8;

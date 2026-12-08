@@ -261,7 +261,7 @@ void ShopBuy_HandleInput(CMenuShopBuy* self) {
             self->mItemBoxLine.RefreshTabSelect();
         }
     }
-    self->mTitleAHelp.func_801C41E8(self->mItemBoxLine.ResolveFocusId());
+    self->mTitleAHelp.layoutHelpRow(self->mItemBoxLine.ResolveFocusId());
 }
 
 // Close: same idle+ready guard as ShopBuy_AdvancePhase, but marks the closing state

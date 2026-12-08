@@ -205,7 +205,7 @@ void openSaveMenu(CMenuSave* self) {
         self->mTitleAHelp.isInitialized() != 0 &&
         self->mSaveLoad.isReady() != 0) {
         u8 slot = self->mSaveLoad.getHelpKind();
-        self->mTitleAHelp.func_801C41E8(slot);
+        self->mTitleAHelp.layoutHelpRow(slot);
         self->mTitleAHelp.func_801C412C();
         self->mSaveLoad.open();
         self->mState = 1;
@@ -305,7 +305,7 @@ void handleSaveMenuInput(CMenuSave* self) {
     }
 
     u8 helpKind = self->mSaveLoad.getHelpKind();
-    self->mTitleAHelp.func_801C41E8(helpKind);
+    self->mTitleAHelp.layoutHelpRow(helpKind);
 }
 
 /* Same idle+advance check as advanceSaveMenuPhase, but advances the phase flag at

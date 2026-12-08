@@ -244,7 +244,7 @@ unsigned long ItemMenu_IsPresent(void) { return CMenuItem::sInstance != nullptr;
 void CMenuItem::HandleInput() {
     // Help bar follows the grid's current mode.
     u8 mode = mItemBoxGrid.GetPromptState();
-    mTitleAHelp.func_801C41E8(mode);
+    mTitleAHelp.layoutHelpRow(mode);
 
     cf::CfPadData* pad = cf::CfGameManager::getCfPadData();
     bool up, down;

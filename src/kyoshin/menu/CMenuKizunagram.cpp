@@ -317,7 +317,7 @@ void func_80257360(CMenuKizunagram* self) {
 // ---------------------------------------------------------------------------
 void KizunagramConfirmChartAdvance(CMenuKizunagram* self) {
     if (self->mTitleAHelp.isInitialized() != 0 && kizChartReady(&self->mKizunagram) != 0) {
-        self->mTitleAHelp.func_801C41E8(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
+        self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
         self->mTitleAHelp.func_801C412C();
         kizStartChart(&self->mKizunagram);
         CLoadStartRetryStep(loadOf(self));
@@ -412,7 +412,7 @@ merged:
     }
     // Mirror the chart selection into the help bar, then run the turbo
     // cursor helpers; refresh the chart only when none of them fired.
-    self->mTitleAHelp.func_801C41E8(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
+    self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
     if (kizChartBusy(&self->mKizunagram) == 0) {
         // changed stays 1 only when no turbo helper fired; the default
         // chart refresh then runs.
@@ -460,7 +460,7 @@ void KizunagramAdvanceToPcWin(CMenuKizunagram* self) {
         KizunagramIsHidden(&self->mPcKizunagram) != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 2);
         self->mTitleAHelp.setNameText(name);
-        self->mTitleAHelp.func_801C41E8(0x59);
+        self->mTitleAHelp.layoutHelpRow(0x59);
         self->mTitleAHelp.reopenFromClose();
         KizunagramOpen((CPcKizunagram*)&self->mPcKizunagram);
         self->field_0x21C = 8;
@@ -543,7 +543,7 @@ void KizunagramAdvanceToState7(CMenuKizunagram* self) {
         KizunagramIsOpen((CPcKizunagram*)&self->mPcKizunagram) != 0) {
         char* name = BdatTouchStringCell("MNU_relate", "name", 1);
         self->mTitleAHelp.setNameText(name);
-        self->mTitleAHelp.func_801C41E8(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
+        self->mTitleAHelp.layoutHelpRow(kizChartStatus((UnkKizunaSelfCBCC*)&self->mKizunagram));
         self->mTitleAHelp.reopenFromClose();
         kizStartChart(&self->mKizunagram);
         self->field_0x21C = 7;

@@ -227,5 +227,5 @@ void CMenuGCItem::HandlePhase2() {
         mItemBoxGrid.TickItemBoxGrid();
     }
 
-    mTitleAHelp.func_801C41E8(mItemBoxGrid.GetPromptState());
+    mTitleAHelp.layoutHelpRow(mItemBoxGrid.GetPromptState());
 }

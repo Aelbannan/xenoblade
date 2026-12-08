@@ -125,7 +125,7 @@ void CTitleAHelp::setNameText(char* arg) {
 
 // Lays out the title-A help screen: swaps button textures by bdat key assign
 // and re-flows help text boxes left-to-right with the shared icon width.
-void CTitleAHelp::func_801C41E8(u8 arg) {
+void CTitleAHelp::layoutHelpRow(u8 arg) {
     if (mLayout == nullptr) return;
 
     HelpRow* row = &lbl_eu_80533E60[arg];
@@ -230,10 +230,14 @@ void CTitleAHelp::func_801C41E8(u8 arg) {
     }
 }
 
-void CTitleAHelp::func_801C4654(u32 arg) {
+bool isPaneVisible(nw4r::lyt::Pane* self) {
+    return self->IsVisible();
+}
+
+void CTitleAHelp::setTitleVisible(bool visible) {
     if(mLayout == nullptr) return;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_ttl", true);
-    setPaneVisible(pane, arg);
+    setPaneVisible(pane, visible);
 }
 
 void CTitleAHelp::setInfoText(char* arg) {
@@ -241,10 +245,10 @@ void CTitleAHelp::setInfoText(char* arg) {
     LayoutSetTextBoxFmtValue(mLayout, "txt_caution", arg, 0);
 }
 
-void CTitleAHelp::func_801C46DC(u32 arg) {
+void CTitleAHelp::setCautionVisible(bool visible) {
     if(mLayout == nullptr) return;
     nw4r::lyt::Pane* pane = mLayout->GetRootPane()->FindPaneByName("nul_caution", true);
-    setPaneVisible(pane, arg);
+    setPaneVisible(pane, visible);
 }
 
 void CTitleAHelp::setActive(u8 arg) {
@@ -332,7 +336,7 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
         setPaneVisible(mLayout->GetRootPane()->FindPaneByName("nul_caution", true), false);
 
         setNameText(mName);
-        func_801C41E8(unk34);
+        layoutHelpRow(unk34);
         unk35 = 1;
         unk28 = 1;
         mFileHandle = nullptr;
@@ -348,11 +352,6 @@ bool CTitleAHelp::OnFileEvent(CEventFile* pEventFile) {
  * Utility functions
  *
  ******************************************************************************/
-bool isPaneVisible(nw4r::lyt::Pane* self) {
-    const u8* bytes = reinterpret_cast<const u8*>(self);
-    return (bytes[0xBB] & 1) != 0;
-}
-
 void sinit_801C4AE4() {
     setGXColorS10(reinterpret_cast<GXColorS10*>(&lbl_eu_80664468), 0xa8, 0x52, 0x08, 0x00);
     setGXColorS10(reinterpret_cast<GXColorS10*>(&lbl_eu_80664470), 0xa8, 0x52, 0x08, 0xff);

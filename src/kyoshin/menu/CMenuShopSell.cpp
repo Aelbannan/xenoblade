@@ -262,7 +262,7 @@ void CMenuShopSell::HandlePhase2() {
     }
 
     u8 prompt = mItemBoxGrid.GetPromptState();
-    mTitleAHelp.func_801C41E8(prompt);
+    mTitleAHelp.layoutHelpRow(prompt);
 }
 
 // Phase transition: once the title bar is idle and the item grid is ready,

@@ -145,9 +145,9 @@ void Colle_BeginOpen(CMenuCollepedia* self) {
     if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 && self->mTitleAHelp.isInitialized() != 0 &&
         clpWinIsReady(&self->mCollepedia) != 0) {
         if (clpCanClaim(&self->mCollepedia) != 0) {
-            self->mTitleAHelp.func_801C41E8(0x50);
+            self->mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            self->mTitleAHelp.func_801C41E8(0x51);
+            self->mTitleAHelp.layoutHelpRow(0x51);
         }
         self->mTitleAHelp.func_801C412C();
         clpBeginOpenS((u8*)&self->mCollepedia);
@@ -183,9 +183,9 @@ void CMenuCollepedia::Colle_HandleInput() {
     if (cf::CfGameManager::isClassicController(-1) != 0) {
         // Classic controller layout.
         if (clpCanClaim(&this->mCollepedia) != 0) {
-            this->mTitleAHelp.func_801C41E8(0x50);
+            this->mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            this->mTitleAHelp.func_801C41E8(0x51);
+            this->mTitleAHelp.layoutHelpRow(0x51);
         }
         if ((pad->mTurboPressButtonFlags & 0x02000000) != 0) {
             clpPrevCatPg(&this->mCollepedia);
@@ -209,13 +209,13 @@ void CMenuCollepedia::Colle_HandleInput() {
     } else {
         // Wiimote/Nunchuk layout.
         if (clpCanClaim(&this->mCollepedia) != 0) {
-            this->mTitleAHelp.func_801C41E8(0x50);
+            this->mTitleAHelp.layoutHelpRow(0x50);
         } else {
-            this->mTitleAHelp.func_801C41E8(0x51);
+            this->mTitleAHelp.layoutHelpRow(0x51);
         }
         if ((pad->mPad.mHeldButtonFlags & 0x1000) != 0 && clpIsBusy(&this->mCollepedia) == 0) {
             // Holding the trigger pages through categories with the d-pad.
-            this->mTitleAHelp.func_801C41E8(0x52);
+            this->mTitleAHelp.layoutHelpRow(0x52);
             if (this->mTimer > 1.0f) {
                 playUISound(2);
             }

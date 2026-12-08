@@ -221,16 +221,16 @@ void MenuTutorialHandlePhase0(CMenuTutorial* self) {
         u8 phase = self->mTutorial.Tutorial_GetPageState();
         switch (phase) {
         case 0:
-            self->mTitleAHelp.func_801C41E8(0x6f);
+            self->mTitleAHelp.layoutHelpRow(0x6f);
             break;
         case 1:
-            self->mTitleAHelp.func_801C41E8(0x70);
+            self->mTitleAHelp.layoutHelpRow(0x70);
             break;
         case 2:
-            self->mTitleAHelp.func_801C41E8(0x71);
+            self->mTitleAHelp.layoutHelpRow(0x71);
             break;
         case 3:
-            self->mTitleAHelp.func_801C41E8(0x72);
+            self->mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
         self->mTitleAHelp.func_801C412C();
@@ -284,16 +284,16 @@ void MenuTutorialHandlePhase2(CMenuTutorial* self) {
         default:
             break;
         case 0:
-            self->mTitleAHelp.func_801C41E8(0x6f);
+            self->mTitleAHelp.layoutHelpRow(0x6f);
             break;
         case 1:
-            self->mTitleAHelp.func_801C41E8(0x70);
+            self->mTitleAHelp.layoutHelpRow(0x70);
             break;
         case 2:
-            self->mTitleAHelp.func_801C41E8(0x71);
+            self->mTitleAHelp.layoutHelpRow(0x71);
             break;
         case 3:
-            self->mTitleAHelp.func_801C41E8(0x72);
+            self->mTitleAHelp.layoutHelpRow(0x72);
             break;
         }
     }

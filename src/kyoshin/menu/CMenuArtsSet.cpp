@@ -266,5 +266,5 @@ void artsMenuInput(CMenuArtsSet* self) {
         }
     }
     u32 helpMode = CMenuArtsSet_getHelpMode(&self->mList);
-    self->mTitleAHelp.func_801C41E8((u8)helpMode);
+    self->mTitleAHelp.layoutHelpRow((u8)helpMode);
 }

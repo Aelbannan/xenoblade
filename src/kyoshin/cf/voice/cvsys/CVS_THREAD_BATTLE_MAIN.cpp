@@ -65,10 +65,9 @@ struct CVoiceVTV {
     virtual int idle();               // slot 173 -> vtable offset 0x2BC
 };
 
-// Sibling voice-id selector implemented below; the one-argument view is
-// what retail BmVoice_Play12C calls it through.
-
+// Sibling voice-id selectors implemented below.
 extern "C" int BmVoice_FindEquip(CVoiceHandle* owner);
+extern "C" int BmVoice_FindGated(CVoiceHandle* thread, CVoiceHandle* handle, int id);
 // Retail exports this selector as an unmangled symbol, so it keeps C linkage
 // (callers' bl relocs target the plain name).
 int BmVoice_FindRatio(CVoiceHandle* owner, int arg);
@@ -140,7 +139,7 @@ struct BmSubVTV {
 
 int BmVoice_FindPoolA(CVoiceHandle* owner);
 int BmVoice_PlayA0(CVoiceHandle* self);
-int BmVoice_Play12C(CVoiceHandle* self);
+int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id);
 int BmVoice_Play0A(CVoiceHandle* self);
 int BmVoice_PlayReqB4(CVoiceHandle* self, int param);
 int BmVoice_Play32(CVoiceHandle* self);
@@ -443,20 +442,16 @@ int BmVoice_PlayA0(CVoiceHandle* self) {
     return 0;
 }
 
-// Same shape as BmVoice_PlayA0 with a different selector and buffer size.
-// Declared above with one argument on purpose: retail calls it passing
-// only r3 (the full three-parameter definition appears further below).
-int BmVoice_Play12C(CVoiceHandle* self) {
-    // Retail calls the three-parameter selector passing only r3; mirror that
-    // with a narrow local declaration so no r4/r5 setup is emitted.
-    extern int BmVoice_FindGated(CVoiceHandle* owner);
+// Same shape as BmVoice_PlayA0 with the gated selector and buffer size; the
+// handle and sub-state id are forwarded to the selector untouched.
+int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id) {
     if (!(self->field_0x3F00 & 4))
         return 0;
     cf::CCharVoice* voicePtr = (cf::CCharVoice*)self;
     if (self != NULL) {
         voicePtr = &self->voice;
     }
-    int voiceId = BmVoice_FindGated((CVoiceHandle*)self);
+    int voiceId = BmVoice_FindGated(self, handle, id);
     RequestVoicePlayback(voicePtr, voiceId, 0x12C);
     return 0;
 }

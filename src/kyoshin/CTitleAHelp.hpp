@@ -24,10 +24,10 @@ public:
     void reopenFromClose();
     void markReplayClose();
     void setNameText(char*);
-    void func_801C41E8(u8);
-    void func_801C4654(u32);
+    void layoutHelpRow(u8);
+    void setTitleVisible(bool visible);
     void setInfoText(char*);
-    void func_801C46DC(u32);
+    void setCautionVisible(bool visible);
     void setActive(u8);
     void applyPaneTevColors();
     void applyPaneTevColorsAlt();

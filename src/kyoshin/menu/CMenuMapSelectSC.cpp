@@ -258,13 +258,13 @@ void MapSelectSCPrepFloorMap(CMenuMapSelectSC* self) {
 // bar text for the current map, start its animation and advance to phase 3.
 void MapSelectSCShowMapText(CMenuMapSelectSC* self) {
     if (self->mFloorMap.GetField42Gated() != 0) {
-        self->mTitleAHelp.func_801C4654(0);
+        self->mTitleAHelp.setTitleVisible(false);
         char* name = BdatTouchStringCell("MNU_map", "name", 3);
         self->mTitleAHelp.setInfoText(name);
         if (CtrlRemote_TouchBitByArg(0x3212) != 0) {
-            self->mTitleAHelp.func_801C46DC(1);
+            self->mTitleAHelp.setCautionVisible(true);
         }
-        self->mTitleAHelp.func_801C41E8(0);
+        self->mTitleAHelp.layoutHelpRow(0);
         self->mTitleAHelp.func_801C412C();
         self->mFloorMap.LoadStageLayout();
         playUISound(0x6d);
@@ -291,15 +291,15 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
         // Classic controller layout.
         if (self->mFloorMap.CheckRowVisited() != 0) {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4b);
+                self->mTitleAHelp.layoutHelpRow(0x4b);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4c);
+                self->mTitleAHelp.layoutHelpRow(0x4c);
             }
         } else {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4d);
+                self->mTitleAHelp.layoutHelpRow(0x4d);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4e);
+                self->mTitleAHelp.layoutHelpRow(0x4e);
             }
         }
         self->mFloorMap.SetPaneFlag(0);
@@ -382,15 +382,15 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
         // Wiimote/Nunchuk layout.
         if (self->mFloorMap.CheckRowVisited() != 0) {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4b);
+                self->mTitleAHelp.layoutHelpRow(0x4b);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4c);
+                self->mTitleAHelp.layoutHelpRow(0x4c);
             }
         } else {
             if (self->mFloorMap.GetBdatMaxRow() > 1 && self->mFloorMap.GetField208Plain() != 0) {
-                self->mTitleAHelp.func_801C41E8(0x4d);
+                self->mTitleAHelp.layoutHelpRow(0x4d);
             } else {
-                self->mTitleAHelp.func_801C41E8(0x4e);
+                self->mTitleAHelp.layoutHelpRow(0x4e);
             }
         }
         self->mFloorMap.SetPaneFlag(0);
@@ -400,7 +400,7 @@ void MapSelectSCHandleInput(CMenuMapSelectSC* self) {
             self->mFloorMap.GetBdatMaxRow() > 1 &&
             self->mFloorMap.GetField208Gated() != 0 &&
             self->mFloorMap.IsSysWinBusy() == 0) {
-            self->mTitleAHelp.func_801C41E8(0x4f);
+            self->mTitleAHelp.layoutHelpRow(0x4f);
             if (self->mTimer > 1.0f) {
                 playUISound(2);
             }

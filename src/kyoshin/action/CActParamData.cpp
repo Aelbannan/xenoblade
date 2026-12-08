@@ -1193,7 +1193,7 @@ check:
         }
     }
     if (field74 != 0) {
-        if (static_cast<CActParamAnim*>(self->mObj10)->func_8004DAE0()) {
+        if (static_cast<CActParamAnim*>(self->mObj10)->checkDelayedAnim()) {
             return 1;
         }
     }

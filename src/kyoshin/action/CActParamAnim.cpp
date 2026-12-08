@@ -1294,7 +1294,50 @@ extern "C" void* getAnimChain(CActParamAnim* self) {
     return reinterpret_cast<void*>(self->field4B4);
 }
 
-int CActParamAnim::func_8004DAE0() { return 0; }
+// The effect timer: the owner's counter when attached, the local one
+// otherwise.
+static inline s32 effTimer(const CActParamAnim* self) {
+    return self->owner08 != NULL ? self->owner08->field18 : self->field4B4;
+}
+
+// Slot-anim start for a fixed anim id; `seed` initialises the 0x4BD slot
+// selector when it is still unset.
+static inline void startSlotAnim(CActParamAnim* self, u32 param, BOOL seed) {
+    u32 local;
+    if (self->field4BD == 0) {
+        self->field4BD = seed;
+    }
+    self->field0C &= ~0x200;
+    u32 ret = evalParamBySlot(&self->mData, &local, param, self->field4BD,
+                              self->mData.getModelId() == 1 && (self->mData.mA260 & 0x10) == 0 &&
+                                  (self->mData.mA260 & 0x8) == 0);
+    switchSubAnim(self, local, ret, self->mData.mA294, 0);
+    self->field0C &= ~0x200;
+}
+
+int CActParamAnim::checkDelayedAnim() {
+    if (field4D6 < 1) return 0;
+    if (field4BE != 0 && getAttachedAnimTime() >= (f32)getParamRefS16A(&mData)) {
+        clearParamTags(&mData);
+        startSlotAnim(this, 2, !hasParamSubObjB(&mData));
+        return 1;
+    }
+    if (getParamRefS16A(&mData) < 0) return 0;
+    if (owner08 != NULL && (owner08->field04 & 2) == 0) return 0;
+    if (effTimer(this) < 7 || effTimer(this) > 0x2F) return 0;
+    if (getParamRefS16B(&mData) >= 0) {
+        f32 time = getAttachedAnimTime();
+        if ((f32)getParamRefS16A(&mData) > time) {
+            field4BE = 1;
+            field4C0 = effTimer(this);
+        } else {
+            clearParamTags(&mData);
+            startSlotAnim(this, 2, !hasParamSubObjB(&mData));
+            return 1;
+        }
+    }
+    return 0;
+}
 
 int CActParamAnim::startFlag2000Anim(u32 param) {
     CActParamAnimOwner* owner = owner08;
@@ -1489,8 +1532,20 @@ int CActParamAnim::fireBlendGate(u32 param) {
     return 0;
 }
 
-void CActParamAnim::func_8004E9EC() {
-    // TODO: reconstruct body (retail 0x26c bytes)
+int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
+    if (from > simGetLeafAnimDist(object3A0)) return 0;
+    if ((f32)((field0C & 2) ? 0 : 0x7FFFFFFF) < to - from && (field0C & 1) != 0) {
+        if ((mData.mA260 & 0x1000) != 0)
+            simSetLeafDist7B0((CScnItemModel*)object3A0, -field49C);
+        else
+            simSetLeafDist7B0((CScnItemModel*)object3A0, field49C);
+        field0C &= ~1u;
+    }
+    if ((field0C & 2) != 0) {
+        if (nw4r::math::FSqrt(field3CC * field3CC + field3D4 * field3D4) > 0.4f)
+            startAnimDual(this, mData.mA27C);
+    }
+    return 0;
 }
 
 // noinline: retail calls this from steerAnimHead; inlined copies would
@@ -1699,42 +1754,33 @@ int CActParamAnim::fireBlendCust(u32 param) {
 // Y-rotation matrix from the anim angle, optionally aligns the anim quaternion
 // (+0x414) through alignAnimQuat and pulls the running value toward +0x460,
 // then computes the frame delta (+0x48C) from the rotated axis and the speed.
+// Speed table values are km/h; the anim works in m/s.
+static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
+
 void CActParamAnim::solveHeadRate() {
-    CActParamAnim* sview = (CActParamAnim*)this;
+    f32 heading = field440;
+    f32 rate = field460;
+    ml::CVec3 v0;
+    v0.set(ml::CVec3::zero);
+    ml::CMat33 m;
+    m.setRotY(heading);
 
-    f32 f29 = field440;
-    f32 f31 = field460;
-    ml::CVec3 v0 = ml::CVec3::zero;
-    f32 s = nw4r::math::SinFIdx(40.7436637878418f * f29);
-    f32 c = nw4r::math::CosFIdx(40.7436637878418f * f29);
-    f32 m[3][3] = {
-        {c, 0.0f, s},
-        {0.0f, 1.0f, 0.0f},
-        {-s, 0.0f, c},
-    };
-
-    if ((sview->field0C & 0x400000) != 0) {
-        if (alignAnimQuat(this,
-                          reinterpret_cast<ml::CVec3*>(&field3D8)) != 0) {
-            CActParamAnimOwner* owner = sview->owner08;
-            int r0;
+    if ((field0C & 0x400000) != 0) {
+        if (alignAnimQuat(this, &vec3D8()) != 0) {
+            CActParamAnimOwner* owner = owner08;
+            int fast;
             if (owner == 0) {
-                r0 = 0;
-            } else if (field394 == 0.0f) {
-                r0 = 0;
+                fast = 0;
             } else {
-                r0 = owner->field14 * field430 > field434;
+                f32 animSpeed = field394;
+                if (0.0f == animSpeed) {
+                    fast = 0;
+                } else {
+                    fast = owner->field14 * field430 > field434;
+                }
             }
-            if (r0 != 0) {
-                ml::CVec3 r;
-                r.x = m[0][0] * ml::CVec3::unitZ.x + m[0][1] * ml::CVec3::unitZ.y +
-                      m[0][2] * ml::CVec3::unitZ.z;
-                r.y = m[1][0] * ml::CVec3::unitZ.x + m[1][1] * ml::CVec3::unitZ.y +
-                      m[1][2] * ml::CVec3::unitZ.z;
-                r.z = m[2][0] * ml::CVec3::unitZ.x + m[2][1] * ml::CVec3::unitZ.y +
-                      m[2][2] * ml::CVec3::unitZ.z;
-                f32 dot = ml::CVec3::dot(
-                    *reinterpret_cast<ml::CVec3*>(&field424), r);
+            if (fast != 0) {
+                f32 dot = ml::CVec3::dot(vec424(), m * ml::CVec3::unitZ);
                 if (dot < 0.0f) {
                     f32 t = 1.0f -
                             (30.0f - field4CC) /
@@ -1744,79 +1790,57 @@ void CActParamAnim::solveHeadRate() {
                     } else if (t > 1.0f) {
                         t = 1.0f;
                     }
-                    f31 = field460 +
-                          0.30000001192092896f * (field460 * dot * t);
+                    rate = field460 +
+                          0.30000001192092896f * (field460 * (dot * t));
                 }
             }
         }
     }
 
-    if ((sview->field0C & 0x8) != 0) {
-        f32 len = f31 * (2.0f * field380);
-        if (!(len >= 0.0f)) {
-            nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                              (const char*)lbl_eu_80526300);
-        }
-        if (len > 0.0f) {
-            v0.y = len * nw4r::math::FrSqrt(len);
-        } else {
-            v0.y = 0.0f;
-        }
+    if ((field0C & 0x8) != 0) {
+        v0.y = nw4r::math::FSqrt(rate * (2.0f * field380));
     } else {
-        f31 = field380 * reinterpret_cast<CActParamAnimVt14*>(this)->f03();
-        v0.y = f31 * CDeviceVI::getSecPerFrame() * 0.5f;
+        f32 gravity = field380;
+        rate = gravity * reinterpret_cast<CActParamAnimVt14*>(this)->f03();
+        v0.y = CDeviceVI::getSecPerFrame() * rate * 0.5f;
     }
 
     if (field45C < 10.0f) {
-        if ((sview->field0C & 0x2) != 0) {
-            CActParamAnimOwner* owner = sview->owner08;
-            int r0;
+        if ((field0C & 0x2) != 0) {
+            CActParamAnimOwner* owner = owner08;
+            int fast;
             if (owner == 0) {
-                r0 = 0;
-            } else if (field394 == 0.0f) {
-                r0 = 0;
+                fast = 0;
             } else {
-                r0 = owner->field14 * field430 > field434;
+                f32 animSpeed = field394;
+                if (0.0f == animSpeed) {
+                    fast = 0;
+                } else {
+                    fast = owner->field14 * field430 > field434;
+                }
             }
-            if (r0 != 0) {
-                v0.z = 1000.0f * field43C / 3600.0f;
+            if (fast != 0) {
+                v0.z = kmhToMps(field43C);
             } else {
                 v0.z = (10.0f - field45C) *
-                       (1000.0f * field43C / 3600.0f) /
+                       (kmhToMps(field43C)) /
                        10.0f;
             }
             v0.z *= field394;
         }
     }
 
-    ml::CVec3 r;
-    r.x = m[0][0] * v0.x + m[0][1] * v0.y + m[0][2] * v0.z;
-    r.y = m[1][0] * v0.x + m[1][1] * v0.y + m[1][2] * v0.z;
-    r.z = m[2][0] * v0.x + m[2][1] * v0.y + m[2][2] * v0.z;
-    *reinterpret_cast<ml::CVec3*>(&field3C0) = r;
-    field3C0 += field3F0;
-    field3C4 += field3F4;
-    field3C8 += field3F8;
-    *reinterpret_cast<ml::CVec3*>(&field3F0) = ml::CVec3::zero;
-    f32 lenSq = field3C0 * field3C0 +
-                field3C8 * field3C8;
-    if (!(lenSq >= 0.0f)) {
-        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                          (const char*)lbl_eu_80526300);
+    vec3C0() = m * v0;
+    nw4r::math::VEC3Add(vec3C0(), vec3C0(), vec3F0());
+    vec3F0() = ml::CVec3::zero;
+    f32 len = nw4r::math::FSqrt(field3C0 * field3C0 + field3C8 * field3C8);
+    f32 minLen = 0.45f * kmhToMps(field43C);
+    if (len < minLen) {
+        len = minLen;
     }
-    f32 len = 0.0f;
-    if (lenSq > 0.0f) {
-        len = lenSq * nw4r::math::FrSqrt(lenSq);
-    }
-    f32 limit = 0.45000001788139343f *
-                (1000.0f * field43C / 3600.0f);
-    if (len < limit) {
-        len = limit;
-    }
-    field48C = len * (field390 * CDeviceVI::getSecPerFrame());
-    field498 = (len <= 1.100000023841858f *
-                              (1000.0f * field43C /
-                               3600.0f));
+    f32 speed = field390;
+    field48C = len * (speed * CDeviceVI::getSecPerFrame());
+    field498 = !(len > 1.1f * kmhToMps(field43C));
 }
 
 extern "C" f32 dotVec3f(const f32* a, const f32* b){

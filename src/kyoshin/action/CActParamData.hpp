@@ -202,7 +202,7 @@ struct ActParamNode94 {
 //   vt+0x1C  dispatchAnimSlot(u32 sel, u32 val) - gate callback,
 //            sel distinguishes the A/B parameter block,
 //   vt+0x80  calcAnimBlendWeight(u32 sel) - counted gate result,
-//   vt+0xC4  func_8004DAE0() - final gate result.
+//   vt+0xC4  checkDelayedAnim() - final gate result.
 // The former ActParamObjView duplicated those three slots over a fake
 // vtable with dummy entries; callers now name the real class members.
 // Cf. src/kyoshin/action/CActParamAnim.hpp for the declared slot order.

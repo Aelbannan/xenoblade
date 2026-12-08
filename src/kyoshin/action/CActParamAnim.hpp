@@ -237,7 +237,7 @@ public:
     virtual bool isActionReady(u32 type) = 0;
     virtual int startOwnerFlag8Anim(u32 param);
     virtual int startOwnerFlag2Anim(u32 param);
-    virtual void func_8004E9EC();
+    virtual int restartMoveAnim(f32 from, f32 to);
     virtual int stepAnimState(u32 param);
     virtual int fireCountGate(u32 param, s32 val);
     virtual int fireWord378Gt(u32 param, s32 val);
@@ -267,7 +267,7 @@ public:
     virtual bool isAnimEffectActive();
     virtual int fireOpenGate3(u32 param);
     virtual int fireOpenGate2(u32 param);
-    virtual int func_8004DAE0();
+    virtual int checkDelayedAnim();
     virtual int fireFlag4D4Gt(u32 param);
     virtual int fire4D4ZeroGt(u32 param);
     virtual bool isAnimChainActive();
@@ -282,7 +282,6 @@ public:
     // cf::CActParamAnimGame override.
     virtual void syncYawToLink() = 0;
     // Legacy non-virtual wrappers (kept for compatibility, now virtual above)
-    // func_8004E9EC: retail body reads r3-r5 / f1-f2 (not yet written; stub).
 
     // Converted free functions → members (non-virtual helpers)
     void* getChild();
@@ -412,7 +411,7 @@ public:
     u8 field4BD;                // +0x4BD
     u8 field4BE;                // +0x4BE
     u8 field4BF;                // +0x4BF
-    u32 field4C0;               // +0x4C0 (eff object timer, func_8004DAE0)
+    u32 field4C0;               // +0x4C0 (eff timer latched by checkDelayedAnim)
     u32 field4C4;               // +0x4C4
     s32 field4C8;               // +0x4C8 (anim request/owner id, -1 = none)
     f32 field4CC;               // +0x4CC

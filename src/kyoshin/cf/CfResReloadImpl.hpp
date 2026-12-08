@@ -4,6 +4,7 @@
 #include "kyoshin/menu/MenuSndApi.hpp"
 
 #include <types.h>
+#include "monolib/math/CVec3.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
@@ -191,20 +192,14 @@ struct ResReloadFindEntry {
 typedef void (cf::CfResReloadImpl::*CfResReloadImplPMF)();
 extern CfResReloadImplPMF lbl_eu_80530FC0[4];
 
-// Unit-internal helpers (defined in CfResReloadImpl.cpp). isReloadReady /
-// getReloadCand / testReloadSub / runReloadMain have real bodies; the
-// not-yet-decompiled calcReloadPrm / reloadInRange stubs are called through
-// incompatible casts (see MWCC_CASES "in-progress stub" pattern) so the
-// -ipa file inliner cannot fold them into the call sites. All are C-ABI-style
-// retail symbols (plain names), so extern "C" keeps the call relocs at the
-// plain retail names.
-int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2);
-int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3);
+// Reload-spawn helpers (defined in code_8016F2E0.cpp). `pos` is the player
+// position passed down from updateReloadP1.
+u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2);
+int reloadInRange(const ml::CVec3* pos, u32 type, int shrink);
 int isReloadReady(u32 type);
-u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter,
-                             u16* out2, u16* out3);
+u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2, u16* out3);
 int testReloadSub(u32 type, int sub);
-void runReloadMain(cf::CfResReloadImpl* self);
+void runReloadMain(const ml::CVec3* pos);
 
 // getEffOwner__ (retail C++ symbol getEffOwner____FPv, single void*
 // parameter): a plain C++ declaration (not extern "C") yields the matching

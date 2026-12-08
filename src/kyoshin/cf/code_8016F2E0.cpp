@@ -82,12 +82,9 @@ extern "C" void seedReloadTmr(u32 type) {
         sReloadCount = 1;
         sReloadTimer = 120.0f * gCfTFrameRate;
     } else {
-        u16 v;
-        // Cast through the stub so the -ipa inliner cannot fold the call.
-        ((u16(*)(u16, u16, u16, u16*, u16*))calcReloadPrm)(
-            sReloadType, 0x64, (u16)CfT_DispatchFrameCounts(), &v, &sReloadCount);
-        // u16 -> float via the 2^52 double-magic trick.
-        sReloadTimer = (f32)v * gCfTFrameRate;
+        u16 frames;
+        calcReloadPrm(sReloadType, 100, (u16)CfT_DispatchFrameCounts(), &frames, &sReloadCount);
+        sReloadTimer = (f32)frames * gCfTFrameRate;
     }
     float delay = reloadDelay();
     MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
@@ -155,241 +152,163 @@ extern "C" void updateReloadTypeState(u16 areaId, u16 subId) {
     sReloadSubId = subId;
 }
 
-// Position vector view with the loop-operator -= so MWCC PS-vectorizes the
-// component subtract into psq_l/ps_sub pairs (same idiom as the matched
-// proximity check in code_800B06A4.cpp).
-struct ReloadPosVec {
-    float v[3];
-    ReloadPosVec& operator-=(const ReloadPosVec& rhs) {
-        for (int i = 0; i < 3; i++) {
-            v[i] -= rhs.v[i];
-        }
-        return *this;
-    }
-};
-
 // name-guess: the retail string pool starts with an orphan "NONE" literal that has no surviving text reference; likely a dead-stripped debug-name helper. A real non-static function keeps MWCC's pool order while the linker drops the function itself.
 const char* CfResReloadImpl_debugTypeName() { return "NONE"; }
 
-// Reload-distance check: reads three s16-derived floats plus a u16-derived
-// radius from the BDAT table (two column sets selected by arg2), returns 1
-// when the radius is non-positive or the horizontal distance between the
-// self position and the point falls inside the radius. The y-difference is
-// checked separately (from the raw positions) after the horizontal test.
-// Conversions use plain casts so MWCC emits its native stw-spill/lha/xoris/
-// lfd/fsubs/stfs int->float sequence (the manual 2^52 union form schedules
-// worse here); the cast constants land as TU-local @N pool labels - known
-// §7i residual.
-int reloadInRange(cf::CfResReloadImpl* self, u32 arg2, int arg3) {
+// Whether `pos` lies inside the spawn area of reload type `type` (2 ->
+// "wb_*", 1 -> "wa_*" columns of the field map list BDAT row): within the
+// radius on the XZ plane and within the radius in height of the area centre.
+// An area with no radius always passes; `shrink` narrows the radius by 10.
+int reloadInRange(const ml::CVec3* pos, u32 type, int shrink) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)gCurFldMapRow;
-    f32 vals[3];
+    ml::CVec3 center;
     f32 radius;
-    // Distinct named locals per column: retail keeps four descending stack
-    // slots per branch (0x24/0x20/0x1c/0x18), so each call result needs its
-    // own variable.
-    u32 c0;
-    u32 c1;
-    u32 c2;
-    u32 cr;
-    if (arg2 == 2) {
-        c0 = getBdatStringColumnValue(bdat, "wb_size_X", row);
-        vals[0] = (f32)(s16)(u16)c0;
-        c1 = getBdatStringColumnValue(bdat, "wb_size_Y", row);
-        vals[1] = (f32)(s16)(u16)c1;
-        c2 = getBdatStringColumnValue(bdat, "wb_size_Z", row);
-        vals[2] = (f32)(s16)(u16)c2;
-        cr = getBdatStringColumnValue(bdat, "wb_radius", row);
-        radius = (f32)(u16)cr;
-    } else {
-        c0 = getBdatStringColumnValue(bdat, "wa_size_X", row);
-        vals[0] = (f32)(s16)(u16)c0;
-        c1 = getBdatStringColumnValue(bdat, "wa_size_Y", row);
-        vals[1] = (f32)(s16)(u16)c1;
-        c2 = getBdatStringColumnValue(bdat, "wa_size_Z", row);
-        vals[2] = (f32)(s16)(u16)c2;
-        cr = getBdatStringColumnValue(bdat, "wa_radius", row);
-        radius = (f32)(u16)cr;
+    if (type == 2) {
+        center.x = BdatValue::toS16(getBdatStringColumnValue(bdat, "wb_size_X", row));
+        center.y = BdatValue::toS16(getBdatStringColumnValue(bdat, "wb_size_Y", row));
+        center.z = BdatValue::toS16(getBdatStringColumnValue(bdat, "wb_size_Z", row));
+        radius = BdatValue::toU16(getBdatStringColumnValue(bdat, "wb_radius", row));
+    } else if (type == 1) {
+        center.x = BdatValue::toS16(getBdatStringColumnValue(bdat, "wa_size_X", row));
+        center.y = BdatValue::toS16(getBdatStringColumnValue(bdat, "wa_size_Y", row));
+        center.z = BdatValue::toS16(getBdatStringColumnValue(bdat, "wa_size_Z", row));
+        radius = BdatValue::toU16(getBdatStringColumnValue(bdat, "wa_radius", row));
     }
     if (radius <= ml::epsilon) {
         return 1;
     }
-    if (arg3 != 0) {
+    if (shrink != 0) {
         radius -= 10.0f;
     }
-    ReloadPosVec delta = *(ReloadPosVec*)self;
-    delta -= *(ReloadPosVec*)vals;
-    if ((double)delta.v[0] * delta.v[0] + (double)delta.v[2] * delta.v[2] >=
-        (double)radius * radius) {
-        return 0;
-    }
-    if ((f32)__fabs((double)((f32*)self)[1] - vals[1]) >= radius) {
-        return 0;
-    }
-    return 1;
-}
-
-// Checks the reload progression against the BDAT table: reads the column
-// values for the type, compares them against the game-manager counter, and
-// reports whether the current flag byte matches the type's expected bit
-// mask (4 for type 1, 0x10 otherwise). Returns 2 on out-of-range.
-int isReloadReady(u32 type) {
-    void* bdat = ::cf::CfBdat::spFldMapListFileData;
-    u16 row = (u16)gCurFldMapRow;
-    u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
-    u16 a;
-    u16 b;
-    if (type == 1) {
-        a = (u16)getBdatStringColumnValue(bdat, "a_S_FLG_MIN", row);
-        b = (u16)getBdatStringColumnValue(bdat, "a_S_FLG_MAX", row);
-    } else if (type == 2) {
-        a = (u16)getBdatStringColumnValue(bdat, "b_S_FLG_MIN", row);
-        b = (u16)getBdatStringColumnValue(bdat, "b_S_FLG_MAX", row);
-    } else {
-        a = 0;
-        b = 0;
-    }
-    if (gm < a) {
-        return 2;
-    }
-    if (a == 0 && b == 0) {
-        return 2;
-    }
-    if (a > gm) {
-        return 2;
-    }
-    if (gm > b) {
-        return 2;
-    }
-    u8 v = (u8)getBdatStringColumnValue(bdat, "mapATR", row);
-    u32 mask = (type == 1) ? 0x4 : 0x10;
-    return (v & mask) == 0 ? 1 : 0;
-}
-
-// Reads a BDAT column (table ::cf::CfBdat::spFldMapListFileData, row (u16)gCurFldMapRow) and
-// returns whether the low byte's bit pattern matches the given sub-type:
-// bit 0 -> 1, bit pair 1-2 -> sub 1, 3-4 -> sub 2, 5-6 -> sub 3, 7-8 -> sub 4.
-// The column name depends on the type field (2 picks a different column).
-int testReloadSub(u32 type, int sub) {
-    char* col;
-    if (type == 2) {
-        col = "wb_time";
-    } else {
-        col = "wa_time";
-    }
-    u16 v = (u16)getBdatStringColumnValue(::cf::CfBdat::spFldMapListFileData, col, (u16)gCurFldMapRow);
-    if (v & 1) {
-        return 1;
-    }
-    if ((v & 0x6) && sub == 1) {
-        return 1;
-    }
-    if ((v & 0x18) && sub == 2) {
-        return 1;
-    }
-    if ((v & 0x60) && sub == 3) {
-        return 1;
-    }
-    if ((v & 0x180) && sub == 4) {
+    ml::CVec3 diff = *pos - center;
+    if (diff.x * diff.x + diff.z * diff.z < radius * radius &&
+        (f32)__fabs(pos->y - center.y) < radius) {
         return 1;
     }
     return 0;
 }
 
-// Computes reload parameters for a resource type: reads four BDAT columns
-// (the column offset depends on whether the type is 2), returns the byte
-// value of the first column (optionally boosted by 5/10 when the type's
-// bit-pair matches arg3) and writes the second-column*10 product (or a magic
-// constant / random-window value) to out1. out2 receives the fourth column.
-// Column pointers are computed as "default then overwrite" so MWCC emits the
-// speculative addi before the cmplwi/bne pair like retail. Each call result
-// gets a full-word store through a byte buffer (retail stw slot + lbz/lhz
-// reload); the halfword view of slot 3 is re-read per test because the
-// *out1/*out2 pointer stores may alias it, so MWCC cannot cache it.
-int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
+// Checks reload type `type` (1 -> "a_S_FLG_*", 2 -> "b_S_FLG_*") against the
+// story-flag window of the field map list BDAT row. Returns 2 when the queued
+// file-event count lies outside [min, max] (or the window is empty); otherwise
+// 1 when the map's "mapATR" byte lacks the type's bit (4 for type 1, else
+// 0x10), 0 when it has it.
+int isReloadReady(u32 type) {
     void* bdat = ::cf::CfBdat::spFldMapListFileData;
     u16 row = (u16)gCurFldMapRow;
-    char* c1;
-    if (type == 2) {
-        c1 = "wb_pop_rate";
+    u16 gm = (u16)cf::CfGameManager::getQueuedFileEventCount();
+    u16 min;
+    u16 max;
+    if (type == 1) {
+        min = BdatValue::toU16(getBdatStringColumnValue(bdat, "a_S_FLG_MIN", row));
+        max = BdatValue::toU16(getBdatStringColumnValue(bdat, "a_S_FLG_MAX", row));
+    } else if (type == 2) {
+        min = BdatValue::toU16(getBdatStringColumnValue(bdat, "b_S_FLG_MIN", row));
+        max = BdatValue::toU16(getBdatStringColumnValue(bdat, "b_S_FLG_MAX", row));
     } else {
-        c1 = "wa_pop_rate";
+        max = 0;
+        min = 0;
     }
-
-    u8 s1[4];
-    *(u32*)s1 = getBdatStringColumnValue(bdat, c1, row);
-    u8 v1 = s1[0];
-
-    char* c2;
-    if (type == 2) {
-        c2 = "wb_end_time";
-    } else {
-        c2 = "wa_end_time";
+    if (gm < min) {
+        return 2;
     }
-    u8 s2[4];
-    *(u32*)s2 = getBdatStringColumnValue(bdat, c2, row);
-    u8 v2 = s2[0];
-
-    char* c3;
-    if (type == 2) {
-        c3 = "wb_time";
-    } else {
-        c3 = "wa_time";
+    if (min == 0 && max == 0) {
+        return 2;
     }
-    u8 s3[4];
-    *(u32*)s3 = getBdatStringColumnValue(bdat, c3, row);
-
-    char* c4;
-    if (type == 2) {
-        c4 = "wb_type";
-    } else {
-        c4 = "wa_type";
+    if (min <= gm && gm <= max) {
+        u8 atr = BdatValue::toU8(getBdatStringColumnValue(bdat, "mapATR", row));
+        u32 mask = (type == 1) ? 0x4 : 0x10;
+        return (atr & mask) == 0;
     }
-    u8 s4[4];
-    *(u32*)s4 = getBdatStringColumnValue(bdat, c4, row);
+    return 2;
+}
 
-    u16 m16 = v2 * 10;
-    *out2 = s4[0];
-    *out1 = m16;
+// Tests the "time" column flags of the field map list BDAT row for reload type
+// `type` (2 -> "wb_time", otherwise "wa_time"): bit 0 always passes; bit pairs
+// 1-2, 3-4, 5-6 and 7-8 pass for frame-count slots 1..4.
+int testReloadSub(u32 type, int sub) {
+    void* bdat = ::cf::CfBdat::spFldMapListFileData;
+    u16 row = (u16)gCurFldMapRow;
+    BdatValue time;
+    time.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_time" : "wa_time", row);
+    if (time.h & 1) {
+        return 1;
+    }
+    if ((time.h & 0x6) && sub == 1) {
+        return 1;
+    }
+    if ((time.h & 0x18) && sub == 2) {
+        return 1;
+    }
+    if ((time.h & 0x60) && sub == 3) {
+        return 1;
+    }
+    if ((time.h & 0x180) && sub == 4) {
+        return 1;
+    }
+    return 0;
+}
 
-    // halfword re-reads of the slot-3 word, one per flag test
-#define V3 (*(u16*)s3)
-    if ((V3 & 0x600) && arg2 < 3) {
-        u16 big = 0x168;
-        if (V3 & 0x200) {
-            big = 0x2d0;
+// Computes the spawn parameters for reload type `type` (2 -> the "wb_*"
+// columns, otherwise "wa_*") from the field map list BDAT row: returns the
+// pop rate (+5/+10 when the "time" flags match the frame-count slot arg3),
+// writes the type column to out2 and the end time * 10 frames, less a random
+// third, to out1. Flags 0x600 with arg2 < 3 instead write a fixed 360/720
+// window and return 100.
+u16 calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
+    void* bdat = ::cf::CfBdat::spFldMapListFileData;
+    u16 row = (u16)gCurFldMapRow;
+    BdatValue popRate;
+    popRate.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_pop_rate" : "wa_pop_rate", row);
+    u16 rate = popRate.b;
+    BdatValue endTime;
+    endTime.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_end_time" : "wa_end_time", row);
+    u16 window = endTime.b;
+    BdatValue time;
+    time.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_time" : "wa_time", row);
+    BdatValue kind;
+    kind.w = getBdatStringColumnValue(bdat, type == 2 ? "wb_type" : "wa_type", row);
+
+    window *= 10;
+    *out2 = kind.b;
+    *out1 = window;
+
+    if ((time.h & 0x600) && arg2 < 3) {
+        u16 fixed = 360;
+        if (time.h & 0x400) {
+            fixed = 720;
         }
-        *out1 = big;
-        return 0x64;
+        *out1 = fixed;
+        return 100;
     }
-    if ((V3 & 0x6) && arg3 == 1) {
-        int bump = 0x5;
-        if (V3 & 0x4) {
-            bump = 0xa;
+    if ((time.h & 0x6) && arg3 == 1) {
+        int bump = 5;
+        if (time.h & 0x4) {
+            bump = 10;
         }
-        v1 += bump;
-    } else if ((V3 & 0x18) && arg3 == 2) {
-        int bump = 0x5;
-        if (V3 & 0x10) {
-            bump = 0xa;
+        rate += bump;
+    } else if ((time.h & 0x18) && arg3 == 2) {
+        int bump = 5;
+        if (time.h & 0x10) {
+            bump = 10;
         }
-        v1 += bump;
-    } else if ((V3 & 0x60) && arg3 == 3) {
-        int bump = 0x5;
-        if (V3 & 0x40) {
-            bump = 0xa;
+        rate += bump;
+    } else if ((time.h & 0x60) && arg3 == 3) {
+        int bump = 5;
+        if (time.h & 0x40) {
+            bump = 10;
         }
-        v1 += bump;
-    } else if ((V3 & 0x180) && arg3 == 4) {
-        int bump = 0x5;
-        if (V3 & 0x80) {
-            bump = 0xa;
+        rate += bump;
+    } else if ((time.h & 0x180) && arg3 == 4) {
+        int bump = 5;
+        if (time.h & 0x100) {
+            bump = 10;
         }
-        v1 += bump;
+        rate += bump;
     }
-#undef V3
-    *out1 = (u16)(m16 - ml::math::mtRand(m16 / 6));
-    return v1;
+    *out1 = (u16)(window - ml::math::mtRand(window / 3));
+    return rate;
 }
 
 // Searches up to *counter reload candidates for one whose delay window fits
@@ -397,7 +316,7 @@ int calcReloadPrm(u32 type, u32 arg2, int arg3, u16* out1, u16* out2) {
 // helper, then validates the candidate against the type check (isReloadReady)
 // and the 64288-flag state. On success writes the reload info to out1..out3
 // and returns the candidate delay; on exhaustion resets to 0xB4 and returns 1.
-u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
+u16 getReloadCand(const ml::CVec3* pos, u16* out1, u16* counter, u16* out2,
                   u16* out3) {
     u16 f0;
     u16 initial = *counter;
@@ -412,8 +331,7 @@ u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
             u16 mrand2;
             u16 spA;
             u16 spB;
-            if (((int(*)(cf::CfResReloadImpl*, u16, int))reloadInRange)(
-                    self, *counter, 1) == 0) {
+            if (reloadInRange(pos, *counter, 1) == 0) {
                 goto dec;
             }
             typeRet = isReloadReady(*counter);
@@ -421,10 +339,7 @@ u16 getReloadCand(cf::CfResReloadImpl* self, u16* out1, u16* counter, u16* out2,
                 goto dec;
             }
             mrand2 = (u16)ml::math::mtRand(0x64);
-            u16 ret;
-            ret =
-                ((u16(*)(u16, u16, u16, u16*, u16*))calcReloadPrm)(
-                    *counter, mrand, rnd, &spA, &spB);
+            u16 ret = calcReloadPrm(*counter, mrand, rnd, &spA, &spB);
             u16 spBv = (u16)spB;
             if (spBv == 0) {
                 goto dec;
@@ -469,7 +384,7 @@ float getReloadDelay() { return reloadDelay(); }
 // the reload-count global from the BDAT column for the current type; otherwise
 // tick the timer float and, once it expires, run the candidate search
 // (getReloadCand), convert the result to the timer and drive the sound slots.
-void runReloadMain(cf::CfResReloadImpl* self) {
+void runReloadMain(const ml::CVec3* pos) {
     int typeRet = isReloadReady(sReloadType);
     if (typeRet == 1) {
         u16 p = sReloadType;
@@ -492,7 +407,7 @@ void runReloadMain(cf::CfResReloadImpl* self) {
         }
         // (p + 0x10000 - 1) & 0xFFFF <= 1 lowers to retail's addis/subi pair.
         u32 pw = p + 0x10000;
-        if ((u16)(pw - 1) <= 1 && reloadInRange(self, p, 0) == 0) {
+        if ((u16)(pw - 1) <= 1 && reloadInRange(pos, p, 0) == 0) {
             sReloadTimer = 0.0f;
             return;
         }
@@ -502,7 +417,7 @@ void runReloadMain(cf::CfResReloadImpl* self) {
             u16 o1;
             u16 o3;
             u16 o2;
-            u16 ret = getReloadCand(self, &o1, &sReloadType, &o2, &o3);
+            u16 ret = getReloadCand(pos, &o1, &sReloadType, &o2, &o3);
             sReloadCount = ret;
             sReloadTimer = (f32)o1 * gCfTFrameRate;
             float delay = reloadDelay();
@@ -535,9 +450,9 @@ static inline void readReloadParam1(void* bdat, u16 row) {
 }
 
 // Refreshes sReloadParam1, then forwards the object to runReloadMain.
-extern "C" void updateReloadP1(cf::CfResReloadImpl* self) {
+extern "C" void updateReloadP1(const ml::CVec3* pos) {
     readReloadParam1(::cf::CfBdat::spFldMapListFileData, gCurFldMapRow);
-    runReloadMain(self);
+    runReloadMain(pos);
 }
 
 // Static initializer for the reload-state flags (.ctors entry).

@@ -16,7 +16,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" definitions (forced names) | 1655 |
 | `self`/register-style params | 8076 |
 | `void*` (params + locals) | 6017 |
-| raw pointer offset arithmetic | 1852 |
+| raw pointer offset arithmetic | 1850 |
 | deref-through-cast arithmetic | 330 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
@@ -35,7 +35,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CBattleManager.cpp | 1608 |
 | src/kyoshin/menu/code_80231950.cpp | 1237 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
-| src/kyoshin/code_800B06A4.cpp | 1177 |
+| src/kyoshin/code_800B06A4.cpp | 1175 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 991 |
 | src/kyoshin/action/CActParamData.cpp | 976 |
@@ -93,12 +93,12 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3242  |  inside accepted functions: **537**  |  unmatched: 2705
+- expression sites: 3240  |  inside accepted functions: **537**  |  unmatched: 2703
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1461 | 248 |
-| `ptr_offset_deref` | 657 | 92 |
+| `ptr_offset_deref` | 655 | 92 |
 | `cast_byte_offset_deref` | 493 | 86 |
 | `subscript_on_cast` | 309 | 38 |
 | `reinterpret_arith` | 301 | 63 |
@@ -567,7 +567,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800A3B24.cpp | 11 | 7 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 16 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 43 | 34 | 191 | 298 | 62 | 11 | 0 | 0 | 81 | 0 | 0 | 0 | 100 | 7 |
+| src/kyoshin/code_800B06A4.cpp | 43 | 34 | 191 | 298 | 60 | 11 | 0 | 0 | 81 | 0 | 0 | 0 | 98 | 7 |
 | src/kyoshin/code_80135FDC.cpp | 9 | 99 | 12 | 126 | 4 | 3 | 0 | 0 | 38 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/code_801862C0.cpp | 0 | 2 | 15 | 21 | 3 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 9 | 2 |
 | src/kyoshin/code_801A929C.cpp | 5 | 10 | 7 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
@@ -5120,8 +5120,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "extern_c_nonlbl_def": 34,
   "goto_count": 81,
   "init_side_effect": 0,
-  "ptr_arith": 62,
-  "ptr_sites": 100,
+  "ptr_arith": 60,
+  "ptr_sites": 98,
   "ptr_sites_accepted": 7,
   "schedule_pragma": 0,
   "self_params": 191,

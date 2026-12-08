@@ -91,8 +91,8 @@ void storeScaleSquare(float a) {
     sFactoryEventBaseReslistSize = a;
     sq = sq * sq;
     sReslistGaugeA = a;
-    sReslistGaugeB = sTboxReslistSize;
     sReslistGaugeASq = sq;
+    sReslistGaugeB = sTboxReslistSize;
     sReslistGaugeBSq = sq;
 }
 
@@ -5369,16 +5369,17 @@ extern "C" void* insertReslistB88(void* obj) {
 }
 
 // List mutation helpers.
+// reslist erase(iterator): unlinks the node at `slot`, frees it (mNext = 0)
+// and returns the following node through `out`.
 void unlinkListNode(void* out, void*, void* slot) {
-    u32 node = *(u32*)slot;
-    u32 prev;
-    u32 next;
-    next = *(u32*)node;
-    prev = *(u32*)(node + 4);
-    *(u32*)prev = next;
-    *(u32*)(next + 4) = prev;
-    *(u32*)*(u32**)slot = 0;
-    *(u32*)out = next;
+    typedef _reslist_node<void*> Node;
+    Node* node = *(Node**)slot;
+    Node* next = node->mNext;
+    Node* prev = node->mPrev;
+    prev->mNext = next;
+    next->mPrev = prev;
+    (*(Node**)slot)->mNext = nullptr;
+    *(Node**)out = next;
 }
 void unlinkMatchingNode(void* list, void* obj) {
     unlinkNodesByKey(list, &obj);

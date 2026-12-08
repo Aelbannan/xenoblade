@@ -169,7 +169,7 @@ void CSortMenu::SetSelect(u8 select) {
     mCursor = select;
     mTop = 0;
 
-    if ((s8)select >= 5) {
+    if (mCursor >= 5) {
         mTop = select - 4;
         mCursor = 4;
     }
@@ -178,20 +178,19 @@ void CSortMenu::SetSelect(u8 select) {
 }
 
 void CSortMenu::CursorUp() {
-    mCursor = (u8)(mCursor - 1);
-    if ((s8)mCursor < 0) {
+    mCursor--;
+    if (mCursor < 0) {
         mCursor = 0;
-        mTop = (u8)(mTop - 1);
-
-        if ((s8)mTop < 0) {
+        mTop--;
+        if (mTop < 0) {
             u8 count = mCount;
             if (count >= 5) {
                 mCursor = 4;
                 mTop = count - 5;
             } else {
-                mCursor = (u8)(count - 1);
+                mCursor = count - 1;
                 mTop = 0;
-                if ((s8)mCursor < 0) {
+                if (mCursor < 0) {
                     mCursor = 0;
                 }
             }
@@ -203,25 +202,18 @@ void CSortMenu::CursorUp() {
 void CSortMenu::CursorDown() {
     u8 count = mCount;
     if (count >= 5) {
-        u8 cursorU = (u8)(mCursor + 1);
-        mCursor = cursorU;
-        s8 cursor = (s8)cursorU;
-        if (cursor >= 5) {
+        mCursor++;
+        if (mCursor >= 5) {
             mCursor = 4;
-            s32 top = (s32)mTop + 1;
-            mTop = (u8)top;
-            u8 topU = (u8)top;
-            s8 topS = (s8)topU;
-            if (topS > (s32)(count - 5)) {
+            mTop++;
+            if (mTop > count - 5) {
                 mCursor = 0;
                 mTop = 0;
             }
         }
     } else {
-        u8 cursorU = (u8)(mCursor + 1);
-        mCursor = cursorU;
-        s8 cursor = (s8)cursorU;
-        if (cursor >= count) {
+        mCursor++;
+        if (mCursor >= count) {
             mCursor = 0;
             mTop = 0;
         }
@@ -232,12 +224,11 @@ void CSortMenu::CursorDown() {
 void CSortMenu::PageUp() {
     u8 count = mCount;
     if (count >= 5) {
-        u8 topU = (u8)(mTop - 5);
-        mTop = topU;
-        if ((s8)topU < 0) {
-            mCursor = (u8)(topU + 4);
+        mTop -= 5;
+        if (mTop < 0) {
+            mCursor = mTop + 4;
             mTop = 0;
-            if ((s8)(u8)(topU + 4) < 0) {
+            if (mCursor < 0) {
                 mCursor = 0;
             }
         }
@@ -251,23 +242,19 @@ void CSortMenu::PageUp() {
 void CSortMenu::PageDown() {
     u8 count = mCount;
     if (count >= 5) {
-        s32 maxTop = (s32)(count - 5);
-        s32 top = (s32)mTop + 5;
-        mTop = (u8)top;
-        u8 topU = (u8)top;
-        if ((s8)topU > maxTop) {
-            // New cursor comes from the truncated byte, not the sign-extended sum.
-            s32 cursor = (s32)topU - maxTop;
-            mCursor = (u8)cursor;
-            mTop = (u8)maxTop;
-            if ((s8)mCursor >= 5) {
+        int maxTop = count - 5;
+        mTop += 5;
+        if (mTop > maxTop) {
+            mCursor = mTop - maxTop;
+            mTop = maxTop;
+            if (mCursor >= 5) {
                 mCursor = 4;
             }
         }
     } else {
-        mCursor = (u8)(count - 1);
+        mCursor = count - 1;
         mTop = 0;
-        if ((s8)mCursor < 0) {
+        if (mCursor < 0) {
             mCursor = 0;
         }
     }
@@ -278,11 +265,11 @@ u8 CSortMenu::GetSelect() {
     return mCursor + mTop;
 }
 
-int CSortMenu::GetCursor() {
+u8 CSortMenu::GetCursor() {
     return mCursor;
 }
 
-int CSortMenu::GetTop() {
+u8 CSortMenu::GetTop() {
     return mTop;
 }
 
@@ -333,16 +320,14 @@ void CSortMenu::StateClose() {
 void CSortMenu::Refresh() {
     // u8 counter: retail masks i to 8 bits at every use (clrlwi/clrlslwi).
     for (u8 i = 0; i < 5; i++) {
-        int idx = i + (s8)mTop;
+        int idx = i + mTop;
         if (idx >= (int)mCount) {
             LayoutSetTextBoxFmtValue(mpLayout, (char*)sRowPaneNames[i], "", 0);
         } else {
             LayoutSetTextBoxFmtValue(mpLayout, (char*)sRowPaneNames[i], (char*)mEntries[idx], 0);
         }
     }
-    // OPEN: still lbz/extsb in r0 then rlwinm->r4 (93.3%); CMenuArtsSet sibling
-    // has the same split.
-    mScrollBar.PlaceThumb((s8)mTop);
+    mScrollBar.PlaceThumb(mTop);
 }
 
 bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {

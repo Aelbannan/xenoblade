@@ -786,10 +786,6 @@ CCol6System::CCol6System(CProcess* parent)
     // lfs/stfs-to-stack + lwz/stw), while the trailing float/byte pairs are
     // stored directly.
     f32 f = 0.0f;
-    // Camera/vector block: every CVec3 is built from a stack temp
-    // CVec3(f,f,f) and copied memberwise (MWCC routes the bits through GPRs,
-    // lfs/stfs-to-stack + lwz/stw), while the trailing float/byte pairs are
-    // stored directly.
     // NOTE (open item): retail assigns the eight anon-temp slots non-
     // monotonically (sp+20,2c,08,14 then +50,5c,38,44 - two passes of
     // [e2,e3,e0,e1] over one contiguous 0x60 block); every source form tried

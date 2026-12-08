@@ -459,78 +459,37 @@ void CActParamAnim::setBlendFlag(int param) {
     }
 }
 
-// Open-item packet (plateau, best 28 mismatch / 24 structural / 4 reg-swap,
-// size PASS, reloc drift none):
-// - Residual is confined to the small-path call-arg materialization region.
-//   Retail copies param to r5 and computes &local BEFORE the model fallback
-//   branches, then computes data as `addi r3,r3,0x10` last (self parked in
-//   r31). Our build parks data in r5 early and defers all arg setup until
-//   after the branches, needing two extra `or` copies.
-// - Ruled out: early-return guard form (worse, branch polarity), removing
-//   the data temp (308B, load order shifts), inline self+0x10 arg (308B),
-//   early `&local` pointer var (changes prologue, 304B), ternary fallback
-//   (canonicalizes identically to if), flag logic inlined into the 5th call
-//   argument via comma/&& expression (324B), no-data-temp + ternary (308B),
-//   inlined self->getChild() accessor as arg1 (308B, same as plain field).
-//   Single-var model chain adopted; data temp required for size parity.
-// - Next experiments: none found within high-level C++; likely MWCC scheduler
-//   tie-break on hoisting side-effect-free arg computations above branches.
-// - Confirmed on fire4D4ZeroGt too: reordering model/clear/b/data statements,
-//   forcing a post-clear byte reload, and hoisting param into a dedicated
-//   local (animId) all compile to the identical banked body (MWCC CSEs the
-//   reload and canonicalizes the param copy); any full reorder regresses size.
-// - Confirmed 2026-XX (this fork): declaring the data temp AFTER the flag
-//   chain (retail birth order model->b->clear->flag->data) regresses to
-//   21.8%, size 0x134<0x138 - the r31-park disappears and the whole small
-//   path reshuffles. Statement-order angle now fully exhausted.
-// - Declaration order fully enumerated (this fork): data-first 64.1% >
-//   model-first/data-second 61.5% > data-last 21.8% > no-data/inline worse.
-//   Wall confirmed source-exhausted.
-// - Also ruled out: inlining BOTH arg1 (mChildData10) and arg4 (field4BD) at
-//   the call site to force late data materialization (332B, 58 structural --
-//   worse; MWCC drops the r31 spill and reshuffles the whole small path).
-// - Confirmed on dispatchAnimSlot too: rewriting the 0x40000/0x12 guard from
-//   !(&&!=0) to the equivalent disjunction and reordering the small-path
-//   statements (model load before data, flags snapshot split) compile to the
-//   identical banked body (53 mismatch / 42 structural unchanged) - MWCC
-//   canonicalizes guard polarity and keeps its own arg-materialization order
-//   (param copied via or r5,r31 early, data = addi r3,r30,0x10 mid-sequence,
-//   model chain in r8). Same scheduler tie-break wall family.
+// startAnimDual: start anim `param` on the child data block. Ids below 0x68
+// are slot anims (evaluated by evalParamBySlot), the rest chained anims
+// (evalParamChain); id 0 is a no-op. Defined ahead of the start/fire gates so
+// MWCC's -inline auto expands it into each of them. The blend gate is passed
+// as a single boolean argument, which is what makes MWCC materialize the
+// other call arguments first and re-read the members off r31.
 extern "C" void startAnimDual(CActParamAnim* self, u32 param) {
-    CActParamAnim* view = (CActParamAnim*)self;
+    u32 localSmall;
+    u32 localBig;
     if (param != 0) {
         if (param < 0x68) {
             // The 0x40000 guard flag skips the anim start while the requested
             // anim is 0x12.
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
+            if (!((self->field0C & 0x40000) != 0 && param == 0x12)) {
+                if (self->field4BD == 0) {
+                    self->field4BD = 0;
                 }
-                CActParamData* data = &view->mData;
-                u32 model = view->mData.mField2EC;
-                u8 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    model = view->mData.mA260;
-                    if ((model & 0x10) == 0 && (model & 0x8) == 0) flag = 1;
-                }
-                u32 local;
-                u32 ret = evalParamBySlot(data, &local, param, b, flag);
-                switchSubAnim(self, local, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
+                self->field0C &= ~0x200;
+                u32 ret = evalParamBySlot(&self->mData, &localSmall, param, self->field4BD,
+                                          self->mData.getModelId() == 1 &&
+                                              (self->mData.mA260 & 0x10) == 0 &&
+                                              (self->mData.mA260 & 0x8) == 0);
+                switchSubAnim(self, localSmall, ret, self->mData.mA294, 0);
+                self->field0C &= ~0x200;
             }
         } else {
-            u32 sel = view->mData.mA268;
-            u32 flag = 0;
-            if (sel == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 local;
-            u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-            switchSubAnim(self, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+            u32 ret = evalParamChain(&self->mData, &localBig, param,
+                                     self->mData.mA268 == 1 && (self->mData.mA260 & 0x10) == 0 &&
+                                         (self->mData.mA260 & 0x8) == 0,
+                                     0);
+            switchSubAnim(self, localBig, ret, self->mData.mA294, (self->field0C >> 9) & 1);
         }
     }
 }
@@ -1166,8 +1125,6 @@ int CActParamAnim::dispatchAnimSlot(u32 param, u32 arg2) {
 int CActParamAnim::startUnfinishedAnim(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
 
     // Bit 23 of field270 must be set before anything else happens.
     if ((view->mData.mA260 & 0x100) == 0) return 0;
@@ -1187,36 +1144,7 @@ int CActParamAnim::startUnfinishedAnim(u32 param) {
     // Bit 30 of the owner flags word also aborts.
     if ((owner->field04 & 0x2) != 0) return 0;
 
-    if (param == 0) return 1;
-    if (param < 0x68) {
-        // The 0x40000 guard flag skips the anim start while the requested
-        // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-        if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-            if (view->field4BD == 0) {
-                view->field4BD = 0;
-            }
-            u32 model = view->mData.mField2EC;
-            u8 b = view->field4BD;
-            view->field0C &= ~0x200;
-            u32 flag = 0;
-            if (model == 0) model = view->mData.mA26C;
-            if (model == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-            switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-            view->field0C &= ~0x200;
-        }
-        return 1;
-    }
-    u32 flag = 0;
-    if (view->mData.mA268 == 1) {
-        u32 m = view->mData.mA260;
-        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-    }
-    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+    startAnimDual(this, param);
     return 1;
 }
 
@@ -1242,8 +1170,6 @@ int CActParamAnim::startUnfinishedAnim(u32 param) {
 int CActParamAnim::startFinishedAnim(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
 
     // "Anim finished" gate: pass when owner is null, speed is zero, or the
     // scaled remaining time is below the threshold.
@@ -1261,36 +1187,7 @@ int CActParamAnim::startFinishedAnim(u32 param) {
     // Retail reloads the owner pointer here (second lwz from +0x8).
     if ((view->owner08->field04 & 0x2) != 0) return 0;
 
-    if (param == 0) return 1;
-    if (param < 0x68) {
-        // The 0x40000 guard flag skips the anim start while the requested
-        // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-        if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-            if (view->field4BD == 0) {
-                view->field4BD = 0;
-            }
-            u32 model = view->mData.mField2EC;
-            u8 b = view->field4BD;
-            view->field0C &= ~0x200;
-            u32 flag = 0;
-            if (model == 0) model = view->mData.mA26C;
-            if (model == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-            switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-            view->field0C &= ~0x200;
-        }
-        return 1;
-    }
-    u32 flag = 0;
-    if (view->mData.mA268 == 1) {
-        u32 m = view->mData.mA260;
-        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-    }
-    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+    startAnimDual(this, param);
     return 1;
 }
 
@@ -1298,8 +1195,6 @@ int CActParamAnim::startFinishedAnim(u32 param) {
 int CActParamAnim::fireAnimParam(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
     int ok;
     if (owner != 0) {
         ok = owner->field04 & 1;
@@ -1313,38 +1208,7 @@ int CActParamAnim::fireAnimParam(u32 param) {
         // 5, bne to the body on the 0x2 flag, beq to the body on counter == 2).
         if (((view->mData.mA260 & 0x20) == 0 && (view->field0C & 0x2) != 0) ||
             view->field374 == 2) {
-            if (param != 0) {
-                if (param < 0x68) {
-                    // The 0x40000 guard flag skips the anim start while the
-                    // requested anim is 0x12 (retail: beq body; cmplwi 0x12;
-                    // beq ret1).
-                    if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                        if (view->field4BD == 0) {
-                            view->field4BD = 0;
-                        }
-                        u32 model = view->mData.mField2EC;
-                        u8 b = view->field4BD;
-                        view->field0C &= ~0x200;
-                        u32 flag = 0;
-                        model = (model != 0) ? model : view->mData.mA26C;
-                        if (model == 1) {
-                            u32 m = view->mData.mA260;
-                            if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                        }
-                        u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-                        switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                        view->field0C &= ~0x200;
-                    }
-                } else {
-                    u32 flag = 0;
-                    if (view->mData.mA268 == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-                }
-            }
+            startAnimDual(this, param);
             view->field0C &= ~0x80000;
             return 1;
         }
@@ -1357,43 +1221,9 @@ int CActParamAnim::fireAnimParam(u32 param) {
 int CActParamAnim::startOwnerFlag8Anim(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
     if (owner == 0) return 0;
     if ((owner->field04 & 8) != 0) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    CActParamData* data = &view->mData;
-                    u8 b = view->field4BD;
-                    view->field0C &= ~0x200;
-                    u32 flag = 0;
-                    u32 model = view->mData.mField2EC;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -1411,36 +1241,11 @@ int CActParamAnim::startOwnerFlag8Anim(u32 param) {
 // small at sp+12), hence localBig is declared first.
 int CActParamAnim::startOwnerFlag2Anim(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localBig;
-    u32 localSmall;
     CActParamAnimOwner* owner = view->owner08;
     if (owner == 0) return 0;
     if ((owner->field04 & 2) != 0) {
         view->field4C8 = owner->field24;
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the requested
-                // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 model = view->mData.mField2EC;
-                    u32 b = view->field4BD;
-                    view->field0C &= ~0x200;
-                    model = (model != 0) ? model : view->mData.mA26C;
-                    u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b,
-                        model == 1 && (view->mData.mA260 & 0x10) == 0 && (view->mData.mA260 & 0x8) == 0);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 ret = evalParamChain(&view->mData, &localBig, param,
-                    view->mData.mA268 == 1 && (view->mData.mA260 & 0x10) == 0 &&
-                    (view->mData.mA260 & 0x8) == 0, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         view->field4C8 = -1;
         return 1;
     }
@@ -1550,39 +1355,7 @@ int CActParamAnim::startFlag2000Anim(u32 param) {
     }
     if (ok != 0) {
         if ((view->owner08->field04 & 2) == 0) {
-            if (param == 0) return 1;
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 local;
-                    u32 model = view->mData.mField2EC;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u8 b = view->field4BD;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &local, param, b, flag);
-                    switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                u32 local;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-                switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
+            startAnimDual(this, param);
             return 1;
         }
     }
@@ -1614,39 +1387,7 @@ int CActParamAnim::startFlag0800Anim(u32 param) {
     if (ok != 0) {
         owner = view->owner08;
         if ((owner->field04 & 2) == 0) {
-            if (param == 0) return 1;
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 local;
-                    u32 model = view->mData.mField2EC;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u8 b = view->field4BD;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &local, param, b, flag);
-                    switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                u32 local;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-                switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
+            startAnimDual(this, param);
             return 1;
         }
     }
@@ -1678,39 +1419,7 @@ int CActParamAnim::startFlag0400Anim(u32 param) {
     if (ok != 0) {
         owner = view->owner08;
         if ((owner->field04 & 2) == 0) {
-            if (param == 0) return 1;
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 local;
-                    u32 model = view->mData.mField2EC;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u8 b = view->field4BD;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &local, param, b, flag);
-                    switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                u32 local;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-                switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
+            startAnimDual(this, param);
             return 1;
         }
     }
@@ -1742,39 +1451,7 @@ int CActParamAnim::startFlag1000Anim(u32 param) {
     if (ok != 0) {
         owner = view->owner08;
         if ((owner->field04 & 2) == 0) {
-            if (param == 0) return 1;
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 local;
-                    u32 model = view->mData.mField2EC;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u8 b = view->field4BD;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &local, param, b, flag);
-                    switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                u32 local;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-                switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
+            startAnimDual(this, param);
             return 1;
         }
     }
@@ -1796,8 +1473,6 @@ int CActParamAnim::startFlag1000Anim(u32 param) {
 int CActParamAnim::fireSpeedGate(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
     int ok;
     if (owner == 0) {
         ok = 0;
@@ -1811,41 +1486,7 @@ int CActParamAnim::fireSpeedGate(u32 param) {
         }
     }
     if (!ok) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    u32 p = param;
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 model = view->mData.mField2EC;
-                    model = (model != 0) ? model : view->mData.mA26C;
-                    u8 b = view->field4BD;
-                    view->field0C &= ~0x200;
-                    u32 flag = 0;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) {
-                            flag = 1;
-                        }
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &localSmall, p, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -1855,8 +1496,6 @@ int CActParamAnim::fireSpeedGate(u32 param) {
 int CActParamAnim::fireSpeedOkGt(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
     int ok;
     if (owner == 0) {
         ok = 0;
@@ -1869,38 +1508,7 @@ int CActParamAnim::fireSpeedOkGt(u32 param) {
         }
     }
     if (ok) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 model = view->mData.mField2EC;
-                    u8 b = view->field4BD;
-                    view->field0C &= ~0x200;
-                    u32 flag = 0;
-                    model = (model != 0) ? model : view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -1913,8 +1521,6 @@ int CActParamAnim::fireSpeedOkGt(u32 param) {
 int CActParamAnim::fireBlendGate(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     CActParamAnimOwner* owner = view->owner08;
-    u32 localSmall;
-    u32 localBig;
 
     if (!(view->field44C < 5.0f)) return 0;
     if (!(view->field454 > 10.0f)) return 0;
@@ -1922,36 +1528,7 @@ int CActParamAnim::fireBlendGate(u32 param) {
     if (view->field394 == 0.0f) return 0;
     if (!((owner->field14 * view->field430) > view->field434)) return 0;
 
-    if (param == 0) return 1;
-    if (param < 0x68) {
-        // The 0x40000 guard flag skips the anim start while the requested
-        // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-        if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-            if (view->field4BD == 0) {
-                view->field4BD = 0;
-            }
-            u32 model = view->mData.mField2EC;
-            u8 b = view->field4BD;
-            view->field0C &= ~0x200;
-            u32 flag = 0;
-            if (model == 0) model = view->mData.mA26C;
-            if (model == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-            switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-            view->field0C &= ~0x200;
-        }
-        return 1;
-    }
-    u32 flag = 0;
-    if (view->mData.mA268 == 1) {
-        u32 m = view->mData.mA260;
-        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-    }
-    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+    startAnimDual(this, param);
     return 1;
 }
 
@@ -2006,48 +1583,7 @@ int CActParamAnim::stepAnimState(u32 param) {
     }
     if (gate == 0 && stop == 0) return 0;
 
-    u32 localSmall;
-    u32 localBig;
-    if (param != 0) {
-        if (param < 0x68) {
-            // The 0x40000 guard flag skips the anim start while the requested
-            // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-            if (!((sview->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (sview->field4BD == 0) {
-                    sview->field4BD = 0;
-                }
-                sview->field0C &= ~0x200;
-                u32 model = sview->mData.mField2EC;
-                if (model == 0) model = sview->mData.mA26C;
-                u32 flag = 0;
-                if (model == 1 && (sview->mData.mA260 & 0x10) == 0) {
-                    flag = 1;
-                }
-                u32 flag2 = 0;
-                if (flag != 0 && (sview->mData.mA260 & 0x8) == 0) {
-                    flag2 = 1;
-                }
-                u8 b = sview->field4BD;
-                u32 ret = evalParamBySlot(&sview->mData, &localSmall,
-                                        param, b, flag2);
-                switchSubAnim(this, localSmall, ret, sview->mData.mA294, 0);
-                sview->field0C &= ~0x200;
-            }
-        } else {
-            u32 flag = 0;
-            if (sview->mData.mA268 == 1 && (sview->mData.mA260 & 0x10) == 0) {
-                flag = 1;
-            }
-            u32 flag2 = 0;
-            if (flag != 0 && (sview->mData.mA260 & 0x8) == 0) {
-                flag2 = 1;
-            }
-            u32 ret = evalParamChain(&sview->mData, &localBig, param,
-                                    flag2, 0);
-            bool b = (sview->field0C & 0x200) != 0;
-            switchSubAnim(this, localBig, ret, sview->mData.mA294, b);
-        }
-    }
+    startAnimDual(this, param);
 
     // Advance the anim axis: rotate the (0,0,z) vector by the Y-rotation
     // matrix, scale by speed*dt, fold into +0x3C0..+0x3C8 and the stored
@@ -2109,95 +1645,18 @@ int CActParamAnim::stepAnimState(u32 param) {
 // Member taking r4/r5 (two extra args) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireCountGate(u32 param, s32 val) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localBig;
-    u32 localSmall;
     if (view->field374 != val) {
         return 0;
     }
-    if (param == 0) {
-        return 1;
-    }
-    if (param < 0x68) {
-        // Skip the anim start while the 0x40000 guard flag is set and the
-        // requested anim is 0x12 (same guard as the sibling helpers).
-        if ((view->field0C & 0x40000) != 0 && param == 0x12) {
-            return 1;
-        }
-        if (view->field4BD == 0) {
-            view->field4BD = 0;
-        }
-        u32 model = view->mData.mField2EC;
-        view->field0C &= ~0x200;
-        u8 b = view->field4BD;
-        u32 flag = 0;
-        if (model == 0) {
-            model = view->mData.mA26C;
-        }
-        if (model == 1) {
-            u32 m = view->mData.mA260;
-            if ((m & 0x10) == 0 && (m & 0x8) == 0) {
-                flag = 1;
-            }
-        }
-        u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-        switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-        view->field0C &= ~0x200;
-    } else {
-        u32 flag = 0;
-        if (view->mData.mA268 == 1) {
-            u32 m = view->mData.mA260;
-            if ((m & 0x10) == 0 && (m & 0x8) == 0) {
-                flag = 1;
-            }
-        }
-        u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-        switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-    }
+    startAnimDual(this, param);
     return 1;
 }
 
 // Member taking r4/r5 (two extra args) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireWord378Gt(u32 param, s32 val) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localBig;
-    u32 localSmall;
     if (view->field378 == val) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // Skip the anim start while the 0x40000 guard flag is set and the
-                // requested anim is 0x12 (same guard as the sibling helpers).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    CActParamData* data = &view->mData;
-                    u8 b = view->field4BD;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    // Single variable for the whole model chain so MWCC keeps
-                    // it in one register like retail.
-                    u32 model = view->mData.mField2EC;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        model = view->mData.mA260;
-                        if ((model & 0x10) == 0 && (model & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 sel = view->mData.mA268;
-                u32 flag = 0;
-                if (sel == 1) {
-                    sel = view->mData.mA260;
-                    if ((sel & 0x10) == 0 && (sel & 0x8) == 0) flag = 1;
-                }
-                u32 ret =
-                    evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -2206,41 +1665,10 @@ int CActParamAnim::fireWord378Gt(u32 param, s32 val) {
 // Member taking r4/r5 (two extra args) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireTwinCount(u32 param, s32 val) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     s32 f37C = view->field37C;
     if (f37C < 0 && view->field4C8 < 0) return 0;
     if (f37C == val || view->field4C8 == val) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the requested
-                // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 model = view->mData.mField2EC;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    model = (model != 0) ? model : view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &localSmall, param, view->field4BD, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -2258,81 +1686,13 @@ int CActParamAnim::fireOwnerIdGt(u32 animId, u32 id) {
         if ((s32)view->field4B8 != (s32)id) {
             goto fail;
         }
-        if (animId == 0) {
-            return 1;
-        }
-        if (animId < 0x68) {
-            if (!((view->field0C & 0x40000) != 0 && animId == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
-                }
-                CActParamData* data = &view->mData;
-                u32 model = view->mData.mField2EC;
-                u8 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    model = view->mData.mA260;
-                    if ((model & 0x10) == 0 && (model & 0x8) == 0) flag = 1;
-                }
-                u32 local;
-                u32 ret = evalParamBySlot(data, &local, animId, b, flag);
-                switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
-            }
-        } else {
-            u32 sel = view->mData.mA268;
-            u32 flag = 0;
-            if (sel == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 local;
-            u32 ret = evalParamChain(&view->mData, &local, animId, flag, 0);
-            switchSubAnim(this, local, ret, view->mData.mA294,
-                          (view->field0C >> 9) & 1);
-        }
+        startAnimDual(this, animId);
         return 1;
     }
     if ((s32)view->owner08->field1C != (s32)id) {
         goto fail;
     }
-    if (animId == 0) {
-        return 1;
-    }
-    if (animId < 0x68) {
-        if (!((view->field0C & 0x40000) != 0 && animId == 0x12)) {
-            if (view->field4BD == 0) {
-                view->field4BD = 0;
-            }
-            CActParamData* data = &view->mData;
-            u32 model = view->mData.mField2EC;
-            u8 b = view->field4BD;
-            view->field0C &= ~0x200;
-            u32 flag = 0;
-            if (model == 0) model = view->mData.mA26C;
-            if (model == 1) {
-                model = view->mData.mA260;
-                if ((model & 0x10) == 0 && (model & 0x8) == 0) flag = 1;
-            }
-            u32 local;
-            u32 ret = evalParamBySlot(data, &local, animId, b, flag);
-            switchSubAnim(this, local, ret, view->mData.mA294, 0);
-            view->field0C &= ~0x200;
-        }
-    } else {
-        u32 sel = view->mData.mA268;
-        u32 flag = 0;
-        if (sel == 1) {
-            u32 m = view->mData.mA260;
-            if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-        }
-        u32 local;
-        u32 ret = evalParamChain(&view->mData, &local, animId, flag, 0);
-        switchSubAnim(this, local, ret, view->mData.mA294,
-                      (view->field0C >> 9) & 1);
-    }
+    startAnimDual(this, animId);
         return 1;
 
 fail:
@@ -2344,39 +1704,7 @@ void CActParamAnim::func_8004F884() {}
 void CActParamAnim::fireBlendDflt(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
     view->field384 = 1.0f;
-    if (param != 0) {
-        if (param < 0x68) {
-            // The 0x40000 guard flag skips the anim start while the requested
-            // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
-                }
-                u32 local;
-                u32 model = view->mData.mField2EC;
-                u32 flag = 0;
-                view->field0C &= ~0x200;
-                u8 b = view->field4BD;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamBySlot(&view->mData, &local, param, b, flag);
-                switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
-            }
-        } else {
-            u32 flag = 0;
-            u32 local;
-            if (view->mData.mA268 == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-            switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-        }
-    }
+    startAnimDual(this, param);
     // Y-rotation of the anim axis: build the rotation matrix, transform the
     // (0, field474, field470) vector, and store the result as words.
     ml::CVec3 v = ml::CVec3::zero;
@@ -2415,44 +1743,11 @@ void CActParamAnim::fireBlendDflt(u32 param) {
 // (evalParamBySlot inlined into the BDCC arg list, canonicalized, identical).
 int CActParamAnim::fireParamGate(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     // Both gates share the out-of-line return-0 block (retail: beq/ble to
     // .L_80050474).
     if ((view->field0C & 2) != 0) {
         if (reinterpret_cast<CActParamAnimVt0C*>(view)->f01() > 10.0f) {
-            if (param != 0) {
-                if (param < 0x68) {
-                    // The 0x40000 guard flag skips the anim start while the requested
-                    // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-                    if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                        if (view->field4BD == 0) {
-                            view->field4BD = 0;
-                        }
-                        u32 model = view->mData.mField2EC;
-                        u32 flag = 0;
-                        view->field0C &= ~0x200;
-                        model = (model != 0) ? model : view->mData.mA26C;
-                        if (model == 1) {
-                            u32 m = view->mData.mA260;
-                            if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                        }
-                        u32 localSmall;
-                        u32 ret = evalParamBySlot(&view->mData, &localSmall, param, view->field4BD, flag);
-                        switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                        view->field0C &= ~0x200;
-                    }
-                } else {
-                    u32 flag = 0;
-                    if (view->mData.mA268 == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 localBig;
-                    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-                }
-            }
+            startAnimDual(this, param);
             return 1;
         }
     }
@@ -2462,39 +1757,8 @@ int CActParamAnim::fireParamGate(u32 param) {
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireBlendCust(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     view->field384 = 10.0f;
-    if (param != 0) {
-        if (param < 0x68) {
-            // The 0x40000 guard flag skips the anim start while the requested
-            // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
-                }
-                u32 model = view->mData.mField2EC;
-                u32 flag = 0;
-                view->field0C &= ~0x200;
-                model = (model != 0) ? model : view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamBySlot(&view->mData, &localSmall, param, view->field4BD, flag);
-                switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
-            }
-        } else {
-            u32 flag = 0;
-            if (view->mData.mA268 == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-            switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-        }
-    }
+    startAnimDual(this, param);
     if ((view->field0C & 0x4000000) == 0) {
         reinterpret_cast<CActParamAnimVtEC*>(this)->dispatchEC();
     }
@@ -2634,44 +1898,9 @@ extern "C" f32 dotVec3f(const f32* a, const f32* b){
 
 void func_800504DC(CActParamAnim* self) {}
 
-// Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::startIfActive(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    u32 localBig;
-    u32 localSmall;
-    if ((view->field0C & 2) != 0) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // Skip the anim start while the 0x40000 guard flag is set and the
-                // requested anim is 0x12 (same guard as the sibling helpers).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    CActParamData* data = &view->mData;
-                    u8 b = view->field4BD;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u32 model = view->mData.mField2EC;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+    if ((field0C & 2) != 0) {
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -2796,43 +2025,8 @@ failOwner:
 
 // Member taking r4/r5 (anim id + rng arg) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::startRandAnim(u32 param, int rngArg) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     if (ml::math::mtRand(rngArg) == 0) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    CActParamData* data = &view->mData;
-                    u8 b = view->field4BD;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u32 model = view->mData.mField2EC;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -2843,8 +2037,6 @@ int CActParamAnim::startRandAnim(u32 param, int rngArg) {
 // and proceed only when -90.0f < scaled <= -20.0f.
 int CActParamAnim::fireAngleGate(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
 
     f32 value = view->field440 - view->field444;
     while (ml::pi <= value) value -= ml::tau;
@@ -2853,36 +2045,7 @@ int CActParamAnim::fireAngleGate(u32 param) {
     if (!(scaled <= -20.0f)) return 0;
     if (!(scaled > -90.0f)) return 0;
 
-    if (param == 0) return 1;
-    if (param < 0x68) {
-        // The 0x40000 guard flag skips the anim start while the requested
-        // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-        if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-            if (view->field4BD == 0) {
-                view->field4BD = 0;
-            }
-            u32 model = view->mData.mField2EC;
-            u8 b = view->field4BD;
-            view->field0C &= ~0x200;
-            u32 flag = 0;
-            if (model == 0) model = view->mData.mA26C;
-            if (model == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-            switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-            view->field0C &= ~0x200;
-        }
-        return 1;
-    }
-    u32 flag = 0;
-    if (view->mData.mA268 == 1) {
-        u32 m = view->mData.mA260;
-        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-    }
-    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+    startAnimDual(this, param);
     return 1;
 }
 
@@ -2922,8 +2085,6 @@ int CActParamAnim::fireAngleGate(u32 param) {
 //   &local materialization (possibly tied to how `param` reaches the call).
 int CActParamAnim::fireAngleLoGt(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     // Wrap the anim angle delta into [-pi, pi) (same wrap as wrapAnglePi),
     // then gate: fail when the scaled wrapped angle exceeds the upper bound.
     // Residual known diff: retail hoists the loop1 ml::tau load to
@@ -2934,41 +2095,7 @@ int CActParamAnim::fireAngleLoGt(u32 param) {
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg <= -90.0f) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if ((view->field0C & 0x40000) == 0 || param != 0x12) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    u32 model = view->mData.mField2EC;
-                    u8 b = view->field4BD;
-                    view->field0C &= ~0x200;
-                    u32 flag = 0;
-                    // Ternary form (not if-statement) makes MWCC emit the
-                    // non-inverted beq/b branch pair around the field27C
-                    // fallback load, matching retail and restoring size parity.
-                    model = (model != 0) ? model : view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -2979,8 +2106,6 @@ int CActParamAnim::fireAngleLoGt(u32 param) {
 // and proceed only when 20.0f <= scaled < 90.0f.
 int CActParamAnim::fireAngleBand(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
 
     f32 value = view->field440 - view->field444;
     while (ml::pi <= value) value -= ml::tau;
@@ -2989,36 +2114,7 @@ int CActParamAnim::fireAngleBand(u32 param) {
     if (!(scaled >= 20.0f)) return 0;
     if (!(scaled < 90.0f)) return 0;
 
-    if (param == 0) return 1;
-    if (param < 0x68) {
-        // The 0x40000 guard flag skips the anim start while the requested
-        // anim is 0x12 (retail: beq body; cmplwi 0x12; beq ret1).
-        if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-            if (view->field4BD == 0) {
-                view->field4BD = 0;
-            }
-            u32 model = view->mData.mField2EC;
-            u8 b = view->field4BD;
-            view->field0C &= ~0x200;
-            u32 flag = 0;
-            if (model == 0) model = view->mData.mA26C;
-            if (model == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamBySlot(&view->mData, &localSmall, param, b, flag);
-            switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-            view->field0C &= ~0x200;
-        }
-        return 1;
-    }
-    u32 flag = 0;
-    if (view->mData.mA268 == 1) {
-        u32 m = view->mData.mA260;
-        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-    }
-    u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-    switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
+    startAnimDual(this, param);
     return 1;
 }
 
@@ -3047,8 +2143,6 @@ int CActParamAnim::fireAngleBand(u32 param) {
 // (loses the r8 model allocation, 33+ mismatch); block-scoping both out-param
 // locals (back to 30).
 int CActParamAnim::fireAngleHiGt(u32 param) {
-    u32 localBig;
-    u32 localSmall;
     // Wrap the anim angle delta into [-pi, pi) (same wrap as wrapAnglePi;
     // for-loop form canonicalizes identically), then gate: fail when the
     // scaled wrapped angle falls below the lower bound.
@@ -3057,40 +2151,7 @@ int CActParamAnim::fireAngleHiGt(u32 param) {
     while (ml::pi <= value) value -= ml::tau;
     while (value < -ml::pi) value += ml::tau;
     if (value * ml::rad2deg >= 90.0f) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (field4BD == 0) {
-                        field4BD = 0;
-                    }
-                    CActParamData* data;
-                    u32 model = mData.mField2EC;
-                    u8 b = field4BD;
-                    field0C &= ~0x200;
-                    data = &mData;
-                    u32 flag = 0;
-                    if (model == 0) model = mData.mA26C;
-                    if (model == 1) {
-                        u32 m = mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, mData.mA294, 0);
-                    field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (mData.mA268 == 1) {
-                    u32 m = mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, mData.mA294, (field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -3129,165 +2190,27 @@ int CActParamAnim::fireAngleHiGt(u32 param) {
 // fireOpenGate2 carries the identical residual.
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireOpenGate1(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    u32 local;
-    if (param != 0) {
-        if (param < 0x68) {
-            // Skip the anim start while the 0x40000 guard flag is set and the
-            // requested anim is 0x12 (same guard as the sibling helpers).
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
-                }
-                CActParamData* data = &view->mData;
-                u32 model = view->mData.mField2EC;
-                u8 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamBySlot(data, &local, param, b, flag);
-                switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
-            }
-        } else {
-            u32 sel = view->mData.mA268;
-            u32 flag = 0;
-            if (sel == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-            switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-        }
-    }
+    startAnimDual(this, param);
     return 1;
 }
 
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireOpenGate2(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    if (param != 0) {
-        if (param < 0x68) {
-            // Skip the anim start while the 0x40000 guard flag is set and the
-            // requested anim is 0x12 (same guard as the sibling helpers).
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
-                }
-                CActParamData* data = &view->mData;
-                u32 model = view->mData.mField2EC;
-                u8 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 local;
-                u32 ret = evalParamBySlot(data, &local, param, b, flag);
-                switchSubAnim(this, local, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
-            }
-        } else {
-            u32 sel = view->mData.mA268;
-            u32 flag = 0;
-            if (sel == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 local;
-            u32 ret = evalParamChain(&view->mData, &local, param, flag, 0);
-            switchSubAnim(this, local, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-        }
-    }
+    startAnimDual(this, param);
     return 1;
 }
 
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireOpenGate3(u32 param) {
-    CActParamAnim* view = (CActParamAnim*)this;
-    u32 localBig;
-    u32 localSmall;
-    if (param != 0) {
-        if (param < 0x68) {
-            // Skip the anim start while the 0x40000 guard flag is set and the
-            // requested anim is 0x12 (same guard as the sibling helpers).
-            if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                if (view->field4BD == 0) {
-                    view->field4BD = 0;
-                }
-                CActParamData* data = &view->mData;
-                u32 model = view->mData.mField2EC;
-                u8 b = view->field4BD;
-                view->field0C &= ~0x200;
-                u32 flag = 0;
-                if (model == 0) model = view->mData.mA26C;
-                if (model == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                view->field0C &= ~0x200;
-            }
-        } else {
-            u32 sel = view->mData.mA268;
-            u32 flag = 0;
-            if (sel == 1) {
-                u32 m = view->mData.mA260;
-                if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-            }
-            u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-            switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-        }
-    }
+    startAnimDual(this, param);
     return 1;
 }
 
 // Member taking r4 (one extra param) (true mangle; was an Fv forced-name free function).
 int CActParamAnim::fireFlag4D4Gt(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     if (view->field4D4 != 0) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    CActParamData* data = &view->mData;
-                    u8 b = view->field4BD;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u32 model = view->mData.mField2EC;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;
@@ -3297,42 +2220,8 @@ int CActParamAnim::fireFlag4D4Gt(u32 param) {
 // fireFlag4D4Gt with the 0x4D4 guard inverted.
 int CActParamAnim::fire4D4ZeroGt(u32 param) {
     CActParamAnim* view = (CActParamAnim*)this;
-    u32 localSmall;
-    u32 localBig;
     if (view->field4D4 == 0) {
-        if (param != 0) {
-            if (param < 0x68) {
-                // The 0x40000 guard flag skips the anim start while the
-                // requested anim is 0x12 (retail: beq body; cmplwi 0x12; beq
-                // ret1).
-                if (!((view->field0C & 0x40000) != 0 && param == 0x12)) {
-                    if (view->field4BD == 0) {
-                        view->field4BD = 0;
-                    }
-                    CActParamData* data = &view->mData;
-                    u8 b = view->field4BD;
-                    u32 flag = 0;
-                    view->field0C &= ~0x200;
-                    u32 model = view->mData.mField2EC;
-                    if (model == 0) model = view->mData.mA26C;
-                    if (model == 1) {
-                        u32 m = view->mData.mA260;
-                        if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                    }
-                    u32 ret = evalParamBySlot(data, &localSmall, param, b, flag);
-                    switchSubAnim(this, localSmall, ret, view->mData.mA294, 0);
-                    view->field0C &= ~0x200;
-                }
-            } else {
-                u32 flag = 0;
-                if (view->mData.mA268 == 1) {
-                    u32 m = view->mData.mA260;
-                    if ((m & 0x10) == 0 && (m & 0x8) == 0) flag = 1;
-                }
-                u32 ret = evalParamChain(&view->mData, &localBig, param, flag, 0);
-                switchSubAnim(this, localBig, ret, view->mData.mA294, (view->field0C >> 9) & 1);
-            }
-        }
+        startAnimDual(this, param);
         return 1;
     }
     return 0;

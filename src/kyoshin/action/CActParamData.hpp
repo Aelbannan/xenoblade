@@ -125,6 +125,12 @@ public:
     s16 mShort35C;                  // 0x35C: reset to -1 by resetParamSubB
 
     u8* getResetBlock2E0() { return (u8*)&mField2E0; }
+    // Active model id: sub-object B's id (+0x2EC) overrides sub-object A's
+    // (+0x26C).
+    u32 getModelId() {
+        if (mField2EC != 0) return mField2EC;
+        return mA26C;
+    }
     float getParamFloat08();      // mPtr18 entry +0x08 float getter
     float getParamFloat0C();      // mPtr18 entry +0x0C float getter
     void resetParamSubB();        // wipe/restore the SubObjB block

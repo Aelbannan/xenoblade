@@ -54,8 +54,8 @@ public:
     CScrollBar mScrollBar;                      // +0x2C
     const char* mEntries[32];                   // +0x6C
     u8 mCount;                                  // +0xEC
-    u8 mCursor;                                 // +0xED visible row
-    u8 mTop;                                    // +0xEE first visible entry
+    s8 mCursor;                                 // +0xED visible row
+    s8 mTop;                                    // +0xEE first visible entry
 
     CSortMenu();
     virtual ~CSortMenu();
@@ -79,8 +79,8 @@ public:
     void PageUp();
     void PageDown();
     u8 GetSelect();
-    int GetCursor();
-    int GetTop();
+    u8 GetCursor();
+    u8 GetTop();
     void CalcSelect(int category, u8* outCursor, u8* outTop);
     void StateOpen();
     void StateOpenInfo();

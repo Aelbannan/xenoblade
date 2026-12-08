@@ -147,11 +147,6 @@ cf::CfTFileEntry* CfTFile_FirstEntry3(CfTFile* self) {
 // Returns null when the key is zero or not present in any table.
 // Retail inlines this section scan into the wrapper; keeping it as a
 // parameterised helper preserves the unfused parameter guards.
-// Match a file-event key against the five event tables (mEntries0..4) in
-// order, returning a pointer to the first entry whose mKey equals `key`.
-// Returns null when the key is zero or not present in any table.
-// Retail inlines this section scan into the wrapper; keeping it as a
-// parameterised helper preserves the unfused parameter guards.
 static inline cf::CfTFileEntry* findEventEntry(cf::CfTFileData* data, int key) {
     u16 count;
     int i;

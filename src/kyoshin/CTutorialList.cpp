@@ -474,9 +474,9 @@ void CTutorialList::TutorialList_AdvanceSelection(int arg) {
 void CTutorialList::TutorialList_RebuildAfterLoad() {
     if (mSortMenu.IsOpen() == 0) return;
     if (mSortMenu.IsIdle() == 0) return;
-    s32 page = mSortMenu.GetCursor();
-    mField17E = (s8)page;
-    mIdTable.Rebuild(0, (u8)page);
+    u8 page = mSortMenu.GetCursor();
+    mField17E = page;
+    mIdTable.Rebuild(0, page);
     mField178 = 0;
     mField17A = 0;
     mScrollBar.UpdateThumb(0xa, mIdTable.mCount);

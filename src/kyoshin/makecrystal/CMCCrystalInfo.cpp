@@ -192,39 +192,39 @@ extern "C" void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData*
     }
 }
 
-extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u32 idxBase, u32 arg5, u8 arg6, u32 arg7)
+extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u8 idxBase, u16 skillId, u16 value, u8 dimmed)
 {
     char buf[0x20];
     u32 idx;
     char* msgName;
 
-    // Crystal name for slot idx, then colour it (colour pair depends on arg7).
-    msgName = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData, "name", arg5);
+    // Crystal name for slot idx, then colour it (colour pair depends on dimmed).
+    msgName = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData, "name", skillId);
     idx = idxBase + 1;
     sprintf(buf, "txt_listname%02d", idx);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, msgName, 0);
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)self->mLayout, buf,
-        (arg7 ? &sPane1Alpha0 : &sPane1Color0),
-        (arg7 ? &sPane1Alpha1 : &sPane1Color1));
+        (dimmed ? &sPane1Alpha0 : &sPane1Color0),
+        (dimmed ? &sPane1Alpha1 : &sPane1Color1));
 
     // Slot number text + element image index, coloured with the second pair.
     sprintf(buf, "txt_listvalue%02d", idx);
-    setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->mLayout, buf, arg6);
+    setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->mLayout, buf, value);
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)self->mLayout, buf,
-        (arg7 ? &sPane2Alpha0 : &sPane2Color0),
-        (arg7 ? &sPane2Alpha1 : &sPane2Color1));
+        (dimmed ? &sPane2Alpha0 : &sPane2Color0),
+        (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
     // Description string + colour.
     sprintf(buf, "txt_listpara%02d", idx);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf,
         BdatTouchStringCell("MNU_item", "name", 0x21), 0);
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)self->mLayout, buf,
-        (arg7 ? &sPane2Alpha0 : &sPane2Color0),
-        (arg7 ? &sPane2Alpha1 : &sPane2Color1));
+        (dimmed ? &sPane2Alpha0 : &sPane2Color0),
+        (dimmed ? &sPane2Alpha1 : &sPane2Color1));
 
     // Pick the crystal picture to show for this slot based on the item code.
     void* res = 0;
-    u8 code = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", arg5);
+    u8 code = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", skillId);
     switch (code) {
     case 0:
         res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)

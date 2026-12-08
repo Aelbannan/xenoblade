@@ -394,7 +394,6 @@ extern "C" void copyVEC3(void*, const void*);
 
 extern "C" void MCCrystal_ShowItem(void*, unsigned short, void*);
 void MCCrystal_ClearSlots(CMCCrystalInfo* self);   // crystal-info grid refresh (CMCCrystalInfo.cpp)
-extern "C" void MCCrystal_FillSlot(void*, unsigned char, unsigned short, unsigned short, unsigned char); // set crystal slot
 int IsSkillItem(void*);
 
 // comes from kyoshin/cf/CfGameManager.hpp; call sites cast the item pointer.

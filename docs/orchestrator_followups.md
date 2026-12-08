@@ -1329,3 +1329,23 @@ What stage 3 leaves, and why:
   used by CItemBoxLine/CEquipItemBox too) have CItemBoxPage::GetItemId/GetPos bodies; check whether
   they are out-of-line inline members before renaming. The unit's .text is still 0x104 short, so
   matching functions read ◇.
+
+## KyoshinHeap singleton and region objects (code_800A75FC), 2026-12-09
+
+- The 39 hand-expanded `if (!sKyoshinHeapInitialized)` blocks were the inline `KyoshinHeap::getInstance()`
+  (function-local `static KyoshinHeap instance`), same pattern as CfGameManager. Ctor = handles -1 + `clear()`;
+  dtor and `KyoshinHeap_Shutdown` = `release()`. Symbols: `sKyoshinHeapState`/`sKyoshinHeapInitialized` ->
+  `@LOCAL@/@GUARD@getInstance__11KyoshinHeapFv@instance`, `__dt__800A75FC` -> `__dt__11KyoshinHeapFv`.
+- `sHeapRegionBlocks` + `sHeapList38/58/78` were six static `cf::CtrlObjectParamArtsSlot` objects, each with its
+  own dtor registration (retail sinit is the compiler-generated `__sinit_\code_800A75FC_cpp`, pooled off one
+  base). `CtrlObjectParam_InitListElement`/`__dt__800A34E0` are that class's ctor/dtor (the old
+  `CtrlObjectParamClear16::clear16Bytes` view is gone).
+- The `.data` offset tables are local statics of `KyoshinHeap_GetPtrTblA/B`; the zero table at retail
+  `.bss+0x180` is `GetPtrTblB`'s `sOffsetsZero` (retail `Ptrs1[0]` points at it; we had 0). Deferred local-static
+  emission is what puts it after the singleton.
+- Retail constants were wrong in our source: 0x5E8800/0x70E800 (not 0x5F8800/0x718800) and GetField54's tag
+  0x11111111 (not 0x22222222). The `sHeapList78`/`sHeapList58` doubled null guards are `KyoshinHeap_Free78` /
+  an inline Free58.
+- Open: `CtrlObjectParamArtsList` {head, bound} is a second view of `CtrlObjectParamArtsSlot`; merge them and
+  type the `void*` list parameters in code_800A75FC. CreateRegions' second/third blocks equal
+  Reset78Stage/Reset58Stage bodies (defined later in the TU, so they cannot be inline calls as written).

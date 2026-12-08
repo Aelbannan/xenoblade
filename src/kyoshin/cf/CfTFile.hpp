@@ -65,6 +65,8 @@ using cf::CfTFile;
 extern "C" {
 int CfT_SelectDisplayMode(u16 a, u16 b);
 int CfT_GetClockTimeByMode(int mode);
+void CfT_SetPlayClock(u32 hour, u32 minute, u32 second);
+void CfT_SetPlayClockMinute(u32 minute);
 // Retail emits these five helpers with plain C-linkage names (cf. nm of the
 // retail object: no __Fv/__FP7CfTFile suffixes). Declaring them here gives
 // the CfTFile.cpp definitions C language linkage so reloc-name
@@ -74,7 +76,7 @@ cf::CfTFileEntry* CfTFile_FindEntryByKey(CfTFile* self, int key);
 float CfT_PlayTimeGet();
 void CfT_PlayClockUpdate();
 
-void CfT_PlayClockAdvanceFrame(u32 v);
+void CfT_SetPlayClockHour(u32 hour);
 int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void CmText_ParseWithStaticProc(u32 arg0, u32 arg1);
 void* Bdat_GetTable_AA34();
@@ -137,7 +139,7 @@ void CfTFile_CopyPayload(CfTFile* dst, CfTFile* src);
 float CfT_PlayRateGet();
 void func_80069EA8(int param);
 bool CfT_IsTvPal();
-u16 CfT_PlayClockSnapshot(u16* outA, u16* outB);
+u16 CfT_GetPlayClock(u16* hour, u16* minute);
 bool CfT_FrameInWindow();
 int CfT_FrameCountA();
 int CfT_FrameCountB();

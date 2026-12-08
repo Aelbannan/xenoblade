@@ -450,7 +450,7 @@ void CSkipTimerActivateTimer(CSkipTimer* self) {
     CSkipTimerBindAnim24(self);
     self->mField2C = 0;
     self->mField2E = 0;
-    CfT_PlayClockSnapshot(reinterpret_cast<u16*>(&self->mField2C), reinterpret_cast<u16*>(&self->mField2E));
+    CfT_GetPlayClock(reinterpret_cast<u16*>(&self->mField2C), reinterpret_cast<u16*>(&self->mField2E));
     self->mField2E = 0;
     CSkipTimer_UpdateSlotFrame(self);
     CSkipTimerBindAnim20(self);

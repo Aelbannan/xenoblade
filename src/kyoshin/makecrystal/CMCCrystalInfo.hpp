@@ -116,6 +116,7 @@ extern "C" void MCCrystal_BindAnim3(CMCCrystalInfo* self);
 extern "C" void MCCrystal_BindAnim4(CMCCrystalInfo* self);
 extern "C" void MCCrystal_ClearTexts(CMCCrystalInfo* self);
 extern "C" void MCCrystal_ShowSlots(CMCCrystalInfo* self, u16 arg2, CMCCItemHandle* item);
+extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u8 idxBase, u16 skillId, u16 value, u8 dimmed);
 
 // Imports whose retail symbols are unmangled (plain global C++ would be
 // mangled by MWCC, e.g. CUICfManager_getPackedFont9C__Fv) -- C linkage keeps the call relocs

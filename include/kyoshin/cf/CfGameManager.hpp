@@ -463,9 +463,9 @@ public:
     static u32 getGlobalWord640F4();
     static int initPadSubSystem();
     static float updatePadState();
-    void loadControllerConfigA();
-    void loadControllerConfigB();
-    static void getControllerValues(u16* first, u16* second);
+    static void setClockHour(u16 hour);
+    static void setClockMinute(u16 minute);
+    static void getClockTime(u16* hour, u16* minute);
     bool isControllerReady();
     static u32 getControllerWordA33C();
     static u32 getControllerWordA37C();

@@ -290,60 +290,46 @@ void CfT_PlayClockReset(float v) {
     gCfTPlayClockRemainder = c;
 }
 
-// Play-clock advance: report the current rates as truncated u16 frames, then
-// fold the caller's two u32 counters into the shared float clock (the u32 ->
-// float casts emit MWCC's inline 2^52 double-magic conversion).
-extern "C" void CfT_PlayClockAccumulate(u32 a, u32 b) {
+// Set the play clock to hour:minute (clock units: 1800 per hour, 30 per
+// minute), remembering the previous value; the seconds argument is unused.
+// First reports the current time as truncated u16 hour/minute.
+extern "C" void CfT_SetPlayClock(u32 hour, u32 minute, u32 second) {
     int y, x;
     x = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     y = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     // Discarded fmod: retail still performs the call.
     fmod(gCfTPlayClockSeconds, 43200.0);
     CfT_SelectDisplayMode((u16)x, (u16)y);
-    float current = gCfTPlayClockSeconds;
-    float frames = (float)a;
-    gCfTPlayClockRemainder = 0.0f;
-    gCfTPlayClockPrevSeconds = current;
-    gCfTPlayClockSeconds = 1800.0f * frames + 30.0f * (float)b;
-}
-
-// Advance the shared play clock by one frame: the delta is fmod'ing the
-// current second counter against the 60 Hz frame rate; the caller-supplied
-// u32 folds in through MWCC's builtin u32 -> float conversion (plain 2^52
-// magic, single fsubs, no xoris, no union). Store the advanced clock first,
-// then clear the residual; MWCC schedules the residual store ahead of the
-// final fused multiply-add, as in the retail object.
-void CfT_PlayClockAdvanceFrame(u32 v) {
-    float t = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    gCfTPlayClockSeconds = 1800.0f * (float)v + 30.0f * t;
+    gCfTPlayClockPrevSeconds = gCfTPlayClockSeconds;
+    gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * (float)minute;
     gCfTPlayClockRemainder = 0.0f;
 }
 
-// Same clock advance as CfT_PlayClockAdvanceFrame, but the frame-delta term is the
-// truncated integer frame count (u16) of the fmod result instead of the
-// caller-supplied value. Both int-to-float conversions use direct builtin
-// casts so MWCC emits the single-rounded 0x43300000 magic (fsubs) rather
-// than the double-rounded manual-union form.
-extern "C" void CfT_PlayClockAdvanceInt(u32 v) {
-    float t = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
-    u16 m = (u16)(int)t;
+// Set the clock hour, keeping the current minute (with its fraction).
+void CfT_SetPlayClockHour(u32 hour) {
+    float minute = (float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
+    gCfTPlayClockSeconds = 1800.0f * (float)hour + 30.0f * minute;
     gCfTPlayClockRemainder = 0.0f;
-    gCfTPlayClockSeconds =
-        1800.0f * (float)(u16)(int)t + 30.0f * (float)v;
 }
 
-// Snapshot the current play-clock rates into two u16 frame counters, and
-// return the truncated frame count of the raw second counter. Mirrors the
-// CfT_DispatchFrameCounts fmod trio; the caller-supplied pair is written through the
-// out pointers.
-u16 CfT_PlayClockSnapshot(u16* outA, u16* outB) {
-    *outA = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
-    *outB = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
+// Set the clock minute. The term kept in the hour slot is computed with the
+// minute formula (/30 mod 60), exactly as retail does.
+extern "C" void CfT_SetPlayClockMinute(u32 minute) {
+    u16 kept = (int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
+    gCfTPlayClockSeconds = 1800.0f * (float)kept + 30.0f * (float)minute;
+    gCfTPlayClockRemainder = 0.0f;
+}
+
+// Current clock as hour (mod 24) and minute (mod 60); returns the second of
+// the day (the clock runs at 0.5 units per second).
+u16 CfT_GetPlayClock(u16* hour, u16* minute) {
+    *hour = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
+    *minute = (u16)(int)(float)fmod(gCfTPlayClockSeconds / 30.0f, 60.0);
     return (u16)(int)(2.0f * (float)fmod(gCfTPlayClockSeconds, 43200.0));
 }
 
-// True when the current sub-second frame falls in the [6,17] window of the
-// 60 Hz second (u16 wrap-around range check on the frame counter).
+// True during daytime: the current hour is in [6,17] (u16 wrap-around range
+// check).
 bool CfT_FrameInWindow() {
     int frame = (int)(float)fmod(gCfTPlayClockSeconds / 1800.0f, 24.0);
     bool result = false;

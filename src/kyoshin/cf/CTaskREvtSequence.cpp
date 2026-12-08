@@ -360,7 +360,7 @@ void EvtSeqBootSequence(cf::CTaskREvtSequence* self) {
         return;
     }
     cf::CfGameManager::handleBattleEnd();
-    cf::CfGameManager::getControllerValues(&self->field_0x116, &self->field_0x118);
+    cf::CfGameManager::getClockTime(&self->field_0x116, &self->field_0x118);
     self->field_0x134 = (u16)getReloadParam2();
     u32 w1, w0, w2;
     const u32* src = &sBootSeqCallbacks[0];

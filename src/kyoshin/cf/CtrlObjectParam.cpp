@@ -2527,20 +2527,14 @@ int cf::CObjectParam::CObjectParam_hasObjectName() {
     return this->field_30 != 0 ? 1 : 0;
 }
 
-void cf::CtrlObjectParamClear16::clear16Bytes() {
-    words[0] = 0;
-    words[1] = 0;
-    words[2] = 0;
-    words[3] = 0;
+cf::CtrlObjectParamArtsSlot::CtrlObjectParamArtsSlot() {
+    buf = 0;
+    field_04 = 0;
+    field_08 = 0;
+    field_0C = 0;
 }
 
-extern "C" void* __dt__800A34E0(void* self, int flag) {
-    // Delete-only destructor: free self when the delete flag is positive.
-    if (self != 0 && flag > 0) {
-        ::operator delete(self);
-    }
-    return self;
-}
+cf::CtrlObjectParamArtsSlot::~CtrlObjectParamArtsSlot() {}
 
 extern "C" void CtrlObjectParam_InitArtsListEntry(cf::CtrlObjectParamArtsSlot* self,
                               cf::CtrlObjectParamArtsListEntry* buf,

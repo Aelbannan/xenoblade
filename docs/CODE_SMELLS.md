@@ -11,10 +11,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7029 |
-| extern "C" declarations (non-lbl_*, imports) | 2961 |
-| extern "C" definitions (forced names) | 1656 |
-| `self`/register-style params | 8093 |
+| extern "C" (total lines) | 7021 |
+| extern "C" declarations (non-lbl_*, imports) | 2957 |
+| extern "C" definitions (forced names) | 1653 |
+| `self`/register-style params | 8091 |
 | `void*` (params + locals) | 5983 |
 | raw pointer offset arithmetic | 1853 |
 | deref-through-cast arithmetic | 330 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4237 | 543144 |
-| accepted but dirty | 3623 | 551332 |
-| accepted, body unlocated | 3651 | 308852 |
+| **clean** | 4236 | 542972 |
+| accepted but dirty | 3621 | 551028 |
+| accepted, body unlocated | 3654 | 309328 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,9 +58,9 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2203 |
-| void* | 1328 |
-| extC-def | 1045 |
+| self | 2202 |
+| void* | 1327 |
+| extC-def | 1043 |
 | extC-decl | 244 |
 | goto | 213 |
 | ptr-arith | 161 |
@@ -473,7 +473,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCollCapsuleImpl.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCircleImpl.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCylinderImpl.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 269 | 105 | 35 | 155 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 267 | 105 | 35 | 155 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 23 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 20 | 0 | 5 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 0 | 5 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -506,7 +506,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlMoveNpc.cpp | 10 | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 16 | 7 | 57 | 43 | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 71 | 1 |
 | src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 27 | 8 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlObjectParam.cpp | 15 | 35 | 66 | 102 | 3 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 33 | 2 |
+| src/kyoshin/cf/CtrlObjectParam.cpp | 15 | 34 | 64 | 101 | 3 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 33 | 2 |
 | src/kyoshin/cf/CtrlPc.cpp | 1 | 0 | 4 | 10 | 1 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -564,7 +564,7 @@ Top TUs by view debt:
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 2 | 0 | 0 | 14 | 13 | 0 | 0 | 0 | 59 | 0 | 0 | 0 | 19 | 0 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 25 | 4 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 3 | 0 |
 | src/kyoshin/code_800A3B24.cpp | 11 | 7 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800A75FC.cpp | 3 | 17 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/code_800A75FC.cpp | 3 | 15 | 0 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800B06A4.cpp | 43 | 34 | 191 | 298 | 62 | 11 | 0 | 0 | 81 | 0 | 0 | 0 | 100 | 7 |
 | src/kyoshin/code_80135FDC.cpp | 9 | 99 | 12 | 126 | 4 | 3 | 0 | 0 | 38 | 0 | 0 | 0 | 7 | 0 |
@@ -645,7 +645,7 @@ Top TUs by view debt:
 | src/kyoshin/menu/parts/CModelDispEquip.cpp | 3 | 20 | 78 | 12 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 12 | 9 |
 | src/kyoshin/plugin/ocBdat.cpp | 0 | 4 | 0 | 40 | 1 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/plugin/ocBuiltin.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocCfp.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |
 | src/kyoshin/plugin/ocThread.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocUnit.cpp | 13 | 2 | 15 | 114 | 10 | 1 | 0 | 0 | 9 | 0 | 0 | 0 | 11 | 0 |
@@ -4143,7 +4143,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 269,
+  "extern_c_nonlbl_decl": 267,
   "extern_c_nonlbl_def": 105,
   "goto_count": 13,
   "init_side_effect": 0,
@@ -4492,15 +4492,15 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CtrlObjectParam.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 15,
-  "extern_c_nonlbl_def": 35,
+  "extern_c_nonlbl_def": 34,
   "goto_count": 19,
   "init_side_effect": 0,
   "ptr_arith": 3,
   "ptr_sites": 33,
   "ptr_sites_accepted": 2,
   "schedule_pragma": 0,
-  "self_params": 66,
-  "void_ptr": 102
+  "self_params": 64,
+  "void_ptr": 101
  },
  "src/kyoshin/cf/CtrlPc.cpp": {
   "asm_insn_shim": 0,
@@ -5090,11 +5090,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/code_800A75FC.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 3,
-  "extern_c_nonlbl_def": 17,
+  "extern_c_nonlbl_def": 15,
   "init_side_effect": 0,
   "ptr_sites": 6,
   "schedule_pragma": 0,
-  "void_ptr": 7
+  "void_ptr": 8
  },
  "src/kyoshin/code_800AA008.cpp": {
   "asm_insn_shim": 0,
@@ -5976,7 +5976,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/plugin/ocCfp.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 3,
+  "extern_c_nonlbl_decl": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0
  },

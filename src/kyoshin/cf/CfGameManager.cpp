@@ -142,7 +142,6 @@ extern "C" void BattleWork_InitStateWork(void* self);
 
 extern "C" void cfCam_seedFollowD();
 float getReloadDelay();
-extern "C" void CfT_PlayClockAccumulate(u32 first, u32 second, u32 third);
 extern "C" void CfScript_UpdateMgr();
 extern "C" void CfScript_ClearReq0();
 extern "C" void CfScript_ClearReq1();
@@ -377,7 +376,6 @@ void updateHelpManager(cf::CHelpManager* object);
 void CCharVoiceMan_Tick();
 void refreshNpcRowFlags();
 extern "C" void CfT_PlayClockUpdate();
-extern "C" void CfT_PlayClockAdvanceInt();
 extern "C" void bdatTotalRows();
 extern "C" void bdatSetResRow(void*, void*);
 // CtrlObjectParam helpers: retail calls them by flat name (cf. CfObjectPc.cpp
@@ -5665,8 +5663,8 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
     CfT_DispatchFrameCounts();
     u16 outA;
     u16 outB;
-    CfT_PlayClockSnapshot(&outA, &outB);
-    CfT_PlayClockAccumulate(arg1, arg2, 0);
+    CfT_GetPlayClock(&outA, &outB);
+    CfT_SetPlayClock(arg1, arg2, 0);
     if (flag != 0) {
         gmPauseFlags |= 0x04000100;
         // Wrap arg1-3 into the 0..0x17 slot ring.
@@ -5677,7 +5675,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         if (slot >= 0x18) {
             slot -= 0x18;
         }
-        CfT_PlayClockAccumulate((u16)slot, arg2, 0);
+        CfT_SetPlayClock((u16)slot, arg2, 0);
         // Refresh every gimmick object's 0x3E9C container.
         Func800B6BECList* list = getReslistB68();
         for (Func800B6BECNode* node = list->head->next; node != list->head;
@@ -5701,7 +5699,7 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
         CfScript_UpdateMgr();
         gmDispatchPair(cf::CfGameManager::getPlayer(0), 1);
     }
-    CfT_PlayClockAccumulate(arg1, arg2, 0);
+    CfT_SetPlayClock(arg1, arg2, 0);
     Func800B6BECList* list = getReslistB68();
     for (Func800B6BECNode* node = list->head->next; node != list->head;
          node = node->next) {
@@ -5728,13 +5726,13 @@ void cf::CfGameManager::func_80086B5C(int arg1, int arg2, int flag) {
 }
 
 
-void cf::CfGameManager::loadControllerConfigA() { CfT_PlayClockAdvanceFrame((u32)this); }
+void cf::CfGameManager::setClockHour(u16 hour) { CfT_SetPlayClockHour(hour); }
 
 
-void cf::CfGameManager::loadControllerConfigB() { CfT_PlayClockAdvanceInt(); }
+void cf::CfGameManager::setClockMinute(u16 minute) { CfT_SetPlayClockMinute(minute); }
 
 
-void cf::CfGameManager::getControllerValues(u16* first, u16* second) { CfT_PlayClockSnapshot(first, second); }
+void cf::CfGameManager::getClockTime(u16* hour, u16* minute) { CfT_GetPlayClock(hour, minute); }
 
 
 bool cf::CfGameManager::isControllerReady() { return CfT_FrameInWindow(); }

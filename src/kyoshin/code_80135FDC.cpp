@@ -979,55 +979,43 @@ extern "C" void ScalePaneWorldPos(nw4r::math::VEC3* output, nw4r::lyt::Pane* nod
     nw4r::math::VEC3Add(output, output, &offset->GetTranslate());
 }
 
+// Top/bottom vertex gradient: both top corners take `top`, both bottom
+// corners `bottom`, written left column first (LT, LB, RT, RB).
+static inline void setPaneVtxGradient(nw4r::lyt::Pane* pane, u32 top, u32 bottom) {
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, top);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, bottom);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, top);
+    pane->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, bottom);
+}
+
 extern "C" void PaneSetVtxColorByName(nw4r::lyt::Layout* a, const char* b, u32 c) {
     if (a == NULL) return;
     nw4r::lyt::Pane* result = a->GetRootPane()->FindPaneByName(b, true);
     if (result == NULL) return;
-
-    { u32 v = c; result->SetVtxColor(0, *(nw4r::ut::Color*)&v); }
-    { u32 v = c; result->SetVtxColor(2, *(nw4r::ut::Color*)&v); }
-    { u32 v = c; result->SetVtxColor(1, *(nw4r::ut::Color*)&v); }
-    { u32 v = c; result->SetVtxColor(3, *(nw4r::ut::Color*)&v); }
+    setPaneVtxGradient(result, c, c);
 }
 
 extern "C" void PaneSetVtxColorAll(nw4r::lyt::Pane* obj, u32 value) {
-    // Retail reloads the vtable for every call and keeps `obj` (r30) and
-    // `value` (r31) live; each call gets its own stack slot. Written as a
-    // true virtual call so MWCC emits the r12 -> r12 dispatch sequence.
-    u32 vInit = value;
     if (obj == NULL) return;
-    { u32 v = vInit; ((nw4r::lyt::Pane*)obj)->SetVtxColor(0, *(nw4r::ut::Color*)&v); }
-    { u32 v = value; ((nw4r::lyt::Pane*)obj)->SetVtxColor(2, *(nw4r::ut::Color*)&v); }
-    { u32 v = value; ((nw4r::lyt::Pane*)obj)->SetVtxColor(1, *(nw4r::ut::Color*)&v); }
-    { u32 v = value; ((nw4r::lyt::Pane*)obj)->SetVtxColor(3, *(nw4r::ut::Color*)&v); }
+    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, value);
+    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, value);
+    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, value);
+    obj->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, value);
 }
 
 extern "C" void PaneSetVtxColorPairsByName(nw4r::lyt::Layout* a, const char* b, u32 c, u32 d) {
     if (a == NULL) return;
     nw4r::lyt::Pane* result = a->GetRootPane()->FindPaneByName(b, true);
     if (result == NULL) return;
-
-    u32 v0 = c;
-    u32 v1 = c;
-    u32 v2 = d;
-    u32 v3 = d;
-    result->SetVtxColor(0, *(nw4r::ut::Color*)&v0);
-    result->SetVtxColor(2, *(nw4r::ut::Color*)&v2);
-    result->SetVtxColor(1, *(nw4r::ut::Color*)&v1);
-    result->SetVtxColor(3, *(nw4r::ut::Color*)&v3);
+    setPaneVtxGradient(result, c, d);
 }
 
 extern "C" void PaneSetVtxColorPairs(nw4r::lyt::Pane* a, u32 b, u32 c) {
-    // Retail order: idx0=b, idx2=c, idx1=b, idx3=c. The parameter addresses
-    // are passed directly, so MWCC re-stores each value into a fresh stack
-    // slot per call (no shared temp).
-    // Four distinct temporaries - retail gives every call its own stack
-    // slot and keeps obj/b/c in saved regs r29/r30/r31.
     if (a == NULL) return;
-    { u32 v = b; ((nw4r::lyt::Pane*)a)->SetVtxColor(0, *(nw4r::ut::Color*)&v); }
-    { u32 v = c; ((nw4r::lyt::Pane*)a)->SetVtxColor(2, *(nw4r::ut::Color*)&v); }
-    { u32 v = b; ((nw4r::lyt::Pane*)a)->SetVtxColor(1, *(nw4r::ut::Color*)&v); }
-    { u32 v = c; ((nw4r::lyt::Pane*)a)->SetVtxColor(3, *(nw4r::ut::Color*)&v); }
+    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LT, b);
+    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_LB, c);
+    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RT, b);
+    a->SetVtxColor(nw4r::lyt::VERTEXCOLOR_RB, c);
 }
 
 extern "C" void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPLPalette* palette) {
@@ -1044,14 +1032,10 @@ extern "C" void PaneSetTexPaletteByName(nw4r::lyt::Layout* a, const char* b, TPL
 }
 
 extern "C" void PaneSetTexPalette(nw4r::lyt::Pane* a, TPLPalette* palette) {
-    if (a != NULL) {
-        if (palette != NULL) {
-            nw4r::lyt::Material* mat = ((nw4r::lyt::Pane*)a)->GetMaterial();
-
-            nw4r::lyt::TexMap texMap(palette, 0);
-            mat->SetTexture(0, texMap);
-        }
-    }
+    if (a == NULL || palette == NULL) return;
+    nw4r::lyt::Material* mat = a->GetMaterial();
+    nw4r::lyt::TexMap texMap(palette, 0);
+    mat->SetTexture(0, texMap);
 }
 
 void playUISound(u32 arg) {
@@ -1270,7 +1254,7 @@ extern "C" u32 func_80138574(const char* name, u32 id) {
     } else {
         u16 tick = 0;
         u16 other = 0;
-        CfT_PlayClockSnapshot(&tick, &other);
+        CfT_GetPlayClock(&tick, &other);
         if (tick >= 21) {
             u8 v = 0;
             if (name != NULL) {

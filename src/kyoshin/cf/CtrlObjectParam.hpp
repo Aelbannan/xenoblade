@@ -141,13 +141,6 @@ namespace cf {
         int clearStruct();
     };
 
-    // -- Clear 16 bytes view (clear16Bytes) ---------------------------------
-    struct CtrlObjectParamClear16 {
-        u32 words[4];         // 0x00..0x0F
-
-        void clear16Bytes();
-    };
-
     // -- Owner view for CtrlObjectParam_GetArtsDataWord: CActorParam sub-object at +0x17C -----
     // getArtsDataBlock sits at retail vtable slot 0x20C; calling it through
     // the embedded member reproduces the lwzu r12,0x17C / lwz r12,0x20C
@@ -252,8 +245,12 @@ namespace cf {
         u32 data[8];     // +0x10..0x2F (0xAAAA row: u32 slots; CtrlObjectParam_WriteArtsListEntry target = &data[4])
     };
 
-    // -- CtrlObjectParam_InitArtsListEntry view: arts-slot header written before the entry memset --
+    // Arts-list header (0x10). CtrlObjectParam_InitArtsListEntry points it at a
+    // buffer; the heap regions in kyoshin/code_800A75FC are static instances.
     struct CtrlObjectParamArtsSlot {
+        CtrlObjectParamArtsSlot();
+        ~CtrlObjectParamArtsSlot();
+
         CtrlObjectParamArtsListEntry* buf;  // +0x00: entry being initialized
         u32 field_04;                       // +0x04
         u32 field_08;                       // +0x08

@@ -2076,7 +2076,7 @@ void CMenuMiniMap2::Move() {
                 mClock.mLayout->Animate(0);
                 a = 0;
                 b = 0;
-                CfT_PlayClockSnapshot(&a, &b);
+                CfT_GetPlayClock(&a, &b);
                 f32 frame =
                     sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
                 f32 maxF = (f32)((u16)mClock.mAnimTrans1->GetFrameSize());
@@ -2090,7 +2090,7 @@ void CMenuMiniMap2::Move() {
             u16 b;
             a = 0;
             b = 0;
-            CfT_PlayClockSnapshot(&a, &b);
+            CfT_GetPlayClock(&a, &b);
             f32 frame = sClockFrameStep * (f32)(a * 60 + b) + sClockFrameBase;
             f32 maxF = (f32)((u16)mClock.mAnimTrans1->GetFrameSize());
             if (frame > maxF) frame -= maxF;

@@ -252,7 +252,7 @@ void setAutoSleep(u32 arg) {
 // so the retail plain symbol is emitted).
 // Fills one event-table index's character data: 7 rows of 5 bytes (byte
 // extracted from CfGameManager::getBdatEntryColumn(row, col) at bits 10-17), 7
-// words, then the id halfword (getControllerValues output) and a flag byte.
+// words, then the id halfword (getClockTime output) and a flag byte.
 void evtFillCharEntry(u32 index) {
     // Rows 1..7 are filled (row 0 unused).
     for (int row = 1; row < 8; row++) {
@@ -271,7 +271,7 @@ void evtFillCharEntry(u32 index) {
     u32 v = 0;
     u16 hi = 0xC;
     u16 lo = 0;
-    cf::CfGameManager::getControllerValues(&hi, &lo);
+    cf::CfGameManager::getClockTime(&hi, &lo);
     v = (u16)((hi << 8) | lo);
     evtCharBlob()->mHalfSlots[index] = v;
     v = (u8)getReloadParam0();

@@ -411,7 +411,7 @@ void CTaskEnvironment::Move() {
     if (cf::CfGameManager::isManagerInitialized() != 0) {
         // Live clock from the game manager: (hour, minute) out-params plus a
         // truncated seconds word.
-        cf::CfGameManager::getControllerValues(&hourArg, &minuteArg);
+        cf::CfGameManager::getClockTime(&hourArg, &minuteArg);
         u32 secArg = getControllerWordA3BC__Q22cf13CfGameManagerFv();
         Env_SetClock(time, hourArg, minuteArg, secArg & 0xFFFF);
     } else if (field_0x58 == 0) {

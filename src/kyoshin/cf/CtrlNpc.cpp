@@ -986,7 +986,7 @@ void CtrlNpcRestartMoveTimer(cf::CtrlNpc* self) {
     self->mField14 = lbl_eu_80666698;
     u16 first;
     u16 second;
-    cf::CfGameManager::getControllerValues(&first, &second);
+    cf::CfGameManager::getClockTime(&first, &second);
     clearControllerState__Q22cf13CfGameManagerFv();
     u32 tick = cf::CfGameManager::getFieldD90Value();
 
@@ -1324,7 +1324,7 @@ void CtrlNpcAdvanceWaypoint(cf::CtrlNpc* self) {
 void CtrlNpcRestartTimerGated(cf::CtrlNpc* self) {
     u16 id;
     u16 dummy;
-    cf::CfGameManager::getControllerValues(&id, &dummy);
+    cf::CfGameManager::getClockTime(&id, &dummy);
     clearControllerState__Q22cf13CfGameManagerFv();
     if (id < self->field_160 || id >= self->field_164) {
         self->field_BE = 0;

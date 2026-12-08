@@ -3,11 +3,6 @@
 
 #include "kyoshin/plugin/ocCfp.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
-extern "C" {
-void loadControllerConfigA__Q22cf13CfGameManagerFv(unsigned short);
-void loadControllerConfigB__Q22cf13CfGameManagerFv(unsigned short);
-}
-// Getters are real static cf::CfGameManager members (retail u16 view kept at the call sites); the Fv-mangled loader symbols still take the script halfword in r3.
 
 int getType9Value(VMThread* ths, int a, int val){
     VMArg arg;
@@ -45,14 +40,14 @@ int getCtrlWordDiv3(VMThread* ths){
 int setCtrlConfigA(VMThread* ths){
     VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
     u32 val = prop->value.uintVal;
-    loadControllerConfigA__Q22cf13CfGameManagerFv(val & 0xFFFF);
+    cf::CfGameManager::setClockHour(val);
     return 0;
 }
 
 int setCtrlConfigB(VMThread* ths){
     VMArg* prop = (VMArg*)vmOCPropertyGet(ths);
     u32 val = prop->value.uintVal;
-    loadControllerConfigB__Q22cf13CfGameManagerFv(val & 0xFFFF);
+    cf::CfGameManager::setClockMinute(val);
     return 0;
 }
 

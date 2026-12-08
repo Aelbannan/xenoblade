@@ -255,9 +255,12 @@ namespace cf {
         char str[0x20];    // +0x04..0x23
     };
 
-    // -- CtrlObjectParam_ClearSlotValue view: two int arrays cleared on value match ---------
+    // -- Party slot block (work+0x1F98, CtrlObjectParam_GetSlotTableBase) ----------------
+    // Character row ids: arr1 = the 3 battle members, arr2 = the 6 reserve
+    // members. Membership tests walk arr1 then arr2 (two loops).
     struct CtrlObjectParamSlots {
-        u8  pad_00[4];    // +0x00..0x03
+        u8  field_00;     // +0x00 (cleared by CtrlObjectParam_Init)
+        u8  pad_01[3];    // +0x01..0x03
         int arr1[3];      // +0x04..0x0F
         int arr2[6];      // +0x10..0x27
     };
@@ -334,8 +337,7 @@ namespace cf {
         s16  field_54;                       // 0x0054
         s16  field_56;                       // 0x0056
         u8   slots_58[0x3E8][8];             // 0x0058..0x1F97 (1000 x 8-byte item slots)
-        u8   field_1F98;                     // 0x1F98 (item-slot area head, CtrlObjectParam_InitItemSlotArea)
-        int  slotTable[9];                   // 0x1F9C..0x1FBF (signed row ids, CtrlObjectParam_FindCharByItemInst)
+        CtrlObjectParamSlots party;          // 0x1F98..0x1FBF (party row ids, CtrlObjectParam_GetSlotTableBase)
         u8   pad_1FC0[0x3C];                 // 0x1FC0..0x1FFB
         u8   bitmap_1FFC[0x186A];            // 0x1FFC..0x3865 (50000-bit bitmap)
         u8   bitmap_3866[0x28];              // 0x3866..0x388D (320-bit bitmap)
@@ -424,7 +426,6 @@ namespace cf {
         s16  field_1C;   // +0x1C
         s16  field_1E;   // +0x1E
         s16  field_20;   // +0x20
-        u8   pad_22[2];
         f32  field_24;   // +0x24
         f32  field_28;   // +0x28
         s16  field_2C;   // +0x2C
@@ -436,7 +437,6 @@ namespace cf {
         s16  field_38;   // +0x38
         s16  field_3A;   // +0x3A
         u8   field_3C;   // +0x3C
-        u8   pad_3D[3];
         f32  field_40;   // +0x40
         f32  field_44;   // +0x44
         f32  field_48;   // +0x48
@@ -447,12 +447,9 @@ namespace cf {
         u8   field_56;   // +0x56
         u8   field_57;   // +0x57
         u8   field_58;   // +0x58
-        u8   pad_59[3];
         f32  field_5C;   // +0x5C
-        // +0x60/+0x68 are 8-byte units: retail copies each of them with one
-        // load-both/store-both lwz pair (two u32 members would interleave).
-        u64  field_60;   // +0x60
-        u64  field_68;   // +0x68
+        u32  field_60[2]; // +0x60
+        u32  field_68[2]; // +0x68
         u32  field_70;   // +0x70
         u32  field_74;   // +0x74
     };

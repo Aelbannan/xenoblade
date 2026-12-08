@@ -82,9 +82,28 @@ void CtrlObjectParam_AvgPartyArtsLevel(u8* self, int* outLevel, int* outRank,
 // CtrlObjectParam_ApplyArtsRankUp below.
 extern "C" int CtrlObjectParam_ReapplyArtsSet(cf::CtrlObjectParamEntry* self);
 
-// isPartySlotMatch (work-buffer slot-table probe) -- defined later in this TU,
-// called by CtrlObjectParam_ApplyArtsRankUp below.
-static inline int isPartySlotMatch(int type);
+// The party slot block inside the work buffer (work+0x1F98).
+static inline cf::CtrlObjectParamSlots* partySlots() {
+    return reinterpret_cast<cf::CtrlObjectParamSlots*>(spCtrlObjectParamWork + 0x1f98);
+}
+
+// Membership test over a slot block's row ids (battle members, then reserve);
+// fully unrolled wherever it is inlined.
+static inline bool slotsContain(const cf::CtrlObjectParamSlots* slots, int value) {
+    for (int i = 0; i < 3; ++i) {
+        if (value == slots->arr1[i]) return true;
+    }
+    for (int i = 0; i < 6; ++i) {
+        if (value == slots->arr2[i]) return true;
+    }
+    return false;
+}
+
+// Party-membership probe, inlined into ApplyArtsRankUp, RunPartyArtsFlow,
+// BumpArtsCounter and WriteArtsCounter.
+static inline bool isPartyMember(int type) {
+    return slotsContain(partySlots(), type);
+}
 
 // CtrlObjectParam_RecollectArtsRows (init helper) -- defined later in this TU, called by CtrlObjectParam_ActivateActorOwner.
 extern "C" void CtrlObjectParam_RecollectArtsRows(cf::CtrlObjectParamActorOwner* self);
@@ -111,7 +130,7 @@ void __ct__8009D604() {
                 memset(p, 0, 8);
                 p += 8;
             } while (p < pEnd);
-            work->field_1F98 = 0;
+            work->party.field_00 = 0;
             CtrlObjectParam_InitItemSlotArea(pEnd);
             // 14 character entries of 0x3DD4 at +0x41F0.
             cf::CtrlObjectParamEntry* e = reinterpret_cast<cf::CtrlObjectParamEntry*>(
@@ -497,16 +516,9 @@ int cf::CtrlObjectParamSwap::SlotEntries(int firstType, int firstIndex, int seco
     return 1;
 }
 
-// Membership test: 1 if value matches any of the 9 slot words (arr1[3] +
-// arr2[6]) starting at +4, 0 otherwise. The tail reads go through a +8 base
-// like the retail (p = &arr[2]; p[4..7]).
+// Membership test: 1 if value is one of the party row ids (arr1 then arr2).
 extern "C" int CtrlObjectParam_HasSlotValue(const int* arr, int value) {
-    const int* p = arr + 2;
-    for (int i = 1; i <= 5; ++i)
-        if (arr[i] == value) return 1;
-    for (int i = 4; i <= 7; ++i)
-        if (p[i] == value) return 1;
-    return 0;
+    return slotsContain(reinterpret_cast<const cf::CtrlObjectParamSlots*>(arr), value);
 }
 
 extern "C" int CtrlObjectParam_FindSlotTypeIndex(const int* param_1, int param_2,
@@ -608,49 +620,36 @@ extern "C" int CtrlObjectParam_MoveValueToHead(cf::CtrlObjectParamSwap* self, un
 }
 
 extern "C" int CtrlObjectParam_InsertSlotEntry(cf::CtrlObjectParamSlots* self, int value, int type, int index) {
-    // Slot insertion: refuse when value already sits in one of the 9 slot
-    // words (arr1[3] + arr2[6]), then store it at the requested (type,
-    // index) slot, or the first free slot when index is -1. The tail reads
-    // go through a +8 base like the retail (p = &arr1[2]; p[4..7]).
-    const int* p = &self->arr1[2];
-    int found;
-    if (value == self->arr1[0]) found = 1;
-    else if (value == self->arr1[1]) found = 1;
-    else if (value == self->arr1[2]) found = 1;
-    else if (value == self->arr2[0]) found = 1;
-    else if (value == self->arr2[1]) found = 1;
-    else if (value == p[4]) found = 1;
-    else if (value == p[5]) found = 1;
-    else if (value == p[6]) found = 1;
-    else if (value == p[7]) found = 1;
-    else found = 0;
-    if (found != 0) return 0;
+    // Slot insertion: refuse when value is already in the block, then store
+    // it at the requested (type, index) slot, or the first free slot of that
+    // array when index is -1.
+    if (slotsContain(self, value)) return 0;
     if (type == 1) {
-        if (index == -1) {
-            for (int i = 0; i < 3; ++i) {
-                if (self->arr1[i] == 0) {
-                    self->arr1[i] = value;
-                    return 1;
-                }
-            }
-            return 0;
+        if (index != -1) {
+            if (self->arr1[index] != 0) return 0;
+            self->arr1[index] = value;
+            return 1;
         }
-        if (self->arr1[index] != 0) return 0;
-        self->arr1[index] = value;
-        return 1;
+        for (int i = 0; i < 3; ++i) {
+            if (self->arr1[i] == 0) {
+                self->arr1[i] = value;
+                return 1;
+            }
+        }
+        return 0;
     } else if (type == 2) {
-        if (index == -1) {
-            for (int i = 0; i < 6; ++i) {
-                if (self->arr2[i] == 0) {
-                    self->arr2[i] = value;
-                    return 1;
-                }
-            }
-            return 0;
+        if (index != -1) {
+            if (self->arr2[index] != 0) return 0;
+            self->arr2[index] = value;
+            return 1;
         }
-        if (self->arr2[index] != 0) return 0;
-        self->arr2[index] = value;
-        return 1;
+        for (int i = 0; i < 6; ++i) {
+            if (self->arr2[i] == 0) {
+                self->arr2[i] = value;
+                return 1;
+            }
+        }
+        return 0;
     }
     return 0;
 }
@@ -849,8 +848,7 @@ extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx) {
 }
 
 extern "C" int* CtrlObjectParam_GetSlotTableBase() {
-    extern unsigned long spCtrlObjectParamWork;
-    return reinterpret_cast<int*>(spCtrlObjectParamWork + 0x1f98);
+    return reinterpret_cast<int*>(partySlots());
 }
 
 void* CtrlObjectParam_GetItemSlotEntry(int idx) {
@@ -1429,44 +1427,7 @@ void CtrlObjectParam_RampArtsStatStep(u8* selfV, u16 valueArg) {
     param->field_00 = value;
     cf::CtrlObjectParamStats* other = reinterpret_cast<cf::CtrlObjectParamStats*>(
         self->mParam.CActorParam_getBattleParams());
-    // Field-by-field copy (retail does not struct-assign).
-    other->field_00 = param->field_00;
-    other->field_04 = param->field_04;
-    other->field_08 = param->field_08;
-    other->field_0C = param->field_0C;
-    other->field_10 = param->field_10;
-    other->field_14 = param->field_14;
-    other->field_18 = param->field_18;
-    other->field_1C = param->field_1C;
-    other->field_1E = param->field_1E;
-    other->field_20 = param->field_20;
-    other->field_24 = param->field_24;
-    other->field_28 = param->field_28;
-    other->field_2C = param->field_2C;
-    other->field_2E = param->field_2E;
-    other->field_30 = param->field_30;
-    other->field_32 = param->field_32;
-    other->field_34 = param->field_34;
-    other->field_36 = param->field_36;
-    other->field_38 = param->field_38;
-    other->field_3A = param->field_3A;
-    other->field_3C = param->field_3C;
-    other->field_40 = param->field_40;
-    other->field_44 = param->field_44;
-    other->field_48 = param->field_48;
-    other->field_4C = param->field_4C;
-    other->field_50 = param->field_50;
-    other->field_54 = param->field_54;
-    other->field_55 = param->field_55;
-    other->field_56 = param->field_56;
-    other->field_57 = param->field_57;
-    other->field_58 = param->field_58;
-    other->field_5C = param->field_5C;
-    // Tail word pairs (retail copies both words of each 8-byte unit at once).
-    other->field_60 = param->field_60;
-    other->field_68 = param->field_68;
-    other->field_70 = param->field_70;
-    other->field_74 = param->field_74;
+    *other = *param;
 }
 
 extern "C" void CtrlObjectParam_RaiseArtsLevelBy(cf::CtrlObjectParamEntry* self, int amount) {
@@ -1830,7 +1791,7 @@ extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* selfV, u32 value, u32 a, u
         u16 type = self->field_00[0];
         int found = 0;
         if (type < 9) {
-            found = isPartySlotMatch(type);
+            found = isPartyMember(type);
         }
         if (found == 0 && cf::CfGameManager::isResourceFlagSet(type) == 0) {
             // not a party member: skip the arts-change gate
@@ -2066,28 +2027,7 @@ extern "C" void CtrlObjectParam_RunPartyArtsFlow(cf::CtrlObjectParamEntry* self,
     v[0] = arg4;
     v[1] = arg5;
     if (self->field_00[0] < 9) {
-        // Unrolled party-membership probe over work+0x1F9C (9 row-id slots);
-        // value-merge form so the found flag lives in a register.
-        cf::CtrlObjectParamWork* tbl =
-            reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
-        // Party-membership probe over work+0x1F9C (retail unrolls this loop);
-        // no initializer so the found flag stays an uninit register like retail.
-        // NOTE: naming the slots pointer (int* slots = tbl->slots) defeats the
-        // unroll entirely - keep the member-access form.
-        int found;
-        if (self->field_00[0] == tbl->slotTable[0]) {
-            found = 1;
-        } else {
-            for (int i = 1; i < 9; ++i) {
-                if (self->field_00[0] == tbl->slotTable[i]) {
-                    found = 1;
-                    goto probed;
-                }
-            }
-            found = 0;
-        }
-    probed:
-        if (found == 0) {
+        if (!isPartyMember(self->field_00[0])) {
             if (cf::CfGameManager::isResourceFlagSet(self->field_00[0]) == 0) return;
         }
         if (self->field_00[0] == 3) {
@@ -2110,22 +2050,7 @@ extern "C" void CtrlObjectParam_BumpArtsCounter(cf::CtrlObjectParamEntry* self, 
     // frame counter below 0x1D - then bump the arts counter at +0x3534.
     u16 type = self->field_00[0];
     if (type >= 9 || arg4 == 0) return;
-    cf::CtrlObjectParamWork* tbl =
-        reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
-    int found;
-    if (type == tbl->slotTable[0]) {
-        found = 1;
-    } else {
-        for (int i = 1; i < 9; ++i) {
-            if (type == tbl->slotTable[i]) {
-                found = 1;
-                goto probed;
-            }
-        }
-        found = 0;
-    }
-probed:
-    if (!found) {
+    if (!isPartyMember(type)) {
         if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
     }
     if (self->field_00[0] == 3) {
@@ -2138,47 +2063,11 @@ probed:
 // Arts-change gate: when the character row id is a party member (or the
 // flag-bit test passes) and the sequence is past the 0x1D early frame,
 // write the arts-set counter at self+0x3534.
-//
-// Party-membership probe shared (inlined) by CtrlObjectParam_BumpArtsCounter / CtrlObjectParam_RunPartyArtsFlow /
-// CtrlObjectParam_WriteArtsCounter / CtrlObjectParam_WriteArtsSlotIn: the slot-table chain at work+0x1F9C with
-// the found flag in r0 and the second base materialized mid-chain.
-static inline int isPartySlotMatch(int type) {
-    cf::CtrlObjectParamWork* tbl =
-        reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
-    int* s = &tbl->slotTable[0];
-    int found;
-    if (type == s[0]) found = 1;
-    else if (type == s[1]) found = 1;
-    else if (type == s[2]) found = 1;
-    else if (type == s[3]) found = 1;
-    else if (type == s[4]) found = 1;
-    else if (type == s[5]) found = 1;
-    else if (type == s[6]) found = 1;
-    else if (type == s[7]) found = 1;
-    else found = 0;
-    return found;
-}
-
 void CtrlObjectParam_WriteArtsCounter(void* selfV, u16 arg2) {
     cf::CtrlObjectParamEntry* self = reinterpret_cast<cf::CtrlObjectParamEntry*>(selfV);
     u16 type = self->field_00[0];
     if (type >= 9 || arg2 == 0) return;
-    cf::CtrlObjectParamWork* tbl =
-        reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
-    int found;
-    if (type == tbl->slotTable[0]) {
-        found = 1;
-    } else {
-        for (int i = 1; i < 9; ++i) {
-            if (type == tbl->slotTable[i]) {
-                found = 1;
-                goto probed;
-            }
-        }
-        found = 0;
-    }
-probed:
-    if (!found) {
+    if (!isPartyMember(type)) {
         if (cf::CfGameManager::isResourceFlagSet(type) == 0) return;
     }
     if (self->field_00[0] == 3) {

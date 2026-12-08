@@ -14,13 +14,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 7004 |
 | extern "C" declarations (non-lbl_*, imports) | 2940 |
 | extern "C" definitions (forced names) | 1653 |
-| `self`/register-style params | 8085 |
+| `self`/register-style params | 8086 |
 | `void*` (params + locals) | 6014 |
 | raw pointer offset arithmetic | 1853 |
 | deref-through-cast arithmetic | 330 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
-| goto | 3246 |
+| goto | 3243 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -506,7 +506,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlMoveNpc.cpp | 10 | 2 | 0 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 16 | 7 | 57 | 43 | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 71 | 1 |
 | src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 27 | 8 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CtrlObjectParam.cpp | 14 | 35 | 64 | 105 | 3 | 0 | 0 | 0 | 19 | 0 | 0 | 0 | 32 | 1 |
+| src/kyoshin/cf/CtrlObjectParam.cpp | 14 | 35 | 65 | 105 | 3 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 32 | 1 |
 | src/kyoshin/cf/CtrlPc.cpp | 1 | 0 | 4 | 10 | 1 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -4493,13 +4493,13 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 14,
   "extern_c_nonlbl_def": 35,
-  "goto_count": 19,
+  "goto_count": 16,
   "init_side_effect": 0,
   "ptr_arith": 3,
   "ptr_sites": 32,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 64,
+  "self_params": 65,
   "void_ptr": 105
  },
  "src/kyoshin/cf/CtrlPc.cpp": {

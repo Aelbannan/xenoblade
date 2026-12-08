@@ -39,7 +39,6 @@ extern "C" {
     void CfObjectMove_setFlag6C9Bit0(void* obj, int flag);
     void setChildB59__(void* obj, s8 val);
     void CollObjStoreResIdRaw(void* obj, u16 param);
-    void CollObjSetupVecsState5(void* obj, void* pos, void* offset, float f);
     void UIWin_CreateTalkWin(u32 obj, const char* str, int flag);
     void UIWin_CreateEveTalkWin(u32 obj, const char* str);
     unsigned int UIWin_GetTimer();
@@ -1855,12 +1854,11 @@ int moveByOffset(VMThread* pThread, int handle) {
     float fDistX = (float)(s32)distX / 4096.0f;
     float fDistY = (float)(s32)distY / 4096.0f;
     if (obj) {
-        void* pos = (void*)(uintptr_t)obj->CfObject_getPosVector();
-        float x = *(float*)((u8*)pos + 0);
-        float y = *(float*)((u8*)pos + 4);
-        float z = *(float*)((u8*)pos + 8);
-        float offset[3] = { x, y + fDistY, z };
-        CollObjSetupVecsState5(obj, pos, offset, fDistX);
+        ml::CVec3* pos = obj->CfObject_getPosVector();
+        ml::CVec3 target;
+        target = *pos;
+        target.y += fDistY;
+        CollObjSetupVecsState5((cf::CfObjectColl*)obj, pos, &target, fDistX);
     }
     return 0;
 }

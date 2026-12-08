@@ -11,7 +11,7 @@ extern const float lbl_eu_80666910;
 extern const float lbl_eu_80666914;
 extern const float lbl_eu_80666928;
 
-namespace ml { struct CVec3; }
+#include "monolib/math/CVec3.hpp"
 
 // Presentation/event bitfield owned by CUICfManager (.sbss).
 
@@ -44,19 +44,11 @@ public:
     u32 field_0x94;
     u32 field_0x98;
     u32 field_0x9C;                    // packed resource id
-    u32 field_0xA0;                    // vec A word 0
-    u32 field_0xA4;                    // vec A word 1
-    u32 field_0xA8;                    // vec A word 2
-    u32 field_0xAC;                    // vec B word 0
-    u32 field_0xB0;                    // vec B word 1
-    u32 field_0xB4;                    // vec B word 2
+    ml::CVec3 mSegStart;               // 0xA0 segment / box corner A
+    ml::CVec3 mSegEnd;                 // 0xAC segment / box corner B
     float field_0xB8;
-    u32 field_0xBC;                    // vec A' word 0
-    u32 field_0xC0;                    // vec A' word 1
-    u32 field_0xC4;                    // vec A' word 2
-    u32 field_0xC8;                    // vec B' word 0
-    u32 field_0xCC;                    // vec B' word 1
-    u32 field_0xD0;                    // vec B' word 2
+    ml::CVec3 mLerpStart;              // 0xBC
+    ml::CVec3 mLerpEnd;                // 0xC8
     float field_0xD4;
     float field_0xD8;
     float field_0xDC;
@@ -76,13 +68,6 @@ public:
     u16 field_0x15C;
     u16 field_0x15E;
     u16 field_0x160;
-};
-
-// 12-byte packed vector block copied around by the copy helpers
-struct CollVec {
-    u32 w0;
-    u32 w4;
-    u32 w8;
 };
 
 // Stateless collision-implementation interface.
@@ -120,8 +105,21 @@ extern u8 lbl_eu_805287E0[];
 extern u8 lbl_eu_805287C0[];
 extern u8 lbl_eu_805287A0[];
 
+// Shape setup helpers defined in CfObjectColl.cpp (flat retail names).
+extern "C" {
+void CollObjSetupVecsState0(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+void CollObjSetupVecsState1(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+void CollObjSetupVecsState2(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+void CollObjSetupVecsState3(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+void CollObjSetupVecsState4(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+void CollObjSetupVecsState5(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 radius);
+void CollObjSetupVecsState6(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b,
+                            u16 p4, u16 p5, u16 p6, u16 p7, f32 radius);
+void CollObjSetupVecPair(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, f32 f1, f32 f2);
+}
+
 // Free collision helpers defined in CfObjectColl.cpp (real C++ linkage).
-void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, cf::CollVec* a,
+void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, ml::CVec3* a,
                                 const ml::CVec3* ext, f32 angle);
 void CollObjSetupRotBoxState5(cf::CfObjectColl* self, ml::CVec3* pos,
                               const ml::CVec3* ext, f32 angle);

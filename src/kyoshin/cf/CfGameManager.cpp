@@ -389,7 +389,6 @@ void CtrlObjectParam_CompactSlotArrays(u8* self);
 void CtrlObjectParam_RampEntryArtsLevel(void* self, u16 val);
 extern "C" void CtrlObjectParam_ApplyArtsRankUp(void* self, u32 value, u32 a, u32 b);
 void CtrlObjectParam_WriteArtsCounter(void* self, u16 arg2);
-extern "C" void CollObjSetupVecsState4(void* self, const void* pA, const void* pB, float f);
 void mineResetAll();
 void resetHelpManager(cf::CHelpManager* object);
 extern float lbl_eu_806669C8;
@@ -5596,7 +5595,7 @@ void cf::CfGameManager::func_80086778() {
         }
         if (fD > threshold) {
             ml::CVec3 v3c(v48.x, v48.y + fE, v48.z);
-            CollObjSetupVecsState4(obj, &v48, &v3c, fD);
+            CollObjSetupVecsState4((cf::CfObjectColl*)obj, &v48, &v3c, fD);
         } else {
             u32 raw121 = getBdatStringColumnValue(bdat, base + 0x121, row);
             float fD2 = (u16)raw121;

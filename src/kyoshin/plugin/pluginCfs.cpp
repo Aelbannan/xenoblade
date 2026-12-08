@@ -83,12 +83,6 @@ extern "C" {
     void resetPlayerEffectsA__Q22cf13CfGameManagerFv();
     // getGlobalWord64184Dup is declared as a static member in CfGameManager.hpp.
 
-    void CollObjSetupVecPair(void*, float, float, void*, void*);
-    void CollObjSetupVecsState6(void*, float, void*, void*, int, int, int, int);
-    void CollObjSetupVecsState0(void*, float*, float*, float);
-    void CollObjSetupVecsState2(void*, float*, float*, float);
-    void CollObjSetupVecsState3(void*, float*, float*, float);
-    void CollObjSetupVecsState1(void*, float, void*, void*);
     void resetFieldState__Q22cf13CfGameManagerFv();
     void resetControllerState__Q22cf13CfGameManagerFv();
     void syncFieldAndBattle__Q22cf13CfGameManagerFv();
@@ -237,11 +231,11 @@ int setMapJumpArea(VMThread* pThread) {
     cornerA.z = (float)(s32)aZ / 4096.0f;
     float warpH = (float)(s32)radius / 4096.0f;
 
-    cf::CfGameManager* mgr =
-        (cf::CfGameManager*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr =
+        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
-        CollObjSetupVecPair(mgr, warpH, 360.0f, &cornerB, &cornerA);
-        CollObjSetupVecsState1(mgr, warpH, &cornerMin, &cornerMax);
+        CollObjSetupVecPair(mgr, &cornerB, &cornerA, warpH, 360.0f);
+        CollObjSetupVecsState1(mgr, &cornerMin, &cornerMax, warpH);
 
         // Center of the min/max pair, duplicated, scaled, duplicated again.
         center.x = cornerMin.x + cornerMax.x;
@@ -254,14 +248,14 @@ int setMapJumpArea(VMThread* pThread) {
         scaledCopy = scaledV;
 
         // Party-position dispatch through CfGameManager vtable slot 0x9C.
-        ((cf::CfGameManagerVt158*)mgr)->setPos(&scaledCopy);
+        mgr->CfObject_setMoveTargetVec(&scaledCopy);
 
         CollObjSetResIdPairName(mgr, idA, idB, name);
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.
-        ((cf::CfGameManagerVt158*)mgr)->notifyPreload(flag != 0);
+        mgr->setPointEnabled(flag != 0);
 
-        ((CfGameManagerWarpView*)mgr)->warpFade = (float)(s32)fade;
+        mgr->field_0x148 = (float)(s32)fade;
     }
 
     // Called unconditionally.
@@ -373,18 +367,18 @@ int setMapJumpAreaBox(VMThread* pThread) {
     corners[1] = (float)(s32)highV[1] / 4096.0f;
     corners[2] = (float)(s32)highV[2] / 4096.0f;
 
-    cf::CfGameManager* mgr =
-        (cf::CfGameManager*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr =
+        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
-        CollObjSetupVecPair(mgr, 0.1f, 360.0f, &corners[3], &corners[3]);
-        CollObjSetupRotBoxFromAVec((cf::CfObjectColl*)mgr, (cf::CollVec*)&corners[6],
+        CollObjSetupVecPair(mgr, (const ml::CVec3*)&corners[3], (const ml::CVec3*)&corners[3], 0.1f, 360.0f);
+        CollObjSetupRotBoxFromAVec(mgr, (ml::CVec3*)&corners[6],
                                    (const ml::CVec3*)&corners[0], 0.0f);
         CollObjSetResIdPairName(mgr, ids[1], ids[0], name);
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.
-        ((cf::CfGameManagerVt158*)mgr)->notifyPreload(flag != 0);
+        mgr->setPointEnabled(flag != 0);
 
-        ((CfGameManagerWarpView*)mgr)->warpFade = (float)(s32)fade;
+        mgr->field_0x148 = (float)(s32)fade;
     }
 
     // Called unconditionally, even without a manager.
@@ -506,11 +500,11 @@ int setWarpArea(VMThread* pThread) {
                   (float)(s32)mid / 4096.0f;
     float warpH = (float)(s32)fw / 4096.0f;
 
-    cf::CfGameManager* mgr =
-        (cf::CfGameManager*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr =
+        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
-        CollObjSetupVecsState6(mgr, warpH, &cornerMin, &cornerMax, g0, g1, g2, g3);
-        CollObjSetupVecPair(mgr, warpH, 360.0f, &cornerB, &cornerA);
+        CollObjSetupVecsState6(mgr, &cornerMin, &cornerMax, g0, g1, g2, g3, warpH);
+        CollObjSetupVecPair(mgr, &cornerB, &cornerA, warpH, 360.0f);
 
         // Center of the min/max pair, duplicated, scaled, duplicated again.
         center.x = cornerMin.x + cornerMax.x;
@@ -525,9 +519,9 @@ int setWarpArea(VMThread* pThread) {
         CollObjSetResIdPairName(mgr, id0, id1, name);
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.
-        ((cf::CfGameManagerVt158*)mgr)->notifyPreload(flag != 0);
+        mgr->setPointEnabled(flag != 0);
 
-        ((CfGameManagerWarpView*)mgr)->warpFade = (float)(s32)fade;
+        mgr->field_0x148 = (float)(s32)fade;
     }
 
     cf::CfGameManager::queueBdatTextB(optC, optD, 4.0f);
@@ -571,14 +565,14 @@ int setMapPreloadArea(VMThread* pThread) {
     boxMin[2] = (float)(s32)fz1 / 4096.0f;
     float scale = (float)(s32)fw / 4096.0f;
 
-    cf::CfGameManager* mgr =
-        (cf::CfGameManager*)cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr =
+        (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
-        CollObjSetupVecsState0(mgr, boxMax, boxMin, scale);
+        CollObjSetupVecsState0(mgr, (const ml::CVec3*)boxMax, (const ml::CVec3*)boxMin, scale);
         CollObjSetResIdPairName(mgr, argA, argB, 0);
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.
-        ((cf::CfGameManagerVt158*)mgr)->notifyPreload(flag != 0);
+        mgr->setPointEnabled(flag != 0);
     }
 
     return 0;
@@ -687,17 +681,17 @@ int setEventArea(VMThread* pThread) {
     float top = (float)(s32)args[3] / 4096.0f;
     float bottom = (float)(s32)args[4] / 4096.0f;
 
-    void* mgr = cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr = (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
         ml::CVec3 pt;
         pt.x = box[0];
         pt.y = box[1] + bottom;
         pt.z = box[2];
-        CollObjSetupVecsState2(mgr, (float*)&pt, box, top);
+        CollObjSetupVecsState2(mgr, &pt, (const ml::CVec3*)box, top);
         CollObjSetResIdPathName(mgr, eventName, tag);
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.
-        ((cf::CfGameManagerVt158*)mgr)->notifyPreload(flag != 0);
+        mgr->setPointEnabled(flag != 0);
     }
 
     return 0;
@@ -781,13 +775,13 @@ int setTownArea(VMThread* pThread) {
     height = (float)(s32)fh / 4096.0f;
     topOff = (float)(s32)ft / 4096.0f;
 
-    void* mgr = cf::CfGameManager::createBdatCollisionObj();
+    cf::CfObjectColl* mgr = (cf::CfObjectColl*)cf::CfGameManager::createBdatCollisionObj();
     if (mgr != NULL) {
         // Struct copy from box then y-patch: reproduces retail's integer
         // lwz/stw bit-copy triple plus the lfs/fadds/stfs y update.
         ml::CVec3 pt = box;
         pt.y = pt.y + topOff;
-        CollObjSetupVecsState3(mgr, (float*)&box, (float*)&pt, height);
+        CollObjSetupVecsState3(mgr, &box, &pt, height);
 
         if (name != NULL) {
         // Declared highest-first: MWCC puts the first local at the top of
@@ -811,7 +805,7 @@ int setTownArea(VMThread* pThread) {
             b.len += extLen;
             d.len = strlen(b.buf);
             strcpy(d.buf, b.buf);
-            CollObjSetNameSlot((cf::CfObjectColl*)mgr, d.buf, 0);
+            CollObjSetNameSlot(mgr, d.buf, 0);
 
             // Second tag: name + (ext + 3)
             ext += 3;
@@ -822,14 +816,14 @@ int setTownArea(VMThread* pThread) {
             a.len += extLen;
             d.len = strlen(a.buf);
             strcpy(d.buf, a.buf);
-            CollObjSetNameSlot((cf::CfObjectColl*)mgr, d.buf, 1);
+            CollObjSetNameSlot(mgr, d.buf, 1);
         } else {
-            CollObjSetNameSlot((cf::CfObjectColl*)mgr, name, 0);
-            CollObjSetNameSlot((cf::CfObjectColl*)mgr, name, 1);
+            CollObjSetNameSlot(mgr, name, 0);
+            CollObjSetNameSlot(mgr, name, 1);
         }
 
         // Preload notifier dispatch through CfGameManager vtable slot 0x158.
-        ((cf::CfGameManagerVt158*)mgr)->notifyPreload(flag != 0);
+        mgr->setPointEnabled(flag != 0);
     }
 
     return 0;

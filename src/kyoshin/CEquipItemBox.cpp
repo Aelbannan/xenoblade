@@ -516,11 +516,11 @@ cat2:
         break;
     case 2:
         sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
-        sortEIBByNameKey(); sortEIBByNameMode(1);
+        sortEIBByAttLev(); sortEIBByNameMode(1);
         break;
     case 3:
         sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByProg();
-        sortEIBByNameKey69(); sortEIBByNameMode(1);
+        sortEIBByGrdRate(); sortEIBByNameMode(1);
         break;
     case 4:
         sortEIBByProg(); sortEIBByVf30(); sortEIBFlagDesc();
@@ -539,37 +539,37 @@ cat48:
     sortEIBByFlags();
     switch (page) {
     case 0:
-        sortEIBByNm17(1); sortEIBByNm17(2); sortEIBByNm17(3);
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByNm72();
+        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
         break;
     case 1:
-        sortEIBByNm17(1); sortEIBByNm17(2); sortEIBByNm17(3);
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByNm7A();
+        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmEth();
         break;
     case 2:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByNm72();
-        sortEIBByNm17(3); sortEIBByNm17(2); sortEIBByNm17(1);
+        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+        sortEIBByArmType(3); sortEIBByArmType(2); sortEIBByArmType(1);
         break;
     case 3:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByNm72();
-        sortEIBByNm17(3); sortEIBByNm17(1); sortEIBByNm17(2);
+        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+        sortEIBByArmType(3); sortEIBByArmType(1); sortEIBByArmType(2);
         break;
     case 4:
-        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByNm72();
-        sortEIBByNm17(2); sortEIBByNm17(1); sortEIBByNm17(3);
+        sortEIBFlagAsc(); sortEIBByVf30(); sortEIBByArmPhy();
+        sortEIBByArmType(2); sortEIBByArmType(1); sortEIBByArmType(3);
         break;
     case 5:
-        sortEIBByNm17(1); sortEIBByNm17(2); sortEIBByNm17(3);
-        sortEIBByNm72(); sortEIBFlagAsc(); sortEIBByVf30();
-        sortEIBByNm82();
+        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        sortEIBByArmPhy(); sortEIBFlagAsc(); sortEIBByVf30();
+        sortEIBByEvaRate();
         break;
     case 6:
-        sortEIBByNm17(1); sortEIBByNm17(2); sortEIBByNm17(3);
-        sortEIBByNm72(); sortEIBByVf30(); sortEIBFlagDesc();
+        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagDesc();
         break;
     case 7:
-        sortEIBByNm17(1); sortEIBByNm17(2); sortEIBByNm17(3);
-        sortEIBByNm72(); sortEIBByVf30(); sortEIBFlagAsc();
+        sortEIBByArmType(1); sortEIBByArmType(2); sortEIBByArmType(3);
+        sortEIBByArmPhy(); sortEIBByVf30(); sortEIBFlagAsc();
         break;
     case 8:
     case 9:
@@ -587,45 +587,45 @@ cat3:
         break;
     case 2:
         sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
-        sortEIBByNm00(2); sortEIBByNm00(0); sortEIBByNm00(1);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(0); sortEIBBySkillAttach(1);
         break;
     case 3:
         sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
-        sortEIBByNm00(1); sortEIBByNm00(0); sortEIBByNm00(2);
+        sortEIBBySkillAttach(1); sortEIBBySkillAttach(0); sortEIBBySkillAttach(2);
         break;
     case 4:
         sortEIBGridByCat(cat); sortEIBByVf90(); sortEIBByVf08();
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         break;
     case 5:
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBByNm58(1);
+        sortEIBBySkillCategory(1);
         break;
     case 6:
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBByNm58(2);
+        sortEIBBySkillCategory(2);
         break;
     case 7:
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBByNm58(3);
+        sortEIBBySkillCategory(3);
         break;
     case 8:
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBByNm58(4);
+        sortEIBBySkillCategory(4);
         break;
     case 9:
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBByNm58(5);
+        sortEIBBySkillCategory(5);
         break;
     case 10:
-        sortEIBByNm00(2); sortEIBByNm00(1); sortEIBByNm00(0);
+        sortEIBBySkillAttach(2); sortEIBBySkillAttach(1); sortEIBBySkillAttach(0);
         sortEIBByVf90(); sortEIBByVf08(); sortEIBGridByCat(cat);
-        sortEIBByNm58(6);
+        sortEIBBySkillCategory(6);
         break;
     case 11:
         sortEIBByCount();
@@ -692,7 +692,7 @@ u32 CEquipItemGrid::calcEIBCountKey(CItemInstance* item) {
 // name-guess: CEquipItemGrid::getEIBJewelKey
 // Dead-stripped from retail (no .text): its two bdat column names "rankType"
 // and "jwl_slot" survive in the unit's string pool between calcEIBCountKey's
-// "money" and sortEIBByNm58's "category". Sort key over the item's rank type
+// "money" and sortEIBBySkillCategory's "category". Sort key over the item's rank type
 // and its gem-slot count.
 u32 CEquipItemGrid::getEIBJewelKey(CItemInstance* item) {
     u32 word = item->word;
@@ -775,7 +775,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
 }
 
 // Bubble-sort the this entries ascending by the item record's +4 flag
-// halfword (sort key). Sibling of sortEIBByNm82's name-byte sort.
+// halfword (sort key). Sibling of sortEIBByEvaRate's name-byte sort.
 void CEquipItemGrid::sortEIBByFlags() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
@@ -848,11 +848,9 @@ void CEquipItemGrid::sortEIBByVf08() {
     }
 }
 
-// Bubble-sort the this entries so items whose name byte (bdat lookup at
-// pattern offset 0x58 of the vf54 key) equals the search key float to the
-// front (ascending equality flag). The key is the item impl's slot-0x54
-// value; the 3-temp copy swap matches sortEIBByNm17's shape.
-void CEquipItemGrid::sortEIBByNm58(int param) {
+// Bubble-sort so items whose skill (vf54) has BTL_skilllist "category" ==
+// param move to the front (ascending equality flag).
+void CEquipItemGrid::sortEIBBySkillCategory(int param) {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -862,10 +860,10 @@ void CEquipItemGrid::sortEIBByNm58(int param) {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
             u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf54((CItemData*)objA);
             u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf54((CItemData*)objB);
-            u8 nameA = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyA);
-            u8 nameB = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyB);
-            u32 eqA = (u32)((u8)nameA == param);
-            u32 eqB = (u32)((u8)nameB == param);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "category", (u16)keyB);
+            u32 eqA = (u32)(valA == param);
+            u32 eqB = (u32)(valB == param);
             if (eqA < eqB) {
                 CEquipItemData v;
                 CEquipItemData u;
@@ -880,10 +878,9 @@ void CEquipItemGrid::sortEIBByNm58(int param) {
     }
 }
 
-// Bubble-sort the this entries so items whose name byte (bdat lookup at the
-// base pattern of the vf54 key) equals the search key float to the front.
-// Sibling of sortEIBByNm58 with a different name-pattern offset.
-void CEquipItemGrid::sortEIBByNm00(int param) {
+// Bubble-sort so items whose skill (vf54) has BTL_skilllist "attach" ==
+// param move to the front (ascending equality flag).
+void CEquipItemGrid::sortEIBBySkillAttach(int param) {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -893,10 +890,10 @@ void CEquipItemGrid::sortEIBByNm00(int param) {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
             u32 keyA = CItem_initItemImplInstances((CItemData*)objA)->vf54((CItemData*)objA);
             u32 keyB = CItem_initItemImplInstances((CItemData*)objB)->vf54((CItemData*)objB);
-            u8 nameA = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyA);
-            u8 nameB = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyB);
-            u32 eqA = (u32)((u8)nameA == param);
-            u32 eqB = (u32)((u8)nameB == param);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spBtlSkillListFileData, "attach", (u16)keyB);
+            u32 eqA = (u32)(valA == param);
+            u32 eqB = (u32)(valB == param);
             if (eqA < eqB) {
                 CEquipItemData v;
                 CEquipItemData u;
@@ -1061,9 +1058,9 @@ void CEquipItemGrid::sortEIBByNameMode(u32 mode) {
     }
 }
 
-// Bubble-sort the this entries ascending by the item name-byte key from
-// BdatGetU8Direct's bdat lookup (u8 compare). Same 3-temp chained copy swap.
-void CEquipItemGrid::sortEIBByNameKey() {
+// Bubble-sort descending by the weapon's ITM_wpnlist "att_lev".
+void CEquipItemGrid::sortEIBByAttLev() {
+    void* wpn;
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -1071,11 +1068,11 @@ void CEquipItemGrid::sortEIBByNameKey() {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 gA = (u32)::cf::CfBdat::spItmWpnListFileData;
-            u8 nameA = BdatGetU8Direct((const void*)gA, "att_lev", (u16)BdatGetItemId(objA->word >> 20));
-            u32 gB = (u32)::cf::CfBdat::spItmWpnListFileData;
-            u8 nameB = BdatGetU8Direct((const void*)gB, "att_lev", (u16)BdatGetItemId(objB->word >> 20));
-            if ((u8)nameA < (u8)nameB) {
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 levA = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objA->word >> 20));
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 levB = BdatGetU8Direct(wpn, "att_lev", (u16)BdatGetItemId(objB->word >> 20));
+            if (levA < levB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;
@@ -1089,39 +1086,9 @@ void CEquipItemGrid::sortEIBByNameKey() {
     }
 }
 
-// Bubble-sort the this entries ascending by the item name-byte key from
-// BdatGetU8Direct's bdat lookup (u8 compare, name pattern offset 0x69). Same
-// 3-temp chained copy swap.
-void CEquipItemGrid::sortEIBByNameKey69() {
-    CEquipItemData* a;
-    for (u16 i = 0; i < count - 1; i++) {
-        int swapped = 0;
-        for (u16 j = 0; j < count - 1 - i; j++) {
-            a = &mItems[j];
-            CEquipItemData* b = &mItems[j + 1];
-            CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
-            CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u32 gA = (u32)::cf::CfBdat::spItmWpnListFileData;
-            u8 nameA = BdatGetU8Direct((const void*)gA, "grd_rate", (u16)BdatGetItemId(objA->word >> 20));
-            u32 gB = (u32)::cf::CfBdat::spItmWpnListFileData;
-            u8 nameB = BdatGetU8Direct((const void*)gB, "grd_rate", (u16)BdatGetItemId(objB->word >> 20));
-            if ((u8)nameA < (u8)nameB) {
-                CEquipItemData tC;
-                CEquipItemData tB;
-                CEquipItemData tA;
-                copyEIBItemRet(&tA, a);
-                copyEIBItem(a, copyEIBItemRet(&tB, b));
-                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
-                swapped = 1;
-            }
-        }
-        if (swapped == 0) break;
-    }
-}
-
-// Bubble-sort the this entries ascending by the item name-byte key from
-// BdatGetU8Direct's bdat lookup at name pattern offset 0x72 (u8 compare).
-void CEquipItemGrid::sortEIBByNm72() {
+// Bubble-sort descending by the weapon's ITM_wpnlist "grd_rate".
+void CEquipItemGrid::sortEIBByGrdRate() {
+    void* wpn;
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -1129,11 +1096,11 @@ void CEquipItemGrid::sortEIBByNm72() {
             CEquipItemData* b = &mItems[j + 1];
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
-            u16 kindA = BdatGetItemId(objA->word >> 20);
-            u16 kindB = BdatGetItemId(objB->word >> 20);
-            u8 nameA = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
-            u8 nameB = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindB);
-            if ((u8)nameA < (u8)nameB) {
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 levA = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objA->word >> 20));
+            wpn = ::cf::CfBdat::spItmWpnListFileData;
+            u8 levB = BdatGetU8Direct(wpn, "grd_rate", (u16)BdatGetItemId(objB->word >> 20));
+            if (levA < levB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;
@@ -1147,9 +1114,8 @@ void CEquipItemGrid::sortEIBByNm72() {
     }
 }
 
-// Bubble-sort the this entries ascending by the item name-byte key from
-// BdatGetU8Direct's bdat lookup at name pattern offset 0x7A (u8 compare).
-void CEquipItemGrid::sortEIBByNm7A() {
+// Bubble-sort descending by the armour's ITM_equiplist "arm_phy".
+void CEquipItemGrid::sortEIBByArmPhy() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -1159,9 +1125,9 @@ void CEquipItemGrid::sortEIBByNm7A() {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->word >> 20);
             u16 kindB = BdatGetItemId(objB->word >> 20);
-            u8 nameA = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
-            u8 nameB = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindB);
-            if ((u8)nameA < (u8)nameB) {
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_phy", kindB);
+            if (valA < valB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;
@@ -1175,11 +1141,8 @@ void CEquipItemGrid::sortEIBByNm7A() {
     }
 }
 
-// Bubble-sort the this entries so that items whose name byte matches the
-// search key float to the front (ascending equality flag, u8 name lookup at
-// pattern offset 0x17). The equality is evaluated via a subtraction so MWCC
-// emits the cntlzw/srwi 0-or-1 idiom for both sides.
-void CEquipItemGrid::sortEIBByNm17(int key) {
+// Bubble-sort descending by the armour's ITM_equiplist "arm_eth".
+void CEquipItemGrid::sortEIBByArmEth() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -1189,10 +1152,38 @@ void CEquipItemGrid::sortEIBByNm17(int key) {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->word >> 20);
             u16 kindB = BdatGetItemId(objB->word >> 20);
-            u8 nameA = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", kindA);
-            u8 nameB = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type", kindB);
-            u32 eqA = (u32)((u8)nameA == key);
-            u32 eqB = (u32)((u8)nameB == key);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_eth", kindB);
+            if (valA < valB) {
+                CEquipItemData tC;
+                CEquipItemData tB;
+                CEquipItemData tA;
+                copyEIBItemRet(&tA, a);
+                copyEIBItem(a, copyEIBItemRet(&tB, b));
+                copyEIBItem(b, copyEIBItemRet(&tC, &tA));
+                swapped = 1;
+            }
+        }
+        if (swapped == 0) break;
+    }
+}
+
+// Bubble-sort so armour whose ITM_equiplist "arm_type" == key moves to the
+// front (ascending equality flag).
+void CEquipItemGrid::sortEIBByArmType(int key) {
+    for (u16 i = 0; i < count - 1; i++) {
+        int swapped = 0;
+        for (u16 j = 0; j < count - 1 - i; j++) {
+            CEquipItemData* a = &mItems[j];
+            CEquipItemData* b = &mItems[j + 1];
+            CItemInstance* objA = (CItemInstance*)CItem_kindPtr(cat, a->unk0);
+            CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
+            u16 kindA = BdatGetItemId(objA->word >> 20);
+            u16 kindB = BdatGetItemId(objB->word >> 20);
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "arm_type", kindB);
+            u32 eqA = (u32)(valA == key);
+            u32 eqB = (u32)(valB == key);
             if (eqA < eqB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
@@ -1207,9 +1198,8 @@ void CEquipItemGrid::sortEIBByNm17(int key) {
     }
 }
 
-// Bubble-sort the this entries descending by the item name lookup byte
-// (name pattern offset 0x82; swap when the left name byte is larger).
-void CEquipItemGrid::sortEIBByNm82() {
+// Bubble-sort ascending by the armour's ITM_equiplist "eva_rate".
+void CEquipItemGrid::sortEIBByEvaRate() {
     for (u16 i = 0; i < count - 1; i++) {
         int swapped = 0;
         for (u16 j = 0; j < count - 1 - i; j++) {
@@ -1219,9 +1209,9 @@ void CEquipItemGrid::sortEIBByNm82() {
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(cat, b->unk0);
             u16 kindA = BdatGetItemId(objA->word >> 20);
             u16 kindB = BdatGetItemId(objB->word >> 20);
-            u8 nameA = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
-            u8 nameB = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindB);
-            if ((u8)nameA > (u8)nameB) {
+            u8 valA = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindA);
+            u8 valB = BdatGetU8Direct(::cf::CfBdat::spItmEquipListFileData, "eva_rate", kindB);
+            if (valA > valB) {
                 CEquipItemData tC;
                 CEquipItemData tB;
                 CEquipItemData tA;

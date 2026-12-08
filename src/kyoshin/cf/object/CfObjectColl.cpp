@@ -140,8 +140,8 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* ob
             self->field_0x150 = lbl_eu_80666910;
         } else {
             self->field_0x150 = VecMath_SegmentParam(
-                *reinterpret_cast<const ml::CVec3*>(&self->field_0xA0),
-                *reinterpret_cast<const ml::CVec3*>(&self->field_0xAC),
+                self->mSegStart,
+                self->mSegEnd,
                 *obj->CfObject_getPosVector());
         }
     }
@@ -161,50 +161,24 @@ extern "C" void copyCollPosition__Q22cf12CfObjectCollFv(cf::CfObjectColl* self, 
     self->CfObject_setMoveTargetVec((const ml::CVec3*)&self->mPos3C);
 }
 
-// Pointers stay non-const: retail interleaves loads with stores (aliasing).
-// Locals declared in store order to steer MWCC's register coloring.
-extern "C" void CollObjSetupVecsState5(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    u32 v4 = a->w4;
-    u32 v0 = a->w0;
-    self->field_0xA4 = v4;
-    u32 t0 = b->w0;
-    self->field_0xA0 = v0;
-    u32 v8 = a->w8;
-    u32 t4 = b->w4;
-    u32 t8 = b->w8;
-    self->field_0xA8 = v8;
-    self->field_0xAC = t0;
-    self->field_0xB0 = t4;
-    self->field_0xB4 = t8;
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 4 / state 5.
+extern "C" void CollObjSetupVecsState5(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float val) {
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 5;
 }
 
-// Refresh resource through slot 0x9C, then copy both vector blocks, stamp the
-// state words, stash four halfwords and reset +0x154 / raise flag bit 0.
-// Pointers stay non-const: retail interleaves loads with the self stores.
-// Residual (open-item): fully matched except MWCC hoists the sdata2 `lfs` of
-// lbl_eu_80666910 to the head of the tail load group and pairs each remaining
-// load with its store; retail keeps program order (b0, a8, b4, b8) and batches
-// all four stores after the lfs. Every source lever tried (const-ness, locals
-// vs direct statements, decl-order permutations, volatile reads) either
-// regresses or leaves the shape unchanged.
-extern "C" void CollObjSetupVecsState6(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b,
+// Two-point shape with four extra halfwords: like state 5, plus the +0x154
+// timer reset and flag bit 0.
+extern "C" void CollObjSetupVecsState6(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b,
                    u16 p4, u16 p5, u16 p6, u16 p7, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    // Pointers stay non-const: retail interleaves loads with the self stores.
-    u32 v0 = a->w0;
-    self->field_0xA4 = a->w4;
-    u16 flg = self->field_0x158;
-    self->field_0xA0 = v0;
-    self->field_0xAC = b->w0;
-    flg |= 1;
-    float def = lbl_eu_80666910;
-    self->field_0xA8 = a->w8;
-    self->field_0xB0 = b->w4;
-    self->field_0xB4 = b->w8;
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 6;
@@ -212,56 +186,29 @@ extern "C" void CollObjSetupVecsState6(cf::CfObjectColl* self, cf::CollVec* a, c
     self->field_0x15C = p4;
     self->field_0x15E = p7;
     self->field_0x160 = p6;
-    self->field_0x154 = def;
-    self->field_0x158 = flg;
+    self->field_0x154 = lbl_eu_80666910;
+    self->field_0x158 |= 1;
 }
 
-// Refresh resource through virtual slot 0x9C, copy both 12-byte vector blocks
-// into +0xA0..+0xB4, stamp state words 0x94=1/0x98=5 and raise bit 0 of the
-// flag halfword at +0x158.
-// Pointers stay non-const: const lets MWCC treat the vector loads as invariant
-// and batch them ahead of every self store, which retail never does.
-// Residual: retail schedules the flag's `ori` one slot later (after the
-// b->w0 load); every source shape tried yields ori at the first free ALU slot
-// and base-grouped loads (open-item packet in session notes).
-extern "C" void CollObjSetupVecsState1(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    u32 v0 = a->w0;
-    u32 v4 = a->w4;
-    self->field_0xA4 = v4;
-    u16 flg = self->field_0x158;
-    flg |= 1;
-    self->field_0xA0 = v0;
-    u32 t0 = b->w0;
-    u32 v8 = a->w8;
-    u32 t4 = b->w4;
-    u32 t8 = b->w8;
-    self->field_0xA8 = v8;
-    self->field_0xAC = t0;
-    self->field_0xB0 = t4;
-    self->field_0xB4 = t8;
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 5 / state 1.
+extern "C" void CollObjSetupVecsState1(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float val) {
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
     self->field_0xB8 = val;
     self->field_0x98 = 5;
     self->field_0x94 = 1;
-    self->field_0x158 = flg;
+    self->field_0x158 |= 1;
 }
 
-// Copy two 12-byte vector blocks into the object and store the pair of
-// scalars, after refreshing the packed resource through virtual slot 0x9C.
-extern "C" void CollObjSetupVecPair(cf::CfObjectColl* self, cf::CollVec* vecA, cf::CollVec* vecB, float f1, float f2) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)vecA);
-    u32 t = vecA->w0;
-    self->field_0xC0 = vecA->w4;
-    u32 bw0 = vecB->w0;
-    self->field_0xBC = t;
-    u32 bw4 = vecB->w4;
+// Store the lerp endpoint pair and its two scalars after refreshing through
+// vtable slot 0x9C.
+extern "C" void CollObjSetupVecPair(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float f1, float f2) {
+    self->CfObject_setMoveTargetVec(a);
+    self->mLerpStart = *a;
+    self->mLerpEnd = *b;
     self->field_0xD4 = f1;
-    u32 aw8 = vecA->w8;
-    u32 bw8 = vecB->w8;
-    self->field_0xC4 = aw8;
-    self->field_0xC8 = bw0;
-    self->field_0xCC = bw4;
-    self->field_0xD0 = bw8;
     self->field_0x148 = f2;
 }
 
@@ -275,18 +222,12 @@ extern "C" void CollObjSetupVecPair(cf::CfObjectColl* self, cf::CollVec* vecA, c
 // matrix at +0xF0 using the translation from A, raise flag bit 0 and stamp
 // 0x98=3 / 0x94=1. Pointers stay non-const: retail reloads A's words between
 // the two block copies, which requires potential aliasing.
-void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, cf::CollVec* a, const ml::CVec3* ext,
+void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, ml::CVec3* a, const ml::CVec3* ext,
                    float angle) {
-    u32 v0 = a->w0;
-    self->field_0xA4 = a->w4;
-    self->field_0xA0 = v0;
-    self->field_0xA8 = a->w8;
-    u32 t0 = a->w0;
-    self->field_0xB0 = a->w4;
-    self->field_0xAC = t0;
-    self->field_0xB4 = a->w8;
+    self->mSegStart = *a;
+    self->mSegEnd = *a;
     self->field_0xB8 = lbl_eu_80666910;
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
+    self->CfObject_setMoveTargetVec(a);
     Mtx& m = self->field_0xF0;
     self->field_0xD8 = -ext->x;
     self->field_0xDC = lbl_eu_80666910;
@@ -309,10 +250,9 @@ void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, cf::CollVec* a, const ml
     m[2][1] = lbl_eu_80666910;
     m[2][2] = c;
     m[2][3] = lbl_eu_80666910;
-    ml::CVec3* pos = reinterpret_cast<ml::CVec3*>(a);
-    m[0][3] = pos->x;
-    m[1][3] = pos->y;
-    m[2][3] = pos->z;
+    m[0][3] = a->x;
+    m[1][3] = a->y;
+    m[2][3] = a->z;
     PSMTXInverse(m, m);
     self->field_0x98 = 3;
     self->field_0x94 = 1;
@@ -323,8 +263,8 @@ void CollObjSetupRotBoxFromAVec(cf::CfObjectColl* self, cf::CollVec* a, const ml
 // +0x150 and write the result through the out pointer.
 void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* self) {
     float s = self->field_0x150;
-    ml::CVec3* b = reinterpret_cast<ml::CVec3*>(&self->field_0xC8);
-    ml::CVec3* a = reinterpret_cast<ml::CVec3*>(&self->field_0xBC);
+    ml::CVec3* b = &self->mLerpEnd;
+    ml::CVec3* a = &self->mLerpStart;
     ml::CVec3 diff = *b - *a;
     ml::CVec3 step = diff * s;
     out->set(step + *a);
@@ -334,8 +274,7 @@ void CollObjLerpVecPair(ml::CVec3* out, cf::CfObjectColl* self) {
 // by-value helper so MWCC materializes the intermediate copy like retail.
 static ml::CVec3 CollVecSum(cf::CfObjectColl* self) {
     ml::CVec3 out;
-    ml::CVec3::add(out, *reinterpret_cast<ml::CVec3*>(&self->field_0xA0),
-                        *reinterpret_cast<ml::CVec3*>(&self->field_0xAC));
+    ml::CVec3::add(out, self->mSegStart, self->mSegEnd);
     return out;
 }
 
@@ -355,59 +294,34 @@ extern "C" void CollObjScaledVecSum(ml::CVec3* out, cf::CfObjectColl* self) {
     }
 }
 
-// Copy two 12-byte vector blocks into the 0xA0/0xAC region, store the scalar,
-// then stamp the state marker words at 0x94/0x98.
-extern "C" void CollObjSetupVecsState0(cf::CfObjectColl* self, const cf::CollVec* a, const cf::CollVec* b, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    // Retail interleaves each load with the following store instead of
-    // batching all six loads up front.
-    u32 v0 = a->w0;
-    u32 v4 = a->w4;
-    self->field_0xA4 = v4;
-    u32 t0 = b->w0;
-    self->field_0xA0 = v0;
-    self->field_0xA8 = a->w8;
-    self->field_0xAC = t0;
-    self->field_0xB0 = b->w4;
-    self->field_0xB4 = b->w8;    self->field_0xB8 = val;
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 4 / state 0.
+extern "C" void CollObjSetupVecsState0(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float val) {
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
+    self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 0;
 }
 
-// Copy two 12-byte vector blocks into the 0xA0/0xAC region, store the scalar,
-// then stamp the state marker words at 0x94/0x98.
-// Pointers stay non-const: retail interleaves each load with the following
-// store, which requires potential aliasing between self and a/b.
-extern "C" void CollObjSetupVecsState2(cf::CfObjectColl* self, cf::CollVec* a, cf::CollVec* b, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    u32 v0 = a->w0;
-    u32 v4 = a->w4;
-    self->field_0xA4 = v4;
-    u32 t0 = b->w0;
-    self->field_0xA0 = v0;
-    u32 t1 = b->w4;
-    u32 t8 = b->w8;
-    u32 v8 = a->w8;
-    self->field_0xA8 = v8;
-    self->field_0xAC = t0;
-    self->field_0xB0 = t1;
-    self->field_0xB4 = t8;
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 4 / state 2.
+extern "C" void CollObjSetupVecsState2(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float val) {
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 2;
 }
 
-// Retail's parameter copies are `mr r30,r4` / `mr r31,r5`, and the r30 block
-// feeds 0xA0/0xA4/0xA8: the A vector is the second parameter, B the third.
-extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* self, cf::CollVec* a, const cf::CollVec* b, float val) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    u32 v0 = a->w0;
-    self->field_0xA4 = a->w4;
-    self->field_0xA0 = v0;
-    self->field_0xA8 = a->w8;
-    self->field_0xAC = b->w0;
-    self->field_0xB0 = b->w4;
-    self->field_0xB4 = b->w8;
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 4 / state 3.
+extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float val) {
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 3;
@@ -417,7 +331,7 @@ extern "C" void CollObjSetupVecsState3(cf::CfObjectColl* self, cf::CollVec* a, c
 // 0xD8 block, build a Y-rotation matrix at +0xF0 (angle scaled to FIdx space),
 // invert it in place, then stamp the state words 0x98=3 / 0x94=5.
 void CollObjSetupRotBoxState5(cf::CfObjectColl* self, ml::CVec3* pos, const ml::CVec3* ext, float angle) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
+    self->CfObject_setMoveTargetVec(pos);
     Mtx& m = self->field_0xF0;
     ml::CVec3 e;
     e.x = ext->x;
@@ -452,23 +366,13 @@ void CollObjSetupRotBoxState5(cf::CfObjectColl* self, ml::CVec3* pos, const ml::
     self->field_0x94 = 5;
 }
 
-// Reset the +0x154 default, refresh the resource via virtual slot 0x9C, then
-// copy two 12-byte vector blocks into the 0xA0/0xAC region with marker 4/4.
-// The B block's words go straight into their destination stores so their
-// webs are born after the A block's loads: naming them as locals instead
-// swaps the tail r3/r6 allocation. Load order, store positions, size (172B)
-// and relocs all match retail exactly. Direct stores here are the shape
-// that reproduces the original register assignment.
-extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* self, cf::CollVec* a, const cf::CollVec* b, float val) {
+// Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
+// the radius, then stamp shape 4 / state 4.
+extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* self, const ml::CVec3* a, const ml::CVec3* b, float val) {
     self->field_0x154 = lbl_eu_80666910;
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)a);
-    u32 v0 = a->w0;
-    self->field_0xA4 = a->w4;
-    self->field_0xA0 = v0;
-    self->field_0xA8 = a->w8;
-    self->field_0xAC = b->w0;
-    self->field_0xB0 = b->w4;
-    self->field_0xB4 = b->w8;
+    self->CfObject_setMoveTargetVec(a);
+    self->mSegStart = *a;
+    self->mSegEnd = *b;
     self->field_0xB8 = val;
     self->field_0x98 = 4;
     self->field_0x94 = 4;
@@ -481,7 +385,7 @@ extern "C" void CollObjSetupVecsState4(cf::CfObjectColl* self, cf::CollVec* a, c
 // the matrix block, which keeps both translation stores alive.
 void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos, const ml::CVec3* ext,
                    float angle) {
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)pos);
+    self->CfObject_setMoveTargetVec(pos);
     Mtx& m = self->field_0xF0;
     ml::CVec3 e;
     e.x = ext->x;

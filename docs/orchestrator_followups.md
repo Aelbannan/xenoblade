@@ -1300,3 +1300,22 @@ What stage 3 leaves, and why:
   follow from those). `applyConfig` was really `configDecrement`. Rows 10-13 step the other way in
   both configIncrement and configDecrement, which is what retail does. The option tables are five
   file-static arrays pooled off one base (`sOptionCatMsg` .. `sOptionBclnVisible`).
+- CEquipItemBox sorts (2026-12-09): the two ITM_wpnlist sorts are `sortEIBByAttLev`/`sortEIBByGrdRate`
+  (column names from the strings). They match once the table pointer goes through a `void* wpn`
+  local that is reloaded before each BdatGetU8Direct call (retail loads spItmWpnListFileData twice).
+  Also renamed: SkillCategory/SkillAttach (BTL_skilllist), ArmPhy/ArmEth/ArmType/EvaRate
+  (ITM_equiplist). CItemBoxGrid's SortGridByKindName/Alt are the same att_lev/grd_rate sorts and
+  still use fake u32 casts; rename and apply the same shape there next.
+- CfObjectColl (2026-12-09): 0xA0..0xD0 are `ml::CVec3 mSegStart, mSegEnd; f32; ml::CVec3 mLerpStart,
+  mLerpEnd` (the `CollVec` view is gone). The CollObjSetup* family takes `const ml::CVec3*`
+  (const lets the scheduler hoist the b-loads as retail does) and copies with the implicit
+  memberwise assignment (lwz/stw; CVec3's copy ctor would use lfs/stfs). Callers in pluginCfs,
+  CfGameManager and ocUnit now use the header declarations instead of local `void*` decls;
+  ocUnit's moveByOffset matched as `CVec3 target; target = *pos; target.y += d;`. Open: `__dt`
+  stores CfObjectColl's own vtable (lbl_eu_80528600, this TU's .data) but the class is
+  `__declspec(novtable)`, so the real vtable has to be emitted here first.
+- Checkpoint baseline (2026-12-09): report_last.json had not been accepted since 2026-12-06, so the
+  first checkpoint after it reported the already-allowed LOSTs `Coli_WalkReport` (VT-COLIMAN, above)
+  and the weak `~CScnItem` copy in CScnItemCameraNw4r (CScnItem stage 1). Accepted with this
+  checkpoint; both stay on the regain list. land's last_snapshot was also stale; this landing used a
+  HEAD-tree snapshot via `--baseline`.

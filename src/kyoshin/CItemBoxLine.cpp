@@ -64,7 +64,6 @@ extern "C" void CItemBlock_setCount(s32);
 #include "kyoshin/KyoshinHeap.hpp"
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 extern "C" u32 CItemBlock_countEmpty(u8);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
 u32 ItemBoxLine_CalcCountKey(void*, unsigned int);

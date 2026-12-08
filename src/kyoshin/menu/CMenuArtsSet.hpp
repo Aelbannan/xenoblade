@@ -937,7 +937,6 @@ extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dest, void
 // OnFileEvent imports: mem-region resize / font / layout-text helpers
 // (retail emits the unmangled names at the call sites).
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 // Arts-slot re-arm ctor (CtrlObjectParam.cpp; plain-C retail symbol).
 extern "C" void __ct__8009F8B8(void* self);
 // Actor-param refresh + player resolution tail of artsClaimSlot.

@@ -31,7 +31,6 @@ extern "C" u32 func_801392C0();
 extern "C" void setItemBoxVtxColor(void*, u32, const void*);
 // 9-byte flag-record builder: (out, unused, data) - param2 is never read in
 // retail (callers pass the item-box pointer through it).
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 int IsSkillItem(void*);
 extern "C" u32 isItemBoxType9Flagged(void*);
 

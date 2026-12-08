@@ -389,7 +389,6 @@ void GridSubMenu_GetCursorPos(void*, CItemBoxGridSubMenu*);
 extern "C" void CItemBlock_setFlag120EC(u8, u32);
 void* CItemBlock_getPtr20E8(void);
 extern "C" void CItemBlock_setCount(int);
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);
 
 
 extern "C" void copyVEC3(void*, const void*);

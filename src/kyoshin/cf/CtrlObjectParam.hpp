@@ -103,26 +103,17 @@ extern "C" void evtInitDataTable(CEventDataTable* self);                    // C
 
 namespace cf {
 
-    // -- 32-byte sub-struct entry (getSubStruct / getShortAt1C / getByteE4) --
-    struct CtrlObjectParamSubEntry {
-        u8  unk_00[0x10];        // 0x00..0x0F
-        s16 shortArr[8];         // 0x10..0x1F  - accessed at work+0x1C = entry[0].shortArr
-    };
-
-    // -- Opaque data block with sub-entries (getSubStruct, getShortAt1C, getByteE4) --
+    // -- Method view of the character entry used by the equip setters and
+    //    getShortAt1C (same layout prefix as CtrlObjectParamEntry).
     struct CtrlObjectParamData {
-        u16                      field_00;               // 0x00..0x01  (u16 type tag read by CtrlObjectParam_SetEquipSlot4)
-        u8                       unk_02[0x0A];           // 0x02..0x0B
-        CtrlObjectParamSubEntry  entries[6];            // 0x0C..0xCB  (6?32=192)
-        u8                       unk_CC[0x18];           // 0xCC..0xE3
-        u8                       field_E4;               // 0xE4
+        u16  field_00;           // 0x00 (row type id, read by CtrlObjectParam_SetEquipSlot4)
+        u8   unk_02[0x1A];       // 0x02..0x1B
+        s16  shortArr[6];        // 0x1C..0x27 (equip slot ids)
 
-        CtrlObjectParamSubEntry* getSubStruct(unsigned long index);
         void setArgType2(void* arg);
         void setArgType3(void* arg);
         void setArgType5(void* arg);
         long getShortAt1C(unsigned long index);
-        u8 getByteE4();
     };
 
     // -- Swap view (swapIntFields): int arrays at +4 and +16 -----------------
@@ -288,21 +279,43 @@ namespace cf {
         u8  unk_C0[4];
     };  // total 0xC4
 
-    // 0xC0-byte display/flags area inside the work entry.
-    struct CtrlObjectParamDisplayArea {
-        u8   unk_00[0xAC];       // 0x28..0xD3 (unrecovered bytes)
-        s16  displayD4;          // 0xD4 (display value)
-        s16  displayD6;          // 0xD6 (display value)
-        u8   unk_0E[0xE];        // 0xD8..0xE5 (unrecovered bytes)
-        u16  flagsE6;            // 0xE6 (item flags)
-    };  // 0xC0
+    // -- Per-equip-slot stats block (CtrlObjectParamEntry::stats, filled by
+    // CtrlObjectParam_RefreshEquipSlotBlock, returned by GetArtsStatsRow). f32
+    // fields come from the u32->f64->f32 conversions, s16/u16 from column
+    // lookups, bytes from byte columns.
+    struct CtrlObjectParamArtsBlock {
+        f32  field_00;   // +0x00
+        f32  field_04;   // +0x04
+        f32  field_08;   // +0x08
+        s16  field_0C;   // +0x0C
+        s16  field_0E;   // +0x0E
+        u16  field_10;   // +0x10
+        u16  field_12;   // +0x12
+        u16  field_14;   // +0x14
+        u16  field_16;   // +0x16
+        u16  field_18;   // +0x18
+        u16  field_1A;   // +0x1A
+        u8   field_1C;   // +0x1C (stb)
+        u8   field_1D;   // +0x1D (stb)
+        u16  field_1E;   // +0x1E (sth; item flags on the arts slot [5])
+    };  // 0x20
+
+    // Equip ids and their stats blocks as one run (CtrlObjectParamEntry +0x1C):
+    // the view GetArtsStatsRow indexes from a shortArr pointer.
+    struct CtrlObjectParamEquipStats {
+        s16 items[6];                        // +0x00 (entry +0x1C)
+        CtrlObjectParamArtsBlock stats[6];   // +0x0C (entry +0x28)
+    };
 
     struct CtrlObjectParamEntry {
         u16  field_00[7];        // 0x00..0x0D (per-slot header words; [0] = row type id)
         s16  field_0E[6];        // 0x0E..0x19 (equip slot ids)
         u8   unk_1A[2];          // 0x1A..0x1B
         s16  shortArr[6];        // 0x1C..0x27 (equip slot ids; [5] = arts item)
-        CtrlObjectParamDisplayArea display;  // 0x28..0xE7
+        // One stats block per equip slot (shortArr[i] -> stats[i]); slot 5 (arts
+        // item) carries the display values (+0x0C/+0x0E), the current arts row
+        // key (+0x1C, GetCurrentRowKey) and the item flags (+0x1E).
+        CtrlObjectParamArtsBlock stats[6];   // 0x28..0xE7
         // Eight 0x49-stride arts rows live inside this area: a u16 id pair at
         // +0xE8 and a byte flag at +0x119 are copied between two rows.
         struct ArtsRowArea {
@@ -435,27 +448,6 @@ namespace cf {
         u32  field_74;   // +0x74
     };
 
-    // -- CtrlObjectParam_RefreshEquipSlotBlock view: 0x20-byte arts/equip write block --------------
-    // Written at &arr[index*0x20 + 0xC] (the r31 base of the retail). f32
-    // fields come from the u32->f64->f32 conversions, s16/u16 from column
-    // lookups, bytes from byte columns.
-    struct CtrlObjectParamArtsBlock {
-        f32  field_00;   // +0x00
-        f32  field_04;   // +0x04
-        f32  field_08;   // +0x08
-        s16  field_0C;   // +0x0C
-        s16  field_0E;   // +0x0E
-        u16  field_10;   // +0x10
-        u16  field_12;   // +0x12
-        u16  field_14;   // +0x14
-        u16  field_16;   // +0x16
-        u16  field_18;   // +0x18
-        u16  field_1A;   // +0x1A
-        u8   field_1C;   // +0x1C (stb)
-        u8   field_1D;   // +0x1D (stb)
-        u16  field_1E;   // +0x1E (sth)
-        u8   field_1F;   // +0x1F
-    };
 
     // -- CtrlObjectParam_RefreshEquipSlotBlock view: item instance word (arts id in bits 15..5) -----
     // The retail extracts (word0 >> 5) & 0x7FF from the first word.

@@ -1349,3 +1349,19 @@ What stage 3 leaves, and why:
 - Open: `CtrlObjectParamArtsList` {head, bound} is a second view of `CtrlObjectParamArtsSlot`; merge them and
   type the `void*` list parameters in code_800A75FC. CreateRegions' second/third blocks equal
   Reset78Stage/Reset58Stage bodies (defined later in the TU, so they cannot be inline calls as written).
+
+## CfResReloadImpl split (2026-12-09)
+
+- Retail `kyoshin/cf/CfResReloadImpl.cpp` covered two TUs. The second starts at `getReloadParam0` (US
+  text 0x8016F2E0) and now lives in `kyoshin/cf/code_8016F2E0.cpp` (real name unknown). Evidence: the
+  class functions never touch the `sReload*` .sbss globals and every later function does. The .sdata2
+  pool repeats 0.0f/1.0f/2.0f across an 8-aligned boundary at 0x806676B0 (MWCC dedups within a TU). JP
+  has a TU-local `@stringBase0` at .rodata 0x804FE970, the second half's string block. The trailing
+  sinit and the .ctors entry belong to the second TU.
+- Both pools now come from literals in source order (no `lbl_eu_8066769x/6Bx/6Cx` externs). The weather
+  column table `lbl_eu_80531068` = {"", "wind_M", "wind_D", "wind_E", "wind_N", NULL} is defined just
+  before `updateReloadP1`, so its short literals follow the floats in .sdata2. The old
+  `const double ... = 0x4330000000000000ll` definitions had wrong values (an integer converted to a
+  double); they are gone.
+- Open: `code_8016F2E0` keeps `mw_version="GC/3.0a5.2"` (loadReloadInfo store order). Check whether the
+  class TU still needs it now that the TUs are separate.

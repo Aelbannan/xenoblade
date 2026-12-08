@@ -40,6 +40,7 @@
 #include "monolib/core/CPadManager.hpp"
 
 #include <string.h>
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // DrawInfo helper (retail mangled name SetWideLocAdjust__FPQ34nw4r3lyt8DrawInfo).
 
@@ -57,7 +58,6 @@ void* CtrlObjectParam_InitEquipSlots(cf::CtrlObjectParamInit* p);
 int CMenuGCItem_IsActive();
 void CtrlObjectParam_ClearItemSlotsBitmap();
 extern "C" u32 CItemBlock_countKindSlots(u16 kind);
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* entry);
 
 // Global data imports (MWCC does not mangle global-scope data names).
 extern u32 lbl_eu_80664C10;              // game-clear state word (.sbss)

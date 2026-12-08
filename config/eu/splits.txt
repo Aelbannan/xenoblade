@@ -628,9 +628,14 @@ kyoshin/cf/CfResObjImpl.cpp:
 	.text       start:0x8016DB4C end:0x8016E11C
 
 kyoshin/cf/CfResReloadImpl.cpp:
-	extab       start:0x8000E0F0 end:0x8000E1D0
-	extabindex  start:0x80029290 end:0x800293E0
-	.text       start:0x8016E11C end:0x80170104
+	extab       start:0x8000E0F0 end:0x8000E180
+	extabindex  start:0x80029290 end:0x80029368
+	.text       start:0x8016E11C end:0x8016F2E0
+
+kyoshin/cf/code_8016F2E0.cpp:
+	extab       start:0x8000E180 end:0x8000E1D0
+	extabindex  start:0x80029368 end:0x800293E0
+	.text       start:0x8016F2E0 end:0x80170104
 	.ctors      start:0x804FA028 end:0x804FA02C
 
 kyoshin/cf/CfMapEffectManager.cpp:

@@ -568,7 +568,8 @@ config.libs = [
             Object(Matching, "kyoshin/realtimeevt/CREvtMem.cpp"),
             Object(NonMatching, "kyoshin/cf/CTaskREvtSequence.cpp"),
             Object(Matching, "kyoshin/cf/CfResObjImpl.cpp"),
-            Object(NonMatching, "kyoshin/cf/CfResReloadImpl.cpp", mw_version="GC/3.0a5.2"),  # retail loadReloadInfo struct-copy store order (stfs f0 first) only matches under GC/3.0a5.2; Wii/1.1 hoists the last-load store (sth r3) first
+            Object(NonMatching, "kyoshin/cf/CfResReloadImpl.cpp", mw_version="GC/3.0a5.2"),
+            Object(NonMatching, "kyoshin/cf/code_8016F2E0.cpp", mw_version="GC/3.0a5.2"),  # retail loadReloadInfo struct-copy store order (stfs f0 first) only matches under GC/3.0a5.2; Wii/1.1 hoists the last-load store (sth r3) first
             Object(NonMatching, "kyoshin/cf/CfMapEffectManager.cpp"),
             Object(NonMatching, "kyoshin/cf/object/CfObjectActor.cpp"),
             Object(NonMatching, "kyoshin/realtimeevt/CREvtModel.cpp"),

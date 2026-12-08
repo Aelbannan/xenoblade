@@ -26,5 +26,7 @@ extern "C" u32 CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList*
 extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, void* data, u32 index, u32 value);
 extern "C" void* CtrlObjectParam_GetCharEntry(u32 idx);
 extern "C" void* CtrlObjectParam_GetArtsStatsRow(void* rows, u32 index);
+// Current arts row key of a character entry (stats[5] +0x1C).
+extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* entry);
 extern "C" int* CtrlObjectParam_GetSlotTableBase();
 void CtrlObjectParam_SyncParamFromActor(void* self);

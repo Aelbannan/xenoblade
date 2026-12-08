@@ -254,7 +254,6 @@ int Col6_ScanItemSlots_D310();
 void Col6_ReserveBoxSlot_D3A0();
 int UIWin_CreateCol6Check();
 void UIWin_CreateItemMulti(u32, u32, u32, u32, u32, u32, u32, u32, u32);
-u32 CtrlObjectParam_GetCurrentRowKey(void*);
 
 void CItemBlock_setCount(s32 value);
 
@@ -303,6 +302,7 @@ void refreshQuestContent(CQuestWindow* self);
 }
 
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // Retail .sbss pointer (global-scope data symbols are not mangled by MWCC).
 // The object is the real CQuestWindow; isQuestWindowOpen reads its +0xDA byte.

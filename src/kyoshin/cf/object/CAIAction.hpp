@@ -199,7 +199,6 @@ extern "C" int canAIUseArts(void* party, u32 arg);
 extern "C" int lookupArtsParamById(void* artsSet, int idx);
 int isPcEffectSlotActive(int idx);
 u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 u16 CItem_getNameIdFromFam(u16 value);   // CItem.cpp
 extern "C" u32 getBdatStringColumnValue(void* table, const char* col, s32 index = 0); // canonical ocBdat.hpp form; default keeps 2-arg call sites compiling
@@ -296,6 +295,7 @@ extern "C" void* findObjB28ById(s32);
 extern "C" void* findBattleStatusEntry(void*, u32);
 
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 extern "C" int rand(void);
 extern "C" f32 CREvtLight_DistToTarget(void*, void*);
 extern "C" int CREvtLight_AngleState(void*, void*);

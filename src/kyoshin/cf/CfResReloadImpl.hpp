@@ -243,12 +243,6 @@ void CfObjectMove_setRegionAttached(void* parent, int flag);
 extern "C" void ColiNodeSetWord0Rebuild(u8* subObj, u8* handle);
 // CfObjectMove_setAnimModeArgs is owned by kyoshin/cf/object/CfObjectMove.hpp.
 
-// Scene/manager globals read by advanceReload.
-// .sdata2 floats used by advanceReload / reloadInRange.
-extern float lbl_eu_8066769C;
-extern float lbl_eu_806676A0;
-extern float lbl_eu_806676CC;
-extern const double lbl_eu_806676D0;
 
 char* CfRes_getEntryPtrCol0(int arg);
 int CfRes_tryResolveType0(int a, int b, int c);
@@ -271,31 +265,13 @@ extern "C" void CfObjectMove_resetMoveSpeed(cf::CfObjectMove* player);
 // Flag words defined in CUICfManager.cpp (.sbss); read by tryResolveReloadSlot30 /
 // getReloadDelay.
 extern u32 gmPauseFlags;
-// Delay/timer floats (.sdata2) selected by getReloadDelay.
-extern float lbl_eu_806676B4;
-extern float lbl_eu_806676B8;
-// More .sdata2 constants used by tickReloadState / seedReloadTmr / runReloadMain.
-extern float lbl_eu_806676A4;    // vtable-slot-0x168 float arg
-extern float lbl_eu_806676A8;    // CfObjectMove_setMoveSpeedGated restore-heal float
-// 2^52 conversion constant: u16 -> float via the double-magic trick (retail
-// references the named .sdata2 double; a direct (f32) cast would pool a
-// TU-local constant instead). const -> readonly sdata2 pool.
-extern const double lbl_eu_806676C0;
-extern float lbl_eu_806676BC;    // MenuSnd_PushSlotVolume_896C second float arg
 
 // Secondary-interface vtable stored at +0x10 by the constructor (.data).
 // Typed-object declaration (CHelp pattern): the ctor stores &symbol.
 extern cf::CfResReloadImplVtbl lbl_eu_80530FF0;
-// Delay/timer float seeded by the constructor (.sdata2). const -> readonly
-// sdata2 pool: lets MWCC hoist the lfs above the member stores (CArtsInfo
-// pattern).
-extern const float lbl_eu_80667698;
 
 // BDAT table pointer and cached row index read by testReloadSub / updateReloadP1.
 extern u32 gCurFldMapRow;     // cached BDAT row index (read as u16)
-// Column-name string block base and pointer table used with getBdatStringColumnValue.
-extern char lbl_eu_80503140[];
-extern char* lbl_eu_80531068[];
 
 // Reload-state globals owned by this unit (.sbss / .sdata2). Global-scope
 // declarations keep the retail symbol names unmangled.

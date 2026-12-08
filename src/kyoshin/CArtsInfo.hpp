@@ -113,7 +113,6 @@ extern "C" void CArtsInfo_DotToCommaDE(CArtsInfo*, u32, char*);
 extern "C" void SplitU32ToS16s(void*, u32);
 // setGXColorS10 is declared once with C++ linkage in kyoshin/CTitle.hpp.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*); // character-data category
 // Shared retail declaration (same signature as CItemBoxGrid.hpp - MWCC
 // rejects differing extern "C" redeclarations as illegal overloading).
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);

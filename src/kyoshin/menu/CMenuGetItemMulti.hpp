@@ -143,6 +143,7 @@ extern u32 gmPauseFlags;
 // GetItemMulti_ShowIdCategoryPanes's description/rank text lookups (.sbss).
 
 #include "kyoshin/CTaskGame.hpp"
+#include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 
 // Minimal view of the CfGameManager fields Term's action-source teardown
 // touches (the full class exposes these offsets as byte arrays).
@@ -191,7 +192,6 @@ void* findObjectById(int id);
 // Character-record lookup helpers (GetItemMulti_ShowCat13's category-13 display):
 // CtrlObjectParam_GetCharEntry fetches the manager object for a slot id, and
 // CtrlObjectParam_GetCurrentRowKey reads the character index from it.
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void* mgr);
 // Active-character id read off the slot-manager object
 // (GetItemMulti_ShowEquipped's equipped-item window scaling).
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void* mgr);

@@ -188,7 +188,6 @@ struct ArtsSelModeTbl {
 
 
 // refreshHelpText / refreshPaneTextures imports (unmangled retail names)
-u32 CtrlObjectParam_GetCurrentRowKey(void*); // character-data category
 void* CItem_kindPtr(u32 index);
 // CUIBattleManager.hpp only declares this as a friend; re-declare at file scope.
 void* UIBattleFindSysTimg(const char* name);

@@ -1052,16 +1052,23 @@ kyoshin/cf/CfResObjImpl.cpp:
 	.sdata        start:0x806623d0 end:0x806623e0
 	.sdata2        start:0x80667690 end:0x80667698
 kyoshin/cf/CfResReloadImpl.cpp:
-	extab       start:0x8000E0F0 end:0x8000E1D0
-	extabindex  start:0x80029290 end:0x800293E0
-	.text       start:0x8016E11C end:0x80170104
-	.ctors      start:0x804FA028 end:0x804FA02C
-
-	.data        start:0x80530fc0 end:0x80531080
-	.rodata        start:0x80503128 end:0x80503230
+	extab       start:0x8000E0F0 end:0x8000E180
+	extabindex  start:0x80029290 end:0x80029368
+	.text       start:0x8016E11C end:0x8016F2E0
+	.data        start:0x80530fc0 end:0x80531068
+	.rodata        start:0x80503128 end:0x80503140
 	.sdata      start:0x806623E0 end:0x806623E8
+	.sdata2     start:0x80667698 end:0x806676B0
+
+kyoshin/cf/code_8016F2E0.cpp:
+	extab       start:0x8000E180 end:0x8000E1D0
+	extabindex  start:0x80029368 end:0x800293E0
+	.text       start:0x8016F2E0 end:0x80170104
+	.ctors      start:0x804FA028 end:0x804FA02C
+	.data        start:0x80531068 end:0x80531080
+	.rodata        start:0x80503140 end:0x80503230
 	.sbss        start:0x80664278 end:0x80664290
-	.sdata2     start:0x80667698 end:0x80667700
+	.sdata2     start:0x806676B0 end:0x80667700
 kyoshin/cf/CfMapEffectManager.cpp:
 	extab       start:0x8000E1D0 end:0x8000E23C
 	extabindex  start:0x800293E0 end:0x80029464

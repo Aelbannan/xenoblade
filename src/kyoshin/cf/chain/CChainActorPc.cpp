@@ -118,7 +118,6 @@ void CChainActorPc::detach() {
 
 // External declarations used by setChainMode
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern int CtrlObjectParam_GetCurrentRowKey(void*);
 extern u8* getListB28();
 extern float calcBattleDamage(int, u8*, int);
 

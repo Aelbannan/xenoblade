@@ -817,7 +817,6 @@ extern "C" CSysWinScenarioLog* __ct__CSysWinScenarioLog(CSysWinScenarioLog* _thi
 // Scenario-log unit imports (SysWinLog_ScanDeviceOwners / SysWinLog_CheckOpenGate / SysWinLog_BuildLayout /
 // SysWinLog_OpenContent / SysWinLog_SweepSlotPressure). Retail-unmangled C-ABI symbols.
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 CtrlObjectParam_GetCurrentRowKey(void*);                       // character-data category
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);               // BDAT row count
 #include "kyoshin/cf/CtrlRemoteApi.hpp"         // message-count lookup
 // BdatGetU16Direct / BdatGetPtrDirect return wider-than-u16 values in retail; the

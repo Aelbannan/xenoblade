@@ -108,9 +108,6 @@ static inline bool isPartyMember(int type) {
 // CtrlObjectParam_RecollectArtsRows (init helper) -- defined later in this TU, called by CtrlObjectParam_ActivateActorOwner.
 extern "C" void CtrlObjectParam_RecollectArtsRows(cf::CtrlObjectParamActorOwner* self);
 
-// CtrlObjectParam_RecollectArtsRows (init helper) -- defined later in this TU, called by CtrlObjectParam_ActivateActorOwner.
-extern "C" void CtrlObjectParam_RecollectArtsRows(cf::CtrlObjectParamActorOwner* self);
-
 // CtrlObjectParam_ResetWorkBuffer (work-buffer reset) -- defined later in this TU.
 void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work);
 
@@ -757,11 +754,15 @@ void CtrlObjectParam_ResetWorkBuffer(cf::CtrlObjectParamWork* work) {
     memset(reinterpret_cast<u8*>(work) + 0x48, 0, 8);
     memset(work->bitmap_1FFC, 0, sizeof(work->bitmap_1FFC));
     memset(work->bitmap_3866, 0, sizeof(work->bitmap_3866));
-    for (u32 i = 0; i < 14; ++i) {
+    for (int i = 0; i < 14; ++i) {
+        // Row id, then the six equip slots' item ids and their s16 pairs.
+        work->entries[i].field_00[0] = 0;
+        for (int j = 0; j < 6; ++j) {
+            work->entries[i].field_00[j + 1] = 0;
+            work->entries[i].field_0E[j] = 0;
+        }
+        for (int j = 0; j < 6; ++j) work->entries[i].shortArr[j] = -1;
         cf::CtrlObjectParamEntry* e = &work->entries[i];
-        for (u32 j = 0; j < 7; ++j) e->field_00[j] = 0;
-        for (u32 j = 0; j < 6; ++j) e->field_0E[j] = 0;
-        for (u32 j = 0; j < 6; ++j) e->shortArr[j] = -1;
         memset(&e->display, 0, sizeof(e->display));
     }
     for (u32 i = 0; i < 0x3E8; ++i) {
@@ -785,21 +786,14 @@ void CtrlObjectParam_ClearItemSlotsBitmap() {
     memset(reinterpret_cast<cf::CtrlObjectParamWork*>(work)->bitmap_1FFC, 0, 0x186A);
 }
 
-extern "C" char* func_8009EB2C(u16 arg1, u16 arg2, const char* srcStr) {
-    // Copy the 36-byte header block forward, write the two s16 ids, then
-    // strncpy the caller's string into the (already copied) source area.
-    // The copy goes through a u32-first view so the whole block copies as
-    // words (retail lwz 0->36 then word pairs); a plain struct assign emits
-    // lha/sth for the s16 pair at +0/+2 (0x70 vs retail 0x68).
+extern "C" char* func_8009EB2C(s16 arg1, s16 arg2, const char* srcStr) {
+    // Save the current block to copyDst, then write the two ids and the
+    // caller's name.
     cf::CtrlObjectParamWork* work =
         reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork);
-    struct CopyWords {
-        u32 field_00;
-        char str[0x20];
-    };
-    *(CopyWords*)&work->copyDst = *(CopyWords*)&work->copy;
-    work->copy.field_02 = arg1;
-    work->copy.field_00 = arg2;
+    work->copyDst = work->copy;
+    work->copy.ids.field_02 = arg1;
+    work->copy.ids.field_00 = arg2;
     return strncpy(work->copy.str, srcStr, 0x1f);
 }
 
@@ -1902,9 +1896,7 @@ void CtrlObjectParam_AdjustPartyArtsLevel(cf::CtrlObjectParamEntry* self, int* v
 // parameter) and switches the base values from 100/100 to 125/125.
 void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
                               int unkArg4, int unkArg5, int flag) {
-    u32 rowOff = (u16)rowIndex * 0x3DD4;
-    u32 work = spCtrlObjectParamWork;
-    void* lookup = reinterpret_cast<void*>(work + rowOff + 0x7724);
+    void* lookup = reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex].artsGroups;
     *outB = 100;
     *outA = 100;
     if (flag != 0) {
@@ -1924,15 +1916,17 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
     if (Counter_TestBit(lookup, 0x88) && gameState == 4) {
         *outA += IdTable_SumValues((CUnkObj8025FB10*)lookup, 0x88);
     }
-    u8* entryBase = reinterpret_cast<u8*>(spCtrlObjectParamWork + rowOff);
-    if (isBattleStatusActive(entryBase + 0x4374, 0xB7)) {
+    // Battle-state status table of the row's CActorParam (its CBattleState
+    // base at mParam+8).
+    u8* entryBase = reinterpret_cast<u8*>(&reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex]);
+    if (isBattleStatusActive(entryBase + 0x184, 0xB7)) {
         cf::CBattleStateEntry* entry = reinterpret_cast<cf::CBattleStateEntry*>(
-            findBattleStatusEntry(entryBase + 0x4374, 0xB7));
+            findBattleStatusEntry(entryBase + 0x184, 0xB7));
         *outA += entry->unk10;
     }
-    if (isBattleStatusActive(entryBase + 0x4374, 0xB8)) {
+    if (isBattleStatusActive(entryBase + 0x184, 0xB8)) {
         cf::CBattleStateEntry* entry = reinterpret_cast<cf::CBattleStateEntry*>(
-            findBattleStatusEntry(entryBase + 0x4374, 0xB8));
+            findBattleStatusEntry(entryBase + 0x184, 0xB8));
         *outB += entry->unk10;
     }
 }
@@ -2353,8 +2347,10 @@ void CtrlObjectParam_RefreshAllEquipImpls() {
         p += (u16)row * 0x3DD4;
         vp = reinterpret_cast<cf::CtrlObjectParamEquipRow*>(p + 0x41F0);
         for (j = 0; j <= 5; ++j) {
+            // Element reference for the test; the call re-reads the slot.
+            s16& slot = vp->shortArr[0];
             inst = 0;
-            if (reinterpret_cast<cf::CtrlObjectParamEquipRowSlots*>(vp)->entries[0] > -1) {
+            if (slot > -1) {
                 inst = CItem_kindPtr(
                     (u32)j > 4 ? 2 : j + 4,
                     vp->shortArr[0]);
@@ -2382,8 +2378,11 @@ extern "C" u32 CtrlObjectParam_FindCharByItemInst(void* arg) {
                         reinterpret_cast<u8*>(spCtrlObjectParamWork) +
                         (u16)*(u32*)(slots + (i << 2)) * 0x3DD4 + 0x41F0);
                 for (int j = 0; j <= 5; ++j) {
+                    // Element reference for the test; the call re-reads the slot
+                    // (same shape as CtrlObjectParam_ResolveEquipItem).
+                    s16& slot = row->shortArr[j];
                     void* inst = 0;
-                    if (row->shortArr[j] > -1) {
+                    if (slot > -1) {
                         inst = CItem_kindPtr((u32)j > 4 ? 2 : j + 4, row->shortArr[j]);
                     }
                     if (inst == arg) {
@@ -2470,22 +2469,19 @@ extern "C" void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* 
     best->field_00 = 0xAAAA;
     memset(best->data, 0, 0xC);
     if (best->field_04 != need) {
-        cf::CtrlObjectParamArtsNode* node = reinterpret_cast<cf::CtrlObjectParamArtsNode*>(
-            reinterpret_cast<u8*>(best) + (need << 5));
-        node->field_20 = 0x1111;
-        node->field_24 = best->field_04 - need - 1;
-        node->field_28 = reinterpret_cast<u32>(best);
+        // The surplus starts right after best's header and its `need` slots.
+        cf::CtrlObjectParamArtsListEntry* node = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(
+            reinterpret_cast<u8*>(best) + (need << 5) + 0x20);
+        node->field_00 = 0x1111;
+        node->field_04 = best->field_04 - need - 1;
+        node->prev = reinterpret_cast<u32>(best);
         cf::CtrlObjectParamArtsListEntry* oldNext = best->next;
-        node->field_2C = reinterpret_cast<u32>(oldNext);
-        // Advance to the split node's entry (tag address); the same variable
-        // is reassigned so MWCC overwrites the register (retail addi rX,rX,0x20).
-        node = reinterpret_cast<cf::CtrlObjectParamArtsNode*>(
-            reinterpret_cast<u8*>(node) + 0x20);
+        node->next = oldNext;
         if (oldNext != 0) {
             oldNext->prev = reinterpret_cast<u32>(node);
         }
         best->field_04 = need;
-        best->next = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(node);
+        best->next = node;
     }
     return reinterpret_cast<u8*>(best) + 0x20;
 }
@@ -2535,43 +2531,32 @@ extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32
     return reinterpret_cast<u8*>(node) + 0x20;
 }
 
-// -- CtrlObjectParam_MergeArtsListNode (us-800a4094) -------------------------------------------
-// Arts-list merge: locate the 0xAAAA node whose data area (+0x20) is the
-// caller's target pointer, validate the list through a second walk (unknown
-// tags trigger the CtrlObjectParam_ScanArtsListRows row-scan abort), then re-tag the node
-// 0x1111 and fold its adjacent 0x1111 neighbours' counts into it.
 // Walk the arts list looking for the 0xAAAA row whose data area (+0x20) is
-// target; retail inlines this walker, materializing the result at each exit.
-// Walk the arts list looking for the 0xAAAA row whose data area (+0x20) is
-// target; retail inlines this walker, materializing the result at each exit.
+// target (inlined into MergeArtsListNode and WriteArtsListEntry).
 static inline bool findArtsNode(cf::CtrlObjectParamArtsList* list, void* target) {
-    // Same walker idiom as CtrlObjectParam_WriteArtsListEntry: switch over the row tag.
-    int found = 0;
     cf::CtrlObjectParamArtsListEntry* e = list->head;
     while (e != 0) {
         u16 type = e->field_00;
         u8* dataArea = (u8*)&e->data[4];
         switch (type) {
         case 0x1111:
-            goto advance;
+            break;
         case 0xAAAA:
-            if (dataArea == reinterpret_cast<u8*>(target)) {
-                found = 1;
-                goto done;
-            }
-            goto advance;
+            if (dataArea == target) return true;
+            break;
         default:
-            found = 0;
-            goto done;
+            return false;
         }
-    advance:
         e = e->next;
     }
-    found = 0;
-done:
-    return found != 0;
+    return false;
 }
 
+// -- CtrlObjectParam_MergeArtsListNode (us-800a4094) -------------------------------------------
+// Arts-list merge: locate the 0xAAAA node whose data area (+0x20) is the
+// caller's target pointer, validate the list through a second walk (unknown
+// tags trigger the CtrlObjectParam_ScanArtsListRows row-scan abort), then re-tag the node
+// 0x1111 and fold its adjacent 0x1111 neighbours' counts into it.
 extern "C" void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list, void* target) {
     if (target == 0) return;
     if (!findArtsNode(list, target)) return;
@@ -2667,38 +2652,15 @@ extern "C" u32 CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList*
 
 extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, void* target,
                              u32 index, u32 value) {
-    // Walk the arts list for an 0xAAAA row whose data area (+0x20) is the
-    // target; write value into row->data[index] and re-verify the row tag.
-    int found = 0;
-    cf::CtrlObjectParamArtsListEntry* e = list->head;
-    while (e != 0) {
-        u16 type = e->field_00;
-        u8* dataArea = (u8*)&e->data[4];
-        switch (type) {
-        case 0x1111:
-            goto advance;
-        case 0xAAAA:
-            if (dataArea == target) {
-                found = 1;
-                goto done;
-            }
-            goto advance;
-        default:
-            found = 0;
-            goto done;
-        }
-    advance:
-        e = e->next;
-    }
-    found = 0;
-done:
-    if (found == 0) return 0;
+    // Find the 0xAAAA row whose data area (+0x20) is the target, write
+    // value into row->data[index] and re-verify the row tag.
+    if (!findArtsNode(list, target)) return 0;
     cf::CtrlObjectParamArtsListEntry* entry =
         reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(static_cast<u8*>(target) - 0x20);
-    if (entry->field_00 != 0xAAAA) goto ret0;
-    entry->data[index] = value;
-    return 1;
-ret0:
+    if (entry->field_00 == 0xAAAA) {
+        entry->data[index] = value;
+        return 1;
+    }
     return 0;
 }
 
@@ -2714,12 +2676,12 @@ void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list) {
             e->data[0] = 0;
             break;
         case 0xAAAA: {
-            char sbuf[0x40];
+            char sbuf[0x80];
             sprintf(sbuf, lbl_eu_804FBF58, e->data[1]);
             break;
         }
         default:
-            goto done;
+            return;
         }
         if (e->data[0] != 0) {
             ml::FixStr<64> str(true);
@@ -2727,7 +2689,6 @@ void CtrlObjectParam_ScanArtsListRows(cf::CtrlObjectParamArtsList* list) {
         }
         e = e->next;
     }
-done:;
 }
 
 extern "C" void CtrlObjectParam_SetEquipSlot5(void* a, void* c) {

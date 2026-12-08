@@ -245,14 +245,17 @@ namespace cf {
         u32 data[8];     // +0x10..0x2F (0xAAAA row: u32 slots; CtrlObjectParam_WriteArtsListEntry target = &data[4])
     };
 
-    // -- func_8009EB2C view: 36-byte block copy + name string -------------
-    // Retail copies 36 bytes from work+0x00 to work+0x24 (one word, then
-    // four 8-byte word pairs), writes two s16 headers at +0/+2, then
-    // strncpy's a 31-char name into +0x04..+0x23.
-    struct CtrlObjectParamCopyBlock {
+    // -- func_8009EB2C block: id pair + name string ------------------------
+    // func_8009EB2C saves the current block to work+0x24, then writes the
+    // two s16 ids and strncpy's a 31-char name. The id pair is its own
+    // 4-byte struct, so the block assignment copies it as one word.
+    struct CtrlObjectParamIdPair {
         s16  field_00;     // +0x00
         s16  field_02;     // +0x02
-        char str[0x20];    // +0x04..0x23
+    };
+    struct CtrlObjectParamCopyBlock {
+        CtrlObjectParamIdPair ids;  // +0x00..0x03
+        char str[0x20];             // +0x04..0x23
     };
 
     // -- Party slot block (work+0x1F98, CtrlObjectParam_GetSlotTableBase) ----------------
@@ -356,28 +359,6 @@ namespace cf {
         s16 field_0E[6];   // +0x0E..0x19
         u8  pad_1A[2];     // +0x1A..0x1B
         s16 shortArr[6];   // +0x1C..0x27
-    };
-
-    // Distinct-class view of the same +0x1C slot array; retail reads the
-    // slot entry twice through differently-typed expressions (no CSE), so
-    // the matching source needs a second, aliasing-legal member name.
-    // Kept as an explicit counted view: the real-member form loses a match here.
-    struct CtrlObjectParamEquipRowSlots {
-        u8  pad_00[0x1C];
-        s16 entries[6];    // +0x1C..0x27 (same storage as EquipRow::shortArr)
-    };
-
-    // -- CtrlObjectParam_AllocArtsListNode view: node header written into the data area --------
-    // The split writes the new node's header through the row pointer plus
-    // +0x20 displacement (fields at +0x20..0x2F of the 0x1111 row).
-    struct CtrlObjectParamArtsNode {
-        u8  pad_00[0x20];
-        u16 field_20;      // +0x20: tag (0x1111)
-        u8  pad_22[2];
-        u32 field_24;      // +0x24: count
-        u32 field_28;      // +0x28: prev (owning row)
-        u32 field_2C;      // +0x2C: next
-        u8  dataArea[0x20]; // +0x30: data area of the split-off node (CtrlObjectParam_AllocArtsListNode)
     };
 
     // Block-list header (0x10) over a buffer of 0x20-byte rows.

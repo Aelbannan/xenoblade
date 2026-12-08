@@ -193,10 +193,10 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                 void* obj = 0;
                 u32 flag = 0;
                 if (type == 1) {
-                    KyoshinHeap_AllocFld10((void*)outC);
+                    KyoshinHeap_AllocFld10(outC);
                     obj = resB->field_0x2C->getResourceBase(resB, 0);
                 } else if (type == 2) {
-                    obj = KyoshinHeap_AllocFld14((void*)outC);
+                    obj = KyoshinHeap_AllocFld14(outC);
                     self->field_0xE0 = obj;
                 } else if (type == 3) {
                     obj = CfRes_getLazyField20(resC->field_0x2C, resC);
@@ -205,7 +205,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
                     obj = KyoshinHeap_GetField1C();
                     self->field_0xE8 = obj;
                 } else if (type == 6) {
-                    obj = KyoshinHeap_AllocFld34((void*)outC);
+                    obj = KyoshinHeap_AllocFld34(outC);
                     CfRes_tryUpdateSlot16C((void*)outC);
                 } else if (type == 5) {
                     obj = func_801A2C04__Q22cf12CTaskCullingFv();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CItemBlockApi.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
 #include "monolib/util/FixStr.hpp"
 #include "kyoshin/cf/CBattleManagerApi.hpp"
@@ -613,7 +614,6 @@ extern "C" void* __dt__Q22cf17UnkClass_8018EF3CFv(void* self, s32 deleteFlag);
 extern "C" void CfScript_ResetMgr();
 extern "C" void CtrlRemote_InitSharedBufVoid();
 extern "C" u32 stopSoundMan__Fv();
-void KyoshinHeap_Shutdown();
 
 // --- UnkClass_8007DAE0::init / func_8008566C imports (retail C-linkage names)
 extern "C" void __ct__8009D604();

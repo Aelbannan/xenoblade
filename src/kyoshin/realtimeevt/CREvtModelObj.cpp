@@ -8,6 +8,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 
 #include "kyoshin/code_800AA008_Tok.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/realtimeevt/CREvtModelObj.hpp"
 #include "kyoshin/realtimeevt/CREvtObj.hpp"
@@ -31,8 +32,6 @@ extern "C" {
 
 extern int evtLookupEntryWord(const char* key, int slot);
 
-extern void* KyoshinHeap_AllocNode(int size, int enable);
-extern void KyoshinHeap_Free78(void* p, int);
 extern char* Tok_FormatRes(u32 packed);
 extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 extern "C" void* CfRes_tryResolveToken(u32 packed, s32* outKind);

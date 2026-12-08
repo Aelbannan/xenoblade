@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 #include <types.h>
 #include "kyoshin/cf/object/CfObjectModel.hpp"
@@ -97,10 +98,6 @@ extern "C" void* CfRes_getLazyField20(void* r3, void* r4);
 extern "C" void* CfRes_getLazyField10(void* r3, void* r4);
 
 
-    void* KyoshinHeap_AllocFld10(void* r3);
-    void* KyoshinHeap_AllocFld14(void* r3);
-    void* KyoshinHeap_AllocFld18(u32 size);
-    void* KyoshinHeap_AllocFld34(void* r3);
 
 extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 
@@ -114,9 +111,6 @@ extern "C" void CfRes_tryUpdateSlot16C(void* r3);
 
 
 }
-void* KyoshinHeap_GetField18();
-void* KyoshinHeap_GetField1C();
-void* KyoshinHeap_GetField40();
 int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b);
 void CfObjectMap_updateFrame(cf::CfObjectMap* self);
 void CfObjectMap_updateEvents(cf::CfObjectMap* self);

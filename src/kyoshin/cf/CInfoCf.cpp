@@ -59,7 +59,7 @@ void InfoCfRefreshSettings(cf::CInfoCf* self) {
     cf::CfGameManager::getInstance();
     self->mField08 = InfoCfGetUiFlags();
     CfRes_getInstPtrBC();
-    self->mField0C = KyoshinHeap_GetActive54();
+    self->mField0C = (u32)KyoshinHeap_GetActive54();
     u32 v = KyoshinHeap_GetSize500000();
     u32 flags = self->mFlags & ~1;
     u32 f08 = self->mField08;

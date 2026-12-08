@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/work/IWorkEvent.hpp"
 
@@ -22,9 +23,6 @@ extern "C" {
     // CDeviceFile::cancel is a real static member in
     // monolib/device/CDeviceFile.hpp; callers bind through the class.
 }
-u8* KyoshinHeap_GetFieldA0();
-u8* KyoshinHeap_GetFieldA4();
-u8* KyoshinHeap_GetFieldA8();
 
 namespace cf {
 

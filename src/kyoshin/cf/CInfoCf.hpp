@@ -17,6 +17,7 @@
  */
 
 #include <types.h>
+#include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/work/CProcess.hpp"
 
@@ -50,8 +51,6 @@ void CfRes_getInstPtrBC();
 
 
 }
-int KyoshinHeap_GetActive54();
-u32 KyoshinHeap_GetSize500000();
 
 void InfoCfNoopVirt();
 void InfoCfSetBit2ClearBit1();

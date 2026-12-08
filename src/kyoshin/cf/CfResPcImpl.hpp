@@ -1,5 +1,6 @@
 #pragma once
 #include "kyoshin/cf/CfTFile.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 
@@ -440,8 +441,6 @@ extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(u8* manager, u32 firs
 int CfRes_tryResolveByBits(s32 destination, u32 source, u32 size);
 int CfRes_tryResolveType0(int a, int b, int c);
 extern "C" int CfSoundMan_CloseRecord(int index);
-int KyoshinHeap_GetField34();
-extern "C" void KyoshinHeap_AllocFld34(int index);
 int CfRes_tryRefreshSlot16C(int a, int b);
 extern "C" void runMgrTeardownSeq();
 extern "C" void CfModel_ReattachTrg(cf::CfResPcParent* parent);

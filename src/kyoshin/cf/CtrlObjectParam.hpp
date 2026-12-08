@@ -245,18 +245,6 @@ namespace cf {
         u32 data[8];     // +0x10..0x2F (0xAAAA row: u32 slots; CtrlObjectParam_WriteArtsListEntry target = &data[4])
     };
 
-    // Arts-list header (0x10). CtrlObjectParam_InitArtsListEntry points it at a
-    // buffer; the heap regions in kyoshin/code_800A75FC are static instances.
-    struct CtrlObjectParamArtsSlot {
-        CtrlObjectParamArtsSlot();
-        ~CtrlObjectParamArtsSlot();
-
-        CtrlObjectParamArtsListEntry* buf;  // +0x00: entry being initialized
-        u32 field_04;                       // +0x04
-        u32 field_08;                       // +0x08
-        u32 field_0C;                       // +0x0C
-    };
-
     // -- func_8009EB2C view: 36-byte block copy + name string -------------
     // Retail copies 36 bytes from work+0x00 to work+0x24 (one word, then
     // four 8-byte word pairs), writes two s16 headers at +0/+2, then
@@ -390,9 +378,17 @@ namespace cf {
         u8  dataArea[0x20]; // +0x30: data area of the split-off node (CtrlObjectParam_AllocArtsListNode)
     };
 
+    // Block-list header (0x10) over a buffer of 0x20-byte rows.
+    // CtrlObjectParam_InitArtsListEntry points it at a buffer; the heap regions
+    // in kyoshin/code_800A75FC are static instances.
     struct CtrlObjectParamArtsList {
-        CtrlObjectParamArtsListEntry* head;  // +0x00
-        u32 field_04;                        // +0x04 (selection bound)
+        CtrlObjectParamArtsList();
+        ~CtrlObjectParamArtsList();
+
+        CtrlObjectParamArtsListEntry* head;  // +0x00: first row (buffer start)
+        u32 rowCount;                        // +0x04: buffer size / 0x20
+        u32 id;                              // +0x08
+        u32 size;                            // +0x0C: buffer size in bytes
     };
 
 

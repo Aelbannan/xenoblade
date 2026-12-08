@@ -3,6 +3,7 @@
 
 #define IWORK_EVENT_INLINE_DTOR
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/realtimeevt/CREvtModelPc.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
@@ -27,13 +28,11 @@ extern "C" {
 
     // Resource helpers
 extern "C" void* CfRes_tryResolveToken(u32 handle, int* outType);
-    extern void KyoshinHeap_Free78(void* p, int type);
     // Packed-token helpers (canonical declarations in code_800AA008.hpp)
     extern char* Tok_FormatRes(u32 handle);
     extern int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, int suffixFlag);
 
     // Archive
-    extern int KyoshinHeap_AllocNode(u32 value, int enable);
 
     // Model helpers
     extern void* Scn_SetupAnim(void* a, void* b, int c, int d);
@@ -348,7 +347,7 @@ void CREvtModelPc::loadFiles() {
                 if (mem != 0) {
                     mStatus[i] = 1;
                 } else {
-                    mem = KyoshinHeap_AllocNode(size, 1) != 0 ? KyoshinHeap_AllocNode(size, 0) : 0;
+                    mem = KyoshinHeap_AllocNode(size, 1) != 0 ? (int)KyoshinHeap_AllocNode(size, 0) : 0;
                     if (mem != 0) {
                         mStatus[i] = 2;
                     }
@@ -387,7 +386,7 @@ void CREvtModelPc::loadFiles() {
         if (mem != 0) {
             mStatus[0] = 1;
         } else {
-            mem = KyoshinHeap_AllocNode(size, 1) != 0 ? KyoshinHeap_AllocNode(size, 0) : 0;
+            mem = KyoshinHeap_AllocNode(size, 1) != 0 ? (int)KyoshinHeap_AllocNode(size, 0) : 0;
             if (mem != 0) {
                 mStatus[0] = 2;
             }
@@ -424,7 +423,7 @@ void CREvtModelPc::loadFiles() {
         if (mem != 0) {
             mStatus[5] = 1;
         } else {
-            mem = KyoshinHeap_AllocNode(size, 0);
+            mem = (int)KyoshinHeap_AllocNode(size, 0);
             if (mem != 0) {
                 mStatus[5] = 2;
             }

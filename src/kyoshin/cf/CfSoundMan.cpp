@@ -472,7 +472,7 @@ void CfSoundMan_ApplyFxSendAll(int idx, int fxType, float volume) {
     if (fxSlots == 0) {
         return;
     }
-    u32 memSize = KyoshinHeap_GetField4C(idx);
+    u32 memSize = (u32)KyoshinHeap_GetField4C(idx);
     if (func_801C358C(fxSlots, idx, fxType, memSize, 0x20000) == 0) {
         return;
     }

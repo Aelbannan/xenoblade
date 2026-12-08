@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include "kyoshin/KyoshinHeap.hpp"
 #include <nw4r/snd.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
@@ -21,15 +22,6 @@ struct FxSoundPair;
 // (a plain C++ declaration would have MWCC append the parameter mangling).
 extern "C" void* __dt__801C3340(FxSoundSlot* self, int flag);
 
-// FX effect applicator (retail func_801C358C, defined in code_801C2C14.cpp):
-// tail-calls applyFxSlotEffect and passes its bool result through in r3 (the
-// fork's definition returns void; the bool declaration lets callers test it).
-// extern "C" keeps the call reloc bound to the retail-unmangled name.
-
-// FX work-buffer size query (defined in code_800A75FC.cpp): returns the
-// per-slot allocation for FX slot index 0 or 1 (or 0). extern "C" keeps the
-// call reloc bound to the retail-unmangled name.
-int KyoshinHeap_GetField4C(int index);
 
 // Retail nw4r::snd::SoundArchive::GetSoundCount() - the fork's
 // snd_SoundArchive.h does not declare it (only the detail file-reader

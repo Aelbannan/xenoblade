@@ -1,4 +1,5 @@
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 #include "kyoshin/menu/CMenuItem.hpp"
 #include "kyoshin/CMainMenu.hpp" // CMainMenu_GetInstancePtr
@@ -39,8 +40,6 @@ int BgTex_Acquire_3C14(CBgTex* self);
 void BgTex_SetupRegion_3A24(CBgTex* self);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 }
-int KyoshinHeap_GetActive54();
-u32 KyoshinHeap_GetSize500000();
 
 // CInfoCf vtable (retail .data:0x805309B0), the UI-state singleton pointer
 // (sbss; instance stored by __ct__cf_CInfoCf, cleared by the dtor), and the

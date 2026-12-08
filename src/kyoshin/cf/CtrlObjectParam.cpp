@@ -2527,32 +2527,31 @@ int cf::CObjectParam::CObjectParam_hasObjectName() {
     return this->field_30 != 0 ? 1 : 0;
 }
 
-cf::CtrlObjectParamArtsSlot::CtrlObjectParamArtsSlot() {
-    buf = 0;
-    field_04 = 0;
-    field_08 = 0;
-    field_0C = 0;
+cf::CtrlObjectParamArtsList::CtrlObjectParamArtsList() {
+    head = 0;
+    rowCount = 0;
+    id = 0;
+    size = 0;
 }
 
-cf::CtrlObjectParamArtsSlot::~CtrlObjectParamArtsSlot() {}
+cf::CtrlObjectParamArtsList::~CtrlObjectParamArtsList() {}
 
-extern "C" void CtrlObjectParam_InitArtsListEntry(cf::CtrlObjectParamArtsSlot* self,
-                              cf::CtrlObjectParamArtsListEntry* buf,
-                              u32 value, u32 other) {
-    // Init an arts list entry: record the header, zero the 0x20-byte entry,
-    // then stamp the 0x1111 tag and the (count-1) sentinel.
+extern "C" void CtrlObjectParam_InitArtsListEntry(cf::CtrlObjectParamArtsList* self, void* buf,
+                                                  u32 size, u32 id) {
+    // Point the list at buf as one free row: zero the first 0x20-byte row,
+    // then stamp the 0x1111 tag and its (rowCount-1) free-row count.
     if (buf != 0) {
-        self->buf = buf;
-        self->field_0C = value;
-        self->field_04 = value >> 5;
-        self->field_08 = other;
+        self->head = static_cast<cf::CtrlObjectParamArtsListEntry*>(buf);
+        self->size = size;
+        self->rowCount = size >> 5;
+        self->id = id;
         memset(buf, 0, 0x20);
-        self->buf->field_00 = 0x1111;
-        self->buf->field_04 = self->field_04 - 1;
+        self->head->field_00 = 0x1111;
+        self->head->field_04 = self->rowCount - 1;
     }
 }
 
-extern "C" void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* list, u32 value) {
+extern "C" void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* list, u32 value, u32 flags) {
     // Find the 0x1111 row whose count is the smallest fit for the (value+31)/32
     // slot need; an exact match stops the walk early. On success, re-tag the
     // row as 0xAAAA and split the surplus slots off as a new 0x1111 node.
@@ -2560,7 +2559,7 @@ extern "C" void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* 
     cf::CtrlObjectParamArtsListEntry* best = 0;
     u32 need = (value + 31) >> 5;
     cf::CtrlObjectParamArtsListEntry* e = list->head;
-    u32 bestCount = list->field_04;
+    u32 bestCount = list->rowCount;
     while (e != 0) {
         u16 type = e->field_00;
         if (type == 0x1111) {
@@ -2602,7 +2601,7 @@ extern "C" void* CtrlObjectParam_AllocArtsListNode(cf::CtrlObjectParamArtsList* 
     return reinterpret_cast<u8*>(best) + 0x20;
 }
 
-extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value) {
+extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value, u32 flags) {
     // Arts-list allocator: find the 0x1111 row with count >= need, starting
     // from the TAIL of the list and walking backward through prev; the first
     // hit wins. An exact match re-tags the whole row 0xAAAA; a larger row has
@@ -2656,8 +2655,7 @@ extern "C" void* func_800A36A4(cf::CtrlObjectParamArtsList* list, u32 value) {
 // target; retail inlines this walker, materializing the result at each exit.
 // Walk the arts list looking for the 0xAAAA row whose data area (+0x20) is
 // target; retail inlines this walker, materializing the result at each exit.
-static inline bool findArtsNode(cf::CtrlObjectParamArtsList* list,
-                         cf::CtrlObjectParamArtsListEntry* target) {
+static inline bool findArtsNode(cf::CtrlObjectParamArtsList* list, void* target) {
     // Same walker idiom as CtrlObjectParam_WriteArtsListEntry: switch over the row tag.
     int found = 0;
     cf::CtrlObjectParamArtsListEntry* e = list->head;
@@ -2685,8 +2683,7 @@ done:
     return found != 0;
 }
 
-extern "C" void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list,
-                              cf::CtrlObjectParamArtsListEntry* target) {
+extern "C" void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* list, void* target) {
     if (target == 0) return;
     if (!findArtsNode(list, target)) return;
     // Validation walk: advance through good rows; a bad tag after any good
@@ -2703,33 +2700,32 @@ extern "C" void CtrlObjectParam_MergeArtsListNode(cf::CtrlObjectParamArtsList* l
         prev = head;
         head = head->next;
     }
-    // The found node is the entry whose data area is the target pointer;
-    // retarget in place so MWCC fuses the subtract with the tag load.
-    target = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(
-        reinterpret_cast<u8*>(target) - 0x20);
-    u32 tag = target->field_00;
+    // The found node is the row whose data area is the target pointer.
+    cf::CtrlObjectParamArtsListEntry* node = reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(
+        static_cast<u8*>(target) - 0x20);
+    u32 tag = node->field_00;
     if (tag == 0x1111) return;
     if (tag != 0xAAAA) return;
-    target->field_00 = 0x1111;
-    memset(target->data, 0, 0xC);
+    node->field_00 = 0x1111;
+    memset(node->data, 0, 0xC);
     // Fold the following 0x1111 row into this node.
-    cf::CtrlObjectParamArtsListEntry* nxt = target->next;
+    cf::CtrlObjectParamArtsListEntry* nxt = node->next;
     if (nxt != 0 && (u32)nxt->field_00 == 0x1111) {
         u32 other = nxt->field_04;
-        target->field_04 += other + 1;
+        node->field_04 += other + 1;
         cf::CtrlObjectParamArtsListEntry* nn = nxt->next;
-        target->next = nn;
+        node->next = nn;
         if (nn != 0) {
-            nn->prev = reinterpret_cast<u32>(target);
+            nn->prev = reinterpret_cast<u32>(node);
         }
     }
     // Fold this node into the preceding 0x1111 row.
     cf::CtrlObjectParamArtsListEntry* prv =
-        reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(target->prev);
+        reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(node->prev);
     if (prv != 0 && (u32)prv->field_00 == 0x1111) {
-        u32 pother = target->field_04;
+        u32 pother = node->field_04;
         prv->field_04 += pother + 1;
-        cf::CtrlObjectParamArtsListEntry* pn = target->next;
+        cf::CtrlObjectParamArtsListEntry* pn = node->next;
         prv->next = pn;
         if (pn != 0) {
             pn->prev = reinterpret_cast<u32>(prv);
@@ -2760,7 +2756,7 @@ u32 CtrlObjectParam_GetArtsListMaxSize(cf::CtrlObjectParamArtsList* list) {
     return max;
 }
 
-extern "C" int CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList* list) {
+extern "C" u32 CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList* list) {
     // Walk the arts list; 0x1111 rows contribute (count << 5), 0xAAAA rows
     // are skipped, anything else aborts with 0.
     int total = 0;
@@ -2780,7 +2776,7 @@ extern "C" int CtrlObjectParam_GetArtsListTotalSize(cf::CtrlObjectParamArtsList*
     return total;
 }
 
-extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, u8* target,
+extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* list, void* target,
                              u32 index, u32 value) {
     // Walk the arts list for an 0xAAAA row whose data area (+0x20) is the
     // target; write value into row->data[index] and re-verify the row tag.
@@ -2809,7 +2805,7 @@ extern "C" int CtrlObjectParam_WriteArtsListEntry(cf::CtrlObjectParamArtsList* l
 done:
     if (found == 0) return 0;
     cf::CtrlObjectParamArtsListEntry* entry =
-        reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(target - 0x20);
+        reinterpret_cast<cf::CtrlObjectParamArtsListEntry*>(static_cast<u8*>(target) - 0x20);
     if (entry->field_00 != 0xAAAA) goto ret0;
     entry->data[index] = value;
     return 1;

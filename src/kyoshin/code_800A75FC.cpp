@@ -8,15 +8,6 @@
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "monolib/util/MemManager.hpp"
 
-// Arts-list helpers defined in cf/CtrlObjectParam.cpp. The TU's own header
-// (include/kyoshin/code_800A75FC.hpp) already declares the rest of the family;
-// these two are missing there. The allocator takes retail's third register
-// (r5 = 0 at every retail call site, verified in kyoshin/code_800A75FC asm)
-// which the callee never reads.
-extern "C" void* CtrlObjectParam_AllocArtsListNode(void* list, u32 value, u32 flag);
-// Word values (index/value) travel as void* at this TU's call sites, which is
-// ABI-identical to the owner's u32 parameters (all four go in registers).
-extern "C" int CtrlObjectParam_WriteArtsListEntry(void* list, void* target, void* index, void* value);
 
 void* memset(void*, int, unsigned long);
 
@@ -24,12 +15,12 @@ void* memset(void*, int, unsigned long);
 // Heap-region list headers. Each static object gets its destructor
 // registration emitted just before it; the singleton's registration and
 // storage follow, so these are defined before KyoshinHeap.
-static cf::CtrlObjectParamArtsSlot sHeapRegionMem1;
-static cf::CtrlObjectParamArtsSlot sHeapRegionMem2;
-static cf::CtrlObjectParamArtsSlot sHeapRegionBdat;
-static cf::CtrlObjectParamArtsSlot sHeapList38;
-static cf::CtrlObjectParamArtsSlot sHeapList58;
-static cf::CtrlObjectParamArtsSlot sHeapList78;
+static cf::CtrlObjectParamArtsList sHeapRegionMem1;
+static cf::CtrlObjectParamArtsList sHeapRegionMem2;
+static cf::CtrlObjectParamArtsList sHeapRegionBdat;
+static cf::CtrlObjectParamArtsList sHeapList38;
+static cf::CtrlObjectParamArtsList sHeapList58;
+static cf::CtrlObjectParamArtsList sHeapList78;
 
 // Heap-region singleton (0xB4 bytes). Every accessor in this TU reaches it
 // through the inline getInstance(), whose function-local static carries the
@@ -153,8 +144,8 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
             mtl::MemManager::getHandleMEM1(), 0x003B1E00, "CF_MEM1");
         g->field_0x00 = (int)h;
         u32 data = (u32)mtl::MemManager::getMaxAllocData(h);
-        cf::CtrlObjectParamArtsSlot* region = &sHeapRegionMem1;
-        CtrlObjectParam_InitArtsListEntry(region, alignHeapData(data), 0x003B1C00, 0);
+        cf::CtrlObjectParamArtsList* region = &sHeapRegionMem1;
+        CtrlObjectParam_InitArtsListEntry(region, (void*)alignHeapData(data), 0x003B1C00, 0);
     }
 
     if ((u32)g->field_0x04 == 0xFFFFFFFF) {
@@ -162,8 +153,8 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
             mtl::MemManager::getHandleMEM2(), 0x2872200, "CF_MEM2");
         g->field_0x04 = (int)h;
         u32 data = (u32)mtl::MemManager::getMaxAllocData(h);
-        cf::CtrlObjectParamArtsSlot* region = &sHeapRegionMem2;
-        CtrlObjectParam_InitArtsListEntry(region, alignHeapData(data), 0x2872000, 1);
+        cf::CtrlObjectParamArtsList* region = &sHeapRegionMem2;
+        CtrlObjectParam_InitArtsListEntry(region, (void*)alignHeapData(data), 0x2872000, 1);
     }
 
     if ((u32)g->field_0x08 == 0xFFFFFFFF) {
@@ -171,8 +162,8 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
             mtl::MemManager::getHandleMEM2(), 0x48B00, "CF_BDAT");
         g->field_0x08 = (int)h;
         u32 data = (u32)mtl::MemManager::getMaxAllocData(h);
-        cf::CtrlObjectParamArtsSlot* region = &sHeapRegionBdat;
-        CtrlObjectParam_InitArtsListEntry(region, alignHeapData(data), 0x48900, 1);
+        cf::CtrlObjectParamArtsList* region = &sHeapRegionBdat;
+        CtrlObjectParam_InitArtsListEntry(region, (void*)alignHeapData(data), 0x48900, 1);
     }
 
     // --- Sub-allocations from the three regions ---
@@ -210,15 +201,15 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
     g->field_0x98 = base + 0x8C5000;
 
     KyoshinHeap* heap = KyoshinHeap::getInstance();
-    CtrlObjectParam_InitArtsListEntry(&sHeapList38, heap->field_0x9C, 0x5E8800, 3);
+    CtrlObjectParam_InitArtsListEntry(&sHeapList38, (void*)heap->field_0x9C, 0x5E8800, 3);
 
     heap = KyoshinHeap::getInstance();
-    CtrlObjectParam_InitArtsListEntry(&sHeapList78, heap->field_0x28, 0x70E800, 4);
+    CtrlObjectParam_InitArtsListEntry(&sHeapList78, (void*)heap->field_0x28, 0x70E800, 4);
     heap->field_0x54 = 0;
     heap->field_0x58 = 0;
 
     heap = KyoshinHeap::getInstance();
-    CtrlObjectParam_InitArtsListEntry(&sHeapList58, heap->field_0x24, 0xD00800, 5);
+    CtrlObjectParam_InitArtsListEntry(&sHeapList58, (void*)heap->field_0x24, 0xD00800, 5);
     heap->field_0x10 = zero;
     heap->field_0x14 = zero;
     heap->field_0x18 = zero;
@@ -227,7 +218,7 @@ void KyoshinHeap_CreateRegions(KyoshinHeap* g) {
 
     u32 alloc = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList78, 0x700000, 0);
     g->field_0x54 = alloc;
-    CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)alloc, (void*)2, (void*)0x11111111);
+    CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)alloc, 2, 0x11111111);
     g->field_0x58 = zero;
 }
 
@@ -239,36 +230,36 @@ void KyoshinHeap_Shutdown() {
     KyoshinHeap::getInstance()->release();
 }
 
-int KyoshinHeap_GetField10() {
-    return KyoshinHeap::getInstance()->field_0x10;
+void* KyoshinHeap_GetField10() {
+    return (void*)KyoshinHeap::getInstance()->field_0x10;
 }
 
-int KyoshinHeap_GetField18() {
-    return KyoshinHeap::getInstance()->field_0x18;
+void* KyoshinHeap_GetField18() {
+    return (void*)KyoshinHeap::getInstance()->field_0x18;
 }
 
-int KyoshinHeap_GetField34() {
-    return KyoshinHeap::getInstance()->field_0x34;
+void* KyoshinHeap_GetField34() {
+    return (void*)KyoshinHeap::getInstance()->field_0x34;
 }
 
-int KyoshinHeap_GetField20() {
-    return KyoshinHeap::getInstance()->field_0x20;
+void* KyoshinHeap_GetField20() {
+    return (void*)KyoshinHeap::getInstance()->field_0x20;
 }
 
-int KyoshinHeap_GetField1C() {
-    return KyoshinHeap::getInstance()->field_0x1C;
+void* KyoshinHeap_GetField1C() {
+    return (void*)KyoshinHeap::getInstance()->field_0x1C;
 }
 
-int KyoshinHeap_GetFieldA0() {
-    return KyoshinHeap::getInstance()->field_0xA0;
+void* KyoshinHeap_GetFieldA0() {
+    return (void*)KyoshinHeap::getInstance()->field_0xA0;
 }
 
-int KyoshinHeap_GetFieldA4() {
-    return KyoshinHeap::getInstance()->field_0xA4;
+void* KyoshinHeap_GetFieldA4() {
+    return (void*)KyoshinHeap::getInstance()->field_0xA4;
 }
 
-int KyoshinHeap_GetFieldA8() {
-    return KyoshinHeap::getInstance()->field_0xA8;
+void* KyoshinHeap_GetFieldA8() {
+    return (void*)KyoshinHeap::getInstance()->field_0xA8;
 }
 
 extern "C" u32 KyoshinHeap_GetBaseTblPlus96k(int index) {
@@ -349,19 +340,20 @@ u32 KyoshinHeap_GetBlk98(int index) {
     return heap->field_0x98 + index * 0x99000;
 }
 
-extern "C" int KyoshinHeap_Alloc38(int param) {
-    if (param == 0) return 0;
-    if (param > 0) {
-        return (int)CtrlObjectParam_AllocArtsListNode(&sHeapList38, param, 0);
+extern "C" void* KyoshinHeap_Alloc38(int size) {
+    if (size == 0) return 0;
+    if (size > 0) {
+        return CtrlObjectParam_AllocArtsListNode(&sHeapList38, size, 0);
     } else {
-        return func_800A36A4(&sHeapList38, -param, 0);
+        return func_800A36A4(&sHeapList38, -size, 0);
     }
 }
 
-extern "C" int KyoshinHeap_Contains38(u32 param) {
+extern "C" int KyoshinHeap_Contains38(void* p) {
+    u32 param = (u32)p;
     if (param == 0) return 0;
-    u32 start = (u32)sHeapList38.buf;
-    u32 size = sHeapList38.field_0C;
+    u32 start = (u32)sHeapList38.head;
+    u32 size = sHeapList38.size;
     u32 end = start + size;
     int result = 0;
     if (start <= param && param < end) {
@@ -370,10 +362,10 @@ extern "C" int KyoshinHeap_Contains38(u32 param) {
     return result;
 }
 
-extern "C" int KyoshinHeap_Register38(void* p1, void* p2, void* p3) {
+extern "C" int KyoshinHeap_Register38(void* data, int index, u32 value) {
     int result = 0;
-    if (p1 != 0) {
-        CtrlObjectParam_WriteArtsListEntry(&sHeapList38, p1, p2, p3);
+    if (data != 0) {
+        CtrlObjectParam_WriteArtsListEntry(&sHeapList38, data, index, value);
         result = 1;
     }
     return result;
@@ -384,56 +376,56 @@ void KyoshinHeap_Free38(void* p) {
     CtrlObjectParam_MergeArtsListNode(&sHeapList38, p);
 }
 
-void KyoshinHeap_Reset38(void) {
-    CtrlObjectParam_GetArtsListMaxSize(reinterpret_cast<cf::CtrlObjectParamArtsList*>(&sHeapList38));
+u32 KyoshinHeap_GetMaxSize38() {
+    return CtrlObjectParam_GetArtsListMaxSize(&sHeapList38);
 }
 
 u32 KyoshinHeap_GetCount38() {
     return CtrlObjectParam_GetArtsListTotalSize(&sHeapList38) / 774144;
 }
 
-int KyoshinHeap_GetActive54() {
+void* KyoshinHeap_GetActive54() {
     KyoshinHeap* heap = KyoshinHeap::getInstance();
-    return heap->field_0x54 != 0 ? heap->field_0x54
-                                           : heap->field_0x58;
+    return (void*)(heap->field_0x54 != 0 ? heap->field_0x54 : heap->field_0x58);
 }
 
 u32 KyoshinHeap_GetSize500000(){ return 0x500000; }
 
-int KyoshinHeap_GetField58() {
-    return KyoshinHeap::getInstance()->field_0x58;
+void* KyoshinHeap_GetField58() {
+    return (void*)KyoshinHeap::getInstance()->field_0x58;
 }
 
-extern "C" int KyoshinHeap_AllocNode(int size, int arg2) {
+extern "C" void* KyoshinHeap_AllocNode(int size, int checkOnly) {
     if (size == 0) return 0;
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (g->field_0x54 != 0) {
-        KyoshinHeap_Free78((void*)g->field_0x54);
+        KyoshinHeap_Free78((void*)g->field_0x54, 0);
         g->field_0x54 = 0;
     }
     if (g->field_0x58 == 0) {
         int h = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList78, 0x500000, 0);
         g->field_0x58 = h;
         if (h != 0) {
-            CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)h, (void*)2, (void*)0x99999999);
+            CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)h, 2, 0x99999999);
         }
     }
-    int r;
+    void* r;
     if (size > 0) {
-        r = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList78, size, arg2);
+        r = CtrlObjectParam_AllocArtsListNode(&sHeapList78, size, checkOnly);
     } else {
-        r = func_800A36A4(&sHeapList78, -size, arg2);
+        r = func_800A36A4(&sHeapList78, -size, checkOnly);
     }
-    if (arg2 != 0 && r != 0) {
-        KyoshinHeap_Free78((void*)r);
+    if (checkOnly != 0 && r != 0) {
+        KyoshinHeap_Free78(r, checkOnly);
     }
     return r;
 }
 
-extern "C" int KyoshinHeap_Contains78(u32 param) {
+extern "C" int KyoshinHeap_Contains78(void* p) {
+    u32 param = (u32)p;
     if (param == 0) return 0;
-    u32 start = (u32)sHeapList78.buf;
-    u32 size = sHeapList78.field_0C;
+    u32 start = (u32)sHeapList78.head;
+    u32 size = sHeapList78.size;
     u32 end = start + size;
     int result = 0;
     if (start <= param && param < end) {
@@ -447,32 +439,31 @@ extern "C" int KyoshinHeap_HasActive54() {
     return heap->field_0x54 != 0;
 }
 
-int KyoshinHeap_GetField54() {
+void* KyoshinHeap_GetField54() {
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (g->field_0x54 != 0) {
-        return g->field_0x54;
+        return (void*)g->field_0x54;
     }
     KyoshinHeap* heap = KyoshinHeap::getInstance();
-    CtrlObjectParam_InitArtsListEntry(&sHeapList78, heap->field_0x28, 0x70E800, 4);
+    CtrlObjectParam_InitArtsListEntry(&sHeapList78, (void*)heap->field_0x28, 0x70E800, 4);
     heap->field_0x54 = 0;
     heap->field_0x58 = 0;
     int h = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList78, 0x700000, 0);
     g->field_0x54 = h;
-    CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)h, (void*)2, (void*)0x11111111);
-    return g->field_0x54;
+    CtrlObjectParam_WriteArtsListEntry(&sHeapList78, (void*)h, 2, 0x11111111);
+    return (void*)g->field_0x54;
 }
 
-extern "C" int KyoshinHeap_Register78(void* p1, void* p2, void* p3) {
+extern "C" int KyoshinHeap_Register78(void* data, int index, u32 value) {
     int result = 0;
-    if (p1 != 0) {
-        CtrlObjectParam_WriteArtsListEntry(&sHeapList78, p1, p2, p3);
+    if (data != 0) {
+        CtrlObjectParam_WriteArtsListEntry(&sHeapList78, data, index, value);
         result = 1;
     }
     return result;
 }
 
-extern "C" void KyoshinHeap_Free78(void* p)
-{
+extern "C" void KyoshinHeap_Free78(void* p, int flag) {
     if (p != 0) {
         CtrlObjectParam_MergeArtsListNode(&sHeapList78, p);
     }
@@ -480,7 +471,7 @@ extern "C" void KyoshinHeap_Free78(void* p)
 
 void KyoshinHeap_Reset78Stage() {
     KyoshinHeap* g = KyoshinHeap::getInstance();
-    CtrlObjectParam_InitArtsListEntry(&sHeapList78, g->field_0x28, 0x70E800, 4);
+    CtrlObjectParam_InitArtsListEntry(&sHeapList78, (void*)g->field_0x28, 0x70E800, 4);
     g->field_0x54 = 0;
     g->field_0x58 = 0;
 }
@@ -493,7 +484,7 @@ static inline void KyoshinHeap_Free58(void* p) {
 
 void KyoshinHeap_Reset58Stage() {
     KyoshinHeap* g = KyoshinHeap::getInstance();
-    CtrlObjectParam_InitArtsListEntry(&sHeapList58, g->field_0x24, 0xD00800, 5);
+    CtrlObjectParam_InitArtsListEntry(&sHeapList58, (void*)g->field_0x24, 0xD00800, 5);
     g->field_0x10 = 0;
     g->field_0x14 = 0;
     g->field_0x18 = 0;
@@ -501,7 +492,7 @@ void KyoshinHeap_Reset58Stage() {
     g->field_0xB0 = 0;
 }
 
-extern "C" void KyoshinHeap_AllocFld10(int index) {
+extern "C" void* KyoshinHeap_AllocFld10(int index) {
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (g->field_0x10 != 0) {
         KyoshinHeap_Free58((void*)g->field_0x10);
@@ -512,12 +503,13 @@ extern "C" void KyoshinHeap_AllocFld10(int index) {
     } else if (index > 0) {
         r = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList58, index, 0);
     } else {
-        r = func_800A36A4(&sHeapList58, -index, 0);
+        r = (int)func_800A36A4(&sHeapList58, -index, 0);
     }
     g->field_0x10 = r;
+    return (void*)r;
 }
 
-extern "C" void KyoshinHeap_AllocFld14(int index) {
+extern "C" void* KyoshinHeap_AllocFld14(int index) {
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (g->field_0x14 != 0) {
         KyoshinHeap_Free58((void*)g->field_0x14);
@@ -528,12 +520,13 @@ extern "C" void KyoshinHeap_AllocFld14(int index) {
     } else if (index > 0) {
         r = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList58, index, 0);
     } else {
-        r = func_800A36A4(&sHeapList58, -index, 0);
+        r = (int)func_800A36A4(&sHeapList58, -index, 0);
     }
     g->field_0x14 = r;
+    return (void*)r;
 }
 
-extern "C" void KyoshinHeap_AllocFld18(int index) {
+extern "C" void* KyoshinHeap_AllocFld18(int index) {
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (g->field_0x18 != 0) {
         KyoshinHeap_Free58((void*)g->field_0x18);
@@ -545,12 +538,13 @@ extern "C" void KyoshinHeap_AllocFld18(int index) {
     } else if (neg > 0) {
         r = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList58, neg, 0);
     } else {
-        r = func_800A36A4(&sHeapList58, index, 0);
+        r = (int)func_800A36A4(&sHeapList58, index, 0);
     }
     g->field_0x18 = r;
+    return (void*)r;
 }
 
-extern "C" void KyoshinHeap_AllocFld34(int index) {
+extern "C" void* KyoshinHeap_AllocFld34(int index) {
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (g->field_0x34 != 0) {
         KyoshinHeap_Free58((void*)g->field_0x34);
@@ -562,44 +556,45 @@ extern "C" void KyoshinHeap_AllocFld34(int index) {
     } else if (neg > 0) {
         r = (int)CtrlObjectParam_AllocArtsListNode(&sHeapList58, neg, 0);
     } else {
-        r = func_800A36A4(&sHeapList58, index, 0);
+        r = (int)func_800A36A4(&sHeapList58, index, 0);
     }
     g->field_0x34 = r;
     g->field_0xB0 = index;
+    return (void*)r;
 }
 
-int KyoshinHeap_GetFieldAC() {
-    return KyoshinHeap::getInstance()->field_0xAC;
+void* KyoshinHeap_GetFieldAC() {
+    return (void*)KyoshinHeap::getInstance()->field_0xAC;
 }
 
 
-int KyoshinHeap_GetField50() {
-    return KyoshinHeap::getInstance()->field_0x50;
+void* KyoshinHeap_GetField50() {
+    return (void*)KyoshinHeap::getInstance()->field_0x50;
 }
 
-int KyoshinHeap_GetField38() {
-    return KyoshinHeap::getInstance()->field_0x38;
+void* KyoshinHeap_GetField38() {
+    return (void*)KyoshinHeap::getInstance()->field_0x38;
 }
 
-int KyoshinHeap_GetField3C() {
-    return KyoshinHeap::getInstance()->field_0x3C;
+void* KyoshinHeap_GetField3C() {
+    return (void*)KyoshinHeap::getInstance()->field_0x3C;
 }
 
-int KyoshinHeap_GetField40() {
-    return KyoshinHeap::getInstance()->field_0x40;
+void* KyoshinHeap_GetField40() {
+    return (void*)KyoshinHeap::getInstance()->field_0x40;
 }
 
-int KyoshinHeap_GetField44() {
+u32 KyoshinHeap_GetField44() {
     return KyoshinHeap::getInstance()->field_0x44;
 }
 
-int KyoshinHeap_GetField4C(int index) {
+void* KyoshinHeap_GetField4C(int index) {
     KyoshinHeap* g = KyoshinHeap::getInstance();
     if (index == 0) {
-        return g->field_0x4C;
+        return (void*)g->field_0x4C;
     }
     if (index == 1) {
-        return g->field_0x4C + 0x20000;
+        return (void*)(g->field_0x4C + 0x20000);
     }
     return 0;
 }

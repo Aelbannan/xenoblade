@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/harness_catalog.hpp"
+#include "kyoshin/cf/code_801C2C14.hpp"
 
 #include <new>
 
@@ -391,6 +392,6 @@ int clearFxSlotEffect(FxSoundSlot* slots, int index, int frame) {
 }
 
 // Forwards the "apply effect" request for slots[index] to applyFxSlotEffect.
-void func_801C358C(FxSoundSlot* slots, int idx, int fxType, u32 memSize, u32 size) {
-    applyFxSlotEffect(&slots[idx], fxType, memSize, size);
+bool func_801C358C(FxSoundSlot* slots, int idx, int fxType, u32 memSize, u32 size) {
+    return applyFxSlotEffect(&slots[idx], fxType, memSize, size);
 }

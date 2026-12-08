@@ -2,6 +2,7 @@
 // Replace stubs with high-level C/C++ during decomp.
 
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include <types.h>
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/cf/object/CfObjectColl.hpp"
@@ -45,7 +46,6 @@ void UnkClass_800B0AD8::clearCounters() {
 }
 
 extern "C" void subVec3f(void* out, void* a, void* b);
-u32 KyoshinHeap_Reset38();
 extern "C" void CfRes_initHighGrid();
 extern "C" void tickAnimFrame(void* self);
 void CfRes_tickIfFlagged(void* self);
@@ -2962,7 +2962,7 @@ void processSortedBuffer(UnkClass_805764CC* self, SpeedSortBuffer* buf) {
     u8 itBuf[0x384];
     u32 count = 0;
     ((UnkClass_805764CC*)itBuf)->clear_380();
-    KyoshinHeap_Reset38();
+    KyoshinHeap_GetMaxSize38();
     void** cur = sortBufIdentity(buf);
     while (cur != sortBufEnd(buf)) {
         void* obj = *cur;
@@ -4691,7 +4691,7 @@ void gatherSpeedEntries(UnkClass_805764CC* self, IB8FC4Player* anchor, void* lis
     }
     if (self->field_0xD10 > 0) {
         self->field_0xD10--;
-        if (KyoshinHeap_Reset38() >= 0x5e8000u) {
+        if (KyoshinHeap_GetMaxSize38() >= 0x5e8000u) {
             self->field_0xD10 = 0;
         } else if (self->field_0xD10 >= 8) {
             int sub = 0;

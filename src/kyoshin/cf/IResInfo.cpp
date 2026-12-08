@@ -5,6 +5,7 @@
 #include <new>
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/device/CFileHandle.hpp"
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/device/CDeviceVI.hpp"
@@ -36,22 +37,14 @@ extern "C" {
 // External function declarations
 // ============================================================
 extern "C" {
-    int KyoshinHeap_GetPtrTblB(int, int);
-    int KyoshinHeap_GetBaseTblRaw(u8);
-    int KyoshinHeap_GetBaseTblPlus96k(u8);
 
 
 
 
 
-    int KyoshinHeap_GetPtrTblA(int, int, int);
 extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
     int Tok_GetPrefix(void*);
-    bool KyoshinHeap_HasActive54(void*);
-    bool KyoshinHeap_Contains38(void*);
 
-    bool KyoshinHeap_Contains78(void*);
-    void KyoshinHeap_Free78(void*, int);
     void walkReslistBE8vt(void*);
     void triggerObjsByType(void);
     void EffSched_LookupA(void*, void*);
@@ -66,14 +59,6 @@ extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
 
 
 }
-int KyoshinHeap_GetBlk90Plus32k(int);
-int KyoshinHeap_GetBlk90Raw(int);
-int KyoshinHeap_GetBlk90PlusFA(int);
-int KyoshinHeap_GetBlk94(int);
-int KyoshinHeap_GetBlk98(int);
-void KyoshinHeap_Free38(void*);
-int KyoshinHeap_GetField40();
-int KyoshinHeap_GetCount38(void);
 u32 CfRes_getAllocHandle(void);
 s32 gflagGateMask8();
 void* CfRes_findKypEntryB(ResInfoEntry*, u32*);
@@ -300,7 +285,7 @@ bool CfRes_checkLimit(int unused, ResInfoEntry* entry, u32 value, u32 param) {
     u32 mask = 0;
     u8 type = entry->field_0x33;
     switch (type) {
-    case 0: mask = KyoshinHeap_GetPtrTblA(slot, type - 1, 0); break;
+    case 0: mask = KyoshinHeap_GetPtrTblA(slot, type - 1); break;
     case 1: mask = 0x10000; break;
     case 2: mask = 0x32000; break;
     case 3: mask = 0xC8000; break;
@@ -988,7 +973,7 @@ extern "C" void CfRes_updateHighGrid(u8* self, bool param) {
 
 // CfRes_updateHighGridFiltered (0xD0)
 extern "C" void CfRes_updateHighGridFiltered(void* self, bool param) {
-    if (KyoshinHeap_HasActive54(self)) return;
+    if (KyoshinHeap_HasActive54()) return;
     ResGridEntry* target = (ResGridEntry*)&((ResInfoContainer*)self)->grid[8].field_0x04;
     ResGridEntry* base = &((ResInfoContainer*)self)->grid[8];
     for (int i = 0x61; i < 0x81; i++, target++, base++) {

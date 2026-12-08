@@ -2099,7 +2099,7 @@ int CfRes_resolveSlotB8(int inst, int a, int b, int c) {
     CfRes_delegateCleanup(slot);
     void* vc = CfRes_vcall02(slot, 0);
     if (vc == 0) {
-        vc = (void*)(uintptr_t)KyoshinHeap_GetActive54();
+        vc = KyoshinHeap_GetActive54();
         ((ResInfoEntry*)slot)->data = (u32*)vc;
     }
     if (CfRes_buildPathAndRead((u8*)(uintptr_t)inst, (u8*)vc, (u32)(uintptr_t)result, slot, c) == 0) {
@@ -2584,16 +2584,9 @@ void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent
     parent->field_14 = 0;
 }
 
-int KyoshinHeap_GetField10();
-int KyoshinHeap_GetField18();
-int KyoshinHeap_GetField20();
-int KyoshinHeap_GetActive54();
-int KyoshinHeap_GetFieldAC();
-int KyoshinHeap_GetField50();
-int KyoshinHeap_GetField34();
-extern "C" int CfRes_getLazyField20() { return KyoshinHeap_GetField20(); }
-extern "C" int CfRes_getLazyField10() { return KyoshinHeap_GetField10(); }
-int CfRes_getLazyField10b() { return KyoshinHeap_GetField10(); }
+extern "C" void* CfRes_getLazyField20() { return KyoshinHeap_GetField20(); }
+extern "C" void* CfRes_getLazyField10() { return KyoshinHeap_GetField10(); }
+void* CfRes_getLazyField10b() { return KyoshinHeap_GetField10(); }
 
 // Bit-4/bit-3/bit-6 mask gates on the +0 flags word, then the +4 word must
 // be non-zero and the +0x28 word zero.
@@ -2618,18 +2611,18 @@ extern "C" int CfRes_checkEntryReady(void* a1, CfResCleanupEntry* self) {
 // 14 dummies + RTTI overhead = offset 64 at vtable+0x40
 // folded isInUse direct
 
-int CfRes_getLazyDeviceBuf() { return KyoshinHeap_GetActive54(); }
+void* CfRes_getLazyDeviceBuf() { return KyoshinHeap_GetActive54(); }
 
 void CfRes_stub_65D78() {}
 
 void CfRes_stub_65D7C() {}
 
 // tail branches to lazily-initialised globals (retail: b func_800Axxxx)
-int CfRes_getLazyField20b() { return KyoshinHeap_GetField20(); }
+void* CfRes_getLazyField20b() { return KyoshinHeap_GetField20(); }
 
-int CfRes_getLazyField18() { return KyoshinHeap_GetField18(); }
+void* CfRes_getLazyField18() { return KyoshinHeap_GetField18(); }
 
-int CfRes_getLazyFieldAC() { return KyoshinHeap_GetFieldAC(); }
+void* CfRes_getLazyFieldAC() { return KyoshinHeap_GetFieldAC(); }
 
 void CfRes_stub_65D8C() {}
 
@@ -2652,8 +2645,6 @@ extern "C" void CfRes_cacheEffectBase(int unused, ResInfoEntry* self) {
 
 extern "C" u32 CfRes_getField24(u32 unused, void* obj) { return ((ResInfoEntry*)obj)->field_0x18; }
 
-void* KyoshinHeap_GetField38();
-void* KyoshinHeap_GetField3C();
 extern "C" void* CfRes_dispatchTypeA(void* unused, const void* obj) {
     u8 val = ((const ResInfoEntry*)obj)->field_0x32;
     if (val == 10) {
@@ -2696,9 +2687,9 @@ extern "C" void CfRes_cacheSoundBase(int unused, ResInfoEntry* self) {
     }
 }
 
-int CfRes_getLazyField50() { return KyoshinHeap_GetField50(); }
+void* CfRes_getLazyField50() { return KyoshinHeap_GetField50(); }
 
-int CfRes_getLazyField34() { return KyoshinHeap_GetField34(); }
+void* CfRes_getLazyField34() { return KyoshinHeap_GetField34(); }
 
 void CfRes_stub_65F20() {}
 

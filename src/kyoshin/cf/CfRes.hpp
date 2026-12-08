@@ -3,6 +3,7 @@
 #include <types.h>
 #include "monolib/work/CTTask.hpp"
 #include "kyoshin/cf/IResInfo.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 
 // Defined in CfRes.cpp; canonical declaration for callers.
 int CfRes_getD80Flag();
@@ -46,18 +47,12 @@ extern "C" char* CfRes_getInstPtrBC();
 u32 CfRes_isField4Zero(u8* res);
 extern "C" void CfRes_initStruct_64994(u8* res);
 extern "C" bool CfRes_findHighEntryById(int instField, u32 packed, u32* out10, u32* outC);
-extern "C" void* KyoshinHeap_AllocNode(int size, int checkOnly);
-extern "C" u8* KyoshinHeap_Alloc38(u32 size);
 extern "C" void CfRes_orBits_649B4(u8* self, u32 bits);
 void CfRes_orBits_649CC(u8* self, u32 bits);
 extern "C" u8* CfRes_findHighEntry(int instField, u32 packed, u32* out10, u32* outC);
 extern "C" u8* CfRes_findLowEntryOrMark(int instField, u32 packed, u32* out10, u32* outC);
 extern "C" bool findResEntry(int instField, u32 packed, u32* out10, u32* outC);
 extern "C" void CfRes_attachEntryData(u8* res, void* buf, u32 kind);
-extern "C" int KyoshinHeap_Contains38(void* buf);
-extern "C" void KyoshinHeap_Register38(void* buf, int mode, u32 packed);
-extern "C" int KyoshinHeap_Contains78(void* buf);
-extern "C" void KyoshinHeap_Register78(void* buf, int mode, u32 packed);
 int CfRes_tryResolveType0(int a, int b, int c);
 int CfRes_getLookupFlags(void* self);
 int CfRes_checkMask_64A08(u8* res, u32 mask);
@@ -247,16 +242,12 @@ extern "C" long __ptmf_test(void* ptmf);
 extern "C" int CfRes_reloadLoadedEntries(int);
 extern "C" int CfRes_updateFlaggedGrid(int);
 extern "C" int CfSoundMan_CloseRecord(int);
-extern "C" int KyoshinHeap_HasActive54();
-int KyoshinHeap_GetField54();
 extern "C" void CfRes_initWork(u8* self);
 // Same-TU archive-registration helper (defined in CfRes.cpp; C linkage so
 // the call reloc from __ct__Q22cf5CfResFv carries the retail name).
 extern "C" void CfRes_initArchiveTables(u8* self, int arg);
 // Packed-token packer (kyoshin/code_800AA008.cpp) - retail C symbol name.
 
-// Device-file allocation helper (retail C symbol name).
-int KyoshinHeap_GetActive54();
 // Same-unit helpers under their retail unmangled names (CfRes.cpp stubs -
 // linkage must stay C so call relocs carry the retail names).
 int CfResEntry_decRefCount(u8* entry);

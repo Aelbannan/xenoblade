@@ -1,5 +1,6 @@
 // The header declares the 2-arg (delete-flag) form of the UnkClass_8018EF3C
 #include "kyoshin/cf/CfBdat.hpp"
+#include "kyoshin/KyoshinHeap.hpp"
 #include "monolib/lod/CTaskLOD.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/menu/code_8018C5FC.hpp"
@@ -1124,7 +1125,6 @@ extern "C" void CfScript_FlagSlot2();
 
 extern "C" UnkRes866A0* CfRes_getInstPtrBC();
 extern "C" void CfRes_cancelPendingRead(void* child, void* parent);
-extern "C" void KyoshinHeap_AllocNode(u32 value, bool enable);
 
 extern "C" void CfRes_rolloverResFields();
 // Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
@@ -1233,12 +1233,9 @@ enum CfPadSyncState {
     CF_PAD_SYNC_NOT_READY = 2 // name-guess
 };
 
-bool KyoshinHeap_GetField58();
-void KyoshinHeap_Reset78Stage();
 void CfRes_delegateCleanup(void* object);
 extern "C" void CfRes_initStruct_64994(void* object);
 
-void KyoshinHeap_Reset58Stage();
 void CfRes_clearE28Mask(u32 mask);
 extern "C" void linkEffectObjects__Q22cf13CfGameManagerFv(
     void* object, void* first, void* second);
@@ -1308,7 +1305,6 @@ extern "C" void* bdatFetchCache(void* self);
 int CfCmd_PumpRingBuf(void* buf, u32* outFlag);
 void NpcMove_ClearRowBmp();
 extern "C" void gmNotifyCA0(void* object);
-void KyoshinHeap_Init();
 void gmCallInit1120();
 void CmText_InitCallbackTable();
 void CmText_RegisterCallback(void (*fn)(), int);
@@ -4485,8 +4481,7 @@ void cf::CfGameManager::tickGameManager() {
 
 
 void cf::CfGameManager::syncGameTime(u32 first, u32 second) {
-    bool active = KyoshinHeap_GetField58();
-    if (active) {
+    if (KyoshinHeap_GetField58() != 0) {
         CfRes_callFunc_67E78();
         CfRes_callFunc_67FE0();
         KyoshinHeap_Reset78Stage();

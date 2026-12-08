@@ -494,12 +494,7 @@ void cf::CfObjectImplWalker::sweepReposition() {
     }
     // With no battle running, arm the walker's battle-exit notification.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    _reslist_node<cf::CfObjectActor*>* cur;
-    u32 count = 0;
-    _reslist_node<cf::CfObjectActor*>* head = bm->mActorList3.mStartNodePtr;
-    for (cur = head->mNext; cur != head; cur = cur->mNext, count++) {
-    }
-    if (count == 0) {
+    if (bm->mActorList3.size() == 0) {
         void* r = ((cf::CfWalkBattleObjVtbl*)walkActor(this))->vf2A4();
         if (!(((cf::CfWalkVf2A4Result*)r)->field_78 & 0xC00)) {
             // Retail zero-tests CtrlRemote_TouchBitByArg via the cntlzw/srwi boolean idiom.
@@ -1427,12 +1422,7 @@ void cf::CfObjectImplWalker::bindBattleObj() {
     cf::CfWalkActorObj* actor;
     // Count live battle objects; bail if any battle is already registered.
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    _reslist_node<cf::CfObjectActor*>* cur;
-    u32 count = 0;
-    _reslist_node<cf::CfObjectActor*>* head = bm->mActorList1.mStartNodePtr;
-    for (cur = head->mNext; cur != head; cur = cur->mNext, count++) {
-    }
-    if (count != 0) return;
+    if (bm->mActorList1.size() != 0) return;
     if (gmGameFlags & 0xD2C8004) return;
     if (UIWin_HasPendingUpdate(1) != 0) return;
     cf::CfWalkPlayerRec* rec = (cf::CfWalkPlayerRec*)MapFx_ResolveOwner(

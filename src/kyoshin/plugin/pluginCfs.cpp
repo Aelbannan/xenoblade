@@ -864,14 +864,12 @@ int changeWalker(VMThread* pThread) {
 // --- eventStart (us-80049624) ---
 int eventStart(VMThread* pThread) {
     int eventId;
-    int idx;
-    if (vmArgOmitChk(pThread, 1)) {
+    int idx = 1;
+    if (vmArgOmitChk(pThread, idx)) {
         eventId = 0;
-        idx = 2;
+        idx++;
     } else {
-        idx = 2;
-        VMArg* arg = vmArgPtrGet(pThread, 1);
-        eventId = vmArgIntGet(2, arg);
+        eventId = vmArgIntGet(2, vmArgPtrGet(pThread, idx++));
     }
 
     // Fused ternary keeps the priority value in the return-value register

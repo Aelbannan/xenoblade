@@ -195,12 +195,11 @@ extern "C" void MCCrystal_ShowItem(CMCCrystalInfo* self, u32 arg4, CMCCItemData*
 extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u32 idxBase, u32 arg5, u8 arg6, u32 arg7)
 {
     char buf[0x20];
-    u32 msgId = arg5;   // materialized first: retail spills it (r25) before idxBase
     u32 idx;
     char* msgName;
 
     // Crystal name for slot idx, then colour it (colour pair depends on arg7).
-    msgName = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData, "name", msgId);
+    msgName = BdatGetPtrDirect((char*)::cf::CfBdat::spBtlSkillListFileData, "name", arg5);
     idx = idxBase + 1;
     sprintf(buf, "txt_listname%02d", idx);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)self->mLayout, buf, msgName, 0);
@@ -225,7 +224,7 @@ extern "C" void MCCrystal_FillSlot(CMCCrystalInfo* self, u32 idxBase, u32 arg5, 
 
     // Pick the crystal picture to show for this slot based on the item code.
     void* res = 0;
-    u8 code = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", msgId);
+    u8 code = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", arg5);
     switch (code) {
     case 0:
         res = ((nw4r::lyt::ArcResourceAccessor*)self->mField30)

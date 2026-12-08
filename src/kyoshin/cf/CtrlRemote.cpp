@@ -1153,15 +1153,7 @@ void cf::CtrlRemote::menuComboSweep()
         // and compared against the advancing node each iteration.
         CBattleManagerViewPc* bm =
             (CBattleManagerViewPc*)cf::CBattleManager::getInstance();
-        CtrlSweepNode* node;
-        s32 count = 0;
-        CtrlSweepNode* head = (CtrlSweepNode*)((cf::CBattleManager*)bm)->mActorList2.mStartNodePtr;
-        node = head->mNext;
-        while (node != head) {
-            node = node->mNext;
-            count++;
-        }
-        if (count <= 1) {
+        if ((s32)((cf::CBattleManager*)bm)->mActorList2.size() <= 1) {
             return;
         }
         if (player()->mSub3ED4->vf14(0x400) != 0) {

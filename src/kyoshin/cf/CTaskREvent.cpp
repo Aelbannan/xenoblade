@@ -254,14 +254,13 @@ void setAutoSleep(u32 arg) {
 // extracted from CfGameManager::getBdatEntryColumn(row, col) at bits 10-17), 7
 // words, then the id halfword (getControllerValues output) and a flag byte.
 void evtFillCharEntry(u32 index) {
-    // Byte rows are indexed 1..7 (row 0 unused): the retail offsets start at
-    // 5*1 / 4*1 and step by 5 / 4 per row.
+    // Rows 1..7 are filled (row 0 unused).
     for (int row = 1; row < 8; row++) {
         for (int col = 0; col <= 4; col++) {
             // Retail order: call getBdatEntryColumn, narrow to a byte while it
             // lives in a callee-saved reg, then fetch the blob for the store.
             u8 b = (u8)((cf::CfGameManager::getBdatEntryColumn(row, col) >> 10) & 0xFF);
-            evtCharBlob()->mByteRows[index][5 * row + col] = b;
+            evtCharBlob()->mByteRows[index][row][col] = b;
         }
         u32 w = cf::CfGameManager::getBdatEntryColumn(row, 5);
         CEventCharBlob* blobW = evtCharBlob();

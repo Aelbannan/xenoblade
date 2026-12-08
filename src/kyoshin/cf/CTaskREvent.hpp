@@ -123,12 +123,12 @@ struct UnkClass_800821F8 {
 };
 
 // Character/party data blob behind CtrlRemote_GetFileEventIds (recovered layout; only the
-// regions this TU reads are declared). Byte rows at +0x388B are flat (the
-// retail indexes them as index*0x28 + row*5 + col with row 1..7), word rows
+// regions this TU reads are declared). Byte rows at +0x388B are
+// [index][row][col] (8 rows of 5 bytes, row 0 unused), word rows
 // at +0x3D8C are [index][row], then per-index byte flags and halfwords.
 struct CEventCharBlob {
     u8 field_0x00[0x388B];
-    u8 mByteRows[32][0x28];   // +0x388B (32 x 0x28)
+    u8 mByteRows[32][8][5];   // +0x388B ([index][row][col])
     u8 field_0x3D8B;          // +0x3D8B
     u32 mWordRows[32][8];     // +0x3D8C (32 x 0x20)
     u8 field_0x418C[0x4190 - 0x418C];

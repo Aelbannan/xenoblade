@@ -1106,12 +1106,7 @@ void CCharVoiceMan_ResetAndAppend() {
 // flag the manager's byte 0x22A.
 void CCharVoiceMan_FlagBattleActiveVoice() {
     cf::CBattleManager* bm = cf::CBattleManager::getInstance();
-    _reslist_node<cf::CfObjectActor*>* cur = 0;
-    int count = 0;
-    _reslist_node<cf::CfObjectActor*>* sent =
-        bm->mActorList2.mStartNodePtr;
-    for (cur = sent->mNext; cur != sent; cur = cur->mNext)
-        count++;
+    int count = bm->mActorList2.size();
     if (count > 0 && !(gmGameFlags & 0x00400000)) {
         spCharVoiceMan->mBattleActive = 1;
     }
@@ -1441,12 +1436,7 @@ int CCharVoiceMan_CheckBattleGauge(cf::CCharVoiceMan* self) {
     // Hoisted so MWCC colors this call-crossing local into r31 like retail.
     cf::CVoiceActorState* actor;
     cf::CBattleManager* list = cf::CBattleManager::getInstance();
-    int count = 0;
-    _reslist_node<cf::CfObjectActor*>* cur;
-    for (cur = list->mActorList3.mStartNodePtr->mNext;
-         list->mActorList3.mStartNodePtr != cur; cur = cur->mNext)
-        count++;
-    if (count <= 0)
+    if ((int)list->mActorList3.size() <= 0)
         return 0;
 
     cf::CVoiceActorState* p = (cf::CVoiceActorState*)cf::CfGameManager::getPlayer(0);

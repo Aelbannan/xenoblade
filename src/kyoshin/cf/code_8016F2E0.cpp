@@ -41,12 +41,13 @@ extern "C" void updateReloadFloat(short param_1)
 
 // Sound-slot fade delay for the current reload type: 1.0 while an event,
 // menu or pause flag is up, 0.7 when the type's battle effect table is ready.
-// The first flag read is volatile: retail issues two separate gmGameFlags
-// loads (bit 22, then the bits 25/10 mask).
+// The second flag read is volatile: retail issues two separate gmGameFlags
+// loads (bit 22, then the bits 25/10 mask), and the first stays free to be
+// scheduled ahead of surrounding stores.
 static inline float reloadDelay() {
     float delay;
-    u32 chkA = *(volatile u32*)&gmGameFlags;
-    u32 chkB = gmGameFlags;
+    u32 chkA = gmGameFlags;
+    u32 chkB = *(volatile u32*)&gmGameFlags;
     if ((chkA & 0x00400000) || (chkB & (0x02000000 | 0x400))) {
         delay = 1.0f;
     } else {
@@ -413,18 +414,20 @@ void runReloadMain(const ml::CVec3* pos) {
         }
         u16 rnd = (u16)CfT_DispatchFrameCounts();
         u16 r = (u16)testReloadSub(sReloadType, rnd);
-        if (r == 0 || typeRet == 0) {
-            u16 o1;
-            u16 o3;
-            u16 o2;
-            u16 ret = getReloadCand(pos, &o1, &sReloadType, &o2, &o3);
-            sReloadCount = ret;
-            sReloadTimer = (f32)o1 * gCfTFrameRate;
-            float delay = reloadDelay();
-            MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
-            MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
+        if (r != 0 && typeRet != 0) {
+            return;
         }
     }
+    // Timer expired (or the current spawn no longer applies): pick the next
+    // reload candidate and re-arm the timer.
+    u16 o1;
+    u16 o3;
+    u16 o2;
+    sReloadCount = getReloadCand(pos, &o1, &sReloadType, &o2, &o3);
+    sReloadTimer = (f32)o1 * gCfTFrameRate;
+    float delay = reloadDelay();
+    MenuSnd_PushSlotVolume_896C(0, 0, delay, 2.0f);
+    MenuSnd_PushSlotVolume_896C(1, 0, delay, 2.0f);
 }
 
 // Weather column names read by updateReloadP1 for reload type 0, indexed by

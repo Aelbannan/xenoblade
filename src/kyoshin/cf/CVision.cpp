@@ -896,8 +896,8 @@ void CVision::openVisionPairEngage() {
     } else {
         sub = &this->sub;
     }
-    CVisionFusion* p1 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-    CVisionFusion* p2 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+    CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
+    CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
     if (p1 == 0 || p2 == 0) {
         this->teardownVisionFx(1);
         return;
@@ -931,14 +931,15 @@ void CVision::openVisionPairEngage() {
                     return;
                 }
                 u32 id = static_cast<cf::CfObjectModel*>(obj)->field_0x74;
-                if (id != sub->field_00 && id != sub->field_04) {
-                    ((void (*)(void*, u32))(*(void***)obj)[0x190 / 4])(obj, 1);
+                if (sub->field_00 != id && sub->field_04 != id) {
+                    ((CVisionEnumElem*)obj)->vf190(1);
                 }
                 i++;
             }
         }
         if (getGlobalSda() != 0) {
-            getGlobalSda()[0xa8] = 1;
+            u8* sda = getGlobalSda();
+            sda[0xa8] = 1;
         }
         this->createVisionEffect(1);
         CfSoundMan_ApplyFxSendAll(0, 0x2, 0.5f);
@@ -946,8 +947,8 @@ void CVision::openVisionPairEngage() {
         CCharVoiceMan_ReleaseVoices(1);
         setState(&CVision::resumeVisionFromFader);
     }
-    if (((void* (*)(void*))(*(void***)p1)[0x2BC / 4])(p1) != 0 ||
-        ((void* (*)(void*))(*(void***)p2)[0x2BC / 4])(p2) != 0) {
+    if (p1->CActorParam_isBattleLocked() != 0 ||
+        p2->CActorParam_isBattleLocked() != 0) {
         this->checkVisionCallbackState();
     }
 }
@@ -958,8 +959,6 @@ void CVision::openVisionPairEngage() {
 // us-801a5c98: Per-player vision callback management (retail manageVisionPlayerCallbacks).
 // ---------------------------------------------------------------------------
 void CVision::manageVisionPlayerCallbacks() {
-    CVisionFusion* p2;
-    CVisionFusion* p1;
     CVisionSub* sub;
     if (this->sub.field_00 == 0) {
         sub = 0;
@@ -967,8 +966,8 @@ void CVision::manageVisionPlayerCallbacks() {
         sub = &this->sub;
     }
     if (sub->field_824 & 0x40000) {
-        p1 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-        p2 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+        CActorParam* p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
+        CActorParam* p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
         if (p1 == 0 || p2 == 0) {
             this->teardownVisionFx(1);
             return;
@@ -985,10 +984,10 @@ void CVision::manageVisionPlayerCallbacks() {
             setState(&CVision::openVisionForPairs);
         }
         if (isStateTimeReached(2.0f)) {
-        setState(&CVision::runVisionIdleWindows);
-    }
-        if (((void* (*)(void*))(*(void***)p1)[0x2BC / 4])(p1) != 0 ||
-            ((void* (*)(void*))(*(void***)p2)[0x2BC / 4])(p2) != 0) {
+            setState(&CVision::runVisionIdleWindows);
+        }
+        if (p1->CActorParam_isBattleLocked() != 0 ||
+            p2->CActorParam_isBattleLocked() != 0) {
             this->checkVisionCallbackState();
         }
     }
@@ -999,16 +998,16 @@ void CVision::manageVisionPlayerCallbacks() {
 void CVision::openVisionForPairs() {
     u32 dlt, obj, pfn;
     u32* src;
-    CVisionFusion* p1 = 0;
-    CVisionFusion* p2 = 0;
+    CActorParam* p1 = 0;
+    CActorParam* p2 = 0;
     CVisionSub* sub;
     if (this->sub.field_00 == 0) {
         sub = 0;
     } else {
         sub = &this->sub;
     }
-    p1 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
-    p2 = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_04));
+    p1 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_00)));
+    p2 = static_cast<CActorParam*>(MapFx_ResolveOwner((void*)findObjectById(sub->field_04)));
     if (p1 == 0 || p2 == 0) {
         this->teardownVisionFx(1);
         return;
@@ -1059,8 +1058,8 @@ void CVision::openVisionForPairs() {
         CCharVoiceMan_ReleaseVoices(1);
         setState(&CVision::resumeVisionFromFader);
     }
-    if (((CVisionFusionSub*)p1)->vf2BC() != 0 ||
-        ((CVisionFusionSub*)p2)->vf2BC() != 0) {
+    if (p1->CActorParam_isBattleLocked() != 0 ||
+        p2->CActorParam_isBattleLocked() != 0) {
         this->checkVisionCallbackState();
     }
 }
@@ -1389,31 +1388,27 @@ void CVision::gateVisionByFusionParam() {
 // ---------------------------------------------------------------------------
 void CVision::forwardVisionShowRequests() {
     CVisionSub* sub;
+    CActorParam* p;
     int i;
-    CVisionFusionSub* p;
-    CVision* cv = this;
-    if (cv->sub.field_00 == 0) {
+    if (this->sub.field_00 == 0) {
         sub = 0;
     } else {
-        sub = &cv->sub;
+        sub = &this->sub;
     }
-    if (cv->isStateTimeReached(0.0f)) {
+    if (isStateTimeReached(0.0f)) {
         f32 scl = 8.0f;
         if (CfCode_GetSubObject((cf::CfCode800F42AC*)sub) != 0) {
             if (((CVisionRefObj*)CfCode_GetSubObject((cf::CfCode800F42AC*)sub))->b_42 == 1) {
                 scl = 12.0f;
             }
         }
-        // Per-player offset accumulation folds the signed stat into the
-        // running scale through a double conversion.
+        // Each party member's status-table bonus (id 0x6C) widens the range.
         for (i = 0; i < 3; i++) {
-            p = (CVisionFusionSub*)MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i));
-            if (p != 0) {
-                if (p->vf290() != 0) {
-                    s32 out;
-                    if (IdTable_GetSum(p->vf290(), 0x6c, &out) != 0) {
-                        scl += (f32)(f64)out;
-                    }
+            p = static_cast<CActorParam*>(MapFx_ResolveOwner(cf::CfGameManager::getPlayer(i)));
+            if (p != 0 && p->CActorParam_getStatusTable() != 0) {
+                s32 out;
+                if (IdTable_GetSum(p->CActorParam_getStatusTable(), 0x6c, &out) != 0) {
+                    scl += out;
                 }
             }
         }
@@ -1429,8 +1424,8 @@ void CVision::forwardVisionShowRequests() {
         sub->field_830 = scl;
         driveVisionUpdate(0x10);
     }
-    if (cv->isStateTimeReached(0.33333334f)) {
-        cv->setState(&CVision::runVisionResetWindows);
+    if (isStateTimeReached(0.33333334f)) {
+        setState(&CVision::runVisionResetWindows);
     }
 }
 
@@ -1462,7 +1457,8 @@ void CVision::runVisionResetWindows() {
             }
         }
         if (getGlobalSda() != 0) {
-            getGlobalSda()[0xa8] = 0;
+            u8* sda = getGlobalSda();
+            sda[0xa8] = 0;
         }
         this->driveVisionFxUpdates();
         this->clearVisionEffect(1);
@@ -2021,7 +2017,8 @@ void CVision::driveVisionFxUpdates() {
     CCharVoiceMan_ReleaseVoices(0);
 
     // Enumerate the 0x8000000-tagged list; raise a state flag on every
-    // actor whose battle-state id is outside [0xa1,0xa4] and != 0xb8.
+    // actor whose battle-state id lies outside both vision effect id ranges
+    // [0xa1,0xa4] and [0xb8,0xb8] (visionEffectClassTable).
     CfEnumListHolder vdlist2;
     startEnumObjects(vdlist2.get(), 0x80000, 0);
     for (u32 i = 0; i < ((CVisionEnumList*)vdlist2.get())->count; i++) {
@@ -2032,8 +2029,9 @@ void CVision::driveVisionFxUpdates() {
             return;
         }
         CVisionActorRef* act = (CVisionActorRef*)obj;
-        if (((CVisionBattleObj*)obj)->vf1A4(2) != 0 && act->field_8C != 0xb8) {
-            if (act->field_8C < 0xa1 || act->field_8C > 0xa4) {
+        if (((CVisionBattleObj*)obj)->vf1A4(2) != 0) {
+            int id = act->field_8C;
+            if ((id < 0xa1 || 0xa4 < id) && (id < 0xb8 || 0xb8 < id)) {
                 act->field_68 |= 0x40;
             }
         }
@@ -2062,7 +2060,8 @@ void CVision::teardownVisionFx(int releaseFx) {
         ((CVisionEnumElem*)obj)->vf190(0);
     }
     if (getGlobalSda() != 0) {
-        getGlobalSda()[0xa8] = 0;
+        u8* sda = getGlobalSda();
+        sda[0xa8] = 0;
     }
     this->clearVisionEffect(1);
     if (releaseFx != 0) {

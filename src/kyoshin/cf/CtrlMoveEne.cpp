@@ -12,6 +12,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlMoveEne.hpp"
+#include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CtrlActApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
 #include "kyoshin/cf/object/CObjectState.hpp"
@@ -1679,7 +1680,7 @@ d51c_97c:
             if (t <= 0) {
                 view->field_0x17C &= ~0x180u;
                 if (f60 != 0) {
-                    func_8004B9D4(f60, 1, 0, 2, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(f60), 1, 0, 2, 0);
                 }
             }
         } else {
@@ -1687,7 +1688,7 @@ d51c_97c:
             view->field_0x188 =
                 (s16)((ml::math::mtRand(0x3C) + 0x1E) * 0x1E);
             if (f60 != 0) {
-                func_8004B9D4(f60, 1, 0, 0, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(f60), 1, 0, 0, 0);
             }
         }
         keepMoving = 0;
@@ -2031,7 +2032,7 @@ void cf::CtrlMoveEne::UpdateMoveHeading() {
         cf::CfObjectModelSub98* p98 = sub->mSubObj98;
         if (p98 != 0 && (p98->field_7A4 & 0x10000u) != 0) {
             if (sub->mTarget[0] != 0) {
-                func_8004B9D4(sub->mTarget[0], 1, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(sub->mTarget[0]), 1, 0, -1, 0);
             }
         } else if (sub->mTarget[0] != 0 && ((cf::CfObject*)sub)->checkStateFlags(4) != 0) {
             this->mpDataPtr->field_0x14 =
@@ -2209,7 +2210,7 @@ void cf::CtrlMoveEne::UpdatePursuit() {
         cf::CfObjectModelSub98* p98 = moveSub->mSubObj98;
         if (p98 != 0 && (p98->field_7A4 & 0x10000u) != 0) {
             if (moveSub->mTarget[0] != 0) {
-                func_8004B9D4(moveSub->mTarget[0], 1, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(moveSub->mTarget[0]), 1, 0, -1, 0);
             }
         } else if (moveSub->mTarget[0] != 0 && ((cf::CfObject*)moveSub)->checkStateFlags(4) != 0) {
             this->mpDataPtr->field_0x14 = 0.0f;
@@ -2562,7 +2563,7 @@ void cf::CtrlMoveEne::StepMoveList() {
         if (p98 != 0 &&
             (p98->field_7A4 & 0x10000u) != 0) {
             if (sub->field_C4 != 0) {
-                func_8004B9D4(sub->field_C4, 1, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(sub->field_C4), 1, 0, -1, 0);
             }
         } else {
             if (sub->field_C4 != 0 &&
@@ -2898,7 +2899,7 @@ void cf::CtrlMoveEne::StepMoveEntry() {
         if (p98 != 0 &&
             (p98->field_7A4 & 0x10000u) != 0) {
             if (sub->field_C4 != 0) {
-                func_8004B9D4(sub->field_C4, 1, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(sub->field_C4), 1, 0, -1, 0);
             }
         } else {
             if (sub->field_C4 != 0 &&
@@ -3098,7 +3099,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
         cf::CfObjectModelSub98* s98 = movesub->mSubObj98;
         if (s98 != 0 && (s98->field_7A4 & 0x10000) != 0) {
             if (movesub->mTarget[0] != 0) {
-                func_8004B9D4(movesub->mTarget[0], 1, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(movesub->mTarget[0]), 1, 0, -1, 0);
             }
         } else if (movesub->mTarget[0] != 0 &&
                    ((cf::CfObject*)movesub)->checkStateFlags(4) !=

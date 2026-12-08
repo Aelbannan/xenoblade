@@ -16,7 +16,7 @@
 // no shield needed (CfResObjImpl.hpp decl spelling aligned).
 // Owning-class virtuals for the +0xC4 target (CActParamAnim family: this TU's
 // mTargetC4 is the +0xD0 CActParamAnimGame). The former three declaration
-// shields have been removed: CActParamAnim.hpp now declares func_8004B9D4 with
+// shields have been removed: CActParamAnim.hpp now declares startAnimSlot with
 // the canonical (void*, int, int, int, int) shape used by this TU and its other
 // callers, and the ScnRes_VertRayForward_E398 / simGetLeafActData forms visible
 // here already agree. Scn_FindCamItem is unified on `void*(void*, int)`;
@@ -1095,8 +1095,8 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
         // Push the mode bytes to the CActParamAnim helper, then reset them
         // unless the busy bit is set.
         int top3 = (self->mFlags6C9 >> 5) & 7;
-        ((void (*)(void*, u32, u32, u32, u32))func_8004B9D4)(
-            self->mTarget[0], self->mField6C4, top3 != 0, (s8)self->mField6C8, 0);
+        startAnimSlot(reinterpret_cast<CActParamAnim*>(self->mTarget[0]), self->mField6C4,
+                      top3 != 0, (s8)self->mField6C8, 0);
         if ((self->unk64 & 0x8) == 0) {
             self->mField6C4 = 1;
             self->mField6C8 = -1;
@@ -1197,7 +1197,7 @@ int CScnItemModelNw4r::vfunc54() {
 // +0x4/+0x34 = the +0x38 sub-object, +0x4F4 = self), then advance the
 // animation model (AnimGame_SetStateFlags), attach the model list via the vtable
 // +0x188 query and attachAnimObj, and reset the C4 target's pages via
-// getAnimModelId + the 5-arg func_8004B9D4 form. Retail re-reads the
+// getAnimModelId + the 5-arg startAnimSlot form. Retail re-reads the
 // member target for the object field writes (no register reuse), so the
 // writes go through the member re-derivation.
 extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
@@ -1235,9 +1235,9 @@ extern "C" void CfObjectMove_ensureAnimTargets(cf::CfObjectMove* self) {
                 attachAnimObj(self->mTarget[i + 1], slot, self->mField6D8, anim);
                 if (self->mTarget[0] != 0) {
                     // Retail: bl getAnimModelId; mr r4,r3; lwz r3,<target>;
-                    // li r5/r6/r7; bl func_8004B9D4.
-                    ((void (*)(void*, void*, int, int, int))func_8004B9D4)(
-                        self->mTarget[i + 1], (void*)getAnimModelId(self->mTarget[0]), 0, -1, 0);
+                    // li r5/r6/r7; bl startAnimSlot.
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(self->mTarget[i + 1]),
+                                  getAnimModelId(self->mTarget[0]), 0, -1, 0);
                 }
             }
         }
@@ -1721,7 +1721,7 @@ void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d) {
     self->mField6C8 = c;
     self->mFlags6C9 = (u8)__rlwimi(self->mFlags6C9, b, 5, 24, 26);
     if (target != 0) {
-        ((void (*)(void*, int, int, int, int))func_8004B9D4)(target, a, b, c, d);
+        startAnimSlot(reinterpret_cast<CActParamAnim*>(target), a, b, c, d);
         if ((self->unk64 & 0x8) == 0) {
             self->mField6C4 = 1;
             self->mField6C8 = -1;

@@ -1310,7 +1310,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
 
             case 8: {
                 // <8 ...> icon tag: map the three header bytes through the
-                // 0x1B-entry flag table into icon ids (func_8004B9D4 call or
+                // 0x1B-entry flag table into icon ids (startAnimSlot call or
                 // pending field_848/field_850 stores), then advance 3.
                 // Scoped here: only this case touches the 0xD8-byte table.
                 TagFlagTable flagTbl;
@@ -1331,7 +1331,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                     vals[k] = v;
                     if (k == 0) {
                         if (tsrc != 0)
-                            func_8004B9D4(tsrc->field_C4, v, 0, -1, 0);
+                            startAnimSlot(tsrc->field_C4, v, 0, -1, 0);
                     } else if (k == 1) {
                         msg->field_848 = v;
                         msg->field_84c = 1;
@@ -1357,7 +1357,7 @@ finish:
         if (tsrc != 0) {
             TagC4Obj* w = tsrc->field_C4;
             if (w->v80(0)) {
-                func_8004B9D4(w, msg->field_848, 0, -1, 0);
+                startAnimSlot(w, msg->field_848, 0, -1, 0);
                 msg->field_84c = 0;
             }
         }
@@ -1366,7 +1366,7 @@ finish:
         if (tsrc != 0) {
             TagC4Obj* w = tsrc->field_C4;
             if (w->v80(0)) {
-                func_8004B9D4(w, msg->field_850, 0, -1, 0);
+                startAnimSlot(w, msg->field_850, 0, -1, 0);
                 msg->field_854 = 0;
             }
         }
@@ -1890,7 +1890,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
 
     case 8: {
         // <8 b0 b1 ...> icon tag: map the three header bytes through the
-        // 0x1B-entry flag table into icon ids (func_8004B9D4 call or
+        // 0x1B-entry flag table into icon ids (startAnimSlot call or
         // pending field_828/830/838 stores), then advance 3.
         u16 h0 = p[3];
         u16 h1 = p[4];
@@ -1914,7 +1914,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
                         msg->field_828 = val;
                         msg->field_82c = 1;
                     } else {
-                        func_8004B9D4(w, val, 0, -1, 0);
+                        startAnimSlot(w, val, 0, -1, 0);
                     }
                 } else if (k == 1) {
                     msg->field_830 = val;
@@ -1962,7 +1962,7 @@ finish:
             // Display unless the hold bit (0x1000000) is set without the
             // wait-release bit (0x800000).
             if ((flags & 0x01000000) == 0 || (flags & 0x00800000) != 0) {
-                func_8004B9D4(w, msg->field_828, 0, -1, 0);
+                startAnimSlot(w, msg->field_828, 0, -1, 0);
                 msg->field_82c = 0;
             }
         }
@@ -1970,7 +1970,7 @@ finish:
         if (msg->field_804 != 0 && tsrc != 0) {
             TagC4Obj* w = tsrc->field_C4;
             if (w->v80(0)) {
-                func_8004B9D4(w, msg->field_830, 0, -1, 0);
+                startAnimSlot(w, msg->field_830, 0, -1, 0);
                 msg->field_834 = 0;
             }
         }
@@ -1978,7 +1978,7 @@ finish:
         if (msg->field_804 != 0 && tsrc != 0) {
             TagC4Obj* w = tsrc->field_C4;
             if (w->v80(0)) {
-                func_8004B9D4(w, msg->field_838, 0, -1, 0);
+                startAnimSlot(w, msg->field_838, 0, -1, 0);
                 msg->field_83c = 0;
             }
         }

@@ -225,9 +225,8 @@ bool CharEffIsSlotOccupied(unsigned int* param1, int param2);
 // the retail extsh at the call site).
 // CActParamAnim helpers (defined in kyoshin/action/CActParamAnim.cpp,
 // retail unmangled names). setTurnScale is the float-taking translation
-// helper. func_8004B9D4 is called at the retail CfObjectMove_setAnimModeArgs site with
+// helper; startAnimSlot is declared in CActParamAnim.hpp.
 
-extern "C" void func_8004B9D4(void* self, int a, int b, int c, int d);
 // CActParamAnim-view helpers used by CfObjectMove_ensureAnimTargets (defined in
 // kyoshin/action/CActParamAnim.cpp / CActParamAnimGame.cpp, retail
 // unmangled names; the canonical CModelDispEquip.hpp declarations take

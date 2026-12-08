@@ -990,9 +990,9 @@ after_hit:
     if (moved == 0) goto exit;
     self->field530 &= 0xF7FF;
     self->field4EC |= 0x40000;
-    // func_8004B9D4 is declared in kyoshin/action/CActParamAnim.hpp
+    // startAnimSlot is declared in kyoshin/action/CActParamAnim.hpp
     // (CActParamAnim* first arg); cast the view pointer at the call site.
-    func_8004B9D4((CActParamAnim*)self, 6, 0, -1, 0);
+    startAnimSlot((CActParamAnim*)self, 6, 0, -1, 0);
     setTurnScale((CActParamAnim*)self, self->field444);
     {
         ml::CVec3 zero2 = ml::CVec3(0.0f, 0.0f, 0.0f);
@@ -1086,7 +1086,7 @@ void cf::CActParamAnimGame::dispatchState() {
                 v->field394 = lbl_eu_80666044;
                 v->field398 = lbl_eu_80666044;
             }
-            ((CActParamAnim*)this)->stepAnimFrame(nullptr);
+            ((CActParamAnim*)this)->stepAnimFrame();
         }
     d2c4_fall_done:;
     }

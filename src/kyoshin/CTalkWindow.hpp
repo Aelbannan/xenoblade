@@ -88,7 +88,7 @@ extern nw4r::math::VEC3 TalkWinPagePos[16];
 // Talk-window views of the talk-source objects (func_800BBC0C result). The
 // character voice sub-object at +0x98 carries play at vtable 0x58 (same
 // slot as TagMemberObj::v58 in CTagProcessor.hpp); the message-state object
-// at +0xC4 carries the page flags and is fed to getAnimModelId / func_8004B9D4.
+// at +0xC4 carries the page flags and is fed to getAnimModelId / startAnimSlot.
 class CTalkWinVoice {
 public:
     virtual ~CTalkWinVoice();  // 0x00 (dtor at 0x08)
@@ -246,8 +246,8 @@ void driveTalkIntro(CTalkWindow* self);
 void driveTalkMessage(CTalkWindow* self);
 void layoutTalkPanes(CTalkWindow* self);
 CTalkWinTalkSrc* func_800BBC0C();
-int getAnimModelId(CTalkWinTalkC4* talkC4);
-void func_8004B9D4(CTalkWinTalkC4* talkC4, int a, int b, int c, int d);
+extern "C" int getAnimModelId(CTalkWinTalkC4* talkC4);
+extern "C" void startAnimSlot(CTalkWinTalkC4* talkC4, int a, int b, int c, int d);
 int TagProcPumpMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                   nw4r::lyt::Pane* b, nw4r::lyt::Pane* c);
 int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,

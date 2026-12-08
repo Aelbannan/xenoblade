@@ -275,7 +275,7 @@ public:
     virtual bool isAnimMotionActive();
     virtual bool isAnimBlendActive();
     virtual void initAnimState();
-    virtual void stepAnimFrame(const ml::CVec3* v);
+    virtual void stepAnimFrame();
     virtual int initAnimBlendVectors(const ml::CVec3* a, const ml::CVec3* b);
     virtual void solveHeadRate();
     // name-guess: pure in the base (retail slot 0xF0 is 0); named after the
@@ -432,6 +432,7 @@ public:
     ml::CVec3& vec3D8()  { return *reinterpret_cast<ml::CVec3*>(&field3D8); }
     ml::CVec3& vec3E4()  { return *reinterpret_cast<ml::CVec3*>(&field3E4); }
     ml::CVec3& vec3F0()  { return *reinterpret_cast<ml::CVec3*>(&field3F0); }
+    ml::CVec3& vec3FC()  { return *reinterpret_cast<ml::CVec3*>(&field3FC); }
     ml::CQuat& quat414() { return *reinterpret_cast<ml::CQuat*>(&field414); }
     ml::CVec3& vec424()  { return *reinterpret_cast<ml::CVec3*>(&field424); }
 
@@ -453,7 +454,7 @@ extern "C" int scn80496IsComplete(u8* obj);
 void* getSubObjPlus14(void* param);
 // resetParamSubB is a CActParamData member (CActParamData.hpp).
 void flushParamPair(void* data, u32 flag);
-extern "C" void func_8004B9D4(void* self, int, int, int, int);
+extern "C" void startAnimSlot(CActParamAnim* self, u32 anim, u32 noBlend, s32 tag, int seed);
 extern "C" void switchSubAnim(CActParamAnim* self, u32 a, u32 b, u32 c, u32 d);
 extern "C" void updateLeafDist(CActParamAnim* self);
 extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,

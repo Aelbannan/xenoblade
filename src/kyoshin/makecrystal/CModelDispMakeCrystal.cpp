@@ -160,7 +160,7 @@ void CUICfManager_queuePauseItemMenu(u32, u32, u32);
 void deleteRegion__17UnkClass_8045F564Fv(void* self);
 // --- target callees (retail C-linkage / mangled-name symbols) ---
 void schedDetachChildSlot(void*, void*);
-// func_8004B9D4: canonical CActParamAnim.hpp declaration.
+// startAnimSlot: canonical CActParamAnim.hpp declaration.
 
 void openMCGetItemBox(void*, int, void*, u8);
 void crystalListResetAnim3(void*);
@@ -732,7 +732,7 @@ void MakeCrystal_StateSlotCheck(CModelDispMakeCrystal* self)
             // emits retail's dead duplicate beq before the call setup.
             void* m = *reinterpret_cast<void**>(base + off + 0x44);
             if (m != 0) {
-                func_8004B9D4(base + off + 0x4c, 0x22, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(base + off + 0x4c), 0x22, 0, -1, 0);
             }
         }
     }
@@ -757,7 +757,7 @@ void MakeCrystal_StateStartFx(CModelDispMakeCrystal* self)
                     // before the 5-arg call setup.
                     void* m = *reinterpret_cast<void**>(s + 0x44);
                     if (m != 0) {
-                        func_8004B9D4(s + 0x4c, 0x21, 0, -1, 0);
+                        startAnimSlot(reinterpret_cast<CActParamAnim*>(s + 0x4c), 0x21, 0, -1, 0);
                     }
                 }
             }
@@ -780,7 +780,7 @@ void MakeCrystal_TickRise(CModelDispMakeCrystal* self)
     if (*reinterpret_cast<u32*>(base + 0x610)) {
         void* m = *reinterpret_cast<void**>(base + 0x610);
         if (m != 0) {
-            func_8004B9D4(base + 0x618, 0x23, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(base + 0x618), 0x23, 0, -1, 0);
         }
     }
     // Crystal-probability state (sbss, shared with MakeCrystal_StartCharge). Referenced
@@ -835,7 +835,7 @@ void MakeCrystal_StateChargeStep(CModelDispMakeCrystal* self)
     if (f44) {
         void* m = *reinterpret_cast<void**>(base + 0x44);
         if (m != 0) {
-            func_8004B9D4(base + 0x4c, 0x24, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(base + 0x4c), 0x24, 0, -1, 0);
         }
     }
     base[0xbdd] = 0x4;
@@ -910,7 +910,7 @@ void MakeCrystal_FinishRound(CModelDispMakeCrystal* self)
             if (*reinterpret_cast<u32*>(s + 0x44)) {
                 void* m = *reinterpret_cast<void**>(s + 0x44);
                 if (m != 0) {
-                    func_8004B9D4(s + 0x4c, 0x25, 0, -1, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(s + 0x4c), 0x25, 0, -1, 0);
                 }
             }
         }
@@ -944,7 +944,7 @@ void MakeCrystal_NopD3E4(CModelDispMakeCrystal* self)
             if (*reinterpret_cast<u32*>(s + 0x44)) {
                 void* m = *reinterpret_cast<void**>(s + 0x44);
                 if (m != 0) {
-                    func_8004B9D4(s + 0x4c, 0x21, 0, -1, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(s + 0x4c), 0x21, 0, -1, 0);
                 }
             }
         }
@@ -963,7 +963,7 @@ void MakeCrystal_NopD3E4(CModelDispMakeCrystal* self)
                 if (*reinterpret_cast<u32*>(s + 0x44)) {
                     void* m = *reinterpret_cast<void**>(s + 0x44);
                     if (m != 0) {
-                        func_8004B9D4(s + 0x4c, 0x21, 0, -1, 0);
+                        startAnimSlot(reinterpret_cast<CActParamAnim*>(s + 0x4c), 0x21, 0, -1, 0);
                     }
                 }
             }
@@ -1117,7 +1117,7 @@ void MakeCrystal_StateCrystalFull(CModelDispMakeCrystal* self)
             // emits retail's dead duplicate beq before the call setup.
             if (*reinterpret_cast<u32*>(base + (u32)i * 0x5cc + 0x44)) {
                 if (*reinterpret_cast<void**>(base + (u32)i * 0x5cc + 0x44) != 0) {
-                    func_8004B9D4(base + (u32)i * 0x5cc + 0x4c, 0x26, 0, -1, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(base + (u32)i * 0x5cc + 0x4c), 0x26, 0, -1, 0);
                 }
             }
         }
@@ -1136,7 +1136,7 @@ void MakeCrystal_StateCrystalFull(CModelDispMakeCrystal* self)
             // Same dead-duplicate-beq shape as the success loop above.
             if (*reinterpret_cast<u32*>(base + (u32)i * 0x5cc + 0x44)) {
                 if (*reinterpret_cast<void**>(base + (u32)i * 0x5cc + 0x44) != 0) {
-                    func_8004B9D4(base + (u32)i * 0x5cc + 0x4c, 0x27, 0, -1, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(base + (u32)i * 0x5cc + 0x4c), 0x27, 0, -1, 0);
                 }
             }
         }
@@ -1204,7 +1204,7 @@ void MakeCrystal_StateCrystalChk(CModelDispMakeCrystal* self)
                 if (*reinterpret_cast<u32*>(s + 0x44)) {
                     void* m = *reinterpret_cast<void**>(s + 0x44);
                     if (m != 0) {
-                        func_8004B9D4(s + 0x4c, 0x22, 0, -1, 0);
+                        startAnimSlot(reinterpret_cast<CActParamAnim*>(s + 0x4c), 0x22, 0, -1, 0);
                     }
                 }
             }
@@ -1241,7 +1241,7 @@ void MakeCrystal_StateRankUp(CModelDispMakeCrystal* self)
             if (*reinterpret_cast<u32*>(s + 0x44)) {
                 void* m = *reinterpret_cast<void**>(s + 0x44);
                 if (m != 0) {
-                    func_8004B9D4(s + 0x4c, 0x22, 0, -1, 0);
+                    startAnimSlot(reinterpret_cast<CActParamAnim*>(s + 0x4c), 0x22, 0, -1, 0);
                 }
             }
         }
@@ -2832,7 +2832,7 @@ void MakeCrystal_BuildCrystalList(CModelDispMakeCrystal* self, CMCrystalDispSub*
         reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc48(objs->field_be0);
         reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc9C(3, 0);
         if (sub->field_00 != nullptr) {
-            func_8004B9D4(reinterpret_cast<u8*>(sub) + 0x8, 0x21, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(reinterpret_cast<u8*>(sub) + 0x8), 0x21, 0, -1, 0);
         }
         sub->field_5c8 = 1;
     } else if (sub->field_00 != nullptr && ready == 0) {
@@ -2934,7 +2934,7 @@ void MakeCrystal_RebuildSubStruct(CModelDispMakeCrystal* self, u8* subp)
             *reinterpret_cast<f32*>(reinterpret_cast<u8*>(self) + 0xbe0));
         reinterpret_cast<CScnItemModel*>(sub->field_00)->vfunc9C(3, 0);
         if (sub->field_00 != 0) {
-            func_8004B9D4(subp + 0x8, 0x21, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(subp + 0x8), 0x21, 0, -1, 0);
         }
         sub->field_5c8 = 1;
     }

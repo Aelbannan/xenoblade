@@ -32,7 +32,7 @@
 // pattern as CChain.cpp's local CfObjectMove_setAnimModeArgs). Only this TU uses them.
 extern "C" {
 void CfObjectMove_setAnimModeArgs(void* sub, u32 a, u32 b, s32 c, u32 d);
-void func_8004B9D4(void* obj, u32 a, u32 b, void* c, u32 d);
+void startAnimSlot(void* obj, u32 a, u32 b, void* c, u32 d);
 }
 
 // mDriver / mActor seen through this TU's views. Retail has one driver and
@@ -1249,7 +1249,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     if (pcActor(this)->field_3F64 != 0) {
         ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64)->field_4B4 =
             getAnimChain((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
-        func_8004B9D4((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64, a3,
+        startAnimSlot((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64, a3,
                       0,
                       ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
                           ->field_4C8,
@@ -1262,7 +1262,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
             ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64)->field_4B4 =
                 getAnimChain(
                     (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
-            func_8004B9D4(
+            startAnimSlot(
                 (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F64, a3, 0,
                 ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_4C8,
                 0);
@@ -1271,7 +1271,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
     if (pcActor(this)->field_3F68 != 0) {
         ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68)->field_4B4 =
             getAnimChain((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
-        func_8004B9D4((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68, a3,
+        startAnimSlot((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68, a3,
                       0,
                       ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)
                           ->field_4C8,
@@ -1284,7 +1284,7 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
             ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68)->field_4B4 =
                 getAnimChain(
                     (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60);
-            func_8004B9D4(
+            startAnimSlot(
                 (cf::CfObjectImplPc3F60*)pcActor(this)->field_3F68, a3, 0,
                 ((cf::CfObjectImplPc3F60*)pcActor(this)->field_3F60)->field_4C8,
                 0);

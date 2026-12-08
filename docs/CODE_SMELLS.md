@@ -11,10 +11,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7001 |
+| extern "C" (total lines) | 7002 |
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
-| extern "C" definitions (forced names) | 1655 |
-| `self`/register-style params | 8087 |
+| extern "C" definitions (forced names) | 1656 |
+| `self`/register-style params | 8092 |
 | `void*` (params + locals) | 6017 |
 | raw pointer offset arithmetic | 1850 |
 | deref-through-cast arithmetic | 330 |
@@ -37,7 +37,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/CArtsInfo.cpp | 1226 |
 | src/kyoshin/code_800B06A4.cpp | 1175 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
-| src/kyoshin/cf/object/CfObjectMove.cpp | 991 |
+| src/kyoshin/cf/object/CfObjectMove.cpp | 992 |
 | src/kyoshin/action/CActParamData.cpp | 976 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |
 
@@ -441,7 +441,7 @@ Top TUs by view debt:
 | src/kyoshin/CUICfManager.cpp | 27 | 32 | 11 | 25 | 13 | 0 | 0 | 0 | 203 | 0 | 0 | 0 | 56 | 26 |
 | src/kyoshin/CUIErrMesWin.cpp | 0 | 1 | 16 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CUIWindowManager.cpp | 13 | 23 | 21 | 19 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 37 | 27 |
-| src/kyoshin/action/CActParamAnim.cpp | 2 | 73 | 100 | 36 | 21 | 22 | 0 | 0 | 5 | 0 | 0 | 0 | 33 | 1 |
+| src/kyoshin/action/CActParamAnim.cpp | 2 | 74 | 105 | 36 | 21 | 22 | 0 | 0 | 5 | 0 | 0 | 0 | 33 | 1 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 237 | 7 | 7 | 0 | 0 | 61 | 0 | 0 | 0 | 21 | 11 |
 | src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 66 | 15 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 4 | 8 | 13 | 33 | 25 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 31 | 3 |
@@ -3808,14 +3808,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 22,
   "extern_c_nonlbl_decl": 2,
-  "extern_c_nonlbl_def": 73,
+  "extern_c_nonlbl_def": 74,
   "goto_count": 5,
   "init_side_effect": 0,
   "ptr_arith": 21,
   "ptr_sites": 33,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 100,
+  "self_params": 105,
   "void_ptr": 36
  },
  "src/kyoshin/action/CActParamData.cpp": {

@@ -498,7 +498,7 @@ if (reinterpret_cast<cf::CfObject*>(&actor->move)->CfObject_getSlotBits(idx) != 
                             AnimGame_SetStateFlags((cf::CActParamAnimGame*)&holder->actParams[i]);
                             attachAnimObj(&holder->actParams[i], am, holder->unk_55C,
                                           reinterpret_cast<cf::CfObjectModel*>(&actor->move)->CfObjectModel_getAnimFlags());
-                            func_8004B9D4(&holder->actParams[i],
+                            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]),
                                           (int)(u32)getAnimModelId(&holder->actParam), 0, -1, 0);
                         }
                     }
@@ -758,7 +758,7 @@ void ModelDispEquip_BuildEquipModel(CModelDispEquip* self) {
             holder->actParams[i].field_0x378 = i;
             AnimGame_SetStateFlags((cf::CActParamAnimGame*)&holder->actParams[i]);
             attachAnimObj(&holder->actParams[i], am, holder->unk_55C, f8);
-            func_8004B9D4(&holder->actParams[i], (int)(u32)getAnimModelId(&holder->actParam), 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), (int)(u32)getAnimModelId(&holder->actParam), 0, -1, 0);
         }
     }
 
@@ -834,7 +834,7 @@ void ModelDispEquip_TickAnim(CModelDispEquip* self) {
         s32 anim = equipSignAnimTable[sign];
         if ((anim == 0x12 && holder->actParam.field_0x374 == 0) ||
             (anim == 0x7 && holder->actParam.field_0x374 == 0xb)) {
-            func_8004B9D4(&holder->actParam, (int)anim, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParam), (int)anim, 0, -1, 0);
         }
         holder->timer = 0x96;
     }
@@ -1059,7 +1059,7 @@ void ModelDispEquip_ReplaySlotAnims(CModelDispEquip* self, u32 unused, void* arg
         if (holder->animModelPtrs[i] != 0) {
             void* p = getAnimChain(&holder->actParam);
             holder->actParams[i].field_0x4B4 = p;
-            func_8004B9D4(&holder->actParams[i], (int)(u32)arg, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&holder->actParams[i]), (int)(u32)arg, 0, -1, 0);
         }
     }
 }

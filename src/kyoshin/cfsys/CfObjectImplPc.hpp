@@ -927,7 +927,7 @@ void setAnimCount(void* obj, u32 val); // canonical u32 form (CActParamAnimGame.
 void dropPendingFx(int value);
 // (func_800F3970: single shared import lives on CBattleManager.hpp.)
 int getAnimChain(void* obj);
-// func_8004B9D4 is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
+// startAnimSlot is TU-local in CfObjectImplPc.cpp (same 5-arg form as below):
 // the shared CfObjectMove.hpp decl is a 4-arg overload (MWCC 10197).
 
 void CtrlPc_DispatchPadAction(void* a, int b);

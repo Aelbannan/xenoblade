@@ -276,7 +276,7 @@ extern "C" void attachAnimObj(CActParamAnim* self, void* object, void* state,
     self->field0C |= 8;
     initActParamData(&self->mData, self, self, state,
                   reinterpret_cast<void*>(param));
-    func_8004B9D4(self, 1, 0, -1, 0);
+    startAnimSlot(self, 1, 0, -1, 0);
 }
 
 void bits_clear(uint32_t* ptr, uint32_t mask) {
@@ -435,7 +435,67 @@ void* CActParamAnim::getNextChainObj() {
     return reinterpret_cast<void*>(field4B4);
 }
 
-void func_8004B9D4(){}
+// The effect timer: the owner's counter when attached, the local one
+// otherwise.
+static inline s32 effTimer(const CActParamAnim* self) {
+    return self->owner08 != NULL ? self->owner08->field18 : self->field4B4;
+}
+
+// Slot-anim start for a fixed anim id; `seed` initialises the 0x4BD slot
+// selector when it is still unset.
+static inline void startSlotAnim(CActParamAnim* self, u32 param, BOOL seed) {
+    u32 local;
+    if (self->field4BD == 0) {
+        self->field4BD = seed;
+    }
+    self->field0C &= ~0x200;
+    u32 ret = evalParamBySlot(&self->mData, &local, param, self->field4BD,
+                              self->mData.getModelId() == 1 && (self->mData.mA260 & 0x10) == 0 &&
+                                  (self->mData.mA260 & 0x8) == 0);
+    switchSubAnim(self, local, ret, self->mData.mA294, 0);
+    self->field0C &= ~0x200;
+}
+
+// startAnimSlot: start slot anim `anim` (ids 0x2D/0x2E fall back to anim 2
+// while the delayed anim is armed). `noBlend` skips the blend-in, `tag` is
+// held in +0x4C8 while the anim starts, `seed` initialises the 0x4BD slot
+// selector. Anim 3 (the turn) also derives the turn rate from the heading
+// delta.
+extern "C" void startAnimSlot(CActParamAnim* self, u32 anim, u32 noBlend, s32 tag, int seed) {
+    if (anim == 0) return;
+    if ((self->field0C & 0x40000) != 0 && anim == 0x12) return;
+    if (self->field4BE != 0 && anim - 0x2D <= 1) {
+        clearParamTags(&self->mData);
+        startSlotAnim(self, 2, !hasParamSubObjB(&self->mData));
+        return;
+    }
+    self->field4C8 = tag;
+    if (anim == 3) {
+        f32 delta = self->field440 - getTurnTarget(self);
+        while (ml::pi <= delta) delta -= ml::tau;
+        while (delta < -ml::pi) delta += ml::tau;
+        self->field4D0 = 20.0f;
+        self->field4A0 = ml::math::abs(delta) / 20.0f;
+    }
+    saveParamShadow(&self->mData);
+    if (self->field4BD == 0) {
+        self->field4BD = seed;
+    }
+    if (noBlend != 0) {
+        self->field0C |= 0x200;
+    } else {
+        self->field0C &= ~0x200;
+    }
+    resetParamShorts(&self->mData);
+    u32 local;
+    u32 ret = evalParamBySlot(&self->mData, &local, anim, self->field4BD,
+                              self->mData.getModelId() == 1 && (self->mData.mA260 & 0x10) == 0 &&
+                                  (self->mData.mA260 & 0x8) == 0);
+    switchSubAnim(self, local, ret, self->mData.mA294, noBlend);
+    self->field0C &= ~0x200;
+    clearParamShadow(&self->mData);
+    self->field4C8 = -1;
+}
 
 extern "C" f32 wrapAnglePi(f32 value) {
     // Wrap an angle into [-pi, pi) by adding/subtracting 2*pi.
@@ -1292,27 +1352,6 @@ extern "C" void* getAnimChain(CActParamAnim* self) {
         return reinterpret_cast<void*>(reinterpret_cast<CActParamAnimOwner*>(ptr)->field18);
     }
     return reinterpret_cast<void*>(self->field4B4);
-}
-
-// The effect timer: the owner's counter when attached, the local one
-// otherwise.
-static inline s32 effTimer(const CActParamAnim* self) {
-    return self->owner08 != NULL ? self->owner08->field18 : self->field4B4;
-}
-
-// Slot-anim start for a fixed anim id; `seed` initialises the 0x4BD slot
-// selector when it is still unset.
-static inline void startSlotAnim(CActParamAnim* self, u32 param, BOOL seed) {
-    u32 local;
-    if (self->field4BD == 0) {
-        self->field4BD = seed;
-    }
-    self->field0C &= ~0x200;
-    u32 ret = evalParamBySlot(&self->mData, &local, param, self->field4BD,
-                              self->mData.getModelId() == 1 && (self->mData.mA260 & 0x10) == 0 &&
-                                  (self->mData.mA260 & 0x8) == 0);
-    switchSubAnim(self, local, ret, self->mData.mA294, 0);
-    self->field0C &= ~0x200;
 }
 
 int CActParamAnim::checkDelayedAnim() {
@@ -2542,284 +2581,150 @@ void CActParamAnim::mulVec3Y(float param_2) {
     field3C4 *= param_2;
 }
 
-// Per-frame anim-axis update: shifts the position history, applies the
-// speed-scaled direction clamp/decay, advances the move delta (+0x3F0 offset
-// applied twice depending on the 0x100000 flag), then either commits the new
-// position to the attached sub-object or reports arrival through the +0xE8
-// virtual.
-// Open-item packet (us-80052f6c, best ~531 mismatch / ~484 structural / 47
-// reg-swap, decomp 2148B vs retail 2096B, size PASS):
-// - Semantics fully reconstructed (history shift, flag juggling, snap/decay
-//   clamps, blend countdown, ground probe, FrSqrt len + cap, overshoot
-//   scaling, dispatchE8/BCC10 branches, commit, tail cleanup).
-// - Residual 1: decomp frame is 192B vs retail 176B - one extra saved GPR
-//   (r30). Routed every call through the single state-view local (`s`) and it
-//   did not drop; the extra live value is likely a VEC3 local MWCC keeps in
-//   r30 that retail keeps on the stack.
-// - Residual 2: history-shift load order - retail loads px(3A8) first then
-//   py/pz before any store; our build hoists flags first and defers the px
-//   load. Explicit temps did not reproduce retail's scheduling.
-// - Tail semantics CORRECTED vs banked draft: retail clears 0x10 always,
-//   then (when bit1 set) clears 0x80 and zeroes byte 0x498 - NOT ~0x180.
-//   Also corrected: field3C4 stored BEFORE flags |= 2 in the dispatchE8-hit
-//   branch (order swapped in the BCC10-false branch).
-// - Next experiments: identify the r30 value from a full decomp disasm;
-//   try splitting the advance-block VEC3 locals into component floats to
-//   push them to stack slots.
-void CActParamAnim::stepAnimFrame(const ml::CVec3* /*v*/) {
-    CActParamAnim* s = this;
+// Horizontal friction on the +0x3C0 velocity: pull it toward zero by the
+// per-frame decel (+0x384 * +0x380), stopping it once it falls below one
+// step.
+static inline void applyMoveDecel(CActParamAnim* self) {
+    f32 speed = self->field390;
+    f32 decel = self->field380;
+    f32 step = self->field384 * decel * (speed * CDeviceVI::getSecPerFrame());
+    ml::CVec3 h(self->field3C0, 0.0f, self->field3C8);
+    if (PSVECMag(h) > step) {
+        h.normalizeSub();
+        nw4r::math::VEC3Scale(h, h, -step);
+        nw4r::math::VEC3Add(self->vec3C0(), self->vec3C0(), h);
+    } else if (PSVECMag(h) < step) {
+        self->field3C0 = 0.0f;
+        self->field3C8 = 0.0f;
+    }
+}
 
-    // Shift the position history: 3A8/3AC/3B0 -> 3B4/3B8/3BC.
-    reinterpret_cast<u32&>(s->field3B4) = reinterpret_cast<u32&>(s->field3A8);
-    reinterpret_cast<u32&>(s->field3B8) = reinterpret_cast<u32&>(s->field3AC);
-    reinterpret_cast<u32&>(s->field3BC) = reinterpret_cast<u32&>(s->field3B0);
-
-    // Flag juggling on the shared flag word.
-    if ((s->field0C & 0x2) != 0) {
-        s->field0C |= 0x4;
+// Per-frame move step: shifts the position history, applies gravity and
+// friction to the +0x3C0 velocity, builds the frame delta (velocity, the
+// +0x3CC push, the +0x3F0 offset and the sub-object's own drift), clamps its
+// horizontal length into +0x448, then either moves through the ground probe
+// (+0xE8) or free-falls, and commits the position to the sub-object.
+void CActParamAnim::stepAnimFrame() {
+    vec3B4() = vec3A8();
+    if (testAnimMoveBit(this)) {
+        field0C |= 4;
     } else {
-        s->field0C &= ~0x4;
+        field0C &= ~4;
     }
-    if ((s->field0C & 0x40) == 0 && s->field3C4 > 0.0f) {
-        s->field0C &= ~0x2;
+    if ((field0C & 0x40) == 0 && field3C4 > 0.0f) {
+        field0C &= ~2;
     }
 
-    u32 flags = s->field0C;
-    if ((flags & 0x100) == 0) {
-        nw4r::math::VEC3 cur;
-        cur.x = s->field3A8;
-        cur.y = s->field3AC;
-        cur.z = s->field3B0;
-
-        if ((flags & 0x10000) != 0) {
-            // Snap mode: clamp the direction triple to the per-frame limit.
-            func_800504DC(reinterpret_cast<CActParamAnim*>(s));
-            f32 speed = s->field390;
-            f32 base = s->field380;
-            f32 sec = CDeviceVI::getSecPerFrame();
-            f32 limit = s->field384 * base * (speed * sec);
-            nw4r::math::VEC3 v;
-            v.x = s->field3C0;
-            v.y = 0.0f;
-            v.z = s->field3C8;
-            if (PSVECMag(reinterpret_cast<const Vec*>(&v)) > limit) {
-                if (v.x * v.x + v.y * v.y + v.z * v.z == 0.0f) {
-                    *reinterpret_cast<ml::CVec3*>(&v) = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(reinterpret_cast<const Vec*>(&v),
-                                   reinterpret_cast<Vec*>(&v));
-                }
-                s->field3C0 += -limit * v.x;
-                s->field3C4 += -limit * v.y;
-                s->field3C8 += -limit * v.z;
-            } else {
-                if (PSVECMag(reinterpret_cast<const Vec*>(&v)) < limit) {
-                    s->field3C0 = 0.0f;
-                    s->field3C8 = 0.0f;
-                }
-            }
+    if ((field0C & 0x100) == 0) {
+        ml::CVec3 pos;
+        pos.set(vec3A8());
+        if ((field0C & 0x10000) != 0) {
+            func_800504DC(this);
+            applyMoveDecel(this);
         } else {
-            if ((flags & 0x40) != 0) {
-                s->field3C4 = 0.0f;
+            if ((field0C & 0x40) != 0) {
+                field3C4 = 0.0f;
             } else {
-                f32 speed = s->field390;
-                f32 n = -s->field380;
-                f32 sec = CDeviceVI::getSecPerFrame();
-                s->field3C4 += n * (speed * sec);
+                f32 gravity = -field380;
+                f32 speed = field390;
+                field3C4 += gravity * (speed * CDeviceVI::getSecPerFrame());
             }
-            if ((s->field0C & 0x2) != 0) {
-                // Same per-frame clamp as above, active while bit30 is set.
-                f32 speed = s->field390;
-                f32 base = s->field380;
-                f32 sec = CDeviceVI::getSecPerFrame();
-                f32 limit = s->field384 * base * (speed * sec);
-                nw4r::math::VEC3 v;
-                v.x = s->field3C0;
-                v.y = 0.0f;
-                v.z = s->field3C8;
-                if (PSVECMag(reinterpret_cast<const Vec*>(&v)) > limit) {
-                    if (v.x * v.x + v.y * v.y + v.z * v.z == 0.0f) {
-                        *reinterpret_cast<ml::CVec3*>(&v) = ml::CVec3::zero;
-                    } else {
-                        PSVECNormalize(reinterpret_cast<const Vec*>(&v),
-                                       reinterpret_cast<Vec*>(&v));
-                    }
-                    s->field3C0 += -limit * v.x;
-                    s->field3C4 += -limit * v.y;
-                    s->field3C8 += -limit * v.z;
-                } else {
-                    if (PSVECMag(reinterpret_cast<const Vec*>(&v)) < limit) {
-                        s->field3C0 = 0.0f;
-                        s->field3C8 = 0.0f;
-                    }
-                }
+            if ((field0C & 2) != 0) {
+                applyMoveDecel(this);
             }
-            // Clamp the anim height into [F64, F60].
-            if (s->field3C4 > 120.0f) {
-                s->field3C4 = 120.0f;
-            } else {
-                if (s->field3C4 < -120.0f) {
-                    s->field3C4 = -120.0f;
-                }
+            if (field3C4 > 120.0f) {
+                field3C4 = 120.0f;
+            } else if (field3C4 < -120.0f) {
+                field3C4 = -120.0f;
             }
         }
 
-        // Common advance: frame delta plus the stored anim-direction offset.
-        f32 dt = s->field390 * CDeviceVI::getSecPerFrame();
-        nw4r::math::VEC3 delta;
-        delta.x = s->field3C0 * dt;
-        delta.y = s->field3C4 * dt;
-        delta.z = s->field3C8 * dt;
-        nw4r::math::VEC3 p = delta;
-        p.x += s->field3CC;
-        p.y += s->field3D0;
-        p.z += s->field3D4;
+        f32 speed = field390;
+        f32 dt = speed * CDeviceVI::getSecPerFrame();
+        ml::CVec3 delta = vec3C0() * dt;
+        nw4r::math::VEC3Add(delta, delta, vec3CC());
 
-        int blendActive = 0;
-        if ((s->field0C & 0x04000000) != 0) {
-            // Blend countdown: after it hits zero, clear the flag and skip.
-            u8 c = s->field4DA;
-            u8 n2 = c - 1;
-            s->field4DA = n2;
-            if ((s32)(s8)n2 <= 0) {
-                s->field0C &= ~0x04000000;
+        bool probe = (mData.mA260 & 0x20) != 0;
+        if ((field0C & 0x4000000) != 0) {
+            field4DA--;
+            if ((s8)field4DA <= 0) {
+                field0C &= ~0x4000000;
             } else {
-                blendActive = 1;
+                probe = true;
             }
         }
-        if (blendActive != 0 && (s->field0C & 0x1000) != 0) {
-            // Ground-alignment probe: kill the horizontal components when the
-            // normalized delta faces the ground normal (3FC/400/404).
-            if (p.x != 0.0f || p.z != 0.0f) {
-                if (p.x * p.x + p.y * p.y + p.z * p.z == 0.0f) {
-                    *reinterpret_cast<ml::CVec3*>(&p) = ml::CVec3::zero;
-                } else {
-                    PSVECNormalize(reinterpret_cast<const Vec*>(&p),
-                                   reinterpret_cast<Vec*>(&p));
-                }
-                f32 d = p.x * s->field3FC + p.y * s->field400 + p.z * s->field404;
-                if (d >= 0.0f) {
-                    p.z = 0.0f;
-                    p.x = 0.0f;
-                }
+        if (probe && (field0C & 0x1000) != 0 && (delta.x != 0.0f || delta.z != 0.0f)) {
+            // Drop the horizontal step when it heads into the ground normal.
+            ml::CVec3 dir(delta.x, 0.0f, delta.z);
+            dir.normalizeSub();
+            if (ml::CVec3::dot(vec3FC(), dir) >= 0.0f) {
+                delta.z = 0.0f;
+                delta.x = 0.0f;
             }
         }
-        if ((s->field0C & 0x00100000) != 0) {
-            nw4r::math::VEC3 step;
-            step.x = s->field3F0 * dt;
-            step.y = s->field3F4 * dt;
-            step.z = s->field3F8 * dt;
-            nw4r::math::VEC3 step2 = step;
-            p += step2;
-            f32 lenSq = p.x * p.x + p.z * p.z;
-            if (!(lenSq >= 0.0f)) {
-                nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                  (const char*)lbl_eu_80526300);
-            }
-            f32 len = lenSq;
-            if (lenSq > 0.0f) {
-                len = lenSq * nw4r::math::FrSqrt(lenSq);
-            }
-            s->field448 = len;
-            f32 cap = 13.88888931274414f * dt;
-            if ((f32)len > cap) {
-                s->field448 = cap;
-            }
+
+        if ((field0C & 0x100000) != 0) {
+            nw4r::math::VEC3Add(delta, delta, vec3F0() * dt);
+            field448 = nw4r::math::FSqrt(delta.x * delta.x + delta.z * delta.z);
+            // 50 km/h cap.
+            f32 cap = 13.888889f * dt;
+            if (field448 > cap) field448 = cap;
         } else {
-            f32 lenSq = p.x * p.x + p.z * p.z;
-            if (!(lenSq >= 0.0f)) {
-                nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                  (const char*)lbl_eu_80526300);
+            f32 len = nw4r::math::FSqrt(delta.x * delta.x + delta.z * delta.z);
+            field448 = len;
+            if ((field0C & 0x80) == 0 && (mData.mA260 & 0x20) != 0 && field498 != 0 &&
+                len > field48C) {
+                // Never step past the head-rate move length.
+                f32 k = field48C / len;
+                delta.x *= k;
+                delta.z *= k;
+                field448 = field48C;
             }
-            f32 len = lenSq;
-            if (lenSq > 0.0f) {
-                len = lenSq * nw4r::math::FrSqrt(lenSq);
-            }
-            s->field448 = len;
-            if ((s->field0C & 0x80) == 0) {
-                if ((s->mData.mA260 & 0x20) != 0 &&
-                    s->field498 != 0) {
-                    // Scale the step down so it never overshoots the last
-                    // committed anim value.
-                    f32 rl = (f32)len;
-                    f32 last =
-                        s->field48C;
-                    if (rl > last) {
-                        f32 k = last / rl;
-                        p.x *= k;
-                        p.z *= k;
-                        s->field448 = last;
-                    }
-                }
-            }
-            nw4r::math::VEC3 step;
-            step.x = s->field3F0 * dt;
-            step.y = s->field3F4 * dt;
-            step.z = s->field3F8 * dt;
-            nw4r::math::VEC3 step2 = step;
-            p += step2;
+            nw4r::math::VEC3Add(delta, delta, vec3F0() * dt);
         }
 
-        u8* obj = s->object3A0;
-        if (obj != 0) {
-            const f32* ov = reinterpret_cast<const f32*>(obj + 0x7CC);
-            p.x += ov[0];
-            p.y += ov[1];
-            p.z += ov[2];
+        if (object3A0 != NULL) {
+            nw4r::math::VEC3Add(delta, delta,
+                                *reinterpret_cast<ml::CVec3*>(object3A0 + 0x7CC));
         }
-        if ((s->field0C & 0x00200000) != 0) {
-            // Roll-back mode: subtract the direction offset again.
-            p.x -= s->field3CC;
-            p.y -= s->field3D0;
-            p.z -= s->field3D4;
+        if ((field0C & 0x200000) != 0) {
+            nw4r::math::VEC3Sub(delta, delta, vec3CC());
         }
+
         getScnHandle();
         if (ScnData_FwdBC9A0() != 0) {
-            if ((s->field0C & 0x00400000) != 0) {
-                func_80053198(reinterpret_cast<CActParamAnim*>(s),
-                              reinterpret_cast<ml::CVec3*>(&p));
+            if ((field0C & 0x400000) != 0) {
+                func_80053198(this, &delta);
             }
-            if (reinterpret_cast<CActParamAnimVtE8*>(s)->dispatchE8(
-                    reinterpret_cast<const ml::CVec3*>(&cur)) != 0) {
-                s->field3C4 = 0.0f;
-                s->field0C |= 0x2;
+            if (initAnimBlendVectors(&pos, &delta) != 0) {
+                field3C4 = 0.0f;
+                field0C |= 2;
             } else {
-                if ((s->field0C & 0x40) == 0) {
-                    s->field0C &= ~0x2;
+                if ((field0C & 0x40) == 0) {
+                    field0C &= ~2;
                 }
-                s->field39C = s->field3C4;
+                field39C = field3C4;
             }
         } else {
-            s->field0C |= 0x2;
-            s->field3C4 = 0.0f;
-            cur.x += p.x;
-            cur.z += p.z;
+            field0C |= 2;
+            field3C4 = 0.0f;
+            pos.x += delta.x;
+            pos.z += delta.z;
         }
 
-        // Commit the updated position to the cached state and sub-object.
-        u8* obj2 = s->object3A0;
-        if (obj2 != 0 && (s->field0C & 0x100) == 0) {
-            s->field3A8 = cur.x;
-            s->field3AC = cur.y;
-            s->field3B0 = cur.z;
-            u32* dst = reinterpret_cast<u32*>(simGetLeafActData(obj2));
-            u32* srcw = reinterpret_cast<u32*>(&cur);
-            dst[0] = srcw[0];
-            dst[1] = srcw[1];
-            dst[2] = srcw[2];
+        if (object3A0 != NULL && (field0C & 0x100) == 0) {
+            vec3A8() = pos;
+            *reinterpret_cast<ml::CVec3*>(simGetLeafActData(object3A0)) = pos;
         }
     }
 
-    if ((s->field0C & 0x20) == 0) {
-        steerAnimHead(reinterpret_cast<CActParamAnim*>(s));
+    if ((field0C & 0x20) == 0) {
+        steerAnimHead(this);
     }
-    // Final flag cleanup: always drop 0x10; when the arrival bit (0x2) is
-    // set, also drop 0x80 and reset the last-anim-value byte.
-    u32 fl = s->field0C & ~0x10u;
-    s->field0C = fl;
-    if ((fl & 0x2) != 0) {
-        s->field498 = 0;
-        s->field0C = fl & ~0x80u;
+    field0C &= ~0x10;
+    if ((field0C & 2) != 0) {
+        field498 = 0;
+        field0C &= ~0x80;
     }
 }
 

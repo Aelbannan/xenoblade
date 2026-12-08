@@ -376,7 +376,7 @@ struct TagMemberObj {
 };
 
 /* Talk-window/icon object (TagProcStepMessage's r29->field_C4): the +0x80
- * virtual is a busy/accept query; the object is passed to func_8004B9D4
+ * virtual is a busy/accept query; the object is passed to startAnimSlot
  * for icon display. field_270 is the event-flag word polled by
  * TagProcStepSEMessage's icon handler and pending-icon tail. */
 struct TagC4Obj {
@@ -669,7 +669,7 @@ int TagWriterMeasureScratch(void* unused, void* unused2, TagWriterHolder* holder
 
 // TagProcStepMessage's C-ABI imports: flat (or pre-mangled) retail names.
 extern "C" void* func_800BBC0C(void* obj);  // talk-source getter (retail r3 = prior call's result)
-extern "C" void func_8004B9D4(void* w, int a, int b, int c, int d);
+extern "C" void startAnimSlot(void* w, int a, int b, int c, int d);
 
 void CtrlRemote_SetSharedBit(u32 owner, u32 value);
 void UIWin_CreateMenuUpdate(u32 a, u32 b, u32 c, u32 d);

@@ -768,7 +768,7 @@ void driveTalkIntro(CTalkWindow* self) {
                     if (page < 0x21) goto do_b9d4;
                     if (page <= 0x26) goto skip_b9d4;
 do_b9d4:
-                    func_8004B9D4(src->mTalkC4, 0x1f, 0, -1, 0);
+                    startAnimSlot(src->mTalkC4, 0x1f, 0, -1, 0);
 skip_b9d4:;
                 }
             }
@@ -846,7 +846,7 @@ void driveTalkMessage(CTalkWindow* self) {
                         src->mVoice->play(0, 0);
                         int page = getAnimModelId(talkC4);
                         if (page < 0x21 || page > 0x26) {
-                            func_8004B9D4(talkC4, 1, 0, -1, 0);
+                            startAnimSlot(talkC4, 1, 0, -1, 0);
                         }
                     }
                 }

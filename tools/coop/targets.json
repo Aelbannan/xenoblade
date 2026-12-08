@@ -17387,7 +17387,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "func_8004B9D4",
-      "symbol": "func_8004B9D4",
+      "symbol": "startAnimSlot",
       "address": "0x8004C0AC",
       "size": "0x254",
       "unit": "kyoshin/action/CActParamAnim",

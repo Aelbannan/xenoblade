@@ -297,7 +297,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
             pushAnimNode(&h->actParam, h->field_0x04, actor->field_3F30);
             // Clear act-param busy bit 23, then restart its chain buffer.
             ((CDispHolderWordView*)h)->flags18 &= ~0x800000;
-            func_8004B9D4(&h->actParam, 1, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&h->actParam), 1, 0, -1, 0);
             // Per-slot color triple (f1 differs when the weapon id is 6).
             f32 f0 = lbl_eu_806681EC;
             f32 f1 = lbl_eu_806681EC;
@@ -373,7 +373,7 @@ __declspec(noinline) void ModelDispUpdateSlots(CModelDisp* self) {
                         attachAnimObj(
                             ap, mp, h->unk_55C,
                             reinterpret_cast<cf::CfObjectModel*>(&actor->move[0])->CfObjectModel_getAnimFlags());
-                        func_8004B9D4(ap, 1, 0, -1, 0);
+                        startAnimSlot(reinterpret_cast<CActParamAnim*>(ap), 1, 0, -1, 0);
                     }
                 }
             }
@@ -434,7 +434,7 @@ __declspec(noinline) void ModelDispFlushSlotAnims(CModelDisp* self) {
             continue;
         }
         if (realSub->mTimer548 <= 0) {
-            func_8004B9D4(&realSub->mObj0C, 1, 0, -1, 0);
+            startAnimSlot(reinterpret_cast<CActParamAnim*>(&realSub->mObj0C), 1, 0, -1, 0);
             realSub->mTimer548 = 150;
         }
         tickAnimFrame((CActParamAnimView*)((u8*)sub + 0x14));
@@ -552,12 +552,12 @@ void CModelDisp::driveTransition(void* src, u32 kind, u32, u32, u32) {
         if ((u32)sub->mpController == *(u32*)((u8*)src + 0x3A0)) {
             if (sub->mSlotPointers[0] != NULL) {
                 sub->mActParams[0].field4B4 = (u32)getAnimChain(&sub->mObj0C);
-                func_8004B9D4(&sub->mActParams[0], (int)kind, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[0]), (int)kind, 0, -1, 0);
             }
 
             if (sub->mSlotPointers[1] != NULL) {
                 sub->mActParams[1].field4B4 = (u32)getAnimChain(&sub->mObj0C);
-                func_8004B9D4(&sub->mActParams[1], (int)kind, 0, -1, 0);
+                startAnimSlot(reinterpret_cast<CActParamAnim*>(&sub->mActParams[1]), (int)kind, 0, -1, 0);
             }
 
             break;

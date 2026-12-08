@@ -238,7 +238,7 @@ struct CFunc8008D444Obj {
 // body (CfObjectMove_getMovementRate__Q22cf12CfObjectMoveFv, returning the
 // +0x6E8 float), and call sites dereference the +0x138 / +0x1D8 results as
 // floats. object/CfObjectMove.hpp cannot be included here (its 4-arg
-// func_8004B9D4 clashes with this TU's retail 5-arg form, and its 5-arg
+// startAnimSlot clashes with this TU's retail 5-arg form, and its 5-arg
 // CfObjectMove_setAnimModeArgs takes u8* while this TU passes through void*), so the Move
 // leg is redeclared here with retail names and arity (Move1-4 copied from
 // object/CfObjectMove.hpp; Move5 is float* per the +0x6E8 impl and the

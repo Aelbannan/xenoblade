@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 7001 |
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
 | extern "C" definitions (forced names) | 1656 |
-| `self`/register-style params | 8104 |
+| `self`/register-style params | 8100 |
 | `void*` (params + locals) | 6003 |
 | raw pointer offset arithmetic | 1816 |
 | deref-through-cast arithmetic | 301 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4214 | 539512 |
-| accepted but dirty | 3627 | 552972 |
-| accepted, body unlocated | 3670 | 310844 |
+| **clean** | 4213 | 539476 |
+| accepted but dirty | 3626 | 552952 |
+| accepted, body unlocated | 3672 | 310900 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,7 +58,7 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2199 |
+| self | 2198 |
 | void* | 1352 |
 | extC-def | 1040 |
 | extC-decl | 241 |
@@ -397,7 +397,7 @@ Top TUs by view debt:
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 3 | 127 | 14 | 6 | 0 | 0 | 47 | 0 | 0 | 0 | 26 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 1 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 1 | 163 | 45 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 81 | 0 |
-| src/kyoshin/CItemBoxLine.cpp | 13 | 0 | 17 | 11 | 0 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/CItemBoxLine.cpp | 13 | 0 | 13 | 11 | 0 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/CKizunagram.cpp | 5 | 12 | 107 | 20 | 0 | 0 | 4 | 10 | 3 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/CLoad.cpp | 1 | 1 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3373,7 +3373,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "goto_count": 16,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 17,
+  "self_params": 13,
   "void_ptr": 11
  },
  "src/kyoshin/CKizunaTalkList.cpp": {

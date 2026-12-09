@@ -1080,41 +1080,16 @@ int IsSkillItem(void* obj) {
 }
 
 // Forward declarations for sort helpers defined later in this file.
-// (memberized: SortByItemU16 -> CItemBoxGridFull::SortByItemU16; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByPriceDesc -> CItemBoxGridFull::SortByPriceDesc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByKindNameD -> CItemBoxGridFull::SortByKindNameD; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByItemByte6 -> CItemBoxGridFull::SortByItemByte6; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByCellFlags -> CItemBoxGridFull::SortByCellFlags; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByFlag6Desc -> CItemBoxGridFull::SortByFlag6Desc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByFlag6Asc -> CItemBoxGridFull::SortByFlag6Asc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByItemVf08 -> CItemBoxGridFull::SortByItemVf08; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByItemVf30 -> CItemBoxGridFull::SortByItemVf30; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByEquipAsc -> CItemBoxGridFull::SortByEquipAsc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByEquipDesc -> CItemBoxGridFull::SortByEquipDesc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByCapKeyAsc -> CItemBoxGridFull::SortByCapKeyAsc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByCapKey2Asc -> CItemBoxGridFull::SortByCapKey2Asc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByCapKeyDesc -> CItemBoxGridFull::SortByCapKeyDesc; declaration moved into class CItemBoxGridFull)
-// (memberized: SortByItemVf90 -> CItemBoxGridFull::SortByItemVf90; declaration moved into class CItemBoxGridFull)
 
-// Re-sort the grid after its contents changed: dispatch on the current
-// category (sorting first with SortGridEntries and masking the per-category
-// CItemBlock_getFlag120EC result into an 8-bit value v), then apply the category's
-// inner sort sequence. Categories 8-13 do nothing (default). -O4,s
-// merges the r30/r31 saves into retail's stmw prologue. The empty cases
-// 8-13 must be written with an explicit `return;` body: grouped `break;`
-// empties (with or without default) collapse and MWCC emits only an 8-slot
-// table (`cmpli 7`); the return-form placeholder extends it to retail's
-// 14-entry `cmplwi 0xd` table. Remaining residuals: (a) MWCC colors the
-// outer switch operand r0 where retail keeps r4 (a named u8 local recolors
-// it but also reorders the SortGridEntries/CItemBlock_getFlag120EC call scheduling --
-// worse); (b) ~40-byte block-order divergence starting at the case-2 jump
-// table (decomp places case-1 subcase-8/9 body where retail puts the
-// jumptable_eu_80534598 setup).
+// Re-sort the grid after its contents changed: sort by the category's base
+// key, then apply the sequence its sort setting v (CItemBlock_getFlag120EC)
+// selects. Categories 2 and 3, the five armor slots (4-8) and 9-13 each have
+// their own table; 0 and 1 have none.
 void CItemBoxGridFull::ResortGridEntries(u16 idx) {
     this->SortGridEntries(this->field_2802);
     u8 v = (u8)CItemBlock_getFlag120EC(this->field_2802);
     switch (this->field_2802) {
-    case 0:
+    case 2:
         this->SortByItemU16();
         switch (v) {
         case 1:
@@ -1154,7 +1129,11 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 1:
+    case 4:
+    case 5:
+    case 6:
+    case 7:
+    case 8:
         this->SortByItemU16();
         switch (v) {
         case 0:
@@ -1223,15 +1202,12 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             this->SortByEquipAsc();
             break;
         case 8:
-            this->SortByPriceDesc();
-            break;
         case 9:
             this->SortByPriceDesc();
             break;
         }
         break;
-    case 2:
-        this->SortByItemU16();
+    case 3:
         switch (v) {
         case 0:
             this->SortByItemU16();
@@ -1324,8 +1300,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 3:
-        this->SortByItemU16();
+    case 9:
         switch (v) {
         case 0:
             this->SortByItemU16();
@@ -1343,7 +1318,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 4:
+    case 10:
         this->SortByItemU16();
         switch (v) {
         case 1:
@@ -1360,7 +1335,7 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 5:
+    case 11:
         this->SortByItemU16();
         switch (v) {
         case 1:
@@ -1374,12 +1349,12 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    case 6:
+    case 12:
         if (v == 0) {
             this->SortByItemU16();
         }
         break;
-    case 7:
+    case 13:
         switch (v) {
         case 0:
             this->SortByItemU16();
@@ -1404,15 +1379,6 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
             break;
         }
         break;
-    // Explicit `return;` bodies force MWCC to emit the full 14-entry jump
-    // table with retail's cmplwi 0xd bound (empty break-cases collapse).
-    case 8:
-    case 9:
-    case 10:
-    case 11:
-    case 12:
-    case 13:
-        return;
     }
 }
 

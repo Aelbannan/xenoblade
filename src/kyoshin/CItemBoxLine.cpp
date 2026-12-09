@@ -29,31 +29,9 @@
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-/* Tab holder with a trailing FixStr<32> name buffer at +0x94. */
-struct CIBLTabFormat {
-    CIBLTabEntry entries[12]; // +0x00..0x8F
-    u16 count;                // +0x90
-    u8 pad_92[2];             // +0x92..0x93
-    ml::FixStr<32> str94;     // +0x94
-};
-
-/* Full tab-format object used by the init/alloc/format helpers. */
-struct CIBLTabFull {
-    CIBLTabEntry entries[12]; // +0x00..0x8F
-    u16 count;                // +0x90
-    u8 field92;               // +0x92 - selector byte
-    u8 field93;               // +0x93
-    ml::FixStr<32> str94;     // +0x94 (mString[32] + mLength at +0xB4)
-    ml::FixStr<128> strB8;    // +0xB8 (mString[128] + mLength at +0x138)
-};
-
 // Tab entry accessors are declared in kyoshin/CItemBoxLine.hpp.
-void ItemBoxLine_CopyTabEntry(CIBLTabEntry* dest, const CIBLTabEntry* src);
-CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, u8 lock, u8 ready);
 
 // Retail data labels owned by this TU / sibling merged units.
-extern const float lbl_eu_80668114;
-extern const float lbl_eu_806680F8;
 extern u32 gCurFldMapRow;
 
 // Plain C-ABI helpers used by this TU.
@@ -67,14 +45,14 @@ extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 extern "C" u32 CItemBlock_countEmpty(u8);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
 u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
-extern "C" u8 ItemBoxLine_ProbePageSlot(void*, unsigned int);
+extern "C" u8 ItemBoxLine_ProbePageSlot(CIBLTab*, u32);
 char* getErrMesText16(void);
 char* getErrMesText15(void);
 extern "C" void ItemBoxLine_BuildTabEntries(CIBLTab*, unsigned char, unsigned short, unsigned char);
 extern "C" void CopyTabSlotVec(CIBLVec3*, const u16*, u32);
 extern "C" void copyVEC3(void*, const void*);
 extern "C" u16 ArrayGet12(const u16*, u8);
-char* ItemBoxLine_FormatDisplayName(CIBLTabFull*, u16);
+char* ItemBoxLine_FormatDisplayName(CIBLTab*, u16);
 extern "C" void SplitU32ToS16s(void*, u32);
 
 // Item-box guard words and the fourteen static colour objects defined at the
@@ -115,9 +93,6 @@ static const char* const sItemBoxLineTabKinds[28] = { // name-guess: retail .rod
     NULL, NULL, NULL, NULL, "wpn1", NULL, "kessyou1", "kessyou2", "head1", NULL,
     "body1", NULL, "arm1", NULL, "waist1", NULL, "legg1", NULL, NULL, NULL,
     "collect1", "collect2", "materia1", "materia2", NULL, NULL, NULL, NULL,
-};
-static const char* const sItemBoxLinePercentColumns[7] = { // name-guess: retail .rodata table at 0x80507140
-    "", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S",
 };
 
 // ============================================================================
@@ -168,15 +143,28 @@ void CItemBoxLine::RefreshTabSelect() {
 int CItemBoxLine::IsReadyFlag() { return unk59; }
 
 // ============================================================================
-// ItemBoxLine_CopyTabEntry: copy a 12-byte tab entry. extern "C": the retail
-// name is unmangled and ItemBoxLine_InitTabFormat's calls are external relocs (see the
-// ItemBoxLine_InitTabEntry stub note).
+// CIBLTab: the item-box tab list. The ctor builds every entry, clears the
+// count, selectors and name buffers, then resets each entry again through a
+// fresh temporary (retail's ctor + Set pair per slot).
 // ============================================================================
-void ItemBoxLine_CopyTabEntry(CIBLTabEntry* dest, const CIBLTabEntry* src) {
-    dest->f0 = src->f0;
-    dest->f4 = src->f4;
-    dest->f8 = src->f8;
-    dest->f9 = src->f9;
+CIBLTab::CIBLTab() : count(0), field92(0), field93(0) {
+    for (u16 i = 0; i < 12; i++) {
+        entries[i].Set(CIBLTabEntry(0, 0, 0, 0));
+    }
+}
+
+CIBLTabEntry::CIBLTabEntry(u16 item, u32 value, u8 lock, u8 ready) {
+    f0 = item;
+    f4 = value;
+    f8 = lock;
+    f9 = ready;
+}
+
+void CIBLTabEntry::Set(const CIBLTabEntry& other) {
+    f0 = other.f0;
+    f4 = other.f4;
+    f8 = other.f8;
+    f9 = other.f9;
 }
 
 // us-801ed7bc: CIBLTab has an empty out-of-line destructor (CItemBoxLine
@@ -194,9 +182,8 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 arg2, u16 arg3, u8 arg4) {
     ml::FixStr<32> str;
     self->count = 0;
     self->field92 = arg2;
-    CIBLTabEntry tmp;
     for (u16 i = 0; i < 12; i++) {
-        ItemBoxLine_CopyTabEntry(&self->entries[i], ItemBoxLine_InitTabEntry(&tmp, 0, 0, 0, 0));
+        self->entries[i].Set(CIBLTabEntry(0, 0, 0, 0));
     }
     if (self->field93 != 1) {
         // Item-name probe path: per-tab format table, then a 12-entry scan.
@@ -335,6 +322,42 @@ u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* self, unsigned int index) {
     return 0;
 }
 
+// ============================================================================
+// ItemBoxLine_ProbePageSlot: page-slot probe on a tab-format entry. Start from 99, then
+// scan the entry's per-page capacity (f4) for the smallest page whose
+// cumulative total exceeds the current count (CItemBlock_getPtr20E8), returning the
+// page's item offset rounded via the float path; finally clamp against the
+// kind-owner count (field92 == 0xD uses the item-name owner table instead).
+// ============================================================================
+u8 ItemBoxLine_ProbePageSlot(CIBLTab* self, u32 index) {
+    int result = 0x63;
+    if (index < self->count) {
+        CIBLTabEntry* entry = &self->entries[index];
+        u16 f0 = entry->f0;
+        u32 cur = (u32)CItemBlock_getPtr20E8();
+        for (u8 i = 1; i < 100; i++) {
+            u32 prod = entry->f4 * i;
+            if (cur < prod) {
+                u32 diff = prod - cur;
+                float ratio = (float)(s32)diff / (float)entry->f4;
+                int n = (int)ratio;
+                ratio -= (float)n;
+                if (0.0f != ratio) n++;
+                result = (u8)i - n;
+                break;
+            }
+        }
+        if (self->field92 != 0xd) {
+            int v = CItemBlock_countEmpty(self->field92);
+            if (v < result) result = v;
+        } else {
+            int v = 0x63 - CItem_sumFamilyByte6(f0);
+            if (v < result) result = v;
+        }
+    }
+    return (u8)result;
+}
+
 // ItemBoxLine_GetTabEntryItem: u16 at +0x0
 u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* self, unsigned int index) {
     if (index < self->count) {
@@ -383,13 +406,17 @@ void CItemBoxLine::ResetTabBytes() {
 // ItemBoxLine_FormatTabEntryName: format the entry index's name into the trailing FixStr<32>
 // buffer (pool+0x57 "%s"); null if the index is out of range.
 // ============================================================================
-ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTabFormat* self, unsigned int index) {
+ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTab* self, unsigned int index) {
     if (index < self->count) {
         self->str94.format("%s", BuildItemNameStr(self->entries[index].f0));
         return &self->str94;
     }
     return 0;
 }
+
+static const char* const sItemBoxLinePercentColumns[7] = { // name-guess: retail .rodata table at 0x80507140
+    "", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S",
+};
 
 // ============================================================================
 // ItemBoxLine_FormatDisplayName
@@ -402,7 +429,7 @@ ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTabFormat* self, unsigned int
 // 0xE0-0xEF advance by 2); any other selector resolves the display name
 // through the kind-owner tables directly.
 // ============================================================================
-char* ItemBoxLine_FormatDisplayName(CIBLTabFull* self, u16 index) {
+char* ItemBoxLine_FormatDisplayName(CIBLTab* self, u16 index) {
     if (index >= self->count) return NULL;
     u16 f0 = self->entries[index].f0;
     if (f0 == 0) return NULL;
@@ -483,7 +510,7 @@ char* ItemBoxLine_FormatDisplayName(CIBLTabFull* self, u16 index) {
     return &self->strB8.mString[0];
 }
 
-void ItemBoxLine_AllocEntryStock(CIBLTabFull* self, u32 index, u32 count) {
+void ItemBoxLine_AllocEntryStock(CIBLTab* self, u32 index, u32 count) {
     if (index >= self->count) return;
     CIBLTabEntry* entry = &self->entries[index];
     LookupItemTypeTable(entry->f0);
@@ -508,7 +535,7 @@ void ItemBoxLine_AllocEntryStock(CIBLTabFull* self, u32 index, u32 count) {
 // The goto chain reproduces retail's test ladder: the search body sits in the
 // fall-through after the tests, with both ret-0 tails kept separate.
 // ============================================================================
-int ItemBoxLine_ProbeNameSlot(CIBLTabFull* self, u32 index) {
+int ItemBoxLine_ProbeNameSlot(CIBLTab* self, u32 index) {
     u16 f0;
     u16 v;
     u8 sel;
@@ -575,7 +602,7 @@ u32 ItemBoxLine_CalcCountKey(void* self, unsigned int itemData) {
     } else {
         u16 count = BdatGetU16Direct((const void*)itemId, "money", cat);
         u8 n = BdatGetU8Direct((const void*)itemId, "jwl_slot", cat);
-        float inc = lbl_eu_80668114;
+        float inc = 1.0f;
         float step = 0.2f;
         do {
             inc += step;
@@ -598,7 +625,6 @@ void CIBLTabCur::initLayout() {
     ((CBaseCur*)(this))->DeactivateTail();
 }
 
-void ItemBoxLine_InitTabFormat(CIBLTabFull* self);
 
 // CItemBoxLine constructor (retail __ct__12CItemBoxLineFUsUc). After the member
 // initialisation the retail body re-initialises mInfo2, mNumSel, mScrollBar,
@@ -610,7 +636,6 @@ CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
       mInfo2(0, 0), mNumSel(1), mScrollBar(0), mSysWin(0), unk38C(0), unk38E(0), field390(mode),
       field392(1), field394(pageId), unk39E(0), field39F(0), field3A0(0), field3A1(0),
       field3A2(0), field3A3(1) {
-    ItemBoxLine_InitTabFormat(reinterpret_cast<CIBLTabFull*>(&unk3A4));
     memset(tabEntries, 0, 9);
     memset(unk64, 0, 9);
     u8 kind = 0;
@@ -623,9 +648,7 @@ CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
     mNumSel = CNumSelect(0);
     mScrollBar = CScrollBar(0);
     mSysWin = CSysWin(0);
-    CIBLTabFull tab;
-    ItemBoxLine_InitTabFormat(&tab);
-    *reinterpret_cast<CIBLTabFull*>(&unk3A4) = tab;
+    unk3A4 = CIBLTab();
     gItemBoxLineMnuItemMesATable = gItemBoxLineMnuItemMesBTable = gItemBoxLineMnuSkillTable = 0;
 }
 
@@ -791,10 +814,10 @@ void CItemBoxLine::OpenLine() {
     u8 idx = (u8)(unk38C + unk38E);
     int f9 = ItemBoxLine_GetTabEntryReady(tabs, idx);
     mInfo2.SetItem((u16)ItemBoxLine_GetTabEntryItem(tabs, idx), 0, field39F, f9);
-    mInfo2.SetNamedText(0, (char*)ItemBoxLine_FormatTabEntryName((CIBLTabFormat*)tabs, idx));
+    mInfo2.SetNamedText(0, (char*)ItemBoxLine_FormatTabEntryName(tabs, idx));
     SetInfo2Item((u16)ItemBoxLine_GetTabEntryItem(tabs, idx));
     float vec[3];
-    mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(code80135FDC_setVec3((nw4r::math::VEC3*)vec, 276.0f, 53.0f, lbl_eu_806680F8)));
+    mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(code80135FDC_setVec3((nw4r::math::VEC3*)vec, 276.0f, 53.0f, 0.0f)));
     mScrollBar.UpdateThumb(7, tabs->count);
     mScrollBar.requestScrollIn();
 }
@@ -911,7 +934,7 @@ void CItemBoxLine::CursorPageBack() {
         if (mNumSel.IsIdle() == 0) return;
         u8 idx = (u8)(unk38C + unk38E);
         CIBLTab* tabs = &unk3A4;
-        u32 lim = ItemBoxLine_ProbePageSlot((void*)tabs, idx);
+        u32 lim = ItemBoxLine_ProbePageSlot(tabs, idx);
         field392 += 1;
         if ((u32)field392 > lim) field392 = 1;
         mNumSel.CountUp();
@@ -992,7 +1015,7 @@ void CItemBoxLine::CursorPageDown() {
         if (mNumSel.IsIdle() == 0) return;
         u8 idx = (u8)(unk38C + unk38E);
         CIBLTab* tabs = &unk3A4;
-        s16 lim = (s16)ItemBoxLine_ProbePageSlot((void*)tabs, idx);
+        s16 lim = (s16)ItemBoxLine_ProbePageSlot(tabs, idx);
         field392 -= 1;
         if ((s16)field392 < 1) field392 = lim;
         mNumSel.CountDown();
@@ -1062,7 +1085,7 @@ void CItemBoxLine::CursorPageUp() {
         if (mNumSel.IsIdle() == 0) return;
         u8 idx = (u8)(unk38C + unk38E);
         CIBLTab* tabs = &unk3A4;
-        if (ItemBoxLine_ProbePageSlot((void*)tabs, idx) != 0) {
+        if (ItemBoxLine_ProbePageSlot(tabs, idx) != 0) {
             field392 -= 10;
             if (field392 < 1) field392 = 1;
         }
@@ -1123,7 +1146,7 @@ void CItemBoxLine::CursorPageDownRow() {
         if (mNumSel.IsIdle() == 0) return;
         u8 idx = (u8)(unk38C + unk38E);
         CIBLTab* tabs = &unk3A4;
-        u8 lim = ItemBoxLine_ProbePageSlot((void*)tabs, idx);
+        u8 lim = ItemBoxLine_ProbePageSlot(tabs, idx);
         if (lim != 0) {
             field392 += 10;
             if ((u32)field392 > (u32)lim) field392 = (s16)lim;
@@ -1220,7 +1243,7 @@ void CItemBoxLine::ResolveEntry() {
         // Num-select confirm: rebuild the tab list for the confirmed entry.
         if (mNumSel.IsIdle() == 0) return;
         if (field50 != 7) return;
-        ItemBoxLine_AllocEntryStock(reinterpret_cast<CIBLTabFull*>(tabs), key, (u8)field392);
+        ItemBoxLine_AllocEntryStock(tabs, key, (u8)field392);
         u8 v = GetCollectedFlagByte(field39F);
         ItemBoxLine_BuildTabEntries(tabs, tabEntries[(s8)field6D], field394, (u8)v);
         RefreshLineState();
@@ -1237,7 +1260,7 @@ void CItemBoxLine::ResolveEntry() {
         playUISound(5);
         return;
     }
-    if (ItemBoxLine_ProbePageSlot(reinterpret_cast<CIBLTabFull*>(tabs), key) == 0) {
+    if (ItemBoxLine_ProbePageSlot(tabs, key) == 0) {
         // No page data: open the syswin detail pane with kind-range text.
         char* text = NULL;
         u16 f0 = ItemBoxLine_GetTabEntryItem(tabs, key);
@@ -1460,18 +1483,15 @@ void CItemBoxLine::FormatName(u32 arg4, s8 arg5, u32 arg6) {
 // ============================================================================
 // ItemBoxLine_BindSlotTexture: bind the per-slot tab texture and nameplate colour. Resolve
 // the texture name by slot kind (kinds 1..12 format a fixed pool string,
-// kind 0 uses the shared "timeg" fallback name directly), fetch the texture
+// kind 0 goes straight to the shared dummy texture), fetch the texture
 // through resource object A (falling back to B), bind it to the pane named
 // "%d"-style by index+1, and - unless the slot's occupancy byte is set -
 // push the default nameplate colour through the pane's colour-source virtual.
 // ============================================================================
 void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
-    const u32 tag = 0x74696d67;
     char buf[0x20];
     u32 tex;
-    if (kind == 0) {
-        tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(tag, "mf00_com00_dmy.tpl", 0);
-    } else {
+    if (kind != 0) {
         switch (kind) {
         case 2:  sprintf(buf, "mf00_reg20_cat00.tpl"); break;
         case 3:  sprintf(buf, "mf00_reg20_cat07.tpl"); break;
@@ -1486,10 +1506,12 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
         case 12: sprintf(buf, "mf00_reg20_cat11.tpl"); break;
         case 13: sprintf(buf, "mf00_reg20_cat08.tpl"); break;
         }
-        tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(tag, buf, 0);
-            if (tex == 0) {
-                tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource(tag, "mf00_com00_dmy.tpl", 0);
+        tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource('timg', buf, 0);
+        if (tex == 0) {
+            tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource('timg', "mf00_com00_dmy.tpl", 0);
         }
+    } else {
+        tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field38)->GetResource('timg', "mf00_com00_dmy.tpl", 0);
     }
     if (tex != 0) {
         char nameB[0x20];
@@ -1505,10 +1527,7 @@ void CItemBoxLine::BindSlotTexture(u8 kind, u32 index) {
             if (pane != NULL) {
                 // +0x68 is Pane::GetMaterial; the material's mTevCols[0]
                 // lives at +0x10 (see CIBLColorSrc).
-                nw4r::lyt::Material* mat = pane->GetMaterial();
-                if (mat != NULL) {
-                    mat->SetTevColor(0, col);
-                }
+                pane->GetMaterial()->SetTevColor(0, col);
             }
         }
     }
@@ -1603,7 +1622,7 @@ void CItemBoxLine::RefreshTabPanes() {
         DrawTabRowIcon(key, i);
         u8 vis = ItemBoxLine_GetTabEntryReady(tabs, idx);
         SetPaneVisible(i, vis);
-        FormatName(key, (s8)ItemBoxLine_ProbeNameSlot((CIBLTabFull*)tabs, idx), i);
+        FormatName(key, (s8)ItemBoxLine_ProbeNameSlot(tabs, idx), i);
         if (key == 0) {
             char nameBuf2[0x20];
             sprintf(nameBuf2, "txt_name%02d", i + 1);
@@ -1614,7 +1633,7 @@ void CItemBoxLine::RefreshTabPanes() {
             char nameBuf1[0x20];
             sprintf(nameBuf1, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(field40, nameBuf1,
-                          (char*)ItemBoxLine_FormatTabEntryName((CIBLTabFormat*)tabs, idx), 0);
+                          (char*)ItemBoxLine_FormatTabEntryName(tabs, idx), 0);
             GXColorS10 fs0 = PaneMatGetS16QuadByName(field40, nameBuf1, 0);
             GXColorS10 fs1 = fs0;
             GXColorS10 fs2 = PaneMatGetS16QuadByName(field40, nameBuf1, 1);
@@ -1711,7 +1730,7 @@ u8 CItemBoxLine::ResolveFocusId() {
 // animation on it and enable it on +0x48 (intro -> loop), entering state 2.
 // ============================================================================
 void CItemBoxLine::EnterState0() {
-    if (advanceAnimTransform(field44, lbl_eu_80668114) != 0) {
+    if (advanceAnimTransform(field44, 1.0f) != 0) {
         field40->SetAnimationEnable(field44, false);
         field40->SetAnimationEnable(field48, true);
         field50 = 2;
@@ -1723,7 +1742,7 @@ void CItemBoxLine::EnterState0() {
 // and re-format/push the tab name overlay.
 // ============================================================================
 void CItemBoxLine::EnterState1() {
-    if (advanceAnimTransform(field48, lbl_eu_80668114) == 0) return;
+    if (advanceAnimTransform(field48, 1.0f) == 0) return;
     field50 = 3;
     unk59 = 1;
     RefreshPageList();
@@ -1739,7 +1758,7 @@ void CItemBoxLine::EnterState1() {
 // animation on it and re-enable it on +0x44 (outro -> intro), entering state 5.
 // ============================================================================
 void CItemBoxLine::EnterState2() {
-    if (AnimRewindFrame(field48, lbl_eu_80668114) != 0) {
+    if (AnimRewindFrame(field48, 1.0f) != 0) {
         field40->SetAnimationEnable(field48, false);
         field40->SetAnimationEnable(field44, true);
         field50 = 5;
@@ -1752,7 +1771,7 @@ void CItemBoxLine::EnterState2() {
 // flag so the line stops rendering.
 // ============================================================================
 void CItemBoxLine::EnterState3() {
-    if (AnimRewindFrame(field44, lbl_eu_80668114) != 0) {
+    if (AnimRewindFrame(field44, 1.0f) != 0) {
         unk59 = 1;
         field50 = 0;
         mCur70.SetVisible(0);
@@ -1786,15 +1805,11 @@ void CItemBoxLine::CommitOverlayState() {
     if ((s8)field3A3 != 0) return;
     u8 tabidx = (u8)(unk38C + unk38E);
     field392 = 1;
-    // tabs pointer is CSE'd into one callee-saved register (retail r30). The
-    // (u8*) arg type routes both calls through the extern "C" (void*,
-    // unsigned) overloads so MWCC emits external relocs to ItemBoxLine_FormatTabEntryName /
-    // ItemBoxLine_GetTabEntryValue (retail object boundary) instead of inlining the same-TU
-    // definitions.
-    u8* tabs = (u8*)&unk3A4;
-    mNumSel.SetItemName((char*)ItemBoxLine_FormatTabEntryName((CIBLTabFormat*)tabs, tabidx));
+    // tabs pointer is CSE'd into one callee-saved register (retail r30).
+    CIBLTab* tabs = &unk3A4;
+    mNumSel.SetItemName((char*)ItemBoxLine_FormatTabEntryName(tabs, tabidx));
     mNumSel.SetCount((u8)field392);
-    mNumSel.SetTotal(field392 * ItemBoxLine_GetTabEntryValue((const CIBLTab*)tabs, tabidx));
+    mNumSel.SetTotal(field392 * ItemBoxLine_GetTabEntryValue(tabs, tabidx));
     mNumSel.Open();
     field50 = 6;
 }
@@ -1875,7 +1890,7 @@ u32 CItemBoxLine::RefreshLineState() {
 void CItemBoxLine::RefreshPageList() {
     CIBLTab* tabs = &unk3A4;
     u8 idx = (u8)(unk38C + unk38E);
-    char* name = ItemBoxLine_FormatDisplayName(reinterpret_cast<CIBLTabFull*>(tabs), idx);
+    char* name = ItemBoxLine_FormatDisplayName(tabs, idx);
     LayoutSetTextBoxFmtValue(field40, "txt_comment", name,
                   reinterpret_cast<u32>(field54));
     if (mInfo2.GetState() != 0) {
@@ -1883,7 +1898,7 @@ void CItemBoxLine::RefreshPageList() {
         u16 f0 = ItemBoxLine_GetTabEntryItem(tabs, idx);
         mInfo2.SetItem(f0, 0, field39F, f9);
         char* tabName = reinterpret_cast<char*>(
-            ItemBoxLine_FormatTabEntryName((CIBLTabFormat*)tabs, idx));
+            ItemBoxLine_FormatTabEntryName(tabs, idx));
         mInfo2.SetNamedText(0, tabName);
         SetInfo2Item(
                       ItemBoxLine_GetTabEntryItem(tabs, idx));
@@ -2036,7 +2051,7 @@ void CItemBoxLine::ResetPageTables(u32 itemData) {
         CIBLVec3 vec;
         copyVEC3(&mPage.mPos[i],
                  reinterpret_cast<const CIBLVec3*>(code80135FDC_setVec3(
-                     (nw4r::math::VEC3*)((float*)&vec), lbl_eu_806680F8, lbl_eu_806680F8, lbl_eu_806680F8)));
+                     (nw4r::math::VEC3*)((float*)&vec), 0.0f, 0.0f, 0.0f)));
     }
     // Hide every line pane (pane names from the shared pool; all hidden).
     setPaneVisible(field40->GetRootPane()->FindPaneByName("nul_para_01", true), 0);
@@ -2742,74 +2757,6 @@ void sinit_801F32EC() {
     setGXColorS10(&itemBoxLine_pageValueSelectedBottom, 0xff, 0xff, 0xff, 0);
 }
 
-// Retail ItemBoxLine_InitTabFormat calls these as external relocs.
-CIBLTabEntry* ItemBoxLine_InitTabEntry(CIBLTabEntry* self, u16 item, u32 value, u8 lock, u8 ready) {
-    self->f0 = item;
-    self->f4 = value;
-    self->f8 = lock;
-    self->f9 = ready;
-    return self;
-}
-
-// ============================================================================
-// ItemBoxLine_InitTabFormat: initialise a tab-format object - zero every entry via the
-// entry writer, clear the count/selector/name/counter fields, then re-copy
-// zero entries over the table through a stack temp (retail keeps the r3
-// reuse from ItemBoxLine_InitTabEntry for the copy source).
-// ============================================================================
-void ItemBoxLine_InitTabFormat(CIBLTabFull* self) {
-    CIBLTabEntry* e = self->entries;
-    do {
-        ItemBoxLine_InitTabEntry(e, 0, 0, 0, 0);
-        e++;
-    } while (e < &self->entries[12]);
-    self->count = 0;
-    self->field92 = 0;
-    self->field93 = 0;
-    self->str94.mString[0] = 0;   // +0x94 (name-buffer first byte)
-    self->str94.mLength = 0;      // +0xB4
-    self->strB8.mString[0] = 0;   // +0xB8 (name-buffer first byte)
-    self->strB8.mLength = 0;      // +0x138
-    CIBLTabEntry tmp;
-    for (u16 i = 0; i < 12; i++) {
-        CIBLTabEntry* src = ItemBoxLine_InitTabEntry(&tmp, 0, 0, 0, 0);
-        ItemBoxLine_CopyTabEntry(&self->entries[i], src);
-    }
-}
-// ============================================================================
-// ItemBoxLine_ProbePageSlot: page-slot probe on a tab-format entry. Start from 99, then
-// scan the entry's per-page capacity (f4) for the smallest page whose
-// cumulative total exceeds the current count (CItemBlock_getPtr20E8), returning the
-// page's item offset rounded via the float path; finally clamp against the
-// kind-owner count (field92 == 0xD uses the item-name owner table instead).
-// ============================================================================
-u8 ItemBoxLine_ProbePageSlot(CIBLTabFull* self, u32 index) {
-    int result = 0x63;
-    if (index < self->count) {
-        u16 f0 = self->entries[index].f0;
-        CIBLTabEntry* entry = &self->entries[index];
-        u32 cur = (u32)CItemBlock_getPtr20E8();
-        for (u8 i = 1; i < 100; i++) {
-            u32 prod = entry->f4 * i;
-            if (cur < prod) {
-                u32 diff = prod - cur;
-                float ratio = (float)(s32)diff / (float)entry->f4;
-                int n = (int)ratio;
-                if (ratio - (float)n != lbl_eu_806680F8) n++;
-                result = (u8)i - n;
-                break;
-            }
-        }
-        if (self->field92 == 0xd) {
-            int v2 = 0x63 - (int)CItem_sumFamilyByte6(f0);
-            if (v2 < result) result = v2;
-        } else {
-            int v = (int)CItemBlock_countEmpty(self->field92);
-            if (v < result) result = v;
-        }
-    }
-    return (u8)result;
-}
 
 // .sbss UI colour objects owned by this TU (retail 0x806645D8..0x80664640),
 // declared in retail address order at the top of this TU.

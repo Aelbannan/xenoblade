@@ -15,27 +15,35 @@
 #include <nw4r/math/math_types.h>
 
 class CEventFile;
-struct CIBLTabFormat;
-struct CIBLTabFull;
 class CItemBoxPage;
 
-/* 12-byte item-box tab entry: halves/words/bytes as stored per slot. */
+/* 12-byte item-box tab entry: halves/words/bytes as stored per slot. The
+ * ctor and Set are out of line (retail calls both from CIBLTab's ctor and
+ * BuildTabEntries); assignment stays compiler-made, so copying a whole
+ * CIBLTab block-copies its entries. */
 struct CIBLTabEntry {
     u16 f0;   // +0x0
     u32 f4;   // +0x4
     u8 f8;    // +0x8
     u8 f9;    // +0x9
+
+    CIBLTabEntry(u16 item = 0, u32 value = 0, u8 lock = 0, u8 ready = 0);
+    void Set(const CIBLTabEntry& other);
 };
 
-/* Tab holder embedded in CItemBoxLine (+0x3A4): 12 entries, a halfword count
- * and two selector bytes (field93 written by ItemBoxLine_CompactTabList). */
+/* Tab list embedded in CItemBoxLine (+0x3A4): 12 entries, a halfword count,
+ * two selector bytes (field93 written by CompactTabList) and the two name
+ * buffers FormatTabEntryName / FormatDisplayName fill. */
 struct CIBLTab {
+    CIBLTab();
     ~CIBLTab();
 
     CIBLTabEntry entries[12]; // +0x00..0x8F
     u16 count;                // +0x90
     u8 field92;               // +0x92
-    u8 field93;               // +0x93 (armed by ItemBoxLine_CompactTabList when field390 == 2)
+    u8 field93;               // +0x93 (armed by CompactTabList when field390 == 2)
+    ml::FixStr<32> str94;     // +0x94: entry name (mLength at +0xB4)
+    ml::FixStr<128> strB8;    // +0xB8: display name (mLength at +0x138)
 };
 
 /* 12-byte vector used by the copyVEC3 page entries. */
@@ -159,9 +167,7 @@ public:
     u8 field3A1;                // +0x3A1: tab-cursor scan index (ItemBoxLine_CursorPageUp)
     u8 field3A2;                // +0x3A2: tab-cursor scan base (ItemBoxLine_CursorPageUp)
     u8 field3A3;                // +0x3A3: wrote by ItemBoxLine_ConfirmOverlayOrHint
-    CIBLTab unk3A4;             // +0x3A4: tab entries (0x94 bytes, ends +0x437)
-    ml::FixStr<32> str438;      // +0x438: tab name buffer (mLength at +0x458)
-    ml::FixStr<128> str45C;     // +0x45C: second tab name buffer (mLength at +0x4DC)
+    CIBLTab unk3A4;             // +0x3A4: tab list and its name buffers (0x13C bytes)
     CItemBoxPage mPage;         // +0x4E0: per-page item table (ends +0x63C)
 };
 
@@ -170,8 +176,8 @@ u8 ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index);
 u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* self, unsigned int index);
 u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* self, unsigned int index);
 u8 ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index);
-ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTabFormat* self, unsigned int index);
-void ItemBoxLine_AllocEntryStock(CIBLTabFull* self, u32 index, u32 count);
-int ItemBoxLine_ProbeNameSlot(CIBLTabFull* self, u32 index);
+ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTab* self, unsigned int index);
+void ItemBoxLine_AllocEntryStock(CIBLTab* self, u32 index, u32 count);
+int ItemBoxLine_ProbeNameSlot(CIBLTab* self, u32 index);
 u8 ItemBoxGetTab(const CItemBoxPage* page, unsigned int index);
 void sinit_801F32EC();

@@ -42,7 +42,7 @@ extern "C" void CItemBlock_setCount(s32);
 #include "kyoshin/KyoshinHeap.hpp"
 extern "C" u32 CtrlObjectParam_GetArtsDataWord(void*);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
-extern "C" u32 CItemBlock_countEmpty(u8);
+extern "C" s32 CItemBlock_countEmpty(u32);
 extern "C" u32 CItem_sumFamilyByte6(unsigned int);
 u32 ItemBoxLine_CalcCountKey(void*, unsigned int);
 extern "C" u8 ItemBoxLine_ProbePageSlot(CIBLTab*, u32);
@@ -132,11 +132,11 @@ int CItemBoxLine::IsReadyFlag() { return unk59; }
 // ============================================================================
 CIBLTab::CIBLTab() : count(0), field92(0), field93(0) {
     for (u16 i = 0; i < 12; i++) {
-        entries[i].Set(CIBLTabEntry(0, 0, 0, 0));
+        entries[i].Set(CIBLTabEntry(0, 0, false, false));
     }
 }
 
-CIBLTabEntry::CIBLTabEntry(u16 item, u32 value, u8 lock, u8 ready) {
+CIBLTabEntry::CIBLTabEntry(u16 item, u32 value, bool lock, bool ready) {
     f0 = item;
     f4 = value;
     f8 = lock;
@@ -167,7 +167,7 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
     self->count = 0;
     self->field92 = kind;
     for (u16 i = 0; i < 12; i++) {
-        self->entries[i].Set(CIBLTabEntry(0, 0, 0, 0));
+        self->entries[i].Set(CIBLTabEntry(0, 0, false, false));
     }
     if (self->field93 != 1) {
         // Shop path: the shoplist row names up to 12 items per tab kind.
@@ -186,12 +186,12 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
             BdatGetItemType(item);
             BdatGetItemId(item);
             entry->f4 = ItemBoxLine_CalcCountKey(self, item);
-            if (entry->f4 > money) entry->f8 = 1;
+            if (entry->f4 > money) entry->f8 = true;
             if (pc != 0) {
                 if (self->field92 == 0xd) {
                     arts = ::cf::CfBdat::spItmArtsListFileData;
                     if (BdatGetU8Direct(arts, "pc_type", BdatGetItemId(item)) != 0) {
-                        entry->f9 = 1;
+                        entry->f9 = true;
                     }
                 } else {
                     table = NULL;
@@ -209,16 +209,16 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
                         str.format("pc%d", pc);
                     }
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
-                        entry->f9 = 1;
+                        entry->f9 = true;
                     }
                     if (self->field92 != 2) {
                         arts = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
                         void* skills = (u8*)CtrlObjectParam_GetCharEntry(pc) + 0x3534;
                         if (armType == 3) {
-                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = 0;
+                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = false;
                         } else if (armType == 2) {
-                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = 0;
+                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = false;
                         }
                     }
                 }
@@ -270,7 +270,7 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
             entry->f4 = ItemBoxLine_CalcCountKey(self, item);
             if (pc != 0) {
                 if (self->field92 == 3) {
-                    entry->f9 = 1;
+                    entry->f9 = true;
                 } else if (self->field92 <= 8) {
                     table = NULL;
                     switch (self->field92) {
@@ -287,20 +287,20 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
                         str.format("pc%d", pc);
                     }
                     if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
-                        entry->f9 = 1;
+                        entry->f9 = true;
                     }
                     if (self->field92 != 2) {
                         void* equip = ::cf::CfBdat::spItmEquipListFileData;
                         u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
                         void* skills = (u8*)CtrlObjectParam_GetCharEntry(pc) + 0x3534;
                         if (armType == 3) {
-                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = 0;
+                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = false;
                         } else if (armType == 2) {
-                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = 0;
+                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = false;
                         }
                     }
                 } else {
-                    entry->f9 = 1;
+                    entry->f9 = true;
                 }
             }
         }
@@ -312,12 +312,12 @@ void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
 // Tab entry accessors (array of 12-byte CIBLTabEntry behind a halfword count)
 // ============================================================================
 
-// ItemBoxLine_GetTabEntryLock: u8 at +0x8
-u8 ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index) {
+// ItemBoxLine_GetTabEntryLock: locked flag at +0x8
+bool ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index) {
     if (index < self->count) {
         return self->entries[index].f8;
     }
-    return 0;
+    return false;
 }
 
 // ItemBoxLine_GetTabEntryValue: u32 at +0x4
@@ -372,13 +372,13 @@ u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* self, unsigned int index) {
     return 0;
 }
 
-// ItemBoxLine_GetTabEntryReady: u8 at +0x9 (default 1)
+// ItemBoxLine_GetTabEntryReady: ready flag at +0x9 (default true)
 // Retail calls this accessor out-of-line from ItemBoxLine_OpenLine/ItemBoxLine_RefreshPageList.
-u8 ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index) {
+bool ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index) {
     if (index < self->count) {
         return self->entries[index].f9;
     }
-    return 1;
+    return true;
 }
 
 // ============================================================================
@@ -813,14 +813,15 @@ void CItemBoxLine::OpenLine() {
     unk59 = 0;
     unk39E = 0;
     mInfo2.Open();
-    // Four values stay live across the calls below (this / tabs / idx / f9):
+    // Four values stay live across the calls below (this / tabs / idx / ready):
     // retail keeps them in r28..r31 behind a _savegpr_28 prologue.
     CIBLTab* tabs = &unk3A4;
     u8 idx = (u8)(unk38C + unk38E);
-    int f9 = ItemBoxLine_GetTabEntryReady(tabs, idx);
-    mInfo2.SetItem((u16)ItemBoxLine_GetTabEntryItem(tabs, idx), 0, field39F, f9);
+    bool ready = ItemBoxLine_GetTabEntryReady(tabs, idx);
+    mInfo2.SetItem(ItemBoxLine_GetTabEntryItem(tabs, idx), 0, field39F, ready);
     mInfo2.SetNamedText(0, (char*)ItemBoxLine_FormatTabEntryName(tabs, idx));
-    SetInfo2Item((u16)ItemBoxLine_GetTabEntryItem(tabs, idx));
+    u16 item = ItemBoxLine_GetTabEntryItem(tabs, idx);
+    SetInfo2Item(item);
     float vec[3];
     mScrollBar.InitRootPane(reinterpret_cast<const nw4r::math::VEC3*>(code80135FDC_setVec3((nw4r::math::VEC3*)vec, 276.0f, 53.0f, 0.0f)));
     mScrollBar.UpdateThumb(7, tabs->count);
@@ -1242,54 +1243,61 @@ void CItemBoxLine::ResolveEntry() {
     }
     if (unk38C == -1) return;
     if (field3A0 != 0) return;
-    CIBLTab* tabs = &unk3A4;
-    u32 key = (u8)(unk38C + unk38E);
-    if (field390 == 1 && mNumSel.IsOpen()) {
-        // Num-select confirm: rebuild the tab list for the confirmed entry.
-        if (mNumSel.IsIdle() == 0) return;
-        if (field50 != 7) return;
-        ItemBoxLine_AllocEntryStock(tabs, key, (u8)field392);
-        u8 v = GetCollectedFlagByte(field39F);
-        ItemBoxLine_BuildTabEntries(tabs, tabEntries[(s8)field6D], field394, (u8)v);
-        RefreshLineState();
-        RebuildTabList();
-        RefreshTabPanes();
-        RefreshPageList();
-        mNumSel.Close();
-        field50 = 8;
-        playUISound(0x2f);
-        return;
-    }
-    if (ItemBoxLine_GetTabEntryItem(tabs, key) == 0) return;
-    if (ItemBoxLine_GetTabEntryLock(tabs, key) != 0) {
-        playUISound(5);
-        return;
-    }
-    if (ItemBoxLine_ProbePageSlot(tabs, key) == 0) {
-        // No page data: open the syswin detail pane with kind-range text.
-        char* text = NULL;
-        u16 f0 = ItemBoxLine_GetTabEntryItem(tabs, key);
-        u16 kv = (u16)BdatGetItemType(f0);
-        BdatGetItemId(f0);
-        if ((u32)(kv - 2) <= 7) {
-            text = BdatTouchStringCell("MNU_shop", "name", 0x11);
-        } else if ((u32)(kv - 0xa) <= 3) {
-            text = (CItem_sumFamilyByte6(f0) >= 1)
-                       ? BdatTouchStringCell("MNU_sysmes", "name", 3)
-                       : BdatTouchStringCell("MNU_shop", "name", 0x11);
+    if (field390 == 1) {
+        if (mNumSel.IsOpen()) {
+            // Num-select confirm: stock the confirmed count and rebuild the tab.
+            if (mNumSel.IsIdle() == 0) return;
+            if (field50 != 7) return;
+            CIBLTab* tabs = &unk3A4;
+            ItemBoxLine_AllocEntryStock(tabs, (u8)(unk38C + unk38E), (u8)field392);
+            u8 v = GetCollectedFlagByte(field39F);
+            ItemBoxLine_BuildTabEntries(tabs, tabEntries[(s8)field6D], field394, v);
+            RefreshLineState();
+            RebuildTabList();
+            RefreshTabPanes();
+            RefreshPageList();
+            mNumSel.Close();
+            field50 = 8;
+            playUISound(0x2f);
+            return;
         }
-        reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(0);
-        reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(reinterpret_cast<char*>((u32)text), 0);
-        reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
-        playUISound(5);
-        return;
-    }
-    // Armed page: name-format tabs probe availability through ItemBoxLine_ProbeAvailability,
-    // other kinds go through the character-data lookups below.
-    if (tabEntries[(s8)field6D] == 0xd) {
-        u16 f0d = ItemBoxLine_GetTabEntryItem(tabs, key);
-        if (ProbeAvailability(f0d) != 0) {
+        u8 key;
+        CIBLTab* tabs = &unk3A4;
+        key = (u8)(unk38C + unk38E);
+        if (ItemBoxLine_GetTabEntryItem(tabs, key) == 0) return;
+        if (ItemBoxLine_GetTabEntryLock(tabs, key)) {
+            playUISound(5);
+            return;
+        }
+        if (ItemBoxLine_ProbePageSlot(tabs, key) == 0) {
+            // No stock room: explain why in the syswin.
+            char* text = NULL;
+            u16 item = ItemBoxLine_GetTabEntryItem(tabs, key);
+            u16 kind = BdatGetItemType(item);
+            BdatGetItemId(item);
+            switch (kind) {
+            case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+                text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+                break;
+            case 10: case 11: case 12: case 13:
+                text = (int)CItem_sumFamilyByte6(item) >= 1
+                           ? BdatTouchStringCell("MNU_sysmes", "name", 3)
+                           : BdatTouchStringCell("MNU_shop", "name", 0x11);
+                break;
+            }
+            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(0);
+            reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(text, 0);
+            reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
+            reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
+            playUISound(5);
+            return;
+        }
+        // The id is held in a u16 local and widened at the call (retail
+        // masks it after loading `this`).
+        u16 item;
+        if (tabEntries[(s8)field6D] == 0xd
+            && (item = ItemBoxLine_GetTabEntryItem(tabs, key), ProbeAvailability(item))) {
+            // Armed page: ask for confirmation in the two-value syswin.
             char* shopText = BdatTouchStringCell("MNU_shop", "name", 24);
             char* partyLow = BdatTouchStringCell("MNU_party", "name", 13);
             char* partyHigh = BdatTouchStringCell("MNU_party", "name", 14);
@@ -1298,47 +1306,58 @@ void CItemBoxLine::ResolveEntry() {
             mSysWin.setTwoTextValues(partyLow, partyHigh);
             mSysWin.applyKind(0);
             mSysWin.openPhase1();
-            unk39E = 1;
+            field3A3 = 1;
             mCur70.SetVisible(0);
             field50 = 9;
-            playUISound(3);
-            return;
-        }
-    }
-    int unavailable = 0;
-    char* text = NULL;
-    u16 f0 = ItemBoxLine_GetTabEntryItem(tabs, key);
-    u16 kv = (u16)BdatGetItemType(f0);
-    BdatGetItemId(key);
-    if ((u32)(kv - 2) <= 7) {
-        if (CItemBlock_countEmpty((u8)kv) != 0) {
-            unavailable = 1;
         } else {
-            text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+            field392 = 1;
+            mNumSel.SetItemName((char*)ItemBoxLine_FormatTabEntryName(tabs, key));
+            mNumSel.SetCount((u8)field392);
+            mNumSel.SetTotal(field392 * ItemBoxLine_GetTabEntryValue(tabs, key));
+            mNumSel.Open();
+            field50 = 6;
         }
-    } else if ((u32)(kv - 0xa) <= 3) {
-        u32 t = CItem_sumFamilyByte6(kv);
-        if (t >= 1) {
-            if (t >= 0x63) {
-                text = BdatTouchStringCell("MNU_sysmes", "name", 3);
-            } else {
-                unavailable = 1;
-            }
-        } else if (CItemBlock_countEmpty((u8)kv) != 0) {
-            unavailable = 1;
-        } else {
-            text = BdatTouchStringCell("MNU_shop", "name", 0x11);
-        }
-    }
-    if (unavailable) {
-        unk39E = 1;
         playUISound(3);
-    } else {
-        reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(0);
-        reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(reinterpret_cast<char*>((u32)text), 0);
-        reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
-        reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
-        playUISound(5);
+    } else if (field390 == 2) {
+        char* text = NULL;
+        int full = 0;
+        u16 item = ItemBoxLine_GetTabEntryItem(&unk3A4, (u8)(unk38C + unk38E));
+        u16 kind = BdatGetItemType(item);
+        BdatGetItemId(item);
+        switch (kind) {
+        case 2: case 3: case 4: case 5: case 6: case 7: case 8: case 9:
+            if (CItemBlock_countEmpty(kind) != 0) {
+                full = 1;
+            } else {
+                text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+            }
+            break;
+        case 10: case 11: case 12: case 13: {
+            int count = CItem_sumFamilyByte6(item);
+            if (count >= 1) {
+                if (count < 0x63) {
+                    full = 1;
+                } else {
+                    text = BdatTouchStringCell("MNU_sysmes", "name", 3);
+                }
+            } else {
+                s32 empty = CItemBlock_countEmpty(kind);
+                if (empty != 0) full = 1;
+                if (empty == 0) text = BdatTouchStringCell("MNU_shop", "name", 0x11);
+            }
+            break;
+        }
+        }
+        if (!full) {
+            reinterpret_cast<CSysWin*>(&mSysWin)->switchKindPane(0);
+            reinterpret_cast<CSysWin*>(&mSysWin)->setKindContent(text, 0);
+            reinterpret_cast<CSysWin*>(&mSysWin)->applyKind(1);
+            reinterpret_cast<CSysWin*>(&mSysWin)->openPhase1();
+            playUISound(5);
+        } else {
+            unk39E = 1;
+            playUISound(3);
+        }
     }
 }
 
@@ -1590,38 +1609,38 @@ void CItemBoxLine::RebuildTabList() {
 // ============================================================================
 void CItemBoxLine::RefreshTabPanes() {
     CIBLTab* tabs = &unk3A4;
-    GXColorS10 colors[12];
-    setGXColorS10(&colors[0], 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&colors[1], 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&colors[2], 0x48, 0x3a, 0x21, 0);
-    setGXColorS10(&colors[3], 0xff, 0xff, 0xfa, 0);
-    setGXColorS10(&colors[4], 0xb7, 0xe, 0xe, 0);
-    setGXColorS10(&colors[5], 0xb7, 0xe, 0xe, 0);
-    setGXColorS10(&colors[6], 0x28, 0x5, 0x5, 0);
-    setGXColorS10(&colors[7], 0xf7, 0x8e, 0x8e, 0);
-    setGXColorS10(&colors[8], 0, 0, 0, 0);
-    setGXColorS10(&colors[9], 0, 0, 0, 0);
-    setGXColorS10(&colors[10], 0, 0, 0, 0);
-    setGXColorS10(&colors[11], 0, 0, 0, 0);
+    GXColorS10 normalName0, normalName1, normalValue0, normalValue1;
+    GXColorS10 lockedName0, lockedName1, lockedValue0, lockedValue1;
+    GXColorS10 name0, name1, value0, value1;
+    setGXColorS10(&normalName0, 0xff, 0xff, 0xfa, 0);
+    setGXColorS10(&normalName1, 0xff, 0xff, 0xfa, 0);
+    setGXColorS10(&normalValue0, 0x48, 0x3a, 0x21, 0);
+    setGXColorS10(&normalValue1, 0xff, 0xff, 0xfa, 0);
+    setGXColorS10(&lockedName0, 0xb7, 0xe, 0xe, 0);
+    setGXColorS10(&lockedName1, 0xb7, 0xe, 0xe, 0);
+    setGXColorS10(&lockedValue0, 0x28, 0x5, 0x5, 0);
+    setGXColorS10(&lockedValue1, 0xf7, 0x8e, 0x8e, 0);
+    setGXColorS10(&name0, 0, 0, 0, 0);
+    setGXColorS10(&name1, 0, 0, 0, 0);
+    setGXColorS10(&value0, 0, 0, 0, 0);
+    setGXColorS10(&value1, 0, 0, 0, 0);
     for (u8 i = 0; i < 7; i++) {
-        u16 idx = (u16)(unk38E + i);
-        if (ItemBoxLine_GetTabEntryLock(tabs, idx) != 0) {
-            colors[8] = colors[4];
-            colors[9] = colors[5];
-            colors[10] = colors[6];
-            colors[11] = colors[7];
+        if (ItemBoxLine_GetTabEntryLock(tabs, (u16)(unk38E + i)) != 0) {
+            name0 = lockedName0;
+            name1 = lockedName1;
+            value0 = lockedValue0;
+            value1 = lockedValue1;
         } else {
-            colors[8] = colors[0];
-            colors[9] = colors[1];
-            colors[10] = colors[2];
-            colors[11] = colors[3];
+            name0 = normalName0;
+            name1 = normalName1;
+            value0 = normalValue0;
+            value1 = normalValue1;
         }
-        u16 key = ItemBoxLine_GetTabEntryItem(tabs, idx);
+        u16 key = ItemBoxLine_GetTabEntryItem(tabs, (u16)(unk38E + i));
         DrawTabRowText(key, i);
         DrawTabRowIcon(key, i);
-        u8 vis = ItemBoxLine_GetTabEntryReady(tabs, idx);
-        SetPaneVisible(i, vis);
-        FormatName(key, (s8)ItemBoxLine_ProbeNameSlot(tabs, idx), i);
+        SetPaneVisible(i, ItemBoxLine_GetTabEntryReady(tabs, (u16)(unk38E + i)));
+        FormatName(key, (s8)ItemBoxLine_ProbeNameSlot(tabs, (u16)(unk38E + i)), i);
         if (key == 0) {
             char nameBuf2[0x20];
             sprintf(nameBuf2, "txt_name%02d", i + 1);
@@ -1632,16 +1651,16 @@ void CItemBoxLine::RefreshTabPanes() {
             char nameBuf1[0x20];
             sprintf(nameBuf1, "txt_name%02d", i + 1);
             LayoutSetTextBoxFmtValue(field40, nameBuf1,
-                          (char*)ItemBoxLine_FormatTabEntryName(tabs, idx), 0);
+                          (char*)ItemBoxLine_FormatTabEntryName(tabs, (u16)(unk38E + i)), 0);
             GXColorS10 fs0 = PaneMatGetS16QuadByName(field40, nameBuf1, 0);
             GXColorS10 fs1 = fs0;
             GXColorS10 fs2 = PaneMatGetS16QuadByName(field40, nameBuf1, 1);
             GXColorS10 fs3 = fs2;
-            colors[8].a = fs1.a;
-            colors[9].a = fs2.a;
-            PaneMatSetTevColorsByName(field40, nameBuf1, &colors[8], &colors[9]);
+            name0.a = fs1.a;
+            name1.a = fs3.a;
+            PaneMatSetTevColorsByName(field40, nameBuf1, &name0, &name1);
             char* name = BdatTouchStringCell("MNU_item", "name", 3);
-            u32 count = ItemBoxLine_GetTabEntryValue(tabs, idx);
+            u32 count = ItemBoxLine_GetTabEntryValue(tabs, (u16)(unk38E + i));
             char buf3[0x20];
             sprintf(buf3, "%d%s", count, name);
             sprintf(nameBuf1, "txt_buyvalue%02d", i + 1);
@@ -1650,9 +1669,9 @@ void CItemBoxLine::RefreshTabPanes() {
             GXColorS10 fs5 = fs4;
             GXColorS10 fs6 = PaneMatGetS16QuadByName(field40, nameBuf1, 1);
             GXColorS10 fs7 = fs6;
-            colors[10].a = fs5.a;
-            colors[11].a = fs6.a;
-            PaneMatSetTevColorsByName(field40, nameBuf1, &colors[10], &colors[11]);
+            value0.a = fs5.a;
+            value1.a = fs7.a;
+            PaneMatSetTevColorsByName(field40, nameBuf1, &value0, &value1);
         }
     }
 }
@@ -1819,43 +1838,41 @@ void CItemBoxLine::CommitOverlayState() {
 // refresh the line and its slot panes.
 // ============================================================================
 void CItemBoxLine::CompactTabList() {
-    if (field40 == 0) return;
-    if (field3C == 0) return;
-    if (gItemBoxLineMnuItemMesATable == 0) return;
-    if (gItemBoxLineMnuItemMesBTable == 0) return;
-    if (gItemBoxLineMnuSkillTable == 0) return;
+    if (field40 == 0 || field3C == 0 || gItemBoxLineMnuItemMesATable == 0
+        || gItemBoxLineMnuItemMesBTable == 0 || gItemBoxLineMnuSkillTable == 0) {
+        return;
+    }
     BuildSlotItemLists(0);
     if (field390 == 2) unk3A4.field93 = 1;
-    u8 i = 0;
-    while (i < tabCount) {
-        ItemBoxLine_BuildTabEntries(&unk3A4, tabEntries[i], field394, 0);
-        unk64[i] = (unk3A4.count != 0);
-        i++;
+    CIBLTab* tabs = &unk3A4;
+    for (u8 i = 0; i < tabCount; i++) {
+        ItemBoxLine_BuildTabEntries(tabs, tabEntries[i], field394, 0);
+        unk64[i] = (tabs->count != 0);
     }
     for (u8 j = 0; j < tabCount; j++) {
         if (unk64[j] == 0) tabEntries[j] = 0;
     }
     for (u8 k = 0; k < tabCount - 1; k++) {
-        u8 did = 0;
+        u8 moved = 0;
         for (u8 m = 0; m < (tabCount - 1) - k; m++) {
-            if (tabEntries[m] == 0) {
-                tabEntries[m] = tabEntries[m + 1];
+            u8 cur = tabEntries[m];
+            u8 next = tabEntries[m + 1];
+            if (cur == 0) {
+                tabEntries[m] = next;
                 tabEntries[m + 1] = 0;
-                did = 1;
+                moved = 1;
             }
         }
-        if (!did) break;
+        if (!moved) break;
     }
     tabCount = 0;
     for (u8 n = 0; n < 9; n++) {
         if (tabEntries[n] == 0) break;
         tabCount++;
     }
-    i = 0;
-    while (i < tabCount) {
-        ItemBoxLine_BuildTabEntries(&unk3A4, tabEntries[i], field394, 0);
-        unk64[i] = (unk3A4.count != 0);
-        i++;
+    for (u8 i = 0; i < tabCount; i++) {
+        ItemBoxLine_BuildTabEntries(tabs, tabEntries[i], field394, 0);
+        unk64[i] = (tabs->count != 0);
     }
     RefreshLineState();
     RebuildTabList();
@@ -1893,38 +1910,26 @@ void CItemBoxLine::RefreshPageList() {
     LayoutSetTextBoxFmtValue(field40, "txt_comment", name,
                   reinterpret_cast<u32>(field54));
     if (mInfo2.GetState() != 0) {
-        u8 f9 = ItemBoxLine_GetTabEntryReady(tabs, idx);
-        u16 f0 = ItemBoxLine_GetTabEntryItem(tabs, idx);
-        mInfo2.SetItem(f0, 0, field39F, f9);
+        bool ready = ItemBoxLine_GetTabEntryReady(tabs, idx);
+        mInfo2.SetItem(ItemBoxLine_GetTabEntryItem(tabs, idx), 0, field39F, ready);
         char* tabName = reinterpret_cast<char*>(
             ItemBoxLine_FormatTabEntryName(tabs, idx));
         mInfo2.SetNamedText(0, tabName);
-        SetInfo2Item(
-                      ItemBoxLine_GetTabEntryItem(tabs, idx));
+        u16 item = ItemBoxLine_GetTabEntryItem(tabs, idx);
+        SetInfo2Item(item);
         CItemBoxPage* page = &mInfo2.mPage;
-        u16 i = 0;
-        do {
+        for (u32 i = 0; i < 12; i++) {
             u16 v = ArrayGet12(mPage.mItemIds, (u8)i);
             if (v != 0) {
                 page->mItemIds[(u8)i] = v;
-                page->mBytesA8[(u8)i] = ItemBoxGetTab(
-                    &mPage, (u8)i);
-                u8 b594 = 0;
-                if ((u8)i < 12) {
-                    b594 = mPage.mBytesB4[(u8)i];
-                }
-                page->mBytesB4[(u8)i] = b594;
-                s16 s5A0 = 0;
-                if ((u8)i < 12) {
-                    s5A0 = mPage.mValues[(u8)i];
-                }
-                page->mText.mValues2[(u8)i] = s5A0;
+                page->mBytesA8[(u8)i] = ItemBoxGetTab(&mPage, (u8)i);
+                page->mBytesB4[(u8)i] = (u8)i < 12 ? mPage.mBytesB4[(u8)i] : 0;
+                page->mValues[(u8)i] = (u8)i < 12 ? mPage.mValues[(u8)i] : 0;
                 CIBLVec3 vec;
                 CopyTabSlotVec(&vec, mPage.mItemIds, (u8)i);
                 copyVEC3(&page->mPos[(u8)i], &vec);
             }
-            i++;
-        } while (i < 12);
+        }
     }
 }
 // ============================================================================

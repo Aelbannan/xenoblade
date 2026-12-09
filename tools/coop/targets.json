@@ -183161,7 +183161,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "ItemBoxLine_InitTabEntry",
-      "symbol": "__ct__12CIBLTabEntryFUsUlUcUc",
+      "symbol": "__ct__12CIBLTabEntryFUsUlbb",
       "address": "0x801ED784",
       "size": "0x14",
       "unit": "kyoshin/CItemBoxLine",

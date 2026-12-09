@@ -24,10 +24,10 @@ class CItemBoxPage;
 struct CIBLTabEntry {
     u16 f0;   // +0x0
     u32 f4;   // +0x4
-    u8 f8;    // +0x8
-    u8 f9;    // +0x9
+    bool f8;  // +0x8 locked (price above the party money)
+    bool f9;  // +0x9 ready (an unready entry is greyed out)
 
-    CIBLTabEntry(u16 item = 0, u32 value = 0, u8 lock = 0, u8 ready = 0);
+    CIBLTabEntry(u16 item = 0, u32 value = 0, bool lock = false, bool ready = false);
     void Set(const CIBLTabEntry& other);
 };
 
@@ -172,10 +172,10 @@ public:
 };
 
 // Canonical declarations for the free tab helpers defined in CItemBoxLine.cpp.
-u8 ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index);
+bool ItemBoxLine_GetTabEntryLock(const CIBLTab* self, unsigned int index);
 u32 ItemBoxLine_GetTabEntryValue(const CIBLTab* self, unsigned int index);
 u16 ItemBoxLine_GetTabEntryItem(const CIBLTab* self, unsigned int index);
-u8 ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index);
+bool ItemBoxLine_GetTabEntryReady(const CIBLTab* self, unsigned int index);
 ml::FixStr<32>* ItemBoxLine_FormatTabEntryName(CIBLTab* self, unsigned int index);
 void ItemBoxLine_AllocEntryStock(CIBLTab* self, u32 index, u32 count);
 int ItemBoxLine_ProbeNameSlot(CIBLTab* self, u32 index);

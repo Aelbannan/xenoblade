@@ -238,11 +238,9 @@ void KizunagramFinishClosing(CPcKizunagram* self) {
     }
 }
 
-// These three are large retail functions (0x100/0xc8/0x3dc) not yet
-// implemented here; callers emit real bl instructions, and
-// extern "C" keeps the unmangled retail symbol names.
 // KizunagramRefreshRows: refresh all 6 affinity rows for the current character.
 void KizunagramRefreshRows(CPcKizunagram* self) {
+    char buf[0x20];
     void* table = getFP("JNL_PCrelatelist");
     u8 count = (u8)Bdat_GetMaxRow_B1EC(table);
     CtrlRemote_TouchBitByArg(0x20);
@@ -254,22 +252,17 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
             // --- selected row ---
             if (pane != 0) setPaneVisible(pane, 1);
             if (KizunagramCheckRowHighlight(self, table, (u8)n) != 0) {
-                // 64-bit intermediates force MWCC's lis(hi)+addi(lo) synthesis instead
-    // of rematerializing the full literal at each use.
-    PaneSetVtxColorAll(pane, (u32)((0x7777ull << 16) + 0x77ff));
+                PaneSetVtxColorAll(pane, 0x777777FF);
             }
             for (u32 k = 1; k <= 6; k++) {
-                char buf[0x20];
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
                 int rnd = (e8 & 0xff) + 0x29;
                 CtrlRemote_TouchBitByArg(rnd);
-                u8 lb9;
-                u8 lb8;
-                lb9 = 0;
-                lb8 = 0;
-                FetchRelatePair(&lb9, &lb8, rnd);
                 bool visible = false;
+                u8 lb9 = 0;
+                u8 lb8 = 0;
+                FetchRelatePair(&lb9, &lb8, rnd);
                 if (KizunagramCheckMappedRowValid(self, table, lb9) != 0 && KizunagramCheckMappedRowValid(self, table, lb8) != 0) {
                     visible = true;
                 }
@@ -278,8 +271,7 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
                 nw4r::lyt::Pane* p = self->mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, visible);
                 if (visible != 0) {
-                    u32 tex = (u32)self->mArcRes->GetResource(
-                        (u32)((0x7469ull << 16) + 0x6d67), "mf40_kiz_pclin_n.tpl", 0);
+                    u32 tex = (u32)self->mArcRes->GetResource('timg', "mf40_kiz_pclin_n.tpl", 0);
                     if (tex != 0) PaneSetTexPalette(p, (TPLPalette*)tex);
                 }
                 char* str2 = (char*)BdatTouchStringCell("JNL_PClinelist", "icon_pain", id);
@@ -296,8 +288,7 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
                 u16 touchThreshold = (u16)BdatGetU16ByTableKey("JNL_PCrelatelist", "flg_s1", 5);
                 if (CtrlRemote_TouchBitByArg(0x20) >= touchThreshold) {
                     for (u32 k = 1; k <= 6; k++) {
-                        char buf[0x20];
-                        sprintf(buf, "on_pain%d", (u8)k);
+                                sprintf(buf, "on_pain%d", (u8)k);
                         u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
                         int id = (e8 & 0xff) + 1;
                         char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);

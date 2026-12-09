@@ -6510,3 +6510,11 @@ emitted.
 - Symptom:   Retail reloads `field_74` for `field_74 |= 4` after testing bits 4 and 8 from one load (finishWarp), or keeps separate loads for a test and the following RMW (tryFire `first = bit 0x100; field_74 &= ~0x100`). Raw `field_74 & m` tests CSE into the RMW; a `volatile` read was the old workaround.
 - Fix:       Write the tests through the const accessor `testFlag(m)` and the update as a plain `field_74 |= m` / `&= ~m`; the accessor's load is not reused by the store.
 - Result:    CfGimmickWarp finishWarp and tryFire 100% with no volatile.
+
+## Hand-unrolled list walks are recursive auto-inlining; body cost sets the depth (Wii/1.1 `-O4,p -inline auto -ipa file`, 2026-12-09)
+- Symptom:   A small "walk to the end of a linked list" function is an N-level nested-if chain ending in a self tail call, and its callers carry a longer (2N-level) unrolled copy ending in a call to it. Reproducing either by hand needs flat goto ladders.
+- Cause:     MWCC auto-inlines the recursive call. In the function itself the expansion stops at 5 levels; in a caller it expands as far as the callee's estimated body cost allows. `if (p->next) return f(p->next); return p;` costs enough that a caller gets 5 levels, while the ternary `return p->next != 0 ? f(p->next) : p;` is cheap enough for 10.
+- Fix:       Write the walker as the one-line recursive ternary and call it plainly from the caller.
+- Result:    KizunaEntryFindListHead (0x58) and PersistSlotEntry (0x17C, 10 levels + call) in kyoshin/CPcKizunaChart both 100% from natural code; the 40-line goto ladder is gone.
+- Confidence: repo_proven (hexdiff; oracle trace `inl.can` shows the cost-gated refusal).
+- Applies to/a.k.a.: "unrolled N levels then calls itself", find-head/find-tail walkers, IdTable_* chains.

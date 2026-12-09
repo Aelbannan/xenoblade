@@ -1423,3 +1423,23 @@ identical .rodata bytes, 41 fake label uses gone) but leave 7 functions ≈ inst
 Landed with `lost:` allowances (KIZSPLIT), the way checkpoint 39 did it. Regain: teach the
 objdiff/report pipeline to compare against objects with weak-only RTTI data dropped. That
 is a measurement change and lands on its own.
+
+## CPcKizunaChart rework + code_8025FB10 follow-up (2026-12-09)
+
+- CPcKizunaChart.cpp now uses one chart struct (CPcKizunagramBig: `slots[11]` as a union with
+  `linkSlots[5]` + `charSlots[6]`, so the per-character functions address slots 5..10 through a
+  displacement like retail), plus inline `ClearEntry`/`HasSkillId`/`FindFreeEntry` helpers and a
+  recursive ternary `KizunaEntryFindListHead`; see the MWCC_PATTERNS entry on recursive
+  auto-inline depth. CPcKizunaChart::* became CPcKizunagramBig::* (renamed).
+- The remaining Store*/Rebuild residuals are the pool's leading "name"/"" pair (6 bytes): no
+  function left in this TU uses them, so every string address sits 6 low. Not reconstructed
+  (no attested user). Regain path: find the weak inline that used "name"/"" (most likely a
+  skill-name getter in a header) and instantiate it here.
+- code_8025FB10.cpp (the next TU, starting at 0x80261C5C) operates on the same object
+  (11 x 0xC4 groups, bitmap at 0x870) with its own copies of the entry struct
+  (CUnkItem8025FB10 = CPcKizunaSlotEntry) and hand-unrolled 16-level goto ladders over
+  IdTable_WalkToLast. A ternary IdTable_WalkToLast matches by itself, but the callers then
+  inline only ~10 levels (0x1F0 vs 0x250), even with a cast-free walker, so the casts are not
+  the cause. The 16-level depth needs another caller shape (open). Folding
+  CUnkObj8025FB10/CUnkItem8025FB10 into CPcKizunagramBig/CPcKizunaSlotEntry is still worth
+  doing for code quality.

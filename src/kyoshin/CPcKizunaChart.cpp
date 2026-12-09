@@ -1,15 +1,17 @@
-// TU for the PC affinity-chart data (CPcKizunagramBig / CPcKizunaChart):
-// pack/unpack, slot list rebuild and the BDAT-backed entry stores.
+// TU for the PC affinity-chart data (CPcKizunagramBig): pack/unpack, slot
+// list rebuild and the BDAT-backed entry stores.
 // Retail evidence for a TU of its own, separate from CPcKizunagram.cpp: its
-// own .rodata string pool ("name", "skill", "val1", ...) and .sdata2 ("val?",
-// int->float magic), contiguous trailing extab/extabindex records, and
-// speed-style codegen (the CPcKizunagram.cpp code is size-optimized).
+// own .rodata string pool ("name", "", "skill", "val1", ...) and .sdata2
+// ("val?", int->float magic), contiguous trailing extab/extabindex records,
+// and speed-style codegen (the CPcKizunagram.cpp code is size-optimized).
+// The pool's leading "name"/"" pair has no user left in this TU's text
+// (likely a weak inline deduplicated at link); it is not reconstructed, so
+// string addresses here sit 6 bytes low.
 
 #include "kyoshin/CPcKizunagram.hpp"
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 
-void KizunagramRebuildSlotList(CPcKizunagramBig* self);
 CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p);
 
 // Compress an 11-slot CPcKizunagramBig into the compact CPcKizunaCompact:
@@ -30,20 +32,20 @@ extern "C" void KizunagramPackChart(CPcKizunaCompact* dst, CPcKizunagramBig* src
     CPcKizunaCompactSlot* d = &dst->slots[0];
     for (int i = 0; i < 0xb; i++) {
         d->bytes[0xC] = s->byteC0;
-        d->bytes[0] = (u8)e->data00.word;
-        d->bytes[1] = e->data00.byte14;
+        d->bytes[0] = (u8)e->entries[0].word;
+        d->bytes[1] = e->entries[0].byte14;
         // Advance the entry cursor right after its last use.
         e++;
-        d->bytes[2] = (u8)s->sub[0].word;
-        d->bytes[3] = s->sub[0].byte14;
-        d->bytes[4] = (u8)s->sub[1].word;
-        d->bytes[5] = s->sub[1].byte14;
-        d->bytes[6] = (u8)s->sub[2].word;
-        d->bytes[7] = s->sub[2].byte14;
-        d->bytes[8] = (u8)s->sub[3].word;
-        d->bytes[9] = s->sub[3].byte14;
-        d->bytes[10] = (u8)s->sub[4].word;
-        d->bytes[11] = s->sub[4].byte14;
+        d->bytes[2] = (u8)s->entries[1].word;
+        d->bytes[3] = s->entries[1].byte14;
+        d->bytes[4] = (u8)s->entries[2].word;
+        d->bytes[5] = s->entries[2].byte14;
+        d->bytes[6] = (u8)s->entries[3].word;
+        d->bytes[7] = s->entries[3].byte14;
+        d->bytes[8] = (u8)s->entries[4].word;
+        d->bytes[9] = s->entries[4].byte14;
+        d->bytes[10] = (u8)s->entries[5].word;
+        d->bytes[11] = s->entries[5].byte14;
         s++;
         d++;
     }
@@ -55,7 +57,7 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* d
     dst->field_0x89C = src->field_0xA8;
     dst->field_0x884 = src->field_0x90;
     memcpy(dst->data888, src->data94, 0x14);
-    memset(dst->data870, 0, 0x14);
+    memset(dst->idBits, 0, sizeof(dst->idBits));
     // Pointer-walk form mirrors retail: outer cursors advance by 0xD/0xC4,
     // the sub cursor by 0x20 and the compact byte cursor by 2 per sub-entry.
     CPcKizunaCompactSlot* cs = &src->slots[0];
@@ -63,14 +65,14 @@ extern "C" void KizunagramUnpackChart(CPcKizunaCompact* src, CPcKizunagramBig* d
     int i = 0;
     while (i < 0xb) {
         s->byteC0 = cs->bytes[0xC];
-        memset(&s->data00, 0, 0x20);
-        s->data00.word = cs->bytes[0];
+        memset(&s->entries[0], 0, 0x20);
+        s->entries[0].word = cs->bytes[0];
         u8* b = cs->bytes;
         // Two lagging cursors 0x20 apart (retail keeps both): cur is the
         // store base (+0x20/+0x34 displacements), sub feeds memset.
-        CPcKizunaSlotEntry* cur = &s->data00;
+        CPcKizunaSlotEntry* cur = &s->entries[0];
         CPcKizunaSlotEntry* sub = cur + 1;
-        s->data00.byte14 = cs->bytes[1];
+        s->entries[0].byte14 = cs->bytes[1];
         int k = 0;
         while (k < 5) {
             memset(sub, 0, 0x20);
@@ -98,7 +100,7 @@ CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self) {
     while (i < 0xb) {
         slot->byteC0 = 0;
         memset(slot, 0, 0x20);
-        sub = &slot->sub[0];
+        sub = &slot->entries[1];
         j = 0;
         while (j < 5) {
             memset(sub, 0, 0x20);
@@ -108,7 +110,7 @@ CPcKizunagramBig* KizunagramClearChart(CPcKizunagramBig* self) {
         i++;
         slot++;
     }
-    memset(self->data870, 0, 0x14);
+    memset(self->idBits, 0, sizeof(self->idBits));
     memset(self->data888, 0, 0x14);
     self->field_0x884 = 0;
     self->field_0x89C = 0;
@@ -123,127 +125,46 @@ void CPcKizunagramBig::SetActiveSlot(int slotIdx) {
     }
 }
 
+// Re-arm the chart after the active link slot changes: clear the head entry
+// of the five link slots, then load the active slot's head entry from the
+// link BDAT row. Its "valN" column is the first free entry (1-5), or 6 when
+// the slot is full.
 void KizunagramRebuildSlotList(CPcKizunagramBig* self) {
-    // Hoisted before the outer pass: both stay live across the memset call,
-    // forcing them into nonvolatile registers like retail (r28/r27).
-    int count = 0xb;
-    u32 one = 1;
-    int i = 0;
-    CPcKizunaSlot* slot = &self->slots[0];
-    int saved;
-    u32 id;
-    CPcKizunaSlotEntry* prv;
-    CPcKizunaSlotEntry* nxt;
-    // Outer pass: for each of the first 5 slots, unlink its data00 entry from
-    // the doubly-linked list, re-zero it (keeping only the low bit of byte14)
-    // and clear the id bit from the persistence bitmap when the id isn't
-    // duplicated elsewhere in the chart.
-    while (i < 5) {
-        CPcKizunaSlotEntry* entry = &slot->data00;
-        nxt = entry->pField18;
-        id = entry->field04;
-        prv = entry->pField1C;
-        if (nxt != 0) nxt->pField1C = prv;
-        if (prv != 0) prv->pField18 = nxt;
-        saved = entry->byte14 & 1;
-        memset(entry, 0, 0x20);
-        entry->byte14 = saved;
-
-        int found;
-        if ((u32)id >= 0x9e) {
-            found = 0;
-        } else {
-            // Search all 11 slots' 6 entries for a duplicate id. Constant trip
-            // count drives the retail mtctr/bdnz loop; found=0 after the loop
-            // emits the fallthrough li.
-            CPcKizunaSlot* sp = &self->slots[0];
-            int j = 0;
-            while (j < count) {
-                if (id == sp->data00.field04) { found = 1; goto searchDone; }
-                if (id == sp->sub[0].field04) { found = 1; goto searchDone; }
-                if (id == sp->sub[1].field04) { found = 1; goto searchDone; }
-                if (id == sp->sub[2].field04) { found = 1; goto searchDone; }
-                if (id == sp->sub[3].field04) { found = 1; goto searchDone; }
-                if (id == sp->sub[4].field04) { found = 1; goto searchDone; }
-                sp++;
-                j++;
-            }
-            found = 0;
-        }
-    searchDone:
-        if (!found) {
-            // Clear bit (id & 0x1f) of the 32-bit word at data870 + ((id>>3)&~7).
-            // Constant written out so MWCC folds the mask to rlwinm ...,3,29.
-            u32 bit = one << (id & 0x1f);
-            u32* p = (u32*)(self->data870 + ((id >> 3) & 0x1FFFFFF8));
-            *p &= ~bit;
-        }
-        i++;
-        slot++;
+    for (int i = 0; i < 5; i++) {
+        self->ClearEntry(self->slots, i, 0);
     }
 
-    // --- Second half: populate the current slot indicated by field_0x89C.
-    // Retail reuses the first-half id/saved registers for tbl/total here.
-    int f89C = self->field_0x89C;
-    int f86C = self->field_0x86C;
-    id = (u32)cf::CfBdat::spBtlPsvLinkFileData;
-    saved = f89C + (f86C - 1) * 5 + 1;
-    slot = &self->slots[f89C];
+    int active = self->field_0x89C;
+    void* bdat = cf::CfBdat::spBtlPsvLinkFileData;
+    int row = active + (self->field_0x86C - 1) * 5 + 1;
+    CPcKizunaSlot* slot = &self->slots[active];
 
-    // Find the first free sub-slot (word == 0) in the current slot.
-    int idx;
-    if (slot->sub[0].word == 0) {
-        idx = 0;
-    } else if (slot->sub[1].word == 0) {
-        idx = 1;
-    } else if (slot->sub[2].word == 0) {
-        idx = 2;
-    } else if (slot->sub[3].word == 0) {
-        idx = 3;
-    } else if (slot->sub[4].word == 0) {
-        idx = 4;
-    } else {
-        idx = -1;
-    }
+    int idx = slot->FindFreeEntry();
 
-    // Column name "valN": N is the free sub-slot (1-5), or 6 when full.
-    char fmt[8] = "val?";
+    char column[8] = "val?";
     if (idx == -1) {
-        fmt[3] = 0x36;
+        column[3] = '6';
     } else {
-        fmt[3] = (char)(idx + 0x31);
+        column[3] = idx + '1';
     }
 
-    // Look up both column values first (retail keeps both on the stack across
-    // the second call), then store them into the entry.
-    u32 v1 = getBdatStringColumnValue((char*)id, "skill", saved);
-    slot->data00.field04 = (u8)v1;
-    u32 v2 = getBdatStringColumnValue((char*)id, fmt, saved);
-    slot->data00.field08 = (u8)v2;
-    slot->data00.byte14 |= 2;
+    slot->entries[0].field04 = BdatValue::toU8(getBdatStringColumnValue(bdat, "skill", row));
+    slot->entries[0].field08 = BdatValue::toU8(getBdatStringColumnValue(bdat, column, row));
+    slot->entries[0].byte14 |= 2;
 
-    // Set the new id's bit in the persistence bitmap.
-    u16 newid = slot->data00.field04;
-    u32* p2 = (u32*)(self->data870 + ((newid >> 3) & 0x1FFFFFF8));
-    *p2 |= (1u << (newid & 0x1f));
-    self->PersistSlotEntry(&slot->data00);
+    u32 id = slot->entries[0].field04;
+    self->idBits[id >> 5] |= 1 << (id & 0x1f);
+    self->PersistSlotEntry(&slot->entries[0]);
 }
 
 // Persist an affinity entry (KizunagramPersistSlotEntry). If the entry's id is not yet in
-// the persistence bitmap, set its bit and stop. Otherwise, when the entry is
-// flagged for list insertion (byte14 bit 1), link it into the doubly-linked
-// list that shares its id, inserting before the list head.
-//
-// Codegen notes (probe-derived):
-// - Unit default opts are size-biased; retail built this one for speed
-//   (magic-multiply /6, individual saves), so force speed here.
-// - Retail masks the bitmap word index (id>>3) differently per site
-//   (test: & ~3, set: & 0x1FFC), each folding to a single rlwinm.
-
+// the id bitmap, set its bit and stop. Otherwise, when the entry is flagged
+// for list insertion (byte14 bit 1), link it into the doubly-linked list that
+// shares its id, inserting before the list head.
 void CPcKizunagramBig::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     u32 id = entry->field04;
     u32 bit = 1u << (id & 0x1f);
-    u32 word = *(u32*)(this->data870 + ((id >> 3) & ~3u));
+    u32 word = idBits[id >> 5];
     if ((bit & word) != 0) {
         if ((entry->byte14 & 2) == 0) return;
 
@@ -258,336 +179,82 @@ void CPcKizunagramBig::PersistSlotEntry(CPcKizunaSlotEntry* entry) {
     // block); the fully-nested if/else form emits extra dead join
     // branches here (probe-verified across Wii/1.0, 1.1, 1.3, GC/3.0a5.2).
     for (int e = 0; e < 66; e++) {
-        CPcKizunaSlotEntry* pos = &this->slots[e / 6].data00 + (e % 6);
+        CPcKizunaSlotEntry* pos = &this->slots[e / 6].entries[0] + (e % 6);
         if (id != pos->field04) continue;
         if (pos == entry) continue;
-        // Walk the prev chain toward the list head; retail unrolls 10 loads,
-        // then hands the remainder to the shared walker KizunaEntryFindListHead.
-        CPcKizunaSlotEntry* head;
-        CPcKizunaSlotEntry* t = pos->pField1C;
-        if (t == 0) goto C0;
-        head = t->pField1C;
-        if (head == 0) goto C2;
-        t = head->pField1C;
-        if (t == 0) goto done;
-        head = t->pField1C;
-        if (head == 0) goto C4;
-        t = head->pField1C;
-        if (t == 0) goto done;
-        head = t->pField1C;
-        if (head == 0) goto C6;
-        t = head->pField1C;
-        if (t == 0) goto done;
-        head = t->pField1C;
-        if (head == 0) goto C8;
-        t = head->pField1C;
-        if (t == 0) goto done;
-        head = t->pField1C;
-        if (head == 0) goto C10;
-        head = KizunaEntryFindListHead(head);
-        goto done;
-    C10:
-        head = t;
-        goto done;
-    C8:
-        head = t;
-        goto done;
-    C6:
-        head = t;
-        goto done;
-    C4:
-        head = t;
-        goto done;
-    C2:
-        head = t;
-        goto done;
-    C0:
-        head = pos;
-        goto done;
-    done:
+        CPcKizunaSlotEntry* head = KizunaEntryFindListHead(pos);
         head->pField1C = entry;
         entry->pField18 = head;
         break;
     }
     } else {
-        // Set path: narrower window on the word index.
-        *(u32*)(this->data870 + (((id >> 5) & 0x7FFu) << 2)) |= bit;
+        idBits[entry->field04 >> 5] |= bit;
     }
 }
 
-// Walk the prev-pointer (0x1C) chain toward the list head, returning the node
-// whose prev is null. Retail unrolls 5 levels then tail-calls itself. The
-// nested-if shape with the n3-return kept flat reproduces retail's exact
-// register rotation (n1=r4, n2=r5, n3=r3, n4=r4, n5=r3) and the bottom
-// ret-blocks (beq-down for n1/n2/n4, beqlr for p/n3); the fully-flat or
-// fully-nested forms give different layouts (probe-verified).
+// Walk the prev-pointer (0x1C) chain to the list head.
 CPcKizunaSlotEntry* KizunaEntryFindListHead(CPcKizunaSlotEntry* p) {
-    CPcKizunaSlotEntry* n1 = p->pField1C;
-    if (n1 == 0) return p;
-    CPcKizunaSlotEntry* n2 = n1->pField1C;
-    if (n2 != 0) {
-        CPcKizunaSlotEntry* n3 = n2->pField1C;
-        if (n3 != 0) {
-            CPcKizunaSlotEntry* n4 = n3->pField1C;
-            if (n4 == 0) return n3;
-            CPcKizunaSlotEntry* n5 = n4->pField1C;
-            if (n5 != 0) {
-                return KizunaEntryFindListHead(n5);
-            }
-            return n4;
-        }
-        return n2;
-    }
-    return n1;
+    return p->pField1C != 0 ? KizunaEntryFindListHead(p->pField1C) : p;
 }
 
-// (Re)load an affinity-chart entry at (slot a, sub b) from the BDAT table:
-// unlink and clear the entry (keeping byte14 bit 0), drop its persistence
-// bitmap bit when the id no longer appears anywhere in the chart, then
-// repopulate the six runtime columns and re-persist the entry.
-// Retail keeps nine values in nonvolatiles across the BDAT calls (speed-style
-// allocation); disable the unit's size bias for this function.
-extern "C" void KizunagramStoreChartEntry(CPcKizunaChart* self, int a, int b, int value) {
-    u32 off = a * 0xC4;
-    u32 sub = b << 5;
-    CPcKizunagramBig* big = (CPcKizunagramBig*)self;
-    // Distinct GVN forms (shift vs multiply) so retail's two uncoalesced
-    // position registers are reproduced.
-    CPcKizunaSlotEntry* entry = (CPcKizunaSlotEntry*)((u8*)self + off + sub);
-    CPcKizunaSlotEntry* nxt = entry->pField18;
-    u16 id = entry->field04;
-    CPcKizunaSlotEntry* prv = entry->pField1C;
-    if (nxt != 0) nxt->pField1C = prv;
-    if (prv != 0) prv->pField18 = nxt;
-
-    // Retail rematerializes the position from the raw indices after the
-    // unlink consumes its first base register.
-    CPcKizunaSlotEntry* pos = (CPcKizunaSlotEntry*)((u8*)big + off + b * 0x20);
-    u8 saved = pos->byte14 & 1;
-    memset(pos, 0, 0x20);
-    pos->byte14 = saved;
-
-    int found;
-    if ((u32)id >= 0x9e) {
-        found = 0;
-    } else {
-        // Constant trip count drives the retail mtctr/bdnz loop; the cursor
-        // is a fresh variable seeded from the chart base (retail copies the
-        // base into a volatile walker).
-        const CPcKizunaSlot* sp = &big->slots[0];
-        int n = 0xb;
-        do {
-            const CPcKizunaSlotEntry* e = &sp->sub[1];
-            if (sp->data00.field04 == id) { found = 1; goto searchDone; }
-            if (sp->sub[0].field04 == id) { found = 1; goto searchDone; }
-            if (e->field04 == id) { found = 1; goto searchDone; }
-            if (e[1].field04 == id) { found = 1; goto searchDone; }
-            if (e[2].field04 == id) { found = 1; goto searchDone; }
-            if (e[3].field04 == id) { found = 1; goto searchDone; }
-            sp++;
-        } while (--n != 0);
-        found = 0;
-    }
-searchDone:
-    if (!found) {
-        u32* pWord = (u32*)(big->data870 + ((id >> 3) & ~7));
-        *pWord &= ~(1u << (id & 0x1f));
-    }
-
-    // Repopulate the runtime columns from the BDAT table; each column value
-    // funnels through a u8 temporary (retail spills each to the stack).
-    // off/sub are re-derived after the calls (retail keeps them live past
-    // the getBdatStringColumnValue sequence).
-    u32 tbl = (u32)::cf::CfBdat::spBtlPsvSkillFileData;
-    CPcKizunaSlotEntry* dst = (CPcKizunaSlotEntry*)((u8*)big + off + sub);
-    dst->word = value;
-    u8 c1 = getBdatStringColumnValue((void*)tbl, "skill", value);
-    dst->field04 = c1;
-    u8 c2 = getBdatStringColumnValue((void*)tbl, "val1", value);
-    dst->field08 = c2;
-    u8 c3 = getBdatStringColumnValue((void*)tbl, "val2", value);
-    dst->field0C = c3;
-    u8 c4 = getBdatStringColumnValue((void*)tbl, "time", value);
-    dst->field10 = (float)c4;
-    u8 c5 = getBdatStringColumnValue((void*)tbl, "flag", value);
-    pos->byte14 |= c5;
-    big->PersistSlotEntry((CPcKizunaSlotEntry*)((u8*)big + off + b * 0x20));
+// (Re)load the chart entry at (slot a, entry b) from the passive-skill BDAT:
+// clear it, then repopulate its runtime columns and re-persist it.
+extern "C" void KizunagramStoreChartEntry(CPcKizunagramBig* self, int a, int b, int value) {
+    BdatValue flag, time, val2, val1, skill;
+    self->ClearEntry(self->slots, a, b);
+    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
+    self->slots[a].entries[b].word = value;
+    skill.w = getBdatStringColumnValue(bdat, "skill", value);
+    self->slots[a].entries[b].field04 = skill.b;
+    val1.w = getBdatStringColumnValue(bdat, "val1", value);
+    self->slots[a].entries[b].field08 = val1.b;
+    val2.w = getBdatStringColumnValue(bdat, "val2", value);
+    self->slots[a].entries[b].field0C = val2.b;
+    time.w = getBdatStringColumnValue(bdat, "time", value);
+    self->slots[a].entries[b].field10 = time.b;
+    flag.w = getBdatStringColumnValue(bdat, "flag", value);
+    self->slots[a].entries[b].byte14 |= flag.b;
+    self->PersistSlotEntry(&self->slots[a].entries[b]);
 }
 
-// KizunagramStoreTotalEntry: same (re)load as KizunagramStoreChartEntry on the total chart.
-extern "C" void KizunagramStoreTotalEntry(CPcKizunaChart* self, int a, int b, int value) {
-    CPcKizunaSlotEntry* entry = &self->searchSlots[a].data00 + b;
-    CPcKizunaSlotEntry* nxt = entry->pField18;
-    u16 id = entry->field04;
-    CPcKizunaSlotEntry* prv = entry->pField1C;
-    if (nxt != 0) nxt->pField1C = prv;
-    if (prv != 0) prv->pField18 = nxt;
-
-    // Retail rematerializes the position from the raw indices after the
-    // unlink consumes its first base register.
-    CPcKizunaSlotEntry* pos = (CPcKizunaSlotEntry*)((u8*)&self->searchSlots[a] + b * 0x20);
-    u8 saved = pos->byte14 & 1;
-    memset(pos, 0, 0x20);
-
-    int found;
-    if ((u32)id >= 0x9e) {
-        found = 0;
-    } else {
-        // Single-cursor walk over all 11 slots (stride 0xC4); the sub-entry
-        // checks share a lagging cursor 0x40 past the slot base.
-        const CPcKizunaSlot* sp = &self->searchSlots[0];
-        int n = 0xb;
-        do {
-            const CPcKizunaSlotEntry* e = &sp->sub[1];
-            if (sp->data00.field04 == id) { found = 1; goto searchDone; }
-            if (sp->sub[0].field04 == id) { found = 1; goto searchDone; }
-            if (e->field04 == id) { found = 1; goto searchDone; }
-            if (e[1].field04 == id) { found = 1; goto searchDone; }
-            if (e[2].field04 == id) { found = 1; goto searchDone; }
-            if (e[3].field04 == id) { found = 1; goto searchDone; }
-            sp++;
-        } while (--n != 0);
-        found = 0;
-    }
-searchDone:
-    if (!found) {
-        u32* pWord = (u32*)(self->data870 + ((id >> 3) & ~7));
-        *pWord &= ~(1u << (id & 0x1f));
-    }
-
-    u32 tbl = (u32)::cf::CfBdat::spBtlPsvSkillFileData;
-    entry->word = value;
-    u32 v1 = getBdatStringColumnValue((void*)tbl, "skill", value);
-    entry->field04 = (u8)v1;
-    u32 v2 = getBdatStringColumnValue((void*)tbl, "val1", value);
-    entry->field08 = (u8)v2;
-    u32 v3 = getBdatStringColumnValue((void*)tbl, "val2", value);
-    entry->field0C = (u8)v3;
-    u32 v4 = getBdatStringColumnValue((void*)tbl, "time", value);
-    entry->field10 = (float)(u8)v4;
-    u32 v5 = getBdatStringColumnValue((void*)tbl, "flag", value);
-    pos->byte14 |= (u8)v5;
-    ((CPcKizunagramBig*)self)->PersistSlotEntry(entry);
+// Same (re)load as KizunagramStoreChartEntry.
+extern "C" void KizunagramStoreTotalEntry(CPcKizunagramBig* self, int a, int b, int value) {
+    BdatValue flag, time, val2, val1, skill;
+    self->ClearEntry(self->slots, a, b);
+    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
+    self->slots[a].entries[b].word = value;
+    skill.w = getBdatStringColumnValue(bdat, "skill", value);
+    self->slots[a].entries[b].field04 = skill.b;
+    val1.w = getBdatStringColumnValue(bdat, "val1", value);
+    self->slots[a].entries[b].field08 = val1.b;
+    val2.w = getBdatStringColumnValue(bdat, "val2", value);
+    self->slots[a].entries[b].field0C = val2.b;
+    time.w = getBdatStringColumnValue(bdat, "time", value);
+    self->slots[a].entries[b].field10 = time.b;
+    flag.w = getBdatStringColumnValue(bdat, "flag", value);
+    self->slots[a].entries[b].byte14 |= flag.b;
+    self->PersistSlotEntry(&self->slots[a].entries[b]);
 }
 
-// KizunagramStoreWorkEntry: same (re)load as KizunagramStoreChartEntry, but on the per-character
-// working copy, which sits 0x3D4 bytes past the matching total-chart position
-// (union view). Retail keeps nine values in nonvolatiles across the BDAT
-// calls (speed-style allocation); disable the unit's size bias here too.
-void CPcKizunaChart::KizunagramStoreWorkEntry(int a, int b, int value) {
-    u32 off = a * 0xC4;
-    u32 sub = b << 5;
-    CPcKizunagramBig* big = (CPcKizunagramBig*)this;
-
-    // Unlink the working-copy entry from its id's doubly-linked list.
-    CPcKizunaWorkEntryPos* wp = (CPcKizunaWorkEntryPos*)((u8*)this + off + sub);
-    CPcKizunaSlotEntry* nxt = wp->entry.pField18;
-    u16 id = wp->entry.field04;
-    CPcKizunaSlotEntry* prv = wp->entry.pField1C;
-    if (nxt != 0) nxt->pField1C = prv;
-    if (prv != 0) prv->pField18 = nxt;
-
-    // Zero the entry (retail rematerializes the position from the raw indices
-    // after the unlink), keeping only bit 0 of byte14.
-    CPcKizunaWorkEntryPos* wq = (CPcKizunaWorkEntryPos*)((u8*)big + off + sub);
-    u8 saved = wq->entry.byte14 & 1;
-    memset(&wq->entry, 0, 0x20);
-    wq->entry.byte14 = saved;
-
-    // Drop the persistence bitmap bit when the id no longer appears anywhere.
-    int found;
-    if ((u32)id >= 0x9e) {
-        found = 0;
-    } else {
-        // Constant trip count drives the retail mtctr/bdnz loop; the sub-entry
-        // checks share a lagging cursor 0x40 past the slot base.
-        const CPcKizunaSlot* sp = &big->slots[0];
-        int n = 0xb;
-        do {
-            const CPcKizunaSlotEntry* e = &sp->sub[1];
-            if (sp->data00.field04 == id) { found = 1; goto searchDone; }
-            if (sp->sub[0].field04 == id) { found = 1; goto searchDone; }
-            if (e->field04 == id) { found = 1; goto searchDone; }
-            if (e[1].field04 == id) { found = 1; goto searchDone; }
-            if (e[2].field04 == id) { found = 1; goto searchDone; }
-            if (e[3].field04 == id) { found = 1; goto searchDone; }
-            sp++;
-        } while (--n != 0);
-        found = 0;
-    }
-searchDone:
-    if (!found) {
-        u32* pWord = (u32*)(big->data870 + ((id >> 3) & ~7));
-        *pWord &= ~(1u << (id & 0x1f));
-    }
-
-    // Repopulate the runtime columns from the BDAT table. Each result is
-    // kept in a u32 local and re-read as a byte (deref-of-storage), which
-    // reproduces retail's stw/lbz stack round-trip per column.
-    u32 tbl = (u32)::cf::CfBdat::spBtlPsvSkillFileData;
-    ((CPcKizunaSlotEntry*)((u8*)big + off + sub + 0x3D4))->word = value;
-    u32 v1 = getBdatStringColumnValue((void*)tbl, "skill", value);
-    wp->entry.field04 = *(u8*)&v1;
-    // Each store site re-derives the position with a distinct GVN form (mul
-    // vs the shift form used above) so MWCC rematerializes the base register
-    // at each site like retail instead of reusing wp/wq.
-    u32 v2 = getBdatStringColumnValue((void*)tbl, "val1", value);
-    ((CPcKizunaWorkEntryPos*)((u8*)big + off + b * 0x20))->entry.field08 = *(u8*)&v2;
-    u32 v3 = getBdatStringColumnValue((void*)tbl, "val2", value);
-    ((CPcKizunaWorkEntryPos*)((u8*)big + off + b * 0x20))->entry.field0C = *(u8*)&v3;
-    u32 v4 = getBdatStringColumnValue((void*)tbl, "time", value);
-    ((CPcKizunaWorkEntryPos*)((u8*)big + off + b * 0x20))->entry.field10 = (float)*(u8*)&v4;
-    u32 v5 = getBdatStringColumnValue((void*)tbl, "flag", value);
-    wq->entry.byte14 |= *(u8*)&v5;
-    big->PersistSlotEntry((CPcKizunaSlotEntry*)((u8*)big + off + sub + 0x3D4));
+// Same (re)load on a per-character slot.
+void CPcKizunagramBig::KizunagramStoreWorkEntry(int a, int b, int value) {
+    BdatValue flag, time, val2, val1, skill;
+    ClearEntry(charSlots, a, b);
+    void* bdat = cf::CfBdat::spBtlPsvSkillFileData;
+    charSlots[a].entries[b].word = value;
+    skill.w = getBdatStringColumnValue(bdat, "skill", value);
+    charSlots[a].entries[b].field04 = skill.b;
+    val1.w = getBdatStringColumnValue(bdat, "val1", value);
+    charSlots[a].entries[b].field08 = val1.b;
+    val2.w = getBdatStringColumnValue(bdat, "val2", value);
+    charSlots[a].entries[b].field0C = val2.b;
+    time.w = getBdatStringColumnValue(bdat, "time", value);
+    charSlots[a].entries[b].field10 = time.b;
+    flag.w = getBdatStringColumnValue(bdat, "flag", value);
+    charSlots[a].entries[b].byte14 |= flag.b;
+    PersistSlotEntry(&charSlots[a].entries[b]);
 }
 
-// Retail saves r28-r31 with individual stw's (speed-style frame), unlike the
-// -O4,s stmw/helpers the unit default produces for this function.
-void CPcKizunaChart::KizunagramClearChartEntry(int a, int b) {
-    // Retail keeps the total-chart position (this + a*0xC4 + b*0x20) as the
-    // base register and reads the working-copy entry at +0x3D4 displacements.
-    u32 off = a * 0xC4;
-    CPcKizunaWorkEntryPos* wq;
-    CPcKizunaSlotEntry* nxt;
-    CPcKizunaSlotEntry* prv;
-    u16 id;
-    u8 saved;
-    // The unlink block shifts; the clear block multiplies - distinct GVN
-    // values so retail's rematerialized base register is reproduced.
-    nxt = ((CPcKizunaWorkEntryPos*)((u8*)this + off + ((u32)b << 5)))->entry.pField18;
-    id = ((CPcKizunaWorkEntryPos*)((u8*)this + off + ((u32)b << 5)))->entry.field04;
-    prv = ((CPcKizunaWorkEntryPos*)((u8*)this + off + ((u32)b << 5)))->entry.pField1C;
-    if (nxt != 0) nxt->pField1C = prv;
-    if (prv != 0) prv->pField18 = nxt;
-
-    // Recompute the position base after the unlink; mul form keeps this a
-    // distinct GVN value from the unlink's shift form.
-    wq = (CPcKizunaWorkEntryPos*)((u8*)this + off + b * 0x20);
-    saved = wq->entry.byte14 & 1;
-    memset(&wq->entry, 0, 0x20);
-    wq->entry.byte14 = saved;
-
-    int found;
-    if ((u32)id >= 0x9e) {
-        found = 0;
-    } else {
-        CPcKizunaSlot* sp = &this->searchSlots[0];
-        for (int j = 0; j < 11; j++) {
-            const CPcKizunaSlotEntry* e = &sp->sub[1];
-            if (id == sp->data00.field04) { found = 1; goto searchDone; }
-            if (id == sp->sub[0].field04) { found = 1; goto searchDone; }
-            if (id == e->field04) { found = 1; goto searchDone; }
-            if (id == e[1].field04) { found = 1; goto searchDone; }
-            if (id == e[2].field04) { found = 1; goto searchDone; }
-            if (id == e[3].field04) { found = 1; goto searchDone; }
-            sp++;
-        }
-        found = 0;
-    }
-searchDone:
-    if (!found) {
-        u32* p = (u32*)(this->data870 + ((id >> 3) & ~7));
-        *p &= ~(1u << (id & 0x1f));
-    }
+void CPcKizunagramBig::KizunagramClearChartEntry(int a, int b) {
+    ClearEntry(charSlots, a, b);
 }

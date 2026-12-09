@@ -36,7 +36,7 @@ extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
 // UnkClass_8045F564 is declared in monolib/lib/UnkClass_8045F564.hpp;
 // its real constructor is used below instead of a premangled C-linkage import.
 #include "kyoshin/code_80135FDC_State.hpp"
-// Authority: CPcKizunaChart/Big owned by CPcKizunagram.hpp (defines TU).
+// Authority: CPcKizunagramBig owned by CPcKizunagram.hpp (defines TU).
 // Shields for extern "C" drift (retail evidence: this TU uses u8 BdatGetU8Direct,
 
 // void* Class_8045F858 ct/dt vs header spellings).
@@ -1790,8 +1790,6 @@ void CPassiveSkillLine_refreshSkillCell(UI::CPassiveSkillLine* self, int state, 
 // character skill charSkills. KizunagramClearChartEntry's trailing argument registers are left
 // unset by retail, so only the charSkills pointer is passed.
 // (memberized: KizunagramSetActiveSlot -> CPcKizunagramBig::SetActiveSlot; declaration moved into class CPcKizunagramBig)
-// (memberized: KizunagramClearChartEntry -> CPcKizunaChart::KizunagramClearChartEntry; declaration moved into class CPcKizunaChart)
-// (memberized: KizunagramStoreWorkEntry -> CPcKizunaChart::KizunagramStoreWorkEntry; declaration moved into class CPcKizunaChart)
 void SysWinLog_ScanSegmentSlots(u8* self);
 
 // Main input/update handler for the +0x28 skill-line sub-object (retail
@@ -1817,7 +1815,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
                         (u8*)CtrlObjectParam_GetCharEntry(ch) + 0x3534);
                     s8 fe = (s8)self->field_FE;
                     u8 row = sPassiveSkillCharRows[(ch - 1) * 8 + f4 - 1];
-                    ((CPcKizunaChart*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+                    ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(row, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
                     CPSkillSlot* slot = &charSkills->records2[row].slots[fe + 1];
                     slot->byte14 |= 1;
                     SysWinLog_ScanSegmentSlots((u8*)charSkills);
@@ -1844,7 +1842,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
                                 freeFlag = (slot->byte14 & 1) == 0;
                                 if (freeFlag != 0 && costLo != 0) {
                                     self->field_11F = 0;
-                                    ((CPcKizunaChart*)charSkills)->KizunagramClearChartEntry(row, fe + 1);
+                                    ((CPcKizunagramBig*)charSkills)->KizunagramClearChartEntry(row, fe + 1);
                                     slot->byte14 |= 1;
                                     CPassiveSkillLine_updateSkillTabs(self);
                                     CPassiveSkillLine_refreshLearnGrid(self);
@@ -1942,7 +1940,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
                 return;
             }
             self->field_11F = 0;
-            ((CPcKizunaChart*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+            ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
             CPSkillSlot* slot2 = &charSkills->records2[skillId].slots[fe + 1];
             slot2->byte14 |= 1;
             SysWinLog_ScanSegmentSlots((u8*)charSkills);
@@ -1952,7 +1950,7 @@ void CPassiveSkillLine_handleInput(UI::CPassiveSkillLine* self) {
         }
         // Empty slot: acquire without the message flow.
         self->field_11F = 0;
-        ((CPcKizunaChart*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
+        ((CPcKizunagramBig*)charSkills)->KizunagramStoreWorkEntry(skillId, fe + 1, self->field_F8 + self->field_F7 * 5 + (f4 - 1) * 0x19 + 1);
         slot->byte14 |= 1;
         SysWinLog_ScanSegmentSlots((u8*)charSkills);
         CPassiveSkillLine_enterStateA(self);

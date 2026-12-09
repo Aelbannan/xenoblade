@@ -90,10 +90,17 @@ struct CPcKizunaSlotEntry {           // 0x20 bytes
 };
 
 struct CPcKizunaSlot {                // 0xC4 bytes
-    CPcKizunaSlotEntry data00;        // 0x00
-    CPcKizunaSlotEntry sub[5];        // 0x20 .. 0xBF (5 blocks)
+    CPcKizunaSlotEntry entries[6];    // 0x00 .. 0xBF
     u8 byteC0;                        // 0xC0
     u8 _padC1[3];                     // 0xC1
+
+    // Index (0-4) of the first empty skill entry after the head, or -1.
+    int FindFreeEntry() const {
+        for (int i = 0; i < 5; i++) {
+            if (entries[i + 1].word == 0) return i;
+        }
+        return -1;
+    }
 };
 
 // Compact per-slot form (stride 0xD) produced by KizunagramPackChart from a
@@ -113,44 +120,51 @@ struct CPcKizunaCompact {             // 0xAD bytes
     u32 field_0xA8;                   // 0xA8 (from field_0x89C)
 };
 
+// The affinity chart: 11 slots of six skill entries each, plus the bitmap of
+// skill ids present in the chart (bit id, ids below 0x9e).
+// Slots 5..10 are the per-character working chart (KizunagramStoreWorkEntry /
+// KizunagramClearChartEntry take a working-row index).
 struct CPcKizunagramBig {
-    CPcKizunaSlot slots[0xb];           // 0x000 .. 0x86C
+    union {
+        CPcKizunaSlot slots[0xb];       // 0x000 .. 0x86C
+        struct {
+            CPcKizunaSlot linkSlots[5]; // 0x000 - link (party) slots
+            CPcKizunaSlot charSlots[6]; // 0x3D4 - per-character slots
+        };
+    };
     u32 field_0x86C;                    // 0x86C
-    u8 data870[0x14];                   // 0x870 .. 0x884
+    u32 idBits[5];                      // 0x870 .. 0x884
     u32 field_0x884;                    // 0x884
     u8 data888[0x14];                   // 0x888 .. 0x89C
     int field_0x89C;                    // 0x89C
+
+    bool HasSkillId(u16 id) const {
+        if (id >= 0x9e) return false;
+        for (int i = 0; i < 0xb; i++) {
+            for (int j = 0; j < 6; j++) {
+                if (id == slots[i].entries[j].field04) return true;
+            }
+        }
+        return false;
+    }
+    // Unlink the entry from its id list and zero it (keeping byte14 bit 0);
+    // drop the id's bitmap bit once no other entry holds it.
+    void ClearEntry(CPcKizunaSlot* table, int slot, int idx) {
+        CPcKizunaSlotEntry* next = table[slot].entries[idx].pField18;
+        u32 id = table[slot].entries[idx].field04;
+        CPcKizunaSlotEntry* prev = table[slot].entries[idx].pField1C;
+        if (next != 0) next->pField1C = prev;
+        if (prev != 0) prev->pField18 = next;
+        u8 keep = table[slot].entries[idx].byte14 & 1;
+        memset(&table[slot].entries[idx], 0, sizeof(CPcKizunaSlotEntry));
+        table[slot].entries[idx].byte14 = keep;
+        if (!HasSkillId(id)) idBits[id >> 5] &= ~(1 << (id & 0x1f));
+    }
+
     void SetActiveSlot(int slotIdx);
     void PersistSlotEntry(CPcKizunaSlotEntry* entry);
-};
-
-// Chart object shared by KizunagramStoreChartEntry/F528/F768/F9AC (starts at work+0x3534).
-// The per-character working slot array at 0x3D4 overlaps the tail of the total
-// slot array (0x000, searched for duplicate ids) and the persistence bitmap
-// (0x870) in the retail object, so the two views are a union.
-struct CPcKizunaChart {
-    union {
-        struct {
-            CPcKizunaSlot searchSlots[0xb];  // 0x000 - total affinity chart
-            u32 field_0x86C;                 // 0x86C
-            u8  data870[0x14];               // 0x870 - persistence bitmap
-        };
-        struct {
-            u8  _pad000[0x3D4];              // 0x000 .. 0x3D3
-            CPcKizunaSlot workSlots[0xb];    // 0x3D4 - current chart entries
-        };
-    };
     void KizunagramClearChartEntry(int a, int b);
     void KizunagramStoreWorkEntry(int a, int b, int value);
-};
-
-// Working-copy entry view: for a total-chart position (slot a, sub b-1), the
-// matching working entry sits 0x3D4 bytes past that position. Retail keeps the
-// position as the base register and reads the entry fields as +0x3D4
-// displacements, so field accesses go through this padded view.
-struct CPcKizunaWorkEntryPos {
-    u8 _pad[0x3D4];               // 0x000
-    CPcKizunaSlotEntry entry;     // 0x3D4
 };
 
 // KizunaTreeSetLeafPos: nested pointer chain -> leaf struct holding a Vec3 at 0x2C.
@@ -194,7 +208,6 @@ void KizunagramPulseRise(CPcKizunagram* self);
 void KizunagramPulseFall(CPcKizunagram* self);
 void KizunagramUpdateMoodIcons(CPcKizunagram* self, u32 value);
 void KizunagramRebuildSlotList(CPcKizunagramBig* self);
-// (memberized: KizunagramClearChartEntry -> CPcKizunaChart::KizunagramClearChartEntry; declaration moved into class CPcKizunaChart)
 int KizunagramCheckMappedRowValid(CPcKizunagram* self, const void* table, int val);
 int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
 int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);

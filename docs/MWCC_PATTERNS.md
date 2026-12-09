@@ -6518,3 +6518,17 @@ emitted.
 - Result:    KizunaEntryFindListHead (0x58) and PersistSlotEntry (0x17C, 10 levels + call) in kyoshin/CPcKizunaChart both 100% from natural code; the 40-line goto ladder is gone.
 - Confidence: repo_proven (hexdiff; oracle trace `inl.can` shows the cost-gated refusal).
 - Applies to/a.k.a.: "unrolled N levels then calls itself", find-head/find-tail walkers, IdTable_* chains.
+
+## A `(s8)` cast on a u8 field flips `mullw` operand order; declare the field signed (Wii/1.1 `-O4,s`, 2026-12-09)
+- Symptom:   Retail `lbz r0,field; extsb r0,r0; mullw r4,r0,r3` for `count * call()` (the call result in r3 on the right); ours gives `mullw r4,r3,r0` whatever the source operand order, and hoisting the call into a local adds an `mr`.
+- Cause:     The explicit `(s8)` conversion node on a `u8` member makes MWCC order the commutative multiply with the call operand first. A member that is already `s8` has no conversion node and keeps the field on the left.
+- Fix:       Declare the field with its real signed type (`s8 field_529`, the item count) and drop the casts. `SetCount(u8)` still gets the raw byte.
+- Result:    kyoshin/CItemBoxGrid GridMoveCursorLeft/Right/Up/Down all 100% (each was 99.6% with only this swap left).
+- Confidence: repo_proven (hexdiff; CItemBoxLine's `s16 field392 * Get…()` shows the same retail order).
+- Applies to/a.k.a.: any `(s8)u8field * f()` / `(s16)u16field * f()` with a lone mullw operand swap.
+
+## Local aggregate initializers inside a loop are hoisted to a compiler temp (Wii/1.1 `-O4,s`, 2026-12-09)
+- Symptom:   Retail copies an 8-byte `.sdata2` constant to the lowest stack slot in the prologue (`lwz/lhz` + `stw/sth 8(sp)`), then copies that slot to the real array on every loop pass.
+- Cause:     `u8 cats[6] = {2,4,5,6,7,8};` declared inside the loop body. MWCC materializes the initializer into a temp and moves the pool load out of the loop.
+- Fix:       Write the plain initialized array inside the loop; no hand-split seed struct or fake `lbl_` words.
+- Result:    kyoshin/CItemBoxGrid UnequipPartyItem reaches retail size and the TU's `.sdata2` pool becomes byte-identical.

@@ -358,7 +358,7 @@ public:
     u8 field_526;                         // +0x526
     u8 field_527;                         // +0x527 mode byte
     u8 field_528;                         // +0x528
-    u8 field_529;                         // +0x529
+    s8 field_529;                         // +0x529 signed item count
     u16 field_52A;                        // +0x52A
     u8 field_52C;                         // +0x52C
     u8 field_52D;                         // +0x52D

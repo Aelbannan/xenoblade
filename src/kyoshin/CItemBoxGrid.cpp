@@ -937,115 +937,84 @@ fail:
 // per-rank slot text (the 7-entry percent_* key table is copied to
 // the stack and indexed by the item's vtable+0x08 byte).
 char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
-    // Stack slots follow retail: rank-key table @0x08, tag buffers @0x28/0x48/0x68.
-    char buf28[32];
-    char buf48[32];
-    char buf68[32];
-    u8* p = (u8*)this;
-    s8 base = (s8)field_2804;
-    u16 offset = (u16)(base * 0x1e + idx);
-    void* item;
-
+    u16 offset = (u16)((s8)field_2804 * 0x1e + idx);
     if (offset >= field_2800) goto fail;
-
-    item = CItem_kindPtr(field_2802, *(s16*)(p + offset * 0xa));
-    if (!item) goto fail;
-    if (!*(u32*)item) goto fail;
+    CItemData* item = (CItemData*)CItem_kindPtr(field_2802, *(s16*)((u8*)this + offset * 0xa));
+    if (item == NULL || item->field_00 == 0) goto fail;
 
     if (IsSkillItem(item)) {
-        CItemImpl* inst = CItem_initItemImplInstances((CItemData*)item);
-        u32 v = inst->vf80((CItemData*)item);
+        CItemImpl* inst = CItem_initItemImplInstances(item);
+        u32 v = inst->vf80(item);
         int sel = 0x9d;
         if ((u16)v != 0) sel = 0x9e;
-        char* msg = BdatTouchStringCell((const char*)"MNU_item", (const char*)"name", sel);
-        sprintf((char*)field_2825, (const char*)"%s", msg);
-    } else if (((*(u32*)item >> 12) & 0xF) == 9 && ((((u8*)item)[7] & 3) == 3)) {
-        char* msg = BdatTouchStringCell((const char*)"MNU_item", (const char*)"name", 0x9c);
-        sprintf((char*)field_2825, (const char*)"%s", msg);
+        char* msg = BdatTouchStringCell("MNU_item", "name", sel);
+        sprintf((char*)field_2825, "%s", msg);
+    } else if (item->IsKind9State3()) {
+        char* msg = BdatTouchStringCell("MNU_item", "name", 0x9c);
+        sprintf((char*)field_2825, "%s", msg);
     } else if (field_2802 == 3) {
-        u32 tbl= (u32)::cf::CfBdat::spBtlSkillListFileData;
-        CItemImpl* inst1 = CItem_initItemImplInstances((CItemData*)item);
-        u16 slotStatus = CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
-        CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)item);
-        u8 slotByte = (u8)inst2->vf08((CItemData*)item);
-        CItemImpl* inst3 = CItem_initItemImplInstances((CItemData*)item);
-        char* name90 = (char*)inst3->vf90((CItemData*)item);
-        char buf48[32];
-        sprintf(buf48, (const char*)"%d", name90);
-        u32 nameKey = BdatGetU8Direct((const void*)tbl, (const char*)"rvs_type", (u16)slotStatus);
-        char* desc = BdatGetPtrDirect((const void*)tbl, "rvs_caption", (u16)slotStatus);
-        sprintf((char*)field_2825, (const char*)"%s", desc);
-
-        int langFlag = 1;
-        if (CDeviceSC::getLanguage() != 3) {
-            if (CDeviceSC::getLanguage() != 2) langFlag = 0;
-        }
-
-        // Retail keeps the slot-byte word offset and both pool bases in
-        // non-volatile registers across the whole scan loop.
-        {
-        u32 langIdx = slotByte << 2;
-        char* cur = (char*)field_2825;
-        while (*cur != '\0') {
-            s8 ch = *cur;
-            if (ch == '$') {
-                u32 len;
-                char* q;
-                memset(buf28, 0, 0x20);
-                ch = *++cur;
-                if (ch == '1') {
-                    cur++;
-                    switch (nameKey) {
-                    case 1:
-                        sprintf(buf28, (const char*)"<col=red>%s<col=def2>", buf48);
-                        break;
-                    case 2:
-                        sprintf(buf28, (const char*)"<col=red>%s<col=def2>", buf48);
-                        break;
-                    case 3:
-                        if (langFlag != 0) sprintf(buf28, (const char*)"<col=red>%s %%<col=def2>", buf48);
-                        else sprintf(buf28, (const char*)"<col=red>%s%%<col=def2>", buf48);
-                        break;
-                    case 4:
-                        if (langFlag != 0) sprintf(buf28, (const char*)"<col=red>%s %%<col=def2>", buf48);
-                        else sprintf(buf28, (const char*)"<col=red>%s%%<col=def2>", buf48);
-                        break;
+        void* skills = ::cf::CfBdat::spBtlSkillListFileData;
+        u32 skill = CItem_initItemImplInstances(item)->vf54(item);
+        u8 rank = CItem_initItemImplInstances(item)->vf08(item);
+        char tailBuf[0x80];
+        char buf[0x20];
+        char tmp[0x20];
+        sprintf(buf, "%d", CItem_initItemImplInstances(item)->vf90(item));
+        u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
+        sprintf((char*)field_2825, "%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
+        u8 is_jp = 1;
+        if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
+        char* scan = (char*)field_2825;
+        while (*scan) {
+            if (*scan == '$') {
+                memset(tmp, 0, sizeof(tmp));
+                switch (*++scan) {
+                case '1':
+                    scan++;
+                    switch (fmt) {
+                        case 1: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
+                        case 2: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
+                        case 3:
+                            if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
+                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                            break;
+                        case 4:
+                            if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
+                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
+                            break;
                     }
-                } else if (ch == '2') {
-                    u32 key;
-                    u32 nKey;
-                    cur++;
-                    // Retail keeps the 7-word language table copy in the '$2'
-                    // arm (lowered to a 3x8-byte loop plus tail word), indexed
-                    // by the item's slot byte.
-                    const char* rankKeys[7] = {"", "percent_E", "percent_D", "percent_C", "percent_B", "percent_A", "percent_S"};
-                    key = *(u32*)((char*)rankKeys + langIdx);
-                    nKey = BdatGetU8Direct((const void*)tbl, (const char*)key, (u16)slotStatus);
-                    if (langFlag != 0) sprintf(buf28, (const char*)"<col=red>%d %%<col=def2>", (u8)nKey);
-                    else sprintf(buf28, (const char*)"<col=red>%d%%<col=def2>", (u8)nKey);
-                } else {
-                    goto postTag;  // unknown tag char: splice the empty buffer
+                    break;
+                case '2': {
+                    // The rank's percent column.
+                    const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
+                                               "percent_B", "percent_A", "percent_S" };
+                    scan++;
+                    u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
+                    if (is_jp) sprintf(tmp, "<col=red>%d %%<col=def2>", r);
+                    else sprintf(tmp, "<col=red>%d%%<col=def2>", r);
+                    break;
                 }
-                // Splice buf28 over the '$n' tag: save the remainder, shift in
-                // the replacement, then continue just past the inserted text.
-                len = 0;
-                q = buf28;
+                }
+                // Splice the text over the two-char tag: back up the tail,
+                // write the text, then restore the tail after it.
+                u32 len = 0;
+                const char* p = tmp;
+                s8 b;
                 do {
-                    q++;
+                    b = (s8)*p;
                     len++;
-                } while (*(q - 1) != '\0');
-                sprintf(buf68, (const char*)"%s", cur);
-                cur -= 2;
-                sprintf(cur, (const char*)"%s", buf28);
-                cur += len - 1;
-                sprintf(cur, (const char*)"%s", buf68);
-            postTag:;
-            } else if ((ch >= 0x81 && ch <= 0x9f) || (ch >= (s8)0xe0 && ch <= (s8)0xef)) {
-                cur += 2;
+                    p++;
+                } while (b != 0);
+                sprintf(tailBuf, "%s", scan);
+                scan -= 2;
+                sprintf(scan, "%s", tmp);
+                scan += len - 1;
+                sprintf(scan, "%s", tailBuf);
+            } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
+                scan += 2;
             } else {
-                cur += 1;
+                scan += 1;
             }
-        }
         }
     } else {
         // itemBoxGrid_shopItemTypeTable/0C are single pointer variables (not arrays):
@@ -1054,7 +1023,7 @@ char* CItemBoxGridFull::FormatCellItemName(u16 idx) {
         u32 table = itemBoxGrid_shopSkillTable;
         if ((((u32)field_2802 + 0xFC) & 0xFF) <= 5 || field_2802 == 2) table = itemBoxGrid_shopItemTypeTable;
         u16 v = BdatGetU16Direct((const void*)::cf::CfBdat::spItmItemListFileData, "comment",
-                              (*(u32*)item) >> 20);
+                              item->field_00 >> 20);
         char* s = BdatGetPtrDirect((const void*)table, "comment", v);
         sprintf((char*)field_2825, (const char*)"%s", s);
     }

@@ -146,7 +146,6 @@ u32 getMCGetItemBoxKeyCode(CMCGetItemBox* self);
 // CItem_initItemImplInstances: canonical decl from CfGameManager.hpp.
 int   IsSkillItem(void*);
 extern "C" void CItemData_lookupOrAlloc(CMCItemBoxEntry*, int);
-extern "C" u32 CItemBlock_countEmpty(u8);
 extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 extern "C" void CopyTabSlotVec(u32*, void*, u32);
 extern "C" char* getMCItemSubText(CMCItemBoxSub*, u16);
@@ -154,7 +153,6 @@ extern "C" char* getMCItemSubName(CMCItemBoxSub*, u16);
 extern "C" u32 getMCItemSubItemId(CMCItemBoxSub*, u32);
 extern "C" s8 getMCItemSubKind(CMCItemBoxSub*, u32);
 // Retail mangled names kept as source names so the reloc matches exactly.
-extern "C" char lbl_eu_8050FF8C[];
 extern "C" void* sCrystalItemTable;  // unused address anchor - kept void*
 extern "C" void* sCrystalMesTable;  // unused address anchor - kept void*
 extern "C" void* sItemMesTable;  // unused address anchor - kept void*
@@ -178,7 +176,3 @@ extern "C" void copyVEC3(void*, const void*);  // canonical decl: CMCCrystalBox.
 extern "C" void* Bdat_GetTable_AA34();  // canonical decl: CMCCrystalBox.hpp
 
 
-/* 28-byte message-format helper table read by getMCItemSubText's '%2' handler
-   (indexed by the item's kind byte). */
-struct CMCItemMsgTbl { u32 v[7]; };
-extern "C" CMCItemMsgTbl sMCItemMsgFmtTbl;

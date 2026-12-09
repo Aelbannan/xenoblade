@@ -220,10 +220,10 @@ char* CItemBoxPage::GetItemName(u8 index) {
             scan += len;
             scan -= 1;
             sprintf(scan, "%s", tailBuf);
+        } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
+            scan += 2;
         } else {
-            s8 c = (s8)*scan;
-            if ((c >= 0x81 && c <= 0x9F) || (c >= 0xE0 && c <= 0xEF)) scan += 2;
-            else scan += 1;
+            scan += 1;
         }
     }
     return mText.mName;
@@ -749,11 +749,11 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
     rec.e1 = (u8)BdatGetU8Direct((const void*)gd8, "atr_type", (u16)cat);
     rec.color = 0xFFFFFFFF;
     switch (rec.e1) {
-        case 4: rec.color = 0xFF00FFFF; break;
+        case 4: rec.color = 0xFF0000FF; break;
         case 5: rec.color = 0x0000FFFF; break;
-        case 6: rec.color = 0xFFFFFFFF; break;
-        case 7: rec.color = 0x0000FFFF; break;
-        case 8: rec.color = 0x00FFFFFF; break;
+        case 6: rec.color = 0xFFFF00FF; break;
+        case 7: rec.color = 0x00FFFFFF; break;
+        case 8: rec.color = 0x00FF00FF; break;
         case 9: rec.color = 0x775544FF; break;
     }
     sprintf(rec.text, "%s",
@@ -765,72 +765,59 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
         }
     }
     char buf28[0x20];
-    char buf48[0x20];
+    char buf48[0x80];
     char* cur = rec.text;
     while (*cur != 0) {
         if (*cur == '$') {
-            memset(buf28, 0, 0x20);
-            cur++;
-            if (*cur == '1') {
+            memset(buf28, 0, sizeof(buf28));
+            switch (*++cur) {
+            case '1':
                 cur++;
                 switch (rec.e0) {
-                    case 1:
-                        sprintf(buf28, "<col=red>%s<col=def>", rec.name);
-                        break;
-                    case 2:
-                        sprintf(buf28, "<col=red>%s<col=def>", rec.name);
-                        break;
+                    case 1: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
+                    case 2: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
                     case 3:
-                        if (wide != 0) {
-                            sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
-                        } else {
-                            sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
-                        }
+                        if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
+                        else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
                     case 4:
-                        if (wide != 0) {
-                            sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
-                        } else {
-                            sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
-                        }
-                        break;
-                    default:
+                        if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
+                        else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
                 }
-            } else if (*cur == '2') {
+                break;
+            case '2': {
                 // The rank's column ("percent_S".."percent_E").
                 const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
                                           itemBoxRankC, itemBoxRankD, itemBoxRankE };
                 cur++;
-                u8 name = BdatGetU8Direct((const void*)gd8, labels[(u8)count], (u16)cat);
-                if (wide != 0) {
-                    sprintf(buf28, "<col=red>%d %%<col=def>", (u8)name);
-                } else {
-                    sprintf(buf28, "<col=red>%d%%<col=def>", (u8)name);
-                }
+                u8 r = BdatGetU8Direct((const void*)gd8, labels[rec.count], (u16)cat);
+                if (wide) sprintf(buf28, "<col=red>%d %%<col=def>", r);
+                else sprintf(buf28, "<col=red>%d%%<col=def>", r);
+                break;
             }
-            // strlen of buf28: retail's counter runs one past the terminator
-            // (len+1), folded back out by the len-1 splice offset below.
-            u32 len = 1;
-            while (buf28[len - 1] != 0) {
+            }
+            // Splice the text over the two-char tag: back up the tail,
+            // write the text, then restore the tail after it.
+            u32 len = 0;
+            const char* p = buf28;
+            s8 b;
+            do {
+                b = (s8)*p;
                 len++;
-            }
+                p++;
+            } while (b != 0);
             sprintf(buf48, "%s", cur);
             cur -= 2;
             sprintf(cur, "%s", buf28);
-            cur = cur + len - 1;
+            cur += len - 1;
             sprintf(cur, "%s", buf48);
+        } else if ((0x81 <= *cur && *cur <= 0x9F) || (0xE0 <= *cur && *cur <= 0xEF)) {
+            cur += 2;
         } else {
-            s8 sc = (s8)*cur;
-            if ((sc >= 0x81 && sc <= 0x9f) || (sc >= 0xe0 && sc <= 0xef)) {
-                cur += 2;
-            } else {
-                cur += 1;
-            }
+            cur += 1;
         }
     }
-    // 0xA4-byte copy: pair-copy with s[1]/s[2] accesses reproduces the retail
-    // mtctr lwzu/stwu 8-byte-pair loop (li r0,0x14 + 4-byte tail).
     return rec;
 }
 
@@ -4929,11 +4916,11 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
     rec.e1 = (u8)BdatGetU8Direct((const void*)gd8, "atr_type", (u16)cat);
     rec.color = 0xFFFFFFFF;
     switch (rec.e1) {
-        case 4: rec.color = 0xFF00FFFF; break;
+        case 4: rec.color = 0xFF0000FF; break;
         case 5: rec.color = 0x0000FFFF; break;
-        case 6: rec.color = 0xFFFFFFFF; break;
-        case 7: rec.color = 0x0000FFFF; break;
-        case 8: rec.color = 0x00FFFFFF; break;
+        case 6: rec.color = 0xFFFF00FF; break;
+        case 7: rec.color = 0x00FFFFFF; break;
+        case 8: rec.color = 0x00FF00FF; break;
         case 9: rec.color = 0x775544FF; break;
     }
     sprintf(rec.text, "%s", ((char*(*)(void*, const char*, u16))&BdatGetPtrDirect)(gd8, "rvs_caption", (u16)cat));
@@ -4950,73 +4937,59 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
     // advances the scan Shift-JIS-aware (lead-byte ranges advance 2). After
     // a marker, the remaining text is spliced after the replacement.
     char buf28[0x20];
-    char buf48[0x20];
+    char buf48[0x80];
     char* cur = rec.text;
     while (*cur != 0) {
         if (*cur == '$') {
-            memset(buf28, 0, 0x20);
-            cur++;
-            if (*cur == '1') {
+            memset(buf28, 0, sizeof(buf28));
+            switch (*++cur) {
+            case '1':
                 cur++;
                 switch (rec.e0) {
-                    case 1:
-                        sprintf(buf28, "<col=red>%s<col=def>", rec.name);
-                        break;
-                    case 2:
-                        sprintf(buf28, "<col=red>%s<col=def>", rec.name);
-                        break;
+                    case 1: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
+                    case 2: sprintf(buf28, "<col=red>%s<col=def>", rec.name); break;
                     case 3:
-                        if (wide != 0) {
-                            sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
-                        } else {
-                            sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
-                        }
+                        if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
+                        else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
                     case 4:
-                        if (wide != 0) {
-                            sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
-                        } else {
-                            sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
-                        }
-                        break;
-                    default:
+                        if (wide) sprintf(buf28, "<col=red>%s %%<col=def>", rec.name);
+                        else sprintf(buf28, "<col=red>%s%%<col=def>", rec.name);
                         break;
                 }
-            } else if (*cur == '2') {
+                break;
+            case '2': {
                 // The rank's column ("percent_S".."percent_E").
                 const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
                                           itemBoxRankC, itemBoxRankD, itemBoxRankE };
                 cur++;
-                u8 name = BdatGetU8Direct((const void*)gd8, labels[rec.count], (u16)cat);
-                if (wide != 0) {
-                    sprintf(buf28, "<col=red>%d %%<col=def>", (u8)name);
-                } else {
-                    sprintf(buf28, "<col=red>%d%%<col=def>", (u8)name);
-                }
+                u8 r = BdatGetU8Direct((const void*)gd8, labels[rec.count], (u16)cat);
+                if (wide) sprintf(buf28, "<col=red>%d %%<col=def>", r);
+                else sprintf(buf28, "<col=red>%d%%<col=def>", r);
+                break;
             }
-            // strlen of buf28 (post-increment counter: retail counts len+1).
-            char* p = buf28;
+            }
+            // Splice the text over the two-char tag: back up the tail,
+            // write the text, then restore the tail after it.
             u32 len = 0;
-            while (*p != 0) {
+            const char* p = buf28;
+            s8 b;
+            do {
+                b = (s8)*p;
                 len++;
                 p++;
-            }
+            } while (b != 0);
             sprintf(buf48, "%s", cur);
-            cur = cur - 2;
+            cur -= 2;
             sprintf(cur, "%s", buf28);
-            cur = cur + len - 1;
+            cur += len - 1;
             sprintf(cur, "%s", buf48);
+        } else if ((0x81 <= *cur && *cur <= 0x9F) || (0xE0 <= *cur && *cur <= 0xEF)) {
+            cur += 2;
         } else {
-            s8 sc = (s8)*cur;
-            if ((sc >= 0x81 && sc <= 0x9f) || (sc >= 0xe0 && sc <= 0xef)) {
-                cur += 2;
-            } else {
-                cur += 1;
-            }
+            cur += 1;
         }
     }
-    // 0xA4-byte copy: pair-copy with s[1]/s[2] accesses reproduces the retail
-    // mtctr lwzu/stwu 8-byte-pair loop (li r0,0x14 + 4-byte tail).
     return rec;
 }
 

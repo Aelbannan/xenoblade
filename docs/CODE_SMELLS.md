@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
 | extern "C" definitions (forced names) | 1656 |
 | `self`/register-style params | 8100 |
-| `void*` (params + locals) | 6012 |
+| `void*` (params + locals) | 6008 |
 | raw pointer offset arithmetic | 1818 |
 | deref-through-cast arithmetic | 301 |
 | inline asm / `register` | 103 |
@@ -93,14 +93,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3177  |  inside accepted functions: **517**  |  unmatched: 2660
+- expression sites: 3175  |  inside accepted functions: **517**  |  unmatched: 2658
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1447 | 248 |
-| `ptr_offset_deref` | 652 | 90 |
+| `ptr_offset_deref` | 651 | 90 |
 | `cast_byte_offset_deref` | 448 | 69 |
-| `subscript_on_cast` | 308 | 37 |
+| `subscript_on_cast` | 307 | 37 |
 | `reinterpret_arith` | 301 | 63 |
 | `cast_int_arith` | 21 | 10 |
 
@@ -394,7 +394,7 @@ Top TUs by view debt:
 | src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFade.cpp | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFloorMap.cpp | 7 | 1 | 44 | 58 | 11 | 5 | 0 | 0 | 21 | 0 | 0 | 0 | 75 | 8 |
-| src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 3 | 127 | 14 | 6 | 0 | 0 | 47 | 0 | 0 | 0 | 26 | 0 |
+| src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 3 | 127 | 14 | 6 | 0 | 0 | 45 | 0 | 0 | 0 | 24 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 1 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 1 | 164 | 45 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 81 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 13 | 0 | 13 | 19 | 2 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 2 | 0 |
@@ -590,7 +590,7 @@ Top TUs by view debt:
 | src/kyoshin/makecrystal/CMCCrystalList.cpp | 5 | 4 | 70 | 8 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/makecrystal/CMCCrystalSupport.cpp | 2 | 5 | 10 | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/makecrystal/CMCEffStart.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/makecrystal/CMCGetItemBox.cpp | 1 | 4 | 64 | 23 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 10 |
+| src/kyoshin/makecrystal/CMCGetItemBox.cpp | 1 | 4 | 64 | 19 | 13 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 14 | 10 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 5 | 31 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 17 | 0 | 9 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 13 | 13 |
 | src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 162 | 1 | 213 | 61 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 123 | 3 |
@@ -3336,10 +3336,10 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "deref_arith": 6,
   "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 3,
-  "goto_count": 47,
+  "goto_count": 45,
   "init_side_effect": 0,
   "ptr_arith": 14,
-  "ptr_sites": 26,
+  "ptr_sites": 24,
   "schedule_pragma": 0,
   "self_params": 3,
   "void_ptr": 127
@@ -5450,13 +5450,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 4,
+  "goto_count": 2,
   "init_side_effect": 0,
   "ptr_arith": 13,
   "ptr_sites": 14,
   "ptr_sites_accepted": 10,
   "schedule_pragma": 0,
   "self_params": 64,
-  "void_ptr": 23
+  "void_ptr": 19
  },
  "src/kyoshin/makecrystal/CMakeCrystalWin.cpp": {
   "asm_insn_shim": 0,

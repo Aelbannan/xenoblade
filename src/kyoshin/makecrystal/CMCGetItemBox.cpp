@@ -5,6 +5,7 @@
 #define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/cf/CfBdat.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"  // canonical CItem_initItemImplInstances decl
+#include "kyoshin/cf/CItem.hpp"
 #include "kyoshin/makecrystal/CMCGetItemBox.hpp"
 #include "kyoshin/CItemBoxInfo.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
@@ -184,10 +185,7 @@ s8 getMCItemSubKind(CMCItemBoxSub* x, u32 index) {
 // (object offset 0x41C). Returns that FixStr, or null when out of range.
 // -O4,s keeps the retail stmw r28 frame.
 char* getMCItemSubName(CMCItemBoxSub* sub, u16 index) {
-    // Declared in this order so MWCC colors callee-saved regs like retail
-    // (sub-copy -> r31, string-table base -> r30, entry ptr -> r29).
     CMCItemBoxSub* x = sub;
-    const char* strTbl = &lbl_eu_8050FF8C[0];
     CMCItemBoxEntry* base = x->listBase;
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)x->counter * 30);
@@ -198,146 +196,124 @@ char* getMCItemSubName(CMCItemBoxSub* sub, u16 index) {
     CItemImpl* inst = CItem_initItemImplInstances((CItemData*)p);
     // Keep only x/p/strTbl live across calls: recompute &x->shortName
     // at every use so MWCC holds just three callee-saved regs (retail r29-r31).
-    ((ml::FixStr<64>*)&x->shortName)->format(strTbl, inst->vf20((CItemData*)p));
+    ((ml::FixStr<64>*)&x->shortName)->format("%s", inst->vf20((CItemData*)p));
     if (x->pad_102 == 3) {
         // Gem slot: rebuild the name as "<kind suffix><saved name>".
         CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)p);
         u32 kind = (u8)inst2->vf08((CItemData*)p);
-        char* itemName = BdatTouchStringCell(&strTbl[3], &strTbl[0xc],
+        char* itemName = BdatTouchStringCell("MNU_item", "name",
                                        0x1e - (kind - 1));
         // Refresh the cached length, then splice: format("%s%s", saved, suffix).
         x->shortName.mLength = strlen(x->shortName.mString);
         char copy[64];
         strcpy(copy, x->shortName.mString);
-        ((ml::FixStr<64>*)&x->shortName)->format(&strTbl[0x11], copy, itemName);
+        ((ml::FixStr<64>*)&x->shortName)->format("%s%s", copy, itemName);
     }
     return (char*)&x->shortName;
 }
 
-// Retail 0x802995F8: format the selected entry's item text into the
-// FixStr<128> buffer at sub+0x14C and return it. Entries owned by the bdat
-// manager (IsSkillItem != 0) use the item-name database; otherwise the
-// text is built from the message-string placeholders: '%1' splices the
-// item icon name (switch on BdatGetU8Direct's kind), '%2' splices a kind-apped
-// table string from sMCItemMsgFmtTbl, and the two-byte shift-JIS ranges are
-// stepped over. The whole formatted buffer is then copied back into the
-// FixStr (its mLength refreshed).
-// -O4,s keeps the retail stmw r18 frame.
+// Format the selected entry's item text into the FixStr<128> at sub+0x14C
+// and return it. Skill items use their drop-crystal comment, kind-9 state-3
+// items a fixed MNU_item name, gems their skill caption with the "$1"/"$2"
+// tags expanded (Shift-JIS lead bytes are stepped over in pairs), and
+// everything else its item-list comment.
 char* getMCItemSubText(CMCItemBoxSub* sub, u16 index) {
     CMCItemBoxEntry* base = sub->listBase;
     if (base == 0) return 0;
     // Retail sign-extends the page counter, scales by 30 and folds the u16
     // clamp into an unsigned compare against count.
     u16 idx = (u16)(index + (s8)sub->counter * 30);
-    if (idx >= sub->count) return 0;
+    if (idx >= sub->count) goto fail;
     // The s16 table offset sign-extends before the *52 scale.
     CMCItemBoxEntry* p = base + sub->table[idx];
-    if (p == 0) return 0;
+    if (p == 0) goto fail;
     if (IsSkillItem(p) != 0) {
-        // bdat-managed entry: name comes from the item database.
-        void* inst = CItem_initItemImplInstances((CItemData*)p);
-        u32 v = (u32)((u32(*)(void*, void*))(*(void***)inst)[0x22])(inst, p);
+        u32 v = CItem_initItemImplInstances((CItemData*)p)->vf88((CItemData*)p);
         char* s = BdatGetPtrDirect((void*)::cf::CfBdat::spItmDropCrystalListFileData, "comment", (u16)v);
-        ((ml::FixStr<128>*)&sub->name)->format(&lbl_eu_8050FF8C[0], s);
-        return (char*)&sub->name;
-    }
-    u32 type = (p->field_00 >> 12) & 0xF;
-    int special = 0;
-    if (type == 9 && (p->bytes[3] & 3) == 3) special = 1;
-    if (special) {
-        char* s = BdatTouchStringCell(&lbl_eu_8050FF8C[3], &lbl_eu_8050FF8C[0xc], 0x9c);
-        ((ml::FixStr<128>*)&sub->name)->format(&lbl_eu_8050FF8C[0], s);
-        return (char*)&sub->name;
-    }
-    u8 pad102 = sub->pad_102;
-    u32 id = p->field_00 >> 20;
-    if (pad102 == 3) {
-        // Gem slot: icon/kind/name triple drives the message placeholders.
-        // Declared in this order so MWCC lays the buffers out at the retail
-        // stack offsets (tbl / fmtBuf / buf48 / tail / copy).
-        void* db = (void*)::cf::CfBdat::spBtlSkillListFileData;
-        void* inst1 = CItem_initItemImplInstances((CItemData*)p);
-        u32 icon = (u32)((u32(*)(void*, void*))(*(void***)inst1)[0x15])(inst1, p);
-        void* inst2 = CItem_initItemImplInstances((CItemData*)p);
-        u8 kind = (u8)((u32(*)(void*, void*))(*(void***)inst2)[2])(inst2, p);
-        void* inst3 = CItem_initItemImplInstances((CItemData*)p);
-        char* nm = (char*)((void*(*)(void*, void*))(*(void***)inst3)[0x24])(inst3, p);
-        CMCItemMsgTbl tbl;
-        char fmtBuf[0x20];
-        char buf48[0x20];
-        char tail[0x80];
-        char copy[0x80];
-        sprintf(buf48, &lbl_eu_8050FF8C[0x1e], nm);
-        u8 mkind = BdatGetU8Direct((const void*)db, &lbl_eu_8050FF8C[0x21], (u16)icon);
-        char* s2 = BdatGetPtrDirect((void*)db, &lbl_eu_8050FF8C[0x2a], (u16)icon);
-        ((ml::FixStr<128>*)&sub->name)->format(&lbl_eu_8050FF8C[0], s2);
-        u32 len = strlen(sub->name.mString);
-        strcpy(copy, sub->name.mString);
-        // Japanese/Korean text uses different message variants; retail calls
-        // getLanguage twice instead of caching the result.
-        int langB = 1;
-        if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) langB = 0;
-        // Retail keeps the copied table's element base in a callee-saved
-        // register across the entire walk loop ('%2' handler reads it).
-        const u32* tvals = &tbl.v[0];
-        char* p2 = copy;
-        while (*p2 != 0) {
-            if (*p2 == '%') {
-                memset(fmtBuf, 0, 0x20);
-                p2++;
-                if (*p2 == '1') {
-                    p2++;
-                    // Retail keeps every case's sprintf block separate.
-                    switch ((u8)mkind) {
-                        case 1: sprintf(fmtBuf, &lbl_eu_8050FF8C[0x36], buf48); break;
-                        case 2: sprintf(fmtBuf, &lbl_eu_8050FF8C[0x36], buf48); break;
+        ((ml::FixStr<128>*)&sub->name)->format("%s", s);
+    } else if (((CItemData*)p)->IsKind9State3()) {
+        char* s = BdatTouchStringCell("MNU_item", "name", 0x9c);
+        ((ml::FixStr<128>*)&sub->name)->format("%s", s);
+    } else if (sub->pad_102 == 3) {
+        // Gem: the skill caption's "$1"/"$2" tags expand to the gem's value
+        // and its rank's percent column.
+        void* skills = (void*)::cf::CfBdat::spBtlSkillListFileData;
+        u32 skill = CItem_initItemImplInstances((CItemData*)p)->vf54((CItemData*)p);
+        u8 rank = CItem_initItemImplInstances((CItemData*)p)->vf08((CItemData*)p);
+        CMCSubFixStr128 text;
+        char tailBuf[0x80];
+        char buf[0x20];
+        char tmp[0x20];
+        sprintf(buf, "%d", CItem_initItemImplInstances((CItemData*)p)->vf90((CItemData*)p));
+        u8 fmt = BdatGetU8Direct(skills, "rvs_type", (u16)skill);
+        ((ml::FixStr<128>*)&sub->name)->format("%s", BdatGetPtrDirect(skills, "rvs_caption", (u16)skill));
+        text = sub->name;
+        u8 is_jp = 1;
+        if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
+        char* scan = text.mString;
+        while (*scan) {
+            if (*scan == '$') {
+                memset(tmp, 0, sizeof(tmp));
+                switch (*++scan) {
+                case '1':
+                    scan++;
+                    switch (fmt) {
+                        case 1: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
+                        case 2: sprintf(tmp, "<col=red>%s<col=def2>", buf); break;
                         case 3:
-                            if (langB) sprintf(fmtBuf, &lbl_eu_8050FF8C[0x4c], buf48);
-                            else       sprintf(fmtBuf, &lbl_eu_8050FF8C[0x65], buf48);
+                            if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
+                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
                             break;
                         case 4:
-                            if (langB) sprintf(fmtBuf, &lbl_eu_8050FF8C[0x4c], buf48);
-                            else       sprintf(fmtBuf, &lbl_eu_8050FF8C[0x65], buf48);
+                            if (is_jp) sprintf(tmp, "<col=red>%s %%<col=def2>", buf);
+                            else sprintf(tmp, "<col=red>%s%%<col=def2>", buf);
                             break;
                     }
-                } else if (*p2 == '2') {
-                    p2++;
-                    tbl = sMCItemMsgFmtTbl;
-                    u8 s3 = BdatGetU8Direct((const void*)db, (const char*)tvals[kind], (u16)icon);
-                    if (langB) sprintf(fmtBuf, &lbl_eu_8050FF8C[0x7d], s3);
-                    else       sprintf(fmtBuf, &lbl_eu_8050FF8C[0x96], s3);
+                    break;
+                case '2': {
+                    // The rank's percent column.
+                    const char* columns[7] = { "", "percent_E", "percent_D", "percent_C",
+                                               "percent_B", "percent_A", "percent_S" };
+                    scan++;
+                    u8 r = BdatGetU8Direct(skills, columns[rank], (u16)skill);
+                    if (is_jp) sprintf(tmp, "<col=red>%d %%<col=def2>", r);
+                    else sprintf(tmp, "<col=red>%d%%<col=def2>", r);
+                    break;
                 }
-                // Splice the formatted text in place of the '%x' pair. Retail
-                // measures fmtBuf with a rolled inline byte-walk loop, not
-                // strlen.
-                u32 flen = 0;
-                const char* q = fmtBuf;
-                while (*q++ != 0) flen++;
-                sprintf(tail, &lbl_eu_8050FF8C[0], p2);
-                p2 -= 2;
-                sprintf(p2, &lbl_eu_8050FF8C[0], fmtBuf);
-                p2 += flen;
-                sprintf(p2, &lbl_eu_8050FF8C[0], tail);
-            } else if (((s8)*p2 >= 0x81 && (s8)*p2 <= 0x9f) ||
-                       ((s8)*p2 >= (s8)0xe0 && (s8)*p2 <= 0xef)) {
-                p2 += 2;   // shift-JIS lead byte: skip the trail byte too
+                }
+                // Splice the text over the two-char tag: back up the tail,
+                // write the text, then restore the tail after it.
+                u32 len = 0;
+                const char* q = tmp;
+                s8 c;
+                do {
+                    c = (s8)*q;
+                    len++;
+                    q++;
+                } while (c != 0);
+                sprintf(tailBuf, "%s", scan);
+                scan -= 2;
+                sprintf(scan, "%s", tmp);
+                scan += len - 1;
+                sprintf(scan, "%s", tailBuf);
+            } else if ((0x81 <= *scan && *scan <= 0x9F) || (0xE0 <= *scan && *scan <= 0xEF)) {
+                scan += 2;
             } else {
-                p2 += 1;
+                scan += 1;
             }
         }
-        sub->name.mLength = (int)strlen(copy);
-        strcpy(sub->name.mString, copy);
-        return (char*)&sub->name;
+        sub->name = text;
     } else {
         // Non-gem slot: pick the text table by slot kind, then format.
-        u8 v = (u8)(pad102 + 0xFC);
         void* tbl2 = (void*)sCrystalMesTable;
-        if (v <= 5 || pad102 == 2) tbl2 = (void*)sCrystalItemTable;
-        u32 n = BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "comment", id);
+        if ((u8)(sub->pad_102 + 0xFC) <= 5 || sub->pad_102 == 2) tbl2 = (void*)sCrystalItemTable;
+        u32 n = BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "comment", p->field_00 >> 20);
         char* s = BdatGetPtrDirect(tbl2, "comment", (u16)n);
-        ((ml::FixStr<128>*)&sub->name)->format(&lbl_eu_8050FF8C[0], s);
-        return (char*)&sub->name;
+        ((ml::FixStr<128>*)&sub->name)->format("%s", s);
     }
+    return (char*)&sub->name;
+fail:
+    return 0;
 }
 
 // Constructor: the compiler stores the class vtable, then the member-init
@@ -403,13 +379,13 @@ CMCGetItemBox::~CMCGetItemBox() {}
 // -O4,s keeps the retail stmw r30 frame.
 void loadMCGetItemBoxFiles(CMCGetItemBox* self) {
     self->fileHandle1 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              &lbl_eu_8050FF8C[0xae], (IWorkEvent*)self, 0, 0);
+                                              "menu/jp/McGetItemBox.arc", (IWorkEvent*)self, 0, 0);
     self->fileHandle2 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              &lbl_eu_8050FF8C[0xc7], (IWorkEvent*)self, 0, 0);
+                                              "menu/jp/tpl/ItemIcon.arc", (IWorkEvent*)self, 0, 0);
     self->fileHandle3 = CDeviceFile::readCommonArchiveFile((mtl::ALLOC_HANDLE)KyoshinHeap_GetField44(),
-                                                          &lbl_eu_8050FF8C[0xe0], (IWorkEvent*)self, 0, 0);
+                                                          "common/jp/bdat_menu_item.bin", (IWorkEvent*)self, 0, 0);
     self->fileHandle4 = CDeviceFile::readFile(mtl::MemManager::getHandleMEM2(),
-                                              &lbl_eu_8050FF8C[0xfd], (IWorkEvent*)self, 0, 0);
+                                              "common/jp/bdat_menu_mes.bin", (IWorkEvent*)self, 0, 0);
     self->itemBox.LoadFiles();
     self->sysWin_B8.loadSystemArc();
 }
@@ -800,8 +776,8 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
                 if (v == 3) {
                     res = ((CItemBoxPage*)(arr->mItemIds))->GetItemName(combined);
                 } else {
-                    res = BdatTouchStringCell(&lbl_eu_8050FF8C[0x119],
-                                        &lbl_eu_8050FF8C[0x123], r);
+                    res = BdatTouchStringCell("MNU_skill",
+                                        "help", r);
                 }
                 self->sysWin_B8.switchKindPane(0);
                 self->sysWin_B8.setKindContent(reinterpret_cast<char*>(res), 0);
@@ -925,7 +901,7 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
             h = 0;
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             u32 k = inst->vf54((CItemData*)e);
-            u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, &lbl_eu_8050FF8C[0x128], (u16)k);
+            u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", (u16)k);
             switch (r) {
                 case 4: h = MakeTplNameSysFile(0x144); break;
                 case 5: h = MakeTplNameSysFile(0x145); break;
@@ -937,7 +913,7 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
             if (h != 0)
                 h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
             else
-                h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             u32 cnt = inst->vf80((CItemData*)e);
@@ -959,7 +935,7 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                     if (s != 0)
                         h = self->arcAcc2->GetResource(0x74696d67u, s, 0);
                     else
-                        h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                        h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
                 }
             } else {
                 char* s = 0;
@@ -974,23 +950,23 @@ void setMCSlotIconTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                 if (s != 0)
                     h = self->arcAcc2->GetResource(0x74696d67u, s, 0);
                 else
-                    h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                    h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
     if (h == 0) {
         if (idx != 0) {
-            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, &lbl_eu_8050FF8C[0x144], idx));
+            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct((void*)::cf::CfBdat::spItmItemListFileData, "icon_base", idx));
             h = self->arcAcc2->GetResource(0x74696d67u, name, 0);
             if (h == 0)
-                h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+            h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (h != 0) {
         char buf[0x20];
-        sprintf(buf, &lbl_eu_8050FF8C[0x14e], (int)(n + 1));
+        sprintf(buf, "pic_btnbs%02d", (int)(n + 1));
         PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)self->layout40), (const char*)buf, (TPLPalette*)((void*)h));
     }
 }
@@ -1016,7 +992,7 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
             if (h != 0)
                 h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
             else
-                h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else if (type == 9) {
             CItemImpl* inst = CItem_initItemImplInstances((CItemData*)e);
             if ((u16)inst->vf80((CItemData*)e) == 0) {
@@ -1041,7 +1017,7 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                     if (h != 0)
                         h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
                     else
-                        h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                        h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
                 } while (0);
             } else {
                 // Item present: kind-keyed name chain 0x19c..
@@ -1057,23 +1033,23 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
                 if (h != 0)
                     h = self->arcAcc2->GetResource(0x74696d67u, (const char*)h, 0);
                 else
-                    h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                    h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
             }
         }
     }
     if (h == 0) {
         if (idx != 0) {
-            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, &lbl_eu_8050FF8C[0x15c], idx));
+            char* name = MakeTplNameSysFile((u16)BdatGetU16Direct(::cf::CfBdat::spItmItemListFileData, "icon", idx));
             h = self->arcAcc2->GetResource(0x74696d67u, name, 0);
             if (h == 0)
-                h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+                h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         } else {
-            h = self->arcAcc1->GetResource(0x74696d67u, &lbl_eu_8050FF8C[0x131], 0);
+            h = self->arcAcc1->GetResource(0x74696d67u, "mf00_com00_dmy.tpl", 0);
         }
     }
     if (h != 0) {
         char buf[0x20];
-        sprintf(buf, &lbl_eu_8050FF8C[0x161], (int)(n + 1));
+        sprintf(buf, "pic_icon%02d", (int)(n + 1));
         PaneSetTexPaletteByName((nw4r::lyt::Layout*)((void*)self->layout40), (const char*)buf, (TPLPalette*)((void*)h));
     }
 }
@@ -1081,12 +1057,12 @@ void setMCSlotNameTex(CMCGetItemBox* self, u32 idx, CMCItemBoxEntry* entry, u8 n
 void setMCGetItemBoxLabelText(CMCGetItemBox* self, int kind, u32 idx) {
     char buf1[0x20];   // sp+0x28
     char buf2[0x20];   // sp+0x08
-    sprintf(buf1, &lbl_eu_8050FF8C[0x16e], idx + 1);
+    sprintf(buf1, "txt_num%02d", idx + 1);
     if ((s8)kind == 0) {
-        sprintf(buf2, &lbl_eu_8050FF8C[0x17a]);
+        sprintf(buf2, "");
     } else {
-        sprintf(buf2, &lbl_eu_8050FF8C[0],
-                BdatTouchStringCell(&lbl_eu_8050FF8C[0x3], &lbl_eu_8050FF8C[0xc],
+        sprintf(buf2, "%s",
+                BdatTouchStringCell("MNU_item", "name",
                               0x1e - ((s8)kind - 1)));
     }
     LayoutSetTextBoxText(self->layout40, buf1, buf2, 0);
@@ -1106,20 +1082,17 @@ void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
     // Int-temp branchy select + u8 conversion at the call site reproduces the
     // retail li r0,1 / mr / clrlwi chain.
     {
-        char* tbl = lbl_eu_8050FF8C;
         int count = sub->limit == 0 ? 1 : sub->limit;
-        setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->layout40, &tbl[0x17b], (u8)count);
+        setLayoutTextBoxNumber((nw4r::lyt::Layout*)self->layout40, "txt_pg01", (u8)count);
     }
     // Retail reloads the layout/root pane before every FindPaneByName call
     // (no root local), keeping pressure at 3 callee-saved registers.
     if (arg == 9) {
-        char* tbl = lbl_eu_8050FF8C;
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x184], true), 0);
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x18f], true), 1);
+        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_c", true), 0);
+        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_s", true), 1);
     } else {
-        char* tbl = lbl_eu_8050FF8C;
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x184], true), 1);
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x18f], true), 0);
+        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_c", true), 1);
+        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_bxbc_s", true), 0);
     }
     refreshMCGetItemBoxSlots(self);
     refreshMCGetItemBoxTexts(self);
@@ -1143,13 +1116,12 @@ void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
         nw4r::math::VEC3 pos;
         // String-table base lives only until the tab loop: retail kills the
         // reg there and re-materializes lis/addi for the 0x1b0/0x1b9 uses.
-        char* tbl = lbl_eu_8050FF8C;
         // NOTE: retail reloads layout40 before every root-pane access (no
         // cached layout pointer), keeping only 5 callee-saved regs live.
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x19a], true), 1);
+        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_pg", true), 1);
         for (u8 i = 0; i < 3; i++) {
             char buf[0x20];
-            sprintf(buf, &tbl[0x1a1], (int)(u8)i + 1);
+            sprintf(buf, "pic_pghole%02d", (int)(u8)i + 1);
             // Sign bit of (unsigned)(i - count): 1 while the tab is within
             // the page range (retail lowers this to srwi, not srawi).
             setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(buf, true),
@@ -1157,11 +1129,11 @@ void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
         }
         // Retail computes counter+1 separately at each use (memory reload
         // across the intervening virtual call), not as a shared temp.
-        setLayoutTextBoxNumber(self->layout40, &lbl_eu_8050FF8C[0x1b0], (u8)(sub->counter + 1));
+        setLayoutTextBoxNumber(self->layout40, "txt_pg00", (u8)(sub->counter + 1));
         // Retail evaluates the pane find first (result held in a volatile
         // reg across the pos computation), then builds/stores the VEC3.
         nw4r::lyt::Pane* pagePane =
-            self->layout40->GetRootPane()->FindPaneByName(&lbl_eu_8050FF8C[0x1b9], true);
+            self->layout40->GetRootPane()->FindPaneByName("pic_pghole_on", true);
         // Retail computes the pages low word first (subfic right after the
         // finds), then reloads it when building the second scratch record.
         u32 pagesLow = (u32)(u8)(3 - count);
@@ -1176,7 +1148,7 @@ void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
                  scale * (f32)pagesLow;
         copyVEC3((void*)&pagePane->GetTranslate(), (float*)&pos);
     } else {
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&lbl_eu_8050FF8C[0x19a], true), 0);
+        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_pg", true), 0);
     }
     for (u8 i = 0; i < 0x1e; i++) {
         u16 icon = (u16)getMCItemSubItemId(sub, i);
@@ -1194,8 +1166,8 @@ void refreshMCGetItemBoxTexts(CMCGetItemBox* self) {
     CMCGetItemBox* self_ = self;
     s8 idx = (s8)(self->field_301 * 10 + self->field_300);
     CMCItemBoxSub* sub = &self_->sub_314;
-    LayoutSetTextBoxFmtValue(self->layout40, &lbl_eu_8050FF8C[0x1c7], getMCItemSubName(sub, (u16)idx), 0);
-    LayoutSetTextBoxFmtValue(self->layout40, &lbl_eu_8050FF8C[0x1d0], getMCItemSubText(sub, (u16)idx), (u32)self->objAt50);
+    LayoutSetTextBoxFmtValue(self->layout40, "txt_name", getMCItemSubName(sub, (u16)idx), 0);
+    LayoutSetTextBoxFmtValue(self->layout40, "txt_comment", getMCItemSubText(sub, (u16)idx), (u32)self->objAt50);
     if (self->itemBox.GetState() != 0) {
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, (u16)idx);
         u32 iconId = getMCItemSubItemId(sub, (u16)idx);   // held in a reg temp in retail
@@ -1211,23 +1183,20 @@ void moveMCGetItemBoxCursor(CMCGetItemBox* self) {
     char nameBuf[0x20];
     nw4r::math::VEC3 posIf;
     nw4r::math::VEC3 posElse;
-    char* tbl;
     nw4r::lyt::Pane* p1;
     nw4r::lyt::Pane* p2;
     s8 page = (s8)self->field_301;
     if (page == -1) {
-        tbl = lbl_eu_8050FF8C;
-        p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x1dc], true);
-        p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x1e9], true);
+        p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_button00", true);
+        p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_proportion", true);
         ScalePaneWorldPos(&posIf, p1, p2, *(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10));
         self->subObj_88.setRootPaneTranslate(&posIf);
         self->subObj_88.SetVisible(1);
         self->subObj_58.SetVisible(0);
     } else {
-        tbl = lbl_eu_8050FF8C;
-        sprintf(nameBuf, &tbl[0x161], (int)(s8)self->field_300 + (int)page * 10 + 1);
+        sprintf(nameBuf, "pic_icon%02d", (int)(s8)self->field_300 + (int)page * 10 + 1);
         p1 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(nameBuf, true);
-        p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(&tbl[0x1e9], true);
+        p2 = (*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_proportion", true);
         ScalePaneWorldPos(&posElse, p1, p2, *(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10));
         self->subObj_58.setRootPaneTranslate(&posElse);
         self->subObj_88.SetVisible(0);
@@ -1259,11 +1228,11 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         this->objAt50 = (u8*)tagMem;
 
         this->arcAcc1 = CLibLayout::createArcResourceAccessor();
-        this->arcAcc1->Attach(fileData, &lbl_eu_8050FF8C[0x206]);
+        this->arcAcc1->Attach(fileData, "arc");
 
-        buildLayout(&this->layout40, this->arcAcc1, &lbl_eu_8050FF8C[0x20a]);
-        bindLayoutAnimTransform(this->layout40, &this->animTrans1, this->arcAcc1, &lbl_eu_8050FF8C[0x221]);
-        bindLayoutAnimTransform(this->layout40, &this->animTrans2, this->arcAcc1, &lbl_eu_8050FF8C[0x23b]);
+        buildLayout(&this->layout40, this->arcAcc1, "mf10_cry01_box01.brlyt");
+        bindLayoutAnimTransform(this->layout40, &this->animTrans1, this->arcAcc1, "mf10_cry01_box01_in.brlan");
+        bindLayoutAnimTransform(this->layout40, &this->animTrans2, this->arcAcc1, "mf10_cry01_box01_info_in.brlan");
 
         // Bind the loaded font's pane into the layout root. Retail keeps the
         // root pane in a callee-saved register only across these calls.
@@ -1273,17 +1242,17 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)((u32)fontData));
 
         u32 w = (u32)getPackedFont();
-        setLayoutTextBoxFont(this->layout40, &lbl_eu_8050FF8C[0x1b0], w);
-        setLayoutTextBoxFont(this->layout40, &lbl_eu_8050FF8C[0x17b], w);
+        setLayoutTextBoxFont(this->layout40, "txt_pg00", w);
+        setLayoutTextBoxFont(this->layout40, "txt_pg01", w);
 
         // Stamp every item-slot text pane with the loaded character set.
         u32 sh = (u32)CUICfManager_getPackedFont9C();
         for (u8 i = 1; i <= 0x1e; i++) {
             char buf[0x20];
-            sprintf(buf, &lbl_eu_8050FF8C[0x16e], i);
+            sprintf(buf, "txt_num%02d", i);
             setLayoutTextBoxFont(this->layout40, buf, sh);
         }
-        setLayoutTextBoxFont(this->layout40, &lbl_eu_8050FF8C[0x25a], sh);
+        setLayoutTextBoxFont(this->layout40, "txt_buyvalue02", sh);
 
         this->layout40->SetAnimationEnable(this->animTrans2, false);
         this->layout40->SetAnimationEnable(this->animTrans1, true);
@@ -1292,16 +1261,16 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         // Hand the tag processor to the tag pane (+0xF8). Retail reloads the
         // root pane here rather than keeping it live across the text stamping.
         nw4r::lyt::Pane* tagPane =
-            this->layout40->GetRootPane()->FindPaneByName(&lbl_eu_8050FF8C[0x1d0], true);
+            this->layout40->GetRootPane()->FindPaneByName("txt_comment", true);
         if (tagPane != 0)
             ((nw4r::lyt::TextBox*)tagPane)->SetTagProcessor((nw4r::ut::WideTagProcessor*)this->objAt50);
 
-        LayoutSetTextBoxFmtValue(this->layout40, &lbl_eu_8050FF8C[0x274],
-                      (char*)BdatTouchStringCell(&lbl_eu_8050FF8C[0x269], &lbl_eu_8050FF8C[0xc], 6), 0);
+        char* buttonText = BdatTouchStringCell("MNU_sysmes", "name", 6);
+        LayoutSetTextBoxFmtValue(this->layout40, "txt_button00", buttonText, 0);
 
         // Remember the cursor pane's position.
         nw4r::lyt::Pane* curPane =
-            this->layout40->GetRootPane()->FindPaneByName(&lbl_eu_8050FF8C[0x281], true);
+            this->layout40->GetRootPane()->FindPaneByName("pic_pghole03", true);
         copyVEC3((void*)&this->field_308, (float*)&curPane->GetTranslate());
 
         // Cursor sub-objects: construct on the stack with the arc accessor,
@@ -1337,7 +1306,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
     } else if (this->fileHandle2 == pEventFile->mFileHandle) {
         // === second resource archive loaded ===
         this->memRegion2.createRegion(mtl::MemManager::getHandleMEM2(), 0x100,
-                                      &lbl_eu_8050FF8C[0x28e], 0);
+                                      "CMCGetItemBoxTex", 0);
         Class_8045F858 regionGuard2(&this->memRegion2);
 
         CFileHandle* h2 = this->fileHandle2;
@@ -1346,7 +1315,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         mtl::MemManager::setMemInitFlag(false);
 
         this->arcAcc2 = CLibLayout::createArcResourceAccessor();
-        this->arcAcc2->Attach(fileData, &lbl_eu_8050FF8C[0x206]);
+        this->arcAcc2->Attach(fileData, "arc");
         activateMCGetItemBox(this);
         this->fileHandle2 = 0;
         this->memRegion2.validateHeap();
@@ -1359,13 +1328,13 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         Bdat_GetTable_AA34();
         // Retail folds the first lookup's offset directly into lis/addi, then
         // caches the table base for the remaining lookups.
-        if (getFP(&lbl_eu_8050FF8C[0x29f]) == 0) {
+        if (getFP("MNU_item_mes_a") == 0) {
             CBdat::setBdatEntry(2, fileData);
         }
         Bdat_GetTable_AA34();
-        sCrystalItemTable = getFP(&lbl_eu_8050FF8C[0x29f]);
+        sCrystalItemTable = getFP("MNU_item_mes_a");
         Bdat_GetTable_AA34();
-        sCrystalMesTable = getFP(&lbl_eu_8050FF8C[0x2ae]);
+        sCrystalMesTable = getFP("MNU_item_mes_b");
         activateMCGetItemBox(this);
         this->fileHandle3 = 0;
         return true;
@@ -1376,11 +1345,11 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         h4->mData = 0;
         this->memManagerPtr = (u8*)fileData;
         Bdat_GetTable_AA34();
-        if (getFP(&lbl_eu_8050FF8C[0x119]) == 0) {
+        if (getFP("MNU_skill") == 0) {
             CBdat::setBdatEntry(5, this->memManagerPtr);
         }
         Bdat_GetTable_AA34();
-        sItemMesTable = getFP(&lbl_eu_8050FF8C[0x119]);
+        sItemMesTable = getFP("MNU_skill");
         activateMCGetItemBox(this);
         this->fileHandle4 = 0;
         return true;

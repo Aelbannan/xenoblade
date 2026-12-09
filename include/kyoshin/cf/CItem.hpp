@@ -175,6 +175,14 @@ struct CItemData {
     /* 0x08 */ u8 field_08[0x10];
     /* 0x18 */ u16 field_18;
     /* 0x1A */ u16 field_1A;
+
+    // Kind-9 items whose low state bits are both set (names show MNU_item
+    // row 0x9C instead of their own).
+    bool IsKind9State3() const {
+        bool r = false;
+        if (((field_00 >> 16) & 0xF) == 9 && (field_07 & 3) == 3) r = true;
+        return r;
+    }
 };
 
 // Item extension block (52 bytes): packed item word at 0x00, 8-byte sub

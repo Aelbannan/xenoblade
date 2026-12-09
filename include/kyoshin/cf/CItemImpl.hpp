@@ -47,7 +47,7 @@ public:
     virtual void vf7C(CItemData* p, u16 x);      // 0x7C
     virtual u32 vf80(CItemData* p);              // 0x80
     virtual u32 vf84(CItemData* p, u32 x);       // 0x84
-    virtual void vf88();                         // 0x88
+    virtual u32 vf88(CItemData* p);              // 0x88 (drop-crystal comment row)
     virtual void vf8C(CItemData* p, u32 x);      // 0x8C
     virtual int vf90(CItemData* p);              // 0x90 (value; full-width int)
     virtual u32 vf94(CItemData* p, u32 x);       // 0x94

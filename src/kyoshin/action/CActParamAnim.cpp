@@ -351,6 +351,9 @@ extern int simRefreshFadeDist(void*);
 
 // The effect timer: the owner's counter when attached, the local one
 // otherwise.
+// Speed table values are km/h; the anim works in m/s.
+static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
+
 static inline s32 effTimer(const CActParamAnim* self) {
     return self->owner08 != NULL ? self->owner08->field18 : self->field4B4;
 }
@@ -577,14 +580,10 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
     if ((self->mData.mA260 & 0x4) != 0) {
         if ((self->field0C & 0x10000) == 0)
             speed27 = reinterpret_cast<CActParamAnimSubObjView*>(self->object3A0)->field304;
-        f32 sp390 = self->field390;
-        f32 scale24 = self->mData.mFloat14;
-        f32 spf = CDeviceVI::getSecPerFrame();
-        f32 f3 = sp390 * spf;
-        f32 f1 = 3600.0f;
-        f32 f2 = (1000.0f * scale24) / f1;
-        f2 *= f3;
-        speed27 = (self->field448 / f2) / speed27;
+        f32 rate = self->field390;
+        f32 kmh = self->mData.mFloat14;
+        f32 step = rate * CDeviceVI::getSecPerFrame();
+        speed27 = self->field448 / (kmhToMps(kmh) * step) / speed27;
     }
     f32 speedVal = (speed27 * self->field388) * self->field38C;
     if ((self->mData.mA260 & 0x1000) != 0) speedVal = -speedVal;
@@ -603,14 +602,10 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
             spdBase = reinterpret_cast<CActParamAnimSubObjView*>(self->object3A0)->field304;
         f32 spd2 = 1.0f;
         if ((self->mData.mA260 & 0x4) != 0) {
-            f32 sp390 = self->field390;
-            f32 scale24 = self->mData.mFloat14;
-            f32 spf = CDeviceVI::getSecPerFrame();
-            f32 f3 = sp390 * spf;
-            f32 f1 = 3600.0f;
-            f32 f2 = (1000.0f * scale24) / f1;
-            f2 *= f3;
-            spd2 = (self->field448 / f2) / spdBase;
+            f32 rate = self->field390;
+            f32 kmh = self->mData.mFloat14;
+            f32 step = rate * CDeviceVI::getSecPerFrame();
+            spd2 = self->field448 / (kmhToMps(kmh) * step) / spdBase;
         }
         if ((self->mData.mA260 & 0x1000) != 0) spd2 = -spd2;
         simSetLeafDist7B0((CScnItemModel*)self->object3A0, (spd2 * self->field388) * self->field38C);
@@ -685,23 +680,14 @@ void switchSubAnim(CActParamAnim* self, u32 param, u32 sel, u32 resId,
 
 void CActParamAnim::clearAnimState() {}
 
-// Position-delta sources on the model objects returned by Scn_FindCamItem:
-// previous position at +0x10C, current at +0x138.
-struct CActParamAnimDeltaSrcA {
-    u8 _pad[0x10C];
-    f32 x;
-    f32 y;
-    f32 z;
+// Model object returned by Scn_FindCamItem: its previous and current world
+// positions, differenced to get the frame-to-frame move.
+struct CActParamAnimMoveSrc {
+    u8 _pad_000[0x10C];
+    ml::CVec3 prevPos;
+    u8 _pad_118[0x138 - 0x118];
+    ml::CVec3 curPos;
 };
-struct CActParamAnimDeltaSrcB {
-    u8 _pad[0x138];
-    f32 x;
-    f32 y;
-    f32 z;
-};
-
-// Speed table values are km/h; the anim works in m/s.
-static inline f32 kmhToMps(f32 kmh) { return 1000.0f * kmh / 3600.0f; }
 
 // Anim-stopped test shared by the start gates and the heading/leaf updates:
 // no owner, zero anim speed, or a spent scaled remaining time.
@@ -719,81 +705,39 @@ static inline BOOL testOwnerFlag(const CActParamAnim* self, u32 mask) {
 }
 
 // Per-frame movement-direction update. Zeroes the anim offset triple
-// (+0x3CC/+0x3D0/+0x3D4), blends the heading (+0x440) from either the owner's
-// stored value, the sub-object's frame-to-frame position delta, or field444,
-// then writes the resulting sin/cos-scaled offsets back into the triple.
-// Plateau packet for blendAnimHeading (best 344 mismatch / 297 structural /
-// 47 reg-swap, decomp 1296B vs retail 1400B, size PASS):
-// - Semantics fully reconstructed (heading blend + sin/cos offset triple).
-// - Known residual walls (same families as startUnfinishedAnim/D4AC packets):
-//   the "finished" gate appears twice and retail emits fcmpo with the const
-//   as frA plus mfcr/srwi materialization that no source form reproduces;
-//   retail keeps resX/Y/Z as memory locals copied word-wise at the tail
-//   (VEC3 local adopted, closest so far); fabs must be (f32)__fabs((f64)x)
-//   intrinsics, never fabsf calls.
-// - Tried: direct if-return vs guard-int flag (guard-int WORSE, 302/345),
-//   single owner variable with explicit reloads, early noOwner bool so all
-//   six zero-stores precede the early-return branch.
-// - Next experiments: reorder the two finished-gate copies to share one
-//   code shape; try word-copy (u32) assignment of res into field3CC/3D0/3D4.
+// (+0x3CC/+0x3D0/+0x3D4), takes the heading (+0x440) from the owner's stored
+// value or from the model's frame-to-frame move, wraps it, and writes the
+// sin/cos-scaled move offsets back into the triple.
 extern "C" void blendAnimHeading(CActParamAnim* self) {
-    self->field3CC = ml::CVec3::zero.x;
-    nw4r::math::VEC3 res;
-    res.x = ml::CVec3::zero.x;
-    CActParamAnimOwner* owner = self->owner08;
-    bool noOwner = owner == NULL;
-    self->field3D0 = ml::CVec3::zero.y;
-    res.y = ml::CVec3::zero.y;
-    res.z = ml::CVec3::zero.z;
-    self->field3D4 = ml::CVec3::zero.z;
-    if (noOwner) return;
-    owner->v1();
+    ml::CVec3 res(ml::CVec3::zero);
+    self->vec3CC().set(ml::CVec3::zero);
+    if (self->owner08 == NULL) return;
+    self->owner08->v1();
     // The 0x274 flag suppresses the whole update unless the 0x270 override
     // bit is also set.
-    if ((self->mData.mA264 & 0x100000) != 0 && (self->mData.mA260 & 0x200000) == 0) return;
+    bool suppressed = (self->mData.mA264 & 0x100000) != 0 && (self->mData.mA260 & 0x200000) == 0;
+    if (suppressed) return;
 
-    // Heading offset saved before the dispatch below.
-    f32 saved = owner->field0C;
-    if (owner->v2() != 0) {
-        if (!isAnimStopped(self)) {
-            // Derive the heading from the sub-object's frame-to-frame move.
-            u8* obj = self->object3A0;
-            void* objA = Scn_FindCamItem(*(void**)(obj + 4), -1);
-            void* objB = Scn_FindCamItem(*(void**)(obj + 4), -1);
-            nw4r::math::VEC3 diff;
-            diff.x = reinterpret_cast<CActParamAnimDeltaSrcB*>(objB)->x -
-                     reinterpret_cast<CActParamAnimDeltaSrcA*>(objA)->x;
-            diff.y = reinterpret_cast<CActParamAnimDeltaSrcB*>(objB)->y -
-                     reinterpret_cast<CActParamAnimDeltaSrcA*>(objA)->y;
-            diff.z = reinterpret_cast<CActParamAnimDeltaSrcB*>(objB)->z -
-                     reinterpret_cast<CActParamAnimDeltaSrcA*>(objA)->z;
-            bool xySmall = (f32)__fabs((f64)diff.x) <= ml::epsilon &&
-                           (f32)__fabs((f64)diff.y) <= ml::epsilon;
-            if (!(xySmall && (f32)__fabs((f64)diff.z) <= ml::epsilon)) {
-                // Horizontal direction only: y is forced to zero and the
-                // delta's y feeds dir.z.
-                nw4r::math::VEC3 dir;
-                dir.x = diff.x;
-                dir.z = diff.y;
-                dir.y = 0.0f;
-                if (dir.z * dir.z + dir.x * dir.x + dir.y * dir.y == 0.0f) {
-                    dir = *reinterpret_cast<const nw4r::math::VEC3*>(&ml::CVec3::zero);
-                } else {
-                    PSVECNormalize(dir, dir);
-                }
-                self->field440 =
-                    0.02454369328916073f * nw4r::math::Atan2FIdx(dir.x, dir.z) - saved;
-            }
-        }
-    } else {
-        // While running, adopt the owner's saved heading; once stopped fall
-        // back to field444 under the hold flag.
+    f32 saved = self->owner08->field0C;
+    if (self->owner08->v2() != 0) {
+        // While running, adopt the owner's heading; once stopped fall back
+        // to field444 under the hold flag.
         if (!isAnimStopped(self)) {
             self->field440 = saved;
-        } else {
-            if ((self->field0C & 0x400) != 0) {
-                self->field440 = self->field444;
-            }
+        } else if ((self->field0C & 0x400) != 0) {
+            self->field440 = self->field444;
+        }
+    } else if (!isAnimStopped(self)) {
+        // Derive the heading from the model's horizontal frame-to-frame move.
+        CActParamAnimMoveSrc* prev =
+            static_cast<CActParamAnimMoveSrc*>(Scn_FindCamItem(*(void**)(self->object3A0 + 4), -1));
+        CActParamAnimMoveSrc* cur =
+            static_cast<CActParamAnimMoveSrc*>(Scn_FindCamItem(*(void**)(self->object3A0 + 4), -1));
+        ml::CVec3 dir = cur->curPos - prev->prevPos;
+        dir.y = 0.0f;
+        if (!dir.isZero()) {
+            normVec3(&dir);
+            self->field440 = atan2AnimFIdx(dir.x, dir.z) - saved;
         }
     }
 
@@ -801,13 +745,11 @@ extern "C" void blendAnimHeading(CActParamAnim* self) {
     if ((self->field0C & 0x400) != 0) {
         self->field0C &= ~0x400;
     }
-    // Wrap the blended heading into [-pi, pi].
+    // Wrap the heading into [-pi, pi].
     if (self->field440 > ml::pi) self->field440 -= ml::tau;
     if (self->field440 < -ml::pi) self->field440 += ml::tau;
-    // Distance from the stored target angle, wrapped to [-pi, pi].
-    f32 d = self->field440 - self->field444;
-    while (ml::pi <= d) d -= ml::tau;
-    while (d < -ml::pi) d += ml::tau;
+    // Distance from the target angle, wrapped to [-pi, pi].
+    f32 d = wrapAnglePi(self->field440 - self->field444);
     f32 m = (f32)__fabs((f64)(d * ml::rad2deg));
     if (m > 180.0f) m -= 180.0f;
     if (m <= 1.0f) {
@@ -817,41 +759,29 @@ extern "C" void blendAnimHeading(CActParamAnim* self) {
     } else {
         self->field4D4 = 3;
     }
-    owner = self->owner08;
     f32 speed = 0.0f;
-    f32 prod = owner->field14 * self->field430;
-    if (prod < 0.10000000149011612f) speed = owner->field14 * self->field394;
-    f32 sx = 40.7436637878418f * self->field440;
-    f32 spf1 = CDeviceVI::getSecPerFrame();
-    f32 sinv = nw4r::math::SinFIdx(sx);
-    res.x = speed * sinv * (1000.0f * self->field43C / 3600.0f) *
-            (self->field390 * spf1);
-    f32 cosv = nw4r::math::CosFIdx(sx);
-    f32 spf2 = CDeviceVI::getSecPerFrame();
-    res.z = speed * cosv * (1000.0f * self->field43C / 3600.0f) *
-            (self->field390 * spf2);
+    if (self->owner08->field14 * self->field430 >= 0.1f) {
+        speed = self->owner08->field14 * self->field394;
+    }
+    res.x = speed * sinAnimFIdx(self->field440) * (1000.0f * getAnimWalkKmh(self) / 3600.0f) *
+            (getAnimPlayRate(self) * CDeviceVI::getSecPerFrame());
+    res.z = speed * cosAnimFIdx(self->field440) * (1000.0f * getAnimWalkKmh(self) / 3600.0f) *
+            (getAnimPlayRate(self) * CDeviceVI::getSecPerFrame());
 
     if ((self->mData.mA260 & 0x100) == 0) return;
     if ((self->field0C & 0x2) != 0) {
-        self->field3CC = res.x;
-        self->field3D0 = res.y;
-        self->field3D4 = res.z;
-        return;
+        self->vec3CC() = res;
+    } else if ((self->mData.mA260 & 0x20) != 0) {
+        // Curved-turn branch: the offsets swing with the turn radius.
+        f32 amp = 0.45000002f * (speed * kmhToMps(self->field43C));
+        self->field3CC = amp * sinAnimFIdx(self->field440) * self->field398;
+        self->field3D4 = amp * cosAnimFIdx(self->field440) * self->field398;
+        f32 step = getAnimPlayRate(self) * CDeviceVI::getSecPerFrame();
+        self->field440 = self->field444;
+        nw4r::math::VEC3Scale(self->vec3CC(), self->vec3CC(), step);
+    } else {
+        self->vec3CC() = res;
     }
-    if ((self->mData.mA260 & 0x20) == 0) {
-        self->field3CC = res.x;
-        self->field3D0 = res.y;
-        self->field3D4 = res.z;
-        return;
-    }
-    // Curved-turn branch: offsets swing around the turn radius.
-    f32 amp2 = speed * (1000.0f * self->field43C / 3600.0f);
-    self->field3CC = self->field398 * (amp2 * nw4r::math::SinFIdx(40.7436637878418f * self->field440));
-    self->field3D4 = self->field398 * (amp2 * nw4r::math::CosFIdx(40.7436637878418f * self->field440));
-    f32 sc = self->field390 * CDeviceVI::getSecPerFrame();
-    self->field3CC *= sc;
-    self->field3D4 *= sc;
-    self->field440 = self->field444;
 }
 
 extern "C" void subVec3f(f32* out, const f32* a, const f32* b){
@@ -878,12 +808,12 @@ extern "C" ml::CVec3* normVec3(ml::CVec3* vec) {
 
 extern "C" f32 sinAnimFIdx(f32 angle) {
 
-    return nw4r::math::SinFIdx(lbl_eu_80665ED8 * angle);
+    return nw4r::math::SinFIdx(40.7436637878418f * angle);
 }
 
 extern "C" f32 cosAnimFIdx(f32 angle) {
 
-    return nw4r::math::CosFIdx(lbl_eu_80665ED8 * angle);
+    return nw4r::math::CosFIdx(40.7436637878418f * angle);
 }
 
 extern "C" int testAnimBit5(CActParamData* data) { return ((data->mA260 >> 5) & 1); }
@@ -1337,90 +1267,62 @@ extern "C" f32 safeFSqrt(f32 value) {
 // (param) through the data dispatcher, then advances the anim axis state and
 // writes the per-frame delta to +0x48C.
 int CActParamAnim::stepAnimState(u32 param) {
-    CActParamAnim* sview = (CActParamAnim*)this;
-    u32 flags = sview->field0C;
-    if ((flags & 0x40) != 0) return 0;
-    if ((flags & 0x2) != 0) return 0;
-    if (sview->field4D8 <= 2) return 0;
-
-    // Movement gate: horizontal anim delta above threshold, or the stopped
-    // fallback (direction below gate, clamped Y, and last value outside band).
-    f32 v1 = field3AC - field47C;
-    int gate = v1 >= 1.2000000476837158f;
-    f32 v2 = field488 - field3AC;
-    int stop = 0;
-    int cond = 0;
-    if (field3DC < lbl_eu_80663D48 && field3C4 <= -3.0f) {
-        cond = 1;
-    }
-    if (cond != 0) {
-        cond = 0;
-        if (v2 <= 0.0f || v2 >= 0.5f) {
-            cond = 1;
+    if ((field0C & 0x40) != 0) return 0;
+    if ((field0C & 0x2) == 0 && field4D8 > 2) {
+        // Movement gate: dropped far enough since the +0x47C mark, or falling
+        // fast below the +0x3DC limit while the +0x488 gap is outside (0, 0.5).
+        BOOL gate = field3AC - field47C >= 1.2f;
+        f32 gap = field488 - field3AC;
+        BOOL stop = FALSE;
+        BOOL cond = FALSE;
+        if (field3DC < lbl_eu_80663D48 && field3C4 <= -3.0f) {
+            cond = TRUE;
         }
-        if (cond != 0) {
-            stop = 1;
+        if (cond) {
+            cond = FALSE;
+            if (gap <= 0.0f || gap >= 0.5f) {
+                cond = TRUE;
+            }
+            if (cond) {
+                stop = TRUE;
+            }
+        }
+        if (gate || stop) {
+            startAnimDual(this, param);
+
+            // Advance the anim axis: turn the forward (0, 0, z) push by the +0x444
+            // heading, scale it by the frame step, fold it and the +0x3F0 offset into
+            // the +0x3C0 velocity, then clamp the horizontal length.
+            ml::CVec3 v;
+            v.set(ml::CVec3::zero);
+            f32 vy = 0.002f;
+            if (field3C4 < -0.01f) {
+                vy = field3C4;
+            }
+            if (field45C < 10.0f) {
+                v.z = (10.0f - field45C) * kmhToMps(field43C) / 10.0f;
+            }
+            ml::CMat33 m;
+            m.setRotY(field444);
+            ml::CVec3 r = m * v;
+            f32 speed = field390;
+            nw4r::math::VEC3Add(vec3C0(), vec3C0(), r * (speed * CDeviceVI::getSecPerFrame()));
+            field3C4 = vy;
+            nw4r::math::VEC3Add(vec3C0(), vec3C0(), vec3F0());
+            f32 len = nw4r::math::FSqrt(field3C0 * field3C0 + field3C8 * field3C8);
+            f32 minLen = 0.45000002f * kmhToMps(field43C);
+            if (len < minLen) {
+                len = minLen;
+            }
+            speed = field390;
+            field48C = len * (speed * CDeviceVI::getSecPerFrame());
+            field498 = !(len > 1.1f * kmhToMps(field43C));
+            field0C |= 0x80000;
+            vec3F0() = ml::CVec3::zero;
+            return 1;
         }
     }
-    if (gate == 0 && stop == 0) return 0;
-
-    startAnimDual(this, param);
-
-    // Advance the anim axis: rotate the (0,0,z) vector by the Y-rotation
-    // matrix, scale by speed*dt, fold into +0x3C0..+0x3C8 and the stored
-    // offset +0x3F0..+0x3F8, then clamp the resulting length.
-    ml::CVec3 v = ml::CVec3::zero;
-    f32 f31 = 0.0020000000949949026f;
-    if (field3C4 < -0.009999999776482582f) {
-        f31 = field3C4;
-    }
-    if (field45C < 10.0f) {
-        v.z = (10.0f - field45C) *
-              (1000.0f * field43C / 3600.0f) /
-              10.0f;
-    }
-    f32 ang = field444;
-    f32 s = nw4r::math::SinFIdx(40.7436637878418f * ang);
-    f32 c = nw4r::math::CosFIdx(40.7436637878418f * ang);
-    f32 m[3][3] = {
-        {c, 0.0f, s},
-        {0.0f, 1.0f, 0.0f},
-        {-s, 0.0f, c},
-    };
-    ml::CVec3 r;
-    r.x = m[0][0] * v.x + m[0][1] * v.y + m[0][2] * v.z;
-    r.y = m[1][0] * v.x + m[1][1] * v.y + m[1][2] * v.z;
-    r.z = m[2][0] * v.x + m[2][1] * v.y + m[2][2] * v.z;
-    f32 scale = field390 * CDeviceVI::getSecPerFrame();
-    ml::CVec3 d = r * scale;
-    field3C0 += d.x;
-    field3C4 += d.y;
-    field3C8 += d.z;
-    field3C4 = f31;
-    field3C0 += field3F0;
-    field3C4 += field3F4;
-    field3C8 += field3F8;
-    f32 lenSq = field3C0 * field3C0 + field3C8 * field3C8;
-    if (!(lenSq >= 0.0f)) {
-        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                          (const char*)lbl_eu_80526300);
-    }
-    f32 len = 0.0f;
-    if (lenSq > 0.0f) {
-        len = lenSq * nw4r::math::FrSqrt(lenSq);
-    }
-    f32 limit = 0.45000001788139343f *
-                (1000.0f * field43C / 3600.0f);
-    if (len < limit) {
-        len = limit;
-    }
-    field48C = len * (field390 * CDeviceVI::getSecPerFrame());
-    field498 = (len <= 1.100000023841858f *
-                              (1000.0f * field43C /
-                               3600.0f));
-    field0C |= 0x80000;
-    *reinterpret_cast<ml::CVec3*>(&field3F0) = ml::CVec3::zero;
-    return 1;
+    return 0;
 }
 
 int CActParamAnim::fireCountGate(u32 param, s32 val) {
@@ -1602,7 +1504,7 @@ void CActParamAnim::solveHeadRate() {
     nw4r::math::VEC3Add(vec3C0(), vec3C0(), vec3F0());
     vec3F0() = ml::CVec3::zero;
     f32 len = nw4r::math::FSqrt(field3C0 * field3C0 + field3C8 * field3C8);
-    f32 minLen = 0.45f * kmhToMps(field43C);
+    f32 minLen = 0.45000002f * kmhToMps(field43C);
     if (len < minLen) {
         len = minLen;
     }
@@ -1821,10 +1723,10 @@ extern "C" int isSpeedInRange(CActParamAnim* self) {
     CActParamAnimOwner* owner = self->owner08;
     if (owner == NULL) return 0;
     f32 animSpeed = self->field394;
-    if (lbl_eu_80665EA0 == animSpeed) return 0;
+    if (0.0f == animSpeed) return 0;
     f32 val = owner->field14 * self->field430;
     int result = 0;
-    if (val <= self->field434 && val >= lbl_eu_80665ECC) {
+    if (val <= self->field434 && val >= 0.1f) {
         result = 1;
     }
     return result;
@@ -1844,10 +1746,10 @@ extern "C" int isSpeedBelow(CActParamAnim* self) {
     CActParamAnimOwner* owner = self->owner08;
     if (owner == NULL) return 1;
     f32 animSpeed = self->field394;
-    if (lbl_eu_80665EA0 == animSpeed) return 1;
+    if (0.0f == animSpeed) return 1;
     f32 val = owner->field14 * self->field430;
     // 1 while val is below the lower bound (mirror of isSpeedInRange's second condition).
-    return val < lbl_eu_80665ECC ? 1 : 0;
+    return val < 0.1f ? 1 : 0;
 }
 
 extern "C" void shiftAnimPos(CActParamAnim* self) {
@@ -1922,7 +1824,7 @@ extern "C" void shiftAnimPos(CActParamAnim* self) {
                       f31);                                                        \
         mulQuatSelf(&qa, &qb);                                                  \
         if (s->object3A0 != 0) {                                                  \
-            storeAnimQuat(simGetLeafActData(s->object3A0), &qa);                       \
+            storeAnimQuat(static_cast<ml::CAttrTransform*>(simGetLeafActData(s->object3A0)), reinterpret_cast<ml::CQuat*>(&qa));                       \
         }                                                                         \
     } while (0)
 
@@ -2158,12 +2060,12 @@ extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b) {
 
 extern "C" void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle) {
     // Rotation quaternion from an axis + angle: (axis * sin(half), cos(half)).
-    f32 t = lbl_eu_80665F00 * angle;
-    f32 s = nw4r::math::SinFIdx(lbl_eu_80665ED8 * t);
+    f32 t = 0.5f * angle;
+    f32 s = nw4r::math::SinFIdx(40.7436637878418f * t);
     out->x = axis->x * s;
     out->y = axis->y * s;
     out->z = axis->z * s;
-    out->w = nw4r::math::CosFIdx(lbl_eu_80665ED8 * t);
+    out->w = nw4r::math::CosFIdx(40.7436637878418f * t);
 }
 
 extern "C" Quaternion* mulQuatSelf(Quaternion* self, const Quaternion* param) {
@@ -2171,18 +2073,10 @@ extern "C" Quaternion* mulQuatSelf(Quaternion* self, const Quaternion* param) {
     return self;
 }
 
-extern "C" void storeAnimQuat(void* self, void* src){
-    int f = *(int*)((char*)self + 224);
-    const int* vs = (const int*)src;
-    int a = *vs++;
-    int b = *vs++;
-    int c = *vs++;
-    int d = *vs;
-    *(int*)((char*)self + 168) = a;
-    *(int*)((char*)self + 172) = b;
-    *(int*)((char*)self + 176) = c;
-    *(int*)((char*)self + 180) = d;
-    *(int*)((char*)self + 224) = f | 4;
+// Sets the transform's rotation quaternion and marks it dirty.
+extern "C" void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat) {
+    transform->unkA8 = *quat;
+    transform->mFlags |= ml::CAttrTransform::FLAG_2;
 }
 
 extern "C" void* crossVec3(void* self, const void* a, const void* b) {
@@ -2191,39 +2085,21 @@ extern "C" void* crossVec3(void* self, const void* a, const void* b) {
     return (void*)a;
 }
 
-// Clamp the anim direction (+0x3C0 triple, y forced to 0) to the per-frame
-// limit speed*secPerFrame*scale: when it exceeds the limit it is renormalized,
-// negated and added back; when it is below, the whole triple is reset to 0.
+// Horizontal friction on the +0x3C0 velocity: pull it toward zero by the
+// per-frame decel (+0x384 * +0x380), stopping it once it falls below one
+// step.
 extern "C" void clampAnimMove(CActParamAnim* self) {
-    f32 animSpeed = self->field390;
-    f32 field380 = self->field380;
-    f32 frameScale = animSpeed * CDeviceVI::getSecPerFrame();
-    f32 x = self->field3C0;
-    f32 z = self->field3C8;
-    f32 field384 = self->field384;
-    Vec v;
-    f32 limit = frameScale * (field384 * field380);
-    v.x = x;
-    v.y = 0.0f;
-    v.z = z;
-    if (PSVECMag(&v) > limit) {
-        if (v.x * v.x + v.y * v.y + v.z * v.z == 0.0f) {
-            *reinterpret_cast<ml::CVec3*>(&v) = ml::CVec3::zero;
-        } else {
-            PSVECNormalize(&v, &v);
-        }
-        Vec* pos = reinterpret_cast<Vec*>(&self->field3C0);
-        // Retail negates/scales v in place, then adds it back onto the position.
-        nw4r::math::VEC3Scale(reinterpret_cast<nw4r::math::VEC3*>(&v),
-                              reinterpret_cast<nw4r::math::VEC3*>(&v), -limit);
-        nw4r::math::VEC3Add(reinterpret_cast<nw4r::math::VEC3*>(pos),
-                            reinterpret_cast<nw4r::math::VEC3*>(pos),
-                            reinterpret_cast<nw4r::math::VEC3*>(&v));
-    } else {
-        if (PSVECMag(&v) < limit) {
-            self->field3C0 = 0.0f;
-            self->field3C8 = 0.0f;
-        }
+    f32 speed = self->field390;
+    f32 decel = self->field380;
+    f32 step = self->field384 * decel * (speed * CDeviceVI::getSecPerFrame());
+    ml::CVec3 h(self->field3C0, 0.0f, self->field3C8);
+    if (PSVECMag(h) > step) {
+        h.normalizeSub();
+        nw4r::math::VEC3Scale(h, h, -step);
+        nw4r::math::VEC3Add(self->vec3C0(), self->vec3C0(), h);
+    } else if (PSVECMag(h) < step) {
+        self->field3C0 = 0.0f;
+        self->field3C8 = 0.0f;
     }
 }
 
@@ -2259,24 +2135,6 @@ extern "C" int testAnimBit16(CActParamData* data) {
     return ((data->mA260) >> 16) & 1;
 }
 
-// Horizontal friction on the +0x3C0 velocity: pull it toward zero by the
-// per-frame decel (+0x384 * +0x380), stopping it once it falls below one
-// step.
-static inline void applyMoveDecel(CActParamAnim* self) {
-    f32 speed = self->field390;
-    f32 decel = self->field380;
-    f32 step = self->field384 * decel * (speed * CDeviceVI::getSecPerFrame());
-    ml::CVec3 h(self->field3C0, 0.0f, self->field3C8);
-    if (PSVECMag(h) > step) {
-        h.normalizeSub();
-        nw4r::math::VEC3Scale(h, h, -step);
-        nw4r::math::VEC3Add(self->vec3C0(), self->vec3C0(), h);
-    } else if (PSVECMag(h) < step) {
-        self->field3C0 = 0.0f;
-        self->field3C8 = 0.0f;
-    }
-}
-
 // Per-frame move step: shifts the position history, applies gravity and
 // friction to the +0x3C0 velocity, builds the frame delta (velocity, the
 // +0x3CC push, the +0x3F0 offset and the sub-object's own drift), clamps its
@@ -2298,7 +2156,7 @@ void CActParamAnim::stepAnimFrame() {
         pos.set(vec3A8());
         if ((field0C & 0x10000) != 0) {
             func_800504DC(this);
-            applyMoveDecel(this);
+            clampAnimMove(this);
         } else {
             if ((field0C & 0x40) != 0) {
                 field3C4 = 0.0f;
@@ -2308,7 +2166,7 @@ void CActParamAnim::stepAnimFrame() {
                 field3C4 += gravity * (speed * CDeviceVI::getSecPerFrame());
             }
             if ((field0C & 2) != 0) {
-                applyMoveDecel(this);
+                clampAnimMove(this);
             }
             if (field3C4 > 120.0f) {
                 field3C4 = 120.0f;
@@ -2406,6 +2264,9 @@ void CActParamAnim::stepAnimFrame() {
     }
 }
 
+// The tuning constants stay named sdata2 labels until steerAnimHead stops
+// pulling 0.7071 into the pool ahead of this function (see
+// docs/orchestrator_followups.md, steerAnimHead helper calls).
 int CActParamAnim::initAnimBlendVectors(const ml::CVec3* a, const ml::CVec3* b) {
     return ScnRes_ResolveGroundHeight((void*)a, (void*)b, this->field4A8, 0, 0, 0,
                   lbl_eu_80665EB8, lbl_eu_80665F6C, lbl_eu_80665F3C,
@@ -2631,7 +2492,7 @@ extern "C" void* getAnimModelId(void* self) {
 }
 
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b) {
-    return lbl_eu_80665ED0 * nw4r::math::Atan2FIdx(a, b);
+    return 0.02454369328916073f * nw4r::math::Atan2FIdx(a, b);
 }
 
 extern "C" void setAnimCount(void* self, u32 value) {
@@ -2681,7 +2542,7 @@ extern "C" void setActiveBit(CActParamAnim* self, u32 param) {
 
 
 extern "C" f32 getAnimMinSpeed() {
-    return lbl_eu_80665ECC;
+    return 0.1f;
 }
 
 extern "C" u32 getAnimTick(ActParamData388* obj) {
@@ -2736,22 +2597,17 @@ extern "C" void pushAnimNode(CActParamAnim* self) {
 }
 
 extern "C" void startAnimModeA2(CActParamAnim* self) {
-    u32 v = self->field0C;
-    float f = lbl_eu_80665F18;
-    *(volatile u32*)&self->field4A8 = 0x44A05;
-    *(volatile float*)&self->field484 = f;
-    self->field0C = v | 0x00800000;
+    self->field4A8 = 0x44A05;
+    self->field484 = 0.3f;
+    self->field0C |= 0x800000;
 }
 
-inline void storeAnimRate(CActParamAnim* s, f32 f) { s->field484 = f; }
 extern "C" void startAnimModeB(CActParamAnim* self) {
-    float f = lbl_eu_80665F18;
-    *(volatile u32*)&self->field4A8 = 0x44A09;
-    *(volatile float*)&self->field484 = f;
+    self->field4A8 = 0x44A09;
+    self->field484 = 0.3f;
 }
 
 extern "C" void startAnimModeC(CActParamAnim* self) {
-    float f = lbl_eu_80665F18;
-    *(volatile u32*)&self->field4A8 = 0x44A11;
-    *(volatile float*)&self->field484 = f;
+    self->field4A8 = 0x44A11;
+    self->field484 = 0.3f;
 }

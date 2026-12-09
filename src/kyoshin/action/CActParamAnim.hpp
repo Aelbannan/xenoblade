@@ -6,6 +6,7 @@
 #include "kyoshin/action/CActParamData.hpp"
 
 #include "monolib/math/CVec3.hpp"  // ml::CVec3 for alignAnimQuat (same-TU helper)
+#include "monolib/math/CAttrTransform.hpp"
 #include "monolib/math/CQuat.hpp"
 #include "monolib/math/FloatUtils.hpp"  // H3 label-owner decl (ml::epsilon)
 
@@ -431,18 +432,11 @@ extern "C" void switchSubAnim(CActParamAnim* self, u32 a, u32 b, u32 c, u32 d);
 extern "C" void updateLeafDist(CActParamAnim* self);
 extern "C" u32 ScnRes_ResolveGroundHeight(void* a, void* b, u32 c, u32 d, u32 e, u32 f,
                               f32 g, f32 h, f32 i, f32 j, f32 k);
-extern "C" {
-extern float lbl_eu_80665ECC;
-extern float lbl_eu_80665ED0; // atan2 scale (blendAnimHeading)
-}
 extern "C" u8 lbl_eu_80663D4C;
-// sdata2 float constants used by the anim start/setup helpers (f32, loaded
-// via lfs in retail).
+// sdata2 tuning constants passed by initAnimBlendVectors (kept as labels
+// until steerAnimHead's pool residual is fixed).
 extern float lbl_eu_80665EB8;
 extern const float lbl_eu_80665EA0; // const: lets MWCC hoist the sdata2 load like a pool constant (MWCC_REF §SDA hoist)
-extern const float lbl_eu_80665ED8; // fidx scale (makeAxisAngleQ / sinAnimFIdx)
-extern const float lbl_eu_80665F00; // half-angle (makeAxisAngleQ)
-extern float lbl_eu_80665F18;
 extern float lbl_eu_80663D48; // (sdata anim gate, sinit_800539E0 + stepAnimState)
 extern float lbl_eu_80665F3C;
 extern float lbl_eu_80665F6C;
@@ -480,12 +474,16 @@ extern "C" void* writeVec3f(void* out, f32 a, f32 b, f32 c);
 extern "C" void noopAnimQuat(void* q);
 extern "C" void noopAnimVec3(void* q);
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b);
+extern "C" ml::CVec3* normVec3(ml::CVec3* vec);
+extern "C" f32 sinAnimFIdx(f32 angle);
+extern "C" f32 cosAnimFIdx(f32 angle);
+extern "C" f32 getAnimWalkKmh(CActParamAnim* self);
 extern "C" void storeObjVec3(void* dstObj, const f32* srcVec);
 extern "C" void* crossVec3(void* self, const void* a, const void* b);
 extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b);
 extern "C" void makeAxisAngleQ(Quaternion* out, const Vec* axis, f32 angle);
 extern "C" Quaternion* mulQuatSelf(Quaternion* self, const Quaternion* param);
-extern "C" void storeAnimQuat(void* self, void* src);
+extern "C" void storeAnimQuat(ml::CAttrTransform* transform, const ml::CQuat* quat);
 // Global-scope C++ declaration: mangles to the retail symbol getScnHandle__Fv.
 void* getScnHandle();
 int ScnData_FwdBC9A0();

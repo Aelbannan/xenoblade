@@ -210,6 +210,88 @@ public:
     CScrollBar* field_3134;                      // +0x3134 - scrollbar widget
 };
 
+// Layout wrappers embedded in CFloorMap: each pairs a built layout with the
+// arc resource accessor it is built from. They are four distinct classes,
+// each with its own empty out-of-line destructor (retail's four unnamed
+// 0x40 deleting dtors in this TU, each emitted right before the class's
+// first method): retail's CFloorMap::operator= copies every one of them
+// member by member (a trivially-copyable pair would be block-copied), and
+// the -O4,s CMenuMapSelectSC TU still inlines each copy, which it only
+// does for an operator= used exactly once.
+// SetTranslate takes the position by value: every call site copies the
+// shared VEC3 into a per-call stack temp (lwz/stw) before the null test.
+// name-guess: class and method names (retail keeps none of them)
+
+// CFloorMap+0x130: background map layout ("mf03_map01_bg.brlyt").
+class CFloorMapBgLayout {
+public:
+    CFloorMapBgLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
+    ~CFloorMapBgLayout();
+    nw4r::lyt::Layout* GetLayout() {
+        if (mpLayout) {
+            return mpLayout;
+        }
+        return NULL;
+    }
+    void SetTranslate(nw4r::math::VEC3 trans) {
+        if (mpLayout) {
+            mpLayout->GetRootPane()->SetTranslate(trans);
+        }
+    }
+
+    nw4r::lyt::Layout* mpLayout;                 // +0x00
+    nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
+};
+
+// CFloorMap+0x138: per-floor row layout (FloorMap_SetRowTexPalette).
+class CFloorMapRowLayout {
+public:
+    CFloorMapRowLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
+    ~CFloorMapRowLayout();
+    void SetTranslate(nw4r::math::VEC3 trans) {
+        if (mpLayout) {
+            mpLayout->GetRootPane()->SetTranslate(trans);
+        }
+    }
+
+    nw4r::lyt::Layout* mpLayout;                 // +0x00
+    nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
+};
+
+// CFloorMap+0x140: marker layout ("mf03_map01_mask.brlyt"), the object
+// FloorMap_PickMarkerRow and the marker placement work on: +0x08 is the
+// pane whose FindPaneByName resolves the row-marker pane names, +0x0C the
+// current map-row id.
+class CFloorMapMarkerLayout {
+public:
+    CFloorMapMarkerLayout() : mpLayout(NULL), mpArcResAcc(NULL), pane(NULL), field_0C(0) {}
+    ~CFloorMapMarkerLayout();
+    // SYS_iconlist icon picture named paneName, placed at (x, y), shown at
+    // 0.8 scale. Retail passes this even though the body never reads it.
+    void* CreateMarkerPicture(u32 iconId, f32 x, f32 y, u32 color, const char* paneName);
+    void SetTranslate(nw4r::math::VEC3 trans) {
+        if (mpLayout) {
+            mpLayout->GetRootPane()->SetTranslate(trans);
+        }
+    }
+
+    nw4r::lyt::Layout* mpLayout;                 // +0x00
+    nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
+    nw4r::lyt::Pane* pane;                       // +0x08
+    u8 field_0C;                                 // +0x0C - current map-row id
+};
+
+// CFloorMap+0x3334: base window layout ("mf03_map01_win01.brlyt",
+// FloorMap_BuildLayoutBaseArc).
+class CFloorMapWinLayout {
+public:
+    CFloorMapWinLayout() : mpLayout(NULL), mpArcResAcc(NULL) {}
+    ~CFloorMapWinLayout();
+
+    nw4r::lyt::Layout* mpLayout;                 // +0x00
+    nw4r::lyt::ArcResourceAccessor* mpArcResAcc; // +0x04
+};
+
 // One 8-byte slot of the 20-entry layout array at CFloorMap+0x150: the
 // loaded layout plus the truncated world-y of the row marker written by
 // FloorMap_RefreshLayoutBlock.
@@ -233,6 +315,13 @@ public:
         }
     }
     ~CFloorMapLayoutBlock();
+    void SetTranslate(nw4r::math::VEC3 trans) {
+        if (slots[0].layout) {
+            for (u8 i = 0; i < count; i++) {
+                slots[i].layout->GetRootPane()->SetTranslate(trans);
+            }
+        }
+    }
     CFloorMapLayoutSlot slots[20];            // +0x00..0x9F
     u8 count;                                 // +0xA0
     nw4r::lyt::ArcResourceAccessor* accessor; // +0xA4
@@ -288,21 +377,25 @@ public:
     CCur18 mCursorA0;                        // 0xA0-0xB7
     CSysWin mSysWinB8;                       // 0xB8-0xF3
     CSysWin mSysWinF4;                       // 0xF4-0x12F
-    u32 layout_130;                          // 0x130
-    u32 field_134;                           // 0x134 - ArcResourceAccessor for layout_130
-    u32 layout_138;                          // 0x138
-    u32 field_13C;                           // 0x13C - ArcResourceAccessor for layout_138
-    u32 layout_140;                          // 0x140
-    u32 field_144;                           // 0x144 - ArcResourceAccessor for layout_140
-    u32 field_148;                           // 0x148 - base row-marker pane (build temp)
-    u8 field_14C;                            // 0x14C
+    CFloorMapBgLayout mBgLayout;             // 0x130
+    CFloorMapRowLayout mRowLayout;           // 0x138
+    CFloorMapMarkerLayout mMarkerLayout;      // 0x140-0x14F
     CFloorMapLayoutBlock mLayoutBlock;       // 0x150-0x1FB
     CFloorMapCursor mCursor;                 // 0x1FC-0x3333
-    u32 layout_3334;                         // 0x3334
-    u32 field_3338;                          // 0x3338 - ArcResourceAccessor for layout_3334
+    CFloorMapWinLayout mBaseLayout;          // 0x3334
     bool field_333C;                         // 0x333C
     CFloorMapBufTimer mBufTimer;             // 0x3340
     void SetMapTable(u8 id);
+
+    // Push the current map position into every map layout's root pane.
+    // name-guess: CFloorMap::SetLayoutTranslate
+    void SetLayoutTranslate() {
+        nw4r::math::VEC3 trans(pos_x_44, pos_y_48, 0.0f);
+        mBgLayout.SetTranslate(trans);
+        mRowLayout.SetTranslate(trans);
+        mMarkerLayout.SetTranslate(trans);
+        mLayoutBlock.SetTranslate(trans);
+    }
 
     // name-guess: retail EU/US carry no names for these CFloorMap methods
     // (JP names only the ctor/dtor/OnFileEvent); called on the embedded
@@ -357,28 +450,19 @@ public:
 
 // Same-TU helper definitions used by CFloorMap::OnFileEvent (retail flat
 // names; the extern "C" declaration fixes the definition linkage).
-struct CFloorMapLayoutData0;
-struct CFloorMapRowList;
-extern "C" void FloorMap_BuildLayoutBaseArc(CFloorMapLayoutData0*);
+extern "C" void FloorMap_BuildLayoutBaseArc(CFloorMapWinLayout*);
 extern "C" void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock*);
 extern "C" u8 FloorMap_FindFloorRow(void*);
 extern "C" void FloorMap_ResolveMapPos(void*, void*);
 extern "C" void FloorMap_ReloadMarkerPanes(void*, u8, u32, f32);
-extern "C" void FloorMap_PlaceFloorMarker(CFloorMapFull* self, u32 idx);
-extern "C" void FloorMap_SetRowTexPalette(CFloorMapRowList*, void*, u32, u32, u32);
+extern "C" void FloorMap_PlaceFloorMarker(CFloorMapMarkerLayout* self, u32 idx);
+extern "C" void FloorMap_SetRowTexPalette(CFloorMapRowLayout*, void*, u32, u32, u32);
 
 
 // ============================================================================
 // Sub-object layouts (from retail field analysis)
 // ============================================================================
 
-// Layout-init view for FloorMap_BuildLayoutBaseArc: layout pointer at +0x00 with the arc
-// resource accessor right behind it at +0x04 (buildLayout takes
-// &layout/accessor pair, then GetRootPane reads layout+0x10).
-struct CFloorMapLayoutData0 {
-    nw4r::lyt::Layout* layout;                // +0x00
-    nw4r::lyt::ArcResourceAccessor* accessor; // +0x04
-};
 
 // 0x30C-stride floor-name entry written by FloorMap_RefreshFloorRows (base at
 // cursor + fi*0x30C): the floor-id/name fields sit at +0x10..+0x17 (the
@@ -451,24 +535,10 @@ struct CFloorMapPaneTransXYZ {
     f32 trans34; // +0x34
 };
 
-// View of the layout-slot block passed to FloorMap_PickMarkerRow (the address of
-// CFloorMap::mLayout140): +0x00 is the map Layout*, +0x08 the pane whose
-// FindPaneByName resolves the row-marker pane names. +0x0C holds the
-// current map-row id (read by FloorMap_PlaceMarkers's marker merge loop).
-struct CFloorMapLayoutSlots {
-    nw4r::lyt::Layout* layout; // +0x00
-    u32 _04;                   // +0x04
-    nw4r::lyt::Pane* pane;     // +0x08
-    u8 field_0C;               // +0x0C - current map-row id
-};
 
 // (CCur18 cursors dispatch through CBaseCur::initLayout/cleanup/
 // setRootPaneTranslate at +0x08/+0x0C/+0x10; see kyoshin/CBaseCur.hpp.)
 
-// Object used by FloorMap_SetRowTexPalette (row-visibility update); only +0x00 is used.
-struct CFloorMapRowList {
-    nw4r::lyt::Layout* mData; // +0x00
-};
 
 // Per-frame widget updates (retail-unmangled C-linkage names; declared in
 // COption.hpp / CItemBoxGrid.hpp / CMapSel.hpp under the same extern "C").
@@ -539,7 +609,7 @@ extern "C" void* prepareReslistArg(int);
 void* getReslistBC8();
 void* getReslistB68();
 void* CPartsChange_GetLandmarkTable();
-extern "C" void bdatGetPosXYZ(float*, int = 0);
+extern "C" void bdatGetPosXYZ(ml::CVec3* out, int row);
 
 // C-linkage UI helper imports. buildLayout/bindLayoutAnimTransform keep their retail
 // mangled names through MWCC's natural C++ mangling; the flat-named helpers
@@ -557,17 +627,16 @@ extern "C" void FloorMap_RefreshCursorRows(void*);
 // unmangled). playUISound keeps C++ linkage so MWCC emits the retail
 // mangled name playUISound__FUl.
 extern "C" u32 FloorMap_PickMarkerRow(void*);
-extern "C" void FloorMap_PlaceMarkersB(CFloorMapLayoutSlots*);
+extern "C" void FloorMap_PlaceMarkersB(CFloorMapMarkerLayout*);
 extern "C" void FloorMap_PlacePlayerMarkerScaled(CFloorMapFull*);
 extern "C" void FloorMap_PlacePlayerMarker(void*);
 extern "C" void FloorMap_PlaceWorldMarker(void*);
 extern "C" void FloorMap_PlaceLandmarks(void*);
-extern "C" void FloorMap_PlaceTypedMarkers(CFloorMapLayoutSlots*);
+extern "C" void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout*);
 extern "C" void FloorMap_PlaceMarkers(void*);
-extern "C" void FloorMap_PlaceMarkersD(CFloorMapLayoutSlots*);
-extern "C" void FloorMap_PlaceMarkersC(CFloorMapLayoutSlots*);
+extern "C" void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout*);
+extern "C" void FloorMap_PlaceMarkersC(CFloorMapMarkerLayout*);
 // C linkage so the same-TU definition emits the retail plain name.
-extern "C" void* FloorMap_CreateMarkerPicture(void*, const char*, f32, f32, void*, const char*);
 extern "C" void FloorMap_SetCursorState(void*, u16);
 extern "C" void FloorMap_CursorUp(void*);
 extern "C" void FloorMap_AccumPaneTranslate(nw4r::math::VEC3*, void*, nw4r::lyt::Pane*);

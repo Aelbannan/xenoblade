@@ -11,12 +11,12 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 7001 |
+| extern "C" (total lines) | 7000 |
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
-| extern "C" definitions (forced names) | 1656 |
-| `self`/register-style params | 8100 |
-| `void*` (params + locals) | 6006 |
-| raw pointer offset arithmetic | 1815 |
+| extern "C" definitions (forced names) | 1655 |
+| `self`/register-style params | 8089 |
+| `void*` (params + locals) | 6001 |
+| raw pointer offset arithmetic | 1814 |
 | deref-through-cast arithmetic | 301 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4213 | 539476 |
-| accepted but dirty | 3626 | 552952 |
-| accepted, body unlocated | 3672 | 310900 |
+| accepted but dirty | 3625 | 552888 |
+| accepted, body unlocated | 3673 | 310964 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,9 +58,9 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2198 |
-| void* | 1352 |
-| extC-def | 1040 |
+| self | 2197 |
+| void* | 1351 |
+| extC-def | 1039 |
 | extC-decl | 241 |
 | goto | 212 |
 | ptr-arith | 159 |
@@ -93,11 +93,11 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3168  |  inside accepted functions: **517**  |  unmatched: 2651
+- expression sites: 3167  |  inside accepted functions: **517**  |  unmatched: 2650
 
 | expression shape | sites | accepted |
 |---|---|---|
-| `cast_byte_ptr_arith` | 1442 | 248 |
+| `cast_byte_ptr_arith` | 1441 | 248 |
 | `ptr_offset_deref` | 651 | 90 |
 | `cast_byte_offset_deref` | 448 | 69 |
 | `subscript_on_cast` | 305 | 37 |
@@ -393,7 +393,7 @@ Top TUs by view debt:
 | src/kyoshin/CErrMes.cpp | 2 | 1 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFade.cpp | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CFloorMap.cpp | 7 | 1 | 44 | 58 | 11 | 5 | 0 | 0 | 21 | 0 | 0 | 0 | 75 | 8 |
+| src/kyoshin/CFloorMap.cpp | 7 | 0 | 33 | 53 | 10 | 5 | 0 | 0 | 21 | 0 | 0 | 0 | 74 | 8 |
 | src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 3 | 127 | 14 | 6 | 0 | 0 | 45 | 0 | 0 | 0 | 24 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 1 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 1 | 162 | 45 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 78 | 0 |
@@ -3316,15 +3316,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_insn_shim": 0,
   "deref_arith": 5,
   "extern_c_nonlbl_decl": 7,
-  "extern_c_nonlbl_def": 1,
   "goto_count": 21,
   "init_side_effect": 0,
-  "ptr_arith": 11,
-  "ptr_sites": 75,
+  "ptr_arith": 10,
+  "ptr_sites": 74,
   "ptr_sites_accepted": 8,
   "schedule_pragma": 0,
-  "self_params": 44,
-  "void_ptr": 58
+  "self_params": 33,
+  "void_ptr": 53
  },
  "src/kyoshin/CGame.cpp": {
   "asm_insn_shim": 0,

@@ -1372,3 +1372,14 @@ What stage 3 leaves, and why:
   declaration and store orders, a direct field copy, a struct copy, int/u32 locals and an inline
   setter. Landed as `lost:loadReloadInfo` (net +1: seedReloadTmr and updateReloadTypeState gained). Open residual.
 - The class TU (CfResReloadImpl.cpp) still needs GC/3.0a5.2: under Wii, getReloadAttrId stops matching.
+
+## CActParamAnim steerAnimHead helper calls (2026-12-09)
+
+- Retail `steerAnimHead` (0x86c) calls every same-TU helper out of line (wrapAnglePi ×12,
+  getTurnTarget ×14, testFlagMask, clearFlagMask, safeFSqrt ×4). startAnimSlot, stepAnimFrame and the
+  startAnimDual gates in the same TU inline those helpers. With `-inline auto` ours inlines all of them
+  (0x101c).
+- Tried: unit-wide `-inline noauto` (startAnimDual gates and other functions lose ✓) and a per-function
+  `#pragma dont_inline` (0x918, 78%, no other change). The land gate bans the pragma (`ban:pragma`,
+  noinline smell), so nothing landed. A likely cause is MWCC's auto-inline size budget being used up by
+  the time steerAnimHead is compiled (retail definition order or bigger bodies before it). Open residual.

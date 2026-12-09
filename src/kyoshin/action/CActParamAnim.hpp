@@ -284,37 +284,9 @@ public:
     // Legacy non-virtual wrappers (kept for compatibility, now virtual above)
 
     // Converted free functions → members (non-virtual helpers)
-    void* getChild();
-    float getBlendWeight();
-    int checkFlag(int mask);
-    void* getOwner();
     float getScale();
-    void updateSubAnim();
-    void setOwner(int val);
-    float getAnimSpeed() const;
-    void copyVec3To3C0(const float* src);
-    void setVec3Y(float val);
-    int checkAnimFlag();
-    void callObjUpdate();
-    int callObjFunc(void* param);
-    void* getNextChainObj();
-    void setBlendFlag(int param);
-    void* getModelObj();
     int checkRenderFlag();
-    void setAnimCounter(int value);
-    void* getEffObj();
-    void clearEffObj();
-    void resetVec3Y();
-    void setActiveFlag(s32 param);
-    void startAnimA();
-    void startAnimA2();
-    void startAnimB();
-    void startAnimC();
-    void stopAnim();
-    float getParamFloat();
     float getField10();
-    void mulVec3Y(float param_2);
-    int getChainInt();
 public:
     // Real retail layout. The whole state block is part of CActParamAnim;
     // derived classes add only their own tail at +0x4E8.

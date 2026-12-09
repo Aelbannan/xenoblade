@@ -483,59 +483,6 @@ struct CItemBoxDetailRec {
     CItemBoxDetailBody body;
 };
 
-// Six per-slot equip s16 values staged from the lookup record inside the
-// renderItemBoxKind3 slot loop ([0] = record+0x26 field, [1..5] = +0x1c..+0x24).
-union CItemBoxSlotVals {
-    struct {
-        s16 v26;
-        s16 v1C;
-        s16 v1E;
-        s16 v20;
-        s16 v22;
-        s16 v24;
-    };
-    s16 s[6];
-};
-
-
-// 0xA0-byte label record written by buildItemBox2NameRec and consumed by
-// renderItemBox2Kind3 (CItemBoxNameRecord2 minus its unused 4-byte tail).
-struct CItemBoxInfo2LabelRec {
-    u32 count;       // 0x00
-    char* str;       // 0x04 - pane text pointer for the fixed label
-    char name[0x10]; // 0x08..0x17 (name[0] checked against '0', used as %s)
-    u8 e0;           // 0x18 equip-state flag
-    u8 e1;           // 0x19
-    u8 _1A[2];
-    u32 color;       // 0x1C
-    char text[0x20]; // 0x20
-    u8 _40[0x60];    // 0x40..0x9F
-};
-
-// Per-slot equip-value entry staged in renderItemBox2Kind3: the table handle pair
-// comes from two .sdata2 constants, the six s16 values from the slot's item
-// table record.
-struct CItemBoxSlotEntry {
-    u32 tbl;       // 0x00
-    u16 h;         // 0x04
-    u8 _06[2];
-    s16 vals[6];   // 0x08..0x13 ([0] = +0x26 field, [1..5] = +0x1c..+0x24)
-};
-
-// Six-byte equip-slot kind table {2,4,5,6,7,8} staged once before the slot
-// loops of renderItemBoxKind3/renderItemBox2Kind3 (MWCC pools the initializer
-// in .sdata2 and copies it as a word + halfword).
-// Packed to its 6 bytes so the pooled initializer keeps 4-byte alignment.
-#pragma pack(push, 2)
-union CItemBoxTagStage {
-    u8 kinds[6];
-    struct {
-        u32 tbl;
-        u16 h;
-    };
-};
-#pragma pack(pop)
-
 // POD (ctor-less) 8-byte colours used by refreshItemBox2SlotRows: the s16 view builds
 // the alpha-only defaults with individual halfword stores, the u32 view lets
 // the selected-item pair move as word loads/stores (retail stw/lwz shape).
@@ -546,21 +493,7 @@ struct CItemBoxColorBlock {
     u32 w[2];
 };
 
-// Halfword/word dual view of one 8-byte colour: built via the s16 members,
-// moved as whole words (retail lwz/stw shape).
-union CItemBoxColorAny {
-    CItemBoxColorRaw c;
-    CItemBoxColorBlock w;
-};
-// 0x10-byte POD vertex-colour quad built per-slot in renderItemBoxKind3 from
-// info+0x9C..0xA8 and consumed pairwise by setItemBoxVtxColor.
-struct CItemBoxVertexColors {
-    u32 w[4];
-};
-
- // Pane/material vertex-colour getter (flat retail symbol; returns in r3:r4).
-
-
+// 0x24-byte slot record built by the slot-list builders (consumed by the slot-list
 // renderers): count byte, string pointer, per-slot text pointers, a 4-byte
 // gap, per-slot byte values, and a tail whose byte 1 doubles as the build
 // counter. Whole-struct copies of this size compile to the retail mtctr

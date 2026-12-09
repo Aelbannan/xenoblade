@@ -912,45 +912,32 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
     // Declaration order follows the retail frame layout (high -> low):
     // staged colour temps > copied record > FixStr storage > source record >
     // pane-name buffers.
-    CItemBoxColorBlock selB;
-    CItemBoxColorBlock selA;
     CItemBoxCompRecord local = BuildCmpRecord((void*)(u32)arg2);
-    // Layout-compatible POD stand-in for ml::FixStr<32>: the format() calls
-    // cast its address inline so no FixStr pointer web stays live across the
-    // lookup calls (retail touches the buffer purely through sp offsets).
-    struct {
-        char mString[0x20];
-        u32 mLength;
-    } text;
+    ml::FixStr<32> text;
     char paneName[0x20];
     char label[0x20];
-    // Raw-storage binding: retail inlines the bool-ctor clear as bare stb/stw
-    // stores; format() is invoked through a cast so no reference web occupies
-    // a register.
-    text.mString[0] = 0;
-    text.mLength = 0;
     // NOTE (open item): spelling the label-pool base inline at every use
     // re-anchors it MORE than retail (which uses r19/r19/r28) and regressed
     // the diff; one cached base pointer is the closest shape tried so far.
     char* lbl = BdatTouchStringCell("MNU_item", "name", 0xb);
-    ((ml::FixStr<32>*)&text)->format("%d%s%d", local.s2C, lbl, local.s2E);
+    text.format("%d%s%d", local.s2C, lbl, local.s2E);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value02", text.mString, 0);
-    setLayoutTextBoxNumber((nw4r::lyt::Layout*)mpLayout, "txt_value08", (u8)local.s30);
-    setLayoutTextBoxNumber((nw4r::lyt::Layout*)mpLayout, "txt_value09", (u8)local.s32);
+    setLayoutTextBoxNumber((nw4r::lyt::Layout*)mpLayout, "txt_value08", local.s30);
+    setLayoutTextBoxNumber((nw4r::lyt::Layout*)mpLayout, "txt_value09", local.s32);
     char* str7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
     char* str80 = BdatTouchStringCell("MNU_item", "name", 0x80);
     if (local.s34 != 0) {
-        ((ml::FixStr<32>*)&text)->format("%s%d%s", str7f, str80, local.s34);
+        text.format("%s%d%s", str7f, local.s34, str80);
     } else {
-        ((ml::FixStr<32>*)&text)->format("%d%s", local.s34, str80);
+        text.format("%d%s", local.s34, str80);
     }
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value04", text.mString, 0);
     str7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
     str80 = BdatTouchStringCell("MNU_item", "name", 0x80);
     if (local.s3C != 0) {
-        ((ml::FixStr<32>*)&text)->format("%s%d%s", str7f, str80, local.s3C);
+        text.format("%s%d%s", str7f, local.s3C, str80);
     } else {
-        ((ml::FixStr<32>*)&text)->format("%d%s", local.s3C, str80);
+        text.format("%d%s", local.s3C, str80);
     }
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value07", text.mString, 0);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value22", "", 0);
@@ -962,66 +949,29 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)mpLayout, "txt_para08", &itemBoxInfo_slotLabelTop, &itemBoxInfo_slotLabelBottom);
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)mpLayout, "txt_para22", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
     PaneMatSetTevColorsByName((nw4r::lyt::Layout*)mpLayout, "txt_para23", &itemBoxInfo_slotValueTop, &itemBoxInfo_slotValueBottom);
-    u32 playerIdx = (arg4 >> 16) & 0xFF;
-    // Hoisted halves: MWCC materializes these once (lis) and rebuilds each
-    // constant at its use site with a single addi.
-    u32 darkBase = 0x77770000;
-    u32 tagHi = 0x74690000;
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u8 flag = local.flags[0][(u8)i];
-        u32 color = darkBase + 0x77ff;  // 0x777777ff
+        u32 color = 0x777777FF;
         if (flag != 0) color = 0xFFFFFFFF;
         sprintf(paneName, "pic_pc%02d", (u8)i + 1);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, paneName, color);
-        // Default vertex colours carry data only in the alpha channel
-        // (this+0xA2 / this+0xAA); the selected-slot pair comes from
-        // this+0x9C/0xA4 when the slot is active.
-        s16 vA2 = mColorA.s[3];
-        s16 vAA = mColorB.s[3];
-        // Loop-scope slots descend: args (sp+0x18) > defA2 (sp+0x10) >
-        // defAA (sp+0x08); POD types keep the builds as bare halfword stores.
-        u32 args[4];
-        CItemBoxColorRaw defA2;
-        CItemBoxColorRaw defAA;
-        defA2.b = 0;
-        defA2.g = 0;
-        defA2.r = 0;
-        defA2.a = vA2;
-        defAA.b = 0;
-        defAA.g = 0;
-        defAA.r = 0;
-        defAA.a = vAA;
-        args[0] = 0;
-        args[1] = 0;
-        args[2] = 0;
-        args[3] = 0;
-        // Selected colour is staged through the named temp then reloaded into
-        // the sprintf argument block (retail stores to sp+0xf8/sp+0x100 first).
-        if (flag != 0) {
-            selA.w[0] = mColorA.w[0];
-            selA.w[1] = mColorA.w[1];
-        } else {
-            selA.w[0] = *(u32*)&defA2.r;
-            selA.w[1] = *(u32*)&defA2.a;
-        }
-        args[0] = selA.w[0];
-        args[1] = selA.w[1];
-        if (flag != 0) {
-            selB.w[0] = mColorB.w[0];
-            selB.w[1] = mColorB.w[1];
-        } else {
-            selB.w[0] = *(u32*)&defAA.r;
-            selB.w[1] = *(u32*)&defAA.a;
-        }
-        args[2] = selB.w[0];
-        args[3] = selB.w[1];
-        sprintf(paneName, "pic_pcbs%02d", (u8)i + 1, args[0], args[1], args[2], args[3]);
-        nw4r::lyt::Pane* pane =
-            mpLayout->GetRootPane()->FindPaneByName(paneName, true);
+        // Unselected rows keep only the alpha of the highlight colours.
+        CItemBoxQuadColorView dimA;
+        dimA.s[0] = dimA.s[1] = dimA.s[2] = 0;
+        dimA.s[3] = mColorA.s[3];
+        CItemBoxQuadColorView dimB;
+        dimB.s[0] = dimB.s[1] = dimB.s[2] = 0;
+        dimB.s[3] = mColorB.s[3];
+        CItemBoxQuadColorView colors[2] = {
+            flag ? mColorA : dimA,
+            flag ? mColorB : dimB,
+        };
+        sprintf(paneName, "pic_pcbs%02d", (u8)i + 1);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(paneName, true);
         if (pane != NULL) {
             void* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, (u8*)args + (u8)j * 8);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
             }
         }
         if (flag != 0 && arg3 != NULL) {
@@ -1032,14 +982,15 @@ void CItemBoxInfo::RenderKind2(u16 arg2, void* arg3, u32 arg4) {
                 void* item = CItem_kindPtr(2, ((CItemBoxCharEntry*)member)->slotIds[5]);
                 if (item != NULL && *(u32*)item != 0 && arg3 == item) {
                     sprintf(label, "pic_eq%02d", (u8)i + 1);
+                    u8 otherSlot = (u8)GetCollectedFlagByte((arg4 >> 8) & 0xFF);
                     u32 tex;
-                    if (slot == (u8)GetCollectedFlagByte(playerIdx)) {
-                        tex = (u32)mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq01.tpl", NULL);
+                    if ((s32)slot == (s32)otherSlot) {
+                        tex = (u32)mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq01.tpl", NULL);
                     } else {
-                        tex = (u32)mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_reg00_eq00.tpl", NULL);
+                        tex = (u32)mArcResAcc->GetResource(0x74696D67, "mf00_reg00_eq00.tpl", NULL);
                     }
                     if (tex == 0) {
-                        tex = (u32)mArcResAcc->GetResource(tagHi + 0x6d67, "mf00_com00_dmy.tpl", NULL);
+                        tex = (u32)mArcResAcc->GetResource(0x74696D67, "mf00_com00_dmy.tpl", NULL);
                     }
                     if (tex != 0) {
                         PaneSetTexPaletteByName((nw4r::lyt::Layout*)mpLayout, (const char*)label, (TPLPalette*)tex);
@@ -1203,7 +1154,7 @@ void CItemBoxInfo::RenderDetail(u32 itemId, void* record, u32 arg4) {
 // table, equipped gear via the sub-record); with no record it shows the plain
 // item-name list. Ends by stamping the per-slot data into info.
 void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
-    ml::FixStr<32> text(true);
+    ml::FixStr<32> text;
     ClearTripleRows();
     char buf[0x20];
     char buf2[0x20];
@@ -1500,143 +1451,105 @@ void CItemBoxInfo::RenderKind3(u16 arg2, void* arg3, u32 arg4) {
     ClearQuadTexts();
     ResetRowPanes();
     CItemBoxNameRecord rec = BuildNameRec((void*)(u32)arg2, arg3);
-    // The record must be copy-INITIALIZED from the by-value return: MWCC
-    // builds the result in a temp and emits the retail mtctr 8-byte-pair
-    // copy loop into rec.
-    char textStorage[sizeof(ml::FixStr<32>)];
-    ml::FixStr<32>& caption = *reinterpret_cast<ml::FixStr<32>*>(textStorage);
     nw4r::math::_VEC3 pos;
-    CItemBoxVertexColors cols;
-    CItemBoxSlotVals vals;
-    nw4r::math::_VEC3 tmp;
-    CItemBoxTagStage cur;
-
 
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value50", (char*)rec.str, 0);
-
-    caption.mString[0] = 0;
-    caption.mLength = 0;
-    void* item = NULL;
-    if (arg3 != NULL) {
-        item = arg3;
-    }
-    if (rec.name[0] == 0x30) {
+    ml::FixStr<32> caption;
+    if ((s8)rec.name[0] == 0x30) {
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value51", "", 0);
     } else {
         if (rec.e0 != 0) {
-            // Flag values 3/4 pick a count-formatted caption label.
-            if ((u32)(rec.e0 - 3) <= 1) {
-                char* label = BdatTouchStringCell("MNU_item", "name", 0x21);
-                caption.format("%s%s", &rec.name[0], label);
+            if (rec.e0 >= 3 && rec.e0 <= 4) {
+                caption.format("%s%s", rec.name, BdatTouchStringCell("MNU_item", "name", 0x21));
             } else {
-                caption.format("%s ", &rec.name[0]);
+                caption.format("%s ", rec.name);
             }
         } else {
-            caption.format("%s ", &rec.name[0]);
+            caption.format("%s ", rec.name);
         }
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value51", caption.mString, 0);
     }
 
-    // Ternaries kept inline at their use sites so the results stay in the
-    // ABI return register instead of living across the whole state!=4 block.
-    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_para51",
-                  (arg3 != NULL)
-                      ? CItem_initItemImplInstances((CItemData*)item)->vf20((CItemData*)item)
-                      : BuildItemNameStr(arg2),
-                  0);
+    // Candidate item name (via the item vtable) or the raw item-name lookup.
+    void* item = arg3 != NULL ? arg3 : NULL;
+    char* txt;
+    if (arg3 != NULL) {
+        txt = (char*)CItem_initItemImplInstances((CItemData*)item)->vf20((CItemData*)item);
+    } else {
+        txt = BuildItemNameStr(arg2);
+    }
+    LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_para51", txt, 0);
 
     if (mKind != 4) {
-        nw4r::lyt::Pane* pane =
-            mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
-        nw4r::lyt::Pane* pane2 =
-            mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
-        ScalePaneWorldPos((nw4r::math::VEC3*)((nw4r::math::_VEC3*)&pos), pane, pane2,
-                      mpLayout->GetRootPane());
-
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_para51", true);
+        nw4r::lyt::Pane* pane2 = mpLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
+        ScalePaneWorldPos((nw4r::math::VEC3*)&pos, pane, pane2, mpLayout->GetRootPane());
         *(s16*)&mPage.mItemIds[0] = (arg3 != NULL)
             ? CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item)
             : BdatGetItemId(arg2);
         mPage.mBytesA8[0] = (arg3 != NULL) ? 3 : 9;
-        mPage.mBytesB4[0] = (u8)((arg3 != NULL)
+        mPage.mBytesB4[0] = (arg3 != NULL)
             ? (u16)CItem_initItemImplInstances((CItemData*)item)->vf08((CItemData*)item)
+            : 0;
+        mPage.SetValue(0, (arg3 != NULL)
+            ? CItem_initItemImplInstances((CItemData*)item)->vf90((CItemData*)item)
             : 0);
-        mPage.SetValue(0, (s16)((arg3 != NULL)
-                            ? (s16)CItem_initItemImplInstances((CItemData*)item)->vf90((CItemData*)item)
-                            : 0));
-        // Field-wise copy: retail expands this as three lwz/stw word pairs
-        // (a whole-struct assign emits an out-of-line __as__ call).
-        tmp.x = pos.x;
-        tmp.y = pos.y;
-        tmp.z = pos.z;
+        nw4r::math::_VEC3 tmp = pos;
         copyVEC3(&mPage.mPos[0], &tmp);
     }
 
-    u16 cat2 = (arg3 != NULL)
-        ? CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item)
-        : BdatGetItemId(arg2);
-    u8 rows = (u8)BdatGetU8Direct((const void*)((u32)(&::cf::CfBdat::spBtlSkillListFileData)[cat2]), "attach", cat2);
+    u16 cat;
+    if (arg3 != NULL) {
+        cat = (u16)CItem_initItemImplInstances((CItemData*)item)->vf54((CItemData*)item);
+    } else {
+        cat = BdatGetItemId(arg2);
+    }
+    u8 st = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", cat);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_para52",
-                  BdatTouchStringCell("MNU_item", "name", rows + 0x15), 0);
+                             BdatTouchStringCell("MNU_item", "name", (u8)st + 0x15), 0);
 
-    // The slot-kind table initializer is retained by retail; keep the real
-    // local value in the same source position.
-    CItemBoxTagStage stage = { { 2, 4, 5, 6, 7, 8 } };
-    u8 playerByte = (u8)(arg4 >> 16);
-
-    for (u32 i = 0; (u32)(u8)i < (u32)(u8)code80135FDC_getByte_64077(); i++) {
+    for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u32 idx = (u8)i + 1;
-        sprintf(caption.mString, "pic_pc%02d", idx);
+        caption.format("pic_pc%02d", idx);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, caption.mString, -1);
-        cols.w[0] = 0;
-        cols.w[1] = 0;
-        cols.w[2] = 0;
-        cols.w[3] = 0;
-        cols.w[0] = mColorA.w[0];
-        cols.w[1] = mColorA.w[1];
-        cols.w[2] = mColorB.w[0];
-        cols.w[3] = mColorB.w[1];
-        sprintf(caption.mString, "pic_pcbs%02d", idx);
-        nw4r::lyt::Pane* pane =
-            mpLayout->GetRootPane()->FindPaneByName(textStorage, true);
+        CItemBoxQuadColorView colors[2] = { mColorA, mColorB };
+        caption.format("pic_pcbs%02d", idx);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(caption.mString, true);
         if (pane != NULL) {
-            void* colorObj = pane->GetMaterial();
+            void* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(colorObj, j, &cols.w[j * 2]);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
             }
         }
         if (arg3 == NULL) continue;
-        u8 flag = GetCollectedFlagByte(i);
-        if (flag == 0) continue;
-        void* lookup = CtrlObjectParam_GetCharEntry(flag);
-        cur.tbl = ((CItemBoxCharEntry*)lookup)->mBdatTable;
-        cur.h = ((CItemBoxCharEntry*)lookup)->mBdatRow;
-        vals.v26 = ((CItemBoxCharEntry*)lookup)->slotIds[5];
-        vals.v1C = ((CItemBoxCharEntry*)lookup)->slotIds[0];
-        vals.v1E = ((CItemBoxCharEntry*)lookup)->slotIds[1];
-        vals.v20 = ((CItemBoxCharEntry*)lookup)->slotIds[2];
-        vals.v22 = ((CItemBoxCharEntry*)lookup)->slotIds[3];
-        vals.v24 = ((CItemBoxCharEntry*)lookup)->slotIds[4];
-        for (u32 k = 0; k < 6; k++) {
-            void* hit = CItem_kindPtr(((u8*)&cur)[k], vals.s[k]);
-            if (hit == NULL || *(u32*)hit == 0) continue;
-            u8 n = CItem_initItemImplInstances((CItemData*)hit)->vf30((CItemData*)hit);
-            for (u32 m = 0; (u32)(u8)m < (u32)n; m++) {
-                s16 v40 = CItem_initItemImplInstances((CItemData*)hit)->vf40((CItemData*)hit, m);
-                void* rec3 = CItem_kindPtr(3, v40);
-                if (rec3 == NULL || *(u32*)rec3 == 0 || rec3 != arg3) continue;
-                sprintf(caption.mString, "pic_eq%02d", idx);
-                u8 owner = GetCollectedFlagByte((u32)playerByte);
-                u32 name;
-                if (flag == owner) {
-                    name = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL);
+        int slot = GetCollectedFlagByte((u8)i);
+        if (slot == 0) continue;
+        CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(slot);
+        // Equipment kinds and the member's equipped ids, weapon first.
+        u8 kinds[6] = { 2, 4, 5, 6, 7, 8 };
+        s16 ids[6] = { member->slotIds[5], member->slotIds[0], member->slotIds[1],
+                       member->slotIds[2], member->slotIds[3], member->slotIds[4] };
+        for (u32 j = 0; (u8)j < 6; j++) {
+            void* cand = CItem_kindPtr(kinds[(u8)j], ids[(u8)j]);
+            if (cand == NULL || *(u32*)cand == 0) continue;
+            u8 cnt = CItem_initItemImplInstances((CItemData*)cand)->vf30((CItemData*)cand);
+            for (u32 k = 0; (u8)k < cnt; k++) {
+                s16 itemVal =
+                    CItem_initItemImplInstances((CItemData*)cand)->vf40((CItemData*)cand, (u8)k);
+                void* hit = CItem_kindPtr(3, itemVal);
+                if (hit == NULL || *(u32*)hit == 0 || arg3 != hit) continue;
+                caption.format("pic_eq%02d", idx);
+                u32 tex;
+                if (slot == GetCollectedFlagByte((arg4 >> 8) & 0xFF)) {
+                    tex = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq01.tpl", NULL);
                 } else {
-                    name = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL);
+                    tex = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_reg00_eq00.tpl", NULL);
                 }
-                if (name == 0) {
-                    name = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", NULL);
+                if (tex == 0) {
+                    tex = (u32)mArcResAcc->GetResource(0x74696d67, "mf00_com00_dmy.tpl", NULL);
                 }
-                if (name != 0) {
-                    PaneSetTexPaletteByName((nw4r::lyt::Layout*)mpLayout, (const char*)caption.mString, (TPLPalette*)name);
+                if (tex != 0) {
+                    PaneSetTexPaletteByName((nw4r::lyt::Layout*)mpLayout, caption.mString, (TPLPalette*)tex);
                 }
             }
         }
@@ -4419,7 +4332,7 @@ bool CItemBoxInfo::OnFileEvent(CEventFile* file) {
         // Per-mode caption: modes 0/1 show the owned-item count; mode 3 shows
         // the category name resolved from the selected item id.
         if ((s8)mode <= 1) {
-            ml::FixStr<32> caption(true);
+            ml::FixStr<32> caption;
             caption.format("%d%s", CItemBlock_getPtr20E8(),
                            BdatTouchStringCell("MNU_item", "name", 3));
             LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_gold01_00",
@@ -5276,17 +5189,13 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
     CItemBoxNameRecord vals = BuildNameRec((void*)(u32)arg2, arg3);
     char textBuf[0x20];
     char buf2[0x20];
-    CItemBoxVertexColors cols;
-    CItemBoxSlotEntry entry;
-
-    // Retail materializes the pool base only after the record copy.
 
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value50", (char*)vals.str, 0);
     if ((s8)vals.name[0] == 0x30) {
         LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value51", "", 0);
     } else {
         if (vals.e0 != 0) {
-            if ((u8)(vals.e0 - 3) <= 1) {
+            if (vals.e0 >= 3 && vals.e0 <= 4) {
                 sprintf(textBuf, "%s%s", vals.name,
                         BdatTouchStringCell("MNU_item", "name", 0x21));
             } else {
@@ -5299,13 +5208,11 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
     }
 
     // Candidate item name (via the item vtable) or the raw item-name lookup.
-    void* item;
+    void* item = arg3 != NULL ? arg3 : NULL;
     char* txt;
     if (arg3 != NULL) {
-        item = arg3;
         txt = (char*)CItem_initItemImplInstances((CItemData*)item)->vf20((CItemData*)item);
     } else {
-        item = NULL;
         txt = ((char* (*)(u32))BuildItemNameStr)(arg2);
     }
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_para51", txt, 0);
@@ -5320,43 +5227,29 @@ void CItemBoxInfo2::RenderKind3(u16 arg2, void* arg3, u16 arg4) {
     char* label = BdatTouchStringCell("MNU_item", "name", (u8)st + 0x15);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_para52", label, 0);
 
-    // Table handle pair is loop-invariant: staged once before the loop.
-    CItemBoxTagStage stage = { { 2, 4, 5, 6, 7, 8 } };
     for (u32 i = 0; (u8)i < (u8)code80135FDC_getByte_64077(); i++) {
         u32 idx = (u8)i + 1;
         sprintf(textBuf, "pic_pc%02d", idx);
         PaneSetVtxColorByName((nw4r::lyt::Layout*)mpLayout, textBuf, -1);
-        // Row colour pair: zeroed memberwise, then filled from the this
-        // selection block; passed to sprintf as one 0x10-byte vararg.
-        cols.w[0] = 0; cols.w[1] = 0; cols.w[2] = 0; cols.w[3] = 0;
-        cols.w[0] = mColorA.w[0];
-        cols.w[1] = mColorA.w[1];
-        cols.w[2] = mColorB.w[0];
-        cols.w[3] = mColorB.w[1];
-        sprintf(textBuf, "pic_pcbs%02d", idx, cols);
-        nw4r::lyt::Pane* pane =
-            mpLayout->GetRootPane()->FindPaneByName(textBuf, true);
+        CItemBoxQuadColorView colors[2] = { mColorA, mColorB };
+        sprintf(textBuf, "pic_pcbs%02d", idx);
+        nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName(textBuf, true);
         if (pane != NULL) {
             void* obj = pane->GetMaterial();
             for (u32 j = 0; j < 2; j++) {
-                setItemBoxVtxColor(obj, (u8)j, (u8*)&cols + (u8)j * 8);
+                setItemBoxVtxColor(obj, (u8)j, &colors[(u8)j]);
             }
         }
         if (arg3 == NULL) continue;
-        // Slot tag must resolve; then stage the slot's equip-value record.
         u8 slot = (u8)GetCollectedFlagByte((u8)i);
         if (slot == 0) continue;
-        void* lookup = CtrlObjectParam_GetCharEntry(slot);
-        entry.tbl = stage.tbl;
-        entry.h = stage.h;
-        entry.vals[0] = ((CItemBoxCharEntry*)lookup)->slotIds[5];
-        entry.vals[1] = ((CItemBoxCharEntry*)lookup)->slotIds[0];
-        entry.vals[2] = ((CItemBoxCharEntry*)lookup)->slotIds[1];
-        entry.vals[3] = ((CItemBoxCharEntry*)lookup)->slotIds[2];
-        entry.vals[4] = ((CItemBoxCharEntry*)lookup)->slotIds[3];
-        entry.vals[5] = ((CItemBoxCharEntry*)lookup)->slotIds[4];
+        CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry(slot);
+        // Equipment kinds and the member's equipped ids, weapon first.
+        u8 kinds[6] = { 2, 4, 5, 6, 7, 8 };
+        s16 ids[6] = { member->slotIds[5], member->slotIds[0], member->slotIds[1],
+                       member->slotIds[2], member->slotIds[3], member->slotIds[4] };
         for (u32 j = 0; (u8)j < 6; j++) {
-            void* cand = CItem_kindPtr((u8)j, entry.vals[(u8)j]);
+            void* cand = CItem_kindPtr(kinds[(u8)j], ids[(u8)j]);
             if (cand == NULL || *(u32*)cand == 0) continue;
             u8 cnt = CItem_initItemImplInstances((CItemData*)cand)->vf30((CItemData*)cand);
             for (u32 k = 0; (u8)k < cnt; k++) {
@@ -7254,7 +7147,7 @@ bool CItemBoxInfo2::OnFileEvent(CEventFile* file) {
 
         // Per-mode caption / detail text.
         if (mode == 1 || mode == 2) {
-            ml::FixStr<32> caption(true);
+            ml::FixStr<32> caption;
             caption.format("%d%s", CItemBlock_getPtr20E8(),
                            BdatTouchStringCell("MNU_item", "name", 3));
             LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_gold01_00",

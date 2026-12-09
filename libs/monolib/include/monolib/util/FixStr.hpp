@@ -170,11 +170,13 @@ namespace ml{
     static const int npos = -1;
     };
 
-#pragma dont_inline on
+    // Plain (non-inline) out-of-class definition: -inline auto TUs auto-inline
+    // it as the bare stb/stw clear, -inline noauto TUs and static-object
+    // __sinit construction call the weak out-of-line copy (retail CfRes,
+    // CfGameManager, CGame).
     template <size_t N>
     FixStr<N>::FixStr(){
         clear();
     }
-#pragma dont_inline reset
 
 }

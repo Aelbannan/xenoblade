@@ -185,31 +185,24 @@ s8 getMCItemSubKind(CMCItemBoxSub* x, u32 index) {
 // (object offset 0x41C). Returns that FixStr, or null when out of range.
 // -O4,s keeps the retail stmw r28 frame.
 char* getMCItemSubName(CMCItemBoxSub* sub, u16 index) {
-    CMCItemBoxSub* x = sub;
-    CMCItemBoxEntry* base = x->listBase;
+    CMCItemBoxEntry* base = sub->listBase;
     if (base == 0) return 0;
-    u16 idx = (u16)(index + (s8)x->counter * 30);
-    if (idx >= x->count) return 0;
-    // The s16 table offset sign-extends before the *52 scale (retail lhax/mulli).
-    CMCItemBoxEntry* p = base + x->table[idx];
-    if (p == 0) return 0;
-    CItemImpl* inst = CItem_initItemImplInstances((CItemData*)p);
-    // Keep only x/p/strTbl live across calls: recompute &x->shortName
-    // at every use so MWCC holds just three callee-saved regs (retail r29-r31).
-    ((ml::FixStr<64>*)&x->shortName)->format("%s", inst->vf20((CItemData*)p));
-    if (x->pad_102 == 3) {
-        // Gem slot: rebuild the name as "<kind suffix><saved name>".
-        CItemImpl* inst2 = CItem_initItemImplInstances((CItemData*)p);
-        u32 kind = (u8)inst2->vf08((CItemData*)p);
-        char* itemName = BdatTouchStringCell("MNU_item", "name",
-                                       0x1e - (kind - 1));
-        // Refresh the cached length, then splice: format("%s%s", saved, suffix).
-        x->shortName.mLength = strlen(x->shortName.mString);
-        char copy[64];
-        strcpy(copy, x->shortName.mString);
-        ((ml::FixStr<64>*)&x->shortName)->format("%s%s", copy, itemName);
+    u16 idx = (u16)(index + (s8)sub->counter * 30);
+    if (idx >= sub->count) goto fail;
+    CMCItemBoxEntry* p = base + sub->table[idx];
+    if (p == 0) goto fail;
+    ((ml::FixStr<64>*)&sub->shortName)->format("%s", CItem_initItemImplInstances((CItemData*)p)->vf20((CItemData*)p));
+    if (sub->pad_102 == 3) {
+        // Gems get their rank's name appended.
+        u8 rank = CItem_initItemImplInstances((CItemData*)p)->vf08((CItemData*)p);
+        char* rankName = BdatTouchStringCell("MNU_item", "name", 0x1e - (rank - 1));
+        CMCSubFixStr64 name;
+        name = sub->shortName;
+        ((ml::FixStr<64>*)&sub->shortName)->format("%s%s", name.mString, rankName);
     }
-    return (char*)&x->shortName;
+    return (char*)&sub->shortName;
+fail:
+    return 0;
 }
 
 // Format the selected entry's item text into the FixStr<128> at sub+0x14C

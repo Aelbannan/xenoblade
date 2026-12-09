@@ -2128,61 +2128,53 @@ void CItemBoxLine::ShowSlotCounts(u32 itemData) {
     u32 table = (u32)::cf::CfBdat::spItmWpnListFileData;
     BdatGetItemType(itemData);
     u16 kind = BdatGetItemId(itemData);
-    u16 a = BdatGetU16Direct((const void*)table, "dmg_low", kind);
-    u16 b = BdatGetU16Direct((const void*)table, "dmg_hi", kind);
-    u8 c = BdatGetU8Direct((const void*)table, "arm_phy", kind);
-    u8 d = BdatGetU8Direct((const void*)table, "arm_eth", kind);
-    u8 e = BdatGetU8Direct((const void*)table, "att_lev", kind);
-    u8 f = BdatGetU8Direct((const void*)table, "speed", kind);
-    float total = (float)f / 10.0f;
-    u8 g = BdatGetU8Direct((const void*)table, "grd_rate", kind);
-    int v23;
-    int v22;
+    u16 dmgLow = BdatGetU16Direct((const void*)table, "dmg_low", kind);
+    u16 dmgHi = BdatGetU16Direct((const void*)table, "dmg_hi", kind);
+    u8 armPhy = BdatGetU8Direct((const void*)table, "arm_phy", kind);
+    u8 armEth = BdatGetU8Direct((const void*)table, "arm_eth", kind);
+    u8 attLev = BdatGetU8Direct((const void*)table, "att_lev", kind);
+    float speed = (float)BdatGetU8Direct((const void*)table, "speed", kind) / 10.0f;
+    u8 grdRate = BdatGetU8Direct((const void*)table, "grd_rate", kind);
     if (BdatGetU8Direct((const void*)table, "flag", kind) & 4) {
-        // retail reuses CtrlObjectParam_GetCharEntry's r3 as the arg to CtrlObjectParam_GetArtsDataWord
-        u16 c1 = CtrlObjectParam_GetArtsDataWord(CtrlObjectParam_GetCharEntry(1));
-        v23 = (int)(1.4f * (float)(a * c1));
-        u16 c2 = CtrlObjectParam_GetArtsDataWord(CtrlObjectParam_GetCharEntry(1));
-        v22 = (int)(1.5f * (float)(b * c2));
-        if ((u16)v23 >= 0x3e7) v23 = 0x3e7;
-        if ((u16)v22 >= 0x3e7) v22 = 0x3e7;
+        // Scaled by the party leader's arts data, capped at 999.
+        void* pc = CtrlObjectParam_GetCharEntry(1);
+        dmgLow = 1.4f * (dmgLow * (u16)CtrlObjectParam_GetArtsDataWord(pc));
+        dmgHi = 1.5f * (dmgHi * (u16)CtrlObjectParam_GetArtsDataWord(pc));
+        if (dmgLow >= 999) dmgLow = 999;
+        if (dmgHi >= 999) dmgHi = 999;
     }
 
-    // Slot-entry ratio loop: probe slot names "%d" until an entry exists,
-    // adding the per-slot bonus; then refresh the item counts.
+    // Add the bonus of the first equippable party member slot.
     char buf[0x20];
-    u8 i = 1;
-    do {
+    for (u8 i = 1; i <= 10; i++) {
         sprintf(buf, "equip_pc%d", i);
         if (BdatGetU8Direct((const void*)table, (const char*)buf, kind) != 0) {
-            total += GetFloatTableEntry(i);
+            speed += GetFloatTableEntry(i);
             break;
         }
-        i++;
-    } while (i <= 10);
-    BlendFloatAvgScale((u16)v23, (u16)v22, 0, total);
+    }
+    BlendFloatAvgScale(dmgLow, dmgHi, 0, speed);
 
-    // Format the slot-count text and bind it plus the per-slot bytes.
+    // Format the damage range, armor values and attack/guard rates.
     ml::FixStr<32> str;
-    char* nameB = BdatTouchStringCell("MNU_item", "name", 0xb);
-    str.format("%d%s%d", (u16)v23, nameB, (u16)v22);
+    str.format("%d%s%d", dmgLow, BdatTouchStringCell("MNU_item", "name", 0xb), dmgHi);
     LayoutSetTextBoxFmtValue(field40, "txt_value02", str.mString, 0);
-    setLayoutTextBoxNumber(field40, "txt_value08", c);
-    setLayoutTextBoxNumber(field40, "txt_value09", d);
-    char* n7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* n80 = BdatTouchStringCell("MNU_item", "name", 0x80);
-    if (e != 0) {
-        str.format("%s%d%s", n7f, n80);
+    setLayoutTextBoxNumber(field40, "txt_value08", armPhy);
+    setLayoutTextBoxNumber(field40, "txt_value09", armEth);
+    char* prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
+    char* suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    if (attLev != 0) {
+        str.format("%s%d%s", prefix, attLev, suffix);
     } else {
-        str.format("%d%s", e, n80);
+        str.format("%d%s", attLev, suffix);
     }
     LayoutSetTextBoxFmtValue(field40, "txt_value04", str.mString, 0);
-    char* m7f = BdatTouchStringCell("MNU_item", "name", 0x7f);
-    char* m80 = BdatTouchStringCell("MNU_item", "name", 0x80);
-    if (g != 0) {
-        str.format("%s%d%s", m7f, m80);
+    prefix = BdatTouchStringCell("MNU_item", "name", 0x7f);
+    suffix = BdatTouchStringCell("MNU_item", "name", 0x80);
+    if (grdRate != 0) {
+        str.format("%s%d%s", prefix, grdRate, suffix);
     } else {
-        str.format("%d%s", g, m80);
+        str.format("%d%s", grdRate, suffix);
     }
     LayoutSetTextBoxFmtValue(field40, "txt_value07", str.mString, 0);
     LayoutSetTextBoxFmtValue(field40, "txt_value22", "", 0);
@@ -2309,21 +2301,17 @@ void CItemBoxLine::FormatGemName(u32 itemData) {
     setPaneVisible(field40->GetRootPane()->FindPaneByName("txt_value51", true), 1);
     BdatGetItemType(itemData);
     u16 cat = BdatGetItemId(itemData);
-    u32 vEC = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
-    char* name = BdatTouchStringCell("MNU_item", "name", 30 - ((u8)vEC - 1));
-    LayoutSetTextBoxFmtValue(field40, "txt_value50", name, 0);
-    u16 id = BdatGetU16Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "max", cat);
-    char* txt = BdatTouchStringCell("MNU_shop", "name", 15);
-    if (id == 1) {
-        txt = "";
-        LayoutSetTextBoxFmtValue(field40, "txt_value51", txt, 0);
-    }
-    char* gemName = BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", cat);
-    LayoutSetTextBoxFmtValue(field40, "txt_para51", gemName, 0);
-    char* lvlName = BdatTouchStringCell(
-        "MNU_item", "name",
-        (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", cat) + 21);
-    LayoutSetTextBoxFmtValue(field40, "txt_para52", lvlName, 0);
+    u8 rank = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
+    LayoutSetTextBoxFmtValue(field40, "txt_value50",
+                             BdatTouchStringCell("MNU_item", "name", 30 - (rank - 1)), 0);
+    u16 max = BdatGetU16Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "max", cat);
+    char* stack = BdatTouchStringCell("MNU_shop", "name", 15);
+    // Gems that cannot stack show no stack label.
+    LayoutSetTextBoxFmtValue(field40, "txt_value51", max == 1 ? "" : stack, 0);
+    LayoutSetTextBoxFmtValue(field40, "txt_para51",
+                             BdatGetPtrDirect((const void*)::cf::CfBdat::spBtlSkillListFileData, "name", cat), 0);
+    u8 attach = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "attach", cat);
+    LayoutSetTextBoxFmtValue(field40, "txt_para52", BdatTouchStringCell("MNU_item", "name", attach + 21), 0);
     nw4r::lyt::Pane* anchor =
         field40->GetRootPane()->FindPaneByName("txt_para51", true);
     nw4r::lyt::Pane* ref =
@@ -2413,7 +2401,7 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
 void CItemBoxLine::BuildPageData(u32 itemData) {
     u32 itemId = LookupItemTypeTable(itemData);
     u16 kind = BdatGetItemId(itemData);
-    u8 n = BdatGetU8Direct((const void*)itemId, "jwl_slot", (u16)kind);
+    int n = BdatGetU8Direct((const void*)itemId, "jwl_slot", (u16)kind);
     for (u8 i = 0; i < 3; i++) {
         char nameBuf[0x20];
         ml::FixStr<32> buf;
@@ -2430,23 +2418,31 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
             u16 v = BdatGetU16Direct((const void*)itemId, (const char*)buf.mString, (u16)kind);
             if (v != 0) {
                 a = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
-                b = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", (u16)v);
-                u8 sel = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type",
-                                          BdatGetItemId(v));
-                if (sel == 0) {
+                b = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", (u16)v);
+                void* skills = ::cf::CfBdat::spBtlSkillListFileData;
+                u8 sel = BdatGetU8Direct(skills, "atr_type", BdatGetItemId(v));
+                switch (sel) {
+                case 0:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys00.tpl", 0);
-                } else if (sel == 4) {
+                    break;
+                case 4:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys01.tpl", 0);
-                } else if (sel == 5) {
+                    break;
+                case 5:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys02.tpl", 0);
-                } else if (sel == 6) {
+                    break;
+                case 6:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys03.tpl", 0);
-                } else if (sel == 7) {
+                    break;
+                case 7:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys04.tpl", 0);
-                } else if (sel == 8) {
+                    break;
+                case 8:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys05.tpl", 0);
-                } else if (sel == 9) {
+                    break;
+                case 9:
                     tex = (u32)((nw4r::lyt::ArcResourceAccessor*)field3C)->GetResource(0x74696d67, "mf00_reg30_crys06.tpl", 0);
+                    break;
                 }
                 buf.format("%s", BuildItemNameStr(v));
                 kindV = BdatGetItemId(v);
@@ -2469,25 +2465,21 @@ void CItemBoxLine::BuildPageData(u32 itemData) {
         CIBLVec3 pos;
         ScalePaneWorldPos((nw4r::math::VEC3*)&pos, pane, find, field40->GetRootPane());
         u8 idx = (u8)(i + 8);
-        CItemBoxPage* page = &mPage;
         if (idx < 12) {
-            page->mItemIds[idx] = kindV;
+            mPage.mItemIds[idx] = kindV;
         }
         if (idx < 12) {
-            page->mBytesA8[idx] = 3;
+            mPage.mBytesA8[idx] = 3;
         }
         if (idx < 12) {
-            page->mBytesB4[idx] = b;
+            mPage.mBytesB4[idx] = b;
         }
         if (idx < 12) {
-            page->mValues[idx] = a;
+            mPage.mValues[idx] = a;
         }
-        CIBLVec3 tmp;
-        tmp.x = pos.x;
-        tmp.y = pos.y;
-        tmp.z = pos.z;
+        CIBLVec3 tmp = pos;
         if (idx < 12) {
-            copyVEC3(&page->mPos[idx], &tmp);
+            copyVEC3(&mPage.mPos[idx], &tmp);
         }
     }
 }

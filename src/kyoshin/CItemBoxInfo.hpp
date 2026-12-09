@@ -426,15 +426,6 @@ struct CItemBoxCompRecord {
 // used by the SJIS-aware width scan; the 0xA4 copy drags in the unused tail.
 
 
-// Stack copy of the static label-pointer table (lbl_eu_8050634C): a header
-// word precedes the four char* entries; padded so the 0x1C-byte move stays a
-// 3-pair mtctr loop + 4-byte tail.
-struct CItemBoxLabelTable {
-    u32 hdr;         // 0x00
-    char* labels[4]; // 0x04
-    u32 tail[2];     // 0x14..0x1B
-};
-
 // 0xA4-byte item-name record written by buildItemBox2NameRec (ItemBox2 twin of
 // buildItemBoxNameRec, copied out as one unit): unlike CItemBoxNameRecord the
 // count byte sits at +0 (no u32 prefix), so str is at +4 and the name buffer

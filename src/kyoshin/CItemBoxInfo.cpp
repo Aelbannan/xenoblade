@@ -58,19 +58,6 @@ static const char itemBoxRankB[] = "percent_B";
 static const char itemBoxRankA[] = "percent_A";
 static const char itemBoxRankS[] = "percent_S";
 
-// Category label tables: the second is the first reversed after its empty
-// header entry. MWCC emits them in definition order in .rodata.
-static const char* const itemBoxInfoCategoryStringTables[7] = {
-    "", itemBoxRankE, itemBoxRankD, itemBoxRankC, itemBoxRankB, itemBoxRankA, itemBoxRankS
-};
-static const char* const itemBoxCategoryLabelStrings[7] = { // name-guess: retail lbl_eu_8050634C table
-    "", itemBoxRankS, itemBoxRankA, itemBoxRankB, itemBoxRankC, itemBoxRankD, itemBoxRankE
-};
-
-static const u32 itemBoxInfoEquippedTypeIds[6] = { 2, 4, 5, 6, 7, 8 };
-static const char* const itemBoxLabelStrings[7] = { // name-guess: retail lbl_eu_80506380 table
-    "", itemBoxRankS, itemBoxRankA, itemBoxRankB, itemBoxRankC, itemBoxRankD, itemBoxRankE
-};
 // Interior blob
 // Code must relocate against the retail symbol name with plain immediates.
 
@@ -175,23 +162,22 @@ char* CItemBoxPage::GetItemName(u8 index) {
     if (item_id == 0) return NULL;
     u8 category = mBytesB4[index];
     s16 val = mValues[index];
-    char tailBuf[0x40];
-    char tmp[0x40];
-    char buf[0x40];
+    char tailBuf[0x80];
+    char buf[0x20];
+    char tmp[0x20];
     sprintf(buf, "%d", val);
-    u8 fmt = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "rvs_type", item_id);
-    char* name = ((char*(*)(void*, const char*, u32))&BdatGetPtrDirect)(::cf::CfBdat::spBtlSkillListFileData, "rvs_caption", item_id);
-    char* out = mText.mName;
-    sprintf(out, "%s", name);
+    void* skills = ::cf::CfBdat::spBtlSkillListFileData;
+    u8 fmt = BdatGetU8Direct(skills, "rvs_type", item_id);
+    char* name = ((char*(*)(void*, const char*, u32))&BdatGetPtrDirect)(skills, "rvs_caption", item_id);
+    sprintf(mText.mName, "%s", name);
     u8 is_jp = 1;
-    u8 lang = CDeviceSC::getLanguage();
-    if (lang != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
-    char* scan = out;
+    if (CDeviceSC::getLanguage() != 3 && CDeviceSC::getLanguage() != 2) is_jp = 0;
+    char* scan = mText.mName;
     while (*scan) {
         if (*scan == '$') {
-            char c = *++scan;
-            memset(tmp, 0, 0x40);
-            if (c == '1') {
+            memset(tmp, 0, sizeof(tmp));
+            switch (*++scan) {
+            case '1':
                 scan++;
                 switch (fmt) {
                     case 1: sprintf(tmp, "<col=red>%s<col=def>", buf); break;
@@ -205,25 +191,21 @@ char* CItemBoxPage::GetItemName(u8 index) {
                         else sprintf(tmp, "<col=red>%s%%<col=def>", buf);
                         break;
                 }
-            } else if (c == '2') {
+                break;
+            case '2': {
+                // The rank's percent column ("percent_E".."percent_S").
+                const char* columns[7] = {
+                    "", itemBoxRankE, itemBoxRankD, itemBoxRankC, itemBoxRankB, itemBoxRankA, itemBoxRankS
+                };
                 scan++;
-                // 28-byte table copy (retail mtctr 3-pair loop + tail) from
-                // the category string table; entry [1+category] is the text id.
-                u32 tbl[7];
-                u32* d = tbl;
-                u32* s = (u32*)itemBoxInfoCategoryStringTables;
-                for (u32 k = 0; k < 3; k++) {
-                    *d++ = *s++;
-                }
-                *d = *s;
-                u8 r = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, (const char*)tbl[1 + category], item_id);
+                u8 r = BdatGetU8Direct(skills, columns[category], item_id);
                 if (is_jp) sprintf(tmp, "<col=red>%d %%<col=def>", r);
                 else sprintf(tmp, "<col=red>%d%%<col=def>", r);
+                break;
             }
-            // re-splice: back up the tail, insert the formatted text over
-            // the 2-char tag, then restore the tail after it. The length
-            // scan counts the NUL (retail lbz/extsb. loop) so the final
-            // tail position is scan-2+len-1.
+            }
+            // Splice the text over the two-char tag: back up the tail,
+            // write the text, then restore the tail after it.
             u32 len = 0;
             const char* p = tmp;
             s8 b;
@@ -244,7 +226,7 @@ char* CItemBoxPage::GetItemName(u8 index) {
             else scan += 1;
         }
     }
-    return out;
+    return mText.mName;
 }
 
 CItemBoxInfo::CItemBoxInfo(u8 kind, u16 mode)
@@ -381,61 +363,61 @@ void CItemBoxInfo::HidePanes(u16 arg2) {
             setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln700", true), 0x1);
         } else {
             setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true), 0x1);
-            // (was switch: retail compiles this dispatch as compares)
-            if ((u32)arg2 - 4 > 4) {
-                if ((s16)arg2 != 2) {
-                    if ((s16)arg2 != 3) {
-                        if ((s16)arg2 != 9) {
-                            if ((s16)arg2 != 0xa) {
-                                if ((s16)arg2 == 0xd) {
-                                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x1);
-                                }
-                            } else {
-                                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x1);
-                            }
-                        } else {
-                            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x1);
-                        }
-                    } else {
-                        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x1);
-                    }
-                } else {
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
-                }
-            } else {
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+            switch (arg2) {
+            case 2:
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+                break;
+            case 3:
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x1);
+                break;
+            case 4:
+            case 5:
+            case 6:
+            case 7:
+            case 8:
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+                break;
+            case 9:
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x1);
+                break;
+            case 10:
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x1);
+                break;
+            case 13:
+                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x1);
+                break;
             }
         }
     } else {
         setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_infbcln01", true), 0x1);
-        // (was switch: retail compiles this dispatch as compares)
-        if ((u32)arg2 - 4 > 4) {
-                if ((s16)arg2 != 2) {
-                    if ((s16)arg2 != 3) {
-                        if ((s16)arg2 != 9) {
-                            if ((s16)arg2 != 0xa) {
-                                if ((s16)arg2 == 0xd) {
-                                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x1);
-                                }
-                            } else {
-                                setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x1);
-                            }
-                        } else {
-                            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x1);
-                        }
-                    } else {
-                        setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x1);
-                    }
-                } else {
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
-                }
-            } else {
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
-                    setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
-            }
+        switch (arg2) {
+        case 2:
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+            break;
+        case 3:
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_50", true), 0x1);
+            break;
+        case 4:
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_01", true), 0x1);
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_eth", true), 0x1);
+            break;
+        case 9:
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_30", true), 0x1);
+            break;
+        case 10:
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_60", true), 0x1);
+            break;
+        case 13:
+            setPaneVisible(mpLayout->GetRootPane()->FindPaneByName("nul_para_80", true), 0x1);
+            break;
+        }
     }
 }
 
@@ -691,34 +673,39 @@ CItemBoxSlotFlags CItemBoxInfo::BuildSlotFlags(u32 item) {
         if (rec.equipable[(u8)i] == 0) continue;
         CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry((u8)slot);
         void* counters = member->counterArea;
+        // Shield/armor kinds also need the party member's skill flag; the
+        // comparison against the equipped piece runs for every kind.
         if ((u8)reqKind == 3) {
-            if (Counter_TestBit(counters, 0x85) == 0) rec.equipable[(u8)i] = 0;
-        } else if ((u8)reqKind == 2) {
-            if (Counter_TestBit(counters, 0x84) == 0) rec.equipable[(u8)i] = 0;
-        } else {
-            s16 value = -1;
-            switch ((u16)type) {
-                case 4: value = member->slotIds[0]; break;
-                case 5: value = member->slotIds[1]; break;
-                case 6: value = member->slotIds[2]; break;
-                case 7: value = member->slotIds[3]; break;
-                case 8: value = member->slotIds[4]; break;
+            if (Counter_TestBit(counters, 0x85) == 0) {
+                rec.equipable[(u8)i] = 0;
+                continue;
             }
-            if (value >= 0) {
-                void* equipped = CItem_kindPtr((u16)type, value);
-                if (equipped != NULL && *(u32*)equipped != 0) {
-                    u32 cat = BdatGetItemId(*(u32*)equipped >> 20);
-                    u8 n1 = (u8)BdatGetU8Direct((const void*)global, "arm_phy", cat);
-                    u8 n2 = (u8)BdatGetU8Direct((const void*)global, "arm_eth", cat);
-                    if (rec.v[0] > n1) rec.cmp0[(u8)i] = 1;
-                    else if (rec.v[0] < n1) rec.cmp0[(u8)i] = 2;
-                    else rec.cmp0[(u8)i] = 0;
-                    if (rec.v[1] > n2) rec.cmp1[(u8)i] = 1;
-                    else if (rec.v[1] < n2) rec.cmp1[(u8)i] = 2;
-                    else rec.cmp1[(u8)i] = 0;
-                }
+        } else if ((u8)reqKind == 2) {
+            if (Counter_TestBit(counters, 0x84) == 0) {
+                rec.equipable[(u8)i] = 0;
+                continue;
             }
         }
+        s16 value = -1;
+        switch ((u16)type) {
+            case 4: value = member->slotIds[0]; break;
+            case 5: value = member->slotIds[1]; break;
+            case 6: value = member->slotIds[2]; break;
+            case 7: value = member->slotIds[3]; break;
+            case 8: value = member->slotIds[4]; break;
+        }
+        if (value < 0) continue;
+        void* equipped = CItem_kindPtr((u16)type, value);
+        if (equipped == NULL || *(u32*)equipped == 0) continue;
+        u32 cat = BdatGetItemId(*(u32*)equipped >> 20);
+        u8 n1 = BdatGetU8Direct((const void*)global, "arm_phy", cat);
+        u8 n2 = BdatGetU8Direct((const void*)global, "arm_eth", cat);
+        if (rec.v[0] > n1) rec.cmp0[(u8)i] = 1;
+        else if (rec.v[0] < n1) rec.cmp0[(u8)i] = 2;
+        else rec.cmp0[(u8)i] = 0;
+        if (rec.v[1] > n2) rec.cmp1[(u8)i] = 1;
+        else if (rec.v[1] < n2) rec.cmp1[(u8)i] = 2;
+        else rec.cmp1[(u8)i] = 0;
     }
     return rec;
 }
@@ -777,7 +764,6 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
             wide = 0;
         }
     }
-    CItemBoxLabelTable tbl;
     char buf28[0x20];
     char buf48[0x20];
     char* cur = rec.text;
@@ -812,21 +798,11 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
                         break;
                 }
             } else if (*cur == '2') {
-                // 0x1C-byte move of the static label-pointer table into the
-                // stack copy (retail mtctr 3-pair loop + 4-byte tail).
-                {
-                    u32* s = (u32*)itemBoxCategoryLabelStrings - 1;
-                    u32* d = (u32*)&tbl - 1;
-                    for (u32 k = 0; k < 3; k++) {
-                        d[1] = s[1];
-                        d[2] = s[2];
-                        s += 2;
-                        d += 2;
-                    }
-                    d[1] = s[1];
-                }
+                // The rank's column ("percent_S".."percent_E").
+                const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
+                                          itemBoxRankC, itemBoxRankD, itemBoxRankE };
                 cur++;
-                u8 name = BdatGetU8Direct((const void*)gd8, tbl.labels[(u8)count], (u16)cat);
+                u8 name = BdatGetU8Direct((const void*)gd8, labels[(u8)count], (u16)cat);
                 if (wide != 0) {
                     sprintf(buf28, "<col=red>%d %%<col=def>", (u8)name);
                 } else {
@@ -1274,16 +1250,28 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
                     // Whole-struct assign: MWCC expands the POD copy to the
                     // retail mtctr 8-byte-pair loop.
                     CItemBoxNameRecord rec2b = rec2;
-                    {
-                        // (was switch: retail compiles this dispatch as compares)
-                        u32 _e = (u32)(rec2b.e1);
-                        if (_e == 0) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
-                        else if (_e == 4) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
-                        else if (_e == 5) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
-                        else if (_e == 6) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
-                        else if (_e == 7) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
-                        else if (_e == 8) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
-                        else if (_e == 9) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
+                    switch (rec2b.e1) {
+                    case 0:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
+                        break;
+                    case 4:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
+                        break;
+                    case 5:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
+                        break;
+                    case 6:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
+                        break;
+                    case 7:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
+                        break;
+                    case 8:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
+                        break;
+                    case 9:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
+                        break;
                     }
                     if (rec2b.name[0] == '0') {
                         sprintf(buf, "txt_ethvalue%02d", idx);
@@ -1314,16 +1302,28 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
                         u32 w = sub->_00;
                         char* label = BdatTouchStringCell("MNU_item", "name", 0x1e - ((w >> 22 & 7) - 1));
                         u32 st = BdatGetU8Direct((const void*)::cf::CfBdat::spBtlSkillListFileData, "atr_type", equip);
-                        {
-                            // (was switch: retail compiles this dispatch as compares)
-                            u32 _e = (u32)(st & 0xFF);
-                            if (_e == 0) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
-                            else if (_e == 4) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
-                            else if (_e == 5) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
-                            else if (_e == 6) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
-                            else if (_e == 7) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
-                            else if (_e == 8) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
-                            else if (_e == 9) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
+                        switch (st & 0xFF) {
+                        case 0:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
+                            break;
+                        case 4:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
+                            break;
+                        case 5:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
+                            break;
+                        case 6:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
+                            break;
+                        case 7:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
+                            break;
+                        case 8:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
+                            break;
+                        case 9:
+                            tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
+                            break;
                         }
                         s16 val = (s16)((w >> 11) & 0x7FF);
                         if (val != 0) {
@@ -1394,16 +1394,28 @@ void CItemBoxInfo::RenderTripleRows(u32 itemId, void* record) {
                     CItemBoxNameRecord rec3;
                     rec3 = BuildNameRec((void*)nameId, 0);
                     CItemBoxNameRecord rec3b = rec3;
-                    {
-                        // (was switch: retail compiles this dispatch as compares)
-                        u32 _e = (u32)(rec3b.e1);
-                        if (_e == 0) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
-                        else if (_e == 4) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
-                        else if (_e == 5) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
-                        else if (_e == 6) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
-                        else if (_e == 7) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
-                        else if (_e == 8) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
-                        else if (_e == 9) tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
+                    switch (rec3b.e1) {
+                    case 0:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys00.tpl", NULL);
+                        break;
+                    case 4:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys01.tpl", NULL);
+                        break;
+                    case 5:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys02.tpl", NULL);
+                        break;
+                    case 6:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys03.tpl", NULL);
+                        break;
+                    case 7:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys04.tpl", NULL);
+                        break;
+                    case 8:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys05.tpl", NULL);
+                        break;
+                    case 9:
+                        tex = (u32)mTexArcResAcc->GetResource(tag, "mf00_reg30_crys06.tpl", NULL);
+                        break;
                     }
                     if (rec3b.name[0] == '0') {
                         sprintf(buf2, "txt_ethvalue%02d", idx);
@@ -2142,7 +2154,6 @@ body:
 
 void copyItemBoxEntry(CItemBoxInfoEntry*, const CItemBoxInfoEntry*);
 void setItemBoxEntry(CItemBoxInfoEntry*, u16, u32, u8);
-extern const u32 itemBoxInfoEquippedTypeIds[6];
 
 // Named views keep the item-stat calculations readable while leaving the
 // backing entry as a plain 13-word record, which is how MWCC copies it.
@@ -2461,7 +2472,8 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         }
         // ---- type switch: slot id + item ----
         s16 slotId = 0;
-        // (was switch: retail compiles this dispatch as compares)
+        // An else-if chain: MWCC lowers it to retail's compare-first layout,
+        // where a switch over 2..8 would become a jump table.
         if (type == 2) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[5];
         else if (type == 4) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[0];
         else if (type == 5) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[1];
@@ -3197,7 +3209,8 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
         if (type != 2 && TestBdatFlag(member, arg3)) {
             // ---- equip detail (0x801E8C88) ----
             s16 slotId = 0;
-            // (was switch: retail compiles this dispatch as compares)
+            // An else-if chain: MWCC lowers it to retail's compare-first layout,
+            // where a switch over 2..8 would become a jump table.
             if (type == 2) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[5];
             else if (type == 4) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[0];
             else if (type == 5) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[1];
@@ -3638,11 +3651,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             CItemBoxInfoEntry candidate = {0, 0, 0};
             void* replacement = arg3 != NULL ? arg3 : NULL;
             if (replacement != NULL) {
-            struct EquippedTypes {
-                u32 values[6];
-            };
-            EquippedTypes equippedTypes =
-                *(const EquippedTypes*)itemBoxInfoEquippedTypeIds;
+            u32 equippedTypes[6] = { 2, 4, 5, 6, 7, 8 };
             s16 equippedIds[6] = {
                 ((CItemBoxCharEntry*)charObj)->slotIds[5], ((CItemBoxCharEntry*)charObj)->slotIds[0],
                 ((CItemBoxCharEntry*)charObj)->slotIds[1], ((CItemBoxCharEntry*)charObj)->slotIds[2],
@@ -3652,7 +3661,7 @@ void CItemBoxInfo::SetupDetail(u32 arg2, void* arg3, u32 arg4) {
             for (u8 equipmentIndex = 0; equipmentIndex < 6 && destination == 0;
                  equipmentIndex++) {
                 void* equipped = CItem_kindPtr(
-                                                (u8)equippedTypes.values[equipmentIndex],
+                                                (u8)equippedTypes[equipmentIndex],
                                                 equippedIds[equipmentIndex]);
                 if (equipped == NULL || *(u32*)equipped == 0) continue;
 
@@ -4841,34 +4850,39 @@ CItemBoxSlotFlags CItemBoxInfo2::BuildSlotFlags(u32 item) {
         if (rec.equipable[(u8)i] == 0) continue;
         CItemBoxCharEntry* member = (CItemBoxCharEntry*)CtrlObjectParam_GetCharEntry((u8)slot);
         void* counters = member->counterArea;
+        // Shield/armor kinds also need the party member's skill flag; the
+        // comparison against the equipped piece runs for every kind.
         if ((u8)reqKind == 3) {
-            if (Counter_TestBit(counters, 0x85) == 0) rec.equipable[(u8)i] = 0;
-        } else if ((u8)reqKind == 2) {
-            if (Counter_TestBit(counters, 0x84) == 0) rec.equipable[(u8)i] = 0;
-        } else {
-            s16 value = -1;
-            switch ((u16)type) {
-                case 4: value = member->slotIds[0]; break;
-                case 5: value = member->slotIds[1]; break;
-                case 6: value = member->slotIds[2]; break;
-                case 7: value = member->slotIds[3]; break;
-                case 8: value = member->slotIds[4]; break;
+            if (Counter_TestBit(counters, 0x85) == 0) {
+                rec.equipable[(u8)i] = 0;
+                continue;
             }
-            if (value >= 0) {
-                void* equipped = CItem_kindPtr((u16)type, value);
-                if (equipped != NULL && *(u32*)equipped != 0) {
-                    u32 cat = BdatGetItemId(*(u32*)equipped >> 20);
-                    u8 n1 = (u8)BdatGetU8Direct((const void*)global, "arm_phy", cat);
-                    u8 n2 = (u8)BdatGetU8Direct((const void*)global, "arm_eth", cat);
-                    if (rec.v[0] > n1) rec.cmp0[(u8)i] = 1;
-                    else if (rec.v[0] < n1) rec.cmp0[(u8)i] = 2;
-                    else rec.cmp0[(u8)i] = 0;
-                    if (rec.v[1] > n2) rec.cmp1[(u8)i] = 1;
-                    else if (rec.v[1] < n2) rec.cmp1[(u8)i] = 2;
-                    else rec.cmp1[(u8)i] = 0;
-                }
+        } else if ((u8)reqKind == 2) {
+            if (Counter_TestBit(counters, 0x84) == 0) {
+                rec.equipable[(u8)i] = 0;
+                continue;
             }
         }
+        s16 value = -1;
+        switch ((u16)type) {
+            case 4: value = member->slotIds[0]; break;
+            case 5: value = member->slotIds[1]; break;
+            case 6: value = member->slotIds[2]; break;
+            case 7: value = member->slotIds[3]; break;
+            case 8: value = member->slotIds[4]; break;
+        }
+        if (value < 0) continue;
+        void* equipped = CItem_kindPtr((u16)type, value);
+        if (equipped == NULL || *(u32*)equipped == 0) continue;
+        u32 cat = BdatGetItemId(*(u32*)equipped >> 20);
+        u8 n1 = BdatGetU8Direct((const void*)global, "arm_phy", cat);
+        u8 n2 = BdatGetU8Direct((const void*)global, "arm_eth", cat);
+        if (rec.v[0] > n1) rec.cmp0[(u8)i] = 1;
+        else if (rec.v[0] < n1) rec.cmp0[(u8)i] = 2;
+        else rec.cmp0[(u8)i] = 0;
+        if (rec.v[1] > n2) rec.cmp1[(u8)i] = 1;
+        else if (rec.v[1] < n2) rec.cmp1[(u8)i] = 2;
+        else rec.cmp1[(u8)i] = 0;
     }
     return rec;
 }
@@ -4935,8 +4949,6 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
     // the local array and formats the count-indexed label); every other char
     // advances the scan Shift-JIS-aware (lead-byte ranges advance 2). After
     // a marker, the remaining text is spliced after the replacement.
-    char* labels = (char*)itemBoxLabelStrings;
-    u32 labels2[4];
     char buf28[0x20];
     char buf48[0x20];
     char* cur = rec.text;
@@ -4971,21 +4983,11 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
                         break;
                 }
             } else if (*cur == '2') {
-                // 0x24-byte copy of the static label-pointer table into the
-                // local array (retail mtctr 4-pair loop + 4-byte tail).
-                {
-                    u32* s = (u32*)labels - 1;
-                    u32* d = (u32*)labels2 - 1;
-                    for (u32 k = 0; k < 4; k++) {
-                        d[1] = s[1];
-                        d[2] = s[2];
-                        s += 2;
-                        d += 2;
-                    }
-                    d[1] = s[1];
-                }
+                // The rank's column ("percent_S".."percent_E").
+                const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
+                                          itemBoxRankC, itemBoxRankD, itemBoxRankE };
                 cur++;
-                u8 name = BdatGetU8Direct((const void*)gd8, (char*)labels2[rec.count], (u16)cat);
+                u8 name = BdatGetU8Direct((const void*)gd8, labels[rec.count], (u16)cat);
                 if (wide != 0) {
                     sprintf(buf28, "<col=red>%d %%<col=def>", (u8)name);
                 } else {
@@ -6046,7 +6048,8 @@ setLayoutTextBoxNumber(mpLayout, "txt_value702", (u8)stats->CActorParam_getTotal
         }
         // ---- type switch: slot id + item ----
         s16 slotId = 0;
-        // (was switch: retail compiles this dispatch as compares)
+        // An else-if chain: MWCC lowers it to retail's compare-first layout,
+        // where a switch over 2..8 would become a jump table.
         if (type == 2) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[5];
         else if (type == 4) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[0];
         else if (type == 5) slotId = ((CItemBoxCharEntry*)charObj)->slotIds[1];

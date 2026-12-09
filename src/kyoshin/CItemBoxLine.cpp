@@ -602,7 +602,7 @@ u32 ItemBoxLine_CalcCountKey(void* self, unsigned int item) {
         float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
         price = (float)money * rates[rank];
     } else if (kind != 9) {
-        if (kind >= 2 && kind <= 8) {
+        if (kind >= 2 && 8 >= kind) {
             u32 money = BdatGetU16Direct(table, "money", id);
             u8 slots = BdatGetU8Direct(table, "jwl_slot", id);
             float rate = 1.0f;
@@ -813,11 +813,11 @@ void CItemBoxLine::OpenLine() {
     unk59 = 0;
     unk39E = 0;
     mInfo2.Open();
-    // Four values stay live across the calls below (this / tabs / idx / ready):
-    // retail keeps them in r28..r31 behind a _savegpr_28 prologue.
+    bool ready;
+    u8 idx;
     CIBLTab* tabs = &unk3A4;
-    u8 idx = (u8)(unk38C + unk38E);
-    bool ready = ItemBoxLine_GetTabEntryReady(tabs, idx);
+    idx = (u8)(unk38C + unk38E);
+    ready = ItemBoxLine_GetTabEntryReady(tabs, idx);
     mInfo2.SetItem(ItemBoxLine_GetTabEntryItem(tabs, idx), 0, field39F, ready);
     mInfo2.SetNamedText(0, (char*)ItemBoxLine_FormatTabEntryName(tabs, idx));
     u16 item = ItemBoxLine_GetTabEntryItem(tabs, idx);

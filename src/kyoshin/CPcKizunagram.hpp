@@ -200,15 +200,6 @@ int KizunagramCheckRowHighlight(CPcKizunagram* self, const void* table, int id);
 int KizunagramCheckRowAvailable(CPcKizunagram* self, const void* table, int id);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 
-// Sound / effect helper (C-linkage retail symbol playUISound__FUl).
-
-// Layout animation helpers from code_80135FDC (retail unmangled AnimRewindFrame).
-
-
-// Format-string constants blended into a column-name buffer (KizunagramRebuildSlotList).
-extern "C" u32 lbl_eu_806688A8;
-extern "C" u32 lbl_eu_806688AC;
-
 // Shared scratch-region guard ctor/dtor spelling used by CPassiveSkill.cpp.
 extern "C" void __ct__14Class_8045F858FP17UnkClass_8045F564(void* self, void* base);
 extern "C" void __dt__14Class_8045F858Fv(void* self, int dealloc);
@@ -217,26 +208,7 @@ extern "C" void __dt__14Class_8045F858Fv(void* self, int dealloc);
 // isPaneVisible is declared once in CQuestWindow_Pane.hpp.
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 extern "C" int sprintf(char*, const char*, ...);
-extern "C" const u32 lbl_eu_80668898;  // const: MWCC hoists the loads above the LR save (load-hoist family)
-extern "C" const u32 lbl_eu_8066889C;
-extern "C" const u32 lbl_eu_806688A0;
-extern "C" const u32 lbl_eu_806688A4;
-// u16-param view: retail passes the affinity value with only a clrlwi 16
-// (no low-byte mask at the call site), so this TU saw a u16 parameter.
-// Literal mangled identifier links to the same symbol as setLayoutTextBoxNumber.
-
-// Cursor destroy helper (external retail symbol, not in this TU).
 void KizunaCurDestroyLayout(CPcKizunaCur* cur);
 
-// Fixed 8-entry cursor-row ordering (signed bytes) kept in .sdata2 as two
-// separate u32 words (retail loads lbl_eu_80668888 and lbl_eu_8066888C via
-// @sda21 individually).
 extern "C" void* Bdat_GetTable_AA34(void);
-struct S8Bytes {
-    union {
-        u32 w[2];   // copied as two words (lwz/stw pair into the local)
-        s8  b[8];   // byte access for the order lookups (retail lbzx sign-extends)
-    };
-};
-extern const u32 lbl_eu_80668888;
-extern const u32 lbl_eu_8066888C;
+

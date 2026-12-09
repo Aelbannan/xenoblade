@@ -7,16 +7,16 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 698 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 699 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
 | extern "C" (total lines) | 7002 |
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
 | extern "C" definitions (forced names) | 1656 |
-| `self`/register-style params | 8104 |
+| `self`/register-style params | 8106 |
 | `void*` (params + locals) | 6002 |
-| raw pointer offset arithmetic | 1830 |
+| raw pointer offset arithmetic | 1827 |
 | deref-through-cast arithmetic | 309 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
@@ -24,7 +24,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
-| #pragma | 382 |
+| #pragma | 366 |
 
 ## Top offenders (by cleanable severity)
 
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4216 | 539624 |
-| accepted but dirty | 3632 | 553884 |
-| accepted, body unlocated | 3663 | 309820 |
+| **clean** | 4214 | 539512 |
+| accepted but dirty | 3629 | 553108 |
+| accepted, body unlocated | 3668 | 310708 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -58,11 +58,11 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2200 |
+| self | 2199 |
 | void* | 1353 |
-| extC-def | 1041 |
+| extC-def | 1040 |
 | extC-decl | 241 |
-| goto | 213 |
+| goto | 212 |
 | ptr-arith | 160 |
 | deref-arith | 42 |
 | asm | 26 |
@@ -93,14 +93,14 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3211  |  inside accepted functions: **536**  |  unmatched: 2675
+- expression sites: 3210  |  inside accepted functions: **533**  |  unmatched: 2677
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1461 | 248 |
-| `ptr_offset_deref` | 655 | 92 |
+| `ptr_offset_deref` | 655 | 90 |
 | `cast_byte_offset_deref` | 464 | 85 |
-| `subscript_on_cast` | 309 | 38 |
+| `subscript_on_cast` | 308 | 37 |
 | `reinterpret_arith` | 301 | 63 |
 | `cast_int_arith` | 21 | 10 |
 
@@ -410,7 +410,8 @@ Top TUs by view debt:
 | src/kyoshin/CPartyState.cpp | 0 | 1 | 51 | 2 | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/CPartyStateWin.cpp | 1 | 0 | 82 | 3 | 2 | 0 | 0 | 0 | 55 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/CPassiveSkill.cpp | 32 | 4 | 274 | 41 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 4 |
-| src/kyoshin/CPcKizunagram.cpp | 0 | 6 | 63 | 8 | 7 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 21 | 5 |
+| src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 6 | 0 | 2 | 0 | 0 | 0 | 47 | 0 | 0 | 0 | 18 | 0 |
+| src/kyoshin/CPcKizunagram.cpp | 0 | 2 | 59 | 8 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/CPresentWin.cpp | 0 | 7 | 44 | 12 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CQstLogInfo.cpp | 0 | 0 | 36 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CQstLogList.cpp | 3 | 1 | 1 | 2 | 0 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 1 | 0 |
@@ -3510,16 +3511,25 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_params": 274,
   "void_ptr": 41
  },
- "src/kyoshin/CPcKizunagram.cpp": {
+ "src/kyoshin/CPcKizunaChart.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_def": 6,
+  "extern_c_nonlbl_def": 4,
   "goto_count": 47,
   "init_side_effect": 0,
-  "ptr_arith": 7,
-  "ptr_sites": 21,
-  "ptr_sites_accepted": 5,
+  "ptr_arith": 2,
+  "ptr_sites": 18,
   "schedule_pragma": 0,
-  "self_params": 63,
+  "self_params": 6
+ },
+ "src/kyoshin/CPcKizunagram.cpp": {
+  "asm_insn_shim": 0,
+  "extern_c_nonlbl_def": 2,
+  "init_side_effect": 0,
+  "ptr_arith": 2,
+  "ptr_sites": 2,
+  "ptr_sites_accepted": 2,
+  "schedule_pragma": 0,
+  "self_params": 59,
   "void_ptr": 8
  },
  "src/kyoshin/CPresentWin.cpp": {

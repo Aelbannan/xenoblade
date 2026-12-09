@@ -1182,9 +1182,14 @@ kyoshin/CKizunagram.cpp:
 	.ctors      start:0x804FA07C end:0x804FA080
 
 kyoshin/CPcKizunagram.cpp:
-	extab       start:0x80017688 end:0x800177E0
-	extabindex  start:0x80030088 end:0x80030238
-	.text       start:0x8025F5BC end:0x80261C5C
+	extab       start:0x80017688 end:0x80017798
+	extabindex  start:0x80030088 end:0x800301CC
+	.text       start:0x8025F5BC end:0x80260D58
+
+kyoshin/CPcKizunaChart.cpp:
+	extab       start:0x80017798 end:0x800177E0
+	extabindex  start:0x800301CC end:0x80030238
+	.text       start:0x80260D58 end:0x80261C5C
 
 kyoshin/code_8025FB10.cpp:
 	extab       start:0x800177E0 end:0x80017890

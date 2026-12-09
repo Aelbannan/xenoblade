@@ -2059,13 +2059,20 @@ kyoshin/CKizunagram.cpp:
 	.sdata2     start:0x8066B0D8 end:0x8066B128
 
 kyoshin/CPcKizunagram.cpp:
-	extab       start:0x800175E0 end:0x80017738
-	extabindex  start:0x8002FDEC end:0x8002FF9C
-	.text       start:0x8025D470 end:0x8025FB10
-	.rodata     start:0x80508EE0 end:0x805091D0
+	extab       start:0x800175E0 end:0x800176F0
+	extabindex  start:0x8002FDEC end:0x8002FF30
+	.text       start:0x8025D470 end:0x8025EC0C
+	.rodata     start:0x80508EE0 end:0x805091B0
 	.data       start:0x8053ADD0 end:0x8053AE70
 	.sdata      start:0x80665268 end:0x80665278
-	.sdata2     start:0x8066B128 end:0x8066B168
+	.sdata2     start:0x8066B128 end:0x8066B158
+
+kyoshin/CPcKizunaChart.cpp:
+	extab       start:0x800176F0 end:0x80017738
+	extabindex  start:0x8002FF30 end:0x8002FF9C
+	.text       start:0x8025EC0C end:0x8025FB10
+	.rodata     start:0x805091B0 end:0x805091D0
+	.sdata2     start:0x8066B158 end:0x8066B168
 
 kyoshin/code_8025FB10.cpp:
 	extab       start:0x80017738 end:0x800177E8

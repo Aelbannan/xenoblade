@@ -1383,3 +1383,43 @@ What stage 3 leaves, and why:
   `#pragma dont_inline` (0x918, 78%, no other change). The land gate bans the pragma (`ban:pragma`,
   noinline smell), so nothing landed. A likely cause is MWCC's auto-inline size budget being used up by
   the time steerAnimHead is compiled (retail definition order or bigger bodies before it). Open residual.
+
+## KPAD pool order: source order + dead-stripped KPADSetBtnRepeat (2026-12-09)
+
+- KPAD.c functions were in a non-retail order and used address-named `static const f32` pool labels.
+  Reordered to retail text order, replaced the labels with literals, and turned the read_kpad_dpd
+  `const f32` locals (emitted as separate `dpd_scale$…` objects) into literals.
+- The retail pool starts 0.0f, 0.5f before reset_kpad's constants. KPADSetBtnRepeat is declared in
+  revolution/kpad/KPAD.h and absent from retail, so it is reconstructed as a dead-stripped function
+  (policy 2026-11-22) with only the evidenced body: a zero-pulse test and +0.5f rounding. The
+  sampling-rate multiplier of the real SDK body is not evidenced (no such pool constant) and is left
+  out. KPAD 11/29 -> 22/29.
+
+## CPcKizunagram split: CPcKizunaChart.cpp tail TU (2026-12-09)
+
+Retail `kyoshin/CPcKizunagram.cpp` covered two TUs. The tail (KizunagramPackChart ..
+KizunagramClearChartEntry, 0x80260D58-0x80261C5C) has its own `.rodata` string pool
+(`lbl_eu_8050DB18`: "name", "skill", "val1", "val2", "time", "flag"), its own `.sdata2`
+("val?", int->float magic), contiguous trailing extab/extabindex records, and speed-style
+codegen. The old single TU needed five `#pragma optimize_for_size off` / `use_lmw_stmw off`
+blocks to fake that. It is now `kyoshin/CPcKizunaChart.cpp` on the default (-O4,p) flags, with
+no pragmas and every previous match kept. It is not part of code_8025FB10.cpp, which keeps
+its strings in `.data`. The name is ours (no retail evidence). Residual: retail's pool begins
+with "name", which no surviving function uses, so it most likely came from a dead-stripped
+caller whose name is not attested. Not reconstructed (dead-strip policy).
+
+## Weak __RTTI__10IWorkEvent in IWORK_EVENT_INLINE_DTOR TUs (2026-12-09)
+
+Every TU that defines IWORK_EVENT_INLINE_DTOR (CPcKizunagram, CKizunagram, CFade, CLoad,
+CTutorial, ...) emits a weak `__RTTI__10IWorkEvent` plus its local "IWorkEvent" name string
+in `.rodata`. Retail split objects never carry them: the weak RTTI is deduped at link time,
+and its orphaned name string is dead-stripped. Unlinked, the extra 0xC string shifts the
+TU's string pool, so string relocs show as objdiff reloc drift (≈) while hexdiff passes.
+This is a link-only artifact. MWCC emits the weak base RTTI even when the base dtor is
+out of line (probe: class IW { virtual ~IW(); ... }), so no source shape avoids it. The
+.reloc.o post-process only feeds the link, not objdiff. In CPcKizunagram (RTTI names precede
+@stringBase0), the faithful string literals reproduce the retail pool byte-for-byte (+720
+identical .rodata bytes, 41 fake label uses gone) but leave 7 functions ≈ instead of ✓.
+Landed with `lost:` allowances (KIZSPLIT), the way checkpoint 39 did it. Regain: teach the
+objdiff/report pipeline to compare against objects with weak-only RTTI data dropped. That
+is a measurement change and lands on its own.

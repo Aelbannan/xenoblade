@@ -77,23 +77,6 @@ extern GXColorS10 itemBoxLine_pageValueSelectedBottom;
 
 int sprintf(char*, const char*, ...);
 
-static const char* const sItemBoxLineTabFormats[14] = { // name-guess: retail .rodata table at 0x80506D90+0
-    NULL, NULL, "wpn", NULL, "head", "body", "arm", "waist", "legg", NULL, NULL, NULL, NULL, "arts",
-};
-static const char* const sItemBoxLineTabNames[27] = { // name-guess: retail .rodata table at 0x80506D90+0x240
-    "exchangelist0000", "exchangelist0101", "exchangelist0201", "exchangelist0301",
-    "exchangelist0401", "exchangelist0402", "exchangelist0501", "exchangelist0601",
-    "exchangelist0701", "exchangelist0801", "exchangelist0901", "exchangelist1001",
-    "exchangelist1101", "exchangelist1201", "exchangelist1202", "exchangelist1301",
-    "exchangelist1401", "exchangelist1501", "exchangelist1601", "exchangelist1601",
-    "exchangelist1701", "exchangelist1801", "exchangelist1901", "exchangelist2001",
-    "exchangelist2101", "exchangelist2201", "exchangelist2301",
-};
-static const char* const sItemBoxLineTabKinds[28] = { // name-guess: retail .rodata table at 0x80506D90+0x2F8
-    NULL, NULL, NULL, NULL, "wpn1", NULL, "kessyou1", "kessyou2", "head1", NULL,
-    "body1", NULL, "arm1", NULL, "waist1", NULL, "legg1", NULL, NULL, NULL,
-    "collect1", "collect2", "materia1", "materia2", NULL, NULL, NULL, NULL,
-};
 
 // ============================================================================
 // ItemBoxLine_GetSelectReady: busy-guard chain - only read the selector byte when every
@@ -178,119 +161,142 @@ CIBLTab::~CIBLTab() {}
 // (f8 from the page-count overflow, f9 from the kind-owner lookups). The
 // definition inherits C linkage from the header's extern "C" declaration.
 // ============================================================================
-void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 arg2, u16 arg3, u8 arg4) {
+void ItemBoxLine_BuildTabEntries(CIBLTab* self, u8 kind, u16 row, u8 pc) {
     ml::FixStr<32> str;
+    void* table;
     self->count = 0;
-    self->field92 = arg2;
+    self->field92 = kind;
     for (u16 i = 0; i < 12; i++) {
         self->entries[i].Set(CIBLTabEntry(0, 0, 0, 0));
     }
     if (self->field93 != 1) {
-        // Item-name probe path: per-tab format table, then a 12-entry scan.
-        const char* const* fmt = sItemBoxLineTabFormats;
-        u32 cur = (u32)CItemBlock_getPtr20E8();
+        // Shop path: the shoplist row names up to 12 items per tab kind.
+        const char* prefixes[14] = {
+            NULL, NULL, "wpn", NULL, "head", "body", "arm", "waist", "legg", NULL, NULL, NULL, NULL, "arts",
+        };
+        u32 money = (u32)CItemBlock_getPtr20E8();
+        void* arts;
         for (u16 i = 1; i <= 12; i++) {
-            str.format("%s%d", fmt[self->field92], i);
-            u16 result = BdatGetU16ByTableKey("shoplist", str.mString, arg3);
-            if (result == 0) return;
+            str.format("%s%d", prefixes[self->field92], i);
+            u16 item = BdatGetU16ByTableKey("shoplist", str.mString, row);
+            if (item == 0) return;
             CIBLTabEntry* entry = &self->entries[self->count++];
-            entry->f0 = result;
-            LookupItemTypeTable(result);
-            BdatGetItemType(result);
-            BdatGetItemId(result);
-            entry->f4 = ItemBoxLine_CalcCountKey(self, result);
-            if (entry->f4 > cur) entry->f8 = 1;
-            if (arg4 != 0) {
+            entry->f0 = item;
+            LookupItemTypeTable(item);
+            BdatGetItemType(item);
+            BdatGetItemId(item);
+            entry->f4 = ItemBoxLine_CalcCountKey(self, item);
+            if (entry->f4 > money) entry->f8 = 1;
+            if (pc != 0) {
                 if (self->field92 == 0xd) {
-                    if (BdatGetU8Direct((const void*)::cf::CfBdat::spItmArtsListFileData, "pc_type",
-                                      (u16)BdatGetItemId(result)) != 0) {
+                    arts = ::cf::CfBdat::spItmArtsListFileData;
+                    if (BdatGetU8Direct(arts, "pc_type", BdatGetItemId(item)) != 0) {
                         entry->f9 = 1;
                     }
                 } else {
-                    u32 t = 0;
+                    table = NULL;
                     switch (self->field92) {
-                    case 2: t = (u32)::cf::CfBdat::spItmWpnListFileData; break;
-                    case 4: case 5: case 6: case 7: case 8: t = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+                    case 2: table = ::cf::CfBdat::spItmWpnListFileData; break;
+                    case 4: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 5: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 6: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     }
                     if (self->field92 == 2) {
-                        str.format("equip_pc%d", arg4);
+                        str.format("equip_pc%d", pc);
                     } else {
-                        str.format("pc%d", arg4);
+                        str.format("pc%d", pc);
                     }
-                    if (BdatGetU8Direct((const void*)t, (const char*)str.mString, (u16)BdatGetItemId(result)) != 0) {
+                    if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->f9 = 1;
                     }
                     if (self->field92 != 2) {
-                        u8 v = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type",
-                                                 BdatGetItemId(result));
-                        u32 base = (u32)CtrlObjectParam_GetCharEntry(arg4) + 0x3534;
-                        if (v == 3) {
-                            if (Counter_TestBit((void*)base, 0x85) == 0) entry->f9 = 0;
-                        } else if (v == 2) {
-                            if (Counter_TestBit((void*)base, 0x84) == 0) entry->f9 = 0;
+                        arts = ::cf::CfBdat::spItmEquipListFileData;
+                        u8 armType = BdatGetU8Direct(arts, "arm_type", BdatGetItemId(item));
+                        void* skills = (u8*)CtrlObjectParam_GetCharEntry(pc) + 0x3534;
+                        if (armType == 3) {
+                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = 0;
+                        } else if (armType == 2) {
+                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = 0;
                         }
                     }
                 }
             }
         }
     } else {
-        // Name-table path: copy the name list, resolve the file via the name
-        // index byte, then walk the two kind-owner pairs.
-        const char* const* names = sItemBoxLineTabNames;
-        u8 n = (u8)gCurFldMapRow;
+        // Exchange path: the map's exchange list row (picked by the NPC
+        // affinity tier) names up to two items per tab kind.
+        const char* lists[27] = {
+            "exchangelist0000", "exchangelist0101", "exchangelist0201", "exchangelist0301",
+            "exchangelist0401", "exchangelist0402", "exchangelist0501", "exchangelist0601",
+            "exchangelist0701", "exchangelist0801", "exchangelist0901", "exchangelist1001",
+            "exchangelist1101", "exchangelist1201", "exchangelist1202", "exchangelist1301",
+            "exchangelist1401", "exchangelist1501", "exchangelist1601", "exchangelist1601",
+            "exchangelist1701", "exchangelist1801", "exchangelist1901", "exchangelist2001",
+            "exchangelist2101", "exchangelist2201", "exchangelist2301",
+        };
+        u8 map = (u8)gCurFldMapRow;
         Bdat_GetTable_AA34();
-        void* fp = getFP(names[n - 1]);
-        u8 v = (u8)MapValueToRank6(n);
-        u16 id = CtrlRemote_TouchBitByArg(v + 0x21);
-        u8 rowIdx;
-        if (id >= 0x1f40) {
-            rowIdx = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldNpcListFileData, "exc_id5", arg3);
-        } else if (id >= 0x1770) {
-            rowIdx = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldNpcListFileData, "exc_id4", arg3);
-        } else if (id >= 0xfa0) {
-            rowIdx = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldNpcListFileData, "exc_id3", arg3);
-        } else if (id >= 0x7d0) {
-            rowIdx = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldNpcListFileData, "exc_id2", arg3);
+        void* fp = getFP(lists[map - 1]);
+        u16 affinity = CtrlRemote_TouchBitByArg((u8)MapValueToRank6(map) + 0x21);
+        u16 listRow;
+        if (affinity >= 8000) {
+            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id5", row);
+        } else if (affinity >= 6000) {
+            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id4", row);
+        } else if (affinity >= 4000) {
+            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id3", row);
+        } else if (affinity >= 2000) {
+            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id2", row);
         } else {
-            rowIdx = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldNpcListFileData, "exc_id1", arg3);
+            listRow = BdatGetU8Direct(::cf::CfBdat::spFldNpcListFileData, "exc_id1", row);
         }
-        const char* const* kinds = sItemBoxLineTabKinds;
+        const char* columns[14][2] = {
+            {NULL, NULL}, {NULL, NULL}, {"wpn1", NULL}, {"kessyou1", "kessyou2"}, {"head1", NULL},
+            {"body1", NULL}, {"arm1", NULL}, {"waist1", NULL}, {"legg1", NULL}, {NULL, NULL},
+            {"collect1", "collect2"}, {"materia1", "materia2"}, {NULL, NULL}, {NULL, NULL},
+        };
         CItemBlock_getPtr20E8();
         for (int j = 0; j < 2; j++) {
-            if (kinds[self->field92 * 2 + j] == 0) return;
-            u16 result = BdatGetU16Direct((const void*)fp, kinds[self->field92 * 2 + j], rowIdx);
-            if (result == 0) return;
+            if (columns[self->field92][j] == NULL) return;
+            u16 item = BdatGetU16Direct(fp, columns[self->field92][j], listRow);
+            if (item == 0) return;
             CIBLTabEntry* entry = &self->entries[self->count++];
-            entry->f0 = result;
-            LookupItemTypeTable(result);
-            BdatGetItemType(result);
-            BdatGetItemId(result);
-            entry->f4 = ItemBoxLine_CalcCountKey(self, result);
-            if (arg4 != 0) {
+            entry->f0 = item;
+            LookupItemTypeTable(item);
+            BdatGetItemType(item);
+            BdatGetItemId(item);
+            entry->f4 = ItemBoxLine_CalcCountKey(self, item);
+            if (pc != 0) {
                 if (self->field92 == 3) {
                     entry->f9 = 1;
                 } else if (self->field92 <= 8) {
-                    u32 t = 0;
+                    table = NULL;
                     switch (self->field92) {
-                    case 2: t = (u32)::cf::CfBdat::spItmWpnListFileData; break;
-                    case 4: case 5: case 6: case 7: case 8: t = (u32)::cf::CfBdat::spItmEquipListFileData; break;
+                    case 2: table = ::cf::CfBdat::spItmWpnListFileData; break;
+                    case 4: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 5: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 6: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 7: table = ::cf::CfBdat::spItmEquipListFileData; break;
+                    case 8: table = ::cf::CfBdat::spItmEquipListFileData; break;
                     }
                     if (self->field92 == 2) {
-                        str.format("equip_pc%d", arg4);
+                        str.format("equip_pc%d", pc);
                     } else {
-                        str.format("pc%d", arg4);
+                        str.format("pc%d", pc);
                     }
-                    if (BdatGetU8Direct((const void*)t, (const char*)str.mString, (u16)BdatGetItemId(result)) != 0) {
+                    if (BdatGetU8Direct(table, str.mString, BdatGetItemId(item)) != 0) {
                         entry->f9 = 1;
                     }
                     if (self->field92 != 2) {
-                        u8 w = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_type",
-                                                 BdatGetItemId(result));
-                        u32 base = (u32)CtrlObjectParam_GetCharEntry(arg4) + 0x3534;
-                        if (w == 3) {
-                            if (Counter_TestBit((void*)base, 0x85) == 0) entry->f9 = 0;
-                        } else if (w == 2) {
-                            if (Counter_TestBit((void*)base, 0x84) == 0) entry->f9 = 0;
+                        void* equip = ::cf::CfBdat::spItmEquipListFileData;
+                        u8 armType = BdatGetU8Direct(equip, "arm_type", BdatGetItemId(item));
+                        void* skills = (u8*)CtrlObjectParam_GetCharEntry(pc) + 0x3534;
+                        if (armType == 3) {
+                            if (Counter_TestBit(skills, 0x85) == 0) entry->f9 = 0;
+                        } else if (armType == 2) {
+                            if (Counter_TestBit(skills, 0x84) == 0) entry->f9 = 0;
                         }
                     }
                 } else {
@@ -582,34 +588,33 @@ extern "C" u32 __cvt_fp2unsigned(double);
 /* RankType-indexed float multipliers from retail .rodata:0x8050715C; CalcCountKey
    indexes them with the owner lookup byte (mask allows past the end on
    purpose, same as the equip item box's F32Record idiom). */
-struct CIBLF32Rec {
-    float f[7];
-};
-static const CIBLF32Rec sItemBoxLineRankMultipliers = {{ 0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f }}; // name-guess: rankType-indexed multipliers from retail .rodata:0x8050715C
-u32 ItemBoxLine_CalcCountKey(void* self, unsigned int itemData) {
-    u32 itemId = LookupItemTypeTable(itemData);
-    u32 kind = BdatGetItemType(itemData);
-    u16 cat = BdatGetItemId(itemData);
-    u32 result = 0;
-    if ((u16)kind == 3) {
-        u8 v = BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "rankType", itemData);
-        u16 count = BdatGetU16Direct((const void*)itemId, "money", cat);
-        CIBLF32Rec rec = sItemBoxLineRankMultipliers;
-        result = __cvt_fp2unsigned((double)((float)count * rec.f[v & 0xFF]));
-    } else if ((u16)kind == 9 || (u16)kind < 2 || (u16)kind > 8) {
-        u16 count = BdatGetU16Direct((const void*)itemId, "money", cat);
-        result = count;
-    } else {
-        u16 count = BdatGetU16Direct((const void*)itemId, "money", cat);
-        u8 n = BdatGetU8Direct((const void*)itemId, "jwl_slot", cat);
-        float inc = 1.0f;
-        float step = 0.2f;
-        do {
-            inc += step;
-        } while (n-- != 0);
-        result = __cvt_fp2unsigned((double)((float)count * inc));
+// Item price in shop units: the item table's money column, scaled by the
+// rank rate for collectables (kind 3) or by 0.2 per jewel slot for
+// equipment (kinds 2..8); kind 9 has no price.
+u32 ItemBoxLine_CalcCountKey(void* self, unsigned int item) {
+    void* table = (void*)LookupItemTypeTable(item);
+    u16 kind = BdatGetItemType(item);
+    u16 id = BdatGetItemId(item);
+    u32 price = 0;
+    if (kind == 3) {
+        u8 rank = BdatGetU8Direct(::cf::CfBdat::spItmItemListFileData, "rankType", item);
+        u32 money = BdatGetU16Direct(table, "money", id);
+        float rates[7] = {0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f};
+        price = (float)money * rates[rank];
+    } else if (kind != 9) {
+        if (kind >= 2 && kind <= 8) {
+            u32 money = BdatGetU16Direct(table, "money", id);
+            u8 slots = BdatGetU8Direct(table, "jwl_slot", id);
+            float rate = 1.0f;
+            while (slots-- != 0) {
+                rate += 0.2f;
+            }
+            price = (float)money * rate;
+        } else {
+            price = BdatGetU16Direct(table, "money", id);
+        }
     }
-    return result * 10;
+    return price * 10;
 }
 
 // ============================================================================
@@ -1374,20 +1379,14 @@ void CItemBoxLine::ShowDetailWin() {
         return;
     }
     if (mSysWin.isOpened() != 0) return;
+    u8 sel;
     CItemBoxPage* page2 = &mInfo2.mPage;
-    u8 found = 0;
-    for (u8 i = 0; i < 12; i++) {
-        if (page2->mItemIds[i] != 0) {
-            page2->mSelSlot = i;
-            if (page2->mItemIds[8] != 0) page2->mSelSlot = 8;
-            found = 1;
-            break;
-        }
-    }
-    if (found != 0) {
-        u8 sel = page2->mSelSlot;
+    if (page2->SelectFirstSlot()) {
+        sel = page2->mSelSlot;
+        // Row = slot / 4, column = slot % 4.
+        f32 row = 0.25f * sel;
         field3A0 = 1;
-        field3A1 = (u8)((float)sel * 0.25f);
+        field3A1 = row;
         field3A2 = (u8)(sel - (s8)field3A1 * 4);
         mCurA0.SetVisible(0);
         mCur70.SetVisible(0);
@@ -2377,7 +2376,8 @@ void CItemBoxLine::FormatKindDName(u32 itemData) {
     u8 defName = BdatGetU8ByTableKey("pc_arts", "idx", vC);
     void* tbl = CtrlObjectParam_GetCharEntry(vB);
     u8 idx = (u8)CtrlObjectParam_GetCurrentRowKey(tbl);
-    const u8* entry = (const u8*)tbl + idx * 73 + (defName << 1);
+    const u8* entry = (const u8*)tbl + idx * 73;
+    entry += defName << 1;
     char* str = BdatTouchStringCell("MNU_item", "name", 44);
     switch (vA) {
     case 1:

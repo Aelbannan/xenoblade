@@ -101,19 +101,18 @@ struct CScnItemCameraLayout {
 // ============================================================
 CScnItemCamera::~CScnItemCamera() {}
 
-// Viewport rect returned by CGXCache::getViewRectGX (four s16 fields).
-struct CGXCacheViewportRect {
-    s16 x;       // +0x0
-    s16 y;       // +0x2
-    s16 width;   // +0x4
-    s16 height;  // +0x6
-};
+// CGXCacheViewportRect (viewport rect returned by CGXCache::getViewRectGX)
+// is defined in monolib/device/CGXCache.hpp.
+
+
+
+
 
 // CGXCache.hpp only declares no-arg void stubs for these two members, but the
 // retail functions take real arguments (the mangled `Fv` suffix is a stub
 // artifact). The header is shared and read-only here, so C-linkage
 // declarations reproduce the exact retail reloc names.
-extern "C" CGXCacheViewportRect* getViewRectGX__8CGXCacheFv(CGXCache* cache);
+// CGXCache::getViewRectGX: member (monolib/device/CGXCache.hpp).
 extern "C" void makePerspProj__8CGXCacheFv(CGXCache* cache, f32* projOut,
                                            f32 fovY, f32 nearZ, f32 farZ);
 
@@ -320,7 +319,7 @@ void CScnItemCamera::apply() {
     CScnItemCameraLayout* cam = (CScnItemCameraLayout*)this;
 
     CGXCacheViewportRect* vp =
-        getViewRectGX__8CGXCacheFv(CDeviceGX::getCacheInstance());
+        CDeviceGX::getCacheInstance()->getViewRectGX();
     // Read before the aspect math: keeps f1-f3 reserved for these call
     // arguments while the conversion temporaries color into f4+.
     f32 farZ = cam->mFarZ;

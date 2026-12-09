@@ -98,7 +98,7 @@ void CMenuOption::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     char* name = BdatTouchStringCell("MNU_main", "name", 0x3b);
     mTitleAHelp = CTitleAHelp(name, 0x6c);
@@ -116,7 +116,7 @@ void CMenuOption::Term() {
 
     reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mOption.teardown();
 
@@ -135,7 +135,7 @@ void CMenuOption::Move() {
     case 3: flagOptionPhase1(this); break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mOption.tickState();
 }
@@ -150,7 +150,7 @@ void CMenuOption::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mOption.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -172,7 +172,7 @@ CMenuOption* createOptionMenu(CProcess* registParent, CProcess* parent, u32 arg)
  * and option panel are all ready, then start the panel intro animations and
  * play the confirm sound effect (writes the state byte at 0x1BC). */
 void advanceOptionPhase1(CMenuOption* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 && self->mTitleAHelp.isInitialized() != 0 &&
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 && self->mTitleAHelp.isInitialized() != 0 &&
         self->mOption.isWindowReady() != 0) {
         self->mTitleAHelp.func_801C412C();
         self->mOption.beginScrollSetup();

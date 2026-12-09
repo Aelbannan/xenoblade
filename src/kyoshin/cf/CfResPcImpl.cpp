@@ -290,7 +290,7 @@ int CfResPcImpl_lookupPackedToken(cf::CfResPcImpl* self) {
 void CfResPcImpl_teardownLookupEntry(cf::CfResPcImpl* self) {
     cf::CfResPcLookupEntry* entry = self->field_00->field_6DC;
     if (entry != 0) {
-        CfRes_cancelPendingRead(entry->field_2C, entry);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);
         if (self->field_00->field_64 & 0x2) {
             CfRes_releaseCachedBase(self->field_00->field_6DC, true);
         }
@@ -830,7 +830,7 @@ void CfResPcImpl_advance(cf::CfResPcImpl* self) {
         self->field_00->field_90 = (u32)h;
         void* hnd = Scn_SetupAnim(CfRes_getD80Flag(), (u32)self->field_00->field_90, -1, 1);
         u8* d = (u8*)__dynamic_cast(hnd, 0, &lbl_eu_806624C0, &lbl_eu_806624D0, 0);
-        CfModel_InstallSub(self->field_00, d);
+        CfModel_InstallSub((cf::CfObjectModel*)self->field_00, (cf::CfObjectModelSub98*)d);
         simResetAnimAtC(self->field_00->field_98, "JUspA");
         ((cf::CfResPcResObj*)self->field_00->field_98)->field_7A4 |= 0x400000;
         if (self->field_00->field_98 != 0) {
@@ -922,23 +922,23 @@ void CfResPcImpl_detachResources(cf::CfResPcImpl* self) {
     cf::CfResPcLookupEntry* e = (cf::CfResPcLookupEntry*)CfRes_getArrayElem19Idx(state);
     cf::CfResPcLookupEntry* f = (cf::CfResPcLookupEntry*)CfRes_getArrayElem20Idx(state);
     if (self->field_00->field_6C & 0x40000) {
-        CfRes_cancelPendingRead(b->field_2C, b);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)b->field_2C, (CfResCleanupEntry*)b);
         CfRes_releaseCachedBase(b, true);
     }
     if (self->field_00->field_6C & 0x3000) {
-        CfRes_cancelPendingRead(d->field_2C, d);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)d->field_2C, (CfResCleanupEntry*)d);
     }
     if (self->field_00->field_6C & 0x20000) {
-        CfRes_cancelPendingRead(e->field_2C, e);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)e->field_2C, (CfResCleanupEntry*)e);
     }
     if (self->field_00->field_6C & 0x200000) {
-        CfRes_cancelPendingRead(c->field_2C, c);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)c->field_2C, (CfResCleanupEntry*)c);
     }
     if (self->field_00->field_6C & 0x10000) {
-        CfRes_cancelPendingRead(f->field_2C, f);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)f->field_2C, (CfResCleanupEntry*)f);
     }
     if (self->field_00->field_6C & 0x10) {
-        CfRes_cancelPendingRead(a->field_2C, a);
+        CfRes_cancelPendingRead((CfResCleanupEntry*)a->field_2C, (CfResCleanupEntry*)a);
     }
     self->field_00->field_6C &= 0xFFD88C0F;
     self->field_08 = 0;
@@ -1236,7 +1236,7 @@ int CfResPcImpl_reloadMapSection(cf::CfResPcHostGM* self, u32 arg2, u32 arg3) {
     ArtsSelect_FreeSlots(self->field_408->field_0xA4);
     cf::CfBdat::resetMapBdatFileDataPointers();
     cf::CfResPcLookupEntry* entry = (cf::CfResPcLookupEntry*)CfRes_getInstPtr170();
-    CfRes_cancelPendingRead(entry->field_2C, entry);
+    CfRes_cancelPendingRead((CfResCleanupEntry*)entry->field_2C, (CfResCleanupEntry*)entry);
     cf::CfGameManager::loadPartyResources(1);
     self->field_408->syncGameTime(arg2, (u16)arg3);
     self->field_408->clearPartyMaskFlag();

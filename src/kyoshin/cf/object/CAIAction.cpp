@@ -186,7 +186,7 @@ void cf::CAIAction::CAIAction_UnkVirtualFunc2(cf::CAIActionSlot* inA, cf::CAIAct
     }
 }
 
-void clearAIActionTable__Fv() {
+void clearAIActionTable() {
     gAIActionTable = 0;
 }
 void cf::CAIAction::CAIAction_setOwner(u32 owner) {

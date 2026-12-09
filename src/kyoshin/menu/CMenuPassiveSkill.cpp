@@ -51,7 +51,7 @@ void CMenuPassiveSkill::Init() {
     mBgTex.mPtmMode = *(u8*)(tempBgTex + 0x1e);
     ((CBgTex*)tempBgTex)->CBgTex::~CBgTex();
 
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     // --- Re-initialise the embedded CTitleAHelp ---
     char* name = BdatTouchStringCell("MNU_passive", "name", 1);
@@ -97,7 +97,7 @@ void CMenuPassiveSkill::Term() {
 
     mScnRef->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     CPassiveSkill_teardown(&mPassiveSkill);
 
@@ -139,7 +139,7 @@ case3:
     setPassiveSkillReady(this);
 tick:
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     CPassiveSkill_update(&mPassiveSkill);
 }
@@ -168,7 +168,7 @@ body:
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+        mBgTex.BgTex_Draw_3D7C(&drawInfo);
         CPassiveSkill_draw(&mPassiveSkill, &drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
     }
@@ -197,7 +197,7 @@ CMenuPassiveSkill* CMenuPassiveSkill::create(CProcess* parent, CScn* scene) {
 // title/help widget.
 // ---------------------------------------------------------------------------
 void pollPassiveSkillReady(CMenuPassiveSkill* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 && self->mTitleAHelp.isInitialized() != 0 &&
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 && self->mTitleAHelp.isInitialized() != 0 &&
         CPassiveSkill_getVisibleIfReady(&self->mPassiveSkill) != 0) {
         self->mTitleAHelp.func_801C412C();
         CPassiveSkill_open(&self->mPassiveSkill);

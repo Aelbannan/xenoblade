@@ -38,7 +38,7 @@ CMenuQuestLog::~CMenuQuestLog() {}
 // ---------------------------------------------------------------------------
 void CMenuQuestLog::Init() {
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     char* name = BdatTouchStringCell(lbl_eu_804FE518, lbl_eu_804FE518 + 0xa, 1);
     mTitleAHelp = CTitleAHelp(name, 0x3c);
@@ -63,7 +63,7 @@ void CMenuQuestLog::Init() {
 void CMenuQuestLog::Term() {
     CDeviceVI::waitForDrawDone();
     reinterpret_cast<CScn*>(mScene)->removeRenderCB(this);
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mQstLogList.Teardown();
     QstLogInfo_TeardownLayout(&mQstLogInfo);
@@ -140,7 +140,7 @@ body:
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mQstLogList.FrameUpdate();
     QstLogInfo_StepStateMachine(&mQstLogInfo);
@@ -167,7 +167,7 @@ body:
     {
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+        mBgTex.BgTex_Draw_3D7C(&drawInfo);
         mQstLogList.Draw(&drawInfo);
         QstLogInfo_DrawLayoutTail(&mQstLogInfo, &drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
@@ -200,7 +200,7 @@ extern "C" bool isQuestLogMenuActive() { return spQuestLogMenuInstance[0] != 0; 
 // list and info widget are all ready, open the title help + list, set state 1
 // and play sound 0x6d.
 void openQuestLogMenu(CMenuQuestLog* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex)) {
+    if (self->mBgTex.BgTex_IsLoaded_3E34()) {
         if (self->mTitleAHelp.isInitialized()) {
             if (self->mQstLogList.ScrollFlag()) {
                 if (self->mQstLogInfo.QstLogInfo_GetLoadedMark()) {

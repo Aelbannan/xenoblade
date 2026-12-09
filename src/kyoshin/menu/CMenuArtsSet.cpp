@@ -46,7 +46,7 @@ CMenuArtsSet::~CMenuArtsSet() {}
 void CMenuArtsSet::Term() {
     CDeviceVI::waitForDrawDone();
     static_cast<CScn*>(mScene)->removeRenderCB(this);
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     CMenuArtsSet_teardown(&mList);
     sInstance = 0;
@@ -59,7 +59,7 @@ void CMenuArtsSet::Move() {
     }
     switch (mState) {
     case 0:
-        if (BgTex_IsLoaded_3E34(&mBgTex) != 0 && mTitleAHelp.isInitialized() != 0 &&
+        if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
             CArtsList_isReady(&mList) != 0) {
             mTitleAHelp.func_801C412C();
             CMenuArtsSet_beginOpen(&mList);
@@ -81,7 +81,7 @@ void CMenuArtsSet::Move() {
         }
         break;
     }
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     artsStepState(&mList);
 }
@@ -95,7 +95,7 @@ void CMenuArtsSet::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     CMenuArtsSet_draw(&mList, &drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }

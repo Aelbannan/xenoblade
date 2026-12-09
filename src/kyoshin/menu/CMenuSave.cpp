@@ -96,7 +96,7 @@ void CMenuSave::Init() {
     }
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     char* name = BdatTouchStringCell("MNU_sysmes", "name", mField208 == 0 ? SAVE_MENU_TITLE : LOAD_MENU_TITLE);
     mTitleAHelp = CTitleAHelp(name, mField208 == 0 ? SAVE_MENU_HELP : LOAD_MENU_HELP);
@@ -114,7 +114,7 @@ void CMenuSave::Term() {
 
     reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mSaveLoad.reset();
 
@@ -151,7 +151,7 @@ void CMenuSave::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mSaveLoad.update();
 }
@@ -168,7 +168,7 @@ void CMenuSave::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mSaveLoad.draw(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -201,7 +201,7 @@ unsigned long isSaveMenuActive(void) { return CMenuSave::sInstance != nullptr; }
 /* Once the background, title bar and save-load panel are all ready, pull the
  * save-slot data, update the title bar, and play the open sound. */
 void openSaveMenu(CMenuSave* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 &&
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 &&
         self->mTitleAHelp.isInitialized() != 0 &&
         self->mSaveLoad.isReady() != 0) {
         u8 slot = self->mSaveLoad.getHelpKind();

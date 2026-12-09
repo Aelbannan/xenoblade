@@ -49,7 +49,7 @@ void CMenuShopBuy::Init() {
     // use (retail keeps only r31=self and r30 scratch - no cached pointers).
     mBgTex = CBgTex(0);
 
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 1), 0);
 
@@ -81,7 +81,7 @@ void CMenuShopBuy::Term() {
     // The `if (this)` is the MWCC idiom that splits mr r4,r31 / beq / addi r4,+0x58.
     mScene->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
 
@@ -113,7 +113,7 @@ void CMenuShopBuy::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mItemBoxLine.UpdateStates();
     mTitleAHelp.updateHelp();
 }
@@ -127,7 +127,7 @@ void CMenuShopBuy::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mItemBoxLine.DrawLayout(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -153,7 +153,7 @@ bool ShopBuy_HasInstance() { return CMenuShopBuy::sInstance != 0; }
 // all ready, run the open sequence (title bar + item box line) and play the
 // open sound, then advance the phase byte at 0x6F8.
 void ShopBuy_OpenPhase(CMenuShopBuy* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0) {
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0) {
         if (self->mTitleAHelp.isInitialized() != 0) {
             if (self->mItemBoxLine.GetSelectReady() != 0) {
                 self->mTitleAHelp.func_801C412C();

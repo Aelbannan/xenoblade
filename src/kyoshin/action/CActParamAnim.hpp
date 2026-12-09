@@ -162,10 +162,10 @@ u32 evalParamBySlot(CActParamData* data, u32* out, u32 paramIdx, u8 initFlag, u3
 u32 evalParamChain(void* data, u32* out, u32 param, u32 flag, u32 zero);
 int getParamByteSel(CActParamData* self, u32 sel);
 void saveParamShadow(CActParamData* self);
-// Declared here with C linkage so call-site relocs keep the retail names
-// verbatim (CActParamData.hpp's plain decls mangle).
-extern "C" void clearParamTags(void* self);
-extern "C" void resetParamShorts(void* self);
+// CActParamData helpers (C++ linkage: retail call sites reloc to the
+// mangled __FP13CActParamData names).
+void clearParamTags(CActParamData* self);
+void resetParamShorts(CActParamData* self);
 int hasParamSubObjB(CActParamData* self);
 int checkParamBlks(void* data);
 void clearParamShadow(void* data);
@@ -176,7 +176,7 @@ void clrAnimHeight(CActParamAnim* self);
 
 extern "C" void blendAnimHeading(CActParamAnim* self);
 extern "C" void updateLeafDist(CActParamAnim* self);
-extern "C" void pushParamNode(void* data);
+// pushParamNode: C++ helper (kyoshin/action/CActParamData.hpp).
 extern "C" void* Scn_FindCamItem(void* obj, int index);
 #include "kyoshin/cf/CtrlMoveBase.hpp" // canonical ScnRes_VertRayForward_E398 decl
 extern "C" void ScnRes_CopyEntryHead(void* out, int a);
@@ -452,8 +452,8 @@ extern "C" void Warning__Q24nw4r2dbFPCciPCce(const char* file, int line,
                                               const char* msg, ...);
 
 // Child-data gate helpers called with the embedded CActParamData (+0x10).
-extern "C" int getParamRefS16A(void* data);
-extern "C" int getParamRefS16B(void* data);
+int getParamRefS16A(CActParamData* data);
+int getParamRefS16B(CActParamData* data);
 
 // C-linkage imports used by steerAnimHead / stepAnimFrame.
 extern "C" CActParamData* getAnimChild(CActParamAnim* self);

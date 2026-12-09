@@ -365,7 +365,7 @@ float cfCamDebugVecB[3];                            // .bss vec3 (retail 0x80570
 extern const char lbl_eu_804FB4F0[];                       // .rodata message string (retail 0x804FB4F0)
 void cfCam_zero1D4Word(cf::CfCamFollow* self);           // CfCam sibling: zero the 0x1D4 flag word (retail 0x8006D870)
 int cfCam_testWordMask(void* obj, u32 mask);              // CfCam sibling pad-action dispatcher (retail 0x80075568)
-void* getActiveCameraObject__Q22cf13CfGameManagerFv();       // CfGameManager active-camera lookup (retail 0x80082BA0)
+// cf::CfGameManager::getActiveCameraObject: static member (kyoshin/cf/CfGameManager.hpp) (retail 0x80082BA0)
 class UnkClass_800821F8;
 // .bss second camera-defaults block (retail 0x80527160): three stride-0x34
 // records plus trailing space, keeping the original 0x100 footprint.

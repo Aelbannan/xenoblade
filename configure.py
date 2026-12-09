@@ -623,28 +623,10 @@ config.libs = [
             # TU-final: 10/10 FULL_MATCH, split 0x55C exact. Retail CBgTex
             # frames use stmw/lmw block saves (2-3 callee-saved regs): needs
             # -O4,s (MWCC_CASES §16); -func_align 4 keeps .text packed
-            # like retail (no inter-function padding). US retail strips the
-            # member manglings (kept only for __dt__/OnFileEvent), so the link
-            # copy renames the compiled mangled names to the retail-unmangled
-            # names via objcopy --redefine-sym (CHelp pattern); objdiff/hexdiff
-            # keep the compiled object.
-            Object(
-                Matching,
-                "kyoshin/CBgTex.cpp",
-                extra_cflags=["-O4,s", "-func_align 4"],
-                link_transform={
-                    "renames": [
-                        ("BgTex_SetupRegion_3A24__6CBgTexFv", "BgTex_SetupRegion_3A24"),
-                        ("BgTex_Acquire_3C14__6CBgTexFv", "BgTex_Acquire_3C14"),
-                        ("BgTex_Tick_3D54__6CBgTexFv", "BgTex_Tick_3D54"),
-                        ("BgTex_Draw_3D7C__6CBgTexFPQ34nw4r3lyt8DrawInfo",
-                         "BgTex_Draw_3D7C"),
-                        ("BgTex_Release_3D9C__6CBgTexFv", "BgTex_Release_3D9C"),
-                        ("BgTex_IsLoaded_3E34__6CBgTexFv", "BgTex_IsLoaded_3E34"),
-                        ("BgTex_MarkLoaded_3E3C__6CBgTexFv", "BgTex_MarkLoaded_3E3C"),
-                    ],
-                },
-            ),
+            # like retail (no inter-function padding). Callers make real
+            # CBgTex member calls, so symbols.txt carries the member manglings
+            # and the link copy needs no renames.
+            Object(Matching, "kyoshin/CBgTex.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CTitleAHelp.cpp", extra_cflags=["-O4,s", "-func_align 16"]),
             Object(NonMatching, "kyoshin/CItemBoxGrid.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/CCur.cpp",

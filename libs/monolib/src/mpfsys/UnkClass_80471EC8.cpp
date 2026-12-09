@@ -120,11 +120,12 @@ extern "C" void scnLgtEnterMode20(void* ctrl);
 // nw4r diagnostics / math helpers used by simulateLayer (retail-named).
 extern "C" void paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
     mpfsys::MPFDrawDisplayList* inst, u8* ptr, u8 byte, u32 count);
-// Layer-draw push (defined below): Fv-annotated but actually receives
-// (self, frame+0x9C, a5, a6, f1) from func_80471FCC.
-void pushLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, void* viewMtx, void* a5, void* a6,
-    f32 fovScale);
+// Layer-draw push: UnkClass_80471EC8::pushLayerDraw (defined below), called
+// on the map descriptor with (frame+0x9C, a5, a6, f1) from submitDraw.
+
+
+
+
 
 // Map descriptor overlay: +0x10 is the display-list sub-count used both as the
 // gate and as the byte offset to the per-layer list array.
@@ -233,21 +234,21 @@ bool mpfsys::UnkClass_80471EC8::tryAttach(
 
 void mpfsys::UnkClass_80471EC8::update(void) { updateLayers(); }
 
-void submitDraw__Q26mpfsys17UnkClass_80471EC8Fv(mpfsys::UnkClass_80471EC8* self, void* a4, void* a5, void* a6, u32 a7) {
+void mpfsys::UnkClass_80471EC8::submitDraw(void* a4, void* a5, void* a6, u32 a7) {
     // Register this instance in the shared pointer slot, then, when the map
     // descriptor carries display lists, resolve the current view frame and
     // push the layer draws into the MPF display list. The retail leaves r3
     // untouched at the end (the caller re-reads the view frame itself), so
     // this returns void.
-    sMpfsysDrawState = self;
-    MpfsysResState* s = (MpfsysResState*)self;
+    sMpfsysDrawState = this;
+    MpfsysResState* s = (MpfsysResState*)this;
     MpfsysDescFCC* d = (MpfsysDescFCC*)a4;
     if (d->field_0x10 != 0) {
         MpfsysViewFrame* vf =
             (MpfsysViewFrame*)Scn_HasCamItem(s->field_0x2E08, s->field_0x2E0C);
         f32 scale = vf->field_0x1E0;
-        pushLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(
-            (mpfsys::UnkClass_80471EC8*)a4, vf->field_0x9C, a5, a6, scale);
+        ((mpfsys::UnkClass_80471EC8*)a4)->pushLayerDraw(
+            vf->field_0x9C, a5, a6, scale);
         mpfsys::MPFDrawDisplayList* inst = mpfsys::MPFDrawDisplayList::getInstance();
         paintDrawNode__Q26mpfsys18MPFDrawDisplayListFv(
             inst, (u8*)a4 + d->field_0x10, s->field_0x2E10, a7);
@@ -642,9 +643,9 @@ void mpfsys::UnkClass_80471EC8::setColorMode(s32 mode) {
 // distance constraints along the P-chain, randomised jitter, clamps the
 // targets, integrates positions, and re-derives both orientation quaternions
 // from the point chain.
-void simulateLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, MpfsysLayerRec* rec, f32 arg) {
-    MpfsysSimState* st = (MpfsysSimState*)self;
+void mpfsys::UnkClass_80471EC8::simulateLayer(
+    MpfsysLayerRec* rec, f32 arg) {
+    MpfsysSimState* st = (MpfsysSimState*)this;
     // Trivial POD view of the shared zero vector so copies stay inline word
     // copies (retail never emits a struct assignment operator call).
     const u32* zw = (const u32*)&ml::CVec3::zero;
@@ -948,14 +949,14 @@ void mpfsys::UnkClass_80471EC8::updateLayers() {
     // (base + 0x1680) at the scaled rate.
     MpfsysLayerRec* rec = (MpfsysLayerRec*)this;
     for (int i = 0; i < 0x20; i++) {
-        simulateLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-            this, rec, 1.0f);
+        simulateLayer(
+            rec, 1.0f);
         rec++;
     }
     rec = (MpfsysLayerRec*)((u8*)this + 0x1680);
     for (int i = 0x20; i < 0x40; i++) {
-        simulateLayer__Q26mpfsys17UnkClass_80471EC8Fv(
-            this, rec, 0.4f);
+        simulateLayer(
+            rec, 0.4f);
         rec++;
     }
 }
@@ -1588,8 +1589,8 @@ struct MpfsysCamView {
 // Inverts a copy of the view-frame matrix, derives the billboard axis by
 // transforming the constant (0, 0, 1) vector through the rotation part,
 // then publishes the FOV scale factors and display-list pointers.
-void pushLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, void* viewMtx, void* a5, void* a6,
+void mpfsys::UnkClass_80471EC8::pushLayerDraw(
+    void* viewMtx, void* a5, void* a6,
     f32 fovScale) {
     MpfsysCamBlock* cam = (MpfsysCamBlock*)lbl_eu_80658410;
     MpfsysMtxWords* src = (MpfsysMtxWords*)viewMtx;
@@ -1680,13 +1681,13 @@ void pushLayerDraw__Q26mpfsys17UnkClass_80471EC8Fv(
     lbl_eu_80665880 = 1.0f / lenSq2;
     f32 t = (f32)tan(tanArg);
 
-    lbl_eu_80665840 = self;
+    lbl_eu_80665840 = this;
     *(f32*)&lbl_eu_80665884 = 2.0f * t;
 
     // Refresh the display-list pointer table via the two-level offset chase:
     // field_0x24 points at a header whose entries are offsets from the object
     // itself. Also publish the instance flag-array pointer.
-    u8* obj = (u8*)self;
+    u8* obj = (u8*)this;
     MpfsysDlHead* head =
         (MpfsysDlHead*)(obj + ((MpfsysDrawSrc*)obj)->field_0x24);
     sBillboardCornerTable[0].base = obj + head->field_0x0;

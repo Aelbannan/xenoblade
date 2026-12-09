@@ -34,20 +34,20 @@ struct CMakeCrystalCopyBlock {
 extern "C" {
 
 void CUICfManager_createQueuedMenus();
-void BgTex_Draw_3D7C(void* self, nw4r::lyt::DrawInfo* di);   // CBgTex layout draw
-void BgTex_Tick_3D54(void* self);                            // CBgTex animate
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
 void mkCrystalTick(void* self);                            // CMakeCrystalWin tick
 void ArtsInfo_SetReadyFlag();
 // CBgTex and UnkClass_8045F564 copies use their real C++ declarations.
 void Scn_SetPauseFlag(void*, int);
-void BgTex_Release_3D9C(void*);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 void mkCrystalTeardown(void*);
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Retail symbol keeps its Fv mangling even though it takes the pad index.
 // Unmangled local helper (bound literally).
 
-void BgTex_Acquire_3C14(void* self);                            // CBgTex init
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 void MakeCrystalCopyDispArea(void* dst, const void* src);            // big state copy
 void MakeCrystalCopyBox(void* dst, const void* src);                  // crystal-box state copy
 
@@ -156,7 +156,7 @@ void CMenuMakeCrystal::Init() {
         reinterpret_cast<MCTailState*>(this)->field_0x7E = bg.mPtmMode;
     }
 
-    BgTex_Acquire_3C14(reinterpret_cast<u8*>(this) + 0x60);
+    mBgTex.BgTex_Acquire_3C14();
 
     // Build a temporary CMakeCrystalWin seeded from this object, harvest its
     // four words into this+0x88..+0x94, hand the rest to ItemEx_CopyTitle, then
@@ -268,7 +268,7 @@ void CMenuMakeCrystal::Term() {
     Scn_SetPauseFlag(mScene, 1);
     IScnRender* render = this;
     mScene->removeRenderCB(render);
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mkCrystalTeardown(&mCrystalWin);
     sInstance = nullptr;
     cf::CfGameManager::setPresentationFlag(0);
@@ -328,7 +328,7 @@ void CMenuMakeCrystal::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mkCrystalTick(&mCrystalWin);
 }
 
@@ -340,7 +340,7 @@ void CMenuMakeCrystal::cbRenderBefore(CScn*) {
     GXSetZMode(GX_DISABLE, GX_NEVER, GX_DISABLE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(reinterpret_cast<u8*>(this) + 0x60, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
 }
 
 // Singleton instance of the crystal-crafting menu.
@@ -369,12 +369,12 @@ void* MakeCrystalGetWinData() {
     return 0;
 }
 
-extern "C" int BgTex_IsLoaded_3E34(void*);
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 extern "C" void mkCrystalBuildWin(void*);
 
 // Init the +0x60 sub-object when it reports active, then set the +0x43E4 flag.
 void MakeCrystalInitWin(CMenuMakeCrystal* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0) {
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0) {
         mkCrystalBuildWin(&self->mCrystalWin);
         self->mField43E4 = 1;
     }

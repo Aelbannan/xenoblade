@@ -240,7 +240,7 @@ void CScnRootNw4r::ApplyCamera(CScnCamLayout* cam) {
     camera.SetCameraMtxDirectly(cam->mCamMtx);
 
     CGXCacheViewportRect* viewport =
-        getViewRectGX__8CGXCacheFv(CDeviceGX::getCacheInstance());
+        CDeviceGX::getCacheInstance()->getViewRectGX();
     camera.SetViewport(viewport->x, viewport->y, viewport->width, viewport->height);
 
 

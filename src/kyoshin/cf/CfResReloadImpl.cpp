@@ -445,7 +445,7 @@ void advanceReload(cf::CfResReloadImpl* self) {
             u8* slot18 = entry->field_2C->getHandle18(entry);
             self->field_00->field_90 = slot18;
             u8* h = scnImN4BuildByIdx((u8*)gmScene, self->field_00->field_90, -1, 1, 0, 0x76);
-            CfModel_InstallSub(self->field_00, h);
+            CfModel_InstallSub((cf::CfObjectModel*)self->field_00, (cf::CfObjectModelSub98*)h);
         }
     }
     if (self->field_00->field_6C & 0x10) {

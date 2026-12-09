@@ -354,7 +354,7 @@ public:
     static bool isCameraReady();
     static void getCamManagerData(u32 mode);
     static UnkClass_800821F8* getCameraDataBlock();
-    CfObject* getActiveCameraObject();
+    static CfObject* getActiveCameraObject();
     void resetFieldState();
     void syncFieldAndBattle();
     void isFieldDataReady();

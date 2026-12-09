@@ -29,7 +29,7 @@ struct CBgTex : public IWorkEvent {
     void BgTex_Tick_3D54();
     void BgTex_Draw_3D7C(nw4r::lyt::DrawInfo* drawInfo);
     void BgTex_Release_3D9C();
-    u8 BgTex_IsLoaded_3E34();
+    int BgTex_IsLoaded_3E34();
     void BgTex_MarkLoaded_3E3C();
     virtual ~CBgTex();
     virtual bool OnFileEvent(CEventFile* pEventFile);

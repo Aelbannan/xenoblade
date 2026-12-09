@@ -30,7 +30,7 @@ void CMenuSkipTimer::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_main", "name", 0x35), 0x75);
     mTitleAHelp.CTitleAHelp_load();
@@ -48,7 +48,7 @@ void CMenuSkipTimer::Term() {
 
     static_cast<CScn*>(mParentRef)->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     CSkipTimerTeardown(&mTimerData);
 
@@ -95,7 +95,7 @@ void CMenuSkipTimer::Move() {
     case 3: SkipTimer_Phase3Handle(this); break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     CSkipTimerTick(&mTimerData);
 }
@@ -109,7 +109,7 @@ void CMenuSkipTimer::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     CSkipTimerDraw(&mTimerData, &drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -143,7 +143,7 @@ CMenuSkipTimer* CMenuSkipTimer::create(CProcess* self, CProcess* parent) {
 
 // engage the skip timer (start anim, flag phase) and play the open sound.
 void SkipTimer_Phase0Init(CMenuSkipTimer* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 &&
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 &&
         self->mTitleAHelp.isInitialized() != 0 &&
         CSkipTimerIsReady(&self->mTimerData) != 0) {
         self->mTitleAHelp.func_801C412C();

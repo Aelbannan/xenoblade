@@ -31,13 +31,13 @@
 // retail reloc names verbatim (same scheme as CfTFile.hpp / code_800A75FC.hpp).
 extern "C" {
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
-void BgTex_Release_3D9C(CBgTex* self);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 void CfRes_getInstPtrBC();
 
 
 void __dt__8CProcessFv(CProcess* self, int flags);
-int BgTex_Acquire_3C14(CBgTex* self);
-void BgTex_SetupRegion_3A24(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_SetupRegion_3A24: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 }
 
@@ -59,9 +59,9 @@ extern void playUISound(u32);
 
 
 // Input-handler callees (retail unmangled names).
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 
 
 // Global: UI state flag read by InfoCfGetUiFlags.
@@ -86,8 +86,8 @@ void CMenuItem::Init() {
     // --- Re-initialise the embedded CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
-    if (BgTex_Acquire_3C14(&mBgTex) != 0) {
-        BgTex_SetupRegion_3A24(&mBgTex);
+    if (mBgTex.BgTex_Acquire_3C14() != 0) {
+        mBgTex.BgTex_SetupRegion_3A24();
     }
 
     // --- Re-initialise the embedded CTitleAHelp via a temporary ---
@@ -131,7 +131,7 @@ void CMenuItem::Term() {
 
     mScene->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
@@ -171,7 +171,7 @@ void CMenuItem::Move() {
     case 0:
         // Once the bg texture, title bar and item grid are all ready,
         // start the panel intro animations and play the open cue.
-        if (BgTex_IsLoaded_3E34(&mBgTex) != 0 && mTitleAHelp.isInitialized() != 0 &&
+        if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mItemBoxGrid.IsItemBoxReady() != 0) {
             mTitleAHelp.func_801C412C();
             mItemBoxGrid.InitItemDisplay();
@@ -196,7 +196,7 @@ void CMenuItem::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mItemBoxGrid.UpdateItemBox();
     mTitleAHelp.updateHelp();
 }
@@ -209,7 +209,7 @@ void CMenuItem::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }

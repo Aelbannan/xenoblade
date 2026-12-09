@@ -86,7 +86,7 @@ void CMenuMapSelect::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp((char*)BdatTouchStringCell(lbl_eu_8050B498, lbl_eu_8050B498 + 8, 1), 0x4a);
     mTitleAHelp.CTitleAHelp_load();
@@ -110,7 +110,7 @@ void CMenuMapSelect::Term() {
 
     static_cast<CScn*>(mParent)->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mMapSel.term();
     (&mFade)->Unload();
@@ -133,7 +133,7 @@ void CMenuMapSelect::Move() {
 
     switch (mState) {
     case 0:
-        if (BgTex_IsLoaded_3E34(&mBgTex) == 0) break;
+        if (mBgTex.BgTex_IsLoaded_3E34() == 0) break;
         if (mTitleAHelp.isInitialized() == 0) break;
         if (mMapSel.getVisibleFlag() == 0) break;
         mTitleAHelp.func_801C412C();
@@ -219,7 +219,7 @@ void CMenuMapSelect::Move() {
     }
 
     if (mFloorMap.GetField40Flag() == 0) {
-        BgTex_Tick_3D54(&mBgTex);
+        mBgTex.BgTex_Tick_3D54();
         mMapSel.update();
     }
     mTitleAHelp.updateHelp();
@@ -241,7 +241,7 @@ void CMenuMapSelect::cbRenderBefore(CScn*) {
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
     if (mFloorMap.GetField40Flag() == 0) {
-        BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+        mBgTex.BgTex_Draw_3D7C(&drawInfo);
         mMapSel.draw(&drawInfo);
     }
     mFloorMap.Draw(&drawInfo);

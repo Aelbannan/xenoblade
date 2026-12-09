@@ -58,13 +58,12 @@ struct CScnCamLayout {
     s16 field_0x16C0;                 // +0x16C0 camera index
 };
 
-// Viewport rect produced by CGXCache::getViewRectGX (four s16 fields).
-struct CGXCacheViewportRect {
-    s16 x;       // +0x0
-    s16 y;       // +0x2
-    s16 width;   // +0x4
-    s16 height;  // +0x6
-};
+// CGXCacheViewportRect (viewport rect returned by CGXCache::getViewRectGX)
+// is defined in monolib/device/CGXCache.hpp.
+
+
+
+
 
 // Scissor cache area inside CGXCache (fields not yet named in CGXCache.hpp).
 struct CGXCacheScissorArea {
@@ -75,10 +74,10 @@ struct CGXCacheScissorArea {
     s16 field_0x4A6;                  // +0x4A6
 };
 
-// Pre-mangled retail member symbol (CGXCache::getViewRectGX) - returns the
-// current viewport rect. The shared CGXCache.hpp still declares it as a void
-// stub, so this TU declares the real shape under the retail mangled name.
-CGXCacheViewportRect* getViewRectGX__8CGXCacheFv(CGXCache* cache);
+// CGXCache::getViewRectGX (monolib/device/CGXCache.hpp) returns the current
+// viewport rect.
+
+
 
 // Callback object stored in the (callback, id) pair table (mArrA).
 // Slot +0xC is dispatched by RootNw4r_DispatchFrame each frame.

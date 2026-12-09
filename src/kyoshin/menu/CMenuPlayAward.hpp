@@ -273,12 +273,12 @@ extern "C" void PlayAward_RequestClose(CPlayAwardList* self);
 // CBgTex/CTitleAHelp widget helpers (retail-unmangled callee names; US retail
 // strips the mangling for these widget helpers, cf. CMenuTutorialList.hpp).
 // Return types are int (not u8) so callers compare with cmpwi directly.
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Per-frame widget updates (retail-unmangled; called by CMenuPlayAward::Move).
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Title/help bar close + mode-set helpers (PlayAward_Phase2_HandleInput).
 
@@ -318,7 +318,7 @@ extern "C" void* __ct__CTagProcessor(void*);
 extern "C" void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
 extern "C" u32 Bdat_GetMaxRow_B1EC(void*);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
-extern "C" void BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 
 

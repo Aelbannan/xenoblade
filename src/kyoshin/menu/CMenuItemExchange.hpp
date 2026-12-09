@@ -69,15 +69,15 @@ public:
 // `!= 0` as a plain cmpwi (no u8 mask) like retail. These names ARE the
 // retail linker symbols - do not rename or "fix" the mangled forms.
 
-extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 
 // Load/anim hooks used by the phase gates (retail unmangled names).
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);            // bg layout load-done query
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
 
 // cbRenderBefore gates / draw pipeline (retail verbatim names).
 namespace nw4r { namespace lyt { class DrawInfo; } }
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* di);
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 extern u32 gmPauseFlags;   // cbRenderBefore mode-flag word (.sbss)
 
 // Input-handler callees (retail unmangled names). isClassicController keeps the
@@ -86,7 +86,7 @@ extern u32 gmPauseFlags;   // cbRenderBefore mode-flag word (.sbss)
 int MenuTutorialIsCreated();
 
 // Move()/phase-handler callees (retail unmangled names).
-extern "C" void BgTex_Tick_3D54(CBgTex* self);          // bg per-frame update
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Shared data imports (MWCC does not mangle global-scope data names).
 extern char lbl_eu_80505324[];   // split1 .rodata string pool (Init title name)

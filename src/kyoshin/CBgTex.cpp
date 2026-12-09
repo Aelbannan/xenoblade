@@ -148,7 +148,7 @@ void CBgTex::BgTex_Release_3D9C() {
     mMemRegion.deleteRegion();
 }
 
-u8 CBgTex::BgTex_IsLoaded_3E34() {
+int CBgTex::BgTex_IsLoaded_3E34() {
     return mLoaded;
 }
 

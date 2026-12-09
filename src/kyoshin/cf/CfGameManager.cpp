@@ -1125,7 +1125,7 @@ extern "C" bool CfScript_LoadSlot2(const char* text);
 extern "C" void CfScript_FlagSlot2();
 
 extern "C" UnkRes866A0* CfRes_getInstPtrBC();
-extern "C" void CfRes_cancelPendingRead(void* child, void* parent);
+struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 
 extern "C" void CfRes_rolloverResFields();
 // Defined in CfObjectMove.cpp; no owner header carries this spelling yet.
@@ -5504,7 +5504,7 @@ extern "C" bool processEventQueueB__Q22cf13CfGameManagerFv() {
 void cf::CfGameManager::handleBattleEnd() {
     gmGameFlags |= 0x400;
     UnkRes866A0* data = CfRes_getInstPtrBC();
-    CfRes_cancelPendingRead(data->field_0x2C, data);
+    CfRes_cancelPendingRead((CfResCleanupEntry*)data->field_0x2C, (CfResCleanupEntry*)data);
     data->field_0x4 = 0;
     data->field_0x8 = 0;
     data->field_0x28 = 0;

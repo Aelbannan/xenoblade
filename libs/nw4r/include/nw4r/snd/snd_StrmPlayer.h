@@ -130,6 +130,7 @@ public:
     bool Prepare(ut::FileStream* pFileStream, StartOffsetType offsetType,
                  int offset);
     void InitParam();
+    void SetTrackVolume(u32 trackFlags, f32 volume);
 
     struct PlayerTrack {
         u8 activeFlag;                    // at 0x0

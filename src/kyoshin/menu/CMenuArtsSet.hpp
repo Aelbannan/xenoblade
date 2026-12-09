@@ -1228,10 +1228,10 @@ extern "C" void ArtsInfo_SetReadyFlag();
 // CMenuArtsSet.cpp (the menu class) and code_80231950.cpp (the CArtsList /
 // SArts* helper bodies). Kept here so neither .cpp duplicates them.
 // ---------------------------------------------------------------------------
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 extern u32 gmPauseFlags; // mode bitfield (bit 21 = realtime event busy)
 void artsMenuInput(CMenuArtsSet* self);

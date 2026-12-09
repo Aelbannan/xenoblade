@@ -78,12 +78,12 @@ void QstLogInfo_Resume(CQstLogInfo* self);
 
 // Init() imports (retail unmangled names).
 extern "C" const char lbl_eu_804FE518[];   // menu text string pool (split1 .rodata)
-extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // Embedded widgets are torn down through their owning helpers above.
 
 // Widget teardown helpers called by Term (retail unmangled names).
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 void QstLogInfo_TeardownLayout(CQstLogInfo* self);
 
 // Term tail helpers.
@@ -102,9 +102,9 @@ extern u32 gmPauseFlags;
 // Widget/base helpers with retail-unmangled names (US retail strips these
 // member manglings) - C linkage so calls bind the literal retail symbols.
 // Queries return int so callers compare with cmpwi directly.
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 void QstLogInfo_StepStateMachine(CQstLogInfo* self);
 
 // CfGameManager helpers (retail pre-mangled names).

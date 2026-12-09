@@ -227,7 +227,7 @@ extern "C" void CfModel_ReattachTrg(cf::CfObjectModel* self);
 // CfGameManager.cpp / object/CfObjectModel.cpp).
 
 extern "C" u8* scnImN4BuildByIdx(u8* global, u8* handle, int a, int b, int c, int d);
-extern "C" void CfModel_InstallSub(cf::CfResReloadParent* parent, u8* handle);
+namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 // Tok_FormatStr is declared in IResInfo.hpp (ml::FixStr version)
 extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
 int CfRes_getD80Flag();

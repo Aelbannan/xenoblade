@@ -654,7 +654,7 @@ CItemBoxLine::CItemBoxLine(u16 pageId, u8 mode)
     mScrollBar = CScrollBar(0);
     mSysWin = CSysWin(0);
     unk3A4 = CIBLTab();
-    gItemBoxLineMnuItemMesATable = gItemBoxLineMnuItemMesBTable = gItemBoxLineMnuSkillTable = 0;
+    gItemBoxLineMnuSkillTable = gItemBoxLineMnuItemMesBTable = gItemBoxLineMnuItemMesATable = 0;
 }
 
 // ============================================================================

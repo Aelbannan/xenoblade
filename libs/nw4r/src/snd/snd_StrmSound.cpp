@@ -107,13 +107,7 @@ void StrmSound::DetachTempSpecialHandle() {
 } // namespace snd
 } // namespace nw4r
 
-// Retail SetTrackVolume(unsigned long, float) is a StrmPlayer member the stale
-// header does not declare; snd_StrmPlayer.cpp defines the retail mangled
-// symbol verbatim as a free function (same ABI: r3 = this, r4 = track,
-// f1 = volume). Declared C-linkage here so the call-site reloc carries the
-// exact retail symbol name.
-extern "C" void SetTrackVolume__Q44nw4r3snd6detail10StrmPlayerFUlf(
-    nw4r::snd::detail::StrmPlayer* pStrmPlayer, unsigned long track, f32 volume);
+
 
 namespace nw4r {
 namespace snd {
@@ -129,8 +123,8 @@ void StrmSound::UpdateParam() {
 
         // Arguments evaluate left-to-right: the track flag is computed before
         // the move-value interpolation, matching retail's schedule.
-        SetTrackVolume__Q44nw4r3snd6detail10StrmPlayerFUlf(
-            &mStrmPlayer, 1UL << i, mMoveValue[i].GetValue());
+        mStrmPlayer.SetTrackVolume(
+            1UL << i, mMoveValue[i].GetValue());
     }
 }
 

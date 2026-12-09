@@ -80,7 +80,7 @@ extern "C" {
     void scnLgtPushLgtValue(CScnEnvLgtCtrlResList* mgr, u16 value, float amount);
     void* Scn_InitGlobalB(void* r3, void* r4, void* r5);
     void* scnImN4BuildByIdx(void* r3, void* r4, u32 r5, u32 r6, u32 r7, u32 r8);
-    void CfModel_InstallSub(void* r3, void* r4);
+    extern "C++" void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
     void* getHandleMEM1__Q23mtl10MemManagerFv();
 
     // ---- CfRes helpers ----
@@ -93,7 +93,7 @@ extern "C" u32 CfRes_tryResolveSlot130(u32 a, u32 b, u32 c, u32 d);
     UnkRes866A0* CfRes_getInstPtrBC();
 
 
-    void CfRes_cancelPendingRead(void* child, void* parent);
+    extern "C++" { struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent); }  // kyoshin/cf/CfRes.hpp
 extern "C" void* CfRes_getLazyField20(void* r3, void* r4);
 extern "C" void* CfRes_getLazyField10(void* r3, void* r4);
 

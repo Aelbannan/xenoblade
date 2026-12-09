@@ -109,7 +109,7 @@ void CMenuKizunaTalkList::Init() {
     // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     // --- Re-initialise the embedded CTitleAHelp ---
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_update", "info", 0x11), 0);
@@ -131,7 +131,7 @@ void CMenuKizunaTalkList::Term() {
 
     reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     (&mKizunaTalkList)->teardownTalkList();
 
@@ -179,7 +179,7 @@ void CMenuKizunaTalkList::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     (&mKizunaTalkList)->updateTalkList();
 }
@@ -196,7 +196,7 @@ void CMenuKizunaTalkList::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     (&mKizunaTalkList)->drawTalkList(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -225,7 +225,7 @@ unsigned long KizunaList_IsPresent(void) { return CMenuKizunaTalkList::sInstance
 // title/help bar and list are all ready, begin showing the list, mark state 1
 // and play the open sound.
 void KizunaList_Phase0Show(CMenuKizunaTalkList* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 &&
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 &&
         self->mTitleAHelp.isInitialized() != 0 &&
         (&self->mKizunaTalkList)->hasVisibleTalks() != 0) {
         self->mTitleAHelp.func_801C412C();

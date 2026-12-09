@@ -55,7 +55,7 @@ public:
 // setPresentationFlag: canonical cf::CfGameManager::setPresentationFlag(bool).
 // Declared by kyoshin/CMainMenu.hpp.
 extern "C" void ArtsInfo_SetReadyFlag();
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // isIdle declared int (not u8) so callers compare with cmpwi directly (no byte mask).
 
 // CCollepedia callees (retail-unmangled func_ names).
@@ -68,7 +68,7 @@ extern "C" void __ct__CCollepedia(CCollepedia* self);
 extern "C" void __dt__11CCollepediaFv(CCollepedia* self, int dealloc);
 extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dst, void* src);
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Colle_HandleInput callees (retail-unmangled func_ names).
 void clpPrevCatPg(CCollepedia* self);

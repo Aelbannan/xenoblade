@@ -60,7 +60,7 @@ void CMenuShopSell::Init() {
     cf::CfGameManager::setPresentationFlag(true);
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_shop", "name", 3), 7);
     mTitleAHelp.CTitleAHelp_load();
@@ -91,7 +91,7 @@ void CMenuShopSell::Term() {
 
     mScene->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
@@ -123,7 +123,7 @@ void CMenuShopSell::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mItemBoxGrid.UpdateItemBox();
     mTitleAHelp.updateHelp();
 }
@@ -140,7 +140,7 @@ void CMenuShopSell::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -170,7 +170,7 @@ bool MenuShopSellIsCreated() { return CMenuShopSell::sInstance != 0; }
  * ready, run the open sequence (title bar + item grid) and play the open
  * sound, then advance the phase byte at 0x4AC4. */
 void CMenuShopSell::HandlePhase0() {
-    if (BgTex_IsLoaded_3E34(&mBgTex) != 0 && mTitleAHelp.isInitialized() != 0 &&
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
         mItemBoxGrid.IsItemBoxReady() != 0) {
         mTitleAHelp.func_801C412C();
         mItemBoxGrid.InitItemDisplay();

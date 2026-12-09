@@ -76,7 +76,7 @@ void CMenuTutorialList::Init() {
     // implicit operator= copies member by member, then the temporary is
     // destroyed).
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(
         BdatTouchStringCell("MNU_main", "name", 0x23), 0x73);
@@ -95,7 +95,7 @@ void CMenuTutorialList::Term() {
 
     mScene->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mTutorialList.TutorialList_ReleaseResources();
     mTutorial.Tutorial_TeardownTutorial();
@@ -168,7 +168,7 @@ body:
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mTutorialList.TutorialList_UpdatePerFrame();
     mTutorial.Tutorial_Move();
@@ -195,7 +195,7 @@ body:
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mTutorialList.TutorialList_DrawVisible(&drawInfo);
     mTutorial.Tutorial_DrawLayoutGated(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
@@ -221,7 +221,7 @@ extern "C" unsigned long CMenuTutorialList_IsActive(void) { return CMenuTutorial
 // ready, run the list open sequence (title bar + list) and play the open
 // sound, then advance the phase byte.
 void CMenuTutorialList_PhaseOpenList(CMenuTutorialList* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0) {
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0) {
         if (self->mTitleAHelp.isInitialized() != 0) {
             if (self->mTutorialList.TutorialList_IsListVisible() != 0) {
                 self->mTitleAHelp.func_801C412C();

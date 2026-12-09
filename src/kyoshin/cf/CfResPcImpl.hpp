@@ -430,7 +430,7 @@ extern "C" int Tok_FormatStr(ml::FixStr<64>& buf, u32 packed, int prefixFlag, in
 // CtrlObjectParam.cpp / code_8018F8D8.cpp / CfGameManagerUnityHelpers.hpp).
 // extern "C" keeps the call-site relocs at the plain retail names (same
 // convention as CfResReloadImpl.hpp / the existing CfTFile_LoadEventArchive below).
-extern "C" void CfRes_cancelPendingRead(CResLookup* child, cf::CfResPcLookupEntry* parent);
+struct CfResCleanupEntry; void CfRes_cancelPendingRead(CfResCleanupEntry* child, CfResCleanupEntry* parent);  // kyoshin/cf/CfRes.hpp
 extern "C" void CfRes_releaseCachedBase(cf::CfResPcLookupEntry* entry, bool cleanup);
 extern "C" ::CfFileEventIdsView* CtrlRemote_GetFileEventIds();
 extern "C" void func_8009EB2C(int a, int b, u8* c);
@@ -540,7 +540,7 @@ extern const float lbl_eu_80667A60;
 // the model layer / monolib scn). extern "C" keeps the call-site relocs at
 // the plain retail names.
 extern "C" cf::CfResPcTableEntry* CfRes_getPcGridEntry(int id, int a);
-extern "C" void CfModel_InstallSub(cf::CfResPcParent* parent, u8* handle);
+namespace cf { class CfObjectModel; struct CfObjectModelSub98; } void CfModel_InstallSub(cf::CfObjectModel* self, cf::CfObjectModelSub98* arg);  // kyoshin/cf/object/CfObjectModel.hpp
 extern "C" u8* initMcaFile(u32 global, u32 id, const char* name);
 extern "C" void simResetAnimAtC(void* obj, const char* name);
 extern "C" void simAttachModel(void* obj, u8* handle);

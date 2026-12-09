@@ -7,8 +7,8 @@
 // binds them through these canonical C-linkage declarations instead of a
 // per-TU copy. Return types follow the definitions (bool/void) and the
 // load-query follows its retail cmpwi call sites (int).
-extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)

@@ -148,7 +148,7 @@ int CfObjectMap_resolveResource(cf::CfObjectMap* self, u32 a, u32 b) {
                 self->field_0xE4 = KyoshinHeap_GetField18();
                 self->field_0x2F40 = 1;
             } else {
-                CfRes_cancelPendingRead(res->field_0x2C, res);
+                CfRes_cancelPendingRead((CfResCleanupEntry*)res->field_0x2C, (CfResCleanupEntry*)res);
                 res->field_0x4 = 0;
                 res->field_0x8 = 0;
                 res->field_0x28 = 0;
@@ -254,7 +254,7 @@ void CfObjectMap_updateEvents(cf::CfObjectMap* self) {
         *reinterpret_cast<void**>(self->field_0x90) = CfRes_getLazyField10(resB->field_0x2C, resB);
         self->field_0xDC = CfRes_getLazyField20(resC->field_0x2C, resC);
         void* sub = scnImN4BuildByIdx(gmScene, *reinterpret_cast<void**>(self->field_0x90), 5, 1, 0, 0x30);
-        CfModel_InstallSub(self, sub);
+        CfModel_InstallSub(self, (cf::CfObjectModelSub98*)sub);
         clearPoolData__17UnkClass_8047CD0CFv(&self->field_0x2F2C);
         if (self->field_0xDC != 0) {
             self->field_0xEC = Scn_InitGlobalB(gmScene, self->field_0xDC, buf);

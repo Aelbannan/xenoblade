@@ -59,7 +59,7 @@ void CMenuItemExchange::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell(lbl_eu_80505324, lbl_eu_80505324 + 9, 0x1a), 0);
     mTitleAHelp.CTitleAHelp_load();
@@ -99,7 +99,7 @@ void CMenuItemExchange::Term() {
     CDeviceVI::waitForDrawDone();
     IScnRender* render = this;
     mScene->removeRenderCB(render);
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mItemBoxLine.UnloadFiles();
     mItemBoxGrid.UnloadItemBox();
@@ -137,7 +137,7 @@ body:
     case 7: Phase7Entry(); break;
     case 8: GateFrom8(); break;
     }
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mItemBoxLine.UpdateStates();
     mItemBoxGrid.UpdateItemBox();
     mTitleAHelp.updateHelp();
@@ -163,7 +163,7 @@ body:
         GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
         nw4r::lyt::DrawInfo drawInfo;
         SetWideLocAdjust(&drawInfo);
-        BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+        mBgTex.BgTex_Draw_3D7C(&drawInfo);
         mItemBoxLine.DrawLayout(&drawInfo);
         mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
         mTitleAHelp.drawHelp(&drawInfo);
@@ -194,7 +194,7 @@ u8 ItemEx_GetFlagByte() { return sItemExTabMode; }
  * hide the title/help bar prompt, finish the line load, ready the grid and
  * advance to phase 1 (field_5118), then kick op 0x6d. */
 void CMenuItemExchange::Phase0Load() {
-    if (BgTex_IsLoaded_3E34(&mBgTex) != 0 &&
+    if (mBgTex.BgTex_IsLoaded_3E34() != 0 &&
         mTitleAHelp.isInitialized() != 0 &&
         mItemBoxLine.GetSelectReady() != 0) {
         mTitleAHelp.func_801C412C();

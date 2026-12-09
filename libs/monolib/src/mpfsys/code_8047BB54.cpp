@@ -153,8 +153,8 @@ extern "C" void mpfDrawLayerXlu__17UnkClass_8047BB54Fv(
 // actually receive extra args; declaring them with the exact mangled name
 // (global scope keeps the name verbatim) matches the call-site relocs.
 // ---------------------------------------------------------------------------
-extern "C" void* submitDraw__Q26mpfsys17UnkClass_80471EC8Fv(
-    mpfsys::UnkClass_80471EC8* self, void* a4, void* a5, void* a6, u32 a7);
+// mpfsys::UnkClass_80471EC8::submitDraw: member (monolib/mpfsys/UnkClass_80471EC8.hpp).
+
 extern "C" void buildDisplayList__Q26mpfsys17UnkClass_80471EC8Fv(
     mpfsys::UnkClass_80471EC8* self, void* a4, void* a5, u32 a6);
 extern "C" void setLayerScale__Q26mpfsys17UnkClass_80471EC8Fv(
@@ -522,8 +522,8 @@ extern "C" void initMpfDrawBuffer__17UnkClass_8047BB54Fv(
     vf = Scn_HasCamItem(Scn_GetCurrentScene(view), view);
     sMpfsysDrawState = &self->mSub;
     if (opa) {
-        submitDraw__Q26mpfsys17UnkClass_80471EC8Fv(
-            &self->mSub, self->field_0xC,
+        self->mSub.submitDraw(
+            self->field_0xC,
             self->field_0x14, self->field_0x18, (self->field_0x10 >> 4) & 1);
         f32 f = ((UnkViewFrame*)vf)->field_0x1E0;
         void* obj = getMpfStatus__17UnkClass_8047BB54Fv();

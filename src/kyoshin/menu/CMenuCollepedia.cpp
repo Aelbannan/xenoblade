@@ -50,7 +50,7 @@ void CMenuCollepedia::Init() {
     // --- Re-initialise the background CBgTex via a temporary ---
     mBgTex = CBgTex(0);
 
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     // --- Re-initialise the embedded CTitleAHelp ---
     char* name = BdatTouchStringCell("MNU_collect", "name", 0x9);
@@ -76,7 +76,7 @@ void CMenuCollepedia::Term() {
 
     mScene->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     clpFreeAllRes(&mCollepedia);
 
@@ -101,7 +101,7 @@ void CMenuCollepedia::Move() {
     default:
         break;
     }
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     clpDoFrameUpd(&mCollepedia);
 }
@@ -118,7 +118,7 @@ void CMenuCollepedia::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
     clpDrawWindow(&mCollepedia, &drawInfo);
 }
@@ -142,7 +142,7 @@ int Colle_HasInstance(void) { return spCollepediaInstance != 0; }
 // the help prompt (claimable or not), start the panel intro, open the
 // window, enter state 1 and play the open cue (sound 0x6d).
 void Colle_BeginOpen(CMenuCollepedia* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0 && self->mTitleAHelp.isInitialized() != 0 &&
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0 && self->mTitleAHelp.isInitialized() != 0 &&
         clpWinIsReady(&self->mCollepedia) != 0) {
         if (clpCanClaim(&self->mCollepedia) != 0) {
             self->mTitleAHelp.layoutHelpRow(0x50);

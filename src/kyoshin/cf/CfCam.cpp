@@ -307,9 +307,9 @@ extern "C" void cfCam_reloadDefaults(int arg1, int arg2) {
     cfCamVar_1 = arg1;
     int col = 1;
     // Two separate getter calls (retail emits both; no CSE).
-    if (getActiveCameraObject__Q22cf13CfGameManagerFv() != 0) {
-        cf::CfCamFollow* cam = static_cast<cf::CfCamFollow*>(
-            getActiveCameraObject__Q22cf13CfGameManagerFv());
+    if (cf::CfGameManager::getActiveCameraObject() != 0) {
+        cf::CfCamFollow* cam = reinterpret_cast<cf::CfCamFollow*>(
+            cf::CfGameManager::getActiveCameraObject());
         void* ret = cam->cfCam_loadUnk164();
         if (ret != 0) {
             col = reinterpret_cast<cf::CfCamRowView*>(ret)->rowId;

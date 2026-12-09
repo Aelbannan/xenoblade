@@ -47,7 +47,7 @@ void CMenuPlayAward::Init() {
     cf::CfGameManager::setPresentationFlag(1);
 
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell(lbl_eu_8050E7A0, lbl_eu_8050E7A0 + 0xb, 0x9), 0x66);
     mTitleAHelp.CTitleAHelp_load();
@@ -64,7 +64,7 @@ void CMenuPlayAward::Term() {
 
     mScene->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     PlayAward_ReleaseList(&mPlayAwardList);
 
@@ -121,7 +121,7 @@ body:
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     PlayAward_UpdateList(&mPlayAwardList);
 }
@@ -146,7 +146,7 @@ body:
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     PlayAward_DrawList(&mPlayAwardList, &drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
 }
@@ -171,7 +171,7 @@ unsigned long PlayAward_IsActive(void) { return CMenuPlayAward::sInstance != 0; 
 // Help-bar show: when the background, title/help bar and award list are all
 // ready, display the help bar, play its sound, and flag the menu (0x1160 = 1).
 void PlayAward_Phase0_ShowHelp(CMenuPlayAward* self) {
-    if (BgTex_IsLoaded_3E34(&self->mBgTex) != 0
+    if (self->mBgTex.BgTex_IsLoaded_3E34() != 0
         && self->mTitleAHelp.isInitialized() != 0
         && PlayAward_IsListReady(&self->mPlayAwardList) != 0) {
         self->mTitleAHelp.func_801C412C();

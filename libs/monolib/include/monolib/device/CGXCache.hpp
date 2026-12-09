@@ -15,6 +15,14 @@ extern "C" void disableTexGen__8CGXCacheFv(void* self);
 extern "C" void resetTevState__8CGXCacheFv(void* self);
 extern "C" void* getCmdPayload__8CGXCacheFv(void* self, u32 cmd);
 
+// Viewport rect produced by CGXCache::getViewRectGX (four s16 fields).
+struct CGXCacheViewportRect {
+    s16 x;       // +0x0
+    s16 y;       // +0x2
+    s16 width;   // +0x4
+    s16 height;  // +0x6
+};
+
 //size: 0x4
 class IStateCache {
 public:
@@ -41,6 +49,7 @@ public:
     void setBlendState(int r4, int r5);
     void setPerspProj(float f1, float f2, float f3);
     int scaleRingWidth(int r4);
+    CGXCacheViewportRect* getViewRectGX();
 
     //0x0: vtable
     //0x0-0x4: IStateCache

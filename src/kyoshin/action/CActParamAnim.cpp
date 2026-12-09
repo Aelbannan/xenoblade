@@ -2590,9 +2590,9 @@ extern "C" void* getAnimEff(CActParamAnim* self) {
     return reinterpret_cast<void*>(self->field4C0);
 }
 
-extern "C" void pushAnimNode(CActParamAnim* self) {
+extern "C" void pushAnimNode(CActParamAnim* self, ActParamStackNode* a, ActParamStackNode* b) {
     if (self->state3A4 != 0) {
-        pushParamNode(&self->mData);
+        pushParamNode(reinterpret_cast<ActParamStack*>(&self->mData), a, b);
     }
 }
 

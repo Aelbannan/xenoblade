@@ -176,7 +176,7 @@ extern "C" CfCamEvent* __ct__8006B310(void* self, void* arg2) {
         obj->field_0x294 = 0;
         obj->unk8 = 8;
         obj->unk25C = ml::CVec3::zero;
-        obj->virt16(getActiveCameraObject__Q22cf13CfGameManagerFv());
+        obj->virt16(cf::CfGameManager::getActiveCameraObject());
         obj->reset();
         cf::CfGameManager::cleanupMapEffects();
     }

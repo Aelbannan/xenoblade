@@ -193,7 +193,7 @@ struct CMenuPTBlob41F4 {
 
 // CBgTex layout-load query called by Init (retail unmangled free-function
 // form; same convention as BgTex_Tick_3D54 below).
-extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Init builds the local window as an ordinary CPartyStateWin stack object;
 // its declared constructor and destructor are called directly, with the
@@ -404,7 +404,7 @@ struct CMenuPTWinCopyView {
 
 int UIBattleGetFlagE8();
 extern "C" int Scn_SetPauseFlag(CScn* scn, int flag);
-extern "C" void BgTex_Release_3D9C(u8* obj);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 
 extern "C" void processEventList__Q22cf13CfGameManagerFv();
 extern "C" void processEffectList__Q22cf13CfGameManagerFv();
@@ -421,12 +421,12 @@ void PartyStateWin_FrameStep(CPartyStateWin* self);
 
 // CBgTex per-frame helpers - retail dispatches them under plain unmangled
 // names (free functions taking the embedded sub-object), not member calls.
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Retail draws the background via the unmangled free symbol BgTex_Draw_3D7C
 // (not the CBgTex member mangling).
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Defined below (state-blob copy used by Init).
 extern "C" void CopyPTStateBlob(SCopy_80192268* dst, const SCopy_80192268* src);
@@ -453,7 +453,7 @@ void CMenuPTState::Init() {
         mBgTex.mLoaded = bgTemp.mLoaded;
         mBgTex.mPtmMode = bgTemp.mPtmMode;
     }
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     {
         CPartyStateWin winStore((u32)this, (u32)mStoredParent);
@@ -1042,7 +1042,7 @@ void CMenuPTState::Term() {
     CDeviceVI::waitForDrawDone();
     Scn_SetPauseFlag(static_cast<CScn*>(mStoredParent), 1);
     static_cast<CScn*>(mStoredParent)->removeRenderCB(this);
-    BgTex_Release_3D9C((u8*)&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     PartyStateWin_TeardownWindow(&mPartyStateWin);
     sInstance = 0;
     processEventList__Q22cf13CfGameManagerFv();
@@ -1083,7 +1083,7 @@ void CMenuPTState::Move() {
         switch (mPhase) {
         case 0:
             // Background layout finished loading -> start the window open-in.
-            if (BgTex_IsLoaded_3E34(&mBgTex) != 0) {
+            if (mBgTex.BgTex_IsLoaded_3E34() != 0) {
                 // Retail leaves arg2/arg3 (r4/r5) unset at this call site.
                 PartyStateWin_OpenWindow(&mPartyStateWin);
                 mPhase = 1;
@@ -1104,7 +1104,7 @@ void CMenuPTState::Move() {
             }
             break;
         }
-        BgTex_Tick_3D54(&mBgTex);
+        mBgTex.BgTex_Tick_3D54();
         if (mPhase != 3) {
             PartyStateWin_FrameStep(&mPartyStateWin);
         }
@@ -1124,7 +1124,7 @@ void CMenuPTState::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
 }
 // Constructor: builds the IUICf base, the IScnRender subobject, and the members.
 // Retail has no separate constructor function: the allocating factory inlines it.

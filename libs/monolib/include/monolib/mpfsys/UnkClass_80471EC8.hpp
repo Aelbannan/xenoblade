@@ -40,7 +40,7 @@ class UnkClass_80471EC8 {
 public:
     bool tryAttach(void* desc, MpfsysResFileHandle* resFile, void* view, u32 arg);
     void update();
-    void submitDraw();
+    void submitDraw(void* desc, void* arg5, void* arg6, u32 arg7);
     void buildDisplayList();
     void setLayerScale();
     void clearFlag(int index);
@@ -49,12 +49,12 @@ public:
     void initLayerRecords();
     void markDirty();
     void setColorMode(s32 mode);
-    void simulateLayer();
+    void simulateLayer(MpfsysLayerRec* rec, f32 dt);
     void updateLayers();
     void* getLayerRecord(u8 layerIndex);
     void setupLayerDraw();
     void drawMapLayer();
-    void pushLayerDraw();
+    void pushLayerDraw(void* viewMtx, void* arg5, void* arg6, f32 fovScale);
     void setupGfxMode0();
     void setupGfxMode1();
     void setupGfxMode2();

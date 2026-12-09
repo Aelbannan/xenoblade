@@ -49,7 +49,7 @@ unsigned long hasPassiveSkillMenu();
 void pollPassiveSkillReady(CMenuPassiveSkill* self);
 void updatePassiveSkillMenu(CMenuPassiveSkill* self);
 void dispatchPassiveSkillInput(CMenuPassiveSkill* self);
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
 extern "C" void setPassiveSkillReady(CMenuPassiveSkill* self);
 void advancePassiveSkillState(CMenuPassiveSkill* self);
 void tryOpenPassiveSkill(CMenuPassiveSkill* self);
@@ -66,7 +66,7 @@ extern "C" void ArtsInfo_SetReadyFlag();
 extern "C" void __as__17UnkClass_8045F564FRC17UnkClass_8045F564(void* dst, void* src);
 extern "C" void __ct__6CBgTexFUc(CBgTex* self, u8 arg);
 extern "C" void __ct__11CTitleAHelpFPcUc(CTitleAHelp* self, char* name, u8 arg);
-extern "C" void BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
 // CScn::addRenderCB is declared in monolib/scn/CScn.hpp.
 // No premangled decl needed: the call site uses the real member.
@@ -88,10 +88,10 @@ extern "C" void UI_CPassiveSkill_setByte180(UI::CPassiveSkill* self, u8 value);
 // the verbatim symbol names).
 // ---------------------------------------------------------------------------
 // CScn::removeRenderCB is declared in monolib/scn/CScn.hpp.
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 // int (not u8): callers compare r3 directly with cmpi, no rlwinm mask.
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // UI::CPassiveSkill helpers (first arg is the +0xB8 sub-object).
 extern "C" void CPassiveSkill_teardown(UI::CPassiveSkill* self);

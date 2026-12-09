@@ -413,8 +413,8 @@ extern "C" int Scn_GetCurrentScene() {
 }
 void CamMan_EvalScript0_B3FC();
 void CamMan_EvalScript_B408();
-void execScriptCode__Fv(void) { CamMan_EvalScript0_B3FC(); }
-void resetScriptCode__Fv(void) { CamMan_EvalScript_B408(); }
+void execScriptCode(void) { CamMan_EvalScript0_B3FC(); }
+void resetScriptCode(void) { CamMan_EvalScript_B408(); }
 // Virtual dispatch target: v_i at vtable offset 8+4*i (MWCC RTTI header).
 
 

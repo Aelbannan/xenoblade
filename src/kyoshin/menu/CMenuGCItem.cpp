@@ -71,7 +71,7 @@ CMenuGCItem::~CMenuGCItem() {}
  * single category passed at creation) and hook the render callback. */
 void CMenuGCItem::Init() {
     mBgTex = CBgTex(0);
-    BgTex_Acquire_3C14(&mBgTex);
+    mBgTex.BgTex_Acquire_3C14();
 
     mTitleAHelp = CTitleAHelp(BdatTouchStringCell("MNU_item", "name", 1), 118);
     mTitleAHelp.CTitleAHelp_load();
@@ -107,7 +107,7 @@ void CMenuGCItem::Term() {
 
     reinterpret_cast<CScn*>(mParentRef)->removeRenderCB(this);
 
-    BgTex_Release_3D9C(&mBgTex);
+    mBgTex.BgTex_Release_3D9C();
     mTitleAHelp.teardown();
     mItemBoxGrid.UnloadItemBox();
 
@@ -125,7 +125,7 @@ void CMenuGCItem::Move() {
     case 0:
         // Once the bg texture, title bar and item grid are all ready, start
         // the panel intro animations and play the open cue (sound 0x6d).
-        if (BgTex_IsLoaded_3E34(&mBgTex) != 0 && mTitleAHelp.isInitialized() != 0 &&
+        if (mBgTex.BgTex_IsLoaded_3E34() != 0 && mTitleAHelp.isInitialized() != 0 &&
             mItemBoxGrid.IsItemBoxReady() != 0) {
             mTitleAHelp.func_801C412C();
             mItemBoxGrid.InitItemDisplay();
@@ -150,7 +150,7 @@ void CMenuGCItem::Move() {
         break;
     }
 
-    BgTex_Tick_3D54(&mBgTex);
+    mBgTex.BgTex_Tick_3D54();
     mTitleAHelp.updateHelp();
     mItemBoxGrid.UpdateItemBox();
 }
@@ -167,7 +167,7 @@ void CMenuGCItem::cbRenderBefore(CScn*) {
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
-    BgTex_Draw_3D7C(&mBgTex, &drawInfo);
+    mBgTex.BgTex_Draw_3D7C(&drawInfo);
     mTitleAHelp.drawHelp(&drawInfo);
     mItemBoxGrid.DrawItemBoxGrid(&drawInfo);
 }

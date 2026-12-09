@@ -88,21 +88,21 @@ public:
 // Retail-unmangled callee names (US strips mangling for these func_ helpers).
 // BgTex_IsLoaded_3E34/ItemBoxLine_IsReadyFlag/ItemBoxLine_GetSelectReady are
 // declared int (not u8) so callers compare with cmpwi directly (no byte mask).
-extern "C" int BgTex_IsLoaded_3E34(CBgTex* self);
-extern "C" void BgTex_Release_3D9C(CBgTex* self);
+// BgTex_IsLoaded_3E34: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Release_3D9C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // ShopBuy_HandleInput pad/flag callees (retail unmangled names). ItemBoxLine_IsBusy is
 // declared int (not u8) so the caller compares with cmpwi directly.
 int MenuTutorialIsCreated();
 // CTitleAHelp::CTitleAHelp_load() is declared in kyoshin/CTitleAHelp.hpp.
-extern "C" bool BgTex_Acquire_3C14(CBgTex* self);
+// BgTex_Acquire_3C14: CBgTex member (kyoshin/CBgTex.hpp)
 
 // Subobject ctors/dtors (retail keeps the unmangled names).
 
 // Subobject draw/update hooks called by Move / cbRenderBefore (retail names
 // are unmangled for these helpers too).
-extern "C" void BgTex_Tick_3D54(CBgTex* self);
-extern "C" void BgTex_Draw_3D7C(CBgTex* self, nw4r::lyt::DrawInfo* drawInfo);
+// BgTex_Tick_3D54: CBgTex member (kyoshin/CBgTex.hpp)
+// BgTex_Draw_3D7C: CBgTex member (kyoshin/CBgTex.hpp)
 
 // DrawInfo setup helper (C++ mangled name).
 

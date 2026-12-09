@@ -143,24 +143,16 @@ inline bool IsDvdStreamBusy(ut::FileStream* pFileStream) {
     return busy != 0;
 }
 
-// Retail SetTrackVolume(unsigned long, float) is a StrmPlayer member, but the
-// stale header has no declaration for it; define the retail mangled symbol as
-// a free function (same ABI: r3 = this, r4 = track, f1 = volume). Kept OUT of
-// the anonymous namespace above so the symbol name is emitted verbatim.
-void SetTrackVolume__Q44nw4r3snd6detail10StrmPlayerFUlf(StrmPlayer* pStrmPlayer,
-                                                        unsigned long track,
-                                                        f32 volume) {
+// Sets the volume of every player track selected by the bit mask.
+void StrmPlayer::SetTrackVolume(u32 trackFlags, f32 volume) {
     ut::AutoInterruptLock lock;
 
-    StrmPlayer* self =
-        pStrmPlayer;
-
-    for (int i = 0; i < self->mTrackCount && track != 0; i++) {
-        if (track & 1) {
-            self->mTracks[i].volume = volume;
+    for (int i = 0; i < mTrackCount && trackFlags != 0; i++) {
+        if (trackFlags & 1) {
+            mTracks[i].volume = volume;
         }
 
-        track >>= 1;
+        trackFlags >>= 1;
     }
 }
 

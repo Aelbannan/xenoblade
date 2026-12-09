@@ -6532,3 +6532,11 @@ emitted.
 - Cause:     `u8 cats[6] = {2,4,5,6,7,8};` declared inside the loop body. MWCC materializes the initializer into a temp and moves the pool load out of the loop.
 - Fix:       Write the plain initialized array inside the loop; no hand-split seed struct or fake `lbl_` words.
 - Result:    kyoshin/CItemBoxGrid UnequipPartyItem reaches retail size and the TU's `.sdata2` pool becomes byte-identical.
+
+## Swap through copy temporaries: user copy ctor + compiler operator= (Wii/1.1 `-O4,s`, 2026-12-09)
+- Symptom:   Every bubble-sort swap is `bl copy(t1,a); bl copy(t2,b); bl assign(a,t2); bl copy(t3,t1); bl assign(b,t3)` with t1<t2<t3 ascending at 12-byte steps above any other temp. Two identical 9-byte "copy helpers" are emitted weak (one after the class's first assigner, one after the first swapper), each with all loads before the stores.
+- Cause:     The helpers are the class's copy ctor (user-written memberwise, kept out of line by `-O4,s`) and its compiler-made `operator=`. The copies come from an inline swap whose assignments go through fresh copies, `T tmp(a); a = T(b); b = T(tmp);`. Inlined-callee locals get ascending slots; the same code written in the caller gets descending ones. The class holds separate byte members, not a `u8[6]`: an array makes the compiler's operator= use `lwz/lhz`, and a user `operator=` breaks the block copy of any enclosing class's implicit assignment.
+- Fix:       Give the cell a user copy ctor, leave `operator=` implicit, and add a static inline `Swap` (CItemBoxGridEntry::Swap). Rename the helpers to `__ct__…FRC…` / `__as__…FRC…`. `-inline off` on the unit also out-of-lines the copy ctor but breaks the member ctors and dtors retail does inline.
+- Result:    kyoshin/CItemBoxGrid: 24 sorts stay 100% with the `char tmp[36]` shuffle and the CopyEntry9Bytes/CopyGridEntry9 fakes gone; CompactGridEntries 59% -> 95%.
+- Confidence: repo_proven (hexdiff; standalone MWCC compiles confirm the slot order and body schedule).
+- Applies to/a.k.a.: `char tmp[N*12]` + `Copy…Bytes` swap shuffles, "two identical copy functions", mystery 3x copy-ctor sequences.

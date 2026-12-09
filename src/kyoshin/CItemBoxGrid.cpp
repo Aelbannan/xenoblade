@@ -311,49 +311,24 @@ void CArtsBookItem::Rebuild() {
 // Constructor for the cell grid: the cell array is built through the
 // (out-of-line) cell ctor with its default arguments, the metadata bytes and
 // the three id-pool lists follow in declaration order, then a blank cell
-// temporary is stamped over every cell via CopyGridEntry9 (retail keeps
-// both helper calls as `bl` and copies from the ctor's returned pointer).
+// temporary is assigned over every cell.
 CItemBoxGridFull::CItemBoxGridFull()
     : field_2800(0), field_2802(0), field_2803(0), field_2804(0) {
     itemBoxGridCurrentOwner = (u32)this;
     for (u16 i = 0; i < 0x400; i++) {
-        CopyGridEntry9(&entries[i], (void*)&(const CItemBoxGridEntry&)CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0));
+        entries[i] = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
     }
 }
 
-// Cell ctor (retail SetEntry9Bytes).
 CItemBoxGridEntry::CItemBoxGridEntry(s16 a, u8 b, u8 c, u8 d, u8 e, u8 f, u8 g, bool h) {
     id = a;
-    flags[0] = b;
-    flags[1] = c;
-    flags[2] = d;
-    flags[3] = e;
-    flags[4] = f;
-    flags[5] = g;
+    mFlag0 = b;
+    mFlag1 = c;
+    mFlag2 = d;
+    mFlag3 = e;
+    mFlag4 = f;
+    mFlag5 = g;
     mMarked = h;
-}
-
-// Copy a 9-byte entry from src to dst. noinline: retail callers emit `bl`
-// (the unit builds with -inline and would otherwise fold this body in).
-void CopyGridEntry9(void* dst, void* src) {
-    volatile u8* d = (volatile u8*)dst;
-    volatile u8* s = (volatile u8*)src;
-    short h = *(volatile short*)(s + 0);
-    u8 b0 = s[2];
-    u8 b1 = s[3];
-    u8 b2 = s[4];
-    u8 b3 = s[5];
-    u8 b4 = s[6];
-    u8 b5 = s[7];
-    u8 b6 = s[8];
-    *(volatile short*)(d + 0) = h;
-    d[2] = b0;
-    d[3] = b1;
-    d[4] = b2;
-    d[5] = b3;
-    d[6] = b4;
-    d[7] = b5;
-    d[8] = b6;
 }
 
 // Destructor for the cell grid: clears the active-grid global; the
@@ -376,7 +351,7 @@ void CItemBoxGridFull::PopulateGridEntries(u8 cat, int ownerIdx, int refItemId, 
     mArtsBookItems.Rebuild();
     // Clear all 0x400 cells to blank entries and stamp the hidden-flag row.
     for (u16 j = 0; j < 0x400; j++) {
-        CopyGridEntry9(&entries[j], (void*)&(const CItemBoxGridEntry&)CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0));
+        entries[j] = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
         field_28A5[j] = 3;
     }
     u32 total = CItemBlock_countKindSlots(cat);
@@ -542,7 +517,7 @@ check_next:;
         s32 k;
         if (last >= diff) {
             for (k = last; k >= diff; k--) {
-                entries[k].flags[5] = 1;
+                entries[k].mFlag5 = 1;
             }
         }
         // Compute some threshold
@@ -763,11 +738,11 @@ s32 CItemBoxGridFull::CheckCellState(u16 idx) {
                 return -2;
             }
             // marked cell: -1, otherwise 0.
-            return (s8)(entry->flags[0] ? -1 : 0);
+            return (s8)(entry->mFlag0 ? -1 : 0);
         }
     case 3:
         // marked cell: -1, otherwise 0.
-        return (s8)(entry->flags[0] ? -1 : 0);
+        return (s8)(entry->mFlag0 ? -1 : 0);
     case 9:
         return 0;
     case 10:
@@ -790,7 +765,7 @@ u8 CItemBoxGridFull::GetCellFlag0(u16 idx) {
         CItemBoxGridEntry* entry = &this->entries[offset];
         u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
         if (obj && *(u32*)obj) {
-            return entry->flags[0];
+            return entry->mFlag0;
         }
     }
     return 0;
@@ -804,7 +779,7 @@ u8 CItemBoxGridFull::GetCellFlag2(u16 idx) {
         CItemBoxGridEntry* entry = &this->entries[offset];
         u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
         if (obj && *(u32*)obj) {
-            return entry->flags[2];
+            return entry->mFlag2;
         }
     }
     return 0;
@@ -818,7 +793,7 @@ u8 CItemBoxGridFull::GetCellFlag3(u16 idx) {
         CItemBoxGridEntry* entry = &this->entries[offset];
         u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
         if (obj && *(u32*)obj) {
-            return entry->flags[3];
+            return entry->mFlag3;
         }
     }
     return 0;
@@ -832,7 +807,7 @@ int CItemBoxGridFull::GetCellFlag1(u16 idx) {
         CItemBoxGridEntry* entry = &this->entries[offset];
         u8* obj = (u8*)CItem_kindPtr(this->field_2802, entry->id);
         if (obj && *(u32*)obj) {
-            return entry->flags[1];
+            return entry->mFlag1;
         }
     }
     return 0;
@@ -844,7 +819,7 @@ u8 CItemBoxGridFull::GetCellByte7(u16 idx) {
     s32 tmp = (s8)this->field_2804 * 0x1e + idx;
     u32 offset = (u32)(u16)tmp;
     if (offset < 0x400) {
-        return this->entries[offset].flags[5];
+        return this->entries[offset].mFlag5;
     }
     return 0;
 }
@@ -1446,39 +1421,28 @@ void CItemBoxGridFull::ResortGridEntries(u16 idx) {
 // when the entry count changed, recompute the row count (entries per row /
 // rounded up) and reset the page index.
 void CItemBoxGridFull::CompactGridEntries() {
-    u8* p = (u8*)this;
-    u16 count = this->field_2800;
     u16 i;
+    u16 count = field_2800;
     for (i = 0; i < count; i++) {
-        u8* e = p + i * 10;
-        if (e[8]) {
-            CopyGridEntry9(e, (void*)&(const CItemBoxGridEntry&)CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0));
-            this->field_2800--;
+        CItemBoxGridEntry* e = &entries[i];
+        if (e->mMarked) {
+            *e = CItemBoxGridEntry(-1, 0, 0, 0, 0, 0, 0, 0);
+            field_2800--;
         }
     }
-    u16 pass = 0;
-    do {
-        u32 stay = 0x3FF - pass;
+    for (u16 pass = 0; pass < 0x3FF; pass++) {
+        int stay = 0x3FF - pass;
         u32 swapped = 0;
-        u16 j;
-        for (j = 0; j < stay; j++) {
-            u8* e1 = p + j * 10;
-            u8* e2 = p + (j + 1) * 10;
-            s16 v1 = *(s16*)e1;
-            s16 v2 = *(s16*)e2;
+        for (u16 j = 0; j < stay; j++) {
+            CItemBoxGridEntry* e1 = &entries[j];
+            CItemBoxGridEntry* e2 = &entries[j + 1];
             // Only an empty (-1) cell followed by a non-empty one swaps.
-            if ((v1 + 1 == 0) >= (v2 + 1 == 0)) continue;
-            char t1[9];
-            char t2[9];
-            char t3[9];
-            CopyEntry9Bytes(t1, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(t2, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(t3, (const char*)t1));
+            if ((e1->id != -1) >= (e2->id != -1)) continue;
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (swapped == 0) break;
-        pass++;
-    } while (pass < 0x3FF);
+    }
     if (count != this->field_2800) {
         // Row count = entries/row rounded up; page index resets.
         u32 cnt = this->field_2800;
@@ -1486,27 +1450,12 @@ void CItemBoxGridFull::CompactGridEntries() {
         int rows = (int)fdiv;
         float frac = fdiv - (float)rows;
         if (0.0f != frac) rows++;
-        if (!(u8)rows) rows = 1;
         this->field_2803 = (u8)rows;
+        if (!(u8)rows) this->field_2803 = 1;
         this->field_2804 = 0;
     }
 }
 
-// 9-byte copy used by the sort routines' temp shuffle. noinline keeps the
-// call sites' `bl` (retail calls it; -inline would fold the body in).
-// Returns dst: retail sorters reuse the caller-preserved r3 (the CopyEntry9Bytes
-// result) for the following CopyGridEntry9 src argument instead of recomputing.
-char* CopyEntry9Bytes(char* dst, const char* src) {
-    *(short*)((char*)dst + 0) = *(short*)((char*)src + 0);
-    *(char*)((char*)dst + 2) = *(char*)((char*)src + 2);
-    *(char*)((char*)dst + 3) = *(char*)((char*)src + 3);
-    *(char*)((char*)dst + 4) = *(char*)((char*)src + 4);
-    *(char*)((char*)dst + 5) = *(char*)((char*)src + 5);
-    *(char*)((char*)dst + 6) = *(char*)((char*)src + 6);
-    *(char*)((char*)dst + 7) = *(char*)((char*)src + 7);
-    *(char*)((char*)dst + 8) = *(char*)((char*)src + 8);
-    return dst;
-}
 
 // Per-rank price multipliers (rank 0 unused).
 static const CItemPriceScaleRow itemBoxGridPriceScaleRow = {{0.0f, 1.0f, 1.2f, 1.5f, 1.8f, 2.0f, 2.5f}};
@@ -1617,65 +1566,46 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
         int swapped = 0;
         u16 j;
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
-            void* obj1 = CItem_kindPtr(this->field_2802, this->entries[j].id);
-            void* obj2 = CItem_kindPtr(this->field_2802, this->entries[j + 1].id);
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
+            void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
+            void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             if (mode == 3) {
                 // Compare (u16) inst->vf54(item) keys; obj2's chain runs first.
-                u16 key2 = (u16)CItem_initItemImplInstances((CItemData*)obj2)->vf54((CItemData*)obj2);
-                u16 key1 = (u16)CItem_initItemImplInstances((CItemData*)obj1)->vf54((CItemData*)obj1);
-                if (key1 > key2) {
-                    char tmp1[9];
-                    char tmp2[9];
-                    char tmp3[9];
-                    CopyEntry9Bytes(tmp1, (const char*)e1);
-                    CopyGridEntry9(e1, CopyEntry9Bytes(tmp2, (const char*)e2));
-                    CopyGridEntry9(e2, CopyEntry9Bytes(tmp3, (const char*)tmp1));
+                u32 key2 = CItem_initItemImplInstances((CItemData*)obj2)->vf54((CItemData*)obj2);
+                u32 key1 = CItem_initItemImplInstances((CItemData*)obj1)->vf54((CItemData*)obj1);
+                if ((u16)key1 > (u16)key2) {
+                    CItemBoxGridEntry::Swap(*e1, *e2);
                     swapped = 1;
                 }
             } else if (mode == 9) {
-                int a = IsSkillItem(obj1);
-                int b = IsSkillItem(obj2);
+                u32 a = IsSkillItem(obj1);
+                u32 b = IsSkillItem(obj2);
                 // A non-zero vf80 result zeroes that side's key.
-                if (CItem_initItemImplInstances((CItemData*)obj1)->vf80((CItemData*)obj1) != 0) a = 0;
-                if (CItem_initItemImplInstances((CItemData*)obj2)->vf80((CItemData*)obj2) != 0) b = 0;
+                if ((u16)CItem_initItemImplInstances((CItemData*)obj1)->vf80((CItemData*)obj1) != 0) a = 0;
+                if ((u16)CItem_initItemImplInstances((CItemData*)obj2)->vf80((CItemData*)obj2) != 0) b = 0;
                 if (a != 0 || b != 0) {
                     if (a > b) {
-                        char tmp1[9];
-                        char tmp2[9];
-                        char tmp3[9];
-                        CopyEntry9Bytes(tmp1, (const char*)e1);
-                        CopyGridEntry9(e1, CopyEntry9Bytes(tmp2, (const char*)e2));
-                        CopyGridEntry9(e2, CopyEntry9Bytes(tmp3, (const char*)tmp1));
+                        CItemBoxGridEntry::Swap(*e1, *e2);
                         swapped = 1;
                     }
                 } else {
                     // Both keys zeroed: tie-break on flag-byte-7 bits 2..7.
                     CItemBoxItem* v1 = (CItemBoxItem*)obj1;
                     CItemBoxItem* v2 = (CItemBoxItem*)obj2;
-                    if ((v1->mState >> 2 & 0x3f) > (v2->mState >> 2 & 0x3f)) {
-                        char tmp1[9];
-                        char tmp2[9];
-                        char tmp3[9];
-                        CopyEntry9Bytes(tmp1, (const char*)e1);
-                        CopyGridEntry9(e1, CopyEntry9Bytes(tmp2, (const char*)e2));
-                        CopyGridEntry9(e2, CopyEntry9Bytes(tmp3, (const char*)tmp1));
+                    if ((u32)(v1->mState >> 2 & 0x3f) > (u32)(v2->mState >> 2 & 0x3f)) {
+                        CItemBoxGridEntry::Swap(*e1, *e2);
                         swapped = 1;
                     }
                 }
             } else {
                 CItemBoxItem* v1 = (CItemBoxItem*)obj1;
                 CItemBoxItem* v2 = (CItemBoxItem*)obj2;
-                u32 key1 = (u16)BdatGetItemId(v1->mWord >> 20);
-                u32 key2 = (u16)BdatGetItemId(v2->mWord >> 20);
-                if (key1 > key2) {
-                    char tmp1[9];
-                    char tmp2[9];
-                    char tmp3[9];
-                    CopyEntry9Bytes(tmp1, (const char*)e1);
-                    CopyGridEntry9(e1, CopyEntry9Bytes(tmp2, (const char*)e2));
-                    CopyGridEntry9(e2, CopyEntry9Bytes(tmp3, (const char*)tmp1));
+                int key1;
+                u32 kind2 = v2->mWord >> 20;
+                key1 = BdatGetItemId(v1->mWord >> 20);
+                if (key1 > BdatGetItemId(kind2)) {
+                    CItemBoxGridEntry::Swap(*e1, *e2);
                     swapped = 1;
                 }
             }
@@ -1685,23 +1615,19 @@ void CItemBoxGridFull::SortGridEntries(u32 mode) {
 }
 
 // Bubble-sort grid entries ascending by the item object's +4 value. The two
-// item lookups (CItem_kindPtr) gate the swap; the 3-slot temp shuffle keeps
-// the retail bl sequence (CopyEntry9Bytes x3 / CopyGridEntry9 x2).
+// item lookups (CItem_kindPtr) gate the swap.
 void CItemBoxGridFull::SortByItemU16() {
     u16 i;
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             if (((CItemBoxItem*)obj1)->mFlags <= ((CItemBoxItem*)obj2)->mFlags) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1717,7 +1643,6 @@ void CItemBoxGridFull::SortByPriceDesc() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -1726,9 +1651,7 @@ void CItemBoxGridFull::SortByPriceDesc() {
             u32 v2 = this->GetItemBasePrice(obj2);
             u32 v1 = this->GetItemBasePrice(obj1);
             if (v1 >= v2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1745,7 +1668,6 @@ void CItemBoxGridFull::SortByKindNameD() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -1758,9 +1680,7 @@ void CItemBoxGridFull::SortByKindNameD() {
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmCollectListFileData, "type", k2 & 0xFFFF);
             if ((u32)c1 <= (u32)c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1774,16 +1694,13 @@ void CItemBoxGridFull::SortByItemByte6() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
             void* obj1 = CItem_kindPtr(this->field_2802, e1->id);
             void* obj2 = CItem_kindPtr(this->field_2802, e2->id);
             if (((CItemBoxItem*)obj1)->mTier >= ((CItemBoxItem*)obj2)->mTier) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1791,24 +1708,20 @@ void CItemBoxGridFull::SortByItemByte6() {
 }
 
 // Two-pass bubble sort: pass 1 orders entries ascending by flag byte 5
-// (flags[3]), pass 2 by flag byte 4 (flags[2]). Each pass swaps adjacent
+// (mFlag3), pass 2 by flag byte 4 (mFlag2). Each pass swaps adjacent
 // pairs while the earlier entry's byte is strictly smaller, stopping early
-// when a pass makes no swap. The 3-slot temp shuffle (12-byte stride) keeps
-// the retail CopyEntry9Bytes / CopyGridEntry9 call sequence.
+// when a pass makes no swap.
 void CItemBoxGridFull::SortByCellFlags() {
     u32 i;
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         u32 i16 = (u16)i;
         int swapped = 0;
         u32 j;
-        char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (s32)i16; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            if ((u32)e1->flags[3] < (u32)e2->flags[3]) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            if ((u32)e1->mFlag3 < (u32)e2->mFlag3) {
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -1818,14 +1731,11 @@ void CItemBoxGridFull::SortByCellFlags() {
         u32 i16 = (u16)i;
         int swapped = 0;
         u32 j;
-        char tmp2[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (s32)i16; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
-            if ((u32)e1->flags[2] < (u32)e2->flags[2]) {
-                CopyEntry9Bytes(tmp2, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp2 + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp2 + 24, (const char*)tmp2));
+            if ((u32)e1->mFlag2 < (u32)e2->mFlag2) {
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -1838,7 +1748,6 @@ void CItemBoxGridFull::SortByCellFlags() {
 // -O4,s merges the r26-r31 saves into retail's stmw prologue.
 void CItemBoxGridFull::SortByFlag6Desc() {
     /* grid base viewed as entries/field_2800 (see CItemBoxGridFull). */
-    char tmp[36];
     u32 i;
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         int swapped = 0;
@@ -1847,10 +1756,8 @@ void CItemBoxGridFull::SortByFlag6Desc() {
             u16 jj = (u16)j;
             CItemBoxGridEntry* e1 = &this->entries[jj];
             CItemBoxGridEntry* e2 = &this->entries[jj + 1];
-            if (e1->flags[4] > e2->flags[4]) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, tmp));
+            if (e1->mFlag4 > e2->mFlag4) {
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -1862,7 +1769,6 @@ void CItemBoxGridFull::SortByFlag6Desc() {
 // SortByFlag6Desc with the comparison inverted).
 void CItemBoxGridFull::SortByFlag6Asc() {
     /* grid base viewed as entries/field_2800 (see CItemBoxGridFull). */
-    char tmp[36];
     u32 i;
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         int swapped = 0;
@@ -1871,10 +1777,8 @@ void CItemBoxGridFull::SortByFlag6Asc() {
             u16 jj = (u16)j;
             CItemBoxGridEntry* e1 = &this->entries[jj];
             CItemBoxGridEntry* e2 = &this->entries[jj + 1];
-            if (e1->flags[4] < e2->flags[4]) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, tmp));
+            if (e1->mFlag4 < e2->mFlag4) {
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -1892,7 +1796,6 @@ void CItemBoxGridFull::SortByItemVf08() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -1902,9 +1805,7 @@ void CItemBoxGridFull::SortByItemVf08() {
             u16 v1;
             v1 = (u16)CItem_initItemImplInstances((CItemData*)obj1)->vf08((CItemData*)obj1);
             if (v1 >= v2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -1921,7 +1822,6 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u32 j;
-        char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
@@ -1934,9 +1834,7 @@ void CItemBoxGridFull::GroupBySlotStat(u32 target) {
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -1952,7 +1850,6 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u32 j;
-        char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
@@ -1965,9 +1862,7 @@ void CItemBoxGridFull::GroupBySlotAlt(u32 target) {
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -1995,9 +1890,7 @@ void CItemBoxGridFull::SortGridByValue() {
                 char t3[9];
                 char t2[9];
                 char t1[9];
-                CopyEntry9Bytes(t1, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(t2, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(t3, (const char*)t1));
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -2013,7 +1906,6 @@ void CItemBoxGridFull::SortByItemVf30() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2022,9 +1914,7 @@ void CItemBoxGridFull::SortByItemVf30() {
             u16 v2 = CItem_initItemImplInstances((CItemData*)obj2)->vf30((CItemData*)obj2);
             u16 v1 = CItem_initItemImplInstances((CItemData*)obj1)->vf30((CItemData*)obj1);
             if (v1 >= v2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2039,7 +1929,6 @@ void CItemBoxGridFull::SortByEquipAsc() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2048,9 +1937,7 @@ void CItemBoxGridFull::SortByEquipAsc() {
             u32 v1 = this->HasEquippedSlot(obj1);
             u32 v2 = this->HasEquippedSlot(obj2);
             if (v1 >= v2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2065,7 +1952,6 @@ void CItemBoxGridFull::SortByEquipDesc() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2074,9 +1960,7 @@ void CItemBoxGridFull::SortByEquipDesc() {
             u32 v1 = this->HasEquippedSlot(obj1);
             u32 v2 = this->HasEquippedSlot(obj2);
             if (v1 <= v2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2102,9 +1986,7 @@ void CItemBoxGridFull::SortGridBySlotStatus() {
                 char t3[9];
                 char t2[9];
                 char t1[9];
-                CopyEntry9Bytes(t1, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(t2, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(t3, (const char*)t1));
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -2131,9 +2013,7 @@ void CItemBoxGridFull::SortGridByAttLev() {
                 char tC[12];
                 char tB[12];
                 char tA[12];
-                CopyEntry9Bytes(tA, (const char*)a);
-                CopyGridEntry9(a, CopyEntry9Bytes(tB, (const char*)b));
-                CopyGridEntry9(b, CopyEntry9Bytes(tC, tA));
+                CItemBoxGridEntry::Swap(*a, *b);
                 swapped = 1;
             }
         }
@@ -2159,9 +2039,7 @@ void CItemBoxGridFull::SortGridByGrdRate() {
                 char tC[12];
                 char tB[12];
                 char tA[12];
-                CopyEntry9Bytes(tA, (const char*)a);
-                CopyGridEntry9(a, CopyEntry9Bytes(tB, (const char*)b));
-                CopyGridEntry9(b, CopyEntry9Bytes(tC, tA));
+                CItemBoxGridEntry::Swap(*a, *b);
                 swapped = 1;
             }
         }
@@ -2178,7 +2056,6 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2191,9 +2068,7 @@ void CItemBoxGridFull::SortByCapKeyAsc() {
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_phy", k2 & 0xFFFF);
             if ((u32)c1 >= (u32)c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2208,7 +2083,6 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2221,9 +2095,7 @@ void CItemBoxGridFull::SortByCapKey2Asc() {
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "arm_eth", k2 & 0xFFFF);
             if ((u32)c1 >= (u32)c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2241,7 +2113,6 @@ void CItemBoxGridFull::GroupByCapKey(u32 target) {
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         u32 swapped = 0;
         u32 j;
-        char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (s32)(u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
@@ -2258,9 +2129,7 @@ void CItemBoxGridFull::GroupByCapKey(u32 target) {
             u32 m2 = (c2 == target);
             u32 m1 = (c1 == target);
             if (m1 < m2) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }
@@ -2277,7 +2146,6 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2290,9 +2158,7 @@ void CItemBoxGridFull::SortByCapKeyDesc() {
             u8 c1 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k1 & 0xFFFF);
             u8 c2 = BdatGetU8Direct((const void*)::cf::CfBdat::spItmEquipListFileData, "eva_rate", k2 & 0xFFFF);
             if ((u32)c1 <= (u32)c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2307,7 +2173,6 @@ void CItemBoxGridFull::SortByItemVf90() {
     for (i = 0; i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u16 j;
-        char tmp[36];
         for (j = 0; j < this->field_2800 - 1 - i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[j];
             CItemBoxGridEntry* e2 = &this->entries[j + 1];
@@ -2316,9 +2181,7 @@ void CItemBoxGridFull::SortByItemVf90() {
             u32 v1 = (u32)CItem_initItemImplInstances((CItemData*)obj1)->vf90((CItemData*)obj1);
             u32 v2 = (u32)CItem_initItemImplInstances((CItemData*)obj2)->vf90((CItemData*)obj2);
             if ((u8)v1 >= (u8)v2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2335,7 +2198,6 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u32 j;
-        char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             u32 tbl;
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
@@ -2349,9 +2211,7 @@ void CItemBoxGridFull::SortGridByMsgKeyDesc() {
             u32 tbl2= (u32)::cf::CfBdat::spItmArtsListFileData;
             u8 c2 = BdatGetU8Direct((const void*)tbl2, (const char*)"pc_type", (u16)BdatGetItemId(w2 >> 20));
             if (c1 <= c2) continue;
-            CopyEntry9Bytes(tmp, (const char*)e1);
-            CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-            CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+            CItemBoxGridEntry::Swap(*e1, *e2);
             swapped = 1;
         }
         if (!swapped) break;
@@ -2367,7 +2227,6 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
     for (i = 0; (u16)i < this->field_2800 - 1; i++) {
         int swapped = 0;
         u32 j;
-        char tmp[36];
         for (j = 0; (u16)j < this->field_2800 - 1 - (u16)i; j++) {
             CItemBoxGridEntry* e1 = &this->entries[(u16)j];
             CItemBoxGridEntry* e2 = &this->entries[(u16)j + 1];
@@ -2382,9 +2241,7 @@ void CItemBoxGridFull::GroupByKindName(u32 target) {
             u32 m1 = c1 == target;
             u32 m2 = c2 == target;
             if (m1 < m2) {
-                CopyEntry9Bytes(tmp, (const char*)e1);
-                CopyGridEntry9(e1, CopyEntry9Bytes(tmp + 12, (const char*)e2));
-                CopyGridEntry9(e2, CopyEntry9Bytes(tmp + 24, (const char*)tmp));
+                CItemBoxGridEntry::Swap(*e1, *e2);
                 swapped = 1;
             }
         }

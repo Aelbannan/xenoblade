@@ -156,14 +156,39 @@ struct GridFilter24 {
 };
 
 // 10-byte grid cell (9 data bytes): stored item id + 7 per-cell flag bytes.
-// The ctor is retail SetEntry9Bytes (out of line; the grid ctor's array
-// construction calls it with the default arguments).
+// Separate byte members, not an array: the compiler-made operator= copies
+// them byte by byte, and stays trivial so `mGrid = CItemBoxGridFull()` is a
+// block copy. The user copy ctor stays out of line under the unit's -O4,s;
+// retail emits it weak after its first user, CompactGridEntries.
 struct CItemBoxGridEntry {
     s16 id;        // +0x00 item id (or -1 for an empty cell)
-    u8 flags[6];   // +0x02 per-cell flag bytes
+    u8 mFlag0;     // +0x02 per-cell flag bytes (GetCellFlag0..3, GetCellByte7)
+    u8 mFlag1;     // +0x03
+    u8 mFlag2;     // +0x04
+    u8 mFlag3;     // +0x05
+    u8 mFlag4;     // +0x06
+    u8 mFlag5;     // +0x07
     bool mMarked;  // +0x08 cell marked (toggled by ToggleCellMark)
 
     CItemBoxGridEntry(s16 id = -1, u8 f0 = 0, u8 f1 = 0, u8 f2 = 0, u8 f3 = 0, u8 f4 = 0, u8 f5 = 0, bool marked = false);
+    CItemBoxGridEntry(const CItemBoxGridEntry& other) {
+        id = other.id;
+        mFlag0 = other.mFlag0;
+        mFlag1 = other.mFlag1;
+        mFlag2 = other.mFlag2;
+        mFlag3 = other.mFlag3;
+        mFlag4 = other.mFlag4;
+        mFlag5 = other.mFlag5;
+        mMarked = other.mMarked;
+    }
+
+    // Swap two cells. Each assignment goes through a fresh copy, which is
+    // retail's three copy-ctor calls and their slot order in every sort.
+    static void Swap(CItemBoxGridEntry& a, CItemBoxGridEntry& b) {
+        CItemBoxGridEntry tmp(a);
+        a = CItemBoxGridEntry(b);
+        b = CItemBoxGridEntry(tmp);
+    }
 };
 
 // Sort keys come from CItemBoxItem (CItemBoxInfo.hpp).
@@ -411,11 +436,9 @@ char* getErrMesText15(void);
 int IsSkillItem(void*);
 u16 CItemBlock_getFlag120EC(int);
 extern "C" u32 CItemBlock_countKindSlots(u8);
-extern "C" char* CopyEntry9Bytes(char*, const char*);
 #include "kyoshin/KyoshinHeap.hpp"
 
 extern "C" void termPresentWin(void*);
-void CopyGridEntry9(void*, void*);
 extern "C" u32 CItem_slotCnt(u8);
 extern "C" void setPresentAnimText(void*, u32);
 extern "C" void openPresentWin(void*);

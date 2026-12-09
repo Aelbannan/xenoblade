@@ -15,9 +15,9 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2935 |
 | extern "C" definitions (forced names) | 1656 |
 | `self`/register-style params | 8104 |
-| `void*` (params + locals) | 6004 |
-| raw pointer offset arithmetic | 1824 |
-| deref-through-cast arithmetic | 309 |
+| `void*` (params + locals) | 6003 |
+| raw pointer offset arithmetic | 1816 |
+| deref-through-cast arithmetic | 301 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
 | goto | 3171 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4214 | 539512 |
-| accepted but dirty | 3629 | 553108 |
-| accepted, body unlocated | 3668 | 310708 |
+| accepted but dirty | 3627 | 552972 |
+| accepted, body unlocated | 3670 | 310844 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -59,12 +59,12 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2199 |
-| void* | 1353 |
+| void* | 1352 |
 | extC-def | 1040 |
 | extC-decl | 241 |
 | goto | 212 |
-| ptr-arith | 160 |
-| deref-arith | 42 |
+| ptr-arith | 159 |
+| deref-arith | 41 |
 | asm | 26 |
 | rN | 17 |
 | init-side-effect | 1 |
@@ -78,8 +78,8 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/cf/CfGameManager.cpp | 104 | 11960 | 91 | 6656 |
 | src/kyoshin/cf/CBattleManager.cpp | 25 | 9928 | 11 | 788 |
 | src/kyoshin/plugin/ocUnit.cpp | 62 | 9672 | 4 | 520 |
-| src/kyoshin/CItemBoxGrid.cpp | 37 | 9200 | 58 | 10044 |
 | src/kyoshin/cf/CfRes.cpp | 109 | 9072 | 45 | 3496 |
+| src/kyoshin/CItemBoxGrid.cpp | 35 | 9064 | 58 | 10044 |
 | src/kyoshin/cf/CItem.cpp | 45 | 8656 | 31 | 1324 |
 | src/kyoshin/code_800B06A4.cpp | 90 | 8412 | 14 | 1380 |
 | src/kyoshin/cf/CfCam.cpp | 84 | 8276 | 11 | 1516 |
@@ -93,13 +93,13 @@ Top TUs by accepted-but-dirty bytes:
 
 The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carrying a cast plus an offset bumps `ptr-arith`, and the same line's deref independently bumps `deref-arith`, so one expression can move two counters. This section counts individual expressions with `tools/coop/detect_pointer_arithmetic.py` and splits every TU by whether the enclosing function is already accepted (`targets.json`). Sites inside accepted functions are the **actionable backlog** (typed field/pointer rewrites are byte-identical and `hexdiff`-verifiable now); sites in unmatched functions are a **churn budget** — those bodies get rewritten while matching, so cleaning them early is wasted work plus `-ipa file` line-shift risk. **Target: `ptr-acc` -> 0; `ptr-sites` follows as TUs reach acceptance.** These counts are informational and not part of the strict regression gate: acceptance migration moves existing sites into the accepted set, so the accepted total is not monotonic.
 
-- expression sites: 3191  |  inside accepted functions: **533**  |  unmatched: 2658
+- expression sites: 3175  |  inside accepted functions: **517**  |  unmatched: 2658
 
 | expression shape | sites | accepted |
 |---|---|---|
 | `cast_byte_ptr_arith` | 1445 | 248 |
 | `ptr_offset_deref` | 652 | 90 |
-| `cast_byte_offset_deref` | 464 | 85 |
+| `cast_byte_offset_deref` | 448 | 69 |
 | `subscript_on_cast` | 308 | 37 |
 | `reinterpret_arith` | 301 | 63 |
 | `cast_int_arith` | 21 | 10 |
@@ -113,7 +113,6 @@ Top TUs by raw offsets inside accepted functions:
 | src/kyoshin/CUIWindowManager.cpp | 27 |
 | src/kyoshin/CUICfManager.cpp | 26 |
 | libs/monolib/src/core/CView.cpp | 20 |
-| src/kyoshin/CItemBoxGrid.cpp | 16 |
 | libs/monolib/src/scn/CLight.cpp | 14 |
 | src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 13 |
 | libs/monolib/src/device/CDeviceFileDvd.cpp | 12 |
@@ -123,6 +122,7 @@ Top TUs by raw offsets inside accepted functions:
 | src/kyoshin/cf/CfCamEvent_1.cpp | 10 |
 | src/kyoshin/cf/object/CActorParam.cpp | 10 |
 | src/kyoshin/makecrystal/CMCGetItemBox.cpp | 10 |
+| libs/monolib/src/scn/CScnVirtualLight.cpp | 9 |
 
 ## TU-local view structs (debt audit)
 
@@ -394,7 +394,7 @@ Top TUs by view debt:
 | src/kyoshin/CExchangeWin.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFade.cpp | 0 | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CFloorMap.cpp | 7 | 1 | 44 | 58 | 11 | 5 | 0 | 0 | 21 | 0 | 0 | 0 | 75 | 8 |
-| src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 3 | 128 | 22 | 14 | 0 | 0 | 47 | 0 | 0 | 0 | 42 | 16 |
+| src/kyoshin/CItemBoxGrid.cpp | 2 | 3 | 3 | 127 | 14 | 6 | 0 | 0 | 47 | 0 | 0 | 0 | 26 | 0 |
 | src/kyoshin/CItemBoxGridSubMenu.cpp | 0 | 1 | 2 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 1 | 163 | 45 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 81 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 13 | 0 | 17 | 11 | 0 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 0 | 0 |
@@ -3333,17 +3333,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CItemBoxGrid.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 14,
+  "deref_arith": 6,
   "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 3,
   "goto_count": 47,
   "init_side_effect": 0,
-  "ptr_arith": 22,
-  "ptr_sites": 42,
-  "ptr_sites_accepted": 16,
+  "ptr_arith": 14,
+  "ptr_sites": 26,
   "schedule_pragma": 0,
   "self_params": 3,
-  "void_ptr": 128
+  "void_ptr": 127
  },
  "src/kyoshin/CItemBoxGridSubMenu.cpp": {
   "asm_insn_shim": 0,

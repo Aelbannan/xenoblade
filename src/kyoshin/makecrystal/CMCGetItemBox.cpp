@@ -152,7 +152,7 @@ void prevMCItemSubPage(CMCItemBoxSub* x) {
 
 // Look up the entry at `index` in the offset table and return the derived
 // index-table word >> 20, or 0 when out of range.
-u32 getMCItemSubItemId(CMCItemBoxSub* x, u32 index) {
+u16 getMCItemSubItemId(CMCItemBoxSub* x, u32 index) {
     CMCItemBoxEntry* base = x->listBase;
     if (base == 0) return 0;
     u16 idx = (u16)(index + (s8)x->counter * 30);
@@ -491,8 +491,8 @@ extern "C" void openMCGetItemBox(CMCGetItemBox* self, u16 arg, void* unk, u8 byt
     idx = (u8)(self->field_301 * 10 + self->field_300);
     sub = &self->sub_314;
     entry = getMCItemSubEntry(sub, idx);
-    u32 iconId = getMCItemSubItemId(sub, idx);   // held in a reg temp in retail
-    self->itemBox.SetItem((u16)iconId, (void*)entry, 1);
+    u16 iconId = getMCItemSubItemId(sub, idx);
+    self->itemBox.SetItem(iconId, (void*)entry, 1);
     self->itemBox.SetNamedText(1, getMCItemSubName(sub, idx));
 }
 
@@ -781,30 +781,17 @@ extern "C" void advanceMCGetItemBox(CMCGetItemBox* self) {
         }
     } else {
         if (self->sysWin_B8.isOpened() != 0) return;
-        // Find the first non-empty slot in the 12-entry table; record its
-        // index (or 8 when the 8th entry is also non-empty).
         CItemBoxPage* arr = &self->itemBox.mPage;
-        int found = 0;
-        for (s32 i = 0; i < 0xc; i++) {
-            if (arr->mItemIds[(u8)i] != 0) {
-                arr->mSelSlot = (u8)i;
-                if (arr->mItemIds[8] != 0) arr->mSelSlot = 8;
-                found = 1;
-                break;
-            }
-        }
-        if (found != 0) {
+        if (arr->SelectFirstSlot()) {
             u8 v = arr->mSelSlot;
-            u32 slot = v;
-            s32 rowN = (s32)(0.25f * (f32)slot);
             self->mField303 = 1;
-            self->field_304 = (u8)rowN;
-            self->field_305 = (u8)(v - (s8)rowN * 4);
+            self->field_304 = 0.25f * v;
+            self->field_305 = v - (s8)self->field_304 * 4;
             self->subObj_58.SetVisible(0);
             self->subObj_A0.SetVisible(1);
             u8 tmp[12];
             CopyTabSlotVec((u32*)tmp, arr->mItemIds, v);
-            (*(void(**)(void*, void*))((void**)&self->subObj_A0)[4])(&self->subObj_A0, (void*)tmp);
+            self->subObj_A0.setRootPaneTranslate((nw4r::math::VEC3*)tmp);
             playUISound(2);
         } else {
             playUISound(5);
@@ -1095,60 +1082,36 @@ void initMCGetItemBoxList(CMCGetItemBox* self, u16 arg, void* unk, u8 byte) {
 }
 
 // Refresh the item-box grid for the current page. When more than one page
-// exists, show the page tabs, stamp each tab's enabled state from the page
-// counter, reformat the page label and slide the page-cursor pane to the slot
-// matching the counter; then restamp all 30 grid cells.
-// -O4,s keeps the retail _savegpr_27 frame.
+// exists, show the page tabs, enable the ones inside the page range, print the
+// page number and slide the page-cursor pane from its base position to the
+// current page; then restamp all 30 grid cells.
 void refreshMCGetItemBoxSlots(CMCGetItemBox* self) {
     CMCItemBoxSub* sub = &self->sub_314;
-    // Branchy select: retail defaults r0 to 1 and overwrites with the limit.
     u8 count = sub->limit != 0 ? sub->limit : 1;
     if (count > 1) {
-        // Declared first so the VEC3 claims the low stack slot (retail layout:
-        // vec at sp+8, tab-name buf at sp+0x18).
-        nw4r::math::VEC3 pos;
-        // String-table base lives only until the tab loop: retail kills the
-        // reg there and re-materializes lis/addi for the 0x1b0/0x1b9 uses.
-        // NOTE: retail reloads layout40 before every root-pane access (no
-        // cached layout pointer), keeping only 5 callee-saved regs live.
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_pg", true), 1);
+        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_pg", true), true);
         for (u8 i = 0; i < 3; i++) {
             char buf[0x20];
-            sprintf(buf, "pic_pghole%02d", (int)(u8)i + 1);
-            // Sign bit of (unsigned)(i - count): 1 while the tab is within
-            // the page range (retail lowers this to srwi, not srawi).
-            setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName(buf, true),
-                          ((u32)i - (u32)count) >> 31);
+            sprintf(buf, "pic_pghole%02d", i + 1);
+            setPaneVisible(self->layout40->GetRootPane()->FindPaneByName(buf, true), i < count);
         }
-        // Retail computes counter+1 separately at each use (memory reload
-        // across the intervening virtual call), not as a shared temp.
         setLayoutTextBoxNumber(self->layout40, "txt_pg00", (u8)(sub->counter + 1));
-        // Retail evaluates the pane find first (result held in a volatile
-        // reg across the pos computation), then builds/stores the VEC3.
-        nw4r::lyt::Pane* pagePane =
-            self->layout40->GetRootPane()->FindPaneByName("pic_pghole_on", true);
-        // Retail computes the pages low word first (subfic right after the
-        // finds), then reloads it when building the second scratch record.
-        u32 pagesLow = (u32)(u8)(3 - count);
-        // Retail moves the three raw words into the VEC3 (integer lwz/stw).
-        (u32&)pos.y = self->field_30C;
-        (u32&)pos.x = self->field_308;
-        u8 nextPage = (u8)(sub->counter + 1);
-        (u32&)pos.z = self->field_310;
-        // Retail parks the scale in f2 right after the z-store.
-        float scale = 16.0f;
-        pos.x += scale * (f32)(s32)(nextPage - 1) +
-                 scale * (f32)pagesLow;
-        copyVEC3((void*)&pagePane->GetTranslate(), (float*)&pos);
+        nw4r::lyt::Pane* pagePane = self->layout40->GetRootPane()->FindPaneByName("pic_pghole_on", true);
+        nw4r::math::VEC3 pos = self->mPageCursorPos;
+        u8 page = sub->counter + 1;
+        u8 unused = 3 - count;
+        pos.x += 16.0f * unused + 16.0f * (page - 1);
+        copyVEC3((void*)&pagePane->GetTranslate(), &pos);
     } else {
-        setPaneVisible((*(nw4r::lyt::Pane**)((u8*)self->layout40 + 0x10))->FindPaneByName("nul_pg", true), 0);
+        setPaneVisible(self->layout40->GetRootPane()->FindPaneByName("nul_pg", true), false);
     }
     for (u8 i = 0; i < 0x1e; i++) {
-        u16 icon = (u16)getMCItemSubItemId(sub, i);
+        u16 icon = getMCItemSubItemId(sub, i);
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, i);
         setMCSlotIconTex(self, icon, entry, i);
         setMCSlotNameTex(self, icon, entry, i);
-        setMCGetItemBoxLabelText(self, (int)(s8)getMCItemSubKind(sub, i), i);
+        s8 kind = getMCItemSubKind(sub, i);
+        setMCGetItemBoxLabelText(self, kind, i);
     }
 }
 
@@ -1163,8 +1126,8 @@ void refreshMCGetItemBoxTexts(CMCGetItemBox* self) {
     LayoutSetTextBoxFmtValue(self->layout40, "txt_comment", getMCItemSubText(sub, (u16)idx), (u32)self->objAt50);
     if (self->itemBox.GetState() != 0) {
         CMCItemBoxEntry* entry = getMCItemSubEntry(sub, (u16)idx);
-        u32 iconId = getMCItemSubItemId(sub, (u16)idx);   // held in a reg temp in retail
-        self_->itemBox.SetItem((u16)iconId, (void*)entry, 1);
+        u16 iconId = getMCItemSubItemId(sub, (u16)idx);
+        self_->itemBox.SetItem(iconId, (void*)entry, 1);
         self_->itemBox.SetNamedText(1, getMCItemSubName(sub, (u16)idx));
     }
 }
@@ -1264,7 +1227,7 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         // Remember the cursor pane's position.
         nw4r::lyt::Pane* curPane =
             this->layout40->GetRootPane()->FindPaneByName("pic_pghole03", true);
-        copyVEC3((void*)&this->field_308, (float*)&curPane->GetTranslate());
+        copyVEC3(&mPageCursorPos, &curPane->GetTranslate());
 
         // Cursor sub-objects: construct on the stack with the arc accessor,
         // copy into the embedded storage, destroy the temp, then run the
@@ -1276,14 +1239,9 @@ bool CMCGetItemBox::OnFileEvent(CEventFile* pEventFile) {
         this->subObj_70.initLayout();
 
         // Two anchor vectors on cursor 09: the second pair swaps the x base.
-        nw4r::math::VEC3 s1;
-        nw4r::math::VEC3 v1;
-        nw4r::math::VEC3 s2;
-        nw4r::math::VEC3 v2;
-        code80135FDC_setVec3((nw4r::math::VEC3*)((float*)&s1), -58.0f, -51.0f, 0.0f);
-        v1 = s1;
-        code80135FDC_setVec3((nw4r::math::VEC3*)((float*)&s2), 371.0f, -51.0f, 0.0f);
-        v2 = s2;
+        nw4r::math::VEC3 s1, s2;
+        nw4r::math::VEC3 v1 = *code80135FDC_setVec3(&s1, -58.0f, -51.0f, 0.0f);
+        nw4r::math::VEC3 v2 = *code80135FDC_setVec3(&s2, 371.0f, -51.0f, 0.0f);
         this->subObj_70.SetTwoPanes(&v2, &v1);
 
         this->subObj_88 = CCur16(this->arcAcc1);

@@ -116,9 +116,7 @@ public:
     u8 mField303;                    // 0x303
     u8 field_304;                    // 0x304 (row)
     u8 field_305;                    // 0x305 (column; 0x306-0x307 is natural padding)
-    u32 field_308;                   // 0x308
-    u32 field_30C;                   // 0x30C
-    u32 field_310;                   // 0x310
+    nw4r::math::VEC3 mPageCursorPos; // 0x308 pic_pghole_on base translate (page 1)
     CMCItemBoxSub sub_314;           // 0x314
 };
 
@@ -150,7 +148,7 @@ extern "C" u16 ArrayGet12(const unsigned short*, unsigned char);
 extern "C" void CopyTabSlotVec(u32*, void*, u32);
 extern "C" char* getMCItemSubText(CMCItemBoxSub*, u16);
 extern "C" char* getMCItemSubName(CMCItemBoxSub*, u16);
-extern "C" u32 getMCItemSubItemId(CMCItemBoxSub*, u32);
+extern "C" u16 getMCItemSubItemId(CMCItemBoxSub*, u32);
 extern "C" s8 getMCItemSubKind(CMCItemBoxSub*, u32);
 // Retail mangled names kept as source names so the reloc matches exactly.
 extern "C" void* sCrystalItemTable;  // unused address anchor - kept void*

@@ -6870,11 +6870,11 @@ u32 CItemBoxInfo2::GetEffect(u32 b, u32 c, void* d) {
                 u8 count = (u8)BdatGetU8Direct((const void*)nameObj, "jwl_slot", (u16)nameId);
                 for (u8 j = 0; (u8)j < count; j++) {
                     sprintf(buf, "jwl_skill%d", (u8)j + 1);
-                    u32 v = BdatGetU16Direct((char*)nameObj, buf, nameId);
-                    if ((u16)v != 0) {
+                    u16 v = BdatGetU16Direct((char*)nameObj, buf, nameId);
+                    if (v != 0) {
                         u16 cat = (u16)BdatGetItemId(v);
                         if (c == cat) {
-                            result += (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
+                            result += (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", v);
                         }
                     }
                 }
@@ -6914,11 +6914,11 @@ u32 CItemBoxInfo2::GetEffect(u32 b, u32 c, void* d) {
                 u8 count = (u8)BdatGetU8Direct((const void*)nameObj, "jwl_slot", (u16)nameId);
                 for (u8 j = 0; (u8)j < count; j++) {
                     sprintf(buf, "jwl_skill%d", (u8)j + 1);
-                    u32 v = BdatGetU16Direct((char*)nameObj, buf, nameId);
-                    if ((u16)v != 0) {
+                    u16 v = BdatGetU16Direct((char*)nameObj, buf, nameId);
+                    if (v != 0) {
                         u16 cat = (u16)BdatGetItemId(v);
                         if (c == cat) {
-                            result += (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", (u16)v);
+                            result += (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spItmItemListFileData, "percent", v);
                         }
                     }
                 }
@@ -6926,7 +6926,7 @@ u32 CItemBoxInfo2::GetEffect(u32 b, u32 c, void* d) {
         }
     }
     u16 cap = (u16)BdatGetU16Direct(::cf::CfBdat::spBtlSkillListFileData, (char*)"max", c);
-    if ((s16)cap < (s32)result) result = cap;
+    if ((s32)cap < (s32)result) result = cap;
     return result;
 }
 

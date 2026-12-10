@@ -763,7 +763,6 @@ void* findFirstCleanObjectId(void* list);
 void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
-void CharEffDetachAllSlots(void* effect);
 extern "C" void stopVoiceA(void* self);
 void* Scn_FindCamItem(void* scene, int index);  // scene pose lookup (CfObjectImplMove::triggerCamShake)
 }

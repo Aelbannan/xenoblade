@@ -928,13 +928,13 @@ extern "C" u32 simBindChrAnimChain(CScnItemModel* self, CScnItemAnimResFile* res
                 if (n4 != 0) {
                     return simBindChrAnimChain(n4, resFile, index, c, f);
                 }
-                return scn80496CrossfadeStep((u8*)&n3->mChrAnim, resFile, index, c, f);
+                return scn80496CrossfadeStep(&n3->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
             }
-            return scn80496CrossfadeStep((u8*)&n2->mChrAnim, resFile, index, c, f);
+            return scn80496CrossfadeStep(&n2->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
         }
-        return scn80496CrossfadeStep((u8*)&n1->mChrAnim, resFile, index, c, f);
+        return scn80496CrossfadeStep(&n1->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
     }
-    return scn80496CrossfadeStep((u8*)&self->mChrAnim, resFile, index, c, f);
+    return scn80496CrossfadeStep(&self->mChrAnim, (CScnItemAnim*)resFile, index, c, f);
 }
 
 // simQueryLeafAnim: depth-first walk of the field_0x7C4 / field_0x7C8 tree,

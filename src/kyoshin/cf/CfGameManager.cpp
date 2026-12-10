@@ -153,7 +153,7 @@ void CmText_DispatchCallbacks();
 extern "C" void clrAnimGate();
 void CamEvtCheckAimAngles(CfCamEventManager* manager);
 void MenuSnd_CanPlayGate_9450();
-extern "C" void MenuSnd_SilenceByName_8986C(int value, float first);
+extern "C" void MenuSnd_SilenceByName_8986C(const char* name, float fadeTime);
 extern "C" void UIWin_SweepQueue(u32 value);
 extern "C" void CfScript_SleepReq2();
 extern "C" void evtUpdateSequenceKick();
@@ -373,7 +373,6 @@ void UIBattleMarkFlags82();
 void UIBattleRemoveAll(u32);
 // Retail C-linkage imports (signatures verbatim from the defining TUs /
 // CfGameManager.ctx.c; kept file-local so no shared header is pulled in).
-extern "C" void MenuSnd_RampMasterVol_889D0(u32 object);
 void updateHelpManager(cf::CHelpManager* object);
 void CCharVoiceMan_Tick();
 void refreshNpcRowFlags();
@@ -595,7 +594,6 @@ extern "C" void BattleWork_TickDriver(UnkClass_8007E864* object);
 #include "kyoshin/code_801A929C.hpp"
 extern "C" void CfResPcFileHost_clear(UnkClass_80085334* object);
 void gmResetSubMgrs();
-extern "C" void __dt__800FDEF8();
 
 // Canonical decl: ml::CVec3 (defined in CActParamAnimGame.cpp, declared in
 // CfObjectModel.hpp). Do NOT re-type this symbol here  -  divergent extern "C"
@@ -1613,8 +1611,7 @@ extern "C" void resetManagerState__Q22cf13CfGameManagerFv(
     *reinterpret_cast<ml::CVec3*>(&manager->field_0x18) = ml::CVec3::zero;
     CfResPcFileHost_clear(object);
     gmResetSubMgrs();
-    Selector_GetInstance();
-    __dt__800FDEF8();
+    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
     gmEnabledPadFlags |= 0xFFFFFFFF;
 }
 
@@ -1738,7 +1735,7 @@ extern "C" void func_8007C6C0__Q22cf13CfGameManagerFv(cf::CfGameManager* self, v
 void* cf::CfGameManager::func_8007C8C8() {
     void* ret = (void*)CfCmd_PumpRingBuf(this->unkAC, &gmCommandBufferState);
     if (gmSubManager60 != 0) {
-        MenuSnd_RampMasterVol_889D0(gmSubManager60);
+        MenuSnd_RampMasterVol_889D0((SoundSlot*)gmSubManager60);
     }
     // updateBattleManager takes cf::CBattleManager* (decl on CBattleManager.hpp);
     // explicit cast - the singleton getter returns void* and MWCC rejects
@@ -1771,8 +1768,7 @@ void* cf::CfGameManager::func_8007C8C8() {
     }
     if ((gmGameFlags & 0xAFA40000) == 0 ||
         (gmPauseFlags & 0x1000000) == 0) {
-        Selector_GetInstance();
-        Selector_FrameUpdate();
+        Selector_FrameUpdate((cf::CfObjectSelectorData*)Selector_GetInstance());
         if (cf::CfGameManager::getEffectFlagState() != 0) {
             if (gmGameFlags & 0x1000) {
                 refreshNpcRowFlags();
@@ -2348,8 +2344,7 @@ void cf::CfGameManager::func_8007D84C() {
     }
     CfRes_getInstPtr170();
     CfRes_updateEntry(0, 0, 0, 0);
-    Selector_GetInstance();
-    __dt__800FDEF8();
+    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
     cf::CBattleManager::getInstance()->resetBattleState();
     CfScript_ClearReq0();
     CfScript_ClearReq1();
@@ -2643,8 +2638,7 @@ void cf::CfGameManager::teardownGameManager() {
     gmScene = nullptr;
     gmGameFlags &= ~0x30000;
     CfScript_ResetMgr();
-    Selector_GetInstance();
-    __dt__800FDEF8();
+    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
     resetManagerState__Q22cf13CfGameManagerFv(manager);
     CtrlRemote_InitSharedBufVoid();
     // Player-file slots at the top of the manager (offset 0x00): cancel the
@@ -5085,7 +5079,7 @@ void cf::CfGameManager::func_800853C8() {
     UnkArea70CE0* area = reinterpret_cast<UnkArea70CE0*>(gmResetWorkArea);
     if ((gmGameFlags & 0x40000) != 0) {
         cf::CfGameManager* gm = cf::CfGameManager::getInstance();
-        MenuSnd_SilenceByName_8986C(0, 0.0f);
+        MenuSnd_SilenceByName_8986C(nullptr, 0.0f);
         MenuSnd_StopSlot0Clear_9318(1, 0.0f);
         MenuSnd_StopSlot1_9424(0.0f);
         CfSoundMan_StopMaskedSlots(0x20, 0xf);

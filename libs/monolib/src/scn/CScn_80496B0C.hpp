@@ -85,6 +85,8 @@ u32 scn80496IsNodeFlagBit(CScn80496B0C* self);
 u32 scn80496BindChrAnmPack(CScn80496B0C* self, CScnItemAnim* anim, int index,
                            u32 c, u32 d, u32 e, u32 f);
 void scn80496SetFloat178(u8* self, float val);
+u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
+                          unsigned int frame, u32 g);
 f32 scn80496GetChild1V6(CScn80496B0C* self);
 f32 scn80496GetChild2V6(CScn80496B0C* self);
 void scn80496RefreshBlendTag(CScn80496B0C* self, u32 tag);

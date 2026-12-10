@@ -353,4 +353,4 @@ extern "C" void* __ct__800FB044(void* list, f32 f, void* obj, int a);
 void* __ct__800FAE3C(void* list, void* vec, int a);
 void* __ct__800FD0B4(void* list, int a);
 void* __ct__800FC4FC(void* list, f32 f, int a);
-void rebuildByDistanceCone(void* list, void* obj, f32 a, f32 b, f32 c, int d);
+#include "kyoshin/cf/CfObjectEnumListApi.hpp"  // rebuildByDistanceCone

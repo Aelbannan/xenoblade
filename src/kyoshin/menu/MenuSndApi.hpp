@@ -7,6 +7,7 @@
 struct SoundSlot;
 
 void MenuSnd_StopAllSlots_8774(SoundSlot* slot);
+void MenuSnd_RampMasterVol_889D0(SoundSlot* base);
 void MenuSnd_SetSlotsPause_8890(s32 active);
 s32 MenuSnd_IsSlotLive_892C(s32 index);
 void MenuSnd_PushSlotVolume_896C(s32 index, u32 type, float f1, float f2);

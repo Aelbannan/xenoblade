@@ -1622,8 +1622,9 @@ void __ct__800FB044(cf::CfObjEnumList* list, ml::CVec3* spot, u32 options,
 // targetDist (range + aux radius) reaches dist.  Options bit 2 inverts the
 // keep decision; kept entries get the 0x40 mark and are only re-appended when
 // flags bit 0 is set (otherwise appended unconditionally).
-void rebuildByDistanceCone(cf::CfObjEnumList* self, ml::CVec3* spot, u32 flags,
+extern "C" void rebuildByDistanceCone(void* list, ml::CVec3* spot, u32 flags,
                    float range, float cone, float angleOffset) {
+    cf::CfObjEnumList* self = static_cast<cf::CfObjEnumList*>(list);
     u32 invert = flags & 2;
     if (self->mPtrCount == 0) {
         return;

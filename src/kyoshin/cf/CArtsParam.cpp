@@ -373,7 +373,6 @@ extern void* appendObjectById(void* list, int index);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
-extern void rebuildByDistanceCone(void* list, void* vec, f32 a, f32 b, f32 c, int d);
 extern void rebuildByDualCone(void* list, void* vec, f32 a, f32 b, f32 c, f32 d, f32 e, int f);
 extern void* __ct__800FB044(void* list, f32 a, void* vec, int d);
 extern void* __ct__800FAE3C(void* list, void* vec, int d);
@@ -535,7 +534,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             startEnumObjects(list, tblWord, 0x1000);
                             f32 f28 = obj->v364();
                             list = holder.get();
-                            rebuildByDistanceCone(list, vec70, f31, f30, f28, dmgKind);
+                            rebuildByDistanceCone(list, (ml::CVec3*)vec70, dmgKind, f31, f30, f28);
                             list = holder.get();
                             __ct__800FB044(list, f31, vec70, 0);
                             break;
@@ -547,7 +546,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             __ct__800FB044(list, f31, vec70, 0);
                             f32 f28 = obj->v364() + ml::pi;
                             list = holder.get();
-                            rebuildByDistanceCone(list, vec70, f31, f30, f28, dmgKind);
+                            rebuildByDistanceCone(list, (ml::CVec3*)vec70, dmgKind, f31, f30, f28);
                             break;
                         }
                         case 3: {

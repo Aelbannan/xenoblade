@@ -17,4 +17,5 @@ public:
 
 s32 PartyGaugeAddClamped(UnkClass_8018C5FC* self, s32 delta);
 s32 PartyGaugeSetClamped(UnkClass_8018C5FC* self, s32 value);
+extern "C" void PartyGaugeTickDecay(UnkClass_8018C5FC* self);
 }

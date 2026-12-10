@@ -43,7 +43,7 @@ extern "C" {
 
 
 extern "C" u32 CfRes_lookupNameTable(u32*, int, u32*);
-    int Tok_GetPrefix(void*);
+    u32 Tok_GetPrefix(const char* str);
 
     void walkReslistBE8vt(void*);
     void triggerObjsByType(void);
@@ -404,7 +404,7 @@ extern "C" void* CfRes_findKypEntryA(ResInfoEntry* self) {
             for (u32 i = 0; i < kb->count; p += 16, i++) {
                 // Entry stride is 16 bytes: word 0 is the offset, word 2 (+8) a tag
                 // whose value 0xC..0x11 marks a match (unsigned compare after -0xC).
-                int val = Tok_GetPrefix(p + 8) - 0xC;
+                int val = Tok_GetPrefix((const char*)(p + 8)) - 0xC;
                 if ((u32)val <= 5) {
                     result = (u8*)base + eb[i * 4];
                     break;
@@ -440,7 +440,7 @@ void* CfRes_findKypEntryB(ResInfoEntry* self, u32* outIdx) {
         for (u32 i = 0; i < kb->count; p += 0x10, i++) {
             // Entry stride is 16 bytes; word 2 (+8) is a tag whose value
             // 0x12..0x16 marks a match (unsigned compare after -0x12).
-            if ((u32)(Tok_GetPrefix(p + 8) - 0x12) <= 4) {
+            if ((u32)(Tok_GetPrefix((const char*)(p + 8)) - 0x12) <= 4) {
                 u32 off = eb[i * 4];
                 *outIdx = eb[i * 4 + 1];
                 result = (char*)base + off;

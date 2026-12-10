@@ -245,7 +245,7 @@ extern const u8 lbl_eu_80666F58;   // mode-table extra byte
 extern const u32 artsSelectEnumIds[4]; extern const ArtsModeIds artsSelectNameIds, artsSelectGaugeIds;
 // Unmangled imports used by the batch-14o targets (no header declares these in
 // this TU's include closure; retail symbols are C-linkage names).
-extern "C" int CChain_isValidChain(u8* a1, u8* a2, int a3);
+extern "C" bool CChain_isValidChain(u8* a1, u8* a2, int a3);
 extern "C" int ChainTmr_GateArts_DF38(u8* self, u8* actor, int flag, int index);
 // (UIBattleFindElemTimg/UIBattleFindPartyTimg: declared on CUIBattleManager.hpp, void*
 // return - the old local u8* copies are gone; call sites cast.)

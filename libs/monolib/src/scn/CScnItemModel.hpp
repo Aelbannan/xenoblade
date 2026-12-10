@@ -216,8 +216,6 @@ float scn80496GetChild1Float(u8* self);
 float scn80496GetChild2Float(u8* self);
 extern "C" void scn80496CallChild1V5(u8* self, float value);
 extern "C" void scn80496UpdateCrossfade(u8* self);
-extern "C" u32 scn80496CrossfadeStep(u8* self, CScnItemAnimResFile* anim, int index,
-                              u32 c, s32 f);
 u32 scn80496HasChild1Node(u8* self);
 
 // Cross-TU query: returns the model owned by the given scene owner's pool.

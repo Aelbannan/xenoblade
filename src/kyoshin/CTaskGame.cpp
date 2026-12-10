@@ -2102,7 +2102,7 @@ void CTaskGame_moveResetFx(CTaskGame* self) {
         getEffectTask();
         noopGameEffTask();
     }
-    __dt__800FDEF8(Selector_GetInstance());
+    Selector_ResetState((cf::CfObjectSelectorData*)Selector_GetInstance());
     teardownGameMgr(getInstance());
     u32 v0;
     u32* pool = reinterpret_cast<u32*>(lbl_eu_80525820);

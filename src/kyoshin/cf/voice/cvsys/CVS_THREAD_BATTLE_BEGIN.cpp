@@ -30,7 +30,7 @@ int btlBegVoiceRelationTable[10][12] = {
 // symbols from sibling modules).
 extern "C" {
     int RequestVoicePlayback(cf::CCharVoice* voicePtr, int voiceId, int arg);
-    int BmVoice_FindPoolA(void);
+    int BmVoice_FindPoolA(CVoiceHandle* owner);
     int BmVoice_HasEntry(CVoiceHandle* a);
 }
 
@@ -296,14 +296,14 @@ extern "C" int BtlBeg_PlayLine_0344(CVoiceHandle* self) {
     CVoiceHandle* h = self;
     cf::CCharVoice* vp = (cf::CCharVoice*)h;
     if (h != NULL) vp = &h->voice;
-    RequestVoicePlayback(vp, BmVoice_FindPoolA(), 0x1e);
+    RequestVoicePlayback(vp, BmVoice_FindPoolA(self), 0x1e);
     return 0;
 }
 
 // us-802b2e14 (BtlBeg_IsVoiceBit_03A4)
 // Bit test on the shared voice-ID helper: report whether its second-lowest
 // bit is set.
-extern "C" int BtlBeg_IsVoiceBit_03A4() {
-    int x = BmVoice_FindPoolA();
+extern "C" int BtlBeg_IsVoiceBit_03A4(CVoiceHandle* self) {
+    int x = BmVoice_FindPoolA(self);
     return (int)((((u32)(-x) & (u32)(~x)) >> 31) & 1);
 }

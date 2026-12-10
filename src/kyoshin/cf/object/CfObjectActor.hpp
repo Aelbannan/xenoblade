@@ -25,7 +25,8 @@ extern const u32 sVisionPairEngagePtmf[3];
 
 
 // C-linkage imports (retail symbols are unmangled).
-extern "C" int getParamSelS16(u8* obj, int arg);   // CActParamData short-value helper
+class CActParamData;
+int getParamSelS16(CActParamData* self, int sel);   // CActParamData short-value helper
 
 // CfObjectActor::CActorParam_addHate tail-calls the base member
 // CActorParam::CActorParam_addHate(void*, f32, f32, f32) (CActorParam.hpp,

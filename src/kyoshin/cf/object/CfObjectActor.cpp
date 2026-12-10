@@ -420,7 +420,7 @@ float CfObjectActor::CfObjectActor_getAdjustedFacing() {
     u8* p = static_cast<u8*>(mTarget[0]);
     if (p != 0) {
         float base = mField4C;
-        return base + (float)(s16)getParamSelS16(p + 16, 0);
+        return base + (float)(s16)getParamSelS16((CActParamData*)(p + 16), 0);
     }
     return mField4C;
 }

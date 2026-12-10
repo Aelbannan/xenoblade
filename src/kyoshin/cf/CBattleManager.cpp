@@ -312,7 +312,6 @@ int isBattleStatusKind0(int);
 
 // --- updateBattleManager imports (retail-unmangled names) ---
 extern "C" void driveVisionRingFx(cf::CVision* self);
-extern "C" void PartyGaugeTickDecay(cf::UnkClass_8018C5FC* self);
 void updatePtStateTimer(cf::UnkClass_80192BF4* self);
 extern "C" void refreshPtStateAccum(cf::UnkClass_80192BF4* self);
 // (memberized: CChain_UpdatePerFrame -> CChain::UpdatePerFrame; declaration moved into class CChain)
@@ -538,11 +537,9 @@ extern f32 lbl_80666DD8; // 0.001f
 
 extern "C" void* getCfObjectPc__FPQ22cf12CfObjectMove(void*);
 extern "C" void CCharVoiceMan_CheckAutoTalk(void*);
-extern "C" void CChain_StartArtsCombo(void*, void*);
 extern "C" void CCharVoiceMan_EnqueueDownedActorVoice(void*);
 extern "C" void SysWinLog_AdvanceOwnerLadder(void*);
 void CCharVoiceMan_EnqueueFreqAndLevelVoice(void*);
-extern "C" void rebuildByDistanceCone(void*, void*, f32, f32, f32, s32);
 extern "C" void __ct__800FBA18(void*, f32, f32, f32, s32);
 extern "C" void rebuildByDualCone(void*, void*, f32, f32, f32, f32, f32, s32);
 void dispatchBattleAI(void*, void*, void*, void*);
@@ -2749,7 +2746,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
     }
 
     CCharVoiceMan_CheckAutoTalk(actor);
-    CChain_StartArtsCombo((u8*)&((cf::CBattleManager*)mgr)->mChain, actor);
+    CChain_StartArtsCombo(&((cf::CBattleManager*)mgr)->mChain, (cf::CChainBattleObj*)actor);
     dispatchBattleAI((void*)cf::CBattleManager::spInstance, actor, res, sub);
 
     // 24-word splash parameter table copied pairwise from .rodata.
@@ -2869,13 +2866,13 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
         switch (splashKind) {
         case 1:
             startEnumObjects(holder.get(), tblWord, 0x1000);
-            rebuildByDistanceCone(holder.get(), &hitPos, power, range, gauge, dmgKind);
+            rebuildByDistanceCone(holder.get(), &hitPos, dmgKind, power, range, gauge);
             __ct__800FB044(holder.get(), power, &hitPos, 0);
             break;
         case 2:
             startEnumObjects(holder.get(), tblWord, 0x1000);
-            rebuildByDistanceCone(holder.get(), &hitPos, power, range,
-                          gauge + ml::pi, dmgKind);
+            rebuildByDistanceCone(holder.get(), &hitPos, dmgKind, power, range,
+                          gauge + ml::pi);
             __ct__800FB044(holder.get(), power, &hitPos, 0);
             break;
         case 3:

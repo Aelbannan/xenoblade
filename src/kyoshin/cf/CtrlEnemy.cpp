@@ -293,8 +293,8 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
         {
             f32 f270 = *self->field_0x80->v270();
             f32 f268 = *self->field_0x80->v268();
-            rebuildByDistanceCone(holder.get(), sub, f268, f270,
-                          (f32)powTmp, 0);
+            rebuildByDistanceCone(holder.get(), (ml::CVec3*)sub, 0, f268, f270,
+                          (f32)powTmp);
         }
         __ct__800FAE3C(holder.get(), anchor, 0);
         break;

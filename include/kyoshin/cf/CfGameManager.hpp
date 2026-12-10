@@ -691,7 +691,6 @@ extern "C" void func_802A1610();
 extern "C" void func_8006A75C();
 extern "C" void func_8016F140(u32 object);
 extern "C" void func_8016F144(u32 object);
-extern "C" void Selector_FrameUpdate();
 extern "C" void func_8019FD2C();
 extern "C" void func_80069F2C();
 

@@ -74,7 +74,7 @@ void cf::CfObjectImplMove::resetFull() {
         simRemoveWordFromBuf((CScnItemModel*)actor->sub.field_98, (u32)src);
     }
     if (getCharEffect() != 0) {
-        CharEffDetachAllSlots(getCharEffect());
+        CharEffDetachAllSlots((::CCharEffect*)getCharEffect());
     }
     stopVoiceA(&mVoice);
     if (mLinkEff != 0) {

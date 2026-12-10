@@ -253,7 +253,6 @@ extern u32 lbl_eu_80664C28;
 // CfObjectSelectorObj.cpp / code_800B06A4.cpp) emit C-linkage symbols.
 u32 getEffectTask();
 void noopGameEffTask();
-extern "C" void __dt__800FDEF8(void* obj);
 extern "C" void teardownGameMgr(void* obj);
 // Object-factory singleton accessor (C++ linkage -> retail getInstance__Fv).
 class UnkClass_805764CC;

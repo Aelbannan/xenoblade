@@ -137,7 +137,7 @@ struct BmSubVTV {
 // (kept as 4 comment lines to preserve downstream line numbers.)
 //
 
-int BmVoice_FindPoolA(CVoiceHandle* owner);
+extern "C" int BmVoice_FindPoolA(CVoiceHandle* owner);
 int BmVoice_PlayA0(CVoiceHandle* self);
 int BmVoice_Play12C(CVoiceHandle* self, CVoiceHandle* handle, int id);
 int BmVoice_Play0A(CVoiceHandle* self);
@@ -147,7 +147,7 @@ int BmVoice_PlayGated(CVoiceHandle* self, int param, int size);
 extern "C" int BmVoice_FindPoolB(CVoiceHandle* owner);
 // C-linkage so the retail unmangled symbol BmVoice_FindPoolC is referenced.
 extern "C" int BmVoice_FindPoolC(CVoiceHandle* owner);
-int BmVoice_HasEntry(CVoiceHandle* owner);
+extern "C" int BmVoice_HasEntry(CVoiceHandle* owner);
 
 // name-guess: 0x8053A4B8 table: 22 rows keyed by CVoiceHandle::field_0x3F28
 // (0 terminates), each with three voice-id pools; consumed by BmVoice_Find*.

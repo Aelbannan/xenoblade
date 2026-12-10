@@ -536,7 +536,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
 int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* pane);
 // Voice/sound helpers used by TagProcStepSEMessage's auto-advance gate.
 s32 MenuSnd_QuerySlotLive_89A04(s32 index);                                // sound-slot busy check
-void MenuSnd_SilenceByName_8986C(int handle, f32 fadeTime);                 // stop voice
+void MenuSnd_SilenceByName_8986C(const char* name, f32 fadeTime);          // stop voice by name
 // Plugin UI mode query (pluginUi.cpp).
 
 // Retail r5 is a string (wcscpy source), not a flag. The CSimpleEveTalkWin.hpp

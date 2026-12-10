@@ -1851,7 +1851,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
                     msg->field_824 = 0.0f;
                     msg->field_810 += 2;
                     msg->field_820 += 2;
-                    MenuSnd_SilenceByName_8986C(0, 0.0f);
+                    MenuSnd_SilenceByName_8986C(nullptr, 0.0f);
                 }
             } else {
                 msg->field_824 += 1.0f;

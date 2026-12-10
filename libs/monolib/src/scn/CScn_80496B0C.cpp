@@ -132,8 +132,6 @@ struct CScnModel80496B0C {
 void scn80496AdvanceChrAnims(CScnChild80496B0C* child,
                                         ml::CVec3* outDelta, ml::CVec3* vecB,
                                         ml::CVec3* vecC, u32 arg);
-u32 scn80496CrossfadeStep(CScn80496B0C* self, CScnItemAnim* anim, int index,
-                  unsigned int frame, u32 g);
 
 void scn80496StepBlendWeight(CScnChild80496B0C* self, f32 rate);
 // Scene lookup used by the blend-weight updates (retail free function).

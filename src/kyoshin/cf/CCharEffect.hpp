@@ -199,3 +199,6 @@ struct CCharEffect {
     u8 pad_2EC[0x10];        // 0x2EC..0x2FB
     u32 mField2FC;           // 0x2FC
 };
+
+// Retail-unmangled (C linkage) slot helper.
+extern "C" void CharEffDetachAllSlots(CCharEffect* self);

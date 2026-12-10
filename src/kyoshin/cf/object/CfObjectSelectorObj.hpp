@@ -48,5 +48,8 @@ cf::CfObjectSelectorObj* Selector_GetInstance();
 bool Selector_IssueRequest(cf::CfObjectSelectorObj* obj, unsigned int a, unsigned int b, unsigned int c);
 u32 Selector_FetchResult(cf::CfObjectSelectorObj* obj);
 void Selector_ReinitState(cf::CfObjectSelectorData* obj, u32 a4, u32 a5);
+// Retail-unmangled (C linkage) per-frame update and teardown.
+extern "C" void Selector_FrameUpdate(cf::CfObjectSelectorData* self);
+extern "C" void Selector_ResetState(cf::CfObjectSelectorData* obj);
 void Selector_SetActive(cf::CfObjectSelectorData* obj, u32 arg4);
 bool Selector_UpdateFilter(cf::CfObjectSelectorObj* obj, unsigned int c);

@@ -50,7 +50,6 @@ void* findNextCleanObjectId(void* list, s32 index);
 void* findPrevCleanObjectId(void* list, s32 index);
 // testActorStatus / findObjectById come from the kyoshin headers (CChainTimer.hpp
 // / CTalkWindow.hpp) already on the include chain.
-void rebuildByDistanceCone(void* self, void* pos, u32 flags, f32 a, f32 b, f32 c);
 void appendEnumEntries(void* dst, void* src);
 // sortEntriesByDistance comes from CfObjectImplMove.hpp: (CfMoveEnumList*, u32).
 }
@@ -270,7 +269,7 @@ struct CfSelectorLayout {
 };
 
 // Top-level list wrapper: keeps the custom clear/destroy variants used by
-// __dt__800FDEF8.
+// Selector_ResetState.
 class CfObjEnumList : public reslist<CfObjEnumItem*> {
 public:
     // Retail reslist::destroyList: clear + free + reset capacity.
@@ -741,11 +740,11 @@ void __dt__800FDC1C() {
 }
 
 // ---------------------------------------------------------------------
-// __dt__800FDEF8 (retail 0x800FE9E0, size 0x20C).
+// Selector_ResetState (retail 0x800FE9E0, size 0x20C).
 // Non-deleting reset: re-initialise the scalar state and clear the four
 // resource lists (walk + free + reset capacity) when the singleton exists.
 // ---------------------------------------------------------------------
-void __dt__800FDEF8(cf::CfObjectSelectorData* obj) {
+void Selector_ResetState(cf::CfObjectSelectorData* obj) {
     if (lbl_eu_80663F14 != NULL) {
         obj->mInner1.w3044 = 0;
         obj->mInner1.w3048 = 0;
@@ -928,7 +927,7 @@ void Selector_FrameUpdate(cf::CfObjectSelectorData* self) {
                         reinterpret_cast<u8*>(reinterpret_cast<SelOwnerView*>(self->fieldC17C)) + 0x3E9C)->vAC();
         f32 facing = reinterpret_cast<SelFacingDispatch*>(
                          reinterpret_cast<SelOwnerView*>(self->fieldC17C))->getFacing();
-        rebuildByDistanceCone(self, pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
+        rebuildByDistanceCone(self, (ml::CVec3*)pos, 0, lbl_eu_80661DB0, lbl_eu_80663F10, facing);
         pos = reinterpret_cast<SelPosDispatch*>(
                   reinterpret_cast<u8*>(reinterpret_cast<SelOwnerView*>(self->fieldC17C)) + 0x3E9C)->vAC();
         __ct__800FB044(&self->mList2, pos, 0, lbl_eu_80661DB0);

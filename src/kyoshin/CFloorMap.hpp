@@ -315,6 +315,14 @@ public:
         }
     }
     ~CFloorMapLayoutBlock();
+    void Release() {
+        for (u8 i = 0; i < 0x14; i++) {
+            if (slots[i].layout != 0) {
+                delete slots[i].layout;
+                slots[i].layout = 0;
+            }
+        }
+    }
     void SetTranslate(nw4r::math::VEC3 trans) {
         if (slots[0].layout) {
             for (u8 i = 0; i < count; i++) {

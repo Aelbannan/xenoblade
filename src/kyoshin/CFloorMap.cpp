@@ -3000,12 +3000,7 @@ void CFloorMap::Teardown() {
 
         FloorMap_ReleaseMarkers(&mMarkerLayout);
 
-        for (u8 i = 0; i < 0x14; i++) {
-            if (mLayoutBlock.slots[i].layout != 0) {
-                delete mLayoutBlock.slots[i].layout;
-                mLayoutBlock.slots[i].layout = 0;
-            }
-        }
+        mLayoutBlock.Release();
 
         if (mCursor.mData != 0) {
             delete mCursor.mData;

@@ -239,7 +239,13 @@ def compare(before: dict, after: dict, renames: dict[str, str] | None = None,
                 v.violations.append(Violation("lost", u, f"{sym}{'' if new == sym else ' -> ' + new}: ✓ -> {am or 'absent'}"))
             elif mark != PASS_MARK and am == PASS_MARK:
                 v.gains.append(f"{u}: {new} -> ✓")
-        if b.get("extab") is True and a.get("extab") is False:
+        # A merge DST inherits its SRCs' extab state: the baseline passes only
+        # if DST and every unit merged into it passed.
+        b_extab = b.get("extab")
+        for src, dst in merges.items():
+            if dst == u and src in bu and bu[src].get("extab") is False:
+                b_extab = False
+        if b_extab is True and a.get("extab") is False:
             v.violations.append(Violation("extab", u, "extab/extabindex now mismatch"))
 
     # whole-tree data conservation per section

@@ -7278,18 +7278,14 @@ monolib/src/core/code_804DEDA8.cpp:
 	.sdata2     start:0x8066DA30 end:0x8066DA88
 
 monolib/src/core/CSchedule.cpp:
-	extab       start:0x80020B08 end:0x80020B20
-	extabindex  start:0x80038C0C end:0x80038C30
-	.text       start:0x804E3294 end:0x804E36DC
+	extab       start:0x80020B08 end:0x80020B78
+	extabindex  start:0x80038C0C end:0x80038CB4
+	.text       start:0x804E3294 end:0x804E4334
 	.rodata     start:0x80528028 end:0x80528038
 	.data       start:0x805738B0 end:0x805738C0
 	.sdata      start:0x80666520 end:0x80666528
-
-monolib/src/core/code_804E36DC.cpp:
-	extab       start:0x80020B20 end:0x80020B78
-	extabindex  start:0x80038C30 end:0x80038CB4
-	.text       start:0x804E36DC end:0x804E4334
 	.sdata2     start:0x8066DA88 end:0x8066DAA0
+
 
 monolib/src/core/ScheduleList.cpp:
 	extab       start:0x80020B78 end:0x80020C88

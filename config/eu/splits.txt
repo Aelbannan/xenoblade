@@ -5192,14 +5192,10 @@ monolib/src/core/code_804DEDA8.cpp:
 	.text       start:0x804E3244 end:0x804E7730
 
 monolib/src/core/CSchedule.cpp:
-	extab       start:0x80020C84 end:0x80020C9C
-	extabindex  start:0x80038F50 end:0x80038F74
-	.text       start:0x804E7730 end:0x804E7B78
+	extab       start:0x80020C84 end:0x80020CF4
+	extabindex  start:0x80038F50 end:0x80038FF8
+	.text       start:0x804E7730 end:0x804E87D0
 
-monolib/src/core/code_804E36DC.cpp:
-	extab       start:0x80020C9C end:0x80020CF4
-	extabindex  start:0x80038F74 end:0x80038FF8
-	.text       start:0x804E7B78 end:0x804E87D0
 
 monolib/src/core/ScheduleList.cpp:
 	extab       start:0x80020CF4 end:0x80020E04

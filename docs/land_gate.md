@@ -137,6 +137,7 @@ The ratchet is "no rise", so pre-existing hits are tolerated until cleaned up; n
 - `SRC merge:DST 0 -- reason` — a TU merge: SRC's functions are checked in DST and DST's hard
   baseline is the sum of both. SRC may also be an unpaired-header pseudo-unit (`hdr/src/…hpp`) that
   the patch deletes by inlining it into its only includer DST; its hard counts then move into DST's baseline.
+  DST's extab baseline is the AND of DST's and SRC's (an extab mismatch SRC already had is inherited, not new).
 - `SRC split:DST 0 -- reason` — a TU split (evidence-backed; one retail split covered several TUs): a function that left SRC may be ✓ in DST, and the hard ratchet compares SRC+DSTs summed as one group. One line per DST.
 
 Every allowance needs a reason after `--`.

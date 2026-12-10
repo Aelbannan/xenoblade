@@ -114,6 +114,14 @@ class CompareTests(unittest.TestCase):
         lost = snap({"main/b": unit({"f": "◇", "g": "✓"}, hard={"label": 3})})
         self.assertEqual([x.kind for x in cmp.compare(b, lost, allowances=[al]).violations], ["lost"])
 
+    def test_unit_merge_inherits_src_extab(self):
+        b = snap({"main/a": unit({"f": "◇"}, extab=False), "main/b": unit({"g": "✓"})})
+        a = snap({"main/b": unit({"f": "◇", "g": "✓"}, extab=False)})
+        al = cmp.Allowance.parse("main/a merge:main/b 0 -- same TU")
+        self.assertTrue(cmp.compare(b, a, allowances=[al]).ok)
+        b2 = snap({"main/a": unit({"f": "◇"}), "main/b": unit({"g": "✓"})})
+        self.assertEqual([x.kind for x in cmp.compare(b2, a, allowances=[al]).violations], ["extab"])
+
     def test_header_merge_allowance(self):
         b = snap({"main/b": unit({"g": "✓"}, hard={"label": 2})})
         b["headers"] = {"hdr/src/b_helpers.hpp": {"hard": {"label": 5}}}

@@ -625,8 +625,8 @@ void CDeviceFontLayer::replayQueue(int flag) {
 
     this->mDirty = 1;
     if (flag != 0) {
-        // Reset the text color to opaque white and clear the background.
-        this->mColor.set(1.0f, 1.0f, 1.0f, 1.0f);
+        // Reset the text and background colors to their constructor defaults.
+        this->mColor.set(0.0f, 0.0f, 0.0f, 0.0f);
         this->mBgColor.set(-1.0f, -1.0f, -1.0f, -1.0f);
         // Unlink every queued node and reset the list ring to empty.
         LayerQueNode* n = this->mQueList.mStartNodePtr->mNext;

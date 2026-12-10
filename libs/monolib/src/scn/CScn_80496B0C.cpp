@@ -513,7 +513,7 @@ void scn80496RefreshChildTag(CScnChild80496B0C* child, u32 tag) {
 // bindings, evicts the oldest overflow binding when full, fills the slot from
 // the animation resource, attaches it to the chr blend, then shifts the
 // slot-stack and notifies the model listeners.
-u32 scn80496BindChrAnim(CScnChild80496B0C* self, s32* pFrame, VTarget* pAnmObj,
+u32 scn80496BindChrAnim(CScnChild80496B0C* self, nw4r::g3d::ResAnmChr chr, VTarget* pAnmObj,
                   CScnItemAnim* tag, u32 value, u32 flag) {
     if (value == 0) {
         // Release every current binding of this child. The slot view is a
@@ -581,7 +581,7 @@ u32 scn80496BindChrAnim(CScnChild80496B0C* self, s32* pFrame, VTarget* pAnmObj,
         }
     }
 
-    rec->field_0x14 = *pFrame;
+    rec->field_0x14 = (u32)chr.ptr();
     rec->field_0x10 = pAnmObj;
     rec->field_0x18 = tag;
     // Plain int->float casts: MWCC emits its own 0x4330-magic sequence
@@ -986,23 +986,15 @@ struct AnmObjResVt80497544 {
     virtual bool bind3(void* pMdl, int nodeId, int opt) = 0;  // +0x50
 };
 
-// nw4r AnmObjChrRes::Construct is a private static in g3d_anmchr.h; retail's
-// mangled linker name is reproduced verbatim under extern "C".
-extern "C" nw4r::g3d::AnmObjChrRes*
-Construct__Q34nw4r3g3d12AnmObjChrResFP12MEMAllocatorPUlQ34nw4r3g3d9ResAnmChrQ34nw4r3g3d6ResMdlb(
-    MEMAllocator* pAllocator, u32* pSize, void* pChr, void* pMdl, int cache);
 
 
 u32 scn80496SetupChrAnim(
     CScn80496B0C* self, CScnChild80496B0C* child, CScnItemAnim* anim,
     nw4r::g3d::ResAnmChr* anmRes, u32 c, u32 e, int f) {
-    nw4r::g3d::ResMdl mdl(self->field_0x1D0);
-    nw4r::g3d::ResAnmChr chr(*anmRes);
     u32 size;
-    nw4r::g3d::AnmObjChrRes* anmObj =
-        Construct__Q34nw4r3g3d12AnmObjChrResFP12MEMAllocatorPUlQ34nw4r3g3d9ResAnmChrQ34nw4r3g3d6ResMdlb(
-            (MEMAllocator*)getScnRootSel47C(self->field_0x0), &size, &chr,
-            &mdl, 0);
+    nw4r::g3d::AnmObjChrRes* anmObj = nw4r::g3d::AnmObjChrRes::Construct(
+        (MEMAllocator*)getScnRootSel47C(self->field_0x0), &size, *anmRes,
+        self->field_0x1D0, false);
 
     if (child->field_0x90 != 0) {
         // Retail compiles the != -1 test as addis/cmplwi: (id + 0x10000)
@@ -1010,19 +1002,16 @@ u32 scn80496SetupChrAnim(
         // lets MWCC reuse the test-time register for the Bind call argument.
         int nodeId = self->field_0x1D8;
         if (((u32)nodeId + 0x10000) != 0xFFFF) {
-            nw4r::g3d::ResMdl bindMdl(self->field_0x1D0);
-            ((AnmObjResVt80497544*)anmObj)->bind3(&bindMdl, nodeId, 1);
+            anmObj->Bind(self->field_0x1D0, nodeId,
+                         nw4r::g3d::AnmObjChr::BIND_PARTIAL);
         } else {
-            nw4r::g3d::ResMdl bindMdl(self->field_0x1D0);
-            ((AnmObjResVt80497544*)anmObj)->bindMdl(&bindMdl);
+            anmObj->Bind(self->field_0x1D0);
         }
     } else {
-        nw4r::g3d::ResMdl bindMdl(self->field_0x1D0);
-        ((AnmObjResVt80497544*)anmObj)->bindMdl(&bindMdl);
+        anmObj->Bind(self->field_0x1D0);
     }
 
-    nw4r::g3d::ResAnmChr bind(*anmRes);
-    u32 result = scn80496BindChrAnim(child, (s32*)&bind, (VTarget*)anmObj, anim, c, e);
+    u32 result = scn80496BindChrAnim(child, *anmRes, (VTarget*)anmObj, anim, c, e);
 
     if (self->field_0x17E == 0) {
         ((AnmObjResVt80497544*)self->field_0x1D4)->attachObj(self->field_0x1CC, 6);

@@ -34,9 +34,9 @@ CScnEnvLgtData::CScnEnvLgtData() {
     mAmbColorBase[0] = 0.5f;
     mAmbColorBase[1] = 0.5f;
     mAmbColorBase[2] = 0.5f;
-    mAmbMul[0] = 0.5f;
-    mAmbMul[1] = 0.5f;
-    mAmbMul[2] = 0.5f;
+    mAmbMul.x = 0.5f;
+    mAmbMul.y = 0.5f;
+    mAmbMul.z = 0.5f;
     mLerpT = 0.0f;
     mLerpSpeed = 0.0f;
     mDirColor[0] = 1.0f;
@@ -49,9 +49,9 @@ CScnEnvLgtData::CScnEnvLgtData() {
         mLightObjs[i].Disable();
         LightCtlSetObj(&mLights[i], reinterpret_cast<int>(&mLightObjs[i]));
     }
-    mAmbColor[0] = 0.0f;
-    mAmbColor[1] = 0.0f;
-    mAmbColor[2] = 0.0f;
+    mAmbColor.x = 0.0f;
+    mAmbColor.y = 0.0f;
+    mAmbColor.z = 0.0f;
     mAmbColorBase[0] = 0.0f;
     mAmbColorBase[1] = 0.0f;
     mAmbColorBase[2] = 0.0f;
@@ -65,7 +65,34 @@ CScnEnvLgtData::CScnEnvLgtData() {
 // mLights (__destroy_arr), and frees the object for a deleting call.
 CScnEnvLgtData::~CScnEnvLgtData() {}
 
-void ScnEnvLgt_Propagate(){}
+// Copy-assign from rhs: disable every LightObj, then compact rhs's enabled
+// lights into the front of mLights; copy flags, lerp speed and the ambient
+// multiplier/colour, and re-run the falloff pass.
+CScnEnvLgtData* ScnEnvLgt_Propagate(CScnEnvLgtData* self, const CScnEnvLgtData* rhs) {
+    if (self != rhs) {
+        for (int i = 0; i < 8; i++) {
+            self->mLightObjs[i].Disable();
+        }
+        const CLight* src = rhs->mLights;
+        CLight* dst = self->mLights;
+        const nw4r::g3d::LightObj* obj = rhs->mLightObjs;
+        int count = 0;
+        for (int i = 0; i < 8; i++, obj++, src++) {
+            if (obj->IsEnable()) {
+                LightCtlCopyObj(dst, src);
+                dst++;
+                count++;
+            }
+        }
+        self->mActiveLightCount = count;
+        self->mFlags = rhs->mFlags;
+        self->mLerpSpeed = rhs->mLerpSpeed;
+        self->mAmbMul = rhs->mAmbMul;
+        self->mAmbColor = rhs->mAmbColor;
+        ScnEnvLgt_ApplyFalloff(self);
+    }
+    return self;
+}
 
 // ---------------------------------------------------------------------------
 // Clears all 8 nw4r::g3d::LightObj subobjects in mLightObjs and resets the
@@ -100,10 +127,9 @@ void CScnEnvLgtData::ClearLights() {
 
     // Reset the six float fields to 0.0f and the active-light count to 0.
     // The store order must match the retail (0x450 cluster first, then 0x438).
-    f32* floats450 = this->mAmbColor;  // 0x450
-    floats450[0] = 0.0f;
-    floats450[1] = 0.0f;
-    floats450[2] = 0.0f;
+    this->mAmbColor.x = 0.0f;
+    this->mAmbColor.y = 0.0f;
+    this->mAmbColor.z = 0.0f;
     f32* floats438 = this->mAmbColorBase;  // 0x438
     floats438[0] = 0.0f;
     floats438[1] = 0.0f;

@@ -243,13 +243,13 @@ void cf::CfObjectEff::setChildFlag_(int flag) {
 }
 } // namespace cf
 
-void setChildB59__(void* self, unsigned char val) {
+extern "C" void setChildB59__(void* self, s8 val) {
     cf::CfObjectEff* obj = static_cast<cf::CfObjectEff*>(self);
     if (obj->mChildEff != nullptr)
         obj->mChildEff->unk59 = val;
 }
 
-void setChildScl__(cf::CfObject* self, float first, float second) {
+extern "C" void setChildScl__(cf::CfObject* self, float first, float second) {
     cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(self);
     if (eff->mChildEff != nullptr)
         return schedSetStepIntervals(eff->mChildEff, first, second);
@@ -269,7 +269,7 @@ extern "C" void setChildF50G_(void* self, float v) {
     if (child != nullptr) child->field_50 = v;
 }
 
-void setChildV40__(void* obj, const void* src) {
+extern "C" void setChildV40__(void* obj, void* src) {
     cf::CfObjectEff* eff = static_cast<cf::CfObjectEff*>(obj);
     cf::CfObjectEffChild* child = eff->mChildEff;
     if (child == nullptr) return;
@@ -682,7 +682,7 @@ void detachTrgPrt_(u8* arg) {
 // Reattaches a detached target: walks the effect chain and restores `arg1`
 // into either the child's partner slot or the owner's 0xAC slot wherever
 // `arg0` was parked in the 0xB8 detached-target slot, then clears 0xB8.
-void reattachTrg__(u8* arg0, u8* arg1) {
+extern "C" void reattachTrg__(void* arg0, void* arg1) {
     if (arg0 == 0) return;
     // Static member called through the instance: getInstance() is still evaluated.
     EffChainMgr* mgr =
@@ -692,12 +692,12 @@ void reattachTrg__(u8* arg0, u8* arg1) {
         cf::CfObjectEff* obj = reinterpret_cast<cf::CfObjectEff*>(node->object);
         if (obj->mChildEff != nullptr) {
             if (obj->mFieldB8 == arg0) {
-                obj->mChildEff->field_14 = arg1;
+                obj->mChildEff->field_14 = static_cast<u8*>(arg1);
                 obj->mFieldB8 = nullptr;
             }
         } else {
             if (obj->mFieldB8 == arg0) {
-                obj->mFieldAC = arg1;
+                obj->mFieldAC = static_cast<u8*>(arg1);
                 obj->mFieldB8 = nullptr;
             }
         }

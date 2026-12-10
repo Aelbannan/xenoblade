@@ -498449,7 +498449,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "LOD::UnkClass_80468434::copySpawnPos()",
-      "symbol": "copySpawnPos__Q23LOD17UnkClass_80468434Fv",
+      "symbol": "copySpawnPos__3LODFPvPvPCvl",
       "address": "0x8046E1F4",
       "size": "0x5C",
       "unit": "monolib/src/lod/code_80468434",

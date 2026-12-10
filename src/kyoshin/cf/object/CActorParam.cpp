@@ -224,8 +224,6 @@ void MapItemStoreBytes567(void* self, unsigned char a, unsigned char b, unsigned
     ((unsigned char*)self)[7] = c;
 }
 
-void dispatchItemLoad(){}
-
 // Source-object interface reached through the holder's +4 member: load-range
 // setup (vtbl +0x20, fixed 0x7c0 limit) followed by per-id load (vtbl +0x18).
 class CMapItemLoadView {
@@ -250,6 +248,23 @@ void requestItemLoad(CfMapItemLoader* self, u32 id) {
     if (id <= 0x3f) return;
     if (id >= 0x7c0) return;
     self->mpLoad->beginRange(0x7c0);
+    self->mpLoad->loadId(id);
+}
+
+// Item-status dispatch: ids below 0x3f first open the 0x3f range (and, other
+// than ids 6/0x13/0xd, also reset the 0x7c0 range with id 0x40); ids below
+// 0x7c0 open the 0x7c0 range. Every id is then loaded.
+extern "C" void dispatchItemLoad(void* actor, u32 id) {
+    CfMapItemLoader* self = static_cast<CfMapItemLoader*>(actor);
+    if (id < 0x3f) {
+        self->mpLoad->beginRange(0x3f);
+        if (id != 6 && id != 0x13 && id != 0xd) {
+            self->mpLoad->beginRange(0x7c0);
+            self->mpLoad->loadId(0x40);
+        }
+    } else if (id < 0x7c0) {
+        self->mpLoad->beginRange(0x7c0);
+    }
     self->mpLoad->loadId(id);
 }
 

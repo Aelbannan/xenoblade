@@ -18,7 +18,7 @@
 // ---------------------------------------------------------------------------
 extern "C" {
 
-void setChildScl__(cf::CfObject* object, float first, float second);
+extern "C" void setChildScl__(cf::CfObject* object, float first, float second);
 // CfGameManager phase/counter getters (same signatures as CfGimmickItem.hpp;
 // CfGimmickItem.hpp itself cannot be included here - its CfGimmick.hpp
 // re-declares CtrlRemote_TouchBitByArg with a conflicting signature).

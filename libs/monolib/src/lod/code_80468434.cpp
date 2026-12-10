@@ -923,7 +923,6 @@ void cullLodRecordA__Q23LOD17UnkClass_80468434Fv();
 void cullLodEntry__Q23LOD17UnkClass_80468434Fv();
 void cullLodRecordB__Q23LOD17UnkClass_80468434Fv();
 void cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv();
-void copySpawnPos__Q23LOD17UnkClass_80468434Fv();
 void transformSpawnPos__Q23LOD17UnkClass_80468434Fv();
 void transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv();
 }
@@ -947,7 +946,7 @@ extern "C" LodDispatchFn sLodCullFuncTable[6] = { // name-guess: retail 0x8056D9
 };
 
 extern "C" LodD9B0Fn sLodBillboardPosFuncTable[4] = { // name-guess: retail 0x8056D9B0 holds spawn/billboard position entry points
-    (LodD9B0Fn)&Blob34::copySpawnPos__Q23LOD17UnkClass_80468434Fv,
+    (LodD9B0Fn)&LOD::copySpawnPos,
     (LodD9B0Fn)&Blob34::transformSpawnPos__Q23LOD17UnkClass_80468434Fv,
     (LodD9B0Fn)&Blob34::transformSpawnPosAlt__Q23LOD17UnkClass_80468434Fv,
     0,

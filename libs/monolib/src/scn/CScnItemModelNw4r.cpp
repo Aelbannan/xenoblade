@@ -1375,7 +1375,7 @@ int CScnItemModelNw4r::vfunc90(const void* a, u32 b) {
 #pragma scheduling off
 void CScnItemModelNw4r::vfunc94(const CScnItemModelBlock76C* src) {
     const u32* words = reinterpret_cast<const u32*>(src);
-    u32* dst = reinterpret_cast<u32*>(mEnvLight.mAmbColor);
+    u32* dst = reinterpret_cast<u32*>(&mEnvLight.mAmbColor);
     u32 w0 = words[0];
     u32 w1 = words[1];
     dst[1] = w1;

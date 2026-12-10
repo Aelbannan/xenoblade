@@ -210,8 +210,6 @@ u8* cullLodRecordA__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out
 u8* cullLodRecordB__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
 u16* cullLodEntry__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
 u16* cullLodEntryAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self, u8* out);
-void copySpawnPos__Q23LOD17UnkClass_80468434Fv(nw4r::math::VEC3* out, u32 unused,
-                                               const ml::CVec4* in, s32 idx);
 s32 dispatchLodRecords__Q23LOD17UnkClass_80468434Fv(u8* self);
 u8* renderLodBatch__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);
 u8* renderLodBatchAlt__Q23LOD17UnkClass_80468434Fv(UnkClass_80468434* self);

@@ -41,9 +41,9 @@ public:
     // Ambient color base (vec3 at 0x438).
     f32 mAmbColorBase[3]; // 0x438
     // Ambient multiplier (vec3 at 0x444).
-    f32 mAmbMul[3]; // 0x444
+    ml::CVec3 mAmbMul; // 0x444
     // Computed ambient color (vec3 at 0x450).
-    f32 mAmbColor[3]; // 0x450
+    ml::CVec3 mAmbColor; // 0x450
     // Directional base color (vec3 at 0x45C).
     f32 mDirColorBase[3]; // 0x45C
     // Lerp factor in [0,1] (0x468).
@@ -77,7 +77,7 @@ extern "C" void ScnEnvLgt_noopF59C(void);
 // 'this', then compacts enabled CLight entries from 'rhs' into 'this' (up
 // to mActiveLightCount). Copies ambient color/mul, lerp speed, and flags
 // from rhs, then calls the post-update hook.
-extern "C" void ScnEnvLgt_Propagate(CScnEnvLgtData* self, const CScnEnvLgtData* rhs);
+extern "C" CScnEnvLgtData* ScnEnvLgt_Propagate(CScnEnvLgtData* self, const CScnEnvLgtData* rhs);
 
 // ---------------------------------------------------------------------------
 // Post-light-update hook called after modifying light parameters.

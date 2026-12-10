@@ -35,7 +35,7 @@
 // The `idx` parameter is declared register s32 so MWCC passes it in r6.
 // clang-format off
 
-asm void copySpawnPos__Q23LOD17UnkClass_80468434Fv(register void* out,
+asm void copySpawnPos(register void* out,
                                                     register void* r4scratch,
                                                     register const void* in,
                                                     register s32 idx) {
@@ -76,7 +76,7 @@ asm void copySpawnPos__Q23LOD17UnkClass_80468434Fv(register void* out,
 // value).  Retail's ps1 halves are undefined; this fallback treats the
 // scalar `scale` sign as governing both halves, which is the intended
 // single-scalar reading.
-void copySpawnPos__Q23LOD17UnkClass_80468434Fv(void* out, void*,
+void copySpawnPos(void* out, void*,
                                                 const void* in, s32 idx) {
     const f32* iv = (const f32*)in;
     f32* ov = (f32*)out;

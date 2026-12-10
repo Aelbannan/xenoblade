@@ -1496,3 +1496,15 @@ retail-faithful fix is to drop the hand specializations (`reslist<cf::CfObject*>
 generic monolib template. Its layout already fits: TboxInfo's 0x24 node puts
 mList at 0x2c. Then port the flat bodies' field names (field_0x14/0x18/0x2c …)
 to mList/mCapacity.
+
+## Open MWCC idiom: BOOST_FOREACH-style slot loops in CfSoundMan (2026-12-11)
+
+CfSoundMan_ApplySlotGain / StopSound / SetSoundVolume / SetSoundPan / StopRecordSounds /
+PauseRecordSounds walk `gCfSoundSlots[64]` with a flag loop whose retail labels decode to
+`for (bool c = true; c && p != end; c ? ++p : 0) if ((c = false)) {} else for (...; !c; c = true) { body }`
+(double `beq` on one CR = the un-folded increment ternary). Writing exactly that gets
+ApplySlotGain 88.0 -> 91.8%: the increment test now matches, but our build still jump-threads the
+inner loop entry (`c = 0; goto check` becomes a direct jump into the body) where retail keeps
+`li r0,0; b check`. A `set_false(bool&)` helper (real boost shape) does not help (88.0). Not landed:
+the macro shape should be fixed once in a shared header and applied to all six loops together, after
+finding what stops the threading (try the oracle on ApplySlotGain).

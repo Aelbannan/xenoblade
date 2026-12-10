@@ -261,10 +261,12 @@ extern "C" void CItem_reCount(CItemExt* self) {
 // count at 0x30, fetch the s16 entry (out-of-range leaves 0, which is
 // still looked up), map entry value -1 to no record.
 CItemRec* CItem_slotRec(CItemExt* self, s32 idx) {
-    // Ternary keeps both locals live across the branch; retail initializes
-    // rec's register before v's.
-    s16 v = idx < self->mCount ? self->mEntries[idx] : 0;
+    s16 v;
     CItemRec* rec = 0;
+    v = 0;
+    if (idx < self->mCount) {
+        v = self->mEntries[idx];
+    }
     if (v != -1) {
         rec = (CItemRec*)CItem_kindPtr(3, v);
         // A record whose packed word is empty counts as no record.
@@ -932,26 +934,21 @@ void CItemData_setRowAndPack(u32 unused, CItemData* obj, u32 val) {
 // kind table: 2/4-8 -> 52 (0x34), 9 -> 28 (0x1c), 3 -> 16 (0x10), else 8.
 int CItem_catSize(u32 v) {
     int rank;
-    if ((int)(u16)v < 4) goto sw;
-    if ((int)(u16)v > 8) goto sw;
-    rank = 2;
-    goto done;
-sw:
-    switch ((int)(u16)v) {
+    switch ((u16)v) {
         case 0: rank = 0; break;
-        case 2: rank = 2; break;
+        case 2: case 4: case 5: case 6: case 7: case 8: rank = 2; break;
         case 9: rank = 3; break;
         case 3: rank = 4; break;
         default: rank = 1; break;
-        }
-done:
-    switch (rank) {
-    case 1: return 8;
-    case 2: return 0x34;
-    case 3: return 0x1c;
-    case 4: return 0x10;
-    default: return 8;
     }
+    int size = 8;
+    if (rank == 1) return 8;
+    switch (rank) {
+    case 2: size = 0x34; break;
+    case 3: size = 0x1c; break;
+    case 4: size = 0x10; break;
+    }
+    return size;
 }
 
 // Copy an item record to dst, sized by the category recorded in the source
@@ -1376,14 +1373,14 @@ extern "C" u32 CItemBlock_countKindSlots(u16 arg) {
 }
 
 // Returns a pointer to the item record for the given family/kind.
-// Retail emits a 14-entry jump table whose slots all share the default
-// multiply body, so the source keeps the explicit case labels 0..13.
+// Retail emits a 14-entry jump table whose slots all share the multiply
+// body; kinds past 13 return the list base unscaled.
 extern "C" __declspec(noinline) CItemExt* CItem_kindPtr(u32 a, s16 b) {
     if (b == -1) return 0;
     s32 out1;
     u32 stride;
     CItemExt* result = (CItemExt*)CItemBlock_getKindList(a, &out1, (s32*)&stride);
-    if (result == 0) return 0;
+    if (result != 0) {
     switch (a) {
         case 0:
         case 1:
@@ -1399,9 +1396,9 @@ extern "C" __declspec(noinline) CItemExt* CItem_kindPtr(u32 a, s16 b) {
         case 11:
         case 12:
         case 13:
-        default:
             result = (CItemExt*)((char*)result + stride * b);
             break;
+    }
     }
     return result;
 }
@@ -2706,15 +2703,15 @@ extern "C" void CItem_initSlot(CItemData* self, u32 family, u32 row, u16 kind) {
     if (self != 0 && size != 0) {
         memset(self, 0, (u32)size);
     }
-    self->field_07 |= 3;
+    self->field_06 = 1;
     u32 w = self->field_00;
     w = __rlwimi(w, family, 20, 0, 11);
     w = __rlwimi(w, 3, 16, 12, 15);
     w = __rlwimi(w, family, 5, 16, 26);
-    self->field_06 = 1;
     w = __rlwimi(w, kind, 2, 27, 29);
     w = __rlwimi(w, row, 5, 16, 26);
     self->field_00 = w;
+    self->field_07 |= 3;
     CItem_initItemImplInstances(self)->vf1C(self);
 }
 
@@ -3529,9 +3526,10 @@ u32 CItemData_getInvByte6_dup2(u32, CItemData* obj) { return 1 - obj->field_06; 
 // still resolves to a character, refresh its equipment state.
 void CItem_clearUsedSubs(u32 unused, CItemExt* obj) {
     for (s32 i = 0; i < obj->mCount; i++) {
-        // Volatile re-read: retail reloads the count (lbz) for the bounds
-        // check instead of reusing the loop-condition load.
-        s16 v = (i < obj->mCount) ? obj->mEntries[i] : 0;
+        s16 v = 0;
+        if (i < obj->mCount) {
+            v = obj->mEntries[i];
+        }
         if (v != -1 && i < obj->mCount) {
             obj->mEntries[i] = -1;
             memset(obj->field_08 + i * 8, 0, 8);

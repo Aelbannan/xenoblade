@@ -83,7 +83,7 @@ public:
     virtual void v47(f32 arg);             // 0xC4
     virtual void v48(f32 arg);             // 0xC8
     // Padding out to retail slot 0x220 (used by CtrlPc_HandleMenuSelect).
-    virtual void v49();
+    virtual void v49();  virtual void v50();
     virtual void v51();  virtual void v52();  virtual void v53();
     virtual void v54();  virtual void v55();  virtual void v56();
     virtual void v57();  virtual void v58();  virtual void v59();

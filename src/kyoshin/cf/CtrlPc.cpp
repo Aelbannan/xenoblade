@@ -205,8 +205,8 @@ cf::CtrlPc::~CtrlPc() {
 // gets its own stack word (retail offsets 0x24 down to 0x08).
 void cf::CtrlPc::updateInput() {
     CtrlPlayerObj* obj;
-    int ok4;
     CtrlPlayerObj* pl;
+    int ok4;
     u32 v2, v1, v3, v4, v5, v6, v7, v8, v9;
     int dispatched;
 
@@ -255,7 +255,7 @@ probe100:
         v6 = *obj->mField4->vf30();
         if (testActorStatus(obj, &v6, 0x803) != 0) {
             v7 = *obj->mField4->vf30();
-            if (testActorStatus(obj, &v7, 0x1F) == 0 && obj->vf173() == 0) {
+            if (testActorStatus(obj, &v7, 0x1F) == 0 && player()->vf173() == 0) {
                 mField4 |= 4;
             }
         }
@@ -266,23 +266,19 @@ probe100:
         v8 = *pl->mField4->vf30();
         if (testActorStatus(pl, &v8, 0x1A) != 0) {
             // Lock-on target: snapshot its y position once the flag is set.
-            CtrlPlayerSub3F60* t = pl->mField3F60;
+            CtrlPlayerSub3F60* t = player()->mField3F60;
             if ((t->mField4EC & 0x10) == 0) {
                 t->mField4EC |= 0x10;
-                CVoicePos* pos = pl->mSub3E9C.getPosition();
-                t->mField510 = pos->f[1];
+                f32 y = player()->mSub3E9C.getPosition()->f[1];
+                player()->mField3F60->mField510 = y;
             }
-        } else {
-            if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400000) == 0) {
-                // Clear the lock-on bit when both target words agree it is
-                // stale (rlwinm keep-range with wraparound == clearing one
-                // bit).
-                CtrlPlayerSub3F60* t2 = pl->mField3F60;
-                u32 f = t2->mField4EC;
-                if ((f & 0x10) != 0 &&
-                    ((t2->mFieldC & 2) != 0 || (f & 2) != 0)) {
-                    t2->mField4EC = f & ~0x10u;
-                }
+        } else if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) == 0) {
+            // Clear the lock-on bit when the target is stale (rlwinm
+            // keep-range with wraparound == clearing one bit).
+            CtrlPlayerSub3F60* t = player()->mField3F60;
+            u32 f = t->mField4EC;
+            if ((f & 0x10) != 0 && ((t->mFieldC & 2) != 0 || (f & 2) != 0)) {
+                t->mField4EC &= ~0x10;
             }
         }
     }
@@ -302,7 +298,7 @@ probe100:
     movePcTopTickDispatch(&mMovePc);
     mField10 = mFieldC;
     if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
-        (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400000) != 0)) {
+        (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0)) {
         mField14 = lbl_eu_80666720;
     }
 tail:
@@ -412,7 +408,6 @@ void cf::CtrlPc::decideAction() {
 // Retail CtrlPc_HandleMenuSelect (0x80098434): post-action pad handler. Gated on
 // CtrlPc_IsPadIdle; routes menu-select state into CtrlPc_InstallArtsAction/CtrlPc_DispatchPadAction.
 void cf::CtrlPc::handleMenuSelect() {
-    u32 mask;
     ArtsSelStateViewPc* sel;
     if (isPadIdle() == 0) {
         return;
@@ -420,13 +415,12 @@ void cf::CtrlPc::handleMenuSelect() {
     Fd44State* h = reinterpret_cast<Fd44State*>(GetZealObjPtr());
     if (h != 0 && h->mFieldB8 == 4) {
         // Battle-menu open: gate the action on the pad bit mask.
-        mask = getPadConfigEntry(0x16);
-        if ((getPad()->mPressedButtonFlags & mask) == 0) {
+        if ((getPad()->mPressedButtonFlags & getPadConfigEntry(0x16)) == 0) {
             return;
         }
-        int sw = GetZealResult(h);
         // Retail duplicates the whole attach sequence in each arm.
-        if (sw == 2) {
+        switch (GetZealResult(h)) {
+        case 2: {
             player()->vf2F8(0x19);
             CtrlPc_DispatchPadAction(this, 5);
             void* hand = player()->mSub3E9C.v134(0x5f);
@@ -437,7 +431,9 @@ void cf::CtrlPc::handleMenuSelect() {
                 }
                 bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
             }
-        } else if (sw == 1) {
+            break;
+        }
+        case 1: {
             CtrlPc_DispatchPadAction(this, 5);
             void* hand = player()->mSub3E9C.v134(0x5f);
             if (hand != 0) {
@@ -447,6 +443,8 @@ void cf::CtrlPc::handleMenuSelect() {
                 }
                 bindPartnerO_((cf::CfObjectEff*)hand, (u8*)tgt, (u8*)0);
             }
+            break;
+        }
         }
         return;
     }
@@ -454,13 +452,12 @@ void cf::CtrlPc::handleMenuSelect() {
     if (sel == 0) {
         return;
     }
-    s8 b1 = sel->byte1;
-    if (b1 == -1) {
+    if (sel->byte1 == -1) {
         return;
     }
     s8 b0 = sel->byte0;
     if (b0 == 1) {
-        CtrlPc_InstallArtsAction(this, b1, sel->byte2);
+        CtrlPc_InstallArtsAction(this, sel->byte1, sel->byte2);
         return;
     }
     if (b0 != 0) {
@@ -478,17 +475,15 @@ void cf::CtrlPc::handleMenuSelect() {
             }
         }
     }
-    CtrlPc_DispatchPadAction(this, b1);
+    CtrlPc_DispatchPadAction(this, sel->byte1);
 }
 
-// Retail CtrlPc_UpdateBattleState (0x8009864C): battle-state maintenance. Sets/clears
-// bits of the player's target word (mField4EC) based on the battle-manager
-// state, then sets/clears another bit depending on the actor-id / art queries
-// via testActorStatus.
+// Retail CtrlPc_UpdateBattleState (0x8009864C): with a battle target, keep
+// its state word (mField4EC) in sync: bit 2 while a battle or chain attack is
+// running, bit 3 while the player is in action state 0x803 against a
+// lockable target (mFieldC bit 1) and in neither state 0x19 nor 0x1A.
 void cf::CtrlPc::updateBattleState() {
     CtrlPlayerObj* p;
-    CtrlPlayerObj* obj;
-    u32 v6, v7, v8, v9, v10, v11;
     if (player()->mField3F60 != 0) {
         u8 bs = cf::CBattleManager::getInstance()->mChain.mHead.field_2;
         // Commuted second compare keeps retail's two cmplwi branches (avoids
@@ -501,46 +496,19 @@ void cf::CtrlPc::updateBattleState() {
             // rlwinm keep-range with wraparound == clearing a single bit.
             player()->mField3F60->mField4EC &= ~4;
         }
-    }
-    obj = (CtrlPlayerObj*)getCfObjectPc(cf::CfGameManager::getPlayer(0));
-    p = player();
-    v6 = *p->mField4->vf30();
-    if (testActorStatus(p, &v6, 0x800) == 0) {
-        v7 = *obj->mField4->vf30();
-        if (testActorStatus(obj, &v7, 0x802) != 0) {
-            player()->mSub3E9C.v00(0x200);
-            return;
-        }
-        updateActMain();
-    }
-    p = player();
-    v8 = *p->mField4->vf30();
-    if (testActorStatus(p, &v8, 0x4000) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
-        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xCD) != 0) {
-        mField14 = lbl_eu_80666720;
-    }
-    // Any of the three actor-id probes set routes into the voice sync.
-    p = player();
-    v9 = *p->mField4->vf30();
-    if (testActorStatus(p, &v9, 3) == 0) {
+
         p = player();
-        v10 = *p->mField4->vf30();
-        if (testActorStatus(p, &v10, 6) == 0) {
-            p = player();
-            v11 = *p->mField4->vf30();
-            if (testActorStatus(p, &v11, 0x806) == 0) {
-                return;
-            }
-        }
-    }
-    if (player()->mSub3E9C.v01(4) == 0) {
+        { u32 v = *p->mField4->vf30(); if (testActorStatus(p, &v, 0x803) == 0) goto clear; }
+        p = player();
+        if ((p->mField3F60->mFieldC & 2) == 0) goto clear;
+        { u32 v = *p->mField4->vf30(); if (testActorStatus(p, &v, 0x19) != 0) goto clear; }
+        p = player();
+        { u32 v = *p->mField4->vf30(); if (testActorStatus(p, &v, 0x1A) != 0) goto clear; }
+        player()->mField3F60->mField4EC |= 8;
         return;
+    clear:
+        player()->mField3F60->mField4EC &= ~8;
     }
-    mField14 = lbl_eu_80666720;
-    player()->mSub3E9C.v47(mFieldC);
-    CfObjectMove_setAnimModeArgs((u8*)&player()->mSub3E9C, 3, 0, -1, 1);
-    player()->mSub3E9C.v02(4);
 }
 
 // Retail 0x800987D4: 4-byte trivial hook.
@@ -578,19 +546,36 @@ int cf::CtrlPc::isPadIdle() {
         return 0;
     }
 
-    // All actor-id flags must be clear for the player to be idle; each probe
-    // uses its own stack word (retail keeps them at distinct offsets).
+    // The player must be in one of the controllable action states, not
+    // stunned (battle status 0xF), and in neither action state 1 nor 2.
+    // Each probe uses its own stack word (retail keeps them at distinct
+    // offsets).
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 3) != 0) goto busy; }
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 3) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xA) != 0) goto busy; }
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xA) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xB) != 0) goto busy; }
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0xB) != 0) goto usable; }
     pl = player();
-    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x806) != 0) goto busy; }
-    return 1;
-busy:
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 9) != 0) goto usable; }
+    pl = player();
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 6) != 0) goto usable; }
+    pl = player();
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x14) != 0) goto usable; }
+    pl = player();
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x1F) != 0) goto usable; }
+    pl = player();
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 0x12) != 0) goto usable; }
     return 0;
+usable:
+    if (((cf::CBattleState*)&player()->mField8)->CBattleState_isStatusActive(0xF) != 0) {
+        return 0;
+    }
+    pl = player();
+    { u32 v = *pl->mField4->vf30(); if (testActorStatus(pl, &v, 1) != 0) return 0; }
+    pl = player();
+    u32 v = *pl->mField4->vf30();
+    return testActorStatus(pl, &v, 2) == 0;
 }
 
 // Retail CtrlPc_InstallArtsAction (0x80098B6C): queue an arts action on the

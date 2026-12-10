@@ -346,6 +346,13 @@ hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB,
   mwcc-tools cannot compile Wii/1.1, so check every realize candidate with hexdiff. Inline-asm
   vregs follow `register` declaration order. Details: `wii_detour/README.md`
   ("Wii/1.1: PCode, colouring methods and the converter").
+- **Batch near-miss triage (no tree edits):** `tools/coop/trace_triage.py [--min 95] [--unit U]` captures
+  each Wii/1.1 unit once and classifies every near-miss (`regalloc-exact`/`-partial`, `size-diff`,
+  `nonreg`) into `/tmp/xb/triage/summary.tsv` with search edits and source lines;
+  `tools/coop/trace_variants.py` then hexdiffs source-shaped rewrites (declaration moves, declare at
+  first use, hoist/narrow/widen, assignment in condition) and logs 100% hits to `variants.jsonl`
+  (first run 2026-12-10: 4/183 exact rows, 0/220 partial; all edits restored). Rerun on units you
+  touched after landing; read each hit for faithfulness before applying.
 - **Rules:** diagnostic only — always verify real byte matches with `tools/coop/hexdiff.py` (the
   Docker detour skips `sjiswrap.exe` on non-ASCII source). Pass full unit paths to `--unit`. Never
   modify `build/compilers/`, never run `mwcceppc.exe` on the host, and never attach `lldb`/`gdb` to

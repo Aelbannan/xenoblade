@@ -3295,6 +3295,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc158(int delta) {
 // sets the counter to 1, notifies SysWinLog_TickCounter2C and clears 0x3358. Finally
 // forwards (actor, clamped, original) to CCharVoiceMan_EnqueueGaugeClampVoice.
 void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
+    s16 clamped;
     void* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
         void* obj2 = this->CBattleState_getOwner();
@@ -3343,7 +3344,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
             }
         }
     }
-    s16 clamped = (s16)this->unk335A;
+    clamped = (s16)this->unk335A;
     u8* o = (u8*)this->CBattleState_getOwner();
     if (o != NULL) {
         CCharVoiceMan_EnqueueGaugeClampVoice((int)o, clamped, orig);

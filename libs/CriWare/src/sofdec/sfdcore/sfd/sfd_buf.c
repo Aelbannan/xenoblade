@@ -114,9 +114,9 @@ void SFBUF_Init(void) {
 static int sfbuf_InitRingSj(SfdBuf *area, u32 *cumulative, u32 *sizes,
                               int idx, u32 extraSize) {
     u32 err;
-    SfdBuf *b;
     int active;
     int state;
+    SfdBuf *b;
     u32 bufSize;
     struct RingHead {
         u32 f10, f14, f18, f1c, f20, f24;

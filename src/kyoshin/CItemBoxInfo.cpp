@@ -5319,8 +5319,8 @@ void CItemBoxInfo2::SetupSlotPanes() {
     // compiler CSE temporary (lis into a scratch register during prologue
     // argument prep), LICM-promoted to a saved register for the loop.
     char buf[0x20];
-    u32 i;
     u32 idx;
+    u32 i;
     s16 zero = 0;
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value02", "", 0);
     LayoutSetTextBoxFmtValue((nw4r::lyt::Layout*)mpLayout, "txt_value08", "", 0);

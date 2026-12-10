@@ -1322,7 +1322,6 @@ void CVision::gateVisionByFusionParam() {
     // consumed before the first calls and dies into cv, which is assigned
     // only after them - so no callee-saved home is needed for the parameter
     // and the locals take p=r31, cv=r30, byte/changed=r29 as in retail.
-    CVisionFusion* p;
     CVision* cv;
     u8 byte;
     int changed;
@@ -1334,7 +1333,7 @@ void CVision::gateVisionByFusionParam() {
     }
     // Retail dereferences the conditional sub pointer unconditionally
     // (field_00 != 0 guarantees it is valid in practice).
-    p = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
+    CVisionFusion* p = (CVisionFusion*)MapFx_ResolveOwner((void*)findObjectById(sub->field_00));
     cv = this;
     if (p == 0) {
         cv->teardownVisionFx(1);

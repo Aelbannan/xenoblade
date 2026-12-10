@@ -217,7 +217,7 @@ void ensureFactoryPool(UnkClass_805764CC* self) {
     }
 }
 void init_0FA0(){}
-u32 UnkClass_805764CC::get_u32_18(){return field_0x18;}
+u32 UnkClass_805764CC::get_u32_18(){return mObjList.field_0x18;}
 // zeroFirstWord: zero the u32 at self (retail: li r0,0; stw r0,0x0(r3))
 void zeroFirstWord(void* self) { *(u32*)self = 0; }
 void init_dispatchTarget_1(){}
@@ -263,7 +263,7 @@ void init_dispatchTarget_2(){}
 extern u32 lbl_eu_80663F24;
 void gvar_clearF24(){lbl_eu_80663F24 = 0;}
 void cf::IFactoryEvent::FactoryEvent4() {}
-void UnkClass_805764CC::set_u32_00(u32 val){field_0x00 = val;}
+void UnkClass_805764CC::set_u32_00(u32 val){mObjList.field_0x00 = val;}
 void copy_int_ptr(int* dst, int* src){*dst = *src;}
 
 void copyWordAt4(void* a, void* b) {
@@ -639,7 +639,7 @@ void tickMineSubobject(UnkClass_805764CC* self) {
         ((CfMapMineManager*)self->field_0xCAC)->ScanPoints();
     }
 }
-u32 UnkClass_805764CC::get_u32_04(){return field_0x04;}
+u32 UnkClass_805764CC::get_u32_04(){return mObjList.field_0x04;}
 // us-800b35fc - __dt__800B2D30
 // Destructor that calls subobject destructor, then frees memory if flags > 0.
 // Returns self (standard MWCC destructor convention).
@@ -708,15 +708,15 @@ void poolInsertNode(void** out, UnkClass_805764CC* list, void* templ, void* data
 
     // Find first empty slot (entry[0] == 0). Count and entry base re-read
     // per iteration (retail cmp r8,r10; blt loop, not counted mtctr).
-    for (; idx < (s32)list->field_0x18; idx++) {
-        if (*(u32*)((u8*)list->field_0x14 + byteOff) == 0) {
+    for (; idx < (s32)list->mObjList.field_0x18; idx++) {
+        if (*(u32*)((u8*)list->mObjList.field_0x14 + byteOff) == 0) {
             break;
         }
         byteOff += 0xC;
     }
 
     // Calculate entry pointer
-    u32* newEntry = (u32*)((u8*)list->field_0x14 + idx * 0xC);
+    u32* newEntry = (u32*)((u8*)list->mObjList.field_0x14 + idx * 0xC);
 
     // Copy data word into entry[8] (retail guards the computed address:
     // addic. r4,r7,8; beq - kept from a source-level pointer null check).

@@ -1576,3 +1576,17 @@ finding what stops the threading (try the oracle on ApplySlotGain).
 - CFloorMap / CMenuPTGauge: function-local `const f32` constants (emitted as @LOCAL@ pool objects)
   were replaced by literals. The remaining ◇ there is literal creation order (retail 1.0/0.0 first in
   CFloorMap; 300 before 128 in PTGauge) and a non-folded `12.0f + 12.0f` in FloorMap_PickMarkerRow.
+
+- 2026-12-11 COLLMERGE: kyoshin/cf/CfColl{AABB,Capsule,Circle,Cylinder,Sphere}Impl merged into
+  kyoshin/cf/object/CfObjectColl (one retail TU: shared .sdata2 pool 0x80666910-58, contiguous .rodata
+  RTTI names, .sbss impl singletons). Impl headers inlined into CfObjectColl.cpp. Follow-up: make
+  CfCollImpl + the five leaf impls real virtual classes (function-local static instances in
+  CfObjectColl_initCollImplInstances, vtables 0x805287A0-0x80528830) so the compiler emits the RTTI
+  names (incl. CircleImpl/CfCollImpl/CfObjectPoint) and the Sphere .rodata byte blob goes away
+  (regains .rodata 0xC0; landed with a data:.rodata 112 size-mismatch allowance).
+  Scope found: our CfObjectColl.o emits no .data/.sdata at all (retail 0x258/0x40: CfObjectColl vtable
+  0x80528600, hierarchies, leaf impl vtables, CfObjectPoint hierarchy) because CfObjectColl is
+  `__declspec(novtable)` and its overrides (copyCollPosition, syncCollVectors, ...) are extern "C"
+  premangled stand-ins. Also misplaced: the impl singletons/guards (.sbss 0x80663EA0-EC8) are defined
+  in code_800A75FC.cpp, and the impl pointer table lbl_eu_805285E8 sits in code_800AA008's .data split;
+  both belong to CfObjectColl (data 0x805285E8-, sbss 0x80663EA0-). Do as one real-class project.

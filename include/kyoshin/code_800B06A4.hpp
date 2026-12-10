@@ -848,8 +848,9 @@ public:
     u32 unkB00;
     u32 unkB04;
 };
-class UnkClass_805764CC : public reslist<cf::CfObject*> {
+class UnkClass_805764CC {
 public:
+    reslist<cf::CfObject*> mObjList; // 0x00 (retail member: ~ passes -1)
     UnkClass_805764CC();
     ~UnkClass_805764CC();
     static UnkClass_805764CC* getInstance();

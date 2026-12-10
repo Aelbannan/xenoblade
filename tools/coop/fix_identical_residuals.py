@@ -485,30 +485,6 @@ def _apply_splits_text(text: str, rel_file: str) -> tuple[str, list[ChangeRecord
     else:
         records.append(ChangeRecord("splits", rel_file, mml_desc, "missing"))
 
-    # CfObjectColl -> CfCollCapsuleImpl .rodata 0x804FC0F8..0x804FC134
-    coll_desc = "CfObjectColl -> CfCollCapsuleImpl .rodata 0x804FC0F8..0x804FC134"
-    old_coll_pat = r"(CfObjectColl\.cpp:.*?\.rodata\s+)start:0x804FC0F8( end:0x804FC148)"
-    new_coll_pat = r"CfObjectColl\.cpp:.*?\.rodata\s+start:0x804FC134 end:0x804FC148"
-    m_cap = re.search(
-        r"(kyoshin/cf/CfCollCapsuleImpl\.cpp:\n(?:\t[^\n]+\n|\n)+?)(?=kyoshin/cf/object/CfObjectColl\.cpp:)",
-        cur,
-    )
-    if re.search(old_coll_pat, cur, re.S | re.I) and m_cap is not None:
-        cur, n = re.subn(old_coll_pat, r"\1start:0x804FC134\2", cur, count=1, flags=re.S | re.I)
-        assert n == 1
-        cur = cur.replace(
-            m_cap.group(1),
-            m_cap.group(1).rstrip("\n") + "\n\t.rodata     start:0x804FC0F8 end:0x804FC134\n",
-            1,
-        )
-        records.append(ChangeRecord("splits", rel_file, coll_desc, "changed"))
-    elif re.search(new_coll_pat, cur, re.S | re.I) and (
-        m_cap is not None and re.search(r"\.rodata\s+start:0x804FC0F8 end:0x804FC134", m_cap.group(1), re.I)
-    ):
-        records.append(ChangeRecord("splits", rel_file, coll_desc, "already_applied"))
-    else:
-        records.append(ChangeRecord("splits", rel_file, coll_desc, "missing"))
-
     return cur, records
 
 

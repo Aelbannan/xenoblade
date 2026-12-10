@@ -54,7 +54,7 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertEqual(rc, 0)
             payload = json.loads(buf.getvalue())
             self.assertEqual(payload["mode"], "dry-run")
-            self._assert_total(payload["counts"], 69)
+            self._assert_total(payload["counts"], 68)
             self.assertEqual(payload["files_written"], [])
             for rel, content in before.items():
                 self.assertEqual((root / rel).read_bytes(), content)
@@ -70,7 +70,7 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertEqual(rc1, 0)
             p1 = json.loads(buf1.getvalue())
             self.assertEqual(p1["mode"], "apply")
-            self._assert_total(p1["counts"], 69)
+            self._assert_total(p1["counts"], 68)
             self.assertLessEqual(
                 set(p1["files_written"]),
                 {
@@ -95,7 +95,6 @@ class FixIdenticalResidualsTest(unittest.TestCase):
             self.assertIn("lbl_eu_806634E0 = .sdata:0x806634E0; // type:object size:0x1 data:string", us_syms)
             self.assertIn("\t.sbss       start:0x80663D38 end:0x80663D40", us_splits)
             self.assertIn("\t.bss        start:0x80575820 end:0x80575858", us_splits)
-            self.assertIn("\t.rodata     start:0x804FC0F8 end:0x804FC134", us_splits)
             self.assertIn("\t.data       start:0x8056AAC0 end:0x8056AAE8", us_splits)
             self.assertIn("- source: .text:0x80464F94\n  type: ha\n  target: lbl_80526B70", us_yml)
 
@@ -109,7 +108,7 @@ class FixIdenticalResidualsTest(unittest.TestCase):
                 rc2 = mod.main(["--root", str(root), "--apply", "--json"])
             self.assertEqual(rc2, 0)
             p2 = json.loads(buf2.getvalue())
-            self.assertEqual(p2["counts"], {"changed": 0, "already_applied": 69, "missing": 0})
+            self.assertEqual(p2["counts"], {"changed": 0, "already_applied": 68, "missing": 0})
             self.assertEqual(p2["files_written"], [])
 
     def test_category_filter_only_touches_requested_category(self) -> None:

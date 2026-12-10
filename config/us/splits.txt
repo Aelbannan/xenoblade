@@ -459,41 +459,12 @@ kyoshin/code_800AA008.cpp:
 	.data        start:0x805283b0 end:0x80528600
 	.rodata        start:0x804fbf78 end:0x804fc088
 	.sdata2        start:0x80666828 end:0x80666910
-kyoshin/cf/CfCollCircleImpl.cpp:
-	extab       start:0x800093C4 end:0x800093E4
-	extabindex  start:0x80024DE4 end:0x80024DFC
-	.text       start:0x800AB4A0 end:0x800AB5F4
-
-	.sdata2        start:0x80666910 end:0x8066692c
-kyoshin/cf/CfCollSphereImpl.cpp:
-	extab       start:0x800093E4 end:0x800093F4
-	extabindex  start:0x80024DFC end:0x80024E14
-	.text       start:0x800AB5F4 end:0x800AB6F0
-
-	.rodata        start:0x804fc088 end:0x804fc0f8
-kyoshin/cf/CfCollAABBImpl.cpp:
-	extab       start:0x800093F4 end:0x8000940C
-	extabindex  start:0x80024E14 end:0x80024E20
-	.text       start:0x800AB6F0 end:0x800AB8DC
-
-kyoshin/cf/CfCollCylinderImpl.cpp:
-	extab       start:0x8000940C end:0x8000941C
-	extabindex  start:0x80024E20 end:0x80024E38
-	.text       start:0x800AB8DC end:0x800ABBB0
-
-	.sdata2        start:0x8066692c end:0x80666948
-kyoshin/cf/CfCollCapsuleImpl.cpp:
-	extab       start:0x8000941C end:0x80009424
-	extabindex  start:0x80024E38 end:0x80024E44
-	.text       start:0x800ABBB0 end:0x800ABC9C
-
-	.sdata2        start:0x80666948 end:0x8066694C
 kyoshin/cf/object/CfObjectColl.cpp:
-	extab       start:0x80009424 end:0x800094E0
-	extabindex  start:0x80024E44 end:0x80024F40
-	.text       start:0x800ABC9C end:0x800ACEF8
-	.sdata2        start:0x8066694C end:0x80666958
-	.rodata     start:0x804FC0F8 end:0x804FC148
+	extab       start:0x800093C4 end:0x800094E0
+	extabindex  start:0x80024DE4 end:0x80024F40
+	.text       start:0x800AB4A0 end:0x800ACEF8
+	.sdata2     start:0x80666910 end:0x80666958
+	.rodata     start:0x804FC088 end:0x804FC148
 	.data       start:0x80528600 end:0x80528858
 	.sdata      start:0x80661C78 end:0x80661CB8
 

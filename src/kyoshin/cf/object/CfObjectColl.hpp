@@ -7,9 +7,6 @@
 #include "kyoshin/cf/object/CfObject.hpp"
 
 // Retail data symbols referenced from this unit.
-extern const float lbl_eu_80666910;
-extern const float lbl_eu_80666914;
-extern const float lbl_eu_80666928;
 
 #include "monolib/math/CVec3.hpp"
 

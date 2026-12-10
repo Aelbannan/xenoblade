@@ -1059,8 +1059,6 @@ extern "C" u8* Coli_GetBitTable_5A68(u8* buf);           // bitmap allocator
 extern "C" int dispatchLodPick__Q23LOD17UnkClass_8046368CFv(LODTypeDesc18* td);
 extern u32 LodDistanceLimit;      // elapsed time global
 extern u32 lbl_eu_80665794;      // flag mirror global
-extern const char lbl_eu_80526324[];  // Warning source path
-extern const char lbl_eu_80526300[];  // Warning message
 
 // Float view of the three distance channels at +0xC0.
 struct DD9Chans {
@@ -1146,16 +1144,7 @@ void LOD::UnkClass_8046D144::updateLodLayersForView(u8* p, f32 scale) {
         f32 tv = tan((((s - scale) * ml::deg2rad) * 40.743664f)
                      * 0.024543693f);
         f32 t = 1.0f / tv;
-        f32 q1 = t * t + 1.0f;
-        if (q1 < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 q2 = t * t + 1.0f;
-        if (q2 > 0.0f) {
-            field_0x78 = nw4r::math::FrSqrt(q2) * q2;
-        } else {
-            field_0x78 = 0.0f;
-        }
+        field_0x78 = nw4r::math::FSqrt(t * t + 1.0f);
     } else {
         field_0x78 = 100.0f;
     }

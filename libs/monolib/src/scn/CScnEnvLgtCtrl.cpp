@@ -1447,10 +1447,7 @@ void scnLgtPushSlotLights(
             f32 inner = kAtten * radius;
             if (inner * inner < d2) {
                 // Project onto the inner sphere.
-                if (d2 < zero) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
-                f32 dist = (d2 > zero) ? d2 * nw4r::math::FrSqrt(d2) : zero;
+                f32 dist = nw4r::math::FSqrt(d2);
                 f32 t = (radius - dist) / (radius - inner);
                 // Intermediate scaled color; retail keeps both store waves.
                 ml::CCol3 ofs(slot->field_0x18f.r * t, slot->field_0x18f.g * t,

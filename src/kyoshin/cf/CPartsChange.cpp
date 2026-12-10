@@ -1541,8 +1541,6 @@ void CPartsChange_ComputeSpawnPoseStaggered(SpawnPose* src, SpawnPose* dst) {
 // the radius to its (rad, rad) 2-vector magnitude through the nw4r FrSqrt
 // helper. The radius is then scaled by (m / 3) + 1 and the rotated offset is
 // subtracted from the destination x/z before the party probe.
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 void CPartsChange_ComputeSpawnPoseFull(SpawnPose* src, SpawnPose* dst) {
     u32* s = (u32*)src;
@@ -1560,15 +1558,8 @@ void CPartsChange_ComputeSpawnPoseFull(SpawnPose* src, SpawnPose* dst) {
     } else if (m % 3 == 1) {
         ang += ml::quarterpi;
     } else {
-        if (rad * rad + rad * rad < lbl_eu_80667B28) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 d2 = rad * rad + rad * rad;
-        if (d2 > lbl_eu_80667B28) {
-            rad = d2 * nw4r::math::FrSqrt(d2);
-        } else {
-            rad = lbl_eu_80667B28;
-        }
+        rad = nw4r::math::FSqrt(d2);
     }
     rad = (f32)(m / 3) * rad + rad;
     dst->pos.x -= rad * nw4r::math::SinFIdx(40.743664f * ang);

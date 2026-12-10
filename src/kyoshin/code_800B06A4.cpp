@@ -3338,15 +3338,8 @@ u32 checkAudibleDistance(int modeY, float scale, const B47Vec3* posA,
     }
     // Horizontal magnitude only (x/z); warns on a negative square sum.
     float distSq = delta.x * delta.x + delta.z * delta.z;
-    if (distSq < lbl_eu_806669D8) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     float dist;
-    if (distSq > lbl_eu_806669D8) {
-        dist = distSq * nw4r::math::FrSqrt(distSq);
-    } else {
-        dist = distSq;
-    }
+    dist = nw4r::math::FSqrt(distSq);
     *outDist = dist;
     float absY = (float)__fabs((double)delta.y);
     float yLimit = sReslistGaugeB;

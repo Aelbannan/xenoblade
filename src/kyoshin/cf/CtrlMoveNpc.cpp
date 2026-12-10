@@ -86,8 +86,6 @@ void CtrlMoveEne_CommitHeadAngle(cf::CCtrlMoveData* data, f32 f);
 extern void* lbl_eu_80532DB4[];
 
 // Warning() file / format rodata strings.
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // ptr member-function null constant (3 words).
 extern int (CCtrlMoveNpc::*const __ptmf_null)();
@@ -135,16 +133,9 @@ extern "C" void beginNpcMove(CCtrlMoveNpc* ths, const ml::CVec3* vec, f32 scale,
     ml::CVec3 diff = *vec - *pos;
     float len2 = diff.x * diff.x + diff.z * diff.z;
 
-    if (len2 < 0.0f) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     // Normalise the horizontal distance, guarding the epsilon case.
     float sq;
-    if (len2 > 0.0f) {
-        sq = len2 * nw4r::math::FrSqrt(len2);
-    } else {
-        sq = 0.0f;
-    }
+    sq = nw4r::math::FSqrt(len2);
 
     float t = 0.2f + 3.6f * sq / scale;
     if (t > ml::epsilon) {
@@ -258,16 +249,9 @@ void tickNpcMove(CCtrlMoveNpc* ths) {
         ml::CVec3 v2;
         f32 speed = ths->mField70;
         if (len2 < 4.0f) {
-            if (len2 < 0.0f) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
             // Norm the horizontal distance, guarding the epsilon case.
             f32 len;
-            if (len2 > 0.0f) {
-                len = len2 * nw4r::math::FrSqrt(len2);
-            } else {
-                len = 0.0f;
-            }
+            len = nw4r::math::FSqrt(len2);
             speed = (ths->mField70 - 0.1f) * (len - 0.2f)
                     * 0.5f + 0.1f;
         }

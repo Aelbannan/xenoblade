@@ -1911,11 +1911,7 @@ void __ct__800FBA18(cf::CfObjEnumList* list, ml::CVec3* spot, float range,
     pb.y = pbTmp.y;
     pb.z = pbTmp.z;
 
-    // Hoisted loop invariants: retail pins options bit 1 and both warning
-    // string addresses in registers across the whole scan loop.
     u32 invert = options & 2;
-    const char* warnFile = lbl_eu_80526324;
-    const char* warnMsg = lbl_eu_80526300;
     for (u32 i = 0; i < ctx.count; i++) {
         cf::CfObjEnumList::sObjInfo* p = ctx.arr[i];
         CfEnumObject* obj = reinterpret_cast<CfEnumObject*>(p->object);
@@ -1942,17 +1938,7 @@ void __ct__800FBA18(cf::CfObjEnumList* list, ml::CVec3* spot, float range,
         float dyq = pos->y - qz; // retail quirk: y compared against z coord
         float dxq = pos->x - qx;
         float d2 = dxq * dxq + dyq * dyq;
-        if (d2 > 0.0f || d2 == 0.0f) {
-            // finite
-        } else {
-            nw4r::db::Warning(warnFile, 0x273, warnMsg);
-        }
-        float dist;
-        if (d2 < 0.0f || d2 == 0.0f) {
-            dist = 0.0f;
-        } else {
-            dist = d2 * nw4r::math::FrSqrt(d2);
-        }
+        float dist = nw4r::math::FSqrt(d2);
         if (aux != NULL) {
             dist -= reinterpret_cast<CfEnumActorView*>(aux)->field_63C;
         }

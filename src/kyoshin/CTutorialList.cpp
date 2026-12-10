@@ -2,10 +2,6 @@
 // Tutorial list widget (IWorkEvent): loads the list layout, owns the cursor,
 // scrollbar, sort menu and the tutorial id table.
 
-// Headers in the harness_catalog.hpp chain declare lbl_eu_80526324/
-// lbl_eu_80526300 as const char[], while code_80135FDC.hpp (pulled in via
-// CTutorialList.hpp) declares them as u8[]. This TU never uses either -
-// keep the char decls unrenamed and rename every later (u8) expansion away.
 #define IWORK_EVENT_INLINE_DTOR
 #include "kyoshin/harness_catalog.hpp"
 #include "kyoshin/CScrollBar.hpp"

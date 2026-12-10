@@ -26,9 +26,6 @@ extern const f32 lbl_eu_8066AC1C;
 // Named-magic conversion helpers (retail references the shared pool labels
 // instead of pooling local .sdata2 entries; this TU emits no .sdata2).
 // (u16/s16 conversions now use plain builtin casts - see the ctor.)
-extern const char lbl_eu_80526324[];  // nw4r db Warning file name
-// nw4r db Warning message (lbl_eu_80526300)
-extern const char lbl_eu_80526300[];
 static const char sCameraFormat[16] = "Camera%d";
 
 // Static camera default-parameter table initialized by sinit_8049FC60 (.bss).
@@ -394,15 +391,7 @@ extern "C" void ScnCamPointAt(CScnItemCamera* self, const ml::CVec3* v,
     // defaults to the 0.0f pool constant - shared with (and initialized
     // after) the guard compares below.
     f32 len2d = arg.x * arg.x + arg.z * arg.z;
-    if (!(len2d >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    f32 lenXZ;
-    if (!(len2d <= 0.0f)) {
-        lenXZ = len2d * nw4r::math::FrSqrt(len2d);
-    } else {
-        lenXZ = 0.0f;
-    }
+    f32 lenXZ = nw4r::math::FSqrt(len2d);
     self->mTransform.mRot.x =
         0.024543693f * nw4r::math::Atan2FIdx(arg.y, lenXZ);
 
@@ -502,27 +491,13 @@ void CScnItemCamera::rebuild() {
     f32 wide = cam->mAspectRatio * CDeviceVI::getWidthScale();
 
     f32 h1 = cotHalf * cotHalf + lbl_eu_8066AC1C;
-    if (!(h1 >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     f32 invH1;
-    if (h1 > 0.0f) {
-        invH1 = h1 * nw4r::math::FrSqrt(h1);
-    } else {
-        invH1 = 0.0f;
-    }
+    invH1 = nw4r::math::FSqrt(h1);
     f32 e1 = lbl_eu_8066AC1C / invH1;
 
     f32 h2 = cotHalf * cotHalf + wide * wide;
-    if (!(h2 >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     f32 invH2;
-    if (h2 > 0.0f) {
-        invH2 = h2 * nw4r::math::FrSqrt(h2);
-    } else {
-        invH2 = 0.0f;
-    }
+    invH2 = nw4r::math::FSqrt(h2);
     f32 e2 = lbl_eu_8066AC1C / invH2;
 
     // Local frustum planes (4 floats each) in mSubObjArray1.
@@ -723,13 +698,8 @@ CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int arg2) {
     // Pitch from the y component against the horizontal length. Below the
     // guard threshold the length is left as-is (retail keeps len2d).
     f32 len2d = arg.x * arg.x + arg.z * arg.z;
-    if (!(len2d >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     f32 lenXZ = len2d;
-    if (len2d > 0.0f) {
-        lenXZ = len2d * nw4r::math::FrSqrt(len2d);
-    }
+    lenXZ = nw4r::math::FSqrt(len2d);
     cam->mTransform.mRot.x =
         0.024543693f * nw4r::math::Atan2FIdx(arg.y, lenXZ);
 

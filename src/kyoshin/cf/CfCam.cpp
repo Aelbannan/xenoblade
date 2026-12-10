@@ -3094,14 +3094,7 @@ extern "C" void cfCam_quatSlerp(Quaternion* out, const Quaternion* a, const Quat
     if (dot >= 1.0f) {
         dot = 1.0f;
     }
-    int valid = 0;
-    if (dot <= 1.0f && dot >= -1.0f) {
-        valid = 1;
-    }
-    if (valid == 0) {
-        nw4r::db::Warning(lbl_eu_805262F0, 0xef, lbl_eu_805262C8);
-    }
-    float theta = (float)acos(dot);
+    float theta = nw4r::math::AcosRad(dot);
     if (fabsf(theta) < ml::epsilon) {
         // theta ~ 0: quaternions are (anti-)parallel, just copy.
         *out = q1;
@@ -4261,10 +4254,7 @@ void cfCam_dirToAngles(const ml::CVec3* arg1, const ml::CVec3* arg2, f32* out, i
 // loads z (+8) before x (+0), matching retail.
 extern "C" float cfCam_xzLength(const ml::CVec3* v) {
     float len2 = v->x * v->x + v->z * v->z;
-    if (!(len2 >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    return len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
+    return nw4r::math::FSqrt(len2);
 }
 // cfCam_applyBasis: build a follow-parameter vec3 - init a stack temp, scale it
 // by the float arg via Env_BuildRotY, derive the follow offset with

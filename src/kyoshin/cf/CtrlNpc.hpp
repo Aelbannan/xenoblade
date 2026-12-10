@@ -228,8 +228,6 @@ extern const f32 lbl_eu_806666B0;
 extern const f32 lbl_eu_80666700;
 extern const f32 lbl_eu_80666714;
 // nw4r FSqrt warning strings (rodata).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 // Global flags word (sbss) read by CtrlNpcCanAdvanceAction.
 extern u32 gmPauseFlags;
 

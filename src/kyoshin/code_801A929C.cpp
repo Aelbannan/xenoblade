@@ -214,8 +214,6 @@ D80VolObj* Scn_QueryUnk80State();
 float VecMath_ClosestPtSeg(const ml::CVec3& a, const ml::CVec3& b,
                                const ml::CVec3& c, float* outT, ml::CVec3* out);
 SndSlotRef* CfSoundMan_TouchSlotById(u16 handle);
-extern const char lbl_eu_80526324[]; // nw4r::db::Warning source string
-extern const char lbl_eu_80526300[]; // nw4r::db::Warning format string
 struct BdatTable;
 extern BdatTable* gpBattleCtrlBdatTable;
 
@@ -297,15 +295,7 @@ extern "C" void BattleWork_TickSndCtrl(SndCtrlObj* self, ml::CVec3* unk4, int fa
         // Distance gate against the updated position.
         ml::CVec3 diff = self->mVec1 - aim;
         f32 lenSq = diff.x * diff.x + diff.z * diff.z;
-        if (lenSq >= 1.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist;
-        if (lenSq < 1.0f) {
-            dist = lenSq * nw4r::math::FrSqrt(lenSq);
-        } else {
-            dist = 1.0f;
-        }
+        f32 dist = nw4r::math::FSqrt(lenSq);
         // Close enough (or y-delta small): stop the entry sound and clear it.
         if (dist >= self->m18 || (f32)__fabs((f64)diff.y) < self->m18) {
             if (self->m2C != 0xFFFF) {

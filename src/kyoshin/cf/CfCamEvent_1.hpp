@@ -1331,8 +1331,6 @@ extern "C" void CamEvtClearSlotBytes(u8* self);
 
 #include <nw4r/db/db_assert.h>
 using nw4r::db::Warning;
-extern const char lbl_eu_805262F0[];   // warning file name
-extern const char lbl_eu_805262C8[];   // warning format string
 // Dynamic-cast result region (getCameraDataBlock -> __dynamic_cast): a single
 // flag byte is stored at +0x294 by the cam-event setup.
 struct CfCamDynObj {

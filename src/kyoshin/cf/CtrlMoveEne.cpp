@@ -3489,13 +3489,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
             if (nearR * nearR > distSq) {
                 f32 len = distSq;
                 if (distSq > 0.0f) {
-                    if (distSq <= 0.0f) {
-                        nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                                     lbl_eu_80526300);
-                    }
-                    if (distSq > 0.0f) {
-                        len = distSq * nw4r::math::FrSqrt(distSq);
-                    }
+                    len = nw4r::math::FSqrt(distSq);
                 }
                 speed = this->field_0x60;
                 speed = speed + 0.10000000149011612f * (len - nearR);
@@ -3504,13 +3498,7 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
             } else if (farR * farR > distSq) {
                 f32 len = distSq;
                 if (distSq > 0.0f) {
-                    if (distSq <= 0.0f) {
-                        nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                                     lbl_eu_80526300);
-                    }
-                    if (distSq > 0.0f) {
-                        len = distSq * nw4r::math::FrSqrt(distSq);
-                    }
+                    len = nw4r::math::FSqrt(distSq);
                 }
                 speed = this->field_0x60;
                 speed = speed + 0.10000000149011612f * (len - farR);

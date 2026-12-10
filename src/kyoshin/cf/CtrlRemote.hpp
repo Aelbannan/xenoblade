@@ -240,8 +240,6 @@ u32 SkipTimer_IsActiveFlag();
 
 // Debug-assert strings pooled by the Warning call in func_80098EF8 (retail
 // .data at 0x80526324 / 0x80526300).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // sdata2 float constant stored to the 32-float ring by CtrlRemote_FrameUpdate.
 // const declaration so MWCC references the retail pool slot directly.

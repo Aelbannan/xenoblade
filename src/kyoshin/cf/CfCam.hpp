@@ -96,10 +96,6 @@ extern "C" float cfCam_vecLength(const void* v); // CfCam sibling (retail 0x8006
 extern "C" void subVec3f(f32* out, const f32* a, const f32* b); // vec3 subtract out = a - b (retail 0x8004CB80)
 extern "C" f32 atan2AnimFIdx(f32 a, f32 b); // sin wrapper; CfCam call sites pass 2 args (retail 0x8004D2D8)
 extern "C" f32 wrapAnglePi(f32 value);   // wrap angle into [-pi, pi) (retail 0x8004C300)
-extern const char lbl_eu_80526324[];              // nw4r FSqrt assert source-file string (retail .data)
-extern const char lbl_eu_80526300[];              // nw4r FSqrt assert message string (retail .data)
-extern const char lbl_eu_805262F0[];   // nw4r assert source-file string (retail .data)
-extern const char lbl_eu_805262C8[];   // nw4r assert message string (retail .data)
 // frameDriver cross-TU imports (flat retail names).
 extern "C" void cfCam_nopVirtFloat(void* self, float f);
 extern "C" void* cfCam_getPlus9C(void* obj);  // word-block source getter

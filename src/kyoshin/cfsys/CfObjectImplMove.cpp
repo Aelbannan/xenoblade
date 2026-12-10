@@ -1868,13 +1868,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
             PSVECCrossProduct((const Vec*)&ml::CVec3::unitY,
                               (const Vec*)&nrm, &cross);
             f32 m = 2.0f * (1.0f + d);
-            if (m < 0.0f) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 norm = 0.0f;
-            if (m >= 0.0f) {
-                norm = m * nw4r::math::FrSqrt(m);
-            }
+            f32 norm = nw4r::math::FSqrt(m);
             f32 inv = 1.0f / norm;
             q.x = cross.x * inv;
             q.y = cross.y * inv;
@@ -1900,10 +1894,7 @@ void cf::CfObjectImplMove::groundProbeA(CfMoveContact* param) {
         if (pitch > 1.0f) {
             pitch = 1.0f;
         }
-        if (!(pitch >= -1.0f && pitch <= 1.0f)) {
-            nw4r::db::Warning(lbl_eu_8052ADB0, 0xe4, lbl_eu_8052AD88);
-        }
-        pitch = asin(pitch);
+        pitch = nw4r::math::AsinRad(pitch);
         f32 axd = q.x * dx2;
         f32 axy = q.x * dy2;
         f32 azd = q.z * dz2;
@@ -2086,15 +2077,7 @@ void cf::CfObjectImplMove::groundProbeB(CfMoveContact* param) {
                 PSVECCrossProduct((const Vec*)&ml::CVec3::unitY,
                                   (const Vec*)&nrm, &cross);
                 f32 m = 2.0f * (1.0f + d);
-                if (m < 0.0f)
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                      lbl_eu_80526300);
-                f32 norm = 0.0f;
-                if (m > 0.0f) {
-                    f32 mag = 1.0f + d;
-                    norm = 2.0f * mag *
-                           nw4r::math::FrSqrt(mag);
-                }
+                f32 norm = nw4r::math::FSqrt(m);
                 f32 inv = 1.0f / norm;
                 q.x = cross.x * inv;
                 q.y = cross.y * inv;

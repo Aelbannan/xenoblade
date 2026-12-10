@@ -14,8 +14,6 @@
 
 // Retail data and string labels referenced by the PS math helpers below.
 // nw4r FSqrt assert source-file string + message.
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 // random-angle offset table; element 0 is never written.
 extern float lbl_eu_80572AA0[4];
 // Reference directions used by the facing-matrix builder: (0,1,0) up and
@@ -138,10 +136,7 @@ float VecMath_LengthXZ(const ml::CVec3& v) {
     }
     if (!result) {
         float len2 = v.x * v.x + v.z * v.z;
-        if (!(len2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
+        len = nw4r::math::FSqrt(len2);
     }
     return len;
 }
@@ -150,10 +145,7 @@ float VecMath_SafeSqrtF(float x) {
     // Sqrt for positive inputs; warns on negatives (nw4r FSqrt assert) and
     // returns 0 for non-positive or near-zero inputs.
     if (ml::math::abs(x) > ml::epsilon) {
-        if (!(x >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        return x <= 0.0f ? 0.0f : x * nw4r::math::FrSqrt(x);
+        return nw4r::math::FSqrt(x);
     }
     return 0.0f;
 }

@@ -1652,18 +1652,7 @@ void CScnItemModelNw4r::ExecCallback_CALC_WORLD(nw4r::g3d::ScnObj::Timing param,
                 v.z = mtx->m[2][j];
                 f32 len2 = nw4r::math::VEC3LenSq(&v);
                 if (len2 == zero) continue;
-                // inlined nw4r::math::FSqrt (domain assert + FrSqrt), using
-                // the pooled assert strings rather than fresh literals
-                if (!(len2 >= zero)) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
-                // inlined nw4r::math::FSqrt tail (guarded FrSqrt)
-                f32 len;
-                if (len2 <= zero) {
-                    len = zero;
-                } else {
-                    len = len2 * nw4r::math::FrSqrt(len2);
-                }
+                f32 len = nw4r::math::FSqrt(len2);
                 f32 scale = one / len;
                 nw4r::math::VEC3Scale(&v, &v, scale);
                 mtx->m[0][j] = v.x;
@@ -2481,20 +2470,7 @@ void scnImN4UpdateShadowMtx(CScnItemModelNw4r* self, nw4r::math::MTX34* worldMtx
                 nw4r::math::VEC3 cross;
                 PSVECCrossProduct((const Vec*)&up, (const Vec*)&dir,
                                   (Vec*)&cross);
-                f32 v = (lbl_eu_8066A8FC + dot) * lbl_eu_8066A928;
-                if (!(v >= 0.0f)) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                      lbl_eu_80526300);
-                }
-                f32 sinH;
-                if (((lbl_eu_8066A8FC + dot) * lbl_eu_8066A928) >
-                    0.0f) {
-                    sinH = (lbl_eu_8066A8FC + dot) * lbl_eu_8066A928 *
-                           nw4r::math::FrSqrt((lbl_eu_8066A8FC + dot) *
-                                              lbl_eu_8066A928);
-                } else {
-                    sinH = 0.0f;
-                }
+                f32 sinH = nw4r::math::FSqrt((lbl_eu_8066A8FC + dot) * lbl_eu_8066A928);
                 f32 invSin = lbl_eu_8066A8FC / sinH;
                 quat.x = cross.x * invSin;
                 quat.y = cross.y * invSin;
@@ -2734,17 +2710,7 @@ void scnImN4UpdateShadowPos(CScnItemModelNw4r* self) {
             maxDist = mag2;
         }
     }
-    if (maxDist == 0.0f || maxDist > 0.0f) {
-        // no warning
-    } else {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    f32 len;
-    if (maxDist == 0.0f || maxDist < 0.0f) {
-        len = 0.0f;
-    } else {
-        len = maxDist * nw4r::math::FrSqrt(maxDist);
-    }
+    f32 len = nw4r::math::FSqrt(maxDist);
     self->value2E8 = len;
     self->value7AC = (f64)len;
 }

@@ -150,8 +150,6 @@ extern int (cf::CCtrlMovePC::*const lbl_eu_80532CB0)();
 extern int (cf::CCtrlMovePC::*const lbl_eu_80532CBC)();
 
 // nw4r assert strings.
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // C++-linkage global (mangles to isGlobalCamFlagSet__Fi).
 

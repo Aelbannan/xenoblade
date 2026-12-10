@@ -26,8 +26,6 @@ extern const f32 lbl_eu_8066A864;
 extern const f32 lbl_eu_80665880;
 extern const f32 lbl_eu_80665884;
 extern u32* lbl_eu_80665864;
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 struct UnkSceneDataObj;
 

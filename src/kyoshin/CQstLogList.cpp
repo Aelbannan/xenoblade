@@ -14,9 +14,6 @@ extern "C" {
     void func_80138078(int);
 }
 #include "kyoshin/CQstLogList.hpp"
-// CfObjectImplMove.hpp (via harness_catalog.hpp) declares lbl_eu_80526324 as
-// const char[]; code_80135FDC.hpp's u8[] decl of the same name clashes and
-// this TU never uses it - rename it away for this one include.
 #include "kyoshin/code_80135FDC.hpp"
 #include "monolib/work/CEventFile.hpp"
 #include "monolib/device.hpp"

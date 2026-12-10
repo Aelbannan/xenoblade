@@ -28,8 +28,6 @@ extern f32 sLodBatch1VelocityScale;    // 0.005f
 extern f32 sLodBatch2VelocityScales[2]; // 0.005f (updateLodBatch2 velocity constant)
 
 // Warning() file / format rodata strings (nw4r db assert).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Local mirror of the UnkClass_8046A530 field layout for the offsets used by
 // this TU.  The shared header only exposes opaque padding up to 0xa44, so the
@@ -520,14 +518,9 @@ tmp.x *= sLodBatch0VelocityScale * s32ToF_678((rand() % 100) + 100);
     } else {
         ml::CVec3 cross;
         PSVECCrossProduct(ml::CVec3::unitY, axis, cross);
-        if (2.0f * (1.0f + dotA) < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 w = 0.0f;
         f32 x = 2.0f * (1.0f + dotA);
-        if (x > 0.0f) {
-            w = x * nw4r::math::FrSqrt(x);
-        }
+        w = nw4r::math::FSqrt(x);
         f32 inv = 1.0f / w;
         quat.x = cross.x * inv;
         quat.y = cross.y * inv;
@@ -553,14 +546,9 @@ tmp.x *= sLodBatch0VelocityScale * s32ToF_678((rand() % 100) + 100);
     } else {
         ml::CVec3 cross;
         PSVECCrossProduct(ml::CVec3::unitY, axis, cross);
-        if (2.0f * (1.0f + dotB) < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 w = 0.0f;
         f32 x = 2.0f * (1.0f + dotB);
-        if (x > 0.0f) {
-            w = x * nw4r::math::FrSqrt(x);
-        }
+        w = nw4r::math::FSqrt(x);
         f32 inv = 1.0f / w;
         quat.x = cross.x * inv;
         quat.y = cross.y * inv;
@@ -692,14 +680,9 @@ tmp.x *= sLodBatch1VelocityScale * s32ToF_678((rand() % 100) + 100);
     } else {
         ml::CVec3 cross;
         PSVECCrossProduct(up, axis, cross);
-        if (2.0f * (1.0f + dotA) < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 w = 0.0f;
         f32 x = 2.0f * (1.0f + dotA);
-        if (x > 0.0f) {
-            w = x * nw4r::math::FrSqrt(x);
-        }
+        w = nw4r::math::FSqrt(x);
         f32 inv = 1.0f / w;
         quat.x = cross.x * inv;
         quat.y = cross.y * inv;
@@ -725,14 +708,9 @@ tmp.x *= sLodBatch1VelocityScale * s32ToF_678((rand() % 100) + 100);
     } else {
         ml::CVec3 cross;
         PSVECCrossProduct(up, axis, cross);
-        if (2.0f * (1.0f + dotB) < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 w = 0.0f;
         f32 x = 2.0f * (1.0f + dotB);
-        if (x > 0.0f) {
-            w = x * nw4r::math::FrSqrt(x);
-        }
+        w = nw4r::math::FSqrt(x);
         f32 inv = 1.0f / w;
         quat.x = cross.x * inv;
         quat.y = cross.y * inv;
@@ -858,14 +836,9 @@ tmp.x *= sLodBatch2VelocityScales[0] * s32ToF_678((rand() % 100) + 100);
     } else {
         ml::CVec3 cross;
         PSVECCrossProduct(ml::CVec3::unitX, axis, cross);
-        if (2.0f * (1.0f + dotA) < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 w = 0.0f;
         f32 x = 2.0f * (1.0f + dotA);
-        if (x > 0.0f) {
-            w = x * nw4r::math::FrSqrt(x);
-        }
+        w = nw4r::math::FSqrt(x);
         f32 inv = 1.0f / w;
         quat.x = cross.x * inv;
         quat.y = cross.y * inv;
@@ -891,14 +864,9 @@ tmp.x *= sLodBatch2VelocityScales[0] * s32ToF_678((rand() % 100) + 100);
     } else {
         ml::CVec3 cross;
         PSVECCrossProduct(ml::CVec3::unitX, axis, cross);
-        if (2.0f * (1.0f + dotB) < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 w = 0.0f;
         f32 x = 2.0f * (1.0f + dotB);
-        if (x > 0.0f) {
-            w = x * nw4r::math::FrSqrt(x);
-        }
+        w = nw4r::math::FSqrt(x);
         f32 inv = 1.0f / w;
         quat.x = cross.x * inv;
         quat.y = cross.y * inv;

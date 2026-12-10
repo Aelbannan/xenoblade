@@ -60,8 +60,6 @@ extern void* sMpfsysDrawState;
 // Panic file-name / message strings (retail rodata).
 extern const char lbl_eu_8052637C[];
 extern const char lbl_eu_80526354[];
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Per-view render state shared by the layer draw path. MpfMapResFile holds
 // the active map ResFile handle table (indexed by texture slot),
@@ -840,15 +838,9 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(
             Vec axis;
             PSVECCrossProduct((Vec*)&ml::CVec3::unitY, (Vec*)&n, &axis);
             f32 m = 2.0f * (1.0f + dot);
-            if (m < lbl_eu_8066A744) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                  lbl_eu_80526300);
-            }
             // Degenerate case falls back to m itself (not zero).
             f32 s4 = m;
-            if (m > lbl_eu_8066A744) {
-                s4 = m * nw4r::math::FrSqrt(m);
-            }
+            s4 = nw4r::math::FSqrt(m);
             f32 scale = 1.0f / s4;
             quat.x = axis.x * scale;
             quat.y = axis.y * scale;
@@ -882,15 +874,9 @@ void mpfsys::UnkClass_80471EC8::simulateLayer(
             Vec axis;
             PSVECCrossProduct((Vec*)&ml::CVec3::unitY, (Vec*)&n, &axis);
             f32 m = 2.0f * (1.0f + dot);
-            if (m < lbl_eu_8066A744) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                  lbl_eu_80526300);
-            }
             // Degenerate case falls back to m itself (not zero).
             f32 s4 = m;
-            if (m > lbl_eu_8066A744) {
-                s4 = m * nw4r::math::FrSqrt(m);
-            }
+            s4 = nw4r::math::FSqrt(m);
             f32 scale = 1.0f / s4;
             quat.x = axis.x * scale;
             quat.y = axis.y * scale;

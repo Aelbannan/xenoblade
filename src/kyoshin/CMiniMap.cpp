@@ -715,14 +715,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         if (name1[0] != 0) {
                             f32 len2 = nw4r::math::VEC3LenSq(diff1);
                             if (len2 > clamp * clamp) {
-                                if (len2 < 0.0f) {
-                                    nw4r::db::Warning(
-                                        (const char*)lbl_eu_80526324, 0x273,
-                                        (const char*)lbl_eu_80526300);
-                                }
-                                f32 len = (len2 <= 0.0f)
-                                              ? 0.0f
-                                              : len2 * nw4r::math::FrSqrt(len2);
+                                f32 len = nw4r::math::FSqrt(len2);
                                 f32 k = clamp / len;
                                 diff1.x *= k;
                                 diff1.z *= k;
@@ -971,14 +964,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         if (name2[0] != 0) {
                             f32 len2 = nw4r::math::VEC3LenSq(diff2);
                             if (len2 > clamp * clamp) {
-                                if (len2 < 0.0f) {
-                                    nw4r::db::Warning(
-                                        (const char*)lbl_eu_80526324, 0x273,
-                                        (const char*)lbl_eu_80526300);
-                                }
-                                f32 len = (len2 <= 0.0f)
-                                              ? 0.0f
-                                              : len2 * nw4r::math::FrSqrt(len2);
+                                f32 len = nw4r::math::FSqrt(len2);
                                 f32 k = clamp / len;
                                 diff2.x *= k;
                                 diff2.z *= k;
@@ -2565,14 +2551,7 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
             if (mag > radius) {
                 f32 len2 = nw4r::math::VEC3LenSq(diff);
                 // Negated form compiles to the cror/beq branch shape.
-                if (!(len2 < 0.0f)) {
-                    nw4r::db::Warning(
-                        (const char*)lbl_eu_80526324, 0x273,
-                        (const char*)lbl_eu_80526300);
-                }
-                f32 len = (len2 <= 0.0f)
-                              ? 0.0f
-                              : len2 * nw4r::math::FrSqrt(len2);
+                f32 len = nw4r::math::FSqrt(len2);
                 f32 k = radius / len;
                 diff.x *= k;
                 diff.z *= k;

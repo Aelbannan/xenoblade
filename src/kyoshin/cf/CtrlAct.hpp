@@ -630,8 +630,6 @@ extern char lbl_eu_804FC81C[];
 // Global collision-probe object pointer (.sbss; monolib coli unit).
 
 // nw4r db Warning() file/format strings (.rodata; also used by CtrlNpc.cpp).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // In-TU action entry points matched to retail (C linkage keeps the plain
 // call reloc names).

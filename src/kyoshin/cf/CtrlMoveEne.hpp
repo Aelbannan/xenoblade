@@ -547,8 +547,6 @@ extern "C" int CPartsChange_ProcessPartyInfo(void* a, void* b);
 extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
 extern "C" void aimMoveTarget(void* self, ml::CVec3* dst, const ml::CVec3* src,
                               int flag);
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 // CtrlMoveEne_CheckKeepMoving call sites:
 // refresh (retail C-ABI names; getAnimModelId is declared in CtrlNpc.hpp).
 // setAnimPosVec is declared in include/kyoshin/cf/CfGameManager.hpp

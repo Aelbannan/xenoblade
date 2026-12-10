@@ -2161,16 +2161,8 @@ extern "C" int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC
     }
 
     f32 dot = v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
-    if (len2A < 0.0f) {
-        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                    (const char*)lbl_eu_80526300);
-    }
-    f32 lenA = (len2A <= 0.0f) ? 0.0f : len2A * nw4r::math::FrSqrt(len2A);
-    if (len2C < 0.0f) {
-        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                    (const char*)lbl_eu_80526300);
-    }
-    f32 lenC = (len2C <= 0.0f) ? 0.0f : len2C * nw4r::math::FrSqrt(len2C);
+    f32 lenA = nw4r::math::FSqrt(len2A);
+    f32 lenC = nw4r::math::FSqrt(len2C);
 
     f32 prod = lenA * lenC;
     if (fabsf(prod) < ml::epsilon) return 0;
@@ -2178,11 +2170,7 @@ extern "C" int CheckViewAngle60(const nw4r::math::VEC3* a, const nw4r::math::VEC
     f32 t = dot / prod;
     if (t < -1.0f) t = -1.0f;
     if (t > 1.0f) t = 1.0f;
-    if (!(t <= 1.0f && t >= -1.0f)) {
-        nw4r::db::Warning((const char*)lbl_eu_805262F0, 0xEF,
-                                    (const char*)lbl_eu_805262C8);
-    }
-    return ((f32)acos(t) * ml::rad2deg) <= 60.0f;
+    return (nw4r::math::AcosRad(t) * ml::rad2deg) <= 60.0f;
 }
 
 extern "C" u16 LookupRelateValue(u16 arg1, u16 arg2) {

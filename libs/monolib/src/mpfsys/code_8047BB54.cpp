@@ -305,8 +305,6 @@ extern f32 lbl_eu_80665880;
 extern f32 lbl_eu_80665884;
 extern f32 sMpfCullHeightScale[2];  // defined in this TU (.sdata, dissolved monolibdata2)
 extern u32* lbl_eu_80665864;
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // --- Target 1: us-8047fb24 ---------------------------------------------------
 // Map-attach entry: tear down the previous state, ask the embedded
@@ -407,13 +405,7 @@ extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
                 if (!(sub->field_0x8 > dist2)) continue;
                 if (dist2 < f24) {
                     if (!(dist2 > f23)) break;
-                    if (!(dist2 >= lbl_eu_8066A864)) {
-                        nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                          lbl_eu_80526300);
-                    }
-                    f32 distance = dist2 <= lbl_eu_8066A864
-                                     ? lbl_eu_8066A864
-                                     : dist2 * nw4r::math::FrSqrt(dist2);
+                    f32 distance = nw4r::math::FSqrt(dist2);
                     u32* slot = &obj->field_0x4[obj->field_0x4[0] *
                                                 (obj->field_0x8 + k +
                                                  view->field_0x0) + 1];
@@ -430,13 +422,7 @@ extern "C" void mpfCullMarkLayers__17UnkClass_8047BB54Fv(void* self, void* ptr,
                 } else {
                     f32 d = sub->field_0x4 - 3.0;
                     if (dist2 > d * d) {
-                        if (!(dist2 >= lbl_eu_8066A864)) {
-                            nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                              lbl_eu_80526300);
-                        }
-                        f32 distance = dist2 <= lbl_eu_8066A864
-                                         ? lbl_eu_8066A864
-                                         : dist2 * nw4r::math::FrSqrt(dist2);
+                        f32 distance = nw4r::math::FSqrt(dist2);
                         u32* slot = &obj->field_0x4[obj->field_0x4[0] *
                                                     (obj->field_0x8 + k +
                                                      view->field_0x0) + 1];

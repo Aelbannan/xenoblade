@@ -300,12 +300,7 @@ void CfCamEvt_Update(CfCamEvent* self) {
     } else if (ang > 1.0f) {
         ang = 1.0f;
     }
-    if (!(ang <= 1.0f && ang >= -1.0f)) {
-        nw4r::db::Warning((const char*)lbl_eu_805262F0, 0xEF,
-                          (const char*)lbl_eu_805262C8);
-    }
-    // acos result is narrowed to f32 before the scaling multiply.
-    if ((f32)acos(ang) * ml::rad2deg < 5.0f) {
+    if (nw4r::math::AcosRad(ang) * ml::rad2deg < 5.0f) {
         self->field_0x290 = 1;
     }
     if (self->field_0x290 > 0 && --self->field_0x290 == 0) {

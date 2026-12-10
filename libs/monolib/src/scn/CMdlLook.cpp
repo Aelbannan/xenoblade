@@ -47,10 +47,6 @@ extern const float lbl_eu_8066B370; // 0.0f
 extern const float lbl_eu_8066B37C; // 0.1f
 
 // Warning message strings (retail .rodata)
-extern const char lbl_eu_805262F0[];
-extern const char lbl_eu_805262C8[];
-extern const char lbl_eu_8052ADB0[];
-extern const char lbl_eu_8052AD88[];
 
 // Stripped retail placeholder symbols need C linkage to emit matching
 // reloc names; noinline keeps MWCC from folding them into syncMdlLookSlots.
@@ -220,11 +216,7 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
                                 if (dotAD > 1.0f) {
                                     dotAD = 1.0f;
                                 }
-                                if (dotAD > 1.0f && dotAD < -1.0f) {
-                                    nw4r::db::Warning(lbl_eu_805262F0, 0xef,
-                                                      lbl_eu_805262C8);
-                                }
-                                ang = acos(dotAD);
+                                ang = nw4r::math::AcosRad(dotAD);
                             }
                             // Flip the rotation sense when the axis opposes the error.
                             f32 sd = crossV.x * axis.x + crossV.y * axis.y + crossV.z * axis.z;
@@ -268,11 +260,7 @@ void aimMdlLook(CMdlLook* look, u8* unkBytes,
                 } else if (t > 1.0f) {
                     t = 1.0f;
                 }
-                if (t > 1.0f && t < -1.0f) {
-                    nw4r::db::Warning(lbl_eu_8052ADB0, 0xe4, lbl_eu_8052AD88);
-                }
-
-                pitchAng = asin(t);
+                pitchAng = nw4r::math::AsinRad(t);
                 f32 cxx = quat.x * xx;
                 f32 cxy = quat.x * yy;
                 f32 cyy = quat.y * yy;

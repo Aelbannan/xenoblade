@@ -1253,12 +1253,7 @@ int CActParamAnim::restartMoveAnim(f32 from, f32 to) {
 // extern "C": retail symbol is the unmangled safeFSqrt.
 extern "C" f32 safeFSqrt(f32 value) {
     // nw4r FSqrt semantics: warn on negative input, then x<=0 ? 0 : x*FrSqrt(x).
-    if (!(value >= 0.0f)) {
-        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                          (const char*)lbl_eu_80526300);
-    }
-    return (value <= 0.0f) ? 0.0f
-                                      : value * nw4r::math::FrSqrt(value);
+    return nw4r::math::FSqrt(value);
 }
 
 
@@ -2042,15 +2037,7 @@ extern "C" void quatFromToVec(Quaternion* out, const Vec* a, const Vec* b) {
     // nw4r FSqrt wrapper inlined: warn on negative input, then
     // x <= 0 ? 0 : x * FrSqrt(x). The expression is re-derived around each
     // call (retail recomputes 2*(1+dot) instead of CSE-ing it).
-    if (!(2.0f * (1.0f + dot) >= 0.0f)) {
-        nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                          (const char*)lbl_eu_80526300);
-    }
-    f32 root =
-        (2.0f * (1.0f + dot) <= 0.0f)
-            ? 0.0f
-            : 2.0f * (1.0f + dot) *
-                  nw4r::math::FrSqrt(2.0f * (1.0f + dot));
+    f32 root = nw4r::math::FSqrt(2.0f * (1.0f + dot));
     f32 scale = 1.0f / root;
     out->x = cross.x * scale;
     out->y = cross.y * scale;
@@ -2376,15 +2363,7 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {
     } else if (dot > 1.0f) {
         dot = 1.0f;
     }
-    int ok = 0;
-    if (dot <= 1.0f && dot >= -1.0f) {
-        ok = 1;
-    }
-    if (ok == 0) {
-        nw4r::db::Warning((const char*)lbl_eu_805262F0, 0xef,
-                          (const char*)lbl_eu_805262C8);
-    }
-    f32 ang = ml::math::abs((f32)acos(dot) * ml::rad2deg);
+    f32 ang = ml::math::abs(nw4r::math::AcosRad(dot) * ml::rad2deg);
     if (ang > 45.0f) return 0;
     if (dirParam != 0 && ang < 0.5f) return 0;
 
@@ -2415,16 +2394,7 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {
             // nw4r FSqrt wrapper inlined: warn on negative input, then
             // x <= 0 ? 0 : x * FrSqrt(x). The expression is re-derived after
             // the warning/FrSqrt calls (retail recomputes EB4*(1+d) 3 times).
-            if (!(2.0f * (1.0f + d) >= 0.0f)) {
-                nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                  (const char*)lbl_eu_80526300);
-            }
-            f32 len = (2.0f * (1.0f + d) <=
-                       0.0f)
-                          ? 0.0f
-                          : 2.0f * (1.0f + d) *
-                                nw4r::math::FrSqrt(2.0f *
-                                                    (1.0f + d));
+            f32 len = nw4r::math::FSqrt(2.0f * (1.0f + d));
             f32 inv = 1.0f / len;
             self->field414 = c.x * inv;
             self->field418 = c.y * inv;
@@ -2441,16 +2411,7 @@ extern "C" int alignAnimQuat(CActParamAnim* self, const ml::CVec3* dirParam) {
             ml::CVec3 c;
             PSVECCrossProduct(ml::CVec3::unitY, *dir, c);
             // nw4r FSqrt wrapper inlined (see the dirParam != 0 branch).
-            if (!(2.0f * (1.0f + d) >= 0.0f)) {
-                nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                  (const char*)lbl_eu_80526300);
-            }
-            f32 len = (2.0f * (1.0f + d) <=
-                       0.0f)
-                          ? 0.0f
-                          : 2.0f * (1.0f + d) *
-                                nw4r::math::FrSqrt(2.0f *
-                                                    (1.0f + d));
+            f32 len = nw4r::math::FSqrt(2.0f * (1.0f + d));
             f32 inv = 1.0f / len;
             q.x = c.x * inv;
             q.y = c.y * inv;

@@ -90,8 +90,6 @@ s32 ScnRes_QuantizeVecSteps(f32* v, f32* outLen, s32 flag, f32 scale);
 void ScnRes_DispatchCrossCb_EEEC();
 
 // nw4r math/db helpers (retail plain symbols; C linkage keeps them unmangled).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Object holding a pointer to the per-entry scale/pair table at 0x4C.
 struct ScnTblObj {
@@ -203,10 +201,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32
             if (distSq >= dy) {
                 continue;
             }
-            if (distSq <= zero) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 inv = (distSq <= zero) ? zero : distSq * nw4r::math::FrSqrt(distSq);
+            f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
             if (a10 != 0) {
                 w->entries[j].field_0x0C += (t1 - scale) * dx;
@@ -240,10 +235,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32
             if (distSq >= dy) {
                 continue;
             }
-            if (distSq <= zero) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 inv = (distSq <= zero) ? zero : distSq * nw4r::math::FrSqrt(distSq);
+            f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
             f32 push = scale * (t1 - scale);
             w->entries[i].field_0x0C += push * dx;
@@ -258,10 +250,7 @@ extern "C" s32 ScnRes_ResolveGroundHeight(ml::CVec3* pos, ml::CVec3* anchor, f32
             if (distSq >= dy) {
                 continue;
             }
-            if (distSq <= zero) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 inv = (distSq <= zero) ? zero : distSq * nw4r::math::FrSqrt(distSq);
+            f32 inv = nw4r::math::FSqrt(distSq);
             f32 scale = eps / inv;
             w->entries[i].field_0x10 += scale * dyy;
             ScnResCrossNotifyFlag = 1;
@@ -793,12 +782,7 @@ s32 ScnRes_ValidateCrossing(s32 idx) {
         slot->x = ref->x;
         slot->z = ref->z;
         f32 mag2 = slot->z * slot->z + slot->x * slot->x;
-        if (mag2 < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 inv = (mag2 > 0.0f)
-                      ? mag2 * nw4r::math::FrSqrt(mag2)
-                      : 0.0f;
+        f32 inv = nw4r::math::FSqrt(mag2);
         f32 scale = 1.0f / inv;
         slot->x *= scale;
         slot->z *= scale;

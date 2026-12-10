@@ -115,10 +115,6 @@ extern const char sFacePaneN02[0x0C];
 extern const char sFacePaneM02[0x0C];
 
 // string/rodata data (Block B)
-extern const char lbl_eu_80526324[]; // const: matches CActParamAnimGame.cpp definition + CfSoundMan.hpp chain
-extern const char lbl_eu_80526300[];  // const char: matches CfSoundMan.hpp chain (u8/char variants broke CMiniMap TU)
-extern const char lbl_eu_805262F0[];
-extern const char lbl_eu_805262C8[];
 extern const u8 sSjisWordTable[];
 extern const u8 sLodCharMap[];
 // Minimap pointer tables: heterogeneous (strings + NULLs); entries are relocs.

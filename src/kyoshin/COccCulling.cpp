@@ -108,14 +108,7 @@ void COccCulling::setFrustum(CCullFrustum* pFrustum){
 
     // nw4r FSqrt inline: warn on out-of-range input, sqrt via FrSqrt, else clamp.
     float maxDistSq = pFrustum->unk128;
-    if(!(maxDistSq >= 0.0f)){
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    if(maxDistSq <= 0.0f){
-        pFrustum->unk128 = maxDistSq * nw4r::math::FrSqrt(maxDistSq);
-    }else{
-        pFrustum->unk128 = 0.0f;
-    }
+    pFrustum->unk128 = nw4r::math::FSqrt(maxDistSq);
 
     // The whole plane build is gated on the low flag bits.
     if(pFrustum->mFlags & CCullFrustum::FLAGS_01){

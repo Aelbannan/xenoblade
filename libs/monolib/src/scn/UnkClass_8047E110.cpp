@@ -71,8 +71,6 @@ struct ScnManagerLayout {
 // pool unify the builtin int->float conversions onto it.
 extern "C" const f32 lbl_eu_8066A890; // box half-size / clearance radius
 // nw4r db Warning rodata strings
-extern const char lbl_eu_80526300[];
-extern const char lbl_eu_80526324[];
 extern const Fe48Table sWalkTableLocator; // walk-table locator block (+0x8 pointer)
 extern u32 sDefaultProbeCallbackRef[3];    // default reference block (defined below)
 // Walk-box waypoint table (3 x 12-byte blocks, initialized on first use by
@@ -1480,10 +1478,7 @@ extern "C" s32 probeWalkerContact__17UnkClass_8047E110Fv(UnkClass_8047E110* self
         }
         return 0;
     }
-    if (dist2 < 1.0f)
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    f32 d2 = dx * dx + dz * dz;
-    f32 len = (d2 > 1.0f) ? d2 * nw4r::math::FrSqrt(d2) : d2;
+    f32 len = nw4r::math::FSqrt(dx * dx + dz * dz);
     f32 inv = lbl_eu_8066A890 / len;
     dx *= inv;
     dz *= inv;

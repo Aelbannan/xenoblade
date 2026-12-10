@@ -1548,3 +1548,17 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   sp+0x8 and copies it to the by-value argument slot at sp+0xc. ScaleColor also `frsp`s the
   intensity while storing the raw f1 to +0x38, which suggests an f64 parameter or a helper.
   `nw4r::ut::Color` reproduces the stack shape but adds EH records (its dtor), and retail has none.
+
+## 2026-12-11 — nw4r math inlines replace hand-expanded asserts (ASINRAD / ACOSRAD / FSQRT)
+
+- Decision: every hand-expanded `AsinRad`/`AcosRad`/`FSqrt` assert block (and the fake per-TU
+  `lbl_eu_*` string externs, once-flags and wrapper functions) is replaced by the real
+  `nw4r::math::*` inline. Retail has exactly one definition of each assert string, so they carry
+  their real names in symbols.txt (`@STRING@FSqrt__Q24nw4r4mathFf[@0]`, AsinRad, AcosRad), and the
+  headers use `#line N "triangular.h"` / `#line 627 "arithmetic.h"` so `__FILE__`/`__LINE__` match retail.
+- Residual: the FSqrt inline's `0.0f` literal now pools in-TU. CScnEnvLgtCtrl (fake shared
+  `kLgtZeroShared`, .sdata2 -184 B, 2 ◇) and CtrlNpc `CtrlNpcSetupMoveAction` (retail borrows
+  lbl_eu_80666698) lost ✓ under `lost:` allowances. CMat34 getRot* are 100% but ◇ on .sdata2 order
+  (retail pool starts with 0.0). Regain by fixing constant order / removing the fake named zeros; never
+  by re-expanding the inline.
+- Gate rule (compare.py): a merge DST inherits SRC's extab False (CSchedule merge).

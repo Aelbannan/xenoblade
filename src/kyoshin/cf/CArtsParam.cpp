@@ -355,8 +355,6 @@ extern "C" int canAIUseArts(void* param, void* actor, int flags) {
 // ---------------------------------------------------------------------------
 // Data imports for checkArtsFull (global scope: MWCC does not mangle these).
 // ---------------------------------------------------------------------------
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];      // warning message
 // The 2^52 / 2^31 int->float magic doubles are no longer referenced here;
 // their retail storage is part of the shared compiler pool.
 extern u16 gmGlobalFlag42;               // current area id
@@ -499,14 +497,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         f27 = vec70[1] - ((f32*)obj->mSub.s41())[4];
                         if (f27 != 0.0f) {
                             f32 len2 = f27 * f27 + f31 * f31;
-                            if (len2 <= 0.0f) {
-                                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                            }
-                            if (f27 * f27 + f31 * f31 <= 0.0f) {
-                                f31 = 0.0f;
-                            } else {
-                                f31 = (f27 * f27 + f31 * f31) * nw4r::math::FrSqrt(f27 * f27 + f31 * f31);
-                            }
+                            f31 = nw4r::math::FSqrt(f27 * f27 + f31 * f31);
                         }
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
                         u8 chainByte = ((u8*)bm2)[0x1AA];

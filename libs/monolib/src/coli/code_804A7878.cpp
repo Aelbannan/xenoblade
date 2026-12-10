@@ -87,8 +87,6 @@ int ColiClipCentreRadius(CColiObject* self);
 extern "C" void __ct__9CColiProcFv(CColiProc* self);
 
 // nw4r FSqrt assert strings (retail .data, shared with other TUs).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Sweep-control record for ColiProcessBoxTree: the +0x00 record count re-bases
 // the 0x14-stride array (sColiCurrentTriangle), +0x04 is the top record index
@@ -772,12 +770,7 @@ int ColiSweepSphere(CColiObject* self) {
     if (rsum * rsum < dist2) return 0;
     f32 pen = rsum;
     if (dist2 != 0.0f) {
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist = dist2 <= 0.0f
-                       ? 0.0f
-                       : dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         pen = rsum - dist;
         f32 inv = 1.0f / dist;
         CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
@@ -866,14 +859,7 @@ int ColiSweepSphereSegment(CColiObject* self) {
     if (diff.y <= partner->field_0x14 && diff.y >= partner->field_0x18) {
         // Sphere centre vertically inside the segment: radial normal.
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            // Predicated definition: retail skips the FrSqrt entirely when
-            // dist2 <= 0 instead of selecting a fallback.
-            f32 dist;
-            if (dist2 > 0.0f)
-                dist = dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             pen = rsum - dist;
             f32 inv = 1.0f / dist;
             n->x = diff.x * inv;
@@ -922,12 +908,7 @@ int ColiSweepSphereSegment(CColiObject* self) {
         // segment surface (base + horizontal normal * radius, y at the
         // near endcap); the sphere must contain it and the contact normal
         // is the (3D) offset from the contact point to the sphere centre.
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist;
-        if (dist2 > 0.0f)
-            dist = dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         f32 inv = 1.0f / dist;
         f32 nx = diff.x * inv;
         f32 nz = diff.z * inv;
@@ -961,12 +942,7 @@ int ColiSweepSphereSegment(CColiObject* self) {
                 }
             }
         } else {
-            if (!(dist2b >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 distb;
-            if (dist2b > 0.0f)
-                distb = dist2b * nw4r::math::FrSqrt(dist2b);
+            f32 distb = nw4r::math::FSqrt(dist2b);
             f32 invb = 1.0f / distb;
             VEC3Scale((VEC3*)&proc->field_0x18, &diff, invb);
             pen = self->field_0x5c - distb;
@@ -1008,12 +984,7 @@ int ColiSweepSegmentSphere(CColiObject* self) {
     if (rsum * rsum < dist2) return 0;
     f32 pen = rsum;
     if (dist2 != 0.0f) {
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist = dist2 <= 0.0f
-                       ? 0.0f
-                       : dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         pen = rsum - dist;
         f32 inv = 1.0f / dist;
         CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
@@ -1254,11 +1225,6 @@ int ColiResolveContacts(CColiObject* self) {
     VEC3* accN = &accNBuf;
     f32 cnt = 0.0f;
     f32 rr = self->field_0x5c * self->field_0x5c;
-    // Warning assert strings cached across the contact loops (retail keeps
-    // their @ha halves in callee-saved registers).
-    const char* warnFile = lbl_eu_80526324;
-    const char* warnFunc = lbl_eu_80526300;
-    bool warnedA = false;
 
     // Pass 1: points collected before this call (old list head saved in
     // field_0x84). Each contact within its own radius is skipped; others
@@ -1273,17 +1239,7 @@ int ColiResolveContacts(CColiObject* self) {
         VEC3* diff = &diffBuf;
         f32 d2 = diff->z * diff->z + diff->y * diff->y + diff->x * diff->x;
         if (!(d2 <= rr)) {
-            if (!(d2 >= 0.0f)) {
-                if (!warnedA) {
-                    nw4r::db::Warning(warnFile, 0x273, warnFunc);
-                    warnedA = true;
-                }
-            }
-            f32 dist;
-            if (d2 > 0.0f)
-                dist = d2 * nw4r::math::FrSqrt(d2);
-            else
-                dist = 0.0f;
+            f32 dist = nw4r::math::FSqrt(d2);
             _VEC3* n = &self->field_0x150[idx];
             if (0.5f < n->y) {
                 // Steep normal: adjust only the y components.
@@ -1307,8 +1263,6 @@ int ColiResolveContacts(CColiObject* self) {
         proc->field_0x24.set(accN->x, accN->y, accN->z);
     }
 
-    bool warnedB = false;
-    bool warnedC = false;
     int j = self->field_0x88;
     while (j < self->field_0x2d4) {
         _VEC3* p = &self->field_0x214[j];
@@ -1324,17 +1278,7 @@ int ColiResolveContacts(CColiObject* self) {
         dir->z = self->field_0x44.z - p->z;
         f32 d2 = dir->x * dir->x + dir->y * dir->y + dir->z * dir->z;
         if (d2 != 0.0f) {
-            if (!(d2 >= 0.0f)) {
-                if (!warnedB) {
-                    nw4r::db::Warning(warnFile, 0x273, warnFunc);
-                    warnedB = true;
-                }
-            }
-            f32 len;
-            if (d2 > 0.0f)
-                len = d2 * nw4r::math::FrSqrt(d2);
-            else
-                len = 0.0f;
+            f32 len = nw4r::math::FSqrt(d2);
             f32 inv = 1.0f / len;
             dir->x *= inv;
             dir->y *= inv;
@@ -1369,16 +1313,7 @@ int ColiResolveContacts(CColiObject* self) {
         if (d2 < rr) {
             f32 len;
             if (d2 != 0.0f) {
-                if (!(d2 >= 0.0f)) {
-                    if (!warnedC) {
-                        nw4r::db::Warning(warnFile, 0x273, warnFunc);
-                        warnedC = true;
-                    }
-                }
-                if (d2 > 0.0f)
-                    len = d2 * nw4r::math::FrSqrt(d2);
-                else
-                    len = 0.0f;
+                len = nw4r::math::FSqrt(d2);
                 f32 inv = 1.0f / len;
                 dir->x *= inv;
                 dir->y *= inv;
@@ -1475,12 +1410,7 @@ int ColiSweepSphereCylinder(CColiObject* self) {
     if (diff.y > self->field_0x60 || diff.y < 0.0f) goto BEYOND;
 
     if (dist2 != 0.0f) {
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist = dist2 <= 0.0f
-                       ? 0.0f
-                       : dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         pen = rsum - dist;
         f32 inv = 1.0f / dist;
         n->x = -diff.x * inv;
@@ -1533,12 +1463,7 @@ BEYOND:
         }
         if (partner->field_0x10 * partner->field_0x10 > dist2) goto AXIS;
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = dist2 <= 0.0f
-                           ? 0.0f
-                           : dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             f32 inv = 1.0f / dist;
             n->x = -diff.x * inv;
             n->z = -diff.z * inv;
@@ -1587,12 +1512,7 @@ NEAR_TAIL:
         // Bit 1 clear: normal pre-scaled by 8066AE54 * sphere radius, then
         // length-normalised (penetration = pre-normalisation length).
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = dist2 <= 0.0f
-                           ? 0.0f
-                           : dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             f32 inv = 1.0f / dist;
             f32 s = 0.2f * (inv * self->field_0x5c);
             n->x = -diff.x * s;
@@ -1637,12 +1557,7 @@ FAR:
     // surface toward the cylinder axis, then check it against the partner
     // radius (sphere-surface contact when inside).
     if (dist2 != 0.0f) {
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist = dist2 <= 0.0f
-                       ? 0.0f
-                       : dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         f32 inv = 1.0f / dist;
         f32 t = inv * self->field_0x5c;
         diff.x = diff.x * t;
@@ -1681,12 +1596,7 @@ FAR:
     f32 dist2b = diff.x * diff.x + diff.y * diff.y + diff.z * diff.z;
     if (partner->field_0x10 * partner->field_0x10 < dist2b) return 0;
     if (dist2b != 0.0f) {
-        if (!(dist2b >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 distb = dist2b <= 0.0f
-                        ? 0.0f
-                        : dist2b * nw4r::math::FrSqrt(dist2b);
+        f32 distb = nw4r::math::FSqrt(dist2b);
         f32 invb = 1.0f / distb;
         n->x = -diff.x * invb;
         n->y = -diff.y * invb;
@@ -1774,12 +1684,7 @@ int ColiSweepClipSegment(CColiObject* self) {
     if (rsum * rsum < dist2) return 0;
     f32 pen = rsum;
     if (dist2 != 0.0f) {
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist = dist2 <= 0.0f
-                       ? 0.0f
-                       : dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         pen = rsum - dist;
         f32 inv = 1.0f / dist;
         CColiObj3C* proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
@@ -1849,13 +1754,8 @@ bool ColiTestSegmentCapsule(CColiObject* self) {
     if (!(dot >= 0.0f)) return false;
     f32 d = dot * dot - (dist2 - r * r);
     if (!(d > 0.0f)) return false;
-    if (!(d >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     f32 sq = 0.0f;
-    if (d > 0.0f) {
-        sq = d * nw4r::math::FrSqrt(d);
-    }
+    sq = nw4r::math::FSqrt(d);
     f32 t = -dot - sq;
     if (t < 0.0f || self->field_0x308 < t) return false;
 
@@ -1929,12 +1829,7 @@ int ColiSweepCylinderClip(CColiObject* self) {
         f32 dx = proc->field_0x0c.x - clipB.x;
         f32 dist2 = dz * dz + dx * dx;
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = dist2 <= 0.0f
-                           ? 0.0f
-                           : dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             f32 inv = 1.0f / dist;
             CColiObj3C* p3 = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
             p3->field_0x18.x = dx * inv;
@@ -2011,12 +1906,7 @@ int ColiSweepCapsulePair(CColiObject* self) {
     f32 t1 = BB * AC - CB * AB;
     f32 disc = t1 * t1 - discBase;
     f32 sq = 0.0f;
-    if (!(disc >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    if (disc > 0.0f) {
-        sq = disc * nw4r::math::FrSqrt(disc);
-    }
+    sq = nw4r::math::FSqrt(disc);
     f32 t = (-t1 - sq) / denom;
     f32 proj = t * CB + AB;
     if (proj < 0.0f) {
@@ -2034,12 +1924,7 @@ int ColiSweepCapsulePair(CColiObject* self) {
         if (c0 >= 0.0f && vn >= 0.0f) return 0;
         f32 d2 = vn * vn - c0;
         f32 sq2 = 0.0f;
-        if (!(d2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        if (d2 > 0.0f) {
-            sq2 = d2 * nw4r::math::FrSqrt(d2);
-        }
+        sq2 = nw4r::math::FSqrt(d2);
         f32 k = -vn - sq2;
         if (k < 0.0f) return 0;
         if (self->field_0x308 < k) return 0;
@@ -2072,12 +1957,7 @@ int ColiSweepCapsulePair(CColiObject* self) {
         if (c0 >= 0.0f && vn >= 0.0f) return 0;
         f32 d2 = vn * vn - c0;
         f32 sq2 = 0.0f;
-        if (!(d2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        if (d2 > 0.0f) {
-            sq2 = d2 * nw4r::math::FrSqrt(d2);
-        }
+        sq2 = nw4r::math::FSqrt(d2);
         f32 k = -vn - sq2;
         if (k < 0.0f) return 0;
         if (self->field_0x308 < k) return 0;
@@ -2968,12 +2848,7 @@ int ColiSweepPointBox(CColiObject* self, const f32* a, const VEC3* b,
         f32 d2 = VEC3Dot(&out, &out);
         if (f * f < d2) return 0;
         if (d2 != 0.0f) {
-            if (!(d2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = d2 <= 0.0f
-                           ? 0.0f
-                           : d2 * nw4r::math::FrSqrt(d2);
+            f32 dist = nw4r::math::FSqrt(d2);
             pen = f - dist;
             VEC3Scale(&out, &out, 1.0f / dist);
         } else {
@@ -3070,13 +2945,7 @@ int ColiCastSegmentSphere(CColiObject* self, const _VEC3* a, const _VEC3* b) {
                 } else {
                     int nonzero = 0.0f != f27;
                     if (f27 != 0.0f) {
-                        if (!(f27 >= 0.0f)) {
-                            nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                              lbl_eu_80526300);
-                        }
-                        f32 dist = f27 <= 0.0f
-                                       ? 0.0f
-                                       : f27 * nw4r::math::FrSqrt(f27);
+                        f32 dist = nw4r::math::FSqrt(f27);
                         f30 = f31 - dist;
                         f32 inv = 1.0f / dist;
                         n->x = v.x * inv;
@@ -3303,12 +3172,7 @@ int ColiSweepSphereBound(CColiObject* self, const VEC3* arg4, f32 f1,
     f32 g = f6 + self->field_0x5c + f1;
     if (g * g < f30) return 0;
     proc = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
-    if (!(f30 >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    f32 dist = f30 <= 0.0f
-                   ? 0.0f
-                   : f30 * nw4r::math::FrSqrt(f30);
+    f32 dist = nw4r::math::FSqrt(f30);
     f32 nx = dx * (1.0f / dist);
     f32 nz = dz * (1.0f / dist);
     f32 scale = -(dist - f29);
@@ -3358,12 +3222,7 @@ int func_804AE388(CColiObject* self, const _VEC3* vec, f32 x, f32 y) {
     if (diff.y <= y && diff.y >= 0.0f) {
         // Sphere centre vertically inside the segment: radial normal.
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = dist2 <= 0.0f
-                           ? 0.0f
-                           : dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             pen = rsum - dist;
             f32 inv = 1.0f / dist;
             n->x = diff.x * inv;
@@ -3416,12 +3275,7 @@ int func_804AE388(CColiObject* self, const _VEC3* vec, f32 x, f32 y) {
         // retail's second return-0 block) and the contact normal is the
         // (3D) offset from the contact point to the sphere centre
         // normalised by its length, with the penetration r minus it.
-        if (!(dist2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 dist = dist2 <= 0.0f
-                       ? 0.0f
-                       : dist2 * nw4r::math::FrSqrt(dist2);
+        f32 dist = nw4r::math::FSqrt(dist2);
         f32 inv = 1.0f / dist;
         f32 nx = diff.x * inv;
         f32 nz = diff.z * inv;
@@ -3456,12 +3310,7 @@ int func_804AE388(CColiObject* self, const _VEC3* vec, f32 x, f32 y) {
                 }
             }
         } else {
-            if (!(dist2b >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 distb = dist2b <= 0.0f
-                            ? 0.0f
-                            : dist2b * nw4r::math::FrSqrt(dist2b);
+            f32 distb = nw4r::math::FSqrt(dist2b);
             f32 invb = 1.0f / distb;
             VEC3Scale((VEC3*)&proc->field_0x18, &diff, invb);
             pen = self->field_0x5c - distb;
@@ -3510,12 +3359,7 @@ int ColiSweepSphereClip(CColiObject* self, const _VEC3* vec, f32 x,
         f32 dx = proc->field_0x0c.x - top.x;
         f32 dist2 = dz * dz + dx * dx;
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = dist2 <= 0.0f
-                           ? 0.0f
-                           : dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             f32 inv = 1.0f / dist;
             CColiObj3C* p3 = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
             p3->field_0x18.x = dx * inv;
@@ -3611,12 +3455,7 @@ int ColiSweepCylinderPair(CColiObject* self, const _VEC3* vec, f32 x,
         f32 dx = cpB.x - proc->field_0x0c.x;
         f32 dist2 = dz * dz + dx * dx;
         if (dist2 != 0.0f) {
-            if (!(dist2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 dist = dist2 <= 0.0f
-                           ? 0.0f
-                           : dist2 * nw4r::math::FrSqrt(dist2);
+            f32 dist = nw4r::math::FSqrt(dist2);
             f32 inv = 1.0f / dist;
             CColiObj3C* p3 = (CColiObj3C*)(uintptr_t)self->field_0x3c_u;
             p3->field_0x18.x = dx * inv;
@@ -4111,15 +3950,8 @@ int ColiClipStripRadius(VEC3* a, VEC3* b, const VEC3* c, const VEC3* d,
     f24v = v0sq * v1v2 - v2v0 * v1v0;
     disc = f24v * f24v - det * f3v;
     if (disc < 0.0f) return 0;
-    if (!(disc >= 0.0f)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
     f32 sq;
-    if (disc > 0.0f) {
-        sq = disc * nw4r::math::FrSqrt(disc);
-    } else {
-        sq = 0.0f;
-    }
+    sq = nw4r::math::FSqrt(disc);
     f32 t = (-f24v - sq) / det;
     f32 proj = t * v2v0 + v1v0;
     if (proj < 0.0f) {

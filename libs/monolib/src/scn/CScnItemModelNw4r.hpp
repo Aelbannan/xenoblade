@@ -702,8 +702,6 @@ extern const float lbl_eu_8066A8FC;   // 1.0f (scnImN4UpdateBounds scale denomin
 
 // nw4r FSqrt assert source-file + message (.data) used by scnImN4UpdateBounds's
 // column-normalize Warning (retail file/line of the inlined FSqrt helper).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Owner memory/nodelist lookup (defined in CScn.cpp): resolve the owner's
 // node at `idx` (-1 = default). scnImN4UpdateXform calls vtable-0x20 on the

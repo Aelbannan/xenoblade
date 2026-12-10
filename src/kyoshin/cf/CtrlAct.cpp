@@ -227,14 +227,7 @@ void cf::CtrlAct::updateActMain() {
         f32 f28 = pos58.y - this->mPlayer->mSub3E9C.getPosition()->f[1];
         if (f28 != 0.0f) {
             f32 mag2 = f28 * f28 + f30 * f30;
-            if (mag2 < 0.0f) {
-                nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                                  (const char*)lbl_eu_80526300);
-            }
-            if (mag2 <= 0.0f) {
-                mag2 = mag2 * nw4r::math::FrSqrt(mag2);
-            }
-            f30 = mag2;
+            f30 = nw4r::math::FSqrt(mag2);
         }
         // Distance from the (blended) anchor to the source; f27 is the
         // clearance margin = mag - scale * (height + radius).

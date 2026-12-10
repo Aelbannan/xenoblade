@@ -2940,29 +2940,17 @@ void CamEvtCheckAimAngles(CfCamEventManager* self) {
             } else if (f31 > 1.0f) {
                 f31 = 1.0f;
             }
-            int ok = 0;
-            if (f31 <= 1.0f && f31 >= -1.0f) ok = 1;
-            if (ok == 0) {
-                Warning(lbl_eu_805262F0, 0xef, lbl_eu_805262C8);
-            }
-
             // Retail only re-validates the second triplet when the first
             // angle EXCEEDS the threshold; r30 clears only when both angles
             // are above it.
-            f32 a1 = acos(f31);
+            f32 a1 = nw4r::math::AcosRad(f31);
             if (a1 > 5.0f * ml::deg2rad) {
                 if (f30 < -1.0f) {
                     f30 = -1.0f;
                 } else if (f30 > 1.0f) {
                     f30 = 1.0f;
                 }
-                int ok2 = 0;
-                if (f30 <= 1.0f && f30 >= -1.0f) ok2 = 1;
-                if (ok2 == 0) {
-                    Warning(lbl_eu_805262F0, 0xef, lbl_eu_805262C8);
-                }
-
-                f32 a2 = acos(f30);
+                f32 a2 = nw4r::math::AcosRad(f30);
                 if (a2 <= 5.0f * ml::deg2rad) {
                     updateResult = 0;
                 }

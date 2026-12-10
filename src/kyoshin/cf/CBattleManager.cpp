@@ -2812,13 +2812,7 @@ extern "C" void initBattleActorState(void* self_, void* actor_, u32 param) {
             f32 dy = hitPos.y - *(f32*)((u8*)q2 + 0x04);
             if (dy != 0.0f) {
                 f32 distSq = power * power + dy * dy;
-                if (distSq < 0.0f) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                                 lbl_eu_80526300);
-                }
-                if (distSq > 0.0f) {
-                    distSq = distSq * nw4r::math::FrSqrt(distSq);
-                }
+                distSq = nw4r::math::FSqrt(distSq);
                 power = distSq;
             }
         }

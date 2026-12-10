@@ -1648,10 +1648,6 @@ extern "C" void makePerspProj__8CGXCacheFv(void* cache, void* proj, f32 a,
 
 extern void* cacheInstance__9CDeviceGX;
 // Warning/Panic string blobs.
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
-extern const char lbl_eu_805262F0[];
-extern const char lbl_eu_805262C8[];
 extern u8 lbl_eu_8052CF10[];
 extern u8 lbl_eu_8052CEF4[];
 extern u8 lbl_eu_8052CF6C[];
@@ -1737,15 +1733,9 @@ void CArrow3D::cbRenderBefore(CScn*) {
         float dy = pos->y - mPosY;
         float dz = pos->z - mPosZ;
         float lenSq = dx * dx + dz * dz;
-        if (lenSq == 0.0f) {
-            nw4r::db::Warning((const char*)lbl_eu_80526324, 0x273,
-                              (const char*)lbl_eu_80526300);
-        }
         // Spherical angles toward the player (fidx units).
         float norm = lenSq;
-        if (lenSq != 0.0f) {
-            norm = lenSq * nw4r::math::FrSqrt(lenSq);
-        }
+        norm = nw4r::math::FSqrt(lenSq);
         float yaw = sArrowAngleScale *
                     nw4r::math::Atan2FIdx(dy, norm); // elevation
         float azim = sArrowAngleScale * nw4r::math::Atan2FIdx(dx, -dz);
@@ -1794,12 +1784,8 @@ void CArrow3D::cbRenderBefore(CScn*) {
         } else if (dot > sMarkStep) {
             dot = sMarkStep;
         }
-        if (dot < loBound || dot > sMarkStep) {
-            nw4r::db::Warning((const char*)lbl_eu_805262F0, 0xef,
-                              (const char*)lbl_eu_805262C8);
-        }
         float pitch = (sMarkTimerLimit * ml::deg2rad) *
-                      nw4r::math::SinFIdx((f32)acos(dot) * sFidxUnitScale);
+                      nw4r::math::SinFIdx(nw4r::math::AcosRad(dot) * sFidxUnitScale);
         if (roll < 0.0f) {
             pitch *= sMarkSlideRate;
         }

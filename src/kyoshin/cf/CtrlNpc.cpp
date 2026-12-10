@@ -635,11 +635,7 @@ void CtrlNpcSetupMoveAction(cf::CtrlNpc* self,
                         reinterpret_cast<const nw4r::math::VEC3*>(posf));
     v.set(*(const ml::CVec3*)&diff);
     f32 len2 = v.x * v.x + v.z * v.z;
-    if (!(len2 >= lbl_eu_80666698)) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    f32 len = (len2 <= lbl_eu_80666698) ? lbl_eu_80666698
-                                        : len2 * nw4r::math::FrSqrt(len2);
+    f32 len = nw4r::math::FSqrt(len2);
     f32 f0 = (lbl_eu_806666B0 * len) / scale;
     f0 = f0 / *reinterpret_cast<const float*>(reinterpret_cast<cf::CfObject*>(self->mField28)->CfObject_getMoveRateScale());
     f32 f1 = f0 < lbl_eu_806666A8 ? lbl_eu_806666A8
@@ -1343,13 +1339,7 @@ int CtrlNpcApproachTarget(cf::CtrlNpc* self) {
         f32 target = self->field_D8;
         if (len2 < 4.0f) {
             // nw4r FSqrt: warn on negative input, else sqrt via FrSqrt.
-            if (!(len2 >= lbl_eu_80666698)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                  lbl_eu_80526300);
-            }
-            f32 len = (len2 <= lbl_eu_80666698)
-                          ? lbl_eu_80666698
-                          : len2 * nw4r::math::FrSqrt(len2);
+            f32 len = nw4r::math::FSqrt(len2);
             // Ease from the current movement speed toward the target,
             // halving the remaining distance correction.
             target = (self->field_D8 - 0.1f) * ((len - 0.2f) / 2.0f) + 0.1f;

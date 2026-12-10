@@ -100,8 +100,6 @@ extern const char lbl_eu_80530F08[];
 extern "C" const mlCVec3 unitY__Q22ml5CVec3;
 
 // Extra string/data labels referenced by the shadow functions.
-extern const char lbl_eu_80526300[];
-extern const char lbl_eu_80526324[];
 extern "C" const float MaruShadow_scaleTable[7];  // per-instance scale table
 
 #include "libs/monolib/src/scn/IScnPolyShadow.hpp"

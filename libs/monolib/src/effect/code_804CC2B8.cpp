@@ -33,8 +33,6 @@ extern "C" void cerandRotateX90Wrapper(Mtx mtx);
 extern "C" void cerandTransposeObjCC(Mtx mtx, const void* obj);
 extern "C" void cerandAimMatrix(Mtx mtx, const u8* obj);
 #include "monolib/math/FloatUtils.hpp"
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Node view used by the quad-render functions (EffFxRenderSceneQuad / EffFxRenderChainStrip):
 // a position matrix at 0x00 and an RGBA color word at 0x30.
@@ -986,11 +984,7 @@ void EffFxUpdateSceneAim(EffectScene* self) {
         angIn.z = lbl_eu_8066B0DC;
         f32 negYaw = -(nw4r::math::Atan2FIdx(diffC.x, -diffC.z) * 0.024543693f);
         f32 sumsq = diffC.z * diffC.z + diffC.x * diffC.x;
-        if (!(sumsq >= lbl_eu_8066B0DC)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 radius =
-            (sumsq > lbl_eu_8066B0DC) ? sumsq * nw4r::math::FrSqrt(sumsq) : lbl_eu_8066B0DC;
+        f32 radius = nw4r::math::FSqrt(sumsq);
         f32 pitch = nw4r::math::Atan2FIdx(diffC.y, radius) * 0.024543693f;
         Mtx rotMtx; // sp+0x1e8
         CERotXMatrix(&rotMtx, pitch, radius);
@@ -1548,10 +1542,7 @@ void EffectScene::EffFxApplySceneMatrix(CFBC8Target* obj, const ml::CMat34* a, V
             col.z = m.m[2][i];
             f32 sumsq = col.y * col.y + col.x * col.x + col.z * col.z;
             if (sumsq == zero) continue;
-            if (sumsq < zero) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 len = (sumsq > zero) ? sumsq * nw4r::math::FrSqrt(sumsq) : zero;
+            f32 len = nw4r::math::FSqrt(sumsq);
             f32 inv = one / len;
             col.x *= inv;
             col.y *= inv;

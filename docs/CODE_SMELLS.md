@@ -11,7 +11,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6959 |
+| extern "C" (total lines) | 6952 |
 | extern "C" declarations (non-lbl_*, imports) | 2890 |
 | extern "C" definitions (forced names) | 1655 |
 | `self`/register-style params | 8043 |
@@ -36,7 +36,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/menu/code_80231950.cpp | 1237 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
 | src/kyoshin/code_800B06A4.cpp | 1167 |
-| src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
+| src/kyoshin/cf/CtrlMovePC.cpp | 1065 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 992 |
 | src/kyoshin/action/CActParamData.cpp | 976 |
 | libs/monolib/src/coli/code_804A7878.cpp | 894 |

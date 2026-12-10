@@ -1170,8 +1170,6 @@ extern const float kLgtSpotFalloff;
 extern const float kLgtRankWeight;
 extern const float kLgtRankThreshold;
 extern const f32 kLgtRankGateValue[2];
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Same-TU helpers (definitions below).
 void scnLgtRankGateLights(CScnEnvLgtCtrl* self, CScnEnvLgtCtrlLgtGate* gate);

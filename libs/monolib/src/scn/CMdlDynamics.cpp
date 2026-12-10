@@ -47,10 +47,6 @@ extern char lbl_eu_80663CC4[4]; // panic format arg (.sdata, sda21, MdlDyn_GetEn
 
 // --- FSqrt-style normalize warnings (MdlDyn_NormalizeMtx) and asin-domain warning
 // --- (MdlDyn_QuatToEuler); rodata strings addressed via lis/addi.
-extern const char lbl_eu_80526324[]; // warning file
-extern const char lbl_eu_80526300[]; // warning message
-extern const char lbl_eu_8052ADB0[]; // asin-domain warning file
-extern const char lbl_eu_8052AD88[]; // asin-domain warning message
 
 // --- Cross-TU math/scene helpers invoked by MdlDyn_Update ---
 extern "C" void noopAnimVec3(nw4r::math::VEC3* p);
@@ -1605,17 +1601,7 @@ s32 MdlDyn_QuatToEuler(const Quaternion* q, nw4r::math::VEC3* out) {
     } else if (s > lbl_eu_8066B3D4) {
         s = lbl_eu_8066B3D4;
     }
-    s32 inDomain = 0;
-    if (s <= lbl_eu_8066B3D4) {
-        inDomain = 1;
-    }
-    if (s >= -1.0f) {
-        inDomain = 1;
-    }
-    if (!inDomain) {
-        nw4r::db::Warning(lbl_eu_8052ADB0, 0xe4, lbl_eu_8052AD88);
-    }
-    f32 pitch = asin(s); // double asin, frsp on assignment
+    f32 pitch = nw4r::math::AsinRad(s);
     out->y = pitch;
     // Only the four products shared by every branch are computed up front;
     // bb/bc/ad live inside the regular branch.
@@ -1694,15 +1680,7 @@ void MdlDyn_NormalizeMtx(nw4r::math::MTX34* m) {
         if (lenSq == lbl_eu_8066B3D0) {
             continue;
         }
-        if (!(lenSq > lbl_eu_8066B3D0)) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
-        f32 len;
-        if (lenSq <= lbl_eu_8066B3D0) {
-            len = lenSq * nw4r::math::FrSqrt(lenSq);
-        } else {
-            len = lbl_eu_8066B3D0;
-        }
+        f32 len = nw4r::math::FSqrt(lenSq);
         f32 inv = lbl_eu_8066B3D4 / len;
         m->m[1][i] = v.y * inv;
         m->m[0][i] = v.x * inv;

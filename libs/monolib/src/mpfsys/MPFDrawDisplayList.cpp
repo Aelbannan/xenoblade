@@ -21,8 +21,6 @@ extern const f64 lbl_eu_8066A808;  // s32->f32 magic
 
 // nw4r diagnostics (retail-named; see UnkClass_80471EC8.cpp).
 
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // Builtin (f32) casts pool TU-local magic doubles; the retail object
 // references the blob pool entries (lbl_eu_8066A7F8 u8/u16, lbl_eu_8066A808
@@ -1306,15 +1304,7 @@ void mpfsys::MPFDrawDisplayList::writeDispList(MPFDispEntryFull* dst, s32* count
                             }
                             // Guard the square root: warn and clamp when the
                             // squared distance went negative.
-                            if (!(f29 >= f31)) {
-                                nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                                             lbl_eu_80526300);
-                            }
-                            f32 sq = f31;
-                            if (!(f29 <= f31)) {
-                                sq = f29 * nw4r::math::FrSqrt(f29);
-                            }
-                            f0 = sq;
+                            f0 = nw4r::math::FSqrt(f29);
                             shade = (s32)(f20 * f25 * (f0 - f26));
                             goto emit;
                         } else {
@@ -1510,17 +1500,7 @@ bool mpfsys::MPFDrawDisplayList::trackGridStep(s32 index, s32 mode, f32 scale) {
     f32 f26 = s32ToF32_a808(spacing, &cvtA);
     f32 sq = f26 * f26;
     f32 dd = f26 * f26 + sq;
-    if (dd < 0.0f) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    f32 norm = 0.0f;
-    sq = f26 * f26;
-    dd = f26 * f26 + sq;
-    if (dd > 0.0f) {
-        f32 inv = nw4r::math::FrSqrt(dd);
-        sq = f26 * f26;
-        norm = (f26 * f26 + sq) * inv;
-    }
+    f32 norm = nw4r::math::FSqrt(dd);
     f32 f27 = norm * 2.0f;
 
     s32 gridDim = ((s32)(scale / f26) + 4) * 2;

@@ -2116,8 +2116,6 @@ namespace math {
 float FrSqrt(float x);
 }
 }
-extern const char lbl_eu_80526300[];
-extern const char lbl_eu_80526324[];
 
 // Simple 3-float vector manipulated by func_800B47A8. Component arithmetic
 // is written as loops so MWCC unrolls and PS-vectorizes into ps_add/ps_sub

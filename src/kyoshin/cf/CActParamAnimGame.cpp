@@ -167,13 +167,8 @@ void applyFallMove(cf::CActParamAnimGame* selfV) {
         }
         // Normalize the horizontal speed into +0x448.
         f32 sp2 = delta.z * delta.z + delta.x * delta.x;
-        if (sp2 < lbl_eu_80666040) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 len = lbl_eu_80666040;
-        if (sp2 > lbl_eu_80666040) {
-            len = sp2 * nw4r::math::FrSqrt(sp2);
-        }
+        len = nw4r::math::FSqrt(sp2);
         self->field448 = len;
         getScnHandle();
         if (ScnData_FwdBC9A0() != 0) {
@@ -247,8 +242,6 @@ s8 sAnimGameQuarterPiInit; // name-guess: one-shot flag for the pi/4 turn-scale 
 f32 sAnimGameYawUpperRad; // name-guess: cached +60 deg * 0.017453292 used as owner-yaw upper bound (runBattleMove)
 f32 sAnimGameYawLowerRad; // name-guess: cached -60 deg * 0.017453292 used as owner-yaw lower bound (runBattleMove)
 f32 sAnimGameQuarterPiRad; // name-guess: cached ml::pi * 0.25 used as turn-scale bound (runBattleMove)
-const char lbl_eu_80526324[];
-const char lbl_eu_80526300[];
 ml::CVec3 zero__Q22ml5CVec3;
 }
 f32 simGetTvFadeConst();
@@ -589,28 +582,19 @@ shared:
                             }
                             f32 len2 = vec19c.x * vec19c.x + vec19c.z * vec19c.z;
                             if (len2 >= 4225.0f) {
-                                if (!(len2 >= 0.0f)) {
-                                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                                }
-                                f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
+                                f32 len = nw4r::math::FSqrt(len2);
                                 f32 inv = 1.0f / len;
                                 vec19c.x *= 48.0f * inv;
                                 vec19c.z *= 48.0f * inv;
                             }
                             if (vec1a8.y <= 0.98f) {
                                 f32 len2b = vec190.x * vec190.x + vec190.z * vec190.z;
-                                if (!(len2b >= 0.0f)) {
-                                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                                }
-                                f32 lenb = len2b <= 0.0f ? 0.0f : len2b * nw4r::math::FrSqrt(len2b);
+                                f32 lenb = nw4r::math::FSqrt(len2b);
                                 f32 invb = 1.0f / lenb;
                                 f32 nvx = vec190.x * invb;
                                 f32 nvz = vec190.z * invb;
                                 f32 len2c = vec1a8.x * vec1a8.x + vec1a8.z * vec1a8.z;
-                                if (!(len2c >= 0.0f)) {
-                                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                                }
-                                f32 lenc = len2c <= 0.0f ? 0.0f : len2c * nw4r::math::FrSqrt(len2c);
+                                f32 lenc = nw4r::math::FSqrt(len2c);
                                 f32 invc = 1.0f / lenc;
                                 f32 dot = nvz * (vec1a8.z * invc) + nvx * (vec1a8.x * invc);
                                 if (dot < 0.0f) dot = -dot;
@@ -866,30 +850,14 @@ next:
         nx = -v.x;
         nz = -v.z;
         f32 len2 = nx * nx + nz * nz;
-        if (!(len2 >= 0.0f)) {
-            nw4r::db::Warning(lbl_eu_80526324, 627, lbl_eu_80526300);
-        }
-        f32 len;
-        if (len2 <= 0.0f) {
-            len = 0.0f;
-        } else {
-            len = len2 * nw4r::math::FrSqrt(len2);
-        }
+        f32 len = nw4r::math::FSqrt(len2);
         if (len > 0.001f) {
             nx *= 1.0f / len;
             nz *= 1.0f / len;
             nx = 0.3f * (nx - dirM.x) + dirM.x;
             nz = 0.3f * (nz - dirM.z) + dirM.z;
             len2 = nx * nx + nz * nz;
-            if (!(len2 >= 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 627, lbl_eu_80526300);
-            }
-            f32 lenb;
-            if (len2 <= 0.0f) {
-                lenb = 0.0f;
-            } else {
-                lenb = len2 * nw4r::math::FrSqrt(len2);
-            }
+            f32 lenb = nw4r::math::FSqrt(len2);
             if (lenb != 0.0f) {
                 nx = nx / lenb;
                 nz = nz / lenb;
@@ -1814,17 +1782,11 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
                     if (len2 != 0.0f) {
                         f32 len2b = move->x * move->x + move->z * move->z;
                         if (len2b != 0.0f) {
-                            if (!(len2 >= 0.0f)) {
-                                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                            }
-                            f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
+                            f32 len = nw4r::math::FSqrt(len2);
                             f32 inv = 1.0f / len;
                             f32 nx = v128.x * inv;
                             f32 nz = v128.z * inv;
-                            if (!(len2b >= 0.0f)) {
-                                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                            }
-                            f32 lenb = len2b <= 0.0f ? 0.0f : len2b * nw4r::math::FrSqrt(len2b);
+                            f32 lenb = nw4r::math::FSqrt(len2b);
                             f32 invb = 1.0f / lenb;
                             f32 dot = nz * (move->z * invb) + nx * (move->x * invb);
                             if (dot > 0.0f) {
@@ -1919,17 +1881,11 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
         if (len2 != 0.0f) {
             f32 len2b = moveV.x * moveV.x + moveV.z * moveV.z;
             if (len2b != 0.0f) {
-                if (!(len2 >= 0.0f)) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
-                f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
+                f32 len = nw4r::math::FSqrt(len2);
                 f32 inv = 1.0f / len;
                 f32 nx = v104.x * inv;
                 f32 nz = v104.z * inv;
-                if (!(len2b >= 0.0f)) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
-                f32 lenb = len2b <= 0.0f ? 0.0f : len2b * nw4r::math::FrSqrt(len2b);
+                f32 lenb = nw4r::math::FSqrt(len2b);
                 f32 invb = 1.0f / lenb;
                 f32 dot = nz * (moveV.z * invb) + nx * (moveV.x * invb);
                 if (dot > 0.0f) {
@@ -2039,10 +1995,7 @@ int cf::CActParamAnimGame::steerForObsts(ml::CVec3* pos, ml::CVec3* move) {
             if (len2 < 0.1024f) {
                 f30v = -0.3f;
             } else {
-                if (!(len2 >= 0.0f)) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
-                f32 len = len2 <= 0.0f ? 0.0f : len2 * nw4r::math::FrSqrt(len2);
+                f32 len = nw4r::math::FSqrt(len2);
                 f30v = -len;
                 if (field0C & 0x200000) f30v *= 2.0f;
             }

@@ -829,8 +829,6 @@ extern u32 sMoveImplEffectCooldown;
 class CScn;  // monolib scene (canonical decl: cf/object/CfObjectMove.hpp)
 
 extern const f32 lbl_eu_80666C9C;
-extern const char lbl_eu_8052ADB0[]; // nw4r::db::Warning source file
-extern const char lbl_eu_8052AD88[]; // nw4r::db::Warning message
 
 namespace nw4r {
 namespace db {

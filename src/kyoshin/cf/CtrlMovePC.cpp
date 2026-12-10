@@ -1061,20 +1061,14 @@ int movePcUpdateApproach(cf::CCtrlMovePC* self) {
                 } else if (f4Cb & 0x00100000u) {
                     f32 th = 2.0f + speed;
                     if (dist2 < th * th) {
-                        if (dist2 < 0.0f) {
-                            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                        }
-                        f32 inv = (dist2 > 0.0f) ? dist2 * nw4r::math::FrSqrt(dist2) : 0.0f;
+                        f32 inv = nw4r::math::FSqrt(dist2);
                         spd = 0.30000001192092896f * (inv / th) + 0.10000000149011612f;
                     }
                 }
             } else {
                 self->mFlags4C |= 0x4u;
                 if (dist2 > 64.0f) {
-                    if (dist2 < 0.0f) {
-                        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                    }
-                    f32 inv = (dist2 <= 0.0f) ? dist2 * nw4r::math::FrSqrt(dist2) : 0.0f;
+                    f32 inv = nw4r::math::FSqrt(dist2);
                     spd = 0.10000000149011612f * (inv - 8.0f) + 1.0f;
                     self->mFloatParam2 = 0.25f;
                     if (spd > 1.5f) {
@@ -1876,15 +1870,8 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
                 k = slopeK;
                 slopeK = 1.0f;
             }
-            if (dist < 0.0f) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
             f32 inv;
-            if (dist > 0.0f) {
-                inv = dist * nw4r::math::FrSqrt(dist);
-            } else {
-                inv = 0.0f;
-            }
+            inv = nw4r::math::FSqrt(dist);
             if (inv * k < slopeK * ml::math::abs(dGoal.y)) {
                 // Slope case: climb straight up the surface toward the goal.
                 int hit = 1;
@@ -1959,15 +1946,8 @@ int movePcSteerToGoal(cf::CCtrlMovePC* self) {
         self->mVec90.x = facing.x * (-work.y);
         self->mVec90.z = facing.z * (-work.y);
         dist = work.x * work.x + work.z * work.z;
-        if (dist < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-        }
         f32 inv2;
-        if (dist > 0.0f) {
-            inv2 = dist * nw4r::math::FrSqrt(dist);
-        } else {
-            inv2 = 0.0f;
-        }
+        inv2 = nw4r::math::FSqrt(dist);
         f32 dot = work.x * right.x + work.z * right.z;
         if (dot >= 0.0f) {
             inv2 = -inv2;
@@ -2016,14 +1996,7 @@ int movePcUpdateFollow(cf::CCtrlMovePC* self) {
                                     reinterpret_cast<nw4r::math::VEC3*>(pp2),
                                     reinterpret_cast<nw4r::math::VEC3*>(op));
                 f32 e2 = pd->x * pd->x + pd->y * pd->y + pd->z * pd->z;
-                if (e2 < self->mDistFC * self->mDistFC) {
-                    nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
-
-                bestLen = 0.0f;
-                if (e2 > 0.0f) {
-                    bestLen = e2 * nw4r::math::FrSqrt(e2);
-                }
+                bestLen = nw4r::math::FSqrt(e2);
                 if (bestLen != 0.0f) {
                     ml::CVec3 tmp;
                     nw4r::math::VEC3Scale(reinterpret_cast<nw4r::math::VEC3*>(&tmp),

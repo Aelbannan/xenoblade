@@ -274,8 +274,6 @@ struct EnumRotMtx33 {
 
 // nw4r db warning strings used by __ct__800FBA18's non-finite distance guard
 // (file string, line 0x273, format string).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 // .bss probe-offset table written by probePartnerSegment (12 floats).
 extern float gCfEnumListProbeOffsets[12];

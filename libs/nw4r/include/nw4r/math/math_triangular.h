@@ -98,7 +98,7 @@ inline void SinCosRad(f32* pSin, f32* pCos, f32 rad) {
  inline f32 AsinRad(f32 x){
     bool inRange = x <= 1.0f && x >= -1.0f;
 
-#line 228
+#line 228 "triangular.h"
     NW4R_DB_ASSERT_WARN(inRange, "AsinRad: Input is out of the domain.");
 
     return std::asin(x);
@@ -113,7 +113,7 @@ inline void SinCosRad(f32* pSin, f32* pCos, f32 rad) {
  inline f32 AcosRad(f32 x){
     bool inRange = x <= 1.0f && x >= -1.0f;
 
-#line 239
+#line 239 "triangular.h"
     NW4R_DB_ASSERT_WARN(inRange, "AcosRad: Input is out of the domain.");
 
     return std::acos(x);

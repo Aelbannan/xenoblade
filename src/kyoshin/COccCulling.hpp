@@ -7,8 +7,6 @@
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 // nw4r db Warning() file/message rodata strings (retail .data).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 //Some type of view frustum?
 struct CCullFrustum{
     enum Flags{

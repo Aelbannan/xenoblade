@@ -492,9 +492,5 @@ int ScnData_FwdBC9A0();
 extern float lbl_eu_8066AF20;
 
 // nw4r debug strings used by the FSqrt-style assert (file/msg pair).
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 // nw4r acos-domain assert strings (alignAnimQuat, line 0xef).
-extern const char lbl_eu_805262F0[];
-extern const char lbl_eu_805262C8[];
 

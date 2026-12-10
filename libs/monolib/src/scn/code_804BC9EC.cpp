@@ -5,6 +5,7 @@
 #include <monolib/scn/code_804BC9EC.hpp>
 #include <revolution/GX.h>
 #include <revolution/MTX.h>
+#include <nw4r/math/math_arithmetic.h>
 namespace nw4r {
 namespace math { f32 FrSqrt(f32 x); }
 namespace db { void Warning(const char*, int, const char*, ...); }
@@ -112,8 +113,6 @@ extern const f32 lbl_eu_80663AD4;  // 20.0f (pass-B/C cull margin) // 1/3
 // extern const f32 255.0f; // 255.0f
 
 // String constants for warning
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 extern u32 lbl_eu_80665968[2];
 extern u8 lbl_eu_8065F418[0x10];
@@ -345,15 +344,7 @@ extern "C" void Coli_RenderChunks(Mtx modelMtx, u8* viewData, u8* renderParams) 
             t2 = dx2 * dx2 + dy2 * dy2 + dz2 * dz2;
             if (t2 > radiusSq) radiusSq = t2;
 
-            if (!(radiusSq > 0.0f || radiusSq == 0.0f)) {
-                nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-            }
-            f32 radius;
-            if (radiusSq == 0.0f || radiusSq < 0.0f) {
-                radius = 0.0f;
-            } else {
-                radius = radiusSq * nw4r::math::FrSqrt(radiusSq);
-            }
+            f32 radius = nw4r::math::FSqrt(radiusSq);
 
             f32 dcamX = CAMX - cen.x, dcamY = CAMY - cen.y, dcamZ = CAMZ - cen.z;
             f32 dist2 = dcamX * dcamX + dcamY * dcamY + dcamZ * dcamZ;

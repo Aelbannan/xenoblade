@@ -923,8 +923,6 @@ extern "C" void attachAnim(CAnimPlayerRef* self, CAnim* anim) {
 
 // The FSqrt warning strings live in CActParamAnim's retail .data pool; local
 // string literals here would add a new .rodata section to this TU.
-extern const char lbl_eu_80526324[];
-extern const char lbl_eu_80526300[];
 
 namespace nw4r {
 namespace math {
@@ -955,15 +953,8 @@ extern "C" bool getAnimRotMtx(CAnimPlayerRef* self, nw4r::math::MTX34* out) {
                 mat[4 + i] = p->m[1][i];
                 mat[8 + i] = p->m[2][i];
             } else {
-                if (!(mag >= 0.0f)) {
-nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-                }
                 f32 len;
-                if (mag > 0.0f) {
-                    len = mag * nw4r::math::FrSqrt(mag);
-                } else {
-                    len = 0.0f;
-                }
+                len = nw4r::math::FSqrt(mag);
                 nw4r::math::VEC3Scale(col, col, 1.0f / len);
                 mat[i] = col.x;
                 mat[4 + i] = col.y;

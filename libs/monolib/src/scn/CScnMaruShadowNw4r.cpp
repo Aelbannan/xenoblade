@@ -460,14 +460,7 @@ void MaruShadowDrawQuad(CScnMaruShadowNw4r* self, ShadowCtx* ctx, float f1, floa
     }
 
     float lenSq = up.x * up.x + up.z * up.z;
-    if (lenSq <= 0.0f) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    float len = 0.0f;
-    if (lenSq > 0.0f) {
-        float inv = nw4r::math::FrSqrt(lenSq);
-        len = lenSq * inv;
-    }
+    float len = nw4r::math::FSqrt(lenSq);
 
     float ang1 = nw4r::math::Atan2FIdx(up.y, 0.0f) * 0.024543693f;
     float ang2 = nw4r::math::Atan2FIdx(up.x, ang1) * 0.024543693f;
@@ -545,13 +538,8 @@ void MaruShadowDrawBillboard(CScnMaruShadowNw4r* shadow, ShadowCtx* ctx, float s
     ShadowMtx rotPitch;
 
     float lenSq = dir->x * dir->x + dir->z * dir->z;
-    if (lenSq <= 0.0f) {
-        nw4r::db::Warning(lbl_eu_80526324, 0x273, lbl_eu_80526300);
-    }
-    if (lenSq > 0.0f) {
-        // len scoped inside the guard: dies before the matrix builds, so it
-        // never claims a callee-saved FP register.
-        float len = lenSq * nw4r::math::FrSqrt(lenSq);
+    {
+        float len = nw4r::math::FSqrt(lenSq);
         angPitch = nw4r::math::Atan2FIdx(dir->y, len) * 0.024543693f;
         angYaw = nw4r::math::Atan2FIdx(dir->x, dir->z) * 0.024543693f;
     }

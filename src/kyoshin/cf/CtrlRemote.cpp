@@ -412,17 +412,9 @@ void cf::CtrlRemote::decideAction()
             f32 a2 = nw4r::math::Atan2FIdx(f31, f30);
             mField8 = a2 * 0.024543693f;
         }
-        if (f31 * f31 + f30 * f30 < 0.0f) {
-            nw4r::db::Warning(lbl_eu_80526324, 0x273,
-                                        lbl_eu_80526300);
-        }
         f32 d2 = f31 * f31 + f30 * f30;
         f32 dist;
-        if (d2 > 0.0f) {
-            dist = d2 * nw4r::math::FrSqrt(d2);
-        } else {
-            dist = 0.0f;
-        }
+        dist = nw4r::math::FSqrt(d2);
         if (dist > 1.0f) {
             dist = 1.0f;
         }

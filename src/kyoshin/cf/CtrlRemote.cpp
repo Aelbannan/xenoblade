@@ -1287,15 +1287,15 @@ void cf::CtrlRemote::artsWindowDispatch()
 {
     // Declaration order drives MWCC's saved-GPR assignment
     // (fd=r26, sub=r27, bmFlag=r28, mode=r29 in retail).
-    Fd44State* fd;
+    int bmFlag;
     CtrlSub3ED4Remote* sub;
-    u32 bmFlag;
+    Fd44State* fd;
     int mode;
     u32 mask;
     cf::CVisionSub* ea;
+    CtrlRemoteSub374View* obj374;
     s32 page;
     u32 gateVal;
-    CtrlRemoteSub374View* obj374;
     CtrlRemoteCmd20 prm;
 
     sub = reinterpret_cast<CtrlSub3ED4Remote*>(player()->mSub3ED4);
@@ -1353,8 +1353,9 @@ void cf::CtrlRemote::artsWindowDispatch()
         }
     }
 
-    gateVal = *player()->mField4->vf30();
-    if (testActorStatus(player(), &gateVal, 0xA) != 0) {
+    CtrlPlayerObj* pl = player();
+    gateVal = *pl->mField4->vf30();
+    if (testActorStatus(pl, &gateVal, 0xA) != 0) {
         return;
     }
 
@@ -1804,37 +1805,41 @@ u32* CtrlRemote_FetchSharedBufPtr()
 // Control-index -> (word pointer, type, sub-index) mapper. The four ranges
 // (bits, nibbles, bytes, bit-planes) live in successive regions of the shared
 // buffer; each entry's sub-index and element size select the word and mask.
-// Locals are ordered so MWCC keeps the scaled offset live in r4/r0 exactly as
-// retail does.
+// Each arm forms the word pointer before storing the type (retail colours the
+// address ahead of the type constant).
 u32* CtrlRemote_MapDataIndex(u32* buffer, s32 index, s32* typeOut, s32* idxOut)
 {
 	s32 v;
 
 	if ((u32)index <= 0x1F) {
 		*idxOut = 0;
+		buffer = &buffer[index];
 		*typeOut = 4;
-		return &buffer[index];
+		return buffer;
 	}
 
 	v = index - 0x20;
 	if ((u32)v <= 0x1FF) {
 		*idxOut = v;
+		buffer = &buffer[v / 2 + 0x20];
 		*typeOut = 3;
-		return &buffer[v / 2 + 0x20];
+		return buffer;
 	}
 
 	v = index - 0x220;
 	if ((u32)v <= 0x7FF) {
 		*idxOut = v;
+		buffer = &buffer[v / 4 + 0x120];
 		*typeOut = 2;
-		return &buffer[v / 4 + 0x120];
+		return buffer;
 	}
 
 	v = index - 0xA20;
 	if ((u32)v <= 0x2CAF) {
 		*idxOut = v;
+		buffer = &buffer[v / 32 + 0x320];
 		*typeOut = 1;
-		return &buffer[v / 32 + 0x320];
+		return buffer;
 	}
 
 	*idxOut = 0;

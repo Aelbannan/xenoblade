@@ -1455,3 +1455,18 @@ dtors / resetBattleState. Landed the MWCC_PATTERNS noauto recipe instead: unit f
 helpers emitEvent/installSlot/distLE/actorDelta/talentBit/talentEmitSpecial/IsValidPtr/BattleStateCheck),
 and calcBattleDamage reads `CBattleManager::spInstance` directly (retail keeps a global, non-inline
 `getInstance`, so it cannot be both emitted and inlined). Table: 63 → 64 ✓, no other row changed.
+
+## Open MWCC idiom: double cntlzw bool normalisation (2026-12-10)
+
+Retail `CtrlPad::updateAim` (and `CtrlRemote::decideAction`, `func_800DCB54`, `updateBattleAction`,
+`CfObjectMove_resetMoveTarget`, `checkArtsFull`, ...) test pad/flag queries as
+`and r0,r0,rM; cntlzw; srwi 5; cntlzw; srwi. 5` — a value normalised to bool twice before the branch.
+Tried under Wii/1.1 with the CtrlPc unit flags (`-inline noauto -ipa file`): `(x&m)!=0`, `!!(x&m)`,
+implicit u32->bool return, `!((x&m)==0)`, `!off(m)` with nested bool inlines, `bool r=...; if (r)` —
+all fold to `neg/or/srwi.` or a single `cntlzw/srwi.`. Pad queries currently sit in
+`CtrlPc::isHeld/isPressed/isShortPressed/isLongHeld` (CtrlPc.hpp). Crack this once and the same
+shape should fall in all the listed functions.
+
+Related: `CtrlPc::updateInput` / `CtrlRemote::decideAction` reload `mField3F60->mField4EC` for
+`|= 0x10` right after testing `& 0x10` (retail does not CSE the load); our source CSEs it
+(-4 bytes). Bitfield store and a local copy did not change it.

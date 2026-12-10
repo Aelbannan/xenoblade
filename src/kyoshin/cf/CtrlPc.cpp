@@ -52,12 +52,11 @@ cf::CtrlPad::CtrlPad(void* owner, int arg) : CtrlRemote(owner, 0) {
 // Routes the pad state through the sub-objects, applies target-lock flags,
 // and computes the facing angle toward the locked target.
 void cf::CtrlPad::updateAim() {
-    u32 v1, v2, v3, v4;
-    u32 mask;
+    u32 v1, v2, v3;
     int lock;
-    int flag28;
-    int flag27;
-    int flag26;
+    int unlock;
+    int aimOn;
+    int aimOff;
     UnkClass_800821F8View* gmSub;
     CtrlVoiceHandle* vh;
     CtrlPlayerObj* p;
@@ -77,32 +76,29 @@ void cf::CtrlPad::updateAim() {
         return;
     }
     lock = 0;
-    flag28 = 0;
-    flag27 = 0;
-    flag26 = 0;
+    unlock = 0;
+    aimOn = 0;
+    aimOff = 0;
     player()->mSub3ED4->vf10(0x400, 1);
-    mask = getPadConfigEntry(0x12);
-    if ((getActivePad()->mHeldButtonFlags & mask) != 0) {
-        if (vh == 0) {
-            flag28 = 1;
-        } else if ((getActivePad()->mHeldButtonFlags & 3) == 0) {
-            flag28 = 1;
-        } else if ((getActivePad()->mLongHoldButtonFlags & getPadConfigEntry(0x12)) != 0) {
+    if (isHeld(getPadConfigEntry(0x12))) {
+        if (vh == 0 || isHeld(3)) {
+            unlock = 1;
+        } else if (isLongHeld(getPadConfigEntry(0x12))) {
             lock = 1;
         }
     } else if ((gmSub->mField4 & 0x10) != 0) {
-        flag28 = 1;
+        unlock = 1;
     }
-    // Clear the lock-on request when its mask bit is not set.
-    if ((getActivePad()->mHeldButtonFlags & getPadConfigEntry(0x10)) == 0) {
+    // Clear the lock-on request when its button is released.
+    if (!isHeld(getPadConfigEntry(0x10))) {
         player()->mSub3ED4->vf11(0x2000);
     }
-    if (flag28 != 0) {
+    if (unlock != 0) {
         player()->mSub3ED4->vf10(0x2000, 1);
         if ((gmSub->mField4 & 0x10) != 0) {
             cfCam_andcUnk04(gmSub, 0x10);
             if (player()->mSub3ED4->vf14(0x400) == 0) {
-                flag26 = 1;
+                aimOff = 1;
             }
         }
     }
@@ -110,27 +106,27 @@ void cf::CtrlPad::updateAim() {
         if ((gmSub->mField4 & 0x10) == 0) {
             if (player()->mSub3ED4->vf14(0x2000) == 0) {
                 cfCam_setClear04(gmSub, 0x10, 1);
-                flag27 = 1;
+                aimOn = 1;
             }
         }
     }
     if ((gmSub->mField4 & 0x10) != 0) {
         gmSub->vf09(vh->vf41());
     }
-    if ((getActivePad()->mShortPressButtonFlags & getPadConfigEntry(0x13)) != 0) {
+    if (isShortPressed(getPadConfigEntry(0x13))) {
         cfCam_setClear04(gmSub, 0x20, 1);
     }
     cfCam_setClear04(gmSub, 3, player()->mSub3ED4->vf14(0x400) == 0);
-    if ((getActivePad()->mPressedButtonFlags & getPadConfigEntry(0x14)) != 0) {
-        v4 = player()->mSub3ED4->vf14(0x1000);
-        if (v4 != 0) {
-            flag26 = 1;
+    if (isPressed(getPadConfigEntry(0x14))) {
+        int on = player()->mSub3ED4->vf14(0x1000);
+        if (on != 0) {
+            aimOff = 1;
         }
-        if (v4 == 0) {
-            flag27 = 1;
+        if (on == 0) {
+            aimOn = 1;
         }
     }
-    // Facing-angle sync: aim the player at the active voice/talk source.
+    // Facing-angle sync: aim the player at the lock-on target.
     if (player()->mSub3ED4->vf14(0x1000) != 0) {
         if (vh != 0) {
             CVoicePos* p1 = player()->mSub3E9C.getPosition();
@@ -142,21 +138,21 @@ void cf::CtrlPad::updateAim() {
             ml::CVec3 d = diff;
             mField10 = 0.0245436926f * nw4r::math::Atan2FIdx(d.x, d.z);
         } else {
-            flag26 = 1;
+            aimOff = 1;
         }
     }
     p = player();
     v3 = *p->mField4->vf30();
     if (testActorStatus(p, &v3, 3) != 0) {
-        flag26 = 1;
-        flag27 = 0;
+        aimOff = 1;
+        aimOn = 0;
     }
-    if (flag27 != 0) {
+    if (aimOn != 0) {
         if (player()->mSub3ED4->vf14(0x1000) == 0) {
             player()->mSub3ED4->vf10(0x1000, 1);
         }
     }
-    if (flag26 != 0) {
+    if (aimOff != 0) {
         if (player()->mSub3ED4->vf14(0x1000) != 0) {
             player()->mSub3ED4->vf11(0x1000);
         }

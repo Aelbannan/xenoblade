@@ -322,7 +322,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
     int any = (chk1 | chk2) != 0;
     int dd = CfObjectPc_refreshGauge(this, any);
     if ((any | dd) != 0) {
-        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x35)) {
+        if (this->CBattleState_isStatusActive(0x35)) {
             reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_clearStatusId(0x35);
         }
     } else {
@@ -336,20 +336,20 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
         }
         // Busy with any listed action -> clear action 0x35; idle -> install it.
         if (count != 0 ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x65) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x66) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x67) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x67) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x69) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6a) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6b) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6c) ||
-            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6d)) {
-            if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x35)) {
+            this->CBattleState_isStatusActive(0x65) ||
+            this->CBattleState_isStatusActive(0x66) ||
+            this->CBattleState_isStatusActive(0x67) ||
+            this->CBattleState_isStatusActive(0x67) ||
+            this->CBattleState_isStatusActive(0x69) ||
+            this->CBattleState_isStatusActive(0x6a) ||
+            this->CBattleState_isStatusActive(0x6b) ||
+            this->CBattleState_isStatusActive(0x6c) ||
+            this->CBattleState_isStatusActive(0x6d)) {
+            if (this->CBattleState_isStatusActive(0x35)) {
                 reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_clearStatusId(0x35);
             }
         } else {
-            if (!((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x35)) {
+            if (!this->CBattleState_isStatusActive(0x35)) {
                 reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_setBattleParam(0x35);
             }
         }

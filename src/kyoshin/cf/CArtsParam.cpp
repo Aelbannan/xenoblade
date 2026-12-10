@@ -369,7 +369,6 @@ extern u16 gmGlobalFlag42;               // current area id
 // names at these call sites drift until the headers are updated).
 extern int getEffectBankByte();
 extern int IdTable_GetSum(void* self, int id, void* out);
-extern "C" cf::CBattleStateEntry* lookupBattleStatusEntry(void* self, unsigned int id);
 extern void* appendObjectById(void* list, int index);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
@@ -473,7 +472,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             }
                         }
                         if (!(p->unk78 & 2)) {
-                            cf::CBattleStateEntry* entry = lookupBattleStatusEntry((u8*)obj + 8, 0x95);
+                            cf::CBattleStateEntry* entry = ((cf::CBattleState*)((u8*)obj + 8))->CBattleState_lookupStatusEntry(0x95);
                             if (entry != 0) {
                                 splashKind = 1;
                                 f30 = (f32)entry->unk10 * ml::deg2rad;

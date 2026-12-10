@@ -304,7 +304,6 @@ extern "C" int IdTable_GetSum(void*, int, void*);
 // Retail C wrapper (this += 0x18, tail-call): the actor is forwarded in r4 as
 // the Chain_FindOrCreateActor key.
 extern "C" bool CChain_chkActorList(void* chain, cf::CfObjectActor* actor);
-extern "C" void* findTopBattleStatusEntry(void*, u32);
 int isBattleEventKind1(int);
 int classifyBattleCommand(int);
 int isBattleEventKind3(int);
@@ -3172,7 +3171,7 @@ if (CChain_HasMemberEntry(&((cf::CBattleManager*)self)->mChain, (CChainBattleObj
         s32 flag = 0;
 
             if (((cf::CBattleState*)(&enemy->statusBase))->CBattleState_isStatusActive(0xCE) && (move->field_78 & 0x800)) {
-                cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)findTopBattleStatusEntry(&enemy->statusBase, 0xCE);
+                cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)((cf::CBattleState*)(&enemy->statusBase))->CBattleState_findTopStatusEntry(0xCE);
                 s32 val = arts->getArtsFlagByte();
                 if (entry->unk10 >= val) flag = 1;
             }
@@ -3228,7 +3227,7 @@ void handleBattleMoveEvent(void* mgr, void* attacker, void* enemyArg, void* arg4
         s32 flag = 0;
 
         if (((cf::CBattleState*)(&enemy->statusBase))->CBattleState_isStatusActive(0xCE) && (move->field_78 & 0x800)) {
-            cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)findTopBattleStatusEntry(&enemy->statusBase, 0xCE);
+            cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)((cf::CBattleState*)(&enemy->statusBase))->CBattleState_findTopStatusEntry(0xCE);
             s32 val = arts->getArtsFlagByte();
             if (entry->unk10 >= val) flag = 1;
         }
@@ -3946,7 +3945,7 @@ void func_800DCB54(void* self, void* attacker, void* target,
         // --- 0x800DE5F8: 0xCE reaction block ---
         if (((cf::CBattleState*)(tgtB + 8))->CBattleState_isStatusActive(0xCE)) {
             if (move->field_78 & 0x800) {
-                cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)findTopBattleStatusEntry(tgtB + 8, 0xCE);
+                cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)((cf::CBattleState*)(tgtB + 8))->CBattleState_findTopStatusEntry(0xCE);
                 if ((s32)(u32)entry->unk10 >= artsSubGetMax(sub)) {
                     move->field_54 = 1.0f;
                     move->field_74 |= 0x80002000;
@@ -4408,7 +4407,7 @@ void func_800DCB54(void* self, void* attacker, void* target,
 
             if (((cf::CBattleState*)(tgtB + 8))->CBattleState_isStatusActive(0xCE)) {
                 if (move->field_78 & 0x800) {
-                    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)findTopBattleStatusEntry(tgtB + 8, 0xCE);
+                    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)((cf::CBattleState*)(tgtB + 8))->CBattleState_findTopStatusEntry(0xCE);
                     if ((s32)(u32)entry->unk10 >= artsSubGetMax(sub)) {
                         move->field_54 = 1.0f;
                         move->field_74 |= 0x80002000;
@@ -5840,7 +5839,7 @@ void dispatchBattleMove(void* self, void* actor, void* target, void* move) {
                     }
                 }
                 if (keep && ((local.field_74 & 1) || (local.field_78 & 0x100))) {
-                    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)findTopBattleStatusEntry((u8*)victim + 8, 0xCE);
+                    cf::CBattleStateEntry* entry = (cf::CBattleStateEntry*)((cf::CBattleState*)((u8*)victim + 8))->CBattleState_findTopStatusEntry(0xCE);
                     if (entry->unk2C != local.field_80) {      // 0x800E3548
                         ((cf::CBattleState*)((u8*)victim + 8))->CBattleState_applyEventEntry((cf::CBattleStateEntry*)entry);
                     }
@@ -5879,7 +5878,7 @@ void updateBattleAction(cf::CBattleManager* self, cf::CfObjectActor* attackerIn,
     // ---- 0xCE "reaction" block ----
     if (((cf::CBattleState*)((u8*)target + 8))->CBattleState_isStatusActive(0xCE) &&
         (move->field_78 & 0x00000800) && !(move->field_74 & 0x00002000)) {
-        cf::CBattleStateEntry* sub2 = (cf::CBattleStateEntry*)findTopBattleStatusEntry((u8*)target + 8, 0xCE);
+        cf::CBattleStateEntry* sub2 = (cf::CBattleStateEntry*)((cf::CBattleState*)((u8*)target + 8))->CBattleState_findTopStatusEntry(0xCE);
         if ((u32)sub2->unk10 >= (u32)artsSubGetMax(sub)) {
             move->field_54 = 1.0f;
             move->field_5C = 1.0f;
@@ -8084,7 +8083,7 @@ s32 emitBattleMoveEvents(void* mgr /*r24*/, void* actorA /*r25*/, void* actorB /
     if (((cf::CBattleState*)((u8*)actorB + 8))->CBattleState_isStatusActive(206) != nullptr) {
         if (stat != nullptr && (stat->mFlagsArray[1].flags & 0x800)) {
             if (isBattleStatusKind1(evt->cmd)) {
-                cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findTopBattleStatusEntry((u8*)actorB + 8, 206);
+                cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)((cf::CBattleState*)((u8*)actorB + 8))->CBattleState_findTopStatusEntry(206);
                 if ((u32)e->unk10 >= (u32)artsSubGetMax(subObj)) {
                     stat->mFlagsArray[0].flags |= 0x80002000;
                     goto fail_10;
@@ -8898,7 +8897,7 @@ extern "C" s32 func_800EC918(void* self, void* pc, void* accessor, void* event, 
     if (((cf::CBattleState*)((&acc->subObject)))->CBattleState_isStatusActive(0xCE)) {
         if (tgt != nullptr && (tgt->field_78 & 0x1000)) {
             if (isBattleStatusKind1(evt->eventType)) {
-                cf::CBattleStateEntry* entryCE = (cf::CBattleStateEntry*)findTopBattleStatusEntry((&acc->subObject), 0xCE);
+                cf::CBattleStateEntry* entryCE = (cf::CBattleStateEntry*)((cf::CBattleState*)((&acc->subObject)))->CBattleState_findTopStatusEntry(0xCE);
                 if (entryCE != nullptr && artsData != nullptr) {
                     s32 artsVal = ((cf::CObjectState*)artsData)->checkStateFlags(0);
                     s32 entryVal = entryCE->unk10;

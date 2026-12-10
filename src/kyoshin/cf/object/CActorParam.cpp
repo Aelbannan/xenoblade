@@ -48,7 +48,6 @@ struct F175ElemB : F175ElemBase { u32 tail84; };
 // isGlobalCamFlagSet__Fi: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
 extern "C" void SysWinLog_ScanDeviceOwners(void*);
 // findBattleStatusEntry: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
-extern "C" int countBattleStatusEntries(void*, int);
 int classifyBattleCommand(int);
 int isBattleEventKind3(int); // battle-state status-id classifier (CBattleState.cpp)
 bool isBattleStatusValid(unsigned int);
@@ -784,7 +783,7 @@ unk28_done:
                     a += (int)((float)d->unk10 / 100.0f * this->CActorParam_getDamageScale());
                 }
                 a += b;
-                int cl = countBattleStatusEntries(reinterpret_cast<cf::CBattleState*>(this), 0x69);
+                int cl = this->CBattleState_countStatusEntries(0x69);
                 if (cl < 0) cl = 0;
                 else if (cl > 3) cl = 3;
                 double rate = 0.15 * (double)cl;
@@ -803,7 +802,7 @@ unk28_done:
                 if (this->CActorParam_isBattleLocked()) break;
                 if (this->CActorParam_getHp() == this->CActorParam_getDamageScale()) break;
                 int a = e->unk10 + (int)((float)e->unk14 / 100.0f * this->CActorParam_getDamageScale());
-                int cl = countBattleStatusEntries(reinterpret_cast<cf::CBattleState*>(this), 0x69);
+                int cl = this->CBattleState_countStatusEntries(0x69);
                 if (cl < 0) cl = 0;
                 else if (cl > 3) cl = 3;
                 double rate = 0.15 * (double)cl;
@@ -2349,7 +2348,7 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
                 // no unk7C decay for these actor states
             } else {
                 u32 t2 = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F;
-                if (t2 != 0x18 && !((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xF)) {
+                if (t2 != 0x18 && !this->CBattleState_isStatusActive(0xF)) {
                     switch (p->unk48) {
                     case 0xD5: case 0x11E: case 0x107: case 0xFA:
                         if (p->unk7C > f26) {
@@ -2366,8 +2365,8 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
                     }
                 }
             }
-            if (!((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xF) && !((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC) &&
-                !((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xF6)) {
+            if (!this->CBattleState_isStatusActive(0xF) && !this->CBattleState_isStatusActive(0xC) &&
+                !this->CBattleState_isStatusActive(0xF6)) {
                 switch (p->unk48) {
                 case 0xD5: case 0x11E: case 0x107: case 0xFA:
                     if (p->unk80 > f26) {
@@ -2407,9 +2406,9 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
     }
     float cur = 1.0f;
     float max = 0.0f;
-    if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x98) != 0) {
-        cur = 1.0f + (float)(u32)*(u32*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x98) + 0x10) / 100.0f;
-        max = 0.0f + (float)(u32)*(s16*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x98) + 0x14);
+    if (this->CBattleState_isStatusActive(0x98) != 0) {
+        cur = 1.0f + (float)(u32)*(u32*)((u8*)this->CBattleState_findStatusEntry(0x98) + 0x10) / 100.0f;
+        max = 0.0f + (float)(u32)*(s16*)((u8*)this->CBattleState_findStatusEntry(0x98) + 0x14);
     }
     if (tgt->field_0x78 & 0x40000000) {
         if (this->CBattleState_getOwner() != NULL) {
@@ -2417,8 +2416,8 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
             if (o1->unk64 & 2) {
                 cf::CfObjectActor* o2 = (cf::CfObjectActor*)this->CBattleState_getOwner();
                 if (o2->unk8C_3 == 5) {
-                    if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC9) != 0) {
-                        cur = cur * (1.0f - (float)(u32)*(u32*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xC9) + 0x10) / 100.0f);
+                    if (this->CBattleState_isStatusActive(0xC9) != 0) {
+                        cur = cur * (1.0f - (float)(u32)*(u32*)((u8*)this->CBattleState_findStatusEntry(0xC9) + 0x10) / 100.0f);
                     }
                 }
             }
@@ -2431,8 +2430,8 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
         }
     } else {
         this->CActorParam_addArtsGauge((float)this->unk1629 * cur + max);
-        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC8) != 0) {
-            this->CActorParam_addArtsGauge((float)(u32)*(u32*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xC8) + 0x10));
+        if (this->CBattleState_isStatusActive(0xC8) != 0) {
+            this->CActorParam_addArtsGauge((float)(u32)*(u32*)((u8*)this->CBattleState_findStatusEntry(0xC8) + 0x10));
         }
     }
 }

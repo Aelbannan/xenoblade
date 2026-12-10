@@ -1976,14 +1976,14 @@ static int countBattleEntries(cf::CBattleState* self, u32 id) {
     return count;
 }
 
-extern "C" int countBattleStatusEntries(cf::CBattleState* self, u32 id) {
+int cf::CBattleState::CBattleState_countStatusEntries(u32 id) {
     int count;
 
     if (id >= 0x12f) {
         return 0;
     }
 
-    count = countBattleEntries(self, id);
+    count = countBattleEntries(this, id);
     return count;
 }
 
@@ -2007,12 +2007,12 @@ cf::CBattleStateEntry* cf::CBattleState::CBattleState_findStatusEntry(u32 id) {
     }
     return 0;
 }
-extern "C" cf::CBattleStateEntry* lookupBattleStatusEntry(cf::CBattleState* self, unsigned int id) {
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_lookupStatusEntry(u32 id) {
     if (id >= 0x12f) {
         return 0;
     }
 
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)self;
+    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)this;
     for (unsigned int i = 0; i < 0x68; i++) {
         if (v->entries[i].unk0C == id) {
             return &v->entries[i];
@@ -2026,7 +2026,7 @@ extern "C" cf::CBattleStateEntry* lookupBattleStatusEntry(cf::CBattleState* self
 // no match also returns 0. Retail keeps the scan as an mtctr/bdnz loop
 // (26 groups x 4 entries) with the return recomputed from the running
 // index (mulli/add/addi -- same convention as findBattleStatusEntry).
-extern "C" cf::CBattleStateEntry* findTopBattleStatusEntry(cf::CBattleState* self, unsigned int id) {
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_findTopStatusEntry(u32 id) {
     int best;
     unsigned int i;
 
@@ -2035,7 +2035,7 @@ extern "C" cf::CBattleStateEntry* findTopBattleStatusEntry(cf::CBattleState* sel
     }
 
     best = -1;
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)self;
+    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)this;
     for (i = 0; i < 0x68; i++) {
         if (v->entries[i].unk0C == id) {
             if (best >= 0) {

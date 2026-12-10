@@ -31,7 +31,7 @@ extern "C" f32 lbl_eu_8066B0D8;
 extern "C" const u8 sEffectPosPalette0[];
 extern "C" const u8 sEffectPosPalette1[];
 extern "C" void* Scn_FindCamItem(void* src, int index);
-extern "C" u32 lbl_eu_8065FC18[];
+extern "C" u32 gEffectSystem[];
 extern "C" s32 sCachedZMode;
 extern "C" s32 sCachedTevMode;
 extern "C" s32 sCachedMatColor;

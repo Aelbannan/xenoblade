@@ -251,7 +251,7 @@ void MenuSnd_StopAllSlots_89C88(void);
 void CCharVoiceMan_FlushAll(void);
 float scaleByGlobal(float val);
 
-extern u32 lbl_eu_8065FC18[];
+extern u32 gEffectSystem[];
 
 // ===== typified split1 retail data (wave6) =====
 // .rodata: filter triple + class name in ONE struct (MWCC 8-packs separate
@@ -855,7 +855,7 @@ void setCrystalPosEntry(
 // jingle (0x79/0x7a/0x7b) and either latches "awaiting confirm" (+0x2dd0 = 1)
 // or rolls the RNG gate to start the next round: phase flag from the battle
 // mode check, rand31()%128 vs threshold at +0x2dd3, then swaps in the success
-// arc entry (lbl_eu_8065FC18), stops the old sound object and starts a new
+// arc entry (gEffectSystem), stops the old sound object and starts a new
 // one through the file-state machine, releases both slot substructs
 // (0x25 release), plays 0x7c/0x7d and re-enters the state machine at 3.
 void MakeCrystal_FinishRound(CModelDispMakeCrystal* self)
@@ -885,7 +885,7 @@ void MakeCrystal_FinishRound(CModelDispMakeCrystal* self)
     if ((s8)(rv - q * 128) > (int)(phase + base[0x2dd3])) return;
         base[0xbdd] = 5;
         playUISound(0x96);
-        void* arc = &lbl_eu_8065FC18[0];
+        void* arc = &gEffectSystem[0];
         if (arc != nullptr) {
             if (*reinterpret_cast<u32*>(base + 0x14) != 0) {
                 schedClearFlag15Update(*reinterpret_cast<void**>(base + 0x14));
@@ -2535,7 +2535,7 @@ void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self)
         CDeviceVI::waitForDrawDone();
         closeFileHandle(reinterpret_cast<CFileHandle**>(base + 0x18));
         closeFileHandle(reinterpret_cast<CFileHandle**>(base + 0x24));
-        void* arc = &lbl_eu_8065FC18[0];
+        void* arc = &gEffectSystem[0];
         if (arc != nullptr) {
             // Release the file-state machine's object references.
             if (*reinterpret_cast<u32*>(base + 0x10) != 0) {
@@ -2705,7 +2705,7 @@ void MakeCrystal_SetupDispBuffers(CModelDispMakeCrystal* self)
         *reinterpret_cast<u32*>(o2 + 0xc) = *reinterpret_cast<u32*>(s2 + 0x0);
         *reinterpret_cast<u32*>(o2 + 0x10) = *reinterpret_cast<u32*>(s2 + 0x4);
         *reinterpret_cast<u32*>(o2 + 0x14) = *reinterpret_cast<u32*>(s2 + 0x8);
-        void* arc = &lbl_eu_8065FC18[0];
+        void* arc = &gEffectSystem[0];
         if (arc != nullptr) {
             void* e = EffRoot_AddSchedReq(arc, *reinterpret_cast<void**>(base + 0x1c),
                                     *reinterpret_cast<void**>(base + 0xc), 0, 1, 1);
@@ -2968,7 +2968,7 @@ bool CModelDispMakeCrystal::OnFileEvent(CEventFile* ev)
         // Single named pointer introduced early: MWCC splits the @ha/@l
         // pair around the pending stores and folds the null test into
         // the @l addic.
-        void* arc = &lbl_eu_8065FC18[0];
+        void* arc = &gEffectSystem[0];
         *reinterpret_cast<void**>(reinterpret_cast<u8*>(f18) + 4) = 0;
         *reinterpret_cast<void**>(base + 0x1c) = nxt;
         if (arc != nullptr) EffSched_LookupA(arc);

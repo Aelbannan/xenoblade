@@ -504,7 +504,7 @@ void createEffect_(cf::CfObjectEff* self) {
     if (!valid) return;
     void* bdat = CfRes_findEntryById(source, self->mField70);
     if (bdat == 0) bdat = CfRes_findKypEntryA(source);
-    if (bdat != 0 && lbl_eu_8065FC18 != 0) {
+    if (bdat != 0 && gEffectSystem != 0) {
         // Drop dead partner objects before creating the effect.
         if (self->mField9C != 0 && lookupWorkAtAddr(self->mField9C) == 0) {
             self->mField9C = 0;
@@ -526,7 +526,7 @@ void createEffect_(cf::CfObjectEff* self) {
         if (mgr == 0) mgr = (void*)CfRes_getD80Flag();
         if (self->mCount8C != 0) {
             self->mChildEff = static_cast<cf::CfObjectEffChild*>(
-                EffRoot_AddSchedReq(lbl_eu_8065FC18, bdat, mgr, self->mCount8C - 1, work, 0));
+                EffRoot_AddSchedReq(gEffectSystem, bdat, mgr, self->mCount8C - 1, work, 0));
         }
         self->mField98 = static_cast<u8*>(bdat);
         if (self->mChildEff != 0) {

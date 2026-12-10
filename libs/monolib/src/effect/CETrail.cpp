@@ -27,7 +27,7 @@ struct CETrailHeapInfo {
     u32 m_00;
     mtl::ALLOC_HANDLE m_handle; // 0x4
 };
-extern u32 lbl_eu_8065FC18[];
+extern u32 gEffectSystem[];
 
 
 void* __construct_new_array(void* block, void (*ctor)(void*), void (*dtor)(void*), u32 size, u32 count);
@@ -72,7 +72,7 @@ struct Node2Control {
 // Target 2: allocate a (count*4 mock) float table and fill it with a 4-term
 // cubic basis across t in [start,end) stepping by end/count.
 extern "C" f32* EffFxAllocCubicTable(void* this_, s32 count) {
-    MemManGlob* mg = (MemManGlob*)lbl_eu_8065FC18;
+    MemManGlob* mg = (MemManGlob*)gEffectSystem;
     u32 max = mtl::MemManager::getMaxAllocSize((mtl::ALLOC_HANDLE)mg->field_0x04);
     u32 req = (u32)count << 4;
     f32* buf;
@@ -321,7 +321,7 @@ extern "C" void* __dt__804D6C60(CETrail* t, u32 count, s16 segCount, void* linkA
     }
 
     // MemManager handle is re-read from the global at every use (never cached).
-    void* block = mtl::MemManager::allocate_array(count * 0x24 + 0x10, *(u32*)&lbl_eu_8065FC18[1]);
+    void* block = mtl::MemManager::allocate_array(count * 0x24 + 0x10, *(u32*)&gEffectSystem[1]);
     t->m_list = (CETrailNode*)__construct_new_array(block, (void (*)(void*))TrailNode_Init, nullptr, 0x24, count);
 
     for (u32 i = 0; i < count; i++) {
@@ -365,9 +365,9 @@ extern "C" void* __dt__804D6C60(CETrail* t, u32 count, s16 segCount, void* linkA
 
     u32 need = ((u32)segCount * 0x1C) * (count * 2);
     CETrailVertex* verts;
-    if (need <= mtl::MemManager::getMaxAllocSize(*(u32*)&lbl_eu_8065FC18[1])) {
+    if (need <= mtl::MemManager::getMaxAllocSize(*(u32*)&gEffectSystem[1])) {
         u32 n2 = segCount * count * 2;
-        void* block2 = mtl::MemManager::allocate_array(n2 * 0x1C + 0x10, *(u32*)&lbl_eu_8065FC18[1]);
+        void* block2 = mtl::MemManager::allocate_array(n2 * 0x1C + 0x10, *(u32*)&gEffectSystem[1]);
         verts = (CETrailVertex*)__construct_new_array(block2, (void (*)(void*))EffFxEmptyStub, nullptr, 0x1C, n2);
     } else {
         verts = nullptr;

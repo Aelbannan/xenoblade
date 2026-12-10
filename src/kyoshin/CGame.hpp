@@ -18,10 +18,9 @@ public:
     virtual ~CGame();
     static CGame* getInstance();
     static bool isEventReady();
-    static void recreateGame();
+    static void initGameState();
     // Compat aliases for external callers not yet renamed
     static bool getGameState() { return isEventReady(); }
-    static void initGameState() { recreateGame(); }
     static void setTaskManagerUpdateCount(u32 count);
     virtual void wkUpdate();
     virtual void wkRender();

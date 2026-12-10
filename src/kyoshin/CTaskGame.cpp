@@ -631,10 +631,8 @@ void CTaskGame_nandCallback(u32 mode, u32 a, u32 b, u32 c) {
         return CTaskGame_setFlag1000000(inst, b);
     }
 }
-extern "C" void initGameState__5CGameFv();
-
 void CTaskGame_callCGameInit() {
-    initGameState__5CGameFv();
+    CGame::initGameState();
 }
 // Object pointed to by CTaskGame::unkF0 has a flag byte at offset 0xE9
 // (CTaskGame_moveAfterSave sets it to 1; CTaskGame_moveLoadCaption clears it).

@@ -278,7 +278,7 @@ extern u32 equipFilterTriple[];
 extern char lbl_eu_80507FF8[];
 // Effect-singleton manager object (array forces @ha/@l at the call sites in
 // OnFileEvent / ModelDispEquip_ResetDisplay).
-extern u32 lbl_eu_8065FC18[];
+extern u32 gEffectSystem[];
 // 3-word anim-id table read by ModelDispEquip_TickAnim: the random sign (-1/0/+1)
 // indexes the array, so the middle entry sits at the label (sdata2 -> @sda21).
 // Declared as [2] (8 bytes) so MWCC keeps it small-data eligible and emits

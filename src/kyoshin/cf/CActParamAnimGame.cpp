@@ -1146,12 +1146,11 @@ bool cf::CActParamAnimGame::checkHeightBelow() {
     return false;
 }
 
-bool stepAnimState__13CActParamAnimFv(void* self);
-bool checkNotFalling__Q22cf17CActParamAnimGame(void* self) {
-    if (((cf::CActParamAnimGame*)self)->field4EC & 2) {
-        return false;
+int cf::CActParamAnimGame::stepAnimState(u32 param) {
+    if (field4EC & 2) {
+        return 0;
     }
-    return stepAnimState__13CActParamAnimFv(self);
+    return CActParamAnim::stepAnimState(param);
 }
 
 // Clears the +0x4EC bit-12 (0x80000) flag and notifies the linked region.

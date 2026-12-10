@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6952 |
-| extern "C" declarations (non-lbl_*, imports) | 2890 |
+| extern "C" (total lines) | 6951 |
+| extern "C" declarations (non-lbl_*, imports) | 2889 |
 | extern "C" definitions (forced names) | 1655 |
-| `self`/register-style params | 8043 |
-| `void*` (params + locals) | 5975 |
+| `self`/register-style params | 8039 |
+| `void*` (params + locals) | 5973 |
 | raw pointer offset arithmetic | 1488 |
 | deref-through-cast arithmetic | 300 |
 | inline asm / `register` | 103 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4216 | 539136 |
-| accepted but dirty | 3616 | 551920 |
-| accepted, body unlocated | 3679 | 312272 |
+| **clean** | 4218 | 539408 |
+| accepted but dirty | 3613 | 551620 |
+| accepted, body unlocated | 3680 | 312300 |
 
 - Clean TUs (every target clean): **71** / 665
 
@@ -58,10 +58,10 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2193 |
-| void* | 1350 |
+| self | 2191 |
+| void* | 1348 |
 | extC-def | 1031 |
-| extC-decl | 239 |
+| extC-decl | 238 |
 | goto | 212 |
 | ptr-arith | 157 |
 | deref-arith | 41 |
@@ -426,7 +426,7 @@ Top TUs by view debt:
 | src/kyoshin/CSystemWindow.cpp | 2 | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTagProcessor.cpp | 1 | 5 | 10 | 11 | 9 | 1 | 0 | 0 | 8 | 0 | 0 | 0 | 9 | 1 |
 | src/kyoshin/CTalkWindow.cpp | 0 | 1 | 5 | 3 | 0 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CTaskGame.cpp | 6 | 4 | 135 | 14 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 4 | 0 |
+| src/kyoshin/CTaskGame.cpp | 5 | 4 | 135 | 14 | 0 | 0 | 0 | 0 | 14 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/CTaskGameEff.cpp | 3 | 2 | 15 | 22 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 4 |
 | src/kyoshin/CTaskGameEvt.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CTaskGamePic.cpp | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -441,7 +441,7 @@ Top TUs by view debt:
 | src/kyoshin/CUIWindowManager.cpp | 13 | 23 | 21 | 19 | 0 | 0 | 0 | 0 | 101 | 0 | 0 | 0 | 37 | 27 |
 | src/kyoshin/action/CActParamAnim.cpp | 2 | 74 | 117 | 21 | 1 | 1 | 0 | 0 | 5 | 0 | 0 | 0 | 4 | 0 |
 | src/kyoshin/action/CActParamData.cpp | 0 | 2 | 239 | 237 | 7 | 7 | 0 | 0 | 61 | 0 | 0 | 0 | 21 | 11 |
-| src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 66 | 15 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
+| src/kyoshin/cf/CActParamAnimGame.cpp | 36 | 1 | 62 | 13 | 6 | 4 | 0 | 0 | 21 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/cf/CArtsParam.cpp | 2 | 8 | 12 | 30 | 14 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 19 | 3 |
 | src/kyoshin/cf/CBattleManager.cpp | 76 | 8 | 277 | 301 | 122 | 43 | 0 | 0 | 130 | 0 | 0 | 0 | 123 | 11 |
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 1 | 13 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3657,7 +3657,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/CTaskGame.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 6,
+  "extern_c_nonlbl_decl": 5,
   "extern_c_nonlbl_def": 4,
   "goto_count": 14,
   "init_side_effect": 0,
@@ -3825,8 +3825,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 6,
   "ptr_sites": 6,
   "schedule_pragma": 0,
-  "self_params": 66,
-  "void_ptr": 15
+  "self_params": 62,
+  "void_ptr": 13
  },
  "src/kyoshin/cf/CArtsParam.cpp": {
   "asm_insn_shim": 0,

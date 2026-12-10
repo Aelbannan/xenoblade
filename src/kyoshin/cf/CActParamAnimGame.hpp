@@ -66,7 +66,7 @@ public:
     int steerForObsts(ml::CVec3* pos, ml::CVec3* move);
     void aimAtActorPos();
     void syncYawToLink();
-    void checkNotFalling();
+    virtual int stepAnimState(u32 param);
     // Retail vtable +0xD0/+0xDC override the CActParamAnim base slots
     // isAnimChainActive/isAnimBlendActive (base decl at CActParamAnim.hpp:413).
     virtual bool isAnimChainActive();

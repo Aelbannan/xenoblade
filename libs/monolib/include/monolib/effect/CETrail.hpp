@@ -2,7 +2,7 @@
 
 #include <types.h>
 
-// Effect-system singleton head (lbl_eu_8065FC18): the allocation handle
+// Effect-system singleton head (gEffectSystem): the allocation handle
 // sits at +0x4.
 struct MemManGlob {
     u32 field_0x00;

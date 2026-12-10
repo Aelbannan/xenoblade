@@ -158,6 +158,6 @@ extern "C" bool getStaticFileData__14CLibStaticDataFPCcP16StaticDataHandlePUl(
 
 // Globals
 extern "C" {
-    extern u32 lbl_eu_8065FC18[];    // effect-singleton manager object (array forces @ha/@l)
+    extern u32 gEffectSystem[];    // effect-singleton manager object (array forces @ha/@l)
     extern const char lbl_eu_80503800[]; // "EFFMonochrome\0MonoRGB\0"
 }

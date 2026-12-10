@@ -2634,7 +2634,7 @@ extern "C" void CfRes_cacheEffectBase(int unused, ResInfoEntry* self) {
     if (self->field_0x10 == 0) {
         void* r = self->field_0x2C->getResourceBase(self, 0);
         if (r != 0) {
-            u32* fc18 = lbl_eu_8065FC18;
+            u32* fc18 = gEffectSystem;
             if (fc18 != 0) {
                 self->field_0x10 = (u32)r;
                 EffSched_LookupA(fc18, r);

@@ -75,7 +75,7 @@ bool CGame::isEventReady() {
     return isEventPending() == 0;
 }
 
-void CGame::recreateGame() {
+void CGame::initGameState() {
     if (spInstance == nullptr) {
         GameMain();
     } else if (CGameRestart::spInstance == nullptr) {

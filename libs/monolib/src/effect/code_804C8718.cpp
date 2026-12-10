@@ -20,7 +20,7 @@ void SchedList_StepBoth(f32);
 extern "C" void sinit_804CC2B4(void) {}
 
 // ---------------------------------------------------------------------------
-// Effect-manager singleton (lbl_eu_8065FC18) partial layout. The retail class
+// Effect-manager singleton (gEffectSystem) partial layout. The retail class
 // is anonymous (plain C free functions), so unknown fields keep field_0xNN
 // names. Only fields touched by the targets below are declared.
 // ---------------------------------------------------------------------------

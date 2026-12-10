@@ -74,10 +74,10 @@ struct SLDispatch {
 // with the mem-manager allocation handle at +2 / +4. Defined in another TU;
 // incomplete-array extern keeps MWCC from choosing sda21 (retail uses lis+@l
 // far addressing - see MWCC_CASES §1a).
-extern u16 lbl_eu_8065FC18[];
+extern u16 gEffectSystem[];
 
 static u32 slAllocHandle(void) {
-    return *(u32*)&lbl_eu_8065FC18[2];
+    return *(u32*)&gEffectSystem[2];
 }
 
 // Compiler-generated ScheduleList ctor installs both vptrs; only the node
@@ -436,7 +436,7 @@ void SchedList_FindBoth(u32 x) {
 void SchedList_RouteAddReq(u32 p0, u32 p1, u32 p2, u32 p3, u32 p4, u32 p5) {
     SLList* list;
     u32 use54 = 0;
-    if (((lbl_eu_8065FC18[0] >> 12) & 1) != 0 && p4 == 0) {
+    if (((gEffectSystem[0] >> 12) & 1) != 0 && p4 == 0) {
         use54 = 1;
     }
     list = use54 ? sAlternateScheduleList : sMainScheduleList;

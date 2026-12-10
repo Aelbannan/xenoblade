@@ -26509,7 +26509,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CActParamAnimGame::checkNotFalling",
-      "symbol": "checkNotFalling__Q22cf17CActParamAnimGame",
+      "symbol": "stepAnimState__Q22cf17CActParamAnimGameFUl",
       "address": "0x8005DD54",
       "size": "0x1C",
       "unit": "kyoshin/cf/CActParamAnimGame",

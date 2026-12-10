@@ -2333,7 +2333,7 @@ void cf::CfGameManager::func_8007D84C() {
     CfResPcFileHost_clear(unkAC);
     gmResetSubMgrs();
     gmCallInit1954();
-    void* resetObject = lbl_eu_8065FC18;
+    void* resetObject = gEffectSystem;
     if (resetObject != 0) {
         EffSys_Init4F9C(resetObject);
     }
@@ -2350,7 +2350,7 @@ void cf::CfGameManager::func_8007D84C() {
     cf::CfMapEffectManager::setGlobalFloat(lbl_eu_80667700);
 }
 
-void* cf::CfGameManager::getResetDataPtr() { return lbl_eu_8065FC18; }
+void* cf::CfGameManager::getResetDataPtr() { return gEffectSystem; }
 
 extern "C" bool loadBdatTableCache__Q22cf13CfGameManagerFv(cf::CfGameManager* manager,
                                                        u32 first, u32 second) {

@@ -172,8 +172,8 @@ void CTaskGameEff::Init() {
     mMemAlloc = (u32)mtl::MemManager::allocate_head(mtl::MemManager::getHandleMEM1(),
                                                      (u32)size, 0x20);
     void* size2 = EffSys_GetConstBase();
-    EffSys_Startup(lbl_eu_8065FC18, (void*)mMemAlloc, size2);
-    EffSys_InitScene(lbl_eu_8065FC18, mScene, 1);
+    EffSys_Startup(gEffectSystem, (void*)mMemAlloc, size2);
+    EffSys_InitScene(gEffectSystem, mScene, 1);
 
     // Register render callbacks. Retail re-evaluates the null-guard at each
     // call site via the two-statement guard idiom.
@@ -227,7 +227,7 @@ void CTaskGameEff::Term() {
     Scn_CallUnk8C_V7(mScene, cb54, 8);
 
     mScene->removeRenderCB(&field_0x70);
-    EffSys_Teardown(&lbl_eu_8065FC18[0]);
+    EffSys_Teardown(&gEffectSystem[0]);
 
     if (mMemAlloc != 0) {
         mtl::MemManager::deallocate((void*)mMemAlloc);
@@ -238,6 +238,16 @@ void CTaskGameEff::Term() {
 
 
 
+// Per-frame effect drive: bit 0x2 of field_0x68 (set by setEffectEnabled)
+// freezes the effect clock at 0; otherwise it advances by field_0x6C.
+void CTaskGameEff::Move() {
+    if (field_0x68 & 0x2) {
+        EffSys_DriveRandom(gEffectSystem, 0.0f);
+    } else {
+        EffSys_DriveRandom(gEffectSystem, field_0x6C);
+    }
+}
+
 // setEffectEnabled: toggle the effect singleton's visibility. Non-zero `enable`
 // uses the default effect time constant (lbl_eu_80665D94) and sets bit 0x2 of
 // field_0x68; zero uses the per-instance field_0x6C time and clears the bit.
@@ -245,7 +255,7 @@ void setEffectEnabled(u32 enable) {
     CTaskGameEff* gTask = spGameEffTask;
     if (gTask == nullptr) return;
     f32 time = (enable != 0) ? 0.0f : gTask->field_0x6C;
-    EffSys_DriveRandom(lbl_eu_8065FC18, time);
+    EffSys_DriveRandom(gEffectSystem, time);
     gTask = spGameEffTask;
     if (enable != 0) {
         gTask->field_0x68 |= 0x2;
@@ -255,11 +265,11 @@ void setEffectEnabled(u32 enable) {
 }
 
 __declspec(noinline) void CTaskGameEff::cbRenderBefore() {
-    EffSys_StepSchedules(lbl_eu_8065FC18);
+    EffSys_StepSchedules(gEffectSystem);
 }
 
 // runEffectPassA: flush GX state, fold this->mActive into bit 11 (0x800) of the
-// effect-singleton flag word at lbl_eu_8065FC18, run the per-frame effect
+// effect-singleton flag word at gEffectSystem, run the per-frame effect
 // update pass, then flush GX state again.
 #pragma optimize_for_size on
 __declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* param) {
@@ -272,12 +282,12 @@ __declspec(noinline) void runEffectPassA(CTaskGameEff* self, void* param) {
         u16 activeBit : 1;
         u16 unkLo : 11;
     };
-    ((EffFlagBits*)&lbl_eu_8065FC18[0])->activeBit = self->mActive;
-    func_804CBB84(&lbl_eu_8065FC18[0], param);
-    EffRender_PassFirst(&lbl_eu_8065FC18[0]);
-    EffRender_PassFilteredA(&lbl_eu_8065FC18[0]);
-    EffRender_PassSecond(&lbl_eu_8065FC18[0]);
-    EffSys_ResetAlpha(&lbl_eu_8065FC18[0]);
+    ((EffFlagBits*)&gEffectSystem[0])->activeBit = self->mActive;
+    func_804CBB84(&gEffectSystem[0], param);
+    EffRender_PassFirst(&gEffectSystem[0]);
+    EffRender_PassFilteredA(&gEffectSystem[0]);
+    EffRender_PassSecond(&gEffectSystem[0]);
+    EffSys_ResetAlpha(&gEffectSystem[0]);
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }
@@ -338,7 +348,7 @@ void* bindIndexedEffect(int index, void* manager) {
 }
 #pragma optimize_for_size off
 
-// Renders/updates effect resources via the global effect singleton at lbl_eu_8065FC18.
+// Renders/updates effect resources via the global effect singleton at gEffectSystem.
 // First parameter (this) is unused; second parameter is forwarded to func_804CBB84.
 // The cache/ViewRoot pair flushes GX state before and after the effect calls.
 // NOTE: runEffectPassB and registerEffScene share one `optimize_for_size on`
@@ -347,10 +357,10 @@ void* bindIndexedEffect(int index, void* manager) {
 void runEffectPassB(void* unused, void* param) {
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
-    func_804CBB84(lbl_eu_8065FC18, param);
-    EffRender_PassFilteredB(lbl_eu_8065FC18);
-    EffSys_ResetAlpha(lbl_eu_8065FC18);
-    EffSys_Thunk8688(lbl_eu_8065FC18);
+    func_804CBB84(gEffectSystem, param);
+    EffRender_PassFilteredB(gEffectSystem);
+    EffSys_ResetAlpha(gEffectSystem);
+    EffSys_Thunk8688(gEffectSystem);
     CDeviceGX::getCacheInstance()->resetGXStateA();
     CViewRoot::updateViewRoot();
 }

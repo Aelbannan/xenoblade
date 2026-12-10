@@ -2651,22 +2651,22 @@ docall:
     return MapFxAllocEntry(g->field_0x38, arg0, arg1);
 }
 
-int CamEvtLookupStateVal(int val) {
+void CamEvtLookupStateVal(int val) {
     CfCamEventGlobal* g = cfCamEventManagerPtr;
-    if (g == nullptr) return val;
-    u32 state = g->field_0x38;
-    if (state == 0) return state;  // r3 already holds 0 here
-    MapFxClearSlotFlags((MapPointEntry*)state, val);
-    return 0;
+    if (g != nullptr) {
+        if (g->field_0x38 != 0) {
+            MapFxClearSlotFlags((MapPointEntry*)g->field_0x38, val);
+        }
+    }
 }
 
-int CamEvtSearchStateVal(int val) {
+void CamEvtSearchStateVal(int val) {
     CfCamEventGlobal* g = cfCamEventManagerPtr;
-    if (g == nullptr) return val;
-    u32 state = g->field_0x38;
-    if (state == 0) return state;  // r3 already holds 0 here
-    MapFxResetEntries((MapPointEntry*)state, val);
-    return 0;
+    if (g != nullptr) {
+        if (g->field_0x38 != 0) {
+            MapFxResetEntries((MapPointEntry*)g->field_0x38, val);
+        }
+    }
 }
 
 // bdat column reads as function-like macros: MWCC ignores inline hints for

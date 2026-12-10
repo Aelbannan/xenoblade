@@ -177,7 +177,7 @@ extern "C" void ModelDispEquip_ResetDisplay(CModelDispEquip* self) {
     closeFileHandle(&self->modelFileHandle);
     u8* md = self->modelData;
     if (md != NULL) {
-        EffSched_LookupB(lbl_eu_8065FC18, md);
+        EffSched_LookupB(gEffectSystem, md);
         u8* md2 = self->modelData;
         if (md2 != NULL) {
             mtl::MemManager::deallocate(md2);
@@ -370,7 +370,7 @@ void ModelDispEquip_TeardownHolder(CModelDispEquip* self, CActParamHolder* holde
     closeFileHandle(&self->modelFileHandle);
     // Nested re-tests: each condition reloads modelData from memory.
     if (self->modelData != 0) {
-        EffSched_LookupB(lbl_eu_8065FC18, self->modelData);
+        EffSched_LookupB(gEffectSystem, self->modelData);
         u8* md = self->modelData;
         if (md != 0) {
             mtl::MemManager::deallocate(md);
@@ -876,7 +876,7 @@ int CModelDispEquip::OnFileEvent(CEventFile* event) {
             modelData = d;
             // Two-arg register call: retail passes the old buffer (d, r4)
             // alongside the manager.
-            EffSched_LookupA(lbl_eu_8065FC18, d);
+            EffSched_LookupA(gEffectSystem, d);
         }
         modelFileHandle = 0;
     }
@@ -1091,7 +1091,7 @@ void ModelDispEquip_HandleSlotCmd(CModelDispEquip* self, u32 unused,
             if (holder->animModelPtrs[i] != 0 &&
                 holder->animPtrs[i] == 0) {
                 CSchedule* effect =
-                    EffRoot_AddSchedReq(lbl_eu_8065FC18, self->modelData, self->somePtr,
+                    EffRoot_AddSchedReq(gEffectSystem, self->modelData, self->somePtr,
                                   val - 1, 1, 0);
                 holder->animPtrs[i] = effect;
                 if (effect != 0) {

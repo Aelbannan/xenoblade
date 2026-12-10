@@ -508,7 +508,7 @@ void schedAttachChildSlot(CSchedule* self, CScheduleChild* child);
 void schedDetachChildSlot(CSchedule* self, CScheduleChild* child);
 
 void* CfRes_findEntryById(void* self, u32 id);
-extern u32 lbl_eu_8065FC18[];
+extern u32 gEffectSystem[];
 extern "C" void* EffRoot_AddSchedReq(void* mgr, void* bdat, void* global, int r6, int r7, int r8);
 void schedReleaseAllItems(CSchedule* self);
 

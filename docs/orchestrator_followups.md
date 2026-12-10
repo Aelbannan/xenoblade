@@ -1562,3 +1562,10 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   (retail pool starts with 0.0). Regain by fixing constant order / removing the fake named zeros; never
   by re-expanding the inline.
 - Gate rule (compare.py): a merge DST inherits SRC's extab False (CSchedule merge).
+- Open (CInfoCf): retail `__ct__cf_CInfoCf` is really `cf::CInfoCf::CInfoCf()` (virtual dtor only;
+  vtable = RTTI/0/dtor). Converting it is blocked on CTaskREvent: retail constructs CInfoCf as a real
+  member inside a real CTaskREvent ctor, while ours is the free function `__ct__cf_CTaskREvent`.
+  Placement new brings EH and a frame pointer, and a pre-mangled extern is banned. Do it together
+  with the CTaskREvent real-class conversion.
+- `lbl_eu_8065FC18` → `gEffectSystem` (name-guess; 0x88 B .bss owned by effect/code_804C8684,
+  driven by CTaskGameEff EffSys_*). JP label lbl_8065A780 (same size) is not mapped yet.

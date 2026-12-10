@@ -113,10 +113,12 @@ extern "C" void sinit_804C86C0() {
 // ===== Dissolved monolibdata2 (blob surgery) data owned by this TU =====
 // [.bss] 0x8065FBE8-0x8065FCA0 (0xB8 = 184B) zero-fill. Retail splits this
 // contiguous zero block into sEffInitBlockTable(32B) + lbl_eu_8065FC08(16B) +
-// lbl_eu_8065FC18(136B); FC08 is one SInitBlk (16B), written by sinit as
+// gEffectSystem(136B); FC08 is one SInitBlk (16B), written by sinit as
 // the third table block (retail sinit references both the table and FC08).
 SInitBlk sEffInitBlockTable[2];   // 32B: table blocks 0-1
 SInitBlk lbl_eu_8065FC08;         // 16B @0x20: table block 2 (also the 12B copy dst)
-u8 lbl_eu_8065FC18[136];   // 136B
+// name-guess: the shared effect-system work object (0x88 B), driven by
+// CTaskGameEff (EffSys_*) and read by the schedule/trail/resource code.
+u8 gEffectSystem[136];
 // [.sbss] 0x806659A0-0x806659A8 (8B)
 EffCtlFlagState sEffCtlFlagState;  // sbss byte 0 + word 1

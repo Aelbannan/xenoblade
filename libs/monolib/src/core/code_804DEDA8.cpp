@@ -161,7 +161,7 @@ struct CSchedResMgr {
     void* mField10; // 0x10
 };
 
-// MemManager-glob view (lbl_eu_8065FC18) used by the schedule resource
+// MemManager-glob view (gEffectSystem) used by the schedule resource
 // manager: flag halfword + allocation handle. Padded past the sdata size
 // threshold so MWCC uses the retail lis/@ha + offset addressing (the real
 // object is a larger singleton, not sdata).
@@ -171,7 +171,7 @@ struct CSchedMemGlob {
     u32 mHandle;   // 0x04
     u8 mPad08[8];  // 0x08..0x10
 };
-extern CSchedMemGlob lbl_eu_8065FC18;
+extern CSchedMemGlob gEffectSystem;
 
 // The float constants used by the schedule anim helpers are written as
 // literals at their use sites; MWCC emits the retail .sdata2 pool entries.
@@ -453,7 +453,7 @@ extern "C" s32 SchedRes_FindOrClaim(u32 key) {
         return 0;
     }
     // bool-normalize the MEM1-active flag via the neg/or/srwi idiom
-    s32 flagBit = (lbl_eu_8065FC18.mFlags >> 12) & 1;
+    s32 flagBit = (gEffectSystem.mFlags >> 12) & 1;
     flagBit = (u32)(-flagBit | flagBit) >> 31;
     if (n > 0) {
         CResEntry* q = p;
@@ -504,27 +504,27 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, void* res, u32 flagBit) {
     }
     if (*(u8*)((u8*)res + 6) != 0) {
         u32 max = mtl::MemManager::getMaxAllocSize(
-            *(u32*)((u8*)&lbl_eu_8065FC18 + 4));
+            *(u32*)((u8*)&gEffectSystem + 4));
         u32 size = *(u8*)((u8*)res + 6) << 3;
         void* arr;
         if (size > max) {
             arr = NULL;
         } else {
             arr = mtl::MemManager::allocate_array(size,
-                                                  *(u32*)((u8*)&lbl_eu_8065FC18 + 4));
+                                                  *(u32*)((u8*)&gEffectSystem + 4));
         }
         e->p8 = arr;
     }
     if (*(u8*)((u8*)res + 7) != 0) {
         u32 max = mtl::MemManager::getMaxAllocSize(
-            *(u32*)((u8*)&lbl_eu_8065FC18 + 4));
+            *(u32*)((u8*)&gEffectSystem + 4));
         u32 size = *(u8*)((u8*)res + 7) << 2;
         void* arr;
         if (size > max) {
             arr = NULL;
         } else {
             arr = mtl::MemManager::allocate_array(size,
-                                                  *(u32*)((u8*)&lbl_eu_8065FC18 + 4));
+                                                  *(u32*)((u8*)&gEffectSystem + 4));
         }
         e->pc = arr;
     }
@@ -573,7 +573,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, void* res, u32 flagBit) {
             operator delete[](e->pc);
             e->pc = NULL;
         }
-        u32 memActive = lbl_eu_8065FC18.mFlags;
+        u32 memActive = gEffectSystem.mFlags;
         memActive = (memActive >> 10) & 1;
         if (memActive != 0) {
             if (e->w4 != 0) {
@@ -601,7 +601,7 @@ extern "C" int __dt__804DEDCC(CResEntry* entry, void* res, u32 flagBit) {
 extern "C" s32 SchedRes_ReleaseEntries(u32 key) {
     // bool-normalize via the neg/or/srwi idiom (MWCC_CASES: (u32)(-x|x)>>31,
     // neg operand FIRST, (u32) cast -> logical srwi).
-    s32 flagBit = (lbl_eu_8065FC18.mFlags >> 12) & 1;
+    s32 flagBit = (gEffectSystem.mFlags >> 12) & 1;
     flagBit = (u32)(-flagBit | flagBit) >> 31;
     if (key != 0) {
         CResEntry* p = spSchedResTable;
@@ -651,7 +651,7 @@ extern "C" void __dt__804DF068(CSchedResMgr* obj) {
         delete[] (u8*)obj->mField0C;
         obj->mField0C = 0;
     }
-    if ((lbl_eu_8065FC18.mFlags >> 10) & 1) {
+    if ((gEffectSystem.mFlags >> 10) & 1) {
         if (obj->mField04 != 0) {
             mtl::MemManager::deallocate(obj->mField04);
             obj->mField04 = 0;
@@ -724,16 +724,16 @@ u32 sSchedNodeCount;
 extern "C" void SchedRes_AllocElemTables(u32 count) {
     lbl_eu_80665A30 = 0;
     u32 s1 = count * 0x14;
-    if (s1 <= mtl::MemManager::getMaxAllocSize(lbl_eu_8065FC18.mHandle)) {
+    if (s1 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.mHandle)) {
         spSchedElemArray =
-            (CSchedElem14*)mtl::MemManager::allocate_array(s1, lbl_eu_8065FC18.mHandle);
+            (CSchedElem14*)mtl::MemManager::allocate_array(s1, gEffectSystem.mHandle);
     } else {
         spSchedElemArray = NULL;
     }
     u32 s2 = count * 0xc;
-    if (s2 <= mtl::MemManager::getMaxAllocSize(lbl_eu_8065FC18.mHandle)) {
+    if (s2 <= mtl::MemManager::getMaxAllocSize(gEffectSystem.mHandle)) {
         spSchedNodeArray =
-            (CSchedNodeC*)mtl::MemManager::allocate_array(s2, lbl_eu_8065FC18.mHandle);
+            (CSchedNodeC*)mtl::MemManager::allocate_array(s2, gEffectSystem.mHandle);
     } else {
         spSchedNodeArray = NULL;
     }
@@ -1108,7 +1108,7 @@ CEffectObj* SchedFx_FetchByHandle(s16 handle) {
 }
 
 // Effect-node pool element initializer (monolib/src/effect/code_804CC2B8.cpp).
-// The owning header conflicts with this TU's lbl_eu_8065FC18 view, so use the
+// The owning header conflicts with this TU's gEffectSystem view, so use the
 // real C++ declaration locally.
 struct EffectStruct;
 void EffFxInitStructLinks(EffectStruct* self);

@@ -229,7 +229,7 @@ extern u32 gCfResManager;
 
 // Effect-singleton manager object (array form forces @ha/@l address refs;
 // also declared in kyoshin/CTaskGameEff.hpp).
-extern u32 lbl_eu_8065FC18[];
+extern u32 gEffectSystem[];
 
 // Shared string table in .rodata (path-format strings; CfRes_resolveSlot1E4
 // formats from +0x23).

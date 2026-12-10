@@ -7,7 +7,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 
 // Effect-singleton utilities with retail-unmangled C linkage (referenced from
-// cbRenderBefore/runEffectPassB; operate on the effect singleton lbl_eu_8065FC18).
+// cbRenderBefore/runEffectPassB; operate on the effect singleton gEffectSystem).
 extern "C" void func_804CBB84(void*, void*);
 extern "C" void EffRender_PassFilteredB(void*);
 extern "C" void EffSys_ResetAlpha(void*);
@@ -33,7 +33,7 @@ struct CTaskGameEffPtmf {
     u32 w[3];
 };
 
-// Effect-singleton setup helpers (retail unmangled; operate on lbl_eu_8065FC18).
+// Effect-singleton setup helpers (retail unmangled; operate on gEffectSystem).
 // EffSys_GetConstBase queries the effect resource size; EffSys_Startup/804CBAA8 bind
 // the effect buffer and attach the scene to the singleton.
 void* EffSys_GetConstBase(void);
@@ -208,6 +208,7 @@ public:
     virtual ~CTaskGameEff();
     void Init();
     void Term();
+    void Move();
     void cbRenderBefore();
     void Draw();
     /* 0x54 */ IScnRender field_0x54;    // render callback (prio 0xe)

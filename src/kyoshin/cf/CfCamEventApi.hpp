@@ -15,6 +15,6 @@ void* CamEvtReleaseThenFire(CfCamEventManager* self, u32 idx, u32 param);
 u32 CamEvtResetManager(CfCamEventManager* self, u32 first, u32 second,
                        u32 third, u32 fourth, u32 fifth);
 int CamEvtForwardShakeFlag(int arg0, int arg1);
-int CamEvtLookupStateVal(int val);
-int CamEvtSearchStateVal(int val);
+void CamEvtLookupStateVal(int val);
+void CamEvtSearchStateVal(int val);
 bool CamEvtGetFl46();

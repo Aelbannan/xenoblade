@@ -535,7 +535,7 @@ cf::CfObject* nextObjB68(cf::CfObject* obj);
 namespace cf {
 extern "C" void CfObjectMove_relaySubB0Slot2C(void* self);
 }
-extern "C" u32 lbl_eu_8065FC18[];
+extern "C" u32 gEffectSystem[];
 void* getReslistB88();
 extern "C" void func_80141B54();
 extern "C" void func_8006A12C();

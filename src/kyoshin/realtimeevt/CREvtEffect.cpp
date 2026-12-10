@@ -66,7 +66,7 @@ cf::CREvtEffect::CREvtEffect(CREvtParam* param)
     void* bdatData = (void*)EvtSeqResolveListEntryAddr(param->mBdatId);
     mBdatData = bdatData;
     if (bdatData != 0) {
-        EffSched_LookupA(&lbl_eu_8065FC18, bdatData);
+        EffSched_LookupA(&gEffectSystem, bdatData);
     }
 }
 
@@ -84,7 +84,7 @@ cf::CREvtEffect::~CREvtEffect() {
 
     // Release the bdat block, material and model
     if (mBdatData != 0) {
-        EffSched_LookupB(&lbl_eu_8065FC18, mBdatData);
+        EffSched_LookupB(&gEffectSystem, mBdatData);
     }
     if (mMaterial != 0) {
         Scn_IsAnimActiveOrNull((CScnItemModel*)mMaterial);
@@ -204,7 +204,7 @@ bool cf::CREvtEffect::spawnEffect() {
 
     // Create the effect instance and register it in the slot array
     CEffectInst* effect = (CEffectInst*)EffRoot_AddSchedReq(
-        &lbl_eu_8065FC18, mBdatData, gmScene, 0, 1, 0);
+        &gEffectSystem, mBdatData, gmScene, 0, 1, 0);
     if (effect == 0) {
         return 0;
     }

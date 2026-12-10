@@ -17,7 +17,7 @@
 // ============================================================
 extern "C" {
     extern u32 gmPauseFlags;
-    extern u32 lbl_eu_8065FC18[];
+    extern u32 gEffectSystem[];
     extern u32 lbl_eu_80526920[];
     extern u32 lbl_eu_80526938[];
     extern u32 lbl_eu_80526944[];
@@ -222,7 +222,7 @@ void CfRes_resolveEventResource(int unused, ResInfoEntry* param) {
         cf::CfGameManager::getEventHalfwordPair(&a, &b);
         u32 result = (u32)CfRes_findEntryById(param, (b << 10) | ((a << 20) | 0x60000000));
         if (result != 0) {
-            u32* fc18 = lbl_eu_8065FC18;
+            u32* fc18 = gEffectSystem;
             if (fc18 != 0) {
                 param->field_0x10 = result;
                 EffSched_LookupA(fc18, (void*)result);
@@ -312,9 +312,9 @@ void CfRes_cacheOrPublishSound(int unused, ResInfoEntry* self) {
     if (type == 10) {
         if (self->field_0x10 == 0) {
             void* r = self->field_0x2C->getResourceBase(self, 0);
-            if (r != 0 && lbl_eu_8065FC18 != 0) {
+            if (r != 0 && gEffectSystem != 0) {
                 self->field_0x10 = (u32)r;
-                EffSched_LookupA(lbl_eu_8065FC18, r);
+                EffSched_LookupA(gEffectSystem, r);
             }
         }
     } else if (type == 9 && idx >= 0) {
@@ -334,9 +334,9 @@ void CfRes_cacheOrPublishSound(int unused, ResInfoEntry* self) {
 // raises bit 11 (0x800).
 void CfRes_acquireSoundEntry(int unused, ResInfoEntry* self) {
     void* r = CfRes_findKypEntryA(self);
-    if (self->field_0x10 == 0 && r != 0 && lbl_eu_8065FC18 != 0) {
+    if (self->field_0x10 == 0 && r != 0 && gEffectSystem != 0) {
         self->field_0x10 = (u32)r;
-        EffSched_LookupA(lbl_eu_8065FC18, r);
+        EffSched_LookupA(gEffectSystem, r);
     }
     u32 out;
     void* entry = CfRes_findKypEntryB(self, &out);
@@ -355,7 +355,7 @@ void CfRes_acquireSoundEntry(int unused, ResInfoEntry* self) {
 // CfRes_releaseCachedBase (0x74)
 // ============================================================
 extern "C" void CfRes_releaseCachedBase(ResInfoEntry* self, bool cleanup) {
-    u32* fc18 = lbl_eu_8065FC18;
+    u32* fc18 = gEffectSystem;
     if (fc18 != 0) {
         if (self->field_0x10 != 0) {
             walkReslistBE8vt((u32*)self->field_0x10);
@@ -580,7 +580,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                     if (self->field_0x0C == 0) {
                         self->field_0x0C = (u32)self->data;
                         if (mode != 0) {
-                            if (lbl_eu_8065FC18 != 0 && self->field_0x10 != 0) {
+                            if (gEffectSystem != 0 && self->field_0x10 != 0) {
                                 walkReslistBE8vt((void*)self->field_0x10);
                             }
                             self->field_0x36 = 2;
@@ -622,7 +622,7 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
                         if (v == 2) {
                             // Fade threshold reached: unregister from the shared
                             // list and notify the audio grid for ids 0x59..0x60.
-                            if (lbl_eu_8065FC18 != 0 && self->field_0x10 != 0) {
+                            if (gEffectSystem != 0 && self->field_0x10 != 0) {
                                 walkReslistBE8vt((void*)self->field_0x10);
                             }
                             // Keep the raw id live in r3: retail computes
@@ -659,9 +659,9 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
         }
     } else {
         // No data attached: just drop any cached resource registration.
-        if (self->field_0x10 != 0 && lbl_eu_8065FC18 != 0) {
+        if (self->field_0x10 != 0 && gEffectSystem != 0) {
             walkReslistBE8vt((void*)self->field_0x10);
-            EffSched_LookupB(lbl_eu_8065FC18, (void*)self->field_0x10);
+            EffSched_LookupB(gEffectSystem, (void*)self->field_0x10);
             self->field_0x10 = 0;
         }
     }
@@ -670,9 +670,9 @@ bool CfRes_updateEntry(ResInfoEntry* self, bool paramLoad, bool paramFade, bool 
         // Work was done this tick: clear the global reload bit and fully
         // reset the record back to its empty state.
         gmPauseFlags &= ~0x40;
-        if (lbl_eu_8065FC18 != 0 && self->field_0x10 != 0) {
+        if (gEffectSystem != 0 && self->field_0x10 != 0) {
             walkReslistBE8vt((void*)self->field_0x10);
-            EffSched_LookupB(lbl_eu_8065FC18, (void*)self->field_0x10);
+            EffSched_LookupB(gEffectSystem, (void*)self->field_0x10);
             self->field_0x10 = 0;
         }
         u32 id = self->field_0x30;

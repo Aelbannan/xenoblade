@@ -2259,7 +2259,7 @@ extern "C" void EffFxInitSceneFromSrc(EffectScene* out, const EffSrc3* src) {
     SchedAnim_InitVec10((CSchedAnimItem*)&out->field_0x310,
                   (u8*)((SceneSubObj*)out->field_0x0c)->field_0x118);
 
-    MemManGlob* mg = (MemManGlob*)lbl_eu_8065FC18;
+    MemManGlob* mg = (MemManGlob*)gEffectSystem;
     mtl::ALLOC_HANDLE h = (mtl::ALLOC_HANDLE)mg->field_0x04;
 
     if (type == 0xe) {

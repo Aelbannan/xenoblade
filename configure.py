@@ -1940,7 +1940,6 @@ config.libs = [
             Object(NonMatching, "monolib/src/lod/CLODCacheManagerS.cpp"),
             Object(NonMatching, "monolib/src/lod/UnkClass_8046368C.cpp"),
             Object(NonMatching, "monolib/src/lod/code_804645CC.cpp"),
-            Object(Matching, "monolib/src/lod/UnkClass_80466348.cpp"),
             Object(NonMatching, "monolib/src/lod/code_80468434.cpp"),
             Object(NonMatching, "monolib/src/lod/code_8046A530.cpp"),
             Object(NonMatching, "monolib/src/lod/LODMemMan.cpp", extra_cflags=["-inline noauto"]),

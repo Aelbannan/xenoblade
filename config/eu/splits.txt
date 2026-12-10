@@ -4754,15 +4754,11 @@ monolib/src/lod/UnkClass_8046368C.cpp:
 	.ctors      start:0x804FA140 end:0x804FA144
 
 monolib/src/lod/code_804645CC.cpp:
-	extab       start:0x8001DC08 end:0x8001DC60
-	extabindex  start:0x800359E0 end:0x80035A64
-	.text       start:0x8046859C end:0x8046A318
-
-monolib/src/lod/UnkClass_80466348.cpp:
-	extab       start:0x8001DC60 end:0x8001DDC0
-	extabindex  start:0x80035A64 end:0x80035C74
-	.text       start:0x8046A318 end:0x8046C404
+	extab       start:0x8001DC08 end:0x8001DDC0
+	extabindex  start:0x800359E0 end:0x80035C74
+	.text       start:0x8046859C end:0x8046C404
 	.ctors      start:0x804FA144 end:0x804FA148
+
 
 monolib/src/lod/code_80468434.cpp:
 	extab       start:0x8001DDC0 end:0x8001DE38

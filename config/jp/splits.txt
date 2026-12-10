@@ -6557,22 +6557,16 @@ monolib/src/lod/UnkClass_8046368C.cpp:
 	.sdata2     start:0x8066CDA8 end:0x8066CDC8
 
 monolib/src/lod/code_804645CC.cpp:
-	extab       start:0x8001DABC end:0x8001DB14
-	extabindex  start:0x800356E4 end:0x80035768
-	.text       start:0x804645CC end:0x80466348
+	extab       start:0x8001DABC end:0x8001DC74
+	extabindex  start:0x800356E4 end:0x80035978
+	.text       start:0x804645CC end:0x80468434
 	.data       start:0x80570F70 end:0x805711C8
-	.bss        start:0x8065A868 end:0x8065AC00
+	.bss        start:0x8065A868 end:0x8065AC98
 	.sdata      start:0x80666128 end:0x80666138
-	.sbss       start:0x806680A8 end:0x806680B8
+	.sbss       start:0x806680A8 end:0x80668100
 	.sdata2     start:0x8066CDC8 end:0x8066CE08
-
-monolib/src/lod/UnkClass_80466348.cpp:
-	extab       start:0x8001DB14 end:0x8001DC74
-	extabindex  start:0x80035768 end:0x80035978
-	.text       start:0x80466348 end:0x80468434
 	.ctors      start:0x804F5A80 end:0x804F5A84
-	.bss        start:0x8065AC00 end:0x8065AC98
-	.sbss       start:0x806680B8 end:0x80668100
+
 
 monolib/src/lod/code_80468434.cpp:
 	extab       start:0x8001DC74 end:0x8001DCEC

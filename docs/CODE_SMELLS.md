@@ -7,7 +7,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 ## Summary
 
-- Files scanned: 699 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
+- Files scanned: 698 C++ TUs across `src/kyoshin`, `libs/monolib/src`, `libs/nw4r/src`
 
 | metric | count |
 |---|---|
@@ -52,16 +52,16 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | accepted but dirty | 3616 | 551920 |
 | accepted, body unlocated | 3679 | 312272 |
 
-- Clean TUs (every target clean): **71** / 667
+- Clean TUs (every target clean): **71** / 666
 
 Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2192 |
+| self | 2193 |
 | void* | 1350 |
 | extC-def | 1031 |
-| extC-decl | 238 |
+| extC-decl | 239 |
 | goto | 212 |
 | ptr-arith | 157 |
 | deref-arith | 41 |
@@ -210,8 +210,7 @@ Top TUs by view debt:
 | libs/monolib/src/lod/CTaskLOD.cpp | 1 | 0 | 1 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/lod/LODMemMan.cpp | 16 | 1 | 10 | 18 | 10 | 2 | 0 | 0 | 6 | 0 | 0 | 0 | 37 | 8 |
 | libs/monolib/src/lod/UnkClass_8046368C.cpp | 16 | 8 | 1 | 5 | 1 | 0 | 0 | 0 | 12 | 0 | 0 | 0 | 6 | 0 |
-| libs/monolib/src/lod/UnkClass_80466348.cpp | 1 | 2 | 164 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/lod/code_804645CC.cpp | 4 | 1 | 1 | 3 | 1 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 2 | 1 |
+| libs/monolib/src/lod/code_804645CC.cpp | 5 | 3 | 165 | 3 | 1 | 1 | 0 | 0 | 7 | 0 | 0 | 0 | 2 | 1 |
 | libs/monolib/src/lod/code_80468434.cpp | 14 | 2 | 13 | 0 | 15 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 20 | 0 |
 | libs/monolib/src/lod/code_8046A530.cpp | 1 | 2 | 14 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 7 | 0 |
 | libs/monolib/src/lod/code_80471450.cpp | 0 | 0 | 6 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
@@ -1359,26 +1358,18 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "self_params": 1,
   "void_ptr": 5
  },
- "libs/monolib/src/lod/UnkClass_80466348.cpp": {
-  "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 1,
-  "extern_c_nonlbl_def": 2,
-  "init_side_effect": 0,
-  "schedule_pragma": 0,
-  "self_params": 164
- },
  "libs/monolib/src/lod/code_804645CC.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 1,
-  "extern_c_nonlbl_decl": 4,
-  "extern_c_nonlbl_def": 1,
+  "extern_c_nonlbl_decl": 5,
+  "extern_c_nonlbl_def": 3,
   "goto_count": 7,
   "init_side_effect": 0,
   "ptr_arith": 1,
   "ptr_sites": 2,
   "ptr_sites_accepted": 1,
   "schedule_pragma": 0,
-  "self_params": 1,
+  "self_params": 165,
   "void_ptr": 3
  },
  "libs/monolib/src/lod/code_80468434.cpp": {

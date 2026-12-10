@@ -348,8 +348,7 @@ void buildKizLineLayout(UnkKizunaLineBuild* self) {
         kizAddVec3(&posBase.x, &posBase.x, &posAdd.x);
         UnkKizunaRes59344* resScale =
             ((UnkKizunaObj59344*)res)->target((int)("pic_pcbs"), 1);
-        f32 scalePair[2];
-        TagCopyVec2f(scalePair, resScale->scale);
+        nw4r::lyt::Size scalePair = resScale->scale;
         f32 scaled[3];
         kizScaleVec3(scaled, &posBase.x, -1.0f);
         copyVEC3(&self->result18.x, scaled);
@@ -755,9 +754,8 @@ int tickKizMarker(UnkKizunaSelf5949C* self) {
     kizAddVec3(&eased.x, &eased.x, &regPos.x);
     UnkKizunaRes59344* reg2 = ((UnkKizunaObj59344*)linePane)->target(
         (int)("pic_pcbs"), 1);
-    f32 sz[2];
-    TagCopyVec2f(sz, reg2->scale);
-    f32 rad = 0.5f * (sz[0] - lbl_eu_80668858);
+    nw4r::lyt::Size sz = reg2->scale;
+    f32 rad = 0.5f * (sz.width - lbl_eu_80668858);
     f32 distSq2 = -eased.y * -eased.y + -eased.x * -eased.x;
     if (distSq2 <= (rad + rad) * (rad + rad)) {
         UnkKizunaVec3 scaled;
@@ -908,8 +906,7 @@ void placeKizMarker(UnkKizunaSelf59394* self,
     UnkKizunaRes59344* res =
         self->field0C->field10->target((int)("nul_scroll"), 1);
     UnkKizunaVec3 pos = res->pos;      // word-copy of the animated position
-    f32 size[2];
-    TagCopyVec2f(size, res->scale);  // copy the pane's current size pair
+    nw4r::lyt::Size size = res->scale;  // copy the pane's current size pair
     // Statement order is load-bearing for byte-identity (MWCC scheduling):
     // x offset, both C1-scaled bounds, y offset, then the two C2 bounds.
     // The `arg` parameter must stay non-const: const-qualified TBAA changes
@@ -917,8 +914,8 @@ void placeKizMarker(UnkKizunaSelf59394* self,
     // pure float register coloring only (0 structural, no reloc drift).
     pos.x = pos.x + arg->x;
     f32 minX, minY, maxX, maxY;
-    minX = 0.5f * size[0];
-    minY = 0.5f * size[1];
+    minX = 0.5f * size.width;
+    minY = 0.5f * size.height;
     pos.y += arg->y;
     maxX = -1.0f * minX;
     maxY = -1.0f * minY;
@@ -2021,13 +2018,12 @@ void layoutKizLinePanes(UnkKizunaSelf57B6C* self) {
             nw4r::math::VEC2 sc = self->field10->GetScale();
             f32 sx = lbl_eu_8066882C - sc.x;
             f32 sy = lbl_eu_8066882C - sc.y;
-            f32 tmp[2];
-            TagCopyVec2f(tmp, self->field14);
-            tmp[0] *= sx;
-            tmp[1] *= sy;
+            nw4r::lyt::Size tmp = self->field14;
+            tmp.width *= sx;
+            tmp.height *= sy;
             nw4r::lyt::Pane* pane = self->field8->GetRootPane()->FindPaneByName(
                 lbl_eu_8050CB20 + 0x13, 1);
-            copyVEC2(const_cast<f32*>(&pane->GetSize().width), tmp);
+            copyVEC2(const_cast<f32*>(&pane->GetSize().width), &tmp.width);
         }
         if (self->field0C != 0) {
             const char* strbase = lbl_eu_8050CB20;
@@ -2037,18 +2033,15 @@ void layoutKizLinePanes(UnkKizunaSelf57B6C* self) {
             tr.y *= lbl_eu_80668830;
             nw4r::lyt::Pane* paneA = self->field8->GetRootPane()->FindPaneByName(
                 strbase + 0x13, 1);
-            f32 sa[2];
-            TagCopyVec2f(sa, const_cast<f32*>(&paneA->GetSize().width));
+            nw4r::lyt::Size sa = paneA->GetSize();
             nw4r::lyt::Pane* paneB = self->field8->GetRootPane()->FindPaneByName(
                 strbase + 0x1d, 1);
-            f32 sb[2];
-            TagCopyVec2f(sb, const_cast<f32*>(&paneB->GetSize().width));
-            f32 sc2[2];
-            TagCopyVec2f(sc2, const_cast<f32*>(&c->GetSize().width));
-            sb[0] -= sa[0];
-            sb[1] -= sa[1];
-            f32 rx = sb[0] / sc2[0];
-            f32 ry = sb[1] / sc2[1];
+            nw4r::lyt::Size sb = paneB->GetSize();
+            nw4r::lyt::Size sc2 = c->GetSize();
+            sb.width -= sa.width;
+            sb.height -= sa.height;
+            f32 rx = sb.width / sc2.width;
+            f32 ry = sb.height / sc2.height;
             tr.x *= rx;
             tr.y *= ry;
             nw4r::lyt::Pane* paneC = self->field8->GetRootPane()->FindPaneByName(

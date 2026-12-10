@@ -113,8 +113,6 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
     if (mFileHandle == evt->mFileHandle) {
         mMemRegion.createRegion(mtl::MemManager::getHandleMEM2(), 0x10000, "CMenuPTChangeNotice", 0);
         Class_8045F858 regionGuard(&mMemRegion);
-        f32 btn00Size[2];
-        f32 btn01Size[2];
         char paneName[0x20];
 
         // Take the arc buffer over from the file handle.
@@ -153,9 +151,8 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                 u16 height = header->height;
                 nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName("pic_btn00", true);
                 if (pane != NULL) {
-                    btn00Size[0] = width;
-                    btn00Size[1] = height;
-                    writePanePos(pane, btn00Size);
+                    nw4r::lyt::Size btn00Size(width, height);
+                    pane->SetSize(btn00Size);
                 }
             }
         }
@@ -178,9 +175,8 @@ bool CMenuPTChangeNotice::OnFileEvent(CEventFile* evt) {
                 u16 height = header->height;
                 nw4r::lyt::Pane* pane = mLayout90->GetRootPane()->FindPaneByName("pic_btn01", true);
                 if (pane != NULL) {
-                    btn01Size[0] = width;
-                    btn01Size[1] = height;
-                    writePanePos(pane, btn01Size);
+                    nw4r::lyt::Size btn01Size(width, height);
+                    pane->SetSize(btn01Size);
                 }
             }
         }

@@ -698,17 +698,13 @@ void refreshQuestContent(CQuestWindow* self) {
         u16 b = data[0];
         nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(&base[0x268], true);
         if (pane != 0) {
-            nw4r::math::VEC2 vec;
-            vec.x = (f32)(u32)a;
-            vec.y = (f32)(u32)b;
-            writePanePos((u8*)pane, (const float*)&vec);
+            nw4r::lyt::Size sz(a, b);
+            pane->SetSize(sz);
         }
         pane = self->mLayout->GetRootPane()->FindPaneByName(&base[0x271], true);
         if (pane != 0) {
-            nw4r::math::VEC2 vec2;
-            vec2.x = (f32)(u32)a;
-            vec2.y = (f32)(u32)b;
-            writePanePos((u8*)pane, (const float*)&vec2);
+            nw4r::lyt::Size sz(a, b);
+            pane->SetSize(sz);
         }
     }
     if (self->field_0xC8 != 0) {
@@ -788,12 +784,6 @@ void setPaneVisible(nw4r::lyt::Pane* pane, bool visible) {
     pane->SetVisible(visible);
 }
 
-// retail: lfs f1,0(r4); lfs f0,4(r4); stfs f1,0x4c(r3); stfs f0,0x50(r3)
-// const source is required: non-const forces load/store interleaving (aliasing)
-extern "C" void writePanePos(u8* self, const float* src){
-    ((float*)(self + 0x4C))[0] = src[0];
-    ((float*)(self + 0x4C))[1] = src[1];
-}
 
 // Bind anim B (+0x9C) disabled then anim A (+0x98) enabled onto the layout
 // (enableAnimA; mirror image of enableAnimB).

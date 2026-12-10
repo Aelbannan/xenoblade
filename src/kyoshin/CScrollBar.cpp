@@ -13,22 +13,8 @@
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
 
-// Cross-TU layout helpers (kyoshin .text). Retail keeps these unmangled at
-// CScrollBar call sites; extern "C" stops MWCC from emitting __F... tails.
-extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
 // Retail code80135FDC_setVec3 leaves its first arg (a pointer) in r3, so
 // callers (UpdateThumb) reuse it as the returned pointer for CBaseCur::SetPaneTranslate.
-
-// The scroll-bar drag pane carries a small data block at +0x2C..+0x50 (thumb
-// dimensions / track position). The nw4r Pane layout doesn't model these
-// private fields, so read them through this local overlay struct (offset ==
-// absolute pane offset).
-struct CScrollBarPane {
-    u8 pad_00[0x2C]; // +0x00..+0x2B (nw4r Pane internal state)
-    nw4r::math::VEC3 mDims; // +0x2C thumb/track size (x=thumb height, y=content)
-    u8 pad_38[0x4C - 0x38];
-    f32 mDrag[2]; // +0x4C drag position (copied via TagCopyVec2f)
-};
 
 // Pane-name tables: sBarPaneNames[] are the 6 scroll-position/bar panes hidden
 // while idle (sBarPaneNames[mDirection] is re-shown); sThumbPaneNames[mDirection]
@@ -135,14 +121,12 @@ void CScrollBar::requestScrollOut() {
 void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
     nw4r::lyt::Pane* pane =
         mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-    CScrollBarPane* pdata = reinterpret_cast<CScrollBarPane*>(pane);
     s16 delta = (s16)(scrollTo - scrollFrom);
     if (delta <= 0) {
         // Bottom of the scroll range: park the thumb at the tail position.
-        float tmp[2];
-        TagCopyVec2f(tmp, pdata->mDrag);
-        tmp[1] = mScrollPosY;
-        writePanePos(pane, tmp);
+        nw4r::lyt::Size sz = pane->GetSize();
+        sz.height = mScrollPosY;
+        pane->SetSize(sz);
         mScrollRatio = 0.0f;
         nw4r::math::VEC3 vec;
         CBaseCur::SetPaneTranslate(pane,
@@ -158,10 +142,9 @@ void CScrollBar::UpdateThumb(u32 scrollFrom, u32 scrollTo) {
         f32 ratio = mScrollPosY * (fFrom / fTo);
         if (ratio < 4.0f)
             ratio = 4.0f;
-        float tmp[2];
-        TagCopyVec2f(tmp, pdata->mDrag);
-        tmp[1] = ratio;
-        writePanePos(pane, tmp);
+        nw4r::lyt::Size sz = pane->GetSize();
+        sz.height = ratio;
+        pane->SetSize(sz);
         mScrollRatio = (mScrollPosY - ratio) / (f32)delta;
         nw4r::math::VEC3 vec;
         CBaseCur::SetPaneTranslate(pane,
@@ -237,10 +220,9 @@ bool CScrollBar::OnFileEvent(CEventFile* pEventFile) {
         // Pull the thumb dimensions off the layout's drag pane.
         nw4r::lyt::Pane* pane =
             mLayout->GetRootPane()->FindPaneByName(sThumbPaneNames[mDirection], true);
-        float drag[2];
-        TagCopyVec2f(drag, reinterpret_cast<CScrollBarPane*>(pane)->mDrag);
-        nw4r::math::VEC3 dims = reinterpret_cast<CScrollBarPane*>(pane)->mDims;
-        mScrollPosY = drag[1];
+        nw4r::lyt::Size drag = pane->GetSize();
+        nw4r::math::VEC3 dims = pane->GetTranslate();
+        mScrollPosY = drag.height;
         mThumbHeight = dims.x;
         mContentHeight = dims.y;
 

@@ -16,7 +16,6 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 // Layout/resource helpers used by this TU (code_80135FDC / CUICfManager).
-extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
 // Retail symbol name is a placeholder guess (the call passes -1 in r3).
 #include "kyoshin/cf/CfGameManager.hpp"
 
@@ -282,17 +281,13 @@ bool CNumSelect::OnFileEvent(CEventFile* evt) {
 
             nw4r::lyt::Pane* paneA = mpLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (paneA != NULL) {
-                f32 sz[2];
-                sz[0] = static_cast<f32>(h);
-                sz[1] = static_cast<f32>(w);
-                writePanePos(paneA, sz);
+                nw4r::lyt::Size sz(h, w);
+                paneA->SetSize(sz);
             }
             nw4r::lyt::Pane* paneB = mpLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
             if (paneB != NULL) {
-                f32 sz[2];
-                sz[0] = static_cast<f32>(h);
-                sz[1] = static_cast<f32>(w);
-                writePanePos(paneB, sz);
+                nw4r::lyt::Size sz(h, w);
+                paneB->SetSize(sz);
             }
         }
 

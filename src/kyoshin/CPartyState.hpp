@@ -176,8 +176,6 @@ extern "C" int sprintf(char*, const char*, ...);
 // Pane translate accumulation (code_80135FDC.cpp, retail unmangled).
 
 // Pane size/position copy helpers (retail unmangled).
-extern "C" void TagCopyVec2f(float*, float*);
-extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
 
 // Party-state panel math constants (.sdata2).
 extern const float lbl_eu_80668230;

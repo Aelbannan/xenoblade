@@ -173,7 +173,7 @@ struct UnkKizunaRes59344 {
     UnkKizunaVec3 pos;    // 0x2C (placeKizMarker reads/copies it)
     u8 _38[0x44 - 0x38];
     UnkKizunaPair pair44; // 0x44
-    f32 scale[2]; // 0x4C (pane size pair copied by placeKizMarker)
+    nw4r::lyt::Size scale; // 0x4C (pane size, copied by placeKizMarker)
     u8 _54[0xB8 - 0x54];
     u8 fieldB8; // 0xB8
 };
@@ -386,7 +386,7 @@ struct UnkKizunaSelf57B6C {
     nw4r::lyt::Layout* field8;   // 0x08
     nw4r::lyt::Pane* field0C;    // 0x0C
     nw4r::lyt::Pane* field10;    // 0x10
-    f32 field14[2];              // 0x14
+    nw4r::lyt::Size field14;     // 0x14
 };
 
 // ---------------------------------------------------------------------------
@@ -692,7 +692,6 @@ struct UnkKizunaSelf9820;
 void refreshKizEntryPanes(UnkKizunaSelf9820* self);
 
 
-extern "C" void TagCopyVec2f(float* dst, const float* src); // copy 2 floats
 
 // Position constants used by layoutKizLinePanes (sda2 floats).
 extern const float lbl_eu_8066882C;

@@ -238,6 +238,11 @@ CSysWinScenarioLog* SysWinLog_Create(CProcess* parent, u8* param) {
     return sSysWinScenarioLogInstance;
 }
 
+// name-guess: returns the live scenario-log window (CMainMenu treats non-null as busy).
+CSysWinScenarioLog* SysWinLog_GetInstance() {
+    return sSysWinScenarioLogInstance;
+}
+
 bool SysWinLog_BuildLayout(CSysWinScenarioLog* self, CFileHandle* fh);
 
 // ---------------------------------------------------------------------------

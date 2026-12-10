@@ -250,17 +250,13 @@ bool CSelShopWin::OnFileEvent(CEventFile* pEventFile) {
             u16 col = coords->c0;
             nw4r::lyt::Pane* p1 = mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
             if (p1 != NULL) {
-                float src[2];
-                src[0] = row;
-                src[1] = col;
-                writePanePos(p1, src);
+                nw4r::lyt::Size src(row, col);
+                p1->SetSize(src);
             }
             nw4r::lyt::Pane* p2 = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
             if (p2 != NULL) {
-                float src[2];
-                src[0] = row;
-                src[1] = col;
-                writePanePos(p2, src);
+                nw4r::lyt::Size src(row, col);
+                p2->SetSize(src);
             }
         }
 

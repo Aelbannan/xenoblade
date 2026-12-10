@@ -24,9 +24,6 @@
 // ---------------------------------------------------------------------------
 
 // C-linkage helpers defined in code_80135FDC.cpp (retail keeps them unmangled).
-extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
-// Copies two floats (VEC2); leaves its destination pointer in r3.
-extern "C" void TagCopyVec2f(float* dst, float* src);
 
 // CTagProcessor lives in its own TU (kyoshin/CTagProcessor.cpp); its ctor is
 // referenced by its literal retail symbol.
@@ -208,9 +205,8 @@ case0:
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes01", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(pane),
                               reinterpret_cast<nw4r::lyt::Pane*>(pane0));
-        f32 size[2];
-        TagCopyVec2f(size, (f32*)&pane0->GetSize());
-        f32 h = size[1];
+        nw4r::lyt::Size size = pane0->GetSize();
+        f32 h = size.height;
         if (h >= 170.0f) {
             nw4r::math::VEC3 v;
             CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, -23.0f, 0.0f));
@@ -246,18 +242,15 @@ case1:
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_01", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneA),
                               reinterpret_cast<nw4r::lyt::Pane*>(pane0));
-        f32 posA[2];
-        TagCopyVec2f(posA, (f32*)&pane0->GetSize());
+        nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes02_00", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneB),
                               reinterpret_cast<nw4r::lyt::Pane*>(pane0));
-        f32 posB[2];
-        TagCopyVec2f(posB, (f32*)&pane0->GetSize());
-        f32 pick[2];
-        TagCopyVec2f(pick, posA[0] > posB[0] ? posA : posB);
-        pick[1] = 90.0f;
-        writePanePos(pane0, pick);
+        nw4r::lyt::Size posB = pane0->GetSize();
+        nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
+        pick.height = 90.0f;
+        pane0->SetSize(pick);
         nw4r::math::VEC3 v;
         CBaseCur::SetPaneTranslate(field_2C, code80135FDC_setVec3(&v, 0.0f, 13.0f, 0.0f));
     }
@@ -275,9 +268,8 @@ case2:
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes03", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(pane),
                               reinterpret_cast<nw4r::lyt::Pane*>(pane0));
-        f32 size[2];
-        TagCopyVec2f(size, (f32*)&pane0->GetSize());
-        f32 h = size[1];
+        nw4r::lyt::Size size = pane0->GetSize();
+        f32 h = size.height;
         if (h >= 130.0f) {
             nw4r::math::VEC3 v;
             CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -82.0f, 0.0f));
@@ -307,18 +299,15 @@ case3:
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_01", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneA),
                               reinterpret_cast<nw4r::lyt::Pane*>(pane0));
-        f32 posA[2];
-        TagCopyVec2f(posA, (f32*)&pane0->GetSize());
+        nw4r::lyt::Size posA = pane0->GetSize();
         nw4r::lyt::Pane* paneB =
             mLayout->GetRootPane()->FindPaneByName("txt_sysmes04_00", true);
         TagProcCalcPageLayout(mTagProcessor, reinterpret_cast<nw4r::lyt::TextBox*>(paneB),
                               reinterpret_cast<nw4r::lyt::Pane*>(pane0));
-        f32 posB[2];
-        TagCopyVec2f(posB, (f32*)&pane0->GetSize());
-        f32 pick[2];
-        TagCopyVec2f(pick, posA[0] > posB[0] ? posA : posB);
-        pick[1] = 70.0f;
-        writePanePos(pane0, pick);
+        nw4r::lyt::Size posB = pane0->GetSize();
+        nw4r::lyt::Size pick = posA.width > posB.width ? posA : posB;
+        pick.height = 70.0f;
+        pane0->SetSize(pick);
         nw4r::math::VEC3 v;
         CBaseCur::SetPaneTranslate(field_30, code80135FDC_setVec3(&v, 0.0f, -46.0f, 0.0f));
     }
@@ -363,18 +352,14 @@ void CSysWin::applyKind(u8 kind) {
         nw4r::lyt::Pane* pane1 =
             mLayout->GetRootPane()->FindPaneByName("pic_btn00", true);
         if (pane1 != 0) {
-            f32 sz[2];
-            sz[0] = (f32)texW;
-            sz[1] = (f32)texH;
-            writePanePos(pane1, sz);
+            nw4r::lyt::Size sz(texW, texH);
+            pane1->SetSize(sz);
         }
         nw4r::lyt::Pane* pane2 =
             mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
         if (pane2 != 0) {
-            f32 sz[2];
-            sz[0] = (f32)texW;
-            sz[1] = (f32)texH;
-            writePanePos(pane2, sz);
+            nw4r::lyt::Size sz(texW, texH);
+            pane2->SetSize(sz);
         }
     }
 }

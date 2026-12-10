@@ -122,7 +122,6 @@ extern "C" bool CUICfManager_hasInUseSlot();
 void UIWin_CreateSysWinBuff(u32);
 bool hasQuestWindow();
 extern "C" bool QstCnt_HasInstance_6B94();
-extern "C" void writePanePos(void*, void*);
 
 bool isKizunaTalkActive();
 bool SkipTimer_IsActiveFlag();

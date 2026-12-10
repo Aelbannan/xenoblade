@@ -630,7 +630,7 @@ config.libs = [
                    extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CItemBoxInfo.cpp", extra_cflags=["-O4,s", "-func_align 4"]),  # retail TU is -O4,s (size): no auto-inline, so the same-TU helpers stay out of line without noinline/pragma scaffolding
             # Demoted 2026-10-23: per-function bytes match but raw .text symbol order differs from retail.
-            Object(NonMatching, "kyoshin/CNumSelect.cpp", extra_cflags=["-inline noauto"]),
+            Object(NonMatching, "kyoshin/CNumSelect.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CItemBoxLine.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             # Demoted 2026-10-23: per-function bytes match but raw .text symbol order differs from retail.
             Object(NonMatching, "kyoshin/CScrollBar.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
@@ -667,7 +667,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/CQstLogList.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CQstLogInfo.cpp", extra_cflags=["-O4,s", "-func_align 4", "-inline noauto"]),
             Object(NonMatching, "kyoshin/CSysWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
-            Object(NonMatching, "kyoshin/CSelShopWin.cpp"),
+            Object(NonMatching, "kyoshin/CSelShopWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CExchangeWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/CPresentWin.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/makecrystal/CMCCrystalSupport.cpp"),

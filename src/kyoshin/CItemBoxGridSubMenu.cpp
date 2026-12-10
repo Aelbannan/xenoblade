@@ -18,8 +18,6 @@
 // headers included above; all .sdata2 constants are TU-local literals.
 
 // Forward declarations for functions not in included headers
-void TagCopyVec2f(char*, const char*);
-extern "C" void writePanePos(nw4r::lyt::Pane* pane, float* size);
 
 CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mAccessor = NULL;
@@ -80,7 +78,7 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
         if (picPane != NULL) {
             nw4r::lyt::Size sz(w, h);
-            writePanePos(picPane, (float*)&sz);
+            picPane->SetSize(sz);
         }
     }
 }
@@ -198,16 +196,20 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
     SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxB), "", 0);
     SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxC), "", 0);
 
-    if (arg == 10) {
+    switch (arg) {
+    case 10:
         SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), (char*)BdatTouchStringCell("MNU_item", "name", 'A'), 0);
         SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxB), (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
-    } else if (arg == 13) {
+        break;
+    case 13:
         SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), (char*)BdatTouchStringCell("MNU_item", "name", '@'), 0);
         SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxB), (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
         mSubState = 2;
-    } else {
+        break;
+    default:
         SetLayoutSelfText((nw4r::lyt::Layout*)((char*)mTxtBoxA), (char*)BdatTouchStringCell("MNU_item", "name", 'C'), 0);
+        break;
     }
 
     nw4r::lyt::Pane* pane1 = mLayout->GetRootPane()->FindPaneByName("win_slct", true);
@@ -220,10 +222,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         pane1->SetSize(sz);
 
         nw4r::math::VEC3 v;
-        v.x = 0.0f;
-        v.y = 3.0f;
-        v.z = 0.0f;
-        CBaseCur::SetPaneTranslate(pane2, &v);
+        CBaseCur::SetPaneTranslate(pane2, code80135FDC_setVec3(&v, 0.0f, 3.0f, 0.0f));
         break;
     }
     case 2: {
@@ -232,10 +231,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         pane1->SetSize(sz);
 
         nw4r::math::VEC3 v;
-        v.x = 0.0f;
-        v.y = -17.0f;
-        v.z = 0.0f;
-        CBaseCur::SetPaneTranslate(pane2, &v);
+        CBaseCur::SetPaneTranslate(pane2, code80135FDC_setVec3(&v, 0.0f, -17.0f, 0.0f));
         break;
     }
     case 3: {
@@ -244,10 +240,7 @@ void CItemBoxGridSubMenu::GridSubMenu_SetupOptions(int arg) {
         pane1->SetSize(sz);
 
         nw4r::math::VEC3 v;
-        v.x = 0.0f;
-        v.y = -37.0f;
-        v.z = 0.0f;
-        CBaseCur::SetPaneTranslate(pane2, &v);
+        CBaseCur::SetPaneTranslate(pane2, code80135FDC_setVec3(&v, 0.0f, -37.0f, 0.0f));
         break;
     }
     }

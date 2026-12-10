@@ -30,7 +30,6 @@ extern const double lbl_eu_80668608;
 
 // OnFileEvent imports (retail symbols, unmangled / pre-mangled C-ABI names).
 extern "C" {
-void writePanePos(nw4r::lyt::Pane*, float*);
 void* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32, nw4r::lyt::Layout*);
 void* getPlayer__Q22cf13CfGameManagerFi(int);
 }

@@ -75,8 +75,9 @@ extern u32 gmPauseFlags;
 // System-window busy gate (defined in code_80135FDC.cpp).
 // Another menu-open gate (kizuna-talk-list / message-log family).
 u32 hasPassiveSkillMenu();
-// Message-log busy gate (CSysWinMsgLog.cpp).
-extern "C" u32 SysWinLog_IsBusy();
+// Live scenario-log window, non-null while it is open (CSysWinScenarioLog.cpp).
+class CSysWinScenarioLog;
+CSysWinScenarioLog* SysWinLog_GetInstance();
 // System window buffer singleton gate (CSysWinBuff.cpp).
 class CSysWinBuff;
 extern "C" CSysWinBuff* getInstance__11CSysWinBuffFv();
@@ -304,7 +305,7 @@ void CMainMenu::moveMain() {
         self->mField54 = 1;
         return;
     }
-    if (SysWinLog_IsBusy() != 0) return;
+    if (SysWinLog_GetInstance() != 0) return;
     if (getInstance__11CSysWinBuffFv() != 0) return;
     if (menuPTStateIsActive() != 0) return;
     if (ItemMenu_IsPresent() != 0) return;

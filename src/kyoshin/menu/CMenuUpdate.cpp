@@ -283,20 +283,20 @@ void MenuUpdate_RebindLayout(void* self) {
         nw4r::lyt::Pane* pane = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
                                     ->FindPaneByName("pic_button_q", true);
         if (pane != NULL) {
-            float v[2];
-            writePanePos(pane, setVec2(v, h, w));
+            nw4r::lyt::Size v(h, w);
+            pane->SetSize(v);
         }
         pane = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
                    ->FindPaneByName("pic_button_g", true);
         if (pane != NULL) {
-            float v[2];
-            writePanePos(pane, setVec2(v, h, w));
+            nw4r::lyt::Size v(h, w);
+            pane->SetSize(v);
         }
         pane = ((nw4r::lyt::Pane*)getField10((u8*)obj->mLayout))
                    ->FindPaneByName("pic_button_b", true);
         if (pane != NULL) {
-            float v[2];
-            writePanePos(pane, setVec2(v, h, w));
+            nw4r::lyt::Size v(h, w);
+            pane->SetSize(v);
         }
     }
 

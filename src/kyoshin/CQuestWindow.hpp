@@ -272,7 +272,6 @@ void UIWin_CreateMenuUpdate(u32, u32, u32, u32);
 
 
 // Copy 2 floats from src to self+0x4C (refreshQuestContent cursor-pane placement).
-void writePanePos(u8* self, const float* src);
 }
 #include "kyoshin/KyoshinHeap.hpp"
 IUIWindow* UIWin_CreateSysWin0(const char* str, void* arg1, u32 arg2);

@@ -31,7 +31,6 @@
 #include "monolib/device/CDeviceFile.hpp"
 #include "monolib/lib.hpp"
 #include "kyoshin/CKizunagram.hpp"
-extern "C" void writePanePos(nw4r::lyt::Pane*, float*);
 
 // UnkClass_8045F564 is declared in monolib/lib/UnkClass_8045F564.hpp;
 // its real constructor is used below instead of a premangled C-linkage import.
@@ -373,7 +372,6 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
                   "", 0);
     LayoutSetTextBoxFmtValue(self->mpLayout, "txt_exp07",
                   "", 0);
-    float out[2];
     self->mInit = UI_PassiveSkillInit(self->mArcResAcc);
     CPassiveSkillLayoutInit_init(&self->mInit);
     bool flag = false;
@@ -412,9 +410,8 @@ void CPassiveSkillInfo_init(UI::CPassiveSkillInfo* self) {
         nw4r::lyt::Pane* pane2 = self->mpLayout->GetRootPane()->FindPaneByName(
             "pic_soatbtn", true);
         if (pane2 != 0) {
-            out[0] = (f32)c2;
-            out[1] = (f32)c0;
-            writePanePos(pane2, out);
+            nw4r::lyt::Size out(c2, c0);
+            pane2->SetSize(out);
         }
     }
     if ((u8)code80135FDC_getByte_64077() <= 1) {
@@ -1130,10 +1127,9 @@ void CPassiveSkillLine_rebuildLayouts(UI::CPassiveSkillLine* self) {
         self->field_F2 = 2;
     }
 
-    f32 size[2];
     nw4r::lyt::Pane* line = self->field_18->GetRootPane()->FindPaneByName("pic_line_pt01", true);
-    TagCopyVec2f(size, &line->GetSize().width);
-    self->field_100 = size[1];
+    nw4r::lyt::Size size = line->GetSize();
+    self->field_100 = size.height;
     setPaneVisible(self->field_8->GetRootPane()->FindPaneByName("nul_fc_slpt", true), false);
 }
 
@@ -3047,10 +3043,10 @@ void CPassiveSkillLine_refreshLearnGrid(UI::CPassiveSkillLine* self) {
         }
         sprintf(buf, "pic_line_pt%02d", slot);
         nw4r::lyt::Pane* pane = self->field_18->GetRootPane()->FindPaneByName(buf, true);
-        f32 pos[2];
-        TagCopyVec2f(pos, reinterpret_cast<f32*>(reinterpret_cast<u8*>(pane) + 0x4C));
+        nw4r::lyt::Size pos = pane->GetSize();
         f32 countF = (f32)learnedCount;
-        pos[1] = self->field_100 + scale * countF;
+        pos.height = self->field_100 + scale * countF;
+        pane->SetSize(pos);
 
         slotCount++;
         if (slotCount >= 6) {

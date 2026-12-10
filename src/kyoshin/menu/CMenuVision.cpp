@@ -207,63 +207,9 @@ struct PtmfWords;
 
 // Real out-of-line constructor: the bases emit the interim/final vtables,
 // null ptmf hooks and both sub-vptrs.
-CMenuVision::CMenuVision(CScn* scn) {
-    this->unk54 = 0;
-    this->unk55 = 0;
-    this->mScn = scn;
-
-    // Pass 1: clear slot 0 explicitly, then walk slots 1-5.
-    CMenuVisionEntry* e = &this->mEntries[1];
-    CMenuVisionEntry* end = &this->mEntries[6];
-    {
-        CMenuVisionEntry& e0 = this->mEntries[0];
-        e0.mLayout = 0;
-        e0.mAnim1 = 0;
-        e0.mAnim2 = 0;
-        e0.mAnim3 = 0;
-        e0.mAnim4 = 0;
-        e0.mAnim5 = 0;
-        e0.mAnim6 = 0;
-        e0.mAnim7 = 0;
-        e0.mAnim8 = 0;
-        e0.mState = 0;
-        e0.field_0x28 = 0;
-        e0.mTimer = 0.0f;
-    }
-    while (e < end) {
-        e->mLayout = 0;
-        e->mAnim1 = 0;
-        e->mAnim2 = 0;
-        e->mAnim3 = 0;
-        e->mAnim4 = 0;
-        e->mAnim5 = 0;
-        e->mAnim6 = 0;
-        e->mAnim7 = 0;
-        e->mAnim8 = 0;
-        e->mState = 0;
-        e->field_0x28 = 0;
-        e->mTimer = 0.0f;
-        ++e;
-    }
-    // Pass 2: stage a cleared slot through an address-taken local, then
-    // blit it over each pair.
-    for (int i = 0; i < 6; i += 2) {
-        CMenuVisionEntry entry;
-        CMenuVisionEntry* ep = &entry;
-        ep->mLayout = 0;
-        ep->mAnim1 = 0;
-        ep->mAnim2 = 0;
-        ep->mAnim3 = 0;
-        ep->mAnim4 = 0;
-        ep->mAnim5 = 0;
-        ep->mAnim6 = 0;
-        ep->mAnim7 = 0;
-        ep->mAnim8 = 0;
-        ep->mState = 0;
-        ep->field_0x28 = 0;
-        ep->mTimer = 0.0f;
-        this->mEntries[i] = *ep;
-        this->mEntries[i + 1] = *ep;
+CMenuVision::CMenuVision(CScn* scn) : mScn(scn) {
+    for (u8 i = 0; i < 6; i++) {
+        mEntries[i] = CMenuVisionEntry();
     }
 }
 

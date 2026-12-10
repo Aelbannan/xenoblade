@@ -517,10 +517,9 @@ void scalePartySlotPane(CPartyState* self, u32 memberIdx, const char* paneName) 
     }
     nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(paneName, true);
     if (pane != NULL) {
-        float tmp[2];
-        TagCopyVec2f(tmp, const_cast<float*>(&pane->GetSize().width));
-        tmp[0] = lbl_eu_80668234 * ratio;
-        writePanePos(pane, tmp);
+        nw4r::lyt::Size tmp = pane->GetSize();
+        tmp.width = lbl_eu_80668234 * ratio;
+        pane->SetSize(tmp);
     }
 }
 
@@ -543,10 +542,9 @@ void positionPartyPane(CPartyState* self, float f1, float f2, u32 arg4, u32 name
         int idx = (int)((lbl_eu_80668244 * ratio) * lbl_eu_80668240);
         CPartyStateFiveFloats table = sPartyPanePositions;
         float value = lbl_eu_80668248 * ratio + table.f[(u8)idx];
-        float tmp[2];
-        TagCopyVec2f(tmp, reinterpret_cast<float*>(reinterpret_cast<u8*>(pane) + 0x4c));
-        tmp[0] = value;
-        writePanePos(pane, tmp);
+        nw4r::lyt::Size tmp = pane->GetSize();
+        tmp.width = value;
+        pane->SetSize(tmp);
     }
 }
 

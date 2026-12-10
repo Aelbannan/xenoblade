@@ -80,6 +80,3 @@ u32 PTNotice_IsActive_3C10();
 // Arc path of the notice layout (.sdata pointer to the .rodata literal).
 extern const char* lbl_eu_80662AF8;
 
-extern "C" {
-void writePanePos(nw4r::lyt::Pane*, float*);
-}

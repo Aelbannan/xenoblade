@@ -1438,13 +1438,6 @@ int TagProcPumpMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
     return (int)r;
 }
 
-// retail - the tiny same-TU bodies would otherwise be folded into the call
-// sites (same convention as copyVEC2 below).
-extern "C" void TagCopyVec2f(float* dst, const float* src) {
-    dst[0] = src[0];
-    dst[1] = src[1];
-}
-
 extern "C" void copyVEC3(float* dst, const float* src) {
     dst[0] = src[0];
     dst[1] = src[1];
@@ -1572,23 +1565,21 @@ void TagProcRenderPage(CTagProcMsg* msg, nw4r::lyt::TextBox* a, nw4r::lyt::TextB
     a->AllocStringBuffer(0x400);
 
     if (c != NULL) {
-        f32 w[2];                  // +0x18 corner xy scratch
         nw4r::math::VEC3 s = a->GetTranslate();  // dead in retail too; kept across the
                                                 // opaque helper calls below
-        nw4r::lyt::Size aSize = a->GetSize();
-        TagCopyVec2f(w, (f32*)&aSize);
+        nw4r::lyt::Size w = a->GetSize();  // +0x18 corner xy scratch
         nw4r::math::VEC3 bVec = b->GetTranslate();
         nw4r::lyt::Size bSize = b->GetSize();
         copyVEC3((f32*)&s, (f32*)&bVec);
-        copyVEC2(w, (f32*)&bSize);
+        copyVEC2((f32*)&w, (f32*)&bSize);
         c->SetTranslate(s);
         nw4r::math::VEC3 cVec = c->GetTranslate();
         copyVEC3((f32*)&s, (f32*)&cVec);
         nw4r::lyt::Size cSize = c->GetSize();
-        TagCopyVec2f(w, (f32*)&cSize);
+        copyVEC2((f32*)&w, (f32*)&cSize);
         f32 u[2];                  // +0x08
         u[0] = dim[0];
-        u[1] = w[1];
+        u[1] = w.height;
         c->SetSize(*(const nw4r::lyt::Size*)u);
         cSize = c->GetSize();
         copyVEC2(dim, (f32*)&cSize);
@@ -2013,7 +2004,6 @@ extern "C" void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pa
     wchar_t buf2[0x400];
     f32 out[2];
     f32 out2[3];
-    f32 v3[2];
     int newline = 0;
     memset(buf2, 0, sizeof(buf2));
     if (str == 0) {
@@ -2048,16 +2038,15 @@ extern "C" void TagProcBuildOpenText(CTagProcessorBase* msg, nw4r::lyt::Pane* pa
     else
         out[1] = 16.0f * out[1];
     AccumPaneWorldPos((nw4r::math::VEC3*)out2, pane);
-    nw4r::lyt::Size pvSize = pv->GetSize();
-    TagCopyVec2f(v3, (f32*)&pvSize);
+    nw4r::lyt::Size v3 = pv->GetSize();
     // Retail computes BOTH differences first, then both products; out2
     // entries forward the stored v3 values.
-    f32 dy = v3[1] - out[1];
-    f32 dx = v3[0] - out[0];
-    v3[1] = dy * 0.5f;
-    v3[0] = dx * 0.5f;
-    out2[0] = v3[0];
-    out2[1] = -193.0f - v3[1];
+    f32 dy = v3.height - out[1];
+    f32 dx = v3.width - out[0];
+    v3.height = dy * 0.5f;
+    v3.width = dx * 0.5f;
+    out2[0] = v3.width;
+    out2[1] = -193.0f - v3.height;
     pv->SetTranslate(*(const nw4r::math::VEC3*)out2);
     pv->FreeStringBuffer();
     pv->AllocStringBuffer(0x400);

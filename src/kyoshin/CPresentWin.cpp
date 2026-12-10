@@ -96,10 +96,8 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
         u16 w1 = dims1->mW;
         nw4r::lyt::Pane* pane1 = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn00", 1);
         if (pane1) {
-            float src1[2];
-            src1[0] = (f32)(u32)h1;
-            src1[1] = (f32)(u32)w1;
-            writePanePos(pane1, src1);
+            nw4r::lyt::Size src1(h1, w1);
+            pane1->SetSize(src1);
         }
     }
 
@@ -117,10 +115,8 @@ extern "C" void initPresentWin(CPresentWin* self, nw4r::lyt::ArcResourceAccessor
         u16 w2 = dims2->mW;
         nw4r::lyt::Pane* pane2 = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
         if (pane2) {
-            float src2[2];
-            src2[0] = (f32)(u32)h2;
-            src2[1] = (f32)(u32)w2;
-            writePanePos(pane2, src2);
+            nw4r::lyt::Size src2(h2, w2);
+            pane2->SetSize(src2);
         }
     }
 }
@@ -205,10 +201,8 @@ extern "C" void openPresentWin(CPresentWin* self) {
         u16 w = dims->mW;
         nw4r::lyt::Pane* pane = self->mpLayout->GetRootPane()->FindPaneByName("pic_btn02", 1);
         if (pane) {
-            float src[2];
-            src[0] = (f32)(u32)h;
-            src[1] = (f32)(u32)w;
-            writePanePos(pane, src);
+            nw4r::lyt::Size src(h, w);
+            pane->SetSize(src);
         }
     }
     playUISound(0xd);

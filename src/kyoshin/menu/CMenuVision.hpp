@@ -16,6 +16,21 @@
 #include "kyoshin/CUICfManager_Res.hpp"
 
 struct CMenuVisionEntry {
+    CMenuVisionEntry() {
+        mLayout = 0;
+        mAnim1 = 0;
+        mAnim2 = 0;
+        mAnim3 = 0;
+        mAnim4 = 0;
+        mAnim5 = 0;
+        mAnim6 = 0;
+        mAnim7 = 0;
+        mAnim8 = 0;
+        mState = 0;
+        field_0x28 = 0;
+        mTimer = 0.0f;
+    }
+
     nw4r::lyt::Layout* mLayout;
     nw4r::lyt::AnimTransform* mAnim1;
     nw4r::lyt::AnimTransform* mAnim2;
@@ -27,7 +42,6 @@ struct CMenuVisionEntry {
     nw4r::lyt::AnimTransform* mAnim8;
     int mState;
     u8 field_0x28;
-    u8 _pad29[3];
     f32 mTimer;
 };
 

@@ -1443,3 +1443,15 @@ is a measurement change and lands on its own.
   the cause. The 16-level depth needs another caller shape (open). Folding
   CUnkObj8025FB10/CUnkItem8025FB10 into CPcKizunagramBig/CPcKizunaSlotEntry is still worth
   doing for code quality.
+
+## CBattleManager inline policy: dispatchBattleAI calls HandleMoveType45 (2026-12-10)
+
+Retail `dispatchBattleAI` makes a real `bl CBattleMan_HandleMoveType45` (0xA0, same TU, defined later);
+the `-ipa file -inline auto` build inlined it (0x458 vs 0x400). Plain `-inline noauto` fixed it but
+lost 14 ✓ (dtors stopped inlining `~CChainTime` / `~UnkClass_800D8DBC`; updateBattleAction /
+emitBattleMoveEvents stopped inlining the file-local helpers); `-ipa off` lost regalloc on the reslist
+dtors / resetBattleState. Landed the MWCC_PATTERNS noauto recipe instead: unit flag `-inline noauto`,
+`inline` on exactly the bodies retail expands (the two out-of-line dtors and the eight file-local
+helpers emitEvent/installSlot/distLE/actorDelta/talentBit/talentEmitSpecial/IsValidPtr/BattleStateCheck),
+and calcBattleDamage reads `CBattleManager::spInstance` directly (retail keeps a global, non-inline
+`getInstance`, so it cannot be both emitted and inlined). Table: 63 → 64 ✓, no other row changed.

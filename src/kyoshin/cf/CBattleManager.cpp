@@ -1813,11 +1813,11 @@ static inline bool hasStatus(void* o, int id) {
 }
 
 // helpers for the small repeated shapes
-static void emitEvent(cf::CBattleManager* self, void* attacker, void* target,
+static inline void emitEvent(cf::CBattleManager* self, void* attacker, void* target,
                       E2A9C_BattleMoveData* move, const BattleEventData& ev) {
     func_800EC918(self, attacker, target, (void*)&ev, move);
 }
-static void installSlot(void* obj, u32 unk00, u8 typeByte) {
+static inline void installSlot(void* obj, u32 unk00, u8 typeByte) {
     BattleAIActionSlot slot;
     std::memset(&slot, 0, sizeof(slot));
     slot.unk00 = unk00;
@@ -1846,7 +1846,7 @@ static inline u32* elementTable(u32 idx) {
 
 // distance between the +0x3E9C sub-object positions (retail uses psq_l/ps_sub
 // via VEC3Sub, then PSVECMag)
-static bool distLE(void* attacker, void* target, s32 range) {
+static inline bool distLE(void* attacker, void* target, s32 range) {
     nw4r::math::VEC3* pT = (nw4r::math::VEC3*)((cf::CfObjectActor*)target)->CfObject_getPosVector();
     nw4r::math::VEC3* pA = (nw4r::math::VEC3*)((cf::CfObjectActor*)attacker)->CfObject_getPosVector();
     nw4r::math::VEC3 d;
@@ -1855,7 +1855,7 @@ static bool distLE(void* attacker, void* target, s32 range) {
 }
 
 // signed position delta, same PS math
-static nw4r::math::VEC3 actorDelta(void* attacker, void* target) {
+static inline nw4r::math::VEC3 actorDelta(void* attacker, void* target) {
     nw4r::math::VEC3* pT = (nw4r::math::VEC3*)((cf::CfObjectActor*)target)->CfObject_getPosVector();
     nw4r::math::VEC3* pA = (nw4r::math::VEC3*)((cf::CfObjectActor*)attacker)->CfObject_getPosVector();
     nw4r::math::VEC3 d;
@@ -1865,7 +1865,7 @@ static nw4r::math::VEC3 actorDelta(void* attacker, void* target) {
 
 // talent-class bit from byte +off of the talent stat object (retail jump
 // tables 0x8052B4DC/0x8052B4B4/0x8052B48C/0x8052B464)
-static s32 talentBit(void* tgt, u32 off, s32 talent) {
+static inline s32 talentBit(void* tgt, u32 off, s32 talent) {
     u8 b = *(u8*)((u8*)tgt + off);
     switch (talent) {
     case 1: return (b & 0x80) != 0;
@@ -1881,7 +1881,7 @@ static s32 talentBit(void* tgt, u32 off, s32 talent) {
 
 // 0x52A4: case-0x72 inline talent emission (note arg order: self, target,
 // attacker, ev, localMove)
-static void talentEmitSpecial(cf::CBattleManager* self, void* attacker, void* target,
+static inline void talentEmitSpecial(cf::CBattleManager* self, void* attacker, void* target,
                               void* entry, E2A9C_BattleMoveData* localMove) {
     BattleEventData ev;
     std::memset(&ev, 0, sizeof(ev));
@@ -2035,7 +2035,7 @@ static inline s32 calcPower(const void* mv) {
 // Heap-range validity test used twice in the cmd-227 handler and once for the
 // stat block in the same handler:
 //   ((u32)p & 3) == 0 && (u32)p >= 0x80000000 && (u32)p < 0x93800000
-static bool IsValidPtr(const void* p) {
+static inline bool IsValidPtr(const void* p) {
     u32 v = (u32)p;
     return (v & 3) == 0 && v >= 0x80000000u && v < 0x93800000u;
 }
@@ -2053,7 +2053,7 @@ static bool IsValidPtr(const void* p) {
 // result. Bit table for sel 0..6: {6, 31, 0, 1, 2, 3, 4} (bit 31 is always 0
 // for the u8 field; kept faithfully).
 // ---------------------------------------------------------------------------
-static u32 BattleStateCheck(u32 sel, void* obj, u32 byteOff, s32 thresh) {
+static inline u32 BattleStateCheck(u32 sel, void* obj, u32 byteOff, s32 thresh) {
     // Bit table for sel 0..6 is {6, 31, 0, 1, 2, 3, 4}; retail pools no such
     // storage, so keep it as branch selects (a static array here would emit
     // a phantom .sdata2 object with no retail counterpart).
@@ -2320,8 +2320,8 @@ extern "C" float calcBattleDamage(void* obj, void* target, void* source){
     if (obj != nullptr) {
         // Chain gauge when the source is a chain art (or absent).
         if (src == nullptr || artsCategory(src) == 3) {
-            if (CChain_HasMemberEntry(&cf::CBattleManager::getInstance()->mChain, (CChainBattleObjTail*)obj) != 0) {
-                result += ((CBattleManager_20AC*)cf::CBattleManager::getInstance())->field_20AC;
+            if (CChain_HasMemberEntry(&cf::CBattleManager::spInstance->mChain, (CChainBattleObjTail*)obj) != 0) {
+                result += ((CBattleManager_20AC*)cf::CBattleManager::spInstance)->field_20AC;
             }
         }
 
@@ -2374,13 +2374,13 @@ namespace cf {
     // vtables live in CChain.o / CChainEffect.o); their weak copies land here
     // like CChainCombo's.
 
-    CChainTime::~CChainTime() {
+    inline CChainTime::~CChainTime() {
         // MWCC emits the +0x14 vptr store for the virtual destructor
         // (__vt__Q22cf10CChainTime); the body only resets the timer.
         resetChainTime();
     }
 
-    UnkClass_800D8DBC::~UnkClass_800D8DBC() {
+    inline UnkClass_800D8DBC::~UnkClass_800D8DBC() {
     }
 
     CBattleManager::~CBattleManager(){

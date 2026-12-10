@@ -197,10 +197,7 @@ void CMenuKeyAssign::Term() {
 void CMenuKeyAssign::Move() {
     CMenuKeyAssign* self = this;
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0) {
-        return;
-    }
-    if (gmPauseFlags & (1u << 21)) {
+    if (CTaskGame::isFlag01Set() != 0 || (gmPauseFlags & (1u << 21))) {
         return;
     }
     if (IsMenuState621F0() == 0) {

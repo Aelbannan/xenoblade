@@ -144,17 +144,14 @@ void CMenuPTGauge::Init() {
  */
 void CMenuPTGauge::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) { // IBM bit 10 = realtime event busy
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) { // IBM bit 10 = realtime event busy
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFA40000u) { // UI suppress composite mask (event/talk/vision)
-        goto done;
+        return;
     }
 
     switch (mPhase) {
@@ -285,8 +282,6 @@ void CMenuPTGauge::Move() {
     }
 
     mLayout->Animate(0);
-done:
-    ;
 }
 
 /**
@@ -516,9 +511,7 @@ void PTGaugeTickSP() {
 // the .sdata2 double path, clamp at zero (resetting action/base state), then
 // when the value changed resize the gauge pane proportionally.
 void PTGaugeTickDn(CMenuPTGauge* self) {
-    // Decrement step, read early like retail's schedule.
-    const f32 step = 30.0f;
-    s32 v = (s32)((f32)self->unk9C - step);
+    s32 v = (s32)((f32)self->unk9C - 30.0f);
     self->unk9C = v;
     if (v < 0) {
         self->mActionIdx = 0;

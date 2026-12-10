@@ -809,14 +809,11 @@ void CMenuArtsSelect::Move() {
     u32 one = 1;
 
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
 
     unk7C = -1;
@@ -824,25 +821,25 @@ void CMenuArtsSelect::Move() {
     unk7E = -1;
 
     if (gmGameFlags & 0xAFA40000u) {
-        goto done;
+        return;
     }
     if (cf::CfGameManager::isSceneLoading()) {
-        goto done;
+        return;
     }
     if (ShopSel_GetSingleton()) {
-        goto done;
+        return;
     }
     if (getQuestWindow()) {
-        goto done;
+        return;
     }
     if (CSysWinBuff::getInstance() != NULL) {
-        goto done;
+        return;
     }
     if (EneSt_GetSingleton() == NULL) {
-        goto done;
+        return;
     }
     if (BpsStateSingletonToInt() == NULL) {
-        goto done;
+        return;
     }
 
     updateSlotStates();
@@ -1192,29 +1189,24 @@ void CMenuArtsSelect::Move() {
             base += 4;
         } while (i < 9);
     }
-done:
-    ;
 }
 
 void CMenuArtsSelect::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFA40000u) {
-        goto done;
+        return;
     }
     if (ShopSel_GetSingleton()) {
-        goto done;
+        return;
     }
     if (getQuestWindow()) {
-        goto done;
+        return;
     }
 
     {
@@ -1315,8 +1307,6 @@ void CMenuArtsSelect::cbRenderBefore(CScn*) {
 
         drawLayout(unk8C, &drawInfo, 0, 1);
     }
-done:
-    ;
 }
 
 void CMenuArtsSelect_clearArtsRef() { lbl_eu_80663F24 = 0; }

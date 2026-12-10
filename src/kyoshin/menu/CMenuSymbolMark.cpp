@@ -1671,10 +1671,7 @@ extern const f32 lbl_eu_8052CD38[8];
 extern u32 identity__Q22ml6CMat34[12];
 
 void CArrow3D::cbRenderBefore(CScn*) {
-    if (CTaskGame::getInstance()->isFlag01Set() != 0) {
-        return;
-    }
-    if (gmPauseFlags & 0x200000) {
+    if (CTaskGame::getInstance()->isFlag01Set() != 0 || (gmPauseFlags & 0x200000)) {
         return;
     }
     if (gmGameFlags & 0x400000) {

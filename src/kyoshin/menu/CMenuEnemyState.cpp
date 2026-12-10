@@ -965,20 +965,17 @@ void CMenuEnemyState::Term() {
 
 void CMenuEnemyState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFA40000u) {
-        goto done;
+        return;
     }
     if (isSceneActive__Q22cf13CfGameManagerFv()) {
-        goto done;
+        return;
     }
 
     {
@@ -1349,23 +1346,18 @@ void CMenuEnemyState::Move() {
 
     selectCursor.layout1C->Animate(0);
     }
-done:
-    ;
 }
 
 void CMenuEnemyState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFA40000u) {
-        goto done;
+        return;
     }
 
     {
@@ -1459,8 +1451,6 @@ void CMenuEnemyState::cbRenderBefore(CScn*) {
             drawLayout(selectCursor.layout1C, &drawInfo, 0, 1);
         }
     }
-done:
-    ;
 }
 
 // Create-or-reuse the singleton. When it does not exist yet and the shared arc

@@ -1105,21 +1105,14 @@ void sinit_801AFCE8() {
 // --- CMenuVision::Move ---
 void CMenuVision::Move() {
     // Early-out guards: game paused, UI-suppression bits, or no active entry.
-    if (CTaskGame::getInstance()->isFlag01Set()) {
-        goto L_ret;
+    if (CTaskGame::getInstance()->isFlag01Set() || (gmPauseFlags & 0x200000) != 0) {
+        return;
     }
-    if ((gmPauseFlags & 0x200000) != 0) {
-        goto L_ret;
-    }
-    goto L_continue;
-L_ret:
-    return;
-L_continue:
     if (!IsMenuState621F0()) {
-        goto L_ret;
+        return;
     }
     if (gmGameFlags & 0x2000000) {
-        goto L_ret;
+        return;
     }
 
     // Scan the 6 slots for any entry currently animating (mState != 0).
@@ -1131,7 +1124,7 @@ L_continue:
         }
     }
     if (noActive) {
-        goto L_ret;
+        return;
     }
 
     void* bmObj;

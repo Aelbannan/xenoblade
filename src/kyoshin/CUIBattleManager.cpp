@@ -277,10 +277,7 @@ void CUIBattleManager::Move() {
     int count;
 
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        return;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
         return;
     }
 

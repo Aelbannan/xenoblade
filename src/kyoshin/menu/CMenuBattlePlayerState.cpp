@@ -532,23 +532,20 @@ void CMenuBattlePlayerState::Term() {
 
 void CMenuBattlePlayerState::Move() {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (unk7C9 != 0) {
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFE40000u) {
-        goto done;
+        return;
     }
     if (cf::CfGameManager::isSceneLoading()) {
-        goto done;
+        return;
     }
 
     {
@@ -846,26 +843,21 @@ void CMenuBattlePlayerState::Move() {
             unk7C8 = 0;
         }
     }
-done:
-    ;
 }
 
 void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set()) {
-        goto done;
-    }
-    if ((gmPauseFlags & (1u << 21)) != 0) {
-        goto done;
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & (1u << 21)) != 0) {
+        return;
     }
     if (!IsMenuState621F0()) {
-        goto done;
+        return;
     }
     if (unk7C9 != 0) {
-        goto done;
+        return;
     }
     if (gmGameFlags & 0xAFE40000u) {
-        goto done;
+        return;
     }
 
     {
@@ -902,8 +894,6 @@ void CMenuBattlePlayerState::cbRenderBefore(CScn*) {
             drawLayout(mCursor.mLayout, &drawInfo, 0, 1);
         }
     }
-done:
-    ;
 }
 
 int BpsStateSingletonToInt() { return (int)spBpsState; }

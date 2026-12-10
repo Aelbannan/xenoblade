@@ -815,12 +815,6 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
 
     self->count = 0;
 
-    // Constants kept live across the whole marker walk (retail f25-f31).
-    const f32 zero = 0.0f;
-    const f32 regionScale = 0.1f;
-    const f32 projScale = 1.5f;
-    const f32 thrHi = 130.0f;
-    const f32 thrLo = 75.0f;
 
     for (u32 i = 1; i <= count; i++) {
         if (CtrlRemote_TouchBitByArg(i + 0x20C8) == 0)
@@ -869,10 +863,10 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
         fvy = (f32)(s16)vy;
 
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
-        f32 denom = ((f32)(u8)region) * regionScale;
+        f32 denom = ((f32)(u8)region) * 0.1f;
 
-        rx = fvx + (pos.x / denom) * projScale;
-        ry = fvy - (pos.z / denom) * projScale;
+        rx = fvx + (pos.x / denom) * 1.5f;
+        ry = fvy - (pos.z / denom) * 1.5f;
 
         // Per-row pixel offsets from the map table nudge the projected point.
         ry = ry + (f32)(s8)BdatGetS8Direct((const void*)fp, "UI_posX", i);
@@ -882,7 +876,7 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
         CFloorMapPaneTransXYZ* mt = (CFloorMapPaneTransXYZ*)mark;
         mt->trans2C = ry;
         mt->trans30 = rx;
-        mt->trans34 = zero;
+        mt->trans34 = 0.0f;
 
         // Convert the marker name to UTF-16 for the text measurement helper.
         sprintf(buf, "%s", name);
@@ -905,9 +899,9 @@ void FloorMap_RefreshLayoutBlock(CFloorMapLayoutBlock* self) {
         ((CFloorMapPaneFlag*)pC)->mFlag &= 0xFE;
 
         f32 z = out.x;
-        if (z >= thrHi) {
+        if (z >= 130.0f) {
             ((CFloorMapPaneFlag*)pA)->mFlag |= 1;
-        } else if (z >= thrLo) {
+        } else if (z >= 75.0f) {
             ((CFloorMapPaneFlag*)pB)->mFlag |= 1;
         } else {
             ((CFloorMapPaneFlag*)pC)->mFlag |= 1;
@@ -1327,9 +1321,6 @@ void FloorMap_PlaceMarkersB(CFloorMapMarkerLayout* slots) {
     int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
 
     // Constants hoisted before the walk so MWCC keeps them in f26-f31.
-    const f32 zero = 0.0f;
-    const f32 regionScale = 0.1f;
-    const f32 projScale = 1.5f;
 
     for (u16 i = 1; i <= count; i++) {
         if (BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
@@ -1387,14 +1378,14 @@ void FloorMap_PlaceMarkersB(CFloorMapMarkerLayout* slots) {
 
         f32 rvx = (f32)(s16)vx;
         f32 rvy = (f32)(s16)vy;
-        f32 coords[3] = { rvx, rvy, zero };
+        f32 coords[3] = { rvx, rvy, 0.0f };
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)(u32)region * regionScale;
+        f32 scale = (f32)(u8)(u32)region * 0.1f;
         nw4r::math::_VEC3 result = pos;
-        result.y = coords[1] - (result.z / scale) * projScale;
-        result.x = coords[0] + (result.x / scale) * projScale;
-        result.z = zero;
+        result.y = coords[1] - (result.z / scale) * 1.5f;
+        result.x = coords[0] + (result.x / scale) * 1.5f;
+        result.z = 0.0f;
 
         void* picture = slots->CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
 
@@ -1421,9 +1412,6 @@ void FloorMap_PlaceMarkersC(CFloorMapMarkerLayout* slots) {
     int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
 
     // Constants hoisted before the walk so MWCC keeps them in f26-f31.
-    const f32 zero = 0.0f;
-    const f32 regionScale = 0.1f;
-    const f32 projScale = 1.5f;
 
     for (u16 i = 1; i <= count; i++) {
         if (BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
@@ -1479,16 +1467,16 @@ void FloorMap_PlaceMarkersC(CFloorMapMarkerLayout* slots) {
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
 
-        coords[2] = zero;
+        coords[2] = 0.0f;
         coords[0] = (f32)(s16)vx;
         coords[1] = (f32)(s16)vy;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)(u32)region * regionScale;
+        f32 scale = (f32)(u8)(u32)region * 0.1f;
         result = pos;
-        result.y = coords[1] - (result.z / scale) * projScale;
-        result.x = coords[0] + (result.x / scale) * projScale;
-        result.z = zero;
+        result.y = coords[1] - (result.z / scale) * 1.5f;
+        result.x = coords[0] + (result.x / scale) * 1.5f;
+        result.z = 0.0f;
 
         void* picture = slots->CreateMarkerPicture(0x10, result.x, result.y, -1, buf);
 
@@ -1514,9 +1502,6 @@ void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout* slots) {
 
     // Constants hoisted before the walk so MWCC keeps them in f26-f31
     // (declared in reverse of retail's load order).
-    const f32 projScale = 1.5f;
-    const f32 regionScale = 0.1f;
-    const f32 zero = 0.0f;
 
     for (u16 i = 1; (s32)i <= count; i++) {
         if ((u8)BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
@@ -1582,12 +1567,12 @@ void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout* slots) {
         // The region lookup happens between the coordinate conversions; the
         // projected coordinates remain live in a local array.
         f32 coords[3];
-        coords[2] = zero;
+        coords[2] = 0.0f;
         coords[0] = (f32)(s16)vx;
         coords[1] = (f32)(s16)vy;
         u8 region = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)region * regionScale;
+        f32 scale = (f32)(u8)region * 0.1f;
 
         // Word-wise copy of the position into a scratch vector; retail reads
         // z back before overwriting it with zero mid-computation.
@@ -1596,9 +1581,9 @@ void FloorMap_PlaceMarkersD(CFloorMapMarkerLayout* slots) {
         ((u32*)&result)[1] = ((u32*)&pos)[1];
         ((u32*)&result)[2] = ((u32*)&pos)[2];
 
-        f32 zTerm = (result.z / scale) * projScale;
-        result.z = zero;
-        result.x = coords[0] + (result.x / scale) * projScale;
+        f32 zTerm = (result.z / scale) * 1.5f;
+        result.z = 0.0f;
+        result.x = coords[0] + (result.x / scale) * 1.5f;
         result.y = coords[1] - zTerm;
 
         void* picture = slots->CreateMarkerPicture(0xC, result.x, result.y, -1, buf);
@@ -1631,9 +1616,6 @@ void FloorMap_PlaceMarkers(void* self) {
 
     // Constants hoisted before the walk so MWCC keeps them in f26-f31
     // (declared in reverse of retail's load order).
-    const f32 projScale = 1.5f;
-    const f32 regionScale = 0.1f;
-    const f32 zero = 0.0f;
 
     for (u16 i = 1; i <= count; i++) {
         if ((u8)BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
@@ -1692,17 +1674,17 @@ void FloorMap_PlaceMarkers(void* self) {
 
         // The region lookup happens between the coordinate conversions;
         // the row id is widened afterwards.
-        coords[2] = zero;
+        coords[2] = 0.0f;
         coords[0] = (f32)(s16)vx;
         coords[1] = (f32)(s16)vy;
         u8 region = (u8)BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
 
-        f32 scale = (f32)(u8)region * regionScale;
+        f32 scale = (f32)(u8)region * 0.1f;
 
         result = pos;
-        f32 zTerm = (result.z / scale) * projScale;
-        result.z = zero;
-        result.x = coords[0] + (result.x / scale) * projScale;
+        f32 zTerm = (result.z / scale) * 1.5f;
+        result.z = 0.0f;
+        result.x = coords[0] + (result.x / scale) * 1.5f;
         result.y = coords[1] - zTerm;
 
         void* picture = ((CFloorMapMarkerLayout*)self)->CreateMarkerPicture(0x18, result.x, result.y, -1, buf);
@@ -1728,9 +1710,6 @@ void FloorMap_PlaceNpcMarkers(CFloorMapMarkerLayout* slots) {
     u32 fp = (u32)getFP("MNU_mappoint");
     int count = (int)Bdat_GetMaxRow_B1EC((void*)fp);
 
-    const f32 zero = 0.0f;
-    const f32 regionScale = 0.1f;
-    const f32 projScale = 1.5f;
 
     for (u16 i = 1; i <= count; i++) {
         if (BdatGetU8Direct((const void*)fp, "map_id", i) != sCurrentMapId) continue;
@@ -1752,12 +1731,12 @@ void FloorMap_PlaceNpcMarkers(CFloorMapMarkerLayout* slots) {
         s16 vx = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painx", sCurrentMapId);
         s16 vy = BdatGetS16Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_painy", sCurrentMapId);
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
-        f32 scale = (f32)region * regionScale;
+        f32 scale = (f32)region * 0.1f;
 
         nw4r::math::_VEC3 result;
-        result.x = (f32)vx + (pos.x / scale) * projScale;
-        result.y = (f32)vy - (pos.z / scale) * projScale;
-        result.z = zero;
+        result.x = (f32)vx + (pos.x / scale) * 1.5f;
+        result.y = (f32)vy - (pos.z / scale) * 1.5f;
+        result.z = 0.0f;
 
         sprintf(buf, "pic_npc_b%d", npc);
         void* picture = slots->CreateMarkerPicture(0x3, result.x, result.y, -1, buf);
@@ -1791,9 +1770,6 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
     u32 count = Bdat_GetMaxRow_B1EC((void*)fp);
 
     // Constants kept live across the whole walk (retail f27-f31).
-    const f32 zero = 0.0f;
-    const f32 regionScale = 0.1f;
-    const f32 projScale = 1.5f;
 
     for (u32 i = 0; i < count; i++) {
         if (!func_80138574((const char*)fp, i + 1)) continue;
@@ -1802,9 +1778,9 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
         u16 rowId = BdatGetU16Direct((const void*)fp, "marker", i + 1);
 
         nw4r::math::VEC3 foundPos;
-        foundPos.x = zero;
-        foundPos.y = zero;
-        foundPos.z = zero;
+        foundPos.x = 0.0f;
+        foundPos.y = 0.0f;
+        foundPos.z = 0.0f;
         u8 placed = 0;
 
         switch (type) {
@@ -1952,17 +1928,17 @@ void FloorMap_PlaceTypedMarkers(CFloorMapMarkerLayout* slots) {
         f32 fv[3];
         fv[0] = (f32)(s16)vx;
         fv[1] = (f32)(s16)vy;
-        fv[2] = zero;
+        fv[2] = 0.0f;
         u8 region = BdatGetU8Direct((const void*)::cf::CfBdat::spFldMapListFileData, "minimap_rate", sCurrentMapId);
-        f32 denom = ((f32)(u8)region) * regionScale;
+        f32 denom = ((f32)(u8)region) * 0.1f;
 
         // Word-wise copy of the found position; retail reads z back before
         // zeroing it mid-computation.
         nw4r::math::VEC3 res;
         res.x = foundPos.x;
         res.z = foundPos.z;
-        f32 xterm = (res.x / denom) * projScale;
-        f32 zterm = (res.z / denom) * projScale;
+        f32 xterm = (res.x / denom) * 1.5f;
+        f32 zterm = (res.z / denom) * 1.5f;
         res.y = foundPos.y;
         res.z = fv[2];
         res.x = fv[0] + xterm;
@@ -2005,9 +1981,6 @@ void FloorMap_PlaceLandmarks(void* self) {
     CFloorMapObjList* glist = (CFloorMapObjList*)getReslistBC8();
 
     // Constants hoisted before the walk so MWCC keeps them in f26-f31.
-    const f32 zero = 0.0f;
-    const f32 regionScale = 0.1f;
-    const f32 projScale = 1.5f;
     for (CFloorMapObjNode* node = glist->head->next; node != glist->head;
          node = node->next) {
         CFloorMapObj* g = (CFloorMapObj*)node->object;
@@ -2047,11 +2020,11 @@ void FloorMap_PlaceLandmarks(void* self) {
         // projected coordinates back over it.
         nw4r::math::_VEC3 result = *(nw4r::math::_VEC3*)&pv;
 
-        f32 denom = (f32)(u8)region * regionScale;
+        f32 denom = (f32)(u8)region * 0.1f;
 
-        f32 zTerm = (result.z / denom) * projScale;
-        result.z = zero;
-        f32 xTerm = (result.x / denom) * projScale;
+        f32 zTerm = (result.z / denom) * 1.5f;
+        result.z = 0.0f;
+        f32 xTerm = (result.x / denom) * 1.5f;
         result.x = fvx + xTerm;
         result.y = fvy - zTerm;
 

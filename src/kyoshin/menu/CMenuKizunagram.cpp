@@ -238,20 +238,10 @@ body:
 
 void CMenuKizunagram::cbRenderBefore(CScn*) {
     CTaskGame::getInstance();
-    if (CTaskGame::isFlag01Set() != 0) {
+    if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000))
         return;
-    }
-    // Gate: when the global mode bit (0x200000) is set, skip the kizuna
-    // render. The adjacent `goto end; goto body;` pair hits MWCC's
-    // branch-over-branch peephole, emitting retail's beq-into-body / b-end.
-    if ((gmPauseFlags & 0x200000) != 0) {
-        goto end;
-    }
-    goto body;
-body:
-    if (IsMenuState621F0() == 0) {
+    if (IsMenuState621F0() == 0)
         return;
-    }
     GXSetZMode(GX_FALSE, GX_NEVER, GX_FALSE);
     nw4r::lyt::DrawInfo drawInfo;
     SetWideLocAdjust(&drawInfo);
@@ -264,8 +254,6 @@ body:
     }
     CFade_Draw(fadeOf(this), &drawInfo);
     CLoadDrawIfVisible(loadOf(this), &drawInfo);
-end:
-    ;
 }
 
 // ---------------------------------------------------------------------------

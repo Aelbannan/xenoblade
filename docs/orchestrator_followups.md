@@ -1569,3 +1569,10 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   with the CTaskREvent real-class conversion.
 - `lbl_eu_8065FC18` → `gEffectSystem` (name-guess; 0x88 B .bss owned by effect/code_804C8684,
   driven by CTaskGameEff EffSys_*). JP label lbl_8065A780 (same size) is not mapped yet.
+- Menu Move/cbRenderBefore gate shape (2026-12-11): retail's `beq body; b end` comes from a single
+  `if (CTaskGame::isFlag01Set() || (gmPauseFlags & 0x200000)) return;` (same as CSysWinSave::Move).
+  The goto-chain and `goto end; goto body;` peephole hacks were replaced (PTGauge, Kizunagram,
+  EnemyState, BattlePlayerState, ArtsSelect, Vision, KeyAssign, SymbolMark CArrow3D, UIBattleManager).
+- CFloorMap / CMenuPTGauge: function-local `const f32` constants (emitted as @LOCAL@ pool objects)
+  were replaced by literals. The remaining ◇ there is literal creation order (retail 1.0/0.0 first in
+  CFloorMap; 300 before 128 in PTGauge) and a non-folded `12.0f + 12.0f` in FloorMap_PickMarkerRow.

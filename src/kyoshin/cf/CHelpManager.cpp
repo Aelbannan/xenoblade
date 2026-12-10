@@ -248,16 +248,8 @@ void destroyHelpManager() {
 
 cf::CHelpManager::~CHelpManager() {}
 
-void resetHelpManager(cf::CHelpManager* self) {
-    self->mField10 = -1;
-    self->mLearnArtsFlag = 0;
-    self->mField17 = 0;
-    self->mField18 = 0;
-    bindHelpListItems(&self->mLists[0], NULL, 0);
-    bindHelpListItems(&self->mLists[1], NULL, 0);
-    self->mField10 = cf::CfGameManager::getQueuedFileEventCount();
-    bindHelpListItems(&self->mLists[1], sDefaultHelpItemList, 1);
-    // Pick the item array whose key matches the current scenario sequence.
+// Bind the item array whose key matches the current scenario sequence.
+static inline void bindScenarioHelp(cf::CHelpManager* self) {
     for (int i = 0; sScenarioHelpTable[i].mKey != 0; i++) {
         if (self->mField10 == sScenarioHelpTable[i].mKey) {
             bindHelpListItems(&self->mLists[0], sScenarioHelpTable[i].mItems, 0);
@@ -267,21 +259,26 @@ void resetHelpManager(cf::CHelpManager* self) {
     bindHelpListItems(&self->mLists[0], NULL, 0);
 }
 
+void resetHelpManager(cf::CHelpManager* self) {
+    self->mField10 = -1;
+    self->mLearnArtsFlag = 0;
+    self->mField17 = 0;
+    self->mField18 = 0;
+    bindHelpListItems(&self->mLists[0], NULL, 0);
+    bindHelpListItems(&self->mLists[1], NULL, 0);
+    self->mField10 = cf::CfGameManager::getQueuedFileEventCount();
+    bindHelpListItems(&self->mLists[1], sDefaultHelpItemList, 1);
+    bindScenarioHelp(self);
+}
+
 void updateHelpManager(cf::CHelpManager* self) {
     if (gmPauseFlags & 0x1000000) return;
     // Re-sync the list when the scenario sequence moved on.
     if (self->mField10 != (s32)cf::CfGameManager::getQueuedFileEventCount()) {
         self->mField10 = (s32)cf::CfGameManager::getQueuedFileEventCount();
         bindHelpListItems(&self->mLists[1], sDefaultHelpItemList, 1);
-        for (int i = 0; sScenarioHelpTable[i].mKey != 0; i++) {
-            if (self->mField10 == sScenarioHelpTable[i].mKey) {
-                bindHelpListItems(&self->mLists[0], sScenarioHelpTable[i].mItems, 0);
-                goto done;
-            }
-        }
-        bindHelpListItems(&self->mLists[0], NULL, 0);
+        bindScenarioHelp(self);
     }
-done:
     clearHelpList(&self->mLists[0]);
     clearHelpList(&self->mLists[1]);
     // Refresh the "learned arts" popup state (mirrors isHelpPopupReady).

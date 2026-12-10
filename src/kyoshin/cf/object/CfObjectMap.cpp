@@ -399,7 +399,7 @@ extern "C" void setMapEffectFlag__Q22cf11CfObjectMapFv(cf::CfObjectMap* self, vo
     cf::CfObject* model = *reinterpret_cast<cf::CfObject**>(&self->field_0x90[8]);
     if (model != 0) {
         model->CfObject_snapMoveTarget(
-            reinterpret_cast<ml::CVec3*>(&model->mPos3C), lbl_eu_80666A84);
+            &model->mPos, lbl_eu_80666A84);
     }
     UnkClass_8047BB54* sub = &self->field_0xF0;
     if (sub != 0) {

@@ -235,9 +235,7 @@ namespace cf {
         //0x0: vtable
         // CObjectParam ends at 0x38 (field_30 at +0x30, unk34 at +0x34).
         void* mSubObj38;
-        float mPos3C;           // 0x3C-0x3F
-        float mPos40;           // 0x40-0x43
-        float mPos44;           // 0x44-0x47
+        ml::CVec3 mPos;         // 0x3C-0x47
         u8 _pad48[0x4C - 0x48];   // 0x48-0x4B
         float mField4C;           // 0x4C-0x4F
         u8 _pad50[0x54 - 0x50];   // 0x50-0x53

@@ -880,7 +880,7 @@ void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
     f32 rate = tgt->mField14;
     if (cf::CfGameManager::getPlayer(0) == (void*)self && self->CfObject_isMoveActiveNow() == 0) {
         rate = 0.0f;
-        ColiSetAxisBlockInverse(self->_60C_region, &self->mPos3C);
+        ColiSetAxisBlockInverse(self->_60C_region, &self->mPos.x);
     }
     int force = 0;
     void* enemy = getEffOwner((void*)self);
@@ -918,14 +918,14 @@ void CfObjectMove_resetMoveTarget(cf::CfObjectMove* self) {
             id = 0x44A11;
         }
         float f3 = ((u32)__cntlzw((u32)__cntlzw(self->unk64 & 0x08000000) >> 5) >> 5) != 0 ? 0.0f : -0.1f;
-        ScnRes_ResolveGroundHeight(&self->mPos3C, &step, id, 0, 0, 0,
+        ScnRes_ResolveGroundHeight(&self->mPos, &step, id, 0, 0, 0,
                       0.7f, 1.4f, f3, lbl_eu_8066AF20, 0.3f);
     }
     // Store the position difference against the snapshot into the +0x54 area.
     ml::CVec3 diff;
-    diff.x = self->mPos3C - origPos.x;
-    diff.y = self->mPos40 - origPos.y;
-    diff.z = self->mPos44 - origPos.z;
+    diff.x = self->mPos.x - origPos.x;
+    diff.y = self->mPos.y - origPos.y;
+    diff.z = self->mPos.z - origPos.z;
     self->mSubObj54.mPos.x = diff.x;
     self->mSubObj54.mPos.y = diff.y;
     self->mSubObj54.mPos.z = diff.z;
@@ -952,7 +952,7 @@ void CfObjectMove_refreshPosition(cf::CfObjectMove* self) {
             if ((self->mSubObj98->field_7A4 & 0x10000) != 0 && (*(volatile u32*)&gmGameFlags & 0x01040000) == 0) {
                 if (self->checkStateFlags8(0x1000) == 0) {
                     CfObjectMove_resetMoveTarget(self);
-                    ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos3C);
+                    ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos);
                     goto done_flags;
                 }
             }
@@ -963,18 +963,18 @@ if (self->CfObject_checkSubReady() != 0) {
             // store the difference against the snapshot into the +0x54 area
             // (PS sub via the nw4r inline helper, then the float->int bridge).
             c4 = (cf::CfObjectMoveTargetC4*)self->mTarget[0];
-            *reinterpret_cast<ml::CVec3*>(&self->mPos3C) =
+            self->mPos =
                 *reinterpret_cast<const ml::CVec3*>(&c4->field_3A8);
             // Struct-returning operator- keeps MWCC's return-slot + copy
             // sequence (retail routes the delta through a second stack copy).
-            ml::CVec3 delta = *reinterpret_cast<ml::CVec3*>(&self->mPos3C) - targetPos;
+            ml::CVec3 delta = self->mPos - targetPos;
             self->mSubObj54.mPos.x = delta.x;
             self->mSubObj54.mPos.y = delta.y;
             self->mSubObj54.mPos.z = delta.z;
             self->mField4C = ((cf::CfObjectMoveTargetC4*)self->mTarget[0])->field_444;
         } else {
             CfObjectMove_resetMoveTarget(self);
-            ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos3C);
+            ((bool (*)(void*, void*))setAnimLastPos)(self->mTarget[0], &self->mPos);
         }
 done_flags:
         // Toggle the C4 target's busy bit 6 from the mFlags68 bit 0 / bit 24
@@ -992,11 +992,11 @@ done_flags:
         // No model sub-object: the +0x6C0 target drives the position delta.
         if (self->mTarget6C0 != 0) {
             ml::CVec3 saved;
-            saved.x = self->mPos3C;
-            saved.y = self->mPos40;
-            saved.z = self->mPos44;
+            saved.x = self->mPos.x;
+            saved.y = self->mPos.y;
+            saved.z = self->mPos.z;
             CfObjectMove_resetMoveTarget(self);
-            ml::CVec3 delta = *reinterpret_cast<ml::CVec3*>(&self->mPos3C) - saved;
+            ml::CVec3 delta = self->mPos - saved;
             self->mSubObj54.mPos.x = delta.x;
             self->mSubObj54.mPos.y = delta.y;
             self->mSubObj54.mPos.z = delta.z;
@@ -1006,7 +1006,7 @@ done_flags:
             self->mSubObj54.mPos.x = 0.0f;
             self->mSubObj54.mPos.y = 0.0f;
             self->mSubObj54.mPos.z = 0.0f;
-            ColiSetAxisBlockInverse(self->_60C_region, &self->mPos3C);
+            ColiSetAxisBlockInverse(self->_60C_region, &self->mPos.x);
         }
     }
 }
@@ -1062,14 +1062,14 @@ void CfObjectMove_initAnimTarget(cf::CfObjectMove* self) {
     u32 f68 = self->mFlags68;
     if ((f68 & 0x10) != 0) {
         self->mFlags68 &= ~0x111;
-        static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget((const ml::CVec3*)&self->mPos3C);
+        static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget(&self->mPos);
     } else if ((f68 & 0x00800000) != 0) {
         u32 flags2 = self->unk64;
         self->mFlags68 &= ~0x00800000u;
         f32 rate2 = (flags2 & 0x2) != 0 ? 10.0f : 10000.0f;
-        self->CfObject_applyMoveOffset((const ml::CVec3*)&self->mPos3C, rate2);
+        self->CfObject_applyMoveOffset(&self->mPos, rate2);
     } else {
-        static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget((const ml::CVec3*)&self->mPos3C);
+        static_cast<cf::CfObject*>(self)->CfObject_syncMoveTarget(&self->mPos);
     }
     self->CfObject_setMoveYaw(self->mField4C);
     self->CfObject_setRotVec((void*)self->_pad48);
@@ -1415,7 +1415,7 @@ namespace cf {
 // moved verbatim onto the retail unmangled name.)
 extern "C" void CfObjectMove_syncRegionToPos(cf::CfObjectMove* self) {
     if ((self->unk64 & 8) != 0) {
-        ColiSetAxisBlockInverse(self->_60C_region, &self->mPos3C);
+        ColiSetAxisBlockInverse(self->_60C_region, &self->mPos.x);
     }
 }
 } // namespace cf
@@ -1485,7 +1485,7 @@ void cf::CfObjectMove::CfObject_snapMoveTarget(ml::CVec3* vec, float amount) {
     }
     if (this->mTarget[0] != 0) {
         // Two-arg call form: retail sets r4 = this+0x3C explicitly.
-        ((bool (*)(void*, void*))setAnimSubPos)(this->mTarget[0], &this->mPos3C);
+        ((bool (*)(void*, void*))setAnimSubPos)(this->mTarget[0], &this->mPos);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }
@@ -1525,7 +1525,7 @@ void cf::CfObjectMove::CfObject_applyMoveOffset(const ml::CVec3* vec, float amou
         // Two-arg call form: retail sets r4 = this+0x3C (position) explicitly
         // before the call, so pass the position through the function-pointer
         // cast (the header declares the one-arg form used by Func22).
-        ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos3C);
+        ((bool (*)(void*, void*))setAnimLastPos)(this->mTarget[0], &this->mPos);
         if (this->mSubObj98 != 0) {
             scnImN4DynStart(this->mSubObj98);
         }

@@ -76,9 +76,9 @@ CfObjectEff::CfObjectEff() {
     v->f34 = 0;
     *(void**)this = (void*)&__vt__Q22cf8CfObject;
     mSubObj38 = nullptr;
-    mPos3C = 0.0f;
-    mPos40 = 0.0f;
-    mPos44 = 0.0f;
+    mPos.x = 0.0f;
+    mPos.y = 0.0f;
+    mPos.z = 0.0f;
     v->f48 = 0.0f;
     mField4C = 0.0f;
     v->f50 = 0.0f;
@@ -291,7 +291,7 @@ void CfObjectEff::setEffPosVec_(const CfObjectEffU32Vec3* src) {
         child->field_1C[2] = src->z;
     }
     // Whole-vector word copy into the position floats (batched lwz/stw).
-    *reinterpret_cast<cf::CfObjectEffU32Vec3*>(&this->mPos3C) = *src;
+    *reinterpret_cast<cf::CfObjectEffU32Vec3*>(&this->mPos) = *src;
 }
 
 
@@ -531,7 +531,7 @@ void createEffect_(cf::CfObjectEff* self) {
         self->mField98 = static_cast<u8*>(bdat);
         if (self->mChildEff != 0) {
             self->CfObject_setMoveTargetVec(
-                reinterpret_cast<const ml::CVec3*>(&self->mPos3C));
+                &self->mPos);
             self->CfObject_setRotVec(&reinterpret_cast<const EffRotVecView*>(self)->rot);
             self->CfObject_setObjScale(self->mFloat60);
             // The child may have been torn down by the slot calls above;

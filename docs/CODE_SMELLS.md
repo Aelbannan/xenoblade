@@ -14,13 +14,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6960 |
 | extern "C" declarations (non-lbl_*, imports) | 2890 |
 | extern "C" definitions (forced names) | 1655 |
-| `self`/register-style params | 8041 |
-| `void*` (params + locals) | 5977 |
+| `self`/register-style params | 8043 |
+| `void*` (params + locals) | 5976 |
 | raw pointer offset arithmetic | 1488 |
 | deref-through-cast arithmetic | 300 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
-| goto | 3175 |
+| goto | 3174 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4215 | 539108 |
-| accepted but dirty | 3617 | 551948 |
+| **clean** | 4216 | 539136 |
+| accepted but dirty | 3616 | 551920 |
 | accepted, body unlocated | 3679 | 312272 |
 
 - Clean TUs (every target clean): **71** / 667
@@ -58,8 +58,8 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2193 |
-| void* | 1351 |
+| self | 2192 |
+| void* | 1350 |
 | extC-def | 1031 |
 | extC-decl | 238 |
 | goto | 212 |
@@ -77,7 +77,7 @@ Top TUs by accepted-but-dirty bytes:
 | src/kyoshin/CPassiveSkill.cpp | 83 | 14292 | 1 | 348 |
 | src/kyoshin/cf/CfGameManager.cpp | 104 | 11960 | 91 | 6656 |
 | src/kyoshin/cf/CBattleManager.cpp | 25 | 9928 | 11 | 788 |
-| src/kyoshin/plugin/ocUnit.cpp | 62 | 9672 | 4 | 520 |
+| src/kyoshin/plugin/ocUnit.cpp | 61 | 9644 | 5 | 548 |
 | src/kyoshin/cf/CfRes.cpp | 109 | 9072 | 45 | 3496 |
 | src/kyoshin/CItemBoxGrid.cpp | 35 | 9064 | 58 | 10044 |
 | src/kyoshin/cf/CItem.cpp | 45 | 8656 | 31 | 1324 |
@@ -449,7 +449,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CCharEffect.cpp | 1 | 1 | 13 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CCharEffectEne.cpp | 1 | 0 | 5 | 13 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/cf/CHelpListHolder.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 5 | 34 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CHelpManager.cpp | 0 | 3 | 8 | 34 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CInfoCf.cpp | 0 | 0 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CItem.cpp | 3 | 33 | 87 | 63 | 10 | 7 | 0 | 0 | 26 | 0 | 0 | 0 | 30 | 3 |
 | src/kyoshin/cf/CMcaFile.cpp | 1 | 2 | 4 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 1 |
@@ -649,7 +649,7 @@ Top TUs by view debt:
 | src/kyoshin/plugin/ocCfp.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/ocMsg.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 1 |
 | src/kyoshin/plugin/ocThread.cpp | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/plugin/ocUnit.cpp | 13 | 2 | 15 | 114 | 10 | 1 | 0 | 0 | 9 | 0 | 0 | 0 | 11 | 0 |
+| src/kyoshin/plugin/ocUnit.cpp | 13 | 2 | 14 | 113 | 10 | 1 | 0 | 0 | 9 | 0 | 0 | 0 | 11 | 0 |
 | src/kyoshin/plugin/pluginBtl.cpp | 9 | 0 | 3 | 30 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 2 |
 | src/kyoshin/plugin/pluginCam.cpp | 2 | 7 | 0 | 9 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/plugin/pluginCfs.cpp | 36 | 1 | 1 | 16 | 11 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 0 |
@@ -3901,10 +3901,9 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CHelpManager.cpp": {
   "asm_insn_shim": 0,
   "extern_c_nonlbl_def": 3,
-  "goto_count": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
-  "self_params": 5,
+  "self_params": 8,
   "void_ptr": 34
  },
  "src/kyoshin/cf/CInfoCf.cpp": {
@@ -6014,8 +6013,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 10,
   "ptr_sites": 11,
   "schedule_pragma": 0,
-  "self_params": 15,
-  "void_ptr": 114
+  "self_params": 14,
+  "void_ptr": 113
  },
  "src/kyoshin/plugin/pluginBtl.cpp": {
   "asm_insn_shim": 0,

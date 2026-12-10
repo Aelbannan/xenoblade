@@ -193,7 +193,7 @@ int getPosX(VMThread* pThread, int handle) {
     return 1;
 }
 
-ml::CVec3* cf::CfObject::CfObject_getPosVector() { return (ml::CVec3*)&mPos3C; }
+ml::CVec3* cf::CfObject::CfObject_getPosVector() { return &mPos; }
 
 int getPosY(VMThread* pThread, int handle) {
     void* ctx = ArtsSelect_GetContainer();
@@ -309,11 +309,7 @@ int setPosX(VMThread* pThread, int handle) {
 // Move-target triple at CfObject+0x3C (copied word-wise by
 // CfObject_UnkVirtualFunc22 / CfObject_setMoveTargetVec).
 void cf::CfObject::CfObject_syncMoveTarget(const ml::CVec3* vec) {
-    u32* words3C = (u32*)&mPos3C;
-    const u32* words = (const u32*)vec;
-    words3C[0] = words[0];
-    words3C[1] = words[1];
-    words3C[2] = words[2];
+    mPos = *vec;
 }
 
 // us-8003cadc: same shape as setPosX but writes the computed angle to
@@ -414,17 +410,10 @@ void cf::CfObject::CfObject_applyMoveOffset(const ml::CVec3* vec, float amount) 
     mFlags68 |= 0x100;
 }
 
-// Base +0x9C implementation (retail Fv symbol, body reads r4 as a 12-byte
-// vector): element-wise u32 copy; MWCC groups it into load-all/store-all
-// (lwz r6/r5/r0 + stw 0x3C/0x40/0x44), byte-identical to
-// CfObject_UnkVirtualFunc22 below.
-void CfObject_setMoveTargetVec__Q22cf8CfObjectFv(void* self, const void* src) {
-    cf::CfObject* obj = (cf::CfObject*)self;
-    u32* dst = (u32*)&obj->mPos3C;
-    const u32* srcWords = (const u32*)src;
-    dst[0] = srcWords[0];
-    dst[1] = srcWords[1];
-    dst[2] = srcWords[2];
+// Base +0x9C implementation: word copy of the vector into +0x3C (same body
+// as CfObject_syncMoveTarget).
+void cf::CfObject::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
+    mPos = *vec;
 }
 
 int dispOn(VMThread* pThread, int handle) {

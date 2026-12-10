@@ -102,7 +102,7 @@ struct CfObjectEffChild {
 
 // The ctor writes unmodeled base bytes (0x04-0x10, 0x30/0x34, 0x48-0x5C tail,
 // 0x6C/0x74/0x78/0x88/0x8C/0x8E) as raw typed stores in the .cpp; modeled
-// fields (mSubObj38/mPos3C-44/mField4C/mFloat60/mFlags68/mField70) use their
+// fields (mSubObj38/mPos.x-44/mField4C/mFloat60/mFlags68/mField70) use their
 // real members. No view struct is needed.
 
 // Slot +0xBC (CfObject_UnkVirtualFunc27) is base-name: void* arg matches retail.

@@ -158,7 +158,7 @@ extern "C" int CollObjLoadResourceTimed(cf::CfObjectColl* self, cf::CfObject* ob
 // the widened header decl serves call-site codegen only.
 extern "C" void copyCollPosition__Q22cf12CfObjectCollFv(cf::CfObjectColl* self, ml::CVec3* pos, float scale) {
     self->CfObject_snapMoveTarget(pos, scale);
-    self->CfObject_setMoveTargetVec((const ml::CVec3*)&self->mPos3C);
+    self->CfObject_setMoveTargetVec(&self->mPos);
 }
 
 // Two-point shape: refresh through vtable slot 0x9C, store both endpoints and
@@ -535,15 +535,15 @@ void cf::CfObject::CfObject_setObjScale(float value) { mFloat60 = value; }
 
 void* cf::CfObject::CfObject_getField48() { return &_pad48[0]; }
 
-void* cf::CfObject::CfObject_getPosTriple() { return &mPos3C; }
+void* cf::CfObject::CfObject_getPosTriple() { return &mPos; }
 
 // Retail Fv spelling: the three floats arrive in f1..f3 and are stored to
 // +0x3C/0x40/0x44 in that order. Kept as the counted Fv stub until the retail
 // symbol can be renamed to the real (float, float, float) signature.
 extern "C" void CfObject_setPosXYZ__Q22cf8CfObjectFv(cf::CfObject* self, float a, float b, float c) {
-    self->mPos3C = a;
-    self->mPos40 = b;
-    self->mPos44 = c;
+    self->mPos.x = a;
+    self->mPos.y = b;
+    self->mPos.z = c;
 }
 
 int cf::CfObject::CfObject_checkTargetState() { return 1; }

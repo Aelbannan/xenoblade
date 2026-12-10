@@ -4392,9 +4392,9 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             *(u32*)base->unk34 = zero;
             *(void**)mem = (void*)__vt__Q22cf8CfObject;
             base->mSubObj38 = (void*)zero;
-            base->mPos3C = fD8;
-            base->mPos40 = fD8;
-            base->mPos44 = fD8;
+            base->mPos.x = fD8;
+            base->mPos.y = fD8;
+            base->mPos.z = fD8;
             *(float*)base->_pad48 = fD8;
             base->mField4C = fD8;
             *(float*)base->_pad50 = fD8;
@@ -4464,9 +4464,9 @@ void* spawnMaskedObject(UnkClass_805764CC* self, u32 mask,
             *(u32*)base->unk34 = zero;
             *(void**)mem = (void*)__vt__Q22cf8CfObject;
             base->mSubObj38 = (void*)zero;
-            base->mPos3C = fD8;
-            base->mPos40 = fD8;
-            base->mPos44 = fD8;
+            base->mPos.x = fD8;
+            base->mPos.y = fD8;
+            base->mPos.z = fD8;
             *(float*)base->_pad48 = fD8;
             base->mField4C = fD8;
             *(float*)base->_pad50 = fD8;

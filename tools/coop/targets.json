@@ -4769,7 +4769,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "cf::CfObject::CfObject_setMoveTargetVec()",
-      "symbol": "CfObject_setMoveTargetVec__Q22cf8CfObjectFv",
+      "symbol": "CfObject_setMoveTargetVec__Q22cf8CfObjectFPCQ22ml5CVec3",
       "address": "0x8003CED4",
       "size": "0x1C",
       "unit": "kyoshin/plugin/ocUnit",

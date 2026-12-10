@@ -87,9 +87,9 @@ cf::CfObjectModel::CfObjectModel() {
     g34->w34 = 0;
     *(void**)this = (void*)__vt__Q22cf8CfObject;
     mSubObj38 = 0;
-    mPos3C = 0.0f;
-    mPos40 = 0.0f;
-    mPos44 = 0.0f;
+    mPos.x = 0.0f;
+    mPos.y = 0.0f;
+    mPos.z = 0.0f;
     g48->f48 = 0.0f;
     mField4C = 0.0f;
     g50->f50 = 0.0f;
@@ -409,7 +409,7 @@ void cf::CfObjectModel::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
     }
     // Retail copies through GPRs (lwz/stw): MWCC emits integer copies for
     // CVec3 (nameless-union float) struct assignments, not lfs/stfs.
-    *reinterpret_cast<ml::CVec3*>(&this->mPos3C) = *vec;
+    this->mPos = *vec;
 }
 
 // Copies the vector into the sub-object transform's position
@@ -421,7 +421,7 @@ void cf::CfObjectModel::CfObject_UnkVirtualFunc22(const ml::CVec3* vec) {
         transform->mPos = *vec;
         transform->update();
     }
-    *reinterpret_cast<ml::CVec3*>(&this->mPos3C) = *vec;
+    this->mPos = *vec;
 }
 
 // Collision/ground-query helpers used by UnkVirtualFunc25 below (retail ABI:
@@ -509,7 +509,7 @@ ml::CVec3* cf::CfObjectModel::CfObject_getPosVector() {
     return reinterpret_cast<ml::CVec3*>(reinterpret_cast<uintptr_t>(this) + 0x3C);
 }
 
-void* cf::CfObjectModel::CfObject_getPosTriple() { cf::CfObjectModelSub98* p = this->mSubObj98; if (p != 0) { return &p->mPos310; } return &this->mPos3C; }
+void* cf::CfObjectModel::CfObject_getPosTriple() { cf::CfObjectModelSub98* p = this->mSubObj98; if (p != 0) { return &p->mPos310; } return &this->mPos; }
 
 // Copies the vector into the sub-object transform's rotation and refreshes
 // it, then mirrors the vector into this object's +0x48 position (retail
@@ -972,9 +972,9 @@ extern "C" void CfObject_setPosXZ__Q22cf8CfObjectFv(cf::CfObject* self, float a,
     // order but the TU requires Wii/1.1 (never_inline attr, 22 byte-identical
     // siblings). Witness rejects (store offsets are non-register bits).
     float c = 0.0f;
-    self->mPos3C = a;
-    self->mPos44 = b;
-    self->mPos40 = c;
+    self->mPos.x = a;
+    self->mPos.z = b;
+    self->mPos.y = c;
 }
 
 extern "C" void CfModel_UpdateBdat() {
@@ -1100,7 +1100,7 @@ void CfObject_getSlotBits__Q22cf8CfObjectFUl();
 void CfObject_setMoveBusyState__Q22cf8CfObjectFi();
 void CfObject_setMoveReadyFlag__Q22cf8CfObjectFv();
 void CObjectParam_getParamPtr__Q22cf12CObjectParamFv();
-void CfObject_setMoveTargetVec__Q22cf8CfObjectFv();
+void CfObject_setMoveTargetVec__Q22cf8CfObjectFPCQ22ml5CVec3();
 void CfObject_syncMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3();
 void CfObject_getPosVector__Q22cf8CfObjectFv();
 void CfObject_getPosTriple__Q22cf8CfObjectFv();
@@ -1453,7 +1453,7 @@ __declspec(section ".data") __attribute__((used)) const void* modelVtable294E0[9
     (const void*)CfObject_pushRefreshExtra__Q22cf8CfObjectFf,
     (const void*)CfObject_readRefreshValue__Q22cf8CfObjectFv,
     (const void*)CfObject_checkTargetState__Q22cf8CfObjectFv,
-    (const void*)CfObject_setMoveTargetVec__Q22cf8CfObjectFv,
+    (const void*)CfObject_setMoveTargetVec__Q22cf8CfObjectFPCQ22ml5CVec3,
     (const void*)CfObject_setPosXZ__Q22cf8CfObjectFv,
     (const void*)CfObject_setPosXYZ__Q22cf8CfObjectFv,
     (const void*)CfObject_syncMoveTarget__Q22cf8CfObjectFPCQ22ml5CVec3,

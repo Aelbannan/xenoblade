@@ -101,13 +101,6 @@ extern "C" bool ReadStrmInfo__Q44nw4r3snd6detail14StrmFileLoaderCFPQ54nw4r3snd6d
 // stand-ins are gone. ReadStrmInfo keeps its stand-in above: the header takes
 // StrmFileReader::StrmInfo*, while the player stores StrmPlayerInfo, and a
 // conversion would need a new cast or a header edit (both out of scope here).
-// SetupPlayer/CalcStartOffset stand-ins remain: the locked hub header declares
-// SetupPlayer(const StrmHeader*), not the retail Fv form.
-extern "C" bool SetupPlayer__Q44nw4r3snd6detail10StrmPlayerFv(
-    StrmPlayer* pStrmPlayer);
-extern "C" bool CalcStartOffset__Q44nw4r3snd6detail10StrmPlayerFPlPUlPl(
-    StrmPlayer* pStrmPlayer, s32* pBlockIndex, u32* pBlockOffset,
-    s32* pLoopCount);
 // Defined later in this TU (retail-mangled member emitted as a free function).
 extern "C" void UpdateVoiceParams__Q44nw4r3snd6detail10StrmPlayerFPQ54nw4r3snd6detail10StrmPlayer9StrmTrack(
     StrmPlayer* pStrmPlayer, StrmPlayer::PlayerTrack* pTrack);
@@ -663,7 +656,7 @@ bool StrmPlayer::LoadHeader(ut::FileStream* pFileStream,
         }
     }
 
-    if (!SetupPlayer__Q44nw4r3snd6detail10StrmPlayerFv(this)) {
+    if (!SetupPlayer()) {
         OSUnlockMutex(pMutex);
         return false;
     }
@@ -1529,88 +1522,84 @@ bool StrmPlayer::AllocVoices(int voices) {
 
     return true;
 }
-// Retail SetupPlayer() (no arguments) is a StrmPlayer member, but the stale
-// header declares a different SetupPlayer(const StrmHeader*); emit the retail
-// symbol as a free function (same ABI: r3 = this). Reads the already-populated
-// mStrmInfo and allocates the channel buffers from the pool.
-bool SetupPlayer__Q44nw4r3snd6detail10StrmPlayerFv(StrmPlayer* pStrmPlayer) {
-    StrmPlayer* self = pStrmPlayer;
+// Reads the already-populated mStrmInfo and allocates the channel buffers
+// from the pool.
+bool StrmPlayer::SetupPlayer() {
 
-    u32 poolBlockSize = self->mBufferPool->GetBlockSize();
+    u32 poolBlockSize = mBufferPool->GetBlockSize();
 
     s32 blockIndex = 0;
     u32 blockOffset = 0;
     s32 loopCount = 0;
-    if (!CalcStartOffset__Q44nw4r3snd6detail10StrmPlayerFPlPUlPl(
-            pStrmPlayer, &blockIndex, &blockOffset, &loopCount)) {
+    if (!CalcStartOffset(&blockIndex, &blockOffset, &loopCount)) {
         return false;
     }
 
-    self->mDataBlockSize = self->mStrmInfo.blockSize;
+    mDataBlockSize = mStrmInfo.blockSize;
     s32 loopStartBlockIndex =
-        self->mStrmInfo.loopStart / self->mStrmInfo.blockSamples;
-    self->mLastBlockIndex = self->mStrmInfo.numBlocks - 1;
-    self->mLoopStartBlockIndex = loopStartBlockIndex;
+        mStrmInfo.loopStart / mStrmInfo.blockSamples;
+    mLastBlockIndex = mStrmInfo.numBlocks - 1;
+    mLoopStartBlockIndex = loopStartBlockIndex;
 
-    if (self->mDataBlockSize > 0x2000) {
+    if (mDataBlockSize > 0x2000) {
         return false;
     }
 
-    self->mBufferBlockCount = poolBlockSize / self->mDataBlockSize;
-    if (self->mBufferBlockCount < 4) {
+    mBufferBlockCount = poolBlockSize / mDataBlockSize;
+    if (mBufferBlockCount < 4) {
         return false;
     }
-    if (self->mBufferBlockCount > 0x20) {
-        self->mBufferBlockCount = 0x20;
+    if (mBufferBlockCount > 0x20) {
+        mBufferBlockCount = 0x20;
     }
 
-    self->mBufferBlockCountBase = self->mBufferBlockCount - 1;
-    self->mChangeNumBlocks = self->mBufferBlockCountBase;
+    mBufferBlockCountBase = mBufferBlockCount - 1;
+    mChangeNumBlocks = mBufferBlockCountBase;
 
-    self->mPlayingDataBlockIndex = blockIndex;
-    self->mLoadingDataBlockIndex = blockIndex;
-    self->mLoadingBufferBlockIndex = 0;
-    self->mPlayingBufferBlockIndex = 0;
+    mPlayingDataBlockIndex = blockIndex;
+    mLoadingDataBlockIndex = blockIndex;
+    mLoadingBufferBlockIndex = 0;
+    mPlayingBufferBlockIndex = 0;
 
-    if (self->mNoRealtimeLoadFlag) {
-        self->mLoadingBufferBlockCount = self->mStrmInfo.numBlocks;
+    if (mNoRealtimeLoadFlag) {
+        mLoadingBufferBlockCount = mStrmInfo.numBlocks;
     } else {
         // Retail sizes the preload from mBufferBlockCount here.
         s32 restBlocks =
-            (self->mLastBlockIndex - self->mBufferBlockCount) + 1;
+            (mLastBlockIndex - mBufferBlockCount) + 1;
 
-        s32 loadingCount = self->mBufferBlockCountBase;
-        if ((self->mBufferBlockCountBase + 1 - restBlocks) %
-                ((self->mLastBlockIndex - self->mLoopStartBlockIndex) + 1) ==
+        s32 loadingCount = mBufferBlockCountBase;
+        if ((mBufferBlockCountBase + 1 - restBlocks) %
+                ((mLastBlockIndex - mLoopStartBlockIndex) + 1) ==
             0) {
-            loadingCount = self->mBufferBlockCountBase + 1;
+            loadingCount = mBufferBlockCountBase + 1;
         }
 
-        self->mLoadingBufferBlockCount = loadingCount;
+        mLoadingBufferBlockCount = loadingCount;
     }
 
-    self->mPlayingBufferBlockCount = self->mLoadingBufferBlockCount;
+    mPlayingBufferBlockCount = mLoadingBufferBlockCount;
 
     u32 level = OSDisableInterrupts();
-    if (!self->mBufferAllocFlag) {
+    if (!mBufferAllocFlag) {
         int ok;
         int i;
-        for (i = 0; i < self->mChannelCount; i++) {
-            void* pBuffer = self->mBufferPool->Alloc();
+        for (i = 0; i < mChannelCount; i++) {
+            void* pBuffer = mBufferPool->Alloc();
             if (pBuffer == NULL) {
                 // Roll back the buffers granted so far.
                 int j;
                 for (j = 0; j < i; j++) {
-                    self->mBufferPool->Free(
-                        self->mChannels[j].bufferAddress);
-                    self->mChannels[j].bufferAddress = NULL;
+                    mBufferPool->Free(
+                        mChannels[j].bufferAddress);
+                    mChannels[j].bufferAddress = NULL;
                 }
 
                 ok = 0;
                 goto report;
             }
 
-            self->mChannels[i].bufferAddress = pBuffer;
+            mChannels[i].bufferAddress = pBuffer;
         }
 
         ok = 1;
@@ -1620,7 +1609,7 @@ bool SetupPlayer__Q44nw4r3snd6detail10StrmPlayerFv(StrmPlayer* pStrmPlayer) {
             return false;
         }
 
-        self->mBufferAllocFlag = true;
+        mBufferAllocFlag = true;
     }
     OSRestoreInterrupts(level);
     return true;

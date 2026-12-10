@@ -200,7 +200,7 @@ private:
                         u32 blockSize, int blockIndex,
                         bool needUpdateAdpcmLoop);
 
-    bool SetupPlayer(const StrmHeader* pStrmHeader);
+    bool SetupPlayer();
 
     bool AllocChannels(int channels, int voices);
     void FreeChannels();

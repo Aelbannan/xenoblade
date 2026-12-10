@@ -47,8 +47,7 @@ struct CfNandEvent {
           mFieldF(ff) {}
 };
 
-// Event queue embedded in CfNandManager at +0x60. Its destructor is the retail
-// __dt__8023BFCC, which zeroes the head/tail counters (0x104/0x108 relative to
+// Event queue embedded in CfNandManager at +0x60. Its destructor zeroes the head/tail counters (0x104/0x108 relative to
 // this struct) before freeing the block. Entries are pushed through mRingBase
 // at slot (mHead + mTail) % mSize (see NandQueueLoadCk / NandResetMode in
 // CfNandManager.cpp). Counters are signed in retail (divw modulo).
@@ -62,10 +61,9 @@ struct CfNandEventQueue {
     s32 mTail;              // 0x108: tail counter
     s32 mSize;              // 0x10C: ring size
 
-    // Non-deleting teardown: zero the ring counters. The standalone retail
-    // symbol __dt__8023BFCC is emitted separately (flat extern "C" function in
-    // the .cpp); this inline member gives CfNandManager::~CfNandManager the
-    // inlined null-checked call shape (addic./beq) retail shows.
+    // Zero the ring counters. Inline: CfNandManager::~CfNandManager gets the
+    // inlined null-checked shape (addic./beq) and the weak out-of-line copy is
+    // retail's __dt__16CfNandEventQueueFv.
     ~CfNandEventQueue() {
         mTail = 0;
         mHead = 0;

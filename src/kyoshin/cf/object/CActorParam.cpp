@@ -3057,94 +3057,40 @@ void* cf::CActorParam::CActorParam_findGaugeEntry(unsigned int id) {
     }
     return NULL;
 }
-// us-8017f258: scan the 8 CActorParam_UnkStruct5 entries at 0x1928 (processed
-// as 4 pairs per loop iteration) for the entry with the largest rounded sum
-// unk4 + (unk10 + unk0); the rounding constant (+/-0.5) is chosen by whether
-// the sum exceeds the sdata2 default. Returns the winner's unk14 pointer
-// (the first entry to reach the strictly-maximum value), else NULL.
+// us-8017f258: scan the 8 CActorParam_UnkStruct5 entries at 0x1928 (MWCC
+// unrolls the loop by two) for the entry with the largest rounded sum
+// unk4 + (unk10 + unk0). Returns the winner's unk14 pointer (the first entry
+// to reach the strictly-maximum value), else NULL.
 void* cf::CActorParam::CActorParam_findMaxGaugeEntry() {
-    // Decl order steers regalloc: p->r4, best->r3, bestVal->r6, i->r7.
-    cf::CActorParam_UnkStruct5* p = this->unk1928;
     void* best = NULL;
     int bestVal = 0;
-    int i;
-    // Walk pairs: p advances 2 entries (0x30) per iteration, matching
-    // retail's addi r4,r4,0x30 / bdnz loop over 4 iterations.
-    for (i = 0; i < 4; i++, p += 2) {
-        if (p->unk14 != 0) {
-            float sum = p->unk4 + (p->unk10 + p->unk0);
-            double d;
-            if (sum > 0.0f) {
-                d = (double)sum + 0.5;
-            } else {
-                d = (double)sum + -0.5;
-            }
-            int v = (int)d;
-            if (v > bestVal) {
-                best = (void*)p->unk14;
+    for (int i = 0; i < 8; i++) {
+        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        if (e->unk14 != 0) {
+            int v = ml::math::round(e->unk4 + (e->unk10 + e->unk0));
+            if (bestVal < v) {
+                best = (void*)e->unk14;
                 bestVal = v;
-            }
-        }
-        cf::CActorParam_UnkStruct5* e2 = p + 1;
-        if (e2->unk14 != 0) {
-            float sum2 = e2->unk4 + (e2->unk10 + e2->unk0);
-            double d2;
-            if (sum2 > 0.0f) {
-                d2 = (double)sum2 + 0.5;
-            } else {
-                d2 = (double)sum2 + -0.5;
-            }
-            int v2 = (int)d2;
-            if (v2 > bestVal) {
-                best = (void*)e2->unk14;
-                bestVal = v2;
             }
         }
     }
     return best;
 }
-// us-8017f334: scan the 8 CActorParam_UnkStruct5 entries at 0x1928 (as 4
-// pairs per loop iteration) for the entry with the minimum rounded sum
-// unk4 + (unk10 + unk0); the +/-0.5 rounding constant is chosen by whether
-// the sum exceeds the sdata2 default, and the initial bestVal of 30000 acts
-// as a sentinel (only candidates at/below it can win). Returns the winner's
-// unk14 (the first entry to reach the strictly-minimum value), else NULL.
+// us-8017f334: scan the 8 CActorParam_UnkStruct5 entries at 0x1928 (MWCC
+// unrolls the loop by two) for the entry with the minimum rounded sum
+// unk4 + (unk10 + unk0); the initial bestVal of 30000 acts as a sentinel
+// (only candidates at/below it can win). Returns the winner's unk14 (the
+// last entry to reach the minimum value), else NULL.
 void* cf::CActorParam::CActorParam_findMinGaugeEntry() {
-    // Decl order steers regalloc: p->r4, best->r3, bestVal->r6, i->r7.
-    cf::CActorParam_UnkStruct5* p = this->unk1928;
     void* best = NULL;
     int bestVal = 30000;
-    int i;
-    // Walk pairs: p advances 2 entries (0x30) per iteration, matching
-    // retail's addi r4,r4,0x30 / bdnz loop over 4 iterations.
-    for (i = 0; i < 4; i++, p += 2) {
-        if (p->unk14 != 0) {
-            float sum = p->unk4 + (p->unk10 + p->unk0);
-            double d;
-            if (sum > 0.0f) {
-                d = (double)sum + 0.5;
-            } else {
-                d = (double)sum + -0.5;
-            }
-            int v = (int)d;
-            if (v <= bestVal) {
-                best = (void*)p->unk14;
+    for (int i = 0; i < 8; i++) {
+        cf::CActorParam_UnkStruct5* e = &this->unk1928[i];
+        if (e->unk14 != 0) {
+            int v = ml::math::round(e->unk4 + (e->unk10 + e->unk0));
+            if (bestVal >= v) {
+                best = (void*)e->unk14;
                 bestVal = v;
-            }
-        }
-        cf::CActorParam_UnkStruct5* e2 = p + 1;
-        if (e2->unk14 != 0) {
-            float sum2 = e2->unk4 + (e2->unk10 + e2->unk0);
-            double d2;
-            if (sum2 > 0.0f) {
-                d2 = (double)sum2 + 0.5;
-            } else {
-                d2 = (double)sum2 + -0.5;
-            }
-            int v2 = (int)d2;
-            if (v2 <= bestVal) {
-                best = (void*)e2->unk14;
-                bestVal = v2;
             }
         }
     }

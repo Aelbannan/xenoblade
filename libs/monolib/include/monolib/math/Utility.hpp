@@ -23,6 +23,11 @@ namespace ml{
         return x;
     }
 
+    // Round to the nearest integer, halves away from zero.
+    inline int round(float x){
+        return x + (x > 0.0f ? 0.5 : -0.5);
+    }
+
     inline float sin(float x){
         return nw4r::math::SinRad(x);
     }

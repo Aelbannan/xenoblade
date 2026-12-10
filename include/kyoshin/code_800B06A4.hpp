@@ -602,7 +602,6 @@ struct B8B94Obj {
 //   reslist<cf::CfObject*>      -> __dt__24reslist<PQ22cf8CfObject>Fv
 //                                  (import; defined in CTaskGame.cpp)
 class UnkClass_800B0AD8;
-extern "C" UnkClass_800B0AD8* __dt__800B0AF4(void* self, int flags);
 void* firstReslistB28();      // head of the B28 object list
 void* firstReslistB48();      // head of the B48 object list
 void* firstReslistB68();
@@ -813,6 +812,7 @@ public:
 class UnkClass_800B0AD8 {
 public:
     UnkClass_800B0AD8();
+    ~UnkClass_800B0AD8();
     void clearCounters();
     u32 getCount();
     u32 getSize();
@@ -848,12 +848,6 @@ public:
     u32 unkB00;
     u32 unkB04;
 };
-class AD8Wrapper : public UnkClass_800B0AD8 {
-public:
-    ~AD8Wrapper();  // defined out-of-line in code_800B06A4.cpp after
-                    // ~UnkClass_805764CC (auto_inline off): forwards to the
-                    // flat __dt__800B0AF4 teardown
-};
 class UnkClass_805764CC : public reslist<cf::CfObject*> {
 public:
     UnkClass_805764CC();
@@ -883,8 +877,7 @@ public:
     void* getNull();
     void* getPtr_1A8();
     void* getPtr_720();
-    /* 0x20 - AD8 teardown wrapper; its dtor forwards to flat __dt__800B0AF4 */
-    AD8Wrapper field_0x20;
+    UnkClass_800B0AD8 field_0x20;
     // Retail element type is cf::CfObject* (PQ22cf8CfObject); the pointer
     // specialization keeps the flat dtor symbol importable.
     reslist<cf::CfObject*> field_0xB28;
@@ -1014,9 +1007,12 @@ struct SpeedSortBuffer {
 };
 
 // --- batch targets: introsort family / ring buffer (us-800b58a8 etc.) ---
-void qsortEntriesIndirect(void** first, void** last, void** cmp);
-extern "C" void selectSortEntries(void** first, void** last, void** cmp);
-extern "C" void insertSortTriple(void** a, void** b, void** c, void** cmp);
+// The sort helpers take the comparator by reference: every call loads the
+// function word through the argument pointer (lwz r12,0(rN); bctrl), and the
+// plain-pointer driver qsortEntries passes its parameter's home slot.
+void qsortEntriesIndirect(void** first, void** last, SortEntryCompare& cmp);
+extern "C" void selectSortEntries(SortEntry* start, SortEntry* end, SortEntryCompare& compare);
+extern "C" void insertSortTriple(SortEntry* a, SortEntry* b, SortEntry* c, SortEntryCompare& compare);
 s32 removeRingEntry(UnkClass_800B0AD8* self, cf::CfObject** itemPtr);
 
 // Pivot-jitter statics rotated by the sort drivers (retail .data).

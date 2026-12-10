@@ -1470,3 +1470,13 @@ shape should fall in all the listed functions.
 Related: `CtrlPc::updateInput` / `CtrlRemote::decideAction` reload `mField3F60->mField4EC` for
 `|= 0x10` right after testing `& 0x10` (retail does not CSE the load); our source CSEs it
 (-4 bytes). Bitfield store and a local copy did not change it.
+
+## Open MWCC idiom: member-dtor flags 0 vs -1 (2026-12-10)
+
+`UnkClass_805764CC::~UnkClass_805764CC` (code_800B06A4) is now an empty body with
+implicit member destruction, matching retail's call sequence. The one residual is
+the flags argument of the `+0x20` `UnkClass_800B0AD8` member dtor call: retail
+passes `li r4,-1`, while our build passes `0`. The reslist members and base get
+`-1` in both. Moving the definition order does not change this. An explicit dtor
+call would double-destroy the member, so the implicit form is kept until the
+trigger (probably class shape: non-virtual dtor and no vtable) is known.

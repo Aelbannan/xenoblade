@@ -11,16 +11,16 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6971 |
+| extern "C" (total lines) | 6970 |
 | extern "C" declarations (non-lbl_*, imports) | 2902 |
 | extern "C" definitions (forced names) | 1651 |
-| `self`/register-style params | 8057 |
-| `void*` (params + locals) | 5980 |
+| `self`/register-style params | 8056 |
+| `void*` (params + locals) | 5977 |
 | raw pointer offset arithmetic | 1489 |
 | deref-through-cast arithmetic | 301 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
-| goto | 3181 |
+| goto | 3178 |
 | DECOMP_ASM_INSN asm shims (fakematch candidate) | 0 |
 | #pragma schedule once/twice (fakematch candidate) | 0 |
 | assignment inside cast / init-list (fakematch candidate) | 1 |
@@ -35,7 +35,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CBattleManager.cpp | 1368 |
 | src/kyoshin/menu/code_80231950.cpp | 1237 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
-| src/kyoshin/code_800B06A4.cpp | 1175 |
+| src/kyoshin/code_800B06A4.cpp | 1168 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 992 |
 | src/kyoshin/action/CActParamData.cpp | 976 |
@@ -567,7 +567,7 @@ Top TUs by view debt:
 | src/kyoshin/code_800A3B24.cpp | 11 | 7 | 10 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/code_800A75FC.cpp | 0 | 16 | 0 | 32 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 0 |
 | src/kyoshin/code_800AA008.cpp | 0 | 1 | 0 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/code_800B06A4.cpp | 43 | 34 | 191 | 298 | 60 | 11 | 0 | 0 | 81 | 0 | 0 | 0 | 98 | 7 |
+| src/kyoshin/code_800B06A4.cpp | 43 | 34 | 190 | 295 | 60 | 11 | 0 | 0 | 78 | 0 | 0 | 0 | 98 | 7 |
 | src/kyoshin/code_80135FDC.cpp | 9 | 99 | 12 | 126 | 4 | 3 | 0 | 0 | 38 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/code_801862C0.cpp | 0 | 2 | 15 | 21 | 3 | 2 | 1 | 2 | 0 | 0 | 0 | 0 | 9 | 2 |
 | src/kyoshin/code_801A929C.cpp | 5 | 10 | 7 | 6 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
@@ -5122,16 +5122,16 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "deref_arith": 11,
   "extern_c_nonlbl_decl": 43,
   "extern_c_nonlbl_def": 34,
-  "goto_count": 81,
+  "goto_count": 78,
   "init_side_effect": 0,
   "ptr_arith": 60,
   "ptr_sites": 98,
   "ptr_sites_accepted": 7,
   "schedule_pragma": 0,
-  "self_params": 191,
+  "self_params": 190,
   "view_debt": 1,
   "view_total": 8,
-  "void_ptr": 298
+  "void_ptr": 295
  },
  "src/kyoshin/code_80135FDC.cpp": {
   "asm_insn_shim": 0,

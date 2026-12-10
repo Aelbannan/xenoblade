@@ -78432,7 +78432,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "qsortEntriesIndirect",
-      "symbol": "qsortEntriesIndirect__FPPvPPvPPv",
+      "symbol": "qsortEntriesIndirect__FPPvPPvRPFP9SortEntryP9SortEntry_i",
       "address": "0x800B5C58",
       "size": "0x3B0",
       "unit": "kyoshin/code_800B06A4",

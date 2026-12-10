@@ -30,8 +30,6 @@ __declspec(section ".rodata") __attribute__((used)) char lbl_eu_804FBF58[0x08] =
 // findObjB28ById (actor lookup): declared locally - CAIAction.hpp conflicts
 // with CfGameManager.hpp's getInstance__Q22cf14CBattleManagerFv return type.
 
-extern "C" int isBattleStatusActive(void* obj, int id);   // battle-state status probe
-extern "C" void* findBattleStatusEntry(void* obj, u32 id); // battle-state status value
 #include "monolib/util/MemManager.hpp"       // mtl::MemManager (work-buffer alloc)
 
 // Definition in cf/CItem.cpp; canonical declaration in kyoshin/cf/CItem.hpp.
@@ -41,6 +39,7 @@ extern "C" void* findBattleStatusEntry(void* obj, u32 id); // battle-state statu
 #include <cstring>
 #include "kyoshin/plugin/ocBdat.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Stub declared below (CtrlObjectParam_LearnArtsSlots) -- called by CtrlObjectParam_SetEquipSlot4.
 extern "C" u8 CtrlObjectParam_LearnArtsSlots(cf::CtrlObjectParamEntry* self);
@@ -1921,14 +1920,14 @@ void CtrlObjectParam_AccumCharLevelRank(u32 rowIndex, int* outA, int* outB,
     // Battle-state status table of the row's CActorParam (its CBattleState
     // base at mParam+8).
     u8* entryBase = reinterpret_cast<u8*>(&reinterpret_cast<cf::CtrlObjectParamWork*>(spCtrlObjectParamWork)->entries[(u16)rowIndex]);
-    if (isBattleStatusActive(entryBase + 0x184, 0xB7)) {
+    if (((cf::CBattleState*)(entryBase + 0x184))->CBattleState_isStatusActive(0xB7)) {
         cf::CBattleStateEntry* entry = reinterpret_cast<cf::CBattleStateEntry*>(
-            findBattleStatusEntry(entryBase + 0x184, 0xB7));
+            ((cf::CBattleState*)(entryBase + 0x184))->CBattleState_findStatusEntry(0xB7));
         *outA += entry->unk10;
     }
-    if (isBattleStatusActive(entryBase + 0x184, 0xB8)) {
+    if (((cf::CBattleState*)(entryBase + 0x184))->CBattleState_isStatusActive(0xB8)) {
         cf::CBattleStateEntry* entry = reinterpret_cast<cf::CBattleStateEntry*>(
-            findBattleStatusEntry(entryBase + 0x184, 0xB8));
+            ((cf::CBattleState*)(entryBase + 0x184))->CBattleState_findStatusEntry(0xB8));
         *outB += entry->unk10;
     }
 }

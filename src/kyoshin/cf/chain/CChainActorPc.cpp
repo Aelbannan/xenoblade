@@ -49,13 +49,13 @@ void CChainActorPc::update() {
     setRunKey(findChainBattleActor(this));
 state5_check:
     if (getCharaId() != 5) goto state6_check;
-    if (isBattleStatusActive((u8*)big + 8, 0xf0)) {
-        if (isBattleStatusActive((u8*)big + 8, 0xf0)) {
+    if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xf0)) {
+        if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xf0)) {
             ((void(*)(u8*, int))(*(u8***)((u8*)big + 8))[8])((u8*)big + 8, 0xf0);
         }
     }
-    if (isBattleStatusActive((u8*)big + 8, 0xf1)) {
-        if (isBattleStatusActive((u8*)big + 8, 0xf1)) {
+    if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xf1)) {
+        if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xf1)) {
             ((void(*)(u8*, int))(*(u8***)((u8*)big + 8))[8])((u8*)big + 8, 0xf1);
         }
     }
@@ -81,8 +81,8 @@ state5_check:
     }
 state6_check:
     if (getCharaId() != 6) goto store_455a;
-    if (isBattleStatusActive((u8*)big + 8, 0xf8)) {
-        if (isBattleStatusActive((u8*)big + 8, 0xf8)) {
+    if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xf8)) {
+        if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xf8)) {
             ((void(*)(u8*, int))(*(u8***)((u8*)big + 8))[8])((u8*)big + 8, 0xf8);
         }
     }
@@ -118,6 +118,7 @@ void CChainActorPc::detach() {
 
 // External declarations used by setChainMode
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern u8* getListB28();
 extern float calcBattleDamage(int, u8*, int);
 
@@ -135,7 +136,7 @@ void CChainActorPc::setChainMode(u32 arg) {
     if (arg == 0) goto arg0;
     // arg != 0, arg != bit: check flag and vtable state
     {
-    if (isBattleStatusActive((u8*)big + 8, 0xeb) != 0) {
+    if (((cf::CBattleState*)((u8*)big + 8))->CBattleState_isStatusActive(0xeb) != 0) {
         u8* obj = (u8*)big + 8;
         u8** vt = *(u8***)((u8*)big + 8);
         ((void(*)(u8*, int))vt[8])(obj, 0xeb);
@@ -204,7 +205,7 @@ int CChainActorPc::checkReady(int target) {
     if (isLocked() != 0) {
         return 0;
     }
-    if (isBattleStatusActive(&unk0->mSub8, 0xf8) != 0) return 0;
+    if (((cf::CBattleState*)(&unk0->mSub8))->CBattleState_isStatusActive(0xf8) != 0) return 0;
     return CChainActor::checkReady(target);
 }
 

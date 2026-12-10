@@ -42,5 +42,5 @@ public:
 }
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" int isBattleStatusActive(void*, int);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"

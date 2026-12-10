@@ -23,6 +23,7 @@ namespace cf { class CfObjectActor; }
 #include "kyoshin/cf/chain/CChainActorListImports.hpp"
 #include "kyoshin/cf/chain/CChainCombo.hpp"
 #include "kyoshin/cf/CVision.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // C-linkage pseudo-imports for this TU now live in the "C-linkage imports"
 // section of kyoshin/cf/chain/CChainActorList.hpp (real imports).
@@ -403,9 +404,9 @@ int Chain_CheckActivatable(cf::CChainActorList* self, u32 key){
     // ... and must pass the "already chained" anti-gate (vtable[29]).
     if (actor->isLocked() != 0) return 0;
     // The battle object's probed address must not be in any of three states.
-    if (isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8, 0xeb) != 0) return 0;
-    if (isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8, 0xcb) != 0) return 0;
-    if (isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8, 0xf8) != 0) return 0;
+    if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8))->CBattleState_isStatusActive(0xeb) != 0) return 0;
+    if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8))->CBattleState_isStatusActive(0xcb) != 0) return 0;
+    if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(key)->mSub8))->CBattleState_isStatusActive(0xf8) != 0) return 0;
     // The battle object's arts-selection state must not match the no-chain id.
     int local = *reinterpret_cast<int*>(reinterpret_cast<cf::CChainBattleObj*>(key)->field_04->f30());
     if (testActorStatus((void*)key, &local, 0x1f) != 0) return 0;
@@ -468,8 +469,8 @@ int Chain_HasValidTarget(cf::CChainActorList* self){
     cf::CChainBattleObj* obj;
     node = self->mChainActorList.mStartNodePtr->mNext;
     while (node != self->mChainActorList.mStartNodePtr) {
-        if (isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->mSub8, 0x10c) == 0 &&
-            isBattleStatusActive(&reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->mSub8, 0xf8) == 0) {
+        if (((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->mSub8))->CBattleState_isStatusActive(0x10c) == 0 &&
+            ((cf::CBattleState*)(&reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->mSub8))->CBattleState_isStatusActive(0xf8) == 0) {
             obj = reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0);
             int local = *reinterpret_cast<int*>(reinterpret_cast<cf::CChainBattleObj*>(node->mItem->unk0)->field_04->f30());
             if (testActorStatus(obj, &local, 0x801) != 0) return 1;

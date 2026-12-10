@@ -13,7 +13,6 @@ u32 CfRes_getHeapHandle();
 // actor object + 0x8 state region, arg2 a probe id).
 // NOTE: declared with void* to match CfObjectImplMove.hpp (both headers are
 // included together in some TUs; extern "C" funcs cannot be overloaded).
-extern "C" int isBattleStatusActive(void* obj, int id);
 
 // Global flag-bit probe on the game-manager state word. Retail symbol is the
 // C++-mangled isGlobalCamFlagSet__Fi, so this is a plain global C++ declaration
@@ -156,6 +155,7 @@ struct CtrlVoiceOwnerC4View {
 };
 
 #include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Result of the game-manager sub-object's vf05() (vtable slot 0x1C): float
 // at +0x04.

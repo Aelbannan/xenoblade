@@ -31,6 +31,7 @@ CChainGimmickList* getReslistB48();
 // (func_800F3970: single shared decl on kyoshin/cf/CBattleManager.hpp.)
 extern "C" void CfObjectMove_setAnimModeArgs(u8* obj, int a, int b, int c, int d);
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 // (The former TU-local voice-dispatch pads are gone. Their slots are
 // recovered: the first dispatched on the battle object's embedded voice
 // sub-object at +0x3E9C (slots +0x4C / +0x50 = cf::CChainVoiceSub::v17 /
@@ -589,7 +590,7 @@ void CChain_TickChain(cf::CChain* self) {
              i++) {
             cf::CChainActor* actor2 =
                 ((cf::CChainMemberListMirror*)self)->mChainMember.mActors[i];
-            if (isBattleStatusActive(&((cf::CChainBattleObj*)actor2->unk0)->mSub8, 0x11) != 0) {
+            if (((cf::CBattleState*)(&((cf::CChainBattleObj*)actor2->unk0)->mSub8))->CBattleState_isStatusActive(0x11) != 0) {
                 ((cf::CChainBattleObj*)actor2->unk0)->mSub8.s06(0x11);
             }
         }
@@ -1664,21 +1665,21 @@ void cf::CChainActor::attach(cf::CChainBattleObj* obj) {
 // the flag again at the end.
 void cf::CChainActor::update() {
     if (unk6C & 1) {
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x6) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0x6) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x6);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x9) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0x9) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x9);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xa) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xa) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xa);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xb) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xb) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xb);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xc) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xc) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xc);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xf) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xf) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xf);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x10) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0x10) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x10);
-        if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0xcb) != 0)
+        if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xcb) != 0)
             ((cf::CChainBattleObj*)unk0)->mSub8.s06(0xcb);
         if (((cf::CChainBattleObj*)unk0)->field_0x3E98 != 0)
             ((cf::CChainBattleObj*)unk0)->field_0x3E98 = 0;
@@ -1734,7 +1735,7 @@ void cf::CChainActor::setChainMode(u32 param) {
         if (param != 0) {
             ChainMusic_SaveSlots((cf::CChainMusic*)&mChainTemp, (cf::CChainBattleObj*)unk0);
             ((cf::CChainBattleObj*)unk0)->mSub8.s03(0x2e);
-            if (isBattleStatusActive(&((cf::CChainBattleObj*)unk0)->mSub8, 0x11) != 0) {
+            if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0x11) != 0) {
                 ((cf::CChainBattleObj*)unk0)->mSub8.s06(0x11);
             }
             aiRebootAction(&((cf::CChainBattleObj*)unk0)->mField3380);
@@ -1790,27 +1791,20 @@ int cf::CChainActor::checkReady(int param) {
         // Retail reloads unk0 before every voice sub-id check.
         if (testActorStatus(battleObj, &local, 0x1a) != 0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0x9) != 0) {
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0x9) != 0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xa) != 0) {
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xa) != 0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xb) != 0) {
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xb) != 0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xc) != 0) {
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xc) != 0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xf) != 0) {
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xf) != 0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0x10) !=
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0x10) !=
                    0) {
             ret = 0;
-        } else if (isBattleStatusActive(
-                       &((cf::CChainBattleObj*)unk0)->mSub8, 0xcb) !=
+        } else if (((cf::CBattleState*)(&((cf::CChainBattleObj*)unk0)->mSub8))->CBattleState_isStatusActive(0xcb) !=
                    0) {
             ret = 0;
         } else {

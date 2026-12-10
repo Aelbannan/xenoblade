@@ -899,7 +899,6 @@ struct CfObjectImplPcEvt {
 // C-ABI imports (retail symbol names - keep linkage/signatures verbatim)
 // ---------------------------------------------------------------------------
 extern "C" {
-int isBattleStatusActive(void* obj, int id);
 void CharEffInit(void* a, void* b, void* c);
 void attachOwner(void* self, void* owner);
 
@@ -937,8 +936,8 @@ unsigned int addTableValueWithClamp__Q22cf13CfGameManagerFv(unsigned int a,
 int IdTable_QuerySumFloat(void* obj, int id, u32* outW, f32* outF);
 void calcBattleDamage(int a, void* obj, int c);
 
-void* findBattleStatusEntry(void* obj, int id);
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 }
 u32 CfRes_getHeapHandle();
 void CCharVoiceMan_EnqueuePcStateVoice(void* obj);

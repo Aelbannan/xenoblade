@@ -83,9 +83,9 @@ void cf::CtrlEnemy::decideAction() {
     actor = this->field_0x80;
     w2C = *actor->field_04->b030();
     if (testActorStatus(actor, &w2C, 0x18) != 0) goto fail;
-    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0xf) != 0) goto fail;
-    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0x10) != 0) goto fail;
-    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0x9) != 0) goto fail;
+    if (((cf::CBattleState*)((u8*)this->field_0x80 + 0x8))->CBattleState_isStatusActive(0xf) != 0) goto fail;
+    if (((cf::CBattleState*)((u8*)this->field_0x80 + 0x8))->CBattleState_isStatusActive(0x10) != 0) goto fail;
+    if (((cf::CBattleState*)((u8*)this->field_0x80 + 0x8))->CBattleState_isStatusActive(0x9) != 0) goto fail;
     actor = this->field_0x80;
     if (actor->field_3374 & 0x2000) goto fail;
 fail:
@@ -190,8 +190,8 @@ L_886DC:
     actor = this->field_0x80;
     w14 = *actor->field_04->b030();
     if (testActorStatus(actor, &w14, 0x4000) != 0) goto L_88744;
-    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0x6) != 0) goto L_88744;
-    if (isBattleStatusActive((u8*)this->field_0x80 + 0x8, 0xcd) == 0) goto L_8874C;
+    if (((cf::CBattleState*)((u8*)this->field_0x80 + 0x8))->CBattleState_isStatusActive(0x6) != 0) goto L_88744;
+    if (((cf::CBattleState*)((u8*)this->field_0x80 + 0x8))->CBattleState_isStatusActive(0xcd) == 0) goto L_8874C;
 L_88744:
     this->mField14 = 0.0f;
 L_8874C:
@@ -370,9 +370,9 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
             f32 distSq = diff[2];
             distSq = distSqTmp[0] * distSqTmp[0] + distSqTmp[1] * distSqTmp[1] +
                      distSq * distSq;
-            if (isBattleStatusActive((u8*)obj + 8, artId) != 0) {
+            if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(artId) != 0) {
                 cf::CBattleStateEntry* info =
-                    (cf::CBattleStateEntry*)findBattleStatusEntry((u8*)obj + 8, artId);
+                    (cf::CBattleStateEntry*)((cf::CBattleState*)((u8*)obj + 8))->CBattleState_findStatusEntry(artId);
                 // Remaining-power ratio, squared, as a double wall.
                 f32 scale = *actor->v268();
                 powTmp = (f64)(0x64 - info->unk10);

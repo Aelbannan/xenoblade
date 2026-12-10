@@ -21,10 +21,10 @@
 #include "kyoshin/cfsys/CfObjectImpl.hpp"
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "monolib/core/CPadManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Imports from code_800F42AC.cpp (TU-local, as in the other callers).
 void* findObjectById(int id);
-extern "C" int isBattleStatusActive(void* self, int id);
 
 // Default pad-config masks CtrlPad's ctor copies into sPadMasks (US .data
 // 0x80527C08).
@@ -230,8 +230,8 @@ void cf::CtrlPc::updateInput() {
     pl = player();
     v3 = *pl->mField4->vf30();
     if (testActorStatus(pl, &v3, 0x4000) != 0 ||
-        isBattleStatusActive(&player()->mField8, 6) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xCD) != 0) {
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xCD) != 0) {
         goto probe100;
     }
     v4 = *obj->mField4->vf30();
@@ -298,7 +298,7 @@ probe100:
     }
     movePcTopTickDispatch(&mMovePc);
     mField10 = mFieldC;
-    if (isBattleStatusActive(&player()->mField8, 6) != 0 ||
+    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
         (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x400000) != 0)) {
         mField14 = lbl_eu_80666720;
     }
@@ -334,8 +334,8 @@ void cf::CtrlPc::decideAction() {
     p = player();
     v4 = *p->mField4->vf30();
     if (testActorStatus(p, &v4, 0x1D) != 0) goto fail;
-    if (isBattleStatusActive(&player()->mField8, 0xF) != 0 ||
-        isBattleStatusActive(&player()->mField8, 9) != 0) {
+    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xF) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(9) != 0) {
     fail:
         mField14 = lbl_eu_80666720;
         return;
@@ -377,8 +377,8 @@ void cf::CtrlPc::decideAction() {
     p = player();
     v8 = *p->mField4->vf30();
     if (testActorStatus(p, &v8, 0x4000) != 0 ||
-        isBattleStatusActive(&player()->mField8, 6) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xCD) != 0) {
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xCD) != 0) {
         mField14 = lbl_eu_80666720;
     }
     {
@@ -513,8 +513,8 @@ void cf::CtrlPc::updateBattleState() {
     p = player();
     v8 = *p->mField4->vf30();
     if (testActorStatus(p, &v8, 0x4000) != 0 ||
-        isBattleStatusActive(&player()->mField8, 6) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xCD) != 0) {
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(6) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xCD) != 0) {
         mField14 = lbl_eu_80666720;
     }
     // Any of the three actor-id probes set routes into the voice sync.

@@ -760,7 +760,6 @@ void sortEntriesByDistance(void* list, void* value); // canonical (void*,void*) 
 void* getObjectAt(void* list, u32 idx);
 void* findFirstCleanObjectId(void* list);
 
-int isBattleStatusActive(void* obj, int id);
 void aiRingCompact(void* buf);   // move-state buffer init (actor +0x3380)
 
 void schedSetStepIntervals(void* effect, f32 f1, f32 f2);
@@ -868,6 +867,7 @@ void* simGetLeafActData(void* object);
 // matched callers. Variant call ABIs cast through local fn-pointer typedefs
 // (CfCam BE398Fn convention).
 #include "kyoshin/cf/CtrlMoveBase.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" void ScnRes_CopyEntryHead(void* a, int b);
 extern "C" void ScnRes_CopyEntryMid(void* a, int b);
 // (remaining helpers are declared by their owning headers)

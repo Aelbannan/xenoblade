@@ -25,6 +25,7 @@
 #include "kyoshin/cf/CfObjectEnumList.hpp"
 #include "kyoshin/cf/object/CfObjectMoveHelpers.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // TU-local C-ABI imports (moved out of CfObjectImplPc.hpp so that header
 // stays co-includable with kyoshin/cf/object/CfObjectMove.hpp, whose owner
@@ -163,7 +164,7 @@ void cf::CfObjectImplPc::onBattleChange()
     if (mode == 1) {
         // Battle start: replay arts 0xea while the state word (slot 0x160)
         // is still below the idle threshold.
-        if (isBattleStatusActive(&pcActor(this)->mArts, 0xea)) {
+        if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xea)) {
             if (pcActor(this)->v160() < 1.0f) {
                 pcActor(this)->mArts.vf20(0xea);
             }
@@ -193,7 +194,7 @@ void cf::CfObjectImplPc::onBattleChange()
         if (n != 0) {
             goto L_tail;
         }
-        if (isBattleStatusActive(&pcActor(this)->mArts, 0xeb)) {
+        if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xeb)) {
             pcActor(this)->mArts.vf20(0xeb);
         }
         goto L_tail;
@@ -202,7 +203,7 @@ void cf::CfObjectImplPc::onBattleChange()
         // the arts-0xf1 status record, gate the lists, replay arts 0xef,
         // then run the shared setup-effect table below.
         if (pcActor(this)->v160() >= 1.0f) {
-            if (isBattleStatusActive(&pcActor(this)->mArts, 0xf1) == 0) {
+            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf1) == 0) {
                 u32 id = *pcActor(this)->field_04->vf30();
                 if (testActorStatus(pcActor(this), &id, 6) != 0) {
                     CfObjectImplPcRec90 rec;
@@ -240,7 +241,7 @@ void cf::CfObjectImplPc::onBattleChange()
                 goto L_tail;
             }
         }
-        if (isBattleStatusActive(&pcActor(this)->mArts, 0xef)) {
+        if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xef)) {
             pcActor(this)->mArts.vf20(0xef);
         }
         goto L_table;
@@ -252,7 +253,7 @@ void cf::CfObjectImplPc::onBattleChange()
         if (pcActor(this)->v160() >= 1.0f) {
             u32 id = *pcActor(this)->field_04->vf30();
             if (testActorStatus(pcActor(this), &id, 6) != 0 &&
-                isBattleStatusActive(&pcActor(this)->mArts, 0x10a) == 0) {
+                ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0x10a) == 0) {
                 if (pcActor(this)->mPendingArtsCommand != 0) {
                     pcActor(this)->mArts.vf20(pcActor(this)->mPendingArtsCommand);
                 }
@@ -261,7 +262,7 @@ void cf::CfObjectImplPc::onBattleChange()
             }
         }
         if (pcActor(this)->v160() < 1.0f) {
-            if (isBattleStatusActive(&pcActor(this)->mArts, 0x10a)) {
+            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0x10a)) {
                 CBattleMan_ClearActorStatus(cf::CBattleManager::getInstance(), pcActor(this), (void*)0x10a);
             }
         }
@@ -293,7 +294,7 @@ L_table:
     }
     for (u32 j = 0; j < 6; j++) {
         if (counts[j] == 0) {
-            if (isBattleStatusActive(&pcActor(this)->mArts, (int)ids[j])) {
+            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive((int)ids[j])) {
                 CBattleMan_ClearActorStatus(cf::CBattleManager::getInstance(), pcActor(this),
                               (void*)ids[j]);
             }
@@ -1109,10 +1110,9 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, CfMoveReqParam* reqParam)
                 break;
             }
             f32 total = 0.15f;
-            if (isBattleStatusActive(&pcActor(this)->mArts, 0xc4)) {
+            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xc4)) {
                 cf::CfObjectImplPc149154* p =
-                    (cf::CfObjectImplPc149154*)findBattleStatusEntry(
-                        &pcActor(this)->mArts, 0xc4);
+                    (cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xc4);
                 total = 0.01f * (f64)p->field_10 + total;
             }
             if (pcActor(this)->vf290() != 0) {
@@ -1154,7 +1154,7 @@ void cf::CfObjectImplPc::dispatchRequest(void* src, CfMoveReqParam* reqParam)
             if (obj == 0) {
                 break;
             }
-            if (isBattleStatusActive(&obj->mArts, 0x116) == 0) {
+            if (((cf::CBattleState*)(&obj->mArts))->CBattleState_isStatusActive(0x116) == 0) {
                 obj->v11C(-1.0f);
             }
             if (pcActor(this)->field_3F10 == 0) {
@@ -1359,26 +1359,26 @@ void cf::CfObjectImplPc::driveTransition(void* src, u32 a3, u32 a4, u32 a5, u32 
             goto L_case_end;
         }
         if (pcActor(this)->field_3F28 == 5 &&
-            isBattleStatusActive(&pcActor(this)->mArts, 0xf1) == 0) {
+            ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf1) == 0) {
             CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x31, 0, -1, 1);
         }
         goto L_case_end;
     L_st_c:
         if (pcActor(this)->field_3F28 == 2) {
-            if (isBattleStatusActive(&pcActor(this)->mArts, 0xeb) == 0) {
+            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xeb) == 0) {
                 CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x31, 0, -1, 1);
             }
             goto L_case_end;
         }
         if (pcActor(this)->field_3F28 == 5) {
-            if (isBattleStatusActive(&pcActor(this)->mArts, 0xef) == 0) {
+            if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xef) == 0) {
                 CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x31, 0, -1, 1);
             }
         }
         goto L_case_end;
     L_st_d:
         if (pcActor(this)->field_3F28 == 5 &&
-            isBattleStatusActive(&pcActor(this)->mArts, 0xf0) == 0) {
+            ((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xf0) == 0) {
             CfObjectMove_setAnimModeArgs(&pcActor(this)->mSub, 0x31, 0, -1, 1);
         }
     L_case_end:
@@ -1525,9 +1525,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     }
 
     // Arts entry 0xae present: forward its magnitude through slot 0x2F8.
-    if (isBattleStatusActive(&pcActor(this)->mArts, 0xae)) {
-        u32 mag = ((cf::CfObjectImplPc149154*)findBattleStatusEntry(
-                       &pcActor(this)->mArts, 0xae))
+    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xae)) {
+        u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xae))
                       ->field_10;
         pcActor(this)->w2F8(mag);
     }
@@ -1535,9 +1534,8 @@ void cf::CfObjectImplPc::battleStartEffects()
     // Arts entries 0xaf / 0xb0 each build a fresh 0x34-byte status-effect
     // request (battle id, flag word 0x8000, payload from the arts magnitude)
     // and dispatch it twice (source + target both set to the battle object).
-    if (isBattleStatusActive(&pcActor(this)->mArts, 0xaf)) {
-        u32 mag = ((cf::CfObjectImplPc149154*)findBattleStatusEntry(
-                       &pcActor(this)->mArts, 0xaf))
+    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xaf)) {
+        u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xaf))
                       ->field_10;
         cf::CfObjectImplPcEffArg eff;
         memset(&eff, 0, sizeof(eff));
@@ -1550,9 +1548,8 @@ void cf::CfObjectImplPc::battleStartEffects()
         cf::CBattleManager* mgr = cf::CBattleManager::getInstance();
         func_800EC918(mgr, bt, bt, &eff, 0);
     }
-    if (isBattleStatusActive(&pcActor(this)->mArts, 0xb0)) {
-        u32 mag = ((cf::CfObjectImplPc149154*)findBattleStatusEntry(
-                       &pcActor(this)->mArts, 0xb0))
+    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xb0)) {
+        u32 mag = ((cf::CfObjectImplPc149154*)((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_findStatusEntry(0xb0))
                       ->field_10;
         cf::CfObjectImplPcEffArg eff;
         memset(&eff, 0, sizeof(eff));
@@ -1711,7 +1708,7 @@ void cf::CfObjectImplPc::battleStartEffects()
 // target, and replays the landing scale when the state machine is idle.
 void cf::CfObjectImplPc::resetStateDriver()
 {
-    if (isBattleStatusActive(&pcActor(this)->mArts, 0xea) != 0) {
+    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive(0xea) != 0) {
         pcActor(this)->mArts.vf20(0xea);
     }
     if (pcActor(this)->v29C(0)->field_50 != 0) {
@@ -1998,7 +1995,7 @@ void cf::CfObjectImplPc::gatePresent(u32 param)
     if (param == 0xcf && (pcActor(this)->field_3374 & 0x8000) != 0) {
         param = 0xd0;
     }
-    if (isBattleStatusActive(&pcActor(this)->mArts, (int)param) == 0) {
+    if (((cf::CBattleState*)(&pcActor(this)->mArts))->CBattleState_isStatusActive((int)param) == 0) {
         gateEventCmd(param);
     }
 }

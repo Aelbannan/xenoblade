@@ -335,8 +335,6 @@ int moveBaseSeekTo(cf::CCtrlMoveBase* self, ml::CVec3* out, u8* outFlag,
 // getInstance__Q22cf14CBattleManagerFv is declared by
 // kyoshin/cf/CBattleManager.hpp (via cf/CtrlPc.hpp's include chain).
 // CfGameManager::getInstance / getPlayer are declared by kyoshin/cf/CfGameManager.hpp.
-int isBattleStatusActive(void* obj, int id);
-void* findBattleStatusEntry(void* obj, u32 id);   // aligned with CAIAction.hpp (u32 param, per CBattleState.cpp def)
 void unregisterBattleActor(void* mgr, void* target);
 void CtrlMoveEne_UpdateBattleMove(void* sub);
 void CtrlMoveEne_DispatchMoveHook(void* sub);
@@ -345,6 +343,7 @@ int CtrlMoveEne_TryLatchTargetActor(void* sub, void* obj);
 int CtrlMoveEne_ConsumeTargetResolve(void* sub);
 }
 #include "kyoshin/code_801F3BE0.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Enum-list helpers: C++ void* forms (match CfObjectImplMove.hpp / majority).
 // The two flat retail names are C-linkage definitions in CfObjectEnumList.cpp.

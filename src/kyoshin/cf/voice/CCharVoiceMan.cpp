@@ -82,6 +82,7 @@ extern UnkClass_805764CC* getInstance();
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
 void CtrlRemote_SetSharedBit(u32 owner, u32 flag);
 #include "kyoshin/cf/CfCamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 namespace cf{
     CCharVoiceMan::CCharVoiceMan(){
@@ -545,7 +546,7 @@ int cf::CVoiceActorState::CharVoiceMan_TryPlayCharVoice() {
     if (this->field_3F28 != 1)
         return 0;
     // State already registers either slot 0xCF or 0xD0; otherwise bail.
-    if (isBattleStatusActive(&this->mArena[4], 0xcf) == 0 && isBattleStatusActive(&this->mArena[4], 0xd0) == 0)
+    if (((cf::CBattleState*)(&this->mArena[4]))->CBattleState_isStatusActive(0xcf) == 0 && ((cf::CBattleState*)(&this->mArena[4]))->CBattleState_isStatusActive(0xd0) == 0)
         return 0;
     cf::CfObjectImplPcSub3E9C* move = &((cf::CfObjectImplPc18*)this)->mSub;
     u32 moveRes = move->sf4C();

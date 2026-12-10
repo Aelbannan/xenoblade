@@ -21,6 +21,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 #include "kyoshin/plugin/ocBdat.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // From CtrlNpc.cpp (do not include CtrlNpc.hpp here - its C-ABI decls
 // clash with CtrlMoveEne.hpp on ColiSetAxisBlockInverse / scnImN4DynStart).
@@ -536,9 +537,9 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                     ? (u8*)self->mpDataPtr->mPosObj -
                                           0x3E9C
                                     : 0);
-                        if (isBattleStatusActive((u8*)obj2 + 8, 6) != 0 ||
-                            isBattleStatusActive((u8*)obj2 + 8, 7) != 0 ||
-                            isBattleStatusActive((u8*)obj2 + 8, 0xC) != 0) {
+                        if (((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(6) != 0 ||
+                            ((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(7) != 0 ||
+                            ((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(0xC) != 0) {
                             resetTimer = 1;
                         }
                         if (resetTimer == 0) {

@@ -10,7 +10,6 @@
 namespace cf { class CfObjectPc; }
 void CfObjectPc_setupFrame(cf::CfObjectPc* obj, u32 arg);
 void CfObjectMap_refreshRegion(void* self);
-extern "C" int isBattleStatusActive(void* obj, int id);
 #include "kyoshin/cf/object/CfObject.hpp"
 #include "kyoshin/cf/IFactoryEvent.hpp"
 
@@ -2401,6 +2400,7 @@ extern "C" void func_80068358(void* obj);
 // CfGameManagerApi.hpp - canonical UnkClass_800821F8* view; this TU's use
 // site casts to the local IDispB3A88Mgr vtable proxy.)
 #include "kyoshin/cf/CfGameManagerApi.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 class CfCamEventManager;
 extern "C" CfCamEventManager* cfCam_getEventMgr();  // canonical CfCam.hpp view
 extern "C" void* func_800755B0(void* mgr, int index);

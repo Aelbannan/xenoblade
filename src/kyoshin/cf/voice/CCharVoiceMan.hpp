@@ -103,7 +103,6 @@ extern "C" cf::CVS_THREAD* FindThreadVoiceNode();
 struct CVoiceHandle;
 extern "C" cf::CVS_THREAD* chainVoiceLifetimeHandler(CVoiceHandle* self, int flag);
 extern "C" cf::CVS_THREAD* chainVoiceActorTrigger(void* self, int flag);
-extern "C" int isBattleStatusActive(void* self, int id);
 extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
 // PMF reference entry owned by CCharVoiceMan.cpp; compared by address via
@@ -121,6 +120,7 @@ extern "C" u16 gmGlobalFlag42;
 extern "C" cf::CVS_THREAD* playFaintVoice();
 int CCharVoiceMan_EnqueueFaintVoice(void);
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate();
 extern "C" cf::CVS_THREAD* PlayRandomVoice();
 extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();

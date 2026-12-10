@@ -19,6 +19,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "monolib/util/MemManager.hpp"  // canonical mtl::MemManager::allocate
 #include "kyoshin/cf/CSuddenCommu.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Gravity (32.2 ft/s^2). Opens this TU's .sdata2; CfResPcImpl reads it by
 // name, while the uses below fold to pooled literals.
@@ -321,7 +322,7 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
     int any = (chk1 | chk2) != 0;
     int dd = CfObjectPc_refreshGauge(this, any);
     if ((any | dd) != 0) {
-        if (isBattleStatusActive((u8*)this + 8, 0x35)) {
+        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x35)) {
             reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_clearStatusId(0x35);
         }
     } else {
@@ -335,20 +336,20 @@ void cf::CfObjectPc::CfObject_UnkVirtualFunc4() {
         }
         // Busy with any listed action -> clear action 0x35; idle -> install it.
         if (count != 0 ||
-            isBattleStatusActive((u8*)this + 8, 0x65) ||
-            isBattleStatusActive((u8*)this + 8, 0x66) ||
-            isBattleStatusActive((u8*)this + 8, 0x67) ||
-            isBattleStatusActive((u8*)this + 8, 0x67) ||
-            isBattleStatusActive((u8*)this + 8, 0x69) ||
-            isBattleStatusActive((u8*)this + 8, 0x6a) ||
-            isBattleStatusActive((u8*)this + 8, 0x6b) ||
-            isBattleStatusActive((u8*)this + 8, 0x6c) ||
-            isBattleStatusActive((u8*)this + 8, 0x6d)) {
-            if (isBattleStatusActive((u8*)this + 8, 0x35)) {
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x65) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x66) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x67) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x67) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x69) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6a) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6b) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6c) ||
+            ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x6d)) {
+            if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x35)) {
                 reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_clearStatusId(0x35);
             }
         } else {
-            if (!isBattleStatusActive((u8*)this + 8, 0x35)) {
+            if (!((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x35)) {
                 reinterpret_cast<cf::CBattleState*>((u8*)this + 8)->CBattleState_setBattleParam(0x35);
             }
         }
@@ -591,8 +592,8 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
             if (newGauge < (float)(int)((u8)vC * 30)) return 1;
             u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
             float dmg = 0.01f * ((float)(u8)vD * self->CActorParam_getDamageScale());
-            if (isBattleStatusActive((u8*)self + 8, 0xE9)) {
-                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(findBattleStatusEntry((u8*)self + 8, 0xE9));
+            if (((cf::CBattleState*)((u8*)self + 8))->CBattleState_isStatusActive(0xE9)) {
+                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(((cf::CBattleState*)((u8*)self + 8))->CBattleState_findStatusEntry(0xE9));
                 dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
             }
             float dv = (float)(int)dmg;

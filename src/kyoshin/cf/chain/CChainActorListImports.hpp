@@ -7,6 +7,7 @@
 #include "kyoshin/cf/chain/CChainActorList.hpp"
 #include "kyoshin/cf/chain/CChainEffect.hpp"
 #include "kyoshin/menu/CMenuZeal.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
 u32 UIWin_GetInstance();
 extern "C" void UIWin_Create6F8B0Win(int);
@@ -20,7 +21,6 @@ extern float lbl_eu_80668A80[2];
 // MWCC emits exactly one 0x10 object into .rodata (see the tables at EOF).
 extern unsigned short lbl_eu_8050EDD0[8];
 int lookupWorkAtAddr(void* addr);
-extern "C" int isBattleStatusActive(void*, int);
 extern "C" void addTableValueWithClamp__Q22cf13CfGameManagerFv(int, int, int);
 // CfGameManager pair-value query (retail Fv-form symbol; call sites pass
 // two ids even though the suffix does not reflect them) and the tuning-value

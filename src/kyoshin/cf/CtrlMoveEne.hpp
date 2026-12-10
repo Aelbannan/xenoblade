@@ -562,7 +562,6 @@ extern "C" int rand(void);
 // CBattleManager singletons and the parts/actor lookups (retail names).
 extern "C" int findObjectById__Fi(int id);
 extern "C" void* MapFx_ResolveOwner(void* src);
-extern "C" int isBattleStatusActive(void* self, int id);
 extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 // CfGameManager::getInstance is declared in include/kyoshin/cf/CfGameManager.hpp.
 // NOTE: deliberately no extern "C" - matches the plain-C++-linkage form
@@ -571,6 +570,7 @@ extern "C" int CPartsChange_GetEnemySlotAt(void* self, int index);
 void* getPlayer__Q22cf13CfGameManagerFi(int index);
 #include "kyoshin/code_801F3BE0.hpp"
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" void unregisterBattleActor(void* self, void* obj);
 // CtrlMoveEne_UpdateBattleAI call site: game-flag query (C++ linkage mangles to the retail
 // isGlobalCamFlagSet__Fi).

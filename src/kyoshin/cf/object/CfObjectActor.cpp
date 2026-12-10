@@ -7,6 +7,7 @@
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 
 #include "kyoshin/cf/CfMapItemManager.hpp"  // dispatchItemLoad / testActorStatus
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 
 // Object behind
@@ -161,16 +162,16 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             BtlDmg_SetByte777(0);
         }
     }
-    if (f < 0.0f && isBattleStatusActive((u8*)this + 8, 1) != 0) {
+    if (f < 0.0f && ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(1) != 0) {
         f = 0.0f;
     }
     // Status 0x33: adjust the gauge value inside the status entry. `ep` is
     // one register reused across every status block (retail keeps the entry
     // pointers in a single callee-saved register).
     cf::CfStatusEntry* ep = 0;
-    if (isBattleStatusActive((u8*)this + 8, 0x33) != 0) {
+    if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x33) != 0) {
         if ((c & 0x90000000) == 0) {
-            ep = (cf::CfStatusEntry*)findBattleStatusEntry((u8*)this + 8, 0x33);
+            ep = (cf::CfStatusEntry*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x33);
             if (ep != 0) {
                 if ((c & (0x80000000 | 0x8000)) != 0) {
                     BtlDmg_FilterNotifyDamage((void*)field_0x74, 3, 0x10);
@@ -197,7 +198,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
         }
     }
-    if (f > 0.0f && isBattleStatusActive((u8*)this + 8, 0x120) != 0) return;
+    if (f > 0.0f && ((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x120) != 0) return;
     // Round the gauge to the nearest int (half away from zero), then clamp.
     float v = unk17E4.field_04 + f;
     unk17E4.field_04 = v;
@@ -228,8 +229,8 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
     }
     if (f <= 0.0f) {
         // Status 0xC3: scale a ratio from the entry value.
-        if (isBattleStatusActive((u8*)this + 8, 0xC3) != 0) {
-            ep = (cf::CfStatusEntry*)findBattleStatusEntry((u8*)this + 8, 0xC3);
+        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC3) != 0) {
+            ep = (cf::CfStatusEntry*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xC3);
             if (ep != 0) {
                 f = 1.0f;
                 if (ep->field_0x10 != 0) {
@@ -242,7 +243,7 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
         }
         // Status 0x92: party-list length gated proc.
-        if (isBattleStatusActive((u8*)this + 8, 0x92) != 0) {
+        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x92) != 0) {
             void* bm = cf::CBattleManager::getInstance();
             u8* base = *(u8**)((u8*)bm + 8);
             u8* node = *(u8**)base;
@@ -253,10 +254,10 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
             if (count != 0) {
                 int v27b = 0;
-                if (isBattleStatusActive((u8*)this + 8, 0xA1) != 0) {
-                    v27b = ((cf::CfStatusEntry*)findBattleStatusEntry((u8*)this + 8, 0xA1))->field_0x10;
+                if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xA1) != 0) {
+                    v27b = ((cf::CfStatusEntry*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xA1))->field_0x10;
                 }
-                ep = (cf::CfStatusEntry*)findBattleStatusEntry((u8*)this + 8, 0x92);
+                ep = (cf::CfStatusEntry*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x92);
                 if (ep != 0) {
                     if (this->CActorParam_getHp() < 1.0f) {
                         s32 val = ep->field_0x10;
@@ -271,8 +272,8 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
         }
         // Status 0xFC: gauge drain block.
-        if (isBattleStatusActive((u8*)this + 8, 0xFC) != 0) {
-            ep = (cf::CfStatusEntry*)findBattleStatusEntry((u8*)this + 8, 0xFC);
+        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xFC) != 0) {
+            ep = (cf::CfStatusEntry*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xFC);
             if (ep != 0) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();
@@ -286,8 +287,8 @@ void CfObjectActor::CActorParam_applyDamage(float value, int a, int b, int c) {
             }
         }
         // Status 0x100: same drain block plus a decay add and flag.
-        if (isBattleStatusActive((u8*)this + 8, 0x100) != 0) {
-            ep = (cf::CfStatusEntry*)findBattleStatusEntry((u8*)this + 8, 0x100);
+        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x100) != 0) {
+            ep = (cf::CfStatusEntry*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x100);
             if (ep != 0) {
                 if (this->CActorParam_getHp() < 1.0f) {
                     float g = this->CActorParam_getDamageScale();

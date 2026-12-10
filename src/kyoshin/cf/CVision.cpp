@@ -179,7 +179,6 @@ extern "C" u8 lbl_eu_8052F5A8[0x40];
 // Kept inline (not moved to CVision.hpp): sibling TUs that include this
 // header declare the same retail symbols with conflicting signatures/stubs.
 
-extern "C" int isBattleStatusActive(void* obj, int id);   // CBattleManager.cpp declares with C++ linkage
 void driveVisionUpdate(int id);             // CMenuVision.cpp defines an empty stub
 // MapFx_ResolveOwner: uses the chain headers' shared extern "C" void*(void*) form
 void CCharVoiceMan_ReleaseVoices(u8 flag);              // CCharVoiceMan.cpp defines an empty stub
@@ -1628,9 +1627,9 @@ extern "C" int installVisionStateCallback(CVision* self, CVisionObj* obj) {
     if (obj->field_3F10 != sub->field_00) {
         return 0;
     }
-    if (isBattleStatusActive(&obj->field_08, 0x113) == 0 &&
-        isBattleStatusActive(&obj->field_08, 0x114) == 0 &&
-        isBattleStatusActive(&obj->field_08, 0x115) == 0) {
+    if (((cf::CBattleState*)(&obj->field_08))->CBattleState_isStatusActive(0x113) == 0 &&
+        ((cf::CBattleState*)(&obj->field_08))->CBattleState_isStatusActive(0x114) == 0 &&
+        ((cf::CBattleState*)(&obj->field_08))->CBattleState_isStatusActive(0x115) == 0) {
         return 0;
     }
     if ((sub->field_824 & 0x4000) == 0) {
@@ -2412,7 +2411,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
                 return;
             }
             if (*(u16*)((u8*)dataArg + 0xc) == 0x10) {
-                if (isBattleStatusActive((u8*)slot + 8, 0x10) != 0) {
+                if (((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0x10) != 0) {
                     routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 1, 1, 0);
                     return;
                 }
@@ -2423,7 +2422,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
             }
         } else if ((void*)fu == slot && dataArg != 0 &&
                    *(u16*)((u8*)dataArg + 0xc) == 0x9 &&
-                   isBattleStatusActive((u8*)slot + 8, 0x9) != 0) {
+                   ((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0x9) != 0) {
             routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 4, 1, 0);
             return;
         }
@@ -2532,12 +2531,12 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
             }
 #undef VOBJ
         }
-        if (isBattleStatusActive((u8*)slot + 8, 0xf) != 0 ||
-            isBattleStatusActive((u8*)slot + 8, 0x9) != 0 ||
-            isBattleStatusActive((u8*)slot + 8, 0xb) != 0) {
+        if (((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0xf) != 0 ||
+            ((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0x9) != 0 ||
+            ((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0xb) != 0) {
             dataArg = (void*)4;
         }
-        if (isBattleStatusActive((u8*)slot + 8, 0xc) != 0 &&
+        if (((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0xc) != 0 &&
             (CfCode_GetSubObject((cf::CfCode800F42AC*)p) == 0 ||
              !(((CVisionRefObj*)CfCode_GetSubObject((cf::CfCode800F42AC*)p))->w_78 & 1))) {
             dataArg = (void*)4;

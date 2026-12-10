@@ -10,14 +10,13 @@
 extern "C" void UIWin_FlagBufClear();
 
 #include "kyoshin/cf/code_800F42AC.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Imported C-ABI symbols used only inside this TU.
 
 
 extern "C" int findObjectById__Fi(int id);
 extern "C" void* MapFx_ResolveOwner(void* src);
-extern "C" int isBattleStatusActive(void* self, int id);
-extern "C" void* findBattleStatusEntry(void* self, u32 id);
 
 extern "C" void* UIWin_QueryPageFlag(u32 a);
 // UIWin_BuildFlagBuf is owned by kyoshin/CUIWindowManager.hpp.
@@ -41,8 +40,8 @@ float ScMain_GetRoundedMetric(ScMain* self) {
         return 0.0f;
 
     cf::Sc48778* node = (cf::Sc48778*)MapFx_ResolveOwner((void*)findObjectById__Fi((int)self->field_00));
-    if (isBattleStatusActive(node->data_08, 0x10) != 0) {
-        cf::Sc149154Ret* obj = (cf::Sc149154Ret*)findBattleStatusEntry(node->data_08, 0x10);
+    if (((cf::CBattleState*)node->data_08)->CBattleState_isStatusActive(0x10) != 0) {
+        cf::Sc149154Ret* obj = (cf::Sc149154Ret*)((cf::CBattleState*)node->data_08)->CBattleState_findStatusEntry(0x10);
         double round;
         f32 a = obj->field_20;
         f32 b = self->sub->field_7C;

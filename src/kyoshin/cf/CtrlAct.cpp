@@ -22,6 +22,7 @@
 #include "kyoshin/cf/CArtsSet.hpp"  // real cf::CAttackParam (vptr at +0x84; slot +0x0C/+0x14)
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // name-guess: retail lbl_eu_80573A20 (.bss, 0x10-byte f32[4]); written by
 // sinit_800D79B4 and indexed by the action parameter word as facing angles.
@@ -119,9 +120,9 @@ void cf::CtrlAct::updateActMain() {
             u32 local14 = *player2->mField4->vf30();
             if (testActorStatus(player2, &local14, 0xa) != 0) {
                 stuckFlag = 1;
-            } else if (isBattleStatusActive(&this->mPlayer->mField8, 6) != 0) {
+            } else if (((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(6) != 0) {
                 stuckFlag = 1;
-            } else if (isBattleStatusActive(&this->mPlayer->mField8, 0xcd) != 0) {
+            } else if (((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(0xcd) != 0) {
                 stuckFlag = 1;
             }
         }
@@ -488,8 +489,8 @@ void cf::CtrlAct::parseActEntry() {
         return;
     }
 
-    if (isBattleStatusActive(&this->mPlayer->mField8, 0xf) == 0 &&
-        isBattleStatusActive(&this->mPlayer->mField8, 9) == 0) {
+    if (((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(0xf) == 0 &&
+        ((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(9) == 0) {
         u32 cmd805 = *this->mPlayer->mField4->vf30();
         if (testActorStatus(this->mPlayer, &cmd805, 0x805) == 0) {
             f32 h = ((CtrlActVoiceHeightIntf*)&this->mPlayer->mSub3E9C)
@@ -570,7 +571,7 @@ void cf::CtrlAct::parseActEntry() {
             // L_33B8: restart via command gates 0x806/0x10/0x18.
             u32 c1 = *this->mPlayer->mField4->vf30();
             if (testActorStatus(this->mPlayer, &c1, 0x806) == 0 &&
-                isBattleStatusActive(&this->mPlayer->mField8, 0x10) == 0) {
+                ((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(0x10) == 0) {
                 u32 c2 = *this->mPlayer->mField4->vf30();
                 if (testActorStatus(this->mPlayer, &c2, 0x18) == 0) {
                     CfObjectMove_setAnimModeArgs((u8*)&this->mPlayer->mSub3E9C, 0x11, 0, -1, 1);
@@ -701,7 +702,7 @@ void cf::CtrlAct::parseActEntry() {
         break;
     case 13:
         dispatchItemLoad(this->mPlayer, 0x1c0);
-        if (isBattleStatusActive(&this->mPlayer->mField8, 0xb) != 0) {
+        if (((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(0xb) != 0) {
             ctrlActSetupActionKind(this, 0xa, 0);
         } else {
             ctrlActSetupActionKind(this, 4, 0);
@@ -1041,7 +1042,7 @@ int cf::CtrlAct::runArtsAttack(CtrlActActionEntry* entry) {
     snapshot.mField8 = sub->mField8;
     snapshot.mField4 = sub->mField4;
     snapshot.mField0 = sub->mField0;
-    if (isBattleStatusActive(&this->mPlayer->mField8, 0xeb) != 0) {
+    if (((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(0xeb) != 0) {
         ((ArtsTable*)this->mPlayer->mField8)
             ->method20(&this->mPlayer->mField8, 0xeb);
         return 1;
@@ -1250,8 +1251,8 @@ int cf::CtrlAct::handleActKind() {
     {
         u32 local = *this->mPlayer->mField4->vf30();
         if (testActorStatus(this->mPlayer, &local, 0x4000) == 0
-            && isBattleStatusActive(&this->mPlayer->mField8, 6) == 0
-            && isBattleStatusActive(&this->mPlayer->mField8, 0xcd) == 0) {
+            && ((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(6) == 0
+            && ((cf::CBattleState*)(&this->mPlayer->mField8))->CBattleState_isStatusActive(0xcd) == 0) {
             // arts container clear
         } else {
             this->mField14 = 0.0f;

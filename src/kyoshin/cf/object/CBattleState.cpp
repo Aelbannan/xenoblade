@@ -15,7 +15,6 @@ extern "C" u8 lbl_eu_80662248[8] = {0};
 
 extern "C" void BtlDmg_FilterNotifyDamage(void* ptr, u32 id, int arg);
 extern "C" IUIWindow* UIWin_CreateMenuUpdate(int first, u32 second, s32 third, s32 fourth);
-int isBattleStatusActive(cf::CBattleState* self, u32 id);
 
 namespace cf {
 
@@ -1995,12 +1994,12 @@ extern "C" int countBattleStatusEntries(cf::CBattleState* self, u32 id) {
 // matches, else 0. Retail keeps a compact mtctr/bdnz loop with the return
 // recomputed from the index (`mulli`/`add`/`addi`), so the body indexes
 // base[i] rather than walking a pointer.
-extern "C" cf::CBattleStateEntry* findBattleStatusEntry(cf::CBattleState* self, unsigned int id) {
+cf::CBattleStateEntry* cf::CBattleState::CBattleState_findStatusEntry(u32 id) {
     if (id >= 0x12f) {
         return 0;
     }
 
-    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)self;
+    cf::CBattleStateEntryArray* v = (cf::CBattleStateEntryArray*)this;
     for (unsigned int i = 0; i < 0x68; i++) {
         if (v->entries[i].unk0C == id) {
             return &v->entries[i];
@@ -2186,7 +2185,7 @@ void cf::CBattleState::CBattleState_clearStatusId(u32 id) {
     if (id == 0) {
         return;
     }
-    if (isBattleStatusActive(this, id) == 0) {
+    if (this->CBattleState_isStatusActive(id) == 0) {
         return;
     }
 
@@ -2211,7 +2210,7 @@ void cf::CBattleState::CBattleState_clearStatusId(u32 id) {
 // (kind = the same 0/1/2/3 decision tree as isBattleEventKind1, inlined once per
 // loop; bdat column-value low-byte truncation is the stw/lbz union trick
 // from classifyBattleCommand.)
-int isBattleStatusActive(cf::CBattleState* self, u32 id) {
+int cf::CBattleState::CBattleState_isStatusActive(u32 id) {
     int i;
     u32 one;
 
@@ -2398,7 +2397,7 @@ case131:
         if (kind == 0) {
             wordOff = (i >> 3) & ~3u;
             bitPos = i & 0x1F;
-            if ((one << bitPos) & *(u32*)(self->unk15AC + wordOff)) {
+            if ((one << bitPos) & *(u32*)(this->unk15AC + wordOff)) {
                 return 1;
             }
         }
@@ -2552,7 +2551,7 @@ case132:
         if (kind == 1) {
             wordOff = (i >> 3) & ~3u;
             bitPos = i & 0x1F;
-            if ((one << bitPos) & *(u32*)(self->unk15AC + wordOff)) {
+            if ((one << bitPos) & *(u32*)(this->unk15AC + wordOff)) {
                 return 1;
             }
         }
@@ -2579,7 +2578,7 @@ case133_138:
                 wordOff = (i >> 3) & ~3u;
                 bitPos = i & 0x1F;
                 if ((one << bitPos) &
-                    *(u32*)(self->unk15AC + wordOff)) {
+                    *(u32*)(this->unk15AC + wordOff)) {
                     return 1;
                 }
             }
@@ -2742,7 +2741,7 @@ case139_13E:
                 wordOff = (i >> 3) & ~3u;
                 bitPos = i & 0x1F;
                 if ((one << bitPos) &
-                    *(u32*)(self->unk15AC + wordOff)) {
+                    *(u32*)(this->unk15AC + wordOff)) {
                     return 1;
                 }
             }
@@ -2905,7 +2904,7 @@ case13F_144:
                 wordOff = (i >> 3) & ~3u;
                 bitPos = i & 0x1F;
                 if ((one << bitPos) &
-                    *(u32*)(self->unk15AC + wordOff)) {
+                    *(u32*)(this->unk15AC + wordOff)) {
                     return 1;
                 }
             }
@@ -2921,7 +2920,7 @@ simple_test:
         u32 wordOff = (id >> 3) & ~3u;
         u32 bitPos = id & 0x1F;
         return ((1u << bitPos) &
-                *(u32*)(self->unk15AC + wordOff)) != 0;
+                *(u32*)(this->unk15AC + wordOff)) != 0;
     }
 }
 

@@ -32,7 +32,6 @@ static const u64 sArtsSelectFlags[12] = {
 // (CChainTimer.hpp / CfObjectImplEne.hpp / CBattleManager.hpp). extern "C"
 // keeps the call-site relocs at the retail unmangled names.
 extern "C" int checkArtsFull(void* param, void* actor, int flags);
-extern "C" int isBattleStatusActive(void* obj, int id);
 
 extern "C" void* MapFx_ResolveOwner(void* src);
 
@@ -374,6 +373,7 @@ extern "C" cf::CBattleStateEntry* lookupBattleStatusEntry(void* self, unsigned i
 extern void* appendObjectById(void* list, int index);
 extern int getAnimEff(void* obj);
 #include "kyoshin/cf/CtrlRemoteApi.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern void rebuildByDistanceCone(void* list, void* vec, f32 a, f32 b, f32 c, int d);
 extern void rebuildByDualCone(void* list, void* vec, f32 a, f32 b, f32 c, f32 d, f32 e, int f);
 extern void* __ct__800FB044(void* list, f32 a, void* vec, int d);
@@ -399,8 +399,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
     if (!(flags & 0x40)) {
         if (p->unk78 & 2) {
             if (((p->unk78 & 0x4000) != 0 || (p->unk78 & ~1u) != 0) ||
-                isBattleStatusActive((u8*)a + 8, 0xc) == 0) {
-                if (isBattleStatusActive((u8*)a + 8, 9) != 0 || isBattleStatusActive((u8*)a + 8, 0xb) != 0) {
+                ((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0xc) == 0) {
+                if (((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(9) != 0 || ((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0xb) != 0) {
                     result |= 0x40;
                 }
             } else {
@@ -412,10 +412,10 @@ int checkArtsFull(void* param, void* actor, int flags) {
     // Gate: arts-hold flag (0x80) - attack type / voice-action checks.
     if (!(flags & 0x80)) {
         if (p->unk78 & 2) {
-            if (isBattleStatusActive((u8*)a + 8, 0xcb) == 0 &&
-                isBattleStatusActive((u8*)a + 8, 0xf8) == 0 &&
-                isBattleStatusActive((u8*)a + 8, 0xf) == 0 &&
-                isBattleStatusActive((u8*)a + 8, 0x10) == 0) {
+            if (((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0xcb) == 0 &&
+                ((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0xf8) == 0 &&
+                ((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0xf) == 0 &&
+                ((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0x10) == 0) {
                 u32 val = *(u32*)a->field_04->f30();
                 if (testActorStatus(a, (int*)&val, 0x18) == 0 && a->v173() != 0) {
                     result |= 0x80;
@@ -686,13 +686,13 @@ int checkArtsFull(void* param, void* actor, int flags) {
     }
     // Gate: range flag (0x8).
     if (!(flags & 0x8)) {
-        if (isBattleStatusActive((u8*)a + 8, 0x30) == 0 && 0.0f > a->v78()) {
+        if (((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0x30) == 0 && 0.0f > a->v78()) {
             result |= 0x8;
         }
     }
     // Gate: range flag (0x10).
     if (!(flags & 0x10)) {
-        if (isBattleStatusActive((u8*)a + 8, 0x31) == 0) {
+        if (((cf::CBattleState*)((u8*)a + 8))->CBattleState_isStatusActive(0x31) == 0) {
             int dmg = (int)(s16)p->unk34;
             if (dmg > 0 && (f32)dmg > a->v84()) {
                 result |= 0x10;
@@ -737,7 +737,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
         }
         if ((obj->field_3F00 & 2) && obj->field_3F28 == 2) {
             if (p->unk48 == 0xff && *(u32*)((u8*)obj + 0x1530) == 0) result |= 0x80;
-            if (isBattleStatusActive((u8*)obj + 8, 0xeb) != 0 && p->unk48 != 0xeb) result |= 0x80;
+            if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(0xeb) != 0 && p->unk48 != 0xeb) result |= 0x80;
         }
         if ((obj->field_3F00 & 2) && obj->field_3F28 == 5) {
             int st = obj->field_3F60 ? *(u32*)((u8*)obj->field_3F60 + 0x374) : 0;
@@ -767,7 +767,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 } else if (p->unk77 == 0xb) {
                     if (a->v74() <= 0.2f) result |= 0x80;
                 } else if (p->unk77 >= 0xe && p->unk77 <= 0xf) {
-                    if (isBattleStatusActive((u8*)obj + 8, 0x10a) == 0) result |= 0x80;
+                    if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(0x10a) == 0) result |= 0x80;
                 } else if (p->unk77 == 6) {
                     if (getEffectBankByte() == 0 || getFirstFreeSlot() == -1) {
                         result |= 0x80;

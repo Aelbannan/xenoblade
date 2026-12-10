@@ -33,6 +33,7 @@
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include "kyoshin/CItemBoxGrid.hpp"
 #include "kyoshin/cf/CTaskREvtSequence.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Imports used only by CfCmd_PickChain.
 extern u32 lbl_eu_80532A28[3];   // 12-byte member-function-pointer pool entry
@@ -50,7 +51,6 @@ extern "C" {
     void func_8008064C__Q22cf13CfGameManagerFv(void* element0, int idx, float* stk);
 
 
-    int  isBattleStatusActive(void* obj, int id);
     int  ChainTmr_StartUsable_E018(volatile s16* obj, FuncActorRef* arg);
     int pushBackwards(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
     int CfRes_pushRec(u32 a, u32 b, u32 c, u32 d, u32 e, u32 f);
@@ -652,16 +652,16 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
 
     u8* tags = actor->field_0008;
     // None of the busy/exclusion tags may be present; tag 0xB must be.
-    if (isBattleStatusActive(tags, 0x9) != 0) return 0;
-    if (isBattleStatusActive(tags, 0xf) != 0) return 0;
-    if (isBattleStatusActive(tags, 0x10) != 0) return 0;
-    if (isBattleStatusActive(tags, 0xa) != 0) return 0;
-    if (isBattleStatusActive(tags, 0xb) == 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0x9) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0x10) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xa) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xb) == 0) return 0;
     // None of the event-lockout tags may be present either.
-    if (isBattleStatusActive(tags, 0xeb) != 0) return 0;
-    if (isBattleStatusActive(tags, 0xf0) != 0) return 0;
-    if (isBattleStatusActive(tags, 0xf1) != 0) return 0;
-    if (isBattleStatusActive(tags, 0xf8) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xeb) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf0) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf1) != 0) return 0;
+    if (((cf::CBattleState*)tags)->CBattleState_isStatusActive(0xf8) != 0) return 0;
     if (probeGate90940(actor, 0xa) == 0) return 0;
     if (probeGate90940(actor, 0xb) == 0) return 0;
     if (probeGate90940(actor, 0x1a) == 0) return 0;
@@ -759,9 +759,9 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
                 continue;
             u8* tags2 = cand->field_0008;
-            if (!(isBattleStatusActive(tags2, 0xf) != 0 ||
-                  isBattleStatusActive(tags2, 0x9) != 0 ||
-                  isBattleStatusActive(tags2, 0xb) != 0))
+            if (!(((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0xf) != 0 ||
+                  ((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0x9) != 0 ||
+                  ((cf::CBattleState*)tags2)->CBattleState_isStatusActive(0xb) != 0))
                 continue;
             if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;
@@ -774,7 +774,7 @@ extern "C" int CfCmd_PickChain(FuncResultRef* self, FuncActorRef* actor, int mod
             FuncActorRef* cand = cands[k];
             if (reinterpret_cast<cf::CActorParam*>(cand)->CActorParam_isBattleLocked() != 0)
                 continue;
-            if (isBattleStatusActive(cand->field_0008, 0x10) == 0) continue;
+            if (((cf::CBattleState*)cand->field_0008)->CBattleState_isStatusActive(0x10) == 0) continue;
             if (probeGate90940(cand, 0x16) != 0) continue;
             if (dists[k] > 2.5f) continue;
             if (filter != NULL && filter != cand) continue;

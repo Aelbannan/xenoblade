@@ -47,7 +47,6 @@ struct F175ElemB : F175ElemBase { u32 tail84; };
 // (CBattleManagerView*); all uses here cast the pointer, so no local decl.
 // isGlobalCamFlagSet__Fi: extern "C" decl from kyoshin/cf/object/CfObjectActor.hpp.
 extern "C" void SysWinLog_ScanDeviceOwners(void*);
-extern "C" int isBattleStatusActive(void*, int);
 // findBattleStatusEntry: extern "C" decl from kyoshin/cf/object/CAIAction.hpp (via CfObjectActor.hpp).
 extern "C" int countBattleStatusEntries(void*, int);
 int classifyBattleCommand(int);
@@ -67,6 +66,7 @@ extern "C" int IdTable_GetSum(void*, int, void*);
 extern "C" int IdTable_GetSumMax(void*, int, s32*, s32*); // dual accessor (CUnkObj8025FB10.cpp)
 extern "C" int rand(void);
 #include "kyoshin/code_8028130C.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 void CCharVoiceMan_EnqueueGaugeClampVoice(int a, int b, int c);
 
 
@@ -679,7 +679,7 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
     if (self->CActorParam_isBattleLocked() == 0) {
         if (self->CActorParam_getGaugeMax() != 0 &&
             self->CActorParam_getGaugeRateA() != 0.0f &&
-            !isBattleStatusActive(&static_cast<cf::CBattleState&>(*self), 0x10) &&
+            !self->CBattleState_isStatusActive(0x10) &&
             self->CActorParam_getGaugeMax() == self->CActorParam_getGauge()) {
             cf::CBattleStateEntry st;
             std::memset(&st, 0, sizeof(st));
@@ -690,14 +690,14 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
             st.unk20 = self->CActorParam_getGaugeRateA();
             st.unk24 = 0.0f;
             CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)self->CBattleState_getOwner(), &st, (u32)0);
-            if (!isBattleStatusActive(&static_cast<cf::CBattleState&>(*self), 0x10)) {
+            if (!self->CBattleState_isStatusActive(0x10)) {
                 self->CActorParam_clearGauge();
             }
         }
     }
     if (self->CActorParam_getSecondGaugeMax() != 0 &&
         self->CActorParam_getGaugeRateB() != 0.0f &&
-        !isBattleStatusActive(&static_cast<cf::CBattleState&>(*self), 0xF)) {
+        !self->CBattleState_isStatusActive(0xF)) {
         u32 t3;
         if ((*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) == 6 ||
             (*(u32*)(reinterpret_cast<cf::CObjectState*>(self->CActorState::unk4)->getStateData()) & 0x3F) == 0x12) {
@@ -717,7 +717,7 @@ extern "C" void CActorParam_updateTick(cf::CActorParam* self, int arg, float f1)
                 st.unk24 = 0.0f;
                 st.unk30 |= 0x80;
                 CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)self->CBattleState_getOwner(), &st, (u32)0);
-                if (!isBattleStatusActive(&static_cast<cf::CBattleState&>(*self), 0x10)) {
+                if (!self->CBattleState_isStatusActive(0x10)) {
                     self->CActorParam_clearSecondGauge();
                 }
             }
@@ -754,7 +754,7 @@ void cf::CActorParam::CActorParam_updateStatusEntries(float dt) {
                     if (e->unk0C == 0x10) {
                         u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData());
                         if ((t & 0x3F) == 0x16) goto unk20_done;
-                        if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0xF) || isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 9)) goto unk20_done;
+                        if (this->CBattleState_isStatusActive(0xF) || this->CBattleState_isStatusActive(9)) goto unk20_done;
                     }
                     e->unk20 -= dt;
                     if (e->unk20 < 0.0f) e->unk20 = 0.0f;
@@ -766,7 +766,7 @@ unk20_done:
             if (e->unk0C == 0x10) {
                 u32 t = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData());
                 if ((t & 0x3F) == 0x16) goto unk28_done;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0xF) || isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 9)) goto unk28_done;
+                if (this->CBattleState_isStatusActive(0xF) || this->CBattleState_isStatusActive(9)) goto unk28_done;
             }
             e->unk28 -= dt;
         }
@@ -779,8 +779,8 @@ unk28_done:
                 if (this->CActorParam_getDamageScale() == this->CActorParam_getHp()) break;
                 int a = (int)(0.05f * this->CActorParam_getDamageScale());
                 int b = (int)((float)e->unk14 / 100.0f * this->CActorParam_getDamageScale());
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0xE7)) {
-                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0xE7);
+                if (this->CBattleState_isStatusActive(0xE7)) {
+                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0xE7);
                     a += (int)((float)d->unk10 / 100.0f * this->CActorParam_getDamageScale());
                 }
                 a += b;
@@ -789,11 +789,11 @@ unk28_done:
                 else if (cl > 3) cl = 3;
                 double rate = 0.15 * (double)cl;
                 a = (int)((double)a - (double)a * rate);
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x8F)) {
-                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x8F);
+                if (this->CBattleState_isStatusActive(0x8F)) {
+                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x8F);
                     a *= d->unk10 / 100 + 1;
-                } else if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x8E)) {
-                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x8E);
+                } else if (this->CBattleState_isStatusActive(0x8E)) {
+                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x8E);
                     a *= 1 - d->unk10 / 100;
                 }
                 this->CActorParam_setHp((float)a + this->CActorParam_getHp());
@@ -818,7 +818,7 @@ unk28_done:
                 if (this->CActorParam_isBattleLocked()) break;
                 float f15 = (float)e->unk10;
                 if (f15 < 1.0f) f15 = 1.0f;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 1)) f15 = 0.0f;
+                if (this->CBattleState_isStatusActive(1)) f15 = 0.0f;
                 int dmgKind = (f15 < 0.0f) ? 3 : 1;
                 this->CActorParam_applyDamage((float)(-(int)f15), dmgKind, 0, 0);
                 SysWinLog_GateDevice((CSysWinDevice*)this);
@@ -830,34 +830,34 @@ unk28_done:
                 if (f15 < 1.0f) f15 = 1.0f;
                 switch (e->unk0C) {
                 case 0x66:
-                    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x86)) {
-                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x86);
+                    if (this->CBattleState_isStatusActive(0x86)) {
+                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x86);
                         f15 = f15 / 100.0f * (float)(100 - d->unk10);
                     }
                     break;
                 case 0x67:
-                    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x88)) {
-                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x88);
+                    if (this->CBattleState_isStatusActive(0x88)) {
+                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x88);
                         f15 = f15 / 100.0f * (float)(100 - d->unk10);
                     }
                     break;
                 case 0x68:
-                    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x8A)) {
-                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x8A);
+                    if (this->CBattleState_isStatusActive(0x8A)) {
+                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x8A);
                         f15 = f15 / 100.0f * (float)(100 - d->unk10);
                     }
                     break;
                 case 0x69:
-                    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x8C)) {
-                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x8C);
+                    if (this->CBattleState_isStatusActive(0x8C)) {
+                        cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x8C);
                         f15 = f15 / 100.0f * (float)(100 - d->unk10);
                     }
                     break;
                 default: break;
                 }
                 if (f15 <= 0.0f) break;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 1)) f15 = 0.0f;
-                if (!isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x13)) {
+                if (this->CBattleState_isStatusActive(1)) f15 = 0.0f;
+                if (!this->CBattleState_isStatusActive(0x13)) {
                 int type = classifyBattleCommand(e->unk0C);
                 cf::CActorParam_UnkStruct3* block =
                     (cf::CActorParam_UnkStruct3*)this->CActorParam_getBattleParams();
@@ -951,15 +951,15 @@ unk28_done:
                 int dmgKind = (f15 < 0.0f) ? 3 : 1;
                 this->CActorParam_applyDamage((float)(-(int)f15), dmgKind, 0, 0);
                 SysWinLog_GateDevice((CSysWinDevice*)this);
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 9)) this->CBattleState_clearStatusId(9);
+                if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;
             }
             case 0x6A: case 0x6B: case 0x6C: case 0x6D: {
                 if (this->CActorParam_isBattleLocked()) break;
                 int a = e->unk10;
                 float f15 = 1.0f;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x8D)) {
-                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x8D);
+                if (this->CBattleState_isStatusActive(0x8D)) {
+                    cf::CBattleStateEntry* d = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x8D);
                     f15 = 1.0f - 0.01f * (float)d->unk10;
                 }
                 if (this->CActorParam_getStatusTable()) {
@@ -1018,7 +1018,7 @@ unk28_done:
                     cf::CActorParam_UnkStruct3* block =
                     (cf::CActorParam_UnkStruct3*)this->CActorParam_getBattleParams();
                     float ratio = (float)block->field_62 / 100.0f;
-                    if (!isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x13)) {
+                    if (!this->CBattleState_isStatusActive(0x13)) {
                 int type = classifyBattleCommand(e->unk0C);
                 cf::CActorParam_UnkStruct3* block =
                     (cf::CActorParam_UnkStruct3*)this->CActorParam_getBattleParams();
@@ -1067,7 +1067,7 @@ unk28_done:
                     }
                 }
                 if (a <= 0) break;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 1)) a = 0;
+                if (this->CBattleState_isStatusActive(1)) a = 0;
                 int dmgKind = (a >= 0) ? 2 : 3;
                 this->CActorParam_applyDamage((float)(-a), dmgKind, 0, 0);
                 SysWinLog_GateDevice((CSysWinDevice*)this);
@@ -1084,17 +1084,17 @@ unk28_done:
                 cf::CfObjectMove* move =
                     (cf::CfObjectMove*)(cf::CfObjectActor*)this->CBattleState_getOwner();
                 if (move) bindIndexedEffect(code, static_cast<cf::CfObjectMove*>(move));
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 9)) this->CBattleState_clearStatusId(9);
+                if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;
             }
             case 0x7D: {
                 if (this->CActorParam_isBattleLocked()) break;
                 float f15 = (float)e->unk10;
                 if (f15 < 1.0f) f15 = 1.0f;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 1)) f15 = 0.0f;
+                if (this->CBattleState_isStatusActive(1)) f15 = 0.0f;
                 this->CActorParam_applyDamage((float)(-(int)f15), 0xA, 0, 0);
                 SysWinLog_ScanDeviceOwners(this);
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 9)) this->CBattleState_clearStatusId(9);
+                if (this->CBattleState_isStatusActive(9)) this->CBattleState_clearStatusId(9);
                 break;
             }
             case 0x94: {
@@ -1165,7 +1165,7 @@ unk28_done:
             case 0x73: case 0x74: case 0x75: case 0x76:
             case 0x77: case 0x78: case 0x79: case 0x7A:
             case 0x7B: case 0x7C: {
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x117)) break;
+                if (this->CBattleState_isStatusActive(0x117)) break;
                 void* p = this->CBattleState_getOwner();
                 if (!p) break;
                 if (this->unk3374 & 0x40000) {
@@ -1216,7 +1216,7 @@ unk28_done:
                     {
                         void* actor = MapFx_ResolveOwner(getObjectAt(holder.get(), i2));
                         if (this->CBattleState_getOwner() != actor) {
-                            if (!isBattleStatusActive((u8*)actor + 8, st.unk0C)) {
+                            if (!((cf::CBattleState*)((u8*)actor + 8))->CBattleState_isStatusActive(st.unk0C)) {
                                 CBattleMan_RunBattleEvent((u32)cf::CBattleManager::getInstance(), (u32)actor, &st, (u32)0);
                             }
                         }
@@ -1233,7 +1233,7 @@ unk28_done:
                 void* p = this->CBattleState_getOwner();
                 if (!p) break;
                 float f15 = (float)e->unk14;
-                if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x109)) f15 *= 2.5f;
+                if (this->CBattleState_isStatusActive(0x109)) f15 *= 2.5f;
                 {
                     CfEnumListHolder holder;
                     void* list = holder.get();
@@ -1963,18 +1963,16 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
             this->unk17E4.field_0C = v17F0;
 
             // Per-call MI ref-cast: +8 adjust without null-check, no CSE'd base.
-            if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 100)) {
+            if (this->CBattleState_isStatusActive(100)) {
                 cf::CBattleStateEntry* e =
-                    (cf::CBattleStateEntry*)findBattleStatusEntry(
-                        &static_cast<cf::CBattleState&>(*this), 100);
+                    (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(100);
                 float add = (float)e->unk10 / 100.0f;
                 this->unk17E4.field_28 =
                     this->unk17E4.field_28 * (1.0f + add);
             }
-            if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 99)) {
+            if (this->CBattleState_isStatusActive(99)) {
                 cf::CBattleStateEntry* e =
-                    (cf::CBattleStateEntry*)findBattleStatusEntry(
-                        &static_cast<cf::CBattleState&>(*this), 99);
+                    (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(99);
                 float add = (float)e->unk10 / 100.0f;
                 float f1 = this->unk17E4.field_24 * (1.0f + add);
                 this->unk17E4.field_24 = f1;
@@ -1982,10 +1980,9 @@ void cf::CActorParam::CActorParam_resetArtsStatus(void* arts) {
                     this->unk17E4.field_24 = this->unk17E4.field_28;
                 }
             }
-            if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 188)) {
+            if (this->CBattleState_isStatusActive(188)) {
                 cf::CBattleStateEntry* e =
-                    (cf::CBattleStateEntry*)findBattleStatusEntry(
-                        &static_cast<cf::CBattleState&>(*this), 188);
+                    (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(188);
                 float factor = (float)(100 - (s32)e->unk10) / 100.0f;
                 float cur = this->unk3368;
                 if (cur != factor) {
@@ -2247,7 +2244,7 @@ void cf::CActorParam::CActorParam_updateHateEntries(float dt) {
         if (e->unk14 == 0) continue;
         void* actor = MapFx_ResolveOwner(findObjectById((int)e->unk14));
         if (actor == NULL || reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_isBattleLocked() != 0 ||
-            isBattleStatusActive((u8*)actor + 8, 0xF8) != 0) {
+            ((cf::CBattleState*)((u8*)actor + 8))->CBattleState_isStatusActive(0xF8) != 0) {
             e->unk14 = 0;
             float def = 0.0f;
             e->unk4 = def;
@@ -2352,7 +2349,7 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
                 // no unk7C decay for these actor states
             } else {
                 u32 t2 = *(u32*)(reinterpret_cast<cf::CObjectState*>(this->CActorState::unk4)->getStateData()) & 0x3F;
-                if (t2 != 0x18 && !isBattleStatusActive((u8*)this + 8, 0xF)) {
+                if (t2 != 0x18 && !((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xF)) {
                     switch (p->unk48) {
                     case 0xD5: case 0x11E: case 0x107: case 0xFA:
                         if (p->unk7C > f26) {
@@ -2369,8 +2366,8 @@ void cf::CActorParam::CActorParam_decayArtsMatrix(float f1) {
                     }
                 }
             }
-            if (!isBattleStatusActive((u8*)this + 8, 0xF) && !isBattleStatusActive((u8*)this + 8, 0xC) &&
-                !isBattleStatusActive((u8*)this + 8, 0xF6)) {
+            if (!((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xF) && !((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC) &&
+                !((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xF6)) {
                 switch (p->unk48) {
                 case 0xD5: case 0x11E: case 0x107: case 0xFA:
                     if (p->unk80 > f26) {
@@ -2410,9 +2407,9 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
     }
     float cur = 1.0f;
     float max = 0.0f;
-    if (isBattleStatusActive((u8*)this + 8, 0x98) != 0) {
-        cur = 1.0f + (float)(u32)*(u32*)((u8*)findBattleStatusEntry((u8*)this + 8, 0x98) + 0x10) / 100.0f;
-        max = 0.0f + (float)(u32)*(s16*)((u8*)findBattleStatusEntry((u8*)this + 8, 0x98) + 0x14);
+    if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0x98) != 0) {
+        cur = 1.0f + (float)(u32)*(u32*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x98) + 0x10) / 100.0f;
+        max = 0.0f + (float)(u32)*(s16*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0x98) + 0x14);
     }
     if (tgt->field_0x78 & 0x40000000) {
         if (this->CBattleState_getOwner() != NULL) {
@@ -2420,8 +2417,8 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
             if (o1->unk64 & 2) {
                 cf::CfObjectActor* o2 = (cf::CfObjectActor*)this->CBattleState_getOwner();
                 if (o2->unk8C_3 == 5) {
-                    if (isBattleStatusActive((u8*)this + 8, 0xC9) != 0) {
-                        cur = cur * (1.0f - (float)(u32)*(u32*)((u8*)findBattleStatusEntry((u8*)this + 8, 0xC9) + 0x10) / 100.0f);
+                    if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC9) != 0) {
+                        cur = cur * (1.0f - (float)(u32)*(u32*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xC9) + 0x10) / 100.0f);
                     }
                 }
             }
@@ -2434,8 +2431,8 @@ void cf::CActorParam::CActorParam_applyTargetEvent(CActorParam10Arg* arg) {
         }
     } else {
         this->CActorParam_addArtsGauge((float)this->unk1629 * cur + max);
-        if (isBattleStatusActive((u8*)this + 8, 0xC8) != 0) {
-            this->CActorParam_addArtsGauge((float)(u32)*(u32*)((u8*)findBattleStatusEntry((u8*)this + 8, 0xC8) + 0x10));
+        if (((cf::CBattleState*)((u8*)this + 8))->CBattleState_isStatusActive(0xC8) != 0) {
+            this->CActorParam_addArtsGauge((float)(u32)*(u32*)((u8*)((cf::CBattleState*)((u8*)this + 8))->CBattleState_findStatusEntry(0xC8) + 0x10));
         }
     }
 }
@@ -2487,38 +2484,38 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
         this->CActorParam_addArtsGauge((float)(u32)this->unk162B);
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x121)) {
-        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x121);
+    if (this->CBattleState_isStatusActive(0x121)) {
+        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x121);
         this->CActorParam_addArtsGauge((float)(s32)e->unk10);
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x6)) {
+    if (this->CBattleState_isStatusActive(0x6)) {
         if (rand() % 100 < 0x19) {
-            cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x6);
+            cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x6);
             if (e->unk2C != arg->field_0x80) {
                 reinterpret_cast<cf::CBattleState*>(this)->CBattleState_clearStatusId(0x6);
             }
         }
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x9)) {
-        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x9);
+    if (this->CBattleState_isStatusActive(0x9)) {
+        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x9);
         if (e->unk2C != arg->field_0x80) {
             reinterpret_cast<cf::CBattleState*>(this)->CBattleState_clearStatusId(0x9);
         }
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0xf8)) {
+    if (this->CBattleState_isStatusActive(0xf8)) {
         if (this->CActorParam_isBattleLocked() == 0) {
-            cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0xf8);
+            cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0xf8);
             if (e->unk2C != arg->field_0x80) {
                 reinterpret_cast<cf::CBattleState*>(this)->CBattleState_clearStatusId(0xf8);
             }
         }
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x36)) {
-        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x36);
+    if (this->CBattleState_isStatusActive(0x36)) {
+        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x36);
         if (e != NULL) {
             if (this->CActorParam_isBattleLocked() == 0) {
                 float f31 = this->CActorParam_getDamageScale();
@@ -2543,13 +2540,13 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
         }
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x37)) {
+    if (this->CBattleState_isStatusActive(0x37)) {
         u32 dmgBonus = 0;
-        if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0xa1)) {
-            cf::CBattleStateEntry* ea = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0xa1);
+        if (this->CBattleState_isStatusActive(0xa1)) {
+            cf::CBattleStateEntry* ea = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0xa1);
             dmgBonus = ea->unk10;
         }
-        cf::CBattleStateEntry* e37 = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x37);
+        cf::CBattleStateEntry* e37 = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x37);
         if (e37 != NULL) {
             if (this->CActorParam_isBattleLocked() == 0) {
                 float f31 = this->CActorParam_getDamageScale();
@@ -2571,8 +2568,8 @@ void cf::CActorParam::CActorParam_applyEventStatus(CActorParam12Arg* arg) {
         }
     }
 
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x11e)) {
-        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x11e);
+    if (this->CBattleState_isStatusActive(0x11e)) {
+        cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x11e);
         if (e != NULL) {
             if (this->CActorParam_isBattleLocked() == 0) {
                 float f31 = this->CActorParam_getDamageScale();
@@ -2702,7 +2699,7 @@ void cf::CActorParam::CBattleState_getLinkedActorId(CBattleStateEntry* entry) {
         cf::CBattleManager::getInstance();
     }
     if (isBattleEventKind3(arg->field_0xC) != 0) {
-        if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0x90) != 0) {
+        if (this->CBattleState_isStatusActive(0x90) != 0) {
             void* r = matchBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x34,
                 ((cf::CfObjectActor*)CBattleState_getOwner())->field_0x74, 0x90, 0);
             if (r != NULL) {
@@ -2854,7 +2851,7 @@ void cf::CActorParam::CActorParam_clearSecondGauge() {
 // CActorParam_UnkStruct5 entries at +0x1928 for id; on hit, resets the
 // entry's vector fields to the sdata2 defaults.
 void cf::CActorParam::CActorParam_resetGaugeBattleEntry() {
-    cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0x10);
+    cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0x10);
     if (e != NULL) {
         e->unk20 = 0.0f;
     }
@@ -2863,7 +2860,7 @@ void cf::CActorParam::CActorParam_resetGaugeBattleEntry() {
 // (this+8) and resets its gauge (unk20) to the sdata2 default (sibling of
 // CActorParam_resetGaugeBattleEntry which uses id 0x10).
 void cf::CActorParam::CActorParam_resetSecondGaugeBattleEntry() {
-    cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)findBattleStatusEntry(&static_cast<cf::CBattleState&>(*this), 0xF);
+    cf::CBattleStateEntry* e = (cf::CBattleStateEntry*)this->CBattleState_findStatusEntry(0xF);
     if (e != NULL) {
         e->unk20 = 0.0f;
     }
@@ -2923,9 +2920,9 @@ void cf::CActorParam::CActorParam_addHate(void* target, float f1, float f2, floa
     if (arg == NULL) return;
     u32 actorId = arg->field_0x3F10;
     int firstFree = -1; // live across the probes below (retail keeps it in a saved reg)
-    if (isBattleStatusActive(&static_cast<cf::CBattleState&>(*this), 0xF)) return;
-    if (isBattleStatusActive(arg->cbstate, 0xC7)) return;
-    if (isBattleStatusActive(arg->cbstate, 0x101)) {
+    if (this->CBattleState_isStatusActive(0xF)) return;
+    if (((cf::CBattleState*)arg->cbstate)->CBattleState_isStatusActive(0xC7)) return;
+    if (((cf::CBattleState*)arg->cbstate)->CBattleState_isStatusActive(0x101)) {
         if (f1) f1 = 1.0f;
         if (f2) f2 = 1.0f;
         if (f3) f3 = 1.0f;
@@ -3105,7 +3102,7 @@ void cf::CActorParam::CActorParam_accumulateTension(int arg) {
         void* obj = this->CBattleState_getOwner();
         if (obj != NULL) {
             void* obj2 = this->CBattleState_getOwner();
-            if (isBattleStatusActive((u8*)obj2 + 8, 0xBF) != 0) {
+            if (((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(0xBF) != 0) {
                 return;
             }
         }
@@ -3154,7 +3151,7 @@ void cf::CActorParam::CActorParam_raiseTensionValue(int val) {
         void* obj = this->CBattleState_getOwner();
         if (obj != NULL) {
             void* obj2 = this->CBattleState_getOwner();
-            if (isBattleStatusActive((u8*)obj2 + 8, 0xBF) != 0) {
+            if (((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(0xBF) != 0) {
                 return;
             }
         }
@@ -3173,7 +3170,7 @@ void cf::CActorParam::CActorParam_resetTensionState(int arg) {
         void* obj = this->CBattleState_getOwner();
         if (obj != NULL) {
             void* obj2 = this->CBattleState_getOwner();
-            if (isBattleStatusActive((u8*)obj2 + 8, 0xBF) != 0) {
+            if (((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(0xBF) != 0) {
                 return;
             }
         }
@@ -3245,7 +3242,7 @@ void cf::CActorParam::CActorParam_UnkVirtualFunc159(int arg) {
     void* obj = this->CBattleState_getOwner();
     if (obj != NULL) {
         void* obj2 = this->CBattleState_getOwner();
-        if (isBattleStatusActive((u8*)obj2 + 8, 0xBF) != 0) {
+        if (((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(0xBF) != 0) {
             return;
         }
     }

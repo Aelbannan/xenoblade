@@ -29,6 +29,7 @@
 #include "kyoshin/cf/CVision.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Offset-typed view of cf::CBattleManager for the chain-start gates (the full
 // class header drags in a conflicting playActorSound declaration chain).
@@ -500,8 +501,8 @@ int cf::CChainState::Tmr_IsUsable(cf::CChainBattleObj* obj) {
     u32 id2 = *(u32*)obj->field_04->f30();
     if (testActorStatus(obj, (int*)&id2, 0x1a) != 0) return 0;
     if (obj->field_3F28 == 5) {
-        if (isBattleStatusActive((u8*)&obj->mSub8, 0xf0) != 0) return 0;
-        if (isBattleStatusActive((u8*)&obj->mSub8, 0xf1) != 0) return 0;
+        if (((cf::CBattleState*)((u8*)&obj->mSub8))->CBattleState_isStatusActive(0xf0) != 0) return 0;
+        if (((cf::CBattleState*)((u8*)&obj->mSub8))->CBattleState_isStatusActive(0xf1) != 0) return 0;
         u32 id3 = *(u32*)obj->field_04->f30();
         if (testActorStatus(obj, (int*)&id3, 0xb) != 0) return 0;
         f32 a = obj->v084();

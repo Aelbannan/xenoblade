@@ -35,6 +35,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/menu/CMenuBattleCommu.hpp"
 #include "kyoshin/cf/CSuddenCommu.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Retail 0x800995BC.
 cf::CtrlRemote::CtrlRemote(void* owner, int arg) : CtrlPc(owner, arg) {
@@ -166,7 +167,7 @@ void cf::CtrlRemote::decideAction()
     p1aHold = (u32)probe1a;
 
     // Player-state probe 0xb: re-aim the facing angle from the vf25 vector.
-    if (isBattleStatusActive(&player()->mField8, 0xb) != 0) {
+    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xb) != 0) {
         ml::CVec3 vec;
         if (faceTargetVec(&vec) != 0 && (gmGameFlags & 0x4000000) == 0) {
             f32 ang = nw4r::math::Atan2FIdx(vec.x, vec.z);
@@ -187,10 +188,10 @@ void cf::CtrlRemote::decideAction()
         probePlayerCtrl(this, &v8, 8) != 0 ||
         probePlayerCtrl(this, &v1000, 0x1000) != 0 ||
         probePlayerCtrl(this, &v4000, 0x4000) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xf) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0x9) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xa) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xb) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x9) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xa) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xb) != 0 ||
         (getUnk80664658()->mFlags & 2) != 0 ||
         SkipTimer_IsActiveFlag() != 0 ||
         (gmGameFlags & 0x8429A000) != 0 ||
@@ -211,11 +212,11 @@ void cf::CtrlRemote::decideAction()
         // is active.
         if (vf14res == 0 || mField14 > 0.0f) {
             player()->mSub3ED4->vf10(0x800, 1);
-            if (isBattleStatusActive(&player()->mField8, 0xb) == 0) {
+            if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xb) == 0) {
                 mField14 = 0.0f;
             }
             if (probePlayerCtrl(this, &v8b, 8) != 0 ||
-                isBattleStatusActive(&player()->mField8, 0xf) != 0) {
+                ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0) {
                 mField8 = 0.0f;
                 if (player()->mField3F60 != NULL) {
                     player()->mField3F60->mFieldC |= 0x400;
@@ -427,8 +428,8 @@ void cf::CtrlRemote::decideAction()
         }
         mField14 = dist;
 
-        if (isBattleStatusActive(&player()->mField8, 0xcd) == 0 &&
-            isBattleStatusActive(&player()->mField8, 0x6) == 0 &&
+        if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xcd) == 0 &&
+            ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x6) == 0 &&
             probePlayerCtrl(this, &v4000b, 0x4000) == 0) {
             // keep the computed stick distance
         } else {
@@ -533,8 +534,8 @@ void cf::CtrlRemote::pollPadLatchBit()
     if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x4000000) != 0) {
         return;
     }
-    if (isBattleStatusActive(&player()->mField8, 0xf) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0x6) != 0) {
+    if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x6) != 0) {
         flag = false;
     }
     u32 v1;
@@ -905,7 +906,7 @@ void cf::CtrlRemote::menuBattleSweep()
                 if ((getActivePad()->mPressedButtonFlags & PAD_MASK(1)) != 0) {
                     u32 v3;
                     if (probePlayerCtrl(this, &v3, 3) != 0 &&
-                        isBattleStatusActive(&player()->mField8, 0x11) == 0) {
+                        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
                         if ((getActivePad()->mHeldButtonFlags & PAD_MASK(16)) == 0) {
                             flag30 = 1;
                         }
@@ -914,7 +915,7 @@ void cf::CtrlRemote::menuBattleSweep()
             } else {
                 // State probe 0x11 either sets flag30 or clears the 0x4000
                 // range.
-                if (isBattleStatusActive(&player()->mField8, 0x11) == 0) {
+                if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
                     u32 v3;
                     if (probePlayerCtrl(this, &v3, 3) != 0) {
                         flag30 = 1;
@@ -961,8 +962,8 @@ void cf::CtrlRemote::menuBattleSweep()
     }
     u32 v805;
     if (probePlayerCtrl(this, &v805, 0x805) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0xf) != 0 ||
-        isBattleStatusActive(&player()->mField8, 0x11) != 0) {
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0xf) != 0 ||
+        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) != 0) {
         Selector_SetActive((cf::CfObjectSelectorData*)Selector_GetInstance(), 1);
     }
     if ((((CfObjAe80*)Selector_GetInstance())->mFieldC180 & 2) == 0) {

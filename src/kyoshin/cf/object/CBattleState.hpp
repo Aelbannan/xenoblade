@@ -84,6 +84,9 @@ namespace cf {
 
         CBattleState();
 
+        int CBattleState_isStatusActive(u32 id);
+        CBattleStateEntry* CBattleState_findStatusEntry(u32 id);
+
         u16 unk4;
         u16 unk6;
         // Split out the absolute-offset members used by the party-change

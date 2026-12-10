@@ -59,7 +59,6 @@ namespace cf {
 // ---------------------------------------------------------------------------
 extern "C" {
 
-int isBattleStatusActive(void*, int);
 void* MapFx_ResolveOwner(void* source);
 void CfModel_GetSpeedRate(void* obj, f32* vec);
 cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int index);
@@ -77,6 +76,7 @@ namespace cf { class CChainMusic; }
 int isArtsUsable(int val, int flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 }
 void CMenuArtsSelect_ResetSlotAnims();
 void ChainMusic_SaveSlots(cf::CChainMusic* self, cf::CChainBattleObj* owner);

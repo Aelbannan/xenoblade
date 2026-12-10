@@ -22,6 +22,7 @@
 #include "kyoshin/cf/CSuddenCommu.hpp"
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/object/CfObjectPc.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" void ColiSetMoveVec2(void* region, int flag, f32 a, f32 b);
 // CAIAction.cpp C-ABI imports: the +0x3380 CAIAction subobject helpers
 // (declared in CfObjectPc.hpp for the Pc TU; this TU does not include it).
@@ -111,13 +112,13 @@ void cf::CfObjectEne::CfObject_UnkVirtualFunc4() {
               reinterpret_cast<cf::CActorState*>(this)->unk4)
               ->getStateData()),
          testActorStatus((void*)this, (int*)&wordB, 0xE)) == 0) {
-        if (isBattleStatusActive(&((cf::CfEneB8View*)this)->field_0x8, 0x35) == 0) {
+        if (((cf::CBattleState*)(&((cf::CfEneB8View*)this)->field_0x8))->CBattleState_isStatusActive(0x35) == 0) {
             // +0x8 CBattleState: slot +0x14 = UnkVirtualFunc4.
             ((cf::CBattleStateAt8*)this)->CBattleState_setBattleParam(0x35);
         }
     } else {
         applyEnemyReward();
-        if (isBattleStatusActive(&((cf::CfEneB8View*)this)->field_0x8, 0x35) != 0) {
+        if (((cf::CBattleState*)(&((cf::CfEneB8View*)this)->field_0x8))->CBattleState_isStatusActive(0x35) != 0) {
             // +0x8 CBattleState: slot +0x20 = UnkVirtualFunc7.
             ((cf::CBattleStateAt8*)this)->CBattleState_clearStatusId(0x35);
         }

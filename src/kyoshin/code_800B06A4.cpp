@@ -37,6 +37,7 @@ extern "C" u32 getEneBdatColumn__Q22cf11CfObjectEneFPCc(void* self, const char* 
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/CfSoundMan.hpp"
 #include <kyoshin/cf/CfGameManager.hpp>
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern u32 gEventSequenceFlags;
 void* findObjectById(int id);
 
@@ -2865,7 +2866,7 @@ void refreshPartyStatus() {
                     chr->m17c.unk2D(1);
                     chr->m17c.unk2E();
                     chr->m17c.unk30();
-                } else if (isBattleStatusActive(&chr->m184, 0x35) == 0) {
+                } else if (((cf::CBattleState*)(&chr->m184))->CBattleState_isStatusActive(0x35) == 0) {
                     chr->m184.unk05(0x35);
                 }
                 CActorParam_updateTick(&chr->m17c, Scn_GetFrameDelta((void*)CfRes_getD80Flag()), 1);

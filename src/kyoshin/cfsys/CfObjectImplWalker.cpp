@@ -22,6 +22,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/CQuestWindowApi.hpp"
 #include "kyoshin/CUIWindowManagerApi.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // MWCC runtime helper (float -> unsigned conversion) used by retail call sites.
 extern "C" u32 __cvt_fp2unsigned(double);
@@ -342,7 +343,7 @@ L34E4:
         if (((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4 == 0) goto L3600;
         u32 gid2 = ((cf::CfWalkGlobal*)Selector_GetInstance())->field_90E4;
         if (gid2 == walkActor(this)->mSub.m4C()) goto end;
-        if (isBattleStatusActive(&walkActor(this)->_pad08[0], 0x11) != 0) goto end;
+        if (((cf::CBattleState*)(&walkActor(this)->_pad08[0]))->CBattleState_isStatusActive(0x11) != 0) goto end;
         if (((cf::CfWalkField3ED4*)walkActor(this)->mSub.field_38)->vf40() == 0) {
             goto L35D8;
         }

@@ -25,6 +25,7 @@
 #include "kyoshin/CfEnumListHolder.hpp"
 #include "kyoshin/cf/object/CAIActionApi.hpp"
 #include "libs/monolib/src/scn/CScnItemModel.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 namespace nw4r { namespace math { f32 FrSqrt(f32 x); } }
 
 // Variant ScnRes_VertRayForward_E398 ABI (r7 ptr + f1 float) for the groundProbeA /
@@ -114,11 +115,11 @@ void cf::CfObjectImplMove::dispatchStart(CfMoveEvtParam* param) {
     case 0x10:
         // Release embedded handler objects 0xef/0xf0/0xf1, then request
         // move state 0xb.
-        if (isBattleStatusActive(mActor->field_08, 0xef) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xef) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
-        if (isBattleStatusActive(mActor->field_08, 0xf0) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf0) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
-        if (isBattleStatusActive(mActor->field_08, 0xf1) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf1) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
         CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0xb, 0, -1, 1);
         break;
@@ -158,19 +159,19 @@ void cf::CfObjectImplMove::dispatchStart(CfMoveEvtParam* param) {
             }
         }
         // Release handlers 0xee..0x112.
-        if (isBattleStatusActive(mActor->field_08, 0xee) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xee) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xee);
-        if (isBattleStatusActive(mActor->field_08, 0xf4) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf4) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf4);
-        if (isBattleStatusActive(mActor->field_08, 0xef) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xef) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
-        if (isBattleStatusActive(mActor->field_08, 0xf0) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf0) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
-        if (isBattleStatusActive(mActor->field_08, 0xf1) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf1) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
-        if (isBattleStatusActive(mActor->field_08, 0x111) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0x111) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0x111);
-        if (isBattleStatusActive(mActor->field_08, 0x112) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0x112) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0x112);
         // Gate word at +0x1528 feeds both the test and the dispatch argument.
         if (((CfMoveHandlerWide*)mActor->field_08)->field_0x1528 != 0)
@@ -219,19 +220,19 @@ void cf::CfObjectImplMove::dispatchStart(CfMoveEvtParam* param) {
                 CfObjectMove_setAnimModeArgs((u8*)&mActor->sub, 0x31, 0, -1, 1);
         }
         // Release handlers 0xee..0xf8.
-        if (isBattleStatusActive(mActor->field_08, 0xee) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xee) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xee);
-        if (isBattleStatusActive(mActor->field_08, 0xf4) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf4) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf4);
-        if (isBattleStatusActive(mActor->field_08, 0xef) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xef) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xef);
-        if (isBattleStatusActive(mActor->field_08, 0xf0) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf0) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf0);
-        if (isBattleStatusActive(mActor->field_08, 0xf1) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf1) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf1);
-        if (isBattleStatusActive(mActor->field_08, 0xeb) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xeb) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xeb);
-        if (isBattleStatusActive(mActor->field_08, 0xf8) != 0)
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xf8) != 0)
             ((CfMoveHandler8*)mActor->field_08)->h20(0xf8);
         break;
     }
@@ -419,7 +420,7 @@ void cf::CfObjectImplMove::dispatchEvent(CfMoveEvtParam* param) {
 // Presentation event gate: the embedded handler at actor +0x08 must accept
 // the id before the vf8C presentation virtual is dispatched.
 void cf::CfObjectImplMove::gatePresent(u32 id) {
-    if (isBattleStatusActive(mActor->field_08, id) == 0) {
+    if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(id) == 0) {
         gateEventCmd(id);
     }
 }
@@ -447,7 +448,7 @@ void cf::CfObjectImplMove::gateEventCmd(u32 id) {
     case 0xce:
         // Event 0xce is gated on the +0x8 sub-object's handler accepting it;
         // only then issue command 0x1c.
-        if (isBattleStatusActive(mActor->field_08, 0xce) == 0) {
+        if (((cf::CBattleState*)mActor->field_08)->CBattleState_isStatusActive(0xce) == 0) {
             mActor->sub.vfn20C(0x1c);
         }
         break;
@@ -495,7 +496,7 @@ void cf::CfObjectImplMove::sweepMoveEffects() {
             CfActorObj* found = (CfActorObj*)MapFx_ResolveOwner(
                 findObjectById((int)mActor->sub.vfn13()));
             if (found == nullptr || found->f173() != 0 ||
-                isBattleStatusActive(found->field_08, 0xf8) != 0) {
+                ((cf::CBattleState*)found->field_08)->CBattleState_isStatusActive(0xf8) != 0) {
                 rebindHandler(nullptr);
                 dispatchItemLoad(mActor, 0x80000);
             }
@@ -1109,10 +1110,10 @@ void cf::CfObjectImplMove::driveTransition(void* src, u32 kind, u32, u32 chainId
         if (cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj() != nullptr &&
             ((CfMoveBMId*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj())
                     ->field_0 == ac1->sub.field_74 &&
-            isBattleStatusActive(ac1->field_08, 0xf) == 0 &&
-            isBattleStatusActive(ac1->field_08, 9) == 0 &&
-            isBattleStatusActive(ac1->field_08, 0xc) == 0 &&
-            isBattleStatusActive(ac1->field_08, 0xb) == 0 &&
+            ((cf::CBattleState*)ac1->field_08)->CBattleState_isStatusActive(0xf) == 0 &&
+            ((cf::CBattleState*)ac1->field_08)->CBattleState_isStatusActive(9) == 0 &&
+            ((cf::CBattleState*)ac1->field_08)->CBattleState_isStatusActive(0xc) == 0 &&
+            ((cf::CBattleState*)ac1->field_08)->CBattleState_isStatusActive(0xb) == 0 &&
             (((CfMoveBM824*)cf::CBattleManager::getInstance()->CBattleMan_FetchVisionObj())
                  ->field_824 &
                 0x800) == 0) {

@@ -265,6 +265,7 @@ extern "C" void BtlDmg_CursorSetFlag(void*, u8);
 
 void PTGaugeTickSP();
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" char lbl_eu_80661E08[8];  // sdata: empty-name fallback (fixed size keeps @sda21)
 extern "C" u32 lbl_eu_80666F48;  // 4-byte talent table header
 extern "C" u8 lbl_eu_80666F4C;   // 5th byte of talent table
@@ -3179,15 +3180,15 @@ int CMenuArtsSelect::checkSlotUsable(s32 index) {
 
         if (unk328 == 1) {
             if (*reinterpret_cast<s16*>(chainWin) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0x9) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xf) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0x10) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xb) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xeb) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xf8) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xef) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xf0) != 0) return 1;
-            if (isBattleStatusActive(&actor->mArtsList, 0xf1) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0x9) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0x10) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xb) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xeb) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf8) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xef) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf0) != 0) return 1;
+            if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xf1) != 0) return 1;
         } else {
             void* mv = (void*)(uintptr_t)reinterpret_cast<cf::CObjectParam*>(&actor->mMoveStart)->CObjectParam_getSelfObjectId();
             if (mv != NULL) {
@@ -3394,7 +3395,7 @@ int checkArtUsable(CMenuArtsSelect* self) {
         ArtsParamInfo* p = reinterpret_cast<ArtsParamInfo*>(
             getArtsParamAtCnt(reinterpret_cast<cf::CActorParam*>(actor)->CActorParam_getArtsSetBlock(),
                               idx));
-        if (isBattleStatusActive(&actor->mArtsList, 0xeb) != 0 && p->mField28 == 0x16) {
+        if (((cf::CBattleState*)(&actor->mArtsList))->CBattleState_isStatusActive(0xeb) != 0 && p->mField28 == 0x16) {
             return 0;
         }
 

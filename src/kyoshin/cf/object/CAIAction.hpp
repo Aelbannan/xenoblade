@@ -292,10 +292,10 @@ void* firstReslistB28();
 extern "C" cf::CfObject* nextReslistB28(cf::CfObject* obj);
 extern "C" void* findObjB28ById(s32);
 
-extern "C" void* findBattleStatusEntry(void*, u32);
 
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" int rand(void);
 extern "C" f32 CREvtLight_DistToTarget(void*, void*);
 extern "C" int CREvtLight_AngleState(void*, void*);

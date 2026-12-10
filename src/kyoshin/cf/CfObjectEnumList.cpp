@@ -15,6 +15,7 @@
 #include <revolution/mtx/vec.h>   // PSVECAdd
 #include "kyoshin/cf/CfEnumObject.hpp"  // canonical CfEnumObject + flags64/type91
 #include "monolib/core/CView.hpp"       // real CView viewport/frame members
+#include "kyoshin/cf/object/CBattleState.hpp"
 // Forward decl (was pulled in via CfCam.hpp, which now conflicts with this
 // TU's extern "C" declarations of MapFx_ResolveOwner/func_800BBC0C).
 namespace cf { class CfCamFollow; }
@@ -413,7 +414,6 @@ CfEnumObject* insertReslistBC8(CfEnumObject*);
 
 CfEnumObject* insertReslistC08(CfEnumObject*);
 CfEnumActor* func_800BBC0C(CfEnumObject*);
-int isBattleStatusActive(void*, int);
 int isSpeedAbove(CfEnumActorAux*);
 
 CfEnumObject* CollObjHasFlag64Bit15(CfEnumObject*);
@@ -497,11 +497,11 @@ CfEnumObject* firstReslistC08();
         ENUM_ACTOR_CORE_FILTERS(                                              \
             rejected_, object_, actor_, options_, zero_, one_);              \
         if (!(rejected_) && ((options_) & 0x100) &&                           \
-            isBattleStatusActive(&(actor_)->tagState, 0xE5)) {                       \
+            ((cf::CBattleState*)(&(actor_)->tagState))->CBattleState_isStatusActive(0xE5)) {                       \
             (rejected_) = true;                                               \
         }                                                                     \
         if (!(rejected_) && ((options_) & 0x200)) {                           \
-            if (isBattleStatusActive(&(actor_)->tagState, 0xE6)) {                   \
+            if (((cf::CBattleState*)(&(actor_)->tagState))->CBattleState_isStatusActive(0xE6)) {                   \
                 (rejected_) = true;                                           \
             } else if ((actor_)->actorAux == 0 ||                            \
                        !isSpeedAbove((actor_)->actorAux)) {                  \
@@ -512,7 +512,7 @@ CfEnumObject* firstReslistC08();
             if ((actor_)->filter()) {                           \
                 (rejected_) = true;                                           \
             }                                                                 \
-            if (isBattleStatusActive(&(actor_)->tagState, 0xF8)) {                   \
+            if (((cf::CBattleState*)(&(actor_)->tagState))->CBattleState_isStatusActive(0xF8)) {                   \
                 (rejected_) = true;                                           \
             }                                                                 \
         }                                                                     \
@@ -618,11 +618,11 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
             }
             ENUM_ACTOR_CORE_FILTERS(rejected, object, actor, options, zero, one);
             if (!rejected && (options & 0x100) &&
-                isBattleStatusActive(&actor->tagState, 0xE5)) {
+                ((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE5)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x200)) {
-                if (isBattleStatusActive(&actor->tagState, 0xE6)) {
+                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE6)) {
                     rejected = true;
                 } else if (actor->actorAux == 0 ||
                            !isSpeedAbove(actor->actorAux)) {
@@ -633,7 +633,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 if (actor->filter()) {
                     rejected = true;
                 }
-                if (isBattleStatusActive(&actor->tagState, 0xF8)) {
+                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xF8)) {
                     rejected = true;
                 }
             }
@@ -707,11 +707,11 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 rejected = true;
             }
             if (!rejected && (options & 0x100) &&
-                isBattleStatusActive(&actor->tagState, 0xE5)) {
+                ((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE5)) {
                 rejected = true;
             }
             if (!rejected && (options & 0x200)) {
-                if (isBattleStatusActive(&actor->tagState, 0xE6)) {
+                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xE6)) {
                     rejected = true;
                 } else if (actor->actorAux == 0 ||
                            !isSpeedAbove(actor->actorAux)) {
@@ -722,7 +722,7 @@ void cf::CfObjEnumList::runEnumObjects(int flags, u32 options) {
                 if (actor->filter()) {
                     rejected = true;
                 }
-                if (isBattleStatusActive(&actor->tagState, 0xF8)) {
+                if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(0xF8)) {
                     rejected = true;
                 }
             }
@@ -2021,7 +2021,7 @@ void __ct__800FBF08(cf::CfObjEnumList* list, u32 tag, u32 flags) {
         if (actor == 0) {
             continue;
         }
-        int hit = isBattleStatusActive(reinterpret_cast<u8*>(actor) + 8, tag);
+        int hit = ((cf::CBattleState*)(reinterpret_cast<u8*>(actor) + 8))->CBattleState_isStatusActive(tag);
         bool ok = hit == 0;
         if (invert) {
             ok = !ok;
@@ -2077,8 +2077,8 @@ extern "C" void __ct__800FC040(cf::CfObjEnumList* list, u32 tag1, u32 tag2, u32 
             continue;
         }
         bool rejected = false;
-        if (isBattleStatusActive(&actor->tagState, tag1) == 0 &&
-            isBattleStatusActive(&actor->tagState, tag2) == 0) {
+        if (((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(tag1) == 0 &&
+            ((cf::CBattleState*)(&actor->tagState))->CBattleState_isStatusActive(tag2) == 0) {
             rejected = true;
         }
         if (options & 2) {

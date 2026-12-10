@@ -13,6 +13,7 @@
 #include "kyoshin/cf/CtrlPlayerObj.hpp"
 #include "kyoshin/cf/object/CActorParam.hpp"
 #include "kyoshin/cf/object/CObjectParam.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 namespace cf {
 class CtrlAct;
@@ -545,7 +546,6 @@ struct CtrlActChainObj {
 long testActorStatus(void* actor, void* outVal, unsigned long flags); // matches CfMapItemManager.hpp
 
 extern "C" u32 getAnimModelId(void* battleObj);  // battle-state page id
-extern "C" int isBattleStatusActive(void* obj, int id);
 // updateActMain / tickTargetAct extra imports (retail C-ABI names).
 f32 CfCmd_GetThreshold();                    // battle-list fallback height
 // Chain-start gate (chain/CChain.cpp); retail call site uses the plain name.

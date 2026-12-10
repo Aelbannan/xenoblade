@@ -902,6 +902,7 @@ void MenuUpdate_SignalGlobalField64(void);
 void BtlDmg_FilterNotifyDamage(u32 a, u32 b, u32 c);
 void evalBattleTarget(void* mgr, void* battleObj);
 #include "kyoshin/cf/CBattleManager.hpp"
+#include "kyoshin/cf/object/CBattleState.hpp"
 void* CfObjectMove_getSelfIfActive(void* objParam);
 void CfObjectMove_relaySubB0Slot58(void* sub, u32 a, u32 b, u32 c); // 4-arg form (this TU passes st; def CfObjectMove.cpp takes void*)
 // Shop-exchange flag (CMenuItemExchange.cpp): bare retail symbol, so C linkage.
@@ -932,7 +933,6 @@ void* getObjectAt(void* list, u32 index);
 void sortEntriesByDistance(void* list, void* value);
 void* findFirstCleanObjectId(void* list);
 void* getEntryAt(void* list, u32 index); // canonical void* form (CAIAction/CItemBoxGrid)
-int isBattleStatusActive(void* obj, int id); // canonical (void*,int) form
 
 // Bdat table helpers.
 void* Bdat_GetTable_AA34(void);

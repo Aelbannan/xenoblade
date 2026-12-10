@@ -12,6 +12,7 @@
 #include "kyoshin/cf/CfGameManager.hpp"
 #include "kyoshin/cf/CfGameManagerData.hpp"  // gmScene
 #include "kyoshin/cf/object/CAIAction.hpp"   // getObjectAt / isBattleStatusActive
+#include "kyoshin/cf/object/CBattleState.hpp"
 
 // Battle-actor view polled by refreshPtStateAccum (unit-private).
 namespace cf {
@@ -124,8 +125,8 @@ static inline bool hasPtStateActor() {
         if (actor != nullptr) {
             actor -= 0x3e9c;
         }
-        if (isBattleStatusActive(actor + 8, 0x10) != 0 ||
-            isBattleStatusActive(actor + 8, 0xf) != 0) {
+        if (((cf::CBattleState*)(actor + 8))->CBattleState_isStatusActive(0x10) != 0 ||
+            ((cf::CBattleState*)(actor + 8))->CBattleState_isStatusActive(0xf) != 0) {
             return true;
         }
         i++;

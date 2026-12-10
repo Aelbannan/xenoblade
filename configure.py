@@ -757,7 +757,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/cf/chain/CChainEffect.cpp"),
             Object(Matching, "kyoshin/cf/voice/CCharVoice.cpp"),
             Object(NonMatching, "kyoshin/cf/voice/CCharVoiceMan.cpp"),
-            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD.cpp"),
+            Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD.cpp", extra_cflags=["-inline noauto"]),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BATTLE_END.cpp"),
             Object(NonMatching, "kyoshin/cf/voice/cvsys/CVS_THREAD_BUF.cpp"),
             Object(Matching, "kyoshin/cf/voice/cvsys/CVS_THREAD_CHAIN.cpp"),

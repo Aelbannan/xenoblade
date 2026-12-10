@@ -269294,7 +269294,7 @@
       "kind": "function",
       "milestone": "unassigned",
       "function": "voiceNoop",
-      "symbol": "voiceNoop__Q22cf10CCharVoiceFv",
+      "symbol": "voiceNoop__Q22cf10CVS_THREADFv",
       "address": "0x802A3AEC",
       "size": "0x4",
       "unit": "kyoshin/cf/voice/CCharVoice",

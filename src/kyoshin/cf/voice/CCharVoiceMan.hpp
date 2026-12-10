@@ -99,22 +99,22 @@ extern "C" int BtlBeg_IsVoiceBit_03A4(void* self);
 extern "C" cf::CVS_THREAD* ReviveVxInitVoice3C();
 extern "C" cf::CVS_THREAD* ErrWin_PlayBattleVoice_5970();
 cf::CVS_THREAD* requestOrderConfigVoice();
-extern "C" cf::CVS_THREAD* FindThreadVoiceNode();
 struct CVoiceHandle;
+extern "C" cf::CVS_THREAD* FindThreadVoiceNode(CVoiceHandle* actor);
 extern "C" cf::CVS_THREAD* chainVoiceLifetimeHandler(CVoiceHandle* self, int flag);
 extern "C" cf::CVS_THREAD* chainVoiceActorTrigger(void* self, int flag);
 extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
 // PMF reference entry owned by CCharVoiceMan.cpp; compared by address via
 // __ptmf_cmpr/__ptmf_test, never dispatched here.
-typedef void (cf::CCharVoice::*VoiceManPmf)();
+typedef void (cf::CVS_THREAD::*VoiceManPmf)();
 extern "C" VoiceManPmf voiceNoopPmfEntry;
 extern "C" void* MapFx_ResolveOwner(void* src);
 extern "C" void unlinkFactoryById(void* self, cf::IFactoryEvent* event);
 extern "C" cf::CfObjectImplPc18* getCfObjectPc__FPQ22cf12CfObjectMove(void* self);
 extern "C" cf::CVS_THREAD* BtlBeg_PlayLine_0344(void* src);
 void* HpVoice_FindBySubState(int a);
-extern "C" void RunVoiceNodeHandler(void* node);
+extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);
 extern "C" u8  visionSharedStateFlags;
 extern "C" u16 gmGlobalFlag42;
 extern "C" cf::CVS_THREAD* playFaintVoice();
@@ -122,7 +122,7 @@ int CCharVoiceMan_EnqueueFaintVoice(void);
 #include "kyoshin/cf/CBattleManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
 extern "C" cf::CVS_THREAD* BattleGaugeTierVoiceGate();
-extern "C" cf::CVS_THREAD* PlayRandomVoice();
+extern "C" cf::CVS_THREAD* PlayRandomVoice(CVoiceHandle* actor);
 extern "C" cf::CVS_THREAD* TutorialList_PlayTutorialVoice();
 extern "C" cf::CVS_THREAD* ReviveVxInitVoice6E();
 extern "C" cf::CVS_THREAD* PartyGage_InitVoiceId_8628(void* self);

@@ -1,4 +1,5 @@
 #include "kyoshin/cf/voice/CCharVoice.hpp"
+#include "kyoshin/cf/voice/cvsys/CVS_THREAD.hpp"
 #include "kyoshin/code_800AA008_Tok.hpp"
 #include "kyoshin/menu/MenuSndApi.hpp"
 #include <string.h>
@@ -337,8 +338,8 @@ extern "C" void stopVoiceB(cf::CCharVoice* self)
     }
 }
 
-// voiceNoop (0x802A3AEC) -- no-op callback
-void cf::CCharVoice::voiceNoop()
+// voiceNoop (0x802A3AEC) -- the voice threads' idle state handler
+void cf::CVS_THREAD::voiceNoop()
 {
 }
 

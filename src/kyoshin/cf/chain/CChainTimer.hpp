@@ -73,7 +73,7 @@ void processFieldEffects__Q22cf13CfGameManagerFv();
 namespace cf { class CChainMusic; }
 
 
-int isArtsUsable(int val, int flag);
+extern "C" int isArtsUsable(u32 id, u32 flag);
 // (IdTable_SumValues: single winning decl lives on chain/CChainActorList.hpp.)
 #include "kyoshin/cf/CtrlObjectParamSymbols.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"

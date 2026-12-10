@@ -81,6 +81,10 @@ public:
 
     CVS_THREAD();                                            // CVS_THREAD.cpp
 
+    // Idle state handler: mState holds &voiceNoop when no state is
+    // installed (retail ptmf {0, -1, voiceNoop}; defined in CCharVoice.cpp).
+    void voiceNoop();
+
     virtual void PlayThreadVoice();                          // +0x08  CVS_THREAD.cpp
     virtual void DetachThreadVoice(CCharVoice* voice);       // +0x0C  CVS_THREAD.cpp
     // Slot +0x10: each create() passes this class's value to
@@ -99,6 +103,7 @@ int  IsThreadVoiceActive(cf::CVS_THREAD* thread);
 int  TryRequestVoice(cf::CVS_THREAD* thread, cf::CCharVoice* voice, int voiceId);
 void StopThreadVoice(cf::CVS_THREAD* thread);
 void releaseThreadVoice(cf::CVS_THREAD* thread);
+int  RequestVoicePlayback(cf::CCharVoice* voice, int voiceId, int priority);
 }
 
 // MWCC member-function-pointer runtime helpers (compare / probe).
@@ -106,13 +111,7 @@ extern "C" int __ptmf_cmpr(void* a, void* b);
 extern "C" long __ptmf_test(void* ptmf);
 
 // Node sweep entry point: invokes each voice-event node's stored handler.
-extern "C" void RunVoiceNodeHandler(void* node);
-
-// ── Scene-audio volume constants (sdata2 floats used by RequestVoicePlayback) ────
-extern float lbl_eu_80668C88;   // base volume
-extern float lbl_eu_80662CB0;   // scale multiplier
-extern float lbl_eu_80662CB4;   // pan/pitch constant, normal branch
-extern float lbl_eu_80662CB8;   // pan/pitch constant, flag branch
+extern "C" void RunVoiceNodeHandler(cf::CVS_THREAD* node);
 
 unsigned int CCharVoiceMan_MakeVoiceEventId(unsigned int value);
 

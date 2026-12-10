@@ -49,8 +49,6 @@ public:
 
     CCharVoice();
     virtual ~CCharVoice() {}  // vptr at 0x3C
-
-    void voiceNoop();
 };
 
 } // namespace cf

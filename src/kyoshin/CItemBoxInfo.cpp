@@ -767,6 +767,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
     char buf28[0x20];
     char buf48[0x80];
     char* cur = rec.text;
+    char* tag = buf28;
     while (*cur != 0) {
         if (*cur == '$') {
             memset(buf28, 0, sizeof(buf28));
@@ -788,9 +789,9 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
                 break;
             case '2': {
                 // The rank's column ("percent_S".."percent_E").
+                cur++;
                 const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
                                           itemBoxRankC, itemBoxRankD, itemBoxRankE };
-                cur++;
                 u8 r = BdatGetU8Direct((const void*)gd8, labels[rec.count], (u16)cat);
                 if (wide) sprintf(buf28, "<col=red>%d %%<col=def>", r);
                 else sprintf(buf28, "<col=red>%d%%<col=def>", r);
@@ -809,7 +810,7 @@ CItemBoxNameRecord CItemBoxInfo::BuildNameRec(void* data, void* arg3) {
             } while (b != 0);
             sprintf(buf48, "%s", cur);
             cur -= 2;
-            sprintf(cur, "%s", buf28);
+            sprintf(cur, "%s", tag);
             cur += len - 1;
             sprintf(cur, "%s", buf48);
         } else if ((0x81 <= *cur && *cur <= 0x9F) || (0xE0 <= *cur && *cur <= 0xEF)) {
@@ -4852,6 +4853,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
     char buf28[0x20];
     char buf48[0x80];
     char* cur = rec.text;
+    char* tag = buf28;
     while (*cur != 0) {
         if (*cur == '$') {
             memset(buf28, 0, sizeof(buf28));
@@ -4873,9 +4875,9 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
                 break;
             case '2': {
                 // The rank's column ("percent_S".."percent_E").
+                cur++;
                 const char* labels[7] = { "", itemBoxRankS, itemBoxRankA, itemBoxRankB,
                                           itemBoxRankC, itemBoxRankD, itemBoxRankE };
-                cur++;
                 u8 r = BdatGetU8Direct((const void*)gd8, labels[rec.count], (u16)cat);
                 if (wide) sprintf(buf28, "<col=red>%d %%<col=def>", r);
                 else sprintf(buf28, "<col=red>%d%%<col=def>", r);
@@ -4894,7 +4896,7 @@ CItemBoxNameRecord CItemBoxInfo2::BuildNameRec(void* data, void* arg3) {
             } while (b != 0);
             sprintf(buf48, "%s", cur);
             cur -= 2;
-            sprintf(cur, "%s", buf28);
+            sprintf(cur, "%s", tag);
             cur += len - 1;
             sprintf(cur, "%s", buf48);
         } else if ((0x81 <= *cur && *cur <= 0x9F) || (0xE0 <= *cur && *cur <= 0xEF)) {

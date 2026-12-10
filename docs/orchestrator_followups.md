@@ -1508,3 +1508,23 @@ inner loop entry (`c = 0; goto check` becomes a direct jump into the body) where
 `li r0,0; b check`. A `set_false(bool&)` helper (real boost shape) does not help (88.0). Not landed:
 the macro shape should be fixed once in a shared header and applied to all six loops together, after
 finding what stops the threading (try the oracle on ApplySlotGain).
+
+## CVS_THREAD unit decompiled (2026-12-11): range-check spelling + `-inline noauto`
+
+- **Range checks:** Wii/1.1 folds `x >= lo && x <= hi` (and `x < lo || x > hi`) into
+  `subi; cmplwi`. Spelling with the constant on the left, `lo <= x && x <= hi` /
+  `!(lo <= x && x <= hi)`, keeps retail's two signed compares (`cmpwi lo; blt; cmpwi hi; ble`).
+  In CVS_THREAD, retail folds only SelectBattleVoice case 5, so that one keeps `x >= 7 && x <= 8`.
+- **Inline policy:** retail inlines the shared helpers (playing check, stop, scene-voice request)
+  only into the functions that come before their out-of-line C-ABI copies, never into the
+  later callers. `-ipa file` ignores definition order and `-ipa off` still auto-inlines
+  RequestVoicePlayback. `-inline noauto` plus `static inline` helpers reproduces the whole TU
+  exactly (.text 0xDF0 == retail).
+- **voiceNoop** is a `cf::CVS_THREAD` member: retail stores `{0,-1,voiceNoop}` as a
+  `void (CVS_THREAD::*)()` constant, CVS_THREAD has no base class, and MWCC rejects a
+  cross-class ptmf cast. Renamed `voiceNoop__Q22cf10CCharVoiceFv -> voiceNoop__Q22cf10CVS_THREADFv`.
+  The definition stays in CCharVoice.cpp at its retail address.
+- **Open:** the CVoiceHandle actor view is really `cf::CfObjectActor`. Its CfObjectMove base
+  sits at +0x3E9C (null-checked conversion), and CBattleState sits at +8. A real-class retype of
+  CVoiceHandle across the cvsys TUs would remove the `actorVoice` cast helper and the CVoiceVTV
+  phantom vtable.

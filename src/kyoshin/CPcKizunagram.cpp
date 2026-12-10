@@ -257,7 +257,7 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
             for (u32 k = 1; k <= 6; k++) {
                 sprintf(buf, "on_pain%d", (u8)k);
                 u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (u8)n);
-                int rnd = (e8 & 0xff) + 0x29;
+                int rnd = e8 + 0x29;
                 CtrlRemote_TouchBitByArg(rnd);
                 bool visible = false;
                 u8 lb9 = 0;
@@ -266,7 +266,7 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
                 if (KizunagramCheckMappedRowValid(self, table, lb9) != 0 && KizunagramCheckMappedRowValid(self, table, lb8) != 0) {
                     visible = true;
                 }
-                int id = (e8 & 0xff) + 1;
+                int id = e8 + 1;
                 char* str = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
                 nw4r::lyt::Pane* p = self->mLayout->GetRootPane()->FindPaneByName(str, true);
                 if (p != 0) setPaneVisible(p, visible);
@@ -311,12 +311,10 @@ void KizunagramRefreshRows(CPcKizunagram* self) {
 // Speed-style allocation: retail keeps nine values in nonvolatiles across
 // the BDAT calls (i=r30, count/e8=r29, base=r28, table=r27, k=r26).
 void KizunagramBuildRowLookup(CPcKizunagram* self) {
-    // Declaration order drives MWCC's descending nonvolatile coloring
-    // (retail: i=r30, count=r29, base=r28, table=r27).
-    u8 i;
-    u8 count;
-    u32 k;
     void* table = getFP("JNL_PCrelatelist");
+    u8 count;
+    u8 i;
+    u32 k;
     // First pass: build the character-row lookup table (BDAT indexed by row).
     // u8 counter/count drive the retail clrlwi + cmplw (unsigned) loop.
     count = (u8)Bdat_GetMaxRow_B1EC(table);
@@ -328,12 +326,10 @@ void KizunagramBuildRowLookup(CPcKizunagram* self) {
     for (k = 1; k <= 6; k++) {
         char buf[0x20];
         sprintf(buf, "on_pain%d", (u8)k);
-        u32 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (s8)self->mField28 + 1);
-        // Two distinct mask forms stop MWCC from CSE-ing a single masked
-        // temp; retail recomputes the byte after the rand call from a raw
-        // copy held in a nonvolatile.
-        u16 val = (u16)CtrlRemote_TouchBitByArg((e8 & 0xff) + 0x29);
-        int id = (u8)e8 + 1;
+        u8 e8 = BdatGetU8Direct((const void*)table, (const char*)buf, (s8)self->mField28 + 1);
+        int id;
+        u16 val = (u16)CtrlRemote_TouchBitByArg(e8 + 0x29);
+        id = e8 + 1;
 
         char* str1 = (char*)BdatTouchStringCell("JNL_PClinelist", "pain2", id);
         nw4r::lyt::Pane* pane = self->mLayout->GetRootPane()->FindPaneByName(str1, true);

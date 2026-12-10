@@ -900,28 +900,26 @@ void cf::CtrlRemote::menuBattleSweep()
                 flag31 = 1;
             }
         }
-        if ((getActivePad()->mTurboPressButtonFlags & PAD_MASK(5)) == 0) {
-            if (player()->mSub3ED4->vf14(0x4000) == 0) {
-                // Gate-3 probe plus the 0x04 menu word sets flag30.
-                if ((getActivePad()->mPressedButtonFlags & PAD_MASK(1)) != 0) {
-                    u32 v3;
-                    if (probePlayerCtrl(this, &v3, 3) != 0 &&
-                        ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
-                        if ((getActivePad()->mHeldButtonFlags & PAD_MASK(16)) == 0) {
-                            flag30 = 1;
-                        }
-                    }
+        if (((getActivePad()->mTurboPressButtonFlags & PAD_MASK(5)) != 0 &&
+             (getActivePad()->mHeldButtonFlags & PAD_MASK(7)) != 0) ||
+            player()->mSub3ED4->vf14(0x4000) != 0) {
+            // State probe 0x11 either sets flag30 or clears the 0x4000
+            // range.
+            if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
+                u32 v3;
+                if (probePlayerCtrl(this, &v3, 3) != 0) {
+                    flag30 = 1;
+                } else {
+                    player()->mSub3ED4->vf11(0x4000);
                 }
-            } else {
-                // State probe 0x11 either sets flag30 or clears the 0x4000
-                // range.
-                if (((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
-                    u32 v3;
-                    if (probePlayerCtrl(this, &v3, 3) != 0) {
-                        flag30 = 1;
-                    } else {
-                        player()->mSub3ED4->vf11(0x4000);
-                    }
+            }
+        } else if ((getActivePad()->mPressedButtonFlags & PAD_MASK(1)) != 0) {
+            // Gate-3 probe plus the 0x04 menu word sets flag30.
+            u32 v3;
+            if (probePlayerCtrl(this, &v3, 3) != 0 &&
+                ((cf::CBattleState*)(&player()->mField8))->CBattleState_isStatusActive(0x11) == 0) {
+                if ((getActivePad()->mHeldButtonFlags & PAD_MASK(16)) == 0) {
+                    flag30 = 1;
                 }
             }
         }

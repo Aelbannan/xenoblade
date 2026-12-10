@@ -2411,7 +2411,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
                 return;
             }
             if (*(u16*)((u8*)dataArg + 0xc) == 0x10) {
-                if (((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0x10) != 0) {
+                if (((cf::CActorParam*)slot)->CBattleState_isStatusActive(0x10) != 0) {
                     routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 1, 1, 0);
                     return;
                 }
@@ -2422,7 +2422,7 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
             }
         } else if ((void*)fu == slot && dataArg != 0 &&
                    *(u16*)((u8*)dataArg + 0xc) == 0x9 &&
-                   ((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0x9) != 0) {
+                   ((cf::CActorParam*)slot)->CBattleState_isStatusActive(0x9) != 0) {
             routeVisionSlotFx(&CBattleManager::getInstance()->mVision, bs, 4, 1, 0);
             return;
         }
@@ -2531,12 +2531,12 @@ extern "C" void manageVisionSlotFx(CVision* self, void* slot, void* dataArg) {
             }
 #undef VOBJ
         }
-        if (((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0xf) != 0 ||
-            ((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0x9) != 0 ||
-            ((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0xb) != 0) {
+        if (((cf::CActorParam*)slot)->CBattleState_isStatusActive(0xf) != 0 ||
+            ((cf::CActorParam*)slot)->CBattleState_isStatusActive(0x9) != 0 ||
+            ((cf::CActorParam*)slot)->CBattleState_isStatusActive(0xb) != 0) {
             dataArg = (void*)4;
         }
-        if (((cf::CBattleState*)((u8*)slot + 8))->CBattleState_isStatusActive(0xc) != 0 &&
+        if (((cf::CActorParam*)slot)->CBattleState_isStatusActive(0xc) != 0 &&
             (CfCode_GetSubObject((cf::CfCode800F42AC*)p) == 0 ||
              !(((CVisionRefObj*)CfCode_GetSubObject((cf::CfCode800F42AC*)p))->w_78 & 1))) {
             dataArg = (void*)4;

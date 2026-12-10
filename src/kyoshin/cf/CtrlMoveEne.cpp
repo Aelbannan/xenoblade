@@ -537,9 +537,9 @@ extern "C" void CtrlMoveEne_UpdateBattleAI(cf::CtrlMoveEne* self) {
                                     ? (u8*)self->mpDataPtr->mPosObj -
                                           0x3E9C
                                     : 0);
-                        if (((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(6) != 0 ||
-                            ((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(7) != 0 ||
-                            ((cf::CBattleState*)((u8*)obj2 + 8))->CBattleState_isStatusActive(0xC) != 0) {
+                        if (((cf::CActorParam*)obj2)->CBattleState_isStatusActive(6) != 0 ||
+                            ((cf::CActorParam*)obj2)->CBattleState_isStatusActive(7) != 0 ||
+                            ((cf::CActorParam*)obj2)->CBattleState_isStatusActive(0xC) != 0) {
                             resetTimer = 1;
                         }
                         if (resetTimer == 0) {

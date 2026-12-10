@@ -378,7 +378,7 @@ void cf::CBattleState::CBattleState_applyArtsTable(const cf::CBattleStateSrcEntr
     // Retail: mtctr/bdnz + lwzu/stwu from this+0x1528 / src-4. do-while(--i)
     // stays compact (for!=0 fully unrolls to 0x208); addic./bne soft-cap.
     {
-        u32* dst = (u32*)this->unk1528;
+        u32* dst = (u32*)this->unk152C - 1;
         u32* s = (u32*)src - 1;
         u32 i = 0x10;
 
@@ -588,7 +588,7 @@ kind2:
 kind_done:
 
     if (kind == 3) {
-        *(u32*)this->unk1528 = 0;
+        this->unk1528 = 0;
     }
 
     this->CBattleState_removeKeyedEntries(entry);
@@ -936,7 +936,7 @@ void cf::CBattleState::CBattleState_removeKeyedEntries(cf::CBattleStateEntry* ar
     kind_done:
 
         if (kind == 3) {
-            *(u32*)this->unk1528 = zero;
+            this->unk1528 = zero;
         }
 
         // Retail schedules memset args into the first pair of the
@@ -1243,7 +1243,7 @@ P1_done:
 
     // -- Phase 3: kind == 3 writes the id into this+0x1528 -----------
     if (getEnterStatusKind(arg->unk0C) == 3) {
-        *(u32*)this->unk1528 = arg->unk0C;
+        this->unk1528 = arg->unk0C;
     }
 
     // -- Phase 4: set bitfield at this+0x15AC ------------------------

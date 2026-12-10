@@ -108,7 +108,7 @@ namespace cf {
         u16 mField9E;              // +0x96 (abs 0x9E)
         u16 mFieldA0;              // +0x98 (abs 0xA0)
         u8 unkA2[0x148E];          // +0x9A..+0x1527
-        u8 unk1528[4];
+        u32 unk1528;
         u8 unk152C[0x80];
         u8 unk15AC[0x15D4 - 0x15AC];
     };

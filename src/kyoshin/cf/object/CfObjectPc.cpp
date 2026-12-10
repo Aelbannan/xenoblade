@@ -592,8 +592,8 @@ int CfObjectPc_refreshGauge(cf::CfObjectPc* self, int flag) {
             if (newGauge < (float)(int)((u8)vC * 30)) return 1;
             u32 vD = getBdatStringColumnValue(mgr, names + 0x52, i);
             float dmg = 0.01f * ((float)(u8)vD * self->CActorParam_getDamageScale());
-            if (((cf::CBattleState*)((u8*)self + 8))->CBattleState_isStatusActive(0xE9)) {
-                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(((cf::CBattleState*)((u8*)self + 8))->CBattleState_findStatusEntry(0xE9));
+            if (((cf::CActorParam*)self)->CBattleState_isStatusActive(0xE9)) {
+                cf::CBattleStateEntry* e = static_cast<cf::CBattleStateEntry*>(((cf::CActorParam*)self)->CBattleState_findStatusEntry(0xE9));
                 dmg = dmg * (1.0f - (float)(int)e->unk10 / 100.0f);
             }
             float dv = (float)(int)dmg;

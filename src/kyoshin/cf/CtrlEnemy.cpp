@@ -370,9 +370,9 @@ void* CtrlEnemy_UnkFunc_80087EEC(cf::CtrlEnemy* self) {
             f32 distSq = diff[2];
             distSq = distSqTmp[0] * distSqTmp[0] + distSqTmp[1] * distSqTmp[1] +
                      distSq * distSq;
-            if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(artId) != 0) {
+            if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(artId) != 0) {
                 cf::CBattleStateEntry* info =
-                    (cf::CBattleStateEntry*)((cf::CBattleState*)((u8*)obj + 8))->CBattleState_findStatusEntry(artId);
+                    (cf::CBattleStateEntry*)((cf::CActorParam*)obj)->CBattleState_findStatusEntry(artId);
                 // Remaining-power ratio, squared, as a double wall.
                 f32 scale = *actor->v268();
                 powTmp = (f64)(0x64 - info->unk10);

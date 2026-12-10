@@ -773,8 +773,8 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         case 0x4E: case 0x4F: {
             // Attack-slot accumulator window; inner keys 0x4E/0x4F only.
             u32 acc = 0;
-            if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x8D))
-                acc = *(u32*)((cf::CBattleState*)((u8*)party + 8))->CBattleState_findStatusEntry(0x8D);
+            if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x8D))
+                acc = *(u32*)((cf::CActorParam*)party)->CBattleState_findStatusEntry(0x8D);
             s32 probe = (s32)(uintptr_t)((cf::CActorParam*)party)->CActorParam_getStatusTable();
             if (probe != 0) {
                 s32 val;
@@ -845,9 +845,9 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
             }
         }
 
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xC) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xC) != 0)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xCB) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xCB) != 0)
             return 0;
 
         // Collect usable arts slot indices.
@@ -876,13 +876,13 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         cf::CArtsParam* param = (cf::CArtsParam*)(uintptr_t)out->unk18;
         if (param == 0)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x117) != 0 && isBattleEventKind3(param->unk48) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x117) != 0 && isBattleEventKind3(param->unk48) != 0)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x2F) == 0 && param->unk80 - out->unk14 > 0.0f)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x2F) == 0 && param->unk80 - out->unk14 > 0.0f)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x30) == 0 && !(((cf::CActorParam*)party)->CActorParam_getHitCharge() >= 0.0f))
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x30) == 0 && !(((cf::CActorParam*)party)->CActorParam_getHitCharge() >= 0.0f))
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x31) == 0
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x31) == 0
             && !((f64)(s16)param->unk34 <= (f64)((cf::CActorParam*)party)->CActorParam_getArtsGauge()))
             return 0;
         return 1;
@@ -895,7 +895,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         v = *p;
         if (testActorStatus(p, &v, 6) == 0)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xCC) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xCC) != 0)
             return 0;
         int idx = d - 5; // always 0 here
         cf::CArtsSet* set = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
@@ -907,7 +907,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
 
     if (d == 2 || d == 3 || d == 0x54 || d == 0x55) {
         // 0xCA list check + result slot reset.
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xCA) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xCA) != 0)
             return 0;
         out->unk12 = -1;
         return 1;
@@ -915,9 +915,9 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
 
     if (d >= 0x11 && d <= 0x20) {
         // Scan arts list for a category match, then full gate chain.
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xC) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xC) != 0)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xCB) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xCB) != 0)
             return 0;
         out->unk12 = -1;
         int want = d - 0x11;
@@ -939,18 +939,18 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         if (!getArtsSlotByFlatIdx(((cf::CActorParam*)party)->CActorParam_getArtsSet(), sel))
             return 0;
         cf::CArtsParam* param = ((cf::CActorParam*)party)->CActorParam_getArtsSet()->getArtsParamByIdx(sel);
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x117) != 0 && isBattleEventKind3(param->unk48) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x117) != 0 && isBattleEventKind3(param->unk48) != 0)
             return 0;
         if (ArtsGateClear(param, party, 0x200) == 0)
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x2F) == 0) {
-            if (!(param->unk48 == 0xEB && ((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xEB) != 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x2F) == 0) {
+            if (!(param->unk48 == 0xEB && ((cf::CActorParam*)party)->CBattleState_isStatusActive(0xEB) != 0)
                 && param->unk80 - out->unk14 > 0.0f)
                 return 0;
         }
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x30) == 0 && !(((cf::CActorParam*)party)->CActorParam_getHitCharge() >= 0.0f))
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x30) == 0 && !(((cf::CActorParam*)party)->CActorParam_getHitCharge() >= 0.0f))
             return 0;
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x31) == 0
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0x31) == 0
             && !((f64)(s16)param->unk34 <= (f64)((cf::CActorParam*)party)->CActorParam_getArtsGauge()))
             return 0;
 
@@ -965,7 +965,7 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
     }
 
     if ((d >= 0x27 && d <= 0x34) || d == 0x53)
-        return ((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(6) == 0;
+        return ((cf::CActorParam*)party)->CBattleState_isStatusActive(6) == 0;
 
     if (d == 0x35) {
         // Pair-flag + unlock + turn-count gate chain.
@@ -1001,16 +1001,16 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
         // Chained list checks (0x111 only on 0x3D, 0x112 only on 0x3E).
         if (!(party->move.moveFlags & 2))
             return 0;
-        if (d == 0x3D && ((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x111) != 0)
+        if (d == 0x3D && ((cf::CActorParam*)party)->CBattleState_isStatusActive(0x111) != 0)
             return 0;
-        if (d == 0x3E && ((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x112) != 0)
+        if (d == 0x3E && ((cf::CActorParam*)party)->CBattleState_isStatusActive(0x112) != 0)
             return 0;
-        return ((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0x117) == 0;
+        return ((cf::CActorParam*)party)->CBattleState_isStatusActive(0x117) == 0;
     }
 
     if (d >= 0x56 && d <= 0x58) {
         // Attack-slot pick with parameter fetch.
-        if (((cf::CBattleState*)((u8*)party + 8))->CBattleState_isStatusActive(0xCA) == 0)
+        if (((cf::CActorParam*)party)->CBattleState_isStatusActive(0xCA) == 0)
             return 0;
         int idx = d - 0x56;
         void* set = ((cf::CActorParam*)party)->CActorParam_getArtsSlotIds();
@@ -1819,7 +1819,7 @@ void* aiDispatchAct(cf::CAIAction* self, const void* cmd) {
             void* obj = slot ? MapFx_ResolveOwner(slot->unk04) : 0;
             if (!obj)
                 slot->unk18 = slot->unk18 | 0x70;
-            else if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(0x117))
+            else if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0x117))
                 slot->unk18 = slot->unk18 | 0x70;
             else if (((cf::CBattleState*)(&((u8*)obj)[8]))->CBattleState_isStatusActive(0x6E))
                 goto final177;
@@ -2448,18 +2448,18 @@ void* aiQueryHandle(cf::CAIAction* self, CAIActionQuery* q) {
                     if (e) e->unk18 = e->unk18 | 0x70;
                     continue;
                 }
-                if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(279)) { e->unk18 = e->unk18 | 0x70; continue; }
-                if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(110) &&
-                    ((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(111) &&
-                    ((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(112)) {
-                    if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(113)) { e->unk18 = e->unk18 | 0x70; continue; }
+                if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(279)) { e->unk18 = e->unk18 | 0x70; continue; }
+                if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(110) &&
+                    ((cf::CActorParam*)obj)->CBattleState_isStatusActive(111) &&
+                    ((cf::CActorParam*)obj)->CBattleState_isStatusActive(112)) {
+                    if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(113)) { e->unk18 = e->unk18 | 0x70; continue; }
                 }
                 if (b5 == 178) {
                     if (!(obj->unk3374 & 0x1000)) e->unk18 = e->unk18 | 0x70;
                 } else {  // 176, 177
                     if (!(obj->unk3374 & 0x1000)) {
                         e->unk18 = e->unk18 | 0x70;
-                    } else if (((cf::CBattleState*)((u8*)obj + 8))->CBattleState_isStatusActive(16)) {
+                    } else if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(16)) {
                         e->unk18 = e->unk18 | 0x70;
                     }
                 }

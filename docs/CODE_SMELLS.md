@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6944 |
 | extern "C" declarations (non-lbl_*, imports) | 2886 |
 | extern "C" definitions (forced names) | 1651 |
-| `self`/register-style params | 8039 |
+| `self`/register-style params | 8040 |
 | `void*` (params + locals) | 5976 |
 | raw pointer offset arithmetic | 1484 |
 | deref-through-cast arithmetic | 300 |
@@ -404,7 +404,7 @@ Top TUs by view debt:
 | src/kyoshin/CModelDisp.cpp | 0 | 0 | 30 | 13 | 4 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 7 | 1 |
 | src/kyoshin/CNumSelect.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/COption.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/CPartyState.cpp | 0 | 1 | 51 | 2 | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 | 3 |
+| src/kyoshin/CPartyState.cpp | 0 | 1 | 52 | 2 | 1 | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 3 | 3 |
 | src/kyoshin/CPartyStateWin.cpp | 1 | 0 | 82 | 3 | 2 | 0 | 0 | 0 | 55 | 0 | 0 | 0 | 4 | 4 |
 | src/kyoshin/CPassiveSkill.cpp | 31 | 4 | 274 | 41 | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 4 |
 | src/kyoshin/CPcKizunaChart.cpp | 0 | 4 | 4 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3453,7 +3453,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 3,
   "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
-  "self_params": 51,
+  "self_params": 52,
   "void_ptr": 2
  },
  "src/kyoshin/CPartyStateWin.cpp": {

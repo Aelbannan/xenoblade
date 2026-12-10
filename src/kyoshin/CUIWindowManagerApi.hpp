@@ -8,7 +8,8 @@
 // instead; the declaration here is identical to the owner copy.
 
 // Flag-buffer builder (retail UIWin_BuildFlagBuf).
-extern "C" u8* UIWin_BuildFlagBuf(u32 target);
+struct CFlagBuffer;
+extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target);
 
 // Item-availability query (retail UIWin_QueryItemAvail); same signature as the
 // owner copy in CUIWindowManager.hpp.

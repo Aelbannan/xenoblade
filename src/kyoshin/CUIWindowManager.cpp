@@ -53,6 +53,9 @@ CTTask<CUIWindowManager::CTest>::~CTTask() {}
 
 // Batch 2026-07-14g: window-mgr-move owns Move() exclusively in this TU.
 
+// Quest/mission flag buffer (the TU's only .bss object; its static init clears it).
+CFlagBuffer sWindowFlagBuffer;
+
 extern "C" {
 cf::IFlagEvent* CtrlRemote_ResetSlotArrayObj(cf::IFlagEvent*);
 // MWCC rejects an explicit constructor call on this shim (10409), and a
@@ -2337,7 +2340,7 @@ extern "C" void UIWin_FlagBufClear(void* self) {
 // Release any pending flag-memory writes for this buffer's quest page: the
 // 0xFC/0xFD deferred states are committed as 0xFE/0xFF.
 void UIWin_FlagBufCommit(CFlagBuffer* self) {
-    CFlagBuffer* global = (CFlagBuffer*)sWindowFlagBuffer;
+    CFlagBuffer* global = &sWindowFlagBuffer;
     if (global->field_0x6C[0] == 0) {
         return;
     }
@@ -2539,7 +2542,7 @@ int UIWin_UpdateItemAvail(CFlagBuffer* self, u32 arg1, u32 arg2, u32 arg3, u32 a
     u32 saved04 = self->field_0x04;
     // Pick the owned slot: when both shared-buffer rows are populated, ask
     // them; otherwise trust their population bytes alone.
-    CFlagBuffer* glob = (CFlagBuffer*)sWindowFlagBuffer;
+    CFlagBuffer* glob = &sWindowFlagBuffer;
     // Retail re-tests the active bit here (shared cr0 with the first test);
     // the guarded default is unreachable but present in retail.
     if ((self->field_0x00 & 1) != 0) {
@@ -2972,7 +2975,7 @@ int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2) {
 // The 28 base offsets live in a 112-byte block; retail copies it wholesale
 // (backend struct-assign copy loop) once into `work`, and again into a
 // scratch block per row visited.
-u8* UIWin_BuildFlagBufBySlot(u32 target) {
+CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
     // Declared up-front: retail forms both table addresses and zeroes the
     // index/cursors before the first block copy.
     CFlagOffsets tmp;
@@ -2982,8 +2985,7 @@ u8* UIWin_BuildFlagBufBySlot(u32 target) {
     u8* entry;
     int i;
 
-    memset(sWindowFlagBuffer, 0, 0xC8);
-    sWindowFlagBuffer[0] |= 1;
+    sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
     table = gQuestBdatTables;
@@ -3002,29 +3004,29 @@ u8* UIWin_BuildFlagBufBySlot(u32 target) {
             u16 col = getBdatStringColumnValue(entry, &sBdatColumnNames[0x32],
                                                v);
             if (col == target) {
-                UIWin_SetTableFlag(sWindowFlagBuffer, entry, (u32)v);
-                if (((CFlagBuffer*)sWindowFlagBuffer)->field_0x09 == 0) {
+                UIWin_SetTableFlag(&sWindowFlagBuffer, entry, (u32)v);
+                if ((&sWindowFlagBuffer)->field_0x09 == 0) {
                     int id = -1;
-                    if (((CFlagBuffer*)sWindowFlagBuffer)->field_0x52 < 0x3E8) {
+                    if ((&sWindowFlagBuffer)->field_0x52 < 0x3E8) {
                         id =
-                            ((CFlagBuffer*)sWindowFlagBuffer)->field_0x52 + 0x220;
+                            (&sWindowFlagBuffer)->field_0x52 + 0x220;
                     }
                     if (id == -1) {
                         return NULL;
                     }
                     u32 res = CtrlRemote_TouchBitByArg((u32)id);
-                    ((CFlagBuffer*)sWindowFlagBuffer)->field_0x04 = res;
+                    (&sWindowFlagBuffer)->field_0x04 = res;
                     if (res == 1) {
-                        return (u8*)sWindowFlagBuffer;
+                        return &sWindowFlagBuffer;
                     }
                     if (res == 2) {
-                        return (u8*)sWindowFlagBuffer;
+                        return &sWindowFlagBuffer;
                     }
                     if (res == 0xFC) {
-                        return (u8*)sWindowFlagBuffer;
+                        return &sWindowFlagBuffer;
                     }
                     if (res == 0xFD) {
-                        return (u8*)sWindowFlagBuffer;
+                        return &sWindowFlagBuffer;
                     }
                 }
             }
@@ -3039,10 +3041,9 @@ u8* UIWin_BuildFlagBufBySlot(u32 target) {
 // set the flag for that table and, when the window-open guard is clear
 // (flagBuf[9] == 0 and UIWin_FlagBufCanShow accepts), clear the +4 slot and return
 // the buffer, otherwise 0.
-extern "C" u8* UIWin_BuildFlagBufCanShow(u32 target) {
-    u8* flagBuf = sWindowFlagBuffer;
-    memset(flagBuf, 0, 0xC8);
-    flagBuf[0] |= 1;
+extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(u32 target) {
+    CFlagBuffer* flagBuf = &sWindowFlagBuffer;
+    sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
     // Working copy of the 28 per-table base offsets (14 x 8-byte chunks).
@@ -3063,9 +3064,9 @@ extern "C" u8* UIWin_BuildFlagBufCanShow(u32 target) {
             if ((u16)getBdatStringColumnValue(entry, &sBdatColumnNames[0x32],
                                               (int)v) == target) {
                 UIWin_SetTableFlag(flagBuf, entry, v);
-                if (flagBuf[9] == 0 && UIWin_FlagBufCanShow((CFlagBuffer*)flagBuf) != 0) {
+                if (flagBuf->field_0x09 == 0 && UIWin_FlagBufCanShow(flagBuf) != 0) {
                     // Clear the per-table entry slot (retail writes a word).
-                    *reinterpret_cast<u32*>(&flagBuf[4]) = 0;
+                    flagBuf->field_0x04 = 0;
                     return flagBuf;
                 }
             }
@@ -3095,7 +3096,7 @@ extern "C" int UIWin_QueryPageFlag(s32 page) {
 // The 28 base offsets live in a 112-byte block; retail copies it wholesale
 // (backend struct-assign copy loop) once into `work`, and again into a
 // scratch block per row visited.
-extern "C" u8* UIWin_BuildFlagBuf(u32 target) {
+extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target) {
     // Declared up-front: retail forms both table addresses and zeroes the
     // index/cursors before the first block copy.
     CFlagOffsets tmp;
@@ -3105,8 +3106,7 @@ extern "C" u8* UIWin_BuildFlagBuf(u32 target) {
     u32* off;
     int i;
 
-    memset(sWindowFlagBuffer, 0, 0xC8);
-    sWindowFlagBuffer[0] |= 1;
+    sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
     table = gQuestBdatTables;
@@ -3121,24 +3121,11 @@ extern "C" u8* UIWin_BuildFlagBuf(u32 target) {
             tmp = work;
             int v = j + (int)*off;
             if (v == (int)target) {
-                UIWin_SetTableFlag(sWindowFlagBuffer, entry, (u32)v);
-                return sWindowFlagBuffer;
+                UIWin_SetTableFlag(&sWindowFlagBuffer, entry, (u32)v);
+                return &sWindowFlagBuffer;
             }
         }
         ++i;
     }
     return NULL;
-}
-void sinit_801413F8() {
-    CFlagBuffer* buf = (CFlagBuffer*)sWindowFlagBuffer;
-    CItemQueryRow* rowEnd = buf->field_0x6E + 2;
-    CItemQueryRow* row = buf->field_0x6E;
-    sWindowFlagBuffer[0] = 0;
-    buf->field_0x0C[0] = 0;
-    buf->field_0x4C = 0;
-    for (; row < rowEnd; ++row) {
-        memset(row, 0, sizeof(CItemQueryRow));
-    }
-    memset(buf, 0, sizeof(CFlagBuffer));
-    sWindowFlagBuffer[0] |= 1;
 }

@@ -144,7 +144,6 @@ class CScn;
 
 // Unit-local helpers (defined in this TU; unmangled retail symbols).
 void refreshPartyHeader(CPartyState*);
-extern "C" void finishPartyPanelClose(CPartyState*);
 void swapPartyMembers(CPartyState*);
 void scalePartySlotPane(CPartyState*, u32, const char*);
 

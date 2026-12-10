@@ -288,6 +288,16 @@ void stepPartyCloseAnim(CPartyState* self) {
     }
 }
 
+// Party-state panel close finish: once the +0x20 anim transform has rewound,
+// re-enable input, return to the idle state and clear the cursor highlight.
+void finishPartyPanelClose(CPartyState* self) {
+    if (AnimRewindFrame(self->mAnimTrans1, 1.0f) != 0) {
+        self->field_0x31 = 1;
+        self->field_0x2C = 0;
+        self->mCur22.HighlightPane(0xFF);
+    }
+}
+
 // Advance the party-state panel out of state 3: set state 4, hide the cursor,
 // and play the cancel sound unless the +0x4E flag is set.
 void startPartyPanelClose(CPartyState* self) {

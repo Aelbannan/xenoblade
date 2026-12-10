@@ -7,6 +7,7 @@
 #include "monolib/work/CWorkThreadSystem.hpp"
 #include "kyoshin/plugin/ocBdat.hpp"
 #include <new>
+#include <string.h>
 #include "kyoshin/cf/CfGameManagerData.hpp"  // H3 label-owner decl (gmScene; gmGameFlags)
 #include "kyoshin/code_80135FDC_Bdat.hpp"
 #include "kyoshin/code_80135FDC_State.hpp"
@@ -26,6 +27,8 @@ class CSysWinSave;
 
 // Item-availability query row (0x2A bytes), indexed by arg1 in UIWin_QueryItemAvail.
 struct CItemQueryRow {
+    CItemQueryRow() { memset(this, 0, sizeof(CItemQueryRow)); }
+
     u8  field_0x00;      //+0x00
     u8  field_0x01;      //+0x01 - nonzero enables the flag-table lookup
     u16 field_0x02[4];   //+0x02 - per-arg2 entry type
@@ -37,13 +40,20 @@ struct CItemQueryRow {
 // per-table byte flags, and the quest/mission slot ids consumed by the
 // flag-buffer helpers UIWin_FlagBufCanShow / UIWin_BuildFlagBufBySlot in this unit.
 struct CFlagBuffer {
+    CFlagBuffer() : field_0x00(0), field_0x0C(0), field_0x4C(0) { clear(); }
+    void clear() {
+        memset(this, 0, sizeof(CFlagBuffer));
+        field_0x00 |= 1;
+    }
+
     u8  field_0x00;              //0x00 - bit0: active/build flag
     u8  field_0x01[3];           //0x01-0x03
     u32 field_0x04;              //0x04 - accepted flag-memory result
     u8  field_0x08;              //0x08
     u8  field_0x09;              //0x09 - window-open guard
     u8  field_0x0A[2];           //0x0A-0x0B
-    u8  field_0x0C[0x4C - 0x0C]; //0x0C-0x4B
+    u8  field_0x0C;              //0x0C
+    u8  field_0x0D[0x4C - 0x0D]; //0x0D-0x4B
     u32 field_0x4C;              //0x4C
     u16 field_0x50;              //0x50 - category id matched against arg2/arg4
     u16 field_0x52;              //0x52 - quest id
@@ -155,7 +165,7 @@ IUIWindow* MenuUpdate_SpawnProcessForMode(CProcess* self, CScn* pScene, int r5, 
 // Quest text lookup: returns a byte value for the entry/text/row.
 
 // Flag-buffer helpers (owning TU: this unit).
-u8* UIWin_BuildFlagBufBySlot(u32 target);
+CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target);
 void UIWin_SweepQueue(int mode);
 int UIWin_QueryItemAvail(CItemQuery* self, u32 arg1, u32 arg2);
 int UIWin_FlagBufCanShow(CFlagBuffer* flagBuf);
@@ -219,14 +229,14 @@ struct CActorFlagsView {
 };
 
 // Global data used by UIWin_BuildFlagBuf (retail BSS/rodata in other splits).
-extern u8 sWindowFlagBuffer[0xC8];     // flag buffer (0xC8 bytes, byte flags)
+extern CFlagBuffer sWindowFlagBuffer;  // flag buffer (0xC8 bytes, byte flags)
 extern void* gQuestBdatTables[0x1C];  // per-table entry pointers (filled at runtime)
 extern const u8 lbl_804FC1D0[0x70];  // per-table base offsets (rodata)
 
 // Flag-buffer builder (defined in this TU): zeroes the 0xC8-byte flag
 // buffer, marks it active, refreshes per-table entry pointers, scans every
 // table's rows for `row + baseOffset[i] == target`.
-extern "C" u8* UIWin_BuildFlagBuf(u32 target);
+extern "C" CFlagBuffer* UIWin_BuildFlagBuf(u32 target);
 // Record-building sibling that callers reach through the retail C name.
 extern "C" void UIWin_BuildFlagBufRec(u32 a, u32 b, u32 c);
 

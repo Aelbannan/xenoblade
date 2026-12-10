@@ -448,11 +448,6 @@ union UnkWordFloat {
     float value;
 };
 
-struct UnkFlags8Data {
-    u8 field_0x0[8];
-    u32 flags_0x8;
-};
-
 struct UnkFlags84Data {
     u8 field_0x0[0x84];
     u32 flags_0x84;
@@ -849,9 +844,9 @@ struct UnkClass_800821F8 {
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 
-extern "C" void CObjectState_clearStateFlags8__Q22cf12CObjectStateFi(UnkFlags8Data* data,
-                                                                     u32 mask) {
-    data->flags_0x8 &= ~mask;
+// CObjectState slot 0x20.
+void cf::CObjectState::clearStateFlags8(int mask) {
+    unk8 &= ~mask;
 }
 
 extern "C" void func_8007C198__Q22cf13CfGameManagerFv(u32 mode, u32 first, u32 second,

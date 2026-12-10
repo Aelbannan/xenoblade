@@ -1019,19 +1019,19 @@ ret0:
 // so pointer tables cannot take those spellings in this TU; UNIT_RULES
 // exact_renames maps them onto the retail labels for the link.
 extern "C" {
-void CObjectState_setStateBitMask__Q22cf12CObjectStateFUl();
-void CObjectState_checkStateFlags__Q22cf12CObjectStateFi();
-void CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl();
-void CObjectState_clearStateWord4__Q22cf12CObjectStateFv();
-void CObjectState_applyStateFlags__Q22cf12CObjectStateFi();
-void CObjectState_clearStateWord8__Q22cf12CObjectStateFv();
-void CObjectState_clearStateFlags8__Q22cf12CObjectStateFi();
-void CObjectState_checkStateFlags8__Q22cf12CObjectStateFi();
-void CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi();
-void CObjectState_setStateBitMask0__Q22cf12CObjectStateFii();
-void CObjectState_getStateData__Q22cf12CObjectStateFv();
-void CObjectState_setStateBitMask2__Q22cf12CObjectStateFv();
-void CObjectState_setStateBitMask3__Q22cf12CObjectStateFv();
+void setStateBitMask__Q22cf12CObjectStateFUl();
+void checkStateFlags__Q22cf12CObjectStateFi();
+void setStateBitFlag__Q22cf12CObjectStateFUl();
+void clearStateWord4__Q22cf12CObjectStateFv();
+void applyStateFlags__Q22cf12CObjectStateFi();
+void clearStateWord8__Q22cf12CObjectStateFv();
+void clearStateFlags8__Q22cf12CObjectStateFi();
+void checkStateFlags8__Q22cf12CObjectStateFi();
+void checkStateFlagsC__Q22cf12CObjectStateFi();
+void setStateBitMask0__Q22cf12CObjectStateFii();
+void getStateData__Q22cf12CObjectStateFv();
+void setStateBitMask2__Q22cf12CObjectStateFv();
+void setStateBitMask3__Q22cf12CObjectStateFv();
 void CObjectParam_setObjectName__Q22cf12CObjectParamFPCc();
 void* CObjectParam_UnkVirtualFunc2__Q22cf13CfObjectModelFv(cf::CfObjectModel*);
 void CObjectParam_hasObjectName__Q22cf12CObjectParamFv();
@@ -1180,19 +1180,19 @@ extern const void* modelVtable294E0[94];
 // CfObjectMap/CfObject slots, then the CfObjectModel tail.
 __declspec(section ".data") __attribute__((used, aligned(8))) const void* lbl_eu_80529128[114] = {
     __RTTI__Q22cf11CfObjectMap, 0,
-    (const void*)CObjectState_setStateBitMask__Q22cf12CObjectStateFUl,
-    (const void*)CObjectState_checkStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl,
-    (const void*)CObjectState_clearStateWord4__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_applyStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_clearStateWord8__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_clearStateFlags8__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_checkStateFlags8__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitMask0__Q22cf12CObjectStateFii,
-    (const void*)CObjectState_getStateData__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_setStateBitMask2__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_setStateBitMask3__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask__Q22cf12CObjectStateFUl,
+    (const void*)checkStateFlags__Q22cf12CObjectStateFi,
+    (const void*)setStateBitFlag__Q22cf12CObjectStateFUl,
+    (const void*)clearStateWord4__Q22cf12CObjectStateFv,
+    (const void*)applyStateFlags__Q22cf12CObjectStateFi,
+    (const void*)clearStateWord8__Q22cf12CObjectStateFv,
+    (const void*)clearStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlagsC__Q22cf12CObjectStateFi,
+    (const void*)setStateBitMask0__Q22cf12CObjectStateFii,
+    (const void*)getStateData__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask2__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask3__Q22cf12CObjectStateFv,
     (const void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
     (const void*)CObjectParam_UnkVirtualFunc2__Q22cf13CfObjectModelFv,
     (const void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv,
@@ -1301,19 +1301,19 @@ __declspec(section ".data") __attribute__((used)) const void* lbl_eu_805292F0[10
 // CfObjectModel vtable (0x1C8) -> lbl_eu_80529318 via UNIT_RULES rename.
 __declspec(section ".data") __attribute__((used)) const void* modelVtable29318[114] = {
     __RTTI__Q22cf13CfObjectModel, 0,
-    (const void*)CObjectState_setStateBitMask__Q22cf12CObjectStateFUl,
-    (const void*)CObjectState_checkStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl,
-    (const void*)CObjectState_clearStateWord4__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_applyStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_clearStateWord8__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_clearStateFlags8__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_checkStateFlags8__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitMask0__Q22cf12CObjectStateFii,
-    (const void*)CObjectState_getStateData__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_setStateBitMask2__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_setStateBitMask3__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask__Q22cf12CObjectStateFUl,
+    (const void*)checkStateFlags__Q22cf12CObjectStateFi,
+    (const void*)setStateBitFlag__Q22cf12CObjectStateFUl,
+    (const void*)clearStateWord4__Q22cf12CObjectStateFv,
+    (const void*)applyStateFlags__Q22cf12CObjectStateFi,
+    (const void*)clearStateWord8__Q22cf12CObjectStateFv,
+    (const void*)clearStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlagsC__Q22cf12CObjectStateFi,
+    (const void*)setStateBitMask0__Q22cf12CObjectStateFii,
+    (const void*)getStateData__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask2__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask3__Q22cf12CObjectStateFv,
     (const void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
     (const void*)CObjectParam_UnkVirtualFunc2__Q22cf13CfObjectModelFv,
     (const void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv,
@@ -1417,19 +1417,19 @@ __declspec(section ".data") __attribute__((used)) const void* modelVtable29318[1
 // CfObject vtable (0x178) -> __vt__Q22cf8CfObject via UNIT_RULES rename.
 __declspec(section ".data") __attribute__((used)) const void* modelVtable294E0[94] = {
     __RTTI__Q22cf8CfObject, 0,
-    (const void*)CObjectState_setStateBitMask__Q22cf12CObjectStateFUl,
-    (const void*)CObjectState_checkStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl,
-    (const void*)CObjectState_clearStateWord4__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_applyStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_clearStateWord8__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_clearStateFlags8__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_checkStateFlags8__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitMask0__Q22cf12CObjectStateFii,
-    (const void*)CObjectState_getStateData__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_setStateBitMask2__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_setStateBitMask3__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask__Q22cf12CObjectStateFUl,
+    (const void*)checkStateFlags__Q22cf12CObjectStateFi,
+    (const void*)setStateBitFlag__Q22cf12CObjectStateFUl,
+    (const void*)clearStateWord4__Q22cf12CObjectStateFv,
+    (const void*)applyStateFlags__Q22cf12CObjectStateFi,
+    (const void*)clearStateWord8__Q22cf12CObjectStateFv,
+    (const void*)clearStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlags8__Q22cf12CObjectStateFi,
+    (const void*)checkStateFlagsC__Q22cf12CObjectStateFi,
+    (const void*)setStateBitMask0__Q22cf12CObjectStateFii,
+    (const void*)getStateData__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask2__Q22cf12CObjectStateFv,
+    (const void*)setStateBitMask3__Q22cf12CObjectStateFv,
     (const void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
     (const void*)CObjectParam_getParamPtr__Q22cf12CObjectParamFv,
     (const void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv,

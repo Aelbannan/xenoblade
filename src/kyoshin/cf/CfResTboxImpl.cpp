@@ -22,19 +22,19 @@ void CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv(void);
 void CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv(void);
 void CObjectParam_hasObjectName__Q22cf12CObjectParamFv(void);
 void CObjectParam_signalActionEnd__Q22cf12CObjectParamFi(void);
-void CObjectState_checkStateFlags8__Q22cf12CObjectStateFi(void);
-void CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi(void);
-void CObjectState_applyStateFlags__Q22cf12CObjectStateFi(void);
-void CObjectState_checkStateFlags__Q22cf12CObjectStateFi(void);
-void CObjectState_clearStateFlags8__Q22cf12CObjectStateFi(void);
-void CObjectState_clearStateWord4__Q22cf12CObjectStateFv(void);
-void CObjectState_clearStateWord8__Q22cf12CObjectStateFv(void);
-void CObjectState_getStateData__Q22cf12CObjectStateFv(void);
-void CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl(void);
-void CObjectState_setStateBitMask0__Q22cf12CObjectStateFii(void);
-void CObjectState_setStateBitMask2__Q22cf12CObjectStateFv(void);
-void CObjectState_setStateBitMask3__Q22cf12CObjectStateFv(void);
-void CObjectState_setStateBitMask__Q22cf12CObjectStateFUl(void);
+void checkStateFlags8__Q22cf12CObjectStateFi(void);
+void checkStateFlagsC__Q22cf12CObjectStateFi(void);
+void applyStateFlags__Q22cf12CObjectStateFi(void);
+void checkStateFlags__Q22cf12CObjectStateFi(void);
+void clearStateFlags8__Q22cf12CObjectStateFi(void);
+void clearStateWord4__Q22cf12CObjectStateFv(void);
+void clearStateWord8__Q22cf12CObjectStateFv(void);
+void getStateData__Q22cf12CObjectStateFv(void);
+void setStateBitFlag__Q22cf12CObjectStateFUl(void);
+void setStateBitMask0__Q22cf12CObjectStateFii(void);
+void setStateBitMask2__Q22cf12CObjectStateFv(void);
+void setStateBitMask3__Q22cf12CObjectStateFv(void);
+void setStateBitMask__Q22cf12CObjectStateFUl(void);
 void releaseEffect__Q22cf9CfGimmickFPQ22cf11CfObjectEff(void);
 void CfObjectModel_setModelFloatA8__Q22cf13CfObjectModelFf(void);
 void CfObjectModel_getModelRate__Q22cf13CfObjectModelFv(void);
@@ -77,7 +77,7 @@ void CfObjectMove_setAllEffectBits__Q22cf12CfObjectMoveFv(void);
 void CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl(void);
 void CfObjectMove_signalEffectSlot__Q22cf12CfObjectMoveFUl(void);
 void CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl(void);
-void CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fii(void);
+void CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fif(void);
 void CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi(void);
 void CfObject_notifyMemberRemoved__Q22cf8CfObjectFv(void);
 void CfObject_refreshSubB0__Q22cf12CfObjectMoveFv(void);
@@ -312,10 +312,10 @@ const void* lbl_eu_80534FA8[4] = {
 // ADDR32); the trailing +0x224 word is a literal zero like retail.
 __declspec(section ".data") __attribute__((used, aligned(4)))
 const void* lbl_eu_80534FB8[138] = {
-    __RTTI__Q22cf12CfObjectTbox, 0, (const void*)CObjectState_setStateBitMask__Q22cf12CObjectStateFUl, (const void*)CObjectState_checkStateFlags__Q22cf12CObjectStateFi,
-    (const void*)CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl, (const void*)CObjectState_clearStateWord4__Q22cf12CObjectStateFv, (const void*)CObjectState_applyStateFlags__Q22cf12CObjectStateFi, (const void*)CObjectState_clearStateWord8__Q22cf12CObjectStateFv,
-    (const void*)CObjectState_clearStateFlags8__Q22cf12CObjectStateFi, (const void*)CObjectState_checkStateFlags8__Q22cf12CObjectStateFi, (const void*)CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi, (const void*)CObjectState_setStateBitMask0__Q22cf12CObjectStateFii,
-    (const void*)CObjectState_getStateData__Q22cf12CObjectStateFv, (const void*)CObjectState_setStateBitMask2__Q22cf12CObjectStateFv, (const void*)CObjectState_setStateBitMask3__Q22cf12CObjectStateFv, (const void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
+    __RTTI__Q22cf12CfObjectTbox, 0, (const void*)setStateBitMask__Q22cf12CObjectStateFUl, (const void*)checkStateFlags__Q22cf12CObjectStateFi,
+    (const void*)setStateBitFlag__Q22cf12CObjectStateFUl, (const void*)clearStateWord4__Q22cf12CObjectStateFv, (const void*)applyStateFlags__Q22cf12CObjectStateFi, (const void*)clearStateWord8__Q22cf12CObjectStateFv,
+    (const void*)clearStateFlags8__Q22cf12CObjectStateFi, (const void*)checkStateFlags8__Q22cf12CObjectStateFi, (const void*)checkStateFlagsC__Q22cf12CObjectStateFi, (const void*)setStateBitMask0__Q22cf12CObjectStateFii,
+    (const void*)getStateData__Q22cf12CObjectStateFv, (const void*)setStateBitMask2__Q22cf12CObjectStateFv, (const void*)setStateBitMask3__Q22cf12CObjectStateFv, (const void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
     (const void*)CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv, (const void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv, (const void*)reset__Q22cf11CfObjectObjFv, (const void*)CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv,
     (const void*)CObjectParam_signalActionEnd__Q22cf12CObjectParamFi, (const void*)__dt__Q22cf12CfObjectTboxFv, (const void*)initialize__Q22cf11CfObjectObjFv, (const void*)CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv,
     (const void*)initTbox__Q22cf12CfObjectTboxFv, (const void*)CfObject_updateMoveRate__Q22cf12CfObjectMoveFv, (const void*)CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv, (const void*)CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv,
@@ -342,7 +342,7 @@ const void* lbl_eu_80534FB8[138] = {
     (const void*)CfObjectModel_snapToBone__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc, (const void*)CfObjectModel_setBoneRotate__Q22cf13CfObjectModelFi, (const void*)CfObjectModel_getBindSource__Q22cf13CfObjectModelFv, (const void*)CfObjectModel_detachEffectSlot__Q22cf12CfObjectMoveFPv,
     (const void*)CfObjectModel_setModelVisible__Q22cf12CfObjectMoveFi, (const void*)CfObjectModel_getModelVisible__Q22cf13CfObjectModelFv, (const void*)CfObjectMove_dropMoveRequest__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_detachModelList__Q22cf12CfObjectMoveFv,
     (const void*)CfObjectMove_releaseSlotById__Q22cf12CfObjectMoveFi, (const void*)CfObjectMove_recordMoveValue__Q22cf12CfObjectMoveFf, (const void*)CfObjectMove_getMovementRate__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl,
-    (const void*)CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d, (const void*)CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fii, (const void*)CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf,
+    (const void*)CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d, (const void*)CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fif, (const void*)CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf,
     (const void*)CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi, (const void*)CfObjectMove_advanceNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (const void*)CfObjectMove_commandNpcTarget__Q22cf12CfObjectMoveFi, (const void*)CfObjectMove_restartNpcTarget__Q22cf12CfObjectMoveFiii,
     (const void*)CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl, (const void*)CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl,
     (const void*)CfObjectMove_isEffectSlotUsed__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_signalEffectSlot__Q22cf12CfObjectMoveFUl, (const void*)CfObjectMove_flushEffectSlots__Q22cf12CfObjectMoveFv, (const void*)CfObjectMove_setAllEffectBits__Q22cf12CfObjectMoveFv,

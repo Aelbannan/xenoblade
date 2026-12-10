@@ -687,12 +687,12 @@ void Selector_ReinitState(cf::CfObjectSelectorData* obj, u32 a4, u32 a5) {
 }
 
 // ---------------------------------------------------------------------
-// __ct__800FDB4C (retail 0x800FE634, size 0xD0).
+// CfObjectSelectorObj::create (retail 0x800FE634, size 0xD0).
 // Singleton factory: allocate the 0xC188 data block, construct the four
 // resource lists (two top-level, one inside each inner selector), then
 // reset the scalar state fields.
 // ---------------------------------------------------------------------
-void __ct__800FDB4C() {
+void cf::CfObjectSelectorObj::create() {
     if (lbl_eu_80663F14 == NULL) {
         cf::CfObjectSelectorData* obj = (cf::CfObjectSelectorData*)mtl::MemManager::allocate(0xC188, mtl::MemManager::getHandleMEM2());
         if (obj != NULL) {
@@ -724,11 +724,11 @@ void __ct__800FDB4C() {
 }
 
 // ---------------------------------------------------------------------
-// __dt__800FDC1C (retail 0x800FE704, size 0x230).
+// CfObjectSelectorObj::destroy (retail 0x800FE704, size 0x230).
 // Singleton destroy: deleting destructor of the data block (four member
 // destructors inlined) then clear the singleton pointer.
 // ---------------------------------------------------------------------
-void __dt__800FDC1C() {
+void cf::CfObjectSelectorObj::destroy() {
     cf::CfObjectSelectorData* obj = lbl_eu_80663F14;
     if (obj != NULL) {
         // Fully implicit destructor chain: delete expands to the two leading

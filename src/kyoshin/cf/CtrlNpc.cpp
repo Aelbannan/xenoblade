@@ -571,11 +571,8 @@ fp2, "npcmeet_no", count);
     }
 }
 
-// 0x80095274: cf::CObjectState::CObjectState_applyStateFlags. This named
-// non-virtual member takes the flag word directly (see
-// object/CObjectState.hpp); defining it on the real class keeps the
-// compiler-emitted retail symbol without a hand-written extern "C" alias.
-void cf::CObjectState::CObjectState_applyStateFlags(int arg) {
+// 0x80095274: CObjectState slot 0x18.
+void cf::CObjectState::applyStateFlags(int arg) {
     if ((u32)arg < 0x3f)
         clearStateFlags8(0x3f);
     unk8 |= (u32)arg;

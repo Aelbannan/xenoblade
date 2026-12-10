@@ -150,7 +150,7 @@ void CTaskGameCf::setPooledMove(){
         }
 
         MenuStateInitFlags();
-        __ct__800FDB4C();
+        cf::CfObjectSelectorObj::create();
 
         // No mission ids queued: fresh campaign (extra controller setup path).
         bool newCampaign = unk_5C == 0 && unk_5E == 0;
@@ -260,17 +260,13 @@ void CTaskGameCf::beginExit() {
     mMoveFunc = &CTaskGameCf::waitExit;
 }
 
-    // Retail singleton teardown is the flat symbol __dt__800FDC1C (not the
-    // recovered CfObjectSelectorObj::destroy mangling).
-    extern "C" void __dt__800FDC1C();
-
     void CTaskGameCf::waitExit(){
         unk_8C--;
         if(unk_8C <= 0){
             if(!chkUnk54(2)){
                 CfGameManager::teardownGameManager();
             }
-            __dt__800FDC1C();
+            cf::CfObjectSelectorObj::destroy();
             mMoveFunc = &CTaskGameCf::finishExit;
         }
     }

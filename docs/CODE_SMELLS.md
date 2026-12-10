@@ -11,8 +11,8 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6962 |
-| extern "C" declarations (non-lbl_*, imports) | 2892 |
+| extern "C" (total lines) | 6960 |
+| extern "C" declarations (non-lbl_*, imports) | 2890 |
 | extern "C" definitions (forced names) | 1655 |
 | `self`/register-style params | 8041 |
 | `void*` (params + locals) | 5977 |
@@ -48,9 +48,9 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4216 | 539672 |
-| accepted but dirty | 3618 | 552036 |
-| accepted, body unlocated | 3677 | 311620 |
+| **clean** | 4215 | 539108 |
+| accepted but dirty | 3617 | 551948 |
+| accepted, body unlocated | 3679 | 312272 |
 
 - Clean TUs (every target clean): **71** / 667
 
@@ -61,7 +61,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | self | 2193 |
 | void* | 1351 |
 | extC-def | 1031 |
-| extC-decl | 239 |
+| extC-decl | 238 |
 | goto | 212 |
 | ptr-arith | 157 |
 | deref-arith | 41 |
@@ -458,7 +458,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CSuddenCommu.cpp | 18 | 1 | 62 | 36 | 2 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 15 | 0 |
 | src/kyoshin/cf/CTaskCulling.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskEnvironment.cpp | 7 | 8 | 24 | 9 | 2 | 2 | 0 | 0 | 8 | 0 | 0 | 0 | 3 | 3 |
-| src/kyoshin/cf/CTaskGameCf.cpp | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| src/kyoshin/cf/CTaskGameCf.cpp | 1 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CTaskREvent.cpp | 1 | 1 | 26 | 6 | 9 | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 23 | 8 |
 | src/kyoshin/cf/CTaskREvtSequence.cpp | 3 | 0 | 40 | 26 | 4 | 4 | 0 | 0 | 2 | 0 | 0 | 0 | 86 | 7 |
 | src/kyoshin/cf/CVision.cpp | 24 | 8 | 21 | 51 | 22 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 24 | 0 |
@@ -473,7 +473,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfCollCapsuleImpl.cpp | 1 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCircleImpl.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfCollCylinderImpl.cpp | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfGameManager.cpp | 263 | 105 | 36 | 155 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
+| src/kyoshin/cf/CfGameManager.cpp | 262 | 105 | 36 | 155 | 7 | 2 | 0 | 0 | 13 | 0 | 0 | 0 | 28 | 2 |
 | src/kyoshin/cf/CfGimmick.cpp | 18 | 23 | 23 | 10 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfGimmickElv.cpp | 20 | 0 | 5 | 10 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfGimmickEne.cpp | 5 | 0 | 5 | 7 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -3998,7 +3998,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cf/CTaskGameCf.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 2,
+  "extern_c_nonlbl_decl": 1,
   "extern_c_nonlbl_def": 1,
   "init_side_effect": 0,
   "schedule_pragma": 0,
@@ -4145,7 +4145,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "src/kyoshin/cf/CfGameManager.cpp": {
   "asm_insn_shim": 0,
   "deref_arith": 2,
-  "extern_c_nonlbl_decl": 263,
+  "extern_c_nonlbl_decl": 262,
   "extern_c_nonlbl_def": 105,
   "goto_count": 13,
   "init_side_effect": 0,

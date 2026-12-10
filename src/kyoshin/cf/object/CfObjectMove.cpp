@@ -94,19 +94,19 @@ __attribute__((used)) const char lbl_eu_804FC550[0x20] = "mapATR\0def_mount\0bat
 // __declspec(novtable)); retail keeps it in this TU's .data.
 extern "C" {
 u32 __RTTI__Q22cf12CfObjectMove[];
-void CObjectState_setStateBitMask__Q22cf12CObjectStateFUl();
-void CObjectState_checkStateFlags__Q22cf12CObjectStateFi();
-void CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl();
-void CObjectState_clearStateWord4__Q22cf12CObjectStateFv();
-void CObjectState_applyStateFlags__Q22cf12CObjectStateFi(cf::CObjectState* self, int arg);
-void CObjectState_clearStateWord8__Q22cf12CObjectStateFv();
-void CObjectState_clearStateFlags8__Q22cf12CObjectStateFi();
-void CObjectState_checkStateFlags8__Q22cf12CObjectStateFi();
-void CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi();
-void CObjectState_setStateBitMask0__Q22cf12CObjectStateFii();
-void CObjectState_getStateData__Q22cf12CObjectStateFv();
-void CObjectState_setStateBitMask2__Q22cf12CObjectStateFv();
-void CObjectState_setStateBitMask3__Q22cf12CObjectStateFv();
+void setStateBitMask__Q22cf12CObjectStateFUl();
+void checkStateFlags__Q22cf12CObjectStateFi();
+void setStateBitFlag__Q22cf12CObjectStateFUl();
+void clearStateWord4__Q22cf12CObjectStateFv();
+void applyStateFlags__Q22cf12CObjectStateFi(cf::CObjectState* self, int arg);
+void clearStateWord8__Q22cf12CObjectStateFv();
+void clearStateFlags8__Q22cf12CObjectStateFi();
+void checkStateFlags8__Q22cf12CObjectStateFi();
+void checkStateFlagsC__Q22cf12CObjectStateFi();
+void setStateBitMask0__Q22cf12CObjectStateFii();
+void getStateData__Q22cf12CObjectStateFv();
+void setStateBitMask2__Q22cf12CObjectStateFv();
+void setStateBitMask3__Q22cf12CObjectStateFv();
 void CObjectParam_setObjectName__Q22cf12CObjectParamFPCc(cf::CObjectParam* self, const char* str);
 void* CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 int CObjectParam_hasObjectName__Q22cf12CObjectParamFv(cf::CObjectParam* self);
@@ -214,7 +214,7 @@ void CfObjectMove_recordMoveValue__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self,
 void* CfObjectMove_getMovementRate__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* self, u32 val);
 void CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d(cf::CfObjectMove* self, int modeA, int modeB, int count, const ml::CVec3* start, double angle);
-void CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fii(cf::CfObjectMove* self, const ml::CVec3* vec, float step, int flag, int angle);
+void CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fif(cf::CfObjectMove* self, const ml::CVec3* vec, float step, int flag, float angle);
 int CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv(cf::CfObjectMove* self);
 void CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf(cf::CfObjectMove* self, float value);
 void CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi(cf::CfObjectMove* self, int v);
@@ -233,10 +233,10 @@ void* CfObjectMove_loadResourceById__Q22cf12CfObjectMoveFUl(cf::CfObjectMove* se
 }
 
 void* lbl_eu_80529690[] = {
-    (void*)&__RTTI__Q22cf12CfObjectMove, 0, (void*)CObjectState_setStateBitMask__Q22cf12CObjectStateFUl, (void*)CObjectState_checkStateFlags__Q22cf12CObjectStateFi,
-    (void*)CObjectState_setStateBitFlag__Q22cf12CObjectStateFUl, (void*)CObjectState_clearStateWord4__Q22cf12CObjectStateFv, (void*)CObjectState_applyStateFlags__Q22cf12CObjectStateFi, (void*)CObjectState_clearStateWord8__Q22cf12CObjectStateFv,
-    (void*)CObjectState_clearStateFlags8__Q22cf12CObjectStateFi, (void*)CObjectState_checkStateFlags8__Q22cf12CObjectStateFi, (void*)CObjectState_checkStateFlagsC__Q22cf12CObjectStateFi, (void*)CObjectState_setStateBitMask0__Q22cf12CObjectStateFii,
-    (void*)CObjectState_getStateData__Q22cf12CObjectStateFv, (void*)CObjectState_setStateBitMask2__Q22cf12CObjectStateFv, (void*)CObjectState_setStateBitMask3__Q22cf12CObjectStateFv, (void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
+    (void*)&__RTTI__Q22cf12CfObjectMove, 0, (void*)setStateBitMask__Q22cf12CObjectStateFUl, (void*)checkStateFlags__Q22cf12CObjectStateFi,
+    (void*)setStateBitFlag__Q22cf12CObjectStateFUl, (void*)clearStateWord4__Q22cf12CObjectStateFv, (void*)applyStateFlags__Q22cf12CObjectStateFi, (void*)clearStateWord8__Q22cf12CObjectStateFv,
+    (void*)clearStateFlags8__Q22cf12CObjectStateFi, (void*)checkStateFlags8__Q22cf12CObjectStateFi, (void*)checkStateFlagsC__Q22cf12CObjectStateFi, (void*)setStateBitMask0__Q22cf12CObjectStateFii,
+    (void*)getStateData__Q22cf12CObjectStateFv, (void*)setStateBitMask2__Q22cf12CObjectStateFv, (void*)setStateBitMask3__Q22cf12CObjectStateFv, (void*)CObjectParam_setObjectName__Q22cf12CObjectParamFPCc,
     (void*)CObjectParam_getParamPtr__Q22cf12CfObjectMoveFv, (void*)CObjectParam_hasObjectName__Q22cf12CObjectParamFv, (void*)CObjectParam_UnkVirtualFunc4__Q22cf12CObjectParamFv, (void*)CObjectParam_getSelfObjectId__Q22cf12CObjectParamFv,
     (void*)CObjectParam_signalActionEnd__Q22cf12CObjectParamFi, (void*)__dt__Q22cf12CfObjectMoveFv, (void*)CfObject_UnkVirtualFunc2__Q22cf13CfObjectModelFv, (void*)CfObject_UnkVirtualFunc3__Q22cf8CfObjectFv,
     (void*)CfObject_UnkVirtualFunc4__Q22cf12CfObjectMoveFv, (void*)CfObject_updateMoveRate__Q22cf12CfObjectMoveFv, (void*)CfObject_releaseMoveTargets__Q22cf12CfObjectMoveFv, (void*)CfObject_UnkVirtualFunc7__Q22cf12CfObjectMoveFv,
@@ -263,7 +263,7 @@ void* lbl_eu_80529690[] = {
     (void*)CfObjectModel_snapToBone__Q22cf13CfObjectModelFPQ22cf8CfObjectPCc, (void*)CfObjectModel_setBoneRotate__Q22cf13CfObjectModelFi, (void*)CfObjectModel_getBindSource__Q22cf13CfObjectModelFv, (void*)CfObjectModel_detachEffectSlot__Q22cf12CfObjectMoveFPv,
     (void*)CfObjectModel_setModelVisible__Q22cf12CfObjectMoveFi, (void*)CfObjectModel_getModelVisible__Q22cf13CfObjectModelFv, (void*)CfObjectMove_dropMoveRequest__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_detachModelList__Q22cf12CfObjectMoveFv,
     (void*)CfObjectMove_releaseSlotById__Q22cf12CfObjectMoveFi, (void*)CfObjectMove_recordMoveValue__Q22cf12CfObjectMoveFf, (void*)CfObjectMove_getMovementRate__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setTargetC4Arg__Q22cf12CfObjectMoveFUl,
-    (void*)CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d, (void*)CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fii, (void*)CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf,
+    (void*)CfObjectMove_refreshNpcState__Q22cf12CfObjectMoveFiiiPCQ22ml5CVec3d, (void*)CfObjectMove_updateNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3fif, (void*)CfObjectMove_queryNpcAdvance__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf,
     (void*)CfObjectMove_writeTargetField__Q22cf12CfObjectMoveFi, (void*)CfObjectMove_advanceNpcTarget__Q22cf12CfObjectMoveFPCQ22ml5CVec3, (void*)CfObjectMove_commandNpcTarget__Q22cf12CfObjectMoveFi, (void*)CfObjectMove_restartNpcTarget__Q22cf12CfObjectMoveFiii,
     (void*)CfObjectMove_hasActorScale__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_attachEffectSlot__Q22cf12CfObjectMoveFUlUlUlUlUl, (void*)CfObjectMove_setEffectSlotBit__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_transferSlotBits__Q22cf12CfObjectMoveFUl,
     (void*)CfObjectMove_isEffectSlotUsed__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_signalEffectSlot__Q22cf12CfObjectMoveFUl, (void*)CfObjectMove_flushEffectSlots__Q22cf12CfObjectMoveFv, (void*)CfObjectMove_setAllEffectBits__Q22cf12CfObjectMoveFv,
@@ -1818,26 +1818,19 @@ void cf::CfObjectMove::CfObjectMove_refreshNpcState(int modeA, int modeB, int co
 
 namespace cf {
 
-// Retail symbol is Fv but ocUnit moveTo leaves r4/f1/r5 live into
-// the bctr (ignored here; tail call takes r3 only) - forced-name form with
-// hidden args (refreshNpcState precedent). Converted from a method so the
-// widened class decl keeps compiling; same Fv symbol, same body.
-void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, int angle) {
-    (void)vec;
-    (void)step;
-    (void)flag;
-    (void)angle;
+// Forward the move-to request to the NPC movement target.
+void cf::CfObjectMove::CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle) {
     cf::CtrlNpc* target = (cf::CtrlNpc*)this->mTarget6C0;
     if (target != 0) {
-        CtrlNpcSetupAction(target);
+        CtrlNpcSetupAction(target, vec, flag, step, angle);
     }
 }
 } // namespace cf
 
-void CfObjectMove_forwardNpcSignal(cf::CfObjectMove* self) {
+void CfObjectMove_forwardNpcSignal(cf::CfObjectMove* self, u8 enable) {
     cf::CtrlNpc* target = (cf::CtrlNpc*)self->mTarget6C0;
     if (target != 0) {
-        CtrlNpcSetFlagActivate(target);
+        CtrlNpcSetFlagActivate(target, enable);
     }
 }
 

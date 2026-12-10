@@ -41,6 +41,5 @@ namespace cf {
         u32 unk4;          // 0x04
         u32 unk8;          // 0x08
         u32 unkC;          // 0x0C
-        void CObjectState_applyStateFlags(int arg);
     };
 }

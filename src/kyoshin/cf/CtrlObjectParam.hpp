@@ -145,7 +145,7 @@ namespace cf {
     // -- Opaque work-buffer type for the global destructor's typed delete ----
     // The empty inline dtor is elided by MWCC, but `delete` still emits its
     // null-guard, which merges with the outer if into the retail double-beq
-    // (same shape as CfObjectSelectorObj's __dt__800FDC1C).
+    // (same shape as CfObjectSelectorObj::destroy).
     struct CtrlObjectParamWorkBuffer {
         u8 data[0x10];
         ~CtrlObjectParamWorkBuffer() {}

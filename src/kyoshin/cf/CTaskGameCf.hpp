@@ -81,7 +81,6 @@ class CView;
 extern "C" void init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs(CScnNw4r* scene, CView* view, int arg3);
 // Alias so the call site reads cleanly next to the other manager setup calls.
 #define UnkClass_8007DAE0_init init__17UnkClass_8007DAE0FP8CScnNw4rP5CViewUs
-extern "C" void* __ct__800FDB4C();
 extern "C" void setPauseMode__Q22cf13CfGameManagerFv(bool arg);
 extern "C" void UIWin_CreateManager(void* self, CScnNw4r* pScene, u32 memHandle);
 class CUIBattleManager;

@@ -1652,8 +1652,7 @@ int setScheduleType(VMThread* vmThread) {
     if (obj != NULL) {
         int flags = (int)static_cast<cf::CfObject*>(obj)->unk64;
         if (flags & 0x08) {
-            typedef void (*ForwardNpcSignalRetail)(int, bool);  // DEBT(callcast): retail sets live r4 into 1-arg CfObjectMove_forwardNpcSignal (mangled arity 1; LOSTFIX proof)
-            ((ForwardNpcSignalRetail)CfObjectMove_forwardNpcSignal)((int)obj, enable != 0);
+            CfObjectMove_forwardNpcSignal(static_cast<cf::CfObjectMove*>(obj), enable != 0);
         }
     }
 

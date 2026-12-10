@@ -29,8 +29,8 @@ struct CVec3;
 // in kyoshin/cf/CtrlNpc.cpp, retail CtrlNpcInitMoveWindow family). extern "C" keeps
 // the call relocs unmangled - plain C++ global decls get __F-suffix mangled
 // at call sites (same scheme as CtrlNpc.hpp's CfObjectMove_setAnimModeArgs declarations).
-extern "C" void CtrlNpcSetupAction(cf::CtrlNpc* self);
-extern "C" void CtrlNpcSetFlagActivate(cf::CtrlNpc* self);
+extern "C" void CtrlNpcSetupAction(cf::CtrlNpc* self, const ml::CVec3* vec, int val, f32 scale, f32 paramB);
+extern "C" void CtrlNpcSetFlagActivate(cf::CtrlNpc* self, u8 val);
 // NPC movement-target action setter (CtrlNpc.cpp, retail CtrlNpcSetAction):
 // CfObject_forwardNpcAction tail-dispatches the incoming action id.
 extern "C" void CtrlNpcSetAction(cf::CtrlNpc* self, u32 param);
@@ -318,10 +318,9 @@ namespace cf {
         // functions with hidden args (recordMoveValue precedent).
         virtual void CfObjectMove_refreshNpcState(int modeA, int modeB, int count, const ml::CVec3* start, double angle);  //0x1E0
         // Retail ocUnit moveTo leaves r4/f1/r5 live into this bctr (vec,
-        // frames*secPerFrame step, booleanized flag); the impl ignores them
-        // (refreshNpcState precedent). Decl carries the retail arity; impl
-        // stays an Fv-named free function with hidden args.
-        virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, int angle);  //0x1E4
+        // frames*secPerFrame step, booleanized flag, angle as float); forwarded
+        // unchanged to CtrlNpcSetupAction on the movement target.
+        virtual void CfObjectMove_updateNpcTarget(const ml::CVec3* vec, float step, int flag, float angle);  //0x1E4
         virtual int CfObjectMove_queryNpcAdvance();   //0x1E8 (retail returns int: 1 or the CtrlNpc action-advance query)
         // Wave-61: Unk primary flipped. Fv body
         // CfObjectMove_setNpcMoveRange__Q22cf12CfObjectMoveFf keeps Unk name.

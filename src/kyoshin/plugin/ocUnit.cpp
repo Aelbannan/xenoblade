@@ -685,9 +685,9 @@ int waitMove(VMThread* pThread, int handle) {
 // us-8003d914: moveTo
 // NPC move-to: an int frame count, three fixed-point coords, an optional
 // int angle (default 0x168) and an optional bool flag. The coords become a
-// position vector and frames*secPerFrame the time step; the vector, step
-// and booleanized flag ride hidden args into vtable slot 0x1E4
-// (CfObjectMove_updateNpcTarget, whose Fv impl ignores them).
+// position vector and frames*secPerFrame the time step; the vector, step,
+// booleanized flag and angle go to vtable slot 0x1E4
+// (CfObjectMove_updateNpcTarget).
 int moveTo(VMThread* pThread, int handle) {
     // Declaration order controls MWCC's callee-saved register assignment
     // (same scheme as setNpcPath: angle first, no reused VMArg* local).

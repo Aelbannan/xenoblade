@@ -34,7 +34,7 @@ The goal is to match the original source shape! No cheating, temporary hacks, or
   `/Users/ahmed/projects/mwcc-tools` (start with its `README.md` and `docs/oracle.md` — explain a source,
   views, check many inputs, find the first divergence). For Wii/1.1 units use
   `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full unit> --out-trace /tmp/xb/traces/<slug>.trace --analyze --function <sym> [--schedule]`
-  (see `wii_detour/README.md`), plus `tools/coop/regalloc_capture.py --backend auto` / `regalloc_explain.py`.
+  (see `wii_detour/README.md`; the trace also loads into `mwcc-tools serve` for `trace.target`/`trace.search`/`trace.realize`), plus `tools/coop/regalloc_capture.py --backend auto` / `regalloc_explain.py`.
   Diagnostic only — every result must be verified with hexdiff.
 
 ## Never (full policy: `SKILL.md` / `PLAN.md` §17)

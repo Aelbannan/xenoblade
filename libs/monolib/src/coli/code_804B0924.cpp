@@ -1205,5 +1205,6 @@ void CColiObjCall::Update() {
     if (field_0x40 != 0) {
         v.y = 0.0f;
     }
-    VEC3Add(field_0x38, field_0x38, &v);
+    const VEC3& add = v;
+    VEC3Add(field_0x38, field_0x38, &add);
 }

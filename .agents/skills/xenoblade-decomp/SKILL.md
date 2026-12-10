@@ -338,6 +338,14 @@ hardened `mwcc-wii-capture:latest` Docker sandbox (in-process PE detour, no GDB,
   `.venv/bin/python3 /Users/ahmed/projects/mwcc-tools/wii_detour/capture.py --unit <full/unit/path> --out-trace /tmp/xb/traces/<unit_slug>.trace --analyze [--function <symbol>] [--schedule] [--verify-parity]`
   Prints `oracle.analyze` JSON (`classes`, `frame` r1 local offsets, `layout` band sizes,
   `inlining` cost/threshold/reason, `schedule` with `--schedule`).
+- **Search for the source edit that fixes a regalloc residual (Wii/1.1, since 2026-12-10):** a
+  `--unit` capture also writes `<prefix>.o/.source/.manifest.json`, so the trace loads into a
+  `mwcc-tools serve` session: `trace.load {"load": "/tmp/xb/traces/<slug>"}` →
+  `trace.verify` / `trace.target` (wrong vregs vs `build/*/asm`) → `trace.search` (exact
+  ordering/coalesce edit, e.g. `move 33 after 34`) → `trace.realize` (candidate source edits).
+  mwcc-tools cannot compile Wii/1.1, so check every realize candidate with hexdiff. Inline-asm
+  vregs follow `register` declaration order. Details: `wii_detour/README.md`
+  ("Wii/1.1: PCode, colouring methods and the converter").
 - **Rules:** diagnostic only — always verify real byte matches with `tools/coop/hexdiff.py` (the
   Docker detour skips `sjiswrap.exe` on non-ASCII source). Pass full unit paths to `--unit`. Never
   modify `build/compilers/`, never run `mwcceppc.exe` on the host, and never attach `lldb`/`gdb` to

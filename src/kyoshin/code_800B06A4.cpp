@@ -5009,7 +5009,7 @@ s32 scanAcquireTarget(UnkClass_805764CC* self, IB7Arg* arg) {
                         if (CollObjTestResIdReady(item) != 0) {
                             UIWin_Create44EE4Win(f9c >> 16, 1);
                         } else {
-                            CollObjSetResIdReady(item);
+                            CollObjSetResIdReady(item, 1);
                             if ((item->h158 & 0x200) != 0) {
                                 // Sequence-counter ladders (ids 0x61/0x66).
                                 u32 n = cf::CfGameManager::getEventValue40(0x61) + 1;

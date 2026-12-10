@@ -454,10 +454,10 @@ void CollObjPackResIdWords(void* self, unsigned long a, unsigned long b) {
     ((cf::CfObjectColl*)self)->field_0x9C = (a << 16) + b;
 }
 
-unsigned long CollObjSetResIdReady(void* self) {
-    extern unsigned long CtrlRemote_SetSharedBit(unsigned long);
+extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
+void CollObjSetResIdReady(void* self, u32 value) {
     unsigned long v = ((cf::CfObjectColl*)self)->field_0x9C;
-    return CtrlRemote_SetSharedBit((v >> 16) + 0x20c8);
+    CtrlRemote_SetSharedBit((v >> 16) + 0x20c8, value);
 }
 
 // Sign test on a call through the u16 index at +0x9C (offset 0x20C8 table).

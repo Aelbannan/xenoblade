@@ -643,10 +643,6 @@ void CUIBattleManager::CTest::Draw() {}
 void CUIBattleManager::CTest::Move() {}
 void CUIBattleManager::CTest::Term() {}
 void CUIBattleManager::CTest::Init() {}
-void __dt__16CUIBattleManagerFv(void*);
-void UIBattleDelete(void* p) {
-    __dt__16CUIBattleManagerFv(reinterpret_cast<CUIBattleManager*>((char*)p - 0x54));
-}
 
 // Retail __dt__8012E534: battle-UI teardown helper (the Term virtual).
 // Cancels pending file loads, destroys every arc accessor, marks the init

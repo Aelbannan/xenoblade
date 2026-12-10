@@ -127,4 +127,4 @@ void CollObjSetupRotBoxState4Timed(cf::CfObjectColl* self, ml::CVec3* pos,
                                    const ml::CVec3* ext, f32 angle);
 void CollObjSetNameSlot(cf::CfObjectColl* self, const char* name, int index);
 void CollObjPackResIdWords(void* self, u32 a, u32 b);
-u32 CollObjSetResIdReady(void* self);
+void CollObjSetResIdReady(void* self, u32 value);

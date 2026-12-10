@@ -1738,21 +1738,15 @@ void init_9A30(){}
 extern "C" void __ct__reslist_cf_TboxInfo(void* self) {
     extern void* lbl_eu_805290DC[];
     extern void* lbl_eu_805290C4[];
-    // Retail scheduling: DC addr -> li r0 -> store DC -> node ptr -> zero 0x2c
-    // -> C4 addr -> zero 0x30/0x34 -> sentinel links -> store C4.
     TboxInfoReslistLayout* obj = (TboxInfoReslistLayout*)self;
-    // Volatile pins the base-vtable store (dead otherwise: the derived
-    // install overwrites +0). The derived vtable expression sits mid-body so
-    // its lis/addi lands between the zero stores like retail; the store
-    // itself sinks past the sentinel links.
     *(volatile u32*)&obj->mVtable = (u32)lbl_eu_805290DC;
     obj->field_0x2c = 0;
-    obj->mVtable = (void*)lbl_eu_805290C4;
     obj->field_0x30 = 0;
     obj->field_0x34 = 0;
     obj->mStartNodePtr = &obj->mStartNode;
-    obj->mStartNodePtr->mNext = obj->mStartNodePtr;
-    obj->mStartNodePtr->mPrev = obj->mStartNodePtr;
+    obj->mStartNodePtr->mNext = &obj->mStartNode;
+    obj->mStartNodePtr->mPrev = &obj->mStartNode;
+    obj->mVtable = (void*)lbl_eu_805290C4;
 }
 void factoryCtorNop() {} // empty pool-slot ctor (allocTboxPool)
 
@@ -1767,7 +1761,6 @@ extern "C" void __ct__reslist_cf_TboxInfo(void*);
 extern "C" void __ct__reslist_cf_IFactoryEvent(void*);
 UnkClass_805764CC::UnkClass_805764CC() {
     __ct__reslist_cf_CfObject(this);
-    new ((void*)&field_0x20) UnkClass_800B0AD8();
     __ct__reslist_cf_CfObject(&this->field_0xB28);
     __ct__reslist_cf_CfObject(&this->field_0xB48);
     __ct__reslist_cf_CfObject(&this->field_0xB68);

@@ -11,10 +11,10 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6970 |
-| extern "C" declarations (non-lbl_*, imports) | 2902 |
+| extern "C" (total lines) | 6960 |
+| extern "C" declarations (non-lbl_*, imports) | 2894 |
 | extern "C" definitions (forced names) | 1651 |
-| `self`/register-style params | 8056 |
+| `self`/register-style params | 8041 |
 | `void*` (params + locals) | 5977 |
 | raw pointer offset arithmetic | 1489 |
 | deref-through-cast arithmetic | 301 |
@@ -35,7 +35,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | src/kyoshin/cf/CBattleManager.cpp | 1368 |
 | src/kyoshin/menu/code_80231950.cpp | 1237 |
 | src/kyoshin/CArtsInfo.cpp | 1226 |
-| src/kyoshin/code_800B06A4.cpp | 1168 |
+| src/kyoshin/code_800B06A4.cpp | 1167 |
 | src/kyoshin/cf/CtrlMovePC.cpp | 1066 |
 | src/kyoshin/cf/object/CfObjectMove.cpp | 992 |
 | src/kyoshin/action/CActParamData.cpp | 976 |
@@ -592,8 +592,8 @@ Top TUs by view debt:
 | src/kyoshin/makecrystal/CMCGetItemBox.cpp | 1 | 4 | 64 | 19 | 10 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 10 | 10 |
 | src/kyoshin/makecrystal/CMakeCrystalWin.cpp | 0 | 5 | 31 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 2 |
 | src/kyoshin/makecrystal/CMenuMakeCrystal.cpp | 12 | 0 | 6 | 11 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 11 | 11 |
-| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 162 | 1 | 213 | 61 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 123 | 3 |
-| src/kyoshin/menu/CMenuArtsSelect.cpp | 29 | 7 | 36 | 68 | 9 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 50 | 6 |
+| src/kyoshin/makecrystal/CModelDispMakeCrystal.cpp | 162 | 1 | 215 | 61 | 56 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 123 | 3 |
+| src/kyoshin/menu/CMenuArtsSelect.cpp | 21 | 7 | 19 | 68 | 9 | 0 | 0 | 0 | 35 | 0 | 0 | 0 | 50 | 6 |
 | src/kyoshin/menu/CMenuArtsSet.cpp | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuBattleChain.cpp | 0 | 1 | 2 | 0 | 0 | 0 | 3 | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/menu/CMenuBattleCommu.cpp | 2 | 1 | 7 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 3 | 3 |
@@ -5484,12 +5484,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 123,
   "ptr_sites_accepted": 3,
   "schedule_pragma": 0,
-  "self_params": 213,
+  "self_params": 215,
   "void_ptr": 61
  },
  "src/kyoshin/menu/CMenuArtsSelect.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 29,
+  "extern_c_nonlbl_decl": 21,
   "extern_c_nonlbl_def": 7,
   "goto_count": 35,
   "init_side_effect": 0,
@@ -5497,7 +5497,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_sites": 50,
   "ptr_sites_accepted": 6,
   "schedule_pragma": 0,
-  "self_params": 36,
+  "self_params": 19,
   "void_ptr": 68
  },
  "src/kyoshin/menu/CMenuArtsSet.cpp": {

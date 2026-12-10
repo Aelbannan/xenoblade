@@ -229,19 +229,9 @@ extern const ArtsModeIds artsSelectGaugeIds = {
 
 
 extern "C" void func_80104454(CMenuArtsSelect* self);
-extern "C" void refreshPaneTextures(CMenuArtsSelect*);
-extern "C" void refreshHelpText(CMenuArtsSelect*);
-extern "C" int isSlotAvailable(CMenuArtsSelect*, s32);
 extern "C" int checkSlotUsable(void*, int);   // aligned with CChain.hpp's form
-// Move calls these helpers through their UNMANGLED retail symbols (retail
-// reloc targets are the C-linkage names, not the mangled member names).
-extern "C" void updatePageMode(CMenuArtsSelect* self);
 extern "C" void handleConfirm(CMenuArtsSelect* self);
-extern "C" void driveArtsGauge(CMenuArtsSelect* self);
-extern "C" void driveTalentGauge(CMenuArtsSelect* self);
 // updateSlotGauge: member CMenuArtsSelect::updateSlotGauge(s32) (see header).
-extern "C" void updateSlotHighlight(CMenuArtsSelect*, s32);
-extern "C" void updateSlotStates(CMenuArtsSelect*);
 
 
 // handleConfirm imports (unmangled retail names)
@@ -855,7 +845,7 @@ void CMenuArtsSelect::Move() {
         goto done;
     }
 
-    ::updateSlotStates(this);
+    updateSlotStates();
 
     {
         bool visible = GetSysStateFlag21() != 0;
@@ -884,9 +874,9 @@ void CMenuArtsSelect::Move() {
                 if (unk348 == 0) {
                     unk348 = 1;
                     unk328 = 4;
-                    ::refreshPaneTextures(this);
+                    refreshPaneTextures();
                     if (unk324 == 4) {
-                        ::refreshHelpText(this);
+                        refreshHelpText();
                     }
                 }
             } else {
@@ -899,7 +889,7 @@ void CMenuArtsSelect::Move() {
     case 0:
         unk308 |= 0x10u;
         if (UIBattleGetFlagE8() != 0) {
-            ::refreshPaneTextures(this);
+            refreshPaneTextures();
             setEffectEnabled__FUl(0x42);
             unk298 = 1;
         }
@@ -936,7 +926,7 @@ void CMenuArtsSelect::Move() {
         }
         break;
     case 4:
-        ::updatePageMode(this);
+        updatePageMode();
         break;
     case 5:
         if (EneSt_GetSingleton() != NULL) {
@@ -987,7 +977,7 @@ void CMenuArtsSelect::Move() {
                 if (unk328 == 4) {
                     switch (static_cast<s32>(unk29C)) {
                     case 9:
-                        ::driveArtsGauge(this);
+                        driveArtsGauge();
                         break;
                     case 10:
                         unk308 |= 0x3u;
@@ -996,7 +986,7 @@ void CMenuArtsSelect::Move() {
                         }
                         break;
                     case 11:
-                        ::driveTalentGauge(this);
+                        driveTalentGauge();
                         break;
                     default:
                         break;
@@ -1051,7 +1041,7 @@ void CMenuArtsSelect::Move() {
                         break;
                     }
                     case 11:
-                        ::updateSlotHighlight(this, i);
+                        updateSlotHighlight(i);
                         break;
                     default:
                         break;
@@ -1127,7 +1117,7 @@ void CMenuArtsSelect::Move() {
                 switch (static_cast<s32>(unk2E4[i])) {
                 case 0x10:
                     unk314 &= ~((one << i) | (one << (i + 9)));
-                    if (::isSlotAvailable(this, i) != 0) {
+                    if (isSlotAvailable(i) != 0) {
                         unk2E4[i] = 0x11;
                     }
                     break;
@@ -1139,7 +1129,7 @@ void CMenuArtsSelect::Move() {
                     break;
                 case 0x12:
                     unk314 = (unk314 | (one << i)) & ~(one << (i + 9));
-                    if (::isSlotAvailable(this, i) == 0) {
+                    if (isSlotAvailable(i) == 0) {
                         unk2E4[i] = 0x13;
                     }
                     break;
@@ -1413,7 +1403,7 @@ void CMenuArtsSelect_ResetSlotAnims() {
     if (lbl_eu_80663F20 == NULL) return;
     f32 zero = 0.0f;
     for (u32 i = 0; i < 9; i++) {
-        if (isSlotAvailable(lbl_eu_80663F20, (u8)i) != 0) continue;
+        if (lbl_eu_80663F20->isSlotAvailable((u8)i) != 0) continue;
         if (checkSlotUsable(lbl_eu_80663F20, (u8)i) != 0) continue;
         lbl_eu_80663F20->unk1DC[(u8)i]->SetFrame(zero);
     }
@@ -1478,8 +1468,8 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
     }
     if (battle) {
         self->unk328 = 4;
-        refreshPaneTextures(self);
-        if (self->unk324 == 4) refreshHelpText(self);
+        self->refreshPaneTextures();
+        if (self->unk324 == 4) self->refreshHelpText();
     }
 
     // unk335 latch -- talent art (id 0xEA) presence, duplicated per retail.
@@ -1537,12 +1527,12 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         if (testActorStatus(a2, &v, 0x803) != 0) {
             if (self->unk324 == 4 && self->unk328 == 0) {
                 self->unk328 = 4;
-                refreshPaneTextures(self);
-                refreshHelpText(self);
+                self->refreshPaneTextures();
+                self->refreshHelpText();
             } else if (self->unk328 == 2) {
                 self->unk328 = 4;
-                refreshPaneTextures(self);
-                refreshHelpText(self);
+                self->refreshPaneTextures();
+                self->refreshHelpText();
             }
         }
     }
@@ -1647,9 +1637,9 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                 default:
                     break;
                 }
-                refreshPaneTextures(self);
+                self->refreshPaneTextures();
                 if (self->unk328 == 4) {
-                    refreshHelpText(self);
+                    self->refreshHelpText();
                 } else {
                     s16 v = artsSelectModeTable[self->unk328];
                     char* nameStr = BdatTouchStringCell("MNU_battle",
@@ -1682,7 +1672,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                 pane->SetScale(nw4r::math::VEC2(s, s));
             }
             if (self->unk328 == 4) {
-                refreshHelpText(self);
+                self->refreshHelpText();
             } else {
                 s16 v = artsSelectModeTable[self->unk328];
                 char* nameStr = BdatTouchStringCell("MNU_battle",
@@ -1767,9 +1757,9 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
                 default:
                     break;
                 }
-                refreshPaneTextures(self);
+                self->refreshPaneTextures();
                 if (self->unk328 == 4) {
-                    refreshHelpText(self);
+                    self->refreshHelpText();
                 } else {
                     s16 v = artsSelectModeTable[self->unk328];
                     char* nameStr = BdatTouchStringCell("MNU_battle",
@@ -1823,7 +1813,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         }
         if (self->unk324 == 4) {
             if (self->unk328 == 4) {
-                refreshHelpText(self);
+                self->refreshHelpText();
             } else {
                 s16 v = artsSelectModeTable[self->unk328];
                 char* nameStr = BdatTouchStringCell("MNU_battle",
@@ -1897,7 +1887,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         }
         if (self->unk324 == 4) {
             if (self->unk328 == 4) {
-                refreshHelpText(self);
+                self->refreshHelpText();
             } else {
                 s16 v = artsSelectModeTable[self->unk328];
                 char* nameStr = BdatTouchStringCell("MNU_battle",
@@ -1944,7 +1934,7 @@ extern "C" void func_80104454(CMenuArtsSelect* self) {
         } else if (listIdx >= 4) {
             listIdx--;
         }
-        if (isSlotAvailable(self, listIdx) != 0) goto useFail;
+        if (self->isSlotAvailable(listIdx) != 0) goto useFail;
         if (checkSlotUsable(self, listIdx) != 0) goto useFail;
         if (checkArtUsable(self) != 0) goto useFail;
 
@@ -2075,12 +2065,12 @@ void CMenuArtsSelect::updatePageMode() {
                 if (unk320 == 0) {
                     if (unk328 == 0) {
                         unk328 = 4;
-                        ::refreshPaneTextures(this);
-                        ::refreshHelpText(this);
+                        refreshPaneTextures();
+                        refreshHelpText();
                     } else if (unk328 == 2) {
                         unk320 = 1;
                         unk328 = 0;
-                        ::refreshPaneTextures(this);
+                        refreshPaneTextures();
                         s16 v = artsSelectModeTable[unk328];
                         char* name = BdatTouchStringCell("MNU_battle",
                                                     "name", v);
@@ -2095,7 +2085,7 @@ void CMenuArtsSelect::updatePageMode() {
                 s32 mode = unk328;
                 if (mode == 0 || mode == 2) {
                     unk328 = 4;
-                    ::refreshPaneTextures(this);
+                    refreshPaneTextures();
                     if (mode == 0) {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
                         BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
@@ -2116,14 +2106,14 @@ void CMenuArtsSelect::updatePageMode() {
                                           reinterpret_cast<u32>(unk294));
                         }
                     } else {
-                        ::refreshHelpText(this);
+                        refreshHelpText();
                     }
                 }
             }
         } else if (unk328 == 1) {
             unk328 = 0;
             unk320 = 0;
-            ::refreshPaneTextures(this);
+            refreshPaneTextures();
             s16 v = artsSelectModeTable[unk328];
             char* name = BdatTouchStringCell("MNU_battle",
                                         "name", v);
@@ -2440,7 +2430,7 @@ void CMenuArtsSelect::advanceConfirmState() {
                 s32 mode = unk328;
                 if (mode == 0 || mode == 2) {
                     unk328 = 4;
-                    ::refreshPaneTextures(this);
+                    refreshPaneTextures();
                     if (mode == 0) {
                         cf::CfObjectMove* pl = cf::CfGameManager::getPlayer(0);
                         BattleActor* a2 = reinterpret_cast<BattleActor*>(pl);
@@ -2463,7 +2453,7 @@ void CMenuArtsSelect::advanceConfirmState() {
                                           reinterpret_cast<u32>(unk294));
                         }
                     } else {
-                        ::refreshHelpText(this);
+                        refreshHelpText();
                     }
                     unk298 = 7;
                     unk344 = 0.0f;

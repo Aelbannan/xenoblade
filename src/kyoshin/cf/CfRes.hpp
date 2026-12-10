@@ -342,7 +342,7 @@ extern "C" u32 Tok_ParseFile(const char* path);
 int CfRes_resolveSlot220(int inst, int a, int b);
 int CfRes_resolveSlotByBits(int inst, int a, int b);
 int CfRes_resolveSlot298(int inst, int a, int b);
-extern "C" int CfRes_resolveTokenEntry(int inst, int a, int b);
+int CfRes_resolveTokenEntry(void* inst, u32 packed, u32* out);
 
 // Same-TU resource resolvers called by the func_80062xxx wrappers. C linkage
 // so the call relocs carry the retail unmangled names (same rule as the

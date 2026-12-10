@@ -150,7 +150,7 @@ void EffSched_LookupB(void*, void*);
 void* EffRoot_AddSchedReq(void*, void*, void*, int, int, int);
 int isReady__16CMCCylinderGaugeFv(void*);
 void MakeCrystal_AppendItemSteps(void*);
-void MakeCrystal_TeardownUI(void*);
+void MakeCrystal_TeardownUI(CModelDispMakeCrystal* self);
 void CrySupSetTexByIndex(void*, u8);
 void CrySupStartState(void*);
 
@@ -221,7 +221,7 @@ void setNumber__11CMCEffUpPrmFUlUc(CMCEffUpPrm*, u32, u16);
 void* Scn_FindCamItem(void*, int);
 void ScnCamPointAt(void*, void*, void*);
 
-void MakeCrystal_PlaceCrystals(void*);
+void MakeCrystal_PlaceCrystals(CModelDispMakeCrystal* self);
 // CtrlRemote_SetSharedBit: retail flat name (cf. code_80135FDC.cpp:180).
 extern "C" void CtrlRemote_SetSharedBit(u32 destination, u32 value);
 

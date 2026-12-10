@@ -1480,3 +1480,19 @@ passes `li r4,-1`, while our build passes `0`. The reslist members and base get
 `-1` in both. Moving the definition order does not change this. An explicit dtor
 call would double-destroy the member, so the implicit form is kept until the
 trigger (probably class shape: non-virtual dtor and no vtable) is known.
+
+## code_800B06A4: move to the generic reslist (2026-12-10)
+
+Evidence: if the three per-TU `reslist<...>` specializations get real `reslist()`
+member constructors, `UnkClass_805764CC::UnkClass_805764CC()` matches exactly
+with implicit base/member construction. That takes a mem-initializer list for
+the 0xCA0..0xCAC zero words, a real `ml::FixStr<64>` member at 0xCB0, and the
+body stores followed by `zeroFirstWord`. The retail symbol names would then be
+`__ct__24reslist<PQ22cf8CfObject>Fv` and its two siblings.
+
+That route raises `lib_template_respecialize` by 3, so it was not landed. The
+retail-faithful fix is to drop the hand specializations (`reslist<cf::CfObject*>`,
+`<cf::TboxInfo>`, `<cf::IFactoryEvent*>`, `_reslist_base<...>`) and use the
+generic monolib template. Its layout already fits: TboxInfo's 0x24 node puts
+mList at 0x2c. Then port the flat bodies' field names (field_0x14/0x18/0x2c …)
+to mList/mCapacity.

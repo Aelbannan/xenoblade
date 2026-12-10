@@ -27,12 +27,12 @@ static const f32 scBillboardEpsilon[2] = { 1.0e-18f, 0.0f };
 
 void GetModelLocalAxisY2(math::VEC3*, const math::MTX34*, const math::MTX34*);
 void GetModelLocalAxisY3(math::VEC3*, const math::MTX34*, const math::MTX34*);
-void Calc_BILLBOARD_STD(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, const ResMdl*, unsigned long);
-void Calc_BILLBOARD_PERSP_STD(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, const ResMdl*, unsigned long);
-void Calc_BILLBOARD_ROT(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, const ResMdl*, unsigned long);
-void Calc_BILLBOARD_PERSP_ROT(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, const ResMdl*, unsigned long);
-void Calc_BILLBOARD_Y(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, const ResMdl*, unsigned long);
-void Calc_BILLBOARD_PERSP_Y(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, const ResMdl*, unsigned long);
+void Calc_BILLBOARD_STD(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
+void Calc_BILLBOARD_PERSP_STD(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
+void Calc_BILLBOARD_ROT(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
+void Calc_BILLBOARD_PERSP_ROT(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
+void Calc_BILLBOARD_Y(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
+void Calc_BILLBOARD_PERSP_Y(math::MTX34*, const math::MTX34*, bool, const math::MTX34*, ResMdl, unsigned long);
 
 /******************************************************************************
  *
@@ -286,7 +286,7 @@ void GetModelLocalAxisY3(math::VEC3* pOut, const math::MTX34* pMtx,
  ******************************************************************************/
 void Calc_BILLBOARD_STD(math::MTX34* pOut, const math::MTX34* pMtxArray,
                          bool useParent, const math::MTX34* pViewMtx,
-                         const ResMdl* pMdl, unsigned long mtxId) {
+                         ResMdl mdl, unsigned long mtxId) {
     // The billboard's local Y axis comes from the current matrix's Y column
     // (X, Y components) with a unit Z component.
     math::VEC3 localY(pOut->_01, pOut->_11, 0.0f);
@@ -377,7 +377,7 @@ void Calc_BILLBOARD_STD(math::MTX34* pOut, const math::MTX34* pMtxArray,
  ******************************************************************************/
 void Calc_BILLBOARD_PERSP_STD(math::MTX34* pOut, const math::MTX34* pMtxArray,
                                bool useParent, const math::MTX34* pViewMtx,
-                               const ResMdl* pMdl, unsigned long mtxId) {
+                               ResMdl mdl, unsigned long mtxId) {
     // Billboard basis: up = the output matrix's Y column, dir = negated Z
     // column (toward the camera).  Output columns are right, up, dir.
     math::VEC3 right;
@@ -479,14 +479,14 @@ void Calc_BILLBOARD_PERSP_STD(math::MTX34* pOut, const math::MTX34* pMtxArray,
  ******************************************************************************/
 void Calc_BILLBOARD_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
                          bool useParent, const math::MTX34* pViewMtx,
-                         const ResMdl* pMdl, unsigned long mtxId) {
+                         ResMdl mdl, unsigned long mtxId) {
     math::VEC3 localY;
 
     // Look up the node that owns this matrix and its parent node; the local
     // Y axis is derived from the parent's matrix when available.
-    s32 nodeId = pMdl->GetResMdlInfo().GetNodeIDFromMtxID(mtxId);
+    s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(mtxId);
     if (nodeId >= 0) {
-        ResNode node = pMdl->GetResNode(static_cast<int>(nodeId));
+        ResNode node = mdl.GetResNode(static_cast<int>(nodeId));
         ResNode parent = node.GetParentNode();
         if (parent.IsValid()) {
             GetModelLocalAxisY2(&localY, &pMtxArray[mtxId],
@@ -582,7 +582,7 @@ void Calc_BILLBOARD_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
  ******************************************************************************/
 void Calc_BILLBOARD_PERSP_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
                                bool useParent, const math::MTX34* pViewMtx,
-                               const ResMdl* pMdl, unsigned long mtxId) {
+                               ResMdl mdl, unsigned long mtxId) {
     // Direction toward the camera: negated translation column.
     math::VEC3 right;
     math::VEC3 localY;
@@ -590,13 +590,13 @@ void Calc_BILLBOARD_PERSP_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
     // Direction toward the camera: negated translation column.
     math::VEC3 dir(-pOut->_03, -pOut->_13, -pOut->_23);
 
-    s32 nodeId = pMdl->GetResMdlInfo().GetNodeIDFromMtxID(mtxId);
+    s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(mtxId);
 
     // Local Y axis: recovered through the parent node's matrix when the
     // node has a parent; otherwise straight from the node's Y column.
     if (nodeId >= 0) {
         ResNode parentNode =
-            pMdl->GetResNode(static_cast<int>(nodeId)).GetParentNode();
+            mdl.GetResNode(static_cast<int>(nodeId)).GetParentNode();
 
         if (parentNode.IsValid()) {
             GetModelLocalAxisY3(&localY, &pMtxArray[mtxId],
@@ -705,7 +705,7 @@ void Calc_BILLBOARD_PERSP_ROT(math::MTX34* pOut, const math::MTX34* pMtxArray,
  ******************************************************************************/
 void Calc_BILLBOARD_Y(math::MTX34* pOut, const math::MTX34* pMtxArray,
                        bool useParent, const math::MTX34* pViewMtx,
-                       const ResMdl* pMdl, unsigned long mtxId) {
+                       ResMdl mdl, unsigned long mtxId) {
     // up = the world-up direction implied by the current matrix's Y column;
     // yAxis = that Y column itself (normalized below).
     math::VEC3 up;
@@ -804,7 +804,7 @@ void Calc_BILLBOARD_Y(math::MTX34* pOut, const math::MTX34* pMtxArray,
  ******************************************************************************/
 void Calc_BILLBOARD_PERSP_Y(math::MTX34* pOut, const math::MTX34* pMtxArray,
                              bool useParent, const math::MTX34* pViewMtx,
-                             const ResMdl* pMdl, unsigned long mtxId) {
+                             ResMdl mdl, unsigned long mtxId) {
     // Billboard basis: up = the output matrix's Y column, dir = negated Z
     // column (toward the camera).  Output columns are right, up, dir.
     math::VEC3 right;
@@ -900,7 +900,7 @@ void Calc_BILLBOARD_PERSP_Y(math::MTX34* pOut, const math::MTX34* pMtxArray,
 namespace {
 
 typedef void (*CalcBillboardFunc)(math::MTX34*, const math::MTX34*, bool,
-                                  const math::MTX34*, const ResMdl*, u32);
+                                  const math::MTX34*, ResMdl, u32);
 
 // Local copy of the dispatch table; postprocess renames it to the retail
 // pool symbol lbl_eu_8051D6A0 (nw4r_data.s) and strips the section, keeping
@@ -910,7 +910,7 @@ const CalcBillboardFunc gCalcBillboardFuncTable[] = {
     Calc_BILLBOARD_STD,
     Calc_BILLBOARD_PERSP_STD,
     Calc_BILLBOARD_ROT,
-    reinterpret_cast<CalcBillboardFunc>(Calc_BILLBOARD_PERSP_ROT),
+    Calc_BILLBOARD_PERSP_ROT,
     Calc_BILLBOARD_Y,
     Calc_BILLBOARD_PERSP_Y,
     NULL,
@@ -947,13 +947,11 @@ void CalcView(math::MTX34* pViewPosArray, math::MTX33* pViewNrmArray,
         u32 billboardIdx = attrib & 0xFF;
 
         if (billboardIdx != 0) {
-            // Billboard: dispatch to the mode kernel, then fold the result
-            // with the inverse world matrix into the work buffer.
-            ResMdl resMdl(mdl);
-
+            // Billboard: dispatch to the mode kernel (ResMdl passed by
+            // value), then fold the result with the inverse world matrix.
             gCalcBillboardFuncTable[billboardIdx](
                 &pViewPosArray[i], pModelMtxArray, (attrib >> 29) & 1, pViewMtx,
-                &resMdl, i);
+                mdl, i);
 
             s32 nodeId = mdl.GetResMdlInfo().GetNodeIDFromMtxID(i);
             ResNode node = mdl.GetResNode(static_cast<u32>(nodeId));
@@ -1136,11 +1134,9 @@ void CalcView_LC(math::MTX34* pViewPosArray, math::MTX33* pViewNrmArray,
             u32 billboardIdx = attrib & 0xFF;
 
             if (billboardIdx != 0) {
-                ResMdl resMdl(mdl);
-
                 gCalcBillboardFuncTable[billboardIdx](
                     reinterpret_cast<math::MTX34*>(lcPos) + i, pModelMtxArray,
-                    (attrib >> 2) & 1, pViewMtx, &resMdl, processed + i);
+                    (attrib >> 2) & 1, pViewMtx, mdl, processed + i);
 
                 // Per-node billboard data hangs off the node's child link.
                 s32 nodeId =
@@ -1393,11 +1389,9 @@ void CalcView_LC_DMA_ModelMtx(math::MTX34* pViewPosArray,
             u32 billboardIdx = attrib & 0xFF;
 
             if (billboardIdx != 0) {
-                ResMdl resMdl(mdl);
-
                 gCalcBillboardFuncTable[billboardIdx](
                     pPosIt, pModelMtxArray, (attrib >> 2) & 1, pViewMtx,
-                    &resMdl, processed + i);
+                    mdl, processed + i);
 
                 // Per-node billboard data hangs off the node's child link.
                 s32 nodeId =

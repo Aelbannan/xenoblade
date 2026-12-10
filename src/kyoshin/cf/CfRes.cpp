@@ -649,7 +649,7 @@ extern "C" int CfRes_lookupLocalIndex(void* self) {
 extern "C" int CfRes_tryResolveToken(int a, int b) {
     int ret = 0;
     if (CfRes_getInstance() != 0) {
-        ret = CfRes_resolveTokenEntry(CfRes_getInstance(), a, b);
+        ret = CfRes_resolveTokenEntry((void*)CfRes_getInstance(), a, (u32*)b);
     }
     return ret;
 }

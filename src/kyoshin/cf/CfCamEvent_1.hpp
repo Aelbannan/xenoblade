@@ -1323,7 +1323,7 @@ int   CfRes_getD80Flag();
 extern "C" void  CamEvtCalcAimPoint(ml::CVec3* out, CinemCamSrc* src);
 extern "C" int CamEvtAdvanceBusy(CfCamEventManager* self);
 extern "C" int CamEvtUpdateFrame(CfCamEventManager* self);
-extern "C" int CamEvtClassId(CfCamEventManager* mgr, u32 idx);
+int CamEvtClassId(CfCamEventManager* mgr, int idx);
 extern "C" int CamEvtPickWeightedRow(int unused, int type_, CamEventSrc* src,
                              CamEventTargetInfo* other, u32* outRow, u32* outCol);
 extern "C" void CamEvtClearSlotBytes(u8* self);

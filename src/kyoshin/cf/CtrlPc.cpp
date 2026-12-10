@@ -22,6 +22,9 @@
 #include "kyoshin/cf/code_800F42AC.hpp"
 #include "monolib/core/CPadManager.hpp"
 #include "kyoshin/cf/object/CBattleState.hpp"
+#include "kyoshin/CfEnumListHolder.hpp"
+#include "kyoshin/cf/CfObjectEnumList.hpp"
+#include "kyoshin/CUIBattleManager.hpp" // MapFx_ResolveOwner
 
 // Imports from code_800F42AC.cpp (TU-local, as in the other callers).
 void* findObjectById(int id);
@@ -590,41 +593,56 @@ busy:
     return 0;
 }
 
-// Retail CtrlPc_InstallArtsAction (0x80098B6C): install an AI-action slot built from the
-// player's arts-set slot and the enum-list selection, then sync the voice
-// owner handle.
-// REBUILD-STUB: only the prologue survived the accidental clobber; the body
-// below is a compile-correct reconstruction and must be re-derived from
-// retail ASM before any matching attempt.
+// Retail CtrlPc_InstallArtsAction (0x80098B6C): queue an arts action on the
+// player's AI ring. The action's target comes from the enum-list selection
+// (0: the player's current target, 1/2: an object enumeration); with no
+// selection (-1) the action is untargeted. Finally the voice owner's sync
+// source is cleared when it no longer points elsewhere.
 void CtrlPc_InstallArtsAction(cf::CtrlPc* self, char arg1, char arg2) {
     CVisionFxParam slot;
     std::memset((u8*)&slot + 4, 0, 0xE);
     std::memset(&slot, 0, sizeof(slot));
 
-    // Arts slot index: base halfword from the CArtsSet holder (slot 0x27C),
-    // scaled by 8, offset by the selected entry + 0x11.
     u16 artsBase = *(u16*)self->player()->vf157();
-    int scaled8 = ((int)(s16)artsBase << 3) + 0x11;
-    int slotIdx = arg1 + scaled8;
+    int artsIdx = arg1 + ((s16)artsBase * 8 + 0x11);
+    u16 mask = cf::CBattleManager::getInstance()->unk20C8.unk0 != 0 ? 0x1800 : 0x804;
 
-    // Pad mask depends on whether a chain/counter state is active.
-    u32 mask = cf::CBattleManager::getInstance()->unk20C8.unk0 != 0
-                   ? 0x1800
-                   : 0x804;
-    slot.w00 = (u32)slotIdx;
-    slot.b_06 = 0x25;
-    slot.b_0D = (u8)arg2;
-    slot.b_0E = 0x64;
-    slot.h_10 = (u16)mask;
-    slot.f_14 = lbl_eu_80666720;
-    aiRingPrepend(self->player(), &slot);
-    void* hand = self->player()->mSub3E9C.v17();
-    if (hand == 0) {
-        void* src = CtrlPc_FindSyncSource(self);
-        if (src != 0) {
-            self->player()->mSub3E9C.v18(src);
+    if (arg2 != -1) {
+        CfEnumListHolder holder;
+        cf::CfObjEnumList* list = holder.get();
+        list->mPtrCount = 0;
+        list->mObjInfoCount = 0;
+        if (arg2 == 0) {
+            appendObjectById(holder.get(), self->player()->mField3F10);
+        } else if (arg2 == 1) {
+            startEnumObjects(holder.get(), 0x100000, 0);
+        } else if (arg2 == 2) {
+            startEnumObjects(holder.get(), 0x200000, 0);
+        }
+        slot.w00 = (u32)findFirstCleanObjectId(holder.get());
+        slot.b_0D = artsIdx;
+        slot.b_0E = 0x64;
+        slot.h_12 = 0;
+        slot.f_14 = 0.0f;
+        slot.h_10 = mask;
+        slot.b_06 = 0x25;
+    } else {
+        slot.b_0D = artsIdx;
+        slot.h_12 = 0;
+        slot.f_14 = 0.0f;
+        slot.h_10 = mask;
+        if (!(mask & 0x200)) {
+            slot.b_06 = 6;
+        } else {
+            slot.b_06 = 0x25;
         }
     }
+
+    void* src = MapFx_ResolveOwner(findObjectById((int)self->player()->mSub3E9C.v17()));
+    if (src == self->player() || self->player()->vf5C0(src) != 0) {
+        self->player()->mSub3E9C.v18(0);
+    }
+    aiRingPrepend(&self->player()->mField3380, &slot);
 }
 
 // CfObjectImplPc's field-0x380 setter (vtable +0xF8). Retail emits this
@@ -633,8 +651,22 @@ void cf::CfObjectImplPc::setField380(u32 value) {
     mField380 = value;
 }
 
-// REBUILD-STUB: original draft lost; restore from history.
-__declspec(noinline) void* CtrlPc_FindSyncSource(cf::CtrlPc* self) { return 0; }
+// Retail 0x80099060: enumerate battle objects within 10 units of the player
+// and return the first one that is not battle-locked.
+void* CtrlPc_FindSyncSource(cf::CtrlPc* self) {
+    f32 radius = 10.0f;
+    CfEnumListHolder holder;
+    startEnumObjects(holder.get(), 0x80000002, 0);
+    __ct__800FB044(holder.get(), radius, self->player()->mSub3E9C.getPosition(), 0);
+    void* id;
+    for (u32 i = 0; i < ((CfEnumList*)holder.get())->count; i++) {
+        id = getObjectIdAt(holder.get(), i);
+        if (((cf::CActorParam*)MapFx_ResolveOwner(findObjectById((int)id)))->CActorParam_isBattleLocked() == 0) {
+            return id;
+        }
+    }
+    return 0;
+}
 
 // Retail 0x80099178 (CtrlPad_QueryMoveBase): with the gate set, clear the
 // caller's flag byte and aim the embedded CCtrlMovePC at the target;
@@ -666,16 +698,31 @@ int cf::CtrlPc::checkBlockedProbe(ml::CVec3* out) {
 void cf::CAttackParam::setArtsFlagByte(u8 val) { unk2A = val; }
 int cf::CAttackParam::getArtsFlagByte() { return unk2A; }
 
-// Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1) into
-// mField24.
-// REBUILD-STUB: body lost in the accidental clobber; re-derive from retail
-// ASM (uses isGlobalCamFlagSet__Fi(0x10000000) gate).
+// Retail CtrlPc_UpdatePadTriState: writes the tri-state pad state (-1/0/1)
+// into mField24 and the player's move record, from the actor's move state
+// (2 = combo window, 5 = chain-attack selection).
 void cf::CtrlPc::vfunc84() {
-    if (cf::CfGameManager::isGlobalCamFlagSet(0x10000000) != 0) {
+    CtrlPlayerSub2A4* rec = player()->vf167();
+    cf::CAttackParam* arts = rec->mField50;
+    u32 flags;
+    if (player()->mField3F28 == 2) {
         mField24 = -1;
-        return;
+        if ((rec->mField78 & 0x800) && (int)arts->unk77 == 0x10 && player()->mField1530 != 0) {
+            rec->mField4C = mField24 = 1;
+        }
+    } else if (player()->mField3F28 == 5) {
+        flags = rec->mField78;
+        if (!(flags & 0x800) && (flags & 0x400)) {
+            int type = arts->unk77;
+            if (type == 0 || type == 2 || type == 3) {
+                if (rec->mField4 == player()->mField3F10) {
+                    rec->mField4C = mField24 = 1;
+                } else {
+                    rec->mField4C = mField24 = -1;
+                }
+            }
+        }
     }
-    mField24 = 0;
 }
 
 // Retail 0x8009953C: the pad cached by the ctor.

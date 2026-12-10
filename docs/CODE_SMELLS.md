@@ -14,7 +14,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" (total lines) | 6971 |
 | extern "C" declarations (non-lbl_*, imports) | 2902 |
 | extern "C" definitions (forced names) | 1651 |
-| `self`/register-style params | 8058 |
+| `self`/register-style params | 8057 |
 | `void*` (params + locals) | 5980 |
 | raw pointer offset arithmetic | 1489 |
 | deref-through-cast arithmetic | 301 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4214 | 539484 |
-| accepted but dirty | 3620 | 552224 |
+| **clean** | 4215 | 539492 |
+| accepted but dirty | 3619 | 552216 |
 | accepted, body unlocated | 3677 | 311620 |
 
 - Clean TUs (every target clean): **71** / 667
@@ -58,8 +58,8 @@ Dirty accepted functions by smell family (a function can hit several):
 
 | metric | dirty functions |
 |---|---|
-| self | 2192 |
-| void* | 1351 |
+| self | 2191 |
+| void* | 1350 |
 | extC-def | 1035 |
 | extC-decl | 239 |
 | goto | 212 |
@@ -507,7 +507,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CtrlMovePC.cpp | 16 | 7 | 57 | 43 | 68 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 71 | 1 |
 | src/kyoshin/cf/CtrlNpc.cpp | 1 | 1 | 27 | 8 | 0 | 0 | 0 | 0 | 33 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlObjectParam.cpp | 11 | 37 | 64 | 105 | 2 | 0 | 0 | 0 | 6 | 0 | 0 | 0 | 30 | 1 |
-| src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 3 | 9 | 1 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
+| src/kyoshin/cf/CtrlPc.cpp | 0 | 0 | 2 | 9 | 1 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 1 | 0 |
 | src/kyoshin/cf/CtrlRemote.cpp | 2 | 1 | 13 | 9 | 4 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 4 | 1 |
 | src/kyoshin/cf/ICamControlRemote.cpp | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/IResInfo.cpp | 10 | 20 | 79 | 35 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 8 | 6 |
@@ -4514,7 +4514,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "ptr_arith": 1,
   "ptr_sites": 1,
   "schedule_pragma": 0,
-  "self_params": 3,
+  "self_params": 2,
   "void_ptr": 9
  },
  "src/kyoshin/cf/CtrlRemote.cpp": {

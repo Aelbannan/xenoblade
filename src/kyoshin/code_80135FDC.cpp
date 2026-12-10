@@ -1512,7 +1512,7 @@ void closeFileHandle(CFileHandle** handlePtr) {
     }
 }
 
-extern "C" void func_80139124__FPQ34nw4r3lyt19ArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor) {
+void releaseArcResourceAccessor(nw4r::lyt::ArcResourceAccessor* accessor) {
     if (accessor != NULL) {
         void* resource = accessor->Detach();
         if (accessor != NULL) {

@@ -645,7 +645,7 @@ config.libs = [
             Object(NonMatching, "kyoshin/menu/parts/CModelDispEquip.cpp", extra_cflags=["-ipa off", "-O4,s", "-func_align 4"]),  # wave-i forced A/B: -ipa off 49/54, default / -inline noauto 48/54 (BuildPartyModel 100%->98.6%)
             Object(NonMatching, "kyoshin/CEquipChange.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(NonMatching, "kyoshin/cf/CfMapMineManager.cpp"),
-            Object(NonMatching, "kyoshin/CItemBoxGridSubMenu.cpp"),
+            Object(NonMatching, "kyoshin/CItemBoxGridSubMenu.cpp", extra_cflags=["-O4,s", "-func_align 4"]),
             Object(Matching, "kyoshin/cf/CfGimmick.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGimmickElv.cpp"),
             Object(NonMatching, "kyoshin/cf/CfGimmickLock.cpp"),

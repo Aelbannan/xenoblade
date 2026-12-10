@@ -1590,3 +1590,10 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   premangled stand-ins. Also misplaced: the impl singletons/guards (.sbss 0x80663EA0-EC8) are defined
   in code_800A75FC.cpp, and the impl pointer table lbl_eu_805285E8 sits in code_800AA008's .data split;
   both belong to CfObjectColl (data 0x805285E8-, sbss 0x80663EA0-). Do as one real-class project.
+  2026-12-11 scoping note: CfObjectColl needs the CfObject-family slot names unified first. Point/Coll
+  spell their overrides differently from the base slots (0x48 loadPointData vs CObjectParam_UnkVirtualFunc4,
+  0x58 resetCollTimer vs CfObject_UnkVirtualFunc2, 0x6C notifyChildUpdate/refreshCollLink vs
+  CfObject_UnkVirtualFunc7() -- Point's takes a CVec3*, 0x70 setChildPoint(CfObjectPoint*) vs
+  CfObject_notifyEventDone(), 0xA8 syncCollVectors, 0xB8 copyCollPosition, 0x160 isCollEnabled vs
+  UnkVirtualFunc68). CfObjectPoint.cpp keeps a private duplicate tree; CfObjectMove has a hand vtable
+  array; CtrlAct.hpp/CfGimmick.hpp carry more copies. Do as one family-wide rename + signature pass.

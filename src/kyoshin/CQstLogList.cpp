@@ -10,7 +10,6 @@
 #include "monolib/lib/CLibLayout.hpp"
 #include "kyoshin/code_80135FDC_Lyt.hpp"
 extern "C" {
-    void func_80139124(void*);
     void func_80138078(int);
 }
 #include "kyoshin/CQstLogList.hpp"

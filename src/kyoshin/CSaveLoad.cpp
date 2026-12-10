@@ -8,7 +8,6 @@
 #include "kyoshin/CTaskGame.hpp"
 #include "monolib/lib/CLibLayout.hpp"
 extern "C" {
-    void func_80139124(void*);
     void func_80138078(int);
     void CtrlRemote_SetSharedBit(u32, u32);
 }

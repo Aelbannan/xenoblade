@@ -19,7 +19,7 @@
 
 // Forward declarations for functions not in included headers
 void TagCopyVec2f(char*, const char*);
-void writePanePos(char*, char*);
+extern "C" void writePanePos(nw4r::lyt::Pane* pane, float* size);
 
 CItemBoxGridSubMenu::CItemBoxGridSubMenu() {
     mAccessor = NULL;
@@ -44,17 +44,15 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     mAccessor = accessor;
 
     buildLayout(&mLayout, accessor, "mf70_cf60_syswin07.brlyt");
-    bindLayoutAnimTransform(mLayout, &mAnimDefault, accessor, "mf70_cf60_syswin07_in.brlan");
+    bindLayoutAnimTransform(mLayout, &mAnimDefault, mAccessor, "mf70_cf60_syswin07_in.brlan");
 
-    u8* fontObj = (u8*)CDeviceFont::getFontInfo(1, mLayout);
-    nw4r::lyt::Pane* root = mLayout->GetRootPane();
-    u32 fontVal = (u32)((IDeviceFontInfo*)fontObj)->getFont();
-    ApplyFontToTxtPanes(root, (const nw4r::ut::Font*)fontVal);
+    ApplyFontToTxtPanes(mLayout->GetRootPane(),
+                        (const nw4r::ut::Font*)((IDeviceFontInfo*)CDeviceFont::getFontInfo(1, mLayout))->getFont());
 
     u32 color = (u32)getPackedFont();
     setLayoutTextBoxFont(mLayout, "txt_point", color);
 
-    mLayout->BindAnimation(mAnimDefault);
+    mLayout->SetAnimationEnable(mAnimDefault, true);
     mLayout->Animate(0);
 
     mRootPane = mLayout->GetRootPane()->FindPaneByName("nul_proportion", true);
@@ -68,30 +66,52 @@ void CItemBoxGridSubMenu::GridSubMenu_InitLayout(nw4r::lyt::ArcResourceAccessor*
     char* str = (char*)BdatTouchStringCell("MNU_kyeassign", "help", 0x2b);
     LayoutSetTextBoxFmtValue(mLayout, "txt_close01", str, 0);
 
-    int gmVal = cf::CfGameManager::isClassicController(-1);
-    const char* fileID = (gmVal != 0) ? "fileID_2" : "fileID_1";
-
-    u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign", (char*)fileID, 0x2b);
+    u16 msgId = BdatGetU16ByTableKey("MNU_kyeassign",
+                                     cf::CfGameManager::isClassicController(-1) ? "fileID_2" : "fileID_1", 0x2b);
     u8* tex = (u8*)MakeTplNameSysFile(msgId);
 
-    u8* sys = (u8*)CUICfManager_getArcResourceAccessor();
-    u8* mat = (u8*)((nw4r::lyt::ArcResourceAccessor*)sys)->GetResource(0x74696d67, (const char*)tex, 0);
-    if (mat != NULL) {
-        PaneSetTexPaletteByName(mLayout, "pic_btn01", (TPLPalette*)mat);
-
+    TPLPalette* pal = (TPLPalette*)((nw4r::lyt::ArcResourceAccessor*)CUICfManager_getArcResourceAccessor())
+                          ->GetResource(0x74696d67, (const char*)tex, 0);
+    if (pal != NULL) {
+        PaneSetTexPaletteByName(mLayout, "pic_btn01", pal);
+        TPLHeader* th = pal->descriptorArray->textureHeader;
+        u16 w = th->width;
+        u16 h = th->height;
         nw4r::lyt::Pane* picPane = mLayout->GetRootPane()->FindPaneByName("pic_btn01", true);
-        u16 w = *(u16*)(*(u8**)mat + 8 + 2);
-        u16 h = *(u16*)(*(u8**)mat + 8 + 0);
-
-        nw4r::lyt::Size sz((f32)w, (f32)h);
-        picPane->SetSize(sz);
+        if (picPane != NULL) {
+            nw4r::lyt::Size sz(w, h);
+            writePanePos(picPane, (float*)&sz);
+        }
     }
 }
 
 // retail: if (field_20) tail drawLayout(*(self+8), drawInfo passthrough, 0, 1)
+void CItemBoxGridSubMenu::GridSubMenu_Move() {
+    if (mIsVisible) {
+        switch (mAnimState) {
+        case 1:
+            GridSubMenu_FinishOpenAnim();
+            break;
+        case 3:
+            GridSubMenu_RewindSelection();
+            break;
+        }
+        mLayout->Animate(0);
+    }
+}
+
 void CItemBoxGridSubMenu::GridSubMenu_DrawLayoutGated(void* drawInfo) {
     if (mIsVisible == 0) return;
     drawLayout(mLayout, (nw4r::lyt::DrawInfo*)drawInfo, 0, 1);
+}
+
+void CItemBoxGridSubMenu::GridSubMenu_TermLayout() {
+    mIsVisible = 0;
+    if (mLayout != NULL) {
+        delete mLayout;
+        mLayout = NULL;
+    }
+    mAccessor = NULL;
 }
 
 int CItemBoxGridSubMenu::GridSubMenu_IsVisibleFlag() {
@@ -243,7 +263,36 @@ void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src) {
                       src->mLayout->GetRootPane());
 }
 
-extern "C" void GridSubMenu_GetOptionCount(){}
+// Option count for the current sub-action (+0x23) and selection (+0x24).
+u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* self) {
+    u8 count = 0;
+    switch (self->mSubState) {
+    case 1:
+        count = 1;
+        break;
+    case 2:
+        switch (self->mSelectedIdx) {
+        case 0:
+            count = 2;
+            break;
+        case 1:
+            count = 1;
+            break;
+        }
+        break;
+    case 3:
+        switch (self->mSelectedIdx) {
+        case 0:
+            count = 2;
+            break;
+        case 2:
+            count = 1;
+            break;
+        }
+        break;
+    }
+    return count;
+}
 
 void CItemBoxGridSubMenu::GridSubMenu_ClearSelection() {
     mSelectedIdx = -1;

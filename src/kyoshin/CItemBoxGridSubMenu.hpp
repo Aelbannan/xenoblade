@@ -51,4 +51,5 @@ public:
 };
 
 void GridSubMenu_GetCursorPos(void* self, CItemBoxGridSubMenu* src);
+extern "C" u8 GridSubMenu_GetOptionCount(CItemBoxGridSubMenu* self); // retail symbol is unmangled
 

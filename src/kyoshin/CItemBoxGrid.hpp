@@ -405,7 +405,6 @@ public:
 
 
 // C-linkage imports (retail symbol names - keep linkage/signatures verbatim)
-extern "C" u32 GridSubMenu_GetOptionCount(void*);  // not yet decompiled (CItemBoxGridSubMenu TU stub)
 
 // pointer-arg form, matching every call site here directly - no cast needed.
 extern "C" void CItemData_initFromFamily(void*, u32);

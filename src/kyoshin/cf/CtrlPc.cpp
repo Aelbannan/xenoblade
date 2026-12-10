@@ -706,6 +706,18 @@ void cf::CtrlPc::vfunc84() {
     }
 }
 
+// Retail 0x800994C8: the dummy pad while the player's state holds 0x800 or
+// the global cam flag 0x10000000 is up, else the pad cached by the ctor.
+CPad* cf::CtrlPc::getActivePad() {
+    if (player()->mSub3ED4->vf14(0x800) != 0) {
+        return CPadManager::getDummyPad();
+    }
+    if (cf::CfGameManager::getInstance()->isGlobalCamFlagSet(0x10000000) != 0) {
+        return CPadManager::getDummyPad();
+    }
+    return mPad;
+}
+
 // Retail 0x8009953C: the pad cached by the ctor.
 CPad* cf::CtrlPc::getPad() { return mPad; }
 

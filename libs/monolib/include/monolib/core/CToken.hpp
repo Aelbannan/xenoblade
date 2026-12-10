@@ -8,7 +8,6 @@ public:
     virtual ~CToken();
 
     u32 parseHexToken();
-    void func_8043AA1C();
     void clear();
     void findTokenName(char* pOutBuffer, int bufferLen, const char* pName);
     char* extractWordAt(char* pInput, int tokenIndex);

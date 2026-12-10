@@ -1528,3 +1528,23 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   sits at +0x3E9C (null-checked conversion), and CBattleState sits at +8. A real-class retype of
   CVoiceHandle across the cvsys TUs would remove the `actorVoice` cast helper and the CVoiceVTV
   phantom vtable.
+
+## CScriptCode + CLight real signatures (2026-12-11)
+
+- CScriptCode's parser routines were fake `…__11CScriptCodeFv` free functions. Retail's dispatcher
+  calls vtable slot 1 with `(&m_token, key)`, which is `IWorkEvent::WorkEvent1(void*, const char*)`;
+  CScnCameraMan (an IWorkEvent) passes `this` to parseLines and is the handler. The fake
+  `CCmdDispatcher` interface is gone. The functions are now static members (parseLines,
+  dispatchCommand, registerCmd, unregisterCmd(key)) plus member splitSegments, with real mangled
+  names (renamed in all regions). Only splitSegments is still open (84%): a natural
+  `char (*)[256]` 2-D form scores lower than the existing explicit-base loop, so the old body stays.
+- `CScriptCode::create` uses `const char* name = "CScriptCode"` before the `new` so the literal
+  is hoisted into r31 ahead of the allocation (same shape as CDeviceFont::createLayer).
+- CLight layout is now mPos(CVec3) / mColor(CCol4) / mDir(CVec3) / mpLightObj / unk30 / unk34 /
+  mIntensity / unk3C. All extern "C" LightCtl* prototypes live in monolib/scn/CLight.hpp; the
+  per-TU fake prototypes in CVirtualLightObj.hpp and CScnEnvLgtCtrl.hpp were removed.
+  LODMemMan.cpp still carries its own `LightCtlInitGXLight(u8*,u8*,u8*)` (open).
+- Open: LightCtlSetColor (95.8%) and LightCtlScaleColor (79%). Retail builds the GXColor at
+  sp+0x8 and copies it to the by-value argument slot at sp+0xc. ScaleColor also `frsp`s the
+  intensity while storing the raw f1 to +0x38, which suggests an f64 parameter or a helper.
+  `nw4r::ut::Color` reproduces the stack shape but adds EH records (its dtor), and retail has none.

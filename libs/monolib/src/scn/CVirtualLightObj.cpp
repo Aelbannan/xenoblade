@@ -167,7 +167,7 @@ void selectLightSlot(CLightEnv* self, u32 idx) {
     self->mSlotColors[idx].z = lbl_eu_8066AAA8;
     self->mSlotColors[idx].w = lbl_eu_8066AA98;
     for (s32 i = 0; i < (s32)self->mSlotCounts[idx]; i++) {
-        LightCtlSetAttnMode(reinterpret_cast<u8*>(&self->mSlotPtrs[idx][i]), 0);
+        LightCtlSetAttnMode(&self->mSlotPtrs[idx][i], 0);
     }
     self->mSlotFields[idx] = 0;
     if (idx == 0) {
@@ -188,8 +188,8 @@ void resetLightSlotIndex(CLightEnv* self) { self->mField117C = -1; }
 void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
     u32 n = self->mSlotFields[self->mField117C];
     CLight* light = self->mSlotPtrs[self->mField117C] + n;
-    LightCtlSetAttnMode(reinterpret_cast<u8*>(light), 1);
-    LightCtlSetColor(reinterpret_cast<u8*>(light), a);
+    LightCtlSetAttnMode(light, 1);
+    LightCtlSetColor(light, (const ml::CCol4*)a);
     LightCtlSetDirFromAngle(light, f1, f2);
     LightCtlSetEnable(light, self->mByte1174);
     if (self->mField117C == 0 && self->mField1170 < 0) {
@@ -207,10 +207,10 @@ void bindOrientedLight(CLightEnv* self, u32 a, f32 f1, f32 f2) {
 void bindAttenuatedLight(CLightEnv* self, u32 a, u32 b, f32 f) {
     u32 n = self->mSlotFields[self->mField117C];
     CLight* light = self->mSlotPtrs[self->mField117C] + n;
-    LightCtlSetAttnMode(reinterpret_cast<u8*>(light), 3);
-    LightCtlSetColor(reinterpret_cast<u8*>(light), a);
-    LightCtlSetPos(reinterpret_cast<u8*>(light), b);
-    LightCtlInitDistAttn(reinterpret_cast<u8*>(light), f, lbl_eu_8066AAAC, 2);
+    LightCtlSetAttnMode(light, 3);
+    LightCtlSetColor(light, (const ml::CCol4*)a);
+    LightCtlSetPos(light, (const ml::CVec3*)b);
+    LightCtlInitDistAttn(light, f, lbl_eu_8066AAAC, GX_DA_MEDIUM);
     LightCtlSetEnable(light, self->mByte1174);
     self->mSlotFields[self->mField117C]++;
 }
@@ -223,12 +223,12 @@ extern "C" void bindSpotLight(CLightEnv* self, u32 a, u32 b, f32 f1, f32 f2,
                               f32 f3, f32 f4) {
     u32 n = self->mSlotFields[self->mField117C];
     CLight* light = self->mSlotPtrs[self->mField117C] + n;
-    LightCtlSetAttnMode(reinterpret_cast<u8*>(light), 4);
-    LightCtlSetColor(reinterpret_cast<u8*>(light), a);
+    LightCtlSetAttnMode(light, 4);
+    LightCtlSetColor(light, (const ml::CCol4*)a);
     LightCtlSetDirFromAngle(light, f1, f2);
-    LightCtlSetPos(reinterpret_cast<u8*>(light), b);
-    LightCtlInitDistAttn(reinterpret_cast<u8*>(light), f3, lbl_eu_8066AAAC, 2);
-    LightCtlInitSpot(light, f4, (_GXSpotFn)2);
+    LightCtlSetPos(light, (const ml::CVec3*)b);
+    LightCtlInitDistAttn(light, f3, lbl_eu_8066AAAC, GX_DA_MEDIUM);
+    LightCtlInitSpot(light, f4, GX_SP_COS);
     LightCtlSetEnable(light, self->mByte1174);
     self->mSlotFields[self->mField117C]++;
 }
@@ -284,11 +284,11 @@ void exportSlotLights(CLightEnv* env, CScnEnvLgtData* data, int slot) {
     int count = 0;
     for (int i = 0; i < 8; i++) {
         if (lightSet.GetLightObj(i)->IsEnable()) {
-            LightCtlSetAttnMode(reinterpret_cast<u8*>(dst), 1);
+            LightCtlSetAttnMode(dst, 1);
             CLight* src = env->mSlotPtrs[slot] + i;
-            LightCtlSetColor(reinterpret_cast<u8*>(dst), reinterpret_cast<int>(&src->unk10));
-            LightCtlScaleColor(dst, src->unk38);
-            LightCtlSetDir(dst, &src->unk20);
+            LightCtlSetColor(dst, &src->mColor);
+            LightCtlScaleColor(dst, src->mIntensity);
+            LightCtlSetDir(dst, &src->mDir);
             LightCtlSetEnable(dst, 1);
             dst++;
             count++;

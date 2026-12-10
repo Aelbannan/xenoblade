@@ -130,11 +130,6 @@ struct CScnCameraItemHost;
 // CScnItemCamera.cpp).
 CScnItemCamera* ScnCamFactory(CScnCameraItemHost* self, int idx);
 
-// Retail CScriptCode line parser. The retail symbol is the Fv (no-arg) mangled
-// name but the function takes (self, pData, dataSize) - CScriptCode.cpp defines
-// it with C linkage and the exact name, so the call site must too.
-extern "C" void parseLines__11CScriptCodeFv(void* self, u8* pData, u32 dataSize);
-
 // Tail mirror of CGXCache: the read-only CGXCache.hpp header stops before the
 // scissor-rect fields, so the s16 scissor deltas used by the camera aspect
 // computation are declared here (cacheInstance + 0x4BC / + 0x4BE).

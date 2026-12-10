@@ -15,15 +15,6 @@ extern double lbl_eu_8066AAA0;     // 0x4330000000000000 int->double bias
 extern const f32 lbl_eu_8066AAA8;  // slot color rgb default (selectLightSlot)
 extern const f32 lbl_eu_8066AAAC;  // distance-attenuation brightness (bindAttenuatedLight/804958B8)
 
-// Cross-TU catalog imports (CLight.cpp). The retail symbols are unmangled
-// free functions, so extern "C" keeps the emitted reloc names byte-identical.
-extern "C" void LightCtlSetAttnMode(u8* self, int value);
-extern "C" void LightCtlSetPos(u8* self, int value);
-extern "C" void LightCtlSetDir(CLight* self, const f32* dir);
-extern "C" void LightCtlSetColor(u8* self, int value);
-extern "C" void LightCtlScaleColor(CLight* self, f32 intensity);
-void LightCtlSetDirFromAngle(CLight* self, f32 angleX, f32 angleY);
-extern "C" void LightCtlInitDistAttn(u8* self, float a, float b, int c);
 
 // Post-light-update hook on the scene light data. The catalog header
 // (code_804BF59C.hpp) declares it (void), but the retail call site passes the

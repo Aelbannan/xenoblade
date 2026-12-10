@@ -1352,15 +1352,6 @@ extern "C" CScnEnvLgtCtrlLgtParamCtl* Scn_CallUnk8C_V11(CScnItemModelNw4rOwner* 
 extern "C" void ScnFilterMan_appendFilter(u8* man, CScnEnvLgtBlend* filter);
 extern "C" void ScnFilterMan_toggleFilter(u8* man, CScnEnvLgtBlend* filter);
 
-// Light-render helpers called by scnLgtApplyLightCmdScaled / scnLgtApplyLightCmd /
-// scnLgtApplyLightCmdEx (defined in CLight.cpp; C linkage keeps the flat retail
-// names). The lights are real CLight objects (0x40-byte stride in the light bank).
-extern "C" void LightCtlSetAttnMode(CLight* light, u32 flag);
-extern "C" void LightCtlSetPos(CLight* light, const u8* p);
-extern "C" void LightCtlSetDir(CLight* light, const u8* p);
-extern "C" void LightCtlSetColor(CLight* light, const ml::CCol4* out);
-extern "C" void LightCtlInitDistAttn(CLight* light, u32 a, f32 b, f32 c);
-
 // 16-byte light-data block copied by scnLgtReadLightDataWords (self+0x54 -> out).
 // Kept as a named struct so the copy sites use typed pointers: MWCC only
 // emits grouped load-all/store-all for typed sources (a void* param forces

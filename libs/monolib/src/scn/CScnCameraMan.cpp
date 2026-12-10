@@ -10,6 +10,7 @@
 #include "monolib/device/CDeviceGX.hpp"
 #include "monolib/device/CDeviceVI.hpp"
 #include "monolib/scn/CScnItemCamera.hpp"
+#include "monolib/core/CScriptCode.hpp"
 
 // [.rodata] 0x805240D8: camera-select script command format string. Retail
 // keeps a pointer to it in .sdata (lbl_eu_80663A08); the shipped code never
@@ -315,7 +316,7 @@ bool CScnCameraMan::WorkEvent3(UNKTYPE* event) {
         CScnCameraItem* item = findCamById2(
             camId, (CScnCameraList*)CScnItemPool_lookupSubPool(mParam->mPool, 4));
         if (item != NULL) {
-            parseLines__11CScriptCodeFv(this, (u8*)ev->pData, ev->dataSize);
+            CScriptCode::parseLines(this, (u8*)ev->pData, ev->dataSize);
             return true;
         }
     }
@@ -400,11 +401,9 @@ bool CScnCameraMan::WorkEvent1(UNKTYPE* payload, const char* cmd) {
     return true;
 }
 
-extern "C" void registerCmd__11CScriptCodeFv(const char* a, void* b);
-void CamMan_EvalScript0_B3FC() { registerCmd__11CScriptCodeFv(sCamSetCmdKey, 0); }
+void CamMan_EvalScript0_B3FC() { CScriptCode::registerCmd(sCamSetCmdKey, NULL); }
 
-extern "C" void unregisterCmd__11CScriptCodeFv(const char* self);
-void CamMan_EvalScript_B408() { unregisterCmd__11CScriptCodeFv(sCamSetCmdKey); }
+void CamMan_EvalScript_B408() { CScriptCode::unregisterCmd(sCamSetCmdKey); }
 
 
 // `pos` into camera space (view matrix at +0xCC), rejects points behind the

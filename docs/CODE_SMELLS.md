@@ -11,13 +11,13 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6970 |
-| extern "C" declarations (non-lbl_*, imports) | 2894 |
-| extern "C" definitions (forced names) | 1661 |
-| `self`/register-style params | 8044 |
-| `void*` (params + locals) | 5978 |
-| raw pointer offset arithmetic | 1489 |
-| deref-through-cast arithmetic | 301 |
+| extern "C" (total lines) | 6962 |
+| extern "C" declarations (non-lbl_*, imports) | 2892 |
+| extern "C" definitions (forced names) | 1655 |
+| `self`/register-style params | 8041 |
+| `void*` (params + locals) | 5977 |
+| raw pointer offset arithmetic | 1488 |
+| deref-through-cast arithmetic | 300 |
 | inline asm / `register` | 103 |
 | rN-named params | 25 |
 | goto | 3175 |
@@ -48,8 +48,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 | tier | functions | bytes |
 |---|---|---|
 | accepted | 11511 | 1403328 |
-| **clean** | 4215 | 539492 |
-| accepted but dirty | 3619 | 552216 |
+| **clean** | 4216 | 539672 |
+| accepted but dirty | 3618 | 552036 |
 | accepted, body unlocated | 3677 | 311620 |
 
 - Clean TUs (every target clean): **71** / 667
@@ -60,7 +60,7 @@ Dirty accepted functions by smell family (a function can hit several):
 |---|---|
 | self | 2193 |
 | void* | 1351 |
-| extC-def | 1035 |
+| extC-def | 1031 |
 | extC-decl | 239 |
 | goto | 212 |
 | ptr-arith | 157 |
@@ -99,8 +99,8 @@ The `ptr-arith`/`deref-arith` rows above are **line-based proxies**: a line carr
 |---|---|---|
 | `cast_byte_ptr_arith` | 1098 | 246 |
 | `ptr_offset_deref` | 651 | 90 |
-| `cast_byte_offset_deref` | 458 | 69 |
-| `subscript_on_cast` | 305 | 37 |
+| `cast_byte_offset_deref` | 457 | 69 |
+| `subscript_on_cast` | 306 | 37 |
 | `reinterpret_arith` | 299 | 61 |
 | `cast_int_arith` | 21 | 10 |
 
@@ -162,7 +162,7 @@ Top TUs by view debt:
 | libs/monolib/src/core/CRsrc.cpp | 10 | 4 | 0 | 9 | 0 | 0 | 0 | 0 | 10 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CRsrcData.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CSchedule.cpp | 0 | 0 | 0 | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 1 |
-| libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/core/CScriptCode.cpp | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 |
 | libs/monolib/src/core/CSplitFrame.cpp | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/core/CToken.cpp | 1 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 11 | 0 |
 | libs/monolib/src/core/CView.cpp | 0 | 2 | 2 | 8 | 35 | 0 | 0 | 0 | 100 | 0 | 0 | 0 | 42 | 20 |
@@ -232,7 +232,7 @@ Top TUs by view debt:
 | libs/monolib/src/nand/CNReqtaskSaveBanner.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNRequest.cpp | 0 | 0 | 0 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/nand/CNand.cpp | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CLight.cpp | 0 | 6 | 9 | 1 | 15 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 15 | 14 |
+| libs/monolib/src/scn/CLight.cpp | 0 | 0 | 11 | 1 | 14 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 14 | 14 |
 | libs/monolib/src/scn/CMdlAnmEye.cpp | 0 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlAnmUV.cpp | 2 | 1 | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CMdlDynamics.cpp | 31 | 2 | 103 | 48 | 28 | 19 | 0 | 0 | 2 | 0 | 0 | 0 | 48 | 33 |
@@ -243,7 +243,7 @@ Top TUs by view debt:
 | libs/monolib/src/scn/CScnBloom.cpp | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnBloomBase.cpp | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnBloomView.cpp | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| libs/monolib/src/scn/CScnCameraMan.cpp | 4 | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| libs/monolib/src/scn/CScnCameraMan.cpp | 2 | 2 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
 | libs/monolib/src/scn/CScnEffectActNw4r.cpp | 3 | 1 | 7 | 1 | 4 | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 4 | 0 |
 | libs/monolib/src/scn/CScnEnvLgtCtrl.cpp | 5 | 7 | 108 | 23 | 21 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 59 | 12 |
 | libs/monolib/src/scn/CScnFadeMan.cpp | 0 | 3 | 4 | 1 | 2 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 2 | 0 |
@@ -879,8 +879,8 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  "libs/monolib/src/core/CScriptCode.cpp": {
   "asm_insn_shim": 0,
   "init_side_effect": 0,
-  "schedule_pragma": 0,
-  "self_params": 4
+  "ptr_sites": 1,
+  "schedule_pragma": 0
  },
  "libs/monolib/src/core/CSplitFrame.cpp": {
   "asm_insn_shim": 0,
@@ -1637,14 +1637,12 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CLight.cpp": {
   "asm_insn_shim": 0,
-  "deref_arith": 1,
-  "extern_c_nonlbl_def": 6,
   "init_side_effect": 0,
-  "ptr_arith": 15,
-  "ptr_sites": 15,
+  "ptr_arith": 14,
+  "ptr_sites": 14,
   "ptr_sites_accepted": 14,
   "schedule_pragma": 0,
-  "self_params": 9,
+  "self_params": 11,
   "void_ptr": 1
  },
  "libs/monolib/src/scn/CMdlAnmEye.cpp": {
@@ -1746,13 +1744,11 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "libs/monolib/src/scn/CScnCameraMan.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 4,
+  "extern_c_nonlbl_decl": 2,
   "extern_c_nonlbl_def": 2,
   "goto_count": 1,
   "init_side_effect": 0,
-  "schedule_pragma": 0,
-  "self_params": 1,
-  "void_ptr": 1
+  "schedule_pragma": 0
  },
  "libs/monolib/src/scn/CScnEffectActNw4r.cpp": {
   "asm_insn_shim": 0,

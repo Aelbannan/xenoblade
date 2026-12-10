@@ -338,25 +338,6 @@ struct CFunc8008E760B89 {
     f32 field_8C;                                       // 0x8C
 };
 
-// Stack block passed to InitRecord / CPartsChange_ProcessPartyInfo (CfPartyInfo layout:
-// CtrlMoveEne_InitBattleMove clears its +0x2D byte when the +0x180 bit-0 flag is set).
-struct CFunc8008E760PartyInfo {
-    u32 field_00;                                       // 0x00
-    u32 field_04;                                       // 0x04
-    u32 field_08;                                       // 0x08
-    s32 field_0C;                                       // 0x0C
-    u32 field_10;                                       // 0x10
-    s32 field_14;                                       // 0x14
-    f32 field_18;                                       // 0x18
-    f32 field_1C;                                       // 0x1C
-    f32 field_20;                                       // 0x20
-    u32 field_24;                                       // 0x24
-    f32 field_28;                                       // 0x28
-    u8 field_2C;                                        // 0x2C
-    u8 field_2D;                                        // 0x2D
-    u8 field_2E;                                        // 0x2E
-};
-
 // Move-data block view for the +0x74 halfword CtrlMoveEne_InitBattleMove ORs 0x2000 into.
 struct CFunc8008E760Data {
     u8 _pad[0x74];                                      // 0x00-0x73
@@ -541,8 +522,6 @@ void* lookupCA0ById(u32 id);
 extern "C" void* CPartsChange_ResolveLinkedObj(void);
 extern "C" void* CPartsChange_GetActorTable(void);
 extern "C" void* CPartsChange_FindPartsElem(void* a, void* b);
-extern "C" void InitRecord(void* out, void* src, f32 a, int b, int c,
-                               f32 d, f32 e);
 extern "C" int CPartsChange_ProcessPartyInfo(void* a, void* b);
 extern "C" int ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
 extern "C" void aimMoveTarget(void* self, ml::CVec3* dst, const ml::CVec3* src,

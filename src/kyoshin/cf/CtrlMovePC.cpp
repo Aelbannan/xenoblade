@@ -17,7 +17,6 @@
 
 // C-linkage imports for the move-state helpers (retail names).
 extern "C" {
-int  InitRecord(void* out, void* src, int a, f32 b, f32 c, f32 d, int e);
 int  CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* a, void* b);
 int  ScnRes_SegQueryForward_E348(void* a, void* b, int c, int d, int e);
 void ScnRes_CopyEntryHead(void* out, int a);
@@ -560,8 +559,7 @@ void func_8019A9C4(cf::CCtrlMovePC* self) {
     ml::CVec3 tmp = self->mPos;                  // stack +0xa8 source spot
     u32 rnd = (u32)ml::math::mtRand() & 0xffffu;
     cf::CfPartyInfo info;                        // stack +0xe8 planner block
-    InitRecord(&info, &tmp, 1, self->mFloat100,
-                  2.0f, 4.0f, rnd);
+    info.InitRecord(&tmp, self->mFloat100, 1, rnd, 2.0f, 4.0f);
     ml::CVec3 out;                               // stack +0xc0 candidate spot
     int planned = CPartsChange_ProcessPartyInfo(&info, &out);
     if (planned == 0) {
@@ -913,8 +911,7 @@ int movePcEnterApproach(cf::CCtrlMovePC* self) {
     } else {
         ml::CVec3 pos = self->mPos;
         cf::CfPartyInfo info;
-        InitRecord(&info, &pos, 6, self->mFloat100, 2.0f,
-                      0.0f, self->mShort120);
+        info.InitRecord(&pos, self->mFloat100, 6, self->mShort120, 2.0f, 0.0f);
         if (CPartsChange_ProcessPartyInfo(&info, &self->mVec54) == 0) {
             // Planner failed: head straight for our own position.
             self->mFlags4C |= 1u;
@@ -2156,8 +2153,7 @@ int movePcUpdateReposition(cf::CCtrlMovePC* self) {
             self->mFlags4C |= 0x20000;
             ml::CVec3 v0 = self->mPos;
             cf::CfPartyInfo p1;
-            InitRecord(&p1, &v0, 6, self->mFloat100, 2.0f,
-                          0.0f, self->mShort120);
+            p1.InitRecord(&v0, self->mFloat100, 6, self->mShort120, 2.0f, 0.0f);
             self->mArr124[9] = 0;
             p1.field_2E = 1;
             if (CPartsChange_ProcessPartyInfo(&p1, &goal) == 0) {
@@ -2171,8 +2167,7 @@ int movePcUpdateReposition(cf::CCtrlMovePC* self) {
             ml::CVec3 v0 = self->mPos;
             u32 rnd = ml::math::mtRand();
             cf::CfPartyInfo p2;
-            InitRecord(&p2, &v0, 1, self->mFloat100, 2.0f,
-                          4.0f, rnd & 0xffff);
+            p2.InitRecord(&v0, self->mFloat100, 1, rnd & 0xffff, 2.0f, 4.0f);
             s16 cnt = self->mArr124[9];
             self->mArr124[9] = (s16)(cnt + 1);
             if (cnt > 3) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <types.h>
+#include <monolib/math/CVec3.hpp>
 
 namespace cf {
 
@@ -17,9 +18,7 @@ public:
 
 // Struct filled by InitRecord (likely CfPartyInfo)
 struct CfPartyInfo {
-    /* 0x00 */ u32 field_00;
-    /* 0x04 */ u32 field_04;
-    /* 0x08 */ u32 field_08;
+    /* 0x00 */ ml::CVec3 mPos;
     /* 0x0C */ s32 field_0C;
     /* 0x10 */ u32 field_10;
     /* 0x14 */ s32 field_14;
@@ -33,7 +32,7 @@ struct CfPartyInfo {
     /* 0x2E */ u8 field_2E;
 
     void SetField2D(u8 val);
-    void InitRecord(void* r4, float f1, int r5, int r6, float f2, float f3);
+    void InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3);
 };
 
 // Comparator key struct for CompareSortKey

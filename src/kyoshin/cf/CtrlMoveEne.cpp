@@ -12,6 +12,7 @@
 #include "kyoshin/harness_catalog.hpp"
 
 #include "kyoshin/cf/CtrlMoveEne.hpp"
+#include "kyoshin/cf/CPartsChange.hpp"
 #include "kyoshin/action/CActParamAnim.hpp"
 #include "kyoshin/cf/CtrlActApi.hpp"
 #include "kyoshin/cf/object/CfObjectActor.hpp"
@@ -1051,9 +1052,9 @@ void CtrlMoveEne_CheckActorState(
                         f32 head = reinterpret_cast<cf::CfObjectActor*>(player)
                                        ->CfObject_getMoveHeadAngle();
                         ml::CVec3 target;
-                        cf::CFunc8008E760PartyInfo info;
-                        InitRecord(&info, &pos, head, esc, seedOrCount, f31,
-                                   obj->field_44D8 + player->field_44D8);
+                        cf::CfPartyInfo info;
+                        info.InitRecord(&pos, head, esc, seedOrCount, f31,
+                                        obj->field_44D8 + player->field_44D8);
                         info.field_2D = 0;
                         CPartsChange_ProcessPartyInfo(&info, &target);
                         self->field_0x58 &= ~4;
@@ -1912,8 +1913,8 @@ void CtrlMoveEne_InitBattleMove(cf::CtrlMoveEne* self) {
                 f32 f1 = reinterpret_cast<cf::CfObjectActor*>(player)
                              ->CfObject_getMoveHeadAngle();
                 f32 sum = obj->field_44D8 + player->field_44D8;
-                cf::CFunc8008E760PartyInfo info;
-                InitRecord(&info, &tmp20, f1, esc, seedOrCount, f31, sum);
+                cf::CfPartyInfo info;
+                info.InitRecord(&tmp20, f1, esc, seedOrCount, f31, sum);
                 if ((self->field_0x180 & 1) != 0) info.field_2D = 0;
                 int r = CPartsChange_ProcessPartyInfo(&info, &view->mPosition);
                 if ((obj->field_3374 & 0x100u) != 0) {
@@ -3248,8 +3249,8 @@ void cf::CtrlMoveEne::RunMoveStateMachine() {
                 player);
         f32 partyR = b89->field_8C;
         if (esc != 1) partyR += ene->field_44D8;
-        cf::CFunc8008E760PartyInfo pi;
-        InitRecord(&pi, &pos, head2, (int)esc, (int)seedOrCount, partyR,
+        cf::CfPartyInfo pi;
+        pi.InitRecord(&pos, head2, (int)esc, (int)seedOrCount, partyR,
                       ene->field_44D8 + player->field_44D8);
         if ((this->field_0x180 & 1) != 0) pi.field_2D = 0;
         if ((this->field_0x180 & 0x8) != 0) {

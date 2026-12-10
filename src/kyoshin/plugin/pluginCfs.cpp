@@ -263,13 +263,8 @@ int setMapJumpArea(VMThread* pThread) {
     return 0;
 }
 
-void func_80047814__Q22cf13CfObjectPointFPCQ22ml5CVec3(void* self, void* src) {
-    u32 a = *(u32*)((u8*)src + 0);
-    u32 b = *(u32*)((u8*)src + 4);
-    u32 c = *(u32*)((u8*)src + 8);
-    *(u32*)((u8*)self + 0x3C) = a;
-    *(u32*)((u8*)self + 0x40) = b;
-    *(u32*)((u8*)self + 0x44) = c;
+void cf::CfObjectPoint::CfObject_setMoveTargetVec(const ml::CVec3* vec) {
+    mPos = *vec;
 }
 
 // --- setMapJumpAreaBox (us-80047e18) ---

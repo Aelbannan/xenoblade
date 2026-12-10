@@ -1335,13 +1335,8 @@ void CPartsChange_RemoveListNode(u8* self, void** key) {
     }
 }
 
-void CfPartyInfo::InitRecord(void* pSrc, float f1, int poseIdx, int count, float f2, float f3) {
-    int val00 = *(int*)((char*)pSrc + 0);
-    int val04 = *(int*)((char*)pSrc + 4);
-    int r0 = *(int*)((char*)pSrc + 8);
-    field_00 = val00;
-    field_04 = val04;
-    field_08 = r0;
+void CfPartyInfo::InitRecord(const ml::CVec3* pos, float f1, int poseIdx, int count, float f2, float f3) {
+    mPos = *pos;
     field_18 = f1;
     field_0C = poseIdx;
     field_14 = count;

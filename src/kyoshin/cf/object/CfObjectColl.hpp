@@ -26,6 +26,7 @@ public:
     virtual ~CfObjectPoint();          // +0x54 override; defined in CfObjectPoint.cpp
 
     void notifyChildUpdate(const ml::CVec3* pos); // non-virtual helper (external)
+    virtual void CfObject_setMoveTargetVec(const ml::CVec3* vec); // +0x9C (defined in pluginCfs.cpp)
     int isCollEnabled();                          // +0x160 retail spelling
 };
 

@@ -3041,33 +3041,38 @@ CFlagBuffer* UIWin_BuildFlagBufBySlot(u32 target) {
 // set the flag for that table and, when the window-open guard is clear
 // (flagBuf[9] == 0 and UIWin_FlagBufCanShow accepts), clear the +4 slot and return
 // the buffer, otherwise 0.
-extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(u32 target) {
-    CFlagBuffer* flagBuf = &sWindowFlagBuffer;
+extern "C" CFlagBuffer* UIWin_BuildFlagBufCanShow(int target) {
+    CFlagOffsets tmp;
+    CFlagOffsets work;
+    void** table;
+    u32* off;
+    int i;
+    u8* entry;
+    union {
+        u32 w;
+        u16 h;
+    } col;
+
     sWindowFlagBuffer.clear();
     Bdat_GetTable_AA34();
 
-    // Working copy of the 28 per-table base offsets (14 x 8-byte chunks).
-    u32 work[28];
-    for (int i = 0; i < 14; i++) {
-        ((u64*)work)[i] = ((u64*)lbl_804FC1D0)[i];
-    }
+    table = gQuestBdatTables;
+    off = tmp.v;
+    i = 0;
+    work = *(const CFlagOffsets*)lbl_804FC1D0;
 
-    for (int i = 0; i < 28; i++) {
-        u8* entry = (u8*)gQuestBdatTables[i];
+    for (; i < 28; ++i, ++table, ++off) {
+        entry = (u8*)*table;
         int count = (int)Bdat_GetMaxRow_B1EC(entry);
-        for (int j = 0; j < count; j++) {
-            u32 tmp[28];
-            for (int k = 0; k < 14; k++) {
-                ((u64*)tmp)[k] = ((u64*)work)[k];
-            }
-            u32 v = j + tmp[i];
-            if ((u16)getBdatStringColumnValue(entry, &sBdatColumnNames[0x32],
-                                              (int)v) == target) {
-                UIWin_SetTableFlag(flagBuf, entry, v);
-                if (flagBuf->field_0x09 == 0 && UIWin_FlagBufCanShow(flagBuf) != 0) {
-                    // Clear the per-table entry slot (retail writes a word).
-                    flagBuf->field_0x04 = 0;
-                    return flagBuf;
+        for (int j = 0; j < count; ++j) {
+            tmp = work;
+            u32 v = j + *off;
+            col.w = getBdatStringColumnValue(entry, &sBdatColumnNames[0x32], (int)v);
+            if (col.h == target) {
+                UIWin_SetTableFlag(&sWindowFlagBuffer, entry, v);
+                if (sWindowFlagBuffer.field_0x09 == 0 && UIWin_FlagBufCanShow(&sWindowFlagBuffer) != 0) {
+                    sWindowFlagBuffer.field_0x04 = 0;
+                    return &sWindowFlagBuffer;
                 }
             }
         }

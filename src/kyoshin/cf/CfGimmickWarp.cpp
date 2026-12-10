@@ -36,7 +36,6 @@ u32 getResourceFromTable__Q22cf13CfGameManagerFv(u32 resourceId);
 void setChildB59__(void* obj, s8 val);
 int ScnRes_VertRayForward_E398(ml::CVec3 vec, int a, int b, int c, f32 d, f32 e);
 void ScnRes_CopyEntryHead(void* out, int a);
-void InitRecord(cf::CfPartyInfo* out, ml::CVec3 pos, f32 yaw, int a, int index, f32 dist, f32 height);
 int CPartsChange_ProcessPartyInfo(cf::CfPartyInfo* record, ml::CVec3* out);
 void movePcResetAndSetPos(u8* record, const ml::CVec3* pos);
 void cfCam_syncFollowD(void);
@@ -459,7 +458,8 @@ void CfGimmickWarp::doWarp() {
                 if (actor != 0) {
                     CfPartyInfo record;
                     ml::CVec3 dest;
-                    InitRecord(&record, pos, yaw, 6, i, 2.0f, 0.0f);
+                    // Retail hands InitRecord a fresh copy of pos (copy-ctor temporary).
+                    record.InitRecord(&ml::CVec3(pos), yaw, 6, i, 2.0f, 0.0f);
                     if (CPartsChange_ProcessPartyInfo(&record, &dest) != 0) {
                         actor->CfObject_syncMoveTarget(&dest);
                         actor->CfObject_setMoveYaw(yaw);

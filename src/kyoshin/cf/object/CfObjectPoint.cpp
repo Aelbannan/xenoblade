@@ -130,7 +130,7 @@ public:
     virtual void CfObject_readRefreshValue();     //0x94
     virtual int CfObject_checkTargetState();     //0x98
     // Copies the pointed-to position block to this+0x3C (impl in pluginCfs).
-    virtual void func_80047814(const ml::CVec3* pos); //0x9C (overridden by CfObjectPoint)
+    virtual void CfObject_setMoveTargetVec(const ml::CVec3* pos); //0x9C (overridden by CfObjectPoint)
     // True body takes hidden (x, z) floats (see setPointPosition below).
     virtual void setPointPosition(); //0xA0 (overridden by CfObjectPoint)
     // True body stores (x, y, z) floats to +0x3C/0x40/0x44; the Point
@@ -223,7 +223,7 @@ public:
     virtual void releasePointLink(); //0x68
     virtual void notifyChildUpdate(const ml::CVec3* vec); //0x6C
     virtual void setChildPoint(CfObjectPoint* child); //0x70
-    virtual void func_80047814(const ml::CVec3* pos); //0x9C
+    virtual void CfObject_setMoveTargetVec(const ml::CVec3* pos); //0x9C
     virtual void setPointPosition(); //0xA0
     virtual void setPointEnabled(int flag); //0x158
     virtual int isCollEnabled(); //0x160

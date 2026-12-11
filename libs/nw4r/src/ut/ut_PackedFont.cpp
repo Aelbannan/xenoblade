@@ -599,7 +599,7 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
 
     int sheet =
         adjusted / (mFontInfo->pGlyph->sheetRow * mFontInfo->pGlyph->sheetLine);
-    u16 slot = reinterpret_cast<u16*>(field_0x2C)[sheet];
+    int slot = reinterpret_cast<u16*>(field_0x2C)[sheet];
 
     // The requested sheet is not resident: take the head of the free list,
     // decompress its image into the slot and update both index tables.
@@ -626,16 +626,21 @@ void PackedFont::GetGlyph(Glyph* pGlyph, u16 charCode) const {
     }
 
     // Rotate the consumed slot to the tail of the sheet list (round-robin).
-    u16 next = reinterpret_cast<u16*>(mBuffer)[slot * 2];    if (next != 0xFFFF) {
-        u16 prev = reinterpret_cast<u16*>(mBuffer)[slot * 2 + 1];
-        reinterpret_cast<u16*>(mBuffer)[next * 2 + 1] = prev;
-        reinterpret_cast<u16*>(mBuffer)[prev * 2] = next;
-        u16 tail = reinterpret_cast<u16*>(mBuffer)[mSheetCount * 2 + 1];
-        reinterpret_cast<u16*>(mBuffer)[slot * 2 + 1] = tail;
-        reinterpret_cast<u16*>(mBuffer)[slot * 2] =
-            reinterpret_cast<u16*>(mBuffer)[tail * 2];
-        reinterpret_cast<u16*>(mBuffer)[mSheetCount * 2 + 1] = slot;
-        reinterpret_cast<u16*>(mBuffer)[tail * 2] = slot;
+    struct SheetLink {
+        u16 next;
+        u16 prev;
+    };
+    SheetLink* pLinks = reinterpret_cast<SheetLink*>(mBuffer);
+    SheetLink* pSlot = &pLinks[slot];
+    if (pSlot->next != 0xFFFF) {
+        pLinks[pSlot->next].prev = pSlot->prev;
+        pLinks[pSlot->prev].next = pSlot->next;
+        SheetLink* pHead = &reinterpret_cast<SheetLink*>(mBuffer)[mSheetCount];
+        u16 tail = pHead->prev;
+        pSlot->prev = tail;
+        pSlot->next = pLinks[tail].next;
+        pHead->prev = (u16)slot;
+        pLinks[tail].next = (u16)slot;
     }
 
     MakeGlyph(pGlyph, index, slot);
@@ -816,10 +821,14 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
 
     // Doubly-linked sheet chain: entry i points to i+1 (last entry terminates
     // with 0) and back to i-1 (first entry wraps to `count`).
-    for (u32 i = 0; i < count; i++) {
-        u32 prev = i != 0 ? i - 1 : count;
-        ((u16*)mBuffer)[i * 2] = (u16)(i + 1);
-        ((u16*)mBuffer)[i * 2 + 1] = (u16)prev;
+    struct SheetLink {
+        u16 next;
+        u16 prev;
+    };
+    for (int i = 0; i < count; i++) {
+        SheetLink& node = reinterpret_cast<SheetLink*>(mBuffer)[i];
+        node.next = (u16)(i + 1);
+        node.prev = (u16)(i <= 0 ? count : i - 1);
     }
 
     // Terminate the chain head/tail and install the layout pointers.

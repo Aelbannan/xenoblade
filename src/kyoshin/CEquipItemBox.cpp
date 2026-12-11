@@ -710,6 +710,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
         for (u16 j = 0; j < count - 1 - i; j++) {
             CEquipItemData* a = &mItems[j];
             CEquipItemData* b = &mItems[j + 1];
+            u32 kindB;
             CItemInstance* objA = (CItemInstance*)CItem_kindPtr(this->cat, a->unk0);
             CItemInstance* objB = (CItemInstance*)CItem_kindPtr(this->cat, b->unk0);
             if (cat == 3) {
@@ -757,7 +758,7 @@ void CEquipItemGrid::sortEIBGridByCat(u32 cat) {
                 }
             } else {
                 // Default: ascending item id.
-                u32 kindB = objB->word >> 20;
+                kindB = objB->word >> 20;
                 int idA = BdatGetItemId(objA->word >> 20);
                 if (idA > BdatGetItemId(kindB)) {
                     CEquipItemData tC;

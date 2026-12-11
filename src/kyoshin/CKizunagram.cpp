@@ -579,7 +579,7 @@ void tickLineState(UnkKizunaSelf58F9C* self) {
             lineCountDown(reinterpret_cast<UnkKizunaSelf59D44*>(self));
             break;
         }
-        self->field0C->callSlot14(0);
+        self->field0C->Animate(0);
     }
 }
 
@@ -590,10 +590,9 @@ void freeLinePanes(UnkKizunaSelf59B18* self) {
     if (self->field0C == 0) return;
     // declare ctx first: MWCC assigns it r31 (retail), res gets r30
     u8* ctx;
-    UnkKizunaCtxPane59098* res =
-        (UnkKizunaCtxPane59098*)((UnkKizunaLayoutSub57AFC*)self->field0C)
-            ->field10->slot15(lbl_eu_8050CB20 + 0x9a, 1);
-    ctx = (u8*)&res->ctx;
+    nw4r::lyt::Pane* res =
+        self->field0C->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x9a, true);
+    ctx = (u8*)&res->GetChildList();
     const wchar_t* cur = getContextStr(ctx);
     // local declaration order drives MWCC stack-slot assignment (retail:
     // cur@0x14, tmp@0x10, condCur@0xc, condEnd@0x8)
@@ -605,29 +604,21 @@ void freeLinePanes(UnkKizunaSelf59B18* self) {
         tmp = cur;
         TagCtxAdvanceHead(&tmp, 0);
         const wchar_t* s = TagCtxGetNodeHeader(&cur);
-        nw4r::lyt::Pane* child = res->slot15((const char*)s + 0xbc, 1);
-        ((nw4r::lyt::Pane*)res)->RemoveChild(child);
-        // duplicated guard reproduces retail's paired beq (CSE'd load)
+        nw4r::lyt::Pane* child = res->FindPaneByName(((nw4r::lyt::Pane*)s)->GetName(), true);
+        res->RemoveChild(child);
         if (child != 0) {
-            if (child != 0) {
-                ((UnkKizunaPaneFinalize*)child)->target2(1);
-            }
+            delete child;
         }
         cur = tmp;
     }
     nw4r::lyt::Pane* root =
-        (nw4r::lyt::Pane*)((UnkKizunaLayoutSub57AFC*)self->field0C)
-            ->field10->slot15(lbl_eu_8050CB20 + 0xa4, 1);
-    root->RemoveChild((nw4r::lyt::Pane*)res);
+        self->field0C->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0xa4, true);
+    root->RemoveChild(res);
     if (res != 0) {
-        if (res != 0) {
-            ((UnkKizunaPaneFinalize*)res)->target2(1);
-        }
+        delete res;
     }
     if (self->field0C != 0) {
-        if (self->field0C != 0) {
-            ((UnkKizunaPaneFinalize*)self->field0C)->target2(1);
-        }
+        delete self->field0C;
         self->field0C = 0;
     }
 }
@@ -676,7 +667,7 @@ int tickKizMarker(UnkKizunaSelf5949C* self) {
     nw4r::lyt::Pane* tagPane =
         self->field0C->GetRootPane()->FindPaneByName("face_icon", true);
     // the second pane embeds a tag processor at +0x10 driving the iteration
-    u8* ctx = (u8*)&reinterpret_cast<UnkKizunaCtxPane59098*>(tagPane)->ctx;
+    u8* ctx = (u8*)&tagPane->GetChildList();
     nw4r::math::VEC3 linePos = linePane->GetTranslate();   // saved before the walk
     nw4r::math::VEC3 tagPos = tagPane->GetTranslate();
     const wchar_t* cur = getContextStr(ctx);
@@ -848,8 +839,7 @@ void copyKizName3(char* dest, const char* src) { dest[0] = src[0]; dest[1] = src
 void resetKizPaneTags(UnkKizunaSelf59B18* self) {
     // retail buffer is 0x1c bytes; size drives MWCC frame allocation
     char buf[0x1C];
-    nw4r::lyt::Pane* pane = (nw4r::lyt::Pane*)((UnkKizunaLayoutSub57AFC*)self->field0C)
-                                ->field10->slot15(lbl_eu_8050CB20 + 0x3f5, 1);
+    nw4r::lyt::Pane* pane = self->field0C->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x3f5, true);
     if (isPaneVisible(pane) != 0) {
         setPaneVisible(pane, 0);
         for (u8 i = 1; i <= 0x12; i++) {
@@ -919,9 +909,9 @@ void placeKizMarker(UnkKizunaSelf59394* self,
 // position at +0x4C of the slot-15 result into the +0x14 Vec2.
 void buildRadarLayout(UnkKizunaSelfAFC* self) {
     buildLayout(&self->field8, self->field4, lbl_eu_8050CB20);
-    UnkKizunaLCBRes57AFC* res =
-        ((UnkKizunaLayoutSub57AFC*)self->field8)->field10->slot15(lbl_eu_8050CB20 + 0x13, 1);
-    copyVEC2(&self->field14[0], res->vec);
+    nw4r::lyt::Pane* res =
+        self->field8->GetRootPane()->FindPaneByName(lbl_eu_8050CB20 + 0x13, true);
+    copyVEC2(&self->field14[0], (f32*)&res->GetSize());
 }
 
 // us-8025c024: walk up to 16 kizuna BDAT rows starting at the shared row
@@ -993,8 +983,7 @@ bool buildKizEntryPanes(UnkKizunaSelf59DE8* self) {
                 nw4r::math::VEC3& dst = const_cast<nw4r::math::VEC3&>(pic->GetTranslate());
                 copyVEC3(&dst, &v.x);
                 setPaneVisible(reinterpret_cast<nw4r::lyt::Pane*>(pic), 1);
-                nw4r::lyt::Pane* parent = reinterpret_cast<nw4r::lyt::Pane*>(
-                    self->field0C->GetRootPane()->FindPaneByName("face_icon", true));
+                nw4r::lyt::Pane* parent = self->field0C->GetRootPane()->FindPaneByName("face_icon", true);
                 parent->AppendChild(reinterpret_cast<nw4r::lyt::Pane*>(pic));
             }
             if (tinted != 0) {
@@ -1019,7 +1008,7 @@ void tickCurAnim(UnkKizunaSelf57EE0* self) {
         if (self->field10 == 0) {
             advanceAnimTransform(self->field0C, lbl_eu_80668834);
         }
-        self->field8->callSlot14(0);
+        self->field8->Animate(0);
     }
 }
 
@@ -1142,9 +1131,9 @@ void rewriteKizEntryText(UnkKizunaSelfAB* self, u32 a) {
         }
 
         nw4r::lyt::Pane* paneA =
-            (nw4r::lyt::Pane*)self->field0C->GetRootPane()->FindPaneByName(curName, true);
+            self->field0C->GetRootPane()->FindPaneByName(curName, true);
         nw4r::lyt::Pane* paneB =
-            (nw4r::lyt::Pane*)self->field0C->GetRootPane()->FindPaneByName(rowName, true);
+            self->field0C->GetRootPane()->FindPaneByName(rowName, true);
         if (paneA == NULL || paneB == NULL) {
             continue;
         }
@@ -1373,9 +1362,7 @@ void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
         LayoutSetTextBoxFmtValue(self->field8, "txt_info03_03", "", 0);
         LayoutSetTextBoxFmtValue(self->field8, "txt_info03_02", "", 0);
         // Hide the root pane fetched through slot 15 of the layout child.
-        setPaneVisible(reinterpret_cast<nw4r::lyt::Pane*>(
-                          reinterpret_cast<UnkKizunaLayoutSub57AFC*>(self->field8)
-                              ->field10->slot15("pic_npcicon", 1)),
+        setPaneVisible(self->field8->GetRootPane()->FindPaneByName("pic_npcicon", true),
                       0);
         return;
     }
@@ -1413,9 +1400,7 @@ void refreshKizLineDisplay(UnkKizunaSelf57D90* selfArg,
         // Bind the color texture and show the tinted root pane.
         PaneSetTexPaletteByName(self->field8, "pic_npcicon", (TPLPalette*)texName);
         setPaneVisible(
-            reinterpret_cast<nw4r::lyt::Pane*>(
-                reinterpret_cast<UnkKizunaLayoutSub57AFC*>(self->field8)
-                    ->field10->slot15("pic_npcicon", 1)),
+            self->field8->GetRootPane()->FindPaneByName("pic_npcicon", true),
             1);
     }
 
@@ -1781,7 +1766,7 @@ void tickKizMove(UnkKizunaDisp* self) {
 // two-word pair, and copy it into the +0xB4 object's child.
 void kizCursorHoldA(UnkKizunaSelfCAE4* self) {
     advanceAnimTransform(self->field78, lbl_eu_80668834);
-    ((UnkKizunaObjSlot14*)self->sub.field0C)->callSlot14(0);
+    self->sub.field0C->Animate(0);
     UnkKizunaPair p = getLinePanePair(&self->sub);
     CMenuArtsSet_setPaneScale(self->fieldB4->field10, &p);
 }
@@ -1789,7 +1774,7 @@ void kizCursorHoldA(UnkKizunaSelfCAE4* self) {
 // Same shape as kizCursorHoldA but the anim step uses AnimRewindFrame instead.
 void kizCursorHoldB(UnkKizunaSelfCAE4* self) {
     AnimRewindFrame(self->field78, lbl_eu_80668834);
-    ((UnkKizunaObjSlot14*)self->sub.field0C)->callSlot14(0);
+    self->sub.field0C->Animate(0);
     UnkKizunaPair p = getLinePanePair(&self->sub);
     CMenuArtsSet_setPaneScale(self->fieldB4->field10, &p);
 }
@@ -2077,7 +2062,7 @@ bool revealKizEntries(UnkKizunaSelfA11C* self) {
         u32 id = ((u16)cnt + 1) & 0xffff;
         char* rowName = BdatGetPtrDirect(fp, "pain1", id);
         nw4r::lyt::Pane* pane =
-            (nw4r::lyt::Pane*)self->field0C->GetRootPane()->FindPaneByName(rowName, true);
+            self->field0C->GetRootPane()->FindPaneByName(rowName, true);
         u32 state = CtrlRemote_TouchBitByArg(id + 0x608) & 0xff;
         if (pane != NULL) {
             setPaneVisible(pane, state != 0);

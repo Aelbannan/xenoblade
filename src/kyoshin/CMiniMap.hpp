@@ -159,17 +159,6 @@ struct CMMMapImg {
 
 // Gimmick/marker view tables used by MiniMapResetGimmickTables / MiniMapFillMarkerEntry /
 // MiniMapUpdateGimmickRows (subobject of the minimap object at +0x17C).
-// Pane-entry record written by MiniMapUpdateGimmickRows: integer-truncated grid coords
-// at +0x2C/+0x30, constant at +0x34, and a per-entry enable byte at +0xB7
-// (bit0 cleared when a row exceeds the grid radius).
-struct CMMMapEntry {
-    u8 pad_00[0x2C];
-    f32 field_2C;
-    f32 field_30;
-    f32 field_34;
-    u8 pad_38[0xBB - 0x38];
-    u8 field_BB;
-};
 
 // name-guess: embedded gimmick table at CMiniMap+0x178; retail name not recovered.
 struct CMiniMapGimmickData {
@@ -198,7 +187,7 @@ struct CMiniMapGimmickData {
             ml::CVec3 field_0x5D4[17];         // 0x5D4.. per-row world positions
         };
         struct {
-            CMMMapEntry* field_0x594_entries[64]; // 0x594.. per-row pane records
+            nw4r::lyt::Pane* field_0x594_entries[64]; // 0x594.. per-row pane records
             u8 field_0x694[16];                // 0x694.. per-row update flags
         };
     };

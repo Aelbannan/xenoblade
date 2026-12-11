@@ -176,48 +176,6 @@ public:
     f32 field_0x81C;                   // 0x81C case-0 scale
 };
 
-// nw4r Pane trailing-region view: the talk-window layout panes carry a flag
-// byte at +0xBB (mFlag) and, for the 0xf1 pane, a tag-processor pointer at
-// +0xF8. Slots 0x74/0x78 are the TextBox string-buffer alloc/free pair
-// (retail nw4r version places them there), dispatched by Init (results
-// discarded). Never instantiated - cast view only.
-class CTalkWinPane {
-public:
-    virtual ~CTalkWinPane();           // 0x00 (dtor at 0x08)
-    virtual void v0C();                // 0x0C
-    virtual void v10();                // 0x10
-    virtual void v14();                // 0x14
-    virtual void v18();                // 0x18
-    virtual void v1C();                // 0x1C
-    virtual void v20();                // 0x20
-    virtual void v24();                // 0x24
-    virtual void v28();                // 0x28
-    virtual void v2C();                // 0x2C
-    virtual void v30();                // 0x30
-    virtual void v34();                // 0x34
-    virtual void v38();                // 0x38
-    virtual void v3C();                // 0x3C
-    virtual void v40();                // 0x40
-    virtual void v44();                // 0x44
-    virtual void v48();                // 0x48
-    virtual void v4C();                // 0x4C
-    virtual void v50();                // 0x50
-    virtual void v54();                // 0x54
-    virtual void v58();                // 0x58
-    virtual void v5C();                // 0x5C
-    virtual void v60();                // 0x60
-    virtual void v64();                // 0x64
-    virtual void v68();                // 0x68
-    virtual void v6C();                // 0x6C
-    virtual void v70();                // 0x70
-    virtual void AllocStringBuffer(u16 len);  // 0x74
-    virtual void FreeStringBuffer();          // 0x78
-    u8  _04[0xBB - 0x04];    // 0x04..0xBA (vptr at 0x0)
-    u8  mFlag;                         // 0xBB
-    u8  _BC[0xF8 - 0xBC];    // 0xBC..0xF7
-    u32 field_F8;                      // 0xF8 tag-processor pointer
-};
-
 // getFontInfo(1, layout) result view: vtable+0x24 returns the font handle
 // handed to ApplyFontToTxtPanes.
 class CTalkFontObj {

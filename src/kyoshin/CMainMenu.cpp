@@ -228,9 +228,7 @@ void CMainCur::initLayout() {
 void CMainCur::setRootPaneTranslate(const nw4r::math::VEC3* pos) {
     nw4r::lyt::Pane* pane = mpLayout->GetRootPane()->FindPaneByName("txt_cursor", true);
     if (pane != NULL) {
-        pane->SetSRTElement(0, pos->x);
-        pane->SetSRTElement(1, pos->y);
-        pane->SetSRTElement(2, pos->z);
+        pane->SetTranslate(*pos);
     }
 }
 

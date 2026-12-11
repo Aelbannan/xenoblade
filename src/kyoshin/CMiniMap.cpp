@@ -286,14 +286,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             } else {
                 pic = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
                 pic->SetName("pic_cam");
-                ((CMMMapEntry*)pic)->field_2C = 0.0f;
-                ((CMMMapEntry*)pic)->field_30 = 0.0f;
-                // Dead origin record (retail stores it to the frame).
-                ml::CVec3 pos;
-                pos.x = 0.0f;
-                pos.y = 0.0f;
-                pos.z = 0.0f;
-                ((CMMMapEntry*)pic)->field_34 = 0.0f;
+                pic->SetTranslate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
                 PaneSetVtxColorAll(pic, -1);
                 pic->SetVisible(true);
             }
@@ -301,19 +294,8 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
 
         // Scale the map-name textbox from the shared picture's size; retail
         // reads these fields even when the picture failed to load.
-        f32 picW = reinterpret_cast<nw4r::lyt::Pane*>(pic)->GetSize().width;
-        f32 picH = reinterpret_cast<nw4r::lyt::Pane*>(pic)->GetSize().height;
-        f32 scaleY = 0.5f * picH;
-        ((CMMMapEntry*)pic)->field_2C = 0.0f;
-        ml::CVec3 sizeKeep;   // dead frame records (retail stores them)
-        sizeKeep.x = picW;
-        ((CMMMapEntry*)pic)->field_30 = scaleY;
-        sizeKeep.y = picH;
-        ml::CVec3 scaleKeep;
-        scaleKeep.x = 0.0f;
-        scaleKeep.y = scaleY;
-        scaleKeep.z = 0.0f;
-        ((CMMMapEntry*)pic)->field_34 = 0.0f;
+        nw4r::lyt::Size size = pic->GetSize();
+        pic->SetTranslate(nw4r::math::VEC3(0.0f, size.height * 0.5f, 0.0f));
 
         nw4r::lyt::Pane* tb = (nw4r::lyt::Pane*)CLibLayout::createTextbox();
         tb->SetName("txt_rot");
@@ -334,14 +316,7 @@ bool CMiniMap::OnFileEvent(CEventFile* pEventFile) {
             } else {
                 clockPic = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
                 clockPic->SetName("pic_pc");
-                ((CMMMapEntry*)clockPic)->field_2C = 0.0f;
-                ((CMMMapEntry*)clockPic)->field_30 = 0.0f;
-                // Dead origin record (retail stores it to the frame).
-                ml::CVec3 origin;
-                origin.x = 0.0f;
-                origin.y = 0.0f;
-                origin.z = 0.0f;
-                ((CMMMapEntry*)clockPic)->field_34 = 0.0f;
+                clockPic->SetTranslate(nw4r::math::VEC3(0.0f, 0.0f, 0.0f));
                 PaneSetVtxColorAll(clockPic, -1);
                 clockPic->SetVisible(true);
             }
@@ -724,11 +699,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             s32 gz = (s32)(diff1.z / self->m20);
                             void* pane = self->m0C->m10->FindPaneByName(name1, true);
                             if (pane) {
-                                f32 fgx = (f32)gx;
-                                f32 fgz = (f32)gz;
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                             } else {
                                 nw4r::lyt::Pane* pic = 0;
                                 void* texName = MakeIconTplName(7);
@@ -736,9 +707,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (tpl) {
                                     pic = CLibLayout::createPicture(tpl);
                                     pic->SetName(name1);
-                                    pic->SetSRTElement(0, (f32)gx);
-                                    pic->SetSRTElement(1, (f32)gz);
-                                    pic->SetSRTElement(2, zero);
+                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                                     PaneSetVtxColorAll(pic, -1);
                                     pic->SetVisible(true);
                                 }
@@ -973,11 +942,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             s32 gz = (s32)(diff2.z / self->m20);
                             void* pane = self->m0C->m10->FindPaneByName(name2, true);
                             if (pane) {
-                                f32 fgx = (f32)gx;
-                                f32 fgz = (f32)gz;
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                             } else {
                                 nw4r::lyt::Pane* pic = 0;
                                 void* texName = MakeIconTplName(7);
@@ -985,9 +950,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (tpl) {
                                     pic = CLibLayout::createPicture(tpl);
                                     pic->SetName(name2);
-                                    pic->SetSRTElement(0, (f32)gx);
-                                    pic->SetSRTElement(1, (f32)gz);
-                                    pic->SetSRTElement(2, zero);
+                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                                     PaneSetVtxColorAll(pic, -1);
                                     pic->SetVisible(true);
                                 }
@@ -1065,11 +1028,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         s32 gz = (s32)(dz / self->m20);
                         void* pane = self->m0C->m10->FindPaneByName(buf3, true);
                         if (pane) {
-                            f32 fgx = (f32)gx;
-                            f32 fgz = (f32)gz;
-                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                         } else if (o->m91 == 6) {
                             nw4r::lyt::Pane* pic = 0;
                             void* texName = MakeIconTplName(15);
@@ -1077,9 +1036,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             if (tpl) {
                                 pic = CLibLayout::createPicture(tpl);
                                 pic->SetName(buf3);
-                                pic->SetSRTElement(0, (f32)gx);
-                                pic->SetSRTElement(1, (f32)gz);
-                                pic->SetSRTElement(2, zero);
+                                pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                                 PaneSetVtxColorAll(pic, -1);
                                 pic->SetVisible(true);
                             }
@@ -1159,11 +1116,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             s32 gz = (s32)(dz / self->m20);
                             void* pane = self->m0C->m10->FindPaneByName(buf4, true);
                             if (pane) {
-                                f32 fgx = (f32)gx;
-                                f32 fgz = (f32)gz;
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                             } else {
                                 nw4r::lyt::Pane* pic = 0;
                                 void* texName = MakeIconTplName(10);
@@ -1171,9 +1124,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (tpl) {
                                     pic = CLibLayout::createPicture(tpl);
                                     pic->SetName(buf4);
-                                    pic->SetSRTElement(0, (f32)gx);
-                                    pic->SetSRTElement(1, (f32)gz);
-                                    pic->SetSRTElement(2, zero);
+                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                                     PaneSetVtxColorAll(pic, -1);
                                     pic->SetVisible(true);
                                 }
@@ -1244,11 +1195,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     s32 gz = (s32)(dz / self->m20);
                     void* pane = self->m0C->m10->FindPaneByName(buf5, true);
                     if (pane) {
-                        f32 fgx = (f32)gx;
-                        f32 fgz = (f32)gz;
-                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                     } else {
                         nw4r::lyt::Pane* pic = 0;
                         void* texName = MakeIconTplName(12);
@@ -1256,9 +1203,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         if (tpl) {
                             pic = CLibLayout::createPicture(tpl);
                             pic->SetName(buf5);
-                            pic->SetSRTElement(0, (f32)gx);
-                            pic->SetSRTElement(1, (f32)gz);
-                            pic->SetSRTElement(2, zero);
+                            pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                             PaneSetVtxColorAll(pic, -1);
                             pic->SetVisible(true);
                         }
@@ -1327,11 +1272,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                     s32 gz = (s32)(dz / self->m20);
                     void* pane = self->m0C->m10->FindPaneByName(buf6, true);
                     if (pane) {
-                        f32 fgx = (f32)gx;
-                        f32 fgz = (f32)gz;
-                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                        reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                     } else {
                         nw4r::lyt::Pane* pic = 0;
                         void* texName = MakeIconTplName(16);
@@ -1339,9 +1280,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         if (tpl) {
                             pic = CLibLayout::createPicture(tpl);
                             pic->SetName(buf6);
-                            pic->SetSRTElement(0, (f32)gx);
-                            pic->SetSRTElement(1, (f32)gz);
-                            pic->SetSRTElement(2, zero);
+                            pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                             PaneSetVtxColorAll(pic, -1);
                             pic->SetVisible(true);
                         }
@@ -1409,11 +1348,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                         s32 gz = (s32)(dz / self->m20);
                         void* pane = self->m0C->m10->FindPaneByName(buf7, true);
                         if (pane) {
-                            f32 fgx = (f32)gx;
-                            f32 fgz = (f32)gz;
-                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                         } else {
                             s32 type2 = 0;
                             u32 arg2 = 0xFFFFFFFF;
@@ -1440,9 +1375,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (tpl) {
                                     pic = CLibLayout::createPicture(tpl);
                                     pic->SetName(buf7);
-                                    pic->SetSRTElement(0, (f32)gx);
-                                    pic->SetSRTElement(1, (f32)gz);
-                                    pic->SetSRTElement(2, zero);
+                                    pic->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                                     PaneSetVtxColorAll(pic, arg2);
                                     pic->SetVisible(true);
                                 }
@@ -1514,11 +1447,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                             sprintf(buf8, "pic_map_jump%d", o->m74);
                             void* pane = self->m0C->m10->FindPaneByName(buf8, true);
                             if (pane) {
-                                f32 fgx = (f32)gx;
-                                f32 fgz = (f32)gz;
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, fgx);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, fgz);
-                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                             } else {
                                 void* pic = 0;
                                 void* texName = MakeIconTplName(3);
@@ -1526,9 +1455,7 @@ void MiniMapUpdateMapIcons(MiniMapSelf* self) {
                                 if (tpl) {
                                     pic = CLibLayout::createPicture(tpl);
                                     ((nw4r::lyt::Pane*)pic)->SetName(buf8);
-                                    reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(0, (f32)gx);
-                                    reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(1, (f32)gz);
-                                    reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetSRTElement(2, zero);
+                                    reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
                                     PaneSetVtxColorAll((nw4r::lyt::Pane*)pic, -1);
                                     reinterpret_cast<nw4r::lyt::Pane*>(pic)->SetVisible(true);
                                 }
@@ -2275,13 +2202,7 @@ void MiniMapTable::BuildMarkerPanes(void* table, void* layout, f32 scale) {
         } else {
             pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
             pane->SetName(buf);
-            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, zero);
-            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, zero);
-            // Dead origin record (retail stores it to the frame).
-            pos.x = zero;
-            pos.y = zero;
-            pos.z = zero;
-            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+            pane->SetTranslate(nw4r::math::VEC3(zero, zero, zero));
             PaneSetVtxColorAll(pane, -1);            reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetVisible(true);
         }
         if (pane == 0) continue;
@@ -2358,14 +2279,7 @@ void MiniMapPlaceMarkers(void* self, u32 row) {
             nw4r::lyt::Pane* pane = table->field_100[0][j];
             s32 gx = -(s32)(diff.x / table->field_0C);
             s32 gz = (s32)(diff.z / table->field_0C);
-            pane->SetSRTElement(0, (f32)gx);
-            pane->SetSRTElement(1, (f32)gz);
-            // Dead position record (retail stores it to the frame at sp+0x14).
-            ml::CVec3 pos;
-            pos.x = (f32)gx;
-            pos.y = (f32)gz;
-            pos.z = 0.0f;
-            pane->SetSRTElement(2, 0.0f);
+            pane->SetTranslate(nw4r::math::VEC2((f32)gx, (f32)gz));
         }
     }
 }
@@ -2555,19 +2469,16 @@ void MiniMapUpdateGimmickRows(CMiniMapGimmickData* self) {
             }
         } else if (nw4r::math::VEC3LenSq(diff) > gridStep * gridStep) {
             // Row fell off the visible grid: hide its pane record and skip.
-            self->field_0x594_entries[i]->field_BB &= 0xFE;
+            self->field_0x594_entries[i]->SetVisible(false);
             continue;
         }
 
-        CMMMapEntry* entry = self->field_0x594_entries[i];
+        nw4r::lyt::Pane* entry = self->field_0x594_entries[i];
         s32 gx = (s32)(diff.x / self->field_0x08);
         s32 gz = (s32)(diff.z / self->field_0x08);
         f32 fgx = (f32)gx;
         f32 fgz = (f32)gz;
-        f32 zero = 0.0f;
-        entry->field_2C = fgx;
-        entry->field_30 = fgz;
-        entry->field_34 = zero;
+        entry->SetTranslate(nw4r::math::VEC2(fgx, fgz));
     }
 }
 // MiniMapRebuildGimmickPanes - rebuild the gimmick-view marker panes each frame. For every
@@ -2821,16 +2732,14 @@ void MiniMapRebuildGimmickPanes(void* self) {
             } else {
                 pane = (nw4r::lyt::Pane*)CLibLayout::createPicture(tpl);
                 pane->SetName(buf);
-                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(0, zero);
-                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(1, zero);
-                reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetSRTElement(2, zero);
+                pane->SetTranslate(nw4r::math::VEC2(zero, zero));
                 PaneSetVtxColorAll(pane, -1);
                 reinterpret_cast<nw4r::lyt::Pane*>(pane)->SetVisible(true);
             }
         }
         if (pane == NULL) continue;
         root->PrependChild(pane);
-        view->field_0x594_entries[cnt] = (CMMMapEntry*)pane;
+        view->field_0x594_entries[cnt] = pane;
         view->field_0x6A4 = cnt + 1;
     }
 

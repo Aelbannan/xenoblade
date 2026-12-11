@@ -160,11 +160,10 @@ struct UnkKizunaSelf59394 {
 };
 
 // tickLineState view: child at +0x0C (slot-14 callable), mode bytes at
-struct UnkKizunaObjSlot14;
 // 0x14/0x15/0x16, the line-state u16 at 0x26 and state byte at 0x34.
 struct UnkKizunaSelf58F9C {
     u8 _00[0x0C];
-    UnkKizunaObjSlot14* field0C; // 0x0C
+    nw4r::lyt::Layout* field0C;  // 0x0C
     u8 _10[0x14 - 0x10];
     u8 field14;                  // 0x14
     u8 field15;                  // 0x15
@@ -255,27 +254,9 @@ struct UnkKizunaSelf59228 {
 // tickCurAnim support types.
 // ---------------------------------------------------------------------------
 
-// Object with a virtual method at vtable slot 14 (+0x38) taking one int.
-// MWCC prepends two implicit slots, so callSlot14 is declared index 12.
-struct UnkKizunaObjSlot14 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void callSlot14(u32 a); // vtable slot 14 (+0x38)
-};
-
 struct UnkKizunaSelf57EE0 {
     u8 _00[0x08];
-    UnkKizunaObjSlot14* field8;        // 0x08
+    nw4r::lyt::Layout* field8;         // 0x08
     nw4r::lyt::AnimTransform* field0C; // 0x0C
     u8 field10;                        // 0x10
 };
@@ -330,37 +311,6 @@ struct UnkKizunaSelf57B6C {
 // ---------------------------------------------------------------------------
 // buildRadarLayout support types.
 // ---------------------------------------------------------------------------
-
-// Result of the slot-15 virtual; copyVEC2 source lives at +0x4C.
-struct UnkKizunaLCBRes57AFC {
-    u8 _00[0x4C];
-    f32 vec[2]; // 0x4C
-};
-
-// Object whose vfunc at vtable slot 15 (+0x3C) takes (const char*, u32) and
-// returns an UnkKizunaLCBRes57AFC*. Declared index 13.
-struct UnkKizunaObjSlot15 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual UnkKizunaLCBRes57AFC* slot15(const char* s, u32 n); // vtable slot 15 (+0x3C)
-};
-
-// Layout holder: the slot-15 object is at +0x10 of the layout pointer.
-struct UnkKizunaLayoutSub57AFC {
-    u8 _00[0x10];
-    UnkKizunaObjSlot15* field10; // 0x10
-};
 
 struct UnkKizunaSelfAFC {
     u8 _00[0x04];
@@ -667,40 +617,6 @@ struct UnkKizunaSelf9820 {
 struct UnkKizunaSelf59B18 {
     u8 _00[0x0C];
     nw4r::lyt::Layout* field0C; // 0x0C
-};
-
-// freeLinePanes's slot-15 result: a pane with a tag-context embedded at +0x10
-// driving the pane-name iteration, and a slot-15 virtual at +0x3C returning
-// child panes. MWCC prepends two implicit vtable slots, so slot15 is declared
-// index 13.
-struct UnkKizunaTagCtx59098 {
-    u8 _00[0x04];
-    const wchar_t* field4; // 0x04
-};
-
-struct UnkKizunaCtxPane59098 {
-    virtual void v0();
-    virtual void v1();
-    virtual void v2();
-    virtual void v3();
-    virtual void v4();
-    virtual void v5();
-    virtual void v6();
-    virtual void v7();
-    virtual void v8();
-    virtual void v9();
-    virtual void v10();
-    virtual void v11();
-    virtual void v12();
-    virtual nw4r::lyt::Pane* slot15(const char* s, u32 n); // vtable slot 15 (+0x3C)
-    u8 _04[0x10 - 0x04];
-    UnkKizunaTagCtx59098 ctx; // 0x10
-};
-
-// Object finalized via vtable slot 2 (+0x08) with a 1 flag (release/null
-// helpers and the freeLinePanes cleanup tail).
-struct UnkKizunaPaneFinalize {
-    virtual void target2(int a); // vtable slot 2 (+0x08)
 };
 
 // ---------------------------------------------------------------------------

@@ -99,11 +99,6 @@ void TalkWin_ClearFlag_BDD0() { gTalkWinLiveCount = 0; }
 //  - Retail holds `this` in r25 (_savegpr_25) and the tag processor in r29
 //    across the whole case-7 body; the decomp currently copies this into
 //    r29 first, shifting every later register assignment.
-//  - Every pane show/hide compiles to `lbz 0xbb; rlwinm r0,r0,0,24,30
-//    [; ori 1]; stb` - i.e. (old & 0x7F) [| 1]: bit 7 of the flag byte is
-//    ALWAYS cleared. That shape needs two merged bitfield writes on CTalkWinPane
-//    (a :7 field + a :1 field both assigned per site); plain `u8 mFlag |= 1`
-//    gives lbz/ori/stb without the mask.
 //  - Font binding order: retail loads GetRootPane() BEFORE calling
 //    getFontInfo(1, layout) (hoist into its own statement).
 //  - The literal pool base is materialised once into r30 before the
@@ -191,8 +186,8 @@ void CTalkWindow::Init() {
                       (const nw4r::ut::Font*)(reinterpret_cast<CTalkFontObj*>(fontObj)->getFontHandle()));
 
         // Prime the message-window pane and bind the four corner panes.
-        CTalkWinPane* paneB0 = reinterpret_cast<CTalkWinPane*>(
-            mLayout->GetRootPane()->FindPaneByName("txt_name", 1));
+        nw4r::lyt::TextBox* paneB0 =
+            static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_name", true));
         paneB0->FreeStringBuffer();
         paneB0->AllocStringBuffer(0x20);
 
@@ -206,12 +201,12 @@ void CTalkWindow::Init() {
         LayoutSetTextBoxFmtValue(mLayout, "txt_shadow_04", msg, 0);
 
         // Page-select pane: attach the tag processor and name the sub-panes.
-        CTalkWinPane* paneF1 = reinterpret_cast<CTalkWinPane*>(
-            mLayout->GetRootPane()->FindPaneByName("txt_mess00", 1));
+        nw4r::lyt::TextBox* paneF1 =
+            static_cast<nw4r::lyt::TextBox*>(mLayout->GetRootPane()->FindPaneByName("txt_mess00", true));
         paneF1->FreeStringBuffer();
         paneF1->AllocStringBuffer(0x400);
-        paneF1->mFlag |= 1;
-        paneF1->field_F8 = reinterpret_cast<u32>(mField5C);
+        paneF1->SetVisible(true);
+        paneF1->SetTagProcessor(reinterpret_cast<nw4r::ut::WideTagProcessor*>(mField5C));
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess01", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess02", "", 0);
         LayoutSetTextBoxFmtValue(mLayout, "txt_mess03", "", 0);
@@ -228,16 +223,16 @@ void CTalkWindow::Init() {
         layoutTalkPanes(this);
 
         // Hide the arrow panes, then reveal the active side.
-        reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-            FindPaneByName("pic_tail_over", 1))->mFlag &= ~1;
-        reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-            FindPaneByName("pic_tail_under", 1))->mFlag &= ~1;
+        mLayout->GetRootPane()->
+            FindPaneByName("pic_tail_over", true)->SetVisible(false);
+        mLayout->GetRootPane()->
+            FindPaneByName("pic_tail_under", true)->SetVisible(false);
         if (field_A1 != 0) {
-            reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                FindPaneByName("pic_tail_over", 1))->mFlag |= 1;
+            mLayout->GetRootPane()->
+                FindPaneByName("pic_tail_over", true)->SetVisible(true);
         } else {
-            reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                FindPaneByName("pic_tail_under", 1))->mFlag |= 1;
+            mLayout->GetRootPane()->
+                FindPaneByName("pic_tail_under", true)->SetVisible(true);
         }
 
         // Default animation set: intro anim active, page anims off.
@@ -255,10 +250,10 @@ void CTalkWindow::Init() {
 
         // Page-mode banner panes + the shared 'timg' page texture.
         u8 opt = tagProc->field_0x815;
-        reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-            FindPaneByName("win_n", 1))->mFlag |= 1;
-        reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-            FindPaneByName("win_a", 1))->mFlag &= ~1;
+        mLayout->GetRootPane()->
+            FindPaneByName("win_n", true)->SetVisible(true);
+        mLayout->GetRootPane()->
+            FindPaneByName("win_a", true)->SetVisible(false);
         void* res = CUICfManager_getArcResourceAccessor()->GetResource(
             0x74696d67, "mf70_cf00_twin_tail_n.tpl", 0);
         CUICfManager_getArcResourceAccessor()->GetResource(
@@ -270,35 +265,35 @@ void CTalkWindow::Init() {
         if (type != 0) {
             if ((opt & 0x4) != 0) {
                 if (field_A4 == 0) {
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("win_n", 1))->mFlag |= 1;
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("win_a", 1))->mFlag &= ~1;
+                    mLayout->GetRootPane()->
+                        FindPaneByName("win_n", true)->SetVisible(true);
+                    mLayout->GetRootPane()->
+                        FindPaneByName("win_a", true)->SetVisible(false);
                     res = CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_tail_n.tpl", 0);
                     CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_n.tpl", 0);
                     playUISound(0x29);
                 } else if (field_A4 == 1) {
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("win_n", 1))->mFlag &= ~1;
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("win_a", 1))->mFlag |= 1;
+                    mLayout->GetRootPane()->
+                        FindPaneByName("win_n", true)->SetVisible(false);
+                    mLayout->GetRootPane()->
+                        FindPaneByName("win_a", true)->SetVisible(true);
                     res = CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_tail_a.tpl", 0);
                     CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_line_a.tpl", 0);
                     gTalkWinPageModeFlag = 1;
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("pic_tail_over", 1))->mFlag &= ~1;
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("pic_tail_under", 1))->mFlag &= ~1;
+                    mLayout->GetRootPane()->
+                        FindPaneByName("pic_tail_over", true)->SetVisible(false);
+                    mLayout->GetRootPane()->
+                        FindPaneByName("pic_tail_under", true)->SetVisible(false);
                     playUISound(0x72);
                 } else if (field_A4 == 3) {
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("win_n", 1))->mFlag |= 1;
-                    reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                        FindPaneByName("win_a", 1))->mFlag &= ~1;
+                    mLayout->GetRootPane()->
+                        FindPaneByName("win_n", true)->SetVisible(true);
+                    mLayout->GetRootPane()->
+                        FindPaneByName("win_a", true)->SetVisible(false);
                     res = CUICfManager_getArcResourceAccessor()->GetResource(
                         0x74696d67, "mf70_cf00_twin_tail_t.tpl", 0);
                     CUICfManager_getArcResourceAccessor()->GetResource(
@@ -308,10 +303,10 @@ void CTalkWindow::Init() {
             }
             if ((opt & 0x1) != 0) {
                 gTalkWinPageModeFlag = 1;
-                reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                    FindPaneByName("pic_tail_over", 1))->mFlag &= ~1;
-                reinterpret_cast<CTalkWinPane*>(mLayout->GetRootPane()->
-                    FindPaneByName("pic_tail_under", 1))->mFlag &= ~1;
+                mLayout->GetRootPane()->
+                    FindPaneByName("pic_tail_over", true)->SetVisible(false);
+                mLayout->GetRootPane()->
+                    FindPaneByName("pic_tail_under", true)->SetVisible(false);
             }
             if ((opt & 0x2) != 0) {
                 field_A8 = tagProc->field_0x817;

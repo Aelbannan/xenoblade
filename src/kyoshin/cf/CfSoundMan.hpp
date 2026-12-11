@@ -94,12 +94,6 @@ namespace cf {
         /* 0x08 */ u32 field_0x08;
     };
 
-    // 4-byte wrapper owning an nw4r SoundHandle; deleting dtor
-    // (__dt__801C0374) detaches the handle before freeing.
-    struct CfSoundHandle {
-        /* 0x00 */ nw4r::snd::SoundHandle mHandle;
-    };
-
     // 12-byte position block returned by CfSoundActorSrc::getPosition
     // (vtable +0xAC). Copied word-wise into CfSoundSlot::field_0x08..0x10 by
     // the sound-slot starters (CfSoundMan_PlaySoundSimple / CfSoundMan_ReadSlotPosition).

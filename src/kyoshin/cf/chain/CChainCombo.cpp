@@ -55,33 +55,31 @@ void updateChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
 }
 
 void payoutChainCombo(cf::CChainCombo* self, cf::CfObjectActor* actor) {
-    if (self->mPending != 0) {
+    if (self->mPending) {
         // Slot +0x4C is CObjectParam_getSelfObjectId on the CfObjectMove
         // sub-object at actor+0x3E9C (same shape as CAIAction aiMoveBaseVt4C);
         // its id result resolves through findObjectById -> MapFx_ResolveOwner to
         // a CActorParam whose slot +0x184 is CActorParam_addSecondGauge.
         cf::CActorParam* vobj = (cf::CActorParam*)MapFx_ResolveOwner(findObjectById(
             ((cf::CObjectParam*)((u8*)actor + 0x3E9C))->CObjectParam_getSelfObjectId()));
-
-        if (vobj != nullptr) {
-            // Random selection from a 3-entry table based on probability thresholds.
-            int rand = ml::math::mtRand(100);
-            int value;
-            if (rand < 5) {
-                value = sChainComboPayoutValues[0];
-            } else if (rand < 25) {
-                value = sChainComboPayoutValues[1];
-            } else {
-                value = sChainComboPayoutValues[2];
-            }
-
-            // Slot +0x184 is CActorParam_addSecondGauge (takes the id).
-            vobj->CActorParam_addSecondGauge(value);
-            chainResolveMemberPtr(0xbf, (int)vobj);
+        if (vobj == nullptr) {
+            return;
         }
+
+        // Random selection from a 3-entry table based on probability thresholds.
+        int rand = ml::math::mtRand(100);
+        int value;
+        if (rand < 5) {
+            value = sChainComboPayoutValues[0];
+        } else if (rand < 25) {
+            value = sChainComboPayoutValues[1];
+        } else {
+            value = sChainComboPayoutValues[2];
+        }
+
+        // Slot +0x184 is CActorParam_addSecondGauge (takes the id).
+        vobj->CActorParam_addSecondGauge(value);
+        chainResolveMemberPtr(0xbf, (int)vobj);
     }
-    // The final store makes MWCC schedule the epilogue with the LR
-    // restore first (retail order).
-    bool* pending = &self->mPending;
-    *pending = false;
+    self->mPending = false;
 }

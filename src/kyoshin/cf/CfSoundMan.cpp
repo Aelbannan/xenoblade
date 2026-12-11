@@ -473,28 +473,6 @@ CfSoundSlot::CfSoundSlot() {
     field_0x2E = -1;
 }
 
-// Deleting destructor for the sound-slot record (retail symbol is
-// address-named, so this is a plain free function rather than a member dtor).
-void* __dt__801C0334(CfSoundSlot* _this, int flags) {
-    if (_this != NULL && flags > 0) {
-        operator delete(_this);
-    }
-    return _this;
-}
-
-// Deleting dtor for the 4-byte SoundHandle wrapper (retail symbol is
-// address-named, so a plain free function): detach any attached sound,
-// then free when requested.
-void* __dt__801C0374(CfSoundHandle* _this, int flags) {
-    if (_this != NULL) {
-        _this->mHandle.DetachSound();
-        if (flags > 0) {
-            operator delete(_this);
-        }
-    }
-    return _this;
-}
-
 // Writes the sound slot's current position into out (3 words) and reports
 // success. When the slot has an active voice handle (field_0x2C != 0 and a
 // sound-id buffer), the position comes from the voice source's vf73 query;

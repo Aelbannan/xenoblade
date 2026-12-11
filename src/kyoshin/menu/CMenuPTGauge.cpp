@@ -526,9 +526,9 @@ void PTGaugeTickDn(CMenuPTGauge* self) {
             self->mLayout->GetRootPane()->FindPaneByName(lbl_eu_805039C8 + 0xd8, true); // +0xd8 = gauge pane name
         if (pane != NULL) {
             nw4r::lyt::Size size;
-            size.height = pane->GetSize().height;
             // 128.0f scaled by cur / 300.0f.
             size.width = 128.0f * ((f32)cur / 300.0f);
+            size.height = pane->GetSize().height;
             pane->SetSize(size);
         }
     }

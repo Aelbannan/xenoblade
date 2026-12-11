@@ -15,7 +15,7 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 | extern "C" declarations (non-lbl_*, imports) | 2878 |
 | extern "C" definitions (forced names) | 1652 |
 | `self`/register-style params | 8041 |
-| `void*` (params + locals) | 5963 |
+| `void*` (params + locals) | 5961 |
 | raw pointer offset arithmetic | 1475 |
 | deref-through-cast arithmetic | 291 |
 | inline asm / `register` | 103 |
@@ -49,8 +49,8 @@ Derived faithfulness tier on top of acceptance (`tools/coop/clean_tier.py`): a f
 |---|---|---|
 | accepted | 11511 | 1403328 |
 | **clean** | 4206 | 537256 |
-| accepted but dirty | 3603 | 550844 |
-| accepted, body unlocated | 3702 | 315228 |
+| accepted but dirty | 3601 | 550696 |
+| accepted, body unlocated | 3704 | 315376 |
 
 - Clean TUs (every target clean): **70** / 665
 
@@ -59,7 +59,7 @@ Dirty accepted functions by smell family (a function can hit several):
 | metric | dirty functions |
 |---|---|
 | self | 2187 |
-| void* | 1341 |
+| void* | 1339 |
 | extC-def | 1033 |
 | extC-decl | 240 |
 | goto | 211 |
@@ -491,7 +491,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/CfResReloadImpl.cpp | 0 | 15 | 25 | 5 | 8 | 3 | 0 | 0 | 8 | 0 | 0 | 0 | 10 | 0 |
 | src/kyoshin/cf/CfResTboxImpl.cpp | 140 | 4 | 2 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CfScript.cpp | 15 | 19 | 2 | 15 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cf/CfSoundMan.cpp | 9 | 4 | 0 | 2 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 |
+| src/kyoshin/cf/CfSoundMan.cpp | 9 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 5 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/cf/CfTFile.cpp | 0 | 4 | 9 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/CtrlAct.cpp | 0 | 0 | 26 | 30 | 9 | 0 | 0 | 0 | 3 | 0 | 0 | 0 | 13 | 0 |
 | src/kyoshin/cf/CtrlEnemy.cpp | 0 | 0 | 5 | 10 | 5 | 0 | 0 | 0 | 34 | 0 | 0 | 0 | 5 | 0 |
@@ -4336,8 +4336,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "init_side_effect": 0,
   "ptr_sites": 2,
   "schedule_pragma": 0,
-  "view_total": 1,
-  "void_ptr": 2
+  "view_total": 1
  },
  "src/kyoshin/cf/CfTFile.cpp": {
   "asm_insn_shim": 0,

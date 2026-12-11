@@ -434,7 +434,8 @@ public:
     virtual void* p00(); virtual void* p01(); virtual void* p02(); virtual void* p03();
     virtual void* p04(); virtual void* p05(); virtual void* p06(); virtual void* p07();
     virtual void* p08(); virtual void* p09(); virtual void* p10(); virtual void* p11();
-    virtual void* p12(); virtual void* p13();
+    virtual void* p12();
+    virtual CfMovePosObj* findBone(const char* name); // index 13 -> vtable 0x3C
     virtual void* vf40();             // index 14 -> vtable 0x40
     virtual u32 vf44();               // index 15 -> vtable 0x44
 
@@ -868,6 +869,19 @@ void* simGetLeafActData(void* object);
 extern "C" void ScnRes_CopyEntryHead(void* a, int b);
 extern "C" void ScnRes_CopyEntryMid(void* a, int b);
 // (remaining helpers are declared by their owning headers)
+
+// Sound parameter handed to the +0x1C slot (CfObjectImplMove::driveMoveSounds):
+// play mode at +0xA (0 = plain, 1 = linked, 2 = relayed through the driver),
+// percent volume at +0xB, two sound ids, a range and an optional bone name.
+struct CfMoveSndParam {
+    u8 _00_09[0xa];
+    u8 mode;                      // 0x0a
+    u8 volume;                    // 0x0b (percent)
+    u16 relayId;                  // 0x0c
+    u16 soundId;                  // 0x0e
+    u16 range;                    // 0x10 (0 = default 30)
+    char boneName[1];             // 0x12 (NUL-terminated)
+};
 
 // Request parameter handed to the +0x18 slot (CfObjectImplMove::dispatchRequest and
 // the leaf overrides): mode byte at +0xA, an ASCII digit at +0x1C.

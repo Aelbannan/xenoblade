@@ -11,11 +11,11 @@ The three `*shim`/`side-effect` rows are **fakematch-candidate** families: sourc
 
 | metric | count |
 |---|---|
-| extern "C" (total lines) | 6900 |
-| extern "C" declarations (non-lbl_*, imports) | 2865 |
-| extern "C" definitions (forced names) | 1646 |
-| `self`/register-style params | 8015 |
-| `void*` (params + locals) | 5941 |
+| extern "C" (total lines) | 6902 |
+| extern "C" declarations (non-lbl_*, imports) | 2866 |
+| extern "C" definitions (forced names) | 1647 |
+| `self`/register-style params | 8016 |
+| `void*` (params + locals) | 5942 |
 | raw pointer offset arithmetic | 1467 |
 | deref-through-cast arithmetic | 288 |
 | inline asm / `register` | 103 |
@@ -396,7 +396,7 @@ Top TUs by view debt:
 | src/kyoshin/CItemBoxInfo.cpp | 11 | 0 | 1 | 162 | 45 | 41 | 0 | 0 | 2 | 0 | 0 | 0 | 78 | 0 |
 | src/kyoshin/CItemBoxLine.cpp | 13 | 0 | 13 | 19 | 2 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 2 | 0 |
 | src/kyoshin/CKizunaTalkList.cpp | 0 | 0 | 0 | 8 | 5 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 10 | 0 |
-| src/kyoshin/CKizunagram.cpp | 5 | 12 | 107 | 20 | 0 | 0 | 4 | 10 | 3 | 0 | 0 | 0 | 1 | 1 |
+| src/kyoshin/CKizunagram.cpp | 5 | 13 | 107 | 19 | 0 | 0 | 4 | 10 | 3 | 0 | 0 | 0 | 1 | 1 |
 | src/kyoshin/CLoad.cpp | 1 | 1 | 18 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/CMainMenu.cpp | 8 | 1 | 93 | 1 | 10 | 0 | 0 | 0 | 16 | 0 | 0 | 0 | 11 | 2 |
 | src/kyoshin/CMapSel.cpp | 0 | 0 | 0 | 4 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -554,7 +554,7 @@ Top TUs by view debt:
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_BREAK.cpp | 3 | 0 | 3 | 3 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cf/voice/cvsys/CVS_THREAD_VISION_TELL.cpp | 0 | 0 | 5 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplEne.cpp | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 7 | 0 | 0 | 0 | 0 | 0 |
-| src/kyoshin/cfsys/CfObjectImplMove.cpp | 1 | 0 | 0 | 23 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 7 | 0 |
+| src/kyoshin/cfsys/CfObjectImplMove.cpp | 2 | 0 | 1 | 25 | 3 | 0 | 0 | 0 | 9 | 0 | 0 | 0 | 7 | 0 |
 | src/kyoshin/cfsys/CfObjectImplObj.cpp | 1 | 1 | 2 | 3 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | src/kyoshin/cfsys/CfObjectImplPc.cpp | 2 | 0 | 0 | 14 | 13 | 0 | 0 | 0 | 59 | 0 | 0 | 0 | 19 | 0 |
 | src/kyoshin/cfsys/CfObjectImplWalker.cpp | 2 | 0 | 0 | 25 | 4 | 0 | 0 | 0 | 87 | 0 | 0 | 0 | 3 | 0 |
@@ -3360,7 +3360,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "asm_code": 4,
   "asm_insn_shim": 0,
   "extern_c_nonlbl_decl": 5,
-  "extern_c_nonlbl_def": 12,
+  "extern_c_nonlbl_def": 13,
   "goto_count": 3,
   "init_side_effect": 0,
   "ptr_sites": 1,
@@ -3368,7 +3368,7 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
   "rn_params": 10,
   "schedule_pragma": 0,
   "self_params": 107,
-  "void_ptr": 20
+  "void_ptr": 19
  },
  "src/kyoshin/CLoad.cpp": {
   "asm_insn_shim": 0,
@@ -4979,13 +4979,14 @@ TUs with any of the three fakematch-candidate families above. Each row is a cand
  },
  "src/kyoshin/cfsys/CfObjectImplMove.cpp": {
   "asm_insn_shim": 0,
-  "extern_c_nonlbl_decl": 1,
+  "extern_c_nonlbl_decl": 2,
   "goto_count": 9,
   "init_side_effect": 0,
   "ptr_arith": 3,
   "ptr_sites": 7,
   "schedule_pragma": 0,
-  "void_ptr": 23
+  "self_params": 1,
+  "void_ptr": 25
  },
  "src/kyoshin/cfsys/CfObjectImplNpc.cpp": {
   "asm_insn_shim": 0,

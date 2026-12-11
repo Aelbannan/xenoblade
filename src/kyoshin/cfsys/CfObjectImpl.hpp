@@ -128,7 +128,7 @@ public:
     virtual void onBattleEntry(void* src);
     virtual void driveRequest(void* src, CfMoveParam* param);
     virtual void dispatchRequest(void* src, CfMoveReqParam* param);
-    virtual void driveMoveSounds();
+    virtual void driveMoveSounds(void* src, CfMoveSndParam* param);
     virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);
     virtual void matchIdSetRegion(void* src, u32 region);
     virtual void driveTransition(void* src, u32 kind, u32 arg2, u32 chainId, u32 extra);

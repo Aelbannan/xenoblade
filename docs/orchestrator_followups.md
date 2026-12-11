@@ -1625,3 +1625,19 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   /tmp/xb/traces/lt_move.trace. The local `heap` per case keeps retail's
   getAllocHandle-before-volume order. An explicit `blocked` if/else-if chain gives
   retail's materialised r0 flag (a single-use inline helper is banned).
+
+## 2026-12-11 CfGimmickObject step handlers / driveMoveSounds residuals
+
+- CfGimmickObject: field_74 now has inline `isFlag/setFlag/clrFlag` accessors (CREvtModel recipe):
+  they reproduce retail's per-test field reload and replaced both `volatile` hacks. GimObjAdvanceStep,
+  GimObjDriveStepActivation, GimObjTickSpawnSteps and GimObjTickCountdownSteps are byte-correct when
+  GimObjUpdateStep is a real (non-inlined) function. Today it is an empty stub that MWCC auto-inlines,
+  so they unlock once GimObjUpdateStep is written. GimObjTickStepCountdown and GimObjTickCountdownSteps
+  also need the unit's .sdata2 literal-pool order (0.0f/30.0f relocs).
+  field_14A[3] was split into a separate `u16 field_150` (spawn countdown seed, separate bdat column).
+- CKizunagram tickKizLine: 100% bytes, but literals 0.0f/1.0f resolve to TU-local pool entries
+  instead of lbl_eu_80668828/34. The unit's .sdata2 pool still needs reconstructing (label ban blocks new extern uses).
+- CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam*): real signature + body (was empty
+  stub, slot +0x1C of IActParamEvent; renamed in all regions). 96.2% objdiff: retail lays out the
+  mode-1 body before mode-0 while comparing 2,0,1 (switch shape not yet found), plus f-register order
+  in the 0.01*vol*(1-fade) product.

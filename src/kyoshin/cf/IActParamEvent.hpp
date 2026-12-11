@@ -4,6 +4,7 @@ struct CModelDispParent;
 struct CfMoveParam;
 struct CfMoveReqParam;
 struct CfMoveCd460Arg;
+struct CfMoveSndParam;
 
 // Retail interface at the +4 base of CModelDispMakeCrystal / CModelDispEquip /
 // CModelDisp, and the primary base of the cf::CfObjectImpl* classes. Its RTTI
@@ -33,7 +34,7 @@ public:
     virtual void onBattleEntry(void* src);                               // +0x10
     virtual void driveRequest(void* src, CfMoveParam* param);            // +0x14
     virtual void dispatchRequest(void* src, CfMoveReqParam* param);      // +0x18
-    virtual void driveMoveSounds();                                      // +0x1C
+    virtual void driveMoveSounds(void* src, CfMoveSndParam* param);      // +0x1C
     virtual void triggerCamShake(void* src, CfMoveCd460Arg* param);      // +0x20
     virtual void matchIdSetRegion(void* src, u32 region);                // +0x24
     // Last slot is overridden by CModelDisp (dispatch chain) and

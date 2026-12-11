@@ -1869,7 +1869,29 @@ void tryKizIdle(u8* b) {
     b[0x38] = 0;
 }
 
-void tickKizLine(void* self) {}
+// Mode 6: hold the line marker at (+0x40, +0x44); once the +0x48 countdown
+// runs out, return to mode 3 and reset the marker and line panes.
+extern "C" void tickKizLine(UnkKizunaSelfC874* self) {
+    struct VecA { u32 a[3]; };
+    VecA v;
+    VecA tmp;
+    VecA* src = reinterpret_cast<VecA*>(code80135FDC_setVec3(
+        (nw4r::math::VEC3*)(reinterpret_cast<float*>(&tmp.a[0])), self->field40,
+        self->field44, 0.0f));
+    v = *src;
+    placeKizMarker(reinterpret_cast<UnkKizunaSelf59394*>(&self->sub68),
+                  reinterpret_cast<UnkKizunaVec3*>(&v));
+    self->field48 -= 1.0f;
+    if (self->field48 <= 0.0f) {
+        self->field39 = 3;
+        self->field3C = 1;
+        tickKizMarker(reinterpret_cast<UnkKizunaSelf5949C*>(&self->sub68));
+        self->field3A = 0;
+        setCurPanePhase(&self->subAC, 0);
+        refreshKizLineDisplay(&self->sub4C, self->field8E);
+        refreshKizEntryPanes(reinterpret_cast<UnkKizunaSelf9820*>(&self->sub68));
+    }
+}
 
 // If the sub-state at +0x68 reports active, scale the stored int bit patterns
 // at +0x80..0x88 down by the constant and publish the results. The u32 words
@@ -2234,7 +2256,7 @@ extern "C" void tickKizMain(UnkKizunaSelfC580* self) {
         tryKizIdle((u8*)self);
         break;
     case 6:
-        tickKizLine(self);
+        tickKizLine(reinterpret_cast<UnkKizunaSelfC874*>(self));
         break;
     }
     tickInfoMode(&self->sub4C);

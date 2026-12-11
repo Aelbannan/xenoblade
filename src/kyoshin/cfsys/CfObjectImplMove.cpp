@@ -946,7 +946,56 @@ void cf::CfObjectImplMove::dispatchRequest(void* src, CfMoveReqParam* param) {
     }
 }
 
-void cf::CfObjectImplMove::driveMoveSounds() {}
+extern "C" void CfObjectMove_relaySubB0Slot54(void* self, int a, int b, int c, float f1, float f2);
+
+// Sound trigger: when the event comes from the bound anim target (and no
+// presentation cooldown runs), play the parameter block's sound at the named
+// bone, at the actor, or relayed through the driver, scaled by the percent
+// volume and the scene's master fade.
+void cf::CfObjectImplMove::driveMoveSounds(void* src, CfMoveSndParam* param) {
+    CfObjectImplMoveSubObj* drv = mDriver;
+    if (src != drv->mSomeId) {
+        return;
+    }
+    if (sMoveImplEffectCooldown != 0) {
+        return;
+    }
+    f32 range = param->range;
+    if (0.0f == range) {
+        range = 30.0f;
+    }
+    CfMovePosObj* bone = nullptr;
+    if (param->boneName[0] != '\0' && drv->field_0x98 != 0) {
+        bone = ((CfMoveEvt98*)drv->field_0x98)->findBone(param->boneName);
+    }
+    u32 linked;
+    switch ((u32)param->mode) {
+    case 2: {
+        CfObjectMove_relaySubB0Slot54(mDriver, param->soundId, param->relayId, 0,
+            0.01f * param->volume * (1.0f - ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3]), range);
+        return;
+    }
+    case 1:
+        linked = 1;
+        break;
+    case 0:
+        linked = 0;
+        break;
+    default:
+        return;
+    }
+    if (bone != nullptr) {
+        ml::CVec3 pos(bone->field_0xC, bone->field_0x1C, bone->field_0x2C);
+        f32 fade = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
+        CfSoundMan_PlayLinkedParam(linked, param->soundId, (u32)&pos,
+            0.01f * param->volume * (1.0f - fade), range);
+    } else {
+        u8* handle = (u8*)mDriver->field_0x74;
+        f32 fade = ((f32*)Scn_QueryUnk80State((CScn*)gmScene))[3];
+        CfSoundMan_PlayActorParam(linked, param->soundId, handle,
+            0.01f * param->volume * (1.0f - fade), range);
+    }
+}
 
 // Camera-shake trigger: when the bound move event object exists, measure the
 // distance between the actor's target position and the scene pose position;

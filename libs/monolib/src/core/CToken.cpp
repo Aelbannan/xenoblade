@@ -141,10 +141,38 @@ void CToken::findTokenName(char* pOutBuffer, int bufferLen, const char* pName) {
 }
 
 char* CToken::extractWordAt(char* pInput, int tokenIndex) {
-    // Stub - not yet matched
-    return pInput;
+    // Copies the tokenIndex-th whitespace-separated word of pInput into the
+    // 0x100-byte buffer at +0x4 and returns it (empty when out of range).
+    int len = 0;
+    field_0x4[0] = '\0';
+    for (; tokenIndex >= 0; tokenIndex--) {
+        while (*pInput != '\0') {
+            if (*reinterpret_cast<u8*>(pInput) > 0x20) {
+                break;
+            }
+            pInput++;
+        }
+        if (*pInput == '\0') {
+            return reinterpret_cast<char*>(field_0x4);
+        }
+        while (static_cast<u8>(*pInput) > 0x20U) {
+            if (tokenIndex <= 0) {
+                field_0x4[len++] = *pInput++;
+            } else {
+                pInput++;
+            }
+            if (len >= 0x100) {
+                field_0x4[0xFF] = '\0';
+                return reinterpret_cast<char*>(field_0x4);
+            }
+        }
+        if (tokenIndex <= 0) {
+            field_0x4[len] = '\0';
+            return reinterpret_cast<char*>(field_0x4);
+        }
+    }
+    return reinterpret_cast<char*>(field_0x4);
 }
-
 bool CToken::matchKeyWords(const char* pInput, const char* mode) {
     // Stub - not yet matched
     return false;

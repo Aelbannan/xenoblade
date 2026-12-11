@@ -641,9 +641,16 @@ struct UnkKizunaSelf57E58 {
 // kizCursorDir1/C904/C994 self: mode byte at +0x3A, sub-objects at +0x4C /
 // +0x68 / +0xAC, and a u16 counter at +0x8E.
 struct UnkKizunaSelfC874 {
-    u8 _00[0x3A];
+    u8 _00[0x39];
+    u8 field39;                   // 0x39 mode byte
     u8 field3A;                   // 0x3A
-    u8 _3B[0x4C - 0x3B];
+    u8 _3B;
+    u8 field3C;                   // 0x3C
+    u8 _3D[0x40 - 0x3D];
+    f32 field40;                  // 0x40 line marker x
+    f32 field44;                  // 0x44 line marker y
+    f32 field48;                  // 0x48 line countdown
+
     UnkKizunaSelf57D90 sub4C;     // 0x4C
     u8 _58[0x68 - 0x58];
     UnkKizunaSelf57D90 sub68;     // 0x68
@@ -990,7 +997,7 @@ void tryKizMode2(UnkKizunaSelfC580* self);
 void tryKizMode3(UnkKizunaSelfC580* self);
 void tryKizMode5(u8* self);
 void tryKizIdle(u8* self);
-extern "C" void tickKizLine(void* self);
+extern "C" void tickKizLine(UnkKizunaSelfC874* self);
 
 // BDAT/layout-manager helpers (unmangled retail symbols).
 extern "C" u32 Bdat_GetMaxRow_B1EC(void* fp);              // BDAT row count

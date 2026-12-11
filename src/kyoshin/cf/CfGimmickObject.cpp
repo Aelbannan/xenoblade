@@ -140,7 +140,7 @@ extern "C" cf::CfGimmickObject* __ct__cf_CfGimmickObject(
 
     self->field_154 = ctorCol16(holder, &colBase[0xd3], row);
     self->field_165 = ctorCol8(holder, &colBase[0xdc], row);
-    self->field_14A[3] = ctorCol16(holder, &colBase[0xe7], row);
+    self->field_150 = ctorCol16(holder, &colBase[0xe7], row);
 
     // Per-area tables: the shared column-name slots get the slot digit
     // ('1'/'2') stamped in before each batch of eight columns is read.
@@ -309,10 +309,8 @@ cf::CfGimmickObject::~CfGimmickObject() {
 // sGateStateHandlers PMF table. Stop on a 0 return and run the cleanup hook.
 extern "C" void GimObjDriveStepMachine(cf::CfGimmickObject* self) {
     while (self->field_188 < 6) {
-        if ((self->field_74 & 0x80000) != 0)
-            // volatile read so the RMW re-loads field_74 (retail does not
-            // reuse the branch-test value).
-            *(volatile u32*)&self->field_74 |= 0x40000000;
+        if (self->isFlag(0x80000))
+            self->setFlag(0x40000000);
         if ((self->field_74 & 0x400) != 0) {
             if ((self->*cf::CfGimmickObject::sStepStateHandlers[self->field_188])() == 0)
                 break;
@@ -594,12 +592,9 @@ refresh:
     if (mode != 0) {
         f32 base = CTaskLOD::getLODDistance(lod);
         f32 v = CTaskLOD::getLODLevel(lod);
-        u32 w = self->field_74;
         self->field_178 = v - base;
-        // volatile read so MWCC re-loads field_74 here instead of reusing w
-        // (retail emits a fresh lwz after the branch).
-        if ((w & 0x20000000) != 0)
-            *(volatile u32*)&self->field_74 |= 0x40000000;
+        if (self->isFlag(0x20000000))
+            self->setFlag(0x40000000);
     } else {
         self->field_178 = CTaskLOD::getLODDistance(lod);
     }
@@ -1054,6 +1049,24 @@ done_reset:
 // decrement +0x170 by the scene allocator's frame delta and keep returning 1
 // sound for the old handle, refresh the handle via CfGimmick_PlaySoundAtPos and return 1.
 int GimObjTickStepCountdown(cf::CfGimmickObject* self) {
+    if (self->field_158 != 0) {
+        CfGimmick_SetGlobalFlag80000();
+        if (self->isFlag(0x4000)) {
+            self->field_170 -= Scn_GetFrameDelta(gmScene);
+            if (self->field_170 > 0.0f)
+                return 1;
+            self->clrFlag(0x4000);
+        } else {
+            self->setFlag(0x4000);
+            self->field_170 = 30.0f;
+            if (self->field_80 != 0xFFFF)
+                CfSoundMan_ApplySlotStop(1, self->field_80, 0xa);
+            self->field_80 = CfGimmick_PlaySoundAtPos(self->field_158, self->field_04);
+            if (gGimmickPartyFlags & 0x8)
+                self->setFlag(0x800000);
+            return 1;
+        }
+    }
     return 0;
 }
 
@@ -1104,17 +1117,46 @@ int cf::CfGimmickObject::GimObjStepDone() {
     return 1;
 }
 
+// Fire CPartsChange_FireIdEffect for the first three nonzero entries of the
+// +0x144 id table (GimObjRefreshStepState / GimObjTickSpawnSteps).
+
+static inline void fireTable144(cf::CfGimmickObject* o) {
+    for (int i = 0; i < 3; i++) {
+        u16 id = o->field_144[i];
+        if (id != 0)
+            CPartsChange_FireIdEffect(id);
+    }
+}
+
 // Busy-gate: an object flagged busy in field_74 (bit 12) with the global
 // busy bit (gmPauseFlags bit 5) set, or whose +0x14A table fails
 // GimObjScanIdTable, is NOT available (returns 0).
 int cf::CfGimmickObject::GimObjCheckStepBusy() {
-    return 0;
+    if (field_74 & 0x1000) {
+        if (gmPauseFlags & 0x20)
+            return 0;
+        if (GimObjScanIdTable(this, field_14A) == 0)
+            return 0;
+    }
+    return 1;
 }
 
 // Advance the +0x188 step counter (down while flagged busy, up otherwise,
 // clamped to 0..6), clearing the working bits on the way out.
 int cf::CfGimmickObject::GimObjAdvanceStep() {
-    return 0;
+    GimObjUpdateStep(this);
+    if (isFlag(0x08000000)) {
+        clrFlag(0x08000000);
+        field_188--;
+        if (field_188 < 0)
+            field_188 = 0;
+    } else {
+        field_188++;
+        if (field_188 > 6)
+            field_188 = 6;
+    }
+    clrFlag(0x400);
+    return 1;
 }
 
 // GimObjDriveStepActivation - per-frame step/activation driver (continuation of
@@ -1123,7 +1165,36 @@ int cf::CfGimmickObject::GimObjAdvanceStep() {
 // checks (GimObjDispatchStateRefresh / GimObjUpdateStep), sets the busy bits and advances
 // the +0x188 step counter (down while busy, up otherwise, clamped 0..6).
 int cf::CfGimmickObject::GimObjDriveStepActivation() {
-    return 0;
+    if (GimObjTickStepCountdown(this) != 0) {
+        if (field_C4 != 0)
+            CfGimmick_SetGlobalFlagC0002();
+        return 0;
+    }
+    if (field_15A != 0) {
+        field_17C = field_15A;
+        setFlag(0x20);
+    }
+    GimObjDispatchStateRefresh(this, field_162);
+    GimObjUpdateStep(this);
+    if (isFlag(0x100)) {
+        reinterpret_cast<cf::CfGimmick*>(this)->setGlobalFlag80AndValue(1, 1);
+        setFlag(0x500000);
+    }
+    u32 flags = field_74;
+    if ((flags & 0x200) && !(flags & 0x08000000) && (flags & 0x3F) != 0)
+        CfGimmick_SetGlobalFlag8();
+    if (isFlag(0x08000000)) {
+        clrFlag(0x08000000);
+        field_188--;
+        if (field_188 < 0)
+            field_188 = 0;
+    } else {
+        field_188++;
+        if (field_188 > 6)
+            field_188 = 6;
+    }
+    clrFlag(0x400);
+    return 1;
 }
 
 // GimObjTickCountdownSteps - per-frame gimmick update. The +0x15C value seeds a
@@ -1136,7 +1207,57 @@ int cf::CfGimmickObject::GimObjDriveStepActivation() {
 // busy flag is set, up otherwise, clamped 0..6); the 0x200/0x400/0x80/
 // 0x2000000 work flags are cleared on the way out.
 int cf::CfGimmickObject::GimObjTickCountdownSteps() {
-    return 0;
+    if (field_15C != 0) {
+        CfGimmick_SetGlobalFlag80000();
+        if (isFlag(0x80)) {
+            field_17C -= Scn_GetFrameDelta(gmScene);
+            if (field_17C > 0.0f) {
+                u32 flags = field_74;
+                if ((flags & 0x200) && !(flags & 0x08000000))
+                    CfGimmick_SetGlobalFlag8();
+                return 0;
+            }
+            field_17C = 0.0f;
+        } else {
+            field_17C = field_15C;
+            setFlag(0x80);
+            u32 flags = field_74;
+            if ((flags & 0x200) && !(flags & 0x08000000))
+                CfGimmick_SetGlobalFlag8();
+            return 0;
+        }
+    }
+    if ((field_66 & 0x20) && GimObjTickStepCountdown(this) != 0)
+        return 0;
+    GimObjDispatchStateRefresh(this, field_163);
+    if ((field_161 & 0x40) && (gGimmickPartyFlags & 0x4)) {
+        GimObjActivateStepRange(this, 0, 5);
+        clrFlag(0x02000480);
+        return 0;
+    }
+    GimObjUpdateStep(this);
+    if (isFlag(0x100)) {
+        reinterpret_cast<cf::CfGimmick*>(this)->setGlobalFlag80AndValue(0, 0);
+        if (gGimmickInitFlags != 0) {
+            CfSoundMan_ApplySlotStop(1, gGimmickInitFlags, 0xa);
+            gGimmickInitFlags = 0;
+        }
+    }
+    u32 flags = field_74;
+    if ((flags & 0x200) && !(flags & 0x08000000) && (flags & 0x3F) != 0)
+        CfGimmick_SetGlobalFlag8();
+    if (isFlag(0x08000000)) {
+        clrFlag(0x08000000);
+        field_188--;
+        if (field_188 < 0)
+            field_188 = 0;
+    } else {
+        field_188++;
+        if (field_188 > 6)
+            field_188 = 6;
+    }
+    clrFlag(0x02000480);
+    return 1;
 }
 
 // GimObjTickSpawnSteps - per-frame gimmick update (sibling of GimObjTickCountdownSteps). The
@@ -1147,7 +1268,53 @@ int cf::CfGimmickObject::GimObjTickCountdownSteps() {
 // set, up otherwise, clamped 0..6). The 0x200/0x400/0x8000/0x10000 work
 // flags are cleared on the way out.
 int cf::CfGimmickObject::GimObjTickSpawnSteps() {
-    return 0;
+    if (field_150 != 0) {
+        CfGimmick_SetGlobalFlag80000();
+        if (isFlag(0x200))
+            CfGimmick_SetGlobalFlag8();
+        if (isFlag(0x40)) {
+            if (--field_18E <= 0)
+                clrFlag(0x40);
+            else
+                return 0;
+        } else {
+            field_18E = (s16)field_150;
+            setFlag(0x40);
+            return 0;
+        }
+    }
+    if (CfGimmick_CheckStateFlag2CC8((void*)(u32)field_64) == 0) {
+        UIWin_BuildFlagBufRec(6, field_64, 0);
+        CItem_createBoxContents(field_64);
+    }
+    if (field_64 != 0 && !(field_66 & 0x20))
+        CfGimmick_TriggerSound2CC8(field_64, 1);
+    GimObjUpdateStep(this);
+    int result = 0;
+    if (isFlag(0x1000)) {
+        if (isFlag(0x08000000)) {
+            clrFlag(0x08000000);
+            field_188--;
+            if (field_188 < 0)
+                field_188 = 0;
+        } else {
+            field_188++;
+            if (field_188 > 6)
+                field_188 = 6;
+        }
+        result = 1;
+    } else if (field_15E == 1) {
+        if (field_161 & 0x80)
+            field_188 = 2;
+        else
+            field_188 = 0;
+        if (isFlag(0x800) && field_164 == 1)
+            fireTable144(this);
+    } else {
+        field_188 = 6;
+    }
+    clrFlag(0x18600);
+    return result;
 }
 
 // GimObjRefreshStepState - state refresh. Set the +0x188 step from the +0x15E mode
@@ -1155,24 +1322,25 @@ int cf::CfGimmickObject::GimObjTickSpawnSteps() {
 // id-table effects (CPartsChange_FireIdEffect) for the +0x14A / +0x144 entries when the
 // matching field_74 bits are raised, then clear the 0x80000000/0x400 work
 // flags and report "not busy".
-// GimObjRefreshStepState helpers: fire CPartsChange_FireIdEffect for the first three nonzero
-// entries of one of the gimmick's u16 id tables.
-static inline void fireTable14A(cf::CfGimmickObject* o) {
-    for (int i = 0; i < 3; i++) {
-        u16 id = o->field_14A[i];
-        if (id != 0)
-            CPartsChange_FireIdEffect(id);
-    }
-}
-
-static inline void fireTable144(cf::CfGimmickObject* o) {
-    for (int i = 0; i < 3; i++) {
-        u16 id = o->field_144[i];
-        if (id != 0)
-            CPartsChange_FireIdEffect(id);
-    }
-}
 int cf::CfGimmickObject::GimObjRefreshStepState() {
+    if (field_15E == 1) {
+        if (field_161 & 0x80)
+            field_188 = 2;
+        else
+            field_188 = 0;
+        if (field_74 & 0x1000) {
+            for (int i = 0; i < 3; i++) {
+                u16 id = field_14A[i];
+                if (id != 0)
+                    CPartsChange_FireIdEffect(id);
+            }
+        }
+        if ((field_74 & 0x800) && field_164 == 1)
+            fireTable144(this);
+    } else {
+        field_188 = 6;
+    }
+    field_74 &= ~0x80000400;
     return 0;
 }
 

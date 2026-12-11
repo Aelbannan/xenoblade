@@ -115,21 +115,14 @@ void cf::CREvtLight::vfunc_04() {}
 // this->mPos (0x3C), returns PSVECMag of the difference.
 // ============================================================================
 extern "C" f32 CREvtLight_DistToTarget(CREvtLightPose* self, cf::CfObject* target) {
-    // Get target position via CfObject vtable slot 0xAC (CfObject_getPosVector)
-    ml::CVec3* rawPos = target->CfObject_getPosVector();
-    nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(rawPos);
-
-    // diff = targetPos - thisPos via VEC3::operator- (paired-single block),
-    // then element-copied to a Vec for the magnitude call (retail stages
-    // the sub result through a temporary before PSVECMag). Plain Vec with
-    // no intermediate pointer, matching the accepted AngleState sibling;
-    // the unpinned &d lets the scheduler hoist it above the PS block.
-    nw4r::math::VEC3 tmp = *pos - *self->pos();
-    Vec d;
-    d.x = tmp.x;
-    d.y = tmp.y;
-    d.z = tmp.z;
-    return PSVECMag(&d);
+    nw4r::math::VEC3* pos = reinterpret_cast<nw4r::math::VEC3*>(target->CfObject_getPosVector());
+    nw4r::math::VEC3 diff = *pos - *self->pos();
+    nw4r::math::VEC3 mag;
+    Vec* pMag = mag;
+    pMag->x = diff.x;
+    pMag->y = diff.y;
+    pMag->z = diff.z;
+    return PSVECMag(pMag);
 }
 
 // ============================================================================

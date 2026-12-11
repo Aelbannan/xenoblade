@@ -967,33 +967,25 @@ void SysWinLog_ScanGrid(u8* self) {
 // and the segment stride is +0x24C (3 * 0xC4).
 // ---------------------------------------------------------------------------
 void SysWinLog_ScanSegmentSlots(u8* self) {
-    u8* r;
+    u8* p;
     u8* s;
-    int seg;
+    int k;
     int i;
-    int run;
-    u8* p = self + 0x3D4;
-    for (seg = 0; seg < 4; seg += 2) {
-        // Three identical run-scans (written as a 3-trip run loop; each scan
-        // walks 5 slots of stride 0x20 looking for a taken u16 at +0x24; a
-        // fully-free run makes the whole function return early).
-        r = p;
-        for (run = 0; run < 3; run++) {
-            s = r;
-            for (i = 0;; i++) {
-                if (i >= 5)
-                    return;
-                if (*(u16*)(s + 0x24) != 0)
-                    break;
-                s += 0x20;
-            }
-            r += 0xC4;
+    // Six 0xC4-byte rows of five 0x20-byte slots; any row with no taken slot
+    // (u16 at +0x24) aborts. MWCC unrolls the row loop by three.
+    p = self + 0x3D4;
+    for (k = 0; k < 6; k++) {
+        s = p;
+        for (i = 0;; i++) {
+            if (i >= 5)
+                return;
+            if (*(u16*)(s + 0x24) != 0)
+                break;
+            s += 0x20;
         }
-        p = r;
+        p += 0xC4;
     }
-    // seg == 4 at loop exit. Keeping this live-out use of seg is what makes
-    // MWCC retain retail's segment-counter update inside the bdnz loop.
-    SysWinLog_QueueEvent(0x4A + seg);
+    SysWinLog_QueueEvent(0x4E);
 }
 
 

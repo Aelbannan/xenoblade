@@ -186,137 +186,110 @@ u32 Tok_GetPrefix(const char* str) {
 }
 
 u32 Tok_ParseFile(const char* path) {
-    if (path == nullptr) return 0;
-
-    const char* filePtr = ml::CPathUtil::getFilePtrFromPath(path);
-    ml::FixStr<64> nameBuf;
-    nameBuf = filePtr;
-
-    int extLen = nameBuf.size();
-    int extOff;
-    if (extLen == 0) {
-        extOff = -1;
-    } else {
-        int dotLen = strlen(&lbl_eu_80661A40);
-        char* p = const_cast<char*>(nameBuf.c_str()) + 0x5F + extLen;
-        char* pEnd = const_cast<char*>(nameBuf.c_str()) + 0x5F;
-        while (p != pEnd) {
-            if (strncmp(p, &lbl_eu_80661A40, dotLen) == 0) {
-                extOff = (int)(p - nameBuf.mString);
-                goto found_ext;
-            }
-            p--;
-        }
-        extOff = -1;
-    }
-
-found_ext:
-    if (extOff + 1 > 1) {
-        if (extLen != 0) {
-            ml::FixStr<64> stripped;
-            if (extOff != -1) {
-                strncpy(stripped.mString, nameBuf.mString, extOff);
-                stripped.mString[extOff] = '\0';
-                stripped.mLength = strlen(stripped.mString);
-            }
-            nameBuf = stripped;
-        }
-    }
-
     u32 result = 0;
-    u8 firstChar = (u8)nameBuf[0];
-    u8 secondChar = (u8)nameBuf[1];
-    const FormatEntry* entry = &sTokFormatTable[1];
-    for (int i = 0; i < 0x1E; i++) {
-        if ((u8)entry->name[0] == firstChar && (u8)entry->name[1] == secondChar) {
-            u32 entryId = entry->id;
-            int remaining = nameBuf.mLength - 2;
-            const char* nameTail = &nameBuf.mString[2];
-            u8 fmtType = entry->formatType;
+    if (path == nullptr) {
+        return 0;
+    }
 
-            switch (fmtType) {
+    const char* file = ml::CPathUtil::getFilePtrFromPath(path);
+    ml::FixStr<64> name;
+    name = file;
+    int dot = name.rfind(&lbl_eu_80661A40, -1);
+    if (dot + 1 > 1u) {
+        name = ml::FixStr<64>(name, 0, dot);
+    }
+
+    for (u32 i = 1; i < 0x1F; i++) {
+        if (sTokFormatTable[i].name[0] == name[0] && sTokFormatTable[i].name[1] == name[1]) {
+            u32 id = sTokFormatTable[i].id;
+            int remaining = name.size() - 2;
+            const char* digits = &name.c_str()[2];
+            switch (sTokFormatTable[i].formatType) {
             case 0:
                 if (remaining >= 3) {
-                    int val;
-                    ParseDigitStr(nameTail, 3, &val);
-                    result = (entryId << 27) | (val << 20);
+                    int v;
+                    ParseDigitStr(digits, 3, &v);
+                    result = (id << 27) | (v << 20);
+                }
+                break;
+            case 8:
+                if (remaining >= 2) {
+                    int v;
+                    ParseDigitStr(digits, 2, &v);
+                    result = (id << 27) | (v << 20);
                 }
                 break;
             case 1:
-                if (remaining >= 2) {
-                    int val;
-                    ParseDigitStr(nameTail, 2, &val);
-                    result = (entryId << 27) | (val << 20);
-                }
-                break;
-            case 2:
                 if (remaining >= 6) {
-                    int val1, val2;
-                    ParseDigitStr(nameTail, 3, &val1);
-                    ParseDigitStr(nameTail + 3, 3, &val2);
-                    result = (entryId << 27) | (val1 << 20) | (val2 << 10);
-                }
-                break;
-            case 3:
-                if (remaining >= 6) {
-                    int val1, val2;
-                    ParseDigitStr(nameTail, 3, &val1);
-                    ParseDigitStr(nameTail + 3, 3, &val2);
-                    result = (entryId << 27) | (val1 << 10) | val2;
-                }
-                break;
-            case 4:
-                if (remaining >= 8) {
-                    int val1, val2, val3;
-                    ParseDigitStr(nameTail, 2, &val1);
-                    ParseDigitStr(nameTail + 2, 3, &val2);
-                    ParseDigitStr(nameTail + 5, 3, &val3);
-                    result = (entryId << 27) | (val1 << 20) | (val2 << 10) | val3;
+                    int v1, v2;
+                    ParseDigitStr(digits, 3, &v1);
+                    ParseDigitStr(digits + 3, 3, &v2);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }
                 break;
             case 5:
                 if (remaining >= 6) {
-                    int val1, val2, val3;
-                    ParseDigitStr(nameTail, 2, &val1);
-                    ParseDigitStr(nameTail + 2, 2, &val2);
-                    ParseDigitStr(nameTail + 4, 2, &val3);
-                    result = (entryId << 27) | (val1 << 20) | (val2 << 10) | val3;
+                    int v1, v2;
+                    ParseDigitStr(digits, 3, &v1);
+                    ParseDigitStr(digits + 3, 3, &v2);
+                    result = (id << 27) | (v1 << 10) | v2;
                 }
                 break;
             case 6:
+                if (remaining >= 8) {
+                    int v1, v2, v3;
+                    ParseDigitStr(digits, 2, &v1);
+                    ParseDigitStr(digits + 2, 3, &v2);
+                    ParseDigitStr(digits + 5, 3, &v3);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
+                }
+                break;
+            case 2:
+                if (remaining >= 6) {
+                    int v1, v2, v3;
+                    ParseDigitStr(digits, 2, &v1);
+                    ParseDigitStr(digits + 2, 2, &v2);
+                    ParseDigitStr(digits + 4, 2, &v3);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
+                }
+                break;
+            case 3:
                 if (remaining >= 5) {
-                    int val1, val2;
-                    ParseDigitStr(nameTail, 2, &val1);
-                    ParseDigitStr(nameTail + 2, 3, &val2);
-                    result = (entryId << 27) | (val1 << 20) | (val2 << 10);
+                    int v1, v2;
+                    ParseDigitStr(digits, 2, &v1);
+                    ParseDigitStr(digits + 2, 3, &v2);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10);
+                }
+                break;
+            case 4:
+                if (remaining >= 4) {
+                    int v1, v2;
+                    ParseDigitStr(digits, 2, &v1);
+                    ParseDigitStr(digits + 2, 2, &v2);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }
                 break;
             case 7:
-                if (remaining >= 4) {
-                    int val1, val2;
-                    ParseDigitStr(nameTail, 2, &val1);
-                    ParseDigitStr(nameTail + 2, 2, &val2);
-                    result = (entryId << 27) | (val1 << 20) | (val2 << 10);
-                }
-                break;
-            case 8:
                 if (remaining >= 6) {
-                    int val1, val2, val3;
-                    ParseDigitStr(nameTail, 2, &val1);
-                    ParseDigitStr(nameTail + 2, 2, &val2);
-                    ParseDigitStr(nameTail + 4, 2, &val3);
-                    result = (entryId << 27) | (val1 << 20) | (val2 << 10) | val3;
+                    int v1, v2, v3;
+                    ParseDigitStr(digits, 2, &v1);
+                    ParseDigitStr(digits + 2, 2, &v2);
+                    ParseDigitStr(digits + 4, 2, &v3);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10) | v3;
+                } else if (remaining >= 4) {
+                    int v1, v2;
+                    ParseDigitStr(digits, 2, &v1);
+                    ParseDigitStr(digits + 2, 2, &v2);
+                    result = (id << 27) | (v1 << 20) | (v2 << 10);
                 }
                 break;
             }
             break;
         }
-        entry++;
     }
 
     return result;
 }
-
 void sinit_800AABBC() {
     reinterpret_cast<ml::FixStr<64>*>(lbl_eu_80572C80)->clear();
 }

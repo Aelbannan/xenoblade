@@ -452,20 +452,16 @@ void CfMapEffectManager::releaseObject(CfObject* target) {
 
 // Push a clamped flash value to every active effect object.
 void CfMapEffectManager::pushFlash(float first, float second) {
-    float value = second;
     if (sInstance != 0) {
-        if (first > 0.0f) {
-            first = gMapEffectFlashScale;
-        }
+        float scl = first > 0.0f ? gMapEffectFlashScale : first;
         for (int i = 0; i < 0x24; i++) {
             CfObject* obj = sInstance->field_0x0C[i];
             if (obj != 0) {
-                setChildScl__(obj, first, value);
+                setChildScl__(obj, scl, second);
             }
         }
     }
 }
-
 void CfMapEffectManager::setGlobalFloat(float val) { gMapEffectFlashScale = val; }
 
 extern "C" void* MapFx_ResolveOwner(void* effectObj) {

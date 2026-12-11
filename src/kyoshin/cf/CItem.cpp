@@ -1027,25 +1027,19 @@ u16 sItemFamFlagTable[6] = {3, 5, 6, 7, 8, 0xB};
 
 // Enable/disable the family flag for kind v: set (or clear) bit (1<<v) in
 // the word at block+0x12108 when v matches one of the six u16 entries of
-// the sItemFamFlagTable table (t[0] via the lhzu-updated pointer, then
-// t[2..6] -- the first entry's post-increment skews the offsets by one).
+// sItemFamFlagTable. Clearing is unconditional.
 extern "C" void CItem_famFlag(u32 v, u32 set) {
     if (v < 1) return;
     if (v > 0xb) return;
     u32 bit = 1u << v;
     if (set != 0) {
-        const u16* p = sItemFamFlagTable;
-        if (v == *p++) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
-        if (v == p[1]) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
-        if (v == p[2]) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
-        if (v == p[3]) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
-        if (v == p[4]) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
-        if (v == p[5]) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
+        for (int i = 0; i < 6; i++) {
+            if (v == sItemFamFlagTable[i]) ((CItemBlockCounters*)spItemBlock)->mCount08 |= bit;
+        }
     } else {
         ((CItemBlockCounters*)spItemBlock)->mCount08 &= ~bit;
     }
 }
-
 // Set or clear the family flag for kind v: set (or clear) bit (1<<v) in the
 // word at block+0x1210C (kind 2) or the u16 at block+0x12114/0x12116/
 // 0x12118/0x1211A/0x1211C (kinds 4-8). Returns 1 when the operation changed

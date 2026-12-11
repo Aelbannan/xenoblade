@@ -186,73 +186,11 @@ struct CTagProcMsg {
     u8  pad_855[0x3];  // +0x855
 };
 
-/* Local view of the message text pane vtable (nw4r::lyt::TextBox layout):
- * MWCC emits 2 hidden leading slots, Pane's 27 declared virtuals fill
- * slots 2..28 (0x08..0x70), then the two TextBox-only slots used by
- * TagProcStartMessage: AllocStringBuffer at 0x74 and FreeStringBuffer at 0x78.
- * The real TextBox header cannot be included here (ut_Color.h clash). */
-struct CTalkTextBoxVtbl {
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2C();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual void v3C();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4C();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5C();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void v6C();
-    virtual void v70();        // +0x70 (Pane tail)
-    virtual void v74(u16 len); // +0x74 AllocStringBuffer(u16 len)
-    virtual void v78();        // +0x78 FreeStringBuffer()
-};
-
-/* Talk-pane view for TagProcBuildOpenText: extends the TextBox vtable view with
- * the +0x7C text-setter (next slot after FreeStringBuffer) and the data
- * fields the function touches (position VEC3 at +0x2C, VEC2 at +0x4C,
- * message-speed f32 at +0xF0). */
 /* 12-byte vector copied as an aggregate (MWCC emits lwz/stw pairs) by
  * TagProcRenderPage's pane-position shuffling. */
 struct TagVec3 {
     f32 v[3];
 };
-struct TalkPaneView : public CTalkTextBoxVtbl {
-    virtual void v7C(const u16* text, int flag);  // +0x7C
-    u8 pad_04[0x28];      // +0x04 (after vptr)
-    TagVec3 vec_2C;       // +0x2C
-    u8 pad_38[0x14];      // +0x38
-    f32 field_4C[2];      // +0x4C
-    u8 pad_54[0x84];      // +0x54
-    wchar_t* field_D8;    // +0xD8 message string pointer
-    u8 pad_E0[0x10];      // +0xE0
-    f32 field_F0;         // +0xF0
-};
-
-/* The tag dispatch table (retail .data 0x8052D478, 25 x 12B) and its ITagCode
- * handler hierarchy are file-local to CTagProcessor.cpp (anonymous namespace). */
-
-/* Text-pane view for TagProcStepSEMessage (SE message pump): only the 2-arg
- * SetText at +0x7C is called (next slot after FreeStringBuffer). */
-struct SeTalkPane : public CTalkTextBoxVtbl {
-    virtual void v7C(const u16* text, u16 flag);  // +0x7C SetText (2-arg)
-};
-
 /* Icon-flag tables copied to the stack by the icon-tag handlers
  * (retail .rodata:0x804FF608 / 0x804FF6E0, 0x1B x 8 bytes each; MWCC
  * emits the mtctr/bdnz copy loop for these sizes). */
@@ -261,93 +199,6 @@ struct TagFlagTable {
 };
 extern const TagFlagTable lbl_eu_804FF608;
 extern const TagFlagTable lbl_eu_804FF6E0;
-
-/* Text-pane view for TagProcStepMessage's message pane (`a`) and its context
- * node list (a->field_0C): the vtable slots called are the context-pane
- * factory (+0x3C, returns a per-name pane), string-buffer alloc/free
- * (+0x74/+0x78) and the 3-arg SetText at +0x7C. MWCC emits 2 hidden
- * leading slots, so 30 declared virtuals fill slots 0x08..0x7C. */
-struct TalkNamePane;
-struct TalkMsgPane {
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2C();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual TalkNamePane* v3C(const wchar_t* text, int flag);  // +0x3C
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4C();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5C();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void v6C();
-    virtual void v70();
-    virtual void v74(u16 len);               // +0x74 AllocStringBuffer
-    virtual void v78();                      // +0x78 FreeStringBuffer
-    virtual void v7C(const u16* text, u16 a, u16 b);  // +0x7C SetText
-    u8   pad_04[0x8];   // +0x04
-    TalkMsgPane* field_0C;  // +0x0C context node list
-    u8   pad_10[0x3C];  // +0x10
-    f32  field_4C[2];   // +0x4C
-    u8   pad_54[0x68];  // +0x54
-    u8*  field_BC;      // +0xBC current text
-};
-
-/* Per-name pane created by the context list's +0x3C factory: vtable slots
- * +0x74/+0x78/+0x7C are string-buffer alloc/free and the 2-arg SetText.
- * field_DC/field_E0 are the two text colors written by the name-list
- * highlight walks. */
-struct TalkNamePane {
-    virtual void v08();
-    virtual void v0C();
-    virtual void v10();
-    virtual void v14();
-    virtual void v18();
-    virtual void v1C();
-    virtual void v20();
-    virtual void v24();
-    virtual void v28();
-    virtual void v2C();
-    virtual void v30();
-    virtual void v34();
-    virtual void v38();
-    virtual void v3C();
-    virtual void v40();
-    virtual void v44();
-    virtual void v48();
-    virtual void v4C();
-    virtual void v50();
-    virtual void v54();
-    virtual void v58();
-    virtual void v5C();
-    virtual void v60();
-    virtual void v64();
-    virtual void v68();
-    virtual void v6C();
-    virtual void v70();
-    virtual void v74(u16 len);               // +0x74 AllocStringBuffer
-    virtual void v78();                      // +0x78 FreeStringBuffer
-    virtual void v7C(const u16* text, int flag);  // +0x7C SetText (2-arg)
-    u8   pad_04[0x48];  // +0x04
-    f32  field_4C[2];   // +0x4C
-    u8   pad_54[0x88];  // +0x54
-    nw4r::ut::Color field_DC;  // +0xDC
-    nw4r::ut::Color field_E0;  // +0xE0
-};
 
 /* Party-member object (TagProcStepMessage's r29->field_98): the +0x58 virtual
  * toggles the member's auto-follow/emphasis state (called with (this, on, 0)). */

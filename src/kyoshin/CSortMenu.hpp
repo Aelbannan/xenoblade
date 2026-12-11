@@ -17,22 +17,6 @@ struct PaneSizeRegion {
     f32 height;  // +0x50
 };
 
-// Interface view of the font object returned by CDeviceFont::getFontInfo.
-// Slot layout mirrors the retail vtable: destructor pair (+0x00/+0x04), six
-// reserved slots (+0x08..+0x1c), then the resource getter at +0x24. Declared
-// only (never defined here) so no vtable/RTTI is emitted into this TU.
-class CDeviceFontItf {
-public:
-    virtual ~CDeviceFontItf();
-    virtual void slot3();
-    virtual void slot4();
-    virtual void slot5();
-    virtual void slot6();
-    virtual void slot7();
-    virtual void slot8();
-    virtual u32 getResource();  // +0x24
-};
-
 /* Pop-up sort-order list (up to 32 entries, 5 visible rows) with its own
 layout archive and scroll bar. Receives the archive through
 IWorkEvent::OnFileEvent (retail __RTTI__9CSortMenu, IWorkEvent base list).

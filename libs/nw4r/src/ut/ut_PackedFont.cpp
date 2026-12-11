@@ -9,14 +9,12 @@
 #include <harness_catalog.h>
 #include <string.h>
 
+#include <nw4r/ut/ut_Font.h>
 #include <nw4r/ut/ut_binaryFileFormat.h>
 #include <nw4r/ut/ut_algorithm.h>
 
 #include <revolution/GX.h>
 #include <revolution/OS.h>
-
-extern unsigned char lbl_eu_8056B084[];
-
 // CX stream decompression. revolution/CX.h pulls in CXUncompression.h, whose
 // public header is missing its own API declarations in this tree (and is
 // outside this session's writable scope), so declare them with C linkage
@@ -29,71 +27,6 @@ void CXUncompressHuffman(const u8* src, u8* dst);
 
 namespace nw4r {
 namespace ut {
-
-enum FontEncoding {
-    FONT_ENCODING_UTF8,
-    FONT_ENCODING_UTF16,
-    FONT_ENCODING_SJIS,
-    FONT_ENCODING_CP1252,
-    FONT_ENCODING_MAX
-};
-
-struct CharWidths {
-    s8 left;        // at 0x0
-    u8 glyphWidth;  // at 0x1
-    s8 charWidth;   // at 0x2
-};
-
-struct Glyph {
-    void* pTexture;     // at 0x0
-    CharWidths widths;  // at 0x4
-    u8 height;          // at 0x7
-    u32 texFormat;      // at 0x8
-    u16 texWidth;       // at 0xC
-    u16 texHeight;      // at 0xE
-    u16 cellX;          // at 0x10
-    u16 cellY;          // at 0x12
-};
-
-// Call-side view of the retail Font vtable: 20 slots before GetEncoding
-// (offset 0x58). Used only for virtual dispatch - never constructed, so it
-// adds no vtable/vptr stores to this TU.
-class FontVTable {
-public:
-    virtual void slot00();
-    virtual void slot01();
-    virtual void slot02();
-    virtual void slot03();
-    virtual void slot04();
-    virtual void slot05();
-    virtual void slot06();
-    virtual void slot07();
-    virtual void slot08();
-    virtual void slot09();
-    virtual void slot10();
-    virtual void slot11();
-    virtual void slot12();
-    virtual void slot13();
-    virtual void slot14();
-    virtual void slot15();
-    virtual void slot16();
-    virtual void slot17();
-    virtual void slot18();
-    virtual void slot19();
-    virtual FontEncoding GetEncoding() const;
-};
-
-// Local flattened mirror of nw4r::ut::Font: vptr at +0x0, CharStrmReader
-// function pointer at +0x4. Only the member this TU calls is declared
-// (InitReaderFunc is defined in ut_Font.cpp).
-class Font {
-public:
-    void InitReaderFunc(FontEncoding encode);
-
-protected:
-    u32 field_0x0;  // vtable (at 0x0)
-    u32 field_0x4;  // CharStrmReader read func (at 0x4)
-};
 
 // Retail's SetResourceBuffer takes a top-level nw4r::ut::FontInformation
 // (same layout as ut_ResFontBase.h); defined here so call-site mangling
@@ -135,12 +68,32 @@ struct FontTextureGlyph {
 // ResFontBase resource state (mResource/mFontInfo at 0x10/0x14).
 class ResFontBase : public Font {
 public:
+    virtual ~ResFontBase();
+    virtual int GetWidth() const;
+    virtual int GetHeight() const;
+    virtual int GetAscent() const;
+    virtual int GetDescent() const;
+    virtual int GetBaselinePos() const;
+    virtual int GetCellHeight() const;
+    virtual int GetCellWidth() const;
+    virtual int GetMaxCharWidth() const;
+    virtual Type GetType() const;
+    virtual GXTexFmt GetTextureFormat() const;
+    virtual int GetLineFeed() const;
+    virtual CharWidths GetDefaultCharWidths() const;
+    virtual void SetDefaultCharWidths(const CharWidths& rWidths);
+    virtual bool SetAlternateChar(u16 ch);
+    virtual void SetLineFeed(int lf);
+    virtual int GetCharWidth(u16 ch) const;
+    virtual CharWidths GetCharWidths(u16 ch) const;
+    virtual void GetGlyph(Glyph* pGlyph, u16 ch) const;
+    virtual bool HasGlyph(u16 ch) const;
+    virtual FontEncoding GetEncoding() const;
+
     const CharWidths& GetCharWidthsFromIndex(u16 index) const;
     u16 GetGlyphIndex(u16 ch) const;
 
 protected:
-    u32 field_0x8;               // at 0x8
-    u32 field_0xC;               // at 0xC
     u32 mResource;               // at 0x10
     FontInformation* mFontInfo;  // at 0x14
     u16 mLastCharCode;           // at 0x18
@@ -150,8 +103,9 @@ protected:
 class ArchiveFontBase : public ResFontBase {
 public:
     ArchiveFontBase();
-    ~ArchiveFontBase();
-
+    virtual ~ArchiveFontBase();
+    virtual CharWidths GetCharWidths(u16 ch) const;
+    virtual bool HasGlyph(u16 ch) const;
     class CachedStreamReader;
     struct ConstructContext;
     struct FontGlyphGroupsAcs;
@@ -287,7 +241,7 @@ struct GlyphGroupsBlock {
 class PackedFont : public detail::ArchiveFontBase {
 public:
     PackedFont();
-    ~PackedFont();
+    virtual ~PackedFont();
 
     bool Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
                    const char* pName);
@@ -307,7 +261,7 @@ public:
     static u32 CalcCopySize(
         const detail::ArchiveFontBase::FontGlyphGroupsAcs& rGroups,
         const char* pName, int* pResult);
-    void GetGlyph(Glyph* pGlyph, u16 charCode) const;
+    virtual void GetGlyph(Glyph* pGlyph, u16 charCode) const;
 
     static int ConstructOpPrepairCopyPackedSheet(
         detail::ArchiveFontBase::ConstructContext* pCtx,
@@ -336,7 +290,6 @@ private:
 // (lbl_eu_8056B084), then the remaining fields zero.
 PackedFont::PackedFont() {
     field_0x28 = 0;
-    *(void**)this = (void*)lbl_eu_8056B084;
     field_0x2A = 0;
     field_0x2C = 0;
     field_0x30 = 0;
@@ -564,9 +517,7 @@ int PackedFont::StreamingConstruct(ConstructContext* pCtx, const void* pArchive,
             reinterpret_cast<u16*>(field_0x30)[i] = 0xFFFF;
         }
 
-        // Virtual GetEncoding() dispatch (slot 22 / offset 0x58) via the
-        // call-side vtable view.
-        InitReaderFunc(reinterpret_cast<const FontVTable*>(this)->GetEncoding());
+        InitReaderFunc(GetEncoding());
     }
     return status;
 }
@@ -840,7 +791,7 @@ void PackedFont::MakeGlyph(Glyph* pGlyph, u16 charCode, int charIndex) const {
     pGlyph->widths.charWidth = widths.charWidth;
 
     pGlyph->height = pSheet->cellHeight;
-    pGlyph->texFormat = pSheet->sheetFormat;
+    pGlyph->texFormat = static_cast<GXTexFmt>(pSheet->sheetFormat);
     pGlyph->texWidth = pSheet->sheetWidth;
     pGlyph->texHeight = pSheet->sheetHeight;
     pGlyph->cellX = (u16)(cellX + 1);

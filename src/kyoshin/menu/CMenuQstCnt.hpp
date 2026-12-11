@@ -19,22 +19,6 @@ namespace nw4r { namespace lyt {
 class CScn;
 
 // Mirror of the font object returned by CDeviceFont::getFontInfo. vtable
-// slot 0x24 (index 9) yields the u32 bound into the layout's font pane via
-// ApplyFontToTxtPanes. Never instantiated, so no vtable is emitted; a genuine
-// virtual call makes MWCC emit retail's r12 dispatch sequence
-// (CSimpleFontObj / CMenuPTGaugeFont scheme).
-class CMenuQstCntFont {
-public:
-    virtual ~CMenuQstCntFont();   // 0x00 (3 dtor slots)
-    virtual void vf0C();          // 0x0C
-    virtual void vf10();          // 0x10
-    virtual void vf14();          // 0x14
-    virtual void vf18();          // 0x18
-    virtual void vf1C();          // 0x1C
-    virtual void vf20();          // 0x20
-    virtual u32 getFontHandle();  // 0x24
-};
-
 // 8-byte quest entry record (used at 0x94 and 0x194 inside CMenuQstCnt).
 struct QstEntry {
     QstEntry(int a = 0, int b = 0, u8 c = 0, u8 d = 0, u8 e = 0);

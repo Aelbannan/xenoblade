@@ -292,20 +292,6 @@ public:
     virtual CSysWinSubResult* mAt30() = 0;  // index 10 -> vtable 0x30
 };
 
-// SysWinLog_BuildLayout font-object view: vtable slot 0x24 returns the font handle
-// handed to ApplyFontToTxtPanes (same shape as CTalkWindow's CTalkFontObj).
-class CSysWinFontObjView {
-public:
-    virtual void v00() = 0;  // 0x08
-    virtual void v01() = 0;  // 0x0C
-    virtual void v02() = 0;  // 0x10
-    virtual void v03() = 0;  // 0x14
-    virtual void v04() = 0;  // 0x18
-    virtual void v05() = 0;  // 0x1C
-    virtual void v06() = 0;  // 0x20
-    virtual u32 getFontHandle() = 0;  // index 7 -> 0x24
-};
-
 // SysWinLog_BuildLayout / SysWinLog_OpenContent root-pane view: a custom virtual at vtable
 // offset 0x3C (name + flag, returns the pane). The trailing region carries
 // the tag-processor pointer (+0xF8) and the texture size floats (+0x4C/+0x50).

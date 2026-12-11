@@ -64,18 +64,6 @@ struct CMenuGetItemPaneWord {
     u32 value;
 };
 
-class CMenuGetItemFontObject {
-public:
-    virtual void v08() = 0;
-    virtual void v0C() = 0;
-    virtual void v10() = 0;
-    virtual void v14() = 0;
-    virtual void v18() = 0;
-    virtual void v1C() = 0;
-    virtual void v20() = 0;
-    virtual u32 getPane() = 0;
-};
-
 class CMenuGetItemPaneExtra {
 public:
     virtual void v08() = 0;
@@ -261,9 +249,9 @@ void CMenuGetItemMulti::Init() {
     bindLayoutAnimTransform(mLayout, &mAnim, CUICfManager_getArcResourceAccessor(), "mf70_cf60_syswin09_in.brlan");
 
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    CMenuGetItemFontObject* fontObject = reinterpret_cast<CMenuGetItemFontObject*>(
+    IDeviceFontInfo* fontObject = static_cast<IDeviceFontInfo*>(
         CDeviceFont::getFontInfo(1, mLayout));
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontObject->getPane());
+    ApplyFontToTxtPanes(rootPane, fontObject->getFont());
 
     u32 font = (u32)CUICfManager_getPackedFont9C();
     if (font != 0) {

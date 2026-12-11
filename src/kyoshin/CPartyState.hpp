@@ -60,21 +60,6 @@ struct CPartyStateFiveFloats {
     float f[5];
 };
 
-// Abstract view of the object returned by CDeviceFont::getFontInfo; the
-// 8th user virtual (vtable+0x24) yields the u32 bound by ApplyFontToTxtPanes.
-// All-pure, never constructed directly.
-class FontHelper {
-public:
-    virtual void v0() = 0;
-    virtual void v1() = 0;
-    virtual void v2() = 0;
-    virtual void v3() = 0;
-    virtual void v4() = 0;
-    virtual void v5() = 0;
-    virtual void v6() = 0;
-    virtual u32 v7() = 0;  // vtable offset 0x24
-};
-
 // 7-byte seed blob copied from .sdata2 constants (word + halfword + byte),
 // mixed into the slot table by rebuildPartySelect.
 union PartyStateSeed {

@@ -33,21 +33,6 @@
 
 // Mirror of the font object returned by CDeviceFont::getFontInfo: vtable
 // slot 0x24 (index 9, no args) yields the u32 bound into the layout's font
-// pane via ApplyFontToTxtPanes. Never instantiated, so no vtable is emitted; a
-// genuine virtual call makes MWCC emit retail's r12 dispatch sequence
-// (CMenuQstCntFont / CMenuPTGaugeFont scheme).
-class CMenuKeyAssignFont {
-public:
-    virtual ~CMenuKeyAssignFont();  // 0x00 (3 dtor slots)
-    virtual void vf0C();            // 0x0C
-    virtual void vf10();            // 0x10
-    virtual void vf14();            // 0x14
-    virtual void vf18();            // 0x18
-    virtual void vf1C();            // 0x1C
-    virtual void vf20();            // 0x20
-    virtual u32 getFontHandle();    // 0x24
-};
-
 // Move's view of the arts-state object (MapFx_ResolveOwner result): sub-object at
 // +4 whose vtable slot 0x30 returns the actor-id word.
 struct CMenuKeyAssignActorSub {
@@ -155,10 +140,8 @@ void CMenuKeyAssign::Init() {
 
     // Bind the font: push the font object's pane back onto the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    void* fontObj = CDeviceFont::getFontInfo(1, mLayout);
-    u32 fontResult =
-        reinterpret_cast<CMenuKeyAssignFont*>(fontObj)->getFontHandle();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+    ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // Hide the button panes that are not yet active (shared helper).
     this->hideKeyAssignPanes();

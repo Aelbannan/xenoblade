@@ -195,8 +195,8 @@ struct CAIChDataView {
 
 // Imports used by aiJudgeAction
 long testActorStatus(void* p, void* out, u32 arg);
-extern "C" int canAIUseArts(void* party, u32 arg);
-extern "C" int lookupArtsParamById(void* artsSet, int idx);
+extern "C" int canAIUseArts(void* param, void* actor, int flags);
+extern "C" void* lookupArtsParamById(void* artsSet, int idx);
 int isPcEffectSlotActive(int idx);
 u16 getReloadParam0(void);   // canonical u16 form (chapter/episode getter)
 #include "kyoshin/cf/CtrlRemoteApi.hpp"

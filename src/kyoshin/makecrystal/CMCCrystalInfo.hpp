@@ -41,22 +41,6 @@ struct CrystalItemBuf {
 // Item-impl virtual interface returned by CItem_initItemImplInstances (owner).
 #include "kyoshin/cf/CItemImpl.hpp"
 
-// View into the object returned by CDeviceFont::getFontInfo: vtable+0x24
-// (declared index 7, no args) yields the u32 passed to ApplyFontToTxtPanes.
-// All-pure so no vtable is emitted; a genuine virtual call makes MWCC emit
-// the retail lwz r12 dispatch sequence.
-class __declspec(novtable) CMCCrystalInfoFontView {
-public:
-    virtual void vf0() = 0; // index 0 -> +0x08
-    virtual void vf1() = 0; // index 1 -> +0x0C
-    virtual void vf2() = 0; // index 2 -> +0x10
-    virtual void vf3() = 0; // index 3 -> +0x14
-    virtual void vf4() = 0; // index 4 -> +0x18
-    virtual void vf5() = 0; // index 5 -> +0x1C
-    virtual void vf6() = 0; // index 6 -> +0x20
-    virtual u32 vf7() = 0;  // index 7 -> +0x24
-};
-
 /* Crystal info for the makecrystal UI. Manages crystal information display
    state. Inherits from IWorkEvent for file-load callbacks. */
 class CMCCrystalInfo : public IWorkEvent {

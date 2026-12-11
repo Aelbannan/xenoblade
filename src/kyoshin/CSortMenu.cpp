@@ -347,7 +347,7 @@ bool CSortMenu::OnFileEvent(CEventFile* pEventFile) {
                                 "mf00_reg00_sort_info_in.brlan");
 
         ApplyFontToTxtPanes(mpLayout->GetRootPane(),
-                            (const nw4r::ut::Font*)(((CDeviceFontItf*)CDeviceFont::getFontInfo(1, mpLayout))->getResource()));
+                            static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mpLayout))->getFont());
 
         mpLayout->SetAnimationEnable(mpAnimTrans1, false);
         mpLayout->SetAnimationEnable(mpAnimTrans0, true);

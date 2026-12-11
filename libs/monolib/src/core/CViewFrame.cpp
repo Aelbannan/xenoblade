@@ -738,15 +738,15 @@ void CViewFrame_ComputeContentRect(
         out->mSize.x = (s16)(out->mSize.x + (s16)(border * 2));
     }
 
-    expand = 0;
-    view = frame->mOwner;
-    if ((view->unk27C & 2) != 0) {
-        u32 mode = view->unk278;
+    int expand2 = 0;
+    CView* view2 = frame->mOwner;
+    if ((view2->unk27C & 2) != 0) {
+        u32 mode = view2->unk278;
         if ((mode & 1) == 0 && (mode & 2) == 0) {
-            expand = 1;
+            expand2 = 1;
         }
     }
-    if (expand != 0) {
+    if (expand2 != 0) {
         s16 border = frame->mBorder;
         out->mSize.y = (s16)(out->mSize.y + (s16)(border * 3 + 0x16));
     } else {

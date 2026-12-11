@@ -86,7 +86,7 @@ namespace cf {
     }
 }
 
-extern "C" int getArtsSlotByFlatIdx(const cf::CArtsSet* set, int index) {
+extern "C" int getArtsSlotByFlatIdx(const void* set, int index) {
     int row = index / 8;
     int col = index % 8;
     const char* p = reinterpret_cast<const char*>(set);
@@ -156,7 +156,7 @@ extern "C" cf::CArtsParam* getArtsParamAtCnt(cf::CArtsSet* set, unsigned int ind
 // __sinit): the record lookupArtsParamById returns when no id matches.
 cf::CArtsParam lbl_eu_80573D88;
 
-extern "C" cf::CArtsParam* lookupArtsParamById(cf::CArtsSet* self, int id) {
+extern "C" void* lookupArtsParamById(void* self, int id) {
     unsigned char* outer = reinterpret_cast<unsigned char*>(self);
     unsigned char* inner;
     int row = 0;
@@ -213,9 +213,8 @@ void cf::CAttackSet::resetAttackSetArts() {
 
 // C-ABI accessor (retail symbol is unmangled): returns the attack-param
 // record at base + index*0x88 + 0x10.
-extern "C" cf::CAttackParam* getAtkParam(cf::CAttackSet* set, int index) {
-    return reinterpret_cast<cf::CAttackParam*>(
-        reinterpret_cast<char*>(set) + index * 0x88 + 0x10);
+extern "C" void* getAtkParam(void* set, int index) {
+    return reinterpret_cast<char*>(set) + index * 0x88 + 0x10;
 }
 
 
@@ -385,8 +384,8 @@ extern int ColiQuerySpecDispatch(void* self, void* src, int a, int b);
 // ---------------------------------------------------------------------------
 int checkArtsFull(void* param, void* actor, int flags) {
     cf::CArtsParam* p = (cf::CArtsParam*)param;            // r24
-    cf::CArtsParamActor* a = (cf::CArtsParamActor*)actor;  // r25
-    cf::CArtsParamActor* obj = (cf::CArtsParamActor*)a->v38();                   // r30
+    cf::CfObjectActor* a = (cf::CfObjectActor*)actor;  // r25
+    cf::CfObjectActor* obj = (cf::CfObjectActor*)a->CBattleState_callOwnerObject(); // r30
     int result = 0;                                        // r31
     if (p->unk20 == 0) return 1;
     if (a == 0) return 0xfff;
@@ -412,8 +411,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf8) == 0 &&
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0xf) == 0 &&
                 ((cf::CActorParam*)a)->CBattleState_isStatusActive(0x10) == 0) {
-                u32 val = *(u32*)a->field_04->f30();
-                if (testActorStatus(a, (int*)&val, 0x18) == 0 && a->v173() != 0) {
+                u32 val = *(u32*)reinterpret_cast<cf::CObjectState*>(a->CActorState::unk4)->getStateData();
+                if (testActorStatus(a, (int*)&val, 0x18) == 0 && a->CActorParam_isBattleLocked() != 0) {
                     result |= 0x80;
                 }
             } else {
@@ -424,8 +423,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
 
     // Gate: arts-hold flag (0x20) - target / battle-state checks.
     if (!(flags & 0x20)) {
-        if (obj->field_3F00 & 2) {
-            if (obj->field_3F28 == 7) {
+        if (obj->unk64 & 2) {
+            if (obj->unk8C_3 == 7) {
                 if ((p->unk78 & 1) && p->unk77 == 0x10) {
                     if (hasAnyActiveSlot() == 0) {
                         result |= 0x80;
@@ -435,7 +434,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             result |= 0x20;
                         } else {
                             for (int i = 1; i < 8; i++) {
-                                u8* rec = (u8*)obj->v156() + 0x8f8 + i * 0x8c;
+                                u8* rec = (u8*)obj->CActorParam_getArtsSetBlock() + 0x8f8 + i * 0x8c;
                                 if (chain == *(u16*)(rec + 0x40)) {
                                     result |= checkArtsFull(rec, obj, -0x21);
                                     break;
@@ -455,11 +454,11 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         f32 f27 = 0.0f;
                         CfEnumListHolder holder;
                         f30 = (f32)p->unk64 * ml::deg2rad;
-                        int idx = (obj->field_3F00 & 2) ? 0 : 4;
+                        int idx = (obj->unk64 & 2) ? 0 : 4;
                         int tblWord = *(u32*)((const u8*)sArtsSelectFlags + 4 + p->unk5C * 8 + idx);
-                        if (obj->v163() != 0) {
+                        if (obj->CActorParam_UnkVirtualFunc128() != 0) {
                             int sv;
-                            if (IdTable_GetSum(obj->v163(), 0x77, &sv) != 0) {
+                            if (IdTable_GetSum(obj->CActorParam_UnkVirtualFunc128(), 0x77, &sv) != 0) {
                                 if (p->unk78 & 2) {
                                     if (f31 <= 15.0f) {
                                         f31 += (f32)(s32)sv;
@@ -480,21 +479,21 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             f31 *= 2.0f;
                         }
                         if (!(p->unk78 & 2)) {
-                            f31 = obj->v110()[0];
+                            f31 = ((f32*)obj->CActorParam_UnkVirtualFunc75())[0];
                         }
                         f32 vec70[3];
-                        CVoiceModelPos* vpos = obj->mSub.s73();
+                        CVoiceModelPos* vpos = (CVoiceModelPos*)obj->CfObject_getPosSample(0);
                         if (vpos != 0) {
                             vec70[0] = vpos->x;
                             vec70[1] = vpos->y;
                             vec70[2] = vpos->z;
                         } else {
-                            vec70[0] = ((f32*)obj->mSub.s41())[0];
-                            vec70[1] = ((f32*)obj->mSub.s41())[4];
-                            vec70[2] = ((f32*)obj->mSub.s41())[8];
+                            vec70[0] = ((f32*)obj->CfObject_getPosVector())[0];
+                            vec70[1] = ((f32*)obj->CfObject_getPosVector())[4];
+                            vec70[2] = ((f32*)obj->CfObject_getPosVector())[8];
                         }
-                        vec70[1] = vec70[1] - (vec70[1] - ((f32*)obj->mSub.s41())[4]) * 0.5f;
-                        f27 = vec70[1] - ((f32*)obj->mSub.s41())[4];
+                        vec70[1] = vec70[1] - (vec70[1] - ((f32*)obj->CfObject_getPosVector())[4]) * 0.5f;
+                        f27 = vec70[1] - ((f32*)obj->CfObject_getPosVector())[4];
                         if (f27 != 0.0f) {
                             f32 len2 = f27 * f27 + f31 * f31;
                             f31 = nw4r::math::FSqrt(f27 * f27 + f31 * f31);
@@ -502,14 +501,14 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         cf::CBattleManager* bm2 = cf::CBattleManager::getInstance();
                         u8 chainByte = ((u8*)bm2)[0x1AA];
                         if (1 <= chainByte && chainByte <= 0x18) {
-                            vec70[0] = ((f32*)obj->mSub.s41())[0];
-                            vec70[1] = ((f32*)obj->mSub.s41())[4];
-                            vec70[2] = ((f32*)obj->mSub.s41())[8];
+                            vec70[0] = ((f32*)obj->CfObject_getPosVector())[0];
+                            vec70[1] = ((f32*)obj->CfObject_getPosVector())[4];
+                            vec70[2] = ((f32*)obj->CfObject_getPosVector())[8];
                         }
                         int dmgKind = 8;
-                        if (!(obj->field_3F00 & 2)) dmgKind = 0;
-                        if (obj->field_3F00 & 4) {
-                            switch (obj->field_3F28) {
+                        if (!(obj->unk64 & 2)) dmgKind = 0;
+                        if (obj->unk64 & 4) {
+                            switch (obj->unk8C_3) {
                             case 0x8b3: case 0x8b4: case 0x8a0: case 0x6c5:
                             case 0x5f2: case 0x607: case 0x60b: case 0x11c:
                             case 0x9c5:
@@ -523,7 +522,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         case 1: {
                             void* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
-                            f32 f28 = obj->v364();
+                            f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
                             rebuildByDistanceCone(list, (ml::CVec3*)vec70, dmgKind, f31, f30, f28);
                             list = holder.get();
@@ -535,7 +534,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             startEnumObjects(list, tblWord, 0x1000);
                             list = holder.get();
                             __ct__800FB044(list, f31, vec70, 0);
-                            f32 f28 = obj->v364() + ml::pi;
+                            f32 f28 = obj->CfObjectActor_getAdjustedFacing() + ml::pi;
                             list = holder.get();
                             rebuildByDistanceCone(list, (ml::CVec3*)vec70, dmgKind, f31, f30, f28);
                             break;
@@ -543,7 +542,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         case 3: {
                             void* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
-                            f32 v1 = obj->v364();
+                            f32 v1 = obj->CfObjectActor_getAdjustedFacing();
                             f32 f28 = v1 + ml::pi * 0.5f;
                             f32 f29 = v1 - ml::pi * 0.5f;
                             list = holder.get();
@@ -563,7 +562,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             void* list = holder.get();
                             startEnumObjects(list, tblWord, 0x1000);
                             f32 f27b = (f32)p->unk64 / 100.0f;
-                            f32 f28 = obj->v364();
+                            f32 f28 = obj->CfObjectActor_getAdjustedFacing();
                             list = holder.get();
                             __ct__800FBA18(list, f31, f27b, f28, dmgKind);
                             list = holder.get();
@@ -575,7 +574,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                 void* list = holder.get();
                                 startEnumObjects(list, tblWord, 0x1000);
                             } else {
-                                void* idObj = obj->mSub.s17();
+                                void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
                                 void* list = holder.get();
                                 appendObjectById(list, (int)idObj);
                             }
@@ -593,7 +592,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                 void* list = holder.get();
                                 startEnumObjects(list, tblWord, 0x1000);
                             } else {
-                                void* idObj = obj->mSub.s17();
+                                void* idObj = (void*)obj->CObjectParam_getSelfObjectId();
                                 void* list = holder.get();
                                 appendObjectById(list, (int)idObj);
                             }
@@ -608,7 +607,7 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             base[0] = 0.0f;
                             base[1] = 1.0f;
                             base[2] = 0.0f;
-                            f32* off = (f32*)obj->mSub.s41();
+                            f32* off = (f32*)obj->CfObject_getPosVector();
                             f32 sum[3];
                             sum[0] = off[0] + base[0];
                             sum[1] = off[4] + base[4];
@@ -626,14 +625,14 @@ int checkArtsFull(void* param, void* actor, int flags) {
                             if (target != 0 && MapFx_ResolveOwner(target) != 0) {
                                 if (!(p->unk78 & 2)) {
                                     f32 f27b = nw4r::math::Atan2FIdx(
-                                        *(f32*)((u8*)target + 0x3e9c + 0x28 + 0x4) - ((f32*)obj->mSub.s41())[4],
-                                        *(f32*)((u8*)target + 0x3e9c + 0x28) - ((f32*)obj->mSub.s41())[0]) * 0.024543693f;
-                                    f27b -= obj->v363();
+                                        *(f32*)((u8*)target + 0x3e9c + 0x28 + 0x4) - ((f32*)obj->CfObject_getPosVector())[4],
+                                        *(f32*)((u8*)target + 0x3e9c + 0x28) - ((f32*)obj->CfObject_getPosVector())[0]) * 0.024543693f;
+                                    f27b -= obj->CfObject_getMoveHeadAngle();
                                     while (ml::pi <= f27b) f27b -= ml::tau;
                                     while (f27b < -ml::pi) f27b += ml::tau;
-                                    f32* tpos = (f32*)obj->mSub.s41();
+                                    f32* tpos = (f32*)obj->CfObject_getPosVector();
                                     if (ColiQuerySpecDispatch((u8*)target + 0x44a8, tpos, 0, 1) == 0) {
-                                        f32 lim = obj->v111()[0];
+                                        f32 lim = ((f32*)obj->CActorParam_getMoveRate())[0];
                                         if (-(lim * 0.5f) <= f27b && f27b <= lim * 0.5f) {
                                             // in range
                                         } else {
@@ -642,20 +641,20 @@ int checkArtsFull(void* param, void* actor, int flags) {
                                     }
                                 }
                                 if (p->unk5C == 0xb) {
-                                    if (target != obj && a->v173() == 0) validCount++;
+                                    if (target != obj && a->CActorParam_isBattleLocked() == 0) validCount++;
                                 } else if (p->unk5C == 3) {
-                                    if (a->v173() == 0) {
+                                    if (a->CActorParam_isBattleLocked() == 0) {
                                         reject = 1;
                                         validCount++;
                                     }
                                 } else {
-                                    if (obj->mSub.s17() == *(void**)((u8*)target + 0x3f10)) reject = 1;
+                                    if ((void*)obj->CObjectParam_getSelfObjectId() == *(void**)((u8*)target + 0x3f10)) reject = 1;
                                     validCount++;
                                 }
                             }
                             i++;
                         }
-                        if ((obj->field_3F00 & 4) && reject == 0 && p->unk5C != 0xb) {
+                        if ((obj->unk64 & 4) && reject == 0 && p->unk5C != 0xb) {
                             result |= 0x20;
                         }
                         if (validCount == 0) result |= 0x20;
@@ -675,24 +674,24 @@ int checkArtsFull(void* param, void* actor, int flags) {
     }
     // Gate: range flag (0x8).
     if (!(flags & 0x8)) {
-        if (((cf::CActorParam*)a)->CBattleState_isStatusActive(0x30) == 0 && 0.0f > a->v78()) {
+        if (a->CBattleState_isStatusActive(0x30) == 0 && 0.0f > a->CActorParam_UnkVirtualFunc43()) {
             result |= 0x8;
         }
     }
     // Gate: range flag (0x10).
     if (!(flags & 0x10)) {
-        if (((cf::CActorParam*)a)->CBattleState_isStatusActive(0x31) == 0) {
+        if (a->CBattleState_isStatusActive(0x31) == 0) {
             int dmg = (int)(s16)p->unk34;
-            if (dmg > 0 && (f32)dmg > a->v84()) {
+            if (dmg > 0 && (f32)dmg > a->CActorParam_getArtsGauge()) {
                 result |= 0x10;
             } else if (p->unk78 & 0x40) {
-                if (a->v84() < 10.0f) result |= 0x10;
+                if (a->CActorParam_getArtsGauge() < 10.0f) result |= 0x10;
             }
         }
     }
     // Battle-object sub-state gate (0x100).
-    if (obj->field_3F60 != 0 && getAnimEff(obj->field_3F60) != 0) {
-        int st = getAnimEff(obj->field_3F60);
+    if (obj->mTarget[0] != 0 && getAnimEff(obj->mTarget[0]) != 0) {
+        int st = getAnimEff(obj->mTarget[0]);
         if (p->unk78 & 2) {
             if (0x10 <= st && st <= 0x1f && st - 0x10 == (int)p->unk76) {
                 result |= 0x100;
@@ -704,10 +703,10 @@ int checkArtsFull(void* param, void* actor, int flags) {
 
     // Gate: arts-hold flag (0x200) - arts-id specific checks.
     if (!(flags & 0x200)) {
-        if ((obj->field_3F00 & 2) && obj->field_3F28 == 1) {
+        if ((obj->unk64 & 2) && obj->unk8C_3 == 1) {
             if (p->unk78 & 1) {
                 if (p->unk48 == 0xea) {
-                    if (a->v84() < 100.0f) result |= 0x80;
+                    if (a->CActorParam_getArtsGauge() < 100.0f) result |= 0x80;
                     int kind = CtrlRemote_TouchBitByArg(0x20);
                     if (kind > 0x108 && kind < 0x116 && (gmGlobalFlag42 & 0x1F000) != 0) {
                         result |= 0x80;
@@ -720,22 +719,22 @@ int checkArtsFull(void* param, void* actor, int flags) {
                         result |= 0x80;
                     }
                 } else {
-                    if (p->unk48 == 0x10d && a->v72() < 2.0f) result |= 0x80;
+                    if (p->unk48 == 0x10d && a->CActorParam_getHp() < 2.0f) result |= 0x80;
                 }
             }
         }
-        if ((obj->field_3F00 & 2) && obj->field_3F28 == 2) {
+        if ((obj->unk64 & 2) && obj->unk8C_3 == 2) {
             if (p->unk48 == 0xff && *(u32*)((u8*)obj + 0x1530) == 0) result |= 0x80;
-            if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0xeb) != 0 && p->unk48 != 0xeb) result |= 0x80;
+            if (obj->CBattleState_isStatusActive(0xeb) != 0 && p->unk48 != 0xeb) result |= 0x80;
         }
-        if ((obj->field_3F00 & 2) && obj->field_3F28 == 5) {
-            int st = obj->field_3F60 ? *(u32*)((u8*)obj->field_3F60 + 0x374) : 0;
+        if ((obj->unk64 & 2) && obj->unk8C_3 == 5) {
+            int st = obj->mTarget[0] ? *(u32*)((u8*)obj->mTarget[0] + 0x374) : 0;
             if (st == 0xe) result |= 0x80;
-            int st2 = obj->field_3F60 ? *(u32*)((u8*)obj->field_3F60 + 0x374) : 0;
+            int st2 = obj->mTarget[0] ? *(u32*)((u8*)obj->mTarget[0] + 0x374) : 0;
             if (st2 == 0xd) result |= 0x80;
-            if (a->v84() >= 100.0f) result |= 0x80;
+            if (a->CActorParam_getArtsGauge() >= 100.0f) result |= 0x80;
         }
-        if ((obj->field_3F00 & 2) && obj->field_3F28 == 6) {
+        if ((obj->unk64 & 2) && obj->unk8C_3 == 6) {
             if (p->unk48 == 0xf8) {
                 CfEnumListHolder holder2;
                 cf::CfObjEnumList* list = holder2.get();
@@ -743,9 +742,9 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 list = holder2.get();
                 if (list->mPtrCount <= 1) result |= 0x80;
             }
-            if (p->unk48 == 0x119 && obj->v192() < 3) result |= 0x80;
+            if (p->unk48 == 0x119 && obj->CActorParam_getStatusCount() < 3) result |= 0x80;
         }
-        if ((obj->field_3F00 & 2) && obj->field_3F28 == 7) {
+        if ((obj->unk64 & 2) && obj->unk8C_3 == 7) {
             if (p->unk78 & 1) {
                 u32 sv3;
                 if (testActorStatus(obj, (int*)&sv3, 0xb) != 0) result |= 0x80;
@@ -754,16 +753,16 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 if (p->unk3C == 4) {
                     if (getFirstFreeSlot() == -1) result |= 0x80;
                 } else if (p->unk77 == 0xb) {
-                    if (a->v74() <= 0.2f) result |= 0x80;
+                    if (a->CActorParam_UnkVirtualFunc39() <= 0.2f) result |= 0x80;
                 } else if (0xe <= p->unk77 && p->unk77 <= 0xf) {
-                    if (((cf::CActorParam*)obj)->CBattleState_isStatusActive(0x10a) == 0) result |= 0x80;
+                    if (obj->CBattleState_isStatusActive(0x10a) == 0) result |= 0x80;
                 } else if (p->unk77 == 6) {
                     if (getEffectBankByte() == 0 || getFirstFreeSlot() == -1) {
                         result |= 0x80;
                     } else {
                         int chain2 = getEffectBankByte();
                         int found = 0;
-                        u8* base2 = (u8*)obj->v156();
+                        u8* base2 = (u8*)obj->CActorParam_getArtsSetBlock();
                         for (int row = 0; row < 2; row++) {
                             u8* rowp = base2 + row * 0x460;
                             for (int col = 0; col < 8; col++) {
@@ -778,8 +777,8 @@ int checkArtsFull(void* param, void* actor, int flags) {
                 }
             }
         }
-        if ((obj->field_3F00 & 2) && obj->field_3F28 == 8) {
-            if (p->unk77 == 0xf && obj->v192() != 4) result |= 0x80;
+        if ((obj->unk64 & 2) && obj->unk8C_3 == 8) {
+            if (p->unk77 == 0xf && obj->CActorParam_getStatusCount() != 4) result |= 0x80;
         }
     }
 

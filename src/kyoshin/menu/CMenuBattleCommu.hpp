@@ -11,6 +11,7 @@
 #include "monolib/work/IWorkEvent.hpp"
 #include "monolib/scn/IScnRender.hpp"
 #include "monolib/lib/UnkClass_8045F564.hpp"
+#include "monolib/device/CDeviceFont.hpp"
 
 class CScn;
 class CProcess;
@@ -44,20 +45,6 @@ public:
     virtual void vf30();              // +0x30
     virtual void vf34();              // +0x34
     virtual void Animate(u32 option = 0);           // +0x38
-};
-
-// Font-handle object returned by CDeviceFont::getFontInfo: vtable +0x24
-// yields the font handle passed to setLayoutTextBoxFont.
-class CBattleCommuFontObj {
-public:
-    virtual void vf08();              // +0x08
-    virtual void vf0C();              // +0x0C
-    virtual void vf10();              // +0x10
-    virtual void vf14();              // +0x14
-    virtual void vf18();              // +0x18
-    virtual void vf1C();              // +0x1C
-    virtual void vf20();              // +0x20
-    virtual u32 getFontHandle();      // +0x24
 };
 
 // Sub-object at actor2+0x04 (CObjectParam family): vtable +0x30 yields a
@@ -152,7 +139,7 @@ void* __dynamic_cast(void* src, long offset, const void* src_type,
 // Shared ARC resource accessor / message manager.
 // CDeviceFont font handle (retail called with a single argument; the second
 // layout parameter is left unset at this call site).
-CBattleCommuFontObj* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
+IDeviceFontInfo* getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(u32 arg);
 // Battle/party presence check (retail passes -1).
 }
 

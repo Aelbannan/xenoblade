@@ -93,22 +93,6 @@ struct CPlayAwardPaneUser {
     u32 field_F8;   // +0xF8
 };
 
-// View into the object returned by CDeviceFont::getFontInfo (cf.
-// CMenuBattleCommu.hpp): with MWCC's 2-entry vtable prefix the 8th virtual
-// lands at +0x24 and returns the font handle passed to ApplyFontToTxtPanes.
-// Never instantiated here, so no vtable is emitted.
-class CPlayAwardFontObj {
-public:
-    virtual void vf08();              // +0x08
-    virtual void vf0C();              // +0x0C
-    virtual void vf10();              // +0x10
-    virtual void vf14();              // +0x14
-    virtual void vf18();              // +0x18
-    virtual void vf1C();              // +0x1C
-    virtual void vf20();              // +0x20
-    virtual u32 getFontHandle();      // +0x24
-};
-
 // Object behind CPlayAwardList::field_0x2C: only observed uses are `delete`
 // through the virtual dtor (vtable +0x08) and passing the pointer bits as the
 // second award text attr (PlayAward_RefreshEntryPanes). Never constructed here, so the dtor

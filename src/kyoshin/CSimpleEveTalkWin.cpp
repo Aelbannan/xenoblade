@@ -79,11 +79,9 @@ void CSimpleEveTalkWin::Init() {
 
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    u8* fontObj =
-        (u8*)CDeviceFont::getFontInfo(1, mLayout);
-    u32 fontResult =
-        reinterpret_cast<CSimpleFontObj*>(fontObj)->getFontHandle();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    IDeviceFontInfo* fontObj =
+        static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+    ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // Co-op mode uses the 2P button texture.
     const char* texName;
@@ -315,11 +313,9 @@ void eveTalkWinSetReuseText(CSimpleEveTalkWin* owner,
 
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = owner->mLayout->GetRootPane();
-    u8* fontObj = (u8*)CDeviceFont::getFontInfo(
-        1, owner->mLayout);
-    u32 fontResult =
-        reinterpret_cast<CSimpleFontObj*>(fontObj)->getFontHandle();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(
+        CDeviceFont::getFontInfo(1, owner->mLayout));
+    ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // Start with the cursor animation disabled and the cursor at frame 1.
     owner->mLayout->SetAnimationEnable(owner->field_8C, 0);

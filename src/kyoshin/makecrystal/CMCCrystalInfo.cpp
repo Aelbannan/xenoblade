@@ -517,9 +517,9 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
 
         // Bind the loaded font's pane into the layout root.
         ApplyFontToTxtPanes(((nw4r::lyt::Layout*)mLayout)->GetRootPane(),
-            (const nw4r::ut::Font*)(reinterpret_cast<CMCCrystalInfoFontView*>(
+            static_cast<IDeviceFontInfo*>(
                 CDeviceFont::getFontInfo(1, (nw4r::lyt::Layout*)mLayout))
-                ->vf7()));
+                ->getFont());
 
         // If a character set is loaded, stamp every text pane with it.
         u8 i;

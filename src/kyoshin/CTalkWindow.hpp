@@ -176,20 +176,6 @@ public:
     f32 field_0x81C;                   // 0x81C case-0 scale
 };
 
-// getFontInfo(1, layout) result view: vtable+0x24 returns the font handle
-// handed to ApplyFontToTxtPanes.
-class CTalkFontObj {
-public:
-    virtual ~CTalkFontObj();           // 0x00 (dtor at 0x08)
-    virtual void v0C();                // 0x0C
-    virtual void v10();                // 0x10
-    virtual void v14();                // 0x14
-    virtual void v18();                // 0x18
-    virtual void v1C();                // 0x1C
-    virtual void v20();                // 0x20
-    virtual u32 getFontHandle();       // 0x24
-};
-
 // Opaque Scn_FindCamItem(scene, -1) pose block passed to CamMan_ProjectToScreen.
 struct CTalkWinPose;
 

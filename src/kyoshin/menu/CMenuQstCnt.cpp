@@ -117,10 +117,8 @@ void CMenuQstCnt::Init() {
 
     // Bind the font and hand the loaded font object over to the root pane.
     nw4r::lyt::Pane* rootPane = mLayout->GetRootPane();
-    u8* fontObj = (u8*)CDeviceFont::getFontInfo(1, mLayout);
-    u32 fontResult =
-        reinterpret_cast<CMenuQstCntFont*>(fontObj)->getFontHandle();
-    ApplyFontToTxtPanes(rootPane, (const nw4r::ut::Font*)fontResult);
+    IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+    ApplyFontToTxtPanes(rootPane, fontObj->getFont());
 
     // First three text fields are filled straight from the message table.
     setLayoutTextBoxFont(mLayout, "txt_value00", (u32)getPackedFont());

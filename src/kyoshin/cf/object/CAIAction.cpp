@@ -675,8 +675,8 @@ int aiJudgeAction(cf::CAIAction* self, const u8* e, cf::CAIActionSlot* out) {
             if (k > 0x27)
                 break;
             void* artsSet = ((cf::CActorParam*)party)->CActorParam_getArtsSet();
-            lookupArtsParamById(artsSet, k - 0x1C);
-            if (canAIUseArts(party, 0) == 0)
+            void* artsParam = lookupArtsParamById(artsSet, k - 0x1C);
+            if (canAIUseArts(artsParam, party, 0) == 0)
                 return 0;
             break;
         }

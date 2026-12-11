@@ -568,7 +568,7 @@ namespace cf {
         virtual void CActorParam_setMoveRate(float val);  //0x1BC
         // Retail setActorStatusSelect leaves a booleanized int in r4 into the bctr
         // (ocUnit.cpp); the CfObjectEne Fv impl ignores it.
-        virtual void CActorParam_UnkVirtualFunc75(int flag);  //0x1C0
+        virtual void* CActorParam_UnkVirtualFunc75(int flag = 0);  //0x1C0
         virtual void* CActorParam_getMoveRate();  //0x1C4
         virtual void CActorParam_UnkVirtualFunc77(float val);  //0x1C8
         virtual void CActorParam_UnkVirtualFunc78(float val);  //0x1CC

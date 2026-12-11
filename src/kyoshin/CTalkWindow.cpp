@@ -181,9 +181,8 @@ void CTalkWindow::Init() {
         bindLayoutAnimTransform(mLayout, &field_94, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadeout.brlan");
         bindLayoutAnimTransform(mLayout, &field_98, CUICfManager_getArcResourceAccessor(), "mf70_cf00_twin00_fadein.brlan");
 
-        void* fontObj = CDeviceFont::getFontInfo(1, mLayout);
-        ApplyFontToTxtPanes(mLayout->GetRootPane(),
-                      (const nw4r::ut::Font*)(reinterpret_cast<CTalkFontObj*>(fontObj)->getFontHandle()));
+        IDeviceFontInfo* fontObj = static_cast<IDeviceFontInfo*>(CDeviceFont::getFontInfo(1, mLayout));
+        ApplyFontToTxtPanes(mLayout->GetRootPane(), fontObj->getFont());
 
         // Prime the message-window pane and bind the four corner panes.
         nw4r::lyt::TextBox* paneB0 =

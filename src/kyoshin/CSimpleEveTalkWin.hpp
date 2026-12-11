@@ -111,20 +111,6 @@ struct CSimpleTalkFields {        // findObjectById(id) result data
     CSimpleTalkVoice* voice98;   // 0x98 voice sub-object
 };
 
-// getFontInfo(1, layout) result view: vtable+0x24 returns the font handle
-// handed to ApplyFontToTxtPanes (CDeviceFont/root-pane font binding).
-class CSimpleFontObj {
-public:
-    virtual ~CSimpleFontObj();    // 0x00 (dtor at 0x08)
-    virtual void v0C();           // 0x0C
-    virtual void v10();           // 0x10
-    virtual void v14();           // 0x14
-    virtual void v18();           // 0x18
-    virtual void v1C();           // 0x1C
-    virtual void v20();           // 0x20
-    virtual u32 getFontHandle();  // 0x24
-};
-
 #include "monolib/scn/CScn.hpp"
 
 #include "kyoshin/CTaskGame.hpp"

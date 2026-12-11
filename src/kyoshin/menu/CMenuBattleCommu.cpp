@@ -68,8 +68,8 @@ void CMenuBattleCommu::Init() {
     bindLayoutAnimTransform(reinterpret_cast<nw4r::lyt::Layout*>(mField74), &mField8C,
                   accessor, "mf71_battle95_communi_bright_out.brlan");
 
-    CBattleCommuFontObj* font = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1);
-    u32 fontHandle = font->getFontHandle();
+    IDeviceFontInfo* font = getFontInfo__11CDeviceFontFUlPQ34nw4r3lyt6Layout(1);
+    u32 fontHandle = reinterpret_cast<u32>(font->getFont());
 
     setLayoutTextBoxFont(reinterpret_cast<nw4r::lyt::Layout*>(mField74),
                   "txt_mess_l", fontHandle);

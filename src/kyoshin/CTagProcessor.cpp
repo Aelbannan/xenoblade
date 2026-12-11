@@ -663,7 +663,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                                         nw4r::lyt::Pane* b,
                                         nw4r::lyt::Pane* c) {
     CTagProcMsg* msg = (CTagProcMsg*)tag;
-    TalkMsgPane* pane = (TalkMsgPane*)a;
+    nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(a);
     // Big buffers first (highest frame addresses): the name display uses the
     // 0x480 combined-string buffer and the 0x1C0 per-name rows; the push
     // cases share the 0x280 output buffer.
@@ -735,7 +735,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
             outbuf[1] = 0;
             u16 p = msg->field_810;
             msg->field_810 = p + 1;
-            pane->v7C(outbuf, msg->field_820, p);
+            pane->SetString((const wchar_t*)outbuf, msg->field_820);
             msg->field_820 += 1;
             goto finish;
         }
@@ -817,7 +817,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                 outbuf[2 + count] = 0;
                 u16 adv = (u16)(count + 2);
                 msg->field_810 += adv;
-                pane->v7C(outbuf, msg->field_820, adv);
+                pane->SetString((const wchar_t*)outbuf, msg->field_820);
                 msg->field_820 += adv;
                 return -1;
             }
@@ -831,7 +831,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                 outbuf[2] = d1;
                 outbuf[3] = 0;
                 msg->field_810 += 3;
-                pane->v7C(outbuf, msg->field_820, d1);
+                pane->SetString((const wchar_t*)outbuf, msg->field_820);
                 msg->field_820 += 3;
                 return -1;
             }
@@ -949,7 +949,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                 outbuf[1] = 0;
                 u16 p = msg->field_810;
                 msg->field_810 = p + 1;
-                pane->v7C(outbuf, msg->field_820, p);
+                pane->SetString((const wchar_t*)outbuf, msg->field_820);
                 msg->field_820 += 1;
                 return -1;
             }
@@ -992,11 +992,11 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                             namebuf[charIdx++] = 0xa;
                     }
                     namebuf[charIdx] = 0;
-                    pane->v78();
-                    pane->v74(0x40);
-                    TagProcRenderPage(msg, (nw4r::lyt::TextBox*)pane, (nw4r::lyt::TextBox*)b,
+                    pane->FreeStringBuffer();
+                    pane->AllocStringBuffer(0x40);
+                    TagProcRenderPage(msg, pane, (nw4r::lyt::TextBox*)b,
                                    (nw4r::lyt::TextBox*)c, (const wchar_t*)namebuf);
-                    u8* ctxBase = (u8*)pane->field_0C + 0x10;
+                    u8* ctxBase = (u8*)pane->GetParent() + 0x10;
                     // walk 1: find the context node matching the current text
                     ctxA = (u32*)getContextStr(ctxBase);
                     for (;;) {
@@ -1020,17 +1020,17 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                             break;
                         if (paneIdx >= msg->field_830)
                             break;
-                        TalkNamePane* np = pane->field_0C->v3C(
-                            (const wchar_t*)((u8*)TagCtxGetNodeHeader(&ctxA) + 0xbc),
-                            1);
-                        copyVEC2(&np->field_4C[0], &pane->field_4C[0]);
-                        np->v78();
-                        np->v74(0x20);
-                        np->v7C((const u16*)&rows[paneIdx * 0x20], 0);
+                        nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
+                            (const char*)((u8*)TagCtxGetNodeHeader(&ctxA) + 0xbc),
+                            true));
+                        np->SetSize(pane->GetSize());
+                        np->FreeStringBuffer();
+                        np->AllocStringBuffer(0x20);
+                        np->SetString(&rows[paneIdx * 0x20], 0);
                         cW2a = nw4r::ut::Color(0x5a5a5aff);
                         cW2b = nw4r::ut::Color(0x5a5a5aff);
-                        np->field_DC = cW2a;
-                        np->field_E0 = cW2b;
+                        np->SetTextColor(0, cW2a);
+                        np->SetTextColor(1, cW2b);
                         paneIdx++;
                         ctxA = (u32*)*ctxA;
                     }
@@ -1063,20 +1063,20 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                                 break;
                             if (paneIdx >= msg->field_830)
                                 break;
-                            TalkNamePane* np = pane->field_0C->v3C(
-                                (const wchar_t*)((u8*)TagCtxGetNodeHeader(&ctxB) +
-                                                 0xbc),
-                                1);
+                            nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
+                                (const char*)((u8*)TagCtxGetNodeHeader(&ctxB) +
+                                              0xbc),
+                                true));
                             if (paneIdx == msg->field_834) {
                                 cW4a1 = nw4r::ut::Color(0x006400ff);
                                 cW4a2 = nw4r::ut::Color(0x006400ff);
-                                np->field_DC = cW4a1;
-                                np->field_E0 = cW4a2;
+                                np->SetTextColor(0, cW4a1);
+                                np->SetTextColor(1, cW4a2);
                             } else {
                                 cW4b1 = nw4r::ut::Color(0x5a5a5aff);
                                 cW4b2 = nw4r::ut::Color(0x5a5a5aff);
-                                np->field_DC = cW4b1;
-                                np->field_E0 = cW4b2;
+                                np->SetTextColor(0, cW4b1);
+                                np->SetTextColor(1, cW4b2);
                             }
                             paneIdx++;
                             ctxB = (u32*)*ctxB;
@@ -1109,7 +1109,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                             // highlight the first row
                             msg->field_844 = 0;
                             msg->field_834 = 0;
-                            u8* ctxBase2 = (u8*)pane->field_0C + 0x10;
+                            u8* ctxBase2 = (u8*)pane->GetParent() + 0x10;
                             // walk 5': find
                             ctxD = (u32*)getContextStr(ctxBase2);
                             for (;;) {
@@ -1133,20 +1133,20 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                                     break;
                                 if (paneIdx2 >= msg->field_830)
                                     break;
-                                TalkNamePane* np = pane->field_0C->v3C(
-                                    (const wchar_t*)((u8*)TagCtxGetNodeHeader(&ctxD) +
-                                                     0xbc),
-                                    1);
+                                nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
+                                    (const char*)((u8*)TagCtxGetNodeHeader(&ctxD) +
+                                                  0xbc),
+                                    true));
                                 if (paneIdx2 == msg->field_834) {
                                     cW6pa1 = nw4r::ut::Color(0x006400ff);
                                     cW6pa2 = nw4r::ut::Color(0x006400ff);
-                                    np->field_DC = cW6pa1;
-                                    np->field_E0 = cW6pa2;
+                                    np->SetTextColor(0, cW6pa1);
+                                    np->SetTextColor(1, cW6pa2);
                                 } else {
                                     cW6pb1 = nw4r::ut::Color(0x5a5a5aff);
                                     cW6pb2 = nw4r::ut::Color(0x5a5a5aff);
-                                    np->field_DC = cW6pb1;
-                                    np->field_E0 = cW6pb2;
+                                    np->SetTextColor(0, cW6pb1);
+                                    np->SetTextColor(1, cW6pb2);
                                 }
                                 paneIdx2++;
                                 ctxD = (u32*)*ctxD;
@@ -1155,7 +1155,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                         }
                         // accept the current selection: re-highlight every
                         // row with the accept color, then consume the tag
-                        u8* ctxBase3 = (u8*)pane->field_0C + 0x10;
+                        u8* ctxBase3 = (u8*)pane->GetParent() + 0x10;
                         // walk 5: find
                         ctxC = (u32*)getContextStr(ctxBase3);
                         for (;;) {
@@ -1179,16 +1179,16 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                                 break;
                             if (paneIdx3 >= msg->field_830)
                                 break;
-                            TalkNamePane* np = pane->field_0C->v3C(
-                                (const wchar_t*)((u8*)TagCtxGetNodeHeader(&ctxC) +
-                                                 0xbc),
-                                1);
-                            np->v78();
-                            np->v74(0x20);
+                            nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
+                                (const char*)((u8*)TagCtxGetNodeHeader(&ctxC) +
+                                              0xbc),
+                                true));
+                            np->FreeStringBuffer();
+                            np->AllocStringBuffer(0x20);
                             cW6a = nw4r::ut::Color(0x483a21ff);
                             cW6b = nw4r::ut::Color(0x483a21ff);
-                            np->field_DC = cW6a;
-                            np->field_E0 = cW6b;
+                            np->SetTextColor(0, cW6a);
+                            np->SetTextColor(1, cW6b);
                             paneIdx3++;
                             ctxC = (u32*)*ctxC;
                         }
@@ -1215,7 +1215,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                     msg->field_834--;
                     if (msg->field_834 < 0)
                         msg->field_834 = msg->field_830 - 1;
-                    u8* ctxBase4 = (u8*)pane->field_0C + 0x10;
+                    u8* ctxBase4 = (u8*)pane->GetParent() + 0x10;
                     // walk 7: find
                     ctxE = (u32*)getContextStr(ctxBase4);
                     for (;;) {
@@ -1239,19 +1239,19 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                             break;
                         if (paneIdx4 >= msg->field_830)
                             break;
-                        TalkNamePane* np = pane->field_0C->v3C(
-                            (const wchar_t*)((u8*)TagCtxGetNodeHeader(&ctxE) + 0xbc),
-                            1);
+                        nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
+                            (const char*)((u8*)TagCtxGetNodeHeader(&ctxE) + 0xbc),
+                            true));
                         if (paneIdx4 == msg->field_834) {
                             cW8a1 = nw4r::ut::Color(0x006400ff);
                             cW8a2 = nw4r::ut::Color(0x006400ff);
-                            np->field_DC = cW8a1;
-                            np->field_E0 = cW8a2;
+                            np->SetTextColor(0, cW8a1);
+                            np->SetTextColor(1, cW8a2);
                         } else {
                             cW8b1 = nw4r::ut::Color(0x5a5a5aff);
                             cW8b2 = nw4r::ut::Color(0x5a5a5aff);
-                            np->field_DC = cW8b1;
-                            np->field_E0 = cW8b2;
+                            np->SetTextColor(0, cW8b1);
+                            np->SetTextColor(1, cW8b2);
                         }
                         paneIdx4++;
                         ctxE = (u32*)*ctxE;
@@ -1263,7 +1263,7 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                     msg->field_834++;
                     if (msg->field_834 > msg->field_830 - 1)
                         msg->field_834 = 0;
-                    u8* ctxBase5 = (u8*)pane->field_0C + 0x10;
+                    u8* ctxBase5 = (u8*)pane->GetParent() + 0x10;
                     // walk 9: find
                     ctxF = (u32*)getContextStr(ctxBase5);
                     for (;;) {
@@ -1287,19 +1287,19 @@ int TagProcStepMessage(nw4r::lyt::AnimTransform* tag,
                             break;
                         if (paneIdx5 >= msg->field_830)
                             break;
-                        TalkNamePane* np = pane->field_0C->v3C(
-                            (const wchar_t*)((u8*)TagCtxGetNodeHeader(&ctxF) + 0xbc),
-                            1);
+                        nw4r::lyt::TextBox* np = static_cast<nw4r::lyt::TextBox*>(pane->GetParent()->FindPaneByName(
+                            (const char*)((u8*)TagCtxGetNodeHeader(&ctxF) + 0xbc),
+                            true));
                         if (paneIdx5 == msg->field_834) {
-                    cW10a1 = nw4r::ut::Color(0x006400ff);
-                    cW10a2 = nw4r::ut::Color(0x006400ff);
-                            np->field_DC = cW10a1;
-                            np->field_E0 = cW10a2;
+                            cW10a1 = nw4r::ut::Color(0x006400ff);
+                            cW10a2 = nw4r::ut::Color(0x006400ff);
+                            np->SetTextColor(0, cW10a1);
+                            np->SetTextColor(1, cW10a2);
                         } else {
-                    cW10b1 = nw4r::ut::Color(0x5a5a5aff);
-                    cW10b2 = nw4r::ut::Color(0x5a5a5aff);
-                            np->field_DC = cW10b1;
-                            np->field_E0 = cW10b2;
+                            cW10b1 = nw4r::ut::Color(0x5a5a5aff);
+                            cW10b2 = nw4r::ut::Color(0x5a5a5aff);
+                            np->SetTextColor(0, cW10b1);
+                            np->SetTextColor(1, cW10b2);
                         }
                         paneIdx5++;
                         ctxF = (u32*)*ctxF;
@@ -1710,9 +1710,9 @@ void TagMeasureTextWidth(f32* out, void* unused,
 // retail leaves r3 as whatever TagProcRenderPage left there.
 void TagProcResetPage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pane* a,
                    nw4r::lyt::Pane* b, nw4r::lyt::Pane* c) {
-    CTalkTextBoxVtbl* tb = (CTalkTextBoxVtbl*)a;
-    tb->v78();          // FreeStringBuffer()
-    tb->v74(0x400);     // AllocStringBuffer(0x400)
+    nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(a);
+    tb->FreeStringBuffer();
+    tb->AllocStringBuffer(0x400);
     CTagProcMsg* msg = (CTagProcMsg*)tag;
     msg->field_810++;
     TagProcRenderPage(msg, (nw4r::lyt::TextBox*)a, (nw4r::lyt::TextBox*)b, (nw4r::lyt::TextBox*)c,
@@ -1752,7 +1752,7 @@ CTagProcessorSE::~CTagProcessorSE() {}
 int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
                                        nw4r::lyt::Pane* paneArg) {
     CTagProcessorSE* msg = (CTagProcessorSE*)tag;
-    SeTalkPane* pane = (SeTalkPane*)paneArg;
+    nw4r::lyt::TextBox* pane = static_cast<nw4r::lyt::TextBox*>(paneArg);
     u16 outbuf[0x100];      // 0xF8
     TagFlagTable flagTbl;   // 0x1C
     u32 vals[3];            // 0x10
@@ -1783,7 +1783,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
         outbuf[count + 2] = 0;
         u16 adv = count + 2;
         msg->field_810 += adv;
-        pane->v7C(outbuf, msg->field_820);
+        pane->SetString((const wchar_t*)outbuf, msg->field_820);
         msg->field_820 += adv;
         goto finish;
     }
@@ -1797,7 +1797,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
         outbuf[2] = d1;
         outbuf[3] = 0;
         msg->field_810 = idx + 3;
-        pane->v7C(outbuf, msg->field_820);
+        pane->SetString((const wchar_t*)outbuf, msg->field_820);
         msg->field_820 += 3;
         goto finish;
     }
@@ -1939,7 +1939,7 @@ int TagProcStepSEMessage(nw4r::lyt::AnimTransform* tag,
         outbuf[0] = tagcode;
         outbuf[1] = 0;
         msg->field_810 = idx + 1;
-        pane->v7C(outbuf, msg->field_820);
+        pane->SetString((const wchar_t*)outbuf, msg->field_820);
         msg->field_820 += 1;
         goto finish;
     }
@@ -1996,9 +1996,9 @@ extern "C" int TagProcPumpSEMessage(nw4r::lyt::AnimTransform* tag, nw4r::lyt::Pa
 // run the message start step, and clear the done flag. No explicit return: the
 // retail leaves r3 as whatever TagProcBuildOpenText left there.
 int TagProcStartMessage(void* tagProc, nw4r::lyt::Pane* pane) {
-    CTalkTextBoxVtbl* tb = (CTalkTextBoxVtbl*)pane;
-    tb->v78();          // FreeStringBuffer()
-    tb->v74(0x400);     // AllocStringBuffer(0x400)
+    nw4r::lyt::TextBox* tb = static_cast<nw4r::lyt::TextBox*>(pane);
+    tb->FreeStringBuffer();
+    tb->AllocStringBuffer(0x400);
     CTagProcMsg* msg = (CTagProcMsg*)tagProc;
     msg->field_810++;
     TagProcBuildOpenText((CTagProcessorBase*)tagProc, pane, 0);

@@ -1191,11 +1191,11 @@ void LOD::UnkClass_80466348::setAmbColorScaledAlpha1(GXColor* color) {
 void LOD::UnkClass_80466348::setAmbColorAlphaSimple(GXColor* color) {
     // Ambient color: each RGB byte is scaled by the alpha latch (converted
     // through s32->f32) times the shared A630 factor; alpha stays raw.
-    f32 scale = lbl_eu_8066A630 * s32ToF_a628((s32)sAmbientAlpha);
+    f32 scale = lbl_eu_8066A630 * (f32)(s32)sAmbientAlpha;
     GXColor out = {
-        (u8)(s32)(u8ToF_a638(color->r) * scale),
-        (u8)(s32)(u8ToF_a638(color->g) * scale),
-        (u8)(s32)(u8ToF_a638(color->b) * scale),
+        (u8)(s32)((f32)color->r * scale),
+        (u8)(s32)((f32)color->g * scale),
+        (u8)(s32)((f32)color->b * scale),
         (u8)sAmbientAlpha,
     };
     GXSetChanAmbColor(GX_COLOR0A0, out);
@@ -1285,12 +1285,12 @@ void LOD::UnkClass_80466348::setAmbColorComposite1(GXColor* color) {
 void LOD::UnkClass_80466348::setAmbColorComposite2(GXColor* color) {
     // Ambient color: each RGB byte is scaled by the alpha latch (converted
     // through s32->f32) times the A630 and 80665808 factors; alpha stays raw.
-    f32 scale = lbl_eu_8066A630 * s32ToF_a628((s32)sAmbientAlpha);
+    f32 scale = lbl_eu_8066A630 * (f32)(s32)sAmbientAlpha;
     scale = scale * sAmbientAlphaScale;
     GXColor out = {
-        (u8)(s32)(u8ToF_a638(color->r) * scale),
-        (u8)(s32)(u8ToF_a638(color->g) * scale),
-        (u8)(s32)(u8ToF_a638(color->b) * scale),
+        (u8)(s32)((f32)color->r * scale),
+        (u8)(s32)((f32)color->g * scale),
+        (u8)(s32)((f32)color->b * scale),
         (u8)sAmbientAlpha,
     };
     GXSetChanAmbColor(GX_COLOR0A0, out);

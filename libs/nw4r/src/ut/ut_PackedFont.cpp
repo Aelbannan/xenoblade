@@ -860,6 +860,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
                                              CachedStreamReader* pReader) {
     u32 blockSize = pCtx->field_0x14;
     u32 need = blockSize - 8;
+    u32 totalSize = blockSize + 0x10;
 
     if (*reinterpret_cast<const u32*>(
             reinterpret_cast<const void*>(pCtx->field_0x4C)) !=
@@ -871,16 +872,17 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return RequestData(pCtx, pReader, need);
     }
 
-    if (pCtx->field_0x48 - pCtx->field_0x4C < blockSize + 0x10) {
+    if (pCtx->field_0x48 - pCtx->field_0x4C < totalSize) {
         return 2;
     }
 
     const u8* pCursor = reinterpret_cast<const u8*>(pCtx->field_0x4C);
     u8* pBlockRaw = const_cast<u8*>(pCursor + 0x10);
+    u32 blockEnd = reinterpret_cast<u32>(pBlockRaw) + pCtx->field_0x14;
 
     memcpy(pBlockRaw, &pCtx->field_0x10, 8);
     pReader->CopyTo(pBlockRaw + 8, need);
-    if (!IsValidResource(pCursor, blockSize + 0x10)) {
+    if (!IsValidResource(pCursor, totalSize)) {
         return 2;
     }
 
@@ -912,44 +914,41 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     u16 grpD = pBlock->groupDCount;
 
     u32 off1 = (grpA * 2 + 0x29) & ~3u;
-    groups.field_0xC = reinterpret_cast<const u32*>(pCursor + off1);
+    groups.field_0xC = reinterpret_cast<const u32*>(off1 + reinterpret_cast<u32>(pCursor));
     u32 off2 = (off1 + grpB * 4 + 3) & ~3u;
-    groups.field_0x10 = reinterpret_cast<const u32*>(pCursor + off2);
+    groups.field_0x10 = reinterpret_cast<const u32*>(off2 + reinterpret_cast<u32>(pCursor));
     u32 off3 = (off2 + grpC * 4 + 3) & ~3u;
-    groups.field_0x14 = reinterpret_cast<const u32*>(pCursor + off3);
+    groups.field_0x14 = reinterpret_cast<const u32*>(off3 + reinterpret_cast<u32>(pCursor));
     u32 off4 = (off3 + grpD * 4 + 3) & ~3u;
-    groups.field_0x18 = pCursor + off4;
+    groups.field_0x18 = reinterpret_cast<const u8*>(off4 + reinterpret_cast<u32>(pCursor));
     u32 off5 = (off4 + strideB * grpA + 3) & ~3u;
-    groups.field_0x1C = pCursor + off5;
+    groups.field_0x1C = reinterpret_cast<const u8*>(off5 + reinterpret_cast<u32>(pCursor));
     u32 off6 = (off5 + strideC * grpA + 3) & ~3u;
-    groups.field_0x20 = pCursor + off6;
+    groups.field_0x20 = reinterpret_cast<const u8*>(off6 + reinterpret_cast<u32>(pCursor));
 
     // Room for the block plus the resident glyph map?
     u16 mapCount = pBlock->groupBCount;
     u16 extra = pBlock->field_0xC;
     u16 mapSkip = *reinterpret_cast<const u16*>(pCursor + 0xE);
     u32 imageSize = pBlock->imageSize;
-    if (avail < ((mapCount * 2 + 3) & ~3u) + blockSize) {
+    u32 mapBytes = (mapCount * 2 + 3) & ~3u;
+    u16* pGlyphMap = reinterpret_cast<u16*>((bufferEnd - mapBytes) & ~1u);
+    if (avail < mapBytes + (blockEnd - reinterpret_cast<u32>(pCursor))) {
         return 2;
     }
-
-    // Zero the glyph->sheet map (B u16 entries) above the streamed data.
-    u16* pGlyphMap = reinterpret_cast<u16*>(
-        (bufferEnd - ((mapCount * 2 + 3) & ~3u)) & ~1u);
     for (int i = 0; i < mapCount; i++) {
         pGlyphMap[i] = 0;
     }
 
     // Mark every glyph whose sheet is included by name.
-    u32 count = 0;
     for (int g = 0;
          g < reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)
                  ->glyphsPerGroup;
          g++) {
         const char* pSheet = reinterpret_cast<const char*>(
-            groups.field_0x0 +
             reinterpret_cast<const GlyphGroupsBlock*>(groups.field_0x4)
-                ->nameIndices[g]);
+                ->nameIndices[g] +
+            reinterpret_cast<u32>(groups.field_0x0));
         if (*reinterpret_cast<const char*>(pCtx->field_0x3C) != 0 &&
             !IncludeName(reinterpret_cast<const char*>(pCtx->field_0x3C),
                          pSheet)) {
@@ -957,8 +956,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         }
         for (int b = 0; b < mapCount; b++) {
             u32 bitPos = b + g * groups.field_0x24 * 8;
-            u32 word = *reinterpret_cast<const u32*>(groups.field_0x18 +
-                                                     (bitPos & ~7u));
+            u32 word = reinterpret_cast<const u32*>(groups.field_0x18)[bitPos >> 5];
             if ((word << (bitPos & 31)) & 0x80000000u) {
                 pGlyphMap[b] = 1;
             }
@@ -968,6 +966,7 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
     // Assign sequential indices to the used glyphs; unused runs are skipped
     // by the extra count stored in the resource.
     u16 nextIndex = 0;
+    u32 count = 0;
     for (int i = 0; i < mapCount; i++) {
         if (pGlyphMap[i] == 1) {
             pGlyphMap[i] = nextIndex;
@@ -980,13 +979,12 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         }
     }
 
-    int result = 0;
     u32 copySize = CalcCopySize(
-        groups, reinterpret_cast<const char*>(pCtx->field_0x3C), &result);
+        groups, reinterpret_cast<const char*>(pCtx->field_0x3C), NULL);
+    u32 remain = (avail - copySize) & ~3u;
     if (copySize >= avail) {
         return 2;
     }
-    u32 remain = (avail - copySize) & ~3u;
 
     u8* pAssigned =
         AssignMemory(const_cast<u8*>(pCursor), remain, mapCount, count,
@@ -995,13 +993,13 @@ int PackedFont::ConstructOpAnalyzeGLGRPacked(ConstructContext* pCtx,
         return 2;
     }
 
-    memmove(pAssigned, pGlyphMap, mapCount * 2);
+    memmove(pAssigned, pGlyphMap, (((int)mapCount * 2) / 2) * 2);
 
     pCtx->field_0x40 = reinterpret_cast<u32>(pAssigned);
-    pCtx->field_0x4C += remain;
     pCtx->field_0x62 = mapCount;
     pCtx->field_0x64 = extra;
     pCtx->field_0x58 = mapSkip;
+    pCtx->field_0x4C += remain;
     pCtx->field_0xC = 0;
     return 3;
 }

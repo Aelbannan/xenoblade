@@ -77,11 +77,11 @@ CfObjectEne::~CfObjectEne() {
 int cf::CfObjectEne::CfObject_UnkVirtualFunc2() {
     CfObjectModel::CfObject_UnkVirtualFunc2();
     setPointEnabled(1);
-    CfObjectMove_setModelDisplayFlag((cf::CfObjectMove*)this, 1);
+    CfObjectMove_setModelDisplayFlag(&static_cast<CfObjectMove&>(*this), 1);
     dispatchItemLoad(this, 0x100000);
     dispatchItemLoad(this, 0x08000000);
     dispatchItemLoad(this, 0x10000000);
-    CfObjectMove_setRegionAttached(static_cast<CfObjectMove*>(this), 1);
+    CfObjectMove_setRegionAttached(&static_cast<CfObjectMove&>(*this), 1);
     u8* region = (u8*)this + 0x44A8;
     ColiSetMoveVec2(region, 0, 0.6f, 1.8f);
     ((cf::CfEneReloadArea*)region)->field_0xB2 = 0xC8;

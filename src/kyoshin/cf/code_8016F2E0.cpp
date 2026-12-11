@@ -112,7 +112,7 @@ void initReloadInfoStruct(void* self) {
 // (inverse of initReloadInfoStruct) and clears sReloadLocationChanged. Loads are
 // assigned in retail order; declarations are reversed to steer MWCC's
 // register colors toward retail's descending r7..r3.
-extern "C" void loadReloadInfo(cf::ReloadInfo* p) {
+extern "C" void loadReloadInfo(const cf::ReloadInfo* p) {
     f32 v0;
     u16 v5;
     u16 v4;

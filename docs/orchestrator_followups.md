@@ -1664,3 +1664,16 @@ finding what stops the threading (try the oracle on ApplySlotGain).
   used once). With those helpers the function is 98.5% (register colours only). They trip
   `ban:single_use_inline` +3, so the landed form inlines them by hand (92%) and keeps only the
   two-use `findOrderConfig`. Regaining the rest needs an owner-approved single-use allowance.
+
+## 2026-12-11 CMiniMap unit: retail function order
+- Retail .text order starts with the MiniMapTable/Gimmick helpers (MiniMapInitTable3x5, BuildMarkerPanes,
+  MiniMapPlaceMarkers, MiniMapResetGimmickTables, InitGimmickTables, FillMarkerEntry, UpdateGimmickRows,
+  RebuildGimmickPanes), then ~CMMClock, CMMClock::OnFileEvent, ~CMMTex, MiniMapRequestMapImage,
+  CMMTex::OnFileEvent, CMiniMap ctor/dtor, UpdateSubobject, TeardownMarkerPanes, CMiniMap::OnFileEvent,
+  UpdateMapIcons, UpdateMapView, ~CMenuMiniMap2, Init, Term, Move, cbRenderBefore, create, the 3 globals, sinit.
+  CMMClock() and CMenuMiniMap2(CScn*) have no retail symbols (inline).
+- Reordering the source fixes the @stringBase0 order (MiniMapInitTable3x5 → 100% bytes, CMiniMap ctor +3.6%),
+  but sinit_8011C418 drops ✓→◇ (linked address moves while UpdateMapIcons/RebuildGimmickPanes are still
+  oversized), so it was not landed. Do it together with the sdata2 order (retail starts with an 8-byte
+  lbl_eu_80667088, probably the "CMMTex" RTTI name) and the create() EH frame (ours saves sp for cleanup).
+  Script used: reorder top-level definition blocks by anchor line + brace matching, then add forward decls.

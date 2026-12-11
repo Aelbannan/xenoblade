@@ -266,35 +266,19 @@ extern "C" u32 Utf8ToWcsCopyFix(const char* src, u16* dst, u32 destLen) {
 // subi/cmpli range fusion while emitting the same cmpi+bgt/bng.
 // (An optimize_for_size pragma was tried here and has no effect on fusion.)
 extern "C" void SjisDotToCommaEU(char* str) {
-    int lang = CDeviceSC::getLanguage();
-    if ((u8)(lang + 0xFE) > 2) return;
-    s8 c;
-    s8 d;
-    int len = strlen(str);
-    int i = 0;
-    while (i < len) {
-        c = *str;
-        if (c == 0x2e) {
-            *str = 0x2c;
-            goto next;
+    // EU locales (2..4) use ',' as the decimal separator. Skip the trail
+    // byte of SJIS double-byte characters (lead 0x81-0x9F / 0xE0-0xEF).
+    u8 lang = CDeviceSC::getLanguage();
+    if (lang >= 2 && lang <= 4) {
+        int len = strlen(str);
+        for (int i = 0; i < len; i++, str++) {
+            if (*str == '.') {
+                *str = ',';
+            } else if ((0x81 <= *str && *str <= 0x9F) || (0xE0 <= *str && *str <= 0xEF)) {
+                i++;
+                str++;
+            }
         }
-        if (c < 0x81)
-            goto g2;
-        if (0x9f >= c)
-            goto match;
-g2: {
-            d = *str;
-            if (d < 0xe0)
-                goto next;
-            if (0xef < d)
-                goto next;
-        }
-match:
-        i += 1;
-        str += 1;
-next:
-        i += 1;
-        str += 1;
     }
 }
 
@@ -2304,9 +2288,7 @@ struct XBMapTableAC3C { u32 w[31]; };
 
 extern "C" int GetMapItemBitFlag(u8 max, u8 count, u32 off) {
     XBMapTableAC3C table = *(const XBMapTableAC3C*)&sMinimapPtrTablePlain[0];
-    // Retail's copy loop leaves the tail word (the table name) in r3, which
-    // is then passed straight to the validator.
-    Bdat_GetTable_AA34((const char*)table.w[30]);
+    (Bdat_GetTable_AA34)();
     u32 sum = 0;
     for (u8 i = 2; i < max; i++) {
         u32 p = table.w[i - 1];

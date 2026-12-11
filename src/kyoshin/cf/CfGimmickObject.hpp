@@ -254,7 +254,6 @@ extern "C" int CfGimmick_CheckPartyIdLoaded(void* self, CfGimmickObject* obj);
 extern "C" void CfGimmick_PostGimmickName(u16 id);
 extern "C" int CfGimmick_CheckStateFlag2CC8(u16 flag);
 extern "C" int CfGimmick_CheckStateFlag1D44(u16 flag);
-int CfT_FrameCountA();
 int CfGimmick_QueryTrigger(u32 mask, cf::CfGimmickCollider* gimmick, const ml::CVec3* point,
                   const f32* ang, CfGimmickObject* partyId);
 void CItem_consumeFamilyCnt(unsigned int a, int b);

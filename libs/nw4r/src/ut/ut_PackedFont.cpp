@@ -362,13 +362,12 @@ bool PackedFont::Construct(void* pBuffer, u32 bufferSize, const void* pArchive,
     ConstructContext ctx;
     ctx.mReader.Init();
 
-    u32 bufferEnd = (u32)pBuffer + bufferSize;
     ctx.field_0x3C = pName;
     ctx.field_0x40 = 0;
     ctx.field_0x44 = (u32)pBuffer;
-    ctx.field_0x48 = bufferEnd;
+    ctx.field_0x48 = (u32)pBuffer + bufferSize;
     ctx.field_0x4C = (u32)pBuffer;
-    ctx.field_0x38 = (bufferEnd - 0x220) & ~3u;
+    ctx.field_0x38 = (ctx.field_0x48 - 0x220) & ~3u;
     ctx.field_0x50 = 0xE;
     ctx.field_0x54 = 0;
     ctx.field_0x58 = 1;
@@ -766,9 +765,7 @@ u8* PackedFont::AssignMemory(u8* pBuffer, u32 bufferSize, u32 sheetNum,
 
     // Unsigned wrap check: underflow means the buffer cannot even hold the
     // fixed tables.
-    u32 remaining = bufferSize - offA;
-    remaining -= offB;
-    remaining -= offC;
+    u32 remaining = bufferSize - offA - offB - offC;
     remaining -= 4;
     if (remaining > bufferSize) {
         return NULL;

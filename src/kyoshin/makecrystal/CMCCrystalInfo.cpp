@@ -516,14 +516,13 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
         bindLayoutAnimTransform((nw4r::lyt::Layout*)mLayout, (nw4r::lyt::AnimTransform**)&mAnimTransform4, (nw4r::lyt::ArcResourceAccessor*)mArcResAccessor, "mf10_cry00_inf00_out.brlan");
 
         // Bind the loaded font's pane into the layout root.
-        nw4r::lyt::Pane* rootPane =
-            ((nw4r::lyt::Layout*)mLayout)->GetRootPane();
-        ApplyFontToTxtPanes(rootPane,
+        ApplyFontToTxtPanes(((nw4r::lyt::Layout*)mLayout)->GetRootPane(),
             (const nw4r::ut::Font*)(reinterpret_cast<CMCCrystalInfoFontView*>(
                 CDeviceFont::getFontInfo(1, (nw4r::lyt::Layout*)mLayout))
                 ->vf7()));
 
         // If a character set is loaded, stamp every text pane with it.
+        u8 i;
         u32 sh = (u32)CUICfManager_getPackedFont9C();
         if (sh != 0) {
             setLayoutTextBoxFont((nw4r::lyt::Layout*)mLayout, "txt_value30", sh);
@@ -536,7 +535,7 @@ bool CMCCrystalInfo::OnFileEvent(CEventFile* pEventFile)
             setLayoutTextBoxFont((nw4r::lyt::Layout*)mLayout, "txt_para36", sh);
             setLayoutTextBoxFont((nw4r::lyt::Layout*)mLayout, "txt_para38", sh);
             char buf[0x20];
-            for (u8 i = 1; i <= 8; i++) {
+            for (i = 1; i <= 8; i++) {
                 sprintf(buf, "txt_listvalue%02d", i);
                 setLayoutTextBoxFont((nw4r::lyt::Layout*)mLayout, buf, sh);
                 sprintf(buf, "txt_listpara%02d", i);
